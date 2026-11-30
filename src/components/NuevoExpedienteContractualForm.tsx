@@ -169,7 +169,10 @@ export function NuevoExpedienteContractualForm({
   }
 
   function limpiarSecop() {
-    if (!idContratoSecop) return;
+    if (!idContratoSecop) {
+      setContratista(null);
+      return;
+    }
     setIdContratoSecop(null);
     setObjeto("");
     setModalidadSeleccion(modalidades[0]?.valor ?? "");
@@ -360,7 +363,7 @@ export function NuevoExpedienteContractualForm({
           </div>
         )}
         <div ref={secopRef} className="scroll-mt-4">
-          <TraerDeSecop onAplicar={aplicarSecop} onLimpiar={limpiarSecop} conDatos={Boolean(idContratoSecop)} consulta={consultaSecop} />
+          <TraerDeSecop onAplicar={aplicarSecop} onLimpiar={limpiarSecop} onElegirContratista={setContratista} conDatos={Boolean(idContratoSecop) || Boolean(contratista)} consulta={consultaSecop} />
         </div>
         <SeccionFormulario n={1} icon={ClipboardList} titulo="Información del contrato">
             <Field label="Objeto del contrato" icon={<FileText className="h-4 w-4" />} help="Opcional: si se deja vacío, se toma de SECOP II al enlazar el contrato.">
@@ -485,8 +488,8 @@ export function NuevoExpedienteContractualForm({
           <SeccionFormulario
             n={4}
             icon={UserSearch}
-            titulo="Contratista"
-            subtitulo="Opcional en esta etapa. Se elige entre los usuarios registrados; debe tener sus datos completos."
+            titulo="Contratista del expediente"
+            subtitulo="Opcional en esta etapa. Búsquelo por cédula en el recuadro «Contratista» de arriba (trae sus datos de SECOP II) o aquí por nombre entre los registrados."
           >
             {contratista ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-white px-3 py-2.5">
