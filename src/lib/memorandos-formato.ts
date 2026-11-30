@@ -44,12 +44,26 @@ export type DatosMemorando = {
 
 export const CIUDAD_MEMORANDO = "Bucaramanga";
 
+const SIN_TILDE: Record<string, string> = { Á: "A", É: "E", Í: "I", Ó: "O", Ú: "U", Ü: "U" };
+
+/** Sigla de una oficina escrita por el administrador: 2 a 12 letras, números o guiones, empezando por letra. */
+export function normalizarSiglaOficina(texto: string | null | undefined): string | null {
+  const limpio = (texto ?? "")
+    .toUpperCase()
+    .replace(/\s+/g, "")
+    .replace(/[ÁÉÍÓÚÜ]/g, (c) => SIN_TILDE[c] ?? c);
+  return /^[A-ZÑ][A-ZÑ0-9-]{1,11}$/.test(limpio) ? limpio : null;
+}
+
 /**
  * Sigla de la oficina para el número del memorando. Los nombres de las dependencias terminan en su
  * sigla («Oficina Asesora de Direccionamiento Estratégico Institucional - ADEI», «… - SEYCA - Grupo …»):
- * se toma la última parte en mayúsculas. Si no hay, se usa el código de la dependencia.
+ * se toma la última parte en mayúsculas. Si no hay, se usa el código de la dependencia. La sigla guardada en
+ * Administración → Consecutivos (`Dependencia.sigla`) tiene prioridad.
  */
-export function siglaDependencia(nombre: string | null | undefined, codigo: string | null | undefined): string {
+export function siglaDependencia(nombre: string | null | undefined, codigo: string | null | undefined, guardada?: string | null): string {
+  const propia = normalizarSiglaOficina(guardada);
+  if (propia) return propia;
   const partes = (nombre ?? "").split(/\s+-\s+/).map((p) => p.trim());
   const siglas = partes.filter((p) => /^[A-ZÁÉÍÓÚÑ]{2,10}$/.test(p));
   if (siglas.length) return siglas[siglas.length - 1]!;

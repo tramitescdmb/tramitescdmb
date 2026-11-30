@@ -298,7 +298,7 @@ export async function numeroDeMemorando(c: {
   if (guardado) return guardado.numero;
   if (!c.dependenciaOrigenId) return null;
   const [dep, previos] = await Promise.all([
-    db.dependencia.findUnique({ where: { id: c.dependenciaOrigenId }, select: { nombre: true, codigo: true } }),
+    db.dependencia.findUnique({ where: { id: c.dependenciaOrigenId }, select: { nombre: true, codigo: true, sigla: true } }),
     db.comunicacion.count({
       where: {
         tipo: "INTERNA",
@@ -308,7 +308,7 @@ export async function numeroDeMemorando(c: {
       },
     }),
   ]);
-  return formatearNumeroMemorando(siglaDependencia(dep?.nombre, dep?.codigo), previos, c.anio);
+  return formatearNumeroMemorando(siglaDependencia(dep?.nombre, dep?.codigo, dep?.sigla), previos, c.anio);
 }
 
 type FilaNumero = { id: string; anio: number; fechaRadicacion: Date; dependenciaOrigenId: string | null; datosMemorando: unknown };
@@ -325,14 +325,14 @@ export async function numerosDeMemorandos(filas: FilaNumero[]): Promise<Map<stri
   await Promise.all(
     [...grupos.values()].map(async ({ dependenciaId, anio }) => {
       const [dep, todos] = await Promise.all([
-        db.dependencia.findUnique({ where: { id: dependenciaId }, select: { nombre: true, codigo: true } }),
+        db.dependencia.findUnique({ where: { id: dependenciaId }, select: { nombre: true, codigo: true, sigla: true } }),
         db.comunicacion.findMany({
           where: { tipo: "INTERNA", anio, dependenciaOrigenId: dependenciaId },
           orderBy: [{ fechaRadicacion: "asc" }, { id: "asc" }],
           select: { id: true },
         }),
       ]);
-      const sigla = siglaDependencia(dep?.nombre, dep?.codigo);
+      const sigla = siglaDependencia(dep?.nombre, dep?.codigo, dep?.sigla);
       todos.forEach((t, i) => {
         if (!out.has(t.id)) out.set(t.id, formatearNumeroMemorando(sigla, i + 1, anio));
       });
