@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { AmbitoFlujo } from "@/generated/prisma/client";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ArrowUp, ArrowDown, Plus, Trash2, AlertTriangle, ArrowRight, PlayCircle, Flag, XCircle, Timer, Info } from "lucide-react";
+import { ArrowLeft, ArrowUp, ArrowDown, Plus, Trash2, AlertTriangle, ArrowRight, PlayCircle, Flag, XCircle, Timer } from "lucide-react";
 import { obtenerFlujo, versionesDeFlujo, ETIQUETA_TIPO_PASO } from "@/lib/flujos";
 import { indicadoresDeFlujo } from "@/lib/flujos-indicadores";
 import { formatearFecha } from "@/lib/fecha";
@@ -24,6 +24,7 @@ import { listarDependenciasActivas } from "@/lib/dependencias";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { db } from "@/lib/db";
 import { Field, SectionHelp } from "@/components/Field";
+import { AyudaCampo } from "@/components/Field";
 
 const inputCls = "w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500";
 const th = "px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-stone-500";
@@ -399,12 +400,7 @@ export async function EditorFlujo({ id, modulo, ok, error, pestana }: { id: stri
       <div className="overflow-x-auto rounded-md border border-stone-200 bg-white">
         <p className="flex items-center gap-1 border-b border-stone-100 px-4 py-2 text-sm font-semibold text-stone-900">
           Tiempo por paso
-          <span
-            title="Días hábiles desde que el flujo llegó al paso hasta que se completó. «Veces» mayor que las aplicaciones indica devoluciones. Solo cuenta esta versión."
-            className="inline-flex cursor-help text-stone-400 hover:text-cdmb-600"
-          >
-            <Info className="h-3.5 w-3.5" aria-hidden />
-          </span>
+          <AyudaCampo texto="Días hábiles desde que el flujo llegó al paso hasta que se completó. «Veces» mayor que las aplicaciones indica devoluciones. Solo cuenta esta versión." />
         </p>
         <table className="w-full text-xs">
           <thead className="border-b border-stone-200 bg-stone-50">

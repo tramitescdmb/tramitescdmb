@@ -10,6 +10,8 @@ import { useRouter } from "next/navigation";
 import { Pencil, X } from "lucide-react";
 import { CampoMoneda } from "@/components/CampoMoneda";
 import { BuscadorDependencia } from "@/components/BuscadorDependencia";
+import { AYUDA_GECON } from "@/lib/ayudas-gecon";
+import { AyudaCampo } from "@/components/Field";
 
 type ModalidadOpcion = { valor: string; etiqueta: string };
 type Dependencia = { id: string; nombre: string };
@@ -147,7 +149,7 @@ export function EditarDatosContratoForm({
                   </div>
                 </label>
                 <label className="block text-xs font-medium text-stone-600">
-                  Código de proceso
+                  <span className="inline-flex items-center gap-1">Código de proceso <AyudaCampo texto={AYUDA_GECON.codigoProceso} /></span>
                   <input
                     value={codigoProceso}
                     onChange={(e) => setCodigoProceso(e.target.value.toUpperCase())}
@@ -230,7 +232,7 @@ export function EditarDatosContratoForm({
               </label>
 
               <label className="block text-xs font-medium text-stone-600">
-                Código de proceso
+                <span className="inline-flex items-center gap-1">Código de proceso <AyudaCampo texto={AYUDA_GECON.codigoProceso} /></span>
                 <input
                   value={codigoProceso}
                   onChange={(e) => setCodigoProceso(e.target.value.toUpperCase())}
@@ -244,20 +246,20 @@ export function EditarDatosContratoForm({
                 )}
               </label>
               <label className="block text-xs font-medium text-stone-600">
-                Número de proceso SECOP
+                <span className="inline-flex items-center gap-1">Número de proceso SECOP <AyudaCampo texto={AYUDA_GECON.procesoSecop} /></span>
                 <input
                   value={numeroProcesoSecop}
                   onChange={(e) => setNumeroProcesoSecop(e.target.value)}
-                  placeholder="Ej. IPS-045-2026"
+                  placeholder="Ej. CO1.BDOS.10549540"
                   className="mt-1 w-full rounded-md border border-stone-200 px-2 py-1.5 text-sm"
                 />
               </label>
               <label className="block text-xs font-medium text-stone-600">
-                Número de contrato
+                <span className="inline-flex items-center gap-1">Número de contrato <AyudaCampo texto={AYUDA_GECON.numeroContrato} /></span>
                 <input
                   value={numeroContrato}
                   onChange={(e) => setNumeroContrato(e.target.value)}
-                  placeholder="Ej. 045-2026"
+                  placeholder="Ej. 210-17017-8"
                   className="mt-1 w-full rounded-md border border-stone-200 px-2 py-1.5 text-sm"
                 />
               </label>
