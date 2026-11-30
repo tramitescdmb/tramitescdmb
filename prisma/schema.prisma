@@ -1384,6 +1384,9 @@ model Dependencia {
   id                   String   @id @default(cuid())
   codigo               String   @unique
   nombre               String
+  /// Sigla con que la oficina numera sus memorandos («ADEI – 054 /2026»). Vacía: se toma del nombre
+  /// («… - ADEI»). Se edita en Administración → Consecutivos; solo afecta a los números nuevos.
+  sigla                String?
   parentId             String?
   nivel                Int      @default(0)
   responsableUsuarioId String?

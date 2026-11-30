@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
   }
 
   const [origen, remitente, destinatario, grupoDestino] = await Promise.all([
-    db.dependencia.findFirst({ where: { id: dependenciaOrigenId, activo: true }, select: { nombre: true, codigo: true } }),
+    db.dependencia.findFirst({ where: { id: dependenciaOrigenId, activo: true }, select: { nombre: true, codigo: true, sigla: true } }),
     db.usuario.findUnique({ where: { id: session.userId }, select: SELECT_PERSONA }),
     usuarioDestinoId ? db.usuario.findUnique({ where: { id: usuarioDestinoId }, select: SELECT_PERSONA }) : Promise.resolve(null),
     masivo ? destinatariosMasivos(masivo, session.userId) : Promise.resolve(null),
@@ -174,7 +174,7 @@ export async function POST(req: NextRequest) {
       radicadoPorId: session.userId,
       memorando: {
         codigoDependencia: origen.codigo,
-        sigla: siglaDependencia(origen.nombre, origen.codigo),
+        sigla: siglaDependencia(origen.nombre, origen.codigo, origen.sigla),
         datos: {
           ciudad: CIUDAD_MEMORANDO,
           para,

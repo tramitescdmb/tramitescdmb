@@ -18,7 +18,7 @@ import { DocumentoMemorando } from "@/components/memorandos/DocumentoMemorando";
 import { GRUPOS_MASIVOS_MEMORANDO, siglaDependencia, trdSugeridaMemorando, type GrupoMasivoMemorando, type PersonaMemorando } from "@/lib/memorandos-formato";
 import { BuscadorPersonaMemorando, type PersonaBuscable } from "@/components/memorandos/BuscadorPersonaMemorando";
 
-type Dependencia = { id: string; nombre: string; codigo?: string };
+type Dependencia = { id: string; nombre: string; codigo?: string; sigla?: string | null };
 type Subserie = { id: string; codigo: string; nombre: string };
 type Serie = { id: string; codigo: string; nombre: string; dependenciaId: string | null; dependenciaNombre?: string | null; subseries: Subserie[] };
 export type PersonaOpcion = { id: string; nombre: string; cargo: string; dependenciaId: string | null; dirige: boolean; /** Puede ser destinatario (PARA): mismos cargos que envían. */ recibe: boolean };
@@ -59,7 +59,7 @@ export function MemorandoForm({
   const { confirmarIdentidad, dialogo } = useConfirmacionFirma("SGDEA");
   const [dependenciaOrigenId, setDependenciaOrigenId] = useState(origenInicial.id);
   const dependenciaOrigen = dependencias.find((d) => d.id === dependenciaOrigenId) ?? origenInicial;
-  const numeroPrevio = `${siglaDependencia(dependenciaOrigen.nombre, dependenciaOrigen.codigo)} – ___ /${anio}`;
+  const numeroPrevio = `${siglaDependencia(dependenciaOrigen.nombre, dependenciaOrigen.codigo, dependenciaOrigen.sigla)} – ___ /${anio}`;
   const [dependenciaDestinoId, setDependenciaDestinoId] = useState(respondeA?.dependenciaDestinoId ?? "");
   const [usuarioDestinoId, setUsuarioDestinoId] = useState(respondeA?.usuarioDestinoId ?? "");
   // "" = una persona (PARA); si no, el grupo del envío masivo.

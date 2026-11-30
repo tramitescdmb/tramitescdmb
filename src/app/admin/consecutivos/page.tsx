@@ -1,115 +1,139 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Hash } from "lucide-react";
+import { Hash, ListOrdered, Tag } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { AccesoRestringido } from "@/components/AccesoRestringido";
 import { CabeceraTablero } from "@/components/tablero";
-import { ETIQUETA_MODULO_CONSECUTIVO, listarConsecutivos, listarSiglasTramite, type ModuloConsecutivo } from "@/lib/consecutivos";
+import {
+  aniosConsecutivos,
+  ETIQUETA_MODULO_CONSECUTIVO,
+  listarConsecutivos,
+  listarSiglasOficina,
+  listarSiglasTramite,
+  type ModuloConsecutivo,
+} from "@/lib/consecutivos";
+import { formatearNumeroMemorando } from "@/lib/memorandos-formato";
+import { formatearNumeroSigla } from "@/lib/siglas-tramite";
 import { partesColombia } from "@/lib/planeador";
 
 const MODULOS: ModuloConsecutivo[] = ["TRAMITES", "PLANEADOR", "GECON", "SGDEA", "MEMORANDOS"];
 
-export default async function ConsecutivosPage({ searchParams }: { searchParams: Promise<{ anio?: string; ok?: string; error?: string }> }) {
+type Vista = "numeracion" | "siglas";
+
+const BOTON = "rounded-md border border-stone-200 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50";
+
+export default async function ConsecutivosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ anio?: string; vista?: string; ok?: string; error?: string }>;
+}) {
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.rol !== "ADMIN") return <AccesoRestringido titulo="Consecutivos" quien="administrador del sistema" volverHref="/" volverLabel="Ir al inicio" />;
 
   const sp = await searchParams;
+  const vista: Vista = sp.vista === "siglas" ? "siglas" : "numeracion";
   const actual = Number(partesColombia(new Date()).fecha.slice(0, 4));
+  const anios = await aniosConsecutivos(actual);
   const pedido = Number(sp.anio);
-  const anio = Number.isInteger(pedido) && pedido >= actual - 1 && pedido <= actual + 1 ? pedido : actual;
-  const [series, siglas] = await Promise.all([listarConsecutivos(anio), listarSiglasTramite()]);
+  const anio = Number.isInteger(pedido) && anios.includes(pedido) ? pedido : actual;
+
+  const pestana = (v: Vista, etiqueta: string, Icono: typeof Hash) => (
+    <Link
+      href={`/admin/consecutivos?vista=${v}&anio=${anio}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${
+        v === vista ? "bg-stone-900 text-white" : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
+      }`}
+    >
+      <Icono className="h-3.5 w-3.5" aria-hidden /> {etiqueta}
+    </Link>
+  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <CabeceraTablero icon={Hash} titulo="Consecutivos" descripcion="Siguiente número de cada serie por vigencia: expedientes de trámite (por sigla), conceptos técnicos, GECON, SGDEA y memorandos de cada oficina." />
+      <CabeceraTablero
+        icon={Hash}
+        titulo="Consecutivos"
+        descripcion="Cómo se numeran los expedientes de trámite, los conceptos técnicos, los contratos, los radicados del SGDEA y los memorandos de cada oficina."
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+            <Tag className="h-4 w-4 text-cdmb-600" aria-hidden /> Sigla
+          </h2>
+          <p className="mt-1 text-xs text-stone-600">
+            Las letras que identifican la serie: <span className="font-mono">CA</span> en <span className="font-mono">CA-0082-{actual}</span> o{" "}
+            <span className="font-mono">ADEI</span> en <span className="font-mono">ADEI – 054 /{actual}</span>. Es la misma para todos los años.
+            Cambiarla solo afecta a los números nuevos y <strong>no</strong> reinicia la cuenta.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+            <ListOrdered className="h-4 w-4 text-cdmb-600" aria-hidden /> Consecutivo
+          </h2>
+          <p className="mt-1 text-xs text-stone-600">
+            El número que sigue dentro de cada serie. Va por año: empieza en 1 cada vigencia, salvo los expedientes de trámite, que siguen
+            después del último número que asignó SINCA. Solo se puede subir, nunca bajar de un número ya usado.
+          </p>
+        </div>
+      </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {[actual - 1, actual, actual + 1].map((a) => (
-          <Link
-            key={a}
-            href={`/admin/consecutivos?anio=${a}`}
-            className={`rounded-full px-3 py-1 text-xs font-medium ${a === anio ? "bg-stone-900 text-white" : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-50"}`}
-          >
-            {a}
-          </Link>
-        ))}
-        <form action="/api/consecutivos" method="post" className="ml-auto">
-          <input type="hidden" name="accion" value="reiniciar_libres" />
-          <input type="hidden" name="anio" value={anio} />
-          <button type="submit" className="rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50">
-            Empezar en 1 las series sin registros de {anio}
-          </button>
-        </form>
+        {pestana("numeracion", "Numeración por año", ListOrdered)}
+        {pestana("siglas", "Siglas", Tag)}
       </div>
 
       {sp.ok && <div className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}
       {sp.error && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</div>}
 
-      <details id="siglas" className="group rounded-2xl border border-stone-200 bg-white shadow-soft">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-stone-900">
-          Siglas de expediente por trámite
-          <span className="text-xs font-normal text-stone-500">{siglas.filter((s) => s.sigla).length} de {siglas.length} trámites con sigla</span>
-        </summary>
-        <div className="border-t border-stone-100 px-4 py-2 text-xs text-stone-600">
-          Los expedientes nuevos se numeran con la sigla del trámite, igual que en SINCA (por ejemplo CA-0082-{anio}). Los trámites con la misma sigla
-          comparten el consecutivo, y la serie sigue después del último número que asignó SINCA en la vigencia. Los expedientes ya radicados conservan
-          su número. Deje el campo vacío para volver a la sigla por defecto.
-        </div>
-        <div className="overflow-x-auto border-t border-stone-100">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-stone-200 text-left text-[11px] uppercase tracking-wide text-stone-500">
-                <th className="px-4 py-2 font-medium">Procedimiento</th>
-                <th className="px-2 py-2 font-medium">Trámite</th>
-                <th className="px-4 py-2 font-medium">Sigla</th>
-              </tr>
-            </thead>
-            <tbody>
-              {siglas.map((t) => (
-                <tr key={t.codigo} className="border-b border-stone-100 last:border-0">
-                  <td className="whitespace-nowrap px-4 py-1.5 font-mono text-xs text-stone-600">{t.codigo}</td>
-                  <td className="px-2 py-1.5">
-                    {t.nombre}
-                    {!t.sigla && <span className="ml-1.5 rounded-sm bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800">sin sigla</span>}
-                  </td>
-                  <td className="px-4 py-1.5">
-                    <form action="/api/consecutivos" method="post" className="flex items-center gap-1.5">
-                      <input type="hidden" name="accion" value="sigla" />
-                      <input type="hidden" name="codigo" value={t.codigo} />
-                      <input type="hidden" name="anio" value={anio} />
-                      <input type="hidden" name="nombre" value={t.nombre} />
-                      <input
-                        type="text"
-                        name="sigla"
-                        maxLength={4}
-                        pattern="[A-Za-z]{2,4}"
-                        defaultValue={t.sigla ?? ""}
-                        placeholder={t.siglaPorDefecto ?? "—"}
-                        aria-label={`Sigla de ${t.nombre}`}
-                        className="w-16 rounded-md border border-stone-200 px-2 py-1 text-center font-mono text-xs uppercase"
-                      />
-                      <button type="submit" className="rounded-md border border-stone-200 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50">
-                        Guardar
-                      </button>
-                    </form>
-                  </td>
-                </tr>
+      {vista === "siglas" ? <VistaSiglas actual={actual} /> : <VistaNumeracion anio={anio} anios={anios} />}
+    </div>
+  );
+}
+
+async function VistaNumeracion({ anio, anios }: { anio: number; anios: number[] }) {
+  const series = await listarConsecutivos(anio);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-soft">
+        <form action="/admin/consecutivos" method="get" className="flex items-end gap-2">
+          <input type="hidden" name="vista" value="numeracion" />
+          <label className="text-xs font-medium text-stone-600">
+            Vigencia
+            <select name="anio" defaultValue={anio} className="mt-1 block rounded-md border border-stone-200 px-2 py-1.5 text-sm">
+              {anios.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+            </select>
+          </label>
+          <button type="submit" className="rounded-md bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800">
+            Ver
+          </button>
+        </form>
+        <form action="/api/consecutivos" method="post" className="max-w-sm text-right">
+          <input type="hidden" name="accion" value="reiniciar_libres" />
+          <input type="hidden" name="anio" value={anio} />
+          <button type="submit" className={BOTON}>
+            Empezar en 1 las series sin registros de {anio}
+          </button>
+          <p className="mt-1 text-[11px] text-stone-500">Útil después de borrar datos de prueba: no toca las series que ya tienen registros en {anio}.</p>
+        </form>
+      </div>
 
       {MODULOS.map((m) => {
         const filas = series.filter((s) => s.modulo === m);
         if (filas.length === 0) return null;
+        const registros = filas.reduce((n, f) => n + f.registros, 0);
         return (
-          <details key={m} open={m !== "TRAMITES"} className="group rounded-2xl border border-stone-200 bg-white shadow-soft">
+          <details key={m} open={m !== "TRAMITES" || registros > 0} className="group rounded-2xl border border-stone-200 bg-white shadow-soft">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-stone-900">
               {ETIQUETA_MODULO_CONSECUTIVO[m]}
               <span className="text-xs font-normal text-stone-500">
-                {filas.length} serie{filas.length === 1 ? "" : "s"} · {filas.reduce((n, f) => n + f.registros, 0)} registros en {anio}
+                {filas.length} serie{filas.length === 1 ? "" : "s"} · {registros} registro{registros === 1 ? "" : "s"} en {anio}
               </span>
             </summary>
             <div className="overflow-x-auto border-t border-stone-100">
@@ -117,10 +141,10 @@ export default async function ConsecutivosPage({ searchParams }: { searchParams:
                 <thead>
                   <tr className="border-b border-stone-200 text-left text-[11px] uppercase tracking-wide text-stone-500">
                     <th className="px-4 py-2 font-medium">Serie</th>
-                    <th className="px-2 py-2 font-medium">Próximo número</th>
-                    <th className="px-2 py-2 text-right font-medium">Registros</th>
+                    <th className="px-2 py-2 font-medium">Así sale el siguiente</th>
+                    <th className="px-2 py-2 text-right font-medium">Registros en {anio}</th>
                     <th className="px-2 py-2 text-right font-medium">Último usado</th>
-                    <th className="px-4 py-2 font-medium">Siguiente</th>
+                    <th className="px-4 py-2 font-medium">Siguiente número</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -144,10 +168,10 @@ export default async function ConsecutivosPage({ searchParams }: { searchParams:
                             min={s.ultimoUsado + 1}
                             max={999999}
                             defaultValue={s.siguiente}
-                            aria-label={`Siguiente número de ${s.nombre}`}
+                            aria-label={`Siguiente número de ${s.nombre} en ${anio}`}
                             className="w-24 rounded-md border border-stone-200 px-2 py-1 text-right text-xs tabular-nums"
                           />
-                          <button type="submit" className="rounded-md border border-stone-200 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50">
+                          <button type="submit" className={BOTON}>
                             Guardar
                           </button>
                         </form>
@@ -160,6 +184,139 @@ export default async function ConsecutivosPage({ searchParams }: { searchParams:
           </details>
         );
       })}
+    </div>
+  );
+}
+
+async function VistaSiglas({ actual }: { actual: number }) {
+  const [tramites, oficinas] = await Promise.all([listarSiglasTramite(), listarSiglasOficina()]);
+  const repetidas = oficinas.filter((o) => o.repetida).length;
+
+  return (
+    <div className="space-y-4">
+      <section id="siglas-tramites" className="rounded-2xl border border-stone-200 bg-white shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <h2 className="text-sm font-semibold text-stone-900">Expedientes de trámite — sigla por trámite</h2>
+          <span className="text-xs text-stone-500">
+            {tramites.filter((s) => s.sigla).length} de {tramites.length} trámites con sigla
+          </span>
+        </div>
+        <p className="border-t border-stone-100 px-4 py-2 text-xs text-stone-600">
+          Los expedientes nuevos se numeran con la sigla del trámite, igual que en SINCA (por ejemplo {formatearNumeroSigla("CA", actual, 82)}). Los
+          trámites con la misma sigla comparten el consecutivo. Deje el campo vacío para volver a la sigla por defecto. De 2 a 4 letras.
+        </p>
+        <div className="overflow-x-auto border-t border-stone-100">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-stone-200 text-left text-[11px] uppercase tracking-wide text-stone-500">
+                <th className="px-4 py-2 font-medium">Procedimiento</th>
+                <th className="px-2 py-2 font-medium">Trámite</th>
+                <th className="px-4 py-2 font-medium">Sigla</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tramites.map((t) => (
+                <tr key={t.codigo} className="border-b border-stone-100 last:border-0">
+                  <td className="whitespace-nowrap px-4 py-1.5 font-mono text-xs text-stone-600">{t.codigo}</td>
+                  <td className="px-2 py-1.5">
+                    {t.nombre}
+                    {!t.sigla && <span className="ml-1.5 rounded-sm bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800">sin sigla</span>}
+                  </td>
+                  <td className="px-4 py-1.5">
+                    <form action="/api/consecutivos" method="post" className="flex items-center gap-1.5">
+                      <input type="hidden" name="accion" value="sigla" />
+                      <input type="hidden" name="codigo" value={t.codigo} />
+                      <input type="hidden" name="anio" value={actual} />
+                      <input type="hidden" name="nombre" value={t.nombre} />
+                      <input
+                        type="text"
+                        name="sigla"
+                        maxLength={4}
+                        pattern="[A-Za-z]{2,4}"
+                        defaultValue={t.siglaGuardada ?? ""}
+                        placeholder={t.siglaPorDefecto ?? "—"}
+                        aria-label={`Sigla de ${t.nombre}`}
+                        className="w-16 rounded-md border border-stone-200 px-2 py-1 text-center font-mono text-xs uppercase"
+                      />
+                      <button type="submit" className={BOTON}>
+                        Guardar
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="siglas-oficinas" className="rounded-2xl border border-stone-200 bg-white shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <h2 className="text-sm font-semibold text-stone-900">Memorandos — sigla por oficina</h2>
+          <span className="text-xs text-stone-500">
+            {oficinas.filter((o) => o.siglaGuardada).length} de {oficinas.length} oficinas con sigla propia
+            {repetidas > 0 && ` · ${repetidas} con sigla repetida`}
+          </span>
+        </div>
+        <p className="border-t border-stone-100 px-4 py-2 text-xs text-stone-600">
+          Cada oficina numera sus memorandos con su sigla (por ejemplo {formatearNumeroMemorando("ADEI", 54, actual)}). Si no tiene sigla propia, se
+          toma la última parte en mayúsculas de su nombre. Cambiarla no reinicia el consecutivo de la oficina ni cambia los memorandos ya
+          numerados. De 2 a 12 caracteres: letras, números o guion. Deje el campo vacío para volver a la sigla del nombre.
+        </p>
+        <div className="overflow-x-auto border-t border-stone-100">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-stone-200 text-left text-[11px] uppercase tracking-wide text-stone-500">
+                <th className="px-4 py-2 font-medium">Código</th>
+                <th className="px-2 py-2 font-medium">Oficina</th>
+                <th className="px-2 py-2 font-medium">Así sale</th>
+                <th className="px-4 py-2 font-medium">Sigla</th>
+              </tr>
+            </thead>
+            <tbody>
+              {oficinas.map((o) => (
+                <tr key={o.id} className="border-b border-stone-100 last:border-0">
+                  <td className="whitespace-nowrap px-4 py-1.5 font-mono text-xs text-stone-600">{o.codigo}</td>
+                  <td className="px-2 py-1.5">
+                    {o.nombre}
+                    {o.repetida && (
+                      <span className="ml-1.5 rounded-sm bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800" title="Otra oficina numera con la misma sigla">
+                        sigla repetida
+                      </span>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-2 py-1.5 font-mono text-xs text-stone-600">{formatearNumeroMemorando(o.sigla, 1, actual)}</td>
+                  <td className="px-4 py-1.5">
+                    <form action="/api/consecutivos" method="post" className="flex items-center gap-1.5">
+                      <input type="hidden" name="accion" value="sigla_oficina" />
+                      <input type="hidden" name="dependenciaId" value={o.id} />
+                      <input type="hidden" name="anio" value={actual} />
+                      <input
+                        type="text"
+                        name="sigla"
+                        maxLength={12}
+                        pattern="[A-Za-zÑñ][A-Za-zÑñ0-9\-]{1,11}"
+                        defaultValue={o.siglaGuardada ?? ""}
+                        placeholder={o.siglaPorDefecto}
+                        aria-label={`Sigla de memorandos de ${o.nombre}`}
+                        className="w-28 rounded-md border border-stone-200 px-2 py-1 text-center font-mono text-xs uppercase"
+                      />
+                      <button type="submit" className={BOTON}>
+                        Guardar
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p className="px-1 text-xs text-stone-500">
+        Los radicados del SGDEA (CDMB-R, CDMB-E, CDMB-I), los expedientes del archivo (CDMB-X), los expedientes contractuales (CDMB-CTO) y los
+        conceptos técnicos tienen un formato fijo y no usan sigla editable.
+      </p>
     </div>
   );
 }

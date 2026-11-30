@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bloquesCuerpo, fechaLargaMemorando, formatearNumeroMemorando, leerDatosMemorando, siglaDependencia, trdSugeridaMemorando } from "@/lib/memorandos-formato";
+import { bloquesCuerpo, fechaLargaMemorando, formatearNumeroMemorando, leerDatosMemorando, normalizarSiglaOficina, siglaDependencia, trdSugeridaMemorando } from "@/lib/memorandos-formato";
 
 describe("número del memorando", () => {
   it("toma la sigla del nombre de la dependencia", () => {
@@ -7,6 +7,26 @@ describe("número del memorando", () => {
     expect(siglaDependencia("Subdirección de Evaluación y Control Ambiental - SEYCA - Grupo Evaluación para la Sostenibilidad", "710")).toBe("SEYCA");
     expect(siglaDependencia("Dirección General", "100")).toBe("DG");
     expect(siglaDependencia("Oficina sin sigla", "130")).toBe("130");
+  });
+
+  it("la sigla guardada por el administrador tiene prioridad sobre la del nombre", () => {
+    const nombre = "Subdirección de Evaluación y Control Ambiental - SEYCA - Grupo Evaluación para la Sostenibilidad";
+    expect(siglaDependencia(nombre, "710", "SEYCA-GES")).toBe("SEYCA-GES");
+    expect(siglaDependencia(nombre, "710", "  ges ")).toBe("GES");
+    expect(siglaDependencia(nombre, "710", null)).toBe("SEYCA");
+    expect(siglaDependencia(nombre, "710", "x")).toBe("SEYCA");
+  });
+
+  it("normaliza la sigla de la oficina: mayúsculas, sin tildes ni espacios, de 2 a 12 caracteres", () => {
+    expect(normalizarSiglaOficina("adei")).toBe("ADEI");
+    expect(normalizarSiglaOficina("Seyca - Ges")).toBe("SEYCA-GES");
+    expect(normalizarSiglaOficina("Planeación")).toBe("PLANEACION");
+    expect(normalizarSiglaOficina("Ñapa")).toBe("ÑAPA");
+    expect(normalizarSiglaOficina("A")).toBeNull();
+    expect(normalizarSiglaOficina("1ADEI")).toBeNull();
+    expect(normalizarSiglaOficina("ADEI/2026")).toBeNull();
+    expect(normalizarSiglaOficina("ABCDEFGHIJKLM")).toBeNull();
+    expect(normalizarSiglaOficina("")).toBeNull();
   });
 
   it("sigue el formato del modelo ADEI – 054 /2026", () => {

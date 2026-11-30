@@ -4,7 +4,7 @@ export async function listarDependenciasActivas() {
   return db.dependencia.findMany({
     where: { activo: true },
     orderBy: [{ nivel: "asc" }, { orden: "asc" }, { nombre: "asc" }],
-    select: { id: true, codigo: true, nombre: true, parentId: true, nivel: true },
+    select: { id: true, codigo: true, nombre: true, sigla: true, parentId: true, nivel: true },
   });
 }
 

@@ -100,7 +100,7 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
         descripcion="Diligencie el formato; la vista previa muestra el memorando tal como saldrá. Se firma electrónicamente al enviarlo."
       />
       <MemorandoForm
-        dependencias={dependencias.map((d) => ({ id: d.id, nombre: d.nombre, codigo: d.codigo }))}
+        dependencias={dependencias.map((d) => ({ id: d.id, nombre: d.nombre, codigo: d.codigo, sigla: d.sigla }))}
         origenLibre={Boolean(ctx.origenLibre)}
         series={series
           // Solo la TRD de la oficina que envía (el administrador, que elige la oficina, recibe todas y se filtran en pantalla).
@@ -115,7 +115,7 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
         }))}
         personas={personas}
         remitente={{ id: yo.id, nombre: yo.nombre, cargo: yo.cargo }}
-        dependenciaOrigen={{ id: origen.id, nombre: origen.nombre, codigo: origen.codigo }}
+        dependenciaOrigen={{ id: origen.id, nombre: origen.nombre, codigo: origen.codigo, sigla: origen.sigla }}
         anio={anioColombia()}
         ciudad={CIUDAD_MEMORANDO}
         fecha={fechaLargaMemorando(new Date())}
