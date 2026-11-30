@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cargarCapasZonificacion, zonificarPunto, type ResultadoZonificacion } from "@/lib/zonificacion";
-import { Crosshair, Plus, Trash2, RotateCcw, Info } from "lucide-react";
+import { Crosshair, Plus, Trash2, RotateCcw } from "lucide-react";
 import { Spinner } from "@/components/Spinner";
 import {
   aDms,
@@ -29,6 +29,7 @@ import {
 } from "@/lib/formato-visita";
 import { desdeLatLon, planasOrigenBogota } from "@/lib/coordenadas";
 import { MapaEstatico } from "@/components/formatos/MapaEstatico";
+import { AyudaCampo } from "@/components/Field";
 
 const campoCls = "w-full rounded-md border border-stone-200 bg-white px-2.5 py-1.5 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500 disabled:bg-stone-50 disabled:text-stone-500";
 const celdaCls = "w-full min-w-[5.5rem] rounded border border-stone-200 bg-white px-1.5 py-1 text-xs focus:border-vivo-500 focus:outline-none disabled:bg-stone-50";
@@ -96,9 +97,7 @@ function Etiqueta({ campo, falta }: { campo: Campo; falta: boolean }) {
         {campo.obligatorio && <span className="text-red-600"> *</span>}
       </span>
       {campo.ayuda && (
-        <span title={campo.ayuda} className="mt-px cursor-help text-stone-400">
-          <Info className="h-3.5 w-3.5" aria-label={campo.ayuda} />
-        </span>
+        <AyudaCampo texto={campo.ayuda} />
       )}
     </span>
   );

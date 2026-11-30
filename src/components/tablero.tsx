@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Info, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronRight, type LucideIcon } from "lucide-react";
+import { AyudaCampo } from "@/components/Field";
 
 const TONOS = {
   cdmb: "text-cdmb-600",
@@ -91,11 +92,7 @@ function esLarga(descripcion: ReactNode): descripcion is string {
 }
 
 function IconoAyuda({ texto }: { texto: string }) {
-  return (
-    <span title={texto} aria-label={texto} className="inline-flex cursor-help text-stone-400 hover:text-cdmb-600">
-      <Info className="h-4 w-4" aria-hidden />
-    </span>
-  );
+  return <AyudaCampo texto={texto} />;
 }
 
 export function BandaTablero({ children, className = "" }: { children: ReactNode; className?: string }) {

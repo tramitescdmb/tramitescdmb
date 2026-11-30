@@ -9,6 +9,7 @@ import { documentoValido, partirNombreCompleto, type ContratoOtraEntidad, type D
 import type { DatosPersona } from "@/lib/datos-persona";
 import type { ContratistaElegido } from "@/components/BuscadorContratistaUsuario";
 import { RegistrarContratistaForm } from "@/components/RegistrarContratistaForm";
+import { AyudaCampo } from "@/components/Field";
 
 export type ContratoSecopRespuesta = ContratoSecop & {
   usuario: { id: string; nombre: string; email: string; cedulaONit: string | null } | null;
@@ -215,9 +216,7 @@ export function TraerDeSecop({
         <label className="flex min-w-[240px] flex-1 flex-col gap-1 text-xs font-medium text-stone-700">
           <span className="inline-flex items-center gap-1.5">
             Contratista
-            <span title={AYUDA_SECOP} aria-label={AYUDA_SECOP} className="inline-flex cursor-help text-cdmb-600">
-              <Info className="h-3.5 w-3.5" aria-hidden />
-            </span>
+            <AyudaCampo texto={AYUDA_SECOP} />
           </span>
           <input
             value={ref}

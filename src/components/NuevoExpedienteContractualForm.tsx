@@ -34,6 +34,7 @@ import type { SerieBuscable } from "@/components/BuscadorSubserieTRD";
 import { SelectorTrdContrato } from "@/components/SelectorTrdContrato";
 import { BuscadorContratistaUsuario, type ContratistaElegido } from "@/components/BuscadorContratistaUsuario";
 import { SelectorPersonasPorRol, type PersonaRol } from "@/components/SelectorPersonasPorRol";
+import { AYUDA_GECON } from "@/lib/ayudas-gecon";
 
 type Opcion = { id: string; nombre: string };
 type ModalidadOpcion = { valor: string; etiqueta: string };
@@ -377,7 +378,7 @@ export function NuevoExpedienteContractualForm({
             </Field>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Modalidad de selección" required>
+              <Field label="Modalidad de selección" required help={AYUDA_GECON.modalidad}>
                 <select value={modalidadSeleccion} onChange={(e) => elegirModalidad(e.target.value)} className={campoCls}>
                   {modalidades.map((m) => (
                     <option key={m.valor} value={m.valor}>{m.etiqueta}</option>
@@ -385,7 +386,7 @@ export function NuevoExpedienteContractualForm({
                 </select>
               </Field>
               {modalidadSeleccion === "CONTRATACION_DIRECTA" && (
-                <Field label="Causal de contratación directa" required>
+                <Field label="Causal de contratación directa" required help={AYUDA_GECON.causal}>
                   <select value={causal} onChange={(e) => elegirCausal(e.target.value)} className={campoCls}>
                     <option value="">Seleccione…</option>
                     {CAUSALES_CONTRATACION_DIRECTA.map((c) => (
@@ -402,7 +403,7 @@ export function NuevoExpedienteContractualForm({
                   ))}
                 </select>
               </Field>
-              <Field label="Código de proceso" icon={<Hash className="h-4 w-4" />} help="Se asigna con el consecutivo de la modalidad. Escríbalo solo si el proceso ya tiene código.">
+              <Field label="Código de proceso" icon={<Hash className="h-4 w-4" />} help={AYUDA_GECON.codigoProceso}>
                 <input
                   value={codigoProceso}
                   onChange={(e) => setCodigoProceso(e.target.value.toUpperCase())}
@@ -442,7 +443,7 @@ export function NuevoExpedienteContractualForm({
 
           <SeccionFormulario n={3} icon={CircleDollarSign} titulo="Presupuesto y plazo" subtitulo="Opcional.">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Valor del contrato" icon={<CircleDollarSign className="h-4 w-4" />} help="En pesos colombianos.">
+              <Field label="Valor del contrato" icon={<CircleDollarSign className="h-4 w-4" />} help={AYUDA_GECON.valor}>
                 <CampoMoneda value={valor} onChange={setValor} className="rounded-xl" />
                 {(() => {
                   const tope = topeDeAnio(topes, Number((fechaSuscripcion || String(new Date().getFullYear())).slice(0, 4)));
@@ -455,29 +456,29 @@ export function NuevoExpedienteContractualForm({
                   );
                 })()}
               </Field>
-              <Field label="N.º de proceso SECOP" icon={<Hash className="h-4 w-4" />} help="El de la etapa precontractual, antes de que exista contrato.">
+              <Field label="N.º de proceso SECOP" icon={<Hash className="h-4 w-4" />} help={AYUDA_GECON.procesoSecop}>
                 <input
                   value={numeroProcesoSecop}
                   onChange={(e) => setNumeroProcesoSecop(e.target.value)}
-                  placeholder="Ej. IPS-045-2026"
+                  placeholder="Ej. CO1.BDOS.10549540"
                   className={campoCls}
                 />
               </Field>
-              <Field label="N.º de contrato SECOP II" icon={<Hash className="h-4 w-4" />}>
+              <Field label="N.º de contrato SECOP II" icon={<Hash className="h-4 w-4" />} help={AYUDA_GECON.numeroContrato}>
                 <input
                   value={numeroContrato}
                   onChange={(e) => setNumeroContrato(e.target.value)}
-                  placeholder="Ej. 045-2026"
+                  placeholder="Ej. 210-17017-8"
                   className={campoCls}
                 />
               </Field>
-              <Field label="Fecha de suscripción" icon={<CalendarRange className="h-4 w-4" />} help="Fecha de suscripción del contrato.">
+              <Field label="Fecha de suscripción" icon={<CalendarRange className="h-4 w-4" />} help={AYUDA_GECON.fechaSuscripcion}>
                 <input type="date" value={fechaSuscripcion} onChange={(e) => setFechaSuscripcion(e.target.value)} className={campoCls} />
               </Field>
-              <Field label="Fecha de inicio" icon={<CalendarRange className="h-4 w-4" />} help="Acta de inicio. De aquí se calculan plazos y vencimientos.">
+              <Field label="Fecha de inicio" icon={<CalendarRange className="h-4 w-4" />} help={AYUDA_GECON.fechaInicio}>
                 <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className={campoCls} />
               </Field>
-              <Field label="Fin estimado">
+              <Field label="Fin estimado" help={AYUDA_GECON.fechaFin}>
                 <input type="date" value={fechaFinEstimada} onChange={(e) => setFechaFinEstimada(e.target.value)} className={campoCls} />
               </Field>
             </div>
