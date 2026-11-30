@@ -35,18 +35,21 @@ function representanteVacio(): RepresentanteLegalForm {
 export function RegistrarContratistaForm({
   expedienteId,
   consultaInicial,
+  inicial,
   editando,
   onRegistrado,
   onCancelar,
 }: {
   expedienteId?: string;
   consultaInicial?: string;
+  /** Datos con los que arranca el formulario (p. ej. los traídos de SECOP II). Se revisan antes de guardar. */
+  inicial?: Partial<DatosPersona>;
   /** Si se indica, el formulario edita ese contratista (PATCH) en vez de crear uno nuevo (POST). */
   editando?: { contratistaId: string; persona: DatosPersona; representanteLegal?: RepresentanteLegalForm };
   onRegistrado: (c: { contratistaId: string; nombre: string; identificacion: string }) => void;
   onCancelar: () => void;
 }) {
-  const [persona, setPersona] = useState<DatosPersona>(() => editando?.persona ?? personaVacia({ identificacion: consultaInicial ?? "" }));
+  const [persona, setPersona] = useState<DatosPersona>(() => editando?.persona ?? personaVacia({ identificacion: consultaInicial ?? "", ...inicial }));
   const [representante, setRepresentante] = useState<RepresentanteLegalForm>(() => editando?.representanteLegal ?? representanteVacio());
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
