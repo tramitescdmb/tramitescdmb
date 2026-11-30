@@ -3,8 +3,8 @@ import { db } from "@/lib/db";
 import { fechaArchivoColombia } from "@/lib/fecha";
 
 /**
- * Contrato vigente en GECON: el expediente contractual está en la etapa contractual, no está
- * cerrado y hoy (fecha de Colombia) cae entre su fecha de inicio y su fecha de fin. Un contrato
+ * Contrato vigente en GECON: el expediente contractual no está eliminado, está en la etapa
+ * contractual, no está cerrado y hoy (fecha de Colombia) cae entre su fecha de inicio y su fecha de fin. Un contrato
  * sin alguna de las dos fechas no cuenta: sin ellas no se sabe si está en ejecución.
  *
  * Es la regla para decidir si un contratista firma con cargo y dependencia, si se cuenta en una
@@ -18,6 +18,7 @@ export function hoyParaVigencia(ahora: Date = new Date()): Date {
 
 export function whereContratoVigente(hoy: Date = hoyParaVigencia()): Prisma.ExpedienteContractualWhereInput {
   return {
+    eliminado: false,
     etapaActual: "CONTRACTUAL",
     cerrado: false,
     fechaInicio: { lte: hoy },
