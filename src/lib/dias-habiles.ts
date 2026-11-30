@@ -64,34 +64,57 @@ function lunesSiguiente(fecha: Date): Date {
   return sumarDias(fecha, dias);
 }
 
-export function festivosColombia(anio: number): Set<string> {
-  const fijos = [
-    fechaUTC(anio, 0, 1),
-    fechaUTC(anio, 4, 1),
-    fechaUTC(anio, 6, 20),
-    fechaUTC(anio, 7, 7),
-    fechaUTC(anio, 11, 8),
-    fechaUTC(anio, 11, 25),
+export type FestivoColombia = { fecha: string; nombre: string };
+
+/** Primer año del festivo de la Virgen de Chiquinquirá (Ley 2578 de 2026, art. 6; se corre al lunes por la Ley 51 de 1983). */
+export const ANIO_INICIO_FESTIVO_CHIQUINQUIRA = 2026;
+
+/**
+ * Festivos de ley de Colombia de un año, en orden de fecha y con su nombre: los de fecha fija, los que la
+ * Ley 51 de 1983 (Ley Emiliani) corre al lunes siguiente y los que dependen de la Pascua.
+ */
+export function festivosColombiaDetalle(anio: number): FestivoColombia[] {
+  const fijos: [Date, string][] = [
+    [fechaUTC(anio, 0, 1), "Año Nuevo"],
+    [fechaUTC(anio, 4, 1), "Día del Trabajo"],
+    [fechaUTC(anio, 6, 20), "Día de la Independencia"],
+    [fechaUTC(anio, 7, 7), "Batalla de Boyacá"],
+    [fechaUTC(anio, 11, 8), "Inmaculada Concepción"],
+    [fechaUTC(anio, 11, 25), "Navidad"],
   ];
-  const emiliani = [
-    fechaUTC(anio, 0, 6),
-    fechaUTC(anio, 2, 19),
-    fechaUTC(anio, 5, 29),
-    fechaUTC(anio, 7, 15),
-    fechaUTC(anio, 9, 12),
-    fechaUTC(anio, 10, 1),
-    fechaUTC(anio, 10, 11),
-  ].map(lunesSiguiente);
+  const trasladables: [Date, string][] = [
+    [fechaUTC(anio, 0, 6), "Reyes Magos"],
+    [fechaUTC(anio, 2, 19), "San José"],
+    [fechaUTC(anio, 5, 29), "San Pedro y San Pablo"],
+    ...(anio >= ANIO_INICIO_FESTIVO_CHIQUINQUIRA ? ([[fechaUTC(anio, 6, 9), "Virgen de Chiquinquirá"]] as [Date, string][]) : []),
+    [fechaUTC(anio, 7, 15), "Asunción de la Virgen"],
+    [fechaUTC(anio, 9, 12), "Día de la Raza"],
+    [fechaUTC(anio, 10, 1), "Todos los Santos"],
+    [fechaUTC(anio, 10, 11), "Independencia de Cartagena"],
+  ];
 
   const pascua = domingoPascua(anio);
-  const juevesSanto = sumarDias(pascua, -3);
-  const viernesSanto = sumarDias(pascua, -2);
-  const ascension = lunesSiguiente(sumarDias(pascua, 43));
-  const corpus = lunesSiguiente(sumarDias(pascua, 64));
-  const sagradoCorazon = lunesSiguiente(sumarDias(pascua, 71));
+  const deLaPascua: [Date, string][] = [
+    [sumarDias(pascua, -3), "Jueves Santo"],
+    [sumarDias(pascua, -2), "Viernes Santo"],
+    [lunesSiguiente(sumarDias(pascua, 43)), "Ascensión del Señor"],
+    [lunesSiguiente(sumarDias(pascua, 64)), "Corpus Christi"],
+    [lunesSiguiente(sumarDias(pascua, 71)), "Sagrado Corazón"],
+  ];
 
-  const todos = [...fijos, ...emiliani, juevesSanto, viernesSanto, ascension, corpus, sagradoCorazon];
-  return new Set(todos.map(iso));
+  const todos: [Date, string][] = [...fijos, ...trasladables.map(([f, n]): [Date, string] => [lunesSiguiente(f), n]), ...deLaPascua];
+  return todos.map(([f, nombre]) => ({ fecha: iso(f), nombre })).sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+const festivosPorAnio = new Map<number, Set<string>>();
+
+export function festivosColombia(anio: number): Set<string> {
+  let festivos = festivosPorAnio.get(anio);
+  if (!festivos) {
+    festivos = new Set(festivosColombiaDetalle(anio).map((f) => f.fecha));
+    festivosPorAnio.set(anio, festivos);
+  }
+  return festivos;
 }
 
 export function esFinDeSemana(fecha: Date): boolean {
