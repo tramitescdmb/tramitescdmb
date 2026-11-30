@@ -4,7 +4,7 @@ import Link from "next/link";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { sincaConfigurado } from "@/lib/sinca";
-import { enMenu, obtenerPermisosUsuario, puedeAccederSeccion, puedeAccederCorrespondencia, puedeAccederContratacion, terminosAceptados } from "@/lib/permisos";
+import { enMenu, obtenerPermisosUsuario, puedeAccederSeccion, puedeAccederCorrespondencia, puedeAccederContratacion, terminosAceptados, type ModuloMenu } from "@/lib/permisos";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { AvisoTratamientoDatos } from "@/components/AvisoTratamientoDatos";
@@ -42,18 +42,24 @@ export async function NavBar() {
     terminosAceptados(session.userId),
   ]);
   const esAdmin = session.rol === "ADMIN";
-  const mostrarTramites = permisos.modulos.has("TRAMITES") && enMenu(permisos, "TRAMITES");
-  const mostrarVital = enMenu(permisos, "VITAL") && (puedeAccederSeccion(permisos, "VITAL_BASE") || puedeAccederSeccion(permisos, "VITAL_DASHBOARD"));
+  // Un módulo oculto en Administración → Módulos no sale en el menú de los funcionarios; el
+  // administrador sí lo ve, con la marca «Oculto», para poder entrar y prepararlo.
+  const visible = (m: ModuloMenu) => enMenu(permisos, m) || esAdmin;
+  const mostrarTramites = permisos.modulos.has("TRAMITES") && visible("TRAMITES");
+  const mostrarVital = visible("VITAL") && (puedeAccederSeccion(permisos, "VITAL_BASE") || puedeAccederSeccion(permisos, "VITAL_DASHBOARD"));
   const mostrarSinca =
     sincaConfigurado() &&
-    enMenu(permisos, "SINCA") &&
+    visible("SINCA") &&
     (puedeAccederSeccion(permisos, "SINCA_BASE") ||
       puedeAccederSeccion(permisos, "SINCA_DASHBOARD") ||
       puedeAccederSeccion(permisos, "SINCA_MINERIA"));
-  const mostrarCorrespondencia = puedeAccederCorrespondencia(permisos) && enMenu(permisos, "SGDEA");
-  const mostrarContratacion = puedeAccederContratacion(permisos) && enMenu(permisos, "GECON");
-  const mostrarMemorandos = accedeMemorandos(permisos, config.memorandosVisibleFuncionarios !== false) && enMenu(permisos, "MEMORANDOS");
-  const mostrarNegociosVerdes = accedePanelNV(permisos) && enMenu(permisos, "NEGOCIOS_VERDES");
+  const mostrarCorrespondencia = puedeAccederCorrespondencia(permisos) && visible("SGDEA");
+  const mostrarContratacion = puedeAccederContratacion(permisos) && visible("GECON");
+  const mostrarMemorandos = accedeMemorandos(permisos, config.memorandosVisibleFuncionarios !== false) && visible("MEMORANDOS");
+  const mostrarNegociosVerdes = accedePanelNV(permisos) && visible("NEGOCIOS_VERDES");
+  const ocultos: ModuloMenu[] = esAdmin
+    ? (["TRAMITES", "SGDEA", "MEMORANDOS", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES"] as const).filter((m) => !enMenu(permisos, m))
+    : [];
   const subtitulo = await subtituloSesion(session);
 
   const marca = (
@@ -84,6 +90,7 @@ export async function NavBar() {
         mostrarContratacion={mostrarContratacion}
         mostrarMemorandos={mostrarMemorandos}
         mostrarNegociosVerdes={mostrarNegociosVerdes}
+        ocultos={ocultos}
       />
 
       <header className="border-b-2 border-lateral-acento/80 bg-lateral-oscuro lg:hidden">
@@ -98,6 +105,7 @@ export async function NavBar() {
             mostrarContratacion={mostrarContratacion}
             mostrarMemorandos={mostrarMemorandos}
             mostrarNegociosVerdes={mostrarNegociosVerdes}
+            ocultos={ocultos}
             logoUrl={config.logoUrl}
             nombre={session.nombre}
             subtitulo={subtitulo}

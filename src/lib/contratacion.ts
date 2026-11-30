@@ -41,6 +41,7 @@ import { subserieDeModalidad } from "@/lib/trd-clasificacion";
 import { anioColombia, fechaArchivoColombia } from "@/lib/fecha";
 import { MENSAJE_NOMBRE_FIRMADO, MENSAJE_DOCUMENTO_YA_FIRMADO, detalleFirmasAnuladas } from "@/lib/firmas-reemplazo";
 import { ETIQUETA_NIVEL_ACCESO } from "@/lib/nivel-acceso";
+import { whereContratoTerminado } from "@/lib/contrato-terminado";
 import {
   MENSAJE_EXPEDIENTE_CERRADO,
   firmasPendientesContrato,
@@ -1526,7 +1527,7 @@ export function construirWhereExpedienteContractual(
   if (f.etapa && (ETAPAS_ORDEN as string[]).includes(f.etapa)) and.push({ etapaActual: f.etapa as EtapaContratacion });
   if (f.etapa === "TERMINADOS") {
     const hoy = new Date(`${fechaArchivoColombia()}T00:00:00Z`);
-    and.push({ OR: [{ cerrado: true }, { etapaActual: "POSTCONTRACTUAL" }, { fechaFinEstimada: { lt: hoy } }] });
+    and.push(whereContratoTerminado(hoy));
   }
   if (f.modalidad) and.push({ modalidadSeleccion: f.modalidad as ModalidadSeleccion });
   if (f.contratista === "sin") and.push({ contratistaId: null, cerrado: false });
