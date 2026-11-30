@@ -16,6 +16,7 @@ export function Sidebar({
   mostrarContratacion,
   mostrarMemorandos = false,
   mostrarNegociosVerdes = false,
+  ocultos = [],
 }: {
   logoUrl: string | null;
   esAdmin: boolean;
@@ -26,6 +27,8 @@ export function Sidebar({
   mostrarContratacion: boolean;
   mostrarMemorandos?: boolean;
   mostrarNegociosVerdes?: boolean;
+  /** Módulos ocultos para los funcionarios que el administrador ve con la marca «Oculto». */
+  ocultos?: string[];
 }) {
   const { expandido, setExpandido } = useMenuModulo();
   const colapsado = !expandido;
@@ -47,6 +50,7 @@ export function Sidebar({
         mostrarContratacion={mostrarContratacion}
         mostrarMemorandos={mostrarMemorandos}
         mostrarNegociosVerdes={mostrarNegociosVerdes}
+        ocultos={ocultos}
         colapsado={colapsado}
       />
 

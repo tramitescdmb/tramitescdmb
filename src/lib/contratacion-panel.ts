@@ -149,7 +149,8 @@ export async function obtenerTrabajoPendienteContratacion(userId: string, permis
       : Promise.resolve(0),
     gestiona
       ? db.expedienteContractual.findMany({
-          where: { AND: [where, { cerrado: false, fechaFinEstimada: { lt: hoy } }] },
+          // Por liquidar: abiertos con el plazo vencido, sin contar los que siguen en la etapa precontractual.
+          where: { AND: [where, { cerrado: false, etapaActual: { not: "PRECONTRACTUAL" }, fechaFinEstimada: { lt: hoy } }] },
           take: 300,
           select: {
             id: true,

@@ -108,7 +108,7 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/admin/flujos", label: "Flujos de trabajo", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/admin/metadatos", label: "Campos de metadato", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/admin/vocabulario", label: "Vocabulario controlado", prefijo: true }),
-        paraAdmin(permitido, { href: "/correspondencia/calendario-laboral", label: "Calendario laboral", prefijo: true }),
+        paraAdmin(permitido, { href: "/admin/calendario-laboral", label: "Calendario laboral", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/bitacora", label: "Bitácora del SGDEA", separador: true }),
         { href: "/correspondencia/matriz-moreq", label: "Matriz de cumplimiento MoReq" },
         ...(permitido.administradorSistema ? [{ href: "/correspondencia/manual-demostracion", label: "Manual de demostración" }] : []),

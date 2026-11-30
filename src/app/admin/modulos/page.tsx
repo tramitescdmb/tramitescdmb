@@ -25,8 +25,8 @@ export default async function ModulosPage({ searchParams }: { searchParams: Prom
       <form action="/api/configuracion-modulos" method="post" className="space-y-6">
         <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-soft">
           <SectionHelp>
-            Mientras un módulo esté oculto, solo un administrador lo ve y puede entrar — sirve para tenerlo en marcha sin que los funcionarios lo
-            usen hasta que esté listo.
+            Mientras un módulo esté oculto, solo un administrador lo ve (en su menú aparece con la marca «Oculto») y puede entrar — sirve para
+            tenerlo en marcha sin que los funcionarios lo usen hasta que esté listo.
           </SectionHelp>
           <div className="space-y-4">
             {MODULOS.map((m) => (

@@ -38,7 +38,6 @@ const RUTAS: RutaMiga[] = [
   { re: /^\/correspondencia\/admin\/flujos\/[^/]+/, trail: ["Configuración", "Flujos de trabajo", "Editar flujo"] },
   { re: /^\/correspondencia\/admin\/flujos/, trail: ["Configuración", "Flujos de trabajo"] },
   { re: /^\/correspondencia\/admin/, trail: ["Configuración", "Dependencias y TRD"] },
-  { re: /^\/correspondencia\/calendario-laboral/, trail: ["Configuración", "Calendario laboral"] },
   { re: /^\/correspondencia\/bitacora/, trail: ["Administración", "Bitácora"] },
   { re: /^\/correspondencia\/matriz-moreq/, trail: ["Administración", "Matriz de cumplimiento MoReq"] },
   { re: /^\/correspondencia\/manual-demostracion/, trail: ["Administración", "Manual de demostración"] },

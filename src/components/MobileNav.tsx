@@ -17,6 +17,7 @@ export function MobileNav({
   mostrarContratacion,
   mostrarMemorandos = false,
   mostrarNegociosVerdes = false,
+  ocultos = [],
   logoUrl = null,
   nombre,
   subtitulo,
@@ -30,6 +31,8 @@ export function MobileNav({
   mostrarContratacion: boolean;
   mostrarMemorandos?: boolean;
   mostrarNegociosVerdes?: boolean;
+  /** Módulos ocultos para los funcionarios que el administrador ve con la marca «Oculto». */
+  ocultos?: string[];
   logoUrl?: string | null;
   nombre: string;
   subtitulo: string;
@@ -84,6 +87,7 @@ export function MobileNav({
               mostrarContratacion={mostrarContratacion}
               mostrarMemorandos={mostrarMemorandos}
               mostrarNegociosVerdes={mostrarNegociosVerdes}
+              ocultos={ocultos}
             />
 
             <div className="border-t border-white/10 bg-lateral-oscuro p-3">
