@@ -7,6 +7,7 @@ import { hashContenidoFirma } from "@/lib/firma";
 import { resolverFirma } from "@/lib/firma-proveedor";
 import { bloquearFirma, completarSolicitudFirma, esFirmaDuplicada, puedeActuarSolicitud } from "@/lib/solicitudes-firma";
 import { nivelFirma, puedeSerFirmantePrincipal } from "@/lib/jerarquia-firma";
+import { calcularIdentidadAlFirmar, SELECT_IDENTIDAD_AL_FIRMAR, type IdentidadAlFirmar } from "@/lib/identidad-al-firmar";
 import { solicitarSelloTiempo } from "@/lib/sello-tiempo";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { TERMINO_DIAS_HABILES, calcularVencimiento, calcularVencimientoTrasReactivar, devolucionDeReparoPermitida } from "@/lib/pqrsd";
@@ -204,11 +205,12 @@ const SELLO_INTERNO = "Bitácora encadenada del SGDEA (SHA-256)";
 async function datosFirmaPropia(
   usuarioId: string,
   cliente: Pick<Prisma.TransactionClient, "usuario"> = db
-): Promise<{ calidad: CalidadFirma; actoAdministrativoAlFirmar: string | null }> {
-  const u = await cliente.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, rolesContratacion: true, actoAdministrativoCargo: true } });
+): Promise<{ calidad: CalidadFirma } & IdentidadAlFirmar> {
+  const u = await cliente.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_IDENTIDAD_AL_FIRMAR });
+  if (!u) return { calidad: "PROYECTO", cargoAlFirmar: "Funcionario", actoAdministrativoAlFirmar: null, dependenciaAlFirmar: "" };
   return {
-    calidad: u && puedeSerFirmantePrincipal(u, "SGDEA") ? "PRINCIPAL" : "PROYECTO",
-    actoAdministrativoAlFirmar: u?.actoAdministrativoCargo?.trim() || null,
+    calidad: puedeSerFirmantePrincipal(u, "SGDEA") ? "PRINCIPAL" : "PROYECTO",
+    ...(await calcularIdentidadAlFirmar(u, "SGDEA")),
   };
 }
 
@@ -300,7 +302,7 @@ export async function agregarCofirma(
     await completarSolicitudFirma(propia.id, usuarioId, ip, userAgent);
     return db.firma.findFirst({ where: { comunicacionId, usuarioId } });
   }
-  const usuario = await db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, rolesContratacion: true, actoAdministrativoCargo: true } });
+  const usuario = await db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_IDENTIDAD_AL_FIRMAR });
   if (!usuario) throw new Error("El usuario no existe.");
   if (!puedeActuarSolicitud(solicitudes, { rol: "FIRMA", orden: nivelFirma(usuario) })) {
     throw new Error("Hay firmas pendientes de un cargo superior: deben firmar primero.");
@@ -313,6 +315,7 @@ export async function agregarCofirma(
   const puedePrincipal = puedeSerFirmantePrincipal(usuario, "SGDEA");
   if (calidadElegida === "PRINCIPAL" && !puedePrincipal) throw new Error("Su cargo no le permite firmar como firmante principal.");
   const calidad: CalidadFirma = calidadElegida ?? (c.tipo === "RECIBIDA" || !puedePrincipal ? "PROYECTO" : "PRINCIPAL");
+  const identidad = await calcularIdentidadAlFirmar(usuario, "SGDEA");
   return db
     .$transaction(async (tx) => {
     // Bloqueo por comunicación y firmante: un doble clic no crea dos firmas.
@@ -321,7 +324,7 @@ export async function agregarCofirma(
     return tx.firma.create({
     data: {
       calidad,
-      actoAdministrativoAlFirmar: usuario.actoAdministrativoCargo?.trim() || null,
+      ...identidad,
       usuarioId,
       comunicacionId,
       fechaHora,

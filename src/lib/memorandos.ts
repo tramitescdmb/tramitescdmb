@@ -6,6 +6,7 @@ import { puedeGestionarArchivo, type PermisosUsuario } from "@/lib/permisos";
 import type { DenominacionEmpleoClave } from "@/lib/denominacion-empleo";
 import { FIRMA_QUE_RETIENE, WHERE_MEMORANDO_ENTREGADO } from "@/lib/memorandos-envio";
 import { formatearNumeroMemorando, leerDatosMemorando, siglaDependencia, type GrupoMasivoMemorando } from "@/lib/memorandos-formato";
+import { hoyParaVigencia, WHERE_ES_CONTRATISTA, whereUsuarioConContratoVigente } from "@/lib/contrato-vigente";
 
 export const PLAZOS_RESPUESTA_MEMORANDO = [3, 5, 10, 15] as const;
 
@@ -22,8 +23,9 @@ export const VISTAS_MEMORANDOS: { id: VistaMemorandos; label: string }[] = [
 ];
 
 /**
- * Cargos que envían (firman) memorandos: Director(a) General, Secretario(a) General, Subdirector(a),
- * Jefe(a) de Oficina y Coordinador(a) de Grupo. El administrador del sistema también puede enviarlos (pruebas).
+ * Cargos que envían (firman) y reciben memorandos: Director(a) General, Secretario(a) General,
+ * Subdirector(a), Jefe(a) de Oficina, Revisor(a) Fiscal y Coordinador(a) de Grupo, siempre que no sea
+ * contratista. El administrador del sistema también puede enviarlos (pruebas).
  * Se toma de la denominación del empleo registrada en la ficha del usuario (la misma que sale en la firma).
  */
 export const DENOMINACIONES_QUE_ENVIAN_MEMORANDOS: ReadonlySet<string> = new Set<DenominacionEmpleoClave>([
@@ -31,23 +33,31 @@ export const DENOMINACIONES_QUE_ENVIAN_MEMORANDOS: ReadonlySet<string> = new Set
   "SECRETARIO_GENERAL",
   "SUBDIRECTOR",
   "JEFE_OFICINA",
+  "REVISOR_FISCAL",
   "COORDINADOR_GRUPO",
 ]);
+
+type PersonaMemorandos = { denominacionEmpleo: string | null | undefined; rolesContratacion?: readonly string[] | null };
+
+/** Cargo de los que envían y reciben memorandos, y no es contratista (aunque su ficha tenga uno de esos cargos). */
+export function tieneCargoDeMemorandos(u: PersonaMemorandos): boolean {
+  if (u.rolesContratacion?.includes("CONTRATISTA") || u.denominacionEmpleo === "CONTRATISTA") return false;
+  return DENOMINACIONES_QUE_ENVIAN_MEMORANDOS.has(u.denominacionEmpleo ?? "");
+}
 
 /**
  * Destinatario (PARA) de un memorando: solo quien tiene uno de los mismos cargos que envían. Un
  * contratista o un funcionario sin esos cargos no recibe memorandos directamente (le llegan por
  * asignación de su jefe).
  */
-export function puedeRecibirMemorando(u: { denominacionEmpleo: string | null | undefined; rolesContratacion?: readonly string[] | null }): boolean {
-  if (u.rolesContratacion?.includes("CONTRATISTA")) return false;
-  return DENOMINACIONES_QUE_ENVIAN_MEMORANDOS.has(u.denominacionEmpleo ?? "");
+export function puedeRecibirMemorando(u: PersonaMemorandos): boolean {
+  return tieneCargoDeMemorandos(u);
 }
 
 export const TEXTO_QUIEN_RECIBE =
-  "El destinatario debe ser Director(a) General, Secretario(a) General, Subdirector(a), Jefe(a) de Oficina o Coordinador(a) de Grupo, según el cargo de su ficha.";
+  "El destinatario debe ser Director(a) General, Secretario(a) General, Subdirector(a), Jefe(a) de Oficina, Revisor(a) Fiscal o Coordinador(a) de Grupo, según el cargo de su ficha, y no puede ser contratista.";
 
-export const TEXTO_QUIEN_ENVIA = "Los memorandos solo los envían la Dirección General, la Secretaría General, las subdirecciones, las jefaturas de oficina y las coordinaciones de grupo, según el cargo registrado en la ficha del usuario.";
+export const TEXTO_QUIEN_ENVIA = "Los memorandos solo los envían la Dirección General, la Secretaría General, las subdirecciones, las jefaturas de oficina, la Revisoría Fiscal y las coordinaciones de grupo, según el cargo registrado en la ficha del usuario. Los contratistas no envían memorandos: proyectan la respuesta cuando se les delega.";
 
 /**
  * Entra al módulo: administradores siempre; los demás, si el módulo está visible y tienen dependencia
@@ -59,13 +69,14 @@ export function accedeMemorandos(permisos: PermisosUsuario, moduloVisible: boole
 }
 
 /**
- * A quién llega un memorando masivo. Planta: cuentas activas y habilitadas con dependencia asignada y
- * sin rol de contratista. Contratistas: cuentas activas y habilitadas con el rol de contratista. Todos:
- * las dos cosas. Quien firma no se incluye.
+ * A quién llega un memorando masivo. Planta: cuentas activas y habilitadas con dependencia asignada que
+ * no son contratistas. Contratistas: cuentas activas y habilitadas de contratistas con contrato vigente
+ * en GECON (quien aún no tiene contrato, p. ej. en la etapa precontractual, no recibe). Todos: las dos
+ * cosas. Quien firma no se incluye.
  */
-export function whereGrupoMasivo(grupo: GrupoMasivoMemorando, excluirId?: string | null): Prisma.UsuarioWhereInput {
-  const planta: Prisma.UsuarioWhereInput = { dependenciaId: { not: null }, NOT: { rolesContratacion: { has: "CONTRATISTA" } } };
-  const contratistas: Prisma.UsuarioWhereInput = { rolesContratacion: { has: "CONTRATISTA" } };
+export function whereGrupoMasivo(grupo: GrupoMasivoMemorando, excluirId?: string | null, hoy: Date = hoyParaVigencia()): Prisma.UsuarioWhereInput {
+  const planta: Prisma.UsuarioWhereInput = { dependenciaId: { not: null }, NOT: WHERE_ES_CONTRATISTA };
+  const contratistas: Prisma.UsuarioWhereInput = { AND: [WHERE_ES_CONTRATISTA, whereUsuarioConContratoVigente(hoy)] };
   const base: Prisma.UsuarioWhereInput = { activo: true, estadoCuenta: "HABILITADA", ...(excluirId ? { id: { not: excluirId } } : {}) };
   const grupoWhere = grupo === "PLANTA" ? planta : grupo === "CONTRATISTAS" ? contratistas : { OR: [planta, contratistas] };
   return { AND: [base, grupoWhere] };
@@ -82,9 +93,9 @@ export async function contarDestinatariosMasivos(excluirId?: string | null): Pro
   return { PLANTA, CONTRATISTAS, TODOS };
 }
 
-export function puedeEnviarMemorando(permisos: PermisosUsuario, denominacionEmpleo: string | null | undefined, moduloVisible: boolean): boolean {
+export function puedeEnviarMemorando(permisos: PermisosUsuario, persona: PersonaMemorandos | null | undefined, moduloVisible: boolean): boolean {
   if (permisos.esAdmin) return true;
-  return accedeMemorandos(permisos, moduloVisible) && Boolean(permisos.dependenciaId) && DENOMINACIONES_QUE_ENVIAN_MEMORANDOS.has(denominacionEmpleo ?? "");
+  return accedeMemorandos(permisos, moduloVisible) && Boolean(permisos.dependenciaId) && Boolean(persona) && tieneCargoDeMemorandos(persona!);
 }
 
 /** origenLibre: el administrador elige desde qué oficina firma (para pruebas); los demás, siempre desde la suya. */
@@ -107,14 +118,14 @@ export function oficinaOrigenMemorando(ctx: Pick<ContextoMemorandos, "dependenci
 
 export async function contextoMemorandos(usuarioId: string, permisos: PermisosUsuario): Promise<ContextoMemorandos> {
   const [u, config] = await Promise.all([
-    db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, dependenciaId: true } }),
+    db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, rolesContratacion: true, dependenciaId: true } }),
     getConfiguracionSitio(),
   ]);
   const visible = config.memorandosVisibleFuncionarios !== false;
   return {
     id: usuarioId,
     dependenciaId: u?.dependenciaId ?? null,
-    firmante: puedeEnviarMemorando(permisos, u?.denominacionEmpleo, visible),
+    firmante: puedeEnviarMemorando(permisos, u, visible),
     acceso: accedeMemorandos(permisos, visible),
     archivo: permisos.esAdmin || puedeGestionarArchivo(permisos),
     origenLibre: permisos.esAdmin,
