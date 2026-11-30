@@ -10,6 +10,7 @@ import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-pers
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
 import { vincularSupervisionesDeUsuario } from "@/lib/contratacion";
+import { errorDirectorGeneralUnico } from "@/lib/director-general";
 
 const SIN_CONTRASENA_LOCAL = "directorio-activo:sin-contrasena-local";
 
@@ -54,6 +55,8 @@ export async function POST(req: NextRequest) {
   }
   const errorPersona = errorPersonaUsuario(persona);
   if (errorPersona) return NextResponse.json({ error: errorPersona }, { status: 400 });
+  const errorDirector = await errorDirectorGeneralUnico(denominacionEmpleo);
+  if (errorDirector) return NextResponse.json({ error: errorDirector }, { status: 400 });
 
   if (!directorioActivo) {
     const errorPassword = validarPoliticaPassword(password, await getConfiguracionSitio());

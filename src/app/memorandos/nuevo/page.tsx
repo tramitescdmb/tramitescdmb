@@ -9,7 +9,8 @@ import { listarPlantillas } from "@/lib/plantillas";
 import { db } from "@/lib/db";
 import { anioColombia } from "@/lib/fecha";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
-import { contarDestinatariosMasivos, contextoMemorandos, memorandoPendienteDe, puedeRecibirMemorando, DENOMINACIONES_QUE_ENVIAN_MEMORANDOS, TEXTO_QUIEN_ENVIA } from "@/lib/memorandos";
+import { contarDestinatariosMasivos, contextoMemorandos, memorandoPendienteDe, puedeRecibirMemorando, tieneCargoDeMemorandos, TEXTO_QUIEN_ENVIA } from "@/lib/memorandos";
+import { oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/contrato-vigente";
 import { CIUDAD_MEMORANDO, fechaLargaMemorando } from "@/lib/memorandos-formato";
 import { MemorandoForm, type PersonaOpcion, type RespuestaA } from "@/components/memorandos/MemorandoForm";
 import { CabeceraTablero } from "@/components/tablero";
@@ -41,30 +42,32 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
     listarSeriesVigentes(),
     listarPlantillas("INTERNA"),
     db.usuario.findMany({
-      where: { activo: true, dependenciaId: { not: null } },
+      where: { AND: [{ activo: true }, whereUsuariosConOficina()] },
       select: {
+        ...selectOficina(),
         id: true,
         nombre: true,
-        dependenciaId: true,
-        denominacionEmpleo: true,
         denominacionComplemento: true,
         denominacionEncargo: true,
         sexo: true,
-        rolesContratacion: true,
         dependenciasResponsable: { select: { id: true } },
       },
       orderBy: { nombre: "asc" },
     }),
     contarDestinatariosMasivos(session.userId),
   ]);
-  const personas: PersonaOpcion[] = usuarios.map((u) => ({
-    id: u.id,
-    nombre: u.nombre,
-    cargo: cargoDelFirmante(u, "SGDEA"),
-    dependenciaId: u.dependenciaId,
-    dirige: DENOMINACIONES_QUE_ENVIAN_MEMORANDOS.has(u.denominacionEmpleo ?? "") || u.dependenciasResponsable.some((d) => d.id === u.dependenciaId),
-    recibe: puedeRecibirMemorando(u),
-  }));
+  // Oficina de cada persona: la de su ficha si es de planta; la de su contrato vigente en GECON si es contratista.
+  const personas: PersonaOpcion[] = usuarios.map((u) => {
+    const oficina = oficinaDeUsuario(u);
+    return {
+      id: u.id,
+      nombre: u.nombre,
+      cargo: cargoDelFirmante(u, "SGDEA"),
+      dependenciaId: oficina,
+      dirige: tieneCargoDeMemorandos(u) || u.dependenciasResponsable.some((d) => d.id === oficina),
+      recibe: puedeRecibirMemorando(u),
+    };
+  });
   let yo = personas.find((p) => p.id === session.userId);
   if (!yo && ctx.origenLibre) {
     const u = await db.usuario.findUnique({

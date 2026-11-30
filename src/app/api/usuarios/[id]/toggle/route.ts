@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { errorDirectorGeneralUnico } from "@/lib/director-general";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -14,6 +15,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!usuario) return NextResponse.json({ error: "Usuario no encontrado" }, { status: 404 });
 
   const nuevoEstado = !usuario.activo;
+  if (nuevoEstado) {
+    const errorDirector = await errorDirectorGeneralUnico(usuario.denominacionEmpleo, usuario.id);
+    if (errorDirector) {
+      const volver = new URL("/usuarios", req.url);
+      volver.searchParams.set("error", errorDirector);
+      return NextResponse.redirect(volver, { status: 303 });
+    }
+  }
   await db.usuario.update({
     where: { id },
     data: { activo: nuevoEstado, estadoCuenta: nuevoEstado ? "HABILITADA" : "DESHABILITADA" },

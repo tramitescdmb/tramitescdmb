@@ -865,8 +865,14 @@ model FirmaExpedienteDocumento {
   // Cargo exacto del firmante en el momento de firmar (ya formateado para mostrar). Se congela
   // aquí para que un cambio posterior de cargo del usuario no altere firmas ya hechas. Null en
   // filas anteriores a este campo: el renderizado cae de vuelta al cargo actual del usuario.
+  // Cadena vacía: la persona firmó sin cargo (contratista sin contrato vigente en GECON, p. ej.
+  // quien firma su propuesta en la etapa precontractual).
   cargoAlFirmar              String?
   actoAdministrativoAlFirmar String?
+  // Dependencia del firmante en el momento de firmar (nombre). Para un contratista es la
+  // dependencia solicitante de su contrato vigente en GECON. Cadena vacía: firmó sin dependencia.
+  // Null en filas anteriores a este campo: el renderizado cae de vuelta a la dependencia actual.
+  dependenciaAlFirmar        String?
 
   documento        ExpedienteDocumento @relation(fields: [documentoId], references: [id], onDelete: Cascade)
   usuario          Usuario             @relation("FirmaExpedienteDocumentoUsuario", fields: [usuarioId], references: [id])
@@ -1751,6 +1757,7 @@ model Firma {
   // Ver nota en FirmaExpedienteDocumento.cargoAlFirmar.
   cargoAlFirmar              String?
   actoAdministrativoAlFirmar String?
+  dependenciaAlFirmar        String?
 
   usuario          Usuario           @relation("FirmaUsuario", fields: [usuarioId], references: [id])
   comunicacion     Comunicacion?     @relation(fields: [comunicacionId], references: [id])
@@ -1810,6 +1817,7 @@ model SolicitudFirma {
   // FirmaExpedienteDocumento): ver nota en FirmaExpedienteDocumento.cargoAlFirmar.
   cargoAlFirmar              String?
   actoAdministrativoAlFirmar String?
+  dependenciaAlFirmar        String?
   ip                         String?
   userAgent                  String?
   recordadoEn                DateTime?
@@ -2542,6 +2550,7 @@ model FirmaDocumentoContrato {
   // Ver nota en FirmaExpedienteDocumento.cargoAlFirmar.
   cargoAlFirmar              String?
   actoAdministrativoAlFirmar String?
+  dependenciaAlFirmar        String?
 
   documento        DocumentoContrato @relation(fields: [documentoId], references: [id], onDelete: Cascade)
   usuario          Usuario           @relation("FirmaDocContratoUsuario", fields: [usuarioId], references: [id])

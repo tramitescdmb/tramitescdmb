@@ -13,6 +13,7 @@ import { validarLoteDocumentosSGDEA } from "@/lib/uploads-sgdea";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
 import { liberarMemorandoSiFirmado } from "@/lib/memorandos-envio";
+import { usuarioPerteneceAOficina } from "@/lib/contrato-vigente";
 
 const SELECT_PERSONA = {
   id: true,
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
     const id = body[campo] ? String(body[campo]) : "";
     if (!id || id === session!.userId) return null;
     const u = await db.usuario.findUnique({ where: { id }, select: SELECT_PERSONA });
-    if (!u || !u.activo || u.dependenciaId !== dependenciaOrigenId) return "error";
+    if (!u || !u.activo || !dependenciaOrigenId || !(await usuarioPerteneceAOficina(id, dependenciaOrigenId))) return "error";
     return { id, persona: persona(u) };
   }
   const [proyecto, reviso] = await Promise.all([colaborador("proyectoId"), colaborador("revisoId")]);

@@ -5,31 +5,22 @@ import { Prisma, type RolFirmante, type EstadoSolicitudFirma, type CalidadFirma 
 import crypto from "crypto";
 import { estadoPorFirmas } from "@/lib/estado-firmas";
 import { resumirPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
-import { cargoDelFirmante, esContratista, nivelFirma, puedeSerFirmantePrincipal, puedeSolicitarFirmas, type ModuloFirma } from "@/lib/jerarquia-firma";
+import { esContratista, nivelFirma, puedeSerFirmantePrincipal, puedeSolicitarFirmas, type ModuloFirma } from "@/lib/jerarquia-firma";
 import { registrarAuditoriaDoc } from "@/lib/auditoria-doc";
 import { liberarMemorandoSiFirmado } from "@/lib/memorandos-envio";
 import { hashFirmaComunicacion, validarComunicacionFirmable, verificarHuellasAdjuntos, SELECT_COMUNICACION_FIRMABLE } from "@/lib/firma-comunicacion";
 import { supervisoresDelExpediente } from "@/lib/firmantes-gecon";
+import { calcularIdentidadAlFirmar, identidadAlFirmar, SELECT_IDENTIDAD_AL_FIRMAR, type IdentidadAlFirmar } from "@/lib/identidad-al-firmar";
 import { claveMatriz, programarAvisos, type Mensaje } from "@/lib/avisos-correo";
 import { componerMensaje, plantillaDeEvento } from "@/lib/plantillas-correo-base";
-
-const SELECT_FIRMANTE_CARGO = {
-  denominacionEmpleo: true,
-  denominacionComplemento: true,
-  denominacionEncargo: true,
-  sexo: true,
-  rolesContratacion: true,
-  actoAdministrativoCargo: true,
-} as const;
 
 async function cargoActualDelFirmante(
   usuarioId: string,
   modulo: ModuloFirma,
   supervisaElExpediente = false,
-): Promise<{ cargoAlFirmar: string; actoAdministrativoAlFirmar: string | null }> {
-  const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_FIRMANTE_CARGO });
-  if (!u) return { cargoAlFirmar: "Funcionario", actoAdministrativoAlFirmar: null };
-  return { cargoAlFirmar: cargoDelFirmante({ ...u, supervisaElExpediente }, modulo), actoAdministrativoAlFirmar: u.actoAdministrativoCargo?.trim() || null };
+  expedienteContractualId: string | null = null,
+): Promise<IdentidadAlFirmar> {
+  return identidadAlFirmar(usuarioId, modulo, { supervisaElExpediente, expedienteContractualId });
 }
 
 export type ObjetivoSolicitud =
@@ -478,7 +469,7 @@ async function completarSolicitudFirmaReservada(
     const supervisaVistoBueno = solicitud.documentoContrato
       ? (await supervisoresDelExpediente(solicitud.documentoContrato.expedienteId)).has(usuarioId)
       : false;
-    const cargo = await cargoActualDelFirmante(usuarioId, moduloDeObjetivo(objetivoDeSolicitud(solicitud).tipo), supervisaVistoBueno);
+    const cargo = await cargoActualDelFirmante(usuarioId, moduloDeObjetivo(objetivoDeSolicitud(solicitud).tipo), supervisaVistoBueno, solicitud.documentoContrato?.expedienteId ?? null);
     await cerrarSolicitudReservada(db, solicitudId, { ...cargo, ip, userAgent });
     const sgdea = solicitud.comunicacion
       ? { entidad: "Comunicacion" as const, entidadId: solicitud.comunicacion.id, ref: solicitud.comunicacion.radicado }
@@ -525,7 +516,7 @@ async function completarSolicitudFirmaReservada(
     const hashContenido = hashContenidoFirmaDocumento({ documentoId: doc.id, nombre: doc.nombre, hashSha256: huella, fechaIso });
     const resuelto = await resolverFirma(hashContenido);
     const supervisaDocContrato = (await supervisoresDelExpediente(doc.expedienteId)).has(usuarioId);
-    const cargo = await cargoActualDelFirmante(usuarioId, "GECON", supervisaDocContrato);
+    const cargo = await cargoActualDelFirmante(usuarioId, "GECON", supervisaDocContrato, doc.expedienteId);
     await db.$transaction(async (tx) => {
       await exigirMismoArchivo(() => tx.documentoContrato.updateMany({ where: { id: doc.id, storagePath: doc.storagePath }, data: { hashSha256: huella } }));
       const f = await tx.firmaDocumentoContrato.create({
@@ -695,6 +686,7 @@ async function cerrarSolicitudReservada(
     firmaId?: string;
     cargoAlFirmar?: string;
     actoAdministrativoAlFirmar?: string | null;
+    dependenciaAlFirmar?: string;
     ip: string | null;
     userAgent: string | null;
   }
@@ -714,7 +706,7 @@ async function prepararFirmaDocumentoArchivo(
   doc: { id: string; nombre: string; hashSha256: string | null; storagePath: string },
   usuarioId: string,
   calidad: CalidadFirma | null,
-  cargo: { cargoAlFirmar: string; actoAdministrativoAlFirmar: string | null },
+  cargo: IdentidadAlFirmar,
   ip: string | null,
   userAgent: string | null,
 ): Promise<Prisma.FirmaUncheckedCreateInput> {
@@ -763,7 +755,7 @@ export async function firmarDocumentoArchivoDirecto(documentoArchivoId: string, 
     await completarSolicitudFirma(propia.id, usuarioId, ip, userAgent);
     return;
   }
-  const usuario = await db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_FIRMANTE_CARGO });
+  const usuario = await db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_IDENTIDAD_AL_FIRMAR });
   if (!usuario) throw new Error("El usuario no existe.");
   if (!puedeActuarSolicitud(solicitudes, { rol: "FIRMA", orden: nivelFirma(usuario) })) {
     throw new Error("Hay firmas pendientes de un cargo superior: deben firmar primero.");
@@ -772,7 +764,7 @@ export async function firmarDocumentoArchivoDirecto(documentoArchivoId: string, 
     doc,
     usuarioId,
     puedeSerFirmantePrincipal(usuario, "SGDEA") ? "PRINCIPAL" : "PROYECTO",
-    { cargoAlFirmar: cargoDelFirmante(usuario, "SGDEA"), actoAdministrativoAlFirmar: usuario.actoAdministrativoCargo?.trim() || null },
+    await calcularIdentidadAlFirmar(usuario, "SGDEA"),
     ip,
     userAgent,
   );

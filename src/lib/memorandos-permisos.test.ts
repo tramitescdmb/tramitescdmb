@@ -11,24 +11,34 @@ function permisos(extra: Record<string, unknown> = {}) {
 }
 
 describe("quién envía memorandos", () => {
-  it("solo Director(a) General, Secretario(a) General, Subdirector(a), Jefe(a) de Oficina y Coordinador(a) de Grupo", () => {
-    for (const d of ["DIRECTOR_GENERAL", "SECRETARIO_GENERAL", "SUBDIRECTOR", "JEFE_OFICINA", "COORDINADOR_GRUPO"]) expect(puedeEnviarMemorando(permisos(), d, true)).toBe(true);
-    for (const d of ["SECRETARIO", "ASESOR_DIRECCION", "REVISOR_FISCAL", "PROFESIONAL_ESPECIALIZADO", "CONTRATISTA", null]) {
-      expect(puedeEnviarMemorando(permisos(), d, true)).toBe(false);
+  const cargo = (d: string | null, roles: string[] = []) => ({ denominacionEmpleo: d, rolesContratacion: roles });
+
+  it("solo Director(a) General, Secretario(a) General, Subdirector(a), Jefe(a) de Oficina, Revisor(a) Fiscal y Coordinador(a) de Grupo", () => {
+    for (const d of ["DIRECTOR_GENERAL", "SECRETARIO_GENERAL", "SUBDIRECTOR", "JEFE_OFICINA", "REVISOR_FISCAL", "COORDINADOR_GRUPO"]) {
+      expect(puedeEnviarMemorando(permisos(), cargo(d), true)).toBe(true);
+    }
+    for (const d of ["SECRETARIO", "ASESOR_DIRECCION", "PROFESIONAL_ESPECIALIZADO", "CONTRATISTA", null]) {
+      expect(puedeEnviarMemorando(permisos(), cargo(d), true)).toBe(false);
     }
   });
 
+  it("un contratista no envía aunque su ficha tenga uno de esos cargos", () => {
+    expect(puedeEnviarMemorando(permisos(), cargo("DIRECTOR_GENERAL", ["CONTRATISTA"]), true)).toBe(false);
+    expect(puedeEnviarMemorando(permisos(), cargo("JEFE_OFICINA", ["CONTRATISTA"]), true)).toBe(false);
+  });
+
   it("el administrador puede enviar (pruebas); un rol del SGDEA no lo habilita sin el cargo", () => {
-    expect(puedeEnviarMemorando(permisos({ esAdmin: true }), "PROFESIONAL_UNIVERSITARIO", true)).toBe(true);
+    expect(puedeEnviarMemorando(permisos({ esAdmin: true }), cargo("PROFESIONAL_UNIVERSITARIO"), true)).toBe(true);
     expect(puedeEnviarMemorando(permisos({ esAdmin: true, dependenciaId: null }), null, false)).toBe(true);
-    expect(puedeEnviarMemorando(permisos({ correspondencia: "OPERADOR_VENTANILLA" }), null, true)).toBe(false);
+    expect(puedeEnviarMemorando(permisos({ correspondencia: "OPERADOR_VENTANILLA" }), cargo(null), true)).toBe(false);
   });
 
   it("sin dependencia o con el módulo oculto no se envía", () => {
-    expect(puedeEnviarMemorando(permisos({ dependenciaId: null }), "JEFE_OFICINA", true)).toBe(false);
-    expect(puedeEnviarMemorando(permisos(), "JEFE_OFICINA", false)).toBe(false);
+    expect(puedeEnviarMemorando(permisos({ dependenciaId: null }), cargo("JEFE_OFICINA"), true)).toBe(false);
+    expect(puedeEnviarMemorando(permisos(), cargo("JEFE_OFICINA"), false)).toBe(false);
   });
 });
+
 
 describe("acceso al módulo", () => {
   it("todo funcionario con dependencia entra si el módulo está visible", () => {
@@ -78,7 +88,7 @@ describe("oficina de origen del memorando", () => {
 
 describe("destinatario del memorando", () => {
   it("solo reciben los mismos cargos que envían", () => {
-    for (const d of ["DIRECTOR_GENERAL", "SECRETARIO_GENERAL", "SUBDIRECTOR", "JEFE_OFICINA", "COORDINADOR_GRUPO"]) {
+    for (const d of ["DIRECTOR_GENERAL", "SECRETARIO_GENERAL", "SUBDIRECTOR", "JEFE_OFICINA", "REVISOR_FISCAL", "COORDINADOR_GRUPO"]) {
       expect(puedeRecibirMemorando({ denominacionEmpleo: d, rolesContratacion: [] })).toBe(true);
     }
   });
@@ -97,16 +107,20 @@ describe("memorandos masivos", () => {
     expect(accedeMemorandos(permisos({ dependenciaId: null, rolesContratacion: new Set() }), true)).toBe(false);
   });
 
-  it("planta excluye contratistas; contratistas exige el rol; todos une los dos; nunca quien firma", () => {
-    const planta = JSON.stringify(whereGrupoMasivo("PLANTA", "yo"));
-    expect(planta).toContain('"NOT":{"rolesContratacion":{"has":"CONTRATISTA"}}');
+  it("planta excluye contratistas; contratistas exige contrato vigente en GECON; todos une los dos; nunca quien firma", () => {
+    const hoy = new Date("2026-11-30T00:00:00Z");
+    const planta = JSON.stringify(whereGrupoMasivo("PLANTA", "yo", hoy));
+    expect(planta).toContain('"NOT":{"OR":[{"denominacionEmpleo":"CONTRATISTA"},{"rolesContratacion":{"has":"CONTRATISTA"}}]}');
     expect(planta).toContain('"dependenciaId":{"not":null}');
     expect(planta).toContain('"id":{"not":"yo"}');
     expect(planta).toContain('"estadoCuenta":"HABILITADA"');
-    const contratistas = JSON.stringify(whereGrupoMasivo("CONTRATISTAS"));
+    const contratistas = JSON.stringify(whereGrupoMasivo("CONTRATISTAS", null, hoy));
     expect(contratistas).toContain('"rolesContratacion":{"has":"CONTRATISTA"}');
+    expect(contratistas).toContain('"etapaActual":"CONTRACTUAL"');
+    expect(contratistas).toContain('"fechaInicio":{"lte":"2026-11-30T00:00:00.000Z"}');
+    expect(contratistas).toContain('"fechaFinEstimada":{"gte":"2026-11-30T00:00:00.000Z"}');
     expect(contratistas).not.toContain("NOT");
-    const todos = JSON.stringify(whereGrupoMasivo("TODOS"));
+    const todos = JSON.stringify(whereGrupoMasivo("TODOS", null, hoy));
     expect(todos).toContain('"OR"');
   });
 });

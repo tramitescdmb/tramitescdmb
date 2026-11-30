@@ -3,11 +3,16 @@ import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
 import { contextoMemorandos } from "@/lib/memorandos";
 import { WHERE_MEMORANDO_ENTREGADO } from "@/lib/memorandos-envio";
+import { usuarioPerteneceAOficina } from "@/lib/contrato-vigente";
 import { registrarAuditoriaDoc, datosPeticion, registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 
 const CERRADOS = ["RESPONDIDA", "ARCHIVADA", "ANULADA"];
 
-/** Quien dirige la oficina destinataria asigna el memorando a un colaborador de su oficina para que proyecte la respuesta. */
+/**
+ * Quien dirige la oficina destinataria asigna el memorando a un colaborador de su oficina, de cualquier
+ * cargo, para que proyecte la respuesta. Cuentan los funcionarios de planta de la oficina y los
+ * contratistas con contrato vigente en GECON cuya dependencia solicitante es esa oficina.
+ */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const volver = new URL(`/memorandos/${id}`, req.url);
@@ -29,8 +34,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     volver.searchParams.set("error", "Este memorando ya está cerrado.");
     return NextResponse.redirect(volver, { status: 303 });
   }
-  const u = usuarioId ? await db.usuario.findUnique({ where: { id: usuarioId }, select: { nombre: true, activo: true, dependenciaId: true } }) : null;
-  if (!u || !u.activo || u.dependenciaId !== ctx.dependenciaId) {
+  const u = usuarioId ? await db.usuario.findUnique({ where: { id: usuarioId }, select: { nombre: true, activo: true } }) : null;
+  if (!u || !u.activo || !(await usuarioPerteneceAOficina(usuarioId, ctx.dependenciaId))) {
     volver.searchParams.set("error", "Elija una persona activa de su oficina.");
     return NextResponse.redirect(volver, { status: 303 });
   }

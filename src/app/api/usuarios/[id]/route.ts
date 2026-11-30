@@ -12,6 +12,7 @@ import { sincronizarContratistaDeUsuario, vincularSupervisionesDeUsuario } from 
 import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-persona";
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
+import { errorDirectorGeneralUnico } from "@/lib/director-general";
 
 const NIVELES_VALIDOS: NivelAccesoTramite[] = ["VER", "EDITAR"];
 const SECCIONES_VALIDAS: SeccionSoloLectura[] = ["VITAL_BASE", "VITAL_DASHBOARD", "SINCA_BASE", "SINCA_DASHBOARD", "SINCA_MINERIA"];
@@ -153,6 +154,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // el encargo (E) sigue teniendo sentido — nunca lo dejamos en true para una denominación que no
   // lo admite (p. ej. si el cliente cambia a CONTRATISTA sin tocar denominacionEncargo).
   const denominacionEmpleoEfectiva = denominacionEmpleo !== undefined ? denominacionEmpleo : usuario.denominacionEmpleo;
+  const quedaActivo = estadoCuenta ? estadoCuenta === "HABILITADA" : usuario.activo;
+  if (quedaActivo) {
+    const errorDirector = await errorDirectorGeneralUnico(denominacionEmpleoEfectiva, usuario.id);
+    if (errorDirector) return NextResponse.json({ error: errorDirector }, { status: 400 });
+  }
   const denominacionEncargoFinal: boolean | undefined =
     denominacionEmpleo !== undefined || denominacionEncargo !== undefined
       ? admiteEncargo(denominacionEmpleoEfectiva) && (denominacionEncargo ?? usuario.denominacionEncargo)
