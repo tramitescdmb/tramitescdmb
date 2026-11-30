@@ -1,17 +1,19 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarOff, CalendarDays, Plus, Trash2 } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { listarDiasNoLaborados, ETIQUETA_DIA_SEMANA, ORDEN_DIAS_SEMANA } from "@/lib/calendario-laboral";
-import { festivosColombia, horasDeJornada } from "@/lib/dias-habiles";
+import { festivosColombiaDetalle, horasDeJornada } from "@/lib/dias-habiles";
 import { Field, SectionHelp } from "@/components/Field";
 import { CabeceraTablero } from "@/components/tablero";
 import { AccesoRestringido } from "@/components/AccesoRestringido";
 import { formatearFechaSolo } from "@/lib/fecha";
+import { partesColombia } from "@/lib/planeador";
 
 const inputCls = "w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500";
 
-export default async function CalendarioLaboralPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function CalendarioLaboralPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; anio?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.rol !== "ADMIN") return <AccesoRestringido titulo="Calendario laboral" quien="administrador del sistema" volverHref="/" volverLabel="Ir al inicio" />;
@@ -27,9 +29,12 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
     finTarde: config.jornadaHoraFinTarde,
   });
 
-  const anio = new Date().getFullYear();
-  const festivosEsteAnio = [...festivosColombia(anio)].sort();
-  const hoyIso = new Date().toISOString().slice(0, 10);
+  const hoyIso = partesColombia(new Date()).fecha;
+  const anioActual = Number(hoyIso.slice(0, 4));
+  const pedido = Number(sp.anio);
+  const anio = Number.isInteger(pedido) && pedido >= anioActual - 1 && pedido <= anioActual + 2 ? pedido : anioActual;
+  const festivos = festivosColombiaDetalle(anio);
+  const diasDelAnio = dias.filter((d) => d.activo && new Date(d.fecha).getUTCFullYear() === anio).length;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -148,12 +153,36 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
         )}
       </section>
 
-      <section className="rounded-2xl border border-stone-200 bg-white shadow-soft p-4">
-        <h3 className="text-sm font-semibold text-stone-900">Festivos de ley {anio} (referencia)</h3>
-        <SectionHelp>Se calculan solos (Ley 51/1983 — Ley Emiliani) y no se editan aquí.</SectionHelp>
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
-          {festivosEsteAnio.map((f) => (
-            <li key={f}>{formatearFechaSolo(f)}</li>
+      <section id="festivos" className="rounded-2xl border border-stone-200 bg-white shadow-soft p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-stone-900">Festivos de ley {anio}</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {[anioActual - 1, anioActual, anioActual + 1, anioActual + 2].map((a) => (
+              <Link
+                key={a}
+                href={`/admin/calendario-laboral?anio=${a}#festivos`}
+                className={`rounded-full px-3 py-1 text-xs font-medium ${a === anio ? "bg-stone-900 text-white" : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-50"}`}
+              >
+                {a}
+              </Link>
+            ))}
+          </div>
+        </div>
+        <SectionHelp>
+          Se calculan solos para cualquier año con la Ley 51 de 1983 (Ley Emiliani), la Semana Santa de cada año y la Ley 2578
+          de 2026 (Virgen de Chiquinquirá), y ya se descuentan de todos los términos: no hay que registrarlos. Arriba solo se
+          agregan los días que la Corporación no labora además de estos.
+        </SectionHelp>
+        <p className="mt-2 text-xs text-stone-500">
+          {festivos.length} festivos de ley
+          {diasDelAnio > 0 && ` · ${diasDelAnio} día(s) no laborado(s) de la Corporación registrado(s) en ${anio}`}
+        </p>
+        <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+          {festivos.map((f) => (
+            <li key={f.fecha} className="flex justify-between gap-3 border-b border-stone-100 py-1 last:border-0">
+              <span className="text-stone-700">{f.nombre}</span>
+              <span className="tabular-nums text-stone-500">{new Date(`${f.fecha}T00:00:00Z`).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</span>
+            </li>
           ))}
         </ul>
       </section>

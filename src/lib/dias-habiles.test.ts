@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   festivosColombia,
+  festivosColombiaDetalle,
   esFestivo,
   esDiaHabil,
   esFinDeSemana,
@@ -50,6 +51,28 @@ describe("festivosColombia", () => {
 
   it("incluye Viernes Santo (Semana Santa 2025 = 18 de abril)", () => {
     expect(esFestivo(d("2025-04-18"))).toBe(true);
+  });
+
+  it("Virgen de Chiquinquirá (Ley 2578 de 2026) se corre al lunes desde 2026, y no existe antes", () => {
+    expect(festivosColombia(2025).has("2025-07-14")).toBe(false);
+    expect(festivosColombia(2026).has("2026-07-13")).toBe(true);
+    expect(festivosColombia(2027).has("2027-07-12")).toBe(true);
+    expect(festivosColombia(2027).has("2027-07-09")).toBe(false);
+  });
+
+  it("2027 tiene los 19 festivos de ley, con Semana Santa en marzo y Navidad en sábado", () => {
+    expect([...festivosColombia(2027)].sort()).toEqual([
+      "2027-01-01", "2027-01-11", "2027-03-22", "2027-03-25", "2027-03-26", "2027-05-01", "2027-05-10",
+      "2027-05-31", "2027-06-07", "2027-07-05", "2027-07-12", "2027-07-20", "2027-08-07", "2027-08-16",
+      "2027-10-18", "2027-11-01", "2027-11-15", "2027-12-08", "2027-12-25",
+    ]);
+  });
+
+  it("festivosColombiaDetalle devuelve nombre y fecha en orden", () => {
+    const detalle = festivosColombiaDetalle(2027);
+    expect(detalle[0]).toEqual({ fecha: "2027-01-01", nombre: "Año Nuevo" });
+    expect(detalle.find((f) => f.fecha === "2027-07-12")?.nombre).toBe("Virgen de Chiquinquirá");
+    expect(detalle.map((f) => f.fecha)).toEqual([...detalle.map((f) => f.fecha)].sort());
   });
 });
 
