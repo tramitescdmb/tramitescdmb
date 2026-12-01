@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederSeccion } from "@/lib/permisos";
-import { construirWhereHistorico, type FiltrosHistorico } from "@/lib/sinca-data";
+import { construirWhereHistorico, nrosConCoordenadasDeVisita, type FiltrosHistorico } from "@/lib/sinca-data";
 import { resolverPeriodo, type FiltrosPeriodo } from "@/lib/periodo-dashboard";
 
 const LIMITE_MAXIMO = 5000;
@@ -26,13 +26,15 @@ export async function GET(req: NextRequest) {
     tipo: sp.get("tipo") ?? undefined,
     municipio: sp.get("municipio") ?? undefined,
     estado: sp.get("estado") ?? undefined,
+    coordenadas: sp.get("coordenadas") ?? undefined,
+    visita: sp.get("visita") ?? undefined,
   };
   const filtrosPeriodo: FiltrosPeriodo = { desde: sp.get("desde") ?? undefined, hasta: sp.get("hasta") ?? undefined };
   const { rango } = resolverPeriodo(filtrosPeriodo);
   const limiteParam = sp.get("limite");
   const take = limiteParam === "todos" || !limiteParam ? LIMITE_MAXIMO : Math.min(Number(limiteParam) || 50, LIMITE_MAXIMO);
 
-  const where = construirWhereHistorico(filtros, rango);
+  const where = construirWhereHistorico(filtros, rango, filtros.visita ? await nrosConCoordenadasDeVisita() : []);
   const filas = await db.sincaResolucion.findMany({
     where,
     orderBy: [{ fechaResolucion: { sort: "desc", nulls: "last" } }, { nroSolicitud: "desc" }],

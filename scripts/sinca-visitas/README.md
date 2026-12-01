@@ -20,10 +20,27 @@ Cada carga reemplaza la anterior por completo.
    estándar, no por la línea de comandos). Solo deja `/root/visitas-sinca-AAAAMMDD.txt` si
    la consulta terminó bien, termina en la línea `FIN` y las cantidades cuadran.
 
-2. Copiar el archivo a la VM y cargarlo:
+2. Pasar el archivo a la VM sin dejarlo legible para todos. En martin queda como
+   `root:root 600`. Desde el PC de oficina (PowerShell, con PuTTY instalado):
+
+   ```powershell
+   pscp root@192.168.7.40:/root/visitas-sinca-AAAAMMDD.txt .
+   scp .\visitas-sinca-AAAAMMDD.txt administrador@192.168.7.61:/home/administrador/
+   del .\visitas-sinca-AAAAMMDD.txt
+   ```
+
+   En la VM, como root (PuTTY), moverlo a una carpeta solo del usuario `tramites`:
 
    ```bash
-   sudo -u tramites bash -lc "cd /opt/tramites/app && npm run sinca:visitas -- /ruta/visitas-sinca-AAAAMMDD.txt"
+   install -d -o tramites -g tramites -m 700 /opt/tramites/importar
+   install -o tramites -g tramites -m 600 /home/administrador/visitas-sinca-AAAAMMDD.txt /opt/tramites/importar/
+   rm /home/administrador/visitas-sinca-AAAAMMDD.txt
+   ```
+
+3. Cargarlo (como root en la VM):
+
+   ```bash
+   sudo -u tramites bash -lc "cd /opt/tramites/app && npm run sinca:visitas -- /opt/tramites/importar/visitas-sinca-AAAAMMDD.txt"
    ```
 
    El cargador vuelve a exigir la línea `FIN` con las mismas cantidades y ninguna línea
