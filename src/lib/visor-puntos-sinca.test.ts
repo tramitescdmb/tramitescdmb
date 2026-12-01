@@ -24,7 +24,7 @@ vi.mock("@/lib/db", () => ({
 }));
 
 const { puntosSinca, puntosSincaVisitas } = await import("./visor-puntos-externos");
-const { contarEtapas, coincideEtapa, SIN_ETAPA, capaTieneEtapas } = await import("./geovisor-capas-externas");
+const { contarEtapas, coincideEtapa, SIN_ETAPA, capaTieneEtapas, contarMunicipios, coincideMunicipio } = await import("./geovisor-capas-externas");
 
 const res = (nro: number, lat: number | null = null, lon: number | null = null) => ({
   nroSolicitud: nro,
@@ -92,5 +92,22 @@ describe("filtro por etapa", () => {
   it("solo las capas con etapa muestran el selector", () => {
     expect(capaTieneEtapas(puntos)).toBe(true);
     expect(capaTieneEtapas([p(undefined)])).toBe(false);
+  });
+});
+
+describe("filtro por municipio", () => {
+  const p = (municipioMapa: string | undefined) => ({ clave: "x", numero: "", tipo: "", detalle: null, municipio: null, estado: null, fecha: null, lat: 0, lon: 0, enlace: "", municipioMapa });
+  const puntos = [p("Girón"), p("Bucaramanga"), p("Girón"), p(undefined)];
+
+  it("cuenta por municipio del mapa en orden alfabético", () => {
+    expect(contarMunicipios(puntos)).toEqual([
+      { valor: "Bucaramanga", total: 1 },
+      { valor: "Girón", total: 2 },
+    ]);
+  });
+
+  it("filtra por municipio o deja todos", () => {
+    expect(puntos.filter((x) => coincideMunicipio(x, "Girón"))).toHaveLength(2);
+    expect(puntos.filter((x) => coincideMunicipio(x, ""))).toHaveLength(4);
   });
 });
