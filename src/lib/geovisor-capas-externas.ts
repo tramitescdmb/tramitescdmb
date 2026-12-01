@@ -1,6 +1,6 @@
 import type { PuntoReporte } from "@/lib/geovisor-exportar";
 
-export type PlataformaExterna = "sinca" | "vital";
+export type PlataformaExterna = "sinca" | "sinca-visitas" | "vital";
 
 export type PuntoExterno = {
   clave: string;
@@ -35,7 +35,9 @@ export const PALETA_TIPOS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba
 export const COLOR_OTROS_TIPOS = "#898781";
 export const CLAVE_OTROS_TIPOS = "__otros__";
 
-export const FORMA_PLATAFORMA: Record<PlataformaExterna, "rombo" | "cuadrado"> = { sinca: "rombo", vital: "cuadrado" };
+export type FormaMarcador = "rombo" | "cuadrado" | "circulo";
+
+export const FORMA_PLATAFORMA: Record<PlataformaExterna, FormaMarcador> = { sinca: "rombo", "sinca-visitas": "circulo", vital: "cuadrado" };
 
 export function clasificarPorTipo(puntos: { tipo: string }[], ordenTipos?: string[]): { grupos: GrupoTipo[]; grupoDe: (tipo: string) => GrupoTipo } {
   const exactos = new Map<string, number>();
@@ -70,13 +72,15 @@ export function clasificarPorTipo(puntos: { tipo: string }[], ordenTipos?: strin
   return { grupos, grupoDe: (tipo) => porTipo.get(tipo) ?? otros };
 }
 
-export const LETRA_PLATAFORMA: Record<PlataformaExterna, string> = { sinca: "S", vital: "V" };
+export const LETRA_PLATAFORMA: Record<PlataformaExterna, string> = { sinca: "S", "sinca-visitas": "S", vital: "V" };
 
-export function svgMarcadorExterno(forma: "rombo" | "cuadrado", color: string, tamano = 22, letra?: string): string {
+export function svgMarcadorExterno(forma: FormaMarcador, color: string, tamano = 22, letra?: string): string {
   const figura =
     forma === "rombo"
       ? `<rect x="4.5" y="4.5" width="15" height="15" rx="2" transform="rotate(45 12 12)" fill="${color}" stroke="#ffffff" stroke-width="1.6"/>`
-      : `<rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="${color}" stroke="#ffffff" stroke-width="1.6"/>`;
+      : forma === "circulo"
+        ? `<circle cx="12" cy="12" r="9" fill="${color}" stroke="#ffffff" stroke-width="1.6"/>`
+        : `<rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="${color}" stroke="#ffffff" stroke-width="1.6"/>`;
   const texto = letra
     ? `<text x="12" y="16" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" stroke="rgba(0,0,0,.55)" stroke-width="2" paint-order="stroke">${letra}</text>`
     : "";

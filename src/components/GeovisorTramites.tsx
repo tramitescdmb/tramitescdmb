@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
@@ -1391,21 +1391,19 @@ function SelectorEtapa({
   puntos,
   valor,
   onCambiar,
-  conVisita,
 }: {
   puntos: PuntoExterno[];
   valor: string;
   onCambiar: (v: string) => void;
-  conVisita: number;
 }) {
   const [busqueda, setBusqueda] = useState("");
+  const idSelector = useId();
   const etapas = useMemo(() => contarEtapas(puntos), [puntos]);
   const q = busqueda.trim().toLocaleLowerCase("es");
   const visibles = q ? etapas.filter((e) => e.valor === valor || e.etiqueta.toLocaleLowerCase("es").includes(q)) : etapas;
   return (
     <div className="ml-6 mt-1.5 space-y-1">
-      <p className="text-[11px] text-stone-500">{conVisita} con coordenadas de la última visita; el resto, con las de la solicitud.</p>
-      <label className="block text-[11px] font-medium text-stone-500" htmlFor="selector-etapa">
+      <label className="block text-[11px] font-medium text-stone-500" htmlFor={idSelector}>
         Última etapa
       </label>
       <input
@@ -1417,7 +1415,7 @@ function SelectorEtapa({
         className="w-full rounded-md border border-stone-200 px-2 py-1 text-xs focus:border-vivo-500 focus:outline-none"
       />
       <select
-        id="selector-etapa"
+        id={idSelector}
         value={valor}
         onChange={(e) => onCambiar(e.target.value)}
         className="w-full rounded-md border border-stone-200 bg-white px-2 py-1 text-xs focus:border-vivo-500 focus:outline-none"
@@ -1521,7 +1519,6 @@ function PanelCapas({
                 puntos={ocultos?.size ? c.puntos.filter((p) => !ocultos.has(clasificacionExterna.get(c.id)!.grupoDe(p.tipo).clave)) : c.puntos}
                 valor={etapaFiltro[c.id] ?? ""}
                 onCambiar={(v) => onEtapa(c.id, v)}
-                conVisita={c.puntos.filter((p) => p.origenCoordenada?.startsWith("Visita")).length}
               />
             )}
             {externasOn[c.id] && (

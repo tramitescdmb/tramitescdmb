@@ -213,7 +213,7 @@ export default async function HistoricoDetallePage({ params }: { params: Promise
             <VisitaCoordenadas v={visita} />
           </dl>
           {visita.lat != null && visita.lon != null && (
-            <Link href={`/visor-tramites?capa=sinca&punto=${base.nroSolicitud}`} className="mt-2 inline-block text-xs text-cdmb-700 underline">
+            <Link href={`/visor-tramites?capa=sinca-visitas&punto=${base.nroSolicitud}`} className="mt-2 inline-block text-xs text-cdmb-700 underline">
               Ver en el visor de trámites
             </Link>
           )}
