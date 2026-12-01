@@ -31,6 +31,18 @@ export const WHERE_ES_CONTRATISTA: Prisma.UsuarioWhereInput = {
   OR: [{ denominacionEmpleo: "CONTRATISTA" }, { rolesContratacion: { has: "CONTRATISTA" } }],
 };
 
+/**
+ * Lo contrario de WHERE_ES_CONTRATISTA. No se usa `NOT: WHERE_ES_CONTRATISTA` porque en SQL
+ * `NOT (denominacionEmpleo = 'CONTRATISTA')` descarta a quien no tiene denominación en su ficha (NULL):
+ * esos funcionarios quedaban fuera de «planta» (memorandos masivos, personas de una oficina).
+ */
+export const WHERE_NO_ES_CONTRATISTA: Prisma.UsuarioWhereInput = {
+  AND: [
+    { OR: [{ denominacionEmpleo: null }, { denominacionEmpleo: { not: "CONTRATISTA" } }] },
+    { NOT: { rolesContratacion: { has: "CONTRATISTA" } } },
+  ],
+};
+
 export function whereUsuarioConContratoVigente(hoy: Date = hoyParaVigencia(), dependenciaId?: string): Prisma.UsuarioWhereInput {
   return {
     contratista: {
@@ -47,7 +59,7 @@ export function whereUsuarioConContratoVigente(hoy: Date = hoyParaVigencia(), de
 export function whereUsuariosDeOficina(dependenciaId: string, hoy: Date = hoyParaVigencia()): Prisma.UsuarioWhereInput {
   return {
     OR: [
-      { AND: [{ dependenciaId }, { NOT: WHERE_ES_CONTRATISTA }] },
+      { AND: [{ dependenciaId }, WHERE_NO_ES_CONTRATISTA] },
       { AND: [WHERE_ES_CONTRATISTA, whereUsuarioConContratoVigente(hoy, dependenciaId)] },
     ],
   };
@@ -116,7 +128,7 @@ export function oficinaDeUsuario(u: PersonaConOficina): string | null {
 export function whereUsuariosConOficina(hoy: Date = hoyParaVigencia()): Prisma.UsuarioWhereInput {
   return {
     OR: [
-      { AND: [{ dependenciaId: { not: null } }, { NOT: WHERE_ES_CONTRATISTA }] },
+      { AND: [{ dependenciaId: { not: null } }, WHERE_NO_ES_CONTRATISTA] },
       { AND: [WHERE_ES_CONTRATISTA, whereUsuarioConContratoVigente(hoy)] },
     ],
   };

@@ -6,7 +6,7 @@ import { puedeGestionarArchivo, type PermisosUsuario } from "@/lib/permisos";
 import type { DenominacionEmpleoClave } from "@/lib/denominacion-empleo";
 import { FIRMA_QUE_RETIENE, WHERE_MEMORANDO_ENTREGADO } from "@/lib/memorandos-envio";
 import { formatearNumeroMemorando, leerDatosMemorando, siglaDependencia, type GrupoMasivoMemorando } from "@/lib/memorandos-formato";
-import { hoyParaVigencia, WHERE_ES_CONTRATISTA, whereUsuarioConContratoVigente } from "@/lib/contrato-vigente";
+import { hoyParaVigencia, WHERE_ES_CONTRATISTA, WHERE_NO_ES_CONTRATISTA, whereUsuarioConContratoVigente } from "@/lib/contrato-vigente";
 
 export const PLAZOS_RESPUESTA_MEMORANDO = [3, 5, 10, 15] as const;
 
@@ -75,7 +75,7 @@ export function accedeMemorandos(permisos: PermisosUsuario, moduloVisible: boole
  * cosas. Quien firma no se incluye.
  */
 export function whereGrupoMasivo(grupo: GrupoMasivoMemorando, excluirId?: string | null, hoy: Date = hoyParaVigencia()): Prisma.UsuarioWhereInput {
-  const planta: Prisma.UsuarioWhereInput = { dependenciaId: { not: null }, NOT: WHERE_ES_CONTRATISTA };
+  const planta: Prisma.UsuarioWhereInput = { AND: [{ dependenciaId: { not: null } }, WHERE_NO_ES_CONTRATISTA] };
   const contratistas: Prisma.UsuarioWhereInput = { AND: [WHERE_ES_CONTRATISTA, whereUsuarioConContratoVigente(hoy)] };
   const base: Prisma.UsuarioWhereInput = { activo: true, estadoCuenta: "HABILITADA", ...(excluirId ? { id: { not: excluirId } } : {}) };
   const grupoWhere = grupo === "PLANTA" ? planta : grupo === "CONTRATISTAS" ? contratistas : { OR: [planta, contratistas] };

@@ -42,7 +42,7 @@ describe("oficina de una persona", () => {
   it("las personas de la oficina: planta de la ficha o contratista con contrato vigente en esa oficina", () => {
     const w = JSON.stringify(whereUsuariosDeOficina("dep-1", new Date("2026-11-30T00:00:00Z")));
     expect(w).toContain('{"dependenciaId":"dep-1"}');
-    expect(w).toContain('"NOT":{"OR":[{"denominacionEmpleo":"CONTRATISTA"},{"rolesContratacion":{"has":"CONTRATISTA"}}]}');
+    expect(w).toContain('{"OR":[{"denominacionEmpleo":null},{"denominacionEmpleo":{"not":"CONTRATISTA"}}]}');
     expect(w).toContain('"dependenciaSolicitanteId":"dep-1"');
     expect(w).toContain('"etapaActual":"CONTRACTUAL"');
   });

@@ -4,6 +4,7 @@ import { sincronizarContratistaDeUsuario, vincularSupervisionesDeUsuario } from 
 import { asegurarPerfilesIniciales, matrizDePerfil } from "@/lib/perfiles";
 import { normalizarMatriz } from "@/lib/perfiles-catalogo";
 import type { Excepcion } from "@/lib/perfiles-efectivos";
+import { denominacionParaFirma, esCargoDePlanta } from "@/lib/denominacion-empleo";
 
 export type { Excepcion };
 
@@ -69,6 +70,14 @@ export async function guardarPerfilesDeUsuario(usuarioId: string, perfilIds: str
   if (geconBase.includes("GECON:CONTRATISTA") && geconBase.length > 1) {
     throw new Error("El rol Contratista de GECON no se combina con otros roles de GECON.");
   }
+  if (geconBase.includes("GECON:CONTRATISTA")) {
+    const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true } });
+    if (esCargoDePlanta(u?.denominacionEmpleo)) {
+      throw new Error(
+        `El rol Contratista de GECON no se puede dar a quien tiene el cargo de planta ${denominacionParaFirma(u?.denominacionEmpleo, null)} en su ficha. Si es contratista, cambie primero el cargo en la ficha.`
+      );
+    }
+  }
   const validos = new Set(elegidos.map((p) => p.id));
   const limpias = excepciones
     .map((e) => ({ ...e, acciones: normalizarMatriz({ [e.funcionalidad]: e.acciones })[e.funcionalidad] ?? [] }))
@@ -113,4 +122,21 @@ async function derivarCamposDesdeRoles(usuarioId: string) {
   ]);
   await sincronizarContratistaDeUsuario(usuarioId);
   await vincularSupervisionesDeUsuario(usuarioId);
+}
+
+/**
+ * Un funcionario de planta no es contratista. Si la ficha tiene un cargo de planta (Jefe de Oficina,
+ * Profesional, etc.) y la cuenta conserva el rol Contratista de GECON (p. ej. porque antes fue
+ * contratista), se le quita ese rol y su perfil: si no, sigue contando como contratista en los
+ * memorandos masivos, no puede ser destinatario (PARA) ni enviar memorandos. El vínculo con su
+ * registro de contratista y sus contratos anteriores no se tocan. Devuelve true si quitó el rol.
+ */
+export async function quitarRolContratistaSiEsDePlanta(usuarioId: string): Promise<boolean> {
+  const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, rolesContratacion: true } });
+  if (!u || !esCargoDePlanta(u.denominacionEmpleo) || !u.rolesContratacion.includes("CONTRATISTA")) return false;
+  await db.$transaction([
+    db.usuarioPerfil.deleteMany({ where: { usuarioId, perfil: { claveOrigen: "GECON:CONTRATISTA" } } }),
+    db.usuario.update({ where: { id: usuarioId }, data: { rolesContratacion: u.rolesContratacion.filter((r) => r !== "CONTRATISTA") } }),
+  ]);
+  return true;
 }

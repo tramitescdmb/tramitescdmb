@@ -110,7 +110,9 @@ describe("memorandos masivos", () => {
   it("planta excluye contratistas; contratistas exige contrato vigente en GECON; todos une los dos; nunca quien firma", () => {
     const hoy = new Date("2026-11-30T00:00:00Z");
     const planta = JSON.stringify(whereGrupoMasivo("PLANTA", "yo", hoy));
-    expect(planta).toContain('"NOT":{"OR":[{"denominacionEmpleo":"CONTRATISTA"},{"rolesContratacion":{"has":"CONTRATISTA"}}]}');
+    // Quien no tiene denominación en la ficha (NULL) también es de planta.
+    expect(planta).toContain('{"OR":[{"denominacionEmpleo":null},{"denominacionEmpleo":{"not":"CONTRATISTA"}}]}');
+    expect(planta).toContain('"NOT":{"rolesContratacion":{"has":"CONTRATISTA"}}');
     expect(planta).toContain('"dependenciaId":{"not":null}');
     expect(planta).toContain('"id":{"not":"yo"}');
     expect(planta).toContain('"estadoCuenta":"HABILITADA"');

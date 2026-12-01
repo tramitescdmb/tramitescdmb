@@ -83,13 +83,14 @@ function Cuerpo({ texto }: { texto: string }) {
   );
 }
 
-function Destinatario({ etiqueta, p, mayusculas }: { etiqueta: string; p: PersonaMemorando | null; mayusculas?: boolean }) {
+function Destinatario({ etiqueta, p, mayusculas, oficina }: { etiqueta: string; p: PersonaMemorando | null; mayusculas?: boolean; oficina?: string | null }) {
   return (
     <div className="grid grid-cols-[5.5rem_1fr] gap-x-2">
       <span>{etiqueta}</span>
       <span>
         <b className="block">{p ? (mayusculas ? p.nombre.toUpperCase() : p.nombre) : "—"}</b>
         {p?.cargo && <span className="block">{p.cargo}</span>}
+        {oficina && <span className="block">{oficina}</span>}
       </span>
     </div>
   );
@@ -116,7 +117,7 @@ export function DocumentoMemorando({ d, id }: { d: DatosDocumentoMemorando; id?:
 
         <div className="space-y-3 pt-2">
           <Destinatario etiqueta="PARA:" p={d.para} mayusculas />
-          <Destinatario etiqueta="DE:" p={d.de} />
+          <Destinatario etiqueta="DE:" p={d.de} oficina={d.oficina} />
         </div>
 
         <div className="grid grid-cols-[5.5rem_1fr] gap-x-2 pt-2">
