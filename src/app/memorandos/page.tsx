@@ -58,15 +58,13 @@ export default async function MemorandosPage({ searchParams }: { searchParams: P
         titulo="Bandeja de memorandos"
         descripcion="Los que debe responder, los que no ha leído y los que esperan respuesta de otras oficinas."
         acciones={
-          ctx.firmante ? (
-            <Link
-              href="/memorandos/nuevo"
-              className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-3 py-2 text-sm font-semibold text-white hover:bg-acento-600"
-            >
-              <FileEdit className="h-4 w-4" aria-hidden />
-              Nuevo memorando
-            </Link>
-          ) : undefined
+          <Link
+            href="/memorandos/nuevo"
+            className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-3 py-2 text-sm font-semibold text-white hover:bg-acento-600"
+          >
+            <FileEdit className="h-4 w-4" aria-hidden />
+            {ctx.firmante ? "Nuevo memorando" : "Nuevo borrador"}
+          </Link>
         }
       />
 

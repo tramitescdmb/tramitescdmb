@@ -24,12 +24,12 @@ model ConfiguracionSitio {
   loginMaxIntentos    Int @default(5)
   loginVentanaMinutos Int @default(15)
 
-  sgdeaVisibleFuncionarios    Boolean @default(true)
-  tramitesVisibleFuncionarios Boolean @default(true)
-  geconVisibleFuncionarios    Boolean @default(true)
-  vitalVisibleFuncionarios    Boolean @default(true)
-  sincaVisibleFuncionarios    Boolean @default(true)
-  memorandosVisibleFuncionarios Boolean @default(true)
+  sgdeaVisibleFuncionarios          Boolean @default(true)
+  tramitesVisibleFuncionarios       Boolean @default(true)
+  geconVisibleFuncionarios          Boolean @default(true)
+  vitalVisibleFuncionarios          Boolean @default(true)
+  sincaVisibleFuncionarios          Boolean @default(true)
+  memorandosVisibleFuncionarios     Boolean @default(true)
   /// Panel interno de Negocios Verdes (/negocios-verdes/admin) para los funcionarios con perfil del módulo.
   negociosVerdesVisibleFuncionarios Boolean @default(true)
   /// Sitio público /negocios-verdes. Apagado hasta migrar los datos y abrir el dominio.
@@ -37,9 +37,9 @@ model ConfiguracionSitio {
 
   selloTiempoTsaUrl String?
 
-  avisosCorreoActivos      String[] @default([])
-  correoPruebaAvisos       String?
-  urlPlataforma            String?
+  avisosCorreoActivos String[] @default([])
+  correoPruebaAvisos  String?
+  urlPlataforma       String?
 
   passwordLongitudMinima     Int     @default(8)
   passwordLongitudMaxima     Int     @default(72)
@@ -174,6 +174,7 @@ model Usuario {
   versionesFormatoCreadas    FormatoVisitaVersion[]     @relation("FormatoVersionCreadoPor")
   versionesFormatoPublicadas FormatoVisitaVersion[]     @relation("FormatoVersionPublicadaPor")
   notificaciones             Notificacion[]             @relation("NotificacionUsuario")
+  borradoresMemorando        BorradorMemorando[]        @relation("BorradorMemorandoAutor")
   historialPasswords         HistorialPassword[]
   historialCargos            HistorialCargo[]           @relation("HistorialCargoUsuario")
   perfiles                   UsuarioPerfil[]            @relation("UsuarioPerfilUsuario")
@@ -229,13 +230,13 @@ model Usuario {
   avisosRechazoRecibidos             AvisoRechazoDocumento[]           @relation("AvisoRechazoSubidoPor")
   avisosRechazoGenerados             AvisoRechazoDocumento[]           @relation("AvisoRechazoRechazadoPor")
 
-  solicitudesFirmaAsignadas  SolicitudFirma[] @relation("SolicitudFirmaAsignado")
-  solicitudesFirmaCreadas    SolicitudFirma[] @relation("SolicitudFirmaAsignadoPor")
-  solicitudesFirmaRecordadas SolicitudFirma[] @relation("SolicitudFirmaRecordadaPor")
+  solicitudesFirmaAsignadas          SolicitudFirma[]          @relation("SolicitudFirmaAsignado")
+  solicitudesFirmaCreadas            SolicitudFirma[]          @relation("SolicitudFirmaAsignadoPor")
+  solicitudesFirmaRecordadas         SolicitudFirma[]          @relation("SolicitudFirmaRecordadaPor")
+  requerimientosCorreccionCreados    RequerimientoCorreccion[] @relation("RequerimientoCorreccionCreadoPor")
+  requerimientosCorreccionCancelados RequerimientoCorreccion[] @relation("RequerimientoCorreccionCanceladoPor")
 
   @@index([dependenciaId])
-  requerimientosCorreccionCreados   RequerimientoCorreccion[] @relation("RequerimientoCorreccionCreadoPor")
-  requerimientosCorreccionCancelados RequerimientoCorreccion[] @relation("RequerimientoCorreccionCanceladoPor")
 }
 
 model HistorialPassword {
@@ -518,9 +519,9 @@ model DocumentoRequeridoDefinicion {
   puedeFirmarse    Boolean          @default(true)
   tipoDocumentalId String?
 
-  tramiteTipo    TramiteTipo           @relation(fields: [tramiteTipoId], references: [id], onDelete: Cascade)
-  tipoDocumental TipoDocumental?       @relation(fields: [tipoDocumentalId], references: [id])
-  documentos     ExpedienteDocumento[]
+  tramiteTipo     TramiteTipo           @relation(fields: [tramiteTipoId], references: [id], onDelete: Cascade)
+  tipoDocumental  TipoDocumental?       @relation(fields: [tipoDocumentalId], references: [id])
+  documentos      ExpedienteDocumento[]
   itemsCorreccion ItemCorreccion[]
 
   @@index([tramiteTipoId])
@@ -770,7 +771,9 @@ model Expediente {
 
   avisosRechazo AvisoRechazoDocumento[]
 
-  /** Solicitud de VITAL desde la que se radicó (si vino de VITAL; en la práctica, una sola). */
+  /**
+   * Solicitud de VITAL desde la que se radicó (si vino de VITAL; en la práctica, una sola).
+   */
   solicitudesVital SolicitudVital[]
 
   /**
@@ -957,24 +960,24 @@ model VisitaTecnica {
   capturadoEn       DateTime @default(now())
   createdAt         DateTime @default(now())
 
-  visitaProgramadaId  String?                @unique
-  inicioReal          DateTime?
-  finReal             DateTime?
-  atendidoPor         String?
-  hallazgos           String?                @db.Text
-  recomendaciones     String?                @db.Text
-  resultado           ResultadoVisita?
-  formatoVersionId    String?
-  respuestas          Json?
-  conceptoNumero      String?                @unique
-  conceptoFecha       DateTime?
-  finalizadaEn        DateTime?
-  finalizadaPorId     String?
-  documentoConceptoId String?                @unique
-  documentoConcepto   ExpedienteDocumento?   @relation("ConceptoVisitaDocumento", fields: [documentoConceptoId], references: [id], onDelete: SetNull)
-  finalizadaPor       Usuario?               @relation("VisitaTecnicaFinalizadaPor", fields: [finalizadaPorId], references: [id])
-  estadoRevision      EstadoRevisionConcepto @default(BORRADOR)
-  revisiones          RevisionConcepto[]
+  visitaProgramadaId      String?                @unique
+  inicioReal              DateTime?
+  finReal                 DateTime?
+  atendidoPor             String?
+  hallazgos               String?                @db.Text
+  recomendaciones         String?                @db.Text
+  resultado               ResultadoVisita?
+  formatoVersionId        String?
+  respuestas              Json?
+  conceptoNumero          String?                @unique
+  conceptoFecha           DateTime?
+  finalizadaEn            DateTime?
+  finalizadaPorId         String?
+  documentoConceptoId     String?                @unique
+  documentoConcepto       ExpedienteDocumento?   @relation("ConceptoVisitaDocumento", fields: [documentoConceptoId], references: [id], onDelete: SetNull)
+  finalizadaPor           Usuario?               @relation("VisitaTecnicaFinalizadaPor", fields: [finalizadaPorId], references: [id])
+  estadoRevision          EstadoRevisionConcepto @default(BORRADOR)
+  revisiones              RevisionConcepto[]
   /// Concepto en borrador descartado (no se terminará): no bloquea el cierre del expediente.
   conceptoDescartadoEn    DateTime?
   conceptoDescartadoPorId String?
@@ -1407,6 +1410,8 @@ model Dependencia {
   expedientesDocumentales  ExpedienteDocumental[]
   pasosFlujo               PasoFlujo[]             @relation("PasoFlujoDependencia")
   expedientesContractuales ExpedienteContractual[]
+
+  borradoresMemorando BorradorMemorando[] @relation("BorradorMemorandoOficina")
 
   @@index([parentId])
 }
@@ -2795,53 +2800,53 @@ model CorreoSuprimido {
  * acceso a nada interno; solo a «Mis solicitudes».
  */
 model CuentaCiudadana {
-  id                  String          @id @default(cuid())
+  id                              String             @id @default(cuid())
   /**
    * En minúsculas. Una cuenta por correo.
    */
-  correo              String          @unique
-  tipo                TipoSolicitante @default(NATURAL)
+  correo                          String             @unique
+  tipo                            TipoSolicitante    @default(NATURAL)
   /**
    * Cédula o NIT normalizado (solo dígitos, sin dígito de verificación). Null hasta completar el registro.
    */
-  identificacion      String?
-  nombre              String?
-  telefono            String?
+  identificacion                  String?
+  nombre                          String?
+  telefono                        String?
   /**
    * Aceptó la autorización de tratamiento de datos personales al completar el registro.
    */
-  aceptaTratamientoEn DateTime?
+  aceptaTratamientoEn             DateTime?
   /**
    * Datos básicos como en los demás registros de personas (ver DatosPersona en datos-persona.ts).
    * `nombre` guarda el nombre completo o la razón social, armado de estos campos.
    */
-  tipoIdentificacion          String?
-  nombres                     String?
-  apellidos                   String?
-  razonSocial                 String?
-  correoAlterno               String?
-  celular                     String?
-  direccion                   String?
-  departamento                String?
-  ciudad                      String?
-  regimenTributario           RegimenTributario?
-  granContribuyente           Boolean            @default(false)
-  representanteLegal          String?
-  representanteIdentificacion String?
+  tipoIdentificacion              String?
+  nombres                         String?
+  apellidos                       String?
+  razonSocial                     String?
+  correoAlterno                   String?
+  celular                         String?
+  direccion                       String?
+  departamento                    String?
+  ciudad                          String?
+  regimenTributario               RegimenTributario?
+  granContribuyente               Boolean            @default(false)
+  representanteLegal              String?
+  representanteIdentificacion     String?
   /**
    * Caracterización: ver TIPOS_USUARIO_CIUDADANO en cuenta-ciudadana.ts.
    */
-  tipoUsuario                 String?
+  tipoUsuario                     String?
   /**
    * Autoriza la notificación por medios electrónicos (art. 56 CPACA) y fecha de la última autorización.
    */
-  autorizaNotificacionElectronica Boolean   @default(false)
+  autorizaNotificacionElectronica Boolean            @default(false)
   autorizaNotificacionEn          DateTime?
   perfilActualizadoEn             DateTime?
-  bloqueada           Boolean         @default(false)
-  ultimoIngreso       DateTime?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
+  bloqueada                       Boolean            @default(false)
+  ultimoIngreso                   DateTime?
+  createdAt                       DateTime           @default(now())
+  updatedAt                       DateTime           @updatedAt
 
   sesiones    SesionCiudadana[]
   expedientes Expediente[]
@@ -2903,11 +2908,15 @@ enum EstadoRequerimientoCorreccion {
 model RequerimientoCorreccion {
   id             String                        @id @default(cuid())
   expedienteId   String
-  /** Mensaje general para el ciudadano (lo ve en «Mis solicitudes» y en el correo). */
+  /**
+   * Mensaje general para el ciudadano (lo ve en «Mis solicitudes» y en el correo).
+   */
   mensaje        String                        @db.Text
   plazoHasta     DateTime
   estado         EstadoRequerimientoCorreccion @default(PENDIENTE)
-  /** Estado del expediente antes de la devolución: se restablece cuando el ciudadano responde. */
+  /**
+   * Estado del expediente antes de la devolución: se restablece cuando el ciudadano responde.
+   */
   estadoAnterior EstadoExpediente
   creadoPorId    String
   createdAt      DateTime                      @default(now())
@@ -2915,24 +2924,30 @@ model RequerimientoCorreccion {
   canceladoEn    DateTime?
   canceladoPorId String?
 
-  expediente  Expediente       @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
-  creadoPor   Usuario          @relation("RequerimientoCorreccionCreadoPor", fields: [creadoPorId], references: [id])
-  canceladoPor Usuario?        @relation("RequerimientoCorreccionCanceladoPor", fields: [canceladoPorId], references: [id])
-  items       ItemCorreccion[]
+  expediente   Expediente       @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  creadoPor    Usuario          @relation("RequerimientoCorreccionCreadoPor", fields: [creadoPorId], references: [id])
+  canceladoPor Usuario?         @relation("RequerimientoCorreccionCanceladoPor", fields: [canceladoPorId], references: [id])
+  items        ItemCorreccion[]
 
   @@index([expedienteId, estado])
 }
 
-/** Un documento que debe corregirse (documentoId) o faltante (sin documentoId), con el motivo para el ciudadano. */
+/**
+ * Un documento que debe corregirse (documentoId) o faltante (sin documentoId), con el motivo para el ciudadano.
+ */
 model ItemCorreccion {
   id              String  @id @default(cuid())
   requerimientoId String
-  /** Documento que se debe reemplazar; null si es un documento faltante. El original se conserva. */
+  /**
+   * Documento que se debe reemplazar; null si es un documento faltante. El original se conserva.
+   */
   documentoId     String?
   requisitoId     String?
   titulo          String
   motivo          String  @db.Text
-  /** Documento que aportó el ciudadano en respuesta. */
+  /**
+   * Documento que aportó el ciudadano en respuesta.
+   */
   reemplazoId     String? @unique
 
   requerimiento RequerimientoCorreccion       @relation(fields: [requerimientoId], references: [id], onDelete: Cascade)
@@ -3227,4 +3242,45 @@ model NvConfiguracion {
   logoColombiaRuta String?
   logoPotenciaRuta String?
   actualizadoEn    DateTime @default(now()) @updatedAt
+}
+
+enum EstadoBorradorMemorando {
+  EDICION
+  EN_REVISION
+  DEVUELTO
+  ENVIADO
+  DESCARTADO
+}
+
+/**
+ * Borrador de memorando: lo proyecta cualquier persona de la oficina (funcionario o contratista) y lo
+ * revisa, devuelve o firma y envía quien está autorizado a enviar memorandos en esa oficina. El número
+ * se asigna solo al firmar y enviar (entonces se crea la Comunicacion y queda en comunicacionId).
+ * `datos`: asunto, contenido, destino (persona o masivo), plazo, TRD, revisó y folios.
+ */
+model BorradorMemorando {
+  id                  String                  @id @default(cuid())
+  dependenciaOrigenId String
+  autorId             String
+  estado              EstadoBorradorMemorando @default(EDICION)
+  datos               Json
+  /**
+   * Nota de quien lo devolvió para corregir.
+   */
+  nota                String?                 @db.Text
+  revisadoPorId       String?
+  enviadoARevisionEn  DateTime?
+  comunicacionId      String?                 @unique
+  /**
+   * Devuelto o enviado y el autor aún no lo ha visto: aviso en la campana.
+   */
+  avisoAutor          Boolean                 @default(false)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  dependenciaOrigen Dependencia @relation("BorradorMemorandoOficina", fields: [dependenciaOrigenId], references: [id])
+  autor             Usuario     @relation("BorradorMemorandoAutor", fields: [autorId], references: [id], onDelete: Cascade)
+
+  @@index([dependenciaOrigenId, estado])
+  @@index([autorId, estado])
 }
