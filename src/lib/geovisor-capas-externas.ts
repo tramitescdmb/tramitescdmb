@@ -17,6 +17,8 @@ export type PuntoExterno = {
   etapa?: string | null;
   /** Fecha (texto) en que el trámite entró a esa etapa. */
   etapaFecha?: string | null;
+  /** Municipio donde cae el punto en el mapa (límites municipales de la CDMB). */
+  municipioMapa?: string;
   /** De dónde sale el punto cuando el sistema tiene más de una coordenada (SINCA: visita o solicitud). */
   origenCoordenada?: string | null;
 };
@@ -133,4 +135,16 @@ export function coincideEtapa(punto: PuntoExterno, filtro: string | undefined): 
   if (!filtro) return true;
   if (filtro === SIN_ETAPA) return !punto.etapa;
   return punto.etapa === filtro;
+}
+
+/** Municipios (según el mapa) de los puntos, con su conteo, en orden alfabético. */
+export function contarMunicipios(puntos: PuntoExterno[]): { valor: string; total: number }[] {
+  const conteo = new Map<string, number>();
+  for (const p of puntos) if (p.municipioMapa) conteo.set(p.municipioMapa, (conteo.get(p.municipioMapa) ?? 0) + 1);
+  return [...conteo.entries()].sort((a, b) => a[0].localeCompare(b[0], "es")).map(([valor, total]) => ({ valor, total }));
+}
+
+/** Filtro de municipio: vacío = todos. */
+export function coincideMunicipio(punto: PuntoExterno, filtro: string | undefined): boolean {
+  return !filtro || punto.municipioMapa === filtro;
 }

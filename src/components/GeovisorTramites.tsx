@@ -46,7 +46,9 @@ import {
   type PuntoExterno,
   capaTieneEtapas,
   coincideEtapa,
+  coincideMunicipio,
   contarEtapas,
+  contarMunicipios,
 } from "@/lib/geovisor-capas-externas";
 import { aGms } from "@/lib/coordenadas-geograficas";
 
@@ -250,7 +252,7 @@ export function GeovisorTramites({
       ...c,
       puntos: c.puntos.flatMap((p) => {
         const municipio = municipioDe(p.lat, p.lon);
-        return municipio === FUERA_DE_JURISDICCION ? [] : [{ ...p, municipio: p.municipio ?? municipio }];
+        return municipio === FUERA_DE_JURISDICCION ? [] : [{ ...p, municipio: p.municipio ?? municipio, municipioMapa: municipio }];
       }),
     }));
   }, [capasExternasEntrada, municipiosGeo]);
@@ -259,6 +261,7 @@ export function GeovisorTramites({
   );
   const [gruposOcultos, setGruposOcultos] = useState<Partial<Record<PlataformaExterna, Set<string>>>>({});
   const [etapaFiltro, setEtapaFiltro] = useState<Partial<Record<PlataformaExterna, string>>>({});
+  const [municipioFiltro, setMunicipioFiltro] = useState<Partial<Record<PlataformaExterna, string>>>({});
   const clasificacionExterna = useMemo(
     () => new Map(capasExternas.map((c) => [c.id, clasificarPorTipo(c.puntos, c.ordenTipos)])),
     [capasExternas],
@@ -271,15 +274,17 @@ export function GeovisorTramites({
       const clasif = clasificacionExterna.get(capa.id)!;
       const ocultos = gruposOcultos[capa.id];
       const etapa = etapaFiltro[capa.id];
+      const municipio = municipioFiltro[capa.id];
       for (const punto of capa.puntos) {
         const grupo = clasif.grupoDe(punto.tipo);
         if (ocultos?.has(grupo.clave)) continue;
         if (!coincideEtapa(punto, etapa)) continue;
+        if (!coincideMunicipio(punto, municipio)) continue;
         out.push({ capa, punto, grupo });
       }
     }
     return out;
-  }, [capasExternas, externasOn, gruposOcultos, etapaFiltro, clasificacionExterna]);
+  }, [capasExternas, externasOn, gruposOcultos, etapaFiltro, municipioFiltro, clasificacionExterna]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- solo se usa una vez, al montar (inicializador de useState)
   const zonaInicial = useMemo(() => parseZonaParam(searchParams.get("zona")), []);
@@ -1055,6 +1060,11 @@ export function GeovisorTramites({
                 onGruposOcultos={(id, claves) => setGruposOcultos((prev) => ({ ...prev, [id]: new Set(claves) }))}
                 etapaFiltro={etapaFiltro}
                 onEtapa={(id, etapa) => setEtapaFiltro((prev) => ({ ...prev, [id]: etapa }))}
+                municipioFiltro={municipioFiltro}
+                onMunicipio={(id, municipio) => {
+                  setMunicipioFiltro((prev) => ({ ...prev, [id]: municipio }));
+                  if (municipio) zoomAMunicipio(municipio);
+                }}
                 capaMunicipios={capaMunicipios}
                 onCapaMunicipios={setCapaMunicipios}
                 capaEtiquetas={capaEtiquetas}
@@ -1386,6 +1396,33 @@ function PanelFiltrar({
   );
 }
 
+/** Combo «Municipio» con conteo (municipio donde cae cada punto en el mapa). */
+function SelectorMunicipio({ puntos, valor, onCambiar }: { puntos: PuntoExterno[]; valor: string; onCambiar: (v: string) => void }) {
+  const idSelector = useId();
+  const municipios = useMemo(() => contarMunicipios(puntos), [puntos]);
+  return (
+    <div className="ml-6 mt-1.5 space-y-1">
+      <label className="block text-[11px] font-medium text-stone-500" htmlFor={idSelector}>
+        Municipio
+      </label>
+      <select
+        id={idSelector}
+        value={valor}
+        onChange={(e) => onCambiar(e.target.value)}
+        className="w-full rounded-md border border-stone-200 bg-white px-2 py-1 text-xs focus:border-vivo-500 focus:outline-none"
+      >
+        <option value="">Todos los municipios ({puntos.length})</option>
+        {municipios.map((m) => (
+          <option key={m.valor} value={m.valor}>
+            {m.valor} ({m.total})
+          </option>
+        ))}
+        {valor && !municipios.some((m) => m.valor === valor) && <option value={valor}>{valor} (0)</option>}
+      </select>
+    </div>
+  );
+}
+
 /** Combo «Última etapa» con búsqueda y conteo (solo etapas de los puntos de la capa). */
 function SelectorEtapa({
   puntos,
@@ -1444,6 +1481,8 @@ function PanelCapas({
   onGruposOcultos,
   etapaFiltro,
   onEtapa,
+  municipioFiltro,
+  onMunicipio,
   capaMunicipios,
   onCapaMunicipios,
   capaEtiquetas,
@@ -1464,6 +1503,8 @@ function PanelCapas({
   onGruposOcultos: (id: PlataformaExterna, claves: string[]) => void;
   etapaFiltro: Partial<Record<PlataformaExterna, string>>;
   onEtapa: (id: PlataformaExterna, etapa: string) => void;
+  municipioFiltro: Partial<Record<PlataformaExterna, string>>;
+  onMunicipio: (id: PlataformaExterna, municipio: string) => void;
   capaMunicipios: boolean;
   onCapaMunicipios: (v: boolean) => void;
   capaEtiquetas: boolean;
@@ -1507,6 +1548,7 @@ function PanelCapas({
                       onExterna(c.id, true);
                       onGruposOcultos(c.id, []);
                       onEtapa(c.id, "");
+                      onMunicipio(c.id, "");
                     } else {
                       onExterna(c.id, false);
                     }
@@ -1514,13 +1556,25 @@ function PanelCapas({
                 />
               </div>
             )}
-            {externasOn[c.id] && capaTieneEtapas(c.puntos) && (
-              <SelectorEtapa
-                puntos={ocultos?.size ? c.puntos.filter((p) => !ocultos.has(clasificacionExterna.get(c.id)!.grupoDe(p.tipo).clave)) : c.puntos}
-                valor={etapaFiltro[c.id] ?? ""}
-                onCambiar={(v) => onEtapa(c.id, v)}
-              />
-            )}
+            {externasOn[c.id] && capaTieneEtapas(c.puntos) && (() => {
+              const porTipo = ocultos?.size ? c.puntos.filter((p) => !ocultos.has(clasificacionExterna.get(c.id)!.grupoDe(p.tipo).clave)) : c.puntos;
+              const etapa = etapaFiltro[c.id] ?? "";
+              const municipio = municipioFiltro[c.id] ?? "";
+              return (
+                <>
+                  <SelectorMunicipio
+                    puntos={porTipo.filter((p) => coincideEtapa(p, etapa))}
+                    valor={municipio}
+                    onCambiar={(v) => onMunicipio(c.id, v)}
+                  />
+                  <SelectorEtapa
+                    puntos={porTipo.filter((p) => coincideMunicipio(p, municipio))}
+                    valor={etapa}
+                    onCambiar={(v) => onEtapa(c.id, v)}
+                  />
+                </>
+              );
+            })()}
             {externasOn[c.id] && (
               <ul className="ml-6 mt-1.5 space-y-1 border-l border-stone-100 pl-2">
                 {grupos.map((g) => (
