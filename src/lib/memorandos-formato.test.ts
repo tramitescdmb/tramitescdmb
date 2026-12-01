@@ -98,23 +98,17 @@ describe("TRD sugerida para memorandos", () => {
     { id: "s3", nombre: "COMUNICACIONES", dependenciaId: "B", subseries: [{ id: "b1", nombre: "Memorandos" }] },
   ];
   it("elige la subserie de memorandos de la propia oficina", () => {
-    expect(trdSugeridaMemorando(series, "B")).toEqual({ serieId: "s3", subserieId: "b1", exacta: true });
+    expect(trdSugeridaMemorando(series, "B")).toEqual({ serieId: "s3", subserieId: "b1" });
   });
   it("si no hay memorandos, usa comunicaciones internas de esa oficina, nunca las de otra", () => {
-    expect(trdSugeridaMemorando(series, "A")).toEqual({ serieId: "s1", subserieId: "a2", exacta: true });
+    expect(trdSugeridaMemorando(series, "A")).toEqual({ serieId: "s1", subserieId: "a2" });
   });
-  it("sin memorandos ni comunicaciones internas, toma la más cercana: correspondencia, luego circulares, luego la primera", () => {
+  it("sin memorandos ni comunicaciones internas no preselecciona nada (ni planes ni circulares)", () => {
     const otras = [
-      { id: "d1", nombre: "INFORMES", dependenciaId: "D", subseries: [{ id: "x1", nombre: "Informes de gestión" }] },
-      { id: "d2", nombre: "CORRESPONDENCIA", dependenciaId: "D", subseries: [{ id: "x2", nombre: "Correspondencia enviada" }] },
-      { id: "e1", nombre: "ACTAS", dependenciaId: "E", subseries: [{ id: "y1", nombre: "Actas de comité" }] },
-      { id: "e2", nombre: "CIRCULARES", dependenciaId: "E", subseries: [{ id: "y2", nombre: "Circulares informativas" }] },
-      { id: "f0", nombre: "PLANES", dependenciaId: "F", subseries: [] },
-      { id: "f1", nombre: "PROGRAMAS", dependenciaId: "F", subseries: [{ id: "z1", nombre: "Programa anual" }] },
+      { id: "d1", nombre: "PLANES", dependenciaId: "D", subseries: [{ id: "x1", nombre: "Plan de acción" }] },
+      { id: "d2", nombre: "CIRCULARES", dependenciaId: "D", subseries: [{ id: "x2", nombre: "Circulares informativas" }] },
     ];
-    expect(trdSugeridaMemorando(otras, "D")).toEqual({ serieId: "d2", subserieId: "x2", exacta: false });
-    expect(trdSugeridaMemorando(otras, "E")).toEqual({ serieId: "e2", subserieId: "y2", exacta: false });
-    expect(trdSugeridaMemorando(otras, "F")).toEqual({ serieId: "f1", subserieId: "z1", exacta: false });
+    expect(trdSugeridaMemorando(otras, "D")).toBeNull();
   });
   it("sin TRD aplicable no sugiere nada", () => {
     expect(trdSugeridaMemorando(series, "C")).toBeNull();

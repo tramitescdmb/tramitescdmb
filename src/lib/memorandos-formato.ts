@@ -191,38 +191,24 @@ function sinTildes(t: string) {
 
 /**
  * Clasificación TRD preseleccionada para un memorando, siempre dentro de la TRD de la oficina que lo
- * envía (quien escribe puede cambiarla). Se toma la subserie más cercana a un memorando, en este orden:
- *  1. una subserie «Memorandos»;
- *  2. «Comunicaciones (oficiales) internas»;
- *  3. una serie «Memorandos»;
- *  4. una subserie interna de una serie de comunicaciones;
- *  5. cualquier subserie de comunicaciones oficiales o correspondencia;
- *  6. una serie de comunicaciones o correspondencia (su primera subserie);
- *  7. circulares (otra comunicación interna);
- *  8. si nada de lo anterior existe, la primera subserie de la TRD de la oficina.
- * `exacta` es true en los casos 1 a 4 (es de verdad la subserie de memorandos / comunicaciones
- * internas). Devuelve null solo si la oficina no tiene TRD vigente con subseries.
+ * envía (quien escribe puede cambiarla): primero una subserie «Memorandos»; si no hay, «Comunicaciones
+ * (oficiales) internas»; si no, una serie «Memorandos» o una subserie interna de una serie de
+ * comunicaciones. Si la oficina no tiene ninguna, no se preselecciona nada y la elige quien escribe
+ * (decisión del usuario, 1-dic-2026: otra subserie «parecida» —un plan, una circular— queda mal).
  */
-export function trdSugeridaMemorando(
-  series: SerieTrd[],
-  dependenciaId: string | null | undefined,
-): { serieId: string; subserieId: string; exacta: boolean } | null {
+export function trdSugeridaMemorando(series: SerieTrd[], dependenciaId: string | null | undefined): { serieId: string; subserieId: string } | null {
   if (!dependenciaId) return null;
-  const propias = series.filter((s) => s.dependenciaId === dependenciaId && s.subseries.length > 0);
+  const propias = series.filter((s) => s.dependenciaId === dependenciaId);
   const reglas: ((serie: string, subserie: string) => boolean)[] = [
     (_s, ss) => /memorand/.test(ss),
     (_s, ss) => /comunicacion(es)?\s+(oficiales\s+)?internas?/.test(ss),
     (s) => /memorand/.test(s),
     (s, ss) => /comunicacion/.test(s) && /intern/.test(ss),
-    (_s, ss) => /comunicacion|correspondencia/.test(ss),
-    (s) => /comunicacion|correspondencia/.test(s),
-    (s, ss) => /circular/.test(ss) || /circular/.test(s),
-    () => true,
   ];
-  for (const [i, regla] of reglas.entries()) {
+  for (const regla of reglas) {
     for (const s of propias) {
       const ss = s.subseries.find((x) => regla(sinTildes(s.nombre), sinTildes(x.nombre)));
-      if (ss) return { serieId: s.id, subserieId: ss.id, exacta: i < 4 };
+      if (ss) return { serieId: s.id, subserieId: ss.id };
     }
   }
   return null;

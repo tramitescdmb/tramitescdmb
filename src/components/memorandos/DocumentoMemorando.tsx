@@ -23,6 +23,8 @@ export type DatosDocumentoMemorando = {
   ciudad: string;
   fecha: string;
   para: PersonaMemorando | null;
+  /** Nombre completo de la oficina de destino (bajo el nombre y el cargo de PARA); nada en los masivos. */
+  oficinaPara?: string | null;
   de: PersonaMemorando | null;
   asunto: string;
   cuerpo: string;
@@ -90,7 +92,7 @@ function Destinatario({ etiqueta, p, mayusculas, oficina }: { etiqueta: string; 
       <span>
         <b className="block">{p ? (mayusculas ? p.nombre.toUpperCase() : p.nombre) : "—"}</b>
         {p?.cargo && <span className="block">{p.cargo}</span>}
-        {oficina && <span className="block">{oficina}</span>}
+        {oficina && oficina !== p?.nombre && <span className="block">{oficina}</span>}
       </span>
     </div>
   );
@@ -116,7 +118,7 @@ export function DocumentoMemorando({ d, id }: { d: DatosDocumentoMemorando; id?:
         </div>
 
         <div className="space-y-3 pt-2">
-          <Destinatario etiqueta="PARA:" p={d.para} mayusculas />
+          <Destinatario etiqueta="PARA:" p={d.para} mayusculas oficina={d.oficinaPara} />
           <Destinatario etiqueta="DE:" p={d.de} oficina={d.oficina} />
         </div>
 
