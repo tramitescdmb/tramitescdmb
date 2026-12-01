@@ -433,6 +433,8 @@ export function MemorandoForm({
               </div>
             ) : (
               <>
+              {/* Dependencia y destinatario siempre en la misma fila, sin importar cuántos campos haya antes. */}
+              <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
               <Field label="Dependencia de destino" required help="Escriba parte del nombre (sin importar tildes ni mayúsculas). Al elegirla se propone a quien la dirige; también puede buscar directamente a la persona.">
                 <BuscadorDependencia
                   dependencias={dependencias.filter((d) => d.id !== dependenciaOrigen.id)}
@@ -454,6 +456,7 @@ export function MemorandoForm({
                   vacio="Esa dependencia no tiene a nadie con cargo directivo o de coordinación registrado en su ficha."
                 />
               </Field>
+              </div>
               <div className="sm:col-span-2">
                 <Field label="Plazo de respuesta" help="El destinatario lo tendrá en «Por responder» hasta que lo responda. Si fija un plazo, cuenta desde que el memorando le llega.">
                   <select value={plazo} onChange={(e) => setPlazo(Number(e.target.value))} className={`${inputCls} max-w-sm`}>
