@@ -11,6 +11,7 @@ import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { conceptosDevueltosA, conceptosPorRevisar } from "@/lib/revision-concepto";
 import { contarMemorandos, contextoMemorandos } from "@/lib/memorandos";
 import { contarPendientesBuzonSgdea } from "@/lib/firmas-sgdea";
+import { contarBorradores } from "@/lib/memorandos-borradores";
 import { DIAS_ESPERA_AVISO, listarFirmasEnEspera } from "@/lib/firmas-en-espera";
 
 type Aviso = { clave: string; titulo: string; detalle?: string; href: string; alerta: boolean; cantidad: number; modulo: "TRAMITES" | "SGDEA" | "GECON" | "MEMORANDOS" };
@@ -66,6 +67,20 @@ export async function GET() {
         alerta: false,
         cantidad: memos.sinLeer, modulo: "MEMORANDOS",
       });
+    }
+  }
+
+  if (ctxMemos.acceso && enMenu(permisos, "MEMORANDOS")) {
+    // Borradores de memorando: quien firma ve los que esperan revisión; quien los proyectó, los devueltos y los ya enviados.
+    const b = await contarBorradores(session.userId, ctxMemos);
+    if (b.porRevisar > 0) {
+      avisos.push({ clave: "memos-borradores-revisar", titulo: `${b.porRevisar} borrador(es) de memorando por revisar`, detalle: "Corríjalos, devuélvalos o fírmelos y envíelos", href: "/memorandos/borradores", alerta: true, cantidad: b.porRevisar, modulo: "MEMORANDOS" });
+    }
+    if (b.devueltos > 0) {
+      avisos.push({ clave: "memos-borradores-devueltos", titulo: `${b.devueltos} borrador(es) de memorando devuelto(s) para corregir`, detalle: "Lea la nota de quien lo revisó", href: "/memorandos/borradores", alerta: true, cantidad: b.devueltos, modulo: "MEMORANDOS" });
+    }
+    if (b.enviados > 0) {
+      avisos.push({ clave: "memos-borradores-enviados", titulo: `${b.enviados} borrador(es) suyo(s) ya firmado(s) y enviado(s)`, href: "/memorandos/borradores", alerta: false, cantidad: b.enviados, modulo: "MEMORANDOS" });
     }
   }
 

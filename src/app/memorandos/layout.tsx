@@ -5,6 +5,7 @@ import { FileEdit, ShieldCheck } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
 import { contarMemorandos, contextoMemorandos } from "@/lib/memorandos";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
+import { contarBorradores } from "@/lib/memorandos-borradores";
 import { MemorandosTabs } from "@/components/memorandos/MemorandosTabs";
 
 export default async function MemorandosLayout({ children }: { children: ReactNode }) {
@@ -24,7 +25,7 @@ export default async function MemorandosLayout({ children }: { children: ReactNo
     });
     redirect("/");
   }
-  const conteo = await contarMemorandos(ctx);
+  const [conteo, borradores] = await Promise.all([contarMemorandos(ctx), contarBorradores(session.userId, ctx)]);
 
   return (
     <div className="space-y-4">
@@ -39,7 +40,7 @@ export default async function MemorandosLayout({ children }: { children: ReactNo
         </div>
       </div>
       <div className="encabezado-modulo">
-        <MemorandosTabs conteo={conteo} puedeEnviar={ctx.firmante} />
+        <MemorandosTabs conteo={conteo} puedeEnviar={ctx.firmante} borradores={borradores} />
       </div>
       <div>{children}</div>
     </div>

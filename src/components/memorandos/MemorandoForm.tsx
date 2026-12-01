@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Upload, X, ShieldCheck, ArrowRightLeft, FileText, FolderTree, Paperclip, Users, Bell } from "lucide-react";
+import { Loader2, Upload, X, ShieldCheck, ArrowRightLeft, FileText, FolderTree, Paperclip, Users, Bell, Save, Send, Undo2, Trash2, MessageSquareWarning } from "lucide-react";
 import { EncabezadoPaso } from "@/components/sgdea/EncabezadoPaso";
 import { subirArchivoMemorando, subirDocumentosConProgreso } from "@/lib/uploads-client";
 import { ACCEPT_DOCUMENTOS } from "@/lib/uploads-config";
@@ -22,6 +22,31 @@ type Dependencia = { id: string; nombre: string; codigo?: string; sigla?: string
 type Subserie = { id: string; codigo: string; nombre: string };
 type Serie = { id: string; codigo: string; nombre: string; dependenciaId: string | null; dependenciaNombre?: string | null; subseries: Subserie[] };
 export type PersonaOpcion = { id: string; nombre: string; cargo: string; dependenciaId: string | null; dirige: boolean; /** Puede ser destinatario (PARA): mismos cargos que envían. */ recibe: boolean };
+/** Borrador que se abre en el formulario (para seguir proyectándolo o para revisarlo). */
+export type BorradorEnFormulario = {
+  id: string;
+  estado: "EDICION" | "EN_REVISION" | "DEVUELTO";
+  nota: string | null;
+  autor: { id: string; nombre: string };
+  datos: {
+    asunto: string;
+    contenido: string;
+    masivo: GrupoMasivoMemorando | null;
+    dependenciaDestinoId: string | null;
+    usuarioDestinoId: string | null;
+    plazoRespuestaDias: number | null;
+    serieId: string | null;
+    subserieId: string | null;
+    revisoId: string | null;
+    folios: number;
+  };
+};
+/**
+ * enviar: quien firma escribe y envía. borrador: cualquier persona de la oficina proyecta y lo pasa a
+ * revisión (sin número ni firma). revision: quien firma abre el borrador de otro, lo corrige y lo firma
+ * y envía, o lo devuelve con una nota.
+ */
+export type ModoMemorando = "enviar" | "borrador" | "revision";
 export type RespuestaA = { id: string; radicado: string; asunto: string; contenido: string | null; dependenciaDestinoId: string; usuarioDestinoId: string | null; proyectoId: string | null };
 
 const PLAZOS = [3, 5, 10, 15];
@@ -39,6 +64,8 @@ export function MemorandoForm({
   plantillas = [],
   respondeA = null,
   totalesMasivos,
+  modo = "enviar",
+  borrador = null,
 }: {
   dependencias: Dependencia[];
   series: Serie[];
@@ -54,25 +81,37 @@ export function MemorandoForm({
   respondeA?: RespuestaA | null;
   /** Cuántas personas recibirían cada envío masivo (sin contar a quien firma). */
   totalesMasivos?: Record<GrupoMasivoMemorando, number>;
+  modo?: ModoMemorando;
+  borrador?: BorradorEnFormulario | null;
 }) {
+  const esBorrador = modo === "borrador";
+  // En el borrador, el DE es quien firme en la oficina (aún no se sabe quién): la vista previa lo indica así.
+  const remitenteBorrador = "(Quien firme en la oficina)";
+  const enRevision = esBorrador && borrador?.estado === "EN_REVISION";
+  const b = borrador?.datos;
   const router = useRouter();
   const { confirmarIdentidad, dialogo } = useConfirmacionFirma("SGDEA");
   const [dependenciaOrigenId, setDependenciaOrigenId] = useState(origenInicial.id);
   const dependenciaOrigen = dependencias.find((d) => d.id === dependenciaOrigenId) ?? origenInicial;
   const numeroPrevio = `${siglaDependencia(dependenciaOrigen.nombre, dependenciaOrigen.codigo, dependenciaOrigen.sigla)} – ___ /${anio}`;
-  const [dependenciaDestinoId, setDependenciaDestinoId] = useState(respondeA?.dependenciaDestinoId ?? "");
-  const [usuarioDestinoId, setUsuarioDestinoId] = useState(respondeA?.usuarioDestinoId ?? "");
+  const [dependenciaDestinoId, setDependenciaDestinoId] = useState(respondeA?.dependenciaDestinoId ?? b?.dependenciaDestinoId ?? "");
+  const [usuarioDestinoId, setUsuarioDestinoId] = useState(respondeA?.usuarioDestinoId ?? b?.usuarioDestinoId ?? "");
   // "" = una persona (PARA); si no, el grupo del envío masivo.
-  const [masivo, setMasivo] = useState<GrupoMasivoMemorando | "">("");
-  const [asunto, setAsunto] = useState(respondeA ? `Respuesta a ${respondeA.radicado} — ${respondeA.asunto}` : "");
-  const [plazo, setPlazo] = useState(0);
-  const [contenido, setContenido] = useState(respondeA?.contenido ?? "");
-  const [proyectoId, setProyectoId] = useState(respondeA?.proyectoId ?? "");
-  const [revisoId, setRevisoId] = useState("");
-  const [folios, setFolios] = useState(1);
-  const sugerenciaInicial = trdSugeridaMemorando(series, origenInicial.id);
+  const [masivo, setMasivo] = useState<GrupoMasivoMemorando | "">(b?.masivo && totalesMasivos ? b.masivo : "");
+  const [asunto, setAsunto] = useState(respondeA ? `Respuesta a ${respondeA.radicado} — ${respondeA.asunto}` : b?.asunto ?? "");
+  const [plazo, setPlazo] = useState(b?.plazoRespuestaDias ?? 0);
+  const [contenido, setContenido] = useState(respondeA?.contenido ?? b?.contenido ?? "");
+  // Quien proyectó el borrador queda como «Proyectó».
+  const [proyectoId, setProyectoId] = useState(respondeA?.proyectoId ?? borrador?.autor.id ?? "");
+  const [revisoId, setRevisoId] = useState(b?.revisoId ?? "");
+  const [folios, setFolios] = useState(b?.folios ?? 1);
+  const sugerenciaInicial = b?.serieId && b?.subserieId ? { serieId: b.serieId, subserieId: b.subserieId } : trdSugeridaMemorando(series, origenInicial.id);
   const [serieId, setSerieId] = useState(sugerenciaInicial?.serieId ?? "");
   const [subserieId, setSubserieId] = useState(sugerenciaInicial?.subserieId ?? "");
+  const [borradorId, setBorradorId] = useState(borrador?.id ?? null);
+  const [nota, setNota] = useState("");
+  const [devolviendo, setDevolviendo] = useState(false);
+  const [guardadoEn, setGuardadoEn] = useState<string | null>(null);
   const seriesOrigen = useMemo(() => series.filter((s) => s.dependenciaId === dependenciaOrigenId), [series, dependenciaOrigenId]);
   const trdSugerida = useMemo(() => trdSugeridaMemorando(seriesOrigen, dependenciaOrigenId), [seriesOrigen, dependenciaOrigenId]);
   const [archivos, setArchivos] = useState<File[]>([]);
@@ -99,9 +138,9 @@ export function MemorandoForm({
     [personas, dependenciaDestinoId, dependenciaOrigen.id, remitente.id, nombreDependencia]
   );
   const colaboradores = useMemo(
-    () => personas.filter((u) => u.dependenciaId === dependenciaOrigen.id && u.id !== remitente.id).map((u) => buscable(u, false)),
+    () => personas.filter((u) => u.dependenciaId === dependenciaOrigen.id && u.id !== remitente.id && (!esBorrador || u.id !== proyectoId)).map((u) => buscable(u, false)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [personas, dependenciaOrigen.id, remitente.id]
+    [personas, dependenciaOrigen.id, remitente.id, esBorrador, proyectoId]
   );
   const opcionesDestino: { valor: GrupoMasivoMemorando | ""; etiqueta: string; total: number | null }[] = [
     { valor: "", etiqueta: "Un destinatario (PARA)", total: null },
@@ -151,6 +190,7 @@ export function MemorandoForm({
           revisoId: revisoId || null,
           plazoRespuestaDias: masivo ? null : plazo || null,
           respondeAId: respondeA?.id ?? null,
+          borradorId: modo === "revision" ? borrador?.id ?? null : null,
           serieId: serieId || null,
           subserieId: subserieId || null,
           documentos,
@@ -172,13 +212,105 @@ export function MemorandoForm({
     }
   }
 
+  function datosBorrador() {
+    return {
+      asunto,
+      contenido,
+      masivo: null,
+      dependenciaDestinoId: dependenciaDestinoId || null,
+      usuarioDestinoId: usuarioDestinoId || null,
+      plazoRespuestaDias: plazo || null,
+      serieId: serieId || null,
+      subserieId: subserieId || null,
+      revisoId: revisoId || null,
+      folios,
+    };
+  }
+
+  /** Guarda el borrador (accion «guardar») o lo pasa a revisión de quien firma en la oficina. */
+  async function guardarBorrador(accion: "guardar" | "revision") {
+    setError(null);
+    if (accion === "revision" && (!asunto.trim() || !contenido.trim())) return setError("Escriba el asunto y el cuerpo antes de enviarlo a revisión.");
+    setEnviando(true);
+    try {
+      const resp = await fetch("/api/memorandos/borradores", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: borradorId, accion, datos: datosBorrador() }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "No se pudo guardar el borrador.");
+      if (accion === "revision") {
+        router.push(`/memorandos/borradores?ok=${encodeURIComponent("Borrador enviado a revisión. Quien firma memorandos en su oficina lo verá en «Borradores» con aviso en la campana.")}`);
+        return;
+      }
+      setBorradorId(data.id);
+      if (!borradorId) router.replace(`/memorandos/nuevo?borradorId=${data.id}`, { scroll: false });
+      setGuardadoEn(new Date().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }));
+      setEnviando(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar el borrador.");
+      setEnviando(false);
+    }
+  }
+
+  /** devolver (quien firma, con nota), retirar de revisión o descartar (quien lo proyectó). */
+  async function accionBorrador(accion: "devolver" | "retirar" | "descartar") {
+    if (!borradorId) return;
+    setError(null);
+    if (accion === "devolver" && !nota.trim()) return setError("Escriba en la nota lo que se debe corregir.");
+    setEnviando(true);
+    try {
+      const resp = await fetch(`/api/memorandos/borradores/${borradorId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accion, nota: nota.trim() }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "No se pudo completar la acción.");
+      if (accion === "retirar") {
+        router.refresh();
+        setEnviando(false);
+        return;
+      }
+      const ok = accion === "devolver" ? "Borrador devuelto con su nota. Quien lo proyectó recibe el aviso en la campana." : "Borrador descartado.";
+      router.push(`/memorandos/borradores?ok=${encodeURIComponent(ok)}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo completar la acción.");
+      setEnviando(false);
+    }
+  }
+
   const inputCls = "w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500";
+  const botonPrincipal = "inline-flex items-center gap-2 rounded-md bg-acento-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60";
+  const botonSecundario = "inline-flex items-center gap-2 rounded-md border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-60";
   const tarjeta = "rounded-2xl border border-stone-200 bg-white p-4 shadow-soft";
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="space-y-4">
         {error && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {esBorrador && borrador?.estado === "DEVUELTO" && borrador.nota && (
+          <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+            <MessageSquareWarning className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
+            <span>
+              <span className="font-semibold">Devuelto para corregir:</span> <span className="whitespace-pre-line">{borrador.nota}</span>
+            </span>
+          </div>
+        )}
+        {esBorrador && (
+          <div className="rounded-md border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-900">
+            {enRevision
+              ? "Este borrador está en revisión: quien firma memorandos en su oficina lo puede corregir, devolverle con una nota o firmarlo y enviarlo. Si necesita cambiarlo, retírelo de revisión."
+              : "Usted proyecta este memorando como borrador: no lleva número ni firma. Al enviarlo a revisión le llega a quien firma memorandos en su oficina, que lo corrige, se lo devuelve con una nota o lo firma y envía. El número se asigna al firmarlo y usted queda como «Proyectó»."}
+          </div>
+        )}
+        {modo === "revision" && borrador && (
+          <div className="rounded-md border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-900">
+            Borrador proyectado por <span className="font-semibold">{borrador.autor.nombre}</span>. Corríjalo si hace falta y fírmelo y envíelo, o devuélvalo con una nota. Al
+            enviarlo, {borrador.autor.nombre} queda como «Proyectó» y firma también.
+          </div>
+        )}
         {respondeA && (
           <div className="rounded-md border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-900">
             Responde al memorando <span className="font-semibold">{respondeA.radicado}</span>. Al enviarlo, ese memorando queda como respondido.
@@ -186,9 +318,9 @@ export function MemorandoForm({
         )}
 
         <section className={tarjeta}>
-          <EncabezadoPaso numero={1} icono={<ArrowRightLeft className="h-4 w-4" aria-hidden />} titulo="Para" descripcion={`Lo firma y envía ${remitente.nombre} desde ${dependenciaOrigen.nombre}.`} />
+          <EncabezadoPaso numero={1} icono={<ArrowRightLeft className="h-4 w-4" aria-hidden />} titulo="Para" descripcion={esBorrador ? `Lo firma y envía quien firma memorandos en ${dependenciaOrigen.nombre}.` : `Lo firma y envía ${remitente.nombre} desde ${dependenciaOrigen.nombre}.`} />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {origenLibre && (
+            {origenLibre && modo !== "revision" && (
               <div className="sm:col-span-2">
                 <Field label="Oficina de origen (DE)" required help="Como administrador puede elegir desde qué oficina firma, para hacer pruebas.">
                   <select
@@ -213,9 +345,9 @@ export function MemorandoForm({
                 </Field>
               </div>
             )}
-            {!origenLibre && (
+            {(!origenLibre || modo === "revision") && (
               <div className="sm:col-span-2">
-                <Field label="Oficina de origen (DE)" help="Es la oficina a la que usted pertenece; no se puede cambiar.">
+                <Field label="Oficina de origen (DE)" help={modo === "revision" ? "Es la oficina del borrador; no se puede cambiar." : "Es la oficina a la que usted pertenece; no se puede cambiar."}>
                   <input value={dependenciaOrigen.nombre} readOnly disabled className={`${inputCls} bg-stone-50 text-stone-700`} />
                 </Field>
               </div>
@@ -329,11 +461,15 @@ export function MemorandoForm({
             numero={3}
             icono={<Users className="h-4 w-4" aria-hidden />}
             titulo="Proyectó y revisó"
-            descripcion="Opcional. Personas de su oficina que aparecen en el cuadro al pie. Si indica alguna, el memorando primero les llega solo a ellas («Por firmar», con aviso en la campana y por correo) y se entrega a los destinatarios automáticamente con la última firma."
+            descripcion={esBorrador ? "Usted queda como «Proyectó». Si otra persona de su oficina revisó el texto, puede indicarla." : "Opcional. Personas de su oficina que aparecen en el cuadro al pie. Si indica alguna, el memorando primero les llega solo a ellas («Por firmar», con aviso en la campana y por correo) y se entrega a los destinatarios automáticamente con la última firma."}
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Proyectó">
-              <BuscadorPersonaMemorando personas={colaboradores.filter((u) => u.id !== revisoId)} valor={proyectoId} onChange={setProyectoId} placeholder="Buscar quién proyectó…" vacio="No hay más personas en su oficina." />
+              {esBorrador ? (
+                <input value={remitente.nombre} readOnly disabled className={`${inputCls} bg-stone-50 text-stone-700`} />
+              ) : (
+                <BuscadorPersonaMemorando personas={colaboradores.filter((u) => u.id !== revisoId)} valor={proyectoId} onChange={setProyectoId} placeholder="Buscar quién proyectó…" vacio="No hay más personas en su oficina." />
+              )}
             </Field>
             <Field label="Revisó">
               <BuscadorPersonaMemorando personas={colaboradores.filter((u) => u.id !== proyectoId)} valor={revisoId} onChange={setRevisoId} placeholder="Buscar quién revisó…" vacio="No hay más personas en su oficina." />
@@ -363,6 +499,9 @@ export function MemorandoForm({
           />
         </section>
 
+        {esBorrador ? (
+          <p className="px-1 text-xs text-stone-500">Los anexos los agrega quien firma y envía el memorando.</p>
+        ) : (
         <section className={tarjeta}>
           <EncabezadoPaso numero={5} icono={<Paperclip className="h-4 w-4" aria-hidden />} titulo="Anexos" descripcion={`Hasta ${MAX_ARCHIVOS_LOTE} archivos de máximo ${TAMANO_MAXIMO_SGDEA_MB} MB cada uno. Se guardan en el NAS.`} />
           <div className="flex flex-wrap items-end gap-3">
@@ -391,9 +530,38 @@ export function MemorandoForm({
             </ul>
           )}
         </section>
+        )}
 
         {progreso && <BarraProgresoEnvio pct={progreso.pct} texto={progreso.texto} />}
 
+        {esBorrador ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {enRevision ? (
+              <button type="button" onClick={() => accionBorrador("retirar")} disabled={enviando} className={botonSecundario}>
+                <Undo2 className="h-4 w-4" aria-hidden />
+                Retirar de revisión para corregir
+              </button>
+            ) : (
+              <>
+                <button type="button" onClick={() => guardarBorrador("revision")} disabled={enviando} className={botonPrincipal}>
+                  {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
+                  Enviar a revisión
+                </button>
+                <button type="button" onClick={() => guardarBorrador("guardar")} disabled={enviando} className={botonSecundario}>
+                  <Save className="h-4 w-4" aria-hidden />
+                  Guardar borrador
+                </button>
+                {borradorId && (
+                  <button type="button" onClick={() => accionBorrador("descartar")} disabled={enviando} className={`${botonSecundario} text-red-700 hover:bg-red-50`}>
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                    Descartar
+                  </button>
+                )}
+                {guardadoEn && <span className="text-xs text-stone-500">Guardado a las {guardadoEn}.</span>}
+              </>
+            )}
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -404,8 +572,26 @@ export function MemorandoForm({
             {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShieldCheck className="h-4 w-4" aria-hidden />}
             {enviando ? "Firmando y enviando…" : "Firmar y enviar"}
           </button>
+          {modo === "revision" && (
+            <button type="button" onClick={() => setDevolviendo((v) => !v)} disabled={enviando} className={botonSecundario}>
+              <Undo2 className="h-4 w-4" aria-hidden />
+              Devolver con nota
+            </button>
+          )}
           <span className="text-xs text-stone-500">Se asigna el número de su oficina y se firma electrónicamente en el mismo paso.</span>
         </div>
+        )}
+        {modo === "revision" && devolviendo && (
+          <div className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+            <Field label="Nota para quien lo proyectó" required help="Indique qué debe corregir. Le llega el aviso en la campana y verá la nota al abrir el borrador.">
+              <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={4} maxLength={2000} className={inputCls} />
+            </Field>
+            <button type="button" onClick={() => accionBorrador("devolver")} disabled={enviando} className={botonSecundario}>
+              {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Undo2 className="h-4 w-4" aria-hidden />}
+              Devolver el borrador
+            </button>
+          </div>
+        )}
         {dialogo}
       </div>
 
@@ -420,7 +606,7 @@ export function MemorandoForm({
                 fecha,
                 para: masivo ? { nombre: GRUPOS_MASIVOS_MEMORANDO[masivo].para, cargo: "" } : persona(porId(usuarioDestinoId)),
                 oficinaPara: masivo ? null : nombreDependencia.get(dependenciaDestinoId) ?? null,
-                de: { nombre: remitente.nombre, cargo: remitente.cargo },
+                de: esBorrador ? { nombre: remitenteBorrador, cargo: "" } : { nombre: remitente.nombre, cargo: remitente.cargo },
                 asunto,
                 cuerpo: contenido,
                 proyecto: persona(porId(proyectoId)),

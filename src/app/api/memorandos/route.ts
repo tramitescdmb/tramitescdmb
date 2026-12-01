@@ -14,6 +14,7 @@ import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
 import { liberarMemorandoSiFirmado } from "@/lib/memorandos-envio";
 import { usuarioPerteneceAOficina } from "@/lib/contrato-vigente";
+import { borradorParaRevisar } from "@/lib/memorandos-borradores";
 
 const SELECT_PERSONA = {
   id: true,
@@ -51,6 +52,12 @@ export async function POST(req: NextRequest) {
   if (respondeAId && !(await memorandoPendienteDe(respondeAId, propio))) {
     return NextResponse.json({ error: "El memorando que intenta responder ya fue respondido o no está dirigido a su oficina." }, { status: 400 });
   }
+
+  // Firmar y enviar el borrador que proyectó otra persona de la oficina: sale desde la oficina del borrador.
+  const borradorId = body.borradorId ? String(body.borradorId) : null;
+  const borrador = borradorId ? await borradorParaRevisar(borradorId, propio) : null;
+  if (borradorId && !borrador) return NextResponse.json({ error: "El borrador ya no está en revisión o no es de su oficina." }, { status: 409 });
+  if (borrador) body.dependenciaOrigenId = borrador.dependenciaOrigenId;
 
   const asunto = String(body.asunto ?? "").trim();
   const contenido = String(body.contenido ?? "").trim();
@@ -156,6 +163,12 @@ export async function POST(req: NextRequest) {
   const retenido = Boolean(proyecto || reviso);
   const fechaLimiteRespuesta = requiereRespuesta && !retenido ? sumarDiasHabiles(new Date(), plazo, await getCalendarioLaboral()) : null;
 
+  // Se toma el borrador antes de radicar, para que dos personas que lo revisan no lo envíen dos veces.
+  if (borrador) {
+    const tomado = await db.borradorMemorando.updateMany({ where: { id: borrador.id, estado: "EN_REVISION" }, data: { estado: "ENVIADO", revisadoPorId: session.userId } });
+    if (tomado.count === 0) return NextResponse.json({ error: "Otra persona ya firmó o devolvió este borrador." }, { status: 409 });
+  }
+
   try {
     const comunicacion = await radicarInterna({
       fechaLimiteRespuesta,
@@ -188,6 +201,9 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    if (borrador) {
+      await db.borradorMemorando.update({ where: { id: borrador.id }, data: { comunicacionId: comunicacion.id, avisoAutor: true, nota: null } });
+    }
     const { ip, userAgent } = datosPeticion(req.headers);
     // Quien proyectó y quien revisó firman también: les llega a su bandeja «Por firmar» con aviso (campana y correo).
     const cofirmantes = [
@@ -210,11 +226,16 @@ export async function POST(req: NextRequest) {
       usuarioId: session.userId,
       ip,
       userAgent,
-      detalle: `Firmó ${retenido ? "el memorando" : "y envió el memorando"} ${comunicacion.radicado}${retenido ? " (retenido hasta que firmen quien proyectó y quien revisó)" : ""}${respondeAId ? " (respuesta a otro memorando)" : ""}${masivo ? `, en masivo a ${GRUPOS_MASIVOS_MEMORANDO[masivo].etiqueta.toLowerCase()} (${grupoDestino!.length} personas, aviso en la plataforma sin correo)` : ""}${requiereRespuesta ? `, requiere respuesta en ${plazo} días hábiles` : ""} — ${asunto.slice(0, 200)}`,
+      detalle: `Firmó ${retenido ? "el memorando" : "y envió el memorando"} ${comunicacion.radicado}${retenido ? " (retenido hasta que firmen quien proyectó y quien revisó)" : ""}${respondeAId ? " (respuesta a otro memorando)" : ""}${borrador ? ` (borrador proyectado por ${borrador.autor.nombre})` : ""}${masivo ? `, en masivo a ${GRUPOS_MASIVOS_MEMORANDO[masivo].etiqueta.toLowerCase()} (${grupoDestino!.length} personas, aviso en la plataforma sin correo)` : ""}${requiereRespuesta ? `, requiere respuesta en ${plazo} días hábiles` : ""} — ${asunto.slice(0, 200)}`,
     });
 
     return NextResponse.json({ id: comunicacion.id, radicado: comunicacion.radicado, avisoFirmas, retenido: retenido && !avisoFirmas });
   } catch (err) {
+    if (borrador) {
+      await db.borradorMemorando
+        .updateMany({ where: { id: borrador.id, comunicacionId: null }, data: { estado: "EN_REVISION", revisadoPorId: null } })
+        .catch((e) => console.error("No se pudo devolver el borrador a revisión:", e));
+    }
     return NextResponse.json({ error: err instanceof Error ? err.message : "No se pudo enviar el memorando." }, { status: 500 });
   }
 }
