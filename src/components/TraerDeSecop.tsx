@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CheckCircle2, DownloadCloud, Eraser, ExternalLink, Info, UserPlus } from "lucide-react";
+import { CheckCircle2, ChevronDown, DownloadCloud, Eraser, ExternalLink, History, Info, PlayCircle, UserCheck, UserPlus } from "lucide-react";
 import type { ContratoSecop } from "@/lib/secop-datos";
 import { formatearFechaCalendario } from "@/lib/fecha";
 import { documentoValido, partirNombreCompleto, type ContratoOtraEntidad, type DatosBasicosSecop } from "@/lib/secop-contratista";
@@ -10,6 +10,7 @@ import type { DatosPersona } from "@/lib/datos-persona";
 import type { ContratistaElegido } from "@/components/BuscadorContratistaUsuario";
 import { RegistrarContratistaForm } from "@/components/RegistrarContratistaForm";
 import { AyudaCampo } from "@/components/Field";
+import { opcionesInicioProceso } from "@/lib/opciones-inicio-proceso";
 
 export type ContratoSecopRespuesta = ContratoSecop & {
   usuario: { id: string; nombre: string; email: string; cedulaONit: string | null } | null;
@@ -88,14 +89,24 @@ function personaDesdeBasicos(b: DatosBasicosSecop, conContacto: boolean): Partia
   };
 }
 
-function Opcion({ n, titulo, children }: { n: number; titulo: string; children: ReactNode }) {
+function TarjetaOpcion({
+  icono,
+  titulo,
+  children,
+  activa = true,
+}: {
+  icono: ReactNode;
+  titulo: string;
+  children: ReactNode;
+  activa?: boolean;
+}) {
   return (
-    <div className="rounded-lg border border-stone-200 bg-white px-3 py-2.5">
-      <p className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-stone-800">
-        <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-cdmb-100 text-[11px] text-cdmb-800">{n}</span>
+    <div className={`flex flex-col gap-1.5 rounded-lg border px-3 py-2.5 text-xs ${activa ? "border-cdmb-200 bg-white" : "border-stone-200 bg-stone-50 text-stone-500"}`}>
+      <p className={`flex items-center gap-1.5 font-semibold ${activa ? "text-stone-900" : "text-stone-500"}`}>
+        {icono}
         {titulo}
       </p>
-      <div className="space-y-2 text-xs text-stone-700">{children}</div>
+      {children}
     </div>
   );
 }
@@ -150,7 +161,7 @@ export function TraerDeSecop({
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error || "No se pudo consultar SECOP II.");
         setResultados(body.contratos);
-        if (body.contratos.length === 0) setError("No se encontró en SECOP II un contrato de la CDMB con ese dato.");
+        if (body.contratos.length === 0) setError("No se encontró en SECOP II un contrato de la CDMB con ese número. Si es una cédula o NIT, escríbala sin puntos ni guiones.");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error inesperado.");
@@ -172,7 +183,7 @@ export function TraerDeSecop({
     setRegistro(null);
   }
 
-  /** Opción 1: datos del contrato y del contratista. Si el contratista no está en la plataforma, se registra con su nombre y documento. */
+  /** Contrato histórico: datos del contrato y del contratista. Si el contratista no está en la plataforma, se registra con su nombre y documento. */
   function aplicar(c: ContratoSecopRespuesta) {
     onAplicar(c);
     setAplicado(c);
@@ -185,7 +196,7 @@ export function TraerDeSecop({
     }
   }
 
-  /** Opción 2: solo nombre completo y documento, sin datos del contrato. */
+  /** Opción 1: datos del contratista (el ya registrado o, si es nuevo, los de SECOP II para revisarlos y registrarlo). */
   function usarBasicos(f: FichaContratista) {
     const { usuario, perfil } = f.enPlataforma;
     if (usuario) {
@@ -197,8 +208,13 @@ export function TraerDeSecop({
     } else if (perfil) {
       elegir({ tipo: "contratista", contratistaId: perfil.contratistaId, nombre: perfil.nombre, identificacion: perfil.identificacion }, `Contratista: ${perfil.nombre}.`);
     } else if (f.basicos) {
-      setRegistro(personaDesdeBasicos(f.basicos, false));
+      setRegistro(personaDesdeBasicos(f.basicos, true));
     }
+  }
+
+  /** Opción 2: registrar un contratista nuevo escribiendo sus datos (solo se precarga el documento). */
+  function crearNuevo(f: FichaContratista) {
+    setRegistro({ identificacion: f.documento, ...(f.basicos ? { tipoPersona: f.basicos.tipoPersona, tipoIdentificacion: f.basicos.tipoIdentificacion } : {}) });
   }
 
   function limpiar() {
@@ -207,17 +223,21 @@ export function TraerDeSecop({
     onLimpiar?.();
   }
 
+  // Si el contratista se quita desde «Contratista del expediente», se vuelven a mostrar las opciones.
+  const elegidoVisible = conDatos ? elegido : null;
   const hayAlgo = Boolean(ref.trim() || resultados || ficha || error || aplicado || conDatos);
   const anioPasado = new Date().getFullYear() - 1;
 
   return (
     <div className="space-y-2 rounded-xl border border-cdmb-100 bg-cdmb-50/40 px-4 py-3">
+      <h2 className="flex items-center gap-1.5 text-sm font-semibold text-stone-900">
+        <PlayCircle className="h-4 w-4 text-cdmb-600" aria-hidden />
+        Inicio del proceso
+        <AyudaCampo texto={AYUDA_SECOP} />
+      </h2>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-[240px] flex-1 flex-col gap-1 text-xs font-medium text-stone-700">
-          <span className="inline-flex items-center gap-1.5">
-            Contratista
-            <AyudaCampo texto={AYUDA_SECOP} />
-          </span>
+          <span>Digite la cédula, el NIT o el número de contrato de SECOP II</span>
           <input
             value={ref}
             onChange={(e) => {
@@ -230,7 +250,7 @@ export function TraerDeSecop({
                 consultar();
               }
             }}
-            placeholder="Cédula o NIT del contratista (también sirve el n.° de contrato o el ID del proceso en SECOP II)"
+            placeholder="Ej. 1098765432 · 890200110 · 210-17017-8"
             className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm font-normal focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500"
           />
         </label>
@@ -256,10 +276,12 @@ export function TraerDeSecop({
           </button>
         )}
       </div>
-      <p className="flex items-start gap-1.5 text-[11px] text-stone-500">
-        <Info className="mt-0.5 h-3 w-3 flex-none" aria-hidden />
-        Datos de SECOP II (datos abiertos de datos.gov.co). Revise y complete lo que traiga antes de crear el expediente.
-      </p>
+      {!ficha && !resultados && !aplicado && !elegidoVisible && (
+        <p className="flex items-start gap-1.5 text-[11px] text-stone-500">
+          <Info className="mt-0.5 h-3 w-3 flex-none" aria-hidden />
+          Con la cédula o NIT podrá usar los datos del contratista o crearlo si es nuevo. SECOP II solo se consulta: revise lo que traiga.
+        </p>
+      )}
       {error && <p className="text-xs text-amber-800">{error}</p>}
 
       {resultados && resultados.length > 1 && (
@@ -277,90 +299,76 @@ export function TraerDeSecop({
         />
       ))}
 
-      {ficha && !aplicado && (
-        <div className="space-y-2">
-          <p className="text-xs text-stone-600">
-            Documento <span className="font-semibold">{ficha.documento}</span> ·{" "}
-            {ficha.enPlataforma.usuario
-              ? `ya está en la plataforma: ${ficha.enPlataforma.usuario.nombre}.`
-              : ficha.enPlataforma.perfil
-                ? `ya está registrado como contratista (sin usuario aún): ${ficha.enPlataforma.perfil.nombre}.`
-                : "no está registrado en la plataforma."}
-          </p>
-          {ficha.errorSecop && (
-            <p className="rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
-              {ficha.errorSecop} Puede buscar al contratista por nombre en la sección «Contratista del expediente» o registrarlo a mano.
-            </p>
-          )}
-
-          {!ficha.errorSecop && (
-            <Opcion n={1} titulo={`Sus contratos con la CDMB en ${anioPasado} y ${anioPasado + 1}`}>
-              {ficha.contratosCdmb.length === 0 ? (
-                <p className="text-stone-500">No tiene contratos con la CDMB en SECOP II en esos años.</p>
-              ) : (
-                <>
-                  <p>Elija uno para llenar los datos del contrato y del contratista.</p>
-                  {ficha.contratosCdmb.map((c) => (
-                    <TarjetaContratoSecop
-                      key={c.idContrato ?? c.numeroContrato}
-                      contrato={c}
-                      accion={
-                        <button type="button" onClick={() => aplicar(c)} className={BOTON}>
-                          Usar estos datos
-                        </button>
-                      }
-                    />
-                  ))}
-                </>
-              )}
-            </Opcion>
-          )}
-
-          {(ficha.contratosCdmb.length > 0 || ficha.enPlataforma.usuario || ficha.enPlataforma.perfil) && (ficha.basicos || ficha.enPlataforma.usuario || ficha.enPlataforma.perfil) && (
-            <Opcion n={2} titulo="Solo sus datos básicos">
-              <p>
-                <span className="font-semibold text-stone-900">{ficha.enPlataforma.usuario?.nombre ?? ficha.enPlataforma.perfil?.nombre ?? ficha.basicos?.nombre}</span> ·{" "}
-                {ficha.basicos?.tipoIdentificacion === "NIT" ? "NIT" : "C.C."} {ficha.documento}
-                {!ficha.enPlataforma.usuario && !ficha.enPlataforma.perfil && ficha.basicos && <span className="text-stone-500"> ({textoFuente(ficha.basicos)})</span>}
-              </p>
-              <p className="text-stone-500">Toma solo el nombre completo y el documento, sin datos de un contrato, para no escribirlos a mano.</p>
-              <button type="button" onClick={() => usarBasicos(ficha)} disabled={!onElegirContratista} className={BOTON}>
-                Usar solo nombre y documento
-              </button>
-            </Opcion>
-          )}
-
-          {ficha.contratosCdmb.length === 0 && !ficha.enPlataforma.usuario && !ficha.enPlataforma.perfil && (
-            <Opcion n={2} titulo="Contratista nuevo">
-              {ficha.basicos ? (
-                <>
-                  <p>Nunca ha tenido un contrato con la CDMB, pero SECOP II tiene sus datos básicos {textoFuente(ficha.basicos)}:</p>
-                  <p>
-                    <span className="font-semibold text-stone-900">{ficha.basicos.nombre}</span> · {ficha.basicos.tipoIdentificacion === "NIT" ? "NIT" : "C.C."} {ficha.documento}
-                    {ficha.basicos.correo && ` · ${ficha.basicos.correo}`}
-                  </p>
-                  {ficha.otrasEntidades.length > 0 && (
-                    <p className="text-stone-500">
-                      Contratos recientes: {ficha.otrasEntidades.map((o) => `${o.entidad}${o.fechaFirma ? ` (${formatearFechaCalendario(o.fechaFirma)})` : ""}`).join("; ")}.
+      {ficha && !aplicado && !elegidoVisible && !registro && (() => {
+        const op = opcionesInicioProceso(ficha);
+        const sigla = ficha.basicos?.tipoIdentificacion === "NIT" ? "NIT" : "C.C.";
+        return (
+          <div className="space-y-2">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <TarjetaOpcion icono={<UserCheck className="h-4 w-4 text-cdmb-600" aria-hidden />} titulo="Usar datos del contratista de SECOP" activa={op.usarDatos.disponible}>
+                {op.usarDatos.disponible ? (
+                  <>
+                    <p className="text-stone-700">
+                      <span className="font-semibold text-stone-900">{op.usarDatos.nombre}</span> · {sigla} {ficha.documento}
                     </p>
-                  )}
-                </>
-              ) : (
-                <p>No aparece en SECOP II con la CDMB ni con otras entidades públicas: registre sus datos a mano.</p>
-              )}
-              <button
-                type="button"
-                onClick={() => setRegistro(ficha.basicos ? personaDesdeBasicos(ficha.basicos, true) : { identificacion: ficha.documento })}
-                disabled={!onElegirContratista}
-                className={BOTON}
-              >
-                <UserPlus className="h-3.5 w-3.5" aria-hidden />
-                {ficha.basicos ? "Registrar con estos datos" : "Registrar como contratista nuevo"}
-              </button>
-            </Opcion>
-          )}
-        </div>
-      )}
+                    <p className="text-stone-500">
+                      {op.usarDatos.registrado ? "Ya está registrado en la plataforma." : ficha.basicos ? `Nuevo en la plataforma; datos ${textoFuente(ficha.basicos)}. Revíselos y regístrelo.` : ""}
+                    </p>
+                    <button type="button" onClick={() => usarBasicos(ficha)} disabled={!onElegirContratista} className={`${BOTON} self-start`}>
+                      <UserCheck className="h-3.5 w-3.5" aria-hidden />
+                      Usar estos datos
+                    </button>
+                  </>
+                ) : (
+                  <p>{op.usarDatos.motivo}</p>
+                )}
+              </TarjetaOpcion>
+              <TarjetaOpcion icono={<UserPlus className="h-4 w-4 text-cdmb-600" aria-hidden />} titulo="Crear nuevo contratista" activa={op.crearNuevo.disponible}>
+                {op.crearNuevo.disponible ? (
+                  <>
+                    <p className="text-stone-500">Para quien nunca ha contratado con la CDMB: escriba sus datos y quedará registrado.</p>
+                    <button type="button" onClick={() => crearNuevo(ficha)} disabled={!onElegirContratista} className={`${BOTON} self-start`}>
+                      <UserPlus className="h-3.5 w-3.5" aria-hidden />
+                      Crear contratista
+                    </button>
+                  </>
+                ) : (
+                  <p>{op.crearNuevo.motivo}</p>
+                )}
+              </TarjetaOpcion>
+            </div>
+
+            {ficha.errorSecop && <p className="rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-900">{ficha.errorSecop}</p>}
+
+            {op.historicos.mostrar && (
+              <details open={op.historicos.cantidad > 0 && op.historicos.cantidad <= 3} className="group rounded-lg border border-stone-200 bg-white text-xs">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 font-semibold text-stone-800">
+                  <History className="h-4 w-4 text-cdmb-600" aria-hidden />
+                  Contratos históricos de SECOP ({anioPasado} y {anioPasado + 1})
+                  <span className="font-normal text-stone-500">· {op.historicos.cantidad === 0 ? "ninguno con la CDMB" : `${op.historicos.cantidad} con la CDMB`}</span>
+                  {op.historicos.cantidad > 0 && <ChevronDown className="ml-auto h-4 w-4 text-stone-400 transition-transform group-open:rotate-180" aria-hidden />}
+                </summary>
+                {op.historicos.cantidad > 0 && (
+                  <div className="space-y-2 border-t border-stone-100 px-3 py-2">
+                    <p className="text-stone-600">Elija uno para llenar también los datos del contrato (objeto, valor, fechas).</p>
+                    {ficha.contratosCdmb.map((c) => (
+                      <TarjetaContratoSecop
+                        key={c.idContrato ?? c.numeroContrato}
+                        contrato={c}
+                        accion={
+                          <button type="button" onClick={() => aplicar(c)} className={BOTON}>
+                            Usar estos datos
+                          </button>
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
+              </details>
+            )}
+          </div>
+        );
+      })()}
 
       {registro && onElegirContratista && (
         <RegistrarContratistaForm
@@ -372,10 +380,10 @@ export function TraerDeSecop({
         />
       )}
 
-      {elegido && (
+      {elegidoVisible && (
         <p className="flex items-center gap-1.5 rounded-md bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800">
           <CheckCircle2 className="h-3.5 w-3.5 flex-none" aria-hidden />
-          {elegido} Quedó seleccionado en «Contratista del expediente».
+          {elegidoVisible} Quedó como contratista del expediente.
         </p>
       )}
 
@@ -388,7 +396,7 @@ export function TraerDeSecop({
               ? ""
               : registro
                 ? "El contratista no está en la plataforma: revise sus datos abajo y regístrelo."
-                : `El contratista con documento ${aplicado.contratista.documento ?? "—"} no tiene usuario en la plataforma: búsquelo o regístrelo en «Contratista del expediente».`}
+                : `El contratista con documento ${aplicado.contratista.documento ?? "—"} no tiene usuario en la plataforma: búsquelo o regístrelo en la sección «Contratista del expediente».`}
         </p>
       )}
     </div>

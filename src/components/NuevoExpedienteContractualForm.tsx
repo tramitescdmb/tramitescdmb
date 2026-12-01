@@ -490,7 +490,7 @@ export function NuevoExpedienteContractualForm({
             n={4}
             icon={UserSearch}
             titulo="Contratista del expediente"
-            subtitulo="Opcional en esta etapa. Búsquelo por cédula en el recuadro «Contratista» de arriba (trae sus datos de SECOP II) o aquí por nombre entre los registrados."
+            subtitulo="Opcional en esta etapa. Se llena desde «Inicio del proceso» (arriba); también puede buscarlo aquí por nombre entre los registrados."
           >
             {contratista ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-white px-3 py-2.5">
