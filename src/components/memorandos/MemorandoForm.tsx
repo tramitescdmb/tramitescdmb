@@ -14,7 +14,7 @@ import { BuscadorDependencia } from "@/components/BuscadorDependencia";
 import { PlantillaSelector, type PlantillaOpcion } from "@/components/PlantillaSelector";
 import { contextoBase } from "@/lib/plantillas-marcadores";
 import { useConfirmacionFirma } from "@/components/ConfirmacionIdentidadFirma";
-import { DocumentoMemorando } from "@/components/memorandos/DocumentoMemorando";
+import { VistaPaginasMemorando } from "@/components/memorandos/VistaPaginasMemorando";
 import type { FirmanteBorrador } from "@/lib/memorandos-borradores";
 import { EditorCuerpoMemorando } from "@/components/memorandos/EditorCuerpoMemorando";
 import { GRUPOS_MASIVOS_MEMORANDO, siglaDependencia, trdSugeridaMemorando, type GrupoMasivoMemorando, type PersonaMemorando } from "@/lib/memorandos-formato";
@@ -641,11 +641,8 @@ export function MemorandoForm({
       </div>
 
       <div className="xl:sticky xl:top-4 xl:self-start">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">Vista previa</p>
-        <div className="max-h-[85vh] overflow-auto rounded-2xl border border-stone-200 bg-stone-100 p-3 shadow-soft">
-          <div className="shadow-sm">
-            <DocumentoMemorando
-              d={{
+        <VistaPaginasMemorando
+              datos={{
                 numero: numeroPrevio,
                 ciudad,
                 fecha,
@@ -658,9 +655,7 @@ export function MemorandoForm({
                 reviso: persona(porId(revisoId)),
                 oficina: dependenciaOrigen.nombre,
               }}
-            />
-          </div>
-        </div>
+        />
       </div>
     </div>
   );
