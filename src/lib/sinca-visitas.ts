@@ -3,8 +3,9 @@
  * Oracle (C.NCA_VISITA y C.NCA_SOLICITUDEDO) con scripts/sinca-visitas/extraer-visitas.sh,
  * que corre en el servidor de Oracle y deja un archivo de texto con una línea por registro:
  *
- *   V|nroSolicitud|fechaVisita|latGrados|latMin|latSeg|lonGrados|lonMin|lonSeg|altitud
+ *   V|nroSolicitud|fechaVisita|latGrados|latMin|latSeg|lonGrados|lonMin|lonSeg|altitud|esUltima(S/N)
  *   E|nroSolicitud|etapa|fecha
+ *   FIN|cantidadV|cantidadE      (última línea; si falta o no cuadra, no se carga nada)
  *
  * Las fechas vienen como AAAA-MM-DD o AAAA-MM-DD HH:MI:SS. Los números pueden traer coma decimal.
  * Nada se inventa: se guardan los valores tal como vienen y, aparte, el decimal calculado
@@ -27,6 +28,7 @@ export interface VisitaLeida {
   lat: number | null;
   lon: number | null;
   enZona: boolean;
+  esUltima: boolean;
 }
 
 export interface EtapaLeida {
@@ -38,8 +40,10 @@ export interface EtapaLeida {
 export interface ArchivoVisitas {
   visitas: VisitaLeida[];
   etapas: EtapaLeida[];
-  /** Líneas que no tienen el formato esperado (se ignoran). */
+  /** Líneas que no tienen el formato esperado. */
   ilegibles: number;
+  /** Cantidades de la línea FIN (null si no vino o no es la última). */
+  fin: { visitas: number; etapas: number } | null;
 }
 
 const texto = (v: string | undefined): string | null => {
@@ -89,14 +93,24 @@ export function parseArchivoVisitas(contenido: string): ArchivoVisitas {
   const visitas: VisitaLeida[] = [];
   const etapas: EtapaLeida[] = [];
   let ilegibles = 0;
+  let fin: ArchivoVisitas["fin"] = null;
   for (const bruta of contenido.split(/\r?\n/)) {
     const linea = bruta.trim();
     if (!linea) continue;
     const c = linea.split("|");
+    if (fin) {
+      // Nada puede venir después de FIN.
+      fin = null;
+      ilegibles++;
+    }
+    if (c[0] === "FIN" && c.length === 3 && /^\d+$/.test(c[1]) && /^\d+$/.test(c[2])) {
+      fin = { visitas: Number(c[1]), etapas: Number(c[2]) };
+      continue;
+    }
     const nro = Number((c[1] ?? "").trim());
     const nroValido = Number.isInteger(nro) && nro > 0;
-    if (c[0] === "V" && c.length === 10 && nroValido) {
-      const [latGrados, latMinutos, latSegundos, lonGrados, lonMinutos, lonSegundos, altitud] = c.slice(3).map(texto);
+    if (c[0] === "V" && c.length === 11 && nroValido && (c[10] === "S" || c[10] === "N")) {
+      const [latGrados, latMinutos, latSegundos, lonGrados, lonMinutos, lonSegundos, altitud] = c.slice(3, 10).map(texto);
       let lat = gmsSinca(latGrados, latMinutos, latSegundos, false);
       let lon = gmsSinca(lonGrados, lonMinutos, lonSegundos, true);
       if (lat === null || lon === null) lat = lon = null;
@@ -113,6 +127,7 @@ export function parseArchivoVisitas(contenido: string): ArchivoVisitas {
         lat,
         lon,
         enZona: lat !== null && lon !== null && dentroDeZonaCdmb(lat, lon),
+        esUltima: c[10] === "S",
       });
     } else if (c[0] === "E" && c.length === 4 && nroValido && texto(c[2])) {
       etapas.push({ nroSolicitud: nro, etapa: texto(c[2])!, fecha: fechaOracle(texto(c[3])) });
@@ -120,17 +135,7 @@ export function parseArchivoVisitas(contenido: string): ArchivoVisitas {
       ilegibles++;
     }
   }
-  return { visitas, etapas, ilegibles };
-}
-
-/** Visitas de una solicitud, la más reciente primero (las que no tienen fecha, al final). */
-export function ordenarVisitas<T extends { fechaVisita: Date | null; id?: number }>(visitas: T[]): T[] {
-  return [...visitas].sort((a, b) => {
-    const fa = a.fechaVisita?.getTime() ?? -Infinity;
-    const fb = b.fechaVisita?.getTime() ?? -Infinity;
-    if (fa !== fb) return fb - fa;
-    return (b.id ?? 0) - (a.id ?? 0);
-  });
+  return { visitas, etapas, ilegibles, fin };
 }
 
 export interface ResultadoCargaVisitas {
@@ -140,6 +145,8 @@ export interface ResultadoCargaVisitas {
   visitasValidas: number;
   visitasFueraDeZona: number;
   visitasInvalidas: number;
+  /** Visitas que son la última de su solicitud (las que se muestran en la ficha). */
+  visitasUltimas: number;
   solicitudesConVisita: number;
   solicitudesEnHistorico: number;
   etapasRecibidas: number;
@@ -148,12 +155,15 @@ export interface ResultadoCargaVisitas {
 }
 
 /**
- * Reemplaza por completo las visitas (y las etapas, si el archivo las trae) con lo leído.
+ * Reemplaza por completo las visitas y las etapas con lo leído, solo si el archivo está
+ * completo: línea FIN al final con las mismas cantidades, ninguna línea ilegible y al menos
+ * una visita y una etapa. Si no, no toca nada.
  * Se guardan todas las solicitudes del archivo, no solo las que hoy están en el histórico,
- * para que una resolución que llegue después en la sincronización ya encuentre su visita.
+ * para que una resolución que llegue después en la sincronización ya encuentre su visita;
+ * la ficha del histórico solo existe para las solicitudes del histórico.
  */
 export async function cargarVisitasSinca(contenido: string): Promise<ResultadoCargaVisitas> {
-  const { visitas, etapas, ilegibles } = parseArchivoVisitas(contenido);
+  const { visitas, etapas, ilegibles, fin } = parseArchivoVisitas(contenido);
   const validas = visitas.filter((v) => v.lat !== null);
   const conVisita = new Set(visitas.map((v) => v.nroSolicitud));
   const base: ResultadoCargaVisitas = {
@@ -162,15 +172,24 @@ export async function cargarVisitasSinca(contenido: string): Promise<ResultadoCa
     visitasValidas: validas.length,
     visitasFueraDeZona: validas.filter((v) => !v.enZona).length,
     visitasInvalidas: visitas.length - validas.length,
+    visitasUltimas: visitas.filter((v) => v.esUltima).length,
     solicitudesConVisita: conVisita.size,
     solicitudesEnHistorico: 0,
     etapasRecibidas: etapas.length,
     etapasEnHistorico: 0,
     lineasIlegibles: ilegibles,
   };
-  if (visitas.length === 0) {
-    return { ...base, error: "El archivo no trae ninguna visita (líneas V|…); no se cambió nada." };
-  }
+  const problema =
+    !fin
+      ? "El archivo no termina en la línea FIN (puede estar incompleto)"
+      : ilegibles > 0
+        ? `El archivo tiene ${ilegibles} líneas que no son de datos`
+        : fin.visitas !== visitas.length || fin.etapas !== etapas.length
+          ? `Las cantidades no cuadran con la línea FIN (visitas ${visitas.length}/${fin.visitas}, etapas ${etapas.length}/${fin.etapas})`
+          : visitas.length === 0 || etapas.length === 0
+            ? "El archivo no trae visitas o etapas"
+            : null;
+  if (problema) return { ...base, error: `${problema}; no se cambió nada.` };
 
   const enHistorico = new Set(
     (await db.sincaResolucion.findMany({ select: { nroSolicitud: true } })).map((r) => r.nroSolicitud)
@@ -185,11 +204,9 @@ export async function cargarVisitasSinca(contenido: string): Promise<ResultadoCa
   for (let i = 0; i < visitas.length; i += LOTE) {
     operaciones.push(db.sincaVisita.createMany({ data: visitas.slice(i, i + LOTE).map((v) => ({ ...v, cargadoEn: ahora })) }));
   }
-  if (etapasUnicas.size > 0) {
-    const filas = [...etapasUnicas.values()].map((e) => ({ ...e, cargadoEn: ahora }));
-    operaciones.push(db.sincaEtapa.deleteMany({}));
-    for (let i = 0; i < filas.length; i += LOTE) operaciones.push(db.sincaEtapa.createMany({ data: filas.slice(i, i + LOTE) }));
-  }
+  const filas = [...etapasUnicas.values()].map((e) => ({ ...e, cargadoEn: ahora }));
+  operaciones.push(db.sincaEtapa.deleteMany({}));
+  for (let i = 0; i < filas.length; i += LOTE) operaciones.push(db.sincaEtapa.createMany({ data: filas.slice(i, i + LOTE) }));
   await db.$transaction(operaciones);
   return { ...base, ok: true };
 }

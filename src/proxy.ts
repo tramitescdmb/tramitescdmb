@@ -16,7 +16,7 @@ const PUBLIC_PATHS = [
   "/api/salud",
   "/robots.txt",
 ];
-const PUBLIC_PREFIXES = ["/pqrsd", "/api/pqrsd", "/solicitud-ambiental", "/api/solicitud-ambiental", "/verificar", "/validar-firma", "/api/validar-firma", "/api/fondo-historico", "/api/historico-sinca", "/api/almacen", "/geo"];
+const PUBLIC_PREFIXES = ["/pqrsd", "/api/pqrsd", "/solicitud-ambiental", "/api/solicitud-ambiental", "/verificar", "/validar-firma", "/api/validar-firma", "/api/fondo-historico", "/api/almacen", "/geo"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

@@ -13,18 +13,21 @@ Cada carga reemplaza la anterior por completo.
 1. Llevar `extraer-visitas.sh` al servidor `martin` (192.168.7.40) y correrlo como root:
 
    ```bash
-   FONDO_ORACLE_USER=… FONDO_ORACLE_PASSWORD=… bash /root/extraer-visitas.sh
+   bash /root/extraer-visitas.sh
    ```
 
-   Deja `/root/visitas-sinca-AAAAMMDD.txt`. Si además se pasan
-   `SINCA_VISITAS_URL=https://192.168.7.61/api/historico-sinca/visitas` y
-   `FONDO_INGEST_TOKEN` (el del `.env` de la VM), lo sube directo y termina ahí.
+   Pide usuario y clave de Oracle sin mostrarlos (la clave va a sqlplus por la entrada
+   estándar, no por la línea de comandos). Solo deja `/root/visitas-sinca-AAAAMMDD.txt` si
+   la consulta terminó bien, termina en la línea `FIN` y las cantidades cuadran.
 
-2. Si no se subió: copiar el archivo a la VM y cargarlo:
+2. Copiar el archivo a la VM y cargarlo:
 
    ```bash
    sudo -u tramites bash -lc "cd /opt/tramites/app && npm run sinca:visitas -- /ruta/visitas-sinca-AAAAMMDD.txt"
    ```
+
+   El cargador vuelve a exigir la línea `FIN` con las mismas cantidades y ninguna línea
+   extraña; si algo no cuadra, no cambia nada.
 
 La respuesta dice cuántas visitas llegaron, cuántas son válidas, cuántas quedan fuera de la
 zona de la CDMB y cuántas solicitudes coinciden con el histórico.
@@ -32,9 +35,14 @@ zona de la CDMB y cuántas solicitudes coinciden con el histórico.
 ## Formato del archivo
 
 ```
-V|nroSolicitud|fechaVisita|latGrados|latMin|latSeg|lonGrados|lonMin|lonSeg|altitud
+V|nroSolicitud|fechaVisita|latGrados|latMin|latSeg|lonGrados|lonMin|lonSeg|altitud|esUltima(S/N)
 E|nroSolicitud|etapa|fechaEntrada
+FIN|cantidadV|cantidadE
 ```
+
+`esUltima` = S cuando la visita es la más reciente de la solicitud entre todas sus visitas
+(tengan o no coordenadas). La ficha solo muestra esa; si la última visita no tiene
+coordenadas, no se muestra ninguna.
 
 La longitud viene con grados negativos y el signo aplica a toda la coordenada.
 Los valores se guardan tal como vienen; el decimal solo se calcula si son válidos.

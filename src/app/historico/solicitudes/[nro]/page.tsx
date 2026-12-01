@@ -12,7 +12,6 @@ import { after } from "next/server";
 import { BandaTablero } from "@/components/tablero";
 import { aGms } from "@/lib/coordenadas-geograficas";
 import { db } from "@/lib/db";
-import { ordenarVisitas } from "@/lib/sinca-visitas";
 
 /** Valor de SINCA tal como viene (con coma decimal, como lo muestra Oracle). */
 const crudo = (v: string | null) => (v ?? "—").replace(".", ",");
@@ -93,11 +92,11 @@ export default async function HistoricoDetallePage({ params }: { params: Promise
 
   const base = await getHistoricoResolucion(nroSolicitud);
   if (!base) notFound();
-  const [visitasSinOrden, etapaSinca] = await Promise.all([
-    db.sincaVisita.findMany({ where: { nroSolicitud } }),
+  // Solo la última visita de la solicitud, y solo si esa visita tiene coordenadas.
+  const [visita, etapaSinca] = await Promise.all([
+    db.sincaVisita.findFirst({ where: { nroSolicitud, esUltima: true } }),
     db.sincaEtapa.findUnique({ where: { nroSolicitud } }),
   ]);
-  const visitas = ordenarVisitas(visitasSinOrden);
 
   const session = await getSession();
   if (session) {
@@ -207,31 +206,12 @@ export default async function HistoricoDetallePage({ params }: { params: Promise
         </Tarjeta>
       </div>
 
-      {visitas.length > 0 && (
-        <Tarjeta
-          icon={Footprints}
-          titulo="Coordenadas de visita"
-          extra={<span className="text-[11px] text-stone-400">SINCA · {visitas.length === 1 ? "1 visita" : `${visitas.length} visitas`} con coordenadas</span>}
-        >
-          <p className="mb-2 text-xs text-stone-500">Visita del {fecha(visitas[0].fechaVisita) ?? "(sin fecha)"}{visitas.length > 1 ? " (la más reciente)" : ""}</p>
+      {visita && (
+        <Tarjeta icon={Footprints} titulo="Coordenadas de visita" extra={<span className="text-[11px] text-stone-400">SINCA · última visita</span>}>
+          <p className="mb-2 text-xs text-stone-500">Visita del {fecha(visita.fechaVisita) ?? "(sin fecha)"}</p>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-5">
-            <VisitaCoordenadas v={visitas[0]} />
+            <VisitaCoordenadas v={visita} />
           </dl>
-          {visitas.length > 1 && (
-            <details className="mt-3 border-t border-stone-100 pt-2">
-              <summary className="cursor-pointer text-xs font-medium text-stone-500">Visitas anteriores ({visitas.length - 1})</summary>
-              <ul className="mt-2 space-y-2">
-                {visitas.slice(1).map((v) => (
-                  <li key={v.id} className="rounded-lg border border-stone-200 p-2.5">
-                    <p className="mb-1.5 text-xs text-stone-500">Visita del {fecha(v.fechaVisita) ?? "(sin fecha)"}</p>
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-5">
-                      <VisitaCoordenadas v={v} />
-                    </dl>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
         </Tarjeta>
       )}
 
