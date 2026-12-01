@@ -1528,6 +1528,19 @@ function PanelCapas({
         const forma = FORMA_PLATAFORMA[c.id];
         const encendida = Boolean(externasOn[c.id]);
         const activa = !encendida || grupos.every((g) => ocultos?.has(g.clave)) ? "ninguno" : !ocultos || ocultos.size === 0 ? "todos" : null;
+        // Conteo por tipo con la etapa y el municipio elegidos (solo capas con etapa).
+        const etapaSel = etapaFiltro[c.id];
+        const municipioSel = municipioFiltro[c.id];
+        let conteoTipo: Map<string, number> | null = null;
+        if ((etapaSel || municipioSel) && capaTieneEtapas(c.puntos)) {
+          const grupoDe = clasificacionExterna.get(c.id)!.grupoDe;
+          conteoTipo = new Map();
+          for (const p of c.puntos) {
+            if (!coincideEtapa(p, etapaSel) || !coincideMunicipio(p, municipioSel)) continue;
+            const clave = grupoDe(p.tipo).clave;
+            conteoTipo.set(clave, (conteoTipo.get(clave) ?? 0) + 1);
+          }
+        }
         return (
           <div key={c.id}>
             <label className="flex items-center gap-2 text-sm text-stone-700">
@@ -1585,7 +1598,7 @@ function PanelCapas({
                         <span className="mt-0.5 flex-none" aria-hidden dangerouslySetInnerHTML={{ __html: svgMarcadorExterno(forma, g.color, 13) }} />
                         <span className="leading-tight">{g.etiqueta}</span>
                       </span>
-                      <span className="flex-none text-stone-400">{g.total}</span>
+                      <span className="flex-none text-stone-400">{conteoTipo ? (conteoTipo.get(g.clave) ?? 0) : g.total}</span>
                     </label>
                   </li>
                 ))}
