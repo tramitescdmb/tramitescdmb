@@ -12,7 +12,8 @@ import {
   listarSiglasTramite,
   type ModuloConsecutivo,
 } from "@/lib/consecutivos";
-import { formatearNumeroMemorando } from "@/lib/memorandos-formato";
+import { formatearNumeroMemorando, trdSugeridaMemorando } from "@/lib/memorandos-formato";
+import { listarSeriesVigentes } from "@/lib/trd";
 import { formatearNumeroSigla } from "@/lib/siglas-tramite";
 import { partesColombia } from "@/lib/planeador";
 
@@ -189,7 +190,17 @@ async function VistaNumeracion({ anio, anios }: { anio: number; anios: number[] 
 }
 
 async function VistaSiglas({ actual }: { actual: number }) {
-  const [tramites, oficinas] = await Promise.all([listarSiglasTramite(), listarSiglasOficina()]);
+  const [tramites, oficinas, seriesTrd] = await Promise.all([listarSiglasTramite(), listarSiglasOficina(), listarSeriesVigentes()]);
+  // TRD que el formulario de memorandos preselecciona para cada oficina (quien escribe la puede cambiar).
+  const trdMemorando = new Map(
+    oficinas.map((o) => {
+      const sug = trdSugeridaMemorando(seriesTrd, o.id);
+      const serie = sug ? seriesTrd.find((x) => x.id === sug.serieId) : null;
+      const sub = serie?.subseries.find((x) => x.id === sug?.subserieId);
+      return [o.id, serie && sub ? { texto: `${serie.codigo}.${sub.codigo} ${sub.nombre}` } : null] as const;
+    })
+  );
+  const sinTrd = oficinas.filter((o) => !trdMemorando.get(o.id)).length;
   const repetidas = oficinas.filter((o) => o.repetida).length;
 
   return (
@@ -256,12 +267,14 @@ async function VistaSiglas({ actual }: { actual: number }) {
           <span className="text-xs text-stone-500">
             {oficinas.filter((o) => o.siglaGuardada).length} de {oficinas.length} oficinas con sigla propia
             {repetidas > 0 && ` · ${repetidas} con sigla repetida`}
+            {sinTrd > 0 && ` · ${sinTrd} sin subserie de memorandos`}
           </span>
         </div>
         <p className="border-t border-stone-100 px-4 py-2 text-xs text-stone-600">
           Cada oficina numera sus memorandos con su sigla (por ejemplo {formatearNumeroMemorando("ADEI", 54, actual)}). Si no tiene sigla propia, se
           toma la última parte en mayúsculas de su nombre. Cambiarla no reinicia el consecutivo de la oficina ni cambia los memorandos ya
-          numerados. De 2 a 12 caracteres: letras, números o guion. Deje el campo vacío para volver a la sigla del nombre.
+          numerados. De 2 a 12 caracteres: letras, números o guion. Deje el campo vacío para volver a la sigla del nombre. La columna «TRD preseleccionada» es la subserie que el formulario propone para los memorandos de la oficina: la de
+          memorandos o comunicaciones internas de su TRD. Si no la tiene, no se preselecciona nada y la elige quien escribe.
         </p>
         <div className="overflow-x-auto border-t border-stone-100">
           <table className="w-full text-sm">
@@ -270,6 +283,7 @@ async function VistaSiglas({ actual }: { actual: number }) {
                 <th className="px-4 py-2 font-medium">Código</th>
                 <th className="px-2 py-2 font-medium">Oficina</th>
                 <th className="px-2 py-2 font-medium">Así sale</th>
+                <th className="px-2 py-2 font-medium">TRD preseleccionada</th>
                 <th className="px-4 py-2 font-medium">Sigla</th>
               </tr>
             </thead>
@@ -286,6 +300,13 @@ async function VistaSiglas({ actual }: { actual: number }) {
                     )}
                   </td>
                   <td className="whitespace-nowrap px-2 py-1.5 font-mono text-xs text-stone-600">{formatearNumeroMemorando(o.sigla, 1, actual)}</td>
+                  <td className="px-2 py-1.5 text-xs text-stone-700">
+                    {(() => {
+                      const t = trdMemorando.get(o.id);
+                      if (!t) return <span className="rounded-sm bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">sin preselección</span>;
+                      return t.texto;
+                    })()}
+                  </td>
                   <td className="px-4 py-1.5">
                     <form action="/api/consecutivos" method="post" className="flex items-center gap-1.5">
                       <input type="hidden" name="accion" value="sigla_oficina" />
