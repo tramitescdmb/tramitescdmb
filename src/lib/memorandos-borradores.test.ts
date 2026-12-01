@@ -6,7 +6,7 @@ const { leerDatosBorrador, puedeRevisarBorrador, autorPuedeEditar, whereBorrador
 
 describe("borrador de memorando", () => {
   it("limpia los datos: textos acotados, ids vacíos a null, folios y plazo válidos", () => {
-    const d = leerDatosBorrador({ asunto: "A".repeat(600), contenido: 5, dependenciaDestinoId: "  ", usuarioDestinoId: "u1", plazoRespuestaDias: "5", folios: -3, revisoId: "r1" });
+    const d = leerDatosBorrador({ asunto: "A".repeat(600), contenido: 5, dependenciaDestinoId: "  ", usuarioDestinoId: "u1", plazoRespuestaDias: "5", folios: -3, revisoId: "r1", firmanteId: " f1 " });
     expect(d.asunto).toHaveLength(500);
     expect(d.contenido).toBe("");
     expect(d.dependenciaDestinoId).toBeNull();
@@ -14,6 +14,7 @@ describe("borrador de memorando", () => {
     expect(d.plazoRespuestaDias).toBe(5);
     expect(d.folios).toBe(1);
     expect(d.revisoId).toBe("r1");
+    expect(d.firmanteId).toBe("f1");
     expect(leerDatosBorrador(null).asunto).toBe("");
   });
 

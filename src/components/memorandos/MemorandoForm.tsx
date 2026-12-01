@@ -15,6 +15,7 @@ import { PlantillaSelector, type PlantillaOpcion } from "@/components/PlantillaS
 import { contextoBase } from "@/lib/plantillas-marcadores";
 import { useConfirmacionFirma } from "@/components/ConfirmacionIdentidadFirma";
 import { DocumentoMemorando } from "@/components/memorandos/DocumentoMemorando";
+import type { FirmanteBorrador } from "@/lib/memorandos-borradores";
 import { EditorCuerpoMemorando } from "@/components/memorandos/EditorCuerpoMemorando";
 import { GRUPOS_MASIVOS_MEMORANDO, siglaDependencia, trdSugeridaMemorando, type GrupoMasivoMemorando, type PersonaMemorando } from "@/lib/memorandos-formato";
 import { BuscadorPersonaMemorando, type PersonaBuscable } from "@/components/memorandos/BuscadorPersonaMemorando";
@@ -39,6 +40,7 @@ export type BorradorEnFormulario = {
     serieId: string | null;
     subserieId: string | null;
     revisoId: string | null;
+    firmanteId: string | null;
     folios: number;
   };
 };
@@ -67,6 +69,7 @@ export function MemorandoForm({
   totalesMasivos,
   modo = "enviar",
   borrador = null,
+  firmantes = [],
 }: {
   dependencias: Dependencia[];
   series: Serie[];
@@ -84,6 +87,8 @@ export function MemorandoForm({
   totalesMasivos?: Record<GrupoMasivoMemorando, number>;
   modo?: ModoMemorando;
   borrador?: BorradorEnFormulario | null;
+  /** Borrador: quienes pueden revisarlo y firmarlo. */
+  firmantes?: FirmanteBorrador[];
 }) {
   const esBorrador = modo === "borrador";
   // En el borrador, el DE es quien firme en la oficina (aún no se sabe quién): la vista previa lo indica así.
@@ -110,6 +115,16 @@ export function MemorandoForm({
   const [serieId, setSerieId] = useState(sugerenciaInicial?.serieId ?? "");
   const [subserieId, setSubserieId] = useState(sugerenciaInicial?.subserieId ?? "");
   const [borradorId, setBorradorId] = useState(borrador?.id ?? null);
+  // Borrador: quien lo revisa y firma (define la oficina de origen). Por defecto, quien dirige la oficina de quien proyecta.
+  const [firmanteId, setFirmanteId] = useState(
+    firmantes.find((f) => f.id === b?.firmanteId)?.id ?? firmantes.find((f) => f.dependenciaId === origenInicial.id)?.id ?? firmantes[0]?.id ?? ""
+  );
+  const firmanteElegido = firmantes.find((f) => f.id === firmanteId) ?? null;
+  const gruposFirmantes = useMemo(() => {
+    const m = new Map<string, FirmanteBorrador[]>();
+    for (const f of firmantes) m.set(f.dependenciaNombre, [...(m.get(f.dependenciaNombre) ?? []), f]);
+    return Array.from(m.entries());
+  }, [firmantes]);
   const [nota, setNota] = useState("");
   const [devolviendo, setDevolviendo] = useState(false);
   const [guardadoEn, setGuardadoEn] = useState<string | null>(null);
@@ -149,6 +164,19 @@ export function MemorandoForm({
   ];
   const porId = (id: string) => personas.find((p) => p.id === id) ?? null;
   const persona = (p: PersonaOpcion | null): PersonaMemorando | null => (p ? { nombre: p.nombre, cargo: p.cargo } : null);
+
+  function cambiarFirmante(id: string) {
+    setFirmanteId(id);
+    const f = firmantes.find((x) => x.id === id);
+    if (!f || f.dependenciaId === dependenciaOrigenId) return;
+    // Otra oficina de origen: su TRD, sin «Revisó» de la otra oficina y sin destino en la misma oficina.
+    setDependenciaOrigenId(f.dependenciaId);
+    setRevisoId("");
+    const sugerida = trdSugeridaMemorando(series, f.dependenciaId);
+    setSerieId(sugerida?.serieId ?? "");
+    setSubserieId(sugerida?.subserieId ?? "");
+    if (f.dependenciaId === dependenciaDestinoId) cambiarDependenciaDestino("");
+  }
 
   function cambiarDependenciaDestino(nuevoId: string) {
     setDependenciaDestinoId(nuevoId);
@@ -224,6 +252,7 @@ export function MemorandoForm({
       serieId: serieId || null,
       subserieId: subserieId || null,
       revisoId: revisoId || null,
+      firmanteId: firmanteId || null,
       folios,
     };
   }
@@ -319,7 +348,7 @@ export function MemorandoForm({
         )}
 
         <section className={tarjeta}>
-          <EncabezadoPaso numero={1} icono={<ArrowRightLeft className="h-4 w-4" aria-hidden />} titulo="Para" descripcion={esBorrador ? `Lo firma y envía quien firma memorandos en ${dependenciaOrigen.nombre}.` : `Lo firma y envía ${remitente.nombre} desde ${dependenciaOrigen.nombre}.`} />
+          <EncabezadoPaso numero={1} icono={<ArrowRightLeft className="h-4 w-4" aria-hidden />} titulo="Para" descripcion={esBorrador ? (firmanteElegido ? `Lo revisa, firma y envía ${firmanteElegido.nombre} desde ${dependenciaOrigen.nombre}.` : `Lo firma y envía quien firma memorandos en ${dependenciaOrigen.nombre}.`) : `Lo firma y envía ${remitente.nombre} desde ${dependenciaOrigen.nombre}.`} />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {origenLibre && modo !== "revision" && (
               <div className="sm:col-span-2">
@@ -346,41 +375,53 @@ export function MemorandoForm({
                 </Field>
               </div>
             )}
+            {esBorrador && (
+              <Field label="Revisa y firma" required help="Quien autoriza memorandos en su oficina, en la oficina de la que depende o en sus coordinaciones. Le llega el borrador para revisarlo; el memorando sale desde la oficina de esa persona.">
+                {firmantes.length === 0 ? (
+                  <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">En su oficina no hay nadie autorizado para firmar memorandos.</p>
+                ) : (
+                  <select value={firmanteId} onChange={(e) => cambiarFirmante(e.target.value)} disabled={enRevision} className={inputCls}>
+                    {gruposFirmantes.map(([oficina, lista]) => (
+                      <optgroup key={oficina} label={oficina}>
+                        {lista.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.nombre}
+                            {f.cargo ? ` — ${f.cargo}` : ""}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )}
             {(!origenLibre || modo === "revision") && (
-              <div className="sm:col-span-2">
-                <Field label="Oficina de origen (DE)" help={modo === "revision" ? "Es la oficina del borrador; no se puede cambiar." : "Es la oficina a la que usted pertenece; no se puede cambiar."}>
-                  <input value={dependenciaOrigen.nombre} readOnly disabled className={`${inputCls} bg-stone-50 text-stone-700`} />
-                </Field>
-              </div>
+              <Field
+                label="Oficina de origen (DE)"
+                help={modo === "revision" ? "Es la oficina del borrador; no se puede cambiar." : esBorrador ? "La de quien revisa y firma." : "Es la oficina a la que usted pertenece; no se puede cambiar."}
+              >
+                <input value={dependenciaOrigen.nombre} readOnly disabled title={dependenciaOrigen.nombre} className={`${inputCls} bg-stone-50 text-stone-700`} />
+              </Field>
             )}
             {!respondeA && totalesMasivos && (
-              <div className="sm:col-span-2">
-                <Field label="Enviar a" help="Un destinatario con cargo directivo o de coordinación, o un envío masivo. El masivo llega como notificación en la plataforma (campana y bandeja «Sin leer») y no por correo, para no llenar los buzones.">
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                    {opcionesDestino.map(({ valor, etiqueta, total }) => (
-                      <label
-                        key={valor || "persona"}
-                        className={`flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm ${masivo === valor ? "border-vivo-500 bg-vivo-50 text-stone-900" : "border-stone-200 text-stone-700 hover:bg-stone-50"}`}
-                      >
-                        <input
-                          type="radio"
-                          name="destino-memorando"
-                          className="mt-0.5"
-                          checked={masivo === valor}
-                          onChange={() => {
-                            setMasivo(valor);
-                            if (valor) setPlazo(0);
-                          }}
-                        />
-                        <span>
-                          {etiqueta}
-                          {total !== null && <span className="block text-xs text-stone-500">{total} persona{total === 1 ? "" : "s"}</span>}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </Field>
-              </div>
+              <Field label="Enviar a" help="Un destinatario con cargo directivo o de coordinación, o un envío masivo. El masivo llega como notificación en la plataforma (campana y bandeja «Sin leer») y no por correo, para no llenar los buzones.">
+                <select
+                  value={masivo}
+                  onChange={(e) => {
+                    const valor = e.target.value as GrupoMasivoMemorando | "";
+                    setMasivo(valor);
+                    if (valor) setPlazo(0);
+                  }}
+                  className={inputCls}
+                >
+                  {opcionesDestino.map(({ valor, etiqueta, total }) => (
+                    <option key={valor || "persona"} value={valor}>
+                      {etiqueta}
+                      {total !== null ? ` (${total} persona${total === 1 ? "" : "s"})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             )}
             {masivo ? (
               <div className="sm:col-span-2 flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
@@ -607,7 +648,7 @@ export function MemorandoForm({
                 fecha,
                 para: masivo ? { nombre: GRUPOS_MASIVOS_MEMORANDO[masivo].para, cargo: "" } : persona(porId(usuarioDestinoId)),
                 oficinaPara: masivo ? null : nombreDependencia.get(dependenciaDestinoId) ?? null,
-                de: esBorrador ? { nombre: remitenteBorrador, cargo: "" } : { nombre: remitente.nombre, cargo: remitente.cargo },
+                de: esBorrador ? (firmanteElegido ? { nombre: firmanteElegido.nombre, cargo: firmanteElegido.cargo } : { nombre: remitenteBorrador, cargo: "" }) : { nombre: remitente.nombre, cargo: remitente.cargo },
                 asunto,
                 cuerpo: contenido,
                 proyecto: persona(porId(proyectoId)),
