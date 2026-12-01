@@ -13,7 +13,7 @@ import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-pers
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
 import { errorDirectorGeneralUnico } from "@/lib/director-general";
-import { quitarRolContratistaSiEsDePlanta } from "@/lib/perfiles-usuario";
+import { quitarRolContratistaSiEsDePlanta, sincronizarRolFirmas } from "@/lib/perfiles-usuario";
 
 const NIVELES_VALIDOS: NivelAccesoTramite[] = ["VER", "EDITAR"];
 const SECCIONES_VALIDAS: SeccionSoloLectura[] = ["VITAL_BASE", "VITAL_DASHBOARD", "SINCA_BASE", "SINCA_DASHBOARD", "SINCA_MINERIA"];
@@ -237,6 +237,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // Cargo de planta en la ficha → deja de ser contratista (memorandos, GECON). Corrige también
   // cuentas que quedaron con el rol pegado: basta con guardar su ficha.
   const dejoDeSerContratista = await quitarRolContratistaSiEsDePlanta(id);
+  // La casilla «Acceso a firma» y el rol «Firmas» van juntos.
+  if (accesoFirma !== undefined && accesoFirma !== usuario.accesoFirma) await sincronizarRolFirmas(id, accesoFirma);
 
   await registrarAuditoria({
     tipo: "USUARIO_ACTUALIZADO",

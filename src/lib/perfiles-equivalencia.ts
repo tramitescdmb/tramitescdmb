@@ -48,7 +48,9 @@ export type RolLegado =
   | { tipo: "CONTRATACION"; rol: RolContratacion }
   | { tipo: "TRAMITES"; nivel: "VER" | "EDITAR" }
   | { tipo: "SECCION"; seccion: SeccionSoloLectura }
-  | { tipo: "NEGOCIOS_VERDES"; nivel: "GESTION" | "CONFIGURACION" };
+  | { tipo: "NEGOCIOS_VERDES"; nivel: "GESTION" | "CONFIGURACION" }
+  | { tipo: "MEMORANDOS" }
+  | { tipo: "FIRMAS" };
 
 export function permisosDeReferencia(rol: RolLegado): PermisosUsuario {
   const contratacion = rol.tipo === "CONTRATACION" ? new Set([rol.rol]) : new Set<RolContratacion>();
@@ -71,11 +73,14 @@ export function permisosDeReferencia(rol: RolLegado): PermisosUsuario {
     matriz:
       rol.tipo === "NEGOCIOS_VERDES"
         ? new Map(Object.entries(matrizNegociosVerdes(rol.nivel)).map(([f, a]) => [f, new Set<string>(a)]))
-        : new Map(),
+        : rol.tipo === "MEMORANDOS" || rol.tipo === "FIRMAS"
+          ? new Map(Object.entries(MATRIZ_PROPIA[rol.tipo]).map(([f, a]) => [f, new Set<string>(a)]))
+          : new Map(),
   };
 }
 
 export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
+  const concede = (funcionalidad: string, accion: string) => p.matriz.get(funcionalidad)?.has(accion) ?? false;
   const expediente = {
     id: EXPEDIENTE,
     contratistaId: CONTRATISTA,
@@ -164,6 +169,11 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
       ELIMINAR: puedeGestionarNV(p, "ELIMINAR"),
     },
     "negociosVerdes.configuracion": { ACTUALIZAR: puedeConfigurarNV(p) },
+
+    // Memorandos y Firmas nacen como roles (antes iban por cargo y por la casilla de la ficha).
+    "memorandos.enviar": { CREAR: p.esAdmin || concede("memorandos.enviar", "CREAR") },
+    "memorandos.destinatario": { LEER: p.esAdmin || concede("memorandos.destinatario", "LEER") },
+    "firmas.firmar": { ACTUALIZAR: p.esAdmin || concede("firmas.firmar", "ACTUALIZAR") },
   };
 
   const matriz: Matriz = {};
@@ -201,6 +211,20 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
   { claveOrigen: "SECCION:SINCA_MINERIA", nombre: "SINCA 1.0 — minería de datos", modulo: "SINCA", descripcion: "Consulta la minería de datos del histórico.", rol: { tipo: "SECCION", seccion: "SINCA_MINERIA" } },
 
   {
+    claveOrigen: "MEMORANDOS:ENVIA",
+    nombre: "Memorandos — envía y recibe",
+    modulo: "MEMORANDOS",
+    descripcion: "Firma y envía memorandos desde su oficina y aparece como destinatario (PARA), aunque su cargo no sea de los que envían (p. ej. un encargado). No aplica a contratistas.",
+    rol: { tipo: "MEMORANDOS" },
+  },
+  {
+    claveOrigen: "FIRMAS:FIRMAR",
+    nombre: "Firmas — firma electrónica",
+    modulo: "FIRMAS",
+    descripcion: "Puede firmar electrónicamente. Es la casilla «Acceso a firma» de la ficha: quien tiene este rol la tiene activa y al quitárselo se desactiva.",
+    rol: { tipo: "FIRMAS" },
+  },
+  {
     claveOrigen: "NEGOCIOS_VERDES:GESTION",
     nombre: "Negocios Verdes — Administrador",
     modulo: "NEGOCIOS_VERDES",
@@ -215,6 +239,12 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
     rol: { tipo: "NEGOCIOS_VERDES", nivel: "CONFIGURACION" },
   },
 ];
+
+/** Matriz de los perfiles propios de Memorandos y Firmas (sin rol anterior). */
+const MATRIZ_PROPIA: Record<"MEMORANDOS" | "FIRMAS", Matriz> = {
+  MEMORANDOS: { "memorandos.enviar": ["CREAR"], "memorandos.destinatario": ["LEER"] },
+  FIRMAS: { "firmas.firmar": ["ACTUALIZAR"] },
+};
 
 /** Matriz de los perfiles propios de Negocios Verdes (módulo nuevo: no hay rol anterior del que derivarla). */
 export function matrizNegociosVerdes(nivel: "GESTION" | "CONFIGURACION"): Matriz {

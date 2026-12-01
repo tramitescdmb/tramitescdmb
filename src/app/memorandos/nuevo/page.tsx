@@ -9,7 +9,7 @@ import { listarPlantillas } from "@/lib/plantillas";
 import { db } from "@/lib/db";
 import { anioColombia } from "@/lib/fecha";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
-import { contarDestinatariosMasivos, contextoMemorandos, memorandoPendienteDe, puedeRecibirMemorando, tieneCargoDeMemorandos, TEXTO_QUIEN_ENVIA } from "@/lib/memorandos";
+import { contarDestinatariosMasivos, contextoMemorandos, idsConPermisoMemorandos, memorandoPendienteDe, PERMISO_RECIBIR_MEMORANDOS, puedeRecibirMemorando, tieneCargoDeMemorandos, TEXTO_QUIEN_ENVIA } from "@/lib/memorandos";
 import { oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/contrato-vigente";
 import { CIUDAD_MEMORANDO, fechaLargaMemorando } from "@/lib/memorandos-formato";
 import { MemorandoForm, type PersonaOpcion, type RespuestaA } from "@/components/memorandos/MemorandoForm";
@@ -37,7 +37,7 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
   const original = respondeAId ? await memorandoPendienteDe(respondeAId, ctx) : null;
   if (respondeAId && !original) redirect(`/memorandos/${respondeAId}?error=${encodeURIComponent("Este memorando ya fue respondido o no está dirigido a su oficina.")}`);
 
-  const [dependencias, series, plantillas, usuarios, totalesMasivos] = await Promise.all([
+  const [dependencias, series, plantillas, usuarios, totalesMasivos, recibenPorRol] = await Promise.all([
     listarDependenciasActivas(),
     listarSeriesVigentes(),
     listarPlantillas("INTERNA"),
@@ -55,6 +55,7 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
       orderBy: { nombre: "asc" },
     }),
     contarDestinatariosMasivos(session.userId),
+    idsConPermisoMemorandos(PERMISO_RECIBIR_MEMORANDOS),
   ]);
   // Oficina de cada persona: la de su ficha si es de planta; la de su contrato vigente en GECON si es contratista.
   const personas: PersonaOpcion[] = usuarios.map((u) => {
@@ -65,7 +66,7 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
       cargo: cargoDelFirmante(u, "SGDEA"),
       dependenciaId: oficina,
       dirige: tieneCargoDeMemorandos(u) || u.dependenciasResponsable.some((d) => d.id === oficina),
-      recibe: puedeRecibirMemorando(u),
+      recibe: puedeRecibirMemorando(u, recibenPorRol),
     };
   });
   let yo = personas.find((p) => p.id === session.userId);
