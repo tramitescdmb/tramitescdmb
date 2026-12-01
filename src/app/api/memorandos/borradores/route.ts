@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
 import { contextoMemorandos } from "@/lib/memorandos";
-import { autorPuedeEditar, leerDatosBorrador, oficinaParaBorradores, TEXTO_SIN_OFICINA_BORRADOR } from "@/lib/memorandos-borradores";
+import { autorPuedeEditar, firmantesParaBorrador, leerDatosBorrador, oficinaParaBorradores, TEXTO_SIN_OFICINA_BORRADOR } from "@/lib/memorandos-borradores";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 
 /**
@@ -27,6 +27,19 @@ export async function POST(req: NextRequest) {
   if (revision && (!datos.asunto.trim() || !datos.contenido.trim())) {
     return NextResponse.json({ error: "Escriba el asunto y el cuerpo antes de enviarlo a revisión." }, { status: 400 });
   }
+  // Quien lo revisa y firma: uno de los autorizados de su oficina, de la oficina de la que depende o de
+  // sus coordinaciones. El memorando sale desde la oficina de esa persona.
+  const oficinaAutor = await oficinaParaBorradores(session.userId);
+  if (!oficinaAutor) return NextResponse.json({ error: TEXTO_SIN_OFICINA_BORRADOR }, { status: 403 });
+  const firmantes = await firmantesParaBorrador(session.userId, oficinaAutor);
+  let firmante = firmantes.find((f) => f.id === datos.firmanteId) ?? null;
+  if (!firmante && revision) firmante = firmantes.find((f) => f.propia) ?? firmantes[0] ?? null;
+  if (revision && !firmante) {
+    return NextResponse.json({ error: "En su oficina no hay nadie autorizado para firmar memorandos. Pida al administrador del sistema que lo revise." }, { status: 400 });
+  }
+  datos.firmanteId = firmante?.id ?? null;
+  const dependenciaOrigenId = firmante?.dependenciaId ?? oficinaAutor;
+
   const estado = revision ? ("EN_REVISION" as const) : ("EDICION" as const);
   const marca = revision ? { enviadoARevisionEn: new Date() } : {};
   const id = body.id ? String(body.id) : null;
@@ -39,14 +52,12 @@ export async function POST(req: NextRequest) {
     // Se mantiene la nota de devolución mientras se corrige; se limpia al volver a enviarlo a revisión.
     borrador = await db.borradorMemorando.update({
       where: { id },
-      data: { datos, estado: revision ? estado : actual.estado, avisoAutor: false, ...(revision ? { nota: null } : {}), ...marca },
+      data: { datos, dependenciaOrigenId, estado: revision ? estado : actual.estado, avisoAutor: false, ...(revision ? { nota: null } : {}), ...marca },
       select: { id: true, dependenciaOrigenId: true },
     });
   } else {
-    const oficina = await oficinaParaBorradores(session.userId);
-    if (!oficina) return NextResponse.json({ error: TEXTO_SIN_OFICINA_BORRADOR }, { status: 403 });
     borrador = await db.borradorMemorando.create({
-      data: { autorId: session.userId, dependenciaOrigenId: oficina, datos, estado, ...marca },
+      data: { autorId: session.userId, dependenciaOrigenId, datos, estado, ...marca },
       select: { id: true, dependenciaOrigenId: true },
     });
   }

@@ -40,6 +40,14 @@ export default async function BorradoresMemorandoPage({ searchParams }: { search
   const radicados = new Map(
     (ids.length ? await db.comunicacion.findMany({ where: { id: { in: ids } }, select: { id: true, radicado: true } }) : []).map((c) => [c.id, c.radicado])
   );
+  const idsFirmantes = [...porRevisar, ...mios].map((b) => leerDatosBorrador(b.datos).firmanteId).filter((v): v is string => Boolean(v));
+  const nombresFirmantes = new Map(
+    (idsFirmantes.length ? await db.usuario.findMany({ where: { id: { in: idsFirmantes } }, select: { id: true, nombre: true } }) : []).map((u) => [u.id, u.nombre])
+  );
+  const paraRevisarDe = (datos: unknown) => {
+    const id = leerDatosBorrador(datos).firmanteId;
+    return id ? nombresFirmantes.get(id) ?? null : null;
+  };
   // Al ver la lista, los avisos de «ya firmado y enviado» quedan leídos (los devueltos se leen al abrirlos).
   if (mios.some((b) => b.estado === "ENVIADO" && b.avisoAutor)) {
     await db.borradorMemorando.updateMany({ where: { autorId: session.userId, estado: "ENVIADO", avisoAutor: true }, data: { avisoAutor: false } });
@@ -72,6 +80,7 @@ export default async function BorradoresMemorandoPage({ searchParams }: { search
                     </Link>
                     <p className="text-xs text-stone-500">
                       Proyectó {b.autor.nombre}
+                      {paraRevisarDe(b.datos) ? ` · para ${paraRevisarDe(b.datos)}` : ""}
                       {ctx.origenLibre ? ` · ${b.dependenciaOrigen.nombre}` : ""}
                       {b.enviadoARevisionEn ? ` · enviado a revisión el ${formatearFechaHora(b.enviadoARevisionEn)}` : ""}
                     </p>
@@ -118,6 +127,7 @@ export default async function BorradoresMemorandoPage({ searchParams }: { search
                     )}
                     <p className="text-xs text-stone-500">
                       Actualizado el {formatearFechaHora(b.updatedAt)}
+                      {paraRevisarDe(b.datos) ? ` · revisa y firma ${paraRevisarDe(b.datos)}` : ""}
                       {radicado ? ` · ${radicado}` : ""}
                     </p>
                     {b.estado === "DEVUELTO" && b.nota && <p className="mt-1 whitespace-pre-line text-xs text-amber-800">Nota: {b.nota}</p>}

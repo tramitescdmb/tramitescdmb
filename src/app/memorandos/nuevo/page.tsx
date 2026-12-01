@@ -13,7 +13,7 @@ import { contarDestinatariosMasivos, contextoMemorandos, idsConPermisoMemorandos
 import { oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/contrato-vigente";
 import { CIUDAD_MEMORANDO, fechaLargaMemorando } from "@/lib/memorandos-formato";
 import { MemorandoForm, type BorradorEnFormulario, type ModoMemorando, type PersonaOpcion, type RespuestaA } from "@/components/memorandos/MemorandoForm";
-import { leerDatosBorrador, oficinaParaBorradores, puedeRevisarBorrador, TEXTO_SIN_OFICINA_BORRADOR } from "@/lib/memorandos-borradores";
+import { firmantesParaBorrador, leerDatosBorrador, oficinaParaBorradores, type FirmanteBorrador, puedeRevisarBorrador, TEXTO_SIN_OFICINA_BORRADOR } from "@/lib/memorandos-borradores";
 import { CabeceraTablero } from "@/components/tablero";
 
 export default async function NuevoMemorandoPage({ searchParams }: { searchParams: Promise<{ respondeAId?: string; borradorId?: string }> }) {
@@ -58,6 +58,19 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
       );
     }
   }
+
+  // Borrador de quien lo proyecta: a quién puede pasarlo (su jefe, el de la oficina de la que depende o
+  // un coordinador) y, con eso, desde qué oficina saldría.
+  let firmantes: FirmanteBorrador[] = [];
+  if (modo === "borrador") {
+    const oficinaAutor = await oficinaParaBorradores(session.userId);
+    if (oficinaAutor) {
+      firmantes = await firmantesParaBorrador(session.userId, oficinaAutor);
+      const elegido = firmantes.find((f) => f.id === borrador?.datos.firmanteId) ?? firmantes.find((f) => f.dependenciaId === oficinaAutor) ?? firmantes[0];
+      oficinaBorrador = borrador?.estado === "EN_REVISION" ? oficinaBorrador : elegido?.dependenciaId ?? oficinaAutor;
+    }
+  }
+  const oficinasBorrador = new Set([oficinaBorrador, ...firmantes.map((f) => f.dependenciaId)]);
 
   const original = respondeAId && modo === "enviar" ? await memorandoPendienteDe(respondeAId, ctx) : null;
   if (respondeAId && !original) redirect(`/memorandos/${respondeAId}?error=${encodeURIComponent("Este memorando ya fue respondido o no está dirigido a su oficina.")}`);
@@ -136,7 +149,7 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
         origenLibre={Boolean(ctx.origenLibre)}
         series={series
           // Solo la TRD de la oficina que envía (el administrador, que elige la oficina, recibe todas y se filtran en pantalla).
-          .filter((s) => (ctx.origenLibre && modo === "enviar") || s.dependenciaId === origen.id)
+          .filter((s) => (ctx.origenLibre && modo === "enviar") || s.dependenciaId === origen.id || (modo === "borrador" && oficinasBorrador.has(s.dependenciaId)))
           .map((s) => ({
           id: s.id,
           codigo: s.codigo,
@@ -156,6 +169,7 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
         totalesMasivos={totalesMasivos}
         modo={modo}
         borrador={borrador}
+        firmantes={firmantes}
       />
     </div>
   );

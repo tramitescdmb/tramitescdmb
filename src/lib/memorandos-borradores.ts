@@ -1,8 +1,9 @@
 import type { BorradorMemorando, EstadoBorradorMemorando, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { oficinaDeUsuario, selectOficina } from "@/lib/contrato-vigente";
+import { esContratistaPersona, oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/contrato-vigente";
+import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { esGrupoMasivo, type GrupoMasivoMemorando } from "@/lib/memorandos-formato";
-import type { ContextoMemorandos } from "@/lib/memorandos";
+import { idsConPermisoMemorandos, PERMISO_ENVIAR_MEMORANDOS, tieneCargoDeMemorandos, type ContextoMemorandos } from "@/lib/memorandos";
 
 /**
  * Borradores de memorando: cualquier persona de una oficina (funcionario o contratista, sin importar su
@@ -21,6 +22,8 @@ export type DatosBorrador = {
   serieId: string | null;
   subserieId: string | null;
   revisoId: string | null;
+  /** Quien debe revisarlo y firmarlo (jefe, subdirector o coordinador); define la oficina que lo envía. */
+  firmanteId: string | null;
   folios: number;
 };
 
@@ -43,6 +46,7 @@ export function leerDatosBorrador(v: unknown): DatosBorrador {
     serieId: id(o.serieId),
     subserieId: id(o.subserieId),
     revisoId: id(o.revisoId),
+    firmanteId: id(o.firmanteId),
     folios: Number.isInteger(folios) && folios > 0 ? Math.min(folios, 9999) : 1,
   };
 }
@@ -101,4 +105,40 @@ export async function borradorParaRevisar(id: string, ctx: Pick<ContextoMemorand
   });
   if (!b || b.estado !== "EN_REVISION" || !puedeRevisarBorrador(ctx, b)) return null;
   return b;
+}
+
+export type FirmanteBorrador = { id: string; nombre: string; cargo: string; dependenciaId: string; dependenciaNombre: string; propia: boolean };
+
+/**
+ * A quién puede pasar su borrador quien lo proyecta: las personas que firman memorandos en su oficina,
+ * en la oficina de la que depende (p. ej. la subdirección de una coordinación) y en las coordinaciones
+ * que dependen de la suya. Primero los de su propia oficina. La oficina que envía el memorando es la de
+ * quien lo firma.
+ */
+export async function firmantesParaBorrador(autorId: string, oficinaAutor: string): Promise<FirmanteBorrador[]> {
+  const oficina = await db.dependencia.findUnique({ where: { id: oficinaAutor }, select: { id: true, parentId: true } });
+  if (!oficina) return [];
+  const hijas = await db.dependencia.findMany({ where: { parentId: oficina.id, activo: true }, select: { id: true } });
+  const orden = [oficina.id, ...(oficina.parentId ? [oficina.parentId] : []), ...hijas.map((h) => h.id)];
+  const [deps, usuarios, porPerfil] = await Promise.all([
+    db.dependencia.findMany({ where: { id: { in: orden }, activo: true }, select: { id: true, nombre: true } }),
+    db.usuario.findMany({
+      where: { AND: [{ activo: true, id: { not: autorId } }, whereUsuariosConOficina()] },
+      select: { ...selectOficina(), id: true, nombre: true, denominacionComplemento: true, denominacionEncargo: true, sexo: true },
+      orderBy: { nombre: "asc" },
+    }),
+    idsConPermisoMemorandos(PERMISO_ENVIAR_MEMORANDOS),
+  ]);
+  const nombreDep = new Map(deps.map((d) => [d.id, d.nombre]));
+  const lista: FirmanteBorrador[] = [];
+  for (const u of usuarios) {
+    const dep = oficinaDeUsuario(u);
+    if (!dep || !nombreDep.has(dep)) continue;
+    const firma = tieneCargoDeMemorandos(u) || (porPerfil.has(u.id) && !esContratistaPersona(u));
+    if (!firma) continue;
+    lista.push({ id: u.id, nombre: u.nombre, cargo: cargoDelFirmante(u, "SGDEA"), dependenciaId: dep, dependenciaNombre: nombreDep.get(dep)!, propia: dep === oficina.id });
+  }
+  // Su oficina primero; dentro de cada oficina, quien la dirige (jefe, subdirector) antes que coordinadores.
+  const rango = (c: string) => (/^(director|secretari|subdirector|jef)/i.test(c) ? 0 : 1);
+  return lista.sort((a, b) => orden.indexOf(a.dependenciaId) - orden.indexOf(b.dependenciaId) || rango(a.cargo) - rango(b.cargo) || a.nombre.localeCompare(b.nombre));
 }
