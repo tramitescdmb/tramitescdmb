@@ -44,6 +44,7 @@ import {
   type GrupoTipo,
   type PlataformaExterna,
   type PuntoExterno,
+  aplicarJurisdiccion,
   capaTieneEtapas,
   coincideEtapa,
   coincideMunicipio,
@@ -248,13 +249,10 @@ export function GeovisorTramites({
       );
       return (f?.properties?.nombre as string | undefined) ?? FUERA_DE_JURISDICCION;
     };
-    return capasExternasEntrada.map((c) => ({
-      ...c,
-      puntos: c.puntos.flatMap((p) => {
-        const municipio = municipioDe(p.lat, p.lon);
-        return municipio === FUERA_DE_JURISDICCION ? [] : [{ ...p, municipio: p.municipio ?? municipio, municipioMapa: municipio }];
-      }),
-    }));
+    return aplicarJurisdiccion(capasExternasEntrada, (lat, lon) => {
+      const municipio = municipioDe(lat, lon);
+      return municipio === FUERA_DE_JURISDICCION ? null : municipio;
+    });
   }, [capasExternasEntrada, municipiosGeo]);
   const [externasOn, setExternasOn] = useState<Partial<Record<PlataformaExterna, boolean>>>(() =>
     Object.fromEntries(capasExternas.map((c) => [c.id, destacadoInicial.capa === c.id && c.puntos.length > 0])),
