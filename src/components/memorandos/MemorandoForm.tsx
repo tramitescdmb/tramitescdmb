@@ -346,9 +346,11 @@ export function MemorandoForm({
           <SectionHelp>
             {seriesOrigen.length === 0
               ? "Esta oficina no tiene TRD vigente cargada: el memorando se envía sin clasificar."
-              : trdSugerida
-                ? "Se preseleccionó la subserie de memorandos de la TRD de la oficina que envía. Solo se listan las series de esa TRD."
-                : "Solo se listan las series de la TRD de la oficina que envía. Elija la serie y la subserie (opcional)."}
+              : trdSugerida?.exacta
+                ? "Se preseleccionó la subserie de memorandos de la TRD de la oficina que envía; puede cambiarla. Solo se listan las series de esa TRD."
+                : trdSugerida
+                  ? "La TRD de esta oficina no tiene subserie de memorandos: se preseleccionó la más cercana. Revísela y cámbiela si corresponde otra."
+                  : "Solo se listan las series de la TRD de la oficina que envía. Elija la serie y la subserie (opcional)."}
           </SectionHelp>
           <BuscadorSubserieTRD
             series={seriesOrigen}
