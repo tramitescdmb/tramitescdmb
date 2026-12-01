@@ -111,3 +111,31 @@ describe("filtro por municipio", () => {
     expect(puntos.filter((x) => coincideMunicipio(x, ""))).toHaveLength(4);
   });
 });
+
+describe("aplicarJurisdiccion", async () => {
+  const { aplicarJurisdiccion } = await import("./geovisor-capas-externas");
+  const p = (clave: string, lat: number) => ({ clave, numero: "", tipo: "T", detalle: null, municipio: null, estado: null, fecha: null, lat, lon: -73, enlace: "", etapa: "E" });
+  const municipioDe = (lat: number) => (lat > 6 ? "Girón" : null);
+
+  it("separa en una capa «por revisar» los puntos de visita fuera de la jurisdicción, sin contarlos en la principal", () => {
+    const capas = aplicarJurisdiccion(
+      [
+        { id: "sinca", nombre: "SINCA 1.0", descripcion: "", puntos: [p("1", 7), p("2", 4)] },
+        { id: "sinca-visitas", nombre: "Visitas", descripcion: "", puntos: [p("3", 7), p("4", 4), p("5", 3)] },
+      ],
+      municipioDe,
+    );
+    expect(capas.map((c) => [c.id, c.puntos.map((x) => x.clave)])).toEqual([
+      ["sinca", ["1"]],
+      ["sinca-visitas", ["3"]],
+      ["sinca-visitas-fuera", ["4", "5"]],
+    ]);
+    expect(capas[1].puntos[0].municipioMapa).toBe("Girón");
+    expect(capas[2].puntos[0].etapa).toBe("E");
+  });
+
+  it("no crea la capa si no hay puntos afuera", () => {
+    const capas = aplicarJurisdiccion([{ id: "sinca-visitas", nombre: "Visitas", descripcion: "", puntos: [p("3", 7)] }], municipioDe);
+    expect(capas.map((c) => c.id)).toEqual(["sinca-visitas"]);
+  });
+});
