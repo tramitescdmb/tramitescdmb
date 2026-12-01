@@ -3,7 +3,7 @@ import { rutasDeCarpetaNueva } from "@/lib/rutas-adjuntos";
 import { MENSAJE_RUTA_AJENA } from "@/lib/storage";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
-import { memorandoPendienteDe, contextoMemorandos, oficinaOrigenMemorando, puedeRecibirMemorando, destinatariosMasivos, TEXTO_QUIEN_RECIBE, PLAZOS_RESPUESTA_MEMORANDO, TEXTO_QUIEN_ENVIA } from "@/lib/memorandos";
+import { memorandoPendienteDe, contextoMemorandos, oficinaOrigenMemorando, puedeRecibirMemorando, idsConPermisoMemorandos, PERMISO_RECIBIR_MEMORANDOS, destinatariosMasivos, TEXTO_QUIEN_RECIBE, PLAZOS_RESPUESTA_MEMORANDO, TEXTO_QUIEN_ENVIA } from "@/lib/memorandos";
 import { CIUDAD_MEMORANDO, GRUPOS_MASIVOS_MEMORANDO, esGrupoMasivo, siglaDependencia, type PersonaMemorando } from "@/lib/memorandos-formato";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { sumarDiasHabiles } from "@/lib/dias-habiles";
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     if (!grupoDestino?.length) return NextResponse.json({ error: "No hay personas activas en el grupo elegido." }, { status: 400 });
   } else {
     if (!destinatario || !destinatario.activo) return NextResponse.json({ error: "El destinatario elegido no existe o está inactivo." }, { status: 400 });
-    if (!puedeRecibirMemorando(destinatario)) return NextResponse.json({ error: TEXTO_QUIEN_RECIBE }, { status: 400 });
+    if (!puedeRecibirMemorando(destinatario, puedeRecibirMemorando(destinatario) ? null : await idsConPermisoMemorandos(PERMISO_RECIBIR_MEMORANDOS))) return NextResponse.json({ error: TEXTO_QUIEN_RECIBE }, { status: 400 });
     if (destinatario.dependenciaId !== dependenciaDestinoId) {
       return NextResponse.json({ error: "El destinatario debe pertenecer a la dependencia de destino." }, { status: 400 });
     }

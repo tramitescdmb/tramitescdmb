@@ -1,3 +1,4 @@
+import { CLAVES_DENOMINACION_EMPLEO, esCargoDePlanta } from "@/lib/denominacion-empleo";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { fechaArchivoColombia } from "@/lib/fecha";
@@ -26,9 +27,25 @@ export function whereContratoVigente(hoy: Date = hoyParaVigencia()): Prisma.Expe
   };
 }
 
-/** Persona que el sistema trata como contratista: por su denominación o por su rol en GECON. */
+const NO_PLANTA = CLAVES_DENOMINACION_EMPLEO.filter((c) => !esCargoDePlanta(c));
+const CARGOS_PLANTA = CLAVES_DENOMINACION_EMPLEO.filter((c) => esCargoDePlanta(c));
+
+/**
+ * Persona que el sistema trata como contratista: su ficha dice «Contratista», o tiene el rol
+ * Contratista de GECON y su ficha NO tiene un cargo de planta. El cargo de planta manda: un
+ * funcionario que antes fue contratista y conserva el rol viejo sigue siendo de planta.
+ */
+export function esContratistaPersona(u: { denominacionEmpleo?: string | null; rolesContratacion?: readonly string[] | null }): boolean {
+  if (u.denominacionEmpleo === "CONTRATISTA") return true;
+  return Boolean(u.rolesContratacion?.includes("CONTRATISTA")) && !esCargoDePlanta(u.denominacionEmpleo);
+}
+
+/** Lo mismo que esContratistaPersona, como filtro de consulta. */
 export const WHERE_ES_CONTRATISTA: Prisma.UsuarioWhereInput = {
-  OR: [{ denominacionEmpleo: "CONTRATISTA" }, { rolesContratacion: { has: "CONTRATISTA" } }],
+  OR: [
+    { denominacionEmpleo: "CONTRATISTA" },
+    { AND: [{ rolesContratacion: { has: "CONTRATISTA" } }, { OR: [{ denominacionEmpleo: null }, { denominacionEmpleo: { in: NO_PLANTA } }] }] },
+  ],
 };
 
 /**
@@ -39,7 +56,7 @@ export const WHERE_ES_CONTRATISTA: Prisma.UsuarioWhereInput = {
 export const WHERE_NO_ES_CONTRATISTA: Prisma.UsuarioWhereInput = {
   AND: [
     { OR: [{ denominacionEmpleo: null }, { denominacionEmpleo: { not: "CONTRATISTA" } }] },
-    { NOT: { rolesContratacion: { has: "CONTRATISTA" } } },
+    { OR: [{ NOT: { rolesContratacion: { has: "CONTRATISTA" } } }, { denominacionEmpleo: { in: CARGOS_PLANTA } }] },
   ],
 };
 
@@ -119,8 +136,7 @@ type PersonaConOficina = {
 
 /** Oficina de la persona: la de su ficha si es de planta; la de su contrato vigente si es contratista (o ninguna). */
 export function oficinaDeUsuario(u: PersonaConOficina): string | null {
-  const contratista = u.denominacionEmpleo === "CONTRATISTA" || u.rolesContratacion.includes("CONTRATISTA");
-  if (!contratista) return u.dependenciaId;
+  if (!esContratistaPersona(u)) return u.dependenciaId;
   return u.contratista?.expedientes[0]?.dependenciaSolicitanteId ?? null;
 }
 

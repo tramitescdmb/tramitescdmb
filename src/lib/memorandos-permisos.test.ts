@@ -22,9 +22,17 @@ describe("quién envía memorandos", () => {
     }
   });
 
-  it("un contratista no envía aunque su ficha tenga uno de esos cargos", () => {
-    expect(puedeEnviarMemorando(permisos(), cargo("DIRECTOR_GENERAL", ["CONTRATISTA"]), true)).toBe(false);
-    expect(puedeEnviarMemorando(permisos(), cargo("JEFE_OFICINA", ["CONTRATISTA"]), true)).toBe(false);
+  it("el cargo de planta manda sobre un rol Contratista que quedó de antes; un contratista no envía", () => {
+    expect(puedeEnviarMemorando(permisos(), cargo("JEFE_OFICINA", ["CONTRATISTA"]), true)).toBe(true);
+    expect(puedeEnviarMemorando(permisos(), cargo(null, ["CONTRATISTA"]), true)).toBe(false);
+    expect(puedeEnviarMemorando(permisos(), cargo("CONTRATISTA"), true)).toBe(false);
+  });
+
+  it("el rol «Memorandos» habilita el envío a quien no tiene el cargo, pero no a un contratista", () => {
+    const conRol = permisos({ matriz: new Map([["memorandos.enviar", new Set(["CREAR"])]]) });
+    expect(puedeEnviarMemorando(conRol, cargo("PROFESIONAL_ESPECIALIZADO"), true)).toBe(true);
+    expect(puedeEnviarMemorando(conRol, cargo(null, ["CONTRATISTA"]), true)).toBe(false);
+    expect(puedeEnviarMemorando(permisos({ matriz: new Map([["memorandos.enviar", new Set(["CREAR"])]]), dependenciaId: null }), cargo("PROFESIONAL_ESPECIALIZADO"), true)).toBe(false);
   });
 
   it("el administrador puede enviar (pruebas); un rol del SGDEA no lo habilita sin el cargo", () => {
@@ -96,7 +104,12 @@ describe("destinatario del memorando", () => {
     expect(puedeRecibirMemorando({ denominacionEmpleo: "PROFESIONAL_ESPECIALIZADO", rolesContratacion: [] })).toBe(false);
     expect(puedeRecibirMemorando({ denominacionEmpleo: null, rolesContratacion: [] })).toBe(false);
     expect(puedeRecibirMemorando({ denominacionEmpleo: null, rolesContratacion: ["CONTRATISTA"] })).toBe(false);
-    expect(puedeRecibirMemorando({ denominacionEmpleo: "JEFE_OFICINA", rolesContratacion: ["CONTRATISTA"] })).toBe(false);
+    expect(puedeRecibirMemorando({ denominacionEmpleo: "CONTRATISTA", rolesContratacion: [] })).toBe(false);
+  });
+  it("recibe quien tiene el permiso en su rol, y el cargo de planta manda sobre un rol Contratista viejo", () => {
+    expect(puedeRecibirMemorando({ id: "u1", denominacionEmpleo: "PROFESIONAL_ESPECIALIZADO", rolesContratacion: [] }, new Set(["u1"]))).toBe(true);
+    expect(puedeRecibirMemorando({ id: "u2", denominacionEmpleo: null, rolesContratacion: ["CONTRATISTA"] }, new Set(["u2"]))).toBe(false);
+    expect(puedeRecibirMemorando({ denominacionEmpleo: "JEFE_OFICINA", rolesContratacion: ["CONTRATISTA"] })).toBe(true);
   });
 });
 

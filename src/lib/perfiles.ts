@@ -16,6 +16,10 @@ function filtroUsuariosConRol(semilla: PerfilSemilla): Prisma.UsuarioWhereInput 
       return { activo: true, rol: { not: "ADMIN" }, rolesContratacion: { has: rol.rol } };
     case "SECCION":
       return { activo: true, rol: { not: "ADMIN" }, seccionesAcceso: { some: { seccion: rol.seccion } } };
+    case "FIRMAS":
+      // Quienes hoy firman: la casilla «Acceso a firma» de la ficha.
+      return { activo: true, rol: { not: "ADMIN" }, accesoFirma: true };
+    case "MEMORANDOS":
     case "NEGOCIOS_VERDES":
       // Módulo sin rol anterior: «con el rol» = quienes tienen asignado este perfil.
       return { activo: true, rol: { not: "ADMIN" }, perfiles: { some: { perfil: { claveOrigen: semilla.claveOrigen } } } };
@@ -32,7 +36,7 @@ export async function asegurarPerfilesIniciales(): Promise<void> {
   );
   for (const s of PERFILES_SEMILLA) {
     if (existentes.has(s.claveOrigen)) continue;
-    await db.perfil.create({
+    const creado = await db.perfil.create({
       data: {
         nombre: s.nombre,
         descripcion: s.descripcion,
@@ -40,7 +44,13 @@ export async function asegurarPerfilesIniciales(): Promise<void> {
         claveOrigen: s.claveOrigen,
         permisos: { create: filasPermisos(matrizSemilla(s)) },
       },
+      select: { id: true },
     });
+    if (s.rol.tipo === "FIRMAS") {
+      // Al nacer el rol «Firmas», lo reciben todos los que hoy tienen la casilla de firma activa: nadie pierde acceso.
+      const firman = await db.usuario.findMany({ where: { accesoFirma: true }, select: { id: true } });
+      await db.usuarioPerfil.createMany({ data: firman.map((u) => ({ usuarioId: u.id, perfilId: creado.id })), skipDuplicates: true });
+    }
   }
 }
 

@@ -8,13 +8,15 @@ export const ETIQUETA_ACCION: Record<Accion, string> = {
   ELIMINAR: "Eliminar",
 };
 
-export const MODULOS_PERFIL = ["GENERAL", "TRAMITES", "SGDEA", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES"] as const;
+export const MODULOS_PERFIL = ["GENERAL", "TRAMITES", "SGDEA", "MEMORANDOS", "FIRMAS", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES"] as const;
 export type ModuloPerfil = (typeof MODULOS_PERFIL)[number];
 
 export const ETIQUETA_MODULO_PERFIL: Record<ModuloPerfil, string> = {
   GENERAL: "Administración",
   TRAMITES: "Trámites ambientales 2.0",
   SGDEA: "SGDEA CDMB",
+  MEMORANDOS: "Memorandos",
+  FIRMAS: "Firmas",
   GECON: "GECON",
   VITAL: "VITAL",
   SINCA: "SINCA 1.0",
@@ -102,7 +104,7 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     nombre: "Memorandos",
     acciones: ["LEER", "CREAR"],
     etiquetas: { CREAR: "Firmar y enviar" },
-    porCargo: "Ya no habilita el envío: los memorandos están en su propio módulo y solo los envían quienes tienen cargo de Director(a) General, Secretario(a) General, Subdirector(a), Jefe(a) de Oficina o Coordinador(a) de Grupo (y el administrador del sistema).",
+    porCargo: "Ya no habilita el envío: los memorandos están en su propio módulo (permisos en el rol «Memorandos»).",
   },
   {
     clave: "sgdea.expedientes",
@@ -180,6 +182,34 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
   { clave: "sinca.solicitudes", modulo: "SINCA", nombre: "Solicitudes y NIT de SINCA 1.0", acciones: ["LEER"] },
   { clave: "sinca.tablero", modulo: "SINCA", nombre: "Tablero de SINCA 1.0", acciones: ["LEER"] },
   { clave: "sinca.mineria", modulo: "SINCA", nombre: "Minería de datos", acciones: ["LEER"] },
+
+  {
+    clave: "memorandos.enviar",
+    modulo: "MEMORANDOS",
+    nombre: "Firmar y enviar memorandos desde su oficina",
+    acciones: ["CREAR"],
+    etiquetas: { CREAR: "Enviar" },
+    alcance: "Siempre desde la oficina asignada en su ficha. Los contratistas no envían memorandos aunque tengan el permiso.",
+    porCargo: "Sin este permiso también envían, por su cargo en la ficha: Director(a) General, Secretario(a) General, Subdirector(a), Jefe(a) de Oficina, Revisor(a) Fiscal y Coordinador(a) de Grupo.",
+  },
+  {
+    clave: "memorandos.destinatario",
+    modulo: "MEMORANDOS",
+    nombre: "Recibir memorandos como destinatario (PARA)",
+    acciones: ["LEER"],
+    etiquetas: { LEER: "Recibir" },
+    alcance: "Aparece en la lista «Destinatario (PARA)» de su oficina. Los masivos y lo que le asigne su jefe le llegan igual sin este permiso.",
+    porCargo: "Sin este permiso también reciben, por su cargo en la ficha, los mismos cargos que envían.",
+  },
+
+  {
+    clave: "firmas.firmar",
+    modulo: "FIRMAS",
+    nombre: "Firma electrónica",
+    acciones: ["ACTUALIZAR"],
+    etiquetas: { ACTUALIZAR: "Firmar" },
+    alcance: "Es la casilla «Acceso a firma» de la ficha: asignar o quitar este permiso la activa o la desactiva. Qué documentos firma lo decide cada módulo.",
+  },
 
   {
     clave: "negociosVerdes.gestion",
