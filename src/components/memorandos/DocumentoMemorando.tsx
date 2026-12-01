@@ -45,7 +45,10 @@ const celda = "border border-stone-500 px-1.5 py-1 align-top";
 function Texto({ segmentos }: { segmentos: SegmentoTexto[] }) {
   return (
     <>
-      {segmentos.map((s, i) => (s.negrilla ? <b key={i}>{s.texto}</b> : <span key={i}>{s.texto}</span>))}
+      {segmentos.map((s, i) => {
+        const t = s.subrayado ? <u>{s.texto}</u> : s.texto;
+        return s.negrilla ? <b key={i}>{t}</b> : <span key={i}>{t}</span>;
+      })}
     </>
   );
 }
@@ -56,7 +59,10 @@ function Cuerpo({ texto }: { texto: string }) {
   return (
     <div className="space-y-3 text-justify">
       {bloques.map((b, i) =>
-        b.tipo === "parrafo" ? (
+        b.tipo === "imagen" ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} src={b.src} alt="Imagen del memorando" className="mx-auto block max-h-[520px] max-w-full" data-pdf-bloque />
+        ) : b.tipo === "parrafo" ? (
           <p key={i}>
             {b.lineas.map((l, j) => (
               <span key={j}>

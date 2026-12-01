@@ -51,6 +51,19 @@ describe("PDF vectorial del memorando", () => {
     expect(Buffer.from(bytes).toString("latin1")).not.toContain("/Subtype /Image");
   });
 
+  it("incrusta las imágenes del cuerpo y dibuja el subrayado; una imagen que no carga queda indicada", async () => {
+    const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"));
+    const img = "/api/memorandos/imagenes/2026-0f8fad5b-d9cb-469f-a165-70867728950e.png";
+    const pedidas: string[] = [];
+    const cuerpo = `Texto ++subrayado++ y **++ambos++**\n![imagen](${img})\n![imagen](${img.replace(".png", ".jpg")})`;
+    const bytes = await memorandoAPdf({ ...datos, cuerpo }, "x", async (src) => {
+      pedidas.push(src);
+      return src.endsWith(".png") ? png : null;
+    });
+    expect(pedidas).toEqual([img, img.replace(".png", ".jpg")]);
+    expect(Buffer.from(bytes).toString("latin1")).toContain("/Subtype /Image");
+  });
+
   it("sin firmas ni verificación (vista previa) también se genera", async () => {
     const bytes = await memorandoAPdf({ ...datos, firma: null, firmaProyecto: null, verificacion: null, cuerpo: "" }, "x");
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
