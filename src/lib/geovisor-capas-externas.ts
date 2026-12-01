@@ -13,6 +13,12 @@ export type PuntoExterno = {
   lat: number;
   lon: number;
   enlace: string;
+  /** Última etapa del trámite en el sistema de origen (SINCA). */
+  etapa?: string | null;
+  /** Fecha (texto) en que el trámite entró a esa etapa. */
+  etapaFecha?: string | null;
+  /** De dónde sale el punto cuando el sistema tiene más de una coordenada (SINCA: visita o solicitud). */
+  origenCoordenada?: string | null;
 };
 
 export type CapaExterna = {
@@ -92,4 +98,35 @@ export function puntoExternoAReporte(capa: Pick<CapaExterna, "nombre">, p: Punto
     plataforma: capa.nombre,
     enlace: p.enlace,
   };
+}
+
+/** Valor del selector de etapa para los puntos sin etapa registrada. */
+export const SIN_ETAPA = "__sin_etapa__";
+export const ETIQUETA_SIN_ETAPA = "Sin etapa";
+
+/** ¿La capa trae la última etapa de sus trámites? (hoy solo SINCA). */
+export function capaTieneEtapas(puntos: PuntoExterno[]): boolean {
+  return puntos.some((p) => p.etapa !== undefined);
+}
+
+/** Etapas presentes en los puntos, con su conteo (más frecuentes primero; «Sin etapa» al final). */
+export function contarEtapas(puntos: PuntoExterno[]): { valor: string; etiqueta: string; total: number }[] {
+  const conteo = new Map<string, number>();
+  let sinEtapa = 0;
+  for (const p of puntos) {
+    if (p.etapa) conteo.set(p.etapa, (conteo.get(p.etapa) ?? 0) + 1);
+    else sinEtapa++;
+  }
+  const lista = [...conteo.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
+    .map(([etapa, total]) => ({ valor: etapa, etiqueta: etapa, total }));
+  if (sinEtapa > 0) lista.push({ valor: SIN_ETAPA, etiqueta: ETIQUETA_SIN_ETAPA, total: sinEtapa });
+  return lista;
+}
+
+/** Filtro de etapa: vacío = todas. */
+export function coincideEtapa(punto: PuntoExterno, filtro: string | undefined): boolean {
+  if (!filtro) return true;
+  if (filtro === SIN_ETAPA) return !punto.etapa;
+  return punto.etapa === filtro;
 }
