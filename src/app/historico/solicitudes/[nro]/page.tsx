@@ -154,7 +154,6 @@ export default async function HistoricoDetallePage({ params }: { params: Promise
           <Campo k="Tipo de trámite" v={base.tipoSolicitud} />
           <Campo k="Tipo (SINCA)" v={txt(d?.tipo_solicitud?.tipotramite_tps)} />
           <Campo k="Tiempo objetivo" v={d?.tipo_solicitud?.tiempo_dias_tps ? `${d.tipo_solicitud.tiempo_dias_tps} días` : null} />
-          <Campo k="Última etapa (SINCA)" v={etapaSinca ? `${etapaSinca.etapa}${etapaSinca.fecha ? ` · desde ${fecha(etapaSinca.fecha)}` : ""}` : null} />
         </dl>
       </BandaTablero>
 
@@ -171,6 +170,13 @@ export default async function HistoricoDetallePage({ params }: { params: Promise
             <Campo k="Licencia única" v={etq(d?.licenciaunica_sol)} />
             <Campo k="N.º de título minero" v={txt(d?.nrotitulomin_tmi)} />
             <Campo k="Usuario que creó" v={txt(d?.usuariocrea_sol)} />
+          </dl>
+          <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 border-t border-stone-100 pt-2 sm:grid-cols-3">
+            <div className="min-w-0 sm:col-span-2">
+              <dt className="text-[11px] leading-tight text-stone-400">Última etapa (SINCA)</dt>
+              <dd className="whitespace-normal break-words text-sm font-medium text-stone-800">{etapaSinca?.etapa ?? "Sin etapa"}</dd>
+            </div>
+            <Campo k="En la etapa desde" v={fecha(etapaSinca?.fecha)} />
           </dl>
         </Tarjeta>
 
