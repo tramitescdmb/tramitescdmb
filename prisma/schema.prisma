@@ -399,6 +399,41 @@ model SincaResolucion {
   @@index([enriquecidoEn])
 }
 
+/// Visitas con coordenadas tomadas de la base Oracle de SINCA (C.NCA_VISITA), cargadas
+/// desde un archivo exportado en el servidor de Oracle (scripts/sinca-visitas). Tabla aparte de SincaResolucion
+/// (que se borra y se recrea en cada sincronización con el API), así no se pierde.
+/// Cada carga reemplaza la tabla completa. Se guardan los valores tal como vienen de SINCA.
+model SincaVisita {
+  id           Int       @id @default(autoincrement())
+  nroSolicitud Int
+  fechaVisita  DateTime?
+  latGrados    String?
+  latMinutos   String?
+  latSegundos  String?
+  lonGrados    String?
+  lonMinutos   String?
+  lonSegundos  String?
+  altitud      String?
+  /// Grados decimales calculados de los valores anteriores (null si no son válidos).
+  lat          Float?
+  lon          Float?
+  /// true si el punto cae dentro de la zona de la CDMB.
+  enZona       Boolean   @default(false)
+  /// true si es la visita más reciente de la solicitud (entre TODAS sus visitas, tengan o no coordenadas).
+  esUltima     Boolean   @default(false)
+  cargadoEn    DateTime  @default(now())
+
+  @@index([nroSolicitud])
+}
+
+/// Última etapa de cada solicitud en SINCA (registro con mayor ID_RGS de C.NCA_SOLICITUDEDO).
+model SincaEtapa {
+  nroSolicitud Int       @id
+  etapa        String
+  fecha        DateTime?
+  cargadoEn    DateTime  @default(now())
+}
+
 model SincaSincronizacion {
   id           String    @id @default(cuid())
   iniciadoEn   DateTime  @default(now())

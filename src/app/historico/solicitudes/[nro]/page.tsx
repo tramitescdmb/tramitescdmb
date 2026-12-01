@@ -2,7 +2,8 @@ import { zonaDeFecha } from "@/lib/fecha";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowLeft, MapPin, FileText, Building2, ClipboardList, Download, ScrollText, Crosshair } from "lucide-react";import { verificarSesion as getSession } from "@/lib/permisos";
+import { ArrowLeft, MapPin, FileText, Building2, ClipboardList, Download, ScrollText, Crosshair, Footprints } from "lucide-react";
+import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederSeccion } from "@/lib/permisos";
 import { getHistoricoResolucion } from "@/lib/sinca-data";
 import { sincaConfigurado, obtenerResolucionDetalle, type SincaResolucionDetalleApi, type SincaNit } from "@/lib/sinca";
@@ -10,6 +11,22 @@ import { unstable_cache } from "next/cache";
 import { after } from "next/server";
 import { BandaTablero } from "@/components/tablero";
 import { aGms } from "@/lib/coordenadas-geograficas";
+import { db } from "@/lib/db";
+
+/** Valor de SINCA tal como viene (con coma decimal, como lo muestra Oracle). */
+const crudo = (v: string | null) => (v ?? "—").replace(".", ",");
+
+function VisitaCoordenadas({ v }: { v: { latGrados: string | null; latMinutos: string | null; latSegundos: string | null; lonGrados: string | null; lonMinutos: string | null; lonSegundos: string | null; altitud: string | null; lat: number | null; lon: number | null; enZona: boolean } }) {
+  return (
+    <>
+      <Campo k="Latitud (SINCA)" v={`${crudo(v.latGrados)}° ${crudo(v.latMinutos)}' ${crudo(v.latSegundos)}''`} />
+      <Campo k="Longitud (SINCA)" v={`${crudo(v.lonGrados)}° ${crudo(v.lonMinutos)}' ${crudo(v.lonSegundos)}''`} />
+      <Campo k="Altitud" v={v.altitud ? crudo(v.altitud) : null} />
+      <Campo k="Grados decimales" v={v.lat != null && v.lon != null ? `${v.lat.toFixed(6)}, ${v.lon.toFixed(6)}` : "Valores no válidos"} />
+      {v.lat != null && v.lon != null && !v.enZona && <Campo k="Advertencia" v="Fuera de la jurisdicción de la CDMB" />}
+    </>
+  );
+}
 
 const obtenerResolucionDetalleCacheado = unstable_cache(
   (nroSolicitud: number) => obtenerResolucionDetalle(nroSolicitud),
@@ -75,6 +92,11 @@ export default async function HistoricoDetallePage({ params }: { params: Promise
 
   const base = await getHistoricoResolucion(nroSolicitud);
   if (!base) notFound();
+  // Solo la última visita de la solicitud, y solo si esa visita tiene coordenadas.
+  const [visita, etapaSinca] = await Promise.all([
+    db.sincaVisita.findFirst({ where: { nroSolicitud, esUltima: true } }),
+    db.sincaEtapa.findUnique({ where: { nroSolicitud } }),
+  ]);
 
   const session = await getSession();
   if (session) {
@@ -132,6 +154,7 @@ export default async function HistoricoDetallePage({ params }: { params: Promise
           <Campo k="Tipo de trámite" v={base.tipoSolicitud} />
           <Campo k="Tipo (SINCA)" v={txt(d?.tipo_solicitud?.tipotramite_tps)} />
           <Campo k="Tiempo objetivo" v={d?.tipo_solicitud?.tiempo_dias_tps ? `${d.tipo_solicitud.tiempo_dias_tps} días` : null} />
+          <Campo k="Última etapa (SINCA)" v={etapaSinca ? `${etapaSinca.etapa}${etapaSinca.fecha ? ` · desde ${fecha(etapaSinca.fecha)}` : ""}` : null} />
         </dl>
       </BandaTablero>
 
@@ -182,6 +205,15 @@ export default async function HistoricoDetallePage({ params }: { params: Promise
           )}
         </Tarjeta>
       </div>
+
+      {visita && (
+        <Tarjeta icon={Footprints} titulo="Coordenadas de visita" extra={<span className="text-[11px] text-stone-400">SINCA · última visita</span>}>
+          <p className="mb-2 text-xs text-stone-500">Visita del {fecha(visita.fechaVisita) ?? "(sin fecha)"}</p>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-5">
+            <VisitaCoordenadas v={visita} />
+          </dl>
+        </Tarjeta>
+      )}
 
       <Tarjeta icon={FileText} titulo="Documentos de la resolución">
         {errorDetalle ? (

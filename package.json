@@ -17,6 +17,7 @@
     "sinca:sync": "tsx scripts/sinca-sync.ts",
     "sinca:enrich": "tsx scripts/sinca-enrich.ts",
     "sinca:coordenadas": "tsx scripts/sinca-coordenadas.ts",
+    "sinca:visitas": "tsx scripts/sinca-visitas.ts",
     "nv:migrar": "tsx scripts/negocios-verdes-migrar.ts",
     "nv:correo-secundario": "tsx scripts/negocios-verdes-correo-secundario.ts"
   },

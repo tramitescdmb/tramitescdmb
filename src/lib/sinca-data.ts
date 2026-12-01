@@ -107,11 +107,27 @@ export type FiltrosHistorico = {
   estado?: string;
   resolucion?: string;
   coordenadas?: string;
+  /** "con" / "sin" coordenadas de visita (última visita de SINCA con coordenadas válidas). */
+  visita?: string;
   page?: string;
   vista?: string;
 };
 
-export function construirWhereHistorico(filtros: FiltrosHistorico, rango: RangoPeriodo = null): Prisma.SincaResolucionWhereInput {
+/** Solicitudes cuya última visita en SINCA tiene coordenadas válidas (tabla SincaVisita). */
+export async function nrosConCoordenadasDeVisita(): Promise<number[]> {
+  const filas = await db.sincaVisita.findMany({
+    where: { esUltima: true, lat: { not: null }, lon: { not: null } },
+    select: { nroSolicitud: true },
+    distinct: ["nroSolicitud"],
+  });
+  return filas.map((f) => f.nroSolicitud);
+}
+
+export function construirWhereHistorico(
+  filtros: FiltrosHistorico,
+  rango: RangoPeriodo = null,
+  nrosConVisita: number[] = []
+): Prisma.SincaResolucionWhereInput {
   const where: Prisma.SincaResolucionWhereInput = {};
   const and: Prisma.SincaResolucionWhereInput[] = [];
 
@@ -136,6 +152,8 @@ export function construirWhereHistorico(filtros: FiltrosHistorico, rango: RangoP
   if (filtros.estado?.trim()) and.push({ estado: filtros.estado.trim() });
   if (filtros.coordenadas === "con") and.push({ lat: { not: null }, lon: { not: null } });
   if (filtros.coordenadas === "sin") and.push({ OR: [{ lat: null }, { lon: null }] });
+  if (filtros.visita === "con") and.push({ nroSolicitud: { in: nrosConVisita } });
+  if (filtros.visita === "sin" && nrosConVisita.length > 0) and.push({ nroSolicitud: { notIn: nrosConVisita } });
   if (and.length > 0) where.AND = and;
   return where;
 }
@@ -143,10 +161,14 @@ export function construirWhereHistorico(filtros: FiltrosHistorico, rango: RangoP
 export async function getHistoricoListado(filtros: FiltrosHistorico, rango: RangoPeriodo = null) {
   const page = Math.max(1, parseInt(filtros.page ?? "1", 10) || 1);
   const { porPagina, vista } = parsePorPagina(filtros.vista);
-  const where = construirWhereHistorico(filtros, rango);
+  const nrosConVisita = await nrosConCoordenadasDeVisita();
+  const where = construirWhereHistorico(filtros, rango, nrosConVisita);
+  // Cuántas de las que cumplen los filtros tienen coordenadas de visita.
+  const whereConVisita: Prisma.SincaResolucionWhereInput = { AND: [where, { nroSolicitud: { in: nrosConVisita } }] };
 
-  const [total, filas] = await Promise.all([
+  const [total, totalConVisita, filas] = await Promise.all([
     db.sincaResolucion.count({ where }),
+    filtros.visita === "sin" || nrosConVisita.length === 0 ? Promise.resolve(0) : db.sincaResolucion.count({ where: whereConVisita }),
     db.sincaResolucion.findMany({
       where,
       orderBy: [{ fechaResolucion: { sort: "desc", nulls: "last" } }, { nroSolicitud: "desc" }],
@@ -167,9 +189,11 @@ export async function getHistoricoListado(filtros: FiltrosHistorico, rango: Rang
     }),
   ]);
 
+  const conVisita = new Set(nrosConVisita);
   return {
-    filas,
+    filas: filas.map((f) => ({ ...f, conVisita: conVisita.has(f.nroSolicitud) })),
     total,
+    totalConVisita,
     page,
     totalPaginas: Math.max(1, Math.ceil(total / porPagina)),
     porPagina,
