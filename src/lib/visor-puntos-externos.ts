@@ -62,6 +62,40 @@ export async function puntosSinca(): Promise<{ puntos: PuntoExterno[] }> {
   return { puntos: conCoordenadas.map((p) => puntoSinca(p, p.lat!, p.lon!, p.municipio)) };
 }
 
+/**
+ * Capa «SINCA — coordenadas de visita»: solo las solicitudes del histórico cuya última visita
+ * técnica tiene coordenadas, ubicadas en ese punto, con la última etapa. Aparte de la capa
+ * «SINCA 1.0», que sigue con las coordenadas de la solicitud.
+ */
+export async function puntosSincaVisitas(): Promise<{ puntos: PuntoExterno[] }> {
+  const [visitas, etapas] = await Promise.all([
+    db.sincaVisita.findMany({
+      where: { esUltima: true, lat: { not: null }, lon: { not: null } },
+      select: { nroSolicitud: true, lat: true, lon: true, fechaVisita: true },
+    }),
+    db.sincaEtapa.findMany({ select: { nroSolicitud: true, etapa: true, fecha: true } }),
+  ]);
+  const visitaDe = new Map(visitas.map((v) => [v.nroSolicitud, v]));
+  const etapaDe = new Map(etapas.map((e) => [e.nroSolicitud, e]));
+  const resoluciones = await db.sincaResolucion.findMany({
+    where: { nroSolicitud: { in: [...visitaDe.keys()] } },
+    orderBy: { fechaResolucion: "desc" },
+    select: SELECT_SINCA,
+  });
+  return {
+    puntos: resoluciones.map((p) => {
+      const v = visitaDe.get(p.nroSolicitud)!;
+      const e = etapaDe.get(p.nroSolicitud);
+      return {
+        ...puntoSinca(p, v.lat!, v.lon!, p.municipio),
+        etapa: e?.etapa ?? null,
+        etapaFecha: e?.fecha ? formatearFecha(e.fecha) : null,
+        origenCoordenada: `Visita${v.fechaVisita ? ` del ${formatearFecha(v.fechaVisita)}` : ""}`,
+      };
+    }),
+  };
+}
+
 async function filasVital() {
   return db.solicitudVital.findMany({
     orderBy: { fechaRadicacion: "desc" },
@@ -97,5 +131,10 @@ export async function puntosVital(): Promise<{ puntos: PuntoExterno[] }> {
 export const ETIQUETA_CACHE_VISOR_VITAL = "visor-vital";
 
 export const puntosSincaCacheado = unstable_cache(puntosSinca, ["visor-puntos-sinca"], { revalidate: 900, tags: ["sinca-analitica"] });
+
+export const puntosSincaVisitasCacheado = unstable_cache(puntosSincaVisitas, ["visor-puntos-sinca-visitas"], {
+  revalidate: 900,
+  tags: ["sinca-analitica"],
+});
 
 export const puntosVitalCacheado = unstable_cache(puntosVital, ["visor-puntos-vital"], { revalidate: 900, tags: [ETIQUETA_CACHE_VISOR_VITAL] });

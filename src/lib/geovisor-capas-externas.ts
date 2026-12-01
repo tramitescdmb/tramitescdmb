@@ -1,6 +1,6 @@
 import type { PuntoReporte } from "@/lib/geovisor-exportar";
 
-export type PlataformaExterna = "sinca" | "vital";
+export type PlataformaExterna = "sinca" | "sinca-visitas" | "vital";
 
 export type PuntoExterno = {
   clave: string;
@@ -13,6 +13,12 @@ export type PuntoExterno = {
   lat: number;
   lon: number;
   enlace: string;
+  /** Última etapa del trámite en el sistema de origen (SINCA). */
+  etapa?: string | null;
+  /** Fecha (texto) en que el trámite entró a esa etapa. */
+  etapaFecha?: string | null;
+  /** De dónde sale el punto cuando el sistema tiene más de una coordenada (SINCA: visita o solicitud). */
+  origenCoordenada?: string | null;
 };
 
 export type CapaExterna = {
@@ -29,7 +35,9 @@ export const PALETA_TIPOS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba
 export const COLOR_OTROS_TIPOS = "#898781";
 export const CLAVE_OTROS_TIPOS = "__otros__";
 
-export const FORMA_PLATAFORMA: Record<PlataformaExterna, "rombo" | "cuadrado"> = { sinca: "rombo", vital: "cuadrado" };
+export type FormaMarcador = "rombo" | "cuadrado" | "circulo";
+
+export const FORMA_PLATAFORMA: Record<PlataformaExterna, FormaMarcador> = { sinca: "rombo", "sinca-visitas": "circulo", vital: "cuadrado" };
 
 export function clasificarPorTipo(puntos: { tipo: string }[], ordenTipos?: string[]): { grupos: GrupoTipo[]; grupoDe: (tipo: string) => GrupoTipo } {
   const exactos = new Map<string, number>();
@@ -64,13 +72,15 @@ export function clasificarPorTipo(puntos: { tipo: string }[], ordenTipos?: strin
   return { grupos, grupoDe: (tipo) => porTipo.get(tipo) ?? otros };
 }
 
-export const LETRA_PLATAFORMA: Record<PlataformaExterna, string> = { sinca: "S", vital: "V" };
+export const LETRA_PLATAFORMA: Record<PlataformaExterna, string> = { sinca: "S", "sinca-visitas": "S", vital: "V" };
 
-export function svgMarcadorExterno(forma: "rombo" | "cuadrado", color: string, tamano = 22, letra?: string): string {
+export function svgMarcadorExterno(forma: FormaMarcador, color: string, tamano = 22, letra?: string): string {
   const figura =
     forma === "rombo"
       ? `<rect x="4.5" y="4.5" width="15" height="15" rx="2" transform="rotate(45 12 12)" fill="${color}" stroke="#ffffff" stroke-width="1.6"/>`
-      : `<rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="${color}" stroke="#ffffff" stroke-width="1.6"/>`;
+      : forma === "circulo"
+        ? `<circle cx="12" cy="12" r="9" fill="${color}" stroke="#ffffff" stroke-width="1.6"/>`
+        : `<rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="${color}" stroke="#ffffff" stroke-width="1.6"/>`;
   const texto = letra
     ? `<text x="12" y="16" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" stroke="rgba(0,0,0,.55)" stroke-width="2" paint-order="stroke">${letra}</text>`
     : "";
@@ -92,4 +102,35 @@ export function puntoExternoAReporte(capa: Pick<CapaExterna, "nombre">, p: Punto
     plataforma: capa.nombre,
     enlace: p.enlace,
   };
+}
+
+/** Valor del selector de etapa para los puntos sin etapa registrada. */
+export const SIN_ETAPA = "__sin_etapa__";
+export const ETIQUETA_SIN_ETAPA = "Sin etapa";
+
+/** ¿La capa trae la última etapa de sus trámites? (hoy solo SINCA). */
+export function capaTieneEtapas(puntos: PuntoExterno[]): boolean {
+  return puntos.some((p) => p.etapa !== undefined);
+}
+
+/** Etapas presentes en los puntos, con su conteo (más frecuentes primero; «Sin etapa» al final). */
+export function contarEtapas(puntos: PuntoExterno[]): { valor: string; etiqueta: string; total: number }[] {
+  const conteo = new Map<string, number>();
+  let sinEtapa = 0;
+  for (const p of puntos) {
+    if (p.etapa) conteo.set(p.etapa, (conteo.get(p.etapa) ?? 0) + 1);
+    else sinEtapa++;
+  }
+  const lista = [...conteo.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
+    .map(([etapa, total]) => ({ valor: etapa, etiqueta: etapa, total }));
+  if (sinEtapa > 0) lista.push({ valor: SIN_ETAPA, etiqueta: ETIQUETA_SIN_ETAPA, total: sinEtapa });
+  return lista;
+}
+
+/** Filtro de etapa: vacío = todas. */
+export function coincideEtapa(punto: PuntoExterno, filtro: string | undefined): boolean {
+  if (!filtro) return true;
+  if (filtro === SIN_ETAPA) return !punto.etapa;
+  return punto.etapa === filtro;
 }

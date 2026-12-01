@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
@@ -44,6 +44,9 @@ import {
   type GrupoTipo,
   type PlataformaExterna,
   type PuntoExterno,
+  capaTieneEtapas,
+  coincideEtapa,
+  contarEtapas,
 } from "@/lib/geovisor-capas-externas";
 import { aGms } from "@/lib/coordenadas-geograficas";
 
@@ -255,6 +258,7 @@ export function GeovisorTramites({
     Object.fromEntries(capasExternas.map((c) => [c.id, destacadoInicial.capa === c.id && c.puntos.length > 0])),
   );
   const [gruposOcultos, setGruposOcultos] = useState<Partial<Record<PlataformaExterna, Set<string>>>>({});
+  const [etapaFiltro, setEtapaFiltro] = useState<Partial<Record<PlataformaExterna, string>>>({});
   const clasificacionExterna = useMemo(
     () => new Map(capasExternas.map((c) => [c.id, clasificarPorTipo(c.puntos, c.ordenTipos)])),
     [capasExternas],
@@ -266,14 +270,16 @@ export function GeovisorTramites({
       if (!externasOn[capa.id]) continue;
       const clasif = clasificacionExterna.get(capa.id)!;
       const ocultos = gruposOcultos[capa.id];
+      const etapa = etapaFiltro[capa.id];
       for (const punto of capa.puntos) {
         const grupo = clasif.grupoDe(punto.tipo);
         if (ocultos?.has(grupo.clave)) continue;
+        if (!coincideEtapa(punto, etapa)) continue;
         out.push({ capa, punto, grupo });
       }
     }
     return out;
-  }, [capasExternas, externasOn, gruposOcultos, clasificacionExterna]);
+  }, [capasExternas, externasOn, gruposOcultos, etapaFiltro, clasificacionExterna]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- solo se usa una vez, al montar (inicializador de useState)
   const zonaInicial = useMemo(() => parseZonaParam(searchParams.get("zona")), []);
@@ -605,7 +611,8 @@ export function GeovisorTramites({
             <p class="flex items-start gap-1 text-stone-700"><span class="mt-0.5 flex-none">${svgMarcadorExterno(forma, grupo.color, 12)}</span>${escapeHtml(p.tipo)}</p>
             ${p.detalle ? `<p class="text-stone-600">${escapeHtml(p.detalle)}</p>` : ""}
             <p class="text-stone-500">${escapeHtml(p.municipio ?? "—")}${p.fecha ? ` · ${escapeHtml(p.fecha)}` : ""}${p.estado ? ` · ${escapeHtml(p.estado)}` : ""}</p>
-            <p class="text-stone-500">${escapeHtml(aGms(p.lat, true))} · ${escapeHtml(aGms(p.lon, false))}</p>`;
+            ${p.etapa !== undefined ? `<p class="text-stone-700"><span class="text-stone-400">Última etapa:</span> ${escapeHtml(p.etapa ?? "Sin etapa")}${p.etapaFecha ? ` <span class="text-stone-400">(desde ${escapeHtml(p.etapaFecha)})</span>` : ""}</p>` : ""}
+            <p class="text-stone-500">${escapeHtml(aGms(p.lat, true))} · ${escapeHtml(aGms(p.lon, false))}${p.origenCoordenada ? ` <span class="text-stone-400">(coordenada: ${escapeHtml(p.origenCoordenada.toLowerCase())})</span>` : ""}</p>`;
           const enlace = document.createElement("a");
           enlace.href = p.enlace;
           enlace.className = "mt-1 inline-block font-medium text-cdmb-700 hover:underline";
@@ -1046,6 +1053,8 @@ export function GeovisorTramites({
                   })
                 }
                 onGruposOcultos={(id, claves) => setGruposOcultos((prev) => ({ ...prev, [id]: new Set(claves) }))}
+                etapaFiltro={etapaFiltro}
+                onEtapa={(id, etapa) => setEtapaFiltro((prev) => ({ ...prev, [id]: etapa }))}
                 capaMunicipios={capaMunicipios}
                 onCapaMunicipios={setCapaMunicipios}
                 capaEtiquetas={capaEtiquetas}
@@ -1377,6 +1386,51 @@ function PanelFiltrar({
   );
 }
 
+/** Combo «Última etapa» con búsqueda y conteo (solo etapas de los puntos de la capa). */
+function SelectorEtapa({
+  puntos,
+  valor,
+  onCambiar,
+}: {
+  puntos: PuntoExterno[];
+  valor: string;
+  onCambiar: (v: string) => void;
+}) {
+  const [busqueda, setBusqueda] = useState("");
+  const idSelector = useId();
+  const etapas = useMemo(() => contarEtapas(puntos), [puntos]);
+  const q = busqueda.trim().toLocaleLowerCase("es");
+  const visibles = q ? etapas.filter((e) => e.valor === valor || e.etiqueta.toLocaleLowerCase("es").includes(q)) : etapas;
+  return (
+    <div className="ml-6 mt-1.5 space-y-1">
+      <label className="block text-[11px] font-medium text-stone-500" htmlFor={idSelector}>
+        Última etapa
+      </label>
+      <input
+        type="search"
+        value={busqueda}
+        onChange={(e) => setBusqueda(e.target.value)}
+        placeholder="Buscar etapa…"
+        aria-label="Buscar etapa"
+        className="w-full rounded-md border border-stone-200 px-2 py-1 text-xs focus:border-vivo-500 focus:outline-none"
+      />
+      <select
+        id={idSelector}
+        value={valor}
+        onChange={(e) => onCambiar(e.target.value)}
+        className="w-full rounded-md border border-stone-200 bg-white px-2 py-1 text-xs focus:border-vivo-500 focus:outline-none"
+      >
+        <option value="">Todas las etapas ({puntos.length})</option>
+        {visibles.map((e) => (
+          <option key={e.valor} value={e.valor}>
+            {e.etiqueta} ({e.total})
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function PanelCapas({
   capaTramites,
   onCapaTramites,
@@ -1388,6 +1442,8 @@ function PanelCapas({
   gruposOcultos,
   onToggleGrupo,
   onGruposOcultos,
+  etapaFiltro,
+  onEtapa,
   capaMunicipios,
   onCapaMunicipios,
   capaEtiquetas,
@@ -1400,12 +1456,14 @@ function PanelCapas({
   onCapaTramites: (v: boolean) => void;
   totalTramites: number;
   capasExternas: CapaExterna[];
-  clasificacionExterna: Map<PlataformaExterna, { grupos: GrupoTipo[] }>;
+  clasificacionExterna: Map<PlataformaExterna, { grupos: GrupoTipo[]; grupoDe: (tipo: string) => GrupoTipo }>;
   externasOn: Partial<Record<PlataformaExterna, boolean>>;
   onExterna: (id: PlataformaExterna, v: boolean) => void;
   gruposOcultos: Partial<Record<PlataformaExterna, Set<string>>>;
   onToggleGrupo: (id: PlataformaExterna, clave: string) => void;
   onGruposOcultos: (id: PlataformaExterna, claves: string[]) => void;
+  etapaFiltro: Partial<Record<PlataformaExterna, string>>;
+  onEtapa: (id: PlataformaExterna, etapa: string) => void;
   capaMunicipios: boolean;
   onCapaMunicipios: (v: boolean) => void;
   capaEtiquetas: boolean;
@@ -1448,12 +1506,20 @@ function PanelCapas({
                     if (v === "todos") {
                       onExterna(c.id, true);
                       onGruposOcultos(c.id, []);
+                      onEtapa(c.id, "");
                     } else {
                       onExterna(c.id, false);
                     }
                   }}
                 />
               </div>
+            )}
+            {externasOn[c.id] && capaTieneEtapas(c.puntos) && (
+              <SelectorEtapa
+                puntos={ocultos?.size ? c.puntos.filter((p) => !ocultos.has(clasificacionExterna.get(c.id)!.grupoDe(p.tipo).clave)) : c.puntos}
+                valor={etapaFiltro[c.id] ?? ""}
+                onCambiar={(v) => onEtapa(c.id, v)}
+              />
             )}
             {externasOn[c.id] && (
               <ul className="ml-6 mt-1.5 space-y-1 border-l border-stone-100 pl-2">
