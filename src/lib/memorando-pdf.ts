@@ -310,18 +310,20 @@ export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string):
   l.parrafo(seg(`${d.ciudad}, ${d.fecha}`));
   l.espacio(26);
 
-  const persona = (etiqueta: string, p: DatosDocumentoMemorando["para"], mayusculas: boolean) => {
+  // DE lleva además el nombre completo de la oficina de origen, debajo del cargo.
+  const persona = (etiqueta: string, p: DatosDocumentoMemorando["para"], mayusculas: boolean, oficina?: string | null) => {
     const nombre = p ? (mayusculas ? p.nombre.toUpperCase() : p.nombre) : "—";
-    const alto = l.altoParrafo(seg(nombre, true), UTIL - SANGRIA, 11) + (p?.cargo ? l.altoParrafo(seg(p.cargo), UTIL - SANGRIA, 11) : 0);
+    const lineas = [p?.cargo, oficina].filter((t): t is string => Boolean(t));
+    const alto = l.altoParrafo(seg(nombre, true), UTIL - SANGRIA, 11) + lineas.reduce((a, t) => a + l.altoParrafo(seg(t), UTIL - SANGRIA, 11), 0);
     l.asegurar(alto);
     const tope = l.y;
     l.page.drawText(s(etiqueta), { x: IZQ, y: tope - 11.65, size: 11, font: f.normal });
     l.parrafo(seg(nombre, true), { x: IZQ + SANGRIA, ancho: UTIL - SANGRIA });
-    if (p?.cargo) l.parrafo(seg(p.cargo), { x: IZQ + SANGRIA, ancho: UTIL - SANGRIA });
+    for (const t of lineas) l.parrafo(seg(t), { x: IZQ + SANGRIA, ancho: UTIL - SANGRIA });
   };
   persona("PARA:", d.para, true);
   l.espacio(12);
-  persona("DE:", d.de, false);
+  persona("DE:", d.de, false, d.oficina);
   l.espacio(22);
 
   {

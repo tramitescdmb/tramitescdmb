@@ -21,6 +21,7 @@ import {
 } from "@/lib/datos-persona";
 import { dataUsuarioDesdePersona, personaDesdeUsuario, SELECT_PERSONA_USUARIO } from "@/lib/usuarios-persona";
 import { registrarAuditoriaDoc } from "@/lib/auditoria-doc";
+import { denominacionParaFirma, esCargoDePlanta } from "@/lib/denominacion-empleo";
 import { cancelarFlujosDeObjeto, iniciarFlujoAutomaticoEnObjeto } from "@/lib/flujos";
 import type { PermisosUsuario } from "@/lib/permisos";
 import type { EtapaContratacion, ModalidadSeleccion, RolFirmante, EstadoSolicitudFirma, CalidadFirma, Prisma, TipoContratoEstatal, CausalContratacionDirecta } from "@/generated/prisma/client";
@@ -1090,6 +1091,7 @@ export const SELECT_USUARIO_CONTRATISTA = {
   cuentaTemporal: true,
   directorioActivo: true,
   rolesContratacion: true,
+  denominacionEmpleo: true,
   ...SELECT_PERSONA_USUARIO,
 } as const;
 
@@ -1099,9 +1101,14 @@ export function faltantesContratista(u: UsuarioContratista): string[] {
   return camposFaltantes(personaDesdeUsuario(u, false), REQUERIDOS_CONTRATISTA);
 }
 
-export function motivoNoPuedeSerContratista(u: Pick<UsuarioContratista, "activo" | "rol" | "rolesContratacion">): string | null {
+export function motivoNoPuedeSerContratista(
+  u: Pick<UsuarioContratista, "activo" | "rol" | "rolesContratacion"> & { denominacionEmpleo?: string | null },
+): string | null {
   if (!u.activo) return "la cuenta está inactiva";
   if (u.rol === "ADMIN") return "es administrador de la plataforma";
+  // Un funcionario de planta no es contratista: así el ingreso o el cruce por documento no le vuelve a
+  // poner el rol Contratista después de que se le asignó un cargo de planta en su ficha.
+  if (esCargoDePlanta(u.denominacionEmpleo)) return `tiene el cargo de planta ${denominacionParaFirma(u.denominacionEmpleo, null) ?? u.denominacionEmpleo} en su ficha`;
   const otro = u.rolesContratacion.find((r) => r !== "CONTRATISTA");
   if (otro) return `tiene el rol ${ETIQUETA_ROL_CONTRATACION[otro] ?? otro} en GECON`;
   return null;

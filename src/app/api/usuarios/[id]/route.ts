@@ -13,6 +13,7 @@ import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-pers
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
 import { errorDirectorGeneralUnico } from "@/lib/director-general";
+import { quitarRolContratistaSiEsDePlanta } from "@/lib/perfiles-usuario";
 
 const NIVELES_VALIDOS: NivelAccesoTramite[] = ["VER", "EDITAR"];
 const SECCIONES_VALIDAS: SeccionSoloLectura[] = ["VITAL_BASE", "VITAL_DASHBOARD", "SINCA_BASE", "SINCA_DASHBOARD", "SINCA_MINERIA"];
@@ -233,6 +234,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   if (persona) await sincronizarContratistaDeUsuario(id);
   await vincularSupervisionesDeUsuario(id);
+  // Cargo de planta en la ficha → deja de ser contratista (memorandos, GECON). Corrige también
+  // cuentas que quedaron con el rol pegado: basta con guardar su ficha.
+  const dejoDeSerContratista = await quitarRolContratistaSiEsDePlanta(id);
 
   await registrarAuditoria({
     tipo: "USUARIO_ACTUALIZADO",
@@ -240,7 +244,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       estadoCuenta ? `, estado ${estadoCuenta}` : ""
     }${accesoTramites ? `, ${accesoTramites.length} trámite(s) con acceso` : ""}${
       secciones ? `, ${secciones.length} sección(es) de VITAL/SINCA` : ""
-    }${modulosAcceso ? `, módulos: ${modulosAcceso.join(", ") || "ninguno"}` : ""}${passwordHash ? ", contraseña restablecida" : ""}.`,
+    }${modulosAcceso ? `, módulos: ${modulosAcceso.join(", ") || "ninguno"}` : ""}${passwordHash ? ", contraseña restablecida" : ""}${dejoDeSerContratista ? ", se quitó el rol Contratista de GECON por tener cargo de planta" : ""}.`,
     usuarioId: session.userId,
   });
 
