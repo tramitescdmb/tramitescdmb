@@ -15,7 +15,7 @@ import { PlantillaSelector, type PlantillaOpcion } from "@/components/PlantillaS
 import { contextoBase } from "@/lib/plantillas-marcadores";
 import { useConfirmacionFirma } from "@/components/ConfirmacionIdentidadFirma";
 import { DocumentoMemorando } from "@/components/memorandos/DocumentoMemorando";
-import { GRUPOS_MASIVOS_MEMORANDO, siglaDependencia, trdSugeridaMemorando, type GrupoMasivoMemorando, type PersonaMemorando } from "@/lib/memorandos-formato";
+import { GRUPOS_MASIVOS_MEMORANDO, siglaDependencia, type GrupoMasivoMemorando, type PersonaMemorando } from "@/lib/memorandos-formato";
 import { BuscadorPersonaMemorando, type PersonaBuscable } from "@/components/memorandos/BuscadorPersonaMemorando";
 
 type Dependencia = { id: string; nombre: string; codigo?: string; sigla?: string | null };
@@ -70,11 +70,10 @@ export function MemorandoForm({
   const [proyectoId, setProyectoId] = useState(respondeA?.proyectoId ?? "");
   const [revisoId, setRevisoId] = useState("");
   const [folios, setFolios] = useState(1);
-  const sugerenciaInicial = trdSugeridaMemorando(series, origenInicial.id);
-  const [serieId, setSerieId] = useState(sugerenciaInicial?.serieId ?? "");
-  const [subserieId, setSubserieId] = useState(sugerenciaInicial?.subserieId ?? "");
+  // La TRD no se preselecciona: la elige quien escribe (decisión del usuario, 1-dic-2026).
+  const [serieId, setSerieId] = useState("");
+  const [subserieId, setSubserieId] = useState("");
   const seriesOrigen = useMemo(() => series.filter((s) => s.dependenciaId === dependenciaOrigenId), [series, dependenciaOrigenId]);
-  const trdSugerida = useMemo(() => trdSugeridaMemorando(seriesOrigen, dependenciaOrigenId), [seriesOrigen, dependenciaOrigenId]);
   const [archivos, setArchivos] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [progreso, setProgreso] = useState<{ pct: number; texto: string } | null>(null);
@@ -197,9 +196,8 @@ export function MemorandoForm({
                       setDependenciaOrigenId(e.target.value);
                       setProyectoId("");
                       setRevisoId("");
-                      const sugerida = trdSugeridaMemorando(series, e.target.value);
-                      setSerieId(sugerida?.serieId ?? "");
-                      setSubserieId(sugerida?.subserieId ?? "");
+                      setSerieId("");
+                      setSubserieId("");
                       if (e.target.value === dependenciaDestinoId) cambiarDependenciaDestino("");
                     }}
                     className={inputCls}
@@ -346,9 +344,7 @@ export function MemorandoForm({
           <SectionHelp>
             {seriesOrigen.length === 0
               ? "Esta oficina no tiene TRD vigente cargada: el memorando se envía sin clasificar."
-              : trdSugerida
-                ? "Se preseleccionó la subserie de memorandos de la TRD de la oficina que envía; puede cambiarla. Solo se listan las series de esa TRD."
-                : "La TRD de esta oficina no tiene subserie de memorandos: elija la serie y la subserie que correspondan (solo se listan las de esa TRD)."}
+              : "Elija la serie y la subserie de la TRD de la oficina que envía (solo se listan las de esa TRD)."}
           </SectionHelp>
           <BuscadorSubserieTRD
             series={seriesOrigen}
