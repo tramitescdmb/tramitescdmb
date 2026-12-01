@@ -149,14 +149,14 @@ export function coincideMunicipio(punto: PuntoExterno, filtro: string | undefine
   return !filtro || punto.municipioMapa === filtro;
 }
 
-/** Capas cuyos puntos fuera de la jurisdicción no se descartan sino que van a una capa aparte para revisar. */
+/** Capas cuyos puntos fuera de la jurisdicción no se descartan sino que van a una capa aparte. */
 export const CAPA_FUERA_DE: Partial<Record<PlataformaExterna, { id: PlataformaExterna; nombre: string }>> = {
-  "sinca-visitas": { id: "sinca-visitas-fuera", nombre: "SINCA — coordenadas fuera de jurisdicción (por revisar)" },
+  "sinca-visitas": { id: "sinca-visitas-fuera", nombre: "SINCA — coordenadas fuera de jurisdicción" },
 };
 
 /**
  * Deja en cada capa solo los puntos dentro de los municipios de la jurisdicción (como siempre)
- * y, para las capas de CAPA_FUERA_DE, junta los de afuera en una capa aparte «por revisar».
+ * y, para las capas de CAPA_FUERA_DE, junta los de afuera en una capa aparte.
  */
 export function aplicarJurisdiccion(capas: CapaExterna[], municipioDe: (lat: number, lon: number) => string | null): CapaExterna[] {
   const salida: CapaExterna[] = [];

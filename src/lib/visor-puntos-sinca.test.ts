@@ -117,7 +117,7 @@ describe("aplicarJurisdiccion", async () => {
   const p = (clave: string, lat: number) => ({ clave, numero: "", tipo: "T", detalle: null, municipio: null, estado: null, fecha: null, lat, lon: -73, enlace: "", etapa: "E" });
   const municipioDe = (lat: number) => (lat > 6 ? "Girón" : null);
 
-  it("separa en una capa «por revisar» los puntos de visita fuera de la jurisdicción, sin contarlos en la principal", () => {
+  it("separa en una capa aparte los puntos de visita fuera de la jurisdicción, sin contarlos en la principal", () => {
     const capas = aplicarJurisdiccion(
       [
         { id: "sinca", nombre: "SINCA 1.0", descripcion: "", puntos: [p("1", 7), p("2", 4)] },
