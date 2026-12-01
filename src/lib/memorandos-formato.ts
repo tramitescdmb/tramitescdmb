@@ -128,21 +128,57 @@ export function fechaLargaMemorando(fecha: Date): string {
  * **texto** para negrilla, y filas que empiezan y terminan en «|» para una tabla (la primera fila es el
  * encabezado). Un renglón en blanco separa párrafos.
  */
-export type BloqueCuerpo = { tipo: "parrafo"; lineas: SegmentoTexto[][] } | { tipo: "tabla"; filas: SegmentoTexto[][][] };
-export type SegmentoTexto = { texto: string; negrilla: boolean };
+export type BloqueCuerpo =
+  | { tipo: "parrafo"; lineas: SegmentoTexto[][] }
+  | { tipo: "tabla"; filas: SegmentoTexto[][][] }
+  | { tipo: "imagen"; src: string };
+export type SegmentoTexto = { texto: string; negrilla: boolean; subrayado?: boolean };
 
-export function segmentosTexto(linea: string): SegmentoTexto[] {
+/**
+ * Formato del cuerpo (lo que guarda el editor y lo que queda firmado, en texto): **negrilla**,
+ * ++subrayado++, filas | a | b | para tablas y una imagen sola en su renglón: ![imagen](/api/memorandos/imagenes/…).
+ * Los memorandos anteriores, en texto plano, se leen igual.
+ */
+const MARCAS = [
+  { re: /\*\*(.+?)\*\*/, campo: "negrilla" },
+  { re: /\+\+(.+?)\+\+/, campo: "subrayado" },
+] as const;
+
+export function segmentosTexto(linea: string, base: { negrilla: boolean; subrayado: boolean } = { negrilla: false, subrayado: false }): SegmentoTexto[] {
   const out: SegmentoTexto[] = [];
-  const re = /\*\*(.+?)\*\*/g;
-  let ultimo = 0;
-  for (let m = re.exec(linea); m; m = re.exec(linea)) {
-    if (m.index > ultimo) out.push({ texto: linea.slice(ultimo, m.index), negrilla: false });
-    out.push({ texto: m[1]!, negrilla: true });
-    ultimo = m.index + m[0].length;
+  const empujar = (texto: string, f: { negrilla: boolean; subrayado: boolean }) => {
+    if (!texto) return;
+    out.push(f.subrayado ? { texto, negrilla: f.negrilla, subrayado: true } : { texto, negrilla: f.negrilla });
+  };
+  let resto = linea;
+  while (resto) {
+    // La marca que aparece primero manda; su contenido puede llevar la otra (negrilla y subrayado a la vez).
+    let mejor: { m: RegExpExecArray; campo: "negrilla" | "subrayado" } | null = null;
+    for (const { re, campo } of MARCAS) {
+      const m = re.exec(resto);
+      if (m && (!mejor || m.index < mejor.m.index)) mejor = { m, campo };
+    }
+    if (!mejor) {
+      empujar(resto, base);
+      break;
+    }
+    empujar(resto.slice(0, mejor.m.index), base);
+    out.push(...segmentosTexto(mejor.m[1]!, { ...base, [mejor.campo]: true }));
+    resto = resto.slice(mejor.m.index + mejor.m[0].length);
   }
-  if (ultimo < linea.length) out.push({ texto: linea.slice(ultimo), negrilla: false });
   return out;
 }
+
+/** Ruta de una imagen del cuerpo: solo las que se subieron al módulo (nunca direcciones externas). */
+export const RE_RUTA_IMAGEN_MEMORANDO = /^\/api\/memorandos\/imagenes\/\d{4}-[a-f0-9-]{36}\.(png|jpg)$/;
+const RE_LINEA_IMAGEN = /^\s*!\[[^\]]*\]\(([^)\s]+)\)\s*$/;
+
+export function imagenDeLinea(l: string): string | null {
+  const m = RE_LINEA_IMAGEN.exec(l);
+  return m && RE_RUTA_IMAGEN_MEMORANDO.test(m[1]!) ? m[1]! : null;
+}
+
+export const lineaImagen = (src: string) => `![imagen](${src})`;
 
 const esFilaTabla = (l: string) => /^\s*\|.*\|\s*$/.test(l);
 const esSeparadorTabla = (l: string) => /^\s*\|(\s*:?-{2,}:?\s*\|)+\s*$/.test(l);
@@ -153,7 +189,7 @@ export function bloquesCuerpo(texto: string): BloqueCuerpo[] {
   let parrafo: string[] = [];
   let tabla: string[] = [];
   const cerrarParrafo = () => {
-    if (parrafo.length) bloques.push({ tipo: "parrafo", lineas: parrafo.map(segmentosTexto) });
+    if (parrafo.length) bloques.push({ tipo: "parrafo", lineas: parrafo.map((l) => segmentosTexto(l)) });
     parrafo = [];
   };
   const cerrarTabla = () => {
@@ -167,7 +203,12 @@ export function bloquesCuerpo(texto: string): BloqueCuerpo[] {
     tabla = [];
   };
   for (const l of lineas) {
-    if (esFilaTabla(l)) {
+    const imagen = imagenDeLinea(l);
+    if (imagen) {
+      cerrarParrafo();
+      cerrarTabla();
+      bloques.push({ tipo: "imagen", src: imagen });
+    } else if (esFilaTabla(l)) {
       cerrarParrafo();
       tabla.push(l);
     } else if (!l.trim()) {

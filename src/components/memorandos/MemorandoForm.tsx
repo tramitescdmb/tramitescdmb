@@ -15,6 +15,7 @@ import { PlantillaSelector, type PlantillaOpcion } from "@/components/PlantillaS
 import { contextoBase } from "@/lib/plantillas-marcadores";
 import { useConfirmacionFirma } from "@/components/ConfirmacionIdentidadFirma";
 import { DocumentoMemorando } from "@/components/memorandos/DocumentoMemorando";
+import { EditorCuerpoMemorando } from "@/components/memorandos/EditorCuerpoMemorando";
 import { GRUPOS_MASIVOS_MEMORANDO, siglaDependencia, trdSugeridaMemorando, type GrupoMasivoMemorando, type PersonaMemorando } from "@/lib/memorandos-formato";
 import { BuscadorPersonaMemorando, type PersonaBuscable } from "@/components/memorandos/BuscadorPersonaMemorando";
 
@@ -450,8 +451,8 @@ export function MemorandoForm({
                 DEPENDENCIA: dependenciaOrigen.nombre,
               }}
             />
-            <Field label="Cuerpo" required help="Un renglón en blanco separa párrafos. **texto** sale en negrilla. Las filas que empiezan y terminan en | forman una tabla (la primera es el encabezado).">
-              <textarea value={contenido} onChange={(e) => setContenido(e.target.value)} rows={14} className={`${inputCls} font-mono text-[13px]`} placeholder="Cuerpo del memorando…" />
+            <Field label="Cuerpo" required help="Use la barra para negrilla, subrayado, imágenes (PNG o JPG de hasta 1 MB) y tablas. Un renglón en blanco separa párrafos; la primera fila de cada tabla es el encabezado.">
+              <EditorCuerpoMemorando valor={contenido} onChange={setContenido} placeholder="Cuerpo del memorando…" />
             </Field>
           </div>
         </section>

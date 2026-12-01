@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { bloquesCuerpo, type SegmentoTexto } from "@/lib/memorandos-formato";
+import { tipoImagen } from "@/lib/memorandos-imagenes";
 import type { DatosDocumentoMemorando, FirmaMemorandoDoc } from "@/components/memorandos/DocumentoMemorando";
 
 /**
@@ -25,7 +26,7 @@ const VERDE = rgb(0.05, 0.38, 0.25);
 const BORDE = rgb(0.3, 0.3, 0.3);
 
 type Fuentes = { normal: PDFFont; negrilla: PDFFont };
-type Ficha = { texto: string; negrilla: boolean; espacioAntes: boolean };
+type Ficha = { texto: string; negrilla: boolean; subrayado?: boolean; espacioAntes: boolean };
 type Linea = Ficha[];
 
 /** Deja solo caracteres que las fuentes estándar del PDF (WinAnsi) pueden escribir. */
@@ -56,7 +57,7 @@ function fichas(segmentos: SegmentoTexto[], f: Fuentes): Ficha[] {
     for (const m of texto.matchAll(/(\s+)|([^\s]+)/g)) {
       if (m[1]) espacio = true;
       else {
-        out.push({ texto: m[2]!, negrilla: s.negrilla, espacioAntes: espacio && out.length > 0 });
+        out.push({ texto: m[2]!, negrilla: s.negrilla, subrayado: s.subrayado, espacioAntes: espacio && out.length > 0 });
         espacio = false;
       }
     }
@@ -75,12 +76,12 @@ function partirPalabra(x: Ficha, max: number, f: Fuentes, size: number): Ficha[]
   let actual = "";
   for (const ch of x.texto) {
     if (actual && fuente.widthOfTextAtSize(actual + ch, size) > max) {
-      partes.push({ texto: actual, negrilla: x.negrilla, espacioAntes: partes.length === 0 ? x.espacioAntes : false });
+      partes.push({ texto: actual, negrilla: x.negrilla, subrayado: x.subrayado, espacioAntes: partes.length === 0 ? x.espacioAntes : false });
       actual = "";
     }
     actual += ch;
   }
-  if (actual) partes.push({ texto: actual, negrilla: x.negrilla, espacioAntes: partes.length === 0 ? x.espacioAntes : false });
+  if (actual) partes.push({ texto: actual, negrilla: x.negrilla, subrayado: x.subrayado, espacioAntes: partes.length === 0 ? x.espacioAntes : false });
   return partes;
 }
 
@@ -141,10 +142,17 @@ class Lienzo {
     const extra = opciones.justificar && huecos > 0 ? Math.max(0, (opciones.justificar - natural) / huecos) : 0;
     let cx = opciones.centrar ? x + Math.max(0, (opciones.centrar - natural) / 2) : x;
     linea.forEach((t, i) => {
+      const inicio = cx;
       if (i > 0 && t.espacioAntes) cx += espacio + extra;
       const font = t.negrilla ? this.f.negrilla : this.f.normal;
       this.page.drawText(t.texto, { x: cx, y, size, font, color: opciones.color ?? NEGRO });
-      cx += font.widthOfTextAtSize(t.texto, size);
+      const w = font.widthOfTextAtSize(t.texto, size);
+      if (t.subrayado) {
+        // El espacio entre dos palabras subrayadas también va subrayado.
+        const desde = i > 0 && linea[i - 1]!.subrayado ? inicio : cx;
+        this.page.drawLine({ start: { x: desde, y: y - size * 0.14 }, end: { x: cx + w, y: y - size * 0.14 }, thickness: size * 0.06, color: opciones.color ?? NEGRO });
+      }
+      cx += w;
     });
   }
   /** Párrafo que puede cortarse entre páginas, renglón por renglón. */
@@ -289,7 +297,17 @@ function celdaFirmaResponsable(fi: FirmaMemorandoDoc | null | undefined, estado:
   };
 }
 
-export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string): Promise<Uint8Array> {
+/** Trae los bytes de una imagen del cuerpo (en el navegador, con fetch a su ruta del módulo). */
+export type CargarImagenMemorando = (src: string) => Promise<Uint8Array | null>;
+
+const cargarConFetch: CargarImagenMemorando = async (src) => {
+  if (typeof fetch === "undefined") return null;
+  const r = await fetch(src, { credentials: "same-origin" });
+  return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+};
+
+
+export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string, cargarImagen: CargarImagenMemorando = cargarConFetch): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(titulo);
   pdf.setSubject(d.asunto);
@@ -336,7 +354,22 @@ export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string):
   l.espacio(20);
 
   for (const b of bloquesCuerpo(d.cuerpo)) {
-    if (b.tipo === "parrafo") {
+    if (b.tipo === "imagen") {
+      // Imagen centrada, a lo sumo del ancho útil y de media página de alto; si no se puede leer, se indica.
+      const bytes = await cargarImagen(b.src).catch(() => null);
+      const tipo = bytes ? tipoImagen(bytes) : null;
+      const img = bytes && tipo ? (tipo === "png" ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes)) : null;
+      if (!img) {
+        l.parrafo(seg("[Imagen no disponible]"), { color: GRIS });
+      } else {
+        const escala = Math.min(1, UTIL / img.width, 340 / img.height);
+        const w = img.width * escala;
+        const h = img.height * escala;
+        l.asegurar(h);
+        l.y -= h;
+        l.page.drawImage(img, { x: IZQ + (UTIL - w) / 2, y: l.y, width: w, height: h });
+      }
+    } else if (b.tipo === "parrafo") {
       // Cada renglón escrito es su propia línea (como en pantalla); el último de cada uno no se justifica.
       for (const linea of b.lineas) l.parrafo(linea, { justificar: true });
     } else {
