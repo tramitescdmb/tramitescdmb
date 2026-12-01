@@ -156,6 +156,7 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
     ciudad: guardado?.ciudad ?? CIUDAD_MEMORANDO,
     fecha: fechaLargaMemorando(c.fechaRadicacion),
     para: guardado?.para ?? persona(primerDestinatario) ?? (c.dependenciaDestino ? { nombre: c.dependenciaDestino.nombre, cargo: "" } : null),
+    oficinaPara: guardado?.masivo ? null : c.dependenciaDestino?.nombre ?? null,
     de: guardado?.de ?? persona(c.radicadoPor, firma?.cargoAlFirmar),
     asunto: c.asunto,
     cuerpo: c.contenido ?? "",

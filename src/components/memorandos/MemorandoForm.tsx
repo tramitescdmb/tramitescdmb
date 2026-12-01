@@ -346,11 +346,9 @@ export function MemorandoForm({
           <SectionHelp>
             {seriesOrigen.length === 0
               ? "Esta oficina no tiene TRD vigente cargada: el memorando se envía sin clasificar."
-              : trdSugerida?.exacta
+              : trdSugerida
                 ? "Se preseleccionó la subserie de memorandos de la TRD de la oficina que envía; puede cambiarla. Solo se listan las series de esa TRD."
-                : trdSugerida
-                  ? "La TRD de esta oficina no tiene subserie de memorandos: se preseleccionó la más cercana. Revísela y cámbiela si corresponde otra."
-                  : "Solo se listan las series de la TRD de la oficina que envía. Elija la serie y la subserie (opcional)."}
+                : "La TRD de esta oficina no tiene subserie de memorandos: elija la serie y la subserie que correspondan (solo se listan las de esa TRD)."}
           </SectionHelp>
           <BuscadorSubserieTRD
             series={seriesOrigen}
@@ -421,6 +419,7 @@ export function MemorandoForm({
                 ciudad,
                 fecha,
                 para: masivo ? { nombre: GRUPOS_MASIVOS_MEMORANDO[masivo].para, cargo: "" } : persona(porId(usuarioDestinoId)),
+                oficinaPara: masivo ? null : nombreDependencia.get(dependenciaDestinoId) ?? null,
                 de: { nombre: remitente.nombre, cargo: remitente.cargo },
                 asunto,
                 cuerpo: contenido,
