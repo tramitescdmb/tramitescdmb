@@ -65,6 +65,7 @@ export function ContratacionTabs({
       items: [
         { href: "/contratacion/expedientes", label: "Expedientes contractuales" },
         entrada(permitido.crearExpediente, "Solo administrador, jefe o personal de contratación", { href: "/contratacion/expedientes/nuevo", label: "Nuevo expediente" }),
+        { href: "/contratacion/archivo", label: "Archivo (contratos cerrados)", separador: true },
       ],
     },
     permitido.verContratistas

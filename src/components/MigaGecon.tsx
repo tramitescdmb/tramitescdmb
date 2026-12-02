@@ -16,6 +16,7 @@ const RUTAS: RutaMiga[] = [
   { re: /^\/contratacion\/expedientes\/[^/]+\/rotulo/, trail: ["Expedientes", "Expediente", "Rótulo"] },
   { re: /^\/contratacion\/expedientes\/[^/]+/, trail: ["Expedientes", "Expediente"] },
   { re: /^\/contratacion\/expedientes$/, trail: ["Expedientes"] },
+  { re: /^\/contratacion\/archivo/, trail: ["Expedientes", "Archivo (contratos cerrados)"] },
   { re: /^\/contratacion\/firmar\/[^/]+/, trail: ["Firmas", "Firmar documento"] },
   { re: /^\/contratacion\/buzon/, trail: ["Firmas", "Buzón de firmas"] },
   { re: /^\/contratacion\/mis-firmas/, trail: ["Firmas", "Mis firmas"] },
