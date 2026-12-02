@@ -4,10 +4,27 @@
  * que se resuelve en el servidor con los mismos permisos del buscador general.
  */
 import { normalizar } from "@/lib/asistente/texto";
+import type { ModuloAyuda } from "@/lib/asistente/guias";
 
 /** Módulos de datos que se pueden pedir: corresponden a los grupos de la búsqueda general. */
 export type ModuloDatos = "TRAMITES" | "SOLICITANTES" | "GECON" | "CONTRATISTAS" | "SGDEA" | "MEMORANDOS" | "SINCA" | "VITAL";
 export const MODULOS_DATOS: ModuloDatos[] = ["TRAMITES", "SOLICITANTES", "GECON", "CONTRATISTAS", "SGDEA", "MEMORANDOS", "SINCA", "VITAL"];
+
+/**
+ * Datos que se buscan desde cada módulo: el asistente solo busca en el módulo donde está la persona.
+ * En el inicio (GENERAL), en Administración y en Negocios Verdes no se buscan datos.
+ */
+export const DATOS_DE_MODULO: Record<ModuloAyuda, ModuloDatos[]> = {
+  GENERAL: [],
+  TRAMITES: ["TRAMITES", "SOLICITANTES"],
+  VITAL: ["VITAL"],
+  SINCA: ["SINCA"],
+  SGDEA: ["SGDEA"],
+  GECON: ["GECON", "CONTRATISTAS"],
+  MEMORANDOS: ["MEMORANDOS"],
+  NEGOCIOS_VERDES: [],
+  ADMIN: [],
+};
 
 export type ConsultaDatos = {
   /** Lo que se busca, tal como debe ir al buscador. */

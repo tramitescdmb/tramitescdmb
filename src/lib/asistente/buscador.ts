@@ -5,10 +5,13 @@
  * Puntaje: por cada palabra con significado de la pregunta se busca su mejor coincidencia en la guía
  * (igual, mismo comienzo o con un error de digitación), ponderada por el campo donde aparece (título y
  * preguntas pesan más que el texto) y por lo rara que es la palabra entre todas las guías (IDF).
- * Se suma una bonificación si la guía es del módulo donde está la persona.
+ *
+ * Alcance: solo se responde con guías del módulo donde está la persona (más las generales) y que su
+ * rol puede usar. En el inicio solo hay ayuda general.
  */
-import { GUIAS, NOMBRE_MODULO, type Guia, type ModuloAyuda } from "@/lib/asistente/guias";
+import { GUIAS, NOMBRE_MODULO, type Capacidad, type Guia, type ModuloAyuda } from "@/lib/asistente/guias";
 import { distancia, normalizar, tokens } from "@/lib/asistente/texto";
+import { DATOS_DE_MODULO } from "@/lib/asistente/consulta";
 
 type Indice = { guia: Guia; campos: { peso: number; palabras: Set<string> }[]; frases: string[][] };
 
@@ -116,7 +119,9 @@ export type Respuesta =
   | { tipo: "guia"; guia: Guia; sinAcceso: boolean; relacionadas: Guia[] }
   | { tipo: "aclarar"; texto: string; opciones: Guia[] }
   | { tipo: "charla"; texto: string; sugerencias?: string[] }
-  | { tipo: "sin-respuesta"; texto: string; opciones: Guia[] };
+  | { tipo: "sin-respuesta"; texto: string; opciones: Guia[] }
+  /** La pregunta es de otro módulo que la persona tiene: se le indica ir allá, sin mostrar la guía. */
+  | { tipo: "otro-modulo"; modulo: ModuloAyuda };
 
 const SALUDO = /^(hola|buen[oa]s?( dias| tardes| noches)?|saludos|que (mas|tal)|hey|holi)\b/;
 const GRACIAS = /^(muchas )?(gracias|mil gracias|listo gracias|ok gracias|perfecto|excelente|genial|super|vale)\b/;
@@ -139,27 +144,45 @@ function charla(pregunta: string): Respuesta | null {
   return null;
 }
 
-/** Relacionadas que la persona puede usar (no repite la guía principal). */
-function relacionadasDe(guia: Guia, puede: (m: ModuloAyuda) => boolean): Guia[] {
-  return (guia.relacionadas ?? [])
-    .map((id) => GUIAS.find((g) => g.id === id))
-    .filter((g): g is Guia => Boolean(g && puede(g.modulo)))
-    .slice(0, 3);
-}
-
 export type OpcionesResponder = {
   moduloActual?: ModuloAyuda;
   /** Módulos que la persona tiene habilitados (GENERAL siempre). */
   puede: (m: ModuloAyuda) => boolean;
-  /** Pregunta anterior: si la nueva es corta («¿y en GECON?»), se combina con ella. */
+  /** Acciones de su rol (convertir VITAL, planear visitas, crear contratos…). Sin esto, ninguna. */
+  tiene?: (c: Capacidad) => boolean;
+  /** Pregunta anterior: si la nueva es corta («¿y para responderlo?»), se combina con ella. */
   anterior?: string;
 };
+
+/** Módulo cuyas guías y datos se muestran: donde está la persona, si lo tiene habilitado; si no, solo lo general. */
+export function ambitoDe(moduloActual: ModuloAyuda | undefined, puede: (m: ModuloAyuda) => boolean): ModuloAyuda {
+  const m = moduloActual ?? "GENERAL";
+  return puede(m) ? m : "GENERAL";
+}
+
+/** La guía es del módulo donde está la persona (o general). */
+export function guiaEnAmbito(guia: Guia, ambito: ModuloAyuda): boolean {
+  return guia.modulo === "GENERAL" || guia.modulo === ambito;
+}
+
+/** La persona puede hacer lo que explica la guía: tiene el módulo y, si la guía lo pide, el rol. */
+export function guiaPermitida(guia: Guia, op: Pick<OpcionesResponder, "puede" | "tiene">): boolean {
+  return op.puede(guia.modulo) && (!guia.requiere || Boolean(op.tiene?.(guia.requiere)));
+}
+
+/** Relacionadas del mismo módulo que la persona puede usar (no repite la guía principal). */
+export function relacionadasDe(guia: Guia, ambito: ModuloAyuda, op: Pick<OpcionesResponder, "puede" | "tiene">): Guia[] {
+  return (guia.relacionadas ?? [])
+    .map((id) => GUIAS.find((g) => g.id === id))
+    .filter((g): g is Guia => Boolean(g && g.id !== guia.id && guiaEnAmbito(g, ambito) && guiaPermitida(g, op)))
+    .slice(0, 3);
+}
 
 /** Responde una pregunta: guía, aclaración entre varias, charla o «no encontré». */
 export function responder(pregunta: string, op: OpcionesResponder): Respuesta {
   const c = charla(pregunta);
   if (c) return c;
-  const modulo = op.moduloActual ?? "GENERAL";
+  const modulo = ambitoDe(op.moduloActual, op.puede);
 
   const candidatos = puntuar(pregunta, modulo);
   const propia = decidir(candidatos, modulo, op);
@@ -174,52 +197,77 @@ export function responder(pregunta: string, op: OpcionesResponder): Respuesta {
 }
 
 function decidir(lista: Candidato[], modulo: ModuloAyuda, op: OpcionesResponder): Respuesta {
-  let candidatos = lista;
-  // Entre guías casi empatadas se prefiere la que la persona puede usar.
+  // Solo cuentan las guías de este módulo y las generales.
+  let candidatos = lista.filter((x) => guiaEnAmbito(x.guia, modulo));
+  const permitida = (g: Guia) => guiaPermitida(g, op);
+
+  // Si la pregunta es claramente de otro módulo que la persona tiene, se le dice dónde preguntar,
+  // sin mostrar pasos ni datos de ese módulo.
+  const global = lista[0];
+  const local = candidatos[0]?.puntaje ?? 0;
+  if (
+    global &&
+    !guiaEnAmbito(global.guia, modulo) &&
+    global.puntaje >= UMBRAL_RESPUESTA &&
+    local < Math.max(UMBRAL_RESPUESTA, global.puntaje * 0.85) &&
+    permitida(global.guia)
+  )
+    return { tipo: "otro-modulo", modulo: global.guia.modulo };
+
+  // Entre guías casi empatadas se prefiere la que la persona puede usar según su rol.
   const top = candidatos[0];
-  if (top && !op.puede(top.guia.modulo)) {
-    const alterna = candidatos.find((x) => op.puede(x.guia.modulo) && x.puntaje >= top.puntaje * 0.9);
+  if (top && !permitida(top.guia)) {
+    const alterna = candidatos.find((x) => permitida(x.guia) && x.puntaje >= top.puntaje * 0.9);
     if (alterna) candidatos = [alterna, ...candidatos.filter((x) => x !== alterna)];
   }
+  // Las opciones que se ofrecen para elegir son solo las que su rol puede usar.
+  const elegibles = candidatos.filter((x) => permitida(x.guia));
 
   const [primero, segundo] = candidatos;
   if (!primero || primero.puntaje < UMBRAL_SUGERENCIA) {
     // Nunca un callejón sin salida: se ofrecen los temas más cercanos o, si no hay, las guías de orientación.
-    const cercanas = candidatos.filter((x) => x.puntaje >= 0.12 && op.puede(x.guia.modulo)).slice(0, 3).map((x) => x.guia);
+    const cercanas = elegibles.filter((x) => x.puntaje >= 0.12).slice(0, 3).map((x) => x.guia);
     const orientacion = ["buscar-datos-asistente", "que-es-sic", "manuales"].map((id) => GUIAS.find((g) => g.id === id)).filter((g): g is Guia => Boolean(g));
     return {
       tipo: "sin-respuesta",
       texto: cercanas.length
-        ? "No encontré una guía exacta para eso. ¿Se refiere a alguno de estos temas? Si no, cuéntemelo con otras palabras (por ejemplo, «¿cómo firmo un documento?»)."
-        : "No encontré una guía para eso. ¿Me lo cuenta con otras palabras? Por ejemplo: «¿cómo firmo un documento?» o «¿dónde radico un trámite?». Si busca un dato, escríbame la cédula, el NIT, el número de expediente o el nombre. Esto también le puede servir:",
+        ? "No encontré una guía exacta para eso. ¿Se refiere a alguno de estos temas? Si no, cuéntemelo con otras palabras."
+        : modulo === "GENERAL"
+          ? "No encontré una guía general para eso. Si es de un módulo, entre al módulo y pregúnteme allí. Esto también le puede servir:"
+          : `No encontré una guía de ${NOMBRE_MODULO[modulo]} para eso. ¿Me lo cuenta con otras palabras?${
+              DATOS_DE_MODULO[modulo].length ? " Si busca un dato, escríbame la cédula, el NIT, el número o el nombre." : ""
+            } Esto también le puede servir:`,
       opciones: cercanas.length ? cercanas : orientacion,
     };
   }
 
   if (primero.puntaje < UMBRAL_RESPUESTA) {
-    const opciones = candidatos.filter((x) => x.puntaje >= UMBRAL_SUGERENCIA).slice(0, 3).map((x) => x.guia);
-    return { tipo: "sin-respuesta", texto: "No estoy seguro de haberle entendido. ¿Se refiere a alguno de estos temas?", opciones };
+    const opciones = elegibles.filter((x) => x.puntaje >= UMBRAL_SUGERENCIA).slice(0, 3).map((x) => x.guia);
+    return {
+      tipo: "sin-respuesta",
+      texto: opciones.length ? "No estoy seguro de haberle entendido. ¿Se refiere a alguno de estos temas?" : "No estoy seguro de haberle entendido. ¿Me lo cuenta con otras palabras?",
+      opciones,
+    };
   }
 
   if (segundo && segundo.guia.id !== primero.guia.id && segundo.puntaje >= primero.puntaje * PROPORCION_AMBIGUA) {
-    const empatados = candidatos.filter((x) => x.puntaje >= primero.puntaje * PROPORCION_AMBIGUA);
-    // Si solo una de las opciones es del módulo donde está la persona, esa es la que busca.
-    const delModulo = empatados.filter((x) => x.guia.modulo === modulo && op.puede(x.guia.modulo));
+    const empatados = elegibles.filter((x) => x.puntaje >= primero.puntaje * PROPORCION_AMBIGUA);
+    // Si solo una de las opciones es propia del módulo donde está la persona, esa es la que busca.
+    const delModulo = empatados.filter((x) => x.guia.modulo === modulo);
     if (modulo !== "GENERAL" && delModulo.length === 1) {
       const g = delModulo[0]!.guia;
-      return { tipo: "guia", guia: g, sinAcceso: false, relacionadas: relacionadasDe(g, op.puede) };
+      return { tipo: "guia", guia: g, sinAcceso: false, relacionadas: relacionadasDe(g, modulo, op) };
     }
-    const opciones = candidatos.filter((x) => x.puntaje >= primero.puntaje * PROPORCION_AMBIGUA).slice(0, 3).map((x) => x.guia);
-    const modulos = new Set(opciones.map((g) => g.modulo));
-    const texto =
-      modulos.size > 1
-        ? `Eso se hace de forma distinta según el módulo. ¿A cuál se refiere? (${[...modulos].map((m) => NOMBRE_MODULO[m]).join(", ")})`
-        : "Puede ser una de estas cosas. ¿Cuál de ellas necesita?";
-    return { tipo: "aclarar", texto, opciones };
+    if (empatados.length > 1)
+      return { tipo: "aclarar", texto: "Puede ser una de estas cosas. ¿Cuál de ellas necesita?", opciones: empatados.slice(0, 3).map((x) => x.guia) };
+    if (empatados.length === 1) {
+      const g = empatados[0]!.guia;
+      return { tipo: "guia", guia: g, sinAcceso: false, relacionadas: relacionadasDe(g, modulo, op) };
+    }
   }
 
-  const sinAcceso = !op.puede(primero.guia.modulo);
-  return { tipo: "guia", guia: primero.guia, sinAcceso, relacionadas: sinAcceso ? [] : relacionadasDe(primero.guia, op.puede) };
+  const sinAcceso = !permitida(primero.guia);
+  return { tipo: "guia", guia: primero.guia, sinAcceso, relacionadas: sinAcceso ? [] : relacionadasDe(primero.guia, modulo, op) };
 }
 
 /** Introducción variada para que las respuestas no suenen todas iguales. */

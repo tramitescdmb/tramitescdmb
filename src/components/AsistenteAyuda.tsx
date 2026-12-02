@@ -4,12 +4,12 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconHelpCircle, IconX, IconSend, IconThumbUp, IconThumbDown, IconArrowRight, IconSearch, IconLoader2 } from "@tabler/icons-react";
-import { GUIAS, NOMBRE_MODULO, SUGERENCIAS_POR_MODULO, moduloDeRuta, type Guia, type ModuloAyuda } from "@/lib/asistente/guias";
-import { entradaPara, responder, type Respuesta } from "@/lib/asistente/buscador";
-import { detectarConsulta, type ConsultaDatos } from "@/lib/asistente/consulta";
+import { INICIO_MODULO, NOMBRE_MODULO, SUGERENCIAS_POR_MODULO, moduloDeRuta, type Capacidad, type Guia, type ModuloAyuda } from "@/lib/asistente/guias";
+import { ambitoDe, entradaPara, guiaEnAmbito, guiaPermitida, relacionadasDe, responder, type Respuesta } from "@/lib/asistente/buscador";
+import { DATOS_DE_MODULO, detectarConsulta, type ConsultaDatos, type ModuloDatos } from "@/lib/asistente/consulta";
 
 type GrupoDatos = { modulo: string; titulo: string; verTodos: string; resultados: { href: string; titulo: string; detalle?: string }[] };
-type EstadoDatos = { consulta: ConsultaDatos; estado: "cargando" | "listo" | "error"; grupos: GrupoDatos[]; error?: string; respaldo?: Respuesta };
+type EstadoDatos = { consulta: ConsultaDatos; donde: ModuloDatos[]; estado: "cargando" | "listo" | "error"; grupos: GrupoDatos[]; error?: string; respaldo?: Respuesta };
 
 type MensajeNuevo =
   | { de: "persona"; texto: string }
@@ -29,11 +29,21 @@ function registrarSinRespuesta(pregunta: string, modulo: ModuloAyuda, motivo: "s
   } catch {}
 }
 
-export function AsistenteAyuda({ modulos }: { modulos: ModuloAyuda[] }) {
+/**
+ * Asistente de ayuda. Responde solo sobre el módulo donde está la persona (guías y datos de ese módulo,
+ * más la ayuda general) y según su rol; en el inicio, solo ayuda general. Al cambiar de módulo, cambia
+ * con él.
+ */
+export function AsistenteAyuda({ modulos, capacidades = [] }: { modulos: ModuloAyuda[]; capacidades?: Capacidad[] }) {
   const pathname = usePathname() ?? "/";
   const moduloActual = moduloDeRuta(pathname);
   const habilitados = useMemo(() => new Set<ModuloAyuda>(["GENERAL", ...modulos]), [modulos]);
+  const permitidas = useMemo(() => new Set<Capacidad>(capacidades), [capacidades]);
   const puede = (m: ModuloAyuda) => habilitados.has(m);
+  const tiene = (c: Capacidad) => permitidas.has(c);
+  const op = { puede, tiene };
+  const ambito = ambitoDe(moduloActual, puede);
+  const datosDelModulo = DATOS_DE_MODULO[ambito];
 
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
@@ -58,7 +68,30 @@ export function AsistenteAyuda({ modulos }: { modulos: ModuloAyuda[] }) {
     return () => window.removeEventListener("keydown", alTeclado);
   }, [abierto]);
 
-  const sugerencias = (SUGERENCIAS_POR_MODULO[puede(moduloActual) ? moduloActual : "GENERAL"] ?? SUGERENCIAS_POR_MODULO.GENERAL).slice(0, 4);
+  // Al pasar a otro módulo, la conversación sigue, pero las respuestas ya son de ese módulo.
+  const ambitoPrevio = useRef(ambito);
+  useEffect(() => {
+    if (ambitoPrevio.current === ambito) return;
+    ambitoPrevio.current = ambito;
+    setAnterior(undefined);
+    setMensajes((m) =>
+      m.length === 0
+        ? m
+        : [
+            ...m,
+            {
+              id: ++contador.current,
+              de: "asistente",
+              respuesta: {
+                tipo: "charla",
+                texto: ambito === "GENERAL" ? "Ahora está fuera de los módulos: le doy ayuda general." : `Ahora está en ${NOMBRE_MODULO[ambito]}: le respondo sobre este módulo.`,
+              },
+            },
+          ]
+    );
+  }, [ambito]);
+
+  const sugerencias = (SUGERENCIAS_POR_MODULO[ambito] ?? SUGERENCIAS_POR_MODULO.GENERAL).slice(0, 4);
 
   function agregar(...nuevos: MensajeNuevo[]) {
     setMensajes((m) => [...m, ...nuevos.map((x): Mensaje => ({ ...x, id: ++contador.current }))]);
@@ -68,16 +101,34 @@ export function AsistenteAyuda({ modulos }: { modulos: ModuloAyuda[] }) {
     const q = pregunta.trim().slice(0, 300);
     if (!q) return;
     setTexto("");
-    const respuesta = responder(q, { moduloActual, puede, anterior });
+    const respuesta = responder(q, { moduloActual, puede, tiene, anterior });
     const consulta = detectarConsulta(q);
     // Buscar datos cuando trae un número o código, cuando lo pide explícitamente («busca…») y no es una
     // pregunta de cómo se hace algo, o cuando ninguna guía lo responde (puede ser un nombre).
     // Con pedido explícito, el término debe ser un dato y no un tema («ver mis pendientes» es una guía).
-    const terminoEsTema = consulta ? responder(consulta.termino, { moduloActual, puede }).tipo === "guia" : false;
-    const buscar = consulta && (consulta.dato || (consulta.explicita && !terminoEsTema) || respuesta.tipo === "sin-respuesta");
-    if (buscar) {
+    const terminoEsTema = consulta ? ["guia", "otro-modulo"].includes(responder(consulta.termino, { moduloActual, puede, tiene }).tipo) : false;
+    const pideDato = Boolean(consulta && (consulta.dato || (consulta.explicita && !terminoEsTema)));
+    const buscar = consulta && (pideDato || respuesta.tipo === "sin-respuesta");
+    if (buscar && datosDelModulo.length > 0) {
       agregar({ de: "persona", texto: q });
       void buscarDatos(q, consulta, respuesta.tipo === "sin-respuesta" || respuesta.tipo === "aclarar" ? respuesta : undefined);
+      return;
+    }
+    if (pideDato) {
+      // Fuera de un módulo con datos (inicio, Administración, Negocios Verdes) no se buscan datos.
+      agregar(
+        { de: "persona", texto: q },
+        {
+          de: "asistente",
+          respuesta: {
+            tipo: "charla",
+            texto:
+              ambito === "GENERAL"
+                ? "Aquí le doy solo ayuda general. Para buscar un expediente, contrato, radicado, memorando o solicitud, entre al módulo y pregúnteme allí."
+                : `En ${NOMBRE_MODULO[ambito]} no busco datos. Para buscar un expediente, contrato, radicado, memorando o solicitud, entre a ese módulo y pregúnteme allí.`,
+          },
+        }
+      );
       return;
     }
     agregar({ de: "persona", texto: q }, { de: "asistente", respuesta, pregunta: q });
@@ -87,13 +138,15 @@ export function AsistenteAyuda({ modulos }: { modulos: ModuloAyuda[] }) {
 
   async function buscarDatos(pregunta: string, consulta: ConsultaDatos, respaldo?: Respuesta) {
     const id = ++contador.current;
-    const inicial: EstadoDatos = { consulta, estado: "cargando", grupos: [], respaldo };
+    // Solo en el módulo actual. Si la persona nombró una parte de él («contratistas» en GECON), solo esa.
+    const nombrados = (consulta.modulos ?? []).filter((m) => datosDelModulo.includes(m));
+    const donde = nombrados.length ? nombrados : datosDelModulo;
+    const inicial: EstadoDatos = { consulta, donde, estado: "cargando", grupos: [], respaldo };
     setMensajes((m) => [...m, { id, de: "datos", datos: inicial, pregunta }]);
     const actualizar = (d: Partial<EstadoDatos>) =>
       setMensajes((ms) => ms.map((m) => (m.id === id && m.de === "datos" ? { ...m, datos: { ...m.datos, ...d } } : m)));
     try {
-      const params = new URLSearchParams({ q: consulta.termino });
-      if (consulta.modulos) params.set("m", consulta.modulos.join(","));
+      const params = new URLSearchParams({ q: consulta.termino, ctx: ambito, m: donde.join(",") });
       const r = await fetch(`/api/asistente/buscar?${params}`, { cache: "no-store" });
       const j = (await r.json().catch(() => ({}))) as { grupos?: GrupoDatos[]; error?: string };
       if (!r.ok) return actualizar({ estado: "error", error: j.error ?? "No pude hacer la búsqueda en este momento." });
@@ -107,18 +160,17 @@ export function AsistenteAyuda({ modulos }: { modulos: ModuloAyuda[] }) {
   }
 
   function elegirGuia(guia: Guia) {
+    // Un botón de una respuesta anterior puede ser de otro módulo: no se muestra aquí.
+    if (!guiaEnAmbito(guia, ambito)) {
+      agregar({ de: "persona", texto: guia.titulo }, { de: "asistente", respuesta: { tipo: "otro-modulo", modulo: guia.modulo } });
+      return;
+    }
+    const sinAcceso = !guiaPermitida(guia, op);
     agregar(
       { de: "persona", texto: guia.titulo },
-      { de: "asistente", respuesta: { tipo: "guia", guia, sinAcceso: !puede(guia.modulo), relacionadas: relacionadas(guia) } }
+      { de: "asistente", respuesta: { tipo: "guia", guia, sinAcceso, relacionadas: sinAcceso ? [] : relacionadasDe(guia, ambito, op) } }
     );
     setAnterior(guia.titulo);
-  }
-
-  function relacionadas(guia: Guia) {
-    return (guia.relacionadas ?? [])
-      .map((id) => GUIAS.find((g) => g.id === id))
-      .filter((g): g is Guia => Boolean(g && puede(g.modulo)))
-      .slice(0, 3);
   }
 
   function valorar(id: number, valor: "si" | "no") {
@@ -166,8 +218,16 @@ export function AsistenteAyuda({ modulos }: { modulos: ModuloAyuda[] }) {
           <div className="min-h-[14rem] flex-1 space-y-3 overflow-y-auto bg-stone-50 px-3 py-3 text-[13.5px] leading-relaxed" aria-live="polite">
             <Burbuja>
               <p>
-                ¡Hola! Soy el asistente del SIC. Cuénteme con sus palabras qué necesita hacer y le explico paso a paso. También le busco expedientes, contratos, radicados, memorandos o solicitudes por cédula, NIT, número o nombre.
-                {moduloActual !== "GENERAL" && puede(moduloActual) && <> Veo que está en <strong>{NOMBRE_MODULO[moduloActual]}</strong>; estas son dudas frecuentes:</>}
+                ¡Hola! Soy el asistente del SIC. Cuénteme con sus palabras qué necesita hacer y le explico paso a paso.
+                {ambito === "GENERAL" ? (
+                  <> Aquí le doy ayuda general; dentro de cada módulo le respondo sobre ese módulo y le busco sus datos.</>
+                ) : (
+                  <>
+                    {" "}
+                    Está en <strong>{NOMBRE_MODULO[ambito]}</strong>: le respondo sobre este módulo
+                    {datosDelModulo.length > 0 && <> y le busco sus datos por cédula, NIT, número o nombre</>}. Dudas frecuentes:
+                  </>
+                )}
               </p>
               <Chips opciones={sugerencias} onElegir={preguntar} />
             </Burbuja>
@@ -175,7 +235,7 @@ export function AsistenteAyuda({ modulos }: { modulos: ModuloAyuda[] }) {
             {mensajes.map((m, i) =>
               m.de === "datos" ? (
                 <Burbuja key={m.id} ultima={i === mensajes.length - 1}>
-                  <ResultadosDatos datos={m.datos} puede={puede} onGuia={elegirGuia} onNavegar={() => setAbierto(window.innerWidth >= 640)} />
+                  <ResultadosDatos datos={m.datos} onGuia={elegirGuia} onNavegar={() => setAbierto(window.innerWidth >= 640)} />
                 </Burbuja>
               ) : m.de === "persona" ? (
                 <div key={m.id} className="flex justify-end">
@@ -186,6 +246,7 @@ export function AsistenteAyuda({ modulos }: { modulos: ModuloAyuda[] }) {
                   <ContenidoRespuesta
                     respuesta={m.respuesta}
                     puede={puede}
+                    ambito={ambito}
                     onGuia={elegirGuia}
                     onPregunta={preguntar}
                     onNavegar={() => setAbierto(window.innerWidth >= 640)}
@@ -300,12 +361,14 @@ function OpcionesGuia({ guias, onGuia }: { guias: Guia[]; onGuia: (g: Guia) => v
 function ContenidoRespuesta({
   respuesta,
   puede,
+  ambito,
   onGuia,
   onPregunta,
   onNavegar,
 }: {
   respuesta: Respuesta;
   puede: (m: ModuloAyuda) => boolean;
+  ambito: ModuloAyuda;
   onGuia: (g: Guia) => void;
   onPregunta: (t: string) => void;
   onNavegar: () => void;
@@ -315,6 +378,25 @@ function ContenidoRespuesta({
       <>
         <p>{respuesta.texto}</p>
         {respuesta.sugerencias && <Chips opciones={respuesta.sugerencias} onElegir={onPregunta} />}
+      </>
+    );
+
+  if (respuesta.tipo === "otro-modulo")
+    return (
+      <>
+        <p>
+          Eso se consulta en <strong>{NOMBRE_MODULO[respuesta.modulo]}</strong>. Entre a ese módulo y pregúnteme allí
+          {ambito === "GENERAL" ? "." : <>; aquí le respondo sobre {NOMBRE_MODULO[ambito]}.</>}
+        </p>
+        <Link
+          prefetch={false}
+          href={INICIO_MODULO[respuesta.modulo]}
+          onClick={onNavegar}
+          className="mt-2 inline-flex items-center gap-1 rounded-md bg-cdmb-700 px-2.5 py-1 text-[12.5px] font-medium text-white hover:bg-cdmb-800"
+        >
+          Ir a {NOMBRE_MODULO[respuesta.modulo]}
+          <IconArrowRight className="h-3.5 w-3.5" stroke={2} aria-hidden />
+        </Link>
       </>
     );
 
@@ -330,12 +412,16 @@ function ContenidoRespuesta({
   if (sinAcceso)
     return (
       <p>
-        Eso se hace en <strong>{NOMBRE_MODULO[guia.modulo]}</strong> ({guia.titulo.toLowerCase()}), pero su usuario no tiene ese módulo
-        habilitado. Si lo necesita para su trabajo, pídale al administrador del sistema que se lo active en su ficha de usuario.
+        Esa opción ({guia.titulo.toLowerCase()}) no está habilitada para su usuario. Si la necesita para su trabajo, pídasela al
+        administrador del sistema.
       </p>
     );
 
-  const enlaces = (guia.enlaces ?? []).filter((e) => puede(e.modulo ?? guia.modulo));
+  // Solo enlaces de este módulo (o generales) que la persona tiene habilitados.
+  const enlaces = (guia.enlaces ?? []).filter((e) => {
+    const m = e.modulo ?? guia.modulo;
+    return puede(m) && (m === "GENERAL" || m === ambito);
+  });
   return (
     <>
       <p className="mb-1 font-semibold text-stone-900">{guia.titulo}</p>
@@ -389,16 +475,14 @@ const MODULO_DE_GRUPO: Record<string, string> = {
 
 function ResultadosDatos({
   datos,
-  puede,
   onGuia,
   onNavegar,
 }: {
   datos: EstadoDatos;
-  puede: (m: ModuloAyuda) => boolean;
   onGuia: (g: Guia) => void;
   onNavegar: () => void;
 }) {
-  const { consulta, estado, grupos, error, respaldo } = datos;
+  const { consulta, donde, estado, grupos, error, respaldo } = datos;
   if (estado === "cargando")
     return (
       <p className="flex items-center gap-2 text-stone-600">
@@ -408,7 +492,7 @@ function ResultadosDatos({
   if (estado === "error") return <p>{error}</p>;
 
   if (grupos.length === 0) {
-    const dondeBusco = consulta.modulos ? [...new Set(consulta.modulos.map((m) => MODULO_DE_GRUPO[m]))].join(", ") : "los módulos que usted puede consultar";
+    const dondeBusco = [...new Set(donde.map((m) => MODULO_DE_GRUPO[m]))].join(", ");
     return (
       <>
         <p>
@@ -417,10 +501,10 @@ function ResultadosDatos({
             ? "Revise el número; recuerde que solo le muestro lo que su usuario tiene permiso de ver."
             : "Si buscaba un dato, pruebe con el número de cédula, NIT, expediente o radicado."}
         </p>
-        {respaldo && respaldo.tipo !== "charla" && respaldo.tipo !== "guia" && respaldo.opciones.length > 0 && (
+        {(respaldo?.tipo === "sin-respuesta" || respaldo?.tipo === "aclarar") && respaldo.opciones.length > 0 && (
           <>
             <p className="mt-2">Si lo que quería era saber cómo hacer algo, quizás sea uno de estos temas:</p>
-            <OpcionesGuia guias={respaldo.opciones.filter((g) => puede(g.modulo) || g.modulo === "GENERAL")} onGuia={onGuia} />
+            <OpcionesGuia guias={respaldo.opciones} onGuia={onGuia} />
           </>
         )}
       </>

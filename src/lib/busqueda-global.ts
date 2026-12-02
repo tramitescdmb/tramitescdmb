@@ -85,14 +85,24 @@ export type GrupoBusqueda = { modulo: string; titulo: string; verTodos: string; 
 
 const POR_GRUPO = 5;
 
-export async function buscarGlobal(consulta: string, permisos: PermisosUsuario, usuarioId: string): Promise<GrupoBusqueda[]> {
+/**
+ * soloModulos: limita la búsqueda a esos grupos (el asistente de ayuda busca solo en el módulo donde
+ * está la persona). Los permisos de cada módulo se aplican igual.
+ */
+export async function buscarGlobal(
+  consulta: string,
+  permisos: PermisosUsuario,
+  usuarioId: string,
+  soloModulos?: ReadonlySet<string>
+): Promise<GrupoBusqueda[]> {
   const q = consulta.trim();
   if (q.length < 2) return [];
+  const quiere = (grupo: string) => !soloModulos || soloModulos.has(grupo);
   const qs = encodeURIComponent(q);
 
   const tareas: Promise<GrupoBusqueda | null>[] = [];
 
-  if (permisos.modulos.has("TRAMITES")) {
+  if (quiere("TRAMITES") && permisos.modulos.has("TRAMITES")) {
     // Tipos de trámite del catálogo (son pocos): por nombre, código o número SUIT, en cualquier parte.
     tareas.push(
       db.tramiteTipo
@@ -120,7 +130,7 @@ export async function buscarGlobal(consulta: string, permisos: PermisosUsuario, 
     );
   }
 
-  if (permisos.modulos.has("TRAMITES")) {
+  if (quiere("TRAMITES") && permisos.modulos.has("TRAMITES")) {
     tareas.push(
       clavesSinTildes("Expediente", q).then((ids) => {
         const alcance = {
@@ -149,7 +159,7 @@ export async function buscarGlobal(consulta: string, permisos: PermisosUsuario, 
     );
   }
 
-  if (puedeAccederSolicitantes(permisos)) {
+  if (quiere("SOLICITANTES") && puedeAccederSolicitantes(permisos)) {
     tareas.push(
       clavesSinTildes("Solicitante", q).then((ids) => db.solicitante
         .findMany({
@@ -184,7 +194,7 @@ export async function buscarGlobal(consulta: string, permisos: PermisosUsuario, 
     );
   }
 
-  if (puedeAccederContratacion(permisos)) {
+  if (quiere("GECON") && puedeAccederContratacion(permisos)) {
     tareas.push(
       // Además de número, objeto y nombre: por la cédula o el nombre (sin tildes ni puntos) del
       // contratista, de su representante legal, del supervisor o del proveedor que trae SECOP.
@@ -222,7 +232,7 @@ export async function buscarGlobal(consulta: string, permisos: PermisosUsuario, 
     );
   }
 
-  if (puedeAccederContratacion(permisos)) {
+  if (quiere("CONTRATISTAS") && puedeAccederContratacion(permisos)) {
     // Contratistas que la persona puede consultar (todos para quien los gestiona; si no, los de sus expedientes).
     tareas.push(
       clavesSinTildes("Contratista", q).then((ids) =>
@@ -245,7 +255,7 @@ export async function buscarGlobal(consulta: string, permisos: PermisosUsuario, 
     );
   }
 
-  if (puedeAccederCorrespondencia(permisos)) {
+  if (quiere("SGDEA") && puedeAccederCorrespondencia(permisos)) {
     tareas.push(
       db.comunicacion
         .findMany({
@@ -264,37 +274,39 @@ export async function buscarGlobal(consulta: string, permisos: PermisosUsuario, 
   }
 
   // Memorandos: solo los que la persona puede abrir (los que firmó, recibió, le pidieron firmar o los de su oficina si la dirige).
-  tareas.push(
-    contextoMemorandos(usuarioId, permisos).then(async (ctx) => {
-      if (!ctx.acceso) return null;
-      const filas = await db.comunicacion.findMany({
-        where: {
-          AND: [
-            whereVerMemorando(ctx),
-            {
-              OR: [
-                { asunto: { contains: q, mode: "insensitive" } },
-                { radicado: { contains: q, mode: "insensitive" } },
-                { datosMemorando: { path: ["numero"], string_contains: q } },
-              ],
-            },
-          ],
-        },
-        orderBy: { fechaRadicacion: "desc" },
-        take: POR_GRUPO,
-        select: { id: true, asunto: true, anio: true, fechaRadicacion: true, dependenciaOrigenId: true, datosMemorando: true },
-      });
-      const numeros = await numerosDeMemorandos(filas);
-      return {
-        modulo: "MEMORANDOS",
-        titulo: "Memorandos",
-        verTodos: "/memorandos",
-        resultados: filas.map((m) => ({ href: `/memorandos/${m.id}`, titulo: numeros.get(m.id) ?? "Memorando", detalle: m.asunto })),
-      };
-    })
-  );
+  if (quiere("MEMORANDOS")) {
+    tareas.push(
+      contextoMemorandos(usuarioId, permisos).then(async (ctx) => {
+        if (!ctx.acceso) return null;
+        const filas = await db.comunicacion.findMany({
+          where: {
+            AND: [
+              whereVerMemorando(ctx),
+              {
+                OR: [
+                  { asunto: { contains: q, mode: "insensitive" } },
+                  { radicado: { contains: q, mode: "insensitive" } },
+                  { datosMemorando: { path: ["numero"], string_contains: q } },
+                ],
+              },
+            ],
+          },
+          orderBy: { fechaRadicacion: "desc" },
+          take: POR_GRUPO,
+          select: { id: true, asunto: true, anio: true, fechaRadicacion: true, dependenciaOrigenId: true, datosMemorando: true },
+        });
+        const numeros = await numerosDeMemorandos(filas);
+        return {
+          modulo: "MEMORANDOS",
+          titulo: "Memorandos",
+          verTodos: "/memorandos",
+          resultados: filas.map((m) => ({ href: `/memorandos/${m.id}`, titulo: numeros.get(m.id) ?? "Memorando", detalle: m.asunto })),
+        };
+      })
+    );
+  }
 
-  if (sincaConfigurado() && puedeAccederSeccion(permisos, "SINCA_BASE")) {
+  if (quiere("SINCA") && sincaConfigurado() && puedeAccederSeccion(permisos, "SINCA_BASE")) {
     tareas.push(
       clavesSinTildes("SincaResolucion", q).then((nros) => db.sincaResolucion
         .findMany({
@@ -324,7 +336,7 @@ export async function buscarGlobal(consulta: string, permisos: PermisosUsuario, 
     );
   }
 
-  if (puedeConsultarVital(permisos)) {
+  if (quiere("VITAL") && puedeConsultarVital(permisos)) {
     tareas.push(
       clavesSinTildes("SolicitudVital", q).then((ids) => db.solicitudVital
         .findMany({
