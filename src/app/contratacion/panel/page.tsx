@@ -4,6 +4,8 @@ import { Dona } from "@/components/charts/Dona";
 import { AreaTrendChart } from "@/components/charts/AreaTrendChart";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { tableroGecon } from "@/lib/tablero-general";
+import { MisContratos, SeguimientoContratos } from "@/components/inicio/MisContratos";
+import { obtenerContratosLanding, obtenerSeguimientoContratos, veSeguimientoContratos } from "@/lib/contratos-landing";
 import { construirWhereExpedienteContractual, vigenciaPorDefecto, aniosDeExpedientes, usaSelectorDeVigencia } from "@/lib/contratacion";
 import { SelectorAnios } from "@/components/SelectorAnios";
 import { hrefLista } from "@/lib/tableros";
@@ -102,11 +104,14 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
   const vigencia = vigenciaPorDefecto(permisos, sp.vigencia);
   const conVigencia = usaSelectorDeVigencia(permisos) ? vigencia ?? "todas" : null;
   const conCargo = permisos.asignadoExpedientes.size + permisos.supervisaExpedientes.size > 0;
-  const [p, g, anios, porCargar] = await Promise.all([
+  // «Mis contratos» y el seguimiento estaban en el inicio del SIC; GECON es aparte y los muestra aquí.
+  const [p, g, anios, porCargar, misContratos, seguimiento] = await Promise.all([
     obtenerTrabajoPendienteContratacion(session.userId, permisos, gestiona),
     tableroGecon(construirWhereExpedienteContractual({ vigencia }, permisos)),
     conVigencia ? aniosDeExpedientes(construirWhereExpedienteContractual({}, permisos)) : Promise.resolve(null),
     conCargo ? requisitosPorCargarPropios(permisos) : Promise.resolve([]),
+    obtenerContratosLanding(session.userId, permisos),
+    veSeguimientoContratos(permisos) ? obtenerSeguimientoContratos(permisos) : Promise.resolve(null),
   ]);
   const esperando = p.firmas.total - p.firmas.listos;
   const totalPorCargar = porCargar.reduce((n, r) => n + r.requisitos.length, 0);
@@ -129,6 +134,10 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
         {conCargo && <Indicador icon={ListTodo} valor={totalPorCargar} etiqueta="Requisitos por cargar" tono="cielo" href="#requisitos" />}
         {gestiona && <Indicador icon={UserX} valor={p.sinContratista} etiqueta="Sin contratista" tono="neutro" href="/contratacion/expedientes?contratista=sin" />}
       </RejillaIndicadores>
+
+      {seguimiento && <SeguimientoContratos datos={seguimiento} />}
+
+      {(misContratos.contratos.length > 0 || misContratos.terminados > 0) && <MisContratos contratos={misContratos.contratos} terminados={misContratos.terminados} />}
 
       <RejillaTarjetas>
         <TarjetaTablero className="lg:col-span-8" icon={TrendingUp} tono="acento" titulo="Expedientes creados por mes" descripcion="Últimos 12 meses.">

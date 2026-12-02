@@ -2,7 +2,8 @@ import { db } from "@/lib/db";
 import { asignarRolBase } from "@/lib/perfiles";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { consultaDirectorioDisponible, consultarDirectorioPorDocumento } from "@/lib/directorio-activo";
-import { crearUsuarioDeDominio, sincronizarContratistaConDominio } from "@/lib/directorio-usuarios";
+import { crearUsuarioDeDominio } from "@/lib/directorio-usuarios";
+import { sincronizarContratistaConDominio } from "@/lib/contratistas-directorio";
 import { variantesDocumento } from "@/lib/datos-persona";
 import { vincularPerfilConUsuario } from "@/lib/contratacion";
 

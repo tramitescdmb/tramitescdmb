@@ -1,6 +1,5 @@
 import type { ModuloAplicativo, NivelAccesoTramite, RolContratacion, RolCorrespondencia, SeccionSoloLectura } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { sincronizarContratistaDeUsuario, vincularSupervisionesDeUsuario } from "@/lib/contratacion";
 import { asegurarPerfilesIniciales, matrizDePerfil } from "@/lib/perfiles";
 import { normalizarMatriz } from "@/lib/perfiles-catalogo";
 import { IDS_MODULOS_USUARIO } from "@/lib/modulos-usuario";
@@ -132,8 +131,6 @@ async function derivarCamposDesdeRoles(usuarioId: string) {
     db.usuarioSeccionAcceso.deleteMany({ where: { usuarioId } }),
     db.usuarioSeccionAcceso.createMany({ data: secciones.map((seccion) => ({ usuarioId, seccion })) }),
   ]);
-  await sincronizarContratistaDeUsuario(usuarioId);
-  await vincularSupervisionesDeUsuario(usuarioId);
 }
 
 /**

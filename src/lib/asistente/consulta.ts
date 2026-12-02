@@ -7,8 +7,8 @@ import { normalizar } from "@/lib/asistente/texto";
 import type { ModuloAyuda } from "@/lib/asistente/guias";
 
 /** Módulos de datos que se pueden pedir: corresponden a los grupos de la búsqueda general. */
-export type ModuloDatos = "TRAMITES" | "SOLICITANTES" | "GECON" | "CONTRATISTAS" | "SGDEA" | "MEMORANDOS" | "SINCA" | "VITAL";
-export const MODULOS_DATOS: ModuloDatos[] = ["TRAMITES", "SOLICITANTES", "GECON", "CONTRATISTAS", "SGDEA", "MEMORANDOS", "SINCA", "VITAL"];
+export type ModuloDatos = "TRAMITES" | "SOLICITANTES" | "SGDEA" | "MEMORANDOS" | "SINCA" | "VITAL";
+export const MODULOS_DATOS: ModuloDatos[] = ["TRAMITES", "SOLICITANTES", "SGDEA", "MEMORANDOS", "SINCA", "VITAL"];
 
 /**
  * Datos que se buscan desde cada módulo: el asistente solo busca en el módulo donde está la persona.
@@ -20,7 +20,8 @@ export const DATOS_DE_MODULO: Record<ModuloAyuda, ModuloDatos[]> = {
   VITAL: ["VITAL"],
   SINCA: ["SINCA"],
   SGDEA: ["SGDEA"],
-  GECON: ["GECON", "CONTRATISTAS"],
+  // GECON es una plataforma aparte: el asistente no busca sus datos.
+  GECON: [],
   MEMORANDOS: ["MEMORANDOS"],
   NEGOCIOS_VERDES: [],
   ADMIN: [],
@@ -41,7 +42,6 @@ export type ConsultaDatos = {
 const PALABRAS_MODULO: [RegExp, ModuloDatos[]][] = [
   [/^(tramites?|expedientes?|permisos?|licencias?|concesion(es)?)$/, ["TRAMITES", "SOLICITANTES"]],
   [/^(solicitantes?|usuarios? externos?)$/, ["SOLICITANTES"]],
-  [/^(contratos?|contratistas?|gecon|contratacion|supervision)$/, ["GECON", "CONTRATISTAS"]],
   [/^(radicados?|correspondencias?|oficios?|cartas?|comunicaciones?|sgdea)$/, ["SGDEA"]],
   [/^(memorandos?|memos?|memorandums?)$/, ["MEMORANDOS"]],
   [/^(sinca|historicos?|viejos?|antiguos?|resolucion(es)?)$/, ["SINCA"]],

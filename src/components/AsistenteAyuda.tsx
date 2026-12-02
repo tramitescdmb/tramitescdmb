@@ -196,6 +196,9 @@ export function AsistenteAyuda({ modulos, capacidades = [] }: { modulos: ModuloA
     preguntar(texto);
   }
 
+  // GECON es una plataforma aparte, con su propia guía: el asistente del SIC no se muestra allí.
+  if (moduloActual === "GECON") return null;
+
   return (
     <div className="print:hidden">
       {abierto && (
@@ -465,8 +468,6 @@ function ContenidoRespuesta({
 const MODULO_DE_GRUPO: Record<string, string> = {
   TRAMITES: "Trámites ambientales 2.0",
   SOLICITANTES: "Trámites ambientales 2.0",
-  GECON: "GECON",
-  CONTRATISTAS: "GECON",
   SGDEA: "SGDEA CDMB",
   MEMORANDOS: "Memorandos",
   SINCA: "SINCA 1.0",

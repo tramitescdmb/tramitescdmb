@@ -58,15 +58,6 @@ export async function tableroTramites(permisos: PermisosUsuario) {
   };
 }
 
-export async function tableroContratos() {
-  const porEtapa = await db.expedienteContractual.groupBy({
-    by: ["etapaActual"],
-    where: { eliminado: false },
-    _count: { _all: true },
-  });
-  return porEtapa.map((e) => ({ clave: e.etapaActual as string, valor: e._count._all }));
-}
-
 export async function tableroCorrespondencia() {
   const meses = ultimosMeses(12);
   const hoy = new Date();

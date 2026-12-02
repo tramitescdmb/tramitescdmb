@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeGestionarContratistas, esPersonalContratacion } from "@/lib/permisos";
-import { sincronizarContratistaConDominio } from "@/lib/directorio-usuarios";
+import { sincronizarContratistaConDominio } from "@/lib/contratistas-directorio";
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

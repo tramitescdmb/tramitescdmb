@@ -8,7 +8,6 @@ import { validarPoliticaPassword, passwordEnHistorial, registrarHistorialPasswor
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { esClaveDenominacion, esSexo, admiteEncargo } from "@/lib/denominacion-empleo";
-import { sincronizarContratistaDeUsuario, vincularSupervisionesDeUsuario } from "@/lib/contratacion";
 import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-persona";
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
@@ -232,8 +231,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       : []),
   ]);
 
-  if (persona) await sincronizarContratistaDeUsuario(id);
-  await vincularSupervisionesDeUsuario(id);
   // Cargo de planta en la ficha → deja de ser contratista (memorandos, GECON). Corrige también
   // cuentas que quedaron con el rol pegado: basta con guardar su ficha.
   const dejoDeSerContratista = await quitarRolContratistaSiEsDePlanta(id);
