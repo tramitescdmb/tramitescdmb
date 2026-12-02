@@ -176,7 +176,6 @@ export default async function ExpedienteDetallePage({
         nombre: true,
         cargoAsignaciones: { select: { encargo: true, cargo: { select: { nombre: true } } } },
         dependencia: { select: { nombre: true } },
-        contratista: { select: { id: true } },
         rolesContratacion: true,
         denominacionEmpleo: true,
       },
@@ -268,7 +267,7 @@ export default async function ExpedienteDetallePage({
     nombre: u.nombre,
     cargos: u.cargoAsignaciones.map((uc) => ({ nombre: uc.cargo.nombre, encargo: uc.encargo })),
     dependenciaNombre: u.dependencia?.nombre ?? null,
-    contratista: Boolean(u.contratista) || esContratista(u),
+    contratista: esContratista(u),
   }));
   const sugeridosPaso = pasoActual
     ? {

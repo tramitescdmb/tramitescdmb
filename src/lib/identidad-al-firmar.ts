@@ -6,10 +6,12 @@ import { contratoVigenteDeContratista } from "@/lib/contrato-vigente";
 /**
  * Cargo, acto administrativo y dependencia que quedan congelados en cada firma (o visto bueno).
  *
- * - Funcionario de planta: su cargo y la dependencia de su ficha.
- * - Contratista con contrato vigente en GECON: su cargo y la dependencia solicitante del contrato.
- * - Contratista sin contrato vigente (p. ej. quien firma su propuesta en la etapa precontractual):
- *   sin cargo ni dependencia. Se guardan como cadena vacía para que el renderizado no recurra al
+ * - Funcionario de planta, y contratista en Trámites o SGDEA/Memorandos: su cargo y la dependencia
+ *   de su ficha. Fuera de GECON no se consultan contratos (GECON es un módulo aparte).
+ * - Contratista en un documento de GECON con contrato vigente: su cargo y la dependencia solicitante
+ *   del contrato.
+ * - Contratista en GECON sin contrato vigente (p. ej. quien firma su propuesta en la etapa
+ *   precontractual): sin cargo ni dependencia. Se guardan como cadena vacía para que el renderizado no recurra al
  *   cargo o la dependencia actuales del usuario (null queda para filas anteriores a esta regla).
  */
 export type IdentidadAlFirmar = {
@@ -19,6 +21,7 @@ export type IdentidadAlFirmar = {
 };
 
 export const SELECT_IDENTIDAD_AL_FIRMAR = {
+  id: true,
   denominacionEmpleo: true,
   denominacionComplemento: true,
   denominacionEncargo: true,
@@ -26,7 +29,6 @@ export const SELECT_IDENTIDAD_AL_FIRMAR = {
   rolesContratacion: true,
   actoAdministrativoCargo: true,
   dependencia: { select: { nombre: true } },
-  contratista: { select: { id: true } },
 } as const satisfies Prisma.UsuarioSelect;
 
 type UsuarioIdentidad = Prisma.UsuarioGetPayload<{ select: typeof SELECT_IDENTIDAD_AL_FIRMAR }>;
@@ -39,8 +41,9 @@ export type OpcionesIdentidad = {
 };
 
 export async function calcularIdentidadAlFirmar(u: UsuarioIdentidad, modulo: ModuloFirma, opciones: OpcionesIdentidad = {}): Promise<IdentidadAlFirmar> {
-  if (esContratista(u)) {
-    const vigente = await contratoVigenteDeContratista(u.contratista?.id, { expedientePreferidoId: opciones.expedienteContractualId, hoy: opciones.hoy });
+  if (modulo === "GECON" && esContratista(u)) {
+    const contratista = await db.contratista.findUnique({ where: { usuarioId: u.id }, select: { id: true } });
+    const vigente = await contratoVigenteDeContratista(contratista?.id, { expedientePreferidoId: opciones.expedienteContractualId, hoy: opciones.hoy });
     if (!vigente) return { cargoAlFirmar: "", actoAdministrativoAlFirmar: null, dependenciaAlFirmar: "" };
     return {
       cargoAlFirmar: cargoDelFirmante({ ...u, supervisaElExpediente: opciones.supervisaElExpediente ?? false }, modulo),
