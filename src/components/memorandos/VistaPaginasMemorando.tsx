@@ -84,10 +84,10 @@ export function VistaPaginasMemorando({ datos }: { datos: DatosDocumentoMemorand
           )}
           {modo === "paginas" && armando && <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin text-stone-400" aria-label="Actualizando" />}
         </p>
-        <div className="inline-flex rounded-lg bg-stone-200/70 p-0.5" role="group" aria-label="Forma de la vista previa">
+        <div className="inline-flex rounded-lg bg-stone-200/70 p-0.5" role="group" aria-label="Visor">
           <button type="button" onClick={() => setModo("paginas")} aria-pressed={modo === "paginas"} className={boton(modo === "paginas")}>
             <FileText className="h-3.5 w-3.5" aria-hidden />
-            Por páginas (como el PDF)
+            Por página
           </button>
           <button type="button" onClick={() => setModo("continuo")} aria-pressed={modo === "continuo"} className={boton(modo === "continuo")}>
             <ScrollText className="h-3.5 w-3.5" aria-hidden />
@@ -110,9 +110,6 @@ export function VistaPaginasMemorando({ datos }: { datos: DatosDocumentoMemorand
           </div>
         ) : (
           <>
-            {modo === "paginas" && fallo && (
-              <p className="mb-2 rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-900">No se pudieron dibujar las páginas en este navegador; se muestra el texto continuo.</p>
-            )}
             <div className="shadow-sm">
               <DocumentoMemorando d={datos} />
             </div>

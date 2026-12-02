@@ -320,7 +320,7 @@ export const GUIAS: Guia[] = [
     pasos: [
       "Entre a Memorandos → «Nuevo memorando».",
       "En «Enviar a» elija una persona (PARA) y su dependencia, o un envío masivo.",
-      "Escriba el asunto y el cuerpo. Puede ver cómo queda en la vista previa por páginas.",
+      "Escriba el asunto y el cuerpo. La vista previa muestra el memorando por página.",
       "Si alguien proyectó o revisó el texto, indíquelo: ellos firman primero y el memorando se entrega solo con la última firma.",
       "Pulse «Enviar». El número (SIGLA – 000 /año) se asigna automáticamente por oficina.",
     ],

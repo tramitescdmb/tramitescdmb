@@ -140,8 +140,8 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
         titulo={original ? `Responder memorando ${original.radicado}` : modo === "revision" ? "Revisar borrador de memorando" : modo === "borrador" ? "Borrador de memorando" : "Nuevo memorando"}
         descripcion={
           modo === "borrador"
-            ? "Proyecte el memorando; la vista previa muestra cómo saldrá. Lo firma y envía quien está autorizado en su oficina."
-            : "Diligencie el formato; la vista previa muestra el memorando tal como saldrá. Se firma electrónicamente al enviarlo."
+            ? "Proyecte el memorando. Lo firma y envía quien está autorizado en su oficina."
+            : "Diligencie el formato. Se firma electrónicamente al enviarlo."
         }
       />
       <MemorandoForm
