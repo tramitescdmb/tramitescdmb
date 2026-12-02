@@ -5,7 +5,7 @@ import { ArrowLeft, Paperclip, Reply, Send, UserCheck, Archive, PenLine, Hourgla
 import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
 import { contextoMemorandos, marcarMemorandoLeido, numeroDeMemorando, whereVerMemorando } from "@/lib/memorandos";
-import { fechaLargaMemorando, leerDatosMemorando, CIUDAD_MEMORANDO, GRUPOS_MASIVOS_MEMORANDO, type PersonaMemorando } from "@/lib/memorandos-formato";
+import { fechaLargaMemorando, leerDatosMemorando, CIUDAD_MEMORANDO, GRUPOS_MASIVOS_MEMORANDO, type PersonaMemorando, type ResponsableMemorando } from "@/lib/memorandos-formato";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { urlBasePlataforma } from "@/lib/avisos-correo";
@@ -14,7 +14,7 @@ import { formatearFechaHora } from "@/lib/fecha";
 import { etiquetaFormatoFirma } from "@/lib/firma-proveedor";
 import { leerEnvioMemorando, CALIDADES_COFIRMA_MEMORANDO } from "@/lib/memorandos-envio";
 import { listarPlantillas } from "@/lib/plantillas";
-import { DocumentoMemorando, type DatosDocumentoMemorando, type FirmaMemorandoDoc } from "@/components/memorandos/DocumentoMemorando";
+import { DocumentoMemorando, type DatosDocumentoMemorando, type FirmaMemorandoDoc, type ResponsableDoc } from "@/components/memorandos/DocumentoMemorando";
 import { DescargarPdfMemorando } from "@/components/memorandos/DescargarPdfMemorando";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { RespuestaFuncionarioForm } from "@/components/RespuestaFuncionarioForm";
@@ -111,11 +111,13 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
   const primerDestinatario = c.distribuciones.find((d) => d.usuario)?.usuario ?? null;
 
   const firmaDe = (usuarioId: string) => c.firmas.find((f) => f.usuarioId === usuarioId) ?? null;
-  // Una firma rechazada se reemplaza si después se pide de nuevo: se muestra la solicitud más reciente de cada calidad.
-  const solicitudDe = (calidad: "PROYECTO" | "REVISO") => c.solicitudesFirma.filter((x) => x.calidad === calidad).at(-1) ?? null;
-  const solicitudesVigentes = (["PROYECTO", "REVISO"] as const).map(solicitudDe).filter((x): x is NonNullable<typeof x> => Boolean(x));
-  const estadoFirma = (calidad: "PROYECTO" | "REVISO"): string | null => {
-    const s = solicitudDe(calidad);
+  type Calidad = "PROYECTO" | "REVISO";
+  // Una firma rechazada se reemplaza si después se pide de nuevo: se toma la solicitud más reciente de cada persona.
+  const solicitudDePersona = (calidad: Calidad, usuarioId: string) => c.solicitudesFirma.filter((x) => x.calidad === calidad && x.usuarioAsignadoId === usuarioId).at(-1) ?? null;
+  // Memorandos viejos (una persona por calidad, sin id guardado): la solicitud más reciente de esa calidad.
+  const solicitudDe = (calidad: Calidad) => c.solicitudesFirma.filter((x) => x.calidad === calidad).at(-1) ?? null;
+  const solicitudesVigentes = c.solicitudesFirma.filter((s, i, todas) => (s.calidad === "PROYECTO" || s.calidad === "REVISO") && !todas.slice(i + 1).some((o) => o.calidad === s.calidad && o.usuarioAsignadoId === s.usuarioAsignadoId));
+  const estadoDe = (s: (typeof c.solicitudesFirma)[number] | null): string | null => {
     if (!s) return null;
     const f = firmaDe(s.usuarioAsignadoId);
     if (f) return `Firmó electrónicamente el ${formatearFechaHora(f.fechaHora)}`;
@@ -142,10 +144,16 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
           sello: f.selloTiempoEn ? `${f.selloTiempoFuente ?? "Sello de tiempo"} — ${formatearFechaHora(f.selloTiempoEn)}` : null,
         }
       : null;
-  const firmaCofirmante = (calidad: "PROYECTO" | "REVISO") => {
-    const s = solicitudDe(calidad);
-    return s ? metadatosFirma(firmaDe(s.usuarioAsignadoId)) : null;
+  const filaResponsable = (calidad: Calidad, r: ResponsableMemorando, unico: boolean): ResponsableDoc => {
+    const s = r.id ? solicitudDePersona(calidad, r.id) : unico ? solicitudDe(calidad) : null;
+    return { etiqueta: calidad === "PROYECTO" ? "Proyectó" : "Revisó", persona: { nombre: r.nombre, cargo: r.cargo }, estado: estadoDe(s), firma: s ? metadatosFirma(firmaDe(s.usuarioAsignadoId)) : null };
   };
+  const proyectos = guardado?.proyectos ?? [];
+  const revisores = guardado?.revisores ?? [];
+  const responsables: ResponsableDoc[] = [
+    ...proyectos.map((r) => filaResponsable("PROYECTO", r, proyectos.length === 1)),
+    ...revisores.map((r) => filaResponsable("REVISO", r, revisores.length === 1)),
+  ];
 
   const h = await headers();
   const config = await getConfiguracionSitio();
@@ -160,14 +168,9 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
     de: guardado?.de ?? persona(c.radicadoPor, firma?.cargoAlFirmar),
     asunto: c.asunto,
     cuerpo: c.contenido ?? "",
-    proyecto: guardado?.proyecto ?? null,
-    reviso: guardado?.reviso ?? null,
-    estadoProyecto: estadoFirma("PROYECTO"),
-    estadoReviso: estadoFirma("REVISO"),
+    responsables,
     oficina: guardado?.oficina ?? c.dependenciaOrigen?.nombre ?? "",
     firma: metadatosFirma(firma),
-    firmaProyecto: firmaCofirmante("PROYECTO"),
-    firmaReviso: firmaCofirmante("REVISO"),
     verificacion: { radicado: c.radicado, url: urlVerificacion(base, c.radicado), radicadoEn: formatearFechaHora(c.fechaRadicacion) },
   };
 

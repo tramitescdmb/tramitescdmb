@@ -15,10 +15,11 @@ import { PlantillaSelector, type PlantillaOpcion } from "@/components/PlantillaS
 import { contextoBase } from "@/lib/plantillas-marcadores";
 import { useConfirmacionFirma } from "@/components/ConfirmacionIdentidadFirma";
 import { VistaPaginasMemorando } from "@/components/memorandos/VistaPaginasMemorando";
+import { filasResponsables } from "@/components/memorandos/DocumentoMemorando";
 import type { FirmanteBorrador } from "@/lib/memorandos-borradores";
 import { EditorCuerpoMemorando } from "@/components/memorandos/EditorCuerpoMemorando";
 import { GRUPOS_MASIVOS_MEMORANDO, siglaDependencia, trdSugeridaMemorando, type GrupoMasivoMemorando, type PersonaMemorando } from "@/lib/memorandos-formato";
-import { BuscadorPersonaMemorando, type PersonaBuscable } from "@/components/memorandos/BuscadorPersonaMemorando";
+import { BuscadorPersonaMemorando, BuscadorVariasPersonas, type PersonaBuscable } from "@/components/memorandos/BuscadorPersonaMemorando";
 
 type Dependencia = { id: string; nombre: string; codigo?: string; sigla?: string | null };
 type Subserie = { id: string; codigo: string; nombre: string };
@@ -39,7 +40,8 @@ export type BorradorEnFormulario = {
     plazoRespuestaDias: number | null;
     serieId: string | null;
     subserieId: string | null;
-    revisoId: string | null;
+    proyectoIds: string[];
+    revisoIds: string[];
     firmanteId: string | null;
     folios: number;
   };
@@ -107,9 +109,12 @@ export function MemorandoForm({
   const [asunto, setAsunto] = useState(respondeA ? `Respuesta a ${respondeA.radicado} — ${respondeA.asunto}` : b?.asunto ?? "");
   const [plazo, setPlazo] = useState(b?.plazoRespuestaDias ?? 0);
   const [contenido, setContenido] = useState(respondeA?.contenido ?? b?.contenido ?? "");
-  // Quien proyectó el borrador queda como «Proyectó».
-  const [proyectoId, setProyectoId] = useState(respondeA?.proyectoId ?? borrador?.autor.id ?? "");
-  const [revisoId, setRevisoId] = useState(b?.revisoId ?? "");
+  // Proyectó y revisó admiten varias personas. Quien escribe el borrador siempre queda como «Proyectó»: al
+  // proyectarlo va fijo (no está en la lista) y al revisarlo encabeza la lista.
+  const [proyectoIds, setProyectoIds] = useState<string[]>(() =>
+    modo === "revision" && borrador ? [borrador.autor.id, ...(b?.proyectoIds ?? []).filter((x) => x !== borrador.autor.id)] : esBorrador ? b?.proyectoIds ?? [] : respondeA?.proyectoId ? [respondeA.proyectoId] : []
+  );
+  const [revisoIds, setRevisoIds] = useState<string[]>(b?.revisoIds ?? []);
   const [folios, setFolios] = useState(b?.folios ?? 1);
   const sugerenciaInicial = b?.serieId && b?.subserieId ? { serieId: b.serieId, subserieId: b.subserieId } : trdSugeridaMemorando(series, origenInicial.id);
   const [serieId, setSerieId] = useState(sugerenciaInicial?.serieId ?? "");
@@ -153,10 +158,17 @@ export function MemorandoForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [personas, dependenciaDestinoId, dependenciaOrigen.id, remitente.id, nombreDependencia]
   );
+  // Personas que pueden figurar como proyectó / revisó: las de la oficina que envía y, si es un borrador, también
+  // las de la oficina de quien lo proyectó. Nunca quien firma ni el autor del borrador (ya va como «Proyectó»).
+  const autorBorradorId = esBorrador ? remitente.id : modo === "revision" ? borrador?.autor.id ?? null : null;
+  const oficinaAutor = autorBorradorId ? personas.find((p) => p.id === autorBorradorId)?.dependenciaId ?? null : null;
   const colaboradores = useMemo(
-    () => personas.filter((u) => u.dependenciaId === dependenciaOrigen.id && u.id !== remitente.id && (!esBorrador || u.id !== proyectoId)).map((u) => buscable(u, false)),
+    () =>
+      personas
+        .filter((u) => (u.dependenciaId === dependenciaOrigen.id || (oficinaAutor && u.dependenciaId === oficinaAutor)) && u.id !== remitente.id && (!esBorrador || u.id !== autorBorradorId))
+        .map((u) => buscable(u, false)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [personas, dependenciaOrigen.id, remitente.id, esBorrador, proyectoId]
+    [personas, dependenciaOrigen.id, oficinaAutor, remitente.id, esBorrador, autorBorradorId]
   );
   const opcionesDestino: { valor: GrupoMasivoMemorando | ""; etiqueta: string; total: number | null }[] = [
     { valor: "", etiqueta: "Un destinatario (PARA)", total: null },
@@ -169,9 +181,15 @@ export function MemorandoForm({
     setFirmanteId(id);
     const f = firmantes.find((x) => x.id === id);
     if (!f || f.dependenciaId === dependenciaOrigenId) return;
-    // Otra oficina de origen: su TRD, sin «Revisó» de la otra oficina y sin destino en la misma oficina.
+    // Otra oficina de origen: su TRD, sin destino en la misma oficina, y en proyectó / revisó solo quedan
+    // personas de la oficina nueva o de la de quien proyecta.
     setDependenciaOrigenId(f.dependenciaId);
-    setRevisoId("");
+    const sigueValida = (id: string) => {
+      const dep = personas.find((p) => p.id === id)?.dependenciaId;
+      return Boolean(dep && (dep === f.dependenciaId || dep === oficinaAutor));
+    };
+    setProyectoIds((ids) => ids.filter(sigueValida));
+    setRevisoIds((ids) => ids.filter(sigueValida));
     const sugerida = trdSugeridaMemorando(series, f.dependenciaId);
     setSerieId(sugerida?.serieId ?? "");
     setSubserieId(sugerida?.subserieId ?? "");
@@ -215,8 +233,8 @@ export function MemorandoForm({
           dependenciaDestinoId: masivo ? null : dependenciaDestinoId,
           usuarioDestinoId: masivo ? null : usuarioDestinoId,
           destinoMasivo: masivo || null,
-          proyectoId: proyectoId || null,
-          revisoId: revisoId || null,
+          proyectoIds,
+          revisoIds,
           plazoRespuestaDias: masivo ? null : plazo || null,
           respondeAId: respondeA?.id ?? null,
           borradorId: modo === "revision" ? borrador?.id ?? null : null,
@@ -251,7 +269,8 @@ export function MemorandoForm({
       plazoRespuestaDias: plazo || null,
       serieId: serieId || null,
       subserieId: subserieId || null,
-      revisoId: revisoId || null,
+      proyectoIds,
+      revisoIds,
       firmanteId: firmanteId || null,
       folios,
     };
@@ -357,8 +376,8 @@ export function MemorandoForm({
                     value={dependenciaOrigenId}
                     onChange={(e) => {
                       setDependenciaOrigenId(e.target.value);
-                      setProyectoId("");
-                      setRevisoId("");
+                      setProyectoIds([]);
+                      setRevisoIds([]);
                       const sugerida = trdSugeridaMemorando(series, e.target.value);
                       setSerieId(sugerida?.serieId ?? "");
                       setSubserieId(sugerida?.subserieId ?? "");
@@ -506,18 +525,27 @@ export function MemorandoForm({
             numero={3}
             icono={<Users className="h-4 w-4" aria-hidden />}
             titulo="Proyectó y revisó"
-            descripcion={esBorrador ? "Usted queda como «Proyectó». Si otra persona de su oficina revisó el texto, puede indicarla." : "Opcional. Personas de su oficina que aparecen en el cuadro al pie. Si indica alguna, el memorando primero les llega solo a ellas («Por firmar», con aviso en la campana y por correo) y se entrega a los destinatarios automáticamente con la última firma."}
+            descripcion={esBorrador ? "Usted queda como «Proyectó». Puede agregar otras personas que proyectaron o revisaron el texto." : "Opcional. Puede indicar varias personas en cada uno; salen en el cuadro al pie. Si indica alguna, el memorando primero les llega solo a ellas («Por firmar», con aviso en la campana y por correo) y se entrega a los destinatarios automáticamente con la última firma."}
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Proyectó">
-              {esBorrador ? (
-                <input value={remitente.nombre} readOnly disabled className={`${inputCls} bg-stone-50 text-stone-700`} />
-              ) : (
-                <BuscadorPersonaMemorando personas={colaboradores.filter((u) => u.id !== revisoId)} valor={proyectoId} onChange={setProyectoId} placeholder="Buscar quién proyectó…" vacio="No hay más personas en su oficina." />
-              )}
+              <BuscadorVariasPersonas
+                personas={colaboradores.filter((u) => !revisoIds.includes(u.id))}
+                valores={proyectoIds}
+                onChange={setProyectoIds}
+                fijas={esBorrador ? [{ nombre: remitente.nombre, cargo: remitente.cargo }] : []}
+                placeholder="Buscar quién proyectó…"
+                vacio="No hay más personas en su oficina."
+              />
             </Field>
             <Field label="Revisó">
-              <BuscadorPersonaMemorando personas={colaboradores.filter((u) => u.id !== proyectoId)} valor={revisoId} onChange={setRevisoId} placeholder="Buscar quién revisó…" vacio="No hay más personas en su oficina." />
+              <BuscadorVariasPersonas
+                personas={colaboradores.filter((u) => !proyectoIds.includes(u.id))}
+                valores={revisoIds}
+                onChange={setRevisoIds}
+                placeholder="Buscar quién revisó…"
+                vacio="No hay más personas en su oficina."
+              />
             </Field>
           </div>
         </section>
@@ -651,8 +679,13 @@ export function MemorandoForm({
                 de: esBorrador ? (firmanteElegido ? { nombre: firmanteElegido.nombre, cargo: firmanteElegido.cargo } : { nombre: remitenteBorrador, cargo: "" }) : { nombre: remitente.nombre, cargo: remitente.cargo },
                 asunto,
                 cuerpo: contenido,
-                proyecto: persona(porId(proyectoId)),
-                reviso: persona(porId(revisoId)),
+                responsables: filasResponsables(
+                  [
+                    ...(esBorrador ? [{ nombre: remitente.nombre, cargo: remitente.cargo }] : []),
+                    ...proyectoIds.map((id) => persona(porId(id)) ?? (id === borrador?.autor.id ? { nombre: borrador.autor.nombre, cargo: "" } : null)).filter((p): p is PersonaMemorando => Boolean(p)),
+                  ],
+                  revisoIds.map((id) => persona(porId(id))).filter((p): p is PersonaMemorando => Boolean(p))
+                ),
                 oficina: dependenciaOrigen.nombre,
               }}
         />

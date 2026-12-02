@@ -21,7 +21,10 @@ export type DatosBorrador = {
   plazoRespuestaDias: number | null;
   serieId: string | null;
   subserieId: string | null;
-  revisoId: string | null;
+  /** Otras personas que proyectaron con el autor (el autor siempre queda como «Proyectó»). */
+  proyectoIds: string[];
+  /** Quienes revisaron el texto. */
+  revisoIds: string[];
   /** Quien debe revisarlo y firmarlo (jefe, subdirector o coordinador); define la oficina que lo envía. */
   firmanteId: string | null;
   folios: number;
@@ -29,6 +32,9 @@ export type DatosBorrador = {
 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 const id = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 64) : null);
+/** Lista de ids sin repetidos (máximo 10); acepta el campo viejo de una sola persona. */
+const ids = (lista: unknown, unico?: unknown): string[] =>
+  [...new Set((Array.isArray(lista) ? lista : unico ? [unico] : []).map(id).filter((x): x is string => Boolean(x)))].slice(0, 10);
 
 /** Lee y limpia los datos de un borrador (del cuerpo de una petición o de la base). */
 export function leerDatosBorrador(v: unknown): DatosBorrador {
@@ -45,7 +51,8 @@ export function leerDatosBorrador(v: unknown): DatosBorrador {
     plazoRespuestaDias: !masivo && Number.isInteger(plazo) && plazo > 0 ? plazo : null,
     serieId: id(o.serieId),
     subserieId: id(o.subserieId),
-    revisoId: id(o.revisoId),
+    proyectoIds: ids(o.proyectoIds),
+    revisoIds: ids(o.revisoIds, o.revisoId),
     firmanteId: id(o.firmanteId),
     folios: Number.isInteger(folios) && folios > 0 ? Math.min(folios, 9999) : 1,
   };

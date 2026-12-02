@@ -139,3 +139,50 @@ export function BuscadorPersonaMemorando({
     </div>
   );
 }
+
+/**
+ * Varias personas (Proyectó, Revisó): muestra las elegidas, cada una con su botón para quitarla, y un
+ * buscador para agregar otra. `fijas` son nombres que siempre van primero y no se pueden quitar.
+ */
+export function BuscadorVariasPersonas({
+  personas,
+  valores,
+  onChange,
+  fijas = [],
+  placeholder,
+  vacio,
+  max = 10,
+}: {
+  personas: PersonaBuscable[];
+  valores: string[];
+  onChange: (ids: string[]) => void;
+  fijas?: { nombre: string; cargo?: string }[];
+  placeholder?: string;
+  vacio?: string;
+  max?: number;
+}) {
+  const porId = new Map(personas.map((p) => [p.id, p]));
+  const disponibles = personas.filter((p) => !valores.includes(p.id));
+  return (
+    <div className="space-y-1.5">
+      {fijas.map((f, i) => (
+        <div key={`fija-${i}`} className="rounded-md border border-stone-200 bg-stone-50 px-3 py-1.5 text-sm">
+          <span className="block truncate font-medium text-stone-800">{f.nombre}</span>
+          {f.cargo && <span className="block truncate text-[11px] text-stone-500">{f.cargo}</span>}
+        </div>
+      ))}
+      {valores.map((id) => (
+        <BuscadorPersonaMemorando key={id} personas={porId.has(id) ? [porId.get(id)!] : []} valor={id} onChange={() => onChange(valores.filter((v) => v !== id))} />
+      ))}
+      {valores.length < max && (
+        <BuscadorPersonaMemorando
+          personas={disponibles}
+          valor=""
+          onChange={(id) => id && onChange([...valores, id])}
+          placeholder={valores.length + fijas.length > 0 ? "Agregar otra persona…" : placeholder}
+          vacio={vacio}
+        />
+      )}
+    </div>
+  );
+}
