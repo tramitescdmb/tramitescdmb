@@ -24,14 +24,15 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
   {
     clave: "secop",
     nombre: "Sincronización con SECOP II",
-    descripcion: "Actualiza el espejo de solo lectura de los procesos y contratos de la CDMB en SECOP II.",
+    descripcion:
+      "GECON (aparte del SIC): actualiza el espejo de solo lectura de SECOP II, vincula contratistas y supervisores con su cuenta (por documento y por directorio activo), copia los datos de la ficha a sus contratistas y envía el resumen de alertas de GECON por correo.",
     horario: "Todos los días, 3:00 a. m.",
   },
   {
     clave: "directorio",
     nombre: "Sincronización con el directorio activo",
     descripcion:
-      "Consulta por cédula solo los contratistas de GECON sin usuario y las cuentas temporales: cuando ya tienen credenciales en el dominio, se crea o actualiza su usuario con los datos del directorio, se vincula al contratista y ambos quedan con su usuario de red.",
+      "Consulta por cédula las cuentas temporales del SIC: cuando ya tienen credenciales en el dominio, su usuario pasa al directorio activo con sus datos. Los contratistas de GECON se cruzan desde GECON.",
     horario: "Todos los días, 3:30 a. m.",
     rutaManual: "/api/usuarios/directorio/sincronizar",
   },
@@ -55,7 +56,7 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     clave: "alertas-correo",
     nombre: "Alertas de vencimiento por correo",
     descripcion:
-      "Envía a cada persona un solo correo con sus alertas nuevas (PQRSD, memorandos, pasos de flujo, informes de contratos y firmas sin atender), según la matriz de notificaciones. Cada alerta se envía una vez por umbral.",
+      "Envía a cada persona un solo correo con sus alertas nuevas (PQRSD, memorandos, pasos de flujo y firmas sin atender; GECON envía su propio resumen), según la matriz de notificaciones. Cada alerta se envía una vez por umbral.",
     horario: "Todos los días, 7:30 a. m.",
     rutaManual: "/api/correo/alertas",
   },

@@ -10,7 +10,7 @@ import type { ModuloFirma } from "@/lib/jerarquia-firma";
  * falta que otra persona (cuyo turno ya llegó) firme. Se muestra hasta que esa persona firme.
  */
 export async function AdvertenciaFirmasEnEspera({ usuarioId, modulo, memorandos }: { usuarioId: string; modulo: ModuloFirma; memorandos?: boolean }) {
-  const todas = await listarFirmasEnEspera(usuarioId).catch(() => []);
+  const todas = await listarFirmasEnEspera(usuarioId, { ambito: modulo === "GECON" ? "GECON" : "SIC" }).catch(() => []);
   const lista = todas.filter((f) => f.modulo === modulo && (memorandos === undefined || f.ruta.startsWith("/memorandos/") === memorandos));
   if (lista.length === 0) return null;
   return (

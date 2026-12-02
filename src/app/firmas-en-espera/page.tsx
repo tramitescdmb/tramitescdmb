@@ -7,7 +7,7 @@ import { formatearFechaHora } from "@/lib/fecha";
 import { CabeceraTablero } from "@/components/tablero";
 import { BotonRecordarFirma } from "@/components/BotonRecordarFirma";
 
-const MODULO: Record<string, string> = { TRAMITES: "Trámites", GECON: "GECON", SGDEA: "SGDEA / Memorandos" };
+const MODULO: Record<string, string> = { TRAMITES: "Trámites", SGDEA: "SGDEA / Memorandos" };
 const USTED: Record<string, string> = { solicito: "Usted solicitó la firma", firmo: "Usted ya firmó", ambos: "Usted solicitó la firma y ya firmó" };
 
 export const metadata = { title: "Firmas en espera" };
