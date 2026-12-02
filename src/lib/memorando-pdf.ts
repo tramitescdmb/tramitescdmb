@@ -6,7 +6,7 @@ import type { DatosDocumentoMemorando, FirmaMemorandoDoc } from "@/components/me
 /**
  * PDF del memorando con texto vectorial (no una foto de la pantalla): se lee nítido a cualquier zoom,
  * se puede seleccionar y buscar, y pesa poco. Sigue el modelo ADEI – 054 /2026: hoja carta, sin
- * encabezado de logo ni nombre de la entidad, MEMORANDO centrado, número, ciudad y fecha, PARA / DE,
+ * encabezado de logo ni nombre de la entidad, MEMORANDO centrado, número, ciudad y fecha, DE / PARA,
  * asunto, cuerpo (párrafos justificados, negrillas y tablas), recuadro de firma con sus metadatos,
  * cuadro Proyectó / Revisó / Oficina responsable y los datos del documento para verificarlo.
  */
@@ -328,7 +328,7 @@ export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string, 
   l.parrafo(seg(`${d.ciudad}, ${d.fecha}`));
   l.espacio(26);
 
-  // PARA y DE llevan además el nombre completo de la oficina (destino / origen), debajo del cargo.
+  // DE y PARA (en ese orden) llevan además el nombre completo de la oficina (origen / destino), debajo del cargo.
   const persona = (etiqueta: string, p: DatosDocumentoMemorando["para"], mayusculas: boolean, oficina?: string | null) => {
     const nombre = p ? (mayusculas ? p.nombre.toUpperCase() : p.nombre) : "—";
     const lineas = [p?.cargo, oficina !== p?.nombre ? oficina : null].filter((t): t is string => Boolean(t));
@@ -339,9 +339,9 @@ export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string, 
     l.parrafo(seg(nombre, true), { x: IZQ + SANGRIA, ancho: UTIL - SANGRIA });
     for (const t of lineas) l.parrafo(seg(t), { x: IZQ + SANGRIA, ancho: UTIL - SANGRIA });
   };
-  persona("PARA:", d.para, true, d.oficinaPara);
-  l.espacio(12);
   persona("DE:", d.de, false, d.oficina);
+  l.espacio(12);
+  persona("PARA:", d.para, true, d.oficinaPara);
   l.espacio(22);
 
   {

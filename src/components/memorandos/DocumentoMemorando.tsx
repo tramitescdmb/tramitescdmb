@@ -118,7 +118,7 @@ function Destinatario({ etiqueta, p, mayusculas, oficina }: { etiqueta: string; 
 
 /**
  * Memorando institucional con el formato del modelo ADEI – 054 /2026 (sin encabezado de logo ni nombre
- * de la entidad): número, ciudad y fecha, PARA / DE, asunto, cuerpo, firma con sus metadatos y cuadro de
+ * de la entidad): número, ciudad y fecha, DE / PARA, asunto, cuerpo, firma con sus metadatos y cuadro de
  * responsables. Sirve para la vista previa del formulario y la ficha del memorando; el PDF se arma
  * aparte, con texto vectorial, a partir de los mismos datos (memorando-pdf.ts).
  */
@@ -136,8 +136,8 @@ export function DocumentoMemorando({ d, id }: { d: DatosDocumentoMemorando; id?:
         </div>
 
         <div className="space-y-3 pt-2">
-          <Destinatario etiqueta="PARA:" p={d.para} mayusculas oficina={d.oficinaPara} />
           <Destinatario etiqueta="DE:" p={d.de} oficina={d.oficina} />
+          <Destinatario etiqueta="PARA:" p={d.para} mayusculas oficina={d.oficinaPara} />
         </div>
 
         <div className="grid grid-cols-[5.5rem_1fr] gap-x-2 pt-2">
