@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Search, RefreshCw, FileCheck2, Footprints } from "lucide-react";
+import { Search, RefreshCw, FileCheck2 } from "lucide-react";
 import { getHistoricoListado, getHistoricoOpcionesFiltro, getUltimaSincronizacion, type FiltrosHistorico } from "@/lib/sinca-data";
 import { sincaConfigurado } from "@/lib/sinca";
 import { resolverPeriodo, type FiltrosPeriodo } from "@/lib/periodo-dashboard";
@@ -34,7 +34,7 @@ export default async function HistoricoSolicitudesPage({
 
   const filtros = await searchParams;
   const { rango, etiqueta: etiquetaPeriodo } = resolverPeriodo(filtros);
-  const [{ filas, total, totalConVisita, page, totalPaginas, porPagina, vista }, opciones, ultimaSync] = await Promise.all([
+  const [{ filas, total, page, totalPaginas, porPagina, vista }, opciones, ultimaSync] = await Promise.all([
     getHistoricoListado(filtros, rango),
     getHistoricoOpcionesFiltro(),
     getUltimaSincronizacion(),
@@ -48,14 +48,6 @@ export default async function HistoricoSolicitudesPage({
     if (p > 1) params.set("page", String(p));
     const qs = params.toString();
     return qs ? `/historico/solicitudes?${qs}` : "/historico/solicitudes";
-  };
-  const hrefFiltroVisita = () => {
-    const params = new URLSearchParams();
-    for (const [k, v] of Object.entries(filtros)) {
-      if (k !== "page" && k !== "visita" && typeof v === "string" && v) params.set(k, v);
-    }
-    params.set("visita", "con");
-    return `/historico/solicitudes?${params.toString()}`;
   };
   const hrefDescarga = () => {
     const params = new URLSearchParams();
@@ -81,7 +73,6 @@ export default async function HistoricoSolicitudesPage({
   if (filtros.coordenadas === "sin") clausulasFiltro.push("sin coordenadas");
   if (filtros.visita === "con") clausulasFiltro.push("con coordenadas de visita");
   if (filtros.visita === "sin") clausulasFiltro.push("sin coordenadas de visita");
-  const fmt = (n: number) => n.toLocaleString("es-CO");
   const detalleFiltro = clausulasFiltro.join(" ");
 
   return (
@@ -180,20 +171,6 @@ export default async function HistoricoSolicitudesPage({
       </form>
 
       <ResumenResultados total={total} detalle={detalleFiltro} />
-      <p className="flex items-center gap-1.5 px-1 text-sm text-graphite-600">
-        <Footprints className="h-4 w-4 flex-none text-cdmb-600" aria-hidden />
-        <span>
-          <span className="font-semibold text-graphite-800">{fmt(totalConVisita)}</span> de {fmt(total)}{" "}
-          {total === 1 ? "solicitud tiene" : "solicitudes tienen"} coordenadas de visita
-          {total > 0 && ` (${((totalConVisita / total) * 100).toLocaleString("es-CO", { maximumFractionDigits: 1 })} %)`}.
-          <span className="text-graphite-400"> Cuenta la última visita técnica de cada solicitud; es distinto de las coordenadas de la solicitud.</span>
-        </span>
-        {filtros.visita !== "con" && totalConVisita > 0 && (
-          <Link href={hrefFiltroVisita()} className="ml-1 text-cdmb-700 hover:underline">
-            Ver solo esas
-          </Link>
-        )}
-      </p>
 
       <div className="overflow-hidden rounded-2xl border border-graphite-100 bg-white shadow-soft">
         <div className="overflow-x-auto">
