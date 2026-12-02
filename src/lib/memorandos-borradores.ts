@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { esContratistaPersona, oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/contrato-vigente";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { esGrupoMasivo, type GrupoMasivoMemorando } from "@/lib/memorandos-formato";
-import { idsConPermisoMemorandos, PERMISO_ENVIAR_MEMORANDOS, tieneCargoDeMemorandos, type ContextoMemorandos } from "@/lib/memorandos";
+import { idsConPermisoMemorandos, PERMISO_ENVIAR_MEMORANDOS, PERMISO_SOLO_BORRADORES, tieneCargoDeMemorandos, type ContextoMemorandos } from "@/lib/memorandos";
 
 /**
  * Borradores de memorando: cualquier persona de una oficina (funcionario o contratista, sin importar su
@@ -59,11 +59,14 @@ export const ETIQUETA_ESTADO_BORRADOR: Record<EstadoBorradorMemorando, string> =
   DESCARTADO: "Descartado",
 };
 
-/** Oficina en la que una persona proyecta borradores: la de su ficha (planta) o la de su contrato vigente (contratista). */
+/**
+ * Oficina en la que una persona proyecta borradores: la de su ficha (planta) o la de su contrato vigente
+ * (contratista). Un contratista sin contrato vigente registrado en GECON usa la oficina de su ficha.
+ */
 export async function oficinaParaBorradores(usuarioId: string): Promise<string | null> {
   const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { ...selectOficina(), activo: true } });
   if (!u?.activo) return null;
-  return oficinaDeUsuario(u);
+  return oficinaDeUsuario(u) ?? u.dependenciaId;
 }
 
 /** Puede revisar, devolver y firmar los borradores de una oficina: quien envía memorandos desde ella. */
@@ -95,7 +98,7 @@ export async function contarBorradores(usuarioId: string, ctx: Pick<ContextoMemo
 }
 
 export const TEXTO_SIN_OFICINA_BORRADOR =
-  "Para proyectar un memorando debe estar asignado(a) a una oficina: los funcionarios, en su ficha de usuario; los contratistas, por su contrato vigente. Pida al administrador del sistema que lo revise.";
+  "Para proyectar un memorando debe tener una oficina asignada en su ficha de usuario o en su contrato vigente. Pida al administrador del sistema que lo revise.";
 
 /** Borrador que quien firma puede abrir para revisar, o null. */
 export async function borradorParaRevisar(id: string, ctx: Pick<ContextoMemorandos, "firmante" | "dependenciaId" | "origenLibre">) {
@@ -120,7 +123,7 @@ export async function firmantesParaBorrador(autorId: string, oficinaAutor: strin
   if (!oficina) return [];
   const hijas = await db.dependencia.findMany({ where: { parentId: oficina.id, activo: true }, select: { id: true } });
   const orden = [oficina.id, ...(oficina.parentId ? [oficina.parentId] : []), ...hijas.map((h) => h.id)];
-  const [deps, usuarios, porPerfil] = await Promise.all([
+  const [deps, usuarios, porPerfil, soloBorradores] = await Promise.all([
     db.dependencia.findMany({ where: { id: { in: orden }, activo: true }, select: { id: true, nombre: true } }),
     db.usuario.findMany({
       where: { AND: [{ activo: true, id: { not: autorId } }, whereUsuariosConOficina()] },
@@ -128,13 +131,14 @@ export async function firmantesParaBorrador(autorId: string, oficinaAutor: strin
       orderBy: { nombre: "asc" },
     }),
     idsConPermisoMemorandos(PERMISO_ENVIAR_MEMORANDOS),
+    idsConPermisoMemorandos(PERMISO_SOLO_BORRADORES),
   ]);
   const nombreDep = new Map(deps.map((d) => [d.id, d.nombre]));
   const lista: FirmanteBorrador[] = [];
   for (const u of usuarios) {
     const dep = oficinaDeUsuario(u);
     if (!dep || !nombreDep.has(dep)) continue;
-    const firma = tieneCargoDeMemorandos(u) || (porPerfil.has(u.id) && !esContratistaPersona(u));
+    const firma = !soloBorradores.has(u.id) && (tieneCargoDeMemorandos(u) || (porPerfil.has(u.id) && !esContratistaPersona(u)));
     if (!firma) continue;
     lista.push({ id: u.id, nombre: u.nombre, cargo: cargoDelFirmante(u, "SGDEA"), dependenciaId: dep, dependenciaNombre: nombreDep.get(dep)!, propia: dep === oficina.id });
   }

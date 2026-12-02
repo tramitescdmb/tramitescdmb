@@ -108,12 +108,14 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
     };
   });
   let yo = personas.find((p) => p.id === session.userId);
-  if (!yo && ctx.origenLibre) {
+  // Quien proyecta un borrador sin salir en la lista de personas con oficina (p. ej. un contratista sin
+  // contrato vigente en GECON, que usa la oficina de su ficha) también puede escribirlo.
+  if (!yo && (ctx.origenLibre || modo === "borrador")) {
     const u = await db.usuario.findUnique({
       where: { id: session.userId },
       select: { nombre: true, denominacionEmpleo: true, denominacionComplemento: true, denominacionEncargo: true, sexo: true, rolesContratacion: true },
     });
-    if (u) yo = { id: session.userId, nombre: u.nombre, cargo: cargoDelFirmante(u, "SGDEA"), dependenciaId: null, dirige: false, recibe: false };
+    if (u) yo = { id: session.userId, nombre: u.nombre, cargo: cargoDelFirmante(u, "SGDEA"), dependenciaId: modo === "borrador" ? oficinaBorrador : null, dirige: false, recibe: false };
   }
   const origen = oficinaBorrador
     ? dependencias.find((d) => d.id === oficinaBorrador)

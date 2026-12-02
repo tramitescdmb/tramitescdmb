@@ -41,6 +41,15 @@ describe("quién envía memorandos", () => {
     expect(puedeEnviarMemorando(permisos({ correspondencia: "OPERADOR_VENTANILLA" }), cargo(null), true)).toBe(false);
   });
 
+  it("el rol «Memorandos — solo borradores» quita el envío, aunque el cargo o otro rol lo den; no aplica al administrador", () => {
+    const solo = new Map([["memorandos.borradores", new Set(["CREAR"])]]);
+    expect(puedeEnviarMemorando(permisos({ matriz: solo }), cargo("JEFE_OFICINA"), true)).toBe(false);
+    const ambos = new Map([...solo, ["memorandos.enviar", new Set(["CREAR"])]]);
+    expect(puedeEnviarMemorando(permisos({ matriz: ambos }), cargo("PROFESIONAL_ESPECIALIZADO"), true)).toBe(false);
+    expect(puedeEnviarMemorando(permisos({ matriz: solo, esAdmin: true }), cargo(null), true)).toBe(true);
+    expect(accedeMemorandos(permisos({ matriz: solo }), true)).toBe(true);
+  });
+
   it("sin dependencia o con el módulo oculto no se envía", () => {
     expect(puedeEnviarMemorando(permisos({ dependenciaId: null }), cargo("JEFE_OFICINA"), true)).toBe(false);
     expect(puedeEnviarMemorando(permisos(), cargo("JEFE_OFICINA"), false)).toBe(false);

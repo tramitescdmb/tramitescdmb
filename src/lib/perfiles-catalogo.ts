@@ -201,6 +201,14 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     alcance: "Aparece en la lista «Destinatario (PARA)» de su oficina. Los masivos y lo que le asigne su jefe le llegan igual sin este permiso.",
     porCargo: "Sin este permiso también reciben, por su cargo en la ficha, los mismos cargos que envían.",
   },
+  {
+    clave: "memorandos.borradores",
+    modulo: "MEMORANDOS",
+    nombre: "Solo proyectar borradores (no envía)",
+    acciones: ["CREAR"],
+    etiquetas: { CREAR: "Solo borradores" },
+    alcance: "Proyecta borradores y los pasa a revisión de quien firma en su oficina; ve su bandeja. No firma ni envía memorandos, aunque su cargo o otro rol se lo permita.",
+  },
 
   {
     clave: "firmas.firmar",
