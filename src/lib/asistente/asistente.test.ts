@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { anonimizar, normalizar, raiz, tokens } from "@/lib/asistente/texto";
-import { responder } from "@/lib/asistente/buscador";
+import { guiaEnAmbito, relacionadasDe, responder } from "@/lib/asistente/buscador";
+import { DATOS_DE_MODULO } from "@/lib/asistente/consulta";
 import { GUIAS, moduloDeRuta, NOMBRE_MODULO, SUGERENCIAS_POR_MODULO, type ModuloAyuda } from "@/lib/asistente/guias";
 import { prepararEntrada } from "@/lib/asistente/registro";
 
 const todo = () => true;
 const guiaDe = (pregunta: string, puede: (m: ModuloAyuda) => boolean = todo, moduloActual?: ModuloAyuda) => {
-  const r = responder(pregunta, { puede, moduloActual });
+  const r = responder(pregunta, { puede, tiene: todo, moduloActual });
   return r.tipo === "guia" ? r.guia.id : r.tipo;
 };
+const moduloDe = (id: string) => GUIAS.find((g) => g.id === id)!.modulo;
 
 describe("texto", () => {
   it("normaliza tildes, signos y mayúsculas", () => {
@@ -57,8 +59,9 @@ describe("responde en lenguaje natural", () => {
     ["la firma electrónica es válida legalmente", "firma-electronica-validez"],
     ["qué datos puedes buscar", "buscar-datos-asistente"],
   ];
+  // Cada pregunta se hace desde el módulo de la guía esperada (las generales, desde el inicio).
   it.each(casos)("«%s» → %s", (pregunta, esperada) => {
-    expect(guiaDe(pregunta)).toBe(esperada);
+    expect(guiaDe(pregunta, todo, moduloDe(esperada))).toBe(esperada);
   });
 
   it("charla: saludo, agradecimiento y quién es", () => {
@@ -74,28 +77,80 @@ describe("responde en lenguaje natural", () => {
   });
 
   it("pregunta «¿se refiere a…?» cuando hay varias opciones", () => {
-    const r = responder("borrador", { puede: todo });
+    const r = responder("borrador", { puede: todo, tiene: todo, moduloActual: "MEMORANDOS" });
     expect(r.tipo).toBe("aclarar");
     if (r.tipo === "aclarar") expect(r.opciones.length).toBeGreaterThan(1);
   });
 
   it("entiende un seguimiento corto con la pregunta anterior", () => {
-    const r = responder("¿y para responderlo?", { puede: todo, anterior: "cómo hago un memorando" });
+    const r = responder("¿y para responderlo?", { puede: todo, moduloActual: "MEMORANDOS", anterior: "cómo hago un memorando" });
     expect(r.tipo === "guia" && r.guia.id).toBe("memorando-responder");
   });
 
   it("no muestra pasos de un módulo que la persona no tiene", () => {
-    const r = responder("como creo un contrato en gecon", { puede: (m) => m !== "GECON" });
-    expect(r.tipo).toBe("guia");
-    if (r.tipo === "guia") {
-      expect(r.sinAcceso).toBe(true);
-      expect(r.relacionadas).toEqual([]);
+    for (const donde of ["GENERAL", "TRAMITES"] as ModuloAyuda[]) {
+      const r = responder("como creo un contrato en gecon", { puede: (m) => m !== "GECON", tiene: todo, moduloActual: donde });
+      expect(r.tipo === "guia" && r.guia.modulo === "GECON").toBe(false);
+      expect(r.tipo).not.toBe("otro-modulo");
     }
   });
+});
 
-  it("prefiere la guía del módulo donde está la persona", () => {
+describe("solo el módulo donde está la persona", () => {
+  it("en el inicio no responde con guías de un módulo: indica a cuál ir", () => {
+    const r = responder("como creo un contrato en gecon", { puede: todo, tiene: todo, moduloActual: "GENERAL" });
+    expect(r.tipo).toBe("otro-modulo");
+    if (r.tipo === "otro-modulo") expect(r.modulo).toBe("GECON");
+  });
+
+  it("desde otro módulo tampoco muestra pasos ajenos", () => {
+    const r = responder("como creo un contrato en gecon", { puede: todo, tiene: todo, moduloActual: "TRAMITES" });
+    expect(r.tipo).toBe("otro-modulo");
+    expect(guiaDe("como radico una carta que llego", todo, "MEMORANDOS")).toBe("otro-modulo");
+  });
+
+  it("al cambiar de módulo responde sobre ese módulo", () => {
     expect(guiaDe("donde esta el buzon de firmas", todo, "GECON")).toBe("gecon-firmar");
     expect(guiaDe("donde esta el buzon de firmas", todo, "SGDEA")).toBe("sgdea-firmas");
+  });
+
+  it("ninguna respuesta trae guías, opciones ni relacionadas de otro módulo", () => {
+    const modulos = Object.keys(NOMBRE_MODULO) as ModuloAyuda[];
+    const preguntas = [...GUIAS.flatMap((g) => g.preguntas.slice(0, 2)), "borrador", "firmar", "buscar", "expediente", "informe"];
+    for (const m of modulos)
+      for (const q of preguntas) {
+        const r = responder(q, { puede: todo, tiene: todo, moduloActual: m });
+        const guias = r.tipo === "guia" ? [r.guia, ...r.relacionadas] : r.tipo === "aclarar" ? r.opciones : r.tipo === "sin-respuesta" ? r.opciones : [];
+        for (const g of guias) expect(guiaEnAmbito(g, m), `${m}: «${q}» → ${g.id}`).toBe(true);
+      }
+  });
+
+  it("si la persona no tiene el módulo donde está, solo ayuda general", () => {
+    const r = responder("como creo un contrato", { puede: (m) => m !== "GECON", tiene: todo, moduloActual: "GECON" });
+    expect(r.tipo === "guia" && r.guia.modulo === "GECON").toBe(false);
+  });
+
+  it("solo busca datos dentro de un módulo con datos", () => {
+    expect(DATOS_DE_MODULO.GENERAL).toEqual([]);
+    expect(DATOS_DE_MODULO.ADMIN).toEqual([]);
+    expect(DATOS_DE_MODULO.GECON).toEqual(["GECON", "CONTRATISTAS"]);
+    expect(DATOS_DE_MODULO.TRAMITES).toEqual(["TRAMITES", "SOLICITANTES"]);
+  });
+});
+
+describe("según el rol", () => {
+  const nada = () => false;
+  it("no muestra los pasos de una acción que su rol no hace", () => {
+    const r = responder("convertir solicitud vital", { puede: todo, tiene: nada, moduloActual: "VITAL" });
+    expect(r.tipo === "guia" && r.guia.id === "vital-convertir" ? r.sinAcceso : true).toBe(true);
+    const ok = responder("convertir solicitud vital", { puede: todo, tiene: (c) => c === "VITAL_CONVERTIR", moduloActual: "VITAL" });
+    expect(ok.tipo === "guia" && ok.guia.id === "vital-convertir" && !ok.sinAcceso).toBe(true);
+  });
+
+  it("no ofrece como opción ni relacionada una guía de otro rol", () => {
+    for (const g of GUIAS) for (const r of relacionadasDe(g, g.modulo, { puede: todo, tiene: nada })) expect(r.requiere, `${g.id} → ${r.id}`).toBeUndefined();
+    const r = responder("expedientes", { puede: todo, tiene: nada, moduloActual: "TRAMITES" });
+    if (r.tipo === "aclarar" || r.tipo === "sin-respuesta") for (const g of r.opciones) expect(g.requiere).toBeUndefined();
   });
 });
 
@@ -114,7 +169,7 @@ describe("base de guías", () => {
   });
   it("las sugerencias de cada módulo tienen respuesta", () => {
     for (const [m, sug] of Object.entries(SUGERENCIAS_POR_MODULO) as [ModuloAyuda, string[]][])
-      for (const s of sug) expect(responder(s, { puede: todo, moduloActual: m }).tipo, `${m}: ${s}`).not.toBe("sin-respuesta");
+      for (const s of sug) expect(responder(s, { puede: todo, tiene: todo, moduloActual: m }).tipo, `${m}: ${s}`).toMatch(/^(guia|aclarar)$/);
   });
   it("ubica el módulo por la ruta", () => {
     expect(moduloDeRuta("/memorandos/nuevo")).toBe("MEMORANDOS");

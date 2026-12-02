@@ -8,7 +8,9 @@
  * Campos:
  * - preguntas: formas en que la gente lo pregunta (cuantas más y más coloquiales, mejor responde).
  * - claves: palabras sueltas relacionadas (siglas, nombres de pantallas, botones).
- * - modulo: qué módulo debe tener habilitado la persona para ver los pasos y los enlaces.
+ * - modulo: módulo de la guía. Solo se muestra dentro de ese módulo (las GENERAL, en todos) y si la
+ *   persona lo tiene habilitado.
+ * - requiere: acción que solo hacen ciertos roles; sin ella, el asistente no muestra los pasos.
  */
 
 export type ModuloAyuda =
@@ -21,6 +23,18 @@ export type ModuloAyuda =
   | "MEMORANDOS"
   | "NEGOCIOS_VERDES"
   | "ADMIN";
+
+/** Acciones que solo hacen ciertos roles (se calculan en el servidor con los permisos de la persona). */
+export type Capacidad =
+  | "TRAMITES_PLANEAR"
+  | "TRAMITES_FORMATOS_VISITA"
+  | "VITAL_CONVERTIR"
+  | "SGDEA_RADICAR"
+  | "SGDEA_ARCHIVO"
+  | "MEMORANDOS_ENVIAR"
+  | "GECON_CREAR"
+  | "GECON_TABLERO"
+  | "GECON_CATALOGO";
 
 export type EnlaceGuia = { texto: string; href: string; modulo?: ModuloAyuda };
 
@@ -35,6 +49,7 @@ export type Guia = {
   nota?: string;
   enlaces?: EnlaceGuia[];
   relacionadas?: string[];
+  requiere?: Capacidad;
 };
 
 export const NOMBRE_MODULO: Record<ModuloAyuda, string> = {
@@ -423,6 +438,7 @@ export const GUIAS: Guia[] = [
   {
     id: "memorando-masivo",
     modulo: "MEMORANDOS",
+    requiere: "MEMORANDOS_ENVIAR",
     titulo: "Enviar un memorando a todos",
     preguntas: [
       "enviar un memorando a todos los funcionarios",
@@ -517,6 +533,7 @@ export const GUIAS: Guia[] = [
   {
     id: "tramite-asignar",
     modulo: "TRAMITES",
+    requiere: "TRAMITES_PLANEAR",
     titulo: "Asignar o reasignar un expediente",
     preguntas: [
       "cómo asigno un expediente",
@@ -608,6 +625,7 @@ export const GUIAS: Guia[] = [
   {
     id: "visita-programar",
     modulo: "TRAMITES",
+    requiere: "TRAMITES_PLANEAR",
     titulo: "Programar una visita técnica",
     preguntas: [
       "cómo programo una visita",
@@ -755,6 +773,7 @@ export const GUIAS: Guia[] = [
   {
     id: "formatos-visita",
     modulo: "TRAMITES",
+    requiere: "TRAMITES_FORMATOS_VISITA",
     titulo: "Diseñar formatos de visita",
     preguntas: [
       "cómo creo un formato de visita",
@@ -855,6 +874,7 @@ export const GUIAS: Guia[] = [
   {
     id: "vital-convertir",
     modulo: "VITAL",
+    requiere: "VITAL_CONVERTIR",
     titulo: "Convertir una solicitud de VITAL en trámite",
     preguntas: [
       "cómo paso una solicitud de VITAL a trámite",
@@ -923,6 +943,7 @@ export const GUIAS: Guia[] = [
   {
     id: "sgdea-radicar-recibida",
     modulo: "SGDEA",
+    requiere: "SGDEA_RADICAR",
     titulo: "Radicar correspondencia recibida",
     preguntas: [
       "cómo radico una carta que llegó",
@@ -1010,6 +1031,7 @@ export const GUIAS: Guia[] = [
   {
     id: "gecon-nuevo-expediente",
     modulo: "GECON",
+    requiere: "GECON_CREAR",
     titulo: "Crear un expediente contractual",
     preguntas: [
       "cómo creo un contrato en GECON",
@@ -1156,6 +1178,7 @@ export const GUIAS: Guia[] = [
   {
     id: "gecon-tablero",
     modulo: "GECON",
+    requiere: "GECON_TABLERO",
     titulo: "Tablero de contratos y recursos",
     preguntas: ["cuánto se ha pagado de los contratos", "indicadores de contratación", "contratos que terminan pronto", "tablero de contratos"],
     claves: ["tablero", "indicadores", "recursos", "pagado", "ejecucion", "terminan", "panel"],
@@ -1271,7 +1294,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["buscar", "datos", "cedula", "nit", "nombre", "chat", "asistente", "encontrar"],
     respuesta:
-      "Además de explicar, le busco datos. Escríbame el número de cédula, NIT, expediente, contrato o radicado, o pídamelo con el nombre, por ejemplo «busca los contratos de María Gómez» o «trámites de 1098765432». Le muestro lo que encuentre en Trámites, solicitantes, GECON, SGDEA, Memorandos, SINCA 1.0 y VITAL, siempre solo lo que su usuario tiene permiso de ver, con el enlace a la ficha.",
+      "Además de explicar, le busco datos del módulo donde está: en Trámites, expedientes y solicitantes; en GECON, contratos y contratistas; en SGDEA, radicados; en Memorandos, memorandos; en SINCA 1.0 y en VITAL, sus solicitudes. Entre al módulo y escríbame la cédula, el NIT, el número o el nombre, por ejemplo «1098765432» o «busca a María Gómez». Solo le muestro lo que su usuario tiene permiso de ver.",
     nota: "Los números de documento se muestran ocultos salvo los últimos 4 dígitos, y cada búsqueda queda en la auditoría.",
   },
   {
@@ -1408,6 +1431,7 @@ export const GUIAS: Guia[] = [
   {
     id: "sgdea-prestamo-disposicion",
     modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
     titulo: "Préstamo y disposición final de expedientes",
     preguntas: ["prestar un expediente", "devolver un expediente prestado", "eliminar documentos que cumplieron su tiempo", "transferencia documental"],
     claves: ["prestamo", "prestar", "devolver", "disposicion", "transferencia", "eliminacion", "retencion"],
@@ -1488,6 +1512,7 @@ export const GUIAS: Guia[] = [
   {
     id: "gecon-catalogo-cuantias",
     modulo: "GECON",
+    requiere: "GECON_CATALOGO",
     titulo: "Catálogo de requisitos y topes de cuantía",
     preguntas: ["qué documentos pide cada modalidad", "catálogo de requisitos", "topes de cuantía", "menor cuantía del año"],
     claves: ["catalogo", "requisitos", "cuantia", "topes", "minima", "menor", "modalidad"],
@@ -1558,7 +1583,7 @@ export const GUIAS: Guia[] = [
 
 /** Sugerencias iniciales según el módulo donde está la persona. */
 export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
-  GENERAL: ["¿Qué tengo pendiente?", "¿Cómo firmo un documento?", "¿Cómo hago un memorando?", "¿Qué datos puedes buscar?"],
+  GENERAL: ["¿Qué tengo pendiente?", "¿Qué son las firmas en espera?", "¿Cómo cambio mi contraseña?", "¿Qué datos puedes buscar?"],
   MEMORANDOS: ["¿Cómo hago un memorando?", "¿Cómo proyecto un borrador?", "¿Cómo respondo un memorando?", "¿Por qué no se entregó mi memorando?"],
   TRAMITES: ["¿Cómo radico un trámite?", "¿Cómo programo una visita?", "¿Cómo avanzo un paso?", "¿Cómo uso el visor?"],
   VITAL: ["¿Cómo convierto una solicitud en trámite?", "¿Dónde veo los anexos?"],
@@ -1567,6 +1592,19 @@ export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
   GECON: ["¿Cómo creo un contrato?", "¿Cómo subo mi informe mensual?", "¿Cómo asigno firmantes?", "¿Cómo enlazo con SECOP?"],
   NEGOCIOS_VERDES: ["¿Cómo registro un negocio verde?"],
   ADMIN: ["¿Cómo creo un usuario?", "¿Cómo oculto un módulo?", "¿Qué preguntan los usuarios?"],
+};
+
+/** Pantalla de entrada de cada módulo (la misma del menú lateral). */
+export const INICIO_MODULO: Record<ModuloAyuda, string> = {
+  GENERAL: "/",
+  TRAMITES: "/tramites-ambientales",
+  VITAL: "/vital",
+  SINCA: "/historico/solicitudes",
+  SGDEA: "/correspondencia/panel",
+  GECON: "/contratacion/panel",
+  MEMORANDOS: "/memorandos",
+  NEGOCIOS_VERDES: "/negocios-verdes/admin",
+  ADMIN: "/admin",
 };
 
 /** Módulo de ayuda que corresponde a la ruta donde está la persona. */
