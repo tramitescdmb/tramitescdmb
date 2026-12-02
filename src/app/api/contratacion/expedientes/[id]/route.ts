@@ -27,7 +27,8 @@ import {
 import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { anioColombia } from "@/lib/fecha";
 import { subserieDeModalidad } from "@/lib/trd-clasificacion";
-import { MENSAJE_EXPEDIENTE_CERRADO, contratoCerrado, sincronizarArchivoContrato } from "@/lib/archivo-central";
+import { MENSAJE_EXPEDIENTE_CERRADO } from "@/lib/archivo-central";
+import { contratoCerrado } from "@/lib/contratacion-cierre";
 
 const MODALIDADES_VALIDAS = new Set(Object.keys(ETIQUETA_MODALIDAD));
 
@@ -264,7 +265,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (codigoNuevo && codigoNuevo !== codigoAnterior) {
       await registrarEventoContratacion(id, "DATOS_CONTRATO_ACTUALIZADOS", `Código de proceso: ${codigoAnterior ?? "sin código"} → ${codigoNuevo}.`, session.userId);
     }
-    await sincronizarArchivoContrato(id);
     return NextResponse.json({ ok: true });
   }
 

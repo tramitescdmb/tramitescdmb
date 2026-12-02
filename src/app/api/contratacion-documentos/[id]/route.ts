@@ -5,7 +5,6 @@ import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeVerDocumentoContrato, esContratistaGecon, tieneSolicitudFirmaEnExpedienteContractual, tieneFirmaOSolicitudEnDocumentoContrato } from "@/lib/permisos";
 import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { getSignedDownloadUrl } from "@/lib/storage";
-import { accesoDesdeArchivoSgdea } from "@/lib/acceso-archivo-modulos";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,15 +27,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     !(esContratistaGecon(permisos) && doc.etapa === "PRECONTRACTUAL") &&
     (puedeVerDocumentoContrato(permisos, doc.expediente, doc.etapa) ||
       (await tieneSolicitudFirmaEnExpedienteContractual(session.userId, doc.expediente.id)) ||
-      (await tieneFirmaOSolicitudEnDocumentoContrato(session.userId, id)) ||
-      (await accesoDesdeArchivoSgdea({
-        permisos,
-        origen: "GECON",
-        origenId: doc.expediente.id,
-        usuarioId: session.userId,
-        documento: doc.nombre,
-        headers: req.headers,
-      })));
+      (await tieneFirmaOSolicitudEnDocumentoContrato(session.userId, id)));
   if (!permitido) {
     await registrarAccesoDenegadoAccion("descargar un documento de contratación", id, session, req.headers);
     return NextResponse.json({ error: "No tiene acceso a este expediente." }, { status: 403 });

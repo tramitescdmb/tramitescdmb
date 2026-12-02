@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAdministrarArchivo } from "@/lib/permisos";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
+import { SIN_GECON } from "@/lib/archivo-central";
 
 function celda(valor: string | number | null | undefined): string {
   const texto = valor == null ? "" : String(valor);
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       },
     }),
     db.expedienteDocumental.findMany({
-      where: { serieId: id },
+      where: { serieId: id, ...SIN_GECON },
       orderBy: { fechaApertura: "asc" },
       select: {
         numero: true, asunto: true, estado: true, fechaApertura: true,

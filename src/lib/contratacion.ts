@@ -45,11 +45,10 @@ import { ETIQUETA_NIVEL_ACCESO } from "@/lib/nivel-acceso";
 import { whereContratoTerminado } from "@/lib/contrato-terminado";
 import {
   MENSAJE_EXPEDIENTE_CERRADO,
-  firmasPendientesContrato,
   mensajeFirmasPendientes,
-  sincronizarArchivoContrato,
   validarFundamentoNivelAcceso,
 } from "@/lib/archivo-central";
+import { firmasPendientesContrato } from "@/lib/contratacion-cierre";
 
 export * from "@/lib/contratacion-etiquetas";
 
@@ -502,7 +501,6 @@ export async function reclasificarTrdContrato(expedienteId: string, subserieId: 
   await db.expedienteContractual.update({ where: { id: expedienteId }, data: { subserieId: nueva.id } });
   const anterior = actual.subserie ? `${actual.subserie.codigo} — ${actual.subserie.nombre}` : "sin clasificación";
   await registrarEventoContratacion(expedienteId, "RECLASIFICACION_TRD", `TRD: ${anterior} → ${nueva.etiqueta}. Motivo: ${motivo.trim()}`, usuarioId);
-  await sincronizarArchivoContrato(expedienteId);
   return nueva;
 }
 
@@ -531,7 +529,6 @@ export async function cambiarNivelAccesoContrato(
     }`,
     usuarioId
   );
-  await sincronizarArchivoContrato(expedienteId);
 }
 
 export async function reabrirExpedienteContractual(expedienteId: string, motivo: string, usuarioId: string) {
@@ -548,7 +545,6 @@ export async function reabrirExpedienteContractual(expedienteId: string, motivo:
     data: { completadaEn: null, aprobadaPorId: null },
   });
   await registrarEventoContratacion(expedienteId, "EXPEDIENTE_REABIERTO", `Expediente reabierto. Motivo: ${motivo.trim()}`, usuarioId);
-  await sincronizarArchivoContrato(expedienteId);
 }
 
 export async function agregarDocumentoContrato(datos: {
@@ -992,25 +988,14 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
   if (idx === ETAPAS_ORDEN.length - 1) {
     await db.expedienteContractual.update({ where: { id: expedienteId }, data: { cerrado: true, fechaCierre: new Date() } });
     await cancelarFlujosDeObjeto("CONTRATO", expedienteId, usuarioId, "se cerró el expediente contractual al terminar la etapa postcontractual.").catch((e) => console.error("cancelarFlujosDeObjeto falló:", e));
-    const evento = await db.eventoContratacion.create({
+    await db.eventoContratacion.create({
       data: {
         expedienteId,
         tipo: "EXPEDIENTE_CERRADO",
-        detalle: "Se cerró el expediente contractual (fin de Postcontractual) y quedó archivado en el SGDEA.",
+        detalle: "Se cerró el expediente contractual (fin de Postcontractual).",
         usuarioId,
       },
     });
-    try {
-      await sincronizarArchivoContrato(expedienteId);
-    } catch (err) {
-      await db.eventoContratacion.delete({ where: { id: evento.id } });
-      await db.expedienteContractual.update({ where: { id: expedienteId }, data: { cerrado: false, fechaCierre: null } });
-      await db.etapaExpedienteContractual.updateMany({
-        where: { expedienteId, etapa: expediente.etapaActual },
-        data: { completadaEn: null, aprobadaPorId: null },
-      });
-      throw err;
-    }
     return;
   }
 
@@ -1080,7 +1065,6 @@ export async function eliminarExpedienteContractualCompleto(expedienteId: string
   });
   await registrarEventoContratacion(expedienteId, "EXPEDIENTE_ELIMINADO", `Se eliminó el expediente ${expediente.numero}. Motivo: ${motivo}`, usuarioId);
   await cancelarFlujosDeObjeto("CONTRATO", expedienteId, usuarioId, `se eliminó el expediente (${motivo}).`).catch((e) => console.error("cancelarFlujosDeObjeto falló:", e));
-  await sincronizarArchivoContrato(expedienteId);
 }
 
 export const SELECT_USUARIO_CONTRATISTA = {

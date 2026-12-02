@@ -9,6 +9,7 @@ import { descargarDocumento } from "@/lib/storage";
 import { extraerTextoPdf } from "@/lib/texto-pdf";
 import { cancelarFlujosDeObjeto } from "@/lib/flujos";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
+import { ORIGENES_ARCHIVO, SIN_GECON } from "@/lib/archivo-central";
 
 const SERIE_EXPEDIENTE = "X";
 
@@ -317,11 +318,12 @@ export function construirWhereExpedienteDocumental(
   f: FiltrosExpedienteDocumental,
   permisos: PermisosUsuario
 ): Prisma.ExpedienteDocumentalWhereInput {
-  const and: Prisma.ExpedienteDocumentalWhereInput[] = [restringirPorNivelAcceso(permisos)];
+  const and: Prisma.ExpedienteDocumentalWhereInput[] = [SIN_GECON, restringirPorNivelAcceso(permisos)];
   if (f.estado === "ABIERTO" || f.estado === "CERRADO") and.push({ estado: f.estado });
   if (f.dependenciaId) and.push({ dependenciaId: f.dependenciaId });
   if (f.serieId) and.push({ serieId: f.serieId });
-  if (f.origen === "SGDEA" || f.origen === "TRAMITES" || f.origen === "GECON") and.push({ origen: f.origen });
+  const origen = ORIGENES_ARCHIVO.find((o) => o === f.origen);
+  if (origen) and.push({ origen });
   if (f.q?.trim()) {
     const q = f.q.trim();
     and.push({
