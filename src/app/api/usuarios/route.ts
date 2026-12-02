@@ -9,7 +9,6 @@ import { esClaveDenominacion, esSexo, admiteEncargo } from "@/lib/denominacion-e
 import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-persona";
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
-import { vincularSupervisionesDeUsuario } from "@/lib/contratacion";
 import { errorDirectorGeneralUnico } from "@/lib/director-general";
 
 const SIN_CONTRASENA_LOCAL = "directorio-activo:sin-contrasena-local";
@@ -88,8 +87,6 @@ export async function POST(req: NextRequest) {
     },
     select: { id: true, nombre: true, email: true },
   });
-
-  await vincularSupervisionesDeUsuario(nuevo.id);
 
   await registrarAuditoria({
     tipo: "USUARIO_CREADO",

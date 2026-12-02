@@ -10,14 +10,11 @@ import {
   puedeAccederSeccion,
   puedeAccederCorrespondencia,
   puedeAccederContratacion,
-  puedeAdministrarCatalogoContratacion,
   puedeConvertirSolicitudVital,
-  puedeCrearExpedienteContractual,
   puedeEditarFormatosVisita,
   puedeGestionarArchivo,
   puedePlanearVisitas,
   puedeRadicar,
-  puedeVerTableroContratos,
   terminosAceptados,
   type ModuloMenu,
 } from "@/lib/permisos";
@@ -85,7 +82,6 @@ export async function NavBar() {
     ...(mostrarVital ? (["VITAL"] as const) : []),
     ...(mostrarSinca ? (["SINCA"] as const) : []),
     ...(mostrarCorrespondencia ? (["SGDEA"] as const) : []),
-    ...(mostrarContratacion ? (["GECON"] as const) : []),
     ...(mostrarMemorandos ? (["MEMORANDOS"] as const) : []),
     ...(mostrarNegociosVerdes ? (["NEGOCIOS_VERDES"] as const) : []),
     ...(esAdmin ? (["ADMIN"] as const) : []),
@@ -100,9 +96,6 @@ export async function NavBar() {
       ["SGDEA_RADICAR", mostrarCorrespondencia && puedeRadicar(permisos)],
       ["SGDEA_ARCHIVO", mostrarCorrespondencia && puedeGestionarArchivo(permisos)],
       ["MEMORANDOS_ENVIAR", firmaMemorandos],
-      ["GECON_CREAR", mostrarContratacion && puedeCrearExpedienteContractual(permisos)],
-      ["GECON_TABLERO", mostrarContratacion && puedeVerTableroContratos(permisos)],
-      ["GECON_CATALOGO", mostrarContratacion && puedeAdministrarCatalogoContratacion(permisos)],
     ] as [Capacidad, boolean][]
   )
     .filter(([, si]) => si)

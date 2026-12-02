@@ -39,9 +39,6 @@ describe("responde en lenguaje natural", () => {
     ["como programo una vista", "visita-programar"], // con error de digitación
     ["la visita sin internet", "visita-hoja"],
     ["donde veo el mapa", "visor-tramites"],
-    ["como creo un contrato en gecon", "gecon-nuevo-expediente"],
-    ["como subo el informe mensual", "gecon-documentos-informes"],
-    ["como registro un contratista", "gecon-contratista"],
     ["radicar una carta que llegó", "sgdea-radicar-recibida"],
     ["necesito mandarle un oficio a la alcaldía", "sgdea-radicar-enviada"],
     ["cambiar mi clave", "mi-cuenta-contrasena"],
@@ -53,8 +50,6 @@ describe("responde en lenguaje natural", () => {
     ["me sale un error", "soporte-errores"],
     ["cómo cierro sesión", "sesion"],
     ["dónde llegan las PQRSD", "pqrsd"],
-    ["soy supervisor qué debo hacer", "gecon-supervisor"],
-    ["cargar una prórroga", "gecon-modificaciones"],
     ["quién hizo un cambio", "admin-auditoria"],
     ["la firma electrónica es válida legalmente", "firma-electronica-validez"],
     ["qué datos puedes buscar", "buscar-datos-asistente"],
@@ -89,8 +84,8 @@ describe("responde en lenguaje natural", () => {
 
   it("no muestra pasos de un módulo que la persona no tiene", () => {
     for (const donde of ["GENERAL", "TRAMITES"] as ModuloAyuda[]) {
-      const r = responder("como creo un contrato en gecon", { puede: (m) => m !== "GECON", tiene: todo, moduloActual: donde });
-      expect(r.tipo === "guia" && r.guia.modulo === "GECON").toBe(false);
+      const r = responder("como radico una carta que llego", { puede: (m) => m !== "SGDEA", tiene: todo, moduloActual: donde });
+      expect(r.tipo === "guia" && r.guia.modulo === "SGDEA").toBe(false);
       expect(r.tipo).not.toBe("otro-modulo");
     }
   });
@@ -98,19 +93,18 @@ describe("responde en lenguaje natural", () => {
 
 describe("solo el módulo donde está la persona", () => {
   it("en el inicio no responde con guías de un módulo: indica a cuál ir", () => {
-    const r = responder("como creo un contrato en gecon", { puede: todo, tiene: todo, moduloActual: "GENERAL" });
+    const r = responder("como radico una carta que llego", { puede: todo, tiene: todo, moduloActual: "GENERAL" });
     expect(r.tipo).toBe("otro-modulo");
-    if (r.tipo === "otro-modulo") expect(r.modulo).toBe("GECON");
+    if (r.tipo === "otro-modulo") expect(r.modulo).toBe("SGDEA");
   });
 
   it("desde otro módulo tampoco muestra pasos ajenos", () => {
-    const r = responder("como creo un contrato en gecon", { puede: todo, tiene: todo, moduloActual: "TRAMITES" });
+    const r = responder("como radico una carta que llego", { puede: todo, tiene: todo, moduloActual: "TRAMITES" });
     expect(r.tipo).toBe("otro-modulo");
     expect(guiaDe("como radico una carta que llego", todo, "MEMORANDOS")).toBe("otro-modulo");
   });
 
   it("al cambiar de módulo responde sobre ese módulo", () => {
-    expect(guiaDe("donde esta el buzon de firmas", todo, "GECON")).toBe("gecon-firmar");
     expect(guiaDe("donde esta el buzon de firmas", todo, "SGDEA")).toBe("sgdea-firmas");
   });
 
@@ -127,14 +121,18 @@ describe("solo el módulo donde está la persona", () => {
   }, 30_000);
 
   it("si la persona no tiene el módulo donde está, solo ayuda general", () => {
-    const r = responder("como creo un contrato", { puede: (m) => m !== "GECON", tiene: todo, moduloActual: "GECON" });
-    expect(r.tipo === "guia" && r.guia.modulo === "GECON").toBe(false);
+    const r = responder("como radico una carta que llego", { puede: (m) => m !== "SGDEA", tiene: todo, moduloActual: "SGDEA" });
+    expect(r.tipo === "guia" && r.guia.modulo === "SGDEA").toBe(false);
+  });
+
+  it("GECON es aparte: el asistente no tiene guías ni busca datos de GECON", () => {
+    expect(GUIAS.some((g) => g.modulo === "GECON")).toBe(false);
+    expect(DATOS_DE_MODULO.GECON).toEqual([]);
   });
 
   it("solo busca datos dentro de un módulo con datos", () => {
     expect(DATOS_DE_MODULO.GENERAL).toEqual([]);
     expect(DATOS_DE_MODULO.ADMIN).toEqual([]);
-    expect(DATOS_DE_MODULO.GECON).toEqual(["GECON", "CONTRATISTAS"]);
     expect(DATOS_DE_MODULO.TRAMITES).toEqual(["TRAMITES", "SOLICITANTES"]);
   });
 });
@@ -166,7 +164,7 @@ describe("base de guías", () => {
     }
   });
   it("cada módulo tiene sugerencias y nombre", () => {
-    for (const m of Object.keys(NOMBRE_MODULO) as ModuloAyuda[]) expect(SUGERENCIAS_POR_MODULO[m].length).toBeGreaterThan(0);
+    for (const m of Object.keys(NOMBRE_MODULO) as ModuloAyuda[]) if (m !== "GECON") expect(SUGERENCIAS_POR_MODULO[m].length).toBeGreaterThan(0);
   });
   it("las sugerencias de cada módulo tienen respuesta", () => {
     for (const [m, sug] of Object.entries(SUGERENCIAS_POR_MODULO) as [ModuloAyuda, string[]][])

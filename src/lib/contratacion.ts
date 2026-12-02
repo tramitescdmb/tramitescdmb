@@ -2060,6 +2060,10 @@ export async function sincronizarSecopTodos(): Promise<{ total: number; ok: numb
     }
   }
   const vinculados = (await autovincularPerfilesPorDocumento()) + (await vincularSupervisoresSecop());
+  // El SIC ya no escribe en GECON al guardar la ficha ni al ingresar: GECON toma aquí los datos
+  // actualizados de la ficha de cada contratista vinculado.
+  const vinculadosAUsuario = await db.contratista.findMany({ where: { usuarioId: { not: null } }, select: { usuarioId: true } });
+  for (const c of vinculadosAUsuario) await sincronizarContratistaDeUsuario(c.usuarioId!).catch(() => {});
   return { total: expedientes.length, ok, cambios, vinculados, errores };
 }
 

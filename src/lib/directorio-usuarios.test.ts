@@ -17,7 +17,7 @@ const respuestaEme = {
 };
 
 const indice = indexarDirectorio([extraerPerfil(respuestaEme)]);
-const base = { directorioActivo: false, cedulaONit: null, correoNotificacion: null, contratista: null };
+const base = { directorioActivo: false, cedulaONit: null, correoNotificacion: null };
 
 describe("cruce de usuarios con el directorio activo", () => {
   it("lee los campos del API de EME", () => {
@@ -25,9 +25,9 @@ describe("cruce de usuarios con el directorio activo", () => {
     expect(p).toMatchObject({ usuarioRed: "jperez01", nombres: "Juan Carlos", apellidos: "Pérez Gómez", documento: "91000111", email: "juan.perez@cdmb.gov.co" });
   });
 
-  it("encuentra por cédula, también la de un contratista sin cédula en su usuario", () => {
+  it("encuentra por la cédula de la ficha (no consulta GECON)", () => {
     expect(cruzarUsuarioConDirectorio({ ...base, email: "x@y.co", cedulaONit: "91.000.111" }, indice)?.por).toBe("cedula");
-    expect(cruzarUsuarioConDirectorio({ ...base, email: "x@y.co", contratista: { identificacion: "91000111", tipoPersona: "NATURAL" } }, indice)?.por).toBe("cedula");
+    expect(cruzarUsuarioConDirectorio({ ...base, email: "x@y.co" }, indice)).toBeNull();
   });
 
   it("encuentra por usuario de red solo si la cuenta es del dominio", () => {

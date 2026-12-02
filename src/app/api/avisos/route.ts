@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { verificarSesion as getSession, enMenu, obtenerPermisosUsuario, puedeAccederContratacion, puedeAccederCorrespondencia, puedeAccederFirmasTramite, puedePlanearVisitas } from "@/lib/permisos";
-import { contarPendientesBuzonContratacion, contarPendientesBuzonTramite, contarRechazosPorAtender } from "@/lib/solicitudes-firma";
+import { verificarSesion as getSession, enMenu, obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeAccederFirmasTramite, puedePlanearVisitas } from "@/lib/permisos";
+import { contarPendientesBuzonTramite, contarRechazosPorAtender } from "@/lib/solicitudes-firma";
 import { contarNoLeidas } from "@/lib/notificaciones";
 import { contarAlertasVisitasPropias } from "@/lib/pendientes-visitas";
-import { contarInformesPorRadicarPropios, requisitosPorCargarPropios } from "@/lib/contratacion-panel";
 import { resumenPasosACargo, usuarioFlujo } from "@/lib/flujos";
 import type { ModuloFlujo } from "@/lib/flujos-modulos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
@@ -14,7 +13,7 @@ import { contarPendientesBuzonSgdea } from "@/lib/firmas-sgdea";
 import { contarBorradores } from "@/lib/memorandos-borradores";
 import { DIAS_ESPERA_AVISO, listarFirmasEnEspera } from "@/lib/firmas-en-espera";
 
-type Aviso = { clave: string; titulo: string; detalle?: string; href: string; alerta: boolean; cantidad: number; modulo: "TRAMITES" | "SGDEA" | "GECON" | "MEMORANDOS" };
+type Aviso = { clave: string; titulo: string; detalle?: string; href: string; alerta: boolean; cantidad: number; modulo: "TRAMITES" | "SGDEA" | "MEMORANDOS" };
 
 export async function GET() {
   const session = await getSession();
@@ -165,36 +164,11 @@ export async function GET() {
     }
   }
 
-  if (permisos.modulos.has("GECON") && enMenu(permisos, "GECON") && puedeAccederContratacion(permisos)) {
-    const [firmas, rechazos, informes, porCargar, pasosFlujo] = await Promise.all([
-      contarPendientesBuzonContratacion(session.userId),
-      contarRechazosPorAtender(session.userId, false, "documentoContrato"),
-      contarInformesPorRadicarPropios(permisos),
-      requisitosPorCargarPropios(permisos).then((l) => l.reduce((n, r) => n + r.requisitos.length, 0)),
-      pasosDeFlujo("GECON"),
-    ]);
-    avisarPasos(pasosFlujo, "flujos-gecon", "/contratacion/panel#pasos-flujo", "GECON");
-    if (porCargar > 0) {
-      avisos.push({ clave: "requisitos-gecon", titulo: `${porCargar} requisito(s) por cargar en sus contratos`, detalle: "Etapa actual de los contratos asignados o que supervisa", href: "/contratacion/panel#requisitos", alerta: false, cantidad: porCargar, modulo: "GECON" });
-    }
-    if (informes > 0) {
-      avisos.push({ clave: "informes-gecon", titulo: `${informes} informe(s) de supervisión por radicar`, detalle: "De sus contratos o de los que supervisa", href: "/contratacion/panel#informes", alerta: true, cantidad: informes, modulo: "GECON" });
-    }
-    if (firmas.total > firmas.listos) {
-      const n = firmas.total - firmas.listos;
-      avisos.push({ clave: "firmas-gecon-espera", titulo: `${n} firma(s) de GECON en espera de otro firmante`, detalle: "Le llegará el aviso cuando sea su turno", href: "/contratacion/buzon", alerta: false, cantidad: n, modulo: "GECON" });
-    }
-    if (firmas.listos > 0) {
-      avisos.push({ clave: "firmas-gecon", titulo: `${firmas.listos} documento(s) de GECON para firmar`, href: "/contratacion/mis-firmas", alerta: true, cantidad: firmas.listos, modulo: "GECON" });
-    }
-    if (rechazos > 0) {
-      avisos.push({ clave: "rechazos-gecon", titulo: `${rechazos} firma(s) rechazada(s) en GECON`, detalle: "Documentos que usted cargó", href: "/contratacion/rechazos-firma", alerta: true, cantidad: rechazos, modulo: "GECON" });
-    }
-  }
+  // GECON es una plataforma aparte: sus avisos se ven en sus propias pestañas, no en la campana del SIC.
 
   // Documentos que el usuario envió a firma o ya firmó y que llevan días esperando a otra persona.
   const enEspera = await listarFirmasEnEspera(session.userId, { minDias: DIAS_ESPERA_AVISO }).catch(() => []);
-  for (const modulo of ["TRAMITES", "GECON", "SGDEA"] as const) {
+  for (const modulo of ["TRAMITES", "SGDEA"] as const) {
     const delModulo = enEspera.filter((f) => f.modulo === modulo);
     if (delModulo.length === 0) continue;
     const nombres = [...new Set(delModulo.map((f) => f.pendiente))];
