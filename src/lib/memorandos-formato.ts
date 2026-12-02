@@ -1,6 +1,6 @@
 /**
  * Formato del memorando institucional (modelo: memorando ADEI – 054 /2026): número por oficina y año,
- * ciudad y fecha, PARA / DE con nombre y cargo, asunto, cuerpo, firma y cuadro Proyectó / Revisó /
+ * ciudad y fecha, DE / PARA con nombre y cargo, asunto, cuerpo, firma y cuadro Proyectó / Revisó /
  * Oficina responsable. Funciones puras: sin base de datos, para poder probarlas.
  */
 
