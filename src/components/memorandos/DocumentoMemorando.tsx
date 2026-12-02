@@ -18,6 +18,23 @@ export type FirmaMemorandoDoc = {
   formato?: string | null;
 };
 
+export type ResponsableDoc = {
+  etiqueta: "Proyectó" | "Revisó";
+  persona: PersonaMemorando;
+  /** Estado de su firma (p. ej. «Firmó electrónicamente el …» o «Pendiente de firma»). */
+  estado?: string | null;
+  firma?: FirmaMemorandoDoc | null;
+};
+
+/** Arma las filas del cuadro al pie: primero quienes proyectaron, luego quienes revisaron. */
+export function filasResponsables(proyectos: PersonaMemorando[], revisores: PersonaMemorando[]): ResponsableDoc[] {
+  return [...proyectos.map((persona) => ({ etiqueta: "Proyectó" as const, persona })), ...revisores.map((persona) => ({ etiqueta: "Revisó" as const, persona }))];
+}
+
+export function contarFirmasDoc(d: Pick<DatosDocumentoMemorando, "firma" | "responsables">): number {
+  return (d.firma ? 1 : 0) + d.responsables.filter((r) => r.firma).length;
+}
+
 export type DatosDocumentoMemorando = {
   numero: string | null;
   ciudad: string;
@@ -28,15 +45,10 @@ export type DatosDocumentoMemorando = {
   de: PersonaMemorando | null;
   asunto: string;
   cuerpo: string;
-  proyecto: PersonaMemorando | null;
-  reviso: PersonaMemorando | null;
-  /** Estado de la firma de quien proyectó / revisó (p. ej. «Firmó electrónicamente el …» o «Pendiente de firma»). */
-  estadoProyecto?: string | null;
-  estadoReviso?: string | null;
+  /** Filas «Proyectó» y «Revisó» del cuadro al pie, en orden (puede haber varias de cada una). */
+  responsables: ResponsableDoc[];
   oficina: string;
   firma?: FirmaMemorandoDoc | null;
-  firmaProyecto?: FirmaMemorandoDoc | null;
-  firmaReviso?: FirmaMemorandoDoc | null;
   verificacion?: { radicado: string; url: string; radicadoEn?: string | null } | null;
 };
 
@@ -147,8 +159,9 @@ export function DocumentoMemorando({ d, id }: { d: DatosDocumentoMemorando; id?:
 
         <table className="w-full table-fixed border-collapse text-[10px]" data-pdf-bloque>
           <tbody>
-            {d.proyecto && <FilaResponsable etiqueta="Proyectó:" p={d.proyecto} firma={d.firmaProyecto} estado={d.estadoProyecto} />}
-            {d.reviso && <FilaResponsable etiqueta="Revisó:" p={d.reviso} firma={d.firmaReviso} estado={d.estadoReviso} />}
+            {d.responsables.map((r, i) => (
+              <FilaResponsable key={i} etiqueta={`${r.etiqueta}:`} p={r.persona} firma={r.firma} estado={r.estado} />
+            ))}
             <tr>
               <td className={`${celda} w-[18%]`}>Oficina responsable:</td>
               <td className={celda} colSpan={3}>
@@ -165,7 +178,7 @@ export function DocumentoMemorando({ d, id }: { d: DatosDocumentoMemorando; id?:
               Radicado <b className="font-mono">{d.verificacion.radicado}</b>
               {d.numero ? ` · Memorando ${d.numero}` : ""}
               {d.verificacion.radicadoEn ? ` · Radicado el ${d.verificacion.radicadoEn}` : ""}
-              {` · ${[d.firma, d.firmaProyecto, d.firmaReviso].filter(Boolean).length} firma(s) electrónica(s)`}
+              {` · ${contarFirmasDoc(d)} firma(s) electrónica(s)`}
             </p>
             <p className="mt-0.5">
               Documento firmado electrónicamente conforme al artículo 7 de la Ley 527 de 1999 y al Decreto 1074 de 2015. Verifique su autenticidad en{" "}

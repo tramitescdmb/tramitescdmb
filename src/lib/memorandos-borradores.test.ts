@@ -13,7 +13,9 @@ describe("borrador de memorando", () => {
     expect(d.usuarioDestinoId).toBe("u1");
     expect(d.plazoRespuestaDias).toBe(5);
     expect(d.folios).toBe(1);
-    expect(d.revisoId).toBe("r1");
+    expect(d.revisoIds).toEqual(["r1"]);
+    expect(d.proyectoIds).toEqual([]);
+    expect(leerDatosBorrador({ revisoIds: ["a", "a", " b "], proyectoIds: ["c", 3] })).toMatchObject({ revisoIds: ["a", "b"], proyectoIds: ["c"] });
     expect(d.firmanteId).toBe("f1");
     expect(leerDatosBorrador(null).asunto).toBe("");
   });

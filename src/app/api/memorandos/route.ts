@@ -4,7 +4,7 @@ import { MENSAJE_RUTA_AJENA } from "@/lib/storage";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
 import { memorandoPendienteDe, contextoMemorandos, oficinaOrigenMemorando, puedeRecibirMemorando, idsConPermisoMemorandos, PERMISO_RECIBIR_MEMORANDOS, destinatariosMasivos, TEXTO_QUIEN_RECIBE, PLAZOS_RESPUESTA_MEMORANDO, TEXTO_QUIEN_ENVIA } from "@/lib/memorandos";
-import { CIUDAD_MEMORANDO, GRUPOS_MASIVOS_MEMORANDO, esGrupoMasivo, siglaDependencia, type PersonaMemorando } from "@/lib/memorandos-formato";
+import { CIUDAD_MEMORANDO, GRUPOS_MASIVOS_MEMORANDO, esGrupoMasivo, siglaDependencia, type PersonaMemorando, type ResponsableMemorando } from "@/lib/memorandos-formato";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { sumarDiasHabiles } from "@/lib/dias-habiles";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
@@ -13,8 +13,7 @@ import { validarLoteDocumentosSGDEA } from "@/lib/uploads-sgdea";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
 import { liberarMemorandoSiFirmado } from "@/lib/memorandos-envio";
-import { perteneceAOficinaFicha } from "@/lib/memorandos-oficina";
-import { borradorParaRevisar } from "@/lib/memorandos-borradores";
+import { borradorParaRevisar, oficinaParaBorradores } from "@/lib/memorandos-borradores";
 
 const SELECT_PERSONA = {
   id: true,
@@ -103,20 +102,33 @@ export async function POST(req: NextRequest) {
   }
   const para: PersonaMemorando = masivo ? { nombre: GRUPOS_MASIVOS_MEMORANDO[masivo].para, cargo: "" } : persona(destinatario!);
 
-  async function colaborador(campo: "proyectoId" | "revisoId"): Promise<{ id: string; persona: PersonaMemorando } | null | "error"> {
-    const id = body[campo] ? String(body[campo]) : "";
-    if (!id || id === session!.userId) return null;
+  // Proyectó y revisó: varias personas en cada uno (se aceptan también los campos viejos de una sola).
+  // Valen las personas activas de la oficina que envía; en un borrador, también las de la oficina de quien lo proyectó.
+  const MAX_RESPONSABLES = 10;
+  const idsDe = (lista: unknown, unico: unknown): string[] => {
+    const crudos = Array.isArray(lista) ? lista : unico ? [unico] : [];
+    return [...new Set(crudos.filter((x): x is string => typeof x === "string" && x.trim() !== "").map((x) => x.trim()))].filter((id) => id !== session!.userId);
+  };
+  const proyectoIds = idsDe(body.proyectoIds, body.proyectoId);
+  const revisoIds = idsDe(body.revisoIds, body.revisoId);
+  if (proyectoIds.length > MAX_RESPONSABLES || revisoIds.length > MAX_RESPONSABLES) {
+    return NextResponse.json({ error: `Indique como máximo ${MAX_RESPONSABLES} personas en «Proyectó» y ${MAX_RESPONSABLES} en «Revisó».` }, { status: 400 });
+  }
+  if (proyectoIds.some((id) => revisoIds.includes(id))) {
+    return NextResponse.json({ error: "Una misma persona no puede estar en «Proyectó» y en «Revisó»." }, { status: 400 });
+  }
+  const oficinasValidas = new Set([dependenciaOrigenId, borrador ? await oficinaParaBorradores(borrador.autorId) : null].filter((x): x is string => Boolean(x)));
+  async function colaborador(id: string): Promise<{ id: string; persona: ResponsableMemorando } | null> {
     const u = await db.usuario.findUnique({ where: { id }, select: SELECT_PERSONA });
-    if (!u || !u.activo || !dependenciaOrigenId || !(await perteneceAOficinaFicha(id, dependenciaOrigenId))) return "error";
-    return { id, persona: persona(u) };
+    if (!u || !u.activo || !u.dependenciaId || !oficinasValidas.has(u.dependenciaId)) return null;
+    return { id, persona: { ...persona(u), id } };
   }
-  const [proyecto, reviso] = await Promise.all([colaborador("proyectoId"), colaborador("revisoId")]);
-  if (proyecto === "error" || reviso === "error") {
-    return NextResponse.json({ error: "Quien proyectó o revisó debe ser una persona activa de su dependencia." }, { status: 400 });
+  const [proyectos, revisores] = await Promise.all([Promise.all(proyectoIds.map(colaborador)), Promise.all(revisoIds.map(colaborador))]);
+  if ([...proyectos, ...revisores].some((x) => !x)) {
+    return NextResponse.json({ error: "Quienes proyectaron o revisaron deben ser personas activas de su dependencia." }, { status: 400 });
   }
-  if (proyecto && reviso && proyecto.id === reviso.id) {
-    return NextResponse.json({ error: "Quien proyectó y quien revisó deben ser personas distintas." }, { status: 400 });
-  }
+  const proyectosOk = proyectos as { id: string; persona: ResponsableMemorando }[];
+  const revisoresOk = revisores as { id: string; persona: ResponsableMemorando }[];
 
   // La clasificación sale de la TRD de la oficina que envía: no se permite usar la serie de otra dependencia.
   const serieId = body.serieId ? String(body.serieId) : null;
@@ -160,7 +172,7 @@ export async function POST(req: NextRequest) {
   }
   // Con firmas de proyectó / revisó el memorando queda retenido: solo llega a «Por firmar» de esas
   // personas y se entrega a los destinatarios con la última firma. El plazo cuenta desde la entrega.
-  const retenido = Boolean(proyecto || reviso);
+  const retenido = proyectosOk.length + revisoresOk.length > 0;
   const fechaLimiteRespuesta = requiereRespuesta && !retenido ? sumarDiasHabiles(new Date(), plazo, await getCalendarioLaboral()) : null;
 
   // Se toma el borrador antes de radicar, para que dos personas que lo revisan no lo envíen dos veces.
@@ -192,8 +204,8 @@ export async function POST(req: NextRequest) {
           ciudad: CIUDAD_MEMORANDO,
           para,
           de: persona(remitente),
-          proyecto: proyecto?.persona ?? null,
-          reviso: reviso?.persona ?? null,
+          proyectos: proyectosOk.map((x) => x.persona),
+          revisores: revisoresOk.map((x) => x.persona),
           oficina: origen.nombre,
           masivo: masivo ? { grupo: masivo, total: grupoDestino!.length } : null,
           envio: { retenido, plazoRespuestaDias: requiereRespuesta ? plazo : null, liberadoEn: null },
@@ -207,8 +219,8 @@ export async function POST(req: NextRequest) {
     const { ip, userAgent } = datosPeticion(req.headers);
     // Quien proyectó y quien revisó firman también: les llega a su bandeja «Por firmar» con aviso (campana y correo).
     const cofirmantes = [
-      ...(proyecto ? [{ usuarioId: proyecto.id, rol: "FIRMA" as const, calidad: "PROYECTO" as const }] : []),
-      ...(reviso ? [{ usuarioId: reviso.id, rol: "FIRMA" as const, calidad: "REVISO" as const }] : []),
+      ...proyectosOk.map((x) => ({ usuarioId: x.id, rol: "FIRMA" as const, calidad: "PROYECTO" as const })),
+      ...revisoresOk.map((x) => ({ usuarioId: x.id, rol: "FIRMA" as const, calidad: "REVISO" as const })),
     ];
     let avisoFirmas: string | null = null;
     if (cofirmantes.length > 0) {

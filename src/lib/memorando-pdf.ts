@@ -408,15 +408,16 @@ export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string, 
   {
     const anchos = [0.18, 0.24, 0.24, 0.34].map((p) => p * UTIL);
     const filas: Celda[][] = [];
-    if (d.proyecto) filas.push([{ segmentos: seg("Proyectó:") }, { segmentos: seg(d.proyecto.nombre) }, { segmentos: seg(d.proyecto.cargo) }, celdaFirmaResponsable(d.firmaProyecto, d.estadoProyecto)]);
-    if (d.reviso) filas.push([{ segmentos: seg("Revisó:") }, { segmentos: seg(d.reviso.nombre) }, { segmentos: seg(d.reviso.cargo) }, celdaFirmaResponsable(d.firmaReviso, d.estadoReviso)]);
+    for (const r of d.responsables) {
+      filas.push([{ segmentos: seg(`${r.etiqueta}:`) }, { segmentos: seg(r.persona.nombre) }, { segmentos: seg(r.persona.cargo) }, celdaFirmaResponsable(r.firma, r.estado)]);
+    }
     filas.push([{ segmentos: seg("Oficina responsable:") }, { segmentos: seg(d.oficina), colSpan: 3 }]);
     tabla(l, filas, anchos, { size: 7.8 });
   }
 
   if (d.verificacion) {
     l.espacio(12);
-    const firmas = [d.firma, d.firmaProyecto, d.firmaReviso].filter(Boolean).length;
+    const firmas = (d.firma ? 1 : 0) + d.responsables.filter((r) => r.firma).length;
     const datos: SegmentoTexto[] = [
       { texto: "Radicado ", negrilla: false },
       { texto: d.verificacion.radicado, negrilla: true },

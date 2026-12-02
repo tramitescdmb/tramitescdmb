@@ -5,6 +5,8 @@
  */
 
 export type PersonaMemorando = { nombre: string; cargo: string };
+/** Proyectó / revisó: con el id del usuario para encontrar su firma (los memorandos viejos no lo guardaban). */
+export type ResponsableMemorando = PersonaMemorando & { id?: string };
 
 /**
  * Envío masivo: a todos los funcionarios de planta, a todos los contratistas o a todos. Llega como
@@ -30,8 +32,9 @@ export type DatosMemorando = {
   ciudad: string;
   para: PersonaMemorando;
   de: PersonaMemorando;
-  proyecto: PersonaMemorando | null;
-  reviso: PersonaMemorando | null;
+  /** Quienes proyectaron y revisaron (cuadro al pie). Los memorandos viejos guardaban uno solo de cada uno. */
+  proyectos: ResponsableMemorando[];
+  revisores: ResponsableMemorando[];
   oficina: string;
   /** Solo en envíos masivos: a qué grupo se dirigió y a cuántas personas se entregó al firmarlo. */
   masivo?: { grupo: GrupoMasivoMemorando; total: number } | null;
@@ -87,6 +90,20 @@ function persona(v: unknown): PersonaMemorando | null {
   return nombre ? { nombre, cargo } : null;
 }
 
+function responsable(v: unknown): ResponsableMemorando | null {
+  const p = persona(v);
+  if (!p) return null;
+  const id = (v as Record<string, unknown>).id;
+  return typeof id === "string" && id ? { ...p, id } : p;
+}
+
+/** Lista de responsables: la nueva (arreglo) o, en memorandos viejos, la persona única. */
+function responsables(lista: unknown, unico: unknown): ResponsableMemorando[] {
+  if (Array.isArray(lista)) return lista.map(responsable).filter((x): x is ResponsableMemorando => Boolean(x));
+  const u = responsable(unico);
+  return u ? [u] : [];
+}
+
 function leerMasivo(v: unknown): DatosMemorando["masivo"] {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
@@ -107,8 +124,8 @@ export function leerDatosMemorando(v: unknown): DatosMemorando | null {
     ciudad: typeof o.ciudad === "string" && o.ciudad.trim() ? o.ciudad.trim() : CIUDAD_MEMORANDO,
     para,
     de,
-    proyecto: persona(o.proyecto),
-    reviso: persona(o.reviso),
+    proyectos: responsables(o.proyectos, o.proyecto),
+    revisores: responsables(o.revisores, o.reviso),
     oficina: typeof o.oficina === "string" ? o.oficina : "",
     masivo: leerMasivo(o.masivo),
   };
