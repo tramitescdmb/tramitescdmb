@@ -35,30 +35,46 @@ function variantes(q: string): string[] {
 
 /** Columnas donde se busca sin importar tildes ni mayúsculas (lista cerrada: nunca viene del usuario). */
 const CAMPOS_SIN_TILDES = {
-  Solicitante: { clave: "id", campos: ["nombres", "apellidos", "razonSocial"] },
-  Expediente: { clave: "id", campos: ["solicitanteNombre"] },
-  Contratista: { clave: "id", campos: ["nombreORazonSocial", "nombres", "apellidos", "identificacion"] },
-  SolicitudVital: { clave: "id", campos: ["solicitanteNombre"] },
-  SincaResolucion: { clave: "nroSolicitud", campos: ["solicitanteNombre", "representanteLegal", "proyecto"] },
+  Solicitante: { desde: `"Solicitante" t`, clave: `t."id"`, campos: [`t."identificacion"`, `t."nombres"`, `t."apellidos"`, `t."razonSocial"`] },
+  Expediente: { desde: `"Expediente" t`, clave: `t."id"`, campos: [`t."solicitanteNombre"`, `t."solicitanteIdentificacion"`] },
+  // El contratista también se encuentra por la cédula de su usuario y por su representante legal.
+  Contratista: {
+    desde: `"Contratista" t LEFT JOIN "Usuario" u ON u."id" = t."usuarioId" LEFT JOIN "RepresentanteLegal" r ON r."contratistaId" = t."id"`,
+    clave: `t."id"`,
+    campos: [`t."nombreORazonSocial"`, `t."nombres"`, `t."apellidos"`, `t."identificacion"`, `u."cedulaONit"`, `u."nombre"`, `r."identificacion"`, `r."nombres"`, `r."apellidos"`],
+  },
+  // Contratos por el documento del supervisor o del proveedor que trae SECOP (contratos aún sin contratista vinculado).
+  ExpedienteContractual: {
+    desde: `"ExpedienteContractual" t LEFT JOIN "SecopContratoEspejo" s ON s."expedienteId" = t."id"`,
+    clave: `t."id"`,
+    campos: [`t."supervisorSecopDocumento"`, `t."supervisorSecopNombre"`, `s."datos"::text`],
+  },
+  SolicitudVital: { desde: `"SolicitudVital" t`, clave: `t."id"`, campos: [`t."solicitanteNombre"`, `t."solicitanteIdentificacion"`] },
+  SincaResolucion: {
+    desde: `"SincaResolucion" t`,
+    clave: `t."nroSolicitud"`,
+    campos: [`t."solicitanteNombre"`, `t."solicitanteNit"`, `t."representanteLegal"`, `t."idRepresentante"`, `t."proyecto"`],
+  },
 } as const;
 
 /**
- * Claves de los registros cuyo texto contiene todas las palabras buscadas sin importar tildes ni
- * mayúsculas: «maria gomez» encuentra «María Gómez Rueda». Solo amplía la búsqueda: los permisos se
- * siguen aplicando con el filtro de cada módulo.
+ * Claves de los registros cuyo texto contiene todas las palabras buscadas sin importar tildes,
+ * mayúsculas, puntos ni guiones: «maria gomez» encuentra «María Gómez Rueda» y «1098765432» encuentra
+ * «1.098.765.432». Solo amplía la búsqueda: los permisos se siguen aplicando con el filtro de cada módulo.
  */
 async function clavesSinTildes(tabla: keyof typeof CAMPOS_SIN_TILDES, q: string): Promise<(string | number)[]> {
   const palabras = normalizar(q)
     .split(/\s+/)
-    .map((p) => p.replace(/[%_\\]/g, ""))
+    .map((p) => p.replace(/[%_\\.\-]/g, ""))
     .filter((p) => p.length >= 2)
     .slice(0, 6);
   if (palabras.length === 0) return [];
-  const { clave, campos } = CAMPOS_SIN_TILDES[tabla];
-  const texto = `translate(lower(concat_ws(' ', ${campos.map((c) => `"${c}"`).join(", ")})), 'áéíóúüñàèìòù', 'aeiouunaeiou')`;
+  const { desde, clave, campos } = CAMPOS_SIN_TILDES[tabla];
+  // translate quita los puntos y guiones (no tienen reemplazo en la segunda lista).
+  const texto = `translate(lower(concat_ws(' ', ${campos.join(", ")})), 'áéíóúüñàèìòù.-', 'aeiouunaeiou')`;
   const condiciones = palabras.map((_, i) => `${texto} LIKE $${i + 1}`).join(" AND ");
   const filas = await db.$queryRawUnsafe<{ k: string | number }[]>(
-    `SELECT "${clave}" AS k FROM "${tabla}" WHERE ${condiciones} LIMIT 200`,
+    `SELECT DISTINCT ${clave} AS k FROM ${desde} WHERE ${condiciones} LIMIT 200`,
     ...palabras.map((p) => `%${p}%`)
   );
   return filas.map((f) => f.k);
@@ -170,13 +186,23 @@ export async function buscarGlobal(consulta: string, permisos: PermisosUsuario, 
 
   if (puedeAccederContratacion(permisos)) {
     tareas.push(
-      // Además de número, objeto y nombre, por la cédula o el nombre (sin tildes) del contratista.
-      clavesSinTildes("Contratista", q).then((ids) => db.expedienteContractual
+      // Además de número, objeto y nombre: por la cédula o el nombre (sin tildes ni puntos) del
+      // contratista, de su representante legal, del supervisor o del proveedor que trae SECOP.
+      Promise.all([clavesSinTildes("Contratista", q), clavesSinTildes("ExpedienteContractual", q)]).then(([ids, idsContrato]) => db.expedienteContractual
         .findMany({
           where: {
             OR: [
               construirWhereExpedienteContractual({ q }, permisos),
-              ...(ids.length ? [{ AND: [construirWhereExpedienteContractual({}, permisos), { contratistaId: { in: ids as string[] } }] }] : []),
+              ...(ids.length || idsContrato.length
+                ? [
+                    {
+                      AND: [
+                        construirWhereExpedienteContractual({}, permisos),
+                        { OR: [{ contratistaId: { in: ids as string[] } }, { id: { in: idsContrato as string[] } }] },
+                      ],
+                    },
+                  ]
+                : []),
             ],
           },
           orderBy: { createdAt: "desc" },
