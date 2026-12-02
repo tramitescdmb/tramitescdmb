@@ -27,7 +27,7 @@ const VACIAS = new Set(
     // muletillas y verbos de la pregunta que no dicen qué se busca
     "hola buenas buenos dias tardes noches favor porfa porfavor gracias necesito quiero quisiera queria deseo puedo podria puede " +
     "pueden debo debe deberia hago hace hacer hacerlo hacerla saber sabe se cosa cosas forma manera modo paso pasos ayuda ayudame " +
-    "ayudeme explicame expliqueme digame dime ok vale bueno entonces alli ahi aca alla eh pues sistema sic plataforma aplicativo"
+    "ayudeme explicame expliqueme digame dime ok vale bueno entonces alli ahi aca alla eh pues sistema aplicativo"
   ).split(" ")
 );
 
