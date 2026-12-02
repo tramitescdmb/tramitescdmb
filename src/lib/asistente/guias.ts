@@ -880,7 +880,7 @@ export const GUIAS: Guia[] = [
     modulo: "SINCA",
     titulo: "Consultar el histórico de SINCA",
     preguntas: [
-      "cómo busco una solicitud vieja de SINCA",
+      "cómo busco una solicitud de SINCA",
       "consultar el histórico",
       "solicitudes con coordenadas de visita",
       "exportar el histórico a Excel",
@@ -1562,7 +1562,7 @@ export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
   MEMORANDOS: ["¿Cómo hago un memorando?", "¿Cómo proyecto un borrador?", "¿Cómo respondo un memorando?", "¿Por qué no se entregó mi memorando?"],
   TRAMITES: ["¿Cómo radico un trámite?", "¿Cómo programo una visita?", "¿Cómo avanzo un paso?", "¿Cómo uso el visor?"],
   VITAL: ["¿Cómo convierto una solicitud en trámite?", "¿Dónde veo los anexos?"],
-  SINCA: ["¿Cómo busco una solicitud vieja?", "¿Cuál es la última etapa?", "¿Cómo veo SINCA en el mapa?"],
+  SINCA: ["¿Cómo busco una solicitud?", "¿Cuál es la última etapa?", "¿Cómo veo SINCA en el mapa?"],
   SGDEA: ["¿Cómo radico una carta que llegó?", "¿Cómo envío un oficio?", "¿Cómo abro un expediente documental?"],
   GECON: ["¿Cómo creo un contrato?", "¿Cómo subo mi informe mensual?", "¿Cómo asigno firmantes?", "¿Cómo enlazo con SECOP?"],
   NEGOCIOS_VERDES: ["¿Cómo registro un negocio verde?"],
