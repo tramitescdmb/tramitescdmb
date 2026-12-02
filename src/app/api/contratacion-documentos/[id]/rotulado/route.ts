@@ -7,7 +7,6 @@ import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { descargarDocumento } from "@/lib/storage";
 import { estamparFirmaGecon } from "@/lib/pdf-rotulado";
 import { servirDerivado, huellaDerivado } from "@/lib/derivados";
-import { accesoDesdeArchivoSgdea } from "@/lib/acceso-archivo-modulos";
 import { SELECT_FIRMAS_DOCUMENTO_GECON, datosRotuloGecon, firmantesDocumentoGecon, supervisoresDelExpediente } from "@/lib/firmantes-gecon";
 import { basePublica } from "@/lib/base-publica";
 
@@ -44,15 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     !(esContratistaGecon(permisos) && doc.etapa === "PRECONTRACTUAL") &&
     (puedeVerDocumentoContrato(permisos, doc.expediente, doc.etapa) ||
       (await tieneSolicitudFirmaEnExpedienteContractual(session.userId, doc.expediente.id)) ||
-      (await tieneFirmaOSolicitudEnDocumentoContrato(session.userId, id)) ||
-      (await accesoDesdeArchivoSgdea({
-        permisos,
-        origen: "GECON",
-        origenId: doc.expediente.id,
-        usuarioId: session.userId,
-        documento: doc.nombre,
-        headers: req.headers,
-      })));
+      (await tieneFirmaOSolicitudEnDocumentoContrato(session.userId, id)));
   if (!permitido) {
     await registrarAccesoDenegadoAccion("descargar el rótulo firmado de un documento de contratación", id, session, req.headers);
     return NextResponse.json({ error: "No tiene acceso a este expediente." }, { status: 403 });

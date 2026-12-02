@@ -4,6 +4,7 @@ import type { PermisosUsuario } from "@/lib/permisos";
 import { puedeDistribuir, puedeAdministrarArchivo, puedeDespachar } from "@/lib/permisos";
 import { contarPasosFlujoVencidos } from "@/lib/flujos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
+import { SIN_GECON } from "@/lib/archivo-central";
 
 const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
@@ -227,8 +228,8 @@ export async function obtenerPanelArchivoVista(permisos: PermisosUsuario) {
     transferenciasTotal,
     transferenciasConfirmadas,
   ] = await Promise.all([
-    db.expedienteDocumental.count({ where: { estado: "ABIERTO" } }),
-    db.expedienteDocumental.count(),
+    db.expedienteDocumental.count({ where: { estado: "ABIERTO", ...SIN_GECON } }),
+    db.expedienteDocumental.count({ where: SIN_GECON }),
     db.documentoArchivo.count({ where: { retiradoEn: null } }),
     db.prestamoExpediente.count({ where: { fechaDevolucionReal: null } }),
     db.serieDocumental.count({ where: { vigenteHasta: null } }),

@@ -8,7 +8,8 @@ import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { Briefcase, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow } from "lucide-react";
 import { PanelGestionDocumental } from "@/components/gestion-documental/PanelGestionDocumental";
-import { fichaArchivoDe, firmasPendientesContrato, mensajeFirmasPendientes } from "@/lib/archivo-central";
+import { mensajeFirmasPendientes } from "@/lib/archivo-central";
+import { firmasPendientesContrato } from "@/lib/contratacion-cierre";
 import { PestanasDetalle } from "@/components/sgdea/PestanasDetalle";
 import { etiquetaTipoConCodigo } from "@/lib/tipo-contrato";
 import { causalDe } from "@/lib/compatibilidad-modalidad";
@@ -19,7 +20,7 @@ import { DetallesPerezosos } from "@/components/trd/CatalogoTrd";
 import { resumenRetencion, subserieBuscable } from "@/lib/trd-presentacion";
 import { ReclasificarTrdContratoForm } from "@/components/ReclasificarTrdContratoForm";
 import { db } from "@/lib/db";
-import { verificarSesion as getSession, puedeAccederCorrespondencia } from "@/lib/permisos";
+import { verificarSesion as getSession } from "@/lib/permisos";
 import {
   obtenerPermisosUsuario,
   puedeVerExpedienteContractual,
@@ -244,7 +245,7 @@ export default async function DetalleExpedienteContractualPage({
   const puedeAsignarPersonal = puedeAsignarPersonalContrato(permisos);
   const ocultaPrecontractualParaMi = esContratistaGecon(permisos);
   const idsDocumentos = expediente.documentos.filter((d) => !ocultaPrecontractualParaMi || d.etapa !== "PRECONTRACTUAL").map((d) => d.id);
-  const [topesCuantia, subseriePorModalidadTrd, supervisoresDisponibles, personalDisponible, usuariosOpcionesCrudo, otrosContratosDelContratista, trazabilidad, dependencias, fichaSgdea, firmasPendientes, eventoCierre] = await Promise.all([
+  const [topesCuantia, subseriePorModalidadTrd, supervisoresDisponibles, personalDisponible, usuariosOpcionesCrudo, otrosContratosDelContratista, trazabilidad, dependencias, firmasPendientes, eventoCierre] = await Promise.all([
     puedeEditarDatosGenerales ? listarTopesCuantia() : Promise.resolve([]),
     puedeEditarDatosGenerales ? subseriesPorModalidad() : Promise.resolve({}),
     puedeGestionar
@@ -285,7 +286,6 @@ export default async function DetalleExpedienteContractualPage({
     puedeEditarDatosGenerales
       ? db.dependencia.findMany({ where: { activo: true }, select: { id: true, nombre: true }, orderBy: { nombre: "asc" } })
       : Promise.resolve([]),
-    puedeAccederCorrespondencia(permisos) ? fichaArchivoDe(id) : Promise.resolve(null),
     cerrado ? Promise.resolve(0) : firmasPendientesContrato(id),
     cerrado
       ? db.eventoContratacion.findFirst({
@@ -1240,11 +1240,11 @@ export default async function DetalleExpedienteContractualPage({
                 cerrado={cerrado}
                 cerradoEn={expediente.fechaCierre}
                 cerradoPor={eventoCierre?.usuario?.nombre ?? null}
-                fichaSgdea={fichaSgdea}
+                fichaSgdea={null}
                 puedeReabrir={puedeGestionarEtapasContratacion(permisos)}
                 cierre={{
                   descripcion:
-                    "Se cierra al aprobar Postcontractual y se archiva en el SGDEA. Requiere TRD y firmas completas.",
+                    "Se cierra al aprobar Postcontractual. Requiere TRD y firmas completas.",
                   bloqueo: !esUltimaEtapa
                     ? "Disponible al llegar a la etapa Postcontractual."
                     : !expediente.subserieId

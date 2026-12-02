@@ -14,10 +14,10 @@ import { DescargarCsvBoton } from "@/components/DescargarCsvBoton";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { CarpetaExpediente, CajonDependencia } from "@/components/sgdea/CarpetaExpediente";
 import { formatearFecha as fecha, formatearFechaHora } from "@/lib/fecha";
-import { ETIQUETA_ORIGEN_EXPEDIENTE, ETIQUETA_CORTA_ORIGEN, CLASE_ORIGEN_EXPEDIENTE } from "@/lib/archivo-central";
+import { ETIQUETA_ORIGEN_EXPEDIENTE, ETIQUETA_CORTA_ORIGEN, CLASE_ORIGEN_EXPEDIENTE, ORIGENES_ARCHIVO, SIN_GECON } from "@/lib/archivo-central";
 import type { OrigenExpedienteDocumental } from "@/generated/prisma/client";
 import { CabeceraTablero, Indicador } from "@/components/tablero";
-const ORIGENES = Object.keys(ETIQUETA_ORIGEN_EXPEDIENTE) as OrigenExpedienteDocumental[];
+const ORIGENES: readonly OrigenExpedienteDocumental[] = ORIGENES_ARCHIVO;
 const ETIQUETA_ESTADO: Record<string, string> = { ABIERTO: "Abiertos", CERRADO: "Cerrados" };
 
 export default async function ExpedientesPage({ searchParams }: { searchParams: Promise<FiltrosExpedienteDocumental & { error?: string; modo?: string }> }) {
@@ -32,10 +32,10 @@ export default async function ExpedientesPage({ searchParams }: { searchParams: 
       listarExpedientesDocumentales(sp, permisos),
       listarDependenciasActivas(),
       sp.serieId ? db.serieDocumental.findUnique({ where: { id: sp.serieId }, select: { codigo: true, nombre: true } }) : null,
-      db.expedienteDocumental.groupBy({ by: ["estado"], _count: { _all: true } }),
+      db.expedienteDocumental.groupBy({ by: ["estado"], where: SIN_GECON, _count: { _all: true } }),
       db.prestamoExpediente.count({ where: { fechaDevolucionReal: null } }),
       db.documentoArchivo.count({ where: { retiradoEn: null } }),
-      db.expedienteDocumental.aggregate({ where: { origen: { not: "SGDEA" } }, _sum: { origenDocumentos: true } }),
+      db.expedienteDocumental.aggregate({ where: { origen: "TRAMITES" }, _sum: { origenDocumentos: true } }),
     ]);
   const documentosTotal = documentosSgdea + (documentosModulos._sum.origenDocumentos ?? 0);
   const abiertos = resumen.find((r) => r.estado === "ABIERTO")?._count._all ?? 0;
