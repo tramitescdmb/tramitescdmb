@@ -6,7 +6,7 @@ import { RegistrarReciente } from "@/components/RegistrarReciente";
 import type { EtapaContratacion } from "@/generated/prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { Briefcase, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow } from "lucide-react";
+import { Briefcase, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download } from "lucide-react";
 import { PanelGestionDocumental } from "@/components/gestion-documental/PanelGestionDocumental";
 import { mensajeFirmasPendientes } from "@/lib/archivo-central";
 import { firmasPendientesContrato } from "@/lib/contratacion-cierre";
@@ -750,6 +750,16 @@ export default async function DetalleExpedienteContractualPage({
             );
           })}
           {expediente.cerrado && <span className="rounded-sm bg-stone-800 px-3 py-1 text-xs font-medium text-white">Cerrado</span>}
+          {expediente.cerrado && (
+            <a
+              href={`/api/contratacion/expedientes/${id}/archivo-zip`}
+              className="inline-flex items-center gap-1 rounded-sm border border-stone-200 px-2.5 py-1 text-xs font-medium text-cdmb-700 hover:bg-cdmb-50"
+              title="Descargar todos los documentos del expediente archivado en un ZIP, por etapa, con índice"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden />
+              Descargar expediente
+            </a>
+          )}
           <div className="ml-auto flex items-center gap-2">
             {puedeRetroceder && (
               <RetrocederEtapaBoton
@@ -1244,7 +1254,7 @@ export default async function DetalleExpedienteContractualPage({
                 puedeReabrir={puedeGestionarEtapasContratacion(permisos)}
                 cierre={{
                   descripcion:
-                    "Se cierra al aprobar Postcontractual. Requiere TRD y firmas completas.",
+                    "Se cierra al aprobar Postcontractual y queda en el Archivo de GECON. Requiere TRD y firmas completas.",
                   bloqueo: !esUltimaEtapa
                     ? "Disponible al llegar a la etapa Postcontractual."
                     : !expediente.subserieId

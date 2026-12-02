@@ -992,7 +992,7 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
       data: {
         expedienteId,
         tipo: "EXPEDIENTE_CERRADO",
-        detalle: "Se cerró el expediente contractual (fin de Postcontractual).",
+        detalle: "Se cerró el expediente contractual (fin de Postcontractual) y quedó en el Archivo de GECON.",
         usuarioId,
       },
     });
