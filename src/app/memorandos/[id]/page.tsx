@@ -20,7 +20,7 @@ import { BotonImprimir } from "@/components/BotonImprimir";
 import { RespuestaFuncionarioForm } from "@/components/RespuestaFuncionarioForm";
 import { EstadoComunicacionBadge } from "@/components/EstadoBadge";
 import { BotonFirmarMemorando } from "@/components/memorandos/BotonFirmarMemorando";
-import { whereUsuariosDeOficina } from "@/lib/contrato-vigente";
+import { whereDeOficinaFicha } from "@/lib/memorandos-oficina";
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   RADICADA: "Enviado",
@@ -184,7 +184,7 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
   const asignadoAMi = vigentes.some((d) => d.usuarioId === session.userId);
   const puedeProyectar = pendiente && asignadoAMi && !ctx.firmante;
   const colaboradores = dirigeDestino && pendiente
-    ? await db.usuario.findMany({ where: { AND: [{ activo: true, id: { not: session.userId } }, whereUsuariosDeOficina(ctx.dependenciaId!)] }, select: { id: true, nombre: true }, orderBy: { nombre: "asc" } })
+    ? await db.usuario.findMany({ where: { AND: [{ activo: true, id: { not: session.userId } }, whereDeOficinaFicha(ctx.dependenciaId!)] }, select: { id: true, nombre: true }, orderBy: { nombre: "asc" } })
     : [];
   const plantillasRespuesta = puedeProyectar ? await listarPlantillas("INTERNA") : [];
   const adjuntos = c.documentos.filter((d) => !d.esRespuesta);
