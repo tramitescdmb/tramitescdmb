@@ -25,6 +25,7 @@ import {
   IconCalendarTime,
   IconCalendar,
   IconMail,
+  IconHelpCircle,
   IconFileText,
   IconLeaf,
   type Icon as TablerIcon,
@@ -64,6 +65,7 @@ export const ITEMS_ADMIN: Item[] = [
   { href: "/admin/calendario-laboral", label: "Calendario laboral", icon: IconCalendar },
   { href: "/admin/procesos", label: "Procesos programados", icon: IconCalendarTime },
   { href: "/admin/correo", label: "Correo institucional", icon: IconMail },
+  { href: "/admin/asistente", label: "Asistente de ayuda", icon: IconHelpCircle },
 ];
 
 export function SidebarNav({

@@ -8,6 +8,8 @@ import { enMenu, obtenerPermisosUsuario, puedeAccederSeccion, puedeAccederCorres
 import { Sidebar } from "@/components/Sidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { AvisoTratamientoDatos } from "@/components/AvisoTratamientoDatos";
+import { AsistenteAyuda } from "@/components/AsistenteAyuda";
+import type { ModuloAyuda } from "@/lib/asistente/guias";
 import { BarraSuperior } from "@/components/BarraSuperior";
 import { db } from "@/lib/db";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
@@ -61,6 +63,17 @@ export async function NavBar() {
     ? (["TRAMITES", "SGDEA", "MEMORANDOS", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES"] as const).filter((m) => !enMenu(permisos, m))
     : [];
   const subtitulo = await subtituloSesion(session);
+  // El asistente de ayuda solo muestra pasos y enlaces de los módulos que la persona tiene en su menú.
+  const modulosAyuda: ModuloAyuda[] = [
+    ...(mostrarTramites ? (["TRAMITES"] as const) : []),
+    ...(mostrarVital ? (["VITAL"] as const) : []),
+    ...(mostrarSinca ? (["SINCA"] as const) : []),
+    ...(mostrarCorrespondencia ? (["SGDEA"] as const) : []),
+    ...(mostrarContratacion ? (["GECON"] as const) : []),
+    ...(mostrarMemorandos ? (["MEMORANDOS"] as const) : []),
+    ...(mostrarNegociosVerdes ? (["NEGOCIOS_VERDES"] as const) : []),
+    ...(esAdmin ? (["ADMIN"] as const) : []),
+  ];
 
   const marca = (
     <Link prefetch={false} href="/" className="flex min-w-0 items-center gap-2.5 font-semibold text-white">
@@ -79,6 +92,7 @@ export async function NavBar() {
   return (
     <>
       <AvisoTratamientoDatos abierto={!aceptoTerminos} />
+      <AsistenteAyuda modulos={modulosAyuda} />
 
       <Sidebar
         logoUrl={config.logoUrl}
