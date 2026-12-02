@@ -10,7 +10,7 @@ import { fechaArchivoColombia } from "@/lib/fecha";
  * Solo lo usa GECON: decide con qué cargo y dependencia firma un contratista los documentos de GECON.
  * Quien no tiene contrato vigente (por ejemplo, quien firma su propuesta en la etapa precontractual)
  * firma solo con su nombre e identificación. Los demás módulos no consultan contratos: la oficina de
- * una persona sale de su ficha (oficina-usuario.ts).
+ * una persona sale de su ficha (p. ej. memorandos-oficina.ts).
  */
 export function hoyParaVigencia(ahora: Date = new Date()): Date {
   return new Date(`${fechaArchivoColombia(ahora)}T00:00:00Z`);

@@ -31,7 +31,9 @@ describe("quién envía memorandos", () => {
   it("el rol «Memorandos» habilita el envío a quien no tiene el cargo, pero no a un contratista", () => {
     const conRol = permisos({ matriz: new Map([["memorandos.enviar", new Set(["CREAR"])]]) });
     expect(puedeEnviarMemorando(conRol, cargo("PROFESIONAL_ESPECIALIZADO"), true)).toBe(true);
-    expect(puedeEnviarMemorando(conRol, cargo(null, ["CONTRATISTA"]), true)).toBe(false);
+    expect(puedeEnviarMemorando(conRol, cargo("CONTRATISTA"), true)).toBe(false);
+    // El rol Contratista de GECON no cuenta: Memorandos solo mira la ficha.
+    expect(puedeEnviarMemorando(conRol, cargo(null, ["CONTRATISTA"]), true)).toBe(true);
     expect(puedeEnviarMemorando(permisos({ matriz: new Map([["memorandos.enviar", new Set(["CREAR"])]]), dependenciaId: null }), cargo("PROFESIONAL_ESPECIALIZADO"), true)).toBe(false);
   });
 
@@ -117,31 +119,31 @@ describe("destinatario del memorando", () => {
   });
   it("recibe quien tiene el permiso en su rol, y el cargo de planta manda sobre un rol Contratista viejo", () => {
     expect(puedeRecibirMemorando({ id: "u1", denominacionEmpleo: "PROFESIONAL_ESPECIALIZADO", rolesContratacion: [] }, new Set(["u1"]))).toBe(true);
-    expect(puedeRecibirMemorando({ id: "u2", denominacionEmpleo: null, rolesContratacion: ["CONTRATISTA"] }, new Set(["u2"]))).toBe(false);
+    expect(puedeRecibirMemorando({ id: "u2", denominacionEmpleo: "CONTRATISTA" }, new Set(["u2"]))).toBe(false);
     expect(puedeRecibirMemorando({ denominacionEmpleo: "JEFE_OFICINA", rolesContratacion: ["CONTRATISTA"] })).toBe(true);
   });
 });
 
 describe("memorandos masivos", () => {
-  it("los contratistas sin dependencia entran al módulo para leerlos", () => {
-    expect(accedeMemorandos(permisos({ dependenciaId: null, rolesContratacion: new Set(["CONTRATISTA"]) }), true)).toBe(true);
-    expect(accedeMemorandos(permisos({ dependenciaId: null, rolesContratacion: new Set(["CONTRATISTA"]) }), false)).toBe(false);
-    expect(accedeMemorandos(permisos({ dependenciaId: null, rolesContratacion: new Set() }), true)).toBe(false);
+  it("los contratistas (según la ficha) sin dependencia entran al módulo para leerlos; el rol de GECON no cuenta", () => {
+    const ficha = { denominacionEmpleo: "CONTRATISTA" };
+    expect(accedeMemorandos(permisos({ dependenciaId: null }), true, ficha)).toBe(true);
+    expect(accedeMemorandos(permisos({ dependenciaId: null }), false, ficha)).toBe(false);
+    expect(accedeMemorandos(permisos({ dependenciaId: null, rolesContratacion: new Set(["CONTRATISTA"]) }), true, { denominacionEmpleo: null })).toBe(false);
   });
 
   it("planta excluye contratistas; contratistas según la ficha, sin consultar GECON; todos une los dos; nunca quien firma", () => {
     const planta = JSON.stringify(whereGrupoMasivo("PLANTA", "yo"));
     // Quien no tiene denominación en la ficha (NULL) también es de planta.
     expect(planta).toContain('{"OR":[{"denominacionEmpleo":null},{"denominacionEmpleo":{"not":"CONTRATISTA"}}]}');
-    expect(planta).toContain('"NOT":{"rolesContratacion":{"has":"CONTRATISTA"}}');
+    expect(planta).not.toContain("rolesContratacion");
     expect(planta).toContain('"dependenciaId":{"not":null}');
     expect(planta).toContain('"id":{"not":"yo"}');
     expect(planta).toContain('"estadoCuenta":"HABILITADA"');
     const contratistas = JSON.stringify(whereGrupoMasivo("CONTRATISTAS", null));
-    expect(contratistas).toContain('"rolesContratacion":{"has":"CONTRATISTA"}');
     expect(contratistas).toContain('"denominacionEmpleo":"CONTRATISTA"');
-    expect(contratistas).not.toContain("expedientes");
-    expect(contratistas).not.toContain("NOT");
+    expect(contratistas).not.toContain("rolesContratacion");
+    expect(contratistas).not.toContain("etapaActual");
     const todos = JSON.stringify(whereGrupoMasivo("TODOS", null));
     expect(todos).toContain('"OR"');
   });

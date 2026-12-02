@@ -123,7 +123,8 @@ describe("solo el módulo donde está la persona", () => {
         const guias = r.tipo === "guia" ? [r.guia, ...r.relacionadas] : r.tipo === "aclarar" ? r.opciones : r.tipo === "sin-respuesta" ? r.opciones : [];
         for (const g of guias) expect(guiaEnAmbito(g, m), `${m}: «${q}» → ${g.id}`).toBe(true);
       }
-  });
+    // Recorre todas las guías en todos los módulos: tarda ~4 s en local y más de 5 s en CI.
+  }, 30_000);
 
   it("si la persona no tiene el módulo donde está, solo ayuda general", () => {
     const r = responder("como creo un contrato", { puede: (m) => m !== "GECON", tiene: todo, moduloActual: "GECON" });

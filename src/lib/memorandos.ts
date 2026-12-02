@@ -6,7 +6,7 @@ import { puedeGestionarArchivo, tienePermiso, type PermisosUsuario } from "@/lib
 import type { DenominacionEmpleoClave } from "@/lib/denominacion-empleo";
 import { FIRMA_QUE_RETIENE, WHERE_MEMORANDO_ENTREGADO } from "@/lib/memorandos-envio";
 import { formatearNumeroMemorando, leerDatosMemorando, siglaDependencia, type GrupoMasivoMemorando } from "@/lib/memorandos-formato";
-import { esContratistaPersona, WHERE_ES_CONTRATISTA, WHERE_NO_ES_CONTRATISTA } from "@/lib/oficina-usuario";
+import { esContratistaFicha, WHERE_CON_OFICINA_FICHA, WHERE_CONTRATISTA_FICHA, WHERE_NO_CONTRATISTA_FICHA } from "@/lib/memorandos-oficina";
 
 export const PLAZOS_RESPUESTA_MEMORANDO = [3, 5, 10, 15] as const;
 
@@ -41,10 +41,10 @@ type PersonaMemorandos = { id?: string; denominacionEmpleo: string | null | unde
 
 /**
  * Cargo de los que envían y reciben memorandos, y no es contratista. El cargo de planta de la ficha
- * manda sobre un rol Contratista que haya quedado de antes (esContratistaPersona).
+ * se toma solo de la ficha (no de GECON).
  */
 export function tieneCargoDeMemorandos(u: PersonaMemorandos): boolean {
-  if (esContratistaPersona(u)) return false;
+  if (esContratistaFicha(u)) return false;
   return DENOMINACIONES_QUE_ENVIAN_MEMORANDOS.has(u.denominacionEmpleo ?? "");
 }
 
@@ -85,7 +85,7 @@ export async function idsConPermisoMemorandos(permiso: { funcionalidad: string; 
  */
 export function puedeRecibirMemorando(u: PersonaMemorandos, idsPorPerfil?: ReadonlySet<string> | null): boolean {
   if (tieneCargoDeMemorandos(u)) return true;
-  return Boolean(u.id && idsPorPerfil?.has(u.id)) && !esContratistaPersona(u);
+  return Boolean(u.id && idsPorPerfil?.has(u.id)) && !esContratistaFicha(u);
 }
 
 export const TEXTO_QUIEN_RECIBE =
@@ -95,21 +95,21 @@ export const TEXTO_QUIEN_ENVIA = "Los memorandos los envían la Dirección Gener
 
 /**
  * Entra al módulo: administradores siempre; los demás, si el módulo está visible y tienen dependencia
- * asignada o son contratistas (para leer los memorandos masivos dirigidos a los contratistas).
+ * asignada en su ficha o su ficha dice «Contratista» (para leer los masivos dirigidos a contratistas).
  */
-export function accedeMemorandos(permisos: PermisosUsuario, moduloVisible: boolean): boolean {
+export function accedeMemorandos(permisos: PermisosUsuario, moduloVisible: boolean, persona?: { denominacionEmpleo?: string | null } | null): boolean {
   if (permisos.esAdmin) return true;
-  return moduloVisible && (Boolean(permisos.dependenciaId) || Boolean(permisos.rolesContratacion?.has("CONTRATISTA")));
+  return moduloVisible && (Boolean(permisos.dependenciaId) || Boolean(persona && esContratistaFicha(persona)));
 }
 
 /**
- * A quién llega un memorando masivo. Planta: cuentas activas y habilitadas con dependencia asignada que
- * no son contratistas. Contratistas: cuentas activas y habilitadas que son contratistas según su ficha
- * (no se consultan los contratos de GECON). Todos: las dos cosas. Quien firma no se incluye.
+ * A quién llega un memorando masivo, según la ficha. Planta: cuentas activas y habilitadas con
+ * dependencia asignada cuya ficha no dice «Contratista». Contratistas: cuentas activas y habilitadas
+ * cuya ficha dice «Contratista». Todos: las dos cosas. Quien firma no se incluye.
  */
 export function whereGrupoMasivo(grupo: GrupoMasivoMemorando, excluirId?: string | null): Prisma.UsuarioWhereInput {
-  const planta: Prisma.UsuarioWhereInput = { AND: [{ dependenciaId: { not: null } }, WHERE_NO_ES_CONTRATISTA] };
-  const contratistas: Prisma.UsuarioWhereInput = WHERE_ES_CONTRATISTA;
+  const planta: Prisma.UsuarioWhereInput = { AND: [WHERE_CON_OFICINA_FICHA, WHERE_NO_CONTRATISTA_FICHA] };
+  const contratistas: Prisma.UsuarioWhereInput = WHERE_CONTRATISTA_FICHA;
   const base: Prisma.UsuarioWhereInput = { activo: true, estadoCuenta: "HABILITADA", ...(excluirId ? { id: { not: excluirId } } : {}) };
   const grupoWhere = grupo === "PLANTA" ? planta : grupo === "CONTRATISTAS" ? contratistas : { OR: [planta, contratistas] };
   return { AND: [base, grupoWhere] };
@@ -128,10 +128,10 @@ export async function contarDestinatariosMasivos(excluirId?: string | null): Pro
 
 export function puedeEnviarMemorando(permisos: PermisosUsuario, persona: PersonaMemorandos | null | undefined, moduloVisible: boolean): boolean {
   if (permisos.esAdmin) return true;
-  if (!accedeMemorandos(permisos, moduloVisible) || !permisos.dependenciaId || !persona) return false;
+  if (!accedeMemorandos(permisos, moduloVisible, persona) || !permisos.dependenciaId || !persona) return false;
   if (soloBorradoresMemorando(permisos)) return false;
   if (tieneCargoDeMemorandos(persona)) return true;
-  return !esContratistaPersona(persona) && tienePermiso(permisos, PERMISO_ENVIAR_MEMORANDOS.funcionalidad, PERMISO_ENVIAR_MEMORANDOS.accion);
+  return !esContratistaFicha(persona) && tienePermiso(permisos, PERMISO_ENVIAR_MEMORANDOS.funcionalidad, PERMISO_ENVIAR_MEMORANDOS.accion);
 }
 
 /** origenLibre: el administrador elige desde qué oficina firma (para pruebas); los demás, siempre desde la suya. */
@@ -154,7 +154,7 @@ export function oficinaOrigenMemorando(ctx: Pick<ContextoMemorandos, "dependenci
 
 export async function contextoMemorandos(usuarioId: string, permisos: PermisosUsuario): Promise<ContextoMemorandos> {
   const [u, config] = await Promise.all([
-    db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, rolesContratacion: true, dependenciaId: true } }),
+    db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, dependenciaId: true } }),
     getConfiguracionSitio(),
   ]);
   const visible = config.memorandosVisibleFuncionarios !== false;
@@ -162,7 +162,7 @@ export async function contextoMemorandos(usuarioId: string, permisos: PermisosUs
     id: usuarioId,
     dependenciaId: u?.dependenciaId ?? null,
     firmante: puedeEnviarMemorando(permisos, u, visible),
-    acceso: accedeMemorandos(permisos, visible),
+    acceso: accedeMemorandos(permisos, visible, u),
     archivo: permisos.esAdmin || puedeGestionarArchivo(permisos),
     origenLibre: permisos.esAdmin,
   };
