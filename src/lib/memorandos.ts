@@ -6,7 +6,7 @@ import { puedeGestionarArchivo, tienePermiso, type PermisosUsuario } from "@/lib
 import type { DenominacionEmpleoClave } from "@/lib/denominacion-empleo";
 import { FIRMA_QUE_RETIENE, WHERE_MEMORANDO_ENTREGADO } from "@/lib/memorandos-envio";
 import { formatearNumeroMemorando, leerDatosMemorando, siglaDependencia, type GrupoMasivoMemorando } from "@/lib/memorandos-formato";
-import { esContratistaPersona, hoyParaVigencia, WHERE_ES_CONTRATISTA, WHERE_NO_ES_CONTRATISTA, whereUsuarioConContratoVigente } from "@/lib/contrato-vigente";
+import { esContratistaPersona, WHERE_ES_CONTRATISTA, WHERE_NO_ES_CONTRATISTA } from "@/lib/oficina-usuario";
 
 export const PLAZOS_RESPUESTA_MEMORANDO = [3, 5, 10, 15] as const;
 
@@ -41,7 +41,7 @@ type PersonaMemorandos = { id?: string; denominacionEmpleo: string | null | unde
 
 /**
  * Cargo de los que envían y reciben memorandos, y no es contratista. El cargo de planta de la ficha
- * manda sobre un rol Contratista de GECON que haya quedado de antes (esContratistaPersona).
+ * manda sobre un rol Contratista que haya quedado de antes (esContratistaPersona).
  */
 export function tieneCargoDeMemorandos(u: PersonaMemorandos): boolean {
   if (esContratistaPersona(u)) return false;
@@ -104,13 +104,12 @@ export function accedeMemorandos(permisos: PermisosUsuario, moduloVisible: boole
 
 /**
  * A quién llega un memorando masivo. Planta: cuentas activas y habilitadas con dependencia asignada que
- * no son contratistas. Contratistas: cuentas activas y habilitadas de contratistas con contrato vigente
- * en GECON (quien aún no tiene contrato, p. ej. en la etapa precontractual, no recibe). Todos: las dos
- * cosas. Quien firma no se incluye.
+ * no son contratistas. Contratistas: cuentas activas y habilitadas que son contratistas según su ficha
+ * (no se consultan los contratos de GECON). Todos: las dos cosas. Quien firma no se incluye.
  */
-export function whereGrupoMasivo(grupo: GrupoMasivoMemorando, excluirId?: string | null, hoy: Date = hoyParaVigencia()): Prisma.UsuarioWhereInput {
+export function whereGrupoMasivo(grupo: GrupoMasivoMemorando, excluirId?: string | null): Prisma.UsuarioWhereInput {
   const planta: Prisma.UsuarioWhereInput = { AND: [{ dependenciaId: { not: null } }, WHERE_NO_ES_CONTRATISTA] };
-  const contratistas: Prisma.UsuarioWhereInput = { AND: [WHERE_ES_CONTRATISTA, whereUsuarioConContratoVigente(hoy)] };
+  const contratistas: Prisma.UsuarioWhereInput = WHERE_ES_CONTRATISTA;
   const base: Prisma.UsuarioWhereInput = { activo: true, estadoCuenta: "HABILITADA", ...(excluirId ? { id: { not: excluirId } } : {}) };
   const grupoWhere = grupo === "PLANTA" ? planta : grupo === "CONTRATISTAS" ? contratistas : { OR: [planta, contratistas] };
   return { AND: [base, grupoWhere] };

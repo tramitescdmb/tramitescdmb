@@ -13,7 +13,7 @@ import { validarLoteDocumentosSGDEA } from "@/lib/uploads-sgdea";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
 import { liberarMemorandoSiFirmado } from "@/lib/memorandos-envio";
-import { usuarioPerteneceAOficina } from "@/lib/contrato-vigente";
+import { usuarioPerteneceAOficina } from "@/lib/oficina-usuario";
 import { borradorParaRevisar } from "@/lib/memorandos-borradores";
 
 const SELECT_PERSONA = {

@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { anioColombia } from "@/lib/fecha";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { contarDestinatariosMasivos, contextoMemorandos, idsConPermisoMemorandos, memorandoPendienteDe, PERMISO_RECIBIR_MEMORANDOS, puedeRecibirMemorando, tieneCargoDeMemorandos, TEXTO_QUIEN_ENVIA } from "@/lib/memorandos";
-import { oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/contrato-vigente";
+import { oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/oficina-usuario";
 import { CIUDAD_MEMORANDO, fechaLargaMemorando } from "@/lib/memorandos-formato";
 import { MemorandoForm, type BorradorEnFormulario, type ModoMemorando, type PersonaOpcion, type RespuestaA } from "@/components/memorandos/MemorandoForm";
 import { firmantesParaBorrador, leerDatosBorrador, oficinaParaBorradores, type FirmanteBorrador, puedeRevisarBorrador, TEXTO_SIN_OFICINA_BORRADOR } from "@/lib/memorandos-borradores";
@@ -95,7 +95,7 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
     modo === "borrador" ? Promise.resolve(undefined) : contarDestinatariosMasivos(session.userId),
     idsConPermisoMemorandos(PERMISO_RECIBIR_MEMORANDOS),
   ]);
-  // Oficina de cada persona: la de su ficha si es de planta; la de su contrato vigente en GECON si es contratista.
+  // Oficina de cada persona: la de su ficha (planta o contratista).
   const personas: PersonaOpcion[] = usuarios.map((u) => {
     const oficina = oficinaDeUsuario(u);
     return {
@@ -108,8 +108,8 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
     };
   });
   let yo = personas.find((p) => p.id === session.userId);
-  // Quien proyecta un borrador sin salir en la lista de personas con oficina (p. ej. un contratista sin
-  // contrato vigente en GECON, que usa la oficina de su ficha) también puede escribirlo.
+  // Quien proyecta un borrador sin salir en la lista de personas con oficina (p. ej. el administrador)
+  // también puede escribirlo.
   if (!yo && (ctx.origenLibre || modo === "borrador")) {
     const u = await db.usuario.findUnique({
       where: { id: session.userId },

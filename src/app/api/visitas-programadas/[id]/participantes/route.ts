@@ -38,11 +38,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const usuarios = await db.usuario.findMany({
     where: { id: { in: lista.map((p) => p.usuarioId) }, activo: true },
-    select: { id: true, nombre: true, denominacionEmpleo: true, rolesContratacion: true, contratista: { select: { id: true } }, modulosAcceso: true },
+    select: { id: true, nombre: true, denominacionEmpleo: true, rolesContratacion: true, modulosAcceso: true },
   });
   const error = validarParticipantes(lista, {
     permitidos: new Set(usuarios.map((u) => u.id)),
-    contratistas: new Set(usuarios.filter((u) => u.contratista || esContratista(u)).map((u) => u.id)),
+    contratistas: new Set(usuarios.filter((u) => esContratista(u)).map((u) => u.id)),
     nombres: new Map(usuarios.map((u) => [u.id, u.nombre])),
   });
   if (error) return NextResponse.json({ error }, { status: 400 });

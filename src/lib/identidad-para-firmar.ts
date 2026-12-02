@@ -13,7 +13,7 @@ export type IdentidadParaFirmar = {
   dependencia: string | null;
   encargo: boolean;
   faltantes: string[];
-  /** Contratista sin contrato vigente en GECON: firma solo con nombre e identificación. */
+  /** Contratista sin contrato vigente en un documento de GECON: firma solo con nombre e identificación. */
   sinContrato: boolean;
 };
 
@@ -49,12 +49,16 @@ export async function identidadParaFirmar(
       nombre: true,
       cedulaONit: true,
       tipoIdentificacionFirma: true,
-      contratista: { select: { id: true, identificacion: true, contactoEmail: true, tipoPersona: true } },
     },
   });
   if (!u) return null;
 
-  const identidad = identidadFirmante(u);
+  // Solo en GECON se completa la identificación con la ficha de contratista de GECON.
+  const contratistaGecon =
+    modulo === "GECON"
+      ? await db.contratista.findUnique({ where: { usuarioId }, select: { identificacion: true, contactoEmail: true, tipoPersona: true } })
+      : null;
+  const identidad = identidadFirmante({ ...u, contratista: contratistaGecon });
   const identificacion = textoIdentificacionFirma(identidad.cedulaONit, identidad.tipoIdentificacion);
   const contratista = esContratista(u);
   const congelada = await calcularIdentidadAlFirmar(u, modulo, { supervisaElExpediente, expedienteContractualId });

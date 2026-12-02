@@ -20,7 +20,7 @@ import { BotonImprimir } from "@/components/BotonImprimir";
 import { RespuestaFuncionarioForm } from "@/components/RespuestaFuncionarioForm";
 import { EstadoComunicacionBadge } from "@/components/EstadoBadge";
 import { BotonFirmarMemorando } from "@/components/memorandos/BotonFirmarMemorando";
-import { whereUsuariosDeOficina } from "@/lib/contrato-vigente";
+import { whereUsuariosDeOficina } from "@/lib/oficina-usuario";
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   RADICADA: "Enviado",

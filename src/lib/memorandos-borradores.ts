@@ -1,6 +1,6 @@
 import type { BorradorMemorando, EstadoBorradorMemorando, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { esContratistaPersona, oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/contrato-vigente";
+import { esContratistaPersona, oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/oficina-usuario";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { esGrupoMasivo, type GrupoMasivoMemorando } from "@/lib/memorandos-formato";
 import { idsConPermisoMemorandos, PERMISO_ENVIAR_MEMORANDOS, PERMISO_SOLO_BORRADORES, tieneCargoDeMemorandos, type ContextoMemorandos } from "@/lib/memorandos";
@@ -60,13 +60,12 @@ export const ETIQUETA_ESTADO_BORRADOR: Record<EstadoBorradorMemorando, string> =
 };
 
 /**
- * Oficina en la que una persona proyecta borradores: la de su ficha (planta) o la de su contrato vigente
- * (contratista). Un contratista sin contrato vigente registrado en GECON usa la oficina de su ficha.
+ * Oficina en la que una persona proyecta borradores: la de su ficha (planta o contratista).
  */
 export async function oficinaParaBorradores(usuarioId: string): Promise<string | null> {
   const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { ...selectOficina(), activo: true } });
   if (!u?.activo) return null;
-  return oficinaDeUsuario(u) ?? u.dependenciaId;
+  return oficinaDeUsuario(u);
 }
 
 /** Puede revisar, devolver y firmar los borradores de una oficina: quien envía memorandos desde ella. */
@@ -98,7 +97,7 @@ export async function contarBorradores(usuarioId: string, ctx: Pick<ContextoMemo
 }
 
 export const TEXTO_SIN_OFICINA_BORRADOR =
-  "Para proyectar un memorando debe tener una oficina asignada en su ficha de usuario o en su contrato vigente. Pida al administrador del sistema que lo revise.";
+  "Para proyectar un memorando debe tener una oficina asignada en su ficha de usuario. Pida al administrador del sistema que lo revise.";
 
 /** Borrador que quien firma puede abrir para revisar, o null. */
 export async function borradorParaRevisar(id: string, ctx: Pick<ContextoMemorandos, "firmante" | "dependenciaId" | "origenLibre">) {

@@ -129,22 +129,20 @@ describe("memorandos masivos", () => {
     expect(accedeMemorandos(permisos({ dependenciaId: null, rolesContratacion: new Set() }), true)).toBe(false);
   });
 
-  it("planta excluye contratistas; contratistas exige contrato vigente en GECON; todos une los dos; nunca quien firma", () => {
-    const hoy = new Date("2026-11-30T00:00:00Z");
-    const planta = JSON.stringify(whereGrupoMasivo("PLANTA", "yo", hoy));
+  it("planta excluye contratistas; contratistas según la ficha, sin consultar GECON; todos une los dos; nunca quien firma", () => {
+    const planta = JSON.stringify(whereGrupoMasivo("PLANTA", "yo"));
     // Quien no tiene denominación en la ficha (NULL) también es de planta.
     expect(planta).toContain('{"OR":[{"denominacionEmpleo":null},{"denominacionEmpleo":{"not":"CONTRATISTA"}}]}');
     expect(planta).toContain('"NOT":{"rolesContratacion":{"has":"CONTRATISTA"}}');
     expect(planta).toContain('"dependenciaId":{"not":null}');
     expect(planta).toContain('"id":{"not":"yo"}');
     expect(planta).toContain('"estadoCuenta":"HABILITADA"');
-    const contratistas = JSON.stringify(whereGrupoMasivo("CONTRATISTAS", null, hoy));
+    const contratistas = JSON.stringify(whereGrupoMasivo("CONTRATISTAS", null));
     expect(contratistas).toContain('"rolesContratacion":{"has":"CONTRATISTA"}');
-    expect(contratistas).toContain('"etapaActual":"CONTRACTUAL"');
-    expect(contratistas).toContain('"fechaInicio":{"lte":"2026-11-30T00:00:00.000Z"}');
-    expect(contratistas).toContain('"fechaFinEstimada":{"gte":"2026-11-30T00:00:00.000Z"}');
+    expect(contratistas).toContain('"denominacionEmpleo":"CONTRATISTA"');
+    expect(contratistas).not.toContain("expedientes");
     expect(contratistas).not.toContain("NOT");
-    const todos = JSON.stringify(whereGrupoMasivo("TODOS", null, hoy));
+    const todos = JSON.stringify(whereGrupoMasivo("TODOS", null));
     expect(todos).toContain('"OR"');
   });
 });

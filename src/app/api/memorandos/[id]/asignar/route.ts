@@ -3,15 +3,15 @@ import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
 import { contextoMemorandos } from "@/lib/memorandos";
 import { WHERE_MEMORANDO_ENTREGADO } from "@/lib/memorandos-envio";
-import { usuarioPerteneceAOficina } from "@/lib/contrato-vigente";
+import { usuarioPerteneceAOficina } from "@/lib/oficina-usuario";
 import { registrarAuditoriaDoc, datosPeticion, registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 
 const CERRADOS = ["RESPONDIDA", "ARCHIVADA", "ANULADA"];
 
 /**
  * Quien dirige la oficina destinataria asigna el memorando a un colaborador de su oficina, de cualquier
- * cargo, para que proyecte la respuesta. Cuentan los funcionarios de planta de la oficina y los
- * contratistas con contrato vigente en GECON cuya dependencia solicitante es esa oficina.
+ * cargo, para que proyecte la respuesta. Cuentan quienes tienen esa oficina en su ficha (planta o
+ * contratistas).
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
