@@ -16,7 +16,7 @@ import { leerEnvioMemorando, CALIDADES_COFIRMA_MEMORANDO } from "@/lib/memorando
 import { listarPlantillas } from "@/lib/plantillas";
 import { DocumentoMemorando, type DatosDocumentoMemorando, type FirmaMemorandoDoc } from "@/components/memorandos/DocumentoMemorando";
 import { DescargarPdfMemorando } from "@/components/memorandos/DescargarPdfMemorando";
-import { BotonImprimir } from "@/components/BotonImprimir";
+import { ImprimirMemorando } from "@/components/memorandos/ImprimirMemorando";
 import { RespuestaFuncionarioForm } from "@/components/RespuestaFuncionarioForm";
 import { EstadoComunicacionBadge } from "@/components/EstadoBadge";
 import { BotonFirmarMemorando } from "@/components/memorandos/BotonFirmarMemorando";
@@ -200,7 +200,7 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
           Volver a la bandeja
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <BotonImprimir variante="secundario">Imprimir</BotonImprimir>
+          <ImprimirMemorando datos={datos} titulo={`Memorando ${datos.numero ?? c.radicado}`} />
           <DescargarPdfMemorando datos={datos} nombreArchivo={`Memorando ${datos.numero ?? c.radicado}`} />
         </div>
       </div>
