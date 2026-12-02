@@ -79,10 +79,16 @@ export class Bandeja {
   }
 }
 
-export type Contexto = { ahora: Date; cal: CalendarioLaboral; repartidores: () => Promise<string[]> };
+/**
+ * GECON es una plataforma aparte: su resumen de alertas se arma y se envía por separado (ámbito
+ * «GECON», desde la sincronización diaria de GECON). El resumen del SIC no incluye ni consulta GECON.
+ */
+export type AmbitoAlertas = "SIC" | "GECON";
 
-export async function contextoAlertas(): Promise<Contexto> {
-  return { ahora: new Date(), cal: await getCalendarioLaboral(), repartidores: repartidoresPerezosos() };
+export type Contexto = { ahora: Date; cal: CalendarioLaboral; repartidores: () => Promise<string[]>; ambito: AmbitoAlertas };
+
+export async function contextoAlertas(ambito: AmbitoAlertas = "SIC"): Promise<Contexto> {
+  return { ahora: new Date(), cal: await getCalendarioLaboral(), repartidores: repartidoresPerezosos(), ambito };
 }
 
 function repartidoresPerezosos(): () => Promise<string[]> {
@@ -149,9 +155,14 @@ async function alertasMemorandos(bandeja: Bandeja, { ahora, cal }: Contexto) {
   }
 }
 
-async function alertasFlujos(bandeja: Bandeja, { ahora, cal }: Contexto) {
+async function alertasFlujos(bandeja: Bandeja, { ahora, cal, ambito }: Contexto) {
   const instancias = await db.instanciaFlujo.findMany({
-    where: { estado: "EN_CURSO", pasoActualDesde: { not: null }, pasoActual: { slaDiasHabiles: { not: null }, tipo: { not: "FIN" } } },
+    where: {
+      estado: "EN_CURSO",
+      pasoActualDesde: { not: null },
+      pasoActual: { slaDiasHabiles: { not: null }, tipo: { not: "FIN" } },
+      expedienteContractualId: ambito === "GECON" ? { not: null } : null,
+    },
     take: 2000,
     select: {
       id: true,
@@ -231,9 +242,13 @@ async function alertasInformes(bandeja: Bandeja) {
   }
 }
 
-async function alertasFirmas(bandeja: Bandeja, { ahora }: Contexto) {
+async function alertasFirmas(bandeja: Bandeja, { ahora, ambito }: Contexto) {
   const pendientes = await db.solicitudFirma.findMany({
-    where: { estado: "PENDIENTE", rol: { not: "LECTURA" }, AND: WHERE_OBJETIVO_VIGENTE },
+    where: {
+      estado: "PENDIENTE",
+      rol: { not: "LECTURA" },
+      AND: [...WHERE_OBJETIVO_VIGENTE, ambito === "GECON" ? { documentoContratoId: { not: null } } : { documentoContratoId: null }],
+    },
     take: 3000,
     select: {
       id: true,
@@ -388,18 +403,27 @@ export async function registrarLote(correo: string, alertas: Alerta[], asunto: s
   await db.correoEnviado.updateMany({ where: { destinatario: correo, clave: { in: alertas.map((a) => a.clave) } }, data: estado });
 }
 
-export async function procesarAlertasCorreo(opciones: { simular?: boolean } = {}): Promise<ResultadoAlertas> {
+/** Fuentes de cada resumen: el del SIC no consulta GECON; el de GECON solo trae lo de GECON. */
+const FUENTES_POR_AMBITO: Record<AmbitoAlertas, readonly EventoAviso[]> = {
+  SIC: ["PQRSD_POR_VENCER", "MEMORANDO_POR_VENCER", "FLUJO_POR_VENCER", "FIRMA_SIN_ATENDER"],
+  GECON: ["INFORME_ATRASADO", "FLUJO_POR_VENCER", "FIRMA_SIN_ATENDER"],
+};
+
+export const esDelAmbito = (ambito: AmbitoAlertas, modulo: string) => (ambito === "GECON") === (modulo === "GECON");
+
+export async function procesarAlertasCorreo(opciones: { simular?: boolean; ambito?: AmbitoAlertas } = {}): Promise<ResultadoAlertas> {
+  const ambito = opciones.ambito ?? "SIC";
   const inicio = Date.now();
   const activos: Set<ClaveMatriz> = opciones.simular
     ? new Set(Object.keys(FUENTES_ALERTAS).flatMap((e) => clavesDeEvento(e as EventoAviso)))
     : await eventosActivos();
-  const aplican = (Object.entries(FUENTES_ALERTAS) as [EventoAviso, (b: Bandeja, ctx: Contexto) => Promise<void>][]).filter(([evento]) =>
-    clavesDeEvento(evento).some((c) => activos.has(c))
+  const aplican = (Object.entries(FUENTES_ALERTAS) as [EventoAviso, (b: Bandeja, ctx: Contexto) => Promise<void>][]).filter(
+    ([evento]) => FUENTES_POR_AMBITO[ambito].includes(evento) && clavesDeEvento(evento).some((c) => activos.has(c))
   );
   if (aplican.length === 0) return { ok: true, alertas: 0, usuarios: 0, correos: 0, fallidos: 0, motivo: "Correo sin configurar o alertas desactivadas." };
 
-  const ctx = await contextoAlertas();
-  const bandeja = new Bandeja((a) => activos.has(claveMatriz(a.modulo, a.evento)));
+  const ctx = await contextoAlertas(ambito);
+  const bandeja = new Bandeja((a) => esDelAmbito(ambito, a.modulo) && activos.has(claveMatriz(a.modulo, a.evento)));
   for (const [, fuente] of aplican) await fuente(bandeja, ctx);
 
   const correos = await correosPorUsuario([...bandeja.porUsuario.keys()]);

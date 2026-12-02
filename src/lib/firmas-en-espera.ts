@@ -100,10 +100,15 @@ export type FirmaEnEspera = {
  * Firmas pendientes de otra persona en documentos que el usuario envió a firma o ya firmó.
  * Solo cuentan las de turno ya habilitado (las demás todavía no pueden firmarse).
  */
-export async function listarFirmasEnEspera(usuarioId: string, opciones: { minDias?: number } = {}): Promise<FirmaEnEspera[]> {
+export async function listarFirmasEnEspera(usuarioId: string, opciones: { minDias?: number; ambito?: "SIC" | "GECON" } = {}): Promise<FirmaEnEspera[]> {
   const minDias = opciones.minDias ?? 0;
+  // GECON es aparte: el SIC (página «Firmas en espera», campana, buzones) no ve las de GECON, y GECON solo las suyas.
+  const ambito = opciones.ambito ?? "SIC";
   const propias = await db.solicitudFirma.findMany({
-    where: { OR: [{ asignadoPorId: usuarioId }, { usuarioAsignadoId: usuarioId, estado: "COMPLETADA", rol: { not: "LECTURA" } }] },
+    where: {
+      OR: [{ asignadoPorId: usuarioId }, { usuarioAsignadoId: usuarioId, estado: "COMPLETADA", rol: { not: "LECTURA" } }],
+      documentoContratoId: ambito === "GECON" ? { not: null } : null,
+    },
     select: { comunicacionId: true, documentoContratoId: true, documentoExpedienteId: true, documentoArchivoId: true },
     take: 5000,
     orderBy: { asignadoEn: "desc" },
