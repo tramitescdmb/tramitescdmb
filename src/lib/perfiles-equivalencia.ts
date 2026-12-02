@@ -49,7 +49,7 @@ export type RolLegado =
   | { tipo: "TRAMITES"; nivel: "VER" | "EDITAR" }
   | { tipo: "SECCION"; seccion: SeccionSoloLectura }
   | { tipo: "NEGOCIOS_VERDES"; nivel: "GESTION" | "CONFIGURACION" }
-  | { tipo: "MEMORANDOS" }
+  | { tipo: "MEMORANDOS"; nivel?: "ENVIA" | "BORRADORES" }
   | { tipo: "FIRMAS" };
 
 export function permisosDeReferencia(rol: RolLegado): PermisosUsuario {
@@ -74,7 +74,7 @@ export function permisosDeReferencia(rol: RolLegado): PermisosUsuario {
       rol.tipo === "NEGOCIOS_VERDES"
         ? new Map(Object.entries(matrizNegociosVerdes(rol.nivel)).map(([f, a]) => [f, new Set<string>(a)]))
         : rol.tipo === "MEMORANDOS" || rol.tipo === "FIRMAS"
-          ? new Map(Object.entries(MATRIZ_PROPIA[rol.tipo]).map(([f, a]) => [f, new Set<string>(a)]))
+          ? new Map(Object.entries(rol.tipo === "MEMORANDOS" && rol.nivel === "BORRADORES" ? MATRIZ_SOLO_BORRADORES : MATRIZ_PROPIA[rol.tipo]).map(([f, a]) => [f, new Set<string>(a)]))
           : new Map(),
   };
 }
@@ -173,6 +173,8 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
     // Memorandos y Firmas nacen como roles (antes iban por cargo y por la casilla de la ficha).
     "memorandos.enviar": { CREAR: p.esAdmin || concede("memorandos.enviar", "CREAR") },
     "memorandos.destinatario": { LEER: p.esAdmin || concede("memorandos.destinatario", "LEER") },
+    // Restringe (quita el envío): el administrador no lo recibe por serlo.
+    "memorandos.borradores": { CREAR: concede("memorandos.borradores", "CREAR") },
     "firmas.firmar": { ACTUALIZAR: p.esAdmin || concede("firmas.firmar", "ACTUALIZAR") },
   };
 
@@ -218,6 +220,13 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
     rol: { tipo: "MEMORANDOS" },
   },
   {
+    claveOrigen: "MEMORANDOS:SOLO_BORRADORES",
+    nombre: "Memorandos — solo borradores",
+    modulo: "MEMORANDOS",
+    descripcion: "Proyecta borradores de memorando y los pasa a revisión de quien firma en su oficina. No firma ni envía memorandos, aunque su cargo lo permita.",
+    rol: { tipo: "MEMORANDOS", nivel: "BORRADORES" },
+  },
+  {
     claveOrigen: "FIRMAS:FIRMAR",
     nombre: "Firmas — firma electrónica",
     modulo: "FIRMAS",
@@ -245,6 +254,9 @@ const MATRIZ_PROPIA: Record<"MEMORANDOS" | "FIRMAS", Matriz> = {
   MEMORANDOS: { "memorandos.enviar": ["CREAR"], "memorandos.destinatario": ["LEER"] },
   FIRMAS: { "firmas.firmar": ["ACTUALIZAR"] },
 };
+
+/** Matriz del perfil «Memorandos — solo borradores». */
+const MATRIZ_SOLO_BORRADORES: Matriz = { "memorandos.borradores": ["CREAR"] };
 
 /** Matriz de los perfiles propios de Negocios Verdes (módulo nuevo: no hay rol anterior del que derivarla). */
 export function matrizNegociosVerdes(nivel: "GESTION" | "CONFIGURACION"): Matriz {

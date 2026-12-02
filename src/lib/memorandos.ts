@@ -51,6 +51,12 @@ export function tieneCargoDeMemorandos(u: PersonaMemorandos): boolean {
 /** Permisos del rol «Memorandos» (perfiles): se suman a los que da el cargo de la ficha. */
 export const PERMISO_ENVIAR_MEMORANDOS = { funcionalidad: "memorandos.enviar", accion: "CREAR" } as const;
 export const PERMISO_RECIBIR_MEMORANDOS = { funcionalidad: "memorandos.destinatario", accion: "LEER" } as const;
+/** Rol «Memorandos — solo borradores»: proyecta borradores y nunca envía, aunque su cargo u otro rol lo permitan. */
+export const PERMISO_SOLO_BORRADORES = { funcionalidad: "memorandos.borradores", accion: "CREAR" } as const;
+
+export function soloBorradoresMemorando(permisos: PermisosUsuario): boolean {
+  return !permisos.esAdmin && tienePermiso(permisos, PERMISO_SOLO_BORRADORES.funcionalidad, PERMISO_SOLO_BORRADORES.accion);
+}
 
 /**
  * Personas a las que un perfil (o una excepción) da el permiso indicado del rol «Memorandos», sin las
@@ -124,6 +130,7 @@ export async function contarDestinatariosMasivos(excluirId?: string | null): Pro
 export function puedeEnviarMemorando(permisos: PermisosUsuario, persona: PersonaMemorandos | null | undefined, moduloVisible: boolean): boolean {
   if (permisos.esAdmin) return true;
   if (!accedeMemorandos(permisos, moduloVisible) || !permisos.dependenciaId || !persona) return false;
+  if (soloBorradoresMemorando(permisos)) return false;
   if (tieneCargoDeMemorandos(persona)) return true;
   return !esContratistaPersona(persona) && tienePermiso(permisos, PERMISO_ENVIAR_MEMORANDOS.funcionalidad, PERMISO_ENVIAR_MEMORANDOS.accion);
 }
