@@ -47,6 +47,15 @@ describe("responde en lenguaje natural", () => {
     ["cómo saco un reporte en excel", "exportar-excel"],
     ["dónde está el manual", "manuales"],
     ["convertir solicitud vital", "vital-convertir"],
+    ["qué es el SIC", "que-es-sic"],
+    ["me sale un error", "soporte-errores"],
+    ["cómo cierro sesión", "sesion"],
+    ["dónde llegan las PQRSD", "pqrsd"],
+    ["soy supervisor qué debo hacer", "gecon-supervisor"],
+    ["cargar una prórroga", "gecon-modificaciones"],
+    ["quién hizo un cambio", "admin-auditoria"],
+    ["la firma electrónica es válida legalmente", "firma-electronica-validez"],
+    ["qué datos puedes buscar", "buscar-datos-asistente"],
   ];
   it.each(casos)("«%s» → %s", (pregunta, esperada) => {
     expect(guiaDe(pregunta)).toBe(esperada);
@@ -58,8 +67,10 @@ describe("responde en lenguaje natural", () => {
     expect(responder("¿qué puedes hacer?", { puede: todo }).tipo).toBe("charla");
   });
 
-  it("no inventa cuando no sabe", () => {
-    expect(responder("receta de arepas de choclo", { puede: todo }).tipo).toBe("sin-respuesta");
+  it("no inventa cuando no sabe, pero ofrece por dónde seguir", () => {
+    const r = responder("receta de arepas de choclo", { puede: todo });
+    expect(r.tipo).toBe("sin-respuesta");
+    if (r.tipo === "sin-respuesta") expect(r.opciones.length).toBeGreaterThan(0);
   });
 
   it("pregunta «¿se refiere a…?» cuando hay varias opciones", () => {

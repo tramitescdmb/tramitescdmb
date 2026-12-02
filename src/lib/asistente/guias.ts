@@ -1257,11 +1257,308 @@ export const GUIAS: Guia[] = [
       "Las preguntas que el asistente no supo responder quedan registradas sin datos personales en Administración → «Asistente de ayuda». Con esa lista se agregan o mejoran las guías.",
     enlaces: [{ texto: "Preguntas sin respuesta", href: "/admin/asistente" }],
   },
+  // ───────────────────────────── Más guías generales ─────────────────────────────
+  {
+    id: "buscar-datos-asistente",
+    modulo: "GENERAL",
+    titulo: "Buscar datos desde este asistente",
+    preguntas: [
+      "puedes buscar un expediente por cédula",
+      "buscar los trámites de una persona",
+      "encontrar un contrato por nombre",
+      "cómo busco datos en el chat",
+      "qué datos puedes buscar",
+    ],
+    claves: ["buscar", "datos", "cedula", "nit", "nombre", "chat", "asistente", "encontrar"],
+    respuesta:
+      "Además de explicar, le busco datos. Escríbame el número de cédula, NIT, expediente, contrato o radicado, o pídamelo con el nombre, por ejemplo «busca los contratos de María Gómez» o «trámites de 1098765432». Le muestro lo que encuentre en Trámites, solicitantes, GECON, SGDEA, Memorandos, SINCA 1.0 y VITAL, siempre solo lo que su usuario tiene permiso de ver, con el enlace a la ficha.",
+    nota: "Los números de documento se muestran ocultos salvo los últimos 4 dígitos, y cada búsqueda queda en la auditoría.",
+  },
+  {
+    id: "que-es-sic",
+    modulo: "GENERAL",
+    titulo: "Qué es el SIC y qué módulos tiene",
+    preguntas: [
+      "qué es el SIC",
+      "para qué sirve esta plataforma",
+      "qué módulos hay",
+      "qué puedo hacer en el SIC",
+      "explicame la plataforma",
+    ],
+    claves: ["sic", "plataforma", "modulos", "que es", "sirve", "general"],
+    respuesta:
+      "El SIC CDMB reúne en un solo lugar la gestión de la Corporación: Trámites ambientales 2.0 (expedientes, visitas, conceptos y firmas), VITAL (solicitudes de la ventanilla del Ministerio), SINCA 1.0 (consulta del sistema anterior), SGDEA (correspondencia, expedientes documentales y TRD), Memorandos, GECON (contratación) y Negocios Verdes. En el menú lateral ve los módulos que tiene habilitados.",
+    relacionadas: ["pendientes-dashboard", "acceso-modulos", "buscar-datos-asistente"],
+  },
+  {
+    id: "soporte-errores",
+    modulo: "GENERAL",
+    titulo: "El sistema muestra un error o está lento",
+    preguntas: [
+      "me sale un error",
+      "la página no carga",
+      "el sistema está lento",
+      "no funciona el botón",
+      "a quién reporto una falla",
+      "soporte técnico",
+      "pantalla en blanco",
+    ],
+    claves: ["error", "falla", "lento", "no carga", "soporte", "tecnologia", "mesa de ayuda", "bloqueado", "500"],
+    respuesta:
+      "Primero recargue la página (F5). Si sigue, cierre sesión y vuelva a entrar. Si el problema continúa, repórtelo al área de Tecnología (tecnologia@cdmb.gov.co) con la hora, la pantalla donde estaba y, si puede, una captura: con eso se revisa el registro del servidor.",
+    pasos: [
+      "Recargue la página o pruebe en otra pestaña.",
+      "Cierre sesión y vuelva a entrar.",
+      "Si persiste, escriba a Tecnología con hora, pantalla y captura.",
+    ],
+  },
+  {
+    id: "sesion",
+    modulo: "GENERAL",
+    titulo: "Iniciar y cerrar sesión",
+    preguntas: [
+      "cómo cierro sesión",
+      "cómo salgo del sistema",
+      "se me cerró la sesión",
+      "cómo entro con mi usuario de red",
+      "no puedo iniciar sesión",
+      "cuenta bloqueada",
+    ],
+    claves: ["sesion", "salir", "cerrar", "login", "iniciar", "bloqueada", "usuario de red", "directorio activo"],
+    respuesta:
+      "Se entra con el usuario de red de la CDMB (el mismo del computador) o con el correo y la contraseña del SIC. Para salir use el botón de la puerta, arriba a la derecha. Por seguridad, después de varios intentos fallidos la cuenta se bloquea un rato; si no puede entrar, pídale al administrador que revise su usuario.",
+    relacionadas: ["mi-cuenta-contrasena"],
+  },
+  {
+    id: "firma-electronica-validez",
+    modulo: "GENERAL",
+    titulo: "Validez de la firma electrónica",
+    preguntas: [
+      "la firma electrónica es válida legalmente",
+      "por qué no se usa la rúbrica escaneada",
+      "qué datos guarda la firma",
+      "firma digital o electrónica",
+    ],
+    claves: ["firma electronica", "validez", "ley 527", "rubrica", "legal", "hash", "sello"],
+    respuesta:
+      "La firma del SIC es firma electrónica (Ley 527 de 1999 y Decreto 2364 de 2012): al firmar se confirma la identidad y se guardan la huella del documento (hash SHA-256), la fecha y hora, la IP y el navegador, con sello de tiempo. No se usa imagen de rúbrica; el documento lleva un sello de texto y un QR que cualquiera puede validar.",
+    relacionadas: ["validar-firma"],
+  },
+  {
+    id: "dias-habiles",
+    modulo: "GENERAL",
+    titulo: "Cómo se cuentan los plazos",
+    preguntas: [
+      "los plazos son en días hábiles",
+      "cómo se cuenta el vencimiento",
+      "qué significa el semáforo de vencimiento",
+      "cuándo vence una PQRSD",
+    ],
+    claves: ["plazo", "habiles", "vence", "vencimiento", "semaforo", "termino", "dias"],
+    respuesta:
+      "Los plazos del SIC se cuentan en días hábiles según el calendario laboral de la CDMB (sin fines de semana ni festivos registrados). En el SGDEA, la columna «Vence» muestra un semáforo con el término de ley de la PQRSD.",
+    relacionadas: ["admin-calendario"],
+  },
+  {
+    id: "datos-personales",
+    modulo: "GENERAL",
+    titulo: "Tratamiento de datos personales",
+    preguntas: ["aviso de tratamiento de datos", "política de datos personales", "qué hace el SIC con mis datos", "habeas data"],
+    claves: ["datos personales", "habeas data", "tratamiento", "privacidad", "ley 1581", "aviso"],
+    respuesta:
+      "Al entrar por primera vez el SIC le pide aceptar el aviso de tratamiento de datos personales (Ley 1581 de 2012). Los datos se usan solo para la gestión de la CDMB, cada consulta y cambio importante queda en la auditoría y los documentos de los usuarios se guardan en el almacenamiento institucional.",
+  },
+  {
+    id: "pqrsd",
+    modulo: "SGDEA",
+    titulo: "PQRSD: peticiones, quejas y reclamos",
+    preguntas: [
+      "dónde llegan las PQRSD",
+      "cómo radica el ciudadano una petición",
+      "responder una queja",
+      "término para responder un derecho de petición",
+      "consultar una PQRSD",
+    ],
+    claves: ["pqrsd", "peticion", "queja", "reclamo", "sugerencia", "denuncia", "derecho de peticion"],
+    respuesta:
+      "El ciudadano radica su PQRSD en el formulario público «PQRSD» y la consulta con su número. Le llega al SGDEA como correspondencia recibida, con el semáforo del término de ley en la columna «Vence». Se reparte a la dependencia y se responde desde el mismo radicado.",
+    pasos: [
+      "Abra SGDEA → «Bandeja de radicados» y filtre las recibidas.",
+      "Abra la PQRSD y revise el plazo.",
+      "Responda desde el radicado para que la respuesta quede enlazada.",
+    ],
+    enlaces: [
+      { texto: "Bandeja de radicados", href: "/correspondencia" },
+      { texto: "Formulario público PQRSD", href: "/pqrsd", modulo: "GENERAL" },
+    ],
+  },
+  {
+    id: "sgdea-terceros-plantillas",
+    modulo: "SGDEA",
+    titulo: "Terceros y plantillas del SGDEA",
+    preguntas: ["registrar un tercero", "directorio de remitentes", "plantillas de oficios", "crear una plantilla de comunicación"],
+    claves: ["terceros", "remitente", "destinatario", "plantilla", "directorio"],
+    respuesta:
+      "En SGDEA → «Terceros» se registran las personas y entidades que envían o reciben correspondencia, y en «Plantillas» los modelos de oficios y respuestas que se usan al radicar.",
+    enlaces: [
+      { texto: "Terceros", href: "/correspondencia/terceros" },
+      { texto: "Plantillas", href: "/correspondencia/plantillas" },
+    ],
+  },
+  {
+    id: "sgdea-prestamo-disposicion",
+    modulo: "SGDEA",
+    titulo: "Préstamo y disposición final de expedientes",
+    preguntas: ["prestar un expediente", "devolver un expediente prestado", "eliminar documentos que cumplieron su tiempo", "transferencia documental"],
+    claves: ["prestamo", "prestar", "devolver", "disposicion", "transferencia", "eliminacion", "retencion"],
+    respuesta:
+      "Desde la ficha de un expediente documental se registra el préstamo y su devolución. «Disposición final» lista los expedientes que cumplieron su tiempo de retención según la TRD, para conservarlos, transferirlos o eliminarlos con su acta.",
+    enlaces: [
+      { texto: "Expedientes documentales", href: "/correspondencia/expedientes" },
+      { texto: "Disposición final", href: "/correspondencia/disposicion" },
+    ],
+  },
+  {
+    id: "flujos-trabajo",
+    modulo: "SGDEA",
+    titulo: "Flujos de trabajo",
+    preguntas: ["qué son los flujos de trabajo", "pasos de flujo a mi cargo", "crear un flujo de trabajo", "diseñar un proceso"],
+    claves: ["flujo", "flujos", "bpmn", "pasos", "proceso", "a mi cargo"],
+    respuesta:
+      "Los flujos de trabajo modelan un proceso por pasos con responsables y tiempos. Los pasos que le corresponden a usted aparecen en «Pasos de flujo a mi cargo»; los administradores los diseñan en Administración → Flujos de trabajo de cada módulo.",
+    enlaces: [{ texto: "Pasos de flujo a mi cargo", href: "/correspondencia/flujos-a-cargo" }],
+  },
+  {
+    id: "planeador-buzon",
+    modulo: "TRAMITES",
+    titulo: "Buzón de visitas del Planeador",
+    preguntas: ["avisos de visitas", "me asignaron a una visita", "visitas sin registrar", "buzón de visitas"],
+    claves: ["buzon", "visitas", "avisos", "planeador", "sin registrar", "reprogramada"],
+    respuesta:
+      "El Buzón de visitas reúne los avisos del Planeador: visita programada, reprogramada o cancelada, su inclusión en un equipo, visitas sin programar o sin registrar y conceptos firmados o rechazados.",
+    enlaces: [{ texto: "Buzón de visitas", href: "/planeador/buzon" }],
+  },
+  {
+    id: "estados-expediente",
+    modulo: "TRAMITES",
+    titulo: "Estados del expediente de trámite",
+    preguntas: ["qué significa cada estado", "estado del trámite", "qué es finalizado", "expediente aprobado o negado"],
+    claves: ["estado", "estados", "finalizado", "aprobado", "negado", "en tramite", "archivado"],
+    respuesta:
+      "El expediente avanza por los pasos del procedimiento. Aprobado o Negado se registran en el paso de decisión y no cierran el trámite antes de notificar; «Finalizado» es el estado final con su fecha de cierre. Después se cierra como expediente digital de solo lectura.",
+    relacionadas: ["tramite-avanzar-paso", "tramite-finalizar"],
+  },
+  {
+    id: "flujos-tramites",
+    modulo: "TRAMITES",
+    titulo: "Procedimientos y flujos de los trámites",
+    preguntas: ["ver los pasos de un trámite", "requisitos de un trámite", "cuánto se demora un trámite", "flujograma del procedimiento"],
+    claves: ["requisitos", "pasos", "procedimiento", "flujograma", "tiempos", "catalogo", "suit"],
+    respuesta:
+      "En el Catálogo de trámites, cada trámite muestra su procedimiento (M-DA-PRxx): pasos, responsables, requisitos documentales, tiempos y el flujograma.",
+    enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
+  },
+  {
+    id: "gecon-contratista-mis-contratos",
+    modulo: "GECON",
+    titulo: "Soy contratista: ver mi contrato",
+    preguntas: ["soy contratista dónde veo mi contrato", "mis contratos", "qué documentos me faltan", "cuándo puedo radicar mi informe"],
+    claves: ["contratista", "mi contrato", "mis contratos", "faltan", "informe", "avance"],
+    respuesta:
+      "Como contratista ve sus contratos desde la etapa Contractual (también los terminados, con el filtro «Terminados»). En el Dashboard aparece el avance del plazo, los informes por mes y el siguiente paso.",
+    pasos: [
+      "Abra GECON → «Expedientes contractuales».",
+      "Entre a su contrato y busque el mes que va a radicar.",
+      "Cargue sus documentos; marque «Requiere firma» si el supervisor debe asignar firmantes.",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-documentos-informes"],
+  },
+  {
+    id: "gecon-supervisor",
+    modulo: "GECON",
+    titulo: "Soy supervisor de un contrato",
+    preguntas: ["soy supervisor qué debo hacer", "contratos que superviso", "asignar firmantes como supervisor", "designar supervisor"],
+    claves: ["supervisor", "interventor", "supervision", "designacion", "superviso"],
+    respuesta:
+      "El supervisor ve todas las etapas de los contratos que supervisa, carga y edita documentos (queda registro), asigna los firmantes a lo que carga el contratista y tiene su tablero de contratos. La designación de supervisor se carga en la etapa Contractual.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-firmar"],
+  },
+  {
+    id: "gecon-catalogo-cuantias",
+    modulo: "GECON",
+    titulo: "Catálogo de requisitos y topes de cuantía",
+    preguntas: ["qué documentos pide cada modalidad", "catálogo de requisitos", "topes de cuantía", "menor cuantía del año"],
+    claves: ["catalogo", "requisitos", "cuantia", "topes", "minima", "menor", "modalidad"],
+    respuesta:
+      "El catálogo de documentos por modalidad y tipo de contrato sale del Manual A-BS-MA01 y se administra en GECON → Administración → «Catálogo de requisitos». La menor cuantía de cada año se registra en «Topes de cuantía por vigencia» (la mínima es el 10 %).",
+    enlaces: [
+      { texto: "Catálogo de requisitos", href: "/contratacion/catalogo" },
+      { texto: "Topes de cuantía", href: "/contratacion/cuantias" },
+    ],
+  },
+  {
+    id: "gecon-modificaciones",
+    modulo: "GECON",
+    titulo: "Prórrogas, adiciones y suspensiones",
+    preguntas: ["cargar una prórroga", "adición al contrato", "suspender un contrato", "acta de reinicio", "cesión del contrato"],
+    claves: ["prorroga", "adicion", "suspension", "reinicio", "cesion", "modificacion", "otrosi"],
+    respuesta:
+      "Las actas de adición, prórroga, modificación, suspensión y reinicio, cesión y terminación anticipada se cargan en la etapa Contractual como cualquier documento del catálogo, con el CDP y el RP de la adición si la hay. El plazo y el valor vigentes llegan de SECOP II. Para una suspensión se puede crear un espacio eventual con nombre propio.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+  },
+  {
+    id: "vital-dashboard",
+    modulo: "VITAL",
+    titulo: "Estadísticas de VITAL",
+    preguntas: ["cuántas solicitudes llegaron por VITAL", "dashboard de VITAL", "estadísticas de ventanilla"],
+    claves: ["dashboard", "estadisticas", "vital", "cuantas", "indicadores"],
+    respuesta: "El Dashboard de VITAL muestra cuántas solicitudes llegaron por periodo, por trámite y cuántas se convirtieron en trámite.",
+    enlaces: [{ texto: "Dashboard de VITAL", href: "/vital/dashboard" }],
+  },
+  {
+    id: "sinca-dashboard",
+    modulo: "SINCA",
+    titulo: "Estadísticas del histórico de SINCA",
+    preguntas: ["dashboard de SINCA", "cuántas solicitudes hay en el histórico", "estadísticas del histórico"],
+    claves: ["dashboard", "estadisticas", "sinca", "historico", "cuantas"],
+    respuesta: "El Dashboard de SINCA 1.0 resume las solicitudes del sistema anterior por tipo, municipio, estado y año.",
+    enlaces: [{ texto: "Dashboard de SINCA", href: "/historico" }],
+  },
+  {
+    id: "admin-auditoria",
+    modulo: "ADMIN",
+    titulo: "Auditoría del sistema",
+    preguntas: ["quién hizo un cambio", "ver la auditoría", "registro de accesos", "bitácora del sistema", "quién consultó un dato"],
+    claves: ["auditoria", "bitacora", "registro", "quien", "accesos", "cambios", "trazabilidad"],
+    respuesta:
+      "La auditoría de cuentas (ingresos, creación y cambios de usuarios, configuración) está en Administración → «Auditoría». Las acciones sobre documentos y expedientes, incluidas las búsquedas de datos hechas en este asistente, quedan en la bitácora con cadena de hash del SGDEA.",
+    enlaces: [
+      { texto: "Auditoría", href: "/auditoria" },
+      { texto: "Bitácora del SGDEA", href: "/correspondencia/bitacora", modulo: "SGDEA" },
+    ],
+  },
+  {
+    id: "admin-apariencia-seguridad",
+    modulo: "ADMIN",
+    titulo: "Logo, seguridad y correo institucional",
+    preguntas: ["cambiar el logo", "política de contraseñas", "intentos de inicio de sesión", "configurar el correo de notificaciones", "plantillas de correo", "tareas automáticas del sistema"],
+    claves: ["logo", "apariencia", "seguridad", "contrasena", "politica", "correo", "plantillas", "procesos", "programados"],
+    respuesta:
+      "En Administración están: «Apariencia» (logo y sellos), «Seguridad» (política de contraseñas, intentos de ingreso y extensiones permitidas), «Correo institucional» (buzón de envío, plantillas y registro de envíos) y «Procesos programados» (tareas automáticas diarias con su resultado).",
+    enlaces: [
+      { texto: "Apariencia", href: "/admin/apariencia" },
+      { texto: "Seguridad", href: "/admin/seguridad" },
+      { texto: "Correo institucional", href: "/admin/correo" },
+      { texto: "Procesos programados", href: "/admin/procesos" },
+    ],
+  },
 ];
 
 /** Sugerencias iniciales según el módulo donde está la persona. */
 export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
-  GENERAL: ["¿Qué tengo pendiente?", "¿Cómo firmo un documento?", "¿Cómo hago un memorando?", "¿Cómo busco un expediente?"],
+  GENERAL: ["¿Qué tengo pendiente?", "¿Cómo firmo un documento?", "¿Cómo hago un memorando?", "¿Qué datos puedes buscar?"],
   MEMORANDOS: ["¿Cómo hago un memorando?", "¿Cómo proyecto un borrador?", "¿Cómo respondo un memorando?", "¿Por qué no se entregó mi memorando?"],
   TRAMITES: ["¿Cómo radico un trámite?", "¿Cómo programo una visita?", "¿Cómo avanzo un paso?", "¿Cómo uso el visor?"],
   VITAL: ["¿Cómo convierto una solicitud en trámite?", "¿Dónde veo los anexos?"],

@@ -184,11 +184,15 @@ function decidir(lista: Candidato[], modulo: ModuloAyuda, op: OpcionesResponder)
 
   const [primero, segundo] = candidatos;
   if (!primero || primero.puntaje < UMBRAL_SUGERENCIA) {
+    // Nunca un callejón sin salida: se ofrecen los temas más cercanos o, si no hay, las guías de orientación.
+    const cercanas = candidatos.filter((x) => x.puntaje >= 0.12 && op.puede(x.guia.modulo)).slice(0, 3).map((x) => x.guia);
+    const orientacion = ["buscar-datos-asistente", "que-es-sic", "manuales"].map((id) => GUIAS.find((g) => g.id === id)).filter((g): g is Guia => Boolean(g));
     return {
       tipo: "sin-respuesta",
-      texto:
-        "Mmm, no encontré una guía para eso. ¿Me lo puede contar con otras palabras? Por ejemplo: «¿cómo firmo un documento?» o «¿dónde radico un trámite?». También puede consultar el manual del módulo o escribirle a la mesa de ayuda de Tecnología.",
-      opciones: [],
+      texto: cercanas.length
+        ? "No encontré una guía exacta para eso. ¿Se refiere a alguno de estos temas? Si no, cuéntemelo con otras palabras (por ejemplo, «¿cómo firmo un documento?»)."
+        : "No encontré una guía para eso. ¿Me lo cuenta con otras palabras? Por ejemplo: «¿cómo firmo un documento?» o «¿dónde radico un trámite?». Si busca un dato, escríbame la cédula, el NIT, el número de expediente o el nombre. Esto también le puede servir:",
+      opciones: cercanas.length ? cercanas : orientacion,
     };
   }
 
