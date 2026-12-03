@@ -1,5 +1,16 @@
 import { CODIGO_ACTA_LIQUIDACION, estadoLiquidacion } from "@/lib/liquidacion";
-import { veTodosLosContratos, rigePorPerfil, esPersonalContratacion, veContratosDeSuDependencia, tienePermiso, esContratistaGecon, whereNoEsSuContrato } from "@/lib/permisos";
+import {
+  veTodosLosContratos,
+  rigePorPerfil,
+  esPersonalContratacion,
+  veContratosDeSuDependencia,
+  veContratosDeSuUnidad,
+  dependenciasDeJefe,
+  dependenciasDeUnidad,
+  tienePermiso,
+  esContratistaGecon,
+  whereNoEsSuContrato,
+} from "@/lib/permisos";
 import { resumirPendientesFirma } from "@/lib/calidad-firma";
 import type { EtapaContratacion, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -56,7 +67,8 @@ function expedientesParaAsignarFirmantes(p: PermisosUsuario) {
   const caminos: Prisma.ExpedienteContractualWhereInput[] = [];
   if (esPersonalContratacion(p)) caminos.push({ id: { in: Array.from(p.asignadoExpedientes) } });
   if (supervisaPorRolOPerfil(p)) caminos.push({ id: { in: Array.from(p.supervisaExpedientes) } });
-  if (veContratosDeSuDependencia(p) && p.dependenciaId) caminos.push({ dependenciaSolicitanteId: p.dependenciaId });
+  if (veContratosDeSuDependencia(p)) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeJefe(p)] } });
+  if (veContratosDeSuUnidad(p)) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeUnidad(p)] } });
   if (rigePorPerfil(p, "GECON") && !tienePermiso(p, "gecon.firmantes", "ACTUALIZAR") && !p.esAdmin) return null;
   return expedientesDonde(p, caminos, gestionaTodo(p));
 }
@@ -64,7 +76,7 @@ function expedientesParaAsignarFirmantes(p: PermisosUsuario) {
 function expedientesParaValidar(p: PermisosUsuario) {
   const caminos: Prisma.ExpedienteContractualWhereInput[] = [];
   if (esPersonalContratacion(p)) caminos.push({ id: { in: Array.from(p.asignadoExpedientes) } });
-  if (veContratosDeSuDependencia(p) && p.dependenciaId) caminos.push({ dependenciaSolicitanteId: p.dependenciaId });
+  if (veContratosDeSuDependencia(p)) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeJefe(p)] } });
   if (rigePorPerfil(p, "GECON") && !tienePermiso(p, "gecon.validacion", "ACTUALIZAR") && !p.esAdmin) return null;
   return expedientesDonde(p, caminos, gestionaTodo(p));
 }

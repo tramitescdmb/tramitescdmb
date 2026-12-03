@@ -34,11 +34,17 @@ export const ETIQUETA_MODALIDAD: Record<ModalidadSeleccion, string> = {
 
 export const ETIQUETA_ROL_CONTRATACION: Record<RolContratacion, string> = {
   ADMINISTRADOR_CONTRATACION: "Administrador de Contratación",
-  JEFE_CONTRATACION: "Jefe de Contratación",
-  FUNCIONARIO_CONTRATACION: "Personal de Contratación",
+  JEFE_CONTRATACION: "Jefe de la Oficina de Contratación",
+  FUNCIONARIO_CONTRATACION: "Profesional líder",
   JEFE_DEPENDENCIA: "Jefe de dependencia / Subdirector",
   SUPERVISOR_INTERVENTOR: "Supervisor / Interventor",
   CONTRATISTA: "Contratista",
+  UNIDAD_GESTORA: "Unidad Gestora",
+  SERVIDOR_DESIGNADO: "Servidor designado de la Oficina de Contratación",
+  TALENTO_HUMANO: "Talento Humano",
+  BANCO_PROYECTOS: "Banco de Programas y Proyectos",
+  PRESUPUESTO: "Presupuesto",
+  CONSULTA: "Consulta",
 };
 
 export const ORDEN_MODALIDADES: ModalidadSeleccion[] = [

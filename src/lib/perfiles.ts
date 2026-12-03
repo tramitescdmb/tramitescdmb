@@ -21,6 +21,7 @@ function filtroUsuariosConRol(semilla: PerfilSemilla): Prisma.UsuarioWhereInput 
       return { activo: true, rol: { not: "ADMIN" }, accesoFirma: true };
     case "MEMORANDOS":
     case "NEGOCIOS_VERDES":
+    case "GECON_PROPIO":
       // Módulo sin rol anterior: «con el rol» = quienes tienen asignado este perfil.
       return { activo: true, rol: { not: "ADMIN" }, perfiles: { some: { perfil: { claveOrigen: semilla.claveOrigen } } } };
   }
@@ -31,9 +32,18 @@ function filasPermisos(matriz: Matriz) {
 }
 
 export async function asegurarPerfilesIniciales(): Promise<void> {
-  const existentes = new Set(
-    (await db.perfil.findMany({ where: { claveOrigen: { not: null } }, select: { claveOrigen: true } })).map((p) => p.claveOrigen)
-  );
+  const filas = await db.perfil.findMany({ where: { claveOrigen: { not: null } }, select: { id: true, claveOrigen: true, nombre: true, descripcion: true } });
+  const existentes = new Set(filas.map((p) => p.claveOrigen));
+  // Roles base que cambiaron de nombre (p. ej. los nombres del Manual de contratación): se actualizan solo si nadie
+  // los cambió a mano y el nombre nuevo está libre.
+  for (const s of PERFILES_SEMILLA) {
+    const fila = s.anterior && filas.find((f) => f.claveOrigen === s.claveOrigen);
+    if (!fila || !s.anterior) continue;
+    const datos: { nombre?: string; descripcion?: string } = {};
+    if (fila.nombre === s.anterior.nombre && fila.nombre !== s.nombre && !filas.some((f) => f.nombre === s.nombre)) datos.nombre = s.nombre;
+    if (fila.descripcion === s.anterior.descripcion && fila.descripcion !== s.descripcion) datos.descripcion = s.descripcion;
+    if (Object.keys(datos).length > 0) await db.perfil.update({ where: { id: fila.id }, data: datos });
+  }
   for (const s of PERFILES_SEMILLA) {
     if (existentes.has(s.claveOrigen)) continue;
     const creado = await db.perfil.create({
