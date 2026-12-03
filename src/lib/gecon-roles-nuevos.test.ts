@@ -202,10 +202,12 @@ function cumple(fila: Record<string, unknown>, w: Prisma.ExpedienteContractualWh
 
 describe("GECON: listados con los roles nuevos", () => {
   const universo = [
-    { id: "de-seyca", dependenciaSolicitanteId: "SEYCA", contratistaId: "otro", etapaActual: "PRECONTRACTUAL", eliminado: false },
-    { id: "de-grupo", dependenciaSolicitanteId: "SEYCA-G1", contratistaId: "otro", etapaActual: "PRECONTRACTUAL", eliminado: false },
-    { id: "de-saf", dependenciaSolicitanteId: "SAF", contratistaId: "otro", etapaActual: "PRECONTRACTUAL", eliminado: false },
-    { id: "de-dg", dependenciaSolicitanteId: "DG", contratistaId: "otro", etapaActual: "CONTRACTUAL", eliminado: false },
+    { id: "de-seyca", dependenciaSolicitanteId: "SEYCA", contratistaId: "otro", etapaActual: "PRECONTRACTUAL", eliminado: false, esSolicitud: false },
+    { id: "de-grupo", dependenciaSolicitanteId: "SEYCA-G1", contratistaId: "otro", etapaActual: "PRECONTRACTUAL", eliminado: false, esSolicitud: false },
+    { id: "de-saf", dependenciaSolicitanteId: "SAF", contratistaId: "otro", etapaActual: "PRECONTRACTUAL", eliminado: false, esSolicitud: false },
+    { id: "de-dg", dependenciaSolicitanteId: "DG", contratistaId: "otro", etapaActual: "CONTRACTUAL", eliminado: false, esSolicitud: false },
+    // Solicitud de prestación de servicios sin aceptar: todavía no es expediente y no sale para nadie.
+    { id: "solicitud-seyca", dependenciaSolicitanteId: "SEYCA", contratistaId: null, etapaActual: "PRECONTRACTUAL", eliminado: false, esSolicitud: true },
   ];
   const visibles = (p: P.PermisosUsuario) => universo.filter((f) => cumple(f, construirWhereExpedienteContractual({}, p))).map((f) => f.id);
 
@@ -222,7 +224,7 @@ describe("GECON: listados con los roles nuevos", () => {
     expect(visibles(usuario(["GECON:PRESUPUESTO"], { geconTareas: new Set(["de-dg"]) }))).toEqual(["de-dg"]);
   });
 
-  it("Consulta: todo", () => {
-    expect(visibles(usuario(["GECON:CONSULTA"]))).toHaveLength(universo.length);
+  it("Consulta: todo, menos las solicitudes sin aceptar", () => {
+    expect(visibles(usuario(["GECON:CONSULTA"]))).toEqual(["de-seyca", "de-grupo", "de-saf", "de-dg"]);
   });
 });

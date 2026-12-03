@@ -10,6 +10,8 @@ import { verificarSesion as getSession } from "@/lib/permisos";
 import { contarPendientesBuzonContratacion, contarRechazosPorAtender } from "@/lib/solicitudes-firma";
 import { contarInformesPorRadicarPropios } from "@/lib/contratacion-panel";
 import { obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas, puedeVerRegistroContratistas, puedeAdministrarContratacion, puedeAdministrarGecon, puedeAdministrarCatalogoContratacion, puedeCrearExpedienteContractual, puedeVerTableroContratos } from "@/lib/permisos";
+import { participaEnSolicitudes, puedeCrearSolicitudContrato } from "@/lib/gecon-solicitud";
+import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
 
 export default async function ContratacionLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -17,10 +19,12 @@ export default async function ContratacionLayout({ children }: { children: React
   const permisos = await obtenerPermisosUsuario(session.userId);
   if (!puedeAccederContratacion(permisos)) redirect("/");
   const accesos = accesosExpediente(permisos, "GECON");
-  const [pendientesFirma, rechazosFirma, informesPorRadicar] = await Promise.all([
+  const prestacionServicios = participaEnSolicitudes(permisos);
+  const [pendientesFirma, rechazosFirma, informesPorRadicar, solicitudesPendientes] = await Promise.all([
     contarPendientesBuzonContratacion(session.userId),
     contarRechazosPorAtender(session.userId, false, "documentoContrato"),
     contarInformesPorRadicarPropios(permisos),
+    prestacionServicios ? contarPendientesSolicitudes(permisos).catch(() => 0) : 0,
   ]);
 
   return (
@@ -52,6 +56,7 @@ export default async function ContratacionLayout({ children }: { children: React
           pendientesFirma={pendientesFirma}
           rechazosFirma={rechazosFirma}
           informesPorRadicar={informesPorRadicar}
+          solicitudesPendientes={solicitudesPendientes}
           permitido={{
             administrar: puedeGestionarContratistas(permisos),
             crearExpediente: puedeCrearExpedienteContractual(permisos),
@@ -61,6 +66,8 @@ export default async function ContratacionLayout({ children }: { children: React
             gestion: puedeAdministrarGecon(permisos),
             tableroContratos: puedeVerTableroContratos(permisos),
             administradorSistema: permisos.esAdmin,
+            prestacionServicios,
+            crearSolicitud: puedeCrearSolicitudContrato(permisos),
           }}
         />
       </div>

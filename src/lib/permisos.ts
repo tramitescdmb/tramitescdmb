@@ -516,6 +516,12 @@ function geconPermite(permisos: PermisosUsuario, funcionalidad: string, accion: 
   return permisos.modulos.has("GECON") && !permisos.vigenciaVencida?.has("GECON") && tienePermiso(permisos, funcionalidad, accion);
 }
 
+/** GECON: si la matriz deja cargar documentos («gecon.documentos», crear). Sin matriz deciden los roles. */
+export function geconPuedeCargarDocumentos(permisos: PermisosUsuario): boolean {
+  if (geconPorPerfil(permisos)) return geconPermite(permisos, "gecon.documentos", "CREAR");
+  return true;
+}
+
 export function veTodosLosContratos(permisos: PermisosUsuario): boolean {
   if (geconPorPerfil(permisos)) return geconPermite(permisos, "gecon.todos", "LEER");
   return permisos.esAdmin || tieneRolContratacion(permisos, "ADMINISTRADOR_CONTRATACION") || tieneRolContratacion(permisos, "JEFE_CONTRATACION");

@@ -215,6 +215,7 @@ model Usuario {
   contratista                        Contratista?                      @relation("ContratistaUsuario")
   expedientesContractualesCreados    ExpedienteContractual[]           @relation("ExpContractualCreadoPor")
   expedientesContractualesEliminados ExpedienteContractual[]           @relation("ExpContractualEliminadoPor")
+  solicitudesContratoCreadas         SolicitudContrato[]               @relation("SolicitudContratoCreadaPor")
   supervisionesContrato              ExpedienteContractualSupervisor[] @relation("SupervisorDeExpediente")
   expedientesTramiteArchivados       Expediente[]                      @relation("ExpedienteTramiteArchivadoPor")
   requisitosMoreqActualizados        RequisitoMoreq[]                  @relation("RequisitoMoreqActualizadoPor")
@@ -2407,6 +2408,11 @@ model ExpedienteContractual {
   eliminadoPorId    String?
   motivoEliminacion String?   @db.Text
 
+  /// Solicitud de prestación de servicios que la Unidad Gestora todavía arma o que espera en la bandeja del
+  /// Servidor designado. No sale en listados, tableros ni conteos de expedientes hasta que la aceptan
+  /// (ver SolicitudContrato); entonces recibe su número y su código de proceso definitivos.
+  esSolicitud Boolean @default(false)
+
   dependenciaSolicitante Dependencia            @relation(fields: [dependenciaSolicitanteId], references: [id])
   subserie               SubserieDocumental?    @relation(fields: [subserieId], references: [id])
   contratista            Contratista?           @relation(fields: [contratistaId], references: [id])
@@ -2424,6 +2430,7 @@ model ExpedienteContractual {
   eventos                     EventoContratacion[]
   avisosRechazo               AvisoRechazoDocumento[]
   expedientesQueLoReferencian ExpedienteContractual[]           @relation("ExpedienteContractualRelacionado")
+  solicitud                   SolicitudContrato?
 
   @@index([etapaActual])
   @@index([dependenciaSolicitanteId])
@@ -2433,6 +2440,43 @@ model ExpedienteContractual {
   @@index([numeroContrato])
   @@index([numeroProcesoSecop])
   @@index([eliminado])
+  @@index([esSolicitud])
+}
+
+enum EstadoSolicitudContrato {
+  BORRADOR
+  RADICADA
+  DEVUELTA
+  ACEPTADA
+}
+
+/// GECON: solicitud de contrato de prestación de servicios (CD-CPS, A-BS-PR29). La Unidad Gestora carga el RT
+/// (A-BS-FO85) y los documentos del oferente; Talento Humano carga el A-BS-FO86 y Banco de Programas y
+/// Proyectos su certificación, si aplica. Se radica cuando está completa y el Servidor designado de la Oficina
+/// de Contratación la acepta (se numera y se reparte) o la devuelve. Quién hizo cada paso queda en
+/// EventoContratacion.
+model SolicitudContrato {
+  id                   String                  @id @default(cuid())
+  expedienteId         String                  @unique
+  estado               EstadoSolicitudContrato @default(BORRADOR)
+  plazo                String?
+  aplicaBancoProyectos Boolean                 @default(false)
+  oferenteNombre       String?
+  oferenteDocumento    String?
+  creadaPorId          String
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  radicadaEn           DateTime?
+  devueltaEn           DateTime?
+  motivoDevolucion     String?                 @db.Text
+  vecesDevuelta        Int                     @default(0)
+  aceptadaEn           DateTime?
+
+  expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  creadaPor  Usuario               @relation("SolicitudContratoCreadaPor", fields: [creadaPorId], references: [id])
+
+  @@index([estado])
+  @@index([creadaPorId])
 }
 
 model ExpedienteContractualSupervisor {

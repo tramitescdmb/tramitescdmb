@@ -1,0 +1,329 @@
+import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
+import { AlertTriangle, CheckCircle2, CircleDashed, Clock, FileSignature, History, PenLine, XCircle } from "lucide-react";
+import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
+import { AccesoRestringido } from "@/components/AccesoRestringido";
+import { Panel, TituloSeccion } from "@/components/sgdea/ui";
+import { db } from "@/lib/db";
+import { formatearFechaHora } from "@/lib/fecha";
+import {
+  documentosDeSolicitud,
+  jefesQueFirmanRt,
+  obtenerSolicitud,
+  paraFaltantes,
+  paraPermisos,
+  profesionalesLider,
+  type DocumentoSolicitud,
+} from "@/lib/gecon-solicitudes";
+import {
+  ETIQUETA_ESTADO_SOLICITUD,
+  RESPONSABLE,
+  estadoRanura,
+  faltantesParaRadicar,
+  puedeCargarEnRanura,
+  puedeGestionarSolicitud,
+  puedeQuitarDocumentoSolicitud,
+  puedeRecibirSolicitud,
+  ranuraVisibleEnParcial,
+  ranurasQueAplican,
+  vistaDeSolicitud,
+  type EstadoRanura,
+  type Ranura,
+} from "@/lib/gecon-solicitud";
+import {
+  CargarDocumentoSolicitud,
+  FormularioSolicitudContrato,
+  QuitarDocumentoSolicitud,
+  RadicarSolicitudBoton,
+  RecibirSolicitud,
+} from "@/components/gecon/SolicitudContratoAcciones";
+
+const ESTADO_RANURA: Record<EstadoRanura, { texto: string; icono: typeof CheckCircle2; clase: string }> = {
+  FALTA: { texto: "Falta", icono: XCircle, clase: "text-red-600" },
+  POR_FIRMAR: { texto: "Falta la firma", icono: Clock, clase: "text-amber-600" },
+  LISTO: { texto: "Listo", icono: CheckCircle2, clase: "text-emerald-600" },
+  OPCIONAL: { texto: "Si aplica", icono: CircleDashed, clase: "text-stone-400" },
+};
+
+const CLASE_ESTADO: Record<string, string> = {
+  BORRADOR: "bg-stone-100 text-stone-700",
+  RADICADA: "bg-sky-50 text-sky-700",
+  DEVUELTA: "bg-amber-50 text-amber-800",
+  ACEPTADA: "bg-emerald-50 text-emerald-700",
+};
+
+function pesos(valor: unknown): string {
+  const n = Number(valor);
+  return Number.isFinite(n) && n > 0 ? `$ ${n.toLocaleString("es-CO")}` : "—";
+}
+
+export default async function SolicitudContratoPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const session = await getSession();
+  if (!session) redirect("/login");
+  const permisos = await obtenerPermisosUsuario(session.userId);
+
+  const solicitud = await obtenerSolicitud(id);
+  if (!solicitud) notFound();
+  if (solicitud.estado === "ACEPTADA") redirect(`/contratacion/expedientes/${id}`);
+  const sp = paraPermisos(solicitud);
+  const vista = vistaDeSolicitud(permisos, sp);
+  if (!vista) {
+    return <AccesoRestringido titulo="Solicitud de prestación de servicios" volverHref="/contratacion/prestacion-servicios" volverLabel="Volver a Prestación de servicios" />;
+  }
+
+  const ranuras = ranurasQueAplican(solicitud).filter((r) => vista === "COMPLETA" || ranuraVisibleEnParcial(permisos, r));
+  const cargaRt = ranuras.some((r) => r.firma === "JEFE" && puedeCargarEnRanura(permisos, sp, r));
+  const recibe = puedeRecibirSolicitud(permisos, sp);
+  const gestiona = puedeGestionarSolicitud(permisos, sp);
+  const [docs, rt, profesionales, eventos] = await Promise.all([
+    documentosDeSolicitud(id),
+    cargaRt ? jefesQueFirmanRt(sp.dependenciaId) : null,
+    recibe ? profesionalesLider() : [],
+    vista === "COMPLETA"
+      ? db.eventoContratacion.findMany({
+          where: { expedienteId: id },
+          orderBy: { createdAt: "desc" },
+          take: 30,
+          select: { id: true, tipo: true, detalle: true, createdAt: true, usuario: { select: { nombre: true } } },
+        })
+      : [],
+  ]);
+  const faltan = faltantesParaRadicar(solicitud, paraFaltantes(docs));
+  const porRanura = (clave: string) => docs.filter((d) => d.ranura === clave);
+  const sinRanura = vista === "COMPLETA" ? docs.filter((d) => d.ranura === null) : [];
+
+  const fila = (r: Ranura) => {
+    const propios = porRanura(r.clave);
+    const estado = ESTADO_RANURA[estadoRanura(r, paraFaltantes(docs))];
+    const Icono = estado.icono;
+    return (
+      <li key={r.clave} className="flex flex-col gap-2 border-b border-stone-100 py-3 last:border-0 sm:flex-row sm:items-start">
+        <div className="flex min-w-0 flex-1 gap-2">
+          <Icono className={`mt-0.5 h-4 w-4 flex-none ${estado.clase}`} aria-hidden />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-stone-800">{r.nombre}</p>
+            <p className="text-xs text-stone-500">
+              <span className={estado.clase}>{estado.texto}</span> · Carga: {RESPONSABLE[r.responsable]}
+              {r.ayuda ? ` · ${r.ayuda}` : ""}
+            </p>
+            {propios.length > 0 && (
+              <ul className="mt-1.5 space-y-1">
+                {propios.map((d) => (
+                  <ArchivoSolicitud key={d.id} expedienteId={id} doc={d} usuarioId={session.userId} puedeQuitar={puedeQuitarDocumentoSolicitud(permisos, session.userId, sp, { subidoPorId: d.subidoPorId, firmas: d.firmas.length })} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+        {puedeCargarEnRanura(permisos, sp, r) && (
+          <div className="sm:w-64 sm:flex-none">
+            <CargarDocumentoSolicitud
+              expedienteId={id}
+              ranura={r.clave}
+              jefes={r.firma === "JEFE" ? (rt?.jefes ?? []) : undefined}
+              dependenciaQueAprueba={r.firma === "JEFE" ? rt?.dependencia : undefined}
+            />
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const deAreas = ranuras.filter((r) => !r.delOferente);
+  const delOferente = ranuras.filter((r) => r.delOferente);
+
+  return (
+    <section className="space-y-4">
+      <TituloSeccion
+        icon={FileSignature}
+        descripcion={
+          <span>
+            {solicitud.expediente.numero} · {solicitud.expediente.dependenciaSolicitante.nombre}
+          </span>
+        }
+        accion={<Link href="/contratacion/prestacion-servicios" className="text-cdmb-700 hover:underline">Volver a Prestación de servicios</Link>}
+      >
+        Solicitud de prestación de servicios
+      </TituloSeccion>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className={`rounded-md px-2 py-1 font-semibold ${CLASE_ESTADO[solicitud.estado]}`}>{ETIQUETA_ESTADO_SOLICITUD[solicitud.estado]}</span>
+        {solicitud.radicadaEn && solicitud.estado === "RADICADA" && <span className="text-stone-500">Radicada el {formatearFechaHora(solicitud.radicadaEn)}</span>}
+        {vista === "PARCIAL" && <span className="text-stone-500">Usted ve el RT y lo que le toca cargar.</span>}
+      </div>
+
+      {solicitud.estado === "DEVUELTA" && solicitud.motivoDevolucion && (
+        <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
+          <div>
+            <p className="font-semibold">Devuelta por la Oficina de Contratación{solicitud.devueltaEn ? ` el ${formatearFechaHora(solicitud.devueltaEn)}` : ""}</p>
+            <p className="mt-0.5 whitespace-pre-line">{solicitud.motivoDevolucion}</p>
+          </div>
+        </div>
+      )}
+
+      <Panel>
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <dt className="text-xs text-stone-500">Objeto</dt>
+            <dd className="whitespace-pre-line text-stone-800">{solicitud.expediente.objeto}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-stone-500">Valor estimado</dt>
+            <dd className="text-stone-800">{pesos(solicitud.expediente.valor)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-stone-500">Plazo</dt>
+            <dd className="text-stone-800">{solicitud.plazo ?? "—"}</dd>
+          </div>
+          {vista === "COMPLETA" && (
+            <div>
+              <dt className="text-xs text-stone-500">Oferente</dt>
+              <dd className="text-stone-800">
+                {solicitud.oferenteNombre ?? "—"}
+                {solicitud.oferenteDocumento ? ` · ${solicitud.oferenteDocumento}` : ""}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt className="text-xs text-stone-500">Proyecto de inversión</dt>
+            <dd className="text-stone-800">{solicitud.aplicaBancoProyectos ? "Sí: requiere certificación del Banco de Proyectos" : "No"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-stone-500">Creada por</dt>
+            <dd className="text-stone-800">
+              {solicitud.creadaPor.nombre} · {formatearFechaHora(solicitud.createdAt)}
+            </dd>
+          </div>
+        </dl>
+        {gestiona && (
+          <details className="mt-3 border-t border-stone-100 pt-3">
+            <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-cdmb-700">
+              <PenLine className="h-3.5 w-3.5" aria-hidden />
+              Corregir los datos
+            </summary>
+            <div className="mt-3">
+              <FormularioSolicitudContrato
+                expedienteId={id}
+                dependencia={solicitud.expediente.dependenciaSolicitante.nombre}
+                inicial={{
+                  objeto: solicitud.expediente.objeto,
+                  valor: solicitud.expediente.valor ? String(Number(solicitud.expediente.valor)) : "",
+                  plazo: solicitud.plazo ?? "",
+                  aplicaBancoProyectos: solicitud.aplicaBancoProyectos,
+                  oferenteNombre: solicitud.oferenteNombre ?? "",
+                  oferenteDocumento: solicitud.oferenteDocumento ?? "",
+                }}
+              />
+            </div>
+          </details>
+        )}
+      </Panel>
+
+      <Panel>
+        <TituloSeccion variante="seccion">Documentos de la dependencia y de otras áreas</TituloSeccion>
+        <ul className="mt-2">{deAreas.map(fila)}</ul>
+      </Panel>
+
+      {delOferente.length > 0 && (
+        <Panel>
+          <TituloSeccion variante="seccion">Documentos del oferente (A-BS-FO80)</TituloSeccion>
+          <p className="mt-1 text-xs text-stone-500">Los carga la Unidad Gestora. La Oficina de Contratación los valida después de recibir la solicitud.</p>
+          <ul className="mt-2">{delOferente.map(fila)}</ul>
+        </Panel>
+      )}
+
+      {sinRanura.length > 0 && (
+        <Panel>
+          <TituloSeccion variante="seccion">Otros documentos</TituloSeccion>
+          <ul className="mt-2 space-y-1">
+            {sinRanura.map((d) => (
+              <ArchivoSolicitud key={d.id} expedienteId={id} doc={d} usuarioId={session.userId} puedeQuitar={false} />
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      {gestiona && (
+        <Panel>
+          <TituloSeccion variante="seccion">Radicar a la Oficina de Contratación</TituloSeccion>
+          {faltan.length > 0 ? (
+            <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-stone-600">
+              {faltan.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-emerald-700">Está todo cargado y firmado.</p>
+          )}
+          <div className="mt-3">
+            <RadicarSolicitudBoton expedienteId={id} faltan={faltan.length} />
+          </div>
+        </Panel>
+      )}
+
+      {recibe && (
+        <Panel>
+          <TituloSeccion variante="seccion">Recibir en la Oficina de Contratación</TituloSeccion>
+          <div className="mt-3">
+            <RecibirSolicitud expedienteId={id} profesionales={profesionales} />
+          </div>
+        </Panel>
+      )}
+
+      {eventos.length > 0 && (
+        <Panel>
+          <TituloSeccion variante="seccion" icon={History}>
+            Historial
+          </TituloSeccion>
+          <ul className="mt-2 space-y-1.5 text-xs text-stone-600">
+            {eventos.map((e) => (
+              <li key={e.id}>
+                <span className="text-stone-400">{formatearFechaHora(e.createdAt)}</span> · {e.usuario?.nombre ?? "Sistema"} · {e.detalle ?? e.tipo}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </section>
+  );
+}
+
+function ArchivoSolicitud({ expedienteId, doc, usuarioId, puedeQuitar }: { expedienteId: string; doc: DocumentoSolicitud; usuarioId: string; puedeQuitar: boolean }) {
+  const pendienteMia = doc.solicitudesFirma.find((s) => s.estado === "PENDIENTE" && s.usuarioAsignadoId === usuarioId);
+  const pendientes = doc.solicitudesFirma.filter((s) => s.estado === "PENDIENTE");
+  const rechazadas = doc.solicitudesFirma.filter((s) => s.estado === "RECHAZADA");
+  return (
+    <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+      <a href={`/api/contratacion/solicitudes/${expedienteId}/documentos/${doc.id}`} target="_blank" rel="noreferrer" className="font-medium text-cdmb-700 hover:underline">
+        {doc.nombre}
+      </a>
+      <span className="text-stone-400">
+        {doc.subidoPor.nombre} · {formatearFechaHora(doc.createdAt)}
+      </span>
+      {doc.estadoValidacion === "RECHAZADO" && <span className="rounded bg-red-50 px-1.5 py-0.5 text-red-700">Rechazado por Contratación</span>}
+      {doc.firmas.map((f) => (
+        <span key={f.usuario.nombre} className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">
+          Firmó {f.usuario.nombre}
+        </span>
+      ))}
+      {pendientes.map((s) => (
+        <span key={s.id} className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">
+          Falta la firma de {s.usuarioAsignado.nombre}
+        </span>
+      ))}
+      {rechazadas.map((s) => (
+        <span key={s.id} className="rounded bg-red-50 px-1.5 py-0.5 text-red-700">
+          {s.usuarioAsignado.nombre} rechazó firmar: cargue de nuevo el documento
+        </span>
+      ))}
+      {pendienteMia && (
+        <Link href={`/contratacion/firmar/${pendienteMia.id}`} className="rounded bg-cdmb-600 px-2 py-0.5 font-semibold text-white hover:bg-cdmb-700">
+          Firmar ahora
+        </Link>
+      )}
+      {puedeQuitar && <QuitarDocumentoSolicitud expedienteId={expedienteId} documentoId={doc.id} nombre={doc.nombre} />}
+    </li>
+  );
+}

@@ -170,7 +170,12 @@ export async function asignarFirmantes(
   asignadoPorId: string,
   firmantes: { usuarioId: string; rol: RolFirmante; orden?: number; calidad?: CalidadFirma | null }[],
   ip: string | null = null,
-  userAgent: string | null = null
+  userAgent: string | null = null,
+  /**
+   * La firma la exige el trámite, no la escoge quien carga: el RT de una solicitud de prestación de servicios lo firma el
+   * jefe aunque lo cargue una Unidad Gestora que es contratista (A-BS-PR29). Solo lo usa GECON.
+   */
+  opciones: { exigidaPorElTramite?: boolean } = {}
 ) {
   if (firmantes.length === 0) throw new Error("Debe indicar al menos una persona.");
   await validarObjetivoAbierto(objetivo);
@@ -179,7 +184,8 @@ export async function asignarFirmantes(
   const selectPersona = { id: true, nombre: true, activo: true, denominacionEmpleo: true, rolesContratacion: true } as const;
   const asignador = await db.usuario.findUnique({ where: { id: asignadoPorId }, select: selectPersona });
   if (!asignador) throw new Error("El usuario que asigna no existe.");
-  if (!puedeSolicitarFirmas(asignador) && firmantes.some((f) => f.usuarioId !== asignadoPorId)) {
+  const exigida = opciones.exigidaPorElTramite === true && objetivo.tipo === "documentoContrato";
+  if (!exigida && !puedeSolicitarFirmas(asignador) && firmantes.some((f) => f.usuarioId !== asignadoPorId)) {
     throw new Error("Un contratista no puede solicitar a otra persona que firme o dé visto bueno.");
   }
   const personas = new Map(

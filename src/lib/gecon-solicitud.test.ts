@@ -1,0 +1,229 @@
+import { describe, expect, it } from "vitest";
+import type { RolContratacion } from "@/generated/prisma/client";
+import * as P from "@/lib/permisos";
+import { PERFILES_SEMILLA, matrizSemilla, permisosDeReferencia } from "@/lib/perfiles-equivalencia";
+import type { Matriz } from "@/lib/perfiles-catalogo";
+import { dependenciaQueAprueba, oficinaDe, type NodoDependencia } from "@/lib/gecon-alcance";
+import { construirWhereExpedienteContractual } from "@/lib/contratacion";
+import {
+  RANURAS_SOLICITUD,
+  estadoRanura,
+  faltantesParaRadicar,
+  numeroProvisionalSolicitud,
+  participaEnSolicitudes,
+  puedeCargarEnRanura,
+  puedeCrearSolicitudContrato,
+  puedeGestionarSolicitud,
+  puedeQuitarDocumentoSolicitud,
+  puedeRecibirSolicitud,
+  ranuraDeDocumento,
+  ranuraPorClave,
+  ranuraVisibleEnParcial,
+  ranurasQueAplican,
+  vistaDeSolicitud,
+  type DocumentoDeRanura,
+  type SolicitudParaPermisos,
+} from "@/lib/gecon-solicitud";
+
+const ARBOL: NodoDependencia[] = [
+  { id: "DG", parentId: null, nivel: 0 },
+  { id: "ADEI", parentId: "DG", nivel: 1 },
+  { id: "SEYCA", parentId: "DG", nivel: 1 },
+  { id: "SEYCA-G1", parentId: "SEYCA", nivel: 2 },
+  { id: "SAF", parentId: "DG", nivel: 1 },
+  { id: "SAF-PRES", parentId: "SAF", nivel: 2 },
+];
+
+describe("GECON · quién firma el RT", () => {
+  it("un grupo va con su subdirección; la Dirección General es ella misma", () => {
+    expect(oficinaDe(ARBOL, "SEYCA-G1")).toBe("SEYCA");
+    expect(oficinaDe(ARBOL, "SEYCA")).toBe("SEYCA");
+    expect(oficinaDe(ARBOL, "DG")).toBe("DG");
+  });
+
+  it("sin configurar, cada oficina aprueba los suyos; con «Dependencias que aprueban», la SAF los de ADEI", () => {
+    expect(dependenciaQueAprueba(ARBOL, [], "SEYCA-G1")).toBe("SEYCA");
+    expect(dependenciaQueAprueba(ARBOL, [], "ADEI")).toBe("ADEI");
+    expect(dependenciaQueAprueba(ARBOL, [{ dependenciaId: "ADEI", apruebaId: "SAF" }], "ADEI")).toBe("SAF");
+  });
+});
+
+const roles = (claves: string[]) => claves.map((c) => PERFILES_SEMILLA.find((s) => s.claveOrigen === c)!);
+const filas = (m: Matriz) => Object.entries(m).map(([funcionalidad, acciones]) => ({ funcionalidad, acciones }));
+
+function usuario(claves: string[], extra: Partial<P.PermisosUsuario> = {}): P.PermisosUsuario {
+  const base = permisosDeReferencia({ tipo: "CONTRATACION", rol: "CONTRATISTA" });
+  return {
+    ...base,
+    porPerfil: new Set(["GECON"]),
+    rolesContratacion: new Set(claves.map((c) => c.slice(6) as RolContratacion)),
+    matriz: P.construirMatriz(roles(claves).flatMap((s) => filas(matrizSemilla(s))), []),
+    contratistaId: null,
+    propiosExpedientes: new Set(),
+    asignadoExpedientes: new Set(),
+    supervisaExpedientes: new Set(),
+    dependenciaId: "SEYCA",
+    ...extra,
+  };
+}
+
+const UNIDAD = usuario(["GECON:UNIDAD_GESTORA"], { geconDependenciasUnidad: new Set(["SEYCA", "SEYCA-G1"]) });
+const UNIDAD_OTRA = usuario(["GECON:UNIDAD_GESTORA"], { dependenciaId: "ADEI", geconDependenciasUnidad: new Set(["ADEI"]) });
+const JEFE = usuario(["GECON:JEFE_DEPENDENCIA"], { geconDependenciasJefe: new Set(["SEYCA", "SEYCA-G1"]) });
+const TH = usuario(["GECON:TALENTO_HUMANO"], { dependenciaId: "SG-TH" });
+const BANCO = usuario(["GECON:BANCO_PROYECTOS"], { dependenciaId: "ADEI" });
+const SERVIDOR = usuario(["GECON:SERVIDOR_DESIGNADO"], { dependenciaId: "OC" });
+const CONSULTA = usuario(["GECON:CONSULTA"], { dependenciaId: "DG" });
+const ADMIN = { ...usuario([]), esAdmin: true };
+
+const sol = (estado: SolicitudParaPermisos["estado"] = "BORRADOR", aplicaBancoProyectos = false): SolicitudParaPermisos => ({
+  dependenciaId: "SEYCA-G1",
+  estado,
+  aplicaBancoProyectos,
+});
+const r = (clave: string) => ranuraPorClave(clave)!;
+
+describe("GECON · solicitud de prestación de servicios: qué se carga", () => {
+  it("la del Banco de Proyectos solo aplica a proyectos de inversión", () => {
+    expect(ranurasQueAplican({ aplicaBancoProyectos: false }).some((x) => x.clave === "banco")).toBe(false);
+    expect(ranurasQueAplican({ aplicaBancoProyectos: true }).some((x) => x.clave === "banco")).toBe(true);
+  });
+
+  it("las claves son únicas y el RT lo firma el jefe; el FO86, Talento Humano", () => {
+    expect(new Set(RANURAS_SOLICITUD.map((x) => x.clave)).size).toBe(RANURAS_SOLICITUD.length);
+    expect(r("rt")).toMatchObject({ responsable: "UNIDAD_GESTORA", firma: "JEFE" });
+    expect(r("fo86")).toMatchObject({ responsable: "TALENTO_HUMANO", firma: "QUIEN_CARGA" });
+  });
+
+  it("reconoce la ranura por el requisito del catálogo o por la categoría", () => {
+    expect(ranuraDeDocumento({ categoria: null, requisito: { codigoFormato: "A-BS-FO85", nombre: "Requerimiento técnico" } })?.clave).toBe("rt");
+    expect(ranuraDeDocumento({ categoria: null, requisito: { codigoFormato: null, nombre: "Hoja de vida SIGEP" } })?.clave).toBe("sigep");
+    expect(ranuraDeDocumento({ categoria: r("rut").nombre, requisito: null })?.clave).toBe("rut");
+    expect(ranuraDeDocumento({ categoria: "Otra cosa", requisito: null })).toBeUndefined();
+  });
+});
+
+const listo = (ranura: string, extra: Partial<DocumentoDeRanura> = {}): DocumentoDeRanura => ({
+  ranura,
+  estadoValidacion: "PENDIENTE",
+  firmas: ranuraPorClave(ranura)?.firma ? 1 : 0,
+  firmasPendientes: 0,
+  ...extra,
+});
+
+describe("GECON · qué falta para radicar", () => {
+  const todo = ranurasQueAplican({ aplicaBancoProyectos: false })
+    .filter((x) => x.obligatoria !== "si-aplica")
+    .map((x) => listo(x.clave));
+
+  it("con todo cargado y firmado no falta nada; los «si aplica» no bloquean", () => {
+    expect(faltantesParaRadicar({ aplicaBancoProyectos: false }, todo)).toEqual([]);
+    expect(estadoRanura(r("tarjeta"), todo)).toBe("OPCIONAL");
+  });
+
+  it("cada uno carga lo suyo sin esperar: falta solo lo que no está", () => {
+    const sinFo86 = todo.filter((d) => d.ranura !== "fo86");
+    const faltan = faltantesParaRadicar({ aplicaBancoProyectos: false }, sinFo86);
+    expect(faltan).toHaveLength(1);
+    expect(faltan[0]).toContain("A-BS-FO86");
+    expect(faltan[0]).toContain("Talento Humano");
+  });
+
+  it("el RT cargado sin la firma del jefe no basta", () => {
+    const sinFirma = todo.map((d) => (d.ranura === "rt" ? { ...d, firmas: 0, firmasPendientes: 1 } : d));
+    expect(estadoRanura(r("rt"), sinFirma)).toBe("POR_FIRMAR");
+    expect(faltantesParaRadicar({ aplicaBancoProyectos: false }, sinFirma)[0]).toContain("falta la firma de el jefe");
+  });
+
+  it("una firma hecha con otra pendiente tampoco basta", () => {
+    const aMedias = todo.map((d) => (d.ranura === "rt" ? { ...d, firmas: 1, firmasPendientes: 1 } : d));
+    expect(estadoRanura(r("rt"), aMedias)).toBe("POR_FIRMAR");
+  });
+
+  it("lo que Contratación rechazó no cuenta", () => {
+    const rechazado = todo.map((d) => (d.ranura === "rut" ? { ...d, estadoValidacion: "RECHAZADO" as const } : d));
+    expect(estadoRanura(r("rut"), rechazado)).toBe("FALTA");
+  });
+
+  it("si es proyecto de inversión falta la certificación del Banco de Proyectos", () => {
+    expect(faltantesParaRadicar({ aplicaBancoProyectos: true }, todo)[0]).toContain("Banco de Programas y Proyectos");
+  });
+});
+
+describe("GECON · solicitud: quién ve y quién hace qué", () => {
+  it("crea la Unidad Gestora con dependencia en la ficha", () => {
+    expect(puedeCrearSolicitudContrato(UNIDAD)).toBe(true);
+    expect(puedeCrearSolicitudContrato({ ...UNIDAD, dependenciaId: null })).toBe(false);
+    for (const p of [JEFE, TH, BANCO, SERVIDOR, CONSULTA]) expect(puedeCrearSolicitudContrato(p)).toBe(false);
+  });
+
+  it("la ven completa la Unidad Gestora y el jefe de la dependencia; la de otra dependencia, no", () => {
+    expect(vistaDeSolicitud(UNIDAD, sol())).toBe("COMPLETA");
+    expect(vistaDeSolicitud(JEFE, sol())).toBe("COMPLETA");
+    expect(vistaDeSolicitud(UNIDAD_OTRA, sol())).toBeNull();
+    expect(vistaDeSolicitud(CONSULTA, sol())).toBeNull();
+  });
+
+  it("el Servidor designado solo la ve cuando está radicada", () => {
+    expect(vistaDeSolicitud(SERVIDOR, sol("BORRADOR"))).toBeNull();
+    expect(vistaDeSolicitud(SERVIDOR, sol("RADICADA"))).toBe("COMPLETA");
+  });
+
+  it("Talento Humano y Banco de Proyectos la ven a medias: el RT y lo suyo, no los documentos del oferente", () => {
+    expect(vistaDeSolicitud(TH, sol())).toBe("PARCIAL");
+    expect(vistaDeSolicitud(BANCO, sol("BORRADOR", false))).toBeNull();
+    expect(vistaDeSolicitud(BANCO, sol("BORRADOR", true))).toBe("PARCIAL");
+    expect(ranuraVisibleEnParcial(TH, r("rt"))).toBe(true);
+    expect(ranuraVisibleEnParcial(TH, r("fo86"))).toBe(true);
+    expect(ranuraVisibleEnParcial(TH, r("identidad"))).toBe(false);
+    expect(ranuraVisibleEnParcial(TH, r("banco"))).toBe(false);
+  });
+
+  it("cada rol carga solo lo suyo y solo mientras está en preparación o devuelta", () => {
+    expect(puedeCargarEnRanura(UNIDAD, sol(), r("rt"))).toBe(true);
+    expect(puedeCargarEnRanura(UNIDAD, sol(), r("fo86"))).toBe(false);
+    expect(puedeCargarEnRanura(TH, sol(), r("fo86"))).toBe(true);
+    expect(puedeCargarEnRanura(TH, sol(), r("rt"))).toBe(false);
+    expect(puedeCargarEnRanura(BANCO, sol("BORRADOR", true), r("banco"))).toBe(true);
+    expect(puedeCargarEnRanura(BANCO, sol("BORRADOR", false), r("banco"))).toBe(false);
+    expect(puedeCargarEnRanura(UNIDAD_OTRA, sol(), r("rt"))).toBe(false);
+    expect(puedeCargarEnRanura(JEFE, sol(), r("rt"))).toBe(false);
+    expect(puedeCargarEnRanura(UNIDAD, sol("DEVUELTA"), r("rt"))).toBe(true);
+    expect(puedeCargarEnRanura(UNIDAD, sol("RADICADA"), r("rt"))).toBe(false);
+    expect(puedeCargarEnRanura(TH, sol("RADICADA"), r("fo86"))).toBe(false);
+  });
+
+  it("radica la Unidad Gestora; acepta o devuelve el Servidor designado lo radicado", () => {
+    expect(puedeGestionarSolicitud(UNIDAD, sol())).toBe(true);
+    expect(puedeGestionarSolicitud(JEFE, sol())).toBe(false);
+    expect(puedeGestionarSolicitud(UNIDAD, sol("RADICADA"))).toBe(false);
+    expect(puedeRecibirSolicitud(SERVIDOR, sol("RADICADA"))).toBe(true);
+    expect(puedeRecibirSolicitud(SERVIDOR, sol("BORRADOR"))).toBe(false);
+    expect(puedeRecibirSolicitud(UNIDAD, sol("RADICADA"))).toBe(false);
+    expect(puedeRecibirSolicitud(ADMIN, sol("RADICADA"))).toBe(true);
+  });
+
+  it("solo quien lo cargó quita un documento, sin firmas y antes de radicar", () => {
+    expect(puedeQuitarDocumentoSolicitud(UNIDAD, "u1", sol(), { subidoPorId: "u1", firmas: 0 })).toBe(true);
+    expect(puedeQuitarDocumentoSolicitud(UNIDAD, "u1", sol(), { subidoPorId: "u2", firmas: 0 })).toBe(false);
+    expect(puedeQuitarDocumentoSolicitud(UNIDAD, "u1", sol(), { subidoPorId: "u1", firmas: 1 })).toBe(false);
+    expect(puedeQuitarDocumentoSolicitud(UNIDAD, "u1", sol("RADICADA"), { subidoPorId: "u1", firmas: 0 })).toBe(false);
+  });
+
+  it("el menú «Prestación de servicios» sale a quien participa", () => {
+    for (const p of [UNIDAD, JEFE, TH, BANCO, SERVIDOR, ADMIN]) expect(participaEnSolicitudes(p)).toBe(true);
+    expect(participaEnSolicitudes(CONSULTA)).toBe(false);
+  });
+});
+
+describe("GECON · las solicitudes sin aceptar no son expedientes", () => {
+  it("el filtro de los listados las deja por fuera para todos, administrador incluido", () => {
+    for (const p of [ADMIN, SERVIDOR, UNIDAD, CONSULTA]) {
+      expect(JSON.stringify(construirWhereExpedienteContractual({}, p))).toContain('"esSolicitud":false');
+    }
+  });
+
+  it("número provisional legible", () => {
+    expect(numeroProvisionalSolicitud(2026, "9f1c-2ab4-77")).toBe("SOL-2026-9F1C2AB4");
+  });
+});
