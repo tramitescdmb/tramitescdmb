@@ -237,9 +237,9 @@ export async function obtenerTrabajoPendienteContratacion(userId: string, permis
 
 export async function obtenerResumenSistemaContratacion() {
   const [expedientes, contratistas, documentosPorValidar, usuariosConRol, eventos] = await Promise.all([
-    db.expedienteContractual.count(),
+    db.expedienteContractual.count({ where: { esSolicitud: false } }),
     db.contratista.count(),
-    db.documentoContrato.count({ where: { estadoValidacion: "PENDIENTE" } }),
+    db.documentoContrato.count({ where: { estadoValidacion: "PENDIENTE", expediente: { esSolicitud: false } } }),
     db.usuario.count({ where: { activo: true, rolesContratacion: { isEmpty: false } } }),
     db.eventoContratacion.findMany({
       orderBy: { createdAt: "desc" },

@@ -1547,7 +1547,8 @@ export function construirWhereExpedienteContractual(
   f: FiltrosContratacion,
   permisos: PermisosUsuario
 ): Prisma.ExpedienteContractualWhereInput {
-  const and: Prisma.ExpedienteContractualWhereInput[] = [{ eliminado: false }, restringirPorRolContratacion(permisos)];
+  // Las solicitudes de prestación de servicios sin aceptar no son expedientes todavía (ver gecon-solicitudes.ts).
+  const and: Prisma.ExpedienteContractualWhereInput[] = [{ eliminado: false, esSolicitud: false }, restringirPorRolContratacion(permisos)];
   if (f.etapa && (ETAPAS_ORDEN as string[]).includes(f.etapa)) and.push({ etapaActual: f.etapa as EtapaContratacion });
   if (f.etapa === "TERMINADOS") {
     const hoy = new Date(`${fechaArchivoColombia()}T00:00:00Z`);

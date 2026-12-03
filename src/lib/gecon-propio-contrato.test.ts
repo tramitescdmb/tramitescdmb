@@ -197,6 +197,7 @@ describe("GECON: listados de expedientes", () => {
     etapaActual,
     dependenciaSolicitanteId,
     eliminado: false,
+    esSolicitud: false,
   });
   const universo = [
     fila("propio", MI_CONTRATISTA, "CONTRACTUAL", DEP),

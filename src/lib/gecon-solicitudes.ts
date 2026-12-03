@@ -1,0 +1,539 @@
+// GECON · Solicitudes de contrato de prestación de servicios: crear, cargar documentos, radicar y recibir.
+// Las reglas sin base de datos están en gecon-solicitud.ts.
+//
+// Una solicitud vive sobre un ExpedienteContractual marcado `esSolicitud`, con un número provisional (SOL-…),
+// para reutilizar el cargue, las firmas y el visor de documentos de GECON. No sale en listados ni tableros
+// hasta que el Servidor designado la acepta: entonces recibe su número y su código de proceso, y se reparte.
+
+import { randomUUID } from "crypto";
+import type { EstadoSolicitudContrato, Prisma } from "@/generated/prisma/client";
+import { db } from "@/lib/db";
+import { anioColombia } from "@/lib/fecha";
+import { dependenciaQueAprueba } from "@/lib/gecon-alcance";
+import {
+  agregarDocumentoContrato,
+  eliminarDocumentoContratoConTraza,
+  generarNumeroExpedienteContractual,
+  registrarEventoContratacion,
+  resolverCodigoProceso,
+  validarCuantiaContrato,
+} from "@/lib/contratacion";
+import { subserieDeModalidad } from "@/lib/trd-clasificacion";
+import { asignarFirmantes } from "@/lib/solicitudes-firma";
+import { iniciarFlujoAutomaticoEnObjeto } from "@/lib/flujos";
+import { organizarTrasRegistro } from "@/lib/organizar-archivos";
+import { deleteDocumento } from "@/lib/storage";
+import { dependenciasDeJefe, dependenciasDeUnidad, veContratosDeSuDependencia, veContratosDeSuUnidad, type PermisosUsuario } from "@/lib/permisos";
+import {
+  esBancoProyectos,
+  esServidorDesignado,
+  esTalentoHumano,
+  faltantesParaRadicar,
+  numeroProvisionalSolicitud,
+  puedeCargarEnRanura,
+  puedeCrearSolicitudContrato,
+  puedeGestionarSolicitud,
+  puedeQuitarDocumentoSolicitud,
+  puedeRecibirSolicitud,
+  ranuraDeDocumento,
+  ranuraPorClave,
+  type DocumentoDeRanura,
+  type SolicitudParaPermisos,
+} from "@/lib/gecon-solicitud";
+
+const MODALIDAD = "CONTRATACION_DIRECTA" as const;
+const TIPO_CONTRATO = "PRESTACION_SERVICIOS" as const;
+const CAUSAL = "SERVICIOS_PROFESIONALES_APOYO" as const;
+const LARGO_MAXIMO_OBJETO = 4000;
+const LARGO_MAXIMO_CORTO = 200;
+
+export type DatosSolicitud = {
+  objeto: string;
+  valor: number | null;
+  plazo: string | null;
+  aplicaBancoProyectos: boolean;
+  oferenteNombre: string | null;
+  oferenteDocumento: string | null;
+};
+
+function texto(valor: unknown, largo: number): string | null {
+  const t = typeof valor === "string" ? valor.trim() : "";
+  return t ? t.slice(0, largo) : null;
+}
+
+/** Lee y valida los datos del formulario. */
+export function leerDatosSolicitud(body: Record<string, unknown>): DatosSolicitud {
+  const objeto = texto(body.objeto, LARGO_MAXIMO_OBJETO);
+  if (!objeto) throw new Error("Escriba el objeto del contrato.");
+  const crudo = body.valor;
+  let valor: number | null = null;
+  if (crudo !== null && crudo !== undefined && String(crudo).trim() !== "") {
+    valor = Number(String(crudo).replace(/[^\d]/g, ""));
+    if (!Number.isFinite(valor) || valor <= 0) throw new Error("El valor debe ser un número positivo, sin puntos ni símbolos.");
+  }
+  const oferenteDocumento = texto(body.oferenteDocumento, 20);
+  if (oferenteDocumento && !/^[0-9A-Za-z.-]{4,20}$/.test(oferenteDocumento)) throw new Error("El documento del oferente no es válido.");
+  return {
+    objeto,
+    valor,
+    plazo: texto(body.plazo, LARGO_MAXIMO_CORTO),
+    aplicaBancoProyectos: body.aplicaBancoProyectos === true,
+    oferenteNombre: texto(body.oferenteNombre, LARGO_MAXIMO_CORTO),
+    oferenteDocumento,
+  };
+}
+
+const SELECT_SOLICITUD = {
+  id: true,
+  expedienteId: true,
+  estado: true,
+  plazo: true,
+  aplicaBancoProyectos: true,
+  oferenteNombre: true,
+  oferenteDocumento: true,
+  creadaPorId: true,
+  createdAt: true,
+  radicadaEn: true,
+  devueltaEn: true,
+  motivoDevolucion: true,
+  vecesDevuelta: true,
+  aceptadaEn: true,
+  creadaPor: { select: { nombre: true } },
+  expediente: {
+    select: {
+      id: true,
+      numero: true,
+      codigoProceso: true,
+      objeto: true,
+      valor: true,
+      dependenciaSolicitanteId: true,
+      eliminado: true,
+      dependenciaSolicitante: { select: { nombre: true } },
+    },
+  },
+} satisfies Prisma.SolicitudContratoSelect;
+
+export type SolicitudCompleta = Prisma.SolicitudContratoGetPayload<{ select: typeof SELECT_SOLICITUD }>;
+
+export function paraPermisos(s: { estado: EstadoSolicitudContrato; aplicaBancoProyectos: boolean; expediente: { dependenciaSolicitanteId: string } }): SolicitudParaPermisos {
+  return { estado: s.estado, aplicaBancoProyectos: s.aplicaBancoProyectos, dependenciaId: s.expediente.dependenciaSolicitanteId };
+}
+
+/** La solicitud de un expediente (el id de la solicitud en las rutas es el del expediente). */
+export async function obtenerSolicitud(expedienteId: string): Promise<SolicitudCompleta | null> {
+  const s = await db.solicitudContrato.findUnique({ where: { expedienteId }, select: SELECT_SOLICITUD });
+  return s && !s.expediente.eliminado ? s : null;
+}
+
+/** Documentos de la solicitud con su ranura y el estado de sus firmas. */
+export async function documentosDeSolicitud(expedienteId: string) {
+  const docs = await db.documentoContrato.findMany({
+    where: { expedienteId },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      nombre: true,
+      categoria: true,
+      mimeType: true,
+      tamanoBytes: true,
+      createdAt: true,
+      estadoValidacion: true,
+      subidoPorId: true,
+      subidoPor: { select: { nombre: true } },
+      requisito: { select: { codigoFormato: true, nombre: true } },
+      firmas: { select: { usuario: { select: { nombre: true } }, fechaHora: true } },
+      solicitudesFirma: {
+        where: { rol: "FIRMA" },
+        select: { id: true, estado: true, usuarioAsignadoId: true, usuarioAsignado: { select: { nombre: true } } },
+      },
+    },
+  });
+  return docs.map((d) => ({
+    ...d,
+    ranura: ranuraDeDocumento(d)?.clave ?? null,
+    firmasPendientes: d.solicitudesFirma.filter((f) => f.estado === "PENDIENTE").length,
+  }));
+}
+
+export type DocumentoSolicitud = Awaited<ReturnType<typeof documentosDeSolicitud>>[number];
+
+export function paraFaltantes(docs: DocumentoSolicitud[]): DocumentoDeRanura[] {
+  return docs
+    .filter((d): d is DocumentoSolicitud & { ranura: string } => d.ranura !== null)
+    .map((d) => ({ ranura: d.ranura, estadoValidacion: d.estadoValidacion, firmas: d.firmas.length, firmasPendientes: d.firmasPendientes }));
+}
+
+// ───────────────────────── Personas ─────────────────────────
+
+/** Jefes que pueden firmar el RT: rol Jefe de dependencia en la dependencia que aprueba los contratos de esta. */
+export async function jefesQueFirmanRt(dependenciaId: string) {
+  const [arbol, aprobaciones] = await Promise.all([
+    db.dependencia.findMany({ select: { id: true, parentId: true, nivel: true } }),
+    db.dependenciaAprobacionContrato.findMany({ select: { dependenciaId: true, apruebaId: true } }),
+  ]);
+  const aprueba = dependenciaQueAprueba(arbol, aprobaciones, dependenciaId);
+  const [dependencia, jefes] = await Promise.all([
+    db.dependencia.findUnique({ where: { id: aprueba }, select: { nombre: true } }),
+    db.usuario.findMany({
+      where: { activo: true, dependenciaId: aprueba, rolesContratacion: { has: "JEFE_DEPENDENCIA" } },
+      orderBy: { nombre: "asc" },
+      select: { id: true, nombre: true, denominacionEmpleo: true },
+    }),
+  ]);
+  return { dependencia: dependencia?.nombre ?? null, jefes };
+}
+
+/** Profesionales líderes (abogados) de la Oficina de Contratación, para repartir lo aceptado. */
+export async function profesionalesLider() {
+  return db.usuario.findMany({
+    where: { activo: true, rolesContratacion: { has: "FUNCIONARIO_CONTRATACION" } },
+    orderBy: { nombre: "asc" },
+    select: { id: true, nombre: true },
+  });
+}
+
+// ───────────────────────── Acciones ─────────────────────────
+
+export async function crearSolicitudContrato(datos: DatosSolicitud, permisos: PermisosUsuario, usuarioId: string): Promise<string> {
+  if (!puedeCrearSolicitudContrato(permisos)) {
+    throw new Error(
+      permisos.dependenciaId
+        ? "Solo la Unidad Gestora crea solicitudes de prestación de servicios."
+        : "Su ficha no tiene dependencia: pida que se la asignen en Usuarios (pestaña Firma)."
+    );
+  }
+  await validarCuantiaContrato(MODALIDAD, datos.valor, null);
+  const expediente = await db.expedienteContractual.create({
+    data: {
+      numero: numeroProvisionalSolicitud(anioColombia(), randomUUID()),
+      objeto: datos.objeto,
+      modalidadSeleccion: MODALIDAD,
+      tipoContrato: TIPO_CONTRATO,
+      causalContratacionDirecta: CAUSAL,
+      valor: datos.valor,
+      dependenciaSolicitanteId: permisos.dependenciaId!,
+      creadoPorId: usuarioId,
+      esSolicitud: true,
+      etapas: { create: { etapa: "PRECONTRACTUAL" } },
+      solicitud: {
+        create: {
+          plazo: datos.plazo,
+          aplicaBancoProyectos: datos.aplicaBancoProyectos,
+          oferenteNombre: datos.oferenteNombre,
+          oferenteDocumento: datos.oferenteDocumento,
+          creadaPorId: usuarioId,
+        },
+      },
+    },
+    select: { id: true },
+  });
+  await registrarEventoContratacion(expediente.id, "SOLICITUD_CREADA", "Solicitud de prestación de servicios creada por la Unidad Gestora.", usuarioId);
+  return expediente.id;
+}
+
+export async function editarDatosSolicitud(expedienteId: string, datos: DatosSolicitud, permisos: PermisosUsuario, usuarioId: string) {
+  const s = await obtenerSolicitud(expedienteId);
+  if (!s) throw new Error("La solicitud no existe.");
+  if (!puedeGestionarSolicitud(permisos, paraPermisos(s))) throw new Error("No puede modificar esta solicitud.");
+  if (!datos.aplicaBancoProyectos && s.aplicaBancoProyectos) {
+    const docs = await documentosDeSolicitud(expedienteId);
+    if (docs.some((d) => d.ranura === "banco")) throw new Error("Ya se cargó la certificación del Banco de Proyectos: quítela antes de marcar que no aplica.");
+  }
+  await validarCuantiaContrato(MODALIDAD, datos.valor, null);
+  await db.$transaction([
+    db.expedienteContractual.update({ where: { id: expedienteId }, data: { objeto: datos.objeto, valor: datos.valor } }),
+    db.solicitudContrato.update({
+      where: { expedienteId },
+      data: {
+        plazo: datos.plazo,
+        aplicaBancoProyectos: datos.aplicaBancoProyectos,
+        oferenteNombre: datos.oferenteNombre,
+        oferenteDocumento: datos.oferenteDocumento,
+      },
+    }),
+  ]);
+  await registrarEventoContratacion(expedienteId, "SOLICITUD_EDITADA", "Se corrigieron los datos de la solicitud.", usuarioId);
+}
+
+/** Ranura en la que se va a cargar, si esta persona puede cargar ahí. */
+export async function ranuraParaCargar(expedienteId: string, clave: string, permisos: PermisosUsuario) {
+  const s = await obtenerSolicitud(expedienteId);
+  if (!s) throw new Error("La solicitud no existe.");
+  const ranura = ranuraPorClave(clave);
+  if (!ranura) throw new Error("Documento no reconocido.");
+  if (!puedeCargarEnRanura(permisos, paraPermisos(s), ranura)) throw new Error("No puede cargar este documento en esta solicitud.");
+  return { solicitud: s, ranura };
+}
+
+async function requisitoDeRanura(clave: string): Promise<string | null> {
+  const ranura = ranuraPorClave(clave);
+  const r = ranura?.requisitoCatalogo;
+  if (!r) return null;
+  const req = await db.requisitoDocumentoContratacion.findFirst({
+    where: {
+      activo: true,
+      etapa: "PRECONTRACTUAL",
+      OR: [{ modalidadSeleccion: null }, { modalidadSeleccion: MODALIDAD }],
+      ...(r.codigoFormato ? { codigoFormato: { contains: r.codigoFormato } } : { nombre: r.nombre }),
+    },
+    orderBy: { orden: "asc" },
+    select: { id: true },
+  });
+  return req?.id ?? null;
+}
+
+export async function registrarDocumentoSolicitud(
+  datos: {
+    expedienteId: string;
+    ranura: string;
+    nombre: string;
+    storagePath: string;
+    mimeType: string;
+    tamanoBytes: number;
+    hashSha256: string | null;
+    firmanteId: string | null;
+  },
+  permisos: PermisosUsuario,
+  usuarioId: string,
+  peticion: { ip: string | null; userAgent: string | null }
+): Promise<string> {
+  const { solicitud, ranura } = await ranuraParaCargar(datos.expedienteId, datos.ranura, permisos);
+
+  let firmante: string | null = null;
+  if (ranura.firma === "JEFE") {
+    const { jefes, dependencia } = await jefesQueFirmanRt(solicitud.expediente.dependenciaSolicitanteId);
+    if (jefes.length === 0) {
+      throw new Error(`No hay nadie con el rol Jefe de dependencia en ${dependencia ?? "la dependencia que aprueba"}: pida que lo asignen antes de cargar el RT.`);
+    }
+    if (!datos.firmanteId || !jefes.some((j) => j.id === datos.firmanteId)) throw new Error("Elija el jefe que firma el RT.");
+    firmante = datos.firmanteId;
+  } else if (ranura.firma === "QUIEN_CARGA") {
+    firmante = usuarioId;
+  }
+
+  const requisitoId = await requisitoDeRanura(ranura.clave);
+  const documento = await agregarDocumentoContrato({
+    expedienteId: datos.expedienteId,
+    etapa: "PRECONTRACTUAL",
+    requisitoId,
+    categoria: requisitoId ? null : ranura.nombre,
+    nombre: datos.nombre,
+    storagePath: datos.storagePath,
+    mimeType: datos.mimeType,
+    tamanoBytes: datos.tamanoBytes,
+    hashSha256: datos.hashSha256,
+    subidoPorId: usuarioId,
+    requiereFirma: Boolean(ranura.firma),
+    ip: peticion.ip,
+    userAgent: peticion.userAgent,
+  });
+
+  if (firmante) {
+    try {
+      await asignarFirmantes({ tipo: "documentoContrato", id: documento.id }, usuarioId, [{ usuarioId: firmante, rol: "FIRMA" }], peticion.ip, peticion.userAgent, {
+        exigidaPorElTramite: true,
+      });
+    } catch (err) {
+      // Sin la firma pedida el documento no sirve para radicar: se quita para que se cargue de nuevo.
+      await db.documentoContrato.delete({ where: { id: documento.id } }).catch(() => {});
+      await deleteDocumento(datos.storagePath).catch(() => {});
+      throw err;
+    }
+  }
+  await organizarTrasRegistro({ tipo: "contrato", id: datos.expedienteId }).catch((e) => console.error("organizarTrasRegistro (solicitud) falló:", e));
+  return documento.id;
+}
+
+export async function quitarDocumentoSolicitud(
+  expedienteId: string,
+  documentoId: string,
+  permisos: PermisosUsuario,
+  usuarioId: string,
+  peticion: { ip: string | null; userAgent: string | null }
+) {
+  const s = await obtenerSolicitud(expedienteId);
+  if (!s) throw new Error("La solicitud no existe.");
+  const doc = await db.documentoContrato.findFirst({
+    where: { id: documentoId, expedienteId },
+    select: { subidoPorId: true, _count: { select: { firmas: true } } },
+  });
+  if (!doc) throw new Error("El documento no existe.");
+  if (!puedeQuitarDocumentoSolicitud(permisos, usuarioId, paraPermisos(s), { subidoPorId: doc.subidoPorId, firmas: doc._count.firmas })) {
+    throw new Error("Solo quien lo cargó lo puede quitar, mientras no tenga firmas y la solicitud no esté radicada.");
+  }
+  const { storagePath } = await eliminarDocumentoContratoConTraza(documentoId, usuarioId, peticion);
+  await deleteDocumento(storagePath).catch(() => {});
+}
+
+export async function radicarSolicitud(expedienteId: string, permisos: PermisosUsuario, usuarioId: string) {
+  const s = await obtenerSolicitud(expedienteId);
+  if (!s) throw new Error("La solicitud no existe.");
+  if (!puedeGestionarSolicitud(permisos, paraPermisos(s))) throw new Error("Solo la Unidad Gestora radica, mientras la solicitud está en preparación o devuelta.");
+  const faltan = faltantesParaRadicar(s, paraFaltantes(await documentosDeSolicitud(expedienteId)));
+  if (faltan.length > 0) throw new Error(`Todavía no se puede radicar. ${faltan.join(" ")}`);
+  const { count } = await db.solicitudContrato.updateMany({
+    where: { expedienteId, estado: { in: ["BORRADOR", "DEVUELTA"] } },
+    data: { estado: "RADICADA", radicadaEn: new Date() },
+  });
+  if (count === 0) throw new Error("La solicitud cambió de estado mientras tanto. Recargue la página.");
+  await registrarEventoContratacion(
+    expedienteId,
+    "SOLICITUD_RADICADA",
+    s.vecesDevuelta > 0 ? "Radicada de nuevo en la Oficina de Contratación, tras la devolución." : "Radicada en la Oficina de Contratación.",
+    usuarioId
+  );
+}
+
+export async function devolverSolicitud(expedienteId: string, motivo: string, permisos: PermisosUsuario, usuarioId: string) {
+  const s = await obtenerSolicitud(expedienteId);
+  if (!s) throw new Error("La solicitud no existe.");
+  if (!puedeRecibirSolicitud(permisos, paraPermisos(s))) throw new Error("Solo el Servidor designado de la Oficina de Contratación devuelve solicitudes radicadas.");
+  const razon = motivo.trim().slice(0, 2000);
+  if (razon.length < 5) throw new Error("Escriba el motivo de la devolución.");
+  const { count } = await db.solicitudContrato.updateMany({
+    where: { expedienteId, estado: "RADICADA" },
+    data: { estado: "DEVUELTA", devueltaEn: new Date(), motivoDevolucion: razon, vecesDevuelta: { increment: 1 } },
+  });
+  if (count === 0) throw new Error("La solicitud cambió de estado mientras tanto. Recargue la página.");
+  await registrarEventoContratacion(expedienteId, "SOLICITUD_DEVUELTA", `Devuelta a la Unidad Gestora: ${razon}`, usuarioId);
+}
+
+/**
+ * Acepta lo radicado: el expediente recibe su número y su código de proceso, entra a los listados y queda repartido
+ * al profesional líder. Desde aquí sigue el trámite normal de GECON.
+ */
+export async function aceptarSolicitud(expedienteId: string, profesionalLiderId: string, permisos: PermisosUsuario, usuarioId: string) {
+  const s = await obtenerSolicitud(expedienteId);
+  if (!s) throw new Error("La solicitud no existe.");
+  if (!puedeRecibirSolicitud(permisos, paraPermisos(s))) throw new Error("Solo el Servidor designado de la Oficina de Contratación acepta solicitudes radicadas.");
+  const lider = await db.usuario.findFirst({
+    where: { id: profesionalLiderId, activo: true, rolesContratacion: { has: "FUNCIONARIO_CONTRATACION" } },
+    select: { id: true, nombre: true },
+  });
+  if (!lider) throw new Error("Elija el profesional líder (abogado) al que se reparte.");
+
+  const anio = anioColombia();
+  const [numero, codigoProceso, automatica] = await Promise.all([
+    generarNumeroExpedienteContractual(anio),
+    resolverCodigoProceso({ modalidad: MODALIDAD, causal: CAUSAL, anio }),
+    subserieDeModalidad(MODALIDAD),
+  ]);
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.solicitudContrato.updateMany({ where: { expedienteId, estado: "RADICADA" }, data: { estado: "ACEPTADA", aceptadaEn: new Date() } });
+    if (count === 0) throw new Error("La solicitud cambió de estado mientras tanto. Recargue la página.");
+    await tx.expedienteContractual.update({
+      where: { id: expedienteId },
+      data: {
+        numero,
+        codigoProceso,
+        esSolicitud: false,
+        subserieId: automatica?.subserieId ?? undefined,
+        asignados: {
+          connectOrCreate: {
+            where: { expedienteId_usuarioId: { expedienteId, usuarioId: lider.id } },
+            create: { usuarioId: lider.id, asignadoPorId: usuarioId },
+          },
+        },
+      },
+    });
+    await tx.eventoContratacion.create({
+      data: {
+        expedienteId,
+        tipo: "SOLICITUD_ACEPTADA",
+        detalle: `Aceptada por la Oficina de Contratación: expediente ${numero}, proceso ${codigoProceso}. Repartida a ${lider.nombre} (profesional líder).`,
+        usuarioId,
+      },
+    });
+  });
+  await organizarTrasRegistro({ tipo: "contrato", id: expedienteId }).catch((e) => console.error("organizarTrasRegistro (aceptar solicitud) falló:", e));
+  await iniciarFlujoAutomaticoEnObjeto("CONTRATO", expedienteId, usuarioId).catch((e) => console.error("iniciarFlujoAutomaticoEnObjeto falló:", e));
+  return { numero, codigoProceso };
+}
+
+// ───────────────────────── Bandejas ─────────────────────────
+
+const SELECT_FILA = {
+  expedienteId: true,
+  estado: true,
+  aplicaBancoProyectos: true,
+  oferenteNombre: true,
+  createdAt: true,
+  radicadaEn: true,
+  devueltaEn: true,
+  creadaPor: { select: { nombre: true } },
+  expediente: {
+    select: {
+      numero: true,
+      codigoProceso: true,
+      objeto: true,
+      dependenciaSolicitante: { select: { nombre: true } },
+      documentos: { select: { categoria: true, requisito: { select: { codigoFormato: true, nombre: true } } } },
+    },
+  },
+} satisfies Prisma.SolicitudContratoSelect;
+
+export type FilaSolicitud = Prisma.SolicitudContratoGetPayload<{ select: typeof SELECT_FILA }>;
+
+const TOPE_FILAS = 200;
+const EN_PREPARACION: EstadoSolicitudContrato[] = ["BORRADOR", "DEVUELTA"];
+
+function tieneRanura(f: FilaSolicitud, clave: string): boolean {
+  return f.expediente.documentos.some((d) => ranuraDeDocumento(d)?.clave === clave);
+}
+
+async function filas(where: Prisma.SolicitudContratoWhereInput): Promise<FilaSolicitud[]> {
+  return db.solicitudContrato.findMany({
+    where: { AND: [where, { expediente: { eliminado: false } }] },
+    orderBy: { createdAt: "desc" },
+    take: TOPE_FILAS,
+    select: SELECT_FILA,
+  });
+}
+
+export type Bandejas = {
+  unidad: FilaSolicitud[] | null;
+  jefe: FilaSolicitud[] | null;
+  talentoHumano: FilaSolicitud[] | null;
+  banco: FilaSolicitud[] | null;
+  radicadas: FilaSolicitud[] | null;
+};
+
+/** Lo que cada rol tiene en «Prestación de servicios». null = la persona no tiene ese rol. */
+export async function bandejasSolicitudes(permisos: PermisosUsuario): Promise<Bandejas> {
+  const unidad = permisos.esAdmin ? null : veContratosDeSuUnidad(permisos) ? [...dependenciasDeUnidad(permisos)] : null;
+  const jefe = permisos.esAdmin ? null : veContratosDeSuDependencia(permisos) ? [...dependenciasDeJefe(permisos)] : null;
+  const [deUnidad, deJefe, paraTh, paraBanco, radicadas] = await Promise.all([
+    permisos.esAdmin
+      ? filas({ estado: { not: "ACEPTADA" } })
+      : unidad
+        ? filas({ expediente: { dependenciaSolicitanteId: { in: unidad } } })
+        : null,
+    jefe ? filas({ estado: { not: "ACEPTADA" }, expediente: { dependenciaSolicitanteId: { in: jefe } } }) : null,
+    esTalentoHumano(permisos) ? filas({ estado: { in: EN_PREPARACION } }) : null,
+    esBancoProyectos(permisos) ? filas({ estado: { in: EN_PREPARACION }, aplicaBancoProyectos: true }) : null,
+    esServidorDesignado(permisos) ? filas({ estado: "RADICADA" }) : null,
+  ]);
+  return {
+    unidad: deUnidad,
+    jefe: deJefe,
+    talentoHumano: paraTh?.filter((f) => !tieneRanura(f, "fo86")) ?? null,
+    banco: paraBanco?.filter((f) => !tieneRanura(f, "banco")) ?? null,
+    radicadas,
+  };
+}
+
+/** Cuántas cosas esperan a esta persona: para la insignia del menú. */
+export async function contarPendientesSolicitudes(permisos: PermisosUsuario): Promise<number> {
+  const th = esTalentoHumano(permisos);
+  const banco = esBancoProyectos(permisos);
+  const servidor = esServidorDesignado(permisos);
+  const unidad = !permisos.esAdmin && veContratosDeSuUnidad(permisos) ? [...dependenciasDeUnidad(permisos)] : null;
+  if (!th && !banco && !servidor && !unidad) return 0;
+  const [paraTh, paraBanco, radicadas, devueltas] = await Promise.all([
+    th ? filas({ estado: { in: EN_PREPARACION } }).then((l) => l.filter((f) => !tieneRanura(f, "fo86")).length) : 0,
+    banco ? filas({ estado: { in: EN_PREPARACION }, aplicaBancoProyectos: true }).then((l) => l.filter((f) => !tieneRanura(f, "banco")).length) : 0,
+    servidor ? db.solicitudContrato.count({ where: { estado: "RADICADA", expediente: { eliminado: false } } }) : 0,
+    unidad ? db.solicitudContrato.count({ where: { estado: "DEVUELTA", expediente: { eliminado: false, dependenciaSolicitanteId: { in: unidad } } } }) : 0,
+  ]);
+  return paraTh + paraBanco + radicadas + devueltas;
+}

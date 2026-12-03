@@ -55,3 +55,21 @@ export const REGLA_MANUAL_APROBACION = {
   aprueba: "800",
   dependencias: ["100", "110", "120", "300"],
 } as const;
+
+/** Oficina, subdirección o Dirección General de una dependencia: ella misma si es de nivel 0 o 1; si es grupo, la de arriba. */
+export function oficinaDe(arbol: NodoDependencia[], dependenciaId: string): string {
+  const porId = new Map(arbol.map((d) => [d.id, d]));
+  let actual = porId.get(dependenciaId);
+  const vistos = new Set<string>();
+  while (actual && actual.nivel > NIVEL_MAXIMO_NO_GRUPO && actual.parentId && !vistos.has(actual.id)) {
+    vistos.add(actual.id);
+    actual = porId.get(actual.parentId);
+  }
+  return actual?.id ?? dependenciaId;
+}
+
+/** Dependencia cuyo jefe aprueba y firma el RT de los contratos de otra (la propia oficina o subdirección, salvo lo que diga «Dependencias que aprueban»). */
+export function dependenciaQueAprueba(arbol: NodoDependencia[], aprobaciones: AprobacionContrato[], dependenciaId: string): string {
+  const oficina = oficinaDe(arbol, dependenciaId);
+  return aprobaciones.find((a) => a.dependenciaId === oficina)?.apruebaId ?? oficina;
+}

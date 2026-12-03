@@ -227,6 +227,8 @@ export default async function DetalleExpedienteContractualPage({
   });
   if (!expediente) notFound();
   if (expediente.eliminado) notFound();
+  // Una solicitud de prestación de servicios sin aceptar se gestiona en su propia pantalla.
+  if (expediente.esSolicitud) redirect(`/contratacion/prestacion-servicios/${id}`);
   if (
     !puedeVerExpedienteContractual(permisosUsuario, expediente) &&
     !(await tieneSolicitudFirmaEnExpedienteContractual(session.userId, id))

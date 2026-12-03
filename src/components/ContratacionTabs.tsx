@@ -1,7 +1,7 @@
 "use client";
 
 import { textoPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
-import { LayoutDashboard, Briefcase, Inbox, UserSquare2, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, Briefcase, Inbox, UserSquare2, ShieldCheck, ClipboardList } from "lucide-react";
 import { BarraModulo, type GrupoMenu, type ItemMenu } from "@/components/BarraModulo";
 
 export type PermitidoContratacion = {
@@ -13,6 +13,9 @@ export type PermitidoContratacion = {
   gestion: boolean;
   tableroContratos: boolean;
   administradorSistema: boolean;
+  /** Participa en las solicitudes de prestación de servicios (Unidad Gestora, jefe, Talento Humano, Banco de Proyectos o Servidor designado). */
+  prestacionServicios?: boolean;
+  crearSolicitud?: boolean;
 };
 
 const SOLO_ADMIN = "Solo administrador";
@@ -25,11 +28,13 @@ export function ContratacionTabs({
   pendientesFirma,
   rechazosFirma = 0,
   informesPorRadicar = 0,
+  solicitudesPendientes = 0,
 }: {
   permitido: PermitidoContratacion;
   pendientesFirma: ResumenPendientesFirma;
   rechazosFirma?: number;
   informesPorRadicar?: number;
+  solicitudesPendientes?: number;
 }) {
   const pendientesPanel = pendientesFirma.listos + informesPorRadicar;
   const insigniaPanel = {
@@ -68,6 +73,23 @@ export function ContratacionTabs({
         { href: "/contratacion/archivo", label: "Archivo (contratos cerrados)", separador: true },
       ],
     },
+    ...(permitido.prestacionServicios
+      ? [
+          {
+            label: "Prestación de servicios",
+            icon: ClipboardList,
+            insignia: { valor: solicitudesPendientes, alerta: solicitudesPendientes > 0, titulo: `${solicitudesPendientes} solicitud(es) de prestación de servicios esperan su acción` },
+            items: [
+              {
+                href: "/contratacion/prestacion-servicios",
+                label: "Solicitudes",
+                insignia: { valor: solicitudesPendientes, alerta: solicitudesPendientes > 0, titulo: `${solicitudesPendientes} esperan su acción` },
+              },
+              ...(permitido.crearSolicitud ? [{ href: "/contratacion/prestacion-servicios/nueva", label: "Nueva solicitud" }] : []),
+            ],
+          } satisfies GrupoMenu,
+        ]
+      : []),
     permitido.verContratistas
       ? { label: "Contratistas", icon: UserSquare2, href: "/contratacion/contratistas" }
       : { label: "Contratistas", icon: UserSquare2, href: "/contratacion/contratistas", bloqueadoPara: ADMIN_O_JEFE },
