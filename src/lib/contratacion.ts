@@ -5,6 +5,10 @@ import {
   puedeAccederContratacion,
   veTodosLosContratos,
   veContratosDeSuDependencia,
+  veContratosDeSuUnidad,
+  veContratosPorTarea,
+  dependenciasDeJefe,
+  dependenciasDeUnidad,
   puedeGestionarContratistas,
   esPersonalContratacion,
   whereNoEsSuContrato,
@@ -1481,14 +1485,18 @@ function alcancePorRolesContratacion(permisos: PermisosUsuario): Prisma.Expedien
       { id: { in: Array.from(permisos.asignadoExpedientes) } },
       { id: { in: Array.from(permisos.supervisaExpedientes) } },
     ];
-    if (veContratosDeSuDependencia(permisos)) caminos.push({ dependenciaSolicitanteId: permisos.dependenciaId ?? "__sin_dependencia__" });
+    if (veContratosDeSuDependencia(permisos)) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeJefe(permisos)] } });
+    if (veContratosDeSuUnidad(permisos)) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeUnidad(permisos)] } });
+    if (veContratosPorTarea(permisos)) caminos.push({ id: { in: [...(permisos.geconTareas ?? [])] } });
     return { OR: caminos };
   }
   const roles = permisos.rolesContratacion;
   if (roles.has("ADMINISTRADOR_CONTRATACION") || roles.has("JEFE_CONTRATACION")) return {};
   const caminos: Prisma.ExpedienteContractualWhereInput[] = [];
   if (roles.has("FUNCIONARIO_CONTRATACION")) caminos.push({ id: { in: Array.from(permisos.asignadoExpedientes) } });
-  if (roles.has("JEFE_DEPENDENCIA")) caminos.push({ dependenciaSolicitanteId: permisos.dependenciaId ?? "__sin_dependencia__" });
+  if (roles.has("JEFE_DEPENDENCIA")) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeJefe(permisos)] } });
+  if (roles.has("UNIDAD_GESTORA")) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeUnidad(permisos)] } });
+  if (veContratosPorTarea(permisos)) caminos.push({ id: { in: [...(permisos.geconTareas ?? [])] } });
   if (roles.has("SUPERVISOR_INTERVENTOR")) caminos.push({ id: { in: Array.from(permisos.supervisaExpedientes) } });
   return caminos.length ? { OR: caminos } : null;
 }

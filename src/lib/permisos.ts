@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import type { NivelAccesoTramite, SeccionSoloLectura, RolCorrespondencia, RolContratacion, EtapaContratacion, ModuloAplicativo, Prisma } from "@/generated/prisma/client";
 import { getSession, type SessionPayload } from "@/lib/auth";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { dependenciaYGrupos, dependenciasDelJefe } from "@/lib/gecon-alcance";
 
 export type PermisosUsuario = {
   esAdmin: boolean;
@@ -32,6 +33,12 @@ export type PermisosUsuario = {
   matrizComoContratista?: Map<string, Set<string>>;
   /** GECON: marca interna de los permisos reducidos con los que se evalúa su propio contrato. */
   actuaComoContratista?: boolean;
+  /** GECON, Unidad Gestora: su dependencia y sus grupos. */
+  geconDependenciasUnidad?: Set<string>;
+  /** GECON, Jefe de dependencia: su dependencia, sus grupos y las dependencias a su cargo. */
+  geconDependenciasJefe?: Set<string>;
+  /** GECON, roles por tarea: expedientes donde tiene o tuvo una tarea (firma, documento cargado o paso del flujo). */
+  geconTareas?: Set<string>;
   /**
    * Módulos desactivados en /admin/modulos. Para el administrador siguen abiertos por URL (pruebas),
    * pero no salen en el menú, el Dashboard ni la campana de avisos.
@@ -221,6 +228,42 @@ export function derivarAlcances(entrada: {
   return { tramites, secciones };
 }
 
+/** GECON: roles que ven por tarea (sus expedientes salen de lo que les toca hacer). */
+export const ROLES_GECON_POR_TAREA: readonly RolContratacion[] = ["TALENTO_HUMANO", "BANCO_PROYECTOS", "PRESUPUESTO"];
+
+const arbolDependenciasGecon = cache(async () => {
+  const [arbol, aprobaciones] = await Promise.all([
+    db.dependencia.findMany({ select: { id: true, parentId: true, nivel: true } }),
+    db.dependenciaAprobacionContrato.findMany({ select: { dependenciaId: true, apruebaId: true } }),
+  ]);
+  return { arbol, aprobaciones };
+});
+
+/** Expedientes contractuales donde la persona tiene o tuvo una tarea: firma pedida o hecha, documento cargado o paso del flujo. */
+const expedientesConTareaGecon = cache(async (userId: string): Promise<string[]> => {
+  const [solicitudes, firmas, cargados, instancias, pasos] = await Promise.all([
+    db.solicitudFirma.findMany({
+      where: { usuarioAsignadoId: userId, documentoContratoId: { not: null } },
+      select: { documentoContrato: { select: { expedienteId: true } } },
+    }),
+    db.firmaDocumentoContrato.findMany({ where: { usuarioId: userId }, select: { documento: { select: { expedienteId: true } } } }),
+    db.documentoContrato.findMany({ where: { subidoPorId: userId }, select: { expedienteId: true }, distinct: ["expedienteId"] }),
+    db.instanciaFlujo.findMany({ where: { asignadoAId: userId, expedienteContractualId: { not: null } }, select: { expedienteContractualId: true } }),
+    db.pasoEjecutado.findMany({
+      where: { responsableId: userId, instancia: { expedienteContractualId: { not: null } } },
+      select: { instancia: { select: { expedienteContractualId: true } } },
+    }),
+  ]);
+  const ids = [
+    ...solicitudes.map((s) => s.documentoContrato?.expedienteId),
+    ...firmas.map((f) => f.documento.expedienteId),
+    ...cargados.map((d) => d.expedienteId),
+    ...instancias.map((i) => i.expedienteContractualId),
+    ...pasos.map((p) => p.instancia.expedienteContractualId),
+  ];
+  return [...new Set(ids.filter((id): id is string => Boolean(id)))];
+});
+
 export const obtenerPermisosUsuario = cache(async (userId: string): Promise<PermisosUsuario> => {
   const [usuario, config, modulosPorPerfil] = await Promise.all([obtenerUsuarioFresco(userId), getConfiguracionSitio(), obtenerModulosPorPerfil()]);
   const esAdmin = Boolean(usuario?.activo) && usuario?.rol === "ADMIN";
@@ -251,6 +294,17 @@ export const obtenerPermisosUsuario = cache(async (userId: string): Promise<Perm
   const rolContratacionVencido = Boolean(
     usuario?.rolContratacionVigenteHasta && usuario.rolContratacionVigenteHasta < new Date()
   );
+  // GECON: alcances por dependencia y por tarea, solo para quien los necesita (no pesan en los demás módulos).
+  const geconActivo = Boolean(usuario?.activo) && !esAdmin && !geconOculto;
+  const rolesGecon = new Set(geconActivo && !rolContratacionVencido ? usuario!.rolesContratacion : []);
+  const concedeGecon = (f: string) => matriz.get(f)?.has("LEER") ?? false;
+  const porPerfilGecon = porPerfil.has("GECON");
+  const usaUnidad = geconActivo && (porPerfilGecon ? concedeGecon("gecon.unidadGestora") : rolesGecon.has("UNIDAD_GESTORA"));
+  const usaJefe = geconActivo && (porPerfilGecon ? concedeGecon("gecon.dependencia") : rolesGecon.has("JEFE_DEPENDENCIA"));
+  const usaTareas = geconActivo && (porPerfilGecon ? concedeGecon("gecon.tareas") : ROLES_GECON_POR_TAREA.some((r) => rolesGecon.has(r)));
+  const dependenciaPropia = usuario?.activo ? usuario.dependenciaId : null;
+  const arbolGecon = (usaUnidad || usaJefe) && dependenciaPropia ? await arbolDependenciasGecon() : null;
+  const tareasGecon = usaTareas ? await expedientesConTareaGecon(userId) : [];
   return {
     esAdmin,
     tramites,
@@ -265,6 +319,10 @@ export const obtenerPermisosUsuario = cache(async (userId: string): Promise<Perm
       usuario?.activo && !geconOculto && usuario.contratistaId
         ? construirMatriz(usuario.permisosPerfilContratista ?? MATRIZ_PROPIO_CONTRATO_SIN_ROL, usuario.excepciones)
         : undefined,
+    geconDependenciasUnidad: usaUnidad && arbolGecon && dependenciaPropia ? dependenciaYGrupos(arbolGecon.arbol, dependenciaPropia) : undefined,
+    geconDependenciasJefe:
+      usaJefe && arbolGecon && dependenciaPropia ? dependenciasDelJefe(arbolGecon.arbol, arbolGecon.aprobaciones, dependenciaPropia) : undefined,
+    geconTareas: usaTareas ? new Set(tareasGecon) : undefined,
     supervisaExpedientes: new Set(usuario?.activo && !geconOculto ? usuario.supervisaExpedientes : []),
     asignadoExpedientes: new Set(usuario?.activo && !geconOculto ? usuario.asignadoExpedientes : []),
     expedientesTramite: new Set(usuario?.activo && modulos.has("TRAMITES") ? usuario.expedientesTramite : []),
@@ -463,9 +521,42 @@ export function veTodosLosContratos(permisos: PermisosUsuario): boolean {
   return permisos.esAdmin || tieneRolContratacion(permisos, "ADMINISTRADOR_CONTRATACION") || tieneRolContratacion(permisos, "JEFE_CONTRATACION");
 }
 
+/** Jefe de dependencia: ve los contratos de su dependencia, sus grupos y las dependencias a su cargo. */
 export function veContratosDeSuDependencia(permisos: PermisosUsuario): boolean {
   if (geconPorPerfil(permisos)) return geconPermite(permisos, "gecon.dependencia", "LEER");
   return tieneRolContratacion(permisos, "JEFE_DEPENDENCIA");
+}
+
+/** Unidad Gestora: ve los contratos de su dependencia y sus grupos. */
+export function veContratosDeSuUnidad(permisos: PermisosUsuario): boolean {
+  if (geconPorPerfil(permisos)) return geconPermite(permisos, "gecon.unidadGestora", "LEER");
+  return tieneRolContratacion(permisos, "UNIDAD_GESTORA");
+}
+
+/** Roles por tarea (Talento Humano, Banco de Programas y Proyectos, Presupuesto): ven donde tienen o tuvieron una tarea. */
+export function veContratosPorTarea(permisos: PermisosUsuario): boolean {
+  if (geconPorPerfil(permisos)) return geconPermite(permisos, "gecon.tareas", "LEER");
+  return ROLES_GECON_POR_TAREA.some((r) => tieneRolContratacion(permisos, r));
+}
+
+const propiaDependencia = (permisos: PermisosUsuario) => new Set(permisos.dependenciaId ? [permisos.dependenciaId] : []);
+
+/** Dependencias cuyos contratos ve como Jefe de dependencia. */
+export function dependenciasDeJefe(permisos: PermisosUsuario): Set<string> {
+  return permisos.geconDependenciasJefe ?? propiaDependencia(permisos);
+}
+
+/** Dependencias cuyos contratos ve como Unidad Gestora. */
+export function dependenciasDeUnidad(permisos: PermisosUsuario): Set<string> {
+  return permisos.geconDependenciasUnidad ?? propiaDependencia(permisos);
+}
+
+function esDeSuUnidad(permisos: PermisosUsuario, dependenciaId: string): boolean {
+  return veContratosDeSuUnidad(permisos) && dependenciasDeUnidad(permisos).has(dependenciaId);
+}
+
+function tieneTareaEn(permisos: PermisosUsuario, expedienteId: string): boolean {
+  return veContratosPorTarea(permisos) && Boolean(permisos.geconTareas?.has(expedienteId));
 }
 
 export function esPersonalContratacion(permisos: PermisosUsuario): boolean {
@@ -515,6 +606,9 @@ function comoContratista(permisos: PermisosUsuario): PermisosUsuario {
     asignadoExpedientes: new Set(),
     supervisaExpedientes: new Set(),
     dependenciaId: null,
+    geconDependenciasUnidad: new Set(),
+    geconDependenciasJefe: new Set(),
+    geconTareas: new Set(),
   };
 }
 
@@ -605,7 +699,7 @@ function gestionaComoSupervisor(permisos: PermisosUsuario, expedienteId: string)
 }
 
 function esJefeDeLaDependencia(permisos: PermisosUsuario, dependenciaId: string): boolean {
-  return veContratosDeSuDependencia(permisos) && permisos.dependenciaId === dependenciaId;
+  return veContratosDeSuDependencia(permisos) && dependenciasDeJefe(permisos).has(dependenciaId);
 }
 
 function esContratistaDelExpediente(permisos: PermisosUsuario, expediente: { id?: string; contratistaId: string | null }): boolean {
@@ -624,7 +718,9 @@ function enAlcance(permisos: PermisosUsuario, expediente: ExpedienteAlcance, eta
     gestionaComoPersonal(permisos, expediente.id) ||
     gestionaComoSupervisor(permisos, expediente.id) ||
     esContratistaDelExpediente(permisos, expediente) ||
-    esJefeDeLaDependencia(permisos, expediente.dependenciaSolicitanteId);
+    esJefeDeLaDependencia(permisos, expediente.dependenciaSolicitanteId) ||
+    esDeSuUnidad(permisos, expediente.dependenciaSolicitanteId) ||
+    tieneTareaEn(permisos, expediente.id);
   if (!relacionado) return false;
   return etapa !== "PRECONTRACTUAL" || geconPermite(permisos, "gecon.precontractual", "LEER");
 }
@@ -680,6 +776,7 @@ export function puedeAsignarFirmantesDocumentoContrato(
       veTodosLosContratos(permisos) ||
       gestionaComoPersonal(permisos, expediente.id) ||
       esJefeDeLaDependencia(permisos, expediente.dependenciaSolicitanteId) ||
+      esDeSuUnidad(permisos, expediente.dependenciaSolicitanteId) ||
       gestionaComoSupervisor(permisos, expediente.id)
     );
   }
@@ -687,6 +784,7 @@ export function puedeAsignarFirmantesDocumentoContrato(
   return (
     gestionaComoPersonal(permisos, expediente.id) ||
     esJefeDeLaDependencia(permisos, expediente.dependenciaSolicitanteId) ||
+    esDeSuUnidad(permisos, expediente.dependenciaSolicitanteId) ||
     gestionaComoSupervisor(permisos, expediente.id)
   );
 }
@@ -800,6 +898,8 @@ export function puedeVerExpedienteContractual(
   if (
     gestionaComoPersonal(permisos, expediente.id) ||
     esJefeDeLaDependencia(permisos, expediente.dependenciaSolicitanteId) ||
+    esDeSuUnidad(permisos, expediente.dependenciaSolicitanteId) ||
+    tieneTareaEn(permisos, expediente.id) ||
     gestionaComoSupervisor(permisos, expediente.id)
   ) {
     return true;

@@ -25,7 +25,13 @@ type RolContratacion =
   | "FUNCIONARIO_CONTRATACION"
   | "JEFE_DEPENDENCIA"
   | "SUPERVISOR_INTERVENTOR"
-  | "CONTRATISTA";
+  | "CONTRATISTA"
+  | "UNIDAD_GESTORA"
+  | "SERVIDOR_DESIGNADO"
+  | "TALENTO_HUMANO"
+  | "BANCO_PROYECTOS"
+  | "PRESUPUESTO"
+  | "CONSULTA";
 
 const ESTADOS_CUENTA: { valor: EstadoCuenta; etiqueta: string; ayuda: string; clase: string }[] = [
   { valor: "HABILITADA", etiqueta: "Habilitada", ayuda: "Puede iniciar sesión con normalidad.", clase: "border-cdmb-600 bg-cdmb-50 text-cdmb-800" },

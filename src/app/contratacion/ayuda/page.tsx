@@ -120,7 +120,7 @@ export default async function ContratacionAyudaPage() {
           </tr>
           <tr>
             <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.JEFE_DEPENDENCIA}</strong></td>
-            <td className="px-2.5 py-1.5">Ver los expedientes de su dependencia y su tablero de contratos y recursos, validar los documentos de Precontractual, asignar firmantes y firmar lo que le asignen.</td>
+            <td className="px-2.5 py-1.5">Ver los expedientes de su dependencia, de sus grupos y de las dependencias a su cargo (Administración → Dependencias que aprueban) y su tablero de contratos y recursos, validar los documentos de Precontractual, asignar firmantes y firmar lo que le asignen.</td>
             <td className="px-2.5 py-1.5">Ver expedientes de otras dependencias, cargar documentos o gestionar etapas.</td>
           </tr>
           <tr>
@@ -138,7 +138,35 @@ export default async function ContratacionAyudaPage() {
               (lo hacen el supervisor o el personal de contratación).
             </td>
           </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.UNIDAD_GESTORA}</strong></td>
+            <td className="px-2.5 py-1.5">En los expedientes de su dependencia y sus grupos: ver todas las etapas, cargar documentos en Precontractual y Contractual y poner al jefe como firmante.</td>
+            <td className="px-2.5 py-1.5">Ver otras dependencias, validar, editar datos, firmar por el jefe o aprobar etapas.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.SERVIDOR_DESIGNADO}</strong></td>
+            <td className="px-2.5 py-1.5">Ver todos los expedientes, crear expedientes, editar datos (numerar el contrato), validar documentos de Precontractual, asignar el profesional líder y los firmantes, cargar documentos en cualquier etapa y registrar contratistas.</td>
+            <td className="px-2.5 py-1.5">Aprobar o retroceder etapas, editar sin registro en la bitácora, eliminar expedientes o administrar el catálogo.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5">
+              <strong>
+                {ETIQUETA_ROL_CONTRATACION.TALENTO_HUMANO}, {ETIQUETA_ROL_CONTRATACION.BANCO_PROYECTOS} y {ETIQUETA_ROL_CONTRATACION.PRESUPUESTO}
+              </strong>
+            </td>
+            <td className="px-2.5 py-1.5">Ver y cargar documentos solo en los expedientes donde tienen o tuvieron una tarea: certificación de personal idóneo, registro de proyecto, CDP y RP.</td>
+            <td className="px-2.5 py-1.5">Ver otros expedientes, validar, editar datos o asignar firmantes.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.CONSULTA}</strong></td>
+            <td className="px-2.5 py-1.5">Ver todos los expedientes, con sus etapas, y el tablero.</td>
+            <td className="px-2.5 py-1.5">Modificar cualquier cosa.</td>
+          </tr>
         </Tabla>
+        <p className="text-xs text-stone-400">
+          Una persona puede tener varios roles; el de Contratista también se combina con otros. En su propio contrato solo actúa como
+          contratista.
+        </p>
         <p className="text-xs text-stone-400">
           Para ingresar a GECON la persona necesita el módulo activo en su ficha de <em>Usuarios</em> y un rol de contratación.
           Quien queda registrado como contratista recibe ambos de forma automática.

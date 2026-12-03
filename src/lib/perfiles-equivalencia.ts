@@ -50,10 +50,61 @@ export type RolLegado =
   | { tipo: "SECCION"; seccion: SeccionSoloLectura }
   | { tipo: "NEGOCIOS_VERDES"; nivel: "GESTION" | "CONFIGURACION" }
   | { tipo: "MEMORANDOS"; nivel?: "ENVIA" | "BORRADORES" }
-  | { tipo: "FIRMAS" };
+  | { tipo: "FIRMAS" }
+  // Roles de GECON que nacen con la matriz (3-dic-2026): sin regla anterior de la que derivarla.
+  | { tipo: "GECON_PROPIO"; rol: RolGeconPropio };
+
+export type RolGeconPropio = "UNIDAD_GESTORA" | "SERVIDOR_DESIGNADO" | "TALENTO_HUMANO" | "BANCO_PROYECTOS" | "PRESUPUESTO" | "CONSULTA";
+
+const POR_TAREA: Matriz = {
+  "gecon.acceso": ["LEER"],
+  "gecon.tareas": ["LEER"],
+  "gecon.expedientes": ["LEER"],
+  "gecon.precontractual": ["LEER"],
+  "gecon.documentos": ["CREAR"],
+};
+
+/** Matrices de los roles nuevos de GECON (trámite de prestación de servicios, Manual A-BS-MA01 y A-BS-PR29). */
+export const MATRIZ_GECON_PROPIA: Record<RolGeconPropio, Matriz> = {
+  // Proyecta y carga los documentos de su dependencia en las dos etapas y pone al jefe como firmante.
+  UNIDAD_GESTORA: {
+    "gecon.acceso": ["LEER"],
+    "gecon.unidadGestora": ["LEER"],
+    "gecon.expedientes": ["LEER"],
+    "gecon.precontractual": ["LEER"],
+    "gecon.documentos": ["CREAR"],
+    "gecon.firmantes": ["ACTUALIZAR"],
+    "gecon.tablero": ["LEER"],
+  },
+  // El «radicador»: recibe el RT, lo reparte, numera el contrato y hace la legalización. No aprueba etapas.
+  SERVIDOR_DESIGNADO: {
+    "gecon.acceso": ["LEER"],
+    "gecon.todos": ["LEER"],
+    "gecon.expedientes": ["LEER", "CREAR", "ACTUALIZAR"],
+    "gecon.precontractual": ["LEER"],
+    "gecon.documentos": ["CREAR"],
+    "gecon.validacion": ["ACTUALIZAR"],
+    "gecon.firmantes": ["ACTUALIZAR"],
+    "gecon.contratistas": ["LEER", "CREAR"],
+    "gecon.personal": ["ACTUALIZAR"],
+    "gecon.tablero": ["LEER"],
+  },
+  TALENTO_HUMANO: POR_TAREA,
+  BANCO_PROYECTOS: POR_TAREA,
+  PRESUPUESTO: POR_TAREA,
+  // Dirección General y Control Interno: ven todo, sin modificar nada.
+  CONSULTA: {
+    "gecon.acceso": ["LEER"],
+    "gecon.todos": ["LEER"],
+    "gecon.expedientes": ["LEER"],
+    "gecon.precontractual": ["LEER"],
+    "gecon.contratistas": ["LEER"],
+    "gecon.tablero": ["LEER"],
+  },
+};
 
 export function permisosDeReferencia(rol: RolLegado): PermisosUsuario {
-  const contratacion = rol.tipo === "CONTRATACION" ? new Set([rol.rol]) : new Set<RolContratacion>();
+  const contratacion = rol.tipo === "CONTRATACION" || rol.tipo === "GECON_PROPIO" ? new Set<RolContratacion>([rol.rol]) : new Set<RolContratacion>();
   return {
     esAdmin: rol.tipo === "ADMIN",
     tramites: rol.tipo === "TRAMITES" ? new Map([["tramite-referencia", rol.nivel]]) : new Map(),
@@ -68,11 +119,15 @@ export function permisosDeReferencia(rol: RolLegado): PermisosUsuario {
     cargos: new Set(),
     cargosEncargo: new Set(),
     modulos: new Set(["TRAMITES", "SGDEA", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES"]),
-    porPerfil: new Set(rol.tipo === "NEGOCIOS_VERDES" ? ["NEGOCIOS_VERDES"] : []),
+    porPerfil: new Set(rol.tipo === "NEGOCIOS_VERDES" ? ["NEGOCIOS_VERDES"] : rol.tipo === "GECON_PROPIO" ? ["GECON"] : []),
+    // Roles nuevos de GECON: ven el expediente de referencia por su alcance (dependencia o tarea).
+    geconTareas: rol.tipo === "GECON_PROPIO" ? new Set([EXPEDIENTE]) : undefined,
     // Negocios Verdes nace por perfil (no tiene rol anterior): su referencia es la propia matriz del perfil.
     matriz:
       rol.tipo === "NEGOCIOS_VERDES"
         ? new Map(Object.entries(matrizNegociosVerdes(rol.nivel)).map(([f, a]) => [f, new Set<string>(a)]))
+        : rol.tipo === "GECON_PROPIO"
+          ? new Map(Object.entries(MATRIZ_GECON_PROPIA[rol.rol]).map(([f, a]) => [f, new Set<string>(a)]))
         : rol.tipo === "MEMORANDOS" || rol.tipo === "FIRMAS"
           ? new Map(Object.entries(rol.tipo === "MEMORANDOS" && rol.nivel === "BORRADORES" ? MATRIZ_SOLO_BORRADORES : MATRIZ_PROPIA[rol.tipo]).map(([f, a]) => [f, new Set<string>(a)]))
           : new Map(),
@@ -126,8 +181,11 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
     "sgdea.configuracion": { ACTUALIZAR: puedeAdministrarArchivo(p) },
 
     "gecon.acceso": { LEER: puedeAccederContratacion(p) },
-    "gecon.todos": { LEER: puedeAdministrarContratacion(p) || puedeAprobarEtapaContratacion(p) },
+    // Los alcances de los roles nuevos de GECON vienen de su propia matriz (concede); los de antes, de sus reglas.
+    "gecon.todos": { LEER: puedeAdministrarContratacion(p) || puedeAprobarEtapaContratacion(p) || concede("gecon.todos", "LEER") },
     "gecon.dependencia": { LEER: p.esAdmin || p.rolesContratacion.has("JEFE_DEPENDENCIA") },
+    "gecon.unidadGestora": { LEER: p.esAdmin || concede("gecon.unidadGestora", "LEER") },
+    "gecon.tareas": { LEER: p.esAdmin || concede("gecon.tareas", "LEER") },
     "gecon.disposicion": { ACTUALIZAR: puedeAdministrarContratacion(p) },
     "gecon.expedientes": {
       LEER: puedeAccederContratacion(p) && puedeVerExpedienteContractual(p, expediente),
@@ -186,7 +244,15 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
   return matriz;
 }
 
-export type PerfilSemilla = { claveOrigen: string; nombre: string; modulo: ModuloPerfil; descripcion: string; rol: RolLegado };
+export type PerfilSemilla = {
+  claveOrigen: string;
+  nombre: string;
+  modulo: ModuloPerfil;
+  descripcion: string;
+  rol: RolLegado;
+  /** Nombre y descripción con que se crearon antes: si siguen así en la base, se actualizan (nombres del Manual). */
+  anterior?: { nombre: string; descripcion: string };
+};
 
 export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
   { claveOrigen: "ADMIN", nombre: "Administrador del sistema", modulo: "GENERAL", descripcion: "Acceso completo a todos los módulos y a la administración.", rol: { tipo: "ADMIN" } },
@@ -200,11 +266,81 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
   { claveOrigen: "SGDEA:ADMIN_ARCHIVO", nombre: "SGDEA — Administrador de archivo", modulo: "SGDEA", descripcion: "Administra TRD, archivo, transferencias y disposición final.", rol: { tipo: "CORRESPONDENCIA", rol: "ADMIN_ARCHIVO" } },
 
   { claveOrigen: "GECON:ADMINISTRADOR_CONTRATACION", nombre: "GECON — Administrador de contratación", modulo: "GECON", descripcion: "Gestión completa del módulo de contratación.", rol: { tipo: "CONTRATACION", rol: "ADMINISTRADOR_CONTRATACION" } },
-  { claveOrigen: "GECON:JEFE_CONTRATACION", nombre: "GECON — Jefe de contratación", modulo: "GECON", descripcion: "Aprueba etapas y gestiona todos los expedientes.", rol: { tipo: "CONTRATACION", rol: "JEFE_CONTRATACION" } },
-  { claveOrigen: "GECON:FUNCIONARIO_CONTRATACION", nombre: "GECON — Personal de contratación", modulo: "GECON", descripcion: "Gestiona los expedientes que tiene asignados.", rol: { tipo: "CONTRATACION", rol: "FUNCIONARIO_CONTRATACION" } },
-  { claveOrigen: "GECON:JEFE_DEPENDENCIA", nombre: "GECON — Jefe de dependencia", modulo: "GECON", descripcion: "Consulta y valida los contratos de su dependencia.", rol: { tipo: "CONTRATACION", rol: "JEFE_DEPENDENCIA" } },
+  {
+    claveOrigen: "GECON:JEFE_CONTRATACION",
+    nombre: "GECON — Jefe de la Oficina de Contratación",
+    modulo: "GECON",
+    descripcion: "Aprueba etapas, certifica el PAA y aprueba los documentos de todos los expedientes.",
+    rol: { tipo: "CONTRATACION", rol: "JEFE_CONTRATACION" },
+    anterior: { nombre: "GECON — Jefe de contratación", descripcion: "Aprueba etapas y gestiona todos los expedientes." },
+  },
+  {
+    claveOrigen: "GECON:FUNCIONARIO_CONTRATACION",
+    nombre: "GECON — Profesional líder",
+    modulo: "GECON",
+    descripcion: "Abogado de la Oficina de Contratación: gestiona los expedientes que tiene asignados, incluido el análisis del sector.",
+    rol: { tipo: "CONTRATACION", rol: "FUNCIONARIO_CONTRATACION" },
+    anterior: { nombre: "GECON — Personal de contratación", descripcion: "Gestiona los expedientes que tiene asignados." },
+  },
+  {
+    claveOrigen: "GECON:JEFE_DEPENDENCIA",
+    nombre: "GECON — Jefe de dependencia",
+    modulo: "GECON",
+    descripcion: "Subdirector(a), Secretario(a) General o Jefe de Oficina: consulta, valida y firma los contratos de su dependencia, sus grupos y las dependencias a su cargo.",
+    rol: { tipo: "CONTRATACION", rol: "JEFE_DEPENDENCIA" },
+    anterior: { nombre: "GECON — Jefe de dependencia", descripcion: "Consulta y valida los contratos de su dependencia." },
+  },
   { claveOrigen: "GECON:SUPERVISOR_INTERVENTOR", nombre: "GECON — Supervisor o interventor", modulo: "GECON", descripcion: "Gestiona la ejecución de los contratos que supervisa.", rol: { tipo: "CONTRATACION", rol: "SUPERVISOR_INTERVENTOR" } },
-  { claveOrigen: "GECON:CONTRATISTA", nombre: "GECON — Contratista", modulo: "GECON", descripcion: "Consulta su contrato y carga sus informes, sin la etapa precontractual.", rol: { tipo: "CONTRATACION", rol: "CONTRATISTA" } },
+  {
+    claveOrigen: "GECON:CONTRATISTA",
+    nombre: "GECON — Contratista",
+    modulo: "GECON",
+    descripcion: "Consulta su contrato y carga sus informes, sin la etapa precontractual. Se combina con otros roles; en su propio contrato solo actúa como contratista.",
+    rol: { tipo: "CONTRATACION", rol: "CONTRATISTA" },
+    anterior: { nombre: "GECON — Contratista", descripcion: "Consulta su contrato y carga sus informes, sin la etapa precontractual." },
+  },
+  {
+    claveOrigen: "GECON:UNIDAD_GESTORA",
+    nombre: "GECON — Unidad Gestora",
+    modulo: "GECON",
+    descripcion: "Funcionario o contratista de la dependencia donde surge la necesidad: radica la solicitud y carga los documentos de su dependencia y sus grupos, en las dos etapas. No firma por el jefe ni aprueba etapas.",
+    rol: { tipo: "GECON_PROPIO", rol: "UNIDAD_GESTORA" },
+  },
+  {
+    claveOrigen: "GECON:SERVIDOR_DESIGNADO",
+    nombre: "GECON — Servidor designado de la Oficina de Contratación",
+    modulo: "GECON",
+    descripcion: "El radicador: recibe el RT y lo acepta o devuelve, lo reparte al profesional líder, numera el contrato y hace la legalización (RP, memorando y garantías). No aprueba etapas.",
+    rol: { tipo: "GECON_PROPIO", rol: "SERVIDOR_DESIGNADO" },
+  },
+  {
+    claveOrigen: "GECON:TALENTO_HUMANO",
+    nombre: "GECON — Talento Humano",
+    modulo: "GECON",
+    descripcion: "Carga y firma la certificación de personal idóneo. Solo ve los expedientes donde tiene o tuvo una tarea.",
+    rol: { tipo: "GECON_PROPIO", rol: "TALENTO_HUMANO" },
+  },
+  {
+    claveOrigen: "GECON:BANCO_PROYECTOS",
+    nombre: "GECON — Banco de Programas y Proyectos",
+    modulo: "GECON",
+    descripcion: "ADEI: carga y firma la certificación de registro de proyecto, cuando aplica. Solo ve los expedientes donde tiene o tuvo una tarea.",
+    rol: { tipo: "GECON_PROPIO", rol: "BANCO_PROYECTOS" },
+  },
+  {
+    claveOrigen: "GECON:PRESUPUESTO",
+    nombre: "GECON — Presupuesto",
+    modulo: "GECON",
+    descripcion: "Grupo de Presupuesto de la SAF: carga el CDP y el RP que salen de GD. Solo ve los expedientes donde tiene o tuvo una tarea.",
+    rol: { tipo: "GECON_PROPIO", rol: "PRESUPUESTO" },
+  },
+  {
+    claveOrigen: "GECON:CONSULTA",
+    nombre: "GECON — Consulta",
+    modulo: "GECON",
+    descripcion: "Dirección General y Control Interno: ven todos los contratos y el tablero, sin modificar nada.",
+    rol: { tipo: "GECON_PROPIO", rol: "CONSULTA" },
+  },
 
   { claveOrigen: "SECCION:VITAL_BASE", nombre: "VITAL — solicitudes", modulo: "VITAL", descripcion: "Consulta las solicitudes de VITAL.", rol: { tipo: "SECCION", seccion: "VITAL_BASE" } },
   { claveOrigen: "SECCION:VITAL_DASHBOARD", nombre: "VITAL — tablero", modulo: "VITAL", descripcion: "Consulta el tablero de VITAL.", rol: { tipo: "SECCION", seccion: "VITAL_DASHBOARD" } },
@@ -267,5 +403,6 @@ export function matrizNegociosVerdes(nivel: "GESTION" | "CONFIGURACION"): Matriz
 }
 
 export function matrizSemilla(semilla: PerfilSemilla): Matriz {
+  if (semilla.rol.tipo === "GECON_PROPIO") return MATRIZ_GECON_PROPIA[semilla.rol.rol];
   return matrizDesdeReglas(permisosDeReferencia(semilla.rol));
 }

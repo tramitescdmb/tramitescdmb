@@ -1439,12 +1439,14 @@ model Dependencia {
   usuarios    Usuario[]         @relation("UsuarioDependencia")
   series      SerieDocumental[]
 
-  comunicacionesDestino    Comunicacion[]          @relation("ComunicacionDependenciaDestino")
-  comunicacionesOrigen     Comunicacion[]          @relation("ComunicacionDependenciaOrigen")
+  comunicacionesDestino    Comunicacion[]                  @relation("ComunicacionDependenciaDestino")
+  comunicacionesOrigen     Comunicacion[]                  @relation("ComunicacionDependenciaOrigen")
   distribuciones           Distribucion[]
   expedientesDocumentales  ExpedienteDocumental[]
-  pasosFlujo               PasoFlujo[]             @relation("PasoFlujoDependencia")
+  pasosFlujo               PasoFlujo[]                     @relation("PasoFlujoDependencia")
   expedientesContractuales ExpedienteContractual[]
+  aprobacionContrato       DependenciaAprobacionContrato?  @relation("AprobacionContratoDe")
+  apruebaContratosDe       DependenciaAprobacionContrato[] @relation("AprobacionContratoPor")
 
   borradoresMemorando BorradorMemorando[] @relation("BorradorMemorandoOficina")
 
@@ -2254,6 +2256,28 @@ enum RolContratacion {
   JEFE_DEPENDENCIA
   SUPERVISOR_INTERVENTOR
   CONTRATISTA
+  // Roles del trámite de prestación de servicios (Manual A-BS-MA01 y A-BS-PR29), 3-dic-2026.
+  UNIDAD_GESTORA
+  SERVIDOR_DESIGNADO
+  TALENTO_HUMANO
+  BANCO_PROYECTOS
+  PRESUPUESTO
+  CONSULTA
+}
+
+/// GECON: dependencia cuyo jefe aprueba los contratos de otra. Por el Manual, la Subdirección Administrativa
+/// y Financiera aprueba los de la Dirección General, Control Interno, ADEI y Control Disciplinario.
+/// Sin fila, cada dependencia aprueba los suyos.
+model DependenciaAprobacionContrato {
+  dependenciaId    String   @id
+  apruebaId        String
+  actualizadoPorId String?
+  updatedAt        DateTime @updatedAt
+
+  dependencia Dependencia @relation("AprobacionContratoDe", fields: [dependenciaId], references: [id], onDelete: Cascade)
+  aprueba     Dependencia @relation("AprobacionContratoPor", fields: [apruebaId], references: [id], onDelete: Cascade)
+
+  @@index([apruebaId])
 }
 
 enum EtapaContratacion {
