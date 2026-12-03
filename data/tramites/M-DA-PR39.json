@@ -152,7 +152,6 @@
             "Expediente",
             "Auto de admisión de la solicitud de trámite e inicio del trámite administrativo ambiental",
             "Liquidación de servicios de Evaluación",
-            "Registro en el SINCA",
             "Notificación"
           ],
           "tiempo": null,
@@ -188,8 +187,7 @@
           "documentos": [
             "Expediente",
             "Concepto Técnico",
-            "Concepto Técnico Complementario",
-            "Registro en el SINCA"
+            "Concepto Técnico Complementario"
           ],
           "tiempo": "Treinta (30) días hábiles",
           "tiempoDias": 30,
@@ -210,7 +208,6 @@
           ],
           "documentos": [
             "Expediente",
-            "SINCA",
             "Resolución de Ocupación de Cauce",
             "Auto de archivo"
           ],
@@ -242,8 +239,7 @@
           "documentos": [
             "Resolución de ocupación de cauce",
             "Auto de archivo",
-            "Constancia de notificación (personal y/o edicto)",
-            "SINCA"
+            "Constancia de notificación (personal y/o edicto)"
           ],
           "tiempo": null,
           "tiempoDias": null,
@@ -259,7 +255,6 @@
             "Coordinación de Seguimiento para la Sostenibilidad"
           ],
           "documentos": [
-            "SINCA",
             "Expediente",
             "Memorando Seguimiento",
             "Informe tipo"

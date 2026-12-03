@@ -55,7 +55,7 @@
       "pasos": [
         {
           "numero": 1,
-          "titulo": "RADICAR SOLICITUD Y REGISTRARLA EN EL SIC Y SINCA",
+          "titulo": "RADICAR SOLICITUD Y REGISTRARLA EN EL SIC",
           "descripcion": "El usuario presenta en la ventanilla de trámites la solicitud acompañada de la documentación, para su verificación con base en la lista de chequeo correspondiente (Formato Control de Procesos E-GE-FO02), y se radica en la ventanilla de Correspondencia la solicitud de Certificación del Centro de Diagnóstico. El servidor responsable de Correspondencia registra la solicitud en la Aplicación de Correspondencia del Sistema de Información Corporativo (SIC), y el servidor responsable de la ventanilla de trámites le asigna un número de solicitud en el SINCA. Los anexos a verificar son: nombre o razón social del solicitante y representante legal o apoderado con domicilio; certificado de existencia y representación legal (persona jurídica); poder debidamente otorgado (si obra por apoderado); cumplimiento de los requisitos de las NTC 5385, NTC 5375 y NTC 5365; y listado de equipos con marca, modelo, serie y aspectos técnicos.",
           "responsables": [
             "Servidor responsable de ventanilla de trámites ambientales",
@@ -104,30 +104,14 @@
         },
         {
           "numero": 4,
-          "titulo": "REGISTRAR SOLICITUD EN EL SINCA",
-          "descripcion": "El técnico responsable registra la solicitud en el Sistema de Información de Normatización y Calidad Ambiental (SINCA) y asigna el expediente con código CD.",
-          "responsables": [
-            "Servidor técnico competente"
-          ],
-          "documentos": [
-            "Registro en el SINCA"
-          ],
-          "tiempo": "Un (1) día",
-          "tiempoDias": 1,
-          "esDecision": false,
-          "opciones": null
-        },
-        {
-          "numero": 5,
           "titulo": "REALIZAR REVISIÓN TÉCNICA PRELIMINAR",
-          "descripcion": "El servidor técnico responsable asignado verifica que la documentación presentada cumpla con los requisitos establecidos en el artículo primero (1) de la Resolución 653 de 2006. Si la documentación se encuentra completa, el técnico responsable elabora la liquidación por concepto de evaluación del trámite y mediante comunicación telefónica informa al usuario, quien debe acercarse a recogerla y realizar el pago correspondiente. Si la documentación allegada no se encuentra completa, ver el paso 6. Nota: desde el momento en que se informa al usuario que la liquidación está disponible, los términos del trámite quedan suspendidos hasta que el usuario allegue la constancia de pago.",
+          "descripcion": "El servidor técnico responsable asignado verifica que la documentación presentada cumpla con los requisitos establecidos en el artículo primero (1) de la Resolución 653 de 2006. Si la documentación se encuentra completa, el técnico responsable elabora la liquidación por concepto de evaluación del trámite y mediante comunicación telefónica informa al usuario, quien debe acercarse a recogerla y realizar el pago correspondiente. Si la documentación allegada no se encuentra completa, ver el paso 5. Nota: desde el momento en que se informa al usuario que la liquidación está disponible, los términos del trámite quedan suspendidos hasta que el usuario allegue la constancia de pago.",
           "responsables": [
             "Servidor técnico competente",
             "Servidor Responsable del área de Evaluación"
           ],
           "documentos": [
             "Documentos de solicitud",
-            "SINCA con soportes y trazabilidad",
             "Liquidación del trámite",
             "Constancia de pago"
           ],
@@ -137,7 +121,7 @@
           "opciones": null
         },
         {
-          "numero": 6,
+          "numero": 5,
           "titulo": "ENVIAR OFICIO SOLICITANDO INFORMACIÓN ADICIONAL AL USUARIO",
           "descripcion": "El técnico responsable proyecta una comunicación dirigida al titular del trámite en la cual solicita los requisitos faltantes establecidos en la Resolución 653 de 2006. Si transcurridos los tiempos establecidos en el Código de Procedimiento Administrativo y de lo Contencioso Administrativo el titular del trámite no allega la información solicitada, se procede a decretar el desistimiento tácito y el archivo definitivo de la solicitud.",
           "responsables": [
@@ -146,9 +130,22 @@
             "Subdirector de SEYCA"
           ],
           "documentos": [
-            "Comunicación enviada al usuario",
-            "SINCA con soportes y Trazabilidad"
+            "Comunicación enviada al usuario"
           ],
+          "tiempo": "Dos (2) días",
+          "tiempoDias": 2,
+          "esDecision": false,
+          "opciones": null
+        },
+        {
+          "numero": 6,
+          "titulo": "ASIGNAR SERVIDOR JURÍDICO RESPONSABLE",
+          "descripcion": "El coordinador del área de Evaluación asigna el expediente a un profesional en derecho para que elabore el auto de inicio del trámite.",
+          "responsables": [
+            "Coordinador Responsable del área de Evaluación",
+            "Profesional en derecho responsable"
+          ],
+          "documentos": [],
           "tiempo": "Dos (2) días",
           "tiempoDias": 2,
           "esDecision": false,
@@ -156,22 +153,6 @@
         },
         {
           "numero": 7,
-          "titulo": "ASIGNAR SERVIDOR JURÍDICO RESPONSABLE",
-          "descripcion": "El coordinador del área de Evaluación asigna el expediente a un profesional en derecho para que elabore el auto de inicio del trámite.",
-          "responsables": [
-            "Coordinador Responsable del área de Evaluación",
-            "Profesional en derecho responsable"
-          ],
-          "documentos": [
-            "SINCA"
-          ],
-          "tiempo": "Dos (2) días",
-          "tiempoDias": 2,
-          "esDecision": false,
-          "opciones": null
-        },
-        {
-          "numero": 8,
           "titulo": "EXPEDIR AUTO DE INICIO DE TRÁMITE",
           "descripcion": "El servidor jurídico responsable elabora el auto de inicio del trámite, el cual debe ser revisado por el coordinador del área de evaluación y firmado por la secretaria general. Cuando la información esté completa, se expide el auto de iniciación de trámite, que debe subirse en el SINCA dejando trazabilidad en el sistema.",
           "responsables": [
@@ -180,8 +161,7 @@
             "Secretaria General de la entidad"
           ],
           "documentos": [
-            "Auto de Inicio firmado y numerado",
-            "SINCA con soporte y Trazabilidad"
+            "Auto de Inicio firmado y numerado"
           ],
           "tiempo": "Diez (10) días",
           "tiempoDias": 10,
@@ -189,7 +169,7 @@
           "opciones": null
         },
         {
-          "numero": 9,
+          "numero": 8,
           "titulo": "ENVIAR AUTO A NOTIFICACIÓN Y PUBLICACIÓN",
           "descripcion": "Una vez emitido, visado, firmado y numerado el auto de inicio, el profesional en derecho lo envía mediante memorando a la oficina de Notificaciones de la Secretaría General para su notificación, y se ordena igualmente su publicación en el GDI, de acuerdo con lo establecido en la Ley 99/93. Se debe asegurar la notificación y publicación, así como la alimentación del SINCA con los debidos soportes dejando trazabilidad. Nota: desde el momento en que se cita a notificarse al titular, los términos del trámite quedan suspendidos hasta que el auto se encuentre notificado.",
           "responsables": [
@@ -200,8 +180,7 @@
           ],
           "documentos": [
             "Constancia de Notificación personal o edicto",
-            "Registro del documento en la Web",
-            "SINCA con soportes y trazabilidad"
+            "Registro del documento en la Web"
           ],
           "tiempo": "Tres (3) días",
           "tiempoDias": 3,
@@ -209,7 +188,7 @@
           "opciones": null
         },
         {
-          "numero": 10,
+          "numero": 9,
           "titulo": "ASIGNAR TÉCNICO RESPONSABLE PARA LA VISITA",
           "descripcion": "Una vez notificado el auto de inicio del trámite, el coordinador del área de Evaluación asigna al técnico responsable para la realización de la visita y la elaboración del concepto técnico.",
           "responsables": [
@@ -225,15 +204,14 @@
           "opciones": null
         },
         {
-          "numero": 11,
+          "numero": 10,
           "titulo": "REALIZAR VISITA TÉCNICA",
           "descripcion": "El servidor técnico responsable asignado realiza la visita técnica de evaluación al centro de diagnóstico automotor, en la cual verifica el adecuado funcionamiento de los equipos de medición de gases y el cumplimiento de las normas técnicas NTC 5365, NTC 5375, NTC 5385, NTC 4983 y NTC 4231.",
           "responsables": [
             "Servidor técnico competente"
           ],
           "documentos": [
-            "Documentos de la solicitud",
-            "SINCA con soportes y Trazabilidad"
+            "Documentos de la solicitud"
           ],
           "tiempo": "Uno (1) día",
           "tiempoDias": 1,
@@ -241,7 +219,7 @@
           "opciones": null
         },
         {
-          "numero": 12,
+          "numero": 11,
           "titulo": "ELABORAR CONCEPTO TÉCNICO",
           "descripcion": "El servidor técnico responsable asignado elabora el concepto técnico por el cual se decide sobre la viabilidad o no de otorgar la certificación ambiental en materia de revisión de gases al centro de diagnóstico automotor, y lo entrega al coordinador del área de evaluación para que este asigne al servidor jurídico encargado de elaborar la resolución o acto administrativo.",
           "responsables": [
@@ -249,8 +227,7 @@
             "Coordinador Responsable del área de Evaluación"
           ],
           "documentos": [
-            "Concepto técnico",
-            "SINCA con soportes y trazabilidad"
+            "Concepto técnico"
           ],
           "tiempo": "Diez (10) días",
           "tiempoDias": 10,
@@ -258,7 +235,7 @@
           "opciones": null
         },
         {
-          "numero": 13,
+          "numero": 12,
           "titulo": "ASIGNAR SERVIDOR JURÍDICO RESPONSABLE PARA RESOLUCIÓN",
           "descripcion": "El coordinador del área de Evaluación asigna el expediente a un profesional en derecho para que elabore la resolución que otorga o niega la certificación ambiental en materia de revisión de gases al centro de diagnóstico automotor.",
           "responsables": [
@@ -275,7 +252,7 @@
           "opciones": null
         },
         {
-          "numero": 14,
+          "numero": 13,
           "titulo": "PROYECTAR RESOLUCIÓN QUE OTORGA O NIEGA LA CERTIFICACIÓN DEL CENTRO DE DIAGNÓSTICO AUTOMOTOR",
           "descripcion": "De acuerdo con lo determinado en el concepto técnico, el profesional en derecho asignado proyecta la resolución con la cual otorga o niega la certificación ambiental en materia de revisión de gases. Una vez firmada y numerada la resolución, el profesional en derecho remite a la oficina de Notificaciones de la Secretaría General para su notificación, y se ordena igualmente su publicación en el GDI, de acuerdo con lo establecido en la Ley 99/93. Nota: la resolución que otorga o niega el permiso debe ser motivada.",
           "responsables": [
@@ -293,18 +270,18 @@
           "opciones": [
             {
               "respuesta": "Otorga la certificación",
-              "siguientePaso": 15,
+              "siguientePaso": 14,
               "resultado": "APROBADO"
             },
             {
               "respuesta": "Niega la certificación",
-              "siguientePaso": 15,
+              "siguientePaso": 14,
               "resultado": "NEGADO"
             }
           ]
         },
         {
-          "numero": 15,
+          "numero": 14,
           "titulo": "ENVIAR RESOLUCIÓN A NOTIFICACIÓN Y PUBLICACIÓN",
           "descripcion": "Una vez emitida, visada, firmada y numerada la resolución, el profesional en derecho la envía mediante memorando y en el SINCA a la oficina de Notificaciones de la Secretaría General para su notificación, y se ordena igualmente su publicación en el GDI, de acuerdo con lo establecido en la Ley 99/93. Se debe asegurar la notificación y publicación, así como la alimentación del SINCA con los debidos soportes dejando trazabilidad.",
           "responsables": [

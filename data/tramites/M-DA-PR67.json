@@ -91,11 +91,10 @@
           "titulo": "ASIGNAR LA SOLICITUD AL FUNCIONARIO Y PROGRAMAR VISITA",
           "descripcion": "Una vez radicada la información solicitada, se asigna al profesional técnico encargado y se programa la visita, la cual se comunica al usuario vía telefónica. A partir de este momento, el funcionario de la CDMB tiene 30 días calendario para realizar la visita y el registro del usuario, o el requerimiento correspondiente en caso de que no aplique a registro.",
           "responsables": [
-            "Funcionario encargado de asignación de SINCA en la coordinación de evaluación",
+            "Funcionario encargado de asignación en la coordinación de evaluación",
             "Profesional técnico"
           ],
           "documentos": [
-            "SINCA",
             "Documentos y anexos"
           ],
           "tiempo": "tres (3) días",
@@ -146,8 +145,7 @@
             "Anexo 3. M-DA-FO71 Formulario Registro de Usuarios del Recurso Hídrico (RURH)",
             "Anexo 5. Modelo Oficio Registro de Usuarios del Recurso Hídrico – RURH",
             "Anexo 6. Modelo Oficio si NO procede al Registro de Usuarios del Recurso Hídrico - RURH",
-            "Anexo 7. M-DA-FO72 Modelo Informe Técnico RURH",
-            "SINCA HV - # SINCA"
+            "Anexo 7. M-DA-FO72 Modelo Informe Técnico RURH"
           ],
           "tiempo": "cinco (5) días",
           "tiempoDias": 5,
@@ -167,7 +165,7 @@
         },
         {
           "numero": 7,
-          "titulo": "DILIGENCIAR EN LA BASE DE DATOS RURH DE LA CDMB CON EL SINCA HV - # SINCA",
+          "titulo": "DILIGENCIAR EN LA BASE DE DATOS RURH DE LA CDMB",
           "descripcion": "El profesional técnico diligencia en la base de datos RURH la información de campo, anexando el Formulario Registro de Usuarios del Recurso Hídrico (RURH) como soporte y herramienta de consulta y validación cuando haya lugar a ello por parte de los interesados. Además, debe cargar el informe técnico revisado y aprobado con el fin de permitir la trazabilidad del registro.",
           "responsables": [
             "Profesional técnico"
@@ -175,8 +173,7 @@
           "documentos": [
             "Anexo 3. M-DA-FO71 Formulario Registro de Usuarios del Recurso Hídrico (RURH)",
             "Anexo 7. M-DA-FO72 Modelo Informe Técnico RURH",
-            "Base de datos RURH (dentro del SIC, duplicar base de datos CA)",
-            "SINCA HV - # SINCA"
+            "Base de datos RURH (dentro del SIC, duplicar base de datos CA)"
           ],
           "tiempo": null,
           "tiempoDias": null,

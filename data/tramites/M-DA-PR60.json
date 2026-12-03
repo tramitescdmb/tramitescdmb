@@ -160,14 +160,13 @@
         },
         {
           "numero": 6,
-          "titulo": "CREAR GESTOR EN EL SINCA",
+          "titulo": "REGISTRAR EL GESTOR",
           "descripcion": "Cuando la solicitud del usuario es aprobada, el funcionario responsable de la ventanilla de trámites ambientales crea el GESTOR en el Sistema de Información de Normalización y Calidad Ambiental (SINCA), cuyos expedientes se identifican con el código GE (Manejo y disposición de residuos de construcción y demolición). El funcionario responsable carga toda la información asociada al gestor y asigna el estado \"Aprobado\" en la etapa \"Seguimiento y control\" del SINCA.",
           "responsables": [
             "Funcionario asignado",
             "Servidor responsable de Ventanilla de trámites ambientales"
           ],
           "documentos": [
-            "SINCA",
             "Documentos presentados por el solicitante",
             "Comunicación enviada al usuario"
           ],
@@ -269,13 +268,12 @@
         },
         {
           "numero": 4,
-          "titulo": "CREAR GENERADOR EN EL SINCA",
+          "titulo": "REGISTRAR EL GENERADOR",
           "descripcion": "Una vez realizada la visita de verificación al Programa de Manejo Ambiental, el funcionario responsable crea el GENERADOR en el Sistema de Información de Normalización y Calidad Ambiental (SINCA), cuyos expedientes se identifican con el código GE (Manejo y disposición de residuos de construcción y demolición).",
           "responsables": [
             "Funcionario asignado"
           ],
           "documentos": [
-            "SINCA",
             "Documentos presentados por el solicitante",
             "Comunicación enviada al usuario"
           ],

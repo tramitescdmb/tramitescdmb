@@ -242,8 +242,7 @@
             "Secretaria del despacho de la Secretaría General"
           ],
           "documentos": [
-            "Auto de Inicio firmado y numerado",
-            "SINCA con soporte y trazabilidad"
+            "Auto de Inicio firmado y numerado"
           ],
           "tiempo": "10 días",
           "tiempoDias": 10,
@@ -263,8 +262,7 @@
           ],
           "documentos": [
             "Constancia de Notificación personal o edicto",
-            "Registro del documento en la Web",
-            "SINCA con soportes y trazabilidad"
+            "Registro del documento en la Web"
           ],
           "tiempo": "1 día",
           "tiempoDias": 1,
@@ -300,7 +298,6 @@
             "Servidor de Correspondencia"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Comunicación enviada"
           ],
           "tiempo": "3 días",
@@ -316,9 +313,7 @@
             "Servidor técnico responsable del trámite",
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
-          "documentos": [
-            "SINCA con soporte y trazabilidad"
-          ],
+          "documentos": [],
           "tiempo": null,
           "tiempoDias": null,
           "esDecision": true,
@@ -343,8 +338,7 @@
             "Servidor responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Informe Técnico",
-            "SINCA con soportes y trazabilidad"
+            "Informe Técnico"
           ],
           "tiempo": "8 días hábiles",
           "tiempoDias": 8,
@@ -360,7 +354,6 @@
             "Coordinador de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Concepto Técnico",
             "Memorando Interno"
           ],
@@ -378,7 +371,6 @@
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "SINCA con soporte y trazabilidad",
             "Auto de trámite de reunida toda la información"
           ],
           "tiempo": "2 días",
@@ -397,7 +389,6 @@
           ],
           "documentos": [
             "Constancia de notificación personal o edicto",
-            "SINCA con soporte y trazabilidad",
             "Página web"
           ],
           "tiempo": "2 días",
@@ -416,7 +407,6 @@
             "Dirección General"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Resolución firmada y numerada que otorga/niega el permiso de vertimientos"
           ],
           "tiempo": "15 días (proyección no mayor a 20 días hábiles)",
@@ -446,7 +436,6 @@
           ],
           "documentos": [
             "Constancia de notificación personal o edicto",
-            "SINCA con soporte y trazabilidad",
             "Página web"
           ],
           "tiempo": "2 días",
@@ -537,8 +526,7 @@
             "Secretaria del despacho de la Secretaría General"
           ],
           "documentos": [
-            "Auto de Inicio firmado y numerado",
-            "SINCA con soporte y trazabilidad"
+            "Auto de Inicio firmado y numerado"
           ],
           "tiempo": "10 días",
           "tiempoDias": 10,
@@ -558,8 +546,7 @@
           ],
           "documentos": [
             "Constancia de Notificación personal o edicto",
-            "Registro del documento en la Web",
-            "SINCA con soportes y trazabilidad"
+            "Registro del documento en la Web"
           ],
           "tiempo": "1 día",
           "tiempoDias": 1,
@@ -595,7 +582,6 @@
             "Servidor de Correspondencia"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Comunicación enviada"
           ],
           "tiempo": "3 días",
@@ -611,9 +597,7 @@
             "Servidor técnico responsable del trámite",
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
-          "documentos": [
-            "SINCA con soporte y trazabilidad"
-          ],
+          "documentos": [],
           "tiempo": null,
           "tiempoDias": null,
           "esDecision": true,
@@ -638,8 +622,7 @@
             "Servidor responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Informe Técnico",
-            "SINCA con soportes y trazabilidad"
+            "Informe Técnico"
           ],
           "tiempo": "8 días hábiles",
           "tiempoDias": 8,
@@ -655,7 +638,6 @@
             "Coordinador de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Concepto Técnico",
             "Memorando Interno"
           ],
@@ -673,7 +655,6 @@
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "SINCA con soporte y trazabilidad",
             "Auto de trámite de reunida toda la información"
           ],
           "tiempo": "2 días",
@@ -692,7 +673,6 @@
           ],
           "documentos": [
             "Constancia de notificación personal o edicto",
-            "SINCA con soporte y trazabilidad",
             "Página web"
           ],
           "tiempo": "2 días",
@@ -711,7 +691,6 @@
             "Dirección General"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Resolución firmada y numerada que otorga/niega la renovación"
           ],
           "tiempo": "15 días (proyección no mayor a 20 días hábiles)",
@@ -741,7 +720,6 @@
           ],
           "documentos": [
             "Constancia de notificación personal o edicto",
-            "SINCA con soporte y trazabilidad",
             "Página web"
           ],
           "tiempo": "2 días",
