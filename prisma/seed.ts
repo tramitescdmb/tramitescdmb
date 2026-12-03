@@ -130,14 +130,20 @@ async function seedTramites() {
       continue;
     }
 
-    const configuracionPasos = new Map(
-      (
-        await db.pasoDefinicion.findMany({
-          where: { flujo: { tramiteTipoId: tramite.id }, OR: [{ tipoActividad: { not: null } }, { formatoVisitaId: { not: null } }] },
-          select: { numero: true, tipoActividad: true, formatoVisitaId: true, flujo: { select: { codigo: true } } },
-        })
-      ).map((p) => [`${p.flujo.codigo}:${p.numero}`, { tipoActividad: p.tipoActividad, formatoVisitaId: p.formatoVisitaId }])
-    );
+    // Configuración hecha en la app por paso (tipo de actividad, formato de visita). Se busca por título
+    // y, si el título cambió, por número: así sigue al mismo paso aunque el procedimiento quite uno y los
+    // siguientes se renumeren.
+    const pasosAnteriores = await db.pasoDefinicion.findMany({
+      where: { flujo: { tramiteTipoId: tramite.id } },
+      select: { numero: true, titulo: true, tipoActividad: true, formatoVisitaId: true, flujo: { select: { codigo: true } } },
+    });
+    const configPorTitulo = new Map(pasosAnteriores.map((p) => [`${p.flujo.codigo}:${p.titulo}`, p]));
+    const configPorNumero = new Map(pasosAnteriores.map((p) => [`${p.flujo.codigo}:${p.numero}`, p]));
+    const configuracionDe = (flujo: string, numero: number, titulo: string) => {
+      const p = configPorTitulo.get(`${flujo}:${titulo}`) ?? configPorNumero.get(`${flujo}:${numero}`);
+      if (!p || (p.tipoActividad == null && p.formatoVisitaId == null)) return {};
+      return { tipoActividad: p.tipoActividad, formatoVisitaId: p.formatoVisitaId };
+    };
     await db.pasoDefinicion.deleteMany({ where: { flujo: { tramiteTipoId: tramite.id } } });
     await db.flujo.deleteMany({ where: { tramiteTipoId: tramite.id } });
 
@@ -167,7 +173,7 @@ async function seedTramites() {
           tiempoDias: p.tiempoDias,
           esDecision: p.esDecision,
           opciones: p.opciones ?? undefined,
-          ...configuracionPasos.get(`${f.codigo}:${p.numero}`),
+          ...configuracionDe(f.codigo, p.numero, p.titulo),
         })),
       });
     }

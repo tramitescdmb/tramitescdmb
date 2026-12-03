@@ -121,7 +121,7 @@
         },
         {
           "numero": 3,
-          "titulo": "RADICAR Y REGISTRO EN EL SINCA",
+          "titulo": "RADICAR Y REGISTRAR EN EL SIC",
           "descripcion": "El usuario entrega el PDC en la Ventanilla de Correspondencia; se radica y se ingresa el registro al aplicativo de Correspondencia (Proceso → Correspondencia Recibida) del Sistema de Información Corporativo. El servidor público responsable de la ventanilla de correspondencia recibida remite los documentos a la Subdirección de Evaluación y Control Ambiental para iniciar la revisión documental, previa asignación del número de expediente en el SINCA.",
           "responsables": [
             "Servidor público responsable de Ventanilla correspondencia recibida",
@@ -132,8 +132,7 @@
           "documentos": [
             "Radicación del usuario y anexos",
             "Formato Control de Procesos (E-GE-FO02)",
-            "Registro en el aplicativo de Correspondencia",
-            "Registro Número SINCA"
+            "Registro en el aplicativo de Correspondencia"
           ],
           "tiempo": "Tres (3) días hábiles",
           "tiempoDias": 3,
@@ -151,8 +150,7 @@
           "documentos": [
             "Radicación del usuario y anexos",
             "Formato Control de Procesos (E-GE-FO02)",
-            "Comunicación al usuario acusando recibido y trasladando para seguimiento, o acto administrativo solicitando ajustes o información adicional",
-            "SINCA con soportes"
+            "Comunicación al usuario acusando recibido y trasladando para seguimiento, o acto administrativo solicitando ajustes o información adicional"
           ],
           "tiempo": "Ocho (8) días",
           "tiempoDias": 8,
@@ -169,8 +167,7 @@
           ],
           "documentos": [
             "Comunicación cargada en el SIC",
-            "Memorando remisión de expediente",
-            "SINCA con soportes"
+            "Memorando remisión de expediente"
           ],
           "tiempo": null,
           "tiempoDias": null,

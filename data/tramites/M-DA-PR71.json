@@ -262,8 +262,7 @@
           ],
           "documentos": [
             "Constancia de Notificación personal o edicto",
-            "Registro del documento en la Web",
-            "SINCA con soportes y trazabilidad"
+            "Registro del documento en la Web"
           ],
           "tiempo": null,
           "tiempoDias": null,
@@ -312,7 +311,6 @@
             "Secretaria de SEYCA"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Comunicación enviada"
           ],
           "tiempo": "Tres (3) días",
@@ -328,9 +326,7 @@
             "Servidor técnico responsable del trámite",
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
-          "documentos": [
-            "SINCA con soporte y trazabilidad"
-          ],
+          "documentos": [],
           "tiempo": null,
           "tiempoDias": null,
           "esDecision": true,
@@ -355,8 +351,7 @@
             "Servidor Profesional Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Informe Técnico numerado",
-            "SINCA con soportes y trazabilidad"
+            "Informe Técnico numerado"
           ],
           "tiempo": "Ocho (8) días hábiles",
           "tiempoDias": 8,
@@ -372,7 +367,6 @@
             "Coordinador de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Concepto Técnico"
           ],
           "tiempo": null,
@@ -391,7 +385,6 @@
             "Subdirector de Evaluación y Control Ambiental"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Resolución firmada y numerada que otorga o niega el permiso de caza silvestre"
           ],
           "tiempo": "Quince (15) días",
@@ -436,8 +429,7 @@
           ],
           "documentos": [
             "Constancia de Notificación personal o edicto",
-            "Registro del documento en la Web",
-            "SINCA con soportes y trazabilidad"
+            "Registro del documento en la Web"
           ],
           "tiempo": "Dos (2) días",
           "tiempoDias": 2,
@@ -470,7 +462,6 @@
             "Subdirector de Evaluación y Control Ambiental"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Resolución firmada y numerada que otorga o niega el permiso de caza silvestre"
           ],
           "tiempo": "Quince (15) días",
@@ -515,8 +506,7 @@
           ],
           "documentos": [
             "Constancia de Notificación personal o edicto",
-            "Registro del documento en la Web",
-            "SINCA con soportes y trazabilidad"
+            "Registro del documento en la Web"
           ],
           "tiempo": "Dos (2) días",
           "tiempoDias": 2,
