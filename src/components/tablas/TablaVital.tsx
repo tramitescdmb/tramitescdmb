@@ -17,6 +17,8 @@ export type FilaVital = {
   solicitante: string | null;
   identificacion: string | null;
   radicacion: string;
+  /** La fecha es la de ingreso al SIC porque VITAL no entregó la de radicación. */
+  radicacionEsIngreso?: boolean;
   actividad: string | null;
   docs: number;
   /** Cuántos de `docs` siguen en VITAL sin traer al NAS. */
@@ -75,7 +77,13 @@ export function TablaVital({ filas, sinResultadosTexto }: { filas: FilaVital[]; 
                 {f.solicitante ?? "—"}
               </td>
               <td className="truncate px-2.5 py-2 text-stone-500">{f.identificacion ?? "—"}</td>
-              <td className="truncate px-2.5 py-2 text-stone-500">{f.radicacion}</td>
+              <td
+                className="truncate px-2.5 py-2 text-stone-500"
+                title={f.radicacionEsIngreso ? "VITAL no entregó la fecha de radicación; se muestra la fecha de ingreso al SIC." : undefined}
+              >
+                {f.radicacion}
+                {f.radicacionEsIngreso && <span className="block text-[11px] leading-tight text-stone-400">Ingreso al SIC</span>}
+              </td>
               <td className="truncate px-2.5 py-2 text-stone-600" title={f.actividad ?? undefined}>
                 {f.actividad ?? "—"}
               </td>

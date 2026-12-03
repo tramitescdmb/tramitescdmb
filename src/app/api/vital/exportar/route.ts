@@ -1,3 +1,4 @@
+import { compararFechaEfectivaDesc, fechaEfectivaVital } from "@/lib/vital-fecha";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
@@ -36,10 +37,11 @@ export async function GET(req: NextRequest) {
   const where = construirWhereVital(filtros, rango);
   const filas = await db.solicitudVital.findMany({
     where,
-    orderBy: [{ fechaRadicacion: { sort: "desc", nulls: "last" } }, { ultimaSincronizacion: "desc" }],
-    take,
     include: { _count: { select: { documentos: true } } },
   });
+  // Orden por fecha efectiva (radicación en VITAL o, si falta, ingreso al SIC); Prisma no ordena por COALESCE.
+  filas.sort(compararFechaEfectivaDesc);
+  filas.splice(take);
 
   const encabezados = [
     "ID VITAL",
@@ -50,6 +52,7 @@ export async function GET(req: NextRequest) {
     "Identificación",
     "Correo",
     "Fecha de radicación",
+    "Origen de la fecha",
     "Última actividad",
     "Cantidad de documentos",
     "Primera sincronización",
@@ -67,7 +70,8 @@ export async function GET(req: NextRequest) {
       s.solicitanteNombre,
       s.solicitanteIdentificacion,
       s.solicitanteCorreo,
-      s.fechaRadicacion?.toISOString().slice(0, 10),
+      fechaEfectivaVital(s).fecha.toISOString().slice(0, 10),
+      fechaEfectivaVital(s).deIngreso ? "Ingreso al SIC" : "VITAL",
       s.nombreActividad,
       conteoDocsVital(s._count.documentos, s.documentosReportados).total,
       s.createdAt.toISOString().slice(0, 10),
