@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, esContratistaGecon } from "@/lib/permisos";
+import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, filtroDocumentosVisiblesContrato } from "@/lib/permisos";
 import { construirWhereExpedienteContractual, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, type FiltrosContratacion } from "@/lib/contratacion";
 import { ETIQUETA_TIPO_CONTRATO, type TipoContrato } from "@/lib/tipo-contrato";
 import { csvContratos, xlsxContratos, type FilaExportContrato } from "@/lib/contratacion-exportar";
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   };
   const formato = sp.get("formato") === "csv" ? "csv" : "xlsx";
   const where = construirWhereExpedienteContractual(filtros, permisos);
-  const soloContractuales = esContratistaGecon(permisos);
+  const documentosVisibles = filtroDocumentosVisiblesContrato(permisos);
 
   const filas: FilaExportContrato[] = [];
   for (let skip = 0; ; skip += TAMANO_LOTE) {
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
         dependenciaSolicitante: { select: { nombre: true } },
         contratista: { select: { nombreORazonSocial: true, identificacion: true } },
         supervisores: { select: { usuario: { select: { nombre: true } } } },
-        _count: { select: { documentos: soloContractuales ? { where: { etapa: { not: "PRECONTRACTUAL" } } } : true } },
+        _count: { select: { documentos: documentosVisibles ? { where: documentosVisibles } : true } },
       },
     });
     for (const e of lote) {

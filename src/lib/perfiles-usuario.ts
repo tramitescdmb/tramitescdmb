@@ -71,9 +71,7 @@ export async function obtenerPerfilesDeUsuario(usuarioId: string) {
 export async function guardarPerfilesDeUsuario(usuarioId: string, perfilIds: string[], excepciones: Excepcion[]) {
   const elegidos = await db.perfil.findMany({ where: { id: { in: perfilIds } }, select: { id: true, claveOrigen: true } });
   const geconBase = elegidos.filter((p) => p.claveOrigen?.startsWith("GECON:")).map((p) => p.claveOrigen);
-  if (geconBase.includes("GECON:CONTRATISTA") && geconBase.length > 1) {
-    throw new Error("El rol Contratista de GECON no se combina con otros roles de GECON.");
-  }
+  // El rol Contratista se combina con otros roles de GECON; en su propio contrato solo actúa como contratista (permisos.ts).
   if (geconBase.includes("GECON:CONTRATISTA")) {
     const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true } });
     if (esCargoDePlanta(u?.denominacionEmpleo)) {

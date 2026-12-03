@@ -103,17 +103,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const rolesContratacion: RolContratacion[] | undefined = Array.isArray(body.rolesContratacion)
     ? [...new Set<RolContratacion>(body.rolesContratacion.filter((r: unknown): r is RolContratacion => ROLES_CONTRATACION_VALIDOS.includes(r as RolContratacion)))]
     : undefined;
-  const esContratista = rolesContratacion?.includes("CONTRATISTA") ?? false;
   const modulosAcceso: ModuloAplicativo[] | undefined = Array.isArray(body.modulosAcceso)
     ? IDS_MODULOS_USUARIO.filter((m) => body.modulosAcceso.includes(m))
     : undefined;
   const rolContratacionVigenteHasta: Date | null | undefined = "rolContratacionVigenteHasta" in body
     ? (typeof body.rolContratacionVigenteHasta === "string" && body.rolContratacionVigenteHasta ? new Date(body.rolContratacionVigenteHasta) : null)
     : undefined;
-
-  if (esContratista && rolesContratacion!.length > 1) {
-    return NextResponse.json({ error: "El rol Contratista no se combina con otros roles de contratación." }, { status: 400 });
-  }
 
   if (dependenciaId) {
     const dep = await db.dependencia.findUnique({ where: { id: dependenciaId }, select: { id: true } });

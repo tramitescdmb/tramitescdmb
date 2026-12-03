@@ -29,7 +29,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!doc) return NextResponse.json({ error: "El documento no existe." }, { status: 404 });
   if (doc.expediente.cerrado) return NextResponse.json({ error: MENSAJE_EXPEDIENTE_CERRADO }, { status: 409 });
 
-  const sinTraza = puedeEditarSinTrazaDocumentoContrato(permisos);
+  const sinTraza = puedeEditarSinTrazaDocumentoContrato(permisos, { id: doc.expedienteId });
   const conTraza = !sinTraza && puedeEditarConTrazaDocumentoContrato(permisos, { id: doc.expedienteId }, doc.etapa);
   if (!sinTraza && !conTraza) {
     return NextResponse.json({ error: "No tiene permiso para editar este documento." }, { status: 403 });
@@ -98,7 +98,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!doc) return NextResponse.json({ error: "El documento no existe." }, { status: 404 });
   if (doc.expediente.cerrado) return NextResponse.json({ error: MENSAJE_EXPEDIENTE_CERRADO }, { status: 409 });
 
-  const sinTraza = puedeEditarSinTrazaDocumentoContrato(permisos);
+  const sinTraza = puedeEditarSinTrazaDocumentoContrato(permisos, { id: doc.expedienteId });
   const conTraza = !sinTraza && puedeEditarConTrazaDocumentoContrato(permisos, { id: doc.expedienteId }, doc.etapa);
   if (!sinTraza && !conTraza) {
     return NextResponse.json({ error: "No tiene permiso para eliminar este documento." }, { status: 403 });

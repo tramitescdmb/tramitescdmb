@@ -11,6 +11,8 @@ import {
   puedeAsignarPersonalContrato,
   puedeEliminarExpedienteContractual,
   puedeEditarDatosContrato,
+  esSuPropioContrato,
+  MENSAJE_PROPIO_CONTRATO,
 } from "@/lib/permisos";
 import {
   asegurarContratistaDeUsuario,
@@ -37,6 +39,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   const permisos = await obtenerPermisosUsuario(session.userId);
+  if (esSuPropioContrato(permisos, { id })) {
+    await registrarAccesoDenegadoAccion("modificar su propio contrato", id, session, req.headers);
+    return NextResponse.json({ error: MENSAJE_PROPIO_CONTRATO }, { status: 403 });
+  }
 
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
@@ -356,6 +362,10 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   const permisos = await obtenerPermisosUsuario(session.userId);
+  if (esSuPropioContrato(permisos, { id })) {
+    await registrarAccesoDenegadoAccion("eliminar su propio contrato", id, session, req.headers);
+    return NextResponse.json({ error: MENSAJE_PROPIO_CONTRATO }, { status: 403 });
+  }
   if (!puedeEliminarExpedienteContractual(permisos)) {
     await registrarAccesoDenegadoAccion("eliminar un expediente", id, session, req.headers);
     return NextResponse.json({ error: "Solo el administrador o el jefe de contratación pueden eliminar un expediente." }, { status: 403 });
