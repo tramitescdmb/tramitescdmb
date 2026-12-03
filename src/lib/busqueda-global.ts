@@ -47,15 +47,18 @@ const CAMPOS_SIN_TILDES = {
  * Claves de los registros cuyo texto contiene todas las palabras buscadas sin importar tildes,
  * mayúsculas, puntos ni guiones: «maria gomez» encuentra «María Gómez Rueda» y «1098765432» encuentra
  * «1.098.765.432». Solo amplía la búsqueda: los permisos se siguen aplicando con el filtro de cada módulo.
+ * Cada módulo pasa sus propias tablas (GECON usa las suyas en src/lib/contratacion-busqueda.ts).
  */
-async function clavesSinTildes(tabla: keyof typeof CAMPOS_SIN_TILDES, q: string): Promise<(string | number)[]> {
+export async function clavesPorTextoSinTildes(
+  { desde, clave, campos }: { readonly desde: string; readonly clave: string; readonly campos: readonly string[] },
+  q: string
+): Promise<(string | number)[]> {
   const palabras = normalizar(q)
     .split(/\s+/)
     .map((p) => p.replace(/[%_\\.\-]/g, ""))
     .filter((p) => p.length >= 2)
     .slice(0, 6);
   if (palabras.length === 0) return [];
-  const { desde, clave, campos } = CAMPOS_SIN_TILDES[tabla];
   // translate quita los puntos y guiones (no tienen reemplazo en la segunda lista).
   const texto = `translate(lower(concat_ws(' ', ${campos.join(", ")})), 'áéíóúüñàèìòù.-', 'aeiouunaeiou')`;
   const condiciones = palabras.map((_, i) => `${texto} LIKE $${i + 1}`).join(" AND ");
@@ -66,10 +69,14 @@ async function clavesSinTildes(tabla: keyof typeof CAMPOS_SIN_TILDES, q: string)
   return filas.map((f) => f.k);
 }
 
+function clavesSinTildes(tabla: keyof typeof CAMPOS_SIN_TILDES, q: string): Promise<(string | number)[]> {
+  return clavesPorTextoSinTildes(CAMPOS_SIN_TILDES[tabla], q);
+}
+
 export type ResultadoBusqueda = { href: string; titulo: string; detalle?: string };
 export type GrupoBusqueda = { modulo: string; titulo: string; verTodos: string; resultados: ResultadoBusqueda[] };
 
-const POR_GRUPO = 5;
+export const POR_GRUPO = 5;
 
 /**
  * soloModulos: limita la búsqueda a esos grupos (el asistente de ayuda busca solo en el módulo donde

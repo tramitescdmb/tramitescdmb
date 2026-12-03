@@ -31,7 +31,11 @@ export type Capacidad =
   | "VITAL_CONVERTIR"
   | "SGDEA_RADICAR"
   | "SGDEA_ARCHIVO"
-  | "MEMORANDOS_ENVIAR";
+  | "MEMORANDOS_ENVIAR"
+  | "GECON_CREAR"
+  | "GECON_TABLERO"
+  | "GECON_CATALOGO"
+  | "GECON_SOLICITUDES";
 
 export type EnlaceGuia = { texto: string; href: string; modulo?: ModuloAyuda };
 
@@ -243,10 +247,11 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["manual", "guia", "instructivo", "referencia", "documentacion", "ayuda"],
     respuesta:
-      "Además de este asistente, dos módulos tienen su guía de referencia completa (para leer o imprimir): Trámites ambientales 2.0 y SGDEA. Le dejo los enlaces de los que usted tiene habilitados.",
+      "Además de este asistente, tres módulos tienen su guía de referencia completa (para leer o imprimir): Trámites ambientales 2.0, SGDEA y GECON. Le dejo los enlaces de los que usted tiene habilitados.",
     enlaces: [
       { texto: "Guía de Trámites ambientales 2.0", href: "/tramites-ambientales/ayuda", modulo: "TRAMITES" },
       { texto: "Guía del SGDEA", href: "/correspondencia/ayuda", modulo: "SGDEA" },
+      { texto: "Guía de GECON", href: "/contratacion/ayuda", modulo: "GECON" },
     ],
   },
   {
@@ -720,7 +725,7 @@ export const GUIAS: Guia[] = [
       { texto: "Buzón de firmas", href: "/firmas/buzon" },
       { texto: "Mis firmas", href: "/firmas/mis-firmas" },
     ],
-    relacionadas: ["firmas-en-espera", "validar-firma", "sgdea-firmas"],
+    relacionadas: ["firmas-en-espera", "validar-firma", "gecon-firmar", "sgdea-firmas"],
   },
   {
     id: "tramite-finalizar",
@@ -1023,6 +1028,213 @@ export const GUIAS: Guia[] = [
     enlaces: [{ texto: "Buzón de firmas del SGDEA", href: "/correspondencia/buzon" }],
   },
 
+  // ───────────────────────────── GECON ─────────────────────────────
+  {
+    id: "gecon-nuevo-expediente",
+    modulo: "GECON",
+    requiere: "GECON_CREAR",
+    titulo: "Crear un expediente contractual",
+    preguntas: [
+      "cómo creo un contrato en GECON",
+      "abrir un expediente de contratación",
+      "nuevo expediente contractual",
+      "registrar un contrato nuevo",
+      "inicio del proceso",
+      "usar datos de SECOP",
+    ],
+    claves: ["contrato", "expediente", "crear", "nuevo expediente", "inicio del proceso", "secop", "precontractual", "modalidad"],
+    respuesta:
+      "Los expedientes contractuales los crean el Administrador, el Jefe y el Personal de Contratación. El formulario arranca con «Inicio del proceso»: escribe la cédula, el NIT o el número de contrato de SECOP II y elige cómo seguir.",
+    pasos: [
+      "Abra GECON → Expedientes → «Nuevo expediente».",
+      "En «Inicio del proceso» digite cédula, NIT o número de contrato SECOP II.",
+      "Elija: «Usar datos del contratista de SECOP», «Crear nuevo contratista» o uno de los contratos históricos de SECOP.",
+      "Complete la modalidad, el tipo de contrato, la dependencia y el valor, y guarde. El código de proceso (por ejemplo CD-CPS-0012-2026) se asigna solo.",
+    ],
+    enlaces: [{ texto: "Nuevo expediente", href: "/contratacion/expedientes/nuevo" }],
+    relacionadas: ["gecon-contratista", "gecon-etapas", "gecon-secop"],
+  },
+  {
+    id: "gecon-contratista",
+    modulo: "GECON",
+    titulo: "Registrar un contratista",
+    preguntas: [
+      "cómo registro un contratista",
+      "el contratista no puede entrar",
+      "vincular contratista al contrato",
+      "importar contratistas",
+      "crear usuario para un contratista",
+    ],
+    claves: ["contratista", "registrar", "vincular", "usuario de red", "importar", "csv", "directorio activo"],
+    respuesta:
+      "El contratista es un usuario de la plataforma. Se registra indicando primero su usuario de red: si ya existe se vincula de una vez; si no, queda un perfil mínimo que se vincula solo cuando Sistemas le crea la cuenta y él entra por primera vez.",
+    pasos: [
+      "Abra GECON → «Contratistas» → «Registrar contratista» (también se puede desde «Nuevo expediente»).",
+      "Escriba el usuario de red y, si no existe, el documento, el nombre y el contacto.",
+      "Vincúlelo al expediente desde el expediente o desde su ficha («Vincular otro expediente»).",
+    ],
+    nota: "Para cargas masivas, el Administrador o el Jefe de Contratación pueden importar un CSV en Contratistas.",
+    enlaces: [{ texto: "Contratistas", href: "/contratacion/contratistas" }],
+  },
+  {
+    id: "gecon-documentos-informes",
+    modulo: "GECON",
+    titulo: "Cargar documentos e informes mensuales del contrato",
+    preguntas: [
+      "cómo subo mi informe mensual",
+      "cargar la planilla PILA",
+      "informe de supervisión",
+      "cuenta de cobro del contratista",
+      "documentos del contrato",
+      "informe de actividades",
+    ],
+    claves: ["informe", "mensual", "periodo", "pila", "supervision", "cumplimiento", "cargar", "contratista", "pago"],
+    respuesta:
+      "Los informes de supervisión, de cumplimiento, el acta de recibo de pago parcial y la planilla PILA se cargan por cada mes del contrato. Cada periodo se puede radicar desde el día siguiente a su cierre.",
+    pasos: [
+      "Abra GECON → «Expedientes contractuales» y entre a su contrato.",
+      "En la etapa Contractual busque el periodo (mes) que corresponde.",
+      "Cargue cada documento en su casilla; si requiere firma, el supervisor asigna los firmantes.",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-firmar"],
+  },
+  {
+    id: "gecon-etapas",
+    modulo: "GECON",
+    titulo: "Etapas del contrato",
+    preguntas: [
+      "cómo paso el contrato a contractual",
+      "aprobar etapa del contrato",
+      "retroceder una etapa",
+      "etapa precontractual",
+      "postcontractual",
+    ],
+    claves: ["etapa", "precontractual", "contractual", "postcontractual", "aprobar", "retroceder"],
+    respuesta:
+      "Un contrato es un solo expediente con tres etapas: Precontractual → Contractual → Postcontractual. Para pasar a Contractual el contratista debe estar vinculado; si faltan documentos obligatorios, el SIC los lista y le deja continuar. Cuando SECOP II reporta el contrato firmado, pasa solo a Contractual.",
+    pasos: [
+      "Abra el expediente contractual.",
+      "Revise los documentos obligatorios de la etapa actual.",
+      "Pulse aprobar etapa (Administrador o Jefe de Contratación). Retroceder reabre la anterior.",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+  },
+  {
+    id: "gecon-firmar",
+    modulo: "GECON",
+    titulo: "Asignar firmantes y firmar en GECON",
+    preguntas: [
+      "cómo asigno firmantes a un documento del contrato",
+      "firmar documento del contrato",
+      "buzón de firmas de contratación",
+      "rechazos al firmar en GECON",
+    ],
+    claves: ["firma", "firmantes", "asignar", "buzon", "turno", "visto bueno", "contrato"],
+    respuesta:
+      "En cada documento, «Asignar firmantes» define quién firma, quién da visto bueno y quién solo consulta. El número de turno ordena las firmas: los del mismo número firman en cualquier orden.",
+    pasos: [
+      "En el documento del expediente, pulse «Asignar firmantes» y agregue a las personas con su turno.",
+      "Cada firmante recibe el aviso y firma desde GECON → Firmas → «Buzón de firmas».",
+      "Si alguien rechaza, quien cargó el archivo recibe el aviso y reemplaza el documento.",
+    ],
+    enlaces: [
+      { texto: "Buzón de firmas de GECON", href: "/contratacion/buzon" },
+      { texto: "Mis firmas", href: "/contratacion/mis-firmas" },
+    ],
+    relacionadas: ["firmas-en-espera"],
+  },
+  {
+    id: "gecon-secop",
+    modulo: "GECON",
+    titulo: "Enlazar el contrato con SECOP II",
+    preguntas: [
+      "cómo enlazo con SECOP",
+      "el contrato no aparece de SECOP",
+      "sin enlazar SECOP",
+      "desvincular SECOP",
+      "valor pagado del contrato",
+    ],
+    claves: ["secop", "enlazar", "desvincular", "sincronizar", "datos abiertos", "pagado", "facturado"],
+    respuesta:
+      "SECOP II es la fuente oficial de los datos del contrato. Cada día GECON consulta los datos abiertos y enlaza el expediente por número de contrato o de proceso. Si queda «Sin enlazar», use «Enlazar con SECOP II» y elija el contrato que corresponde.",
+    pasos: [
+      "Abra el expediente contractual.",
+      "Pulse «Enlazar con SECOP II» y elija el contrato de la lista.",
+      "Si se enlazó uno equivocado, use «Desvincular»: se conservan los documentos, el contratista y los supervisores.",
+    ],
+    nota: "Una vez enlazado, el número, el valor, las fechas y el contratista se toman de SECOP II y no se editan en GECON.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+  },
+  {
+    id: "gecon-liquidacion",
+    modulo: "GECON",
+    titulo: "Liquidación del contrato",
+    preguntas: ["cuándo se liquida un contrato", "acta de liquidación", "plazo para liquidar", "terminación anticipada"],
+    claves: ["liquidacion", "liquidar", "acta", "terminacion", "anticipada", "plazo"],
+    respuesta:
+      "El acta de liquidación es obligatoria salvo en prestación de servicios y compraventa (ahí es opcional, a menos que terminen anticipadamente). Plazos: mutuo acuerdo dentro de 6 meses después de terminar, unilateral dentro de los 2 meses siguientes y, vencidos ambos, hasta 2 años más. El expediente le muestra la fase vigente y los días que faltan.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+  },
+  {
+    id: "gecon-tablero",
+    modulo: "GECON",
+    requiere: "GECON_TABLERO",
+    titulo: "Tablero de contratos y recursos",
+    preguntas: ["cuánto se ha pagado de los contratos", "indicadores de contratación", "contratos que terminan pronto", "tablero de contratos"],
+    claves: ["tablero", "indicadores", "recursos", "pagado", "ejecucion", "terminan", "panel"],
+    respuesta:
+      "El Panel de GECON tiene Pendientes, Expedientes por etapa, Indicadores y Contratos y recursos (valor contratado, pagado y facturado según SECOP II, contratos que terminan en 30 días y pagos rezagados).",
+    enlaces: [
+      { texto: "Panel de GECON", href: "/contratacion/panel" },
+      { texto: "Contratos y recursos", href: "/contratacion/panel/contratos" },
+    ],
+  },
+  {
+    id: "gecon-archivo",
+    modulo: "GECON",
+    titulo: "Archivo de contratos cerrados",
+    preguntas: [
+      "dónde veo los contratos cerrados",
+      "archivo de contratos",
+      "descargar el expediente del contrato",
+      "contratos de años anteriores",
+      "bajar todos los documentos de un contrato",
+    ],
+    claves: ["archivo", "cerrados", "cerrado", "descargar", "zip", "anteriores", "historico", "expediente completo"],
+    respuesta:
+      "GECON guarda sus contratos cerrados en su propio archivo: Expedientes → «Archivo (contratos cerrados)». Se filtra por año de cierre, TRD y dependencia, y cada contrato se descarga completo en un ZIP organizado por etapa.",
+    pasos: [
+      "Abra GECON → Expedientes → «Archivo (contratos cerrados)».",
+      "Busque por número, objeto o contratista, o use los filtros.",
+      "Pulse «Descargar expediente» para bajar el ZIP con todos sus documentos (queda en la auditoría).",
+    ],
+    enlaces: [{ texto: "Archivo de contratos", href: "/contratacion/archivo" }],
+  },
+  {
+    id: "gecon-prestacion-servicios",
+    modulo: "GECON",
+    requiere: "GECON_SOLICITUDES",
+    titulo: "Solicitud de prestación de servicios",
+    preguntas: [
+      "cómo pido un contrato de prestación de servicios",
+      "nueva solicitud de prestación de servicios",
+      "cargar el RT del contrato",
+      "radicar la solicitud de contrato",
+      "aceptar o devolver una solicitud",
+      "certificado de talento humano para el contrato",
+    ],
+    claves: ["prestacion", "servicios", "solicitud", "rt", "unidad gestora", "talento humano", "banco de proyectos", "servidor designado", "radicar", "devolver"],
+    respuesta:
+      "La Unidad Gestora crea la solicitud y carga el RT (lo firma el jefe) y los documentos del oferente; Talento Humano carga y firma el A-BS-FO86 y Banco de Proyectos su certificación si aplica. Cuando no falta nada se radica, y el Servidor designado la acepta (le da número, código de proceso y profesional líder) o la devuelve con el motivo.",
+    pasos: [
+      "Abra GECON → Expedientes → Prestación de servicios → «Nueva solicitud».",
+      "Cargue el RT y los documentos del oferente; espere lo de Talento Humano y Banco de Proyectos.",
+      "Pulse «Radicar» cuando la solicitud esté completa.",
+      "El Servidor designado la revisa en «Solicitudes» y la acepta o la devuelve.",
+    ],
+    enlaces: [{ texto: "Solicitudes de prestación de servicios", href: "/contratacion/prestacion-servicios" }],
+  },
 
   // ───────────────────────────── Negocios Verdes ─────────────────────────────
   {
@@ -1128,7 +1340,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["buscar", "datos", "cedula", "nit", "nombre", "chat", "asistente", "encontrar"],
     respuesta:
-      "Además de explicar, le busco datos del módulo donde está: en Trámites, expedientes y solicitantes; en SGDEA, radicados; en Memorandos, memorandos; en SINCA 1.0 y en VITAL, sus solicitudes. Entre al módulo y escríbame la cédula, el NIT, el número o el nombre, por ejemplo «1098765432» o «busca a María Gómez». Solo le muestro lo que su usuario tiene permiso de ver.",
+      "Además de explicar, le busco datos del módulo donde está: en Trámites, expedientes y solicitantes; en GECON, contratos y contratistas; en SGDEA, radicados; en Memorandos, memorandos; en SINCA 1.0 y en VITAL, sus solicitudes. Entre al módulo y escríbame la cédula, el NIT, el número o el nombre, por ejemplo «1098765432» o «busca a María Gómez». Solo le muestro lo que su usuario tiene permiso de ver.",
     nota: "Los números de documento se muestran ocultos salvo los últimos 4 dígitos, y cada búsqueda queda en la auditoría.",
   },
   {
@@ -1317,6 +1529,57 @@ export const GUIAS: Guia[] = [
     enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
   },
   {
+    id: "gecon-contratista-mis-contratos",
+    modulo: "GECON",
+    titulo: "Soy contratista: ver mi contrato",
+    preguntas: ["soy contratista dónde veo mi contrato", "mis contratos", "qué documentos me faltan", "cuándo puedo radicar mi informe"],
+    claves: ["contratista", "mi contrato", "mis contratos", "faltan", "informe", "avance"],
+    respuesta:
+      "Como contratista ve sus contratos desde la etapa Contractual (también los terminados, con el filtro «Terminados»). En el Panel de GECON («Mis contratos») aparece el avance del plazo, los informes por mes y el siguiente paso.",
+    pasos: [
+      "Abra GECON → «Expedientes contractuales».",
+      "Entre a su contrato y busque el mes que va a radicar.",
+      "Cargue sus documentos; marque «Requiere firma» si el supervisor debe asignar firmantes.",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-documentos-informes"],
+  },
+  {
+    id: "gecon-supervisor",
+    modulo: "GECON",
+    titulo: "Soy supervisor de un contrato",
+    preguntas: ["soy supervisor qué debo hacer", "contratos que superviso", "asignar firmantes como supervisor", "designar supervisor"],
+    claves: ["supervisor", "interventor", "supervision", "designacion", "superviso"],
+    respuesta:
+      "El supervisor ve todas las etapas de los contratos que supervisa, carga y edita documentos (queda registro), asigna los firmantes a lo que carga el contratista y tiene su tablero de contratos. La designación de supervisor se carga en la etapa Contractual.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-firmar"],
+  },
+  {
+    id: "gecon-catalogo-cuantias",
+    modulo: "GECON",
+    requiere: "GECON_CATALOGO",
+    titulo: "Catálogo de requisitos y topes de cuantía",
+    preguntas: ["qué documentos pide cada modalidad", "catálogo de requisitos", "topes de cuantía", "menor cuantía del año"],
+    claves: ["catalogo", "requisitos", "cuantia", "topes", "minima", "menor", "modalidad"],
+    respuesta:
+      "El catálogo de documentos por modalidad y tipo de contrato sale del Manual A-BS-MA01 y se administra en GECON → Administración → «Catálogo de requisitos». La menor cuantía de cada año se registra en «Topes de cuantía por vigencia» (la mínima es el 10 %).",
+    enlaces: [
+      { texto: "Catálogo de requisitos", href: "/contratacion/catalogo" },
+      { texto: "Topes de cuantía", href: "/contratacion/cuantias" },
+    ],
+  },
+  {
+    id: "gecon-modificaciones",
+    modulo: "GECON",
+    titulo: "Prórrogas, adiciones y suspensiones",
+    preguntas: ["cargar una prórroga", "adición al contrato", "suspender un contrato", "acta de reinicio", "cesión del contrato"],
+    claves: ["prorroga", "adicion", "suspension", "reinicio", "cesion", "modificacion", "otrosi"],
+    respuesta:
+      "Las actas de adición, prórroga, modificación, suspensión y reinicio, cesión y terminación anticipada se cargan en la etapa Contractual como cualquier documento del catálogo, con el CDP y el RP de la adición si la hay. El plazo y el valor vigentes llegan de SECOP II. Para una suspensión se puede crear un espacio eventual con nombre propio.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+  },
+  {
     id: "vital-dashboard",
     modulo: "VITAL",
     titulo: "Estadísticas de VITAL",
@@ -1372,8 +1635,7 @@ export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
   VITAL: ["¿Cómo convierto una solicitud en trámite?", "¿Dónde veo los anexos?"],
   SINCA: ["¿Cómo busco una solicitud?", "¿Cuál es la última etapa?", "¿Cómo veo SINCA en el mapa?"],
   SGDEA: ["¿Cómo radico una carta que llegó?", "¿Cómo envío un oficio?", "¿Cómo abro un expediente documental?"],
-  // GECON es una plataforma aparte, con su propia guía (/contratacion/ayuda): el asistente no se muestra allí.
-  GECON: [],
+  GECON: ["¿Cómo creo un contrato?", "¿Cómo subo mi informe mensual?", "¿Cómo asigno firmantes?", "¿Cómo enlazo con SECOP?"],
   NEGOCIOS_VERDES: ["¿Cómo registro un negocio verde?"],
   ADMIN: ["¿Cómo creo un usuario?", "¿Cómo oculto un módulo?", "¿Qué preguntan los usuarios?"],
 };

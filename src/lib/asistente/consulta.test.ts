@@ -11,7 +11,7 @@ describe("detectarConsulta", () => {
     expect(detectarConsulta("CD-CPS-0012-2026")).toMatchObject({ termino: "CD-CPS-0012-2026", dato: true });
   });
   it("saca el nombre de un pedido en lenguaje natural", () => {
-    expect(detectarConsulta("busca los radicados de María Gómez")).toMatchObject({ termino: "María Gómez", modulos: ["SGDEA"], explicita: true, dato: false });
+    expect(detectarConsulta("busca los contratos de María Gómez")).toMatchObject({ termino: "María Gómez", modulos: ["GECON", "CONTRATISTAS"], explicita: true, dato: false });
     expect(detectarConsulta("muéstrame los memorandos sobre vacaciones")).toMatchObject({ termino: "vacaciones", modulos: ["MEMORANDOS"], explicita: true });
     expect(detectarConsulta("qué trámites tiene Pedro Pérez")).toMatchObject({ termino: "Pedro Pérez", explicita: true });
   });
@@ -19,7 +19,7 @@ describe("detectarConsulta", () => {
     expect(detectarConsulta("cómo busco un expediente")?.explicita ?? false).toBe(false);
   });
   it("sin término no hay búsqueda", () => {
-    expect(detectarConsulta("busca un radicado")).toBeNull();
+    expect(detectarConsulta("busca un contrato")).toBeNull();
     expect(detectarConsulta("  ")).toBeNull();
   });
 });

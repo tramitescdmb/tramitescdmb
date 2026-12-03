@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
 import { buscarGlobal, type GrupoBusqueda } from "@/lib/busqueda-global";
+import { buscarEnGecon } from "@/lib/contratacion-busqueda";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { DATOS_DE_MODULO, MODULOS_DATOS, enmascararDocumento, type ModuloDatos } from "@/lib/asistente/consulta";
 import { NOMBRE_MODULO, type ModuloAyuda } from "@/lib/asistente/guias";
@@ -44,7 +45,8 @@ export async function GET(req: Request) {
   const buscados = new Set<string>(pedidos.length ? pedidos : delModulo);
 
   const permisos = await obtenerPermisosUsuario(session.userId);
-  let grupos: GrupoBusqueda[] = await buscarGlobal(q, permisos, session.userId, buscados);
+  // GECON es aparte: sus datos se buscan con su propia función y solo desde dentro de GECON.
+  let grupos: GrupoBusqueda[] = ctx === "GECON" ? await buscarEnGecon(q, permisos, buscados) : await buscarGlobal(q, permisos, session.userId, buscados);
   grupos = grupos.filter((g) => buscados.has(g.modulo));
   grupos = grupos.map((g) =>
     g.modulo === "SOLICITANTES" || g.modulo === "CONTRATISTAS" ? { ...g, resultados: g.resultados.map((r) => ({ ...r, detalle: r.detalle ? enmascararDocumento(r.detalle) : r.detalle })) } : g
