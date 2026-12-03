@@ -40,7 +40,8 @@ import {
   puedeAsignarPersonalContrato,
   puedeGestionarPeriodosInforme,
   puedeValidarDocumentoContrato,
-  esContratistaGecon,
+  veComoContratista,
+  permisosEnExpediente,
   supervisaElExpediente,
   puedeAdministrarGecon,
 } from "@/lib/permisos";
@@ -189,7 +190,7 @@ export default async function DetalleExpedienteContractualPage({
   const sp = await searchParams;
   const session = await getSession();
   if (!session) redirect("/login");
-  const permisos = await obtenerPermisosUsuario(session.userId);
+  const permisosUsuario = await obtenerPermisosUsuario(session.userId);
 
   const expediente = await db.expedienteContractual.findUnique({
     where: { id },
@@ -227,12 +228,14 @@ export default async function DetalleExpedienteContractualPage({
   if (!expediente) notFound();
   if (expediente.eliminado) notFound();
   if (
-    !puedeVerExpedienteContractual(permisos, expediente) &&
+    !puedeVerExpedienteContractual(permisosUsuario, expediente) &&
     !(await tieneSolicitudFirmaEnExpedienteContractual(session.userId, id))
   ) {
     await registrarAccesoDenegadoAccion("ver el detalle de un expediente de contratación", id, session, await headers());
     redirect("/contratacion");
   }
+  // En su propio contrato solo actúa como contratista, aunque tenga otros roles de GECON.
+  const permisos = permisosEnExpediente(permisosUsuario, expediente);
 
   const cerrado = expediente.cerrado;
   const supervisorSecopPendiente =
@@ -243,7 +246,7 @@ export default async function DetalleExpedienteContractualPage({
   const puedeEditarDatosGenerales = puedeEditarDatosContrato(permisos, expediente) && !cerrado;
   const puedeVerListaUsuarios = puedeGestionar || puedeAsignarFirmantesDocumentoContrato(permisos, expediente);
   const puedeAsignarPersonal = puedeAsignarPersonalContrato(permisos);
-  const ocultaPrecontractualParaMi = esContratistaGecon(permisos);
+  const ocultaPrecontractualParaMi = veComoContratista(permisos, expediente);
   const idsDocumentos = expediente.documentos.filter((d) => !ocultaPrecontractualParaMi || d.etapa !== "PRECONTRACTUAL").map((d) => d.id);
   const [topesCuantia, subseriePorModalidadTrd, supervisoresDisponibles, personalDisponible, usuariosOpcionesCrudo, otrosContratosDelContratista, trazabilidad, dependencias, firmasPendientes, eventoCierre] = await Promise.all([
     puedeEditarDatosGenerales ? listarTopesCuantia() : Promise.resolve([]),
@@ -399,13 +402,13 @@ export default async function DetalleExpedienteContractualPage({
         {puedeGestionarEtapaCerrada && puedeAsignarFirmantes && (
           <AsignarFirmantesModal conCalidad contratistaPrincipal permiteQuitar endpointAsignar={`/api/contratacion/documentos/${doc.id}/solicitudes-firma`} firmantesActuales={solicitudes} />
         )}
-        {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
+        {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos, expediente) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
           <EditarEliminarDocumentoContrato
             documentoId={doc.id}
             expedienteId={id}
             nombreActual={doc.nombre}
             requiereFirmaActual={doc.requiereFirma}
-            sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos)}
+            sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos, expediente)}
           />
         )}
       </div>
@@ -678,7 +681,7 @@ export default async function DetalleExpedienteContractualPage({
             ) : (
               <span className="rounded-sm bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">Sin clasificar</span>
             )}
-            {!esContratistaGecon(permisos) && (
+            {!ocultaPrecontractualParaMi && (
               <a href="#gestion-documental" className="text-xs font-medium text-cdmb-700 hover:underline">
                 {puedeEditarDatosGenerales ? (expediente.subserie ? "Reclasificar" : "Clasificar") : "Gestión documental"}
               </a>
@@ -885,7 +888,7 @@ export default async function DetalleExpedienteContractualPage({
                   estado === "completada" ? "border-emerald-100 bg-emerald-50/20" : estado === "bloqueada" ? "border-dashed border-amber-200 bg-amber-50/10" : "border-stone-200 bg-white";
                 const puedeGestionarEtapaCerrada =
                   !cerrado &&
-                  !(etapa === "PRECONTRACTUAL" && esContratistaGecon(permisos)) &&
+                  !(etapa === "PRECONTRACTUAL" && ocultaPrecontractualParaMi) &&
                   (estado === "actual" || puedeGestionarPrivilegiado || (supervisaElExpediente(permisos, expediente.id)));
 
                 return (
@@ -1029,13 +1032,13 @@ export default async function DetalleExpedienteContractualPage({
                                   }))}
                                 />
                               )}
-                              {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
+                              {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos, expediente) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
                                 <EditarEliminarDocumentoContrato
                                   documentoId={item.documento.id}
                                   expedienteId={id}
                                   nombreActual={item.documento.nombre}
                                   requiereFirmaActual={item.documento.requiereFirma}
-                                  sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos)}
+                                  sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos, expediente)}
                                 />
                               )}
                             </div>
@@ -1127,13 +1130,13 @@ export default async function DetalleExpedienteContractualPage({
                                     firmantesActuales={solicitudes}
                                   />
                                 )}
-                                {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, doc.etapa)) && (
+                                {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos, expediente) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, doc.etapa)) && (
                                   <EditarEliminarDocumentoContrato
                                     documentoId={doc.id}
                                     expedienteId={id}
                                     nombreActual={doc.nombre}
                                     requiereFirmaActual={doc.requiereFirma}
-                                    sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos)}
+                                    sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos, expediente)}
                                   />
                                 )}
                               </li>
@@ -1161,7 +1164,7 @@ export default async function DetalleExpedienteContractualPage({
             id: "flujo-trabajo-pestana",
             label: "Flujo de trabajo",
             icono: <Workflow className="h-4 w-4" aria-hidden />,
-            oculta: esContratistaGecon(permisos),
+            oculta: ocultaPrecontractualParaMi,
             contenido: (
               <FlujoTrabajoPanel
                 destino={{ ambito: "CONTRATO", id, habilitado: !expediente.cerrado && !expediente.eliminado }}
@@ -1214,7 +1217,7 @@ export default async function DetalleExpedienteContractualPage({
             id: "administracion",
             label: "Administración",
             icono: <Settings2 className="h-4 w-4" aria-hidden />,
-            oculta: esContratistaGecon(permisos),
+            oculta: ocultaPrecontractualParaMi,
             contenido: (
               <PanelGestionDocumental
                 accion={`/api/contratacion/expedientes/${id}/gestion-documental`}

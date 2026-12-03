@@ -5,6 +5,7 @@ import {
   obtenerPermisosUsuario,
   puedeGestionarExpedienteCompleto,
   puedeGestionarEtapasContratacion,
+  esSuPropioContrato,
 } from "@/lib/permisos";
 import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { esNivelAccesoValido } from "@/lib/archivo-central";
@@ -31,7 +32,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!expediente || expediente.eliminado) return responder("error", "El expediente no existe.");
 
   const permisos = await obtenerPermisosUsuario(session.userId);
-  const autorizado = accion === "reabrir" ? puedeGestionarEtapasContratacion(permisos) : puedeGestionarExpedienteCompleto(permisos, { id });
+  const autorizado =
+    !esSuPropioContrato(permisos, { id }) &&
+    (accion === "reabrir" ? puedeGestionarEtapasContratacion(permisos) : puedeGestionarExpedienteCompleto(permisos, { id }));
   if (!autorizado) {
     await registrarAccesoDenegadoAccion(`gestión documental (${accion}) del expediente contractual`, id, session, req.headers);
     return responder(

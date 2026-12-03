@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession } from "@/lib/permisos";
-import { obtenerPermisosUsuario, puedeAprobarEtapaContratacion } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeAprobarEtapaContratacion, esSuPropioContrato, MENSAJE_PROPIO_CONTRATO } from "@/lib/permisos";
 import { aprobarEtapaContratacion, FaltanRequisitosError } from "@/lib/contratacion";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -8,6 +8,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   const permisos = await obtenerPermisosUsuario(session.userId);
+  if (esSuPropioContrato(permisos, { id })) {
+    return NextResponse.json({ error: MENSAJE_PROPIO_CONTRATO }, { status: 403 });
+  }
   if (!puedeAprobarEtapaContratacion(permisos)) {
     return NextResponse.json({ error: "Solo el administrador o el jefe de contratación pueden aprobar el paso de etapa." }, { status: 403 });
   }

@@ -1,5 +1,16 @@
 import { unstable_cache } from "next/cache";
-import { rigePorPerfil, tienePermiso, puedeAccederContratacion, veTodosLosContratos, veContratosDeSuDependencia, esContratistaGecon, puedeGestionarContratistas, esPersonalContratacion } from "@/lib/permisos";
+import {
+  rigePorPerfil,
+  tienePermiso,
+  puedeAccederContratacion,
+  veTodosLosContratos,
+  veContratosDeSuDependencia,
+  puedeGestionarContratistas,
+  esPersonalContratacion,
+  whereNoEsSuContrato,
+  vistaDeSuPropioContrato,
+  filtroDocumentosVisiblesContrato,
+} from "@/lib/permisos";
 import { db } from "@/lib/db";
 import { asignarRolBase } from "@/lib/perfiles";
 import { generarConsecutivo, formatearRadicado } from "@/lib/radicado";
@@ -1459,31 +1470,45 @@ export type FiltrosContratacion = {
   vista?: string;
 };
 
-function restringirPorRolContratacion(permisos: PermisosUsuario): Prisma.ExpedienteContractualWhereInput {
-  if (rigePorPerfil(permisos, "GECON") && !permisos.esAdmin) {
-    if (!puedeAccederContratacion(permisos) || !tienePermiso(permisos, "gecon.expedientes", "LEER")) return { id: "__sin_acceso__" };
+const SIN_ACCESO_CONTRATOS: Prisma.ExpedienteContractualWhereInput = { id: "__sin_acceso__" };
+
+/** Lo que ve por sus roles de GECON, sin contar sus propios contratos (null = nada). */
+function alcancePorRolesContratacion(permisos: PermisosUsuario): Prisma.ExpedienteContractualWhereInput | null {
+  if (rigePorPerfil(permisos, "GECON")) {
+    if (!puedeAccederContratacion(permisos) || !tienePermiso(permisos, "gecon.expedientes", "LEER")) return null;
     if (veTodosLosContratos(permisos)) return {};
-    const verPre = tienePermiso(permisos, "gecon.precontractual", "LEER");
     const caminos: Prisma.ExpedienteContractualWhereInput[] = [
       { id: { in: Array.from(permisos.asignadoExpedientes) } },
       { id: { in: Array.from(permisos.supervisaExpedientes) } },
     ];
     if (veContratosDeSuDependencia(permisos)) caminos.push({ dependenciaSolicitanteId: permisos.dependenciaId ?? "__sin_dependencia__" });
-    if (permisos.contratistaId) {
-      caminos.push({ contratistaId: permisos.contratistaId, ...(verPre ? {} : { etapaActual: { not: "PRECONTRACTUAL" as const } }) });
-    }
     return { OR: caminos };
   }
   const roles = permisos.rolesContratacion;
-  if (permisos.esAdmin || roles.has("ADMINISTRADOR_CONTRATACION") || roles.has("JEFE_CONTRATACION")) return {};
+  if (roles.has("ADMINISTRADOR_CONTRATACION") || roles.has("JEFE_CONTRATACION")) return {};
   const caminos: Prisma.ExpedienteContractualWhereInput[] = [];
   if (roles.has("FUNCIONARIO_CONTRATACION")) caminos.push({ id: { in: Array.from(permisos.asignadoExpedientes) } });
   if (roles.has("JEFE_DEPENDENCIA")) caminos.push({ dependenciaSolicitanteId: permisos.dependenciaId ?? "__sin_dependencia__" });
   if (roles.has("SUPERVISOR_INTERVENTOR")) caminos.push({ id: { in: Array.from(permisos.supervisaExpedientes) } });
-  if (roles.has("CONTRATISTA")) {
-    caminos.push({ contratistaId: permisos.contratistaId ?? "__sin_contratista__", etapaActual: { not: "PRECONTRACTUAL" } });
+  return caminos.length ? { OR: caminos } : null;
+}
+
+/**
+ * Expedientes que ve. Sus propios contratos los ve solo como contratista (sin la etapa precontractual, salvo excepción),
+ * aunque otro rol suyo de GECON le diera más alcance.
+ */
+function restringirPorRolContratacion(permisos: PermisosUsuario): Prisma.ExpedienteContractualWhereInput {
+  if (permisos.esAdmin) return {};
+  const porRoles = alcancePorRolesContratacion(permisos);
+  const noEsSuyo = whereNoEsSuContrato(permisos);
+  if (!noEsSuyo) return porRoles ?? SIN_ACCESO_CONTRATOS;
+  const propio = vistaDeSuPropioContrato(permisos);
+  const caminos: Prisma.ExpedienteContractualWhereInput[] = [];
+  if (porRoles) caminos.push({ AND: [porRoles, noEsSuyo] });
+  if (propio.ve) {
+    caminos.push({ contratistaId: permisos.contratistaId!, ...(propio.precontractual ? {} : { etapaActual: { not: "PRECONTRACTUAL" as const } }) });
   }
-  if (caminos.length === 0) return { id: "__sin_acceso__" };
+  if (caminos.length === 0) return SIN_ACCESO_CONTRATOS;
   return caminos.length === 1 ? caminos[0]! : { OR: caminos };
 }
 
@@ -1558,7 +1583,7 @@ export async function listarExpedientesContractuales(filtro: FiltrosContratacion
   const page = Math.max(1, parseInt(filtro?.page ?? "1", 10) || 1);
   const { porPagina, vista } = parsePorPagina(filtro?.vista);
   const where = construirWhereExpedienteContractual(filtro ?? {}, permisos);
-  const soloContractuales = esContratistaGecon(permisos);
+  const documentosVisibles = filtroDocumentosVisiblesContrato(permisos);
 
   const [total, filas] = await Promise.all([
     db.expedienteContractual.count({ where }),
@@ -1571,7 +1596,7 @@ export async function listarExpedientesContractuales(filtro: FiltrosContratacion
         dependenciaSolicitante: { select: { nombre: true } },
         contratista: { select: { nombreORazonSocial: true, identificacion: true } },
         supervisores: { select: { usuario: { select: { nombre: true } } } },
-        _count: { select: { documentos: soloContractuales ? { where: { etapa: { not: "PRECONTRACTUAL" } } } : true } },
+        _count: { select: { documentos: documentosVisibles ? { where: documentosVisibles } : true } },
       },
     }),
   ]);

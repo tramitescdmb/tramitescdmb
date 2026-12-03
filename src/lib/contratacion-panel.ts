@@ -1,5 +1,5 @@
 import { CODIGO_ACTA_LIQUIDACION, estadoLiquidacion } from "@/lib/liquidacion";
-import { veTodosLosContratos, rigePorPerfil, esPersonalContratacion, veContratosDeSuDependencia, tienePermiso, esContratistaGecon } from "@/lib/permisos";
+import { veTodosLosContratos, rigePorPerfil, esPersonalContratacion, veContratosDeSuDependencia, tienePermiso, esContratistaGecon, whereNoEsSuContrato } from "@/lib/permisos";
 import { resumirPendientesFirma } from "@/lib/calidad-firma";
 import type { EtapaContratacion, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -44,8 +44,10 @@ function supervisaPorRolOPerfil(p: PermisosUsuario): boolean {
   return rigePorPerfil(p, "GECON") ? p.supervisaExpedientes.size > 0 : p.rolesContratacion.has("SUPERVISOR_INTERVENTOR");
 }
 
-function expedientesDonde(caminos: Prisma.ExpedienteContractualWhereInput[], todo: boolean): Prisma.ExpedienteContractualWhereInput | null {
-  const base = { eliminado: false, cerrado: false };
+function expedientesDonde(p: PermisosUsuario, caminos: Prisma.ExpedienteContractualWhereInput[], todo: boolean): Prisma.ExpedienteContractualWhereInput | null {
+  // En sus propios contratos solo actúa como contratista: no le salen para validar ni para asignar firmantes.
+  const noEsSuyo = whereNoEsSuContrato(p);
+  const base: Prisma.ExpedienteContractualWhereInput = { eliminado: false, cerrado: false, ...(noEsSuyo ? { AND: [noEsSuyo] } : {}) };
   if (todo) return base;
   return caminos.length ? { ...base, OR: caminos } : null;
 }
@@ -56,7 +58,7 @@ function expedientesParaAsignarFirmantes(p: PermisosUsuario) {
   if (supervisaPorRolOPerfil(p)) caminos.push({ id: { in: Array.from(p.supervisaExpedientes) } });
   if (veContratosDeSuDependencia(p) && p.dependenciaId) caminos.push({ dependenciaSolicitanteId: p.dependenciaId });
   if (rigePorPerfil(p, "GECON") && !tienePermiso(p, "gecon.firmantes", "ACTUALIZAR") && !p.esAdmin) return null;
-  return expedientesDonde(caminos, gestionaTodo(p));
+  return expedientesDonde(p, caminos, gestionaTodo(p));
 }
 
 function expedientesParaValidar(p: PermisosUsuario) {
@@ -64,7 +66,7 @@ function expedientesParaValidar(p: PermisosUsuario) {
   if (esPersonalContratacion(p)) caminos.push({ id: { in: Array.from(p.asignadoExpedientes) } });
   if (veContratosDeSuDependencia(p) && p.dependenciaId) caminos.push({ dependenciaSolicitanteId: p.dependenciaId });
   if (rigePorPerfil(p, "GECON") && !tienePermiso(p, "gecon.validacion", "ACTUALIZAR") && !p.esAdmin) return null;
-  return expedientesDonde(caminos, gestionaTodo(p));
+  return expedientesDonde(p, caminos, gestionaTodo(p));
 }
 
 const SELECT_DOCUMENTO_POR_GESTIONAR = {
@@ -124,6 +126,7 @@ export async function obtenerTrabajoPendienteContratacion(userId: string, permis
   const hoy = hoyColombia();
 
   const gestiona = permisos.esAdmin || !esContratistaGecon(permisos);
+  const noEsSuyo = whereNoEsSuContrato(permisos);
   const [buzon, enEjecucion, sinContratista, terminados, porGestionar] = await Promise.all([
     listarBuzon(userId, "documentoContrato"),
     db.expedienteContractual.findMany({
@@ -150,7 +153,7 @@ export async function obtenerTrabajoPendienteContratacion(userId: string, permis
     gestiona
       ? db.expedienteContractual.findMany({
           // Por liquidar: abiertos con el plazo vencido, sin contar los que siguen en la etapa precontractual.
-          where: { AND: [where, { cerrado: false, etapaActual: { not: "PRECONTRACTUAL" }, fechaFinEstimada: { lt: hoy } }] },
+          where: { AND: [where, { cerrado: false, etapaActual: { not: "PRECONTRACTUAL" }, fechaFinEstimada: { lt: hoy } }, ...(noEsSuyo ? [noEsSuyo] : [])] },
           take: 300,
           select: {
             id: true,
