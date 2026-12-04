@@ -38,6 +38,7 @@ import {
   puedeRecibirSolicitud,
   ranuraDeDocumento,
   ranuraPorClave,
+  requisitoCatalogoDe,
   type DocumentoDeRanura,
   type SolicitudParaPermisos,
 } from "@/lib/gecon-solicitud";
@@ -278,13 +279,16 @@ export async function ranuraParaCargar(expedienteId: string, clave: string, perm
 
 async function requisitoDeRanura(clave: string): Promise<string | null> {
   const ranura = ranuraPorClave(clave);
-  const r = ranura?.requisitoCatalogo;
-  if (!r) return null;
+  if (!ranura) return null;
+  const r = requisitoCatalogoDe(ranura);
   const req = await db.requisitoDocumentoContratacion.findFirst({
     where: {
       activo: true,
       etapa: "PRECONTRACTUAL",
-      OR: [{ modalidadSeleccion: null }, { modalidadSeleccion: MODALIDAD }],
+      AND: [
+        { OR: [{ modalidadSeleccion: null }, { modalidadSeleccion: MODALIDAD }] },
+        { OR: [{ causalContratacionDirecta: null }, { causalContratacionDirecta: CAUSAL }] },
+      ],
       ...(r.codigoFormato ? { codigoFormato: { contains: r.codigoFormato } } : { nombre: r.nombre }),
     },
     orderBy: { orden: "asc" },
