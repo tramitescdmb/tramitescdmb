@@ -95,90 +95,6 @@ export default async function SincaEstudioPage({ searchParams }: { searchParams:
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <div className="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3">
-              {tarjeta("gestion", resumen.totalGestion, CATEGORIAS_ESTUDIO.gestion.detalle, true)}
-              <div className="grid grid-cols-2 gap-2">
-                {CATEGORIAS_ESTUDIO.gestion.rangos.map((r) => tarjeta(r, resumen.totales[r], "Por último movimiento"))}
-              </div>
-            </div>
-            <div className="space-y-2 rounded-2xl border border-graphite-200 bg-graphite-50/60 p-3">
-              {tarjeta("rezago", resumen.totalRezago, CATEGORIAS_ESTUDIO.rezago.detalle, true)}
-              <div className="grid grid-cols-3 gap-2">
-                {CATEGORIAS_ESTUDIO.rezago.rangos.map((r) => tarjeta(r, resumen.totales[r], "Por último movimiento"))}
-              </div>
-            </div>
-          </div>
-          <p className="text-xs text-graphite-500">
-            <Link href={hrefActividad("todas", { etapa: undefined })} className={`hover:underline ${actividad === "todas" ? "font-semibold text-cdmb-700" : ""}`}>
-              Ver las {resumen.total.toLocaleString("es-CO")} en estudio
-            </Link>
-          </p>
-
-          <details open className="rounded-2xl border border-graphite-100 bg-white shadow-soft">
-            <summary className="cursor-pointer px-5 py-3 text-sm font-semibold text-stone-800">
-              Actividad × tipo de trámite <span className="font-normal text-graphite-500">— haga clic en un número para filtrar por ambos; arriba, la actividad; abajo, el tipo</span>
-            </summary>
-            <div className="overflow-x-auto px-5 pb-4">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-graphite-100 text-left text-xs text-graphite-500">
-                    <th className="py-2 pr-3 font-medium">Tipo de trámite</th>
-                    {ORDEN_RANGOS.map((r) => (
-                      <th key={r} className={`py-2 pr-3 text-right font-medium ${CATEGORIAS_ESTUDIO.gestion.rangos.includes(r) ? "text-emerald-700" : ""}`}>
-                        {RANGOS_ACTIVIDAD[r].corta}
-                      </th>
-                    ))}
-                    <th className="py-2 pr-3 text-right font-semibold text-emerald-700">En gestión</th>
-                    <th className="py-2 text-right font-medium">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {resumen.tipos.map((t) => {
-                    const tipo = t.codigo ?? "-";
-                    const celda = (a: FiltroActividad, n: number, clase = "") =>
-                      n > 0 ? (
-                        <Link href={hrefActividad(a, { tipo, etapa: undefined })} className={`hover:underline ${clase}`}>
-                          {n}
-                        </Link>
-                      ) : (
-                        <span className="text-graphite-300">0</span>
-                      );
-                    return (
-                      <tr key={tipo} className={`border-b border-graphite-50 ${filtros.tipo === tipo ? "bg-cdmb-50" : ""}`}>
-                        <td className="py-1.5 pr-3">
-                          <Link href={href({ tipo: filtros.tipo === tipo ? undefined : tipo, etapa: undefined })} className="hover:text-cdmb-700 hover:underline" title="Filtrar por este tipo sin cambiar la actividad elegida">
-                            {t.codigo ? `(${t.codigo}) ` : ""}
-                            {t.nombre}
-                          </Link>
-                        </td>
-                        {ORDEN_RANGOS.map((r) => (
-                          <td key={r} className="py-1.5 pr-3 text-right text-graphite-600">
-                            {celda(r, t.porRango[r])}
-                          </td>
-                        ))}
-                        <td className="py-1.5 pr-3 text-right">{celda("gestion", t.gestion, "font-semibold text-emerald-700")}</td>
-                        <td className="py-1.5 text-right text-graphite-600">{celda("todas", t.total)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr className="text-sm font-semibold">
-                    <td className="py-2 pr-3">Total</td>
-                    {ORDEN_RANGOS.map((r) => (
-                      <td key={r} className="py-2 pr-3 text-right">
-                        {resumen.totales[r]}
-                      </td>
-                    ))}
-                    <td className="py-2 pr-3 text-right text-emerald-700">{resumen.totalGestion}</td>
-                    <td className="py-2 text-right">{resumen.total}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </details>
-
           <form method="get" className="rounded-2xl border border-graphite-100 bg-white p-5 shadow-soft">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
               <label className="sm:col-span-2 lg:col-span-4">
@@ -275,6 +191,91 @@ export default async function SincaEstudioPage({ searchParams }: { searchParams:
             </div>
           </form>
 
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div className="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3">
+              {tarjeta("gestion", resumen.totalGestion, CATEGORIAS_ESTUDIO.gestion.detalle, true)}
+              <div className="grid grid-cols-2 gap-2">
+                {CATEGORIAS_ESTUDIO.gestion.rangos.map((r) => tarjeta(r, resumen.totales[r], "Por último movimiento"))}
+              </div>
+            </div>
+            <div className="space-y-2 rounded-2xl border border-graphite-200 bg-graphite-50/60 p-3">
+              {tarjeta("rezago", resumen.totalRezago, CATEGORIAS_ESTUDIO.rezago.detalle, true)}
+              <div className="grid grid-cols-3 gap-2">
+                {CATEGORIAS_ESTUDIO.rezago.rangos.map((r) => tarjeta(r, resumen.totales[r], "Por último movimiento"))}
+              </div>
+            </div>
+          </div>
+          <p className="text-xs text-graphite-500">
+            <Link href={hrefActividad("todas", { etapa: undefined })} className={`hover:underline ${actividad === "todas" ? "font-semibold text-cdmb-700" : ""}`}>
+              Ver las {resumen.total.toLocaleString("es-CO")} en estudio
+            </Link>
+          </p>
+
+          <details open className="rounded-2xl border border-graphite-100 bg-white shadow-soft">
+            <summary className="cursor-pointer px-5 py-3 text-sm font-semibold text-stone-800">
+              Actividad × tipo de trámite <span className="font-normal text-graphite-500">— haga clic en un número para filtrar por ambos; arriba, la actividad; abajo, el tipo</span>
+            </summary>
+            <div className="overflow-x-auto px-5 pb-4">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-graphite-100 text-left text-xs text-graphite-500">
+                    <th className="py-2 pr-3 font-medium">Tipo de trámite</th>
+                    {ORDEN_RANGOS.map((r) => (
+                      <th key={r} className={`py-2 pr-3 text-right font-medium ${CATEGORIAS_ESTUDIO.gestion.rangos.includes(r) ? "text-emerald-700" : ""}`}>
+                        {RANGOS_ACTIVIDAD[r].corta}
+                      </th>
+                    ))}
+                    <th className="py-2 pr-3 text-right font-semibold text-emerald-700">En gestión</th>
+                    <th className="py-2 text-right font-medium">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resumen.tipos.map((t) => {
+                    const tipo = t.codigo ?? "-";
+                    const celda = (a: FiltroActividad, n: number, clase = "") =>
+                      n > 0 ? (
+                        <Link href={hrefActividad(a, { tipo, etapa: undefined })} className={`hover:underline ${clase}`}>
+                          {n}
+                        </Link>
+                      ) : (
+                        <span className="text-graphite-300">0</span>
+                      );
+                    return (
+                      <tr key={tipo} className={`border-b border-graphite-50 ${filtros.tipo === tipo ? "bg-cdmb-50" : ""}`}>
+                        <td className="py-1.5 pr-3">
+                          <Link href={href({ tipo: filtros.tipo === tipo ? undefined : tipo, etapa: undefined })} className="hover:text-cdmb-700 hover:underline" title="Filtrar por este tipo sin cambiar la actividad elegida">
+                            {t.codigo ? `(${t.codigo}) ` : ""}
+                            {t.nombre}
+                          </Link>
+                        </td>
+                        {ORDEN_RANGOS.map((r) => (
+                          <td key={r} className="py-1.5 pr-3 text-right text-graphite-600">
+                            {celda(r, t.porRango[r])}
+                          </td>
+                        ))}
+                        <td className="py-1.5 pr-3 text-right">{celda("gestion", t.gestion, "font-semibold text-emerald-700")}</td>
+                        <td className="py-1.5 text-right text-graphite-600">{celda("todas", t.total)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr className="text-sm font-semibold">
+                    <td className="py-2 pr-3">Total</td>
+                    {ORDEN_RANGOS.map((r) => (
+                      <td key={r} className="py-2 pr-3 text-right">
+                        {resumen.totales[r]}
+                      </td>
+                    ))}
+                    <td className="py-2 pr-3 text-right text-emerald-700">{resumen.totalGestion}</td>
+                    <td className="py-2 text-right">{resumen.total}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </details>
+
+
           <ResumenResultados total={total} detalle={detalle} />
 
           <div className="overflow-hidden rounded-2xl border border-graphite-100 bg-white shadow-soft">
@@ -337,7 +338,7 @@ export default async function SincaEstudioPage({ searchParams }: { searchParams:
           </div>
 
           <p className="text-xs text-graphite-500">
-            Datos de SINCA 1.0 cargados el {fechaHora(resumen.cargadoEn)}. No se tramita ni se cambia nada en SINCA desde esta vista.
+            Datos de SINCA 1.0 actualizados el {fechaHora(resumen.cargadoEn)} (se actualizan solos cada día después de las 2:00 a. m.). El tiempo sin movimiento se calcula al abrir la página. No se tramita ni se cambia nada en SINCA desde esta vista.
           </p>
         </>
       )}

@@ -16,6 +16,14 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     horario: "Todos los días, 2:00 a. m.",
   },
   {
+    clave: "sinca-estudio",
+    nombre: "Solicitudes en estudio por migrar",
+    descripcion:
+      "Trámites ambientales: vuelve a leer de SINCA 1.0 las solicitudes en estado «Estudio» (solo metadatos, solo lectura) para el menú «En estudio por migrar». La última etapa sale de la última carga de Oracle.",
+    horario: "Todos los días, después de la sincronización con SINCA (2:00 a. m.)",
+    rutaManual: "/api/tramites/en-estudio/actualizar",
+  },
+  {
     clave: "vital",
     nombre: "Sincronización con VITAL",
     descripcion: "Consulta las solicitudes de los trámites de VITAL de los últimos 45 días y detecta trámites nuevos.",
