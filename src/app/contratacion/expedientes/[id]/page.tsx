@@ -6,7 +6,7 @@ import { RegistrarReciente } from "@/components/RegistrarReciente";
 import type { EtapaContratacion } from "@/generated/prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { Briefcase, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download } from "lucide-react";
+import { Briefcase, FileStack, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download } from "lucide-react";
 import { PanelGestionDocumental } from "@/components/gestion-documental/PanelGestionDocumental";
 import { mensajeFirmasPendientes } from "@/lib/archivo-central";
 import { firmasPendientesContrato } from "@/lib/contratacion-cierre";
@@ -755,6 +755,14 @@ export default async function DetalleExpedienteContractualPage({
             );
           })}
           {expediente.cerrado && <span className="rounded-sm bg-stone-800 px-3 py-1 text-xs font-medium text-white">Cerrado</span>}
+          <a
+            href={`/api/contratacion/expedientes/${id}/pdf-unico`}
+            className="inline-flex items-center gap-1 rounded-sm border border-stone-200 px-2.5 py-1 text-xs font-medium text-cdmb-700 hover:bg-cdmb-50"
+            title="Un solo PDF con portada, índice y folio, en el orden del checklist y con las firmas estampadas; para cargarlo en SECOP II o archivarlo"
+          >
+            <FileStack className="h-3.5 w-3.5" aria-hidden />
+            PDF único
+          </a>
           {expediente.cerrado && (
             <a
               href={`/api/contratacion/expedientes/${id}/archivo-zip`}
