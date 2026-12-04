@@ -731,11 +731,10 @@ export const PLANTILLAS_FLUJO: PlantillaFlujo[] = [
         clave: "numero",
         nombre: "Asignar número y fecha del contrato",
         tipo: "TAREA",
-        asignacion: "CARGO",
-        cargoClave: "GECON:SERVIDOR_DESIGNADO",
+        asignacion: "PERSONAL_ASIGNADO",
         slaDiasHabiles: 1,
         instrucciones:
-          "El mismo día de la aprobación: coloque el número y la fecha del contrato en el anexo complementario (A-BS-FO100), regístrelos en «Editar datos generales» del expediente y haga la anotación en el registro de la Oficina de Contratación (act. 19).",
+          "Profesional líder, el mismo día de la aprobación: coloque el número y la fecha del contrato en el anexo complementario (A-BS-FO100), regístrelos en «Editar datos generales» del expediente y haga la anotación en el registro de la Oficina de Contratación (act. 19; en la CDMB lo hace el profesional líder).",
         transiciones: [{ etiqueta: "Contrato numerado", hacia: "contrato_secop" }],
       },
       {

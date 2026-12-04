@@ -102,13 +102,17 @@ describe("plantilla CD-CPS (A-BS-PR29)", () => {
     expect(pr29.pasos[0]!.asignacion).toBe("PERSONAL_ASIGNADO");
   });
 
+  it("el número y la fecha del contrato los pone el profesional líder (decisión de la CDMB)", () => {
+    expect(pr29.pasos.find((p) => p.clave === "numero")!.asignacion).toBe("PERSONAL_ASIGNADO");
+  });
+
   it("asigna por rol de GECON los pasos del Jefe, Presupuesto y el servidor designado", () => {
     const rol = (clave: string) => rolGeconDeClave(pr29.pasos.find((p) => p.clave === clave)!.cargoClave);
     expect(rol("paa")).toBe("JEFE_CONTRATACION");
     expect(rol("cdp")).toBe("PRESUPUESTO");
     expect(rol("revision_estudios")).toBe("JEFE_CONTRATACION");
     expect(rol("revision_acta")).toBe("JEFE_CONTRATACION");
-    expect(rol("numero")).toBe("SERVIDOR_DESIGNADO");
+    expect(rol("memorando")).toBe("SERVIDOR_DESIGNADO");
     expect(rol("rp")).toBe("PRESUPUESTO");
     expect(rol("envio")).toBe("JEFE_CONTRATACION");
   });
