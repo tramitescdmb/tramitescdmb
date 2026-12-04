@@ -1,10 +1,12 @@
-import type { AccionVencimientoPaso, AmbitoFlujo, AsignacionPaso, Prisma, TipoComunicacion, TipoPasoFlujo } from "@/generated/prisma/client";
+import type { AccionVencimientoPaso, AmbitoFlujo, AsignacionPaso, CausalContratacionDirecta, Prisma, TipoComunicacion, TipoPasoFlujo } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { registrarAuditoriaDoc } from "@/lib/auditoria-doc";
 import { PLANTILLAS_FLUJO, posicionesPlantilla, validarEstructuraFlujo } from "@/lib/flujos-plantillas";
 import { sumarDiasHabiles, diasHabilesEntre, type CalendarioLaboral } from "@/lib/dias-habiles";
 import { solicitudesVigentes } from "@/lib/estado-firmas";
 import type { PermisosUsuario } from "@/lib/permisos";
+import { cargosConRolesGecon, etiquetaCargoClave, rolGeconDeClave } from "@/lib/flujos-roles-gecon";
+import { causalDe } from "@/lib/compatibilidad-modalidad";
 import {
   AMBITOS_DE_MODULO,
   ASIGNACION_POR_DEFECTO,
@@ -114,7 +116,13 @@ const DESTINO_AUTOMATICO: Record<Exclude<AmbitoFlujo, "COMUNICACION">, string> =
   TRAMITE: "los expedientes de trámites ambientales",
 };
 
-async function verificarUnicoAutomatico(id: string, ambito: AmbitoFlujo, aplicaA: TipoComunicacion | null, familia: string = id) {
+async function verificarUnicoAutomatico(
+  id: string,
+  ambito: AmbitoFlujo,
+  aplicaA: TipoComunicacion | null,
+  familia: string = id,
+  causal: CausalContratacionDirecta | null = null,
+) {
   const otro = await db.flujoTrabajo.findFirst({
     where: {
       id: { not: id },
@@ -122,7 +130,10 @@ async function verificarUnicoAutomatico(id: string, ambito: AmbitoFlujo, aplicaA
       inicioAutomatico: true,
       ambito,
       ...(ambito === "COMUNICACION" ? { aplicaA } : {}),
-      NOT: { OR: [{ id: familia }, { familiaId: familia }] },
+      ...(ambito === "CONTRATO"
+        ? // En SQL, NOT (familiaId = x) descarta las filas con familiaId NULL (los flujos originales); por eso se compara aparte.
+          { causalContratacionDirecta: causal, AND: [{ id: { not: familia } }, { OR: [{ familiaId: null }, { familiaId: { not: familia } }] }] }
+        : { NOT: { OR: [{ id: familia }, { familiaId: familia }] } }),
     },
     select: { nombre: true },
   });
@@ -132,14 +143,23 @@ async function verificarUnicoAutomatico(id: string, ambito: AmbitoFlujo, aplicaA
         ? aplicaA
           ? (OPCIONES_APLICA_A.SGDEA[aplicaA] ?? aplicaA).toLowerCase()
           : "cualquier tipo"
-        : DESTINO_AUTOMATICO[ambito];
+        : ambito === "CONTRATO" && causal
+          ? `los expedientes de contratación directa por «${causalDe(causal)?.etiqueta ?? causal}»`
+          : DESTINO_AUTOMATICO[ambito];
     throw new Error(`Ya hay un flujo automático activo para ${destino}: «${otro.nombre}». Desactive su inicio automático primero.`);
   }
 }
 
 export async function actualizarFlujo(
   id: string,
-  campos: { nombre?: string; descripcion?: string | null; aplicaA?: TipoComunicacion | null; inicioAutomatico?: boolean; ambito?: AmbitoFlujo },
+  campos: {
+    nombre?: string;
+    descripcion?: string | null;
+    aplicaA?: TipoComunicacion | null;
+    inicioAutomatico?: boolean;
+    ambito?: AmbitoFlujo;
+    causalContratacionDirecta?: CausalContratacionDirecta | null;
+  },
 ) {
   const data: Record<string, unknown> = {};
   if (campos.nombre !== undefined) {
@@ -152,7 +172,16 @@ export async function actualizarFlujo(
   if (campos.inicioAutomatico !== undefined) data.inicioAutomatico = campos.inicioAutomatico;
   const actual = await db.flujoTrabajo.findUnique({
     where: { id },
-    select: { id: true, familiaId: true, activo: true, aplicaA: true, inicioAutomatico: true, ambito: true, _count: { select: { instancias: true } } },
+    select: {
+      id: true,
+      familiaId: true,
+      activo: true,
+      aplicaA: true,
+      inicioAutomatico: true,
+      ambito: true,
+      causalContratacionDirecta: true,
+      _count: { select: { instancias: true } },
+    },
   });
   if (campos.ambito !== undefined && actual && campos.ambito !== actual.ambito) {
     if (actual._count.instancias > 0) throw new Error("No se puede cambiar entre comunicaciones y expedientes: el flujo ya tiene instancias.");
@@ -163,9 +192,12 @@ export async function actualizarFlujo(
     data.aplicaA = null;
     campos.aplicaA = null;
   }
+  if (ambito !== "CONTRATO") campos.causalContratacionDirecta = null;
+  if (campos.causalContratacionDirecta !== undefined) data.causalContratacionDirecta = campos.causalContratacionDirecta;
+  const causal = campos.causalContratacionDirecta !== undefined ? campos.causalContratacionDirecta : (actual?.causalContratacionDirecta ?? null);
   const automatico = campos.inicioAutomatico ?? actual?.inicioAutomatico;
   if (actual?.activo && automatico) {
-    await verificarUnicoAutomatico(id, ambito, campos.aplicaA !== undefined ? campos.aplicaA ?? null : actual.aplicaA, actual.familiaId ?? actual.id);
+    await verificarUnicoAutomatico(id, ambito, campos.aplicaA !== undefined ? campos.aplicaA ?? null : actual.aplicaA, actual.familiaId ?? actual.id, causal);
   }
   return db.flujoTrabajo.update({ where: { id }, data });
 }
@@ -178,7 +210,7 @@ export async function cambiarEstadoFlujo(id: string, activo: boolean) {
       throw new Error(`No se puede activar: ${flujo.problemas.map((p) => p.mensaje).join(" ")}`);
     }
     const familia = flujo.familiaId ?? flujo.id;
-    if (flujo.inicioAutomatico) await verificarUnicoAutomatico(id, flujo.ambito, flujo.aplicaA, familia);
+    if (flujo.inicioAutomatico) await verificarUnicoAutomatico(id, flujo.ambito, flujo.aplicaA, familia, flujo.causalContratacionDirecta);
     const [, actualizado] = await db.$transaction([
       db.flujoTrabajo.updateMany({ where: { id: { not: id }, activo: true, OR: [{ id: familia }, { familiaId: familia }] }, data: { activo: false } }),
       db.flujoTrabajo.update({ where: { id }, data: { activo: true } }),
@@ -219,6 +251,7 @@ export async function duplicarFlujo(id: string, usuarioId: string, comoVersion =
       descripcion: orig.descripcion,
       aplicaA: orig.aplicaA,
       ambito: orig.ambito,
+      causalContratacionDirecta: orig.causalContratacionDirecta,
       familiaId: comoVersion ? familia : null,
       version: comoVersion ? ultimaVersion + 1 : 1,
       inicioAutomatico: comoVersion ? orig.inicioAutomatico : false,
@@ -486,6 +519,7 @@ export async function cargarPlantillasFlujo(usuarioId: string, modulo: ModuloFlu
         descripcion: plantilla.descripcion,
         aplicaA: plantilla.aplicaA,
         ambito: plantilla.ambito ?? "COMUNICACION",
+        causalContratacionDirecta: plantilla.causalContratacionDirecta ?? null,
         activo: false,
         esPlantilla: true,
         creadoPorId: usuarioId,
@@ -1210,7 +1244,7 @@ export function describirResponsablePaso(
     case "DEPENDENCIA_FIJA":
       return paso.dependencia?.nombre ?? "Dependencia fija (sin definir)";
     case "CARGO":
-      return paso.cargoClave ? `Cargo: ${paso.cargoClave}` : "Un cargo (sin definir)";
+      return paso.cargoClave ? (rolGeconDeClave(paso.cargoClave) ? etiquetaCargoClave(paso.cargoClave) : `Cargo: ${paso.cargoClave}`) : "Un cargo (sin definir)";
     case "RADICADOR":
       return comunicacion.radicadoPor?.nombre ?? etiquetaAsignacion("RADICADOR", modulo);
     case "RESPONSABLE_PASO_ANTERIOR":
@@ -1289,7 +1323,8 @@ export async function resumenPasosACargo(u: UsuarioFlujo, modulo: ModuloFlujo, c
 
 export async function usuarioFlujo(usuarioId: string, permisos: PermisosUsuario, modulo: ModuloFlujo = "SGDEA"): Promise<UsuarioFlujo> {
   const usuario = await db.usuario.findUnique({ where: { id: usuarioId }, select: { dependenciaId: true } });
-  return { usuarioId, dependenciaId: usuario?.dependenciaId ?? null, cargos: permisos.cargos, esAdministrador: puedeAdministrarFlujosModulo(permisos, modulo) };
+  const cargos = modulo === "GECON" ? cargosConRolesGecon(permisos.cargos, permisos.rolesContratacion) : permisos.cargos;
+  return { usuarioId, dependenciaId: usuario?.dependenciaId ?? null, cargos, esAdministrador: puedeAdministrarFlujosModulo(permisos, modulo) };
 }
 
 const PATRON_SALIDA_RECHAZO = /rechaz|devolv|no aprueb|corregir/i;
@@ -1383,8 +1418,31 @@ export async function iniciarFlujoAutomatico(comunicacionId: string, usuarioId: 
   await iniciarInstancia(comunicacionId, flujo.id, usuarioId);
 }
 
+/**
+ * GECON: un flujo automático con causal solo aplica a los expedientes de contratación directa con esa causal
+ * y tiene prioridad sobre el general (sin causal), que aplica a todos los demás.
+ */
+export function elegirFlujoAutomaticoContrato<T extends { causalContratacionDirecta: CausalContratacionDirecta | null }>(
+  candidatos: T[],
+  expediente: { modalidadSeleccion: string; causalContratacionDirecta: CausalContratacionDirecta | null } | null,
+): T | null {
+  const causal = expediente?.modalidadSeleccion === "CONTRATACION_DIRECTA" ? expediente.causalContratacionDirecta : null;
+  return (causal ? candidatos.find((f) => f.causalContratacionDirecta === causal) : undefined) ?? candidatos.find((f) => f.causalContratacionDirecta === null) ?? null;
+}
+
 export async function iniciarFlujoAutomaticoEnObjeto(ambito: AmbitoExpedienteFlujo, objetoId: string, usuarioId: string | null): Promise<void> {
-  const flujo = await db.flujoTrabajo.findFirst({ where: { activo: true, inicioAutomatico: true, ambito }, orderBy: { updatedAt: "desc" }, select: { id: true } });
+  const candidatos = await db.flujoTrabajo.findMany({
+    where: { activo: true, inicioAutomatico: true, ambito },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, causalContratacionDirecta: true },
+  });
+  const flujo =
+    ambito === "CONTRATO"
+      ? elegirFlujoAutomaticoContrato(
+          candidatos,
+          await db.expedienteContractual.findUnique({ where: { id: objetoId }, select: { modalidadSeleccion: true, causalContratacionDirecta: true } }),
+        )
+      : candidatos[0];
   if (!flujo) return;
   if (await db.instanciaFlujo.count({ where: { [CAMPO_INSTANCIA[ambito]]: objetoId, estado: "EN_CURSO" } })) return;
   await iniciarInstanciaEnObjeto(ambito, objetoId, flujo.id, usuarioId);

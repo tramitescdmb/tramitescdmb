@@ -5,6 +5,7 @@ import { resumenUsoFlujos, sumarUso } from "@/lib/flujos-indicadores";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { etiquetaAplicaA, OPCIONES_APLICA_A, RUTA_FLUJOS, type ModuloFlujo } from "@/lib/flujos-modulos";
 import { Field } from "@/components/Field";
+import { causalDe } from "@/lib/compatibilidad-modalidad";
 import { CabeceraTablero, Chip, Indicador } from "@/components/tablero";
 
 const inputCls = "w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500";
@@ -142,6 +143,7 @@ export async function ListaFlujos({ modulo, ok, error }: { modulo: ModuloFlujo; 
                             </Chip>
                           )}
                           {f.inicioAutomatico && <Chip tono="cielo">Automático</Chip>}
+                          {f.causalContratacionDirecta && <Chip tono="cdmb">{causalDe(f.causalContratacionDirecta)?.codigo ?? f.causalContratacionDirecta}</Chip>}
                         </span>
                         {f.descripcion && <span className="block max-w-[26rem] truncate text-xs font-normal text-stone-400">{f.descripcion}</span>}
                       </span>

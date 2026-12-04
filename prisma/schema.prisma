@@ -2161,6 +2161,8 @@ model FlujoTrabajo {
   esPlantilla            Boolean           @default(false)
   inicioAutomatico       Boolean           @default(false)
   dependenciasOperadoras String[]          @default([])
+  /// GECON: el inicio automático solo aplica a expedientes de contratación directa con esta causal (p. ej. CD-CPS, A-BS-PR29). Vacío: a los demás.
+  causalContratacionDirecta CausalContratacionDirecta?
   creadoPorId            String?
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
