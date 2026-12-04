@@ -341,7 +341,11 @@ export default async function DetalleExpedienteContractualPage({
         ? null
         : null;
 
-  const requisitosPorEtapa = await Promise.all(ETAPAS_ORDEN.map((etapa) => obtenerRequisitosDeEtapa(expediente.modalidadSeleccion, etapa, expediente.tipoContrato, expediente.terminadoAnticipadamente)));
+  const requisitosPorEtapa = await Promise.all(
+    ETAPAS_ORDEN.map((etapa) =>
+      obtenerRequisitosDeEtapa(expediente.modalidadSeleccion, etapa, expediente.tipoContrato, expediente.terminadoAnticipadamente, expediente.causalContratacionDirecta)
+    )
+  );
   const idsActaLiquidacion = new Set(requisitosPorEtapa.flat().filter((r) => r.codigoFormato?.includes(CODIGO_ACTA_LIQUIDACION)).map((r) => r.id));
   const liquidacion = estadoLiquidacion({
     terminacion: expediente.fechaFinEstimada,

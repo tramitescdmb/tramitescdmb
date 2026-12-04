@@ -270,6 +270,7 @@ export async function requisitosPorCargarPropios(permisos: PermisosUsuario): Pro
       numeroContrato: true,
       codigoProceso: true,
       modalidadSeleccion: true,
+      causalContratacionDirecta: true,
       etapaActual: true,
       tipoContrato: true,
       terminadoAnticipadamente: true,
@@ -279,7 +280,7 @@ export async function requisitosPorCargarPropios(permisos: PermisosUsuario): Pro
   });
   const resultado: RequisitosPorCargar[] = [];
   for (const e of expedientes) {
-    const requisitos = await obtenerRequisitosDeEtapa(e.modalidadSeleccion, e.etapaActual, e.tipoContrato, e.terminadoAnticipadamente);
+    const requisitos = await obtenerRequisitosDeEtapa(e.modalidadSeleccion, e.etapaActual, e.tipoContrato, e.terminadoAnticipadamente, e.causalContratacionDirecta);
     const faltan = requisitos
       .filter((r) => r.obligatorio && !(r.codigoFormato && CODIGOS_FORMATO_POR_PERIODOS.includes(r.codigoFormato)))
       .flatMap((r) => {

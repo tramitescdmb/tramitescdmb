@@ -32,7 +32,7 @@ export type Ranura = {
   /** Documento del oferente (A-BS-FO80): lo carga la Unidad Gestora. */
   delOferente?: boolean;
   ayuda?: string;
-  /** Requisito del catálogo de GECON con el que queda asociado, si existe. */
+  /** Requisito del catálogo de GECON con el que queda asociado, si existe. Sin esto, el del mismo nombre de la casilla. */
   requisitoCatalogo?: { codigoFormato?: string; nombre?: string };
 };
 
@@ -112,15 +112,19 @@ export function ranurasQueAplican(s: { aplicaBancoProyectos: boolean }): Ranura[
   return RANURAS_SOLICITUD.filter((r) => r.obligatoria !== "banco" || s.aplicaBancoProyectos);
 }
 
+/** Con qué requisito del catálogo se asocia la casilla: el indicado o, si no, el que tiene su mismo nombre (A-BS-FO80). */
+export function requisitoCatalogoDe(r: Ranura): { codigoFormato?: string; nombre?: string } {
+  return r.requisitoCatalogo ?? { nombre: r.nombre };
+}
+
 /** A qué ranura corresponde un documento: por el requisito del catálogo o por su categoría (el nombre de la ranura). */
 export function ranuraDeDocumento(doc: { categoria: string | null; requisito: { codigoFormato: string | null; nombre: string } | null }): Ranura | undefined {
   if (doc.requisito) {
     const { codigoFormato, nombre } = doc.requisito;
-    const porRequisito = RANURAS_SOLICITUD.find(
-      (r) =>
-        (r.requisitoCatalogo?.codigoFormato && codigoFormato?.includes(r.requisitoCatalogo.codigoFormato)) ||
-        (r.requisitoCatalogo?.nombre && r.requisitoCatalogo.nombre === nombre)
-    );
+    const porRequisito = RANURAS_SOLICITUD.find((r) => {
+      const c = requisitoCatalogoDe(r);
+      return Boolean((c.codigoFormato && codigoFormato?.includes(c.codigoFormato)) || (c.nombre && c.nombre === nombre));
+    });
     if (porRequisito) return porRequisito;
   }
   return RANURAS_SOLICITUD.find((r) => r.nombre === doc.categoria);

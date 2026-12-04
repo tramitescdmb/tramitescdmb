@@ -1,5 +1,5 @@
 import "../src/lib/cargar-env";
-import { type ModalidadSeleccion, type EtapaContratacion, type Prisma } from "@/generated/prisma/client";
+import { type ModalidadSeleccion, type EtapaContratacion, type CausalContratacionDirecta, type Prisma } from "@/generated/prisma/client";
 import { crearPrismaClient } from "../src/lib/db";
 import requisitosJson from "../data/contratacion/requisitos.json";
 
@@ -16,6 +16,7 @@ type RequisitoJson = {
   notaOrigenExterno?: string;
   fuente: string;
   aplicaTipoContrato?: "TODOS" | "SOLO_OBRA" | "EXCEPTO_OBRA";
+  causalContratacionDirecta?: CausalContratacionDirecta;
 };
 
 const requisitos = requisitosJson as RequisitoJson[];

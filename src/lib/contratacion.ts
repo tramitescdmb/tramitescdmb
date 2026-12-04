@@ -136,12 +136,22 @@ export function identidadFirmante(u: {
 }
 
 export const obtenerRequisitosDeEtapa = unstable_cache(
-  async (modalidad: ModalidadSeleccion, etapa: EtapaContratacion, tipoContrato: TipoContratoEstatal = "PRESTACION_SERVICIOS", terminadoAnticipadamente = false) => {
+  async (
+    modalidad: ModalidadSeleccion,
+    etapa: EtapaContratacion,
+    tipoContrato: TipoContratoEstatal = "PRESTACION_SERVICIOS",
+    terminadoAnticipadamente = false,
+    // Los requisitos marcados para una causal de contratación directa (p. ej. los del A-BS-FO80 en CD-CPS) solo se piden en ella.
+    causal: CausalContratacionDirecta | null = null
+  ) => {
     const requisitos = await db.requisitoDocumentoContratacion.findMany({
       where: {
         etapa,
         activo: true,
-        OR: [{ modalidadSeleccion: null }, { modalidadSeleccion: modalidad }],
+        AND: [
+          { OR: [{ modalidadSeleccion: null }, { modalidadSeleccion: modalidad }] },
+          { OR: [{ causalContratacionDirecta: null }, ...(causal ? [{ causalContratacionDirecta: causal }] : [])] },
+        ],
         aplicaTipoContrato: { in: tipoContrato === "OBRA" ? ["TODOS", "SOLO_OBRA"] : ["TODOS", "EXCEPTO_OBRA"] },
       },
       orderBy: [{ obligatorio: "desc" }, { orden: "asc" }],
@@ -151,7 +161,7 @@ export const obtenerRequisitosDeEtapa = unstable_cache(
       .map((r) => (r.codigoFormato?.includes(CODIGO_ACTA_LIQUIDACION) ? { ...r, obligatorio: false } : r))
       .sort((a, b) => Number(b.obligatorio) - Number(a.obligatorio) || a.orden - b.orden);
   },
-  ["requisitos-de-etapa-v6"],
+  ["requisitos-de-etapa-v7"],
   { tags: [TAG_CATALOGO_REQUISITOS] }
 );
 
@@ -310,6 +320,7 @@ export async function actualizarRequisitoCatalogo(
     gestionadoEnSecop: boolean;
     activo: boolean;
     aplicaTipoContrato: "TODOS" | "SOLO_OBRA" | "EXCEPTO_OBRA";
+    causalContratacionDirecta: CausalContratacionDirecta | null;
   }>
 ) {
   return db.requisitoDocumentoContratacion.update({
@@ -922,7 +933,7 @@ export class FaltanRequisitosError extends Error {
 export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: string, comentario?: string | null, etapaEsperada?: string) {
   const expediente = await db.expedienteContractual.findUnique({
     where: { id: expedienteId },
-    select: { etapaActual: true, cerrado: true, eliminado: true, modalidadSeleccion: true, tipoContrato: true, terminadoAnticipadamente: true, contratistaId: true, subserieId: true },
+    select: { etapaActual: true, cerrado: true, eliminado: true, modalidadSeleccion: true, causalContratacionDirecta: true, tipoContrato: true, terminadoAnticipadamente: true, contratistaId: true, subserieId: true },
   });
   if (!expediente || expediente.eliminado) throw new Error("El expediente no existe.");
   if (expediente.cerrado) throw new Error("Este expediente ya está cerrado.");
@@ -972,7 +983,13 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
     },
   });
   {
-    const requisitos = await obtenerRequisitosDeEtapa(expediente.modalidadSeleccion, expediente.etapaActual, expediente.tipoContrato, expediente.terminadoAnticipadamente);
+    const requisitos = await obtenerRequisitosDeEtapa(
+      expediente.modalidadSeleccion,
+      expediente.etapaActual,
+      expediente.tipoContrato,
+      expediente.terminadoAnticipadamente,
+      expediente.causalContratacionDirecta
+    );
     const faltantes = requisitosObligatoriosFaltantes(cruzarChecklist(requisitos, documentosEtapa));
     if (faltantes.length > 0) throw new FaltanRequisitosError(faltantes);
   }
