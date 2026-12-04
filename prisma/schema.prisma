@@ -435,6 +435,40 @@ model SincaEtapa {
   cargadoEn    DateTime  @default(now())
 }
 
+/// Solicitudes de SINCA en estado «Estudio» (metadatos de solo consulta, antes de importar un trámite al SIC).
+/// Se reemplaza completa con `npm run sinca:estudio`; etapa y fecha se copian de SincaEtapa al cargar.
+model SincaSolicitudEstudio {
+  nroSolicitud        Int       @id
+  fechaRecibido       DateTime?
+  tipoSolicitud       String?
+  tipoSolicitudCodigo String?
+  tipoSolicitudNombre String?
+  indTipoSolicitud    String?
+  origen              String?
+  nroOrigen           String?
+  expediente          String?
+  proyecto            String    @db.Text
+  tipoProyecto        String?
+  departamento        String?
+  municipio           String?
+  vereda              String?
+  barrio              String?
+  representanteLegal  String?
+  idRepresentante     String?
+  cantidadInteresados Int       @default(0)
+  lat                 Float?
+  lon                 Float?
+  ultimaEtapa         String?
+  fechaUltimaEtapa    DateTime?
+  /// Fecha de la última etapa o, si no tiene, la de recibido. Define la categoría (en gestión < 2 años).
+  ultimoMovimiento    DateTime?
+  cargadoEn           DateTime  @default(now())
+
+  @@index([tipoSolicitudCodigo])
+  @@index([municipio])
+  @@index([ultimoMovimiento])
+}
+
 model SincaSincronizacion {
   id           String    @id @default(cuid())
   iniciadoEn   DateTime  @default(now())
