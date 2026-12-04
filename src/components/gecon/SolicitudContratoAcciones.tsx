@@ -133,7 +133,7 @@ export function CargarDocumentoSolicitud({
 }: {
   expedienteId: string;
   ranura: string;
-  /** Solo para el RT: quién lo firma. */
+  /** Solo para lo que firma el jefe (RT y FO86): quién lo firma. */
   jefes?: { id: string; nombre: string }[];
   dependenciaQueAprueba?: string | null;
   /** «Cargar nueva versión» u «Otro archivo» cuando la casilla ya tiene documento. */
@@ -150,7 +150,7 @@ export function CargarDocumentoSolicitud({
     if (!original) return;
     setError(null);
     try {
-      if (pideFirmante && !firmanteId) throw new Error("Elija primero el jefe que firma el RT.");
+      if (pideFirmante && !firmanteId) throw new Error("Elija primero el jefe que firma el documento.");
       if (!extensionPermitida(original.name)) throw new Error(mensajeTipoNoPermitido(original.name));
       setSubiendo(`Comprimiendo "${original.name}"…`);
       const archivo = await comprimirParaContratacion(original);
@@ -179,7 +179,7 @@ export function CargarDocumentoSolicitud({
   if (pideFirmante && jefes!.length === 0) {
     return (
       <p className="text-xs text-amber-700">
-        Nadie tiene el rol Jefe de dependencia en {dependenciaQueAprueba ?? "la dependencia que aprueba"}: pida que lo asignen antes de cargar el RT.
+        Nadie tiene el rol Jefe de dependencia en {dependenciaQueAprueba ?? "la dependencia que aprueba"}: pida que lo asignen antes de cargar este documento.
       </p>
     );
   }

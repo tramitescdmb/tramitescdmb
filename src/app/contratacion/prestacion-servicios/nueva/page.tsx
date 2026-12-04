@@ -31,8 +31,9 @@ export default async function NuevaSolicitudContratoPage() {
         <FormularioSolicitudContrato dependencia={dependencia?.nombre ?? "—"} />
       </Panel>
       <p className="text-xs text-stone-500">
-        Después de crearla carga el RT (A-BS-FO85), que firma el jefe, y los documentos del oferente. Talento Humano carga el A-BS-FO86 y, si es un
-        proyecto de inversión, el Banco de Programas y Proyectos carga su certificación. Cuando no falte nada, la radica a la Oficina de Contratación.
+        Después de crearla carga el RT (A-BS-FO85) y la solicitud de personal idóneo (A-BS-FO86), que firma el jefe, y los documentos del oferente.
+        Talento Humano carga la certificación de personal y, si es un proyecto de inversión, el Banco de Programas y Proyectos carga su certificación.
+        Cuando no falte nada, la radica a la Oficina de Contratación.
       </p>
     </section>
   );
