@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
-import type { AccionVencimientoPaso, AsignacionPaso, TipoPasoFlujo } from "@/generated/prisma/client";
+import type { AccionVencimientoPaso, AsignacionPaso, CausalContratacionDirecta, TipoPasoFlujo } from "@/generated/prisma/client";
+import { esCausalContratacionDirecta } from "@/lib/compatibilidad-modalidad";
 
 const ACCIONES_VENCIMIENTO: AccionVencimientoPaso[] = ["NINGUNA", "AVISAR", "AVANZAR"];
 const PESTANA_DE_ACCION: Record<string, string> = {
@@ -85,6 +86,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           descripcion: String(form.get("descripcion") || ""),
           ...aplicaAFormulario(String(form.get("aplicaA") || ""), modulo),
           inicioAutomatico: form.get("inicioAutomatico") === "on",
+          ...(modulo === "GECON" && form.has("causalContratacionDirecta")
+            ? { causalContratacionDirecta: esCausalContratacionDirecta(form.get("causalContratacionDirecta")) ? (form.get("causalContratacionDirecta") as CausalContratacionDirecta) : null }
+            : {}),
         });
         detalle.searchParams.set("ok", "Flujo actualizado.");
         return NextResponse.redirect(detalle, { status: 303 });

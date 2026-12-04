@@ -25,6 +25,9 @@ import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { db } from "@/lib/db";
 import { Field, SectionHelp } from "@/components/Field";
 import { AyudaCampo } from "@/components/Field";
+import { claveRolGecon, etiquetaCargoClave, rolGeconDeClave, ROLES_GECON_RESPONSABLES } from "@/lib/flujos-roles-gecon";
+import { ETIQUETA_ROL_CONTRATACION } from "@/lib/contratacion-etiquetas";
+import { CAUSALES_CONTRATACION_DIRECTA } from "@/lib/compatibilidad-modalidad";
 
 const inputCls = "w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500";
 const th = "px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-stone-500";
@@ -97,7 +100,7 @@ export async function EditorFlujo({ id, modulo, ok, error, pestana }: { id: stri
               <p className="mt-1 text-xs text-stone-500">
                 {etiquetaAsignacion(paso.asignacion, modulo)}
                 {paso.asignacion === "DEPENDENCIA_FIJA" && paso.dependencia ? ` — ${paso.dependencia.nombre}` : ""}
-                {paso.asignacion === "CARGO" && paso.cargoClave ? ` — ${paso.cargoClave}` : ""}
+                {paso.asignacion === "CARGO" && paso.cargoClave ? ` — ${etiquetaCargoClave(paso.cargoClave)}` : ""}
                 {paso.slaDiasHabiles ? ` · término ${dias(paso.slaDiasHabiles)}` : ""}
                 {paso.slaDiasHabiles && paso.tipo !== "FIN"
                   ? paso.alVencer === "AVANZAR" && paso.salidaVencimiento
@@ -216,15 +219,43 @@ export async function EditorFlujo({ id, modulo, ok, error, pestana }: { id: stri
                   ))}
                 </select>
               </Field>
-              <Field label="Cargo" help="Solo si el responsable es «un cargo»: lo completa cualquier persona con ese cargo.">
+              <Field
+                label={modulo === "GECON" ? "Cargo o rol de GECON" : "Cargo"}
+                help={
+                  modulo === "GECON"
+                    ? "Solo si el responsable es «un cargo»: lo completa cualquier persona con ese cargo o, si elige un rol de GECON, cualquier usuario con ese rol en Contratación."
+                    : "Solo si el responsable es «un cargo»: lo completa cualquier persona con ese cargo."
+                }
+              >
                 <select name="cargoClave" defaultValue={paso.cargoClave ?? ""} className={inputCls}>
                   <option value="">—</option>
-                  {paso.cargoClave && !cargos.some((c) => c.nombre === paso.cargoClave) && <option value={paso.cargoClave}>{paso.cargoClave} (no está en el catálogo)</option>}
-                  {cargos.map((c) => (
-                    <option key={c.nombre} value={c.nombre}>
-                      {c.nombre}
-                    </option>
-                  ))}
+                  {paso.cargoClave && !rolGeconDeClave(paso.cargoClave) && !cargos.some((c) => c.nombre === paso.cargoClave) && (
+                    <option value={paso.cargoClave}>{paso.cargoClave} (no está en el catálogo)</option>
+                  )}
+                  {modulo === "GECON" ? (
+                    <>
+                      <optgroup label="Roles de GECON">
+                        {ROLES_GECON_RESPONSABLES.map((r) => (
+                          <option key={r} value={claveRolGecon(r)}>
+                            {ETIQUETA_ROL_CONTRATACION[r]}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Cargos">
+                        {cargos.map((c) => (
+                          <option key={c.nombre} value={c.nombre}>
+                            {c.nombre}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </>
+                  ) : (
+                    cargos.map((c) => (
+                      <option key={c.nombre} value={c.nombre}>
+                        {c.nombre}
+                      </option>
+                    ))
+                  )}
                 </select>
               </Field>
               <Field label="Término sugerido (días hábiles)">
@@ -309,6 +340,21 @@ export async function EditorFlujo({ id, modulo, ok, error, pestana }: { id: stri
           ) : (
             <input type="hidden" name="aplicaA" value={valorAplicaA(flujo)} />
           )}
+          {flujo.ambito === "CONTRATO" && (
+            <Field
+              label="Causal de contratación directa"
+              help="Si elige una, el inicio automático solo aplica a los expedientes de contratación directa con esa causal (p. ej. CD-CPS) y tiene prioridad sobre el flujo general. Vacío: aplica a los demás expedientes."
+            >
+              <select name="causalContratacionDirecta" className={inputCls} defaultValue={flujo.causalContratacionDirecta ?? ""}>
+                <option value="">Todas (flujo general)</option>
+                {CAUSALES_CONTRATACION_DIRECTA.map((c) => (
+                  <option key={c.valor} value={c.valor}>
+                    {c.codigo} — {c.etiqueta}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <div className="sm:col-span-3">
             <Field label="Descripción">
               <input name="descripcion" defaultValue={flujo.descripcion ?? ""} className={inputCls} />
@@ -319,7 +365,9 @@ export async function EditorFlujo({ id, modulo, ok, error, pestana }: { id: stri
             title={
               flujo.ambito === "COMUNICACION"
                 ? "Mientras esté activo, se aplica a cada comunicación nueva del tipo indicado en «Aplica a». Solo un flujo automático activo por tipo."
-                : "Mientras esté activo, se aplica a cada expediente nuevo del módulo. Solo un flujo automático activo por módulo."
+                : flujo.ambito === "CONTRATO"
+                  ? "Mientras esté activo, se aplica a cada expediente contractual nuevo (o solo a los de la causal elegida). Solo un flujo automático activo por causal y uno general."
+                  : "Mientras esté activo, se aplica a cada expediente nuevo del módulo. Solo un flujo automático activo por módulo."
             }
           >
             <input type="checkbox" name="inicioAutomatico" defaultChecked={flujo.inicioAutomatico} className="mt-0.5 rounded border-stone-300" />

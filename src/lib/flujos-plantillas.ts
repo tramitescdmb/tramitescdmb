@@ -1,4 +1,4 @@
-import type { AmbitoFlujo, TipoComunicacion } from "@/generated/prisma/client";
+import type { AmbitoFlujo, CausalContratacionDirecta, TipoComunicacion } from "@/generated/prisma/client";
 
 export type TipoPasoPlantilla = "TAREA" | "REVISION" | "DECISION" | "FIRMA" | "FIN";
 export type AsignacionPlantilla =
@@ -28,6 +28,8 @@ export type PlantillaFlujo = {
   descripcion: string;
   aplicaA: TipoComunicacion | null;
   ambito?: AmbitoFlujo;
+  /** GECON: el inicio automático solo aplica a expedientes de contratación directa con esta causal. */
+  causalContratacionDirecta?: CausalContratacionDirecta;
   pasos: PasoPlantilla[];
 };
 
@@ -612,6 +614,184 @@ export const PLANTILLAS_FLUJO: PlantillaFlujo[] = [
         transiciones: [{ etiqueta: "Ejecución iniciada", hacia: "cierre" }],
       },
       { clave: "cierre", nombre: "Contrato en ejecución", tipo: "FIN", asignacion: "PERSONAL_ASIGNADO" },
+    ],
+  },
+  {
+    nombre: "Contratación directa CD-CPS (A-BS-PR29)",
+    descripcion:
+      "Tareas del A-BS-PR29 desde que la Oficina de Contratación acepta la solicitud hasta la legalización: PAA y CDP, análisis del sector y estudios previos, invitación en SECOP II, idoneidad y anexo al contrato, número y fecha, contrato electrónico, memorando, RP, garantías y envío a la dependencia.",
+    aplicaA: null,
+    ambito: "CONTRATO",
+    causalContratacionDirecta: "SERVICIOS_PROFESIONALES_APOYO",
+    pasos: [
+      {
+        clave: "solicitud_paa_cdp",
+        nombre: "Solicitar certificado del PAA y CDP",
+        tipo: "TAREA",
+        asignacion: "PERSONAL_ASIGNADO",
+        slaDiasHabiles: 1,
+        instrucciones:
+          "Profesional líder: solicite por el SIC el certificado de existencia del servicio en el Plan Anual de Adquisiciones y luego el Certificado de Disponibilidad Presupuestal (A-BS-PR29, act. 6).",
+        transiciones: [{ etiqueta: "Solicitudes enviadas", hacia: "paa" }],
+      },
+      {
+        clave: "paa",
+        nombre: "Certificar existencia en el PAA",
+        tipo: "DECISION",
+        asignacion: "CARGO",
+        cargoClave: "GECON:JEFE_CONTRATACION",
+        slaDiasHabiles: 1,
+        instrucciones:
+          "Certifique que el servicio está en el Plan Anual de Adquisiciones (A-BS-FO10) y cárguelo al expediente. Si no está, adelante la modificación del PAA y luego expida el certificado. Si la Dirección no avala la contratación, rechace el requerimiento e informe a la dependencia que elaboró el R.T. (act. 7 y 8).",
+        transiciones: [
+          { etiqueta: "Certificado del PAA expedido", hacia: "cdp" },
+          { etiqueta: "Rechazar: la Dirección no avala la contratación", hacia: "rechazado" },
+        ],
+      },
+      {
+        clave: "cdp",
+        nombre: "Expedir el CDP",
+        tipo: "DECISION",
+        asignacion: "CARGO",
+        cargoClave: "GECON:PRESUPUESTO",
+        slaDiasHabiles: 1,
+        instrucciones:
+          "Si hay disponibilidad, expida el Certificado de Disponibilidad Presupuestal y cárguelo al expediente. Si no la hay, devuelva el requerimiento con la certificación de no existencia de disponibilidad: se rechaza y se informa a la dependencia de origen (act. 9).",
+        transiciones: [
+          { etiqueta: "CDP expedido", hacia: "sector" },
+          { etiqueta: "Rechazar: no hay disponibilidad presupuestal", hacia: "rechazado" },
+        ],
+      },
+      {
+        clave: "sector",
+        nombre: "Elaborar el análisis del sector y de riesgos",
+        tipo: "TAREA",
+        asignacion: "PERSONAL_ASIGNADO",
+        slaDiasHabiles: 1,
+        instrucciones:
+          "El profesional líder entrega el expediente a quien asesora la parte financiera (asígnelo al expediente), que proyecta el análisis del sector económico con el análisis de riesgos (A-BS-FO76, act. 10).",
+        transiciones: [{ etiqueta: "Análisis del sector listo", hacia: "estudios" }],
+      },
+      {
+        clave: "estudios",
+        nombre: "Elaborar estudio previo y anexo a la invitación",
+        tipo: "TAREA",
+        asignacion: "PERSONAL_ASIGNADO",
+        slaDiasHabiles: 1,
+        instrucciones:
+          "Profesional líder: con base en el R.T., proyecte el estudio previo (A-BS-FO75) y el anexo complementario a la invitación (A-BS-FO109). Envíelos con el análisis del sector al Jefe de la Oficina de Contratación (act. 11).",
+        transiciones: [{ etiqueta: "Enviar a revisión del Jefe", hacia: "revision_estudios" }],
+      },
+      {
+        clave: "revision_estudios",
+        nombre: "Revisar y aprobar análisis del sector, estudio previo y anexo",
+        tipo: "REVISION",
+        asignacion: "CARGO",
+        cargoClave: "GECON:JEFE_CONTRATACION",
+        slaDiasHabiles: 1,
+        instrucciones:
+          "Si los documentos están ajustados a derecho y son razonables, apruébelos. Si no, devuélvalos al profesional líder indicando los aspectos de inconformidad; tiene 1 día hábil para corregir (act. 12).",
+        transiciones: [
+          { etiqueta: "Aprobar", hacia: "secop_invitacion" },
+          { etiqueta: "Devolver para corregir", hacia: "estudios" },
+        ],
+      },
+      {
+        clave: "secop_invitacion",
+        nombre: "Crear el proceso y publicar la invitación en SECOP II",
+        tipo: "TAREA",
+        asignacion: "PERSONAL_ASIGNADO",
+        instrucciones:
+          "Cree el proceso en SECOP II, edite la invitación (información general, configuración, cuestionario, documentos del proceso y de la oferta) adjuntando R.T., certificado del PAA, CDP, certificaciones de Talento Humano y del registro del proyecto, análisis del sector, estudio previo y anexo a la invitación, y publíquela. Si hay flujo de aprobación en SECOP II, espere la autorización antes de publicar (act. 13 y 14).",
+        transiciones: [{ etiqueta: "Invitación publicada", hacia: "idoneidad" }],
+      },
+      {
+        clave: "idoneidad",
+        nombre: "Evaluar idoneidad y proyectar el anexo al contrato",
+        tipo: "TAREA",
+        asignacion: "PERSONAL_ASIGNADO",
+        instrucciones:
+          "Recibida la propuesta con los soportes de la hoja de vida, evalúe la idoneidad del futuro contratista y proyecte el acta de evaluación de idoneidad. Elabore también el anexo complementario al contrato (A-BS-FO100). Plazo según el cronograma de SECOP II (act. 15 a 17).",
+        transiciones: [{ etiqueta: "Enviar a revisión del Jefe", hacia: "revision_acta" }],
+      },
+      {
+        clave: "revision_acta",
+        nombre: "Revisar acta de idoneidad y anexo al contrato",
+        tipo: "REVISION",
+        asignacion: "CARGO",
+        cargoClave: "GECON:JEFE_CONTRATACION",
+        instrucciones:
+          "Revise el proyecto de acta de idoneidad y el anexo complementario al contrato electrónico. Si los aprueba, ordene colocar el número y la fecha del contrato (act. 18).",
+        transiciones: [
+          { etiqueta: "Aprobar y ordenar numerar", hacia: "numero" },
+          { etiqueta: "Devolver para corregir", hacia: "idoneidad" },
+        ],
+      },
+      {
+        clave: "numero",
+        nombre: "Asignar número y fecha del contrato",
+        tipo: "TAREA",
+        asignacion: "CARGO",
+        cargoClave: "GECON:SERVIDOR_DESIGNADO",
+        slaDiasHabiles: 1,
+        instrucciones:
+          "El mismo día de la aprobación: coloque el número y la fecha del contrato en el anexo complementario (A-BS-FO100), regístrelos en «Editar datos generales» del expediente y haga la anotación en el registro de la Oficina de Contratación (act. 19).",
+        transiciones: [{ etiqueta: "Contrato numerado", hacia: "contrato_secop" }],
+      },
+      {
+        clave: "contrato_secop",
+        nombre: "Contrato electrónico en SECOP II",
+        tipo: "DECISION",
+        asignacion: "PERSONAL_ASIGNADO",
+        instrucciones:
+          "Finalice la etapa de planeación, cree y edite el contrato electrónico en la fecha del contrato y cargue el anexo complementario, la propuesta y el acta de idoneidad. El contratista debe aceptarlo en esa misma fecha; luego lo aprueba la Dirección General o el servidor delegado y queda perfeccionado. Si el contratista lo rechaza, evalúe las razones y haga los ajustes (act. 20 a 22).",
+        transiciones: [
+          { etiqueta: "Contrato aceptado y aprobado", hacia: "memorando" },
+          { etiqueta: "Rechazado por el contratista: ajustar", hacia: "idoneidad" },
+        ],
+      },
+      {
+        clave: "memorando",
+        nombre: "Generar el memorando",
+        tipo: "TAREA",
+        asignacion: "CARGO",
+        cargoClave: "GECON:SERVIDOR_DESIGNADO",
+        slaDiasHabiles: 1,
+        instrucciones: "Ingrese la información requerida en el SIC para generar el memorando del contrato (act. 23).",
+        transiciones: [{ etiqueta: "Memorando generado", hacia: "rp" }],
+      },
+      {
+        clave: "rp",
+        nombre: "Expedir el registro presupuestal",
+        tipo: "TAREA",
+        asignacion: "CARGO",
+        cargoClave: "GECON:PRESUPUESTO",
+        slaDiasHabiles: 1,
+        instrucciones: "Expida el registro presupuestal del contrato aprobado y cárguelo al expediente; debe remitirse al día hábil siguiente a la solicitud (act. 24).",
+        transiciones: [{ etiqueta: "RP expedido", hacia: "garantias" }],
+      },
+      {
+        clave: "garantias",
+        nombre: "Aprobar garantías",
+        tipo: "TAREA",
+        asignacion: "CARGO",
+        cargoClave: "GECON:SERVIDOR_DESIGNADO",
+        instrucciones:
+          "Cuando el contratista cargue en SECOP II las garantías y los documentos de legalización (según el cronograma), apruebe la garantía electrónicamente y elabore el acta de aprobación de garantías (A-BS-FO62). Si el contrato no exige garantía, déjelo anotado (act. 25 y 26).",
+        transiciones: [{ etiqueta: "Garantías aprobadas o no aplican", hacia: "envio" }],
+      },
+      {
+        clave: "envio",
+        nombre: "Enviar documentos a la dependencia",
+        tipo: "TAREA",
+        asignacion: "CARGO",
+        cargoClave: "GECON:JEFE_CONTRATACION",
+        slaDiasHabiles: 1,
+        instrucciones: "Cumplidos los requisitos de legalización, remita por correo los documentos pertinentes a la dependencia que elaboró el R.T. para que dé inicio al contrato (act. 27).",
+        transiciones: [{ etiqueta: "Documentos enviados", hacia: "legalizado" }],
+      },
+      { clave: "legalizado", nombre: "Contrato legalizado", tipo: "FIN", asignacion: "PERSONAL_ASIGNADO" },
+      { clave: "rechazado", nombre: "Requerimiento rechazado", tipo: "FIN", asignacion: "PERSONAL_ASIGNADO" },
     ],
   },
   {

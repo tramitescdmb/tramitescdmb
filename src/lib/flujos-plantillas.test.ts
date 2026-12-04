@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { PLANTILLAS_FLUJO, posicionesPlantilla, validarEstructuraFlujo, type PlantillaFlujo } from "./flujos-plantillas";
 import { CARGOS_CDMB } from "./cargos";
 import { moduloDeAmbito, TIPOS_PASO_DE_MODULO } from "./flujos-modulos";
+import { rolGeconDeClave } from "./flujos-roles-gecon";
 
 function comoEstructura(p: PlantillaFlujo) {
   const idPorClave = new Map(p.pasos.map((paso, i) => [paso.clave, `id-${i}`]));
@@ -24,7 +25,10 @@ describe("plantillas por módulo", () => {
     for (const p of PLANTILLAS_FLUJO) {
       const modulo = moduloDeAmbito(p.ambito ?? "COMUNICACION");
       for (const paso of p.pasos) {
-        if (paso.cargoClave) expect(cargos.has(paso.cargoClave), `${p.nombre} › ${paso.nombre}: ${paso.cargoClave}`).toBe(true);
+        if (paso.cargoClave) {
+          const valido = cargos.has(paso.cargoClave) || (modulo === "GECON" && rolGeconDeClave(paso.cargoClave) !== null);
+          expect(valido, `${p.nombre} › ${paso.nombre}: ${paso.cargoClave}`).toBe(true);
+        }
         expect(TIPOS_PASO_DE_MODULO[modulo], `${p.nombre} › ${paso.nombre}`).toContain(paso.tipo);
         if (paso.asignacion === "DEPENDENCIA_FIJA") expect(paso.dependencia, `${p.nombre} › ${paso.nombre}`).toBeTruthy();
       }
@@ -86,5 +90,33 @@ describe("validarEstructuraFlujo", () => {
 
   it("un flujo vacío se reporta", () => {
     expect(validarEstructuraFlujo([])).toEqual([{ mensaje: "El flujo no tiene pasos." }]);
+  });
+});
+
+describe("plantilla CD-CPS (A-BS-PR29)", () => {
+  const pr29 = PLANTILLAS_FLUJO.find((p) => p.nombre === "Contratación directa CD-CPS (A-BS-PR29)")!;
+
+  it("aplica solo a la causal de prestación de servicios y arranca con el profesional líder", () => {
+    expect(pr29.ambito).toBe("CONTRATO");
+    expect(pr29.causalContratacionDirecta).toBe("SERVICIOS_PROFESIONALES_APOYO");
+    expect(pr29.pasos[0]!.asignacion).toBe("PERSONAL_ASIGNADO");
+  });
+
+  it("asigna por rol de GECON los pasos del Jefe, Presupuesto y el servidor designado", () => {
+    const rol = (clave: string) => rolGeconDeClave(pr29.pasos.find((p) => p.clave === clave)!.cargoClave);
+    expect(rol("paa")).toBe("JEFE_CONTRATACION");
+    expect(rol("cdp")).toBe("PRESUPUESTO");
+    expect(rol("revision_estudios")).toBe("JEFE_CONTRATACION");
+    expect(rol("revision_acta")).toBe("JEFE_CONTRATACION");
+    expect(rol("numero")).toBe("SERVIDOR_DESIGNADO");
+    expect(rol("rp")).toBe("PRESUPUESTO");
+    expect(rol("envio")).toBe("JEFE_CONTRATACION");
+  });
+
+  it("el PAA y el CDP pueden terminar en rechazo; lo demás llega a la legalización", () => {
+    const hacia = (clave: string) => pr29.pasos.find((p) => p.clave === clave)!.transiciones!.map((t) => t.hacia);
+    expect(hacia("paa")).toContain("rechazado");
+    expect(hacia("cdp")).toContain("rechazado");
+    expect(hacia("envio")).toEqual(["legalizado"]);
   });
 });
