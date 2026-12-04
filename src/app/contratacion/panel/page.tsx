@@ -12,7 +12,7 @@ import { hrefLista } from "@/lib/tableros";
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA } from "@/lib/contratacion-etiquetas";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo } from "lucide-react";
+import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo, ClipboardList } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas } from "@/lib/permisos";
 import { agruparPorExpediente, obtenerTrabajoPendienteContratacion, requisitosPorCargarPropios, type DocumentoPorGestionar, type InformePorRadicar } from "@/lib/contratacion-panel";
 import { identificacionContrato } from "@/lib/codigo-proceso";
@@ -21,6 +21,8 @@ import { usuarioFlujo } from "@/lib/flujos";
 import { EnlaceTablero, FilaTablero, Indicador, ListaTablero, TarjetaTablero, VacioTablero } from "@/components/tablero";
 import { rotuloCalidadFirma } from "@/lib/calidad-firma";
 import { textoEsperaA, textoRecordatorio } from "@/components/EsperaTurnoFirma";
+import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
+import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
 
 const COLOR_ETAPA: Record<string, string> = { PRECONTRACTUAL: "#2a78d6", CONTRACTUAL: "#d16f00", POSTCONTRACTUAL: "#4a3aa7" };
 
@@ -105,13 +107,15 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
   const conVigencia = usaSelectorDeVigencia(permisos) ? vigencia ?? "todas" : null;
   const conCargo = permisos.asignadoExpedientes.size + permisos.supervisaExpedientes.size > 0;
   // «Mis contratos» y el seguimiento estaban en el inicio del SIC; GECON es aparte y los muestra aquí.
-  const [p, g, anios, porCargar, misContratos, seguimiento] = await Promise.all([
+  // Las solicitudes de prestación de servicios que esperan a esta persona (el inicio del SIC no muestra GECON).
+  const [p, g, anios, porCargar, misContratos, seguimiento, solicitudes] = await Promise.all([
     obtenerTrabajoPendienteContratacion(session.userId, permisos, gestiona),
     tableroGecon(construirWhereExpedienteContractual({ vigencia }, permisos)),
     conVigencia ? aniosDeExpedientes(construirWhereExpedienteContractual({}, permisos)) : Promise.resolve(null),
     conCargo ? requisitosPorCargarPropios(permisos) : Promise.resolve([]),
     obtenerContratosLanding(session.userId, permisos),
     veSeguimientoContratos(permisos) ? obtenerSeguimientoContratos(permisos) : Promise.resolve(null),
+    participaEnSolicitudes(permisos) ? contarPendientesSolicitudes(permisos) : Promise.resolve(null),
   ]);
   const esperando = p.firmas.total - p.firmas.listos;
   const totalPorCargar = porCargar.reduce((n, r) => n + r.requisitos.length, 0);
@@ -126,6 +130,7 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
       }
     >
       <RejillaIndicadores>
+        {solicitudes !== null && <Indicador icon={ClipboardList} valor={solicitudes} etiqueta="Solicitudes por atender" tono="ambar" href="/contratacion/prestacion-servicios" />}
         <Indicador icon={PenLine} valor={p.firmas.listos} etiqueta="Por firmar ahora" tono="rojo" href="/contratacion/buzon" />
         <Indicador icon={Hourglass} valor={esperando} etiqueta="Esperando turno" tono="ambar" href="/contratacion/buzon" />
         {p.sinFirmante.aplica && <Indicador icon={UserPlus} valor={p.sinFirmante.total} etiqueta="Sin firmante" tono="acento" href="#sin-firmante" />}

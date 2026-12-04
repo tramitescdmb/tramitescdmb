@@ -132,12 +132,20 @@ describe("GECON · qué falta para radicar", () => {
   it("el RT cargado sin la firma del jefe no basta", () => {
     const sinFirma = todo.map((d) => (d.ranura === "rt" ? { ...d, firmas: 0, firmasPendientes: 1 } : d));
     expect(estadoRanura(r("rt"), sinFirma)).toBe("POR_FIRMAR");
-    expect(faltantesParaRadicar({ aplicaBancoProyectos: false }, sinFirma)[0]).toContain("falta la firma de el jefe");
+    expect(faltantesParaRadicar({ aplicaBancoProyectos: false }, sinFirma)[0]).toContain("falta la firma del jefe");
   });
 
   it("una firma hecha con otra pendiente tampoco basta", () => {
     const aMedias = todo.map((d) => (d.ranura === "rt" ? { ...d, firmas: 1, firmasPendientes: 1 } : d));
     expect(estadoRanura(r("rt"), aMedias)).toBe("POR_FIRMAR");
+  });
+
+  it("en el RT cuenta la última versión cargada", () => {
+    const rtFirmado = todo.find((d) => d.ranura === "rt")!;
+    const nuevaSinFirma = [...todo, { ...rtFirmado, firmas: 0, firmasPendientes: 1 }];
+    expect(estadoRanura(r("rt"), nuevaSinFirma)).toBe("POR_FIRMAR");
+    const nuevaFirmada = [...nuevaSinFirma, { ...rtFirmado }];
+    expect(estadoRanura(r("rt"), nuevaFirmada)).toBe("LISTO");
   });
 
   it("lo que Contratación rechazó no cuenta", () => {
@@ -164,9 +172,13 @@ describe("GECON · solicitud: quién ve y quién hace qué", () => {
     expect(vistaDeSolicitud(CONSULTA, sol())).toBeNull();
   });
 
-  it("el Servidor designado solo la ve cuando está radicada", () => {
+  it("el Servidor designado la ve radicada y, en consulta, devuelta; no en preparación", () => {
     expect(vistaDeSolicitud(SERVIDOR, sol("BORRADOR"))).toBeNull();
     expect(vistaDeSolicitud(SERVIDOR, sol("RADICADA"))).toBe("COMPLETA");
+    expect(vistaDeSolicitud(SERVIDOR, sol("DEVUELTA"))).toBe("COMPLETA");
+    expect(puedeRecibirSolicitud(SERVIDOR, sol("DEVUELTA"))).toBe(false);
+    expect(puedeGestionarSolicitud(SERVIDOR, sol("DEVUELTA"))).toBe(false);
+    expect(puedeCargarEnRanura(SERVIDOR, sol("DEVUELTA"), r("rut"))).toBe(false);
   });
 
   it("Talento Humano y Banco de Proyectos la ven a medias: el RT y lo suyo, no los documentos del oferente", () => {

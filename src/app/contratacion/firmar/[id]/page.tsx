@@ -30,7 +30,7 @@ export default async function FirmarSolicitudPage({ params }: { params: Promise<
           nombre: true,
           mimeType: true,
           expedienteId: true,
-          expediente: { select: { numero: true } },
+          expediente: { select: { numero: true, esSolicitud: true } },
           firmas: { select: { id: true } },
           solicitudesFirma: { where: { rol: "VISTO_BUENO", estado: "COMPLETADA" }, select: { id: true } },
         },
@@ -42,6 +42,10 @@ export default async function FirmarSolicitudPage({ params }: { params: Promise<
   if (solicitud.rol === "LECTURA") redirect(`/contratacion/expedientes/${solicitud.documentoContrato.expedienteId}`);
 
   const doc = solicitud.documentoContrato;
+  // Lo que se firma desde una solicitud de prestación de servicios vuelve a la solicitud, no al buzón.
+  const volver = doc.expediente.esSolicitud
+    ? { href: `/contratacion/prestacion-servicios/${doc.expedienteId}`, texto: "Volver a la solicitud" }
+    : { href: "/contratacion/buzon", texto: "Volver al buzón" };
   const conSello = doc.mimeType === "application/pdf" && (doc.firmas.length > 0 || doc.solicitudesFirma.length > 0);
   const hermanas = await db.solicitudFirma.findMany({
     where: { documentoContratoId: solicitud.documentoContratoId! },
@@ -51,17 +55,17 @@ export default async function FirmarSolicitudPage({ params }: { params: Promise<
 
   return (
     <section className="mx-auto max-w-4xl space-y-4">
-      <Link href="/contratacion/buzon" className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-stone-700">
+      <Link href={volver.href} className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-stone-700">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-        Volver al buzón
+        {volver.texto}
       </Link>
 
       <TituloSeccion icon={FileCheck2}>{solicitud.rol === "FIRMA" ? `Firmar documento${rotuloCalidadFirma(solicitud.calidad) ? ` · ${rotuloCalidadFirma(solicitud.calidad)}` : ""}` : "Dar visto bueno"}</TituloSeccion>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="font-medium text-stone-800">{doc.nombre}</p>
-        <Link href={`/contratacion/expedientes/${doc.expedienteId}`} className="text-xs font-medium text-cdmb-700 hover:underline">
-          Expediente {doc.expediente.numero}
+        <Link href={doc.expediente.esSolicitud ? volver.href : `/contratacion/expedientes/${doc.expedienteId}`} className="text-xs font-medium text-cdmb-700 hover:underline">
+          {doc.expediente.esSolicitud ? "Solicitud" : "Expediente"} {doc.expediente.numero}
         </Link>
       </div>
 
@@ -82,7 +86,7 @@ export default async function FirmarSolicitudPage({ params }: { params: Promise<
           documentoUrl={`/api/contratacion-documentos/${doc.id}${conSello ? "/rotulado" : ""}`}
           documentoNombre={doc.nombre}
           documentoMimeType={doc.mimeType}
-          volverHref="/contratacion/buzon"
+          volverHref={volver.href}
         />
       )}
     </section>

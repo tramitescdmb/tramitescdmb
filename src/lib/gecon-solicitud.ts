@@ -142,10 +142,14 @@ function firmado(d: DocumentoDeRanura): boolean {
   return d.firmas > 0 && d.firmasPendientes === 0;
 }
 
+/**
+ * Estado de una casilla. `documentos` va en orden de carga: en las casillas con firma (RT, FO86) cuenta la última
+ * versión, porque un documento firmado no se puede quitar y la corrección se hace cargando una nueva.
+ */
 export function estadoRanura(ranura: Ranura, documentos: DocumentoDeRanura[]): EstadoRanura {
   const propios = documentos.filter((d) => d.ranura === ranura.clave && d.estadoValidacion !== "RECHAZADO");
   if (propios.length === 0) return ranura.obligatoria === "si-aplica" ? "OPCIONAL" : "FALTA";
-  if (ranura.firma && !propios.some(firmado)) return "POR_FIRMAR";
+  if (ranura.firma && !firmado(propios[propios.length - 1]!)) return "POR_FIRMAR";
   return "LISTO";
 }
 
@@ -155,7 +159,7 @@ export function faltantesParaRadicar(s: { aplicaBancoProyectos: boolean }, docum
   for (const r of ranurasQueAplican(s)) {
     const estado = estadoRanura(r, documentos);
     if (estado === "FALTA") faltan.push(`${r.nombre}: falta cargarlo (${RESPONSABLE[r.responsable]}).`);
-    else if (estado === "POR_FIRMAR") faltan.push(`${r.nombre}: falta la firma de ${r.firma === "JEFE" ? "el jefe" : RESPONSABLE[r.responsable]}.`);
+    else if (estado === "POR_FIRMAR") faltan.push(`${r.nombre}: falta la firma ${r.firma === "JEFE" ? "del jefe" : `de ${RESPONSABLE[r.responsable]}`}.`);
   }
   return faltan;
 }
@@ -206,7 +210,8 @@ export function puedeCrearSolicitudContrato(p: PermisosUsuario): boolean {
  */
 export function vistaDeSolicitud(p: PermisosUsuario, s: SolicitudParaPermisos): "COMPLETA" | "PARCIAL" | null {
   if (p.esAdmin || esUnidadGestoraDe(p, s.dependenciaId) || esJefeDe(p, s.dependenciaId)) return "COMPLETA";
-  if (s.estado === "RADICADA" && esServidorDesignado(p)) return "COMPLETA";
+  // El Servidor designado la recibe radicada y la sigue consultando mientras está devuelta (solo lectura).
+  if ((s.estado === "RADICADA" || s.estado === "DEVUELTA") && esServidorDesignado(p)) return "COMPLETA";
   if (s.estado === "ACEPTADA") return null;
   if (esTalentoHumano(p)) return "PARCIAL";
   if (esBancoProyectos(p) && s.aplicaBancoProyectos) return "PARCIAL";

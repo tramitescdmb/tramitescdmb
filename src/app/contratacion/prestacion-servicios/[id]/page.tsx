@@ -1,8 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, CircleDashed, Clock, FileSignature, History, PenLine, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDashed, Clock, FileSignature, History, Lock, PenLine, XCircle } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
-import { AccesoRestringido } from "@/components/AccesoRestringido";
 import { Panel, TituloSeccion } from "@/components/sgdea/ui";
 import { db } from "@/lib/db";
 import { formatearFechaHora } from "@/lib/fecha";
@@ -68,9 +67,7 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
   if (solicitud.estado === "ACEPTADA") redirect(`/contratacion/expedientes/${id}`);
   const sp = paraPermisos(solicitud);
   const vista = vistaDeSolicitud(permisos, sp);
-  if (!vista) {
-    return <AccesoRestringido titulo="Solicitud de prestación de servicios" volverHref="/contratacion/prestacion-servicios" volverLabel="Volver a Prestación de servicios" />;
-  }
+  if (!vista) return <SinAccesoSolicitud estado={ETIQUETA_ESTADO_SOLICITUD[solicitud.estado]} />;
 
   const ranuras = ranurasQueAplican(solicitud).filter((r) => vista === "COMPLETA" || ranuraVisibleEnParcial(permisos, r));
   const cargaRt = ranuras.some((r) => r.firma === "JEFE" && puedeCargarEnRanura(permisos, sp, r));
@@ -109,8 +106,15 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
             </p>
             {propios.length > 0 && (
               <ul className="mt-1.5 space-y-1">
-                {propios.map((d) => (
-                  <ArchivoSolicitud key={d.id} expedienteId={id} doc={d} usuarioId={session.userId} puedeQuitar={puedeQuitarDocumentoSolicitud(permisos, session.userId, sp, { subidoPorId: d.subidoPorId, firmas: d.firmas.length })} />
+                {propios.map((d, i) => (
+                  <ArchivoSolicitud
+                    key={d.id}
+                    expedienteId={id}
+                    doc={d}
+                    usuarioId={session.userId}
+                    puedeQuitar={puedeQuitarDocumentoSolicitud(permisos, session.userId, sp, { subidoPorId: d.subidoPorId, firmas: d.firmas.length })}
+                    versionAnterior={Boolean(r.firma) && i < propios.length - 1}
+                  />
                 ))}
               </ul>
             )}
@@ -123,7 +127,11 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
               ranura={r.clave}
               jefes={r.firma === "JEFE" ? (rt?.jefes ?? []) : undefined}
               dependenciaQueAprueba={r.firma === "JEFE" ? rt?.dependencia : undefined}
+              textoBoton={propios.length === 0 ? "Cargar archivo" : r.firma ? "Cargar nueva versión" : "Cargar otro archivo"}
             />
+            {propios.length > 0 && r.firma && (
+              <p className="mt-1 text-xs text-stone-500">La nueva versión se firma de nuevo; la anterior queda marcada como versión anterior.</p>
+            )}
           </div>
         )}
       </li>
@@ -290,15 +298,53 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
   );
 }
 
-function ArchivoSolicitud({ expedienteId, doc, usuarioId, puedeQuitar }: { expedienteId: string; doc: DocumentoSolicitud; usuarioId: string; puedeQuitar: boolean }) {
+function SinAccesoSolicitud({ estado }: { estado: string }) {
+  return (
+    <div className="mx-auto max-w-lg rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-soft">
+      <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-stone-400">
+        <Lock className="h-5 w-5" aria-hidden />
+      </span>
+      <h1 className="text-base font-semibold text-stone-900">Solicitud de prestación de servicios</h1>
+      <p className="mt-1 text-sm font-medium text-stone-700">No tiene acceso a esta solicitud en su estado actual: {estado.toLowerCase()}.</p>
+      <p className="mt-2 text-sm text-stone-500">
+        La ven la Unidad Gestora y el jefe de la dependencia; Talento Humano y el Banco de Proyectos mientras está en preparación; y la Oficina de
+        Contratación cuando está radicada o devuelta.
+      </p>
+      <Link href="/contratacion/prestacion-servicios" className="mt-5 inline-flex rounded-md border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50">
+        Volver a Prestación de servicios
+      </Link>
+    </div>
+  );
+}
+
+function ArchivoSolicitud({
+  expedienteId,
+  doc,
+  usuarioId,
+  puedeQuitar,
+  versionAnterior = false,
+}: {
+  expedienteId: string;
+  doc: DocumentoSolicitud;
+  usuarioId: string;
+  puedeQuitar: boolean;
+  /** En el RT y el FO86 cuenta la última versión cargada. */
+  versionAnterior?: boolean;
+}) {
   const pendienteMia = doc.solicitudesFirma.find((s) => s.estado === "PENDIENTE" && s.usuarioAsignadoId === usuarioId);
   const pendientes = doc.solicitudesFirma.filter((s) => s.estado === "PENDIENTE");
   const rechazadas = doc.solicitudesFirma.filter((s) => s.estado === "RECHAZADA");
   return (
     <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-      <a href={`/api/contratacion/solicitudes/${expedienteId}/documentos/${doc.id}`} target="_blank" rel="noreferrer" className="font-medium text-cdmb-700 hover:underline">
+      <a
+        href={`/api/contratacion/solicitudes/${expedienteId}/documentos/${doc.id}`}
+        target="_blank"
+        rel="noreferrer"
+        className={`font-medium hover:underline ${versionAnterior ? "text-stone-500" : "text-cdmb-700"}`}
+      >
         {doc.nombre}
       </a>
+      {versionAnterior && <span className="rounded bg-stone-100 px-1.5 py-0.5 text-stone-500">Versión anterior</span>}
       <span className="text-stone-400">
         {doc.subidoPor.nombre} · {formatearFechaHora(doc.createdAt)}
       </span>

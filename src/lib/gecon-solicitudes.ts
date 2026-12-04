@@ -21,6 +21,7 @@ import {
 import { subserieDeModalidad } from "@/lib/trd-clasificacion";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
 import { iniciarFlujoAutomaticoEnObjeto } from "@/lib/flujos";
+import { avisarSolicitudAceptada, avisarSolicitudDevuelta, avisarSolicitudRadicada } from "@/lib/gecon-solicitudes-avisos";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { deleteDocumento } from "@/lib/storage";
 import { dependenciasDeJefe, dependenciasDeUnidad, veContratosDeSuDependencia, veContratosDeSuUnidad, type PermisosUsuario } from "@/lib/permisos";
@@ -117,6 +118,16 @@ export type SolicitudCompleta = Prisma.SolicitudContratoGetPayload<{ select: typ
 
 export function paraPermisos(s: { estado: EstadoSolicitudContrato; aplicaBancoProyectos: boolean; expediente: { dependenciaSolicitanteId: string } }): SolicitudParaPermisos {
   return { estado: s.estado, aplicaBancoProyectos: s.aplicaBancoProyectos, dependenciaId: s.expediente.dependenciaSolicitanteId };
+}
+
+function datosAviso(s: SolicitudCompleta) {
+  return {
+    expedienteId: s.expedienteId,
+    numeroSolicitud: s.expediente.numero,
+    objeto: s.expediente.objeto,
+    dependencia: s.expediente.dependenciaSolicitante?.nombre ?? "",
+    creadaPorId: s.creadaPorId,
+  };
 }
 
 /** La solicitud de un expediente (el id de la solicitud en las rutas es el del expediente). */
@@ -382,6 +393,7 @@ export async function radicarSolicitud(expedienteId: string, permisos: PermisosU
     s.vecesDevuelta > 0 ? "Radicada de nuevo en la Oficina de Contratación, tras la devolución." : "Radicada en la Oficina de Contratación.",
     usuarioId
   );
+  avisarSolicitudRadicada({ ...datosAviso(s), vecesDevuelta: s.vecesDevuelta }, usuarioId);
 }
 
 export async function devolverSolicitud(expedienteId: string, motivo: string, permisos: PermisosUsuario, usuarioId: string) {
@@ -396,6 +408,7 @@ export async function devolverSolicitud(expedienteId: string, motivo: string, pe
   });
   if (count === 0) throw new Error("La solicitud cambió de estado mientras tanto. Recargue la página.");
   await registrarEventoContratacion(expedienteId, "SOLICITUD_DEVUELTA", `Devuelta a la Unidad Gestora: ${razon}`, usuarioId);
+  avisarSolicitudDevuelta({ ...datosAviso(s), vecesDevuelta: s.vecesDevuelta + 1, motivo: razon }, usuarioId);
 }
 
 /**
@@ -447,6 +460,7 @@ export async function aceptarSolicitud(expedienteId: string, profesionalLiderId:
   });
   await organizarTrasRegistro({ tipo: "contrato", id: expedienteId }).catch((e) => console.error("organizarTrasRegistro (aceptar solicitud) falló:", e));
   await iniciarFlujoAutomaticoEnObjeto("CONTRATO", expedienteId, usuarioId).catch((e) => console.error("iniciarFlujoAutomaticoEnObjeto falló:", e));
+  avisarSolicitudAceptada({ ...datosAviso(s), numero, codigoProceso, profesionalId: lider.id, profesional: lider.nombre }, usuarioId);
   return { numero, codigoProceso };
 }
 
@@ -496,13 +510,16 @@ export type Bandejas = {
   talentoHumano: FilaSolicitud[] | null;
   banco: FilaSolicitud[] | null;
   radicadas: FilaSolicitud[] | null;
+  /** Servidor designado: las que devolvió, mientras la Unidad Gestora las corrige (solo consulta). */
+  devueltas: FilaSolicitud[] | null;
 };
 
 /** Lo que cada rol tiene en «Prestación de servicios». null = la persona no tiene ese rol. */
 export async function bandejasSolicitudes(permisos: PermisosUsuario): Promise<Bandejas> {
   const unidad = permisos.esAdmin ? null : veContratosDeSuUnidad(permisos) ? [...dependenciasDeUnidad(permisos)] : null;
   const jefe = permisos.esAdmin ? null : veContratosDeSuDependencia(permisos) ? [...dependenciasDeJefe(permisos)] : null;
-  const [deUnidad, deJefe, paraTh, paraBanco, radicadas] = await Promise.all([
+  const servidor = esServidorDesignado(permisos);
+  const [deUnidad, deJefe, paraTh, paraBanco, radicadas, devueltas] = await Promise.all([
     permisos.esAdmin
       ? filas({ estado: { not: "ACEPTADA" } })
       : unidad
@@ -511,7 +528,8 @@ export async function bandejasSolicitudes(permisos: PermisosUsuario): Promise<Ba
     jefe ? filas({ estado: { not: "ACEPTADA" }, expediente: { dependenciaSolicitanteId: { in: jefe } } }) : null,
     esTalentoHumano(permisos) ? filas({ estado: { in: EN_PREPARACION } }) : null,
     esBancoProyectos(permisos) ? filas({ estado: { in: EN_PREPARACION }, aplicaBancoProyectos: true }) : null,
-    esServidorDesignado(permisos) ? filas({ estado: "RADICADA" }) : null,
+    servidor ? filas({ estado: "RADICADA" }) : null,
+    servidor ? filas({ estado: "DEVUELTA" }) : null,
   ]);
   return {
     unidad: deUnidad,
@@ -519,6 +537,7 @@ export async function bandejasSolicitudes(permisos: PermisosUsuario): Promise<Ba
     talentoHumano: paraTh?.filter((f) => !tieneRanura(f, "fo86")) ?? null,
     banco: paraBanco?.filter((f) => !tieneRanura(f, "banco")) ?? null,
     radicadas,
+    devueltas,
   };
 }
 
