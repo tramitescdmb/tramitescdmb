@@ -15,8 +15,8 @@ import { cargoParaSexo } from "@/lib/cargos";
 import { denominacionParaFirma } from "@/lib/denominacion-empleo";
 import { obtenerAgendaUsuario } from "@/lib/agenda-landing";
 import { MiniPlaneador } from "@/components/inicio/MiniPlaneador";
-import { MODULOS_USUARIO, type ModuloUsuario } from "@/lib/modulos-usuario";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { avisosFichaGecon, MODULOS_USUARIO, type ModuloUsuario } from "@/lib/modulos-usuario";
+import { AlertTriangle, ArrowLeft, ShieldCheck } from "lucide-react";
 import type { EstadoCuenta } from "@/generated/prisma/client";
 
 const ESTADOS: Record<EstadoCuenta, { etiqueta: string; punto: string; clase: string }> = {
@@ -72,6 +72,7 @@ export default async function EditarUsuarioPage({
   }));
 
   const estado = ESTADOS[usuario.estadoCuenta];
+  const avisosGecon = avisosFichaGecon(usuario);
   const cargo =
     denominacionParaFirma(usuario.denominacionEmpleo, usuario.sexo, usuario.denominacionComplemento, usuario.denominacionEncargo) ??
     usuario.cargoAsignaciones.map((uc) => cargoParaSexo(uc.cargo.nombre, usuario.sexo, uc.encargo)).join(", ");
@@ -138,6 +139,17 @@ export default async function EditarUsuarioPage({
       </header>
 
       {ok && <div className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{ok}</div>}
+
+      {avisosGecon.length > 0 && (
+        <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
+          <ul className="space-y-0.5">
+            {avisosGecon.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <EditarUsuarioAccesoForm
         key={`${usuario.id}-${usuario.sincronizadoDirectorioEn?.getTime() ?? 0}-${usuario.email}`}

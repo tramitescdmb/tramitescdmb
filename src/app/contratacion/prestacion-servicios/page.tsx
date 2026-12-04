@@ -63,7 +63,7 @@ export default async function PrestacionServiciosPage() {
   const permisos = await obtenerPermisosUsuario(session.userId);
   const b = await bandejasSolicitudes(permisos);
   const crea = puedeCrearSolicitudContrato(permisos);
-  const ninguna = [b.unidad, b.jefe, b.talentoHumano, b.banco, b.radicadas].every((x) => x === null);
+  const ninguna = [b.unidad, b.jefe, b.talentoHumano, b.banco, b.radicadas, b.devueltas].every((x) => x === null);
 
   return (
     <section className="space-y-5">
@@ -96,6 +96,15 @@ export default async function PrestacionServiciosPage() {
             Radicadas: por aceptar o devolver
           </TituloSeccion>
           <Tabla filas={b.radicadas} vacio="No hay solicitudes radicadas pendientes." />
+        </Panel>
+      )}
+      {b.devueltas && b.devueltas.length > 0 && (
+        <Panel className="space-y-3">
+          <TituloSeccion variante="seccion" contador={b.devueltas.length}>
+            Devueltas: en corrección por la Unidad Gestora
+          </TituloSeccion>
+          <p className="text-xs text-stone-500">Solo consulta. Vuelven a «Radicadas» cuando la Unidad Gestora las radica de nuevo.</p>
+          <Tabla filas={b.devueltas} vacio="No hay solicitudes devueltas." />
         </Panel>
       )}
       {b.talentoHumano && (

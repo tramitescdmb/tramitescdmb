@@ -22,11 +22,12 @@ export type DefinicionPlantilla = ContenidoPlantilla & {
   modulo?: ModuloFirma;
 };
 
-export type GrupoPlantilla = "FIRMAS" | "EXPEDIENTES" | "VISITAS" | "CONCEPTOS" | "VENCIMIENTOS" | "EXTERNOS" | "ADMINISTRACION";
+export type GrupoPlantilla = "FIRMAS" | "EXPEDIENTES" | "SOLICITUDES" | "VISITAS" | "CONCEPTOS" | "VENCIMIENTOS" | "EXTERNOS" | "ADMINISTRACION";
 
 export const GRUPOS_PLANTILLA: Record<GrupoPlantilla, string> = {
   FIRMAS: "Firmas y vistos buenos",
   EXPEDIENTES: "Asignación de expedientes",
+  SOLICITUDES: "Solicitudes de contratación",
   VISITAS: "Visitas técnicas",
   CONCEPTOS: "Conceptos técnicos",
   VENCIMIENTOS: "Alertas de vencimiento",
@@ -117,6 +118,13 @@ function firmaRechazada(modulo: ModuloFirma): DefinicionPlantilla {
   };
 }
 
+// GECON · solicitudes de prestación de servicios (Unidad Gestora ↔ Oficina de Contratación).
+const SOLICITUD_EJEMPLO = {
+  SOLICITUD: { clave: "SOLICITUD", descripcion: "Número provisional de la solicitud", ejemplo: "SOL-2026-7K2M9QXD" },
+  OBJETO: { clave: "OBJETO", descripcion: "Objeto del contrato (resumido)", ejemplo: "Apoyo profesional en la evaluación de trámites de concesión de aguas" },
+  DEPENDENCIA: { clave: "DEPENDENCIA", descripcion: "Dependencia solicitante", ejemplo: "Subdirección de Evaluación y Control Ambiental - SEYCA" },
+} satisfies Record<string, VariablePlantilla>;
+
 const VARIABLES_NOTIFICACION: VariablePlantilla[] = [
   { clave: "TITULO_AVISO", descripcion: "Título del aviso de la campana (incluye el expediente)", ejemplo: "Visita técnica asignada · SCA-0123-2026" },
   { clave: "EXPEDIENTE", descripcion: "Número del expediente", ejemplo: "SCA-0123-2026" },
@@ -153,6 +161,65 @@ export const PLANTILLAS = {
     titulo: "Expediente asignado · SCA-0123-2026",
     mensaje: "Ana Pérez le asignó el expediente del trámite Concesión de aguas superficiales, que está en el paso 4 (visita técnica).",
   }),
+  SOLICITUD_RADICADA: {
+    nombre: "Solicitud de contratación radicada",
+    descripcion: "La Unidad Gestora radica una solicitud de prestación de servicios, o la radica de nuevo tras una devolución; le llega a los servidores designados de la Oficina de Contratación.",
+    grupo: "SOLICITUDES",
+    eventos: ["SOLICITUD_RADICADA"],
+    asunto: "[SI:DE_NUEVO]Solicitud radicada de nuevo[/SI:DE_NUEVO][NO:DE_NUEVO]Solicitud radicada[/NO:DE_NUEVO] · [SOLICITUD]",
+    titulo: "Hay una solicitud de contratación por recibir",
+    cuerpo:
+      P("<strong>[QUIEN]</strong>, de [DEPENDENCIA], radicó[SI:DE_NUEVO] de nuevo, tras la devolución,[/SI:DE_NUEVO] la solicitud <strong>[SOLICITUD]</strong> en la Oficina de Contratación.") +
+      P("Objeto: [OBJETO]") +
+      P("Revísela para aceptarla y repartirla al profesional líder, o devolverla con el motivo."),
+    boton: "Abrir la solicitud",
+    variables: [
+      { clave: "QUIEN", descripcion: "Quien radicó (Unidad Gestora)", ejemplo: "Ana Pérez" },
+      SOLICITUD_EJEMPLO.DEPENDENCIA,
+      { ...SOLICITUD_EJEMPLO.SOLICITUD, obligatoria: true },
+      SOLICITUD_EJEMPLO.OBJETO,
+      { clave: "DE_NUEVO", descripcion: "«sí» si se radica de nuevo tras una devolución; vacía la primera vez", ejemplo: "sí" },
+    ],
+  },
+  SOLICITUD_DEVUELTA: {
+    nombre: "Solicitud de contratación devuelta",
+    descripcion: "La Oficina de Contratación devuelve una solicitud de prestación de servicios; le llega a quien la creó en la Unidad Gestora.",
+    grupo: "SOLICITUDES",
+    eventos: ["SOLICITUD_DEVUELTA"],
+    asunto: "Solicitud devuelta · [SOLICITUD]",
+    titulo: "La Oficina de Contratación devolvió una solicitud",
+    cuerpo:
+      P("<strong>[QUIEN]</strong>, de la Oficina de Contratación, devolvió la solicitud <strong>[SOLICITUD]</strong>: [OBJETO]") +
+      P("Motivo: [MOTIVO]") +
+      P("Corrija o complete lo indicado y radíquela de nuevo."),
+    boton: "Abrir la solicitud",
+    variables: [
+      { clave: "QUIEN", descripcion: "Quien devolvió (Servidor designado)", ejemplo: "Carlos Gómez" },
+      { ...SOLICITUD_EJEMPLO.SOLICITUD, obligatoria: true },
+      SOLICITUD_EJEMPLO.OBJETO,
+      { clave: "MOTIVO", descripcion: "Motivo de la devolución", ejemplo: "Falta la tarjeta profesional del oferente.", obligatoria: true },
+    ],
+  },
+  SOLICITUD_ACEPTADA: {
+    nombre: "Solicitud de contratación aceptada",
+    descripcion: "La Oficina de Contratación acepta una solicitud de prestación de servicios, le da número de expediente y código de proceso, y la reparte; le llega a quien la creó y al profesional líder.",
+    grupo: "SOLICITUDES",
+    eventos: ["SOLICITUD_ACEPTADA"],
+    asunto: "Solicitud aceptada · [EXPEDIENTE]",
+    titulo: "Solicitud aceptada y repartida",
+    cuerpo:
+      P("La Oficina de Contratación aceptó la solicitud[SI:SOLICITUD] <strong>[SOLICITUD]</strong>[/SI:SOLICITUD]: [OBJETO]") +
+      P("Expediente: <strong>[EXPEDIENTE]</strong>[SI:CODIGO_PROCESO] · Proceso: <strong>[CODIGO_PROCESO]</strong>[/SI:CODIGO_PROCESO].") +
+      P("Profesional líder: [PROFESIONAL]."),
+    boton: "Abrir el expediente",
+    variables: [
+      SOLICITUD_EJEMPLO.SOLICITUD,
+      SOLICITUD_EJEMPLO.OBJETO,
+      { clave: "EXPEDIENTE", descripcion: "Número del expediente contractual", ejemplo: "CDMB-CTO-2026-000006", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso", ejemplo: "CD-CPS-0006-2026" },
+      { clave: "PROFESIONAL", descripcion: "Profesional líder al que se repartió", ejemplo: "Laura Rincón" },
+    ],
+  },
   VISITA_SIN_PROGRAMAR: notificacion("VISITA_SIN_PROGRAMAR", "VISITAS", "Visita por programar", "Un expediente llega a un paso que requiere visita técnica.", {
     titulo: "Programar visita técnica · SCA-0123-2026",
     mensaje: "El trámite Concesión de aguas superficiales llegó al paso 4 (visita técnica) y requiere visita técnica. Asigne el personal y programe la visita.",

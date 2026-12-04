@@ -129,12 +129,15 @@ export function CargarDocumentoSolicitud({
   ranura,
   jefes,
   dependenciaQueAprueba,
+  textoBoton = "Cargar archivo",
 }: {
   expedienteId: string;
   ranura: string;
   /** Solo para el RT: quién lo firma. */
   jefes?: { id: string; nombre: string }[];
   dependenciaQueAprueba?: string | null;
+  /** «Cargar nueva versión» u «Otro archivo» cuando la casilla ya tiene documento. */
+  textoBoton?: string;
 }) {
   const router = useRouter();
   const [firmanteId, setFirmanteId] = useState(jefes?.length === 1 ? jefes[0]!.id : "");
@@ -199,7 +202,7 @@ export function CargarDocumentoSolicitud({
       {pideFirmante && jefes!.length === 1 && <p className="text-xs text-stone-500">Lo firma {jefes![0]!.nombre}.</p>}
       <label className={`${boton} cursor-pointer border border-cdmb-200 bg-white text-cdmb-700 hover:bg-cdmb-50 ${subiendo ? "pointer-events-none opacity-60" : ""}`}>
         <UploadCloud className="h-3.5 w-3.5" aria-hidden />
-        {subiendo ?? "Cargar archivo"}
+        {subiendo ?? textoBoton}
         <input type="file" className="sr-only" disabled={Boolean(subiendo)} onChange={(e) => subir(e.target.files)} />
       </label>
       <MensajeError texto={error} />

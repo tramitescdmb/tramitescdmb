@@ -15,11 +15,12 @@ export const MODULOS_AVISO: Record<ModuloAviso, string> = {
   PLATAFORMA: "Administración de la plataforma",
 };
 
-export type CategoriaAviso = "FIRMAS" | "EXPEDIENTES" | "VISITAS" | "CONCEPTOS" | "VENCIMIENTOS" | "EXTERNOS" | "ADMINISTRACION";
+export type CategoriaAviso = "FIRMAS" | "EXPEDIENTES" | "SOLICITUDES" | "VISITAS" | "CONCEPTOS" | "VENCIMIENTOS" | "EXTERNOS" | "ADMINISTRACION";
 
 export const CATEGORIAS_AVISO: Record<CategoriaAviso, string> = {
   FIRMAS: "Firmas y vistos buenos",
   EXPEDIENTES: "Asignación de expedientes",
+  SOLICITUDES: "Solicitudes de contratación",
   VISITAS: "Visitas técnicas",
   CONCEPTOS: "Conceptos técnicos",
   VENCIMIENTOS: "Alertas de vencimiento",
@@ -69,6 +70,27 @@ export const EVENTOS_AVISO = {
     evento: "Se asigna un expediente de trámite a una persona",
     destinatarios: "Persona asignada",
     plataforma: "Campana · Mis pendientes",
+  },
+  SOLICITUD_RADICADA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "La Unidad Gestora radica una solicitud de prestación de servicios, o la radica de nuevo tras una devolución",
+    destinatarios: "Servidores designados de la Oficina de Contratación",
+    plataforma: "Prestación de servicios · insignia del menú",
+  },
+  SOLICITUD_DEVUELTA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "La Oficina de Contratación devuelve una solicitud a la Unidad Gestora",
+    destinatarios: "Quien creó la solicitud",
+    plataforma: "Prestación de servicios · insignia del menú",
+  },
+  SOLICITUD_ACEPTADA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "La Oficina de Contratación acepta una solicitud, la numera y la reparte",
+    destinatarios: "Quien creó la solicitud y el profesional líder asignado",
+    plataforma: "Expedientes · A mi cargo",
   },
   VISITA_SIN_PROGRAMAR: {
     categoria: "VISITAS",

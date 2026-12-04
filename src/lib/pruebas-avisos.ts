@@ -23,6 +23,7 @@ import { alertasAdministrador, mensajeAdministrador } from "@/lib/mantenimiento-
 import { mensajeDeNotificacion } from "@/lib/notificaciones";
 import { cargarPlantillas, prepararCorreo, type Borrador } from "@/lib/plantillas-correo";
 import { mensajeRadicadoPqrsd, mensajeRadicadoTramite, mensajeRespuestaPqrsd } from "@/lib/avisos-externos";
+import { muestraSolicitud } from "@/lib/gecon-solicitudes-avisos";
 import {
   BUZON_POR_MODULO,
   describirObjetivo,
@@ -261,6 +262,7 @@ export async function muestraAviso(clave: ClaveMatriz, quien: string, base: stri
   if (def.diario) return muestraAlertas(evento, modulo, base);
   if (def.categoria === "FIRMAS" && esModuloFirma(modulo)) return muestraFirma(evento, modulo, quien);
   if (def.categoria === "EXTERNOS") return muestraExterna(evento);
+  if (evento === "SOLICITUD_RADICADA" || evento === "SOLICITUD_DEVUELTA" || evento === "SOLICITUD_ACEPTADA") return muestraSolicitud(evento, quien);
   return muestraNotificacion(evento);
 }
 
