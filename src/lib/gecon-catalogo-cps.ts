@@ -12,7 +12,7 @@ import { ranuraPorClave } from "@/lib/gecon-solicitud";
 
 export const CAUSAL_CPS: CausalContratacionDirecta = "SERVICIOS_PROFESIONALES_APOYO";
 
-export type QuienAporta = "Oferente" | "Contratación" | "Banco de Programas y Proyectos";
+export type QuienAporta = "Oferente" | "Contratación" | "Banco de Programas y Proyectos" | "Talento Humano";
 
 export type RequisitoCps = {
   nombre: string;
@@ -31,6 +31,7 @@ const nombreDeRanura = (clave: string) => ranuraPorClave(clave)!.nombre;
  */
 const BASE_CPS: Omit<RequisitoCps, "orden">[] = [
   { numeroFo80: 3, nombre: nombreDeRanura("banco"), obligatorio: false, quien: "Banco de Programas y Proyectos" },
+  { numeroFo80: 6, nombre: nombreDeRanura("cert_personal"), obligatorio: true, quien: "Talento Humano" },
   { numeroFo80: 7, nombre: "Solicitud de certificado del Plan Anual de Adquisiciones y del CDP", obligatorio: true, quien: "Contratación" },
   { numeroFo80: 12, nombre: nombreDeRanura("carta"), obligatorio: true, quien: "Oferente" },
   { numeroFo80: 14, nombre: nombreDeRanura("bienes"), obligatorio: true, quien: "Oferente" },

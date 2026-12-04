@@ -7,7 +7,7 @@ import { getSignedDownloadUrl } from "@/lib/storage";
 import { obtenerSolicitud, paraPermisos, quitarDocumentoSolicitud } from "@/lib/gecon-solicitudes";
 import { ranuraDeDocumento, ranuraVisibleEnParcial, vistaDeSolicitud } from "@/lib/gecon-solicitud";
 
-/** Abre un documento de la solicitud. Talento Humano y Banco de Proyectos solo ven el RT y lo que ellos cargan. */
+/** Abre un documento de la solicitud. Talento Humano y Banco de Proyectos solo ven el RT, lo que ellos cargan y (Talento Humano) el FO86. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string; docId: string }> }) {
   const { id, docId } = await params;
   const session = await getSession();

@@ -1,8 +1,9 @@
 // GECON · Solicitud de contrato de prestación de servicios (CD-CPS, A-BS-PR29).
 //
 // Antes de radicar a la Oficina de Contratación:
-// - la Unidad Gestora carga el RT (A-BS-FO85), que firma el jefe, y los documentos del oferente (A-BS-FO80);
-// - Talento Humano carga y firma el A-BS-FO86;
+// - la Unidad Gestora carga el RT (A-BS-FO85) y la solicitud de personal idóneo (A-BS-FO86), que firma el jefe, y los
+//   documentos del oferente (A-BS-FO80);
+// - Talento Humano carga y firma la certificación de personal (A-BS-PR29, act. 2; A-BS-FO80, n.º 6);
 // - Banco de Programas y Proyectos carga su certificación, solo si es un proyecto de inversión.
 // Cada uno carga lo suyo sin esperar a los demás. Se radica cuando está todo; Contratación valida después.
 //
@@ -49,11 +50,20 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
   {
     clave: "fo86",
     nombre: "Solicitud de personal idóneo para desarrollar el objeto contractual (A-BS-FO86)",
+    responsable: "UNIDAD_GESTORA",
+    obligatoria: "siempre",
+    firma: "JEFE",
+    ayuda: "La dependencia la dirige a Talento Humano y la firma en el SIC el mismo jefe que firma el RT (A-BS-PR29, act. 1).",
+    requisitoCatalogo: { codigoFormato: "A-BS-FO86" },
+  },
+  {
+    clave: "cert_personal",
+    nombre: "Certificación de personal insuficiente",
     responsable: "TALENTO_HUMANO",
     obligatoria: "siempre",
     firma: "QUIEN_CARGA",
-    ayuda: "La carga y la firma Talento Humano.",
-    requisitoCatalogo: { codigoFormato: "A-BS-FO86" },
+    ayuda:
+      "Talento Humano certifica si en la planta hay o no personal idóneo y suficiente para el objeto. La carga y la firma Talento Humano (A-BS-PR29, act. 2; A-BS-FO80, n.º 6).",
   },
   {
     clave: "banco",
@@ -147,7 +157,7 @@ function firmado(d: DocumentoDeRanura): boolean {
 }
 
 /**
- * Estado de una casilla. `documentos` va en orden de carga: en las casillas con firma (RT, FO86) cuenta la última
+ * Estado de una casilla. `documentos` va en orden de carga: en las casillas con firma (RT, FO86, certificación) cuenta la última
  * versión, porque un documento firmado no se puede quitar y la corrección se hace cargando una nueva.
  */
 export function estadoRanura(ranura: Ranura, documentos: DocumentoDeRanura[]): EstadoRanura {
@@ -209,7 +219,7 @@ export function puedeCrearSolicitudContrato(p: PermisosUsuario): boolean {
 
 /**
  * COMPLETA: la Unidad Gestora y el jefe de la dependencia, el Servidor designado cuando está radicada y el administrador.
- * PARCIAL: Talento Humano y Banco de Proyectos, mientras no la acepten; ven los datos, el RT y lo que les toca cargar,
+ * PARCIAL: Talento Humano y Banco de Proyectos, mientras no la acepten; ven los datos, el RT (Talento Humano, también el FO86) y lo que les toca cargar,
  * no los documentos personales del oferente.
  */
 export function vistaDeSolicitud(p: PermisosUsuario, s: SolicitudParaPermisos): "COMPLETA" | "PARCIAL" | null {
@@ -222,9 +232,10 @@ export function vistaDeSolicitud(p: PermisosUsuario, s: SolicitudParaPermisos): 
   return null;
 }
 
-/** Ranuras que esta persona ve en vista parcial: el RT y las que le toca cargar. */
+/** Ranuras que esta persona ve en vista parcial: el RT, las que le toca cargar y, Talento Humano, el FO86 que le dirigen. */
 export function ranuraVisibleEnParcial(p: PermisosUsuario, ranura: Ranura): boolean {
   if (ranura.clave === "rt") return true;
+  if (ranura.clave === "fo86" && esTalentoHumano(p)) return true;
   return (ranura.responsable === "TALENTO_HUMANO" && esTalentoHumano(p)) || (ranura.responsable === "BANCO_PROYECTOS" && esBancoProyectos(p));
 }
 

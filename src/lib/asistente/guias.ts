@@ -1226,10 +1226,10 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["prestacion", "servicios", "solicitud", "rt", "unidad gestora", "talento humano", "banco de proyectos", "servidor designado", "radicar", "devolver"],
     respuesta:
-      "La Unidad Gestora crea la solicitud y carga el RT (lo firma el jefe) y los documentos del oferente; Talento Humano carga y firma el A-BS-FO86 y Banco de Proyectos su certificación si aplica. Cuando no falta nada se radica, y el Servidor designado la acepta (le da número, código de proceso y profesional líder) o la devuelve con el motivo.",
+      "La Unidad Gestora crea la solicitud y carga el RT y el A-BS-FO86 (los firma el jefe) y los documentos del oferente; Talento Humano carga y firma la certificación de personal y Banco de Proyectos su certificación si aplica. Cuando no falta nada se radica, y el Servidor designado la acepta (le da número, código de proceso y profesional líder) o la devuelve con el motivo.",
     pasos: [
       "Abra GECON → Expedientes → Prestación de servicios → «Nueva solicitud».",
-      "Cargue el RT y los documentos del oferente; espere lo de Talento Humano y Banco de Proyectos.",
+      "Cargue el RT, el A-BS-FO86 y los documentos del oferente; espere lo de Talento Humano y Banco de Proyectos.",
       "Pulse «Radicar» cuando la solicitud esté completa.",
       "El Servidor designado la revisa en «Solicitudes» y la acepta o la devuelve.",
     ],

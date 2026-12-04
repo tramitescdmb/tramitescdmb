@@ -318,9 +318,9 @@ export async function registrarDocumentoSolicitud(
   if (ranura.firma === "JEFE") {
     const { jefes, dependencia } = await jefesQueFirmanRt(solicitud.expediente.dependenciaSolicitanteId);
     if (jefes.length === 0) {
-      throw new Error(`No hay nadie con el rol Jefe de dependencia en ${dependencia ?? "la dependencia que aprueba"}: pida que lo asignen antes de cargar el RT.`);
+      throw new Error(`No hay nadie con el rol Jefe de dependencia en ${dependencia ?? "la dependencia que aprueba"}: pida que lo asignen antes de cargar ${ranura.clave === "rt" ? "el RT" : "este documento"}.`);
     }
-    if (!datos.firmanteId || !jefes.some((j) => j.id === datos.firmanteId)) throw new Error("Elija el jefe que firma el RT.");
+    if (!datos.firmanteId || !jefes.some((j) => j.id === datos.firmanteId)) throw new Error(`Elija el jefe que firma ${ranura.clave === "rt" ? "el RT" : "este documento"}.`);
     firmante = datos.firmanteId;
   } else if (ranura.firma === "QUIEN_CARGA") {
     firmante = usuarioId;
@@ -538,7 +538,7 @@ export async function bandejasSolicitudes(permisos: PermisosUsuario): Promise<Ba
   return {
     unidad: deUnidad,
     jefe: deJefe,
-    talentoHumano: paraTh?.filter((f) => !tieneRanura(f, "fo86")) ?? null,
+    talentoHumano: paraTh?.filter((f) => !tieneRanura(f, "cert_personal")) ?? null,
     banco: paraBanco?.filter((f) => !tieneRanura(f, "banco")) ?? null,
     radicadas,
     devueltas,
@@ -553,7 +553,7 @@ export async function contarPendientesSolicitudes(permisos: PermisosUsuario): Pr
   const unidad = !permisos.esAdmin && veContratosDeSuUnidad(permisos) ? [...dependenciasDeUnidad(permisos)] : null;
   if (!th && !banco && !servidor && !unidad) return 0;
   const [paraTh, paraBanco, radicadas, devueltas] = await Promise.all([
-    th ? filas({ estado: { in: EN_PREPARACION } }).then((l) => l.filter((f) => !tieneRanura(f, "fo86")).length) : 0,
+    th ? filas({ estado: { in: EN_PREPARACION } }).then((l) => l.filter((f) => !tieneRanura(f, "cert_personal")).length) : 0,
     banco ? filas({ estado: { in: EN_PREPARACION }, aplicaBancoProyectos: true }).then((l) => l.filter((f) => !tieneRanura(f, "banco")).length) : 0,
     servidor ? db.solicitudContrato.count({ where: { estado: "RADICADA", expediente: { eliminado: false } } }) : 0,
     unidad ? db.solicitudContrato.count({ where: { estado: "DEVUELTA", expediente: { eliminado: false, dependenciaSolicitanteId: { in: unidad } } } }) : 0,

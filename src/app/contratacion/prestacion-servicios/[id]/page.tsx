@@ -17,6 +17,7 @@ import {
 import {
   ETIQUETA_ESTADO_SOLICITUD,
   RESPONSABLE,
+  esTalentoHumano,
   estadoRanura,
   faltantesParaRadicar,
   puedeCargarEnRanura,
@@ -158,7 +159,9 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className={`rounded-md px-2 py-1 font-semibold ${CLASE_ESTADO[solicitud.estado]}`}>{ETIQUETA_ESTADO_SOLICITUD[solicitud.estado]}</span>
         {solicitud.radicadaEn && solicitud.estado === "RADICADA" && <span className="text-stone-500">Radicada el {formatearFechaHora(solicitud.radicadaEn)}</span>}
-        {vista === "PARCIAL" && <span className="text-stone-500">Usted ve el RT y lo que le toca cargar.</span>}
+        {vista === "PARCIAL" && (
+          <span className="text-stone-500">{esTalentoHumano(permisos) ? "Usted ve el RT, el A-BS-FO86 y lo que le toca cargar." : "Usted ve el RT y lo que le toca cargar."}</span>
+        )}
       </div>
 
       {solicitud.estado === "DEVUELTA" && solicitud.motivoDevolucion && (
@@ -328,7 +331,7 @@ function ArchivoSolicitud({
   doc: DocumentoSolicitud;
   usuarioId: string;
   puedeQuitar: boolean;
-  /** En el RT y el FO86 cuenta la última versión cargada. */
+  /** En lo que se firma (RT, FO86 y certificación) cuenta la última versión cargada. */
   versionAnterior?: boolean;
 }) {
   const pendienteMia = doc.solicitudesFirma.find((s) => s.estado === "PENDIENTE" && s.usuarioAsignadoId === usuarioId);

@@ -82,8 +82,8 @@ export default async function PrestacionServiciosPage() {
         Prestación de servicios
       </TituloSeccion>
       <SectionHelp>
-        La Unidad Gestora crea la solicitud, carga el RT (lo firma el jefe) y los documentos del oferente. Talento Humano carga y firma el A-BS-FO86 y,
-        si es un proyecto de inversión, el Banco de Programas y Proyectos carga su certificación. Cada uno carga lo suyo sin esperar a los demás. Cuando no
+        La Unidad Gestora crea la solicitud, carga el RT y el A-BS-FO86 (los firma el jefe) y los documentos del oferente. Talento Humano carga y firma
+        la certificación de personal y, si es un proyecto de inversión, el Banco de Programas y Proyectos carga su certificación. Cada uno carga lo suyo sin esperar a los demás. Cuando no
         falta nada, la Unidad Gestora la radica y el Servidor designado de la Oficina de Contratación la acepta (se numera y se reparte al profesional
         líder) o la devuelve.
       </SectionHelp>
@@ -110,9 +110,9 @@ export default async function PrestacionServiciosPage() {
       {b.talentoHumano && (
         <Panel className="space-y-3">
           <TituloSeccion variante="seccion" contador={b.talentoHumano.length}>
-            Talento Humano: falta el A-BS-FO86
+            Talento Humano: falta la certificación de personal
           </TituloSeccion>
-          <Tabla filas={b.talentoHumano} vacio="No hay solicitudes esperando el A-BS-FO86." />
+          <Tabla filas={b.talentoHumano} vacio="No hay solicitudes esperando la certificación de personal." />
         </Panel>
       )}
       {b.banco && (

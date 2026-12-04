@@ -89,10 +89,12 @@ describe("GECON · solicitud de prestación de servicios: qué se carga", () => 
     expect(ranurasQueAplican({ aplicaBancoProyectos: true }).some((x) => x.clave === "banco")).toBe(true);
   });
 
-  it("las claves son únicas y el RT lo firma el jefe; el FO86, Talento Humano", () => {
+  it("las claves son únicas; el RT y el FO86 los carga la dependencia y los firma el jefe; la certificación, Talento Humano", () => {
     expect(new Set(RANURAS_SOLICITUD.map((x) => x.clave)).size).toBe(RANURAS_SOLICITUD.length);
     expect(r("rt")).toMatchObject({ responsable: "UNIDAD_GESTORA", firma: "JEFE" });
-    expect(r("fo86")).toMatchObject({ responsable: "TALENTO_HUMANO", firma: "QUIEN_CARGA" });
+    // A-BS-PR29, act. 1 y 2: la dependencia solicita con el FO86 y Talento Humano expide la certificación (A-BS-FO80, n.º 5 y 6).
+    expect(r("fo86")).toMatchObject({ responsable: "UNIDAD_GESTORA", firma: "JEFE", obligatoria: "siempre" });
+    expect(r("cert_personal")).toMatchObject({ responsable: "TALENTO_HUMANO", firma: "QUIEN_CARGA", obligatoria: "siempre" });
   });
 
   it("reconoce la ranura por el requisito del catálogo o por la categoría", () => {
@@ -122,11 +124,19 @@ describe("GECON · qué falta para radicar", () => {
   });
 
   it("cada uno carga lo suyo sin esperar: falta solo lo que no está", () => {
-    const sinFo86 = todo.filter((d) => d.ranura !== "fo86");
-    const faltan = faltantesParaRadicar({ aplicaBancoProyectos: false }, sinFo86);
+    const sinCertificacion = todo.filter((d) => d.ranura !== "cert_personal");
+    const faltan = faltantesParaRadicar({ aplicaBancoProyectos: false }, sinCertificacion);
+    expect(faltan).toHaveLength(1);
+    expect(faltan[0]).toContain("Certificación de personal insuficiente");
+    expect(faltan[0]).toContain("Talento Humano");
+  });
+
+  it("el FO86 sin la firma del jefe no basta", () => {
+    const sinFirma = todo.map((d) => (d.ranura === "fo86" ? { ...d, firmas: 0, firmasPendientes: 1 } : d));
+    const faltan = faltantesParaRadicar({ aplicaBancoProyectos: false }, sinFirma);
     expect(faltan).toHaveLength(1);
     expect(faltan[0]).toContain("A-BS-FO86");
-    expect(faltan[0]).toContain("Talento Humano");
+    expect(faltan[0]).toContain("falta la firma del jefe");
   });
 
   it("el RT cargado sin la firma del jefe no basta", () => {
@@ -187,14 +197,18 @@ describe("GECON · solicitud: quién ve y quién hace qué", () => {
     expect(vistaDeSolicitud(BANCO, sol("BORRADOR", true))).toBe("PARCIAL");
     expect(ranuraVisibleEnParcial(TH, r("rt"))).toBe(true);
     expect(ranuraVisibleEnParcial(TH, r("fo86"))).toBe(true);
+    expect(ranuraVisibleEnParcial(TH, r("cert_personal"))).toBe(true);
     expect(ranuraVisibleEnParcial(TH, r("identidad"))).toBe(false);
     expect(ranuraVisibleEnParcial(TH, r("banco"))).toBe(false);
+    expect(ranuraVisibleEnParcial(BANCO, r("fo86"))).toBe(false);
   });
 
   it("cada rol carga solo lo suyo y solo mientras está en preparación o devuelta", () => {
     expect(puedeCargarEnRanura(UNIDAD, sol(), r("rt"))).toBe(true);
-    expect(puedeCargarEnRanura(UNIDAD, sol(), r("fo86"))).toBe(false);
-    expect(puedeCargarEnRanura(TH, sol(), r("fo86"))).toBe(true);
+    expect(puedeCargarEnRanura(UNIDAD, sol(), r("fo86"))).toBe(true);
+    expect(puedeCargarEnRanura(UNIDAD, sol(), r("cert_personal"))).toBe(false);
+    expect(puedeCargarEnRanura(TH, sol(), r("cert_personal"))).toBe(true);
+    expect(puedeCargarEnRanura(TH, sol(), r("fo86"))).toBe(false);
     expect(puedeCargarEnRanura(TH, sol(), r("rt"))).toBe(false);
     expect(puedeCargarEnRanura(BANCO, sol("BORRADOR", true), r("banco"))).toBe(true);
     expect(puedeCargarEnRanura(BANCO, sol("BORRADOR", false), r("banco"))).toBe(false);
@@ -202,7 +216,7 @@ describe("GECON · solicitud: quién ve y quién hace qué", () => {
     expect(puedeCargarEnRanura(JEFE, sol(), r("rt"))).toBe(false);
     expect(puedeCargarEnRanura(UNIDAD, sol("DEVUELTA"), r("rt"))).toBe(true);
     expect(puedeCargarEnRanura(UNIDAD, sol("RADICADA"), r("rt"))).toBe(false);
-    expect(puedeCargarEnRanura(TH, sol("RADICADA"), r("fo86"))).toBe(false);
+    expect(puedeCargarEnRanura(TH, sol("RADICADA"), r("cert_personal"))).toBe(false);
   });
 
   it("radica la Unidad Gestora; acepta o devuelve el Servidor designado lo radicado", () => {
