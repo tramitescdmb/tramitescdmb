@@ -4,6 +4,7 @@ import type { NivelAccesoTramite, SeccionSoloLectura, RolCorrespondencia, RolCon
 import { getSession, type SessionPayload } from "@/lib/auth";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { dependenciaYGrupos, dependenciasDelJefe } from "@/lib/gecon-alcance";
+import { claveRolGecon } from "@/lib/flujos-roles-gecon";
 
 export type PermisosUsuario = {
   esAdmin: boolean;
@@ -239,9 +240,14 @@ const arbolDependenciasGecon = cache(async () => {
   return { arbol, aprobaciones };
 });
 
-/** Expedientes contractuales donde la persona tiene o tuvo una tarea: firma pedida o hecha, documento cargado o paso del flujo. */
-const expedientesConTareaGecon = cache(async (userId: string): Promise<string[]> => {
-  const [solicitudes, firmas, cargados, instancias, pasos] = await Promise.all([
+/**
+ * Expedientes contractuales donde la persona tiene o tuvo una tarea: firma pedida o hecha, documento cargado o paso del
+ * flujo, incluido el paso en curso que está a cargo de uno de sus cargos o roles de GECON (`clavesCargo`, separadas por
+ * saltos de línea para que la caché compare por valor).
+ */
+const expedientesConTareaGecon = cache(async (userId: string, clavesCargo: string): Promise<string[]> => {
+  const claves = clavesCargo ? clavesCargo.split("\n") : [];
+  const [solicitudes, firmas, cargados, instancias, pasos, pasosPorCargo] = await Promise.all([
     db.solicitudFirma.findMany({
       where: { usuarioAsignadoId: userId, documentoContratoId: { not: null } },
       select: { documentoContrato: { select: { expedienteId: true } } },
@@ -253,6 +259,12 @@ const expedientesConTareaGecon = cache(async (userId: string): Promise<string[]>
       where: { responsableId: userId, instancia: { expedienteContractualId: { not: null } } },
       select: { instancia: { select: { expedienteContractualId: true } } },
     }),
+    claves.length
+      ? db.instanciaFlujo.findMany({
+          where: { estado: "EN_CURSO", expedienteContractualId: { not: null }, pasoActual: { asignacion: "CARGO", cargoClave: { in: claves } } },
+          select: { expedienteContractualId: true },
+        })
+      : Promise.resolve([] as { expedienteContractualId: string | null }[]),
   ]);
   const ids = [
     ...solicitudes.map((s) => s.documentoContrato?.expedienteId),
@@ -260,6 +272,7 @@ const expedientesConTareaGecon = cache(async (userId: string): Promise<string[]>
     ...cargados.map((d) => d.expedienteId),
     ...instancias.map((i) => i.expedienteContractualId),
     ...pasos.map((p) => p.instancia.expedienteContractualId),
+    ...pasosPorCargo.map((i) => i.expedienteContractualId),
   ];
   return [...new Set(ids.filter((id): id is string => Boolean(id)))];
 });
@@ -304,7 +317,9 @@ export const obtenerPermisosUsuario = cache(async (userId: string): Promise<Perm
   const usaTareas = geconActivo && (porPerfilGecon ? concedeGecon("gecon.tareas") : ROLES_GECON_POR_TAREA.some((r) => rolesGecon.has(r)));
   const dependenciaPropia = usuario?.activo ? usuario.dependenciaId : null;
   const arbolGecon = (usaUnidad || usaJefe) && dependenciaPropia ? await arbolDependenciasGecon() : null;
-  const tareasGecon = usaTareas ? await expedientesConTareaGecon(userId) : [];
+  const tareasGecon = usaTareas
+    ? await expedientesConTareaGecon(userId, [...[...rolesGecon].map(claveRolGecon), ...(usuario?.cargos ?? [])].sort().join("\n"))
+    : [];
   return {
     esAdmin,
     tramites,
