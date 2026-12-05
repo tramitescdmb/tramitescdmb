@@ -26,6 +26,7 @@ import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { deleteDocumento } from "@/lib/storage";
 import { dependenciasDeJefe, dependenciasDeUnidad, veContratosDeSuDependencia, veContratosDeSuUnidad, type PermisosUsuario } from "@/lib/permisos";
 import {
+  documentoOferente,
   esBancoProyectos,
   esServidorDesignado,
   esTalentoHumano,
@@ -416,8 +417,38 @@ export async function devolverSolicitud(expedienteId: string, motivo: string, pe
 }
 
 /**
+ * El oferente de la solicitud queda como contratista del expediente. Si no está registrado se crea con lo mínimo
+ * (documento y nombre); el proceso nocturno lo vincula con su cuenta cuando el documento coincide. No cambia un
+ * contratista que ya tenga el expediente.
+ */
+async function vincularOferente(
+  tx: Prisma.TransactionClient,
+  expedienteId: string,
+  nombre: string | null,
+  documento: string | null
+): Promise<string | null> {
+  const doc = documentoOferente(documento);
+  const nombreLimpio = nombre?.trim() ?? "";
+  if (!doc || !nombreLimpio) return null;
+  const actual = await tx.expedienteContractual.findUnique({ where: { id: expedienteId }, select: { contratistaId: true } });
+  if (actual?.contratistaId) return null;
+  const existente = await tx.contratista.findFirst({
+    where: { identificacion: { in: [...new Set([doc, (documento ?? "").trim()])] } },
+    select: { id: true, nombreORazonSocial: true, identificacion: true },
+  });
+  const contratista =
+    existente ??
+    (await tx.contratista.create({
+      data: { identificacion: doc, nombreORazonSocial: nombreLimpio, tipoPersona: /^\d{9}-\d$/.test(doc) ? "JURIDICA" : "NATURAL" },
+      select: { id: true, nombreORazonSocial: true, identificacion: true },
+    }));
+  await tx.expedienteContractual.update({ where: { id: expedienteId }, data: { contratistaId: contratista.id } });
+  return `${contratista.nombreORazonSocial} (${contratista.identificacion})${existente ? "" : ", registrado con los datos de la solicitud"}`;
+}
+
+/**
  * Acepta lo radicado: el expediente recibe su número y su código de proceso, entra a los listados y queda repartido
- * al profesional líder. Desde aquí sigue el trámite normal de GECON.
+ * al profesional líder; el oferente queda como contratista. Desde aquí sigue el trámite normal de GECON.
  */
 export async function aceptarSolicitud(expedienteId: string, profesionalLiderId: string, permisos: PermisosUsuario, usuarioId: string) {
   const s = await obtenerSolicitud(expedienteId);
@@ -453,11 +484,12 @@ export async function aceptarSolicitud(expedienteId: string, profesionalLiderId:
         },
       },
     });
+    const contratista = await vincularOferente(tx, expedienteId, s.oferenteNombre, s.oferenteDocumento);
     await tx.eventoContratacion.create({
       data: {
         expedienteId,
         tipo: "SOLICITUD_ACEPTADA",
-        detalle: `Aceptada por la Oficina de Contratación: expediente ${numero}, proceso ${codigoProceso}. Repartida a ${lider.nombre} (profesional líder).`,
+        detalle: `Aceptada por la Oficina de Contratación: expediente ${numero}, proceso ${codigoProceso}. Repartida a ${lider.nombre} (profesional líder).${contratista ? ` Contratista: ${contratista}.` : ""}`,
         usuarioId,
       },
     });

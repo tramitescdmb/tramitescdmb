@@ -10,6 +10,7 @@ import { estamparFirmaGecon } from "@/lib/pdf-rotulado";
 import { SELECT_FIRMAS_DOCUMENTO_GECON, datosRotuloGecon, firmantesDocumentoGecon, supervisoresDelExpediente } from "@/lib/firmantes-gecon";
 import { basePublica } from "@/lib/base-publica";
 import { generarPdfUnico, ordenarParaPdfUnico, type PiezaPdfUnico } from "@/lib/gecon-pdf-unico";
+import { esCausalCps, ordenarComoFo80 } from "@/lib/gecon-orden-fo80";
 
 // Puede tardar con expedientes grandes: cada documento firmado se estampa antes de unirlo.
 export const maxDuration = 300;
@@ -38,6 +39,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       eliminado: true,
       esSolicitud: true,
       modalidadSeleccion: true,
+      causalContratacionDirecta: true,
       dependenciaSolicitante: { select: { nombre: true } },
       contratista: { select: { nombreORazonSocial: true } },
       documentos: {
@@ -65,13 +67,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "No tiene acceso a este expediente." }, { status: 403 });
   }
 
-  // El orden del checklist: obligatorios primero y luego por su orden en el catálogo (como en la página del expediente).
+  // El orden del checklist: obligatorios primero y luego por su orden en el catálogo (como en la página del expediente);
+  // en CD-CPS, la numeración del A-BS-FO80.
   const requisitos = await db.requisitoDocumentoContratacion.findMany({
     where: { OR: [{ modalidadSeleccion: null }, { modalidadSeleccion: exp.modalidadSeleccion }] },
     orderBy: [{ obligatorio: "desc" }, { orden: "asc" }],
-    select: { id: true },
+    select: { id: true, nombre: true, codigoFormato: true, orden: true, etapa: true, causalContratacionDirecta: true },
   });
-  const ordenRequisitos = new Map(requisitos.map((r, i) => [r.id, i]));
+  const enOrden = esCausalCps(exp.causalContratacionDirecta) ? ordenarComoFo80(requisitos) : requisitos;
+  const ordenRequisitos = new Map(enOrden.map((r, i) => [r.id, i]));
   const visibles = exp.documentos.filter((d) => puedeVerDocumentoContrato(permisos, exp, d.etapa));
   const ordenados = ordenarParaPdfUnico(visibles, ETAPAS_ORDEN, ordenRequisitos);
   if (ordenados.length === 0) return NextResponse.json({ error: "El expediente no tiene documentos que usted pueda descargar." }, { status: 404 });
