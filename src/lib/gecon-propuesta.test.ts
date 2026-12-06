@@ -75,6 +75,17 @@ describe("lo que falta para enviar (pasos 14 y 15)", () => {
     ]);
     expect(faltantesParaEnviar({ propuesta: { firmada: true }, documentos: [doc(true)] })).toEqual([]);
   });
+
+  it("después de una devolución exige una versión nueva, aunque la anterior esté firmada (decisión del 6-dic)", () => {
+    const devuelta = new Date("2026-12-06T18:33:00Z");
+    const antes = { firmada: true, createdAt: new Date("2026-12-06T17:59:00Z") };
+    const despues = { firmada: false, createdAt: new Date("2026-12-06T18:35:00Z") };
+    expect(faltantesParaEnviar({ propuesta: antes, documentos: [doc(true)], devolucion: { fecha: devuelta } })).toEqual([
+      "Cargue y firme una versión nueva de su propuesta: la anterior se la devolvieron.",
+    ]);
+    expect(faltantesParaEnviar({ propuesta: despues, documentos: [doc(true)], devolucion: { fecha: devuelta } })).toEqual(["Firme su propuesta."]);
+    expect(faltantesParaEnviar({ propuesta: { ...despues, firmada: true }, documentos: [doc(true)], devolucion: { fecha: devuelta } })).toEqual([]);
+  });
 });
 
 describe("nombre de cada documento", () => {
