@@ -301,23 +301,25 @@ export type DatosInvitacionOferente = {
   nombre: string;
   codigoProceso: string;
   objeto: string;
-  secop: string | null;
   dependencia: string | null;
   profesional: string | null;
 };
 
-export function mensajeInvitacionOferente(d: DatosInvitacionOferente): Mensaje {
+/**
+ * Hasta el número de contrato (paso 19 del levantamiento) todo el proceso va en GECON y en SECOP II aún no hay nada: el
+ * correo invita a ver la invitación en GECON, con la cuenta que entrega TI.
+ */
+export function mensajeInvitacionOferente(d: DatosInvitacionOferente, ruta: string): Mensaje {
   return componerMensaje(
     "INVITACION_OFERENTE",
     {
       NOMBRE: d.nombre,
       CODIGO_PROCESO: d.codigoProceso,
       OBJETO: d.objeto.trim() ? resumirObjeto(d.objeto) : "",
-      SECOP: d.secop ?? "",
       DEPENDENCIA: d.dependencia ?? "",
       PROFESIONAL: d.profesional ?? "",
     },
-    "/login"
+    ruta
   );
 }
 
@@ -332,7 +334,6 @@ export async function avisarInvitacionAlOferente(expedienteId: string, usuarioId
       codigoProceso: true,
       numero: true,
       objeto: true,
-      numeroProcesoSecop: true,
       causalContratacionDirecta: true,
       dependenciaSolicitante: { select: { nombre: true } },
       solicitud: { select: { oferenteCorreo: true, oferenteNombre: true } },
@@ -353,10 +354,9 @@ export async function avisarInvitacionAlOferente(expedienteId: string, usuarioId
         nombre,
         codigoProceso: exp.codigoProceso ?? exp.numero,
         objeto: exp.objeto ?? "",
-        secop: exp.numeroProcesoSecop,
         dependencia: exp.dependenciaSolicitante?.nombre ?? null,
         profesional: exp.asignados.map((a) => a.usuario.nombre).join(", ") || null,
-      }),
+      }, rutaExpedienteContractual(expedienteId)),
       evento: "INVITACION_OFERENTE",
       modulo: "GECON",
       clave: `invitacion-oferente:${expedienteId}`,

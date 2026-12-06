@@ -283,10 +283,9 @@ async function muestraInvitacionOferente(): Promise<Muestra> {
       nombre: "Laura Rincón Gómez",
       codigoProceso: "CD-CPS-0006-2026",
       objeto: "Apoyo profesional en la evaluación de trámites de concesión de aguas",
-      secop: "CDMB-CD-CPS-0006-2026",
       dependencia: "Subdirección de Evaluación y Control Ambiental - SEYCA",
       profesional: "Carlos Méndez",
-    }),
+    }, "/contratacion/expedientes"),
   };
 }
 

@@ -147,14 +147,17 @@ describe("aviso de la invitación al oferente", () => {
   it("está en la matriz de GECON, con su plantilla, y dice que TI entrega la cuenta sin enviar contraseñas", () => {
     expect(CLAVES_MATRIZ.filter((c) => c.endsWith(".INVITACION_OFERENTE"))).toEqual(["GECON.INVITACION_OFERENTE"]);
     expect(plantillaDeEvento("INVITACION_OFERENTE", "GECON")).toBe("INVITACION_OFERENTE");
-    const m = mensajeInvitacionOferente({ nombre: "Ana <Pérez>", codigoProceso: "CD-CPS-0007-2026", objeto: "Apoyo profesional", secop: "CDMB-CD-0007", dependencia: "SEYCA", profesional: "Carlos Méndez" });
+    const m = mensajeInvitacionOferente(
+      { nombre: "Ana <Pérez>", codigoProceso: "CD-CPS-0007-2026", objeto: "Apoyo profesional", dependencia: "SEYCA", profesional: "Carlos Méndez" },
+      "/contratacion/expedientes/abc"
+    );
     expect(m.asunto).toBe("Invitación a presentar propuesta · CD-CPS-0007-2026");
     expect(m.cuerpoHtml).toContain("Señor(a) <strong>Ana &lt;Pérez&gt;</strong>:");
-    expect(m.cuerpoHtml).toContain("La invitación está publicada en SECOP II, proceso <strong>CDMB-CD-0007</strong>;");
-    expect(m.cuerpoHtml).toContain("La Mesa de Ayuda de TI de la CDMB le entregará el usuario y la contraseña");
+    // Hasta el número de contrato todo va en GECON: en SECOP II aún no hay nada.
+    expect(m.cuerpoHtml).toContain("La invitación y los documentos del proceso están en la plataforma SIC de la CDMB, módulo GECON");
+    expect(m.cuerpoHtml).not.toContain("SECOP");
+    expect(m.cuerpoHtml).toContain("la Mesa de Ayuda de TI de la CDMB le entregará el usuario y la contraseña");
     expect(m.cuerpoHtml).toContain("nunca le enviará ni le pedirá su contraseña");
-    expect(m.enlace).toEqual({ texto: "Ir a la plataforma", ruta: "/login" });
-    const sinSecop = mensajeInvitacionOferente({ nombre: "Ana", codigoProceso: "CD-CPS-0007-2026", objeto: "", secop: null, dependencia: null, profesional: null });
-    expect(sinSecop.cuerpoHtml).toContain("La invitación está publicada en SECOP II; allí");
+    expect(m.enlace).toEqual({ texto: "Ver la invitación en GECON", ruta: "/contratacion/expedientes/abc" });
   });
 });
