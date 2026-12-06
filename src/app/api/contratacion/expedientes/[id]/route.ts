@@ -149,7 +149,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       await registrarAccesoDenegadoAccion("editar los datos generales de un expediente", id, session, req.headers);
       return NextResponse.json({ error: "No tiene permiso para editar los datos generales de este expediente." }, { status: 403 });
     }
-    const CAMPOS_SECOP = ["numeroContrato", "numeroProcesoSecop", "fechaSuscripcion", "fechaInicio", "fechaFinEstimada", "modalidadSeleccion", "tipoContrato", "causalContratacionDirecta", "valor"];
+    // El N.º de contrato es de GECON (act. 19), no de SECOP II: se puede editar aunque esté enlazado (decisión del 6-dic-2026).
+    const CAMPOS_SECOP = ["numeroProcesoSecop", "fechaSuscripcion", "fechaInicio", "fechaFinEstimada", "modalidadSeleccion", "tipoContrato", "causalContratacionDirecta", "valor"];
     if (CAMPOS_SECOP.some((k) => k in body)) {
       const enlace = await db.expedienteContractual.findUnique({ where: { id }, select: { idContratoSecop: true } });
       if (enlace?.idContratoSecop) {

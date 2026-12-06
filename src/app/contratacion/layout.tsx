@@ -14,7 +14,7 @@ import { participaEnSolicitudes, puedeCrearSolicitudContrato } from "@/lib/gecon
 import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
 import { resumenPasosACargo, usuarioFlujo } from "@/lib/flujos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
-import { puedeVerSeguimientoCdCps } from "@/lib/gecon-seguimiento";
+import { puedeVerSeguimientoCdCps, sinEnlaceSecopDe } from "@/lib/gecon-seguimiento";
 
 export default async function ContratacionLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -23,7 +23,7 @@ export default async function ContratacionLayout({ children }: { children: React
   if (!puedeAccederContratacion(permisos)) redirect("/");
   const accesos = accesosExpediente(permisos, "GECON");
   const prestacionServicios = participaEnSolicitudes(permisos);
-  const [pendientesFirma, rechazosFirma, informesPorRadicar, solicitudesPendientes, pasosFlujo] = await Promise.all([
+  const [pendientesFirma, rechazosFirma, informesPorRadicar, solicitudesPendientes, pasosFlujo, sinEnlaceSecop] = await Promise.all([
     contarPendientesBuzonContratacion(session.userId),
     contarRechazosPorAtender(session.userId, false, "documentoContrato"),
     contarInformesPorRadicarPropios(permisos),
@@ -32,6 +32,10 @@ export default async function ContratacionLayout({ children }: { children: React
     Promise.all([usuarioFlujo(session.userId, permisos, "GECON"), getCalendarioLaboral()])
       .then(([u, cal]) => resumenPasosACargo(u, "GECON", cal))
       .catch(() => ({ total: 0, vencidos: 0 })),
+    // Contratos sin enlace con SECOP II que le tocan: también suman en la insignia del Panel, en rojo.
+    sinEnlaceSecopDe(permisos, session.userId)
+      .then((l) => l.length)
+      .catch(() => 0),
   ]);
 
   return (
@@ -65,6 +69,7 @@ export default async function ContratacionLayout({ children }: { children: React
           informesPorRadicar={informesPorRadicar}
           solicitudesPendientes={solicitudesPendientes}
           pasosFlujo={pasosFlujo}
+          sinEnlaceSecop={sinEnlaceSecop}
           permitido={{
             administrar: puedeGestionarContratistas(permisos),
             crearExpediente: puedeCrearExpedienteContractual(permisos),

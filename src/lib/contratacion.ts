@@ -1,3 +1,4 @@
+import { MOTIVO_MINIMO_SIN_ENLACE, SinEnlaceSecopError } from "@/lib/gecon-secop-enlace";
 import { unstable_cache } from "next/cache";
 import {
   rigePorPerfil,
@@ -936,7 +937,13 @@ export class FaltanRequisitosError extends Error {
   }
 }
 
-export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: string, comentario?: string | null, etapaEsperada?: string) {
+export async function aprobarEtapaContratacion(
+  expedienteId: string,
+  usuarioId: string,
+  comentario?: string | null,
+  etapaEsperada?: string,
+  opciones: { motivoSinEnlaceSecop?: string | null } = {}
+) {
   const expediente = await db.expedienteContractual.findUnique({
     where: { id: expedienteId },
     select: { etapaActual: true, cerrado: true, eliminado: true, modalidadSeleccion: true, causalContratacionDirecta: true, tipoContrato: true, terminadoAnticipadamente: true, contratistaId: true, subserieId: true },
@@ -948,6 +955,7 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
     throw new Error(`El expediente ya está en ${ETIQUETA_ETAPA[expediente.etapaActual]}: recargue la página antes de aprobar.`);
   }
 
+  let motivoSinEnlace: string | null = null;
   if (expediente.etapaActual === "PRECONTRACTUAL") {
     if (!expediente.contratistaId) {
       throw new Error(
@@ -958,6 +966,16 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
       throw new Error(
         "El contratista todavía no corresponde a un usuario completo del sistema (debe crearlo o completar sus datos en Usuarios, con el mismo número de documento). Inténtelo de nuevo una vez exista — no hace falta repetir ningún otro paso."
       );
+    }
+    // Decisión del usuario (6-dic-2026): Precontractual se cierra con el contrato enlazado con SECOP II. Último intento
+    // de enlazarlo aquí; si aún no aparece en los datos abiertos, solo se cierra con el motivo (Jefe o administrador).
+    if (!(await tieneEnlaceSecop(expedienteId))) {
+      await sincronizarExpedienteSecop(expedienteId, usuarioId).catch(() => null);
+      if (!(await tieneEnlaceSecop(expedienteId))) {
+        const motivo = opciones.motivoSinEnlaceSecop?.trim() ?? "";
+        if (motivo.length < MOTIVO_MINIMO_SIN_ENLACE) throw new SinEnlaceSecopError();
+        motivoSinEnlace = motivo;
+      }
     }
   }
   if (ETAPAS_ORDEN.indexOf(expediente.etapaActual) === ETAPAS_ORDEN.length - 1) {
@@ -1050,6 +1068,19 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
     `Se aprobó el paso de ${ETIQUETA_ETAPA[expediente.etapaActual]} a ${ETIQUETA_ETAPA[siguiente]}.`,
     usuarioId
   );
+  if (motivoSinEnlace) {
+    await registrarEventoContratacion(
+      expedienteId,
+      "ETAPA_SIN_ENLACE_SECOP",
+      `Se cerró Precontractual sin el enlace con SECOP II. Motivo: ${motivoSinEnlace}. La alerta sigue cada día hasta que GECON tenga el número del contrato en SECOP II.`,
+      usuarioId
+    );
+  }
+}
+
+async function tieneEnlaceSecop(expedienteId: string): Promise<boolean> {
+  const e = await db.expedienteContractual.findUnique({ where: { id: expedienteId }, select: { idContratoSecop: true } });
+  return Boolean(e?.idContratoSecop);
 }
 
 export async function retrocederEtapaContratacion(expedienteId: string, usuarioId: string, motivo: string, etapaEsperada?: string) {
@@ -1876,9 +1907,15 @@ export async function sincronizarExpedienteSecop(expedienteId: string, usuarioId
     idContrato = idElegido;
   }
   if (!idContrato) {
-    const ref = expediente.numeroContrato ?? expediente.numeroProcesoSecop;
-    let candidatos = ref ? await buscarContratosSecopPorReferencia(ref) : [];
-    let criterio = ref ? `la referencia ${ref}` : "";
+    // Primero el N.º de proceso de SECOP II (CO1.BDOS…), que es exacto; luego el N.º de contrato de GECON, que en la
+    // CDMB suele ir como «referencia del contrato» en SECOP II.
+    let candidatos: Awaited<ReturnType<typeof buscarContratosSecopPorReferencia>> = [];
+    let criterio = "";
+    for (const ref of [expediente.numeroProcesoSecop, expediente.numeroContrato]) {
+      if (!ref || candidatos.length) continue;
+      candidatos = await buscarContratosSecopPorReferencia(ref);
+      criterio = `la referencia ${ref}`;
+    }
     if (candidatos.length === 0 && expediente.contratista?.identificacion) {
       const documento = expediente.contratista.identificacion;
       const [enlazados, desvinculado, todos] = await Promise.all([
@@ -1950,6 +1987,13 @@ export async function sincronizarExpedienteSecop(expedienteId: string, usuarioId
     if (valor === null || valor === undefined || valor === "") continue;
     if (comparable(actual[campo]) !== comparable(valor)) completar[campo] = valor;
   }
+  // El N.º de contrato de GECON (act. 19) y el de SECOP II son campos distintos (decisión del usuario, 6-dic-2026):
+  // SECOP II solo lo llena si está vacío; si no coincide con la «referencia del contrato», queda anotado.
+  let referenciaDistinta: string | null = null;
+  if (expediente.numeroContrato && "numeroContrato" in completar) {
+    referenciaDistinta = String(completar.numeroContrato);
+    delete completar.numeroContrato;
+  }
   if ("modalidadSeleccion" in completar || "causalContratacionDirecta" in completar) {
     completar.codigoProceso = await resolverCodigoProceso({
       modalidad: String(completar.modalidadSeleccion ?? expediente.modalidadSeleccion),
@@ -1996,6 +2040,7 @@ export async function sincronizarExpedienteSecop(expedienteId: string, usuarioId
   const resumen = [
     `Sincronizado con SECOP II (${idContrato})`,
     Object.keys(completar).length ? `actualizado desde SECOP II: ${Object.keys(completar).map((k) => ETIQUETA_CAMPO_SECOP[k] ?? k).join(", ")}` : null,
+    referenciaDistinta ? `la referencia del contrato en SECOP II (${referenciaDistinta}) no coincide con el N.º de contrato de GECON (${expediente.numeroContrato})` : null,
   ].filter(Boolean);
   // SECOP II solo alimenta datos (fechas, valor, supervisor…); nunca cambia la etapa de GECON:
   // un contrato puede cargarse en GECON después de su inicio y las etapas se aprueban a mano.
@@ -2018,8 +2063,8 @@ export async function desvincularExpedienteSecop(expedienteId: string, usuarioId
     db.expedienteContractual.update({
       where: { id: expedienteId },
       data: {
+        // El N.º de contrato es de GECON (act. 19): desvincular de SECOP II no lo borra.
         idContratoSecop: null,
-        numeroContrato: null,
         numeroProcesoSecop: null,
         valor: null,
         fechaSuscripcion: null,

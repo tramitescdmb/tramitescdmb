@@ -266,14 +266,18 @@ export default async function ContratacionAyudaPage() {
         <p>
           <strong>SECOP II.</strong> SECOP II es la fuente oficial de los datos del contrato. El expediente se crea en GECON desde la etapa
           precontractual; cada día GECON consulta los datos abiertos de SECOP II (datos.gov.co, NIT de la CDMB) y enlaza el expediente con su
-          contrato por el número de contrato o de proceso. Por el documento del contratista solo enlaza sin preguntar cuando hay un único
+          contrato por el número de proceso (CO1.BDOS…) o, si no, por el número de contrato. Por el documento del contratista solo enlaza sin preguntar cuando hay un único
           contrato firmado después de abrir el expediente; si hay varios, o son anteriores a la apertura, el expediente queda «Sin enlazar» y
           «Enlazar con SECOP II» lista los contratos del contratista con la CDMB (desde el año anterior) para elegir el que corresponde.
-          «Desvincular» retira un enlace equivocado (número, valor, fechas y panel; los documentos, el contratista y los supervisores se
-          conservan) y abre de nuevo la búsqueda; tras desvincular, la sincronización diaria ya no enlaza por documento. Una vez enlazado, el número
-          de contrato y de proceso, el objeto, la modalidad, la causal, el tipo, el valor, las fechas de firma, inicio y terminación y el
-          contratista se toman de SECOP II, se sobrescriben en cada sincronización y no se editan en GECON. Cuando SECOP II reporta el
-          contrato firmado, el expediente pasa solo de Precontractual a Contractual y queda anotado en la bitácora. El panel «SECOP II» muestra
+          «Desvincular» retira un enlace equivocado (número de proceso, valor, fechas y panel; el número de contrato de GECON, los documentos,
+          el contratista y los supervisores se conservan) y abre de nuevo la búsqueda; tras desvincular, la sincronización diaria ya no enlaza por documento. Una vez enlazado, el número
+          de proceso, el objeto, la modalidad, la causal, el tipo, el valor, las fechas de firma, inicio y terminación y el contratista se toman
+          de SECOP II, se sobrescriben en cada sincronización y no se editan en GECON. El número de contrato de GECON (act. 19) es otro campo:
+          SECOP II no lo reemplaza, y si la referencia del contrato en SECOP II no coincide, queda anotado en el historial. SECOP II no cambia
+          la etapa: Precontractual la cierra el Jefe de Contratación, y solo con el expediente enlazado (si el contrato aún no aparece en los
+          datos abiertos, que llegan con unos días de retraso, puede cerrarla escribiendo el motivo, que queda en el historial). En el flujo
+          CD-CPS, «Contrato aceptado y aprobado» pide el número de proceso de SECOP II; desde ese momento y mientras falte el enlace, el
+          expediente, el Panel (tarjeta e insignia), la pestaña «Seguimiento CD-CPS» y el correo diario lo recuerdan cada día. El panel «SECOP II» muestra
           además, en solo lectura, todo lo que publica la API: valores facturado y pagado, fuentes de recursos, personas, facturas,
           modificaciones, adiciones, suspensiones y garantías. Los documentos se consultan en SECOP II; GECON no los copia. En GECON se
           gestionan la dependencia, la clasificación TRD, el código de proceso, el personal asignado, el supervisor, los documentos, las

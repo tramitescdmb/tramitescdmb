@@ -12,7 +12,7 @@ import { hrefLista } from "@/lib/tableros";
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA } from "@/lib/contratacion-etiquetas";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo, ClipboardList, Send } from "lucide-react";
+import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo, ClipboardList, Send, Unlink } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas } from "@/lib/permisos";
 import { agruparPorExpediente, obtenerTrabajoPendienteContratacion, requisitosPorCargarPropios, type DocumentoPorGestionar, type InformePorRadicar } from "@/lib/contratacion-panel";
 import { identificacionContrato } from "@/lib/codigo-proceso";
@@ -24,6 +24,7 @@ import { textoEsperaA, textoRecordatorio } from "@/components/EsperaTurnoFirma";
 import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
 import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
 import { invitacionesPendientes } from "@/lib/gecon-propuesta";
+import { sinEnlaceSecopDe } from "@/lib/gecon-seguimiento";
 
 const COLOR_ETAPA: Record<string, string> = { PRECONTRACTUAL: "#2a78d6", CONTRACTUAL: "#d16f00", POSTCONTRACTUAL: "#4a3aa7" };
 
@@ -110,7 +111,8 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
   // «Mis contratos» y el seguimiento estaban en el inicio del SIC; GECON es aparte y los muestra aquí.
   // Las solicitudes de prestación de servicios que esperan a esta persona (el inicio del SIC no muestra GECON).
   // E5: el oferente con una invitación publicada ve el acceso a su propuesta.
-  const [p, g, anios, porCargar, misContratos, seguimiento, solicitudes, invitaciones] = await Promise.all([
+  // Contratos sin enlace con SECOP II que le tocan (alerta permanente, decisión del 6-dic-2026).
+  const [p, g, anios, porCargar, misContratos, seguimiento, solicitudes, invitaciones, sinEnlaceSecop] = await Promise.all([
     obtenerTrabajoPendienteContratacion(session.userId, permisos, gestiona),
     tableroGecon(construirWhereExpedienteContractual({ vigencia }, permisos)),
     conVigencia ? aniosDeExpedientes(construirWhereExpedienteContractual({}, permisos)) : Promise.resolve(null),
@@ -119,6 +121,7 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
     veSeguimientoContratos(permisos) ? obtenerSeguimientoContratos(permisos) : Promise.resolve(null),
     participaEnSolicitudes(permisos) ? contarPendientesSolicitudes(permisos) : Promise.resolve(null),
     permisos.contratistaId ? invitacionesPendientes(session.userId) : Promise.resolve([]),
+    sinEnlaceSecopDe(permisos, session.userId).catch(() => []),
   ]);
   const esperando = p.firmas.total - p.firmas.listos;
   const totalPorCargar = porCargar.reduce((n, r) => n + r.requisitos.length, 0);
@@ -260,6 +263,37 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
         )}
 
         <TarjetaPasosACargo modulo="GECON" usuario={await usuarioFlujo(session.userId, permisos, "GECON")} />
+
+        {sinEnlaceSecop.length > 0 && (
+          <TarjetaTablero
+            id="sin-enlace-secop"
+            className="lg:col-span-12"
+            icon={Unlink}
+            tono="rojo"
+            titulo="Contratos sin enlace con SECOP II"
+            descripcion="Ya se aceptaron en SECOP II y GECON aún no tiene su número allí (CO1.PCCNTR…). GECON los busca cada día a las 3:00 a. m.; si ya aparecen, enlácelos desde el expediente. Sin el enlace no se cierra Precontractual."
+            contador={sinEnlaceSecop.length}
+            sinRelleno
+          >
+            <ListaTablero>
+              {sinEnlaceSecop.map((e) => (
+                <FilaTablero
+                  key={e.id}
+                  href={`/contratacion/expedientes/${e.id}`}
+                  titulo={e.etiqueta}
+                  detalle={e.objeto}
+                  barra={e.cerradaSinEnlace ? "bg-red-500" : "bg-amber-400"}
+                  extra={
+                    <span className="text-right text-xs text-stone-500">
+                      {e.numeroProcesoSecop ?? "Sin N.º de proceso"}
+                      {e.cerradaSinEnlace && <span className="block text-red-700">Precontractual ya cerrada</span>}
+                    </span>
+                  }
+                />
+              ))}
+            </ListaTablero>
+          </TarjetaTablero>
+        )}
 
         {conCargo && (
           <TarjetaTablero
