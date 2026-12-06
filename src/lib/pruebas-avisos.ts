@@ -260,10 +260,16 @@ async function muestraCuentaDominio(): Promise<Muestra> {
   const d = {
     nombre: "Laura Rincón Gómez",
     documento: "1098765432",
+    correo: "laura.rincon@gmail.com",
+    dependencia: "Subdirección de Evaluación y Control Ambiental - SEYCA",
+    fechaInicio: new Date(Date.UTC(2026, 11, 6)),
+    fechaFin: new Date(Date.UTC(2027, 5, 6)),
+    fechasEstimadas: true,
+    plazo: "6 meses",
+    cuentaExistente: null,
     expediente: "CDMB-CTO-2026-000006",
     codigoProceso: "CD-CPS-0006-2026",
     objeto: "Apoyo profesional en la evaluación de trámites de concesión de aguas",
-    dependencia: "Subdirección de Evaluación y Control Ambiental - SEYCA",
     profesional: "Carlos Méndez",
     enlace: null,
   };

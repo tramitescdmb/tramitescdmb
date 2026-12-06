@@ -28,8 +28,11 @@ import { pedirCuentaDominio } from "@/lib/gecon-cuenta-dominio";
 import { deleteDocumento } from "@/lib/storage";
 import { dependenciasDeJefe, dependenciasDeUnidad, veContratosDeSuDependencia, veContratosDeSuUnidad, type PermisosUsuario } from "@/lib/permisos";
 import {
+  correoOferenteValido,
   documentoOferente,
   esBancoProyectos,
+  faltantesDeDatos,
+  leerPlazo,
   esServidorDesignado,
   esTalentoHumano,
   faltantesParaRadicar,
@@ -59,6 +62,7 @@ export type DatosSolicitud = {
   aplicaBancoProyectos: boolean;
   oferenteNombre: string | null;
   oferenteDocumento: string | null;
+  oferenteCorreo: string | null;
 };
 
 function texto(valor: unknown, largo: number): string | null {
@@ -78,13 +82,18 @@ export function leerDatosSolicitud(body: Record<string, unknown>): DatosSolicitu
   }
   const oferenteDocumento = texto(body.oferenteDocumento, 20);
   if (oferenteDocumento && !/^[0-9A-Za-z.-]{4,20}$/.test(oferenteDocumento)) throw new Error("El documento del oferente no es válido.");
+  const oferenteCorreo = texto(body.oferenteCorreo, LARGO_MAXIMO_CORTO)?.toLowerCase() ?? null;
+  if (oferenteCorreo && !correoOferenteValido(oferenteCorreo)) throw new Error("El correo del oferente no es válido.");
+  const plazo = texto(body.plazo, LARGO_MAXIMO_CORTO);
+  if (plazo && !leerPlazo(plazo)) throw new Error(`No se entiende el plazo «${plazo}»: escríbalo como «6 meses», «180 días» o «hasta el 31 de diciembre de 2026».`);
   return {
     objeto,
     valor,
-    plazo: texto(body.plazo, LARGO_MAXIMO_CORTO),
+    plazo,
     aplicaBancoProyectos: body.aplicaBancoProyectos === true,
     oferenteNombre: texto(body.oferenteNombre, LARGO_MAXIMO_CORTO),
     oferenteDocumento,
+    oferenteCorreo,
   };
 }
 
@@ -96,6 +105,7 @@ const SELECT_SOLICITUD = {
   aplicaBancoProyectos: true,
   oferenteNombre: true,
   oferenteDocumento: true,
+  oferenteCorreo: true,
   creadaPorId: true,
   createdAt: true,
   radicadaEn: true,
@@ -236,6 +246,7 @@ export async function crearSolicitudContrato(datos: DatosSolicitud, permisos: Pe
           aplicaBancoProyectos: datos.aplicaBancoProyectos,
           oferenteNombre: datos.oferenteNombre,
           oferenteDocumento: datos.oferenteDocumento,
+          oferenteCorreo: datos.oferenteCorreo,
           creadaPorId: usuarioId,
         },
       },
@@ -264,6 +275,7 @@ export async function editarDatosSolicitud(expedienteId: string, datos: DatosSol
         aplicaBancoProyectos: datos.aplicaBancoProyectos,
         oferenteNombre: datos.oferenteNombre,
         oferenteDocumento: datos.oferenteDocumento,
+        oferenteCorreo: datos.oferenteCorreo,
       },
     }),
   ]);
@@ -387,7 +399,7 @@ export async function radicarSolicitud(expedienteId: string, permisos: PermisosU
   const s = await obtenerSolicitud(expedienteId);
   if (!s) throw new Error("La solicitud no existe.");
   if (!puedeGestionarSolicitud(permisos, paraPermisos(s))) throw new Error("Solo la Unidad Gestora radica, mientras la solicitud está en preparación o devuelta.");
-  const faltan = faltantesParaRadicar(s, paraFaltantes(await documentosDeSolicitud(expedienteId)));
+  const faltan = [...faltantesDeDatos(s), ...faltantesParaRadicar(s, paraFaltantes(await documentosDeSolicitud(expedienteId)))];
   if (faltan.length > 0) throw new Error(`Todavía no se puede radicar. ${faltan.join(" ")}`);
   const { count } = await db.solicitudContrato.updateMany({
     where: { expedienteId, estado: { in: ["BORRADOR", "DEVUELTA"] } },
@@ -427,7 +439,8 @@ async function vincularOferente(
   tx: Prisma.TransactionClient,
   expedienteId: string,
   nombre: string | null,
-  documento: string | null
+  documento: string | null,
+  correo: string | null = null
 ): Promise<string | null> {
   const doc = documentoOferente(documento);
   const nombreLimpio = nombre?.trim() ?? "";
@@ -441,7 +454,7 @@ async function vincularOferente(
   const contratista =
     existente ??
     (await tx.contratista.create({
-      data: { identificacion: doc, nombreORazonSocial: nombreLimpio, tipoPersona: /^\d{9}-\d$/.test(doc) ? "JURIDICA" : "NATURAL" },
+      data: { identificacion: doc, nombreORazonSocial: nombreLimpio, tipoPersona: /^\d{9}-\d$/.test(doc) ? "JURIDICA" : "NATURAL", contactoEmail: correo },
       select: { id: true, nombreORazonSocial: true, identificacion: true },
     }));
   await tx.expedienteContractual.update({ where: { id: expedienteId }, data: { contratistaId: contratista.id } });
@@ -486,7 +499,7 @@ export async function aceptarSolicitud(expedienteId: string, profesionalLiderId:
         },
       },
     });
-    const contratista = await vincularOferente(tx, expedienteId, s.oferenteNombre, s.oferenteDocumento);
+    const contratista = await vincularOferente(tx, expedienteId, s.oferenteNombre, s.oferenteDocumento, s.oferenteCorreo);
     await tx.eventoContratacion.create({
       data: {
         expedienteId,
@@ -498,7 +511,7 @@ export async function aceptarSolicitud(expedienteId: string, profesionalLiderId:
   });
   await organizarTrasRegistro({ tipo: "contrato", id: expedienteId }).catch((e) => console.error("organizarTrasRegistro (aceptar solicitud) falló:", e));
   await iniciarFlujoAutomaticoEnObjeto("CONTRATO", expedienteId, usuarioId).catch((e) => console.error("iniciarFlujoAutomaticoEnObjeto falló:", e));
-  // Si el oferente no tiene cuenta, se pide a la Mesa de Ayuda (GLPI o correo) sin demorar la aceptación.
+  // Contrato nuevo: se pide a la Mesa de Ayuda la cuenta de dominio del contratista (GLPI o correo) sin demorar la aceptación.
   enSegundoPlano(() => pedirCuentaDominio(expedienteId, null));
   avisarSolicitudAceptada({ ...datosAviso(s), numero, codigoProceso, profesionalId: lider.id, profesional: lider.nombre }, usuarioId);
   return { numero, codigoProceso };

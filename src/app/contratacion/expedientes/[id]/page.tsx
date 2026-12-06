@@ -754,7 +754,7 @@ export default async function DetalleExpedienteContractualPage({
               <div className="flex items-start gap-2">
                 <IdCard className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
                 <span>
-                  El contratista no tiene cuenta en el SIC: necesita una cuenta de dominio para cargar y firmar su propuesta.
+                  Falta pedir a la Mesa de Ayuda la cuenta de dominio del contratista, para que cargue y firme su propuesta.
                   {cuentaDominio.ultimoFallo && ` ${cuentaDominio.ultimoFallo.detalle} (${formatearFechaHora(cuentaDominio.ultimoFallo.fecha)})`}
                 </span>
               </div>

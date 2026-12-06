@@ -223,24 +223,33 @@ export const PLANTILLAS = {
   CUENTA_DOMINIO_SOLICITADA: {
     nombre: "Cuenta de dominio para un contratista",
     descripcion:
-      "Si GLPI no responde, el SIC pide por correo a la Mesa de Ayuda la cuenta de dominio del contratista para que cargue y firme su propuesta; le llega a la dirección de la Mesa de Ayuda.",
+      "En cada contrato nuevo de prestación de servicios, si GLPI no responde, el SIC pide por correo a la Mesa de Ayuda la cuenta de dominio del contratista, con las fechas del contrato para su expiración; le llega a la dirección de la Mesa de Ayuda.",
     grupo: "SOLICITUDES",
     eventos: ["CUENTA_DOMINIO_SOLICITADA"],
     asunto: "Cuenta de dominio para contratista: [NOMBRE] ([DOCUMENTO]) · SIC",
     titulo: "Cuenta de dominio para un contratista",
     cuerpo:
-      P("El SIC solicita crear la cuenta de dominio de <strong>[NOMBRE]</strong>, documento <strong>[DOCUMENTO]</strong>, para que cargue y firme su propuesta en la plataforma.") +
-      P("Expediente: <strong>[EXPEDIENTE]</strong>[SI:CODIGO_PROCESO] · Proceso: <strong>[CODIGO_PROCESO]</strong>[/SI:CODIGO_PROCESO].[SI:OBJETO] Objeto: [OBJETO][/SI:OBJETO]") +
-      P("[SI:DEPENDENCIA]Dependencia solicitante: [DEPENDENCIA].[/SI:DEPENDENCIA][SI:PROFESIONAL] Profesional líder: [PROFESIONAL].[/SI:PROFESIONAL]") +
-      P("Al crear la cuenta, registre el documento en el campo «ID de empleado» (employeeID) del directorio activo: con él, el SIC vincula la cuenta con el contratista."),
+      P("El SIC solicita [SI:CUENTA_EXISTENTE]reactivar[/SI:CUENTA_EXISTENTE][NO:CUENTA_EXISTENTE]crear[/NO:CUENTA_EXISTENTE] la cuenta de dominio del contratista de un contrato nuevo de prestación de servicios, para que cargue y firme su propuesta.") +
+      P("<strong>Nombre completo:</strong> [NOMBRE]<br><strong>Documento:</strong> [DOCUMENTO]<br><strong>Correo personal:</strong> [CORREO][SI:DEPENDENCIA]<br><strong>Dependencia:</strong> [DEPENDENCIA][/SI:DEPENDENCIA]") +
+      P(
+        "<strong>Fecha de inicio:</strong> [FECHA_INICIO][SI:ESTIMADAS] (estimada)[/SI:ESTIMADAS]<br><strong>Fecha de finalización:</strong> [FECHA_FIN][SI:ESTIMADAS] (estimada)[/SI:ESTIMADAS][SI:PLAZO]<br><strong>Plazo del RT:</strong> [PLAZO][/SI:PLAZO]"
+      ) +
+      P("Ponga a la cuenta fecha de expiración el [FECHA_FIN].[SI:CUENTA_EXISTENTE] Ya tiene cuenta en el SIC ([CUENTA_EXISTENTE]): reactívela si está deshabilitada y actualice su fecha de expiración.[/SI:CUENTA_EXISTENTE]") +
+      P("Al crear la cuenta, registre el documento sin puntos en el campo «ID de empleado» (employeeID) del directorio activo: con él, el SIC vincula la cuenta con el contratista.") +
+      P("Expediente: <strong>[EXPEDIENTE]</strong>[SI:CODIGO_PROCESO] · Proceso: <strong>[CODIGO_PROCESO]</strong>[/SI:CODIGO_PROCESO].[SI:PROFESIONAL] Profesional líder: [PROFESIONAL].[/SI:PROFESIONAL]"),
     boton: "Abrir el expediente",
     variables: [
-      { clave: "NOMBRE", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "NOMBRE", descripcion: "Nombre completo del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
       { clave: "DOCUMENTO", descripcion: "Documento del contratista", ejemplo: "1098765432", obligatoria: true },
+      { clave: "CORREO", descripcion: "Correo personal del contratista", ejemplo: "laura.rincon@gmail.com" },
+      SOLICITUD_EJEMPLO.DEPENDENCIA,
+      { clave: "FECHA_INICIO", descripcion: "Fecha de inicio del contrato (o estimada)", ejemplo: "06 de diciembre de 2026" },
+      { clave: "FECHA_FIN", descripcion: "Fecha de finalización del contrato (o estimada): expiración de la cuenta", ejemplo: "06 de junio de 2027" },
+      { clave: "ESTIMADAS", descripcion: "«sí» si las fechas se estimaron con el plazo del RT", ejemplo: "sí" },
+      { clave: "PLAZO", descripcion: "Plazo estimado del RT", ejemplo: "6 meses" },
+      { clave: "CUENTA_EXISTENTE", descripcion: "Cuenta que ya tiene en el SIC, si la tiene", ejemplo: "lrincon@cdmb.gov.co" },
       { clave: "EXPEDIENTE", descripcion: "Número del expediente contractual", ejemplo: "CDMB-CTO-2026-000006", obligatoria: true },
       { clave: "CODIGO_PROCESO", descripcion: "Código del proceso", ejemplo: "CD-CPS-0006-2026" },
-      SOLICITUD_EJEMPLO.OBJETO,
-      SOLICITUD_EJEMPLO.DEPENDENCIA,
       { clave: "PROFESIONAL", descripcion: "Profesional líder del expediente", ejemplo: "Carlos Méndez" },
     ],
   },
