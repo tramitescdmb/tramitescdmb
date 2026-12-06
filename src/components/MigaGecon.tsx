@@ -25,6 +25,7 @@ const RUTAS: RutaMiga[] = [
   { re: /^\/contratacion\/clasificacion-trd/, trail: ["Administración", "Clasificación TRD"] },
   { re: /^\/contratacion\/panel\/expedientes/, trail: ["Panel", "Expedientes por etapa"] },
   { re: /^\/contratacion\/panel\/indicadores/, trail: ["Panel", "Indicadores"] },
+  { re: /^\/contratacion\/panel\/seguimiento/, trail: ["Panel", "Seguimiento CD-CPS"] },
   { re: /^\/contratacion\/panel\/sistema/, trail: ["Panel", "Sistema"] },
   { re: /^\/contratacion\/panel\/contratos/, trail: ["Panel", "Contratos y recursos"] },
   { re: /^\/contratacion\/panel/, trail: ["Panel", "Pendientes"] },

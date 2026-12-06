@@ -14,6 +14,7 @@ import { participaEnSolicitudes, puedeCrearSolicitudContrato } from "@/lib/gecon
 import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
 import { resumenPasosACargo, usuarioFlujo } from "@/lib/flujos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
+import { puedeVerSeguimientoCdCps } from "@/lib/gecon-seguimiento";
 
 export default async function ContratacionLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -75,6 +76,7 @@ export default async function ContratacionLayout({ children }: { children: React
             administradorSistema: permisos.esAdmin,
             prestacionServicios,
             crearSolicitud: puedeCrearSolicitudContrato(permisos),
+            seguimientoCdCps: puedeVerSeguimientoCdCps(permisos),
           }}
         />
       </div>

@@ -414,6 +414,14 @@ export default async function ContratacionAyudaPage() {
           dependencias y modalidades) y <strong>Sistema</strong> (volumen y actividad; Administrador o Jefe de Contratación).
         </p>
         <p>
+          <strong>Seguimiento CD-CPS</strong>: dónde va cada contrato de prestación de servicios (A-BS-PR29), quién tiene el paso y desde
+          cuándo, con un semáforo por el término del paso (verde en término, ámbar si vence hoy o el siguiente día hábil, rojo vencido, gris
+          sin término). Muestra también las solicitudes, los legalizados del mes, los rechazados por PAA o CDP, la duración promedio y los
+          tiempos por paso. Cada quien ve los contratos que ve en GECON; la carga por responsable solo la ven el Jefe y el Administrador de
+          Contratación, el Servidor designado y Consulta. Los pasos a su cargo suman en la insignia del Panel, que se pone roja si alguno
+          está vencido.
+        </p>
+        <p>
           <strong>Contratos y recursos</strong> (Administrador y Jefe de Contratación sobre todos los contratos; cada supervisor sobre los
           que supervisa): valor contratado, pagado, facturado y pendiente de pago según SECOP II, ejecución financiera, contratos en
           ejecución, en precontractual, terminados y por liquidar, número de contratistas, valor por modalidad, dependencia, tipo, origen de
