@@ -12,6 +12,8 @@ import { contarInformesPorRadicarPropios } from "@/lib/contratacion-panel";
 import { obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas, puedeVerRegistroContratistas, puedeAdministrarContratacion, puedeAdministrarGecon, puedeAdministrarCatalogoContratacion, puedeCrearExpedienteContractual, puedeVerTableroContratos } from "@/lib/permisos";
 import { participaEnSolicitudes, puedeCrearSolicitudContrato } from "@/lib/gecon-solicitud";
 import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
+import { resumenPasosACargo, usuarioFlujo } from "@/lib/flujos";
+import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 
 export default async function ContratacionLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -20,11 +22,15 @@ export default async function ContratacionLayout({ children }: { children: React
   if (!puedeAccederContratacion(permisos)) redirect("/");
   const accesos = accesosExpediente(permisos, "GECON");
   const prestacionServicios = participaEnSolicitudes(permisos);
-  const [pendientesFirma, rechazosFirma, informesPorRadicar, solicitudesPendientes] = await Promise.all([
+  const [pendientesFirma, rechazosFirma, informesPorRadicar, solicitudesPendientes, pasosFlujo] = await Promise.all([
     contarPendientesBuzonContratacion(session.userId),
     contarRechazosPorAtender(session.userId, false, "documentoContrato"),
     contarInformesPorRadicarPropios(permisos),
     prestacionServicios ? contarPendientesSolicitudes(permisos).catch(() => 0) : 0,
+    // Paso 4: los pasos de flujo a su cargo suman en la insignia del Panel (roja si alguno está vencido).
+    Promise.all([usuarioFlujo(session.userId, permisos, "GECON"), getCalendarioLaboral()])
+      .then(([u, cal]) => resumenPasosACargo(u, "GECON", cal))
+      .catch(() => ({ total: 0, vencidos: 0 })),
   ]);
 
   return (
@@ -57,6 +63,7 @@ export default async function ContratacionLayout({ children }: { children: React
           rechazosFirma={rechazosFirma}
           informesPorRadicar={informesPorRadicar}
           solicitudesPendientes={solicitudesPendientes}
+          pasosFlujo={pasosFlujo}
           permitido={{
             administrar: puedeGestionarContratistas(permisos),
             crearExpediente: puedeCrearExpedienteContractual(permisos),

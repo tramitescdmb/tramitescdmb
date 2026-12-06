@@ -507,6 +507,8 @@ export async function crearExpedienteContractual(datos: {
     datos.creadoPorId
   );
   await iniciarFlujoAutomaticoEnObjeto("CONTRATO", expediente.id, datos.creadoPorId).catch((e) => console.error("iniciarFlujoAutomaticoEnObjeto falló:", e));
+  // Paso 4: correo «Paso de flujo asignado» al responsable del primer paso (import dinámico: evita un ciclo de módulos).
+  void import("@/lib/flujos-avisos").then((m) => m.avisarPasoAsignado(expediente.id, datos.creadoPorId)).catch((e) => console.error("avisarPasoAsignado falló:", e));
   return expediente;
 }
 

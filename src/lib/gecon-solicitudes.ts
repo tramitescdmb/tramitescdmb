@@ -20,6 +20,7 @@ import {
 } from "@/lib/contratacion";
 import { subserieDeModalidad } from "@/lib/trd-clasificacion";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
+import { avisarPasoAsignado } from "@/lib/flujos-avisos";
 import { iniciarFlujoAutomaticoEnObjeto } from "@/lib/flujos";
 import { avisarSolicitudAceptada, avisarSolicitudDevuelta, avisarSolicitudRadicada } from "@/lib/gecon-solicitudes-avisos";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
@@ -530,6 +531,7 @@ export async function aceptarSolicitud(expedienteId: string, profesionalLiderId:
   });
   await organizarTrasRegistro({ tipo: "contrato", id: expedienteId }).catch((e) => console.error("organizarTrasRegistro (aceptar solicitud) falló:", e));
   await iniciarFlujoAutomaticoEnObjeto("CONTRATO", expedienteId, usuarioId).catch((e) => console.error("iniciarFlujoAutomaticoEnObjeto falló:", e));
+  avisarPasoAsignado(expedienteId, usuarioId);
   avisarSolicitudAceptada({ ...datosAviso(s), numero, codigoProceso, profesionalId: lider.id, profesional: lider.nombre }, usuarioId);
   return { numero, codigoProceso };
 }

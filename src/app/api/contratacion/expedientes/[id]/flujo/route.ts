@@ -9,6 +9,7 @@ import { registrarAccesoDenegadoAccion, datosPeticion } from "@/lib/auditoria-do
 import { enSegundoPlano } from "@/lib/avisos-correo";
 import { alPublicarInvitacion } from "@/lib/gecon-cuenta-dominio";
 import { avisarSiPropuestaDevuelta } from "@/lib/gecon-propuesta-avisos";
+import { avisarPasoAsignado } from "@/lib/flujos-avisos";
 import { alAsignarAbogadoDePropuesta, esTransicionDeEnvio, MENSAJE_ENVIO_SOLO_OFERENTE } from "@/lib/gecon-propuesta";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -52,6 +53,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // Paso 15.1: el abogado elegido para verificar la propuesta queda como el personal asignado (atiende 16 a 19).
   if ("ok" in r && (form.get("accion") === "avanzar" || form.get("accion") === "reasignar")) {
     await alAsignarAbogadoDePropuesta(id, session.userId).catch((e) => console.error("[gecon] paso 15.1: no se actualizó el personal asignado", e));
+  }
+  // Paso 4: correo «Paso de flujo asignado» a quien le llega el paso (después del 15.1, que puede cambiar el personal asignado).
+  if ("ok" in r && ["avanzar", "reasignar", "iniciar"].includes(String(form.get("accion")))) {
+    avisarPasoAsignado(id, session.userId);
   }
   if ("ok" in r) volver.searchParams.set("ok", r.ok);
   else volver.searchParams.set("error", r.error);

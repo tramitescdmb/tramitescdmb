@@ -29,18 +29,27 @@ export function ContratacionTabs({
   rechazosFirma = 0,
   informesPorRadicar = 0,
   solicitudesPendientes = 0,
+  pasosFlujo = { total: 0, vencidos: 0 },
 }: {
   permitido: PermitidoContratacion;
   pendientesFirma: ResumenPendientesFirma;
   rechazosFirma?: number;
   informesPorRadicar?: number;
   solicitudesPendientes?: number;
+  /** Pasos de flujo de GECON a cargo de la persona; la insignia se pone roja si alguno está vencido. */
+  pasosFlujo?: { total: number; vencidos: number };
 }) {
   const pendientesPanel = pendientesFirma.listos + informesPorRadicar;
   const insigniaPanel = {
-    valor: pendientesPanel,
-    alerta: pendientesPanel > 0,
-    titulo: [textoPendientesFirma(pendientesFirma), informesPorRadicar > 0 ? `${informesPorRadicar} informe(s) de supervisión por radicar` : ""].filter(Boolean).join("; "),
+    valor: pendientesPanel + pasosFlujo.total,
+    alerta: pendientesPanel > 0 || pasosFlujo.vencidos > 0,
+    titulo: [
+      pendientesFirma.total > 0 ? textoPendientesFirma(pendientesFirma) : "",
+      informesPorRadicar > 0 ? `${informesPorRadicar} informe(s) de supervisión por radicar` : "",
+      pasosFlujo.total > 0 ? `${pasosFlujo.total} paso(s) de flujo a su cargo${pasosFlujo.vencidos > 0 ? `, ${pasosFlujo.vencidos} vencido(s)` : ""}` : "",
+    ]
+      .filter(Boolean)
+      .join("; "),
   };
   const insigniaFirmas = {
     valor: pendientesFirma.total,

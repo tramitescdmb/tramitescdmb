@@ -99,6 +99,13 @@ export const EVENTOS_AVISO = {
     destinatarios: "Oferente (correo personal de la solicitud)",
     plataforma: "Historial del expediente",
   },
+  FLUJO_PASO_ASIGNADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "Un paso del flujo de un expediente contractual llega a alguien (Paso 4)",
+    destinatarios: "Responsables del paso: personal asignado, supervisor, persona asignada a mano o, si es de un rol de GECON, quienes tienen ese rol",
+    plataforma: "Pasos de flujo a su cargo",
+  },
   PROPUESTA_ENVIADA: {
     categoria: "SOLICITUDES",
     modulos: ["GECON"],
@@ -210,7 +217,7 @@ export const EVENTOS_AVISO = {
     categoria: "VENCIMIENTOS",
     modulos: MODULOS_FIRMA,
     evento: "Paso de flujo a 1 día hábil o menos de su término, o vencido",
-    destinatarios: "Responsable personal del paso (no dependencias ni cargos)",
+    destinatarios: "Responsable personal del paso y, en GECON, las personas con el rol del paso (no dependencias ni cargos del SGDEA)",
     plataforma: "Tareas del flujo",
     diario: HORA_ALERTAS,
   },
