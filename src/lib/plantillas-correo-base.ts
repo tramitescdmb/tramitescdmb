@@ -220,6 +220,30 @@ export const PLANTILLAS = {
       { clave: "PROFESIONAL", descripcion: "Profesional líder al que se repartió", ejemplo: "Laura Rincón" },
     ],
   },
+  CUENTA_DOMINIO_SOLICITADA: {
+    nombre: "Cuenta de dominio para un contratista",
+    descripcion:
+      "Si GLPI no responde, el SIC pide por correo a la Mesa de Ayuda la cuenta de dominio del contratista para que cargue y firme su propuesta; le llega a la dirección de la Mesa de Ayuda.",
+    grupo: "SOLICITUDES",
+    eventos: ["CUENTA_DOMINIO_SOLICITADA"],
+    asunto: "Cuenta de dominio para contratista: [NOMBRE] ([DOCUMENTO]) · SIC",
+    titulo: "Cuenta de dominio para un contratista",
+    cuerpo:
+      P("El SIC solicita crear la cuenta de dominio de <strong>[NOMBRE]</strong>, documento <strong>[DOCUMENTO]</strong>, para que cargue y firme su propuesta en la plataforma.") +
+      P("Expediente: <strong>[EXPEDIENTE]</strong>[SI:CODIGO_PROCESO] · Proceso: <strong>[CODIGO_PROCESO]</strong>[/SI:CODIGO_PROCESO].[SI:OBJETO] Objeto: [OBJETO][/SI:OBJETO]") +
+      P("[SI:DEPENDENCIA]Dependencia solicitante: [DEPENDENCIA].[/SI:DEPENDENCIA][SI:PROFESIONAL] Profesional líder: [PROFESIONAL].[/SI:PROFESIONAL]") +
+      P("Al crear la cuenta, registre el documento en el campo «ID de empleado» (employeeID) del directorio activo: con él, el SIC vincula la cuenta con el contratista."),
+    boton: "Abrir el expediente",
+    variables: [
+      { clave: "NOMBRE", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "DOCUMENTO", descripcion: "Documento del contratista", ejemplo: "1098765432", obligatoria: true },
+      { clave: "EXPEDIENTE", descripcion: "Número del expediente contractual", ejemplo: "CDMB-CTO-2026-000006", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso", ejemplo: "CD-CPS-0006-2026" },
+      SOLICITUD_EJEMPLO.OBJETO,
+      SOLICITUD_EJEMPLO.DEPENDENCIA,
+      { clave: "PROFESIONAL", descripcion: "Profesional líder del expediente", ejemplo: "Carlos Méndez" },
+    ],
+  },
   VISITA_SIN_PROGRAMAR: notificacion("VISITA_SIN_PROGRAMAR", "VISITAS", "Visita por programar", "Un expediente llega a un paso que requiere visita técnica.", {
     titulo: "Programar visita técnica · SCA-0123-2026",
     mensaje: "El trámite Concesión de aguas superficiales llegó al paso 4 (visita técnica) y requiere visita técnica. Asigne el personal y programe la visita.",

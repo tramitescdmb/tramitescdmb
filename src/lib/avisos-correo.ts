@@ -92,6 +92,13 @@ export const EVENTOS_AVISO = {
     destinatarios: "Quien creó la solicitud y el profesional líder asignado",
     plataforma: "Expedientes · A mi cargo",
   },
+  CUENTA_DOMINIO_SOLICITADA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "El SIC pide a la Mesa de Ayuda la cuenta de dominio de un contratista (solo si GLPI no responde)",
+    destinatarios: "Correo de la Mesa de Ayuda (MESA_AYUDA_CORREO en la VM)",
+    plataforma: "Historial del expediente",
+  },
   VISITA_SIN_PROGRAMAR: {
     categoria: "VISITAS",
     modulos: ["TRAMITES"],
