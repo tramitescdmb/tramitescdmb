@@ -7,7 +7,7 @@ import { usuarioFlujo } from "@/lib/flujos";
 import { operarFlujoDeObjeto } from "@/lib/flujos-operar";
 import { registrarAccesoDenegadoAccion, datosPeticion } from "@/lib/auditoria-doc";
 import { enSegundoPlano } from "@/lib/avisos-correo";
-import { pedirCuentaSiInvitacion } from "@/lib/gecon-cuenta-dominio";
+import { alPublicarInvitacion } from "@/lib/gecon-cuenta-dominio";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -36,8 +36,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     puedeIniciarOCancelar: puedeAdministrarGecon(permisos) || permisos.asignadoExpedientes.has(id),
     ip: datosPeticion(await headers()).ip,
   });
-  // Publicada la invitación a presentar propuesta, se pide la cuenta de dominio del oferente a la Mesa de Ayuda.
-  if ("ok" in r && form.get("accion") === "avanzar") enSegundoPlano(() => pedirCuentaSiInvitacion(id, session.userId));
+  // Publicada la invitación a presentar propuesta: cuenta de dominio del oferente a la Mesa de Ayuda y aviso al oferente.
+  if ("ok" in r && form.get("accion") === "avanzar") enSegundoPlano(() => alPublicarInvitacion(id, session.userId));
   if ("ok" in r) volver.searchParams.set("ok", r.ok);
   else volver.searchParams.set("error", r.error);
   return NextResponse.redirect(volver, { status: 303 });

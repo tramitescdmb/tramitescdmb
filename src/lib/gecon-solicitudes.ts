@@ -23,7 +23,8 @@ import { asignarFirmantes } from "@/lib/solicitudes-firma";
 import { iniciarFlujoAutomaticoEnObjeto } from "@/lib/flujos";
 import { avisarSolicitudAceptada, avisarSolicitudDevuelta, avisarSolicitudRadicada } from "@/lib/gecon-solicitudes-avisos";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
-import { deleteDocumento } from "@/lib/storage";
+import { deleteDocumento, descargarDocumento } from "@/lib/storage";
+import { extraerTextoPdf } from "@/lib/texto-pdf";
 import { dependenciasDeJefe, dependenciasDeUnidad, veContratosDeSuDependencia, veContratosDeSuUnidad, type PermisosUsuario } from "@/lib/permisos";
 import {
   correoOferenteValido,
@@ -31,6 +32,7 @@ import {
   esBancoProyectos,
   faltantesDeDatos,
   leerPlazo,
+  plazoDelRt,
   esServidorDesignado,
   esTalentoHumano,
   faltantesParaRadicar,
@@ -368,8 +370,27 @@ export async function registrarDocumentoSolicitud(
       throw err;
     }
   }
+  if (ranura.clave === "rt") await tomarPlazoDelRt(datos.expedienteId, datos.storagePath, datos.mimeType, solicitud.plazo, usuarioId);
   await organizarTrasRegistro({ tipo: "contrato", id: datos.expedienteId }).catch((e) => console.error("organizarTrasRegistro (solicitud) falló:", e));
   return documento.id;
+}
+
+/** El plazo de la solicitud es el del RT («Condiciones del contrato» → «Plazo»): se toma al cargar el RT en PDF. */
+async function tomarPlazoDelRt(expedienteId: string, storagePath: string, mimeType: string, plazoActual: string | null, usuarioId: string) {
+  if (mimeType !== "application/pdf") return;
+  try {
+    const plazo = plazoDelRt(await extraerTextoPdf(await descargarDocumento(storagePath)));
+    if (!plazo || plazo === plazoActual) return;
+    await db.solicitudContrato.update({ where: { expedienteId }, data: { plazo } });
+    await registrarEventoContratacion(
+      expedienteId,
+      "SOLICITUD_EDITADA",
+      `Plazo tomado del RT: «${plazo}».${leerPlazo(plazo) ? "" : " No se entiende como plazo: corríjalo en los datos de la solicitud."}`,
+      usuarioId
+    );
+  } catch (e) {
+    console.error("No se pudo leer el plazo del RT:", e);
+  }
 }
 
 export async function quitarDocumentoSolicitud(

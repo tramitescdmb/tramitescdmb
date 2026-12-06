@@ -24,7 +24,7 @@ import { mensajeDeNotificacion } from "@/lib/notificaciones";
 import { cargarPlantillas, prepararCorreo, type Borrador } from "@/lib/plantillas-correo";
 import { mensajeRadicadoPqrsd, mensajeRadicadoTramite, mensajeRespuestaPqrsd } from "@/lib/avisos-externos";
 import { muestraSolicitud } from "@/lib/gecon-solicitudes-avisos";
-import { mensajeCuentaDominio } from "@/lib/gecon-cuenta-dominio";
+import { mensajeCuentaDominio, mensajeInvitacionOferente } from "@/lib/gecon-cuenta-dominio";
 import {
   BUZON_POR_MODULO,
   describirObjetivo,
@@ -276,6 +276,20 @@ async function muestraCuentaDominio(): Promise<Muestra> {
   return { referencia: null, mensaje: mensajeCuentaDominio(d, "/contratacion/expedientes") };
 }
 
+async function muestraInvitacionOferente(): Promise<Muestra> {
+  return {
+    referencia: null,
+    mensaje: mensajeInvitacionOferente({
+      nombre: "Laura Rincón Gómez",
+      codigoProceso: "CD-CPS-0006-2026",
+      objeto: "Apoyo profesional en la evaluación de trámites de concesión de aguas",
+      secop: "CDMB-CD-CPS-0006-2026",
+      dependencia: "Subdirección de Evaluación y Control Ambiental - SEYCA",
+      profesional: "Carlos Méndez",
+    }),
+  };
+}
+
 export async function muestraAviso(clave: ClaveMatriz, quien: string, base: string | null): Promise<Muestra> {
   const { modulo, evento } = partirClave(clave);
   const def = definicionAviso(evento);
@@ -285,6 +299,7 @@ export async function muestraAviso(clave: ClaveMatriz, quien: string, base: stri
   if (def.categoria === "EXTERNOS") return muestraExterna(evento);
   if (evento === "SOLICITUD_RADICADA" || evento === "SOLICITUD_DEVUELTA" || evento === "SOLICITUD_ACEPTADA") return muestraSolicitud(evento, quien);
   if (evento === "CUENTA_DOMINIO_SOLICITADA") return muestraCuentaDominio();
+  if (evento === "INVITACION_OFERENTE") return muestraInvitacionOferente();
   return muestraNotificacion(evento);
 }
 

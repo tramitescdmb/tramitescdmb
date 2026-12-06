@@ -353,3 +353,14 @@ export function faltantesDeDatos(s: { oferenteNombre: string | null; oferenteDoc
   else if (!leerPlazo(s.plazo)) faltan.push(`No se entiende el plazo «${s.plazo.trim()}»: escríbalo como «6 meses», «180 días» o «hasta el 31 de diciembre de 2026».`);
   return faltan;
 }
+
+/**
+ * Plazo del RT (A-BS-FO85, «Condiciones del contrato» → «Plazo»), leído del texto del PDF cargado. Null si la casilla
+ * está vacía o no se encuentra (p. ej. un RT escaneado).
+ */
+export function plazoDelRt(texto: string | null | undefined): string | null {
+  const t = (texto ?? "").replace(/\s+/g, " ");
+  const m = t.match(/CONDICIONES DEL CONTRATO\s*Plazo\s*:?\s*(.*?)\s*\bValor\b/i);
+  const plazo = m?.[1]?.replace(/_{2,}/g, "").trim() ?? "";
+  return plazo.length >= 2 && plazo.length <= 200 ? plazo : null;
+}

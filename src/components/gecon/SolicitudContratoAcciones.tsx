@@ -93,9 +93,11 @@ export function FormularioSolicitudContrato({ expedienteId, inicial, dependencia
           <input value={datos.valor} onChange={(e) => cambiar("valor", e.target.value)} inputMode="numeric" placeholder="36000000" className={campo} />
         </label>
         <label className="block text-xs font-medium text-stone-600">
-          Plazo estimado (el del RT)
-          <input value={datos.plazo} onChange={(e) => cambiar("plazo", e.target.value)} maxLength={200} placeholder="6 meses" className={campo} />
-          <span className="mt-0.5 block font-normal text-stone-500">Por ejemplo «6 meses», «180 días» o «hasta el 31 de diciembre de 2026».</span>
+          Plazo (el del RT)
+          <input value={datos.plazo} onChange={(e) => cambiar("plazo", e.target.value)} maxLength={200} placeholder="Seis (6) meses" className={campo} />
+          <span className="mt-0.5 block font-normal text-stone-500">
+            Se toma solo de «Condiciones del contrato → Plazo» al cargar el RT en PDF. Si no lo lee, escríbalo como «6 meses», «180 días» o «hasta el 31 de diciembre de 2026».
+          </span>
         </label>
         <label className="block text-xs font-medium text-stone-600">
           Nombre completo del oferente

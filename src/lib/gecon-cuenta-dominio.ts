@@ -295,16 +295,98 @@ export function esPasoDeInvitacion(nombrePaso: string, resultado: string | null)
   return /publicar la invitacion/.test(n(nombrePaso)) || /invitacion publicada/.test(n(resultado ?? ""));
 }
 
+export const EVENTO_INVITACION_AVISADA = "INVITACION_AVISADA";
+
+export type DatosInvitacionOferente = {
+  nombre: string;
+  codigoProceso: string;
+  objeto: string;
+  secop: string | null;
+  dependencia: string | null;
+  profesional: string | null;
+};
+
+export function mensajeInvitacionOferente(d: DatosInvitacionOferente): Mensaje {
+  return componerMensaje(
+    "INVITACION_OFERENTE",
+    {
+      NOMBRE: d.nombre,
+      CODIGO_PROCESO: d.codigoProceso,
+      OBJETO: d.objeto.trim() ? resumirObjeto(d.objeto) : "",
+      SECOP: d.secop ?? "",
+      DEPENDENCIA: d.dependencia ?? "",
+      PROFESIONAL: d.profesional ?? "",
+    },
+    "/login"
+  );
+}
+
+/**
+ * Especificación de GECON, paso 13: publicada la invitación, se avisa al oferente por correo y se le dice que TI le
+ * entregará su cuenta. Sale si el aviso «Invitación al oferente» está activo en Administración → Correo; una sola vez.
+ */
+export async function avisarInvitacionAlOferente(expedienteId: string, usuarioId: string): Promise<string | null> {
+  const exp = await db.expedienteContractual.findUnique({
+    where: { id: expedienteId },
+    select: {
+      codigoProceso: true,
+      numero: true,
+      objeto: true,
+      numeroProcesoSecop: true,
+      causalContratacionDirecta: true,
+      dependenciaSolicitante: { select: { nombre: true } },
+      solicitud: { select: { oferenteCorreo: true, oferenteNombre: true } },
+      contratista: { select: { nombreORazonSocial: true, contactoEmail: true } },
+      asignados: { orderBy: { asignadoEn: "asc" }, select: { usuario: { select: { nombre: true } } } },
+      eventos: { where: { tipo: EVENTO_INVITACION_AVISADA }, take: 1, select: { id: true } },
+    },
+  });
+  if (!exp || exp.causalContratacionDirecta !== CAUSAL_CPS || exp.eventos.length > 0) return null;
+  const correo = exp.solicitud?.oferenteCorreo ?? exp.contratista?.contactoEmail ?? null;
+  const nombre = exp.contratista?.nombreORazonSocial ?? exp.solicitud?.oferenteNombre ?? null;
+  if (!correo || !correoValido(correo) || !nombre) return null;
+  const { activos } = await parametros();
+  if (!activos.has(claveMatriz("GECON", "INVITACION_OFERENTE"))) return null;
+  const enviados = await enviarAvisos([
+    {
+      ...mensajeInvitacionOferente({
+        nombre,
+        codigoProceso: exp.codigoProceso ?? exp.numero,
+        objeto: exp.objeto ?? "",
+        secop: exp.numeroProcesoSecop,
+        dependencia: exp.dependenciaSolicitante?.nombre ?? null,
+        profesional: exp.asignados.map((a) => a.usuario.nombre).join(", ") || null,
+      }),
+      evento: "INVITACION_OFERENTE",
+      modulo: "GECON",
+      clave: `invitacion-oferente:${expedienteId}`,
+      correos: [correo],
+    },
+  ]);
+  if (enviados === 0) return null;
+  const detalle = `Invitación avisada por correo al oferente (${correo}), con el aviso de que TI le entregará su cuenta.`;
+  await registrar(expedienteId, EVENTO_INVITACION_AVISADA, detalle, usuarioId);
+  return detalle;
+}
+
 /**
  * Tras completar un paso del flujo de un contrato: si fue la publicación de la invitación, pide la cuenta de dominio del
- * oferente (solo la primera vez). No falla el avance del flujo.
+ * oferente a la Mesa de Ayuda y le avisa la invitación (cada cosa una sola vez). No falla el avance del flujo.
  */
-export async function pedirCuentaSiInvitacion(expedienteId: string, usuarioId: string): Promise<ResultadoCuentaDominio | null> {
+export async function alPublicarInvitacion(
+  expedienteId: string,
+  usuarioId: string
+): Promise<{ cuenta: ResultadoCuentaDominio; aviso: string | null } | null> {
   const ultimo = await db.pasoEjecutado.findFirst({
     where: { instancia: { expedienteContractualId: expedienteId } },
     orderBy: { completadoEn: "desc" },
     select: { resultado: true, paso: { select: { nombre: true } } },
   });
   if (!ultimo || !esPasoDeInvitacion(ultimo.paso.nombre, ultimo.resultado)) return null;
-  return pedirCuentaDominio(expedienteId, usuarioId);
+  const cuenta = await pedirCuentaDominio(expedienteId, usuarioId);
+  const aviso = await avisarInvitacionAlOferente(expedienteId, usuarioId).catch((e) => {
+    console.error("Aviso de la invitación al oferente falló:", e);
+    return null;
+  });
+  return { cuenta, aviso };
 }

@@ -92,6 +92,13 @@ export const EVENTOS_AVISO = {
     destinatarios: "Quien creó la solicitud y el profesional líder asignado",
     plataforma: "Expedientes · A mi cargo",
   },
+  INVITACION_OFERENTE: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "Al publicarse la invitación a presentar propuesta (CD-CPS), se avisa al oferente y se le dice que TI le entregará su cuenta",
+    destinatarios: "Oferente (correo personal de la solicitud)",
+    plataforma: "Historial del expediente",
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     categoria: "SOLICITUDES",
     modulos: ["GECON"],

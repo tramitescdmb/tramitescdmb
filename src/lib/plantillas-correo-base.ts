@@ -220,6 +220,30 @@ export const PLANTILLAS = {
       { clave: "PROFESIONAL", descripcion: "Profesional líder al que se repartió", ejemplo: "Laura Rincón" },
     ],
   },
+  INVITACION_OFERENTE: {
+    nombre: "Invitación al oferente",
+    descripcion:
+      "Al publicarse la invitación a presentar propuesta en un proceso de prestación de servicios, le llega al oferente (correo personal de la solicitud), con el aviso de que TI le entregará la cuenta para cargar y firmar su propuesta en GECON.",
+    grupo: "SOLICITUDES",
+    eventos: ["INVITACION_OFERENTE"],
+    asunto: "Invitación a presentar propuesta · [CODIGO_PROCESO]",
+    titulo: "Invitación a presentar propuesta",
+    cuerpo:
+      P("Señor(a) <strong>[NOMBRE]</strong>:") +
+      P("La CDMB lo invita a presentar propuesta en el proceso de contratación directa de prestación de servicios <strong>[CODIGO_PROCESO]</strong>.[SI:OBJETO] Objeto: [OBJETO][/SI:OBJETO]") +
+      P("La invitación está publicada en SECOP II[SI:SECOP], proceso <strong>[SECOP]</strong>[/SI:SECOP]; allí encuentra los documentos del proceso.") +
+      P("La Mesa de Ayuda de TI de la CDMB le entregará el usuario y la contraseña de su cuenta para ingresar a la plataforma SIC (GECON), cargar su propuesta y firmarla. La CDMB nunca le enviará ni le pedirá su contraseña por correo.") +
+      P("[SI:DEPENDENCIA]Dependencia que requiere el servicio: [DEPENDENCIA].[/SI:DEPENDENCIA][SI:PROFESIONAL] Profesional de la Oficina de Contratación: [PROFESIONAL].[/SI:PROFESIONAL]"),
+    boton: "Ir a la plataforma",
+    variables: [
+      { clave: "NOMBRE", descripcion: "Nombre completo del oferente", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      SOLICITUD_EJEMPLO.OBJETO,
+      { clave: "SECOP", descripcion: "Número del proceso en SECOP II, si ya está registrado", ejemplo: "CDMB-CD-CPS-0006-2026" },
+      SOLICITUD_EJEMPLO.DEPENDENCIA,
+      { clave: "PROFESIONAL", descripcion: "Profesional líder del expediente", ejemplo: "Carlos Méndez" },
+    ],
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     nombre: "Cuenta de dominio para un contratista",
     descripcion:
