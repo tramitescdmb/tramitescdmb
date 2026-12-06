@@ -16,6 +16,8 @@ export type PermitidoContratacion = {
   /** Participa en las solicitudes de prestación de servicios (Unidad Gestora, jefe, Talento Humano, Banco de Proyectos o Servidor designado). */
   prestacionServicios?: boolean;
   crearSolicitud?: boolean;
+  /** Paso 4: pestaña «Seguimiento CD-CPS» (gestión, supervisión de la dependencia o personal de contratación). */
+  seguimientoCdCps?: boolean;
 };
 
 const SOLO_ADMIN = "Solo administrador";
@@ -69,6 +71,7 @@ export function ContratacionTabs({
         },
         { href: "/contratacion/panel/expedientes", label: "Expedientes por etapa" },
         { href: "/contratacion/panel/indicadores", label: "Indicadores" },
+        ...(permitido.seguimientoCdCps ? [{ href: "/contratacion/panel/seguimiento", label: "Seguimiento CD-CPS" }] : []),
         ...(permitido.tableroContratos ? [{ href: "/contratacion/panel/contratos", label: "Contratos y recursos" }] : []),
         ...(permitido.gestion ? [{ href: "/contratacion/panel/sistema", label: "Sistema", separador: true }] : []),
       ],
