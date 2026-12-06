@@ -13,6 +13,7 @@ import { supervisoresDelExpediente } from "@/lib/firmantes-gecon";
 import { calcularIdentidadAlFirmar, identidadAlFirmar, SELECT_IDENTIDAD_AL_FIRMAR, type IdentidadAlFirmar } from "@/lib/identidad-al-firmar";
 import { claveMatriz, programarAvisos, type Mensaje } from "@/lib/avisos-correo";
 import { componerMensaje, plantillaDeEvento } from "@/lib/plantillas-correo-base";
+import { esFirmaDePropuestaPropia } from "@/lib/gecon-propuesta-firma";
 
 async function cargoActualDelFirmante(
   usuarioId: string,
@@ -453,7 +454,8 @@ async function completarSolicitudFirmaReservada(
   // Regla de GECON, aplicada aquí para que valga por cualquier ruta (no solo la de contratación).
   if (solicitud.documentoContrato?.etapa === "PRECONTRACTUAL") {
     const firmante = await db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, rolesContratacion: true } });
-    if (firmante && esContratista(firmante)) {
+    // Excepción: en CD-CPS el oferente firma su propia propuesta (especificación, paso 14).
+    if (firmante && esContratista(firmante) && !(await esFirmaDePropuestaPropia(solicitud.documentoContratoId, usuarioId))) {
       throw new Error("El contratista no firma ni da visto bueno a documentos de la etapa Precontractual: solo puede consultarlos.");
     }
   }
