@@ -72,7 +72,8 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     obligatoria: "banco",
     ayuda: "Solo si el contrato es de un proyecto de inversión del Plan de Acción (A-BS-PR29, act. 3).",
   },
-  { clave: "carta", nombre: "Carta de presentación de la propuesta (sin inhabilidades ni incompatibilidades)", responsable: "UNIDAD_GESTORA", obligatoria: "siempre", delOferente: true },
+  // La carta de presentación de la propuesta (A-BS-FO80, n.º 12) ya no va en la solicitud: la carga y la firma el
+  // oferente en GECON una vez publicada la invitación (especificación, paso 14). Ver gecon-propuesta.ts.
   {
     clave: "sigep",
     nombre: "Formato único de hoja de vida SIGEP, firmado",

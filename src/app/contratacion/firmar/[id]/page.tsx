@@ -30,7 +30,8 @@ export default async function FirmarSolicitudPage({ params }: { params: Promise<
           nombre: true,
           mimeType: true,
           expedienteId: true,
-          expediente: { select: { numero: true, esSolicitud: true } },
+          etapa: true,
+          expediente: { select: { numero: true, esSolicitud: true, causalContratacionDirecta: true, contratista: { select: { usuarioId: true } } } },
           firmas: { select: { id: true } },
           solicitudesFirma: { where: { rol: "VISTO_BUENO", estado: "COMPLETADA" }, select: { id: true } },
         },
@@ -43,9 +44,14 @@ export default async function FirmarSolicitudPage({ params }: { params: Promise<
 
   const doc = solicitud.documentoContrato;
   // Lo que se firma desde una solicitud de prestación de servicios vuelve a la solicitud, no al buzón.
-  const volver = doc.expediente.esSolicitud
-    ? { href: `/contratacion/prestacion-servicios/${doc.expedienteId}`, texto: "Volver a la solicitud" }
-    : { href: "/contratacion/buzon", texto: "Volver al buzón" };
+  // El oferente que firma su propuesta (E5) vuelve a su portal.
+  const esPropuestaDelOferente =
+    doc.etapa === "PRECONTRACTUAL" && doc.expediente.causalContratacionDirecta === "SERVICIOS_PROFESIONALES_APOYO" && doc.expediente.contratista?.usuarioId === session.userId;
+  const volver = esPropuestaDelOferente
+    ? { href: `/contratacion/propuesta/${doc.expedienteId}`, texto: "Volver a mi propuesta" }
+    : doc.expediente.esSolicitud
+      ? { href: `/contratacion/prestacion-servicios/${doc.expedienteId}`, texto: "Volver a la solicitud" }
+      : { href: "/contratacion/buzon", texto: "Volver al buzón" };
   const conSello = doc.mimeType === "application/pdf" && (doc.firmas.length > 0 || doc.solicitudesFirma.length > 0);
   const hermanas = await db.solicitudFirma.findMany({
     where: { documentoContratoId: solicitud.documentoContratoId! },
@@ -64,7 +70,7 @@ export default async function FirmarSolicitudPage({ params }: { params: Promise<
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="font-medium text-stone-800">{doc.nombre}</p>
-        <Link href={doc.expediente.esSolicitud ? volver.href : `/contratacion/expedientes/${doc.expedienteId}`} className="text-xs font-medium text-cdmb-700 hover:underline">
+        <Link href={doc.expediente.esSolicitud || esPropuestaDelOferente ? volver.href : `/contratacion/expedientes/${doc.expedienteId}`} className="text-xs font-medium text-cdmb-700 hover:underline">
           {doc.expediente.esSolicitud ? "Solicitud" : "Expediente"} {doc.expediente.numero}
         </Link>
       </div>

@@ -12,7 +12,7 @@
 import { db } from "@/lib/db";
 import { claveMatriz, correoValido, enviarAvisos, escaparHtml, parametros, urlBasePlataforma, type Mensaje } from "@/lib/avisos-correo";
 import { componerMensaje } from "@/lib/plantillas-correo-base";
-import { resumirObjeto, rutaExpedienteContractual } from "@/lib/gecon-solicitudes-avisos";
+import { resumirObjeto, rutaExpedienteContractual, rutaPropuesta } from "@/lib/gecon-solicitudes-avisos";
 import { configGlpi, crearCasoGlpi, ErrorGlpi, type ConfigGlpi } from "@/lib/glpi";
 import { esSuPropioContrato, puedeEditarDatosContrato, type PermisosUsuario } from "@/lib/permisos";
 import { esServidorDesignado, finEstimado, leerPlazo, soloFecha } from "@/lib/gecon-solicitud";
@@ -356,7 +356,7 @@ export async function avisarInvitacionAlOferente(expedienteId: string, usuarioId
         objeto: exp.objeto ?? "",
         dependencia: exp.dependenciaSolicitante?.nombre ?? null,
         profesional: exp.asignados.map((a) => a.usuario.nombre).join(", ") || null,
-      }, rutaExpedienteContractual(expedienteId)),
+      }, rutaPropuesta(expedienteId)),
       evento: "INVITACION_OFERENTE",
       modulo: "GECON",
       clave: `invitacion-oferente:${expedienteId}`,

@@ -25,6 +25,7 @@ import { cargarPlantillas, prepararCorreo, type Borrador } from "@/lib/plantilla
 import { mensajeRadicadoPqrsd, mensajeRadicadoTramite, mensajeRespuestaPqrsd } from "@/lib/avisos-externos";
 import { muestraSolicitud } from "@/lib/gecon-solicitudes-avisos";
 import { mensajeCuentaDominio, mensajeInvitacionOferente } from "@/lib/gecon-cuenta-dominio";
+import { mensajePropuestaDevuelta, mensajePropuestaEnviada } from "@/lib/gecon-propuesta-avisos";
 import {
   BUZON_POR_MODULO,
   describirObjetivo,
@@ -299,6 +300,12 @@ export async function muestraAviso(clave: ClaveMatriz, quien: string, base: stri
   if (evento === "SOLICITUD_RADICADA" || evento === "SOLICITUD_DEVUELTA" || evento === "SOLICITUD_ACEPTADA") return muestraSolicitud(evento, quien);
   if (evento === "CUENTA_DOMINIO_SOLICITADA") return muestraCuentaDominio();
   if (evento === "INVITACION_OFERENTE") return muestraInvitacionOferente();
+  if (evento === "PROPUESTA_ENVIADA") {
+    return { referencia: null, mensaje: mensajePropuestaEnviada({ oferente: "Laura Rincón Gómez", codigoProceso: "CD-CPS-0006-2026", objeto: "Apoyo profesional en la evaluación de trámites de concesión de aguas", observaciones: 1 }, "/contratacion/expedientes") };
+  }
+  if (evento === "PROPUESTA_DEVUELTA") {
+    return { referencia: null, mensaje: mensajePropuestaDevuelta({ oferente: "Laura Rincón Gómez", codigoProceso: "CD-CPS-0006-2026", motivo: "La carta de presentación no está firmada por el oferente." }, "/contratacion/expedientes") };
+  }
   return muestraNotificacion(evento);
 }
 

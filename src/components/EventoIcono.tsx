@@ -28,6 +28,8 @@ const EVENTOS: Record<string, { icono: LucideIcon; etiqueta: string; clase: stri
   INVITACION_AVISADA: { icono: Send, etiqueta: "Invitación avisada al oferente", clase: "bg-cdmb-100 text-cdmb-700" },
   CUENTA_DOMINIO_SOLICITADA: { icono: Send, etiqueta: "Cuenta de dominio pedida a la Mesa de Ayuda", clase: "bg-cdmb-100 text-cdmb-700" },
   CUENTA_DOMINIO_NO_SOLICITADA: { icono: FileX2, etiqueta: "No se pudo pedir la cuenta de dominio", clase: "bg-amber-100 text-amber-700" },
+  PROPUESTA_CARGADA: { icono: FileSignature, etiqueta: "Propuesta cargada por el oferente", clase: "bg-violet-100 text-violet-700" },
+  PROPUESTA_ENVIADA: { icono: FileCheck2, etiqueta: "Propuesta enviada por el oferente (con constancia)", clase: "bg-emerald-100 text-emerald-700" },
 };
 const EVENTO_DEFECTO = { icono: Circle, clase: "bg-stone-200 text-stone-600" };
 

@@ -228,6 +228,7 @@ model Usuario {
   documentosContratoVerificados      DocumentoContrato[]               @relation("DocContratoVerificacionRecepcion")
   firmasDocumentoContrato            FirmaDocumentoContrato[]          @relation("FirmaDocContratoUsuario")
   eventosContratacion                EventoContratacion[]              @relation("EventoContratacionUsuario")
+  aceptacionesOferente               AceptacionDocumentoOferente[]     @relation("AceptacionOferenteUsuario")
   avisosRechazoRecibidos             AvisoRechazoDocumento[]           @relation("AvisoRechazoSubidoPor")
   avisosRechazoGenerados             AvisoRechazoDocumento[]           @relation("AvisoRechazoRechazadoPor")
 
@@ -2467,6 +2468,7 @@ model ExpedienteContractual {
   avisosRechazo               AvisoRechazoDocumento[]
   expedientesQueLoReferencian ExpedienteContractual[]           @relation("ExpedienteContractualRelacionado")
   solicitud                   SolicitudContrato?
+  aceptacionesOferente        AceptacionDocumentoOferente[]
 
   @@index([etapaActual])
   @@index([dependenciaSolicitanteId])
@@ -2516,6 +2518,24 @@ model SolicitudContrato {
   @@index([estado])
   @@index([creadaPorId])
 }
+/// GECON · Paso 15 de la especificación: el oferente acepta, uno por uno, los documentos que la Unidad Gestora cargó a
+/// su nombre (puede dejar una observación). Con todo aceptado y la propuesta firmada envía, y queda la constancia.
+model AceptacionDocumentoOferente {
+  id           String   @id @default(cuid())
+  expedienteId String
+  documentoId  String   @unique
+  usuarioId    String
+  observacion  String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  documento  DocumentoContrato     @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+  usuario    Usuario               @relation("AceptacionOferenteUsuario", fields: [usuarioId], references: [id])
+
+  @@index([expedienteId])
+}
+
 
 model ExpedienteContractualSupervisor {
   id           String @id @default(cuid())
@@ -2628,6 +2648,7 @@ model DocumentoContrato {
   periodoEventual          PeriodoInformeEventual?         @relation(fields: [periodoEventualId], references: [id], onDelete: SetNull)
   firmas                   FirmaDocumentoContrato[]
   solicitudesFirma         SolicitudFirma[]
+  aceptacionOferente       AceptacionDocumentoOferente?
   avisosRechazo            AvisoRechazoDocumento[]
 
   @@index([expedienteId])
