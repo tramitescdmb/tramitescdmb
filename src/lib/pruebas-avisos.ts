@@ -26,6 +26,7 @@ import { mensajeRadicadoPqrsd, mensajeRadicadoTramite, mensajeRespuestaPqrsd } f
 import { muestraSolicitud } from "@/lib/gecon-solicitudes-avisos";
 import { mensajeCuentaDominio, mensajeInvitacionOferente } from "@/lib/gecon-cuenta-dominio";
 import { mensajePropuestaDevuelta, mensajePropuestaEnviada } from "@/lib/gecon-propuesta-avisos";
+import { mensajePasoAsignado } from "@/lib/flujos-avisos";
 import {
   BUZON_POR_MODULO,
   describirObjetivo,
@@ -305,6 +306,22 @@ export async function muestraAviso(clave: ClaveMatriz, quien: string, base: stri
   }
   if (evento === "PROPUESTA_DEVUELTA") {
     return { referencia: null, mensaje: mensajePropuestaDevuelta({ oferente: "Laura Rincón Gómez", codigoProceso: "CD-CPS-0006-2026", motivo: "La carta de presentación no está firmada por el oferente." }, "/contratacion/expedientes") };
+  }
+  if (evento === "FLUJO_PASO_ASIGNADO") {
+    return {
+      referencia: null,
+      mensaje: mensajePasoAsignado(
+        {
+          paso: "Verificar la propuesta del oferente",
+          flujo: "Contratación directa CD-CPS con propuesta en GECON (A-BS-PR29)",
+          expediente: "CD-CPS-0006-2026",
+          objeto: "Apoyo profesional en la evaluación de trámites de concesión de aguas",
+          vence: "jueves, 10 de diciembre de 2026",
+          quien: "Carlos Méndez",
+        },
+        "/contratacion/expedientes"
+      ),
+    };
   }
   return muestraNotificacion(evento);
 }

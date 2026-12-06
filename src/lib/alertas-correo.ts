@@ -3,6 +3,7 @@ import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { diasHabilesEntre, type CalendarioLaboral } from "@/lib/dias-habiles";
 import { ESTADOS_ACTIVOS } from "@/lib/correspondencia-panel";
 import { estadoTerminoPaso, objetivoDeInstancia, SELECT_OBJETIVO_FLUJO } from "@/lib/flujos";
+import { responsablesDelPaso } from "@/lib/flujos-responsables";
 import { CODIGOS_FORMATO_POR_PERIODOS, calcularPeriodosInforme, etiquetaRangoPeriodo, periodosPorRadicar } from "@/lib/periodos-informe";
 import { hoyColombia } from "@/lib/contratacion-panel";
 import { obtenerPermisosUsuario, puedeDistribuir } from "@/lib/permisos";
@@ -171,11 +172,12 @@ async function alertasFlujos(bandeja: Bandeja, { ahora, cal, ambito }: Contexto)
       pasoActualId: true,
       pasoActualDesde: true,
       flujo: { select: { nombre: true } },
-      pasoActual: { select: { nombre: true, slaDiasHabiles: true, asignacion: true } },
+      pasoActual: { select: { nombre: true, slaDiasHabiles: true, asignacion: true, cargoClave: true } },
       ejecuciones: { orderBy: { completadoEn: "desc" }, take: 1, select: { responsableId: true } },
       ...SELECT_OBJETIVO_FLUJO,
     },
   });
+  const porRol = new Map<string, Promise<string[]>>();
   for (const i of instancias) {
     const paso = i.pasoActual;
     if (!paso) continue;
@@ -183,18 +185,8 @@ async function alertasFlujos(bandeja: Bandeja, { ahora, cal, ambito }: Contexto)
     if (!termino || (!termino.vencido && termino.diasHabiles > FLUJO_DIAS_AVISO)) continue;
     const objetivo = objetivoDeInstancia(i);
     if (!objetivo.abierto) continue;
-    const responsables =
-      paso.asignacion === "MANUAL"
-        ? [i.asignadoAId]
-        : paso.asignacion === "RADICADOR"
-          ? [objetivo.ctx.radicadoPorId]
-          : paso.asignacion === "RESPONSABLE_PASO_ANTERIOR"
-            ? [i.ejecuciones[0]?.responsableId ?? i.iniciadoPorId]
-            : paso.asignacion === "PERSONAL_ASIGNADO"
-              ? (objetivo.ctx.asignadosIds ?? [])
-              : paso.asignacion === "SUPERVISOR"
-                ? (objetivo.ctx.supervisoresIds ?? [])
-                : [];
+    // En GECON, los pasos de un rol avisan a todas las personas con ese rol (Paso 4, decisión del 6-dic).
+    const responsables = await responsablesDelPaso(paso, i, objetivo, porRol);
     bandeja.agregar(responsables, {
       evento: "FLUJO_POR_VENCER",
       modulo: objetivo.modulo,

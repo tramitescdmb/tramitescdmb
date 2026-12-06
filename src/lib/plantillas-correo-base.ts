@@ -243,6 +243,26 @@ export const PLANTILLAS = {
       { clave: "PROFESIONAL", descripcion: "Profesional líder del expediente", ejemplo: "Carlos Méndez" },
     ],
   },
+  FLUJO_PASO_ASIGNADO: {
+    nombre: "Paso de flujo asignado",
+    descripcion: "Un paso del flujo de un expediente contractual llega a alguien: al personal asignado, al supervisor, a quien se asignó a mano o a las personas con el rol del paso.",
+    grupo: "EXPEDIENTES",
+    eventos: ["FLUJO_PASO_ASIGNADO"],
+    asunto: "Le llegó un paso · [EXPEDIENTE]",
+    titulo: "Tiene un paso de flujo a su cargo",
+    cuerpo:
+      P("Le llegó el paso <strong>[PASO]</strong> del flujo «[FLUJO]» en el expediente <strong>[EXPEDIENTE]</strong>.[SI:OBJETO] Objeto: [OBJETO][/SI:OBJETO]") +
+      P("[SI:VENCE]Término: hasta el [VENCE]. [/SI:VENCE][SI:QUIEN]Lo envió [QUIEN].[/SI:QUIEN]"),
+    boton: "Abrir el expediente",
+    variables: [
+      { clave: "PASO", descripcion: "Nombre del paso", ejemplo: "Expedir el CDP", obligatoria: true },
+      { clave: "FLUJO", descripcion: "Nombre del flujo", ejemplo: "Contratación directa CD-CPS con propuesta en GECON (A-BS-PR29)", obligatoria: true },
+      { clave: "EXPEDIENTE", descripcion: "Número del expediente o del contrato", ejemplo: "CDMB-CTO-2026-000012", obligatoria: true },
+      SOLICITUD_EJEMPLO.OBJETO,
+      { clave: "VENCE", descripcion: "Fecha límite del término del paso; vacía si no tiene", ejemplo: "9 de diciembre de 2026" },
+      { clave: "QUIEN", descripcion: "Quien completó el paso anterior; vacía si arrancó solo", ejemplo: "Laura Rincón Gómez" },
+    ],
+  },
   PROPUESTA_ENVIADA: {
     nombre: "Propuesta enviada por el oferente",
     descripcion: "El oferente envía su propuesta firmada y acepta los documentos cargados a su nombre; le llega a los servidores designados para asignar el abogado que la verifica (paso 15.1).",
