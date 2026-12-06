@@ -12,7 +12,7 @@ import { hrefLista } from "@/lib/tableros";
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA } from "@/lib/contratacion-etiquetas";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo, ClipboardList } from "lucide-react";
+import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo, ClipboardList, Send } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas } from "@/lib/permisos";
 import { agruparPorExpediente, obtenerTrabajoPendienteContratacion, requisitosPorCargarPropios, type DocumentoPorGestionar, type InformePorRadicar } from "@/lib/contratacion-panel";
 import { identificacionContrato } from "@/lib/codigo-proceso";
@@ -23,6 +23,7 @@ import { rotuloCalidadFirma } from "@/lib/calidad-firma";
 import { textoEsperaA, textoRecordatorio } from "@/components/EsperaTurnoFirma";
 import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
 import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
+import { invitacionesPendientes } from "@/lib/gecon-propuesta";
 
 const COLOR_ETAPA: Record<string, string> = { PRECONTRACTUAL: "#2a78d6", CONTRACTUAL: "#d16f00", POSTCONTRACTUAL: "#4a3aa7" };
 
@@ -108,7 +109,8 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
   const conCargo = permisos.asignadoExpedientes.size + permisos.supervisaExpedientes.size > 0;
   // «Mis contratos» y el seguimiento estaban en el inicio del SIC; GECON es aparte y los muestra aquí.
   // Las solicitudes de prestación de servicios que esperan a esta persona (el inicio del SIC no muestra GECON).
-  const [p, g, anios, porCargar, misContratos, seguimiento, solicitudes] = await Promise.all([
+  // E5: el oferente con una invitación publicada ve el acceso a su propuesta.
+  const [p, g, anios, porCargar, misContratos, seguimiento, solicitudes, invitaciones] = await Promise.all([
     obtenerTrabajoPendienteContratacion(session.userId, permisos, gestiona),
     tableroGecon(construirWhereExpedienteContractual({ vigencia }, permisos)),
     conVigencia ? aniosDeExpedientes(construirWhereExpedienteContractual({}, permisos)) : Promise.resolve(null),
@@ -116,6 +118,7 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
     obtenerContratosLanding(session.userId, permisos),
     veSeguimientoContratos(permisos) ? obtenerSeguimientoContratos(permisos) : Promise.resolve(null),
     participaEnSolicitudes(permisos) ? contarPendientesSolicitudes(permisos) : Promise.resolve(null),
+    permisos.contratistaId ? invitacionesPendientes(session.userId) : Promise.resolve([]),
   ]);
   const esperando = p.firmas.total - p.firmas.listos;
   const totalPorCargar = porCargar.reduce((n, r) => n + r.requisitos.length, 0);
@@ -139,6 +142,25 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
         {conCargo && <Indicador icon={ListTodo} valor={totalPorCargar} etiqueta="Requisitos por cargar" tono="cielo" href="#requisitos" />}
         {gestiona && <Indicador icon={UserX} valor={p.sinContratista} etiqueta="Sin contratista" tono="neutro" href="/contratacion/expedientes?contratista=sin" />}
       </RejillaIndicadores>
+
+      {invitaciones.length > 0 && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+            <Send className="h-4 w-4" aria-hidden />
+            Invitaciones a presentar propuesta
+          </h2>
+          <ul className="mt-2 space-y-1.5">
+            {invitaciones.map((i) => (
+              <li key={i.id} className="text-sm">
+                <Link href={`/contratacion/propuesta/${i.id}`} className="font-semibold text-cdmb-700 hover:underline">
+                  {i.codigoProceso ?? "Proceso de prestación de servicios"}
+                </Link>
+                <span className="ml-2 text-stone-700">{i.objeto.length > 140 ? `${i.objeto.slice(0, 140)}…` : i.objeto}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {seguimiento && <SeguimientoContratos datos={seguimiento} />}
 

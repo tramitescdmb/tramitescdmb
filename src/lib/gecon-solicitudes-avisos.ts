@@ -20,6 +20,11 @@ export function rutaExpedienteContractual(expedienteId: string): string {
   return `/contratacion/expedientes/${expedienteId}`;
 }
 
+/** Portal del oferente: su invitación, su propuesta y sus documentos (E5). */
+export function rutaPropuesta(expedienteId: string): string {
+  return `/contratacion/propuesta/${expedienteId}`;
+}
+
 type Base = { solicitud: string; objeto: string; ruta: string };
 
 export function mensajeSolicitudRadicada(d: Base & { quien: string; dependencia: string; deNuevo: boolean }): Mensaje {
@@ -48,7 +53,7 @@ export function destinatariosSinActor(ids: (string | null | undefined)[], actorI
 }
 
 /** Servidores designados activos, con el módulo GECON y el rol vigente. */
-async function servidoresDesignados(): Promise<string[]> {
+export async function servidoresDesignados(): Promise<string[]> {
   const filas = await db.usuario.findMany({
     where: {
       activo: true,

@@ -99,6 +99,20 @@ export const EVENTOS_AVISO = {
     destinatarios: "Oferente (correo personal de la solicitud)",
     plataforma: "Historial del expediente",
   },
+  PROPUESTA_ENVIADA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "El oferente envía su propuesta firmada y la aceptación de sus documentos (pasos 14 y 15)",
+    destinatarios: "Servidores designados de la Oficina de Contratación",
+    plataforma: "Pasos de flujo a su cargo",
+  },
+  PROPUESTA_DEVUELTA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "El abogado devuelve la propuesta al oferente con observaciones (paso 16)",
+    destinatarios: "Oferente (correo personal) y quien creó la solicitud (Unidad Gestora)",
+    plataforma: "Portal del oferente · Historial del expediente",
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     categoria: "SOLICITUDES",
     modulos: ["GECON"],

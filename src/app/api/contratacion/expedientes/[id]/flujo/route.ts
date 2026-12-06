@@ -8,6 +8,8 @@ import { operarFlujoDeObjeto } from "@/lib/flujos-operar";
 import { registrarAccesoDenegadoAccion, datosPeticion } from "@/lib/auditoria-doc";
 import { enSegundoPlano } from "@/lib/avisos-correo";
 import { alPublicarInvitacion } from "@/lib/gecon-cuenta-dominio";
+import { avisarSiPropuestaDevuelta } from "@/lib/gecon-propuesta-avisos";
+import { alAsignarAbogadoDePropuesta, esTransicionDeEnvio, MENSAJE_ENVIO_SOLO_OFERENTE } from "@/lib/gecon-propuesta";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,6 +30,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   const usuario = await usuarioFlujo(session.userId, permisos, "GECON");
   const form = await req.formData();
+  // «Propuesta enviada» (pasos 14 y 15) solo la da el oferente desde su portal: así queda la constancia de aceptación.
+  if (form.get("accion") === "avanzar" && (await esTransicionDeEnvio(String(form.get("transicionId") || "")))) {
+    volver.searchParams.set("error", MENSAJE_ENVIO_SOLO_OFERENTE);
+    return NextResponse.redirect(volver, { status: 303 });
+  }
   const r = await operarFlujoDeObjeto({
     ambito: "CONTRATO",
     objetoId: id,
@@ -37,7 +44,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     ip: datosPeticion(await headers()).ip,
   });
   // Publicada la invitación a presentar propuesta: cuenta de dominio del oferente a la Mesa de Ayuda y aviso al oferente.
-  if ("ok" in r && form.get("accion") === "avanzar") enSegundoPlano(() => alPublicarInvitacion(id, session.userId));
+  // Devuelta la propuesta al oferente (paso 16): aviso al oferente y a la Unidad Gestora.
+  if ("ok" in r && form.get("accion") === "avanzar") {
+    enSegundoPlano(() => alPublicarInvitacion(id, session.userId));
+    enSegundoPlano(() => avisarSiPropuestaDevuelta(id, session.userId));
+  }
+  // Paso 15.1: el abogado elegido para verificar la propuesta queda como el personal asignado (atiende 16 a 19).
+  if ("ok" in r && (form.get("accion") === "avanzar" || form.get("accion") === "reasignar")) {
+    await alAsignarAbogadoDePropuesta(id, session.userId).catch((e) => console.error("[gecon] paso 15.1: no se actualizó el personal asignado", e));
+  }
   if ("ok" in r) volver.searchParams.set("ok", r.ok);
   else volver.searchParams.set("error", r.error);
   return NextResponse.redirect(volver, { status: 303 });

@@ -243,6 +243,42 @@ export const PLANTILLAS = {
       { clave: "PROFESIONAL", descripcion: "Profesional líder del expediente", ejemplo: "Carlos Méndez" },
     ],
   },
+  PROPUESTA_ENVIADA: {
+    nombre: "Propuesta enviada por el oferente",
+    descripcion: "El oferente envía su propuesta firmada y acepta los documentos cargados a su nombre; le llega a los servidores designados para asignar el abogado que la verifica (paso 15.1).",
+    grupo: "SOLICITUDES",
+    eventos: ["PROPUESTA_ENVIADA"],
+    asunto: "Propuesta enviada · [CODIGO_PROCESO]",
+    titulo: "Propuesta enviada por el oferente",
+    cuerpo:
+      P("<strong>[OFERENTE]</strong> envió su propuesta firmada y aceptó los documentos cargados a su nombre en el proceso <strong>[CODIGO_PROCESO]</strong>.[SI:OBJETO] Objeto: [OBJETO][/SI:OBJETO]") +
+      P("[SI:OBSERVACIONES]Dejó observaciones en [OBSERVACIONES] documento(s). [/SI:OBSERVACIONES]Asigne el abogado que verifica la propuesta (paso 15.1)."),
+    boton: "Abrir el expediente",
+    variables: [
+      { clave: "OFERENTE", descripcion: "Nombre del oferente", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      SOLICITUD_EJEMPLO.OBJETO,
+      { clave: "OBSERVACIONES", descripcion: "Cuántos documentos tienen observación del oferente; vacía si ninguno", ejemplo: "1" },
+    ],
+  },
+  PROPUESTA_DEVUELTA: {
+    nombre: "Propuesta devuelta al oferente",
+    descripcion: "El abogado que verifica devuelve la propuesta con observaciones (paso 16); le llega al oferente y a quien creó la solicitud (Unidad Gestora).",
+    grupo: "SOLICITUDES",
+    eventos: ["PROPUESTA_DEVUELTA"],
+    asunto: "Propuesta devuelta · [CODIGO_PROCESO]",
+    titulo: "Propuesta devuelta con observaciones",
+    cuerpo:
+      P("La Oficina de Contratación devolvió la propuesta de <strong>[OFERENTE]</strong> en el proceso <strong>[CODIGO_PROCESO]</strong>.") +
+      P("Observaciones: [MOTIVO]") +
+      P("El oferente debe ingresar a GECON, revisar las observaciones y cargar y firmar una nueva versión de su propuesta. Su aceptación de los documentos se conserva."),
+    boton: "Abrir en GECON",
+    variables: [
+      { clave: "OFERENTE", descripcion: "Nombre del oferente", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      { clave: "MOTIVO", descripcion: "Observaciones del abogado", ejemplo: "La carta de presentación no está firmada por el oferente.", obligatoria: true },
+    ],
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     nombre: "Cuenta de dominio para un contratista",
     descripcion:

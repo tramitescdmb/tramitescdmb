@@ -33,7 +33,8 @@ const BASE_CPS: Omit<RequisitoCps, "orden">[] = [
   { numeroFo80: 3, nombre: nombreDeRanura("banco"), obligatorio: false, quien: "Banco de Programas y Proyectos" },
   { numeroFo80: 6, nombre: nombreDeRanura("cert_personal"), obligatorio: true, quien: "Talento Humano" },
   { numeroFo80: 7, nombre: "Solicitud de certificado del Plan Anual de Adquisiciones y del CDP", obligatorio: true, quien: "Contratación" },
-  { numeroFo80: 12, nombre: nombreDeRanura("carta"), obligatorio: true, quien: "Oferente" },
+  // El oferente la carga y la firma en GECON (paso 14); el nombre no cambia para no duplicar el requisito ya creado.
+  { numeroFo80: 12, nombre: "Carta de presentación de la propuesta (sin inhabilidades ni incompatibilidades)", obligatorio: true, quien: "Oferente" },
   { numeroFo80: 14, nombre: nombreDeRanura("bienes"), obligatorio: true, quien: "Oferente" },
   { numeroFo80: 15, nombre: nombreDeRanura("soportes"), obligatorio: true, quien: "Oferente" },
   { numeroFo80: 16, nombre: nombreDeRanura("informe"), obligatorio: false, quien: "Oferente" },
