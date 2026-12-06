@@ -6,7 +6,7 @@ import { RegistrarReciente } from "@/components/RegistrarReciente";
 import type { EtapaContratacion } from "@/generated/prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { Briefcase, FileStack, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download } from "lucide-react";
+import { Briefcase, FileStack, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download, Landmark } from "lucide-react";
 import { PanelGestionDocumental } from "@/components/gestion-documental/PanelGestionDocumental";
 import { mensajeFirmasPendientes } from "@/lib/archivo-central";
 import { firmasPendientesContrato } from "@/lib/contratacion-cierre";
@@ -63,7 +63,7 @@ import { rotuloCalidadFirma } from "@/lib/calidad-firma";
 import { calcularPeriodosInforme, esRequisitoPorPeriodos, etiquetaRangoPeriodo } from "@/lib/periodos-informe";
 import { CATEGORIAS_SUGERIDAS } from "@/lib/contratacion-categorias";
 import { etiquetaFormatoFirma } from "@/lib/firma-proveedor";
-import { formatearFechaCalendario, formatearFechaHora, formatearFechaSolo } from "@/lib/fecha";
+import { formatearFechaCalendario, formatearFechaHora, formatearFechaLarga, formatearFechaSolo } from "@/lib/fecha";
 import { formatearPesosCO } from "@/lib/moneda";
 import { TituloSeccion } from "@/components/sgdea/ui";
 import { VistaPreviaDocumento } from "@/components/VistaPreviaDocumento";
@@ -76,6 +76,7 @@ import { ConfirmarFirmaModal } from "@/components/ConfirmarFirmaModal";
 import { AprobarEtapaContratoBoton } from "@/components/AprobarEtapaContratoBoton";
 import { PedirCuentaDominioBoton } from "@/components/PedirCuentaDominioBoton";
 import { estadoCuentaDominio, puedePedirCuentaDominio } from "@/lib/gecon-cuenta-dominio";
+import { faltaEnlaceSecop } from "@/lib/gecon-secop-enlace";
 import { RetrocederEtapaBoton } from "@/components/RetrocederEtapaBoton";
 import { EliminarExpedienteBoton } from "@/components/EliminarExpedienteBoton";
 import { VincularContratistaForm } from "@/components/VincularContratistaForm";
@@ -248,6 +249,9 @@ export default async function DetalleExpedienteContractualPage({
       })
     : Promise.resolve(null);
 
+  // Sin enlace con SECOP II después de «Contrato aceptado y aprobado»: aviso permanente (decisión del 6-dic-2026).
+  const faltaEnlaceP = !veComoContratista(permisos, expediente) && !expediente.idContratoSecop ? faltaEnlaceSecop(id).catch(() => null) : Promise.resolve(null);
+
   const cerrado = expediente.cerrado;
   const supervisorSecopPendiente =
     Boolean(expediente.supervisorSecopNombre) &&
@@ -310,6 +314,7 @@ export default async function DetalleExpedienteContractualPage({
       : Promise.resolve(null),
   ]);
   const cuentaDominio = await cuentaDominioP;
+  const faltaEnlace = await faltaEnlaceP;
   const usuariosOpciones = usuariosOpcionesCrudo.map((u) => ({ id: u.id, nombre: u.nombre, dependenciaNombre: u.dependencia?.nombre ?? null }));
   const supervisoresOpciones = supervisoresDisponibles.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
   const personalOpciones = personalDisponible.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
@@ -772,6 +777,23 @@ export default async function DetalleExpedienteContractualPage({
             </p>
             <VincularContratistaForm expedienteId={id} contratistaActual={expediente.contratista} />
           </details>
+        )}
+
+        {faltaEnlace && (
+          <div className={`mt-3 rounded-xl border px-3 py-2 text-xs ${faltaEnlace.cerradaSinEnlace ? "border-red-200 bg-red-50 text-red-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+            <p className="flex items-start gap-2">
+              <Landmark className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+              <span>
+                <span className="font-semibold">Falta el enlace con SECOP II</span>
+                {faltaEnlace.desde && ` desde el ${formatearFechaLarga(faltaEnlace.desde)}`}: GECON aún no tiene el número del contrato en SECOP II (CO1.PCCNTR…).
+                {" "}Cada día a las 3:00 a. m. lo busca en los datos abiertos de SECOP II
+                {faltaEnlace.numeroProcesoSecop ? ` con el proceso ${faltaEnlace.numeroProcesoSecop}` : ""} y la cédula del contratista, y lo enlaza solo; esos datos llegan con unos días de retraso. Si ya aparece, use «Enlazar con SECOP II» (abajo).
+                {faltaEnlace.cerradaSinEnlace
+                  ? " Precontractual se cerró sin el enlace: la alerta sigue cada día hasta enlazarlo."
+                  : " Sin el enlace no se puede cerrar Precontractual, y la alerta se repite cada día."}
+              </span>
+            </p>
+          </div>
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3">

@@ -229,6 +229,14 @@ export const EVENTOS_AVISO = {
     plataforma: "Panel GECON · inicio",
     diario: HORA_ALERTAS,
   },
+  SECOP_SIN_ENLACE: {
+    categoria: "VENCIMIENTOS",
+    modulos: ["GECON"],
+    evento: "Contrato sin enlace con SECOP II: cada día, desde «Contrato aceptado y aprobado» hasta que GECON tenga el número del contrato en SECOP II",
+    destinatarios: "Personal asignado del expediente y Servidores designados",
+    plataforma: "Panel GECON · Pendientes",
+    diario: HORA_ALERTAS,
+  },
   FIRMA_SIN_ATENDER: {
     categoria: "VENCIMIENTOS",
     modulos: MODULOS_FIRMA,

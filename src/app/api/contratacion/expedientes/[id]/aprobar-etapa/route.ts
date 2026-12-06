@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAprobarEtapaContratacion, esSuPropioContrato, MENSAJE_PROPIO_CONTRATO } from "@/lib/permisos";
 import { aprobarEtapaContratacion, FaltanRequisitosError } from "@/lib/contratacion";
+import { SinEnlaceSecopError } from "@/lib/gecon-secop-enlace";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,10 +22,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       id,
       session.userId,
       typeof body?.comentario === "string" ? body.comentario : null,
-      typeof body?.etapa === "string" ? body.etapa : undefined
+      typeof body?.etapa === "string" ? body.etapa : undefined,
+      { motivoSinEnlaceSecop: typeof body?.motivoSinEnlaceSecop === "string" ? body.motivoSinEnlaceSecop : null }
     );
     return NextResponse.json({ ok: true });
   } catch (err) {
+    if (err instanceof SinEnlaceSecopError) {
+      return NextResponse.json({ error: err.message, sinEnlaceSecop: true }, { status: 409 });
+    }
     if (err instanceof FaltanRequisitosError) {
       return NextResponse.json({ error: err.message, faltantes: err.faltantes }, { status: 409 });
     }

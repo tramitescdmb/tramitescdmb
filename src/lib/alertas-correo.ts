@@ -3,7 +3,8 @@ import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { diasHabilesEntre, type CalendarioLaboral } from "@/lib/dias-habiles";
 import { ESTADOS_ACTIVOS } from "@/lib/correspondencia-panel";
 import { estadoTerminoPaso, objetivoDeInstancia, SELECT_OBJETIVO_FLUJO } from "@/lib/flujos";
-import { responsablesDelPaso } from "@/lib/flujos-responsables";
+import { responsablesDelPaso, usuariosConRolGecon } from "@/lib/flujos-responsables";
+import { expedientesSinEnlaceSecop } from "@/lib/gecon-secop-enlace";
 import { CODIGOS_FORMATO_POR_PERIODOS, calcularPeriodosInforme, etiquetaRangoPeriodo, periodosPorRadicar } from "@/lib/periodos-informe";
 import { hoyColombia } from "@/lib/contratacion-panel";
 import { obtenerPermisosUsuario, puedeDistribuir } from "@/lib/permisos";
@@ -199,6 +200,28 @@ async function alertasFlujos(bandeja: Bandeja, { ahora, cal, ambito }: Contexto)
   }
 }
 
+/**
+ * Decisión del usuario (6-dic-2026): alerta permanente, cada día, mientras GECON no tenga el número del contrato en
+ * SECOP II. Corre después de la sincronización diaria con SECOP II, que enlaza los que ya aparecen.
+ */
+async function alertasSecopSinEnlace(bandeja: Bandeja, { ahora }: Contexto) {
+  const pendientes = await expedientesSinEnlaceSecop();
+  if (pendientes.length === 0) return;
+  const servidores = await usuariosConRolGecon("GECON:SERVIDOR_DESIGNADO");
+  const hoy = iso(ahora);
+  for (const e of pendientes) {
+    bandeja.agregar([...e.asignadosIds, ...servidores], {
+      evento: "SECOP_SIN_ENLACE",
+      modulo: "GECON",
+      clave: `secop-sin-enlace:${e.id}:${hoy}`,
+      grupo: "Contratos sin enlace con SECOP II",
+      texto: `${e.etiqueta} — sin enlace con SECOP II${e.desde ? ` desde el ${fecha(e.desde)}` : ""}${e.numeroProcesoSecop ? ` (proceso ${e.numeroProcesoSecop})` : ""}${e.cerradaSinEnlace ? " · Precontractual ya cerrada" : ""}`,
+      ruta: `/contratacion/expedientes/${e.id}`,
+      urgente: e.cerradaSinEnlace,
+    });
+  }
+}
+
 async function alertasInformes(bandeja: Bandeja) {
   const hoy = hoyColombia();
   const contratos = await db.expedienteContractual.findMany({
@@ -367,6 +390,7 @@ export const FUENTES_ALERTAS: Partial<Record<EventoAviso, (b: Bandeja, ctx: Cont
   MEMORANDO_POR_VENCER: alertasMemorandos,
   FLUJO_POR_VENCER: alertasFlujos,
   INFORME_ATRASADO: alertasInformes,
+  SECOP_SIN_ENLACE: alertasSecopSinEnlace,
   FIRMA_SIN_ATENDER: alertasFirmas,
 };
 
@@ -398,7 +422,7 @@ export async function registrarLote(correo: string, alertas: Alerta[], asunto: s
 /** Fuentes de cada resumen: el del SIC no consulta GECON; el de GECON solo trae lo de GECON. */
 const FUENTES_POR_AMBITO: Record<AmbitoAlertas, readonly EventoAviso[]> = {
   SIC: ["PQRSD_POR_VENCER", "MEMORANDO_POR_VENCER", "FLUJO_POR_VENCER", "FIRMA_SIN_ATENDER"],
-  GECON: ["INFORME_ATRASADO", "FLUJO_POR_VENCER", "FIRMA_SIN_ATENDER"],
+  GECON: ["INFORME_ATRASADO", "FLUJO_POR_VENCER", "SECOP_SIN_ENLACE", "FIRMA_SIN_ATENDER"],
 };
 
 export const esDelAmbito = (ambito: AmbitoAlertas, modulo: string) => (ambito === "GECON") === (modulo === "GECON");

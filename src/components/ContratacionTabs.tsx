@@ -32,6 +32,7 @@ export function ContratacionTabs({
   informesPorRadicar = 0,
   solicitudesPendientes = 0,
   pasosFlujo = { total: 0, vencidos: 0 },
+  sinEnlaceSecop = 0,
 }: {
   permitido: PermitidoContratacion;
   pendientesFirma: ResumenPendientesFirma;
@@ -40,15 +41,18 @@ export function ContratacionTabs({
   solicitudesPendientes?: number;
   /** Pasos de flujo de GECON a cargo de la persona; la insignia se pone roja si alguno está vencido. */
   pasosFlujo?: { total: number; vencidos: number };
+  /** Contratos aceptados en SECOP II que GECON aún no tiene enlazados (alerta permanente). */
+  sinEnlaceSecop?: number;
 }) {
   const pendientesPanel = pendientesFirma.listos + informesPorRadicar;
   const insigniaPanel = {
-    valor: pendientesPanel + pasosFlujo.total,
-    alerta: pendientesPanel > 0 || pasosFlujo.vencidos > 0,
+    valor: pendientesPanel + pasosFlujo.total + sinEnlaceSecop,
+    alerta: pendientesPanel > 0 || pasosFlujo.vencidos > 0 || sinEnlaceSecop > 0,
     titulo: [
       pendientesFirma.total > 0 ? textoPendientesFirma(pendientesFirma) : "",
       informesPorRadicar > 0 ? `${informesPorRadicar} informe(s) de supervisión por radicar` : "",
       pasosFlujo.total > 0 ? `${pasosFlujo.total} paso(s) de flujo a su cargo${pasosFlujo.vencidos > 0 ? `, ${pasosFlujo.vencidos} vencido(s)` : ""}` : "",
+      sinEnlaceSecop > 0 ? `${sinEnlaceSecop} contrato(s) sin enlace con SECOP II` : "",
     ]
       .filter(Boolean)
       .join("; "),

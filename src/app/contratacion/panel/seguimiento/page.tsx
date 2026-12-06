@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertTriangle, CalendarCheck2, Clock3, FileClock, Hourglass, Inbox, Timer, Undo2, Users, Workflow, XCircle } from "lucide-react";
+import { AlertTriangle, CalendarCheck2, Clock3, FileClock, Hourglass, Inbox, Timer, Undo2, Unlink, Users, Workflow, XCircle } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion } from "@/lib/permisos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { formatearFecha } from "@/lib/fecha";
@@ -77,6 +77,15 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
         <Indicador icon={AlertTriangle} valor={ind.vencidos} etiqueta="Pasos vencidos" tono="rojo" alerta={ind.vencidos > 0} href="?semaforo=ROJO" />
         <Indicador icon={Hourglass} valor={ind.porVencer} etiqueta="Por vencer" detalle="Hoy o el siguiente día hábil" tono="ambar" href="?semaforo=AMBAR" />
         <Indicador icon={CalendarCheck2} valor={ind.legalizadosMes} etiqueta="Legalizados en el mes" detalle={`${ind.legalizados} en total`} tono="verde" />
+        <Indicador
+          icon={Unlink}
+          valor={ind.sinEnlaceSecop}
+          etiqueta="Sin enlace con SECOP II"
+          detalle="Contrato aceptado y sin el número de SECOP II"
+          tono="rojo"
+          alerta={ind.sinEnlaceSecop > 0}
+          href="/contratacion/panel#sin-enlace-secop"
+        />
         <Indicador icon={XCircle} valor={ind.rechazados} etiqueta="Rechazados por PAA o CDP" detalle={`${ind.rechazadosMes} en el mes`} tono="neutro" />
         <Indicador
           icon={Timer}

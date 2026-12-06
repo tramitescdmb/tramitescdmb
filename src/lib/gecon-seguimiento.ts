@@ -14,6 +14,7 @@ import { etiquetaCargoClave, rolGeconDeClave } from "@/lib/flujos-roles-gecon";
 import { construirWhereExpedienteContractual } from "@/lib/contratacion";
 import { fechaArchivoColombia } from "@/lib/fecha";
 import { esServidorDesignado } from "@/lib/gecon-solicitud";
+import { expedientesSinEnlaceSecop, type FaltaEnlace } from "@/lib/gecon-secop-enlace";
 import {
   dependenciasDeJefe,
   dependenciasDeUnidad,
@@ -251,9 +252,10 @@ export async function seguimientoCdCps(permisos: PermisosUsuario, cal: Calendari
   const visibles = construirWhereExpedienteContractual({}, permisos);
   const cdCps: Prisma.ExpedienteContractualWhereInput = { modalidadSeleccion: "CONTRATACION_DIRECTA", causalContratacionDirecta: CAUSAL_CD_CPS };
   const alcance = alcanceSolicitudes(permisos);
-  const [expedientes, solicitudes] = await Promise.all([
+  const [expedientes, solicitudes, sinEnlace] = await Promise.all([
     db.expedienteContractual.findMany({ where: { AND: [visibles, cdCps] }, orderBy: { createdAt: "desc" }, take: 1000, select: SELECT_EXPEDIENTE }),
     alcance ? db.solicitudContrato.groupBy({ by: ["estado"], where: alcance, _count: { _all: true } }) : null,
+    expedientesSinEnlaceSecop({ AND: [visibles, cdCps] }),
   ]);
 
   const inicioMes = inicioMesColombia(ahora);
@@ -312,6 +314,7 @@ export async function seguimientoCdCps(permisos: PermisosUsuario, cal: Calendari
         cal
       ),
       legalizados: legalizados.length,
+      sinEnlaceSecop: sinEnlace.length,
     },
     carga: veTodoElSeguimiento(permisos) ? cargaPorResponsable(filas) : null,
     tiempos,
@@ -319,3 +322,17 @@ export async function seguimientoCdCps(permisos: PermisosUsuario, cal: Calendari
 }
 
 export type SeguimientoCdCps = Awaited<ReturnType<typeof seguimientoCdCps>>;
+
+/**
+ * Contratos sin enlace con SECOP II que le tocan a la persona (alerta permanente, decisión del 6-dic-2026): los suyos
+ * como personal asignado y, para el Servidor designado, el Jefe, el Administrador de Contratación y el administrador,
+ * todos los que ve. Consulta no los gestiona.
+ */
+export async function sinEnlaceSecopDe(permisos: PermisosUsuario, usuarioId: string): Promise<FaltaEnlace[]> {
+  // El Servidor designado legaliza todos los contratos (act. 23 a 26): le tocan todos, como en el correo diario.
+  if (esServidorDesignado(permisos)) return expedientesSinEnlaceSecop();
+  const alcance: Prisma.ExpedienteContractualWhereInput = veTodosLosContratos(permisos)
+    ? construirWhereExpedienteContractual({}, permisos)
+    : { asignados: { some: { usuarioId } } };
+  return expedientesSinEnlaceSecop(alcance);
+}

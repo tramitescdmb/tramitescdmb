@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, puedeAdministrarGecon, esSuPropioContrato, MENSAJE_PROPIO_CONTRATO } from "@/lib/permisos";
-import { construirWhereExpedienteContractual } from "@/lib/contratacion";
+import { construirWhereExpedienteContractual, sincronizarExpedienteSecop } from "@/lib/contratacion";
+import { esNumeroProcesoSecop, esTransicionContratoEnSecop, MENSAJE_FALTA_PROCESO_SECOP } from "@/lib/gecon-secop-enlace";
 import { usuarioFlujo } from "@/lib/flujos";
 import { operarFlujoDeObjeto } from "@/lib/flujos-operar";
 import { registrarAccesoDenegadoAccion, datosPeticion } from "@/lib/auditoria-doc";
@@ -36,6 +37,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     volver.searchParams.set("error", MENSAJE_ENVIO_SOLO_OFERENTE);
     return NextResponse.redirect(volver, { status: 303 });
   }
+  // «Contrato aceptado y aprobado» (act. 20 a 22): con el N.º de proceso de SECOP II, GECON enlaza el contrato solo.
+  let contratoEnSecop = false;
+  if (form.get("accion") === "avanzar") {
+    const t = await db.transicionPaso.findUnique({ where: { id: String(form.get("transicionId") || "") }, select: { etiqueta: true } });
+    contratoEnSecop = esTransicionContratoEnSecop(t?.etiqueta);
+    if (contratoEnSecop) {
+      const e = await db.expedienteContractual.findUnique({ where: { id }, select: { numeroProcesoSecop: true } });
+      if (!esNumeroProcesoSecop(e?.numeroProcesoSecop)) {
+        volver.searchParams.set("error", MENSAJE_FALTA_PROCESO_SECOP);
+        return NextResponse.redirect(volver, { status: 303 });
+      }
+    }
+  }
   const r = await operarFlujoDeObjeto({
     ambito: "CONTRATO",
     objetoId: id,
@@ -53,6 +67,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // Paso 15.1: el abogado elegido para verificar la propuesta queda como el personal asignado (atiende 16 a 19).
   if ("ok" in r && (form.get("accion") === "avanzar" || form.get("accion") === "reasignar")) {
     await alAsignarAbogadoDePropuesta(id, session.userId).catch((e) => console.error("[gecon] paso 15.1: no se actualizó el personal asignado", e));
+  }
+  // Primer intento de enlace con SECOP II; si aún no aparece en los datos abiertos, lo hace el proceso diario.
+  if ("ok" in r && contratoEnSecop) {
+    enSegundoPlano(() => sincronizarExpedienteSecop(id, session.userId).catch(() => null));
   }
   // Paso 4: correo «Paso de flujo asignado» a quien le llega el paso (después del 15.1, que puede cambiar el personal asignado).
   if ("ok" in r && ["avanzar", "reasignar", "iniciar"].includes(String(form.get("accion")))) {

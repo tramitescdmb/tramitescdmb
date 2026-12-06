@@ -227,6 +227,7 @@ const ALERTA_EJEMPLO: Partial<Record<EventoAviso, Omit<Alerta, "evento" | "modul
   MEMORANDO_POR_VENCER: { grupo: "Memorandos por responder", texto: "CDMB-I-2026-000000 — plazo hasta el 4 nov · Memorando de ejemplo", urgente: false },
   FLUJO_POR_VENCER: { grupo: "Pasos de flujo", texto: "Objeto de ejemplo — «Revisión jurídica» (Flujo de ejemplo) vence el 4 nov", urgente: false },
   INFORME_ATRASADO: { grupo: "Informes de contratos sin radicar", texto: "Contrato de ejemplo — informe 3 (1 oct – 31 oct) con 1 día(s) de retraso", urgente: false },
+  SECOP_SIN_ENLACE: { grupo: "Contratos sin enlace con SECOP II", texto: "Contrato 210-17755-8 — sin enlace con SECOP II desde el 30 nov (proceso CO1.BDOS.11256417)", urgente: false },
   FIRMA_SIN_ATENDER: { grupo: "Firmas sin atender", texto: "Firmar: Documento de ejemplo — asignada hace 3 día(s)", urgente: false },
 };
 
