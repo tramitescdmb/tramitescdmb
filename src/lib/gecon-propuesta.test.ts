@@ -9,7 +9,9 @@ import {
   esPasoDePropuesta,
   esPasoVerificarPropuesta,
   esPropuestaValidada,
+  etiquetaDocumento,
   faltantesParaEnviar,
+  requisitoDistinto,
   grupoParaOferente,
   type EstadoPropuesta,
 } from "@/lib/gecon-propuesta";
@@ -72,6 +74,19 @@ describe("lo que falta para enviar (pasos 14 y 15)", () => {
       "Acepte los 2 documentos cargados a su nombre.",
     ]);
     expect(faltantesParaEnviar({ propuesta: { firmada: true }, documentos: [doc(true)] })).toEqual([]);
+  });
+});
+
+describe("nombre de cada documento", () => {
+  it("no repite el requisito cuando el documento se llama igual (cargado desde el checklist)", () => {
+    const rut = { nombre: "Registro Único Tributario (RUT) actualizado", requisito: "Registro Único Tributario (RUT) actualizado" };
+    expect(requisitoDistinto(rut)).toBeNull();
+    expect(etiquetaDocumento(rut)).toBe("Registro Único Tributario (RUT) actualizado");
+    expect(requisitoDistinto({ nombre: "registro unico tributario (rut) actualizado ", requisito: rut.requisito })).toBeNull();
+    const otro = { nombre: "rut-2026.pdf", requisito: rut.requisito };
+    expect(requisitoDistinto(otro)).toBe(rut.requisito);
+    expect(etiquetaDocumento(otro)).toBe("Registro Único Tributario (RUT) actualizado: rut-2026.pdf");
+    expect(etiquetaDocumento({ nombre: "constancia.pdf", requisito: "" })).toBe("constancia.pdf");
   });
 });
 

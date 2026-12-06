@@ -49,6 +49,20 @@ function normalizar(t: string | null | undefined): string {
   return (t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 
+/**
+ * El requisito solo se muestra si dice algo distinto del nombre del documento: al cargarlo desde el checklist, el
+ * documento toma el nombre del requisito y se veía repetido («RUT · RUT»).
+ */
+export function requisitoDistinto(d: { nombre: string; requisito: string }): string | null {
+  return d.requisito && normalizar(d.requisito) !== normalizar(d.nombre) ? d.requisito : null;
+}
+
+/** «Requisito: nombre», o solo el nombre si son iguales. Para la constancia. */
+export function etiquetaDocumento(d: { nombre: string; requisito: string }): string {
+  const r = requisitoDistinto(d);
+  return r ? `${r}: ${d.nombre}` : d.nombre;
+}
+
 /** El paso del flujo que espera la propuesta es el que tiene la opción «Propuesta enviada». */
 export function esPasoDePropuesta(transiciones: readonly { etiqueta: string }[]): boolean {
   return transiciones.some((t) => normalizar(t.etiqueta) === normalizar(ETIQUETA_ENVIO));
@@ -424,7 +438,7 @@ export async function constanciaPdf(e: EstadoPropuesta, fecha: Date): Promise<Ui
   escribir(`Documentos cargados a su nombre que el oferente aceptó (${e.documentos.length})`, { f: negrita, size: 11, antes: 12 });
   if (e.documentos.length === 0) escribir("No hay documentos cargados a su nombre.", { gris: true });
   e.documentos.forEach((d, i) => {
-    escribir(`${i + 1}. ${d.requisito}: ${d.nombre}`, { antes: 2 });
+    escribir(`${i + 1}. ${etiquetaDocumento(d)}`, { antes: 2 });
     escribir(`Cargado por ${d.subidoPor || "-"} el ${formatearFechaHoraLarga(d.createdAt)} · aceptado el ${d.aceptadoEn ? formatearFechaHoraLarga(d.aceptadoEn) : "-"}`, { size: 9, gris: true });
     if (d.observacion) escribir(`Observación del oferente: ${d.observacion}`, { size: 9 });
   });
