@@ -3,6 +3,7 @@ import { verificarSesion as getSession } from "@/lib/permisos";
 import { completarSolicitudFirma } from "@/lib/solicitudes-firma";
 import { db } from "@/lib/db";
 import { datosPeticion } from "@/lib/auditoria-doc";
+import { esFirmaDePropuestaPropia } from "@/lib/gecon-propuesta-firma";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -11,9 +12,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const solicitud = await db.solicitudFirma.findUnique({
     where: { id },
-    select: { documentoContrato: { select: { etapa: true } }, usuarioAsignado: { select: { rolesContratacion: true } } },
+    select: { documentoContratoId: true, documentoContrato: { select: { etapa: true } }, usuarioAsignado: { select: { rolesContratacion: true } } },
   });
-  if (solicitud?.documentoContrato?.etapa === "PRECONTRACTUAL" && solicitud.usuarioAsignado.rolesContratacion.includes("CONTRATISTA")) {
+  // Excepción: en CD-CPS el oferente firma su propia propuesta (especificación, paso 14).
+  if (
+    solicitud?.documentoContrato?.etapa === "PRECONTRACTUAL" &&
+    solicitud.usuarioAsignado.rolesContratacion.includes("CONTRATISTA") &&
+    !(await esFirmaDePropuestaPropia(solicitud.documentoContratoId, session.userId))
+  ) {
     return NextResponse.json({ error: "El contratista no firma ni da visto bueno a documentos de la etapa Precontractual: solo puede consultarlos." }, { status: 403 });
   }
 
