@@ -54,6 +54,7 @@ import { CODIGO_ACTA_LIQUIDACION, requiereLiquidacion } from "@/lib/liquidacion"
 import { errorCodigoProceso, formatearCodigoProceso, normalizarCodigoProceso, prefijoProceso } from "@/lib/codigo-proceso";
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, ETIQUETA_ROL_CONTRATACION, etapaHabilitada, mensajeEtapaNoHabilitada } from "@/lib/contratacion-etiquetas";
 import { subserieDeModalidad } from "@/lib/trd-clasificacion";
+import { esCausalCps, ordenarComoFo80 } from "@/lib/gecon-orden-fo80";
 import { anioColombia, fechaArchivoColombia } from "@/lib/fecha";
 import { MENSAJE_NOMBRE_FIRMADO, MENSAJE_DOCUMENTO_YA_FIRMADO, detalleFirmasAnuladas } from "@/lib/firmas-reemplazo";
 import { ETIQUETA_NIVEL_ACCESO } from "@/lib/nivel-acceso";
@@ -156,12 +157,15 @@ export const obtenerRequisitosDeEtapa = unstable_cache(
       },
       orderBy: [{ obligatorio: "desc" }, { orden: "asc" }],
     });
-    if (requiereLiquidacion(tipoContrato, terminadoAnticipadamente)) return requisitos;
-    return requisitos
-      .map((r) => (r.codigoFormato?.includes(CODIGO_ACTA_LIQUIDACION) ? { ...r, obligatorio: false } : r))
-      .sort((a, b) => Number(b.obligatorio) - Number(a.obligatorio) || a.orden - b.orden);
+    const lista = requiereLiquidacion(tipoContrato, terminadoAnticipadamente)
+      ? requisitos
+      : requisitos
+          .map((r) => (r.codigoFormato?.includes(CODIGO_ACTA_LIQUIDACION) ? { ...r, obligatorio: false } : r))
+          .sort((a, b) => Number(b.obligatorio) - Number(a.obligatorio) || a.orden - b.orden);
+    // En CD-CPS el checklist sigue la numeración del A-BS-FO80.
+    return esCausalCps(causal) ? ordenarComoFo80(lista) : lista;
   },
-  ["requisitos-de-etapa-v7"],
+  ["requisitos-de-etapa-v8"],
   { tags: [TAG_CATALOGO_REQUISITOS] }
 );
 

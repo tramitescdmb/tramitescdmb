@@ -272,3 +272,8 @@ export function puedeQuitarDocumentoSolicitud(
 export function numeroProvisionalSolicitud(anio: number, azar: string): string {
   return `SOL-${anio}-${azar.replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toUpperCase()}`;
 }
+
+/** Documento del oferente como se guarda en el contratista: sin puntos ni espacios (los NIT conservan el guion). */
+export function documentoOferente(documento: string | null | undefined): string {
+  return (documento ?? "").replace(/[.\s]/g, "");
+}
