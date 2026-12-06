@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Send, Trash2, UploadCloud, Undo2 } from "lucide-react";
+import { CheckCircle2, Search, Send, Trash2, UploadCloud, Undo2 } from "lucide-react";
 import { comprimirParaContratacion } from "@/lib/compresion-cliente";
 import { subirAUrlFirmada } from "@/lib/almacen-cliente";
 import { sha256Hex } from "@/lib/uploads-client";
@@ -56,6 +56,36 @@ export function FormularioSolicitudContrato({ expedienteId, inicial, dependencia
     setDatos((d) => ({ ...d, [k]: v }));
   };
 
+  // Como el bloque «Contratista» de «Nuevo expediente»: trae nombre y correo de GECON o de SECOP II.
+  const [buscando, setBuscando] = useState(false);
+  const [encontrado, setEncontrado] = useState<string | null>(null);
+  async function buscarOferente() {
+    setBuscando(true);
+    setError(null);
+    setEncontrado(null);
+    try {
+      const r = (await enviar(`/api/contratacion/solicitudes/oferente?doc=${encodeURIComponent(datos.oferenteDocumento.replace(/\D/g, ""))}`, "GET")) as {
+        nombre: string | null;
+        correo: string | null;
+        detalle: string | null;
+        errorSecop: string | null;
+      };
+      if (!r.nombre) {
+        setEncontrado(r.errorSecop ? `No se pudo consultar SECOP II (${r.errorSecop}). Escriba los datos.` : "No aparece en GECON ni en SECOP II: escriba el nombre y el correo.");
+        return;
+      }
+      setOk(false);
+      setDatos((d) => ({ ...d, oferenteNombre: r.nombre ?? d.oferenteNombre, oferenteCorreo: d.oferenteCorreo || r.correo || "" }));
+      setEncontrado(
+        `Tomado de ${r.detalle}.${r.correo ? (datos.oferenteCorreo ? " Se dejó el correo que ya había escrito." : " Revise que el correo sea el personal del oferente.") : " No trae correo: escríbalo."}`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo buscar el oferente.");
+    } finally {
+      setBuscando(false);
+    }
+  }
+
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     setGuardando(true);
@@ -103,10 +133,29 @@ export function FormularioSolicitudContrato({ expedienteId, inicial, dependencia
           Nombre completo del oferente
           <input value={datos.oferenteNombre} onChange={(e) => cambiar("oferenteNombre", e.target.value)} maxLength={200} className={campo} />
         </label>
-        <label className="block text-xs font-medium text-stone-600">
-          Documento del oferente
-          <input value={datos.oferenteDocumento} onChange={(e) => cambiar("oferenteDocumento", e.target.value)} maxLength={20} inputMode="numeric" className={campo} />
-        </label>
+        <div className="block text-xs font-medium text-stone-600">
+          <label htmlFor="oferente-documento">Documento del oferente</label>
+          <div className="mt-1 flex gap-2">
+            <input
+              id="oferente-documento"
+              value={datos.oferenteDocumento}
+              onChange={(e) => cambiar("oferenteDocumento", e.target.value)}
+              maxLength={20}
+              inputMode="numeric"
+              className={campo.replace("mt-1 ", "")}
+            />
+            <button
+              type="button"
+              onClick={buscarOferente}
+              disabled={buscando || datos.oferenteDocumento.replace(/\D/g, "").length < 5}
+              className={`${boton} border border-stone-200 bg-white text-stone-700 hover:bg-stone-50`}
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden />
+              {buscando ? "Buscando…" : "Buscar"}
+            </button>
+          </div>
+          {encontrado && <span className="mt-0.5 block font-normal text-stone-500">{encontrado}</span>}
+        </div>
         <label className="block text-xs font-medium text-stone-600 sm:col-span-2">
           Correo personal del oferente
           <input type="email" value={datos.oferenteCorreo} onChange={(e) => cambiar("oferenteCorreo", e.target.value)} maxLength={200} placeholder="nombre@gmail.com" className={campo} />
