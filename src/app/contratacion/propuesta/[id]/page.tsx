@@ -4,7 +4,7 @@ import Link from "next/link";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { Panel, TituloSeccion } from "@/components/sgdea/ui";
 import { formatearFechaHora } from "@/lib/fecha";
-import { estadoPropuesta, type DocumentoOferente } from "@/lib/gecon-propuesta";
+import { estadoPropuesta, requisitoDistinto, type DocumentoOferente } from "@/lib/gecon-propuesta";
 import { AceptarDocumentoOferente, CargarPropuesta, EnviarPropuesta } from "@/components/gecon/PropuestaOferenteAcciones";
 
 export const metadata = { title: "Mi propuesta · GECON" };
@@ -88,7 +88,7 @@ export default async function PropuestaOferentePage({ params }: { params: Promis
               <li key={d.id} className="flex items-center gap-2">
                 <FileText className="h-4 w-4 flex-none text-stone-400" aria-hidden />
                 <Ver d={d} />
-                <span className="text-xs text-stone-500">{d.requisito}</span>
+                {requisitoDistinto(d) && <span className="text-xs text-stone-500">{requisitoDistinto(d)}</span>}
               </li>
             ))}
           </ul>
@@ -141,8 +141,12 @@ export default async function PropuestaOferentePage({ params }: { params: Promis
               <li key={d.id} className="py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-x-2">
                   {d.aceptadoEn ? <CheckCircle2 className="h-4 w-4 flex-none text-emerald-600" aria-hidden /> : <CircleDashed className="h-4 w-4 flex-none text-stone-400" aria-hidden />}
-                  <span className="text-stone-700">{d.requisito}</span>
-                  <span className="text-stone-400">·</span>
+                  {requisitoDistinto(d) && (
+                    <>
+                      <span className="text-stone-700">{requisitoDistinto(d)}</span>
+                      <span className="text-stone-400">·</span>
+                    </>
+                  )}
                   <Ver d={d} />
                 </div>
                 <p className="ml-6 text-xs text-stone-500">
