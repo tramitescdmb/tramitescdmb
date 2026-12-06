@@ -74,6 +74,8 @@ import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ProveedorUsuariosFirma } from "@/components/UsuariosFirmaContexto";
 import { ConfirmarFirmaModal } from "@/components/ConfirmarFirmaModal";
 import { AprobarEtapaContratoBoton } from "@/components/AprobarEtapaContratoBoton";
+import { PedirCuentaDominioBoton } from "@/components/PedirCuentaDominioBoton";
+import { estadoCuentaDominio, puedePedirCuentaDominio } from "@/lib/gecon-cuenta-dominio";
 import { RetrocederEtapaBoton } from "@/components/RetrocederEtapaBoton";
 import { EliminarExpedienteBoton } from "@/components/EliminarExpedienteBoton";
 import { VincularContratistaForm } from "@/components/VincularContratistaForm";
@@ -238,6 +240,13 @@ export default async function DetalleExpedienteContractualPage({
   }
   // En su propio contrato solo actúa como contratista, aunque tenga otros roles de GECON.
   const permisos = permisosEnExpediente(permisosUsuario, expediente);
+  // Cuenta de dominio del contratista (Mesa de Ayuda): solo la ve quien puede pedirla.
+  const cuentaDominioP = puedePedirCuentaDominio(permisos, expediente)
+    ? estadoCuentaDominio(id).catch((e) => {
+        console.error("estadoCuentaDominio falló:", e);
+        return null;
+      })
+    : Promise.resolve(null);
 
   const cerrado = expediente.cerrado;
   const supervisorSecopPendiente =
@@ -300,6 +309,7 @@ export default async function DetalleExpedienteContractualPage({
         })
       : Promise.resolve(null),
   ]);
+  const cuentaDominio = await cuentaDominioP;
   const usuariosOpciones = usuariosOpcionesCrudo.map((u) => ({ id: u.id, nombre: u.nombre, dependenciaNombre: u.dependencia?.nombre ?? null }));
   const supervisoresOpciones = supervisoresDisponibles.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
   const personalOpciones = personalDisponible.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
@@ -730,6 +740,27 @@ export default async function DetalleExpedienteContractualPage({
             {puedeEditarDatosGenerales && !expediente.idContratoSecop && <VincularContratistaForm expedienteId={id} />}
           </div>
         )}
+
+        {cuentaDominio?.aplica &&
+          (cuentaDominio.pedida ? (
+            <p className="mt-3 flex items-start gap-1.5 text-xs text-stone-600">
+              <IdCard className="mt-0.5 h-3.5 w-3.5 flex-none text-stone-400" aria-hidden />
+              <span>
+                <span className="font-medium text-stone-700">Cuenta de dominio:</span> {cuentaDominio.pedida.detalle} ({formatearFechaHora(cuentaDominio.pedida.fecha)})
+              </span>
+            </p>
+          ) : (
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <div className="flex items-start gap-2">
+                <IdCard className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+                <span>
+                  El contratista no tiene cuenta en el SIC: necesita una cuenta de dominio para cargar y firmar su propuesta.
+                  {cuentaDominio.ultimoFallo && ` ${cuentaDominio.ultimoFallo.detalle} (${formatearFechaHora(cuentaDominio.ultimoFallo.fecha)})`}
+                </span>
+              </div>
+              <PedirCuentaDominioBoton expedienteId={id} reintento={Boolean(cuentaDominio.ultimoFallo)} />
+            </div>
+          ))}
 
         {!faltaContratista && puedeEditarDatosGenerales && !expediente.idContratoSecop && (
           <details className="group mt-3 text-xs" open={!expediente.contratista}>
