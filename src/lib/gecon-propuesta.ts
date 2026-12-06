@@ -91,9 +91,16 @@ export function esPropuestaValidada(resultado: string | null): boolean {
 }
 
 /** Lo que falta para enviar (pasos 14 y 15). */
-export function faltantesParaEnviar(e: { propuesta: { firmada: boolean } | null; documentos: readonly { aceptadoEn: Date | null; nombre: string }[] }): string[] {
+export function faltantesParaEnviar(e: {
+  propuesta: { firmada: boolean; createdAt?: Date } | null;
+  documentos: readonly { aceptadoEn: Date | null; nombre: string }[];
+  devolucion?: { fecha: Date } | null;
+}): string[] {
   const faltan: string[] = [];
+  // Decisión del usuario (6-dic): después de una devolución siempre se carga y firma una versión nueva.
+  const devueltaSinNueva = Boolean(e.propuesta && e.devolucion && e.propuesta.createdAt && e.propuesta.createdAt <= e.devolucion.fecha);
   if (!e.propuesta) faltan.push("Cargue su propuesta (carta de presentación).");
+  else if (devueltaSinNueva) faltan.push("Cargue y firme una versión nueva de su propuesta: la anterior se la devolvieron.");
   else if (!e.propuesta.firmada) faltan.push("Firme su propuesta.");
   const sinAceptar = e.documentos.filter((d) => !d.aceptadoEn);
   if (sinAceptar.length > 0) faltan.push(sinAceptar.length === 1 ? "Acepte el documento cargado a su nombre." : `Acepte los ${sinAceptar.length} documentos cargados a su nombre.`);
@@ -327,6 +334,23 @@ export async function aceptarDocumento(expedienteId: string, documentoId: string
     create: { expedienteId, documentoId, usuarioId, observacion: nota },
     update: { observacion: nota },
   });
+  // S15 (decisión del usuario, 6-dic): una observación nueva avisa a quien cargó el documento, en su buzón de rechazos.
+  if (nota && nota !== doc.observacion) await avisarObservacionDelOferente(expedienteId, documentoId, nota, usuarioId, e.oferente.nombre);
+}
+
+export const EVENTO_OBSERVACION_OFERENTE = "OBSERVACION_OFERENTE";
+
+export function mensajeObservacionOferente(nota: string): string {
+  return `Observación del oferente al aceptar el documento (paso 15): ${nota}`;
+}
+
+async function avisarObservacionDelOferente(expedienteId: string, documentoId: string, nota: string, usuarioId: string, oferente: string) {
+  const d = await db.documentoContrato.findUnique({ where: { id: documentoId }, select: { nombre: true, subidoPorId: true } });
+  if (!d) return;
+  await db.avisoRechazoDocumento.create({
+    data: { expedienteId, documentoContratoId: documentoId, mensaje: mensajeObservacionOferente(nota), rechazadoPorId: usuarioId, subidoPorId: d.subidoPorId },
+  });
+  await registrarEventoContratacion(expedienteId, EVENTO_OBSERVACION_OFERENTE, `${oferente} dejó una observación sobre «${d.nombre}»: ${nota}`, usuarioId);
 }
 
 /** Envía la propuesta y la aceptación (pasos 14 y 15): constancia, historial y paso del flujo completado. */
