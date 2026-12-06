@@ -1,12 +1,13 @@
-// GECON · Cuenta de dominio del contratista: en cada contrato nuevo de prestación de servicios (CD-CPS), el SIC pide a
-// la Mesa de Ayuda que cree o reactive la cuenta de dominio del contratista, para que cargue y firme su propuesta, con
-// las fechas del contrato para ponerle expiración. Primero por la API de GLPI; si GLPI no está configurado o no
+// GECON · Cuenta de dominio del oferente: en cada proceso de prestación de servicios (CD-CPS), el SIC pide a la Mesa de
+// Ayuda que cree o reactive la cuenta de dominio del oferente, para que entre a GECON a cargar y firmar su propuesta,
+// con las fechas del contrato para ponerle expiración. Primero por la API de GLPI; si GLPI no está configurado o no
 // responde, por correo a la Mesa de Ayuda (aviso «Cuenta de dominio» de la matriz de Administración → Correo y
 // MESA_AYUDA_CORREO en la VM).
 //
-// Se pide sola al aceptar la solicitud y se puede pedir desde el expediente si falló. Las fechas son las del contrato
-// si ya están registradas; si no, se estiman con el plazo del RT desde la aceptación. Una vez pedida no se repite.
-// Queda en el historial del expediente.
+// Cuándo (especificación de GECON, paso 13): al publicarse la invitación a presentar propuesta, es decir, cuando el
+// profesional líder completa ese paso del flujo. También se puede pedir antes desde el expediente, o reintentar si
+// falló. Las fechas son las previstas en los estudios previos (inicio y fin registrados en el expediente); si aún no
+// están, se estiman desde ese día con el plazo del RT. Una vez pedida no se repite. Queda en el historial.
 
 import { db } from "@/lib/db";
 import { claveMatriz, correoValido, enviarAvisos, escaparHtml, parametros, urlBasePlataforma, type Mensaje } from "@/lib/avisos-correo";
@@ -51,14 +52,14 @@ export function fechaCaso(d: Date | null): string {
   return d ? formatearFechaLarga(d) : "por definir";
 }
 
-/** Fechas del caso: las del contrato si ya están; si no, desde la aceptación más el plazo del RT. */
+/** Fechas del caso: las previstas del contrato si ya están; si no, desde `desde` (el día del pedido) más el plazo del RT. */
 export function fechasDelCaso(
   contrato: { fechaInicio: Date | null; fechaFinEstimada: Date | null },
   plazo: string | null,
-  aceptadaEn: Date | null
+  desde: Date = new Date()
 ): { fechaInicio: Date | null; fechaFin: Date | null; fechasEstimadas: boolean } {
   if (contrato.fechaInicio && contrato.fechaFinEstimada) return { fechaInicio: contrato.fechaInicio, fechaFin: contrato.fechaFinEstimada, fechasEstimadas: false };
-  const [y, m, d] = fechaArchivoColombia(aceptadaEn ?? new Date()).split("-").map(Number);
+  const [y, m, d] = fechaArchivoColombia(desde).split("-").map(Number);
   const inicio = soloFecha(y, m, d);
   const leido = leerPlazo(plazo);
   return { fechaInicio: inicio, fechaFin: leido ? finEstimado(inicio, leido) : null, fechasEstimadas: true };
@@ -69,7 +70,7 @@ export function contenidoCasoCuenta(d: DatosCuentaDominio): string {
   const e = escaparHtml;
   const estimada = d.fechasEstimadas ? " (estimada con el plazo del RT)" : "";
   return [
-    p(`El SIC solicita ${d.cuentaExistente ? "reactivar" : "crear"} la cuenta de dominio del contratista de un contrato nuevo de prestación de servicios, para que cargue y firme su propuesta en la plataforma.`),
+    p(`El SIC solicita ${d.cuentaExistente ? "reactivar" : "crear"} la cuenta de dominio del oferente invitado a presentar propuesta en un proceso de prestación de servicios, para que entre a GECON a cargar y firmar su propuesta.`),
     p(`<strong>Nombre completo:</strong> ${e(d.nombre)}<br><strong>Documento:</strong> ${e(d.documento)}<br><strong>Correo personal:</strong> ${d.correo ? e(d.correo) : "no registrado"}<br><strong>Dependencia:</strong> ${d.dependencia ? e(d.dependencia) : "—"}`),
     p(
       `<strong>Fecha de inicio:</strong> ${fechaCaso(d.fechaInicio)}${estimada}<br><strong>Fecha de finalización:</strong> ${fechaCaso(d.fechaFin)}${estimada}` +
@@ -206,7 +207,7 @@ async function pedir(expedienteId: string, usuarioId: string | null, dep: Depend
       fechaInicio: true,
       fechaFinEstimada: true,
       dependenciaSolicitante: { select: { nombre: true } },
-      solicitud: { select: { plazo: true, oferenteCorreo: true, aceptadaEn: true } },
+      solicitud: { select: { plazo: true, oferenteCorreo: true } },
       contratista: { select: { nombreORazonSocial: true, identificacion: true, contactoEmail: true, usuario: { select: { email: true } } } },
       asignados: { orderBy: { asignadoEn: "asc" }, select: { usuario: { select: { nombre: true } } } },
       eventos: { where: { tipo: EVENTO_CUENTA_PEDIDA }, take: 1, select: { detalle: true } },
@@ -228,7 +229,7 @@ async function pedir(expedienteId: string, usuarioId: string | null, dep: Depend
     documento: c.identificacion,
     correo: exp.solicitud?.oferenteCorreo ?? c.contactoEmail ?? null,
     dependencia: exp.dependenciaSolicitante?.nombre ?? null,
-    ...fechasDelCaso(exp, plazo, exp.solicitud?.aceptadaEn ?? null),
+    ...fechasDelCaso(exp, plazo),
     plazo,
     cuentaExistente,
     expediente: exp.numero,
@@ -286,4 +287,24 @@ async function pedir(expedienteId: string, usuarioId: string | null, dep: Depend
 
 async function registrar(expedienteId: string, tipo: string, detalle: string, usuarioId: string | null) {
   await db.eventoContratacion.create({ data: { expedienteId, tipo, detalle: detalle.slice(0, 2000), usuarioId } });
+}
+
+/** Paso del flujo CD-CPS en que se publica la invitación a presentar propuesta (A-BS-PR29, act. 13 y 14). */
+export function esPasoDeInvitacion(nombrePaso: string, resultado: string | null): boolean {
+  const n = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return /publicar la invitacion/.test(n(nombrePaso)) || /invitacion publicada/.test(n(resultado ?? ""));
+}
+
+/**
+ * Tras completar un paso del flujo de un contrato: si fue la publicación de la invitación, pide la cuenta de dominio del
+ * oferente (solo la primera vez). No falla el avance del flujo.
+ */
+export async function pedirCuentaSiInvitacion(expedienteId: string, usuarioId: string): Promise<ResultadoCuentaDominio | null> {
+  const ultimo = await db.pasoEjecutado.findFirst({
+    where: { instancia: { expedienteContractualId: expedienteId } },
+    orderBy: { completadoEn: "desc" },
+    select: { resultado: true, paso: { select: { nombre: true } } },
+  });
+  if (!ultimo || !esPasoDeInvitacion(ultimo.paso.nombre, ultimo.resultado)) return null;
+  return pedirCuentaDominio(expedienteId, usuarioId);
 }

@@ -23,8 +23,6 @@ import { asignarFirmantes } from "@/lib/solicitudes-firma";
 import { iniciarFlujoAutomaticoEnObjeto } from "@/lib/flujos";
 import { avisarSolicitudAceptada, avisarSolicitudDevuelta, avisarSolicitudRadicada } from "@/lib/gecon-solicitudes-avisos";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
-import { enSegundoPlano } from "@/lib/avisos-correo";
-import { pedirCuentaDominio } from "@/lib/gecon-cuenta-dominio";
 import { deleteDocumento } from "@/lib/storage";
 import { dependenciasDeJefe, dependenciasDeUnidad, veContratosDeSuDependencia, veContratosDeSuUnidad, type PermisosUsuario } from "@/lib/permisos";
 import {
@@ -511,8 +509,6 @@ export async function aceptarSolicitud(expedienteId: string, profesionalLiderId:
   });
   await organizarTrasRegistro({ tipo: "contrato", id: expedienteId }).catch((e) => console.error("organizarTrasRegistro (aceptar solicitud) falló:", e));
   await iniciarFlujoAutomaticoEnObjeto("CONTRATO", expedienteId, usuarioId).catch((e) => console.error("iniciarFlujoAutomaticoEnObjeto falló:", e));
-  // Contrato nuevo: se pide a la Mesa de Ayuda la cuenta de dominio del contratista (GLPI o correo) sin demorar la aceptación.
-  enSegundoPlano(() => pedirCuentaDominio(expedienteId, null));
   avisarSolicitudAceptada({ ...datosAviso(s), numero, codigoProceso, profesionalId: lider.id, profesional: lider.nombre }, usuarioId);
   return { numero, codigoProceso };
 }

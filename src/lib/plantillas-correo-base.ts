@@ -223,13 +223,13 @@ export const PLANTILLAS = {
   CUENTA_DOMINIO_SOLICITADA: {
     nombre: "Cuenta de dominio para un contratista",
     descripcion:
-      "En cada contrato nuevo de prestación de servicios, si GLPI no responde, el SIC pide por correo a la Mesa de Ayuda la cuenta de dominio del contratista, con las fechas del contrato para su expiración; le llega a la dirección de la Mesa de Ayuda.",
+      "Al publicarse la invitación a presentar propuesta en un proceso de prestación de servicios, si GLPI no responde, el SIC pide por correo a la Mesa de Ayuda la cuenta de dominio del oferente, con las fechas del contrato para su expiración; le llega a la dirección de la Mesa de Ayuda.",
     grupo: "SOLICITUDES",
     eventos: ["CUENTA_DOMINIO_SOLICITADA"],
     asunto: "Cuenta de dominio para contratista: [NOMBRE] ([DOCUMENTO]) · SIC",
     titulo: "Cuenta de dominio para un contratista",
     cuerpo:
-      P("El SIC solicita [SI:CUENTA_EXISTENTE]reactivar[/SI:CUENTA_EXISTENTE][NO:CUENTA_EXISTENTE]crear[/NO:CUENTA_EXISTENTE] la cuenta de dominio del contratista de un contrato nuevo de prestación de servicios, para que cargue y firme su propuesta.") +
+      P("El SIC solicita [SI:CUENTA_EXISTENTE]reactivar[/SI:CUENTA_EXISTENTE][NO:CUENTA_EXISTENTE]crear[/NO:CUENTA_EXISTENTE] la cuenta de dominio del oferente invitado a presentar propuesta en un proceso de prestación de servicios, para que entre a GECON a cargar y firmar su propuesta.") +
       P("<strong>Nombre completo:</strong> [NOMBRE]<br><strong>Documento:</strong> [DOCUMENTO]<br><strong>Correo personal:</strong> [CORREO][SI:DEPENDENCIA]<br><strong>Dependencia:</strong> [DEPENDENCIA][/SI:DEPENDENCIA]") +
       P(
         "<strong>Fecha de inicio:</strong> [FECHA_INICIO][SI:ESTIMADAS] (estimada)[/SI:ESTIMADAS]<br><strong>Fecha de finalización:</strong> [FECHA_FIN][SI:ESTIMADAS] (estimada)[/SI:ESTIMADAS][SI:PLAZO]<br><strong>Plazo del RT:</strong> [PLAZO][/SI:PLAZO]"

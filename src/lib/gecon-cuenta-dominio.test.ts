@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CLAVES_MATRIZ, definicionAviso } from "@/lib/avisos-correo";
 import { plantillaDeEvento } from "@/lib/plantillas-correo-base";
 import { correoOferenteValido, faltantesDeDatos, finEstimado, leerPlazo } from "@/lib/gecon-solicitud";
-import { contenidoCasoCuenta, correoMesaAyuda, fechasDelCaso, mensajeCuentaDominio, PREFIJO_CASO_CUENTA, tituloCasoCuenta, type DatosCuentaDominio } from "@/lib/gecon-cuenta-dominio";
+import { contenidoCasoCuenta, correoMesaAyuda, esPasoDeInvitacion, fechasDelCaso, mensajeCuentaDominio, PREFIJO_CASO_CUENTA, tituloCasoCuenta, type DatosCuentaDominio } from "@/lib/gecon-cuenta-dominio";
 
 const DATOS: DatosCuentaDominio = {
   nombre: "Ana <Pérez>",
@@ -45,10 +45,10 @@ describe("caso de cuenta de dominio en la Mesa de Ayuda", () => {
     expect(contenidoCasoCuenta({ ...DATOS, fechaFin: null })).toContain("<strong>Fecha de finalización:</strong> por definir");
   });
 
-  it("fechas del caso: las del contrato si están; si no, la aceptación más el plazo del RT", () => {
+  it("fechas del caso: las del contrato si están; si no, el día del pedido más el plazo del RT", () => {
     const reales = { fechaInicio: new Date(Date.UTC(2027, 0, 15)), fechaFinEstimada: new Date(Date.UTC(2027, 6, 14)) };
-    expect(fechasDelCaso(reales, "6 meses", null)).toEqual({ fechaInicio: reales.fechaInicio, fechaFin: reales.fechaFinEstimada, fechasEstimadas: false });
-    // Aceptada el 6-dic-2026 a las 9 p. m. en Bogotá (7-dic en UTC): cuenta el día en Colombia.
+    expect(fechasDelCaso(reales, "6 meses")).toEqual({ fechaInicio: reales.fechaInicio, fechaFin: reales.fechaFinEstimada, fechasEstimadas: false });
+    // Pedida el 6-dic-2026 a las 9 p. m. en Bogotá (7-dic en UTC): cuenta el día en Colombia.
     const aceptada = new Date("2026-12-07T02:00:00Z");
     expect(fechasDelCaso({ fechaInicio: null, fechaFinEstimada: null }, "seis (6) meses", aceptada)).toEqual({
       fechaInicio: new Date(Date.UTC(2026, 11, 6)),
@@ -70,6 +70,13 @@ describe("caso de cuenta de dominio en la Mesa de Ayuda", () => {
     expect(m.cuerpoHtml).toContain("Profesional líder: Carlos Méndez.");
     expect(m.cuerpoHtml).not.toContain("Ya tiene cuenta");
     expect(m.enlace).toEqual({ texto: "Abrir el expediente", ruta: "/contratacion/expedientes/abc" });
+  });
+
+  it("se pide al publicar la invitación (paso del flujo CD-CPS), no al elaborar el anexo a la invitación", () => {
+    expect(esPasoDeInvitacion("Crear el proceso y publicar la invitación en SECOP II", "Invitación publicada")).toBe(true);
+    expect(esPasoDeInvitacion("Paso renombrado", "Invitación publicada")).toBe(true);
+    expect(esPasoDeInvitacion("Elaborar estudio previo y anexo a la invitación", "Enviar a revisión del Jefe")).toBe(false);
+    expect(esPasoDeInvitacion("Revisar y aprobar análisis del sector, estudio previo y anexo", "Aprobar")).toBe(false);
   });
 
   it("toma el correo de la Mesa de Ayuda del entorno, solo si es válido", () => {
