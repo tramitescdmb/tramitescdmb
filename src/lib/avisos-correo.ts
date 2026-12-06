@@ -92,10 +92,17 @@ export const EVENTOS_AVISO = {
     destinatarios: "Quien creó la solicitud y el profesional líder asignado",
     plataforma: "Expedientes · A mi cargo",
   },
+  INVITACION_OFERENTE: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "Al publicarse la invitación a presentar propuesta (CD-CPS), se avisa al oferente y se le dice que TI le entregará su cuenta",
+    destinatarios: "Oferente (correo personal de la solicitud)",
+    plataforma: "Historial del expediente",
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     categoria: "SOLICITUDES",
     modulos: ["GECON"],
-    evento: "El SIC pide a la Mesa de Ayuda la cuenta de dominio de un contratista (solo si GLPI no responde)",
+    evento: "Al publicarse la invitación, el SIC pide a la Mesa de Ayuda la cuenta de dominio del oferente (solo si GLPI no responde)",
     destinatarios: "Correo de la Mesa de Ayuda (MESA_AYUDA_CORREO en la VM)",
     plataforma: "Historial del expediente",
   },

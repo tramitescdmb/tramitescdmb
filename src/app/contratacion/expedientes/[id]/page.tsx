@@ -754,7 +754,7 @@ export default async function DetalleExpedienteContractualPage({
               <div className="flex items-start gap-2">
                 <IdCard className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
                 <span>
-                  El contratista no tiene cuenta en el SIC: necesita una cuenta de dominio para cargar y firmar su propuesta.
+                  La cuenta de dominio del oferente, para que cargue y firme su propuesta en GECON, se pide sola a la Mesa de Ayuda al publicar la invitación (paso del flujo). Si la necesita antes, pídala aquí.
                   {cuentaDominio.ultimoFallo && ` ${cuentaDominio.ultimoFallo.detalle} (${formatearFechaHora(cuentaDominio.ultimoFallo.fecha)})`}
                 </span>
               </div>

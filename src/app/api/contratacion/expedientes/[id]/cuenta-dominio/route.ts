@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeVerExpedienteContractual } from "@/lib/permisos";
 import { pedirCuentaDominio, puedePedirCuentaDominio } from "@/lib/gecon-cuenta-dominio";
 
-/** Pide a la Mesa de Ayuda la cuenta de dominio del contratista del expediente (GLPI o, si no responde, correo). */
+/** Pide a la Mesa de Ayuda la cuenta de dominio del contratista de un contrato CD-CPS (GLPI o, si no responde, correo). */
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await getSession();

@@ -40,12 +40,13 @@ export type DatosFormulario = {
   aplicaBancoProyectos: boolean;
   oferenteNombre: string;
   oferenteDocumento: string;
+  oferenteCorreo: string;
 };
 
 export function FormularioSolicitudContrato({ expedienteId, inicial, dependencia }: { expedienteId?: string; inicial?: DatosFormulario; dependencia: string }) {
   const router = useRouter();
   const [datos, setDatos] = useState<DatosFormulario>(
-    inicial ?? { objeto: "", valor: "", plazo: "", aplicaBancoProyectos: false, oferenteNombre: "", oferenteDocumento: "" }
+    inicial ?? { objeto: "", valor: "", plazo: "", aplicaBancoProyectos: false, oferenteNombre: "", oferenteDocumento: "", oferenteCorreo: "" }
   );
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,16 +93,24 @@ export function FormularioSolicitudContrato({ expedienteId, inicial, dependencia
           <input value={datos.valor} onChange={(e) => cambiar("valor", e.target.value)} inputMode="numeric" placeholder="36000000" className={campo} />
         </label>
         <label className="block text-xs font-medium text-stone-600">
-          Plazo
-          <input value={datos.plazo} onChange={(e) => cambiar("plazo", e.target.value)} maxLength={200} placeholder="6 meses" className={campo} />
+          Plazo (el del RT)
+          <input value={datos.plazo} onChange={(e) => cambiar("plazo", e.target.value)} maxLength={200} placeholder="Seis (6) meses" className={campo} />
+          <span className="mt-0.5 block font-normal text-stone-500">
+            Se toma solo de «Condiciones del contrato → Plazo» al cargar el RT en PDF. Si no lo lee, escríbalo como «6 meses», «180 días» o «hasta el 31 de diciembre de 2026».
+          </span>
         </label>
         <label className="block text-xs font-medium text-stone-600">
-          Nombre del oferente
+          Nombre completo del oferente
           <input value={datos.oferenteNombre} onChange={(e) => cambiar("oferenteNombre", e.target.value)} maxLength={200} className={campo} />
         </label>
         <label className="block text-xs font-medium text-stone-600">
           Documento del oferente
           <input value={datos.oferenteDocumento} onChange={(e) => cambiar("oferenteDocumento", e.target.value)} maxLength={20} inputMode="numeric" className={campo} />
+        </label>
+        <label className="block text-xs font-medium text-stone-600 sm:col-span-2">
+          Correo personal del oferente
+          <input type="email" value={datos.oferenteCorreo} onChange={(e) => cambiar("oferenteCorreo", e.target.value)} maxLength={200} placeholder="nombre@gmail.com" className={campo} />
+          <span className="mt-0.5 block font-normal text-stone-500">Va con el nombre, el documento, la dependencia y las fechas en el caso a la Mesa de Ayuda para crear su cuenta de dominio.</span>
         </label>
       </div>
       <label className="flex items-start gap-2 text-sm text-stone-700">

@@ -19,6 +19,7 @@ import {
   RESPONSABLE,
   esTalentoHumano,
   estadoRanura,
+  faltantesDeDatos,
   faltantesParaRadicar,
   puedeCargarEnRanura,
   puedeGestionarSolicitud,
@@ -87,7 +88,7 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
         })
       : [],
   ]);
-  const faltan = faltantesParaRadicar(solicitud, paraFaltantes(docs));
+  const faltan = [...faltantesDeDatos(solicitud), ...faltantesParaRadicar(solicitud, paraFaltantes(docs))];
   const porRanura = (clave: string) => docs.filter((d) => d.ranura === clave);
   const sinRanura = vista === "COMPLETA" ? docs.filter((d) => d.ranura === null) : [];
 
@@ -194,6 +195,7 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
               <dd className="text-stone-800">
                 {solicitud.oferenteNombre ?? "—"}
                 {solicitud.oferenteDocumento ? ` · ${solicitud.oferenteDocumento}` : ""}
+                {solicitud.oferenteCorreo ? ` · ${solicitud.oferenteCorreo}` : ""}
               </dd>
             </div>
           )}
@@ -225,6 +227,7 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
                   aplicaBancoProyectos: solicitud.aplicaBancoProyectos,
                   oferenteNombre: solicitud.oferenteNombre ?? "",
                   oferenteDocumento: solicitud.oferenteDocumento ?? "",
+                  oferenteCorreo: solicitud.oferenteCorreo ?? "",
                 }}
               />
             </div>

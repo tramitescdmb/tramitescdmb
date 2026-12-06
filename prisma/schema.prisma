@@ -2499,6 +2499,8 @@ model SolicitudContrato {
   aplicaBancoProyectos Boolean                 @default(false)
   oferenteNombre       String?
   oferenteDocumento    String?
+  /// Correo personal del oferente: va en el caso de la cuenta de dominio a la Mesa de Ayuda.
+  oferenteCorreo       String?
   creadaPorId          String
   createdAt            DateTime                @default(now())
   updatedAt            DateTime                @updatedAt

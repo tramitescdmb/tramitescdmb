@@ -277,3 +277,90 @@ export function numeroProvisionalSolicitud(anio: number, azar: string): string {
 export function documentoOferente(documento: string | null | undefined): string {
   return (documento ?? "").replace(/[.\s]/g, "");
 }
+
+// ───────────────────────── Plazo y datos del oferente ─────────────────────────
+
+/** Plazo estimado del RT, leído del texto de la solicitud: una duración (meses y días) o una fecha límite. */
+export type PlazoLeido = { meses: number; dias: number } | { hasta: { anio: number | null; mes: number; dia: number } };
+
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+function sinTildes(t: string): string {
+  return t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/**
+ * Lee el plazo como lo escriben en el RT: «6 meses», «seis (6) meses», «180 días», «5 meses y 15 días», «1 año»,
+ * «hasta el 31 de diciembre de 2026» o «hasta el 31/12/2026». Null si no se entiende.
+ */
+export function leerPlazo(texto: string | null | undefined): PlazoLeido | null {
+  const t = sinTildes(texto ?? "").replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  const numerica = t.match(/hasta(?: el)? (\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (numerica) {
+    const [dia, mes, anio] = [Number(numerica[1]), Number(numerica[2]), Number(numerica[3])];
+    return mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31 ? { hasta: { anio, mes, dia } } : null;
+  }
+  const larga = t.match(new RegExp(`hasta(?: el)? (\\d{1,2}) de (${MESES.join("|")})(?: (?:de|del) (\\d{4}))?`));
+  if (larga) return { hasta: { anio: larga[3] ? Number(larga[3]) : null, mes: MESES.indexOf(larga[2]) + 1, dia: Number(larga[1]) } };
+  let meses = 0;
+  let dias = 0;
+  let hay = false;
+  for (const m of t.matchAll(/(\d{1,4})\)?\s*(anos?|mes(?:es)?|semanas?|dias?)\b/g)) {
+    const n = Number(m[1]);
+    hay = true;
+    if (m[2].startsWith("ano")) meses += 12 * n;
+    else if (m[2].startsWith("mes")) meses += n;
+    else if (m[2].startsWith("semana")) dias += 7 * n;
+    else dias += n;
+  }
+  return hay && meses + dias > 0 ? { meses, dias } : null;
+}
+
+/** Fecha (sin hora, medianoche UTC) de un día calendario. */
+export function soloFecha(anio: number, mes: number, dia: number): Date {
+  return new Date(Date.UTC(anio, mes - 1, dia));
+}
+
+/** Fin estimado del contrato: el inicio (fecha sin hora) más el plazo leído, o la fecha límite del plazo. */
+export function finEstimado(inicio: Date, plazo: PlazoLeido): Date {
+  if ("hasta" in plazo) {
+    const { mes, dia } = plazo.hasta;
+    let anio = plazo.hasta.anio ?? inicio.getUTCFullYear();
+    if (plazo.hasta.anio === null && soloFecha(anio, mes, dia) < inicio) anio += 1;
+    return soloFecha(anio, mes, dia);
+  }
+  const y = inicio.getUTCFullYear();
+  const m = inicio.getUTCMonth() + plazo.meses;
+  const ultimoDia = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const conMeses = new Date(Date.UTC(y, m, Math.min(inicio.getUTCDate(), ultimoDia)));
+  return new Date(conMeses.getTime() + plazo.dias * 86_400_000);
+}
+
+const CORREO_VALIDO = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
+
+export function correoOferenteValido(correo: string | null | undefined): boolean {
+  return Boolean(correo && CORREO_VALIDO.test(correo.trim()));
+}
+
+/** Datos de la solicitud que hacen falta para radicar: el oferente (para su cuenta de dominio) y el plazo del RT. */
+export function faltantesDeDatos(s: { oferenteNombre: string | null; oferenteDocumento: string | null; oferenteCorreo: string | null; plazo: string | null }): string[] {
+  const faltan: string[] = [];
+  if (!s.oferenteNombre?.trim()) faltan.push("Falta el nombre completo del oferente.");
+  if (!s.oferenteDocumento?.trim()) faltan.push("Falta el documento del oferente.");
+  if (!correoOferenteValido(s.oferenteCorreo)) faltan.push("Falta el correo personal del oferente.");
+  if (!s.plazo?.trim()) faltan.push("Falta el plazo estimado del RT.");
+  else if (!leerPlazo(s.plazo)) faltan.push(`No se entiende el plazo «${s.plazo.trim()}»: escríbalo como «6 meses», «180 días» o «hasta el 31 de diciembre de 2026».`);
+  return faltan;
+}
+
+/**
+ * Plazo del RT (A-BS-FO85, «Condiciones del contrato» → «Plazo»), leído del texto del PDF cargado. Null si la casilla
+ * está vacía o no se encuentra (p. ej. un RT escaneado).
+ */
+export function plazoDelRt(texto: string | null | undefined): string | null {
+  const t = (texto ?? "").replace(/\s+/g, " ");
+  const m = t.match(/CONDICIONES DEL CONTRATO\s*Plazo\s*:?\s*(.*?)\s*\bValor\b/i);
+  const plazo = m?.[1]?.replace(/_{2,}/g, "").trim() ?? "";
+  return plazo.length >= 2 && plazo.length <= 200 ? plazo : null;
+}
