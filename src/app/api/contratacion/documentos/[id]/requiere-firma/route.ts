@@ -20,7 +20,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       etapa: true,
       requiereFirma: true,
       cargadoEnSecop: true,
-      expediente: { select: { id: true, contratistaId: true, cerrado: true } },
+      expediente: { select: { id: true, contratistaId: true, dependenciaSolicitanteId: true, cerrado: true } },
       _count: { select: { firmas: true, solicitudesFirma: { where: { rol: "FIRMA", estado: { not: "RECHAZADA" } } } } },
     },
   });
