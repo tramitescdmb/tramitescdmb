@@ -787,7 +787,7 @@ export default async function DetalleExpedienteContractualPage({
                 <span className="font-semibold">Falta el enlace con SECOP II</span>
                 {faltaEnlace.desde && ` desde el ${formatearFechaLarga(faltaEnlace.desde)}`}: GECON aún no tiene el número del contrato en SECOP II (CO1.PCCNTR…).
                 {" "}Cada día a las 3:00 a. m. lo busca en los datos abiertos de SECOP II
-                {faltaEnlace.numeroProcesoSecop ? ` con el proceso ${faltaEnlace.numeroProcesoSecop}` : ""} y la cédula del contratista, y lo enlaza solo; esos datos llegan con unos días de retraso. Si ya aparece, use «Enlazar con SECOP II» (abajo).
+                {faltaEnlace.numeroProcesoSecop ? ` con el proceso ${faltaEnlace.numeroProcesoSecop} y la cédula del contratista` : " con la cédula del contratista"}, y lo enlaza solo; esos datos llegan con unos días de retraso. Si ya aparece, use «Enlazar con SECOP II» (abajo).
                 {faltaEnlace.cerradaSinEnlace
                   ? " Precontractual se cerró sin el enlace: la alerta sigue cada día hasta enlazarlo."
                   : " Sin el enlace no se puede cerrar Precontractual, y la alerta se repite cada día."}

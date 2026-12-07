@@ -36,8 +36,8 @@ export function CatalogoCpsPanel({ plan }: { plan: PlanCatalogoCps }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-violet-900">Documentos del A-BS-FO80 para prestación de servicios (CD-CPS)</p>
           <p className="text-xs text-stone-600">
-            Se agregan a la etapa precontractual de contratación directa, solo para la causal CD-CPS. No se borra ni se cambia nada de lo que ya
-            existe; después se pueden editar, volver opcionales o desactivar.
+            Se agregan a contratación directa, solo para la causal CD-CPS: los de la propuesta en la etapa precontractual y los del pago mensual en
+            la contractual. No se borra ni se cambia nada de lo que ya existe; después se pueden editar, volver opcionales o desactivar.
           </p>
         </div>
         <button
@@ -52,9 +52,14 @@ export function CatalogoCpsPanel({ plan }: { plan: PlanCatalogoCps }) {
       {plan.crear.length > 0 && (
         <ul className="grid gap-x-6 gap-y-0.5 text-xs text-stone-700 sm:grid-cols-2">
           {plan.crear.map((r) => (
-            <li key={r.nombre}>
+            <li key={`${r.etapa}-${r.nombre}`}>
               <span className="text-stone-400">{r.numeroFo80}.</span> {r.nombre}
-              <span className="text-stone-400"> · {r.quien}{r.obligatorio ? "" : " · opcional"}</span>
+              <span className="text-stone-400">
+                {" "}
+                · {r.quien}
+                {r.etapa === "CONTRACTUAL" ? " · cada mes" : ""}
+                {r.obligatorio ? "" : " · opcional"}
+              </span>
             </li>
           ))}
         </ul>
