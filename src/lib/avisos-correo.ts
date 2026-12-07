@@ -120,6 +120,27 @@ export const EVENTOS_AVISO = {
     destinatarios: "Oferente (correo personal) y quien creó la solicitud (Unidad Gestora)",
     plataforma: "Portal del oferente · Historial del expediente",
   },
+  INFORME_MES_ENVIADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El contratista envía el informe del mes de un contrato de prestación de servicios (pago mensual)",
+    destinatarios: "Supervisor del contrato",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
+  INFORME_MES_DEVUELTO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El supervisor devuelve el informe del mes al contratista, con el motivo",
+    destinatarios: "Contratista",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
+  INFORME_MES_REVISADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El supervisor revisa el informe del mes: sigue la Unidad Gestora con el acta de pago parcial y el documento equivalente",
+    destinatarios: "Unidad Gestora de la dependencia y contratista",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     categoria: "SOLICITUDES",
     modulos: ["GECON"],

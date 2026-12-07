@@ -56,6 +56,7 @@ import { errorCodigoProceso, formatearCodigoProceso, normalizarCodigoProceso, pr
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, ETIQUETA_ROL_CONTRATACION, etapaHabilitada, mensajeEtapaNoHabilitada } from "@/lib/contratacion-etiquetas";
 import { subserieDeModalidad } from "@/lib/trd-clasificacion";
 import { esCausalCps, ordenarComoFo80 } from "@/lib/gecon-orden-fo80";
+import { aplicaInformeDelMes, documentoBloqueado, documentoDelMes, mensajeDocumentoBloqueado } from "@/lib/gecon-informe-mes";
 import { anioColombia, fechaArchivoColombia } from "@/lib/fecha";
 import { MENSAJE_NOMBRE_FIRMADO, MENSAJE_DOCUMENTO_YA_FIRMADO, detalleFirmasAnuladas } from "@/lib/firmas-reemplazo";
 import { ETIQUETA_NIVEL_ACCESO } from "@/lib/nivel-acceso";
@@ -586,6 +587,29 @@ export async function reabrirExpedienteContractual(expedienteId: string, motivo:
   await registrarEventoContratacion(expedienteId, "EXPEDIENTE_REABIERTO", `Expediente reabierto. Motivo: ${motivo.trim()}`, usuarioId);
 }
 
+/**
+ * CD-CPS (pago mensual): los documentos de un mes se cargan, reemplazan o borran mientras el informe de ese mes lo permita
+ * (lo del contratista hasta enviarlo, lo del supervisor hasta revisarlo, lo de la Unidad Gestora con el informe revisado).
+ */
+async function validarInformeDelMesAbierto(
+  e: { id: string; modalidadSeleccion: ModalidadSeleccion; causalContratacionDirecta: CausalContratacionDirecta | null },
+  periodoMes: string | null,
+  codigo: string | null
+): Promise<void> {
+  if (!periodoMes || !aplicaInformeDelMes(e) || !documentoDelMes(codigo)) return;
+  const informe = await db.informeMensualContrato.findUnique({ where: { expedienteId_periodo: { expedienteId: e.id, periodo: periodoMes } }, select: { estado: true } });
+  const estado = informe?.estado ?? "PENDIENTE";
+  if (documentoBloqueado(codigo, estado)) throw new Error(mensajeDocumentoBloqueado(codigo, estado));
+}
+
+async function validarInformeDelMesDeDocumento(documentoId: string): Promise<void> {
+  const d = await db.documentoContrato.findUnique({
+    where: { id: documentoId },
+    select: { periodoMes: true, requisito: { select: { codigoFormato: true } }, expediente: { select: { id: true, modalidadSeleccion: true, causalContratacionDirecta: true } } },
+  });
+  if (d) await validarInformeDelMesAbierto(d.expediente, d.periodoMes, d.requisito?.codigoFormato ?? null);
+}
+
 export async function agregarDocumentoContrato(datos: {
   expedienteId: string;
   etapa: EtapaContratacion;
@@ -606,7 +630,7 @@ export async function agregarDocumentoContrato(datos: {
 }) {
   const expediente = await db.expedienteContractual.findUnique({
     where: { id: datos.expedienteId },
-    select: { cerrado: true, eliminado: true, modalidadSeleccion: true, fechaInicio: true, fechaFinEstimada: true, etapaActual: true },
+    select: { cerrado: true, eliminado: true, modalidadSeleccion: true, causalContratacionDirecta: true, fechaInicio: true, fechaFinEstimada: true, etapaActual: true },
   });
   if (!expediente || expediente.eliminado) throw new Error("El expediente no existe.");
   if (expediente.cerrado) throw new Error("Este expediente está cerrado: no se pueden agregar más documentos.");
@@ -653,6 +677,7 @@ export async function agregarDocumentoContrato(datos: {
         where: { expedienteId: datos.expedienteId, requisitoId: requisito.id, ...(periodoMes ? { periodoMes } : { periodoEventualId }) },
       });
       if (yaTiene > 0) throw new Error("Este periodo ya tiene un documento cargado: edítelo o elimínelo para cargar otro.");
+      await validarInformeDelMesAbierto({ id: datos.expedienteId, ...expediente }, periodoMes, requisito.codigoFormato);
     } else if (datos.periodoMes || datos.periodoEventualId) {
       throw new Error("Este requisito no se entrega por periodos.");
     }
@@ -719,6 +744,7 @@ export async function editarDocumentoContratoSinTraza(
       })
     : null;
   if (datos.archivo && !anterior) throw new Error("El documento no existe.");
+  if (datos.archivo) await validarInformeDelMesDeDocumento(documentoId);
   if (anterior && anterior.firmas.length > 0 && anterior.estadoValidacion === "APROBADO") throw new Error(MENSAJE_DOCUMENTO_YA_FIRMADO);
   // El nombre entra en el hash de cada firma: con firmas vigentes (y el mismo archivo) no se cambia.
   if (nombre && !datos.archivo) {
@@ -772,6 +798,7 @@ export async function eliminarDocumentoContratoSinTraza(documentoId: string): Pr
   });
   if (!doc) throw new Error("El documento no existe.");
   if (doc.firmas.length > 0 && doc.estadoValidacion === "APROBADO") throw new Error(MENSAJE_DOCUMENTO_YA_FIRMADO);
+  await validarInformeDelMesDeDocumento(documentoId);
   await db.documentoContrato.delete({ where: { id: documentoId } });
   const anuladas = detalleFirmasAnuladas(doc.nombre, doc.firmas.map((f) => f.usuario.nombre), "borrado");
   if (anuladas) await db.eventoContratacion.create({ data: { expedienteId: doc.expedienteId, tipo: "FIRMAS_ANULADAS", detalle: anuladas } });

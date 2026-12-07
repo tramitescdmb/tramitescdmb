@@ -55,7 +55,7 @@ describe("etiquetaRangoPeriodo / esRequisitoPorPeriodos", () => {
     expect(esRequisitoPorPeriodos({ codigoFormato: "A-BS-FO127" })).toBe(true);
     expect(esRequisitoPorPeriodos({ codigoFormato: "A-BS-FO117" })).toBe(true);
     // Pago mensual del CD-CPS (6-dic-2026): evidencias, documento equivalente y control de procesos.
-    expect(esRequisitoPorPeriodos({ codigoFormato: "EVIDENCIAS" })).toBe(true);
+    expect(esRequisitoPorPeriodos({ codigoFormato: "EVIDENCIAS" })).toBe(false); // van solo en SECOP II
     expect(esRequisitoPorPeriodos({ codigoFormato: "DOC-EQUIVALENTE" })).toBe(true);
     expect(esRequisitoPorPeriodos({ codigoFormato: "E-GE-FO02" })).toBe(true);
     expect(esRequisitoPorPeriodos({ codigoFormato: "A-BS-FO74" })).toBe(false);

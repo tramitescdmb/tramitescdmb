@@ -73,30 +73,22 @@ const BASE_CPS: Omit<RequisitoCps, "orden" | "etapa" | "codigoFormato">[] = [
 ];
 
 /**
- * Fase contractual (decisiones del usuario del 6-dic-2026): lo que se entrega cada mes para el pago, aparte del
- * informe de cumplimiento (A-BS-FO132), el informe de supervisión (A-BS-FO116), el acta de pago parcial (A-BS-FO127) y
- * la planilla, que ya estaban en el catálogo. Van con el n.º 43 del A-BS-FO80 (actas de ejecución y soportes).
+ * Fase contractual (decisiones del usuario del 6 y 7-dic-2026): lo que se carga en GECON cada mes para el pago, aparte
+ * del informe de cumplimiento (A-BS-FO132), el informe de supervisión (A-BS-FO116), el acta de pago parcial (A-BS-FO127)
+ * y la planilla, que ya estaban en el catálogo. Van con el n.º 43 del A-BS-FO80 (actas de ejecución y soportes). Las
+ * evidencias van solo en SECOP II («GECON prepara y firma; SECOP II radica y paga»).
  */
-export const CODIGO_EVIDENCIAS = "EVIDENCIAS";
 export const CODIGO_DOCUMENTO_EQUIVALENTE = "DOC-EQUIVALENTE";
 export const CODIGO_CONTROL_PROCESOS = "E-GE-FO02";
 
 const CONTRACTUAL_CPS: Omit<RequisitoCps, "orden" | "etapa">[] = [
   {
     numeroFo80: 43,
-    nombre: "Evidencias del informe de cumplimiento",
-    codigoFormato: CODIGO_EVIDENCIAS,
-    obligatorio: true,
-    quien: "Contratista",
-    notaOrigenExterno: "Las evidencias de las actividades del mes, en un solo PDF.",
-  },
-  {
-    numeroFo80: 43,
     nombre: "Documento equivalente a factura",
     codigoFormato: CODIGO_DOCUMENTO_EQUIVALENTE,
     obligatorio: true,
     quien: "Unidad Gestora",
-    notaOrigenExterno: "Lo genera GD con su propia numeración (no es la de la cuenta de cobro); lo firma el contratista.",
+    notaOrigenExterno: "Documento soporte A-RF-FO04 (consecutivo DSE de la CDMB). Lo carga la Unidad Gestora antes de que se apruebe el pago y lo firma el contratista; va en la cuenta de cobro de SECOP II.",
   },
   {
     numeroFo80: 43,

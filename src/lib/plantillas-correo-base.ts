@@ -299,6 +299,58 @@ export const PLANTILLAS = {
       { clave: "MOTIVO", descripcion: "Observaciones del abogado", ejemplo: "La carta de presentación no está firmada por el oferente.", obligatoria: true },
     ],
   },
+  INFORME_MES_ENVIADO: {
+    nombre: "Informe del mes enviado",
+    descripcion: "El contratista de un contrato de prestación de servicios envía el informe del mes (informe de cumplimiento y planilla); le llega al supervisor para revisarlo.",
+    grupo: "EXPEDIENTES",
+    eventos: ["INFORME_MES_ENVIADO"],
+    asunto: "Informe del mes enviado · [CODIGO_PROCESO] · [MES]",
+    titulo: "Tiene un informe del mes por revisar",
+    cuerpo:
+      P("<strong>[CONTRATISTA]</strong> envió el informe del <strong>[MES]</strong> del contrato <strong>[CODIGO_PROCESO]</strong>.") +
+      P("En GECON: verifique la planilla de seguridad social, firme el informe de cumplimiento, cargue y firme su informe de supervisión, cargue el control de procesos y márquelo revisado; o devuélvalo con el motivo."),
+    boton: "Abrir el informe",
+    variables: [
+      { clave: "CONTRATISTA", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso o número del expediente", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      { clave: "MES", descripcion: "Mes del contrato con sus fechas", ejemplo: "mes 1 (14 dic – 31 dic 2026)", obligatoria: true },
+    ],
+  },
+  INFORME_MES_DEVUELTO: {
+    nombre: "Informe del mes devuelto",
+    descripcion: "El supervisor devuelve el informe del mes al contratista con el motivo, para que corrija y lo envíe de nuevo.",
+    grupo: "EXPEDIENTES",
+    eventos: ["INFORME_MES_DEVUELTO"],
+    asunto: "Informe del mes devuelto · [CODIGO_PROCESO] · [MES]",
+    titulo: "Su informe del mes fue devuelto",
+    cuerpo:
+      P("El supervisor devolvió el informe del <strong>[MES]</strong> del contrato <strong>[CODIGO_PROCESO]</strong>.") +
+      P("Motivo: [MOTIVO]") +
+      P("Corrija lo indicado en GECON y envíe el informe de nuevo."),
+    boton: "Abrir el informe",
+    variables: [
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso o número del expediente", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      { clave: "MES", descripcion: "Mes del contrato con sus fechas", ejemplo: "mes 1 (14 dic – 31 dic 2026)", obligatoria: true },
+      { clave: "MOTIVO", descripcion: "Motivo de la devolución", ejemplo: "Las evidencias no muestran la actividad 3 del contrato.", obligatoria: true },
+    ],
+  },
+  INFORME_MES_REVISADO: {
+    nombre: "Informe del mes revisado por el supervisor",
+    descripcion: "El supervisor revisa el informe del mes; le llega a la Unidad Gestora para cargar el acta de pago parcial (A-BS-FO127) y, si falta, el documento equivalente, y al contratista para que sepa que avanzó.",
+    grupo: "EXPEDIENTES",
+    eventos: ["INFORME_MES_REVISADO"],
+    asunto: "Informe del mes revisado · [CODIGO_PROCESO] · [MES]",
+    titulo: "Informe del mes revisado por el supervisor",
+    cuerpo:
+      P("El supervisor revisó el informe del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong>.") +
+      P("Sigue la Unidad Gestora: cargue en GECON el acta de recibo y pago parcial (A-BS-FO127) y, si aún no está, el documento equivalente. GECON pide solo las firmas: el acta la firman el supervisor, el contratista y, al final, el Subdirector."),
+    boton: "Abrir el informe",
+    variables: [
+      { clave: "CONTRATISTA", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso o número del expediente", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      { clave: "MES", descripcion: "Mes del contrato con sus fechas", ejemplo: "mes 1 (14 dic – 31 dic 2026)", obligatoria: true },
+    ],
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     nombre: "Cuenta de dominio para un contratista",
     descripcion:
