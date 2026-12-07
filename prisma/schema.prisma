@@ -2468,6 +2468,7 @@ model ExpedienteContractual {
   avisosRechazo               AvisoRechazoDocumento[]
   expedientesQueLoReferencian ExpedienteContractual[]           @relation("ExpedienteContractualRelacionado")
   solicitud                   SolicitudContrato?
+  informesMensuales           InformeMensualContrato[]
   aceptacionesOferente        AceptacionDocumentoOferente[]
 
   @@index([etapaActual])
@@ -2518,6 +2519,50 @@ model SolicitudContrato {
   @@index([estado])
   @@index([creadaPorId])
 }
+/// GECON · Fase contractual (decisiones del usuario del 6-dic-2026): el informe de cada mes de un contrato CD-CPS.
+/// El contratista lo envía, el supervisor lo revisa (aprueba o devuelve), la Unidad Gestora carga el acta de pago
+/// parcial (A-BS-FO127) y el documento equivalente, y el Subdirector aprueba o rechaza el pago. Una devolución o un
+/// rechazo vuelve al contratista. Los documentos del mes son DocumentoContrato con el mismo periodoMes; quién hizo
+/// cada paso queda en EventoContratacion.
+model InformeMensualContrato {
+  id                   String               @id @default(cuid())
+  expedienteId         String
+  /// Mes del contrato, «AAAA-MM»: la misma clave de periodoMes de los documentos.
+  periodo              String
+  estado               EstadoInformeMensual @default(PENDIENTE)
+  /// Planilla de seguridad social del mes: el contratista registra número y fecha de pago.
+  planillaNumero       String?
+  planillaFechaPago    DateTime?            @db.Date
+  /// Verificación del pago de la planilla: «SUPERVISOR» (en la Consulta Aportes Contratista del SICOPI) o «SICOPI» (servicio web).
+  planillaVerificadaEn DateTime?
+  planillaVerificadaCon String?
+  enviadoEn            DateTime?
+  revisadoEn           DateTime?
+  aprobadoEn           DateTime?
+  devueltoEn           DateTime?
+  motivoDevolucion     String?              @db.Text
+  vecesDevuelto        Int                  @default(0)
+  /// Pago confirmado con las facturas de SECOP II (datos abiertos).
+  pagoConfirmadoEn     DateTime?
+  pagoReferencia       String?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+
+  @@unique([expedienteId, periodo])
+  @@index([estado])
+}
+
+enum EstadoInformeMensual {
+  PENDIENTE
+  ENVIADO
+  DEVUELTO
+  REVISADO
+  APROBADO
+  RECHAZADO
+}
+
 /// GECON · Paso 15 de la especificación: el oferente acepta, uno por uno, los documentos que la Unidad Gestora cargó a
 /// su nombre (puede dejar una observación). Con todo aceptado y la propuesta firmada envía, y queda la constancia.
 model AceptacionDocumentoOferente {

@@ -137,6 +137,8 @@ export function identidadFirmante(u: {
   };
 }
 
+const CODIGO_ACTA_PAGO_PARCIAL = "A-BS-FO127";
+
 export const obtenerRequisitosDeEtapa = unstable_cache(
   async (
     modalidad: ModalidadSeleccion,
@@ -158,15 +160,19 @@ export const obtenerRequisitosDeEtapa = unstable_cache(
       },
       orderBy: [{ obligatorio: "desc" }, { orden: "asc" }],
     });
+    // En CD-CPS el acta de recibo y pago parcial (A-BS-FO127) se entrega cada mes (decisión del usuario, 6-dic-2026).
+    const conPagoMensual = esCausalCps(causal)
+      ? requisitos.map((r) => (r.codigoFormato?.includes(CODIGO_ACTA_PAGO_PARCIAL) ? { ...r, obligatorio: true } : r))
+      : requisitos;
     const lista = requiereLiquidacion(tipoContrato, terminadoAnticipadamente)
-      ? requisitos
-      : requisitos
+      ? conPagoMensual
+      : conPagoMensual
           .map((r) => (r.codigoFormato?.includes(CODIGO_ACTA_LIQUIDACION) ? { ...r, obligatorio: false } : r))
           .sort((a, b) => Number(b.obligatorio) - Number(a.obligatorio) || a.orden - b.orden);
     // En CD-CPS el checklist sigue la numeración del A-BS-FO80.
     return esCausalCps(causal) ? ordenarComoFo80(lista) : lista;
   },
-  ["requisitos-de-etapa-v8"],
+  ["requisitos-de-etapa-v9"],
   { tags: [TAG_CATALOGO_REQUISITOS] }
 );
 

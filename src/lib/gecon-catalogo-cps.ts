@@ -12,7 +12,14 @@ import { ranuraPorClave } from "@/lib/gecon-solicitud";
 
 export const CAUSAL_CPS: CausalContratacionDirecta = "SERVICIOS_PROFESIONALES_APOYO";
 
-export type QuienAporta = "Oferente" | "Contratación" | "Banco de Programas y Proyectos" | "Talento Humano";
+export type QuienAporta =
+  | "Oferente"
+  | "Contratación"
+  | "Banco de Programas y Proyectos"
+  | "Talento Humano"
+  | "Contratista"
+  | "Unidad Gestora"
+  | "Supervisor";
 
 export type RequisitoCps = {
   nombre: string;
@@ -21,6 +28,10 @@ export type RequisitoCps = {
   obligatorio: boolean;
   quien: QuienAporta;
   orden: number;
+  etapa: EtapaContratacion;
+  /** Código con el que el catálogo lo reconoce (los del pago mensual se entregan por periodos). */
+  codigoFormato: string | null;
+  notaOrigenExterno?: string;
 };
 
 const nombreDeRanura = (clave: string) => ranuraPorClave(clave)!.nombre;
@@ -29,7 +40,7 @@ const nombreDeRanura = (clave: string) => ranuraPorClave(clave)!.nombre;
  * Lo que agrega el A-BS-FO80 al catálogo. Los nombres de los documentos del oferente son los de las casillas de la
  * solicitud, para que lo que carga la Unidad Gestora quede asociado a su requisito.
  */
-const BASE_CPS: Omit<RequisitoCps, "orden">[] = [
+const BASE_CPS: Omit<RequisitoCps, "orden" | "etapa" | "codigoFormato">[] = [
   { numeroFo80: 3, nombre: nombreDeRanura("banco"), obligatorio: false, quien: "Banco de Programas y Proyectos" },
   { numeroFo80: 6, nombre: nombreDeRanura("cert_personal"), obligatorio: true, quien: "Talento Humano" },
   { numeroFo80: 7, nombre: "Solicitud de certificado del Plan Anual de Adquisiciones y del CDP", obligatorio: true, quien: "Contratación" },
@@ -61,7 +72,46 @@ const BASE_CPS: Omit<RequisitoCps, "orden">[] = [
   { numeroFo80: 32, nombre: "Acta de verificación de idoneidad y selección del contratista", obligatorio: true, quien: "Contratación" },
 ];
 
-export const REQUISITOS_CPS: readonly RequisitoCps[] = BASE_CPS.map((r) => ({ ...r, orden: 100 + r.numeroFo80 }));
+/**
+ * Fase contractual (decisiones del usuario del 6-dic-2026): lo que se entrega cada mes para el pago, aparte del
+ * informe de cumplimiento (A-BS-FO132), el informe de supervisión (A-BS-FO116), el acta de pago parcial (A-BS-FO127) y
+ * la planilla, que ya estaban en el catálogo. Van con el n.º 43 del A-BS-FO80 (actas de ejecución y soportes).
+ */
+export const CODIGO_EVIDENCIAS = "EVIDENCIAS";
+export const CODIGO_DOCUMENTO_EQUIVALENTE = "DOC-EQUIVALENTE";
+export const CODIGO_CONTROL_PROCESOS = "E-GE-FO02";
+
+const CONTRACTUAL_CPS: Omit<RequisitoCps, "orden" | "etapa">[] = [
+  {
+    numeroFo80: 43,
+    nombre: "Evidencias del informe de cumplimiento",
+    codigoFormato: CODIGO_EVIDENCIAS,
+    obligatorio: true,
+    quien: "Contratista",
+    notaOrigenExterno: "Las evidencias de las actividades del mes, en un solo PDF.",
+  },
+  {
+    numeroFo80: 43,
+    nombre: "Documento equivalente a factura",
+    codigoFormato: CODIGO_DOCUMENTO_EQUIVALENTE,
+    obligatorio: true,
+    quien: "Unidad Gestora",
+    notaOrigenExterno: "Lo genera GD con su propia numeración (no es la de la cuenta de cobro); lo firma el contratista.",
+  },
+  {
+    numeroFo80: 43,
+    nombre: "Control de procesos",
+    codigoFormato: CODIGO_CONTROL_PROCESOS,
+    obligatorio: true,
+    quien: "Supervisor",
+    notaOrigenExterno: "Formato E-GE-FO02. Por ahora se carga: GECON no lo genera.",
+  },
+];
+
+export const REQUISITOS_CPS: readonly RequisitoCps[] = [
+  ...BASE_CPS.map((r) => ({ ...r, orden: 100 + r.numeroFo80, etapa: "PRECONTRACTUAL" as const, codigoFormato: null })),
+  ...CONTRACTUAL_CPS.map((r) => ({ ...r, orden: 100 + r.numeroFo80, etapa: "CONTRACTUAL" as const })),
+];
 
 /** Requisitos que ya estaban en el catálogo de contratación directa y que solo aplican a CD-CPS (A-BS-PR29). */
 export const CODIGOS_SOLO_CPS: readonly string[] = ["A-BS-FO86", "A-BS-FO100"];
@@ -70,7 +120,8 @@ export const ETAPA_CPS: EtapaContratacion = "PRECONTRACTUAL";
 export const MODALIDAD_CPS: ModalidadSeleccion = "CONTRATACION_DIRECTA";
 
 export function fuenteCps(r: RequisitoCps): string {
-  return `A-BS-FO80, n.º ${r.numeroFo80} · Lo aporta: ${r.quien}`;
+  const origen = r.etapa === "CONTRACTUAL" ? `Pago mensual (decisión del 6-dic-2026), A-BS-FO80 n.º ${r.numeroFo80}` : `A-BS-FO80, n.º ${r.numeroFo80}`;
+  return `${origen} · Lo aporta: ${r.quien}`;
 }
 
 export type RequisitoExistente = {
@@ -91,12 +142,13 @@ export type PlanCatalogoCps = {
 
 const normal = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
 
-/** Qué falta: compara por nombre (sin tildes ni mayúsculas) en la etapa precontractual común o de contratación directa. */
+/** Qué falta: compara por nombre (sin tildes ni mayúsculas) en la misma etapa, común o de contratación directa. */
 export function planCatalogoCps(existentes: readonly RequisitoExistente[]): PlanCatalogoCps {
-  const precontractual = existentes.filter((e) => e.etapa === ETAPA_CPS && (e.modalidadSeleccion === null || e.modalidadSeleccion === MODALIDAD_CPS));
-  const nombres = new Set(precontractual.map((e) => normal(e.nombre)));
+  const deLaModalidad = existentes.filter((e) => e.modalidadSeleccion === null || e.modalidadSeleccion === MODALIDAD_CPS);
+  const precontractual = deLaModalidad.filter((e) => e.etapa === ETAPA_CPS);
+  const nombres = new Set(deLaModalidad.map((e) => `${e.etapa}|${normal(e.nombre)}`));
   return {
-    crear: REQUISITOS_CPS.filter((r) => !nombres.has(normal(r.nombre))),
+    crear: REQUISITOS_CPS.filter((r) => !nombres.has(`${r.etapa}|${normal(r.nombre)}`)),
     marcar: precontractual
       .filter((e) => e.modalidadSeleccion === MODALIDAD_CPS && e.causalContratacionDirecta === null)
       .flatMap((e) => {
@@ -121,13 +173,14 @@ export async function aplicarCatalogoCps(): Promise<{ creados: number; marcados:
     if (plan.crear.length > 0) {
       await tx.requisitoDocumentoContratacion.createMany({
         data: plan.crear.map((r) => ({
-          etapa: ETAPA_CPS,
+          etapa: r.etapa,
           modalidadSeleccion: MODALIDAD_CPS,
           causalContratacionDirecta: CAUSAL_CPS,
           orden: r.orden,
           nombre: r.nombre,
-          codigoFormato: null,
+          codigoFormato: r.codigoFormato,
           obligatorio: r.obligatorio,
+          notaOrigenExterno: r.notaOrigenExterno ?? null,
           fuente: fuenteCps(r),
         })),
       });

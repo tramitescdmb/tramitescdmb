@@ -13,7 +13,7 @@ const base = (r: Partial<RequisitoExistente> & { nombre: string }): RequisitoExi
 });
 
 describe("catálogo CD-CPS (A-BS-FO80)", () => {
-  it("con el catálogo de hoy agrega los 23 documentos que faltan y deja FO86 y FO100 solo para CD-CPS", () => {
+  it("con el catálogo de hoy agrega los 26 documentos que faltan (23 del FO80 y 3 del pago mensual) y deja FO86 y FO100 solo para CD-CPS", () => {
     const hoy = [
       base({ nombre: "Hoja de vida SIGEP", modalidadSeleccion: null }),
       base({ nombre: "Solicitud de personal idóneo para desarrollar el objeto contractual", codigoFormato: "A-BS-FO86" }),
@@ -22,14 +22,17 @@ describe("catálogo CD-CPS (A-BS-FO80)", () => {
     ];
     const plan = planCatalogoCps(hoy);
     expect(plan.crear).toHaveLength(REQUISITOS_CPS.length);
-    expect(REQUISITOS_CPS).toHaveLength(23);
+    expect(REQUISITOS_CPS).toHaveLength(26);
+    expect(REQUISITOS_CPS.filter((r) => r.etapa === "PRECONTRACTUAL")).toHaveLength(23);
     expect(REQUISITOS_CPS.find((r) => r.numeroFo80 === 6)).toMatchObject({ nombre: "Certificación de personal insuficiente", quien: "Talento Humano", obligatorio: true });
     expect(plan.marcar.map((m) => m.codigoFormato).sort()).toEqual(["A-BS-FO100", "A-BS-FO86"]);
   });
 
   it("repetirlo no hace nada: compara por nombre sin tildes ni mayúsculas", () => {
     const yaAplicado = [
-      ...REQUISITOS_CPS.map((r) => base({ nombre: r.nombre.toUpperCase().normalize("NFD").replace(/\p{Diacritic}/gu, ""), causalContratacionDirecta: CAUSAL_CPS })),
+      ...REQUISITOS_CPS.map((r) =>
+        base({ nombre: r.nombre.toUpperCase().normalize("NFD").replace(/\p{Diacritic}/gu, ""), etapa: r.etapa, causalContratacionDirecta: CAUSAL_CPS })
+      ),
       base({ nombre: "Solicitud de personal idóneo", codigoFormato: "A-BS-FO86", causalContratacionDirecta: CAUSAL_CPS }),
     ];
     expect(planCatalogoCps(yaAplicado)).toEqual({ crear: [], marcar: [] });
@@ -62,5 +65,24 @@ describe("catálogo CD-CPS (A-BS-FO80)", () => {
       expect(nombresCps.has(c.nombre!), r.clave).toBe(true);
       expect(ranuraDeDocumento({ categoria: null, requisito: { codigoFormato: null, nombre: c.nombre! } })?.clave).toBe(r.clave);
     }
+  });
+});
+
+describe("pago mensual del CD-CPS (fase contractual, 6-dic-2026)", () => {
+  it("agrega evidencias, documento equivalente y control de procesos, cada uno con su código y quién lo aporta", () => {
+    const contractual = REQUISITOS_CPS.filter((r) => r.etapa === "CONTRACTUAL");
+    expect(contractual.map((r) => [r.nombre, r.codigoFormato, r.quien])).toEqual([
+      ["Evidencias del informe de cumplimiento", "EVIDENCIAS", "Contratista"],
+      ["Documento equivalente a factura", "DOC-EQUIVALENTE", "Unidad Gestora"],
+      ["Control de procesos", "E-GE-FO02", "Supervisor"],
+    ]);
+    expect(contractual.every((r) => r.obligatorio && r.numeroFo80 === 43 && r.orden === 143)).toBe(true);
+  });
+
+  it("compara por etapa: un nombre igual en la precontractual no cuenta", () => {
+    const plan = planCatalogoCps([base({ nombre: "Control de procesos", etapa: "PRECONTRACTUAL" })]);
+    expect(plan.crear.some((r) => r.nombre === "Control de procesos" && r.etapa === "CONTRACTUAL")).toBe(true);
+    const yaEsta = planCatalogoCps([base({ nombre: "control de procesos", etapa: "CONTRACTUAL", modalidadSeleccion: null })]);
+    expect(yaEsta.crear.some((r) => r.nombre === "Control de procesos")).toBe(false);
   });
 });
