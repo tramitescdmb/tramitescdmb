@@ -13,7 +13,7 @@ const base = (r: Partial<RequisitoExistente> & { nombre: string }): RequisitoExi
 });
 
 describe("catálogo CD-CPS (A-BS-FO80)", () => {
-  it("con el catálogo de hoy agrega los 26 documentos que faltan (23 del FO80 y 3 del pago mensual) y deja FO86 y FO100 solo para CD-CPS", () => {
+  it("con el catálogo de hoy agrega los 25 documentos que faltan (23 del FO80 y 2 del pago mensual) y deja FO86 y FO100 solo para CD-CPS", () => {
     const hoy = [
       base({ nombre: "Hoja de vida SIGEP", modalidadSeleccion: null }),
       base({ nombre: "Solicitud de personal idóneo para desarrollar el objeto contractual", codigoFormato: "A-BS-FO86" }),
@@ -22,7 +22,7 @@ describe("catálogo CD-CPS (A-BS-FO80)", () => {
     ];
     const plan = planCatalogoCps(hoy);
     expect(plan.crear).toHaveLength(REQUISITOS_CPS.length);
-    expect(REQUISITOS_CPS).toHaveLength(26);
+    expect(REQUISITOS_CPS).toHaveLength(25);
     expect(REQUISITOS_CPS.filter((r) => r.etapa === "PRECONTRACTUAL")).toHaveLength(23);
     expect(REQUISITOS_CPS.find((r) => r.numeroFo80 === 6)).toMatchObject({ nombre: "Certificación de personal insuficiente", quien: "Talento Humano", obligatorio: true });
     expect(plan.marcar.map((m) => m.codigoFormato).sort()).toEqual(["A-BS-FO100", "A-BS-FO86"]);
@@ -68,11 +68,10 @@ describe("catálogo CD-CPS (A-BS-FO80)", () => {
   });
 });
 
-describe("pago mensual del CD-CPS (fase contractual, 6-dic-2026)", () => {
-  it("agrega evidencias, documento equivalente y control de procesos, cada uno con su código y quién lo aporta", () => {
+describe("pago mensual del CD-CPS (fase contractual, 6 y 7-dic-2026)", () => {
+  it("agrega el documento equivalente y el control de procesos; las evidencias van solo en SECOP II", () => {
     const contractual = REQUISITOS_CPS.filter((r) => r.etapa === "CONTRACTUAL");
     expect(contractual.map((r) => [r.nombre, r.codigoFormato, r.quien])).toEqual([
-      ["Evidencias del informe de cumplimiento", "EVIDENCIAS", "Contratista"],
       ["Documento equivalente a factura", "DOC-EQUIVALENTE", "Unidad Gestora"],
       ["Control de procesos", "E-GE-FO02", "Supervisor"],
     ]);

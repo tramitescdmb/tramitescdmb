@@ -175,8 +175,10 @@ export async function asignarFirmantes(
   /**
    * La firma la exige el trámite, no la escoge quien carga: el RT de una solicitud de prestación de servicios lo firma el
    * jefe aunque lo cargue una Unidad Gestora que es contratista (A-BS-PR29). Solo lo usa GECON.
+   * Con `ordenDelTramite`, el turno de firma es el `orden` que da el trámite y no la jerarquía (el acta de pago parcial
+   * la firman supervisor, contratista y, al final, el Subdirector, que con su firma aprueba el pago).
    */
-  opciones: { exigidaPorElTramite?: boolean } = {}
+  opciones: { exigidaPorElTramite?: boolean; ordenDelTramite?: boolean } = {}
 ) {
   if (firmantes.length === 0) throw new Error("Debe indicar al menos una persona.");
   await validarObjetivoAbierto(objetivo);
@@ -256,7 +258,7 @@ export async function asignarFirmantes(
     ...whereObjetivo(objetivo),
     usuarioAsignadoId: f.usuarioId,
     rol: f.rol,
-    orden: nivelFirma(personas.get(f.usuarioId)!),
+    orden: exigida && opciones.ordenDelTramite && f.orden != null ? f.orden : nivelFirma(personas.get(f.usuarioId)!),
     calidad: f.rol === "FIRMA" ? (f.calidad ?? "PRINCIPAL") : null,
     asignadoPorId,
     estado: (f.rol === "LECTURA" ? "COMPLETADA" : "PENDIENTE") as EstadoSolicitudFirma,

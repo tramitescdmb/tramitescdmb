@@ -15,6 +15,7 @@ import { MENSAJE_RUTA_AJENA, deleteDocumento, problemaArchivoSubido, rutaDeExped
 import { datosPeticion } from "@/lib/auditoria-doc";
 import { MENSAJE_EXPEDIENTE_CERRADO } from "@/lib/archivo-central";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
+import { pedirFirmasDelMes } from "@/lib/gecon-informe-mes-servidor";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -80,6 +81,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       : await editarDocumentoContratoConTraza(id, datos, session.userId, datosPeticion(req.headers));
     if (archivo && storagePathAnterior) {
       await deleteDocumento(storagePathAnterior).catch(() => {});
+    }
+    // Reemplazar el archivo anula las firmas: en un documento del mes (CD-CPS) GECON las vuelve a pedir.
+    if (archivo) {
+      const { ip, userAgent } = datosPeticion(req.headers);
+      await pedirFirmasDelMes(id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasDelMes falló:", e));
     }
     await organizarTrasRegistro({ tipo: "contrato", id: doc.expedienteId });
     return NextResponse.json({ ok: true });

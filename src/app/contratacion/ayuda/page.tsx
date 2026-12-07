@@ -236,6 +236,17 @@ export default async function ContratacionAyudaPage() {
           fechas, los periodos se recalculan y los informes de meses que desaparecen se conservan aparte.
         </p>
         <p>
+          <strong>Informe del mes (prestación de servicios, CD-CPS).</strong> GECON prepara y firma; SECOP II radica y paga. En la ficha,
+          «Pago mensual: informe de cada mes» abre una pantalla por mes. El contratista carga su informe de cumplimiento (A-BS-FO132, que
+          firma) y la planilla con su verificación, registra el número y la fecha de pago, y envía el informe al supervisor. El supervisor
+          verifica la planilla, firma el FO132, carga y firma su informe (A-BS-FO116), carga el control de procesos (E-GE-FO02) y lo marca
+          revisado, o lo devuelve con el motivo. La Unidad Gestora carga el documento equivalente (lo firma el contratista) y, con el
+          informe revisado, el acta de recibo y pago parcial (A-BS-FO127), que firman el supervisor, el contratista y, al final, el
+          Subdirector. GECON pide solo esas firmas y avisa por correo en cada paso. Después el contratista radica la cuenta de cobro en
+          SECOP II, con las evidencias (que no se cargan en GECON), y el supervisor la aprueba allá. Lo enviado ya no se cambia salvo
+          que el supervisor lo devuelva.
+        </p>
+        <p>
           Para situaciones fuera del calendario mensual (por ejemplo, una suspensión) se crea un <strong>espacio eventual</strong>{" "}
           con nombre propio. Lo crea quien gestiona el expediente; el contratista carga en él su documento.
         </p>

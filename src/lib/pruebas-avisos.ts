@@ -26,6 +26,7 @@ import { mensajeRadicadoPqrsd, mensajeRadicadoTramite, mensajeRespuestaPqrsd } f
 import { muestraSolicitud } from "@/lib/gecon-solicitudes-avisos";
 import { mensajeCuentaDominio, mensajeInvitacionOferente } from "@/lib/gecon-cuenta-dominio";
 import { mensajePropuestaDevuelta, mensajePropuestaEnviada } from "@/lib/gecon-propuesta-avisos";
+import { mensajeInformeDelMes } from "@/lib/gecon-informe-mes-avisos";
 import { mensajePasoAsignado } from "@/lib/flujos-avisos";
 import {
   BUZON_POR_MODULO,
@@ -307,6 +308,16 @@ export async function muestraAviso(clave: ClaveMatriz, quien: string, base: stri
   }
   if (evento === "PROPUESTA_DEVUELTA") {
     return { referencia: null, mensaje: mensajePropuestaDevuelta({ oferente: "Laura Rincón Gómez", codigoProceso: "CD-CPS-0006-2026", motivo: "La carta de presentación no está firmada por el oferente." }, "/contratacion/expedientes") };
+  }
+  if (evento === "INFORME_MES_ENVIADO" || evento === "INFORME_MES_DEVUELTO" || evento === "INFORME_MES_REVISADO") {
+    return {
+      referencia: null,
+      mensaje: mensajeInformeDelMes(
+        evento,
+        { contratista: "Laura Rincón Gómez", codigoProceso: "CD-CPS-0006-2026", mes: "mes 1 (14 dic – 31 dic 2026)", motivo: "Las evidencias no muestran la actividad 3 del contrato." },
+        "/contratacion/expedientes"
+      ),
+    };
   }
   if (evento === "FLUJO_PASO_ASIGNADO") {
     return {

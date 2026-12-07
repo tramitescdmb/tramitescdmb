@@ -9,6 +9,7 @@ import { TAMANO_MAXIMO_CONTRATACION_BYTES, mensajeArchivoDemasiadoGrandeContrata
 import { datosPeticion } from "@/lib/auditoria-doc";
 import { MENSAJE_RUTA_AJENA, problemaArchivoSubido, rutaDeExpediente } from "@/lib/storage";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
+import { pedirFirmasDelMes } from "@/lib/gecon-informe-mes-servidor";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -73,6 +74,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       userAgent,
       cualquierEtapa: puedeSubirEnCualquierEtapaContrato(permisos),
     });
+    // CD-CPS: las firmas del FO132, FO116, FO127 y documento equivalente del mes las pide GECON solo.
+    await pedirFirmasDelMes(documento.id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasDelMes falló:", e));
     await organizarTrasRegistro({ tipo: "contrato", id });
     return NextResponse.json({ id: documento.id }, { status: 201 });
   } catch (err) {

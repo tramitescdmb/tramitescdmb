@@ -77,6 +77,8 @@ import { AprobarEtapaContratoBoton } from "@/components/AprobarEtapaContratoBoto
 import { PedirCuentaDominioBoton } from "@/components/PedirCuentaDominioBoton";
 import { estadoCuentaDominio, puedePedirCuentaDominio } from "@/lib/gecon-cuenta-dominio";
 import { faltaEnlaceSecop } from "@/lib/gecon-secop-enlace";
+import { resumenInformesDelMes } from "@/lib/gecon-informe-mes-servidor";
+import { aplicaInformeDelMes, CLASE_ESTADO_INFORME, ETIQUETA_ESTADO_INFORME } from "@/lib/gecon-informe-mes";
 import { RetrocederEtapaBoton } from "@/components/RetrocederEtapaBoton";
 import { EliminarExpedienteBoton } from "@/components/EliminarExpedienteBoton";
 import { VincularContratistaForm } from "@/components/VincularContratistaForm";
@@ -252,6 +254,15 @@ export default async function DetalleExpedienteContractualPage({
   // Sin enlace con SECOP II después de «Contrato aceptado y aprobado»: aviso permanente (decisión del 6-dic-2026).
   const faltaEnlaceP = !veComoContratista(permisos, expediente) && !expediente.idContratoSecop ? faltaEnlaceSecop(id).catch(() => null) : Promise.resolve(null);
 
+  // CD-CPS: el informe de cada mes (pago mensual, fase contractual).
+  const informesMesP =
+    aplicaInformeDelMes(expediente) && expediente.etapaActual !== "PRECONTRACTUAL"
+      ? resumenInformesDelMes(id).catch((e) => {
+          console.error("resumenInformesDelMes falló:", e);
+          return null;
+        })
+      : Promise.resolve(null);
+
   const cerrado = expediente.cerrado;
   const supervisorSecopPendiente =
     Boolean(expediente.supervisorSecopNombre) &&
@@ -315,6 +326,7 @@ export default async function DetalleExpedienteContractualPage({
   ]);
   const cuentaDominio = await cuentaDominioP;
   const faltaEnlace = await faltaEnlaceP;
+  const informesMes = await informesMesP;
   const usuariosOpciones = usuariosOpcionesCrudo.map((u) => ({ id: u.id, nombre: u.nombre, dependenciaNombre: u.dependencia?.nombre ?? null }));
   const supervisoresOpciones = supervisoresDisponibles.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
   const personalOpciones = personalDisponible.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
@@ -876,6 +888,33 @@ export default async function DetalleExpedienteContractualPage({
       )}
 
 
+
+      {informesMes && informesMes.length > 0 && (
+        <section className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-stone-900">
+            <CalendarDays className="h-4 w-4 text-stone-400" aria-hidden />
+            Pago mensual: informe de cada mes
+          </h2>
+          <p className="mt-0.5 text-xs text-stone-500">
+            El contratista envía el informe del mes, el supervisor lo revisa y la Unidad Gestora carga el acta de pago parcial y el documento equivalente.
+          </p>
+          <ul className="mt-2 divide-y divide-stone-100">
+            {informesMes.map((m) => (
+              <li key={m.clave} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                <span className="font-medium text-stone-800">Mes {m.numero}</span>
+                <span className="text-xs text-stone-500">{m.rango}</span>
+                <span className={`rounded-sm px-1.5 py-0.5 text-[11px] font-medium ${CLASE_ESTADO_INFORME[m.estado]}`}>{ETIQUETA_ESTADO_INFORME[m.estado]}</span>
+                <span className="text-[11px] text-stone-400">
+                  {m.documentos} de {m.totalDocumentos} documentos
+                </span>
+                <Link href={`/contratacion/expedientes/${id}/informes/${m.clave}`} className="ml-auto text-xs font-medium text-cdmb-700 hover:underline">
+                  Abrir el informe
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <SecopPanel
         expedienteId={id}
