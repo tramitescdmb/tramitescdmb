@@ -926,7 +926,7 @@ export default async function DetalleExpedienteContractualPage({
             Pago mensual: informe de cada mes
           </h2>
           <p className="mt-0.5 text-xs text-stone-500">
-            El contratista envía el informe del mes, el supervisor lo revisa y la Unidad Gestora carga el acta de pago parcial y el documento equivalente.
+            El contratista envía el informe del mes, el supervisor lo revisa y la Unidad Gestora carga el acta de pago parcial (en el último mes, la de recibo definitivo y pago final) y el documento equivalente.
           </p>
           <ul className="mt-2 divide-y divide-stone-100">
             {informesMes.map((m) => (
