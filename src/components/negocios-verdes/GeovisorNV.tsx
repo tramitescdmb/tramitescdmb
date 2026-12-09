@@ -298,20 +298,13 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
       .sort((a, b) => b[1] - a[1]);
   }, [sinMunicipio, filtro.municipio]);
   const tiposConCuenta = useMemo(
-    () => tipos.map((t) => ({ ...t, n: sinTipo.filter((p) => p.tipos.includes(t.slug)).length })).filter((t) => t.n > 0 || filtro.tipo === t.slug),
+    () =>
+      tipos
+        .map((t) => ({ ...t, n: sinTipo.filter((p) => p.tipos.includes(t.slug)).length }))
+        .filter((t) => t.n > 0 || filtro.tipo === t.slug)
+        .sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, "es")),
     [tipos, sinTipo, filtro.tipo]
   );
-  const porCategoria = useMemo(() => {
-    const c = new Map<string, number>();
-    const nombres = new Map(tipos.map((t) => [t.slug, t.nombre]));
-    for (const p of enVista) {
-      const ks = p.tipos.length ? p.tipos.map((t) => nombres.get(t) ?? t) : ["Sin categoría"];
-      for (const k of ks) c.set(k, (c.get(k) ?? 0) + 1);
-    }
-    // Las 6 categorías con más negocios en la vista (la lista completa está en «Por categoría»).
-    return [...c].sort((a, b) => b[1] - a[1]).slice(0, 6);
-  }, [enVista, tipos]);
-  const maxCat = porCategoria[0]?.[1] ?? 0;
   const sugerencias = useMemo(() => {
     const w = normalizarTexto(filtro.q);
     return w.length >= 2 ? visibles.slice(0, 6) : [];
@@ -471,20 +464,10 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                   </p>
                 )}
 
-                {enVista.length > 0 && (
-                  <>
-                    <Rotulo>{enVista.length} negocios en la vista · categorías principales</Rotulo>
-                    {porCategoria.map(([k, v]) => (
-                      <div key={k} className="flex items-center gap-1 py-0.5 text-[10.5px]">
-                        <span className="w-24 truncate">{k}</span>
-                        <span className="relative h-3 flex-1 bg-nv-borde/40">
-                          <span className="absolute inset-y-0 left-0" style={{ width: `${maxCat ? (v / maxCat) * 100 : 0}%`, background: k === "Sin clasificar" ? "#5b6b60" : "#038f67" }} />
-                        </span>
-                        <span className="w-7 text-right font-semibold">{v}</span>
-                      </div>
-                    ))}
-                  </>
-                )}
+                <p className="mt-3 text-[13px]">
+                  <span className="font-semibold">{enVista.length}</span> {enVista.length === 1 ? "negocio" : "negocios"} en el mapa
+                  {enVista.length !== visibles.length && <span className="text-nv-texto2"> (de {visibles.length}; acerque o aleje el mapa para ver más)</span>}
+                </p>
                 {hayFiltro && (
                   <button type="button" onClick={() => setFiltro({ q: "", municipio: "", categoria: "", tipo: "", reconocimiento: "" })} className={`${accion} mt-3`}>
                     <Undo2 className="h-3.5 w-3.5" aria-hidden /> Ver todo (quitar filtros)
@@ -533,6 +516,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                   {categorias.map((c) => {
                     const n = sinCategoria.filter((p) => p.categorias.includes(c.slug)).length;
                     const sel = filtro.categoria === c.slug;
+                    if (n === 0 && !sel) return null;
                     return (
                       <li key={c.slug}>
                         <button type="button" onClick={() => set({ categoria: sel ? "" : c.slug })} aria-pressed={sel} className={`flex w-full items-center gap-2 rounded-[6px] px-1.5 py-1.5 text-left text-xs ${sel ? "bg-nv-claro font-semibold" : "hover:bg-stone-50"}`}>
