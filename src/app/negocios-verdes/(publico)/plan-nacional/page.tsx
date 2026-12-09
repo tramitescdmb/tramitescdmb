@@ -138,14 +138,14 @@ export default function PlanNacionalNV() {
         <div className="flex flex-wrap gap-3">
           <Link
             prefetch={false}
-            href="/negocios-verdes/nosotros"
+            href="/negocios-verdes#que-son"
             className="rounded-[8px] border border-nv-vivo bg-white px-4 py-2 text-sm font-semibold text-nv-vivo hover:bg-nv-claro"
           >
             ← ¿Qué son los Negocios Verdes?
           </Link>
           <Link
             prefetch={false}
-            href="/negocios-verdes#buscar"
+            href="/negocios-verdes/buscar"
             className="rounded-[8px] bg-nv-acento px-4 py-2 text-sm font-semibold text-white hover:bg-nv-acento-oscuro"
           >
             Explorar negocios

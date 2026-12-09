@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleUser, ExternalLink, Globe, History, LayoutDashboard, LayoutGrid, Leaf, LogOut, Menu, Palette, Shapes, Store, Tag, Users, Contact, X } from "lucide-react";
+import { CircleUser, ExternalLink, Globe, History, LayoutDashboard, LayoutGrid, Leaf, LogOut, Menu, Newspaper, Palette, Shapes, Store, Tag, Users, Contact, X } from "lucide-react";
 
 type Opcion = { href: string; texto: string; icono: typeof Store; ver: boolean };
 
@@ -18,6 +18,7 @@ function tituloDe(ruta: string): string {
     ["/negocios-verdes/admin/subcategorias", "Subcategorías"],
     ["/negocios-verdes/admin/actividades", "Actividades productivas"],
     ["/negocios-verdes/admin/apariencia", "Apariencia"],
+    ["/negocios-verdes/admin/noticias", "Noticias"],
     ["/negocios-verdes/admin/usuarios", "Usuarios"],
     ["/negocios-verdes/admin/auditoria", "Auditoría"],
     ["/negocios-verdes/admin/cuenta", "Mi cuenta"],
@@ -38,6 +39,7 @@ export function ShellAdminNV({ configurar, logoUrl, children }: { configurar: bo
     { href: "/negocios-verdes/admin", texto: "Panel", icono: LayoutDashboard, ver: true },
     { href: "/negocios-verdes/admin/negocios", texto: "Negocios", icono: Store, ver: true },
     { href: "/negocios-verdes/admin/personas", texto: "Personas", icono: Contact, ver: true },
+    { href: "/negocios-verdes/admin/noticias", texto: "Noticias", icono: Newspaper, ver: true },
     { href: "/negocios-verdes/admin/categorias", texto: "Categorías", icono: Shapes, ver: configurar },
     { href: "/negocios-verdes/admin/subcategorias", texto: "Subcategorías", icono: Tag, ver: configurar },
     { href: "/negocios-verdes/admin/actividades", texto: "Actividades productivas", icono: Leaf, ver: configurar },
