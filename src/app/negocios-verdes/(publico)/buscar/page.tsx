@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { MUNICIPIOS_NV, filtrarNegociosNV, leerFiltroNV, paginar, type FiltroNV } from "@/lib/negocios-verdes";
-import { listarNegociosPublicos, taxonomiaPublicaNV } from "@/lib/negocios-verdes-data";
+import { categoriasBusquedaPublicasNV, listarNegociosPublicos, taxonomiaPublicaNV } from "@/lib/negocios-verdes-data";
 import { aPuntoMapa, type PuntoMapaNV } from "@/lib/negocios-verdes-mapa";
 import { ChipNV, TarjetaCompactaNV } from "@/components/negocios-verdes/TarjetaNegocio";
 import { MapaResultadosNV } from "@/components/negocios-verdes/sitio/MapaResultadosNV";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Buscar" };
+export const metadata: Metadata = { title: "Buscador" };
 
 /** Tarjetas por página: 2 columnas × 5 filas, la altura del mapa. */
 const POR_PAGINA_BUSCAR = 10;
@@ -40,11 +40,22 @@ function Rotulo({ children }: { children: React.ReactNode }) {
 export default async function BuscarNV({ searchParams }: Props) {
   const sp = await searchParams;
   const filtro = leerFiltroNV(sp);
-  const [todos, categorias] = await Promise.all([listarNegociosPublicos(), taxonomiaPublicaNV()]);
+  const [todos, categorias, catalogoTipos] = await Promise.all([listarNegociosPublicos(), taxonomiaPublicaNV(), categoriasBusquedaPublicasNV()]);
   const resultado = filtrarNegociosNV(todos, filtro);
   const pag = paginar(resultado, Number(sp.pagina) || 1, POR_PAGINA_BUSCAR);
+  // Categorías de fácil búsqueda con cuántos negocios publicados tiene cada una (las vacías no se ofrecen).
+  const cuenta = new Map<string, number>();
+  for (const n of todos) for (const c of n.categoriasBusqueda) cuenta.set(c.slug, (cuenta.get(c.slug) ?? 0) + 1);
+  const tipos = catalogoTipos.map((t) => ({ ...t, cuenta: cuenta.get(t.slug) ?? 0 })).filter((t) => t.cuenta > 0 || t.slug === filtro.tipo);
+  // La clasificación oficial ya no se ofrece aquí, pero los enlaces que la traen (ficha, inicio) siguen filtrando.
   const cat = categorias.find((c) => c.slug === filtro.categoria);
   const sub = cat?.subcategorias.find((s) => s.slug === filtro.subcategoria);
+  const act = sub?.actividades.find((a) => a.slug === filtro.actividad);
+  const oficial = [
+    filtro.categoria && { clave: "categoria", nombre: cat?.nombre ?? filtro.categoria, quitar: { categoria: undefined } as Partial<FiltroNV> },
+    filtro.subcategoria && { clave: "subcategoria", nombre: sub?.nombre ?? filtro.subcategoria, quitar: { subcategoria: undefined } as Partial<FiltroNV> },
+    filtro.actividad && { clave: "actividad", nombre: act?.nombre ?? filtro.actividad, quitar: { actividad: undefined } as Partial<FiltroNV> },
+  ].filter((o): o is { clave: string; nombre: string; quitar: Partial<FiltroNV> } => Boolean(o));
   const puntos = resultado.map(aPuntoMapa).filter((p): p is PuntoMapaNV => p !== null);
 
   return (
@@ -57,7 +68,7 @@ export default async function BuscarNV({ searchParams }: Props) {
             <input
               name="q"
               defaultValue={filtro.q ?? ""}
-              placeholder="Buscar negocios verdes (ej. ganadería sostenible, turismo de naturaleza...)"
+              placeholder="Buscar negocios verdes (ej. café, miel, turismo de naturaleza...)"
               aria-label="Buscar negocios verdes"
               className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm outline-none placeholder:text-nv-texto2"
             />
@@ -75,51 +86,33 @@ export default async function BuscarNV({ searchParams }: Props) {
             ))}
           </div>
 
-          <Rotulo>Categoría</Rotulo>
-          <div className="flex flex-wrap gap-2">
-            <ChipNV href={enlace(filtro, { categoria: undefined })} elegido={!filtro.categoria}>
-              Todas las categorías
-            </ChipNV>
-            {categorias.map((c) => (
-              <ChipNV key={c.id} href={enlace(filtro, { categoria: c.slug })} elegido={filtro.categoria === c.slug}>
-                {c.icono ? `${c.icono} ` : ""}
-                {c.nombre}
-              </ChipNV>
-            ))}
-          </div>
-
-          {cat && cat.subcategorias.length > 0 && (
+          {tipos.length > 0 && (
             <>
-              <Rotulo>Subcategoría — dentro de la categoría elegida</Rotulo>
+              <Rotulo>Categoría</Rotulo>
               <div className="flex flex-wrap gap-2">
-                <ChipNV href={enlace(filtro, { subcategoria: undefined })} elegido={!filtro.subcategoria}>
-                  Todas
+                <ChipNV href={enlace(filtro, { tipo: undefined })} elegido={!filtro.tipo}>
+                  Todas las categorías
                 </ChipNV>
-                {cat.subcategorias.map((s) => (
-                  <ChipNV key={s.id} href={enlace(filtro, { subcategoria: s.slug })} elegido={filtro.subcategoria === s.slug}>
-                    {s.icono ? `${s.icono} ` : ""}
-                    {s.nombre}
+                {tipos.map((t) => (
+                  <ChipNV key={t.id} href={enlace(filtro, { tipo: t.slug })} elegido={filtro.tipo === t.slug}>
+                    {t.icono ? `${t.icono} ` : ""}
+                    {t.nombre}
+                    <span className="text-[11.5px] text-nv-texto2">({t.cuenta})</span>
                   </ChipNV>
                 ))}
               </div>
             </>
           )}
 
-          {sub && sub.actividades.length > 0 && (
-            <>
-              <Rotulo>Actividad productiva — dentro de la subcategoría elegida</Rotulo>
-              <div className="flex flex-wrap gap-2">
-                <ChipNV href={enlace(filtro, { actividad: undefined })} elegido={!filtro.actividad}>
-                  Todas
-                </ChipNV>
-                {sub.actividades.map((a) => (
-                  <ChipNV key={a.id} href={enlace(filtro, { actividad: a.slug })} elegido={filtro.actividad === a.slug}>
-                    {a.icono ? `${a.icono} ` : ""}
-                    {a.nombre}
-                  </ChipNV>
-                ))}
-              </div>
-            </>
+          {oficial.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="text-nv-texto2">Filtrando también por la clasificación oficial:</span>
+              {oficial.map((o) => (
+                <Link key={o.clave} prefetch={false} scroll={false} href={enlace(filtro, o.quitar)} className="inline-flex items-center gap-1 rounded-full bg-nv-claro px-3 py-1 font-medium text-nv-oscuro hover:bg-[#cfe6da]" title="Quitar este filtro">
+                  {o.nombre} <X className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              ))}
+            </div>
           )}
 
           <Rotulo>Reconocimiento</Rotulo>

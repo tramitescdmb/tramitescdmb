@@ -85,6 +85,7 @@ export function FormNegocioNV({
   const [categorias, setCategorias] = useState<Set<string>>(new Set(negocio?.categoriaIds ?? []));
   const [subcategorias, setSubcategorias] = useState<Set<string>>(new Set(negocio?.subcategoriaIds ?? []));
   const [actividades, setActividades] = useState<Set<string>>(new Set(negocio?.actividadIds ?? []));
+  const [tipos, setTipos] = useState<Set<string>>(new Set(negocio?.categoriaBusquedaIds ?? []));
   const [portada, setPortada] = useState<Imagen | null>(negocio?.fotoPortadaRuta ? { ruta: negocio.fotoPortadaRuta, url: negocio.fotoPortadaUrl } : null);
   const [fotos, setFotos] = useState<Imagen[]>(negocio?.fotos ?? []);
   const [productos, setProductos] = useState<Producto[]>(() =>
@@ -146,6 +147,7 @@ export function FormNegocioNV({
       categoriaIds: [...categorias],
       subcategoriaIds: [...subcategorias].filter((id) => subsVisibles.some((s) => s.id === id)),
       actividadIds: [...actividades].filter((id) => actsVisibles.some((a) => a.id === id)),
+      categoriaBusquedaIds: [...tipos],
       fotoPortadaRuta: portada?.ruta ?? null,
       fotos: fotos.map((f) => f.ruta),
       productos: productos.map((p) => ({ nombre: p.nombre, descripcion: p.descripcion, fotoRuta: p.foto?.ruta ?? null })),
@@ -288,7 +290,23 @@ export function FormNegocioNV({
         </div>
       </Seccion>
 
-      <Seccion titulo="Clasificación (PNNV 2022-2030)">
+      <Seccion titulo="Categorías de búsqueda">
+        <p className="mb-2 text-[13px] text-nv-texto2">Con estas se busca en el Buscador y en el Visor. Marque una o varias. Se administran en «Categorías de búsqueda».</p>
+        <div className="flex flex-wrap gap-2 text-sm">
+          {catalogos.categoriasBusqueda
+            .filter((c) => c.activo || tipos.has(c.id))
+            .map((c) => (
+              <label key={c.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 ${tipos.has(c.id) ? "border-nv-primario bg-nv-claro font-semibold text-nv-oscuro" : "border-nv-texto2/40"}`}>
+                <input type="checkbox" className="sr-only" checked={tipos.has(c.id)} onChange={() => alternar(tipos, setTipos, c.id)} />
+                {c.icono ? <span aria-hidden>{c.icono}</span> : null}
+                {c.nombre}
+              </label>
+            ))}
+          {catalogos.categoriasBusqueda.length === 0 && <p className="text-[13px] text-nv-texto2">Todavía no hay categorías de búsqueda: ábralas una vez en «Categorías de búsqueda» para cargarlas.</p>}
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Clasificación oficial (PNNV 2022-2030)">
         <div className="space-y-4 text-sm">
           <fieldset>
             <legend className="mb-1.5 font-medium text-nv-texto">Categorías *</legend>

@@ -13,6 +13,7 @@ export const ENCABEZADOS_CSV_NV = [
   "categorias",
   "subcategorias",
   "actividades_productivas",
+  "categorias_busqueda",
   "direccion",
   "latitud",
   "longitud",
@@ -57,6 +58,7 @@ export type NegocioParaCsv = {
   categorias: string[];
   subcategorias: string[];
   actividades: string[];
+  categoriasBusqueda: string[];
 };
 
 const siNo = (b: boolean) => (b ? "SI" : "NO");
@@ -75,6 +77,7 @@ export function construirCsvNV(negocios: NegocioParaCsv[]): string {
       n.categorias.join("|"),
       n.subcategorias.join("|"),
       n.actividades.join("|"),
+      n.categoriasBusqueda.join("|"),
       n.direccion,
       n.latitud,
       n.longitud,
@@ -100,7 +103,7 @@ export function construirCsvNV(negocios: NegocioParaCsv[]): string {
 }
 
 export type Taxon = { id: string; nombre: string };
-export type CatalogoCsv = { categorias: Taxon[]; subcategorias: Taxon[]; actividades: Taxon[] };
+export type CatalogoCsv = { categorias: Taxon[]; subcategorias: Taxon[]; actividades: Taxon[]; categoriasBusqueda?: Taxon[] };
 
 export type FilaImportada = {
   fila: number;
@@ -160,6 +163,8 @@ export function interpretarCsvNV(texto: string, catalogo: CatalogoCsv): { filas:
       categoriaIds,
       subcategoriaIds: resolver(v("subcategorias"), catalogo.subcategorias, "Subcategoría", errores),
       actividadIds: resolver(v("actividades_productivas"), catalogo.actividades, "Actividad", errores),
+      // Sin la columna (archivos viejos) no se tocan las categorías de búsqueda del negocio.
+      categoriaBusquedaIds: campos.includes("categorias_busqueda") ? resolver(v("categorias_busqueda"), catalogo.categoriasBusqueda ?? [], "Categoría de búsqueda", errores) : undefined,
     };
     const val = validarNegocio(entrada, { negocioId: null });
     errores.push(...val.errores);

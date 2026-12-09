@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleUser, ExternalLink, Globe, History, LayoutDashboard, LayoutGrid, Leaf, LogOut, Menu, Newspaper, Palette, Shapes, Store, Tag, Users, Contact, X } from "lucide-react";
+import { CircleUser, ExternalLink, Globe, History, LayoutDashboard, LayoutGrid, Leaf, LogOut, Menu, Newspaper, Palette, Search as SearchIcon, Shapes, Store, Tag, Users, Contact, X } from "lucide-react";
 
 type Opcion = { href: string; texto: string; icono: typeof Store; ver: boolean };
 
@@ -14,7 +14,8 @@ function tituloDe(ruta: string): string {
     ["/negocios-verdes/admin/negocios/", "Editar negocio"],
     ["/negocios-verdes/admin/negocios", "Negocios"],
     ["/negocios-verdes/admin/personas", "Personas"],
-    ["/negocios-verdes/admin/categorias", "Categorías"],
+    ["/negocios-verdes/admin/categorias-busqueda", "Categorías de búsqueda"],
+    ["/negocios-verdes/admin/categorias", "Categorías oficiales"],
     ["/negocios-verdes/admin/subcategorias", "Subcategorías"],
     ["/negocios-verdes/admin/actividades", "Actividades productivas"],
     ["/negocios-verdes/admin/apariencia", "Apariencia"],
@@ -40,7 +41,8 @@ export function ShellAdminNV({ configurar, logoUrl, children }: { configurar: bo
     { href: "/negocios-verdes/admin/negocios", texto: "Negocios", icono: Store, ver: true },
     { href: "/negocios-verdes/admin/personas", texto: "Personas", icono: Contact, ver: true },
     { href: "/negocios-verdes/admin/noticias", texto: "Noticias", icono: Newspaper, ver: true },
-    { href: "/negocios-verdes/admin/categorias", texto: "Categorías", icono: Shapes, ver: configurar },
+    { href: "/negocios-verdes/admin/categorias-busqueda", texto: "Categorías de búsqueda", icono: SearchIcon, ver: configurar },
+    { href: "/negocios-verdes/admin/categorias", texto: "Categorías oficiales", icono: Shapes, ver: configurar },
     { href: "/negocios-verdes/admin/subcategorias", texto: "Subcategorías", icono: Tag, ver: configurar },
     { href: "/negocios-verdes/admin/actividades", texto: "Actividades productivas", icono: Leaf, ver: configurar },
     { href: "/negocios-verdes/admin/apariencia", texto: "Apariencia", icono: Palette, ver: configurar },

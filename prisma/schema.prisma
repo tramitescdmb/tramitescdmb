@@ -3286,15 +3286,17 @@ model NvNegocio {
   actualizadoEn       DateTime @default(now()) @updatedAt
   creadoPorId         String?
 
-  categoria     NvCategoria             @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
-  vereda        NvVereda?               @relation(fields: [veredaId], references: [id], onDelete: SetNull)
-  categorias    NvNegocioCategoria[]
-  subcategorias NvNegocioSubcategoria[]
-  actividades   NvNegocioActividad[]
-  fotos         NvNegocioFoto[]
-  productos     NvNegocioProducto[]
-  puntajes      NvNegocioPuntaje[]
-  personas      NvNegocioPersona[]
+  categoria          NvCategoria                  @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  vereda             NvVereda?                    @relation(fields: [veredaId], references: [id], onDelete: SetNull)
+  categorias         NvNegocioCategoria[]
+  subcategorias      NvNegocioSubcategoria[]
+  actividades        NvNegocioActividad[]
+  fotos              NvNegocioFoto[]
+  productos          NvNegocioProducto[]
+  puntajes           NvNegocioPuntaje[]
+  personas           NvNegocioPersona[]
+  /// Categorías de fácil búsqueda para la ciudadanía (aparte de la clasificación oficial).
+  categoriasBusqueda NvNegocioCategoriaBusqueda[]
 
   @@index([activo])
   @@index([municipio])
@@ -3515,4 +3517,35 @@ model NvNoticia {
   creadoPorId      String?
 
   @@index([publicada, fechaPublicacion])
+}
+
+/// Categorías de fácil búsqueda del sitio público (Café, Miel, Turismo…), aparte de la clasificación
+/// oficial del Plan Nacional. Se filtran en el Buscador y el Visor; se gestionan en el panel.
+model NvCategoriaBusqueda {
+  id                  String   @id @default(uuid()) @db.Uuid
+  nombre              String
+  slug                String   @unique
+  icono               String?
+  descripcion         String?  @db.Text
+  /// Equivalencia informativa con la clasificación oficial (del Excel de la Ventanilla).
+  categoriaOficial    String?
+  subcategoriaOficial String?
+  actividadOficial    String?
+  orden               Int      @default(0)
+  activo              Boolean  @default(true)
+  creadoEn            DateTime @default(now())
+  actualizadoEn       DateTime @default(now()) @updatedAt
+
+  negocios NvNegocioCategoriaBusqueda[]
+}
+
+model NvNegocioCategoriaBusqueda {
+  negocioId   String @db.Uuid
+  categoriaId String @db.Uuid
+
+  negocio   NvNegocio           @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  categoria NvCategoriaBusqueda @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+
+  @@id([negocioId, categoriaId])
+  @@index([categoriaId])
 }

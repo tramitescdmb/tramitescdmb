@@ -16,6 +16,8 @@ export type PuntoMapaNV = {
   fotoUrl: string | null;
   categoria: { nombre: string; slug: string; icono: string | null } | null;
   categorias: string[];
+  /** Categorías de fácil búsqueda (slugs). */
+  tipos: string[];
   avalado: boolean;
   selloMarca: boolean;
   emprendimientoVerde: boolean;
@@ -43,16 +45,17 @@ export function aPuntoMapa(n: NegocioPublico): PuntoMapaNV | null {
     fotoUrl: n.fotoPortadaUrl,
     categoria: n.categoria ? { nombre: n.categoria.nombre, slug: n.categoria.slug, icono: n.categoria.icono } : null,
     categorias: n.categorias.map((c) => c.slug),
+    tipos: (n.categoriasBusqueda ?? []).map((c) => c.slug),
     avalado: n.avalado,
     selloMarca: n.selloMarca,
     emprendimientoVerde: n.emprendimientoVerde,
     texto: normalizarTexto(
-      [n.nombre, n.descripcionCorta, n.municipio, n.vereda, n.producto, ...n.categorias.map((c) => c.nombre), ...n.subcategorias.map((s) => s.nombre), ...n.actividades.map((a) => a.nombre)].join(" ")
+      [n.nombre, n.descripcionCorta, n.municipio, n.vereda, n.producto, ...n.categorias.map((c) => c.nombre), ...n.subcategorias.map((s) => s.nombre), ...n.actividades.map((a) => a.nombre), ...(n.categoriasBusqueda ?? []).map((c) => c.nombre)].join(" ")
     ),
   };
 }
 
-export type FiltroMapaNV = { q: string; municipio: string; categoria: string; reconocimiento: "" | "avalado" | "sello" | "emprendimiento" };
+export type FiltroMapaNV = { q: string; municipio: string; categoria: string; tipo?: string; reconocimiento: "" | "avalado" | "sello" | "emprendimiento" };
 
 export function filtrarPuntos(puntos: PuntoMapaNV[], f: FiltroMapaNV): PuntoMapaNV[] {
   const palabras = normalizarTexto(f.q).split(" ").filter(Boolean);
@@ -60,6 +63,7 @@ export function filtrarPuntos(puntos: PuntoMapaNV[], f: FiltroMapaNV): PuntoMapa
     (p) =>
       (!f.municipio || p.municipio === f.municipio) &&
       (!f.categoria || p.categorias.includes(f.categoria)) &&
+      (!f.tipo || p.tipos.includes(f.tipo)) &&
       (f.reconocimiento !== "avalado" || p.avalado) &&
       (f.reconocimiento !== "sello" || p.selloMarca) &&
       (f.reconocimiento !== "emprendimiento" || p.emprendimientoVerde) &&
@@ -105,7 +109,7 @@ export function puntosCsv(puntos: PuntoMapaNV[], base: string): string {
   return "﻿" + Papa.unparse({ fields: ["nombre", "municipio", "vereda", "categoria", "latitud", "longitud", "avalado", "sello_marca", "emprendimiento_verde", "ficha"], data: filas }, { delimiter: ";" });
 }
 
-/** Estado del geovisor que se guarda en el enlace para compartir (?q=&municipio=&categoria=&reconocimiento=&capas=&v=lat,lng,zoom). */
+/** Estado del geovisor que se guarda en el enlace para compartir (?q=&municipio=&tipo=&categoria=&reconocimiento=&capas=&v=lat,lng,zoom). */
 export function leerVistaMapa(sp: URLSearchParams): { filtro: FiltroMapaNV; capas: string[]; vista: [number, number, number] | null; negocio: string | null } {
   const rec = sp.get("reconocimiento") ?? "";
   const v = (sp.get("v") ?? "").split(",").map(Number);
@@ -114,6 +118,7 @@ export function leerVistaMapa(sp: URLSearchParams): { filtro: FiltroMapaNV; capa
       q: (sp.get("q") ?? "").slice(0, 120),
       municipio: (sp.get("municipio") ?? sp.get("mun") ?? "").slice(0, 60), // «mun»: enlaces de la plataforma anterior
       categoria: (sp.get("categoria") ?? "").slice(0, 120),
+      tipo: (sp.get("tipo") ?? "").slice(0, 120),
       reconocimiento: rec === "avalado" || rec === "sello" || rec === "emprendimiento" ? rec : "",
     },
     capas: (sp.get("capas") ?? "").split(",").filter((c) => /^[a-z_]{2,20}$/.test(c)).slice(0, 10),

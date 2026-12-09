@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronDown, Hourglass, ImageOff, Map as MapaIcono, Plus, Shapes, Check } from "lucide-react";
+import { CheckCircle2, ChevronDown, Hourglass, ImageOff, Map as MapaIcono, Plus, Shapes, Check, Tags } from "lucide-react";
 import { ESTADOS_CDMB, calcularTablero, combinacionesReconocimientos, puntajesDelAnio, type FilaTableroNV, type VistaTablero } from "@/lib/negocios-verdes-tablero";
 import { claseChipNV } from "@/components/negocios-verdes/TarjetaNegocio";
 
@@ -28,6 +28,26 @@ function Kpi({ icono: Icono, valor, texto, color }: { icono: typeof Shapes; valo
         <span className="block text-[11.5px] leading-snug text-nv-texto2">{texto}</span>
       </span>
     </div>
+  );
+}
+
+/** Barras horizontales (listas largas, como las categorías de búsqueda). */
+function BarrasHorizontales({ datos }: { datos: [string, number][] }) {
+  const max = Math.max(1, ...datos.map((d) => d[1]));
+  return (
+    <ul className="grid gap-x-8 gap-y-1.5 md:grid-cols-2">
+      {datos.map(([k, v]) => (
+        <li key={k} className="grid grid-cols-[minmax(0,11rem)_1fr_2.5rem] items-center gap-2 text-[12.5px]">
+          <span className="truncate text-nv-texto" title={k}>
+            {k}
+          </span>
+          <span className="h-3 rounded-full bg-nv-fondo">
+            <span className="block h-3 rounded-full" style={{ width: `${(v / max) * 100}%`, background: k === "Sin categoría de búsqueda" ? "#c0392b" : "#038f67" }} />
+          </span>
+          <span className="text-right font-semibold tabular-nums">{v}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -226,12 +246,18 @@ export function TableroNV({ filas, puedeCrear }: { filas: FilaTableroNV[]; puede
         <Kpi icono={CheckCircle2} valor={t.publicados} texto="Publicados en el sitio" color="#038f67" />
         <Kpi icono={Hourglass} valor={t.faltanPublicar} texto="CDMB los marca ACTIVO, faltan publicar" color="#cc6b1c" />
         <Kpi icono={ImageOff} valor={t.sinFoto} texto="Sin foto de portada" color="#c0392b" />
-        <Kpi icono={Shapes} valor={t.sinClasificar} texto="Sin categoría clasificada" color="#c0392b" />
+        <Kpi icono={Shapes} valor={t.sinClasificar} texto="Sin categoría oficial clasificada" color="#c0392b" />
+        <Kpi icono={Tags} valor={t.sinTipo} texto="Sin categoría de búsqueda" color="#c0392b" />
+        <Kpi icono={Tags} valor={t.porTipo.filter(([n]) => n !== "Sin categoría de búsqueda").length} texto="Categorías de búsqueda en uso" color="#2a6f97" />
         <Kpi icono={MapaIcono} valor={t.porMunicipio.length} texto="Municipios con negocios" color="#01bd32" />
       </div>
 
       <Titulo>Negocios por municipio</Titulo>
       <Tarjeta>{t.porMunicipio.length ? <Barras datos={t.porMunicipio} /> : <p className="py-10 text-center text-sm text-nv-texto2">No hay datos con esta vista.</p>}</Tarjeta>
+
+      <Titulo>Negocios por categoría de búsqueda</Titulo>
+      <p className="-mt-1 mb-2 text-[11.5px] text-nv-texto2">Un negocio con varias categorías cuenta en cada una.</p>
+      <Tarjeta>{t.porTipo.length ? <BarrasHorizontales datos={t.porTipo} /> : <p className="py-10 text-center text-sm text-nv-texto2">No hay datos con esta vista.</p>}</Tarjeta>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div>

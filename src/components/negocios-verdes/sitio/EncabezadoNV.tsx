@@ -8,7 +8,7 @@ import { LockKeyhole, Menu, Search, X } from "lucide-react";
 /** Menú del sitio público: mismos rótulos y orden de la plataforma anterior. */
 export const MENU_NV = [
   ["/negocios-verdes", "Inicio"],
-  ["/negocios-verdes/buscar", "Buscar"],
+  ["/negocios-verdes/buscar", "Buscador"],
   ["/negocios-verdes/geovisor", "Visor de Negocios Verdes"],
   ["/negocios-verdes/plan-nacional", "Plan Nacional"],
   ["/negocios-verdes/contacto", "Contacto"],
@@ -32,7 +32,7 @@ export function EncabezadoNV({ logoUrl }: { logoUrl: string }) {
             <img src={logoUrl} alt="CDMB" className="h-9 w-auto flex-none" />
             <span className="truncate text-lg font-bold text-nv-texto">Negocios Verdes CDMB</span>
           </Link>
-          <Link prefetch={false} href="/negocios-verdes/buscar" aria-label="Buscar" title="Buscar" className="rounded-full p-2 text-nv-texto hover:bg-stone-100">
+          <Link prefetch={false} href="/negocios-verdes/buscar" aria-label="Buscador" title="Buscador" className="rounded-full p-2 text-nv-texto hover:bg-stone-100">
             <Search className="h-6 w-6" aria-hidden />
           </Link>
           <Link prefetch={false} href="/negocios-verdes/admin" aria-label="Acceso administrativo" title="Acceso administrativo" className="hidden rounded-full p-2 text-nv-texto2 hover:bg-stone-100 md:inline-flex">
