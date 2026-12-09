@@ -282,6 +282,13 @@ export default async function ContratacionAyudaPage() {
           contrato como terminado anticipadamente y vuelve obligatoria la liquidación.
         </p>
         <p>
+          <strong>Cierre en prestación de servicios (CD-CPS).</strong> En Postcontractual la ficha dice qué falta y quién lo hace. Sin
+          terminación anticipada no se requiere liquidación. Al cargar la evaluación del proveedor (A-BS-FO133), GECON pide la firma del
+          supervisor y la del contratista; al cargar el acta de cierre del expediente (A-BS-FO134), que prepara Contratación,
+          pide la firma del Jefe de Contratación. El expediente no se cierra mientras SECOP II muestre garantías vigentes (Manual
+          A-BS-MA01, cap. 10).
+        </p>
+        <p>
           <strong>Modalidad y tipo de contrato.</strong> El tipo de contrato se elige entre los que admite la modalidad: el concurso de
           méritos es solo para consultoría e interventoría, que no se seleccionan por licitación ni por selección abreviada (Ley 1150,
           art. 2, num. 3); la subasta inversa es solo para bienes y servicios de características técnicas uniformes; la enajenación, para

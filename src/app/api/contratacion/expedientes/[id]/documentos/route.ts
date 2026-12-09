@@ -7,6 +7,7 @@ import { obtenerPermisosUsuario, puedeSubirDocumentoContrato, puedeSubirEnCualqu
 import { agregarDocumentoContrato, ETAPAS_ORDEN } from "@/lib/contratacion";
 import { TAMANO_MAXIMO_CONTRATACION_BYTES, mensajeArchivoDemasiadoGrandeContratacion } from "@/lib/uploads-config";
 import { datosPeticion } from "@/lib/auditoria-doc";
+import { pedirFirmasDelCierre } from "@/lib/gecon-cierre-expediente-firmas";
 import { MENSAJE_RUTA_AJENA, problemaArchivoSubido, rutaDeExpediente } from "@/lib/storage";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { pedirFirmasDelMes } from "@/lib/gecon-informe-mes-servidor";
@@ -94,6 +95,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
     // CD-CPS: las firmas del FO132, FO116, el acta del mes (FO127, o FO126 en el último) y el documento equivalente las pide GECON solo.
     await pedirFirmasDelMes(documento.id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasDelMes falló:", e));
+    // CD-CPS: las firmas de la evaluación del proveedor y del acta de cierre (Postcontractual) también las pide GECON solo.
+    await pedirFirmasDelCierre(documento.id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasDelCierre falló:", e));
     await organizarTrasRegistro({ tipo: "contrato", id });
     return NextResponse.json({ id: documento.id }, { status: 201 });
   } catch (err) {

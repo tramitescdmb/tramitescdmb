@@ -79,6 +79,7 @@ import { estadoCuentaDominio, puedePedirCuentaDominio } from "@/lib/gecon-cuenta
 import { faltaEnlaceSecop } from "@/lib/gecon-secop-enlace";
 import { resumenInformesDelMes } from "@/lib/gecon-informe-mes-servidor";
 import { aplicaInformeDelMes, CLASE_ESTADO_INFORME, ETIQUETA_ESTADO_INFORME } from "@/lib/gecon-informe-mes";
+import { garantiasVigentes } from "@/lib/gecon-cierre-expediente";
 import { RetrocederEtapaBoton } from "@/components/RetrocederEtapaBoton";
 import { EliminarExpedienteBoton } from "@/components/EliminarExpedienteBoton";
 import { VincularContratistaForm } from "@/components/VincularContratistaForm";
@@ -884,6 +885,35 @@ export default async function DetalleExpedienteContractualPage({
             Manual A-BS-MA01, cap. 10).
             {expediente.terminadoAnticipadamente && " El contrato terminó anticipadamente: debe liquidarse aunque sea de prestación de servicios o compraventa."}
           </p>
+        </section>
+      )}
+
+      {/* Cierre del CD-CPS (decisiones del usuario del 9-dic-2026, D2 a D4): qué falta en Postcontractual y quién lo hace. */}
+      {!expediente.cerrado && expediente.etapaActual === "POSTCONTRACTUAL" && aplicaInformeDelMes(expediente) && (
+        <section className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+          <h2 className="text-sm font-semibold text-stone-900">Cierre del contrato de prestación de servicios</h2>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-stone-600">
+            <li>
+              {liquidacion.fase === "no-requiere"
+                ? "No requiere liquidación: el contrato terminó en su plazo (Manual A-BS-MA01, cap. 10). El acta de liquidación (A-BS-FO135) queda opcional."
+                : "Este contrato debe liquidarse (A-BS-FO135): vea los plazos arriba."}
+            </li>
+            <li>Evaluación del proveedor (A-BS-FO133): al cargarla, GECON pide la firma del supervisor y la del contratista.</li>
+            <li>
+              Acta de cierre del expediente (A-BS-FO134): la prepara Contratación y, al cargarla, GECON pide la firma del Jefe de Contratación. El expediente no se
+              cierra mientras SECOP II muestre garantías vigentes.
+            </li>
+          </ul>
+          {(() => {
+            const vigentes = garantiasVigentes(expediente.secop?.garantias, hoy);
+            return vigentes.length > 0 ? (
+              <ul className="mt-2 space-y-0.5 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                {vigentes.map((g) => (
+                  <li key={g}>{g.charAt(0).toUpperCase() + g.slice(1)}.</li>
+                ))}
+              </ul>
+            ) : null;
+          })()}
         </section>
       )}
 
