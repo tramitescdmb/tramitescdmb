@@ -5,6 +5,9 @@ import { ESTADOS_ACTIVOS } from "@/lib/correspondencia-panel";
 import { estadoTerminoPaso, objetivoDeInstancia, SELECT_OBJETIVO_FLUJO } from "@/lib/flujos";
 import { responsablesDelPaso, usuariosConRolGecon } from "@/lib/flujos-responsables";
 import { expedientesSinEnlaceSecop } from "@/lib/gecon-secop-enlace";
+import { mesesDelContrato, resumenParaCierre } from "@/lib/gecon-cierre-cps";
+import { unidadesGestorasDe } from "@/lib/gecon-informe-mes-avisos";
+import { CAUSAL_CPS } from "@/lib/gecon-orden-fo80";
 import { CODIGOS_FORMATO_POR_PERIODOS, calcularPeriodosInforme, etiquetaRangoPeriodo, periodosPorRadicar } from "@/lib/periodos-informe";
 import { hoyColombia } from "@/lib/contratacion-panel";
 import { obtenerPermisosUsuario, puedeDistribuir } from "@/lib/permisos";
@@ -222,6 +225,59 @@ async function alertasSecopSinEnlace(bandeja: Bandeja, { ahora }: Contexto) {
   }
 }
 
+/** Días hacia atrás que mira el aviso de plazo vencido: no avisa de contratos vencidos hace tiempo al activarlo. */
+const PLAZO_VENCIDO_DIAS = 30;
+
+/**
+ * Decisión del usuario (9-dic-2026, D6): al día siguiente de vencer el plazo de un CD-CPS que sigue en Contractual, un
+ * aviso (una sola vez) al supervisor, a la Unidad Gestora y al Jefe de Contratación con lo que falta para pasar a
+ * Postcontractual. Corre después de la sincronización diaria con SECOP II, que trae los pagos.
+ */
+async function alertasPlazoVencido(bandeja: Bandeja) {
+  const hoy = hoyColombia();
+  const contratos = await db.expedienteContractual.findMany({
+    where: {
+      eliminado: false,
+      cerrado: false,
+      etapaActual: "CONTRACTUAL",
+      modalidadSeleccion: "CONTRATACION_DIRECTA",
+      causalContratacionDirecta: CAUSAL_CPS,
+      fechaInicio: { not: null },
+      fechaFinEstimada: { lt: hoy, gte: new Date(hoy.getTime() - PLAZO_VENCIDO_DIAS * DIA) },
+    },
+    take: 500,
+    select: {
+      id: true,
+      numero: true,
+      numeroContrato: true,
+      fechaInicio: true,
+      fechaFinEstimada: true,
+      idContratoSecop: true,
+      dependenciaSolicitanteId: true,
+      contratista: { select: { nombreORazonSocial: true } },
+      supervisores: { select: { usuarioId: true } },
+      informesMensuales: { select: { periodo: true, estado: true, pagoConfirmadoEn: true } },
+    },
+  });
+  if (contratos.length === 0) return;
+  const jefes = await usuariosConRolGecon("GECON:JEFE_CONTRATACION");
+  for (const e of contratos) {
+    const fin = e.fechaFinEstimada!;
+    const resumen = resumenParaCierre(mesesDelContrato(e, e.informesMensuales), Boolean(e.idContratoSecop));
+    // La fecha de terminación es un día (guardado a medianoche UTC): se muestra sin zona horaria.
+    const vence = fin.toLocaleDateString("es-CO", { timeZone: "UTC", day: "numeric", month: "short" });
+    bandeja.agregar([...e.supervisores.map((s) => s.usuarioId), ...(await unidadesGestorasDe(e.dependenciaSolicitanteId)), ...jefes], {
+      evento: "PLAZO_VENCIDO",
+      modulo: "GECON",
+      clave: `plazo-vencido:${e.id}:${iso(fin)}`,
+      grupo: "Contratos con el plazo vencido",
+      texto: `${e.numeroContrato ? `Contrato ${e.numeroContrato}` : e.numero} — plazo vencido el ${vence}: ${resumen}${e.contratista ? ` · ${e.contratista.nombreORazonSocial}` : ""}`,
+      ruta: `/contratacion/expedientes/${e.id}`,
+      urgente: false,
+    });
+  }
+}
+
 async function alertasInformes(bandeja: Bandeja) {
   const hoy = hoyColombia();
   const contratos = await db.expedienteContractual.findMany({
@@ -391,6 +447,7 @@ export const FUENTES_ALERTAS: Partial<Record<EventoAviso, (b: Bandeja, ctx: Cont
   FLUJO_POR_VENCER: alertasFlujos,
   INFORME_ATRASADO: alertasInformes,
   SECOP_SIN_ENLACE: alertasSecopSinEnlace,
+  PLAZO_VENCIDO: alertasPlazoVencido,
   FIRMA_SIN_ATENDER: alertasFirmas,
 };
 
@@ -422,7 +479,7 @@ export async function registrarLote(correo: string, alertas: Alerta[], asunto: s
 /** Fuentes de cada resumen: el del SIC no consulta GECON; el de GECON solo trae lo de GECON. */
 const FUENTES_POR_AMBITO: Record<AmbitoAlertas, readonly EventoAviso[]> = {
   SIC: ["PQRSD_POR_VENCER", "MEMORANDO_POR_VENCER", "FLUJO_POR_VENCER", "FIRMA_SIN_ATENDER"],
-  GECON: ["INFORME_ATRASADO", "FLUJO_POR_VENCER", "SECOP_SIN_ENLACE", "FIRMA_SIN_ATENDER"],
+  GECON: ["INFORME_ATRASADO", "FLUJO_POR_VENCER", "SECOP_SIN_ENLACE", "PLAZO_VENCIDO", "FIRMA_SIN_ATENDER"],
 };
 
 export const esDelAmbito = (ambito: AmbitoAlertas, modulo: string) => (ambito === "GECON") === (modulo === "GECON");

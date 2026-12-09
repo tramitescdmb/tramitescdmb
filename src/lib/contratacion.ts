@@ -21,6 +21,7 @@ import { asignarRolBase } from "@/lib/perfiles";
 import { generarConsecutivo, formatearRadicado } from "@/lib/radicado";
 import { parsePorPagina } from "@/lib/vista-lista";
 import { calcularPeriodosInforme, esRequisitoPorPeriodos, nombreDocumentoPeriodo } from "@/lib/periodos-informe";
+import { FALTA_PAGO_SECOP, faltantesDeLosMeses, MENSAJE_SIN_PAGOS_SECOP, mesesParaCierre } from "@/lib/gecon-cierre-cps";
 import {
   camposFaltantes,
   leerDatosPersona,
@@ -965,7 +966,7 @@ export async function devolverDocumentoContrato(
 
 export class FaltanRequisitosError extends Error {
   constructor(public readonly faltantes: string[]) {
-    super(`Hay ${faltantes.length} documento(s) obligatorio(s) pendiente(s) en esta etapa: ${faltantes.join("; ")}`);
+    super(`Hay ${faltantes.length} pendiente(s) para cerrar esta etapa: ${faltantes.join("; ")}`);
     this.name = "FaltanRequisitosError";
   }
 }
@@ -1011,6 +1012,20 @@ export async function aprobarEtapaContratacion(
       }
     }
   }
+  // CD-CPS (decisión D5 del usuario, 9-dic-2026): Contractual se cierra con todos los meses aprobados por el Subdirector y
+  // pagados en SECOP II. Los documentos mensuales ya los exige el informe de cada mes: no se revisan uno por uno.
+  const pagoMensual = expediente.etapaActual === "CONTRACTUAL" && aplicaInformeDelMes(expediente);
+  let faltanMeses: string[] = [];
+  let enlazadoSecop = true;
+  if (pagoMensual) {
+    enlazadoSecop = await tieneEnlaceSecop(expedienteId);
+    faltanMeses = faltantesDeLosMeses(await mesesParaCierre(expedienteId), enlazadoSecop);
+    // Último intento de ver los pagos: consulta SECOP II al momento.
+    if (enlazadoSecop && faltanMeses.some((f) => f.endsWith(FALTA_PAGO_SECOP))) {
+      await sincronizarExpedienteSecop(expedienteId, usuarioId).catch(() => null);
+      faltanMeses = faltantesDeLosMeses(await mesesParaCierre(expedienteId), enlazadoSecop);
+    }
+  }
   if (ETAPAS_ORDEN.indexOf(expediente.etapaActual) === ETAPAS_ORDEN.length - 1) {
     if (!expediente.subserieId) throw new Error("Asigne la clasificación TRD (pestaña Administración) antes de cerrar el expediente.");
     const pendientes = await firmasPendientesContrato(expedienteId);
@@ -1040,15 +1055,24 @@ export async function aprobarEtapaContratacion(
     },
   });
   {
-    const requisitos = await obtenerRequisitosDeEtapa(
-      expediente.modalidadSeleccion,
-      expediente.etapaActual,
-      expediente.tipoContrato,
-      expediente.terminadoAnticipadamente,
-      expediente.causalContratacionDirecta
-    );
-    const faltantes = requisitosObligatoriosFaltantes(cruzarChecklist(requisitos, documentosEtapa));
+    const requisitos = (
+      await obtenerRequisitosDeEtapa(
+        expediente.modalidadSeleccion,
+        expediente.etapaActual,
+        expediente.tipoContrato,
+        expediente.terminadoAnticipadamente,
+        expediente.causalContratacionDirecta
+      )
+    ).filter((r) => !(pagoMensual && esRequisitoPorPeriodos(r)));
+    const faltantes = [...faltanMeses, ...requisitosObligatoriosFaltantes(cruzarChecklist(requisitos, documentosEtapa))];
     if (faltantes.length > 0) throw new FaltanRequisitosError(faltantes);
+  }
+  // Sin enlace con SECOP II no se ven los pagos: el Jefe de Contratación pasa a Postcontractual con un motivo (D5).
+  let motivoSinPagos: string | null = null;
+  if (pagoMensual && !enlazadoSecop) {
+    const motivo = opciones.motivoSinEnlaceSecop?.trim() ?? "";
+    if (motivo.length < MOTIVO_MINIMO_SIN_ENLACE) throw new SinEnlaceSecopError(MENSAJE_SIN_PAGOS_SECOP);
+    motivoSinPagos = motivo;
   }
 
   const idsParaAprobar = documentosEtapa
@@ -1101,6 +1125,14 @@ export async function aprobarEtapaContratacion(
     `Se aprobó el paso de ${ETIQUETA_ETAPA[expediente.etapaActual]} a ${ETIQUETA_ETAPA[siguiente]}.`,
     usuarioId
   );
+  if (motivoSinPagos) {
+    await registrarEventoContratacion(
+      expedienteId,
+      "ETAPA_SIN_PAGOS_SECOP",
+      `Se cerró Contractual sin verificar en SECOP II los pagos de los meses (el contrato no está enlazado). Motivo: ${motivoSinPagos}.`,
+      usuarioId
+    );
+  }
   if (motivoSinEnlace) {
     await registrarEventoContratacion(
       expedienteId,

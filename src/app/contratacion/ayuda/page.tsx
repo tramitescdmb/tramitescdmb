@@ -213,6 +213,14 @@ export default async function ContratacionAyudaPage() {
           los días que faltan, y el inicio la lista en los pendientes hasta que se cargue el acta (A-BS-FO135). El acta de recibo
           definitivo y pago final es la A-BS-FO126, salvo en obra, que usa la A-BS-FO129.
         </p>
+        <p>
+          <strong>Paso a Postcontractual en prestación de servicios (CD-CPS).</strong> El Jefe de Contratación cierra Contractual cuando
+          todos los meses del contrato tienen el pago aprobado por el Subdirector y SECOP II los muestra pagados (antes de revisar,
+          GECON consulta SECOP II al momento). Los documentos de cada mes ya los exige su informe, así que no se revisan uno por uno. Si
+          el contrato no está enlazado con SECOP II, GECON no puede ver los pagos y pide un motivo, que queda en el historial. Al día
+          siguiente de vencer el plazo, GECON avisa una vez al supervisor, a la Unidad Gestora y al Jefe de Contratación con lo que
+          falta (aviso «Contrato con el plazo vencido» de la matriz de correos).
+        </p>
       </Seccion>
 
       <Seccion n={4} id="checklist" icono={FileCheck2} titulo="Checklist de documentos">
