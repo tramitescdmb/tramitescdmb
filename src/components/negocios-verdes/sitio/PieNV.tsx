@@ -38,8 +38,6 @@ export function PieNV({ logoUrl, sellos }: { logoUrl: string; sellos: { url: str
             <img src={logoUrl} alt="CDMB" className="h-[30px] w-auto" />
             <p className="mt-3.5 font-semibold text-nv-texto">CDMB — Corporación Autónoma Regional para la Defensa de la Meseta de Bucaramanga</p>
             <p className="mt-1.5 text-[13px] text-nv-texto2">Ventanilla de Negocios Verdes · Directorio de negocios verdes en los 13 municipios de la jurisdicción CDMB.</p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/negocios-verdes/iconografia/logo_feria_nv_diagonal.png" alt="Feria Regional de Negocios Verdes" className="mt-2.5 h-6 w-auto" />
           </div>
           <div>
             <p className="text-[13px] font-bold text-nv-oscuro">Contacto CDMB</p>

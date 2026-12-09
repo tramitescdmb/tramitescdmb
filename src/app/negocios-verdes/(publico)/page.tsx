@@ -4,7 +4,7 @@ import { ArrowRight, BadgeCheck, Leaf, MapPin, Network, Shapes, Store, Tag, Work
 import { MUNICIPIOS_NV } from "@/lib/negocios-verdes";
 import { configuracionPublicaNV, listarNegociosPublicos, taxonomiaPublicaNV } from "@/lib/negocios-verdes-data";
 import { TarjetaNegocio } from "@/components/negocios-verdes/TarjetaNegocio";
-import { BuscadorInicioNV, CarruselNV, FiltrosInicioNV, type DiapositivaNV } from "@/components/negocios-verdes/sitio/InicioNV";
+import { CarruselNV, type DiapositivaNV } from "@/components/negocios-verdes/sitio/InicioNV";
 
 export const dynamic = "force-dynamic";
 
@@ -67,10 +67,9 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
   return (
     <div>
       <CarruselNV diapositivas={diapositivas} />
-      <BuscadorInicioNV sugerencias={todos.map((n) => n.nombre)} />
 
       {destacados.length > 0 && (
-        <section className="px-5 pb-2 pt-5">
+        <section className="px-5 pb-2 pt-7">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-[22px] font-semibold">Negocios destacados</h2>
             <Link prefetch={false} href="/negocios-verdes/buscar" className="text-sm font-semibold text-nv-vivo hover:underline">
@@ -86,8 +85,6 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
           </ul>
         </section>
       )}
-
-      <FiltrosInicioNV categorias={categorias} />
 
       <div className="mt-2">
         <Onda fondo="#faf8f3" onda="#85c800" />
@@ -132,8 +129,6 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
         <Link prefetch={false} href="/negocios-verdes/nosotros" className="mt-7 inline-flex items-center gap-2 rounded-[8px] bg-nv-acento px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-nv-acento-oscuro">
           <ArrowRight className="h-[18px] w-[18px]" aria-hidden /> Conocer más
         </Link>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/negocios-verdes/iconografia/logo_feria_nv.png" alt="Feria Regional de Negocios Verdes" className="mx-auto mt-7 h-12 w-auto" />
       </section>
     </div>
   );
