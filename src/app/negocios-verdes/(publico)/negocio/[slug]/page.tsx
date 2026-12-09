@@ -248,7 +248,7 @@ export default async function FichaNegocioVerde({ params }: Props) {
                 <Navigation className="h-[18px] w-[18px]" aria-hidden /> Cómo llegar
               </a>
               <Link prefetch={false} href={`/negocios-verdes/geovisor?negocio=${encodeURIComponent(n.slug)}`} className={botonBorde}>
-                <MapaIcono className="h-[18px] w-[18px]" aria-hidden /> Ver en el geovisor
+                <MapaIcono className="h-[18px] w-[18px]" aria-hidden /> Ver en el Visor de Negocios Verdes
               </Link>
             </div>
           </section>

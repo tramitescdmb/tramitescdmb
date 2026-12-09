@@ -1246,9 +1246,10 @@ export const GUIAS: Guia[] = [
       "editar un negocio verde",
       "categorías de negocios verdes",
       "apariencia del sitio de negocios verdes",
+      "visor de negocios verdes",
       "geovisor de negocios verdes",
     ],
-    claves: ["negocios verdes", "negocio", "categoria", "subcategoria", "apariencia", "geovisor", "personas"],
+    claves: ["negocios verdes", "negocio", "categoria", "subcategoria", "apariencia", "visor", "geovisor", "personas"],
     respuesta:
       "El panel de Negocios Verdes administra los negocios (datos, fotos, productos y puntajes), las personas, las categorías y subcategorías y la apariencia del sitio público.",
     pasos: [
