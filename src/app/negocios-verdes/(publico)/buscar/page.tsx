@@ -40,10 +40,29 @@ export default async function BuscarNV({ searchParams }: Props) {
   const [todos, categorias, catalogoTipos] = await Promise.all([listarNegociosPublicos(), taxonomiaPublicaNV(), categoriasBusquedaPublicasNV()]);
   const resultado = filtrarNegociosNV(todos, filtro);
   const pag = paginar(resultado, Number(sp.pagina) || 1, POR_PAGINA_BUSCAR);
-  // Categorías de fácil búsqueda con cuántos negocios publicados tiene cada una (las vacías no se ofrecen).
+  // Cada lista cuenta con los demás filtros elegidos (sin el suyo): la cifra de cada opción es lo que
+  // se obtiene al elegirla, y las que darían 0 no se ofrecen (salvo la elegida).
+  const sin = (cambio: Partial<FiltroNV>) => filtrarNegociosNV(todos, { ...filtro, ...cambio });
+  const sinTipo = sin({ tipo: undefined });
   const cuenta = new Map<string, number>();
-  for (const n of todos) for (const c of n.categoriasBusqueda) cuenta.set(c.slug, (cuenta.get(c.slug) ?? 0) + 1);
+  for (const n of sinTipo) for (const c of n.categoriasBusqueda) cuenta.set(c.slug, (cuenta.get(c.slug) ?? 0) + 1);
   const tipos = catalogoTipos.map((t) => ({ ...t, cuenta: cuenta.get(t.slug) ?? 0 })).filter((t) => t.cuenta > 0 || t.slug === filtro.tipo);
+  const porMunicipio = new Map<string, number>();
+  for (const n of sin({ municipio: undefined })) porMunicipio.set(n.municipio, (porMunicipio.get(n.municipio) ?? 0) + 1);
+  const municipios = MUNICIPIOS_NV.filter((m) => (porMunicipio.get(m) ?? 0) > 0 || m === filtro.municipio);
+  const sinRec = sin({ reconocimiento: undefined });
+  const rec = {
+    emprendimiento: sinRec.filter((n) => n.emprendimientoVerde).length,
+    avalado: sinRec.filter((n) => n.avalado).length,
+    sello: sinRec.filter((n) => n.selloMarca).length,
+  };
+  const reconocimientos = (
+    [
+      ["emprendimiento", "🌱 Emprendimiento Verde"],
+      ["avalado", "✅ Negocio Verde Avalado"],
+      ["sello", "🎖️ Sello Marca"],
+    ] as const
+  ).filter(([v]) => rec[v] > 0 || filtro.reconocimiento === v);
   // La clasificación oficial ya no se ofrece aquí, pero los enlaces que la traen (ficha, inicio) siguen filtrando.
   const cat = categorias.find((c) => c.slug === filtro.categoria);
   const sub = cat?.subcategorias.find((s) => s.slug === filtro.subcategoria);
@@ -54,6 +73,16 @@ export default async function BuscarNV({ searchParams }: Props) {
     filtro.actividad && { clave: "actividad", nombre: act?.nombre ?? filtro.actividad, quitar: { actividad: undefined } as Partial<FiltroNV> },
   ].filter((o): o is { clave: string; nombre: string; quitar: Partial<FiltroNV> } => Boolean(o));
   const hayFiltro = Object.values(filtro).some(Boolean);
+  const nombreRec = { emprendimiento: "Emprendimiento Verde", avalado: "Negocio Verde Avalado", sello: "Sello Marca" } as Record<string, string>;
+  const tipoElegido = catalogoTipos.find((t) => t.slug === filtro.tipo);
+  // Filtros activos, en el orden en que se leen en la franja; cada uno se quita con su «x».
+  const activos = [
+    filtro.q && { clave: "q", rotulo: "Texto", nombre: `«${filtro.q}»`, quitar: { q: undefined } as Partial<FiltroNV> },
+    filtro.municipio && { clave: "municipio", rotulo: "Municipio", nombre: filtro.municipio, quitar: { municipio: undefined } as Partial<FiltroNV> },
+    filtro.tipo && { clave: "tipo", rotulo: "Categoría", nombre: tipoElegido?.nombre ?? filtro.tipo, quitar: { tipo: undefined } as Partial<FiltroNV> },
+    filtro.reconocimiento && { clave: "reconocimiento", rotulo: "Reconocimiento", nombre: nombreRec[filtro.reconocimiento] ?? filtro.reconocimiento, quitar: { reconocimiento: undefined } as Partial<FiltroNV> },
+    ...oficial.map((o) => ({ ...o, rotulo: "Clasificación oficial" })),
+  ].filter((o): o is { clave: string; rotulo: string; nombre: string; quitar: Partial<FiltroNV> } => Boolean(o));
   const puntos = resultado.map(aPuntoMapa).filter((p): p is PuntoMapaNV => p !== null);
 
   return (
@@ -76,7 +105,7 @@ export default async function BuscarNV({ searchParams }: Props) {
                 />
               </span>
             </label>
-            <FiltroSelectNV nombre="municipio" etiqueta="Municipio" valor={filtro.municipio} opciones={[{ valor: "", texto: "Todos los municipios" }, ...MUNICIPIOS_NV.map((m) => ({ valor: m, texto: m }))]} />
+            <FiltroSelectNV nombre="municipio" etiqueta="Municipio" valor={filtro.municipio} opciones={[{ valor: "", texto: "Todos los municipios" }, ...municipios.map((m) => ({ valor: m, texto: `${m} (${porMunicipio.get(m) ?? 0})` }))]} />
             <FiltroSelectNV
               nombre="tipo"
               etiqueta="Categoría"
@@ -87,12 +116,7 @@ export default async function BuscarNV({ searchParams }: Props) {
               nombre="reconocimiento"
               etiqueta="Reconocimiento"
               valor={filtro.reconocimiento}
-              opciones={[
-                { valor: "", texto: "Todos los reconocimientos" },
-                { valor: "emprendimiento", texto: "🌱 Emprendimiento Verde" },
-                { valor: "avalado", texto: "✅ Negocio Verde Avalado" },
-                { valor: "sello", texto: "🎖️ Sello Marca" },
-              ]}
+              opciones={[{ valor: "", texto: "Todos los reconocimientos" }, ...reconocimientos.map(([v, t]) => ({ valor: v, texto: `${t} (${rec[v]})` }))]}
             />
             <div className="flex gap-2">
               <button type="submit" className="h-11 rounded-[10px] bg-nv-vivo px-5 text-sm font-semibold text-white hover:opacity-90">
@@ -106,17 +130,18 @@ export default async function BuscarNV({ searchParams }: Props) {
             </div>
           </FormFiltrosNV>
 
-          {oficial.length > 0 && (
+          {activos.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
-              <span className="text-nv-texto2">Filtrando también por la clasificación oficial:</span>
-              {oficial.map((o) => (
-                <Link key={o.clave} prefetch={false} scroll={false} href={enlace(filtro, o.quitar)} className="inline-flex items-center gap-1 rounded-full bg-nv-claro px-3 py-1 font-medium text-nv-oscuro hover:bg-[#cfe6da]" title="Quitar este filtro">
-                  {o.nombre} <X className="h-3.5 w-3.5" aria-hidden />
+              <span className="font-semibold text-nv-oscuro">
+                {resultado.length} {resultado.length === 1 ? "negocio" : "negocios"} con:
+              </span>
+              {activos.map((o) => (
+                <Link key={o.clave} prefetch={false} href={enlace(filtro, o.quitar)} className="inline-flex items-center gap-1 rounded-full bg-nv-claro px-3 py-1 font-medium text-nv-oscuro hover:bg-[#cfe6da]" title="Quitar este filtro">
+                  <span className="text-nv-texto2">{o.rotulo}:</span> {o.nombre} <X className="h-3.5 w-3.5" aria-hidden />
                 </Link>
               ))}
             </div>
           )}
-
         </div>
       </div>
 

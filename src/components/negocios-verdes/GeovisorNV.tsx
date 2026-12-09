@@ -285,11 +285,22 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
   const perimetro = esZona ? distanciaLinea + distanciaM(vertices[vertices.length - 1]!, vertices[0]!) : 0;
   const enZona = useMemo(() => (esZona ? visibles.filter((p) => puntoEnPoligono([p.lat, p.lng], vertices)) : []), [esZona, visibles, vertices]);
 
+  // Cada lista cuenta con los demás filtros aplicados (sin el suyo propio), para que la cifra de
+  // cada opción sea la que se obtendría al elegirla.
+  const sinMunicipio = useMemo(() => filtrarPuntos(puntos, { ...filtro, municipio: "" }), [puntos, filtro]);
+  const sinTipo = useMemo(() => filtrarPuntos(puntos, { ...filtro, tipo: "" }), [puntos, filtro]);
+  const sinCategoria = useMemo(() => filtrarPuntos(puntos, { ...filtro, categoria: "" }), [puntos, filtro]);
   const porMunicipio = useMemo(() => {
     const c = new Map<string, number>();
-    for (const p of visibles) c.set(p.municipio, (c.get(p.municipio) ?? 0) + 1);
-    return MUNICIPIOS_NV.map((m) => [m, c.get(m) ?? 0] as const).sort((a, b) => b[1] - a[1]);
-  }, [visibles]);
+    for (const p of sinMunicipio) c.set(p.municipio, (c.get(p.municipio) ?? 0) + 1);
+    return MUNICIPIOS_NV.map((m) => [m, c.get(m) ?? 0] as const)
+      .filter(([m, n]) => n > 0 || filtro.municipio === m)
+      .sort((a, b) => b[1] - a[1]);
+  }, [sinMunicipio, filtro.municipio]);
+  const tiposConCuenta = useMemo(
+    () => tipos.map((t) => ({ ...t, n: sinTipo.filter((p) => p.tipos.includes(t.slug)).length })).filter((t) => t.n > 0 || filtro.tipo === t.slug),
+    [tipos, sinTipo, filtro.tipo]
+  );
   const porCategoria = useMemo(() => {
     const c = new Map<string, number>();
     const nombres = new Map(tipos.map((t) => [t.slug, t.nombre]));
@@ -494,13 +505,13 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                   ))}
                 </ul>
 
-                {tipos.length > 0 && (
+                {tiposConCuenta.length > 0 && (
                   <>
                     <div className="mt-3 border-t border-nv-borde" />
                     <Rotulo>Por categoría</Rotulo>
                     <ul className="max-h-64 overflow-y-auto pr-1">
-                      {tipos.map((t) => {
-                        const n = visibles.filter((p) => p.tipos.includes(t.slug)).length;
+                      {tiposConCuenta.map((t) => {
+                        const n = t.n;
                         const sel = filtro.tipo === t.slug;
                         return (
                           <li key={t.slug}>
@@ -520,7 +531,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                 <Rotulo>Por clasificación oficial</Rotulo>
                 <ul>
                   {categorias.map((c) => {
-                    const n = visibles.filter((p) => p.categorias.includes(c.slug)).length;
+                    const n = sinCategoria.filter((p) => p.categorias.includes(c.slug)).length;
                     const sel = filtro.categoria === c.slug;
                     return (
                       <li key={c.slug}>
