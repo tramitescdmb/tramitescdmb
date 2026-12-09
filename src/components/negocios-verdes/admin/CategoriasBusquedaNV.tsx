@@ -54,7 +54,7 @@ export function CategoriasBusquedaNV({ datos }: { datos: CategoriasBusquedaAdmin
       <div>
         <h2 className="text-[26px] font-normal">Categorías de búsqueda</h2>
         <p className="mt-1 max-w-[900px] text-[13px] text-nv-texto2">
-          Son las categorías sencillas con las que la ciudadanía busca en el Buscador y en el Visor (Café, Miel, Turismo…). Van aparte de la clasificación oficial (categoría, subcategoría y actividad productiva del Plan Nacional), que se sigue guardando en cada negocio. Un negocio puede tener varias. Solo se muestran en el sitio las activas que tengan al menos un negocio publicado.
+          Son las categorías sencillas del Buscador y del Visor (Café, Miel, Turismo…). Van aparte de la clasificación oficial (categoría, subcategoría y actividad productiva del Plan Nacional), que se sigue guardando en cada negocio. Un negocio puede tener varias. Solo se muestran en el sitio las activas que tengan al menos un negocio publicado.
         </p>
       </div>
       {error && <p className="rounded-[8px] bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}

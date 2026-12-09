@@ -290,7 +290,7 @@ export function FormNegocioNV({
         </div>
       </Seccion>
 
-      <Seccion titulo="Categorías de búsqueda (las que usa la ciudadanía)">
+      <Seccion titulo="Categorías de búsqueda">
         <p className="mb-2 text-[13px] text-nv-texto2">Con estas se busca en el Buscador y en el Visor. Marque una o varias. Se administran en «Categorías de búsqueda».</p>
         <div className="flex flex-wrap gap-2 text-sm">
           {catalogos.categoriasBusqueda

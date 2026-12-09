@@ -256,7 +256,7 @@ export function TableroNV({ filas, puedeCrear }: { filas: FilaTableroNV[]; puede
       <Tarjeta>{t.porMunicipio.length ? <Barras datos={t.porMunicipio} /> : <p className="py-10 text-center text-sm text-nv-texto2">No hay datos con esta vista.</p>}</Tarjeta>
 
       <Titulo>Negocios por categoría de búsqueda</Titulo>
-      <p className="-mt-1 mb-2 text-[11.5px] text-nv-texto2">Las categorías que usa la ciudadanía en el Buscador. Un negocio con varias categorías cuenta en cada una.</p>
+      <p className="-mt-1 mb-2 text-[11.5px] text-nv-texto2">Un negocio con varias categorías cuenta en cada una.</p>
       <Tarjeta>{t.porTipo.length ? <BarrasHorizontales datos={t.porTipo} /> : <p className="py-10 text-center text-sm text-nv-texto2">No hay datos con esta vista.</p>}</Tarjeta>
 
       <div className="grid gap-4 lg:grid-cols-2">
