@@ -5,7 +5,7 @@ import { BUCKET_NEGOCIOS_VERDES, urlImagenNV } from "@/lib/negocios-verdes";
 import { ETIQUETA_CACHE_NV } from "@/lib/negocios-verdes-data";
 import type { NegocioValidado, ValorFicha } from "@/lib/negocios-verdes-ficha";
 import { problemaCorreo, verificarUbicacion } from "@/lib/negocios-verdes-verificacion";
-import { asegurarCatalogoBusquedaNV } from "@/lib/negocios-verdes-categorias-busqueda-admin";
+import { asegurarCatalogoBusquedaNV, asegurarCategoriaNegocioNV } from "@/lib/negocios-verdes-categorias-busqueda-admin";
 
 export function refrescarSitioNV() {
   revalidateTag(ETIQUETA_CACHE_NV, { expire: 0 });
@@ -150,6 +150,8 @@ export async function guardarNegocioNV(id: string | null, d: NegocioValidado, fi
     }
     return n;
   });
+  // Todo negocio queda con al menos una categoría de búsqueda (si se dejó sin ninguna, se propone una).
+  await asegurarCategoriaNegocioNV([negocio.id]);
   // Imágenes que se quitaron: se borran del NAS (después de confirmar la transacción).
   const usadas = new Set([d.fotoPortadaRuta, ...d.fotos, ...d.productos.map((p) => p.fotoRuta)].filter(Boolean));
   const quitadas = [...anteriores].filter((r) => !usadas.has(r));
@@ -236,6 +238,7 @@ export async function catalogoCsvNV() {
 export async function aplicarImportacionNV(filas: { id: string | null; slug: string | null; datos: NegocioValidado }[], usuarioId: string) {
   let creados = 0;
   let actualizados = 0;
+  const tocados: string[] = [];
   await db.$transaction(
     async (tx) => {
       for (const { id, datos: d } of filas) {
@@ -267,6 +270,7 @@ export async function aplicarImportacionNV(filas: { id: string | null; slug: str
           : await tx.nvNegocio.create({ data: { ...publicos, slug: d.slug, activo: false, creadoPorId: usuarioId } });
         if (existente) actualizados++;
         else creados++;
+        tocados.push(n.id);
         await tx.nvNegocioCategoria.deleteMany({ where: { negocioId: n.id } });
         await tx.nvNegocioSubcategoria.deleteMany({ where: { negocioId: n.id } });
         await tx.nvNegocioActividad.deleteMany({ where: { negocioId: n.id } });
@@ -281,6 +285,7 @@ export async function aplicarImportacionNV(filas: { id: string | null; slug: str
     },
     { timeout: 120_000 }
   );
+  await asegurarCategoriaNegocioNV(tocados);
   refrescarSitioNV();
   return { creados, actualizados };
 }

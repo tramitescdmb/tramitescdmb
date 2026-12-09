@@ -67,7 +67,7 @@ Cada negocio tiene dos clasificaciones independientes y editables en su ficha:
 
 El catálogo se crea solo la primera vez que alguna página lo pide (tabla vacía) y en ese momento clasifica
 los negocios sin categoría: primero por el producto principal, luego por el nombre y por último por la
-actividad productiva oficial. Lo que no se reconoce queda «Sin categoría de búsqueda» para asignarlo a mano.
+actividad productiva oficial. Lo que no encaja queda en «Otros negocios verdes» (categoría agregada junto con Educación y consultoría ambiental, Ganadería y porcicultura, Piscicultura, Tratamiento de aguas y Residuos orgánicos), así que todo negocio tiene al menos una; al guardar un negocio sin ninguna se le asigna la propuesta. Para ocultar «Otros», desactivarla (si se elimina, se vuelve a crear).
 Los botones «Clasificar los que no tienen categoría» y «Volver a clasificar todos» repiten la clasificación.
 
 ## Sitio público: páginas

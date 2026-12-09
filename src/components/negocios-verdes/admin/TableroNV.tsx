@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronDown, Hourglass, ImageOff, Map as MapaIcono, Plus, Shapes, Check, Tags } from "lucide-react";
+import { CheckCircle2, ChevronDown, Hourglass, ImageOff, Map as MapaIcono, Plus, Shapes, Check, Tags, MapPinOff } from "lucide-react";
 import { ESTADOS_CDMB, calcularTablero, combinacionesReconocimientos, puntajesDelAnio, type FilaTableroNV, type VistaTablero } from "@/lib/negocios-verdes-tablero";
 import { claseChipNV } from "@/components/negocios-verdes/TarjetaNegocio";
 
@@ -246,6 +246,7 @@ export function TableroNV({ filas, puedeCrear }: { filas: FilaTableroNV[]; puede
         <Kpi icono={CheckCircle2} valor={t.publicados} texto="Publicados en el sitio" color="#038f67" />
         <Kpi icono={Hourglass} valor={t.faltanPublicar} texto="CDMB los marca ACTIVO, faltan publicar" color="#cc6b1c" />
         <Kpi icono={ImageOff} valor={t.sinFoto} texto="Sin foto de portada" color="#c0392b" />
+        <Kpi icono={MapPinOff} valor={t.publicadosSinMapa} texto="Publicados sin coordenadas (no salen en el Visor)" color="#cc6b1c" />
         <Kpi icono={Shapes} valor={t.sinClasificar} texto="Sin categoría oficial clasificada" color="#c0392b" />
         <Kpi icono={Tags} valor={t.sinTipo} texto="Sin categoría de búsqueda" color="#c0392b" />
         <Kpi icono={Tags} valor={t.porTipo.filter(([n]) => n !== "Sin categoría de búsqueda").length} texto="Categorías de búsqueda en uso" color="#2a6f97" />

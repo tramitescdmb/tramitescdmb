@@ -1,6 +1,6 @@
 /** Panel de Negocios Verdes: catálogo de categorías de fácil búsqueda y clasificación automática. */
 import { db } from "@/lib/db";
-import { CATEGORIAS_BUSQUEDA_NV, clasificarNegocioNV } from "@/lib/negocios-verdes-categorias-busqueda";
+import { CATEGORIAS_BUSQUEDA_NV, SLUG_OTROS_NV, clasificarNegocioNV, type CategoriaBusquedaCatalogo } from "@/lib/negocios-verdes-categorias-busqueda";
 
 /**
  * Carga las categorías del Excel la primera vez (tabla vacía) y en ese momento clasifica los negocios
@@ -18,22 +18,41 @@ export async function asegurarCatalogoBusquedaNV(): Promise<number> {
   return cargaEnCurso;
 }
 
+const aFila = (c: CategoriaBusquedaCatalogo, orden: number) => ({
+  nombre: c.nombre,
+  slug: c.slug,
+  icono: c.icono,
+  categoriaOficial: c.categoriaOficial || null,
+  subcategoriaOficial: c.subcategoriaOficial || null,
+  actividadOficial: c.actividadOficial || null,
+  orden,
+});
+
 async function cargarCatalogo(): Promise<number> {
-  if ((await db.nvCategoriaBusqueda.count()) > 0) return 0;
-  const r = await db.nvCategoriaBusqueda.createMany({
-    data: CATEGORIAS_BUSQUEDA_NV.map((c, i) => ({
-      nombre: c.nombre,
-      slug: c.slug,
-      icono: c.icono,
-      categoriaOficial: c.categoriaOficial,
-      subcategoriaOficial: c.subcategoriaOficial,
-      actividadOficial: c.actividadOficial,
-      orden: (i + 1) * 10,
-    })),
-    skipDuplicates: true,
-  });
-  if (r.count > 0) await clasificar(false);
-  return r.count;
+  const existentes = await db.nvCategoriaBusqueda.findMany({ select: { slug: true, orden: true } });
+  let creadas = 0;
+  if (existentes.length === 0) {
+    creadas = (await db.nvCategoriaBusqueda.createMany({ data: CATEGORIAS_BUSQUEDA_NV.map((c, i) => aFila(c, (i + 1) * 10)), skipDuplicates: true })).count;
+  } else if (!existentes.some((e) => e.slug === SLUG_OTROS_NV)) {
+    // Catálogo cargado antes de que existiera «Otros negocios verdes»: se agregan solo las categorías
+    // que faltan (las del Excel que el panel haya eliminado no se vuelven a crear, porque ya hubo carga
+    // inicial; aquí solo faltan las agregadas después). Para ocultar «Otros», desactivarla, no eliminarla.
+    const slugs = new Set(existentes.map((e) => e.slug));
+    const desdeOtros = CATEGORIAS_BUSQUEDA_NV.findIndex((c) => c.slug === "educacion-y-consultoria-ambiental");
+    const max = Math.max(0, ...existentes.map((e) => e.orden));
+    const faltan = CATEGORIAS_BUSQUEDA_NV.slice(desdeOtros).filter((c) => !slugs.has(c.slug));
+    creadas = (await db.nvCategoriaBusqueda.createMany({ data: faltan.map((c, i) => aFila(c, max + (i + 1) * 10)), skipDuplicates: true })).count;
+  }
+  if (creadas > 0) await clasificar(false);
+  return creadas;
+}
+
+/** Si un negocio quedó sin ninguna categoría de búsqueda, le asigna la que proponga el clasificador. */
+export async function asegurarCategoriaNegocioNV(negocioIds: string[]): Promise<void> {
+  if (negocioIds.length === 0) return;
+  await asegurarCatalogoBusquedaNV();
+  const sin = await db.nvNegocio.count({ where: { id: { in: negocioIds }, categoriasBusqueda: { none: {} } } });
+  if (sin > 0) await clasificar(false, negocioIds);
 }
 
 export type ResultadoClasificarNV = {
@@ -51,16 +70,17 @@ export async function clasificarNegociosNV({ todos }: { todos: boolean }): Promi
   return clasificar(todos);
 }
 
-async function clasificar(todos: boolean): Promise<ResultadoClasificarNV> {
+async function clasificar(todos: boolean, soloIds?: string[]): Promise<ResultadoClasificarNV> {
   const [catalogo, negocios] = await Promise.all([
     db.nvCategoriaBusqueda.findMany({ select: { id: true, slug: true } }),
     db.nvNegocio.findMany({
-      where: todos ? {} : { categoriasBusqueda: { none: {} } },
+      where: { ...(todos ? {} : { categoriasBusqueda: { none: {} } }), ...(soloIds ? { id: { in: soloIds } } : {}) },
       orderBy: { nombre: "asc" },
       select: { id: true, nombre: true, producto: true, actividades: { select: { actividad: { select: { slug: true } } } } },
     }),
   ]);
   const idPorSlug = new Map(catalogo.map((c) => [c.slug, c.id]));
+  // Si «Otros negocios verdes» fue eliminada del panel, lo que no encaje queda sin categoría.
   const sinCategoria: ResultadoClasificarNV["sinCategoria"] = [];
   const asignaciones: { negocioId: string; categoriaId: string }[] = [];
   for (const n of negocios) {

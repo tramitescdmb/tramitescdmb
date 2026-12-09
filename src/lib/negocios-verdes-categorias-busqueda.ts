@@ -29,6 +29,25 @@ const BIO = "Bioproductos y servicios sostenibles";
 const ECO = "Ecoproductos industriales";
 const CAL = "Productos por la calidad ambiental";
 
+/**
+ * Categorías que no están en el Excel. Se agregaron para que ningún negocio quede sin categoría:
+ * educación y consultoría, ganadería, piscicultura, aguas, residuos orgánicos y «Otros negocios verdes»
+ * (la última, para lo que no encaje en ninguna otra).
+ */
+function CATEGORIAS_AGREGADAS_NV(): CategoriaBusquedaCatalogo[] {
+  return [
+    { slug: "educacion-y-consultoria-ambiental", nombre: "Educación y consultoría ambiental", icono: "🎓", categoriaOficial: CAL, subcategoriaOficial: "", actividadOficial: "", claves: /consultori|educacion|capacitacion|asesori|ingenieria ambiental/ },
+    { slug: "ganaderia-sostenible", nombre: "Ganadería y porcicultura sostenible", icono: "🐖", categoriaOficial: BIO, subcategoriaOficial: "Agrosistemas sostenibles", actividadOficial: "Ganadería sostenible", claves: /cerdo|porcin|porcicola|ternero|ganad|bovin|piel de pollo/ },
+    { slug: "piscicultura", nombre: "Piscicultura (trucha y tilapia)", icono: "🐟", categoriaOficial: BIO, subcategoriaOficial: "Agrosistemas sostenibles", actividadOficial: "", claves: /tilapia|trucha|piscicol|psicola|\bpeces\b|cachama|mojarra/ },
+    { slug: "tratamiento-de-aguas", nombre: "Tratamiento de aguas", icono: "🚰", categoriaOficial: ECO, subcategoriaOficial: "Tecnologías verdes", actividadOficial: "", claves: /tratamientos? de aguas|tramiento de aguas|aguas residual|potabiliza/ },
+    { slug: "residuos-organicos", nombre: "Residuos orgánicos y saneamiento", icono: "🍂", categoriaOficial: ECO, subcategoriaOficial: "Aprovechamiento y valoración de residuos", actividadOficial: "Aprovechamiento de residuos orgánicos", claves: /residuos organicos|saneamiento|sanamiento|desechos de poda|poda de arboles|escombr|limpieza urbana|valorizacion de residuos|tratamiento, aprovechamiento/ },
+    { slug: SLUG_OTROS_NV, nombre: "Otros negocios verdes", icono: "🌱", categoriaOficial: "", subcategoriaOficial: "", actividadOficial: "", claves: /(?!)/ },
+  ];
+}
+
+/** Categoría para lo que no encaja en ninguna otra: así todo negocio tiene al menos una. */
+export const SLUG_OTROS_NV = "otros-negocios-verdes";
+
 /** En el orden del Excel. */
 export const CATEGORIAS_BUSQUEDA_NV: CategoriaBusquedaCatalogo[] = [
   { slug: "cafe-en-pergamino", nombre: "Café en pergamino", icono: "🫘", categoriaOficial: BIO, subcategoriaOficial: "Agrosistemas sostenibles", actividadOficial: "Agricultura sostenible", claves: /pergamino/ },
@@ -50,7 +69,7 @@ export const CATEGORIAS_BUSQUEDA_NV: CategoriaBusquedaCatalogo[] = [
   { slug: "aceites-esenciales-y-cosmetica-natural", nombre: "Aceites esenciales y cosmética natural", icono: "🧴", categoriaOficial: BIO, subcategoriaOficial: "Agroindustrial sostenible", actividadOficial: "Agroindustrial no alimentario", claves: /esencial|cosmet|jabon|shampoo|champu|desodorante|talco|serum|crema (facial|corporal)|fitoterap|plantas medicinales|botanica natural/, excluye: /cannabis/ },
   { slug: "velas", nombre: "Velas", icono: "🕯️", categoriaOficial: BIO, subcategoriaOficial: "Agroindustrial sostenible", actividadOficial: "Agroindustrial no alimentario", claves: /\bvelas?\b|\bcirios?\b/ },
   { slug: "plantaciones-de-bambu", nombre: "Plantaciones de bambú", icono: "🎋", categoriaOficial: BIO, subcategoriaOficial: "Biocomercio", actividadOficial: "Maderables", claves: /bambu|guadua/ },
-  { slug: "plantas-ornamentales-y-orquideas", nombre: "Plantas ornamentales y orquídeas", icono: "🌸", categoriaOficial: BIO, subcategoriaOficial: "Biocomercio", actividadOficial: "Productos derivados de la fauna silvestre", claves: /orquide|ornamental|vivero|suculenta|\bplantas\b|arreglos florales|\bflores\b/, excluye: /tratamiento|tramiento|aguas|medicinal|plantacion/ },
+  { slug: "plantas-ornamentales-y-orquideas", nombre: "Plantas ornamentales y orquídeas", icono: "🌸", categoriaOficial: BIO, subcategoriaOficial: "Biocomercio", actividadOficial: "Productos derivados de la fauna silvestre", claves: /orquide|ornamental|vivero|planta en fibra|kokedama|suculenta|\bplantas\b|arreglos florales|\bflores\b/, excluye: /tratamiento|tramiento|aguas|medicinal|plantacion/ },
   { slug: "derivados-de-cannabis", nombre: "Derivados de cannabis", icono: "🌿", categoriaOficial: BIO, subcategoriaOficial: "Biocomercio", actividadOficial: "Recursos genéticos y productos derivados", claves: /cannabis|canamo|\bcbd\b/ },
   { slug: "acuarios-plantados", nombre: "Acuarios plantados (naturales)", icono: "🐠", categoriaOficial: BIO, subcategoriaOficial: "Biocomercio", actividadOficial: "Productos derivados de la fauna silvestre", claves: /acuario/ },
   { slug: "micorrizas", nombre: "Micorrizas", icono: "🦠", categoriaOficial: BIO, subcategoriaOficial: "Biotecnología", actividadOficial: "Productos de la biotecnología", claves: /micorriz/ },
@@ -82,6 +101,8 @@ export const CATEGORIAS_BUSQUEDA_NV: CategoriaBusquedaCatalogo[] = [
   { slug: "paneles-solares", nombre: "Paneles solares", icono: "☀️", categoriaOficial: CAL, subcategoriaOficial: "Tecnologías verdes", actividadOficial: "Tecnología de información ambiental y otras tecnologías limpias", claves: /panel(es)? solar|fotovolt|energia solar|fuentes no convencionales/ },
   { slug: "restauracion", nombre: "Restauración de ecosistemas", icono: "🌳", categoriaOficial: CAL, subcategoriaOficial: "Negocios asociados con la preservación y restauración de ecosistemas", actividadOficial: "Restauración", claves: /restaura|recuperacion de ecosistemas|reforesta|paisajismo|semillas y plantas/ },
   { slug: "patinetas-electricas", nombre: "Patinetas eléctricas", icono: "🛴", categoriaOficial: CAL, subcategoriaOficial: "Transporte sostenible", actividadOficial: "Motorizado", claves: /patineta|scooter|vehiculos? electric|bicicletas? electric|movilidad electrica/ },
+  // Agregadas para que todo negocio tenga al menos una categoría (no están en el Excel).
+  ...CATEGORIAS_AGREGADAS_NV(),
 ];
 
 /**
@@ -96,6 +117,8 @@ const POR_ACTIVIDAD: Record<string, string> = {
   motorizado: "patinetas-electricas",
   "generacion-comercializacion-energia-fncer": "paneles-solares",
   "aprovechamiento-residuos-inorganicos": "reciclaje",
+  "aprovechamiento-residuos-organicos": "residuos-organicos",
+  "ganaderia-sostenible": "ganaderia-sostenible",
 };
 
 function coincidencias(texto: string): string[] {
@@ -107,11 +130,11 @@ function coincidencias(texto: string): string[] {
 }
 
 export type DatosClasificacionNV = { nombre: string; producto?: string | null; actividades?: string[] };
-export type ResultadoClasificacionNV = { slugs: string[]; motivo: "producto" | "nombre" | "actividad" | "ninguno" };
+export type ResultadoClasificacionNV = { slugs: string[]; motivo: "producto" | "nombre" | "actividad" | "otros" };
 
 /**
  * Propone las categorías de búsqueda de un negocio: primero por el producto; si no dice nada, por el
- * nombre; y por último por la actividad productiva oficial. La descripción no se usa: menciona de
+ * nombre; luego por la actividad productiva oficial, y si nada sirve, «Otros negocios verdes». La descripción no se usa: menciona de
  * todo («café», «frutas»…) y daba resultados equivocados.
  */
 export function clasificarNegocioNV(n: DatosClasificacionNV): ResultadoClasificacionNV {
@@ -121,5 +144,5 @@ export function clasificarNegocioNV(n: DatosClasificacionNV): ResultadoClasifica
   if (porNombre.length) return { slugs: porNombre, motivo: "nombre" };
   const porActividad = [...new Set((n.actividades ?? []).map((a) => POR_ACTIVIDAD[a]).filter(Boolean))];
   if (porActividad.length) return { slugs: porActividad, motivo: "actividad" };
-  return { slugs: [], motivo: "ninguno" };
+  return { slugs: [SLUG_OTROS_NV], motivo: "otros" };
 }

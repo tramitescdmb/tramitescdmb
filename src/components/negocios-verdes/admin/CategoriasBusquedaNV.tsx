@@ -68,7 +68,7 @@ export function CategoriasBusquedaNV({ datos }: { datos: CategoriasBusquedaAdmin
           </span>
         </div>
         <p className="mt-1 text-[13px] text-nv-texto2">
-          Propone las categorías de cada negocio según su producto principal (por ejemplo «CHOCOLATE DE MESA» → Chocolate y derivados), luego según su nombre y, si no, según su actividad productiva oficial. Lo que no se pueda deducir queda en la lista de abajo para asignarlo a mano en la ficha del negocio.
+          Propone las categorías de cada negocio según su producto principal (por ejemplo «CHOCOLATE DE MESA» → Chocolate y derivados), luego según su nombre y, si no, según su actividad productiva oficial. Lo que no encaje en ninguna queda en «Otros negocios verdes», para que todo negocio tenga al menos una; se puede cambiar a mano en la ficha del negocio.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={ocupado} onClick={() => clasificar(false)} className={`${accion} bg-nv-acento text-white hover:bg-nv-acento-oscuro`}>
