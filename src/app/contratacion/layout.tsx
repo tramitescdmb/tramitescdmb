@@ -9,12 +9,13 @@ import { accesosExpediente } from "@/lib/accesos-expediente";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { contarPendientesBuzonContratacion, contarRechazosPorAtender } from "@/lib/solicitudes-firma";
 import { contarInformesPorRadicarPropios } from "@/lib/contratacion-panel";
-import { obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas, puedeVerRegistroContratistas, puedeAdministrarContratacion, puedeAdministrarGecon, puedeAdministrarCatalogoContratacion, puedeCrearExpedienteContractual, puedeVerTableroContratos } from "@/lib/permisos";
+import { obtenerPermisosUsuario, tieneRolContratacion, veCuentasPorPagar, puedeAccederContratacion, puedeGestionarContratistas, puedeVerRegistroContratistas, puedeAdministrarContratacion, puedeAdministrarGecon, puedeAdministrarCatalogoContratacion, puedeCrearExpedienteContractual, puedeVerTableroContratos } from "@/lib/permisos";
 import { participaEnSolicitudes, puedeCrearSolicitudContrato } from "@/lib/gecon-solicitud";
 import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
 import { resumenPasosACargo, usuarioFlujo } from "@/lib/flujos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { puedeVerSeguimientoCdCps, sinEnlaceSecopDe } from "@/lib/gecon-seguimiento";
+import { contarCuentasPorPagar } from "@/lib/gecon-tesoreria";
 
 export default async function ContratacionLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -23,7 +24,8 @@ export default async function ContratacionLayout({ children }: { children: React
   if (!puedeAccederContratacion(permisos)) redirect("/");
   const accesos = accesosExpediente(permisos, "GECON");
   const prestacionServicios = participaEnSolicitudes(permisos);
-  const [pendientesFirma, rechazosFirma, informesPorRadicar, solicitudesPendientes, pasosFlujo, sinEnlaceSecop] = await Promise.all([
+  const esTesoreria = tieneRolContratacion(permisos, "TESORERIA");
+  const [pendientesFirma, rechazosFirma, informesPorRadicar, solicitudesPendientes, pasosFlujo, sinEnlaceSecop, cuentasPorPagar] = await Promise.all([
     contarPendientesBuzonContratacion(session.userId),
     contarRechazosPorAtender(session.userId, false, "documentoContrato"),
     contarInformesPorRadicarPropios(permisos),
@@ -36,6 +38,8 @@ export default async function ContratacionLayout({ children }: { children: React
     sinEnlaceSecopDe(permisos, session.userId)
       .then((l) => l.length)
       .catch(() => 0),
+    // Tesorería: las cuentas aprobadas por pagar suman en la insignia del Panel.
+    esTesoreria ? contarCuentasPorPagar(permisos).catch(() => 0) : 0,
   ]);
 
   return (
@@ -70,6 +74,7 @@ export default async function ContratacionLayout({ children }: { children: React
           solicitudesPendientes={solicitudesPendientes}
           pasosFlujo={pasosFlujo}
           sinEnlaceSecop={sinEnlaceSecop}
+          cuentasPorPagar={cuentasPorPagar}
           permitido={{
             administrar: puedeGestionarContratistas(permisos),
             crearExpediente: puedeCrearExpedienteContractual(permisos),
@@ -82,6 +87,7 @@ export default async function ContratacionLayout({ children }: { children: React
             prestacionServicios,
             crearSolicitud: puedeCrearSolicitudContrato(permisos),
             seguimientoCdCps: puedeVerSeguimientoCdCps(permisos),
+            cuentasPorPagar: veCuentasPorPagar(permisos),
           }}
         />
       </div>

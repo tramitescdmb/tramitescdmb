@@ -362,6 +362,8 @@ async function aprobar(d: DatosDelMes, actorId: string, conLaFirma: boolean) {
     actorId
   );
   avisarInformeDelMes("INFORME_MES_APROBADO", d.expediente.id, d.periodo.clave, actorId);
+  // Tesorería se entera en el momento (no espera a SECOP II): la cuenta entra a su bandeja «Cuentas por pagar».
+  avisarInformeDelMes("INFORME_MES_POR_PAGAR", d.expediente.id, d.periodo.clave, actorId);
 }
 
 /**

@@ -158,6 +158,14 @@ export default async function ContratacionAyudaPage() {
             <td className="px-2.5 py-1.5">Ver otros expedientes, validar, editar datos o asignar firmantes.</td>
           </tr>
           <tr>
+            <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.TESORERIA}</strong></td>
+            <td className="px-2.5 py-1.5">
+              Recibir el aviso de cada cuenta del pago mensual que aprueba el Subdirector y verla en «Panel → Cuentas por pagar», con la cuenta de cobro, el
+              acta y la certificación bancaria del contratista; consultar esos contratos.
+            </td>
+            <td className="px-2.5 py-1.5">Cargar, firmar o modificar documentos, o ver contratos sin cuentas aprobadas.</td>
+          </tr>
+          <tr>
             <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.CONSULTA}</strong></td>
             <td className="px-2.5 py-1.5">Ver todos los expedientes, con sus etapas, y el tablero.</td>
             <td className="px-2.5 py-1.5">Modificar cualquier cosa.</td>
@@ -248,7 +256,8 @@ export default async function ContratacionAyudaPage() {
           consecutivo del mes, p. ej. 002), que el contratista radica en SECOP II con las evidencias (que no se cargan en GECON), y la
           aprobación del pago (acta e informe de supervisión), que la entidad adjunta allá al aprobarla. Lo enviado ya no se cambia
           salvo que el supervisor lo devuelva o el Subdirector rechace el pago. Cada noche GECON consulta SECOP II y anota en el informe la
-          cuenta radicada y su pago (nadie lo marca a mano); cuando queda «Pagado», avisa al contratista y al supervisor. En «Panel →
+          cuenta radicada y su pago (nadie lo marca a mano); cuando queda «Pagado», avisa al contratista y al supervisor. Tesorería recibe el aviso
+          de cada cuenta aprobada en el momento y la ve en «Panel → Cuentas por pagar» hasta que SECOP II la marca pagada. En «Panel →
           Seguimiento CD-CPS», «Pago mensual» muestra en qué mes va cada contrato y quién lo tiene.
         </p>
         <p>

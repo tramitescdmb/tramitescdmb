@@ -2301,6 +2301,9 @@ enum RolContratacion {
   BANCO_PROYECTOS
   PRESUPUESTO
   CONSULTA
+  // Grupo Tesorería y Cartera de la SAF (pago mensual del CD-CPS, decisión del usuario del 9-dic-2026): recibe las cuentas
+  // aprobadas para pago y consulta lo necesario para girar (certificación bancaria, cuenta de cobro y acta).
+  TESORERIA
 }
 
 /// GECON: dependencia cuyo jefe aprueba los contratos de otra. Por el Manual, la Subdirección Administrativa

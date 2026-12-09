@@ -99,6 +99,16 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
   { clave: "salud", nombre: "Acreditación de afiliación a salud", responsable: "UNIDAD_GESTORA", obligatoria: "siempre", delOferente: true },
   { clave: "pension", nombre: "Acreditación de afiliación a pensión", responsable: "UNIDAD_GESTORA", obligatoria: "siempre", delOferente: true },
   { clave: "medico", nombre: "Certificado médico preocupacional vigente", responsable: "UNIDAD_GESTORA", obligatoria: "siempre", delOferente: true },
+  // A-BS-FO80 n.º 42. Obligatoria desde el inicio (decisión del usuario, 9-dic-2026): Tesorería la consulta para girar.
+  {
+    clave: "bancaria",
+    nombre: "Certificación de la cuenta bancaria del oferente",
+    responsable: "UNIDAD_GESTORA",
+    obligatoria: "siempre",
+    delOferente: true,
+    ayuda: "Expedida por el banco a nombre del oferente: es la cuenta donde la CDMB le paga. Tesorería la consulta en GECON para girar cada cuenta.",
+    requisitoCatalogo: { codigoFormato: "CERT-BANCARIA" },
+  },
 ];
 
 export const RESPONSABLE: Record<ResponsableRanura, string> = {

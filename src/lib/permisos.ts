@@ -229,8 +229,8 @@ export function derivarAlcances(entrada: {
   return { tramites, secciones };
 }
 
-/** GECON: roles que ven por tarea (sus expedientes salen de lo que les toca hacer). */
-export const ROLES_GECON_POR_TAREA: readonly RolContratacion[] = ["TALENTO_HUMANO", "BANCO_PROYECTOS", "PRESUPUESTO"];
+/** GECON: roles que ven por tarea (sus expedientes salen de lo que les toca hacer). Tesorería: los de cuentas aprobadas. */
+export const ROLES_GECON_POR_TAREA: readonly RolContratacion[] = ["TALENTO_HUMANO", "BANCO_PROYECTOS", "PRESUPUESTO", "TESORERIA"];
 
 const arbolDependenciasGecon = cache(async () => {
   const [arbol, aprobaciones] = await Promise.all([
@@ -247,7 +247,7 @@ const arbolDependenciasGecon = cache(async () => {
  */
 const expedientesConTareaGecon = cache(async (userId: string, clavesCargo: string): Promise<string[]> => {
   const claves = clavesCargo ? clavesCargo.split("\n") : [];
-  const [solicitudes, firmas, cargados, instancias, pasos, pasosPorCargo] = await Promise.all([
+  const [solicitudes, firmas, cargados, instancias, pasos, pasosPorCargo, cuentasAprobadas] = await Promise.all([
     db.solicitudFirma.findMany({
       where: { usuarioAsignadoId: userId, documentoContratoId: { not: null } },
       select: { documentoContrato: { select: { expedienteId: true } } },
@@ -265,6 +265,10 @@ const expedientesConTareaGecon = cache(async (userId: string, clavesCargo: strin
           select: { expedienteContractualId: true },
         })
       : Promise.resolve([] as { expedienteContractualId: string | null }[]),
+    // Tesorería: su tarea es pagar, así que ve los contratos con algún mes del pago mensual aprobado (CD-CPS).
+    claves.includes("GECON:TESORERIA")
+      ? db.informeMensualContrato.findMany({ where: { estado: "APROBADO" }, select: { expedienteId: true }, distinct: ["expedienteId"] })
+      : Promise.resolve([] as { expedienteId: string }[]),
   ]);
   const ids = [
     ...solicitudes.map((s) => s.documentoContrato?.expedienteId),
@@ -273,6 +277,7 @@ const expedientesConTareaGecon = cache(async (userId: string, clavesCargo: strin
     ...instancias.map((i) => i.expedienteContractualId),
     ...pasos.map((p) => p.instancia.expedienteContractualId),
     ...pasosPorCargo.map((i) => i.expedienteContractualId),
+    ...cuentasAprobadas.map((c) => c.expedienteId),
   ];
   return [...new Set(ids.filter((id): id is string => Boolean(id)))];
 });
@@ -552,6 +557,13 @@ export function veContratosDeSuDependencia(permisos: PermisosUsuario): boolean {
 export function veContratosDeSuUnidad(permisos: PermisosUsuario): boolean {
   if (geconPorPerfil(permisos)) return geconPermite(permisos, "gecon.unidadGestora", "LEER");
   return tieneRolContratacion(permisos, "UNIDAD_GESTORA");
+}
+
+/** Tesorería: la bandeja «Cuentas por pagar». También la ven quienes ven todos los contratos. */
+export function veCuentasPorPagar(permisos: PermisosUsuario): boolean {
+  if (permisos.esAdmin || veTodosLosContratos(permisos)) return true;
+  if (geconPorPerfil(permisos)) return geconPermite(permisos, "gecon.tesoreria", "LEER");
+  return tieneRolContratacion(permisos, "TESORERIA");
 }
 
 /** Roles por tarea (Talento Humano, Banco de Programas y Proyectos, Presupuesto): ven donde tienen o tuvieron una tarea. */
