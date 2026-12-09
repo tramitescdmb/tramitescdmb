@@ -1,5 +1,5 @@
 // GECON · Fase postcontractual del CD-CPS, PR F: el cierre del expediente (decisiones del usuario del 9-dic-2026).
-// - D3: la evaluación del proveedor (A-BS-FO133) la firma el supervisor y el Subdirector da el visto bueno.
+// - D3: la evaluación del proveedor (A-BS-FO133) la firman el supervisor y el contratista (corrección del usuario, 9-dic).
 // - D4: el acta de cierre del expediente (A-BS-FO134) la prepara Contratación y la firma el Jefe de Contratación. Con
 //   garantías vigentes en SECOP II el expediente no se cierra (requisito del Manual A-BS-MA01, cap. 10).
 // - D2: sin terminación anticipada, la prestación de servicios no requiere liquidación (ya lo aplica liquidacion.ts); la
@@ -9,14 +9,14 @@
 export const CODIGO_FO133 = "A-BS-FO133";
 export const CODIGO_FO134 = "A-BS-FO134";
 
-export type FirmanteCierre = "SUPERVISOR" | "SUBDIRECTOR" | "JEFE_CONTRATACION";
+export type FirmanteCierre = "SUPERVISOR" | "CONTRATISTA" | "JEFE_CONTRATACION";
 export type FirmaDelCierre = { quien: FirmanteCierre; rol: "FIRMA" | "VISTO_BUENO" };
 
 /** Las firmas que GECON pide solo al cargar un documento de cierre del CD-CPS, en su turno (D3 y D4). */
 const FIRMAS_DEL_CIERRE: Record<string, readonly FirmaDelCierre[]> = {
   [CODIGO_FO133]: [
     { quien: "SUPERVISOR", rol: "FIRMA" },
-    { quien: "SUBDIRECTOR", rol: "VISTO_BUENO" },
+    { quien: "CONTRATISTA", rol: "FIRMA" },
   ],
   [CODIGO_FO134]: [{ quien: "JEFE_CONTRATACION", rol: "FIRMA" }],
 };

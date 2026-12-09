@@ -7,7 +7,6 @@ import { registrarEventoContratacion } from "@/lib/contratacion";
 import { usuariosConRolGecon } from "@/lib/flujos-responsables";
 import { firmasDelCierre } from "@/lib/gecon-cierre-expediente";
 import { aplicaInformeDelMes } from "@/lib/gecon-informe-mes";
-import { subdirectorDelContrato } from "@/lib/gecon-informe-mes-servidor";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
 
 export async function pedirFirmasDelCierre(documentoId: string, actorId: string, ip: string | null = null, userAgent: string | null = null): Promise<void> {
@@ -26,6 +25,7 @@ export async function pedirFirmasDelCierre(documentoId: string, actorId: string,
           causalContratacionDirecta: true,
           dependenciaSolicitanteId: true,
           supervisores: { select: { usuarioId: true } },
+          contratista: { select: { usuarioId: true } },
         },
       },
     },
@@ -41,10 +41,9 @@ export async function pedirFirmasDelCierre(documentoId: string, actorId: string,
     if (f.quien === "SUPERVISOR") {
       if (e.supervisores.length > 0) pedidos.push(...e.supervisores.map((s) => ({ usuarioId: s.usuarioId, rol: f.rol, orden })));
       else faltan.push("el contrato no tiene supervisor");
-    } else if (f.quien === "SUBDIRECTOR") {
-      const sub = await subdirectorDelContrato(e);
-      if (sub) pedidos.push({ usuarioId: sub, rol: f.rol, orden });
-      else faltan.push("no se pudo saber quién es el Subdirector (revise «Dependencias que aprueban» o pídalo a mano)");
+    } else if (f.quien === "CONTRATISTA") {
+      if (e.contratista?.usuarioId) pedidos.push({ usuarioId: e.contratista.usuarioId, rol: f.rol, orden });
+      else faltan.push("el contratista no tiene cuenta en el SIC");
     } else {
       const jefes = await usuariosConRolGecon("GECON:JEFE_CONTRATACION");
       if (jefes.length === 1) pedidos.push({ usuarioId: jefes[0]!, rol: f.rol, orden });

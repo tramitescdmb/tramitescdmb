@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { firmasDelCierre, garantiasVigentes } from "@/lib/gecon-cierre-expediente";
 
 describe("cierre del CD-CPS (D3 y D4, 9-dic-2026)", () => {
-  it("la evaluación del proveedor la firma el supervisor con visto bueno del Subdirector; el acta de cierre, el Jefe de Contratación", () => {
+  it("la evaluación del proveedor la firman el supervisor y el contratista; el acta de cierre, el Jefe de Contratación", () => {
     expect(firmasDelCierre("A-BS-FO133")).toEqual([
       { quien: "SUPERVISOR", rol: "FIRMA" },
-      { quien: "SUBDIRECTOR", rol: "VISTO_BUENO" },
+      { quien: "CONTRATISTA", rol: "FIRMA" },
     ]);
     expect(firmasDelCierre("A-BS-FO134")).toEqual([{ quien: "JEFE_CONTRATACION", rol: "FIRMA" }]);
     expect(firmasDelCierre("A-BS-FO126")).toEqual([]);
