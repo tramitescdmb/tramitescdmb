@@ -406,6 +406,24 @@ export const PLANTILLAS = {
       { clave: "NUMERO_CUENTA", descripcion: "Número de la cuenta de cobro en SECOP II (consecutivo del mes)", ejemplo: "001", obligatoria: false },
     ],
   },
+  INFORME_MES_POR_PAGAR: {
+    nombre: "Cuenta aprobada para pago (Tesorería)",
+    descripcion: "El Subdirector aprueba el pago del mes de un contrato de prestación de servicios; le llega a Tesorería, que la ve en «Cuentas por pagar».",
+    grupo: "EXPEDIENTES",
+    eventos: ["INFORME_MES_POR_PAGAR"],
+    asunto: "Cuenta aprobada para pago · [CODIGO_PROCESO] · cuenta [NUMERO_CUENTA]",
+    titulo: "Hay una cuenta aprobada para pago",
+    cuerpo:
+      P("El Subdirector aprobó el pago del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong> (cuenta de cobro n.º <strong>[NUMERO_CUENTA]</strong>).") +
+      P("En GECON → Cuentas por pagar están la cuenta de cobro, el acta de recibo y pago parcial y la certificación bancaria del contratista. La cuenta sale de la bandeja cuando SECOP II la marca pagada."),
+    boton: "Abrir cuentas por pagar",
+    variables: [
+      { clave: "CONTRATISTA", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso o número del expediente", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      { clave: "MES", descripcion: "Mes del contrato con sus fechas", ejemplo: "mes 1 (14 dic – 31 dic 2026)", obligatoria: true },
+      { clave: "NUMERO_CUENTA", descripcion: "Número de la cuenta de cobro en SECOP II (consecutivo del mes)", ejemplo: "001", obligatoria: false },
+    ],
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     nombre: "Cuenta de dominio para un contratista",
     descripcion:

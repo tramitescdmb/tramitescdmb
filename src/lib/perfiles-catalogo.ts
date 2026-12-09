@@ -156,6 +156,14 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     alcance: "Para Talento Humano, Banco de Programas y Proyectos y Presupuesto: una firma pedida o hecha, un documento que cargó o un paso del flujo.",
   },
   {
+    clave: "gecon.tesoreria",
+    modulo: "GECON",
+    nombre: "Cuentas por pagar (Tesorería)",
+    acciones: ["LEER"],
+    alcance:
+      "Para Tesorería: la bandeja de cuentas del pago mensual aprobadas por el Subdirector y aún sin pago en SECOP II, con la certificación bancaria del contratista, y el aviso de cada cuenta aprobada. Con «Alcance: expedientes donde tiene o tuvo una tarea», ve los contratos con cuentas aprobadas.",
+  },
+  {
     clave: "gecon.expedientes",
     modulo: "GECON",
     nombre: "Expedientes contractuales",

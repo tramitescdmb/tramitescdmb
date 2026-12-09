@@ -54,7 +54,7 @@ export type RolLegado =
   // Roles de GECON que nacen con la matriz (3-dic-2026): sin regla anterior de la que derivarla.
   | { tipo: "GECON_PROPIO"; rol: RolGeconPropio };
 
-export type RolGeconPropio = "UNIDAD_GESTORA" | "SERVIDOR_DESIGNADO" | "TALENTO_HUMANO" | "BANCO_PROYECTOS" | "PRESUPUESTO" | "CONSULTA";
+export type RolGeconPropio = "UNIDAD_GESTORA" | "SERVIDOR_DESIGNADO" | "TALENTO_HUMANO" | "BANCO_PROYECTOS" | "PRESUPUESTO" | "CONSULTA" | "TESORERIA";
 
 const POR_TAREA: Matriz = {
   "gecon.acceso": ["LEER"],
@@ -92,6 +92,14 @@ export const MATRIZ_GECON_PROPIA: Record<RolGeconPropio, Matriz> = {
   TALENTO_HUMANO: POR_TAREA,
   BANCO_PROYECTOS: POR_TAREA,
   PRESUPUESTO: POR_TAREA,
+  // Grupo Tesorería y Cartera (9-dic-2026): ve los contratos con cuentas aprobadas para pago, solo en consulta, y su bandeja.
+  TESORERIA: {
+    "gecon.acceso": ["LEER"],
+    "gecon.tareas": ["LEER"],
+    "gecon.expedientes": ["LEER"],
+    "gecon.precontractual": ["LEER"],
+    "gecon.tesoreria": ["LEER"],
+  },
   // Dirección General y Control Interno: ven todo, sin modificar nada.
   CONSULTA: {
     "gecon.acceso": ["LEER"],
@@ -186,6 +194,7 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
     "gecon.dependencia": { LEER: p.esAdmin || p.rolesContratacion.has("JEFE_DEPENDENCIA") },
     "gecon.unidadGestora": { LEER: p.esAdmin || concede("gecon.unidadGestora", "LEER") },
     "gecon.tareas": { LEER: p.esAdmin || concede("gecon.tareas", "LEER") },
+    "gecon.tesoreria": { LEER: p.esAdmin || concede("gecon.tesoreria", "LEER") },
     "gecon.disposicion": { ACTUALIZAR: puedeAdministrarContratacion(p) },
     "gecon.expedientes": {
       LEER: puedeAccederContratacion(p) && puedeVerExpedienteContractual(p, expediente),
@@ -333,6 +342,14 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
     modulo: "GECON",
     descripcion: "Grupo de Presupuesto de la SAF: carga el CDP y el RP que salen de GD. Solo ve los expedientes donde tiene o tuvo una tarea.",
     rol: { tipo: "GECON_PROPIO", rol: "PRESUPUESTO" },
+  },
+  {
+    claveOrigen: "GECON:TESORERIA",
+    nombre: "GECON — Tesorería",
+    modulo: "GECON",
+    descripcion:
+      "Grupo Tesorería y Cartera de la SAF: recibe el aviso de cada cuenta aprobada para pago y la ve en «Cuentas por pagar», con la cuenta de cobro, el acta y la certificación bancaria del contratista. Solo consulta; GECON cierra la cuenta cuando SECOP II la marca pagada.",
+    rol: { tipo: "GECON_PROPIO", rol: "TESORERIA" },
   },
   {
     claveOrigen: "GECON:CONSULTA",

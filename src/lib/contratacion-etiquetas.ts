@@ -45,6 +45,7 @@ export const ETIQUETA_ROL_CONTRATACION: Record<RolContratacion, string> = {
   BANCO_PROYECTOS: "Banco de Programas y Proyectos",
   PRESUPUESTO: "Presupuesto",
   CONSULTA: "Consulta",
+  TESORERIA: "Tesorería",
 };
 
 export const ORDEN_MODALIDADES: ModalidadSeleccion[] = [

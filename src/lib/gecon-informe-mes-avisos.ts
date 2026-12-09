@@ -1,7 +1,7 @@
 // GECON · Avisos por correo del informe del mes (CD-CPS): enviado (al supervisor), devuelto (al contratista), revisado (a
 // la Unidad Gestora y al contratista) y, en el PR C, pago aprobado (contratista, supervisor y Unidad Gestora) y pago
-// rechazado (contratista y supervisor); en el PR C2, pago confirmado en SECOP II (contratista y supervisor). Salen si el
-// evento está activo en Administración → Correo.
+// rechazado (contratista y supervisor); en el PR C2, pago confirmado en SECOP II (contratista y supervisor); y la cuenta
+// aprobada para pago, a Tesorería (9-dic-2026). Salen si el evento está activo en Administración → Correo.
 
 import { db } from "@/lib/db";
 import { claveMatriz, programarAvisos, type Aviso, type Mensaje } from "@/lib/avisos-correo";
@@ -17,7 +17,8 @@ export type EventoInformeMes =
   | "INFORME_MES_REVISADO"
   | "INFORME_MES_APROBADO"
   | "INFORME_MES_RECHAZADO"
-  | "INFORME_MES_PAGADO";
+  | "INFORME_MES_PAGADO"
+  | "INFORME_MES_POR_PAGAR";
 
 export const EVENTOS_INFORME_MES: readonly EventoInformeMes[] = [
   "INFORME_MES_ENVIADO",
@@ -26,7 +27,11 @@ export const EVENTOS_INFORME_MES: readonly EventoInformeMes[] = [
   "INFORME_MES_APROBADO",
   "INFORME_MES_RECHAZADO",
   "INFORME_MES_PAGADO",
+  "INFORME_MES_POR_PAGAR",
 ];
+
+/** Bandeja de Tesorería, a donde lleva el aviso de cuenta aprobada para pago. */
+export const RUTA_CUENTAS_POR_PAGAR = "/contratacion/panel/cuentas-por-pagar";
 
 export function esEventoInformeMes(evento: string): evento is EventoInformeMes {
   return (EVENTOS_INFORME_MES as readonly string[]).includes(evento);
@@ -51,7 +56,7 @@ export function mensajeInformeDelMes(
 /** A quién le llega cada aviso del informe del mes. */
 export function destinatariosInformeDelMes(
   evento: EventoInformeMes,
-  d: { contratistaId: string | null | undefined; supervisoresIds: readonly string[]; unidadGestoraIds: readonly string[] }
+  d: { contratistaId: string | null | undefined; supervisoresIds: readonly string[]; unidadGestoraIds: readonly string[]; tesoreriaIds?: readonly string[] }
 ): (string | null | undefined)[] {
   switch (evento) {
     case "INFORME_MES_ENVIADO":
@@ -65,7 +70,23 @@ export function destinatariosInformeDelMes(
     case "INFORME_MES_RECHAZADO":
     case "INFORME_MES_PAGADO":
       return [d.contratistaId, ...d.supervisoresIds];
+    case "INFORME_MES_POR_PAGAR":
+      return [...(d.tesoreriaIds ?? [])];
   }
+}
+
+/** Quienes reciben las cuentas aprobadas: rol Tesorería vigente y GECON habilitado. */
+export async function usuariosTesoreria(): Promise<string[]> {
+  const u = await db.usuario.findMany({
+    where: {
+      activo: true,
+      rolesContratacion: { has: "TESORERIA" },
+      modulosAcceso: { has: "GECON" },
+      OR: [{ rolContratacionVigenteHasta: null }, { rolContratacionVigenteHasta: { gte: new Date() } }],
+    },
+    select: { id: true },
+  });
+  return u.map((x) => x.id);
 }
 
 /** Unidad Gestora de una dependencia: quienes tienen el rol en ella o en la oficina de la que es grupo. */
@@ -119,6 +140,7 @@ export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: stri
       contratistaId: e.contratista?.usuarioId,
       supervisoresIds: e.supervisores.map((s) => s.usuarioId),
       unidadGestoraIds: conUnidadGestora ? await unidadesGestorasDe(e.dependenciaSolicitanteId) : [],
+      tesoreriaIds: evento === "INFORME_MES_POR_PAGAR" ? await usuariosTesoreria() : [],
     });
     const usuarioIds = destinatariosSinActor(ids, actorId ?? "");
     if (usuarioIds.length === 0) return null;
@@ -129,6 +151,7 @@ export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: stri
       INFORME_MES_APROBADO: informe.aprobadoEn,
       INFORME_MES_RECHAZADO: informe.devueltoEn,
       INFORME_MES_PAGADO: informe.pagoConfirmadoEn,
+      INFORME_MES_POR_PAGAR: informe.aprobadoEn,
     }[evento];
     return {
       ...mensajeInformeDelMes(
@@ -140,7 +163,7 @@ export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: stri
           motivo: informe.motivoDevolucion,
           numeroCuenta: numeroCuenta(i + 1),
         },
-        rutaInformeDelMes(expedienteId, clave)
+        evento === "INFORME_MES_POR_PAGAR" ? RUTA_CUENTAS_POR_PAGAR : rutaInformeDelMes(expedienteId, clave)
       ),
       evento,
       modulo: "GECON",

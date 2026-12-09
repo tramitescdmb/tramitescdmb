@@ -40,7 +40,10 @@ const nombreDeRanura = (clave: string) => ranuraPorClave(clave)!.nombre;
  * Lo que agrega el A-BS-FO80 al catálogo. Los nombres de los documentos del oferente son los de las casillas de la
  * solicitud, para que lo que carga la Unidad Gestora quede asociado a su requisito.
  */
-const BASE_CPS: Omit<RequisitoCps, "orden" | "etapa" | "codigoFormato">[] = [
+/** Código con el que GECON reconoce la certificación bancaria del oferente (A-BS-FO80 n.º 42), que consulta Tesorería. */
+export const CODIGO_CERTIFICACION_BANCARIA = "CERT-BANCARIA";
+
+const BASE_CPS: (Omit<RequisitoCps, "orden" | "etapa" | "codigoFormato"> & { codigoFormato?: string })[] = [
   { numeroFo80: 3, nombre: nombreDeRanura("banco"), obligatorio: false, quien: "Banco de Programas y Proyectos" },
   { numeroFo80: 6, nombre: nombreDeRanura("cert_personal"), obligatorio: true, quien: "Talento Humano" },
   { numeroFo80: 7, nombre: "Solicitud de certificado del Plan Anual de Adquisiciones y del CDP", obligatorio: true, quien: "Contratación" },
@@ -70,6 +73,9 @@ const BASE_CPS: Omit<RequisitoCps, "orden" | "etapa" | "codigoFormato">[] = [
   { numeroFo80: 30, nombre: "Verificación de la situación militar (menores de 50 años)", obligatorio: false, quien: "Contratación" },
   { numeroFo80: 31, nombre: nombreDeRanura("medico"), obligatorio: true, quien: "Oferente" },
   { numeroFo80: 32, nombre: "Acta de verificación de idoneidad y selección del contratista", obligatorio: true, quien: "Contratación" },
+  // El FO80 la pide «cuando es primera vez que contrata con la CDMB»; el usuario la pidió siempre (9-dic-2026), desde la
+  // solicitud, para que Tesorería tenga la cuenta donde se paga.
+  { numeroFo80: 42, nombre: nombreDeRanura("bancaria"), obligatorio: true, quien: "Oferente", codigoFormato: CODIGO_CERTIFICACION_BANCARIA },
 ];
 
 /**
@@ -101,7 +107,7 @@ const CONTRACTUAL_CPS: Omit<RequisitoCps, "orden" | "etapa">[] = [
 ];
 
 export const REQUISITOS_CPS: readonly RequisitoCps[] = [
-  ...BASE_CPS.map((r) => ({ ...r, orden: 100 + r.numeroFo80, etapa: "PRECONTRACTUAL" as const, codigoFormato: null })),
+  ...BASE_CPS.map((r) => ({ ...r, orden: 100 + r.numeroFo80, etapa: "PRECONTRACTUAL" as const, codigoFormato: r.codigoFormato ?? null })),
   ...CONTRACTUAL_CPS.map((r) => ({ ...r, orden: 100 + r.numeroFo80, etapa: "CONTRACTUAL" as const })),
 ];
 

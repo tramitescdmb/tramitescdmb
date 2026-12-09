@@ -13,9 +13,13 @@ describe("avisos del informe del mes", () => {
     expect(destinatariosInformeDelMes("INFORME_MES_REVISADO", d)).toEqual(["ug", "c"]);
     expect(destinatariosInformeDelMes("INFORME_MES_APROBADO", d)).toEqual(["c", "s1", "s2", "ug"]);
     expect(destinatariosInformeDelMes("INFORME_MES_RECHAZADO", d)).toEqual(["c", "s1", "s2"]);
+    expect(destinatariosInformeDelMes("INFORME_MES_PAGADO", d)).toEqual(["c", "s1", "s2"]);
+    expect(destinatariosInformeDelMes("INFORME_MES_POR_PAGAR", { ...d, tesoreriaIds: ["t1", "t2"] })).toEqual(["t1", "t2"]);
+    expect(destinatariosInformeDelMes("INFORME_MES_POR_PAGAR", d)).toEqual([]);
   });
 
-  it("reconoce los cinco eventos", () => {
+  it("reconoce los eventos del informe", () => {
+    expect(esEventoInformeMes("INFORME_MES_POR_PAGAR")).toBe(true);
     expect(esEventoInformeMes("INFORME_MES_APROBADO")).toBe(true);
     expect(esEventoInformeMes("INFORME_MES_RECHAZADO")).toBe(true);
     expect(esEventoInformeMes("PROPUESTA_ENVIADA")).toBe(false);

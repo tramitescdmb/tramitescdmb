@@ -13,7 +13,7 @@ const base = (r: Partial<RequisitoExistente> & { nombre: string }): RequisitoExi
 });
 
 describe("catálogo CD-CPS (A-BS-FO80)", () => {
-  it("con el catálogo de hoy agrega los 25 documentos que faltan (23 del FO80 y 2 del pago mensual) y deja FO86 y FO100 solo para CD-CPS", () => {
+  it("con el catálogo de hoy agrega los 26 documentos que faltan (24 del FO80, con la certificación bancaria, y 2 del pago mensual) y deja FO86 y FO100 solo para CD-CPS", () => {
     const hoy = [
       base({ nombre: "Hoja de vida SIGEP", modalidadSeleccion: null }),
       base({ nombre: "Solicitud de personal idóneo para desarrollar el objeto contractual", codigoFormato: "A-BS-FO86" }),
@@ -22,8 +22,9 @@ describe("catálogo CD-CPS (A-BS-FO80)", () => {
     ];
     const plan = planCatalogoCps(hoy);
     expect(plan.crear).toHaveLength(REQUISITOS_CPS.length);
-    expect(REQUISITOS_CPS).toHaveLength(25);
-    expect(REQUISITOS_CPS.filter((r) => r.etapa === "PRECONTRACTUAL")).toHaveLength(23);
+    expect(REQUISITOS_CPS).toHaveLength(26);
+    expect(REQUISITOS_CPS.find((r) => r.numeroFo80 === 42)).toMatchObject({ codigoFormato: "CERT-BANCARIA", obligatorio: true, quien: "Oferente" });
+    expect(REQUISITOS_CPS.filter((r) => r.etapa === "PRECONTRACTUAL")).toHaveLength(24);
     expect(REQUISITOS_CPS.find((r) => r.numeroFo80 === 6)).toMatchObject({ nombre: "Certificación de personal insuficiente", quien: "Talento Humano", obligatorio: true });
     expect(plan.marcar.map((m) => m.codigoFormato).sort()).toEqual(["A-BS-FO100", "A-BS-FO86"]);
   });

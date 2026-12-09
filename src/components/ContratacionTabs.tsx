@@ -18,6 +18,8 @@ export type PermitidoContratacion = {
   crearSolicitud?: boolean;
   /** Paso 4: pestaña «Seguimiento CD-CPS» (gestión, supervisión de la dependencia o personal de contratación). */
   seguimientoCdCps?: boolean;
+  /** Tesorería (9-dic-2026): bandeja «Cuentas por pagar» del pago mensual. */
+  cuentasPorPagar?: boolean;
 };
 
 const SOLO_ADMIN = "Solo administrador";
@@ -33,6 +35,7 @@ export function ContratacionTabs({
   solicitudesPendientes = 0,
   pasosFlujo = { total: 0, vencidos: 0 },
   sinEnlaceSecop = 0,
+  cuentasPorPagar = 0,
 }: {
   permitido: PermitidoContratacion;
   pendientesFirma: ResumenPendientesFirma;
@@ -43,16 +46,19 @@ export function ContratacionTabs({
   pasosFlujo?: { total: number; vencidos: number };
   /** Contratos aceptados en SECOP II que GECON aún no tiene enlazados (alerta permanente). */
   sinEnlaceSecop?: number;
+  /** Tesorería: cuentas aprobadas sin pago en SECOP II (suman en la insignia del Panel). */
+  cuentasPorPagar?: number;
 }) {
   const pendientesPanel = pendientesFirma.listos + informesPorRadicar;
   const insigniaPanel = {
-    valor: pendientesPanel + pasosFlujo.total + sinEnlaceSecop,
+    valor: pendientesPanel + pasosFlujo.total + sinEnlaceSecop + cuentasPorPagar,
     alerta: pendientesPanel > 0 || pasosFlujo.vencidos > 0 || sinEnlaceSecop > 0,
     titulo: [
       pendientesFirma.total > 0 ? textoPendientesFirma(pendientesFirma) : "",
       informesPorRadicar > 0 ? `${informesPorRadicar} informe(s) de supervisión por radicar` : "",
       pasosFlujo.total > 0 ? `${pasosFlujo.total} paso(s) de flujo a su cargo${pasosFlujo.vencidos > 0 ? `, ${pasosFlujo.vencidos} vencido(s)` : ""}` : "",
       sinEnlaceSecop > 0 ? `${sinEnlaceSecop} contrato(s) sin enlace con SECOP II` : "",
+      cuentasPorPagar > 0 ? `${cuentasPorPagar} cuenta(s) aprobada(s) por pagar` : "",
     ]
       .filter(Boolean)
       .join("; "),
@@ -76,6 +82,15 @@ export function ContratacionTabs({
         { href: "/contratacion/panel/expedientes", label: "Expedientes por etapa" },
         { href: "/contratacion/panel/indicadores", label: "Indicadores" },
         ...(permitido.seguimientoCdCps ? [{ href: "/contratacion/panel/seguimiento", label: "Seguimiento CD-CPS" }] : []),
+        ...(permitido.cuentasPorPagar
+          ? [
+              {
+                href: "/contratacion/panel/cuentas-por-pagar",
+                label: "Cuentas por pagar",
+                ...(cuentasPorPagar > 0 ? { insignia: { valor: cuentasPorPagar, alerta: false, titulo: `${cuentasPorPagar} cuenta(s) aprobada(s) por pagar` } } : {}),
+              },
+            ]
+          : []),
         ...(permitido.tableroContratos ? [{ href: "/contratacion/panel/contratos", label: "Contratos y recursos" }] : []),
         ...(permitido.gestion ? [{ href: "/contratacion/panel/sistema", label: "Sistema", separador: true }] : []),
       ],
