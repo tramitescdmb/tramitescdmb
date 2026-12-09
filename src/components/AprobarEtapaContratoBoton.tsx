@@ -45,7 +45,7 @@ export function AprobarEtapaContratoBoton({
       if (res.status === 409 && Array.isArray(body.faltantes)) {
         const lista = body.faltantes.map((f: string) => `• ${f}`).join("\n");
         window.alert(
-          `No se puede cerrar la etapa ${etiquetaActual}. Documentos obligatorios pendientes:\n\n${lista}\n\nLos documentos ya subidos que no estén validados se aprueban al cerrar la etapa.`
+          `No se puede cerrar la etapa ${etiquetaActual}. Pendiente:\n\n${lista}\n\nLos documentos ya subidos que no estén validados se aprueban al cerrar la etapa.`
         );
         return;
       }

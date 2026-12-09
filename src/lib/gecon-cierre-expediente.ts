@@ -1,0 +1,45 @@
+// GECON · Fase postcontractual del CD-CPS, PR F: el cierre del expediente (decisiones del usuario del 9-dic-2026).
+// - D3: la evaluación del proveedor (A-BS-FO133) la firma el supervisor y el Subdirector da el visto bueno.
+// - D4: el acta de cierre del expediente (A-BS-FO134) la prepara Contratación y la firma el Jefe de Contratación. Con
+//   garantías vigentes en SECOP II el expediente no se cierra (requisito del Manual A-BS-MA01, cap. 10).
+// - D2: sin terminación anticipada, la prestación de servicios no requiere liquidación (ya lo aplica liquidacion.ts); la
+//   ficha lo dice en Postcontractual.
+// Solo para los contratos con informe del mes (CD-CPS), como el resto de la fase.
+
+export const CODIGO_FO133 = "A-BS-FO133";
+export const CODIGO_FO134 = "A-BS-FO134";
+
+export type FirmanteCierre = "SUPERVISOR" | "SUBDIRECTOR" | "JEFE_CONTRATACION";
+export type FirmaDelCierre = { quien: FirmanteCierre; rol: "FIRMA" | "VISTO_BUENO" };
+
+/** Las firmas que GECON pide solo al cargar un documento de cierre del CD-CPS, en su turno (D3 y D4). */
+const FIRMAS_DEL_CIERRE: Record<string, readonly FirmaDelCierre[]> = {
+  [CODIGO_FO133]: [
+    { quien: "SUPERVISOR", rol: "FIRMA" },
+    { quien: "SUBDIRECTOR", rol: "VISTO_BUENO" },
+  ],
+  [CODIGO_FO134]: [{ quien: "JEFE_CONTRATACION", rol: "FIRMA" }],
+};
+
+export function firmasDelCierre(codigo: string | null | undefined): readonly FirmaDelCierre[] {
+  return (codigo && FIRMAS_DEL_CIERRE[codigo]) || [];
+}
+
+const texto = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+
+/**
+ * Las garantías que siguen vigentes según el espejo de SECOP II (D4): con alguna, el expediente no se cierra. No cuentan
+ * las rechazadas, anuladas o canceladas, ni las que no tienen fecha de fin.
+ */
+export function garantiasVigentes(filas: unknown, hoy: Date): string[] {
+  if (!Array.isArray(filas)) return [];
+  const hoyIso = hoy.toISOString().slice(0, 10);
+  return (filas as Record<string, unknown>[]).flatMap((f) => {
+    const fin = texto(f?.fechafinpoliza).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fin) || fin < hoyIso) return [];
+    if (/rechaz|anulad|cancelad/i.test(texto(f.estado))) return [];
+    const que = [texto(f.tipopoliza), texto(f.subtipopoliza)].filter(Boolean).join(", ") || "sin tipo";
+    const numero = texto(f.numeropoliza);
+    return [`garantía${numero ? ` n.º ${numero}` : ""} (${que}) vigente hasta el ${fin}: el expediente se cierra cuando venza`];
+  });
+}
