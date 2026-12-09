@@ -14,6 +14,8 @@ export type FilaTableroNV = {
   /** Estado CDMB («novedad» de la ficha técnica): ACTIVO, INACTIVO, RETIRADO, SUSPENDIDO o null. */
   estado: string | null;
   conFoto: boolean;
+  /** Tiene latitud y longitud (si no, no sale en el Visor ni en el mapa del Buscador). */
+  conCoordenadas?: boolean;
   categoria: string;
   /** Categorías de búsqueda (las de la ciudadanía) asignadas al negocio. */
   tipos?: string[];
@@ -75,6 +77,7 @@ export function calcularTablero(todas: FilaTableroNV[], vista: VistaTablero) {
     publicados: filas.filter((f) => f.activo).length,
     faltanPublicar: filas.filter((f) => !f.activo && (f.estado ?? "").toUpperCase() === "ACTIVO").length,
     sinFoto: filas.filter((f) => !f.conFoto).length,
+    publicadosSinMapa: filas.filter((f) => f.activo && f.conCoordenadas === false).length,
     sinClasificar: filas.filter((f) => f.pendiente).length,
     porMunicipio: contar(filas, (f) => f.municipio),
     porCategoria: contar(filas, (f) => f.categoria),

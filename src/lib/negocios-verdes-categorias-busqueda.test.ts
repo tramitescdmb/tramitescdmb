@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIAS_BUSQUEDA_NV, clasificarNegocioNV } from "./negocios-verdes-categorias-busqueda";
+import { CATEGORIAS_BUSQUEDA_NV, SLUG_OTROS_NV, clasificarNegocioNV } from "./negocios-verdes-categorias-busqueda";
 
 describe("clasificarNegocioNV", () => {
   it("usa primero el producto", () => {
@@ -14,10 +14,17 @@ describe("clasificarNegocioNV", () => {
     expect(r.slugs.length).toBeGreaterThan(0);
   });
 
-  it("deja sin categoría lo que no reconoce", () => {
-    const r = clasificarNegocioNV({ nombre: "Asesorías XYZ", producto: "Consultoría" });
-    expect(r.motivo).toBe("ninguno");
-    expect(r.slugs).toEqual([]);
+  it("reconoce las categorías agregadas (consultoría, cerdos, trucha, aguas)", () => {
+    expect(clasificarNegocioNV({ nombre: "X", producto: "Consultoría ambiental" }).slugs).toEqual(["educacion-y-consultoria-ambiental"]);
+    expect(clasificarNegocioNV({ nombre: "X", producto: "Cerdo en pie" }).slugs).toEqual(["ganaderia-sostenible"]);
+    expect(clasificarNegocioNV({ nombre: "X", producto: "Trucha" }).slugs).toEqual(["piscicultura"]);
+    expect(clasificarNegocioNV({ nombre: "X", producto: "Plantas de tramiento de aguas" }).slugs).toEqual(["tratamiento-de-aguas"]);
+  });
+
+  it("lo que no reconoce va a «Otros negocios verdes»: nadie queda sin categoría", () => {
+    const r = clasificarNegocioNV({ nombre: "Azrentame SAS", producto: "Alquiler canchas de fútbol" });
+    expect(r.motivo).toBe("otros");
+    expect(r.slugs).toEqual([SLUG_OTROS_NV]);
   });
 
   it("todas las categorías tienen slug único", () => {

@@ -291,7 +291,7 @@ export function FormNegocioNV({
       </Seccion>
 
       <Seccion titulo="Categorías de búsqueda">
-        <p className="mb-2 text-[13px] text-nv-texto2">Con estas se busca en el Buscador y en el Visor. Marque una o varias. Se administran en «Categorías de búsqueda».</p>
+        <p className="mb-2 text-[13px] text-nv-texto2">Con estas se busca en el Buscador y en el Visor. Marque una o varias (si no marca ninguna, al guardar se asigna la que proponga la clasificación automática). Se administran en «Categorías de búsqueda».</p>
         <div className="flex flex-wrap gap-2 text-sm">
           {catalogos.categoriasBusqueda
             .filter((c) => c.activo || tipos.has(c.id))
