@@ -4,8 +4,11 @@
 // Quién ve qué (decisiones del usuario del 6-dic): los expedientes salen con la misma visibilidad del resto de GECON
 // (construirWhereExpedienteContractual). La carga por responsable solo la ven quienes ven todo: administrador, Jefe y
 // Administrador de Contratación, Servidor designado y Consulta.
+//
+// Fase contractual (PR C del pago mensual): por cada contrato en ejecución, el mes más antiguo ya empezado cuyo pago no
+// está aprobado, con su estado y quién lo tiene.
 
-import type { Prisma } from "@/generated/prisma/client";
+import type { EstadoInformeMensual, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { diasHabilesEntre, type CalendarioLaboral } from "@/lib/dias-habiles";
 import { estadoTerminoPaso, describirResponsablePaso } from "@/lib/flujos";
@@ -15,6 +18,8 @@ import { construirWhereExpedienteContractual } from "@/lib/contratacion";
 import { fechaArchivoColombia } from "@/lib/fecha";
 import { esServidorDesignado } from "@/lib/gecon-solicitud";
 import { expedientesSinEnlaceSecop, type FaltaEnlace } from "@/lib/gecon-secop-enlace";
+import { calcularPeriodosInforme, etiquetaRangoPeriodo, type PeriodoInforme } from "@/lib/periodos-informe";
+import { QUIEN_TIENE_EL_INFORME } from "@/lib/gecon-informe-mes";
 import {
   dependenciasDeJefe,
   dependenciasDeUnidad,
@@ -322,6 +327,120 @@ export async function seguimientoCdCps(permisos: PermisosUsuario, cal: Calendari
 }
 
 export type SeguimientoCdCps = Awaited<ReturnType<typeof seguimientoCdCps>>;
+
+// ───────────────────────── Pago mensual (etapa contractual) ─────────────────────────
+
+export type InformeParaSeguimiento = {
+  periodo: string;
+  estado: EstadoInformeMensual;
+  enviadoEn: Date | null;
+  revisadoEn: Date | null;
+  devueltoEn: Date | null;
+};
+
+/** El mes que le toca a un contrato: el más antiguo ya empezado cuyo pago no está aprobado. null: al día. */
+export function mesPendiente(
+  periodos: readonly PeriodoInforme[],
+  informes: readonly InformeParaSeguimiento[],
+  hoy: Date
+): { numero: number; periodo: PeriodoInforme; estado: EstadoInformeMensual; desde: Date | null } | null {
+  for (const [i, p] of periodos.entries()) {
+    if (p.desde.getTime() > hoy.getTime()) break;
+    const inf = informes.find((x) => x.periodo === p.clave);
+    const estado = inf?.estado ?? "PENDIENTE";
+    if (estado === "APROBADO") continue;
+    const desde =
+      estado === "ENVIADO" ? (inf?.enviadoEn ?? null) : estado === "REVISADO" ? (inf?.revisadoEn ?? null) : estado === "PENDIENTE" ? null : (inf?.devueltoEn ?? null);
+    return { numero: i + 1, periodo: p, estado, desde };
+  }
+  return null;
+}
+
+export type FilaPagoMensual = {
+  id: string;
+  href: string;
+  etiqueta: string;
+  objeto: string;
+  contratista: string;
+  supervisores: string;
+  /** Mes pendiente; null si está al día. */
+  mes: { numero: number; rango: string; clave: string; estado: EstadoInformeMensual; loTiene: string; desde: Date | null; desdePeriodo: Date } | null;
+  aprobados: number;
+  meses: number;
+};
+
+const RANGO_ESTADO: Record<EstadoInformeMensual, number> = { RECHAZADO: 0, DEVUELTO: 1, ENVIADO: 2, REVISADO: 3, PENDIENTE: 4, APROBADO: 5 };
+
+/** Los atrasados primero (el mes pendiente más antiguo arriba); los que están al día, al final. */
+export function ordenarPagoMensual(filas: FilaPagoMensual[]): FilaPagoMensual[] {
+  return [...filas].sort(
+    (a, b) =>
+      (a.mes?.desdePeriodo.getTime() ?? Infinity) - (b.mes?.desdePeriodo.getTime() ?? Infinity) ||
+      (a.mes ? RANGO_ESTADO[a.mes.estado] : 9) - (b.mes ? RANGO_ESTADO[b.mes.estado] : 9) ||
+      a.etiqueta.localeCompare(b.etiqueta, "es")
+  );
+}
+
+/** Contratos CD-CPS en ejecución que la persona ve, con el mes que les toca en el pago mensual. */
+export async function pagoMensualCdCps(permisos: PermisosUsuario, ahora = new Date()) {
+  const visibles = construirWhereExpedienteContractual({}, permisos);
+  const expedientes = await db.expedienteContractual.findMany({
+    where: { AND: [visibles, { modalidadSeleccion: "CONTRATACION_DIRECTA", causalContratacionDirecta: CAUSAL_CD_CPS, etapaActual: "CONTRACTUAL", cerrado: false }] },
+    orderBy: { createdAt: "desc" },
+    take: 1000,
+    select: {
+      id: true,
+      numero: true,
+      numeroContrato: true,
+      codigoProceso: true,
+      objeto: true,
+      fechaInicio: true,
+      fechaFinEstimada: true,
+      contratista: { select: { nombreORazonSocial: true } },
+      supervisores: { select: { usuario: { select: { nombre: true } } } },
+      informesMensuales: { select: { periodo: true, estado: true, enviadoEn: true, revisadoEn: true, devueltoEn: true } },
+    },
+  });
+  const hoy = new Date(`${fechaArchivoColombia(ahora)}T00:00:00Z`);
+  const filas = expedientes.map((e): FilaPagoMensual => {
+    const periodos = calcularPeriodosInforme(e.fechaInicio, e.fechaFinEstimada);
+    const m = mesPendiente(periodos, e.informesMensuales, hoy);
+    return {
+      id: e.id,
+      href: m ? `/contratacion/expedientes/${e.id}/informes/${m.periodo.clave}` : `/contratacion/expedientes/${e.id}`,
+      etiqueta: e.numeroContrato ?? e.codigoProceso ?? e.numero,
+      objeto: e.objeto,
+      contratista: e.contratista?.nombreORazonSocial ?? "—",
+      supervisores: e.supervisores.map((s) => s.usuario.nombre).join(", ") || "Sin supervisor",
+      mes: m
+        ? {
+            numero: m.numero,
+            rango: etiquetaRangoPeriodo(m.periodo),
+            clave: m.periodo.clave,
+            estado: m.estado,
+            loTiene: QUIEN_TIENE_EL_INFORME[m.estado],
+            desde: m.desde,
+            desdePeriodo: m.periodo.desde,
+          }
+        : null,
+      aprobados: e.informesMensuales.filter((x) => x.estado === "APROBADO").length,
+      meses: periodos.length,
+    };
+  });
+  const conteo = (estados: EstadoInformeMensual[]) => filas.filter((f) => f.mes && estados.includes(f.mes.estado)).length;
+  return {
+    filas: ordenarPagoMensual(filas),
+    indicadores: {
+      contratos: filas.length,
+      conElContratista: conteo(["PENDIENTE", "DEVUELTO", "RECHAZADO"]),
+      conElSupervisor: conteo(["ENVIADO"]),
+      porAprobar: conteo(["REVISADO"]),
+      alDia: filas.filter((f) => !f.mes).length,
+    },
+  };
+}
+
+export type PagoMensualCdCps = Awaited<ReturnType<typeof pagoMensualCdCps>>;
 
 /**
  * Contratos sin enlace con SECOP II que le tocan a la persona (alerta permanente, decisión del 6-dic-2026): los suyos

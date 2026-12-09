@@ -96,14 +96,21 @@ function pie(p: PDFPage, font: PDFFont, texto: string) {
   p.drawText(texto, { x: width - ancho - 24, y: 11, size: 7, font, color: GRIS_CLARO });
 }
 
-/** Une los documentos en un PDF con portada, índice y folio en cada página. */
-export async function generarPdfUnico(datosOriginales: DatosPdfUnico, piezasOriginales: readonly PiezaPdfUnico[]): Promise<ResultadoPdfUnico> {
+/**
+ * Une los documentos en un PDF con portada, índice y folio en cada página. Sin portada (`portada: false`), solo los
+ * documentos con su folio: así van los PDF del informe del mes a SECOP II.
+ */
+export async function generarPdfUnico(
+  datosOriginales: DatosPdfUnico,
+  piezasOriginales: readonly PiezaPdfUnico[],
+  opciones: { portada?: boolean; titulo?: string } = {}
+): Promise<ResultadoPdfUnico> {
   const datos = { ...datosOriginales };
   for (const k of Object.keys(datos) as (keyof DatosPdfUnico)[]) if (typeof datos[k] === "string") (datos as Record<string, unknown>)[k] = textoPdf(datos[k] as string);
   const piezas = piezasOriginales.map((p) => ({ ...p, titulo: textoPdf(p.titulo), detalle: textoPdf(p.detalle), etapa: textoPdf(p.etapa) }));
 
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${datos.numero} - Expediente contractual`);
+  pdf.setTitle(textoPdf(opciones.titulo ?? `${datos.numero} - Expediente contractual`));
   pdf.setCreator("SIC CDMB - GECON");
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const negrita = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -145,6 +152,10 @@ export async function generarPdfUnico(datosOriginales: DatosPdfUnico, piezasOrig
     paginaAviso(pdf, font, negrita, p.titulo, [`Este documento no es PDF ni imagen (${p.mimeType}): no se puede unir. Descárguelo aparte desde el expediente.`, p.detalle ?? ""]);
   }
   const cuerpo = pdf.getPageCount();
+  if (opciones.portada === false) {
+    pdf.getPages().forEach((p, i) => pie(p, font, `${datos.numero} · folio ${i + 1} de ${cuerpo}`));
+    return { bytes: await pdf.save(), paginas: cuerpo, incluidos: piezas.length - omitidos.length, omitidos };
+  }
 
   // 2. Portada e índice, al principio. Se arma la lista de renglones, se pagina y luego se dibuja.
   const anchoUtil = CARTA[0] - MARGEN * 2;

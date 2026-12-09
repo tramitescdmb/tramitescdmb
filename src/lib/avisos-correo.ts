@@ -141,6 +141,20 @@ export const EVENTOS_AVISO = {
     destinatarios: "Unidad Gestora de la dependencia y contratista",
     plataforma: "Informe del mes · Historial del expediente",
   },
+  INFORME_MES_APROBADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El Subdirector aprueba el pago del mes al firmar el acta de recibo y pago parcial: sigue SECOP II",
+    destinatarios: "Contratista, supervisor del contrato y Unidad Gestora de la dependencia",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
+  INFORME_MES_RECHAZADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El Subdirector rechaza el pago del mes, con el motivo: el informe vuelve al contratista",
+    destinatarios: "Contratista y supervisor del contrato",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     categoria: "SOLICITUDES",
     modulos: ["GECON"],

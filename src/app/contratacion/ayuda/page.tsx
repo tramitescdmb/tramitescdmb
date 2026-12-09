@@ -242,9 +242,13 @@ export default async function ContratacionAyudaPage() {
           verifica la planilla, firma el FO132, carga y firma su informe (A-BS-FO116), carga el control de procesos (E-GE-FO02) y lo marca
           revisado, o lo devuelve con el motivo. La Unidad Gestora carga el documento equivalente (lo firma el contratista) y, con el
           informe revisado, el acta de recibo y pago parcial (A-BS-FO127), que firman el supervisor, el contratista y, al final, el
-          Subdirector. GECON pide solo esas firmas y avisa por correo en cada paso. Después el contratista radica la cuenta de cobro en
-          SECOP II, con las evidencias (que no se cargan en GECON), y el supervisor la aprueba allá. Lo enviado ya no se cambia salvo
-          que el supervisor lo devuelva.
+          Subdirector: con su firma queda aprobado el pago, o lo rechaza con el motivo y el informe vuelve al contratista. GECON pide
+          solo esas firmas y avisa por correo en cada paso. Con el pago aprobado, la sección «Para SECOP II» descarga dos PDF con los
+          documentos firmados: la cuenta de cobro (documento equivalente, informe de cumplimiento y planilla; n.º de factura = el
+          consecutivo del mes, p. ej. 002), que el contratista radica en SECOP II con las evidencias (que no se cargan en GECON), y la
+          aprobación del pago (acta e informe de supervisión), que la entidad adjunta allá al aprobarla. Lo enviado ya no se cambia
+          salvo que el supervisor lo devuelva o el Subdirector rechace el pago. En «Panel → Seguimiento CD-CPS», «Pago mensual» muestra
+          en qué mes va cada contrato y quién lo tiene.
         </p>
         <p>
           Para situaciones fuera del calendario mensual (por ejemplo, una suspensión) se crea un <strong>espacio eventual</strong>{" "}

@@ -351,6 +351,43 @@ export const PLANTILLAS = {
       { clave: "MES", descripcion: "Mes del contrato con sus fechas", ejemplo: "mes 1 (14 dic – 31 dic 2026)", obligatoria: true },
     ],
   },
+  INFORME_MES_APROBADO: {
+    nombre: "Pago del mes aprobado",
+    descripcion: "El Subdirector firma el acta de recibo y pago parcial y con eso aprueba el pago del mes; le llega al contratista, al supervisor y a la Unidad Gestora para seguir en SECOP II.",
+    grupo: "EXPEDIENTES",
+    eventos: ["INFORME_MES_APROBADO"],
+    asunto: "Pago del mes aprobado · [CODIGO_PROCESO] · [MES]",
+    titulo: "El pago del mes quedó aprobado",
+    cuerpo:
+      P("El Subdirector aprobó el pago del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong>.") +
+      P("Sigue SECOP II. El contratista radica la cuenta de cobro n.º <strong>[NUMERO_CUENTA]</strong> con el PDF «Cuenta de cobro» que descarga del informe en GECON, las evidencias en ZIP y el número y la fecha de pago de la planilla. La entidad la aprueba allá con el PDF «Aprobación del pago»."),
+    boton: "Abrir el informe",
+    variables: [
+      { clave: "CONTRATISTA", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso o número del expediente", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      { clave: "MES", descripcion: "Mes del contrato con sus fechas", ejemplo: "mes 1 (14 dic – 31 dic 2026)", obligatoria: true },
+      { clave: "NUMERO_CUENTA", descripcion: "Número de la cuenta de cobro en SECOP II (consecutivo del mes)", ejemplo: "001", obligatoria: false },
+    ],
+  },
+  INFORME_MES_RECHAZADO: {
+    nombre: "Pago del mes rechazado",
+    descripcion: "El Subdirector rechaza el pago del mes con el motivo; el informe vuelve al contratista para corregir y enviarlo de nuevo, y el supervisor se entera.",
+    grupo: "EXPEDIENTES",
+    eventos: ["INFORME_MES_RECHAZADO"],
+    asunto: "Pago del mes rechazado · [CODIGO_PROCESO] · [MES]",
+    titulo: "El Subdirector rechazó el pago del mes",
+    cuerpo:
+      P("El Subdirector rechazó el pago del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong>.") +
+      P("Motivo: [MOTIVO]") +
+      P("El contratista corrige lo indicado en GECON y envía el informe de nuevo; el supervisor lo vuelve a revisar."),
+    boton: "Abrir el informe",
+    variables: [
+      { clave: "CONTRATISTA", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso o número del expediente", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      { clave: "MES", descripcion: "Mes del contrato con sus fechas", ejemplo: "mes 1 (14 dic – 31 dic 2026)", obligatoria: true },
+      { clave: "MOTIVO", descripcion: "Motivo del rechazo", ejemplo: "El valor del acta no coincide con el plan de pagos del contrato.", obligatoria: true },
+    ],
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     nombre: "Cuenta de dominio para un contratista",
     descripcion:

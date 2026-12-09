@@ -7,7 +7,11 @@
 // (E-GE-FO02), y marca el informe revisado o lo devuelve con motivo. La Unidad Gestora carga el documento equivalente (lo
 // firma el contratista) y, con el informe revisado, el acta de recibo y pago parcial (A-BS-FO127: supervisor, contratista y,
 // al final, el Subdirector, que con su firma aprueba el pago). Las evidencias van solo en SECOP II, donde el contratista
-// radica la cuenta y el supervisor la aprueba. El Subdirector, los PDF para SECOP II y el cierre con el API llegan en el PR C.
+// radica la cuenta y el supervisor la aprueba.
+//
+// PR C: el Subdirector aprueba el pago con su firma del acta (GECON lo marca aprobado en cuanto el acta y el documento
+// equivalente quedan con todas sus firmas) o lo rechaza con motivo, y vuelve al contratista. Con eso GECON arma los dos
+// PDF para SECOP II (ruta …/informes/[periodo]/secop). El cierre con el API de SECOP II queda para un PR aparte.
 
 import type { EstadoInformeMensual, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -25,11 +29,16 @@ import {
   ETIQUETA_ESTADO_INFORME,
   firmantesDelDocumento,
   faltantesParaAccion,
+  faltantesParaPaquete,
+  numeroCuenta,
   periodoIniciado,
   problemaPlanilla,
   siguienteEstado,
+  CODIGO_DOCUMENTO_EQUIVALENTE,
+  CODIGO_FO127,
   CODIGO_FO132,
   type AccionInforme,
+  type PaqueteSecop,
   type QuienFirma,
   type RolInforme,
 } from "@/lib/gecon-informe-mes";
@@ -92,13 +101,18 @@ export type DocumentoDelMes = Prisma.DocumentoContratoGetPayload<{ select: typeo
 
 export type RolesEnInforme = Record<RolInforme, boolean>;
 
-/** Quién es esta persona en el informe: contratista y supervisor por el expediente; Unidad Gestora por su dependencia. */
-export function rolesEnInforme(permisos: PermisosUsuario, e: ExpedienteInforme, usuarioId: string): RolesEnInforme {
+/**
+ * Quién es esta persona en el informe: contratista y supervisor por el expediente; Unidad Gestora por su dependencia;
+ * Subdirector, el jefe que aprueba los contratos de la dependencia (subdirectorDelContrato).
+ */
+export function rolesEnInforme(permisos: PermisosUsuario, e: ExpedienteInforme, usuarioId: string, subdirectorId: string | null = null): RolesEnInforme {
+  const contratista = Boolean(e.contratista?.usuarioId) && e.contratista!.usuarioId === usuarioId;
   return {
-    CONTRATISTA: Boolean(e.contratista?.usuarioId) && e.contratista!.usuarioId === usuarioId,
+    CONTRATISTA: contratista,
     SUPERVISOR: e.supervisores.some((s) => s.usuarioId === usuarioId),
     // En su propio contrato solo actúa como contratista (conflicto de interés).
     UNIDAD_GESTORA: esUnidadGestoraDe(permisosEnExpediente(permisos, e), e.dependenciaSolicitanteId),
+    SUBDIRECTOR: !contratista && Boolean(subdirectorId) && subdirectorId === usuarioId,
   };
 }
 
@@ -124,11 +138,11 @@ async function requisitosDelMes(e: ExpedienteInforme) {
 
 const firmaron = (d: DocumentoDelMes) => d.firmas.map((f) => f.usuarioId);
 
-/** Todo lo de un mes: el informe, sus documentos, lo que falta y quién es la persona en él. */
-export async function informeDelMes(expedienteId: string, clave: string, permisos: PermisosUsuario, usuarioId: string) {
-  const e = await cargarExpediente(expedienteId);
+/** Todo lo de un mes: el informe, sus documentos y lo que falta (sin mirar quién lo consulta). */
+async function datosDelMes(e: ExpedienteInforme, clave: string) {
+  const expedienteId = e.id;
   const { periodo, numero } = periodoDe(e, clave);
-  const [informe, documentos, requisitos, eventos] = await Promise.all([
+  const [informe, documentos, requisitos, eventos, subdirector] = await Promise.all([
     db.informeMensualContrato.findUnique({ where: { expedienteId_periodo: { expedienteId, periodo: clave } } }),
     db.documentoContrato.findMany({
       where: { expedienteId, periodoMes: clave, requisito: { codigoFormato: { in: CODIGOS } } },
@@ -141,6 +155,7 @@ export async function informeDelMes(expedienteId: string, clave: string, permiso
       orderBy: { createdAt: "desc" },
       select: { id: true, tipo: true, detalle: true, createdAt: true, usuario: { select: { nombre: true } } },
     }),
+    subdirectorDe(e),
   ]);
   const estado: EstadoInformeMensual = informe?.estado ?? "PENDIENTE";
   const hoy = hoyColombia();
@@ -148,25 +163,39 @@ export async function informeDelMes(expedienteId: string, clave: string, permiso
   const nombres = Object.fromEntries(requisitos.map((r) => [r.codigo, r.requisito?.nombre ?? r.codigo]));
   const supervisoresIds = e.supervisores.map((s) => s.usuarioId);
   const planillaOk = !problemaPlanilla({ numero: informe?.planillaNumero, fechaPago: informe?.planillaFechaPago }, periodo, hoy);
+  const contratistaUsuarioId = e.contratista?.usuarioId;
+  const paquete = (p: PaqueteSecop) => faltantesParaPaquete(p, estado, docs, { contratistaUsuarioId, supervisoresIds, nombres });
   return {
     expediente: e,
     periodo,
     numero,
+    numeroCuenta: numeroCuenta(numero),
     estado,
     informe,
-    roles: rolesEnInforme(permisos, e, usuarioId),
+    subdirector,
     casillas: requisitos.map((r) => ({
       ...r,
       documento: documentos.find((d) => d.requisito?.codigoFormato === r.codigo) ?? null,
       bloqueado: documentoBloqueado(r.codigo, estado),
     })),
-    faltanParaEnviar: faltantesParaAccion("ENVIAR", docs, { planillaOk, contratistaUsuarioId: e.contratista?.usuarioId, nombres }),
+    faltanParaEnviar: faltantesParaAccion("ENVIAR", docs, { planillaOk, contratistaUsuarioId, nombres }),
     faltanParaRevisar: faltantesParaAccion("REVISAR", docs, { planillaOk: true, planillaVerificada: true, supervisoresIds, nombres }),
+    faltanParaAprobar: faltantesParaAccion("APROBAR", docs, { planillaOk: true, contratistaUsuarioId, supervisoresIds, subdirectorId: subdirector?.id, nombres }),
+    paquetes: { CUENTA: paquete("CUENTA"), APROBACION: paquete("APROBACION") } satisfies Record<PaqueteSecop, string[]>,
     planillaOk,
     periodoIniciado: periodoIniciado(periodo, hoy),
     abierto: !e.cerrado && e.etapaActual === "CONTRACTUAL",
     eventos,
   };
+}
+
+type DatosDelMes = Awaited<ReturnType<typeof datosDelMes>>;
+
+/** Todo lo de un mes y quién es la persona en él. */
+export async function informeDelMes(expedienteId: string, clave: string, permisos: PermisosUsuario, usuarioId: string) {
+  const e = await cargarExpediente(expedienteId);
+  const d = await datosDelMes(e, clave);
+  return { ...d, roles: rolesEnInforme(permisos, e, usuarioId, d.subdirector?.id ?? null) };
 }
 
 export type InformeDelMes = Awaited<ReturnType<typeof informeDelMes>>;
@@ -309,22 +338,108 @@ export async function revisarInforme(expedienteId: string, clave: string, planil
     `Revisó el informe del ${etiquetaMes(i.numero, i.periodo)} y verificó la planilla n.º ${i.informe?.planillaNumero ?? "—"}. Sigue la Unidad Gestora: acta de pago parcial y documento equivalente.`,
     usuarioId
   );
+  // Si el acta ya estaba cargada (el Subdirector rechazó el pago en una vuelta anterior), GECON vuelve a pedir las firmas
+  // que falten. Si hay que corregirla, la Unidad Gestora la reemplaza y las firmas se piden de nuevo.
+  const acta = i.casillas.find((c) => c.codigo === CODIGO_FO127)?.documento;
+  if (acta) await pedirFirmasDelMes(acta.id, usuarioId);
   avisarInformeDelMes("INFORME_MES_REVISADO", expedienteId, clave, usuarioId);
+}
+
+/** Aprueba el pago: el acta tiene las tres firmas y el documento equivalente la del contratista. */
+async function aprobar(d: DatosDelMes, actorId: string, conLaFirma: boolean) {
+  await cambiarEstado(d.expediente.id, d.periodo.clave, "APROBAR", { aprobadoEn: new Date() });
+  await registrarEventoContratacion(
+    d.expediente.id,
+    "INFORME_MES_APROBADO",
+    `${conLaFirma ? "Con la firma del Subdirector en el acta de recibo y pago parcial quedó aprobado" : "Aprobó"} el pago del ${etiquetaMes(d.numero, d.periodo)}. ` +
+      `Sigue SECOP II: el contratista radica la cuenta de cobro n.º ${d.numeroCuenta} con el PDF «Cuenta de cobro» de GECON y las evidencias, y la entidad la aprueba con el PDF «Aprobación del pago».`,
+    actorId
+  );
+  avisarInformeDelMes("INFORME_MES_APROBADO", d.expediente.id, d.periodo.clave, actorId);
+}
+
+/**
+ * El Subdirector aprueba el pago con el botón. Es el respaldo: normalmente queda aprobado solo cuando él firma el acta
+ * (trasFirmarDocumentoDelMes).
+ */
+export async function aprobarInforme(expedienteId: string, clave: string, permisos: PermisosUsuario, usuarioId: string) {
+  const i = await informeDelMes(expedienteId, clave, permisos, usuarioId);
+  exigirAbierto(i.expediente);
+  exigirRol(i.roles, "SUBDIRECTOR", "Solo el Subdirector del contrato aprueba el pago.");
+  if (!siguienteEstado(i.estado, "APROBAR")) throw new ErrorInforme(`El informe de este mes está «${ETIQUETA_ESTADO_INFORME[i.estado]}»: solo se aprueba el pago de uno revisado.`, 409);
+  if (i.faltanParaAprobar.length > 0) throw new ErrorInforme(`Falta: ${i.faltanParaAprobar.join("; ")}.`, 409);
+  await aprobar(i, usuarioId, false);
+}
+
+/** El Subdirector rechaza el pago, con motivo: el informe vuelve al contratista. */
+export async function rechazarInforme(expedienteId: string, clave: string, motivo: string, permisos: PermisosUsuario, usuarioId: string) {
+  const i = await informeDelMes(expedienteId, clave, permisos, usuarioId);
+  exigirAbierto(i.expediente);
+  exigirRol(i.roles, "SUBDIRECTOR", "Solo el Subdirector del contrato rechaza el pago.");
+  const texto = motivo.trim();
+  if (texto.length < MOTIVO_MINIMO) throw new ErrorInforme(`Escriba el motivo del rechazo (al menos ${MOTIVO_MINIMO} caracteres): el contratista y el supervisor lo ven para corregir.`);
+  if (!siguienteEstado(i.estado, "RECHAZAR")) throw new ErrorInforme(`El informe de este mes está «${ETIQUETA_ESTADO_INFORME[i.estado]}»: solo se rechaza el pago de uno revisado.`, 409);
+  await cambiarEstado(expedienteId, clave, "RECHAZAR", { devueltoEn: new Date(), motivoDevolucion: texto, vecesDevuelto: { increment: 1 } });
+  // Se retiran las firmas pendientes del acta (las ya hechas quedan): cuando el supervisor vuelva a revisar el informe,
+  // GECON las pide otra vez, o la Unidad Gestora reemplaza el acta. Una firma en curso (hace menos de 2 minutos) se respeta.
+  const acta = i.casillas.find((c) => c.codigo === CODIGO_FO127)?.documento;
+  const retiradas = acta
+    ? (
+        await db.solicitudFirma.deleteMany({
+          where: { documentoContratoId: acta.id, estado: "PENDIENTE", OR: [{ completadoEn: null }, { completadoEn: { lt: new Date(Date.now() - 2 * 60_000) } }] },
+        })
+      ).count
+    : 0;
+  await registrarEventoContratacion(
+    expedienteId,
+    "INFORME_MES_RECHAZADO",
+    `Rechazó el pago del ${etiquetaMes(i.numero, i.periodo)}; vuelve al contratista. Motivo: ${texto}` +
+      (retiradas > 0 ? ` Se retiraron ${retiradas === 1 ? "la firma pendiente" : `${retiradas} firmas pendientes`} del acta de recibo y pago parcial.` : ""),
+    usuarioId
+  );
+  avisarInformeDelMes("INFORME_MES_RECHAZADO", expedienteId, clave, usuarioId);
+}
+
+/**
+ * Después de cada firma de un documento del mes: si con ella el informe revisado queda completo (el acta con las tres
+ * firmas y el documento equivalente con la del contratista), el pago queda aprobado a nombre del Subdirector. No falla la
+ * firma si algo sale mal: el Subdirector tiene el botón de respaldo.
+ */
+export async function trasFirmarDocumentoDelMes(documentoId: string): Promise<void> {
+  const doc = await db.documentoContrato.findUnique({ where: { id: documentoId }, select: { periodoMes: true, expedienteId: true, requisito: { select: { codigoFormato: true } } } });
+  const codigo = doc?.requisito?.codigoFormato;
+  if (!doc?.periodoMes || (codigo !== CODIGO_FO127 && codigo !== CODIGO_DOCUMENTO_EQUIVALENTE)) return;
+  const e = await db.expedienteContractual.findUnique({ where: { id: doc.expedienteId }, select: SELECT_EXPEDIENTE });
+  if (!e || e.eliminado || e.cerrado || e.etapaActual !== "CONTRACTUAL" || !aplicaInformeDelMes(e)) return;
+  try {
+    const d = await datosDelMes(e, doc.periodoMes);
+    if (d.estado !== "REVISADO" || d.faltanParaAprobar.length > 0 || !d.subdirector) return;
+    await aprobar(d, d.subdirector.id, true);
+  } catch (err) {
+    // Otro lo aprobó a la vez, o el mes ya no está en las fechas del contrato.
+    if (!(err instanceof ErrorInforme)) throw err;
+  }
 }
 
 // ───────────────────────── Firmas que pide GECON solo ─────────────────────────
 
-/** El Subdirector del contrato: el jefe que aprueba los contratos de la dependencia (el que firma el RT). */
-export async function subdirectorDelContrato(e: { id: string; dependenciaSolicitanteId: string }): Promise<string | null> {
+/** El Subdirector del contrato, con su nombre: el jefe que aprueba los contratos de la dependencia (el que firma el RT). */
+export async function subdirectorDe(e: { id: string; dependenciaSolicitanteId: string }): Promise<{ id: string; nombre: string } | null> {
   const { jefes } = await jefesQueFirmanRt(e.dependenciaSolicitanteId);
-  if (jefes.length === 1) return jefes[0]!.id;
+  if (jefes.length === 1) return { id: jefes[0]!.id, nombre: jefes[0]!.nombre };
   if (jefes.length === 0) return null;
   // Si hay varios, el que firmó el RT de este contrato.
   const firmo = await db.firmaDocumentoContrato.findFirst({
     where: { usuarioId: { in: jefes.map((j) => j.id) }, documento: { expedienteId: e.id, requisito: { codigoFormato: { contains: "A-BS-FO85" } } } },
     select: { usuarioId: true },
   });
-  return firmo?.usuarioId ?? null;
+  const jefe = jefes.find((j) => j.id === firmo?.usuarioId);
+  return jefe ? { id: jefe.id, nombre: jefe.nombre } : null;
+}
+
+/** El id del Subdirector del contrato (ver subdirectorDe). */
+export async function subdirectorDelContrato(e: { id: string; dependenciaSolicitanteId: string }): Promise<string | null> {
+  return (await subdirectorDe(e))?.id ?? null;
 }
 
 /**

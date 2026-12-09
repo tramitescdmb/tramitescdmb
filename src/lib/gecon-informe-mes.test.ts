@@ -5,7 +5,11 @@ import {
   documentoBloqueado,
   esNumeroPlanilla,
   faltantesParaAccion,
+  faltantesParaPaquete,
   firmantesDelDocumento,
+  numeroCuenta,
+  PAQUETES_SECOP,
+  QUIEN_TIENE_EL_INFORME,
   periodoIniciado,
   problemaPlanilla,
   requiereMotivo,
@@ -125,5 +129,71 @@ describe("documentos del mes: GECON prepara y firma, SECOP II radica y paga (7-d
       "la firma del supervisor en «Informe de supervisión»",
       "E-GE-FO02",
     ]);
+  });
+});
+
+describe("aprobación del pago y PDF para SECOP II (PR C)", () => {
+  const nombres = { "A-BS-FO127": "Acta de pago parcial", "DOC-EQUIVALENTE": "Documento equivalente" };
+  const ids = { contratistaUsuarioId: "c", supervisoresIds: ["s"], subdirectorId: "j", planillaOk: true, nombres };
+
+  it("aprobar: documento equivalente firmado por el contratista y el acta con supervisor, contratista y Subdirector", () => {
+    expect(faltantesParaAccion("APROBAR", [], ids)).toEqual(["Documento equivalente", "Acta de pago parcial"]);
+    const casi = [
+      { codigo: "DOC-EQUIVALENTE", firmantesQueFirmaron: ["c"] },
+      { codigo: "A-BS-FO127", firmantesQueFirmaron: ["s", "c"] },
+    ];
+    expect(faltantesParaAccion("APROBAR", casi, ids)).toEqual(["la firma del Subdirector en «Acta de pago parcial»"]);
+    expect(faltantesParaAccion("APROBAR", [casi[0]!, { codigo: "A-BS-FO127", firmantesQueFirmaron: ["s", "c", "j"] }], ids)).toEqual([]);
+    expect(faltantesParaAccion("APROBAR", [{ codigo: "DOC-EQUIVALENTE", firmantesQueFirmaron: [] }, { codigo: "A-BS-FO127", firmantesQueFirmaron: ["j"] }], ids)).toEqual([
+      "la firma del contratista en «Documento equivalente»",
+      "la firma del supervisor en «Acta de pago parcial»",
+      "la firma del contratista en «Acta de pago parcial»",
+    ]);
+  });
+
+  it("sin Subdirector definido no se aprueba (otro jefe que firme no cuenta)", () => {
+    const docs = [
+      { codigo: "DOC-EQUIVALENTE", firmantesQueFirmaron: ["c"] },
+      { codigo: "A-BS-FO127", firmantesQueFirmaron: ["s", "c", "otro"] },
+    ];
+    expect(faltantesParaAccion("APROBAR", docs, { ...ids, subdirectorId: null })[0]).toMatch(/Subdirector/);
+    expect(faltantesParaAccion("APROBAR", docs, ids)).toEqual(["la firma del Subdirector en «Acta de pago parcial»"]);
+  });
+
+  it("n.º de la cuenta de cobro en SECOP II: el consecutivo del mes", () => {
+    expect(numeroCuenta(1)).toBe("001");
+    expect(numeroCuenta(12)).toBe("012");
+  });
+
+  it("cuenta de cobro: documento equivalente, FO132 y planilla, con el informe revisado", () => {
+    expect(PAQUETES_SECOP.CUENTA.codigos).toEqual(["DOC-EQUIVALENTE", "A-BS-FO132", "PILA"]);
+    const docs = [
+      { codigo: "DOC-EQUIVALENTE", firmantesQueFirmaron: ["c"] },
+      { codigo: "A-BS-FO132", firmantesQueFirmaron: ["c", "s"] },
+      { codigo: "PILA", firmantesQueFirmaron: [] },
+    ];
+    expect(faltantesParaPaquete("CUENTA", "REVISADO", docs, ids)).toEqual([]);
+    expect(faltantesParaPaquete("CUENTA", "APROBADO", docs, ids)).toEqual([]);
+    expect(faltantesParaPaquete("CUENTA", "ENVIADO", docs, ids)).toEqual(["que el supervisor marque el informe revisado"]);
+    expect(faltantesParaPaquete("CUENTA", "REVISADO", [docs[1]!, docs[2]!, { codigo: "DOC-EQUIVALENTE", firmantesQueFirmaron: [] }], ids)).toEqual([
+      "la firma del contratista en «Documento equivalente»",
+    ]);
+  });
+
+  it("aprobación del pago: acta e informe de supervisión, solo con el pago aprobado", () => {
+    expect(PAQUETES_SECOP.APROBACION.codigos).toEqual(["A-BS-FO127", "A-BS-FO116"]);
+    const docs = [
+      { codigo: "A-BS-FO127", firmantesQueFirmaron: ["s", "c", "j"] },
+      { codigo: "A-BS-FO116", firmantesQueFirmaron: ["s"] },
+    ];
+    expect(faltantesParaPaquete("APROBACION", "APROBADO", docs, ids)).toEqual([]);
+    expect(faltantesParaPaquete("APROBACION", "REVISADO", docs, ids)).toEqual(["que el Subdirector apruebe el pago"]);
+    expect(faltantesParaPaquete("APROBACION", "APROBADO", [docs[0]!], ids)).toEqual(["A-BS-FO116"]);
+  });
+
+  it("quién tiene el informe en cada estado", () => {
+    expect(QUIEN_TIENE_EL_INFORME.ENVIADO).toBe("Supervisor");
+    expect(QUIEN_TIENE_EL_INFORME.RECHAZADO).toBe("Contratista");
+    expect(QUIEN_TIENE_EL_INFORME.REVISADO).toMatch(/Subdirector/);
   });
 });

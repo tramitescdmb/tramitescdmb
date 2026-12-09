@@ -2,9 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: {} }));
 
-const { cargaPorResponsable, filtrarFilas, fueRechazado, inicioMesColombia, ordenarFilas, responsablesParaCarga, semaforoDe } = await import(
-  "@/lib/gecon-seguimiento"
-);
+const { cargaPorResponsable, filtrarFilas, fueRechazado, inicioMesColombia, mesPendiente, ordenarFilas, ordenarPagoMensual, responsablesParaCarga, semaforoDe } =
+  await import("@/lib/gecon-seguimiento");
 type Fila = Parameters<typeof filtrarFilas>[0][number];
 
 const fila = (p: Partial<Fila> & { id: string }): Fila => ({
@@ -102,5 +101,49 @@ describe("rechazos y mes", () => {
     expect(inicioMesColombia(new Date("2026-12-06T22:00:00Z")).toISOString()).toBe("2026-12-01T05:00:00.000Z");
     // 1-dic a las 3:00 UTC todavía es 30-nov en Colombia.
     expect(inicioMesColombia(new Date("2026-12-01T03:00:00Z")).toISOString()).toBe("2026-11-01T05:00:00.000Z");
+  });
+});
+
+describe("pago mensual (etapa contractual)", () => {
+  const per = (clave: string, desde: string, hasta: string) => ({ clave, desde: new Date(`${desde}T00:00:00Z`), hasta: new Date(`${hasta}T00:00:00Z`), radicaDesde: new Date(`${hasta}T00:00:00Z`) });
+  const periodos = [per("2026-11", "2026-11-01", "2026-11-30"), per("2026-12", "2026-12-01", "2026-12-31"), per("2027-01", "2027-01-01", "2027-01-31")];
+  const inf = (periodo: string, estado: "PENDIENTE" | "ENVIADO" | "DEVUELTO" | "REVISADO" | "APROBADO" | "RECHAZADO", extra: Partial<{ enviadoEn: Date; revisadoEn: Date; devueltoEn: Date }> = {}) => ({
+    periodo,
+    estado,
+    enviadoEn: extra.enviadoEn ?? null,
+    revisadoEn: extra.revisadoEn ?? null,
+    devueltoEn: extra.devueltoEn ?? null,
+  });
+  const hoy = new Date("2026-12-09T00:00:00Z");
+
+  it("el mes más antiguo ya empezado sin pago aprobado", () => {
+    expect(mesPendiente(periodos, [], hoy)).toMatchObject({ numero: 1, estado: "PENDIENTE", desde: null });
+    const enviado = new Date("2026-12-02T15:00:00Z");
+    expect(mesPendiente(periodos, [inf("2026-11", "APROBADO"), inf("2026-12", "ENVIADO", { enviadoEn: enviado })], hoy)).toMatchObject({ numero: 2, estado: "ENVIADO", desde: enviado });
+  });
+
+  it("al día: todos los meses empezados aprobados (no cuenta un mes que no ha empezado)", () => {
+    expect(mesPendiente(periodos, [inf("2026-11", "APROBADO"), inf("2026-12", "APROBADO")], hoy)).toBeNull();
+    expect(mesPendiente(periodos, [inf("2026-11", "APROBADO")], new Date("2026-11-20T00:00:00Z"))).toBeNull();
+  });
+
+  it("los atrasados primero y los que están al día al final", () => {
+    const fila = (id: string, desde: string | null, estado: "PENDIENTE" | "RECHAZADO" = "PENDIENTE") => ({
+      id,
+      href: "",
+      etiqueta: id,
+      objeto: "",
+      contratista: "",
+      supervisores: "",
+      mes: desde ? { numero: 1, rango: "", clave: "", estado, loTiene: "", desde: null, desdePeriodo: new Date(desde) } : null,
+      aprobados: 0,
+      meses: 3,
+    });
+    expect(ordenarPagoMensual([fila("al-dia", null), fila("dic", "2026-12-01"), fila("nov", "2026-11-01"), fila("dic-rechazado", "2026-12-01", "RECHAZADO")]).map((f) => f.id)).toEqual([
+      "nov",
+      "dic-rechazado",
+      "dic",
+      "al-dia",
+    ]);
   });
 });
