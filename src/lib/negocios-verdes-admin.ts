@@ -5,6 +5,7 @@ import { BUCKET_NEGOCIOS_VERDES, urlImagenNV } from "@/lib/negocios-verdes";
 import { ETIQUETA_CACHE_NV } from "@/lib/negocios-verdes-data";
 import type { NegocioValidado, ValorFicha } from "@/lib/negocios-verdes-ficha";
 import { problemaCorreo, verificarUbicacion } from "@/lib/negocios-verdes-verificacion";
+import { asegurarCatalogoBusquedaNV } from "@/lib/negocios-verdes-categorias-busqueda-admin";
 
 export function refrescarSitioNV() {
   revalidateTag(ETIQUETA_CACHE_NV, { expire: 0 });
@@ -12,16 +13,18 @@ export function refrescarSitioNV() {
 
 /** Catálogos para el formulario del negocio. */
 export async function catalogosFormularioNV() {
-  const [categorias, subcategorias, actividades, veredas, opciones] = await Promise.all([
+  await asegurarCatalogoBusquedaNV();
+  const [categorias, subcategorias, actividades, veredas, opciones, categoriasBusqueda] = await Promise.all([
     db.nvCategoria.findMany({ orderBy: [{ orden: "asc" }, { nombre: "asc" }], select: { id: true, nombre: true, icono: true, activo: true } }),
     db.nvSubcategoria.findMany({ orderBy: [{ orden: "asc" }, { nombre: "asc" }], select: { id: true, nombre: true, categoriaId: true, activo: true } }),
     db.nvActividad.findMany({ orderBy: [{ orden: "asc" }, { nombre: "asc" }], select: { id: true, nombre: true, subcategoriaId: true, activo: true } }),
     db.nvVereda.findMany({ where: { activo: true }, orderBy: [{ municipio: "asc" }, { nombre: "asc" }], select: { id: true, nombre: true, municipio: true } }),
     db.nvOpcionCampo.findMany({ orderBy: [{ campo: "asc" }, { orden: "asc" }, { valor: "asc" }], select: { campo: true, valor: true } }),
+    db.nvCategoriaBusqueda.findMany({ orderBy: [{ orden: "asc" }, { nombre: "asc" }], select: { id: true, nombre: true, icono: true, activo: true } }),
   ]);
   const opcionesPorCampo: Record<string, string[]> = {};
   for (const o of opciones) (opcionesPorCampo[o.campo] ??= []).push(o.valor);
-  return { categorias, subcategorias, actividades, veredas, opcionesPorCampo };
+  return { categorias, subcategorias, actividades, veredas, opcionesPorCampo, categoriasBusqueda };
 }
 export type CatalogosFormularioNV = Awaited<ReturnType<typeof catalogosFormularioNV>>;
 
@@ -33,6 +36,7 @@ export async function negocioParaEditar(id: string) {
       categorias: { select: { categoriaId: true } },
       subcategorias: { select: { subcategoriaId: true } },
       actividades: { select: { actividadId: true } },
+      categoriasBusqueda: { select: { categoriaId: true } },
       fotos: { orderBy: { orden: "asc" }, select: { ruta: true } },
       productos: { orderBy: { orden: "asc" }, select: { orden: true, nombre: true, descripcion: true, fotoRuta: true } },
       puntajes: { orderBy: { anio: "asc" }, select: { anio: true, puntaje: true } },
@@ -69,6 +73,7 @@ export async function negocioParaEditar(id: string) {
     categoriaIds: n.categorias.map((c) => c.categoriaId),
     subcategoriaIds: n.subcategorias.map((s) => s.subcategoriaId),
     actividadIds: n.actividades.map((a) => a.actividadId),
+    categoriaBusquedaIds: n.categoriasBusqueda.map((c) => c.categoriaId),
     fotoPortadaRuta: n.fotoPortadaRuta,
     fotoPortadaUrl: urlImagenNV(n.fotoPortadaRuta),
     fotos: n.fotos.map((f) => ({ ruta: f.ruta, url: urlImagenNV(f.ruta) })),
@@ -139,6 +144,10 @@ export async function guardarNegocioNV(id: string | null, d: NegocioValidado, fi
     await tx.nvNegocioActividad.createMany({ data: d.actividadIds.map((actividadId) => ({ negocioId: n.id, actividadId })) });
     await tx.nvNegocioFoto.createMany({ data: d.fotos.map((ruta, orden) => ({ negocioId: n.id, ruta, orden })) });
     await tx.nvNegocioProducto.createMany({ data: d.productos.map((p) => ({ ...p, negocioId: n.id })) });
+    if (d.categoriaBusquedaIds) {
+      await tx.nvNegocioCategoriaBusqueda.deleteMany({ where: { negocioId: n.id } });
+      await tx.nvNegocioCategoriaBusqueda.createMany({ data: d.categoriaBusquedaIds.map((categoriaId) => ({ negocioId: n.id, categoriaId })) });
+    }
     return n;
   });
   // Imágenes que se quitaron: se borran del NAS (después de confirmar la transacción).
@@ -175,6 +184,7 @@ export async function negociosParaCsv() {
       categorias: { select: { categoria: { select: { nombre: true } } } },
       subcategorias: { select: { subcategoria: { select: { nombre: true } } } },
       actividades: { select: { actividad: { select: { nombre: true } } } },
+      categoriasBusqueda: { select: { categoria: { select: { nombre: true } } } },
     },
   });
   return filas.map((n) => {
@@ -204,17 +214,19 @@ export async function negociosParaCsv() {
       categorias: [n.categoria.nombre, ...otras],
       subcategorias: n.subcategorias.map((s) => s.subcategoria.nombre),
       actividades: n.actividades.map((a) => a.actividad.nombre),
+      categoriasBusqueda: n.categoriasBusqueda.map((c) => c.categoria.nombre),
     };
   });
 }
 
 export async function catalogoCsvNV() {
-  const [categorias, subcategorias, actividades] = await Promise.all([
+  const [categorias, subcategorias, actividades, categoriasBusqueda] = await Promise.all([
     db.nvCategoria.findMany({ select: { id: true, nombre: true } }),
     db.nvSubcategoria.findMany({ select: { id: true, nombre: true } }),
     db.nvActividad.findMany({ select: { id: true, nombre: true } }),
+    db.nvCategoriaBusqueda.findMany({ select: { id: true, nombre: true } }),
   ]);
-  return { categorias, subcategorias, actividades };
+  return { categorias, subcategorias, actividades, categoriasBusqueda };
 }
 
 /**
@@ -261,6 +273,10 @@ export async function aplicarImportacionNV(filas: { id: string | null; slug: str
         await tx.nvNegocioCategoria.createMany({ data: d.categoriaIds.map((categoriaId) => ({ negocioId: n.id, categoriaId })) });
         await tx.nvNegocioSubcategoria.createMany({ data: d.subcategoriaIds.map((subcategoriaId) => ({ negocioId: n.id, subcategoriaId })) });
         await tx.nvNegocioActividad.createMany({ data: d.actividadIds.map((actividadId) => ({ negocioId: n.id, actividadId })) });
+        if (d.categoriaBusquedaIds) {
+          await tx.nvNegocioCategoriaBusqueda.deleteMany({ where: { negocioId: n.id } });
+          await tx.nvNegocioCategoriaBusqueda.createMany({ data: d.categoriaBusquedaIds.map((categoriaId) => ({ negocioId: n.id, categoriaId })) });
+        }
       }
     },
     { timeout: 120_000 }

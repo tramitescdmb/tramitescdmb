@@ -143,6 +143,7 @@ export type EntradaNegocio = {
   categoriaIds?: unknown;
   subcategoriaIds?: unknown;
   actividadIds?: unknown;
+  categoriaBusquedaIds?: unknown;
   fotoPortadaRuta?: unknown;
   fotos?: unknown;
   productos?: unknown;
@@ -178,6 +179,8 @@ export type NegocioValidado = {
   categoriaIds: string[];
   subcategoriaIds: string[];
   actividadIds: string[];
+  /** Categorías de fácil búsqueda. Sin el campo (p. ej. importación CSV) no se tocan. */
+  categoriaBusquedaIds?: string[];
   fotoPortadaRuta: string | null;
   fotos: string[];
   productos: { orden: number; nombre: string | null; descripcion: string | null; fotoRuta: string | null }[];
@@ -284,6 +287,7 @@ export function validarNegocio(e: EntradaNegocio, opciones: { negocioId: string 
       categoriaIds,
       subcategoriaIds: ids(e.subcategoriaIds),
       actividadIds: ids(e.actividadIds),
+      categoriaBusquedaIds: e.categoriaBusquedaIds === undefined ? undefined : ids(e.categoriaBusquedaIds),
       fotoPortadaRuta: rutaImagenValida(e.fotoPortadaRuta, opciones.negocioId, anteriores),
       fotos,
       productos,

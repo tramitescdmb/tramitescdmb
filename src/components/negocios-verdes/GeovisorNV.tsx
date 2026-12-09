@@ -53,7 +53,7 @@ type Pestana = "filtrar" | "capas" | "medir";
  * Medir), herramientas a la izquierda del mapa (panel, mi ubicación, imagen, ayuda), zoom a la
  * derecha, límites municipales con su nombre y grupos de negocios en verde oscuro.
  */
-export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = false, base = "" }: { base?: string; puntos: PuntoMapaNV[]; categorias: { slug: string; nombre: string }[]; sinUbicacion: number; inicial: VistaMapa; embed?: boolean }) {
+export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inicial, embed = false, base = "" }: { base?: string; puntos: PuntoMapaNV[]; categorias: { slug: string; nombre: string }[]; tipos?: { slug: string; nombre: string; icono: string | null }[]; sinUbicacion: number; inicial: VistaMapa; embed?: boolean }) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<import("leaflet").Map | null>(null);
   const L = useRef<typeof import("leaflet") | null>(null);
@@ -85,7 +85,7 @@ export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = 
   const visibles = useMemo(() => filtrarPuntos(puntos, filtro), [puntos, filtro]);
   const enVista = useMemo(() => (limites ? visibles.filter((p) => p.lat >= limites[0] && p.lat <= limites[2] && p.lng >= limites[1] && p.lng <= limites[3]) : visibles), [visibles, limites]);
   const destino = embed ? "_blank" : "_self";
-  const hayFiltro = Boolean(filtro.q || filtro.municipio || filtro.categoria || filtro.reconocimiento);
+  const hayFiltro = Boolean(filtro.q || filtro.municipio || filtro.categoria || filtro.tipo || filtro.reconocimiento);
 
   const avisar = (t: string) => {
     setAviso(t);
@@ -292,12 +292,14 @@ export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = 
   }, [visibles]);
   const porCategoria = useMemo(() => {
     const c = new Map<string, number>();
+    const nombres = new Map(tipos.map((t) => [t.slug, t.nombre]));
     for (const p of enVista) {
-      const k = p.categoria && p.categorias.length ? p.categoria.nombre : "Sin clasificar";
-      c.set(k, (c.get(k) ?? 0) + 1);
+      const ks = p.tipos.length ? p.tipos.map((t) => nombres.get(t) ?? t) : ["Sin categoría"];
+      for (const k of ks) c.set(k, (c.get(k) ?? 0) + 1);
     }
-    return [...c].sort((a, b) => b[1] - a[1]);
-  }, [enVista]);
+    // Las 6 categorías con más negocios en la vista (la lista completa está en «Por categoría»).
+    return [...c].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }, [enVista, tipos]);
   const maxCat = porCategoria[0]?.[1] ?? 0;
   const sugerencias = useMemo(() => {
     const w = normalizarTexto(filtro.q);
@@ -460,7 +462,7 @@ export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = 
 
                 {enVista.length > 0 && (
                   <>
-                    <Rotulo>{enVista.length} negocios en la vista · por categoría</Rotulo>
+                    <Rotulo>{enVista.length} negocios en la vista · categorías principales</Rotulo>
                     {porCategoria.map(([k, v]) => (
                       <div key={k} className="flex items-center gap-1 py-0.5 text-[10.5px]">
                         <span className="w-24 truncate">{k}</span>
@@ -473,7 +475,7 @@ export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = 
                   </>
                 )}
                 {hayFiltro && (
-                  <button type="button" onClick={() => setFiltro({ q: "", municipio: "", categoria: "", reconocimiento: "" })} className={`${accion} mt-3`}>
+                  <button type="button" onClick={() => setFiltro({ q: "", municipio: "", categoria: "", tipo: "", reconocimiento: "" })} className={`${accion} mt-3`}>
                     <Undo2 className="h-3.5 w-3.5" aria-hidden /> Ver todo (quitar filtros)
                   </button>
                 )}
@@ -492,8 +494,30 @@ export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = 
                   ))}
                 </ul>
 
+                {tipos.length > 0 && (
+                  <>
+                    <div className="mt-3 border-t border-nv-borde" />
+                    <Rotulo>Por categoría</Rotulo>
+                    <ul className="max-h-64 overflow-y-auto pr-1">
+                      {tipos.map((t) => {
+                        const n = visibles.filter((p) => p.tipos.includes(t.slug)).length;
+                        const sel = filtro.tipo === t.slug;
+                        return (
+                          <li key={t.slug}>
+                            <button type="button" onClick={() => set({ tipo: sel ? "" : t.slug })} aria-pressed={sel} className={`flex w-full items-center gap-2 rounded-[6px] px-1.5 py-1.5 text-left text-xs ${sel ? "bg-nv-claro font-semibold" : "hover:bg-stone-50"}`}>
+                              <span className="w-5 text-center text-[14px] leading-none" aria-hidden>{t.icono}</span>
+                              <span className="flex-1">{t.nombre}</span>
+                              <span className="text-nv-texto2">{n}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                )}
+
                 <div className="mt-3 border-t border-nv-borde" />
-                <Rotulo>Por categoría</Rotulo>
+                <Rotulo>Por clasificación oficial</Rotulo>
                 <ul>
                   {categorias.map((c) => {
                     const n = visibles.filter((p) => p.categorias.includes(c.slug)).length;

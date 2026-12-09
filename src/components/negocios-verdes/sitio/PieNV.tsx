@@ -5,7 +5,7 @@ import { CONTACTO_CDMB } from "@/lib/negocios-verdes-sitio";
 
 const EXPLORAR = [
   ["/negocios-verdes", "Inicio"],
-  ["/negocios-verdes/buscar", "Buscar negocios"],
+  ["/negocios-verdes/buscar", "Buscador de negocios"],
   ["/negocios-verdes#que-son", "Qué son los Negocios Verdes"],
   ["/negocios-verdes/noticias", "Noticias"],
   ["/negocios-verdes/plan-nacional", "Plan Nacional 2022-2030"],

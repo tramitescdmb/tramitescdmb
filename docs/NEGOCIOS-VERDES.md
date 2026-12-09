@@ -54,6 +54,22 @@ sudo -u tramites bash -lc "cd /opt/tramites/app && npm run nv:correo-secundario 
 sudo -u tramites bash -lc "cd /opt/tramites/app && npm run nv:correo-secundario"               # aplicar
 ```
 
+## Categorías de búsqueda (dos clasificaciones)
+
+Cada negocio tiene dos clasificaciones independientes y editables en su ficha:
+
+- **Categorías de búsqueda**: las de la ciudadanía (Café, Miel, Turismo…), tomadas del Excel
+  «Categorías para micrositio de NV» (columna Producto, 50 + Restauración de ecosistemas). Se usan en el
+  Buscador (`?tipo=`), en el Visor y en el Panel. Se administran en `/negocios-verdes/admin/categorias-busqueda`
+  (tabla `NvCategoriaBusqueda`, unión `NvNegocioCategoriaBusqueda`). Columna CSV `categorias_busqueda` (separadas por `|`).
+- **Clasificación oficial (PNNV 2022-2030)**: categoría, subcategoría y actividad productiva, como antes.
+  Sus enlaces (`?categoria=`, `?subcategoria=`, `?actividad=`) siguen funcionando, pero ya no salen como filtro en el Buscador.
+
+El catálogo se crea solo la primera vez que alguna página lo pide (tabla vacía) y en ese momento clasifica
+los negocios sin categoría: primero por el producto principal, luego por el nombre y por último por la
+actividad productiva oficial. Lo que no se reconoce queda «Sin categoría de búsqueda» para asignarlo a mano.
+Los botones «Clasificar los que no tienen categoría» y «Volver a clasificar todos» repiten la clasificación.
+
 ## Sitio público: páginas
 
 | Ruta | Contenido |
