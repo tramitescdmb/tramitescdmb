@@ -1,4 +1,5 @@
 import { MOTIVO_MINIMO_SIN_ENLACE, SinEnlaceSecopError } from "@/lib/gecon-secop-enlace";
+import { garantiasVigentes } from "@/lib/gecon-cierre-expediente";
 import { unstable_cache } from "next/cache";
 import {
   rigePorPerfil,
@@ -21,7 +22,6 @@ import { asignarRolBase } from "@/lib/perfiles";
 import { generarConsecutivo, formatearRadicado } from "@/lib/radicado";
 import { parsePorPagina } from "@/lib/vista-lista";
 import { calcularPeriodosInforme, esRequisitoPorPeriodos, nombreDocumentoPeriodo } from "@/lib/periodos-informe";
-import { garantiasVigentes } from "@/lib/gecon-cierre-expediente";
 import {
   camposFaltantes,
   leerDatosPersona,

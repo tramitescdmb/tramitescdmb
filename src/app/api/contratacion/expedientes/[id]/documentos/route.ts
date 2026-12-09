@@ -7,10 +7,10 @@ import { obtenerPermisosUsuario, puedeSubirDocumentoContrato, puedeSubirEnCualqu
 import { agregarDocumentoContrato, ETAPAS_ORDEN } from "@/lib/contratacion";
 import { TAMANO_MAXIMO_CONTRATACION_BYTES, mensajeArchivoDemasiadoGrandeContratacion } from "@/lib/uploads-config";
 import { datosPeticion } from "@/lib/auditoria-doc";
+import { pedirFirmasDelCierre } from "@/lib/gecon-cierre-expediente-firmas";
 import { MENSAJE_RUTA_AJENA, problemaArchivoSubido, rutaDeExpediente } from "@/lib/storage";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { pedirFirmasDelMes } from "@/lib/gecon-informe-mes-servidor";
-import { pedirFirmasDelCierre } from "@/lib/gecon-cierre-expediente-firmas";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
