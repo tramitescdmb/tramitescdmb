@@ -4,6 +4,7 @@ import { completarSolicitudFirma } from "@/lib/solicitudes-firma";
 import { db } from "@/lib/db";
 import { datosPeticion } from "@/lib/auditoria-doc";
 import { esFirmaDePropuestaPropia } from "@/lib/gecon-propuesta-firma";
+import { trasFirmarDocumentoDelMes } from "@/lib/gecon-informe-mes-servidor";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,6 +27,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { ip, userAgent } = datosPeticion(req.headers);
   try {
     await completarSolicitudFirma(id, session.userId, ip, userAgent);
+    // Informe del mes (CD-CPS): con la última firma del acta y del documento equivalente, el pago queda aprobado.
+    if (solicitud?.documentoContratoId) {
+      await trasFirmarDocumentoDelMes(solicitud.documentoContratoId).catch((e) => console.error("trasFirmarDocumentoDelMes falló:", e));
+    }
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "No se pudo completar la solicitud." }, { status: 400 });

@@ -1,10 +1,12 @@
 "use client";
 
-// GECON · Informe del mes (CD-CPS): planilla y envío del contratista; revisión o devolución del supervisor.
+// GECON · Informe del mes (CD-CPS): planilla y envío del contratista; revisión o devolución del supervisor; aprobación o
+// rechazo del pago por el Subdirector.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, ExternalLink, Send, Undo2 } from "lucide-react";
+import Link from "next/link";
+import { BadgeCheck, CheckCircle2, ExternalLink, PenLine, Send, Undo2, XCircle } from "lucide-react";
 
 const boton =
   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50";
@@ -186,6 +188,94 @@ export function RevisionSupervisor({
           />
           <button type="submit" disabled={ocupado} className={`${boton} bg-red-600 text-white hover:bg-red-700`}>
             {ocupado ? "Devolviendo…" : "Devolver con este motivo"}
+          </button>
+        </form>
+      )}
+      <MensajeError texto={error} />
+    </div>
+  );
+}
+
+/**
+ * El Subdirector firma el acta de recibo y pago parcial: con su firma queda aprobado el pago. Si el pago quedó completo sin
+ * aprobarse (p. ej. firmó antes de que existiera este paso), lo aprueba con el botón. O lo rechaza con motivo.
+ */
+export function AprobacionSubdirector({
+  expedienteId,
+  periodo,
+  firmarHref,
+  faltan,
+}: {
+  expedienteId: string;
+  periodo: string;
+  /** Su firma pendiente del acta, si la tiene. */
+  firmarHref: string | null;
+  faltan: string[];
+}) {
+  const { ocupado, error, ejecutar } = useAccion(expedienteId, periodo);
+  const [rechazando, setRechazando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  return (
+    <div className="space-y-3">
+      {faltan.length > 0 && (
+        <div className="text-xs text-stone-600">
+          <p className="font-medium text-stone-700">Para aprobar el pago falta:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {faltan.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {firmarHref ? (
+          <Link href={firmarHref} className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}>
+            <PenLine className="h-3.5 w-3.5" aria-hidden />
+            Firmar el acta y aprobar el pago
+          </Link>
+        ) : (
+          faltan.length === 0 && (
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={() => {
+                if (window.confirm("¿Aprobar el pago de este mes? Sigue SECOP II: el contratista radica la cuenta y la entidad la aprueba allá.")) void ejecutar({ accion: "APROBAR" });
+              }}
+              className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}
+            >
+              <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
+              {ocupado ? "Aprobando…" : "Aprobar el pago"}
+            </button>
+          )
+        )}
+        <button type="button" disabled={ocupado} onClick={() => setRechazando((v) => !v)} className={`${boton} border border-red-200 bg-white text-red-700 hover:bg-red-50`}>
+          <XCircle className="h-3.5 w-3.5" aria-hidden />
+          Rechazar el pago
+        </button>
+      </div>
+      {rechazando && (
+        <form
+          className="space-y-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await ejecutar({ accion: "RECHAZAR", motivo })) {
+              setRechazando(false);
+              setMotivo("");
+            }
+          }}
+        >
+          <textarea
+            className={`${campo} w-full`}
+            rows={3}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Por qué se rechaza el pago (lo ven el contratista y el supervisor, y les llega por correo)"
+            minLength={10}
+            required
+          />
+          <p className="text-[11px] text-stone-500">El informe vuelve al contratista; las firmas pendientes del acta se retiran y GECON las pide de nuevo cuando el supervisor vuelva a revisarlo.</p>
+          <button type="submit" disabled={ocupado} className={`${boton} bg-red-600 text-white hover:bg-red-700`}>
+            {ocupado ? "Rechazando…" : "Rechazar con este motivo"}
           </button>
         </form>
       )}

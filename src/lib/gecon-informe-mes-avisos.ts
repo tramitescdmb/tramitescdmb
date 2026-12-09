@@ -1,5 +1,6 @@
-// GECON · Avisos por correo del informe del mes (CD-CPS, PR B): enviado (al supervisor), devuelto (al contratista) y
-// revisado (a la Unidad Gestora y al contratista). Salen si el evento está activo en Administración → Correo.
+// GECON · Avisos por correo del informe del mes (CD-CPS): enviado (al supervisor), devuelto (al contratista), revisado (a
+// la Unidad Gestora y al contratista) y, en el PR C, pago aprobado (contratista, supervisor y Unidad Gestora) y pago
+// rechazado (contratista y supervisor). Salen si el evento está activo en Administración → Correo.
 
 import { db } from "@/lib/db";
 import { claveMatriz, programarAvisos, type Aviso, type Mensaje } from "@/lib/avisos-correo";
@@ -7,15 +8,55 @@ import { componerMensaje } from "@/lib/plantillas-correo-base";
 import { destinatariosSinActor } from "@/lib/gecon-solicitudes-avisos";
 import { dependenciaYGrupos } from "@/lib/gecon-alcance";
 import { calcularPeriodosInforme, etiquetaRangoPeriodo } from "@/lib/periodos-informe";
+import { numeroCuenta } from "@/lib/gecon-informe-mes";
 
-export type EventoInformeMes = "INFORME_MES_ENVIADO" | "INFORME_MES_DEVUELTO" | "INFORME_MES_REVISADO";
+export type EventoInformeMes = "INFORME_MES_ENVIADO" | "INFORME_MES_DEVUELTO" | "INFORME_MES_REVISADO" | "INFORME_MES_APROBADO" | "INFORME_MES_RECHAZADO";
+
+export const EVENTOS_INFORME_MES: readonly EventoInformeMes[] = [
+  "INFORME_MES_ENVIADO",
+  "INFORME_MES_DEVUELTO",
+  "INFORME_MES_REVISADO",
+  "INFORME_MES_APROBADO",
+  "INFORME_MES_RECHAZADO",
+];
+
+export function esEventoInformeMes(evento: string): evento is EventoInformeMes {
+  return (EVENTOS_INFORME_MES as readonly string[]).includes(evento);
+}
 
 export function rutaInformeDelMes(expedienteId: string, clave: string): string {
   return `/contratacion/expedientes/${expedienteId}/informes/${clave}`;
 }
 
-export function mensajeInformeDelMes(evento: EventoInformeMes, d: { contratista: string; codigoProceso: string; mes: string; motivo?: string | null }, ruta: string): Mensaje {
-  return componerMensaje(evento, { CONTRATISTA: d.contratista, CODIGO_PROCESO: d.codigoProceso, MES: d.mes, MOTIVO: d.motivo?.trim() || "Sin observaciones." }, ruta);
+export function mensajeInformeDelMes(
+  evento: EventoInformeMes,
+  d: { contratista: string; codigoProceso: string; mes: string; motivo?: string | null; numeroCuenta?: string | null },
+  ruta: string
+): Mensaje {
+  return componerMensaje(
+    evento,
+    { CONTRATISTA: d.contratista, CODIGO_PROCESO: d.codigoProceso, MES: d.mes, MOTIVO: d.motivo?.trim() || "Sin observaciones.", NUMERO_CUENTA: d.numeroCuenta ?? "" },
+    ruta
+  );
+}
+
+/** A quién le llega cada aviso del informe del mes. */
+export function destinatariosInformeDelMes(
+  evento: EventoInformeMes,
+  d: { contratistaId: string | null | undefined; supervisoresIds: readonly string[]; unidadGestoraIds: readonly string[] }
+): (string | null | undefined)[] {
+  switch (evento) {
+    case "INFORME_MES_ENVIADO":
+      return [...d.supervisoresIds];
+    case "INFORME_MES_DEVUELTO":
+      return [d.contratistaId];
+    case "INFORME_MES_REVISADO":
+      return [...d.unidadGestoraIds, d.contratistaId];
+    case "INFORME_MES_APROBADO":
+      return [d.contratistaId, ...d.supervisoresIds, ...d.unidadGestoraIds];
+    case "INFORME_MES_RECHAZADO":
+      return [d.contratistaId, ...d.supervisoresIds];
+  }
 }
 
 /** Unidad Gestora de una dependencia: quienes tienen el rol en ella o en la oficina de la que es grupo. */
@@ -56,22 +97,28 @@ export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: stri
       }),
       db.informeMensualContrato.findUnique({
         where: { expedienteId_periodo: { expedienteId, periodo: clave } },
-        select: { motivoDevolucion: true, enviadoEn: true, devueltoEn: true, revisadoEn: true },
+        select: { motivoDevolucion: true, enviadoEn: true, devueltoEn: true, revisadoEn: true, aprobadoEn: true },
       }),
     ]);
     if (!e || !informe) return null;
     const periodos = calcularPeriodosInforme(e.fechaInicio, e.fechaFinEstimada);
     const i = periodos.findIndex((p) => p.clave === clave);
     if (i < 0) return null;
-    const ids =
-      evento === "INFORME_MES_ENVIADO"
-        ? e.supervisores.map((s) => s.usuarioId)
-        : evento === "INFORME_MES_DEVUELTO"
-          ? [e.contratista?.usuarioId]
-          : [...(await unidadesGestorasDe(e.dependenciaSolicitanteId)), e.contratista?.usuarioId];
+    const conUnidadGestora = evento === "INFORME_MES_REVISADO" || evento === "INFORME_MES_APROBADO";
+    const ids = destinatariosInformeDelMes(evento, {
+      contratistaId: e.contratista?.usuarioId,
+      supervisoresIds: e.supervisores.map((s) => s.usuarioId),
+      unidadGestoraIds: conUnidadGestora ? await unidadesGestorasDe(e.dependenciaSolicitanteId) : [],
+    });
     const usuarioIds = destinatariosSinActor(ids, actorId);
     if (usuarioIds.length === 0) return null;
-    const cuando = evento === "INFORME_MES_ENVIADO" ? informe.enviadoEn : evento === "INFORME_MES_DEVUELTO" ? informe.devueltoEn : informe.revisadoEn;
+    const cuando = {
+      INFORME_MES_ENVIADO: informe.enviadoEn,
+      INFORME_MES_DEVUELTO: informe.devueltoEn,
+      INFORME_MES_REVISADO: informe.revisadoEn,
+      INFORME_MES_APROBADO: informe.aprobadoEn,
+      INFORME_MES_RECHAZADO: informe.devueltoEn,
+    }[evento];
     return {
       ...mensajeInformeDelMes(
         evento,
@@ -80,6 +127,7 @@ export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: stri
           codigoProceso: e.codigoProceso ?? e.numero,
           mes: `mes ${i + 1} (${etiquetaRangoPeriodo(periodos[i]!)})`,
           motivo: informe.motivoDevolucion,
+          numeroCuenta: numeroCuenta(i + 1),
         },
         rutaInformeDelMes(expedienteId, clave)
       ),

@@ -62,4 +62,20 @@ describe("PDF único del expediente contractual", () => {
     expect(r.paginas).toBeGreaterThan(121);
     expect(r.paginas - 120).toBeGreaterThanOrEqual(3);
   });
+
+  it("sin portada (PDF del informe del mes para SECOP II): solo los documentos, con folio y el título dado", async () => {
+    const r = await generarPdfUnico(
+      DATOS,
+      [
+        { etapa: "Contractual", titulo: "Documento equivalente", mimeType: "application/pdf", bytes: await pdfDe(1, "DSE") },
+        { etapa: "Contractual", titulo: "Informe de cumplimiento", mimeType: "application/pdf", bytes: await pdfDe(2, "FO132") },
+        { etapa: "Contractual", titulo: "Planilla", mimeType: "image/png", bytes: PNG },
+      ],
+      { portada: false, titulo: "Cuenta de cobro 002 - CD-CPS-0001-2026" }
+    );
+    const leido = await PDFDocument.load(r.bytes);
+    expect(leido.getPageCount()).toBe(4);
+    expect([r.paginas, r.incluidos, r.omitidos.length]).toEqual([4, 3, 0]);
+    expect(leido.getTitle()).toBe("Cuenta de cobro 002 - CD-CPS-0001-2026");
+  });
 });

@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertTriangle, CalendarCheck2, Clock3, FileClock, Hourglass, Inbox, Timer, Undo2, Unlink, Users, Workflow, XCircle } from "lucide-react";
+import { AlertTriangle, Banknote, CalendarCheck2, Clock3, FileClock, Hourglass, Inbox, Timer, Undo2, Unlink, Users, Workflow, XCircle } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion } from "@/lib/permisos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { formatearFecha } from "@/lib/fecha";
+import { ETIQUETA_ESTADO_INFORME } from "@/lib/gecon-informe-mes";
+import type { EstadoInformeMensual } from "@/generated/prisma/client";
 import {
   ETIQUETA_SEMAFORO,
   filtrarFilas,
+  pagoMensualCdCps,
   puedeVerSeguimientoCdCps,
   seguimientoCdCps,
   type FiltrosSeguimiento,
@@ -19,6 +22,14 @@ const TONO_SEMAFORO: Record<Semaforo, TonoTablero> = { ROJO: "rojo", AMBAR: "amb
 const PUNTO_SEMAFORO: Record<Semaforo, string> = { ROJO: "bg-red-500", AMBAR: "bg-amber-400", VERDE: "bg-emerald-500", GRIS: "bg-stone-300" };
 const CAMPO = "rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500";
 const dias = (n: number | null) => (n === null ? "—" : `${n} d`);
+const TONO_INFORME: Record<EstadoInformeMensual, TonoTablero> = {
+  PENDIENTE: "neutro",
+  ENVIADO: "cielo",
+  DEVUELTO: "rojo",
+  REVISADO: "violeta",
+  APROBADO: "verde",
+  RECHAZADO: "rojo",
+};
 
 function textoFiltro(v: string | string[] | undefined): string | undefined {
   const s = Array.isArray(v) ? v[0] : v;
@@ -41,7 +52,7 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
     paso: textoFiltro(sp.paso),
     semaforo: textoFiltro(sp.semaforo),
   };
-  const s = await seguimientoCdCps(permisos, await getCalendarioLaboral());
+  const [s, pago] = await Promise.all([seguimientoCdCps(permisos, await getCalendarioLaboral()), pagoMensualCdCps(permisos)]);
   const ind = s.indicadores;
   const visibles = filtrarFilas(s.filas, filtros);
   const hayFiltro = Object.values(filtros).some(Boolean);
@@ -187,6 +198,69 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
                         <Chip tono={TONO_SEMAFORO[f.semaforo]}>{f.semaforo === "GRIS" ? "Sin término" : f.semaforo === "ROJO" ? "Vencido" : f.semaforo === "AMBAR" ? "Por vencer" : "En término"}</Chip>
                       </span>
                       {f.limite && <span className="block text-xs text-stone-400">hasta {formatearFecha(f.limite)}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </TarjetaTablero>
+
+      <TarjetaTablero
+        icon={Banknote}
+        tono="verde"
+        titulo="Pago mensual (etapa contractual)"
+        descripcion={`Por cada contrato en ejecución, el mes más antiguo ya empezado cuyo pago no está aprobado, y quién lo tiene. Con el contratista: ${pago.indicadores.conElContratista} · con el supervisor: ${pago.indicadores.conElSupervisor} · por aprobar el pago: ${pago.indicadores.porAprobar} · al día: ${pago.indicadores.alDia}.`}
+        contador={pago.filas.length}
+        sinRelleno
+      >
+        {pago.filas.length === 0 ? (
+          <VacioTablero>No hay contratos CD-CPS en la etapa Contractual.</VacioTablero>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px] text-sm">
+              <thead className="bg-stone-50 text-left text-xs font-medium text-stone-500">
+                <tr>
+                  <th className="px-5 py-2">Contrato</th>
+                  <th className="px-3 py-2">Contratista</th>
+                  <th className="px-3 py-2">Supervisor</th>
+                  <th className="px-3 py-2">Mes</th>
+                  <th className="px-3 py-2">Estado</th>
+                  <th className="px-3 py-2">Lo tiene</th>
+                  <th className="px-5 py-2 text-right">Pagos aprobados</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {pago.filas.map((f) => (
+                  <tr key={f.id} className="align-top hover:bg-stone-50">
+                    <td className="max-w-[240px] px-5 py-2.5">
+                      <Link href={f.href} className="font-medium text-cdmb-700 hover:underline">
+                        {f.etiqueta}
+                      </Link>
+                      <span className="block truncate text-xs text-stone-400" title={f.objeto}>
+                        {f.objeto}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-stone-600">{f.contratista}</td>
+                    <td className="px-3 py-2.5 text-stone-600">{f.supervisores}</td>
+                    <td className="px-3 py-2.5 text-stone-800">
+                      {f.mes ? (
+                        <>
+                          Mes {f.mes.numero}
+                          <span className="block text-xs text-stone-400">{f.mes.rango}</span>
+                        </>
+                      ) : (
+                        <span className="text-stone-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      {f.mes ? <Chip tono={TONO_INFORME[f.mes.estado]}>{ETIQUETA_ESTADO_INFORME[f.mes.estado]}</Chip> : <Chip tono="verde">Al día</Chip>}
+                      {f.mes?.desde && <span className="block text-xs text-stone-400">desde {formatearFecha(f.mes.desde)}</span>}
+                    </td>
+                    <td className="px-3 py-2.5 text-stone-600">{f.mes?.loTiene ?? "—"}</td>
+                    <td className="px-5 py-2.5 text-right tabular-nums text-stone-600">
+                      {f.aprobados} de {f.meses}
                     </td>
                   </tr>
                 ))}

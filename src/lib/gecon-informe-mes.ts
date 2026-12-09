@@ -2,7 +2,8 @@
 //
 // El contratista envía el informe del mes; el supervisor lo revisa (lo aprueba o lo devuelve con motivo); la Unidad
 // Gestora carga el acta de pago parcial (A-BS-FO127) y el documento equivalente; el Subdirector aprueba o rechaza el
-// pago. Una devolución o un rechazo vuelve al contratista, que corrige y envía otra vez. El Subdirector llega en el PR C.
+// pago (con su firma del acta queda aprobado). Una devolución o un rechazo vuelve al contratista, que corrige y envía otra
+// vez. Con el pago aprobado, GECON arma los dos PDF que van a SECOP II: la cuenta de cobro y la aprobación del pago.
 
 import type { CausalContratacionDirecta, EstadoInformeMensual, ModalidadSeleccion } from "@/generated/prisma/client";
 import { esCausalCps } from "@/lib/gecon-orden-fo80";
@@ -73,6 +74,16 @@ export function siguienteEstado(actual: EstadoInformeMensual, accion: AccionInfo
   return DESDE[accion].includes(actual) ? HACIA[accion] : null;
 }
 
+/** Quién tiene el informe del mes en cada estado (para el seguimiento). */
+export const QUIEN_TIENE_EL_INFORME: Record<EstadoInformeMensual, string> = {
+  PENDIENTE: "Contratista",
+  ENVIADO: "Supervisor",
+  DEVUELTO: "Contratista",
+  REVISADO: "Unidad Gestora y Subdirector",
+  APROBADO: "SECOP II",
+  RECHAZADO: "Contratista",
+};
+
 /** Devolver y rechazar exigen motivo: el contratista lo ve y corrige. */
 export function requiereMotivo(accion: AccionInforme): boolean {
   return accion === "DEVOLVER" || accion === "RECHAZAR";
@@ -90,7 +101,7 @@ export function esNumeroPlanilla(valor: string | null | undefined): boolean {
 
 // ───────────────────────── Documentos del mes (PR B) ─────────────────────────
 
-export type RolInforme = "CONTRATISTA" | "SUPERVISOR" | "UNIDAD_GESTORA";
+export type RolInforme = "CONTRATISTA" | "SUPERVISOR" | "UNIDAD_GESTORA" | "SUBDIRECTOR";
 export type QuienFirma = "CONTRATISTA" | "SUPERVISOR" | "SUBDIRECTOR";
 
 export const CODIGO_FO132 = "A-BS-FO132";
@@ -128,6 +139,7 @@ export const ETIQUETA_ROL_INFORME: Record<RolInforme, string> = {
   CONTRATISTA: "Contratista",
   SUPERVISOR: "Supervisor",
   UNIDAD_GESTORA: "Unidad Gestora",
+  SUBDIRECTOR: "Subdirector",
 };
 
 export function documentoDelMes(codigo: string | null | undefined) {
@@ -187,18 +199,39 @@ export type DocumentoParaFaltantes = { codigo: string | null; firmantesQueFirmar
 
 /**
  * Lo que falta para la acción. Para enviar: el FO132 firmado por el contratista, la planilla cargada y su número y fecha de
- * pago. Para revisar: el FO132 y el FO116 firmados por el supervisor, el control de procesos y la planilla verificada.
+ * pago. Para revisar: el FO132 y el FO116 firmados por el supervisor, el control de procesos y la planilla verificada. Para
+ * aprobar el pago: el documento equivalente firmado por el contratista y el acta de pago parcial con las tres firmas.
  */
 export function faltantesParaAccion(
-  accion: "ENVIAR" | "REVISAR",
+  accion: "ENVIAR" | "REVISAR" | "APROBAR",
   docs: readonly DocumentoParaFaltantes[],
-  extra: { planillaOk: boolean; planillaVerificada?: boolean; contratistaUsuarioId?: string | null; supervisoresIds?: readonly string[]; nombres: Record<string, string> }
+  extra: {
+    planillaOk: boolean;
+    planillaVerificada?: boolean;
+    contratistaUsuarioId?: string | null;
+    supervisoresIds?: readonly string[];
+    subdirectorId?: string | null;
+    nombres: Record<string, string>;
+  }
 ): string[] {
   const faltan: string[] = [];
   const nombre = (codigo: string) => extra.nombres[codigo] ?? codigo;
   const doc = (codigo: string) => docs.find((x) => x.codigo === codigo);
   const firmoContratista = (codigo: string) => Boolean(extra.contratistaUsuarioId && doc(codigo)?.firmantesQueFirmaron.includes(extra.contratistaUsuarioId));
   const firmoSupervisor = (codigo: string) => (extra.supervisoresIds ?? []).some((s) => doc(codigo)?.firmantesQueFirmaron.includes(s));
+  const firmoSubdirector = (codigo: string) => Boolean(extra.subdirectorId && doc(codigo)?.firmantesQueFirmaron.includes(extra.subdirectorId));
+  if (accion === "APROBAR") {
+    if (!doc(CODIGO_DOCUMENTO_EQUIVALENTE)) faltan.push(nombre(CODIGO_DOCUMENTO_EQUIVALENTE));
+    else if (!firmoContratista(CODIGO_DOCUMENTO_EQUIVALENTE)) faltan.push(`la firma del contratista en «${nombre(CODIGO_DOCUMENTO_EQUIVALENTE)}»`);
+    if (!doc(CODIGO_FO127)) faltan.push(nombre(CODIGO_FO127));
+    else {
+      if (!firmoSupervisor(CODIGO_FO127)) faltan.push(`la firma del supervisor en «${nombre(CODIGO_FO127)}»`);
+      if (!firmoContratista(CODIGO_FO127)) faltan.push(`la firma del contratista en «${nombre(CODIGO_FO127)}»`);
+      if (!extra.subdirectorId) faltan.push("saber quién es el Subdirector del contrato (revise «Dependencias que aprueban»)");
+      else if (!firmoSubdirector(CODIGO_FO127)) faltan.push(`la firma del Subdirector en «${nombre(CODIGO_FO127)}»`);
+    }
+    return faltan;
+  }
   if (accion === "ENVIAR") {
     if (!doc(CODIGO_FO132)) faltan.push(nombre(CODIGO_FO132));
     else if (!firmoContratista(CODIGO_FO132)) faltan.push(`la firma del contratista en «${nombre(CODIGO_FO132)}»`);
@@ -211,5 +244,63 @@ export function faltantesParaAccion(
   else if (!firmoSupervisor(CODIGO_FO116)) faltan.push(`la firma del supervisor en «${nombre(CODIGO_FO116)}»`);
   if (!doc("E-GE-FO02")) faltan.push(nombre("E-GE-FO02"));
   if (!extra.planillaVerificada) faltan.push("confirmar que verificó la planilla");
+  return faltan;
+}
+
+// ───────────────────────── Para SECOP II (PR C) ─────────────────────────
+
+/** N.º de la cuenta de cobro en SECOP II: el consecutivo del mes del contrato (decisión del 7-dic-2026), p. ej. 002. */
+export function numeroCuenta(numeroMes: number): string {
+  return String(numeroMes).padStart(3, "0");
+}
+
+export type PaqueteSecop = "CUENTA" | "APROBACION";
+
+/**
+ * Los dos PDF que GECON arma para SECOP II, con los documentos ya firmados: la cuenta de cobro, que el contratista carga
+ * al radicarla (con las evidencias en ZIP, que van solo allá), y la aprobación del pago, que la entidad adjunta al
+ * aprobarla. `desde`: estados del informe en los que se descarga.
+ */
+export const PAQUETES_SECOP: Record<PaqueteSecop, { nombre: string; para: string; codigos: readonly string[]; desde: readonly EstadoInformeMensual[] }> = {
+  CUENTA: {
+    nombre: "Cuenta de cobro",
+    para: "La carga el contratista en SECOP II al radicar la cuenta, junto con las evidencias en ZIP y el número y la fecha de pago de la planilla.",
+    codigos: [CODIGO_DOCUMENTO_EQUIVALENTE, CODIGO_FO132, CODIGO_PLANILLA],
+    desde: ["REVISADO", "APROBADO"],
+  },
+  APROBACION: {
+    nombre: "Aprobación del pago",
+    para: "La adjunta la entidad en SECOP II al aprobar la cuenta de cobro.",
+    codigos: [CODIGO_FO127, CODIGO_FO116],
+    desde: ["APROBADO"],
+  },
+};
+
+/** Lo que falta para descargar un PDF para SECOP II: el estado del informe y las firmas de sus documentos. */
+export function faltantesParaPaquete(
+  paquete: PaqueteSecop,
+  estado: EstadoInformeMensual,
+  docs: readonly DocumentoParaFaltantes[],
+  extra: { contratistaUsuarioId?: string | null; supervisoresIds?: readonly string[]; nombres: Record<string, string> }
+): string[] {
+  const faltan: string[] = [];
+  const def = PAQUETES_SECOP[paquete];
+  if (!def.desde.includes(estado)) {
+    faltan.push(paquete === "CUENTA" ? "que el supervisor marque el informe revisado" : "que el Subdirector apruebe el pago");
+  }
+  const nombre = (codigo: string) => extra.nombres[codigo] ?? codigo;
+  const doc = (codigo: string) => docs.find((x) => x.codigo === codigo);
+  const firmo = (codigo: string, ids: readonly (string | null | undefined)[]) => ids.some((id) => id && doc(codigo)?.firmantesQueFirmaron.includes(id));
+  for (const codigo of def.codigos) {
+    if (!doc(codigo)) {
+      faltan.push(nombre(codigo));
+      continue;
+    }
+    for (const quien of firmantesDelDocumento(codigo)) {
+      if (quien === "SUBDIRECTOR") continue; // su firma es la aprobación del pago: ya la exige el estado
+      const ids = quien === "CONTRATISTA" ? [extra.contratistaUsuarioId] : (extra.supervisoresIds ?? []);
+      if (!firmo(codigo, ids)) faltan.push(`la firma del ${quien === "CONTRATISTA" ? "contratista" : "supervisor"} en «${nombre(codigo)}»`);
+    }
+  }
   return faltan;
 }

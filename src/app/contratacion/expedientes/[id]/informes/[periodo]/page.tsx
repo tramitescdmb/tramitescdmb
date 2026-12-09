@@ -1,17 +1,27 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { AlertTriangle, ArrowLeft, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Clock, FileText, History, PenLine } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BadgeCheck, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Clock, Download, FileText, History, PenLine } from "lucide-react";
 import { db } from "@/lib/db";
 import { obtenerPermisosUsuario, puedeVerExpedienteContractual, tieneSolicitudFirmaEnExpedienteContractual, verificarSesion as getSession } from "@/lib/permisos";
 import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { Panel, TituloSeccion } from "@/components/sgdea/ui";
 import { formatearFechaHora, formatearFechaSolo } from "@/lib/fecha";
-import { ErrorInforme, informeDelMes, type InformeDelMes } from "@/lib/gecon-informe-mes-servidor";
-import { CLASE_ESTADO_INFORME, ETIQUETA_ESTADO_INFORME, ETIQUETA_ROL_INFORME, firmantesDelDocumento, siguienteEstado, type RolInforme } from "@/lib/gecon-informe-mes";
+import { ErrorInforme, informeDelMes, subdirectorDelContrato, type InformeDelMes } from "@/lib/gecon-informe-mes-servidor";
+import {
+  CLASE_ESTADO_INFORME,
+  CODIGO_FO127,
+  ETIQUETA_ESTADO_INFORME,
+  ETIQUETA_ROL_INFORME,
+  PAQUETES_SECOP,
+  firmantesDelDocumento,
+  siguienteEstado,
+  type PaqueteSecop,
+  type RolInforme,
+} from "@/lib/gecon-informe-mes";
 import { calcularPeriodosInforme, etiquetaRangoPeriodo } from "@/lib/periodos-informe";
 import { SubirDocumentoRequisitoForm } from "@/components/SubirDocumentoRequisitoForm";
-import { EnviarInforme, PlanillaForm, RevisionSupervisor } from "@/components/gecon/InformeDelMesAcciones";
+import { AprobacionSubdirector, EnviarInforme, PlanillaForm, RevisionSupervisor } from "@/components/gecon/InformeDelMesAcciones";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 
 export const metadata = { title: "Informe del mes · GECON" };
@@ -25,7 +35,12 @@ const NOTA_ROL: Record<RolInforme, string> = {
   SUPERVISOR: "Verifica la planilla, firma el informe de cumplimiento, carga y firma su informe de supervisión, carga el control de procesos y marca el informe revisado; o lo devuelve con el motivo.",
   UNIDAD_GESTORA:
     "Carga el documento equivalente (lo firma el contratista) y, con el informe revisado, el acta de recibo y pago parcial. GECON pide solo las firmas; el Subdirector firma el acta al final.",
+  SUBDIRECTOR:
+    "Firma al final el acta de recibo y pago parcial: con su firma queda aprobado el pago. Si encuentra un problema, rechaza el pago con el motivo y el informe vuelve al contratista.",
 };
+
+/** Las secciones con documentos, en el orden del trámite. */
+const ROLES_CON_DOCUMENTOS: RolInforme[] = ["CONTRATISTA", "SUPERVISOR", "UNIDAD_GESTORA"];
 
 const fechaIso = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
 
@@ -121,7 +136,11 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
     select: { id: true, contratistaId: true, dependenciaSolicitanteId: true, etapaActual: true, eliminado: true },
   });
   if (!exp || exp.eliminado) notFound();
-  if (!puedeVerExpedienteContractual(permisos, exp) && !(await tieneSolicitudFirmaEnExpedienteContractual(session.userId, id))) {
+  if (
+    !puedeVerExpedienteContractual(permisos, exp) &&
+    !(await tieneSolicitudFirmaEnExpedienteContractual(session.userId, id)) &&
+    (await subdirectorDelContrato(exp)) !== session.userId
+  ) {
     await registrarAccesoDenegadoAccion("ver el informe del mes de un contrato", id, session, await headers());
     redirect("/contratacion");
   }
@@ -139,7 +158,10 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
   const siguiente = periodos[i.numero];
   const puedeEnviar = i.abierto && i.roles.CONTRATISTA && Boolean(siguienteEstado(i.estado, "ENVIAR"));
   const puedeRevisar = i.abierto && i.roles.SUPERVISOR && i.estado === "ENVIADO";
-  const roles: RolInforme[] = ["CONTRATISTA", "SUPERVISOR", "UNIDAD_GESTORA"];
+  const roles: RolInforme[] = [...ROLES_CON_DOCUMENTOS, "SUBDIRECTOR"];
+  const acta = i.casillas.find((c) => c.codigo === CODIGO_FO127)?.documento;
+  const miFirmaActa = acta?.solicitudesFirma.find((s) => s.usuarioAsignadoId === session.userId && s.estado === "PENDIENTE");
+  const paquetes = Object.keys(PAQUETES_SECOP) as PaqueteSecop[];
 
   return (
     <section className="mx-auto max-w-4xl space-y-4">
@@ -174,12 +196,13 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
           {ETIQUETA_ESTADO_INFORME[i.estado]}
           {i.estado === "ENVIADO" && i.informe?.enviadoEn && ` el ${formatearFechaHora(i.informe.enviadoEn)}`}
           {i.estado === "REVISADO" && i.informe?.revisadoEn && ` el ${formatearFechaHora(i.informe.revisadoEn)}`}
+          {i.estado === "APROBADO" && i.informe?.aprobadoEn && ` el ${formatearFechaHora(i.informe.aprobadoEn)}`}
         </p>
-        {i.estado === "DEVUELTO" && i.informe?.motivoDevolucion && (
+        {(i.estado === "DEVUELTO" || i.estado === "RECHAZADO") && i.informe?.motivoDevolucion && (
           <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
             <p className="flex items-center gap-1.5 font-semibold">
               <AlertTriangle className="h-4 w-4" aria-hidden />
-              El supervisor lo devolvió el {formatearFechaHora(i.informe.devueltoEn)}
+              {i.estado === "RECHAZADO" ? "El Subdirector rechazó el pago" : "El supervisor lo devolvió"} el {formatearFechaHora(i.informe.devueltoEn)}
             </p>
             <p className="mt-1 whitespace-pre-line">{i.informe.motivoDevolucion}</p>
             <p className="mt-1 text-xs">Corrija lo indicado (puede reemplazar sus documentos) y envíelo de nuevo.</p>
@@ -208,7 +231,7 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
         </div>
       </Panel>
 
-      {roles.map((rol, n) => (
+      {ROLES_CON_DOCUMENTOS.map((rol, n) => (
         <Panel key={rol}>
           <TituloSeccion variante="seccion">
             {n + 1}. {ETIQUETA_ROL_INFORME[rol]}
@@ -256,6 +279,97 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
           )}
         </Panel>
       ))}
+
+      <Panel>
+        <TituloSeccion variante="seccion">4. {ETIQUETA_ROL_INFORME.SUBDIRECTOR}</TituloSeccion>
+        <p className="mt-1 text-xs text-stone-500">{NOTA_ROL.SUBDIRECTOR}</p>
+        <p className="mt-2 text-sm text-stone-700">
+          Subdirector del contrato:{" "}
+          {i.subdirector ? (
+            <strong>{i.subdirector.nombre}</strong>
+          ) : (
+            <span className="text-amber-700">sin definir (revise en GECON las dependencias que aprueban los contratos de esta dependencia)</span>
+          )}
+        </p>
+        {i.estado === "APROBADO" && (
+          <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+            <BadgeCheck className="h-4 w-4" aria-hidden />
+            Pago aprobado{i.informe?.aprobadoEn ? ` el ${formatearFechaHora(i.informe.aprobadoEn)}` : ""}. Sigue SECOP II con los PDF de abajo.
+          </p>
+        )}
+        {i.estado === "REVISADO" && i.abierto && i.roles.SUBDIRECTOR && (
+          <div className="mt-3 border-t border-stone-100 pt-3">
+            <AprobacionSubdirector
+              expedienteId={id}
+              periodo={i.periodo.clave}
+              firmarHref={miFirmaActa ? `/contratacion/firmar/${miFirmaActa.id}` : null}
+              faltan={i.faltanParaAprobar}
+            />
+          </div>
+        )}
+        {i.estado === "REVISADO" && !i.roles.SUBDIRECTOR && i.faltanParaAprobar.length > 0 && (
+          <div className="mt-3 text-xs text-stone-600">
+            <p className="font-medium text-stone-700">Para que el pago quede aprobado falta:</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {i.faltanParaAprobar.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {i.estado !== "REVISADO" && i.estado !== "APROBADO" && (
+          <p className="mt-3 text-xs text-stone-500">El Subdirector actúa cuando el supervisor revise el informe y la Unidad Gestora cargue el acta de recibo y pago parcial.</p>
+        )}
+      </Panel>
+
+      <Panel>
+        <TituloSeccion variante="seccion">5. Para SECOP II</TituloSeccion>
+        <p className="mt-1 text-xs text-stone-500">
+          GECON arma con los documentos firmados los dos PDF que se cargan en SECOP II, cada uno con el rótulo de sus firmas. Las evidencias se cargan solo en
+          SECOP II, en ZIP.
+        </p>
+        <ul className="mt-2 divide-y divide-stone-100">
+          {paquetes.map((p) => {
+            const def = PAQUETES_SECOP[p];
+            const faltan = i.paquetes[p];
+            const titulo = p === "CUENTA" ? `${def.nombre} n.º ${i.numeroCuenta}` : def.nombre;
+            return (
+              <li key={p} className="py-3">
+                <div className="flex flex-wrap items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-stone-800">{titulo}</p>
+                    <p className="text-xs text-stone-500">{def.para}</p>
+                    <p className="mt-0.5 text-[11px] text-stone-400">
+                      Lleva: {def.codigos.map((c) => i.casillas.find((x) => x.codigo === c)?.requisito?.nombre ?? c).join(" · ")}
+                    </p>
+                    {p === "CUENTA" && (
+                      <p className="mt-1 text-xs text-stone-600">
+                        En SECOP II: n.º de la factura <strong>{i.numeroCuenta}</strong> (el consecutivo de la cuenta)
+                        {i.informe?.planillaNumero && (
+                          <>
+                            ; planilla n.º <strong>{i.informe.planillaNumero}</strong>, pagada el {formatearFechaSolo(i.informe.planillaFechaPago)}
+                          </>
+                        )}
+                        .
+                      </p>
+                    )}
+                    {faltan.length > 0 && <p className="mt-1 text-xs text-amber-700">Falta: {faltan.join("; ")}.</p>}
+                  </div>
+                  {faltan.length === 0 && (
+                    <a
+                      href={`/api/contratacion/expedientes/${id}/informes/${i.periodo.clave}/secop?paquete=${p}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-cdmb-200 bg-cdmb-50 px-3 py-1.5 text-xs font-semibold text-cdmb-700 hover:bg-cdmb-100"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden />
+                      Descargar PDF
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
 
       <Panel>
         <TituloSeccion variante="seccion">
