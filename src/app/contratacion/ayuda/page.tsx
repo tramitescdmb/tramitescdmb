@@ -247,8 +247,9 @@ export default async function ContratacionAyudaPage() {
           documentos firmados: la cuenta de cobro (documento equivalente, informe de cumplimiento y planilla; n.º de factura = el
           consecutivo del mes, p. ej. 002), que el contratista radica en SECOP II con las evidencias (que no se cargan en GECON), y la
           aprobación del pago (acta e informe de supervisión), que la entidad adjunta allá al aprobarla. Lo enviado ya no se cambia
-          salvo que el supervisor lo devuelva o el Subdirector rechace el pago. En «Panel → Seguimiento CD-CPS», «Pago mensual» muestra
-          en qué mes va cada contrato y quién lo tiene.
+          salvo que el supervisor lo devuelva o el Subdirector rechace el pago. Cada noche GECON consulta SECOP II y anota en el informe la
+          cuenta radicada y su pago (nadie lo marca a mano); cuando queda «Pagado», avisa al contratista y al supervisor. En «Panel →
+          Seguimiento CD-CPS», «Pago mensual» muestra en qué mes va cada contrato y quién lo tiene.
         </p>
         <p>
           Para situaciones fuera del calendario mensual (por ejemplo, una suspensión) se crea un <strong>espacio eventual</strong>{" "}
