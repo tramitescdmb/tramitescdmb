@@ -56,7 +56,7 @@ import { errorCodigoProceso, formatearCodigoProceso, normalizarCodigoProceso, pr
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, ETIQUETA_ROL_CONTRATACION, etapaHabilitada, mensajeEtapaNoHabilitada } from "@/lib/contratacion-etiquetas";
 import { subserieDeModalidad } from "@/lib/trd-clasificacion";
 import { esCausalCps, ordenarComoFo80 } from "@/lib/gecon-orden-fo80";
-import { aplicaInformeDelMes, documentoBloqueado, documentoDelMes, mensajeDocumentoBloqueado } from "@/lib/gecon-informe-mes";
+import { aplicaInformeDelMes, documentoBloqueado, documentoDelMes, esActaFinalDelMes, mensajeDocumentoBloqueado, problemaActaDelUltimoMes } from "@/lib/gecon-informe-mes";
 import { anioColombia, fechaArchivoColombia } from "@/lib/fecha";
 import { MENSAJE_NOMBRE_FIRMADO, MENSAJE_DOCUMENTO_YA_FIRMADO, detalleFirmasAnuladas } from "@/lib/firmas-reemplazo";
 import { ETIQUETA_NIVEL_ACCESO } from "@/lib/nivel-acceso";
@@ -657,7 +657,8 @@ export async function agregarDocumentoContrato(datos: {
     categoria = null;
     tipoDocumentalId = requisito.tipoDocumentalId;
 
-    if (esRequisitoPorPeriodos(requisito)) {
+    // CD-CPS: el acta del último mes (FO126, de Postcontractual) se carga desde el informe de ese mes y queda asociada a él.
+    if (esRequisitoPorPeriodos(requisito) || esActaFinalDelMes(expediente, requisito.codigoFormato, datos.periodoMes?.trim())) {
       const periodoMes = datos.periodoMes?.trim() || null;
       const periodoEventualId = datos.periodoEventualId?.trim() || null;
       if (!periodoMes && !periodoEventualId) throw new Error(`"${requisito.nombre}" se entrega por periodos: indique a qué periodo corresponde.`);
@@ -677,6 +678,8 @@ export async function agregarDocumentoContrato(datos: {
         where: { expedienteId: datos.expedienteId, requisitoId: requisito.id, ...(periodoMes ? { periodoMes } : { periodoEventualId }) },
       });
       if (yaTiene > 0) throw new Error("Este periodo ya tiene un documento cargado: edítelo o elimínelo para cargar otro.");
+      const problemaActa = problemaActaDelUltimoMes(expediente, requisito.codigoFormato, periodoMes);
+      if (problemaActa) throw new Error(problemaActa);
       await validarInformeDelMesAbierto({ id: datos.expedienteId, ...expediente }, periodoMes, requisito.codigoFormato);
     } else if (datos.periodoMes || datos.periodoEventualId) {
       throw new Error("Este requisito no se entrega por periodos.");

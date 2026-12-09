@@ -10,6 +10,7 @@ import { datosPeticion } from "@/lib/auditoria-doc";
 import { MENSAJE_RUTA_AJENA, problemaArchivoSubido, rutaDeExpediente } from "@/lib/storage";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { pedirFirmasDelMes } from "@/lib/gecon-informe-mes-servidor";
+import { esActaFinalDelMes } from "@/lib/gecon-informe-mes";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -19,7 +20,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const expediente = await db.expedienteContractual.findUnique({
     where: { id },
-    select: { id: true, contratistaId: true, dependenciaSolicitanteId: true, cerrado: true, etapaActual: true },
+    select: {
+      id: true,
+      contratistaId: true,
+      dependenciaSolicitanteId: true,
+      cerrado: true,
+      etapaActual: true,
+      modalidadSeleccion: true,
+      causalContratacionDirecta: true,
+      fechaInicio: true,
+      fechaFinEstimada: true,
+    },
   });
   if (!expediente) return NextResponse.json({ error: "El expediente no existe." }, { status: 404 });
 
@@ -30,10 +41,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!(ETAPAS_ORDEN as string[]).includes(etapa)) {
     return NextResponse.json({ error: "Etapa inválida." }, { status: 400 });
   }
-  if (!puedeSubirEnCualquierEtapaContrato(permisos) && !etapaHabilitada(expediente.etapaActual, etapa)) {
+  // CD-CPS: el acta del último mes (A-BS-FO126) es de Postcontractual pero se carga desde el informe de ese mes, con el
+  // expediente aún en Contractual y con los permisos de esa etapa (decisión del 9-dic-2026).
+  const requisitoCodigo = body.requisitoId
+    ? (await db.requisitoDocumentoContratacion.findUnique({ where: { id: String(body.requisitoId) }, select: { codigoFormato: true } }))?.codigoFormato
+    : null;
+  const actaFinal =
+    etapa === "POSTCONTRACTUAL" && expediente.etapaActual === "CONTRACTUAL" && esActaFinalDelMes(expediente, requisitoCodigo, body.periodoMes ? String(body.periodoMes) : null);
+  if (!actaFinal && !puedeSubirEnCualquierEtapaContrato(permisos) && !etapaHabilitada(expediente.etapaActual, etapa)) {
     return NextResponse.json({ error: mensajeEtapaNoHabilitada(etapa) }, { status: 409 });
   }
-  if (!puedeSubirDocumentoContrato(permisos, expediente, etapa)) {
+  if (!puedeSubirDocumentoContrato(permisos, expediente, actaFinal ? "CONTRACTUAL" : etapa)) {
     return NextResponse.json({ error: "No tiene permiso para subir documentos en esta etapa de este expediente." }, { status: 403 });
   }
 
@@ -72,9 +90,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       periodoEventualId: body.periodoEventualId ? String(body.periodoEventualId) : null,
       ip,
       userAgent,
-      cualquierEtapa: puedeSubirEnCualquierEtapaContrato(permisos),
+      cualquierEtapa: actaFinal || puedeSubirEnCualquierEtapaContrato(permisos),
     });
-    // CD-CPS: las firmas del FO132, FO116, FO127 y documento equivalente del mes las pide GECON solo.
+    // CD-CPS: las firmas del FO132, FO116, el acta del mes (FO127, o FO126 en el último) y el documento equivalente las pide GECON solo.
     await pedirFirmasDelMes(documento.id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasDelMes falló:", e));
     await organizarTrasRegistro({ tipo: "contrato", id });
     return NextResponse.json({ id: documento.id }, { status: 201 });

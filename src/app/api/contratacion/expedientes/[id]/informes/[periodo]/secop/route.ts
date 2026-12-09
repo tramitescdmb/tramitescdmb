@@ -46,7 +46,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const faltan = i.paquetes[paquete];
   if (faltan.length > 0) return NextResponse.json({ error: `Para el PDF «${def.nombre}» falta: ${faltan.join("; ")}.` }, { status: 409 });
 
-  const ids = def.codigos.map((c) => i.casillas.find((x) => x.codigo === c)?.documento?.id).filter((x): x is string => Boolean(x));
+  // En el último mes la aprobación del pago lleva el acta de recibo definitivo y pago final (FO126) en lugar del FO127.
+  const codigos = i.codigosPaquete[paquete];
+  const ids = codigos.map((c) => i.casillas.find((x) => x.codigo === c)?.documento?.id).filter((x): x is string => Boolean(x));
   const documentos = await db.documentoContrato.findMany({
     where: { id: { in: ids }, expedienteId: id },
     select: { id: true, nombre: true, mimeType: true, storagePath: true, hashSha256: true, createdAt: true, subidoPor: { select: { nombre: true } }, ...SELECT_FIRMAS_DOCUMENTO_GECON },
@@ -54,7 +56,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const base = await basePublica(req.headers);
   const supervisores = await supervisoresDelExpediente(id);
   const piezas: PiezaPdfUnico[] = [];
-  for (const codigo of def.codigos) {
+  for (const codigo of codigos) {
     const casilla = i.casillas.find((x) => x.codigo === codigo);
     const d = documentos.find((x) => x.id === casilla?.documento?.id);
     if (!d) continue;

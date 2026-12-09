@@ -7,6 +7,7 @@
 
 import type { CausalContratacionDirecta, EstadoInformeMensual, ModalidadSeleccion } from "@/generated/prisma/client";
 import { esCausalCps } from "@/lib/gecon-orden-fo80";
+import { calcularPeriodosInforme } from "@/lib/periodos-informe";
 
 /** Por ahora el informe del mes es solo de los contratos de prestación de servicios (CD-CPS), decisión del 6-dic-2026. */
 export function aplicaInformeDelMes(e: { modalidadSeleccion: ModalidadSeleccion; causalContratacionDirecta: CausalContratacionDirecta | null }): boolean {
@@ -107,6 +108,8 @@ export type QuienFirma = "CONTRATISTA" | "SUPERVISOR" | "SUBDIRECTOR";
 export const CODIGO_FO132 = "A-BS-FO132";
 export const CODIGO_FO116 = "A-BS-FO116";
 export const CODIGO_FO127 = "A-BS-FO127";
+/** Acta de recibo definitivo y pago final: en CD-CPS es el acta del último mes, en lugar del FO127 (decisión del 9-dic-2026). */
+export const CODIGO_FO126 = "A-BS-FO126";
 export const CODIGO_PLANILLA = "PILA";
 export const CODIGO_DOCUMENTO_EQUIVALENTE = "DOC-EQUIVALENTE";
 
@@ -135,6 +138,49 @@ export const DOCUMENTOS_DEL_MES: readonly {
   { codigo: CODIGO_FO127, rol: "UNIDAD_GESTORA", firma: ["SUPERVISOR", "CONTRATISTA", "SUBDIRECTOR"], editableEn: ["REVISADO"] },
 ];
 
+/**
+ * El acta del último mes (decisión del usuario del 9-dic-2026): el último pago del CD-CPS se hace con el acta de recibo
+ * definitivo y pago final (A-BS-FO126) en lugar del acta de pago parcial (FO127), con el mismo turno de firmas. Es el
+ * requisito de Postcontractual: se carga una sola vez, desde el informe del último mes, y ya no se vuelve a pedir.
+ */
+const ACTA_FINAL = { codigo: CODIGO_FO126, rol: "UNIDAD_GESTORA", firma: ["SUPERVISOR", "CONTRATISTA", "SUBDIRECTOR"], editableEn: ["REVISADO"] } as const satisfies (typeof DOCUMENTOS_DEL_MES)[number];
+
+/** El código del acta del mes: el FO126 en el último mes, el FO127 en los demás. */
+export function codigoActaDelMes(ultimoMes: boolean): string {
+  return ultimoMes ? CODIGO_FO126 : CODIGO_FO127;
+}
+
+/** Los documentos de un mes, en el orden de la pantalla: en el último, el acta es el FO126. */
+export function documentosDelMes(ultimoMes: boolean): readonly (typeof DOCUMENTOS_DEL_MES)[number][] {
+  return ultimoMes ? DOCUMENTOS_DEL_MES.map((d) => (d.codigo === CODIGO_FO127 ? ACTA_FINAL : d)) : DOCUMENTOS_DEL_MES;
+}
+
+/** Todos los códigos que pueden ir en un informe del mes (incluye el acta del último mes). */
+export const CODIGOS_DEL_INFORME: readonly string[] = [...DOCUMENTOS_DEL_MES.map((d) => d.codigo), CODIGO_FO126];
+
+/**
+ * ¿Es el acta del último mes de un CD-CPS? Es un requisito de Postcontractual que se carga desde el informe del último mes,
+ * en la etapa Contractual, asociado a ese mes.
+ */
+export function esActaFinalDelMes(
+  e: { modalidadSeleccion: ModalidadSeleccion; causalContratacionDirecta: CausalContratacionDirecta | null; fechaInicio: Date | null; fechaFinEstimada: Date | null },
+  codigo: string | null | undefined,
+  periodoMes: string | null | undefined
+): boolean {
+  if (!periodoMes || codigo !== CODIGO_FO126 || !aplicaInformeDelMes(e)) return false;
+  return calcularPeriodosInforme(e.fechaInicio, e.fechaFinEstimada).at(-1)?.clave === periodoMes;
+}
+
+/** En el último mes de un CD-CPS no se carga el acta de pago parcial: el pago va con el FO126. Mensaje, o null si se puede. */
+export function problemaActaDelUltimoMes(
+  e: Parameters<typeof esActaFinalDelMes>[0],
+  codigo: string | null | undefined,
+  periodoMes: string | null | undefined
+): string | null {
+  if (codigo !== CODIGO_FO127 || !esActaFinalDelMes(e, CODIGO_FO126, periodoMes)) return null;
+  return "En el último mes del contrato el pago se hace con el acta de recibo definitivo y pago final (A-BS-FO126), no con el acta de pago parcial.";
+}
+
 export const ETIQUETA_ROL_INFORME: Record<RolInforme, string> = {
   CONTRATISTA: "Contratista",
   SUPERVISOR: "Supervisor",
@@ -142,7 +188,8 @@ export const ETIQUETA_ROL_INFORME: Record<RolInforme, string> = {
   SUBDIRECTOR: "Subdirector",
 };
 
-export function documentoDelMes(codigo: string | null | undefined) {
+export function documentoDelMes(codigo: string | null | undefined): (typeof DOCUMENTOS_DEL_MES)[number] | null {
+  if (codigo === CODIGO_FO126) return ACTA_FINAL;
   return DOCUMENTOS_DEL_MES.find((d) => d.codigo === codigo) ?? null;
 }
 
@@ -173,7 +220,7 @@ export function mensajeDocumentoBloqueado(codigo: string | null | undefined, est
   }
   if (doc?.rol === "SUPERVISOR") return "El supervisor ya revisó el informe de este mes: sus documentos ya no se cambian.";
   if (estado === "APROBADO") return "El pago de este mes ya se aprobó: sus documentos ya no se cambian.";
-  return "El acta de recibo y pago parcial se carga cuando el supervisor haya revisado el informe del mes.";
+  return "El acta del mes se carga cuando el supervisor haya revisado el informe del mes.";
 }
 
 const MS_DIA = 24 * 60 * 60 * 1000;
@@ -212,9 +259,12 @@ export function faltantesParaAccion(
     supervisoresIds?: readonly string[];
     subdirectorId?: string | null;
     nombres: Record<string, string>;
+    /** El acta del mes: el FO127, o el FO126 en el último mes. */
+    codigoActa?: string;
   }
 ): string[] {
   const faltan: string[] = [];
+  const acta = extra.codigoActa ?? CODIGO_FO127;
   const nombre = (codigo: string) => extra.nombres[codigo] ?? codigo;
   const doc = (codigo: string) => docs.find((x) => x.codigo === codigo);
   const firmoContratista = (codigo: string) => Boolean(extra.contratistaUsuarioId && doc(codigo)?.firmantesQueFirmaron.includes(extra.contratistaUsuarioId));
@@ -223,12 +273,12 @@ export function faltantesParaAccion(
   if (accion === "APROBAR") {
     if (!doc(CODIGO_DOCUMENTO_EQUIVALENTE)) faltan.push(nombre(CODIGO_DOCUMENTO_EQUIVALENTE));
     else if (!firmoContratista(CODIGO_DOCUMENTO_EQUIVALENTE)) faltan.push(`la firma del contratista en «${nombre(CODIGO_DOCUMENTO_EQUIVALENTE)}»`);
-    if (!doc(CODIGO_FO127)) faltan.push(nombre(CODIGO_FO127));
+    if (!doc(acta)) faltan.push(nombre(acta));
     else {
-      if (!firmoSupervisor(CODIGO_FO127)) faltan.push(`la firma del supervisor en «${nombre(CODIGO_FO127)}»`);
-      if (!firmoContratista(CODIGO_FO127)) faltan.push(`la firma del contratista en «${nombre(CODIGO_FO127)}»`);
+      if (!firmoSupervisor(acta)) faltan.push(`la firma del supervisor en «${nombre(acta)}»`);
+      if (!firmoContratista(acta)) faltan.push(`la firma del contratista en «${nombre(acta)}»`);
       if (!extra.subdirectorId) faltan.push("saber quién es el Subdirector del contrato (revise «Dependencias que aprueban»)");
-      else if (!firmoSubdirector(CODIGO_FO127)) faltan.push(`la firma del Subdirector en «${nombre(CODIGO_FO127)}»`);
+      else if (!firmoSubdirector(acta)) faltan.push(`la firma del Subdirector en «${nombre(acta)}»`);
     }
     return faltan;
   }
@@ -276,12 +326,18 @@ export const PAQUETES_SECOP: Record<PaqueteSecop, { nombre: string; para: string
   },
 };
 
+/** Los documentos de un PDF para SECOP II: en el último mes, la aprobación del pago lleva el FO126 en lugar del FO127. */
+export function codigosDelPaquete(paquete: PaqueteSecop, ultimoMes: boolean): readonly string[] {
+  const codigos = PAQUETES_SECOP[paquete].codigos;
+  return ultimoMes ? codigos.map((c) => (c === CODIGO_FO127 ? CODIGO_FO126 : c)) : codigos;
+}
+
 /** Lo que falta para descargar un PDF para SECOP II: el estado del informe y las firmas de sus documentos. */
 export function faltantesParaPaquete(
   paquete: PaqueteSecop,
   estado: EstadoInformeMensual,
   docs: readonly DocumentoParaFaltantes[],
-  extra: { contratistaUsuarioId?: string | null; supervisoresIds?: readonly string[]; nombres: Record<string, string> }
+  extra: { contratistaUsuarioId?: string | null; supervisoresIds?: readonly string[]; nombres: Record<string, string>; ultimoMes?: boolean }
 ): string[] {
   const faltan: string[] = [];
   const def = PAQUETES_SECOP[paquete];
@@ -291,7 +347,7 @@ export function faltantesParaPaquete(
   const nombre = (codigo: string) => extra.nombres[codigo] ?? codigo;
   const doc = (codigo: string) => docs.find((x) => x.codigo === codigo);
   const firmo = (codigo: string, ids: readonly (string | null | undefined)[]) => ids.some((id) => id && doc(codigo)?.firmantesQueFirmaron.includes(id));
-  for (const codigo of def.codigos) {
+  for (const codigo of codigosDelPaquete(paquete, Boolean(extra.ultimoMes))) {
     if (!doc(codigo)) {
       faltan.push(nombre(codigo));
       continue;

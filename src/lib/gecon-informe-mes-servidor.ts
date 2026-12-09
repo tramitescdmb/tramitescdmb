@@ -13,6 +13,9 @@
 // equivalente quedan con todas sus firmas) o lo rechaza con motivo, y vuelve al contratista. Con eso GECON arma los dos
 // PDF para SECOP II (ruta …/informes/[periodo]/secop). PR C2: el pago de cada mes en SECOP II se anota solo al
 // sincronizar con SECOP II (gecon-informe-mes-pagos.ts); el informe lo muestra y deja consultarlo al momento.
+//
+// Último mes (decisión del 9-dic-2026): el acta es la de recibo definitivo y pago final (A-BS-FO126), en lugar del FO127.
+// Es el requisito de Postcontractual: se carga desde el informe del último mes y Postcontractual ya no la vuelve a pedir.
 
 import type { EstadoInformeMensual, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -21,9 +24,13 @@ import { obtenerRequisitosDeEtapa, registrarEventoContratacion, sincronizarExped
 import { calcularPeriodosInforme, etiquetaRangoPeriodo, type PeriodoInforme } from "@/lib/periodos-informe";
 import {
   aplicaInformeDelMes,
+  codigoActaDelMes,
+  codigosDelPaquete,
   contratistaPuedeEditar,
   documentoBloqueado,
   documentoDelMes,
+  documentosDelMes,
+  CODIGOS_DEL_INFORME,
   DOCUMENTOS_DEL_MES,
   estadosDesde,
   estadoTras,
@@ -36,6 +43,7 @@ import {
   problemaPlanilla,
   siguienteEstado,
   CODIGO_DOCUMENTO_EQUIVALENTE,
+  CODIGO_FO126,
   CODIGO_FO127,
   CODIGO_FO132,
   type AccionInforme,
@@ -59,7 +67,7 @@ export class ErrorInforme extends Error {
 }
 
 const MOTIVO_MINIMO = 10;
-const CODIGOS = DOCUMENTOS_DEL_MES.map((d) => d.codigo);
+const CODIGOS = [...CODIGOS_DEL_INFORME];
 
 const SELECT_EXPEDIENTE = {
   id: true,
@@ -125,17 +133,27 @@ async function cargarExpediente(expedienteId: string): Promise<ExpedienteInforme
   return e;
 }
 
-function periodoDe(e: ExpedienteInforme, clave: string): { periodo: PeriodoInforme; numero: number } {
+function periodoDe(e: ExpedienteInforme, clave: string): { periodo: PeriodoInforme; numero: number; ultimoMes: boolean } {
   const periodos = calcularPeriodosInforme(e.fechaInicio, e.fechaFinEstimada);
   const i = periodos.findIndex((p) => p.clave === clave);
   if (i < 0) throw new ErrorInforme("Ese mes no está dentro de las fechas del contrato.", 404);
-  return { periodo: periodos[i]!, numero: i + 1 };
+  return { periodo: periodos[i]!, numero: i + 1, ultimoMes: i === periodos.length - 1 };
 }
 
-/** Los requisitos del catálogo para los documentos del mes de este contrato (nombre e id para cargarlos). */
-async function requisitosDelMes(e: ExpedienteInforme) {
-  const todos = await obtenerRequisitosDeEtapa(e.modalidadSeleccion, "CONTRACTUAL", e.tipoContrato ?? "PRESTACION_SERVICIOS", e.terminadoAnticipadamente, e.causalContratacionDirecta);
-  return DOCUMENTOS_DEL_MES.map((d) => ({ ...d, requisito: todos.find((r) => r.codigoFormato === d.codigo) ?? null }));
+/**
+ * Los requisitos del catálogo para los documentos del mes de este contrato (nombre, id y etapa para cargarlos). El acta del
+ * último mes (FO126) es un requisito de Postcontractual.
+ */
+async function requisitosDelMes(e: ExpedienteInforme, ultimoMes: boolean) {
+  const tipo = e.tipoContrato ?? "PRESTACION_SERVICIOS";
+  const [contractual, postcontractual] = await Promise.all([
+    obtenerRequisitosDeEtapa(e.modalidadSeleccion, "CONTRACTUAL", tipo, e.terminadoAnticipadamente, e.causalContratacionDirecta),
+    ultimoMes ? obtenerRequisitosDeEtapa(e.modalidadSeleccion, "POSTCONTRACTUAL", tipo, e.terminadoAnticipadamente, e.causalContratacionDirecta) : Promise.resolve([]),
+  ]);
+  return documentosDelMes(ultimoMes).map((d) => ({
+    ...d,
+    requisito: (d.codigo === CODIGO_FO126 ? postcontractual : contractual).find((r) => r.codigoFormato === d.codigo) ?? null,
+  }));
 }
 
 const firmaron = (d: DocumentoDelMes) => d.firmas.map((f) => f.usuarioId);
@@ -143,15 +161,17 @@ const firmaron = (d: DocumentoDelMes) => d.firmas.map((f) => f.usuarioId);
 /** Todo lo de un mes: el informe, sus documentos y lo que falta (sin mirar quién lo consulta). */
 async function datosDelMes(e: ExpedienteInforme, clave: string) {
   const expedienteId = e.id;
-  const { periodo, numero } = periodoDe(e, clave);
+  const { periodo, numero, ultimoMes } = periodoDe(e, clave);
+  const codigoActa = codigoActaDelMes(ultimoMes);
+  const codigosDelMes = documentosDelMes(ultimoMes).map((d) => d.codigo);
   const [informe, documentos, requisitos, eventos, subdirector, espejo] = await Promise.all([
     db.informeMensualContrato.findUnique({ where: { expedienteId_periodo: { expedienteId, periodo: clave } } }),
     db.documentoContrato.findMany({
-      where: { expedienteId, periodoMes: clave, requisito: { codigoFormato: { in: CODIGOS } } },
+      where: { expedienteId, periodoMes: clave, requisito: { codigoFormato: { in: codigosDelMes } } },
       orderBy: { createdAt: "asc" },
       select: SELECT_DOCUMENTO,
     }),
-    requisitosDelMes(e),
+    requisitosDelMes(e, ultimoMes),
     db.eventoContratacion.findMany({
       where: { expedienteId, tipo: { startsWith: "INFORME_MES_" }, detalle: { contains: `[${clave}]` } },
       orderBy: { createdAt: "desc" },
@@ -167,11 +187,15 @@ async function datosDelMes(e: ExpedienteInforme, clave: string) {
   const supervisoresIds = e.supervisores.map((s) => s.usuarioId);
   const planillaOk = !problemaPlanilla({ numero: informe?.planillaNumero, fechaPago: informe?.planillaFechaPago }, periodo, hoy);
   const contratistaUsuarioId = e.contratista?.usuarioId;
-  const paquete = (p: PaqueteSecop) => faltantesParaPaquete(p, estado, docs, { contratistaUsuarioId, supervisoresIds, nombres });
+  const paquete = (p: PaqueteSecop) => faltantesParaPaquete(p, estado, docs, { contratistaUsuarioId, supervisoresIds, nombres, ultimoMes });
   return {
     expediente: e,
     periodo,
     numero,
+    /** Último mes del contrato: el acta es la de recibo definitivo y pago final (FO126). */
+    ultimoMes,
+    codigoActa,
+    nombreActa: nombres[codigoActa] ?? codigoActa,
     numeroCuenta: numeroCuenta(numero),
     estado,
     informe,
@@ -185,8 +209,9 @@ async function datosDelMes(e: ExpedienteInforme, clave: string) {
     })),
     faltanParaEnviar: faltantesParaAccion("ENVIAR", docs, { planillaOk, contratistaUsuarioId, nombres }),
     faltanParaRevisar: faltantesParaAccion("REVISAR", docs, { planillaOk: true, planillaVerificada: true, supervisoresIds, nombres }),
-    faltanParaAprobar: faltantesParaAccion("APROBAR", docs, { planillaOk: true, contratistaUsuarioId, supervisoresIds, subdirectorId: subdirector?.id, nombres }),
+    faltanParaAprobar: faltantesParaAccion("APROBAR", docs, { planillaOk: true, contratistaUsuarioId, supervisoresIds, subdirectorId: subdirector?.id, nombres, codigoActa }),
     paquetes: { CUENTA: paquete("CUENTA"), APROBACION: paquete("APROBACION") } satisfies Record<PaqueteSecop, string[]>,
+    codigosPaquete: { CUENTA: codigosDelPaquete("CUENTA", ultimoMes), APROBACION: codigosDelPaquete("APROBACION", ultimoMes) } satisfies Record<PaqueteSecop, readonly string[]>,
     planillaOk,
     periodoIniciado: periodoIniciado(periodo, hoy),
     abierto: !e.cerrado && e.etapaActual === "CONTRACTUAL",
@@ -225,7 +250,7 @@ export async function resumenInformesDelMes(expedienteId: string) {
       motivoDevolucion: inf?.motivoDevolucion ?? null,
       pagadoEnSecop: Boolean(inf?.pagoConfirmadoEn),
       documentos: documentos.find((d) => d.periodoMes === p.clave)?._count._all ?? 0,
-      totalDocumentos: CODIGOS.length,
+      totalDocumentos: DOCUMENTOS_DEL_MES.length,
       iniciado: periodoIniciado(p, hoy),
     };
   });
@@ -346,7 +371,7 @@ export async function revisarInforme(expedienteId: string, clave: string, planil
   );
   // Si el acta ya estaba cargada (el Subdirector rechazó el pago en una vuelta anterior), GECON vuelve a pedir las firmas
   // que falten. Si hay que corregirla, la Unidad Gestora la reemplaza y las firmas se piden de nuevo.
-  const acta = i.casillas.find((c) => c.codigo === CODIGO_FO127)?.documento;
+  const acta = i.casillas.find((c) => c.codigo === i.codigoActa)?.documento;
   if (acta) await pedirFirmasDelMes(acta.id, usuarioId);
   avisarInformeDelMes("INFORME_MES_REVISADO", expedienteId, clave, usuarioId);
 }
@@ -357,7 +382,7 @@ async function aprobar(d: DatosDelMes, actorId: string, conLaFirma: boolean) {
   await registrarEventoContratacion(
     d.expediente.id,
     "INFORME_MES_APROBADO",
-    `${conLaFirma ? "Con la firma del Subdirector en el acta de recibo y pago parcial quedó aprobado" : "Aprobó"} el pago del ${etiquetaMes(d.numero, d.periodo)}. ` +
+    `${conLaFirma ? `Con la firma del Subdirector en «${d.nombreActa}» quedó aprobado` : "Aprobó"} el ${d.ultimoMes ? "último pago" : "pago"} del ${etiquetaMes(d.numero, d.periodo)}. ` +
       `Sigue SECOP II: el contratista radica la cuenta de cobro n.º ${d.numeroCuenta} con el PDF «Cuenta de cobro» de GECON y las evidencias, y la entidad la aprueba con el PDF «Aprobación del pago».`,
     actorId
   );
@@ -390,7 +415,7 @@ export async function rechazarInforme(expedienteId: string, clave: string, motiv
   await cambiarEstado(expedienteId, clave, "RECHAZAR", { devueltoEn: new Date(), motivoDevolucion: texto, vecesDevuelto: { increment: 1 } });
   // Se retiran las firmas pendientes del acta (las ya hechas quedan): cuando el supervisor vuelva a revisar el informe,
   // GECON las pide otra vez, o la Unidad Gestora reemplaza el acta. Una firma en curso (hace menos de 2 minutos) se respeta.
-  const acta = i.casillas.find((c) => c.codigo === CODIGO_FO127)?.documento;
+  const acta = i.casillas.find((c) => c.codigo === i.codigoActa)?.documento;
   const retiradas = acta
     ? (
         await db.solicitudFirma.deleteMany({
@@ -402,7 +427,7 @@ export async function rechazarInforme(expedienteId: string, clave: string, motiv
     expedienteId,
     "INFORME_MES_RECHAZADO",
     `Rechazó el pago del ${etiquetaMes(i.numero, i.periodo)}; vuelve al contratista. Motivo: ${texto}` +
-      (retiradas > 0 ? ` Se retiraron ${retiradas === 1 ? "la firma pendiente" : `${retiradas} firmas pendientes`} del acta de recibo y pago parcial.` : ""),
+      (retiradas > 0 ? ` Se retiraron ${retiradas === 1 ? "la firma pendiente" : `${retiradas} firmas pendientes`} de «${i.nombreActa}».` : ""),
     usuarioId
   );
   avisarInformeDelMes("INFORME_MES_RECHAZADO", expedienteId, clave, usuarioId);
@@ -431,7 +456,7 @@ export async function consultarSecopDelMes(expedienteId: string, clave: string, 
 export async function trasFirmarDocumentoDelMes(documentoId: string): Promise<void> {
   const doc = await db.documentoContrato.findUnique({ where: { id: documentoId }, select: { periodoMes: true, expedienteId: true, requisito: { select: { codigoFormato: true } } } });
   const codigo = doc?.requisito?.codigoFormato;
-  if (!doc?.periodoMes || (codigo !== CODIGO_FO127 && codigo !== CODIGO_DOCUMENTO_EQUIVALENTE)) return;
+  if (!doc?.periodoMes || (codigo !== CODIGO_FO127 && codigo !== CODIGO_FO126 && codigo !== CODIGO_DOCUMENTO_EQUIVALENTE)) return;
   const e = await db.expedienteContractual.findUnique({ where: { id: doc.expedienteId }, select: SELECT_EXPEDIENTE });
   if (!e || e.eliminado || e.cerrado || e.etapaActual !== "CONTRACTUAL" || !aplicaInformeDelMes(e)) return;
   try {
@@ -495,7 +520,8 @@ export async function pedirFirmasDelMes(
   const lista = quienes ?? def?.firma ?? [];
   if (!def || lista.length === 0) return;
   const e = doc.expediente;
-  // Turno de firma del trámite (no la jerarquía): el del FO127 es supervisor, contratista y, al final, el Subdirector.
+  // Turno de firma del trámite (no la jerarquía): el del acta del mes (FO127, o FO126 en el último) es supervisor,
+  // contratista y, al final, el Subdirector.
   const turnos = firmantesDelDocumento(codigo);
   const faltan: string[] = [];
   const pedidos: { usuarioId: string; orden: number }[] = [];

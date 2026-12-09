@@ -336,14 +336,14 @@ export const PLANTILLAS = {
   },
   INFORME_MES_REVISADO: {
     nombre: "Informe del mes revisado por el supervisor",
-    descripcion: "El supervisor revisa el informe del mes; le llega a la Unidad Gestora para cargar el acta de pago parcial (A-BS-FO127) y, si falta, el documento equivalente, y al contratista para que sepa que avanzó.",
+    descripcion: "El supervisor revisa el informe del mes; le llega a la Unidad Gestora para cargar el acta de pago parcial (A-BS-FO127; en el último mes, la de recibo definitivo y pago final, A-BS-FO126) y, si falta, el documento equivalente, y al contratista para que sepa que avanzó.",
     grupo: "EXPEDIENTES",
     eventos: ["INFORME_MES_REVISADO"],
     asunto: "Informe del mes revisado · [CODIGO_PROCESO] · [MES]",
     titulo: "Informe del mes revisado por el supervisor",
     cuerpo:
       P("El supervisor revisó el informe del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong>.") +
-      P("Sigue la Unidad Gestora: cargue en GECON el acta de recibo y pago parcial (A-BS-FO127) y, si aún no está, el documento equivalente. GECON pide solo las firmas: el acta la firman el supervisor, el contratista y, al final, el Subdirector."),
+      P("Sigue la Unidad Gestora: cargue en GECON el acta del mes (la de recibo y pago parcial, A-BS-FO127; en el último mes, la de recibo definitivo y pago final, A-BS-FO126) y, si aún no está, el documento equivalente. GECON pide solo las firmas: el acta la firman el supervisor, el contratista y, al final, el Subdirector."),
     boton: "Abrir el informe",
     variables: [
       { clave: "CONTRATISTA", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
@@ -353,7 +353,7 @@ export const PLANTILLAS = {
   },
   INFORME_MES_APROBADO: {
     nombre: "Pago del mes aprobado",
-    descripcion: "El Subdirector firma el acta de recibo y pago parcial y con eso aprueba el pago del mes; le llega al contratista, al supervisor y a la Unidad Gestora para seguir en SECOP II.",
+    descripcion: "El Subdirector firma el acta del mes (A-BS-FO127, o A-BS-FO126 en el último) y con eso aprueba el pago del mes; le llega al contratista, al supervisor y a la Unidad Gestora para seguir en SECOP II.",
     grupo: "EXPEDIENTES",
     eventos: ["INFORME_MES_APROBADO"],
     asunto: "Pago del mes aprobado · [CODIGO_PROCESO] · [MES]",
@@ -415,7 +415,7 @@ export const PLANTILLAS = {
     titulo: "Hay una cuenta aprobada para pago",
     cuerpo:
       P("El Subdirector aprobó el pago del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong> (cuenta de cobro n.º <strong>[NUMERO_CUENTA]</strong>).") +
-      P("En GECON → Cuentas por pagar están la cuenta de cobro, el acta de recibo y pago parcial y la certificación bancaria del contratista. La cuenta sale de la bandeja cuando SECOP II la marca pagada."),
+      P("En GECON → Cuentas por pagar están la cuenta de cobro, el acta del mes y la certificación bancaria del contratista. La cuenta sale de la bandeja cuando SECOP II la marca pagada."),
     boton: "Abrir cuentas por pagar",
     variables: [
       { clave: "CONTRATISTA", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
