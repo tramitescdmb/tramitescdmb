@@ -4,7 +4,7 @@ import { GeovisorNV } from "@/components/negocios-verdes/GeovisorNV";
 import { urlPublicaNV } from "@/lib/negocios-verdes-sitio";
 
 export const metadata: Metadata = {
-  title: "Geovisor",
+  title: "Visor de Negocios Verdes",
   description: "Mapa de los negocios verdes de los 13 municipios de la jurisdicción de la CDMB, con áreas protegidas, páramos, veredas e hidrografía.",
 };
 

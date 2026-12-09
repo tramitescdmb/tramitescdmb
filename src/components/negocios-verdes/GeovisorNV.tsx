@@ -354,7 +354,7 @@ export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = 
     try {
       const { default: html2canvas } = await import("html2canvas-pro");
       const lienzo = await html2canvas(el, { useCORS: true, logging: false, ignoreElements: (n) => n.classList?.contains("leaflet-control-container") });
-      lienzo.toBlob((b) => b && descargar("geovisor-negocios-verdes.png", b, "image/png"));
+      lienzo.toBlob((b) => b && descargar("visor-negocios-verdes.png", b, "image/png"));
     } catch {
       avisar("No se pudo generar la imagen (el navegador bloqueó la captura del mapa).");
     }
@@ -400,7 +400,7 @@ export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = 
         <aside className="absolute inset-y-0 left-0 z-[1001] flex w-[300px] max-w-[85vw] flex-col border-r border-nv-borde bg-white md:static md:z-auto">
           <div className="flex items-center gap-2 px-3.5 pb-2 pt-3">
             <ScanSearch className="h-5 w-5 text-nv-oscuro" aria-hidden />
-            <h1 className="flex-1 text-base font-semibold">Geovisor</h1>
+            <h1 className="flex-1 text-base font-semibold">Visor de Negocios Verdes</h1>
             <button type="button" onClick={() => setPanel(false)} aria-label="Ocultar panel" className="rounded-full p-1 hover:bg-stone-100">
               <X className="h-5 w-5" aria-hidden />
             </button>
@@ -675,17 +675,17 @@ export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = 
         )}
         {embed && (
           <a href="/negocios-verdes/geovisor" target="_blank" rel="noopener" className="absolute bottom-6 right-3 z-[1000] rounded-[8px] bg-white/90 px-2 py-1 text-[11px] text-nv-oscuro shadow hover:underline">
-            Abrir el geovisor completo
+            Abrir el Visor de Negocios Verdes completo
           </a>
         )}
       </div>
 
       {ayuda && (
-        <div role="dialog" aria-modal="true" aria-label="Cómo usar el geovisor" className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/40 p-4" onClick={() => setAyuda(false)}>
+        <div role="dialog" aria-modal="true" aria-label="Cómo usar el Visor de Negocios Verdes" className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/40 p-4" onClick={() => setAyuda(false)}>
           <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-[16px] bg-white p-5 font-nv" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center gap-2">
               <CircleHelp className="h-5 w-5 text-nv-oscuro" aria-hidden />
-              <h2 className="flex-1 text-lg font-semibold">Cómo usar el geovisor</h2>
+              <h2 className="flex-1 text-lg font-semibold">Cómo usar el Visor de Negocios Verdes</h2>
               <button type="button" onClick={() => setAyuda(false)} aria-label="Cerrar ayuda">
                 <X className="h-5 w-5" aria-hidden />
               </button>
@@ -693,7 +693,7 @@ export function GeovisorNV({ puntos, categorias, sinUbicacion, inicial, embed = 
             {[
               ["¿Qué es?", ["Muestra los negocios verdes registrados por la CDMB sobre el mapa, con capas oficiales de contexto (municipios, áreas protegidas, ríos). No hay que registrarse."]],
               ["Moverse por el mapa", ["Arrastre para desplazarse; use la rueda del mouse o los botones + / − para acercar y alejar.", "El botón de diana («Mi ubicación») centra el mapa donde usted está (el navegador pedirá permiso).", "El botón de cámara descarga una imagen PNG del mapa."]],
-              ["Pestaña «Filtrar»", ["Escriba el nombre de un negocio para saltar a él. Si escribe un lugar («Girón», «Vetas») aparece la opción de buscarlo como lugar en el mapa.", "Filtre por municipio, categoría y reconocimiento. Arriba, un mini gráfico muestra cómo se reparten los negocios de la vista.", "«Ver todo» quita los filtros. «Copiar enlace de esta vista» da un enlace que abre el geovisor con los mismos filtros."]],
+              ["Pestaña «Filtrar»", ["Escriba el nombre de un negocio para saltar a él. Si escribe un lugar («Girón», «Vetas») aparece la opción de buscarlo como lugar en el mapa.", "Filtre por municipio, categoría y reconocimiento. Arriba, un mini gráfico muestra cómo se reparten los negocios de la vista.", "«Ver todo» quita los filtros. «Copiar enlace de esta vista» da un enlace que abre el visor con los mismos filtros."]],
               ["Pestaña «Capas»", ["Encienda o apague los negocios, los límites municipales y las capas de contexto. Estas vienen de la entidad externa que las produce, señalada entre paréntesis: áreas protegidas (RUNAP), páramos (MADS), veredas (DANE), hidrografía y subzonas (IDEAM), áreas de aves (Humboldt) y bosque seco (MADS).", "La leyenda al final explica cada color."]],
               ["Pestaña «Medir»", ["Marque «Medir / seleccionar una zona» y toque el mapa para poner puntos. Elija entre medir una distancia (línea) o una zona (polígono).", "Con 2 puntos ve la distancia. Con 3 o más se cierra la zona y ve el perímetro, el área y los negocios verdes de adentro, que puede descargar en GeoJSON."]],
             ].map(([t, ps]) => (
