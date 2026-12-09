@@ -33,7 +33,8 @@ export function AprobarEtapaContratoBoton({
         });
       let res = await enviar();
       let body = await res.json().catch(() => ({}));
-      // Precontractual se cierra con el contrato enlazado con SECOP II; sin el enlace, solo con un motivo.
+      // Precontractual se cierra con el contrato enlazado con SECOP II, y Contractual del CD-CPS con los pagos que muestra
+      // SECOP II; sin el enlace, solo con un motivo.
       if (res.status === 409 && body.sinEnlaceSecop) {
         const motivo = window.prompt(
           `${body.error}\n\nMotivo para cerrar sin el enlace (queda en el historial; la alerta sigue cada día hasta enlazarlo):`
@@ -45,7 +46,7 @@ export function AprobarEtapaContratoBoton({
       if (res.status === 409 && Array.isArray(body.faltantes)) {
         const lista = body.faltantes.map((f: string) => `• ${f}`).join("\n");
         window.alert(
-          `No se puede cerrar la etapa ${etiquetaActual}. Documentos obligatorios pendientes:\n\n${lista}\n\nLos documentos ya subidos que no estén validados se aprueban al cerrar la etapa.`
+          `No se puede cerrar la etapa ${etiquetaActual}. Pendiente:\n\n${lista}\n\nLos documentos ya subidos que no estén validados se aprueban al cerrar la etapa.`
         );
         return;
       }

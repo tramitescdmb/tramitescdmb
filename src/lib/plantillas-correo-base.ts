@@ -500,9 +500,9 @@ export const PLANTILLAS = {
   RESUMEN_VENCIMIENTOS: {
     nombre: "Resumen diario de alertas de vencimiento",
     descripcion:
-      "Un solo correo diario por persona con sus alertas nuevas: PQRSD y memorandos por vencer, pasos de flujo, informes de contratos atrasados y firmas sin atender.",
+      "Un solo correo diario por persona con sus alertas nuevas: PQRSD y memorandos por vencer, pasos de flujo, informes de contratos atrasados, contratos con el plazo vencido y firmas sin atender.",
     grupo: "VENCIMIENTOS",
-    eventos: ["PQRSD_POR_VENCER", "MEMORANDO_POR_VENCER", "FLUJO_POR_VENCER", "INFORME_ATRASADO", "SECOP_SIN_ENLACE", "FIRMA_SIN_ATENDER"],
+    eventos: ["PQRSD_POR_VENCER", "MEMORANDO_POR_VENCER", "FLUJO_POR_VENCER", "INFORME_ATRASADO", "SECOP_SIN_ENLACE", "PLAZO_VENCIDO", "FIRMA_SIN_ATENDER"],
     asunto: "[CANTIDAD] alerta(s) de vencimiento[SI:VENCIDAS] — [VENCIDAS] vencida(s)[/SI:VENCIDAS] · Plataforma CDMB",
     titulo: "Alertas de vencimiento",
     cuerpo: "[LISTA_ALERTAS]",

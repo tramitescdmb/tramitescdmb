@@ -10,7 +10,7 @@
 import type { CausalContratacionDirecta, EtapaContratacion } from "@/generated/prisma/client";
 
 /** Causal de los contratos de prestación de servicios profesionales y de apoyo a la gestión (CD-CPS). */
-const CAUSAL_CPS: CausalContratacionDirecta = "SERVICIOS_PROFESIONALES_APOYO";
+export const CAUSAL_CPS: CausalContratacionDirecta = "SERVICIOS_PROFESIONALES_APOYO";
 
 /** N.º del FO80 de cada formato del catálogo que aparece en él. */
 const FO80_POR_FORMATO: Readonly<Record<string, number>> = {

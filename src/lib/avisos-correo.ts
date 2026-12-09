@@ -278,6 +278,14 @@ export const EVENTOS_AVISO = {
     plataforma: "Panel GECON · inicio",
     diario: HORA_ALERTAS,
   },
+  PLAZO_VENCIDO: {
+    categoria: "VENCIMIENTOS",
+    modulos: ["GECON"],
+    evento: "Se venció el plazo de un contrato de prestación de servicios (CD-CPS): una vez, al día siguiente, con lo que falta para pasar a Postcontractual",
+    destinatarios: "Supervisores, Unidad Gestora de la dependencia y Jefe de Contratación",
+    plataforma: "Ficha del expediente",
+    diario: HORA_ALERTAS,
+  },
   SECOP_SIN_ENLACE: {
     categoria: "VENCIMIENTOS",
     modulos: ["GECON"],

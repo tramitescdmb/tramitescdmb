@@ -28,9 +28,10 @@ export const MENSAJE_FALTA_PROCESO_SECOP =
 export const MOTIVO_MINIMO_SIN_ENLACE = 10;
 
 export class SinEnlaceSecopError extends Error {
-  constructor() {
+  constructor(mensaje?: string) {
     super(
-      "El expediente aún no está enlazado con su contrato en SECOP II. GECON lo enlaza solo cuando el contrato aparece en los datos abiertos de SECOP II (llegan con unos días de retraso), o puede enlazarlo con «Enlazar con SECOP II». Para cerrar Precontractual sin el enlace, escriba el motivo."
+      mensaje ??
+        "El expediente aún no está enlazado con su contrato en SECOP II. GECON lo enlaza solo cuando el contrato aparece en los datos abiertos de SECOP II (llegan con unos días de retraso), o puede enlazarlo con «Enlazar con SECOP II». Para cerrar Precontractual sin el enlace, escriba el motivo."
     );
     this.name = "SinEnlaceSecopError";
   }
