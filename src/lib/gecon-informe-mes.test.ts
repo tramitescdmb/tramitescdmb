@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   aplicaInformeDelMes,
+  codigoActaDelMes,
+  codigosDelPaquete,
+  CODIGOS_DEL_INFORME,
   contratistaPuedeEditar,
+  documentoDelMes,
+  documentosDelMes,
+  esActaFinalDelMes,
+  problemaActaDelUltimoMes,
   documentoBloqueado,
   esNumeroPlanilla,
   faltantesParaAccion,
@@ -195,5 +202,65 @@ describe("aprobación del pago y PDF para SECOP II (PR C)", () => {
     expect(QUIEN_TIENE_EL_INFORME.ENVIADO).toBe("Supervisor");
     expect(QUIEN_TIENE_EL_INFORME.RECHAZADO).toBe("Contratista");
     expect(QUIEN_TIENE_EL_INFORME.REVISADO).toMatch(/Subdirector/);
+  });
+});
+
+describe("último mes del CD-CPS: acta de recibo definitivo y pago final (decisión del 9-dic-2026)", () => {
+  const nombres = { "A-BS-FO126": "Acta final", "DOC-EQUIVALENTE": "Documento equivalente" };
+  const ids = { contratistaUsuarioId: "c", supervisoresIds: ["s"], subdirectorId: "j", planillaOk: true, nombres };
+  const cps = { modalidadSeleccion: "CONTRATACION_DIRECTA" as const, causalContratacionDirecta: "SERVICIOS_PROFESIONALES_APOYO" as const };
+  // El contrato 210-17017-8 de la ayuda: del 28 de julio al 12 de diciembre de 2026, seis periodos.
+  const fechas = { fechaInicio: new Date("2026-07-28T00:00:00Z"), fechaFinEstimada: new Date("2026-12-12T00:00:00Z") };
+
+  it("el último mes usa el FO126 en lugar del FO127, con las mismas firmas y en el mismo lugar", () => {
+    expect(codigoActaDelMes(true)).toBe("A-BS-FO126");
+    expect(codigoActaDelMes(false)).toBe("A-BS-FO127");
+    const ultimo = documentosDelMes(true).map((d) => d.codigo);
+    const otro = documentosDelMes(false).map((d) => d.codigo);
+    expect(ultimo).not.toContain("A-BS-FO127");
+    expect(ultimo.indexOf("A-BS-FO126")).toBe(otro.indexOf("A-BS-FO127"));
+    expect(firmantesDelDocumento("A-BS-FO126")).toEqual(["SUPERVISOR", "CONTRATISTA", "SUBDIRECTOR"]);
+    expect(documentoDelMes("A-BS-FO126")?.rol).toBe("UNIDAD_GESTORA");
+    expect(documentoBloqueado("A-BS-FO126", "ENVIADO")).toBe(true);
+    expect(documentoBloqueado("A-BS-FO126", "REVISADO")).toBe(false);
+    expect(CODIGOS_DEL_INFORME).toContain("A-BS-FO126");
+  });
+
+  it("aprobar el último pago pide el FO126 con las tres firmas", () => {
+    const equivalente = { codigo: "DOC-EQUIVALENTE", firmantesQueFirmaron: ["c"] };
+    expect(faltantesParaAccion("APROBAR", [equivalente], { ...ids, codigoActa: "A-BS-FO126" })).toEqual(["Acta final"]);
+    expect(faltantesParaAccion("APROBAR", [equivalente, { codigo: "A-BS-FO126", firmantesQueFirmaron: ["s", "c"] }], { ...ids, codigoActa: "A-BS-FO126" })).toEqual([
+      "la firma del Subdirector en «Acta final»",
+    ]);
+    expect(faltantesParaAccion("APROBAR", [equivalente, { codigo: "A-BS-FO126", firmantesQueFirmaron: ["s", "c", "j"] }], { ...ids, codigoActa: "A-BS-FO126" })).toEqual([]);
+    // Un FO127 en el último mes no sirve para aprobar.
+    expect(faltantesParaAccion("APROBAR", [equivalente, { codigo: "A-BS-FO127", firmantesQueFirmaron: ["s", "c", "j"] }], { ...ids, codigoActa: "A-BS-FO126" })).toEqual(["Acta final"]);
+  });
+
+  it("la aprobación del pago del último mes lleva el FO126", () => {
+    expect(codigosDelPaquete("APROBACION", true)).toEqual(["A-BS-FO126", "A-BS-FO116"]);
+    expect(codigosDelPaquete("APROBACION", false)).toEqual(["A-BS-FO127", "A-BS-FO116"]);
+    expect(codigosDelPaquete("CUENTA", true)).toEqual(PAQUETES_SECOP.CUENTA.codigos);
+    const docs = [
+      { codigo: "A-BS-FO126", firmantesQueFirmaron: ["s", "c", "j"] },
+      { codigo: "A-BS-FO116", firmantesQueFirmaron: ["s"] },
+    ];
+    expect(faltantesParaPaquete("APROBACION", "APROBADO", docs, { ...ids, ultimoMes: true })).toEqual([]);
+    expect(faltantesParaPaquete("APROBACION", "APROBADO", docs, ids)).toEqual(["A-BS-FO127"]);
+  });
+
+  it("el FO126 se asocia solo al último mes de un CD-CPS", () => {
+    expect(esActaFinalDelMes({ ...cps, ...fechas }, "A-BS-FO126", "2026-12")).toBe(true);
+    expect(esActaFinalDelMes({ ...cps, ...fechas }, "A-BS-FO126", "2026-11")).toBe(false);
+    expect(esActaFinalDelMes({ ...cps, ...fechas }, "A-BS-FO127", "2026-12")).toBe(false);
+    expect(esActaFinalDelMes({ ...cps, ...fechas }, "A-BS-FO126", null)).toBe(false);
+    expect(esActaFinalDelMes({ modalidadSeleccion: "MINIMA_CUANTIA", causalContratacionDirecta: null, ...fechas }, "A-BS-FO126", "2026-12")).toBe(false);
+    expect(esActaFinalDelMes({ ...cps, fechaInicio: null, fechaFinEstimada: null }, "A-BS-FO126", "2026-12")).toBe(false);
+  });
+
+  it("en el último mes no se carga el acta de pago parcial", () => {
+    expect(problemaActaDelUltimoMes({ ...cps, ...fechas }, "A-BS-FO127", "2026-12")).toMatch(/A-BS-FO126/);
+    expect(problemaActaDelUltimoMes({ ...cps, ...fechas }, "A-BS-FO127", "2026-11")).toBeNull();
+    expect(problemaActaDelUltimoMes({ ...cps, ...fechas }, "A-BS-FO132", "2026-12")).toBeNull();
   });
 });

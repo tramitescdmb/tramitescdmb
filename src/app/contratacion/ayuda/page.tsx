@@ -258,7 +258,9 @@ export default async function ContratacionAyudaPage() {
           salvo que el supervisor lo devuelva o el Subdirector rechace el pago. Cada noche GECON consulta SECOP II y anota en el informe la
           cuenta radicada y su pago (nadie lo marca a mano); cuando queda «Pagado», avisa al contratista y al supervisor. Tesorería recibe el aviso
           de cada cuenta aprobada en el momento y la ve en «Panel → Cuentas por pagar» hasta que SECOP II la marca pagada. En «Panel →
-          Seguimiento CD-CPS», «Pago mensual» muestra en qué mes va cada contrato y quién lo tiene.
+          Seguimiento CD-CPS», «Pago mensual» muestra en qué mes va cada contrato y quién lo tiene. El último mes se paga con el acta de
+          recibo definitivo y pago final (A-BS-FO126) en lugar del FO127, con las mismas firmas; esa acta es también la de Postcontractual
+          y no se carga dos veces.
         </p>
         <p>
           Para situaciones fuera del calendario mensual (por ejemplo, una suspensión) se crea un <strong>espacio eventual</strong>{" "}

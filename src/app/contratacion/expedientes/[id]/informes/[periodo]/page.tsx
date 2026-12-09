@@ -10,7 +10,6 @@ import { formatearFechaHora, formatearFechaSolo } from "@/lib/fecha";
 import { ErrorInforme, informeDelMes, subdirectorDelContrato, type InformeDelMes } from "@/lib/gecon-informe-mes-servidor";
 import {
   CLASE_ESTADO_INFORME,
-  CODIGO_FO127,
   ETIQUETA_ESTADO_INFORME,
   ETIQUETA_ROL_INFORME,
   PAQUETES_SECOP,
@@ -29,15 +28,15 @@ export const metadata = { title: "Informe del mes · GECON" };
 
 const QUIEN_FIRMA = { CONTRATISTA: "contratista", SUPERVISOR: "supervisor", SUBDIRECTOR: "Subdirector" } as const;
 
-const NOTA_ROL: Record<RolInforme, string> = {
+/** Qué hace cada uno en el informe. `acta`: el acta del mes (la de recibo y pago parcial, o la del último pago). */
+const notaRol = (acta: string): Record<RolInforme, string> => ({
   CONTRATISTA:
     "Carga su informe de cumplimiento (y lo firma) y la planilla con su verificación (por ejemplo, «Planilla válida» del operador), registra el número y la fecha de pago, y envía el informe al supervisor. Las evidencias no se cargan aquí: van con la cuenta de cobro en SECOP II.",
   SUPERVISOR: "Verifica la planilla, firma el informe de cumplimiento, carga y firma su informe de supervisión, carga el control de procesos y marca el informe revisado; o lo devuelve con el motivo.",
   UNIDAD_GESTORA:
-    "Carga el documento equivalente (lo firma el contratista) y, con el informe revisado, el acta de recibo y pago parcial. GECON pide solo las firmas; el Subdirector firma el acta al final.",
-  SUBDIRECTOR:
-    "Firma al final el acta de recibo y pago parcial: con su firma queda aprobado el pago. Si encuentra un problema, rechaza el pago con el motivo y el informe vuelve al contratista.",
-};
+    `Carga el documento equivalente (lo firma el contratista) y, con el informe revisado, ${acta}. GECON pide solo las firmas; el Subdirector firma el acta al final.`,
+  SUBDIRECTOR: `Firma al final ${acta}: con su firma queda aprobado el pago. Si encuentra un problema, rechaza el pago con el motivo y el informe vuelve al contratista.`,
+});
 
 /** Las secciones con documentos, en el orden del trámite. */
 const ROLES_CON_DOCUMENTOS: RolInforme[] = ["CONTRATISTA", "SUPERVISOR", "UNIDAD_GESTORA"];
@@ -104,7 +103,13 @@ function Casilla({ i, c, usuarioId }: { i: InformeDelMes; c: InformeDelMes["casi
           )}
         </div>
         {!d && puedeCargar && (
-          <SubirDocumentoRequisitoForm expedienteId={i.expediente.id} etapa="CONTRACTUAL" requisitoId={c.requisito!.id} requisitoNombre={c.requisito!.nombre} periodoMes={i.periodo.clave} />
+          <SubirDocumentoRequisitoForm
+            expedienteId={i.expediente.id}
+            etapa={c.requisito!.etapa}
+            requisitoId={c.requisito!.id}
+            requisitoNombre={c.requisito!.nombre}
+            periodoMes={i.periodo.clave}
+          />
         )}
       </div>
       {d && puedeCargar && (
@@ -165,7 +170,10 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
   const puedeEnviar = i.abierto && i.roles.CONTRATISTA && Boolean(siguienteEstado(i.estado, "ENVIAR"));
   const puedeRevisar = i.abierto && i.roles.SUPERVISOR && i.estado === "ENVIADO";
   const roles: RolInforme[] = [...ROLES_CON_DOCUMENTOS, "SUBDIRECTOR"];
-  const acta = i.casillas.find((c) => c.codigo === CODIGO_FO127)?.documento;
+  const acta = i.casillas.find((c) => c.codigo === i.codigoActa)?.documento;
+  // El último mes se paga con el acta de recibo definitivo y pago final (A-BS-FO126), decisión del 9-dic-2026.
+  const notas = notaRol(i.ultimoMes ? "el acta de recibo definitivo y pago final" : "el acta de recibo y pago parcial");
+  const nombreActa = i.ultimoMes ? "El acta de recibo definitivo y pago final" : "El acta de recibo y pago parcial";
   const miFirmaActa = acta?.solicitudesFirma.find((s) => s.usuarioAsignadoId === session.userId && s.estado === "PENDIENTE");
   const paquetes = Object.keys(PAQUETES_SECOP) as PaqueteSecop[];
 
@@ -198,6 +206,12 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
             <dd className="text-stone-800">{roles.filter((r) => i.roles[r]).map((r) => ETIQUETA_ROL_INFORME[r]).join(", ") || "Consulta"}</dd>
           </div>
         </dl>
+        {i.ultimoMes && (
+          <p className="mt-3 rounded-md bg-sky-50 px-3 py-2 text-xs text-sky-900">
+            Último mes del contrato: el pago se hace con el acta de recibo definitivo y pago final (A-BS-FO126), en lugar del acta de pago parcial. Esa acta
+            también es la de la etapa Postcontractual: no se carga dos veces.
+          </p>
+        )}
         <p className={`mt-3 rounded-lg px-3 py-2 text-sm font-medium ${CLASE_ESTADO_INFORME[i.estado]}`}>
           {ETIQUETA_ESTADO_INFORME[i.estado]}
           {i.estado === "ENVIADO" && i.informe?.enviadoEn && ` el ${formatearFechaHora(i.informe.enviadoEn)}`}
@@ -242,7 +256,7 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
           <TituloSeccion variante="seccion">
             {n + 1}. {ETIQUETA_ROL_INFORME[rol]}
           </TituloSeccion>
-          <p className="mt-1 text-xs text-stone-500">{NOTA_ROL[rol]}</p>
+          <p className="mt-1 text-xs text-stone-500">{notas[rol]}</p>
           <ul className="mt-1 divide-y divide-stone-100">
             {i.casillas
               .filter((c) => c.rol === rol)
@@ -281,14 +295,14 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
             <p className="mt-3 text-xs text-stone-500">Cuando el contratista envíe el informe, aquí podrá marcarlo revisado o devolverlo.</p>
           )}
           {rol === "UNIDAD_GESTORA" && i.roles.UNIDAD_GESTORA && i.estado !== "REVISADO" && i.estado !== "APROBADO" && (
-            <p className="mt-3 text-xs text-stone-500">El acta de recibo y pago parcial se carga cuando el supervisor marque el informe revisado.</p>
+            <p className="mt-3 text-xs text-stone-500">{nombreActa} se carga cuando el supervisor marque el informe revisado.</p>
           )}
         </Panel>
       ))}
 
       <Panel>
         <TituloSeccion variante="seccion">4. {ETIQUETA_ROL_INFORME.SUBDIRECTOR}</TituloSeccion>
-        <p className="mt-1 text-xs text-stone-500">{NOTA_ROL.SUBDIRECTOR}</p>
+        <p className="mt-1 text-xs text-stone-500">{notas.SUBDIRECTOR}</p>
         <p className="mt-2 text-sm text-stone-700">
           Subdirector del contrato:{" "}
           {i.subdirector ? (
@@ -325,7 +339,9 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
           </div>
         )}
         {i.estado !== "REVISADO" && i.estado !== "APROBADO" && (
-          <p className="mt-3 text-xs text-stone-500">El Subdirector actúa cuando el supervisor revise el informe y la Unidad Gestora cargue el acta de recibo y pago parcial.</p>
+          <p className="mt-3 text-xs text-stone-500">
+            El Subdirector actúa cuando el supervisor revise el informe y la Unidad Gestora cargue {nombreActa.charAt(0).toLowerCase() + nombreActa.slice(1)}.
+          </p>
         )}
       </Panel>
 
@@ -347,7 +363,7 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
                     <p className="text-sm font-medium text-stone-800">{titulo}</p>
                     <p className="text-xs text-stone-500">{def.para}</p>
                     <p className="mt-0.5 text-[11px] text-stone-400">
-                      Lleva: {def.codigos.map((c) => i.casillas.find((x) => x.codigo === c)?.requisito?.nombre ?? c).join(" · ")}
+                      Lleva: {i.codigosPaquete[p].map((c) => i.casillas.find((x) => x.codigo === c)?.requisito?.nombre ?? c).join(" · ")}
                     </p>
                     {p === "CUENTA" && (
                       <p className="mt-1 text-xs text-stone-600">
