@@ -124,3 +124,45 @@ export function TarjetaNegocio({ negocio }: { negocio: NegocioPublico }) {
     </article>
   );
 }
+
+/**
+ * Tarjeta pequeña del buscador (columna junto al mapa): foto o logo, nombre, municipio y categoría.
+ * Toda la tarjeta lleva a la ficha; el pin lo ubica en el geovisor.
+ */
+export function TarjetaCompactaNV({ negocio }: { negocio: NegocioPublico }) {
+  const ficha = `/negocios-verdes/negocio/${encodeURIComponent(negocio.slug)}`;
+  const tieneUbicacion = negocio.latitud !== null && negocio.longitud !== null;
+  const categoria = negocio.categorias[0];
+  return (
+    <article className="relative flex h-[84px] w-full items-center gap-2.5 overflow-hidden rounded-[10px] border border-nv-borde bg-white px-2 shadow-[0_1px_2px_rgba(0,0,0,0.10)] transition hover:border-nv-vivo/50 hover:shadow-md">
+      <span className="flex h-16 w-16 flex-none items-center justify-center overflow-hidden rounded-[8px] bg-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={negocio.fotoPortadaUrl ?? LOGO_PROGRAMA_NV} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-[13.5px] font-bold leading-tight">
+          <Link prefetch={false} href={ficha} className="after:absolute after:inset-0 hover:text-nv-oscuro">
+            {negocio.nombre}
+          </Link>
+        </h3>
+        <p className="mt-0.5 flex items-center gap-1 truncate text-[11.5px] text-nv-texto2">
+          <MapPin className="h-3 w-3 flex-none" aria-hidden />
+          {negocio.municipio}
+          {categoria ? ` · ${categoria.icono ? `${categoria.icono} ` : ""}${categoria.nombre}` : ""}
+        </p>
+        {(negocio.emprendimientoVerde || negocio.selloMarca || negocio.avalado) && (
+          <div className="mt-1 flex h-[18px] flex-wrap gap-1 overflow-hidden">
+            {negocio.emprendimientoVerde && <InsigniaEmprendimiento />}
+            {negocio.selloMarca && <InsigniaSello />}
+            {negocio.avalado && <InsigniaAvalado />}
+          </div>
+        )}
+      </div>
+      {tieneUbicacion && (
+        <Link prefetch={false} href={`/negocios-verdes/geovisor?negocio=${encodeURIComponent(negocio.slug)}`} title="Ver en el mapa" aria-label={`Ver ${negocio.nombre} en el mapa`} className="relative z-10 flex-none self-start pt-2 text-nv-vivo">
+          <MapPin className="h-4 w-4" aria-hidden />
+        </Link>
+      )}
+    </article>
+  );
+}

@@ -4,11 +4,16 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { MUNICIPIOS_NV, filtrarNegociosNV, leerFiltroNV, paginar, type FiltroNV } from "@/lib/negocios-verdes";
 import { listarNegociosPublicos, taxonomiaPublicaNV } from "@/lib/negocios-verdes-data";
 import { aPuntoMapa, type PuntoMapaNV } from "@/lib/negocios-verdes-mapa";
-import { ChipNV, TarjetaNegocio } from "@/components/negocios-verdes/TarjetaNegocio";
+import { ChipNV, TarjetaCompactaNV } from "@/components/negocios-verdes/TarjetaNegocio";
 import { MapaResultadosNV } from "@/components/negocios-verdes/sitio/MapaResultadosNV";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Buscar" };
+
+/** Tarjetas por página: 2 columnas × 5 filas, la altura del mapa. */
+const POR_PAGINA_BUSCAR = 10;
+/** Alto del mapa = 5 filas de tarjetas (84 px) + 4 separaciones (8 px). */
+const ALTO_MAPA = 5 * 84 + 4 * 8;
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -31,13 +36,13 @@ function Rotulo({ children }: { children: React.ReactNode }) {
   return <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-nv-oscuro">{children}</p>;
 }
 
-/** Buscador público: barra de filtros en fichas, resultados en tarjetas y, debajo, el mapa de los resultados. */
+/** Buscador público: barra de filtros en fichas y, debajo, el mapa (mitad izquierda) y las tarjetas pequeñas con paginador (mitad derecha). */
 export default async function BuscarNV({ searchParams }: Props) {
   const sp = await searchParams;
   const filtro = leerFiltroNV(sp);
   const [todos, categorias] = await Promise.all([listarNegociosPublicos(), taxonomiaPublicaNV()]);
   const resultado = filtrarNegociosNV(todos, filtro);
-  const pag = paginar(resultado, Number(sp.pagina) || 1);
+  const pag = paginar(resultado, Number(sp.pagina) || 1, POR_PAGINA_BUSCAR);
   const cat = categorias.find((c) => c.slug === filtro.categoria);
   const sub = cat?.subcategorias.find((s) => s.slug === filtro.subcategoria);
   const puntos = resultado.map(aPuntoMapa).filter((p): p is PuntoMapaNV => p !== null);
@@ -137,56 +142,58 @@ export default async function BuscarNV({ searchParams }: Props) {
 
       <p id="resultados" className="scroll-mt-28 px-5 pb-2.5 pt-3.5 text-xs text-nv-texto2">
         {pag.total} {pag.total === 1 ? "negocio encontrado" : "negocios encontrados"}
+        {puntos.length > 0 ? ` · ${puntos.length} en el mapa` : ""}
         {pag.paginas > 1 ? ` · página ${pag.pagina} de ${pag.paginas}` : ""}
       </p>
 
-      {pag.items.length === 0 ? (
-        <div className="px-5 py-12 text-center">
-          <p className="text-lg font-semibold">No encontramos negocios con estos filtros</p>
-          <p className="mt-1 text-sm text-nv-texto2">Prueba con otra búsqueda o quita algún filtro.</p>
-        </div>
-      ) : (
-        <ul className="grid gap-3 px-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {pag.items.map((n) => (
-            <li key={n.id} className="flex">
-              <TarjetaNegocio negocio={n} />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {pag.paginas > 1 && (
-        <nav aria-label="Páginas" className="mt-4 flex flex-wrap items-center justify-center gap-2.5 text-sm">
-          {pag.pagina > 1 ? (
-            <Link prefetch={false} href={`${enlace(filtro, {}, pag.pagina - 1)}#resultados`} className="inline-flex items-center gap-1 rounded-[8px] border border-nv-vivo px-4 py-1.5 font-semibold text-nv-vivo hover:bg-nv-claro">
-              <ChevronLeft className="h-[18px] w-[18px]" aria-hidden /> Anterior
-            </Link>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-[8px] border border-nv-borde px-4 py-1.5 text-nv-texto2/60">
-              <ChevronLeft className="h-[18px] w-[18px]" aria-hidden /> Anterior
-            </span>
-          )}
-          <span className="font-semibold">
-            Página {pag.pagina} de {pag.paginas}
-          </span>
-          {pag.pagina < pag.paginas ? (
-            <Link prefetch={false} href={`${enlace(filtro, {}, pag.pagina + 1)}#resultados`} className="inline-flex items-center gap-1 rounded-[8px] border border-nv-vivo px-4 py-1.5 font-semibold text-nv-vivo hover:bg-nv-claro">
-              Siguiente <ChevronRight className="h-[18px] w-[18px]" aria-hidden />
-            </Link>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-[8px] border border-nv-borde px-4 py-1.5 text-nv-texto2/60">
-              Siguiente <ChevronRight className="h-[18px] w-[18px]" aria-hidden />
-            </span>
-          )}
-        </nav>
-      )}
-
-      {puntos.length > 0 && (
-        <section className="mt-6 px-3">
-          <h2 className="mb-2 px-2 text-base font-bold text-nv-oscuro">Ubicación de los {puntos.length} negocios con dirección</h2>
-          <MapaResultadosNV puntos={puntos} />
+      <div className="grid gap-4 px-5 lg:grid-cols-2">
+        <section aria-label="Mapa de los resultados" className="order-2 lg:order-1">
+          <MapaResultadosNV puntos={puntos} alto={ALTO_MAPA} jurisdiccion municipio={filtro.municipio} />
         </section>
-      )}
+
+        <section aria-label="Negocios encontrados" className="order-1 lg:order-2">
+          {pag.items.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-nv-borde px-5 text-center" style={{ minHeight: ALTO_MAPA }}>
+              <p className="text-lg font-semibold">No encontramos negocios con estos filtros</p>
+              <p className="mt-1 text-sm text-nv-texto2">Prueba con otra búsqueda o quita algún filtro.</p>
+            </div>
+          ) : (
+            <ul className="grid content-start gap-2 sm:grid-cols-2 lg:min-h-[var(--alto-mapa)]" style={{ "--alto-mapa": `${ALTO_MAPA}px` } as React.CSSProperties}>
+              {pag.items.map((n) => (
+                <li key={n.id} className="flex">
+                  <TarjetaCompactaNV negocio={n} />
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {pag.paginas > 1 && (
+            <nav aria-label="Páginas" className="mt-3 flex flex-wrap items-center justify-center gap-2.5 text-sm">
+              {pag.pagina > 1 ? (
+                <Link prefetch={false} href={`${enlace(filtro, {}, pag.pagina - 1)}#resultados`} className="inline-flex items-center gap-1 rounded-[8px] border border-nv-vivo px-3 py-1 font-semibold text-nv-vivo hover:bg-nv-claro">
+                  <ChevronLeft className="h-[18px] w-[18px]" aria-hidden /> Anterior
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-[8px] border border-nv-borde px-3 py-1 text-nv-texto2/60">
+                  <ChevronLeft className="h-[18px] w-[18px]" aria-hidden /> Anterior
+                </span>
+              )}
+              <span className="font-semibold">
+                Página {pag.pagina} de {pag.paginas}
+              </span>
+              {pag.pagina < pag.paginas ? (
+                <Link prefetch={false} href={`${enlace(filtro, {}, pag.pagina + 1)}#resultados`} className="inline-flex items-center gap-1 rounded-[8px] border border-nv-vivo px-3 py-1 font-semibold text-nv-vivo hover:bg-nv-claro">
+                  Siguiente <ChevronRight className="h-[18px] w-[18px]" aria-hidden />
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-[8px] border border-nv-borde px-3 py-1 text-nv-texto2/60">
+                  Siguiente <ChevronRight className="h-[18px] w-[18px]" aria-hidden />
+                </span>
+              )}
+            </nav>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
