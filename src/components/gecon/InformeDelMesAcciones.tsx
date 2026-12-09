@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { BadgeCheck, CheckCircle2, ExternalLink, PenLine, Send, Undo2, XCircle } from "lucide-react";
+import { BadgeCheck, CheckCircle2, ExternalLink, PenLine, RefreshCw, Send, Undo2, XCircle } from "lucide-react";
 
 const boton =
   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50";
@@ -279,6 +279,20 @@ export function AprobacionSubdirector({
           </button>
         </form>
       )}
+      <MensajeError texto={error} />
+    </div>
+  );
+}
+
+/** Consulta SECOP II al momento: trae las facturas del contrato (lo mismo que GECON hace cada noche). */
+export function ConsultarSecop({ expedienteId, periodo }: { expedienteId: string; periodo: string }) {
+  const { ocupado, error, ejecutar } = useAccion(expedienteId, periodo);
+  return (
+    <div className="mt-2">
+      <button type="button" disabled={ocupado} onClick={() => void ejecutar({ accion: "SECOP" })} className={`${boton} border border-stone-200 bg-white text-stone-700 hover:bg-stone-50`}>
+        <RefreshCw className={`h-3.5 w-3.5 ${ocupado ? "animate-spin" : ""}`} aria-hidden />
+        {ocupado ? "Consultando SECOP II…" : "Consultar SECOP II ahora"}
+      </button>
       <MensajeError texto={error} />
     </div>
   );

@@ -122,6 +122,10 @@ describe("pago mensual (etapa contractual)", () => {
     expect(mesPendiente(periodos, [inf("2026-11", "APROBADO"), inf("2026-12", "ENVIADO", { enviadoEn: enviado })], hoy)).toMatchObject({ numero: 2, estado: "ENVIADO", desde: enviado });
   });
 
+  it("un mes pagado en SECOP II cuenta como al día aunque no se haya aprobado en GECON", () => {
+    expect(mesPendiente(periodos, [{ ...inf("2026-11", "PENDIENTE"), pagoConfirmadoEn: new Date("2026-12-03T00:00:00Z") }], hoy)).toMatchObject({ numero: 2 });
+  });
+
   it("al día: todos los meses empezados aprobados (no cuenta un mes que no ha empezado)", () => {
     expect(mesPendiente(periodos, [inf("2026-11", "APROBADO"), inf("2026-12", "APROBADO")], hoy)).toBeNull();
     expect(mesPendiente(periodos, [inf("2026-11", "APROBADO")], new Date("2026-11-20T00:00:00Z"))).toBeNull();
@@ -137,6 +141,7 @@ describe("pago mensual (etapa contractual)", () => {
       supervisores: "",
       mes: desde ? { numero: 1, rango: "", clave: "", estado, loTiene: "", desde: null, desdePeriodo: new Date(desde) } : null,
       aprobados: 0,
+      pagados: 0,
       meses: 3,
     });
     expect(ordenarPagoMensual([fila("al-dia", null), fila("dic", "2026-12-01"), fila("nov", "2026-11-01"), fila("dic-rechazado", "2026-12-01", "RECHAZADO")]).map((f) => f.id)).toEqual([

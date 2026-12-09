@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
-import { aprobarInforme, devolverInforme, enviarInforme, ErrorInforme, guardarPlanilla, rechazarInforme, revisarInforme } from "@/lib/gecon-informe-mes-servidor";
+import {
+  aprobarInforme,
+  consultarSecopDelMes,
+  devolverInforme,
+  enviarInforme,
+  ErrorInforme,
+  guardarPlanilla,
+  rechazarInforme,
+  revisarInforme,
+} from "@/lib/gecon-informe-mes-servidor";
 
 // GECON · Informe del mes (CD-CPS): la planilla y el envío del contratista; la devolución o la revisión del supervisor; la
-// aprobación (respaldo: normalmente queda aprobado con su firma del acta) o el rechazo del pago por el Subdirector.
+// aprobación (respaldo: normalmente queda aprobado con su firma del acta) o el rechazo del pago por el Subdirector; la
+// consulta de SECOP II al momento (cuenta radicada y pago).
 // Cada acción verifica en el servidor quién es la persona en el contrato y el estado del informe.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string; periodo: string }> }) {
   const { id, periodo } = await params;
@@ -32,6 +42,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         break;
       case "RECHAZAR":
         await rechazarInforme(id, periodo, texto(body.motivo), permisos, session.userId);
+        break;
+      case "SECOP":
+        await consultarSecopDelMes(id, periodo, permisos, session.userId);
         break;
       default:
         return NextResponse.json({ error: "Acción desconocida." }, { status: 400 });

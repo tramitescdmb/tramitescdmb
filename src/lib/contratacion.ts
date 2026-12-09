@@ -2070,6 +2070,9 @@ export async function sincronizarExpedienteSecop(expedienteId: string, usuarioId
     }),
   ]);
   if (c.supervisor && c.supervisorDocumento) await vincularSupervisoresSecop({ id: expedienteId });
+  // Informe del mes (CD-CPS): la cuenta de cada mes radicada y pagada en SECOP II. Import tardío para no cruzar módulos.
+  const { registrarPagosDelMes } = await import("@/lib/gecon-informe-mes-pagos");
+  await registrarPagosDelMes(expedienteId, secop.facturas).catch((err) => console.error("registrarPagosDelMes falló:", err));
   const resumen = [
     `Sincronizado con SECOP II (${idContrato})`,
     Object.keys(completar).length ? `actualizado desde SECOP II: ${Object.keys(completar).map((k) => ETIQUETA_CAMPO_SECOP[k] ?? k).join(", ")}` : null,

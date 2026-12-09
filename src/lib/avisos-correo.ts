@@ -155,6 +155,13 @@ export const EVENTOS_AVISO = {
     destinatarios: "Contratista y supervisor del contrato",
     plataforma: "Informe del mes · Historial del expediente",
   },
+  INFORME_MES_PAGADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "SECOP II marca pagada la cuenta de cobro del mes (GECON lo ve al sincronizar con SECOP II, cada noche)",
+    destinatarios: "Contratista y supervisor del contrato",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     categoria: "SOLICITUDES",
     modulos: ["GECON"],

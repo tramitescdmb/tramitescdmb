@@ -336,9 +336,11 @@ export type InformeParaSeguimiento = {
   enviadoEn: Date | null;
   revisadoEn: Date | null;
   devueltoEn: Date | null;
+  /** SECOP II lo marca pagado (PR C2). */
+  pagoConfirmadoEn?: Date | null;
 };
 
-/** El mes que le toca a un contrato: el más antiguo ya empezado cuyo pago no está aprobado. null: al día. */
+/** El mes que le toca a un contrato: el más antiguo ya empezado cuyo pago no está aprobado ni pagado en SECOP II. null: al día. */
 export function mesPendiente(
   periodos: readonly PeriodoInforme[],
   informes: readonly InformeParaSeguimiento[],
@@ -348,7 +350,7 @@ export function mesPendiente(
     if (p.desde.getTime() > hoy.getTime()) break;
     const inf = informes.find((x) => x.periodo === p.clave);
     const estado = inf?.estado ?? "PENDIENTE";
-    if (estado === "APROBADO") continue;
+    if (estado === "APROBADO" || inf?.pagoConfirmadoEn) continue;
     const desde =
       estado === "ENVIADO" ? (inf?.enviadoEn ?? null) : estado === "REVISADO" ? (inf?.revisadoEn ?? null) : estado === "PENDIENTE" ? null : (inf?.devueltoEn ?? null);
     return { numero: i + 1, periodo: p, estado, desde };
@@ -366,6 +368,8 @@ export type FilaPagoMensual = {
   /** Mes pendiente; null si está al día. */
   mes: { numero: number; rango: string; clave: string; estado: EstadoInformeMensual; loTiene: string; desde: Date | null; desdePeriodo: Date } | null;
   aprobados: number;
+  /** Meses que SECOP II marca pagados. */
+  pagados: number;
   meses: number;
 };
 
@@ -398,7 +402,7 @@ export async function pagoMensualCdCps(permisos: PermisosUsuario, ahora = new Da
       fechaFinEstimada: true,
       contratista: { select: { nombreORazonSocial: true } },
       supervisores: { select: { usuario: { select: { nombre: true } } } },
-      informesMensuales: { select: { periodo: true, estado: true, enviadoEn: true, revisadoEn: true, devueltoEn: true } },
+      informesMensuales: { select: { periodo: true, estado: true, enviadoEn: true, revisadoEn: true, devueltoEn: true, pagoConfirmadoEn: true } },
     },
   });
   const hoy = new Date(`${fechaArchivoColombia(ahora)}T00:00:00Z`);
@@ -424,6 +428,7 @@ export async function pagoMensualCdCps(permisos: PermisosUsuario, ahora = new Da
           }
         : null,
       aprobados: e.informesMensuales.filter((x) => x.estado === "APROBADO").length,
+      pagados: e.informesMensuales.filter((x) => x.pagoConfirmadoEn).length,
       meses: periodos.length,
     };
   });

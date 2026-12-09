@@ -21,7 +21,7 @@ import {
 } from "@/lib/gecon-informe-mes";
 import { calcularPeriodosInforme, etiquetaRangoPeriodo } from "@/lib/periodos-informe";
 import { SubirDocumentoRequisitoForm } from "@/components/SubirDocumentoRequisitoForm";
-import { AprobacionSubdirector, EnviarInforme, PlanillaForm, RevisionSupervisor } from "@/components/gecon/InformeDelMesAcciones";
+import { AprobacionSubdirector, ConsultarSecop, EnviarInforme, PlanillaForm, RevisionSupervisor } from "@/components/gecon/InformeDelMesAcciones";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 
 export const metadata = { title: "Informe del mes · GECON" };
@@ -370,6 +370,30 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
             );
           })}
         </ul>
+        <div className="mt-1 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-600">
+          <p className="font-medium text-stone-700">La cuenta en SECOP II</p>
+          {i.informe?.pagoReferencia ? (
+            <p className="mt-0.5">
+              {i.informe.pagoConfirmadoEn ? (
+                <span className="font-semibold text-emerald-700">Pagada (GECON lo vio el {formatearFechaHora(i.informe.pagoConfirmadoEn)}). </span>
+              ) : (
+                <span className="font-semibold text-sky-800">Radicada, aún sin pagar. </span>
+              )}
+              {i.informe.pagoReferencia}.
+            </p>
+          ) : i.secop.enlazado ? (
+            <p className="mt-0.5">SECOP II todavía no muestra la cuenta de cobro n.º {i.numeroCuenta} de este mes.</p>
+          ) : (
+            <p className="mt-0.5">El contrato aún no está enlazado con SECOP II: lo enlaza Contratación en la ficha del expediente.</p>
+          )}
+          {i.secop.enlazado && (
+            <p className="mt-0.5 text-stone-400">
+              GECON consulta SECOP II cada noche y anota aquí la cuenta y su pago, sin que nadie lo marque
+              {i.secop.consultadoEn ? ` (última consulta: ${formatearFechaHora(i.secop.consultadoEn)})` : ""}.
+            </p>
+          )}
+          {i.secop.enlazado && Object.values(i.roles).some(Boolean) && <ConsultarSecop expedienteId={id} periodo={i.periodo.clave} />}
+        </div>
       </Panel>
 
       <Panel>

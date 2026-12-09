@@ -211,7 +211,7 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
         icon={Banknote}
         tono="verde"
         titulo="Pago mensual (etapa contractual)"
-        descripcion={`Por cada contrato en ejecución, el mes más antiguo ya empezado cuyo pago no está aprobado, y quién lo tiene. Con el contratista: ${pago.indicadores.conElContratista} · con el supervisor: ${pago.indicadores.conElSupervisor} · por aprobar el pago: ${pago.indicadores.porAprobar} · al día: ${pago.indicadores.alDia}.`}
+        descripcion={`Por cada contrato en ejecución, el mes más antiguo ya empezado cuyo pago no está aprobado en GECON ni pagado en SECOP II, y quién lo tiene. Con el contratista: ${pago.indicadores.conElContratista} · con el supervisor: ${pago.indicadores.conElSupervisor} · por aprobar el pago: ${pago.indicadores.porAprobar} · al día: ${pago.indicadores.alDia}.`}
         contador={pago.filas.length}
         sinRelleno
       >
@@ -228,7 +228,7 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
                   <th className="px-3 py-2">Mes</th>
                   <th className="px-3 py-2">Estado</th>
                   <th className="px-3 py-2">Lo tiene</th>
-                  <th className="px-5 py-2 text-right">Pagos aprobados</th>
+                  <th className="px-5 py-2 text-right">Pagos</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -260,7 +260,8 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
                     </td>
                     <td className="px-3 py-2.5 text-stone-600">{f.mes?.loTiene ?? "—"}</td>
                     <td className="px-5 py-2.5 text-right tabular-nums text-stone-600">
-                      {f.aprobados} de {f.meses}
+                      {f.aprobados} de {f.meses} aprobados
+                      <span className="block text-xs text-stone-400">{f.pagados} pagados en SECOP II</span>
                     </td>
                   </tr>
                 ))}

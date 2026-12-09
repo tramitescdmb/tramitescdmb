@@ -11,12 +11,13 @@
 //
 // PR C: el Subdirector aprueba el pago con su firma del acta (GECON lo marca aprobado en cuanto el acta y el documento
 // equivalente quedan con todas sus firmas) o lo rechaza con motivo, y vuelve al contratista. Con eso GECON arma los dos
-// PDF para SECOP II (ruta …/informes/[periodo]/secop). El cierre con el API de SECOP II queda para un PR aparte.
+// PDF para SECOP II (ruta …/informes/[periodo]/secop). PR C2: el pago de cada mes en SECOP II se anota solo al
+// sincronizar con SECOP II (gecon-informe-mes-pagos.ts); el informe lo muestra y deja consultarlo al momento.
 
 import type { EstadoInformeMensual, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { hoyColombia } from "@/lib/contratacion-panel";
-import { obtenerRequisitosDeEtapa, registrarEventoContratacion } from "@/lib/contratacion";
+import { obtenerRequisitosDeEtapa, registrarEventoContratacion, sincronizarExpedienteSecop } from "@/lib/contratacion";
 import { calcularPeriodosInforme, etiquetaRangoPeriodo, type PeriodoInforme } from "@/lib/periodos-informe";
 import {
   aplicaInformeDelMes,
@@ -76,6 +77,7 @@ const SELECT_EXPEDIENTE = {
   fechaFinEstimada: true,
   dependenciaSolicitanteId: true,
   contratistaId: true,
+  idContratoSecop: true,
   contratista: { select: { nombreORazonSocial: true, usuarioId: true } },
   supervisores: { select: { usuarioId: true, usuario: { select: { nombre: true } } } },
 } satisfies Prisma.ExpedienteContractualSelect;
@@ -142,7 +144,7 @@ const firmaron = (d: DocumentoDelMes) => d.firmas.map((f) => f.usuarioId);
 async function datosDelMes(e: ExpedienteInforme, clave: string) {
   const expedienteId = e.id;
   const { periodo, numero } = periodoDe(e, clave);
-  const [informe, documentos, requisitos, eventos, subdirector] = await Promise.all([
+  const [informe, documentos, requisitos, eventos, subdirector, espejo] = await Promise.all([
     db.informeMensualContrato.findUnique({ where: { expedienteId_periodo: { expedienteId, periodo: clave } } }),
     db.documentoContrato.findMany({
       where: { expedienteId, periodoMes: clave, requisito: { codigoFormato: { in: CODIGOS } } },
@@ -156,6 +158,7 @@ async function datosDelMes(e: ExpedienteInforme, clave: string) {
       select: { id: true, tipo: true, detalle: true, createdAt: true, usuario: { select: { nombre: true } } },
     }),
     subdirectorDe(e),
+    db.secopContratoEspejo.findUnique({ where: { expedienteId }, select: { sincronizadoEn: true } }),
   ]);
   const estado: EstadoInformeMensual = informe?.estado ?? "PENDIENTE";
   const hoy = hoyColombia();
@@ -173,6 +176,8 @@ async function datosDelMes(e: ExpedienteInforme, clave: string) {
     estado,
     informe,
     subdirector,
+    /** SECOP II: si el contrato está enlazado y cuándo se consultó por última vez (cada noche o con «Consultar»). */
+    secop: { enlazado: Boolean(e.idContratoSecop), consultadoEn: espejo?.sincronizadoEn ?? null },
     casillas: requisitos.map((r) => ({
       ...r,
       documento: documentos.find((d) => d.requisito?.codigoFormato === r.codigo) ?? null,
@@ -206,7 +211,7 @@ export async function resumenInformesDelMes(expedienteId: string) {
   if (!e || e.eliminado || !aplicaInformeDelMes(e)) return null;
   const periodos = calcularPeriodosInforme(e.fechaInicio, e.fechaFinEstimada);
   const [informes, documentos] = await Promise.all([
-    db.informeMensualContrato.findMany({ where: { expedienteId }, select: { periodo: true, estado: true, motivoDevolucion: true } }),
+    db.informeMensualContrato.findMany({ where: { expedienteId }, select: { periodo: true, estado: true, motivoDevolucion: true, pagoConfirmadoEn: true } }),
     db.documentoContrato.groupBy({ by: ["periodoMes"], where: { expedienteId, periodoMes: { not: null }, requisito: { codigoFormato: { in: CODIGOS } } }, _count: { _all: true } }),
   ]);
   const hoy = hoyColombia();
@@ -218,6 +223,7 @@ export async function resumenInformesDelMes(expedienteId: string) {
       rango: etiquetaRangoPeriodo(p),
       estado: (inf?.estado ?? "PENDIENTE") as EstadoInformeMensual,
       motivoDevolucion: inf?.motivoDevolucion ?? null,
+      pagadoEnSecop: Boolean(inf?.pagoConfirmadoEn),
       documentos: documentos.find((d) => d.periodoMes === p.clave)?._count._all ?? 0,
       totalDocumentos: CODIGOS.length,
       iniciado: periodoIniciado(p, hoy),
@@ -398,6 +404,21 @@ export async function rechazarInforme(expedienteId: string, clave: string, motiv
     usuarioId
   );
   avisarInformeDelMes("INFORME_MES_RECHAZADO", expedienteId, clave, usuarioId);
+}
+
+/**
+ * Consulta SECOP II al momento (lo mismo que hace GECON cada noche): trae las facturas del contrato y anota en cada mes la
+ * cuenta radicada y el pago. Para quien participa en el informe; el contrato debe estar enlazado con SECOP II.
+ */
+export async function consultarSecopDelMes(expedienteId: string, clave: string, permisos: PermisosUsuario, usuarioId: string) {
+  const i = await informeDelMes(expedienteId, clave, permisos, usuarioId);
+  if (!Object.values(i.roles).some(Boolean)) throw new ErrorInforme("Solo quienes participan en el informe lo consultan aquí; Contratación sincroniza desde la ficha del expediente.", 403);
+  if (!i.secop.enlazado) throw new ErrorInforme("El contrato aún no está enlazado con SECOP II: lo enlaza Contratación en la ficha del expediente.", 409);
+  try {
+    await sincronizarExpedienteSecop(expedienteId, usuarioId);
+  } catch (err) {
+    throw new ErrorInforme(err instanceof Error ? err.message : "SECOP II no respondió. Intente de nuevo en unos minutos.", 502);
+  }
 }
 
 /**

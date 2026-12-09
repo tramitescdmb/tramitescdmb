@@ -388,6 +388,24 @@ export const PLANTILLAS = {
       { clave: "MOTIVO", descripcion: "Motivo del rechazo", ejemplo: "El valor del acta no coincide con el plan de pagos del contrato.", obligatoria: true },
     ],
   },
+  INFORME_MES_PAGADO: {
+    nombre: "Pago del mes confirmado en SECOP II",
+    descripcion: "SECOP II marca pagada la cuenta de cobro del mes; GECON lo ve al sincronizar con SECOP II y le avisa al contratista y al supervisor.",
+    grupo: "EXPEDIENTES",
+    eventos: ["INFORME_MES_PAGADO"],
+    asunto: "Pago del mes confirmado · [CODIGO_PROCESO] · [MES]",
+    titulo: "SECOP II muestra pagada la cuenta del mes",
+    cuerpo:
+      P("SECOP II marca pagada la cuenta de cobro n.º <strong>[NUMERO_CUENTA]</strong> del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong>.") +
+      P("GECON lo dejó anotado en el informe del mes. No hay que hacer nada más con ese mes."),
+    boton: "Abrir el informe",
+    variables: [
+      { clave: "CONTRATISTA", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },
+      { clave: "CODIGO_PROCESO", descripcion: "Código del proceso o número del expediente", ejemplo: "CD-CPS-0006-2026", obligatoria: true },
+      { clave: "MES", descripcion: "Mes del contrato con sus fechas", ejemplo: "mes 1 (14 dic – 31 dic 2026)", obligatoria: true },
+      { clave: "NUMERO_CUENTA", descripcion: "Número de la cuenta de cobro en SECOP II (consecutivo del mes)", ejemplo: "001", obligatoria: false },
+    ],
+  },
   CUENTA_DOMINIO_SOLICITADA: {
     nombre: "Cuenta de dominio para un contratista",
     descripcion:

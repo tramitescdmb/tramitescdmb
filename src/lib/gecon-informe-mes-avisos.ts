@@ -1,6 +1,7 @@
 // GECON · Avisos por correo del informe del mes (CD-CPS): enviado (al supervisor), devuelto (al contratista), revisado (a
 // la Unidad Gestora y al contratista) y, en el PR C, pago aprobado (contratista, supervisor y Unidad Gestora) y pago
-// rechazado (contratista y supervisor). Salen si el evento está activo en Administración → Correo.
+// rechazado (contratista y supervisor); en el PR C2, pago confirmado en SECOP II (contratista y supervisor). Salen si el
+// evento está activo en Administración → Correo.
 
 import { db } from "@/lib/db";
 import { claveMatriz, programarAvisos, type Aviso, type Mensaje } from "@/lib/avisos-correo";
@@ -10,7 +11,13 @@ import { dependenciaYGrupos } from "@/lib/gecon-alcance";
 import { calcularPeriodosInforme, etiquetaRangoPeriodo } from "@/lib/periodos-informe";
 import { numeroCuenta } from "@/lib/gecon-informe-mes";
 
-export type EventoInformeMes = "INFORME_MES_ENVIADO" | "INFORME_MES_DEVUELTO" | "INFORME_MES_REVISADO" | "INFORME_MES_APROBADO" | "INFORME_MES_RECHAZADO";
+export type EventoInformeMes =
+  | "INFORME_MES_ENVIADO"
+  | "INFORME_MES_DEVUELTO"
+  | "INFORME_MES_REVISADO"
+  | "INFORME_MES_APROBADO"
+  | "INFORME_MES_RECHAZADO"
+  | "INFORME_MES_PAGADO";
 
 export const EVENTOS_INFORME_MES: readonly EventoInformeMes[] = [
   "INFORME_MES_ENVIADO",
@@ -18,6 +25,7 @@ export const EVENTOS_INFORME_MES: readonly EventoInformeMes[] = [
   "INFORME_MES_REVISADO",
   "INFORME_MES_APROBADO",
   "INFORME_MES_RECHAZADO",
+  "INFORME_MES_PAGADO",
 ];
 
 export function esEventoInformeMes(evento: string): evento is EventoInformeMes {
@@ -55,6 +63,7 @@ export function destinatariosInformeDelMes(
     case "INFORME_MES_APROBADO":
       return [d.contratistaId, ...d.supervisoresIds, ...d.unidadGestoraIds];
     case "INFORME_MES_RECHAZADO":
+    case "INFORME_MES_PAGADO":
       return [d.contratistaId, ...d.supervisoresIds];
   }
 }
@@ -80,7 +89,8 @@ export async function unidadesGestorasDe(dependenciaId: string): Promise<string[
   return usuarios.filter((u) => u.dependenciaId && dependenciaYGrupos(arbol, u.dependenciaId).has(dependenciaId)).map((u) => u.id);
 }
 
-export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: string, clave: string, actorId: string) {
+/** `actorId` null: lo hizo GECON solo (p. ej. el pago visto en SECOP II), y el aviso le llega a todos. */
+export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: string, clave: string, actorId: string | null) {
   programarAvisos([claveMatriz("GECON", evento)], async (): Promise<Aviso | null> => {
     const [e, informe] = await Promise.all([
       db.expedienteContractual.findUnique({
@@ -97,7 +107,7 @@ export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: stri
       }),
       db.informeMensualContrato.findUnique({
         where: { expedienteId_periodo: { expedienteId, periodo: clave } },
-        select: { motivoDevolucion: true, enviadoEn: true, devueltoEn: true, revisadoEn: true, aprobadoEn: true },
+        select: { motivoDevolucion: true, enviadoEn: true, devueltoEn: true, revisadoEn: true, aprobadoEn: true, pagoConfirmadoEn: true },
       }),
     ]);
     if (!e || !informe) return null;
@@ -110,7 +120,7 @@ export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: stri
       supervisoresIds: e.supervisores.map((s) => s.usuarioId),
       unidadGestoraIds: conUnidadGestora ? await unidadesGestorasDe(e.dependenciaSolicitanteId) : [],
     });
-    const usuarioIds = destinatariosSinActor(ids, actorId);
+    const usuarioIds = destinatariosSinActor(ids, actorId ?? "");
     if (usuarioIds.length === 0) return null;
     const cuando = {
       INFORME_MES_ENVIADO: informe.enviadoEn,
@@ -118,6 +128,7 @@ export function avisarInformeDelMes(evento: EventoInformeMes, expedienteId: stri
       INFORME_MES_REVISADO: informe.revisadoEn,
       INFORME_MES_APROBADO: informe.aprobadoEn,
       INFORME_MES_RECHAZADO: informe.devueltoEn,
+      INFORME_MES_PAGADO: informe.pagoConfirmadoEn,
     }[evento];
     return {
       ...mensajeInformeDelMes(
