@@ -4,7 +4,8 @@ import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { MUNICIPIOS_NV, filtrarNegociosNV, leerFiltroNV, paginar, type FiltroNV } from "@/lib/negocios-verdes";
 import { categoriasBusquedaPublicasNV, listarNegociosPublicos, taxonomiaPublicaNV } from "@/lib/negocios-verdes-data";
 import { aPuntoMapa, type PuntoMapaNV } from "@/lib/negocios-verdes-mapa";
-import { ChipNV, TarjetaCompactaNV } from "@/components/negocios-verdes/TarjetaNegocio";
+import { TarjetaCompactaNV } from "@/components/negocios-verdes/TarjetaNegocio";
+import { FiltroSelectNV, FormFiltrosNV } from "@/components/negocios-verdes/sitio/FiltroSelectNV";
 import { MapaResultadosNV } from "@/components/negocios-verdes/sitio/MapaResultadosNV";
 
 export const dynamic = "force-dynamic";
@@ -32,11 +33,7 @@ function enlace(filtro: FiltroNV, cambio: Partial<FiltroNV>, pagina = 1) {
   return `/negocios-verdes/buscar${s ? `?${s}` : ""}`;
 }
 
-function Rotulo({ children }: { children: React.ReactNode }) {
-  return <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-nv-oscuro">{children}</p>;
-}
-
-/** Buscador público: barra de filtros en fichas y, debajo, el mapa (mitad izquierda) y las tarjetas pequeñas con paginador (mitad derecha). */
+/** Buscador público: una franja con la búsqueda y tres listas desplegables (municipio, categoría, reconocimiento) y, debajo, el mapa (mitad izquierda) y las tarjetas pequeñas con paginador (mitad derecha). */
 export default async function BuscarNV({ searchParams }: Props) {
   const sp = await searchParams;
   const filtro = leerFiltroNV(sp);
@@ -56,56 +53,61 @@ export default async function BuscarNV({ searchParams }: Props) {
     filtro.subcategoria && { clave: "subcategoria", nombre: sub?.nombre ?? filtro.subcategoria, quitar: { subcategoria: undefined } as Partial<FiltroNV> },
     filtro.actividad && { clave: "actividad", nombre: act?.nombre ?? filtro.actividad, quitar: { actividad: undefined } as Partial<FiltroNV> },
   ].filter((o): o is { clave: string; nombre: string; quitar: Partial<FiltroNV> } => Boolean(o));
+  const hayFiltro = Object.values(filtro).some(Boolean);
   const puntos = resultado.map(aPuntoMapa).filter((p): p is PuntoMapaNV => p !== null);
 
   return (
     <div className="pb-6">
       <div className="px-5 pt-4">
         <div className="rounded-[16px] bg-white p-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
-          <form action="/negocios-verdes/buscar" method="get" role="search" className="flex items-center rounded-[28px] bg-nv-fondo pl-4">
-            {Object.entries(filtro).map(([k, v]) => (k !== "q" && v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
-            <Search className="h-6 w-6 flex-none text-nv-vivo" aria-hidden />
-            <input
-              name="q"
-              defaultValue={filtro.q ?? ""}
-              placeholder="Buscar negocios verdes (ej. café, miel, turismo de naturaleza...)"
-              aria-label="Buscar negocios verdes"
-              className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm outline-none placeholder:text-nv-texto2"
+          <FormFiltrosNV className="grid gap-3 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] md:items-end">
+            {/* La clasificación oficial ya no se elige aquí, pero si viene en la dirección se conserva. */}
+            {(["categoria", "subcategoria", "actividad"] as const).map((k) => (filtro[k] ? <input key={k} type="hidden" name={k} value={filtro[k]} /> : null))}
+            <label className="flex min-w-0 flex-col gap-1">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-nv-oscuro">Buscar</span>
+              <span className="flex h-11 items-center rounded-[10px] bg-nv-fondo pl-3">
+                <Search className="h-5 w-5 flex-none text-nv-vivo" aria-hidden />
+                <input
+                  name="q"
+                  defaultValue={filtro.q ?? ""}
+                  placeholder="ej. café, miel, turismo de naturaleza..."
+                  aria-label="Buscar negocios verdes"
+                  className="min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none placeholder:text-nv-texto2"
+                />
+              </span>
+            </label>
+            <FiltroSelectNV nombre="municipio" etiqueta="Municipio" valor={filtro.municipio} opciones={[{ valor: "", texto: "Todos los municipios" }, ...MUNICIPIOS_NV.map((m) => ({ valor: m, texto: m }))]} />
+            <FiltroSelectNV
+              nombre="tipo"
+              etiqueta="Categoría"
+              valor={filtro.tipo}
+              opciones={[{ valor: "", texto: "Todas las categorías" }, ...tipos.map((t) => ({ valor: t.slug, texto: `${t.icono ? `${t.icono} ` : ""}${t.nombre} (${t.cuenta})` }))]}
             />
-          </form>
-
-          <Rotulo>Municipio</Rotulo>
-          <div className="flex flex-wrap gap-2">
-            <ChipNV href={enlace(filtro, { municipio: undefined })} elegido={!filtro.municipio}>
-              Todos los municipios
-            </ChipNV>
-            {MUNICIPIOS_NV.map((m) => (
-              <ChipNV key={m} href={enlace(filtro, { municipio: m })} elegido={filtro.municipio === m}>
-                {m}
-              </ChipNV>
-            ))}
-          </div>
-
-          {tipos.length > 0 && (
-            <>
-              <Rotulo>Categoría</Rotulo>
-              <div className="flex flex-wrap gap-2">
-                <ChipNV href={enlace(filtro, { tipo: undefined })} elegido={!filtro.tipo}>
-                  Todas las categorías
-                </ChipNV>
-                {tipos.map((t) => (
-                  <ChipNV key={t.id} href={enlace(filtro, { tipo: t.slug })} elegido={filtro.tipo === t.slug}>
-                    {t.icono ? `${t.icono} ` : ""}
-                    {t.nombre}
-                    <span className="text-[11.5px] text-nv-texto2">({t.cuenta})</span>
-                  </ChipNV>
-                ))}
-              </div>
-            </>
-          )}
+            <FiltroSelectNV
+              nombre="reconocimiento"
+              etiqueta="Reconocimiento"
+              valor={filtro.reconocimiento}
+              opciones={[
+                { valor: "", texto: "Todos los reconocimientos" },
+                { valor: "emprendimiento", texto: "🌱 Emprendimiento Verde" },
+                { valor: "avalado", texto: "✅ Negocio Verde Avalado" },
+                { valor: "sello", texto: "🎖️ Sello Marca" },
+              ]}
+            />
+            <div className="flex gap-2">
+              <button type="submit" className="h-11 rounded-[10px] bg-nv-vivo px-5 text-sm font-semibold text-white hover:opacity-90">
+                Buscar
+              </button>
+              {hayFiltro && (
+                <Link prefetch={false} href="/negocios-verdes/buscar" className="inline-flex h-11 items-center gap-1 rounded-[10px] border border-nv-borde px-3 text-sm text-nv-texto2 hover:bg-nv-fondo" title="Quitar todos los filtros">
+                  <X className="h-4 w-4" aria-hidden /> Limpiar
+                </Link>
+              )}
+            </div>
+          </FormFiltrosNV>
 
           {oficial.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
               <span className="text-nv-texto2">Filtrando también por la clasificación oficial:</span>
               {oficial.map((o) => (
                 <Link key={o.clave} prefetch={false} scroll={false} href={enlace(filtro, o.quitar)} className="inline-flex items-center gap-1 rounded-full bg-nv-claro px-3 py-1 font-medium text-nv-oscuro hover:bg-[#cfe6da]" title="Quitar este filtro">
@@ -115,21 +117,6 @@ export default async function BuscarNV({ searchParams }: Props) {
             </div>
           )}
 
-          <Rotulo>Reconocimiento</Rotulo>
-          <div className="flex flex-wrap gap-2">
-            <ChipNV href={enlace(filtro, { reconocimiento: undefined })} elegido={!filtro.reconocimiento}>
-              Todos los reconocimientos
-            </ChipNV>
-            <ChipNV href={enlace(filtro, { reconocimiento: "emprendimiento" })} elegido={filtro.reconocimiento === "emprendimiento"}>
-              🌱 Emprendimiento Verde
-            </ChipNV>
-            <ChipNV href={enlace(filtro, { reconocimiento: "avalado" })} elegido={filtro.reconocimiento === "avalado"}>
-              ✅ Negocio Verde Avalado
-            </ChipNV>
-            <ChipNV href={enlace(filtro, { reconocimiento: "sello" })} elegido={filtro.reconocimiento === "sello"}>
-              🎖️ Sello Marca
-            </ChipNV>
-          </div>
         </div>
       </div>
 
