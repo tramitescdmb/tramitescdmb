@@ -65,7 +65,13 @@ function Casilla({ i, c, usuarioId }: { i: InformeDelMes; c: InformeDelMes["casi
             <div className="mt-1 space-y-0.5 text-xs text-stone-600">
               <p className="flex items-center gap-1.5">
                 <FileText className="h-3.5 w-3.5 flex-none text-stone-400" aria-hidden />
-                <a href={`/api/contratacion-documentos/${d.id}`} target="_blank" rel="noreferrer" className="font-medium text-cdmb-700 hover:underline">
+                {/* Un PDF firmado se abre con su diligencia de firma (rótulo), como en la ficha del expediente. */}
+                <a
+                  href={`/api/contratacion-documentos/${d.id}${d.mimeType === "application/pdf" && d.firmas.length > 0 ? "/rotulado" : ""}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-cdmb-700 hover:underline"
+                >
                   {d.nombre}
                 </a>
               </p>
