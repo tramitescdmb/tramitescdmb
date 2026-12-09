@@ -19,7 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const expediente = await db.expedienteContractual.findUnique({
     where: { id },
-    select: { id: true, contratistaId: true, cerrado: true, etapaActual: true },
+    select: { id: true, contratistaId: true, dependenciaSolicitanteId: true, cerrado: true, etapaActual: true },
   });
   if (!expediente) return NextResponse.json({ error: "El expediente no existe." }, { status: 404 });
 

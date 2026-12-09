@@ -77,6 +77,7 @@ const SELECT_DOCUMENTO = {
   id: true,
   nombre: true,
   mimeType: true,
+  requiereFirma: true,
   createdAt: true,
   subidoPor: { select: { nombre: true } },
   requisito: { select: { codigoFormato: true } },
@@ -399,4 +400,25 @@ export async function pedirFirmasDelMes(
       actorId
     );
   }
+}
+
+// ───────────────────────── Cambiar un documento del mes ─────────────────────────
+
+/**
+ * Quien carga un documento del mes (contratista, supervisor o Unidad Gestora) lo puede reemplazar o quitar mientras el
+ * informe lo permita (p. ej. el contratista corrige su FO132 tras una devolución). Aparte de los permisos generales del
+ * expediente, que siguen igual.
+ */
+export async function puedeCambiarDocumentoDelMes(documentoId: string, permisos: PermisosUsuario, usuarioId: string): Promise<boolean> {
+  const doc = await db.documentoContrato.findUnique({
+    where: { id: documentoId },
+    select: { periodoMes: true, requisito: { select: { codigoFormato: true } }, expediente: { select: SELECT_EXPEDIENTE } },
+  });
+  if (!doc?.periodoMes || !doc.expediente || doc.expediente.eliminado || !aplicaInformeDelMes(doc.expediente)) return false;
+  const e = doc.expediente;
+  if (e.cerrado || e.etapaActual !== "CONTRACTUAL") return false;
+  const def = documentoDelMes(doc.requisito?.codigoFormato);
+  if (!def || !rolesEnInforme(permisos, e, usuarioId)[def.rol]) return false;
+  const informe = await db.informeMensualContrato.findUnique({ where: { expedienteId_periodo: { expedienteId: e.id, periodo: doc.periodoMes } }, select: { estado: true } });
+  return !documentoBloqueado(def.codigo, informe?.estado ?? "PENDIENTE");
 }

@@ -12,6 +12,7 @@ import { CLASE_ESTADO_INFORME, ETIQUETA_ESTADO_INFORME, ETIQUETA_ROL_INFORME, fi
 import { calcularPeriodosInforme, etiquetaRangoPeriodo } from "@/lib/periodos-informe";
 import { SubirDocumentoRequisitoForm } from "@/components/SubirDocumentoRequisitoForm";
 import { EnviarInforme, PlanillaForm, RevisionSupervisor } from "@/components/gecon/InformeDelMesAcciones";
+import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 
 export const metadata = { title: "Informe del mes · GECON" };
 
@@ -86,20 +87,16 @@ function Casilla({ i, c, usuarioId }: { i: InformeDelMes; c: InformeDelMes["casi
         )}
       </div>
       {d && puedeCargar && (
-        <p className="mt-1 text-[11px] text-stone-400">
-          Para cambiarlo, reemplácelo o elimínelo desde{" "}
-          <Link href={`/contratacion/expedientes/${i.expediente.id}?periodo=${i.periodo.clave}#documento-${d.id}`} className="text-cdmb-700 hover:underline">
-            el expediente
-          </Link>
-          .
-        </p>
+        <div className="mt-1 text-xs">
+          <EditarEliminarDocumentoContrato documentoId={d.id} expedienteId={i.expediente.id} nombreActual={d.nombre} requiereFirmaActual={d.requiereFirma} sinTraza={false} />
+        </div>
       )}
       {c.codigo === "PILA" && (
         <div className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-600">
           {i.informe?.planillaNumero ? (
             <p>
               Planilla n.º <strong>{i.informe.planillaNumero}</strong>, pagada el {formatearFechaSolo(i.informe.planillaFechaPago)}.
-              {i.informe.planillaVerificadaEn && ` Verificada por el supervisor el ${formatearFechaHora(i.informe.planillaVerificadaEn)}.`}
+              {i.informe.planillaVerificadaEn && ` Verificada por el supervisor el ${formatearFechaHora(i.informe.planillaVerificadaEn)}`}
             </p>
           ) : (
             <p>Falta el número y la fecha de pago de la planilla.</p>

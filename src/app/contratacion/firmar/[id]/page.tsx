@@ -8,6 +8,7 @@ import { EsperaTurnoFirma } from "@/components/EsperaTurnoFirma";
 import { FirmarSolicitudInline } from "@/components/FirmarSolicitudInline";
 import { TituloSeccion } from "@/components/sgdea/ui";
 import { rotuloCalidadFirma } from "@/lib/calidad-firma";
+import { aplicaInformeDelMes, documentoDelMes } from "@/lib/gecon-informe-mes";
 
 export default async function FirmarSolicitudPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,7 +32,9 @@ export default async function FirmarSolicitudPage({ params }: { params: Promise<
           mimeType: true,
           expedienteId: true,
           etapa: true,
-          expediente: { select: { numero: true, esSolicitud: true, causalContratacionDirecta: true, contratista: { select: { usuarioId: true } } } },
+          periodoMes: true,
+          requisito: { select: { codigoFormato: true } },
+          expediente: { select: { numero: true, esSolicitud: true, modalidadSeleccion: true, causalContratacionDirecta: true, contratista: { select: { usuarioId: true } } } },
           firmas: { select: { id: true } },
           solicitudesFirma: { where: { rol: "VISTO_BUENO", estado: "COMPLETADA" }, select: { id: true } },
         },
@@ -47,11 +50,15 @@ export default async function FirmarSolicitudPage({ params }: { params: Promise<
   // El oferente que firma su propuesta (E5) vuelve a su portal.
   const esPropuestaDelOferente =
     doc.etapa === "PRECONTRACTUAL" && doc.expediente.causalContratacionDirecta === "SERVICIOS_PROFESIONALES_APOYO" && doc.expediente.contratista?.usuarioId === session.userId;
+  // Un documento del informe del mes (CD-CPS) vuelve a ese informe.
+  const esDelInformeDelMes = Boolean(doc.periodoMes) && aplicaInformeDelMes(doc.expediente) && Boolean(documentoDelMes(doc.requisito?.codigoFormato));
   const volver = esPropuestaDelOferente
     ? { href: `/contratacion/propuesta/${doc.expedienteId}`, texto: "Volver a mi propuesta" }
-    : doc.expediente.esSolicitud
-      ? { href: `/contratacion/prestacion-servicios/${doc.expedienteId}`, texto: "Volver a la solicitud" }
-      : { href: "/contratacion/buzon", texto: "Volver al buzón" };
+    : esDelInformeDelMes
+      ? { href: `/contratacion/expedientes/${doc.expedienteId}/informes/${doc.periodoMes}`, texto: "Volver al informe del mes" }
+      : doc.expediente.esSolicitud
+        ? { href: `/contratacion/prestacion-servicios/${doc.expedienteId}`, texto: "Volver a la solicitud" }
+        : { href: "/contratacion/buzon", texto: "Volver al buzón" };
   const conSello = doc.mimeType === "application/pdf" && (doc.firmas.length > 0 || doc.solicitudesFirma.length > 0);
   const hermanas = await db.solicitudFirma.findMany({
     where: { documentoContratoId: solicitud.documentoContratoId! },
