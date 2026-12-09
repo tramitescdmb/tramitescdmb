@@ -294,7 +294,8 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
         {i.estado === "APROBADO" && (
           <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-emerald-700">
             <BadgeCheck className="h-4 w-4" aria-hidden />
-            Pago aprobado{i.informe?.aprobadoEn ? ` el ${formatearFechaHora(i.informe.aprobadoEn)}` : ""}. Sigue SECOP II con los PDF de abajo.
+            {/* La hora termina en «a. m.» / «p. m.»: sin punto después, para no dejar «..». */}
+            Pago aprobado{i.informe?.aprobadoEn ? ` el ${formatearFechaHora(i.informe.aprobadoEn)}` : ""}: sigue SECOP II con los PDF de abajo.
           </p>
         )}
         {i.estado === "REVISADO" && i.abierto && i.roles.SUBDIRECTOR && (
