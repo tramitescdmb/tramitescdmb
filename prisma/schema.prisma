@@ -2151,22 +2151,22 @@ enum AmbitoFlujo {
 }
 
 model FlujoTrabajo {
-  id                     String            @id @default(cuid())
-  nombre                 String
-  descripcion            String?           @db.Text
-  aplicaA                TipoComunicacion?
-  ambito                 AmbitoFlujo       @default(COMUNICACION)
-  familiaId              String?
-  version                Int               @default(1)
-  activo                 Boolean           @default(true)
-  esPlantilla            Boolean           @default(false)
-  inicioAutomatico       Boolean           @default(false)
-  dependenciasOperadoras String[]          @default([])
+  id                        String                     @id @default(cuid())
+  nombre                    String
+  descripcion               String?                    @db.Text
+  aplicaA                   TipoComunicacion?
+  ambito                    AmbitoFlujo                @default(COMUNICACION)
+  familiaId                 String?
+  version                   Int                        @default(1)
+  activo                    Boolean                    @default(true)
+  esPlantilla               Boolean                    @default(false)
+  inicioAutomatico          Boolean                    @default(false)
+  dependenciasOperadoras    String[]                   @default([])
   /// GECON: el inicio automático solo aplica a expedientes de contratación directa con esta causal (p. ej. CD-CPS, A-BS-PR29). Vacío: a los demás.
   causalContratacionDirecta CausalContratacionDirecta?
-  creadoPorId            String?
-  createdAt              DateTime          @default(now())
-  updatedAt              DateTime          @updatedAt
+  creadoPorId               String?
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
 
   pasos        PasoFlujo[]
   transiciones TransicionPaso[]
@@ -2519,34 +2519,35 @@ model SolicitudContrato {
   @@index([estado])
   @@index([creadaPorId])
 }
+
 /// GECON · Fase contractual (decisiones del usuario del 6-dic-2026): el informe de cada mes de un contrato CD-CPS.
 /// El contratista lo envía, el supervisor lo revisa (aprueba o devuelve), la Unidad Gestora carga el acta de pago
 /// parcial (A-BS-FO127) y el documento equivalente, y el Subdirector aprueba o rechaza el pago. Una devolución o un
 /// rechazo vuelve al contratista. Los documentos del mes son DocumentoContrato con el mismo periodoMes; quién hizo
 /// cada paso queda en EventoContratacion.
 model InformeMensualContrato {
-  id                   String               @id @default(cuid())
-  expedienteId         String
+  id                    String               @id @default(cuid())
+  expedienteId          String
   /// Mes del contrato, «AAAA-MM»: la misma clave de periodoMes de los documentos.
-  periodo              String
-  estado               EstadoInformeMensual @default(PENDIENTE)
+  periodo               String
+  estado                EstadoInformeMensual @default(PENDIENTE)
   /// Planilla de seguridad social del mes: el contratista registra número y fecha de pago.
-  planillaNumero       String?
-  planillaFechaPago    DateTime?            @db.Date
+  planillaNumero        String?
+  planillaFechaPago     DateTime?            @db.Date
   /// Verificación del pago de la planilla: «SUPERVISOR» (en la Consulta Aportes Contratista del SICOPI) o «SICOPI» (servicio web).
-  planillaVerificadaEn DateTime?
+  planillaVerificadaEn  DateTime?
   planillaVerificadaCon String?
-  enviadoEn            DateTime?
-  revisadoEn           DateTime?
-  aprobadoEn           DateTime?
-  devueltoEn           DateTime?
-  motivoDevolucion     String?              @db.Text
-  vecesDevuelto        Int                  @default(0)
+  enviadoEn             DateTime?
+  revisadoEn            DateTime?
+  aprobadoEn            DateTime?
+  devueltoEn            DateTime?
+  motivoDevolucion      String?              @db.Text
+  vecesDevuelto         Int                  @default(0)
   /// Pago confirmado con las facturas de SECOP II (datos abiertos).
-  pagoConfirmadoEn     DateTime?
-  pagoReferencia       String?
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  pagoConfirmadoEn      DateTime?
+  pagoReferencia        String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
 
   expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
 
@@ -2580,7 +2581,6 @@ model AceptacionDocumentoOferente {
 
   @@index([expedienteId])
 }
-
 
 model ExpedienteContractualSupervisor {
   id           String @id @default(cuid())
@@ -2628,21 +2628,21 @@ model EtapaExpedienteContractual {
 }
 
 model RequisitoDocumentoContratacion {
-  id                 String              @id @default(cuid())
-  modalidadSeleccion ModalidadSeleccion?
-  etapa              EtapaContratacion
-  orden              Int                 @default(0)
-  nombre             String
-  codigoFormato      String?
-  obligatorio        Boolean             @default(true)
-  gestionadoEnSecop  Boolean             @default(false)
-  notaOrigenExterno  String?             @db.Text
-  fuente             String?
-  activo             Boolean             @default(true)
-  aplicaTipoContrato AplicaTipoContrato  @default(TODOS)
+  id                        String                     @id @default(cuid())
+  modalidadSeleccion        ModalidadSeleccion?
+  etapa                     EtapaContratacion
+  orden                     Int                        @default(0)
+  nombre                    String
+  codigoFormato             String?
+  obligatorio               Boolean                    @default(true)
+  gestionadoEnSecop         Boolean                    @default(false)
+  notaOrigenExterno         String?                    @db.Text
+  fuente                    String?
+  activo                    Boolean                    @default(true)
+  aplicaTipoContrato        AplicaTipoContrato         @default(TODOS)
   /// Solo para esta causal de contratación directa (p. ej. los documentos del A-BS-FO80 en CD-CPS). Vacío: todas.
   causalContratacionDirecta CausalContratacionDirecta?
-  tipoDocumentalId   String?
+  tipoDocumentalId          String?
 
   tipoDocumental     TipoDocumental?          @relation(fields: [tipoDocumentalId], references: [id])
   documentos         DocumentoContrato[]
@@ -3492,4 +3492,24 @@ model BorradorMemorando {
 
   @@index([dependenciaOrigenId, estado])
   @@index([autorId, estado])
+}
+
+/// Noticias del inicio del sitio público de Negocios Verdes (se gestionan en el panel, «Noticias»).
+model NvNoticia {
+  id               String   @id @default(uuid()) @db.Uuid
+  titulo           String
+  slug             String   @unique
+  resumen          String   @db.Text
+  contenido        String?  @db.Text
+  /// Imagen en el almacén público de Negocios Verdes (carpeta noticias/).
+  imagenRuta       String?
+  /// Enlace opcional a más información (http/https).
+  enlaceUrl        String?
+  fechaPublicacion DateTime @default(now())
+  publicada        Boolean  @default(true)
+  creadoEn         DateTime @default(now())
+  actualizadoEn    DateTime @default(now()) @updatedAt
+  creadoPorId      String?
+
+  @@index([publicada, fechaPublicacion])
 }

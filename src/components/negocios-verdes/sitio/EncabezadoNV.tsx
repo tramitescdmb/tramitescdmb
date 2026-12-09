@@ -10,7 +10,6 @@ export const MENU_NV = [
   ["/negocios-verdes", "Inicio"],
   ["/negocios-verdes/buscar", "Buscar"],
   ["/negocios-verdes/geovisor", "Geovisor Negocios Verdes"],
-  ["/negocios-verdes/nosotros", "¿Qué son los Negocios Verdes?"],
   ["/negocios-verdes/plan-nacional", "Plan Nacional"],
   ["/negocios-verdes/contacto", "Contacto"],
 ] as const;

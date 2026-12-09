@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, BadgeCheck, Leaf, MapPin, Network, Shapes, Store, Tag, Workflow } from "lucide-react";
+import { MapPin, Shapes, Store, Tag, Workflow } from "lucide-react";
 import { MUNICIPIOS_NV } from "@/lib/negocios-verdes";
 import { configuracionPublicaNV, listarNegociosPublicos, taxonomiaPublicaNV } from "@/lib/negocios-verdes-data";
 import { TarjetaNegocio } from "@/components/negocios-verdes/TarjetaNegocio";
 import { CarruselNV, type DiapositivaNV } from "@/components/negocios-verdes/sitio/InicioNV";
+import { InformacionNV } from "@/components/negocios-verdes/sitio/InformacionNV";
+import { SeccionNoticiasNV } from "@/components/negocios-verdes/sitio/NoticiasNV";
+import { listarNoticiasPublicasNV } from "@/lib/negocios-verdes-noticias";
 
 export const dynamic = "force-dynamic";
 
@@ -19,16 +22,6 @@ function Onda({ fondo, onda }: { fondo: string; onda: string }) {
   );
 }
 
-const PILARES = [
-  { icono: BadgeCheck, titulo: "Verificados por la CDMB", texto: "Cada negocio pasa por un proceso real de verificación de la Ventanilla de Negocios Verdes antes de aparecer en este directorio." },
-  { icono: Leaf, titulo: "Impacto ambiental positivo", texto: "Prácticas que protegen los recursos naturales y la biodiversidad en los 13 municipios de la jurisdicción de la CDMB." },
-  {
-    icono: Network,
-    titulo: "Parte del Plan Nacional",
-    texto: "Cada negocio queda clasificado bajo las 3 categorías, 12 subcategorías y 29 actividades productivas oficiales del Plan Nacional de Negocios Verdes 2022-2030.",
-  },
-];
-
 export default async function NegociosVerdesInicio({ searchParams }: Props) {
   // Enlaces viejos del buscador (/negocios-verdes?q=…) siguen funcionando: van al buscador.
   const sp = await searchParams;
@@ -39,7 +32,7 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
   }
   if (viejo.size > 0) redirect(`/negocios-verdes/buscar?${viejo}`);
 
-  const [todos, nv, categorias] = await Promise.all([listarNegociosPublicos(), configuracionPublicaNV(), taxonomiaPublicaNV()]);
+  const [todos, nv, categorias, noticias] = await Promise.all([listarNegociosPublicos(), configuracionPublicaNV(), taxonomiaPublicaNV(), listarNoticiasPublicasNV()]);
   const destacados = todos.filter((n) => n.destacado).slice(0, 6);
   const subcategorias = categorias.reduce((s, c) => s + c.subcategorias.length, 0);
   const actividades = categorias.reduce((s, c) => s + c.subcategorias.reduce((t, x) => t + x.actividades.length, 0), 0);
@@ -51,8 +44,8 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
     ? banners
     : [
         { tipo: "texto", titulo: "Negocios Verdes CDMB", subtitulo: `${todos.length} negocios verdes en los 13 municipios de la jurisdicción CDMB`, fondo: "#85c800", oscuro: true },
-        { tipo: "texto", titulo: "¿Qué son los Negocios Verdes?", subtitulo: "Conoce los requisitos y beneficios de hacer parte del programa de la CDMB.", fondo: "#ff8623", oscuro: true, boton: "Conocer más", destino: "/negocios-verdes/nosotros" },
-        { tipo: "texto", titulo: "Encuentra por categoría", subtitulo: "Agrosistemas, turismo sostenible, biocomercio, tecnologías verdes y más.", fondo: "#01bd32", oscuro: true, boton: "Ver categorías", destino: "/negocios-verdes/buscar" },
+        { tipo: "texto", titulo: "¿Qué son los Negocios Verdes?", subtitulo: "Conoce los requisitos y beneficios de hacer parte del programa de la CDMB.", fondo: "#ff8623", oscuro: true, boton: "Conocer más", destino: "/negocios-verdes#que-son" },
+        { tipo: "texto", titulo: "Encuentra por categoría", subtitulo: "Agrosistemas, turismo sostenible, biocomercio, tecnologías verdes y más.", fondo: "#01bd32", oscuro: true, boton: "Ver categorías", destino: "/negocios-verdes#categorias" },
         { tipo: "texto", titulo: "13 municipios, un solo directorio", subtitulo: "Bucaramanga, Floridablanca, Girón, Piedecuesta y 9 municipios más de la jurisdicción CDMB.", fondo: "#20272a", oscuro: false, boton: "Buscar por municipio", destino: "/negocios-verdes/buscar" },
       ];
 
@@ -86,7 +79,9 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
         </section>
       )}
 
-      <div className="mt-2">
+      <SeccionNoticiasNV noticias={noticias.slice(0, 3)} total={noticias.length} />
+
+      <div className="mt-6">
         <Onda fondo="#faf8f3" onda="#85c800" />
         <section className="bg-nv-menu px-5 py-7">
           <div className="mx-auto max-w-[820px] text-center">
@@ -106,30 +101,7 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
         <Onda fondo="#85c800" onda="#dceee6" />
       </div>
 
-      <section className="bg-gradient-to-b from-nv-claro to-nv-fondo px-5 py-11 text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/negocios-verdes/iconografia/frailejon_1.png" alt="" className="h-[34px] w-[34px] object-contain" />
-        </span>
-        <h2 className="mt-4 text-2xl font-bold">¿Qué son los Negocios Verdes?</h2>
-        <p className="mx-auto mt-2.5 max-w-[560px] text-[15px] text-nv-texto2">
-          Son emprendimientos y empresas que ofrecen bienes y servicios con impacto ambiental positivo, verificados por la Ventanilla de Negocios Verdes en los 13 municipios de la jurisdicción de la CDMB.
-        </p>
-        <div className="mx-auto mt-8 grid max-w-[900px] gap-4 text-left md:grid-cols-3">
-          {PILARES.map(({ icono: Icono, titulo, texto }) => (
-            <div key={titulo} className="rounded-[16px] bg-white p-5 shadow-[0_4px_14px_rgba(0,0,0,0.06)] transition hover:-translate-y-0.5">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-nv-claro text-nv-vivo">
-                <Icono className="h-6 w-6" aria-hidden />
-              </span>
-              <h3 className="mt-6 text-[15px] font-semibold">{titulo}</h3>
-              <p className="mt-1.5 text-[13px] leading-[1.4] text-nv-texto2">{texto}</p>
-            </div>
-          ))}
-        </div>
-        <Link prefetch={false} href="/negocios-verdes/nosotros" className="mt-7 inline-flex items-center gap-2 rounded-[8px] bg-nv-acento px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-nv-acento-oscuro">
-          <ArrowRight className="h-[18px] w-[18px]" aria-hidden /> Conocer más
-        </Link>
-      </section>
+      <InformacionNV categorias={categorias} />
     </div>
   );
 }
