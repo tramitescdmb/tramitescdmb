@@ -366,7 +366,7 @@ export async function revisarInforme(expedienteId: string, clave: string, planil
   await registrarEventoContratacion(
     expedienteId,
     "INFORME_MES_REVISADO",
-    `Revisó el informe del ${etiquetaMes(i.numero, i.periodo)} y verificó la planilla n.º ${i.informe?.planillaNumero ?? "—"}. Sigue la Unidad Gestora: acta de pago parcial y documento equivalente.`,
+    `Revisó el informe del ${etiquetaMes(i.numero, i.periodo)} y verificó la planilla n.º ${i.informe?.planillaNumero ?? "—"}. Sigue la Unidad Gestora: ${i.ultimoMes ? "acta de recibo definitivo y pago final" : "acta de pago parcial"} y documento equivalente.`,
     usuarioId
   );
   // Si el acta ya estaba cargada (el Subdirector rechazó el pago en una vuelta anterior), GECON vuelve a pedir las firmas
