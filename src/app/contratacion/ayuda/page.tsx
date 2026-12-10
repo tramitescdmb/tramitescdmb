@@ -285,8 +285,9 @@ export default async function ContratacionAyudaPage() {
           <strong>Cierre en prestación de servicios (CD-CPS).</strong> En Postcontractual la ficha dice qué falta y quién lo hace. Sin
           terminación anticipada no se requiere liquidación. Al cargar la evaluación del proveedor (A-BS-FO133), GECON pide la firma del
           supervisor y la del contratista; al cargar el acta de cierre del expediente (A-BS-FO134), que prepara Contratación,
-          pide la firma del Jefe de Contratación. El expediente no se cierra mientras SECOP II muestre garantías vigentes (Manual
-          A-BS-MA01, cap. 10).
+          pide la firma del Jefe de Contratación. En prestación de servicios las garantías se piden solo si el estudio previo lo dice
+          (A-BS-PR29, act. 26), y para cerrar el expediente solo deben estar vencidas las de calidad, estabilidad y mantenimiento
+          (Manual A-BS-MA01, cap. 10). Si SECOP II muestra una póliza vigente, la ficha lo avisa para revisarla; no impide el cierre.
         </p>
         <p>
           <strong>Modalidad y tipo de contrato.</strong> El tipo de contrato se elige entre los que admite la modalidad: el concurso de
