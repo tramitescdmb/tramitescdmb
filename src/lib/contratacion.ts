@@ -1,5 +1,4 @@
 import { MOTIVO_MINIMO_SIN_ENLACE, SinEnlaceSecopError } from "@/lib/gecon-secop-enlace";
-import { garantiasVigentes } from "@/lib/gecon-cierre-expediente";
 import { unstable_cache } from "next/cache";
 import {
   rigePorPerfil,
@@ -1034,12 +1033,8 @@ export async function aprobarEtapaContratacion(
     if (!expediente.subserieId) throw new Error("Asigne la clasificación TRD (pestaña Administración) antes de cerrar el expediente.");
     const pendientes = await firmasPendientesContrato(expedienteId);
     if (pendientes > 0) throw new Error(mensajeFirmasPendientes(pendientes));
-    // CD-CPS (decisión D4 del usuario, 9-dic-2026): con garantías vigentes en SECOP II el expediente no se cierra.
-    if (aplicaInformeDelMes(expediente)) {
-      const espejo = await db.secopContratoEspejo.findUnique({ where: { expedienteId }, select: { garantias: true } });
-      const vigentes = garantiasVigentes(espejo?.garantias, new Date(`${fechaArchivoColombia()}T00:00:00Z`));
-      if (vigentes.length > 0) throw new FaltanRequisitosError(vigentes);
-    }
+    // CD-CPS: las garantías no impiden el cierre (D4 corregida por el usuario, 10-dic-2026); la ficha avisa si SECOP II
+    // muestra una póliza vigente (ver polizasVigentes).
   }
 
   const documentosEtapa = await db.documentoContrato.findMany({

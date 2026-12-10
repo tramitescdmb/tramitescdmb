@@ -79,7 +79,7 @@ import { estadoCuentaDominio, puedePedirCuentaDominio } from "@/lib/gecon-cuenta
 import { faltaEnlaceSecop } from "@/lib/gecon-secop-enlace";
 import { resumenInformesDelMes } from "@/lib/gecon-informe-mes-servidor";
 import { aplicaInformeDelMes, CLASE_ESTADO_INFORME, ETIQUETA_ESTADO_INFORME } from "@/lib/gecon-informe-mes";
-import { garantiasVigentes } from "@/lib/gecon-cierre-expediente";
+import { polizasVigentes } from "@/lib/gecon-cierre-expediente";
 import { RetrocederEtapaBoton } from "@/components/RetrocederEtapaBoton";
 import { EliminarExpedienteBoton } from "@/components/EliminarExpedienteBoton";
 import { VincularContratistaForm } from "@/components/VincularContratistaForm";
@@ -899,19 +899,23 @@ export default async function DetalleExpedienteContractualPage({
                 : "Este contrato debe liquidarse (A-BS-FO135): vea los plazos arriba."}
             </li>
             <li>Evaluación del proveedor (A-BS-FO133): al cargarla, GECON pide la firma del supervisor y la del contratista.</li>
-            <li>
-              Acta de cierre del expediente (A-BS-FO134): la prepara Contratación y, al cargarla, GECON pide la firma del Jefe de Contratación. El expediente no se
-              cierra mientras SECOP II muestre garantías vigentes.
-            </li>
+            <li>Acta de cierre del expediente (A-BS-FO134): la prepara Contratación y, al cargarla, GECON pide la firma del Jefe de Contratación.</li>
           </ul>
           {(() => {
-            const vigentes = garantiasVigentes(expediente.secop?.garantias, hoy);
+            const vigentes = polizasVigentes(expediente.secop?.garantias, hoy);
             return vigentes.length > 0 ? (
-              <ul className="mt-2 space-y-0.5 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                {vigentes.map((g) => (
-                  <li key={g}>{g.charAt(0).toUpperCase() + g.slice(1)}.</li>
-                ))}
-              </ul>
+              <div className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <p>
+                  SECOP II muestra {vigentes.length === 1 ? "una póliza vigente" : `${vigentes.length} pólizas vigentes`}. Revísela en SECOP II: para cerrar el
+                  expediente solo deben estar vencidas las garantías de calidad, estabilidad y mantenimiento (Manual A-BS-MA01, cap. 10). GECON no impide el
+                  cierre.
+                </p>
+                <ul className="mt-1 list-disc pl-5">
+                  {vigentes.map((g) => (
+                    <li key={g}>{g.charAt(0).toUpperCase() + g.slice(1)}.</li>
+                  ))}
+                </ul>
+              </div>
             ) : null;
           })()}
         </section>
