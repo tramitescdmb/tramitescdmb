@@ -54,7 +54,7 @@ import {
 import { esUnidadGestoraDe } from "@/lib/gecon-solicitud";
 import { jefesQueFirmanRt } from "@/lib/gecon-solicitudes";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
-import { permisosEnExpediente, puedeEditarSinTrazaDocumentoContrato, type PermisosUsuario } from "@/lib/permisos";
+import { permisosEnExpediente, puedeEditarSinTrazaDocumentoContrato, puedeMarcarCuentaPagada, type PermisosUsuario } from "@/lib/permisos";
 import { avisarInformeDelMes } from "@/lib/gecon-informe-mes-avisos";
 
 export class ErrorInforme extends Error {
@@ -67,6 +67,9 @@ export class ErrorInforme extends Error {
 }
 
 const MOTIVO_MINIMO = 10;
+export const LARGO_MINIMO_REFERENCIA_PAGO = 3;
+/** Inicio de la referencia del pago cuando Tesorería marca pagada una cuenta a mano (contrato sin enlace con SECOP II). */
+export const PREFIJO_PAGO_TESORERIA = "Marcada pagada en GECON por Tesorería";
 const CODIGOS = [...CODIGOS_DEL_INFORME];
 
 const SELECT_EXPEDIENTE = {
@@ -236,7 +239,7 @@ export async function resumenInformesDelMes(expedienteId: string) {
   if (!e || e.eliminado || !aplicaInformeDelMes(e)) return null;
   const periodos = calcularPeriodosInforme(e.fechaInicio, e.fechaFinEstimada);
   const [informes, documentos] = await Promise.all([
-    db.informeMensualContrato.findMany({ where: { expedienteId }, select: { periodo: true, estado: true, motivoDevolucion: true, pagoConfirmadoEn: true } }),
+    db.informeMensualContrato.findMany({ where: { expedienteId }, select: { periodo: true, estado: true, motivoDevolucion: true, pagoConfirmadoEn: true, pagoReferencia: true } }),
     db.documentoContrato.groupBy({ by: ["periodoMes"], where: { expedienteId, periodoMes: { not: null }, requisito: { codigoFormato: { in: CODIGOS } } }, _count: { _all: true } }),
   ]);
   const hoy = hoyColombia();
@@ -248,7 +251,9 @@ export async function resumenInformesDelMes(expedienteId: string) {
       rango: etiquetaRangoPeriodo(p),
       estado: (inf?.estado ?? "PENDIENTE") as EstadoInformeMensual,
       motivoDevolucion: inf?.motivoDevolucion ?? null,
-      pagadoEnSecop: Boolean(inf?.pagoConfirmadoEn),
+      pagadoEnSecop: Boolean(inf?.pagoConfirmadoEn) && !inf?.pagoReferencia?.startsWith(PREFIJO_PAGO_TESORERIA),
+      /** Tesorería la marcó pagada (contrato sin enlace con SECOP II). */
+      pagadoPorTesoreria: Boolean(inf?.pagoConfirmadoEn) && Boolean(inf?.pagoReferencia?.startsWith(PREFIJO_PAGO_TESORERIA)),
       documentos: documentos.find((d) => d.periodoMes === p.clave)?._count._all ?? 0,
       totalDocumentos: DOCUMENTOS_DEL_MES.length,
       iniciado: periodoIniciado(p, hoy),
@@ -446,6 +451,34 @@ export async function consultarSecopDelMes(expedienteId: string, clave: string, 
   } catch (err) {
     throw new ErrorInforme(err instanceof Error ? err.message : "SECOP II no respondió. Intente de nuevo en unos minutos.", 502);
   }
+}
+
+/**
+ * Tesorería marca pagada la cuenta de un mes de un contrato sin enlace con SECOP II (decisión del usuario del 11-dic-2026):
+ * sin el enlace, GECON no ve el pago y la cuenta se quedaba para siempre en «Cuentas por pagar». Exige el comprobante o la
+ * referencia del pago, queda en el historial del mes con el nombre de quien lo hizo y avisa al contratista y al supervisor.
+ * Con el contrato enlazado no se puede: el pago lo confirma SECOP II.
+ */
+export async function marcarPagadaPorTesoreria(expedienteId: string, clave: string, referencia: string, permisos: PermisosUsuario, usuarioId: string) {
+  if (!puedeMarcarCuentaPagada(permisos)) throw new ErrorInforme("Solo Tesorería marca pagada una cuenta.", 403);
+  const texto = referencia.trim().replace(/\s+/g, " ").slice(0, 300);
+  if (texto.length < LARGO_MINIMO_REFERENCIA_PAGO) throw new ErrorInforme("Escriba el comprobante de egreso o la referencia del pago.");
+  const e = await cargarExpediente(expedienteId);
+  if (e.idContratoSecop) throw new ErrorInforme("El contrato está enlazado con SECOP II: el pago lo confirma SECOP II, no se marca a mano.", 409);
+  const { periodo, numero } = periodoDe(e, clave);
+  const usuario = await db.usuario.findUnique({ where: { id: usuarioId }, select: { nombre: true } });
+  const r = await db.informeMensualContrato.updateMany({
+    where: { expedienteId, periodo: clave, estado: "APROBADO", pagoConfirmadoEn: null },
+    data: { pagoConfirmadoEn: new Date(), pagoReferencia: `${PREFIJO_PAGO_TESORERIA} (${usuario?.nombre ?? "Tesorería"}): ${texto}` },
+  });
+  if (r.count === 0) throw new ErrorInforme("Esa cuenta no está aprobada por pagar o ya figura pagada: recargue la página.", 409);
+  await registrarEventoContratacion(
+    expedienteId,
+    "INFORME_MES_PAGADO",
+    `Tesorería marcó pagada la cuenta de cobro n.º ${numeroCuenta(numero)} del ${etiquetaMes(numero, periodo)} (contrato sin enlace con SECOP II). Referencia del pago: ${texto}.`,
+    usuarioId
+  );
+  avisarInformeDelMes("INFORME_MES_PAGADO", expedienteId, clave, usuarioId);
 }
 
 /**

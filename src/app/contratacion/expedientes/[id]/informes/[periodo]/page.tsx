@@ -7,7 +7,7 @@ import { obtenerPermisosUsuario, puedeVerExpedienteContractual, tieneSolicitudFi
 import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { Panel, TituloSeccion } from "@/components/sgdea/ui";
 import { formatearFechaHora, formatearFechaSolo } from "@/lib/fecha";
-import { ErrorInforme, informeDelMes, subdirectorDelContrato, type InformeDelMes } from "@/lib/gecon-informe-mes-servidor";
+import { ErrorInforme, informeDelMes, PREFIJO_PAGO_TESORERIA, subdirectorDelContrato, type InformeDelMes } from "@/lib/gecon-informe-mes-servidor";
 import {
   CLASE_ESTADO_INFORME,
   ETIQUETA_ESTADO_INFORME,
@@ -394,7 +394,12 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
         </ul>
         <div className="mt-1 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-600">
           <p className="font-medium text-stone-700">La cuenta en SECOP II</p>
-          {i.informe?.pagoReferencia ? (
+          {i.informe?.pagoConfirmadoEn && i.informe.pagoReferencia?.startsWith(PREFIJO_PAGO_TESORERIA) ? (
+            <p className="mt-0.5">
+              <span className="font-semibold text-emerald-700">Pagada (Tesorería la marcó el {formatearFechaHora(i.informe.pagoConfirmadoEn)}, contrato sin enlace con SECOP II). </span>
+              {i.informe.pagoReferencia}.
+            </p>
+          ) : i.informe?.pagoReferencia ? (
             <p className="mt-0.5">
               {i.informe.pagoConfirmadoEn ? (
                 <span className="font-semibold text-emerald-700">Pagada (GECON lo vio el {formatearFechaHora(i.informe.pagoConfirmadoEn)}). </span>

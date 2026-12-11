@@ -1486,14 +1486,16 @@ export const GUIAS: Guia[] = [
       "soy de tesorería dónde veo las cuentas",
       "certificación bancaria del contratista",
       "cuándo sale la cuenta de la lista",
+      "cómo marco pagada una cuenta",
     ],
-    claves: ["tesoreria", "cuentas por pagar", "pago", "certificacion bancaria", "cuenta bancaria", "pagado", "secop"],
+    claves: ["tesoreria", "cuentas por pagar", "pago", "certificacion bancaria", "cuenta bancaria", "pagado", "secop", "marcar pagada", "comprobante de egreso"],
     respuesta:
-      "Tesorería recibe el aviso de cada cuenta en el momento en que el Subdirector aprueba el pago y la ve en «Panel → Cuentas por pagar», la más antigua primero, con los días desde la aprobación, lo que muestra SECOP II, la certificación bancaria y los dos PDF (cuenta de cobro y aprobación del pago). La cuenta sale de la lista cuando SECOP II la marca «Pagado».",
+      "Tesorería recibe el aviso de cada cuenta en el momento en que el Subdirector aprueba el pago y la ve en «Panel → Cuentas por pagar», la más antigua primero, con los días desde la aprobación, lo que muestra SECOP II, la certificación bancaria y los dos PDF (cuenta de cobro y aprobación del pago). La cuenta sale de la lista cuando SECOP II la marca «Pagado». Si el contrato no está enlazado con SECOP II, GECON no ve el pago: Tesorería la marca pagada con el botón «Marcar pagada» y el comprobante de egreso o la referencia del pago, y queda en el historial del mes.",
     pasos: [
       "Abra GECON → Panel → «Cuentas por pagar».",
       "Abra la certificación bancaria y los PDF de cada cuenta.",
       "Al abrir la bandeja, GECON vuelve a consultar SECOP II los contratos consultados hace más de una hora.",
+      "En un contrato sin enlace con SECOP II, cuando pague, use «Marcar pagada» y escriba el comprobante o la referencia del pago.",
     ],
     enlaces: [{ texto: "Cuentas por pagar", href: "/contratacion/panel/cuentas-por-pagar" }],
   },

@@ -939,6 +939,7 @@ export default async function DetalleExpedienteContractualPage({
                 <span className="text-xs text-stone-500">{m.rango}</span>
                 <span className={`rounded-sm px-1.5 py-0.5 text-[11px] font-medium ${CLASE_ESTADO_INFORME[m.estado]}`}>{ETIQUETA_ESTADO_INFORME[m.estado]}</span>
                 {m.pagadoEnSecop && <span className="rounded-sm bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-900">Pagado en SECOP II</span>}
+                {m.pagadoPorTesoreria && <span className="rounded-sm bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-900">Pagado (marcado por Tesorería)</span>}
                 <span className="text-[11px] text-stone-400">
                   {m.documentos} de {m.totalDocumentos} documentos
                 </span>

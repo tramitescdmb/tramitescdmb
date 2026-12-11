@@ -163,7 +163,7 @@ export default async function ContratacionAyudaPage() {
             <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.TESORERIA}</strong></td>
             <td className="px-2.5 py-1.5">
               Recibir el aviso de cada cuenta del pago mensual que aprueba el Subdirector y verla en «Panel → Cuentas por pagar», con la cuenta de cobro, el
-              acta y la certificación bancaria del contratista; consultar esos contratos.
+              acta y la certificación bancaria del contratista; consultar esos contratos; marcar pagada una cuenta de un contrato sin enlace con SECOP II.
             </td>
             <td className="px-2.5 py-1.5">Cargar, firmar o modificar documentos, o ver contratos sin cuentas aprobadas.</td>
           </tr>
@@ -266,8 +266,9 @@ export default async function ContratacionAyudaPage() {
           consecutivo del mes, p. ej. 002), que el contratista radica en SECOP II con las evidencias (que no se cargan en GECON), y la
           aprobación del pago (acta e informe de supervisión), que la entidad adjunta allá al aprobarla. Lo enviado ya no se cambia
           salvo que el supervisor lo devuelva o el Subdirector rechace el pago. Cada noche GECON consulta SECOP II y anota en el informe la
-          cuenta radicada y su pago (nadie lo marca a mano); cuando queda «Pagado», avisa al contratista y al supervisor. Tesorería recibe el aviso
-          de cada cuenta aprobada en el momento y la ve en «Panel → Cuentas por pagar» hasta que SECOP II la marca pagada. En «Panel →
+          cuenta radicada y su pago (con el contrato enlazado, nadie lo marca a mano); cuando queda «Pagado», avisa al contratista y al supervisor. Tesorería recibe el aviso
+          de cada cuenta aprobada en el momento y la ve en «Panel → Cuentas por pagar» hasta que SECOP II la marca pagada (si el contrato no está
+          enlazado con SECOP II, Tesorería la marca pagada con el comprobante o la referencia del pago). En «Panel →
           Seguimiento CD-CPS», «Pago mensual» muestra en qué mes va cada contrato y quién lo tiene. El último mes se paga con el acta de
           recibo definitivo y pago final (A-BS-FO126) en lugar del FO127, con las mismas firmas; esa acta es también la de Postcontractual
           y no se carga dos veces.
@@ -472,7 +473,8 @@ export default async function ContratacionAyudaPage() {
         </p>
         <p>
           <strong>Cuentas por pagar</strong> (Tesorería): las cuentas del pago mensual que aprobó el Subdirector y que SECOP II aún no muestra
-          pagadas, la más antigua primero, con los días desde la aprobación, la certificación bancaria y los dos PDF para SECOP II.
+          pagadas, la más antigua primero, con los días desde la aprobación, la certificación bancaria y los dos PDF para SECOP II. En un contrato
+          sin enlace con SECOP II, Tesorería usa «Marcar pagada» con el comprobante de egreso o la referencia del pago; queda en el historial del mes.
         </p>
         <p>
           <strong>Contratos y recursos</strong> (Administrador y Jefe de Contratación sobre todos los contratos; cada supervisor sobre los

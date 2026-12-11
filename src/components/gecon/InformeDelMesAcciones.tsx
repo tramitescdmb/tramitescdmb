@@ -297,3 +297,44 @@ export function ConsultarSecop({ expedienteId, periodo }: { expedienteId: string
     </div>
   );
 }
+
+/**
+ * Tesorería marca pagada la cuenta de un contrato sin enlace con SECOP II (decisión del 11-dic-2026): pide el comprobante o
+ * la referencia del pago y queda en el historial del mes.
+ */
+export function MarcarPagadaBoton({ expedienteId, periodo, numeroCuenta }: { expedienteId: string; periodo: string; numeroCuenta: string }) {
+  const { ocupado, error, ejecutar } = useAccion(expedienteId, periodo);
+  const [abierto, setAbierto] = useState(false);
+  const [referencia, setReferencia] = useState("");
+  if (!abierto) {
+    return (
+      <button type="button" onClick={() => setAbierto(true)} className={`${boton} border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}>
+        <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
+        Marcar pagada
+      </button>
+    );
+  }
+  return (
+    <form
+      className="flex flex-col gap-1.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void ejecutar({ accion: "PAGADA", referencia });
+      }}
+    >
+      <label className="flex flex-col gap-1 text-xs text-stone-600">
+        Comprobante de egreso o referencia del pago (cuenta n.º {numeroCuenta})
+        <input className={campo} value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={300} required autoFocus />
+      </label>
+      <span className="flex gap-1.5">
+        <button type="submit" disabled={ocupado || referencia.trim().length < 3} className={`${boton} bg-emerald-700 text-white hover:bg-emerald-800`}>
+          {ocupado ? "Guardando…" : "Confirmar pago"}
+        </button>
+        <button type="button" disabled={ocupado} onClick={() => setAbierto(false)} className={`${boton} border border-stone-200 bg-white text-stone-600 hover:bg-stone-50`}>
+          Cancelar
+        </button>
+      </span>
+      <MensajeError texto={error} />
+    </form>
+  );
+}
