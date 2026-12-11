@@ -614,6 +614,6 @@ export async function problemaRolDocumentoDelMes(
   const e = await db.expedienteContractual.findUnique({ where: { id: expedienteId }, select: SELECT_EXPEDIENTE });
   if (!e || !aplicaInformeDelMes(e)) return null;
   if (rolesEnInforme(permisos, e, usuarioId)[def.rol]) return null;
-  if (puedeEditarSinTrazaDocumentoContrato(permisos, e)) return null;
+  if (puedeEditarSinTrazaDocumentoContrato(permisosEnExpediente(permisos, e), e)) return null;
   return `Este documento del informe del mes lo carga ${QUIEN_CARGA[def.rol]}, desde «Abrir el informe» del mes.`;
 }

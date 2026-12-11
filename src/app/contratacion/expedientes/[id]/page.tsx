@@ -77,8 +77,8 @@ import { AprobarEtapaContratoBoton } from "@/components/AprobarEtapaContratoBoto
 import { PedirCuentaDominioBoton } from "@/components/PedirCuentaDominioBoton";
 import { estadoCuentaDominio, puedePedirCuentaDominio } from "@/lib/gecon-cuenta-dominio";
 import { faltaEnlaceSecop } from "@/lib/gecon-secop-enlace";
-import { resumenInformesDelMes } from "@/lib/gecon-informe-mes-servidor";
-import { aplicaInformeDelMes, CLASE_ESTADO_INFORME, ETIQUETA_ESTADO_INFORME } from "@/lib/gecon-informe-mes";
+import { resumenInformesDelMes, rolesEnInforme } from "@/lib/gecon-informe-mes-servidor";
+import { aplicaInformeDelMes, CLASE_ESTADO_INFORME, documentoDelMes, ETIQUETA_ESTADO_INFORME } from "@/lib/gecon-informe-mes";
 import { polizasVigentes } from "@/lib/gecon-cierre-expediente";
 import { RetrocederEtapaBoton } from "@/components/RetrocederEtapaBoton";
 import { EliminarExpedienteBoton } from "@/components/EliminarExpedienteBoton";
@@ -213,7 +213,7 @@ export default async function DetalleExpedienteContractualPage({
           serie: { select: { nombre: true, dependencia: { select: { nombre: true } } } },
         },
       },
-      contratista: { select: { id: true, nombreORazonSocial: true, identificacion: true, tipoPersona: true } },
+      contratista: { select: { id: true, nombreORazonSocial: true, identificacion: true, tipoPersona: true, usuarioId: true } },
       expedienteRelacionado: { select: { numero: true } },
       expedientesQueLoReferencian: { select: { id: true, numero: true } },
       supervisores: { include: { usuario: { select: { nombre: true, cedulaONit: true } } } },
@@ -244,6 +244,7 @@ export default async function DetalleExpedienteContractualPage({
   }
   // En su propio contrato solo actúa como contratista, aunque tenga otros roles de GECON.
   const permisos = permisosEnExpediente(permisosUsuario, expediente);
+  const rolesInforme = rolesEnInforme(permisosUsuario, expediente, session.userId);
   // Cuenta de dominio del contratista (Mesa de Ayuda): solo la ve quien puede pedirla.
   const cuentaDominioP = puedePedirCuentaDominio(permisos, expediente)
     ? estadoCuentaDominio(id).catch((e) => {
@@ -462,6 +463,11 @@ export default async function DetalleExpedienteContractualPage({
     const idsEventuales = new Set(eventualesDelRequisito.map((e) => e.id));
     const sueltos = docs.filter((d) => (d.periodoMes ? !claves.has(d.periodoMes) : d.periodoEventualId ? !idsEventuales.has(d.periodoEventualId) : true));
     const puedeCrearEspacios = puedeSubirEtapa && puedeGestionarPeriodosInforme(permisos, expediente);
+    // CD-CPS: cada documento del informe del mes lo carga quien tiene su rol en el informe (el servidor ya lo exige);
+    // a los demás no se les ofrece el botón, sino el enlace al informe de ese mes.
+    const defDelMes = aplicaInformeDelMes(expediente) ? documentoDelMes(item.codigoFormato) : null;
+    const cargaDelMesPorRol =
+      !defDelMes || rolesInforme[defDelMes.rol] || puedeEditarSinTrazaDocumentoContrato(permisos, expediente);
 
     const fila = (
       key: string,
@@ -492,6 +498,13 @@ export default async function DetalleExpedienteContractualPage({
         </div>
         {doc ? (
           controlesDocumento(doc, etapa, puedeGestionarEtapaCerrada)
+        ) : puedeSubirEtapa && subida.periodoMes && !cargaDelMesPorRol ? (
+          <Link
+            href={`/contratacion/expedientes/${id}/informes/${subida.periodoMes}`}
+            className="flex-none text-xs font-medium text-cdmb-700 hover:underline"
+          >
+            Se carga desde el informe del mes
+          </Link>
         ) : puedeSubirEtapa ? (
           <SubirDocumentoRequisitoForm
             expedienteId={id}
