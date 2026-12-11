@@ -15,6 +15,8 @@ import {
   type Respuestas,
   type ValorChequeo,
   type ValorCoordenadas,
+  SISTEMA_COORDENADAS,
+  leyendaCoordenadasTabla,
 } from "@/lib/formato-visita";
 import { desdeLatLon, planasOrigenBogota } from "@/lib/coordenadas";
 import { MapaEstatico } from "@/components/formatos/MapaEstatico";
@@ -287,15 +289,22 @@ function BloqueComplejo({
       <table className="w-full border-collapse">
         <tbody>
           <tr>
-            <td className={etiquetaCls} rowSpan={campo.conCota ? 4 : 3}>
+            <td className={etiquetaCls} rowSpan={campo.conCota ? 5 : 4}>
               {campo.etiqueta}
             </td>
-            <td className={`${celda} text-center text-[10px] font-bold`}>NORTE (origen Bogotá)</td>
-            <td className={`${celda} text-center text-[10px] font-bold`}>ESTE (origen Bogotá)</td>
+            <td className={`${celda} bg-stone-50 text-center text-[10px] font-bold uppercase`} colSpan={2}>
+              {SISTEMA_COORDENADAS}
+            </td>
           </tr>
           <tr>
-            <td className={`${celda} text-center`}>{bog ? formatearNumero(bog.norte, 0) : ""}</td>
-            <td className={`${celda} text-center`}>{bog ? formatearNumero(bog.este, 0) : ""}</td>
+            <td className={`${celda} text-center`}>
+              <span className="text-[10px] font-bold">NORTE </span>
+              {nac ? formatearNumero(nac.planaY, 0) : ""}
+            </td>
+            <td className={`${celda} text-center`}>
+              <span className="text-[10px] font-bold">ESTE </span>
+              {nac ? formatearNumero(nac.planaX, 0) : ""}
+            </td>
           </tr>
           <tr>
             <td className={`${celda} text-center`}>
@@ -307,12 +316,16 @@ function BloqueComplejo({
               {listo ? aDms(c.lon!, false) : ""}
             </td>
           </tr>
+          <tr>
+            <td className={`${celda} text-center text-[10px] text-stone-500`} colSpan={2}>
+              Origen Bogotá: {bog ? `N ${formatearNumero(bog.norte, 0)} · E ${formatearNumero(bog.este, 0)}` : ""}
+            </td>
+          </tr>
           {campo.conCota && (
             <tr>
               <td className={`${celda} text-center`} colSpan={2}>
                 <span className="text-[10px] font-bold">COTA </span>
                 {listo && c.cota ? `${c.cota} m s. n. m.` : ""}
-                {nac && <span className="ml-3 text-[10px] text-stone-500">Origen nacional: N {formatearNumero(nac.planaY, 0)} · E {formatearNumero(nac.planaX, 0)}</span>}
               </td>
             </tr>
           )}
@@ -345,7 +358,10 @@ function BloqueComplejo({
     return (
       <div className="space-y-2">
         <table className="w-full border-collapse text-[10px]">
-          <caption className="pb-1 text-[11px] font-bold">{campo.etiqueta}</caption>
+          <caption className="pb-1 text-[11px] font-bold">
+            {campo.etiqueta}
+            {leyendaCoordenadasTabla(cols) && <span className="block text-[10px] font-normal">{leyendaCoordenadasTabla(cols)}</span>}
+          </caption>
           <thead>
             <tr className="bg-stone-100">
               <th className={celda}>No.</th>

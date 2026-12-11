@@ -25,6 +25,8 @@ import {
   valorNumericoCampo,
   type Campo,
   type Respuestas,
+  esColumnaPlana,
+  leyendaCoordenadasTabla,
 } from "@/lib/formato-visita";
 import { FORMATO_AGUAS, FORMATO_FORESTAL, FORMATO_VERTIMIENTOS, FORMATOS_BASE } from "@/lib/formatos-visita-base";
 import { planasOrigenBogota } from "@/lib/coordenadas";
@@ -242,5 +244,20 @@ describe("coordenadas planas origen Bogotá", () => {
     const { norte, este } = planasOrigenBogota(lat, lon);
     expect(Math.abs(norte - 1_267_971)).toBeLessThan(15);
     expect(Math.abs(este - 1_117_059)).toBeLessThan(15);
+  });
+});
+
+describe("coordenadas IGAC (origen nacional) en tablas", () => {
+  it("marca las columnas Norte/Este y X/Y sin sistema declarado", () => {
+    expect(esColumnaPlana({ titulo: "Norte" })).toBe(true);
+    expect(esColumnaPlana({ titulo: "Este" })).toBe(true);
+    expect(esColumnaPlana({ titulo: "X" })).toBe(true);
+    expect(esColumnaPlana({ titulo: "Norte (origen Bogotá)" })).toBe(false);
+    expect(esColumnaPlana({ titulo: "Estado" })).toBe(false);
+    expect(esColumnaPlana({ titulo: "Especie" })).toBe(false);
+  });
+  it("la leyenda solo sale en tablas con coordenadas planas", () => {
+    expect(leyendaCoordenadasTabla([{ titulo: "Punto" }, { titulo: "Norte" }, { titulo: "Este" }])).toBe("Coordenadas IGAC (Origen Nacional)");
+    expect(leyendaCoordenadasTabla([{ titulo: "Especie" }])).toBeNull();
   });
 });
