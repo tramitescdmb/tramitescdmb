@@ -18,6 +18,7 @@ import {
   Bell,
   Map,
   Archive,
+  Hourglass,
   Settings2,
   WifiOff,
 } from "lucide-react";
@@ -345,6 +346,10 @@ export default async function TramitesAyudaPage() {
           El <strong>Buzón de visitas</strong> reúne los avisos del planeador: visita programada, reprogramada o cancelada, inclusión en el equipo,
           visitas sin programar o sin registrar, y concepto firmado o rechazado.
         </p>
+        <p>
+          <strong>Firmas en espera</strong> (se abre desde el aviso de la campana o la advertencia del Buzón de firmas) muestra los documentos que la persona pidió firmar o ya firmó y que
+          esperan a otro firmante, con el botón «Recordar». A los 3 y a los 10 días sin firma el SIC avisa por correo.
+        </p>
       </Seccion>
 
       <Seccion n={17} id="visor" icono={Map} titulo="Visor de trámites">
@@ -352,16 +357,30 @@ export default async function TramitesAyudaPage() {
           Mapa de los expedientes con capas de la jurisdicción (municipios, veredas, subzonas hidrográficas, áreas protegidas, páramos y bosque seco),
           filtros por trámite y estado, medición de distancias y búsqueda de expedientes cercanos a un punto. Permite descargar la imagen y el reporte.
         </p>
+        <p>
+          Quien tiene SINCA 1.0 ve además las capas «SINCA 1.0» (coordenadas de la solicitud), «SINCA — coordenadas de visita» (última visita con
+          coordenadas, con su última etapa y fecha, filtrable por municipio y última etapa) y «SINCA — coordenadas fuera de jurisdicción». Quien
+          tiene VITAL ve la capa «VITAL».
+        </p>
       </Seccion>
 
-      <Seccion n={18} id="archivo" icono={Archive} titulo="Archivo y disposición final">
+      <Seccion n={18} id="en-estudio" icono={Hourglass} titulo="En estudio por migrar">
+        <p>
+          Reúne, solo para consulta, las solicitudes que siguen en estado Estudio en SINCA 1.0. Por defecto muestra las «En gestión» (con
+          movimiento en los últimos 2 años); «Sin movimiento» agrupa las de 2 a 5, 5 a 10 y 10 años o más. La tabla de actividad por tipo de
+          trámite es clicable, y se filtra también por municipio, etapa y año. El buscador acepta número de solicitud, expediente, radicado de
+          origen, proyecto, representante o cédula/NIT. La lista se actualiza sola cada día después de la sincronización de SINCA.
+        </p>
+      </Seccion>
+
+      <Seccion n={19} id="archivo" icono={Archive} titulo="Archivo y disposición final">
         <p>
           Un trámite finalizado se cierra desde Administración y queda como expediente digital de solo lectura, clasificado según la TRD, en el menú «Expediente electrónico». «Disposición final (TRD)» muestra
           los expedientes que cumplieron su tiempo de retención.
         </p>
       </Seccion>
 
-      <Seccion n={19} id="menu" icono={Settings2} titulo="Menú y administración">
+      <Seccion n={20} id="menu" icono={Settings2} titulo="Menú y administración">
         <Tabla encabezados={["Opción", "Quién la usa", "Para qué"]}>
           <Fila celdas={["Expedientes → Clasificación TRD", "Administrador del sistema", "Asignar la subserie documental de cada trámite."]} />
           <Fila celdas={["Planeador → Formatos de visita", "Subdirector(a) SEYCA o administrador", "Diseñar y publicar los formatos técnicos."]} />

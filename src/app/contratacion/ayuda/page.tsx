@@ -13,6 +13,8 @@ import {
   Scale,
   LayoutDashboard,
   Settings2,
+  Send,
+  FileStack,
 } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederContratacion } from "@/lib/permisos";
@@ -469,6 +471,10 @@ export default async function ContratacionAyudaPage() {
           está vencido.
         </p>
         <p>
+          <strong>Cuentas por pagar</strong> (Tesorería): las cuentas del pago mensual que aprobó el Subdirector y que SECOP II aún no muestra
+          pagadas, la más antigua primero, con los días desde la aprobación, la certificación bancaria y los dos PDF para SECOP II.
+        </p>
+        <p>
           <strong>Contratos y recursos</strong> (Administrador y Jefe de Contratación sobre todos los contratos; cada supervisor sobre los
           que supervisa): valor contratado, pagado, facturado y pendiente de pago según SECOP II, ejecución financiera, contratos en
           ejecución, en precontractual, terminados y por liquidar, número de contratistas, valor por modalidad, dependencia, tipo, origen de
@@ -503,12 +509,66 @@ export default async function ContratacionAyudaPage() {
     </>
   );
 
+  const grupoPrestacion = (
+    <>
+      <Seccion n={13} id="solicitud-cps" icono={Send} titulo="Solicitud de prestación de servicios">
+        <p>
+          La <strong>Unidad Gestora</strong> crea la solicitud en{" "}
+          <Link href="/contratacion/prestacion-servicios" className="font-medium text-cdmb-700 hover:underline">Prestación de servicios</Link>
+          : la modalidad, la causal CD-CPS y el tipo PS vienen fijos, y la dependencia sale de su ficha. Con «Buscar», el documento del oferente
+          trae su nombre y su correo desde GECON o SECOP II, sin reemplazar un correo ya escrito. Carga el RT (A-BS-FO85), el A-BS-FO86 y los
+          documentos del oferente del A-BS-FO80, entre ellos la certificación de la cuenta bancaria. Al cargar el RT en PDF, GECON lee el plazo de
+          «Condiciones del contrato»; si no lo entiende, se escribe a mano.
+        </p>
+        <p>
+          El RT y el A-BS-FO86 los firma el jefe de la dependencia que aprueba (la propia o la indicada en «Dependencias que aprueban»). Talento
+          Humano carga y firma su certificación y Banco de Proyectos la suya si es proyecto de inversión; cada uno carga sin esperar a los demás.
+          En las casillas con firma cuenta la última versión. «Radicar a Contratación» se habilita cuando no falta nada; para radicar se exigen
+          nombre, documento, correo personal del oferente y un plazo legible.
+        </p>
+        <p>
+          El <strong>Servidor designado</strong> acepta la solicitud (el expediente recibe su número, su código CD-CPS y el profesional líder) o
+          la devuelve con el motivo. La solicitud no aparece en listados ni tableros hasta que se acepta.
+        </p>
+      </Seccion>
+      <Seccion n={14} id="flujo-cps" icono={FileCheck2} titulo="Pasos del A-BS-PR29 y propuesta del oferente">
+        <p>
+          Al aceptar la solicitud arranca el flujo «Contratación directa CD-CPS (A-BS-PR29)» en la pestaña «Flujo de trabajo» del expediente:
+          PAA y CDP (con salida de rechazo), análisis del sector, estudio previo e invitación con revisión del Jefe, propuesta del oferente,
+          asignación del abogado de la propuesta (Servidor designado), verificación de la propuesta, idoneidad, número y fecha del contrato
+          (profesional líder), contrato electrónico, RP, garantías y envío a la dependencia. Cada paso le corresponde a una persona o a un rol de
+          GECON, que recibe el aviso; los pasos a cargo de cada quien suman en la insignia del Panel.
+        </p>
+        <p>
+          <strong>Cuenta de dominio.</strong> Al completar el paso «Invitación publicada», GECON pide a la Mesa de Ayuda la cuenta de dominio
+          del oferente (o su reactivación hasta la fecha de fin del contrato) y le avisa la invitación a su correo personal. El expediente
+          muestra si la cuenta se pidió; si no se pudo, ofrece «Pedir cuenta de dominio a la Mesa de Ayuda». La CDMB no envía ni pide
+          contraseñas por correo.
+        </p>
+        <p>
+          <strong>Mi propuesta.</strong> El oferente entra desde el correo o el Panel, ve la invitación y solo sus documentos, carga y firma su
+          propuesta en PDF (carta de presentación, A-BS-FO80 n.º 12), acepta uno por uno los documentos cargados a su nombre, con observación
+          opcional que llega a quien los cargó, y envía. GECON genera la constancia en PDF y completa el paso a nombre del oferente. El abogado
+          elige «Propuesta válida» o «Devolver al oferente»; tras una devolución, el oferente debe cargar y firmar una versión nueva.
+        </p>
+      </Seccion>
+      <Seccion n={15} id="pdf-unico" icono={FileStack} titulo="PDF único del expediente">
+        <p>
+          El botón «PDF único» del expediente arma un solo archivo para SECOP II con portada, índice y folio en cada página («folio X de N»),
+          con los documentos que la persona puede ver, en el orden del checklist de cada etapa y al final los que no están en el catálogo. Los
+          firmados van con su rótulo de firma; lo que no es PDF ni imagen queda con una página de aviso. La descarga queda en la auditoría.
+        </p>
+      </Seccion>
+    </>
+  );
+
   const grupos = [
     { id: "general", label: "Alcance y roles", contenido: grupoGeneral },
     { id: "expediente", label: "Expediente y documentos", contenido: grupoExpediente },
     { id: "firma", label: "Firma y verificación", contenido: grupoFirma },
     { id: "datos", label: "Contratistas y filtros", contenido: grupoDatos },
     { id: "administracion", label: "Tablero y administración", contenido: grupoAdministracion },
+    { id: "prestacion", label: "Prestación de servicios", contenido: grupoPrestacion },
   ];
 
   return (

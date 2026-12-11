@@ -35,7 +35,8 @@ export type Capacidad =
   | "GECON_CREAR"
   | "GECON_TABLERO"
   | "GECON_CATALOGO"
-  | "GECON_SOLICITUDES";
+  | "GECON_SOLICITUDES"
+  | "NV_CONFIGURAR";
 
 export type EnlaceGuia = { texto: string; href: string; modulo?: ModuloAyuda };
 
@@ -81,7 +82,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["dashboard", "inicio", "pendiente", "mi trabajo", "resumen", "panel"],
     respuesta:
-      "Sus pendientes de todos los módulos están reunidos en el Dashboard, que es la primera pantalla al entrar. Ahí ve lo que tiene por firmar, por responder, visitas, expedientes asignados y contratos con informes por radicar.",
+      "Sus pendientes de todos los módulos están reunidos en el Dashboard, que es la primera pantalla al entrar. Ahí ve lo que tiene por firmar, por responder, visitas y expedientes asignados. Los pendientes de GECON se ven en el Panel de GECON.",
     pasos: [
       "Haga clic en «Dashboard» en el menú lateral (o en el logo del SIC).",
       "Revise la sección «Mi trabajo»: cada tarjeta lleva directo a la pantalla donde se atiende el pendiente.",
@@ -189,9 +190,9 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["firma", "espera", "recordar", "falta", "turno", "atascado", "pendiente"],
     respuesta:
-      "En «Firmas en espera» ve los documentos que usted pidió firmar o ya firmó y que siguen esperando a otra persona, en cualquier módulo. Desde ahí puede enviarle un recordatorio.",
+      "En «Firmas en espera» ve los documentos que usted pidió firmar o ya firmó y que siguen esperando a otra persona en Trámites, SGDEA y Memorandos. Desde ahí puede enviarle un recordatorio. Las firmas de GECON se recuerdan desde los buzones de GECON.",
     pasos: [
-      "Abra «Firmas en espera».",
+      "Abra «Firmas en espera» desde el aviso de la campana o la advertencia de su buzón de firmas.",
       "Busque el documento: le indica a quién le corresponde el turno y desde cuándo.",
       "Pulse «Recordar»: la persona recibe el aviso en la campana y en su buzón (se puede recordar una vez cada 4 horas).",
     ],
@@ -336,8 +337,8 @@ export const GUIAS: Guia[] = [
     pasos: [
       "Entre a Memorandos → «Nuevo memorando».",
       "En «Enviar a» elija una persona (PARA) y su dependencia, o un envío masivo.",
-      "Escriba el asunto y el cuerpo. La vista previa muestra el memorando por página.",
-      "Si alguien proyectó o revisó el texto, indíquelo: ellos firman primero y el memorando se entrega solo con la última firma.",
+      "Escriba el asunto y el cuerpo. La barra del cuerpo tiene negrilla, subrayado, imagen y tabla, y la vista previa muestra el memorando tal como sale en el PDF.",
+      "Si alguien proyectó o revisó el texto, indíquelo (puede poner varias personas en cada uno): ellos firman primero y el memorando se entrega solo con la última firma.",
       "Pulse «Enviar». El número (SIGLA – 000 /año) se asigna automáticamente por oficina.",
     ],
     enlaces: [{ texto: "Nuevo memorando", href: "/memorandos/nuevo" }],
@@ -356,7 +357,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["borrador", "proyectar", "proyecto", "revision", "guardar", "jefe", "nuevo borrador"],
     respuesta:
-      "Si usted no firma memorandos, el botón dice «Nuevo borrador». Usted escribe el memorando, lo guarda y lo envía a revisión; le llega a quien firma memorandos en su oficina, que lo corrige, se lo devuelve con una nota o lo firma y lo envía. Usted queda como «Proyectó».",
+      "Si usted no firma memorandos, el botón dice «Nuevo borrador». Usted escribe el memorando, lo guarda y lo envía a revisión; le llega a quien firma memorandos en su oficina, que lo corrige, se lo devuelve con una nota o lo firma y lo envía. Usted queda como «Proyectó» y sale en el PDF. La oficina es la dependencia de su ficha de usuario; los contratistas también proyectan borradores.",
     pasos: [
       "Entre a Memorandos → «Nuevo borrador».",
       "Llene destinatario, asunto y cuerpo. Puede pulsar «Guardar borrador» las veces que quiera.",
@@ -479,6 +480,48 @@ export const GUIAS: Guia[] = [
       "Si un memorando con firma rechazada no se entregó, quien firmó puede anularlo desde el mismo memorando.",
     ],
     enlaces: [{ texto: "Bandeja de memorandos", href: "/memorandos" }],
+  },
+  {
+    id: "memorando-editor-vista",
+    modulo: "MEMORANDOS",
+    titulo: "Dar formato al memorando y ver cómo queda",
+    preguntas: [
+      "cómo pongo negrilla en el memorando",
+      "insertar una tabla en el memorando",
+      "agregar una imagen al memorando",
+      "ver cómo queda el memorando antes de enviarlo",
+      "vista previa por páginas",
+      "imprimir el memorando en hoja carta",
+    ],
+    claves: ["negrilla", "subrayado", "tabla", "imagen", "formato", "vista previa", "por pagina", "continuo", "imprimir", "carta"],
+    respuesta:
+      "El cuerpo del memorando tiene una barra con negrilla (Ctrl+B), subrayado (Ctrl+U), imagen PNG o JPG de hasta 1 MB y tabla (la primera fila es el encabezado). La vista previa arma el mismo PDF que se envía: elija «Por página» para verlo en hojas carta o «Continuo» para leerlo seguido.",
+    pasos: [
+      "En «Nuevo memorando» o en su borrador, seleccione el texto y use la barra del cuerpo.",
+      "Revise la vista previa con «Por página» o «Continuo».",
+      "Para imprimir un memorando ya enviado, ábralo y pulse «Imprimir».",
+    ],
+    enlaces: [{ texto: "Nuevo memorando", href: "/memorandos/nuevo" }],
+    relacionadas: ["memorando-crear", "memorando-bandejas"],
+  },
+  {
+    id: "memorando-solo-borradores",
+    modulo: "MEMORANDOS",
+    titulo: "Quién puede enviar memorandos",
+    preguntas: [
+      "por qué no puedo enviar memorandos",
+      "no puedo enviar un memorando",
+      "no tengo permiso para enviar memorandos",
+      "solo me deja proyectar",
+      "no me aparece nuevo memorando",
+      "quién puede enviar memorandos",
+      "no me aparece la opción de proyectar",
+    ],
+    claves: ["no puedo enviar", "permiso", "rol", "firmante", "facultad", "ficha"],
+    respuesta:
+      "Envían memorandos la Dirección General, la Secretaría General, los Subdirectores, los Jefes de Oficina, los Coordinadores de Grupo y quien tenga el rol de envío. Los demás, y quien tenga el rol «Memorandos — solo borradores», ven «Nuevo borrador» y lo envían a revisión. Si no le aparece ninguna de las dos opciones, falta la dependencia en su ficha de usuario: pídala al administrador del sistema.",
+    enlaces: [{ texto: "Bandeja de memorandos", href: "/memorandos" }],
+    relacionadas: ["memorando-borrador"],
   },
 
   // ───────────────────────────── Trámites ambientales 2.0 ─────────────────────────────
@@ -822,6 +865,30 @@ export const GUIAS: Guia[] = [
     relacionadas: ["visor-capas-sinca"],
   },
   {
+    id: "tramites-en-estudio",
+    modulo: "TRAMITES",
+    titulo: "Solicitudes en estudio por migrar",
+    preguntas: [
+      "dónde veo los trámites que están en estudio",
+      "en estudio por migrar",
+      "solicitudes de SINCA que siguen vivas",
+      "cuántos trámites hay en gestión",
+      "trámites sin movimiento",
+      "qué trámites faltan por migrar",
+      "buscar una solicitud en estudio",
+    ],
+    claves: ["en estudio", "migrar", "migracion", "gestion", "sin movimiento", "rezago", "actividad", "sinca", "vivos"],
+    respuesta:
+      "«En estudio por migrar» reúne las solicitudes que siguen en estado Estudio en SINCA, solo para consulta. Por defecto muestra las «En gestión» (con movimiento en los últimos 2 años); «Sin movimiento» son las de 2 años o más. La tabla de actividad por tipo de trámite es clicable, y se filtra también por municipio, etapa y año. Se actualiza sola cada día.",
+    pasos: [
+      "Abra Trámites ambientales 2.0 → «En estudio por migrar».",
+      "Escriba arriba el número de solicitud, expediente, radicado de origen, proyecto, representante o cédula/NIT.",
+      "Use las tarjetas de actividad (último año, 1 a 2 años, 2 a 5, 5 a 10, 10 años o más) o la tabla actividad × tipo para filtrar.",
+      "Abra una solicitud para ver sus datos y su última etapa.",
+    ],
+    enlaces: [{ texto: "En estudio por migrar", href: "/tramites-ambientales/en-estudio" }],
+  },
+  {
     id: "visor-capas-sinca",
     modulo: "SINCA",
     titulo: "Capas de SINCA en el visor",
@@ -853,7 +920,8 @@ export const GUIAS: Guia[] = [
       "dónde veo las solicitudes de VITAL",
       "solicitudes nuevas de ventanilla",
       "anexos de VITAL",
-      "no carga la lista de anexos",
+      "por qué dice ingreso al SIC",
+      "fecha de radicación de VITAL",
       "sincronizar VITAL",
       "qué es VITAL",
     ],
@@ -865,7 +933,7 @@ export const GUIAS: Guia[] = [
       "Busque la solicitud o revise «Recientes».",
       "Abra la ficha para ver los datos y los anexos.",
     ],
-    nota: "Si la ficha dice que no se pudo mostrar la lista de anexos, es una falla del servidor de VITAL del Ministerio; vuelva a intentar más tarde.",
+    nota: "Cuando VITAL no entrega la fecha de radicación, la lista, Recientes y el tablero usan la fecha de ingreso al SIC, rotulada «Ingreso al SIC». La descarga CSV trae la columna «Origen de la fecha».",
     enlaces: [
       { texto: "Solicitudes de VITAL", href: "/vital" },
       { texto: "Recientes", href: "/vital/recientes" },
@@ -1090,14 +1158,14 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["informe", "mensual", "periodo", "pila", "supervision", "cumplimiento", "cargar", "contratista", "pago"],
     respuesta:
-      "Los informes de supervisión, de cumplimiento, el acta de recibo de pago parcial y la planilla PILA se cargan por cada mes del contrato. Cada periodo se puede radicar desde el día siguiente a su cierre.",
+      "Los informes de supervisión, de cumplimiento, el acta de recibo de pago parcial y la planilla PILA se cargan por cada mes del contrato. Cada periodo se puede radicar desde el día siguiente a su cierre. En prestación de servicios (CD-CPS) cada mes tiene su propia pantalla, «Informe del mes», donde se prepara y firma la cuenta.",
     pasos: [
       "Abra GECON → «Expedientes contractuales» y entre a su contrato.",
-      "En la etapa Contractual busque el periodo (mes) que corresponde.",
+      "En prestación de servicios, abra «Pago mensual: informe de cada mes» y elija el mes. En los demás contratos, busque el periodo en la etapa Contractual.",
       "Cargue cada documento en su casilla; si requiere firma, el supervisor asigna los firmantes.",
     ],
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
-    relacionadas: ["gecon-firmar"],
+    relacionadas: ["gecon-informe-mes", "gecon-firmar"],
   },
   {
     id: "gecon-etapas",
@@ -1112,13 +1180,15 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["etapa", "precontractual", "contractual", "postcontractual", "aprobar", "retroceder"],
     respuesta:
-      "Un contrato es un solo expediente con tres etapas: Precontractual → Contractual → Postcontractual. Para pasar a Contractual el contratista debe estar vinculado; si faltan documentos obligatorios, el SIC los lista y le deja continuar. Cuando SECOP II reporta el contrato firmado, pasa solo a Contractual.",
+      "Un contrato es un solo expediente con tres etapas: Precontractual → Contractual → Postcontractual. SECOP II no cambia la etapa: Precontractual la cierra el Jefe de Contratación, y solo con el expediente enlazado con SECOP II (si el contrato aún no aparece en los datos abiertos, puede cerrarla escribiendo el motivo). Para pasar a Contractual el contratista debe estar vinculado; si faltan documentos obligatorios, GECON los lista y deja continuar.",
     pasos: [
       "Abra el expediente contractual.",
       "Revise los documentos obligatorios de la etapa actual.",
-      "Pulse aprobar etapa (Administrador o Jefe de Contratación). Retroceder reabre la anterior.",
+      "Pulse aprobar etapa (Administrador o Jefe de Contratación). Retroceder reabre la anterior y, si el expediente estaba cerrado, lo reabre.",
     ],
+    nota: "En prestación de servicios (CD-CPS), Contractual se cierra cuando todos los meses tienen el pago aprobado por el Subdirector y SECOP II los muestra pagados.",
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-secop", "gecon-postcontractual-cdcps"],
   },
   {
     id: "gecon-firmar",
@@ -1138,6 +1208,7 @@ export const GUIAS: Guia[] = [
       "Cada firmante recibe el aviso y firma desde GECON → Firmas → «Buzón de firmas».",
       "Si alguien rechaza, quien cargó el archivo recibe el aviso y reemplaza el documento.",
     ],
+    nota: "Si una firma se demora, use el botón «Recordar» en los buzones de GECON.",
     enlaces: [
       { texto: "Buzón de firmas de GECON", href: "/contratacion/buzon" },
       { texto: "Mis firmas", href: "/contratacion/mis-firmas" },
@@ -1163,7 +1234,7 @@ export const GUIAS: Guia[] = [
       "Pulse «Enlazar con SECOP II» y elija el contrato de la lista.",
       "Si se enlazó uno equivocado, use «Desvincular»: se conservan los documentos, el contratista y los supervisores.",
     ],
-    nota: "Una vez enlazado, el número, el valor, las fechas y el contratista se toman de SECOP II y no se editan en GECON.",
+    nota: "Una vez enlazado, el número de proceso, el valor, las fechas y el contratista se toman de SECOP II y no se editan en GECON. Facturas, pagos, garantías y modificaciones se consultan en el panel «SECOP II» del expediente. En prestación de servicios, mientras falte el enlace después de «Contrato aceptado y aprobado», el expediente, el Panel y el correo diario lo recuerdan.",
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
   },
   {
@@ -1184,11 +1255,13 @@ export const GUIAS: Guia[] = [
     preguntas: ["cuánto se ha pagado de los contratos", "indicadores de contratación", "contratos que terminan pronto", "tablero de contratos"],
     claves: ["tablero", "indicadores", "recursos", "pagado", "ejecucion", "terminan", "panel"],
     respuesta:
-      "El Panel de GECON tiene Pendientes, Expedientes por etapa, Indicadores y Contratos y recursos (valor contratado, pagado y facturado según SECOP II, contratos que terminan en 30 días y pagos rezagados).",
+      "El Panel de GECON tiene Pendientes, Expedientes por etapa, Indicadores, Seguimiento CD-CPS y Contratos y recursos (valor contratado, pagado y facturado según SECOP II, contratos que terminan en 30 días y pagos rezagados). Se filtra por vigencia.",
     enlaces: [
       { texto: "Panel de GECON", href: "/contratacion/panel" },
       { texto: "Contratos y recursos", href: "/contratacion/panel/contratos" },
+      { texto: "Seguimiento CD-CPS", href: "/contratacion/panel/seguimiento" },
     ],
+    relacionadas: ["gecon-seguimiento-cdcps"],
   },
   {
     id: "gecon-archivo",
@@ -1226,38 +1299,401 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["prestacion", "servicios", "solicitud", "rt", "unidad gestora", "talento humano", "banco de proyectos", "servidor designado", "radicar", "devolver"],
     respuesta:
-      "La Unidad Gestora crea la solicitud y carga el RT y el A-BS-FO86 (los firma el jefe) y los documentos del oferente; Talento Humano carga y firma la certificación de personal y Banco de Proyectos su certificación si aplica. Cuando no falta nada se radica, y el Servidor designado la acepta (le da número, código de proceso y profesional líder) o la devuelve con el motivo.",
+      "La Unidad Gestora crea la solicitud y carga el RT (A-BS-FO85) y el A-BS-FO86, que firma el jefe de la dependencia que aprueba, y los documentos del oferente, entre ellos la certificación de la cuenta bancaria. Talento Humano carga y firma la certificación de personal y Banco de Proyectos la suya si es proyecto de inversión; cada uno carga sin esperar a los demás. Cuando no falta nada se radica, y el Servidor designado la acepta (le da número, código de proceso y profesional líder) o la devuelve con el motivo.",
     pasos: [
       "Abra GECON → Expedientes → Prestación de servicios → «Nueva solicitud».",
-      "Cargue el RT, el A-BS-FO86 y los documentos del oferente; espere lo de Talento Humano y Banco de Proyectos.",
-      "Pulse «Radicar» cuando la solicitud esté completa.",
+      "Escriba el documento del oferente y pulse «Buscar»: trae el nombre y el correo si está en GECON o en SECOP II. Revise que el correo sea el personal.",
+      "Cargue el RT en PDF: GECON lee el plazo de «Condiciones del contrato» (si no lo lee, escríbalo a mano). Cargue el A-BS-FO86 y los documentos del oferente.",
+      "Pulse «Radicar» cuando la pantalla ya no diga qué falta. Para radicar se exigen nombre, documento, correo personal y un plazo legible.",
       "El Servidor designado la revisa en «Solicitudes» y la acepta o la devuelve.",
     ],
+    nota: "En el RT y el FO86 cuenta la última versión: si carga una nueva, debe firmarse de nuevo.",
     enlaces: [{ texto: "Solicitudes de prestación de servicios", href: "/contratacion/prestacion-servicios" }],
+    relacionadas: ["gecon-flujo-cdcps"],
+  },
+  {
+    id: "gecon-flujo-cdcps",
+    modulo: "GECON",
+    titulo: "Pasos del contrato de prestación de servicios (A-BS-PR29)",
+    preguntas: [
+      "qué sigue después de aceptar la solicitud",
+      "pasos del contrato de prestación de servicios",
+      "tengo un paso a mi cargo en GECON",
+      "flujo de trabajo del contrato",
+      "quién tiene el contrato ahora",
+      "dónde veo mis tareas del contrato",
+      "completar un paso del flujo",
+    ],
+    claves: ["flujo", "paso", "pasos", "tarea", "a mi cargo", "pr29", "cd-cps", "paa", "cdp", "estudio previo", "invitacion", "idoneidad", "rp", "garantias", "profesional lider", "abogado"],
+    respuesta:
+      "Al aceptar la solicitud arranca el flujo del A-BS-PR29: PAA (Jefe de Contratación), CDP (Presupuesto), análisis del sector, estudio previo e invitación (profesional líder, con revisión del Jefe), propuesta del oferente, verificación por el abogado, idoneidad, número y fecha del contrato (profesional líder), contrato electrónico, RP, garantías y envío a la dependencia. Cada paso le llega a la persona o al rol de GECON que lo tiene.",
+    pasos: [
+      "Abra el expediente y entre a la pestaña «Flujo de trabajo»: ve el paso actual, quién lo tiene y su término.",
+      "Haga lo que pide el paso (cargar el documento, revisar) y pulse la salida que corresponde para completarlo.",
+      "Los pasos a su cargo suman en la insignia del Panel, que se pone roja si alguno está vencido.",
+    ],
+    nota: "«Propuesta enviada» solo la da el oferente desde «Mi propuesta», para que quede la constancia.",
+    enlaces: [
+      { texto: "Seguimiento CD-CPS", href: "/contratacion/panel/seguimiento" },
+      { texto: "Expedientes contractuales", href: "/contratacion/expedientes" },
+    ],
+    relacionadas: ["gecon-seguimiento-cdcps", "gecon-verificar-propuesta", "gecon-cuenta-dominio"],
+  },
+  {
+    id: "gecon-seguimiento-cdcps",
+    modulo: "GECON",
+    titulo: "Seguimiento de los contratos de prestación de servicios",
+    preguntas: [
+      "en qué paso va cada contrato",
+      "seguimiento CD-CPS",
+      "contratos de prestación de servicios atrasados",
+      "semáforo de los contratos",
+      "en qué mes de pago va cada contrato",
+      "cuántos contratos se legalizaron este mes",
+    ],
+    claves: ["seguimiento", "cd-cps", "semaforo", "vencido", "paso", "legalizados", "pago mensual", "carga", "responsable"],
+    respuesta:
+      "«Panel → Seguimiento CD-CPS» muestra dónde va cada contrato de prestación de servicios, quién tiene el paso y desde cuándo, con un semáforo (verde en término, ámbar si vence hoy o el siguiente día hábil, rojo vencido, gris sin término). También las solicitudes, los legalizados del mes, los rechazados por PAA o CDP, los tiempos por paso y, en «Pago mensual», en qué mes va cada contrato.",
+    pasos: [
+      "Abra GECON → Panel → «Seguimiento CD-CPS».",
+      "Use los filtros o haga clic en un contrato para abrir su expediente.",
+    ],
+    nota: "Cada quien ve los contratos que ve en GECON. La carga por responsable la ven el Jefe y el Administrador de Contratación, el Servidor designado y Consulta.",
+    enlaces: [{ texto: "Seguimiento CD-CPS", href: "/contratacion/panel/seguimiento" }],
+  },
+  {
+    id: "gecon-cuenta-dominio",
+    modulo: "GECON",
+    titulo: "Cuenta de dominio para el oferente o contratista",
+    preguntas: [
+      "cómo pido la cuenta de dominio del contratista",
+      "el oferente no tiene usuario",
+      "mesa de ayuda cuenta del contratista",
+      "usuario y contraseña para el contratista",
+      "reactivar la cuenta del contratista",
+    ],
+    claves: ["cuenta", "dominio", "mesa de ayuda", "glpi", "usuario", "contrasena", "oferente", "reactivar", "caso"],
+    respuesta:
+      "El oferente necesita cuenta de dominio para entrar a GECON a cargar y firmar su propuesta. GECON la pide sola a la Mesa de Ayuda cuando el profesional líder completa el paso «Invitación publicada» (si la persona ya tiene cuenta, pide reactivarla con la fecha de fin del contrato). Al mismo tiempo el oferente recibe en su correo personal el aviso de la invitación. La CDMB nunca envía ni pide contraseñas por correo.",
+    pasos: [
+      "Abra el expediente: el profesional líder, el Jefe de Contratación y el Servidor designado ven si la cuenta ya se pidió y el número del caso.",
+      "Si no se pudo pedir, verá el motivo y el botón «Pedir cuenta de dominio a la Mesa de Ayuda» o «Intentar de nuevo».",
+      "Una vez pedida no se repite.",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-propuesta-oferente"],
+  },
+  {
+    id: "gecon-propuesta-oferente",
+    modulo: "GECON",
+    titulo: "Soy oferente: presentar mi propuesta",
+    preguntas: [
+      "cómo cargo mi propuesta",
+      "me llegó una invitación a presentar propuesta",
+      "firmar mi propuesta",
+      "aceptar los documentos del contrato",
+      "mi propuesta fue devuelta",
+      "dónde está mi propuesta",
+      "constancia de la propuesta",
+    ],
+    claves: ["propuesta", "oferente", "invitacion", "carta de presentacion", "aceptar", "constancia", "mi propuesta", "devuelta", "observacion"],
+    respuesta:
+      "Si lo invitaron a presentar propuesta, entre a «Mi propuesta» desde el botón del correo o desde el Panel de GECON. Ahí ve la invitación, carga su propuesta en PDF y la firma, y acepta uno por uno los documentos que la Unidad Gestora cargó a su nombre. Al enviar, GECON genera una constancia en PDF.",
+    pasos: [
+      "Pulse «Cargar mi propuesta (PDF)» y fírmela en el SIC.",
+      "Revise cada documento y pulse «Acepto este documento». Si tiene algo que decir, escriba la observación: le llega a quien lo cargó.",
+      "Pulse «Enviar mi propuesta y mi aceptación».",
+      "Si se la devuelven, cargue y firme una versión nueva antes de enviarla otra vez.",
+    ],
+    nota: "Usted solo ve la invitación y sus propios documentos. El usuario y la contraseña se los entrega la Mesa de Ayuda de TI.",
+    relacionadas: ["gecon-contratista-mis-contratos"],
+  },
+  {
+    id: "gecon-verificar-propuesta",
+    modulo: "GECON",
+    titulo: "Verificar la propuesta del oferente",
+    preguntas: [
+      "cómo reviso la propuesta del oferente",
+      "asignar el abogado de la propuesta",
+      "devolver la propuesta al oferente",
+      "propuesta válida",
+      "el oferente ya envió la propuesta",
+    ],
+    claves: ["propuesta", "abogado", "verificar", "valida", "devolver", "oferente", "servidor designado"],
+    respuesta:
+      "Cuando el oferente envía la propuesta, el Servidor designado recibe el aviso y asigna el abogado de la propuesta, que queda como personal asignado del expediente. El abogado verifica la propuesta en el flujo y elige «Propuesta válida» (sigue a idoneidad) o «Devolver al oferente» (le llega el aviso y debe cargar una versión nueva).",
+    pasos: [
+      "Abra el expediente → pestaña «Flujo de trabajo».",
+      "Servidor designado: complete «Asignar el abogado de la propuesta» eligiendo a la persona.",
+      "Abogado: revise la carta de presentación y la constancia de aceptación, y elija la salida.",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-flujo-cdcps"],
+  },
+  {
+    id: "gecon-informe-mes",
+    modulo: "GECON",
+    titulo: "Informe del mes en prestación de servicios",
+    preguntas: [
+      "cómo hago el informe del mes",
+      "cuenta de cobro del mes",
+      "enviar el informe al supervisor",
+      "el supervisor me devolvió el informe",
+      "marcar revisado el informe",
+      "documento equivalente",
+      "pago mensual del contrato",
+      "cómo radico la cuenta en SECOP",
+    ],
+    claves: ["informe del mes", "pago mensual", "cuenta de cobro", "fo132", "fo116", "fo127", "fo126", "planilla", "documento equivalente", "supervisor", "revisado", "devolver", "secop"],
+    respuesta:
+      "En prestación de servicios GECON prepara y firma; SECOP II radica y paga. Cada mes: el contratista carga y firma su informe de cumplimiento (A-BS-FO132) y la planilla, y lo envía al supervisor. El supervisor firma el FO132, carga y firma su informe (A-BS-FO116) y el control de procesos, y lo marca revisado o lo devuelve. La Unidad Gestora carga el documento equivalente y el acta de recibo y pago parcial (A-BS-FO127), que firman el supervisor, el contratista y el Subdirector.",
+    pasos: [
+      "Abra el contrato → «Pago mensual: informe de cada mes» y elija el mes.",
+      "Haga su parte. La pantalla dice qué falta antes de enviar, marcar revisado o aprobar.",
+      "Con el pago aprobado, descargue en «Para SECOP II» los dos PDF: la cuenta de cobro, que el contratista radica en SECOP II, y la aprobación del pago, que la entidad adjunta allá.",
+    ],
+    nota: "El último mes se paga con el acta de recibo definitivo y pago final (A-BS-FO126). Cada noche GECON consulta SECOP II y anota la cuenta radicada y su pago; nadie lo marca a mano.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-aprobar-pago", "gecon-cuentas-por-pagar"],
+  },
+  {
+    id: "gecon-aprobar-pago",
+    modulo: "GECON",
+    titulo: "Aprobar o rechazar el pago del mes",
+    preguntas: [
+      "cómo apruebo el pago del contratista",
+      "rechazar el pago del mes",
+      "soy subdirector y debo aprobar un pago",
+      "firmar el acta de pago parcial",
+    ],
+    claves: ["aprobar", "pago", "rechazar", "subdirector", "acta", "fo127", "fo126"],
+    respuesta:
+      "El Subdirector firma al final el acta de recibo y pago (A-BS-FO127, o la A-BS-FO126 en el último mes). Con su firma el pago queda aprobado y Tesorería recibe el aviso. Si lo rechaza, escribe el motivo y el informe vuelve al contratista.",
+    pasos: [
+      "Abra el aviso o el Buzón de firmas de GECON, o el informe del mes del contrato.",
+      "Revise el informe y pulse «Aprobar el pago», o «Rechazar con este motivo».",
+    ],
+    enlaces: [{ texto: "Buzón de firmas de GECON", href: "/contratacion/buzon" }],
+    relacionadas: ["gecon-informe-mes"],
+  },
+  {
+    id: "gecon-cuentas-por-pagar",
+    modulo: "GECON",
+    titulo: "Cuentas por pagar (Tesorería)",
+    preguntas: [
+      "qué cuentas debo pagar",
+      "cuentas aprobadas para pago",
+      "soy de tesorería dónde veo las cuentas",
+      "certificación bancaria del contratista",
+      "cuándo sale la cuenta de la lista",
+    ],
+    claves: ["tesoreria", "cuentas por pagar", "pago", "certificacion bancaria", "cuenta bancaria", "pagado", "secop"],
+    respuesta:
+      "Tesorería recibe el aviso de cada cuenta en el momento en que el Subdirector aprueba el pago y la ve en «Panel → Cuentas por pagar», la más antigua primero, con los días desde la aprobación, lo que muestra SECOP II, la certificación bancaria y los dos PDF (cuenta de cobro y aprobación del pago). La cuenta sale de la lista cuando SECOP II la marca «Pagado».",
+    pasos: [
+      "Abra GECON → Panel → «Cuentas por pagar».",
+      "Abra la certificación bancaria y los PDF de cada cuenta.",
+      "Al abrir la bandeja, GECON vuelve a consultar SECOP II los contratos consultados hace más de una hora.",
+    ],
+    enlaces: [{ texto: "Cuentas por pagar", href: "/contratacion/panel/cuentas-por-pagar" }],
+  },
+  {
+    id: "gecon-pdf-unico",
+    modulo: "GECON",
+    titulo: "PDF único del expediente para SECOP II",
+    preguntas: [
+      "cómo descargo todo el expediente en un solo PDF",
+      "unificar el expediente para SECOP",
+      "PDF único",
+      "foliar el expediente",
+      "subir el expediente completo a SECOP",
+    ],
+    claves: ["pdf unico", "unificar", "foliar", "folio", "indice", "portada", "secop", "descargar"],
+    respuesta:
+      "El botón «PDF único», junto a las etapas del expediente, arma un solo PDF con portada, índice y folio en cada página, con los documentos que usted puede ver, en el orden del checklist de cada etapa. Los firmados van con su rótulo de firma. Lo que no es PDF ni imagen queda con una página de aviso.",
+    pasos: [
+      "Abra el expediente contractual.",
+      "Pulse «PDF único» y espere la descarga (se descarga aunque pase de 50 MB).",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-archivo"],
+  },
+  {
+    id: "gecon-postcontractual-cdcps",
+    modulo: "GECON",
+    titulo: "Cierre del contrato de prestación de servicios",
+    preguntas: [
+      "cómo cierro un contrato de prestación de servicios",
+      "pasar a postcontractual",
+      "evaluación del proveedor",
+      "acta de cierre del expediente",
+      "garantías para cerrar el contrato",
+      "contrato con el plazo vencido",
+    ],
+    claves: ["cierre", "cerrar", "postcontractual", "evaluacion", "proveedor", "fo133", "fo134", "garantias", "poliza", "plazo vencido"],
+    respuesta:
+      "El Jefe de Contratación pasa el contrato a Postcontractual cuando todos los meses tienen el pago aprobado y SECOP II los muestra pagados. En Postcontractual la ficha dice qué falta: la evaluación del proveedor (A-BS-FO133), que firman el supervisor y el contratista, y el acta de cierre (A-BS-FO134), que prepara Contratación y firma el Jefe de Contratación. Sin terminación anticipada no se requiere liquidación.",
+    pasos: [
+      "Abra el expediente y revise el recuadro de lo que falta.",
+      "Cargue la evaluación del proveedor y luego el acta de cierre: GECON pide las firmas solo.",
+    ],
+    nota: "Si SECOP II muestra una póliza vigente, la ficha lo avisa para revisarla, pero no impide el cierre. Al día siguiente de vencer el plazo, GECON avisa una vez al supervisor, a la Unidad Gestora y al Jefe de Contratación con lo que falta.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-liquidacion", "gecon-archivo"],
+  },
+  {
+    id: "gecon-roles",
+    modulo: "GECON",
+    titulo: "Roles de GECON",
+    preguntas: [
+      "qué roles hay en GECON",
+      "qué puede hacer la unidad gestora",
+      "qué hace el servidor designado",
+      "por qué no veo un contrato",
+      "tengo dos roles en GECON",
+      "dependencias que aprueban",
+    ],
+    claves: ["rol", "roles", "unidad gestora", "servidor designado", "talento humano", "banco de proyectos", "presupuesto", "tesoreria", "consulta", "jefe de dependencia", "permisos"],
+    respuesta:
+      "GECON tiene roles de Administrador, Jefe y Personal de Contratación, Jefe de dependencia, Supervisor, Contratista, Unidad Gestora, Servidor designado, Talento Humano, Banco de Proyectos, Presupuesto, Tesorería y Consulta. Cada rol ve solo los expedientes de su alcance (su dependencia, los que supervisa, los que le asignan o donde tiene un paso del flujo). Una persona puede tener varios roles.",
+    pasos: [
+      "La tabla completa de lo que puede y no puede cada rol está en la Guía de referencia de GECON.",
+      "Los roles los asigna el administrador del sistema en la ficha del usuario; la persona también necesita el módulo GECON activo.",
+    ],
+    enlaces: [{ texto: "Guía de referencia de GECON", href: "/contratacion/ayuda" }],
   },
 
   // ───────────────────────────── Negocios Verdes ─────────────────────────────
   {
     id: "negocios-verdes",
     modulo: "NEGOCIOS_VERDES",
-    titulo: "Administrar Negocios Verdes",
+    titulo: "Registrar y editar un negocio verde",
     preguntas: [
       "cómo registro un negocio verde",
       "editar un negocio verde",
-      "categorías de negocios verdes",
-      "apariencia del sitio de negocios verdes",
+      "subir fotos de un negocio",
+      "publicar un negocio en el sitio",
+      "agregar productos al negocio",
+      "por qué un negocio no sale en el mapa",
+    ],
+    claves: ["negocios verdes", "negocio", "registrar", "editar", "fotos", "productos", "publicar", "coordenadas", "ficha", "puntaje"],
+    respuesta:
+      "En «Negocios» se crean y editan los negocios: datos, ubicación, fotos, productos, ficha técnica, puntajes, categorías de búsqueda y clasificación oficial. El Buscador del sitio muestra solo los publicados, y el Visor solo los publicados que tienen coordenadas.",
+    pasos: [
+      "Abra el panel de Negocios Verdes → «Negocios» y pulse crear, o abra uno existente.",
+      "Llene la ficha y marque al menos una categoría de búsqueda.",
+      "Escriba las coordenadas para que salga en el Visor (deben caer en los 13 municipios de la jurisdicción).",
+      "Guarde. En el Panel, el indicador «Sin coordenadas» le muestra cuáles faltan por ubicar.",
+    ],
+    enlaces: [{ texto: "Negocios", href: "/negocios-verdes/admin/negocios" }],
+    relacionadas: ["nv-categorias-busqueda", "nv-sitio-publico"],
+  },
+  {
+    id: "nv-categorias-busqueda",
+    modulo: "NEGOCIOS_VERDES",
+    titulo: "Categorías de búsqueda y clasificación oficial",
+    preguntas: [
+      "qué son las categorías de búsqueda",
+      "crear una categoría de búsqueda",
+      "diferencia entre categoría de búsqueda y categoría oficial",
+      "subcategorías y actividades productivas",
+      "un negocio sin categoría",
+    ],
+    claves: ["categoria", "categorias de busqueda", "categorias oficiales", "subcategoria", "actividad productiva", "clasificacion", "pnnv"],
+    respuesta:
+      "Cada negocio tiene dos clasificaciones, ambas editables en su ficha: las categorías de búsqueda, que usa el filtro del Buscador, y la clasificación oficial del Programa Nacional de Negocios Verdes (categorías, subcategorías y actividades productivas), que también filtra el Visor. Todo negocio debe tener al menos una categoría de búsqueda; «Otros negocios verdes» sirve de comodín.",
+    pasos: [
+      "Para editar el catálogo, abra «Categorías de búsqueda» o «Categorías oficiales», «Subcategorías» y «Actividades productivas».",
+      "Para cambiar las de un negocio, ábralo en «Negocios» y edite su ficha.",
+    ],
+    nota: "El catálogo lo editan quienes tienen el perfil de configuración de Negocios Verdes.",
+    enlaces: [
+      { texto: "Categorías de búsqueda", href: "/negocios-verdes/admin/categorias-busqueda" },
+      { texto: "Categorías oficiales", href: "/negocios-verdes/admin/categorias" },
+    ],
+  },
+  {
+    id: "nv-sitio-publico",
+    modulo: "NEGOCIOS_VERDES",
+    titulo: "Buscador y Visor del sitio de Negocios Verdes",
+    preguntas: [
+      "cómo funciona el buscador de negocios verdes",
       "visor de negocios verdes",
       "geovisor de negocios verdes",
+      "filtros del buscador",
+      "ver el sitio público",
+      "insertar el visor en otra página",
     ],
-    claves: ["negocios verdes", "negocio", "categoria", "subcategoria", "apariencia", "visor", "geovisor", "personas"],
+    claves: ["buscador", "visor", "geovisor", "mapa", "filtros", "sitio", "publico", "tarjetas", "incrustar"],
     respuesta:
-      "El panel de Negocios Verdes administra los negocios (datos, fotos, productos y puntajes), las personas, las categorías y subcategorías y la apariencia del sitio público.",
+      "El Buscador muestra el mapa a la izquierda y las tarjetas de los negocios publicados a la derecha, con tres filtros en listas desplegables: Categoría, Municipio y Reconocimiento. Cada lista cuenta según los otros filtros y oculta las opciones sin resultados; los filtros activos se ven arriba y se quitan con la «x». El Visor de Negocios Verdes muestra en el mapa los publicados con coordenadas.",
     pasos: [
-      "Abra Negocios Verdes en el menú lateral.",
-      "Elija la sección: negocios, personas, categorías o apariencia.",
-      "Para un negocio nuevo pulse crear, llene la ficha y guarde.",
+      "Desde el panel, pulse el enlace al sitio público para verlo como la ciudadanía.",
+      "Abra «Buscador» o «Visor» en el menú del sitio.",
     ],
-    enlaces: [{ texto: "Panel de Negocios Verdes", href: "/negocios-verdes/admin" }],
+    enlaces: [
+      { texto: "Sitio de Negocios Verdes", href: "/negocios-verdes" },
+      { texto: "Buscador", href: "/negocios-verdes/buscar" },
+      { texto: "Visor", href: "/negocios-verdes/geovisor" },
+    ],
+  },
+  {
+    id: "nv-noticias",
+    modulo: "NEGOCIOS_VERDES",
+    titulo: "Publicar noticias de Negocios Verdes",
+    preguntas: [
+      "cómo publico una noticia",
+      "noticias de negocios verdes",
+      "editar la información del inicio",
+      "quitar una noticia",
+    ],
+    claves: ["noticia", "noticias", "publicar", "inicio", "programa", "informacion"],
+    respuesta:
+      "Las noticias se administran en el panel, en «Noticias», y salen en el Inicio del sitio y en su página de noticias. La información del programa (qué son los negocios verdes y sus categorías) está en el Inicio del sitio.",
+    pasos: [
+      "Abra el panel → «Noticias».",
+      "Cree la noticia con título, resumen, texto, imagen y enlace opcional, o edite una existente. Para retirarla del sitio, desmárquela como publicada.",
+    ],
+    enlaces: [
+      { texto: "Noticias (panel)", href: "/negocios-verdes/admin/noticias" },
+      { texto: "Noticias en el sitio", href: "/negocios-verdes/noticias" },
+    ],
+  },
+  {
+    id: "nv-personas-importar",
+    modulo: "NEGOCIOS_VERDES",
+    titulo: "Personas, importación y revisión de datos",
+    preguntas: [
+      "registrar una persona de un negocio",
+      "importar negocios desde Excel",
+      "exportar los negocios",
+      "revisar datos con errores",
+      "correos mal escritos en negocios verdes",
+    ],
+    claves: ["personas", "contacto", "importar", "exportar", "csv", "excel", "revision", "datos", "correo"],
+    respuesta:
+      "En «Personas» se registran los contactos y se vinculan a sus negocios. La importación y exportación en CSV revisa el archivo antes de cargarlo (todo o solo las filas válidas), y la revisión de datos señala correos mal escritos y coordenadas fuera de los 13 municipios.",
+    enlaces: [{ texto: "Personas", href: "/negocios-verdes/admin/personas" }],
+  },
+  {
+    id: "nv-apariencia-usuarios",
+    modulo: "NEGOCIOS_VERDES",
+    requiere: "NV_CONFIGURAR",
+    titulo: "Apariencia del sitio y usuarios del panel",
+    preguntas: [
+      "cambiar el banner de negocios verdes",
+      "cambiar el logo del sitio de negocios verdes",
+      "dar acceso al panel de negocios verdes",
+      "auditoría de negocios verdes",
+    ],
+    claves: ["apariencia", "banner", "logo", "usuarios", "acceso", "auditoria", "configuracion"],
+    respuesta:
+      "«Apariencia» cambia los logos y banners del sitio, y «Usuarios» muestra quién administra el panel. El acceso al panel se da con el perfil de Negocios Verdes en la ficha del usuario del SIC. «Auditoría» registra los cambios hechos en el panel.",
+    enlaces: [
+      { texto: "Apariencia", href: "/negocios-verdes/admin/apariencia" },
+      { texto: "Usuarios", href: "/negocios-verdes/admin/usuarios" },
+      { texto: "Auditoría", href: "/negocios-verdes/admin/auditoria" },
+    ],
   },
 
   // ───────────────────────────── Administración ─────────────────────────────
@@ -1536,14 +1972,15 @@ export const GUIAS: Guia[] = [
     preguntas: ["soy contratista dónde veo mi contrato", "mis contratos", "qué documentos me faltan", "cuándo puedo radicar mi informe"],
     claves: ["contratista", "mi contrato", "mis contratos", "faltan", "informe", "avance"],
     respuesta:
-      "Como contratista ve sus contratos desde la etapa Contractual (también los terminados, con el filtro «Terminados»). En el Panel de GECON («Mis contratos») aparece el avance del plazo, los informes por mes y el siguiente paso.",
+      "Como contratista ve sus contratos desde la etapa Contractual (también los terminados, con el filtro «Terminados»). En el Panel de GECON aparece el avance del plazo, los informes por mes y el siguiente paso. El rol Contratista se puede tener junto con otros roles, pero en su propio contrato usted solo actúa como contratista.",
     pasos: [
       "Abra GECON → «Expedientes contractuales».",
-      "Entre a su contrato y busque el mes que va a radicar.",
-      "Cargue sus documentos; marque «Requiere firma» si el supervisor debe asignar firmantes.",
+      "Entre a su contrato. En prestación de servicios, abra «Pago mensual: informe de cada mes» y elija el mes.",
+      "Cargue sus documentos, firme su informe de cumplimiento y envíelo al supervisor.",
     ],
+    nota: "Antes del contrato, como oferente, usted carga y firma su propuesta en «Mi propuesta».",
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
-    relacionadas: ["gecon-documentos-informes"],
+    relacionadas: ["gecon-informe-mes", "gecon-propuesta-oferente"],
   },
   {
     id: "gecon-supervisor",
@@ -1631,13 +2068,13 @@ export const GUIAS: Guia[] = [
 /** Sugerencias iniciales según el módulo donde está la persona. */
 export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
   GENERAL: ["¿Qué tengo pendiente?", "¿Qué son las firmas en espera?", "¿Cómo cambio mi contraseña?", "¿Qué datos puedes buscar?"],
-  MEMORANDOS: ["¿Cómo hago un memorando?", "¿Cómo proyecto un borrador?", "¿Cómo respondo un memorando?", "¿Por qué no se entregó mi memorando?"],
-  TRAMITES: ["¿Cómo radico un trámite?", "¿Cómo programo una visita?", "¿Cómo avanzo un paso?", "¿Cómo uso el visor?"],
+  MEMORANDOS: ["¿Cómo hago un memorando?", "¿Cómo proyecto un borrador?", "¿Cómo inserto una tabla?", "¿Cómo respondo un memorando?", "¿Por qué no se entregó mi memorando?"],
+  TRAMITES: ["¿Cómo radico un trámite?", "¿Cómo programo una visita?", "¿Cómo avanzo un paso?", "¿Cómo uso el visor?", "¿Qué es «En estudio por migrar»?"],
   VITAL: ["¿Cómo convierto una solicitud en trámite?", "¿Dónde veo los anexos?"],
   SINCA: ["¿Cómo busco una solicitud?", "¿Cuál es la última etapa?", "¿Cómo veo SINCA en el mapa?"],
   SGDEA: ["¿Cómo radico una carta que llegó?", "¿Cómo envío un oficio?", "¿Cómo abro un expediente documental?"],
-  GECON: ["¿Cómo creo un contrato?", "¿Cómo subo mi informe mensual?", "¿Cómo asigno firmantes?", "¿Cómo enlazo con SECOP?"],
-  NEGOCIOS_VERDES: ["¿Cómo registro un negocio verde?"],
+  GECON: ["¿Cómo creo un contrato?", "¿Cómo hago el informe del mes?", "¿Cómo cargo mi propuesta?", "¿En qué paso va cada contrato?", "¿Cómo enlazo con SECOP?"],
+  NEGOCIOS_VERDES: ["¿Cómo registro un negocio verde?", "¿Qué son las categorías de búsqueda?", "¿Cómo publico una noticia?"],
   ADMIN: ["¿Cómo creo un usuario?", "¿Cómo oculto un módulo?", "¿Qué preguntan los usuarios?"],
 };
 
