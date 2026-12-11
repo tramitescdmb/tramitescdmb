@@ -54,7 +54,7 @@ import {
 import { esUnidadGestoraDe } from "@/lib/gecon-solicitud";
 import { jefesQueFirmanRt } from "@/lib/gecon-solicitudes";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
-import { permisosEnExpediente, type PermisosUsuario } from "@/lib/permisos";
+import { permisosEnExpediente, puedeEditarSinTrazaDocumentoContrato, type PermisosUsuario } from "@/lib/permisos";
 import { avisarInformeDelMes } from "@/lib/gecon-informe-mes-avisos";
 
 export class ErrorInforme extends Error {
@@ -585,4 +585,35 @@ export async function puedeCambiarDocumentoDelMes(documentoId: string, permisos:
   if (!def || !rolesEnInforme(permisos, e, usuarioId)[def.rol]) return false;
   const informe = await db.informeMensualContrato.findUnique({ where: { expedienteId_periodo: { expedienteId: e.id, periodo: doc.periodoMes } }, select: { estado: true } });
   return !documentoBloqueado(def.codigo, informe?.estado ?? "PENDIENTE");
+}
+
+/** Quién carga cada documento del mes, para el mensaje. */
+const QUIEN_CARGA: Record<RolInforme, string> = {
+  CONTRATISTA: "el contratista",
+  SUPERVISOR: "el supervisor del contrato",
+  UNIDAD_GESTORA: "la Unidad Gestora de la dependencia",
+  SUBDIRECTOR: "el Subdirector",
+};
+
+/**
+ * CD-CPS: cada documento del informe del mes lo carga quien tiene su rol en el informe, como en la pantalla del informe
+ * (el contratista, su informe de cumplimiento y la planilla; el supervisor, su informe y el control de procesos; la Unidad
+ * Gestora, el documento equivalente y el acta). Sin esto, desde la ficha del expediente el contratista podía cargar el
+ * informe de supervisión o el acta de pago y GECON pedía solo sus firmas. El administrador de GECON (edición sin traza)
+ * puede corregir. Devuelve el motivo, o null si la persona puede cargarlo.
+ */
+export async function problemaRolDocumentoDelMes(
+  expedienteId: string,
+  codigo: string | null | undefined,
+  periodoMes: string | null | undefined,
+  permisos: PermisosUsuario,
+  usuarioId: string
+): Promise<string | null> {
+  const def = documentoDelMes(codigo);
+  if (!periodoMes || !def) return null;
+  const e = await db.expedienteContractual.findUnique({ where: { id: expedienteId }, select: SELECT_EXPEDIENTE });
+  if (!e || !aplicaInformeDelMes(e)) return null;
+  if (rolesEnInforme(permisos, e, usuarioId)[def.rol]) return null;
+  if (puedeEditarSinTrazaDocumentoContrato(permisos, e)) return null;
+  return `Este documento del informe del mes lo carga ${QUIEN_CARGA[def.rol]}, desde «Abrir el informe» del mes.`;
 }

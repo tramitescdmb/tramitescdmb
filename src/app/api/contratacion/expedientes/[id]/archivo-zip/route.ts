@@ -6,7 +6,7 @@ import { registrarAccesoDenegadoAccion, registrarAuditoriaDoc, datosPeticion } f
 import { descargarDocumento } from "@/lib/storage";
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA } from "@/lib/contratacion-etiquetas";
 import { formatearFechaHora } from "@/lib/fecha";
-import { nombreEnZip } from "@/lib/contratacion-archivo";
+import { archivoEnZip, nombreEnZip } from "@/lib/contratacion-archivo";
 
 function celdaCsv(v: string): string {
   return /[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
@@ -40,6 +40,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           nombre: true,
           etapa: true,
           storagePath: true,
+          mimeType: true,
           hashSha256: true,
           createdAt: true,
           subidoPor: { select: { nombre: true } },
@@ -64,13 +65,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   for (const etapa of ETAPAS_ORDEN) {
     const carpeta = `${ETAPAS_ORDEN.indexOf(etapa) + 1}. ${ETIQUETA_ETAPA[etapa]}`;
     for (const d of visibles.filter((x) => x.etapa === etapa)) {
-      let ruta = `${carpeta}/${nombreEnZip(d.nombre)}`;
-      for (let n = 2; usados.has(ruta.toLowerCase()); n++) {
-        const punto = d.nombre.lastIndexOf(".");
-        const base = punto > 0 ? d.nombre.slice(0, punto) : d.nombre;
-        const ext = punto > 0 ? d.nombre.slice(punto) : "";
-        ruta = `${carpeta}/${nombreEnZip(`${base} (${n})${ext}`)}`;
-      }
+      let ruta = `${carpeta}/${archivoEnZip(d)}`;
+      for (let n = 2; usados.has(ruta.toLowerCase()); n++) ruta = `${carpeta}/${archivoEnZip(d, n)}`;
       usados.add(ruta.toLowerCase());
       try {
         zip.file(ruta, await descargarDocumento(d.storagePath));

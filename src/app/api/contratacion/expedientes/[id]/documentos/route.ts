@@ -10,7 +10,7 @@ import { datosPeticion } from "@/lib/auditoria-doc";
 import { pedirFirmasDelCierre } from "@/lib/gecon-cierre-expediente-firmas";
 import { MENSAJE_RUTA_AJENA, problemaArchivoSubido, rutaDeExpediente } from "@/lib/storage";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
-import { pedirFirmasDelMes } from "@/lib/gecon-informe-mes-servidor";
+import { pedirFirmasDelMes, problemaRolDocumentoDelMes } from "@/lib/gecon-informe-mes-servidor";
 import { esActaFinalDelMes } from "@/lib/gecon-informe-mes";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -55,6 +55,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!puedeSubirDocumentoContrato(permisos, expediente, actaFinal ? "CONTRACTUAL" : etapa)) {
     return NextResponse.json({ error: "No tiene permiso para subir documentos en esta etapa de este expediente." }, { status: 403 });
   }
+  // CD-CPS: cada documento del informe del mes lo carga quien tiene ese rol en el informe.
+  const problemaRol = await problemaRolDocumentoDelMes(id, requisitoCodigo, body.periodoMes ? String(body.periodoMes) : null, permisos, session.userId);
+  if (problemaRol) return NextResponse.json({ error: problemaRol }, { status: 403 });
 
   const nombre = String(body.nombre || "").trim();
   const storagePath = String(body.storagePath || "").trim();

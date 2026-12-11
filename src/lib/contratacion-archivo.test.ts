@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { construirWhereArchivoContratos, nombreEnZip } from "@/lib/contratacion-archivo";
+import { archivoEnZip, construirWhereArchivoContratos, nombreEnZip } from "@/lib/contratacion-archivo";
 import type { PermisosUsuario } from "@/lib/permisos";
 import type { ModuloAplicativo, RolContratacion } from "@/generated/prisma/client";
 
@@ -38,5 +38,20 @@ describe("archivo de GECON", () => {
   it("limpia nombres de archivo para el ZIP", () => {
     expect(nombreEnZip('Acta: "final"/v2.pdf')).toBe("Acta_ _final_v2.pdf");
     expect(nombreEnZip("   ")).toBe("documento");
+  });
+});
+
+describe("archivoEnZip", () => {
+  it("agrega la extensión del archivo guardado a un documento del catálogo", () => {
+    expect(archivoEnZip({ nombre: "Requerimiento técnico", storagePath: "_subidas/x/1765-rt.pdf" })).toBe("Requerimiento técnico.pdf");
+  });
+  it("no repite la extensión si el nombre ya la trae", () => {
+    expect(archivoEnZip({ nombre: "Constancia.PDF", storagePath: "contratos/2026/a/constancia.pdf" })).toBe("Constancia.pdf");
+  });
+  it("usa el tipo si la ruta no tiene extensión", () => {
+    expect(archivoEnZip({ nombre: "Planilla", storagePath: "x/planilla", mimeType: "application/pdf" })).toBe("Planilla.pdf");
+  });
+  it("numera antes de la extensión y limpia caracteres no válidos", () => {
+    expect(archivoEnZip({ nombre: "Acta: pago/final", storagePath: "x/1-acta.pdf" }, 2)).toBe("Acta_ pago_final (2).pdf");
   });
 });
