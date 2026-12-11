@@ -426,7 +426,7 @@ function CampoCoordenadas({
           </p>
         )}
         {listo && nacional && bogota && (
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 text-[11px] text-stone-600 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 text-[11px] text-stone-600 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <dt className="font-medium text-stone-500">{SISTEMA_COORDENADAS}</dt>
               <dd className="font-medium text-stone-800">
@@ -434,9 +434,15 @@ function CampoCoordenadas({
               </dd>
             </div>
             <div>
-              <dt className="text-stone-400">Geográficas</dt>
+              <dt className="text-stone-400">Geográficas (grados, minutos, segundos)</dt>
               <dd>
                 {aDms(v.lat!, true)} · {aDms(v.lon!, false)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-stone-400">Geográficas (grados decimales)</dt>
+              <dd>
+                {v.lat!.toFixed(6)}, {v.lon!.toFixed(6)}
               </dd>
             </div>
             <div>
@@ -445,7 +451,7 @@ function CampoCoordenadas({
                 N {formatearNumero(bogota.norte, 0)} · E {formatearNumero(bogota.este, 0)}
               </dd>
             </div>
-            {v.precisionM != null && <p className="text-stone-400 sm:col-span-3">Precisión del GPS ±{Math.round(v.precisionM)} m</p>}
+            {v.precisionM != null && <p className="text-stone-400 sm:col-span-2 lg:col-span-4">Precisión del GPS ±{Math.round(v.precisionM)} m</p>}
           </dl>
         )}
         {listo && <MapaEstatico lat={v.lat!} lon={v.lon!} className="max-w-md" />}
