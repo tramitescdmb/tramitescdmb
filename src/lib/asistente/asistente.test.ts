@@ -60,6 +60,20 @@ describe("responde en lenguaje natural", () => {
     ["quién hizo un cambio", "admin-auditoria"],
     ["la firma electrónica es válida legalmente", "firma-electronica-validez"],
     ["qué datos puedes buscar", "buscar-datos-asistente"],
+    ["cómo hago el informe del mes", "gecon-informe-mes"],
+    ["cómo cargo mi propuesta", "gecon-propuesta-oferente"],
+    ["en qué paso va cada contrato", "gecon-seguimiento-cdcps"],
+    ["qué cuentas debo pagar", "gecon-cuentas-por-pagar"],
+    ["cómo apruebo el pago del contratista", "gecon-aprobar-pago"],
+    ["cómo descargo todo el expediente en un solo PDF", "gecon-pdf-unico"],
+    ["evaluación del proveedor", "gecon-postcontractual-cdcps"],
+    ["cómo pido la cuenta de dominio del contratista", "gecon-cuenta-dominio"],
+    ["asignar el abogado de la propuesta", "gecon-verificar-propuesta"],
+    ["cómo pongo negrilla en el memorando", "memorando-editor-vista"],
+    ["no tengo permiso para enviar memorandos", "memorando-solo-borradores"],
+    ["dónde veo los trámites que están en estudio", "tramites-en-estudio"],
+    ["qué son las categorías de búsqueda", "nv-categorias-busqueda"],
+    ["cómo publico una noticia", "nv-noticias"],
   ];
   // Cada pregunta se hace desde el módulo de la guía esperada (las generales, desde el inicio).
   it.each(casos)("«%s» → %s", (pregunta, esperada) => {
@@ -179,6 +193,8 @@ describe("base de guías", () => {
     expect(moduloDeRuta("/contratacion/expedientes/1")).toBe("GECON");
     expect(moduloDeRuta("/expedientes")).toBe("TRAMITES");
     expect(moduloDeRuta("/tramites-ambientales")).toBe("TRAMITES");
+    expect(moduloDeRuta("/tramites-ambientales/en-estudio")).toBe("TRAMITES");
+    expect(moduloDeRuta("/negocios-verdes/admin/noticias")).toBe("NEGOCIOS_VERDES");
     expect(moduloDeRuta("/")).toBe("GENERAL");
   });
 });
