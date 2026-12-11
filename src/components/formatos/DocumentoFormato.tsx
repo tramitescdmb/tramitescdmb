@@ -289,7 +289,7 @@ function BloqueComplejo({
       <table className="w-full border-collapse">
         <tbody>
           <tr>
-            <td className={etiquetaCls} rowSpan={campo.conCota ? 5 : 4}>
+            <td className={etiquetaCls} rowSpan={campo.conCota ? 6 : 5}>
               {campo.etiqueta}
             </td>
             <td className={`${celda} bg-stone-50 text-center text-[10px] font-bold uppercase`} colSpan={2}>
@@ -314,6 +314,16 @@ function BloqueComplejo({
             <td className={`${celda} text-center`}>
               <span className="text-[10px] font-bold">LONGITUD </span>
               {listo ? aDms(c.lon!, false) : ""}
+            </td>
+          </tr>
+          <tr>
+            <td className={`${celda} text-center`}>
+              <span className="text-[10px] font-bold">LATITUD (decimal) </span>
+              {listo ? c.lat!.toFixed(6) : ""}
+            </td>
+            <td className={`${celda} text-center`}>
+              <span className="text-[10px] font-bold">LONGITUD (decimal) </span>
+              {listo ? c.lon!.toFixed(6) : ""}
             </td>
           </tr>
           <tr>
