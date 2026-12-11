@@ -131,6 +131,7 @@ function etiquetaDe(clave: string): string {
 const vacio = (v: unknown) => v === null || v === undefined || v === "" || /^(no definido|sin descripcion)$/i.test(String(v));
 
 function valor(v: unknown, formato: Formato = "texto"): string {
+  if (v === null || v === undefined || v === "") return "—";
   if (formato === "pesos") {
     const n = Number(v);
     return Number.isFinite(n) ? `$ ${Math.round(n).toLocaleString("es-CO")}` : String(v);
