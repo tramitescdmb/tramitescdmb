@@ -158,7 +158,7 @@ export const EVENTOS_AVISO = {
   INFORME_MES_PAGADO: {
     categoria: "EXPEDIENTES",
     modulos: ["GECON"],
-    evento: "SECOP II marca pagada la cuenta de cobro del mes (GECON lo ve al sincronizar con SECOP II, cada noche)",
+    evento: "La cuenta de cobro del mes queda pagada: SECOP II la marca pagada (GECON lo ve al sincronizar, cada noche) o Tesorería la marca en GECON si el contrato no está enlazado",
     destinatarios: "Contratista y supervisor del contrato",
     plataforma: "Informe del mes · Historial del expediente",
   },

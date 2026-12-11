@@ -566,6 +566,14 @@ export function veCuentasPorPagar(permisos: PermisosUsuario): boolean {
   return tieneRolContratacion(permisos, "TESORERIA");
 }
 
+/**
+ * Tesorería marca pagada a mano la cuenta de un mes cuando el contrato no está enlazado con SECOP II y GECON no puede ver
+ * el pago (decisión del usuario del 11-dic-2026). Solo quien tiene el rol Tesorería.
+ */
+export function puedeMarcarCuentaPagada(permisos: PermisosUsuario): boolean {
+  return tieneRolContratacion(permisos, "TESORERIA") && veCuentasPorPagar(permisos);
+}
+
 /** Roles por tarea (Talento Humano, Banco de Programas y Proyectos, Presupuesto): ven donde tienen o tuvieron una tarea. */
 export function veContratosPorTarea(permisos: PermisosUsuario): boolean {
   if (geconPorPerfil(permisos)) return geconPermite(permisos, "gecon.tareas", "LEER");

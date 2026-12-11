@@ -389,14 +389,14 @@ export const PLANTILLAS = {
     ],
   },
   INFORME_MES_PAGADO: {
-    nombre: "Pago del mes confirmado en SECOP II",
-    descripcion: "SECOP II marca pagada la cuenta de cobro del mes; GECON lo ve al sincronizar con SECOP II y le avisa al contratista y al supervisor.",
+    nombre: "Pago del mes confirmado",
+    descripcion: "SECOP II marca pagada la cuenta de cobro del mes (GECON lo ve al sincronizar con SECOP II) o, si el contrato no está enlazado con SECOP II, Tesorería la marca pagada en GECON; avisa al contratista y al supervisor.",
     grupo: "EXPEDIENTES",
     eventos: ["INFORME_MES_PAGADO"],
     asunto: "Pago del mes confirmado · [CODIGO_PROCESO] · [MES]",
-    titulo: "SECOP II muestra pagada la cuenta del mes",
+    titulo: "La cuenta del mes quedó pagada",
     cuerpo:
-      P("SECOP II marca pagada la cuenta de cobro n.º <strong>[NUMERO_CUENTA]</strong> del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong>.") +
+      P("La cuenta de cobro n.º <strong>[NUMERO_CUENTA]</strong> del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong> quedó pagada: la muestra pagada SECOP II o, si el contrato no está enlazado con SECOP II, la marcó Tesorería.") +
       P("GECON lo dejó anotado en el informe del mes. No hay que hacer nada más con ese mes."),
     boton: "Abrir el informe",
     variables: [
@@ -415,7 +415,7 @@ export const PLANTILLAS = {
     titulo: "Hay una cuenta aprobada para pago",
     cuerpo:
       P("El Subdirector aprobó el pago del <strong>[MES]</strong> de <strong>[CONTRATISTA]</strong> en el contrato <strong>[CODIGO_PROCESO]</strong> (cuenta de cobro n.º <strong>[NUMERO_CUENTA]</strong>).") +
-      P("En GECON → Cuentas por pagar están la cuenta de cobro, el acta del mes y la certificación bancaria del contratista. La cuenta sale de la bandeja cuando SECOP II la marca pagada."),
+      P("En GECON → Cuentas por pagar están la cuenta de cobro, el acta del mes y la certificación bancaria del contratista. La cuenta sale de la bandeja cuando SECOP II la marca pagada o, si el contrato no está enlazado con SECOP II, cuando Tesorería la marca pagada allí."),
     boton: "Abrir cuentas por pagar",
     variables: [
       { clave: "CONTRATISTA", descripcion: "Nombre del contratista", ejemplo: "Laura Rincón Gómez", obligatoria: true },

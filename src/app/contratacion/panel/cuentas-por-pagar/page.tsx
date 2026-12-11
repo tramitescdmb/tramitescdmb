@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Banknote, Download, Landmark } from "lucide-react";
-import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, veCuentasPorPagar } from "@/lib/permisos";
+import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, puedeMarcarCuentaPagada, veCuentasPorPagar } from "@/lib/permisos";
+import { MarcarPagadaBoton } from "@/components/gecon/InformeDelMesAcciones";
 import { formatearFecha, formatearFechaHora } from "@/lib/fecha";
 import { cuentasPorPagar } from "@/lib/gecon-tesoreria";
 import { AccesoRestringido } from "@/components/AccesoRestringido";
@@ -11,7 +12,8 @@ export const metadata = { title: "Cuentas por pagar · GECON" };
 
 /**
  * Tesorería (pago mensual del CD-CPS): las cuentas que el Subdirector aprobó y que SECOP II aún no muestra pagadas, con
- * lo necesario para girar. La cuenta sale sola cuando SECOP II la marca «Pagado».
+ * lo necesario para girar. La cuenta sale sola cuando SECOP II la marca «Pagado»; si el contrato no está enlazado con SECOP II,
+ * Tesorería la marca pagada con la referencia del pago (decisión del 11-dic-2026).
  */
 export default async function CuentasPorPagarPage() {
   const session = await getSession();
@@ -23,13 +25,14 @@ export default async function CuentasPorPagarPage() {
   }
   const filas = await cuentasPorPagar(permisos, true);
   const radicadas = filas.filter((f) => f.secop).length;
+  const marcaPagadas = puedeMarcarCuentaPagada(permisos);
 
   return (
     <section className="space-y-4">
       <CabeceraTablero
         antetitulo="Tesorería · pago mensual de prestación de servicios"
         titulo="Cuentas por pagar"
-        descripcion="Cuentas que el Subdirector aprobó en GECON. Cada una sale de aquí cuando SECOP II la marca «Pagado»."
+        descripcion="Cuentas que el Subdirector aprobó en GECON. Cada una sale de aquí cuando SECOP II la marca «Pagado»; si el contrato no está enlazado con SECOP II, Tesorería la marca pagada con la referencia del pago."
       />
       <TarjetaTablero
         icon={Banknote}
@@ -93,6 +96,11 @@ export default async function CuentasPorPagarPage() {
                           <span className="text-stone-500">Aún no aparece radicada</span>
                         ) : (
                           <span className="text-amber-700">Contrato sin enlace con SECOP II</span>
+                        )}
+                        {!f.enlazadoSecop && marcaPagadas && (
+                          <span className="mt-1.5 block">
+                            <MarcarPagadaBoton expedienteId={f.expedienteId} periodo={f.clave} numeroCuenta={f.numeroCuenta} />
+                          </span>
                         )}
                         {f.consultadoSecopEn && <span className="block text-stone-400">consultado {formatearFechaHora(f.consultadoSecopEn)}</span>}
                       </td>

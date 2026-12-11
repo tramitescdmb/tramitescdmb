@@ -7,13 +7,15 @@ import {
   enviarInforme,
   ErrorInforme,
   guardarPlanilla,
+  marcarPagadaPorTesoreria,
   rechazarInforme,
   revisarInforme,
 } from "@/lib/gecon-informe-mes-servidor";
 
 // GECON · Informe del mes (CD-CPS): la planilla y el envío del contratista; la devolución o la revisión del supervisor; la
 // aprobación (respaldo: normalmente queda aprobado con su firma del acta) o el rechazo del pago por el Subdirector; la
-// consulta de SECOP II al momento (cuenta radicada y pago).
+// consulta de SECOP II al momento (cuenta radicada y pago); y Tesorería marca pagada la cuenta de un contrato sin enlace
+// con SECOP II.
 // Cada acción verifica en el servidor quién es la persona en el contrato y el estado del informe.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string; periodo: string }> }) {
   const { id, periodo } = await params;
@@ -42,6 +44,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         break;
       case "RECHAZAR":
         await rechazarInforme(id, periodo, texto(body.motivo), permisos, session.userId);
+        break;
+      case "PAGADA":
+        await marcarPagadaPorTesoreria(id, periodo, texto(body.referencia), permisos, session.userId);
         break;
       case "SECOP":
         await consultarSecopDelMes(id, periodo, permisos, session.userId);
