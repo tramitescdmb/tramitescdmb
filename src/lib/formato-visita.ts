@@ -266,6 +266,20 @@ export function numeroDesdeTexto(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Sistema en que se leen todas las coordenadas planas de los formatos de visita. */
+export const SISTEMA_COORDENADAS = "Coordenadas IGAC (Origen Nacional)";
+
+/** Columna «Norte», «Este», «X» o «Y» de una tabla cuyo título no dice ya el sistema de referencia. */
+export function esColumnaPlana(c: Pick<ColumnaTabla, "titulo">): boolean {
+  const t = sinTildes(c.titulo).trim();
+  return (/^(norte|este)\b/.test(t) || /^[xy]$/.test(t)) && !/(igac|origen|magna|ctm|bogota)/.test(t);
+}
+
+/** Leyenda que acompaña a una tabla con columnas Norte/Este (vacía si no las tiene). */
+export function leyendaCoordenadasTabla(columnas: Pick<ColumnaTabla, "titulo">[] | undefined): string | null {
+  return (columnas ?? []).some(esColumnaPlana) ? SISTEMA_COORDENADAS : null;
+}
+
 export function formatearNumero(n: number | null | undefined, decimales = 2): string {
   if (n == null || !Number.isFinite(n)) return "";
   return n.toLocaleString("es-CO", { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
