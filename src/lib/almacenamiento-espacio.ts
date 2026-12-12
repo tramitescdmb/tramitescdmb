@@ -187,15 +187,27 @@ export function debeMedirse(v: { activo: boolean; medirCarpeta: boolean; usoCarp
 export async function asegurarVolumenesIniciales() {
   if ((await db.volumenAlmacenamiento.count()) > 0) return;
   const docs = almacenLocal();
-  // El NAS es compartido con otros sistemas: se vigila la carpeta montada de la plataforma frente a la capacidad
-  // asignada (ALMACEN_CUOTA_GB, 3 TB por omisión; se corrige en pantalla), no el volumen completo.
+  // El NAS es compartido con otros sistemas: se mide lo que ocupa la carpeta montada de la plataforma. No se inventa
+  // una capacidad: el límite real es el espacio libre del disco compartido, salvo que se asigne una en pantalla
+  // (o en ALMACEN_CUOTA_GB).
   const montaje = docs ? await puntoDeMontaje(docs).catch(() => docs) : null;
-  const cuotaGb = Number(process.env.ALMACEN_CUOTA_GB ?? "3072") || 3072;
+  const cuotaGb = Number(process.env.ALMACEN_CUOTA_GB ?? "") || 0;
   await db.volumenAlmacenamiento.createMany({
     data: [
       { nombre: "Servidor (disco del sistema)", ruta: "/", discoAparte: false, orden: 1 },
       ...(montaje
-        ? [{ nombre: "NAS (carpeta de la plataforma)", ruta: montaje, discoAparte: true, cuotaBytes: BigInt(Math.round(cuotaGb * GB)), medirCarpeta: true, orden: 2 }]
+        ? [
+            {
+              nombre: "NAS (carpeta de la plataforma)",
+              ruta: montaje,
+              discoAparte: true,
+              cuotaBytes: cuotaGb > 0 ? BigInt(Math.round(cuotaGb * GB)) : null,
+              medirCarpeta: true,
+              umbralAvisoPct: cuotaGb > 0 ? 80 : 92,
+              umbralCriticoPct: cuotaGb > 0 ? 90 : 97,
+              orden: 2,
+            },
+          ]
         : []),
     ],
   });

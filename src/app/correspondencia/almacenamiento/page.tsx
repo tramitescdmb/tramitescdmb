@@ -91,8 +91,15 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
                       compartido completo tiene {formatoBytes(l.libresBytes)} libres de {formatoBytes(l.totalBytes)}, que incluyen a otros sistemas.
                     </p>
                   )}
-                  {c.base === "disco" && v.medirCarpeta && v.usoCarpetaBytes != null && (
-                    <p className="mt-2 text-xs text-stone-500">La carpeta ocupa {formatoBytes(Number(v.usoCarpetaBytes))}{v.usoCarpetaEn ? ` (medido ${formatearFechaHora(v.usoCarpetaEn)})` : ""}.</p>
+                  {c.base === "disco" && v.medirCarpeta && (
+                    <p className="mt-2 rounded-md bg-stone-50 px-2 py-1.5 text-sm text-stone-800">
+                      Ocupado por la plataforma:{" "}
+                      <strong className="tabular-nums">{v.usoCarpetaBytes != null ? formatoBytes(Number(v.usoCarpetaBytes)) : "por medir"}</strong>
+                      {v.usoCarpetaEn ? <span className="text-xs text-stone-500"> · medido {formatearFechaHora(v.usoCarpetaEn)}</span> : null}
+                      <span className="block text-xs text-stone-500">
+                        Las cifras de arriba son del disco completo, compartido con otros sistemas: lo libre es lo que de verdad queda para escribir.
+                      </span>
+                    </p>
                   )}
                   {v.discoAparte && l.mismoDiscoQueServidor === true && (
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-red-700">
