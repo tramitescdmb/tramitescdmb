@@ -1,12 +1,13 @@
 generator client {
   provider        = "prisma-client"
   output          = "../src/generated/prisma"
-  previewFeatures = ["relationJoins"]
+  previewFeatures = ["relationJoins", "postgresqlExtensions"]
 }
 
 // La conexión (DATABASE_URL / DIRECT_URL) se configura en prisma.config.ts desde Prisma 7.
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [pg_trgm]
 }
 
 model ConfiguracionSitio {
@@ -1759,6 +1760,15 @@ model Comunicacion {
   @@index([expedienteDocumentalId])
   @@index([fechaVencimiento])
   @@index([actaEliminacionId])
+
+  // Búsqueda por texto rápida con cualquier volumen (pg_trgm y GIN de las palabras clave)
+  @@index([palabrasClave], type: Gin, map: "Comunicacion_palabrasClave_gin")
+  @@index([radicado(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_radicado_trgm")
+  @@index([asunto(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_asunto_trgm")
+  @@index([terceroNombre(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_terceroNombre_trgm")
+  @@index([terceroIdentificacion(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_terceroIdentificacion_trgm")
+  @@index([contenido(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_contenido_trgm")
+  @@index([respuestaTexto(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_respuestaTexto_trgm")
 }
 
 model ActaEliminacion {
@@ -1795,6 +1805,10 @@ model ComunicacionDocumento {
 
   @@index([comunicacionId])
   @@index([hashSha256])
+
+  // Búsqueda por texto rápida con cualquier volumen (pg_trgm)
+  @@index([nombre(ops: raw("gin_trgm_ops"))], type: Gin, map: "ComunicacionDocumento_nombre_trgm")
+  @@index([contenidoTexto(ops: raw("gin_trgm_ops"))], type: Gin, map: "ComunicacionDocumento_contenidoTexto_trgm")
 }
 
 model Distribucion {
@@ -2039,6 +2053,10 @@ model ExpedienteDocumental {
   @@index([serieId])
   @@index([estado])
   @@index([origen])
+
+  // Búsqueda por texto rápida con cualquier volumen (pg_trgm)
+  @@index([numero(ops: raw("gin_trgm_ops"))], type: Gin, map: "ExpedienteDocumental_numero_trgm")
+  @@index([asunto(ops: raw("gin_trgm_ops"))], type: Gin, map: "ExpedienteDocumental_asunto_trgm")
 }
 
 model PrestamoExpediente {
@@ -2092,6 +2110,10 @@ model DocumentoArchivo {
 
   @@index([expedienteDocumentalId])
   @@index([hashSha256])
+
+  // Búsqueda por texto rápida con cualquier volumen (pg_trgm)
+  @@index([nombre(ops: raw("gin_trgm_ops"))], type: Gin, map: "DocumentoArchivo_nombre_trgm")
+  @@index([contenidoTexto(ops: raw("gin_trgm_ops"))], type: Gin, map: "DocumentoArchivo_contenidoTexto_trgm")
 }
 
 model AuditoriaDoc {
