@@ -944,8 +944,8 @@ export function GeovisorTramites({
     }
     // Se abre en una pestaña nueva con el botón «Imprimir / Guardar como PDF»; si el navegador
     // bloquea la ventana, se descarga el archivo.
-    if (abrirInformeHtml(contenido, nombreArchivo("informe_tramites", "html")) === "descargado") {
-      mostrarMensaje("El navegador bloqueó la ventana: se descargó el informe. Ábralo e imprima o guarde como PDF.");
+    if (abrirInformeHtml(contenido, nombreArchivo("reporte_tramites", "html")) === "descargado") {
+      mostrarMensaje("El navegador bloqueó la ventana: se descargó el reporte. Ábralo e imprima o guarde como PDF.");
     }
   }
 
@@ -1956,7 +1956,7 @@ function PanelMedir({
                   className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-stone-200 px-2 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50"
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden />
-                  Informe (PDF)
+                  Reporte (PDF)
                 </button>
               </div>
             </>
@@ -2072,7 +2072,7 @@ function PanelMedir({
             className="flex items-center gap-1.5 rounded-md border border-stone-200 px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50 disabled:opacity-40"
           >
             <FileText className="h-3.5 w-3.5" aria-hidden />
-            Informe (PDF)
+            Reporte (PDF)
           </button>
         </div>
       </div>
