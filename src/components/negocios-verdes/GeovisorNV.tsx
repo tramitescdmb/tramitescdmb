@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, CircleHelp, Crosshair, Download, Layers, LayersIcon, Link2, MapPin, Minus, Plus, Ruler, Search, SlidersHorizontal, Undo2, X, Trash2, ScanSearch } from "lucide-react";
+import { Camera, CircleHelp, Crosshair, Download, Layers, LayersIcon, Link2, MapPin, Minus, Plus, Ruler, Search, SlidersHorizontal, Undo2, X, Trash2, ScanSearch, FileText } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
-import { escribirVistaMapa, filtrarPuntos, leerVistaMapa, puntosCsv, puntosGeoJSON, type FiltroMapaNV, type PuntoMapaNV } from "@/lib/negocios-verdes-mapa";
+import { escribirVistaMapa, filtrarPuntos, htmlInformeNV, leerVistaMapa, puntosCsv, puntosGeoJSON, type FiltroMapaNV, type PuntoMapaNV } from "@/lib/negocios-verdes-mapa";
 import { MUNICIPIOS_NV, normalizarTexto } from "@/lib/negocios-verdes";
+import { abrirInformeHtml } from "@/lib/abrir-informe";
 import { areaPoligonoM2, distanciaM, formatoArea, formatoDistancia, puntoEnPoligono } from "@/lib/negocios-verdes-medir";
 import { htmlAvisoNV, htmlGrupoNV } from "@/components/negocios-verdes/sitio/MapaResultadosNV";
 
@@ -387,6 +388,23 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
     descargar("zona-negocios-verdes.geojson", JSON.stringify(fc), "application/geo+json");
   };
 
+  // Informe imprimible (Imprimir / Guardar como PDF): de la zona medida o de lo que se ve ahora.
+  const informe = (deZona: boolean) => {
+    const origen = base || window.location.origin;
+    const filtros = [
+      filtro.q && `búsqueda «${filtro.q}»`,
+      filtro.municipio && `municipio ${filtro.municipio}`,
+      filtro.categoria && `categoría ${categorias.find((c) => c.slug === filtro.categoria)?.nombre ?? filtro.categoria}`,
+      filtro.tipo && `${tipos.find((t) => t.slug === filtro.tipo)?.nombre ?? filtro.tipo}`,
+      filtro.reconocimiento && `reconocimiento ${filtro.reconocimiento}`,
+    ].filter((f): f is string => Boolean(f));
+    const html = deZona
+      ? htmlInformeNV({ titulo: "Negocios verdes en la zona seleccionada", puntos: enZona, base: origen, zona: vertices, areaM2: areaPoligonoM2(vertices), perimetroM: perimetro, filtros })
+      : htmlInformeNV({ titulo: "Negocios verdes — vista actual", puntos: visibles, base: origen, filtros });
+    const nombre = deZona ? "informe-zona-negocios-verdes.html" : "informe-negocios-verdes.html";
+    if (abrirInformeHtml(html, nombre) === "descargado") avisar("El navegador bloqueó la ventana: se descargó el informe. Ábralo e imprima o guarde como PDF.");
+  };
+
   const pestanaBtn = (t: Pestana, Icono: typeof Ruler, texto: string) => (
     <button key={t} type="button" onClick={() => setPestana(t)} aria-pressed={pestana === t} className={`flex flex-1 items-center justify-center gap-1.5 border-nv-texto2/60 px-2 py-1.5 text-[13px] first:rounded-l-full last:rounded-r-full [&:not(:first-child)]:border-l ${pestana === t ? "bg-nv-claro" : "bg-white hover:bg-stone-50"}`}>
       <Icono className="h-4 w-4" aria-hidden /> {texto}
@@ -639,9 +657,14 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                             ))}
                           </ul>
                         )}
-                        <button type="button" onClick={zonaGeoJSON} className={`${accion} mt-2`}>
-                          <Download className="h-3.5 w-3.5" aria-hidden /> Descargar zona (GeoJSON)
-                        </button>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button type="button" onClick={zonaGeoJSON} className={accion}>
+                            <Download className="h-3.5 w-3.5" aria-hidden /> Descargar zona (GeoJSON)
+                          </button>
+                          <button type="button" onClick={() => informe(true)} className={accion}>
+                            <FileText className="h-3.5 w-3.5" aria-hidden /> Informe (PDF)
+                          </button>
+                        </div>
                       </>
                     )}
                   </>
@@ -654,6 +677,9 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                   </button>
                   <button type="button" onClick={() => descargar("negocios-verdes.csv", puntosCsv(visibles, (base || window.location.origin)), "text/csv;charset=utf-8")} className={accion}>
                     <Download className="h-3.5 w-3.5" aria-hidden /> CSV
+                  </button>
+                  <button type="button" disabled={!visibles.length} onClick={() => informe(false)} className={accion}>
+                    <FileText className="h-3.5 w-3.5" aria-hidden /> Informe (PDF)
                   </button>
                 </div>
                 <p className="mt-2 text-[11px] text-nv-texto2">Respeta los filtros activos (municipio, categoría, reconocimiento y búsqueda).</p>
@@ -714,7 +740,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
               ["Moverse por el mapa", ["Arrastre para desplazarse; use la rueda del mouse o los botones + / − para acercar y alejar.", "El botón de diana («Mi ubicación») centra el mapa donde usted está (el navegador pedirá permiso).", "El botón de cámara descarga una imagen PNG del mapa."]],
               ["Pestaña «Filtrar»", ["Escriba el nombre de un negocio para saltar a él. Si escribe un lugar («Girón», «Vetas») aparece la opción de buscarlo como lugar en el mapa.", "Filtre por municipio, categoría y reconocimiento. Arriba, un mini gráfico muestra cómo se reparten los negocios de la vista.", "«Ver todo» quita los filtros. «Copiar enlace de esta vista» da un enlace que abre el visor con los mismos filtros."]],
               ["Pestaña «Capas»", ["Encienda o apague los negocios, los límites municipales y las capas de contexto. Estas vienen de la entidad externa que las produce, señalada entre paréntesis: áreas protegidas (RUNAP), páramos (MADS), veredas (DANE), hidrografía y subzonas (IDEAM), áreas de aves (Humboldt) y bosque seco (MADS).", "La leyenda al final explica cada color."]],
-              ["Pestaña «Medir»", ["Marque «Medir / seleccionar una zona» y toque el mapa para poner puntos. Elija entre medir una distancia (línea) o una zona (polígono).", "Con 2 puntos ve la distancia. Con 3 o más se cierra la zona y ve el perímetro, el área y los negocios verdes de adentro, que puede descargar en GeoJSON."]],
+              ["Pestaña «Medir»", ["Marque «Medir / seleccionar una zona» y toque el mapa para poner puntos. Elija entre medir una distancia (línea) o una zona (polígono).", "Con 2 puntos ve la distancia. Con 3 o más se cierra la zona y ve el perímetro, el área y los negocios verdes de adentro, que puede descargar en GeoJSON o en un informe para imprimir o guardar como PDF."]],
             ].map(([t, ps]) => (
               <div key={t as string} className="mb-3">
                 <h3 className="text-sm font-semibold text-nv-oscuro">{t as string}</h3>

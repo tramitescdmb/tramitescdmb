@@ -876,9 +876,9 @@ export const GUIAS: Guia[] = [
       "descargar el mapa",
       "páramos y áreas protegidas",
     ],
-    claves: ["visor", "mapa", "capa", "medir", "distancia", "paramo", "areas protegidas", "veredas", "subzonas", "reporte"],
+    claves: ["visor", "mapa", "capa", "medir", "distancia", "paramo", "areas protegidas", "veredas", "subzonas", "reporte", "informe", "pdf"],
     respuesta:
-      "El Visor de trámites muestra los expedientes en el mapa con las capas de la jurisdicción: municipios, veredas, subzonas hidrográficas, hidrografía, áreas protegidas, páramos, bosque seco y AICA. Puede filtrar por trámite y estado, medir distancias, buscar expedientes cercanos a un punto y descargar la imagen y el reporte.",
+      "El Visor de trámites muestra los expedientes en el mapa con las capas de la jurisdicción: municipios, veredas, subzonas hidrográficas, hidrografía, áreas protegidas, páramos, bosque seco y AICA. Puede filtrar por trámite y estado, medir distancias, buscar expedientes cercanos a un punto y descargar la imagen y el informe con el botón «Informe (PDF)», que abre una página lista para imprimir o guardar como PDF.",
     pasos: [
       "Abra Trámites ambientales 2.0 → «Visor de trámites».",
       "En el panel de capas active las que necesite (las de SINCA y VITAL salen si tiene esos módulos).",
