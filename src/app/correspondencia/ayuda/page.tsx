@@ -742,6 +742,14 @@ export default async function CorrespondenciaAyudaPage() {
             hash y la huella SHA‑256 de cada firma.
           </li>
           <li>
+            <strong>Cuentas de correo gestionadas</strong>: conecte un buzón escribiendo su dirección; el sistema crea las carpetas de radicación y la pantalla
+            muestra el buzón dibujado y si la revisión automática está funcionando. Ver «Captura de correo electrónico».
+          </li>
+          <li>
+            <strong>Matriz de cumplimiento MoReq</strong> y <strong>Manual de demostración</strong>: la matriz lista los requisitos con su estado y la evidencia de cada
+            uno, y el manual recorre las funciones del sistema con ejemplos. Ambos se consultan e imprimen desde Administración.
+          </li>
+          <li>
             <strong>Intercambio XML</strong> (MoReq 3.27): además de la TRD, se exportan con esquema propio
             el organigrama de dependencias, el vocabulario controlado, el índice electrónico de cada
             expediente y la bitácora de auditoría.

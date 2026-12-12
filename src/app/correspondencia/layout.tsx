@@ -19,6 +19,7 @@ const RUTAS_ADMINISTRACION = [
   "/correspondencia/admin",
   "/correspondencia/matriz-moreq",
   "/correspondencia/manual-demostracion",
+  "/correspondencia/ayuda",
   "/correspondencia/bitacora",
   "/correspondencia/copias-seguridad",
   "/correspondencia/indicadores-servicio",

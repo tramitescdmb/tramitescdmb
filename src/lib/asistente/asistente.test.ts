@@ -223,6 +223,8 @@ describe("archivo físico, correo y copias en el SGDEA", () => {
     ["como creo un armario con estantes y cajas", "archivo-fisico-armar"],
     ["imprimir el rotulo de la caja", "archivo-fisico-rotulo"],
     ["como radico un correo electronico", "sgdea-captura-correo"],
+    ["como conecto un buzon de correo para radicar", "sgdea-buzon-correo"],
+    ["donde esta la matriz moreq", "sgdea-matriz-manual"],
     ["donde veo las copias de seguridad", "sgdea-copias-indicadores"],
   ];
   it.each(casos)("«%s» → %s", (pregunta, id) => {

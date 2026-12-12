@@ -1048,7 +1048,7 @@ export const GUIAS: Guia[] = [
     respuesta:
       "La correspondencia que llega se radica en el SGDEA con «Radicar recibida». Se registra el remitente, el asunto y el documento escaneado, y luego se reparte a la dependencia.",
     pasos: [
-      "Abra SGDEA CDMB → Correspondencia → «Radicar recibida».",
+      "Abra SGDEA → Correspondencia → «Radicar recibida».",
       "Busque o cree el tercero remitente, escriba el asunto y cargue el documento.",
       "Radique: el número de radicado y el rótulo se generan solos.",
       "Desde «Distribución y reparto» asigne la dependencia responsable.",
@@ -1075,7 +1075,7 @@ export const GUIAS: Guia[] = [
     respuesta:
       "Las comunicaciones que salen de la entidad se radican con «Radicar enviada»: destinatario, asunto, documento y firmas. Para responder una recibida, hágalo desde el mismo radicado para que queden enlazados.",
     pasos: [
-      "Abra SGDEA CDMB → Correspondencia → «Radicar enviada» (o abra el radicado recibido y responda desde ahí).",
+      "Abra SGDEA → Correspondencia → «Radicar enviada» (o abra el radicado recibido y responda desde ahí).",
       "Llene el destinatario y el asunto, y cargue o elabore el documento con una plantilla.",
       "Asigne firmantes y radique.",
     ],
@@ -1096,7 +1096,7 @@ export const GUIAS: Guia[] = [
     respuesta:
       "En SGDEA → Expedientes y archivo se abren y consultan los expedientes documentales, clasificados por serie y subserie de la TRD. El fondo histórico se consulta en la misma sección.",
     pasos: [
-      "Abra SGDEA CDMB → Expedientes y archivo → «Abrir expediente».",
+      "Abra SGDEA → Expedientes y archivo → «Abrir expediente».",
       "Elija la dependencia, la serie y la subserie de la TRD, y escriba el nombre.",
       "Guarde y agregue los documentos al expediente.",
     ],
@@ -1113,7 +1113,7 @@ export const GUIAS: Guia[] = [
     claves: ["firma", "buzon", "sgdea", "correspondencia", "oficio"],
     respuesta: "Las firmas de comunicaciones del SGDEA llegan a su propio buzón dentro del módulo.",
     pasos: [
-      "Abra SGDEA CDMB → Firmas → «Buzón de firmas».",
+      "Abra SGDEA → Firmas → «Buzón de firmas».",
       "Abra el documento, revíselo y firme o rechace con el motivo.",
     ],
     enlaces: [{ texto: "Buzón de firmas del SGDEA", href: "/correspondencia/buzon" }],
@@ -2121,6 +2121,51 @@ export const GUIAS: Guia[] = [
     ],
     nota: "El mismo mensaje no se radica dos veces.",
     enlaces: [{ texto: "Captura de correo", href: "/correspondencia/captura-correo" }],
+  },
+  {
+    id: "sgdea-buzon-correo",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Conectar un buzón de correo para radicar",
+    preguntas: [
+      "cómo conecto un buzón de correo",
+      "cuentas de correo gestionadas",
+      "la revisión automática de correo no funciona",
+      "crear la carpeta radicar recibidos",
+      "agregar una cuenta de correo para radicar",
+      "ventanilla de correo",
+    ],
+    claves: ["buzon", "cuenta", "correo", "conectar", "preparar", "carpeta", "revision", "automatica", "gestionada", "permiso"],
+    respuesta:
+      "En Administración → «Cuentas de correo gestionadas» se escribe la dirección del buzón y se pulsa «Conectar y preparar buzón»: el sistema comprueba el acceso y crea en el correo las carpetas «Radicar recibidos» (y «Radicar enviados») con su subcarpeta «Radicados». La pantalla dibuja el buzón y tres indicadores muestran si el correo institucional está conectado, si la revisión automática funciona y cuántos buzones están activos.",
+    pasos: [
+      "Abra Administración → «Cuentas de correo gestionadas».",
+      "Escriba la dirección del buzón, elija si se radica lo recibido, lo enviado o ambos, y pulse «Conectar y preparar buzón».",
+      "Si aparece el aviso del permiso «Mail.ReadWrite», pida a quien administra Microsoft 365 que lo conceda a la aplicación de correo y pulse «Preparar buzón» otra vez.",
+      "Para probar, deje un correo en «Radicar recibidos» y pulse «Revisar ahora».",
+    ],
+    nota: "La revisión corre sola cada 10 minutos. Si el indicador dice que pasaron más de 30 minutos desde la última, avise a soporte técnico.",
+    enlaces: [{ texto: "Cuentas de correo gestionadas", href: "/correspondencia/cuentas-correo" }],
+  },
+  {
+    id: "sgdea-matriz-manual",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Matriz de cumplimiento y manual de demostración",
+    preguntas: [
+      "dónde está la matriz moreq",
+      "cumplimiento de requisitos del sgdea",
+      "manual de demostración del sgdea",
+      "cómo demuestro el sistema",
+      "ver la evidencia de un requisito",
+    ],
+    claves: ["matriz", "moreq", "cumplimiento", "requisito", "manual", "demostracion", "evidencia", "porcentaje"],
+    respuesta:
+      "En Administración → «Matriz de cumplimiento MoReq» se ven los requisitos con su estado y la evidencia de cada uno, y en «Manual de demostración» se recorren las funciones con ejemplos y los pasos para mostrarlas.",
+    enlaces: [
+      { texto: "Matriz de cumplimiento MoReq", href: "/correspondencia/matriz-moreq" },
+      { texto: "Manual de demostración", href: "/correspondencia/manual-demostracion" },
+    ],
   },
   {
     id: "sgdea-copias-indicadores",

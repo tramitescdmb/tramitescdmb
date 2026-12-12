@@ -12,8 +12,8 @@
       "Al enviar, el sistema asigna el consecutivo, registra la fecha y hora, y calcula la fecha límite de ley en días hábiles con el calendario laboral de la entidad.",
       "La consulta de estado en `/pqrsd` → «Consultar estado» requiere el número de radicado y la identificación del peticionario."
     ],
-    "ejemplo": "En «Consultar estado» se introduce `ENT-R-2026-000002` y `1098765432`. El sistema muestra el estado «Radicada», la fecha de radicación y la fecha de vencimiento.\n\nEn el SGDEA, el detalle del mismo radicado muestra el consecutivo `ENT-R-2026-000002`, la fecha y hora inalterables y la fecha límite calculada.",
-    "detalle": "El radicado es un consecutivo atómico: dos solicitudes que entran en el mismo segundo no comparten número y la serie no presenta huecos. El formato `SIGLA-{R|E|I}-año-######` indica si la comunicación es recibida, enviada o interna; en este manual `ENT` representa la sigla de la entidad.\n\nLa fecha de vencimiento no se digita: resulta de la tabla de términos por tipo de PQRSD y del calendario laboral, contando solo días hábiles y descontando festivos y días compensados.",
+    "ejemplo": "En «Consultar estado» se introduce `ENTIDAD-R-2026-000002` y `1098765432`. El sistema muestra el estado «Radicada», la fecha de radicación y la fecha de vencimiento.\n\nEn el SGDEA, el detalle del mismo radicado muestra el consecutivo `ENTIDAD-R-2026-000002`, la fecha y hora inalterables y la fecha límite calculada.",
+    "detalle": "El radicado es un consecutivo atómico: dos solicitudes que entran en el mismo segundo no comparten número y la serie no presenta huecos. El formato `ENTIDAD-{R|E|I}-año-######` indica si la comunicación es recibida, enviada o interna; en este manual `ENTIDAD` representa el nombre o la sigla de la entidad, que se parametriza.\n\nLa fecha de vencimiento no se digita: resulta de la tabla de términos por tipo de PQRSD y del calendario laboral, contando solo días hábiles y descontando festivos y días compensados.",
     "fundamento": "Acuerdo 060 de 2001 AGN (ventanilla única, consecutivo) · Ley 1755 de 2015 y artículo 14 CPACA (términos) · artículo 38 de la Ley 190 de 1995 y Ley 1474 de 2011 (radicación anónima)."
   },
   {
@@ -29,7 +29,7 @@
       "Al escanear el QR —o abrir `/verificar/<radicado>`— la página pública confirma que el radicado existe y muestra el tipo, la fecha, el estado y el número de folios, sin revelar el contenido.",
       "En un adjunto en PDF, el botón «Con rótulo» descarga una copia con el rótulo —y, si el documento está firmado, el sello de firma— estampados en la primera página. El archivo original no se modifica."
     ],
-    "ejemplo": "Para `ENT-R-2026-000002`, la página `/verificar/ENT-R-2026-000002` responde: «Radicado válido — Recibida — 2026, 1 folio». No aparece el asunto ni ningún dato del peticionario.",
+    "ejemplo": "Para `ENTIDAD-R-2026-000002`, la página `/verificar/ENTIDAD-R-2026-000002` responde: «Radicado válido — Recibida — 2026, 1 folio». No aparece el asunto ni ningún dato del peticionario.",
     "detalle": "El código de barras es automático: no se imprime ni se pega por separado. Para el documento físico se imprime el rótulo; para el documento electrónico, el mismo código se estampa sobre el PDF.\n\nLa página de verificación es pública de forma deliberada: aporta transparencia al ciudadano sin exponer información reservada. Confirma existencia y estado, nada más.",
     "fundamento": "Acuerdo 060 de 2001 AGN (rótulo de radicación) · Ley 1712 de 2014 (la verificación no revela contenido) · Ley 594 de 2000 (el original se conserva tal como se recibió)."
   },
@@ -46,7 +46,7 @@
       "Un reparto posterior reemplaza al anterior, salvo que se marque la casilla «sumar», en cuyo caso se añade a los ya asignados.",
       "Todos los repartos, activos e históricos, quedan registrados en la propia tarjeta."
     ],
-    "ejemplo": "La ventanilla reparte `ENT-R-2026-000002` a la Subdirección Jurídica, funcionaria asignada, con término interno de 8 días e instrucción «Proyectar respuesta con copia del acto administrativo». El radicado pasa a «Asignada».",
+    "ejemplo": "La ventanilla reparte `ENTIDAD-R-2026-000002` a la Subdirección Jurídica, funcionaria asignada, con término interno de 8 días e instrucción «Proyectar respuesta con copia del acto administrativo». El radicado pasa a «Asignada».",
     "detalle": "El reparto está centralizado en la ventanilla: ni el jefe de dependencia ni el funcionario reparten. El control de qué entra y hacia dónde va permanece en un único punto.\n\nLa ventanilla ve toda la información y todos los metadatos del radicado. Lo único que no ve es el espacio para redactar la respuesta, que corresponde al funcionario asignado.",
     "fundamento": "MoReq 7.6 y 7.8 (asignación y accesos por proceso). El reparto y las acciones archivísticas están restringidos por rol."
   },
@@ -63,7 +63,7 @@
       "La ventanilla vuelve a repartir el trámite.",
       "Si faltan **3 días hábiles o menos** para el vencimiento, el sistema bloquea la devolución y muestra el aviso correspondiente."
     ],
-    "ejemplo": "La funcionaria asignada a `ENT-R-2026-000002` devuelve el trámite con el motivo «El predio no pertenece a la jurisdicción de esta dependencia». El radicado regresa a «En reparto». Si en lugar de 8 días quedaran 2 días hábiles, el sistema no permitiría la devolución.",
+    "ejemplo": "La funcionaria asignada a `ENTIDAD-R-2026-000002` devuelve el trámite con el motivo «El predio no pertenece a la jurisdicción de esta dependencia». El radicado regresa a «En reparto». Si en lugar de 8 días quedaran 2 días hábiles, el sistema no permitiría la devolución.",
     "detalle": "La devolución no puede convertirse en una forma de eludir un trámite. Cerca del plazo, quien lo tiene asignado debe atenderlo o escalarlo, no reasignarlo. El sistema hace cumplir esta regla; no depende de la voluntad de cada usuario.\n\nToda devolución queda en la bitácora con el usuario, la fecha, la hora y el motivo.",
     "fundamento": "Se apoya en el mismo cálculo de días hábiles de la Ley 1755 de 2015. Es una regla de servicio que el sistema no permite omitir; queda consignada en la pestaña «Reglas y decisiones» del manual de referencia."
   },
@@ -81,7 +81,7 @@
       "Se guarda la respuesta. Puede reabrirse y editarse mientras no se haya radicado como oficio de salida.",
       "En «Firmas de la respuesta» el funcionario firma y solicita las firmas que correspondan (**Proyectó**, **Revisó**, **Firma principal**). El orden de firma lo fija el cargo de cada firmante; quien está después solo firma cuando el anterior ya lo hizo."
     ],
-    "ejemplo": "La funcionaria asignada a `ENT-R-2026-000002` carga la plantilla «Respuesta a solicitud de copia», que genera el asunto «Respuesta a su solicitud radicada ENT-R-2026-000002». Redacta el texto, adjunta el oficio en PDF y guarda. Luego firma como «Proyectó» y solicita la firma principal a su jefe; cuando este firma, la respuesta queda lista para radicar.",
+    "ejemplo": "La funcionaria asignada a `ENTIDAD-R-2026-000002` carga la plantilla «Respuesta a solicitud de copia», que genera el asunto «Respuesta a su solicitud radicada ENTIDAD-R-2026-000002». Redacta el texto, adjunta el oficio en PDF y guarda. Luego firma como «Proyectó» y solicita la firma principal a su jefe; cuando este firma, la respuesta queda lista para radicar.",
     "detalle": "El sistema separa las funciones: quien conoce el trámite redacta la respuesta y la firma con su jefe; gestión documental la radica con su consecutivo y la despacha, sin firmarla. Un número de radicado no depende de quien escribió el texto, y una firma no depende de quien radica.\n\nLa respuesta solo puede radicarse cuando tiene la firma principal y ninguna firma pendiente.",
     "fundamento": "MoReq 3.22 (modificación de un registro temporal antes de completarlo) · 3.30 y 3.31 (plantillas y formularios)."
   },
@@ -94,12 +94,12 @@
     "resumen": "Gestión documental radica como comunicación enviada la respuesta ya firmada. La firma electrónica tiene plena validez jurídica en Colombia y se verifica sin iniciar sesión.",
     "pasos": [
       "Con la firma principal completa y ninguna firma pendiente, aparece «Radicar como oficio de salida». El formulario de la enviada se abre precargado con los datos de la recibida y de la respuesta.",
-      "Al radicar, el sistema asigna el consecutivo `ENT-E-2026-######` y la recibida pasa al estado «Respondida». Quien radica no firma: el oficio conserva las firmas de la respuesta.",
+      "Al radicar, el sistema asigna el consecutivo `ENTIDAD-E-2026-######` y la recibida pasa al estado «Respondida». Quien radica no firma: el oficio conserva las firmas de la respuesta.",
       "El botón «Con rótulo» descarga el PDF con el rótulo de radicación y el bloque de firmas: nombre, identificación, cargo, dependencia, fecha y hora y huella SHA-256 de cada firmante. Cada página lleva el **código seguro de verificación** y al final se agrega una diligencia con los datos del documento.",
       "Cualquier persona comprueba la firma en `/validar-firma` con el código seguro de verificación, o escaneando el QR del documento, sin iniciar sesión. El resultado muestra los firmantes y las huellas, nunca datos personales como el correo o la dirección IP.",
       "El **estampado cronológico** es, por defecto, la bitácora encadenada por hash. Si se configura una autoridad de sello de tiempo RFC-3161, cada firma incorpora además un token verificable por un tercero."
     ],
-    "ejemplo": "La respuesta a `ENT-R-2026-000002` ya tiene la firma principal. La ventanilla de salida la radica: el sistema asigna `ENT-E-2026-000014` y marca la recibida como «Respondida». En el PDF con rótulo aparecen las firmas «Proyectó» y «Firma principal», y al pie de cada página el código seguro de verificación con el que se valida en `/validar-firma`.",
+    "ejemplo": "La respuesta a `ENTIDAD-R-2026-000002` ya tiene la firma principal. La ventanilla de salida la radica: el sistema asigna `ENTIDAD-E-2026-000014` y marca la recibida como «Respondida». En el PDF con rótulo aparecen las firmas «Proyectó» y «Firma principal», y al pie de cada página el código seguro de verificación con el que se valida en `/validar-firma`.",
     "detalle": "La firma electrónica identifica al firmante, fija el momento y vincula el contenido mediante una huella SHA-256. Tiene la misma validez que la firma manuscrita para la gestión documental. La firma digital con certificado de una entidad de certificación acreditada es distinta —requiere contrato— y el sistema ya dispone del punto de integración para cuando la entidad la contrate.\n\nUn mismo documento puede llevar varias firmas con distinta calidad (Proyectó, Revisó, Firma principal), cada una con su huella y su sello de tiempo.",
     "fundamento": "Ley 527 de 1999, artículo 7 (firma electrónica) · Decreto 1074 de 2015 · Decreto 333 de 2014 (firma digital con entidad de certificación) · MoReq 1.37, 3.17 y 3.18."
   },
@@ -116,7 +116,7 @@
       "Al confirmar, el ciclo de la PQRSD queda cerrado. En la bandeja aparece el vínculo entrada ↔ salida con el indicador de «despachada».",
       "El Panel muestra el aviso «N oficios de salida radicados y firmados sin despachar», y la bandeja incorpora el filtro «Despacho»."
     ],
-    "ejemplo": "La ventanilla despacha `ENT-E-2026-000014` por correo electrónico a la dirección del peticionario, con fecha de hoy, y marca el archivado en expediente. El estado del trámite pasa a «Cerrada — despachada». En la bandeja, `ENT-R-2026-000002` y `ENT-E-2026-000014` aparecen enlazados.",
+    "ejemplo": "La ventanilla despacha `ENTIDAD-E-2026-000014` por correo electrónico a la dirección del peticionario, con fecha de hoy, y marca el archivado en expediente. El estado del trámite pasa a «Cerrada — despachada». En la bandeja, `ENTIDAD-R-2026-000002` y `ENTIDAD-E-2026-000014` aparecen enlazados.",
     "detalle": "El paso de despacho distingue «radicado y firmado» de «efectivamente enviado al peticionario». Es una responsabilidad demasiado relevante para depender de que alguien lo recuerde: por eso existe un paso explícito, con su aviso, y es el que cierra el ciclo.\n\nAl despachar, la comunicación recibida y su respuesta quedan archivadas juntas en un expediente de la subserie: el trámite completo pasa a ser una unidad documental.",
     "fundamento": "MoReq 7.19 (tiempos límite con notificación) · Acuerdo 001 de 2024 AGN, artículo 4.3.2 (el expediente es la unidad de la actuación administrativa)."
   },
@@ -134,7 +134,7 @@
       "El botón «PDF consolidado» genera un único documento con portada, índice y cada archivo foliado: primero las respuestas con su rótulo y firma, después las solicitudes con sus adjuntos.",
       "Al **cerrar el expediente** (rol de archivo), el sistema firma el índice con su hash. La reapertura exige motivo: al reabrir se descarta el hash firmado, y al volver a cerrar se firma uno nuevo. En un expediente cerrado, el sistema recalcula el hash y advierte si algún documento cambió después del cierre."
     ],
-    "ejemplo": "El expediente de `ENT-R-2026-000002` contiene tres archivos: la solicitud del ciudadano (folios 1–1), el oficio de respuesta firmado (folios 2–3) y la copia del acto administrativo (folios 4–9). El índice muestra los tres con sus huellas. Al cerrarlo, el índice se firma; su hash queda como referencia de integridad.",
+    "ejemplo": "El expediente de `ENTIDAD-R-2026-000002` contiene tres archivos: la solicitud del ciudadano (folios 1–1), el oficio de respuesta firmado (folios 2–3) y la copia del acto administrativo (folios 4–9). El índice muestra los tres con sus huellas. Al cerrarlo, el índice se firma; su hash queda como referencia de integridad.",
     "detalle": "Cada archivo se conserva por separado, con su hash, su tipo documental y su lugar en el índice, de modo que uno puede versionarse o corregirse sin afectar a los demás. El «PDF consolidado» es una vista compuesta al vuelo para impresión o entrega; no reemplaza a los originales.\n\nMientras el expediente está abierto se admiten correcciones. Al cerrarlo se firma el índice y queda inmutable. Si un documento se alterara por fuera del sistema, el recálculo del hash lo evidencia.\n\nLos expedientes que además tienen una parte en papel —o que existen solo en papel— se gestionan con su caja y su lugar en el menú «Archivo físico» (apartado 19).",
     "fundamento": "Acuerdo 001 de 2024 AGN, artículos 4.3.2.1 a 4.3.2.6 (expediente electrónico, índice, firma del índice) · Acuerdo 042 de 2002 AGN (FUID) · MoReq 1.19, 1.25, 1.26 y 1.51."
   },
@@ -154,7 +154,7 @@
       "Al cerrar el expediente o anular la comunicación, el flujo en curso termina y queda en la bitácora con el paso en que estaba.",
       "**Uso e indicadores** muestra, por paso, las veces que se ejecutó, el tiempo promedio y máximo en días hábiles y cuántas veces superó el término, además de las aplicaciones en curso."
     ],
-    "ejemplo": "El flujo «Gestión de PQRSD con visto bueno» tiene los pasos Proyección de la respuesta → Visto bueno → Radicación de la respuesta → Cierre del trámite. Aplicado a `ENT-R-2026-000002`, el flujograma marca «Proyección de la respuesta» como paso actual, con la dependencia destinataria como responsable y el término de ocho días hábiles en verde.",
+    "ejemplo": "El flujo «Gestión de PQRSD con visto bueno» tiene los pasos Proyección de la respuesta → Visto bueno → Radicación de la respuesta → Cierre del trámite. Aplicado a `ENTIDAD-R-2026-000002`, el flujograma marca «Proyección de la respuesta» como paso actual, con la dependencia destinataria como responsable y el término de ocho días hábiles en verde.",
     "detalle": "El comité de archivo puede modelar sus procedimientos —pasos, responsables, términos y reglas de asignación— sin solicitudes a sistemas. El término de ley de una PQRSD permanece fijo en código de forma deliberada, para que no pueda editarse y derivar en un incumplimiento normativo. Los módulos funcionales de la plataforma (trámites, contratación) usan el mismo motor con flujos propios, administrados por separado.",
     "fundamento": "MoReq capítulo 7 (flujos de trabajo electrónicos) · 7.2, 7.4, 7.5, 7.9, 7.12, 7.13 y 7.17."
   },
@@ -171,7 +171,7 @@
       "Al clasificar un radicado se usa el **buscador de subserie**, que acepta código o nombre de la serie, de la subserie o de la dependencia. Una serie sin subserie no se admite.",
       "En «Campos de metadato» se crea un campo adicional (texto, número, fecha, lista o sí/no) que a partir de entonces aparece en el detalle de las comunicaciones de esa serie."
     ],
-    "ejemplo": "Para `ENT-R-2026-000002` se busca «petición» en el clasificador y se selecciona la subserie «Derechos de petición» de la serie «PQRSD». Al guardar, el sistema toma de esa subserie el tiempo de retención en gestión y en archivo central y la disposición final.",
+    "ejemplo": "Para `ENTIDAD-R-2026-000002` se busca «petición» en el clasificador y se selecciona la subserie «Derechos de petición» de la serie «PQRSD». Al guardar, el sistema toma de esa subserie el tiempo de retención en gestión y en archivo central y la disposición final.",
     "detalle": "La clasificación gobierna todo el ciclo de vida: de la subserie proceden los tiempos de retención y la disposición final. Por ello el sistema exige clasificación completa: o se asigna serie y subserie, o la comunicación queda sin clasificar y aparece en un aviso para corregir. No admite una clasificación parcial.",
     "fundamento": "Ley 594 de 2000 y Acuerdo 004 de 2019 AGN (TRD) · MoReq 1.1 a 1.9, 1.34 y 1.42 · capítulo 5 (metadatos) · 1.17 (vocabulario controlado)."
   },
@@ -188,7 +188,7 @@
       "Una disposición por **lote** agrupa en **una sola acta** los expedientes que exigen eliminación o selección; los de conservación permanente solo se marcan. Ningún registro se borra de la base de datos.",
       "El sistema distingue **aplazar** una disposición vencida (por ejemplo, por un proceso judicial en curso) de **suspender** un término de ley (artículo 17 CPACA)."
     ],
-    "ejemplo": "La subserie «Derechos de petición» tiene retención de 2 años en gestión y 8 en archivo central, con disposición final de selección. El expediente de `ENT-R-2026-000002`, cerrado en 2026, entra al panel de disposición en 2036. Cuando llegue, se seleccionará una muestra y el resto se eliminará mediante acta.",
+    "ejemplo": "La subserie «Derechos de petición» tiene retención de 2 años en gestión y 8 en archivo central, con disposición final de selección. El expediente de `ENTIDAD-R-2026-000002`, cerrado en 2026, entra al panel de disposición en 2036. Cuando llegue, se seleccionará una muestra y el resto se eliminará mediante acta.",
     "detalle": "Ninguna eliminación es automática: siempre media una confirmación humana y un acta. Aunque el original físico se destruya, el registro de que existió y bajo qué autorización se dispuso permanece en el sistema.",
     "fundamento": "Acuerdo 004 de 2019 AGN (transferencias y disposición) · Ley 594 de 2000 · MoReq capítulo 2."
   },
@@ -204,7 +204,7 @@
       "Cada fila incorpora el **hash SHA-256 de la fila anterior**: alterar o borrar una rompe la cadena y queda en evidencia.",
       "El sistema registra también las lecturas y las exportaciones. La bitácora se exporta a CSV y XML, y dispone de vista de impresión."
     ],
-    "ejemplo": "La bitácora de `ENT-R-2026-000002` muestra, en orden: «Radicada» por el sistema público; tres «Consulta de estado» desde distintas IP; «Repartida» por la ventanilla; «Respuesta guardada» por la funcionaria; «Radicada como ENT-E-2026-000014 y firmada»; «Despachada por correo electrónico»; «Archivada en expediente». Cada línea encadena el hash de la anterior.",
+    "ejemplo": "La bitácora de `ENTIDAD-R-2026-000002` muestra, en orden: «Radicada» por el sistema público; tres «Consulta de estado» desde distintas IP; «Repartida» por la ventanilla; «Respuesta guardada» por la funcionaria; «Radicada como ENTIDAD-E-2026-000014 y firmada»; «Despachada por correo electrónico»; «Archivada en expediente». Cada línea encadena el hash de la anterior.",
     "detalle": "No existe ninguna opción para desactivar la bitácora, y no puede editarse ni depurarse. Ni siquiera al limpiar datos de prueba se elimina una fila: es una cadena, y su ruptura es detectable. Un usuario que ya figura en la bitácora se desactiva, no se elimina.",
     "fundamento": "MoReq 6.6 a 6.11, 6.19 y 6.27 (pistas de auditoría inalterables) · Ley 594 de 2000."
   },
@@ -220,7 +220,7 @@
       "Los avisos del Panel muestran: recibidas **sin repartir** y cuántas fueron devueltas, oficios **sin despachar**, comunicaciones **sin clasificación TRD**, flujos con el paso vencido y fallas críticas del sistema en las últimas 24 horas.",
       "En «Reportes»: volumen, tendencia mensual por tipo, distribución por dependencia y **tiempo promedio de respuesta**, general y por dependencia, para identificar los cuellos de botella."
     ],
-    "ejemplo": "Con la sesión de la funcionaria asignada, «Pendientes» muestra `ENT-R-2026-000002` con «vence en 8 días hábiles». Tras el despacho, el trámite sale de su lista. En Reportes, la respuesta cuenta para el tiempo promedio de la Subdirección Jurídica.",
+    "ejemplo": "Con la sesión de la funcionaria asignada, «Pendientes» muestra `ENTIDAD-R-2026-000002` con «vence en 8 días hábiles». Tras el despacho, el trámite sale de su lista. En Reportes, la respuesta cuenta para el tiempo promedio de la Subdirección Jurídica.",
     "detalle": "Los avisos llegan donde la persona que debe actuar los verá: en la campana y el Panel de la aplicación y, para los eventos que lo ameritan —vencimientos próximos, fallas críticas, cuentas bloqueadas, contraseñas por vencer, disposiciones por cumplirse—, también por correo electrónico.",
     "fundamento": "MoReq 4.4 y 4.5 (informes) · 7.9, 7.19 y 7.20 (actividades pendientes, semáforos, incumplimiento) · 6.17 (fallas críticas)."
   },
@@ -238,7 +238,7 @@
       "En «Seguridad» se configura la política de contraseñas (longitud, complejidad, histórico, vigencia, diccionario de contraseñas débiles), el bloqueo por intentos fallidos y el **«locker»**, que oculta todo el SGDEA a los funcionarios mientras se despliega.",
       "De forma opcional se registra la URL de una **autoridad de sello de tiempo RFC-3161** para el estampado cronológico de las firmas."
     ],
-    "ejemplo": "El expediente de `ENT-R-2026-000002` se marca «Clasificada» con fundamento «datos personales del peticionario, art. 18 Ley 1712 de 2014». Un funcionario de otra dependencia deja de verlo en el listado; si intenta abrir su URL directa, el sistema lo deniega y registra el intento en la bitácora.",
+    "ejemplo": "El expediente de `ENTIDAD-R-2026-000002` se marca «Clasificada» con fundamento «datos personales del peticionario, art. 18 Ley 1712 de 2014». Un funcionario de otra dependencia deja de verlo en el listado; si intenta abrir su URL directa, el sistema lo deniega y registra el intento en la bitácora.",
     "detalle": "El nivel de acceso a la información no es un sello visual: una comunicación reservada se oculta de forma efectiva, y el sistema registra a quién intentó consultarla sin permiso.",
     "fundamento": "Ley 1712 de 2014 (información clasificada y reservada, con fundamento) · MoReq capítulo 6 · 6.29 a 6.35 (política de contraseñas)."
   },
@@ -255,7 +255,7 @@
       "Cada requisito que figura como parcial o pendiente indica en su nota qué función falta, de modo que la hoja de ruta se lee directamente en la matriz.",
       "Las evidencias que dependen de la operación —disponibilidad, copias, tiempos de búsqueda— se miden en «Indicadores de servicio» (apartado 22)."
     ],
-    "ejemplo": "La fila 1.19 «Índice electrónico del expediente con foliación» figura como completa, con la evidencia «expediente `ENT-R-2026-000002`: índice firmado, folios 1–9, hash SHA-256 por archivo».",
+    "ejemplo": "La fila 1.19 «Índice electrónico del expediente con foliación» figura como completa, con la evidencia «expediente `ENTIDAD-R-2026-000002`: índice firmado, folios 1–9, hash SHA-256 por archivo».",
     "detalle": "El sistema no se autocertifica: la matriz existe para que el comité de archivo la revise fila por fila. El MOREQ evalúa contra la totalidad del modelo, incluidas funciones que un módulo de correspondencia no tiene por qué cubrir; por eso el porcentaje puede ser inferior al de un sistema de contenido empresarial.\n\nLa pestaña «Reglas y decisiones» del manual de referencia consigna todo lo que el sistema hace, o impide hacer, de forma deliberada, con su razón, para que con el tiempo no se pierda el motivo de cada restricción.",
     "fundamento": "Modelo de requisitos MOREQ (DAFP, versión 5, diciembre de 2025) · Acuerdo 001 de 2024 AGN."
   },
@@ -271,7 +271,7 @@
       "El mismo cuadro de búsqueda de siempre revisa ese texto junto con el radicado, el asunto, el remitente y el nombre del archivo: una sola consulta, sin un modo especial de «buscar en documentos».",
       "Un PDF escaneado como imagen, sin capa de texto, no aporta contenido buscable: el sistema no rechaza la carga, simplemente no hay texto que indexar en ese archivo."
     ],
-    "ejemplo": "En el buscador se escribe «servidumbre», un término que no aparece en el asunto ni en el nombre del archivo de `ENT-R-2026-000002`, pero sí en el cuerpo del acto administrativo adjunto en PDF. El radicado aparece igual en los resultados.",
+    "ejemplo": "En el buscador se escribe «servidumbre», un término que no aparece en el asunto ni en el nombre del archivo de `ENTIDAD-R-2026-000002`, pero sí en el cuerpo del acto administrativo adjunto en PDF. El radicado aparece igual en los resultados.",
     "detalle": "La extracción ocurre una sola vez, al cargar el documento, y el texto queda guardado junto a él: no se vuelve a leer el PDF en cada búsqueda. La búsqueda por texto usa índices de trigramas, de modo que se mantiene rápida con volúmenes grandes: con un millón de radicados de prueba, una búsqueda por radicado o por asunto responde en menos de 0,3 segundos. Esa medición queda a la vista en «Indicadores de servicio».",
     "fundamento": "MoReq 4.1 (búsqueda dentro de documentos, listas y metadatos según el perfil) y 4.11 (búsqueda de texto libre y metadatos integrada)."
   },
@@ -308,7 +308,7 @@
       "Quien envió el memorando lo sigue en «Esperando respuesta», con el plazo y los días hábiles restantes.",
       "Los memorandos se archivan en `Memorandos → Expedientes`, organizados por oficina, TRD y año, con descarga de cada expediente en un ZIP con el PDF y sus anexos."
     ],
-    "ejemplo": "La Dirección envía `ENT-I-2026-000003` «Solicitud de informe de avance» a la Oficina de Planeación con respuesta en 3 días hábiles. La oficina lo responde con `ENT-I-2026-000004` y el original pasa a «Respondido».",
+    "ejemplo": "La Dirección envía `ENTIDAD-I-2026-000003` «Solicitud de informe de avance» a la Oficina de Planeación con respuesta en 3 días hábiles. La oficina lo responde con `ENTIDAD-I-2026-000004` y el original pasa a «Respondido».",
     "detalle": "El plazo se cuenta en días hábiles con el calendario laboral del SGDEA. La persona asignada a proyectar solo guarda el texto: no firma ni envía. Los memorandos informativos no generan pendientes de respuesta, solo el aviso de «Sin leer».\n\nLos memorandos no hacen parte de los expedientes del SGDEA: tienen su propio archivo para no mezclar la comunicación interna con la gestión documental de cara al ciudadano.",
     "fundamento": "Acuerdo 060 de 2001 AGN (comunicaciones oficiales internas) · Ley 527 de 1999 y Decreto 2364 de 2012 (firma electrónica) · Ley 1437 de 2011 (términos en días hábiles)."
   },
@@ -345,7 +345,7 @@
       "Quien atiende el buzón arrastra a la carpeta, desde su programa de correo habitual, únicamente los mensajes que deben radicarse. El sistema los revisa cada pocos minutos, los radica como recibidos o enviados y mueve lo procesado a la carpeta «Radicados».",
       "Un mensaje que falla se queda en su carpeta para reintentarse. El mismo mensaje no se radica dos veces: se reconoce por su identificador."
     ],
-    "ejemplo": "Una funcionaria deja en «Radicar recibidos» un correo de un ciudadano con dos adjuntos. En el siguiente ciclo aparece como `ENT-R-2026-000031`, con medio «Correo electrónico», remitente y fecha del mensaje, y el correo original conservado. En el buzón, el mensaje pasó a «Radicados».",
+    "ejemplo": "Una funcionaria deja en «Radicar recibidos» un correo de un ciudadano con dos adjuntos. En el siguiente ciclo aparece como `ENTIDAD-R-2026-000031`, con medio «Correo electrónico», remitente y fecha del mensaje, y el correo original conservado. En el buzón, el mensaje pasó a «Radicados».",
     "detalle": "Copiar buzones enteros llenaría el servidor con información que no es documento de archivo. Por eso el sistema solo toma lo que una persona decide radicar: la decisión de qué es un documento oficial sigue siendo humana, y lo que no se radica no ocupa espacio.\n\nLa revisión automática de buzones requiere conceder al sistema el permiso de lectura y movimiento sobre las cuentas gestionadas en el servicio de correo de la entidad.",
     "fundamento": "Acuerdo 060 de 2001 AGN (comunicaciones oficiales por medios electrónicos) · Ley 527 de 1999 (mensaje de datos) · MoReq 3.14 a 3.16 y 3.23 a 3.26."
   },
