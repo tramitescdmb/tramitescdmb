@@ -345,6 +345,29 @@ export const GUIAS: Guia[] = [
     relacionadas: ["memorando-borrador", "memorando-proyecto-reviso", "memorando-masivo"],
   },
   {
+    id: "memorando-expedientes",
+    modulo: "MEMORANDOS",
+    titulo: "Expedientes de memorandos (archivo del módulo)",
+    preguntas: [
+      "dónde se archivan los memorandos",
+      "expedientes de memorandos",
+      "descargar los memorandos de mi oficina",
+      "los memorandos van al SGDEA",
+      "archivo de memorandos por TRD",
+    ],
+    claves: ["expediente", "expedientes", "archivo", "archivar", "descargar", "zip", "trd", "subserie", "sgdea"],
+    respuesta:
+      "Los memorandos no se archivan en el SGDEA: tienen su propio archivo en Memorandos › Expedientes. Cada expediente reúne los memorandos entregados de una oficina, una subserie de la TRD y un año. Usted ve los memorandos en los que participa y, si dirige una oficina, los de ella; gestión documental y el administrador ven todos.",
+    pasos: [
+      "Entre a Memorandos › Expedientes.",
+      "Filtre por año, oficina o subserie, o busque por asunto, número o radicado.",
+      "Pulse «Consultar» para ver la lista de memorandos del expediente, con sus fechas extremas, retención y disposición final de la TRD.",
+      "Pulse «Descargar» para bajar un ZIP con cada memorando en PDF, sus anexos y un índice con firmantes y huellas SHA-256.",
+    ],
+    enlaces: [{ texto: "Abrir Expedientes", href: "/memorandos/expedientes" }],
+    relacionadas: ["memorando-crear"],
+  },
+  {
     id: "memorando-borrador",
     modulo: "MEMORANDOS",
     titulo: "Proyectar un borrador de memorando",
@@ -853,9 +876,9 @@ export const GUIAS: Guia[] = [
       "descargar el mapa",
       "páramos y áreas protegidas",
     ],
-    claves: ["visor", "mapa", "capa", "medir", "distancia", "paramo", "areas protegidas", "veredas", "subzonas", "reporte"],
+    claves: ["visor", "mapa", "capa", "medir", "distancia", "paramo", "areas protegidas", "veredas", "subzonas", "reporte", "informe", "pdf"],
     respuesta:
-      "El Visor de trámites muestra los expedientes en el mapa con las capas de la jurisdicción: municipios, veredas, subzonas hidrográficas, hidrografía, áreas protegidas, páramos, bosque seco y AICA. Puede filtrar por trámite y estado, medir distancias, buscar expedientes cercanos a un punto y descargar la imagen y el reporte.",
+      "El Visor de trámites muestra los expedientes en el mapa con las capas de la jurisdicción: municipios, veredas, subzonas hidrográficas, hidrografía, áreas protegidas, páramos, bosque seco y AICA. Puede filtrar por trámite y estado, medir distancias, buscar expedientes cercanos a un punto y descargar la imagen y el reporte con el botón «Reporte (PDF)», que abre una página lista para imprimir o guardar como PDF.",
     pasos: [
       "Abra Trámites ambientales 2.0 → «Visor de trámites».",
       "En el panel de capas active las que necesite (las de SINCA y VITAL salen si tiene esos módulos).",

@@ -773,7 +773,7 @@
     "orden": 20,
     "titulo": "Formatos de firma digital CAdES, PAdES, XAdES",
     "estado": "PARCIAL",
-    "nota": "El modelo de datos de la firma y la abstracción de proveedor contemplan los formatos PAdES y CAdES (campo formato); producirlos requiere integrar una entidad de certificación digital acreditada (contrato de la CDMB). XAdES no está contemplado"
+    "nota": "El modelo de datos de la firma y la abstracción de proveedor contemplan los formatos PAdES y CAdES (campo formato); producirlos requiere integrar una entidad de certificación digital acreditada (contrato de la entidad). XAdES no está contemplado"
   },
   {
     "numero": "3.21",
@@ -1165,7 +1165,7 @@
     "orden": 15,
     "titulo": "Programar copias de seguridad y su recuperación",
     "estado": "COMPLETO",
-    "nota": "Respaldo diario programado (tramites-respaldo-diario.timer, 1:00 a. m.): copia completa de la base verificada con pg_restore, configuración del servidor, inventario de documentos del NAS y huellas SHA-256 (deploy/bin/respaldo-diario.sh). Recuperación: prueba mensual automática de restauración en una base temporal (tramites-prueba-restauracion.timer, deploy/bin/probar-restauracion.sh) y procedimiento de recuperación en docs/RESPALDOS.md. Cada ejecución queda en Administración → Procesos programados."
+    "nota": "Dos niveles: (1) en el propio SGDEA, Administración → Copias de seguridad: copia diaria programada (1:30 a. m.) y botón «Hacer copia ahora» de sus tablas y documentos, con historial, verificación por huella SHA-256 y reposición de documentos faltantes (src/lib/sgdea-respaldo.ts); (2) respaldo general diario de la plataforma (base completa verificada, configuración, inventario del almacenamiento) con prueba mensual automática de restauración (deploy/bin/respaldo-diario.sh, probar-restauracion.sh, docs/RESPALDOS.md). Todo queda en la bitácora y en Procesos programados."
   },
   {
     "numero": "6.16",
@@ -1173,7 +1173,7 @@
     "orden": 16,
     "titulo": "Parametrizar copias de seguridad junto con los metadatos",
     "estado": "COMPLETO",
-    "nota": "Parámetros en /etc/default/tramites-respaldo: carpeta, retención en días, copias mínimas, inventario del NAS, copia de documentos, inclusión del .env y destino externo (rsync o rclone). Cada copia lleva sus metadatos: manifiesto (fecha, commit desplegado, versión de PostgreSQL, tablas, filas, tamaños, documentos del NAS) e inventario con ruta, tamaño y fecha de cada documento (docs/RESPALDOS.md)."
+    "nota": "Copias parametrizables: carpeta y días de retención de las copias del SGDEA (SGDEA_RESPALDO_DIR, SGDEA_RESPALDO_RETENCION_DIAS) y del respaldo general (/etc/default/tramites-respaldo: retención, copia de documentos, copia externa rsync/rclone). Cada copia del SGDEA lleva sus metadatos: manifiesto con fecha, origen, tablas y filas, documentos y la huella SHA-256 de cada archivo; los metadatos de cada documento viajan en sus tablas."
   },
   {
     "numero": "6.17",
@@ -1348,8 +1348,8 @@
     "categoria": 6,
     "orden": 38,
     "titulo": "Copias de seguridad automáticas de todos los elementos del sistema",
-    "estado": "PARCIAL",
-    "nota": "Copia diaria automática en la VM de la base, la configuración del servidor y el inventario de documentos del NAS (deploy/bin/respaldo-diario.sh); el código está en el repositorio. La copia de los documentos del NAS está lista pero apagada (RESPALDO_DOCUMENTOS=1) y la copia externa queda preparada para la nube (RESPALDO_NUBE_MODO/RESPALDO_NUBE_DESTINO). Pasa a Completo al activar la copia de documentos o la copia externa."
+    "estado": "COMPLETO",
+    "nota": "Copias automáticas diarias de todos los elementos: el SGDEA copia sus tablas (TRD, comunicaciones, expedientes, documentos, firmas, bitácora) y sus documentos del almacenamiento (SGDEA → Administración → Copias de seguridad), y el respaldo general copia la base completa, la configuración del servidor y el inventario del almacenamiento. La copia externa (nube) queda preparada por parámetro."
   },
   {
     "numero": "6.39",
@@ -1469,7 +1469,7 @@
     "orden": 14,
     "titulo": "Identificador único por flujo de trabajo",
     "estado": "COMPLETO",
-    "nota": "El radicado (consecutivo atómico, formato CDMB-{R|E|I}-AAAA-NNNNNN) identifica de forma única el ciclo completo de cada comunicación — no existe una entidad \"flujo\" separada de la comunicación misma, así que su propio identificador cumple el requisito"
+    "nota": "El radicado (consecutivo atómico, formato PREFIJO-{R|E|I}-AAAA-NNNNNN, con el prefijo de la entidad) identifica de forma única el ciclo completo de cada comunicación — no existe una entidad \"flujo\" separada de la comunicación misma, así que su propio identificador cumple el requisito"
   },
   {
     "numero": "7.15",

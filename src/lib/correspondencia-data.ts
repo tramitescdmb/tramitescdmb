@@ -1,6 +1,7 @@
 import { Prisma, type EstadoComunicacion, type TipoComunicacion } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { parsePorPagina } from "@/lib/vista-lista";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import type { RangoPeriodo } from "@/lib/periodo-dashboard";
 
 export type FiltrosCorrespondencia = {
@@ -56,7 +57,7 @@ const ESTADOS_VALIDOS: EstadoComunicacion[] = [
   "ANULADA",
 ];
 
-const TIPOS_VALIDOS: TipoComunicacion[] = ["RECIBIDA", "ENVIADA", "INTERNA"];
+const TIPOS_VALIDOS: TipoComunicacion[] = ["RECIBIDA", "ENVIADA"];
 
 export function esEstadoValido(v: string | undefined): v is EstadoComunicacion {
   return !!v && (ESTADOS_VALIDOS as string[]).includes(v);
@@ -129,7 +130,8 @@ export function construirWhereCorrespondencia(
   rango: RangoPeriodo = null,
   acceso: Prisma.ComunicacionWhereInput | null = null
 ): Prisma.ComunicacionWhereInput {
-  const and: Prisma.ComunicacionWhereInput[] = [];
+  // Los memorandos van en su propio módulo: el SGDEA nunca los muestra.
+  const and: Prisma.ComunicacionWhereInput[] = [SIN_MEMORANDOS];
   if (acceso) and.push(acceso);
   if (esTipoValido(f.tipo)) and.push({ tipo: f.tipo });
   if (f.tipo === "EXTERNA") and.push({ tipo: { in: ["RECIBIDA", "ENVIADA"] } });
@@ -158,12 +160,12 @@ export function construirWhereCorrespondencia(
   if (f.despacho === "sin_despachar") and.push({ tipo: "ENVIADA", estado: { not: "ANULADA" }, despachadaEn: null, firmas: { some: {} } });
   if (f.despacho === "despachadas") and.push({ despachadaEn: { not: null } });
   if (rango) and.push({ fechaRadicacion: { gte: rango.desde, lt: rango.hasta } });
-  return and.length ? { AND: and } : {};
+  return { AND: and };
 }
 
 export async function contarComunicacionesVencidas(): Promise<number> {
   return db.comunicacion.count({
-    where: { estado: { in: ESTADOS_ABIERTOS_TERMINO }, fechaVencimiento: { lt: new Date() } },
+    where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ABIERTOS_TERMINO }, fechaVencimiento: { lt: new Date() } },
   });
 }
 
@@ -174,7 +176,7 @@ export async function contarOficiosSinDespachar(): Promise<number> {
 }
 
 export async function getComunicacionesSinClasificar(limite = 100) {
-  const where = { estado: { not: "ANULADA" as EstadoComunicacion }, OR: [{ serieId: null }, { subserieId: null }] };
+  const where = { ...SIN_MEMORANDOS, estado: { not: "ANULADA" as EstadoComunicacion }, OR: [{ serieId: null }, { subserieId: null }] };
   const [total, filas] = await Promise.all([
     db.comunicacion.count({ where }),
     db.comunicacion.findMany({

@@ -4,23 +4,22 @@ import { headers } from "next/headers";
 import { ArrowLeft, Paperclip, Reply, Send, UserCheck, Archive, PenLine, Hourglass, ShieldCheck, Ban } from "lucide-react";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
-import { contextoMemorandos, marcarMemorandoLeido, numeroDeMemorando, whereVerMemorando } from "@/lib/memorandos";
-import { fechaLargaMemorando, leerDatosMemorando, CIUDAD_MEMORANDO, GRUPOS_MASIVOS_MEMORANDO, type PersonaMemorando, type ResponsableMemorando } from "@/lib/memorandos-formato";
-import { cargoDelFirmante } from "@/lib/jerarquia-firma";
+import { contextoMemorandos, marcarMemorandoLeido, whereVerMemorando } from "@/lib/memorandos";
+import { leerDatosMemorando, GRUPOS_MASIVOS_MEMORANDO } from "@/lib/memorandos-formato";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { urlBasePlataforma } from "@/lib/avisos-correo";
-import { urlVerificacion } from "@/lib/rotulo";
 import { formatearFechaHora } from "@/lib/fecha";
-import { etiquetaFormatoFirma } from "@/lib/firma-proveedor";
 import { leerEnvioMemorando, CALIDADES_COFIRMA_MEMORANDO } from "@/lib/memorandos-envio";
 import { listarPlantillas } from "@/lib/plantillas";
-import { DocumentoMemorando, type DatosDocumentoMemorando, type FirmaMemorandoDoc, type ResponsableDoc } from "@/components/memorandos/DocumentoMemorando";
+import { DocumentoMemorando } from "@/components/memorandos/DocumentoMemorando";
 import { DescargarPdfMemorando } from "@/components/memorandos/DescargarPdfMemorando";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { RespuestaFuncionarioForm } from "@/components/RespuestaFuncionarioForm";
 import { EstadoComunicacionBadge } from "@/components/EstadoBadge";
 import { BotonFirmarMemorando } from "@/components/memorandos/BotonFirmarMemorando";
 import { whereDeOficinaFicha } from "@/lib/memorandos-oficina";
+import { claveExpedienteMemorandos } from "@/lib/memorandos-expedientes";
+import { armarDocumentoMemorando, firmaPrincipalMemorando, metadatosFirmaMemorando, SELECT_PERSONA_MEMORANDO } from "@/lib/memorandos-documento";
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   RADICADA: "Enviado",
@@ -33,16 +32,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
   ANULADA: "Anulado",
 };
 
-const SELECT_PERSONA = {
-  id: true,
-  nombre: true,
-  dependenciaId: true,
-  denominacionEmpleo: true,
-  denominacionComplemento: true,
-  denominacionEncargo: true,
-  sexo: true,
-  rolesContratacion: true,
-} as const;
+const SELECT_PERSONA = SELECT_PERSONA_MEMORANDO;
 
 export default async function MemorandoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -64,6 +54,7 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
       fechaVencimiento: true,
       datosMemorando: true,
       dependenciaOrigenId: true,
+      subserieId: true,
       dependenciaDestinoId: true,
       respuestaTexto: true,
       respuestaEn: true,
@@ -105,24 +96,9 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
   await marcarMemorandoLeido(c.id, session.userId);
 
   const guardado = leerDatosMemorando(c.datosMemorando);
-  const firma = c.firmas.find((f) => f.usuarioId === c.radicadoPorId) ?? c.firmas[0] ?? null;
-  const persona = (u: (typeof c.distribuciones)[number]["usuario"] | null | undefined, cargo?: string | null): PersonaMemorando | null =>
-    u ? { nombre: u.nombre, cargo: cargo || cargoDelFirmante(u, "SGDEA") } : null;
-  const primerDestinatario = c.distribuciones.find((d) => d.usuario)?.usuario ?? null;
-
+  const firma = firmaPrincipalMemorando(c.firmas, c.radicadoPorId);
   const firmaDe = (usuarioId: string) => c.firmas.find((f) => f.usuarioId === usuarioId) ?? null;
-  type Calidad = "PROYECTO" | "REVISO";
-  // Una firma rechazada se reemplaza si después se pide de nuevo: se toma la solicitud más reciente de cada persona.
-  const solicitudDePersona = (calidad: Calidad, usuarioId: string) => c.solicitudesFirma.filter((x) => x.calidad === calidad && x.usuarioAsignadoId === usuarioId).at(-1) ?? null;
-  // Memorandos viejos (una persona por calidad, sin id guardado): la solicitud más reciente de esa calidad.
-  const solicitudDe = (calidad: Calidad) => c.solicitudesFirma.filter((x) => x.calidad === calidad).at(-1) ?? null;
   const solicitudesVigentes = c.solicitudesFirma.filter((s, i, todas) => (s.calidad === "PROYECTO" || s.calidad === "REVISO") && !todas.slice(i + 1).some((o) => o.calidad === s.calidad && o.usuarioAsignadoId === s.usuarioAsignadoId));
-  const estadoDe = (s: (typeof c.solicitudesFirma)[number] | null): string | null => {
-    if (!s) return null;
-    const f = firmaDe(s.usuarioAsignadoId);
-    if (f) return `Firmó electrónicamente el ${formatearFechaHora(f.fechaHora)}`;
-    return s.estado === "RECHAZADA" ? "Firma rechazada" : "Pendiente de firma";
-  };
   const miSolicitud = c.solicitudesFirma.find((s) => s.usuarioAsignadoId === session.userId && s.estado === "PENDIENTE") ?? null;
   const pendientesFirma = c.solicitudesFirma.filter((s) => s.estado === "PENDIENTE");
   const rechazadas = c.solicitudesFirma.filter((s) => s.estado === "RECHAZADA");
@@ -130,49 +106,10 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
   const enFirma = c.estado !== "ANULADA" && (pendientesFirma.length > 0 || rechazadas.length > 0);
   const envio = leerEnvioMemorando(c.datosMemorando);
 
-  const ETIQUETA_CALIDAD: Record<string, string> = { PRINCIPAL: "Firmante principal", PROYECTO: "Proyectó", REVISO: "Revisó" };
-  const metadatosFirma = (f: (typeof c.firmas)[number] | null): FirmaMemorandoDoc | null =>
-    f
-      ? {
-          id: f.id,
-          nombre: f.usuario.nombre,
-          cargo: f.cargoAlFirmar || cargoDelFirmante(f.usuario, "SGDEA"),
-          calidad: ETIQUETA_CALIDAD[f.calidad ?? "PRINCIPAL"] ?? null,
-          fecha: formatearFechaHora(f.fechaHora),
-          hash: f.hashContenido,
-          formato: etiquetaFormatoFirma(f.formato),
-          sello: f.selloTiempoEn ? `${f.selloTiempoFuente ?? "Sello de tiempo"} — ${formatearFechaHora(f.selloTiempoEn)}` : null,
-        }
-      : null;
-  const filaResponsable = (calidad: Calidad, r: ResponsableMemorando, unico: boolean): ResponsableDoc => {
-    const s = r.id ? solicitudDePersona(calidad, r.id) : unico ? solicitudDe(calidad) : null;
-    return { etiqueta: calidad === "PROYECTO" ? "Proyectó" : "Revisó", persona: { nombre: r.nombre, cargo: r.cargo }, estado: estadoDe(s), firma: s ? metadatosFirma(firmaDe(s.usuarioAsignadoId)) : null };
-  };
-  const proyectos = guardado?.proyectos ?? [];
-  const revisores = guardado?.revisores ?? [];
-  const responsables: ResponsableDoc[] = [
-    ...proyectos.map((r) => filaResponsable("PROYECTO", r, proyectos.length === 1)),
-    ...revisores.map((r) => filaResponsable("REVISO", r, revisores.length === 1)),
-  ];
-
   const h = await headers();
   const config = await getConfiguracionSitio();
   const base = urlBasePlataforma(("urlPlataforma" in config ? config.urlPlataforma : null) ?? null) ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? ""}`;
-
-  const datos: DatosDocumentoMemorando = {
-    numero: guardado?.numero ?? (await numeroDeMemorando(c)),
-    ciudad: guardado?.ciudad ?? CIUDAD_MEMORANDO,
-    fecha: fechaLargaMemorando(c.fechaRadicacion),
-    para: guardado?.para ?? persona(primerDestinatario) ?? (c.dependenciaDestino ? { nombre: c.dependenciaDestino.nombre, cargo: "" } : null),
-    oficinaPara: guardado?.masivo ? null : c.dependenciaDestino?.nombre ?? null,
-    de: guardado?.de ?? persona(c.radicadoPor, firma?.cargoAlFirmar),
-    asunto: c.asunto,
-    cuerpo: c.contenido ?? "",
-    responsables,
-    oficina: guardado?.oficina ?? c.dependenciaOrigen?.nombre ?? "",
-    firma: metadatosFirma(firma),
-    verificacion: { radicado: c.radicado, url: urlVerificacion(base, c.radicado), radicadoEn: formatearFechaHora(c.fechaRadicacion) },
-  };
+  const datos = await armarDocumentoMemorando(c, base);
 
   const vigentes = c.distribuciones.filter((d) => d.activa);
   const masivo = guardado?.masivo ?? null;
@@ -295,10 +232,13 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
                 Respondido con {r.radicado}
               </Link>
             ))}
-            {ctx.archivo && (
-              <Link href={`/correspondencia/${c.id}`} className="mt-3 flex items-center gap-1 text-xs text-stone-500 hover:text-cdmb-700">
+            {!enFirma && (
+              <Link
+                href={`/memorandos/expedientes/${claveExpedienteMemorandos({ dependenciaId: c.dependenciaOrigenId, subserieId: c.subserieId, anio: c.anio })}`}
+                className="mt-3 flex items-center gap-1 text-xs text-stone-500 hover:text-cdmb-700"
+              >
                 <Archive className="h-3 w-3" aria-hidden />
-                Ver el registro de archivo en el SGDEA
+                Ver su expediente
               </Link>
             )}
           </section>
@@ -398,7 +338,7 @@ export default async function MemorandoPage({ params, searchParams }: { params: 
               </h2>
               <ul className="space-y-3">
                 {c.firmas.map((f) => {
-                  const m = metadatosFirma(f)!;
+                  const m = metadatosFirmaMemorando(f)!;
                   return (
                     <li key={f.id} className="rounded-lg border border-stone-100 bg-stone-50/60 p-2.5">
                       <p className="font-medium text-stone-900">

@@ -1,0 +1,14 @@
+[
+ {
+  "numero": "3.20",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "El modelo de datos de la firma y la abstracción de proveedor contemplan los formatos PAdES y CAdES (campo formato); producirlos requiere integrar una entidad de certificación digital acreditada (contrato de la entidad). XAdES no está contemplado"
+ },
+ {
+  "numero": "7.14",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El radicado (consecutivo atómico, formato PREFIJO-{R|E|I}-AAAA-NNNNNN, con el prefijo de la entidad) identifica de forma única el ciclo completo de cada comunicación — no existe una entidad \"flujo\" separada de la comunicación misma, así que su propio identificador cumple el requisito"
+ }
+]

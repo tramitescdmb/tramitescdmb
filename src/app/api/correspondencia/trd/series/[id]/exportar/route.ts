@@ -4,6 +4,7 @@ import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAdministrarArchivo } from "@/lib/permisos";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { SIN_GECON } from "@/lib/archivo-central";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 
 function celda(valor: string | number | null | undefined): string {
   const texto = valor == null ? "" : String(valor);
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const [comunicaciones, expedientes] = await Promise.all([
     db.comunicacion.findMany({
-      where: { serieId: id },
+      where: { ...SIN_MEMORANDOS, serieId: id },
       orderBy: { fechaRadicacion: "asc" },
       select: {
         radicado: true, tipo: true, asunto: true, estado: true, fechaRadicacion: true,

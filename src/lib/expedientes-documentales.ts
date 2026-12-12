@@ -10,6 +10,7 @@ import { extraerTextoPdf } from "@/lib/texto-pdf";
 import { cancelarFlujosDeObjeto } from "@/lib/flujos";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { ORIGENES_ARCHIVO, SIN_GECON } from "@/lib/archivo-central";
+import { MENSAJE_MEMORANDO_FUERA_DEL_SGDEA, SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 
 const SERIE_EXPEDIENTE = "X";
 
@@ -293,6 +294,8 @@ export async function devolverExpediente(prestamoId: string) {
 }
 
 export async function archivarComunicacionEnExpedienteDocumental(comunicacionId: string, expedienteId: string) {
+  const c = await db.comunicacion.findUnique({ where: { id: comunicacionId }, select: { tipo: true } });
+  if (c?.tipo === "INTERNA") throw new Error(MENSAJE_MEMORANDO_FUERA_DEL_SGDEA);
   const expediente = await db.expedienteDocumental.findUnique({ where: { id: expedienteId }, select: { estado: true } });
   if (!expediente) throw new Error("El expediente no existe.");
   if (expediente.estado === "CERRADO") throw new Error("Este expediente está cerrado: no se le pueden archivar más comunicaciones.");
@@ -357,7 +360,7 @@ export async function listarExpedientesDocumentales(filtro: FiltrosExpedienteDoc
         serie: { select: { codigo: true, nombre: true } },
         subserie: { select: { codigo: true, nombre: true } },
         creadoPor: { select: { nombre: true } },
-        _count: { select: { documentos: { where: { retiradoEn: null } }, comunicaciones: true } },
+        _count: { select: { documentos: { where: { retiradoEn: null } }, comunicaciones: { where: SIN_MEMORANDOS } } },
         documentos: { where: q ? { nombre: { contains: q, mode: "insensitive" } } : { id: "" }, select: { nombre: true }, take: 3 },
       },
     }),

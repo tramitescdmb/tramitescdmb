@@ -94,7 +94,7 @@ export default async function MatrizMoreqPage({ searchParams }: { searchParams: 
   return (
     <div className="space-y-4">
       <div className="hidden print:block">
-        <h1 className="text-lg font-semibold text-stone-900">Matriz de cumplimiento MoReq — CDMB</h1>
+        <h1 className="text-lg font-semibold text-stone-900">Matriz de cumplimiento MoReq</h1>
         <p className="text-xs text-stone-500">
           Corte: {formatearFechaHora(new Date())} · cumplimiento general {general.porcentaje} % · {general.completos} completos, {general.parciales}{" "}
           parciales, {general.pendientes} pendientes{hayFiltros ? " · con filtros aplicados" : ""}
@@ -125,7 +125,7 @@ export default async function MatrizMoreqPage({ searchParams }: { searchParams: 
           Matriz de cumplimiento MoReq
         </TituloSeccion>
         <p className="mt-2 max-w-3xl text-xs leading-relaxed text-stone-500">
-          Adaptación institucional del Modelo de requisitos MOREQ (Función Pública, versión 5, diciembre de 2025) aplicada al SGDEA de la CDMB,
+          Adaptación institucional del Modelo de requisitos MOREQ (Función Pública, versión 5, diciembre de 2025),
           junto con el Acuerdo 001 de 2024 del AGN.
           {ultimaEdicion && <> Última actualización: {formatearFecha(ultimaEdicion)}.</>}
         </p>
@@ -253,7 +253,7 @@ export default async function MatrizMoreqPage({ searchParams }: { searchParams: 
             <summary className="cursor-pointer font-medium text-stone-800">Cómo leer el porcentaje</summary>
             <div className="mt-2.5 space-y-2">
               <p>
-                El MOREQ de la Función Pública se usa como referencia técnica, adaptada al alcance de la CDMB. La norma vigente para toda entidad
+                El MOREQ de la Función Pública se usa como referencia técnica, adaptada al alcance de la entidad. La norma vigente para toda entidad
                 pública es el Acuerdo 001 de 2024 del AGN (Acuerdo Único de la Función Archivística), de donde sale, por ejemplo, la definición de
                 expediente electrónico del artículo 4.3.2.
               </p>
