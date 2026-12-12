@@ -10,6 +10,12 @@ export type ProcesoProgramado = {
 
 export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
   {
+    clave: "sgdea-respaldo",
+    nombre: "Copias de seguridad del SGDEA",
+    descripcion: "Copia propia del SGDEA: sus tablas y sus documentos, con huella SHA-256 de cada archivo. También se hace a mano desde SGDEA → Administración → Copias de seguridad.",
+    horario: "Todos los días, 1:30 a. m.",
+  },
+  {
     clave: "respaldo-diario",
     nombre: "Respaldo diario",
     descripcion:

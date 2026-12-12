@@ -1,0 +1,20 @@
+[
+ {
+  "numero": "6.15",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Dos niveles: (1) en el propio SGDEA, Administración → Copias de seguridad: copia diaria programada (1:30 a. m.) y botón «Hacer copia ahora» de sus tablas y documentos, con historial, verificación por huella SHA-256 y reposición de documentos faltantes (src/lib/sgdea-respaldo.ts); (2) respaldo general diario de la plataforma (base completa verificada, configuración, inventario del almacenamiento) con prueba mensual automática de restauración (deploy/bin/respaldo-diario.sh, probar-restauracion.sh, docs/RESPALDOS.md). Todo queda en la bitácora y en Procesos programados."
+ },
+ {
+  "numero": "6.16",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Copias parametrizables: carpeta y días de retención de las copias del SGDEA (SGDEA_RESPALDO_DIR, SGDEA_RESPALDO_RETENCION_DIAS) y del respaldo general (/etc/default/tramites-respaldo: retención, copia de documentos, copia externa rsync/rclone). Cada copia del SGDEA lleva sus metadatos: manifiesto con fecha, origen, tablas y filas, documentos y la huella SHA-256 de cada archivo; los metadatos de cada documento viajan en sus tablas."
+ },
+ {
+  "numero": "6.38",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Copias automáticas diarias de todos los elementos: el SGDEA copia sus tablas (TRD, comunicaciones, expedientes, documentos, firmas, bitácora) y sus documentos del almacenamiento (SGDEA → Administración → Copias de seguridad), y el respaldo general copia la base completa, la configuración del servidor y el inventario del almacenamiento. La copia externa (nube) queda preparada por parámetro."
+ }
+]

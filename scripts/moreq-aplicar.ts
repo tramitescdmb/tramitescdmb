@@ -1,9 +1,10 @@
 import "../src/lib/cargar-env";
+import fs from "fs";
+import path from "path";
 import { db } from "../src/lib/db";
 import { registrarAuditoriaDoc } from "../src/lib/auditoria-doc";
 import { esEstadoMoreq, ETIQUETA_ESTADO_MOREQ } from "../src/lib/matriz-moreq";
 import { CLAVES_MATRIZ } from "../src/lib/avisos-correo";
-import cambios from "../data/sgdea/matriz-moreq-cambios-20261212.json";
 
 // Uso (en la VM, como el usuario tramites, desde /opt/tramites/app):
 //   npm run moreq:aplicar                    → solo muestra lo que cambiaría
@@ -13,13 +14,21 @@ import cambios from "../data/sgdea/matriz-moreq-cambios-20261212.json";
 
 type Cambio = { numero: string; desde: string; estado: string; nota: string };
 
+// Todos los lotes de cambios (data/sgdea/matriz-moreq-cambios-*.json), en orden de nombre.
+const CARPETA = path.join(__dirname, "..", "data", "sgdea");
+const cambios: Cambio[] = fs
+  .readdirSync(CARPETA)
+  .filter((n) => /^matriz-moreq-cambios-.+\.json$/.test(n))
+  .sort()
+  .flatMap((n) => JSON.parse(fs.readFileSync(path.join(CARPETA, n), "utf8")) as Cambio[]);
+
 async function main() {
   const aplicar = process.argv.includes("--aplicar");
   console.log(aplicar ? "APLICANDO cambios." : "Vista previa (nada se guarda). Para aplicar: npm run moreq:aplicar -- --aplicar");
 
   let cambiados = 0;
   let omitidos = 0;
-  for (const c of cambios as Cambio[]) {
+  for (const c of cambios) {
     if (!esEstadoMoreq(c.estado) || !esEstadoMoreq(c.desde)) throw new Error(`Estado no válido en ${c.numero}`);
     const actual = await db.requisitoMoreq.findUnique({ where: { numero: c.numero }, select: { id: true, estado: true, nota: true } });
     if (!actual) {
