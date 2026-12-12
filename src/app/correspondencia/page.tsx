@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
 import { redirect } from "next/navigation";
-import { Search, PlusCircle, Send, FileEdit, ChevronDown, Inbox, Layers } from "lucide-react";
+import { Search, PlusCircle, Send, FileEdit, ChevronDown, Inbox, Layers, MessageSquareText } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeRadicar, puedeFirmar, puedeDespachar } from "@/lib/permisos";
 import { db } from "@/lib/db";
@@ -86,8 +86,8 @@ export default async function CorrespondenciaBandejaPage({
     return `?${params.toString()}`;
   };
 
-  const hayFiltros = Boolean(sp.q || sp.tipo || sp.asignadas || sp.pendiente || sp.estado || sp.dependencia || sp.serieId || sp.vencimiento || sp.despacho || rango);
-  const CAMPOS_FILTRO = ["q", "tipo", "estado", "dependencia", "serieId", "vencimiento", "despacho", "orden", "desde", "hasta"] as const;
+  const hayFiltros = Boolean(sp.q || sp.tipo || sp.asignadas || sp.pendiente || sp.estado || sp.dependencia || sp.serieId || sp.vencimiento || sp.despacho || sp.pqrsd || rango);
+  const CAMPOS_FILTRO = ["q", "tipo", "estado", "dependencia", "serieId", "vencimiento", "despacho", "pqrsd", "orden", "desde", "hasta"] as const;
 
   const clausulas: string[] = [];
   if (sp.asignadas === "mi") clausulas.push("asignadas a usted");
@@ -102,6 +102,7 @@ export default async function CorrespondenciaBandejaPage({
     const serie = opciones.serieSeleccionada;
     if (serie) clausulas.push(`clasificadas en "${serie.codigo} — ${serie.nombre}"`);
   }
+  if (sp.pqrsd === "si") clausulas.push("clasificadas como PQRSD");
   if (sp.despacho === "sin_despachar") clausulas.push("sin despachar");
   if (sp.despacho === "despachadas") clausulas.push("ya despachadas");
   if (rango) clausulas.push(`radicadas entre ${etiquetaPeriodo}`);
@@ -138,10 +139,13 @@ export default async function CorrespondenciaBandejaPage({
             { valor: "", etiqueta: "Todas", Icono: Layers },
             { valor: "RECIBIDA", etiqueta: "Recibidas", Icono: Inbox },
             { valor: "ENVIADA", etiqueta: "Enviadas", Icono: Send },
+            { valor: "PQRSD", etiqueta: "PQRSD", Icono: MessageSquareText },
           ] as const).map(({ valor, etiqueta, Icono }) => {
-            const activo = (sp.tipo ?? "") === valor;
+            const esPqrsd = valor === "PQRSD";
+            const activo = esPqrsd ? sp.pqrsd === "si" : (sp.tipo ?? "") === valor && sp.pqrsd !== "si";
             const params = new URLSearchParams();
-            if (valor) params.set("tipo", valor);
+            if (esPqrsd) params.set("pqrsd", "si");
+            else if (valor) params.set("tipo", valor);
             if (sp.estado) params.set("estado", sp.estado);
             const href = params.toString() ? `/correspondencia?${params.toString()}` : "/correspondencia";
             return (

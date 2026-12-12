@@ -19,7 +19,7 @@ export default async function UbicacionesPage({ searchParams }: { searchParams: 
   const session = await getSession();
   if (!session) redirect("/login");
   if (!puedeAdministrarArchivo(await obtenerPermisosUsuario(session.userId))) {
-    await registrarAccesoDenegadoSeccion("Armario de archivo", session, await headers());
+    await registrarAccesoDenegadoSeccion("Estructura del archivo", session, await headers());
     redirect("/correspondencia");
   }
   const sp = await searchParams;

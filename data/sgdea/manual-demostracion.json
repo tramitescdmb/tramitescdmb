@@ -4,7 +4,7 @@
     "etiqueta": "Radicación",
     "titulo": "Radicación de la solicitud",
     "tituloIndice": "Radicación de la solicitud",
-    "ubicacion": "`/pqrsd` (ventanilla pública, sin cuenta) o, dentro del SGDEA, `Correspondencia → Radicar recibida`.",
+    "ubicacion": "`/pqrsd` (ventanilla pública, sin cuenta) o, dentro del SGDEA, `Ventanilla única → Radicar comunicación recibida`.",
     "resumen": "Un ciudadano radica una PQRSD sin crear cuenta. La ventanilla también puede radicarla en su nombre cuando la solicitud llega de forma presencial o por correo electrónico.",
     "pasos": [
       "Se abre `/pqrsd`. El recuadro «Su derecho» cita el artículo 23 de la Constitución y la Ley 1755 de 2015, con los términos de 15, 10 y 30 días hábiles según el tipo de petición.",
@@ -125,7 +125,7 @@
     "etiqueta": "Expediente",
     "titulo": "El expediente electrónico",
     "tituloIndice": "Expediente electrónico",
-    "ubicacion": "`Expedientes y archivo → Expedientes documentales`.",
+    "ubicacion": "`Expedientes → Expedientes electrónicos`.",
     "resumen": "El componente archivístico central del sistema: carpetas por dependencia, índice electrónico firmado y PDF consolidado bajo demanda.",
     "pasos": [
       "En la **vista de carpetas**, los expedientes se presentan como carpetas en cajones por dependencia, con número, asunto, clasificación, número de archivos y estado (abierta, o cerrada con candado). El botón «Tabla» alterna a la vista de filas.",
@@ -143,7 +143,7 @@
     "etiqueta": "Flujos",
     "titulo": "Flujos de trabajo configurables",
     "tituloIndice": "Flujos de trabajo configurables",
-    "ubicacion": "[Configuración → Flujos de trabajo](/correspondencia/admin/flujos).",
+    "ubicacion": "[Administración → Flujos de trabajo](/correspondencia/admin/flujos).",
     "resumen": "Motor de procesos configurable desde la interfaz: pasos, responsables, términos y versiones, con indicadores de uso por flujo.",
     "pasos": [
       "La lista muestra los flujos vigentes, los que están en curso, los pasos vencidos y los completados; cada fila suma todas las versiones del flujo.",
@@ -163,13 +163,13 @@
     "etiqueta": "TRD",
     "titulo": "TRD, CCD, metadatos y vocabulario controlado",
     "tituloIndice": "TRD, metadatos y vocabulario controlado",
-    "ubicacion": "`Configuración → Dependencias y TRD` · `Campos de metadato` · `Vocabulario controlado`.",
+    "ubicacion": "`Instrumentos archivísticos → Tablas de retención (TRD)` · `Esquema de metadatos` · `Vocabulario controlado`.",
     "resumen": "La estructura archivística de la entidad —dependencias, series y subseries—, editable y versionada.",
     "pasos": [
       "El explorador presenta la **TRD vigente**, agrupada por dependencia y con buscador.",
       "La TRD se importa y exporta en **CSV o XML**. Reimportar el mismo código actualiza la serie en lugar de duplicarla. El sistema admite **versiones** con vigencia, de modo que la TRD anterior y la nueva coexisten durante la transición.",
       "Al clasificar un radicado se usa el **buscador de subserie**, que acepta código o nombre de la serie, de la subserie o de la dependencia. Una serie sin subserie no se admite.",
-      "En «Campos de metadato» se crea un campo adicional (texto, número, fecha, lista o sí/no) que a partir de entonces aparece en el detalle de las comunicaciones de esa serie."
+      "En «Esquema de metadatos» se crea un campo adicional (texto, número, fecha, lista o sí/no) que a partir de entonces aparece en el detalle de las comunicaciones de esa serie."
     ],
     "ejemplo": "Para `ENTIDAD-R-2026-000002` se busca «petición» en el clasificador y se selecciona la subserie «Derechos de petición» de la serie «PQRSD». Al guardar, el sistema toma de esa subserie el tiempo de retención en gestión y en archivo central y la disposición final.",
     "detalle": "La clasificación gobierna todo el ciclo de vida: de la subserie proceden los tiempos de retención y la disposición final. Por ello el sistema exige clasificación completa: o se asigna serie y subserie, o la comunicación queda sin clasificar y aparece en un aviso para corregir. No admite una clasificación parcial.",
@@ -180,7 +180,7 @@
     "etiqueta": "Disposición",
     "titulo": "Retención y disposición final",
     "tituloIndice": "Retención y disposición final",
-    "ubicacion": "`Expedientes y archivo → Disposición final`.",
+    "ubicacion": "`Expedientes → Transferencias y disposición final`.",
     "resumen": "El ciclo de vida completo, hasta la conservación permanente o la eliminación con acta.",
     "pasos": [
       "El sistema muestra las tres fases —**gestión → archivo central → disposición final**— contadas desde la radicación o, según la configuración de cada serie, desde el cierre del expediente.",
@@ -197,7 +197,7 @@
     "etiqueta": "Bitácora",
     "titulo": "La bitácora inalterable",
     "tituloIndice": "Bitácora inalterable",
-    "ubicacion": "`Administración → Bitácora del SGDEA`, y la bitácora incluida en cada detalle.",
+    "ubicacion": "`Administración → Bitácora de auditoría`, y la bitácora incluida en cada detalle.",
     "resumen": "La garantía de trazabilidad del sistema: una cadena de hash que no admite edición ni depuración.",
     "pasos": [
       "La bitácora de un trámite lista cada evento —radicación, consultas, reparto, respuesta, firma, despacho, archivo— con el usuario, la fecha y hora, la dirección IP y el navegador.",
@@ -213,7 +213,7 @@
     "etiqueta": "Panel",
     "titulo": "Panel de trabajo y reportes",
     "tituloIndice": "Panel y reportes",
-    "ubicacion": "`Panel` · `Reportes`.",
+    "ubicacion": "`Panel de control` · `Reportes`.",
     "resumen": "La vista operativa del día para cada funcionario, y las métricas de gestión para la dirección.",
     "pasos": [
       "«Pendientes» reúne lo asignado al funcionario en sesión, con lo vencido y lo que vence dentro de 3 días hábiles.",
@@ -229,13 +229,13 @@
     "etiqueta": "Seguridad",
     "titulo": "Seguridad y control de acceso",
     "tituloIndice": "Seguridad y control de acceso",
-    "ubicacion": "`Administración → Usuarios y roles` · `Auditoría de cuentas` · `Seguridad`.",
+    "ubicacion": "`Administración → Usuarios y roles` · `Auditoría de cuentas` · `Políticas de seguridad`.",
     "resumen": "El control de acceso es efectivo, no una etiqueta: denegado por defecto y niveles de acceso que ocultan realmente la información. La administración de usuarios, su auditoría y la seguridad se operan dentro del propio SGDEA.",
     "pasos": [
       "El módulo define **cuatro roles** —operador de ventanilla, funcionario, jefe de dependencia y administrador de archivo—. Sin un rol asignado no se accede al módulo, y el intento queda auditado.",
       "Un radicado o expediente puede marcarse en nivel **«Clasificada» o «Reservada»** (Ley 1712 de 2014) con su fundamento. Deja de aparecer en el listado y en el FUID para quien no pertenece a esa dependencia, y todo intento de abrirlo queda auditado.",
       "En «Usuarios y roles» se consulta quién entra al SGDEA y con qué rol, y se asigna o cambia. «Auditoría de cuentas» deja el registro de los ingresos y de los cambios sobre las cuentas.",
-      "En «Seguridad» se configura la política de contraseñas (longitud, complejidad, histórico, vigencia, diccionario de contraseñas débiles), el bloqueo por intentos fallidos y el **«locker»**, que oculta todo el SGDEA a los funcionarios mientras se despliega.",
+      "En «Políticas de seguridad» se configura la política de contraseñas (longitud, complejidad, histórico, vigencia, diccionario de contraseñas débiles), el bloqueo por intentos fallidos y el **«locker»**, que oculta todo el SGDEA a los funcionarios mientras se despliega.",
       "De forma opcional se registra la URL de una **autoridad de sello de tiempo RFC-3161** para el estampado cronológico de las firmas."
     ],
     "ejemplo": "El expediente de `ENTIDAD-R-2026-000002` se marca «Clasificada» con fundamento «datos personales del peticionario, art. 18 Ley 1712 de 2014». Un funcionario de otra dependencia deja de verlo en el listado; si intenta abrir su URL directa, el sistema lo deniega y registra el intento en la bitácora.",
@@ -280,7 +280,7 @@
     "etiqueta": "Archivo central",
     "titulo": "Expedientes que llegan desde los módulos funcionales",
     "tituloIndice": "Expedientes de los módulos funcionales",
-    "ubicacion": "en el módulo funcional (por ejemplo, trámites o contratación), pestaña `Administración` del expediente. En el SGDEA, `Expedientes y archivo → Expedientes documentales`, con el filtro «Origen».",
+    "ubicacion": "en el módulo funcional (por ejemplo, trámites o contratación), pestaña `Administración` del expediente. En el SGDEA, `Expedientes → Expedientes electrónicos`, con el filtro «Origen».",
     "resumen": "Los expedientes que producen los módulos funcionales de la plataforma se gestionan en su módulo y, al cerrarse, quedan en el archivo del SGDEA con una etiqueta de origen, sin copiar sus documentos.",
     "pasos": [
       "En el módulo, la pestaña «Administración» del expediente reúne la gestión documental, igual en todos: **clasificación TRD**, **nivel de acceso a la información** y **cierre o reapertura**.",
@@ -317,13 +317,13 @@
     "etiqueta": "Archivo físico",
     "titulo": "Archivo físico: armario, cajas, expedientes en papel y paso a digital",
     "tituloIndice": "Archivo físico y expedientes híbridos",
-    "ubicacion": "menú principal `Archivo físico`: `Armario y cajas`, `Expedientes físicos`, `Abrir expediente físico` y, para el administrador, `Estructura del archivo`.",
+    "ubicacion": "menú principal `Archivo físico`: `Armario y cajas`, `Expedientes físicos`, `Crear expediente físico` y, para el administrador, `Estructura del archivo`.",
     "resumen": "Muchas entidades conservan expedientes en papel que todavía no están digitalizados. El SGDEA los registra, dice exactamente dónde está cada uno —sede, depósito, armario, estante, caja y carpeta— y acompaña su paso a digital hasta dar de baja la caja física.",
     "pasos": [
       "En `Armario y cajas` se arma el archivo con **Agregar a este lugar**: se crea una sede o un depósito y dentro de él armarios, estantes, cajas y carpetas. Se pueden crear varios lugares seguidos (por ejemplo, diez cajas) y la numeración continúa sola.",
       "El armario se dibuja como en la realidad: un marco con sus estantes y, sobre cada estante, las cajas vistas de frente con su número, los **stickers de color de la TRD** de lo que guardan y la cantidad de expedientes. El botón «Agregar caja» de cada estante crea la siguiente.",
       "Al abrir una caja se ve **abierta**, con una carpeta por cada expediente asomando, del color de su serie. En el panel «Guardar expedientes en este lugar» se busca por número o asunto, se marcan los expedientes y se guardan de una vez; si estaban en otro lugar, se mueven.",
-      "Un expediente que existe solo en papel se abre con **Abrir expediente físico**: asunto, dependencia, serie y subserie de la TRD, número que ya lleva rotulado, fecha de apertura, soporte, folios y la caja donde se guarda. Queda como cualquier otro expediente, con su historial y su bitácora.",
+      "Un expediente que existe solo en papel se registra con **Crear expediente físico**: asunto, dependencia, serie y subserie de la TRD, número que ya lleva rotulado, fecha de apertura, soporte, folios y la caja donde se guarda. Queda como cualquier otro expediente, con su historial y su bitácora.",
       "El **rótulo de la caja** se arma solo con lo que contiene: series y subseries, fechas extremas, folios, código de barras y un QR que lleva a la pantalla de la caja. Se imprime por caja o, desde un estante o armario, todos juntos con «Rótulos de todas las cajas».",
       "`Expedientes físicos` lista los que tienen parte física y se filtra por ubicados, **por ubicar**, solo en papel y digitalizados. El buscador «¿Dónde está un expediente?» del inicio responde con el camino completo hasta la caja.",
       "**Paso a digital:** se abre el expediente y se suben las copias escaneadas; luego, en la caja, «Digitalizado: dar de baja el físico» libera su lugar y deja constancia de quién lo hizo, cuándo y dónde estaba. Cuando la caja queda vacía, «Dar de baja la caja» la retira del armario con su fecha."
@@ -337,11 +337,11 @@
     "etiqueta": "Correo",
     "titulo": "Captura de correo electrónico como radicados",
     "tituloIndice": "Captura de correo electrónico",
-    "ubicacion": "`Correspondencia → Captura de correo` y `Administración → Cuentas de correo gestionadas`.",
+    "ubicacion": "`Ventanilla única → Radicar desde correo electrónico` y `Administración → Cuentas de correo`.",
     "resumen": "Los mensajes de correo se radican sin digitarlos: se cargan archivos de correo o se deja que el sistema revise las carpetas de radicación de buzones designados. No se copian buzones completos.",
     "pasos": [
-      "En `Captura de correo` se cargan hasta 20 mensajes (`.eml`, hasta 25 MB cada uno). Cada mensaje queda como un solo documento con sus adjuntos y del encabezado se toman remitente, destinatarios, fecha y asunto.",
-      "En `Cuentas de correo gestionadas` se escribe la dirección del buzón y se pulsa «Conectar y preparar buzón»: el sistema comprueba el acceso y crea en el correo las carpetas «Radicar recibidos» (y «Radicar enviados» si se eligió), con su subcarpeta «Radicados». Nadie tiene que crearlas a mano. La pantalla dibuja el buzón con esas carpetas y muestra si la revisión automática está funcionando.",
+      "En `Radicar desde correo electrónico` se cargan hasta 20 mensajes (`.eml`, hasta 25 MB cada uno). Cada mensaje queda como un solo documento con sus adjuntos y del encabezado se toman remitente, destinatarios, fecha y asunto.",
+      "En `Cuentas de correo` se escribe la dirección del buzón y se pulsa «Conectar y preparar buzón»: el sistema comprueba el acceso y crea en el correo las carpetas «Radicar recibidos» (y «Radicar enviados» si se eligió), con su subcarpeta «Radicados». Nadie tiene que crearlas a mano. La pantalla dibuja el buzón con esas carpetas y muestra si la revisión automática está funcionando.",
       "Quien atiende el buzón arrastra a la carpeta, desde su programa de correo habitual, únicamente los mensajes que deben radicarse. El sistema los revisa cada pocos minutos, los radica como recibidos o enviados y mueve lo procesado a la carpeta «Radicados».",
       "Un mensaje que falla se queda en su carpeta para reintentarse. El mismo mensaje no se radica dos veces: se reconoce por su identificador."
     ],
