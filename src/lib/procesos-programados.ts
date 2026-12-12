@@ -81,6 +81,13 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     rutaManual: "/api/correo/mantenimiento",
   },
   {
+    clave: "captura-correo",
+    nombre: "Captura de correo electrónico",
+    descripcion:
+      "Revisa la carpeta de radicación de cada cuenta de «Cuentas de correo gestionadas» y registra como radicados solo los mensajes que se dejaron allí, cada uno como un solo documento y sin repetirlos; luego los mueve a la subcarpeta «Radicados». También se ejecuta a mano desde SGDEA → Administración → Cuentas de correo gestionadas.",
+    horario: "Cada 10 minutos",
+  },
+  {
     clave: "alertas-correo",
     nombre: "Alertas de vencimiento por correo",
     descripcion:

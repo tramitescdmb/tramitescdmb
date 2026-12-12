@@ -1748,6 +1748,7 @@ model Comunicacion {
   instanciasFlujo  InstanciaFlujo[]
   solicitudesFirma SolicitudFirma[]
   avisosRechazo    AvisoRechazoDocumento[]
+  correoCapturado  CorreoCapturado?
 
   @@index([tipo])
   @@index([anio])
@@ -3576,4 +3577,54 @@ model NvNegocioCategoriaBusqueda {
 
   @@id([negocioId, categoriaId])
   @@index([categoriaId])
+}
+
+/// Buzón de correo del que se capturan, como radicados, solo los mensajes que una persona deja en una carpeta designada.
+/// Se activa o desactiva desde Administración → Cuentas de correo gestionadas.
+model CuentaCorreoCaptura {
+  id              String            @id @default(cuid())
+  correo          String            @unique
+  nombre          String?
+  activa          Boolean           @default(true)
+  capturaEntrada  Boolean           @default(true)
+  capturaSalida   Boolean           @default(false)
+  dependenciaId   String?
+  serieId         String?
+  subserieId      String?
+  /// Carpetas del buzón que se vigilan: solo lo que una persona deja allí se registra como radicado.
+  carpetaEntrada  String            @default("Radicar recibidos")
+  carpetaSalida   String            @default("Radicar enviados")
+  ultimaRevision  DateTime?
+  ultimaRevisionOk Boolean?
+  ultimoResultado String?           @db.Text
+  creadaPorId     String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  correos         CorreoCapturado[]
+}
+
+/// Datos de cabecera de un correo electrónico capturado como radicado (el mensaje completo, con sus
+/// adjuntos, es el documento .eml del radicado).
+model CorreoCapturado {
+  id             String               @id @default(cuid())
+  comunicacionId String               @unique
+  comunicacion   Comunicacion         @relation(fields: [comunicacionId], references: [id], onDelete: Cascade)
+  /// Identificador del mensaje (Message-ID) o, si no lo trae, la huella SHA-256 del archivo.
+  idMensaje      String
+  direccion      String
+  remitente      String               @db.Text
+  destinatarios  String               @db.Text
+  copia          String?              @db.Text
+  fechaCorreo    DateTime?
+  asuntoOriginal String               @db.Text
+  adjuntos       Int                  @default(0)
+  nombreArchivo  String
+  cuentaId       String?
+  cuenta         CuentaCorreoCaptura? @relation(fields: [cuentaId], references: [id], onDelete: SetNull)
+  capturadoPorId String?
+  createdAt      DateTime             @default(now())
+
+  @@unique([idMensaje, direccion])
+  @@index([cuentaId])
+  @@index([fechaCorreo])
 }
