@@ -109,6 +109,114 @@ export function puntosCsv(puntos: PuntoMapaNV[], base: string): string {
   return "﻿" + Papa.unparse({ fields: ["nombre", "municipio", "vereda", "categoria", "latitud", "longitud", "avalado", "sello_marca", "emprendimiento_verde", "ficha"], data: filas }, { delimiter: ";" });
 }
 
+const escHtml = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/**
+ * Informe imprimible (HTML con botón «Imprimir / Guardar como PDF») de los negocios de la vista o de
+ * una zona medida. Mismo esquema que el reporte del Visor de trámites; solo usa campos públicos.
+ */
+export function htmlInformeNV(opts: {
+  titulo: string;
+  puntos: PuntoMapaNV[];
+  base: string;
+  zona?: [number, number][];
+  areaM2?: number;
+  perimetroM?: number;
+  filtros?: string[];
+  hoy?: string;
+}): string {
+  const { titulo, puntos, base, zona = [], areaM2, perimetroM, filtros = [] } = opts;
+  const hoy = opts.hoy ?? new Date().toISOString().slice(0, 10);
+  const marcadores = puntos.map((p) => [p.lat, p.lng, `${p.nombre} — ${p.municipio}`]);
+  // JSON dentro de <script>: se escapa «<» para que ningún nombre cierre la etiqueta.
+  const js = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
+  const hayMapa = zona.length > 0 || marcadores.length > 0;
+  const mapa = !hayMapa
+    ? ""
+    : `<div id="mapa" class="mapa"></div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+  var zona = ${js(zona)}, puntos = ${js(marcadores)};
+  var m = L.map('mapa', {scrollWheelZoom:false});
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:19, attribution:'Imágenes &copy; Esri, Maxar, Earthstar Geographics'}).addTo(m);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:19}).addTo(m);
+  var grupo = [];
+  if (zona.length >= 3) grupo.push(L.polygon(zona, {color:'#01bd32', weight:2, fillOpacity:0.10}).addTo(m));
+  puntos.forEach(function(x){
+    grupo.push(L.circleMarker([x[0], x[1]], {radius:6, color:'#ffffff', fillColor:'#01bd32', fillOpacity:0.95, weight:2}).addTo(m).bindPopup(x[2]));
+  });
+  if (grupo.length) m.fitBounds(L.featureGroup(grupo).getBounds().pad(0.15));
+  else m.setView([7.12,-73.1], 10);
+})();
+</script>`;
+
+  const contar = (claves: string[]) => {
+    const mapaConteo = new Map<string, number>();
+    for (const c of claves) mapaConteo.set(c, (mapaConteo.get(c) ?? 0) + 1);
+    return [...mapaConteo.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+  };
+  const porMunicipio = contar(puntos.map((p) => p.municipio || "Sin municipio"));
+  const porCategoria = contar(puntos.map((p) => p.categoria?.nombre ?? "Sin categoría"));
+  const reconocimientos = [
+    ["avalados", puntos.filter((p) => p.avalado).length],
+    ["con sello de marca", puntos.filter((p) => p.selloMarca).length],
+    ["emprendimientos verdes", puntos.filter((p) => p.emprendimientoVerde).length],
+  ] as const;
+  const ordenados = [...puntos].sort((a, b) => a.municipio.localeCompare(b.municipio, "es") || a.nombre.localeCompare(b.nombre, "es"));
+  const filas = ordenados
+    .map(
+      (p) =>
+        `<tr><td>${escHtml(p.nombre)}</td><td>${escHtml(p.categoria?.nombre ?? "")}</td><td>${escHtml(p.municipio)}</td>` +
+        `<td>${escHtml(p.vereda ?? "")}</td><td>${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</td>` +
+        `<td><a href="${escHtml(`${base}/negocios-verdes/negocio/${encodeURIComponent(p.slug)}`)}">ficha</a></td></tr>`,
+    )
+    .join("\n");
+
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8">
+<title>${escHtml(titulo)} — Negocios Verdes CDMB</title>
+<style>
+  body{font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif;color:#1a1a1a;max-width:900px;margin:24px auto;padding:0 16px}
+  h1{font-size:20px;margin:0 0 4px} .sub{color:#666;margin:0 0 12px}
+  .kpis{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+  .kpi{border:1px solid #ddd;border-radius:8px;padding:10px 14px;min-width:120px}
+  .kpi b{display:block;font-size:20px;color:#0b7a2a}
+  table{border-collapse:collapse;width:100%;margin-top:12px;font-size:12.5px}
+  th,td{border:1px solid #e2e2e2;padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#eefaf1}
+  h2{font-size:15px;margin:22px 0 6px;border-bottom:2px solid #01bd32;padding-bottom:2px}
+  ul{margin:6px 0 0 18px}
+  .pie{color:#888;font-size:11px;margin-top:28px;border-top:1px solid #ddd;padding-top:8px}
+  .mapa{width:100%;height:360px;border:1px solid #ddd;border-radius:8px;margin-top:8px}
+  .btn{display:inline-block;margin:8px 0;padding:8px 16px;background:#0b7a2a;color:#fff;border:0;border-radius:6px;font:inherit;cursor:pointer}
+  @media print{a{color:inherit;text-decoration:none} .btn{display:none} .mapa{height:300px}}
+</style></head><body>
+<h1>${escHtml(titulo)}</h1>
+<p class="sub">Visor de Negocios Verdes — CDMB · generado el ${hoy}</p>
+${filtros.length ? `<p class="sub">Filtros: ${filtros.map(escHtml).join(" · ")}</p>` : ""}
+<button class="btn" onclick="window.print()">Imprimir / Guardar como PDF</button>
+${mapa}
+<div class="kpis">
+  <div class="kpi"><b>${puntos.length}</b>negocios verdes</div>
+  <div class="kpi"><b>${porMunicipio.length}</b>municipios</div>
+${areaM2 !== undefined ? `  <div class="kpi"><b>${(areaM2 / 1e6).toFixed(2)}</b>km² de área</div>` : ""}
+${perimetroM !== undefined ? `  <div class="kpi"><b>${(perimetroM / 1000).toFixed(2)}</b>km de perímetro</div>` : ""}
+</div>
+${puntos.length === 0 ? "" : `<h2>Reconocimientos</h2><ul>${reconocimientos.map(([t, n]) => `<li>${n} ${t}</li>`).join("")}</ul>`}
+${porMunicipio.length === 0 ? "" : `<h2>Por municipio</h2><ul>${porMunicipio.map(([m, n]) => `<li>${escHtml(m)}: ${n}</li>`).join("")}</ul>`}
+${porCategoria.length === 0 ? "" : `<h2>Por categoría</h2><ul>${porCategoria.map(([m, n]) => `<li>${escHtml(m)}: ${n}</li>`).join("")}</ul>`}
+<h2>Negocios verdes (${puntos.length})</h2>
+<table><thead><tr><th>Nombre</th><th>Categoría</th><th>Municipio</th><th>Vereda</th><th>Coordenadas</th><th></th></tr></thead>
+<tbody>
+${filas}
+</tbody></table>
+<p class="pie">Fuente: Visor de Negocios Verdes de la CDMB (${escHtml(base)}). Este informe es informativo y no constituye cartografía oficial de linderos.</p>
+</body></html>`;
+}
+
 /** Estado del geovisor que se guarda en el enlace para compartir (?q=&municipio=&tipo=&categoria=&reconocimiento=&capas=&v=lat,lng,zoom). */
 export function leerVistaMapa(sp: URLSearchParams): { filtro: FiltroMapaNV; capas: string[]; vista: [number, number, number] | null; negocio: string | null } {
   const rec = sp.get("reconocimiento") ?? "";

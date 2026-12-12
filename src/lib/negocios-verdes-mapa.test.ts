@@ -49,3 +49,16 @@ describe("Geovisor público", () => {
     expect(leerVistaMapa(new URLSearchParams("v=4.7,-74,12&reconocimiento=x&capas=<b>")).vista).toBeNull();
   });
 });
+
+describe("Informe imprimible del visor", () => {
+  it("lleva el botón para guardar como PDF, la zona y escapa los nombres", async () => {
+    const { htmlInformeNV } = await import("@/lib/negocios-verdes-mapa");
+    const p = aPuntoMapa({ ...base, nombre: "Café <b>Girón</b></script>" })!;
+    const html = htmlInformeNV({ titulo: "Zona", puntos: [p], base: "https://sic.example", zona: [[7, -73], [7.1, -73], [7.1, -73.1]], areaM2: 2_500_000, perimetroM: 3000, hoy: "2026-12-12" });
+    expect(html).toContain("Imprimir / Guardar como PDF");
+    expect(html).toContain("2.50</b>km² de área");
+    expect(html).toContain("Café &lt;b&gt;Girón&lt;/b&gt;&lt;/script&gt;");
+    expect(html).not.toContain("</b></script>");
+    expect(html).toContain("https://sic.example/negocios-verdes/negocio/cafe-giron");
+  });
+});
