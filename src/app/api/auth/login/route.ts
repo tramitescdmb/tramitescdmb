@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { createSessionCookie } from "@/lib/auth";
 import { verifyPassword } from "@/lib/password";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { avisarCuentaBloqueada } from "@/lib/avisos-sistema";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import {
   autenticarDirectorioActivo,
@@ -189,6 +190,8 @@ export async function POST(req: NextRequest) {
         usuarioId: usuario.id,
         emailIntento: identidad,
       });
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || null;
+      avisarCuentaBloqueada({ cuenta: identidad, intentos: intentosFallidosRecientes + 1, minutos: ventanaMinutos, ip });
     }
     return fail("Credenciales inválidas.");
   }

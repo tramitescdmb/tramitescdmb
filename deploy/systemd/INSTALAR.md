@@ -1,8 +1,12 @@
 # Aviso por correo cuando falla un proceso programado
 
 Cuando una unidad falla, systemd llama a `tramites-falla@<unidad>.service`, que pide a la plataforma
-enviar un correo a **tecnologia@cdmb.gov.co** (cambiable con `ALERTAS_SISTEMA_CORREO` en el `.env`,
-varias direcciones separadas por coma). El correo sale por la cuenta institucional de la plataforma.
+enviar un correo al correo de alertas del sistema (`ALERTAS_SISTEMA_CORREO` en el `.env`, varias direcciones
+separadas por coma; vacío = tecnologia@cdmb.gov.co) y a los administradores del sistema. El correo sale por la
+cuenta institucional de la plataforma.
+
+Las unidades de respaldo (`tramites-respaldo-diario`, `tramites-prueba-restauracion`) traen su `OnFailure=` en
+el propio archivo; se instalan como dice `docs/RESPALDOS.md`.
 
 Instalar en la VM (como administrador):
 

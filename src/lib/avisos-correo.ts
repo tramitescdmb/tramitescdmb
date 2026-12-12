@@ -323,6 +323,37 @@ export const EVENTOS_AVISO = {
     destinatarios: "Solicitante, si tiene correo",
     plataforma: "—",
   },
+  DISPOSICION_POR_CUMPLIRSE: {
+    categoria: "VENCIMIENTOS",
+    modulos: ["SGDEA"],
+    evento:
+      "Documentos que cumplen su tiempo de retención: entran en disposición final en los próximos 90 días, ya están listos para disposición o deben transferirse al archivo central (físicos y electrónicos)",
+    destinatarios: "Administradores de archivo",
+    plataforma: "Disposición final",
+    diario: HORA_ALERTAS,
+  },
+  CONTRASENA_POR_VENCER: {
+    categoria: "VENCIMIENTOS",
+    modulos: ["PLATAFORMA"],
+    evento: "Contraseña de una cuenta local a 7 días o menos de vencer, o vencida (según la vigencia de Administración → Seguridad)",
+    destinatarios: "Titular de la cuenta",
+    plataforma: "Mi cuenta · ficha del usuario",
+    diario: HORA_ALERTAS,
+  },
+  FALLA_CRITICA: {
+    categoria: "ADMINISTRACION",
+    modulos: ["PLATAFORMA"],
+    evento: "Falla crítica: una operación del sistema falla a mitad de camino y se revierte (queda en la bitácora como error de ejecución)",
+    destinatarios: "Administradores del sistema, administradores de archivo y el correo de alertas del sistema",
+    plataforma: "Tablero · panel Sistema · bitácora",
+  },
+  CUENTA_BLOQUEADA: {
+    categoria: "ADMINISTRACION",
+    modulos: ["PLATAFORMA"],
+    evento: "Una cuenta queda bloqueada por exceder los intentos fallidos de inicio de sesión",
+    destinatarios: "Administradores del sistema y el correo de alertas del sistema",
+    plataforma: "Usuarios · bitácora de seguridad",
+  },
   ADMIN_CORREO: {
     categoria: "ADMINISTRACION",
     modulos: ["PLATAFORMA"],
