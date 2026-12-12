@@ -33,7 +33,7 @@ Con `RESPALDO_DOCUMENTOS=1`, los documentos del NAS se copian además en `/var/b
 En `/etc/default/tramites-respaldo` (plantilla en `deploy/systemd/tramites-respaldo.ejemplo`): carpeta, retención en días,
 copias mínimas, inventario del NAS, copia de documentos, inclusión del `.env` y copia externa (`RESPALDO_NUBE_MODO` =
 `rsync` o `rclone`, `RESPALDO_NUBE_DESTINO`, `RESPALDO_NUBE_LLAVE`, `RESPALDO_NUBE_DOCUMENTOS`). Sin el archivo se usan
-los valores predeterminados (14 días, mínimo 3 copias, sin copia externa).
+los valores predeterminados (10 días, mínimo 3 copias, sin copia externa).
 
 Antes de escribir, el respaldo comprueba que haya al menos el doble del tamaño de la última copia (o 1 GB) libre. Si la
 copia de la base falla, no se borra ninguna copia anterior.
@@ -84,7 +84,7 @@ copia anterior. Botones: **Hacer copia ahora**, **Verificar**, **Revisar documen
 sobrescribe un archivo existente). Todo queda en la bitácora del SGDEA y en Procesos programados.
 
 Parámetros (`.env`): `SGDEA_RESPALDO_DIR` (predeterminado `/var/backups/sgdea`) y `SGDEA_RESPALDO_RETENCION_DIAS`
-(14; siempre quedan 3 copias).
+(10; siempre quedan 3 copias). La copia es incremental: los documentos sin cambios se enlazan a la copia anterior y no ocupan espacio de nuevo. La pantalla muestra en vivo el avance de la copia en curso.
 
 Instalación (como root):
 

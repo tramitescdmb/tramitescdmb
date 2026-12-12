@@ -16,11 +16,21 @@ type Cambio = { numero: string; desde: string; estado: string; nota: string };
 
 // Todos los lotes de cambios (data/sgdea/matriz-moreq-cambios-*.json), en orden de nombre.
 const CARPETA = path.join(__dirname, "..", "data", "sgdea");
-const cambios: Cambio[] = fs
+const lotes: Cambio[] = fs
   .readdirSync(CARPETA)
   .filter((n) => /^matriz-moreq-cambios-.+\.json$/.test(n))
   .sort()
   .flatMap((n) => JSON.parse(fs.readFileSync(path.join(CARPETA, n), "utf8")) as Cambio[]);
+
+// Si un requisito aparece en varios lotes vale el último; se acepta como estado de partida cualquiera de la cadena
+// (así correrlo otra vez no alterna la nota entre lotes ni omite lo que ya llegó a un estado intermedio).
+const porNumero = new Map<string, Cambio & { aceptados: Set<string> }>();
+for (const c of lotes) {
+  const previo = porNumero.get(c.numero);
+  const aceptados = new Set([...(previo?.aceptados ?? []), c.desde, c.estado]);
+  porNumero.set(c.numero, { ...c, aceptados });
+}
+const cambios = [...porNumero.values()];
 
 async function main() {
   const aplicar = process.argv.includes("--aplicar");
@@ -37,7 +47,7 @@ async function main() {
       continue;
     }
     if (actual.estado === c.estado && actual.nota === c.nota) continue;
-    if (actual.estado !== c.desde && actual.estado !== c.estado) {
+    if (!c.aceptados.has(actual.estado)) {
       console.log(`  ${c.numero}: está en ${ETIQUETA_ESTADO_MOREQ[actual.estado]} y se esperaba ${ETIQUETA_ESTADO_MOREQ[c.desde]}; se omite (alguien lo editó)`);
       omitidos++;
       continue;

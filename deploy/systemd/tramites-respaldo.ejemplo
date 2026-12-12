@@ -4,7 +4,7 @@
 # Carpeta de las copias en la VM.
 RESPALDO_DIR=/var/backups/tramites/diario
 # Días que se guardan las copias; siempre quedan al menos RESPALDO_MINIMO_COPIAS.
-RESPALDO_RETENCION_DIAS=14
+RESPALDO_RETENCION_DIAS=10
 RESPALDO_MINIMO_COPIAS=3
 # Base de datos.
 RESPALDO_BASE=tramites
