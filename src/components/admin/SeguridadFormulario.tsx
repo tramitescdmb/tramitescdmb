@@ -106,7 +106,7 @@ export function SeguridadFormulario({
           <div className="mt-3">
             <Field
               label="Autoridad de sello de tiempo (RFC 3161)"
-              help="URL de una TSA para el estampado cronológico de las firmas electrónicas. Vacío: el sello se apoya solo en el registro y el hash de la firma. Ej.: https://freetsa.org/tsr"
+              help="URL de la autoridad de sello de tiempo (TSA) que estampa cada firma electrónica con un token RFC 3161 verificable por un tercero. Vacío: el sello de tiempo queda respaldado por el registro cronológico inalterable de la plataforma (bitácora encadenada por hash) y la huella SHA-256 de cada firma. Ej.: https://freetsa.org/tsr"
             >
               <input type="url" name="selloTiempoTsaUrl" defaultValue={config.selloTiempoTsaUrl ?? ""} placeholder="https://…/tsr" className={inputCls} />
             </Field>

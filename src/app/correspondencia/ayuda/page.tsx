@@ -675,8 +675,9 @@ export default async function CorrespondenciaAyudaPage() {
           <li>
             <strong>Disponibilidad del módulo</strong> y <strong>sello de tiempo</strong> (Administración →
             Seguridad): ocultar el SGDEA a los funcionarios mientras se despliega, y — opcional — la URL de
-            una autoridad de sello de tiempo RFC‑3161 para el estampado cronológico de las firmas. Sin ella,
-            el sello es la bitácora encadenada por hash.
+            una autoridad de sello de tiempo RFC‑3161 que agrega a cada firma un token verificable por un
+            tercero. Sin ella, el sello de tiempo queda respaldado por la bitácora inalterable encadenada por
+            hash y la huella SHA‑256 de cada firma.
           </li>
           <li>
             <strong>Intercambio XML</strong> (MoReq 3.27): además de la TRD, se exportan con esquema propio
