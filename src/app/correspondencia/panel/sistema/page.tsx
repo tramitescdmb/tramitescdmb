@@ -21,7 +21,7 @@ export default async function PanelSistemaVistaPage() {
 
   return (
     <section className="space-y-4">
-      <CabeceraTablero antetitulo="Últimos 30 días" titulo="Sistema" descripcion="Incidencias registradas en la bitácora del SGDEA.">
+      <CabeceraTablero antetitulo="Últimos 30 días" titulo="Estado del sistema" descripcion="Incidencias registradas en la bitácora del SGDEA.">
         <Indicador icon={ShieldAlert} valor={s.accesosFallidos30} etiqueta="Accesos fallidos" tono={s.accesosFallidos30 > 0 ? "rojo" : "neutro"} />
         <Indicador icon={FileWarning} valor={s.carguesFallidos30} etiqueta="Cargues fallidos" tono={s.carguesFallidos30 > 0 ? "ambar" : "neutro"} />
         <Indicador icon={AlertTriangle} valor={s.erroresEjecucion30} etiqueta="Errores de ejecución" tono={s.erroresEjecucion30 > 0 ? "ambar" : "neutro"} />

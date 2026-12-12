@@ -10,7 +10,7 @@ export const maxDuration = 300;
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Acciones de la pantalla «Cuentas de correo gestionadas»: agregar, activar o desactivar, ajustar y revisar. */
+/** Acciones de la pantalla «Cuentas de correo»: agregar, activar o desactivar, ajustar y revisar. */
 export async function POST(req: NextRequest) {
   const volver = new URL("/correspondencia/cuentas-correo", req.url);
   const salir = (tipo: "ok" | "error", mensaje: string) => {

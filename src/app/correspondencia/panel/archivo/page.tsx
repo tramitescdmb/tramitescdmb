@@ -15,7 +15,7 @@ export default async function PanelArchivoVistaPage() {
 
   return (
     <section className="space-y-4">
-      <CabeceraTablero titulo="Expedientes y archivo" descripcion="Expedientes documentales, préstamos y retención documental.">
+      <CabeceraTablero titulo="Indicadores de archivo" descripcion="Expedientes electrónicos, préstamos y retención documental.">
         <Indicador icon={FolderOpen} valor={ex.abiertos} etiqueta="Abiertos" tono="cdmb" href="/correspondencia/expedientes" />
         <Indicador icon={FolderCheck} valor={ex.cerrados} etiqueta="Cerrados" tono="verde" />
         <Indicador icon={Files} valor={ex.documentos} etiqueta="Documentos" tono="neutro" />

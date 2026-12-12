@@ -467,7 +467,7 @@ const MODULO_DE_GRUPO: Record<string, string> = {
   SOLICITANTES: "Trámites ambientales 2.0",
   GECON: "GECON",
   CONTRATISTAS: "GECON",
-  SGDEA: "SGDEA CDMB",
+  SGDEA: "SGDEA",
   MEMORANDOS: "Memorandos",
   SINCA: "SINCA 1.0",
   VITAL: "VITAL",

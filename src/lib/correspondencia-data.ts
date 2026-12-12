@@ -12,6 +12,7 @@ export type FiltrosCorrespondencia = {
   serieId?: string;
   vencimiento?: string;
   despacho?: string;
+  pqrsd?: string;
   asignadas?: string;
   pendiente?: string;
   usuarioId?: string;
@@ -200,6 +201,8 @@ export function construirWhereCorrespondencia(
   }
   if (f.despacho === "sin_despachar") and.push({ tipo: "ENVIADA", estado: { not: "ANULADA" }, despachadaEn: null, firmas: { some: {} } });
   if (f.despacho === "despachadas") and.push({ despachadaEn: { not: null } });
+  // PQRSD: comunicaciones recibidas clasificadas con un tipo de petición, queja, reclamo, sugerencia o denuncia.
+  if (f.pqrsd === "si") and.push({ tipo: "RECIBIDA", tipoPqrsd: { not: null } });
   if (rango) and.push({ fechaRadicacion: { gte: rango.desde, lt: rango.hasta } });
   return { AND: and };
 }
