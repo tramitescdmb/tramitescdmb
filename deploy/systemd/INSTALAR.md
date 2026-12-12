@@ -25,3 +25,14 @@ sudo systemctl start 'tramites-falla@prueba.service'
 Limitación: el aviso sale por la propia plataforma. Si la plataforma está caída o el correo no está
 configurado, no llega ningún mensaje; en ese caso hace falta una vigilancia externa (otro equipo que
 consulte `https://<dominio>/login` cada pocos minutos).
+
+# Vigilancia del almacenamiento (cada 15 minutos)
+
+Lee las unidades configuradas en SGDEA → Administración → Almacenamiento, mide cada hora lo que ocupan las carpetas
+con capacidad asignada (`deploy/bin/medir-almacenamiento.sh`, como root, con `du`) y avisa por correo al pasar los
+umbrales. En un NAS compartido con otras máquinas el uso se calcula sobre la carpeta de la plataforma frente a la
+capacidad asignada (se edita en pantalla; la inicial sale de `ALMACEN_CUOTA_GB` en el `.env`, 3072 GB por omisión). Instalar en la VM (como root, desde /home/administrador con el repositorio al día):
+
+```bash
+cp /opt/tramites/app/deploy/systemd/tramites-almacenamiento.* /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now tramites-almacenamiento.timer
+```

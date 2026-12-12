@@ -3705,3 +3705,33 @@ model UbicacionArchivo {
   @@index([parentId])
   @@index([ruta(ops: raw("gin_trgm_ops"))], type: Gin, map: "UbicacionArchivo_ruta_trgm")
 }
+
+/// Unidades de almacenamiento que vigila la plataforma (SGDEA → Administración → Almacenamiento): disco del
+/// servidor, almacenamiento de documentos u otra ruta. La ruta se cambia en pantalla; al pasar los umbrales se
+/// avisa por correo al correo de alertas del sistema y a los administradores.
+model VolumenAlmacenamiento {
+  id               String    @id @default(cuid())
+  nombre           String
+  ruta             String
+  /// Si la ruta debe estar en un disco aparte (montaje): avisa cuando queda sobre el mismo disco del servidor.
+  discoAparte      Boolean   @default(false)
+  umbralAvisoPct   Int       @default(80)
+  umbralCriticoPct Int       @default(90)
+  /// Capacidad asignada a la plataforma en bytes (cuando el disco es compartido con otros sistemas). Con ella, el uso
+  /// y los avisos se calculan sobre lo que ocupa la carpeta y no sobre todo el disco.
+  cuotaBytes       BigInt?
+  /// Medir lo que ocupa la carpeta (du, lo hace el servidor cada hora). Obligatorio si hay capacidad asignada.
+  medirCarpeta     Boolean   @default(false)
+  usoCarpetaBytes  BigInt?
+  usoCarpetaEn     DateTime?
+  activo           Boolean   @default(true)
+  orden            Int       @default(0)
+  /// Última lectura: OK, AVISO, CRITICO o SIN_LECTURA.
+  ultimoNivel      String?
+  ultimoUsoPct     Float?
+  ultimaRevisionEn DateTime?
+  ultimoAvisoNivel String?
+  ultimoAvisoEn    DateTime?
+  creadoEn         DateTime  @default(now())
+  actualizadoEn    DateTime  @updatedAt
+}
