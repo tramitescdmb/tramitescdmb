@@ -1,0 +1,9 @@
+[Unit]
+Description=Respaldo diario de la plataforma (1:00 a. m. hora de Bogotá)
+
+[Timer]
+OnCalendar=*-*-* 01:00:00 America/Bogota
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -10,7 +10,10 @@ import { unidadesGestorasDe } from "@/lib/gecon-informe-mes-avisos";
 import { CAUSAL_CPS } from "@/lib/gecon-orden-fo80";
 import { CODIGOS_FORMATO_POR_PERIODOS, calcularPeriodosInforme, etiquetaRangoPeriodo, periodosPorRadicar } from "@/lib/periodos-informe";
 import { hoyColombia } from "@/lib/contratacion-panel";
-import { obtenerPermisosUsuario, puedeDistribuir } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeAdministrarArchivo, puedeDistribuir } from "@/lib/permisos";
+import { getPendientesArchivisticos } from "@/lib/disposicion-final-data";
+import { estadoVigenciaPassword } from "@/lib/password-policy";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { BUZON_POR_MODULO, moduloDeObjetivo, rutaDeFirma } from "@/lib/solicitudes-firma";
 import { randomUUID } from "crypto";
 import { claveObjetivoFirma, DIAS_ESPERA_AVISO, diasDesde, esSuTurno, interesadosEnFirma, turnoDesde, WHERE_OBJETIVO_VIGENTE } from "@/lib/firmas-en-espera";
@@ -406,6 +409,83 @@ async function alertasFirmas(bandeja: Bandeja, { ahora, ambito }: Contexto) {
   }
 }
 
+async function administradoresDeArchivo(): Promise<string[]> {
+  const usuarios = await db.usuario.findMany({ where: { activo: true }, select: { id: true, rol: true } });
+  const permisos = await Promise.all(usuarios.map((u) => obtenerPermisosUsuario(u.id).catch(() => null)));
+  const conArchivo = usuarios.filter((_, i) => permisos[i] && puedeAdministrarArchivo(permisos[i]!));
+  const sinAdmin = conArchivo.filter((u) => u.rol !== "ADMIN");
+  return (sinAdmin.length ? sinAdmin : conArchivo).map((u) => u.id);
+}
+
+/** MoReq 1.57 y 2.10: documentos (físicos y electrónicos) que cumplen su tiempo de retención. */
+async function alertasDisposicion(bandeja: Bandeja, { ambito }: Contexto) {
+  if (ambito !== "SIC") return;
+  const { pendientesTransferencia, pendientesDisposicion, proximasADisponer } = await getPendientesArchivisticos();
+  if (!pendientesTransferencia.length && !pendientesDisposicion.length && !proximasADisponer.length) return;
+  const destino = await administradoresDeArchivo();
+  for (const c of pendientesDisposicion.slice(0, 200)) {
+    bandeja.agregar(destino, {
+      evento: "DISPOSICION_POR_CUMPLIRSE",
+      modulo: "SGDEA",
+      clave: `disposicion-pendiente:${c.id}:${iso(c.fechaFinCentral)}`,
+      grupo: "Listos para disposición final",
+      texto: `${c.radicado} — cumplió su retención el ${fecha(c.fechaFinCentral)} · ${c.asunto.slice(0, 90)}`,
+      ruta: "/correspondencia/disposicion",
+      urgente: true,
+    });
+  }
+  for (const c of proximasADisponer.slice(0, 200)) {
+    bandeja.agregar(destino, {
+      evento: "DISPOSICION_POR_CUMPLIRSE",
+      modulo: "SGDEA",
+      clave: `disposicion-proxima:${c.id}:${iso(c.fechaFinCentral)}`,
+      grupo: "Entran en disposición final en los próximos 90 días",
+      texto: `${c.radicado} — el ${fecha(c.fechaFinCentral)} · ${c.asunto.slice(0, 90)}`,
+      ruta: `/correspondencia/${c.id}`,
+      urgente: false,
+    });
+  }
+  for (const c of pendientesTransferencia.slice(0, 200)) {
+    bandeja.agregar(destino, {
+      evento: "DISPOSICION_POR_CUMPLIRSE",
+      modulo: "SGDEA",
+      clave: `transferencia-pendiente:${c.id}:${iso(c.fechaFinGestion)}`,
+      grupo: "Por transferir al archivo central",
+      texto: `${c.radicado} — terminó su retención en gestión el ${fecha(c.fechaFinGestion)} · ${c.asunto.slice(0, 90)}`,
+      ruta: "/correspondencia/disposicion",
+      urgente: false,
+    });
+  }
+}
+
+const CONTRASENA_DIAS_AVISO = 7;
+
+/** MoReq 6.35: aviso de vencimiento de la contraseña de las cuentas locales (no de directorio activo). */
+async function alertasContrasenas(bandeja: Bandeja, { ambito }: Contexto) {
+  if (ambito !== "SIC") return;
+  const config = await getConfiguracionSitio();
+  if (!config.passwordVigenciaDias) return;
+  const usuarios = await db.usuario.findMany({
+    where: { activo: true, directorioActivo: false, passwordCambiadaEn: { not: null } },
+    select: { id: true, passwordCambiadaEn: true },
+  });
+  for (const u of usuarios) {
+    const { vencida, diasRestantes } = estadoVigenciaPassword(u.passwordCambiadaEn, config.passwordVigenciaDias);
+    if (diasRestantes === null || (!vencida && diasRestantes > CONTRASENA_DIAS_AVISO)) continue;
+    bandeja.agregar([u.id], {
+      evento: "CONTRASENA_POR_VENCER",
+      modulo: "PLATAFORMA",
+      clave: `contrasena-${vencida ? "vencida" : "por-vencer"}:${u.id}:${iso(u.passwordCambiadaEn!)}`,
+      grupo: "Su contraseña",
+      texto: vencida
+        ? "Su contraseña de la plataforma venció: cámbiela desde «Mi cuenta»"
+        : `Su contraseña de la plataforma vence en ${diasRestantes} día(s): cámbiela desde «Mi cuenta»`,
+      ruta: "/mi-cuenta",
+      urgente: vencida,
+    });
+  }
+}
+
 export function cuerpoAlertas(alertas: Alerta[], base: string | null): string {
   const grupos = new Map<string, Alerta[]>();
   for (const a of alertas) grupos.set(a.grupo, [...(grupos.get(a.grupo) ?? []), a]);
@@ -449,6 +529,8 @@ export const FUENTES_ALERTAS: Partial<Record<EventoAviso, (b: Bandeja, ctx: Cont
   SECOP_SIN_ENLACE: alertasSecopSinEnlace,
   PLAZO_VENCIDO: alertasPlazoVencido,
   FIRMA_SIN_ATENDER: alertasFirmas,
+  DISPOSICION_POR_CUMPLIRSE: alertasDisposicion,
+  CONTRASENA_POR_VENCER: alertasContrasenas,
 };
 
 async function clavesYaEnviadas(claves: string[]): Promise<Set<string>> {
@@ -478,7 +560,7 @@ export async function registrarLote(correo: string, alertas: Alerta[], asunto: s
 
 /** Fuentes de cada resumen: el del SIC no consulta GECON; el de GECON solo trae lo de GECON. */
 const FUENTES_POR_AMBITO: Record<AmbitoAlertas, readonly EventoAviso[]> = {
-  SIC: ["PQRSD_POR_VENCER", "MEMORANDO_POR_VENCER", "FLUJO_POR_VENCER", "FIRMA_SIN_ATENDER"],
+  SIC: ["PQRSD_POR_VENCER", "MEMORANDO_POR_VENCER", "FLUJO_POR_VENCER", "FIRMA_SIN_ATENDER", "DISPOSICION_POR_CUMPLIRSE", "CONTRASENA_POR_VENCER"],
   GECON: ["INFORME_ATRASADO", "FLUJO_POR_VENCER", "SECOP_SIN_ENLACE", "PLAZO_VENCIDO", "FIRMA_SIN_ATENDER"],
 };
 

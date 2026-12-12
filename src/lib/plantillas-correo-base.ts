@@ -500,9 +500,19 @@ export const PLANTILLAS = {
   RESUMEN_VENCIMIENTOS: {
     nombre: "Resumen diario de alertas de vencimiento",
     descripcion:
-      "Un solo correo diario por persona con sus alertas nuevas: PQRSD y memorandos por vencer, pasos de flujo, informes de contratos atrasados, contratos con el plazo vencido y firmas sin atender.",
+      "Un solo correo diario por persona con sus alertas nuevas: PQRSD y memorandos por vencer, pasos de flujo, informes de contratos atrasados, contratos con el plazo vencido, firmas sin atender, documentos que cumplen su tiempo de retención y contraseñas por vencer.",
     grupo: "VENCIMIENTOS",
-    eventos: ["PQRSD_POR_VENCER", "MEMORANDO_POR_VENCER", "FLUJO_POR_VENCER", "INFORME_ATRASADO", "SECOP_SIN_ENLACE", "PLAZO_VENCIDO", "FIRMA_SIN_ATENDER"],
+    eventos: [
+      "PQRSD_POR_VENCER",
+      "MEMORANDO_POR_VENCER",
+      "FLUJO_POR_VENCER",
+      "INFORME_ATRASADO",
+      "SECOP_SIN_ENLACE",
+      "PLAZO_VENCIDO",
+      "FIRMA_SIN_ATENDER",
+      "DISPOSICION_POR_CUMPLIRSE",
+      "CONTRASENA_POR_VENCER",
+    ],
     asunto: "[CANTIDAD] alerta(s) de vencimiento[SI:VENCIDAS] — [VENCIDAS] vencida(s)[/SI:VENCIDAS] · Plataforma CDMB",
     titulo: "Alertas de vencimiento",
     cuerpo: "[LISTA_ALERTAS]",
@@ -597,6 +607,14 @@ export const PLANTILLAS = {
       { clave: "FECHA_RADICACION", descripcion: "Fecha de radicación en letras", ejemplo: "4 de noviembre de 2026" },
     ],
   },
+  FALLA_CRITICA: notificacion("FALLA_CRITICA", "ADMINISTRACION", "Falla crítica del sistema (al administrador)", "Aviso inmediato cuando una operación del sistema falla a mitad de camino y se revierte.", {
+    titulo: "Falla crítica del sistema · Transferencia documental",
+    mensaje: "Falló «transferir al archivo central» el 12 de diciembre de 2026, 10:15 a. m.: la operación se revirtió y quedó en la bitácora como error de ejecución. Detalle: el almacenamiento de documentos no respondió.",
+  }),
+  CUENTA_BLOQUEADA: notificacion("CUENTA_BLOQUEADA", "ADMINISTRACION", "Cuenta bloqueada (al administrador)", "Aviso inmediato cuando una cuenta queda bloqueada por intentos fallidos de inicio de sesión.", {
+    titulo: "Cuenta bloqueada por intentos fallidos · admin@entidad.gov.co",
+    mensaje: "La cuenta admin@entidad.gov.co quedó bloqueada 15 minutos tras 5 intentos fallidos de inicio de sesión desde la dirección 192.168.1.20.",
+  }),
   ADMIN_CORREO: {
     nombre: "Novedades del correo (al administrador)",
     descripcion: "Direcciones inexistentes, envíos descartados y claves del correo por vencer; sale con el mantenimiento diario.",

@@ -1,0 +1,9 @@
+[Unit]
+Description=Prueba de restauración (día 1 de cada mes, 4:30 a. m. hora de Bogotá)
+
+[Timer]
+OnCalendar=*-*-01 04:30:00 America/Bogota
+Persistent=true
+
+[Install]
+WantedBy=timers.target

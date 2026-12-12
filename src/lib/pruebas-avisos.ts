@@ -108,6 +108,16 @@ const SELECT_FIRMA = {
 } satisfies Prisma.SolicitudFirmaSelect;
 
 const NOTIFICACION_EJEMPLO: Partial<Record<EventoAviso, { titulo: string; mensaje: string; enlace: string }>> = {
+  FALLA_CRITICA: {
+    titulo: "Falla crítica del sistema · Transferencia documental",
+    mensaje: "Falló «transferir al archivo central» (Comunicación de ejemplo): la operación se revirtió y quedó en la bitácora como error de ejecución. Detalle: ejemplo.",
+    enlace: "/correspondencia/reportes",
+  },
+  CUENTA_BLOQUEADA: {
+    titulo: "Cuenta bloqueada por intentos fallidos · cuenta de ejemplo",
+    mensaje: "La cuenta de ejemplo quedó bloqueada 15 minutos tras 5 intentos fallidos de inicio de sesión. Si no fue usted, revise la bitácora de seguridad.",
+    enlace: "/usuarios",
+  },
   EXPEDIENTE_ASIGNADO: {
     titulo: "Expediente asignado · Expediente de ejemplo",
     mensaje: "Ana Pérez le asignó el expediente del trámite Concesión de aguas superficiales, que está en el paso 4 (visita técnica).",
@@ -235,6 +245,8 @@ const ALERTA_EJEMPLO: Partial<Record<EventoAviso, Omit<Alerta, "evento" | "modul
     urgente: false,
   },
   FIRMA_SIN_ATENDER: { grupo: "Firmas sin atender", texto: "Firmar: Documento de ejemplo — asignada hace 3 día(s)", urgente: false },
+  DISPOSICION_POR_CUMPLIRSE: { grupo: "Entran en disposición final en los próximos 90 días", texto: "R-2026-000000 — el 5 mar · Comunicación de ejemplo", urgente: false },
+  CONTRASENA_POR_VENCER: { grupo: "Su contraseña", texto: "Su contraseña de la plataforma vence en 5 día(s): cámbiela desde «Mi cuenta»", urgente: false },
 };
 
 async function muestraAlertas(evento: EventoAviso, modulo: ModuloAviso, base: string | null): Promise<Muestra> {

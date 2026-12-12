@@ -20,7 +20,8 @@
     "sinca:visitas": "tsx scripts/sinca-visitas.ts",
     "sinca:estudio": "tsx scripts/sinca-estudio.ts",
     "nv:migrar": "tsx scripts/negocios-verdes-migrar.ts",
-    "nv:correo-secundario": "tsx scripts/negocios-verdes-correo-secundario.ts"
+    "nv:correo-secundario": "tsx scripts/negocios-verdes-correo-secundario.ts",
+    "moreq:aplicar": "tsx scripts/moreq-aplicar.ts"
   },
   "dependencies": {
     "@peculiar/asn1-schema": "^2.9.4",

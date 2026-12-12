@@ -1,0 +1,25 @@
+# Parámetros del respaldo diario. Copiar a /etc/default/tramites-respaldo (permiso 600) y ajustar.
+# Todos son opcionales: sin este archivo se usan los valores de abajo.
+
+# Carpeta de las copias en la VM.
+RESPALDO_DIR=/var/backups/tramites/diario
+# Días que se guardan las copias; siempre quedan al menos RESPALDO_MINIMO_COPIAS.
+RESPALDO_RETENCION_DIAS=14
+RESPALDO_MINIMO_COPIAS=3
+# Base de datos.
+RESPALDO_BASE=tramites
+# Inventario (metadatos) de los documentos del NAS en cada copia: 1 sí, 0 no.
+RESPALDO_INVENTARIO_NAS=1
+# Copia de los documentos del NAS en la VM (con enlaces duros entre días). Revisar el espacio antes de activarla.
+RESPALDO_DOCUMENTOS=0
+# Incluir el .env (claves) en la copia de configuración. No activar si la copia sale a la nube sin cifrar.
+RESPALDO_INCLUIR_ENV=0
+
+# Copia externa (nube): dejar vacío hasta tener el servidor.
+#   rsync:  RESPALDO_NUBE_MODO=rsync   RESPALDO_NUBE_DESTINO=usuario@IP:/ruta/respaldos   (llave SSH en RESPALDO_NUBE_LLAVE)
+#   rclone: RESPALDO_NUBE_MODO=rclone  RESPALDO_NUBE_DESTINO=remoto:carpeta               (remoto configurado con rclone config)
+RESPALDO_NUBE_MODO=
+RESPALDO_NUBE_DESTINO=
+RESPALDO_NUBE_LLAVE=/root/.ssh/respaldo_nube
+# También enviar la copia de documentos del NAS (requiere RESPALDO_DOCUMENTOS=1).
+RESPALDO_NUBE_DOCUMENTOS=0

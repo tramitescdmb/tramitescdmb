@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { enviarCorreo, plantillaCorreo } from "@/lib/correo-microsoft";
 import { escaparHtml } from "@/lib/avisos-correo";
-
-const DESTINO_POR_DEFECTO = "tecnologia@cdmb.gov.co";
+import { correosAlertasSistema } from "@/lib/avisos-sistema";
 
 /**
- * Lo llama systemd (OnFailure=) cuando falla un temporizador o el servicio: envía un correo a TI.
+ * Lo llama systemd (OnFailure=) cuando falla un temporizador o el servicio: envía un correo a las direcciones
+ * de ALERTAS_SISTEMA_CORREO (.env) y a los administradores del sistema. Ninguna dirección queda en el código.
  * Se protege con CRON_SECRET, igual que los demás procesos programados.
  */
 export async function POST(req: NextRequest) {
@@ -28,10 +28,13 @@ export async function POST(req: NextRequest) {
     : "";
   const html = plantillaCorreo(
     "Falló un proceso programado",
-    `<p>La unidad <strong>${escaparHtml(unidad)}</strong> del servidor de SIC CDMB terminó con error el ${escaparHtml(cuando)}.</p>${detalle}<p>Para ver el detalle en el servidor: <code>journalctl -u ${escaparHtml(unidad)} -n 50</code></p>`
+    `<p>La unidad <strong>${escaparHtml(unidad)}</strong> del servidor de la plataforma terminó con error el ${escaparHtml(cuando)}.</p>${detalle}<p>Para ver el detalle en el servidor: <code>journalctl -u ${escaparHtml(unidad)} -n 50</code></p>`
   );
-  const destino = process.env.ALERTAS_SISTEMA_CORREO?.trim() || DESTINO_POR_DEFECTO;
-  const r = await enviarCorreo({ para: destino.split(/[;,\s]+/).filter(Boolean), asunto: `SIC CDMB — falló ${unidad}`, html });
+  const admins = await db.usuario.findMany({ where: { activo: true, rol: "ADMIN" }, select: { email: true, correoNotificacion: true } }).catch(() => []);
+  const destino = [...new Set([...correosAlertasSistema(), ...admins.map((a) => (a.correoNotificacion || a.email).trim().toLowerCase())])].filter((c) => c.includes("@"));
+  if (destino.length === 0) return NextResponse.json({ ok: false, error: "No hay destinatarios: defina ALERTAS_SISTEMA_CORREO o un administrador con correo." }, { status: 502 });
+  const nombre = process.env.NOMBRE_PLATAFORMA?.trim() || "SIC CDMB";
+  const r = await enviarCorreo({ para: destino, asunto: `${nombre} — falló ${unidad}`, html });
   if (!r.ok) return NextResponse.json({ ok: false, error: r.mensaje }, { status: 502 });
   return NextResponse.json({ ok: true });
 }

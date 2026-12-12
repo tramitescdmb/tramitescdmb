@@ -1,0 +1,75 @@
+# Respaldos y recuperación
+
+Soporte de los requisitos MoReq 6.15, 6.16, 6.38, 6.39 y 8.3.
+
+## Qué se respalda y cuándo
+
+| Proceso | Cuándo | Qué hace | Dónde se ve |
+|---|---|---|---|
+| `tramites-respaldo-diario.timer` → `respaldo-diario.sh` | Todos los días, 1:00 a. m. (Bogotá) | Copia completa de la base (`pg_dump -Fc`, verificada con `pg_restore --list`), configuración del servidor, inventario de documentos del NAS, manifiesto y huellas SHA-256. Copia externa si está configurada. | Administración → Procesos programados, «Respaldo diario» |
+| `tramites-prueba-restauracion.timer` → `probar-restauracion.sh` | Día 1 de cada mes, 4:30 a. m. | Restaura el último respaldo en una base temporal, compara tablas y filas con producción, mide el tiempo y la borra. | «Prueba de restauración» |
+| `desplegar.sh` | En cada despliegue | Copia de la base antes de desplegar (`antes-desplegar-*.dump`, 60 días). | — |
+
+Si cualquiera de los dos procesos falla, systemd envía un correo (`OnFailure=tramites-falla@`) al correo de alertas
+del sistema y a los administradores. El resultado de cada ejecución queda registrado con su resumen.
+
+## Contenido de cada copia
+
+`/var/backups/tramites/diario/AAAAMMDD-HHMMSS/` (carpeta y archivos con permiso 700/600, dueño root):
+
+| Archivo | Contenido |
+|---|---|
+| `base.dump` | Base de datos completa (formato personalizado de PostgreSQL): datos, metadatos de todos los documentos, bitácora, firmas. |
+| `configuracion.tar.gz` | nginx, unidades systemd `tramites-*`, `/opt/tramites/bin`, `fstab` y los parámetros del respaldo. El `.env` solo si `RESPALDO_INCLUIR_ENV=1`. |
+| `inventario-nas.tsv.gz` | Ruta, tamaño y fecha de cada archivo del NAS (metadatos, no el contenido). |
+| `manifiesto.txt` | Fecha, servidor, commit desplegado, versión de PostgreSQL, tablas, filas, tamaños, documentos del NAS y errores. |
+| `SHA256SUMS` | Huella de cada archivo. Verificar con `cd <carpeta> && sha256sum -c SHA256SUMS`. |
+
+Con `RESPALDO_DOCUMENTOS=1`, los documentos del NAS se copian además en `/var/backups/tramites/diario/documentos/AAAAMMDD-HHMMSS/`
+(con enlaces duros: cada día solo ocupa lo que cambió). Se excluyen `derivados/` (se regenera) y `_subidas/` (temporales).
+
+## Parámetros
+
+En `/etc/default/tramites-respaldo` (plantilla en `deploy/systemd/tramites-respaldo.ejemplo`): carpeta, retención en días,
+copias mínimas, inventario del NAS, copia de documentos, inclusión del `.env` y copia externa (`RESPALDO_NUBE_MODO` =
+`rsync` o `rclone`, `RESPALDO_NUBE_DESTINO`, `RESPALDO_NUBE_LLAVE`, `RESPALDO_NUBE_DOCUMENTOS`). Sin el archivo se usan
+los valores predeterminados (14 días, mínimo 3 copias, sin copia externa).
+
+Antes de escribir, el respaldo comprueba que haya al menos el doble del tamaño de la última copia (o 1 GB) libre. Si la
+copia de la base falla, no se borra ninguna copia anterior.
+
+## Instalación (como root en la VM)
+
+```bash
+cp /opt/tramites/app/deploy/bin/respaldo-diario.sh /opt/tramites/app/deploy/bin/probar-restauracion.sh /opt/tramites/bin/
+chmod +x /opt/tramites/bin/respaldo-diario.sh /opt/tramites/bin/probar-restauracion.sh
+cp /opt/tramites/app/deploy/systemd/tramites-respaldo-diario.* /opt/tramites/app/deploy/systemd/tramites-prueba-restauracion.* /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now tramites-respaldo-diario.timer tramites-prueba-restauracion.timer
+systemctl start tramites-respaldo-diario.service && journalctl -u tramites-respaldo-diario -n 20 --no-pager
+```
+
+## Copia externa (nube), cuando haya servidor
+
+1. Crear la llave: `ssh-keygen -t ed25519 -N '' -f /root/.ssh/respaldo_nube` y registrar `/root/.ssh/respaldo_nube.pub` en
+   el servidor de destino.
+2. En `/etc/default/tramites-respaldo`: `RESPALDO_NUBE_MODO=rsync` y `RESPALDO_NUBE_DESTINO=usuario@IP:/ruta/respaldos`.
+3. Probar: `systemctl start tramites-respaldo-diario.service`.
+
+## Recuperación
+
+Tiempo objetivo: menos de 2 horas (MoReq 8.3). La prueba mensual mide el tiempo de restaurar la base.
+
+1. **Base de datos** (VM existente):
+   ```bash
+   systemctl stop tramites
+   sudo -u postgres dropdb tramites && sudo -u postgres createdb -O <usuario-de-DATABASE_URL> tramites
+   sudo -u postgres pg_restore --no-owner --role=<usuario-de-DATABASE_URL> -d tramites < /var/backups/tramites/diario/<copia>/base.dump
+   systemctl start tramites && curl -sk https://127.0.0.1/api/salud
+   ```
+   Antes de restaurar, verificar la copia: `cd /var/backups/tramites/diario/<copia> && sha256sum -c SHA256SUMS`.
+2. **VM nueva**: instalar Ubuntu, PostgreSQL, Node y nginx; montar el NAS en la misma ruta; extraer
+   `configuracion.tar.gz` en `/` (`tar xzf configuracion.tar.gz -C / --absolute-names`); clonar el repositorio en
+   `/opt/tramites/app` en el commit del manifiesto; restaurar el `.env` desde su resguardo; restaurar la base (paso 1);
+   `npm ci && npm run build`; `systemctl daemon-reload && systemctl enable --now tramites` y los temporizadores.
+3. **Documentos**: viven en el NAS. Si se perdieran, se copian de `documentos/<copia>/` (o de la copia externa) a la ruta
+   de `ALMACEN_LOCAL_DIR`, y se cotejan con `inventario-nas.tsv.gz`.

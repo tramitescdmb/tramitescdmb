@@ -10,6 +10,20 @@ export type ProcesoProgramado = {
 
 export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
   {
+    clave: "respaldo-diario",
+    nombre: "Respaldo diario",
+    descripcion:
+      "Copia completa de la base de datos (verificada), configuración del servidor e inventario de los documentos del NAS, con huellas SHA-256, en la propia VM; copia externa cuando se configure. Lo ejecuta el servidor (deploy/bin/respaldo-diario.sh).",
+    horario: "Todos los días, 1:00 a. m.",
+  },
+  {
+    clave: "prueba-restauracion",
+    nombre: "Prueba de restauración",
+    descripcion:
+      "Restaura el último respaldo en una base temporal, compara tablas y filas con producción, mide el tiempo y la borra. No toca la base real. Si falla, avisa por correo.",
+    horario: "Día 1 de cada mes, 4:30 a. m.",
+  },
+  {
     clave: "sinca",
     nombre: "Sincronización con SINCA 1.0",
     descripcion: "Trae las resoluciones nuevas o modificadas del sistema anterior y actualiza las estadísticas por NIT.",
