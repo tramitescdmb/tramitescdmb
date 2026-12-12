@@ -1,5 +1,6 @@
 import type { EstadoComunicacion, TipoComunicacion } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import type { PermisosUsuario } from "@/lib/permisos";
 import { puedeDistribuir, puedeAdministrarArchivo, puedeDespachar } from "@/lib/permisos";
 import { contarPasosFlujoVencidos } from "@/lib/flujos";
@@ -47,7 +48,7 @@ export async function obtenerPanelMiTrabajo(userId: string, permisos: PermisosUs
     flujosPasoVencido,
   ] = await Promise.all([
     db.distribucion.findMany({
-      where: { usuarioId: userId, activa: true, comunicacion: { estado: { in: ESTADOS_ACTIVOS } } },
+      where: { usuarioId: userId, activa: true, comunicacion: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS } } },
       select: {
         fechaAsignacion: true,
         comunicacion: {
@@ -65,8 +66,8 @@ export async function obtenerPanelMiTrabajo(userId: string, permisos: PermisosUs
     db.comunicacion.count({
       where: { tipo: "ENVIADA", estado: { notIn: ["ANULADA"] }, despachadaEn: null, firmas: { some: {} } },
     }),
-    db.comunicacion.count({ where: { estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { lt: ahora } } }),
-    db.comunicacion.count({ where: { estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { gte: ahora, lt: en3DiasHabiles } } }),
+    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { lt: ahora } } }),
+    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { gte: ahora, lt: en3DiasHabiles } } }),
     getCalendarioLaboral().then((cal) => contarPasosFlujoVencidos(cal)),
   ]);
 
@@ -119,30 +120,28 @@ export async function obtenerPanelCorrespondenciaVista(permisos: PermisosUsuario
     evolucionRaw,
     recibidasMes,
     enviadasMes,
-    internasMes,
     pqrsdMes,
     topDependenciasRaw,
     tiempoRespuestaRaw,
   ] = await Promise.all([
-    db.comunicacion.count(),
-    db.comunicacion.groupBy({ by: ["estado"], _count: { _all: true }, where: { estado: { in: ESTADOS_ACTIVOS } } }),
-    db.comunicacion.groupBy({ by: ["tipo"], _count: { _all: true }, where: { estado: { in: ESTADOS_ACTIVOS } } }),
-    db.comunicacion.count({ where: { estado: { not: "ANULADA" }, OR: [{ serieId: null }, { subserieId: null }] } }),
+    db.comunicacion.count({ where: SIN_MEMORANDOS }),
+    db.comunicacion.groupBy({ by: ["estado"], _count: { _all: true }, where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS } } }),
+    db.comunicacion.groupBy({ by: ["tipo"], _count: { _all: true }, where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS } } }),
+    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { not: "ANULADA" }, OR: [{ serieId: null }, { subserieId: null }] } }),
     db.$queryRaw<{ mes: Date; tipo: string; total: bigint }[]>`
       SELECT date_trunc('month', "fechaRadicacion") AS mes, tipo, COUNT(*)::bigint AS total
       FROM "Comunicacion"
-      WHERE "fechaRadicacion" >= ${desde6Meses} AND estado = ANY(${ESTADOS_ACTIVOS}::"EstadoComunicacion"[])
+      WHERE "fechaRadicacion" >= ${desde6Meses} AND tipo <> 'INTERNA' AND estado = ANY(${ESTADOS_ACTIVOS}::"EstadoComunicacion"[])
       GROUP BY 1, 2
     `,
     db.comunicacion.count({ where: { tipo: "RECIBIDA", tipoPqrsd: null, fechaRadicacion: { gte: inicioMes } } }),
     db.comunicacion.count({ where: { tipo: "ENVIADA", fechaRadicacion: { gte: inicioMes } } }),
-    db.comunicacion.count({ where: { tipo: "INTERNA", fechaRadicacion: { gte: inicioMes } } }),
     db.comunicacion.count({ where: { tipo: "RECIBIDA", tipoPqrsd: { not: null }, fechaRadicacion: { gte: inicioMes } } }),
     esAdmin
       ? db.comunicacion.groupBy({
           by: ["dependenciaDestinoId"],
           _count: { _all: true },
-          where: { dependenciaDestinoId: { not: null } },
+          where: { ...SIN_MEMORANDOS, dependenciaDestinoId: { not: null } },
           orderBy: { _count: { dependenciaDestinoId: "desc" } },
           take: 8,
         })
@@ -206,7 +205,7 @@ export async function obtenerPanelCorrespondenciaVista(permisos: PermisosUsuario
   return {
     esAdmin,
     totalHistorico: totalComunicaciones,
-    mes: { recibidas: recibidasMes, enviadas: enviadasMes, internas: internasMes, pqrsd: pqrsdMes },
+    mes: { recibidas: recibidasMes, enviadas: enviadasMes, pqrsd: pqrsdMes },
     activos: { total: totalActivos, porEstado, porTipo: porTipoActivo },
     sinClasificar,
     evolucion,
@@ -234,8 +233,8 @@ export async function obtenerPanelArchivoVista(permisos: PermisosUsuario) {
     db.prestamoExpediente.count({ where: { fechaDevolucionReal: null } }),
     db.serieDocumental.count({ where: { vigenteHasta: null } }),
     db.subserieDocumental.count({ where: { activo: true } }),
-    db.comunicacion.count({ where: { transferidaCentralEn: { not: null } } }),
-    db.comunicacion.count({ where: { transferenciaConfirmadaEn: { not: null } } }),
+    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, transferidaCentralEn: { not: null } } }),
+    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, transferenciaConfirmadaEn: { not: null } } }),
   ]);
 
   return {

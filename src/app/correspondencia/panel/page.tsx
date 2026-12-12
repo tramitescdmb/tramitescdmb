@@ -64,7 +64,7 @@ export default async function PanelMiTrabajoPage() {
         />
       </TarjetaTablero>
 
-      <TarjetaTablero className="lg:col-span-4" icon={Layers} titulo="Por tipo" descripcion="Recibidas, enviadas y memorandos.">
+      <TarjetaTablero className="lg:col-span-4" icon={Layers} titulo="Por tipo" descripcion="Recibidas y enviadas.">
         <BarChartHorizontal data={resumen.porTipo} emptyMessage="Sin comunicaciones." />
       </TarjetaTablero>
       <TarjetaTablero className="lg:col-span-4" icon={Building2} tono="cielo" titulo="Por dependencia" descripcion="Dependencias que más reciben.">

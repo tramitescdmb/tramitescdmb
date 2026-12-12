@@ -1019,7 +1019,8 @@ export async function contarPendientesBuzonTramite(usuarioId: string): Promise<R
 export async function listarBuzon(usuarioId: string, tipo: TipoObjetivo) {
   const filtroTipo =
     tipo === "comunicacion"
-      ? { comunicacionId: { not: null } }
+      ? // Buzón del SGDEA: las firmas de memorandos se atienden en su módulo («Por firmar»).
+        { comunicacionId: { not: null }, comunicacion: { tipo: { not: "INTERNA" as const } } }
       : tipo === "documentoContrato"
         ? { documentoContratoId: { not: null } }
         : tipo === "documentoArchivo"

@@ -1,10 +1,12 @@
 import { db } from "@/lib/db";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import { calcularFaseArchivistica } from "@/lib/disposicion-final";
 
 export async function getPendientesArchivisticos() {
   const ahora = new Date();
   const comunicaciones = await db.comunicacion.findMany({
     where: {
+      ...SIN_MEMORANDOS,
       fechaDisposicionFinal: null,
       estado: { not: "ANULADA" },
       subserie: { retencionGestionAnios: { gt: 0 } },
@@ -59,7 +61,7 @@ export async function getPendientesArchivisticos() {
 
 export async function listarTransferenciasCentral() {
   const filas = await db.comunicacion.findMany({
-    where: { transferidaCentralEn: { not: null } },
+    where: { ...SIN_MEMORANDOS, transferidaCentralEn: { not: null } },
     select: {
       id: true,
       radicado: true,
@@ -82,7 +84,7 @@ export async function listarTransferenciasCentral() {
 
 export async function getDisposicionesAplazadas() {
   return db.comunicacion.findMany({
-    where: { disposicionAplazadaHasta: { gt: new Date() } },
+    where: { ...SIN_MEMORANDOS, disposicionAplazadaHasta: { gt: new Date() } },
     select: { id: true, radicado: true, asunto: true, disposicionAplazadaHasta: true, motivoAplazamiento: true },
     orderBy: { disposicionAplazadaHasta: "asc" },
   });

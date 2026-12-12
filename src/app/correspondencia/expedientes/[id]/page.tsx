@@ -29,6 +29,7 @@ import { BotonFirmarDirecto } from "@/components/BotonFirmarDirecto";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ProveedorUsuariosFirma } from "@/components/UsuariosFirmaContexto";
 import { ConfirmarFirmaModal } from "@/components/ConfirmarFirmaModal";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 
 const ETIQUETA_ACCION: Record<string, string> = {
   CREA: "Creación", LEE: "Consulta", MODIFICA: "Modificación", EXPORTA: "Exportación",
@@ -74,7 +75,7 @@ export default async function ExpedienteDetallePage({
           solicitudesFirma: { orderBy: { orden: "asc" }, include: { usuarioAsignado: { select: { id: true, nombre: true, denominacionEmpleo: true, denominacionComplemento: true, sexo: true, rolesContratacion: true } } } },
         },
       },
-      comunicaciones: { orderBy: { fechaRadicacion: "desc" }, select: { id: true, radicado: true, asunto: true } },
+      comunicaciones: { where: SIN_MEMORANDOS, orderBy: { fechaRadicacion: "desc" }, select: { id: true, radicado: true, asunto: true } },
     },
   });
   // GECON es una plataforma aparte: sus fichas antiguas no se muestran en el SGDEA.
