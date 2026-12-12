@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { Panel, Sub, TituloSeccion } from "@/components/sgdea/ui";
 import { Field } from "@/components/Field";
 import { formatearFechaHora } from "@/lib/fecha";
-import { asegurarVolumenesIniciales, formatoBytes, leerEspacio, nivelDe, NOMBRE_NIVEL, type Nivel } from "@/lib/almacenamiento-espacio";
+import { asegurarVolumenesIniciales, capacidad, formatoBytes, leerEspacio, nivelDe, NOMBRE_NIVEL, type Nivel } from "@/lib/almacenamiento-espacio";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
       <TituloSeccion
         icon={HardDrive}
         contador={volumenes.length}
-        descripcion="Espacio usado y libre de cada unidad de almacenamiento que vigila la plataforma, leído en el momento. Al superar el umbral de advertencia o el crítico, o si una unidad deja de responder, se avisa por correo al correo de alertas del sistema y a los administradores; la revisión automática corre cada 15 minutos."
+        descripcion="Espacio usado y libre de cada unidad de almacenamiento que vigila la plataforma, leído en el momento. Cuando el disco es compartido con otros sistemas (por ejemplo, un NAS con varias máquinas virtuales), se asigna la capacidad que le corresponde a la plataforma y el uso se mide sobre su propia carpeta. Al superar el umbral de advertencia o el crítico, o si una unidad deja de responder, se avisa por correo al correo de alertas del sistema y a los administradores; la revisión automática corre cada 15 minutos."
         accion={
           <form action="/api/sgdea/almacenamiento" method="post">
             <input type="hidden" name="accion" value="revisar" />
@@ -62,7 +62,8 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
           const l = lecturas[i]!;
           const nivel = v.activo ? nivelDe(l, v) : l.ok ? "OK" : "SIN_LECTURA";
           const tono = TONO[nivel];
-          const pct = Math.min(100, Math.max(0, l.usoPct));
+          const c = capacidad(l, v);
+          const pct = Math.min(100, Math.max(0, c.usoPct));
           return (
             <Panel key={v.id} className={v.activo ? "" : "opacity-70"}>
               <div className="flex items-start justify-between gap-2">
@@ -78,11 +79,21 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
                     <div className={`h-full ${tono.barra}`} style={{ width: `${pct}%` }} />
                   </div>
                   <dl className="mt-3 grid grid-cols-4 gap-2 text-sm">
-                    <div><dt className="text-xs text-stone-500">Uso</dt><dd className="font-semibold tabular-nums text-stone-900">{l.usoPct.toFixed(1)} %</dd></div>
-                    <div><dt className="text-xs text-stone-500">Usado</dt><dd className="tabular-nums text-stone-900">{formatoBytes(l.usadosBytes)}</dd></div>
-                    <div><dt className="text-xs text-stone-500">Libre</dt><dd className="font-semibold tabular-nums text-stone-900">{formatoBytes(l.libresBytes)}</dd></div>
-                    <div><dt className="text-xs text-stone-500">Total</dt><dd className="tabular-nums text-stone-900">{formatoBytes(l.totalBytes)}</dd></div>
+                    <div><dt className="text-xs text-stone-500">Uso</dt><dd className="font-semibold tabular-nums text-stone-900">{c.sinMedir ? "—" : `${c.usoPct.toFixed(1)} %`}</dd></div>
+                    <div><dt className="text-xs text-stone-500">Usado</dt><dd className="tabular-nums text-stone-900">{c.sinMedir ? "Por medir" : formatoBytes(c.usadosBytes)}</dd></div>
+                    <div><dt className="text-xs text-stone-500">Libre</dt><dd className="font-semibold tabular-nums text-stone-900">{formatoBytes(c.libresBytes)}</dd></div>
+                    <div><dt className="text-xs text-stone-500">{c.base === "cuota" ? "Asignado" : "Total"}</dt><dd className="tabular-nums text-stone-900">{formatoBytes(c.totalBytes)}</dd></div>
                   </dl>
+                  {c.base === "cuota" && (
+                    <p className="mt-2 text-xs text-stone-500">
+                      Uso de la carpeta frente a la capacidad asignada
+                      {v.usoCarpetaEn ? ` (medido ${formatearFechaHora(v.usoCarpetaEn)})` : " (la primera medición la hace el servidor en la siguiente revisión)"}. El disco
+                      compartido completo tiene {formatoBytes(l.libresBytes)} libres de {formatoBytes(l.totalBytes)}, que incluyen a otros sistemas.
+                    </p>
+                  )}
+                  {c.base === "disco" && v.medirCarpeta && v.usoCarpetaBytes != null && (
+                    <p className="mt-2 text-xs text-stone-500">La carpeta ocupa {formatoBytes(Number(v.usoCarpetaBytes))}{v.usoCarpetaEn ? ` (medido ${formatearFechaHora(v.usoCarpetaEn)})` : ""}.</p>
+                  )}
                   {v.discoAparte && l.mismoDiscoQueServidor === true && (
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-red-700">
                       <CircleAlert className="h-3.5 w-3.5" aria-hidden /> La ruta está sobre el mismo disco del servidor: el disco aparte no está montado.
@@ -145,7 +156,7 @@ function FormularioVolumen({
 }: {
   accion: "crear" | "editar";
   id?: string;
-  valores?: { nombre: string; ruta: string; discoAparte: boolean; umbralAvisoPct: number; umbralCriticoPct: number };
+  valores?: { nombre: string; ruta: string; discoAparte: boolean; umbralAvisoPct: number; umbralCriticoPct: number; cuotaBytes: bigint | null; medirCarpeta: boolean };
   boton: string;
 }) {
   return (
@@ -166,10 +177,25 @@ function FormularioVolumen({
       <Field label="Crítico desde (%)">
         <input name="umbralCriticoPct" type="number" min={2} max={99} defaultValue={valores?.umbralCriticoPct ?? 90} className={CAMPO} />
       </Field>
-      <label className="flex items-center gap-2 text-sm text-stone-700 sm:col-span-2 sm:pt-6">
-        <input type="checkbox" name="discoAparte" defaultChecked={valores?.discoAparte ?? false} className="h-4 w-4" />
-        Es un disco aparte (avisar si no está montado)
-      </label>
+      <Field label="Capacidad asignada (GB)" help="Si el disco es compartido con otros sistemas: el uso se calcula sobre lo que ocupa la carpeta. Vacío = el disco completo.">
+        <input
+          name="cuotaGb"
+          inputMode="decimal"
+          defaultValue={valores?.cuotaBytes != null ? String(Math.round((Number(valores.cuotaBytes) / 1024 ** 3) * 10) / 10) : ""}
+          placeholder="Ej.: 3072"
+          className={CAMPO}
+        />
+      </Field>
+      <div className="space-y-2 text-sm text-stone-700 sm:pt-6">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="discoAparte" defaultChecked={valores?.discoAparte ?? false} className="h-4 w-4" />
+          Es un disco aparte (avisar si no está montado)
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="medirCarpeta" defaultChecked={valores?.medirCarpeta ?? false} className="h-4 w-4" />
+          Medir lo que ocupa la carpeta (cada hora)
+        </label>
+      </div>
       <div className="sm:col-span-4">
         <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">{boton}</button>
       </div>

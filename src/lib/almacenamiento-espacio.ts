@@ -56,11 +56,47 @@ export async function leerEspacio(ruta: string): Promise<Lectura> {
   }
 }
 
-export function nivelDe(lectura: Lectura, v: { umbralAvisoPct: number; umbralCriticoPct: number; discoAparte: boolean }): Nivel {
+export type DatosCapacidad = { cuotaBytes: bigint | number | null; usoCarpetaBytes: bigint | number | null };
+
+export type Capacidad = {
+  /** "cuota": sobre la capacidad asignada y lo que ocupa la carpeta; "disco": sobre todo el disco. */
+  base: "cuota" | "disco";
+  totalBytes: number;
+  usadosBytes: number;
+  libresBytes: number;
+  usoPct: number;
+  /** Hay capacidad asignada pero la carpeta aún no se ha medido. */
+  sinMedir: boolean;
+};
+
+/**
+ * Con capacidad asignada, el uso es lo que ocupa la carpeta frente a esa capacidad; lo libre nunca pasa de lo que
+ * de verdad queda en el disco compartido. Sin capacidad asignada, cuenta el disco completo.
+ */
+export function capacidad(l: Lectura, v: DatosCapacidad): Capacidad {
+  const cuota = v.cuotaBytes != null ? Number(v.cuotaBytes) : 0;
+  if (cuota > 0) {
+    if (v.usoCarpetaBytes == null) {
+      return { base: "cuota", totalBytes: cuota, usadosBytes: 0, libresBytes: Math.min(cuota, l.libresBytes), usoPct: 0, sinMedir: true };
+    }
+    const usado = Number(v.usoCarpetaBytes);
+    const libres = Math.max(0, Math.min(cuota - usado, l.ok ? l.libresBytes : cuota - usado));
+    // Si el disco compartido se llena antes que la cuota, el uso efectivo es lo que ya no se puede escribir.
+    const pct = Math.max((usado / cuota) * 100, ((cuota - libres) / cuota) * 100);
+    return { base: "cuota", totalBytes: cuota, usadosBytes: usado, libresBytes: libres, usoPct: Math.min(100, pct), sinMedir: false };
+  }
+  return { base: "disco", totalBytes: l.totalBytes, usadosBytes: l.usadosBytes, libresBytes: l.libresBytes, usoPct: l.usoPct, sinMedir: false };
+}
+
+export function nivelDe(
+  lectura: Lectura,
+  v: { umbralAvisoPct: number; umbralCriticoPct: number; discoAparte: boolean } & Partial<DatosCapacidad>
+): Nivel {
   if (!lectura.ok) return "SIN_LECTURA";
   if (v.discoAparte && lectura.mismoDiscoQueServidor === true) return "SIN_LECTURA";
-  if (lectura.usoPct >= v.umbralCriticoPct) return "CRITICO";
-  if (lectura.usoPct >= v.umbralAvisoPct) return "AVISO";
+  const c = capacidad(lectura, { cuotaBytes: v.cuotaBytes ?? null, usoCarpetaBytes: v.usoCarpetaBytes ?? null });
+  if (c.usoPct >= v.umbralCriticoPct) return "CRITICO";
+  if (c.usoPct >= v.umbralAvisoPct) return "AVISO";
   return "OK";
 }
 
@@ -78,9 +114,27 @@ export function decidirAviso(
   return null;
 }
 
-export type DatosVolumen = { nombre: string; ruta: string; discoAparte: boolean; umbralAvisoPct: number; umbralCriticoPct: number };
+export type DatosVolumen = {
+  nombre: string;
+  ruta: string;
+  discoAparte: boolean;
+  umbralAvisoPct: number;
+  umbralCriticoPct: number;
+  cuotaBytes: bigint | null;
+  medirCarpeta: boolean;
+};
 
-export function validarVolumen(d: { nombre: string; ruta: string; discoAparte: boolean; umbralAvisoPct: string | number; umbralCriticoPct: string | number }): DatosVolumen {
+const GB = 1024 ** 3;
+
+export function validarVolumen(d: {
+  nombre: string;
+  ruta: string;
+  discoAparte: boolean;
+  umbralAvisoPct: string | number;
+  umbralCriticoPct: string | number;
+  cuotaGb?: string | number | null;
+  medirCarpeta?: boolean;
+}): DatosVolumen {
   const nombre = d.nombre.trim().slice(0, 120);
   const ruta = d.ruta.trim();
   if (!nombre) throw new Error("Escriba un nombre para la unidad.");
@@ -90,17 +144,59 @@ export function validarVolumen(d: { nombre: string; ruta: string; discoAparte: b
   if (!Number.isFinite(aviso) || !Number.isFinite(critico) || aviso < 1 || critico > 99 || aviso >= critico) {
     throw new Error("Los umbrales van de 1 a 99 % y el de advertencia debe ser menor que el crítico.");
   }
-  return { nombre, ruta: path.posix.normalize(ruta), discoAparte: d.discoAparte, umbralAvisoPct: aviso, umbralCriticoPct: critico };
+  const textoCuota = String(d.cuotaGb ?? "").trim().replace(",", ".");
+  let cuotaBytes: bigint | null = null;
+  if (textoCuota) {
+    const gb = Number(textoCuota);
+    if (!Number.isFinite(gb) || gb <= 0 || gb > 10_000_000) throw new Error("La capacidad asignada debe ser un número de GB mayor que cero.");
+    cuotaBytes = BigInt(Math.round(gb * GB));
+  }
+  return {
+    nombre,
+    ruta: path.posix.normalize(ruta),
+    discoAparte: d.discoAparte,
+    umbralAvisoPct: aviso,
+    umbralCriticoPct: critico,
+    cuotaBytes,
+    // Con capacidad asignada hay que medir la carpeta: si no, no hay con qué comparar.
+    medirCarpeta: cuotaBytes != null || Boolean(d.medirCarpeta),
+  };
+}
+
+/** Sube por la ruta hasta el punto de montaje (donde cambia el dispositivo). */
+export async function puntoDeMontaje(ruta: string): Promise<string> {
+  let actual = path.resolve(ruta);
+  const dev = (await fs.stat(actual)).dev;
+  while (actual !== "/") {
+    const padre = path.dirname(actual);
+    const st = await fs.stat(padre).catch(() => null);
+    if (!st || st.dev !== dev) break;
+    actual = padre;
+  }
+  return actual;
+}
+
+/** Cada cuánto se vuelve a medir una carpeta (du recorre todos los archivos). */
+export const MEDIR_CADA_MS = 3600_000;
+
+export function debeMedirse(v: { activo: boolean; medirCarpeta: boolean; usoCarpetaEn: Date | null }, ahora: Date): boolean {
+  return v.activo && v.medirCarpeta && (!v.usoCarpetaEn || ahora.getTime() - v.usoCarpetaEn.getTime() >= MEDIR_CADA_MS - 120_000);
 }
 
 /** La primera vez deja configurados el disco del servidor y el almacenamiento de documentos. */
 export async function asegurarVolumenesIniciales() {
   if ((await db.volumenAlmacenamiento.count()) > 0) return;
   const docs = almacenLocal();
+  // El NAS es compartido con otros sistemas: se vigila la carpeta montada de la plataforma frente a la capacidad
+  // asignada (ALMACEN_CUOTA_GB, 3 TB por omisión; se corrige en pantalla), no el volumen completo.
+  const montaje = docs ? await puntoDeMontaje(docs).catch(() => docs) : null;
+  const cuotaGb = Number(process.env.ALMACEN_CUOTA_GB ?? "3072") || 3072;
   await db.volumenAlmacenamiento.createMany({
     data: [
       { nombre: "Servidor (disco del sistema)", ruta: "/", discoAparte: false, orden: 1 },
-      ...(docs ? [{ nombre: "NAS (almacenamiento de documentos)", ruta: docs, discoAparte: true, umbralAvisoPct: 85, umbralCriticoPct: 95, orden: 2 }] : []),
+      ...(montaje
+        ? [{ nombre: "NAS (carpeta de la plataforma)", ruta: montaje, discoAparte: true, cuotaBytes: BigInt(Math.round(cuotaGb * GB)), medirCarpeta: true, orden: 2 }]
+        : []),
     ],
   });
 }
@@ -133,14 +229,15 @@ export async function revisarEspacio(ahora = new Date()): Promise<ResultadoRevis
     const nivel = nivelDe(l, v);
     await db.volumenAlmacenamiento.update({
       where: { id: v.id },
-      data: { ultimoNivel: nivel, ultimoUsoPct: l.ok ? Math.round(l.usoPct * 10) / 10 : null, ultimaRevisionEn: ahora },
+      data: { ultimoNivel: nivel, ultimoUsoPct: l.ok ? Math.round(capacidad(l, v).usoPct * 10) / 10 : null, ultimaRevisionEn: ahora },
     });
     const decision = decidirAviso(nivel, { nivel: v.ultimoAvisoNivel, en: v.ultimoAvisoEn }, ahora);
     if (!decision) continue;
     const nombre = escaparHtml(v.nombre);
     const ruta = escaparHtml(v.ruta);
+    const c = capacidad(l, v);
     const cifras = l.ok
-      ? `Uso: <strong>${l.usoPct.toFixed(1)} %</strong> · libre ${formatoBytes(l.libresBytes)} de ${formatoBytes(l.totalBytes)}.`
+      ? `Uso: <strong>${c.usoPct.toFixed(1)} %</strong> · libre ${formatoBytes(c.libresBytes)} de ${formatoBytes(c.totalBytes)}${c.base === "cuota" ? " asignados" : ""}.`
       : "";
     let cuerpo: string;
     let titulo: string;
@@ -176,4 +273,15 @@ export async function revisarEspacio(ahora = new Date()): Promise<ResultadoRevis
     });
   }
   return { ok: true, unidades: volumenes.length, alertas: avisos.length, correos: para.length };
+}
+
+/** Capacidad asignada de la unidad vigilada que contiene la ruta (la de ruta más larga), si tiene cuota y ya se midió. */
+export async function capacidadAsignadaDe(ruta: string): Promise<Capacidad | null> {
+  const abs = path.resolve(ruta);
+  const vols = await db.volumenAlmacenamiento.findMany({ where: { activo: true, cuotaBytes: { not: null } } });
+  const v = vols
+    .filter((x) => abs === x.ruta || abs.startsWith(x.ruta.endsWith("/") ? x.ruta : `${x.ruta}/`))
+    .sort((a, b) => b.ruta.length - a.ruta.length)[0];
+  if (!v || v.usoCarpetaBytes == null) return null;
+  return capacidad(await leerEspacio(v.ruta), v);
 }

@@ -3717,6 +3717,13 @@ model VolumenAlmacenamiento {
   discoAparte      Boolean   @default(false)
   umbralAvisoPct   Int       @default(80)
   umbralCriticoPct Int       @default(90)
+  /// Capacidad asignada a la plataforma en bytes (cuando el disco es compartido con otros sistemas). Con ella, el uso
+  /// y los avisos se calculan sobre lo que ocupa la carpeta y no sobre todo el disco.
+  cuotaBytes       BigInt?
+  /// Medir lo que ocupa la carpeta (du, lo hace el servidor cada hora). Obligatorio si hay capacidad asignada.
+  medirCarpeta     Boolean   @default(false)
+  usoCarpetaBytes  BigInt?
+  usoCarpetaEn     DateTime?
   activo           Boolean   @default(true)
   orden            Int       @default(0)
   /// Última lectura: OK, AVISO, CRITICO o SIN_LECTURA.

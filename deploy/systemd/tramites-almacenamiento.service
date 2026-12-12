@@ -1,4 +1,5 @@
-# Vigilancia del espacio de almacenamiento (SGDEA → Administración → Almacenamiento).
+# Vigilancia del espacio de almacenamiento (SGDEA → Administración → Almacenamiento): mide las carpetas con
+# capacidad asignada (cada hora) y revisa los umbrales; avisa por correo.
 [Unit]
 Description=Revisar el espacio de almacenamiento y avisar por correo
 After=tramites.service
@@ -6,5 +7,7 @@ OnFailure=tramites-falla@%n.service
 
 [Service]
 Type=oneshot
-EnvironmentFile=/opt/tramites/app/.env
-ExecStart=/usr/bin/curl -fsS -m 120 -H "Authorization: Bearer ${CRON_SECRET}" "http://127.0.0.1:3000/api/sgdea/almacenamiento"
+ExecStart=/opt/tramites/app/deploy/bin/medir-almacenamiento.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h

@@ -72,6 +72,8 @@ export async function POST(req: NextRequest) {
         discoAparte: form.get("discoAparte") === "on",
         umbralAvisoPct: texto("umbralAvisoPct") || 80,
         umbralCriticoPct: texto("umbralCriticoPct") || 90,
+        cuotaGb: texto("cuotaGb"),
+        medirCarpeta: form.get("medirCarpeta") === "on",
       });
 
     if (accion === "crear") {
@@ -86,12 +88,22 @@ export async function POST(req: NextRequest) {
       if (!antes) return salir("error", "La unidad no existe.");
       const d = datos();
       // Si cambia la ruta o los umbrales, el aviso vuelve a empezar.
-      const reinicia = d.ruta !== antes.ruta || d.umbralAvisoPct !== antes.umbralAvisoPct || d.umbralCriticoPct !== antes.umbralCriticoPct;
+      const reinicia =
+        d.ruta !== antes.ruta || d.umbralAvisoPct !== antes.umbralAvisoPct || d.umbralCriticoPct !== antes.umbralCriticoPct || d.cuotaBytes !== antes.cuotaBytes;
       await db.volumenAlmacenamiento.update({
         where: { id },
-        data: { ...d, ...(reinicia ? { ultimoAvisoNivel: null, ultimoAvisoEn: null, ultimoNivel: null, ultimoUsoPct: null } : {}) },
+        data: {
+          ...d,
+          ...(reinicia ? { ultimoAvisoNivel: null, ultimoAvisoEn: null, ultimoNivel: null, ultimoUsoPct: null } : {}),
+          // Otra carpeta: lo medido antes ya no sirve.
+          ...(d.ruta !== antes.ruta ? { usoCarpetaBytes: null, usoCarpetaEn: null } : {}),
+        },
       });
-      await auditar(id, `Ajustó la unidad «${d.nombre}»: ruta ${antes.ruta} → ${d.ruta}, umbrales ${antes.umbralAvisoPct}/${antes.umbralCriticoPct} → ${d.umbralAvisoPct}/${d.umbralCriticoPct} %`);
+      const gb = (b: bigint | null) => (b == null ? "sin asignar" : `${(Number(b) / 1024 ** 3).toLocaleString("es-CO", { maximumFractionDigits: 1 })} GB`);
+      await auditar(
+        id,
+        `Ajustó la unidad «${d.nombre}»: ruta ${antes.ruta} → ${d.ruta}, umbrales ${antes.umbralAvisoPct}/${antes.umbralCriticoPct} → ${d.umbralAvisoPct}/${d.umbralCriticoPct} %, capacidad asignada ${gb(antes.cuotaBytes)} → ${gb(d.cuotaBytes)}`
+      );
       return salir("ok", `Actualizada «${d.nombre}».`);
     }
     if (accion === "alternar") {

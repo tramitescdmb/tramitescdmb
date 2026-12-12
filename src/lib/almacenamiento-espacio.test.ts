@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decidirAviso, nivelDe, validarVolumen, formatoBytes, type Lectura } from "@/lib/almacenamiento-espacio";
+import { capacidad, debeMedirse, decidirAviso, nivelDe, validarVolumen, formatoBytes, type Lectura } from "@/lib/almacenamiento-espacio";
 
 const lectura = (usoPct: number, extra: Partial<Lectura> = {}): Lectura => ({
   ok: true,
@@ -54,6 +54,8 @@ describe("validarVolumen", () => {
       discoAparte: true,
       umbralAvisoPct: 80,
       umbralCriticoPct: 90,
+      cuotaBytes: null,
+      medirCarpeta: false,
     });
     expect(() => validarVolumen({ nombre: "x", ruta: "mnt", discoAparte: false, umbralAvisoPct: 80, umbralCriticoPct: 90 })).toThrow();
     expect(() => validarVolumen({ nombre: "x", ruta: "/", discoAparte: false, umbralAvisoPct: 90, umbralCriticoPct: 80 })).toThrow();
@@ -64,5 +66,37 @@ describe("formatoBytes", () => {
   it("usa la unidad adecuada", () => {
     expect(formatoBytes(512)).toBe("512 B");
     expect(formatoBytes(5 * 1024 ** 3)).toBe("5 GB");
+  });
+});
+
+describe("capacidad asignada (disco compartido)", () => {
+  const TB = 1024 ** 4;
+  const nas: Lectura = { ok: true, totalBytes: 46 * TB, usadosBytes: 40 * TB, libresBytes: 6 * TB, usoPct: 87, mismoDiscoQueServidor: false };
+  it("calcula sobre lo que ocupa la carpeta frente a lo asignado, no sobre el volumen", () => {
+    const c = capacidad(nas, { cuotaBytes: BigInt(3 * TB), usoCarpetaBytes: BigInt(Math.round(0.3 * TB)) });
+    expect(c.base).toBe("cuota");
+    expect(c.usoPct).toBeCloseTo(10, 5);
+    expect(c.libresBytes).toBeCloseTo(2.7 * TB, -3);
+    expect(nivelDe(nas, { umbralAvisoPct: 80, umbralCriticoPct: 90, discoAparte: true, cuotaBytes: BigInt(3 * TB), usoCarpetaBytes: BigInt(Math.round(0.3 * TB)) })).toBe("OK");
+  });
+  it("si el disco compartido se llena antes que la cuota, manda lo que de verdad queda", () => {
+    const lleno: Lectura = { ...nas, libresBytes: 0.1 * TB };
+    const c = capacidad(lleno, { cuotaBytes: BigInt(3 * TB), usoCarpetaBytes: BigInt(Math.round(0.3 * TB)) });
+    expect(c.libresBytes).toBeCloseTo(0.1 * TB, -3);
+    expect(c.usoPct).toBeGreaterThan(95);
+  });
+  it("sin medir todavía no da alerta", () => {
+    expect(capacidad(nas, { cuotaBytes: BigInt(3 * TB), usoCarpetaBytes: null }).sinMedir).toBe(true);
+  });
+  it("con capacidad asignada obliga a medir la carpeta", () => {
+    const d = validarVolumen({ nombre: "NAS", ruta: "/mnt/nas", discoAparte: true, umbralAvisoPct: 80, umbralCriticoPct: 90, cuotaGb: "3072", medirCarpeta: false });
+    expect(d.medirCarpeta).toBe(true);
+    expect(d.cuotaBytes).toBe(BigInt(3072 * 1024 ** 3));
+  });
+  it("mide cada hora", () => {
+    const ahora = new Date("2026-12-12T12:00:00Z");
+    expect(debeMedirse({ activo: true, medirCarpeta: true, usoCarpetaEn: null }, ahora)).toBe(true);
+    expect(debeMedirse({ activo: true, medirCarpeta: true, usoCarpetaEn: new Date(ahora.getTime() - 30 * 60_000) }, ahora)).toBe(false);
+    expect(debeMedirse({ activo: true, medirCarpeta: true, usoCarpetaEn: new Date(ahora.getTime() - 3600_000) }, ahora)).toBe(true);
   });
 });
