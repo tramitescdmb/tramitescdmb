@@ -238,7 +238,6 @@ export default async function CopiasSeguridadSgdeaPage({
             identifican los documentos que faltan en el almacenamiento, y con «Reponer los que faltan» se restituyen sin modificar ningún archivo
             existente. Todas las acciones quedan registradas en la bitácora del SGDEA.
           </p>
-          <p>Ante un daño mayor de la base de datos, la recuperación completa se realiza con el respaldo general de la plataforma.</p>
         </div>
       </section>
     </div>
