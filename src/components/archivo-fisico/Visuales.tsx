@@ -123,13 +123,13 @@ export function TarjetaLugar({ nodo }: { nodo: NodoArmario }) {
 }
 
 /** Formulario para agregar lugares: uno con nombre propio o varios seguidos numerados. */
-export function AgregarLugares({ parentId, tipoPadre, volver }: { parentId: string | null; tipoPadre: LugarFila["tipo"] | null; volver: string }) {
-  const tipos = tiposPermitidos(tipoPadre);
+export function AgregarLugares({ parentId, tipoPadre, volver, tiposOfrecidos }: { parentId: string | null; tipoPadre: LugarFila["tipo"] | null; volver: string; tiposOfrecidos?: LugarFila["tipo"][] }) {
+  const tipos = tiposOfrecidos ?? tiposPermitidos(tipoPadre);
   if (tipos.length === 0) return null;
   const sugerido = tipos.includes("ESTANTE") && tipoPadre === "ARMARIO" ? "ESTANTE" : tipos.includes("CAJA") && (tipoPadre === "ESTANTE") ? "CAJA" : tipos[0]!;
   return (
     <details className="rounded-xl border border-stone-200 bg-white shadow-soft" open={!parentId}>
-      <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-cdmb-800"><Plus className="h-4 w-4" aria-hidden /> Agregar a este lugar</summary>
+      <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-cdmb-800"><Plus className="h-4 w-4" aria-hidden /> {parentId ? "Agregar a este lugar" : "Agregar sede, depósito o armario"}</summary>
       <form action={API} method="post" className="grid gap-3 border-t border-stone-100 p-4 sm:grid-cols-5">
         <input type="hidden" name="accion" value="agregar-lugares" />
         {parentId && <input type="hidden" name="parentId" value={parentId} />}
@@ -202,5 +202,101 @@ export function CajaAbierta({ nombre, tipo, codigo, ruta, resumen, carpetas, hij
       </div>
       {children}
     </div>
+  );
+}
+
+/** Crea de una vez los estantes de un armario y las cajas de cada estante. */
+export function ArmarArmario({ armarioId, volver }: { armarioId: string; volver: string }) {
+  return (
+    <details className="rounded-xl border border-stone-200 bg-white shadow-soft">
+      <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-cdmb-800"><Warehouse className="h-4 w-4" aria-hidden /> Armar el armario</summary>
+      <form action={API} method="post" className="grid gap-3 border-t border-stone-100 p-4 sm:grid-cols-4">
+        <input type="hidden" name="accion" value="armar-armario" />
+        <input type="hidden" name="parentId" value={armarioId} />
+        <input type="hidden" name="volver" value={volver} />
+        <Field label="Estantes" required help="Se numeran a continuación de los existentes.">
+          <input name="estantes" type="number" min={1} max={30} defaultValue={5} className={CAMPO} />
+        </Field>
+        <Field label="Cajas por estante" help="La numeración de las cajas es continua en todo el armario.">
+          <input name="cajas" type="number" min={0} max={50} defaultValue={4} className={CAMPO} />
+        </Field>
+        <div className="flex items-end sm:col-span-2"><button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Crear estantes y cajas</button></div>
+      </form>
+    </details>
+  );
+}
+
+function CajitaMini({ nodo }: { nodo: NodoArmario }) {
+  const l = nodo.lugar;
+  const primera = [...nodo.total.series.keys()][0];
+  const vacia = nodo.total.expedientes === 0;
+  return (
+    <Link href={enlaceLugar(l.id)} title={`Caja ${l.nombre}: ${nodo.total.expedientes} expediente(s)`} className={`flex h-9 w-9 shrink-0 flex-col overflow-hidden rounded-[3px] border text-center shadow-sm transition-transform hover:-translate-y-0.5 ${vacia ? "border-dashed border-amber-400 bg-amber-100" : "border-amber-600 bg-amber-200"}`}>
+      <span className="h-1.5 w-full" style={{ backgroundColor: primera ? colorSerie(primera) : "#d6a35a" }} aria-hidden />
+      <span className="flex flex-1 items-center justify-center text-[11px] font-bold leading-none text-stone-900">{l.nombre}</span>
+    </Link>
+  );
+}
+
+/** Un armario visto de lejos: el mueble con sus estantes y, sobre cada uno, sus cajas. */
+export function ArmarioMini({ nodo, nodos }: { nodo: NodoArmario; nodos: Map<string, NodoArmario> }) {
+  const estantes = nodo.hijos.filter((h) => h.tipo === "ESTANTE").map((h) => nodos.get(h.id)!);
+  const sueltas = nodo.hijos.filter((h) => h.tipo === "CAJA").map((h) => nodos.get(h.id)!);
+  return (
+    <div className="w-72 shrink-0 rounded-lg border-[6px] border-amber-900 bg-amber-100 shadow-soft">
+      <Link href={enlaceLugar(nodo.lugar.id)} className="flex items-center justify-between gap-2 bg-amber-800 px-3 py-1.5 text-amber-50 hover:bg-amber-700">
+        <span className="flex items-center gap-1.5 text-xs font-bold"><Warehouse className="h-3.5 w-3.5" aria-hidden /> {ETIQUETA_UBICACION[nodo.lugar.tipo]} {nodo.lugar.nombre}</span>
+        <span className="text-[10px] text-amber-100/90">{nodo.total.expedientes} exp.</span>
+      </Link>
+      {estantes.length === 0 && sueltas.length === 0 && <p className="px-3 py-4 text-center text-[11px] text-amber-900/70">Sin estantes</p>}
+      {estantes.map((e) => (
+        <div key={e.lugar.id}>
+          <p className="px-2 pt-1 text-[9px] font-semibold uppercase tracking-wide text-amber-950/80">Estante {e.lugar.nombre}</p>
+          <div className="flex min-h-[2.75rem] flex-wrap items-end gap-1 px-2 pt-1">{e.hijos.map((c) => (<CajitaMini key={c.id} nodo={nodos.get(c.id)!} />))}</div>
+          <div className="h-1.5 bg-amber-800" aria-hidden />
+        </div>
+      ))}
+      {sueltas.length > 0 && (
+        <div>
+          <p className="px-2 pt-1 text-[9px] font-semibold uppercase tracking-wide text-amber-950/80">Sin estante</p>
+          <div className="flex flex-wrap items-end gap-1 px-2 pt-1">{sueltas.map((c) => (<CajitaMini key={c.lugar.id} nodo={c} />))}</div>
+          <div className="h-1.5 bg-amber-800" aria-hidden />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Una sede o depósito visto como un salón: sus armarios en fila y, aparte, las cajas que aún no tienen armario. */
+export function EscenaSala({ raiz, nodos }: { raiz: NodoArmario; nodos: Map<string, NodoArmario> }) {
+  const todos = [...nodos.values()];
+  const armarios = todos.filter((n) => n.lugar.tipo === "ARMARIO");
+  const dentroDeArmario = (n: NodoArmario): boolean => {
+    let p = n.lugar.parentId ? nodos.get(n.lugar.parentId) : undefined;
+    while (p) {
+      if (p.lugar.tipo === "ARMARIO") return true;
+      p = p.lugar.parentId ? nodos.get(p.lugar.parentId) : undefined;
+    }
+    return false;
+  };
+  const cajasSueltas = todos.filter((n) => n.lugar.tipo === "CAJA" && !dentroDeArmario(n));
+  const Icono = raiz.lugar.tipo === "ARMARIO" ? Warehouse : Folder;
+  return (
+    <section className="rounded-xl border border-stone-200 bg-stone-50 shadow-soft" aria-label={`${ETIQUETA_UBICACION[raiz.lugar.tipo]} ${raiz.lugar.nombre}`}>
+      <Link href={enlaceLugar(raiz.lugar.id)} className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-2.5 hover:bg-white">
+        <span className="flex items-center gap-2 text-sm font-semibold text-stone-900"><Icono className="h-4 w-4 text-amber-800" aria-hidden /> <span><span className="mr-1.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500">{ETIQUETA_UBICACION[raiz.lugar.tipo]}</span>{raiz.lugar.nombre}</span></span>
+        <span className="text-xs text-stone-600">{armarios.length} armario(s) · {todos.filter((n) => n.lugar.tipo === "CAJA").length} caja(s) · {raiz.total.expedientes} expediente(s)</span>
+      </Link>
+      <div className="flex gap-4 overflow-x-auto p-4">
+        {raiz.lugar.tipo === "ARMARIO" ? <ArmarioMini nodo={raiz} nodos={nodos} /> : armarios.map((a) => (<ArmarioMini key={a.lugar.id} nodo={a} nodos={nodos} />))}
+        {armarios.length === 0 && cajasSueltas.length === 0 && <p className="py-6 text-sm text-stone-500">Sin armarios: agréguelos desde este lugar.</p>}
+      </div>
+      {cajasSueltas.length > 0 && (
+        <div className="border-t border-dashed border-amber-400 bg-amber-50/60 px-4 py-3">
+          <p className="mb-1.5 text-xs font-semibold text-amber-900">Cajas sin armario ({cajasSueltas.length})</p>
+          <div className="flex flex-wrap gap-1">{cajasSueltas.map((c) => (<CajitaMini key={c.lugar.id} nodo={c} />))}</div>
+        </div>
+      )}
+    </section>
   );
 }

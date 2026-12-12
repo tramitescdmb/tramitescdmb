@@ -25,6 +25,23 @@ export function segmentoRuta(tipo: TipoUbicacionArchivo, nombre: string): string
   return `${ETIQUETA_UBICACION[tipo]} ${nombre.trim()}`;
 }
 
+/**
+ * Una caja siempre se crea diciendo en qué armario o estante va, y una carpeta en qué caja: solo pueden quedar sueltas
+ * mientras todavía no exista ningún armario (o ninguna caja) donde ponerlas.
+ */
+export async function exigirDestino(tipo: TipoUbicacionArchivo, tipoPadre: TipoUbicacionArchivo | null): Promise<void> {
+  if (tipo === "CAJA" && tipoPadre !== "ARMARIO" && tipoPadre !== "ESTANTE") {
+    if ((await db.ubicacionArchivo.count({ where: { tipo: "ARMARIO", activa: true, bajaEn: null } })) > 0) {
+      throw new Error("Una caja va dentro de un armario o de un estante: elija en cuál.");
+    }
+  }
+  if (tipo === "CARPETA" && tipoPadre !== "CAJA") {
+    if ((await db.ubicacionArchivo.count({ where: { tipo: "CAJA", activa: true, bajaEn: null } })) > 0) {
+      throw new Error("Una carpeta va dentro de una caja: elija en cuál.");
+    }
+  }
+}
+
 export type EntradaUbicacion = { tipo: string; nombre: string; codigo?: string | null; parentId?: string | null; observaciones?: string | null };
 
 export async function crearUbicacion(entrada: EntradaUbicacion) {
@@ -38,6 +55,7 @@ export async function crearUbicacion(entrada: EntradaUbicacion) {
   if (padre && !tiposPermitidos(padre.tipo).includes(tipo)) {
     throw new Error(`Dentro de ${ETIQUETA_UBICACION[padre.tipo].toLowerCase()} solo se pueden crear: ${tiposPermitidos(padre.tipo).map((t) => ETIQUETA_UBICACION[t].toLowerCase()).join(", ") || "ningún nivel más"}.`);
   }
+  await exigirDestino(tipo, padre?.tipo ?? null);
   const ruta = (padre ? `${padre.ruta}${SEPARADOR_RUTA}` : "") + segmentoRuta(tipo, nombre);
   const repetido = await db.ubicacionArchivo.findFirst({ where: { ruta: { equals: ruta, mode: "insensitive" } }, select: { id: true } });
   if (repetido) throw new Error(`Ya existe «${ruta}».`);

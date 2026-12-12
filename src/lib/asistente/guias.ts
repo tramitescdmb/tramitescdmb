@@ -1991,11 +1991,11 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["armario", "estante", "caja", "carpeta", "sede", "deposito", "crear", "agregar", "lote", "numeracion"],
     respuesta:
-      "El archivo físico se arma de lo grande a lo pequeño: sede o depósito, armarios, estantes, cajas y carpetas. Con «Agregar a este lugar» se crea uno solo o varios seguidos, y la numeración continúa sola.",
+      "El archivo físico se arma de lo grande a lo pequeño: sede o depósito, armarios, estantes, cajas y carpetas. «Armar el armario» crea de una vez sus estantes y cajas con numeración continua. Una caja se crea siempre indicando en qué armario o estante va.",
     pasos: [
-      "Abra Archivo físico → «Armario y cajas» y cree la sede o el depósito con «Agregar a este lugar».",
-      "Entre al depósito y agregue los armarios; entre a cada armario y agregue sus estantes (por ejemplo, 5 de una vez).",
-      "En cada estante, pulse «Agregar caja» o use «Agregar a este lugar» para crear varias cajas seguidas.",
+      "Abra Archivo físico → «Armario y cajas» y cree la sede o el depósito con «Agregar».",
+      "Entre al depósito y agregue los armarios; en cada armario use «Armar el armario» (por ejemplo, 5 estantes con 4 cajas cada uno).",
+      "Para más cajas, use «Agregar cajas» eligiendo el estante; para pasar una caja a otro estante, arrástrela desde «Por colocar» o entre estantes.",
       "Para cambiar un nombre o quitar un lugar vacío, use «Estructura del archivo» (administrador).",
     ],
     enlaces: [{ texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" }],
@@ -2137,14 +2137,14 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["buzon", "cuenta", "correo", "conectar", "preparar", "carpeta", "revision", "automatica", "gestionada", "permiso"],
     respuesta:
-      "En Administración → «Cuentas de correo gestionadas» se escribe la dirección del buzón y se pulsa «Conectar y preparar buzón»: el sistema comprueba el acceso y crea en el correo las carpetas «Radicar recibidos» (y «Radicar enviados») con su subcarpeta «Radicados». La pantalla dibuja el buzón y tres indicadores muestran si el correo institucional está conectado, si la revisión automática funciona y cuántos buzones están activos.",
+      "En Administración → «Cuentas de correo gestionadas» se registra la dirección del buzón con «Conectar buzón»: el sistema comprueba el acceso y crea en el correo las carpetas «Radicar recibidos» (y «Radicar enviados») con su subcarpeta «Radicados». La tabla de buzones muestra el estado de cada revisión y la parte superior indica si el correo institucional está conectado y si la revisión programada está al día.",
     pasos: [
       "Abra Administración → «Cuentas de correo gestionadas».",
-      "Escriba la dirección del buzón, elija si se radica lo recibido, lo enviado o ambos, y pulse «Conectar y preparar buzón».",
-      "Si aparece el aviso del permiso «Mail.ReadWrite», pida a quien administra Microsoft 365 que lo conceda a la aplicación de correo y pulse «Preparar buzón» otra vez.",
+      "Registre la dirección del buzón, elija si se radica lo recibido, lo enviado o ambos, y pulse «Conectar buzón».",
+      "Si aparece el aviso del permiso «Mail.ReadWrite», pida a quien administra Microsoft 365 que lo conceda a la aplicación de correo y pulse «Verificar buzón».",
       "Para probar, deje un correo en «Radicar recibidos» y pulse «Revisar ahora».",
     ],
-    nota: "La revisión corre sola cada 10 minutos. Si el indicador dice que pasaron más de 30 minutos desde la última, avise a soporte técnico.",
+    nota: "La revisión corre sola cada 10 minutos. Si el estado de la revisión programada indica que pasaron más de 30 minutos desde la última, avise a soporte técnico.",
     enlaces: [{ texto: "Cuentas de correo gestionadas", href: "/correspondencia/cuentas-correo" }],
   },
   {

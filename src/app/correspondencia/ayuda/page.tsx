@@ -368,8 +368,8 @@ export default async function CorrespondenciaAyudaPage() {
             documento; del encabezado se toman remitente, destinatarios, fecha y asunto, y el medio queda como «Correo electrónico».
           </li>
           <li>
-            <strong>Buzones gestionados</strong> (Administración → Cuentas de correo gestionadas): el administrador escribe la dirección del buzón y pulsa «Conectar y preparar buzón»: el sistema comprueba el acceso y crea
-            las carpetas «Radicar recibidos» y «Radicar enviados» con su subcarpeta «Radicados»; la pantalla dibuja el buzón y muestra si la revisión automática funciona. Quien atiende el buzón deja allí solo lo que
+            <strong>Buzones gestionados</strong> (Administración → Cuentas de correo gestionadas): el administrador registra la dirección del buzón con «Conectar buzón»: el sistema comprueba el acceso y crea
+            las carpetas «Radicar recibidos» y «Radicar enviados» con su subcarpeta «Radicados», y la tabla de buzones muestra el estado de cada revisión. Quien atiende el buzón deja allí solo lo que
             debe radicarse; el sistema lo revisa cada pocos minutos, lo radica y lo mueve a «Radicados». Un mensaje que falla se queda en su carpeta.
           </li>
         </ul>
@@ -462,8 +462,10 @@ export default async function CorrespondenciaAyudaPage() {
           <tr>
             <td className="px-2.5 py-1.5"><strong>Armario y cajas</strong></td>
             <td className="px-2.5 py-1.5">
-              Se ve el archivo como en la realidad: sedes y depósitos, armarios con sus estantes y, sobre cada estante, las cajas con su número, los stickers de color
-              de la TRD de lo que guardan y su cantidad de expedientes. Con «Agregar» se crean lugares, uno solo o varios seguidos (la numeración continúa).
+              El archivo se ve como un escenario: cada sede o depósito muestra sus armarios, cada armario sus estantes y cada estante sus cajas, con los stickers de color
+              de la TRD y la cantidad de expedientes. «Agregar» crea sedes, depósitos y armarios; «Armar el armario» crea de una vez sus estantes y las cajas de cada uno.
+              Una caja se crea siempre indicando el armario o estante donde va, y una carpeta la caja. En un armario o estante, «Por colocar» permite arrastrar las cajas
+              sueltas a un estante y los expedientes a una caja (o marcarlos y usar «Poner aquí»).
               Al abrir una caja se ve abierta, con una carpeta por expediente.
             </td>
           </tr>
@@ -742,8 +744,7 @@ export default async function CorrespondenciaAyudaPage() {
             hash y la huella SHA‑256 de cada firma.
           </li>
           <li>
-            <strong>Cuentas de correo gestionadas</strong>: conecte un buzón escribiendo su dirección; el sistema crea las carpetas de radicación y la pantalla
-            muestra el buzón dibujado y si la revisión automática está funcionando. Ver «Captura de correo electrónico».
+            <strong>Cuentas de correo gestionadas</strong>: registro de los buzones de radicación, con el estado de cada revisión. Ver «Captura de correo electrónico».
           </li>
           <li>
             <strong>Matriz de cumplimiento MoReq</strong> y <strong>Manual de demostración</strong>: la matriz lista los requisitos con su estado y la evidencia de cada

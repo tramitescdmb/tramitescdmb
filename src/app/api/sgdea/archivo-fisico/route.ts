@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarArchivo, puedeGestionarExpedienteDeDependencia } from "@/lib/permisos";
 import { datosPeticion, registrarAccesoDenegadoAccion, registrarAuditoriaDoc } from "@/lib/auditoria-doc";
-import { buscarExpedientesParaUbicar, crearExpedienteFisico, crearLugaresEnLote, darDeBajaFisico, darDeBajaUnidad, quitarDeLugar, ubicarExpedientes } from "@/lib/archivo-fisico";
+import { armarArmario, buscarExpedientesParaUbicar, crearExpedienteFisico, crearLugaresEnLote, darDeBajaFisico, darDeBajaUnidad, quitarDeLugar, ubicarExpedientes } from "@/lib/archivo-fisico";
 import { crearUbicacion, ETIQUETA_UBICACION } from "@/lib/ubicaciones-archivo";
 
 export const runtime = "nodejs";
@@ -98,6 +98,11 @@ export async function POST(req: NextRequest) {
       await auditar("UbicacionArchivo", creados[0]!.id, `Creó ${creados.length} lugar(es) de archivo: ${creados.map((c) => c.ruta).slice(0, 5).join(", ")}${creados.length > 5 ? "…" : ""}`);
       const etiqueta = ETIQUETA_UBICACION[creados[0]!.tipo].toLowerCase();
       return salir("ok", creados.length === 1 ? `Se creó ${creados[0]!.ruta}.` : `Se crearon ${creados.length} ${etiqueta}s (${creados[0]!.nombre} a ${creados[creados.length - 1]!.nombre}).`);
+    }
+    if (accion === "armar-armario") {
+      const r = await armarArmario(texto("parentId"), Number(texto("estantes")), Number(texto("cajas")));
+      await auditar("UbicacionArchivo", texto("parentId"), `Armó el armario con ${r.estantes} estante(s) y ${r.cajas} caja(s)`);
+      return salir("ok", `Armario armado: ${r.estantes} estante(s)${r.cajas ? ` y ${r.cajas} caja(s)` : ""}.`);
     }
     if (accion === "ubicar") {
       const ids = form.getAll("expedienteId").map(String);
