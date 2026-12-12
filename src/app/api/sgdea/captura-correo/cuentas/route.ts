@@ -3,7 +3,7 @@ import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAdministrar
 import { datosPeticion, registrarAccesoDenegadoAccion, registrarAuditoriaDoc } from "@/lib/auditoria-doc";
 import { db } from "@/lib/db";
 import { registrarEjecucion } from "@/lib/procesos-programados";
-import { PROCESO_CAPTURA_CORREO, revisarCuentasCaptura } from "@/lib/captura-correo-cuentas";
+import { PROCESO_CAPTURA_CORREO, prepararCuentaCaptura, revisarCuentasCaptura } from "@/lib/captura-correo-cuentas";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -47,7 +47,8 @@ export async function POST(req: NextRequest) {
         data: { correo, nombre: texto("nombre"), capturaEntrada: entrada, capturaSalida: salida, carpetaEntrada: texto("carpetaEntrada") ?? "Radicar recibidos", carpetaSalida: texto("carpetaSalida") ?? "Radicar enviados", dependenciaId: texto("dependenciaId"), serieId, subserieId: serieId ? subserieId : null, creadaPorId: session.userId },
       });
       await auditar(c.id, `Agregó la cuenta de correo gestionada ${correo}`);
-      return salir("ok", `Cuenta ${correo} agregada. Se radican solo los mensajes que se dejen en sus carpetas de radicación.`);
+      const prep = await prepararCuentaCaptura(c).catch((e) => ({ ok: false, mensaje: e instanceof Error ? e.message : "No se pudo preparar el buzón.", carpetas: [] }));
+      return salir(prep.ok ? "ok" : "error", prep.ok ? `Buzón ${correo} conectado. ${prep.mensaje} Los mensajes que se dejen allí se radican solos.` : `Buzón ${correo} agregado, pero no se pudo preparar: ${prep.mensaje}`);
     }
     const cuenta = id ? await db.cuentaCorreoCaptura.findUnique({ where: { id } }) : null;
     if (accion === "revisar-todas" || accion === "revisar") {
@@ -58,6 +59,11 @@ export async function POST(req: NextRequest) {
       return salir("ok", "Revisión iniciada. En unos segundos aparece el resultado en la lista.");
     }
     if (!cuenta) return salir("error", "La cuenta no existe.");
+    if (accion === "preparar") {
+      const prep = await prepararCuentaCaptura(cuenta).catch((e) => ({ ok: false, mensaje: e instanceof Error ? e.message : "No se pudo preparar el buzón.", carpetas: [] }));
+      await auditar(id, `Preparó las carpetas de radicación de ${cuenta.correo}`);
+      return salir(prep.ok ? "ok" : "error", prep.mensaje);
+    }
     if (accion === "alternar") {
       await db.cuentaCorreoCaptura.update({ where: { id }, data: { activa: !cuenta.activa } });
       await auditar(id, `${cuenta.activa ? "Desactivó" : "Activó"} la cuenta de correo gestionada ${cuenta.correo}`);

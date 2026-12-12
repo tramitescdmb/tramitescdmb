@@ -2113,7 +2113,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["correo", "email", "eml", "mensaje", "radicar", "buzon", "carpeta", "captura", "adjuntos"],
     respuesta:
-      "En «Captura de correo» se cargan mensajes (.eml, hasta 20 a la vez) y cada uno se radica con sus adjuntos como un solo documento. Si la entidad tiene un buzón gestionado, basta con dejar el correo en la carpeta «Radicar recibidos» o «Radicar enviados» y el sistema lo radica solo.",
+      "En «Captura de correo» se cargan mensajes (.eml, hasta 20 a la vez) y cada uno se radica con sus adjuntos como un solo documento. Si la entidad tiene un buzón conectado en Administración → «Cuentas de correo gestionadas» (el sistema crea las carpetas solo), basta con dejar el correo en la carpeta «Radicar recibidos» o «Radicar enviados» y el sistema lo radica solo.",
     pasos: [
       "Abra Correspondencia → «Captura de correo».",
       "Cargue los archivos .eml de los mensajes y pulse el botón para radicarlos.",

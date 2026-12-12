@@ -368,8 +368,8 @@ export default async function CorrespondenciaAyudaPage() {
             documento; del encabezado se toman remitente, destinatarios, fecha y asunto, y el medio queda como «Correo electrónico».
           </li>
           <li>
-            <strong>Buzones gestionados</strong> (Administración → Cuentas de correo gestionadas): el administrador registra una cuenta, la dependencia y
-            la serie que se aplican y las carpetas que se vigilan («Radicar recibidos» y «Radicar enviados»). Quien atiende el buzón deja allí solo lo que
+            <strong>Buzones gestionados</strong> (Administración → Cuentas de correo gestionadas): el administrador escribe la dirección del buzón y pulsa «Conectar y preparar buzón»: el sistema comprueba el acceso y crea
+            las carpetas «Radicar recibidos» y «Radicar enviados» con su subcarpeta «Radicados»; la pantalla dibuja el buzón y muestra si la revisión automática funciona. Quien atiende el buzón deja allí solo lo que
             debe radicarse; el sistema lo revisa cada pocos minutos, lo radica y lo mueve a «Radicados». Un mensaje que falla se queda en su carpeta.
           </li>
         </ul>

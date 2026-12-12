@@ -341,8 +341,8 @@
     "resumen": "Los mensajes de correo se radican sin digitarlos: se cargan archivos de correo o se deja que el sistema revise las carpetas de radicación de buzones designados. No se copian buzones completos.",
     "pasos": [
       "En `Captura de correo` se cargan hasta 20 mensajes (`.eml`, hasta 25 MB cada uno). Cada mensaje queda como un solo documento con sus adjuntos y del encabezado se toman remitente, destinatarios, fecha y asunto.",
-      "En `Cuentas de correo gestionadas` se agrega un buzón y se indica qué carpetas vigila: por defecto «Radicar recibidos» y «Radicar enviados», la dependencia y la serie que se aplican.",
-      "Quien atiende el buzón arrastra a esas carpetas únicamente los mensajes que deben radicarse. El sistema los revisa cada pocos minutos, los radica como recibidos o enviados y mueve lo procesado a la carpeta «Radicados».",
+      "En `Cuentas de correo gestionadas` se escribe la dirección del buzón y se pulsa «Conectar y preparar buzón»: el sistema comprueba el acceso y crea en el correo las carpetas «Radicar recibidos» (y «Radicar enviados» si se eligió), con su subcarpeta «Radicados». Nadie tiene que crearlas a mano. La pantalla dibuja el buzón con esas carpetas y muestra si la revisión automática está funcionando.",
+      "Quien atiende el buzón arrastra a la carpeta, desde su programa de correo habitual, únicamente los mensajes que deben radicarse. El sistema los revisa cada pocos minutos, los radica como recibidos o enviados y mueve lo procesado a la carpeta «Radicados».",
       "Un mensaje que falla se queda en su carpeta para reintentarse. El mismo mensaje no se radica dos veces: se reconoce por su identificador."
     ],
     "ejemplo": "Una funcionaria deja en «Radicar recibidos» un correo de un ciudadano con dos adjuntos. En el siguiente ciclo aparece como `ENT-R-2026-000031`, con medio «Correo electrónico», remitente y fecha del mensaje, y el correo original conservado. En el buzón, el mensaje pasó a «Radicados».",
