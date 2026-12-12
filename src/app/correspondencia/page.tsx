@@ -129,7 +129,7 @@ export default async function CorrespondenciaBandejaPage({
       {sp.error && <div className="print:hidden rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</div>}
 
       <div className="print:hidden">
-        <CabeceraTablero icon={Inbox} titulo="Bandeja de radicados" contador={total} descripcion="Comunicaciones recibidas, enviadas y memorandos; el semáforo de «Vence» sigue el término de ley de la PQRSD." />
+        <CabeceraTablero icon={Inbox} titulo="Bandeja de radicados" contador={total} descripcion="Comunicaciones recibidas y enviadas (los memorandos van en su propio módulo); el semáforo de «Vence» sigue el término de ley de la PQRSD." />
       </div>
 
       <div className="print:hidden flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-soft">
@@ -138,7 +138,6 @@ export default async function CorrespondenciaBandejaPage({
             { valor: "", etiqueta: "Todas", Icono: Layers },
             { valor: "RECIBIDA", etiqueta: "Recibidas", Icono: Inbox },
             { valor: "ENVIADA", etiqueta: "Enviadas", Icono: Send },
-            { valor: "INTERNA", etiqueta: "Memorandos", Icono: FileEdit },
           ] as const).map(({ valor, etiqueta, Icono }) => {
             const activo = (sp.tipo ?? "") === valor;
             const params = new URLSearchParams();

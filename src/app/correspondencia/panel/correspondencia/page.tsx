@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Inbox, Send, ArrowLeftRight, MessageSquareWarning, Files, FolderTree, ListChecks, PieChart, TrendingUp, Building2, Timer } from "lucide-react";
+import { Inbox, Send, MessageSquareWarning, Files, FolderTree, ListChecks, PieChart, TrendingUp, Building2, Timer } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia } from "@/lib/permisos";
 import { obtenerPanelCorrespondenciaVista } from "@/lib/correspondencia-panel";
@@ -22,7 +22,6 @@ export default async function PanelCorrespondenciaVistaPage() {
       <CabeceraTablero antetitulo="Mes en curso" titulo="Correspondencia" descripcion="Radicados del mes y estado de los que siguen abiertos.">
         <Indicador icon={Inbox} valor={co.mes.recibidas} etiqueta="Recibidas" tono="cdmb" href="/correspondencia?tipo=RECIBIDA" />
         <Indicador icon={Send} valor={co.mes.enviadas} etiqueta="Enviadas" tono="cielo" href="/correspondencia?tipo=ENVIADA" />
-        <Indicador icon={ArrowLeftRight} valor={co.mes.internas} etiqueta="Memorandos" tono="ambar" href="/correspondencia?tipo=INTERNA" />
         <Indicador icon={MessageSquareWarning} valor={co.mes.pqrsd} etiqueta="PQRSD" tono="violeta" />
         <Indicador icon={Files} valor={co.totalHistorico} etiqueta="Total histórico" tono="neutro" href="/correspondencia" />
       </CabeceraTablero>

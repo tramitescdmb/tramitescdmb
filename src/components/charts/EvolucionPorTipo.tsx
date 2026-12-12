@@ -51,7 +51,7 @@ export function EvolucionPorTipo({ data, emptyMessage }: { data: Punto[]; emptyM
   return (
     <div>
       <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
-        {SERIES.map((s) => (
+        {SERIES.filter((s) => data.some((d) => d[s.key] > 0)).map((s) => (
           <span key={s.key} className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: s.color }} aria-hidden />
             {s.etiqueta}

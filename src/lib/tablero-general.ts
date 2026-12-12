@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { ETIQUETA_MODALIDAD } from "@/lib/contratacion-etiquetas";
 import type { PermisosUsuario } from "@/lib/permisos";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
@@ -62,7 +63,8 @@ export async function tableroCorrespondencia() {
   const meses = ultimosMeses(12);
   const hoy = new Date();
   const desde = new Date(hoy.getFullYear(), hoy.getMonth() - 11, 1);
-  const vigentes = { estado: { not: "ANULADA" as const } };
+  // Los memorandos tienen su propio módulo: el tablero del SGDEA no los cuenta.
+  const vigentes = { ...SIN_MEMORANDOS, estado: { not: "ANULADA" as const } };
   const [porEstado, porTipo, porDependencia, recientes] = await Promise.all([
     db.comunicacion.groupBy({ by: ["estado"], where: { ...vigentes, tipo: { in: ["RECIBIDA", "ENVIADA"] } }, _count: { _all: true } }),
     db.comunicacion.groupBy({ by: ["tipo"], where: vigentes, _count: { _all: true } }),

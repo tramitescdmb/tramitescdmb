@@ -1,5 +1,6 @@
 import { anioColombia } from "@/lib/fecha";
 import { db } from "@/lib/db";
+import { SIN_MEMORANDOS, MENSAJE_MEMORANDO_FUERA_DEL_SGDEA } from "@/lib/correspondencia-alcance";
 import type { MedioComunicacion, OrigenComunicacion, TipoPQRSD, TipoSolicitante, Prisma, NivelAccesoInformacion, EstadoComunicacion, CalidadFirma } from "@/generated/prisma/client";
 import { generarConsecutivo, generarRadicado } from "@/lib/radicado";
 import { formatearNumeroMemorando, serieConsecutivoMemorando, type DatosMemorando } from "@/lib/memorandos-formato";
@@ -381,6 +382,7 @@ export async function firmarEnLote(comunicacionIds: string[], usuarioId: string,
 export async function comunicacionesFirmablesPor(usuarioId: string) {
   return db.comunicacion.findMany({
     where: {
+      ...SIN_MEMORANDOS,
       estado: { notIn: ["ANULADA"] },
       firmas: { none: { usuarioId } },
       solicitudesFirma: { some: { usuarioAsignadoId: usuarioId, estado: "PENDIENTE", rol: "FIRMA" } },
@@ -765,7 +767,14 @@ export async function cambiarNivelAccesoComunicacion(comunicacionId: string, niv
   return { anterior: c.nivelAcceso, nuevo: nivelAcceso };
 }
 
+/** Las operaciones de archivo del SGDEA (archivar, transferir, disponer) no aplican a los memorandos. */
+export async function exigirQueNoSeaMemorando(comunicacionId: string) {
+  const c = await db.comunicacion.findUnique({ where: { id: comunicacionId }, select: { tipo: true } });
+  if (c?.tipo === "INTERNA") throw new Error(MENSAJE_MEMORANDO_FUERA_DEL_SGDEA);
+}
+
 export async function archivarEnExpediente(comunicacionId: string, expedienteId: string) {
+  await exigirQueNoSeaMemorando(comunicacionId);
   const expediente = await db.expediente.findUnique({ where: { id: expedienteId }, select: { id: true, archivado: true } });
   if (!expediente) throw new Error("El expediente no existe.");
   if (expediente.archivado) throw new Error("El expediente está cerrado y archivado: no admite más comunicaciones mientras no se reabra.");
@@ -816,6 +825,7 @@ export async function reactivarTermino(comunicacionId: string) {
 }
 
 export async function aplazarDisposicion(comunicacionId: string, hasta: Date, motivo: string) {
+  await exigirQueNoSeaMemorando(comunicacionId);
   const c = await db.comunicacion.findUnique({
     where: { id: comunicacionId },
     select: { id: true, estado: true, fechaDisposicionFinal: true },
@@ -832,6 +842,7 @@ export async function aplazarDisposicion(comunicacionId: string, hasta: Date, mo
 }
 
 export async function transferirACentral(comunicacionId: string) {
+  await exigirQueNoSeaMemorando(comunicacionId);
   const c = await db.comunicacion.findUnique({ where: { id: comunicacionId }, select: { id: true, transferidaCentralEn: true } });
   if (!c) throw new Error("La comunicación no existe.");
   if (c.transferidaCentralEn) throw new Error("Ya fue transferida al archivo central.");
@@ -839,6 +850,7 @@ export async function transferirACentral(comunicacionId: string) {
 }
 
 export async function confirmarTransferenciaCentral(comunicacionId: string, usuarioId: string) {
+  await exigirQueNoSeaMemorando(comunicacionId);
   const c = await db.comunicacion.findUnique({
     where: { id: comunicacionId },
     select: { id: true, transferidaCentralEn: true, transferenciaConfirmadaEn: true },
@@ -1025,7 +1037,7 @@ export async function ejecutarDisposicionFinalLote(entrada: EntradaDisposicionFi
   const comunicaciones = await db.comunicacion.findMany({
     where: { id: { in: entrada.comunicacionIds } },
     select: {
-      id: true, radicado: true, fechaDisposicionFinal: true, subserie: { select: { disposicionesFinal: true } },
+      id: true, radicado: true, tipo: true, fechaDisposicionFinal: true, subserie: { select: { disposicionesFinal: true } },
       expedienteId: true, expedienteDocumentalId: true,
       transferidaCentralEn: true, transferenciaConfirmadaEn: true,
       expediente: { select: { numero: true } },
@@ -1041,6 +1053,7 @@ export async function ejecutarDisposicionFinalLote(entrada: EntradaDisposicionFi
   for (const id of entrada.comunicacionIds) {
     const c = porId.get(id);
     if (!c) { omitidas.push({ id, motivo: "No existe." }); continue; }
+    if (c.tipo === "INTERNA") { omitidas.push({ id, motivo: `${c.radicado}: ${MENSAJE_MEMORANDO_FUERA_DEL_SGDEA}` }); continue; }
     if (c.fechaDisposicionFinal) { omitidas.push({ id, motivo: `${c.radicado}: ya tiene disposición final ejecutada.` }); continue; }
     const disposiciones = c.subserie?.disposicionesFinal ?? [];
     if (disposiciones.length === 0) { omitidas.push({ id, motivo: `${c.radicado}: su subserie no tiene disposición final definida en la TRD.` }); continue; }
