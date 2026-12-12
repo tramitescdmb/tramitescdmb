@@ -21,3 +21,8 @@ export function qrVerificacion(base: string, radicado: string): string {
     scale: 3,
   });
 }
+
+/** QR de una dirección cualquiera (por ejemplo, la pantalla de una caja del archivo físico). */
+export function qrDireccion(url: string): string {
+  return bwipjs.toSVG({ bcid: "qrcode", text: url, scale: 3 });
+}

@@ -26,6 +26,12 @@ type CuentaCaptura = {
 };
 
 export const CARPETA_RADICADOS = "Radicados";
+const VENTANA_REVISION_PROGRAMADA_MS = 30 * 60 * 1000;
+
+/** La revisión programada corre cada 10 minutos: si la última tiene más de 30, el temporizador no está funcionando. */
+export function revisionProgramadaAlDia(ultimaRevision: Date | null | undefined, ahora = Date.now()): boolean {
+  return Boolean(ultimaRevision) && ahora - ultimaRevision!.getTime() < VENTANA_REVISION_PROGRAMADA_MS;
+}
 
 async function mensajeDeFalla(r: Response | { error: string }): Promise<string | null> {
   if (!(r instanceof Response)) return r.error;
@@ -48,13 +54,17 @@ async function buscarCarpeta(cliente: Cliente, ruta: string, nombre: string): Pr
   return { carpeta: hallada ? { id: hallada.id } : null, falla: null };
 }
 
-/** La carpeta vigilada puede estar al nivel del buzón o dentro de la bandeja de entrada. */
-async function resolverCarpeta(cliente: Cliente, buzon: string, nombre: string): Promise<{ carpeta: Carpeta | null; falla: string | null }> {
+/** La carpeta vigilada puede estar al nivel del buzón o dentro de la bandeja de entrada; si no existe se crea. */
+async function resolverCarpeta(cliente: Cliente, buzon: string, nombre: string): Promise<{ carpeta: Carpeta | null; falla: string | null; creada?: boolean }> {
   for (const ruta of [`${buzon}/mailFolders`, `${buzon}/mailFolders/inbox/childFolders`]) {
     const r = await buscarCarpeta(cliente, ruta, nombre);
     if (r.falla || r.carpeta) return r;
   }
-  return { carpeta: null, falla: `No existe la carpeta «${nombre}» en el buzón. Créela en el correo y deje allí los mensajes que deben radicarse.` };
+  const creada = await cliente.graph(`${buzon}/mailFolders`, { method: "POST", body: JSON.stringify({ displayName: nombre.trim() }) });
+  const falla = await mensajeDeFalla(creada);
+  if (falla || !(creada instanceof Response)) return { carpeta: null, falla: falla ?? `No se pudo crear la carpeta «${nombre}» en el buzón.` };
+  const datos = (await creada.json()) as { id?: string };
+  return datos.id ? { carpeta: { id: datos.id }, falla: null, creada: true } : { carpeta: null, falla: `No se pudo crear la carpeta «${nombre}» en el buzón.` };
 }
 
 /** Carpeta «Radicados» dentro de la vigilada: allí se mueven los mensajes ya registrados para que la vigilada quede corta. */
@@ -158,4 +168,45 @@ export async function revisarCuentasCaptura(soloId?: string): Promise<ResultadoC
     fallidos: detalle.reduce((a, d) => a + d.fallidos, 0),
     detalle,
   };
+}
+
+export type CarpetaPreparada = { nombre: string; direccion: DireccionCorreo; creada: boolean; pendientes: number; radicadosCreada: boolean };
+export type PreparacionCuenta = { ok: boolean; mensaje: string; carpetas: CarpetaPreparada[] };
+
+/**
+ * Deja el buzón listo: comprueba el acceso, crea las carpetas de radicación (y «Radicados») si no existen
+ * y cuenta los mensajes que esperan en cada una. No lee ni radica ningún mensaje.
+ */
+export async function prepararCuentaCaptura(cuenta: CuentaCaptura, cliente?: Cliente | null): Promise<PreparacionCuenta> {
+  const c = cliente ?? (await prepararEnvio());
+  let resultado: PreparacionCuenta;
+  if (!c) {
+    resultado = { ok: false, mensaje: "El correo institucional no está configurado o no tiene claves vigentes.", carpetas: [] };
+  } else {
+    const buzon = `/users/${encodeURIComponent(cuenta.correo)}`;
+    const carpetas: CarpetaPreparada[] = [];
+    const fallas: string[] = [];
+    for (const direccion of ["ENTRADA", "SALIDA"] as const) {
+      if (direccion === "ENTRADA" ? !cuenta.capturaEntrada : !cuenta.capturaSalida) continue;
+      const nombre = direccion === "ENTRADA" ? cuenta.carpetaEntrada : cuenta.carpetaSalida;
+      const { carpeta, falla, creada } = await resolverCarpeta(c, buzon, nombre);
+      if (!carpeta) {
+        fallas.push(falla ?? `Carpeta «${nombre}» no disponible.`);
+        continue;
+      }
+      const antes = await buscarCarpeta(c, `${buzon}/mailFolders/${encodeURIComponent(carpeta.id)}/childFolders`, CARPETA_RADICADOS);
+      const radicados = await carpetaDeRadicados(c, buzon, carpeta);
+      const info = await c.graph(`${buzon}/mailFolders/${encodeURIComponent(carpeta.id)}?$select=totalItemCount`);
+      const total = info instanceof Response && info.ok ? (((await info.json().catch(() => ({}))) as { totalItemCount?: number }).totalItemCount ?? 0) : 0;
+      carpetas.push({ nombre, direccion, creada: Boolean(creada), pendientes: total, radicadosCreada: Boolean(radicados) && !antes.carpeta });
+    }
+    resultado = fallas.length
+      ? { ok: false, mensaje: fallas.join(" "), carpetas }
+      : { ok: true, mensaje: `Buzón listo: ${carpetas.map((f) => `«${f.nombre}»${f.creada ? " (creada)" : ""}`).join(" y ")}.`, carpetas };
+  }
+  await db.cuentaCorreoCaptura.update({
+    where: { id: cuenta.id },
+    data: { ultimaRevision: new Date(), ultimaRevisionOk: resultado.ok, ultimoResultado: resultado.mensaje.slice(0, 1000) },
+  });
+  return resultado;
 }

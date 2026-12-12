@@ -24,8 +24,13 @@ import {
 
 export const dynamic = "force-dynamic";
 
+/** Número sin ceros de relleno: «100», «99,9», «0,25». */
+const numero = (n: number, decimales: number) => n.toLocaleString("es-CO", { maximumFractionDigits: decimales });
+/** Porcentaje que nunca se redondea hacia arriba: 99,996 % se muestra «99,99 %», no «100 %». */
+const porcentaje = (n: number) => `${numero(Math.floor(n * 100) / 100, 2)} %`;
+
 function gb(mb: number) {
-  return mb >= 1048576 ? `${(mb / 1048576).toFixed(2)} TB` : `${(mb / 1024).toFixed(1)} GB`;
+  return mb >= 1048576 ? `${numero(mb / 1048576, 2)} TB` : `${numero(mb / 1024, 1)} GB`;
 }
 
 function segundos(s: number) {
@@ -93,17 +98,17 @@ export default async function IndicadoresServicioPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tarjeta
           titulo="Disponibilidad (30 días)"
-          valor={mes?.disponibilidad != null ? `${mes.disponibilidad.toFixed(3)} %` : "Sin mediciones"}
+          valor={mes?.disponibilidad != null ? porcentaje(mes.disponibilidad) : "Sin mediciones"}
           detalle={mes ? `${mes.minutosSinRespuesta} min sin respuesta` : "La vigilancia del servidor aún no registra datos."}
         />
         <Tarjeta
           titulo="Inactividad del trimestre"
-          valor={trimestre ? `${trimestre.horasInactividad.toFixed(1)} h` : "—"}
+          valor={trimestre ? `${numero(trimestre.horasInactividad, 1)} h` : "—"}
           detalle={`Límite: ${LIMITE_INACTIVIDAD_TRIMESTRE_H} h por trimestre`}
         />
         <Tarjeta
           titulo="Inactividad del año"
-          valor={anio ? `${anio.horasInactividad.toFixed(1)} h` : "—"}
+          valor={anio ? `${numero(anio.horasInactividad, 1)} h` : "—"}
           detalle={`Límite: ${LIMITE_INACTIVIDAD_ANIO_H} h por año`}
         />
         <Tarjeta
@@ -146,11 +151,11 @@ export default async function IndicadoresServicioPage() {
                     <tr key={p.etiqueta} className="border-b border-stone-100">
                       <td className="py-2 pr-3 font-medium text-stone-800">{p.etiqueta}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{p.mediciones.toLocaleString("es-CO")}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{p.disponibilidad !== null ? `${p.disponibilidad.toFixed(3)} %` : "—"}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{p.disponibilidad !== null ? porcentaje(p.disponibilidad) : "—"}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{p.minutosSinRespuesta}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{p.rachaMaxima} min</td>
                       <td className="py-2 pr-3 text-right tabular-nums">
-                        {p.horasInactividad.toFixed(2)} h{p.limiteHoras !== null && <span className="text-stone-400"> / {p.limiteHoras} h</span>}
+                        {numero(p.horasInactividad, 2)} h{p.limiteHoras !== null && <span className="text-stone-400"> / {p.limiteHoras} h</span>}
                       </td>
                       <td className="py-2">{p.limiteHoras !== null ? <Marca cumple={p.horasInactividad <= p.limiteHoras} /> : <span className="text-xs text-stone-400">Informativo</span>}</td>
                     </tr>
@@ -158,7 +163,7 @@ export default async function IndicadoresServicioPage() {
                 </tbody>
               </table>
             </div>
-            {disp.segundosP95 !== null && <p className="mt-2 text-xs text-stone-500">Tiempo de respuesta del servicio en los últimos 30 días: percentil 95 de {disp.segundosP95.toFixed(3)} s.</p>}
+            {disp.segundosP95 !== null && <p className="mt-2 text-xs text-stone-500">Tiempo de respuesta del servicio en los últimos 30 días: percentil 95 de {numero(disp.segundosP95, 2)} s.</p>}
           </>
         )}
       </Panel>
@@ -232,8 +237,8 @@ export default async function IndicadoresServicioPage() {
                     <tr key={r.nombre} className="border-b border-stone-100">
                       <td className="py-2 pr-3 font-medium text-stone-800">{r.nombre}</td>
                       <td className="py-2 pr-3 text-stone-500">{r.grupo}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{r.p95.toFixed(2)} s</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{r.p95Concurrente.toFixed(2)} s</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{numero(r.p95, 2)} s</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{numero(r.p95Concurrente, 2)} s</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{r.limite} s</td>
                       <td className="py-2">
                         <Marca cumple={r.cumple} />

@@ -71,14 +71,16 @@ export default async function ManualDemostracionPage() {
         <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs sm:grid-cols-[auto_1fr]">
           <dt className="text-stone-500">Radicado de la PQRSD</dt>
           <dd className="text-stone-800">
-            <code className="rounded bg-stone-100 px-1 py-0.5 font-mono">CDMB-R-2026-000002</code> — petición general, término de 15 días hábiles
+            <code className="rounded bg-stone-100 px-1 py-0.5 font-mono">ENTIDAD-R-2026-000002</code> — petición general, término de 15 días hábiles
           </dd>
           <dt className="text-stone-500">Identificación del peticionario</dt>
           <dd className="text-stone-800">
             <code className="rounded bg-stone-100 px-1 py-0.5 font-mono">1098765432</code> (consulta pública de estado)
           </dd>
           <dt className="text-stone-500">Asunto</dt>
-          <dd className="text-stone-800">ZZ PRUEBA SGDEA — solicitud de copia del acto administrativo de un predio</dd>
+          <dd className="text-stone-800">Solicitud de copia del acto administrativo de un predio</dd>
+          <dt className="text-stone-500">Prefijo del radicado</dt>
+          <dd className="text-stone-800"><code className="rounded bg-stone-100 px-1 py-0.5 font-mono">ENTIDAD</code> representa el nombre o la sigla de la entidad, que se parametriza; los ejemplos usan datos ficticios.</dd>
         </dl>
         <div className="mt-3 flex flex-wrap gap-2 print:hidden">
           <a
@@ -226,7 +228,7 @@ export default async function ManualDemostracionPage() {
           )}
 
           <p className="text-[11px] text-stone-400">
-            Documento interno de la CDMB. No sustituye el manual de referencia ni la matriz de cumplimiento.
+            Documento de apoyo para la entidad. No sustituye el manual de referencia ni la matriz de cumplimiento.
           </p>
         </div>
       </div>

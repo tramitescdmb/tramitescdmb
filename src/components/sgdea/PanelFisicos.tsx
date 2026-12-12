@@ -1,4 +1,4 @@
-import { MapPin, Trash2 } from "lucide-react";
+import { FileCheck2, MapPin, Trash2 } from "lucide-react";
 import { Field, SectionHelp } from "@/components/Field";
 import { SelectorUbicacion } from "@/components/sgdea/SelectorUbicacion";
 import { ETIQUETA_SOPORTE, SOPORTES, textoUbicacion } from "@/lib/documentos-fisicos";
@@ -30,6 +30,9 @@ export function PanelFisicos({
   ubicacionDetalle,
   fisicos,
   electronicos,
+  baja = null,
+  puedeDarDeBaja = false,
+  tieneParteFisica = false,
 }: {
   expedienteId: string;
   puedeEditar: boolean;
@@ -37,12 +40,36 @@ export function PanelFisicos({
   ubicacionDetalle: string | null;
   fisicos: FisicoVista[];
   electronicos: { id: string; nombre: string; ordenIndice: number }[];
+  /** Si la parte física ya se digitalizó y se dio de baja: cuándo y desde dónde. */
+  baja?: { en: Date; detalle: string | null } | null;
+  puedeDarDeBaja?: boolean;
+  tieneParteFisica?: boolean;
 }) {
   const activos = fisicos.filter((f) => !f.retiradoEn);
   const retirados = fisicos.filter((f) => f.retiradoEn);
   const accion = `/api/correspondencia/expedientes/${expedienteId}/fisicos`;
   return (
     <div className="space-y-4" id="fisicos">
+      {baja && (
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 shadow-soft">
+          <h3 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-800"><FileCheck2 className="h-3.5 w-3.5" aria-hidden /> Digitalizado: parte física dada de baja</h3>
+          <p className="text-sm text-stone-800">Se dio de baja el {formatearFecha(baja.en)}{baja.detalle ? `; estaba en: ${baja.detalle}` : ""}. El expediente se consulta y se gestiona en digital; el índice conserva la referencia de los documentos que fueron físicos.</p>
+        </section>
+      )}
+      {tieneParteFisica && puedeDarDeBaja && !baja && (
+        <section className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-soft">
+          <h3 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500"><FileCheck2 className="h-3.5 w-3.5" aria-hidden /> Pasar a digital y dar de baja el físico</h3>
+          <SectionHelp>Cuando las copias digitales de los documentos ya están en este expediente, dé de baja su parte física: deja de ocupar lugar en el armario, queda registrado quién lo hizo, cuándo y de dónde salió, y el índice se conserva.</SectionHelp>
+          <form action="/api/sgdea/archivo-fisico" method="post" className="mt-2 flex flex-wrap items-center gap-3">
+            <input type="hidden" name="accion" value="baja-fisico" />
+            <input type="hidden" name="expedienteId" value={expedienteId} />
+            <input type="hidden" name="volver" value={`/correspondencia/expedientes/${expedienteId}?pestana=fisicos`} />
+            <label className="flex items-center gap-2 text-sm text-stone-700"><input type="checkbox" name="confirmo" value="1" required /> Confirmo que todo el contenido físico quedó digitalizado.</label>
+            <button className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">Dar de baja el físico</button>
+          </form>
+        </section>
+      )}
+      {!baja && (
       <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-soft">
         <h3 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500">
           <MapPin className="h-3.5 w-3.5" aria-hidden /> Dónde está el expediente físico
@@ -65,6 +92,7 @@ export function PanelFisicos({
           </form>
         )}
       </section>
+      )}
 
       <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-soft">
         <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Documentos físicos referenciados en el índice ({activos.length})</h3>

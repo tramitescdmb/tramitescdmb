@@ -10,7 +10,7 @@ import { PestanasDetalle } from "@/components/sgdea/PestanasDetalle";
 import { PanelFisicos } from "@/components/sgdea/PanelFisicos";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
-import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarExpedienteDeDependencia, puedeCerrarExpediente, puedeAdministrarArchivo, puedeVerNivelAccesoExpediente, puedeAccederTramite } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarExpedienteDeDependencia, puedeCerrarExpediente, puedeAdministrarArchivo, puedeGestionarArchivo, puedeVerNivelAccesoExpediente, puedeAccederTramite } from "@/lib/permisos";
 import { ExpedienteDeModulo } from "@/components/sgdea/ExpedienteDeModulo";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { calcularHashIndice, ordenarDocumentosExpediente, ETIQUETA_CRITERIO_ORDEN, CRITERIOS_ORDEN } from "@/lib/expedientes-documentales";
@@ -176,7 +176,9 @@ export default async function ExpedienteDetallePage({
   const puedeEditar = abierto && puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId);
   const fisicosActivos = expediente.fisicos.filter((f) => !f.retiradoEn);
   const puedeCerrarEste = abierto && puedeCerrarExpediente(permisos) && documentosActivos.length + fisicosActivos.length > 0;
-  const esHibrido = fisicosActivos.length > 0 || Boolean(expediente.ubicacionId);
+  const darDeBajaHecha = Boolean(expediente.bajaFisicaEn);
+  const esHibrido = !darDeBajaHecha && (fisicosActivos.length > 0 || Boolean(expediente.ubicacionId) || expediente.origenFisico);
+  const soloFisico = esHibrido && expediente.origenFisico && documentosActivos.length === 0;
   const puedeReabrirEste = !abierto && puedeCerrarExpediente(permisos);
   const puedePrestar = puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId);
 
@@ -238,7 +240,13 @@ export default async function ExpedienteDetallePage({
         </p>
         {esHibrido && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800">
-            <Archive className="h-3 w-3" aria-hidden /> Expediente híbrido{expediente.ubicacion ? ` · ${expediente.ubicacion.ruta}` : ""}
+            <Archive className="h-3 w-3" aria-hidden /> {soloFisico ? "Expediente físico" : "Expediente híbrido"}
+            {expediente.ubicacion ? <> · <Link href={`/correspondencia/archivo-fisico/lugar/${expediente.ubicacion.id}`} className="underline">{expediente.ubicacion.ruta}</Link></> : " · sin lugar asignado"}
+          </p>
+        )}
+        {darDeBajaHecha && expediente.bajaFisicaEn && (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+            <Archive className="h-3 w-3" aria-hidden /> Digitalizado · parte física dada de baja el {formatearFecha(expediente.bajaFisicaEn)}
           </p>
         )}
         {expediente.nivelAcceso !== "PUBLICA" && (
@@ -598,7 +606,7 @@ export default async function ExpedienteDetallePage({
             label: "Documentos físicos",
             icono: <Archive className="h-4 w-4" aria-hidden />,
             contador: fisicosActivos.length,
-            oculta: !esHibrido && !puedeEditar,
+            oculta: !esHibrido && !puedeEditar && !darDeBajaHecha,
             contenido: (
               <PanelFisicos
                 expedienteId={expediente.id}
@@ -607,6 +615,9 @@ export default async function ExpedienteDetallePage({
                 ubicacionDetalle={expediente.ubicacionDetalle}
                 fisicos={expediente.fisicos}
                 electronicos={documentosActivos.map((d) => ({ id: d.id, nombre: d.nombre, ordenIndice: d.ordenIndice }))}
+                baja={expediente.bajaFisicaEn ? { en: expediente.bajaFisicaEn, detalle: expediente.bajaFisicaDetalle } : null}
+                puedeDarDeBaja={puedeGestionarArchivo(permisos) && documentosActivos.length > 0}
+                tieneParteFisica={esHibrido}
               />
             ),
           },

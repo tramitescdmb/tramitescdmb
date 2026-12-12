@@ -125,7 +125,7 @@ export function SidebarNav({
   ];
 
   return (
-    <nav className="scroll-menu flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación">
+    <nav className="scroll-menu relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación">
       <Grupo titulo="Menú principal" items={principal} activo={activo} colapsado={colapsado} pendientes={pendientes} ocultos={ocultos} submenu={!colapsado && menu ? <SubmenuModulo menu={menu} /> : null} />
       {esAdmin && colapsado && <hr className="mx-3 border-white/10" aria-hidden />}
       {esAdmin && <GrupoAdministracion activo={activo} colapsado={colapsado} />}

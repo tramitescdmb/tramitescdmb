@@ -11,7 +11,9 @@ El SGDEA registra mensajes de correo como radicados de dos maneras. En ninguna s
 
 ## Cuentas de correo gestionadas (Administración → Cuentas de correo gestionadas)
 
-Cada cuenta (buzón de Microsoft 365) define dos carpetas de radicación, por defecto «Radicar recibidos» y «Radicar enviados». Las personas dejan allí los correos que deben radicarse (moverlos o copiarlos). Cada 10 minutos el servidor:
+La pantalla explica el flujo en tres pasos, dibuja el buzón con sus carpetas y muestra tres indicadores: correo institucional conectado, revisión automática funcionando (última revisión programada, alerta si pasan más de 30 minutos) y buzones activos.
+
+Al escribir la dirección y pulsar «Conectar y preparar buzón» (o «Preparar buzón» en una cuenta existente) el sistema comprueba el acceso y **crea en el correo** las carpetas de radicación, por defecto «Radicar recibidos» y «Radicar enviados», con su subcarpeta «Radicados». Si una carpeta se borra, la siguiente revisión la vuelve a crear. Las personas dejan allí los correos que deben radicarse (moverlos o copiarlos). Cada 10 minutos el servidor:
 
 1. lee **solo** esas carpetas,
 2. radica cada mensaje como se describe arriba, con la dependencia y la clasificación de la cuenta,

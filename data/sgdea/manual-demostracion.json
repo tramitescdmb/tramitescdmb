@@ -5,15 +5,15 @@
     "titulo": "Radicación de la solicitud",
     "tituloIndice": "Radicación de la solicitud",
     "ubicacion": "`/pqrsd` (ventanilla pública, sin cuenta) o, dentro del SGDEA, `Correspondencia → Radicar recibida`.",
-    "resumen": "Un ciudadano radica una PQRSD sin crear cuenta. La ventanilla también puede radicarla en su nombre cuando la solicitud llega de forma presencial o por correo.",
+    "resumen": "Un ciudadano radica una PQRSD sin crear cuenta. La ventanilla también puede radicarla en su nombre cuando la solicitud llega de forma presencial o por correo electrónico.",
     "pasos": [
       "Se abre `/pqrsd`. El recuadro «Su derecho» cita el artículo 23 de la Constitución y la Ley 1755 de 2015, con los términos de 15, 10 y 30 días hábiles según el tipo de petición.",
       "El peticionario diligencia el formulario, clasifica el tipo de PQRSD y adjunta los documentos de soporte. Las quejas y denuncias admiten radicación anónima (Ley 1474 de 2011): en ese caso el sistema entrega un código de seguimiento en lugar de exigir datos de identificación.",
-      "Al enviar, el sistema asigna el consecutivo, registra la fecha y hora, y calcula la fecha límite de ley en días hábiles con el calendario de la Corporación.",
+      "Al enviar, el sistema asigna el consecutivo, registra la fecha y hora, y calcula la fecha límite de ley en días hábiles con el calendario laboral de la entidad.",
       "La consulta de estado en `/pqrsd` → «Consultar estado» requiere el número de radicado y la identificación del peticionario."
     ],
-    "ejemplo": "En «Consultar estado» se introduce `CDMB-R-2026-000002` y `1098765432`. El sistema muestra el estado «Radicada», la fecha de radicación y la fecha de vencimiento.\n\nEn el SGDEA, el detalle del mismo radicado muestra el consecutivo `CDMB-R-2026-000002`, la fecha y hora inalterables y la fecha límite calculada.",
-    "detalle": "El radicado es un consecutivo atómico: dos solicitudes que entran en el mismo segundo no comparten número y la serie no presenta huecos. El formato `CDMB-{R|E|I}-año-######` indica si la comunicación es recibida, enviada o memorando interno.\n\nLa fecha de vencimiento no se digita: resulta de la tabla de términos por tipo de PQRSD y del calendario laboral, contando solo días hábiles y descontando festivos y días compensados.",
+    "ejemplo": "En «Consultar estado» se introduce `ENTIDAD-R-2026-000002` y `1098765432`. El sistema muestra el estado «Radicada», la fecha de radicación y la fecha de vencimiento.\n\nEn el SGDEA, el detalle del mismo radicado muestra el consecutivo `ENTIDAD-R-2026-000002`, la fecha y hora inalterables y la fecha límite calculada.",
+    "detalle": "El radicado es un consecutivo atómico: dos solicitudes que entran en el mismo segundo no comparten número y la serie no presenta huecos. El formato `ENTIDAD-{R|E|I}-año-######` indica si la comunicación es recibida, enviada o interna; en este manual `ENTIDAD` representa el nombre o la sigla de la entidad, que se parametriza.\n\nLa fecha de vencimiento no se digita: resulta de la tabla de términos por tipo de PQRSD y del calendario laboral, contando solo días hábiles y descontando festivos y días compensados.",
     "fundamento": "Acuerdo 060 de 2001 AGN (ventanilla única, consecutivo) · Ley 1755 de 2015 y artículo 14 CPACA (términos) · artículo 38 de la Ley 190 de 1995 y Ley 1474 de 2011 (radicación anónima)."
   },
   {
@@ -29,7 +29,7 @@
       "Al escanear el QR —o abrir `/verificar/<radicado>`— la página pública confirma que el radicado existe y muestra el tipo, la fecha, el estado y el número de folios, sin revelar el contenido.",
       "En un adjunto en PDF, el botón «Con rótulo» descarga una copia con el rótulo —y, si el documento está firmado, el sello de firma— estampados en la primera página. El archivo original no se modifica."
     ],
-    "ejemplo": "Para `CDMB-R-2026-000002`, la página `/verificar/CDMB-R-2026-000002` responde: «Radicado válido — Recibida — 2026, 1 folio». No aparece el asunto ni ningún dato del peticionario.",
+    "ejemplo": "Para `ENTIDAD-R-2026-000002`, la página `/verificar/ENTIDAD-R-2026-000002` responde: «Radicado válido — Recibida — 2026, 1 folio». No aparece el asunto ni ningún dato del peticionario.",
     "detalle": "El código de barras es automático: no se imprime ni se pega por separado. Para el documento físico se imprime el rótulo; para el documento electrónico, el mismo código se estampa sobre el PDF.\n\nLa página de verificación es pública de forma deliberada: aporta transparencia al ciudadano sin exponer información reservada. Confirma existencia y estado, nada más.",
     "fundamento": "Acuerdo 060 de 2001 AGN (rótulo de radicación) · Ley 1712 de 2014 (la verificación no revela contenido) · Ley 594 de 2000 (el original se conserva tal como se recibió)."
   },
@@ -46,7 +46,7 @@
       "Un reparto posterior reemplaza al anterior, salvo que se marque la casilla «sumar», en cuyo caso se añade a los ya asignados.",
       "Todos los repartos, activos e históricos, quedan registrados en la propia tarjeta."
     ],
-    "ejemplo": "La ventanilla reparte `CDMB-R-2026-000002` a la Subdirección de Administración del Sistema Ambiental, funcionaria asignada, con término interno de 8 días e instrucción «Proyectar respuesta con copia del acto administrativo». El radicado pasa a «Asignada».",
+    "ejemplo": "La ventanilla reparte `ENTIDAD-R-2026-000002` a la Subdirección Jurídica, funcionaria asignada, con término interno de 8 días e instrucción «Proyectar respuesta con copia del acto administrativo». El radicado pasa a «Asignada».",
     "detalle": "El reparto está centralizado en la ventanilla: ni el jefe de dependencia ni el funcionario reparten. El control de qué entra y hacia dónde va permanece en un único punto.\n\nLa ventanilla ve toda la información y todos los metadatos del radicado. Lo único que no ve es el espacio para redactar la respuesta, que corresponde al funcionario asignado.",
     "fundamento": "MoReq 7.6 y 7.8 (asignación y accesos por proceso). El reparto y las acciones archivísticas están restringidos por rol."
   },
@@ -63,9 +63,9 @@
       "La ventanilla vuelve a repartir el trámite.",
       "Si faltan **3 días hábiles o menos** para el vencimiento, el sistema bloquea la devolución y muestra el aviso correspondiente."
     ],
-    "ejemplo": "La funcionaria asignada a `CDMB-R-2026-000002` devuelve el trámite con el motivo «El predio no pertenece a la jurisdicción de esta subdirección». El radicado regresa a «En reparto». Si en lugar de 8 días quedaran 2 días hábiles, el sistema no permitiría la devolución.",
+    "ejemplo": "La funcionaria asignada a `ENTIDAD-R-2026-000002` devuelve el trámite con el motivo «El predio no pertenece a la jurisdicción de esta dependencia». El radicado regresa a «En reparto». Si en lugar de 8 días quedaran 2 días hábiles, el sistema no permitiría la devolución.",
     "detalle": "La devolución no puede convertirse en una forma de eludir un trámite. Cerca del plazo, quien lo tiene asignado debe atenderlo o escalarlo, no reasignarlo. El sistema hace cumplir esta regla; no depende de la voluntad de cada usuario.\n\nToda devolución queda en la bitácora con el usuario, la fecha, la hora y el motivo.",
-    "fundamento": "se apoya en el mismo cálculo de días hábiles de la Ley 1755 de 2015. Es una regla de servicio interna que el sistema no permite omitir; queda consignada en la pestaña «Reglas y decisiones» del manual de referencia."
+    "fundamento": "Se apoya en el mismo cálculo de días hábiles de la Ley 1755 de 2015. Es una regla de servicio que el sistema no permite omitir; queda consignada en la pestaña «Reglas y decisiones» del manual de referencia."
   },
   {
     "orden": 5,
@@ -81,7 +81,7 @@
       "Se guarda la respuesta. Puede reabrirse y editarse mientras no se haya radicado como oficio de salida.",
       "En «Firmas de la respuesta» el funcionario firma y solicita las firmas que correspondan (**Proyectó**, **Revisó**, **Firma principal**). El orden de firma lo fija el cargo de cada firmante; quien está después solo firma cuando el anterior ya lo hizo."
     ],
-    "ejemplo": "La funcionaria asignada a `CDMB-R-2026-000002` carga la plantilla «Respuesta a solicitud de copia», que genera el asunto «Respuesta a su solicitud radicada CDMB-R-2026-000002». Redacta el texto, adjunta el oficio en PDF y guarda. Luego firma como «Proyectó» y solicita la firma principal a su jefe; cuando este firma, la respuesta queda lista para radicar.",
+    "ejemplo": "La funcionaria asignada a `ENTIDAD-R-2026-000002` carga la plantilla «Respuesta a solicitud de copia», que genera el asunto «Respuesta a su solicitud radicada ENTIDAD-R-2026-000002». Redacta el texto, adjunta el oficio en PDF y guarda. Luego firma como «Proyectó» y solicita la firma principal a su jefe; cuando este firma, la respuesta queda lista para radicar.",
     "detalle": "El sistema separa las funciones: quien conoce el trámite redacta la respuesta y la firma con su jefe; gestión documental la radica con su consecutivo y la despacha, sin firmarla. Un número de radicado no depende de quien escribió el texto, y una firma no depende de quien radica.\n\nLa respuesta solo puede radicarse cuando tiene la firma principal y ninguna firma pendiente.",
     "fundamento": "MoReq 3.22 (modificación de un registro temporal antes de completarlo) · 3.30 y 3.31 (plantillas y formularios)."
   },
@@ -94,14 +94,14 @@
     "resumen": "Gestión documental radica como comunicación enviada la respuesta ya firmada. La firma electrónica tiene plena validez jurídica en Colombia y se verifica sin iniciar sesión.",
     "pasos": [
       "Con la firma principal completa y ninguna firma pendiente, aparece «Radicar como oficio de salida». El formulario de la enviada se abre precargado con los datos de la recibida y de la respuesta.",
-      "Al radicar, el sistema asigna el consecutivo `CDMB-E-2026-######` y la recibida pasa al estado «Respondida». Quien radica no firma: el oficio conserva las firmas de la respuesta.",
+      "Al radicar, el sistema asigna el consecutivo `ENTIDAD-E-2026-######` y la recibida pasa al estado «Respondida». Quien radica no firma: el oficio conserva las firmas de la respuesta.",
       "El botón «Con rótulo» descarga el PDF con el rótulo de radicación y el bloque de firmas: nombre, identificación, cargo, dependencia, fecha y hora y huella SHA-256 de cada firmante. Cada página lleva el **código seguro de verificación** y al final se agrega una diligencia con los datos del documento.",
       "Cualquier persona comprueba la firma en `/validar-firma` con el código seguro de verificación, o escaneando el QR del documento, sin iniciar sesión. El resultado muestra los firmantes y las huellas, nunca datos personales como el correo o la dirección IP.",
       "El **estampado cronológico** es, por defecto, la bitácora encadenada por hash. Si se configura una autoridad de sello de tiempo RFC-3161, cada firma incorpora además un token verificable por un tercero."
     ],
-    "ejemplo": "La respuesta a `CDMB-R-2026-000002` ya tiene la firma principal. La ventanilla de salida la radica: el sistema asigna `CDMB-E-2026-000014` y marca la recibida como «Respondida». En el PDF con rótulo aparecen las firmas «Proyectó» y «Firma principal», y al pie de cada página el código seguro de verificación con el que se valida en `/validar-firma`.",
-    "detalle": "La firma electrónica identifica al firmante, fija el momento y vincula el contenido mediante una huella SHA-256. Tiene la misma validez que la firma manuscrita para la gestión documental. La firma digital con certificado de una entidad de certificación acreditada es distinta —requiere contrato— y el sistema ya dispone del punto de integración para cuando la Corporación lo tenga.\n\nUn mismo documento puede llevar varias firmas con distinta calidad (Proyectó, Revisó, Firma principal), cada una con su huella y su sello de tiempo.",
-    "fundamento": "Ley 527 de 1999, artículo 7 (firma electrónica) · Decreto 1074 de 2015 · Decreto 333 de 2014 (firma digital con CA, fuera de alcance por ahora) · MoReq 1.37, 3.17 y 3.18."
+    "ejemplo": "La respuesta a `ENTIDAD-R-2026-000002` ya tiene la firma principal. La ventanilla de salida la radica: el sistema asigna `ENTIDAD-E-2026-000014` y marca la recibida como «Respondida». En el PDF con rótulo aparecen las firmas «Proyectó» y «Firma principal», y al pie de cada página el código seguro de verificación con el que se valida en `/validar-firma`.",
+    "detalle": "La firma electrónica identifica al firmante, fija el momento y vincula el contenido mediante una huella SHA-256. Tiene la misma validez que la firma manuscrita para la gestión documental. La firma digital con certificado de una entidad de certificación acreditada es distinta —requiere contrato— y el sistema ya dispone del punto de integración para cuando la entidad la contrate.\n\nUn mismo documento puede llevar varias firmas con distinta calidad (Proyectó, Revisó, Firma principal), cada una con su huella y su sello de tiempo.",
+    "fundamento": "Ley 527 de 1999, artículo 7 (firma electrónica) · Decreto 1074 de 2015 · Decreto 333 de 2014 (firma digital con entidad de certificación) · MoReq 1.37, 3.17 y 3.18."
   },
   {
     "orden": 7,
@@ -116,7 +116,7 @@
       "Al confirmar, el ciclo de la PQRSD queda cerrado. En la bandeja aparece el vínculo entrada ↔ salida con el indicador de «despachada».",
       "El Panel muestra el aviso «N oficios de salida radicados y firmados sin despachar», y la bandeja incorpora el filtro «Despacho»."
     ],
-    "ejemplo": "La ventanilla despacha `CDMB-E-2026-000014` por correo electrónico a la dirección del peticionario, con fecha de hoy, y marca el archivado en expediente. El estado del trámite pasa a «Cerrada — despachada». En la bandeja, `CDMB-R-2026-000002` y `CDMB-E-2026-000014` aparecen enlazados.",
+    "ejemplo": "La ventanilla despacha `ENTIDAD-E-2026-000014` por correo electrónico a la dirección del peticionario, con fecha de hoy, y marca el archivado en expediente. El estado del trámite pasa a «Cerrada — despachada». En la bandeja, `ENTIDAD-R-2026-000002` y `ENTIDAD-E-2026-000014` aparecen enlazados.",
     "detalle": "El paso de despacho distingue «radicado y firmado» de «efectivamente enviado al peticionario». Es una responsabilidad demasiado relevante para depender de que alguien lo recuerde: por eso existe un paso explícito, con su aviso, y es el que cierra el ciclo.\n\nAl despachar, la comunicación recibida y su respuesta quedan archivadas juntas en un expediente de la subserie: el trámite completo pasa a ser una unidad documental.",
     "fundamento": "MoReq 7.19 (tiempos límite con notificación) · Acuerdo 001 de 2024 AGN, artículo 4.3.2 (el expediente es la unidad de la actuación administrativa)."
   },
@@ -134,8 +134,8 @@
       "El botón «PDF consolidado» genera un único documento con portada, índice y cada archivo foliado: primero las respuestas con su rótulo y firma, después las solicitudes con sus adjuntos.",
       "Al **cerrar el expediente** (rol de archivo), el sistema firma el índice con su hash. La reapertura exige motivo: al reabrir se descarta el hash firmado, y al volver a cerrar se firma uno nuevo. En un expediente cerrado, el sistema recalcula el hash y advierte si algún documento cambió después del cierre."
     ],
-    "ejemplo": "El expediente de `CDMB-R-2026-000002` contiene tres archivos: la solicitud del ciudadano (folios 1–1), el oficio de respuesta firmado (folios 2–3) y la copia del acto administrativo (folios 4–9). El índice muestra los tres con sus huellas. Al cerrarlo, el índice se firma; su hash queda como referencia de integridad.",
-    "detalle": "Cada archivo se conserva por separado, con su hash, su tipo documental y su lugar en el índice, de modo que uno puede versionarse o corregirse sin afectar a los demás. El «PDF consolidado» es una vista compuesta al vuelo para impresión o entrega; no reemplaza a los originales.\n\nMientras el expediente está abierto se admiten correcciones. Al cerrarlo se firma el índice y queda inmutable. Si un documento se alterara por fuera del sistema, el recálculo del hash lo evidencia.",
+    "ejemplo": "El expediente de `ENTIDAD-R-2026-000002` contiene tres archivos: la solicitud del ciudadano (folios 1–1), el oficio de respuesta firmado (folios 2–3) y la copia del acto administrativo (folios 4–9). El índice muestra los tres con sus huellas. Al cerrarlo, el índice se firma; su hash queda como referencia de integridad.",
+    "detalle": "Cada archivo se conserva por separado, con su hash, su tipo documental y su lugar en el índice, de modo que uno puede versionarse o corregirse sin afectar a los demás. El «PDF consolidado» es una vista compuesta al vuelo para impresión o entrega; no reemplaza a los originales.\n\nMientras el expediente está abierto se admiten correcciones. Al cerrarlo se firma el índice y queda inmutable. Si un documento se alterara por fuera del sistema, el recálculo del hash lo evidencia.\n\nLos expedientes que además tienen una parte en papel —o que existen solo en papel— se gestionan con su caja y su lugar en el menú «Archivo físico» (apartado 19).",
     "fundamento": "Acuerdo 001 de 2024 AGN, artículos 4.3.2.1 a 4.3.2.6 (expediente electrónico, índice, firma del índice) · Acuerdo 042 de 2002 AGN (FUID) · MoReq 1.19, 1.25, 1.26 y 1.51."
   },
   {
@@ -154,8 +154,8 @@
       "Al cerrar el expediente o anular la comunicación, el flujo en curso termina y queda en la bitácora con el paso en que estaba.",
       "**Uso e indicadores** muestra, por paso, las veces que se ejecutó, el tiempo promedio y máximo en días hábiles y cuántas veces superó el término, además de las aplicaciones en curso."
     ],
-    "ejemplo": "El flujo «Gestión de PQRSD con visto bueno» tiene los pasos Proyección de la respuesta → Visto bueno → Radicación de la respuesta → Cierre del trámite. Aplicado a `CDMB-R-2026-000002`, el flujograma marca «Proyección de la respuesta» como paso actual, con la dependencia destinataria como responsable y el término de ocho días hábiles en verde.",
-    "detalle": "El comité de archivo puede modelar sus procedimientos —pasos, responsables, términos y reglas de asignación— sin solicitudes a sistemas. El término de ley de una PQRSD permanece fijo en código de forma deliberada, para que no pueda editarse y derivar en un incumplimiento normativo. GECON y Trámites ambientales 2.0 usan el mismo motor con flujos propios, administrados por separado.",
+    "ejemplo": "El flujo «Gestión de PQRSD con visto bueno» tiene los pasos Proyección de la respuesta → Visto bueno → Radicación de la respuesta → Cierre del trámite. Aplicado a `ENTIDAD-R-2026-000002`, el flujograma marca «Proyección de la respuesta» como paso actual, con la dependencia destinataria como responsable y el término de ocho días hábiles en verde.",
+    "detalle": "El comité de archivo puede modelar sus procedimientos —pasos, responsables, términos y reglas de asignación— sin solicitudes a sistemas. El término de ley de una PQRSD permanece fijo en código de forma deliberada, para que no pueda editarse y derivar en un incumplimiento normativo. Los módulos funcionales de la plataforma (trámites, contratación) usan el mismo motor con flujos propios, administrados por separado.",
     "fundamento": "MoReq capítulo 7 (flujos de trabajo electrónicos) · 7.2, 7.4, 7.5, 7.9, 7.12, 7.13 y 7.17."
   },
   {
@@ -164,14 +164,14 @@
     "titulo": "TRD, CCD, metadatos y vocabulario controlado",
     "tituloIndice": "TRD, metadatos y vocabulario controlado",
     "ubicacion": "`Configuración → Dependencias y TRD` · `Campos de metadato` · `Vocabulario controlado`.",
-    "resumen": "La estructura archivística real de la CDMB, editable y versionada.",
+    "resumen": "La estructura archivística de la entidad —dependencias, series y subseries—, editable y versionada.",
     "pasos": [
-      "El explorador presenta la **TRD vigente** (29 dependencias, unas 235 series y 395 subseries), agrupada por dependencia y con buscador.",
+      "El explorador presenta la **TRD vigente**, agrupada por dependencia y con buscador.",
       "La TRD se importa y exporta en **CSV o XML**. Reimportar el mismo código actualiza la serie en lugar de duplicarla. El sistema admite **versiones** con vigencia, de modo que la TRD anterior y la nueva coexisten durante la transición.",
       "Al clasificar un radicado se usa el **buscador de subserie**, que acepta código o nombre de la serie, de la subserie o de la dependencia. Una serie sin subserie no se admite.",
       "En «Campos de metadato» se crea un campo adicional (texto, número, fecha, lista o sí/no) que a partir de entonces aparece en el detalle de las comunicaciones de esa serie."
     ],
-    "ejemplo": "Para `CDMB-R-2026-000002` se busca «petición» en el clasificador y se selecciona la subserie «Derechos de petición» de la serie «PQRSD». Al guardar, el sistema toma de esa subserie el tiempo de retención en gestión y en archivo central y la disposición final.",
+    "ejemplo": "Para `ENTIDAD-R-2026-000002` se busca «petición» en el clasificador y se selecciona la subserie «Derechos de petición» de la serie «PQRSD». Al guardar, el sistema toma de esa subserie el tiempo de retención en gestión y en archivo central y la disposición final.",
     "detalle": "La clasificación gobierna todo el ciclo de vida: de la subserie proceden los tiempos de retención y la disposición final. Por ello el sistema exige clasificación completa: o se asigna serie y subserie, o la comunicación queda sin clasificar y aparece en un aviso para corregir. No admite una clasificación parcial.",
     "fundamento": "Ley 594 de 2000 y Acuerdo 004 de 2019 AGN (TRD) · MoReq 1.1 a 1.9, 1.34 y 1.42 · capítulo 5 (metadatos) · 1.17 (vocabulario controlado)."
   },
@@ -188,7 +188,7 @@
       "Una disposición por **lote** agrupa en **una sola acta** los expedientes que exigen eliminación o selección; los de conservación permanente solo se marcan. Ningún registro se borra de la base de datos.",
       "El sistema distingue **aplazar** una disposición vencida (por ejemplo, por un proceso judicial en curso) de **suspender** un término de ley (artículo 17 CPACA)."
     ],
-    "ejemplo": "La subserie «Derechos de petición» tiene retención de 2 años en gestión y 8 en archivo central, con disposición final de selección. El expediente de `CDMB-R-2026-000002`, cerrado en 2026, entra al panel de disposición en 2036. Cuando llegue, se seleccionará una muestra y el resto se eliminará mediante acta.",
+    "ejemplo": "La subserie «Derechos de petición» tiene retención de 2 años en gestión y 8 en archivo central, con disposición final de selección. El expediente de `ENTIDAD-R-2026-000002`, cerrado en 2026, entra al panel de disposición en 2036. Cuando llegue, se seleccionará una muestra y el resto se eliminará mediante acta.",
     "detalle": "Ninguna eliminación es automática: siempre media una confirmación humana y un acta. Aunque el original físico se destruya, el registro de que existió y bajo qué autorización se dispuso permanece en el sistema.",
     "fundamento": "Acuerdo 004 de 2019 AGN (transferencias y disposición) · Ley 594 de 2000 · MoReq capítulo 2."
   },
@@ -204,8 +204,8 @@
       "Cada fila incorpora el **hash SHA-256 de la fila anterior**: alterar o borrar una rompe la cadena y queda en evidencia.",
       "El sistema registra también las lecturas y las exportaciones. La bitácora se exporta a CSV y XML, y dispone de vista de impresión."
     ],
-    "ejemplo": "La bitácora de `CDMB-R-2026-000002` muestra, en orden: «Radicada» por el sistema público; tres «Consulta de estado» desde distintas IP; «Repartida» por la ventanilla; «Respuesta guardada» por la funcionaria; «Radicada como CDMB-E-2026-000014 y firmada»; «Despachada por correo electrónico»; «Archivada en expediente». Cada línea encadena el hash de la anterior.",
-    "detalle": "No existe ninguna opción para desactivar la bitácora, y no puede editarse ni depurarse. Ni siquiera al limpiar datos de prueba se elimina una fila: es una cadena, y su ruptura es detectable. Un usuario de prueba que ya figura en la bitácora se desactiva, no se elimina.",
+    "ejemplo": "La bitácora de `ENTIDAD-R-2026-000002` muestra, en orden: «Radicada» por el sistema público; tres «Consulta de estado» desde distintas IP; «Repartida» por la ventanilla; «Respuesta guardada» por la funcionaria; «Radicada como ENTIDAD-E-2026-000014 y firmada»; «Despachada por correo electrónico»; «Archivada en expediente». Cada línea encadena el hash de la anterior.",
+    "detalle": "No existe ninguna opción para desactivar la bitácora, y no puede editarse ni depurarse. Ni siquiera al limpiar datos de prueba se elimina una fila: es una cadena, y su ruptura es detectable. Un usuario que ya figura en la bitácora se desactiva, no se elimina.",
     "fundamento": "MoReq 6.6 a 6.11, 6.19 y 6.27 (pistas de auditoría inalterables) · Ley 594 de 2000."
   },
   {
@@ -220,8 +220,8 @@
       "Los avisos del Panel muestran: recibidas **sin repartir** y cuántas fueron devueltas, oficios **sin despachar**, comunicaciones **sin clasificación TRD**, flujos con el paso vencido y fallas críticas del sistema en las últimas 24 horas.",
       "En «Reportes»: volumen, tendencia mensual por tipo, distribución por dependencia y **tiempo promedio de respuesta**, general y por dependencia, para identificar los cuellos de botella."
     ],
-    "ejemplo": "Con la sesión de la funcionaria asignada, «Pendientes» muestra `CDMB-R-2026-000002` con «vence en 8 días hábiles». Tras el despacho, el trámite sale de su lista. En Reportes, la respuesta cuenta para el tiempo promedio de la Subdirección de Administración del Sistema Ambiental.",
-    "detalle": "Al no haber un proveedor de correo configurado, ningún aviso se envía por correo electrónico: todos residen en la aplicación, en el lugar donde la persona que debe actuar los verá. Es una decisión consciente, consignada como tal.",
+    "ejemplo": "Con la sesión de la funcionaria asignada, «Pendientes» muestra `ENTIDAD-R-2026-000002` con «vence en 8 días hábiles». Tras el despacho, el trámite sale de su lista. En Reportes, la respuesta cuenta para el tiempo promedio de la Subdirección Jurídica.",
+    "detalle": "Los avisos llegan donde la persona que debe actuar los verá: en la campana y el Panel de la aplicación y, para los eventos que lo ameritan —vencimientos próximos, fallas críticas, cuentas bloqueadas, contraseñas por vencer, disposiciones por cumplirse—, también por correo electrónico.",
     "fundamento": "MoReq 4.4 y 4.5 (informes) · 7.9, 7.19 y 7.20 (actividades pendientes, semáforos, incumplimiento) · 6.17 (fallas críticas)."
   },
   {
@@ -229,15 +229,16 @@
     "etiqueta": "Seguridad",
     "titulo": "Seguridad y control de acceso",
     "tituloIndice": "Seguridad y control de acceso",
-    "ubicacion": "`Administración → Usuarios y roles` · `Seguridad`.",
-    "resumen": "El control de acceso es efectivo, no una etiqueta: denegado por defecto y niveles de acceso que ocultan realmente la información.",
+    "ubicacion": "`Administración → Usuarios y roles` · `Auditoría de cuentas` · `Seguridad`.",
+    "resumen": "El control de acceso es efectivo, no una etiqueta: denegado por defecto y niveles de acceso que ocultan realmente la información. La administración de usuarios, su auditoría y la seguridad se operan dentro del propio SGDEA.",
     "pasos": [
       "El módulo define **cuatro roles** —operador de ventanilla, funcionario, jefe de dependencia y administrador de archivo—. Sin un rol asignado no se accede al módulo, y el intento queda auditado.",
       "Un radicado o expediente puede marcarse en nivel **«Clasificada» o «Reservada»** (Ley 1712 de 2014) con su fundamento. Deja de aparecer en el listado y en el FUID para quien no pertenece a esa dependencia, y todo intento de abrirlo queda auditado.",
+      "En «Usuarios y roles» se consulta quién entra al SGDEA y con qué rol, y se asigna o cambia. «Auditoría de cuentas» deja el registro de los ingresos y de los cambios sobre las cuentas.",
       "En «Seguridad» se configura la política de contraseñas (longitud, complejidad, histórico, vigencia, diccionario de contraseñas débiles), el bloqueo por intentos fallidos y el **«locker»**, que oculta todo el SGDEA a los funcionarios mientras se despliega.",
       "De forma opcional se registra la URL de una **autoridad de sello de tiempo RFC-3161** para el estampado cronológico de las firmas."
     ],
-    "ejemplo": "El expediente de `CDMB-R-2026-000002` se marca «Clasificada» con fundamento «datos personales del peticionario, art. 18 Ley 1712 de 2014». Un funcionario de otra dependencia deja de verlo en el listado; si intenta abrir su URL directa, el sistema lo deniega y registra el intento en la bitácora.",
+    "ejemplo": "El expediente de `ENTIDAD-R-2026-000002` se marca «Clasificada» con fundamento «datos personales del peticionario, art. 18 Ley 1712 de 2014». Un funcionario de otra dependencia deja de verlo en el listado; si intenta abrir su URL directa, el sistema lo deniega y registra el intento en la bitácora.",
     "detalle": "El nivel de acceso a la información no es un sello visual: una comunicación reservada se oculta de forma efectiva, y el sistema registra a quién intentó consultarla sin permiso.",
     "fundamento": "Ley 1712 de 2014 (información clasificada y reservada, con fundamento) · MoReq capítulo 6 · 6.29 a 6.35 (política de contraseñas)."
   },
@@ -247,15 +248,15 @@
     "titulo": "Cumplimiento normativo y hoja de ruta",
     "tituloIndice": "Cumplimiento y hoja de ruta",
     "ubicacion": "`Administración → Matriz de cumplimiento MoReq` ([/correspondencia/matriz-moreq](/correspondencia/matriz-moreq)).",
-    "resumen": "El mapa completo del cumplimiento y una descripción explícita de lo que queda pendiente.",
+    "resumen": "El mapa completo del cumplimiento del modelo de requisitos y una descripción explícita de lo que queda pendiente.",
     "pasos": [
-      "La matriz recoge los **209 requisitos** del MOREQ de la Función Pública, adaptados a la CDMB, con evidencia concreta por fila. Cumplimiento general **81 %**: 160 completos, 20 parciales, 29 pendientes. Se filtra por estado, se busca por número o texto, se imprime y se exporta a CSV.",
+      "La matriz recoge los **209 requisitos** del MOREQ de la Función Pública, con la evidencia concreta de cada fila. El porcentaje de cumplimiento general se calcula en la propia matriz —requisitos completos más la mitad de los parciales, sobre el total— y se muestra siempre actualizado. Se filtra por estado, se busca por número o texto, se imprime y se exporta a CSV.",
       "El administrador de archivo actualiza en línea el estado y la nota de cada requisito. Cada cambio guarda quién y cuándo lo hizo, y queda en la bitácora inalterable, consultable desde «Historial de cambios».",
-      "Lo que figura como «pendiente» son **exclusiones conscientes**: proveedor de correo saliente, PDF/A, expedientes híbridos físicos, integración de escaneo y OCR, X-Road como proveedor.",
-      "Las siguientes fases, cuando la Corporación lo decida, contemplan la firma digital con una entidad de certificación acreditada (requiere contrato) y el fondo documental histórico de solo consulta."
+      "Cada requisito que figura como parcial o pendiente indica en su nota qué función falta, de modo que la hoja de ruta se lee directamente en la matriz.",
+      "Las evidencias que dependen de la operación —disponibilidad, copias, tiempos de búsqueda— se miden en «Indicadores de servicio» (apartado 22)."
     ],
-    "ejemplo": "La fila 1.19 «Índice electrónico del expediente con foliación» figura como completa, con la evidencia «expediente `CDMB-R-2026-000002`: índice firmado, folios 1–9, hash SHA-256 por archivo». La fila «Notificación por correo electrónico» figura como pendiente, con la nota «sin proveedor de correo; todos los avisos residen en la aplicación».",
-    "detalle": "El sistema no se autocertifica: la matriz existe para que el comité de archivo la revise fila por fila. El porcentaje es inferior al de un ECM comercial de forma deliberada, porque el MOREQ evalúa contra la totalidad del modelo, incluidas funciones que un módulo de correspondencia no tiene por qué cubrir.\n\nLa pestaña «Reglas y decisiones» del manual de referencia consigna todo lo que el sistema hace, o impide hacer, de forma deliberada, con su razón, para que con el tiempo no se pierda el motivo de cada restricción.",
+    "ejemplo": "La fila 1.19 «Índice electrónico del expediente con foliación» figura como completa, con la evidencia «expediente `ENTIDAD-R-2026-000002`: índice firmado, folios 1–9, hash SHA-256 por archivo».",
+    "detalle": "El sistema no se autocertifica: la matriz existe para que el comité de archivo la revise fila por fila. El MOREQ evalúa contra la totalidad del modelo, incluidas funciones que un módulo de correspondencia no tiene por qué cubrir; por eso el porcentaje puede ser inferior al de un sistema de contenido empresarial.\n\nLa pestaña «Reglas y decisiones» del manual de referencia consigna todo lo que el sistema hace, o impide hacer, de forma deliberada, con su razón, para que con el tiempo no se pierda el motivo de cada restricción.",
     "fundamento": "Modelo de requisitos MOREQ (DAFP, versión 5, diciembre de 2025) · Acuerdo 001 de 2024 AGN."
   },
   {
@@ -264,32 +265,32 @@
     "titulo": "Búsqueda por el contenido de los PDF adjuntos",
     "tituloIndice": "Búsqueda dentro de los PDF adjuntos",
     "ubicacion": "el mismo cuadro de búsqueda de la bandeja de radicados y del listado de expedientes documentales.",
-    "resumen": "La búsqueda ya no se limita al asunto, al remitente o al nombre del archivo: también encuentra una palabra que solo aparece dentro del texto de un PDF adjunto.",
+    "resumen": "La búsqueda no se limita al asunto, al remitente o al nombre del archivo: también encuentra una palabra que solo aparece dentro del texto de un PDF adjunto.",
     "pasos": [
       "Al radicar una comunicación o agregar un documento a un expediente, si el archivo es un PDF el sistema extrae su texto de forma automática, en segundo plano, sin intervención del usuario.",
-      "El mismo cuadro de búsqueda de siempre revisa ese texto junto con el radicado, el asunto, el remitente y el nombre del archivo — una sola consulta, sin un modo especial de «buscar en documentos».",
+      "El mismo cuadro de búsqueda de siempre revisa ese texto junto con el radicado, el asunto, el remitente y el nombre del archivo: una sola consulta, sin un modo especial de «buscar en documentos».",
       "Un PDF escaneado como imagen, sin capa de texto, no aporta contenido buscable: el sistema no rechaza la carga, simplemente no hay texto que indexar en ese archivo."
     ],
-    "ejemplo": "En el buscador se escribe «servidumbre», un término que no aparece en el asunto ni en el nombre del archivo de `CDMB-R-2026-000002`, pero sí en el cuerpo del acto administrativo adjunto en PDF. El radicado aparece igual en los resultados.",
-    "detalle": "La extracción ocurre una sola vez, al cargar el documento, y el texto queda guardado junto a él — no se vuelve a leer el PDF en cada búsqueda. Los documentos que ya existían antes de esta función se procesaron aparte, una sola vez, con un script de mantenimiento.",
+    "ejemplo": "En el buscador se escribe «servidumbre», un término que no aparece en el asunto ni en el nombre del archivo de `ENTIDAD-R-2026-000002`, pero sí en el cuerpo del acto administrativo adjunto en PDF. El radicado aparece igual en los resultados.",
+    "detalle": "La extracción ocurre una sola vez, al cargar el documento, y el texto queda guardado junto a él: no se vuelve a leer el PDF en cada búsqueda. La búsqueda por texto usa índices de trigramas, de modo que se mantiene rápida con volúmenes grandes: con un millón de radicados de prueba, una búsqueda por radicado o por asunto responde en menos de 0,3 segundos. Esa medición queda a la vista en «Indicadores de servicio».",
     "fundamento": "MoReq 4.1 (búsqueda dentro de documentos, listas y metadatos según el perfil) y 4.11 (búsqueda de texto libre y metadatos integrada)."
   },
   {
     "orden": 17,
     "etiqueta": "Archivo central",
     "titulo": "Expedientes que llegan desde los módulos funcionales",
-    "tituloIndice": "Expedientes de los módulos (Trámites 2.0 y GECON)",
-    "ubicacion": "en el módulo, pestaña `Administración` del expediente (Trámites ambientales 2.0 y GECON). En el SGDEA, `Expedientes y archivo → Expedientes documentales`, con el filtro «Origen».",
-    "resumen": "Los expedientes que producen Trámites ambientales 2.0 y GECON se gestionan en su módulo y, al cerrarse, quedan en el archivo del SGDEA con una etiqueta de origen, sin copiar sus documentos.",
+    "tituloIndice": "Expedientes de los módulos funcionales",
+    "ubicacion": "en el módulo funcional (por ejemplo, trámites o contratación), pestaña `Administración` del expediente. En el SGDEA, `Expedientes y archivo → Expedientes documentales`, con el filtro «Origen».",
+    "resumen": "Los expedientes que producen los módulos funcionales de la plataforma se gestionan en su módulo y, al cerrarse, quedan en el archivo del SGDEA con una etiqueta de origen, sin copiar sus documentos.",
     "pasos": [
-      "En el módulo, la pestaña «Administración» del expediente reúne la gestión documental, igual en ambos módulos: **clasificación TRD**, **nivel de acceso a la información** y **cierre o reapertura**.",
-      "La clasificación TRD se asigna sola —en Trámites ambientales 2.0 se hereda del tipo de trámite al radicar; en GECON, de la modalidad de selección— y puede cambiarse en cualquier etapa con la cascada Dependencia → Serie → Subserie y un motivo que queda en la historia del expediente.",
-      "El cierre exige clasificación TRD y que no haya firmas ni vistos buenos pendientes. En Trámites ambientales 2.0 se cierra desde «Administración» cuando el trámite ya tiene un estado final; en GECON, al aprobar la etapa Postcontractual.",
-      "Al cerrarse, el expediente queda en solo lectura en su módulo y aparece en el SGDEA, en el cajón de la dependencia productora según la TRD, con la etiqueta «Trámites 2.0» o «GECON». Desde la ficha se consultan sus documentos —enlazados al módulo, no copiados—, el historial y la ficha imprimible, y se abre el expediente en su módulo.",
-      "Para modificarlo, se reabre desde su módulo con motivo: un administrador en Trámites ambientales 2.0; el Jefe de Contratación o un administrador en GECON. Desde el SGDEA no puede editarse, cerrarse, prestarse ni reclasificarse."
+      "En el módulo, la pestaña «Administración» del expediente reúne la gestión documental, igual en todos: **clasificación TRD**, **nivel de acceso a la información** y **cierre o reapertura**.",
+      "La clasificación TRD se asigna sola —se hereda del tipo de trámite o de la modalidad de contratación— y puede cambiarse en cualquier etapa con la cascada Dependencia → Serie → Subserie y un motivo que queda en la historia del expediente.",
+      "El cierre exige clasificación TRD y que no haya firmas ni vistos buenos pendientes. Se cierra desde «Administración» cuando el trámite ya tiene un estado final.",
+      "Al cerrarse, el expediente queda en solo lectura en su módulo y aparece en el SGDEA, en el cajón de la dependencia productora según la TRD, con la etiqueta de su módulo de origen. Desde la ficha se consultan sus documentos —enlazados al módulo, no copiados—, el historial y la ficha imprimible, y se abre el expediente en su módulo.",
+      "Para modificarlo, se reabre desde su módulo con motivo y con el rol autorizado. Desde el SGDEA no puede editarse, cerrarse, prestarse ni reclasificarse."
     ],
-    "ejemplo": "El permiso de ocupación de cauces `M-DA-PR39-2026-0001`, en estado «Aprobado», hereda la subserie 540.7 «Permisos de ocupación de cauce, playas y lechos». Desde «Administración» se cierra y archiva: aparece en el SGDEA en el cajón de SEYCA – Grupo Seguimiento para la Sostenibilidad, con la etiqueta «Trámites 2.0» y sus 7 documentos.\n\nDel mismo modo, el contrato `CDMB-CTO-2026-000034`, al aprobarse su etapa Postcontractual, queda en el cajón de la Oficina de Contratación con la etiqueta «GECON» y la subserie 210.8 «Contratos de prestación de servicios».",
-    "detalle": "La Corporación tiene un solo archivo: los expedientes de los módulos usan la misma TRD, el mismo nivel de acceso y las mismas reglas de cierre que los del SGDEA, y se listan, filtran e inventarían (FUID) junto a ellos. Cada consulta de uno de sus documentos desde el archivo queda en la bitácora inalterable.\n\nLos documentos no se duplican: el original y sus firmas permanecen en el módulo que los produjo y el SGDEA los enlaza. No existen dos versiones de un mismo documento que puedan diferir.",
+    "ejemplo": "Un permiso de ocupación de cauces, en estado «Aprobado», hereda la subserie «Permisos de ocupación de cauce, playas y lechos». Desde «Administración» se cierra y archiva: aparece en el SGDEA en el cajón de la dependencia que lo produjo, con la etiqueta «Trámites» y sus documentos.\n\nDel mismo modo, un contrato de prestación de servicios, al aprobarse su etapa Postcontractual, queda en el cajón de la Oficina de Contratación con la etiqueta «Contratación» y la subserie de contratos de prestación de servicios.",
+    "detalle": "La entidad tiene un solo archivo: los expedientes de los módulos usan la misma TRD, el mismo nivel de acceso y las mismas reglas de cierre que los del SGDEA, y se listan, filtran e inventarían (FUID) junto a ellos. Cada consulta de uno de sus documentos desde el archivo queda en la bitácora inalterable.\n\nLos documentos no se duplican: el original y sus firmas permanecen en el módulo que los produjo y el SGDEA los enlaza. No existen dos versiones de un mismo documento que puedan diferir.",
     "fundamento": "Acuerdo 001 de 2024 AGN, artículo 4.3.2 (expediente electrónico y su cierre) · Acuerdo 004 de 2019 AGN (TRD; la retención se cuenta desde el cierre del expediente) · Ley 1712 de 2014 (nivel de acceso) · MoReq 1.13, 1.14, 1.33 y 1.35."
   },
   {
@@ -297,17 +298,106 @@
     "etiqueta": "Memorandos",
     "titulo": "Memorandos internos con respuesta, avisos y proyección por colaborador",
     "tituloIndice": "Memorandos internos",
-    "ubicacion": "en el menú del SGDEA, `Memorandos → Bandeja de memorandos` y `Memorandos → Nuevo memorando`. La campana de la barra superior avisa los pendientes.",
-    "resumen": "Los memorandos los firman y envían la Dirección General, la Secretaría General, las subdirecciones, las jefaturas de oficina, la asesoría de dirección y la revisoría fiscal. Pueden pedir respuesta con plazo en días hábiles; quien dirige la oficina de destino puede asignarlo a un colaborador para que proyecte la respuesta y luego la firma y la envía.",
+    "ubicacion": "módulo `Memorandos` del menú principal: `Bandeja de memorandos`, `Nuevo memorando` y `Expedientes`. La campana de la barra superior avisa los pendientes.",
+    "resumen": "Los memorandos son un módulo aparte del SGDEA, con su propia bandeja y su propio archivo. Los firman y envían los cargos autorizados para comunicaciones internas; pueden pedir respuesta con plazo en días hábiles, y quien dirige la oficina de destino puede asignarlo a un colaborador para que proyecte la respuesta y luego la firma y la envía.",
     "pasos": [
       "Quien envía elige la dependencia de destino, la persona a quien se asigna y, en «Respuesta», si es **informativo** o si **requiere respuesta en 3, 5, 10 o 15 días hábiles**. Al radicar se firma en el mismo paso.",
       "El destinatario ve el memorando en «Por responder» y «Sin leer», en la campana de avisos y en los pendientes de Inicio. Al abrirlo queda marcado como leído.",
       "Quien dirige la oficina de destino puede usar «Asignar a un colaborador»: el colaborador ve «Proyectar respuesta», escribe el texto y lo guarda; puede corregirlo mientras no se haya enviado.",
       "Quien dirige la oficina pulsa «Firmar y enviar respuesta»: el formulario llega con el texto proyectado, dirigido a la oficina y a la persona que envió el memorando. Al radicarla, el memorando original queda «Respondido» y ambos quedan vinculados.",
-      "Quien envió el memorando lo sigue en «Esperando respuesta», con el plazo y los días hábiles restantes."
+      "Quien envió el memorando lo sigue en «Esperando respuesta», con el plazo y los días hábiles restantes.",
+      "Los memorandos se archivan en `Memorandos → Expedientes`, organizados por oficina, TRD y año, con descarga de cada expediente en un ZIP con el PDF y sus anexos."
     ],
-    "ejemplo": "La Dirección General envía `CDMB-I-2026-000003` «Solicitud de informe de avance» a la Oficina Asesora de Direccionamiento Estratégico con respuesta en 3 días hábiles. La oficina lo responde con `CDMB-I-2026-000004` y el original pasa a «Respondido».",
-    "detalle": "El plazo se cuenta en días hábiles con el calendario laboral del SGDEA. La persona asignada a proyectar solo guarda el texto: no firma ni envía. Los memorandos informativos no generan pendientes de respuesta, solo el aviso de «Sin leer».",
-    "fundamento": "Acuerdo 060 de 2001 AGN (comunicaciones oficiales internas) · Ley 527 de 1999 y Decreto 2364 de 2012 (firma electrónica) · Ley 1437 de 2011 (términos en días hábiles)"
+    "ejemplo": "La Dirección envía `ENTIDAD-I-2026-000003` «Solicitud de informe de avance» a la Oficina de Planeación con respuesta en 3 días hábiles. La oficina lo responde con `ENTIDAD-I-2026-000004` y el original pasa a «Respondido».",
+    "detalle": "El plazo se cuenta en días hábiles con el calendario laboral del SGDEA. La persona asignada a proyectar solo guarda el texto: no firma ni envía. Los memorandos informativos no generan pendientes de respuesta, solo el aviso de «Sin leer».\n\nLos memorandos no hacen parte de los expedientes del SGDEA: tienen su propio archivo para no mezclar la comunicación interna con la gestión documental de cara al ciudadano.",
+    "fundamento": "Acuerdo 060 de 2001 AGN (comunicaciones oficiales internas) · Ley 527 de 1999 y Decreto 2364 de 2012 (firma electrónica) · Ley 1437 de 2011 (términos en días hábiles)."
+  },
+  {
+    "orden": 19,
+    "etiqueta": "Archivo físico",
+    "titulo": "Archivo físico: armario, cajas, expedientes en papel y paso a digital",
+    "tituloIndice": "Archivo físico y expedientes híbridos",
+    "ubicacion": "menú principal `Archivo físico`: `Armario y cajas`, `Expedientes físicos`, `Abrir expediente físico` y, para el administrador, `Estructura del archivo`.",
+    "resumen": "Muchas entidades conservan expedientes en papel que todavía no están digitalizados. El SGDEA los registra, dice exactamente dónde está cada uno —sede, depósito, armario, estante, caja y carpeta— y acompaña su paso a digital hasta dar de baja la caja física.",
+    "pasos": [
+      "En `Armario y cajas` se arma el archivo con **Agregar a este lugar**: se crea una sede o un depósito y dentro de él armarios, estantes, cajas y carpetas. Se pueden crear varios lugares seguidos (por ejemplo, diez cajas) y la numeración continúa sola.",
+      "El armario se dibuja como en la realidad: un marco con sus estantes y, sobre cada estante, las cajas vistas de frente con su número, los **stickers de color de la TRD** de lo que guardan y la cantidad de expedientes. El botón «Agregar caja» de cada estante crea la siguiente.",
+      "Al abrir una caja se ve **abierta**, con una carpeta por cada expediente asomando, del color de su serie. En el panel «Guardar expedientes en este lugar» se busca por número o asunto, se marcan los expedientes y se guardan de una vez; si estaban en otro lugar, se mueven.",
+      "Un expediente que existe solo en papel se abre con **Abrir expediente físico**: asunto, dependencia, serie y subserie de la TRD, número que ya lleva rotulado, fecha de apertura, soporte, folios y la caja donde se guarda. Queda como cualquier otro expediente, con su historial y su bitácora.",
+      "El **rótulo de la caja** se arma solo con lo que contiene: series y subseries, fechas extremas, folios, código de barras y un QR que lleva a la pantalla de la caja. Se imprime por caja o, desde un estante o armario, todos juntos con «Rótulos de todas las cajas».",
+      "`Expedientes físicos` lista los que tienen parte física y se filtra por ubicados, **por ubicar**, solo en papel y digitalizados. El buscador «¿Dónde está un expediente?» del inicio responde con el camino completo hasta la caja.",
+      "**Paso a digital:** se abre el expediente y se suben las copias escaneadas; luego, en la caja, «Digitalizado: dar de baja el físico» libera su lugar y deja constancia de quién lo hizo, cuándo y dónde estaba. Cuando la caja queda vacía, «Dar de baja la caja» la retira del armario con su fecha."
+    ],
+    "ejemplo": "La caja 12 del estante 3 guarda cuatro expedientes de licencias ambientales con 461 folios. Se digitalizan uno a uno: al subirse las copias, cada expediente se da de baja como físico y su índice conserva la referencia a los documentos que fueron papel. Con el último, la caja 12 queda vacía y se da de baja; la consulta «¿Dónde está?» ya no devuelve una ubicación sino «Digitalizado; físico dado de baja el 12 de diciembre».",
+    "detalle": "La baja de la parte física exige al menos una copia digital en el expediente y la confirmación expresa de quien la hace: el sistema no destruye nada, solo registra que el papel dejó de estar bajo custodia en ese lugar. El índice firmado del expediente no cambia, de modo que un expediente cerrado conserva su integridad.\n\nTodo queda en la bitácora: la creación de cada lugar, cada vez que un expediente entra o sale de una caja y cada baja.",
+    "fundamento": "Acuerdo 001 de 2024 AGN (expedientes híbridos y su índice) · Acuerdo 042 de 2002 AGN (inventario documental) · Acuerdo 004 de 2019 AGN (organización de los fondos) · MoReq 1.21, 1.40, 1.54, 1.55 y 1.56."
+  },
+  {
+    "orden": 20,
+    "etiqueta": "Correo",
+    "titulo": "Captura de correo electrónico como radicados",
+    "tituloIndice": "Captura de correo electrónico",
+    "ubicacion": "`Correspondencia → Captura de correo` y `Administración → Cuentas de correo gestionadas`.",
+    "resumen": "Los mensajes de correo se radican sin digitarlos: se cargan archivos de correo o se deja que el sistema revise las carpetas de radicación de buzones designados. No se copian buzones completos.",
+    "pasos": [
+      "En `Captura de correo` se cargan hasta 20 mensajes (`.eml`, hasta 25 MB cada uno). Cada mensaje queda como un solo documento con sus adjuntos y del encabezado se toman remitente, destinatarios, fecha y asunto.",
+      "En `Cuentas de correo gestionadas` se escribe la dirección del buzón y se pulsa «Conectar y preparar buzón»: el sistema comprueba el acceso y crea en el correo las carpetas «Radicar recibidos» (y «Radicar enviados» si se eligió), con su subcarpeta «Radicados». Nadie tiene que crearlas a mano. La pantalla dibuja el buzón con esas carpetas y muestra si la revisión automática está funcionando.",
+      "Quien atiende el buzón arrastra a la carpeta, desde su programa de correo habitual, únicamente los mensajes que deben radicarse. El sistema los revisa cada pocos minutos, los radica como recibidos o enviados y mueve lo procesado a la carpeta «Radicados».",
+      "Un mensaje que falla se queda en su carpeta para reintentarse. El mismo mensaje no se radica dos veces: se reconoce por su identificador."
+    ],
+    "ejemplo": "Una funcionaria deja en «Radicar recibidos» un correo de un ciudadano con dos adjuntos. En el siguiente ciclo aparece como `ENTIDAD-R-2026-000031`, con medio «Correo electrónico», remitente y fecha del mensaje, y el correo original conservado. En el buzón, el mensaje pasó a «Radicados».",
+    "detalle": "Copiar buzones enteros llenaría el servidor con información que no es documento de archivo. Por eso el sistema solo toma lo que una persona decide radicar: la decisión de qué es un documento oficial sigue siendo humana, y lo que no se radica no ocupa espacio.\n\nLa revisión automática de buzones requiere conceder al sistema el permiso de lectura y movimiento sobre las cuentas gestionadas en el servicio de correo de la entidad.",
+    "fundamento": "Acuerdo 060 de 2001 AGN (comunicaciones oficiales por medios electrónicos) · Ley 527 de 1999 (mensaje de datos) · MoReq 3.14 a 3.16 y 3.23 a 3.26."
+  },
+  {
+    "orden": 21,
+    "etiqueta": "Copias",
+    "titulo": "Copias de seguridad y recuperación",
+    "tituloIndice": "Copias de seguridad y recuperación",
+    "ubicacion": "`Administración → Copias de seguridad`.",
+    "resumen": "El SGDEA hace su propia copia diaria de la información y de los documentos, la comprueba y permite generar una en cualquier momento, con el avance a la vista.",
+    "pasos": [
+      "La pantalla muestra las **copias guardadas** con su fecha, tamaño y resultado de la comprobación de integridad, y el **historial de ejecuciones**.",
+      "El botón de copia inmediata inicia una copia en el momento y muestra su **avance en vivo**: qué parte se está copiando y cuánto falta.",
+      "Las copias son incrementales: cada día solo se agrega lo que cambió, y se conservan las más recientes según la retención configurada.",
+      "El apartado «Qué incluye y cómo se recupera» explica el contenido de cada copia y el procedimiento para restaurarla.",
+      "Además, el servidor hace un respaldo completo diario y una prueba mensual de restauración, cuyo tiempo se mide y se muestra en «Indicadores de servicio»."
+    ],
+    "ejemplo": "Cada madrugada se genera la copia del día. Si una copia falla, el resultado queda registrado en el historial; las copias anteriores no se borran mientras no exista una nueva correcta.",
+    "detalle": "La copia no incluye claves ni secretos de configuración: solo información del SGDEA y sus documentos. La comprobación de integridad confirma que lo copiado coincide con lo almacenado.",
+    "fundamento": "MoReq 6.15, 6.16, 6.38 y 6.39 (copias de seguridad y recuperación) · 8.3 (tiempo de recuperación)."
+  },
+  {
+    "orden": 22,
+    "etiqueta": "Indicadores",
+    "titulo": "Indicadores de servicio: disponibilidad, recuperación y rendimiento",
+    "tituloIndice": "Indicadores de servicio",
+    "ubicacion": "`Administración → Indicadores de servicio`.",
+    "resumen": "Evidencia medida de los requisitos no funcionales: disponibilidad, copias, recuperación, tiempos de búsqueda y capacidad. Se actualiza sola, y los tiempos también pueden medirse en el momento.",
+    "pasos": [
+      "La **disponibilidad** se calcula a partir de un vigilante que consulta el servicio cada minuto: últimas 24 horas, últimos 30 días, trimestre y año, frente a las metas de indisponibilidad máxima.",
+      "Las **copias de seguridad** y la **prueba de restauración** muestran su última ejecución y el tiempo que tomó restaurar.",
+      "«Medir tiempos ahora» ejecuta las mediciones de búsqueda y de recuperación en ese momento y guarda cada resultado en un historial.",
+      "El **volumen** (radicados, expedientes, documentos), el **espacio** disponible y el estado de los **índices** de búsqueda indican si el sistema tiene capacidad para crecer."
+    ],
+    "ejemplo": "Un trimestre con 3 horas de indisponibilidad aparece dentro de la meta; la búsqueda por radicado en una base con un millón de registros se mide en décimas de segundo y la restauración de la copia, en minutos.",
+    "detalle": "Estos indicadores existen para que el cumplimiento de los requisitos no dependa de una afirmación: cada cifra se mide con el sistema funcionando y queda con su fecha.",
+    "fundamento": "MoReq capítulo 8 (requisitos no funcionales: disponibilidad, tiempos de respuesta, capacidad y recuperación)."
+  },
+  {
+    "orden": 23,
+    "etiqueta": "Ayuda",
+    "titulo": "Accesibilidad y ayuda para el usuario",
+    "tituloIndice": "Accesibilidad y ayuda",
+    "ubicacion": "botón de accesibilidad de la esquina inferior derecha y botón `Ayuda` de cada pantalla.",
+    "resumen": "Cada persona ajusta la lectura a sus necesidades y encuentra respuesta sin salir de la pantalla de trabajo.",
+    "pasos": [
+      "El panel «Accesibilidad» permite ampliar el texto, invertir colores, aplicar filtros para daltonismo, subrayar los enlaces, usar una tipografía más legible, agrandar el cursor y reducir el movimiento. La elección se recuerda por usuario.",
+      "El botón «Ayuda» abre un asistente que responde sobre el módulo en que se está, según el rol de la persona, y encuentra expedientes o radicados por número, nombre o documento.",
+      "Cada módulo tiene además su manual de referencia, con los procedimientos paso a paso."
+    ],
+    "ejemplo": "Una persona con baja visión elige texto al 150 % y colores invertidos; la preferencia se aplica en todo el sistema en cada ingreso.",
+    "detalle": "Las preguntas que el asistente no sabe responder se registran sin datos personales para que el administrador pueda completar las guías.",
+    "fundamento": "NTC 5854 y Directriz de accesibilidad web del Ministerio TIC (conformidad AA) · Ley 1712 de 2014 (acceso a la información)."
   }
 ]

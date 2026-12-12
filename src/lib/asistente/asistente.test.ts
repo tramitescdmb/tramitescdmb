@@ -213,3 +213,21 @@ describe("registro anónimo", () => {
     expect(prepararEntrada({ pregunta: "hola mundo", modulo: "X", motivo: "" }, ["GENERAL"])!.modulo).toBe("GENERAL");
   });
 });
+
+describe("archivo físico, correo y copias en el SGDEA", () => {
+  const casos: [string, string][] = [
+    ["en que caja esta el expediente", "archivo-fisico-donde-esta"],
+    ["como asigno un expediente a una caja", "archivo-fisico-ubicar"],
+    ["como registro un expediente que solo esta en papel", "archivo-fisico-abrir"],
+    ["ya digitalice el expediente como doy de baja la caja", "archivo-fisico-digitalizar"],
+    ["como creo un armario con estantes y cajas", "archivo-fisico-armar"],
+    ["imprimir el rotulo de la caja", "archivo-fisico-rotulo"],
+    ["como radico un correo electronico", "sgdea-captura-correo"],
+    ["como conecto un buzon de correo para radicar", "sgdea-buzon-correo"],
+    ["donde esta la matriz moreq", "sgdea-matriz-manual"],
+    ["donde veo las copias de seguridad", "sgdea-copias-indicadores"],
+  ];
+  it.each(casos)("«%s» → %s", (pregunta, id) => {
+    expect(guiaDe(pregunta, todo, "SGDEA")).toBe(id);
+  });
+});
