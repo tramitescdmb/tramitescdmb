@@ -17,6 +17,7 @@ type Permitido = {
 const NO_BANDEJA = [
   "nueva", "admin", "panel", "plantillas", "disposicion", "expedientes", "reportes",
   "bitacora", "copias-seguridad", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
+  "usuarios", "auditoria", "seguridad",
 ];
 const esRutaBandeja = (p: string) =>
   p === "/correspondencia" ||
@@ -25,7 +26,6 @@ const esRutaBandeja = (p: string) =>
 const SOLO_ADMIN = "Solo administrador";
 
 const paraAdmin = (permitido: Permitido, it: ItemMenu): ItemMenu => (permitido.admin ? it : { ...it, bloqueadoPara: SOLO_ADMIN });
-const paraAdminSistema = (permitido: Permitido, it: ItemMenu): ItemMenu => (permitido.administradorSistema ? it : { ...it, bloqueadoPara: SOLO_ADMIN });
 
 export function CorrespondenciaTabs({
   permitido,
@@ -113,9 +113,9 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/copias-seguridad", label: "Copias de seguridad" }),
         { href: "/correspondencia/matriz-moreq", label: "Matriz de cumplimiento MoReq" },
         ...(permitido.administradorSistema ? [{ href: "/correspondencia/manual-demostracion", label: "Manual de demostración" }] : []),
-        paraAdminSistema(permitido, { href: "/usuarios", label: "Usuarios y roles", prefijo: true, externo: true }),
-        paraAdminSistema(permitido, { href: "/auditoria", label: "Auditoría de cuentas", prefijo: true, externo: true }),
-        paraAdminSistema(permitido, { href: "/admin/seguridad", label: "Seguridad (contraseñas, accesos)", prefijo: true, externo: true }),
+        paraAdmin(permitido, { href: "/correspondencia/usuarios", label: "Usuarios y roles", prefijo: true, separador: true }),
+        paraAdmin(permitido, { href: "/correspondencia/auditoria", label: "Auditoría de cuentas", prefijo: true }),
+        paraAdmin(permitido, { href: "/correspondencia/seguridad", label: "Seguridad (contraseñas, accesos)", prefijo: true }),
       ],
     },
   ];
