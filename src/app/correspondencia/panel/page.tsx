@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MarcoDashboard, RejillaIndicadores, RejillaTarjetas } from "@/components/inicio/BarraDashboard";
+import { RejillaIndicadores, RejillaTarjetas } from "@/components/inicio/BarraDashboard";
 import { AreaTrendChart } from "@/components/charts/AreaTrendChart";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { Dona } from "@/components/charts/Dona";
@@ -37,14 +37,14 @@ export default async function PanelMiTrabajoPage() {
   ]);
 
   return (
-    <MarcoDashboard actual="/correspondencia/panel">
+    <div className="space-y-3">
       <RejillaIndicadores>
         <Indicador icon={ListChecks} valor={p.mis.total} etiqueta="Asignados" tono="cdmb" href="/correspondencia?asignadas=mi" />
         <Indicador icon={PenLine} valor={p.mis.porResponder} etiqueta="Por responder" tono="cielo" href="/correspondencia?asignadas=mi&pendiente=responder" />
         <Indicador icon={Clock} valor={p.mis.porVencer} etiqueta="Por vencer (3 días)" tono="ambar" href="/correspondencia?asignadas=mi&vencimiento=por_vencer" />
         <Indicador icon={AlertTriangle} valor={p.mis.vencidas} etiqueta="Vencidas" tono="rojo" alerta={p.mis.vencidas > 0} href="/correspondencia?asignadas=mi&vencimiento=vencidas" />
-        <Indicador icon={Archive} valor={p.global.porVencer} etiqueta="Por vencer en la Corporación" tono="neutro" href="/correspondencia?vencimiento=por_vencer" />
-        <Indicador icon={AlertTriangle} valor={p.global.vencidas} etiqueta="Vencidas en la Corporación" tono="violeta" href="/correspondencia?vencimiento=vencidas" />
+        <Indicador icon={Archive} valor={p.global.porVencer} etiqueta="Por vencer en la entidad" tono="neutro" href="/correspondencia?vencimiento=por_vencer" />
+        <Indicador icon={AlertTriangle} valor={p.global.vencidas} etiqueta="Vencidas en la entidad" tono="violeta" href="/correspondencia?vencimiento=vencidas" />
       </RejillaIndicadores>
 
       <RejillaTarjetas>
@@ -155,6 +155,6 @@ export default async function PanelMiTrabajoPage() {
         </div>
       )}
 
-    </MarcoDashboard>
+    </div>
   );
 }

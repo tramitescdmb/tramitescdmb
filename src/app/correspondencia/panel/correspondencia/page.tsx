@@ -70,7 +70,7 @@ export default async function PanelCorrespondenciaVistaPage() {
                 {co.sinClasificar === 1 ? "1 comunicación" : `${co.sinClasificar} comunicaciones`} sin clasificación TRD completa.
               </span>
               <Link href="/correspondencia/admin" className="ml-2 font-medium underline hover:no-underline">
-                Revisar en Configuración
+                Revisar la TRD
               </Link>
             </div>
           )}

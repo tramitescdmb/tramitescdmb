@@ -213,14 +213,14 @@
     "etiqueta": "Panel",
     "titulo": "Panel de trabajo y reportes",
     "tituloIndice": "Panel y reportes",
-    "ubicacion": "`Panel de control` · `Reportes`.",
+    "ubicacion": "`Panel de control`, vistas `Mi trabajo`, `Radicación`, `Archivo` y `Sistema`.",
     "resumen": "La vista operativa del día para cada funcionario, y las métricas de gestión para la dirección.",
     "pasos": [
-      "«Pendientes» reúne lo asignado al funcionario en sesión, con lo vencido y lo que vence dentro de 3 días hábiles.",
+      "«Mi trabajo» reúne lo asignado al funcionario en sesión, con lo vencido y lo que vence dentro de 3 días hábiles.",
       "Los avisos del Panel muestran: recibidas **sin repartir** y cuántas fueron devueltas, oficios **sin despachar**, comunicaciones **sin clasificación TRD**, flujos con el paso vencido y fallas críticas del sistema en las últimas 24 horas.",
-      "En «Reportes»: volumen, tendencia mensual por tipo, distribución por dependencia y **tiempo promedio de respuesta**, general y por dependencia, para identificar los cuellos de botella."
+      "En «Radicación»: volumen, tendencia mensual por tipo, distribución por dependencia y **tiempo promedio de respuesta**, general y por dependencia, para identificar los cuellos de botella."
     ],
-    "ejemplo": "Con la sesión de la funcionaria asignada, «Pendientes» muestra `ENTIDAD-R-2026-000002` con «vence en 8 días hábiles». Tras el despacho, el trámite sale de su lista. En Reportes, la respuesta cuenta para el tiempo promedio de la Subdirección Jurídica.",
+    "ejemplo": "Con la sesión de la funcionaria asignada, «Mi trabajo» muestra `ENTIDAD-R-2026-000002` con «vence en 8 días hábiles». Tras el despacho, el trámite sale de su lista. En «Radicación», la respuesta cuenta para el tiempo promedio de la Subdirección Jurídica.",
     "detalle": "Los avisos llegan donde la persona que debe actuar los verá: en la campana y el Panel de la aplicación y, para los eventos que lo ameritan —vencimientos próximos, fallas críticas, cuentas bloqueadas, contraseñas por vencer, disposiciones por cumplirse—, también por correo electrónico.",
     "fundamento": "MoReq 4.4 y 4.5 (informes) · 7.9, 7.19 y 7.20 (actividades pendientes, semáforos, incumplimiento) · 6.17 (fallas críticas)."
   },

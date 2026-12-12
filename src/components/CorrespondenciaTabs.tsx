@@ -45,16 +45,7 @@ export function CorrespondenciaTabs({
   };
   // Nombres cortos: el menú lateral corta los grupos de más de unos 20 caracteres y las opciones de más de unos 25.
   const grupos: (GrupoMenu | null)[] = [
-    {
-      label: "Panel de control",
-      icon: LayoutDashboard,
-      items: [
-        { href: "/correspondencia/panel", label: "Mis pendientes" },
-        { href: "/correspondencia/panel/correspondencia", label: "Resumen de radicación" },
-        { href: "/correspondencia/panel/archivo", label: "Resumen de archivo" },
-        ...(permitido.admin ? [{ href: "/correspondencia/panel/sistema", label: "Estado del sistema", separador: true }] : []),
-      ],
-    },
+    { label: "Panel de control", icon: LayoutDashboard, href: "/correspondencia/panel", coincide: /^\/correspondencia\/panel/ },
     permitido.radicar || permitido.distribuir
       ? {
           label: "Ventanilla única",
