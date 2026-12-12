@@ -3,7 +3,7 @@ import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia } from "@/lib/permisos";
-import { construirWhereCorrespondencia, type FiltrosCorrespondencia } from "@/lib/correspondencia-data";
+import { construirWhereCorrespondenciaRapido, type FiltrosCorrespondencia } from "@/lib/correspondencia-data";
 import { resolverPeriodo, type FiltrosPeriodo } from "@/lib/periodo-dashboard";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
   const limiteParam = sp.get("limite");
   const take = limiteParam === "todos" || !limiteParam ? LIMITE_MAXIMO : Math.min(Number(limiteParam) || 50, LIMITE_MAXIMO);
 
-  const where = construirWhereCorrespondencia(filtros, rango, filtroNivelAccesoComunicacion(permisos, session.userId));
+  const where = await construirWhereCorrespondenciaRapido(filtros, rango, filtroNivelAccesoComunicacion(permisos, session.userId));
   const filas = await db.comunicacion.findMany({
     where,
     orderBy: [{ fechaRadicacion: "desc" }, { radicado: "desc" }],

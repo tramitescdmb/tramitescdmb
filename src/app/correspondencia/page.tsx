@@ -6,7 +6,7 @@ import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeRadicar, puedeFirmar, puedeDespachar } from "@/lib/permisos";
 import { db } from "@/lib/db";
 import { MosaicosFiltro } from "@/components/MosaicosFiltro";
-import { construirWhereCorrespondencia, getCorrespondenciaListado, getCorrespondenciaOpcionesFiltro, contarComunicacionesVencidas, contarOficiosSinDespachar, ETIQUETA_ORDEN, type FiltrosCorrespondencia } from "@/lib/correspondencia-data";
+import { construirWhereCorrespondenciaRapido, getCorrespondenciaListado, getCorrespondenciaOpcionesFiltro, contarComunicacionesVencidas, contarOficiosSinDespachar, ETIQUETA_ORDEN, type FiltrosCorrespondencia } from "@/lib/correspondencia-data";
 import { comunicacionesFirmablesPor } from "@/lib/correspondencia";
 import { respuestasListasParaRadicar } from "@/lib/correspondencia-respuesta";
 import { resolverPeriodo, type FiltrosPeriodo } from "@/lib/periodo-dashboard";
@@ -78,7 +78,7 @@ export default async function CorrespondenciaBandejaPage({
     getCalendarioLaboral(),
     puedeFirmarUsuario ? comunicacionesFirmablesPor(session.userId) : Promise.resolve([]),
     puedeRadicarUsuario ? respuestasListasParaRadicar() : Promise.resolve([]),
-    db.comunicacion.groupBy({ by: ["estado"], where: construirWhereCorrespondencia({ ...filtros, estado: undefined }, rango, acceso), _count: { _all: true } }),
+    construirWhereCorrespondenciaRapido({ ...filtros, estado: undefined }, rango, acceso).then((where) => db.comunicacion.groupBy({ by: ["estado"], where, _count: { _all: true } })),
   ]);
   const hrefEstado = (estado?: string) => {
     const params = new URLSearchParams(Object.entries({ ...sp, estado: undefined, page: undefined }).filter((par): par is [string, string] => typeof par[1] === "string" && par[1] !== ""));

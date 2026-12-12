@@ -67,14 +67,45 @@ export function esTipoValido(v: string | undefined): v is TipoComunicacion {
   return !!v && (TIPOS_VALIDOS as string[]).includes(v);
 }
 
-function camposBusqueda(texto: string): Prisma.ComunicacionWhereInput[] {
+/** Radicados cuyos adjuntos (nombre o texto extraído) contienen cada término, resueltos antes de armar el filtro. */
+export type RadicadosPorAdjunto = Map<string, string[]>;
+
+// Tope de radicados por término. Un término tan común que lo supere sigue encontrándose por asunto, radicado, tercero y contenido.
+const TOPE_RADICADOS_POR_ADJUNTO = 20000;
+
+/**
+ * Busca de antemano, con los índices de los adjuntos, qué radicados tienen el término en un archivo. Así el filtro final
+ * queda como una unión de condiciones indexadas y la búsqueda no recorre la tabla completa aunque haya millones de radicados.
+ */
+export async function resolverBusquedaAdjuntos(q: string | undefined): Promise<RadicadosPorAdjunto> {
+  const mapa: RadicadosPorAdjunto = new Map();
+  if (!q?.trim()) return mapa;
+  for (const { texto, excluir } of parseConsultaBusqueda(q)) {
+    if (excluir || mapa.has(texto)) continue;
+    const filas = await db.comunicacionDocumento.findMany({
+      where: { OR: [{ nombre: { contains: texto, mode: "insensitive" } }, { contenidoTexto: { contains: texto, mode: "insensitive" } }] },
+      select: { comunicacionId: true },
+      distinct: ["comunicacionId"],
+      take: TOPE_RADICADOS_POR_ADJUNTO,
+    });
+    mapa.set(texto, filas.map((f) => f.comunicacionId));
+  }
+  return mapa;
+}
+
+function camposBusqueda(texto: string, porAdjunto?: RadicadosPorAdjunto): Prisma.ComunicacionWhereInput[] {
+  const ids = porAdjunto?.get(texto);
   return [
     { radicado: { contains: texto, mode: "insensitive" } },
     { asunto: { contains: texto, mode: "insensitive" } },
     { terceroNombre: { contains: texto, mode: "insensitive" } },
     { terceroIdentificacion: { contains: texto } },
-    { documentos: { some: { nombre: { contains: texto, mode: "insensitive" } } } },
-    { documentos: { some: { contenidoTexto: { contains: texto, mode: "insensitive" } } } },
+    ...(ids
+      ? [{ id: { in: ids } }]
+      : [
+          { documentos: { some: { nombre: { contains: texto, mode: "insensitive" as const } } } },
+          { documentos: { some: { contenidoTexto: { contains: texto, mode: "insensitive" as const } } } },
+        ]),
     { contenido: { contains: texto, mode: "insensitive" } },
     { respuestaTexto: { contains: texto, mode: "insensitive" } },
     { palabrasClave: { has: texto } },
@@ -125,10 +156,20 @@ export function parseConsultaBusqueda(q: string): { texto: string; excluir: bool
   return terminos;
 }
 
-export function construirWhereCorrespondencia(
+/** Igual que construirWhereCorrespondencia, resolviendo antes la búsqueda en adjuntos (la forma rápida con grandes volúmenes). */
+export async function construirWhereCorrespondenciaRapido(
   f: FiltrosCorrespondencia,
   rango: RangoPeriodo = null,
   acceso: Prisma.ComunicacionWhereInput | null = null
+): Promise<Prisma.ComunicacionWhereInput> {
+  return construirWhereCorrespondencia(f, rango, acceso, await resolverBusquedaAdjuntos(f.q));
+}
+
+export function construirWhereCorrespondencia(
+  f: FiltrosCorrespondencia,
+  rango: RangoPeriodo = null,
+  acceso: Prisma.ComunicacionWhereInput | null = null,
+  porAdjunto?: RadicadosPorAdjunto
 ): Prisma.ComunicacionWhereInput {
   // Los memorandos van en su propio módulo: el SGDEA nunca los muestra.
   const and: Prisma.ComunicacionWhereInput[] = [SIN_MEMORANDOS];
@@ -143,7 +184,7 @@ export function construirWhereCorrespondencia(
   }
   if (f.q?.trim()) {
     for (const { texto, excluir } of parseConsultaBusqueda(f.q)) {
-      and.push(excluir ? clausulaExcluirBusqueda(texto) : { OR: camposBusqueda(texto) });
+      and.push(excluir ? clausulaExcluirBusqueda(texto) : { OR: camposBusqueda(texto, porAdjunto) });
     }
   }
   if (esEstadoValido(f.estado)) and.push({ estado: f.estado });
@@ -189,18 +230,28 @@ export async function getComunicacionesSinClasificar(limite = 100) {
   return { total, filas };
 }
 
+// Con pocas coincidencias, ordenar por fecha recorriendo el índice de fechas puede leer toda la tabla antes de encontrarlas.
+// Si el total es pequeño se fijan primero los identificadores (consulta por los índices de texto) y se ordena solo ese grupo.
+const MAX_COINCIDENCIAS_ACOTADAS = 2000;
+
+export async function acotarSiHayPocas(where: Prisma.ComunicacionWhereInput): Promise<Prisma.ComunicacionWhereInput> {
+  const ids = await db.comunicacion.findMany({ where, select: { id: true }, take: MAX_COINCIDENCIAS_ACOTADAS + 1 });
+  return ids.length > MAX_COINCIDENCIAS_ACOTADAS ? where : { id: { in: ids.map((i) => i.id) } };
+}
+
 export async function getCorrespondenciaListado(filtros: FiltrosCorrespondencia, rango: RangoPeriodo = null, acceso: Prisma.ComunicacionWhereInput | null = null) {
   const page = Math.max(1, parseInt(filtros.page ?? "1", 10) || 1);
   const { porPagina, vista } = parsePorPagina(filtros.vista);
-  const where = construirWhereCorrespondencia(filtros, rango, acceso);
+  const where = await construirWhereCorrespondenciaRapido(filtros, rango, acceso);
   const q = filtros.q?.trim();
 
   const orden = esOrdenValido(filtros.orden) ? filtros.orden : "fecha_desc";
 
-  const [total, filas] = await Promise.all([
-    db.comunicacion.count({ where }),
+  const total = await db.comunicacion.count({ where });
+  const dondeListado = q ? await acotarSiHayPocas(where) : where;
+  const [filas] = await Promise.all([
     db.comunicacion.findMany({
-      where,
+      where: dondeListado,
       orderBy: ORDER_BY[orden],
       skip: (page - 1) * porPagina,
       take: porPagina,

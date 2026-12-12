@@ -52,7 +52,20 @@ function Desplegable({ boton, enlaces, clase, Icono }: { boton: string; enlaces:
   );
 }
 
-export function AccesosRapidosExpediente({ nuevos, listados, propio }: { nuevos: EnlaceAcceso[]; listados: EnlaceAcceso[]; propio?: EnlaceAcceso | null }) {
+export function AccesosRapidosExpediente({
+  nuevos,
+  listados,
+  propio,
+  ocultarEn = [],
+}: {
+  nuevos: EnlaceAcceso[];
+  listados: EnlaceAcceso[];
+  propio?: EnlaceAcceso | null;
+  /** Prefijos de ruta donde no se muestran (por ejemplo, las pantallas de administración, que no son de trabajo con expedientes). */
+  ocultarEn?: string[];
+}) {
+  const pathname = usePathname();
+  if (ocultarEn.some((r) => pathname === r || pathname.startsWith(`${r}/`))) return null;
   if (nuevos.length === 0 && listados.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">

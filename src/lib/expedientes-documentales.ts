@@ -317,9 +317,38 @@ function restringirPorNivelAcceso(permisos: PermisosUsuario): Prisma.ExpedienteD
   return { OR: [{ nivelAcceso: "PUBLICA" }, { dependenciaId: permisos.dependenciaId ?? "__sin_dependencia__" }] };
 }
 
+/** Expedientes y dependencias que contienen el texto, resueltos antes de armar el filtro (ver resolverBusquedaExpedientes). */
+export type BusquedaExpedientesResuelta = { expedientes: string[]; dependencias: string[] };
+
+const TOPE_EXPEDIENTES_POR_ADJUNTO = 20000;
+
+/**
+ * Resuelve de antemano, con los índices de los adjuntos y las dependencias, qué expedientes coinciden por esos caminos.
+ * El filtro final queda como una unión de condiciones indexadas: el tiempo no crece con el volumen de expedientes.
+ */
+export async function resolverBusquedaExpedientes(q: string | undefined): Promise<BusquedaExpedientesResuelta | undefined> {
+  const texto = q?.trim();
+  if (!texto) return undefined;
+  const [docs, deps] = await Promise.all([
+    db.documentoArchivo.findMany({
+      where: { OR: [{ nombre: { contains: texto, mode: "insensitive" } }, { contenidoTexto: { contains: texto, mode: "insensitive" } }] },
+      select: { expedienteDocumentalId: true },
+      distinct: ["expedienteDocumentalId"],
+      take: TOPE_EXPEDIENTES_POR_ADJUNTO,
+    }),
+    db.dependencia.findMany({ where: { nombre: { contains: texto, mode: "insensitive" } }, select: { id: true } }),
+  ]);
+  return { expedientes: docs.map((d) => d.expedienteDocumentalId), dependencias: deps.map((d) => d.id) };
+}
+
+export async function construirWhereExpedienteDocumentalRapido(f: FiltrosExpedienteDocumental, permisos: PermisosUsuario): Promise<Prisma.ExpedienteDocumentalWhereInput> {
+  return construirWhereExpedienteDocumental(f, permisos, await resolverBusquedaExpedientes(f.q));
+}
+
 export function construirWhereExpedienteDocumental(
   f: FiltrosExpedienteDocumental,
-  permisos: PermisosUsuario
+  permisos: PermisosUsuario,
+  resuelta?: BusquedaExpedientesResuelta
 ): Prisma.ExpedienteDocumentalWhereInput {
   const and: Prisma.ExpedienteDocumentalWhereInput[] = [SIN_GECON, restringirPorNivelAcceso(permisos)];
   if (f.estado === "ABIERTO" || f.estado === "CERRADO") and.push({ estado: f.estado });
@@ -333,9 +362,13 @@ export function construirWhereExpedienteDocumental(
       OR: [
         { numero: { contains: q, mode: "insensitive" } },
         { asunto: { contains: q, mode: "insensitive" } },
-        { dependencia: { nombre: { contains: q, mode: "insensitive" } } },
-        { documentos: { some: { nombre: { contains: q, mode: "insensitive" } } } },
-        { documentos: { some: { contenidoTexto: { contains: q, mode: "insensitive" } } } },
+        ...(resuelta
+          ? [{ dependenciaId: { in: resuelta.dependencias } }, { id: { in: resuelta.expedientes } }]
+          : [
+              { dependencia: { nombre: { contains: q, mode: "insensitive" as const } } },
+              { documentos: { some: { nombre: { contains: q, mode: "insensitive" as const } } } },
+              { documentos: { some: { contenidoTexto: { contains: q, mode: "insensitive" as const } } } },
+            ]),
       ],
     });
   }
@@ -345,7 +378,7 @@ export function construirWhereExpedienteDocumental(
 export async function listarExpedientesDocumentales(filtro: FiltrosExpedienteDocumental | undefined, permisos: PermisosUsuario) {
   const page = Math.max(1, parseInt(filtro?.page ?? "1", 10) || 1);
   const { porPagina, vista } = parsePorPagina(filtro?.vista);
-  const where = construirWhereExpedienteDocumental(filtro ?? {}, permisos);
+  const where = await construirWhereExpedienteDocumentalRapido(filtro ?? {}, permisos);
   const q = filtro?.q?.trim();
 
   const [total, filas] = await Promise.all([
