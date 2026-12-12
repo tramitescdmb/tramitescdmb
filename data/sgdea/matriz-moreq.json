@@ -164,8 +164,8 @@
     "categoria": 1,
     "orden": 21,
     "titulo": "Metadatos de ubicación para expedientes híbridos",
-    "estado": "PENDIENTE",
-    "nota": "No existe el concepto de expediente híbrido (físico y electrónico con un solo identificador)."
+    "estado": "COMPLETO",
+    "nota": "Los expedientes híbridos llevan metadatos de ubicación: el lugar exacto del armario de archivo (sede, depósito, armario, estante, caja o carpeta) más un detalle libre. El armario es un árbol que se administra en Administración → Armario de archivo; el lugar se asigna en la pestaña «Documentos físicos» del expediente."
   },
   {
     "numero": "1.22",
@@ -316,8 +316,8 @@
     "categoria": 1,
     "orden": 40,
     "titulo": "Datos de localización de un expediente híbrido",
-    "estado": "PENDIENTE",
-    "nota": "No implementado."
+    "estado": "COMPLETO",
+    "nota": "La localización de un expediente híbrido se consulta en su detalle, en el índice (CSV y XML), en la ficha del expediente y en la vista del armario, donde cada estante muestra sus cajas y cada caja los expedientes que contiene. Los lugares se buscan por su camino, por ejemplo «estante 3» o «caja 12»."
   },
   {
     "numero": "1.41",
@@ -428,24 +428,24 @@
     "categoria": 1,
     "orden": 54,
     "titulo": "Conformar expedientes con electrónicos y referenciar físicos digitalizados",
-    "estado": "PENDIENTE",
-    "nota": "No implementado."
+    "estado": "COMPLETO",
+    "nota": "Un expediente se conforma con documentos electrónicos y con referencias a documentos físicos. Cada documento físico puede enlazarse con su copia digitalizada, que ya está en el mismo expediente, y se muestra la relación en ambos sentidos del índice."
   },
   {
     "numero": "1.55",
     "categoria": 1,
     "orden": 55,
     "titulo": "Expedientes híbridos (electrónicos + físicos)",
-    "estado": "PENDIENTE",
-    "nota": "No implementado."
+    "estado": "COMPLETO",
+    "nota": "Se admiten expedientes híbridos: electrónicos y físicos en un mismo expediente, con un único índice, foliación continua, huella SHA-256 que cubre ambas partes al cerrar y marca visible de «Expediente híbrido» en su ficha."
   },
   {
     "numero": "1.56",
     "categoria": 1,
     "orden": 56,
     "titulo": "Referenciar documentos físicos mediante metadatos en el índice",
-    "estado": "PENDIENTE",
-    "nota": "No implementado."
+    "estado": "COMPLETO",
+    "nota": "Los documentos físicos se referencian en el índice mediante metadatos: título, descripción, soporte (papel, plano, fotografía, medio magnético u otro), folios, fecha, ubicación y copia digital. Aparecen en el índice electrónico exportado y se pueden retirar dejando el motivo y la bitácora."
   },
   {
     "numero": "1.57",

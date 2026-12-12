@@ -2036,6 +2036,11 @@ model ExpedienteDocumental {
   origenId         String?                    @unique
   origenDocumentos Int                        @default(0)
 
+  /// Dónde está la parte física de un expediente híbrido: un lugar del armario de archivo (sede, depósito, estante, caja…).
+  ubicacionId      String?
+  ubicacionDetalle String?
+  ubicacion        UbicacionArchivo? @relation("UbicacionDeExpediente", fields: [ubicacionId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2046,6 +2051,7 @@ model ExpedienteDocumental {
   cerradoPor  Usuario?            @relation("ExpedienteDocumentalCerradoPor", fields: [cerradoPorId], references: [id])
 
   documentos      DocumentoArchivo[]
+  fisicos         DocumentoFisico[]
   comunicaciones  Comunicacion[]
   prestamos       PrestamoExpediente[]
   instanciasFlujo InstanciaFlujo[]
@@ -2105,6 +2111,7 @@ model DocumentoArchivo {
   tipoDocumental   TipoDocumental?         @relation(fields: [tipoDocumentalId], references: [id])
   reemplaza        DocumentoArchivo?       @relation("DocumentoArchivoVersion", fields: [reemplazaId], references: [id], onDelete: SetNull)
   reemplazadoPor   DocumentoArchivo[]      @relation("DocumentoArchivoVersion")
+  fisicosDigitalizados DocumentoFisico[]
   firmas           Firma[]
   solicitudesFirma SolicitudFirma[]
   avisosRechazo    AvisoRechazoDocumento[]
@@ -3627,4 +3634,74 @@ model CorreoCapturado {
   @@unique([idMensaje, direccion])
   @@index([cuentaId])
   @@index([fechaCorreo])
+}
+
+enum SoporteFisico {
+  PAPEL
+  PLANO
+  FOTOGRAFIA
+  MEDIO_MAGNETICO
+  OTRO
+}
+
+/// Documento físico que hace parte de un expediente híbrido: se referencia en el índice con sus metadatos
+/// y su localización; puede apuntar a la copia digitalizada que ya está en el expediente.
+model DocumentoFisico {
+  id                     String        @id @default(cuid())
+  expedienteDocumentalId String
+  orden                  Int
+  titulo                 String
+  descripcion            String?       @db.Text
+  soporte                SoporteFisico @default(PAPEL)
+  numeroFolios           Int           @default(1)
+  fechaDocumento         DateTime?
+  /// Lugar del armario de archivo donde está. Vacío: aplica el del expediente.
+  ubicacionId            String?
+  ubicacionDetalle       String?
+  digitalizadoId         String?
+  creadoPorId            String
+  createdAt              DateTime      @default(now())
+
+  retiradoEn    DateTime?
+  retiradoPorId String?
+  motivoRetiro  String?   @db.Text
+
+  expediente   ExpedienteDocumental @relation(fields: [expedienteDocumentalId], references: [id], onDelete: Cascade)
+  digitalizado DocumentoArchivo?    @relation(fields: [digitalizadoId], references: [id], onDelete: SetNull)
+  ubicacion    UbicacionArchivo?    @relation("UbicacionDeFisico", fields: [ubicacionId], references: [id], onDelete: SetNull)
+
+  @@index([expedienteDocumentalId])
+  @@index([digitalizadoId])
+  @@index([ubicacionId])
+}
+
+enum TipoUbicacionArchivo {
+  SEDE
+  DEPOSITO
+  ARMARIO
+  ESTANTE
+  CAJA
+  CARPETA
+}
+
+/// Armario de archivo: árbol de lugares físicos (sede → depósito → armario → estante → caja → carpeta).
+/// `ruta` guarda el camino completo para mostrarlo y buscar sin recorrer el árbol.
+model UbicacionArchivo {
+  id            String               @id @default(cuid())
+  tipo          TipoUbicacionArchivo
+  nombre        String
+  codigo        String?
+  parentId      String?
+  ruta          String
+  observaciones String?
+  activa        Boolean              @default(true)
+  createdAt     DateTime             @default(now())
+
+  parent      UbicacionArchivo?       @relation("UbicacionArbol", fields: [parentId], references: [id], onDelete: Restrict)
+  hijos       UbicacionArchivo[]      @relation("UbicacionArbol")
+  expedientes ExpedienteDocumental[]  @relation("UbicacionDeExpediente")
+  fisicos     DocumentoFisico[]       @relation("UbicacionDeFisico")
+
+  @@index([parentId])
+  @@index([ruta(ops: raw("gin_trgm_ops"))], type: Gin, map: "UbicacionArchivo_ruta_trgm")
 }

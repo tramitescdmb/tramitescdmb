@@ -16,7 +16,7 @@ type Permitido = {
 
 const NO_BANDEJA = [
   "nueva", "admin", "panel", "plantillas", "disposicion", "expedientes", "reportes",
-  "bitacora", "copias-seguridad", "indicadores-servicio", "captura-correo", "cuentas-correo", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
+  "bitacora", "copias-seguridad", "indicadores-servicio", "captura-correo", "cuentas-correo", "ubicaciones", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
   "usuarios", "auditoria", "seguridad",
 ];
 const esRutaBandeja = (p: string) =>
@@ -114,6 +114,7 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/copias-seguridad", label: "Copias de seguridad" }),
         paraAdmin(permitido, { href: "/correspondencia/indicadores-servicio", label: "Indicadores de servicio" }),
         paraAdmin(permitido, { href: "/correspondencia/cuentas-correo", label: "Cuentas de correo gestionadas" }),
+        paraAdmin(permitido, { href: "/correspondencia/ubicaciones", label: "Armario de archivo" }),
         { href: "/correspondencia/matriz-moreq", label: "Matriz de cumplimiento MoReq" },
         ...(permitido.administradorSistema ? [{ href: "/correspondencia/manual-demostracion", label: "Manual de demostración" }] : []),
         paraAdmin(permitido, { href: "/correspondencia/usuarios", label: "Usuarios y roles", prefijo: true, separador: true }),
