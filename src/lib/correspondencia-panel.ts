@@ -6,6 +6,7 @@ import { puedeDistribuir, puedeAdministrarArchivo, puedeDespachar } from "@/lib/
 import { contarPasosFlujoVencidos } from "@/lib/flujos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { SIN_GECON } from "@/lib/archivo-central";
+import { conCachePanel } from "@/lib/cache-panel";
 
 const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
@@ -34,19 +35,34 @@ function inicioDeMesUTC(offset = 0): Date {
 }
 const claveMes = (d: Date) => d.toISOString().slice(0, 7);
 
+/** Conteos de toda la entidad del panel «Mi trabajo»: se calculan una vez por intervalo para todos los usuarios. */
+async function contadoresGlobalesPanel() {
+  return conCachePanel("panel-contadores-globales", async () => {
+    const ahora = new Date();
+    const en3DiasHabiles = new Date(ahora.getTime() + 3 * 24 * 60 * 60 * 1000);
+    const [pendientesProcesoRecibidas, devueltasEsperandoReparto, oficiosSinDespachar, vencidasGlobal, porVencerGlobal, flujosPasoVencido] = await Promise.all([
+      db.comunicacion.count({
+        where: { tipo: "RECIBIDA", estado: { in: ["RADICADA", "EN_REPARTO"] }, distribuciones: { none: { activa: true } } },
+      }),
+      db.comunicacion.count({
+        where: { tipo: "RECIBIDA", estado: "EN_REPARTO", distribuciones: { some: { devueltaEn: { not: null } } } },
+      }),
+      db.comunicacion.count({
+        where: { tipo: "ENVIADA", estado: { notIn: ["ANULADA"] }, despachadaEn: null, firmas: { some: {} } },
+      }),
+      db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { lt: ahora } } }),
+      db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { gte: ahora, lt: en3DiasHabiles } } }),
+      getCalendarioLaboral().then((cal) => contarPasosFlujoVencidos(cal)),
+    ]);
+    return { pendientesProcesoRecibidas, devueltasEsperandoReparto, oficiosSinDespachar, vencidasGlobal, porVencerGlobal, flujosPasoVencido };
+  });
+}
+
 export async function obtenerPanelMiTrabajo(userId: string, permisos: PermisosUsuario) {
   const ahora = new Date();
   const en3DiasHabiles = new Date(ahora.getTime() + 3 * 24 * 60 * 60 * 1000);
 
-  const [
-    misDistribuciones,
-    pendientesProcesoRecibidas,
-    devueltasEsperandoReparto,
-    oficiosSinDespachar,
-    vencidasGlobal,
-    porVencerGlobal,
-    flujosPasoVencido,
-  ] = await Promise.all([
+  const [misDistribuciones, globales] = await Promise.all([
     db.distribucion.findMany({
       where: { usuarioId: userId, activa: true, comunicacion: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS } } },
       select: {
@@ -57,19 +73,9 @@ export async function obtenerPanelMiTrabajo(userId: string, permisos: PermisosUs
       },
       orderBy: { fechaAsignacion: "desc" },
     }),
-    db.comunicacion.count({
-      where: { tipo: "RECIBIDA", estado: { in: ["RADICADA", "EN_REPARTO"] }, distribuciones: { none: { activa: true } } },
-    }),
-    db.comunicacion.count({
-      where: { tipo: "RECIBIDA", estado: "EN_REPARTO", distribuciones: { some: { devueltaEn: { not: null } } } },
-    }),
-    db.comunicacion.count({
-      where: { tipo: "ENVIADA", estado: { notIn: ["ANULADA"] }, despachadaEn: null, firmas: { some: {} } },
-    }),
-    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { lt: ahora } } }),
-    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { gte: ahora, lt: en3DiasHabiles } } }),
-    getCalendarioLaboral().then((cal) => contarPasosFlujoVencidos(cal)),
+    contadoresGlobalesPanel(),
   ]);
+  const { pendientesProcesoRecibidas, devueltasEsperandoReparto, oficiosSinDespachar, vencidasGlobal, porVencerGlobal, flujosPasoVencido } = globales;
 
   const vistas = new Set<string>();
   const misPendientes: {
@@ -109,6 +115,10 @@ export async function obtenerPanelMiTrabajo(userId: string, permisos: PermisosUs
 
 export async function obtenerPanelCorrespondenciaVista(permisos: PermisosUsuario) {
   const esAdmin = puedeAdministrarArchivo(permisos);
+  return conCachePanel(`panel-correspondencia-${esAdmin}`, () => calcularPanelCorrespondenciaVista(esAdmin));
+}
+
+async function calcularPanelCorrespondenciaVista(esAdmin: boolean) {
   const desde6Meses = inicioDeMesUTC(-5);
   const inicioMes = inicioDeMesUTC(0);
 
@@ -216,6 +226,10 @@ export async function obtenerPanelCorrespondenciaVista(permisos: PermisosUsuario
 
 export async function obtenerPanelArchivoVista(permisos: PermisosUsuario) {
   const esAdmin = puedeAdministrarArchivo(permisos);
+  return conCachePanel(`panel-archivo-${esAdmin}`, () => calcularPanelArchivoVista(esAdmin));
+}
+
+async function calcularPanelArchivoVista(esAdmin: boolean) {
 
   const [
     expedientesAbiertos,
@@ -254,6 +268,10 @@ export async function obtenerPanelArchivoVista(permisos: PermisosUsuario) {
 }
 
 export async function obtenerPanelSistemaVista() {
+  return conCachePanel("panel-sistema", calcularPanelSistemaVista, 30_000);
+}
+
+async function calcularPanelSistemaVista() {
   const hace30Dias = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const hace24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
