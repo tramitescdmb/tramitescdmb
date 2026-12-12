@@ -32,7 +32,8 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
   const hoyIso = partesColombia(new Date()).fecha;
   const anioActual = Number(hoyIso.slice(0, 4));
   const pedido = Number(sp.anio);
-  const anio = Number.isInteger(pedido) && pedido >= anioActual - 1 && pedido <= anioActual + 2 ? pedido : anioActual;
+  const anio = Number.isInteger(pedido) && pedido >= 2000 && pedido <= 2100 ? pedido : anioActual;
+  const aniosFestivos = [...new Set([anioActual - 1, anioActual, anioActual + 1, anioActual + 2, anio])].sort((a, b) => a - b);
   const festivos = festivosColombiaDetalle(anio);
   const diasDelAnio = dias.filter((d) => d.activo && new Date(d.fecha).getUTCFullYear() === anio).length;
 
@@ -157,7 +158,7 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-stone-900">Festivos de ley {anio}</h3>
           <div className="flex flex-wrap gap-1.5">
-            {[anioActual - 1, anioActual, anioActual + 1, anioActual + 2].map((a) => (
+            {aniosFestivos.map((a) => (
               <Link
                 key={a}
                 href={`/admin/calendario-laboral?anio=${a}#festivos`}
@@ -166,6 +167,21 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
                 {a}
               </Link>
             ))}
+            <form action="/admin/calendario-laboral#festivos" method="get" className="flex items-center gap-1">
+              <input
+                type="number"
+                name="anio"
+                required
+                min={2000}
+                max={2100}
+                placeholder={String(anioActual + 3)}
+                aria-label="Ver festivos de otro año"
+                className="w-20 rounded-full border border-stone-200 px-3 py-1 text-xs tabular-nums"
+              />
+              <button type="submit" className="rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-medium text-stone-600 hover:bg-stone-50">
+                Ver
+              </button>
+            </form>
           </div>
         </div>
         <SectionHelp>
