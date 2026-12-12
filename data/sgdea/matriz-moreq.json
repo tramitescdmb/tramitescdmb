@@ -773,7 +773,7 @@
     "orden": 20,
     "titulo": "Formatos de firma digital CAdES, PAdES, XAdES",
     "estado": "PARCIAL",
-    "nota": "El modelo de datos de la firma y la abstracción de proveedor contemplan los formatos PAdES y CAdES (campo formato); producirlos requiere integrar una entidad de certificación digital acreditada (contrato de la CDMB). XAdES no está contemplado"
+    "nota": "El modelo de datos de la firma y la abstracción de proveedor contemplan los formatos PAdES y CAdES (campo formato); producirlos requiere integrar una entidad de certificación digital acreditada (contrato de la entidad). XAdES no está contemplado"
   },
   {
     "numero": "3.21",
@@ -1469,7 +1469,7 @@
     "orden": 14,
     "titulo": "Identificador único por flujo de trabajo",
     "estado": "COMPLETO",
-    "nota": "El radicado (consecutivo atómico, formato CDMB-{R|E|I}-AAAA-NNNNNN) identifica de forma única el ciclo completo de cada comunicación — no existe una entidad \"flujo\" separada de la comunicación misma, así que su propio identificador cumple el requisito"
+    "nota": "El radicado (consecutivo atómico, formato PREFIJO-{R|E|I}-AAAA-NNNNNN, con el prefijo de la entidad) identifica de forma única el ciclo completo de cada comunicación — no existe una entidad \"flujo\" separada de la comunicación misma, así que su propio identificador cumple el requisito"
   },
   {
     "numero": "7.15",
