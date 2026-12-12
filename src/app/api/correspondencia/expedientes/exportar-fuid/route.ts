@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia } from "@/lib/permisos";
-import { construirWhereExpedienteDocumental } from "@/lib/expedientes-documentales";
+import { construirWhereExpedienteDocumentalRapido } from "@/lib/expedientes-documentales";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { ETIQUETA_ORIGEN_EXPEDIENTE } from "@/lib/archivo-central";
 
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   const serieId = sp.get("serieId") || undefined;
   const origen = sp.get("origen") || undefined;
 
-  const where = construirWhereExpedienteDocumental({ q, estado, dependenciaId, serieId, origen }, permisos);
+  const where = await construirWhereExpedienteDocumentalRapido({ q, estado, dependenciaId, serieId, origen }, permisos);
 
   const expedientes = await db.expedienteDocumental.findMany({
     where,

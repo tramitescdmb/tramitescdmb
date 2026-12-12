@@ -6,7 +6,7 @@ import {
   type PermisosUsuario,
 } from "@/lib/permisos";
 import { construirWhereExpedientes } from "@/lib/expedientes";
-import { construirWhereCorrespondencia } from "@/lib/correspondencia-data";
+import { acotarSiHayPocas, construirWhereCorrespondenciaRapido } from "@/lib/correspondencia-data";
 import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
 import { todosLosSuitNumeros } from "@/lib/tramite-categoria";
 import { puedeAccederSeccion, puedeConsultarVital } from "@/lib/permisos";
@@ -191,13 +191,15 @@ export async function buscarGlobal(
 
   if (quiere("SGDEA") && puedeAccederCorrespondencia(permisos)) {
     tareas.push(
-      db.comunicacion
-        .findMany({
-          where: construirWhereCorrespondencia({ q }, null, filtroNivelAccesoComunicacion(permisos, usuarioId)),
-          orderBy: { fechaRadicacion: "desc" },
-          take: POR_GRUPO,
-          select: { id: true, radicado: true, asunto: true, terceroNombre: true },
-        })
+      construirWhereCorrespondenciaRapido({ q }, null, filtroNivelAccesoComunicacion(permisos, usuarioId))
+        .then(async (where) =>
+          db.comunicacion.findMany({
+            where: await acotarSiHayPocas(where),
+            orderBy: { fechaRadicacion: "desc" },
+            take: POR_GRUPO,
+            select: { id: true, radicado: true, asunto: true, terceroNombre: true },
+          })
+        )
         .then((filas) => ({
           modulo: "SGDEA",
           titulo: "Radicados (SGDEA)",

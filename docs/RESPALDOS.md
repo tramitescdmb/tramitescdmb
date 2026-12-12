@@ -103,6 +103,8 @@ ni en el disco (unos 60 KB por día). Si la plataforma no responde 3 minutos seg
 systemd avisa por correo (`tramites-falla@`; si la aplicación estuviera completamente caída, el aviso queda en el
 registro de systemd y `Restart=always` la levanta).
 
+**En pantalla:** SGDEA → Administración → **Indicadores de servicio** (solo administradores de archivo) muestra la disponibilidad de las últimas 24 horas, 30 días, el trimestre y el año con la inactividad frente a los límites, el estado de los respaldos y de la prueba de restauración (con su tiempo), los tiempos de búsqueda y de las funciones principales (botón «Medir tiempos ahora», con historial), el volumen de datos, el espacio del almacenamiento de documentos y el estado de los índices de búsqueda. La aplicación lee las mediciones de `DISPONIBILIDAD_DIR` (por omisión `/var/log/tramites`); el resumen por comando sigue disponible:
+
 Resumen de los últimos N días (por omisión 30): `/opt/tramites/app/deploy/bin/disponibilidad-resumen.sh 90`. Muestra el
 porcentaje de disponibilidad, los minutos sin respuesta, la racha más larga y las horas de inactividad frente al límite
 (10 h por trimestre, 40 h al año). Los reinicios de un despliegue aparecen como unos segundos sin respuesta.

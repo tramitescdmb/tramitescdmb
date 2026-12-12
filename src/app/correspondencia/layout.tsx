@@ -14,6 +14,19 @@ import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { contarPendientesBuzonSgdea } from "@/lib/firmas-sgdea";
 import { pasosFlujoACargo, usuarioFlujo } from "@/lib/flujos";
 
+/** Pantallas de la Administración del SGDEA: allí no se trabaja con expedientes, así que no llevan sus accesos rápidos. */
+const RUTAS_ADMINISTRACION = [
+  "/correspondencia/admin",
+  "/correspondencia/matriz-moreq",
+  "/correspondencia/manual-demostracion",
+  "/correspondencia/bitacora",
+  "/correspondencia/copias-seguridad",
+  "/correspondencia/indicadores-servicio",
+  "/correspondencia/usuarios",
+  "/correspondencia/auditoria",
+  "/correspondencia/seguridad",
+];
+
 export default async function CorrespondenciaLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
   if (!session) redirect("/login");
@@ -68,6 +81,7 @@ export default async function CorrespondenciaLayout({ children }: { children: Re
               nuevos={accesos.nuevos}
               listados={accesos.listados}
               propio={accesos.propio}
+              ocultarEn={RUTAS_ADMINISTRACION}
             />
           </div>
           <Link
