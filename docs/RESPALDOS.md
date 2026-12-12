@@ -117,3 +117,16 @@ Instalación (como root):
 cp /opt/tramites/app/deploy/systemd/tramites-disponibilidad.* /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now tramites-disponibilidad.timer
 ```
+
+## Búsqueda con grandes volúmenes (MoReq 8.4 y 8.6)
+
+El esquema de la base declara la extensión `pg_trgm` y 12 índices de trigramas (más uno GIN de palabras clave) sobre los
+campos que recorre la búsqueda por texto: radicado, asunto, tercero, contenido y respuesta de los radicados, nombre y texto
+extraído de los adjuntos, y número y asunto de los expedientes. `prisma db push` los crea sin comandos adicionales durante
+el despliegue (si el usuario de la base no pudiera crear la extensión, el despliegue se devuelve solo). Para que los índices
+se usen, la búsqueda resuelve primero los radicados y expedientes que coinciden por adjuntos y dependencias
+(`resolverBusquedaAdjuntos`, `resolverBusquedaExpedientes`) y, si hay pocas coincidencias, las fija antes de ordenar
+(`acotarSiHayPocas`).
+
+Prueba con 1 000 000 de radicados sintéticos (12-dic-2026): una búsqueda selectiva pasó de 2 s (recorriendo la tabla) a
+menos de 0,5 s; con coincidencias muy numerosas el tiempo depende del número de filas devueltas, no del tamaño de la tabla.
