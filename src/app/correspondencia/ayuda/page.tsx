@@ -137,19 +137,19 @@ export default async function CorrespondenciaAyudaPage() {
           <tr>
             <td className="px-2.5 py-1.5"><strong>Panel de control</strong></td>
             <td className="px-2.5 py-1.5">
-              Menú con cuatro vistas: <em>Mis pendientes</em>, <em>Indicadores de correspondencia</em>, <em>Indicadores de archivo</em> y{" "}
-              <em>Estado del sistema</em>. Reúne indicadores, pendientes propios y métricas de tiempo de respuesta.
+              Único tablero del módulo, con cuatro vistas: <em>Mi trabajo</em>, <em>Radicación</em>, <em>Archivo</em> y{" "}
+              <em>Sistema</em>. Reúne pendientes propios, indicadores y métricas de tiempo de respuesta.
             </td>
-            <td className="px-2.5 py-1.5">Todos; «Estado del sistema» solo el administrador de archivo</td>
+            <td className="px-2.5 py-1.5">Todos; la vista «Sistema» solo el administrador de archivo</td>
           </tr>
           <tr>
             <td className="px-2.5 py-1.5"><strong>Pestañas con submenú</strong></td>
             <td className="px-2.5 py-1.5">
-              La barra agrupa las pantallas por función: Ventanilla única (radicación de recibidas y enviadas, captura de correo,
-              PQRSD, reparto y despacho), Gestión de comunicaciones (bandeja de radicados y tareas de flujo), Firmas, Expedientes
-              (expedientes electrónicos, transferencias y disposición final, fondo histórico), Archivo físico, Instrumentos
-              archivísticos (TRD, esquema de metadatos y vocabulario controlado), Terceros, Plantillas y, para el administrador,
-              Administración. Cada grupo abre su menú de pantallas.
+              La barra agrupa las pantallas según el ciclo vital del documento: Ventanilla única (radicación de entrada, de salida y
+              por correo, PQRSD, reparto y despacho), Correspondencia (bandeja de radicados y tareas de flujo), Firma electrónica,
+              Archivo de gestión (expedientes), Archivo central (transferencias, disposición final y actas de eliminación), Archivo
+              histórico, Archivo físico, TRD y metadatos (tabla de retención, esquema de metadatos y vocabulario controlado),
+              Terceros, Plantillas y, para el administrador, Administración. Cada grupo abre su menú de pantallas.
             </td>
             <td className="px-2.5 py-1.5">Según el rol; los grupos sin permiso no aparecen</td>
           </tr>
@@ -173,9 +173,9 @@ export default async function CorrespondenciaAyudaPage() {
         </p>
         <p>
           La radicación se hace en el menú <strong>Ventanilla única</strong>, punto único de entrada y salida de las comunicaciones
-          oficiales: radicar comunicación recibida, radicar comunicación enviada y radicar desde correo electrónico. Desde el mismo
-          menú se consultan las PQRSD recibidas, las comunicaciones pendientes de distribución y reparto, los envíos por despachar
-          y el formulario público de PQRSD. Las comunicaciones internas se tramitan en el módulo de memorandos.
+          oficiales: radicación de entrada, radicación de salida y radicación por correo. Desde el mismo menú se consultan las
+          PQRSD recibidas, las comunicaciones pendientes de reparto y distribución, las pendientes de despacho y el formulario
+          de PQRSD en línea. Las comunicaciones internas se tramitan en el módulo de memorandos.
         </p>
         <Tabla encabezados={["Tipo", "Letra", "Origen", "Firma", "Ciclo posterior"]}>
           <tr>
@@ -372,7 +372,7 @@ export default async function CorrespondenciaAyudaPage() {
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
             <strong>Cargar mensajes</strong> en{" "}
-            <Link href="/correspondencia/captura-correo" className="text-cdmb-700 underline hover:no-underline">Ventanilla única → Radicar desde correo electrónico</Link>:
+            <Link href="/correspondencia/captura-correo" className="text-cdmb-700 underline hover:no-underline">Ventanilla única → Radicación por correo</Link>:
             hasta 20 archivos <span className="font-mono text-xs">.eml</span> de 25&nbsp;MB cada uno. Cada mensaje, con sus adjuntos, queda como un solo
             documento; del encabezado se toman remitente, destinatarios, fecha y asunto, y el medio queda como «Correo electrónico».
           </li>
@@ -547,7 +547,7 @@ export default async function CorrespondenciaAyudaPage() {
         <p>
           Con «Aplica a: Expedientes documentales» el flujo se usa sobre un expediente (revisión, préstamo, transferencia u otra tarea
           interna) desde su pestaña «Flujo de trabajo». Ahí la dependencia responsable es la del expediente y «quien radicó» es quien lo
-          abrió; los pasos de firma se completan a mano. Sus pasos pendientes aparecen en «Tareas de flujo a mi cargo».
+          abrió; los pasos de firma se completan a mano. Sus pasos pendientes aparecen en «Mis tareas de flujo».
         </p>
         <p>
           <strong>Inicio automático.</strong> Un flujo activo marcado así se aplica solo a cada comunicación nueva del tipo indicado o a cada
@@ -615,7 +615,7 @@ export default async function CorrespondenciaAyudaPage() {
             Volver a un paso anterior (<strong>devolver</strong>) exige escribir el motivo, que queda en el historial del flujo.
           </li>
           <li>
-            Cada persona ve sus pasos en <span className="font-mono text-xs">Gestión de comunicaciones → Tareas de flujo a mi cargo</span>,
+            Cada persona ve sus pasos en <span className="font-mono text-xs">Correspondencia → Mis tareas de flujo</span>,
             con el término de cada uno; el número aparece también en el menú y en la campana.
           </li>
           <li>
@@ -787,7 +787,7 @@ export default async function CorrespondenciaAyudaPage() {
           Cada comunicación clasificada recorre, según los años de retención de su subserie, tres fases:{" "}
           <strong>gestión</strong> (en la dependencia que la produjo) → <strong>archivo central</strong>{" "}
           (transferida, con retención adicional) → <strong>disposición final</strong>, ejecutada en{" "}
-          <Link href="/correspondencia/disposicion" className="text-cdmb-700 underline hover:no-underline">Expedientes → Transferencias y disposición final</Link>.
+          <Link href="/correspondencia/disposicion" className="text-cdmb-700 underline hover:no-underline">Archivo central → Disposición final</Link>.
         </p>
         <Tabla encabezados={["Disposición final", "Significado"]}>
           {(["CONSERVACION_TOTAL", "ELIMINACION", "SELECCION", "MICROFILMACION_DIGITALIZACION"] as const).map((d) => (

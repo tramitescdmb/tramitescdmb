@@ -1,6 +1,6 @@
 "use client";
 
-import { Inbox, Settings2, FolderOpen, FileText, LayoutDashboard, PenLine, Contact, Archive, Stamp, Library } from "lucide-react";
+import { Inbox, Settings2, FolderOpen, FileText, LayoutDashboard, PenLine, Contact, Archive, ArchiveRestore, Landmark, Stamp, Library } from "lucide-react";
 import { BarraModulo, type GrupoMenu, type ItemMenu } from "@/components/BarraModulo";
 import { textoPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
 
@@ -43,17 +43,9 @@ export function CorrespondenciaTabs({
     alerta: pendientesFirma.listos > 0,
     titulo: textoPendientesFirma(pendientesFirma),
   };
+  // Nombres cortos: el menú lateral corta los grupos de más de unos 20 caracteres y las opciones de más de unos 25.
   const grupos: (GrupoMenu | null)[] = [
-    {
-      label: "Panel de control",
-      icon: LayoutDashboard,
-      items: [
-        { href: "/correspondencia/panel", label: "Mis pendientes" },
-        { href: "/correspondencia/panel/correspondencia", label: "Indicadores de correspondencia" },
-        { href: "/correspondencia/panel/archivo", label: "Indicadores de archivo" },
-        ...(permitido.admin ? [{ href: "/correspondencia/panel/sistema", label: "Estado del sistema", separador: true }] : []),
-      ],
-    },
+    { label: "Panel de control", icon: LayoutDashboard, href: "/correspondencia/panel", coincide: /^\/correspondencia\/panel/ },
     permitido.radicar || permitido.distribuir
       ? {
           label: "Ventanilla única",
@@ -61,31 +53,31 @@ export function CorrespondenciaTabs({
           items: [
             ...(permitido.radicar
               ? [
-                  { href: "/correspondencia/nueva", label: "Radicar comunicación recibida" },
-                  { href: "/correspondencia/nueva/enviada", label: "Radicar comunicación enviada" },
-                  { href: "/correspondencia/captura-correo", label: "Radicar desde correo electrónico" },
+                  { href: "/correspondencia/nueva", label: "Radicación de entrada" },
+                  { href: "/correspondencia/nueva/enviada", label: "Radicación de salida" },
+                  { href: "/correspondencia/captura-correo", label: "Radicación por correo" },
                 ]
               : []),
             { href: "/correspondencia?pqrsd=si", label: "PQRSD recibidas", separador: permitido.radicar },
-            ...(permitido.distribuir ? [{ href: "/correspondencia?tipo=RECIBIDA&estado=EN_REPARTO", label: "Distribución y reparto" }] : []),
-            ...(permitido.radicar ? [{ href: "/correspondencia?tipo=ENVIADA&despacho=sin_despachar", label: "Envíos por despachar" }] : []),
-            { href: "/pqrsd", label: "Formulario público de PQRSD", externo: true, separador: true },
+            ...(permitido.distribuir ? [{ href: "/correspondencia?tipo=RECIBIDA&estado=EN_REPARTO", label: "Reparto y distribución" }] : []),
+            ...(permitido.radicar ? [{ href: "/correspondencia?tipo=ENVIADA&despacho=sin_despachar", label: "Pendientes de despacho" }] : []),
+            { href: "/pqrsd", label: "PQRSD en línea", externo: true, separador: true },
           ],
         }
       : null,
     {
-      label: "Gestión de comunicaciones",
+      label: "Correspondencia",
       icon: Inbox,
       insignia: insigniaFlujos,
       items: [
         { href: "/correspondencia", label: "Bandeja de radicados" },
         { href: "/correspondencia?asignadas=mi", label: "Asignados a mí" },
         { href: "/correspondencia?vencimiento=vencidas", label: "Términos vencidos" },
-        { href: "/correspondencia/flujos-a-cargo", label: "Tareas de flujo a mi cargo", insignia: insigniaFlujos },
+        { href: "/correspondencia/flujos-a-cargo", label: "Mis tareas de flujo", insignia: insigniaFlujos },
       ],
     },
     {
-      label: "Firmas",
+      label: "Firma electrónica",
       icon: PenLine,
       items: [
         { href: "/correspondencia/buzon", label: "Documentos por firmar", insignia: insigniaFirmas },
@@ -94,23 +86,29 @@ export function CorrespondenciaTabs({
       ],
       insignia: insigniaFirmas,
     },
-    permitido.expedientes || permitido.fondoHistorico
+    permitido.expedientes
       ? {
-          label: "Expedientes",
+          label: "Archivo de gestión",
           icon: FolderOpen,
           items: [
-            ...(permitido.expedientes
-              ? [
-                  { href: "/correspondencia/expedientes", label: "Expedientes electrónicos", prefijo: true },
-                  { href: "/correspondencia/expedientes/nuevo", label: "Crear expediente" },
-                  paraAdmin(permitido, { href: "/correspondencia/disposicion", label: "Transferencias y disposición final", prefijo: true, separador: true }),
-                ]
-              : []),
-            ...(permitido.fondoHistorico
-              ? [{ href: "/correspondencia/fondo", label: "Fondo documental histórico", prefijo: true, separador: !permitido.admin && permitido.expedientes }]
-              : []),
+            { href: "/correspondencia/expedientes", label: "Expedientes", prefijo: true },
+            { href: "/correspondencia/expedientes/nuevo", label: "Crear expediente" },
           ],
         }
+      : null,
+    permitido.expedientes
+      ? {
+          label: "Archivo central",
+          icon: ArchiveRestore,
+          items: [
+            paraAdmin(permitido, { href: "/correspondencia/disposicion#transferencias", label: "Transferencias" }),
+            paraAdmin(permitido, { href: "/correspondencia/disposicion#disposicion-final", label: "Disposición final" }),
+            paraAdmin(permitido, { href: "/correspondencia/disposicion#actas", label: "Actas de eliminación" }),
+          ],
+        }
+      : null,
+    permitido.fondoHistorico
+      ? { label: "Archivo histórico", icon: Landmark, href: "/correspondencia/fondo", coincide: /^\/correspondencia\/fondo/ }
       : null,
     {
       label: "Archivo físico",
@@ -123,10 +121,10 @@ export function CorrespondenciaTabs({
       ],
     },
     {
-      label: "Instrumentos archivísticos",
+      label: "TRD y metadatos",
       icon: Library,
       items: [
-        paraAdmin(permitido, { href: "/correspondencia/admin", label: "Tablas de retención (TRD)" }),
+        paraAdmin(permitido, { href: "/correspondencia/admin", label: "Tabla de retención (TRD)" }),
         paraAdmin(permitido, { href: "/correspondencia/admin/metadatos", label: "Esquema de metadatos", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/admin/vocabulario", label: "Vocabulario controlado", prefijo: true }),
       ],
@@ -147,7 +145,7 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/bitacora", label: "Bitácora de auditoría", separador: true }),
         paraAdmin(permitido, { href: "/correspondencia/copias-seguridad", label: "Copias de seguridad" }),
         paraAdmin(permitido, { href: "/correspondencia/indicadores-servicio", label: "Indicadores de servicio" }),
-        { href: "/correspondencia/matriz-moreq", label: "Matriz de cumplimiento MoReq", separador: true },
+        { href: "/correspondencia/matriz-moreq", label: "Cumplimiento MoReq", separador: true },
         ...(permitido.administradorSistema ? [{ href: "/correspondencia/manual-demostracion", label: "Manual de demostración" }] : []),
       ],
     },
@@ -158,7 +156,9 @@ export function CorrespondenciaTabs({
       grupos={grupos.filter((g): g is GrupoMenu => g !== null)}
       ariaLabel="Secciones del SGDEA"
       esItemActivo={(it, pathname) => {
-        const ruta = it.href.split("?")[0]!;
+        const ruta = it.href.split(/[?#]/)[0]!;
+        // Las tres opciones de Archivo central abren secciones de la misma pantalla: solo la primera se marca activa.
+        if (it.href.includes("#")) return it.href.endsWith("#transferencias") && pathname === ruta;
         if (ruta === "/correspondencia") return esRutaBandeja(pathname);
         if (ruta === "/correspondencia/archivo-fisico") return pathname === ruta || pathname.startsWith(`${ruta}/lugar`);
         return it.prefijo ? pathname === ruta || pathname.startsWith(ruta + "/") : pathname === ruta;

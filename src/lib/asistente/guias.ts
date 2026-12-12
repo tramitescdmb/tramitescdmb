@@ -1046,15 +1046,15 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["radicar", "recibida", "correspondencia", "entrada", "ventanilla", "reparto", "distribucion", "oficio"],
     respuesta:
-      "La correspondencia que llega se radica en el SGDEA, menú Ventanilla única, con «Radicar comunicación recibida». Se registra el remitente, el asunto y el documento escaneado, y luego se reparte a la dependencia.",
+      "La correspondencia que llega se radica en el SGDEA, menú Ventanilla única, con «Radicación de entrada». Se registra el remitente, el asunto y el documento escaneado, y luego se reparte a la dependencia.",
     pasos: [
-      "Abra SGDEA → Ventanilla única → «Radicar comunicación recibida».",
+      "Abra SGDEA → Ventanilla única → «Radicación de entrada».",
       "Busque o cree el tercero remitente, escriba el asunto y cargue el documento.",
       "Radique: el número de radicado y el rótulo se generan solos.",
-      "Desde Ventanilla única → «Distribución y reparto» asigne la dependencia responsable.",
+      "Desde Ventanilla única → «Reparto y distribución» asigne la dependencia responsable.",
     ],
     enlaces: [
-      { texto: "Radicar comunicación recibida", href: "/correspondencia/nueva" },
+      { texto: "Radicación de entrada", href: "/correspondencia/nueva" },
       { texto: "Bandeja de radicados", href: "/correspondencia" },
     ],
     relacionadas: ["sgdea-radicar-enviada"],
@@ -1073,13 +1073,13 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["enviada", "salida", "oficio", "externo", "radicar", "comunicacion", "carta", "alcaldia", "entidad"],
     respuesta:
-      "Las comunicaciones que salen de la entidad se radican en Ventanilla única con «Radicar comunicación enviada»: destinatario, asunto, documento y firmas. Para responder una recibida, hágalo desde el mismo radicado para que queden enlazados.",
+      "Las comunicaciones que salen de la entidad se radican en Ventanilla única con «Radicación de salida»: destinatario, asunto, documento y firmas. Para responder una recibida, hágalo desde el mismo radicado para que queden enlazados.",
     pasos: [
-      "Abra SGDEA → Ventanilla única → «Radicar comunicación enviada» (o abra el radicado recibido y responda desde ahí).",
+      "Abra SGDEA → Ventanilla única → «Radicación de salida» (o abra el radicado recibido y responda desde ahí).",
       "Llene el destinatario y el asunto, y cargue o elabore el documento con una plantilla.",
       "Asigne firmantes y radique.",
     ],
-    enlaces: [{ texto: "Radicar comunicación enviada", href: "/correspondencia/nueva/enviada" }],
+    enlaces: [{ texto: "Radicación de salida", href: "/correspondencia/nueva/enviada" }],
   },
   {
     id: "sgdea-expedientes",
@@ -1094,9 +1094,9 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["expediente documental", "trd", "serie", "subserie", "retencion", "fondo", "archivo", "prestamo"],
     respuesta:
-      "En SGDEA → Expedientes se crean y consultan los expedientes electrónicos, clasificados por serie y subserie de la TRD. El fondo documental histórico se consulta en el mismo menú.",
+      "En SGDEA → Archivo de gestión se crean y consultan los expedientes electrónicos, clasificados por serie y subserie de la TRD. El fondo documental histórico se consulta en SGDEA → Archivo histórico.",
     pasos: [
-      "Abra SGDEA → Expedientes → «Crear expediente».",
+      "Abra SGDEA → Archivo de gestión → «Crear expediente».",
       "Elija la dependencia, la serie y la subserie de la TRD, y escriba el nombre.",
       "Guarde y agregue los documentos al expediente.",
     ],
@@ -1113,7 +1113,7 @@ export const GUIAS: Guia[] = [
     claves: ["firma", "buzon", "sgdea", "correspondencia", "oficio"],
     respuesta: "Las firmas de comunicaciones del SGDEA llegan a su propio buzón dentro del módulo.",
     pasos: [
-      "Abra SGDEA → Firmas → «Documentos por firmar».",
+      "Abra SGDEA → Firma electrónica → «Documentos por firmar».",
       "Abra el documento, revíselo y firme o rechace con el motivo.",
     ],
     enlaces: [{ texto: "Documentos por firmar", href: "/correspondencia/buzon" }],
@@ -1944,10 +1944,10 @@ export const GUIAS: Guia[] = [
     preguntas: ["prestar un expediente", "devolver un expediente prestado", "eliminar documentos que cumplieron su tiempo", "transferencia documental"],
     claves: ["prestamo", "prestar", "devolver", "disposicion", "transferencia", "eliminacion", "retencion"],
     respuesta:
-      "Desde la ficha de un expediente documental se registra el préstamo y su devolución. Expedientes → «Transferencias y disposición final» lista los expedientes que cumplieron su tiempo de retención según la TRD, para conservarlos, transferirlos o eliminarlos con su acta.",
+      "Desde la ficha de un expediente documental se registra el préstamo y su devolución. Archivo central → «Transferencias» y «Disposición final» listan los expedientes que cumplieron su tiempo de retención según la TRD, para conservarlos, transferirlos o eliminarlos con su acta.",
     enlaces: [
       { texto: "Expedientes electrónicos", href: "/correspondencia/expedientes" },
-      { texto: "Transferencias y disposición final", href: "/correspondencia/disposicion" },
+      { texto: "Archivo central", href: "/correspondencia/disposicion" },
     ],
   },
   {
@@ -2113,14 +2113,14 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["correo", "email", "eml", "mensaje", "radicar", "buzon", "carpeta", "captura", "adjuntos"],
     respuesta:
-      "En Ventanilla única → «Radicar desde correo electrónico» se cargan mensajes (.eml, hasta 20 a la vez) y cada uno se radica con sus adjuntos como un solo documento. Si la entidad tiene un buzón conectado en Administración → «Cuentas de correo» (el sistema crea las carpetas solo), basta con dejar el correo en la carpeta «Radicar recibidos» o «Radicar enviados» y el sistema lo radica solo.",
+      "En Ventanilla única → «Radicación por correo» se cargan mensajes (.eml, hasta 20 a la vez) y cada uno se radica con sus adjuntos como un solo documento. Si la entidad tiene un buzón conectado en Administración → «Cuentas de correo» (el sistema crea las carpetas solo), basta con dejar el correo en la carpeta «Radicar recibidos» o «Radicar enviados» y el sistema lo radica solo.",
     pasos: [
-      "Abra Ventanilla única → «Radicar desde correo electrónico».",
+      "Abra Ventanilla única → «Radicación por correo».",
       "Cargue los archivos .eml de los mensajes y pulse el botón para radicarlos.",
       "O, en el correo, mueva el mensaje a la carpeta «Radicar recibidos» (o «Radicar enviados») y espere unos minutos: pasará a «Radicados».",
     ],
     nota: "El mismo mensaje no se radica dos veces.",
-    enlaces: [{ texto: "Radicar desde correo electrónico", href: "/correspondencia/captura-correo" }],
+    enlaces: [{ texto: "Radicación por correo", href: "/correspondencia/captura-correo" }],
   },
   {
     id: "sgdea-buzon-correo",
@@ -2195,8 +2195,8 @@ export const GUIAS: Guia[] = [
     preguntas: ["qué son los flujos de trabajo", "pasos de flujo a mi cargo", "crear un flujo de trabajo", "diseñar un proceso"],
     claves: ["flujo", "flujos", "bpmn", "pasos", "proceso", "a mi cargo"],
     respuesta:
-      "Los flujos de trabajo modelan un proceso por pasos con responsables y tiempos. Los pasos que le corresponden a usted aparecen en «Tareas de flujo a mi cargo» (SGDEA → Gestión de comunicaciones); los administradores los diseñan en Administración → Flujos de trabajo de cada módulo.",
-    enlaces: [{ texto: "Tareas de flujo a mi cargo", href: "/correspondencia/flujos-a-cargo" }],
+      "Los flujos de trabajo modelan un proceso por pasos con responsables y tiempos. Los pasos que le corresponden a usted aparecen en SGDEA → Correspondencia → «Mis tareas de flujo»; los administradores los diseñan en Administración → Flujos de trabajo de cada módulo.",
+    enlaces: [{ texto: "Mis tareas de flujo", href: "/correspondencia/flujos-a-cargo" }],
   },
   {
     id: "planeador-buzon",
