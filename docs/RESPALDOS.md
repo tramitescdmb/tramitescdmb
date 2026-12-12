@@ -73,3 +73,23 @@ Tiempo objetivo: menos de 2 horas (MoReq 8.3). La prueba mensual mide el tiempo 
    `npm ci && npm run build`; `systemctl daemon-reload && systemctl enable --now tramites` y los temporizadores.
 3. **Documentos**: viven en el NAS. Si se perdieran, se copian de `documentos/<copia>/` (o de la copia externa) a la ruta
    de `ALMACEN_LOCAL_DIR`, y se cotejan con `inventario-nas.tsv.gz`.
+
+## Copias del SGDEA (función propia del módulo)
+
+Pantalla: SGDEA → Administración → **Copias de seguridad** (solo administradores de archivo). Copia **solo** lo del SGDEA
+(`src/lib/sgdea-respaldo.ts`): sus tablas (TRD, comunicaciones, expedientes documentales, documentos, firmas y solicitudes de
+firma del SGDEA, bitácora, matriz MoReq, borradores de memorando) en NDJSON comprimido y sus documentos del almacenamiento
+(`Correspondencia/` y `SGDEA/`), con manifiesto y huella SHA-256 de cada archivo. Los documentos sin cambios se enlazan a la
+copia anterior. Botones: **Hacer copia ahora**, **Verificar**, **Revisar documentos** y **Reponer los que faltan** (nunca
+sobrescribe un archivo existente). Todo queda en la bitácora del SGDEA y en Procesos programados.
+
+Parámetros (`.env`): `SGDEA_RESPALDO_DIR` (predeterminado `/var/backups/sgdea`) y `SGDEA_RESPALDO_RETENCION_DIAS`
+(14; siempre quedan 3 copias).
+
+Instalación (como root):
+
+```bash
+install -d -o tramites -g tramites -m 700 /var/backups/sgdea
+cp /opt/tramites/app/deploy/systemd/tramites-cron-sgdea-respaldo.* /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now tramites-cron-sgdea-respaldo.timer
+```
