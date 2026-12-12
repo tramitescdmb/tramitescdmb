@@ -169,6 +169,7 @@ export default async function CorrespondenciaDetallePage({
     where: { id },
     include: {
       documentos: { orderBy: { createdAt: "asc" } },
+      correoCapturado: true,
       dependenciaOrigen: { select: { nombre: true } },
       dependenciaDestino: { select: { nombre: true } },
       serie: { select: { codigo: true, nombre: true } },
@@ -413,6 +414,16 @@ export default async function CorrespondenciaDetallePage({
           <Campo k="Subserie" v={c.subserie ? `${c.subserie.codigo} — ${c.subserie.nombre}` : null} />
           <Campo k="Nivel de acceso (Ley 1712/2014)" v={ETIQUETA_NIVEL_ACCESO[c.nivelAcceso]} />
           {c.fundamentoNivelAcceso && <Campo k="Fundamento" v={c.fundamentoNivelAcceso} />}
+          {c.correoCapturado && (
+            <>
+              <Campo k="Correo · remitente" v={c.correoCapturado.remitente} />
+              <Campo k="Correo · destinatarios" v={c.correoCapturado.destinatarios} />
+              <Campo k="Correo · con copia" v={c.correoCapturado.copia} />
+              <Campo k="Correo · fecha del mensaje" v={c.correoCapturado.fechaCorreo ? fechaHora(c.correoCapturado.fechaCorreo) : null} />
+              <Campo k="Correo · asunto original" v={c.correoCapturado.asuntoOriginal} />
+              <Campo k="Correo · identificador" v={<span className="break-all text-xs">{c.correoCapturado.idMensaje}</span>} />
+            </>
+          )}
           <Campo
             k="Archivada en expediente"
             v={c.expediente ? <Link href={`/expedientes/${c.expediente.id}`} className="text-cdmb-700 hover:underline">{c.expediente.numero}</Link> : null}

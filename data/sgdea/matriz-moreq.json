@@ -724,24 +724,24 @@
     "categoria": 3,
     "orden": 14,
     "titulo": "Captura automática de metadatos de correos y adjuntos",
-    "estado": "PENDIENTE",
-    "nota": "No hay integración con correo para captura de mensajes."
+    "estado": "COMPLETO",
+    "nota": "Al capturar un correo, el sistema extrae de forma automática del mensaje el remitente, los destinatarios, las copias, la fecha, el asunto, el identificador del mensaje y los nombres de los adjuntos, y los guarda como metadatos del radicado. Se consultan en el detalle de la comunicación."
   },
   {
     "numero": "3.15",
     "categoria": 3,
     "orden": 15,
     "titulo": "Capturar un correo asignándolo a una serie/subserie/expediente",
-    "estado": "PENDIENTE",
-    "nota": "No hay integración con correo para captura de mensajes."
+    "estado": "COMPLETO",
+    "nota": "Al capturar uno o varios correos se elige la dependencia, la serie y subserie y, si se desea, el expediente abierto donde quedan archivados. Las cuentas gestionadas aplican por defecto la clasificación que se les haya definido. Pantalla: Correspondencia → Captura de correo."
   },
   {
     "numero": "3.16",
     "categoria": 3,
     "orden": 16,
     "titulo": "Capturar varios correos en una sola operación",
-    "estado": "PENDIENTE",
-    "nota": "No hay integración con correo para captura de mensajes."
+    "estado": "COMPLETO",
+    "nota": "En una sola operación se cargan hasta 20 correos (archivos .eml); cada uno se radica por separado y el resultado muestra, por mensaje, si quedó radicado, si ya estaba registrado o si presentó error."
   },
   {
     "numero": "3.17",
@@ -796,32 +796,32 @@
     "categoria": 3,
     "orden": 23,
     "titulo": "Lista de correos gestionados de forma automatizada",
-    "estado": "PENDIENTE",
-    "nota": "No hay integración con correo para captura de mensajes."
+    "estado": "COMPLETO",
+    "nota": "Administración → Cuentas de correo gestionadas lista los buzones desde los que se radica de forma automatizada, con su dependencia, clasificación, carpetas de radicación, cantidad de correos capturados, fecha y resultado de la última revisión e historial de revisiones."
   },
   {
     "numero": "3.24",
     "categoria": 3,
     "orden": 24,
     "titulo": "Activar/desactivar cuentas de correo gestionadas automáticamente",
-    "estado": "PENDIENTE",
-    "nota": "No hay integración con correo para captura de mensajes."
+    "estado": "COMPLETO",
+    "nota": "Cada cuenta de correo gestionada se activa o desactiva con un botón desde Administración → Cuentas de correo gestionadas, sin perder los radicados ya capturados. También se pueden ajustar sus carpetas, la dependencia y la clasificación, o quitarla de la lista; todo queda en la auditoría."
   },
   {
     "numero": "3.25",
     "categoria": 3,
     "orden": 25,
     "titulo": "Capturar correos de entrada/salida con o sin adjuntos como un solo documento",
-    "estado": "PENDIENTE",
-    "nota": "No hay integración con correo para captura de mensajes."
+    "estado": "COMPLETO",
+    "nota": "Cada correo, de entrada o de salida, con o sin adjuntos, se radica como un solo documento: el mensaje completo con sus adjuntos en formato estándar .eml, con huella SHA-256. Un mismo mensaje no se registra dos veces en la misma dirección. Los correos recibidos quedan como comunicación recibida y los enviados como comunicación enviada."
   },
   {
     "numero": "3.26",
     "categoria": 3,
     "orden": 26,
     "titulo": "Extraer metadatos básicos del encabezado de un correo",
-    "estado": "PENDIENTE",
-    "nota": "No hay integración con correo para captura de mensajes."
+    "estado": "COMPLETO",
+    "nota": "El encabezado del correo (remitente, destinatarios, copias, fecha, asunto e identificador del mensaje) se extrae automáticamente y se muestra en el detalle del radicado; el asunto y el contenido del mensaje también alimentan la búsqueda."
   },
   {
     "numero": "3.27",

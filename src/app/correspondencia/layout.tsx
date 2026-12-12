@@ -22,6 +22,7 @@ const RUTAS_ADMINISTRACION = [
   "/correspondencia/bitacora",
   "/correspondencia/copias-seguridad",
   "/correspondencia/indicadores-servicio",
+  "/correspondencia/cuentas-correo",
   "/correspondencia/usuarios",
   "/correspondencia/auditoria",
   "/correspondencia/seguridad",

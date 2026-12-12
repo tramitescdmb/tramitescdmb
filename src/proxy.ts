@@ -12,6 +12,8 @@ const PUBLIC_PATHS = [
   "/api/flujos/vencimientos",
   "/api/correo/alertas",
   "/api/correo/mantenimiento",
+  "/api/sgdea/respaldo",
+  "/api/sgdea/captura-correo",
   "/api/sistema/aviso-falla",
   "/api/salud",
   "/robots.txt",

@@ -1,0 +1,10 @@
+# Captura de correo electrónico: revisa las cuentas de correo gestionadas del SGDEA (ver docs/CAPTURA-CORREO.md).
+[Unit]
+Description=Captura de correo electrónico del SGDEA
+After=tramites.service
+OnFailure=tramites-falla@%n.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/tramites/app/.env
+ExecStart=/usr/bin/curl -fsS -m 280 -H "Authorization: Bearer ${CRON_SECRET}" "http://127.0.0.1:3000/api/sgdea/captura-correo"
