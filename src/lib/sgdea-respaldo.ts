@@ -14,7 +14,7 @@ import { almacenLocal } from "@/lib/almacen";
  *   datos/<Tabla>.ndjson.gz   una fila JSON por línea, solo de las tablas del SGDEA
  *   documentos/<ruta>         los documentos del SGDEA en el NAS (Correspondencia/ y SGDEA/)
  *   manifiesto.json           fecha, tablas y filas, documentos, tamaños y la huella SHA-256 de cada archivo
- * Los documentos que no cambiaron desde la copia anterior se enlazan (no ocupan espacio de nuevo).
+ * Es incremental: los documentos que no cambiaron desde la copia anterior se enlazan (no ocupan espacio de nuevo).
  * Solo respalda el SGDEA: el respaldo general de la plataforma (base completa y servidor) es otro proceso.
  */
 
@@ -51,12 +51,35 @@ export function carpetaRespaldos(): string {
   return process.env.SGDEA_RESPALDO_DIR?.trim() || "/var/backups/sgdea";
 }
 
-function retencionDias(): number {
+/** Días que se guardan las copias (SGDEA_RESPALDO_RETENCION_DIAS, 10 por omisión). */
+export function retencionDias(): number {
   const n = Number(process.env.SGDEA_RESPALDO_RETENCION_DIAS);
-  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 14;
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 10;
 }
 
-const MINIMO_COPIAS = 3;
+export const MINIMO_COPIAS = 3;
+
+export type ProgresoCopia = {
+  inicio: string;
+  fase: "tablas" | "documentos" | "cierre";
+  tablas: number;
+  tablasTotal: number;
+  documentos: number;
+  documentosTotal: number;
+};
+
+/** Avance de la copia en curso (se guarda en el candado de la carpeta), o null si no hay ninguna. */
+export async function progresoCopia(): Promise<ProgresoCopia | null> {
+  const candado = path.join(carpetaRespaldos(), ".en-curso");
+  const st = await fs.stat(candado).catch(() => null);
+  if (!st || Date.now() - st.mtimeMs > 3 * 3600_000) return null;
+  try {
+    const p = JSON.parse(await fs.readFile(candado, "utf8")) as ProgresoCopia;
+    return p && typeof p.fase === "string" ? p : null;
+  } catch {
+    return { inicio: st.mtime.toISOString(), fase: "tablas", tablas: 0, tablasTotal: TABLAS_SGDEA.length, documentos: 0, documentosTotal: 0 };
+  }
+}
 const NOMBRE_COPIA = /^\d{8}-\d{6}$/;
 
 export type ArchivoManifiesto = { ruta: string; bytes: number; sha256: string };
@@ -69,6 +92,8 @@ export type Manifiesto = {
   documentos: number;
   bytesDocumentos: number;
   enlazados: number;
+  /** Bytes que esta copia ocupa de verdad (lo que no se enlazó a la anterior). */
+  bytesNuevos?: number;
   archivos: ArchivoManifiesto[];
 };
 
@@ -80,6 +105,7 @@ export type ResumenCopia = {
   tablas: number;
   documentos: number;
   bytes: number;
+  bytesNuevos: number | null;
 };
 
 function nombreCopia(d = new Date()): string {
@@ -170,23 +196,34 @@ export async function listarCopias(): Promise<ResumenCopia[]> {
       tablas: m.tablas.length,
       documentos: m.documentos,
       bytes: m.archivos.reduce((s, a) => s + a.bytes, 0),
+      bytesNuevos: m.bytesNuevos ?? null,
     });
   }
   return copias;
 }
 
-export type EstadoCarpeta = { carpeta: string; existe: boolean; escribible: boolean; libresMb: number | null };
+export type EstadoCarpeta = { carpeta: string; existe: boolean; escribible: boolean; libresMb: number | null; totalMb: number | null };
+
+/** Espacio libre y total (MB) del disco donde está una ruta. */
+export async function espacioEn(ruta: string): Promise<{ libresMb: number; totalMb: number } | null> {
+  try {
+    const s = await fs.statfs(ruta);
+    return { libresMb: Math.round((s.bavail * s.bsize) / 1048576), totalMb: Math.round((s.blocks * s.bsize) / 1048576) };
+  } catch {
+    return null;
+  }
+}
 
 export async function estadoCarpeta(): Promise<EstadoCarpeta> {
   const carpeta = carpetaRespaldos();
-  const r: EstadoCarpeta = { carpeta, existe: false, escribible: false, libresMb: null };
+  const r: EstadoCarpeta = { carpeta, existe: false, escribible: false, libresMb: null, totalMb: null };
   try {
     await fs.access(carpeta);
     r.existe = true;
     await fs.access(carpeta, (await import("fs")).constants.W_OK);
     r.escribible = true;
-    const s = await fs.statfs(carpeta);
-    r.libresMb = Math.round((s.bavail * s.bsize) / 1048576);
+    const e = await espacioEn(carpeta);
+    if (e) Object.assign(r, e);
   } catch {}
   return r;
 }
@@ -202,15 +239,23 @@ export async function hacerCopiaSgdea(origen: "programado" | "manual"): Promise<
   if (!raizNas) return { ok: false, mensaje: "El almacenamiento de documentos no está configurado." };
 
   const candado = path.join(base, ".en-curso");
+  const progreso: ProgresoCopia = { inicio: new Date().toISOString(), fase: "tablas", tablas: 0, tablasTotal: TABLAS_SGDEA.length, documentos: 0, documentosTotal: 0 };
   try {
     const h = await fs.open(candado, "wx");
-    await h.writeFile(new Date().toISOString());
+    await h.writeFile(JSON.stringify(progreso));
     await h.close();
   } catch {
     const st = await fs.stat(candado).catch(() => null);
     if (st && Date.now() - st.mtimeMs < 3 * 3600_000) return { ok: false, mensaje: "Ya hay una copia del SGDEA en curso. Espere a que termine." };
-    await fs.writeFile(candado, new Date().toISOString());
+    await fs.writeFile(candado, JSON.stringify(progreso));
   }
+  // El avance se escribe en el candado como máximo una vez por segundo; la pantalla lo consulta en vivo.
+  let ultimoAviso = 0;
+  const avisar = async (forzar = false) => {
+    if (!forzar && Date.now() - ultimoAviso < 1000) return;
+    ultimoAviso = Date.now();
+    await fs.writeFile(candado, JSON.stringify(progreso)).catch(() => {});
+  };
 
   const nombre = nombreCopia();
   const temporal = path.join(base, `.tmp-${nombre}`);
@@ -230,14 +275,22 @@ export async function hacerCopiaSgdea(origen: "programado" | "manual"): Promise<
       tablas.push({ tabla: t.tabla, filas });
       const abs = path.join(temporal, rel);
       archivos.push({ ruta: rel, bytes: (await fs.stat(abs)).size, sha256: await huella(abs) });
+      progreso.tablas++;
+      await avisar();
     }
 
     let documentos = 0;
     let bytesDocumentos = 0;
     let enlazados = 0;
+    let bytesNuevos = archivos.reduce((s, a) => s + a.bytes, 0);
     const raizDocs = path.join(raizNas, "documentos");
-    for (const carpeta of CARPETAS_SGDEA) {
-      for await (const rel of recorrer(raizDocs, carpeta)) {
+    const pendientes: string[] = [];
+    for (const carpeta of CARPETAS_SGDEA) for await (const rel of recorrer(raizDocs, carpeta)) pendientes.push(rel);
+    progreso.fase = "documentos";
+    progreso.documentosTotal = pendientes.length;
+    await avisar(true);
+    {
+      for (const rel of pendientes) {
         const origenAbs = path.join(raizDocs, rel);
         const ruta = `documentos/${rel}`;
         const destinoAbs = path.join(temporal, ruta);
@@ -252,14 +305,19 @@ export async function hacerCopiaSgdea(origen: "programado" | "manual"): Promise<
         if (!enlazado) {
           await fs.copyFile(origenAbs, destinoAbs);
           await fs.chmod(destinoAbs, 0o600);
+          bytesNuevos += st.size;
         } else enlazados++;
         archivos.push({ ruta, bytes: st.size, sha256: sha });
         documentos++;
         bytesDocumentos += st.size;
+        progreso.documentos = documentos;
+        await avisar();
       }
     }
+    progreso.fase = "cierre";
+    await avisar(true);
 
-    const manifiesto: Manifiesto = { version: 1, modulo: "SGDEA", fecha: new Date().toISOString(), origen, tablas, documentos, bytesDocumentos, enlazados, archivos };
+    const manifiesto: Manifiesto = { version: 1, modulo: "SGDEA", fecha: new Date().toISOString(), origen, tablas, documentos, bytesDocumentos, enlazados, bytesNuevos, archivos };
     await fs.writeFile(path.join(temporal, "manifiesto.json"), JSON.stringify(manifiesto, null, 1), { mode: 0o600 });
     await fs.rename(temporal, destino);
     await aplicarRetencion(base);

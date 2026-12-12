@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
 /** Botones de la pantalla «Copias de seguridad» del SGDEA: copiar ahora, verificar y reponer documentos. */
 export async function POST(req: NextRequest) {
   const volver = new URL("/correspondencia/copias-seguridad", req.url);
-  const salir = (tipo: "ok" | "error", mensaje: string) => {
+  const salir = (tipo: "ok" | "error" | "iniciada", mensaje: string) => {
     volver.searchParams.set(tipo, mensaje.slice(0, 600));
     return NextResponse.redirect(volver, { status: 303 });
   };
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     if (accion === "copiar") {
       // La copia sigue en segundo plano: la pantalla la muestra «en curso» hasta que termina.
       after(() => copiar("manual", session.userId, ip, userAgent).catch((e) => console.error("Copia del SGDEA:", e)));
-      return salir("ok", "La copia del SGDEA empezó. Actualice la página en unos momentos para ver el resultado.");
+      return salir("iniciada", "1");
     }
     if (accion === "verificar") {
       const r = await verificarCopia(nombre);
