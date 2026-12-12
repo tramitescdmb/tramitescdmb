@@ -1,6 +1,6 @@
 "use client";
 
-import { Inbox, Settings2, FolderOpen, FileText, LayoutDashboard, PenLine, Contact } from "lucide-react";
+import { Inbox, Settings2, FolderOpen, FileText, LayoutDashboard, PenLine, Contact, Archive } from "lucide-react";
 import { BarraModulo, type GrupoMenu, type ItemMenu } from "@/components/BarraModulo";
 import { textoPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
 
@@ -12,11 +12,12 @@ type Permitido = {
   admin: boolean;
   administradorSistema: boolean;
   fondoHistorico: boolean;
+  archivo?: boolean;
 };
 
 const NO_BANDEJA = [
   "nueva", "admin", "panel", "plantillas", "disposicion", "expedientes", "reportes",
-  "bitacora", "copias-seguridad", "indicadores-servicio", "captura-correo", "cuentas-correo", "ubicaciones", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
+  "bitacora", "copias-seguridad", "indicadores-servicio", "captura-correo", "cuentas-correo", "ubicaciones", "archivo-fisico", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
   "usuarios", "auditoria", "seguridad",
 ];
 const esRutaBandeja = (p: string) =>
@@ -98,6 +99,16 @@ export function CorrespondenciaTabs({
           ],
         }
       : null,
+    {
+      label: "Archivo físico",
+      icon: Archive,
+      items: [
+        { href: "/correspondencia/archivo-fisico", label: "Armario y cajas" },
+        { href: "/correspondencia/archivo-fisico/expedientes", label: "Expedientes físicos" },
+        ...(permitido.archivo ? [{ href: "/correspondencia/archivo-fisico/expedientes/nuevo", label: "Abrir expediente físico" }] : []),
+        ...(permitido.admin ? [{ href: "/correspondencia/ubicaciones", label: "Estructura del archivo", separador: true }] : []),
+      ],
+    },
     { label: "Terceros", icon: Contact, href: "/correspondencia/terceros", coincide: /^\/correspondencia\/terceros/ },
     { label: "Plantillas", icon: FileText, href: "/correspondencia/plantillas" },
     {
@@ -114,7 +125,6 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/copias-seguridad", label: "Copias de seguridad" }),
         paraAdmin(permitido, { href: "/correspondencia/indicadores-servicio", label: "Indicadores de servicio" }),
         paraAdmin(permitido, { href: "/correspondencia/cuentas-correo", label: "Cuentas de correo gestionadas" }),
-        paraAdmin(permitido, { href: "/correspondencia/ubicaciones", label: "Armario de archivo" }),
         { href: "/correspondencia/matriz-moreq", label: "Matriz de cumplimiento MoReq" },
         ...(permitido.administradorSistema ? [{ href: "/correspondencia/manual-demostracion", label: "Manual de demostración" }] : []),
         paraAdmin(permitido, { href: "/correspondencia/usuarios", label: "Usuarios y roles", prefijo: true, separador: true }),
@@ -131,6 +141,7 @@ export function CorrespondenciaTabs({
       esItemActivo={(it, pathname) => {
         const ruta = it.href.split("?")[0]!;
         if (ruta === "/correspondencia") return esRutaBandeja(pathname);
+        if (ruta === "/correspondencia/archivo-fisico") return pathname === ruta || pathname.startsWith(`${ruta}/lugar`);
         return it.prefijo ? pathname === ruta || pathname.startsWith(ruta + "/") : pathname === ruta;
       }}
     />

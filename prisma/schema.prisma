@@ -2041,6 +2041,13 @@ model ExpedienteDocumental {
   ubicacionDetalle String?
   ubicacion        UbicacionArchivo? @relation("UbicacionDeExpediente", fields: [ubicacionId], references: [id], onDelete: SetNull)
 
+  /// Expediente abierto en el archivo físico (papel), sin documentos electrónicos al inicio; luego puede digitalizarse.
+  origenFisico      Boolean   @default(false)
+  /// Cuando se digitaliza y se da de baja la parte física: fecha, quién y dónde estaba.
+  bajaFisicaEn      DateTime?
+  bajaFisicaPorId   String?
+  bajaFisicaDetalle String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -3695,6 +3702,8 @@ model UbicacionArchivo {
   ruta          String
   observaciones String?
   activa        Boolean              @default(true)
+  /// Cuando el contenido se digitalizó y la unidad física (caja, carpeta) se dio de baja.
+  bajaEn        DateTime?
   createdAt     DateTime             @default(now())
 
   parent      UbicacionArchivo?       @relation("UbicacionArbol", fields: [parentId], references: [id], onDelete: Restrict)

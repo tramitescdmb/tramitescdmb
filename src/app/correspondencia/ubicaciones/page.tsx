@@ -43,9 +43,10 @@ export default async function UbicacionesPage({ searchParams }: { searchParams: 
       <TituloSeccion
         icon={Archive}
         contador={total}
-        descripcion="El armario del archivo físico: sedes, depósitos, armarios, estantes, cajas y carpetas. Cada expediente híbrido y cada documento físico se ubica en un lugar de este árbol, para saber exactamente dónde está."
+        descripcion="Estructura del archivo físico: sedes, depósitos, armarios, estantes, cajas y carpetas. Aquí se renombra, se desactiva o se quita lo que no tiene contenido; el trabajo diario con las cajas se hace en el menú «Archivo físico»."
+        accion={<Link href="/correspondencia/archivo-fisico" className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Ir al archivo físico</Link>}
       >
-        Armario de archivo
+        Estructura del archivo físico
       </TituloSeccion>
 
       {sp.ok && <div className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}
@@ -80,7 +81,7 @@ export default async function UbicacionesPage({ searchParams }: { searchParams: 
           <div className="sm:col-span-4">
             <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Agregar lugar</button>
             <p className="mt-2 text-xs text-stone-500">
-              Dentro de un lugar solo caben niveles más internos: {tiposPermitidos("SEDE").map((t) => ETIQUETA_UBICACION[t].toLowerCase()).join(" → ")}. Para varias cajas seguidas, créelas una por una.
+              Dentro de un lugar solo caben niveles más internos: {tiposPermitidos("SEDE").map((t) => ETIQUETA_UBICACION[t].toLowerCase()).join(" → ")}. Para varias cajas seguidas use «Agregar» dentro del armario o del estante, en el menú «Archivo físico».
             </p>
           </div>
         </form>
@@ -103,7 +104,7 @@ export default async function UbicacionesPage({ searchParams }: { searchParams: 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-stone-900">
-                        <Link href={`/correspondencia/ubicaciones/${l.id}`} className="hover:underline">{l.ruta}</Link>
+                        <Link href={`/correspondencia/archivo-fisico/lugar/${l.id}`} className="hover:underline">{l.ruta}</Link>
                         {l.codigo && <span className="ml-2 rounded-sm bg-stone-100 px-1.5 py-0.5 text-xs font-normal text-stone-600">{l.codigo}</span>}
                         {!l.activa && <span className="ml-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-normal text-stone-600">Desactivado</span>}
                       </p>

@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { Mail, ShieldCheck, ExternalLink, HelpCircle, ListChecks, BookOpen } from "lucide-react";
+import { Mail, ExternalLink, HelpCircle, ListChecks, BookOpen } from "lucide-react";
 import { CorrespondenciaTabs } from "@/components/CorrespondenciaTabs";
 import { MigaSgdea } from "@/components/sgdea/Miga";
 import { AccesosRapidosExpediente } from "@/components/AccesosRapidosExpediente";
 import { accesosExpediente } from "@/lib/accesos-expediente";
 import { verificarSesion as getSession } from "@/lib/permisos";
-import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeRadicar, puedeDistribuir, puedeAdministrarArchivo } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeRadicar, puedeDistribuir, puedeAdministrarArchivo, puedeGestionarArchivo } from "@/lib/permisos";
 import { fondoHistoricoConfigurado } from "@/lib/fondo-historico";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { contarPendientesBuzonSgdea } from "@/lib/firmas-sgdea";
@@ -24,6 +24,7 @@ const RUTAS_ADMINISTRACION = [
   "/correspondencia/indicadores-servicio",
   "/correspondencia/cuentas-correo",
   "/correspondencia/ubicaciones",
+  "/correspondencia/archivo-fisico",
   "/correspondencia/usuarios",
   "/correspondencia/auditoria",
   "/correspondencia/seguridad",
@@ -55,6 +56,7 @@ export default async function CorrespondenciaLayout({ children }: { children: Re
     admin: puedeAdministrarArchivo(permisos),
     administradorSistema: permisos.esAdmin,
     fondoHistorico: fondoHistoricoConfigurado(),
+    archivo: puedeGestionarArchivo(permisos),
   };
   const [pendientesFirma, pasosFlujo] = await Promise.all([
     contarPendientesBuzonSgdea(session.userId),
@@ -74,10 +76,6 @@ export default async function CorrespondenciaLayout({ children }: { children: Re
         <div className="flex flex-wrap items-center gap-2">
           <Mail className="h-6 w-6 flex-none text-cdmb-600" aria-hidden />
           <h1 className="text-xl font-semibold text-stone-900">SGDEA — Correspondencia y Archivo</h1>
-          <span className="flex items-center gap-1 rounded-sm bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
-            <ShieldCheck className="h-3 w-3" aria-hidden />
-            Radicado inalterable
-          </span>
           <div className="ml-auto">
             <AccesosRapidosExpediente
               nuevos={accesos.nuevos}
