@@ -265,6 +265,8 @@ async function PestanaNotificaciones({
         cuentas={cuentas.filter((c) => c.activa).map((c) => ({ id: c.id, etiqueta: `${c.nombre} · ${c.remitente}`, predeterminada: c.predeterminada }))}
         urlPlataforma={ajustes.urlPlataforma ?? ""}
         urlEfectiva={urlEfectiva}
+        alertasSistemaCorreo={ajustes.alertasSistemaCorreo ?? ""}
+        nombrePlataforma={ajustes.nombrePlataforma ?? ""}
       />
     </>
   );

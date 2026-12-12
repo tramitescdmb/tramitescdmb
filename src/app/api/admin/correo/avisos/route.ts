@@ -20,12 +20,25 @@ export async function POST(req: NextRequest) {
   if (url && !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url)) return salir("error", "La dirección de la plataforma debe empezar por https:// y ser un dominio válido.");
   const correoPrueba = String(form.get("correoPrueba") ?? "").trim().toLowerCase();
   if (correoPrueba && !correoValido(correoPrueba)) return salir("error", "El correo de prueba no es válido.");
+  const alertas = String(form.get("alertasSistemaCorreo") ?? "")
+    .split(/[;,\s]+/)
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  const malas = alertas.filter((c) => !correoValido(c));
+  if (malas.length) return salir("error", `El correo de alertas del sistema no es válido: ${malas.join(", ")}.`);
+  const nombrePlataforma = String(form.get("nombrePlataforma") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
 
   const previo = await db.configuracionSitio.findUnique({ where: { id: "singleton" }, select: { avisosCorreoActivos: true } });
   const antes = new Set(previo?.avisosCorreoActivos ?? []);
   const encendidos = activos.filter((c) => !antes.has(c));
   const apagados = [...antes].filter((c) => !(activos as string[]).includes(c));
-  const datos = { avisosCorreoActivos: activos, urlPlataforma: url || null, correoPruebaAvisos: correoPrueba || null };
+  const datos = {
+    avisosCorreoActivos: activos,
+    urlPlataforma: url || null,
+    correoPruebaAvisos: correoPrueba || null,
+    alertasSistemaCorreo: alertas.length ? [...new Set(alertas)].join(", ") : null,
+    ...(nombrePlataforma ? { nombrePlataforma } : {}),
+  };
   await db.configuracionSitio.upsert({ where: { id: "singleton" }, create: { id: "singleton", ...datos }, update: datos });
   await registrarAuditoria({
     tipo: "CONFIGURACION_ACTUALIZADA",

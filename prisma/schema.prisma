@@ -40,6 +40,10 @@ model ConfiguracionSitio {
   avisosCorreoActivos String[] @default([])
   correoPruebaAvisos  String?
   urlPlataforma       String?
+  /// Direcciones (separadas por coma) que reciben los avisos de fallas del sistema, además de los administradores.
+  alertasSistemaCorreo String? @default("tecnologia@cdmb.gov.co")
+  /// Nombre de la plataforma en el asunto de los avisos del sistema.
+  nombrePlataforma     String  @default("SIC CDMB")
 
   passwordLongitudMinima     Int     @default(8)
   passwordLongitudMaxima     Int     @default(72)
@@ -120,6 +124,8 @@ model Usuario {
   nombre                  String
   passwordHash            String
   passwordCambiadaEn      DateTime?
+  /// Preferencias de visualización, accesibilidad, menú y atajos de teclado (src/lib/preferencias-ui.ts).
+  preferencias            Json?
   rol                     RolUsuario               @default(FUNCIONARIO)
   denominacionEmpleo      String?
   denominacionComplemento String?

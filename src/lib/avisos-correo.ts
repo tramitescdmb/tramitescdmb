@@ -417,12 +417,14 @@ export function escaparHtml(texto: string): string {
 export async function parametros() {
   const c = await db.configuracionSitio.findUnique({
     where: { id: "singleton" },
-    select: { avisosCorreoActivos: true, urlPlataforma: true, correoPruebaAvisos: true },
+    select: { avisosCorreoActivos: true, urlPlataforma: true, correoPruebaAvisos: true, alertasSistemaCorreo: true, nombrePlataforma: true },
   });
   return {
     activos: new Set<ClaveMatriz>((c?.avisosCorreoActivos ?? []).filter(esClaveMatriz)),
     urlPlataforma: c?.urlPlataforma ?? null,
     correoPrueba: c?.correoPruebaAvisos ?? null,
+    alertasSistemaCorreo: c?.alertasSistemaCorreo ?? null,
+    nombrePlataforma: c?.nombrePlataforma?.trim() || null,
   };
 }
 

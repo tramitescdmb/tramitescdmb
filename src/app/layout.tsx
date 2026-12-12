@@ -7,6 +7,10 @@ import { Footer } from "@/components/Footer";
 import { PublicShellHeader } from "@/components/PublicShellHeader";
 import { cookies } from "next/headers";
 import { COOKIE_TEMA_MENU, temaMenuValido } from "@/lib/tema-menu";
+import { atributosPagina, COOKIE_PREFERENCIAS, filtroPagina, leerCookiePreferencias, normalizarPreferencias } from "@/lib/preferencias-ui";
+import { Accesibilidad, FiltrosDaltonismo } from "@/components/accesibilidad/Accesibilidad";
+import { verificarSesion } from "@/lib/permisos";
+import { db } from "@/lib/db";
 import "./globals.css";
 
 const inter = localFont({
@@ -46,11 +50,28 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Color del menú lateral que escogió la persona (cookie); el predeterminado es el verde institucional.
-  const temaMenu = temaMenuValido((await cookies()).get(COOKIE_TEMA_MENU)?.value);
+  const galletas = await cookies();
+  // Preferencias de la persona: las de su perfil si inició sesión; si no, las de este navegador (cookie).
+  const sesion = await verificarSesion().catch(() => null);
+  const delPerfil = sesion
+    ? await db.usuario.findUnique({ where: { id: sesion.userId }, select: { preferencias: true } }).catch(() => null)
+    : null;
+  const prefs = delPerfil?.preferencias ? normalizarPreferencias(delPerfil.preferencias) : leerCookiePreferencias(galletas.get(COOKIE_PREFERENCIAS)?.value);
+  // Color del menú lateral (perfil o cookie); el predeterminado es el verde institucional.
+  const temaMenu = prefs.temaMenu ?? temaMenuValido(galletas.get(COOKIE_TEMA_MENU)?.value);
+  const filtro = filtroPagina(prefs);
   return (
-    <html lang="es" className={`${inter.variable} ${workSans.variable}`} data-tema-menu={temaMenu}>
+    <html
+      lang="es"
+      className={`${inter.variable} ${workSans.variable}`}
+      data-tema-menu={temaMenu}
+      suppressHydrationWarning
+      data-menu-contraido={prefs.menuContraido === null ? undefined : prefs.menuContraido ? "1" : "0"}
+      style={filtro ? { filter: filtro } : undefined}
+      {...atributosPagina(prefs)}
+    >
       <body className="flex min-h-screen flex-col text-stone-900 antialiased" suppressHydrationWarning>
+        <FiltrosDaltonismo />
         <div className="print:hidden">
           <FranjaGovCo />
         </div>
@@ -58,6 +79,7 @@ export default async function RootLayout({
         <Cascaron navBar={<NavBar />} barraSuperior={<BarraSuperiorSesion />} encabezadoPublico={<PublicShellHeader />} pie={<Footer />}>
           {children}
         </Cascaron>
+        <Accesibilidad inicial={prefs} conSesion={Boolean(sesion)} />
       </body>
     </html>
   );

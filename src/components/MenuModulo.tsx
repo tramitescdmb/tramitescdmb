@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { GrupoMenu, ItemMenu } from "@/components/BarraModulo";
 
 export type MenuPublicado = { grupos: GrupoMenu[]; esItemActivo?: (item: ItemMenu, pathname: string) => boolean };
@@ -19,10 +19,16 @@ const CLAVE = "menu-lateral";
 export function ProveedorMenuModulo({ children }: { children: ReactNode }) {
   const [menu, publicar] = useState<MenuPublicado | null>(null);
   const [expandido, setEstado] = useState(true);
+  const actual = useRef(true);
+  useEffect(() => {
+    actual.current = expandido;
+  }, [expandido]);
 
   useEffect(() => {
+    // Primero lo guardado en el perfil (atributo que pone el layout), luego lo de este navegador.
+    const delPerfil = document.documentElement.dataset.menuContraido;
     try {
-      if (localStorage.getItem(CLAVE) === "contraido") setEstado(false);
+      if (delPerfil ? delPerfil === "1" : localStorage.getItem(CLAVE) === "contraido") setEstado(false);
     } catch {}
   }, []);
 
@@ -31,7 +37,16 @@ export function ProveedorMenuModulo({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(CLAVE, valor ? "expandido" : "contraido");
     } catch {}
+    document.documentElement.dataset.menuContraido = valor ? "0" : "1";
+    window.dispatchEvent(new CustomEvent("preferencias:menu", { detail: { contraido: !valor } }));
   }
+
+  // Atajo de teclado «contraer o expandir el menú» (panel de accesibilidad).
+  useEffect(() => {
+    const alternar = () => setExpandido(!actual.current);
+    window.addEventListener("atajo:menu", alternar);
+    return () => window.removeEventListener("atajo:menu", alternar);
+  }, []);
 
   return <MenuModuloContext.Provider value={{ menu, publicar, expandido, setExpandido }}>{children}</MenuModuloContext.Provider>;
 }
