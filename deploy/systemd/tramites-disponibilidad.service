@@ -1,0 +1,10 @@
+# Vigilante de disponibilidad: una medición del estado de la plataforma (ver docs/RESPALDOS.md, «Disponibilidad»).
+[Unit]
+Description=Medición de disponibilidad de la plataforma
+OnFailure=tramites-falla@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tramites/app/deploy/bin/vigilante-disponibilidad.sh
+Nice=10
+TimeoutStartSec=30

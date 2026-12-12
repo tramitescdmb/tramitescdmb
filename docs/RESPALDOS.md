@@ -93,3 +93,25 @@ install -d -o tramites -g tramites -m 700 /var/backups/sgdea
 cp /opt/tramites/app/deploy/systemd/tramites-cron-sgdea-respaldo.* /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now tramites-cron-sgdea-respaldo.timer
 ```
+
+## Disponibilidad (MoReq 8.1 y 8.2)
+
+`tramites-disponibilidad.timer` ejecuta cada minuto `deploy/bin/vigilante-disponibilidad.sh`, que consulta dos veces
+`/api/salud` (directo a la aplicación y a través de nginx; comprueba base de datos y almacenamiento) y agrega una
+línea a `/var/log/tramites/disponibilidad-AAAAMM.log`. Cada consulta es una petición diminuta: no pesa en el servidor
+ni en el disco (unos 60 KB por día). Si la plataforma no responde 3 minutos seguidos, el servicio falla una sola vez y
+systemd avisa por correo (`tramites-falla@`; si la aplicación estuviera completamente caída, el aviso queda en el
+registro de systemd y `Restart=always` la levanta).
+
+Resumen de los últimos N días (por omisión 30): `/opt/tramites/app/deploy/bin/disponibilidad-resumen.sh 90`. Muestra el
+porcentaje de disponibilidad, los minutos sin respuesta, la racha más larga y las horas de inactividad frente al límite
+(10 h por trimestre, 40 h al año). Los reinicios de un despliegue aparecen como unos segundos sin respuesta.
+
+Parámetros opcionales en `/etc/default/tramites-disponibilidad`: `URL_APP`, `URL_WEB`, `DISPONIBILIDAD_DIR`.
+
+Instalación (como root):
+
+```
+cp /opt/tramites/app/deploy/systemd/tramites-disponibilidad.* /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now tramites-disponibilidad.timer
+```
