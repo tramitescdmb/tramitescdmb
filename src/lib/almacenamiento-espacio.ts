@@ -248,9 +248,11 @@ export async function revisarEspacio(ahora = new Date()): Promise<ResultadoRevis
     const nombre = escaparHtml(v.nombre);
     const ruta = escaparHtml(v.ruta);
     const c = capacidad(l, v);
-    const cifras = l.ok
-      ? `Uso: <strong>${c.usoPct.toFixed(1)} %</strong> · libre ${formatoBytes(c.libresBytes)} de ${formatoBytes(c.totalBytes)}${c.base === "cuota" ? " asignados" : ""}.`
-      : "";
+    const cifras = !l.ok
+      ? ""
+      : c.base === "disco" && v.medirCarpeta
+        ? `Libre para escribir: <strong>${formatoBytes(c.libresBytes)}</strong> (disco compartido)${v.usoCarpetaBytes != null ? `; la plataforma ocupa ${formatoBytes(Number(v.usoCarpetaBytes))}` : ""}.`
+        : `Uso: <strong>${c.usoPct.toFixed(1)} %</strong> · libre ${formatoBytes(c.libresBytes)} de ${formatoBytes(c.totalBytes)}${c.base === "cuota" ? " asignados" : ""}.`;
     let cuerpo: string;
     let titulo: string;
     if (decision === "NORMALIZADO") {

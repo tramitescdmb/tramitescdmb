@@ -75,6 +75,25 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
               </div>
               {l.ok ? (
                 <>
+                  {c.base === "disco" && v.medirCarpeta ? (
+                    <>
+                      <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <dt className="text-xs text-stone-500">Ocupado por la plataforma</dt>
+                          <dd className="text-lg font-semibold tabular-nums text-stone-900">{v.usoCarpetaBytes != null ? formatoBytes(Number(v.usoCarpetaBytes)) : "Por medir"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-stone-500">Libre para escribir</dt>
+                          <dd className="text-lg font-semibold tabular-nums text-stone-900">{formatoBytes(l.libresBytes)}</dd>
+                        </div>
+                      </dl>
+                      <p className="mt-2 text-xs text-stone-500">
+                        Solo la carpeta de la plataforma{v.usoCarpetaEn ? `, medida ${formatearFechaHora(v.usoCarpetaEn)}` : "; la primera medición la hace el servidor en la siguiente revisión"}. El
+                        disco es compartido con otros sistemas: no se muestra su tamaño total. Si se asigna una capacidad, el uso se calcula sobre ella.
+                      </p>
+                    </>
+                  ) : (
+                    <>
                   <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-stone-100" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={`Uso de ${v.nombre}`}>
                     <div className={`h-full ${tono.barra}`} style={{ width: `${pct}%` }} />
                   </div>
@@ -91,15 +110,7 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
                       compartido completo tiene {formatoBytes(l.libresBytes)} libres de {formatoBytes(l.totalBytes)}, que incluyen a otros sistemas.
                     </p>
                   )}
-                  {c.base === "disco" && v.medirCarpeta && (
-                    <p className="mt-2 rounded-md bg-stone-50 px-2 py-1.5 text-sm text-stone-800">
-                      Ocupado por la plataforma:{" "}
-                      <strong className="tabular-nums">{v.usoCarpetaBytes != null ? formatoBytes(Number(v.usoCarpetaBytes)) : "por medir"}</strong>
-                      {v.usoCarpetaEn ? <span className="text-xs text-stone-500"> · medido {formatearFechaHora(v.usoCarpetaEn)}</span> : null}
-                      <span className="block text-xs text-stone-500">
-                        Las cifras de arriba son del disco completo, compartido con otros sistemas: lo libre es lo que de verdad queda para escribir.
-                      </span>
-                    </p>
+                    </>
                   )}
                   {v.discoAparte && l.mismoDiscoQueServidor === true && (
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-red-700">
