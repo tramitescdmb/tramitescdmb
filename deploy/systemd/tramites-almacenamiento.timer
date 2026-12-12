@@ -1,0 +1,10 @@
+[Unit]
+Description=Revisar el espacio de almacenamiento cada 15 minutos
+
+[Timer]
+OnCalendar=*-*-* *:00/15:00
+AccuracySec=30s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

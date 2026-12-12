@@ -30,6 +30,13 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     horario: "Día 1 de cada mes, 4:30 a. m.",
   },
   {
+    clave: "almacenamiento",
+    nombre: "Vigilancia del almacenamiento",
+    descripcion:
+      "Lee el espacio de las unidades configuradas en SGDEA → Administración → Almacenamiento (disco del servidor y almacenamiento de documentos) y avisa por correo al pasar los umbrales o si una unidad deja de responder. Lo ejecuta el servidor (tramites-almacenamiento.timer).",
+    horario: "Cada 15 minutos",
+  },
+  {
     clave: "sinca",
     nombre: "Sincronización con SINCA 1.0",
     descripcion: "Trae las resoluciones nuevas o modificadas del sistema anterior y actualiza las estadísticas por NIT.",
