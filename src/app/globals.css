@@ -156,3 +156,32 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
 .leaflet-tooltip.nv-etiqueta-municipio::before {
   display: none;
 }
+
+/* ── Accesibilidad (panel «Accesibilidad», src/lib/preferencias-ui.ts) ───────────────────────────── */
+:root[data-a11y-texto="112"] { font-size: 112.5%; }
+:root[data-a11y-texto="125"] { font-size: 125%; }
+:root[data-a11y-texto="150"] { font-size: 150%; }
+/* Con los colores invertidos, las fotos, mapas y vistas de documentos se vuelven a invertir para verse bien. */
+:root[data-a11y-invertido] img,
+:root[data-a11y-invertido] video,
+:root[data-a11y-invertido] canvas,
+:root[data-a11y-invertido] iframe,
+:root[data-a11y-invertido] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg); }
+:root[data-a11y-enlaces] a { text-decoration: underline !important; text-underline-offset: 2px; }
+:root[data-a11y-enlaces] a:focus-visible,
+:root[data-a11y-enlaces] button:focus-visible { outline: 3px solid #f59e0b !important; outline-offset: 2px; }
+:root[data-a11y-legible] body { letter-spacing: 0.03em; word-spacing: 0.08em; line-height: 1.7; }
+:root[data-a11y-legible] p,
+:root[data-a11y-legible] li { max-width: 80ch; }
+:root[data-a11y-cursor],
+:root[data-a11y-cursor] * {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 24 24'><path d='M4 2l15 11-7 1 4 8-3 1-4-8-5 5z' fill='black' stroke='white' stroke-width='1.5'/></svg>") 4 2, auto !important;
+}
+:root[data-a11y-quieto] *,
+:root[data-a11y-quieto] *::before,
+:root[data-a11y-quieto] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

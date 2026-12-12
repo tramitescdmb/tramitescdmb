@@ -9,6 +9,8 @@ function aplicarTema(id: TemaMenu) {
   document.documentElement.dataset.temaMenu = id;
   const segura = location.protocol === "https:" ? "; secure" : "";
   document.cookie = `${COOKIE_TEMA_MENU}=${id}; path=/; max-age=31536000; samesite=lax${segura}`;
+  // También queda en el perfil de la persona (panel de accesibilidad).
+  window.dispatchEvent(new CustomEvent("preferencias:tema", { detail: { tema: id } }));
 }
 
 /**

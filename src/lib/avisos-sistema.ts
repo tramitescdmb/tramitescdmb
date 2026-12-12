@@ -1,25 +1,28 @@
 import { db } from "@/lib/db";
 import { obtenerPermisosUsuario, puedeAdministrarArchivo } from "@/lib/permisos";
 import { mensajeDeNotificacion } from "@/lib/notificaciones";
-import { programarAvisos, type Aviso } from "@/lib/avisos-correo";
+import { parametros, programarAvisos, type Aviso } from "@/lib/avisos-correo";
 
 /**
  * Avisos inmediatos al administrador (MoReq 6.13 y 6.17). Ninguna dirección queda en el código: los
  * destinatarios son las cuentas con rol de administrador (y de archivo, para las fallas de operaciones
- * archivísticas) más el correo de alertas del sistema (ALERTAS_SISTEMA_CORREO en el .env).
+ * archivísticas) más el correo de alertas del sistema, que se edita en Administración → Correo institucional →
+ * Notificaciones (y, si se define, ALERTAS_SISTEMA_CORREO en el .env del servidor).
  * Cada aviso se enciende o apaga en Administración → Correo institucional (matriz de notificaciones).
  */
 
 const VENTANA_FALLA_MS = 10 * 60_000;
 
-// Valor actual mientras pasa a un campo de Administración → Correo institucional (se podrá cambiar ahí).
-const ALERTAS_SISTEMA_PREDETERMINADO = "tecnologia@cdmb.gov.co";
-
-export function correosAlertasSistema(): string[] {
-  return (process.env.ALERTAS_SISTEMA_CORREO?.trim() || ALERTAS_SISTEMA_PREDETERMINADO)
+function separar(texto: string | null | undefined): string[] {
+  return (texto ?? "")
     .split(/[;,\s]+/)
-    .map((c) => c.trim())
-    .filter(Boolean);
+    .map((c) => c.trim().toLowerCase())
+    .filter((c) => c.includes("@"));
+}
+
+export async function correosAlertasSistema(): Promise<string[]> {
+  const { alertasSistemaCorreo } = await parametros().catch(() => ({ alertasSistemaCorreo: null }));
+  return [...new Set([...separar(alertasSistemaCorreo), ...separar(process.env.ALERTAS_SISTEMA_CORREO)])];
 }
 
 async function administradores(incluirArchivo: boolean): Promise<string[]> {
@@ -44,7 +47,7 @@ export function avisarFallaCritica(datos: { operacion: string; entidad: string; 
     modulo: "PLATAFORMA",
     clave: `falla-critica:${datos.operacion.slice(0, 80)}:${ventana}`,
     usuarioIds: await administradores(true),
-    correos: correosAlertasSistema(),
+    correos: await correosAlertasSistema(),
     ...mensajeDeNotificacion("FALLA_CRITICA", {
       titulo: `Falla crítica del sistema · ${datos.operacion}`,
       mensaje: `Falló «${datos.operacion}» (${datos.entidad} ${datos.entidadId}) el ${cuando(ahora)}: la operación se revirtió y quedó en la bitácora como error de ejecución. Detalle: ${datos.mensaje.slice(0, 300)}`,
@@ -60,7 +63,7 @@ export function avisarCuentaBloqueada(datos: { cuenta: string; intentos: number;
     modulo: "PLATAFORMA",
     clave: `cuenta-bloqueada:${datos.cuenta}:${ahora.toISOString().slice(0, 16)}`,
     usuarioIds: await administradores(false),
-    correos: correosAlertasSistema(),
+    correos: await correosAlertasSistema(),
     ...mensajeDeNotificacion("CUENTA_BLOQUEADA", {
       titulo: `Cuenta bloqueada por intentos fallidos · ${datos.cuenta}`,
       mensaje: `La cuenta ${datos.cuenta} quedó bloqueada ${datos.minutos} minutos tras ${datos.intentos} intentos fallidos de inicio de sesión el ${cuando(ahora)}${datos.ip ? ` desde la dirección ${datos.ip}` : ""}. Si no fue usted, revise la bitácora de seguridad.`,

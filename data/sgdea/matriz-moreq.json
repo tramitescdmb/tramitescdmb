@@ -1644,8 +1644,8 @@
     "categoria": 8,
     "orden": 16,
     "titulo": "El usuario personaliza menús, colores, atajos y disposición de pantallas",
-    "estado": "PARCIAL",
-    "nota": "Cada usuario elige el color del menú, contrae o expande el menú lateral y las secciones de administración, y la plataforma lo recuerda en su navegador; el menú muestra solo los módulos de su perfil. No hay atajos configurables ni reorganización de pantallas."
+    "estado": "COMPLETO",
+    "nota": "Cada usuario personaliza desde el panel «Accesibilidad» y el menú: color del menú (6 temas), menú lateral contraído o expandido, tamaño del texto (100 a 150 %), modo de color (daltonismo rojo, verde o azul, escala de grises, colores invertidos), alto contraste, colores intensos, enlaces resaltados, texto espaciado, cursor grande, sin animaciones, lupa de lectura, lectura en voz alta y las letras de los atajos de teclado. Todo queda en su perfil (Usuario.preferencias) y se aplica en cualquier equipo donde ingrese (src/lib/preferencias-ui.ts, src/components/accesibilidad/Accesibilidad.tsx)."
   },
   {
     "numero": "8.17",
@@ -1653,7 +1653,7 @@
     "orden": 17,
     "titulo": "Acceso a todas las funciones por teclado",
     "estado": "COMPLETO",
-    "nota": "Los formularios y la navegación por pestañas son operables por teclado, el visor de documentos se cierra con Esc, y hay un enlace \"Saltar al contenido\" al inicio de cada pantalla del módulo; sin atajos de teclado configurables"
+    "nota": "Formularios, menús y pestañas operables por teclado, «Saltar al contenido», Esc cierra visores y diálogos, y atajos configurables con Alt + Mayús + letra (inicio, contenido, menú, accesibilidad, lectura en voz alta, lupa, tamaño del texto, contraste, Mi cuenta, volver); «?» muestra la lista y cada persona cambia las letras o apaga los atajos, guardado en su perfil."
   },
   {
     "numero": "8.18",
@@ -1668,7 +1668,7 @@
     "categoria": 8,
     "orden": 19,
     "titulo": "Gestionar ventanas (tamaño, posición) guardado en el perfil del usuario",
-    "estado": "PARCIAL",
-    "nota": "Aplicación web: el tamaño y la posición de la ventana los maneja el navegador; la plataforma recuerda en el navegador de cada usuario el estado del menú (contraído o expandido y secciones abiertas). No se guarda en el perfil del servidor."
+    "estado": "COMPLETO",
+    "nota": "Aplicación web: el tamaño y la posición de la ventana los maneja el navegador. La disposición de la pantalla que la persona escoge (menú contraído o expandido, color del menú, tamaño del texto, colores y demás opciones de accesibilidad, atajos) se guarda en su perfil del servidor y se restaura al ingresar desde cualquier equipo."
   }
 ]

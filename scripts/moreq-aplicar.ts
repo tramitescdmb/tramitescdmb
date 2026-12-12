@@ -3,7 +3,10 @@ import { db } from "../src/lib/db";
 import { registrarAuditoriaDoc } from "../src/lib/auditoria-doc";
 import { esEstadoMoreq, ETIQUETA_ESTADO_MOREQ } from "../src/lib/matriz-moreq";
 import { CLAVES_MATRIZ } from "../src/lib/avisos-correo";
-import cambios from "../data/sgdea/matriz-moreq-cambios-20261212.json";
+import cambiosA from "../data/sgdea/matriz-moreq-cambios-20261212.json";
+import cambiosB from "../data/sgdea/matriz-moreq-cambios-20261212b.json";
+
+const cambios = [...cambiosA, ...cambiosB];
 
 // Uso (en la VM, como el usuario tramites, desde /opt/tramites/app):
 //   npm run moreq:aplicar                    → solo muestra lo que cambiaría
