@@ -193,15 +193,21 @@ export function ordenarDocumentosExpediente<T extends DocOrdenable>(documentos: 
 }
 
 export function calcularHashIndice(
-  documentos: { ordenIndice: number; nombre: string; hashSha256: string | null; retiradoEn?: Date | null }[]
+  documentos: { ordenIndice: number; nombre: string; hashSha256: string | null; retiradoEn?: Date | null }[],
+  fisicos: { orden: number; titulo: string; soporte: string; numeroFolios: number; retiradoEn?: Date | null }[] = []
 ): string {
-  const base = documentos
+  const electronicos = documentos
     .filter((d) => !d.retiradoEn)
     .slice()
     .sort((a, b) => a.ordenIndice - b.ordenIndice)
-    .map((d) => `${d.ordenIndice}|${d.nombre}|${d.hashSha256 ?? ""}`)
-    .join("\n");
-  return crypto.createHash("sha256").update(base).digest("hex");
+    .map((d) => `${d.ordenIndice}|${d.nombre}|${d.hashSha256 ?? ""}`);
+  // Los documentos físicos referenciados entran al índice firmado solo si existen: los expedientes sin ellos conservan su huella.
+  const referenciados = fisicos
+    .filter((d) => !d.retiradoEn)
+    .slice()
+    .sort((a, b) => a.orden - b.orden)
+    .map((d) => `F${d.orden}|${d.titulo}|${d.soporte}|${d.numeroFolios}`);
+  return crypto.createHash("sha256").update([...electronicos, ...referenciados].join("\n")).digest("hex");
 }
 
 export async function editarExpedienteDocumental(expedienteId: string, datos: { asunto: string; descripcion?: string | null }) {
@@ -219,15 +225,18 @@ export async function editarExpedienteDocumental(expedienteId: string, datos: { 
 export async function cerrarExpedienteDocumental(expedienteId: string, usuarioId: string) {
   const expediente = await db.expedienteDocumental.findUnique({
     where: { id: expedienteId },
-    include: { documentos: { select: { ordenIndice: true, nombre: true, hashSha256: true, retiradoEn: true } } },
+    include: {
+      documentos: { select: { ordenIndice: true, nombre: true, hashSha256: true, retiradoEn: true } },
+      fisicos: { select: { orden: true, titulo: true, soporte: true, numeroFolios: true, retiradoEn: true } },
+    },
   });
   if (!expediente) throw new Error("El expediente no existe.");
   if (expediente.estado === "CERRADO") throw new Error("Este expediente ya está cerrado.");
-  if (expediente.documentos.filter((d) => !d.retiradoEn).length === 0) {
+  if (expediente.documentos.filter((d) => !d.retiradoEn).length + expediente.fisicos.filter((d) => !d.retiradoEn).length === 0) {
     throw new Error("No se puede cerrar un expediente sin documentos en el índice.");
   }
 
-  const indiceHash = calcularHashIndice(expediente.documentos);
+  const indiceHash = calcularHashIndice(expediente.documentos, expediente.fisicos);
   const cerrado = await db.expedienteDocumental.update({
     where: { id: expedienteId },
     data: { estado: "CERRADO", fechaCierre: new Date(), cerradoPorId: usuarioId, indiceHash },

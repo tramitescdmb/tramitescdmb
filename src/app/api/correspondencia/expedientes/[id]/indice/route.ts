@@ -5,6 +5,7 @@ import { obtenerPermisosUsuario, puedeAccederCorrespondencia } from "@/lib/permi
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { calcularHashIndice } from "@/lib/expedientes-documentales";
 import { mensajeSoloEnModulo } from "@/lib/archivo-central";
+import { ETIQUETA_SOPORTE, textoUbicacion } from "@/lib/documentos-fisicos";
 
 function celda(valor: string | number | null | undefined): string {
   const texto = valor == null ? "" : String(valor);
@@ -32,12 +33,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       serie: { select: { codigo: true, nombre: true } },
       subserie: { select: { codigo: true, nombre: true } },
       documentos: { where: { retiradoEn: null }, orderBy: { ordenIndice: "asc" }, include: { subidoPor: { select: { nombre: true } } } },
+      ubicacion: { select: { ruta: true } },
+      fisicos: { where: { retiradoEn: null }, orderBy: { orden: "asc" }, include: { ubicacion: { select: { ruta: true } } } },
     },
   });
   if (!expediente) return NextResponse.json({ error: "El expediente no existe." }, { status: 404 });
   if (expediente.origen !== "SGDEA") return NextResponse.json({ error: mensajeSoloEnModulo(expediente.origen) }, { status: 409 });
 
-  const hashVerificacion = calcularHashIndice(expediente.documentos);
+  const hashVerificacion = calcularHashIndice(expediente.documentos, expediente.fisicos);
 
   let folioAcumulado = 0;
   const folios = expediente.documentos.map((d) => {
@@ -46,12 +49,26 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return { desde, hasta: folioAcumulado };
   });
 
-  const encabezados = ["Orden", "Nombre", "Tipo (MIME)", "Tamaño (bytes)", "Folios", "SHA-256", "Subido por", "Fecha"];
-  const filasCsv = expediente.documentos.map((d, i) =>
-    [d.ordenIndice, d.nombre, d.mimeType, d.tamanoBytes, `${folios[i]!.desde}-${folios[i]!.hasta}`, d.hashSha256 ?? "", d.subidoPor.nombre, d.createdAt.toISOString()]
-      .map(celda)
-      .join(";")
-  );
+  const totalFoliosElectronicos = folioAcumulado;
+  // Los documentos físicos continúan la foliación del índice después de los electrónicos.
+  const foliosFisicos = expediente.fisicos.map((f) => {
+    const desde = folioAcumulado + 1;
+    folioAcumulado += f.numeroFolios;
+    return { desde, hasta: folioAcumulado };
+  });
+  const ubicacionDe = (f: (typeof expediente.fisicos)[number]) =>
+    textoUbicacion(f.ubicacion?.ruta ?? expediente.ubicacion?.ruta, f.ubicacionDetalle ?? (f.ubicacion ? null : expediente.ubicacionDetalle));
+  const encabezados = ["Orden", "Nombre", "Tipo (MIME)", "Tamaño (bytes)", "Folios", "SHA-256", "Subido por", "Fecha", "Soporte", "Localización física"];
+  const filasCsv = [
+    ...expediente.documentos.map((d, i) =>
+      [d.ordenIndice, d.nombre, d.mimeType, d.tamanoBytes, `${folios[i]!.desde}-${folios[i]!.hasta}`, d.hashSha256 ?? "", d.subidoPor.nombre, d.createdAt.toISOString(), "Electrónico", ""]
+        .map(celda)
+        .join(";")
+    ),
+    ...expediente.fisicos.map((f, i) =>
+      [`F${f.orden}`, f.titulo, "", "", `${foliosFisicos[i]!.desde}-${foliosFisicos[i]!.hasta}`, "", "", f.createdAt.toISOString(), ETIQUETA_SOPORTE[f.soporte], ubicacionDe(f)].map(celda).join(";")
+    ),
+  ];
 
   const { ip, userAgent } = datosPeticion(req.headers);
   const formato = req.nextUrl.searchParams.get("formato") === "xml" ? "xml" : "csv";
@@ -62,7 +79,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     usuarioId: session.userId,
     ip,
     userAgent,
-    detalle: `Exportó el índice electrónico de ${expediente.numero} a ${formato.toUpperCase()} (${expediente.documentos.length} documento(s))`,
+    detalle: `Exportó el índice electrónico de ${expediente.numero} a ${formato.toUpperCase()} (${expediente.documentos.length} documento(s) electrónico(s) y ${expediente.fisicos.length} físico(s))`,
   }).catch((err) => { console.error("No se pudo registrar en la bitácora la exportación del índice:", err); });
 
   const clasificacion = expediente.serie ? `${expediente.serie.codigo} — ${expediente.serie.nombre}` : "Sin clasificar";
@@ -82,6 +99,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       )
       .join("\n");
 
+    const fisicosXml = expediente.fisicos
+      .map(
+        (f, i) => `    <documentoFisico orden="F${f.orden}">
+      <titulo>${escaparXml(f.titulo)}</titulo>
+      <soporte>${escaparXml(ETIQUETA_SOPORTE[f.soporte])}</soporte>
+      <folios desde="${foliosFisicos[i]!.desde}" hasta="${foliosFisicos[i]!.hasta}"/>
+      <localizacion>${escaparXml(ubicacionDe(f))}</localizacion>
+    </documentoFisico>`
+      )
+      .join("\n");
+
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <indiceElectronico numero="${escaparXml(expediente.numero)}">
   <expediente>
@@ -91,11 +119,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     <estado>${escaparXml(expediente.estado)}</estado>
     <nivelAcceso>${escaparXml(expediente.nivelAcceso)}</nivelAcceso>
     ${expediente.indiceHash ? `<indiceHashFirmadoSha256>${escaparXml(expediente.indiceHash)}</indiceHashFirmadoSha256>` : "<indiceHashFirmadoSha256/>"}
+    <ubicacionFisica>${escaparXml(textoUbicacion(expediente.ubicacion?.ruta, expediente.ubicacionDetalle))}</ubicacionFisica>
     <hashVerificacionSha256 exportadoEn="${new Date().toISOString()}">${hashVerificacion}</hashVerificacionSha256>
   </expediente>
-  <documentos total="${expediente.documentos.length}" totalFolios="${folioAcumulado}">
+  <documentos total="${expediente.documentos.length}" totalFolios="${totalFoliosElectronicos}">
 ${documentosXml}
   </documentos>
+  <documentosFisicos total="${expediente.fisicos.length}" totalFolios="${folioAcumulado - totalFoliosElectronicos}">
+${fisicosXml}
+  </documentosFisicos>
 </indiceElectronico>
 `;
     return new NextResponse(xml, {
@@ -112,6 +144,7 @@ ${documentosXml}
     `"Clasificación (TRD)";${celda(clasificacion)}`,
     `"Estado";${celda(expediente.estado)}`,
     `"Nivel de acceso";${celda(expediente.nivelAcceso)}`,
+    expediente.ubicacion || expediente.ubicacionDetalle ? `"Ubicación física";${celda(textoUbicacion(expediente.ubicacion?.ruta, expediente.ubicacionDetalle))}` : "",
     expediente.indiceHash ? `"Índice firmado al cerrar (SHA-256)";${celda(expediente.indiceHash)}` : "",
     `"Hash de verificación al exportar (SHA-256)";${celda(hashVerificacion)}`,
     "",

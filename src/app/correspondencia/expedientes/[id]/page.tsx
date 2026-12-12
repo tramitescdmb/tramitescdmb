@@ -2,11 +2,12 @@ import Link from "next/link";
 import { RegistrarReciente } from "@/components/RegistrarReciente";
 import { whereAccesoSgdea } from "@/lib/sgdea-usuarios";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, FileText, Download, ShieldCheck, Building2, FolderOpen, Lock, Pencil, Handshake, Undo2, Printer, RotateCcw, Mail, Settings2, History, Upload, FolderTree, Workflow } from "lucide-react";
+import { ArrowLeft, FileText, Download, ShieldCheck, Building2, FolderOpen, Lock, Pencil, Handshake, Undo2, Printer, RotateCcw, Mail, Settings2, History, Upload, FolderTree, Workflow, Archive } from "lucide-react";
 import { FlujoTrabajoPanel } from "@/components/FlujoTrabajoPanel";
 import { puedeOperarFlujos, usuarioFlujo } from "@/lib/flujos";
 import { ReclasificarTrdForm } from "@/components/trd/ReclasificarTrdForm";
 import { PestanasDetalle } from "@/components/sgdea/PestanasDetalle";
+import { PanelFisicos } from "@/components/sgdea/PanelFisicos";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarExpedienteDeDependencia, puedeCerrarExpediente, puedeAdministrarArchivo, puedeVerNivelAccesoExpediente, puedeAccederTramite } from "@/lib/permisos";
@@ -46,7 +47,7 @@ export default async function ExpedienteDetallePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string; bp?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; bp?: string; pestana?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -63,6 +64,11 @@ export default async function ExpedienteDetallePage({
       subserie: { select: { codigo: true, nombre: true, tiposDocumentales: { select: { id: true, nombre: true }, orderBy: { nombre: "asc" } } } },
       creadoPor: { select: { nombre: true } },
       cerradoPor: { select: { nombre: true } },
+      ubicacion: { select: { id: true, ruta: true } },
+      fisicos: {
+        orderBy: { orden: "asc" },
+        include: { ubicacion: { select: { id: true, ruta: true } }, digitalizado: { select: { nombre: true, ordenIndice: true } } },
+      },
       documentos: {
         orderBy: { ordenIndice: "asc" },
         include: {
@@ -161,14 +167,16 @@ export default async function ExpedienteDetallePage({
   }
   const totalFolios = folioAcumulado;
 
-  const hashRecalculado = expediente.estado === "CERRADO" ? calcularHashIndice(expediente.documentos) : null;
+  const hashRecalculado = expediente.estado === "CERRADO" ? calcularHashIndice(expediente.documentos, expediente.fisicos) : null;
   const indiceIntegro = hashRecalculado !== null && hashRecalculado === expediente.indiceHash;
 
   const abierto = expediente.estado === "ABIERTO";
   const usuarioFlujoActual = await usuarioFlujo(session.userId, permisos);
   const puedeSubir = abierto && puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId);
   const puedeEditar = abierto && puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId);
-  const puedeCerrarEste = abierto && puedeCerrarExpediente(permisos) && documentosActivos.length > 0;
+  const fisicosActivos = expediente.fisicos.filter((f) => !f.retiradoEn);
+  const puedeCerrarEste = abierto && puedeCerrarExpediente(permisos) && documentosActivos.length + fisicosActivos.length > 0;
+  const esHibrido = fisicosActivos.length > 0 || Boolean(expediente.ubicacionId);
   const puedeReabrirEste = !abierto && puedeCerrarExpediente(permisos);
   const puedePrestar = puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId);
 
@@ -228,6 +236,11 @@ export default async function ExpedienteDetallePage({
           {expediente.comunicaciones.length > 0 && ` · ${expediente.comunicaciones.length} comunicación${expediente.comunicaciones.length === 1 ? "" : "es"}`}
           {expediente.documentos.length > 0 && ` · ${totalFolios} folio${totalFolios === 1 ? "" : "s"}`}
         </p>
+        {esHibrido && (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800">
+            <Archive className="h-3 w-3" aria-hidden /> Expediente híbrido{expediente.ubicacion ? ` · ${expediente.ubicacion.ruta}` : ""}
+          </p>
+        )}
         {expediente.nivelAcceso !== "PUBLICA" && (
           <span className={`mt-2 inline-flex items-center gap-1 rounded-sm px-2.5 py-0.5 text-xs font-medium ${CLASE_NIVEL_ACCESO[expediente.nivelAcceso]}`}>
             {ETIQUETA_NIVEL_ACCESO[expediente.nivelAcceso]}
@@ -299,7 +312,7 @@ export default async function ExpedienteDetallePage({
       </div>
 
       <PestanasDetalle
-        inicial={sp.bp ? "historial" : undefined}
+        inicial={sp.bp ? "historial" : sp.pestana === "fisicos" ? "fisicos" : undefined}
         grupos={[
           {
             id: "documentos",
@@ -578,6 +591,23 @@ export default async function ExpedienteDetallePage({
             </section>
 
               </>
+            ),
+          },
+          {
+            id: "fisicos",
+            label: "Documentos físicos",
+            icono: <Archive className="h-4 w-4" aria-hidden />,
+            contador: fisicosActivos.length,
+            oculta: !esHibrido && !puedeEditar,
+            contenido: (
+              <PanelFisicos
+                expedienteId={expediente.id}
+                puedeEditar={puedeEditar}
+                ubicacion={expediente.ubicacion}
+                ubicacionDetalle={expediente.ubicacionDetalle}
+                fisicos={expediente.fisicos}
+                electronicos={documentosActivos.map((d) => ({ id: d.id, nombre: d.nombre, ordenIndice: d.ordenIndice }))}
+              />
             ),
           },
           {
