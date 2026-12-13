@@ -57,6 +57,8 @@ export function CargarZipOferente({
   );
 
   const nombreCasilla = new Map(casillas.map((c) => [c.clave, c.nombre]));
+  // En la lista para elegir, por el código del nombre del archivo (01, 02, 03, 03A… 19), como en las instrucciones.
+  const casillasPorCodigo = [...casillas].sort((a, b) => (archivoDeRanura(a.clave) ?? "99").localeCompare(archivoDeRanura(b.clave) ?? "99"));
   const cedulaZip = zip ? cedulaDelZip(zip) : null;
   const cedulaOferente = soloDigitos(oferenteDocumento);
   const otraCedula = Boolean(cedulaZip && cedulaOferente && cedulaZip !== cedulaOferente);
@@ -211,7 +213,7 @@ export function CargarZipOferente({
                     className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs sm:w-72"
                   >
                     <option value="">— Elija la casilla —</option>
-                    {casillas.map((c) => (
+                    {casillasPorCodigo.map((c) => (
                       <option key={c.clave} value={c.clave}>
                         {(archivoDeRanura(c.clave) ?? "").replace(/_.*$/, "")} · {c.nombre}
                       </option>

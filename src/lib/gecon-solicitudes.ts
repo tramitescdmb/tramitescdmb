@@ -381,7 +381,7 @@ export async function registrarDocumentoSolicitud(
     }
   }
   if (ranura.clave === "rt") await tomarPlazoDelRt(datos.expedienteId, datos.storagePath, datos.mimeType, solicitud.plazo, usuarioId);
-  if (ranura.clave === "educacion_formal") await leerProfesionDelDiploma(datos.expedienteId, datos.storagePath, datos.mimeType, usuarioId);
+  if (ranura.clave === "educacion_formal" && datos.mimeType === "application/pdf") await leerProfesionDelDiploma(datos.expedienteId, usuarioId);
   await organizarTrasRegistro({ tipo: "contrato", id: datos.expedienteId }).catch((e) => console.error("organizarTrasRegistro (solicitud) falló:", e));
   return documento.id;
 }
@@ -408,10 +408,25 @@ async function tomarPlazoDelRt(expedienteId: string, storagePath: string, mimeTy
  * La profesión del oferente sale del PDF de educación formal (decisión del usuario, 13-dic-2026): GECON la propone y la
  * Unidad Gestora la confirma en los datos de la solicitud. Sin OCR: un diploma escaneado no trae texto y se escribe a mano.
  */
-async function leerProfesionDelDiploma(expedienteId: string, storagePath: string, mimeType: string, usuarioId: string) {
-  if (mimeType !== "application/pdf") return;
+/**
+ * Lee los títulos de TODOS los PDF de educación formal de la solicitud (el oferente puede enviar un diploma por
+ * archivo: 03A_EDUCACION_FORMAL_1.pdf, _2…) y propone la profesión con todos ellos, para que un diploma de posgrado
+ * cargado después no reemplace la profesión leída del pregrado.
+ */
+async function leerProfesionDelDiploma(expedienteId: string, usuarioId: string) {
   try {
-    const titulos = titulosDelDiploma(await extraerTextoPdf(await descargarDocumento(storagePath)));
+    const docs = await db.documentoContrato.findMany({
+      where: { expedienteId, mimeType: "application/pdf" },
+      orderBy: { createdAt: "asc" },
+      select: { storagePath: true, categoria: true, requisito: { select: { codigoFormato: true, nombre: true } } },
+    });
+    const titulos: string[] = [];
+    for (const d of docs.filter((x) => ranuraDeDocumento(x)?.clave === "educacion_formal")) {
+      const texto = await descargarDocumento(d.storagePath)
+        .then((b) => extraerTextoPdf(b))
+        .catch(() => null);
+      for (const t of titulosDelDiploma(texto)) if (!titulos.includes(t)) titulos.push(t);
+    }
     const sugerida = profesionSugerida(titulos);
     if (!sugerida) {
       await registrarEventoContratacion(
@@ -426,7 +441,7 @@ async function leerProfesionDelDiploma(expedienteId: string, storagePath: string
     await registrarEventoContratacion(
       expedienteId,
       "SOLICITUD_EDITADA",
-      `Títulos leídos del PDF de educación formal: ${titulos.map((t) => `«${t}»`).join(", ")}. Profesión propuesta: «${sugerida}»; la Unidad Gestora la confirma en los datos de la solicitud.`,
+      `Títulos leídos de los PDF de educación formal: ${titulos.map((t) => `«${t}»`).join(", ")}. Profesión propuesta: «${sugerida}»; la Unidad Gestora la confirma en los datos de la solicitud.`,
       usuarioId
     );
   } catch (e) {

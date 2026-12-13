@@ -77,3 +77,12 @@ describe("GECON · lectura del ZIP del oferente", () => {
     await expect(leerZipOferente(new Blob(["no soy un zip"]), TODAS)).rejects.toThrow();
   });
 });
+
+describe("GECON · tamaño de los archivos del ZIP", () => {
+  it("muestra KB por debajo de un mega", async () => {
+    const { megas } = await import("@/lib/gecon-zip-oferente");
+    expect(megas(500)).toBe("1 KB");
+    expect(megas(850 * 1024)).toBe("850 KB");
+    expect(megas(1.4 * 1024 * 1024)).toBe("1,4 MB");
+  });
+});

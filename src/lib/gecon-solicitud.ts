@@ -104,7 +104,7 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     obligatoria: "siempre",
     delOferente: true,
     ayuda:
-      "Todos los títulos en un solo PDF, del más alto al más bajo (doctorado, maestría, especialización, profesional, tecnólogo, técnico, bachiller). Si el PDF es digital, GECON lee el título y propone la profesión del oferente.",
+      "Todos los títulos, en uno o varios PDF, del más alto al más bajo (doctorado, maestría, especialización, profesional, tecnólogo, técnico, bachiller). Si los PDF son digitales, GECON lee los títulos de todos y propone la profesión del oferente.",
   },
   {
     clave: "educacion_no_formal",
@@ -112,7 +112,7 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     responsable: "UNIDAD_GESTORA",
     obligatoria: "si-aplica",
     delOferente: true,
-    ayuda: "Si los tiene. Todos en un solo PDF.",
+    ayuda: "Si los tiene. En uno o varios PDF.",
   },
   {
     clave: "experiencia",
@@ -120,7 +120,7 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     responsable: "UNIDAD_GESTORA",
     obligatoria: "si-aplica",
     delOferente: true,
-    ayuda: "Todas en un solo PDF, de la más reciente a la más antigua. Si el perfil del RT exige experiencia, la Oficina de Contratación la verifica para la idoneidad.",
+    ayuda: "En uno o varios PDF, de la más reciente a la más antigua. Si el perfil del RT exige experiencia, la Oficina de Contratación la verifica para la idoneidad.",
   },
   {
     clave: "informe",
