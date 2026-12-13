@@ -527,6 +527,15 @@ export default async function ContratacionAyudaPage() {
           texto: la profesión se escribe a mano.
         </p>
         <p>
+          Cada documento del oferente tiene un nombre de archivo fijo (01_HOJA_DE_VIDA_SIGEP.pdf, 03A_EDUCACION_FORMAL.pdf, 04_ANTECEDENTES_FISCALES.pdf…),
+          que se ve en su casilla. En «Instrucciones para el oferente» está el texto para copiar en el correo: el oferente envía un ZIP llamado
+          CC más su cédula, con un PDF por documento. Con «Cargar el ZIP del oferente», GECON abre el ZIP en el navegador, deja solo los PDF y
+          propone la casilla de cada uno por su nombre; la Unidad Gestora los ve uno a uno y, en cada uno, confirma, cambia la casilla o lo
+          descarta. Nada se carga sin su confirmación. Si el nombre no corresponde a ninguna casilla o el archivo está repetido, la elige ella; si el
+          ZIP es de otra cédula, GECON lo advierte. Los antecedentes fiscales, disciplinarios, judiciales y del RNMC, los de la tarjeta profesional
+          y la libreta militar tienen casilla propia y quedan en el requisito de verificación de la Oficina de Contratación.
+        </p>
+        <p>
           El RT y el A-BS-FO86 los firma el jefe de la dependencia que aprueba (la propia o la indicada en «Dependencias que aprueban»). Talento
           Humano carga y firma su certificación y Banco de Proyectos la suya si es proyecto de inversión; cada uno carga sin esperar a los demás.
           En las casillas con firma cuenta la última versión. «Radicar a Contratación» se habilita cuando no falta nada; para radicar se exigen
