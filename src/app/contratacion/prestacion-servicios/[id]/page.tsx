@@ -199,6 +199,15 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
               </dd>
             </div>
           )}
+          {vista === "COMPLETA" && (
+            <div>
+              <dt className="text-xs text-stone-500">Profesión del oferente</dt>
+              <dd className="text-stone-800">
+                {solicitud.oferenteProfesion ??
+                  (solicitud.oferenteProfesionLeida ? `Por confirmar: GECON leyó «${solicitud.oferenteProfesionLeida}» en el diploma` : "Por confirmar")}
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-xs text-stone-500">Proyecto de inversión</dt>
             <dd className="text-stone-800">{solicitud.aplicaBancoProyectos ? "Sí: requiere certificación del Banco de Proyectos" : "No"}</dd>
@@ -228,7 +237,9 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
                   oferenteNombre: solicitud.oferenteNombre ?? "",
                   oferenteDocumento: solicitud.oferenteDocumento ?? "",
                   oferenteCorreo: solicitud.oferenteCorreo ?? "",
+                  oferenteProfesion: solicitud.oferenteProfesion ?? "",
                 }}
+                profesionLeida={solicitud.oferenteProfesionLeida}
               />
             </div>
           </details>

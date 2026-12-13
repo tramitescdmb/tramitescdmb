@@ -37,6 +37,9 @@ export type Ranura = {
   requisitoCatalogo?: { codigoFormato?: string; nombre?: string };
 };
 
+/** Nombre del requisito del catálogo (A-BS-FO80 n.º 15) al que sigue asociada la casilla de la hoja de vida. */
+export const NOMBRE_REQUISITO_HOJA_DE_VIDA = "Hoja de vida con soportes de estudios y experiencia";
+
 export const RANURAS_SOLICITUD: readonly Ranura[] = [
   {
     clave: "rt",
@@ -83,7 +86,42 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     requisitoCatalogo: { nombre: "Hoja de vida SIGEP" },
   },
   { clave: "bienes", nombre: "Declaración de bienes, rentas y conflictos de interés (Ley 2013 de 2019)", responsable: "UNIDAD_GESTORA", obligatoria: "siempre", delOferente: true },
-  { clave: "soportes", nombre: "Hoja de vida con soportes de estudios y experiencia", responsable: "UNIDAD_GESTORA", obligatoria: "siempre", delOferente: true },
+  // A-BS-FO80 n.º 15, dividido en cuatro casillas (decisión del usuario, 13-dic-2026): la hoja de vida y, aparte, la
+  // educación formal, la no formal y la experiencia. La hoja de vida sigue asociada al requisito que ya existía.
+  {
+    clave: "soportes",
+    nombre: "Hoja de vida personal, actualizada, firmada y con foto",
+    responsable: "UNIDAD_GESTORA",
+    obligatoria: "siempre",
+    delOferente: true,
+    ayuda: "Sin los soportes: los diplomas, los cursos y las certificaciones van en las tres casillas siguientes.",
+    requisitoCatalogo: { nombre: NOMBRE_REQUISITO_HOJA_DE_VIDA },
+  },
+  {
+    clave: "educacion_formal",
+    nombre: "Educación formal: diplomas o actas de grado",
+    responsable: "UNIDAD_GESTORA",
+    obligatoria: "siempre",
+    delOferente: true,
+    ayuda:
+      "Todos los títulos en un solo PDF, del más alto al más bajo (doctorado, maestría, especialización, profesional, tecnólogo, técnico, bachiller). Si el PDF es digital, GECON lee el título y propone la profesión del oferente.",
+  },
+  {
+    clave: "educacion_no_formal",
+    nombre: "Educación no formal: cursos, diplomados y seminarios",
+    responsable: "UNIDAD_GESTORA",
+    obligatoria: "si-aplica",
+    delOferente: true,
+    ayuda: "Si los tiene. Todos en un solo PDF.",
+  },
+  {
+    clave: "experiencia",
+    nombre: "Experiencia: certificaciones laborales y docentes",
+    responsable: "UNIDAD_GESTORA",
+    obligatoria: "si-aplica",
+    delOferente: true,
+    ayuda: "Todas en un solo PDF, de la más reciente a la más antigua. Si el perfil del RT exige experiencia, la Oficina de Contratación la verifica para la idoneidad.",
+  },
   {
     clave: "informe",
     nombre: "Informe final o acta de liquidación del último contrato con la CDMB",
@@ -148,7 +186,8 @@ export function ranuraDeDocumento(doc: { categoria: string | null; requisito: { 
     });
     if (porRequisito) return porRequisito;
   }
-  return RANURAS_SOLICITUD.find((r) => r.nombre === doc.categoria);
+  // También por el nombre de su requisito: los cargados antes de renombrar una casilla (la hoja de vida, 13-dic-2026).
+  return RANURAS_SOLICITUD.find((r) => r.nombre === doc.categoria || requisitoCatalogoDe(r).nombre === doc.categoria);
 }
 
 export type DocumentoDeRanura = {
@@ -355,11 +394,18 @@ export function correoOferenteValido(correo: string | null | undefined): boolean
 }
 
 /** Datos de la solicitud que hacen falta para radicar: el oferente (para su cuenta de dominio) y el plazo del RT. */
-export function faltantesDeDatos(s: { oferenteNombre: string | null; oferenteDocumento: string | null; oferenteCorreo: string | null; plazo: string | null }): string[] {
+export function faltantesDeDatos(s: {
+  oferenteNombre: string | null;
+  oferenteDocumento: string | null;
+  oferenteCorreo: string | null;
+  oferenteProfesion: string | null;
+  plazo: string | null;
+}): string[] {
   const faltan: string[] = [];
   if (!s.oferenteNombre?.trim()) faltan.push("Falta el nombre completo del oferente.");
   if (!s.oferenteDocumento?.trim()) faltan.push("Falta el documento del oferente.");
   if (!correoOferenteValido(s.oferenteCorreo)) faltan.push("Falta el correo personal del oferente.");
+  if (!s.oferenteProfesion?.trim()) faltan.push("Falta confirmar la profesión del oferente (según su título).");
   if (!s.plazo?.trim()) faltan.push("Falta el plazo estimado del RT.");
   else if (!leerPlazo(s.plazo)) faltan.push(`No se entiende el plazo «${s.plazo.trim()}»: escríbalo como «6 meses», «180 días» o «hasta el 31 de diciembre de 2026».`);
   return faltan;
@@ -374,4 +420,48 @@ export function plazoDelRt(texto: string | null | undefined): string | null {
   const m = t.match(/CONDICIONES DEL CONTRATO\s*Plazo\s*:?\s*(.*?)\s*\bValor\b/i);
   const plazo = m?.[1]?.replace(/_{2,}/g, "").trim() ?? "";
   return plazo.length >= 2 && plazo.length <= 200 ? plazo : null;
+}
+
+// ───────────────────────── Profesión leída del diploma ─────────────────────────
+// Decisión del usuario (13-dic-2026): GECON lee el título del PDF de educación formal y propone la profesión; la Unidad
+// Gestora la confirma o la corrige. Solo con PDF digital: sin OCR (decisión del usuario), un diploma escaneado no trae
+// texto y la profesión se escribe a mano.
+
+/** Palabras con las que termina el título en el texto de un diploma o de un acta de grado. */
+const FIN_DEL_TITULO =
+  /\s+(?:en\s+testimonio|en\s+constancia|en\s+fe\s+de|dad[oa]s?\b|expedid|otorgad|confiri|confiere|seg[uú]n\b|resoluci|acta\b|registro\b|libro\b|folio\b|por\s+haber|a\s+(?!distancia\b)|quien\b|previo\b|cumplid|habiendo|a\s+los\b|el\s+d[ií]a\b|de\s+fecha|con\s+(?:el\s+|la\s+)?(?:n[uú]mero|registro|resoluci|acta)|ciudad\b|bogot|bucaramanga|medell|colombia\b|rector|secretari|decan|firma|$)/i;
+
+const PALABRAS_MINUSCULA = new Set(["de", "del", "en", "y", "e", "la", "las", "los", "el", "con", "para", "a"]);
+
+/** «INGENIERO DE SISTEMAS» → «Ingeniero de Sistemas». */
+export function formatoProfesion(texto: string): string {
+  return texto
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((p, i) => (i > 0 && PALABRAS_MINUSCULA.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1)))
+    .join(" ");
+}
+
+/** Títulos que aparecen en el texto de los diplomas o actas de grado, en el orden del PDF y sin repetir. */
+export function titulosDelDiploma(texto: string | null | undefined): string[] {
+  const t = (texto ?? "").replace(/\s+/g, " ");
+  const titulos: string[] = [];
+  for (const m of t.matchAll(/t[ií]tulo\s+(?:profesional\s+|acad[eé]mico\s+|universitario\s+)?(?:de|en|como)\s*:?\s+/gi)) {
+    const resto = t.slice(m.index! + m[0].length, m.index! + m[0].length + 160);
+    const corte = resto.search(FIN_DEL_TITULO);
+    const titulo = (corte >= 0 ? resto.slice(0, corte) : resto).replace(/[«»"“”.,;:]+/g, " ").trim();
+    const palabras = titulo.split(/\s+/).filter(Boolean);
+    if (palabras.length === 0 || palabras.length > 10 || !/^[\p{L} ]+$/u.test(titulo)) continue;
+    const limpio = formatoProfesion(titulo);
+    if (!titulos.some((x) => x.toLowerCase() === limpio.toLowerCase())) titulos.push(limpio);
+  }
+  return titulos;
+}
+
+const POSGRADO_O_BACHILLER = /^(especialista|mag[ií]ster|magister|maestr[ií]a|doctor|doctorado|bachiller)\b/i;
+
+/** La profesión que se propone: el primer título de pregrado (no posgrado ni bachiller); si no hay, el primero. */
+export function profesionSugerida(titulos: readonly string[]): string | null {
+  return titulos.find((t) => !POSGRADO_O_BACHILLER.test(t)) ?? titulos[0] ?? null;
 }
