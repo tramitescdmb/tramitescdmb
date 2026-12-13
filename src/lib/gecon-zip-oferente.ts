@@ -31,7 +31,9 @@ export type ArchivoDelZip = {
 
 export type Ignorado = { nombre: string; motivo: string };
 
+/** Tamaño legible: "850 KB", "1,4 MB". */
 export function megas(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString("es-CO")} KB`;
   return `${(bytes / (1024 * 1024)).toLocaleString("es-CO", { maximumFractionDigits: 1 })} MB`;
 }
 
