@@ -38,6 +38,8 @@ import {
   RadicarSolicitudBoton,
   RecibirSolicitud,
 } from "@/components/gecon/SolicitudContratoAcciones";
+import { CargarZipOferente, InstruccionesOferente } from "@/components/gecon/ZipOferente";
+import { archivoDeRanura } from "@/lib/gecon-archivos-oferente";
 
 const ESTADO_RANURA: Record<EstadoRanura, { texto: string; icono: typeof CheckCircle2; clase: string }> = {
   FALTA: { texto: "Falta", icono: XCircle, clase: "text-red-600" },
@@ -106,6 +108,11 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
               <span className={estado.clase}>{estado.texto}</span> · Carga: {RESPONSABLE[r.responsable]}
               {r.ayuda ? ` · ${r.ayuda}` : ""}
             </p>
+            {r.delOferente && archivoDeRanura(r.clave) && (
+              <p className="text-[11px] text-stone-400">
+                Nombre del archivo: <span className="font-mono">{archivoDeRanura(r.clave)}</span>
+              </p>
+            )}
             {propios.length > 0 && (
               <ul className="mt-1.5 space-y-1">
                 {propios.map((d, i) => (
@@ -142,6 +149,10 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
 
   const deAreas = ranuras.filter((r) => !r.delOferente);
   const delOferente = ranuras.filter((r) => r.delOferente);
+  // Casillas en las que este usuario puede repartir el ZIP del oferente (las que no piden firma en el SIC).
+  const casillasZip = gestiona
+    ? delOferente.filter((r) => !r.firma && puedeCargarEnRanura(permisos, sp, r)).map((r) => ({ clave: r.clave, nombre: r.nombre, archivos: porRanura(r.clave).length }))
+    : [];
 
   return (
     <section className="space-y-4">
@@ -255,6 +266,12 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
         <Panel>
           <TituloSeccion variante="seccion">Documentos del oferente (A-BS-FO80)</TituloSeccion>
           <p className="mt-1 text-xs text-stone-500">Los carga la Unidad Gestora. La Oficina de Contratación los valida después de recibir la solicitud.</p>
+          {casillasZip.length > 0 && (
+            <div className="mt-3 space-y-3 rounded-lg border border-cdmb-100 bg-cdmb-50 p-3">
+              <InstruccionesOferente />
+              <CargarZipOferente expedienteId={id} casillas={casillasZip} oferenteDocumento={solicitud.oferenteDocumento} />
+            </div>
+          )}
           <ul className="mt-2">{delOferente.map(fila)}</ul>
         </Panel>
       )}
