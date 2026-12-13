@@ -520,13 +520,17 @@ export default async function ContratacionAyudaPage() {
           : la modalidad, la causal CD-CPS y el tipo PS vienen fijos, y la dependencia sale de su ficha. Con «Buscar», el documento del oferente
           trae su nombre y su correo desde GECON o SECOP II, sin reemplazar un correo ya escrito. Carga el RT (A-BS-FO85), el A-BS-FO86 y los
           documentos del oferente del A-BS-FO80, entre ellos la certificación de la cuenta bancaria. Al cargar el RT en PDF, GECON lee el plazo de
-          «Condiciones del contrato»; si no lo entiende, se escribe a mano.
+          «Condiciones del contrato»; si no lo entiende, se escribe a mano. La hoja de vida va en cuatro casillas: la hoja de vida firmada y con
+          foto, la educación formal (todos los diplomas o actas de grado, del título más alto al más bajo), la educación no formal y la
+          experiencia. Al cargar la educación formal en PDF digital, GECON lee los títulos y propone la profesión del oferente; la Unidad Gestora
+          la confirma o la corrige en los datos de la solicitud, y al aceptarla queda en la ficha del contratista. Un diploma escaneado no trae
+          texto: la profesión se escribe a mano.
         </p>
         <p>
           El RT y el A-BS-FO86 los firma el jefe de la dependencia que aprueba (la propia o la indicada en «Dependencias que aprueban»). Talento
           Humano carga y firma su certificación y Banco de Proyectos la suya si es proyecto de inversión; cada uno carga sin esperar a los demás.
           En las casillas con firma cuenta la última versión. «Radicar a Contratación» se habilita cuando no falta nada; para radicar se exigen
-          nombre, documento, correo personal del oferente y un plazo legible.
+          nombre, documento, correo personal y profesión del oferente, y un plazo legible.
         </p>
         <p>
           El <strong>Servidor designado</strong> acepta la solicitud (el expediente recibe su número, su código CD-CPS y el profesional líder) o

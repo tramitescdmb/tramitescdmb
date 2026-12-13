@@ -34,6 +34,8 @@ import {
   faltantesDeDatos,
   leerPlazo,
   plazoDelRt,
+  profesionSugerida,
+  titulosDelDiploma,
   esServidorDesignado,
   esTalentoHumano,
   faltantesParaRadicar,
@@ -64,6 +66,8 @@ export type DatosSolicitud = {
   oferenteNombre: string | null;
   oferenteDocumento: string | null;
   oferenteCorreo: string | null;
+  /** Profesión según el título: la confirma la Unidad Gestora (GECON la propone al leer el PDF de educación formal). */
+  oferenteProfesion: string | null;
 };
 
 function texto(valor: unknown, largo: number): string | null {
@@ -95,6 +99,7 @@ export function leerDatosSolicitud(body: Record<string, unknown>): DatosSolicitu
     oferenteNombre: texto(body.oferenteNombre, LARGO_MAXIMO_CORTO),
     oferenteDocumento,
     oferenteCorreo,
+    oferenteProfesion: texto(body.oferenteProfesion, 120),
   };
 }
 
@@ -107,6 +112,8 @@ const SELECT_SOLICITUD = {
   oferenteNombre: true,
   oferenteDocumento: true,
   oferenteCorreo: true,
+  oferenteProfesion: true,
+  oferenteProfesionLeida: true,
   creadaPorId: true,
   createdAt: true,
   radicadaEn: true,
@@ -248,6 +255,7 @@ export async function crearSolicitudContrato(datos: DatosSolicitud, permisos: Pe
           oferenteNombre: datos.oferenteNombre,
           oferenteDocumento: datos.oferenteDocumento,
           oferenteCorreo: datos.oferenteCorreo,
+          oferenteProfesion: datos.oferenteProfesion,
           creadaPorId: usuarioId,
         },
       },
@@ -277,6 +285,7 @@ export async function editarDatosSolicitud(expedienteId: string, datos: DatosSol
         oferenteNombre: datos.oferenteNombre,
         oferenteDocumento: datos.oferenteDocumento,
         oferenteCorreo: datos.oferenteCorreo,
+        oferenteProfesion: datos.oferenteProfesion,
       },
     }),
   ]);
@@ -372,6 +381,7 @@ export async function registrarDocumentoSolicitud(
     }
   }
   if (ranura.clave === "rt") await tomarPlazoDelRt(datos.expedienteId, datos.storagePath, datos.mimeType, solicitud.plazo, usuarioId);
+  if (ranura.clave === "educacion_formal") await leerProfesionDelDiploma(datos.expedienteId, datos.storagePath, datos.mimeType, usuarioId);
   await organizarTrasRegistro({ tipo: "contrato", id: datos.expedienteId }).catch((e) => console.error("organizarTrasRegistro (solicitud) falló:", e));
   return documento.id;
 }
@@ -391,6 +401,36 @@ async function tomarPlazoDelRt(expedienteId: string, storagePath: string, mimeTy
     );
   } catch (e) {
     console.error("No se pudo leer el plazo del RT:", e);
+  }
+}
+
+/**
+ * La profesión del oferente sale del PDF de educación formal (decisión del usuario, 13-dic-2026): GECON la propone y la
+ * Unidad Gestora la confirma en los datos de la solicitud. Sin OCR: un diploma escaneado no trae texto y se escribe a mano.
+ */
+async function leerProfesionDelDiploma(expedienteId: string, storagePath: string, mimeType: string, usuarioId: string) {
+  if (mimeType !== "application/pdf") return;
+  try {
+    const titulos = titulosDelDiploma(await extraerTextoPdf(await descargarDocumento(storagePath)));
+    const sugerida = profesionSugerida(titulos);
+    if (!sugerida) {
+      await registrarEventoContratacion(
+        expedienteId,
+        "SOLICITUD_EDITADA",
+        "GECON no encontró el título en el PDF de educación formal (si es escaneado no trae texto): escriba la profesión del oferente en los datos de la solicitud.",
+        usuarioId
+      );
+      return;
+    }
+    await db.solicitudContrato.update({ where: { expedienteId }, data: { oferenteProfesionLeida: sugerida } });
+    await registrarEventoContratacion(
+      expedienteId,
+      "SOLICITUD_EDITADA",
+      `Títulos leídos del PDF de educación formal: ${titulos.map((t) => `«${t}»`).join(", ")}. Profesión propuesta: «${sugerida}»; la Unidad Gestora la confirma en los datos de la solicitud.`,
+      usuarioId
+    );
+  } catch (e) {
+    console.error("No se pudo leer la profesión del diploma:", e);
   }
 }
 
@@ -460,7 +500,8 @@ async function vincularOferente(
   expedienteId: string,
   nombre: string | null,
   documento: string | null,
-  correo: string | null = null
+  correo: string | null = null,
+  profesion: string | null = null
 ): Promise<string | null> {
   const doc = documentoOferente(documento);
   const nombreLimpio = nombre?.trim() ?? "";
@@ -471,12 +512,21 @@ async function vincularOferente(
     where: { identificacion: { in: [...new Set([doc, (documento ?? "").trim()])] } },
     select: { id: true, nombreORazonSocial: true, identificacion: true },
   });
+  const profesionLimpia = profesion?.trim() || null;
   const contratista =
     existente ??
     (await tx.contratista.create({
-      data: { identificacion: doc, nombreORazonSocial: nombreLimpio, tipoPersona: /^\d{9}-\d$/.test(doc) ? "JURIDICA" : "NATURAL", contactoEmail: correo },
+      data: {
+        identificacion: doc,
+        nombreORazonSocial: nombreLimpio,
+        tipoPersona: /^\d{9}-\d$/.test(doc) ? "JURIDICA" : "NATURAL",
+        contactoEmail: correo,
+        profesion: profesionLimpia,
+      },
       select: { id: true, nombreORazonSocial: true, identificacion: true },
     }));
+  // La profesión confirmada en la solicitud queda en el contratista (la más reciente reemplaza a la anterior).
+  if (existente && profesionLimpia) await tx.contratista.update({ where: { id: existente.id }, data: { profesion: profesionLimpia } });
   await tx.expedienteContractual.update({ where: { id: expedienteId }, data: { contratistaId: contratista.id } });
   return `${contratista.nombreORazonSocial} (${contratista.identificacion})${existente ? "" : ", registrado con los datos de la solicitud"}`;
 }
@@ -519,7 +569,7 @@ export async function aceptarSolicitud(expedienteId: string, profesionalLiderId:
         },
       },
     });
-    const contratista = await vincularOferente(tx, expedienteId, s.oferenteNombre, s.oferenteDocumento, s.oferenteCorreo);
+    const contratista = await vincularOferente(tx, expedienteId, s.oferenteNombre, s.oferenteDocumento, s.oferenteCorreo, s.oferenteProfesion);
     await tx.eventoContratacion.create({
       data: {
         expedienteId,
