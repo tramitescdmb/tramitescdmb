@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       "Actualización pendiente de despliegue manual",
       `<p>El ${escaparHtml(cuando)} llegó una actualización de la plataforma${commit ? ` (versión <code>${escaparHtml(commit.slice(0, 8))}</code>)` : ""} que modifica la estructura de la base de datos. Por seguridad, ese tipo de cambio no se instala de forma automática.</p>` +
         `<p>La plataforma sigue funcionando con la versión anterior. Las actualizaciones que lleguen después tampoco se instalan hasta que se haga el despliegue manual.</p>` +
-        `<p>Para instalarla, en el servidor y como administrador del sistema:</p><p><code>systemd-run --unit=despliegue-sic-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")} /opt/tramites/bin/desplegar.sh ${escaparHtml(rama)}</code></p>` +
+        `<p>Para instalarla, en el servidor y como administrador del sistema:</p><p><code>systemd-run --unit=despliegue-sic-${new Date().toISOString().slice(0, 16).replace(/\D/g, "")} /opt/tramites/bin/desplegar.sh ${escaparHtml(rama)}</code></p>` +
         `<p style="color:#555">Este aviso se envía una sola vez hasta que se haga el despliegue manual.</p>`
     );
     const r = await enviarCorreo({ para: destino, asunto: `${nombre} — actualización pendiente de despliegue manual`, html });
