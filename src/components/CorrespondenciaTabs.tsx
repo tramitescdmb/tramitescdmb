@@ -17,7 +17,7 @@ type Permitido = {
 
 const NO_BANDEJA = [
   "nueva", "admin", "panel", "plantillas", "disposicion", "expedientes", "reportes",
-  "bitacora", "copias-seguridad", "almacenamiento", "reconocimiento-texto", "indicadores-servicio", "captura-correo", "cuentas-correo", "ubicaciones", "archivo-fisico", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
+  "bitacora", "copias-seguridad", "almacenamiento", "reconocimiento-texto", "indicadores-servicio", "captura-correo", "digitalizacion", "cuentas-correo", "ubicaciones", "archivo-fisico", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
   "usuarios", "auditoria", "seguridad",
 ];
 const esRutaBandeja = (p: string) =>
@@ -56,6 +56,7 @@ export function CorrespondenciaTabs({
                   { href: "/correspondencia/nueva", label: "Radicación de entrada" },
                   { href: "/correspondencia/nueva/enviada", label: "Radicación de salida" },
                   { href: "/correspondencia/captura-correo", label: "Radicación por correo" },
+                  { href: "/correspondencia/digitalizacion", label: "Bandeja de digitalización", prefijo: true },
                 ]
               : []),
             { href: "/correspondencia?pqrsd=si", label: "PQRSD recibidas", separador: permitido.radicar },

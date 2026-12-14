@@ -43,5 +43,7 @@ No necesita temporizador propio (lo lanza `tramites-captura-correo` cada 10 minu
 Solo requiere el motor en la VM (como root). Ver `docs/OCR.md`.
 
 ```bash
-apt-get install -y tesseract-ocr tesseract-ocr-spa poppler-utils
+apt-get install -y tesseract-ocr tesseract-ocr-spa poppler-utils zbar-tools
 ```
+
+`zbar-tools` lee los códigos de barras y QR de lo que llega de los escáneres de red (ver `docs/DIGITALIZACION.md`).

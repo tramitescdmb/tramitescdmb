@@ -37,6 +37,13 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     horario: "Cada 15 minutos",
   },
   {
+    clave: "digitalizacion",
+    nombre: "Digitalización desde escáneres",
+    descripcion:
+      "Revisa las carpetas donde los escáneres de red dejan lo escaneado, guarda cada documento, lee el rótulo del radicado o la hoja de digitalización y lo asigna; lo demás queda en la bandeja de digitalización. Se gestiona en SGDEA → Ventanilla única → Bandeja de digitalización.",
+    horario: "Cada 10 minutos",
+  },
+  {
     clave: "ocr",
     nombre: "Reconocimiento de texto (OCR)",
     descripcion:

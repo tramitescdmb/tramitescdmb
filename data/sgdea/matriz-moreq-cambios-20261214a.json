@@ -1,8 +1,14 @@
 [
  {
+  "numero": "3.12",
+  "desde": "PENDIENTE",
+  "estado": "PARCIAL",
+  "nota": "Los escáneres de red depositan lo digitalizado en carpetas de entrada configurables desde la administración. El sistema las revisa de forma periódica, guarda cada archivo con su huella SHA-256, lo asigna al radicado o expediente cuando trae rótulo u hoja de digitalización y deja el resto en una bandeja de digitalización para asignarlo o descartarlo, con trazabilidad en la auditoría. No hay priorización ni reparto de la cola entre varios operadores."
+ },
+ {
   "numero": "3.13",
   "desde": "PARCIAL",
   "estado": "PARCIAL",
-  "nota": "Se genera código de barras Code 128 y QR del radicado y se estampan sobre el PDF adjunto. Los documentos digitalizados (PDF escaneados e imágenes) pasan por reconocimiento óptico de caracteres (OCR) en el propio servidor y su texto queda disponible para la búsqueda por contenido, sin modificar el archivo original; el proceso se gestiona y se supervisa desde la administración. No hay integración directa con equipos de escaneo ni reconocimiento ICR u OMR."
+  "nota": "Se genera código de barras Code 128 y QR del radicado y se estampan sobre el PDF adjunto. La captura desde escáneres de red de cualquier fabricante se hace por carpetas de entrada: el sistema lee el código de barras o el QR del rótulo, o de la hoja de digitalización que separa varios documentos de un mismo escaneo, y los asigna al radicado o expediente. Los documentos digitalizados pasan por reconocimiento óptico de caracteres (OCR) en el propio servidor y su texto queda disponible para la búsqueda por contenido, sin modificar el archivo original. No hay controladores de escáner en el navegador ni reconocimiento ICR u OMR."
  }
 ]
