@@ -1772,10 +1772,10 @@ export const GUIAS: Guia[] = [
     id: "admin-calendario",
     modulo: "ADMIN",
     titulo: "Calendario laboral y días hábiles",
-    preguntas: ["registrar un festivo", "días no laborados", "cómo se cuentan los días hábiles", "horario laboral"],
-    claves: ["calendario", "festivo", "habiles", "jornada", "horario", "no laborado"],
+    preguntas: ["registrar un festivo", "días no laborados", "laborar un festivo", "cómo se cuentan los días hábiles", "horario laboral"],
+    claves: ["calendario", "festivo", "habiles", "jornada", "horario", "no laborado", "dia habil"],
     respuesta:
-      "Los plazos se cuentan en días hábiles según el calendario laboral. Los festivos y días no laborados, y la jornada, se registran en Administración → «Calendario laboral».",
+      "Los plazos se cuentan en días hábiles según el calendario laboral. Los festivos de ley se descuentan solos. En Administración → «Calendario laboral» se registra la jornada y las excepciones: «Día no laborado» (un hábil que no cuenta) o «Día hábil» (un festivo o fin de semana que sí cuenta). Al registrar una excepción, los vencimientos de las PQRSD y memorandos en curso que incluyen ese día se ajustan solos. Los correos a funcionarios salen solo en días hábiles y dentro de la jornada.",
     enlaces: [{ texto: "Calendario laboral", href: "/admin/calendario-laboral" }],
   },
   {

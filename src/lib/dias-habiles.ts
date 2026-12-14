@@ -1,5 +1,8 @@
 export type CalendarioLaboral = {
+  /** Días que no cuentan aunque sean hábiles (días no laborados de la entidad). */
   diasNoLaborables?: Set<string>;
+  /** Días que cuentan aunque sean festivos o fin de semana (días hábiles por decisión de la entidad). */
+  diasHabiles?: Set<string>;
   diasSemana?: number[];
 };
 
@@ -127,6 +130,7 @@ export function esFestivo(fecha: Date): boolean {
 }
 
 export function esDiaHabil(fecha: Date, cal?: CalendarioLaboral): boolean {
+  if (cal?.diasHabiles?.has(iso(fecha))) return true;
   const laborables = cal?.diasSemana?.length ? cal.diasSemana : DIAS_SEMANA_DEFECTO;
   if (!laborables.includes(fecha.getUTCDay())) return false;
   if (esFestivo(fecha)) return false;
@@ -154,4 +158,21 @@ export function diasHabilesEntre(inicio: Date, fin: Date, cal?: CalendarioLabora
     if (esDiaHabil(cursor, cal)) contador++;
   }
   return contador;
+}
+
+/**
+ * Corre una fecha `n` días hábiles hacia adelante (n > 0) o hacia atrás (n < 0) y conserva su hora. Sirve para
+ * ajustar un término ya calculado cuando cambia el calendario (un día pasa a hábil o a no laborado).
+ */
+export function correrDiasHabiles(fecha: Date, n: number, cal?: CalendarioLaboral): Date {
+  const dia = fechaUTC(fecha.getUTCFullYear(), fecha.getUTCMonth(), fecha.getUTCDate());
+  const hora = fecha.getTime() - dia.getTime();
+  let cursor = dia;
+  let restantes = Math.abs(n);
+  const paso = n < 0 ? -1 : 1;
+  while (restantes > 0) {
+    cursor = sumarDias(cursor, paso);
+    if (esDiaHabil(cursor, cal)) restantes--;
+  }
+  return new Date(cursor.getTime() + hora);
 }
