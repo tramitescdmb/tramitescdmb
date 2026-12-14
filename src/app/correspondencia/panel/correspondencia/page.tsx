@@ -19,7 +19,7 @@ export default async function PanelCorrespondenciaVistaPage() {
 
   return (
     <section className="space-y-4">
-      <CabeceraTablero antetitulo="Mes en curso" titulo="Indicadores de correspondencia" descripcion="Radicados del mes y estado de los que siguen abiertos.">
+      <CabeceraTablero antetitulo="Mes en curso" titulo="Resumen de radicación" descripcion="Radicados del mes y estado de los que siguen abiertos.">
         <Indicador icon={Inbox} valor={co.mes.recibidas} etiqueta="Recibidas" tono="cdmb" href="/correspondencia?tipo=RECIBIDA" />
         <Indicador icon={Send} valor={co.mes.enviadas} etiqueta="Enviadas" tono="cielo" href="/correspondencia?tipo=ENVIADA" />
         <Indicador icon={MessageSquareWarning} valor={co.mes.pqrsd} etiqueta="PQRSD" tono="violeta" />
@@ -70,7 +70,7 @@ export default async function PanelCorrespondenciaVistaPage() {
                 {co.sinClasificar === 1 ? "1 comunicación" : `${co.sinClasificar} comunicaciones`} sin clasificación TRD completa.
               </span>
               <Link href="/correspondencia/admin" className="ml-2 font-medium underline hover:no-underline">
-                Revisar en Configuración
+                Revisar la TRD
               </Link>
             </div>
           )}
