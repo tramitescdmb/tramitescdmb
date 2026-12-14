@@ -38,8 +38,20 @@ trap 'rc=$?; if [ "$rc" -ne 0 ] && [ "$rc" -lt 128 ]; then echo "$DESPUES" > "$E
 CAMBIA_ESQUEMA=0
 if ! git_app diff --quiet "$ANTES" "$DESPUES" -- prisma/schema.prisma; then CAMBIA_ESQUEMA=1; fi
 if [ "$CAMBIA_ESQUEMA" = 1 ] && [ "${AUTOMATICO:-0}" = 1 ]; then
+  # No es una falla: la plataforma sigue con la versión desplegada hasta que alguien corra el despliegue a
+  # mano. Se envía UN aviso propio («despliegue manual pendiente») por cada versión desplegada (ANTES), no
+  # el correo genérico de «falló tramites-auto-desplegar.service». Solo si ese aviso no se puede enviar,
+  # se sale con error para que llegue el correo genérico (nunca queda en silencio).
   echo "$DESPUES" > "$ESTADO/.despliegue-fallido"
   echo "El cambio ${DESPUES:0:8} modifica el esquema de la base: se despliega a mano con: sudo $ESTADO/bin/desplegar.sh $RAMA"
+  if [ "$(cat "$ESTADO/.esquema-avisado" 2>/dev/null || true)" = "$ANTES" ]; then exit 0; fi
+  SECRETO=$(grep -E '^CRON_SECRET=' "$APP/.env" | tail -1 | cut -d= -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//')
+  if [ -n "$SECRETO" ] && curl -fsS -m 60 -X POST -H "Authorization: Bearer $SECRETO" \
+       "http://127.0.0.1:3000/api/sistema/aviso-falla?unidad=tramites-auto-desplegar.service&motivo=esquema&commit=$DESPUES&rama=$RAMA" >/dev/null; then
+    echo "$ANTES" > "$ESTADO/.esquema-avisado"
+    exit 0
+  fi
+  echo "No se pudo enviar el aviso de despliegue manual pendiente."
   exit 1
 fi
 

@@ -24,7 +24,10 @@ Qué cambian respecto a la versión anterior:
   instalación completa, y también al volver atrás.
 - **Cambios del esquema de la base:** el despliegue a mano los aplica con `prisma db push` (sin
   `--accept-data-loss`: si pudiera perder datos, se detiene y vuelve atrás). El automático NO despliega
-  cambios de esquema: avisa por correo y espera un despliegue manual.
+  cambios de esquema: envía UN correo «actualización pendiente de despliegue manual» (no el de «falló
+  tramites-auto-desplegar.service») con el comando, termina sin error y espera el despliegue manual. No
+  repite el aviso por cada actualización nueva que llegue mientras tanto (`/opt/tramites/.esquema-avisado`).
+  Solo si ese aviso no se puede enviar sale con error, para que llegue el correo genérico.
 - **Vuelta atrás:** deja la rama puesta (no un commit suelto), reinstala las dependencias de la versión
   anterior y anota el commit que falló en `/opt/tramites/.despliegue-fallido`: no se reintenta hasta que
   llegue uno nuevo.
