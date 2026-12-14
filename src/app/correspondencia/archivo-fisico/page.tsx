@@ -4,8 +4,8 @@ import { Archive, Box, FileCheck2, MapPinOff, Search, Warehouse } from "lucide-r
 import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarArchivo } from "@/lib/permisos";
 import { Panel, TarjetaKpi, TituloSeccion } from "@/components/sgdea/ui";
-import { AgregarLugares, BASE, enlaceLugar } from "@/components/archivo-fisico/Visuales";
-import { ETIQUETA_UBICACION, SEPARADOR_RUTA } from "@/lib/ubicaciones-archivo";
+import { AgregarLugares, BASE, EscenaSala, enlaceLugar } from "@/components/archivo-fisico/Visuales";
+import { cargarArmario } from "@/lib/archivo-fisico-datos";
 import { formatearFecha } from "@/lib/fecha";
 
 export const dynamic = "force-dynamic";
@@ -35,16 +35,7 @@ export default async function ArchivoFisicoPage({ searchParams }: { searchParams
       : Promise.resolve([]),
   ]);
 
-  const tarjetas = await Promise.all(
-    raices.map(async (r) => {
-      const dentro = `${r.ruta}${SEPARADOR_RUTA}`;
-      const [nCajas, nExp] = await Promise.all([
-        db.ubicacionArchivo.count({ where: { ruta: { startsWith: dentro }, tipo: "CAJA", activa: true, bajaEn: null } }),
-        db.expedienteDocumental.count({ where: { OR: [{ ubicacionId: r.id }, { ubicacion: { ruta: { startsWith: dentro } } }] } }),
-      ]);
-      return { r, nCajas, nExp };
-    })
-  );
+  const escenas = (await Promise.all(raices.map((r) => cargarArmario(r.id)))).filter((x): x is NonNullable<typeof x> => x !== null);
 
   return (
     <div className="space-y-5">
@@ -88,24 +79,14 @@ export default async function ArchivoFisicoPage({ searchParams }: { searchParams
 
       <section aria-labelledby="sedes-titulo">
         <h2 id="sedes-titulo" className="mb-3 text-sm font-semibold text-stone-900">Mi archivo</h2>
-        {tarjetas.length === 0 ? (
+        {escenas.length === 0 ? (
           <Panel><p className="text-sm text-stone-600">Todavía no hay nada registrado. {puedeGestionar ? "Empiece creando la primera sede o depósito y luego sus armarios, estantes y cajas." : "Quien gestiona el archivo debe crear primero la sede o el depósito."}</p></Panel>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tarjetas.map(({ r, nCajas, nExp }) => (
-              <Link key={r.id} href={enlaceLugar(r.id)} className="block rounded-xl border border-stone-200 bg-white p-4 shadow-soft transition-colors hover:border-cdmb-300 hover:bg-cdmb-50/40">
-                <p className="flex items-center gap-3 text-sm font-semibold text-stone-900">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-900"><Warehouse className="h-5 w-5" aria-hidden /></span>
-                  <span><span className="block text-[10px] font-semibold uppercase tracking-wide text-stone-500">{ETIQUETA_UBICACION[r.tipo]}</span>{r.nombre}</span>
-                </p>
-                <p className="mt-2 text-xs text-stone-600"><strong className="text-stone-900">{nCajas}</strong> caja(s) · <strong className="text-stone-900">{nExp}</strong> expediente(s)</p>
-              </Link>
-            ))}
-          </div>
+          <div className="space-y-4">{escenas.map((e) => (<EscenaSala key={e.raiz.lugar.id} raiz={e.raiz} nodos={e.nodos} />))}</div>
         )}
       </section>
 
-      {puedeGestionar && <AgregarLugares parentId={null} tipoPadre={null} volver={BASE} />}
+      {puedeGestionar && <AgregarLugares parentId={null} tipoPadre={null} volver={BASE} tiposOfrecidos={["SEDE", "DEPOSITO", "ARMARIO"]} />}
     </div>
   );
 }

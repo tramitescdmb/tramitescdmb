@@ -7,11 +7,12 @@ import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederCorr
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { Panel, TituloSeccion } from "@/components/sgdea/ui";
 import { StickerTrd } from "@/components/sgdea/CajaArchivo";
-import { AgregarLugares, API, ArmarioVisual, BASE, CajaAbierta, EstanteVisual, TarjetaLugar, enlaceLugar } from "@/components/archivo-fisico/Visuales";
+import { AgregarLugares, ArmarArmario, API, ArmarioVisual, BASE, CajaAbierta, EstanteVisual, TarjetaLugar, enlaceLugar } from "@/components/archivo-fisico/Visuales";
 import { AsignarExpedientes } from "@/components/archivo-fisico/AsignarExpedientes";
+import { Distribuidor } from "@/components/archivo-fisico/Distribuidor";
 import { RotuloCaja, codigoDeCaja } from "@/components/archivo-fisico/RotuloCaja";
-import { cargarArmario, foliosDe } from "@/lib/archivo-fisico-datos";
-import { ETIQUETA_UBICACION } from "@/lib/ubicaciones-archivo";
+import { cargarArmario, cargarDisponibles, foliosDe, zonasDe } from "@/lib/archivo-fisico-datos";
+import { ETIQUETA_UBICACION, tiposPermitidos } from "@/lib/ubicaciones-archivo";
 import { formatearFecha } from "@/lib/fecha";
 import { codigoBarrasRadicado, qrDireccion } from "@/lib/rotulo";
 
@@ -53,6 +54,15 @@ export default async function LugarPage({ params, searchParams }: { params: Prom
   const volver = enlaceLugar(id);
 
   const esUnidad = lugar.tipo === "CAJA" || lugar.tipo === "CARPETA";
+  const distribuye = puedeGestionar && (lugar.tipo === "ARMARIO" || lugar.tipo === "ESTANTE");
+  const disponibles = distribuye ? await cargarDisponibles(lugar.ruta) : null;
+  const zonas = distribuye ? zonasDe(nodo, nodos) : [];
+  const hayArmarios = (await db.ubicacionArchivo.count({ where: { tipo: "ARMARIO", activa: true, bajaEn: null } })) > 0;
+  const tiposForm = tiposPermitidos(lugar.tipo).filter((t) => {
+    if (t === "CARPETA" && lugar.tipo !== "CAJA") return false;
+    if ((lugar.tipo === "SEDE" || lugar.tipo === "DEPOSITO") && hayArmarios) return t === "DEPOSITO" || t === "ARMARIO";
+    return true;
+  });
   const h = await headers();
   const base = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? ""}`;
   const hayCajas = [...nodos.values()].some((n) => n.lugar.tipo === "CAJA" && n.lugar.id !== id);
@@ -93,8 +103,18 @@ export default async function LugarPage({ params, searchParams }: { params: Prom
             carpetas={nodo.expedientes.map((e) => ({ id: e.id, numero: e.numero, asunto: e.asunto, folios: foliosDe(e), serie: e.serie, digital: e._count.documentos > 0, origenFisico: e.origenFisico }))}
           />
         )}
-        {lugar.tipo === "ARMARIO" && <ArmarioVisual nodo={nodo} nodos={nodos} puedeGestionar={puedeGestionar} volver={volver} />}
-        {lugar.tipo === "ESTANTE" && (
+        {distribuye && disponibles && (
+          <Distribuidor
+            tituloArmario={`${ETIQUETA_UBICACION[lugar.tipo]} ${lugar.nombre}`}
+            armarioId={id}
+            zonas={zonas}
+            cajasLibres={disponibles.cajas}
+            expedientesLibres={disponibles.expedientes}
+            nuevaCajaDe={zonas.map((z) => ({ id: z.id, titulo: z.titulo }))}
+          />
+        )}
+        {!distribuye && lugar.tipo === "ARMARIO" && <ArmarioVisual nodo={nodo} nodos={nodos} puedeGestionar={puedeGestionar} volver={volver} />}
+        {!distribuye && lugar.tipo === "ESTANTE" && (
           <div className="rounded-xl border-[10px] border-amber-900 bg-amber-100 shadow-soft"><EstanteVisual nodo={nodo} nodos={nodos} puedeGestionar={puedeGestionar} volver={volver} /></div>
         )}
         {(lugar.tipo === "SEDE" || lugar.tipo === "DEPOSITO") && (
@@ -186,7 +206,7 @@ export default async function LugarPage({ params, searchParams }: { params: Prom
         </Panel>
       )}
 
-      {puedeGestionar && lugar.tipo !== "CARPETA" && <div className="print:hidden"><AgregarLugares parentId={id} tipoPadre={lugar.tipo} volver={volver} /></div>}
+      {puedeGestionar && lugar.tipo !== "CARPETA" && <div className="space-y-3 print:hidden">{lugar.tipo === "ARMARIO" && <ArmarArmario armarioId={id} volver={volver} />}<AgregarLugares parentId={id} tipoPadre={lugar.tipo} volver={volver} tiposOfrecidos={tiposForm} /></div>}
 
       {/* Rótulo para imprimir */}
       {esUnidad && (

@@ -109,13 +109,14 @@ describe("plazo del RT y datos del oferente", () => {
     expect(finEstimado(d(2026, 12, 6), { hasta: { anio: null, mes: 3, dia: 15 } })).toEqual(d(2027, 3, 15));
   });
 
-  it("para radicar exige nombre, documento, correo personal y un plazo legible", () => {
-    const completo = { oferenteNombre: "Ana Pérez", oferenteDocumento: "1098765432", oferenteCorreo: "ana@gmail.com", plazo: "6 meses" };
+  it("para radicar exige nombre, documento, correo personal, profesión y un plazo legible", () => {
+    const completo = { oferenteNombre: "Ana Pérez", oferenteDocumento: "1098765432", oferenteCorreo: "ana@gmail.com", oferenteProfesion: "Ingeniera de Sistemas", plazo: "6 meses" };
     expect(faltantesDeDatos(completo)).toEqual([]);
-    expect(faltantesDeDatos({ oferenteNombre: null, oferenteDocumento: " ", oferenteCorreo: "ana@", plazo: null })).toEqual([
+    expect(faltantesDeDatos({ oferenteNombre: null, oferenteDocumento: " ", oferenteCorreo: "ana@", oferenteProfesion: " ", plazo: null })).toEqual([
       "Falta el nombre completo del oferente.",
       "Falta el documento del oferente.",
       "Falta el correo personal del oferente.",
+      "Falta confirmar la profesión del oferente (según su título).",
       "Falta el plazo estimado del RT.",
     ]);
     expect(faltantesDeDatos({ ...completo, plazo: "lo que dure" })[0]).toMatch(/^No se entiende el plazo «lo que dure»/);

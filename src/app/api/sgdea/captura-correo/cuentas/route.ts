@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
       });
       await auditar(c.id, `Agregó la cuenta de correo gestionada ${correo}`);
       const prep = await prepararCuentaCaptura(c).catch((e) => ({ ok: false, mensaje: e instanceof Error ? e.message : "No se pudo preparar el buzón.", carpetas: [] }));
-      return salir(prep.ok ? "ok" : "error", prep.ok ? `Buzón ${correo} conectado. ${prep.mensaje} Los mensajes que se dejen allí se radican solos.` : `Buzón ${correo} agregado, pero no se pudo preparar: ${prep.mensaje}`);
+      return salir(prep.ok ? "ok" : "error", prep.ok ? `Buzón ${correo} conectado. ${prep.mensaje}` : `Buzón ${correo} registrado, pero no se pudo verificar: ${prep.mensaje}`);
     }
     const cuenta = id ? await db.cuentaCorreoCaptura.findUnique({ where: { id } }) : null;
     if (accion === "revisar-todas" || accion === "revisar") {
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     if (!cuenta) return salir("error", "La cuenta no existe.");
     if (accion === "preparar") {
       const prep = await prepararCuentaCaptura(cuenta).catch((e) => ({ ok: false, mensaje: e instanceof Error ? e.message : "No se pudo preparar el buzón.", carpetas: [] }));
-      await auditar(id, `Preparó las carpetas de radicación de ${cuenta.correo}`);
+      await auditar(id, `Verificó el buzón y las carpetas de radicación de ${cuenta.correo}`);
       return salir(prep.ok ? "ok" : "error", prep.mensaje);
     }
     if (accion === "alternar") {

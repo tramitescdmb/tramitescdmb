@@ -102,3 +102,50 @@ export async function cargarArmario(id: string, incluirBajas = false) {
   const nodos = armarNodos(lugares, expedientes as ExpedienteEnLugar[], fisicos as FisicoEnLugar[]);
   return { raiz: nodos.get(id)!, nodos };
 }
+
+export type CajaDisponible = { id: string; nombre: string; codigo: string | null; ruta: string; expedientes: number; series: { codigo: string; nombre: string }[] };
+export type ExpedienteDisponible = { id: string; numero: string; asunto: string; serie: { codigo: string; nombre: string } | null; fisico: boolean };
+
+/** Lo que se puede arrastrar al armario: cajas que están fuera de él y expedientes físicos todavía sin lugar. */
+export async function cargarDisponibles(rutaContenedor: string, limite = 60): Promise<{ cajas: CajaDisponible[]; expedientes: ExpedienteDisponible[] }> {
+  const dentro = `${rutaContenedor}${SEPARADOR_RUTA}`;
+  const [cajas, expedientes] = await Promise.all([
+    db.ubicacionArchivo.findMany({
+      where: { tipo: "CAJA", activa: true, bajaEn: null, NOT: { ruta: { startsWith: dentro } } },
+      orderBy: [{ parentId: { sort: "asc", nulls: "first" } }, { ruta: "asc" }],
+      take: limite,
+      select: { id: true, nombre: true, codigo: true, ruta: true, expedientes: { select: { serie: { select: { codigo: true, nombre: true } } } } },
+    }),
+    db.expedienteDocumental.findMany({
+      where: { ubicacionId: null, bajaFisicaEn: null, origen: "SGDEA", OR: [{ origenFisico: true }, { fisicos: { some: { retiradoEn: null } } }] },
+      orderBy: { numero: "asc" },
+      take: limite,
+      select: { id: true, numero: true, asunto: true, origenFisico: true, serie: { select: { codigo: true, nombre: true } } },
+    }),
+  ]);
+  return {
+    cajas: cajas.map((c) => {
+      const series = new Map<string, string>();
+      for (const e of c.expedientes) if (e.serie) series.set(e.serie.codigo, e.serie.nombre);
+      return { id: c.id, nombre: c.nombre, codigo: c.codigo, ruta: c.ruta, expedientes: c.expedientes.length, series: [...series].map(([codigo, nombre]) => ({ codigo, nombre })) };
+    }),
+    expedientes: expedientes.map((e) => ({ id: e.id, numero: e.numero, asunto: e.asunto.slice(0, 120), serie: e.serie, fisico: e.origenFisico })),
+  };
+}
+
+export type ZonaEstante = { id: string; titulo: string; codigo: string | null; cajas: { id: string; nombre: string; codigo: string | null; expedientes: number; folios: number; series: { codigo: string; nombre: string }[] }[] };
+
+/** Los estantes de un armario (o el propio estante) con sus cajas, en la forma plana que usa la pantalla de distribuir. */
+export function zonasDe(nodo: NodoArmario, nodos: Map<string, NodoArmario>): ZonaEstante[] {
+  const caja = (l: LugarFila) => {
+    const t = nodos.get(l.id)!.total;
+    return { id: l.id, nombre: l.nombre, codigo: l.codigo, expedientes: t.expedientes, folios: t.folios, series: [...t.series].map(([codigo, nombre]) => ({ codigo, nombre })) };
+  };
+  if (nodo.lugar.tipo === "ESTANTE") return [{ id: nodo.lugar.id, titulo: `Estante ${nodo.lugar.nombre}`, codigo: nodo.lugar.codigo, cajas: nodo.hijos.filter((h) => h.tipo === "CAJA").map(caja) }];
+  const zonas: ZonaEstante[] = nodo.hijos.filter((h) => h.tipo === "ESTANTE").map((e) => ({
+    id: e.id, titulo: `Estante ${e.nombre}`, codigo: e.codigo, cajas: nodos.get(e.id)!.hijos.filter((h) => h.tipo === "CAJA").map(caja),
+  }));
+  const sueltas = nodo.hijos.filter((h) => h.tipo === "CAJA").map(caja);
+  if (sueltas.length > 0) zonas.push({ id: nodo.lugar.id, titulo: "Cajas sin estante", codigo: null, cajas: sueltas });
+  return zonas;
+}
