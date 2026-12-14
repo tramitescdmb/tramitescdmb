@@ -1755,7 +1755,7 @@ export const GUIAS: Guia[] = [
     preguntas: ["cómo oculto un módulo", "activar un módulo para los funcionarios", "módulo oculto"],
     claves: ["modulo", "ocultar", "mostrar", "visible", "oculto"],
     respuesta:
-      "En Administración → «Módulos» se decide qué módulos ven los funcionarios. Un módulo oculto no sale en el menú de nadie; el administrador lo ve con la marca «Oculto» para prepararlo.",
+      "En Administración → «Módulos» se decide qué módulos ven los funcionarios. Un módulo oculto no sale en el menú de nadie, tampoco del administrador; el administrador puede entrar escribiendo su dirección para prepararlo.",
     enlaces: [{ texto: "Módulos", href: "/admin/modulos" }],
   },
   {

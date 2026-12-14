@@ -77,7 +77,6 @@ export function SidebarNav({
   mostrarContratacion = false,
   mostrarMemorandos = false,
   mostrarNegociosVerdes = false,
-  ocultos = [],
   colapsado = false,
 }: {
   esAdmin: boolean;
@@ -88,8 +87,6 @@ export function SidebarNav({
   mostrarContratacion?: boolean;
   mostrarMemorandos?: boolean;
   mostrarNegociosVerdes?: boolean;
-  /** Módulos ocultos para los funcionarios (Administración → Módulos) que el administrador ve con la marca «Oculto». */
-  ocultos?: string[];
   colapsado?: boolean;
 }) {
   const pathname = usePathname();
@@ -126,7 +123,7 @@ export function SidebarNav({
 
   return (
     <nav className="scroll-menu relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación">
-      <Grupo titulo="Menú principal" items={principal} activo={activo} colapsado={colapsado} pendientes={pendientes} ocultos={ocultos} submenu={!colapsado && menu ? <SubmenuModulo menu={menu} /> : null} />
+      <Grupo titulo="Menú principal" items={principal} activo={activo} colapsado={colapsado} pendientes={pendientes} submenu={!colapsado && menu ? <SubmenuModulo menu={menu} /> : null} />
       {esAdmin && colapsado && <hr className="mx-3 border-white/10" aria-hidden />}
       {esAdmin && <GrupoAdministracion activo={activo} colapsado={colapsado} />}
     </nav>
@@ -140,7 +137,6 @@ function Grupo({
   colapsado,
   submenu,
   pendientes = {},
-  ocultos = [],
 }: {
   titulo?: string;
   items: Item[];
@@ -148,7 +144,6 @@ function Grupo({
   colapsado: boolean;
   submenu?: React.ReactNode;
   pendientes?: Record<string, { total: number; detalle: string }>;
-  ocultos?: string[];
 }) {
   const [plegado, setPlegado] = useState<string | null>(null);
   return (
@@ -165,7 +160,6 @@ function Grupo({
               colapsado={colapsado}
               conSubmenu={Boolean(submenu) && activo(item) && item !== ITEM_DASHBOARD}
               pendiente={MODULO_DE_ITEM[item.href] ? pendientes[MODULO_DE_ITEM[item.href]!] : undefined}
-              oculto={Boolean(MODULO_MENU_DE_ITEM[item.href] && ocultos.includes(MODULO_MENU_DE_ITEM[item.href]!))}
             />
             {submenu && activo(item) && item !== ITEM_DASHBOARD && (
               <>
@@ -259,17 +253,6 @@ function GrupoAdministracion({ activo, colapsado }: { activo: (item: Item) => bo
   );
 }
 
-/** Módulo de Administración → Módulos al que corresponde cada entrada del menú. */
-const MODULO_MENU_DE_ITEM: Record<string, string> = {
-  [ITEM_TRAMITES.href]: "TRAMITES",
-  [ITEM_CORRESPONDENCIA.href]: "SGDEA",
-  [ITEM_MEMORANDOS.href]: "MEMORANDOS",
-  [ITEM_CONTRATACION.href]: "GECON",
-  [ITEM_VITAL.href]: "VITAL",
-  [ITEM_HISTORICO.href]: "SINCA",
-  [ITEM_NEGOCIOS_VERDES.href]: "NEGOCIOS_VERDES",
-};
-
 const MODULO_DE_ITEM: Record<string, string> = {
   [ITEM_TRAMITES.href]: "TRAMITES",
   [ITEM_CORRESPONDENCIA.href]: "SGDEA",
@@ -283,15 +266,12 @@ function EnlaceNav({
   colapsado,
   conSubmenu,
   pendiente,
-  oculto = false,
 }: {
   item: Item;
   activo: boolean;
   colapsado: boolean;
   conSubmenu?: boolean;
   pendiente?: { total: number; detalle: string };
-  /** Oculto para los funcionarios: solo el administrador lo ve en el menú. */
-  oculto?: boolean;
 }) {
   const Icon = item.icon;
   const color = item.color;
@@ -300,7 +280,7 @@ function EnlaceNav({
       style={color ? ({ "--modulo": color } as React.CSSProperties) : undefined}
       href={item.href}
       aria-current={activo ? "page" : undefined}
-      title={colapsado ? `${item.label}${oculto ? " (oculto para los funcionarios)" : ""}` : oculto ? "Oculto para los funcionarios: solo el administrador lo ve (Administración → Módulos)" : undefined}
+      title={colapsado ? item.label : undefined}
       className={`group relative mx-2 flex items-center whitespace-nowrap rounded-md text-[14px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lateral-acento ${
         colapsado ? `justify-center px-0 ${color ? "py-1.5" : "py-2.5"}` : `gap-3 ${color ? "py-1.5 pl-2" : "py-2 pl-3"} ${conSubmenu ? "pr-10" : "pr-3"}`
       } ${
@@ -322,9 +302,6 @@ function EnlaceNav({
         <Icon className={`h-5 w-5 flex-none transition-colors ${activo ? "text-lateral-acento" : "text-white/70 group-hover:text-white"}`} stroke={1.75} aria-hidden />
       )}
       <span className={colapsado ? "sr-only" : "min-w-0 flex-1 truncate"}>{item.label}</span>
-      {oculto && !colapsado && (
-        <span className="flex-none rounded border border-white/30 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-white/70">Oculto</span>
-      )}
       {pendiente && pendiente.total > 0 && (
         <span
           title={pendiente.detalle}
