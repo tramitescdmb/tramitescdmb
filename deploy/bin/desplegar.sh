@@ -9,7 +9,8 @@
 # despliegue automático no lo reintente hasta que llegue uno nuevo. El último commit desplegado con
 # éxito queda en /opt/tramites/.desplegado; si el despliegue se interrumpe (Ctrl+C, corte), el
 # automático lo reintenta en el siguiente ciclo.
-# Con AUTOMATICO=1 (lo pone auto-desplegar.sh) NO se despliegan cambios del esquema de la base.
+# Con AUTOMATICO=1 (lo pone auto-desplegar.sh) NO se despliegan cambios del esquema de la base: quedan
+# pendientes (termina bien, sin el aviso de falla) y se envía UN correo «Actualización pendiente» al administrador.
 set -euo pipefail
 
 APP=/opt/tramites/app
@@ -38,9 +39,22 @@ trap 'rc=$?; if [ "$rc" -ne 0 ] && [ "$rc" -lt 128 ]; then echo "$DESPUES" > "$E
 CAMBIA_ESQUEMA=0
 if ! git_app diff --quiet "$ANTES" "$DESPUES" -- prisma/schema.prisma; then CAMBIA_ESQUEMA=1; fi
 if [ "$CAMBIA_ESQUEMA" = 1 ] && [ "${AUTOMATICO:-0}" = 1 ]; then
+  # No es una falla: queda pendiente de instalar a mano. La plataforma sigue con la versión anterior.
+  # Se avisa una sola vez por cada versión instalada (los commits siguientes no repiten el correo) y el
+  # temporizador termina bien, para que no llegue el correo de «falló un proceso».
   echo "$DESPUES" > "$ESTADO/.despliegue-fallido"
-  echo "El cambio ${DESPUES:0:8} modifica el esquema de la base: se despliega a mano con: sudo $ESTADO/bin/desplegar.sh $RAMA"
-  exit 1
+  echo "El cambio ${DESPUES:0:8} modifica el esquema de la base: queda pendiente; se despliega a mano con: sudo $ESTADO/bin/desplegar.sh $RAMA"
+  if [ "$(cat "$ESTADO/.esquema-avisado" 2>/dev/null || true)" != "$ANTES" ]; then
+    SECRETO=$(grep -E '^CRON_SECRET=' "$APP/.env" | head -n1 | cut -d= -f2- | tr -d '"'"'"'\r')
+    if curl -fsS -m 60 -X POST -H "Authorization: Bearer $SECRETO" \
+        "http://127.0.0.1:3000/api/sistema/aviso-falla?unidad=tramites-auto-desplegar.service&tipo=esquema&commit=${DESPUES:0:12}&rama=$RAMA" >/dev/null; then
+      echo "$ANTES" > "$ESTADO/.esquema-avisado"
+    else
+      echo "No se pudo enviar el aviso de actualización pendiente."
+    fi
+  fi
+  trap - EXIT
+  exit 0
 fi
 
 instalar_dependencias() {
@@ -101,7 +115,7 @@ if sudo -u tramites bash -lc "cd $APP && npx prisma generate >/dev/null && NEXT_
   echo "Plataforma: HTTP $CODIGO"
   if [ "$CODIGO" != "200" ]; then volver_atras "ERROR: la plataforma no respondió 200 al reiniciar. Se vuelve a la versión anterior."; fi
   echo "$DESPUES" > "$ESTADO/.desplegado"
-  rm -f "$ESTADO/.despliegue-fallido"
+  rm -f "$ESTADO/.despliegue-fallido" "$ESTADO/.esquema-avisado"
 else
   volver_atras "ERROR en la compilación (ver $REGISTROS/desplegar-$F.log). Se vuelve a la versión anterior."
 fi
