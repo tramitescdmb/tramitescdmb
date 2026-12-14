@@ -49,16 +49,22 @@ sin_copias_en_curso() {
 huellas() { bash -c 'cd "$1"/ && find . -type f ! -name .en-curso -print0 | sort -z | xargs -0 -r sha256sum' _ "$1"; }
 
 verificar() {
-  local origen="$1" destino="$2" dueno="$3" a b
+  local origen="$1" destino="$2" a b faltan extra n
   a=$(mktemp); b=$(mktemp)
-  huellas "$origen" "$dueno" > "$a"; huellas "$destino" "$dueno" > "$b"
-  local n; n=$(wc -l < "$a")
-  if diff -q "$a" "$b" >/dev/null; then
-    echo "  Verificado: $n archivo(s) con la misma huella SHA-256 en la VM y en el NAS."
-    rm -f "$a" "$b"; return 0
+  huellas "$origen" | LC_ALL=C sort > "$a"; huellas "$destino" | LC_ALL=C sort > "$b"
+  n=$(wc -l < "$a")
+  # Cada archivo de la VM debe estar en el NAS con la misma huella. En el NAS pueden quedar además copias que la VM
+  # ya rotó (copias anteriores): se conservan y no cuentan como diferencia.
+  faltan=$(LC_ALL=C comm -23 "$a" "$b")
+  extra=$(LC_ALL=C comm -13 "$a" "$b" | wc -l)
+  rm -f "$a" "$b"
+  if [ -z "$faltan" ]; then
+    echo "  Verificado: $n archivo(s) de la VM están en el NAS con la misma huella SHA-256."
+    [ "$extra" -gt 0 ] && echo "  En el NAS hay además $extra copia(s) anterior(es) que la VM ya había rotado; se conservan."
+    return 0
   fi
-  echo "  DIFERENCIAS entre la VM y el NAS (primeras 20 líneas):"; diff "$a" "$b" | head -20
-  rm -f "$a" "$b"; return 1
+  echo "  DIFERENCIAS: estos archivos de la VM no están iguales en el NAS (primeros 20):"; echo "$faltan" | head -20
+  return 1
 }
 
 preparar_destino() {
