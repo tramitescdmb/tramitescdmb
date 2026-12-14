@@ -37,6 +37,13 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     horario: "Cada 15 minutos",
   },
   {
+    clave: "ocr",
+    nombre: "Reconocimiento de texto (OCR)",
+    descripcion:
+      "Reconoce el texto de los PDF escaneados y de las imágenes de radicados y expedientes para que la búsqueda por contenido los encuentre. Corre en el propio servidor, al cargar el documento y para los pendientes. Se gestiona en SGDEA → Administración → Reconocimiento de texto.",
+    horario: "Al cargar y cada 10 minutos",
+  },
+  {
     clave: "sinca",
     nombre: "Sincronización con SINCA 1.0",
     descripcion: "Trae las resoluciones nuevas o modificadas del sistema anterior y actualiza las estadísticas por NIT.",

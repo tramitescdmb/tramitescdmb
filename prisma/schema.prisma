@@ -3753,3 +3753,32 @@ model VolumenAlmacenamiento {
   creadoEn         DateTime  @default(now())
   actualizadoEn    DateTime  @updatedAt
 }
+
+// Reconocimiento óptico de caracteres (OCR) de los documentos digitalizados del SGDEA: un registro por documento
+// procesado (radicados y expedientes). El texto reconocido se guarda en contenidoTexto del documento; el archivo
+// original no se modifica (conserva su huella y sus firmas).
+model ReconocimientoTexto {
+  id          String    @id @default(cuid())
+  origen      String // RADICADO | EXPEDIENTE
+  documentoId String
+  estado      String // CON_TEXTO | SIN_TEXTO | ERROR
+  metodo      String? // DIGITAL (el PDF ya traía texto) | OCR
+  paginas     Int?
+  caracteres  Int?
+  duracionMs  Int?
+  intentos    Int       @default(0)
+  motivo      String?   @db.Text
+  procesadoEn DateTime  @default(now())
+
+  @@unique([origen, documentoId])
+  @@index([estado])
+  @@index([procesadoEn])
+}
+
+model ConfiguracionOcr {
+  id            String   @id @default("singleton")
+  activo        Boolean  @default(true)
+  idiomas       String   @default("spa")
+  maxPaginas    Int      @default(50)
+  actualizadoEn DateTime @updatedAt
+}

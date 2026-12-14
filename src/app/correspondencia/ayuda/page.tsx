@@ -847,6 +847,12 @@ export default async function CorrespondenciaAyudaPage() {
             «Medir tiempos ahora»; y volumen, espacio y estado de los índices.
           </li>
           <li>
+            <strong>Reconocimiento de texto (OCR)</strong> (Administración → Reconocimiento de texto): los PDF escaneados y las imágenes de radicados y
+            expedientes pasan por reconocimiento óptico de caracteres en el propio servidor, al cargarlos y cada 10 minutos para los pendientes. El texto
+            queda disponible en la búsqueda por contenido y el archivo original no cambia. La pantalla muestra el estado del motor, los pendientes, los
+            resultados de cada documento y permite procesar en el momento, reintentar y ajustar idiomas y máximo de páginas.
+          </li>
+          <li>
             <strong>Usuarios, auditoría y seguridad</strong> se operan dentro del propio SGDEA: «Usuarios y roles», «Auditoría de cuentas» y «Políticas de seguridad».
           </li>
         </ul>
@@ -966,7 +972,7 @@ export default async function CorrespondenciaAyudaPage() {
         <p className="pt-1 text-xs font-medium uppercase tracking-wide text-stone-400">Fuera de alcance — decisiones conscientes</p>
         <ul className="list-disc space-y-1 pl-5 text-xs text-stone-500">
           <li><strong>Sin conversor a PDF/A:</strong> los archivos que no son PDF ni imagen no se convierten; en el PDF consolidado quedan como hoja de referencia.</li>
-          <li><strong>Sin integración con hardware de escaneo/OCR/ICR/OMR</strong> ni con la API de una empresa de mensajería — el código de barras y el registro del despacho sí están. Las copias digitales de un expediente físico se suben ya escaneadas.</li>
+          <li><strong>Sin integración directa con equipos de escaneo ni reconocimiento ICR/OMR</strong> ni con la API de una empresa de mensajería — el código de barras, el registro del despacho y el reconocimiento de texto (OCR) de los documentos escaneados sí están. Las copias digitales de un expediente físico se suben ya escaneadas.</li>
           <li><strong>Sin interoperabilidad con otros sistemas de archivo</strong> (protocolos de cosecha y de intercambio de repositorios) ni conversión masiva de formatos: el intercambio se hace por exportación CSV/XML.</li>
           <li><strong>Sin país geolocalizado</strong> en la auditoría (requeriría un servicio de GeoIP externo); sí quedan usuario, fecha/hora, IP y navegador/dispositivo.</li>
           <li><strong>Cuatro roles de correspondencia de fábrica</strong>, no roles arbitrarios nuevos.</li>

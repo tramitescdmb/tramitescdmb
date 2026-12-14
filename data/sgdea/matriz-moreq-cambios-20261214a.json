@@ -1,0 +1,8 @@
+[
+ {
+  "numero": "3.13",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Se genera código de barras Code 128 y QR del radicado y se estampan sobre el PDF adjunto. Los documentos digitalizados (PDF escaneados e imágenes) pasan por reconocimiento óptico de caracteres (OCR) en el propio servidor y su texto queda disponible para la búsqueda por contenido, sin modificar el archivo original; el proceso se gestiona y se supervisa desde la administración. No hay integración directa con equipos de escaneo ni reconocimiento ICR u OMR."
+ }
+]
