@@ -37,6 +37,20 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     horario: "Cada 15 minutos",
   },
   {
+    clave: "digitalizacion",
+    nombre: "Digitalización desde escáneres",
+    descripcion:
+      "Revisa las carpetas donde los escáneres de red dejan lo escaneado, guarda cada documento, lee el rótulo del radicado o la hoja de digitalización y lo asigna; lo demás queda en la bandeja de digitalización. Se gestiona en SGDEA → Ventanilla única → Bandeja de digitalización.",
+    horario: "Cada 10 minutos",
+  },
+  {
+    clave: "ocr",
+    nombre: "Reconocimiento de texto (OCR)",
+    descripcion:
+      "Reconoce el texto de los PDF escaneados y de las imágenes de radicados y expedientes para que la búsqueda por contenido los encuentre. Corre en el propio servidor, al cargar el documento y para los pendientes. Se gestiona en SGDEA → Administración → Reconocimiento de texto.",
+    horario: "Al cargar y cada 10 minutos",
+  },
+  {
     clave: "sinca",
     nombre: "Sincronización con SINCA 1.0",
     descripcion: "Trae las resoluciones nuevas o modificadas del sistema anterior y actualiza las estadísticas por NIT.",

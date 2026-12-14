@@ -191,6 +191,14 @@ export default async function ExpedienteDetallePage({
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Volver a expedientes
         </Link>
+        <div className="flex flex-wrap gap-2">
+        <Link
+          href={`/correspondencia/digitalizacion/hoja?numero=${encodeURIComponent(expediente.numero)}`}
+          className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+        >
+          <Printer className="h-3.5 w-3.5" aria-hidden />
+          Hoja de digitalización
+        </Link>
         <Link
           href={`/correspondencia/expedientes/${id}/ficha`}
           className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
@@ -198,6 +206,7 @@ export default async function ExpedienteDetallePage({
           <Printer className="h-3.5 w-3.5" aria-hidden />
           Ficha imprimible
         </Link>
+        </div>
       </div>
 
       {sp.ok && <div className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}

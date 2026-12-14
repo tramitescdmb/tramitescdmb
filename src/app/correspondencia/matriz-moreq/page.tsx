@@ -264,7 +264,7 @@ export default async function MatrizMoreqPage({ searchParams }: { searchParams: 
               </p>
               <p>Los pendientes corresponden a uno de tres casos:</p>
               <ul className="list-disc space-y-1 pl-5">
-                <li>Fuera del alcance actual: digitalización masiva con OCR, integración de correo, almacenamiento NAS, DAS o SAN.</li>
+                <li>Fuera del alcance actual: captura masiva desde equipos de escaneo, almacenamiento NAS, DAS o SAN.</li>
                 <li>Decisión consciente: firma electrónica con hash en lugar de firma digital con certificado; contraseñas con bcrypt en lugar de MD5 o SHA.</li>
                 <li>Brechas priorizables: PDF/A para preservación, avisos por correo o SMS y expedientes híbridos físico-electrónicos.</li>
               </ul>

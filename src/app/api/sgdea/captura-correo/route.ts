@@ -6,6 +6,8 @@ import { registrarEjecucion } from "@/lib/procesos-programados";
 import { capturarCorreo, MAX_CORREOS_POR_CARGA, TAMANO_MAXIMO_CORREO_BYTES, TAMANO_MAXIMO_CORREO_MB } from "@/lib/captura-correo";
 import { PROCESO_CAPTURA_CORREO, revisarCuentasCaptura } from "@/lib/captura-correo-cuentas";
 import { despacharAvisosAplazados } from "@/lib/avisos-aplazados";
+import { procesarPendientesOcr } from "@/lib/ocr-documentos";
+import { revisarCarpetasDigitalizacion } from "@/lib/digitalizacion";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -16,6 +18,11 @@ export async function GET(req: NextRequest) {
   if (!secreto || req.headers.get("authorization") !== `Bearer ${secreto}`) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   // El mismo temporizador (cada 10 minutos) despacha, al comenzar la jornada hábil, los correos que esperaban fuera de ella.
   after(() => despacharAvisosAplazados().catch((err) => console.error("Avisos aplazados no despachados:", err)));
+  // Y las carpetas de los escáneres, seguidas del reconocimiento de texto (OCR) de lo que quedó pendiente.
+  after(async () => {
+    await revisarCarpetasDigitalizacion().catch((err) => console.error("Carpetas de digitalización:", err));
+    await procesarPendientesOcr({ plazoMs: 240_000 }).catch((err) => console.error("Reconocimiento de texto:", err));
+  });
   const r = await registrarEjecucion(PROCESO_CAPTURA_CORREO, "programado", null, () => revisarCuentasCaptura());
   return NextResponse.json(r, { status: r.ok ? 200 : 500 });
 }

@@ -36,3 +36,14 @@ capacidad asignada si se define (en pantalla o con `ALMACEN_CUOTA_GB` en el `.en
 ```bash
 cp /opt/tramites/app/deploy/systemd/tramites-almacenamiento.* /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now tramites-almacenamiento.timer
 ```
+
+# Reconocimiento de texto (OCR)
+
+No necesita temporizador propio (lo lanza `tramites-captura-correo` cada 10 minutos y cada carga de documento).
+Solo requiere el motor en la VM (como root). Ver `docs/OCR.md`.
+
+```bash
+apt-get install -y tesseract-ocr tesseract-ocr-spa poppler-utils zbar-tools
+```
+
+`zbar-tools` lee los códigos de barras y QR de lo que llega de los escáneres de red (ver `docs/DIGITALIZACION.md`).

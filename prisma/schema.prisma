@@ -3753,3 +3753,74 @@ model VolumenAlmacenamiento {
   creadoEn         DateTime  @default(now())
   actualizadoEn    DateTime  @updatedAt
 }
+
+// Reconocimiento óptico de caracteres (OCR) de los documentos digitalizados del SGDEA: un registro por documento
+// procesado (radicados y expedientes). El texto reconocido se guarda en contenidoTexto del documento; el archivo
+// original no se modifica (conserva su huella y sus firmas).
+model ReconocimientoTexto {
+  id          String    @id @default(cuid())
+  origen      String // RADICADO | EXPEDIENTE
+  documentoId String
+  estado      String // CON_TEXTO | SIN_TEXTO | ERROR
+  metodo      String? // DIGITAL (el PDF ya traía texto) | OCR
+  paginas     Int?
+  caracteres  Int?
+  duracionMs  Int?
+  intentos    Int       @default(0)
+  motivo      String?   @db.Text
+  procesadoEn DateTime  @default(now())
+
+  @@unique([origen, documentoId])
+  @@index([estado])
+  @@index([procesadoEn])
+}
+
+model ConfiguracionOcr {
+  id            String   @id @default("singleton")
+  activo        Boolean  @default(true)
+  idiomas       String   @default("spa")
+  maxPaginas    Int      @default(50)
+  actualizadoEn DateTime @updatedAt
+}
+
+// Digitalización desde escáneres de red (multifuncionales de cualquier marca): carpetas donde el equipo deja lo
+// escaneado («escanear a carpeta»). El SGDEA las revisa, guarda cada archivo en el almacenamiento de documentos,
+// lee el rótulo del radicado o la hoja de digitalización (código de barras o QR) y lo asigna solo; lo que no trae
+// código queda en la bandeja de digitalización para asignarlo a mano.
+model CarpetaDigitalizacion {
+  id               String    @id @default(cuid())
+  nombre           String
+  ruta             String
+  responsableId    String // a nombre de quien quedan los documentos que se asignan solos
+  activo           Boolean   @default(true)
+  ultimaRevisionEn DateTime?
+  ultimoError      String?   @db.Text
+  creadoEn         DateTime  @default(now())
+  actualizadoEn    DateTime  @updatedAt
+}
+
+model DocumentoDigitalizado {
+  id                   String    @id @default(cuid())
+  carpetaId            String?
+  archivoOriginal      String
+  nombre               String
+  storagePath          String
+  mimeType             String
+  tamanoBytes          Int
+  hashSha256           String
+  paginas              Int?
+  codigoLeido          String?
+  estado               String    @default("POR_CLASIFICAR") // POR_CLASIFICAR | ASIGNANDO (un momento) | ASIGNADO | DESCARTADO
+  destinoTipo          String? // RADICADO | EXPEDIENTE
+  destinoId            String?
+  destinoNumero        String?
+  documentoId          String?
+  asignacionAutomatica Boolean   @default(false)
+  asignadoPorId        String?
+  asignadoEn           DateTime?
+  motivoDescarte       String?   @db.Text
+  creadoEn             DateTime  @default(now())
+
+  @@index([estado, creadoEn])
+  @@index([hashSha256])
+}
