@@ -9,6 +9,7 @@ import { MedirTiempos } from "@/components/sgdea/MedirTiempos";
 import { formatearFechaHora } from "@/lib/fecha";
 import { almacenLocal } from "@/lib/almacen";
 import { espacioEn } from "@/lib/sgdea-respaldo";
+import { capacidadAsignadaDe, formatoBytes } from "@/lib/almacenamiento-espacio";
 import {
   contarVolumen,
   ejecucionesDeProceso,
@@ -77,6 +78,8 @@ export default async function IndicadoresServicioPage() {
     estadoIndicesBusqueda(),
     raiz ? espacioEn(raiz) : Promise.resolve(null),
   ]);
+  // Si el almacenamiento de documentos tiene capacidad asignada (disco compartido), se muestra esa y no el disco entero.
+  const asignado = raiz ? await capacidadAsignadaDe(raiz).catch(() => null) : null;
   const ultimaMedicion = mediciones.find((m) => m.fin && leerMedicion(m.resumen));
   const medicion = ultimaMedicion ? leerMedicion(ultimaMedicion.resumen) : null;
   const ultimaRestauracion = restauraciones.find((r) => r.fin);
@@ -270,8 +273,8 @@ export default async function IndicadoresServicioPage() {
           <Tarjeta titulo="Expedientes documentales" valor={volumen.expedientes.toLocaleString("es-CO")} />
           <Tarjeta
             titulo="Almacenamiento de documentos"
-            valor={espacioDocs ? `${gb(espacioDocs.libresMb)} libres` : raiz ? "Sin lectura" : "No configurado"}
-            detalle={espacioDocs ? `de ${gb(espacioDocs.totalMb)}` : undefined}
+            valor={asignado ? `${formatoBytes(asignado.libresBytes)} libres` : espacioDocs ? `${gb(espacioDocs.libresMb)} libres` : raiz ? "Sin lectura" : "No configurado"}
+            detalle={asignado ? `de ${formatoBytes(asignado.totalBytes)} asignados` : espacioDocs ? `de ${gb(espacioDocs.totalMb)}` : undefined}
           />
         </div>
         <ul className="mt-3 space-y-1.5 text-sm text-stone-700">
