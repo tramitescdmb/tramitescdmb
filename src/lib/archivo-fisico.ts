@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import type { TipoUbicacionArchivo, SoporteFisico } from "@/generated/prisma/client";
-import { crearUbicacion, ETIQUETA_UBICACION, SEPARADOR_RUTA, TIPOS_UBICACION } from "@/lib/ubicaciones-archivo";
+import { crearUbicacion, ETIQUETA_UBICACION, segmentoRuta, SEPARADOR_RUTA, tiposPermitidos, TIPOS_UBICACION } from "@/lib/ubicaciones-archivo";
 import { generarNumeroExpediente } from "@/lib/expedientes-documentales";
 import { guardarUbicacionExpediente, SOPORTES, textoUbicacion } from "@/lib/documentos-fisicos";
 
@@ -178,3 +178,76 @@ export async function buscarExpedientesParaUbicar(q: string, soloSinLugar: boole
 
 export const NOMBRE_TIPO = ETIQUETA_UBICACION;
 export { SEPARADOR_RUTA };
+
+function escaparLike(v: string): string {
+  return v.replace(/[\\%_]/g, "\\$&");
+}
+
+export type ResultadoMover = { movidos: string[]; omitidos: { nombre: string; motivo: string }[]; destino: string };
+
+/** Siguiente número libre entre los lugares del mismo tipo dentro de un lugar. */
+async function siguienteNombre(parentId: string, tipo: TipoUbicacionArchivo): Promise<string> {
+  const hermanos = await db.ubicacionArchivo.findMany({ where: { parentId, tipo }, select: { nombre: true } });
+  const mayor = hermanos.reduce((m, h) => (/^\d+$/.test(h.nombre.trim()) ? Math.max(m, Number(h.nombre.trim())) : m), 0);
+  return String(mayor + 1);
+}
+
+/** Pasa cajas (o estantes, carpetas…) a otro lugar —por ejemplo, las cajas sueltas a un estante de un armario— con todo lo que contienen. */
+export async function moverLugares(ids: string[], destinoId: string): Promise<ResultadoMover> {
+  const destino = await db.ubicacionArchivo.findUnique({ where: { id: destinoId }, select: { id: true, tipo: true, ruta: true, activa: true, bajaEn: true } });
+  if (!destino) throw new Error("El lugar de destino no existe.");
+  if (!destino.activa) throw new Error(destino.bajaEn ? "Ese lugar fue dado de baja." : "Ese lugar está desactivado.");
+  const lista = [...new Set(ids.filter(Boolean))];
+  if (lista.length === 0) throw new Error("Elija al menos una caja.");
+  if (lista.length > 100) throw new Error("Se pueden mover hasta 100 lugares a la vez.");
+  const movidos: string[] = [];
+  const omitidos: { nombre: string; motivo: string }[] = [];
+  for (const id of lista) {
+    const u = await db.ubicacionArchivo.findUnique({ where: { id }, select: { id: true, tipo: true, nombre: true, ruta: true, parentId: true, bajaEn: true } });
+    if (!u) continue;
+    const etiqueta = `${ETIQUETA_UBICACION[u.tipo]} ${u.nombre}`;
+    if (u.bajaEn) omitidos.push({ nombre: etiqueta, motivo: "fue dada de baja" });
+    else if (u.id === destino.id || destino.ruta.startsWith(`${u.ruta}${SEPARADOR_RUTA}`)) omitidos.push({ nombre: etiqueta, motivo: "no puede ir dentro de sí misma" });
+    else if (u.parentId === destino.id) omitidos.push({ nombre: etiqueta, motivo: "ya estaba allí" });
+    else if (!tiposPermitidos(destino.tipo).includes(u.tipo)) omitidos.push({ nombre: etiqueta, motivo: `${ETIQUETA_UBICACION[u.tipo].toLowerCase()} no se puede poner dentro de ${ETIQUETA_UBICACION[destino.tipo].toLowerCase()}` });
+    else {
+      let nombre = u.nombre;
+      let rutaNueva = `${destino.ruta}${SEPARADOR_RUTA}${segmentoRuta(u.tipo, nombre)}`;
+      const repetido = await db.ubicacionArchivo.findFirst({ where: { ruta: { equals: rutaNueva, mode: "insensitive" } }, select: { id: true } });
+      if (repetido) {
+        nombre = await siguienteNombre(destino.id, u.tipo);
+        rutaNueva = `${destino.ruta}${SEPARADOR_RUTA}${segmentoRuta(u.tipo, nombre)}`;
+      }
+      await db.$transaction(async (tx) => {
+        await tx.ubicacionArchivo.update({ where: { id: u.id }, data: { parentId: destino.id, nombre, ruta: rutaNueva } });
+        await tx.$executeRaw`UPDATE "UbicacionArchivo" SET "ruta" = ${rutaNueva} || substr("ruta", ${u.ruta.length + 1}) WHERE "ruta" LIKE ${escaparLike(u.ruta) + SEPARADOR_RUTA + "%"} ESCAPE '\\'`;
+      });
+      movidos.push(nombre === u.nombre ? etiqueta : `${etiqueta} (ahora ${ETIQUETA_UBICACION[u.tipo].toLowerCase()} ${nombre})`);
+    }
+  }
+  return { movidos, omitidos, destino: destino.ruta };
+}
+
+/** Arma un armario de una vez: sus estantes y, en cada uno, sus cajas numeradas seguidas en todo el armario. */
+export async function armarArmario(armarioId: string, estantes: number, cajasPorEstante: number) {
+  const armario = await db.ubicacionArchivo.findUnique({ where: { id: armarioId }, select: { id: true, tipo: true, ruta: true, activa: true } });
+  if (!armario || armario.tipo !== "ARMARIO") throw new Error("Solo se arma un armario.");
+  if (!armario.activa) throw new Error("Ese armario está desactivado.");
+  const e = Math.floor(Number(estantes));
+  const c = Math.floor(Number(cajasPorEstante));
+  if (!Number.isFinite(e) || e < 1 || e > 30) throw new Error("Indique entre 1 y 30 estantes.");
+  if (!Number.isFinite(c) || c < 0 || c > 50) throw new Error("Indique entre 0 y 50 cajas por estante.");
+  if (e * c > 300) throw new Error("Se pueden crear hasta 300 cajas a la vez.");
+  const existentes = await db.ubicacionArchivo.findMany({ where: { tipo: "CAJA", ruta: { startsWith: `${armario.ruta}${SEPARADOR_RUTA}` } }, select: { nombre: true } });
+  let numero = existentes.reduce((m, x) => (/^\d+$/.test(x.nombre.trim()) ? Math.max(m, Number(x.nombre.trim())) : m), 0);
+  const creadosEstantes = await crearLugaresEnLote(armario.id, "ESTANTE", e);
+  let cajas = 0;
+  for (const est of creadosEstantes) {
+    for (let i = 0; i < c; i++) {
+      numero++;
+      await crearUbicacion({ tipo: "CAJA", nombre: String(numero), parentId: est.id });
+      cajas++;
+    }
+  }
+  return { estantes: creadosEstantes.length, cajas };
+}
