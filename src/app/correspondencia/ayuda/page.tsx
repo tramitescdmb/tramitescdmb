@@ -14,6 +14,9 @@ import {
   Workflow,
   CalendarDays,
   Scale,
+  Mail,
+  Box,
+  HardDrive,
 } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeAdministrarArchivo } from "@/lib/permisos";
@@ -128,29 +131,32 @@ export default async function CorrespondenciaAyudaPage() {
         <p>
           El SGDEA se recorre desde tres elementos siempre visibles en la parte superior. Todo lo relacionado
           con el sistema — incluidos usuarios y roles, auditoría de cuentas, seguridad de contraseñas y el
-          calendario laboral de la Corporación — es alcanzable desde aquí sin salir del módulo (MoReq cap. 6).
+          calendario laboral de la entidad — es alcanzable desde aquí sin salir del módulo (MoReq cap. 6).
         </p>
         <Tabla encabezados={["Elemento", "Qué es", "Para quién"]}>
           <tr>
-            <td className="px-2.5 py-1.5"><strong>Panel</strong></td>
+            <td className="px-2.5 py-1.5"><strong>Panel de control</strong></td>
             <td className="px-2.5 py-1.5">
-              Menú con cuatro vistas: <em>Pendientes</em>, <em>Correspondencia</em>, <em>Expedientes y archivo</em> y{" "}
-              <em>Sistema</em>. Reúne indicadores, pendientes propios y métricas de tiempo de respuesta.
+              Único tablero del módulo, con cuatro vistas: <em>Mi trabajo</em>, <em>Radicación</em>, <em>Archivo</em> y{" "}
+              <em>Sistema</em>. Reúne pendientes propios, indicadores y métricas de tiempo de respuesta.
             </td>
             <td className="px-2.5 py-1.5">Todos; la vista «Sistema» solo el administrador de archivo</td>
           </tr>
           <tr>
             <td className="px-2.5 py-1.5"><strong>Pestañas con submenú</strong></td>
             <td className="px-2.5 py-1.5">
-              La barra agrupa las pantallas por función: Correspondencia, Expedientes y archivo, Plantillas y —
-              para el administrador — Configuración y Administración. Cada grupo abre su menú de pantallas.
+              La barra agrupa las pantallas según el ciclo vital del documento: Ventanilla única (radicación de entrada, de salida y
+              por correo, PQRSD, reparto y despacho), Correspondencia (bandeja de radicados y tareas de flujo), Firma electrónica,
+              Archivo de gestión (expedientes), Archivo central (transferencias, disposición final y actas de eliminación), Archivo
+              histórico, Archivo físico, TRD y metadatos (tabla de retención, esquema de metadatos y vocabulario controlado),
+              Terceros, Plantillas y, para el administrador, Administración. Cada grupo abre su menú de pantallas.
             </td>
             <td className="px-2.5 py-1.5">Según el rol; los grupos sin permiso no aparecen</td>
           </tr>
           <tr>
             <td className="px-2.5 py-1.5"><strong>Ruta de ubicación</strong></td>
             <td className="px-2.5 py-1.5">
-              Bajo la barra, una línea del tipo «SGDEA › Configuración › Flujos de trabajo › Editar flujo»
+              Bajo la barra, una línea del tipo «SGDEA › Administración › Flujos de trabajo › Editar flujo»
               indica en todo momento en qué pantalla se está y permite volver a cualquier nivel.
             </td>
             <td className="px-2.5 py-1.5">Todos</td>
@@ -162,8 +168,14 @@ export default async function CorrespondenciaAyudaPage() {
         <p>
           Todo documento que entra o sale de la entidad por este módulo recibe un <strong>radicado</strong> —
           consecutivo atómico, inalterable, asignado dentro de una transacción de base de datos para excluir
-          números repetidos bajo concurrencia. El formato es <span className="font-mono text-xs">CDMB-{"{"}R|E|I{"}"}-AAAA-NNNNNN</span>,
-          donde la letra identifica el tipo y la numeración reinicia cada año.
+          números repetidos bajo concurrencia. El formato es <span className="font-mono text-xs">SIGLA-{"{"}R|E|I{"}"}-AAAA-NNNNNN</span>,
+          donde la sigla es la de la entidad, la letra identifica el tipo y la numeración reinicia cada año.
+        </p>
+        <p>
+          La radicación se hace en el menú <strong>Ventanilla única</strong>, punto único de entrada y salida de las comunicaciones
+          oficiales: radicación de entrada, radicación de salida y radicación por correo. Desde el mismo menú se consultan las
+          PQRSD recibidas, las comunicaciones pendientes de reparto y distribución, las pendientes de despacho y el formulario
+          de PQRSD en línea. Las comunicaciones internas se tramitan en el módulo de memorandos.
         </p>
         <Tabla encabezados={["Tipo", "Letra", "Origen", "Firma", "Ciclo posterior"]}>
           <tr>
@@ -308,7 +320,7 @@ export default async function CorrespondenciaAyudaPage() {
         <p>
           <strong>Estampado cronológico.</strong> Cada firma lleva un sello de tiempo. Por defecto es la propia
           bitácora encadenada por hash del SGDEA (orden verificable e inmutable). Si el administrador configura
-          la URL de una <strong>autoridad de sello de tiempo RFC‑3161</strong> en Administración → Seguridad,
+          la URL de una <strong>autoridad de sello de tiempo RFC‑3161</strong> en Administración → Políticas de seguridad,
           cada firma además pide un token verificable por un tercero.
         </p>
         <p>
@@ -352,12 +364,32 @@ export default async function CorrespondenciaAyudaPage() {
           también en el Panel — con los oficios de salida radicados y firmados que faltan por despachar.
         </p>
       </Seccion>
+
+      <Seccion n={5} id="captura-correo" icono={Mail} titulo="Captura de correo electrónico">
+        <p>
+          Un mensaje de correo se radica sin digitarlo. Hay dos caminos, y ninguno copia buzones completos:
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong>Cargar mensajes</strong> en{" "}
+            <Link href="/correspondencia/captura-correo" className="text-cdmb-700 underline hover:no-underline">Ventanilla única → Radicación por correo</Link>:
+            hasta 20 archivos <span className="font-mono text-xs">.eml</span> de 25&nbsp;MB cada uno. Cada mensaje, con sus adjuntos, queda como un solo
+            documento; del encabezado se toman remitente, destinatarios, fecha y asunto, y el medio queda como «Correo electrónico».
+          </li>
+          <li>
+            <strong>Buzones gestionados</strong> (Administración → Cuentas de correo): el administrador registra la dirección del buzón con «Conectar buzón»: el sistema comprueba el acceso y crea
+            las carpetas «Radicar recibidos» y «Radicar enviados» con su subcarpeta «Radicados», y la tabla de buzones muestra el estado de cada revisión. Quien atiende el buzón deja allí solo lo que
+            debe radicarse; el sistema lo revisa cada pocos minutos, lo radica y lo mueve a «Radicados». Un mensaje que falla se queda en su carpeta.
+          </li>
+        </ul>
+        <p className="text-xs text-stone-500">El mismo mensaje no se radica dos veces: se reconoce por su identificador. La revisión automática requiere que el servicio de correo conceda al sistema permiso de lectura y movimiento sobre las cuentas gestionadas.</p>
+      </Seccion>
     </>
   );
 
   const grupoExpedientes = (
     <>
-      <Seccion n={5} id="expediente" icono={FolderOpen} titulo="Expediente documental">
+      <Seccion n={6} id="expediente" icono={FolderOpen} titulo="Expediente documental">
         <p>
           Unidad documental que agrupa varios documentos y/o comunicaciones de un mismo asunto o
           procedimiento de una dependencia (Art. 4.3.2 Acuerdo 001/2024 AGN). Se abre directamente en{" "}
@@ -430,7 +462,48 @@ export default async function CorrespondenciaAyudaPage() {
         </p>
       </Seccion>
 
-      <Seccion n={6} id="metadatos" icono={Tags} titulo="Metadatos de una comunicación">
+      <Seccion n={7} id="archivo-fisico" icono={Box} titulo="Archivo físico y expedientes híbridos">
+        <p>
+          El menú <strong>Archivo físico</strong> es para los expedientes que todavía están en papel u otro soporte físico, o que tienen una parte física.
+          Dice exactamente dónde está cada uno y acompaña su paso a digital.
+        </p>
+        <Tabla encabezados={["Pantalla", "Para qué sirve"]}>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>Armario y cajas</strong></td>
+            <td className="px-2.5 py-1.5">
+              El archivo se ve como un escenario: cada sede o depósito muestra sus armarios, cada armario sus estantes y cada estante sus cajas, con los stickers de color
+              de la TRD y la cantidad de expedientes. «Agregar» crea sedes, depósitos y armarios; «Armar el armario» crea de una vez sus estantes y las cajas de cada uno.
+              Una caja se crea siempre indicando el armario o estante donde va, y una carpeta la caja. En un armario o estante, «Por colocar» permite arrastrar las cajas
+              sueltas a un estante y los expedientes a una caja (o marcarlos y usar «Poner aquí»).
+              Al abrir una caja se ve abierta, con una carpeta por expediente.
+            </td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>Guardar expedientes en un lugar</strong></td>
+            <td className="px-2.5 py-1.5">En la caja, el panel «Guardar expedientes en este lugar» busca por número o asunto; se marcan los que se pusieron en la caja y se guardan de una vez. Si estaban en otro lugar, se mueven. «Sacar de aquí» los deja sin ubicación.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>Crear expediente físico</strong></td>
+            <td className="px-2.5 py-1.5">Registra un expediente que existe solo en papel: asunto, dependencia, serie y subserie, número que ya lleva rotulado, fecha de apertura, soporte, folios y caja.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>Expedientes físicos</strong></td>
+            <td className="px-2.5 py-1.5">Lista con filtros: ubicados, por ubicar, solo en papel y digitalizados. El buscador «¿Dónde está un expediente?» del inicio responde con el camino completo hasta la caja.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>Rótulos</strong></td>
+            <td className="px-2.5 py-1.5">Cada caja tiene su rótulo imprimible, armado con lo que contiene (series y subseries, fechas extremas, folios), con código de barras y un QR que lleva a su pantalla. «Rótulos de todas las cajas» imprime los de un armario o estante.</td>
+          </tr>
+        </Tabla>
+        <p>
+          <strong>Paso a digital.</strong> Se suben al expediente las copias escaneadas de sus documentos. Luego, en la caja, «Digitalizado: dar de baja el físico» libera
+          su lugar —exige al menos una copia digital y la confirmación de quien lo hace— y deja constancia de quién, cuándo y dónde estaba. Cuando la caja queda vacía,
+          «Dar de baja la caja» la retira del armario con su fecha. El índice firmado del expediente no cambia.
+        </p>
+        <p className="text-xs text-stone-500">Quien gestiona el archivo hace estas operaciones; los demás usuarios con acceso al módulo consultan. La estructura (renombrar, desactivar, quitar lugares) la administra el administrador de archivo en «Estructura del archivo».</p>
+      </Seccion>
+
+      <Seccion n={8} id="metadatos" icono={Tags} titulo="Metadatos de una comunicación">
         <p>
           Además del radicado, la fecha y la clasificación TRD, una comunicación admite dos tipos de metadato
           adicionales que se llenan y modifican en cualquier momento desde su detalle (MoReq cap. 5), con
@@ -465,18 +538,18 @@ export default async function CorrespondenciaAyudaPage() {
 
   const grupoFlujos = (
     <>
-      <Seccion n={7} id="flujos" icono={Workflow} titulo="Flujos de trabajo configurables">
+      <Seccion n={9} id="flujos" icono={Workflow} titulo="Flujos de trabajo configurables">
         <p>
           Un flujo define los <strong>pasos</strong> por los que pasa una comunicación, quién responde por
           cada uno y a dónde va después. No está fijo en el código: lo arma el administrador de archivo en{" "}
-          <span className="font-mono text-xs">Configuración → Flujos de trabajo</span> (MoReq cap. 7). «Cargar
+          <span className="font-mono text-xs">Administración → Flujos de trabajo</span> (MoReq cap. 7). «Cargar
           plantillas» crea los flujos precargados del módulo (PQRSD, derecho de petición, acceso a información, traslado por
           competencia, ente de control, oficios, notificación, memorandos y transferencia documental), que se editan y activan.
         </p>
         <p>
           Con «Aplica a: Expedientes documentales» el flujo se usa sobre un expediente (revisión, préstamo, transferencia u otra tarea
           interna) desde su pestaña «Flujo de trabajo». Ahí la dependencia responsable es la del expediente y «quien radicó» es quien lo
-          abrió; los pasos de firma se completan a mano. Sus pasos pendientes aparecen en «Pasos de flujo a mi cargo».
+          abrió; los pasos de firma se completan a mano. Sus pasos pendientes aparecen en «Mis tareas de flujo».
         </p>
         <p>
           <strong>Inicio automático.</strong> Un flujo activo marcado así se aplica solo a cada comunicación nueva del tipo indicado o a cada
@@ -544,7 +617,7 @@ export default async function CorrespondenciaAyudaPage() {
             Volver a un paso anterior (<strong>devolver</strong>) exige escribir el motivo, que queda en el historial del flujo.
           </li>
           <li>
-            Cada persona ve sus pasos en <span className="font-mono text-xs">Correspondencia → Pasos de flujo a mi cargo</span>,
+            Cada persona ve sus pasos en <span className="font-mono text-xs">Correspondencia → Mis tareas de flujo</span>,
             con el término de cada uno; el número aparece también en el menú y en la campana.
           </li>
           <li>
@@ -568,7 +641,7 @@ export default async function CorrespondenciaAyudaPage() {
         </ul>
       </Seccion>
 
-      <Seccion n={8} id="roles" icono={Users} titulo="Roles y permisos del módulo">
+      <Seccion n={10} id="roles" icono={Users} titulo="Roles y permisos del módulo">
         <p>
           Acceso denegado por defecto: sin uno de estos cuatro roles asignado (o ser administrador de la
           plataforma, que siempre tiene acceso completo) no se entra al módulo. Un rol puede tener{" "}
@@ -623,7 +696,7 @@ export default async function CorrespondenciaAyudaPage() {
           <strong>Firma electrónica:</strong> puede firmar cualquier funcionario del módulo con «puede firmar»
           marcado en su ficha (por defecto, sí) — el administrador de la plataforma lo retira por persona.
           Además, un administrador puede <strong>ocultar todo el módulo SGDEA</strong> a los funcionarios
-          (Administración → Seguridad) mientras se despliega.
+          (Administración → Políticas de seguridad) mientras se despliega.
         </p>
         <p>
           El rol se asigna desde <Link href="/usuarios" className="text-cdmb-700 underline hover:no-underline">Usuarios</Link>,
@@ -635,7 +708,7 @@ export default async function CorrespondenciaAyudaPage() {
 
   const grupoAdmin = (
     <>
-      <Seccion n={9} id="administracion" icono={Settings2} titulo="Administración — TRD/CCD, dependencias y configuración" admin>
+      <Seccion n={11} id="administracion" icono={Settings2} titulo="Administración — TRD/CCD, dependencias y configuración" admin>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
             <strong>Dependencias</strong>: organigrama jerárquico (código, nombre, dependencia padre).
@@ -652,7 +725,7 @@ export default async function CorrespondenciaAyudaPage() {
           </li>
           <li>
             <strong>Flujos de trabajo</strong>: ver la pestaña «Flujos y roles». Se administran en{" "}
-            <Link href="/correspondencia/admin/flujos" className="text-cdmb-700 underline hover:no-underline">Configuración → Flujos de trabajo</Link>.
+            <Link href="/correspondencia/admin/flujos" className="text-cdmb-700 underline hover:no-underline">Administración → Flujos de trabajo</Link>.
           </li>
           <li>
             <strong>Campos de metadato</strong>: crear, editar (nombre, ayuda, opciones, obligatoriedad,
@@ -664,7 +737,7 @@ export default async function CorrespondenciaAyudaPage() {
             exporta a CSV y XML.
           </li>
           <li>
-            <strong>Calendario laboral</strong>: jornada de la Corporación y días no laborados — ver la
+            <strong>Calendario laboral</strong>: jornada de la entidad y días no laborados — ver la
             sección siguiente.
           </li>
           <li>
@@ -680,6 +753,13 @@ export default async function CorrespondenciaAyudaPage() {
             hash y la huella SHA‑256 de cada firma.
           </li>
           <li>
+            <strong>Cuentas de correo</strong>: registro de los buzones de radicación, con el estado de cada revisión. Ver «Captura de correo electrónico».
+          </li>
+          <li>
+            <strong>Matriz de cumplimiento MoReq</strong> y <strong>Manual de demostración</strong>: la matriz lista los requisitos con su estado y la evidencia de cada
+            uno, y el manual recorre las funciones del sistema con ejemplos. Ambos se consultan e imprimen desde Administración.
+          </li>
+          <li>
             <strong>Intercambio XML</strong> (MoReq 3.27): además de la TRD, se exportan con esquema propio
             el organigrama de dependencias, el vocabulario controlado, el índice electrónico de cada
             expediente y la bitácora de auditoría.
@@ -687,28 +767,30 @@ export default async function CorrespondenciaAyudaPage() {
         </ul>
       </Seccion>
 
-      <Seccion n={10} id="calendario" icono={CalendarDays} titulo="Calendario laboral y términos de ley" admin>
+      <Seccion n={12} id="calendario" icono={CalendarDays} titulo="Calendario laboral y términos de ley" admin>
         <p>
-          En <span className="font-mono text-xs">Configuración → Calendario laboral</span> se define la{" "}
-          <strong>jornada</strong> de la Corporación: qué días de la semana cuentan como hábiles y el
+          En <span className="font-mono text-xs">Administración → Calendario laboral</span> se define la{" "}
+          <strong>jornada</strong> de la entidad: qué días de la semana cuentan como hábiles y el
           horario — <strong>continuo</strong> (un solo bloque) o <strong>partido</strong> (mañana y tarde,
           p. ej. 8–12 y 2–6). De ahí sale el número de horas hábiles por día.
         </p>
         <p>
           Los <strong>festivos de ley de Colombia</strong> (Ley 51/1983) se descuentan solos. Aparte se
           registran los <strong>días no laborados</strong> propios de la entidad — compensados, puentes
-          internos, cierres — con motivo. Todo esto alimenta el cálculo de los términos de ley de las PQRSD
-          y de los términos de los pasos de un flujo. Un cambio de jornada o de calendario afecta los
-          cálculos <strong>hacia adelante</strong>; los términos ya calculados no cambian solos.
+          internos, cierres — y los <strong>días hábiles</strong> por decisión de la entidad (un festivo o fin de
+          semana que se labora), con motivo. Todo esto alimenta el cálculo de los términos de ley de las PQRSD
+          y de los términos de los pasos de un flujo. Al registrar, desactivar o eliminar una excepción, los
+          vencimientos de las PQRSD y memorandos en curso que incluyen ese día se corren un día hábil; un cambio
+          de jornada afecta los cálculos <strong>hacia adelante</strong>.
         </p>
       </Seccion>
 
-      <Seccion n={11} id="disposicion" icono={Archive} titulo="Disposición final y conservación" admin>
+      <Seccion n={13} id="disposicion" icono={Archive} titulo="Disposición final y conservación" admin>
         <p>
           Cada comunicación clasificada recorre, según los años de retención de su subserie, tres fases:{" "}
           <strong>gestión</strong> (en la dependencia que la produjo) → <strong>archivo central</strong>{" "}
           (transferida, con retención adicional) → <strong>disposición final</strong>, ejecutada en{" "}
-          <Link href="/correspondencia/disposicion" className="text-cdmb-700 underline hover:no-underline">Disposición final</Link>.
+          <Link href="/correspondencia/disposicion" className="text-cdmb-700 underline hover:no-underline">Archivo central → Disposición final</Link>.
         </p>
         <Tabla encabezados={["Disposición final", "Significado"]}>
           {(["CONSERVACION_TOTAL", "ELIMINACION", "SELECCION", "MICROFILMACION_DIGITALIZACION"] as const).map((d) => (
@@ -732,7 +814,7 @@ export default async function CorrespondenciaAyudaPage() {
         </p>
       </Seccion>
 
-      <Seccion n={12} id="bitacora" icono={ScrollText} titulo="Trazabilidad — bitácora de auditoría" admin>
+      <Seccion n={14} id="bitacora" icono={ScrollText} titulo="Trazabilidad — bitácora de auditoría" admin>
         <p>
           Cada fila de la{" "}
           <Link href="/correspondencia/bitacora" className="text-cdmb-700 underline hover:no-underline">bitácora</Link>{" "}
@@ -751,12 +833,30 @@ export default async function CorrespondenciaAyudaPage() {
           ))}
         </dl>
       </Seccion>
+
+      <Seccion n={15} id="copias-indicadores" icono={HardDrive} titulo="Copias de seguridad e indicadores de servicio" admin>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong>Copias de seguridad</strong> (Administración → Copias de seguridad): copia diaria de la información del SGDEA y de sus documentos, incremental y con
+            comprobación de integridad. Se puede generar una en cualquier momento y se ve su avance. La pantalla lista las copias guardadas, el historial de
+            ejecuciones y explica qué incluye cada copia y cómo se recupera.
+          </li>
+          <li>
+            <strong>Indicadores de servicio</strong> (Administración → Indicadores de servicio): disponibilidad de las últimas 24 horas, los últimos 30 días, el trimestre
+            y el año frente a sus metas; última copia y prueba de restauración con su tiempo; tiempos de búsqueda y de recuperación, que se pueden medir en el momento con
+            «Medir tiempos ahora»; y volumen, espacio y estado de los índices.
+          </li>
+          <li>
+            <strong>Usuarios, auditoría y seguridad</strong> se operan dentro del propio SGDEA: «Usuarios y roles», «Auditoría de cuentas» y «Políticas de seguridad».
+          </li>
+        </ul>
+      </Seccion>
     </>
   );
 
   const grupoReglas = (
     <>
-      <Seccion n={13} id="reglas" icono={Scale} titulo="Reglas y decisiones de diseño del SGDEA">
+      <Seccion n={16} id="reglas" icono={Scale} titulo="Reglas y decisiones de diseño del SGDEA">
         <p>
           Todo lo que el sistema hace o <strong>no deja hacer a propósito</strong>, con su razón y su
           fundamento. Se consigna aquí para que no se pierda con el tiempo: si una de estas restricciones
@@ -865,14 +965,12 @@ export default async function CorrespondenciaAyudaPage() {
 
         <p className="pt-1 text-xs font-medium uppercase tracking-wide text-stone-400">Fuera de alcance — decisiones conscientes</p>
         <ul className="list-disc space-y-1 pl-5 text-xs text-stone-500">
-          <li><strong>Sin proveedor de correo saliente:</strong> no hay notificaciones por email/SMS — todos los avisos viven en la app (Panel, bandeja).</li>
           <li><strong>Sin conversor a PDF/A:</strong> los archivos que no son PDF ni imagen no se convierten; en el PDF consolidado quedan como hoja de referencia.</li>
-          <li><strong>Sin expedientes híbridos</strong> (físico + electrónico): el SGDEA es 100&nbsp;% electrónico.</li>
-          <li><strong>Sin integración con hardware de escaneo/OCR/ICR/OMR</strong> ni con la API de una empresa de mensajería — el código de barras y el registro del despacho sí están.</li>
+          <li><strong>Sin integración con hardware de escaneo/OCR/ICR/OMR</strong> ni con la API de una empresa de mensajería — el código de barras y el registro del despacho sí están. Las copias digitales de un expediente físico se suben ya escaneadas.</li>
+          <li><strong>Sin interoperabilidad con otros sistemas de archivo</strong> (protocolos de cosecha y de intercambio de repositorios) ni conversión masiva de formatos: el intercambio se hace por exportación CSV/XML.</li>
           <li><strong>Sin país geolocalizado</strong> en la auditoría (requeriría un servicio de GeoIP externo); sí quedan usuario, fecha/hora, IP y navegador/dispositivo.</li>
           <li><strong>Cuatro roles de correspondencia de fábrica</strong>, no roles arbitrarios nuevos.</li>
-          <li><strong>Copias de seguridad a nivel de infraestructura</strong> (copia diaria de la base y respaldo del NAS), no como función propia de la aplicación.</li>
-          <li><strong>Firma digital con CA acreditada, formatos PAdES/CAdES/XAdES y estampado con TSA acreditada:</strong> requieren un contrato de la CDMB con una entidad de certificación — el punto de conexión ya está listo en el modelo.</li>
+          <li><strong>Firma digital con entidad de certificación acreditada, formatos PAdES/CAdES/XAdES y estampado con TSA acreditada:</strong> requieren un contrato de la entidad con un proveedor de certificación — el punto de conexión ya está listo en el modelo.</li>
         </ul>
       </Seccion>
     </>
@@ -900,13 +998,13 @@ export default async function CorrespondenciaAyudaPage() {
         <div className="flex items-center gap-3 border-b border-stone-200 pb-4">
           {config.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={config.logoUrl} alt="CDMB" className="h-12 w-auto" />
+            <img src={config.logoUrl} alt="Logo de la entidad" className="h-12 w-auto" />
           ) : (
-            <span className="text-lg font-bold text-cdmb-700">CDMB</span>
+            <span className="text-lg font-bold text-cdmb-700">SGDEA</span>
           )}
           <div>
-            <p className="text-sm font-semibold text-stone-900">Corporación Autónoma Regional para la Defensa de la Meseta de Bucaramanga</p>
-            <p className="text-xs text-stone-500">Sistema de Gestión de Documentos Electrónicos de Archivo (SGDEA) — Documento de referencia técnica</p>
+            <p className="text-sm font-semibold text-stone-900">Sistema de Gestión de Documentos Electrónicos de Archivo (SGDEA)</p>
+            <p className="text-xs text-stone-500">Documento de referencia técnica</p>
           </div>
         </div>
 

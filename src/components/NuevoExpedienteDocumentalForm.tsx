@@ -51,7 +51,7 @@ export function NuevoExpedienteDocumentalForm({
     setError(null);
     setEnviando(true);
     try {
-      setProgreso("Abriendo el expediente…");
+      setProgreso("Creando el expediente…");
       const resp = await fetch("/api/correspondencia/expedientes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -173,7 +173,7 @@ export function NuevoExpedienteDocumentalForm({
         className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60"
       >
         {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-        {enviando ? (progreso ?? "Abriendo…") : "Abrir expediente"}
+        {enviando ? (progreso ?? "Creando…") : "Crear expediente"}
       </button>
     </form>
   );

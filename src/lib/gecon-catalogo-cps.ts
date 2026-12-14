@@ -8,7 +8,7 @@
 
 import type { CausalContratacionDirecta, EtapaContratacion, ModalidadSeleccion } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { ranuraPorClave } from "@/lib/gecon-solicitud";
+import { NOMBRE_REQUISITO_HOJA_DE_VIDA, ranuraPorClave } from "@/lib/gecon-solicitud";
 
 export const CAUSAL_CPS: CausalContratacionDirecta = "SERVICIOS_PROFESIONALES_APOYO";
 
@@ -50,7 +50,12 @@ const BASE_CPS: (Omit<RequisitoCps, "orden" | "etapa" | "codigoFormato"> & { cod
   // El oferente la carga y la firma en GECON (paso 14); el nombre no cambia para no duplicar el requisito ya creado.
   { numeroFo80: 12, nombre: "Carta de presentación de la propuesta (sin inhabilidades ni incompatibilidades)", obligatorio: true, quien: "Oferente" },
   { numeroFo80: 14, nombre: nombreDeRanura("bienes"), obligatorio: true, quien: "Oferente" },
-  { numeroFo80: 15, nombre: nombreDeRanura("soportes"), obligatorio: true, quien: "Oferente" },
+  // La casilla de la hoja de vida cambió de nombre (13-dic-2026); el requisito conserva el suyo para no duplicarse.
+  { numeroFo80: 15, nombre: NOMBRE_REQUISITO_HOJA_DE_VIDA, obligatorio: true, quien: "Oferente" },
+  // Los soportes del n.º 15 van aparte (decisión del usuario, 13-dic-2026).
+  { numeroFo80: 15, nombre: nombreDeRanura("educacion_formal"), obligatorio: true, quien: "Oferente" },
+  { numeroFo80: 15, nombre: nombreDeRanura("educacion_no_formal"), obligatorio: false, quien: "Oferente" },
+  { numeroFo80: 15, nombre: nombreDeRanura("experiencia"), obligatorio: false, quien: "Oferente" },
   { numeroFo80: 16, nombre: nombreDeRanura("informe"), obligatorio: false, quien: "Oferente" },
   { numeroFo80: 17, nombre: "Verificación de antecedentes fiscales (Contraloría General de la República)", obligatorio: true, quien: "Contratación" },
   { numeroFo80: 18, nombre: "Verificación de antecedentes disciplinarios (Procuraduría General de la Nación)", obligatorio: true, quien: "Contratación" },

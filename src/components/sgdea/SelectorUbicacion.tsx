@@ -57,7 +57,7 @@ export function SelectorUbicacion({ name = "ubicacionId", inicial }: { name?: st
           />
           {abierto && (
             <ul className="absolute z-30 mt-1 max-h-56 w-full overflow-auto rounded-md border border-stone-200 bg-white text-sm shadow-soft-lg">
-              {lista.length === 0 && <li className="px-3 py-2 text-stone-500">Sin lugares. Se crean en Administración → Armario de archivo.</li>}
+              {lista.length === 0 && <li className="px-3 py-2 text-stone-500">Sin lugares. Se crean en Archivo físico → Armario y cajas.</li>}
               {lista.map((l) => (
                 <li key={l.id}>
                   <button type="button" onClick={() => { setElegido(l); setAbierto(false); setTexto(""); }} className="block w-full px-3 py-2 text-left hover:bg-stone-50">{l.ruta}</button>

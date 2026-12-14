@@ -24,6 +24,7 @@ import {
   direccionesSuprimidas,
   ENCABEZADO_ENVIO,
   escaparHtml,
+  esperaJornada,
   eventosActivos,
   MENSAJE_SIN_CONFIGURAR,
   MOTIVO_SUPRIMIDA,
@@ -39,6 +40,7 @@ import {
 import { prepararEnvio } from "@/lib/correo-microsoft";
 import { componerMensaje } from "@/lib/plantillas-correo-base";
 import { cargarPlantillas } from "@/lib/plantillas-correo";
+import { AVISOS_FUERA_DE_JORNADA } from "@/lib/jornada-avisos";
 
 export type Alerta = { evento: EventoAviso; modulo: ModuloAviso; clave: string; grupo: string; texto: string; ruta: string; urgente: boolean };
 
@@ -51,6 +53,7 @@ export type ResultadoAlertas = {
   omitidos?: number;
   pendientes?: number;
   motivo?: string;
+  aplazadoHasta?: string;
   simulacion?: { correo: string; alertas: string[]; rutas: string[] }[];
 };
 
@@ -576,6 +579,12 @@ export async function procesarAlertasCorreo(opciones: { simular?: boolean; ambit
     ([evento]) => FUENTES_POR_AMBITO[ambito].includes(evento) && clavesDeEvento(evento).some((c) => activos.has(c))
   );
   if (aplican.length === 0) return { ok: true, alertas: 0, usuarios: 0, correos: 0, fallidos: 0, motivo: "Correo sin configurar o alertas desactivadas." };
+  // Solo en días hábiles y dentro de la jornada: si no, el resumen sale al comenzar la siguiente jornada hábil
+  // (lo despacha despacharAvisosAplazados). Lo que para entonces ya no aplique no se envía.
+  if (!opciones.simular) {
+    const espera = await esperaJornada();
+    if (espera) return { ok: true, alertas: 0, usuarios: 0, correos: 0, fallidos: 0, motivo: AVISOS_FUERA_DE_JORNADA, aplazadoHasta: espera.toISOString() };
+  }
 
   const ctx = await contextoAlertas(ambito);
   const bandeja = new Bandeja((a) => esDelAmbito(ambito, a.modulo) && activos.has(claveMatriz(a.modulo, a.evento)));

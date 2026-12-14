@@ -72,10 +72,13 @@ model ConfiguracionSitio {
   updatedAt DateTime @updatedAt
 }
 
+/// Excepciones del Calendario laboral. habil = false: día no laborado (no cuenta aunque sea hábil);
+/// habil = true: día hábil por decisión de la entidad (cuenta aunque sea festivo o fin de semana).
 model DiaNoLaborado {
   id        String   @id @default(cuid())
   fecha     DateTime @unique @db.Date
   motivo    String
+  habil     Boolean  @default(false)
   activo    Boolean  @default(true)
   createdAt DateTime @default(now())
 }
@@ -2041,6 +2044,13 @@ model ExpedienteDocumental {
   ubicacionDetalle String?
   ubicacion        UbicacionArchivo? @relation("UbicacionDeExpediente", fields: [ubicacionId], references: [id], onDelete: SetNull)
 
+  /// Expediente abierto en el archivo físico (papel), sin documentos electrónicos al inicio; luego puede digitalizarse.
+  origenFisico      Boolean   @default(false)
+  /// Cuando se digitaliza y se da de baja la parte física: fecha, quién y dónde estaba.
+  bajaFisicaEn      DateTime?
+  bajaFisicaPorId   String?
+  bajaFisicaDetalle String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2416,6 +2426,8 @@ model Contratista {
   direccion          String?
   departamento       String?
   ciudad             String?
+  /// Profesión según su título (CD-CPS: la confirma la Unidad Gestora en la solicitud).
+  profesion          String?
   usuarioId          String?                @unique
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
@@ -2534,23 +2546,27 @@ enum EstadoSolicitudContrato {
 /// de Contratación la acepta (se numera y se reparte) o la devuelve. Quién hizo cada paso queda en
 /// EventoContratacion.
 model SolicitudContrato {
-  id                   String                  @id @default(cuid())
-  expedienteId         String                  @unique
-  estado               EstadoSolicitudContrato @default(BORRADOR)
-  plazo                String?
-  aplicaBancoProyectos Boolean                 @default(false)
-  oferenteNombre       String?
-  oferenteDocumento    String?
+  id                     String                  @id @default(cuid())
+  expedienteId           String                  @unique
+  estado                 EstadoSolicitudContrato @default(BORRADOR)
+  plazo                  String?
+  aplicaBancoProyectos   Boolean                 @default(false)
+  oferenteNombre         String?
+  oferenteDocumento      String?
   /// Correo personal del oferente: va en el caso de la cuenta de dominio a la Mesa de Ayuda.
-  oferenteCorreo       String?
-  creadaPorId          String
-  createdAt            DateTime                @default(now())
-  updatedAt            DateTime                @updatedAt
-  radicadaEn           DateTime?
-  devueltaEn           DateTime?
-  motivoDevolucion     String?                 @db.Text
-  vecesDevuelta        Int                     @default(0)
-  aceptadaEn           DateTime?
+  oferenteCorreo         String?
+  /// Profesión del oferente según su título, confirmada por la Unidad Gestora (pasa al contratista al aceptar).
+  oferenteProfesion      String?
+  /// Profesión que GECON leyó del PDF de educación formal, para que la Unidad Gestora la confirme o la corrija.
+  oferenteProfesionLeida String?
+  creadaPorId            String
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  radicadaEn             DateTime?
+  devueltaEn             DateTime?
+  motivoDevolucion       String?                 @db.Text
+  vecesDevuelta          Int                     @default(0)
+  aceptadaEn             DateTime?
 
   expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
   creadaPor  Usuario               @relation("SolicitudContratoCreadaPor", fields: [creadaPorId], references: [id])
@@ -3695,6 +3711,8 @@ model UbicacionArchivo {
   ruta          String
   observaciones String?
   activa        Boolean              @default(true)
+  /// Cuando el contenido se digitalizó y la unidad física (caja, carpeta) se dio de baja.
+  bajaEn        DateTime?
   createdAt     DateTime             @default(now())
 
   parent      UbicacionArchivo?       @relation("UbicacionArbol", fields: [parentId], references: [id], onDelete: Restrict)

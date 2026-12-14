@@ -6,7 +6,7 @@ import { RegistrarReciente } from "@/components/RegistrarReciente";
 import type { EtapaContratacion } from "@/generated/prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { Briefcase, FileStack, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download, Landmark } from "lucide-react";
+import { Briefcase, FileStack, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download, Landmark, GraduationCap } from "lucide-react";
 import { PanelGestionDocumental } from "@/components/gestion-documental/PanelGestionDocumental";
 import { mensajeFirmasPendientes } from "@/lib/archivo-central";
 import { firmasPendientesContrato } from "@/lib/contratacion-cierre";
@@ -213,7 +213,7 @@ export default async function DetalleExpedienteContractualPage({
           serie: { select: { nombre: true, dependencia: { select: { nombre: true } } } },
         },
       },
-      contratista: { select: { id: true, nombreORazonSocial: true, identificacion: true, tipoPersona: true, usuarioId: true } },
+      contratista: { select: { id: true, nombreORazonSocial: true, identificacion: true, tipoPersona: true, usuarioId: true, profesion: true } },
       expedienteRelacionado: { select: { numero: true } },
       expedientesQueLoReferencian: { select: { id: true, numero: true } },
       supervisores: { include: { usuario: { select: { nombre: true, cedulaONit: true } } } },
@@ -657,6 +657,9 @@ export default async function DetalleExpedienteContractualPage({
           <div className="flex items-center gap-1.5"><Hash className="h-3.5 w-3.5 text-stone-400" aria-hidden /><dt className="text-stone-500">N.º contrato:</dt><dd className="font-medium text-stone-800">{expediente.numeroContrato ?? "Por definir"}</dd></div>
           <div className="flex items-center gap-1.5"><User className="h-3.5 w-3.5 text-stone-400" aria-hidden /><dt className="text-stone-500">Contratista:</dt><dd className="font-medium text-stone-800">{expediente.contratista ? <Link href={`/contratacion/contratistas/${expediente.contratista.id}`} className="text-cdmb-700 hover:underline">{expediente.contratista.nombreORazonSocial}</Link> : "Por definir"}</dd></div>
           <div className="flex items-center gap-1.5"><IdCard className="h-3.5 w-3.5 text-stone-400" aria-hidden /><dt className="text-stone-500">{expediente.contratista?.tipoPersona === "JURIDICA" ? "NIT:" : "Cédula:"}</dt><dd className="font-medium tabular-nums text-stone-800">{expediente.contratista?.identificacion ?? "Por definir"}</dd></div>
+          {expediente.contratista?.profesion && (
+            <div className="flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5 text-stone-400" aria-hidden /><dt className="text-stone-500">Profesión:</dt><dd className="font-medium text-stone-800">{expediente.contratista.profesion}</dd></div>
+          )}
           <div className="flex items-center gap-1.5">
             <CalendarDays className="h-3.5 w-3.5 text-stone-400" aria-hidden />
             <dt className="text-stone-500">Suscripción:</dt>

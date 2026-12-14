@@ -5,6 +5,9 @@ import { verificarSesion as getSession } from "@/lib/permisos";
 import { AccesoRestringido } from "@/components/AccesoRestringido";
 import { CabeceraTablero } from "@/components/tablero";
 import {
+  ANIO_MAX_CONSECUTIVO,
+  ANIO_MIN_CONSECUTIVO,
+  anioConsecutivoValido,
   aniosConsecutivos,
   ETIQUETA_MODULO_CONSECUTIVO,
   listarConsecutivos,
@@ -35,9 +38,9 @@ export default async function ConsecutivosPage({
   const sp = await searchParams;
   const vista: Vista = sp.vista === "siglas" ? "siglas" : "numeracion";
   const actual = Number(partesColombia(new Date()).fecha.slice(0, 4));
-  const anios = await aniosConsecutivos(actual);
   const pedido = Number(sp.anio);
-  const anio = Number.isInteger(pedido) && anios.includes(pedido) ? pedido : actual;
+  const anios = await aniosConsecutivos(actual, sp.anio ? pedido : null);
+  const anio = sp.anio && anioConsecutivoValido(pedido) ? pedido : actual;
 
   const pestana = (v: Vista, etiqueta: string, Icono: typeof Hash) => (
     <Link
@@ -114,6 +117,28 @@ async function VistaNumeracion({ anio, anios }: { anio: number; anios: number[] 
           <button type="submit" className="rounded-md bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800">
             Ver
           </button>
+        </form>
+        <form action="/admin/consecutivos" method="get" className="flex items-end gap-2">
+          <input type="hidden" name="vista" value="numeracion" />
+          <label className="text-xs font-medium text-stone-600">
+            Agregar vigencia
+            <input
+              type="number"
+              name="anio"
+              required
+              min={ANIO_MIN_CONSECUTIVO}
+              max={ANIO_MAX_CONSECUTIVO}
+              placeholder={String(Math.max(...anios) + 1)}
+              aria-describedby="ayuda-agregar-vigencia"
+              className="mt-1 block w-24 rounded-md border border-stone-200 px-2 py-1.5 text-sm tabular-nums"
+            />
+          </label>
+          <button type="submit" className={BOTON}>
+            Agregar
+          </button>
+          <p id="ayuda-agregar-vigencia" className="max-w-[16rem] text-[11px] text-stone-500">
+            Abre la vigencia para fijar sus números. Queda en la lista al guardar el primer consecutivo de ese año.
+          </p>
         </form>
         <form action="/api/consecutivos" method="post" className="max-w-sm text-right">
           <input type="hidden" name="accion" value="reiniciar_libres" />

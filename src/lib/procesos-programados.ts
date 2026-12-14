@@ -91,7 +91,7 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     clave: "captura-correo",
     nombre: "Captura de correo electrónico",
     descripcion:
-      "Revisa la carpeta de radicación de cada cuenta de «Cuentas de correo gestionadas» y registra como radicados solo los mensajes que se dejaron allí, cada uno como un solo documento y sin repetirlos; luego los mueve a la subcarpeta «Radicados». También se ejecuta a mano desde SGDEA → Administración → Cuentas de correo gestionadas.",
+      "Revisa la carpeta de radicación de cada buzón registrado en «Cuentas de correo» y registra como radicados solo los mensajes que se dejaron allí, cada uno como un solo documento y sin repetirlos; luego los mueve a la subcarpeta «Radicados». También se ejecuta a mano desde SGDEA → Administración → Cuentas de correo gestionadas.",
     horario: "Cada 10 minutos",
   },
   {
@@ -99,8 +99,15 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     nombre: "Alertas de vencimiento por correo",
     descripcion:
       "Envía a cada persona un solo correo con sus alertas nuevas (PQRSD, memorandos, pasos de flujo y firmas sin atender; GECON envía su propio resumen), según la matriz de notificaciones. Cada alerta se envía una vez por umbral.",
-    horario: "Todos los días, 7:30 a. m.",
+    horario: "Todos los días, 7:30 a. m.; sale solo en días hábiles dentro de la jornada laboral (si no, al comenzar la siguiente jornada hábil)",
     rutaManual: "/api/correo/alertas",
+  },
+  {
+    clave: "alertas-correo-gecon",
+    nombre: "Alertas de GECON por correo",
+    descripcion:
+      "Resumen de alertas de GECON (informes, plazos, SECOP II, flujos y firmas de GECON), aparte del resumen del SIC. Se arma después de la sincronización con SECOP II y sale solo en días hábiles dentro de la jornada laboral.",
+    horario: "Todos los días, después de la sincronización con SECOP II; envío al comenzar la jornada hábil",
   },
 ];
 

@@ -59,7 +59,7 @@ export const NOMBRE_MODULO: Record<ModuloAyuda, string> = {
   TRAMITES: "Trámites ambientales 2.0",
   VITAL: "VITAL",
   SINCA: "SINCA 1.0",
-  SGDEA: "SGDEA CDMB",
+  SGDEA: "SGDEA",
   GECON: "GECON",
   MEMORANDOS: "Memorandos",
   NEGOCIOS_VERDES: "Negocios Verdes",
@@ -1046,15 +1046,15 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["radicar", "recibida", "correspondencia", "entrada", "ventanilla", "reparto", "distribucion", "oficio"],
     respuesta:
-      "La correspondencia que llega se radica en el SGDEA con «Radicar recibida». Se registra el remitente, el asunto y el documento escaneado, y luego se reparte a la dependencia.",
+      "La correspondencia que llega se radica en el SGDEA, menú Ventanilla única, con «Radicación de entrada». Se registra el remitente, el asunto y el documento escaneado, y luego se reparte a la dependencia.",
     pasos: [
-      "Abra SGDEA CDMB → Correspondencia → «Radicar recibida».",
+      "Abra SGDEA → Ventanilla única → «Radicación de entrada».",
       "Busque o cree el tercero remitente, escriba el asunto y cargue el documento.",
       "Radique: el número de radicado y el rótulo se generan solos.",
-      "Desde «Distribución y reparto» asigne la dependencia responsable.",
+      "Desde Ventanilla única → «Reparto y distribución» asigne la dependencia responsable.",
     ],
     enlaces: [
-      { texto: "Radicar recibida", href: "/correspondencia/nueva" },
+      { texto: "Radicación de entrada", href: "/correspondencia/nueva" },
       { texto: "Bandeja de radicados", href: "/correspondencia" },
     ],
     relacionadas: ["sgdea-radicar-enviada"],
@@ -1073,13 +1073,13 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["enviada", "salida", "oficio", "externo", "radicar", "comunicacion", "carta", "alcaldia", "entidad"],
     respuesta:
-      "Las comunicaciones que salen de la CDMB se radican con «Radicar enviada»: destinatario, asunto, documento y firmas. Para responder una recibida, hágalo desde el mismo radicado para que queden enlazados.",
+      "Las comunicaciones que salen de la entidad se radican en Ventanilla única con «Radicación de salida»: destinatario, asunto, documento y firmas. Para responder una recibida, hágalo desde el mismo radicado para que queden enlazados.",
     pasos: [
-      "Abra SGDEA CDMB → Correspondencia → «Radicar enviada» (o abra el radicado recibido y responda desde ahí).",
+      "Abra SGDEA → Ventanilla única → «Radicación de salida» (o abra el radicado recibido y responda desde ahí).",
       "Llene el destinatario y el asunto, y cargue o elabore el documento con una plantilla.",
       "Asigne firmantes y radique.",
     ],
-    enlaces: [{ texto: "Radicar enviada", href: "/correspondencia/nueva/enviada" }],
+    enlaces: [{ texto: "Radicación de salida", href: "/correspondencia/nueva/enviada" }],
   },
   {
     id: "sgdea-expedientes",
@@ -1094,15 +1094,15 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["expediente documental", "trd", "serie", "subserie", "retencion", "fondo", "archivo", "prestamo"],
     respuesta:
-      "En SGDEA → Expedientes y archivo se abren y consultan los expedientes documentales, clasificados por serie y subserie de la TRD. El fondo histórico se consulta en la misma sección.",
+      "En SGDEA → Archivo de gestión se crean y consultan los expedientes electrónicos, clasificados por serie y subserie de la TRD. El fondo documental histórico se consulta en SGDEA → Archivo histórico.",
     pasos: [
-      "Abra SGDEA CDMB → Expedientes y archivo → «Abrir expediente».",
+      "Abra SGDEA → Archivo de gestión → «Crear expediente».",
       "Elija la dependencia, la serie y la subserie de la TRD, y escriba el nombre.",
       "Guarde y agregue los documentos al expediente.",
     ],
     enlaces: [
-      { texto: "Expedientes documentales", href: "/correspondencia/expedientes" },
-      { texto: "Abrir expediente", href: "/correspondencia/expedientes/nuevo" },
+      { texto: "Expedientes electrónicos", href: "/correspondencia/expedientes" },
+      { texto: "Crear expediente", href: "/correspondencia/expedientes/nuevo" },
     ],
   },
   {
@@ -1113,10 +1113,10 @@ export const GUIAS: Guia[] = [
     claves: ["firma", "buzon", "sgdea", "correspondencia", "oficio"],
     respuesta: "Las firmas de comunicaciones del SGDEA llegan a su propio buzón dentro del módulo.",
     pasos: [
-      "Abra SGDEA CDMB → Firmas → «Buzón de firmas».",
+      "Abra SGDEA → Firma electrónica → «Documentos por firmar».",
       "Abra el documento, revíselo y firme o rechace con el motivo.",
     ],
-    enlaces: [{ texto: "Buzón de firmas del SGDEA", href: "/correspondencia/buzon" }],
+    enlaces: [{ texto: "Documentos por firmar", href: "/correspondencia/buzon" }],
   },
 
   // ───────────────────────────── GECON ─────────────────────────────
@@ -1755,7 +1755,7 @@ export const GUIAS: Guia[] = [
     preguntas: ["cómo oculto un módulo", "activar un módulo para los funcionarios", "módulo oculto"],
     claves: ["modulo", "ocultar", "mostrar", "visible", "oculto"],
     respuesta:
-      "En Administración → «Módulos» se decide qué módulos ven los funcionarios. Un módulo oculto no sale en el menú de nadie; el administrador lo ve con la marca «Oculto» para prepararlo.",
+      "En Administración → «Módulos» se decide qué módulos ven los funcionarios. Un módulo oculto no sale en el menú de nadie, tampoco del administrador; el administrador puede entrar escribiendo su dirección para prepararlo.",
     enlaces: [{ texto: "Módulos", href: "/admin/modulos" }],
   },
   {
@@ -1772,10 +1772,10 @@ export const GUIAS: Guia[] = [
     id: "admin-calendario",
     modulo: "ADMIN",
     titulo: "Calendario laboral y días hábiles",
-    preguntas: ["registrar un festivo", "días no laborados", "cómo se cuentan los días hábiles", "horario laboral"],
-    claves: ["calendario", "festivo", "habiles", "jornada", "horario", "no laborado"],
+    preguntas: ["registrar un festivo", "días no laborados", "laborar un festivo", "cómo se cuentan los días hábiles", "horario laboral"],
+    claves: ["calendario", "festivo", "habiles", "jornada", "horario", "no laborado", "dia habil"],
     respuesta:
-      "Los plazos se cuentan en días hábiles según el calendario laboral. Los festivos y días no laborados, y la jornada, se registran en Administración → «Calendario laboral».",
+      "Los plazos se cuentan en días hábiles según el calendario laboral. Los festivos de ley se descuentan solos. En Administración → «Calendario laboral» se registra la jornada y las excepciones: «Día no laborado» (un hábil que no cuenta) o «Día hábil» (un festivo o fin de semana que sí cuenta). Al registrar una excepción, los vencimientos de las PQRSD y memorandos en curso que incluyen ese día se ajustan solos. Los correos a funcionarios salen solo en días hábiles y dentro de la jornada.",
     enlaces: [{ texto: "Calendario laboral", href: "/admin/calendario-laboral" }],
   },
   {
@@ -1914,12 +1914,12 @@ export const GUIAS: Guia[] = [
     respuesta:
       "El ciudadano radica su PQRSD en el formulario público «PQRSD» y la consulta con su número. Le llega al SGDEA como correspondencia recibida, con el semáforo del término de ley en la columna «Vence». Se reparte a la dependencia y se responde desde el mismo radicado.",
     pasos: [
-      "Abra SGDEA → «Bandeja de radicados» y filtre las recibidas.",
+      "Abra SGDEA → Ventanilla única → «PQRSD recibidas» (o la pestaña «PQRSD» de la bandeja de radicados).",
       "Abra la PQRSD y revise el plazo.",
       "Responda desde el radicado para que la respuesta quede enlazada.",
     ],
     enlaces: [
-      { texto: "Bandeja de radicados", href: "/correspondencia" },
+      { texto: "PQRSD recibidas", href: "/correspondencia?pqrsd=si" },
       { texto: "Formulario público PQRSD", href: "/pqrsd", modulo: "GENERAL" },
     ],
   },
@@ -1944,10 +1944,248 @@ export const GUIAS: Guia[] = [
     preguntas: ["prestar un expediente", "devolver un expediente prestado", "eliminar documentos que cumplieron su tiempo", "transferencia documental"],
     claves: ["prestamo", "prestar", "devolver", "disposicion", "transferencia", "eliminacion", "retencion"],
     respuesta:
-      "Desde la ficha de un expediente documental se registra el préstamo y su devolución. «Disposición final» lista los expedientes que cumplieron su tiempo de retención según la TRD, para conservarlos, transferirlos o eliminarlos con su acta.",
+      "Desde la ficha de un expediente documental se registra el préstamo y su devolución. Archivo central → «Transferencias» y «Disposición final» listan los expedientes que cumplieron su tiempo de retención según la TRD, para conservarlos, transferirlos o eliminarlos con su acta.",
     enlaces: [
-      { texto: "Expedientes documentales", href: "/correspondencia/expedientes" },
-      { texto: "Disposición final", href: "/correspondencia/disposicion" },
+      { texto: "Expedientes electrónicos", href: "/correspondencia/expedientes" },
+      { texto: "Archivo central", href: "/correspondencia/disposicion" },
+    ],
+  },
+  {
+    id: "archivo-fisico-donde-esta",
+    modulo: "SGDEA",
+    titulo: "Saber dónde está un expediente en papel",
+    preguntas: [
+      "dónde está un expediente físico",
+      "en qué caja está el expediente",
+      "buscar un expediente en el archivo físico",
+      "ubicación de un expediente en papel",
+      "localizar una carpeta del archivo",
+      "en qué estante está",
+    ],
+    claves: ["donde esta", "ubicacion", "caja", "estante", "armario", "fisico", "papel", "localizar", "deposito"],
+    respuesta:
+      "En «Archivo físico» el buscador «¿Dónde está un expediente?» responde con el camino completo: sede, depósito, armario, estante y caja. Si el expediente ya se digitalizó, dice cuándo se dio de baja su parte física.",
+    pasos: [
+      "Abra Archivo físico → «Armario y cajas».",
+      "En «¿Dónde está un expediente?» escriba el número o parte del asunto y pulse «Buscar».",
+      "Pulse el lugar que aparece para abrir la caja y ver su contenido.",
+    ],
+    enlaces: [
+      { texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" },
+      { texto: "Expedientes físicos", href: "/correspondencia/archivo-fisico/expedientes" },
+    ],
+    relacionadas: ["archivo-fisico-ubicar", "archivo-fisico-digitalizar"],
+  },
+  {
+    id: "archivo-fisico-armar",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Armar el armario: sedes, estantes y cajas",
+    preguntas: [
+      "cómo creo un armario",
+      "crear estantes y cajas",
+      "armar el archivo físico",
+      "agregar una caja nueva",
+      "crear varias cajas de una vez",
+      "organizar el depósito del archivo",
+    ],
+    claves: ["armario", "estante", "caja", "carpeta", "sede", "deposito", "crear", "agregar", "lote", "numeracion"],
+    respuesta:
+      "El archivo físico se arma de lo grande a lo pequeño: sede o depósito, armarios, estantes, cajas y carpetas. «Armar el armario» crea de una vez sus estantes y cajas con numeración continua. Una caja se crea siempre indicando en qué armario o estante va.",
+    pasos: [
+      "Abra Archivo físico → «Armario y cajas» y cree la sede o el depósito con «Agregar».",
+      "Entre al depósito y agregue los armarios; en cada armario use «Armar el armario» (por ejemplo, 5 estantes con 4 cajas cada uno).",
+      "Para más cajas, use «Agregar cajas» eligiendo el estante; para pasar una caja a otro estante, arrástrela desde «Por colocar» o entre estantes.",
+      "Para cambiar un nombre o quitar un lugar vacío, use «Estructura del archivo» (administrador).",
+    ],
+    enlaces: [{ texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" }],
+    relacionadas: ["archivo-fisico-ubicar", "archivo-fisico-rotulo"],
+  },
+  {
+    id: "archivo-fisico-ubicar",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Guardar expedientes en una caja",
+    preguntas: [
+      "cómo asigno un expediente a una caja",
+      "poner un expediente en una caja",
+      "meter expedientes en una caja",
+      "mover un expediente a otra caja",
+      "sacar un expediente de la caja",
+      "ubicar un expediente en el archivo",
+    ],
+    claves: ["asignar", "caja", "ubicar", "guardar", "mover", "sacar", "expediente", "carpeta", "estante"],
+    respuesta:
+      "Abra la caja y use el panel «Guardar expedientes en este lugar»: busque por número o asunto, marque los expedientes que puso en la caja y guárdelos. Si estaban en otro lugar, se mueven a esta caja.",
+    pasos: [
+      "Abra Archivo físico → «Armario y cajas» y entre a la caja (sede → depósito → armario → estante → caja).",
+      "En «Guardar expedientes en este lugar» escriba el número o el asunto; marque los que correspondan.",
+      "Si quiere, escriba un detalle como «carpeta 4» o «tomo 2» y pulse «Guardar».",
+      "Para sacar un expediente, use «Sacar de aquí» en la tabla de la caja.",
+    ],
+    enlaces: [{ texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" }],
+    relacionadas: ["archivo-fisico-abrir", "archivo-fisico-rotulo"],
+  },
+  {
+    id: "archivo-fisico-abrir",
+    modulo: "SGDEA",
+    titulo: "Registrar un expediente que solo existe en papel",
+    preguntas: [
+      "cómo registro un expediente físico",
+      "abrir un expediente que está en papel",
+      "expediente que no está digitalizado",
+      "pasar un expediente antiguo al sistema",
+      "expediente híbrido",
+      "inventariar carpetas en papel",
+    ],
+    claves: ["fisico", "papel", "hibrido", "no digitalizado", "antiguo", "inventario", "abrir", "registrar", "soporte"],
+    respuesta:
+      "Con «Crear expediente físico» se registra un expediente que existe en papel: asunto, dependencia, serie y subserie de la TRD, el número que ya lleva rotulado, la fecha de apertura, el soporte, los folios y la caja donde se guarda. Después se le pueden subir las copias digitales.",
+    pasos: [
+      "Abra Archivo físico → «Crear expediente físico».",
+      "Escriba el asunto, elija la dependencia y la serie/subserie de la TRD.",
+      "Si el expediente ya tiene un número rotulado, escríbalo; si no, el sistema le asigna uno.",
+      "Indique la fecha de apertura, el soporte, los folios y la caja, y pulse «Crear expediente físico».",
+    ],
+    enlaces: [
+      { texto: "Crear expediente físico", href: "/correspondencia/archivo-fisico/expedientes/nuevo" },
+      { texto: "Expedientes físicos", href: "/correspondencia/archivo-fisico/expedientes" },
+    ],
+    relacionadas: ["archivo-fisico-digitalizar"],
+  },
+  {
+    id: "archivo-fisico-digitalizar",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Digitalizar un expediente y dar de baja el físico",
+    preguntas: [
+      "cómo paso un expediente físico a digital",
+      "dar de baja la caja",
+      "ya digitalicé el expediente",
+      "dar de baja un expediente físico",
+      "desaparecer la caja física",
+      "retirar el papel después de escanear",
+    ],
+    claves: ["digitalizar", "digitalizado", "baja", "caja", "fisico", "escanear", "escaneado", "retirar", "papel"],
+    respuesta:
+      "Se sube al expediente la copia escaneada de sus documentos y, en la caja, se marca «Digitalizado: dar de baja el físico». El expediente deja de tener lugar en el archivo y queda constancia de quién, cuándo y dónde estaba. Cuando la caja queda vacía, se da de baja y desaparece del armario.",
+    pasos: [
+      "Abra el expediente (desde la tabla de la caja) y suba las copias digitalizadas de sus documentos.",
+      "Vuelva a la caja y, en la fila del expediente, abra «Digitalizado: dar de baja el físico».",
+      "Marque que todo el contenido quedó digitalizado y confirme.",
+      "Cuando la caja no tenga expedientes, pulse «Dar de baja la caja».",
+    ],
+    nota: "La baja exige al menos una copia digital en el expediente. El índice firmado del expediente no cambia.",
+    enlaces: [{ texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" }],
+  },
+  {
+    id: "archivo-fisico-rotulo",
+    modulo: "SGDEA",
+    titulo: "Imprimir el rótulo de una caja",
+    preguntas: [
+      "imprimir el rótulo de la caja",
+      "etiqueta de una caja de archivo",
+      "sticker de la TRD en la caja",
+      "rótulos de todas las cajas",
+      "código QR de la caja",
+    ],
+    claves: ["rotulo", "etiqueta", "sticker", "caja", "imprimir", "qr", "codigo de barras", "trd"],
+    respuesta:
+      "Cada caja tiene un rótulo que se arma solo con lo que contiene: las series y subseries de la TRD con su color, las fechas extremas, los folios, un código de barras y un QR que lleva a la pantalla de la caja.",
+    pasos: [
+      "Abra la caja y pulse «Imprimir rótulo».",
+      "Para imprimir los de todo un estante o armario, ábralo y pulse «Rótulos de todas las cajas».",
+    ],
+    enlaces: [{ texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" }],
+  },
+  {
+    id: "sgdea-captura-correo",
+    modulo: "SGDEA",
+    requiere: "SGDEA_RADICAR",
+    titulo: "Radicar un correo electrónico",
+    preguntas: [
+      "cómo radico un correo",
+      "pasar un correo a correspondencia",
+      "radicar un mensaje de correo electrónico",
+      "cargar un archivo eml",
+      "radicar correos automáticamente",
+      "carpeta radicar recibidos",
+    ],
+    claves: ["correo", "email", "eml", "mensaje", "radicar", "buzon", "carpeta", "captura", "adjuntos"],
+    respuesta:
+      "En Ventanilla única → «Radicación por correo» se cargan mensajes (.eml, hasta 20 a la vez) y cada uno se radica con sus adjuntos como un solo documento. Si la entidad tiene un buzón conectado en Administración → «Cuentas de correo» (el sistema crea las carpetas solo), basta con dejar el correo en la carpeta «Radicar recibidos» o «Radicar enviados» y el sistema lo radica solo.",
+    pasos: [
+      "Abra Ventanilla única → «Radicación por correo».",
+      "Cargue los archivos .eml de los mensajes y pulse el botón para radicarlos.",
+      "O, en el correo, mueva el mensaje a la carpeta «Radicar recibidos» (o «Radicar enviados») y espere unos minutos: pasará a «Radicados».",
+    ],
+    nota: "El mismo mensaje no se radica dos veces.",
+    enlaces: [{ texto: "Radicación por correo", href: "/correspondencia/captura-correo" }],
+  },
+  {
+    id: "sgdea-buzon-correo",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Conectar un buzón de correo para radicar",
+    preguntas: [
+      "cómo conecto un buzón de correo",
+      "cuentas de correo gestionadas",
+      "la revisión automática de correo no funciona",
+      "crear la carpeta radicar recibidos",
+      "agregar una cuenta de correo para radicar",
+      "ventanilla de correo",
+    ],
+    claves: ["buzon", "cuenta", "correo", "conectar", "preparar", "carpeta", "revision", "automatica", "gestionada", "permiso"],
+    respuesta:
+      "En Administración → «Cuentas de correo» se registra la dirección del buzón con «Conectar buzón»: el sistema comprueba el acceso y crea en el correo las carpetas «Radicar recibidos» (y «Radicar enviados») con su subcarpeta «Radicados». La tabla de buzones muestra el estado de cada revisión y la parte superior indica si el correo institucional está conectado y si la revisión programada está al día.",
+    pasos: [
+      "Abra Administración → «Cuentas de correo».",
+      "Registre la dirección del buzón, elija si se radica lo recibido, lo enviado o ambos, y pulse «Conectar buzón».",
+      "Si aparece el aviso del permiso «Mail.ReadWrite», pida a quien administra Microsoft 365 que lo conceda a la aplicación de correo y pulse «Verificar buzón».",
+      "Para probar, deje un correo en «Radicar recibidos» y pulse «Revisar ahora».",
+    ],
+    nota: "La revisión corre sola cada 10 minutos. Si el estado de la revisión programada indica que pasaron más de 30 minutos desde la última, avise a soporte técnico.",
+    enlaces: [{ texto: "Cuentas de correo", href: "/correspondencia/cuentas-correo" }],
+  },
+  {
+    id: "sgdea-matriz-manual",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Matriz de cumplimiento y manual de demostración",
+    preguntas: [
+      "dónde está la matriz moreq",
+      "cumplimiento de requisitos del sgdea",
+      "manual de demostración del sgdea",
+      "cómo demuestro el sistema",
+      "ver la evidencia de un requisito",
+    ],
+    claves: ["matriz", "moreq", "cumplimiento", "requisito", "manual", "demostracion", "evidencia", "porcentaje"],
+    respuesta:
+      "En Administración → «Matriz de cumplimiento MoReq» se ven los requisitos con su estado y la evidencia de cada uno, y en «Manual de demostración» se recorren las funciones con ejemplos y los pasos para mostrarlas.",
+    enlaces: [
+      { texto: "Matriz de cumplimiento MoReq", href: "/correspondencia/matriz-moreq" },
+      { texto: "Manual de demostración", href: "/correspondencia/manual-demostracion" },
+    ],
+  },
+  {
+    id: "sgdea-copias-indicadores",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Copias de seguridad e indicadores de servicio",
+    preguntas: [
+      "cómo hago una copia de seguridad del SGDEA",
+      "ver las copias de seguridad",
+      "disponibilidad del sistema",
+      "indicadores de servicio",
+      "cuánto tarda en restaurar",
+      "medir los tiempos de búsqueda",
+    ],
+    claves: ["copia", "seguridad", "respaldo", "indicadores", "disponibilidad", "restauracion", "recuperacion", "tiempos", "servicio"],
+    respuesta:
+      "En Administración → «Copias de seguridad» se ve la copia diaria, su comprobación de integridad y el historial, y se puede generar una en el momento. «Indicadores de servicio» muestra la disponibilidad, la última copia y prueba de restauración con su tiempo, y permite medir los tiempos de búsqueda con «Medir tiempos ahora».",
+    enlaces: [
+      { texto: "Copias de seguridad", href: "/correspondencia/copias-seguridad" },
+      { texto: "Indicadores de servicio", href: "/correspondencia/indicadores-servicio" },
     ],
   },
   {
@@ -1957,8 +2195,8 @@ export const GUIAS: Guia[] = [
     preguntas: ["qué son los flujos de trabajo", "pasos de flujo a mi cargo", "crear un flujo de trabajo", "diseñar un proceso"],
     claves: ["flujo", "flujos", "bpmn", "pasos", "proceso", "a mi cargo"],
     respuesta:
-      "Los flujos de trabajo modelan un proceso por pasos con responsables y tiempos. Los pasos que le corresponden a usted aparecen en «Pasos de flujo a mi cargo»; los administradores los diseñan en Administración → Flujos de trabajo de cada módulo.",
-    enlaces: [{ texto: "Pasos de flujo a mi cargo", href: "/correspondencia/flujos-a-cargo" }],
+      "Los flujos de trabajo modelan un proceso por pasos con responsables y tiempos. Los pasos que le corresponden a usted aparecen en SGDEA → Correspondencia → «Mis tareas de flujo»; los administradores los diseñan en Administración → Flujos de trabajo de cada módulo.",
+    enlaces: [{ texto: "Mis tareas de flujo", href: "/correspondencia/flujos-a-cargo" }],
   },
   {
     id: "planeador-buzon",
@@ -2070,7 +2308,7 @@ export const GUIAS: Guia[] = [
       "La auditoría de cuentas (ingresos, creación y cambios de usuarios, configuración) está en Administración → «Auditoría». Las acciones sobre documentos y expedientes, incluidas las búsquedas de datos hechas en este asistente, quedan en la bitácora con cadena de hash del SGDEA.",
     enlaces: [
       { texto: "Auditoría", href: "/auditoria" },
-      { texto: "Bitácora del SGDEA", href: "/correspondencia/bitacora", modulo: "SGDEA" },
+      { texto: "Bitácora de auditoría del SGDEA", href: "/correspondencia/bitacora", modulo: "SGDEA" },
     ],
   },
   {

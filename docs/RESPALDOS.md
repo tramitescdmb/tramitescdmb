@@ -130,3 +130,12 @@ se usen, la búsqueda resuelve primero los radicados y expedientes que coinciden
 
 Prueba con 1 000 000 de radicados sintéticos (12-dic-2026): una búsqueda selectiva pasó de 2 s (recorriendo la tabla) a
 menos de 0,5 s; con coincidencias muy numerosas el tiempo depende del número de filas devueltas, no del tamaño de la tabla.
+
+## Respaldos solo en el NAS
+
+Regla de la entidad: ninguna copia queda en el disco de la VM. `deploy/bin/migrar-respaldos-nas.sh` pasa
+`/var/backups/tramites` y `/var/backups/sgdea` a `<NAS>/respaldos/` y deja en su lugar un enlace, de modo que el
+respaldo diario, las copias antes de desplegar, la prueba de restauración y las copias del SGDEA siguen usando las
+mismas rutas pero escriben en el NAS. Pasos (como root), uno a la vez: `revisar` (no cambia nada), `copiar` (copia y
+compara la huella SHA-256 de cada archivo; no borra) y `cambiar` (copia lo nuevo, verifica otra vez, borra de la VM y
+deja el enlace). Si el NAS no está montado, los respaldos fallan y avisan por correo en lugar de escribir en la VM.

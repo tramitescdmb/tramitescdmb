@@ -6,7 +6,7 @@ vi.mock("@/lib/correo-microsoft", () => ({ prepararEnvio: vi.fn(async () => null
 const capturar = vi.fn();
 vi.mock("@/lib/captura-correo", () => ({ capturarCorreo: capturar }));
 
-const { revisarCuentaCaptura } = await import("@/lib/captura-correo-cuentas");
+const { revisarCuentaCaptura, prepararCuentaCaptura } = await import("@/lib/captura-correo-cuentas");
 
 const cuenta = {
   id: "c1",
@@ -29,6 +29,8 @@ function buzon(opciones: { carpeta?: boolean; mensajes?: string[] } = {}) {
   const movidos: string[] = [];
   const graph = vi.fn(async (ruta: string, solicitud?: { method?: string; body?: string }) => {
     if (ruta.includes("/childFolders") && solicitud?.method === "POST") return json({ id: "radicados" });
+    if (ruta.includes("totalItemCount")) return json({ totalItemCount: 3 });
+    if (ruta.endsWith("/mailFolders") && solicitud?.method === "POST") return json({ id: "folder-vigilada" });
     if (ruta.includes("/folder-vigilada/childFolders")) return json({ value: [] });
     if (ruta.includes("/inbox/childFolders")) return json({ value: [] });
     if (ruta.includes("/mailFolders?")) return json({ value: opciones.carpeta === false ? [] : [{ id: "folder-vigilada", displayName: "Radicar recibidos" }] });
@@ -58,13 +60,13 @@ describe("revisión de cuentas de correo gestionadas", () => {
     expect(actualizar.mock.calls[0]![0]).toMatchObject({ where: { id: "c1" }, data: { ultimaRevisionOk: true } });
   });
 
-  it("si la carpeta no existe lo informa y no toca nada más del buzón", async () => {
-    const { graph, movidos } = buzon({ carpeta: false });
+  it("si la carpeta no existe la crea y sigue la revisión", async () => {
+    capturar.mockResolvedValue({ estado: "CAPTURADO" });
+    const { graph, movidos } = buzon({ carpeta: false, mensajes: [] });
     const r = await revisarCuentaCaptura(cuenta, { graph });
-    expect(r.ok).toBe(false);
-    expect(r.mensaje).toMatch(/No existe la carpeta «Radicar recibidos»/);
+    expect(r.ok).toBe(true);
+    expect(graph.mock.calls.some((c) => String(c[0]).endsWith("/mailFolders") && (c[1] as { method?: string } | undefined)?.method === "POST")).toBe(true);
     expect(movidos).toEqual([]);
-    expect(capturar).not.toHaveBeenCalled();
   });
 
   it("si Microsoft niega el acceso lo informa", async () => {
@@ -86,5 +88,15 @@ describe("revisión de cuentas de correo gestionadas", () => {
     const r = await revisarCuentaCaptura(cuenta, null);
     expect(r.ok).toBe(false);
     expect(r.mensaje).toMatch(/no está configurado/);
+  });
+
+  it("preparar el buzón crea las carpetas que faltan sin leer ningún mensaje", async () => {
+    const { graph } = buzon({ carpeta: false });
+    const r = await prepararCuentaCaptura(cuenta, { graph });
+    expect(r.ok).toBe(true);
+    expect(r.carpetas[0]).toMatchObject({ nombre: "Radicar recibidos", creada: true, pendientes: 3 });
+    expect(r.mensaje).toMatch(/creada/);
+    expect(capturar).not.toHaveBeenCalled();
+    expect(graph.mock.calls.some((c) => String(c[0]).includes("/messages"))).toBe(false);
   });
 });

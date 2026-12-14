@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { filasSemillaManual, parrafos, pasosDesdeTexto, segmentosTexto, validarDatosApartado } from "./manual-demostracion";
 
 describe("manual de demostración del SGDEA", () => {
-  it("trae los 18 apartados completos y en orden", () => {
+  it("trae los 23 apartados completos y en orden", () => {
     const apartados = filasSemillaManual();
-    expect(apartados).toHaveLength(18);
-    expect(apartados.map((a) => a.orden)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+    expect(apartados).toHaveLength(23);
+    expect(apartados.map((a) => a.orden)).toEqual(Array.from({ length: 23 }, (_, i) => i + 1));
     expect(apartados.every((a) => a.titulo && a.etiqueta && a.resumen && a.pasos.length >= 3 && a.fundamento)).toBe(true);
   });
 
@@ -44,5 +44,12 @@ describe("semilla del manual de GECON", () => {
     expect(apartados.length).toBeGreaterThan(5);
     expect(apartados.map((a) => a.orden)).toEqual([...apartados.map((a) => a.orden)].sort((x, y) => x - y));
     for (const a of apartados) expect(a.pasos.length).toBeGreaterThan(0);
+  });
+});
+
+describe("manual de demostración sin nombrar a la entidad", () => {
+  it("ningún apartado menciona a la entidad concreta", () => {
+    const texto = JSON.stringify(filasSemillaManual("SGDEA"));
+    expect(texto).not.toMatch(/CDMB|Corporaci[oó]n|Bucaramanga/);
   });
 });

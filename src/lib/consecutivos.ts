@@ -384,10 +384,27 @@ export async function fijarSiglaOficina(dependenciaId: string, texto: string): P
 }
 
 /** Vigencias que se pueden consultar: desde la primera con consecutivos guardados (o el año anterior) hasta el siguiente. */
-export async function aniosConsecutivos(actual: number): Promise<number[]> {
-  const primera = await db.consecutivoRadicado.aggregate({ _min: { anio: true } });
-  const desde = Math.max(2000, Math.min(primera._min.anio ?? actual - 1, actual - 1));
-  const anios: number[] = [];
-  for (let a = actual + 1; a >= desde; a--) anios.push(a);
-  return anios;
+export const ANIO_MIN_CONSECUTIVO = 2000;
+export const ANIO_MAX_CONSECUTIVO = 2100;
+
+export function anioConsecutivoValido(anio: number): boolean {
+  return Number.isInteger(anio) && anio >= ANIO_MIN_CONSECUTIVO && anio <= ANIO_MAX_CONSECUTIVO;
+}
+
+/**
+ * Vigencias del selector: desde la primera con datos (o el año anterior) hasta el año siguiente al actual,
+ * más cualquier vigencia posterior que ya tenga consecutivos guardados y la que se pidió a mano.
+ */
+export function listaAniosConsecutivos(actual: number, minimo: number | null, maximo: number | null, pedido?: number | null): number[] {
+  const desde = Math.max(ANIO_MIN_CONSECUTIVO, Math.min(minimo ?? actual - 1, actual - 1));
+  const hasta = Math.min(ANIO_MAX_CONSECUTIVO, Math.max(maximo ?? actual + 1, actual + 1));
+  const anios = new Set<number>();
+  for (let a = hasta; a >= desde; a--) anios.add(a);
+  if (pedido != null && anioConsecutivoValido(pedido)) anios.add(pedido);
+  return [...anios].sort((a, b) => b - a);
+}
+
+export async function aniosConsecutivos(actual: number, pedido?: number | null): Promise<number[]> {
+  const r = await db.consecutivoRadicado.aggregate({ _min: { anio: true }, _max: { anio: true } });
+  return listaAniosConsecutivos(actual, r._min.anio, r._max.anio, pedido);
 }

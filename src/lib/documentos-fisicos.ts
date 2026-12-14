@@ -88,9 +88,14 @@ export async function retirarDocumentoFisico(expedienteId: string, documentoId: 
   return d.titulo;
 }
 
-/** Fija dónde está la parte física del expediente. Devuelve el camino del lugar (null si se quitó). */
+/**
+ * Fija dónde está la parte física del expediente. Devuelve el camino del lugar (null si se quitó).
+ * El lugar no forma parte del índice firmado, así que también se puede cambiar en expedientes cerrados.
+ */
 export async function guardarUbicacionExpediente(expedienteId: string, ubicacionId: string | null, detalle: string | null) {
-  await expedienteAbierto(expedienteId);
+  const e = await db.expedienteDocumental.findUnique({ where: { id: expedienteId }, select: { origen: true } });
+  if (!e) throw new Error("El expediente no existe.");
+  if (e.origen !== "SGDEA") throw new Error("Este expediente se administra en su módulo de origen.");
   const id = await ubicacionValida(ubicacionId);
   await db.expedienteDocumental.update({ where: { id: expedienteId }, data: { ubicacionId: id, ubicacionDetalle: detalle?.trim().slice(0, 200) || null } });
   return id ? (await db.ubicacionArchivo.findUnique({ where: { id }, select: { ruta: true } }))?.ruta ?? null : null;

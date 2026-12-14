@@ -9,9 +9,11 @@ El SGDEA registra mensajes de correo como radicados de dos maneras. En ninguna s
 - Cada correo queda como **un solo documento** (el mensaje completo con sus adjuntos, con huella SHA-256). Del encabezado se guardan remitente, destinatarios, copias, fecha, asunto e identificador del mensaje; se ven en el detalle del radicado.
 - Un mismo mensaje (mismo identificador) no se registra dos veces en la misma dirección.
 
-## Cuentas de correo gestionadas (Administración → Cuentas de correo gestionadas)
+## Cuentas de correo (Administración → Cuentas de correo)
 
-Cada cuenta (buzón de Microsoft 365) define dos carpetas de radicación, por defecto «Radicar recibidos» y «Radicar enviados». Las personas dejan allí los correos que deben radicarse (moverlos o copiarlos). Cada 10 minutos el servidor:
+La pantalla muestra buzones activos, correos radicados, buzones con problemas, el estado del correo institucional y de la revisión programada (se marca detenida si pasan más de 30 minutos desde la última), y una tabla con cada buzón.
+
+Al registrar un buzón con «Conectar buzón» (o con «Verificar buzón» en uno existente) el sistema comprueba el acceso y **crea en el correo** las carpetas de radicación, por defecto «Radicar recibidos» y «Radicar enviados», con su subcarpeta «Radicados». Si una carpeta se borra, la siguiente revisión la vuelve a crear. Las personas dejan allí los correos que deben radicarse (moverlos o copiarlos). Cada 10 minutos el servidor:
 
 1. lee **solo** esas carpetas,
 2. radica cada mensaje como se describe arriba, con la dependencia y la clasificación de la cuenta,

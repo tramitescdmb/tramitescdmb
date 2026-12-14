@@ -61,9 +61,9 @@ export async function NavBar() {
     terminosAceptados(session.userId),
   ]);
   const esAdmin = session.rol === "ADMIN";
-  // Un módulo oculto en Administración → Módulos no sale en el menú de los funcionarios; el
-  // administrador sí lo ve, con la marca «Oculto», para poder entrar y prepararlo.
-  const visible = (m: ModuloMenu) => enMenu(permisos, m) || esAdmin;
+  // Un módulo no disponible en Administración → Módulos no sale en el menú de nadie, tampoco del
+  // administrador (como estaba antes del PR #102); el administrador puede entrar por la dirección.
+  const visible = (m: ModuloMenu) => enMenu(permisos, m);
   const mostrarTramites = permisos.modulos.has("TRAMITES") && visible("TRAMITES");
   const mostrarVital = visible("VITAL") && (puedeAccederSeccion(permisos, "VITAL_BASE") || puedeAccederSeccion(permisos, "VITAL_DASHBOARD"));
   const mostrarSinca =
@@ -76,9 +76,6 @@ export async function NavBar() {
   const mostrarContratacion = puedeAccederContratacion(permisos) && visible("GECON");
   const mostrarMemorandos = accedeMemorandos(permisos, config.memorandosVisibleFuncionarios !== false) && visible("MEMORANDOS");
   const mostrarNegociosVerdes = accedePanelNV(permisos) && visible("NEGOCIOS_VERDES");
-  const ocultos: ModuloMenu[] = esAdmin
-    ? (["TRAMITES", "SGDEA", "MEMORANDOS", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES"] as const).filter((m) => !enMenu(permisos, m))
-    : [];
   const subtitulo = await subtituloSesion(session);
   // El asistente de ayuda solo muestra pasos y enlaces de los módulos que la persona tiene en su menú.
   const modulosAyuda: ModuloAyuda[] = [
@@ -139,7 +136,6 @@ export async function NavBar() {
         mostrarContratacion={mostrarContratacion}
         mostrarMemorandos={mostrarMemorandos}
         mostrarNegociosVerdes={mostrarNegociosVerdes}
-        ocultos={ocultos}
       />
 
       <header className="border-b-2 border-lateral-acento/80 bg-lateral-oscuro lg:hidden">
@@ -154,7 +150,6 @@ export async function NavBar() {
             mostrarContratacion={mostrarContratacion}
             mostrarMemorandos={mostrarMemorandos}
             mostrarNegociosVerdes={mostrarNegociosVerdes}
-            ocultos={ocultos}
             logoUrl={config.logoUrl}
             nombre={session.nombre}
             subtitulo={subtitulo}

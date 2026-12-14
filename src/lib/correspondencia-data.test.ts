@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseConsultaBusqueda } from "@/lib/correspondencia-data";
+import { construirWhereCorrespondencia, parseConsultaBusqueda } from "@/lib/correspondencia-data";
 
 describe("parseConsultaBusqueda (MoReq 4.2)", () => {
   it("un solo término", () => {
@@ -43,5 +43,17 @@ describe("parseConsultaBusqueda (MoReq 4.2)", () => {
 
   it("un guion suelto no rompe nada", () => {
     expect(parseConsultaBusqueda("-")).toEqual([]);
+  });
+});
+
+describe("filtro PQRSD de la bandeja (Ventanilla única)", () => {
+  it("con pqrsd=si solo trae recibidas clasificadas como PQRSD", () => {
+    const where = construirWhereCorrespondencia({ pqrsd: "si" });
+    expect(where.AND).toContainEqual({ tipo: "RECIBIDA", tipoPqrsd: { not: null } });
+  });
+
+  it("sin el filtro no restringe por tipo de PQRSD", () => {
+    const where = construirWhereCorrespondencia({});
+    expect(JSON.stringify(where)).not.toContain("tipoPqrsd");
   });
 });
