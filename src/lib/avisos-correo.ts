@@ -5,6 +5,9 @@ import { db } from "@/lib/db";
 import { correoConfigurado, prepararEnvio, type ResultadoEnvio } from "@/lib/correo-microsoft";
 import type { ClavePlantilla, Valores } from "@/lib/plantillas-correo-base";
 import { cargarPlantillas, prepararCorreo, SIN_PERSONALIZAR, type PlantillasVigentes } from "@/lib/plantillas-correo";
+import { getCalendarioLaboral } from "@/lib/calendario-laboral";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { aplazarHasta, type JornadaAvisos } from "@/lib/jornada-avisos";
 
 export type ModuloAviso = "TRAMITES" | "GECON" | "SGDEA" | "PLATAFORMA";
 
@@ -28,7 +31,7 @@ export const CATEGORIAS_AVISO: Record<CategoriaAviso, string> = {
   ADMINISTRACION: "Correo institucional",
 };
 
-export const HORA_ALERTAS = "7:30 a. m.";
+export const HORA_ALERTAS = "al iniciar la jornada hábil";
 export const HORA_MANTENIMIENTO = "7:00 a. m.";
 
 type DefinicionAviso = {
@@ -366,6 +369,31 @@ export const EVENTOS_AVISO = {
 
 export type EventoAviso = keyof typeof EVENTOS_AVISO;
 
+/** Categorías que salen siempre: avisos al administrador y correos a ciudadanos y solicitantes. */
+const CATEGORIAS_SIN_JORNADA: readonly CategoriaAviso[] = ["ADMINISTRACION", "EXTERNOS"];
+
+/** Los demás avisos (a funcionarios y contratistas) salen solo en días hábiles y dentro de la jornada laboral. */
+export function respetaJornada(evento: string): boolean {
+  const def = (EVENTOS_AVISO as Record<string, DefinicionAviso | undefined>)[evento];
+  return !def || !CATEGORIAS_SIN_JORNADA.includes(def.categoria);
+}
+
+export const EVENTOS_CON_JORNADA = (Object.keys(EVENTOS_AVISO) as EventoAviso[]).filter(respetaJornada);
+
+/** Nota que queda en el registro de un correo que espera la siguiente jornada hábil. */
+export const AVISO_APLAZADO = "En espera: se envía al comenzar la siguiente jornada hábil.";
+
+/** Calendario laboral y jornada de Administración → Calendario laboral (la misma fuente de los términos). */
+export async function cargarJornadaAvisos(): Promise<JornadaAvisos> {
+  const [cal, config] = await Promise.all([getCalendarioLaboral(), getConfiguracionSitio()]);
+  return { cal, inicio: config.jornadaHoraInicio, fin: config.jornadaHoraFin, inicioTarde: config.jornadaHoraInicioTarde, finTarde: config.jornadaHoraFinTarde };
+}
+
+/** null si ya es jornada hábil; si no, cuándo comienza la siguiente. */
+export async function esperaJornada(ahora = new Date()): Promise<Date | null> {
+  return aplazarHasta(ahora, await cargarJornadaAvisos());
+}
+
 export function esEventoAviso(valor: string): valor is EventoAviso {
   return valor in EVENTOS_AVISO;
 }
@@ -514,7 +542,7 @@ export function estadoTrasEnvio(r: ResultadoEnvio, intentos: number) {
   };
 }
 
-async function reservarEnvio(aviso: Aviso, destinatario: string, asunto: string, html: string): Promise<{ id: string; envio: string } | null> {
+async function reservarEnvio(aviso: Aviso, destinatario: string, asunto: string, html: string, aplazadoHasta: Date | null = null): Promise<{ id: string; envio: string } | null> {
   const envio = randomUUID();
   const datos = {
     destinatario,
@@ -523,11 +551,12 @@ async function reservarEnvio(aviso: Aviso, destinatario: string, asunto: string,
     asunto: asunto.slice(0, 300),
     html,
     envio,
-    estado: "EN_CURSO" as EstadoCorreo,
-    intentos: 1,
-    intentadoEn: new Date(),
-    error: null,
-    proximoIntento: null,
+    // Fuera de la jornada hábil el correo queda en la cola (sin intentos) y sale al comenzar la siguiente jornada.
+    estado: (aplazadoHasta ? "REINTENTO" : "EN_CURSO") as EstadoCorreo,
+    intentos: aplazadoHasta ? 0 : 1,
+    intentadoEn: aplazadoHasta ? null : new Date(),
+    error: aplazadoHasta ? AVISO_APLAZADO : null,
+    proximoIntento: aplazadoHasta,
   };
   const nuevo = await db.correoEnviado.create({ data: { clave: aviso.clave, ...datos }, select: { id: true } }).catch(() => null);
   if (nuevo) return { id: nuevo.id, envio };
@@ -562,13 +591,15 @@ export async function enviarAvisos(avisos: Aviso[]): Promise<number> {
   if (lista.length === 0) return 0;
   const [envio, suprimidas, vigentes] = await Promise.all([prepararEnvio(), direccionesSuprimidas(lista.flatMap((x) => x.destinatarios)), cargarPlantillas()]);
   const base = urlBasePlataforma(urlPlataforma);
+  const espera = lista.some((x) => respetaJornada(x.aviso.evento)) ? await esperaJornada() : null;
   let enviados = 0;
   for (const { aviso, destinatarios } of lista) {
     const { asunto, html } = renderizarMensaje(aviso, base, vigentes);
+    const aplazadoHasta = respetaJornada(aviso.evento) ? espera : null;
     for (const destinatario of destinatarios) {
       try {
-        const fila = await reservarEnvio(aviso, destinatario, asunto, html);
-        if (!fila) continue;
+        const fila = await reservarEnvio(aviso, destinatario, asunto, html, aplazadoHasta);
+        if (!fila || aplazadoHasta) continue;
         if (suprimidas.has(destinatario)) {
           await db.correoEnviado.update({ where: { id: fila.id }, data: { estado: "OMITIDO", error: MOTIVO_SUPRIMIDA, html: null } });
           continue;
@@ -581,7 +612,7 @@ export async function enviarAvisos(avisos: Aviso[]): Promise<number> {
       }
     }
   }
-  if (envio) {
+  if (envio && !espera) {
     const enCola = await db.correoEnviado.count({ where: { estado: "REINTENTO", proximoIntento: { lte: new Date() } } });
     if (enCola > 0) await procesarColaCorreo({ limite: 5, presupuestoMs: 30_000 });
   }
@@ -605,7 +636,7 @@ export function avisarEnSegundoPlano(aviso: Aviso) {
   programarAvisos([claveMatriz(aviso.modulo, aviso.evento)], async () => aviso);
 }
 
-export type ResultadoCola = { liberados: number; caducados: number; procesados: number; enviados: number; reprogramados: number; fallidos: number; omitidos: number; motivo?: string };
+export type ResultadoCola = { aplazados?: number; liberados: number; caducados: number; procesados: number; enviados: number; reprogramados: number; fallidos: number; omitidos: number; motivo?: string };
 
 export async function procesarColaCorreo(opciones: { limite?: number; presupuestoMs?: number } = {}): Promise<ResultadoCola> {
   const inicio = Date.now();
@@ -625,6 +656,15 @@ export async function procesarColaCorreo(opciones: { limite?: number; presupuest
     data: { estado: "FALLIDO", error: "Caducó en la cola sin poder enviarse.", proximoIntento: null },
   });
   const r: ResultadoCola = { liberados: liberados.count + sinCuerpo.count, caducados: caducados.count, procesados: 0, enviados: 0, reprogramados: 0, fallidos: 0, omitidos: 0 };
+  // Fuera de la jornada hábil, los avisos a funcionarios y contratistas esperan a la siguiente jornada.
+  const espera = await esperaJornada(ahora);
+  if (espera) {
+    const aplazados = await db.correoEnviado.updateMany({
+      where: { estado: "REINTENTO", proximoIntento: { lte: ahora }, categoria: { in: EVENTOS_CON_JORNADA } },
+      data: { proximoIntento: espera },
+    });
+    r.aplazados = aplazados.count;
+  }
   const pendientes = await db.correoEnviado.findMany({
     where: { estado: "REINTENTO", proximoIntento: { lte: ahora } },
     orderBy: { proximoIntento: "asc" },

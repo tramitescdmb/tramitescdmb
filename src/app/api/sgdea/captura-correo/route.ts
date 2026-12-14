@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeRadicar } from "@/lib/permisos";
 import { datosPeticion, registrarAuditoriaDoc } from "@/lib/auditoria-doc";
 import { db } from "@/lib/db";
 import { registrarEjecucion } from "@/lib/procesos-programados";
 import { capturarCorreo, MAX_CORREOS_POR_CARGA, TAMANO_MAXIMO_CORREO_BYTES, TAMANO_MAXIMO_CORREO_MB } from "@/lib/captura-correo";
 import { PROCESO_CAPTURA_CORREO, revisarCuentasCaptura } from "@/lib/captura-correo-cuentas";
+import { despacharAvisosAplazados } from "@/lib/avisos-aplazados";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -13,6 +14,8 @@ export const maxDuration = 300;
 export async function GET(req: NextRequest) {
   const secreto = process.env.CRON_SECRET;
   if (!secreto || req.headers.get("authorization") !== `Bearer ${secreto}`) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  // El mismo temporizador (cada 10 minutos) despacha, al comenzar la jornada hábil, los correos que esperaban fuera de ella.
+  after(() => despacharAvisosAplazados().catch((err) => console.error("Avisos aplazados no despachados:", err)));
   const r = await registrarEjecucion(PROCESO_CAPTURA_CORREO, "programado", null, () => revisarCuentasCaptura());
   return NextResponse.json(r, { status: r.ok ? 200 : 500 });
 }
