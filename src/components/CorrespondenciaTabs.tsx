@@ -61,7 +61,6 @@ export function CorrespondenciaTabs({
             { href: "/correspondencia?pqrsd=si", label: "PQRSD recibidas", separador: permitido.radicar },
             ...(permitido.distribuir ? [{ href: "/correspondencia?tipo=RECIBIDA&estado=EN_REPARTO", label: "Reparto y distribución" }] : []),
             ...(permitido.radicar ? [{ href: "/correspondencia?tipo=ENVIADA&despacho=sin_despachar", label: "Pendientes de despacho" }] : []),
-            { href: "/pqrsd", label: "PQRSD en línea", externo: true, separador: true },
           ],
         }
       : null,
@@ -146,7 +145,8 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/copias-seguridad", label: "Copias de seguridad" }),
         paraAdmin(permitido, { href: "/correspondencia/almacenamiento", label: "Almacenamiento" }),
         paraAdmin(permitido, { href: "/correspondencia/indicadores-servicio", label: "Indicadores de servicio" }),
-        { href: "/correspondencia/matriz-moreq", label: "Cumplimiento MoReq", separador: true },
+        paraAdmin(permitido, { href: "/correspondencia/matriz-moreq", label: "Cumplimiento MoReq", separador: true }),
+        paraAdmin(permitido, { href: "/pqrsd", label: "Formulario PQRSD público", externo: true }),
         ...(permitido.administradorSistema ? [{ href: "/correspondencia/manual-demostracion", label: "Manual de demostración" }] : []),
       ],
     },
