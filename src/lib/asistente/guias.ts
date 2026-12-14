@@ -2161,7 +2161,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["matriz", "moreq", "cumplimiento", "requisito", "manual", "demostracion", "evidencia", "porcentaje"],
     respuesta:
-      "En Administración → «Matriz de cumplimiento MoReq» se ven los requisitos con su estado y la evidencia de cada uno, y en «Manual de demostración» se recorren las funciones con ejemplos y los pasos para mostrarlas.",
+      "En Administración → «Cumplimiento MoReq» se ven los requisitos con su estado y la evidencia de cada uno, y en «Manual de demostración» se recorren las funciones con ejemplos y los pasos para mostrarlas.",
     enlaces: [
       { texto: "Matriz de cumplimiento MoReq", href: "/correspondencia/matriz-moreq" },
       { texto: "Manual de demostración", href: "/correspondencia/manual-demostracion" },

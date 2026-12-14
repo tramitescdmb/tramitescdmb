@@ -174,8 +174,8 @@ export default async function CorrespondenciaAyudaPage() {
         <p>
           La radicación se hace en el menú <strong>Ventanilla única</strong>, punto único de entrada y salida de las comunicaciones
           oficiales: radicación de entrada, radicación de salida y radicación por correo. Desde el mismo menú se consultan las
-          PQRSD recibidas, las comunicaciones pendientes de reparto y distribución, las pendientes de despacho y el formulario
-          de PQRSD en línea. Las comunicaciones internas se tramitan en el módulo de memorandos.
+          PQRSD recibidas, las comunicaciones pendientes de reparto y distribución y las pendientes de despacho. El enlace al
+          formulario público de PQRSD está en Administración. Las comunicaciones internas se tramitan en el módulo de memorandos.
         </p>
         <Tabla encabezados={["Tipo", "Letra", "Origen", "Firma", "Ciclo posterior"]}>
           <tr>
