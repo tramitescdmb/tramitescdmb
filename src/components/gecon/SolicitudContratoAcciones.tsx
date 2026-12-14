@@ -41,12 +41,24 @@ export type DatosFormulario = {
   oferenteNombre: string;
   oferenteDocumento: string;
   oferenteCorreo: string;
+  oferenteProfesion: string;
 };
 
-export function FormularioSolicitudContrato({ expedienteId, inicial, dependencia }: { expedienteId?: string; inicial?: DatosFormulario; dependencia: string }) {
+export function FormularioSolicitudContrato({
+  expedienteId,
+  inicial,
+  dependencia,
+  profesionLeida,
+}: {
+  expedienteId?: string;
+  inicial?: DatosFormulario;
+  dependencia: string;
+  /** La profesión que GECON leyó del PDF de educación formal, para confirmarla. */
+  profesionLeida?: string | null;
+}) {
   const router = useRouter();
   const [datos, setDatos] = useState<DatosFormulario>(
-    inicial ?? { objeto: "", valor: "", plazo: "", aplicaBancoProyectos: false, oferenteNombre: "", oferenteDocumento: "", oferenteCorreo: "" }
+    inicial ?? { objeto: "", valor: "", plazo: "", aplicaBancoProyectos: false, oferenteNombre: "", oferenteDocumento: "", oferenteCorreo: "", oferenteProfesion: "" }
   );
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -161,6 +173,33 @@ export function FormularioSolicitudContrato({ expedienteId, inicial, dependencia
           <input type="email" value={datos.oferenteCorreo} onChange={(e) => cambiar("oferenteCorreo", e.target.value)} maxLength={200} placeholder="nombre@gmail.com" className={campo} />
           <span className="mt-0.5 block font-normal text-stone-500">Va con el nombre, el documento, la dependencia y las fechas en el caso a la Mesa de Ayuda para crear su cuenta de dominio.</span>
         </label>
+        <div className="text-xs font-medium text-stone-600 sm:col-span-2">
+          <label htmlFor="oferente-profesion">Profesión del oferente (según su título)</label>
+          <input
+            id="oferente-profesion"
+            value={datos.oferenteProfesion}
+            onChange={(e) => cambiar("oferenteProfesion", e.target.value)}
+            maxLength={120}
+            placeholder="Ingeniero de Sistemas"
+            className={campo}
+          />
+          {profesionLeida && profesionLeida !== datos.oferenteProfesion.trim() ? (
+            <span className="mt-1 flex flex-wrap items-center gap-2 font-normal text-stone-600">
+              GECON leyó en el diploma: «{profesionLeida}».
+              <button
+                type="button"
+                onClick={() => cambiar("oferenteProfesion", profesionLeida)}
+                className={`${boton} border border-stone-200 bg-white px-2 py-0.5 text-stone-700 hover:bg-stone-50`}
+              >
+                Usar esta
+              </button>
+            </span>
+          ) : (
+            <span className="mt-0.5 block font-normal text-stone-500">
+              Revísela contra el diploma. Si carga en «Educación formal» un PDF digital, GECON lee el título y la propone; si es escaneado, escríbala.
+            </span>
+          )}
+        </div>
       </div>
       <label className="flex items-start gap-2 text-sm text-stone-700">
         <input type="checkbox" checked={datos.aplicaBancoProyectos} onChange={(e) => cambiar("aplicaBancoProyectos", e.target.checked)} className="mt-0.5" />

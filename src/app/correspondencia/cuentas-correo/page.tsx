@@ -38,7 +38,7 @@ export default async function CuentasCorreoPage({ searchParams }: { searchParams
   const session = await getSession();
   if (!session) redirect("/login");
   if (!puedeAdministrarArchivo(await obtenerPermisosUsuario(session.userId))) {
-    await registrarAccesoDenegadoSeccion("Cuentas de correo gestionadas", session, await headers());
+    await registrarAccesoDenegadoSeccion("Cuentas de correo", session, await headers());
     redirect("/correspondencia");
   }
   const sp = await searchParams;
@@ -76,7 +76,7 @@ export default async function CuentasCorreoPage({ searchParams }: { searchParams
           ) : undefined
         }
       >
-        Cuentas de correo gestionadas
+        Cuentas de correo
       </TituloSeccion>
 
       {sp.ok && <div className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}

@@ -44,7 +44,7 @@ export function NuevoExpedienteFisicoForm({ dependencias, series, lugar, soporte
           <div className="sm:col-span-3"><Field label="Caja o lugar del armario"><SelectorUbicacion inicial={lugar} /></Field></div>
         </div>
       </section>
-      <button className="rounded-md bg-cdmb-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-cdmb-700">Abrir expediente físico</button>
+      <button className="rounded-md bg-cdmb-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-cdmb-700">Crear expediente físico</button>
     </form>
   );
 }

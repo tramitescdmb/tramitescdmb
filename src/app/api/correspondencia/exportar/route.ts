@@ -31,6 +31,7 @@ export async function GET(req: NextRequest) {
     serieId: sp.get("serieId") ?? undefined,
     vencimiento: sp.get("vencimiento") ?? undefined,
     despacho: sp.get("despacho") ?? undefined,
+    pqrsd: sp.get("pqrsd") ?? undefined,
     asignadas: sp.get("asignadas") ?? undefined,
     pendiente: sp.get("pendiente") ?? undefined,
     usuarioId: sp.get("asignadas") === "mi" ? session.userId : undefined,

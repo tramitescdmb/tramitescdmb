@@ -14,7 +14,7 @@ export type ModuloPerfil = (typeof MODULOS_PERFIL)[number];
 export const ETIQUETA_MODULO_PERFIL: Record<ModuloPerfil, string> = {
   GENERAL: "Administración",
   TRAMITES: "Trámites ambientales 2.0",
-  SGDEA: "SGDEA CDMB",
+  SGDEA: "SGDEA",
   MEMORANDOS: "Memorandos",
   FIRMAS: "Firmas",
   GECON: "GECON",

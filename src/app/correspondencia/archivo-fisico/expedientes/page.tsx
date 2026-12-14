@@ -59,7 +59,7 @@ export default async function ExpedientesFisicosPage({ searchParams }: { searchP
 
   return (
     <div className="space-y-4">
-      <TituloSeccion icon={Files} contador={total} descripcion="Expedientes que tienen una parte en papel u otro soporte físico, los que viven solo en papel y los que ya se digitalizaron." accion={puedeGestionarArchivo(permisos) ? <Link href={`${BASE}/expedientes/nuevo`} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><FilePlus2 className="h-4 w-4" aria-hidden /> Abrir expediente físico</Link> : undefined}>
+      <TituloSeccion icon={Files} contador={total} descripcion="Expedientes que tienen una parte en papel u otro soporte físico, los que viven solo en papel y los que ya se digitalizaron." accion={puedeGestionarArchivo(permisos) ? <Link href={`${BASE}/expedientes/nuevo`} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><FilePlus2 className="h-4 w-4" aria-hidden /> Crear expediente físico</Link> : undefined}>
         Expedientes físicos
       </TituloSeccion>
       {sp.ok && <div className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}

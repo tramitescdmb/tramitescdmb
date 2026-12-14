@@ -84,7 +84,7 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     clave: "captura-correo",
     nombre: "Captura de correo electrónico",
     descripcion:
-      "Revisa la carpeta de radicación de cada cuenta de «Cuentas de correo gestionadas» y registra como radicados solo los mensajes que se dejaron allí, cada uno como un solo documento y sin repetirlos; luego los mueve a la subcarpeta «Radicados». También se ejecuta a mano desde SGDEA → Administración → Cuentas de correo gestionadas.",
+      "Revisa la carpeta de radicación de cada buzón registrado en «Cuentas de correo» y registra como radicados solo los mensajes que se dejaron allí, cada uno como un solo documento y sin repetirlos; luego los mueve a la subcarpeta «Radicados». También se ejecuta a mano desde SGDEA → Administración → Cuentas de correo gestionadas.",
     horario: "Cada 10 minutos",
   },
   {

@@ -8,6 +8,9 @@ import { construirWhereExpedienteContractual } from "@/lib/contratacion";
 import {
   RANURAS_SOLICITUD,
   estadoRanura,
+  formatoProfesion,
+  profesionSugerida,
+  titulosDelDiploma,
   faltantesParaRadicar,
   numeroProvisionalSolicitud,
   participaEnSolicitudes,
@@ -102,6 +105,43 @@ describe("GECON · solicitud de prestación de servicios: qué se carga", () => 
     expect(ranuraDeDocumento({ categoria: null, requisito: { codigoFormato: null, nombre: "Hoja de vida SIGEP" } })?.clave).toBe("sigep");
     expect(ranuraDeDocumento({ categoria: r("rut").nombre, requisito: null })?.clave).toBe("rut");
     expect(ranuraDeDocumento({ categoria: "Otra cosa", requisito: null })).toBeUndefined();
+  });
+
+  it("la hoja de vida va en cuatro casillas y la de la hoja de vida sigue en su requisito (13-dic-2026)", () => {
+    const claves = RANURAS_SOLICITUD.map((x) => x.clave);
+    expect(claves.slice(claves.indexOf("soportes"), claves.indexOf("soportes") + 4)).toEqual(["soportes", "educacion_formal", "educacion_no_formal", "experiencia"]);
+    expect([r("educacion_formal").obligatoria, r("educacion_no_formal").obligatoria, r("experiencia").obligatoria]).toEqual(["siempre", "si-aplica", "si-aplica"]);
+    expect(r("soportes").nombre).toBe("Hoja de vida personal, actualizada, firmada y con foto");
+    const viejo = "Hoja de vida con soportes de estudios y experiencia";
+    expect(ranuraDeDocumento({ categoria: null, requisito: { codigoFormato: null, nombre: viejo } })?.clave).toBe("soportes");
+    expect(ranuraDeDocumento({ categoria: viejo, requisito: null })?.clave).toBe("soportes");
+  });
+});
+
+describe("GECON · profesión leída del diploma (13-dic-2026)", () => {
+  it("lee el título de un diploma digital y propone el de pregrado", () => {
+    const texto = `UNIVERSIDAD INDUSTRIAL DE SANTANDER
+      Por cuanto JUAN PÉREZ GÓMEZ cumplió los requisitos, le confiere el título de MAGÍSTER EN INGENIERÍA DE SISTEMAS
+      En testimonio de ello se firma en Bucaramanga.
+      UNIDADES TECNOLÓGICAS DE SANTANDER otorga el título profesional de
+      INGENIERO DE SISTEMAS
+      Dado en Bucaramanga el día 12 de diciembre de 2020. Registro 4512, libro 3, folio 22.`;
+    const titulos = titulosDelDiploma(texto);
+    expect(titulos).toEqual(["Magíster en Ingeniería de Sistemas", "Ingeniero de Sistemas"]);
+    expect(profesionSugerida(titulos)).toBe("Ingeniero de Sistemas");
+  });
+
+  it("también en actas de grado y con el nombre después del título", () => {
+    expect(titulosDelDiploma("Acta de grado n.º 33. Se otorgó el título de Abogada a María López, según resolución 12.")).toEqual(["Abogada"]);
+    expect(titulosDelDiploma("otorga el título de: ADMINISTRADOR DE EMPRESAS con registro 5")).toEqual(["Administrador de Empresas"]);
+    expect(titulosDelDiploma("el título de Licenciado en Educación a Distancia dado en Bogotá")).toEqual(["Licenciado en Educación a Distancia"]);
+  });
+
+  it("sin texto (un diploma escaneado) no propone nada; si solo hay posgrado o bachiller, propone el primero", () => {
+    expect(titulosDelDiploma(null)).toEqual([]);
+    expect(profesionSugerida([])).toBeNull();
+    expect(profesionSugerida(["Especialista en Gerencia de Proyectos", "Bachiller Académico"])).toBe("Especialista en Gerencia de Proyectos");
+    expect(formatoProfesion("CONTADOR PÚBLICO")).toBe("Contador Público");
   });
 });
 

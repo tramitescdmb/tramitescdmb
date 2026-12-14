@@ -46,7 +46,7 @@ sin_copias_en_curso() {
 }
 
 # Lista «huella  ruta-relativa» de todos los archivos (sigue el enlace de la carpeta, no los de adentro).
-huellas() { como "$2" bash -c 'cd "$1"/ && find . -type f ! -name .en-curso -print0 | sort -z | xargs -0 -r sha256sum' _ "$1"; }
+huellas() { bash -c 'cd "$1"/ && find . -type f ! -name .en-curso -print0 | sort -z | xargs -0 -r sha256sum' _ "$1"; }
 
 verificar() {
   local origen="$1" destino="$2" dueno="$3" a b
@@ -62,30 +62,41 @@ verificar() {
 }
 
 preparar_destino() {
-  local destino="$1" dueno="$2"
-  mkdir -p "$DESTINO_BASE" 2>/dev/null || true
-  [ -d "$DESTINO_BASE" ] || { echo "ERROR: no se pudo crear $DESTINO_BASE en el NAS."; return 1; }
+  local destino="$1"
+  mkdir -p "$destino" 2>/dev/null || { echo "ERROR: no se pudo crear $destino en el NAS."; return 1; }
   chmod 755 "$DESTINO_BASE" 2>/dev/null || true   # solo paso; cada carpeta de copias queda en 700
-  if [ "$dueno" = root ]; then mkdir -p "$destino"; else
-    [ -d "$destino" ] || mkdir -p "$destino" 2>/dev/null; chown "$dueno:$dueno" "$destino" 2>/dev/null || true
-    [ -d "$destino" ] || sudo -u "$dueno" mkdir -p "$destino"
-  fi
-  chmod 700 "$destino" 2>/dev/null || true
-  como "$dueno" test -w "$destino" || { echo "ERROR: $dueno no puede escribir en $destino."; return 1; }
+}
+
+# La plataforma (usuario tramites) tiene que poder seguir escribiendo sus copias en el NAS. El NAS puede asignar
+# todos los archivos a un mismo usuario (UID del export); lo que cuenta es que el NAS le permita escribir.
+puede_escribir() {
+  local destino="$1" dueno="$2" prueba
+  [ "$dueno" = root ] && return 0
+  # La plataforma borra las copias vencidas y enlaza las nuevas con las anteriores: todo debe quedar a su nombre.
+  chown -R "$dueno:$dueno" "$destino" 2>/dev/null || true
+  prueba="$destino/.prueba-$dueno-$$"
+  if sudo -u "$dueno" touch "$prueba" 2>/dev/null; then sudo -u "$dueno" rm -f "$prueba"; return 0; fi
+  chmod 777 "$destino" 2>/dev/null && sudo -u "$dueno" touch "$prueba" 2>/dev/null && { rm -f "$prueba"; chmod 700 "$destino"; sudo -u "$dueno" touch "$prueba" 2>/dev/null && { rm -f "$prueba"; return 0; }; chmod 777 "$destino"; echo "  Aviso: $destino queda con permiso 777 para que $dueno pueda escribir."; return 0; }
+  echo "ERROR: el usuario $dueno no puede escribir en $destino."; return 1
 }
 
 copiar_par() {
   local origen="$1" destino="$2" dueno="$3"
-  preparar_destino "$destino" "$dueno" || return 1
-  # -H conserva los enlaces duros entre copias (las del SGDEA son incrementales). Sin dueño ni grupo: el NAS puede
-  # mapear root a otro usuario; los permisos 600/700 sí se conservan.
-  como "$dueno" rsync -rlptH --delay-updates --exclude=.en-curso "$origen"/ "$destino"/ || { echo "ERROR: falló la copia de $origen."; return 1; }
-  verificar "$origen" "$destino" "$dueno"
+  preparar_destino "$destino" || return 1
+  # -H conserva los enlaces duros entre copias (las del SGDEA son incrementales). Sin dueño ni grupo: el NAS asigna
+  # el usuario de su export; los permisos 600/700 sí se conservan.
+  rsync -rlptH --delay-updates --exclude=.en-curso "$origen"/ "$destino"/ || { echo "ERROR: falló la copia de $origen."; return 1; }
+  verificar "$origen" "$destino" "$dueno" || return 1
+  puede_escribir "$destino" "$dueno"
 }
 
 echo "Migración de respaldos de la VM al NAS · paso «$PASO» · $(date '+%Y-%m-%d %H:%M:%S %Z')"
 nas_montado
-echo "NAS: $(df -h --output=size,used,avail,pcent "$NAS" | tail -1)"
+espacio_sic() {
+  local origen; origen=$(findmnt -no SOURCE --target "$NAS" 2>/dev/null)
+  echo "Carpeta del SIC en el NAS ${origen:-$NAS}: $(du -sh "$NAS" 2>/dev/null | cut -f1) ocupados (libres para escribir en el volumen compartido: $(df -h --output=avail "$NAS" | tail -1 | tr -d ' '))."
+}
+espacio_sic
 
 case "$PASO" in
 revisar)
@@ -99,7 +110,7 @@ revisar)
   if mkdir -p "$DESTINO_BASE" 2>/dev/null && touch "$prueba" 2>/dev/null; then
     echo "Escritura de root en el NAS: sí (los archivos quedan a nombre de $(stat -c %U "$prueba"))."; rm -f "$prueba"
   else echo "Escritura de root en el NAS: NO. Hay que permitirla en el NAS para la carpeta respaldos."; fi
-  if sudo -u tramites test -w "$NAS/almacen" 2>/dev/null; then echo "Escritura de tramites en el NAS: sí."; else echo "Escritura de tramites en el NAS: no verificada."; fi
+  echo "Usuario de la plataforma: $(id tramites 2>/dev/null)"
   echo "Otros archivos de respaldo de más de 1 MB en el disco de la VM (no se tocan):"
   find / -xdev \( -path /var/backups/tramites -o -path /var/backups/sgdea -o -path /proc -o -path /usr \) -prune -o -type f \
     \( -name '*.dump' -o -name '*.sql' -o -name '*.sql.gz' -o -name '*.tar.gz' -o -name '*.tgz' -o -name '*.zip' -o -name '*.bundle' \) \
@@ -122,7 +133,7 @@ cambiar)
   for par in "${PARES[@]}"; do
     IFS='|' read -r origen destino dueno <<< "$par"
     if [ -L "$origen" ]; then echo "- $origen ya apunta a $(readlink "$origen")."; continue; fi
-    if [ ! -d "$origen" ]; then preparar_destino "$destino" "$dueno" && ln -s "$destino" "$origen" && echo "- $origen → $destino (enlace nuevo)."; continue; fi
+    if [ ! -d "$origen" ]; then preparar_destino "$destino" && puede_escribir "$destino" "$dueno" && ln -s "$destino" "$origen" && echo "- $origen → $destino (enlace nuevo)."; continue; fi
     echo "- $origen: copia final y verificación"
     copiar_par "$origen" "$destino" "$dueno" || { echo "ERROR: no se borró $origen."; exit 1; }
     mv "$origen" "$origen.migrado" && ln -s "$destino" "$origen" || { echo "ERROR al dejar el enlace; se restaura."; rm -f "$origen"; mv "$origen.migrado" "$origen"; exit 1; }

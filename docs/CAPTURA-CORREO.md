@@ -9,7 +9,7 @@ El SGDEA registra mensajes de correo como radicados de dos maneras. En ninguna s
 - Cada correo queda como **un solo documento** (el mensaje completo con sus adjuntos, con huella SHA-256). Del encabezado se guardan remitente, destinatarios, copias, fecha, asunto e identificador del mensaje; se ven en el detalle del radicado.
 - Un mismo mensaje (mismo identificador) no se registra dos veces en la misma dirección.
 
-## Cuentas de correo gestionadas (Administración → Cuentas de correo gestionadas)
+## Cuentas de correo (Administración → Cuentas de correo)
 
 La pantalla muestra buzones activos, correos radicados, buzones con problemas, el estado del correo institucional y de la revisión programada (se marca detenida si pasan más de 30 minutos desde la última), y una tabla con cada buzón.
 

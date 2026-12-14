@@ -152,7 +152,7 @@ async function seccionCorrespondencia(session: SessionPayload, permisos: Permiso
 
   return {
     modulo: "SGDEA",
-    nombre: "SGDEA CDMB",
+    nombre: "SGDEA",
     total,
     items: items.slice(0, MAX_ITEMS_POR_SECCION),
     masLink: "/correspondencia/panel",

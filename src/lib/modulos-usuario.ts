@@ -6,7 +6,7 @@ export type PestanaFichaUsuario = "datos" | "firma" | "cuenta" | "tramites" | "m
 
 export const MODULOS_USUARIO: { id: ModuloUsuario; nombre: string; corto: string; pestana: PestanaFichaUsuario; campoGlobal: CampoVisibilidadModulo }[] = [
   { id: "TRAMITES", nombre: "Trámites ambientales 2.0", corto: "Trámites 2.0", pestana: "tramites", campoGlobal: "tramitesVisibleFuncionarios" },
-  { id: "SGDEA", nombre: "SGDEA CDMB", corto: "SGDEA", pestana: "modulos", campoGlobal: "sgdeaVisibleFuncionarios" },
+  { id: "SGDEA", nombre: "SGDEA", corto: "SGDEA", pestana: "modulos", campoGlobal: "sgdeaVisibleFuncionarios" },
   { id: "GECON", nombre: "GECON — Contratación", corto: "GECON", pestana: "modulos", campoGlobal: "geconVisibleFuncionarios" },
   { id: "VITAL", nombre: "VITAL", corto: "VITAL", pestana: "consulta", campoGlobal: "vitalVisibleFuncionarios" },
   { id: "SINCA", nombre: "SINCA 1.0", corto: "SINCA 1.0", pestana: "consulta", campoGlobal: "sincaVisibleFuncionarios" },

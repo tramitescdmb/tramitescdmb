@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 
 type Fila = { archivo: string; estado: "CAPTURADO" | "REPETIDO" | "ERROR"; radicado?: string; comunicacionId?: string; asunto?: string; mensaje?: string };
 
-/** Carga de uno o varios correos (.eml) desde la pantalla «Captura de correo». */
+/** Carga de uno o varios correos (.eml) desde la pantalla «Radicar desde correo electrónico». */
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
