@@ -777,9 +777,11 @@ export default async function CorrespondenciaAyudaPage() {
         <p>
           Los <strong>festivos de ley de Colombia</strong> (Ley 51/1983) se descuentan solos. Aparte se
           registran los <strong>días no laborados</strong> propios de la entidad — compensados, puentes
-          internos, cierres — con motivo. Todo esto alimenta el cálculo de los términos de ley de las PQRSD
-          y de los términos de los pasos de un flujo. Un cambio de jornada o de calendario afecta los
-          cálculos <strong>hacia adelante</strong>; los términos ya calculados no cambian solos.
+          internos, cierres — y los <strong>días hábiles</strong> por decisión de la entidad (un festivo o fin de
+          semana que se labora), con motivo. Todo esto alimenta el cálculo de los términos de ley de las PQRSD
+          y de los términos de los pasos de un flujo. Al registrar, desactivar o eliminar una excepción, los
+          vencimientos de las PQRSD y memorandos en curso que incluyen ese día se corren un día hábil; un cambio
+          de jornada afecta los cálculos <strong>hacia adelante</strong>.
         </p>
       </Seccion>
 

@@ -72,10 +72,13 @@ model ConfiguracionSitio {
   updatedAt DateTime @updatedAt
 }
 
+/// Excepciones del Calendario laboral. habil = false: día no laborado (no cuenta aunque sea hábil);
+/// habil = true: día hábil por decisión de la entidad (cuenta aunque sea festivo o fin de semana).
 model DiaNoLaborado {
   id        String   @id @default(cuid())
   fecha     DateTime @unique @db.Date
   motivo    String
+  habil     Boolean  @default(false)
   activo    Boolean  @default(true)
   createdAt DateTime @default(now())
 }

@@ -35,14 +35,16 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
   const anio = Number.isInteger(pedido) && pedido >= 2000 && pedido <= 2100 ? pedido : anioActual;
   const aniosFestivos = [...new Set([anioActual - 1, anioActual, anioActual + 1, anioActual + 2, anio])].sort((a, b) => a - b);
   const festivos = festivosColombiaDetalle(anio);
-  const diasDelAnio = dias.filter((d) => d.activo && new Date(d.fecha).getUTCFullYear() === anio).length;
+  const delAnio = dias.filter((d) => d.activo && new Date(d.fecha).getUTCFullYear() === anio);
+  const noLaboradosDelAnio = delAnio.filter((d) => !d.habil).length;
+  const habilesPorFecha = new Map(delAnio.filter((d) => d.habil).map((d) => [new Date(d.fecha).toISOString().slice(0, 10), d.motivo]));
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <CabeceraTablero
         icon={CalendarDays}
         titulo="Calendario laboral"
-        descripcion="Jornada de la Corporación y días compensados o cierres institucionales. Rige en toda la plataforma: los términos de ley de PQRSD y memorandos, los plazos de los flujos de trabajo y de los trámites, y las métricas de tiempo. Los festivos de ley de Colombia ya se descuentan solos."
+        descripcion="Jornada de la entidad, días no laborados y días hábiles por decisión de la entidad. Rige en toda la plataforma: los términos de ley de PQRSD y memorandos, los plazos de los flujos de trabajo y de los trámites, las métricas de tiempo y el horario en que salen los correos a funcionarios y contratistas. Los festivos de ley de Colombia ya se descuentan solos."
       />
 
       {sp.ok && <div className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}
@@ -55,7 +57,9 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
         <SectionHelp>
           Los <strong>días de la semana</strong> marcados cuentan como hábiles para los términos. Si la
           jornada es <strong>partida</strong> (ej. 8–12 y 2–6), llene también el bloque de la tarde; déjelo
-          vacío si es continua. El horario alimenta las métricas de tiempo de toda la plataforma.
+          vacío si es continua. El horario alimenta las métricas de tiempo de toda la plataforma, y los correos a
+          funcionarios y contratistas (alertas de vencimiento, firmas, asignaciones) solo salen dentro de él; lo que se
+          genera fuera sale al comenzar la siguiente jornada hábil. Los avisos al administrador y a los ciudadanos salen siempre.
         </SectionHelp>
         <form action="/api/calendario-laboral/jornada" method="post" className="mt-3 space-y-4">
           <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -95,19 +99,28 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
 
       <section className="rounded-2xl border border-stone-200 bg-white shadow-soft p-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-          <CalendarOff className="h-4 w-4 text-cdmb-600" aria-hidden /> Días no laborados de la Corporación
+          <CalendarOff className="h-4 w-4 text-cdmb-600" aria-hidden /> Excepciones del calendario
         </h3>
         <SectionHelp>
-          Días compensados, puentes internos o cierres — <strong>además</strong> de los festivos de ley.
-          Se descuentan del cálculo hacia adelante; los términos ya calculados no cambian solos.
+          <strong>Día no laborado</strong>: un día hábil que no cuenta (día compensado, puente interno, cierre).{" "}
+          <strong>Día hábil</strong>: un festivo o fin de semana que sí cuenta, por ejemplo cuando se labora un festivo para
+          descansar otro día. Al registrar, desactivar o eliminar una excepción, los vencimientos de las PQRSD y memorandos en
+          curso que incluyen ese día se corren un día hábil, para que los días de respuesta no cambien; los plazos de los
+          flujos de trabajo se calculan solos con el calendario vigente.
         </SectionHelp>
         <form action="/api/calendario-laboral/dia" method="post" className="mt-3 flex flex-wrap items-end gap-3">
           <Field label="Fecha" required>
             <input type="date" name="fecha" min={hoyIso} required className={inputCls} />
           </Field>
+          <Field label="Tipo" required>
+            <select name="tipo" defaultValue="NO_LABORADO" className={inputCls}>
+              <option value="NO_LABORADO">Día no laborado</option>
+              <option value="HABIL">Día hábil</option>
+            </select>
+          </Field>
           <div className="min-w-[220px] flex-1">
             <Field label="Motivo" required>
-              <input name="motivo" placeholder="Ej. Día compensado Semana Santa" required className={inputCls} />
+              <input name="motivo" placeholder="Ej. Se labora el festivo y se descansa el 24 de diciembre" required className={inputCls} />
             </Field>
           </div>
           <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
@@ -116,17 +129,22 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
         </form>
 
         {dias.length === 0 ? (
-          <p className="mt-3 text-sm text-stone-400">No hay días no laborados registrados.</p>
+          <p className="mt-3 text-sm text-stone-400">No hay excepciones registradas.</p>
         ) : (
           <div className="mt-3 overflow-hidden rounded-lg border border-stone-200">
             <table className="tabla-listado w-full text-sm">
               <thead className="bg-stone-50/70 text-left text-[11px] font-semibold uppercase tracking-wide text-stone-400">
-                <tr><th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Motivo</th><th className="px-3 py-2">Estado</th><th className="px-3 py-2"></th></tr>
+                <tr><th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Tipo</th><th className="px-3 py-2">Motivo</th><th className="px-3 py-2">Estado</th><th className="px-3 py-2"></th></tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {dias.map((d) => (
                   <tr key={d.id} className={d.activo ? "" : "opacity-50"}>
                     <td className="px-3 py-2 text-stone-700">{formatearFechaSolo(d.fecha)}</td>
+                    <td className="px-3 py-2">
+                      <span className={`rounded-sm px-2 py-0.5 text-xs ${d.habil ? "bg-sky-50 text-sky-700" : "bg-amber-50 text-amber-700"}`}>
+                        {d.habil ? "Día hábil" : "No laborado"}
+                      </span>
+                    </td>
                     <td className="px-3 py-2 text-stone-600">{d.motivo}</td>
                     <td className="px-3 py-2">
                       <span className={`rounded-sm px-2 py-0.5 text-xs ${d.activo ? "bg-green-50 text-green-700" : "bg-stone-100 text-stone-500"}`}>
@@ -186,17 +204,25 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
         </div>
         <SectionHelp>
           Se calculan solos para cualquier año con la Ley 51 de 1983 (Ley Emiliani), la Semana Santa de cada año y la Ley 2578
-          de 2026 (Virgen de Chiquinquirá), y ya se descuentan de todos los términos: no hay que registrarlos. Arriba solo se
-          agregan los días que la Corporación no labora además de estos.
+          de 2026 (Virgen de Chiquinquirá), y ya se descuentan de todos los términos: no hay que registrarlos. Si la entidad
+          labora uno de ellos, regístrelo arriba como «Día hábil».
         </SectionHelp>
         <p className="mt-2 text-xs text-stone-500">
           {festivos.length} festivos de ley
-          {diasDelAnio > 0 && ` · ${diasDelAnio} día(s) no laborado(s) de la Corporación registrado(s) en ${anio}`}
+          {noLaboradosDelAnio > 0 && ` · ${noLaboradosDelAnio} día(s) no laborado(s) de la entidad en ${anio}`}
+          {habilesPorFecha.size > 0 && ` · ${habilesPorFecha.size} día(s) hábil(es) por decisión de la entidad en ${anio}`}
         </p>
         <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           {festivos.map((f) => (
             <li key={f.fecha} className="flex justify-between gap-3 border-b border-stone-100 py-1 last:border-0">
-              <span className="text-stone-700">{f.nombre}</span>
+              <span className="text-stone-700">
+                {f.nombre}
+                {habilesPorFecha.has(f.fecha) && (
+                  <span className="ml-2 rounded-sm bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-700" title={habilesPorFecha.get(f.fecha)}>
+                    Hábil por decisión de la entidad
+                  </span>
+                )}
+              </span>
               <span className="tabular-nums text-stone-500">{new Date(`${f.fecha}T00:00:00Z`).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</span>
             </li>
           ))}

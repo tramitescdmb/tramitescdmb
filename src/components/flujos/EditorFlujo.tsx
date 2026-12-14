@@ -73,7 +73,7 @@ export async function EditorFlujo({ id, modulo, ok, error, pestana }: { id: stri
         <FlujoSimulador
           pasos={flujo.pasos.map((p) => ({ id: p.id, orden: p.orden, nombre: p.nombre, tipo: p.tipo, slaDiasHabiles: p.slaDiasHabiles }))}
           transiciones={flujo.pasos.flatMap((p) => p.transiciones.map((t) => ({ desdePasoId: t.desdePasoId, haciaPasoId: t.haciaPasoId, etiqueta: t.etiqueta })))}
-          calendario={{ diasNoLaborables: [...(calendario.diasNoLaborables ?? [])], diasSemana: calendario.diasSemana }}
+          calendario={{ diasNoLaborables: [...(calendario.diasNoLaborables ?? [])], diasHabiles: [...(calendario.diasHabiles ?? [])], diasSemana: calendario.diasSemana }}
         />
       </div>
       <FlujoLienzo
