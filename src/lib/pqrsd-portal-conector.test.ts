@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/storage", () => ({ buildStoragePath: vi.fn(), uploadDocumentoNuevo: vi.fn() }));
-vi.mock("@/lib/correspondencia", () => ({ radicarRecibida: vi.fn() }));
+vi.mock("@/lib/correspondencia", () => ({ radicarRecibida: vi.fn(), anularComunicacion: vi.fn(), RadicacionRepetidaError: class extends Error {} }));
 
 import { filaDesdePortal, marcadorConector, origenConectorPermitido, programaConector } from "./pqrsd-portal-conector";
 

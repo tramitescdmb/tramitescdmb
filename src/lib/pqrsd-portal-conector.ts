@@ -137,6 +137,8 @@ export function programaConector(urlSgdea: string, diasAtras = 60): string {
 "use strict";
 const C=${config};
 const ID="sgdea-conector-pqrsd";
+if(window.__envioPqrsdSgdea){const c=document.getElementById(ID);if(c)c.style.outline="3px solid #b45309";return;}
+window.__envioPqrsdSgdea=true;
 document.getElementById(ID)?.remove();
 const caja=document.createElement("div");caja.id=ID;
 caja.style.cssText="position:fixed;top:16px;right:16px;z-index:2147483647;width:380px;max-height:70vh;overflow:auto;background:#fff;color:#1c1917;border:1px solid #d6d3d1;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);font:13px/1.45 system-ui,sans-serif;padding:14px";
@@ -187,10 +189,12 @@ try{
     for(const s of r.filas||[]){
       if(s.estado==="RADICADA"){radicadas++;linea(s.numero+" → "+s.radicado,"#047857");}
       else if(s.estado==="ERROR"){errores++;linea(s.numero+": "+(s.mensaje||"error"),"#b91c1c");}
+      else if(s.estado==="YA_RADICADA"){linea(s.numero+": ya estaba radicada ("+s.radicado+")","#78716c");}
       else if(s.estado==="OMITIDA"){omitidas++;linea(s.numero+": no se radica ("+(s.mensaje||"")+")","#78716c");}
     }
   }
   linea("Listo: "+radicadas+" radicadas"+(omitidas?", "+omitidas+" que no se radican":"")+(errores?", "+errores+" con error (se reintentan en el próximo envío)":"")+".",errores?"#b45309":"#047857");
 }catch(e){fin(e&&e.message?e.message:"No se pudo completar el envío.");}
+finally{window.__envioPqrsdSgdea=false;}
 })();`;
 }

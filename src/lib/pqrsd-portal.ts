@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import type { Prisma, TipoPQRSD, TipoSolicitante } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { buildStoragePath, uploadDocumentoNuevo } from "@/lib/storage";
-import { radicarRecibida, type EntradaDocumento, type EntradaTercero } from "@/lib/correspondencia";
+import { anularComunicacion, radicarRecibida, RadicacionRepetidaError, type EntradaDocumento, type EntradaTercero } from "@/lib/correspondencia";
 
 /**
  * Importación de las PQRSD recibidas en el portal web de la entidad (plataforma de sitios GOV.CO).
@@ -326,7 +326,7 @@ export async function radicadosPorNumeroPortal(numeros: string[]): Promise<Map<s
   const unicos = [...new Set(numeros.filter(Boolean))];
   if (unicos.length === 0) return new Map();
   const previos = await db.comunicacion.findMany({
-    where: { tipo: "RECIBIDA", palabrasClave: { hasSome: unicos } },
+    where: { tipo: "RECIBIDA", estado: { not: "ANULADA" }, palabrasClave: { hasSome: unicos } },
     select: { id: true, radicado: true, palabrasClave: true },
   });
   const mapa = new Map<string, { id: string; radicado: string }>();
@@ -418,6 +418,9 @@ export async function importarFilas(filas: FilaPortal[], opciones: OpcionesImpor
     }
     const f = porNumero.get(r.numero)!;
     try {
+      // Otro envío pudo radicarla mientras tanto: se vuelve a mirar antes de bajar el adjunto.
+      const previa = (await radicadosPorNumeroPortal([f.numero])).get(f.numero);
+      if (previa) throw new RadicacionRepetidaError(previa.radicado, previa.id);
       const documentos: EntradaDocumento[] = [];
       if (f.adjunto) documentos.push(await descargarAdjunto(urlAdjuntoPermitida(f.adjunto, opciones.dominiosAdjuntos)!, f.numero));
       const metadatos: Prisma.InputJsonValue = {
@@ -454,12 +457,18 @@ export async function importarFilas(filas: FilaPortal[], opciones: OpcionesImpor
         radicadoPorId: opciones.usuarioId,
         inicioTermino: f.fecha,
         palabrasClave: [ETIQUETA_PQRSD_PORTAL, f.numero],
+        unicaPor: [ETIQUETA_PQRSD_PORTAL, f.numero],
         metadatos,
         avisarPeticionario: opciones.avisarPeticionario,
       });
       resultado.radicadas++;
       resultado.filas.push({ numero: f.numero, estado: "RADICADA", radicado: c.radicado, comunicacionId: c.id });
     } catch (e) {
+      if (e instanceof RadicacionRepetidaError) {
+        resultado.yaRadicadas++;
+        resultado.filas.push({ numero: f.numero, estado: "YA_RADICADA", radicado: e.radicado, comunicacionId: e.comunicacionId });
+        continue;
+      }
       resultado.errores++;
       resultado.ok = false;
       resultado.filas.push({ numero: f.numero, estado: "ERROR", mensaje: e instanceof Error ? e.message : "No se pudo radicar." });
@@ -471,7 +480,7 @@ export async function importarFilas(filas: FilaPortal[], opciones: OpcionesImpor
 /** Últimos radicados creados desde el portal, para la pantalla de administración. */
 export async function ultimosRadicadosPortal(limite = 15) {
   const [total, recientes] = await Promise.all([
-    db.comunicacion.count({ where: { palabrasClave: { has: ETIQUETA_PQRSD_PORTAL } } }),
+    db.comunicacion.count({ where: { estado: { not: "ANULADA" }, palabrasClave: { has: ETIQUETA_PQRSD_PORTAL } } }),
     db.comunicacion.findMany({
       where: { palabrasClave: { has: ETIQUETA_PQRSD_PORTAL } },
       orderBy: { fechaRadicacion: "desc" },
@@ -483,4 +492,42 @@ export async function ultimosRadicadosPortal(limite = 15) {
     total,
     recientes: recientes.map((r) => ({ ...r, numeroPortal: r.palabrasClave.find((p) => p !== ETIQUETA_PQRSD_PORTAL) ?? "" })),
   };
+}
+
+export type GrupoRepetido = {
+  numero: string;
+  conserva: { id: string; radicado: string; fechaRadicacion: Date };
+  repetidos: { id: string; radicado: string; fechaRadicacion: Date }[];
+};
+
+/** Solicitudes del portal radicadas más de una vez (sin contar las anuladas). Se conserva la primera. */
+export async function radicadosRepetidosPortal(): Promise<GrupoRepetido[]> {
+  const filas = await db.comunicacion.findMany({
+    where: { tipo: "RECIBIDA", estado: { not: "ANULADA" }, palabrasClave: { has: ETIQUETA_PQRSD_PORTAL } },
+    orderBy: [{ fechaRadicacion: "asc" }, { radicado: "asc" }],
+    select: { id: true, radicado: true, fechaRadicacion: true, palabrasClave: true },
+  });
+  const porNumero = new Map<string, { id: string; radicado: string; fechaRadicacion: Date }[]>();
+  for (const f of filas) {
+    const numero = f.palabrasClave.find((p) => p !== ETIQUETA_PQRSD_PORTAL);
+    if (!numero) continue;
+    const lista = porNumero.get(numero) ?? [];
+    lista.push({ id: f.id, radicado: f.radicado, fechaRadicacion: f.fechaRadicacion });
+    porNumero.set(numero, lista);
+  }
+  return [...porNumero.entries()]
+    .filter(([, l]) => l.length > 1)
+    .map(([numero, [conserva, ...repetidos]]) => ({ numero, conserva, repetidos }));
+}
+
+/** Anula los radicados repetidos de una misma solicitud del portal; conserva el primero. */
+export async function anularRepetidosPortal(usuarioId: string): Promise<{ anulados: { id: string; radicado: string; numero: string; conserva: string }[] }> {
+  const anulados: { id: string; radicado: string; numero: string; conserva: string }[] = [];
+  for (const g of await radicadosRepetidosPortal()) {
+    for (const r of g.repetidos) {
+      await anularComunicacion(r.id, `Radicado repetido de la solicitud ${g.numero} del portal web; se conserva ${g.conserva.radicado}.`, usuarioId);
+      anulados.push({ id: r.id, radicado: r.radicado, numero: g.numero, conserva: g.conserva.radicado });
+    }
+  }
+  return { anulados };
 }
