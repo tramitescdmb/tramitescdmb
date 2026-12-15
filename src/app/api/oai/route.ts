@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { responderOai } from "@/lib/oai-pmh";
+import { interoperabilidadActiva } from "@/lib/complementos";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Punto de cosecha OAI-PMH 2.0: público, solo lectura, solo metadatos de expedientes de acceso público. */
 async function atender(parametros: URLSearchParams, req: NextRequest) {
+  if (!(await interoperabilidadActiva())) return new NextResponse("Servicio desactivado.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "3600" } });
   const args: Record<string, string> = {};
   const repetidos: string[] = [];
   for (const [k, v] of parametros) {

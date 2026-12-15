@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAdministrarArchivo } from "@/lib/permisos";
+import { interoperabilidadActiva } from "@/lib/complementos";
 import { descargarDocumento } from "@/lib/storage";
 import {
   documentoPublico,
@@ -24,6 +25,7 @@ function error(estado: number, excepcion: string, mensaje: string) {
 
 /** CMIS 1.1, enlace Browser, solo lectura: repositorios, información, carpetas, documentos y contenido. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ ruta?: string[] }> }) {
+  if (!(await interoperabilidadActiva())) return error(503, "serviceUnavailable", "Servicio desactivado.");
   const { ruta = [] } = await params;
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "sgdea";
   const urlBase = `${req.headers.get("x-forwarded-proto") ?? "https"}://${host}/api/cmis/browser`;

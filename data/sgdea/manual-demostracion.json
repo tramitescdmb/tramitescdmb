@@ -506,14 +506,31 @@
     "titulo": "Complementos: activar y desactivar herramientas",
     "tituloIndice": "Complementos del sistema",
     "ubicacion": "`Administración → Complementos`.",
-    "resumen": "Las herramientas que se instalan en el servidor (reconocimiento de texto, conversión a PDF/A, digitalización, correo, interoperabilidad) se ven y se activan o desactivan desde una sola pantalla.",
+    "resumen": "Las herramientas que se instalan en el servidor (reconocimiento de texto, conversión a PDF/A, digitalización, correo, interoperabilidad) se ven y se activan o desactivan desde una sola pantalla; la disposición final automática se define por serie.",
     "pasos": [
       "La pantalla lista cada complemento con su estado (activo, inactivo o herramienta no instalada), la herramienta que usa y un enlace a su configuración.",
-      "El administrador del sistema activa o desactiva el reconocimiento de texto y la conversión a PDF/A con un botón; el cambio queda en la bitácora.",
-      "Un complemento desactivado conserva su configuración y sus resultados; solo deja de procesar documentos nuevos."
+      "El administrador del sistema activa o desactiva con un botón el reconocimiento de texto, la conversión a PDF/A, la digitalización desde escáneres, la radicación por correo y la interoperabilidad; el cambio queda en la bitácora.",
+      "Un complemento desactivado conserva su configuración y sus resultados; solo deja de procesar documentos nuevos.",
+      "Debajo de la lista, cada serie con disposición final definida puede pasar a disposición automática: el sistema ejecuta lo vencido y las eliminaciones o selecciones quedan en un acta a nombre del responsable indicado. Por defecto la disposición es manual."
     ],
     "ejemplo": "Si el servidor está en mantenimiento y el reconocimiento de texto consume demasiados recursos, el administrador lo desactiva y lo vuelve a activar después, sin perder lo ya reconocido.",
     "detalle": "Los desarrollos propios y las actualizaciones se despliegan desde la rama principal del repositorio, con copia previa de la base de datos y vuelta atrás automática si algo falla.",
-    "fundamento": "MoReq 8.9 (instalación y despliegue de complementos y desarrollos propios)."
+    "fundamento": "MoReq 8.9 (instalación y despliegue de complementos y desarrollos propios) y 2.4 (disposición final)."
+  },
+  {
+    "orden": 31,
+    "etiqueta": "Clasificaciones adicionales",
+    "titulo": "Un documento en varias subseries sin duplicarse",
+    "tituloIndice": "Clasificaciones adicionales",
+    "ubicacion": "Ficha de la comunicación → `Clasificaciones adicionales`.",
+    "resumen": "Una comunicación puede referenciarse en otras subseries de la TRD sin copiar el documento; la clasificación principal sigue rigiendo la retención.",
+    "pasos": [
+      "Desde la ficha, el archivo agrega una subserie adicional e indica el motivo.",
+      "La ficha lista las clasificaciones adicionales con su motivo y permite retirarlas.",
+      "La retención y la disposición final se calculan siempre con la clasificación principal."
+    ],
+    "ejemplo": "Un concepto técnico que pertenece a la serie de licencias y también interesa a la serie de conceptos se referencia en ambas, con un solo archivo.",
+    "detalle": "Cada alta o baja de una clasificación adicional queda en la bitácora con el usuario, la subserie y la fecha.",
+    "fundamento": "MoReq 1.33 (un documento en varias partes de la clasificación sin duplicarse)."
   }
 ]

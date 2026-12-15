@@ -35,6 +35,8 @@ model ConfiguracionSitio {
   negociosVerdesVisibleFuncionarios Boolean @default(true)
   /// Sitio público /negocios-verdes. Apagado hasta migrar los datos y abrir el dominio.
   negociosVerdesSitioPublico        Boolean @default(false)
+  /// Publicación de metadatos por OAI-PMH y CMIS (solo lectura). Se apaga desde Administración › Complementos.
+  interoperabilidadActiva           Boolean @default(true)
 
   selloTiempoTsaUrl String?
 
@@ -1512,6 +1514,10 @@ model SerieDocumental {
   criterioOrdenExpediente CriterioOrdenExpediente @default(FECHA_DOCUMENTO)
   retencionDesde          RetencionDesde          @default(RADICACION)
   maxFoliosPorTomo        Int?
+  /// Si está activa, la disposición final vencida de esta serie se ejecuta sola (MoReq 2.4). Apagada por defecto.
+  disposicionAutomatica   Boolean                 @default(false)
+  /// Quien aprueba, por regla, las eliminaciones y selecciones automáticas de la serie (consta en el acta).
+  responsableDisposicionAutomatica String?
   createdAt               DateTime                @default(now())
   updatedAt               DateTime                @updatedAt
 
@@ -1547,6 +1553,7 @@ model SubserieDocumental {
   expedientesContractuales ExpedienteContractual[]
   modalidadesContratacion  TrdModalidadContratacion[]
   expedientesTramite       Expediente[]               @relation("ExpedienteTramiteSubserie")
+  clasificacionesAdicionales ClasificacionAdicional[]
 
   @@unique([serieId, codigo])
   @@index([serieId])
@@ -1737,6 +1744,7 @@ model Comunicacion {
   subserie                   SubserieDocumental?   @relation(fields: [subserieId], references: [id])
   expediente                 Expediente?           @relation(fields: [expedienteId], references: [id])
   expedienteDocumental       ExpedienteDocumental? @relation(fields: [expedienteDocumentalId], references: [id])
+  clasificacionesAdicionales ClasificacionAdicional[]
   radicadoPor                Usuario?              @relation("ComunicacionRadicadaPor", fields: [radicadoPorId], references: [id])
   respuestaPor               Usuario?              @relation("ComunicacionRespuestaPor", fields: [respuestaPorId], references: [id])
   despachadaPor              Usuario?              @relation("ComunicacionDespachadaPor", fields: [despachadaPorId], references: [id])
@@ -1773,6 +1781,23 @@ model Comunicacion {
   @@index([terceroIdentificacion(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_terceroIdentificacion_trgm")
   @@index([contenido(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_contenido_trgm")
   @@index([respuestaTexto(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_respuestaTexto_trgm")
+}
+
+/// Clasificación adicional de una comunicación en otra subserie, como referencia: no copia el documento (MoReq 1.33).
+/// La clasificación principal (Comunicacion.subserieId) sigue rigiendo la retención y la disposición final.
+model ClasificacionAdicional {
+  id             String   @id @default(cuid())
+  comunicacionId String
+  subserieId     String
+  motivo         String   @db.Text
+  creadaPorId    String?
+  createdAt      DateTime @default(now())
+
+  comunicacion Comunicacion        @relation(fields: [comunicacionId], references: [id], onDelete: Cascade)
+  subserie     SubserieDocumental  @relation(fields: [subserieId], references: [id])
+
+  @@unique([comunicacionId, subserieId])
+  @@index([subserieId])
 }
 
 model ActaEliminacion {

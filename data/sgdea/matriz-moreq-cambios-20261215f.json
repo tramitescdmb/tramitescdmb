@@ -1,0 +1,14 @@
+[
+ {
+  "numero": "1.33",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Una comunicación puede referenciarse en varias subseries a la vez como clasificación adicional, con motivo y registro en bitácora, sin copiar el documento. La clasificación principal rige la retención y la disposición final; los expedientes de los módulos funcionales se enlazan como fichas, sin duplicar."
+ },
+ {
+  "numero": "2.4",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Cubre conservación total, eliminación, selección, microfilmación y transferencia. Cada serie puede pasar a disposición automática: el sistema ejecuta la disposición vencida y las eliminaciones y selecciones quedan en un acta a nombre del responsable definido. Respeta aplazamientos, transferencias sin confirmar y documentos archivados en un expediente. Por defecto es manual."
+ }
+]

@@ -2325,7 +2325,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["complemento", "complementos", "plugin", "plugins", "activar", "desactivar", "herramienta", "instalada", "ocr"],
     respuesta:
-      "En Administración → «Complementos» se ven las herramientas del servidor (reconocimiento de texto, conversión a PDF/A, digitalización, correo e interoperabilidad) con su estado. El administrador del sistema activa o desactiva el reconocimiento de texto y la conversión a PDF/A con un botón; el cambio queda en la bitácora.",
+      "En Administración → «Complementos» se ven las herramientas del servidor (reconocimiento de texto, conversión a PDF/A, digitalización, correo e interoperabilidad) con su estado. El administrador del sistema activa o desactiva cada uno con un botón; el cambio queda en la bitácora. Debajo se define, por serie, si la disposición final vencida se ejecuta automáticamente (por defecto es manual).",
     pasos: [
       "Abra Administración → «Complementos».",
       "Revise el estado de cada complemento: activo, inactivo o herramienta no instalada.",
@@ -2353,6 +2353,27 @@ export const GUIAS: Guia[] = [
       "Para cambiar el máximo, abra «Configuración de la serie» en la ficha y edite «Máx. folios por tomo».",
     ],
     nota: "Sin máximo, el expediente es un solo tomo. La foliación es continua en todo el expediente.",
+  },
+  {
+    id: "sgdea-clasificacion-adicional",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Clasificar un documento en otra subserie",
+    preguntas: [
+      "cómo clasifico un documento en dos series",
+      "un documento en varias subseries",
+      "clasificación adicional de una comunicación",
+      "referenciar un radicado en otra serie sin duplicar",
+    ],
+    claves: ["clasificación", "adicional", "varias", "subseries", "serie", "referencia", "duplicar", "duplicarse"],
+    respuesta:
+      "En la ficha de la comunicación, la tarjeta «Clasificaciones adicionales» permite referenciarla en otras subseries sin copiar el documento. La clasificación principal sigue rigiendo la retención y la disposición final.",
+    pasos: [
+      "Abra la ficha de la comunicación.",
+      "En «Clasificaciones adicionales» despliegue «Agregar clasificación adicional».",
+      "Elija la subserie, escriba el motivo y pulse «Agregar». Para retirarla, «Quitar».",
+    ],
+    nota: "Cada alta o baja queda en la bitácora.",
   },
   {
     id: "sgdea-buzon-correo",
