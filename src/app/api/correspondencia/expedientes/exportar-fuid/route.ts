@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { conformarTomos } from "@/lib/tomos";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia } from "@/lib/permisos";
 import { construirWhereExpedienteDocumentalRapido } from "@/lib/expedientes-documentales";
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
       serie: { select: { codigo: true, nombre: true, maxFoliosPorTomo: true } },
       subserie: { select: { codigo: true, nombre: true } },
       _count: { select: { documentos: { where: { retiradoEn: null } } } },
-      documentos: { where: { retiradoEn: null }, select: { numeroFolios: true } },
+      documentos: { where: { retiradoEn: null }, orderBy: { ordenIndice: "asc" }, select: { id: true, numeroFolios: true } },
     },
   });
 
@@ -90,7 +91,7 @@ export async function GET(req: NextRequest) {
       e.estado === "ABIERTO" ? "Abierto" : "Cerrado",
       documentos,
       folios,
-      max > 0 && folios > max ? Math.ceil(folios / max) : 1,
+      deModulo ? (max > 0 && folios > max ? Math.ceil(folios / max) : 1) : Math.max(1, conformarTomos(e.documentos, max).tomos.length),
       "Electrónico",
       consultasPorId.get(e.id) ?? 0,
       e.nivelAcceso,

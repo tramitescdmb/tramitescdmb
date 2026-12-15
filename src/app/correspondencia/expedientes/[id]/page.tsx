@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { conformarTomos, etiquetaTomo } from "@/lib/tomos";
 import { RegistrarReciente } from "@/components/RegistrarReciente";
 import { whereAccesoSgdea } from "@/lib/sgdea-usuarios";
 import { notFound, redirect } from "next/navigation";
@@ -166,6 +167,7 @@ export default async function ExpedienteDetallePage({
     rangoFolios.set(doc.id, { desde, hasta: folioAcumulado });
   }
   const totalFolios = folioAcumulado;
+  const { porDocumento: tomoDe, tomos } = conformarTomos(porOrdenIndice, expediente.serie?.maxFoliosPorTomo);
 
   const hashRecalculado = expediente.estado === "CERRADO" ? calcularHashIndice(expediente.documentos, expediente.fisicos) : null;
   const indiceIntegro = hashRecalculado !== null && hashRecalculado === expediente.indiceHash;
@@ -392,6 +394,12 @@ export default async function ExpedienteDetallePage({
                   />
                 </div>
               )}
+              {tomos.length > 1 && (
+                <p className="mb-2 text-xs text-stone-600">
+                  <span className="font-medium">{tomos.length} tomos</span> por el máximo de {expediente.serie?.maxFoliosPorTomo} folios de la serie:{" "}
+                  {tomos.map((t) => `tomo ${t.tomo} (folios ${t.folioDesde}-${t.folioHasta}, ${t.documentos} documento${t.documentos === 1 ? "" : "s"})`).join(" · ")}.
+                </p>
+              )}
               {documentosActivos.length === 0 ? (
                 <p className="text-sm text-stone-400">Todavía no se ha agregado ningún archivo.</p>
               ) : (
@@ -411,6 +419,9 @@ export default async function ExpedienteDetallePage({
                           </span>
                           <span className="flex flex-wrap items-center gap-1 text-[10px] text-stone-400">
                             {doc.subidoPor.nombre} · {doc.fechaDocumento ? <>{formatearFecha(doc.fechaDocumento)} (doc.) · subido {fechaHora(doc.createdAt)}</> : fechaHora(doc.createdAt)}
+                            {tomos.length > 1 && tomoDe.get(doc.id) && (
+                              <span className="rounded-sm bg-stone-100 px-1.5 py-0.5 font-medium text-stone-600">{etiquetaTomo(tomoDe.get(doc.id)!.tomo, tomos.length)}</span>
+                            )}
                             {(() => {
                               const r = rangoFolios.get(doc.id);
                               if (!r) return null;

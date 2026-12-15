@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import { descargarDocumento } from "@/lib/storage";
 import { archivoEnZip, nombreEnZip } from "@/lib/zip-nombres";
+import { conformarTomos } from "@/lib/tomos";
 
 /**
  * Paquete de exportación de un expediente documental: el expediente completo, con las comunicaciones y los
@@ -125,7 +126,7 @@ export async function armarPaquete(expedienteId: string, generadoPor: string): P
     where: { id: expedienteId },
     include: {
       dependencia: { select: { codigo: true, nombre: true } },
-      serie: { select: { codigo: true, nombre: true } },
+      serie: { select: { codigo: true, nombre: true, maxFoliosPorTomo: true } },
       subserie: { select: { codigo: true, nombre: true } },
       documentos: { orderBy: { ordenIndice: "asc" }, include: { tipoDocumental: { select: { nombre: true } }, retiradoPor: { select: { nombre: true } } } },
       comunicaciones: { where: SIN_MEMORANDOS, orderBy: { fechaRadicacion: "asc" }, include: { documentos: { orderBy: { createdAt: "asc" } } } },
@@ -250,6 +251,7 @@ export async function armarPaquete(expedienteId: string, generadoPor: string): P
     })),
   });
 
+  const { porDocumento: tomoDe, tomos } = conformarTomos(vigentes.slice().sort((a, b) => a.ordenIndice - b.ordenIndice), e.serie?.maxFoliosPorTomo);
   const indice = {
     paquete: { version: 1, generadoEn: new Date().toISOString(), generadoPor },
     expediente: {
@@ -267,6 +269,7 @@ export async function armarPaquete(expedienteId: string, generadoPor: string): P
       indiceHash: e.indiceHash,
       palabrasClave: e.palabrasClave,
       metadatos: e.metadatos,
+      tomos: tomos.map((t) => ({ tomo: t.tomo, de: tomos.length, folioDesde: t.folioDesde, folioHasta: t.folioHasta, documentos: t.documentos })),
     },
     documentos: vigentes.map((d) => ({
       orden: d.ordenIndice,
@@ -275,6 +278,7 @@ export async function armarPaquete(expedienteId: string, generadoPor: string): P
       tipoDocumental: d.tipoDocumental?.nombre ?? null,
       fechaDocumento: iso(d.fechaDocumento),
       folios: d.numeroFolios,
+      tomo: tomoDe.get(d.id)?.tomo ?? null,
       mimeType: d.mimeType,
       tamanoBytes: d.tamanoBytes,
       hashSha256: d.hashSha256,

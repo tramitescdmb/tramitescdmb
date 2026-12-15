@@ -483,5 +483,37 @@
     "ejemplo": "Con 1 TB asignado y 850 GB ocupados por los documentos, la pantalla muestra 85 % y el sistema avisa por correo al cruzar el umbral configurado.",
     "detalle": "La medición corre en el servidor cada 15 minutos y el historial queda en los indicadores de servicio.",
     "fundamento": "MoReq capítulo 8 (capacidad y escalabilidad)."
+  },
+  {
+    "orden": 29,
+    "etiqueta": "Tomos",
+    "titulo": "Tomos del expediente por tamaño configurado",
+    "tituloIndice": "Tomos del expediente",
+    "ubicacion": "ficha del expediente y `TRD y metadatos` (máximo de folios por tomo de la serie).",
+    "resumen": "Cuando un expediente crece, el sistema lo conforma en tomos («Tomo 2 de 3») según el máximo de folios que la serie define.",
+    "pasos": [
+      "En la serie se fija el máximo de folios por tomo; sin máximo, el expediente es un solo tomo.",
+      "El sistema reparte los documentos en el orden del índice, sin partir ninguno: cuando el siguiente superaría el máximo, abre el tomo siguiente.",
+      "La ficha muestra el resumen de tomos con sus folios y la etiqueta «Tomo N de N» en cada documento; el inventario (FUID) y el paquete de exportación usan el mismo reparto."
+    ],
+    "ejemplo": "Con un máximo de 200 folios, un expediente de 430 folios queda en tres tomos; un documento de 250 folios forma su propio tomo.",
+    "detalle": "La foliación es continua en todo el expediente y el reparto se recalcula al agregar documentos. El índice electrónico firmado al cierre no cambia.",
+    "fundamento": "Acuerdo 001 de 2024 AGN (foliación y unidades de conservación) · MoReq 1.43."
+  },
+  {
+    "orden": 30,
+    "etiqueta": "Complementos",
+    "titulo": "Complementos: activar y desactivar herramientas",
+    "tituloIndice": "Complementos del sistema",
+    "ubicacion": "`Administración → Complementos`.",
+    "resumen": "Las herramientas que se instalan en el servidor (reconocimiento de texto, conversión a PDF/A, digitalización, correo, interoperabilidad) se ven y se activan o desactivan desde una sola pantalla.",
+    "pasos": [
+      "La pantalla lista cada complemento con su estado (activo, inactivo o herramienta no instalada), la herramienta que usa y un enlace a su configuración.",
+      "El administrador del sistema activa o desactiva el reconocimiento de texto y la conversión a PDF/A con un botón; el cambio queda en la bitácora.",
+      "Un complemento desactivado conserva su configuración y sus resultados; solo deja de procesar documentos nuevos."
+    ],
+    "ejemplo": "Si el servidor está en mantenimiento y el reconocimiento de texto consume demasiados recursos, el administrador lo desactiva y lo vuelve a activar después, sin perder lo ya reconocido.",
+    "detalle": "Los desarrollos propios y las actualizaciones se despliegan desde la rama principal del repositorio, con copia previa de la base de datos y vuelta atrás automática si algo falla.",
+    "fundamento": "MoReq 8.9 (instalación y despliegue de complementos y desarrollos propios)."
   }
 ]
