@@ -26,6 +26,20 @@ const esRutaBandeja = (p: string) =>
 
 const SOLO_ADMIN = "Solo administrador";
 
+/**
+ * Las opciones de cada grupo se muestran en orden alfabético para encontrarlas
+ * rápido en los grupos largos. El orden de los grupos no cambia. Al ordenar se
+ * quitan los separadores, porque dejarían de separar bloques con sentido.
+ */
+export function ordenarOpcionesAlfabeticamente(grupos: GrupoMenu[]): GrupoMenu[] {
+  const comparar = new Intl.Collator("es", { sensitivity: "base", numeric: true }).compare;
+  return grupos.map((g) =>
+    g.items
+      ? { ...g, items: [...g.items].sort((a, b) => comparar(a.label, b.label)).map((it) => ({ ...it, separador: undefined })) }
+      : g,
+  );
+}
+
 const paraAdmin = (permitido: Permitido, it: ItemMenu): ItemMenu => (permitido.admin ? it : { ...it, bloqueadoPara: SOLO_ADMIN });
 
 export function CorrespondenciaTabs({
@@ -157,7 +171,7 @@ export function CorrespondenciaTabs({
 
   return (
     <BarraModulo
-      grupos={grupos.filter((g): g is GrupoMenu => g !== null)}
+      grupos={ordenarOpcionesAlfabeticamente(grupos.filter((g): g is GrupoMenu => g !== null))}
       ariaLabel="Secciones del SGDEA"
       esItemActivo={(it, pathname) => {
         const ruta = it.href.split(/[?#]/)[0]!;
