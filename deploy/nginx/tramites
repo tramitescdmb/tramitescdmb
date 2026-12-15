@@ -17,9 +17,8 @@ server {
         default_type text/plain;
         try_files $uri =404;
     }
-    # Todo lo demás pasa a https con el mismo nombre o IP con que llegó (la red interna entra por IP
-    # mientras el DNS interno no resuelva sic.cdmb.gov.co).
-    location / { return 301 https://$host$request_uri; }
+    # Todo lo demás pasa a https con el nombre oficial, también lo que llegue por la IP.
+    location / { return 301 https://sic.cdmb.gov.co$request_uri; }
 }
 
 # --- https con el nombre oficial -----------------------------------------------------------------------------
@@ -62,10 +61,11 @@ server {
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options SAMEORIGIN always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
-    # Atiende todo igual que el dominio (con el certificado propio de la IP): el DNS interno de la entidad
-    # no resuelve sic.cdmb.gov.co, así que redirigir aquí al dominio dejaba sin acceso a la red interna.
-    # Los QR antiguos (https://192.168.7.61/validar-firma?csv=…) siguen validando por el código CSV.
-    # Cuando TI cree en el DNS interno sic.cdmb.gov.co -> 192.168.7.61, se puede volver a redirigir al dominio.
+    # Las API siguen respondiendo por la IP: vigilante de disponibilidad (https://127.0.0.1/api/salud),
+    # escáneres y procesos internos.
     location ^~ /api/ { include /etc/nginx/snippets/tramites-proxy.conf; }
-    location / { include /etc/nginx/snippets/tramites-proxy.conf; }
+    # Las páginas (IP pública o interna, incluido /validar-firma?csv=… de los PDF antiguos) pasan al dominio con
+    # la misma ruta y parámetros. Un certificado público no cubre la IP interna; el DNS interno (192.168.7.100)
+    # resuelve sic.cdmb.gov.co a 192.168.7.61, de modo que dentro de la red el dominio también funciona.
+    location / { return 301 https://sic.cdmb.gov.co$request_uri; }
 }
