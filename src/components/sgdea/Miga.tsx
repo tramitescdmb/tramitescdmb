@@ -62,6 +62,7 @@ const RUTAS: RutaMiga[] = [
   { re: /^\/correspondencia\/exportacion/, trail: ["Administración", "Exportación y migración"] },
   { re: /^\/correspondencia\/indicadores-servicio/, trail: ["Administración", "Indicadores de servicio"] },
   { re: /^\/correspondencia\/cuentas-correo/, trail: ["Administración", "Cuentas de correo"] },
+  { re: /^\/correspondencia\/pqrsd-portal/, trail: ["Administración", "PQRSD del portal web"] },
   { re: /^\/correspondencia\/usuarios/, trail: ["Administración", "Usuarios y roles"] },
   { re: /^\/correspondencia\/auditoria/, trail: ["Administración", "Auditoría de cuentas"] },
   { re: /^\/correspondencia\/seguridad/, trail: ["Administración", "Políticas de seguridad"] },
