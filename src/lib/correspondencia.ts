@@ -99,6 +99,10 @@ export type EntradaRadicacionRecibida = {
    * Se comprueba con un bloqueo en la base, así que tampoco se duplica con envíos simultáneos.
    */
   unicaPor?: string[];
+  /** Conserva el tipo de PQRSD pero sin término legal ni vencimiento (p. ej. ya cerrada en el sistema de origen). */
+  sinTermino?: boolean;
+  /** Estado con que queda al radicar (por omisión RADICADA); RESPONDIDA si ya se respondió en el sistema de origen. */
+  estadoInicial?: "RADICADA" | "RESPONDIDA";
 };
 
 export class RadicacionRepetidaError extends Error {
@@ -161,9 +165,10 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
     const muni = entrada.tercero.municipio?.trim() || null;
     const terceroId = await resolverOCrearTercero(tx, entrada.tercero, entrada.radicadoPorId);
     const fechaRadicacion = new Date();
-    const terminoDiasHabiles = entrada.tipoPqrsd ? TERMINO_DIAS_HABILES[entrada.tipoPqrsd] : null;
+    const conTermino = Boolean(entrada.tipoPqrsd) && !entrada.sinTermino;
+    const terminoDiasHabiles = conTermino ? TERMINO_DIAS_HABILES[entrada.tipoPqrsd!] : null;
     const inicio = entrada.inicioTermino && entrada.inicioTermino < fechaRadicacion ? entrada.inicioTermino : fechaRadicacion;
-    const fechaVencimiento = entrada.tipoPqrsd ? calcularVencimiento(inicio, entrada.tipoPqrsd, calendario) : null;
+    const fechaVencimiento = conTermino ? calcularVencimiento(inicio, entrada.tipoPqrsd!, calendario) : null;
 
     const comunicacion = await tx.comunicacion.create({
       data: {
@@ -173,7 +178,7 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
         fechaRadicacion,
         medio: entrada.medio ?? null,
         origen: entrada.origen ?? "VENTANILLA",
-        estado: "RADICADA",
+        estado: entrada.estadoInicial ?? "RADICADA",
         asunto: entrada.asunto,
         contenido: entrada.contenido ?? null,
         folios: entrada.folios,

@@ -351,6 +351,8 @@ export type FilaRevisada = {
 
 export type OpcionesSeleccion = {
   incluirCerradas: boolean;
+  /** Radica también las solicitudes que no son PQRSD (p. ej. «Agenda tu cita»), sin término legal. */
+  incluirNoPqrsd?: boolean;
   /** Dominio propio del portal desde el que también se sirven los adjuntos (ver urlAdjuntoPermitida). */
   dominiosAdjuntos?: string[];
 };
@@ -374,7 +376,7 @@ export async function revisarFilas(filas: FilaPortal[], opciones: OpcionesSelecc
     if (previo) return { ...base, estado: "YA_RADICADA" as const, radicado: previo.radicado, comunicacionId: previo.id };
     if (vistos.has(f.numero)) return { ...base, estado: "OMITIDA" as const, motivo: "Repetida en el libro" };
     vistos.add(f.numero);
-    if (!tipoPqrsdDePortal(f.tipo)) return { ...base, estado: "OMITIDA" as const, motivo: `«${f.tipo || "Sin tipo"}» no es una PQRSD` };
+    if (!tipoPqrsdDePortal(f.tipo) && !opciones.incluirNoPqrsd) return { ...base, estado: "OMITIDA" as const, motivo: `«${f.tipo || "Sin tipo"}» no es una PQRSD` };
     if (!opciones.incluirCerradas && normalizar(f.estado) === "cerrada") return { ...base, estado: "OMITIDA" as const, motivo: "Cerrada en el portal" };
     if (f.adjunto && !urlAdjuntoPermitida(f.adjunto, opciones.dominiosAdjuntos)) return { ...base, estado: "OMITIDA" as const, motivo: "El enlace del adjunto no es de la plataforma GOV.CO" };
     return { ...base, estado: "NUEVA" as const };
@@ -441,6 +443,8 @@ export async function importarFilas(filas: FilaPortal[], opciones: OpcionesImpor
           },
         },
       };
+      const cerrada = normalizar(f.estado) === "cerrada";
+      const tipoPqrsd = tipoPqrsdDePortal(f.tipo);
       const c = await radicarRecibida({
         asunto: asuntoDeFila(f),
         contenido: f.descripcion || null,
@@ -452,14 +456,17 @@ export async function importarFilas(filas: FilaPortal[], opciones: OpcionesImpor
         dependenciaDestinoId: opciones.dependenciaId ?? null,
         serieId: opciones.serieId ?? null,
         subserieId: opciones.subserieId ?? null,
-        tipoPqrsd: tipoPqrsdDePortal(f.tipo),
+        tipoPqrsd,
+        // Cerrada en el portal: ya se respondió allá; queda registrada sin término para no figurar como vencida.
+        sinTermino: cerrada,
+        estadoInicial: cerrada ? "RESPONDIDA" : "RADICADA",
         documentos,
         radicadoPorId: opciones.usuarioId,
         inicioTermino: f.fecha,
         palabrasClave: [ETIQUETA_PQRSD_PORTAL, f.numero],
         unicaPor: [ETIQUETA_PQRSD_PORTAL, f.numero],
         metadatos,
-        avisarPeticionario: opciones.avisarPeticionario,
+        avisarPeticionario: opciones.avisarPeticionario && !cerrada && Boolean(tipoPqrsd),
       });
       resultado.radicadas++;
       resultado.filas.push({ numero: f.numero, estado: "RADICADA", radicado: c.radicado, comunicacionId: c.id });
@@ -530,4 +537,21 @@ export async function anularRepetidosPortal(usuarioId: string): Promise<{ anulad
     }
   }
   return { anulados };
+}
+
+/**
+ * Solicitudes ya radicadas que el portal reporta cerradas: quedan como respondidas en el SGDEA para que las
+ * cifras coincidan. No toca las anuladas, archivadas o ya respondidas.
+ */
+export async function cerrarSegunPortal(numerosCerrados: string[]): Promise<{ id: string; radicado: string; numero: string }[]> {
+  const previos = await radicadosPorNumeroPortal(numerosCerrados);
+  const cambiadas: { id: string; radicado: string; numero: string }[] = [];
+  for (const [numero, p] of previos) {
+    const r = await db.comunicacion.updateMany({
+      where: { id: p.id, estado: { notIn: ["RESPONDIDA", "ARCHIVADA", "ANULADA"] } },
+      data: { estado: "RESPONDIDA" },
+    });
+    if (r.count > 0) cambiadas.push({ id: p.id, radicado: p.radicado, numero });
+  }
+  return cambiadas;
 }

@@ -173,7 +173,9 @@ try{
   const abs=p=>{try{return typeof p==="string"&&p&&!/^[a-z]+:/i.test(p)?new URL(p,location.origin).href:p;}catch(e){return p;}};
   const absolutos=o=>{if(!o)return;for(const k of ["filePath","urlFile","fileUrl"])if(o[k])o[k]=abs(o[k]);if(Array.isArray(o.files))for(const a of o.files)if(a)for(const k of ["filePath","url","urlFile"])if(a[k])a[k]=abs(a[k]);};
   const numeros=lista.map(x=>x.trackingID).filter(Boolean);
-  const rev=await sgdea({accion:"pendientes",numeros});
+  const cerradas=lista.filter(x=>String(x.status)==="2").map(x=>x.trackingID).filter(Boolean);
+  const rev=await sgdea({accion:"pendientes",numeros,cerradas});
+  if(rev.cerradas)linea(rev.cerradas+" ya radicadas quedaron como respondidas porque el portal las muestra cerradas.","#57534e");
   const nuevas=lista.filter(x=>rev.nuevas.includes(x.trackingID));
   estado.textContent=lista.length+" solicitudes en el portal; "+nuevas.length+" sin radicar en el SGDEA.";
   if(nuevas.length===0){linea("No hay solicitudes nuevas.","#047857");return;}

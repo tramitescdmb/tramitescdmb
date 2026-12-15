@@ -8,7 +8,9 @@ Las entidades cuyo sitio web está en la plataforma de sitios GOV.CO reciben PQR
 2. En el SGDEA se carga el libro y se pulsa «Revisar libro». Cada fila queda como:
    - **Nueva**: se puede radicar.
    - **Ya radicada**: su número del portal ya está en un radicado (palabras clave `pqrsd-portal-web` y el número).
-   - **No se radica**: tipos que no son PQRSD («Agenda tu cita»), cerradas en el portal (salvo que se marque incluirlas), repetidas o con un adjunto que no es de la plataforma.
+   - **No se radica** (importación del libro): tipos que no son PQRSD («Agenda tu cita»), cerradas en el portal (salvo que se marque incluirlas), repetidas o con un adjunto que no es de la plataforma.
+   - El envío desde el administrador del portal radica todas las solicitudes, para que las cifras coincidan con el portal: las cerradas en el portal y las que no son PQRSD quedan sin término legal y sin aviso al peticionario.
+   - Las cerradas en el portal nunca llevan término legal (ya se respondieron allá).
 3. «Radicar» crea una comunicación recibida por la web (`medio WEB`, `origen WEB_PQRSD`) con:
    - el término legal contado desde la fecha de presentación en el portal, no desde la importación;
    - el adjunto descargado al almacenamiento, con su huella SHA-256 (solo de `*.micolombiadigital.gov.co`, por https, máx. 25 MB);
