@@ -72,6 +72,11 @@ describe("PQRSD del portal web", () => {
     expect(urlAdjuntoPermitida("http://192.168.7.61/a.pdf")).toBeNull();
     expect(urlAdjuntoPermitida("https://user:p@entidad.micolombiadigital.gov.co/a.pdf")).toBeNull();
     expect(urlAdjuntoPermitida("file:///etc/passwd")).toBeNull();
+    // Dominio propio de la entidad: solo el dominio o «www.» y rutas /sites/.
+    expect(urlAdjuntoPermitida("https://www.entidad.gov.co/sites/x/content/files/1.pdf")).toBeNull();
+    expect(urlAdjuntoPermitida("https://www.entidad.gov.co/sites/x/content/files/1.pdf", ["entidad.gov.co"])?.href).toBe("https://www.entidad.gov.co/sites/x/content/files/1.pdf");
+    expect(urlAdjuntoPermitida("https://sgdea.entidad.gov.co/sites/x/1.pdf", ["entidad.gov.co"])).toBeNull();
+    expect(urlAdjuntoPermitida("https://www.entidad.gov.co/api/otra", ["entidad.gov.co"])).toBeNull();
   });
 
   it("arma el peticionario con lo que trae el portal", () => {

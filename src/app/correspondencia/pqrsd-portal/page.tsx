@@ -12,6 +12,8 @@ import { subserieBuscable } from "@/lib/trd-presentacion";
 import { formatearFechaHora } from "@/lib/fecha";
 import { ejecucionesDeProceso } from "@/lib/indicadores-servicio";
 import { PROCESO_PQRSD_PORTAL, ultimosRadicadosPortal } from "@/lib/pqrsd-portal";
+import { dominioEntidad, marcadorConector } from "@/lib/pqrsd-portal-conector";
+import { MarcadorConectorPqrsd } from "@/components/sgdea/MarcadorConectorPqrsd";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,8 @@ export default async function PqrsdPortalPage() {
   ]);
   const seriesBuscables = series.map((s) => ({ id: s.id, codigo: s.codigo, nombre: s.nombre, dependenciaId: s.dependenciaId, dependenciaNombre: s.dependencia?.nombre ?? null, subseries: s.subseries.map(subserieBuscable) }));
   const ultima = ejecuciones.find((e) => e.fin !== null);
+  const host = cabeceras.get("x-forwarded-host") ?? cabeceras.get("host") ?? "";
+  const dominio = dominioEntidad(host);
 
   return (
     <div className="space-y-4">
@@ -61,6 +65,28 @@ export default async function PqrsdPortalPage() {
           <p>{ultima ? `${formatearFechaHora(ultima.inicio)} — ${resumenEjecucion(ultima.resumen)}` : "Sin importaciones"}</p>
         </Panel>
       </div>
+
+      <Panel>
+        <Sub>Envío desde el administrador del portal</Sub>
+        <p className="mt-2 text-sm text-stone-700">
+          Trae las PQRSD directamente desde el administrador de PQRDS del portal, sin descargar el libro. Usa la sesión que el funcionario ya tiene abierta en el portal; el SGDEA no recibe ni guarda credenciales del portal.
+        </p>
+        <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-xs text-stone-600">
+          <li>Arrastre el botón a la barra de favoritos del navegador (una sola vez).</li>
+          <li>Ingrese al SGDEA y, en el mismo navegador, al administrador de PQRDS del portal con Autenticación Digital.</li>
+          <li>En la página del administrador de PQRDS pulse el favorito. Se radican las solicitudes de los últimos 60 días que no estén en el SGDEA, con su adjunto y el término contado desde su presentación.</li>
+        </ol>
+        <div className="mt-3">
+          {dominio ? (
+            <>
+              <MarcadorConectorPqrsd codigo={marcadorConector(`https://${host}`)} />
+              <p className="mt-2 text-xs text-stone-500">Funciona cuando el portal está publicado en el dominio <span className="font-mono">{dominio}</span> o en uno de sus subdominios, y con un usuario que administre el SGDEA.</p>
+            </>
+          ) : (
+            <p className="text-xs text-amber-700">Disponible cuando el SGDEA se publica con el nombre de dominio de la entidad (por ejemplo, sgdea.entidad.gov.co).</p>
+          )}
+        </div>
+      </Panel>
 
       <Panel>
         <Sub>Importar solicitudes</Sub>

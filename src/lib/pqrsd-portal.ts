@@ -250,8 +250,12 @@ export function asuntoDeFila(f: FilaPortal): string {
   return `${f.tipo || "PQRSD"} ${f.numero}${resumen ? ` — ${resumen}` : ""}`;
 }
 
-/** Comprueba que el enlace del adjunto sea de la plataforma GOV.CO y lo pasa a https. */
-export function urlAdjuntoPermitida(url: string): URL | null {
+/**
+ * Comprueba que el enlace del adjunto sea de la plataforma GOV.CO y lo pasa a https.
+ * `dominiosEntidad`: dominio propio del portal (p. ej. el de la entidad), que la plataforma también usa para servir
+ * los archivos; solo se acepta el dominio o su «www.» y rutas bajo /sites/.
+ */
+export function urlAdjuntoPermitida(url: string, dominiosEntidad: string[] = []): URL | null {
   let u: URL;
   try {
     u = new URL(url.trim());
@@ -261,7 +265,9 @@ export function urlAdjuntoPermitida(url: string): URL | null {
   if (u.protocol !== "https:" && u.protocol !== "http:") return null;
   if (u.username || u.password || (u.port && u.port !== "80" && u.port !== "443")) return null;
   const host = u.hostname.toLowerCase();
-  if (!DOMINIOS_ADJUNTOS_PERMITIDOS.some((d) => host === d || host.endsWith(`.${d}`))) return null;
+  const dePlataforma = DOMINIOS_ADJUNTOS_PERMITIDOS.some((d) => host === d || host.endsWith(`.${d}`));
+  const deEntidad = dominiosEntidad.some((d) => host === d.toLowerCase() || host === `www.${d.toLowerCase()}`) && u.pathname.startsWith("/sites/");
+  if (!dePlataforma && !deEntidad) return null;
   u.protocol = "https:";
   u.port = "";
   return u;
@@ -343,7 +349,11 @@ export type FilaRevisada = {
   motivo?: string;
 };
 
-export type OpcionesSeleccion = { incluirCerradas: boolean };
+export type OpcionesSeleccion = {
+  incluirCerradas: boolean;
+  /** Dominio propio del portal desde el que también se sirven los adjuntos (ver urlAdjuntoPermitida). */
+  dominiosAdjuntos?: string[];
+};
 
 /** Clasifica cada fila del libro sin radicar nada. */
 export async function revisarFilas(filas: FilaPortal[], opciones: OpcionesSeleccion): Promise<FilaRevisada[]> {
@@ -366,7 +376,7 @@ export async function revisarFilas(filas: FilaPortal[], opciones: OpcionesSelecc
     vistos.add(f.numero);
     if (!tipoPqrsdDePortal(f.tipo)) return { ...base, estado: "OMITIDA" as const, motivo: `«${f.tipo || "Sin tipo"}» no es una PQRSD` };
     if (!opciones.incluirCerradas && normalizar(f.estado) === "cerrada") return { ...base, estado: "OMITIDA" as const, motivo: "Cerrada en el portal" };
-    if (f.adjunto && !urlAdjuntoPermitida(f.adjunto)) return { ...base, estado: "OMITIDA" as const, motivo: "El enlace del adjunto no es de la plataforma GOV.CO" };
+    if (f.adjunto && !urlAdjuntoPermitida(f.adjunto, opciones.dominiosAdjuntos)) return { ...base, estado: "OMITIDA" as const, motivo: "El enlace del adjunto no es de la plataforma GOV.CO" };
     return { ...base, estado: "NUEVA" as const };
   });
 }
@@ -409,7 +419,7 @@ export async function importarFilas(filas: FilaPortal[], opciones: OpcionesImpor
     const f = porNumero.get(r.numero)!;
     try {
       const documentos: EntradaDocumento[] = [];
-      if (f.adjunto) documentos.push(await descargarAdjunto(urlAdjuntoPermitida(f.adjunto)!, f.numero));
+      if (f.adjunto) documentos.push(await descargarAdjunto(urlAdjuntoPermitida(f.adjunto, opciones.dominiosAdjuntos)!, f.numero));
       const metadatos: Prisma.InputJsonValue = {
         portalPqrsd: {
           numero: f.numero,
