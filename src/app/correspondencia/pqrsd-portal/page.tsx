@@ -41,8 +41,6 @@ export default async function PqrsdPortalPage() {
     ultimosRadicadosPortal(15),
   ]);
   const seriesBuscables = series.map((s) => ({ id: s.id, codigo: s.codigo, nombre: s.nombre, dependenciaId: s.dependenciaId, dependenciaNombre: s.dependencia?.nombre ?? null, subseries: s.subseries.map(subserieBuscable) }));
-  const host = cabeceras.get("x-forwarded-host") ?? cabeceras.get("host") ?? "";
-  const urlFormulario = host ? `https://${host}/pqrsd` : "/pqrsd";
   const ultima = ejecuciones.find((e) => e.fin !== null);
 
   return (
@@ -74,18 +72,6 @@ export default async function PqrsdPortalPage() {
         <div className="mt-4">
           <PqrsdPortalImportar dependencias={dependencias.map((d) => ({ id: d.id, nombre: d.nombre }))} series={seriesBuscables} />
         </div>
-      </Panel>
-
-      <Panel>
-        <Sub>Recepción directa en el SGDEA</Sub>
-        <p className="mt-2 text-sm text-stone-700">
-          El administrador de PQRDS del portal permite desactivar «Habilitar gestión de solicitudes» e indicar la URL de un sistema externo de PQRDS.
-          Con la dirección del formulario público del SGDEA, las solicitudes nuevas se radican aquí directamente y esta importación queda solo para las que se presentaron antes del cambio.
-        </p>
-        <p className="mt-2 text-sm">
-          Dirección del formulario: <span className="select-all rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs">{urlFormulario}</span>
-        </p>
-        <p className="mt-1 text-xs text-stone-500">Requiere que el SGDEA sea accesible desde internet con un certificado válido.</p>
       </Panel>
 
       <Panel className="p-0">

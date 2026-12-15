@@ -15,7 +15,3 @@ Las entidades cuyo sitio web está en la plataforma de sitios GOV.CO reciben PQR
    - los datos de respuesta y el estado en el portal en `metadatos.portalPqrsd`.
 
 Si el adjunto no se puede descargar, la fila no se radica y se reintenta al volver a cargar el libro. Cada importación queda en el historial de procesos (`pqrsd-portal`) y cada radicado en la auditoría.
-
-## Recepción directa
-
-El administrador de PQRDS del portal permite desactivar «Habilitar gestión de solicitudes» e indicar la URL de un sistema externo. Con la dirección del formulario público del SGDEA (`/pqrsd`) las solicitudes nuevas se radican directamente; para ello el SGDEA debe ser accesible desde internet con un certificado válido.
