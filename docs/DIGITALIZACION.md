@@ -26,8 +26,9 @@ Los documentos asignados solos quedan a nombre del responsable de la carpeta.
 
 ## Configuración
 
-- Pantalla: SGDEA → Ventanilla única → Bandeja de digitalización → «Carpetas de los escáneres» (el administrador
-  del sistema agrega, cambia, activa o quita carpetas; la pantalla avisa si la carpeta no existe o no tiene permisos).
+- Pantalla: SGDEA → Administración → Escáneres (el administrador del sistema agrega, cambia, activa o quita
+  carpetas; la pantalla avisa si la carpeta no existe o no tiene permisos, y trae la guía de conexión por marca
+  y tipo de equipo). Los operadores solo usan Ventanilla única → Bandeja de digitalización.
 - Recomendado: una carpeta por equipo dentro del almacenamiento de documentos, por ejemplo
   `/mnt/nas/escaner/ventanilla`, compartida por SMB en el NAS para el usuario del escáner. La plataforma debe poder
   leer y borrar en ella.

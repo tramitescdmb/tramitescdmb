@@ -9,10 +9,9 @@ export const maxDuration = 300;
 
 /** Acciones de la «Bandeja de digitalización»: asignar, descartar, revisar las carpetas y configurarlas. */
 export async function POST(req: NextRequest) {
-  const volver = new URL("/correspondencia/digitalizacion", req.url);
-  const salir = (tipo: "ok" | "error", mensaje: string, ancla?: string) => {
+  let volver = new URL("/correspondencia/digitalizacion", req.url);
+  const salir = (tipo: "ok" | "error", mensaje: string) => {
     volver.searchParams.set(tipo, mensaje.slice(0, 600));
-    if (ancla) volver.hash = ancla;
     return NextResponse.redirect(volver, { status: 303 });
   };
   const session = await getSession();
@@ -26,6 +25,8 @@ export async function POST(req: NextRequest) {
   const form = await req.formData();
   const texto = (k: string) => String(form.get(k) ?? "").trim();
   const accion = texto("accion");
+  // La configuración de carpetas vive en Administración › Escáneres.
+  if (texto("volver") === "escaneres" || ["crear", "editar", "alternar", "eliminar"].includes(accion)) volver = new URL("/correspondencia/escaneres", req.url);
   const id = texto("id");
   const { ip, userAgent } = datosPeticion(req.headers);
 
@@ -62,27 +63,27 @@ export async function POST(req: NextRequest) {
       const d = await datos();
       const c = await db.carpetaDigitalizacion.create({ data: d });
       await auditar(c.id, `Agregó la carpeta de digitalización «${c.nombre}» (${c.ruta})`);
-      return salir("ok", `Carpeta «${c.nombre}» agregada.`, "carpetas");
+      return salir("ok", `Carpeta «${c.nombre}» agregada.`);
     }
     if (accion === "editar") {
       const antes = await db.carpetaDigitalizacion.findUnique({ where: { id } });
-      if (!antes) return salir("error", "La carpeta no existe.", "carpetas");
+      if (!antes) return salir("error", "La carpeta no existe.");
       const d = await datos();
       await db.carpetaDigitalizacion.update({ where: { id }, data: { ...d, ultimoError: null } });
       await auditar(id, `Ajustó la carpeta de digitalización «${d.nombre}»: ruta ${antes.ruta} → ${d.ruta}`);
-      return salir("ok", `Carpeta «${d.nombre}» actualizada.`, "carpetas");
+      return salir("ok", `Carpeta «${d.nombre}» actualizada.`);
     }
     if (accion === "alternar") {
       const c = await db.carpetaDigitalizacion.findUnique({ where: { id } });
-      if (!c) return salir("error", "La carpeta no existe.", "carpetas");
+      if (!c) return salir("error", "La carpeta no existe.");
       await db.carpetaDigitalizacion.update({ where: { id }, data: { activo: !c.activo } });
       await auditar(id, `${c.activo ? "Desactivó" : "Activó"} la carpeta de digitalización «${c.nombre}»`);
-      return salir("ok", `Carpeta «${c.nombre}» ${c.activo ? "desactivada" : "activada"}.`, "carpetas");
+      return salir("ok", `Carpeta «${c.nombre}» ${c.activo ? "desactivada" : "activada"}.`);
     }
     if (accion === "eliminar") {
       const c = await db.carpetaDigitalizacion.delete({ where: { id } });
       await auditar(id, `Quitó la carpeta de digitalización «${c.nombre}» (${c.ruta}); los archivos de la carpeta no se tocan`);
-      return salir("ok", `Se quitó la carpeta «${c.nombre}».`, "carpetas");
+      return salir("ok", `Se quitó la carpeta «${c.nombre}».`);
     }
     return salir("error", "Acción no reconocida.");
   } catch (e) {
