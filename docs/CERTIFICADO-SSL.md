@@ -45,22 +45,36 @@
 Requieren que el cambio esté en `main` y desplegado (sin cambio de esquema: se despliega solo).
 
 1. Revisión sin cambios: `/opt/tramites/app/deploy/bin/certificado-letsencrypt.sh revisar`
-2. Prueba (instala certbot y la configuración nueva; emisión de prueba contra el entorno de pruebas):
+2. Instalación de certbot (paquete de Ubuntu; trae `certbot.timer`): `apt-get update && apt-get install -y certbot`
+   (el paso 3 también lo instala si falta).
+3. Prueba (instala certbot y la configuración nueva; emisión de prueba contra el entorno de pruebas):
    `/opt/tramites/app/deploy/bin/certificado-letsencrypt.sh prueba`
-3. Emisión real: `CORREO=tecnologia@cdmb.gov.co /opt/tramites/app/deploy/bin/certificado-letsencrypt.sh emitir`
-4. Vigilancia diaria:
+4. Emisión real: `CORREO=tecnologia@cdmb.gov.co /opt/tramites/app/deploy/bin/certificado-letsencrypt.sh emitir`
+5. Vigilancia diaria:
    `cp /opt/tramites/app/deploy/systemd/tramites-certificado.* /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now tramites-certificado.timer`
-5. Dirección pública en la aplicación:
+6. Dirección pública en la aplicación:
    `sed -i -E 's|^URL_PLATAFORMA=.*|URL_PLATAFORMA="https://sic.cdmb.gov.co"|; s|^URL_PUBLICA_NV=.*|URL_PUBLICA_NV="https://sic.cdmb.gov.co"|' /opt/tramites/app/.env && systemctl restart tramites`
-6. En Administración › Correo, campo «Dirección de la plataforma para los enlaces de los correos»: `https://sic.cdmb.gov.co` (si está lleno, prevalece
+7. En Administración › Correo, campo «Dirección de la plataforma para los enlaces de los correos»: `https://sic.cdmb.gov.co` (si está lleno, prevalece
    sobre el `.env`).
 
-Los pasos 2 y 3 se corren en la misma sesión: entre ambos, el sitio de Negocios Verdes por http ya redirige a https.
-Si el paso 2 o 3 falla, nginx sigue sirviendo con el certificado propio. Para volver a la configuración anterior:
+Los pasos 3 y 4 se corren en la misma sesión: entre ambos, el sitio de Negocios Verdes por http ya redirige a https.
+Si el paso 3 o 4 falla, nginx sigue sirviendo con el certificado propio. Para volver a la configuración anterior:
 `/opt/tramites/app/deploy/bin/certificado-letsencrypt.sh restaurar-nginx`.
 
 Comprobación: abrir `https://sic.cdmb.gov.co` desde un celular con datos móviles (fuera de la red de la CDMB) y
 `/opt/tramites/app/deploy/bin/certificado-letsencrypt.sh estado` en la VM.
+
+## Límites de emisión de Let's Encrypt
+
+- 50 certificados por semana por dominio registrado (`cdmb.gov.co` y sus subdominios, sumando los que pidan otros
+  servidores de la entidad): aquí se emite uno, para
+  un solo nombre (`sic.cdmb.gov.co`), y se renueva unas seis veces al año.
+- 5 certificados idénticos por semana: `emitir` usa `--keep-until-expiring`, de modo que repetirlo con un
+  certificado vigente no emite otro. La renovación automática emite solo cuando corresponde.
+- 5 validaciones fallidas por hora por nombre y cuenta: `prueba` comprueba primero, sin contactar a Let's Encrypt,
+  que nginx sirve la carpeta de retos, y luego valida con `--dry-run` contra el entorno de pruebas (staging), que
+  no cuenta para los límites de producción. `emitir` se corre solo después de una `prueba` correcta.
+- Las renovaciones que siguen la información ARI de Let's Encrypt quedan exentas de los límites.
 
 ## HSTS
 
