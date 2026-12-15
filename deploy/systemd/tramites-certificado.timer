@@ -3,6 +3,7 @@ Description=Revisión diaria del certificado https
 
 [Timer]
 OnCalendar=*-*-* 07:30:00 America/Bogota
+OnCalendar=*-*-* 19:30:00 America/Bogota
 Persistent=true
 
 [Install]

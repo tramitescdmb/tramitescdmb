@@ -64,6 +64,18 @@ Si el paso 3 o 4 falla, nginx sigue sirviendo con el certificado propio. Para vo
 Comprobación: abrir `https://sic.cdmb.gov.co` desde un celular con datos móviles (fuera de la red de la CDMB) y
 `/opt/tramites/app/deploy/bin/certificado-letsencrypt.sh estado` en la VM.
 
+## Certificado para la IP pública (181.225.78.230)
+
+`certificado-letsencrypt.sh ip` emite un certificado de Let's Encrypt para la IP pública con el perfil `shortlived`
+(6 días; obligatorio para IP). Requiere certbot 5.4 o superior (primera versión que valida IP por webroot); si el
+de Ubuntu es menor, el script lo reemplaza por el paquete oficial de snap, cuyo temporizador `snap.certbot.renew`
+renueva todos los certificados. Primero hace una prueba en el entorno de pruebas; si falla no cambia nada.
+
+nginx sirve ese certificado en el bloque por IP (`/etc/nginx/ssl/ip.crt|key`), porque los navegadores no envían el
+nombre (SNI) al entrar por IP. Por la IP interna 192.168.7.61 el navegador sigue avisando: ningún certificado
+público cubre una IP privada. `tramites-certificado` avisa si al certificado de IP le quedan menos de 2 días
+(revisión a las 7:30 y 19:30).
+
 ## Límites de emisión de Let's Encrypt
 
 - 50 certificados por semana por dominio registrado (`cdmb.gov.co` y sus subdominios, sumando los que pidan otros

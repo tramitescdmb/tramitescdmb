@@ -5,6 +5,8 @@
 #   certificado-letsencrypt.sh prueba    Instala certbot y la configuración nueva de nginx, y hace una emisión
 #                                        de prueba contra el entorno de pruebas de Let's Encrypt (no emite nada real).
 #   certificado-letsencrypt.sh emitir    Emite el certificado real y lo pone en uso. Si falla, deja nginx como estaba.
+#   certificado-letsencrypt.sh ip        Certificado para la IP pública (perfil de 6 días). Instala certbot por
+#                                        snap si el de Ubuntu es menor que 5.4 (el primero que valida IP por webroot).
 #   certificado-letsencrypt.sh estado    Muestra emisor, vencimiento y la próxima renovación programada.
 #
 # Variables opcionales: DOMINIO (sic.cdmb.gov.co), CORREO (correo de cuenta ACME; vacío = sin correo),
@@ -54,6 +56,7 @@ preparar() {
   mkdir -p "$WEBROOT/.well-known/acme-challenge" "$SSL"
   # Mientras no haya certificado, sic.crt/.key apuntan al certificado propio actual.
   if [ ! -e "$SSL/sic.crt" ]; then ln -s "$SSL/tramites.crt" "$SSL/sic.crt"; ln -s "$SSL/tramites.key" "$SSL/sic.key"; fi
+  if [ ! -e "$SSL/ip.crt" ]; then ln -s "$SSL/tramites.crt" "$SSL/ip.crt"; ln -s "$SSL/tramites.key" "$SSL/ip.key"; fi
   mkdir -p "$(dirname "$HOOK")"
   printf '#!/bin/sh\n# Recarga nginx cuando certbot renueva un certificado.\nnginx -t -q && systemctl reload nginx\n' > "$HOOK"
   chmod 755 "$HOOK"
@@ -117,18 +120,56 @@ emitir() {
   estado
 }
 
+version_certbot() { certbot --version 2>&1 | awk '{print $2}'; }
+
+ip_publica() {
+  local v
+  v=$(version_certbot || true)
+  if [ -z "$v" ] || [ "$(printf '%s\n5.4\n' "$v" | sort -V | head -1)" != "5.4" ]; then
+    echo "certbot ${v:-ausente}: se instala la versión oficial por snap (5.4 o superior)."
+    command -v snap >/dev/null || apt-get install -y snapd
+    apt-get remove -y certbot >/dev/null 2>&1 || true
+    snap install --classic certbot
+    ln -sf /snap/bin/certbot /usr/bin/certbot
+    hash -r
+    v=$(version_certbot)
+    ok "certbot $v (snap; su temporizador snap.certbot.renew renueva todos los certificados)"
+  fi
+  preparar
+  local a=(certonly --webroot -w "$WEBROOT" --ip-address "$IP_PUBLICA_ESPERADA" --preferred-profile shortlived
+           --cert-name ip-publica --agree-tos --non-interactive --keep-until-expiring)
+  if [ -n "$CORREO" ]; then a+=(--email "$CORREO" --no-eff-email); else a+=(--register-unsafely-without-email); fi
+  if ! certbot "${a[@]}" --dry-run; then echo "La prueba del certificado de IP falló; no se cambió nada."; exit 1; fi
+  if ! certbot "${a[@]}"; then echo "certbot no emitió el certificado de IP; nginx sigue igual."; exit 1; fi
+  ln -sfn /etc/letsencrypt/live/ip-publica/fullchain.pem "$SSL/ip.crt"
+  ln -sfn /etc/letsencrypt/live/ip-publica/privkey.pem "$SSL/ip.key"
+  if nginx -t; then
+    systemctl reload nginx
+  else
+    ln -sfn "$SSL/tramites.crt" "$SSL/ip.crt"; ln -sfn "$SSL/tramites.key" "$SSL/ip.key"
+    nginx -t && systemctl reload nginx
+    echo "nginx no aceptó el certificado de IP; se volvió al propio."
+    exit 1
+  fi
+  ok "Certificado en uso para https://$IP_PUBLICA_ESPERADA"
+  openssl x509 -in "$SSL/ip.crt" -noout -subject -issuer -enddate -ext subjectAltName
+  systemctl list-timers 'snap.certbot.renew.timer' 'certbot.timer' --no-pager 2>/dev/null || true
+}
+
 estado() {
   local c="$SSL/sic.crt"
   [ -e "$c" ] || { echo "No hay $c"; return 1; }
   openssl x509 -in "$c" -noout -subject -issuer -enddate
   if openssl x509 -in "$c" -noout -checkend $((14*24*3600)) >/dev/null; then ok "Vigente por más de 14 días"; else echo "  [AVISO] Vence en menos de 14 días"; fi
-  systemctl list-timers certbot.timer --no-pager 2>/dev/null | sed -n '1,2p' || true
+  if [ -e "$SSL/ip.crt" ]; then echo "--- IP"; openssl x509 -in "$SSL/ip.crt" -noout -subject -enddate; fi
+  systemctl list-timers 'snap.certbot.renew.timer' 'certbot.timer' --no-pager 2>/dev/null || true
 }
 
 case "${1:-}" in
   revisar) revisar ;;
   prueba)  prueba ;;
   emitir)  emitir ;;
+  ip)      ip_publica ;;
   estado)  estado ;;
   restaurar-nginx) restaurar_nginx ;;
   *) sed -n '2,10p' "$0"; exit 2 ;;
