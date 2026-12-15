@@ -6,7 +6,7 @@ import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
-  const volver = new URL("/correspondencia/admin", req.url);
+  const volver = new URL("/correspondencia/datos-prueba", req.url);
   if (!session) return NextResponse.redirect(new URL("/login", req.url), { status: 303 });
 
   const permisos = await obtenerPermisosUsuario(session.userId);

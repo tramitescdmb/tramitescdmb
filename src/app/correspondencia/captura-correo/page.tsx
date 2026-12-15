@@ -21,7 +21,7 @@ export default async function CapturaCorreoPage() {
         icon={Mail}
         descripcion="Registra mensajes de correo electrónico como radicados. Cada mensaje, con sus adjuntos, queda como un solo documento; del encabezado se toman remitente, destinatarios, fecha y asunto."
       >
-        Captura de correo electrónico
+        Radicación por correo
       </TituloSeccion>
       <CapturaCorreoForm
         dependencias={dependencias.map((d) => ({ id: d.id, nombre: d.nombre }))}
