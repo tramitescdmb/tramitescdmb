@@ -320,10 +320,11 @@ export default async function CorrespondenciaAdminPage({ searchParams }: { searc
           <TituloSeccion variante="seccion" icon={AlertTriangle}>Mantenimiento (temporal, antes de lanzar)</TituloSeccion>
           <div className="rounded-xl border border-red-200 bg-red-50/60 p-4">
             <p className="text-sm text-red-900">
-              Borra <strong>todas</strong> las comunicaciones actuales (todavía son de prueba), sus archivos
-              adjuntos, firmas y repartos, y reinicia a 000000 el consecutivo de radicación de las series R/E/I —
-              el próximo radicado real vuelve a empezar en 000001. No toca la bitácora de auditoría, ni el archivo
-              general (ExpedienteDocumental / serie X), ni los usuarios de prueba (esos ya se desactivan aparte).
+              Borra <strong>todas</strong> las comunicaciones actuales (todavía son de prueba) con sus archivos
+              adjuntos, firmas y repartos, y <strong>todos</strong> los expedientes creados en el SGDEA con sus
+              documentos, préstamos y flujos. Reinicia a 000000 los consecutivos de radicación de entrada y salida y
+              el de expedientes: el próximo número real vuelve a empezar en 000001. No toca la bitácora de auditoría,
+              los memorandos internos, las fichas de archivo que publican otros módulos ni los usuarios.
             </p>
             <p className="mt-2 text-sm font-medium text-red-900">
               Una vez que el SGDEA esté en producción, un radicado es inalterable por ley: esta herramienta debe

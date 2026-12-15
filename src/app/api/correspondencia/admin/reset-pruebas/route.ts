@@ -37,9 +37,10 @@ export async function POST(req: NextRequest) {
   volver.searchParams.set(
     "ok",
     `Datos de prueba reiniciados: ${resultado.comunicaciones} comunicación(es), ${resultado.firmas} firma(s), ` +
-      `${resultado.archivosStorage} archivo(s) de Storage borrados` +
+      `${resultado.expedientes} expediente(s) con ${resultado.documentosExpediente} documento(s), ` +
+      `${resultado.archivosStorage} archivo(s) borrados del almacenamiento` +
       (resultado.archivosStorageConError > 0 ? ` (${resultado.archivosStorageConError} con error, revisar)` : "") +
-      `, ${resultado.solicitantes} solicitante(s) de prueba, ${resultado.seriesConsecutivoReiniciadas} serie(s) de radicación reiniciadas a 0.`
+      `, ${resultado.solicitantes} solicitante(s) de prueba, ${resultado.seriesConsecutivoReiniciadas} consecutivo(s) reiniciados a 0.`
   );
   return NextResponse.redirect(volver, { status: 303 });
 }
