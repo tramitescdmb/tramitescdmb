@@ -1,6 +1,6 @@
 type Item = { label: string; valor: number };
 
-const COLOR = "#038f67";
+const COLOR = "rgb(var(--marca-600))";
 
 export function MiniColumnas({
   data,

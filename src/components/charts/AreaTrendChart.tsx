@@ -1,6 +1,6 @@
 type Point = { label: string; value: number };
 
-const LINE_COLOR = "#038f67";
+const LINE_COLOR = "rgb(var(--marca-600))";
 
 const WIDTH = 900;
 const HEIGHT = 170;
