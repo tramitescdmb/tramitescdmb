@@ -237,7 +237,7 @@ export default async function CorrespondenciaBandejaPage({
         <details className="print:hidden rounded-2xl border border-stone-200 bg-white shadow-soft">
           <summary className="flex cursor-pointer items-center gap-1.5 px-4 py-3 text-sm font-medium text-stone-700">
             <FileEdit className="h-4 w-4 text-stone-400" aria-hidden />
-            Firma en lote — {firmables.length} oficio(s)/memorando(s) sin su firma
+            Firma en lote — {firmables.length} oficio(s) sin su firma
           </summary>
           <form action="/api/correspondencia/firmar-lote" method="post" className="border-t border-stone-100 p-3">
             <p className="mb-2 text-xs text-stone-500">

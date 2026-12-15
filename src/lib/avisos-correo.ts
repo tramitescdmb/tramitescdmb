@@ -9,12 +9,13 @@ import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { aplazarHasta, type JornadaAvisos } from "@/lib/jornada-avisos";
 
-export type ModuloAviso = "TRAMITES" | "GECON" | "SGDEA" | "PLATAFORMA";
+export type ModuloAviso = "TRAMITES" | "GECON" | "SGDEA" | "MEMORANDOS" | "PLATAFORMA";
 
 export const MODULOS_AVISO: Record<ModuloAviso, string> = {
   TRAMITES: "Trámites ambientales",
   GECON: "GECON",
   SGDEA: "SGDEA",
+  MEMORANDOS: "Memorandos",
   PLATAFORMA: "Administración de la plataforma",
 };
 
@@ -44,25 +45,27 @@ type DefinicionAviso = {
 };
 
 const MODULOS_FIRMA = ["TRAMITES", "GECON", "SGDEA"] as const;
+/** Firmas con aviso propio: Memorandos es un módulo aparte del SGDEA (sus avisos no se mezclan). */
+const MODULOS_AVISO_FIRMA = [...MODULOS_FIRMA, "MEMORANDOS"] as const;
 
 export const EVENTOS_AVISO = {
   FIRMA_SOLICITADA: {
     categoria: "FIRMAS",
-    modulos: MODULOS_FIRMA,
+    modulos: MODULOS_AVISO_FIRMA,
     evento: "Se solicita firmar o dar visto bueno a un documento",
     destinatarios: "Persona asignada",
     plataforma: "Buzón de firmas",
   },
   FIRMA_RECORDADA: {
     categoria: "FIRMAS",
-    modulos: MODULOS_FIRMA,
+    modulos: MODULOS_AVISO_FIRMA,
     evento: "Un firmante posterior recuerda una firma pendiente",
     destinatarios: "Firmante con turno anterior",
     plataforma: "Buzón de firmas · campana",
   },
   FIRMA_RECHAZADA: {
     categoria: "FIRMAS",
-    modulos: MODULOS_FIRMA,
+    modulos: MODULOS_AVISO_FIRMA,
     evento: "Se rechaza una firma o un visto bueno",
     destinatarios: "Quien cargó o proyectó el documento",
     plataforma: "Avisos de rechazo",
@@ -259,7 +262,7 @@ export const EVENTOS_AVISO = {
   },
   MEMORANDO_POR_VENCER: {
     categoria: "VENCIMIENTOS",
-    modulos: ["SGDEA"],
+    modulos: ["MEMORANDOS"],
     evento: "Memorando a 1 día hábil o menos de su plazo, o vencido",
     destinatarios: "Destinatarios del memorando",
     plataforma: "Memorandos · inicio",
@@ -299,7 +302,7 @@ export const EVENTOS_AVISO = {
   },
   FIRMA_SIN_ATENDER: {
     categoria: "VENCIMIENTOS",
-    modulos: MODULOS_FIRMA,
+    modulos: MODULOS_AVISO_FIRMA,
     evento: "Firma o visto bueno sin atender a los 3 y a los 10 días de llegarle el turno",
     destinatarios: "Persona asignada; también quien solicitó la firma y quienes ya firmaron el documento",
     plataforma: "Buzón de firmas",
@@ -442,13 +445,30 @@ export function escaparHtml(texto: string): string {
   return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/**
+ * Marca que se guarda con la matriz cuando el administrador ya decidió la columna de Memorandos. Antes de
+ * separar Memorandos del SGDEA sus avisos iban en la columna del SGDEA: mientras no exista la marca, la
+ * columna de Memorandos hereda lo que esté encendido en el SGDEA para esos mismos eventos.
+ */
+export const MARCA_MATRIZ_MEMORANDOS = "MEMORANDOS.CONFIGURADA";
+
+export function activosConMemorandos(guardados: readonly string[]): Set<ClaveMatriz> {
+  const activos = new Set<ClaveMatriz>(guardados.filter(esClaveMatriz));
+  if (guardados.includes(MARCA_MATRIZ_MEMORANDOS) || guardados.some((c) => c.startsWith("MEMORANDOS.") && esClaveMatriz(c))) return activos;
+  for (const clave of CLAVES_MATRIZ) {
+    const { modulo, evento } = partirClave(clave);
+    if (modulo === "MEMORANDOS" && guardados.includes(`SGDEA.${evento}`)) activos.add(clave);
+  }
+  return activos;
+}
+
 export async function parametros() {
   const c = await db.configuracionSitio.findUnique({
     where: { id: "singleton" },
     select: { avisosCorreoActivos: true, urlPlataforma: true, correoPruebaAvisos: true, alertasSistemaCorreo: true, nombrePlataforma: true },
   });
   return {
-    activos: new Set<ClaveMatriz>((c?.avisosCorreoActivos ?? []).filter(esClaveMatriz)),
+    activos: activosConMemorandos(c?.avisosCorreoActivos ?? []),
     urlPlataforma: c?.urlPlataforma ?? null,
     correoPrueba: c?.correoPruebaAvisos ?? null,
     alertasSistemaCorreo: c?.alertasSistemaCorreo ?? null,

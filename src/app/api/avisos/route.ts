@@ -168,7 +168,10 @@ export async function GET() {
 
   // Documentos que el usuario envió a firma o ya firmó y que llevan días esperando a otra persona.
   const enEspera = await listarFirmasEnEspera(session.userId, { minDias: DIAS_ESPERA_AVISO }).catch(() => []);
-  for (const modulo of ["TRAMITES", "SGDEA"] as const) {
+  // Cada módulo avisa solo de sus propios documentos: los memorandos van en Memorandos, nunca en el SGDEA.
+  const verModulo = { TRAMITES: true, SGDEA: puedeAccederCorrespondencia(permisos) && enMenu(permisos, "SGDEA"), MEMORANDOS: ctxMemos.acceso && enMenu(permisos, "MEMORANDOS") };
+  for (const modulo of ["TRAMITES", "SGDEA", "MEMORANDOS"] as const) {
+    if (!verModulo[modulo]) continue;
     const delModulo = enEspera.filter((f) => f.modulo === modulo);
     if (delModulo.length === 0) continue;
     const nombres = [...new Set(delModulo.map((f) => f.pendiente))];
@@ -176,7 +179,7 @@ export async function GET() {
       clave: `firmas-en-espera-${modulo.toLowerCase()}`,
       titulo: delModulo.length === 1 ? `${delModulo[0]!.pendiente} no ha firmado un documento suyo` : `${delModulo.length} documento(s) suyos esperan la firma de otra persona`,
       detalle: `Hace ${DIAS_ESPERA_AVISO} días o más · ${nombres.slice(0, 3).join(", ")}${nombres.length > 3 ? "…" : ""}`,
-      href: "/firmas-en-espera",
+      href: `/firmas-en-espera?modulo=${modulo.toLowerCase()}`,
       alerta: true,
       cantidad: delModulo.length,
       modulo,

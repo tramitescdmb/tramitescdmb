@@ -1,8 +1,8 @@
 import type { EstadoSolicitudFirma, RolFirmante } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { claveMatriz, programarAvisos } from "@/lib/avisos-correo";
-import { describirObjetivo, mensajeFirmaRecordada, moduloDeObjetivo, objetivoDeSolicitud, rutaDeFirma, type ObjetivoSolicitud } from "@/lib/solicitudes-firma";
-import type { ModuloFirma } from "@/lib/jerarquia-firma";
+import { areaDeObjetivo, describirObjetivo, mensajeFirmaRecordada, objetivoDeSolicitud, rutaDeFirma, type ObjetivoSolicitud } from "@/lib/solicitudes-firma";
+import type { AreaFirma } from "@/lib/jerarquia-firma";
 
 /**
  * Firmas que esperan a otra persona: documentos que alguien envió a firma o que ya firmó, y en los que
@@ -84,7 +84,8 @@ const SELECT_HERMANA = {
 
 export type FirmaEnEspera = {
   solicitudId: string;
-  modulo: ModuloFirma;
+  /** Dónde se avisa: los memorandos son de Memorandos, nunca del SGDEA. */
+  modulo: AreaFirma;
   documento: string;
   referencia: string;
   ruta: string;
@@ -153,7 +154,7 @@ export async function listarFirmasEnEspera(usuarioId: string, opciones: { minDia
 
   const ahora = new Date();
   const resultado: FirmaEnEspera[] = [];
-  const descripciones = new Map<string, Promise<{ nombre: string; referencia: string; ruta: string }>>();
+  const descripciones = new Map<string, ReturnType<typeof describirObjetivo>>();
   for (const [clave, hermanas] of porObjetivo) {
     for (const s of hermanas) {
       if (s.estado !== "PENDIENTE" || s.rol === "LECTURA" || s.usuarioAsignadoId === usuarioId) continue;
@@ -169,7 +170,7 @@ export async function listarFirmasEnEspera(usuarioId: string, opciones: { minDia
       const firmo = hermanas.some((h) => h.usuarioAsignadoId === usuarioId && h.estado === "COMPLETADA" && h.rol !== "LECTURA");
       resultado.push({
         solicitudId: s.id,
-        modulo: moduloDeObjetivo(objetivo.tipo),
+        modulo: doc.area,
         documento: doc.nombre,
         referencia: doc.referencia,
         ruta: doc.ruta,
@@ -214,7 +215,7 @@ export async function recordarFirmaPendiente(solicitudId: string, usuarioId: str
     return { avisado: null, yaAvisado: s.usuarioAsignado.nombre };
   }
   await db.solicitudFirma.update({ where: { id: s.id }, data: { recordadoEn: new Date(), recordadoPorId: usuarioId } });
-  const modulo = moduloDeObjetivo(objetivo.tipo);
+  const modulo = await areaDeObjetivo(objetivo);
   const marca = Date.now();
   programarAvisos([claveMatriz(modulo, "FIRMA_RECORDADA")], async () => {
     const [doc, quien] = await Promise.all([describirObjetivo(objetivo), db.usuario.findUnique({ where: { id: usuarioId }, select: { nombre: true } })]);

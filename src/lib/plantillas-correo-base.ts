@@ -1,6 +1,6 @@
 
 import type { EventoAviso, Mensaje } from "@/lib/avisos-correo";
-import type { ModuloFirma } from "@/lib/jerarquia-firma";
+import type { AreaFirma } from "@/lib/jerarquia-firma";
 
 export type VariablePlantilla = {
   clave: string;
@@ -19,7 +19,7 @@ export type DefinicionPlantilla = ContenidoPlantilla & {
   eventos: readonly EventoAviso[];
   variables: VariablePlantilla[];
   sinEnlace?: boolean;
-  modulo?: ModuloFirma;
+  modulo?: AreaFirma;
 };
 
 export type GrupoPlantilla = "FIRMAS" | "EXPEDIENTES" | "SOLICITUDES" | "VISITAS" | "CONCEPTOS" | "VENCIMIENTOS" | "EXTERNOS" | "ADMINISTRACION";
@@ -44,13 +44,14 @@ export const VARIABLES_GLOBALES: VariablePlantilla[] = [
 const P = (texto: string) => `<p style="margin:0 0 10px">${texto}</p>`;
 const PIE_CIUDADANO = "Este correo es una constancia automática; las respuestas se emiten por los canales oficiales de la Corporación.";
 
-const DOCUMENTO_DE_EJEMPLO: Record<ModuloFirma, { documento: string; referencia: string; descripcion: string; lugar: string }> = {
+const DOCUMENTO_DE_EJEMPLO: Record<AreaFirma, { documento: string; referencia: string; descripcion: string; lugar: string }> = {
   TRAMITES: { documento: "Auto de inicio", referencia: "SCA-0123-2026", descripcion: "Número del expediente del trámite", lugar: "Trámites ambientales" },
   GECON: { documento: "Informe de supervisión", referencia: "CDMB-CTO-2026-000006", descripcion: "Número del expediente del contrato", lugar: "GECON" },
   SGDEA: { documento: "Oficio de respuesta", referencia: "CDMB-E-2026-000123", descripcion: "Radicado de la comunicación o número del expediente documental", lugar: "SGDEA" },
+  MEMORANDOS: { documento: "Memorando de solicitud de información", referencia: "ENTIDAD-I-2026-000045", descripcion: "Radicado del memorando", lugar: "Memorandos" },
 };
 
-function documentoYReferencia(modulo: ModuloFirma): VariablePlantilla[] {
+function documentoYReferencia(modulo: AreaFirma): VariablePlantilla[] {
   const e = DOCUMENTO_DE_EJEMPLO[modulo];
   return [
     { clave: "DOCUMENTO", descripcion: "Nombre del documento", ejemplo: e.documento, obligatoria: true },
@@ -58,7 +59,7 @@ function documentoYReferencia(modulo: ModuloFirma): VariablePlantilla[] {
   ];
 }
 
-function firmaSolicitada(modulo: ModuloFirma): DefinicionPlantilla {
+function firmaSolicitada(modulo: AreaFirma): DefinicionPlantilla {
   return {
     nombre: "Firma o visto bueno solicitado",
     descripcion: `Se solicita firmar o dar visto bueno a un documento de ${DOCUMENTO_DE_EJEMPLO[modulo].lugar}.`,
@@ -82,7 +83,7 @@ function firmaSolicitada(modulo: ModuloFirma): DefinicionPlantilla {
   };
 }
 
-function firmaRecordada(modulo: ModuloFirma): DefinicionPlantilla {
+function firmaRecordada(modulo: AreaFirma): DefinicionPlantilla {
   return {
     nombre: "Recordatorio de firma",
     descripcion: `Un firmante posterior recuerda una firma pendiente en ${DOCUMENTO_DE_EJEMPLO[modulo].lugar}.`,
@@ -97,7 +98,7 @@ function firmaRecordada(modulo: ModuloFirma): DefinicionPlantilla {
   };
 }
 
-function firmaRechazada(modulo: ModuloFirma): DefinicionPlantilla {
+function firmaRechazada(modulo: AreaFirma): DefinicionPlantilla {
   return {
     nombre: "Firma o visto bueno rechazado",
     descripcion: `Se rechaza una firma o un visto bueno en ${DOCUMENTO_DE_EJEMPLO[modulo].lugar}; le llega a quien cargó o proyectó el documento.`,
@@ -151,12 +152,15 @@ export const PLANTILLAS = {
   FIRMA_SOLICITADA_TRAMITES: firmaSolicitada("TRAMITES"),
   FIRMA_SOLICITADA_GECON: firmaSolicitada("GECON"),
   FIRMA_SOLICITADA_SGDEA: firmaSolicitada("SGDEA"),
+  FIRMA_SOLICITADA_MEMORANDOS: firmaSolicitada("MEMORANDOS"),
   FIRMA_RECORDADA_TRAMITES: firmaRecordada("TRAMITES"),
   FIRMA_RECORDADA_GECON: firmaRecordada("GECON"),
   FIRMA_RECORDADA_SGDEA: firmaRecordada("SGDEA"),
+  FIRMA_RECORDADA_MEMORANDOS: firmaRecordada("MEMORANDOS"),
   FIRMA_RECHAZADA_TRAMITES: firmaRechazada("TRAMITES"),
   FIRMA_RECHAZADA_GECON: firmaRechazada("GECON"),
   FIRMA_RECHAZADA_SGDEA: firmaRechazada("SGDEA"),
+  FIRMA_RECHAZADA_MEMORANDOS: firmaRechazada("MEMORANDOS"),
   EXPEDIENTE_ASIGNADO: notificacion("EXPEDIENTE_ASIGNADO", "EXPEDIENTES", "Expediente asignado", "Se asigna un expediente de trámite a una persona.", {
     titulo: "Expediente asignado · SCA-0123-2026",
     mensaje: "Ana Pérez le asignó el expediente del trámite Concesión de aguas superficiales, que está en el paso 4 (visita técnica).",
