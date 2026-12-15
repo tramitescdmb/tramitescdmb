@@ -101,6 +101,8 @@ export type EntradaRadicacionRecibida = {
   unicaPor?: string[];
   /** Conserva el tipo de PQRSD pero sin término legal ni vencimiento (p. ej. ya cerrada en el sistema de origen). */
   sinTermino?: boolean;
+  /** Estado con que queda al radicar (por omisión RADICADA); RESPONDIDA si ya se respondió en el sistema de origen. */
+  estadoInicial?: "RADICADA" | "RESPONDIDA";
 };
 
 export class RadicacionRepetidaError extends Error {
@@ -176,7 +178,7 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
         fechaRadicacion,
         medio: entrada.medio ?? null,
         origen: entrada.origen ?? "VENTANILLA",
-        estado: "RADICADA",
+        estado: entrada.estadoInicial ?? "RADICADA",
         asunto: entrada.asunto,
         contenido: entrada.contenido ?? null,
         folios: entrada.folios,

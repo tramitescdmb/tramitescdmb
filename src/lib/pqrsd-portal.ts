@@ -459,6 +459,7 @@ export async function importarFilas(filas: FilaPortal[], opciones: OpcionesImpor
         tipoPqrsd,
         // Cerrada en el portal: ya se respondió allá; queda registrada sin término para no figurar como vencida.
         sinTermino: cerrada,
+        estadoInicial: cerrada ? "RESPONDIDA" : "RADICADA",
         documentos,
         radicadoPorId: opciones.usuarioId,
         inicioTermino: f.fecha,
@@ -536,4 +537,21 @@ export async function anularRepetidosPortal(usuarioId: string): Promise<{ anulad
     }
   }
   return { anulados };
+}
+
+/**
+ * Solicitudes ya radicadas que el portal reporta cerradas: quedan como respondidas en el SGDEA para que las
+ * cifras coincidan. No toca las anuladas, archivadas o ya respondidas.
+ */
+export async function cerrarSegunPortal(numerosCerrados: string[]): Promise<{ id: string; radicado: string; numero: string }[]> {
+  const previos = await radicadosPorNumeroPortal(numerosCerrados);
+  const cambiadas: { id: string; radicado: string; numero: string }[] = [];
+  for (const [numero, p] of previos) {
+    const r = await db.comunicacion.updateMany({
+      where: { id: p.id, estado: { notIn: ["RESPONDIDA", "ARCHIVADA", "ANULADA"] } },
+      data: { estado: "RESPONDIDA" },
+    });
+    if (r.count > 0) cambiadas.push({ id: p.id, radicado: p.radicado, numero });
+  }
+  return cambiadas;
 }
