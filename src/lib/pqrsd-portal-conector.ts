@@ -147,8 +147,8 @@ const log=caja.lastChild;
 const linea=(t,color)=>{const p=document.createElement("p");p.style.margin="2px 0";if(color)p.style.color=color;p.textContent=t;log.appendChild(p);return p;};
 const fin=(t,color)=>{linea(t,color||"#b91c1c");};
 try{
-  if(!/\\/administrador\\/pqrs/.test(location.pathname)){fin("Abra primero el administrador de PQRDS del portal (/administrador/pqrs) y vuelva a pulsar el botón.");return;}
   const clave=localStorage.getItem("token");
+  if(location.origin===new URL(C.sgdea).origin||!clave){fin("Este botón se pulsa en el portal web de la entidad, con la sesión del administrador abierta (Autenticación Digital).");return;}
   let vence=0;try{vence=JSON.parse(atob(clave.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).exp*1000;}catch(e){}
   if(!clave||vence<Date.now()+30000){fin("La sesión del portal no está abierta o ya venció. Ingrese de nuevo con Autenticación Digital y vuelva a pulsar el botón.");return;}
   const usado=performance.getEntriesByType("resource").map(r=>r.name).find(u=>/\\/api\\/v1\\/complaintforms/.test(u));
