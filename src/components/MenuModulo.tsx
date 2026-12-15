@@ -57,7 +57,7 @@ export function useMenuModulo() {
 
 function firma(grupos: GrupoMenu[]) {
   return JSON.stringify(
-    grupos.map((g) => [g.label, g.href, g.bloqueadoPara, g.insignia, (g.items ?? []).map((i) => [i.href, i.label, i.bloqueadoPara, i.insignia])])
+    grupos.map((g) => [g.seccion?.titulo, g.label, g.href, g.bloqueadoPara, g.insignia, (g.items ?? []).map((i) => [i.href, i.label, i.separador, i.bloqueadoPara, i.insignia])])
   );
 }
 

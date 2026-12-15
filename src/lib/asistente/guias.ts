@@ -1033,6 +1033,32 @@ export const GUIAS: Guia[] = [
 
   // ───────────────────────────── SGDEA ─────────────────────────────
   {
+    id: "sgdea-por-donde-empezar",
+    modulo: "SGDEA",
+    titulo: "Por dónde empezar en el SGDEA",
+    preguntas: [
+      "por dónde empiezo en el SGDEA",
+      "cómo está organizado el menú del SGDEA",
+      "qué hago primero en el SGDEA",
+      "no encuentro una opción del SGDEA",
+      "dónde está la configuración del SGDEA",
+    ],
+    claves: ["empezar", "iniciar", "menu", "organizado", "trabajo", "diario", "configuracion", "perdido"],
+    respuesta:
+      "El menú del SGDEA tiene tres bloques. «Trabajo diario» reúne lo de todos los días: Panel de control (sus pendientes), Ventanilla única (radicación), Correspondencia (bandeja y asignados) y Firma electrónica. «Archivo» tiene los expedientes y los archivos central, histórico y físico. «Configuración» está plegado y guarda lo que se usa poco: TRD, terceros, plantillas y administración. En cada grupo la opción principal va primero.",
+    pasos: [
+      "Empiece por «Panel de control» → «Mi trabajo»: ahí ve lo asignado, lo por vencer y lo vencido.",
+      "Si radica, use Ventanilla única → «Radicación de entrada» o «Radicación de salida».",
+      "Si tramita, use Correspondencia → «Asignados a mí»; si firma, Firma electrónica → «Documentos por firmar».",
+      "Para lo que se usa poco, abra el bloque «Configuración» al final del menú.",
+    ],
+    enlaces: [
+      { texto: "Panel de control", href: "/correspondencia/panel" },
+      { texto: "Asignados a mí", href: "/correspondencia?asignadas=mi" },
+    ],
+    relacionadas: ["sgdea-radicar-recibida"],
+  },
+  {
     id: "sgdea-radicar-recibida",
     modulo: "SGDEA",
     requiere: "SGDEA_RADICAR",
@@ -1930,7 +1956,7 @@ export const GUIAS: Guia[] = [
     preguntas: ["registrar un tercero", "directorio de remitentes", "plantillas de oficios", "crear una plantilla de comunicación"],
     claves: ["terceros", "remitente", "destinatario", "plantilla", "directorio"],
     respuesta:
-      "En SGDEA → «Terceros» se registran las personas y entidades que envían o reciben correspondencia, y en «Plantillas» los modelos de oficios y respuestas que se usan al radicar.",
+      "En SGDEA → Configuración → «Terceros» se registran las personas y entidades que envían o reciben correspondencia, y en «Plantillas» los modelos de oficios y respuestas que se usan al radicar.",
     enlaces: [
       { texto: "Terceros", href: "/correspondencia/terceros" },
       { texto: "Plantillas", href: "/correspondencia/plantillas" },

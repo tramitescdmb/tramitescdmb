@@ -1,7 +1,7 @@
 "use client";
 
 import { Inbox, Settings2, FolderOpen, FileText, LayoutDashboard, PenLine, Contact, Archive, ArchiveRestore, Landmark, Stamp, Library } from "lucide-react";
-import { BarraModulo, type GrupoMenu, type ItemMenu } from "@/components/BarraModulo";
+import { BarraModulo, type GrupoMenu, type ItemMenu, type SeccionMenu } from "@/components/BarraModulo";
 import { textoPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
 
 type Permitido = {
@@ -27,18 +27,29 @@ const esRutaBandeja = (p: string) =>
 const SOLO_ADMIN = "Solo administrador";
 
 /**
- * Las opciones de cada grupo se muestran en orden alfabético para encontrarlas
- * rápido en los grupos largos. El orden de los grupos no cambia. Al ordenar se
- * quitan los separadores, porque dejarían de separar bloques con sentido.
+ * Orden de las opciones de cada grupo: primero las principales (marcadas con `principal`, en el orden en que
+ * se declaran), luego las demás en orden alfabético. El orden de los grupos no cambia. En la barra superior
+ * un separador divide las principales del resto; los separadores declarados se descartan.
  */
-export function ordenarOpcionesAlfabeticamente(grupos: GrupoMenu[]): GrupoMenu[] {
+export function ordenarOpciones(grupos: GrupoMenu[]): GrupoMenu[] {
   const comparar = new Intl.Collator("es", { sensitivity: "base", numeric: true }).compare;
-  return grupos.map((g) =>
-    g.items
-      ? { ...g, items: [...g.items].sort((a, b) => comparar(a.label, b.label)).map((it) => ({ ...it, separador: undefined })) }
-      : g,
-  );
+  return grupos.map((g) => {
+    if (!g.items) return g;
+    const principales = g.items.filter((it) => it.principal);
+    const resto = g.items.filter((it) => !it.principal).sort((a, b) => comparar(a.label, b.label));
+    return {
+      ...g,
+      items: [
+        ...principales.map((it) => ({ ...it, separador: undefined })),
+        ...resto.map((it, i) => ({ ...it, separador: i === 0 && principales.length > 0 ? true : undefined })),
+      ],
+    };
+  });
 }
+
+const TRABAJO_DIARIO: SeccionMenu = { titulo: "Trabajo diario" };
+const ARCHIVO: SeccionMenu = { titulo: "Archivo" };
+const CONFIGURACION: SeccionMenu = { titulo: "Configuración", plegada: true };
 
 const paraAdmin = (permitido: Permitido, it: ItemMenu): ItemMenu => (permitido.admin ? it : { ...it, bloqueadoPara: SOLO_ADMIN });
 
@@ -59,21 +70,22 @@ export function CorrespondenciaTabs({
   };
   // Nombres cortos: el menú lateral corta los grupos de más de unos 20 caracteres y las opciones de más de unos 25.
   const grupos: (GrupoMenu | null)[] = [
-    { label: "Panel de control", icon: LayoutDashboard, href: "/correspondencia/panel", coincide: /^\/correspondencia\/panel/ },
+    { label: "Panel de control", icon: LayoutDashboard, seccion: TRABAJO_DIARIO, href: "/correspondencia/panel", coincide: /^\/correspondencia\/panel/ },
     permitido.radicar || permitido.distribuir
       ? {
           label: "Ventanilla única",
           icon: Stamp,
+          seccion: TRABAJO_DIARIO,
           items: [
             ...(permitido.radicar
               ? [
-                  { href: "/correspondencia/nueva", label: "Radicación de entrada" },
-                  { href: "/correspondencia/nueva/enviada", label: "Radicación de salida" },
-                  { href: "/correspondencia/captura-correo", label: "Radicación por correo" },
+                  { href: "/correspondencia/nueva", label: "Radicación de entrada", principal: true },
+                  { href: "/correspondencia/nueva/enviada", label: "Radicación de salida", principal: true },
+                  { href: "/correspondencia/captura-correo", label: "Radicación por correo", principal: true },
                   { href: "/correspondencia/digitalizacion", label: "Bandeja de digitalización", prefijo: true },
                 ]
               : []),
-            { href: "/correspondencia?pqrsd=si", label: "PQRSD recibidas", separador: permitido.radicar },
+            { href: "/correspondencia?pqrsd=si", label: "PQRSD recibidas" },
             ...(permitido.distribuir ? [{ href: "/correspondencia?tipo=RECIBIDA&estado=EN_REPARTO", label: "Reparto y distribución" }] : []),
             ...(permitido.radicar ? [{ href: "/correspondencia?tipo=ENVIADA&despacho=sin_despachar", label: "Pendientes de despacho" }] : []),
           ],
@@ -82,10 +94,11 @@ export function CorrespondenciaTabs({
     {
       label: "Correspondencia",
       icon: Inbox,
+      seccion: TRABAJO_DIARIO,
       insignia: insigniaFlujos,
       items: [
-        { href: "/correspondencia", label: "Bandeja de radicados" },
-        { href: "/correspondencia?asignadas=mi", label: "Asignados a mí" },
+        { href: "/correspondencia", label: "Bandeja de radicados", principal: true },
+        { href: "/correspondencia?asignadas=mi", label: "Asignados a mí", principal: true },
         { href: "/correspondencia?vencimiento=vencidas", label: "Términos vencidos" },
         { href: "/correspondencia/flujos-a-cargo", label: "Mis tareas de flujo", insignia: insigniaFlujos },
       ],
@@ -93,8 +106,9 @@ export function CorrespondenciaTabs({
     {
       label: "Firma electrónica",
       icon: PenLine,
+      seccion: TRABAJO_DIARIO,
       items: [
-        { href: "/correspondencia/buzon", label: "Documentos por firmar", insignia: insigniaFirmas },
+        { href: "/correspondencia/buzon", label: "Documentos por firmar", principal: true, insignia: insigniaFirmas },
         { href: "/correspondencia/mis-firmas", label: "Documentos firmados" },
         { href: "/correspondencia/rechazos", label: "Firmas rechazadas" },
       ],
@@ -104,8 +118,9 @@ export function CorrespondenciaTabs({
       ? {
           label: "Archivo de gestión",
           icon: FolderOpen,
+          seccion: ARCHIVO,
           items: [
-            { href: "/correspondencia/expedientes", label: "Expedientes", prefijo: true },
+            { href: "/correspondencia/expedientes", label: "Expedientes", prefijo: true, principal: true },
             { href: "/correspondencia/expedientes/nuevo", label: "Crear expediente" },
           ],
         }
@@ -114,55 +129,59 @@ export function CorrespondenciaTabs({
       ? {
           label: "Archivo central",
           icon: ArchiveRestore,
+          seccion: ARCHIVO,
           items: [
-            paraAdmin(permitido, { href: "/correspondencia/disposicion#transferencias", label: "Transferencias" }),
+            paraAdmin(permitido, { href: "/correspondencia/disposicion#transferencias", label: "Transferencias", principal: true }),
             paraAdmin(permitido, { href: "/correspondencia/disposicion#disposicion-final", label: "Disposición final" }),
             paraAdmin(permitido, { href: "/correspondencia/disposicion#actas", label: "Actas de eliminación" }),
           ],
         }
       : null,
     permitido.fondoHistorico
-      ? { label: "Archivo histórico", icon: Landmark, href: "/correspondencia/fondo", coincide: /^\/correspondencia\/fondo/ }
+      ? { label: "Archivo histórico", icon: Landmark, seccion: ARCHIVO, href: "/correspondencia/fondo", coincide: /^\/correspondencia\/fondo/ }
       : null,
     {
       label: "Archivo físico",
       icon: Archive,
+      seccion: ARCHIVO,
       items: [
-        { href: "/correspondencia/archivo-fisico", label: "Armario y cajas" },
+        { href: "/correspondencia/archivo-fisico", label: "Armario y cajas", principal: true },
         { href: "/correspondencia/archivo-fisico/expedientes", label: "Expedientes físicos" },
         ...(permitido.archivo ? [{ href: "/correspondencia/archivo-fisico/expedientes/nuevo", label: "Crear expediente físico" }] : []),
-        ...(permitido.admin ? [{ href: "/correspondencia/ubicaciones", label: "Estructura del archivo", separador: true }] : []),
+        ...(permitido.admin ? [{ href: "/correspondencia/ubicaciones", label: "Estructura del archivo" }] : []),
       ],
     },
     {
       label: "TRD y metadatos",
       icon: Library,
+      seccion: CONFIGURACION,
       items: [
-        paraAdmin(permitido, { href: "/correspondencia/admin", label: "Tabla de retención (TRD)" }),
+        paraAdmin(permitido, { href: "/correspondencia/admin", label: "Tabla de retención (TRD)", principal: true }),
         paraAdmin(permitido, { href: "/correspondencia/admin/metadatos", label: "Esquema de metadatos", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/admin/vocabulario", label: "Vocabulario controlado", prefijo: true }),
       ],
     },
-    { label: "Terceros", icon: Contact, href: "/correspondencia/terceros", coincide: /^\/correspondencia\/terceros/ },
-    { label: "Plantillas", icon: FileText, href: "/correspondencia/plantillas" },
+    { label: "Terceros", icon: Contact, seccion: CONFIGURACION, href: "/correspondencia/terceros", coincide: /^\/correspondencia\/terceros/ },
+    { label: "Plantillas", icon: FileText, seccion: CONFIGURACION, href: "/correspondencia/plantillas" },
     {
       label: "Administración",
       icon: Settings2,
+      seccion: CONFIGURACION,
       lado: "derecha",
       items: [
-        paraAdmin(permitido, { href: "/correspondencia/usuarios", label: "Usuarios y roles", prefijo: true }),
+        paraAdmin(permitido, { href: "/correspondencia/usuarios", label: "Usuarios y roles", prefijo: true, principal: true }),
         paraAdmin(permitido, { href: "/correspondencia/seguridad", label: "Políticas de seguridad", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/auditoria", label: "Auditoría de cuentas", prefijo: true }),
-        paraAdmin(permitido, { href: "/correspondencia/admin/flujos", label: "Flujos de trabajo", prefijo: true, separador: true }),
+        paraAdmin(permitido, { href: "/correspondencia/admin/flujos", label: "Flujos de trabajo", prefijo: true }),
         paraAdmin(permitido, { href: "/admin/calendario-laboral", label: "Calendario laboral", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/cuentas-correo", label: "Cuentas de correo", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/escaneres", label: "Escáneres" }),
-        paraAdmin(permitido, { href: "/correspondencia/bitacora", label: "Bitácora de auditoría", separador: true }),
+        paraAdmin(permitido, { href: "/correspondencia/bitacora", label: "Bitácora de auditoría" }),
         paraAdmin(permitido, { href: "/correspondencia/copias-seguridad", label: "Copias de seguridad" }),
         paraAdmin(permitido, { href: "/correspondencia/almacenamiento", label: "Almacenamiento" }),
         paraAdmin(permitido, { href: "/correspondencia/reconocimiento-texto", label: "Reconocimiento de texto (OCR)" }),
         paraAdmin(permitido, { href: "/correspondencia/indicadores-servicio", label: "Indicadores de servicio" }),
-        paraAdmin(permitido, { href: "/correspondencia/matriz-moreq", label: "Cumplimiento MoReq", separador: true }),
+        paraAdmin(permitido, { href: "/correspondencia/matriz-moreq", label: "Cumplimiento MoReq" }),
         paraAdmin(permitido, { href: "/pqrsd", label: "Formulario PQRSD público", externo: true }),
         ...(permitido.administradorSistema ? [{ href: "/correspondencia/manual-demostracion", label: "Manual de demostración" }] : []),
       ],
@@ -171,7 +190,7 @@ export function CorrespondenciaTabs({
 
   return (
     <BarraModulo
-      grupos={ordenarOpcionesAlfabeticamente(grupos.filter((g): g is GrupoMenu => g !== null))}
+      grupos={ordenarOpciones(grupos.filter((g): g is GrupoMenu => g !== null))}
       ariaLabel="Secciones del SGDEA"
       esItemActivo={(it, pathname) => {
         const ruta = it.href.split(/[?#]/)[0]!;
