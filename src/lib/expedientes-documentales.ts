@@ -8,6 +8,7 @@ import type { CriterioOrdenExpediente, NivelAccesoInformacion, Prisma } from "@/
 import { descargarDocumento } from "@/lib/storage";
 import { extraerTextoPdf } from "@/lib/texto-pdf";
 import { programarOcr } from "@/lib/ocr-documentos";
+import { programarPreservacion } from "@/lib/preservacion-pdfa";
 import { cancelarFlujosDeObjeto } from "@/lib/flujos";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { ORIGENES_ARCHIVO, SIN_GECON } from "@/lib/archivo-central";
@@ -111,6 +112,7 @@ export async function agregarDocumentoArchivo(datos: {
   }
   // PDF escaneados e imágenes: reconocimiento óptico en segundo plano.
   programarOcr();
+  programarPreservacion();
   return final;
 }
 

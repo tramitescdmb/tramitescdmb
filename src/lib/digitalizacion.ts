@@ -10,6 +10,7 @@ import { registrarAuditoriaDoc } from "@/lib/auditoria-doc";
 import { agregarDocumentoArchivo } from "@/lib/expedientes-documentales";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { programarOcr } from "@/lib/ocr-documentos";
+import { programarPreservacion } from "@/lib/preservacion-pdfa";
 import { deleteDocumento, uploadDocumentoNuevo } from "@/lib/storage";
 import { CARPETA_SUBIDAS, nombreArchivo } from "@/lib/carpetas-almacen";
 
@@ -258,6 +259,7 @@ export async function asignarDigitalizado(
       documentoId = creado.id;
       await organizarTrasRegistro({ tipo: "comunicacion", id: destino.id });
       programarOcr();
+      programarPreservacion();
     } else {
       const creado = await agregarDocumentoArchivo({
         expedienteDocumentalId: destino.id,
@@ -452,7 +454,10 @@ async function revisar(): Promise<ResultadoRevisionCarpetas> {
       })
       .catch(() => {});
   }
-  if (r.documentos > 0) programarOcr();
+  if (r.documentos > 0) {
+    programarOcr();
+    programarPreservacion();
+  }
   return r;
 }
 

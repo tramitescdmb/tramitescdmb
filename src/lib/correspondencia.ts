@@ -19,6 +19,7 @@ import { generarNumeroExpediente } from "@/lib/expedientes-documentales";
 import { descargarDocumento } from "@/lib/storage";
 import { extraerTextoPdf } from "@/lib/texto-pdf";
 import { programarOcr } from "@/lib/ocr-documentos";
+import { programarPreservacion } from "@/lib/preservacion-pdfa";
 import { hashFirmaComunicacion, validarComunicacionFirmable, verificarHuellasAdjuntos, SELECT_COMUNICACION_FIRMABLE } from "@/lib/firma-comunicacion";
 import { nombreCompletoPersona, nulo, separarNombreCompleto, type DatosPersona } from "@/lib/datos-persona";
 import { cancelarFlujosDeObjeto, iniciarFlujoAutomatico, iniciarFlujoAutomaticoEnObjeto } from "@/lib/flujos";
@@ -261,6 +262,7 @@ export async function extraerTextoAdjuntosPdf(comunicacionId: string) {
   }
   // Los PDF escaneados y las imágenes quedan sin texto: el reconocimiento óptico los procesa en segundo plano.
   programarOcr();
+  programarPreservacion();
 }
 
 export async function sellarFirmasConTsa(comunicacionId: string) {

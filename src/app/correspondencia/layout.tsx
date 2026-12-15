@@ -24,6 +24,7 @@ const RUTAS_ADMINISTRACION = [
   "/correspondencia/copias-seguridad",
   "/correspondencia/almacenamiento",
   "/correspondencia/reconocimiento-texto",
+  "/correspondencia/formatos-preservacion",
   "/correspondencia/escaneres",
   "/correspondencia/indicadores-servicio",
   "/correspondencia/cuentas-correo",

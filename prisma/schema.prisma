@@ -3783,6 +3783,39 @@ model ConfiguracionOcr {
   actualizadoEn DateTime @updatedAt
 }
 
+// Copias de preservación a largo plazo (PDF/A): de cada PDF, imagen o documento de ofimática se genera, en el propio
+// servidor, una copia PDF/A con su propia huella; el original no se modifica.
+model CopiaPreservacion {
+  id            String   @id @default(cuid())
+  origen        String // RADICADO | EXPEDIENTE
+  documentoId   String
+  estado        String // CONVERTIDO | YA_PDFA | SIN_CONVERSION | ERROR
+  formatoOrigen String?
+  formato       String? // PDF/A-2b, PDF/A-1b o el declarado por el original
+  storagePath   String?
+  hashSha256    String?
+  tamanoBytes   Int?
+  paginas       Int?
+  duracionMs    Int?
+  intentos      Int      @default(0)
+  motivo        String?  @db.Text
+  procesadoEn   DateTime @default(now())
+
+  @@unique([origen, documentoId])
+  @@index([estado])
+  @@index([procesadoEn])
+}
+
+model ConfiguracionPreservacion {
+  id            String   @id @default("singleton")
+  activo        Boolean  @default(true)
+  formato       String   @default("PDFA_2B") // PDFA_1B | PDFA_2B
+  imagenes      Boolean  @default(true)
+  ofimatica     Boolean  @default(true)
+  maxMb         Int      @default(25)
+  actualizadoEn DateTime @updatedAt
+}
+
 // Digitalización desde escáneres de red (multifuncionales de cualquier marca): carpetas donde el equipo deja lo
 // escaneado («escanear a carpeta»). El SGDEA las revisa, guarda cada archivo en el almacenamiento de documentos,
 // lee el rótulo del radicado o la hoja de digitalización (código de barras o QR) y lo asigna solo; lo que no trae

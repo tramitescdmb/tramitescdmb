@@ -51,6 +51,13 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     horario: "Al cargar y cada 10 minutos",
   },
   {
+    clave: "preservacion",
+    nombre: "Conversión a PDF/A",
+    descripcion:
+      "Genera la copia de preservación a largo plazo (PDF/A) de los PDF, imágenes y documentos de Word y Excel de radicados y expedientes, sin modificar el original. Corre en el propio servidor, al cargar el documento y para los pendientes. Se gestiona en SGDEA → Administración → Formatos de preservación.",
+    horario: "Al cargar y cada 10 minutos",
+  },
+  {
     clave: "sinca",
     nombre: "Sincronización con SINCA 1.0",
     descripcion: "Trae las resoluciones nuevas o modificadas del sistema anterior y actualiza las estadísticas por NIT.",

@@ -7,6 +7,7 @@ import { capturarCorreo, MAX_CORREOS_POR_CARGA, TAMANO_MAXIMO_CORREO_BYTES, TAMA
 import { PROCESO_CAPTURA_CORREO, revisarCuentasCaptura } from "@/lib/captura-correo-cuentas";
 import { despacharAvisosAplazados } from "@/lib/avisos-aplazados";
 import { procesarPendientesOcr } from "@/lib/ocr-documentos";
+import { procesarPendientesPreservacion } from "@/lib/preservacion-pdfa";
 import { revisarCarpetasDigitalizacion } from "@/lib/digitalizacion";
 
 export const runtime = "nodejs";
@@ -22,6 +23,7 @@ export async function GET(req: NextRequest) {
   after(async () => {
     await revisarCarpetasDigitalizacion().catch((err) => console.error("Carpetas de digitalización:", err));
     await procesarPendientesOcr({ plazoMs: 240_000 }).catch((err) => console.error("Reconocimiento de texto:", err));
+    await procesarPendientesPreservacion({ plazoMs: 240_000 }).catch((err) => console.error("Conversión a PDF/A:", err));
   });
   const r = await registrarEjecucion(PROCESO_CAPTURA_CORREO, "programado", null, () => revisarCuentasCaptura());
   return NextResponse.json(r, { status: r.ok ? 200 : 500 });

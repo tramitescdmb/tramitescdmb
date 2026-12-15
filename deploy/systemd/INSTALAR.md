@@ -60,3 +60,16 @@ apt-get install -y samba
 ```bash
 cp /opt/tramites/app/deploy/systemd/tramites-escaneres.* /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now tramites-escaneres.timer
 ```
+
+# Conversión a PDF/A (Administración › Formatos de preservación)
+
+No necesita temporizador propio (lo lanza `tramites-captura-correo` cada 10 minutos y cada carga de documento).
+Requiere en la VM (como root) Ghostscript para PDF e imágenes y, solo si se quieren convertir documentos de Word y Excel, LibreOffice. Ver `docs/PRESERVACION-PDFA.md`.
+
+```bash
+apt-get install -y ghostscript
+```
+
+```bash
+apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc
+```

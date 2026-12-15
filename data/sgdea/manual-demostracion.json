@@ -400,5 +400,21 @@
     "ejemplo": "Una persona con baja visión elige texto al 150 % y colores invertidos; la preferencia se aplica en todo el sistema en cada ingreso.",
     "detalle": "Las preguntas que el asistente no sabe responder se registran sin datos personales para que el administrador pueda completar las guías.",
     "fundamento": "NTC 5854 y Directriz de accesibilidad web del Ministerio TIC (conformidad AA) · Ley 1712 de 2014 (acceso a la información)."
+  },
+  {
+    "orden": 24,
+    "etiqueta": "Preservación",
+    "titulo": "Preservación a largo plazo en formato PDF/A",
+    "tituloIndice": "Preservación en PDF/A",
+    "ubicacion": "`Administración → Formatos de preservación`.",
+    "resumen": "Cada PDF, imagen o documento de Word y Excel que ingresa al sistema tiene una copia de preservación en PDF/A, el formato estándar para conservar documentos a largo plazo. El original no se toca.",
+    "pasos": [
+      "Al cargar un documento, el sistema genera en segundo plano su copia PDF/A; los pendientes se procesan cada 10 minutos y también con «Convertir ahora».",
+      "Un PDF que ya declara ser PDF/A no se duplica. El original se conserva tal como llegó, con su huella y sus firmas; la copia se guarda aparte con su propia huella SHA-256.",
+      "La pantalla muestra el estado de las herramientas, los pendientes, las copias generadas, los errores y el espacio que ocupan; permite reintentar, elegir PDF/A-1b o PDF/A-2b, fijar el tamaño máximo y descargar cada copia, con registro en la bitácora."
+    ],
+    "ejemplo": "Un oficio escaneado como imagen JPEG y un informe en Word quedan, cada uno, con una copia PDF/A de las mismas páginas; el listado indica la huella de cada copia y quién la descargó.",
+    "detalle": "La copia se verifica antes de guardarse: debe declarar el formato elegido y tener el mismo número de páginas que el documento de origen; si no, queda como error y se reintenta hasta tres veces. La conversión corre en el propio servidor, sin enviar documentos a servicios externos.",
+    "fundamento": "ISO 19005 (PDF/A) · MoReq 1.38 y 3.29 (conversión a formatos de preservación) · Acuerdo 001 de 2024 AGN."
   }
 ]
