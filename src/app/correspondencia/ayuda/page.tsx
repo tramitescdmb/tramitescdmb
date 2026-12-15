@@ -864,6 +864,13 @@ export default async function CorrespondenciaAyudaPage() {
             resultados de cada documento y permite procesar en el momento, reintentar y ajustar idiomas y máximo de páginas.
           </li>
           <li>
+            <strong>Formatos de preservación</strong> (Administración → Formatos de preservación): de cada PDF, imagen o documento de Word y Excel de radicados y
+            expedientes se genera, en el propio servidor, una copia de preservación en PDF/A (PDF/A-2b por defecto, o PDF/A-1b), al cargar el documento y cada 10
+            minutos para los pendientes. El original no cambia y conserva su huella y sus firmas; la copia queda aparte con su propia huella. Un PDF que ya es PDF/A
+            no se duplica. La pantalla muestra el estado de las herramientas, los pendientes, las copias, los errores y el espacio ocupado; permite convertir en el
+            momento, reintentar, ajustar formato y tamaño máximo, y descargar cada copia (queda en la bitácora).
+          </li>
+          <li>
             <strong>Usuarios, auditoría y seguridad</strong> se operan dentro del propio SGDEA: «Usuarios y roles», «Auditoría de cuentas» y «Políticas de seguridad».
           </li>
         </ul>

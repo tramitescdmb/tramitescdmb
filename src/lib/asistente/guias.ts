@@ -2170,6 +2170,31 @@ export const GUIAS: Guia[] = [
     enlaces: [{ texto: "Radicación por correo", href: "/correspondencia/captura-correo" }],
   },
   {
+    id: "sgdea-formatos-preservacion",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Copias de preservación en PDF/A",
+    preguntas: [
+      "qué es pdf/a",
+      "cómo convierto un documento a pdf/a",
+      "formato de preservación a largo plazo",
+      "dónde veo las copias pdf/a",
+      "la conversión a pdf/a falla",
+      "descargar la copia de preservación de un documento",
+    ],
+    claves: ["pdfa", "pdf/a", "preservacion", "conversion", "convertir", "formato", "largo", "plazo", "copia", "ghostscript", "libreoffice"],
+    respuesta:
+      "El sistema genera solo una copia en PDF/A, el formato estándar de preservación a largo plazo, de cada PDF, imagen y documento de Word o Excel de los radicados y expedientes. El original no se modifica; la copia se guarda aparte con su propia huella. Todo se ve en Administración → «Formatos de preservación».",
+    pasos: [
+      "Abra Administración → «Formatos de preservación».",
+      "Revise el estado de las herramientas, los pendientes, las copias generadas y los errores.",
+      "Pulse «Convertir ahora» para procesar los pendientes en ese momento, o «Reintentar» para volver a intentar los que fallaron.",
+      "En la lista de documentos procesados, pulse «Descargar» para obtener la copia PDF/A de un documento.",
+    ],
+    nota: "El administrador del sistema puede elegir PDF/A-1b o PDF/A-2b, el tamaño máximo por documento y si se convierten imágenes y documentos de Word y Excel. Si la pantalla indica que falta una herramienta, avise a soporte técnico.",
+    enlaces: [{ texto: "Formatos de preservación", href: "/correspondencia/formatos-preservacion" }],
+  },
+  {
     id: "sgdea-buzon-correo",
     modulo: "SGDEA",
     requiere: "SGDEA_ARCHIVO",
