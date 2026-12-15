@@ -74,7 +74,7 @@ export default async function PqrsdPortalPage() {
         <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-xs text-stone-600">
           <li>Arrastre el botón a la barra de favoritos del navegador (una sola vez).</li>
           <li>Ingrese al SGDEA y, en el mismo navegador, al administrador de PQRDS del portal con Autenticación Digital.</li>
-          <li>En la página del administrador de PQRDS pulse el favorito. Se radican las solicitudes de los últimos 60 días que no estén en el SGDEA, con su adjunto y el término contado desde su presentación.</li>
+          <li>Con la sesión del portal abierta, pulse el favorito desde cualquier página del portal. Se radican las solicitudes de los últimos 60 días que no estén en el SGDEA, con su adjunto y el término contado desde su presentación.</li>
         </ol>
         <div className="mt-3">
           {dominio ? (
