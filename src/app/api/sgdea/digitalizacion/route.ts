@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAdministrarArchivo, puedeRadicar } from "@/lib/permisos";
 import { datosPeticion, registrarAccesoDenegadoAccion, registrarAuditoriaDoc } from "@/lib/auditoria-doc";
 import { db } from "@/lib/db";
-import { asignarDigitalizado, descartarDigitalizado, revisarCarpetasDigitalizacion, validarCarpeta } from "@/lib/digitalizacion";
+import { asignarDigitalizado, descartarDigitalizado, revisarCarpetasDigitalizacion } from "@/lib/digitalizacion";
+import { generarClave, prepararEquipo, validarEquipo } from "@/lib/escaneres-red";
+import { cifrarSecreto } from "@/lib/cifrado-config";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -26,7 +28,7 @@ export async function POST(req: NextRequest) {
   const texto = (k: string) => String(form.get(k) ?? "").trim();
   const accion = texto("accion");
   // La configuración de carpetas vive en Administración › Escáneres.
-  if (texto("volver") === "escaneres" || ["crear", "editar", "alternar", "eliminar"].includes(accion)) volver = new URL("/correspondencia/escaneres", req.url);
+  if (texto("volver") === "escaneres" || ["crear", "editar", "clave", "alternar", "eliminar"].includes(accion)) volver = new URL("/correspondencia/escaneres", req.url);
   const id = texto("id");
   const { ip, userAgent } = datosPeticion(req.headers);
 
@@ -49,41 +51,50 @@ export async function POST(req: NextRequest) {
     // Configurar las carpetas vigiladas es del administrador del sistema.
     if (!permisos.esAdmin) {
       await registrarAccesoDenegadoAccion("configurar las carpetas de digitalización", "digitalizacion", session, req.headers);
-      return salir("error", "Solo el administrador del sistema configura las carpetas de los escáneres.");
+      return salir("error", "Solo el administrador del sistema configura los escáneres.");
     }
     const auditar = (entidadId: string, detalle: string) =>
       registrarAuditoriaDoc({ entidad: "CarpetaDigitalizacion", entidadId, accion: "MODIFICA", usuarioId: session.userId, ip, userAgent, detalle }).catch(() => {});
     const datos = async () => {
-      const d = validarCarpeta({ nombre: texto("nombre"), ruta: texto("ruta"), responsableId: texto("responsableId") });
+      const d = validarEquipo({ nombre: texto("nombre"), responsableId: texto("responsableId"), ipEscaner: texto("ipEscaner") });
       const u = await db.usuario.findUnique({ where: { id: d.responsableId }, select: { activo: true } });
       if (!u?.activo) throw new Error("El responsable elegido no está activo.");
       return d;
     };
     if (accion === "crear") {
       const d = await datos();
-      const c = await db.carpetaDigitalizacion.create({ data: d });
-      await auditar(c.id, `Agregó la carpeta de digitalización «${c.nombre}» (${c.ruta})`);
-      return salir("ok", `Carpeta «${c.nombre}» agregada.`);
+      const c = await db.carpetaDigitalizacion.create({ data: { ...d, ...(await prepararEquipo(d.nombre)) } });
+      await auditar(c.id, `Agregó el escáner «${c.nombre}»: carpeta ${c.ruta}, recurso de red ${c.recurso}, equipos ${c.ipEscaner ?? "de la red local"}`);
+      return salir("ok", `Escáner «${c.nombre}» agregado. El servidor crea la carpeta y el acceso de red en menos de un minuto.`);
     }
     if (accion === "editar") {
       const antes = await db.carpetaDigitalizacion.findUnique({ where: { id } });
-      if (!antes) return salir("error", "La carpeta no existe.");
+      if (!antes) return salir("error", "El escáner no existe.");
       const d = await datos();
-      await db.carpetaDigitalizacion.update({ where: { id }, data: { ...d, ultimoError: null } });
-      await auditar(id, `Ajustó la carpeta de digitalización «${d.nombre}»: ruta ${antes.ruta} → ${d.ruta}`);
-      return salir("ok", `Carpeta «${d.nombre}» actualizada.`);
+      // Una carpeta creada antes sin acceso de red lo recibe al editarla.
+      const red = antes.recurso ? {} : await prepararEquipo(d.nombre);
+      await db.carpetaDigitalizacion.update({ where: { id }, data: { ...d, ...red, estadoRed: "PENDIENTE", ultimoError: null } });
+      await auditar(id, `Ajustó el escáner «${d.nombre}»: equipos ${antes.ipEscaner ?? "de la red local"} → ${d.ipEscaner ?? "de la red local"}`);
+      return salir("ok", `Escáner «${d.nombre}» actualizado.`);
+    }
+    if (accion === "clave") {
+      const c = await db.carpetaDigitalizacion.findUnique({ where: { id } });
+      if (!c?.recurso) return salir("error", "El escáner no tiene acceso de red.");
+      await db.carpetaDigitalizacion.update({ where: { id }, data: { claveRedCifrada: cifrarSecreto(generarClave()), estadoRed: "PENDIENTE" } });
+      await auditar(id, `Generó una contraseña nueva para el escáner «${c.nombre}» (usuario ${c.usuarioRed})`);
+      return salir("ok", `Contraseña nueva para «${c.nombre}». Escríbala también en el escáner.`);
     }
     if (accion === "alternar") {
       const c = await db.carpetaDigitalizacion.findUnique({ where: { id } });
-      if (!c) return salir("error", "La carpeta no existe.");
-      await db.carpetaDigitalizacion.update({ where: { id }, data: { activo: !c.activo } });
-      await auditar(id, `${c.activo ? "Desactivó" : "Activó"} la carpeta de digitalización «${c.nombre}»`);
-      return salir("ok", `Carpeta «${c.nombre}» ${c.activo ? "desactivada" : "activada"}.`);
+      if (!c) return salir("error", "El escáner no existe.");
+      await db.carpetaDigitalizacion.update({ where: { id }, data: { activo: !c.activo, estadoRed: "PENDIENTE" } });
+      await auditar(id, `${c.activo ? "Desactivó" : "Activó"} el escáner «${c.nombre}»${c.activo ? " (se retira su acceso de red)" : ""}`);
+      return salir("ok", `Escáner «${c.nombre}» ${c.activo ? "desactivado: se retira su acceso de red" : "activado"}.`);
     }
     if (accion === "eliminar") {
       const c = await db.carpetaDigitalizacion.delete({ where: { id } });
-      await auditar(id, `Quitó la carpeta de digitalización «${c.nombre}» (${c.ruta}); los archivos de la carpeta no se tocan`);
-      return salir("ok", `Se quitó la carpeta «${c.nombre}».`);
+      await auditar(id, `Quitó el escáner «${c.nombre}» (${c.ruta}); se retira su acceso de red y los archivos de la carpeta no se tocan`);
+      return salir("ok", `Se quitó «${c.nombre}». Los archivos que hubiera en su carpeta se conservan.`);
     }
     return salir("error", "Acción no reconocida.");
   } catch (e) {

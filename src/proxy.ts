@@ -16,6 +16,7 @@ const PUBLIC_PATHS = [
   "/api/sgdea/captura-correo",
   "/api/sgdea/almacenamiento",
   "/api/sgdea/almacenamiento/medicion",
+  "/api/sgdea/escaneres/red",
   "/api/sistema/aviso-falla",
   "/api/salud",
   "/robots.txt",

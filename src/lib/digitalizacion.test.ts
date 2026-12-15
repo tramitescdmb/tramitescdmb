@@ -9,7 +9,7 @@ vi.mock("@/lib/expedientes-documentales", () => ({ agregarDocumentoArchivo: vi.f
 vi.mock("@/lib/organizar-archivos", () => ({ organizarTrasRegistro: vi.fn() }));
 vi.mock("@/lib/auditoria-doc", () => ({ registrarAuditoriaDoc: vi.fn() }));
 
-import { interpretarCodigo, leerCodigosPorPagina, leerSalidaZbar, PREFIJO_HOJA, segmentar, validarCarpeta, type CodigoLeido } from "./digitalizacion";
+import { interpretarCodigo, leerCodigosPorPagina, leerSalidaZbar, PREFIJO_HOJA, segmentar, type CodigoLeido } from "./digitalizacion";
 
 const hoja = (numero: string): CodigoLeido => ({ tipo: "HOJA", numero });
 const rotulo = (numero: string): CodigoLeido => ({ tipo: "ROTULO", numero });
@@ -56,16 +56,6 @@ describe("segmentar", () => {
   });
   it("la hoja manda sobre un rótulo dentro de su tramo", () => {
     expect(segmentar([[hoja("A-EXP-2026-000002")], [rotulo("A-ER-2026-000001")]])).toEqual([{ paginas: [1], numero: "A-EXP-2026-000002", porHoja: true }]);
-  });
-});
-
-describe("validarCarpeta", () => {
-  it("exige nombre, ruta absoluta y responsable", () => {
-    expect(validarCarpeta({ nombre: " Escáner 1 ", ruta: "/mnt/nas/escaner/", responsableId: "u1" })).toEqual({ nombre: "Escáner 1", ruta: "/mnt/nas/escaner", responsableId: "u1" });
-    expect(() => validarCarpeta({ nombre: "", ruta: "/x", responsableId: "u1" })).toThrow();
-    expect(() => validarCarpeta({ nombre: "a", ruta: "escaner", responsableId: "u1" })).toThrow();
-    expect(() => validarCarpeta({ nombre: "a", ruta: "/mnt/../etc", responsableId: "u1" })).toThrow();
-    expect(() => validarCarpeta({ nombre: "a", ruta: "/mnt/x", responsableId: "" })).toThrow();
   });
 });
 

@@ -1,0 +1,11 @@
+# Escáneres de red del SGDEA: aplica lo configurado en Administración › Escáneres (carpeta en el NAS,
+# usuario de red y recurso SMB por equipo). Corre como root porque crea usuarios y recarga Samba.
+[Unit]
+Description=Recursos de red de los escáneres del SGDEA
+After=tramites.service smbd.service
+OnFailure=tramites-falla@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env node /opt/tramites/app/deploy/bin/escaneres-red.mjs
+TimeoutStartSec=120

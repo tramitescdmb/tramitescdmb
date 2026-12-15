@@ -3793,6 +3793,15 @@ model CarpetaDigitalizacion {
   ruta             String
   responsableId    String // a nombre de quien quedan los documentos que se asignan solos
   activo           Boolean   @default(true)
+  // Recurso compartido en la red que el SIC publica para el escáner (Samba en el servidor, sobre la carpeta del
+  // NAS): nombre del recurso, usuario propio y su contraseña cifrada; el servicio del servidor lo aplica.
+  recurso          String?
+  usuarioRed       String?
+  claveRedCifrada  String?
+  ipEscaner        String?
+  estadoRed        String? // PENDIENTE | APLICADO | ERROR
+  redAplicadaEn    DateTime?
+  redError         String?   @db.Text
   ultimaRevisionEn DateTime?
   ultimoError      String?   @db.Text
   creadoEn         DateTime  @default(now())
