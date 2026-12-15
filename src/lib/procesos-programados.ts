@@ -51,6 +51,13 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     horario: "Al cargar y cada 10 minutos",
   },
   {
+    clave: "disposicion-automatica",
+    nombre: "Disposición final automática",
+    descripcion:
+      "Ejecuta la disposición final vencida de las series que la tienen activada en SGDEA → Administración → Complementos. Las eliminaciones y selecciones quedan en un acta con el responsable definido en la serie; respeta aplazamientos, transferencias sin confirmar y documentos archivados en un expediente.",
+    horario: "Cada 10 minutos",
+  },
+  {
     clave: "preservacion",
     nombre: "Conversión a PDF/A",
     descripcion:

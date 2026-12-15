@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { filasSemillaManual, parrafos, pasosDesdeTexto, segmentosTexto, validarDatosApartado } from "./manual-demostracion";
 
 describe("manual de demostración del SGDEA", () => {
-  it("trae los 30 apartados completos y en orden", () => {
+  it("trae los 31 apartados completos y en orden", () => {
     const apartados = filasSemillaManual();
-    expect(apartados).toHaveLength(30);
-    expect(apartados.map((a) => a.orden)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    expect(apartados).toHaveLength(31);
+    expect(apartados.map((a) => a.orden)).toEqual(Array.from({ length: 31 }, (_, i) => i + 1));
     expect(apartados.every((a) => a.titulo && a.etiqueta && a.resumen && a.pasos.length >= 3 && a.fundamento)).toBe(true);
   });
 

@@ -871,8 +871,9 @@ export default async function CorrespondenciaAyudaPage() {
           </li>
           <li>
             <strong>Complementos</strong> (Administración → Complementos): lista las herramientas del servidor (reconocimiento de texto, conversión a PDF/A, digitalización,
-            correo, interoperabilidad) con su estado y un enlace a su configuración; el administrador del sistema activa o desactiva el reconocimiento de texto y la
-            conversión a PDF/A, y el cambio queda en la bitácora. Un complemento desactivado conserva su configuración y sus resultados.
+            correo, interoperabilidad) con su estado y un enlace a su configuración; el administrador del sistema activa o desactiva con un botón el reconocimiento de texto, la conversión a PDF/A,
+            la digitalización, la radicación por correo y la interoperabilidad, y el cambio queda en la bitácora. Un complemento desactivado conserva su configuración
+            y sus resultados. Debajo, cada serie con disposición final definida puede pasar a disposición automática (acta a nombre del responsable indicado; por defecto es manual).
           </li>
           <li>
             <strong>Formatos de preservación</strong> (Administración → Formatos de preservación): de cada PDF, imagen o documento de Word y Excel de radicados y

@@ -9,6 +9,7 @@ const COMPLEMENTOS: Record<string, { nombre: string; entidad: string }> = {
   ocr: { nombre: "Reconocimiento de texto (OCR)", entidad: "ConfiguracionOcr" },
   preservacion: { nombre: "Conversión a PDF/A", entidad: "ConfiguracionPreservacion" },
   escaneres: { nombre: "Digitalización desde escáneres", entidad: "CarpetaDigitalizacion" },
+  interoperabilidad: { nombre: "Interoperabilidad (OAI-PMH y CMIS)", entidad: "ConfiguracionSitio" },
   correo: { nombre: "Radicación por correo electrónico", entidad: "CuentaCorreoCaptura" },
 };
 
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
   if (!c) return salir("error", "Complemento no reconocido.");
   if (clave === "ocr") await db.configuracionOcr.upsert({ where: { id: "singleton" }, create: { id: "singleton", activo }, update: { activo } });
   else if (clave === "preservacion") await db.configuracionPreservacion.upsert({ where: { id: "singleton" }, create: { id: "singleton", activo }, update: { activo } });
+  else if (clave === "interoperabilidad") await db.configuracionSitio.upsert({ where: { id: "singleton" }, create: { id: "singleton", interoperabilidadActiva: activo }, update: { interoperabilidadActiva: activo } });
   else if (clave === "escaneres") await db.carpetaDigitalizacion.updateMany({ data: { activo } });
   else await db.cuentaCorreoCaptura.updateMany({ data: { activa: activo } });
   const { ip, userAgent } = datosPeticion(req.headers);

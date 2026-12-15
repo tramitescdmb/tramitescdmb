@@ -180,6 +180,7 @@ export default async function CorrespondenciaDetallePage({
       respondeA: { select: { id: true, radicado: true, asunto: true, distribuciones: { where: { activa: true }, select: { usuarioId: true } } } },
       respuestas: { select: { id: true, radicado: true, asunto: true, despachadaEn: true } },
       respuestaPor: { select: { nombre: true } },
+      clasificacionesAdicionales: { orderBy: { createdAt: "asc" }, select: { id: true, motivo: true, subserie: { select: { codigo: true, nombre: true, serie: { select: { codigo: true } } } } } },
       despachadaPor: { select: { nombre: true } },
       firmas: {
         orderBy: { fechaHora: "asc" },
@@ -985,6 +986,40 @@ export default async function CorrespondenciaDetallePage({
                 <DetallesPerezosos className="text-sm" resumen="Reclasificar este radicado">
                   <ReclasificarTrdForm action={`/api/correspondencia/${id}/reclasificar`} ayudaMotivo="Por qué se reclasifica este radicado." />
                 </DetallesPerezosos>
+              </Tarjeta>
+            )}
+
+            {(puedeAdministrarArchivoUsuario || c.clasificacionesAdicionales.length > 0) && (
+              <Tarjeta titulo="Clasificaciones adicionales" icono={<FolderTree className="h-3.5 w-3.5" aria-hidden />}>
+                <SectionHelp>
+                  Referencia esta comunicación en otras subseries sin copiar el documento. La clasificación principal
+                  sigue rigiendo la retención y la disposición final.
+                </SectionHelp>
+                {c.clasificacionesAdicionales.length > 0 && (
+                  <ul className="mb-3 divide-y divide-stone-100 text-sm">
+                    {c.clasificacionesAdicionales.map((k) => (
+                      <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                        <span>
+                          <span className="font-medium text-stone-900">{k.subserie.serie.codigo}-{k.subserie.codigo}</span>{" "}
+                          <span className="text-stone-700">{k.subserie.nombre}</span>
+                          <span className="block text-xs text-stone-500">{k.motivo}</span>
+                        </span>
+                        {puedeAdministrarArchivoUsuario && (
+                          <form action={`/api/correspondencia/${id}/clasificaciones`} method="post">
+                            <input type="hidden" name="accion" value="quitar" />
+                            <input type="hidden" name="clasificacionId" value={k.id} />
+                            <button className="rounded-md border border-stone-200 bg-white px-2 py-1 text-xs text-stone-700 hover:bg-stone-50">Quitar</button>
+                          </form>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {puedeAdministrarArchivoUsuario && c.estado !== "ANULADA" && (
+                  <DetallesPerezosos className="text-sm" resumen="Agregar clasificación adicional">
+                    <ReclasificarTrdForm action={`/api/correspondencia/${id}/clasificaciones`} ayudaMotivo="Por qué se referencia también en esa subserie." textoBoton="Agregar" campoExtra={{ name: "accion", value: "agregar" }} />
+                  </DetallesPerezosos>
+                )}
               </Tarjeta>
             )}
 
