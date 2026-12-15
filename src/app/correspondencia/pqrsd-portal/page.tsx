@@ -11,7 +11,8 @@ import { listarSeriesVigentes } from "@/lib/trd";
 import { subserieBuscable } from "@/lib/trd-presentacion";
 import { formatearFechaHora } from "@/lib/fecha";
 import { ejecucionesDeProceso } from "@/lib/indicadores-servicio";
-import { PROCESO_PQRSD_PORTAL, ultimosRadicadosPortal } from "@/lib/pqrsd-portal";
+import { PROCESO_PQRSD_PORTAL, radicadosRepetidosPortal, ultimosRadicadosPortal } from "@/lib/pqrsd-portal";
+import { AnularRepetidosPortal } from "@/components/sgdea/AnularRepetidosPortal";
 import { dominioEntidad, marcadorConector } from "@/lib/pqrsd-portal-conector";
 import { MarcadorConectorPqrsd } from "@/components/sgdea/MarcadorConectorPqrsd";
 
@@ -36,12 +37,14 @@ export default async function PqrsdPortalPage() {
     await registrarAccesoDenegadoSeccion("PQRSD del portal web", session, cabeceras);
     redirect("/correspondencia");
   }
-  const [dependencias, series, ejecuciones, radicados] = await Promise.all([
+  const [dependencias, series, ejecuciones, radicados, repetidos] = await Promise.all([
     listarDependenciasActivas(),
     listarSeriesVigentes(),
     ejecucionesDeProceso(PROCESO_PQRSD_PORTAL, 8),
     ultimosRadicadosPortal(15),
+    radicadosRepetidosPortal(),
   ]);
+  const totalRepetidos = repetidos.reduce((n, g) => n + g.repetidos.length, 0);
   const seriesBuscables = series.map((s) => ({ id: s.id, codigo: s.codigo, nombre: s.nombre, dependenciaId: s.dependenciaId, dependenciaNombre: s.dependencia?.nombre ?? null, subseries: s.subseries.map(subserieBuscable) }));
   const ultima = ejecuciones.find((e) => e.fin !== null);
   const host = cabeceras.get("x-forwarded-host") ?? cabeceras.get("host") ?? "";
@@ -65,6 +68,27 @@ export default async function PqrsdPortalPage() {
           <p>{ultima ? `${formatearFechaHora(ultima.inicio)} — ${resumenEjecucion(ultima.resumen)}` : "Sin importaciones"}</p>
         </Panel>
       </div>
+
+      {totalRepetidos > 0 && (
+        <Panel className="border-red-200">
+          <Sub>Radicados repetidos</Sub>
+          <p className="mt-2 text-sm text-stone-700">
+            {repetidos.length} solicitud(es) del portal quedaron radicadas más de una vez. Se conserva el primer radicado de cada una y los demás se anulan con el motivo registrado.
+          </p>
+          <ul className="mt-2 space-y-0.5 text-xs text-stone-600">
+            {repetidos.map((g) => (
+              <li key={g.numero}>
+                <span className="font-mono">{g.numero}</span>: se conserva{" "}
+                <Link href={`/correspondencia/${g.conserva.id}`} className="text-cdmb-700 underline">{g.conserva.radicado}</Link>; se anulan{" "}
+                {g.repetidos.map((r, i) => (
+                  <span key={r.id}>{i > 0 && ", "}<Link href={`/correspondencia/${r.id}`} className="text-cdmb-700 underline">{r.radicado}</Link></span>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3"><AnularRepetidosPortal cantidad={totalRepetidos} /></div>
+        </Panel>
+      )}
 
       <Panel>
         <Sub>Envío desde el administrador del portal</Sub>

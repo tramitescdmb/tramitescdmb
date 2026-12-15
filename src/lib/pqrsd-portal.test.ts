@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/storage", () => ({ buildStoragePath: vi.fn(), uploadDocumentoNuevo: vi.fn() }));
-vi.mock("@/lib/correspondencia", () => ({ radicarRecibida: vi.fn() }));
+vi.mock("@/lib/correspondencia", () => ({ radicarRecibida: vi.fn(), anularComunicacion: vi.fn(), RadicacionRepetidaError: class extends Error {} }));
 import { asuntoDeFila, fechaDePortal, leerLibroPortal, terceroDeFila, tipoPqrsdDePortal, urlAdjuntoPermitida } from "./pqrsd-portal";
 
 const ENCABEZADOS = [

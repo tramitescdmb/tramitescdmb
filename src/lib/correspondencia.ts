@@ -93,7 +93,20 @@ export type EntradaRadicacionRecibida = {
   metadatos?: Prisma.InputJsonValue;
   /** Falso para no enviar al peticionario el aviso del número de radicado. */
   avisarPeticionario?: boolean;
+  /**
+   * Palabras clave que identifican la comunicación en el sistema de origen (p. ej. etiqueta + número del portal).
+   * Si ya existe una comunicación recibida no anulada con todas ellas, no se radica de nuevo (lanza RadicacionRepetidaError).
+   * Se comprueba con un bloqueo en la base, así que tampoco se duplica con envíos simultáneos.
+   */
+  unicaPor?: string[];
 };
+
+export class RadicacionRepetidaError extends Error {
+  constructor(public radicado: string, public comunicacionId: string) {
+    super(`Ya está radicada con el número ${radicado}.`);
+    this.name = "RadicacionRepetidaError";
+  }
+}
 
 async function resolverOCrearTercero(tx: Prisma.TransactionClient, tercero: EntradaTercero, creadoPorId: string | null): Promise<string | null> {
   const ident = tercero.identificacion?.trim() || null;
@@ -133,6 +146,16 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
   validarClasificacionTrd(entrada.serieId, entrada.subserieId);
   const calendario = entrada.tipoPqrsd ? await getCalendarioLaboral() : undefined;
   return db.$transaction(async (tx) => {
+    if (entrada.unicaPor?.length) {
+      const claves = [...entrada.unicaPor].sort();
+      // El bloqueo se libera al terminar la transacción: un segundo envío del mismo origen espera y luego ve el primero.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`radicacion-unica:${claves.join("|")}`}))::text AS ok`;
+      const previa = await tx.comunicacion.findFirst({
+        where: { tipo: "RECIBIDA", estado: { not: "ANULADA" }, palabrasClave: { hasEvery: claves } },
+        select: { id: true, radicado: true },
+      });
+      if (previa) throw new RadicacionRepetidaError(previa.radicado, previa.id);
+    }
     const { radicado, anio } = await generarRadicado("RECIBIDA", anioColombia(), tx);
     const ident = entrada.tercero.identificacion?.trim() || null;
     const muni = entrada.tercero.municipio?.trim() || null;
