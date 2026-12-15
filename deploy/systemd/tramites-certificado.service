@@ -8,5 +8,3 @@ OnFailure=tramites-falla@%n.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/openssl x509 -in /etc/nginx/ssl/sic.crt -noout -checkend 1209600
-# Certificado de la IP pública (perfil de 6 días, se renueva cada 2 o 3 días): aviso si le quedan menos de 2 días.
-ExecStart=/bin/sh -c '[ ! -e /etc/nginx/ssl/ip.crt ] || /usr/bin/openssl x509 -in /etc/nginx/ssl/ip.crt -noout -checkend 172800'

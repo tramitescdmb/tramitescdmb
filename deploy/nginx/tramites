@@ -5,8 +5,7 @@
 # Certificados (nunca se versionan):
 #   /etc/nginx/ssl/sic.crt y sic.key  -> enlaces a /etc/letsencrypt/live/sic.cdmb.gov.co/{fullchain,privkey}.pem
 #                                        (mientras no se emita, apuntan al certificado propio tramites.crt/.key)
-#   /etc/nginx/ssl/ip.crt y ip.key    -> enlaces a /etc/letsencrypt/live/ip-publica/ (IP 181.225.78.230, 6 días)
-#                                        o, mientras no se emita, al certificado propio tramites.crt/.key
+#   /etc/nginx/ssl/tramites.crt/.key  -> certificado propio de la IP; solo atiende accesos por IP u otro nombre.
 
 # --- http (puerto 80) ---------------------------------------------------------------------------------------
 server {
@@ -54,11 +53,8 @@ server {
     listen 443 ssl default_server;
     http2 on;
     server_name _;
-    # Los navegadores no envían el nombre (SNI) cuando se entra por IP: este bloque atiende la IP pública
-    # 181.225.78.230 con su certificado de Let's Encrypt (perfil de 6 días) y la IP interna 192.168.7.61
-    # (con aviso del navegador: ningún certificado público cubre una IP privada).
-    ssl_certificate /etc/nginx/ssl/ip.crt;
-    ssl_certificate_key /etc/nginx/ssl/ip.key;
+    ssl_certificate /etc/nginx/ssl/tramites.crt;
+    ssl_certificate_key /etc/nginx/ssl/tramites.key;
     ssl_protocols TLSv1.2 TLSv1.3;
     client_max_body_size 60m;
     proxy_read_timeout 300s;
