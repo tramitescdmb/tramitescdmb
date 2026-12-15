@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { ScanLine, RefreshCw, Power, Trash2, Printer, FileText, CircleAlert } from "lucide-react";
+import { ScanLine, RefreshCw, Trash2, Printer, FileText, CircleAlert } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAdministrarArchivo, puedeRadicar } from "@/lib/permisos";
 import { registrarAccesoDenegadoSeccion } from "@/lib/auditoria-doc";
 import { db } from "@/lib/db";
@@ -9,7 +9,7 @@ import { Panel, Sub, TituloSeccion } from "@/components/sgdea/ui";
 import { Field } from "@/components/Field";
 import { formatearFechaHora } from "@/lib/fecha";
 import { getSignedDownloadUrl } from "@/lib/storage";
-import { PROCESO_DIGITALIZACION, revisarCarpeta, revisarMotorEscaner } from "@/lib/digitalizacion";
+import { revisarMotorEscaner } from "@/lib/digitalizacion";
 
 export const dynamic = "force-dynamic";
 
@@ -26,21 +26,17 @@ export default async function DigitalizacionPage({ searchParams }: { searchParam
     redirect("/correspondencia");
   }
   const sp = await searchParams;
-  const configura = permisos.esAdmin;
 
-  const [pendientes, recientes, carpetas, motor, ejecuciones] = await Promise.all([
+  const [pendientes, recientes, carpetas, motor] = await Promise.all([
     db.documentoDigitalizado.findMany({ where: { estado: "POR_CLASIFICAR" }, orderBy: { creadoEn: "asc" }, take: 200 }),
     db.documentoDigitalizado.findMany({ where: { estado: { in: ["ASIGNADO", "DESCARTADO"] } }, orderBy: { asignadoEn: "desc" }, take: 20 }),
     db.carpetaDigitalizacion.findMany({ orderBy: { creadoEn: "asc" } }),
     revisarMotorEscaner(),
-    db.ejecucionProceso.findMany({ where: { proceso: PROCESO_DIGITALIZACION }, orderBy: { inicio: "desc" }, take: 5 }),
   ]);
-  const [urls, estados, usuarios] = await Promise.all([
+  const idsUsuarios = [...new Set(recientes.map((r) => r.asignadoPorId).filter((x): x is string => Boolean(x)))];
+  const [urls, usuarios] = await Promise.all([
     Promise.all(pendientes.map((d) => getSignedDownloadUrl(d.storagePath, 3600).catch(() => null))),
-    Promise.all(carpetas.map((c) => revisarCarpeta(c.ruta))),
-    configura || carpetas.length
-      ? db.usuario.findMany({ where: { activo: true }, select: { id: true, nombre: true }, orderBy: { nombre: "asc" } })
-      : Promise.resolve([] as { id: string; nombre: string }[]),
+    db.usuario.findMany({ where: { id: { in: idsUsuarios } }, select: { id: true, nombre: true } }),
   ]);
   const nombreUsuario = new Map(usuarios.map((u) => [u.id, u.nombre]));
   const nombreCarpeta = new Map(carpetas.map((c) => [c.id, c.nombre]));
@@ -198,129 +194,15 @@ export default async function DigitalizacionPage({ searchParams }: { searchParam
       )}
 
       {administra && (
-        <Panel>
-          <div id="carpetas" className="scroll-mt-20" />
-          <Sub>Carpetas de los escáneres</Sub>
-          <p className="mt-1 max-w-3xl text-xs text-stone-500">
-            En cada multifuncional se configura «escanear a carpeta» (SMB o FTP) hacia una carpeta compartida del almacenamiento de documentos, y aquí la ruta con
-            que el servidor ve esa carpeta. Formatos: PDF (de una o varias páginas), JPG, PNG y TIFF. El archivo se toma un minuto después de que el escáner termina
-            de escribirlo y se borra de la carpeta una vez guardado; si no se puede procesar se mueve a la subcarpeta «con-error».
-          </p>
-          {carpetas.length > 0 && (
-            <div className="mt-3 divide-y divide-stone-100">
-              {carpetas.map((c, i) => {
-                const e = estados[i]!;
-                const problema = !e.existe ? "La carpeta no existe o no está montada." : !e.lectura ? "Sin permiso de lectura." : !e.escritura ? "Sin permiso para borrar lo procesado." : null;
-                return (
-                  <div key={c.id} className={`py-3 ${c.activo ? "" : "opacity-70"}`}>
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-stone-900">{c.nombre}</p>
-                        <p className="font-mono text-xs text-stone-500">{c.ruta}</p>
-                        <p className="mt-0.5 text-xs text-stone-500">
-                          Responsable: {nombreUsuario.get(c.responsableId) ?? "—"} · {e.archivos} archivo(s) esperando
-                          {c.ultimaRevisionEn ? ` · revisada ${formatearFechaHora(c.ultimaRevisionEn)}` : ""}
-                        </p>
-                        {(problema || c.ultimoError) && (
-                          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-red-700">
-                            <CircleAlert className="h-3.5 w-3.5" aria-hidden /> {problema ?? c.ultimoError}
-                          </p>
-                        )}
-                      </div>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${!c.activo ? "bg-stone-100 text-stone-600" : problema ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>
-                        {!c.activo ? "Inactiva" : problema ? "Con problema" : "En servicio"}
-                      </span>
-                    </div>
-                    {configura && (
-                      <>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <form action="/api/sgdea/digitalizacion" method="post">
-                            <input type="hidden" name="accion" value="alternar" />
-                            <input type="hidden" name="id" value={c.id} />
-                            <button className={BOTON}><Power className="h-3.5 w-3.5" aria-hidden /> {c.activo ? "Desactivar" : "Activar"}</button>
-                          </form>
-                          <form action="/api/sgdea/digitalizacion" method="post">
-                            <input type="hidden" name="accion" value="eliminar" />
-                            <input type="hidden" name="id" value={c.id} />
-                            <button className={`${BOTON} text-red-700`}><Trash2 className="h-3.5 w-3.5" aria-hidden /> Quitar</button>
-                          </form>
-                        </div>
-                        <details className="mt-2">
-                          <summary className="cursor-pointer text-xs font-medium text-cdmb-700">Cambiar nombre, ruta o responsable</summary>
-                          <FormularioCarpeta accion="editar" id={c.id} valores={c} usuarios={usuarios} boton="Guardar" />
-                        </details>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {configura && (
-            <div className="mt-4 border-t border-stone-100 pt-3">
-              <p className="text-xs font-medium text-stone-700">Agregar carpeta</p>
-              <FormularioCarpeta accion="crear" usuarios={usuarios} boton="Agregar carpeta" />
-            </div>
-          )}
-          {ejecuciones.length > 0 && (
-            <div className="mt-4 border-t border-stone-100 pt-3">
-              <p className="text-xs font-medium text-stone-700">Últimas revisiones con archivos</p>
-              <ul className="mt-1 space-y-1 text-xs">
-                {ejecuciones.map((x) => (
-                  <li key={x.id} className="flex gap-2">
-                    <span className="w-36 shrink-0 text-stone-500">{formatearFechaHora(x.inicio)}</span>
-                    <span className={x.ok === false ? "text-red-700" : "text-stone-700"}>{x.resumen}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Panel>
+        <p className="text-xs text-stone-500">
+          {carpetas.length === 0 ? "Aún no hay escáneres conectados. " : `${carpetas.filter((c) => c.activo).length} carpeta(s) de escáner en servicio. `}
+          La conexión de los escáneres y sus instrucciones están en{" "}
+          <Link href="/correspondencia/escaneres" className="font-medium text-cdmb-700 hover:underline">
+            Administración › Escáneres
+          </Link>
+          .
+        </p>
       )}
     </div>
-  );
-}
-
-function FormularioCarpeta({
-  accion,
-  id,
-  valores,
-  usuarios,
-  boton,
-}: {
-  accion: "crear" | "editar";
-  id?: string;
-  valores?: { nombre: string; ruta: string; responsableId: string };
-  usuarios: { id: string; nombre: string }[];
-  boton: string;
-}) {
-  return (
-    <form action="/api/sgdea/digitalizacion" method="post" className="mt-2 grid gap-3 sm:grid-cols-4">
-      <input type="hidden" name="accion" value={accion} />
-      {id && <input type="hidden" name="id" value={id} />}
-      <Field label="Nombre" required>
-        <input name="nombre" required defaultValue={valores?.nombre} placeholder="Escáner ventanilla" className={CAMPO} />
-      </Field>
-      <div className="sm:col-span-2">
-        <Field label="Ruta en el servidor" required help="Carpeta compartida con el escáner, vista desde el servidor.">
-          <input name="ruta" required defaultValue={valores?.ruta} placeholder="/mnt/nas/escaner/ventanilla" className={`${CAMPO} font-mono`} />
-        </Field>
-      </div>
-      <Field label="Responsable" required help="Los documentos que se asignan solos quedan a su nombre.">
-        <select name="responsableId" required defaultValue={valores?.responsableId ?? ""} className={CAMPO}>
-          <option value="" disabled>
-            Seleccione…
-          </option>
-          {usuarios.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.nombre}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <div className="sm:col-span-4">
-        <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">{boton}</button>
-      </div>
-    </form>
   );
 }

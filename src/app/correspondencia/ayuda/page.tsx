@@ -852,7 +852,7 @@ export default async function CorrespondenciaAyudaPage() {
             <strong>Digitalización desde escáneres</strong> (Ventanilla única → Bandeja de digitalización): los multifuncionales de red escanean a una carpeta
             compartida que el sistema revisa cada 10 minutos. Un documento con el rótulo del radicado adherido, o precedido de la hoja de digitalización de un
             radicado o expediente, se asigna solo; varias hojas en un mismo escaneo lo separan en varios documentos. Lo que no trae código espera en la bandeja
-            para asignarlo o descartarlo. El administrador configura las carpetas en la misma pantalla.
+            para asignarlo o descartarlo. La conexión de cada escáner y su guía por marca están en Administración → Escáneres.
           </li>
           <li>
             <strong>Reconocimiento de texto (OCR)</strong> (Administración → Reconocimiento de texto): los PDF escaneados y las imágenes de radicados y

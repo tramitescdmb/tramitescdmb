@@ -17,7 +17,7 @@ type Permitido = {
 
 const NO_BANDEJA = [
   "nueva", "admin", "panel", "plantillas", "disposicion", "expedientes", "reportes",
-  "bitacora", "copias-seguridad", "almacenamiento", "reconocimiento-texto", "indicadores-servicio", "captura-correo", "digitalizacion", "cuentas-correo", "ubicaciones", "archivo-fisico", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
+  "bitacora", "copias-seguridad", "almacenamiento", "reconocimiento-texto", "indicadores-servicio", "captura-correo", "digitalizacion", "escaneres", "cuentas-correo", "ubicaciones", "archivo-fisico", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
   "usuarios", "auditoria", "seguridad",
 ];
 const esRutaBandeja = (p: string) =>
@@ -142,6 +142,7 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/admin/flujos", label: "Flujos de trabajo", prefijo: true, separador: true }),
         paraAdmin(permitido, { href: "/admin/calendario-laboral", label: "Calendario laboral", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/cuentas-correo", label: "Cuentas de correo", prefijo: true }),
+        paraAdmin(permitido, { href: "/correspondencia/escaneres", label: "Escáneres" }),
         paraAdmin(permitido, { href: "/correspondencia/bitacora", label: "Bitácora de auditoría", separador: true }),
         paraAdmin(permitido, { href: "/correspondencia/copias-seguridad", label: "Copias de seguridad" }),
         paraAdmin(permitido, { href: "/correspondencia/almacenamiento", label: "Almacenamiento" }),
