@@ -871,6 +871,11 @@ export default async function CorrespondenciaAyudaPage() {
             momento, reintentar, ajustar formato y tamaño máximo, y descargar cada copia (queda en la bitácora).
           </li>
           <li>
+            <strong>Interoperabilidad</strong> (Administración → Interoperabilidad): los metadatos de los expedientes de acceso público se publican con OAI-PMH 2.0
+            (cosecha en Dublin Core por dependencia y fecha) y con CMIS 1.1, enlace Browser (carpetas y documentos con su huella, en solo lectura). El contenido de los
+            documentos exige iniciar sesión con permiso sobre el archivo. La pantalla muestra las direcciones, lo publicado y enlaces para probar cada operación.
+          </li>
+          <li>
             <strong>Usuarios, auditoría y seguridad</strong> se operan dentro del propio SGDEA: «Usuarios y roles», «Auditoría de cuentas» y «Políticas de seguridad».
           </li>
         </ul>

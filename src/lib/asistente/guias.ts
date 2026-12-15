@@ -2195,6 +2195,29 @@ export const GUIAS: Guia[] = [
     enlaces: [{ texto: "Formatos de preservación", href: "/correspondencia/formatos-preservacion" }],
   },
   {
+    id: "sgdea-interoperabilidad",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Publicar expedientes con OAI-PMH y CMIS",
+    preguntas: [
+      "qué es oai-pmh",
+      "cómo cosechan los metadatos de los expedientes otros sistemas",
+      "dirección del servicio cmis",
+      "interoperabilidad con otros sistemas",
+      "cómo conecto un portal o un archivo histórico con el sgdea",
+    ],
+    claves: ["oai", "pmh", "cmis", "interoperabilidad", "cosecha", "cosechar", "dublin", "core", "metadatos", "publicar", "portal", "estandar"],
+    respuesta:
+      "El sistema publica los metadatos de los expedientes de acceso público con dos estándares abiertos de solo lectura: OAI-PMH 2.0 (cosecha en Dublin Core) y CMIS 1.1 (carpetas y documentos). Las direcciones y los enlaces de prueba están en Administración → «Interoperabilidad».",
+    pasos: [
+      "Abra Administración → «Interoperabilidad».",
+      "Copie la dirección de cosecha OAI-PMH o la del servicio CMIS y entréguela a quien administra el otro sistema.",
+      "Use los enlaces de ejemplo para comprobar que responden.",
+    ],
+    nota: "Solo se publican expedientes de acceso público. El contenido de los documentos exige iniciar sesión con permiso sobre el archivo.",
+    enlaces: [{ texto: "Interoperabilidad", href: "/correspondencia/interoperabilidad" }],
+  },
+  {
     id: "sgdea-buzon-correo",
     modulo: "SGDEA",
     requiere: "SGDEA_ARCHIVO",

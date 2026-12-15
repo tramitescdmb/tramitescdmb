@@ -416,5 +416,21 @@
     "ejemplo": "Un oficio escaneado como imagen JPEG y un informe en Word quedan, cada uno, con una copia PDF/A de las mismas páginas; el listado indica la huella de cada copia y quién la descargó.",
     "detalle": "La copia se verifica antes de guardarse: debe declarar el formato elegido y tener el mismo número de páginas que el documento de origen; si no, queda como error y se reintenta hasta tres veces. La conversión corre en el propio servidor, sin enviar documentos a servicios externos.",
     "fundamento": "ISO 19005 (PDF/A) · MoReq 1.38 y 3.29 (conversión a formatos de preservación) · Acuerdo 001 de 2024 AGN."
+  },
+  {
+    "orden": 25,
+    "etiqueta": "Interoperabilidad",
+    "titulo": "Interoperabilidad con OAI-PMH y CMIS",
+    "tituloIndice": "Interoperabilidad OAI-PMH y CMIS",
+    "ubicacion": "`Administración → Interoperabilidad`.",
+    "resumen": "Los metadatos de los expedientes de acceso público se publican con dos estándares abiertos, para que otros sistemas, portales y archivos los cosechen o los consulten sin integraciones a la medida.",
+    "pasos": [
+      "**OAI-PMH 2.0**: cualquier cosechador (un portal de datos abiertos, un archivo histórico, un metabuscador) lee los expedientes en Dublin Core, por dependencia y por fecha de modificación, con paginación.",
+      "**CMIS 1.1 (enlace Browser)**: un cliente CMIS navega los expedientes como carpetas y sus documentos con sus huellas SHA-256; el contenido del documento solo se entrega a quien inicia sesión con permiso sobre el archivo.",
+      "La pantalla muestra las direcciones de cada servicio, el identificador del repositorio, cuántos expedientes y documentos se publican, los conjuntos y enlaces para probar cada operación."
+    ],
+    "ejemplo": "Un portal institucional cosecha cada noche con `?verb=ListRecords&metadataPrefix=oai_dc&from=` la fecha de su última visita y recibe solo los expedientes públicos nuevos o modificados.",
+    "detalle": "Solo se publican expedientes de acceso público; los clasificados o reservados no aparecen. Ambos servicios son de solo lectura: no permiten crear, cambiar ni borrar nada.",
+    "fundamento": "OAI-PMH 2.0 (Open Archives Initiative) · CMIS 1.1 (OASIS) · MoReq 3.11."
   }
 ]
