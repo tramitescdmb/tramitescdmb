@@ -57,7 +57,7 @@ describe("ordenarOpciones", () => {
 
 describe("agruparPorSeccion", () => {
   it("junta los grupos seguidos de la misma sección", () => {
-    const diario = { titulo: "Trabajo diario" };
+    const diario = { titulo: "Operación" };
     const conf = { titulo: "Configuración", plegada: true };
     const bloques = agruparPorSeccion([
       { label: "Panel", icon: Inbox, href: "/p", seccion: diario },
@@ -66,7 +66,7 @@ describe("agruparPorSeccion", () => {
       { label: "Administración", icon: Inbox, href: "/a", seccion: conf },
     ]);
     expect(bloques.map((b) => [b.seccion?.titulo, b.grupos.map((g) => g.label)])).toEqual([
-      ["Trabajo diario", ["Panel", "Ventanilla"]],
+      ["Operación", ["Panel", "Ventanilla"]],
       ["Configuración", ["Plantillas", "Administración"]],
     ]);
   });

@@ -47,7 +47,7 @@ export function ordenarOpciones(grupos: GrupoMenu[]): GrupoMenu[] {
   });
 }
 
-const TRABAJO_DIARIO: SeccionMenu = { titulo: "Trabajo diario" };
+const OPERACION: SeccionMenu = { titulo: "Operación" };
 const ARCHIVO: SeccionMenu = { titulo: "Archivo" };
 const CONFIGURACION: SeccionMenu = { titulo: "Configuración", plegada: true };
 
@@ -70,12 +70,12 @@ export function CorrespondenciaTabs({
   };
   // Nombres cortos: el menú lateral corta los grupos de más de unos 20 caracteres y las opciones de más de unos 25.
   const grupos: (GrupoMenu | null)[] = [
-    { label: "Panel de control", icon: LayoutDashboard, seccion: TRABAJO_DIARIO, href: "/correspondencia/panel", coincide: /^\/correspondencia\/panel/ },
+    { label: "Panel de control", icon: LayoutDashboard, seccion: OPERACION, href: "/correspondencia/panel", coincide: /^\/correspondencia\/panel/ },
     permitido.radicar || permitido.distribuir
       ? {
           label: "Ventanilla única",
           icon: Stamp,
-          seccion: TRABAJO_DIARIO,
+          seccion: OPERACION,
           items: [
             ...(permitido.radicar
               ? [
@@ -94,7 +94,7 @@ export function CorrespondenciaTabs({
     {
       label: "Correspondencia",
       icon: Inbox,
-      seccion: TRABAJO_DIARIO,
+      seccion: OPERACION,
       insignia: insigniaFlujos,
       items: [
         { href: "/correspondencia", label: "Bandeja de radicados", principal: true },
@@ -106,7 +106,7 @@ export function CorrespondenciaTabs({
     {
       label: "Firma electrónica",
       icon: PenLine,
-      seccion: TRABAJO_DIARIO,
+      seccion: OPERACION,
       items: [
         { href: "/correspondencia/buzon", label: "Documentos por firmar", principal: true, insignia: insigniaFirmas },
         { href: "/correspondencia/mis-firmas", label: "Documentos firmados" },

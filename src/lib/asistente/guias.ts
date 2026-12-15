@@ -1043,9 +1043,9 @@ export const GUIAS: Guia[] = [
       "no encuentro una opción del SGDEA",
       "dónde está la configuración del SGDEA",
     ],
-    claves: ["empezar", "iniciar", "menu", "organizado", "trabajo", "diario", "configuracion", "perdido"],
+    claves: ["empezar", "iniciar", "menu", "organizado", "operacion", "configuracion", "perdido"],
     respuesta:
-      "El menú del SGDEA tiene tres bloques. «Trabajo diario» reúne lo de todos los días: Panel de control (sus pendientes), Ventanilla única (radicación), Correspondencia (bandeja y asignados) y Firma electrónica. «Archivo» tiene los expedientes y los archivos central, histórico y físico. «Configuración» está plegado y guarda lo que se usa poco: TRD, terceros, plantillas y administración. En cada grupo la opción principal va primero.",
+      "El menú del SGDEA tiene tres bloques. «Operación» reúne la gestión de comunicaciones: Panel de control (sus pendientes), Ventanilla única (radicación), Correspondencia (bandeja y asignados) y Firma electrónica. «Archivo» tiene los expedientes y los archivos central, histórico y físico. «Configuración» está plegado y guarda lo que se usa poco: TRD, terceros, plantillas y administración. En cada grupo la opción principal va primero.",
     pasos: [
       "Empiece por «Panel de control» → «Mi trabajo»: ahí ve lo asignado, lo por vencer y lo vencido.",
       "Si radica, use Ventanilla única → «Radicación de entrada» o «Radicación de salida».",
