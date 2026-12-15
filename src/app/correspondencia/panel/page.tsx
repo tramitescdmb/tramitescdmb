@@ -15,13 +15,13 @@ import { formatearFecha } from "@/lib/fecha";
 import { FilaTablero, ListaTablero, EnlaceTablero, Indicador, TarjetaTablero, VacioTablero } from "@/components/tablero";
 
 const COLOR_ESTADO: Record<string, string> = {
-  RADICADA: "#2a78d6",
-  EN_REPARTO: "#4a3aa7",
-  ASIGNADA: "#0f8f8a",
-  EN_TRAMITE: "#d16f00",
+  RADICADA: "#8a9bbd",
+  EN_REPARTO: "#7c5cc4",
+  ASIGNADA: "#1f9e8f",
+  EN_TRAMITE: "#d08a26",
   INFORMACION_ADICIONAL_REQUERIDA: "#c2410c",
   RESPONDIDA: "rgb(var(--marca-600))",
-  ARCHIVADA: "#76847a",
+  ARCHIVADA: "#9aa2b0",
 };
 
 export default async function PanelMiTrabajoPage() {

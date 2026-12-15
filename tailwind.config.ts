@@ -18,12 +18,13 @@ export default {
       },
       borderRadius: {
         sm: "0.125rem",
-        DEFAULT: "0.25rem",
-        md: "0.25rem",
-        lg: "0.25rem",
-        xl: "0.375rem",
-        "2xl": "0.375rem",
-        "3xl": "0.5rem",
+        // Radios en variables: el SGDEA los suaviza un poco (globals.css).
+        DEFAULT: "var(--radio-base, 0.25rem)",
+        md: "var(--radio-base, 0.25rem)",
+        lg: "var(--radio-base, 0.25rem)",
+        xl: "var(--radio-amplio, 0.375rem)",
+        "2xl": "var(--radio-amplio, 0.375rem)",
+        "3xl": "var(--radio-mayor, 0.5rem)",
       },
       colors: {
         stone: neutros,
