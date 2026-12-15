@@ -336,8 +336,8 @@
   {
     "orden": 20,
     "etiqueta": "Correo",
-    "titulo": "Captura de correo electrónico como radicados",
-    "tituloIndice": "Captura de correo electrónico",
+    "titulo": "Radicación por correo electrónico",
+    "tituloIndice": "Radicación por correo",
     "ubicacion": "`Ventanilla única → Radicación por correo` y `Administración → Cuentas de correo`.",
     "resumen": "Los mensajes de correo se radican sin digitarlos: se cargan archivos de correo o se deja que el sistema revise las carpetas de radicación de buzones designados. No se copian buzones completos.",
     "pasos": [

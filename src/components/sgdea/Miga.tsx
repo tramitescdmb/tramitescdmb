@@ -54,6 +54,7 @@ const RUTAS: RutaMiga[] = [
   { re: /^\/correspondencia\/almacenamiento/, trail: ["Administración", "Almacenamiento"] },
   { re: /^\/correspondencia\/escaneres/, trail: ["Administración", "Escáneres"] },
   { re: /^\/correspondencia\/digitalizacion/, trail: ["Ventanilla única", "Bandeja de digitalización"] },
+  { re: /^\/correspondencia\/datos-prueba/, trail: ["Administración", "Reiniciar datos de prueba"] },
   { re: /^\/correspondencia\/reconocimiento-texto/, trail: ["Administración", "Reconocimiento de texto"] },
   { re: /^\/correspondencia\/indicadores-servicio/, trail: ["Administración", "Indicadores de servicio"] },
   { re: /^\/correspondencia\/cuentas-correo/, trail: ["Administración", "Cuentas de correo"] },

@@ -367,7 +367,7 @@ export default async function CorrespondenciaAyudaPage() {
         </p>
       </Seccion>
 
-      <Seccion n={5} id="captura-correo" icono={Mail} titulo="Captura de correo electrónico">
+      <Seccion n={5} id="captura-correo" icono={Mail} titulo="Radicación por correo">
         <p>
           Un mensaje de correo se radica sin digitarlo. Hay dos caminos, y ninguno copia buzones completos:
         </p>
@@ -564,7 +564,7 @@ export default async function CorrespondenciaAyudaPage() {
           <strong>Versiones.</strong> «Nueva versión» copia el flujo como versión siguiente; al activarla queda vigente y las anteriores se
           desactivan, mientras los flujos en curso terminan con su versión original. <strong>Vencimientos.</strong> En cada paso con término se
           elige qué hacer al vencer: marcarlo como vencido para su responsable (aparece en la campana) o avanzar solo por una salida. Lo ejecuta
-          cada mañana el proceso «Vencimientos de flujos de trabajo» (Administración → Procesos programados).
+          cada mañana el proceso «Vencimientos de flujos de trabajo» (Administración del SIC → Procesos programados).
         </p>
         <p className="text-xs font-medium uppercase tracking-wide text-stone-400">Cómo se arma</p>
         <ul className="list-disc space-y-1.5 pl-5">
@@ -716,7 +716,7 @@ export default async function CorrespondenciaAyudaPage() {
             <strong>Dependencias</strong>: organigrama jerárquico (código, nombre, dependencia padre).
             Desactivar una no borra su historial de comunicaciones ni expedientes, solo deja de estar
             disponible para nuevas asignaciones. Se administra en{" "}
-            <Link href="/correspondencia/admin" className="text-cdmb-700 underline hover:no-underline">Administración</Link>.
+            <Link href="/correspondencia/admin" className="text-cdmb-700 underline hover:no-underline">TRD y metadatos → Tabla de retención (TRD)</Link>.
           </li>
           <li>
             <strong>TRD/CCD</strong>: cada serie y subserie define clasificación, retención (gestión y
@@ -755,7 +755,7 @@ export default async function CorrespondenciaAyudaPage() {
             hash y la huella SHA‑256 de cada firma.
           </li>
           <li>
-            <strong>Cuentas de correo</strong>: registro de los buzones de radicación, con el estado de cada revisión. Ver «Captura de correo electrónico».
+            <strong>Cuentas de correo</strong>: registro de los buzones de radicación, con el estado de cada revisión. Ver «Radicación por correo».
           </li>
           <li>
             <strong>Matriz de cumplimiento MoReq</strong> y <strong>Manual de demostración</strong>: la matriz lista los requisitos con su estado y la evidencia de cada

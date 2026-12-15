@@ -161,6 +161,7 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/copias-seguridad", label: "Copias de seguridad" }),
         paraAdmin(permitido, { href: "/correspondencia/almacenamiento", label: "Almacenamiento" }),
         paraAdmin(permitido, { href: "/correspondencia/reconocimiento-texto", label: "Reconocimiento de texto (OCR)" }),
+        paraAdmin(permitido, { href: "/correspondencia/datos-prueba", label: "Reiniciar datos de prueba" }),
         paraAdmin(permitido, { href: "/correspondencia/indicadores-servicio", label: "Indicadores de servicio" }),
         paraAdmin(permitido, { href: "/correspondencia/matriz-moreq", label: "Cumplimiento MoReq", separador: true }),
         paraAdmin(permitido, { href: "/pqrsd", label: "Formulario PQRSD público", externo: true }),
