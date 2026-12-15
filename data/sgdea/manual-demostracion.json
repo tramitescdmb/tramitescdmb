@@ -449,5 +449,39 @@
     "ejemplo": "Una respuesta archivada en el expediente de la dependencia jurídica responde a un radicado que está en otro expediente: el paquete incluye ambos, y el índice identifica el segundo como referencia cruzada.",
     "detalle": "Los archivos se entregan sin modificar. Los documentos retirados no se incluyen y quedan listados en el índice con su fecha y motivo. Los memorandos no se incluyen porque se archivan en su propio módulo. Cada exportación queda en la bitácora de auditoría.",
     "fundamento": "MoReq 2.12 y 2.15 · Acuerdo 001 de 2024 AGN (transferencias y migración de documentos electrónicos)."
+  },
+  {
+    "orden": 27,
+    "etiqueta": "Digitalización",
+    "titulo": "Digitalización desde escáneres y reconocimiento de texto",
+    "tituloIndice": "Escáneres y reconocimiento de texto",
+    "ubicacion": "`Administración → Escáneres`, `Administración → Reconocimiento de texto` y `Ventanilla única → Bandeja de digitalización`.",
+    "resumen": "Los multifuncionales de red de cualquier marca envían lo escaneado al sistema, que lo asigna solo al radicado o expediente y lo hace buscable por su contenido.",
+    "pasos": [
+      "En «Escáneres» el administrador agrega el equipo con su nombre, su dirección de red y un responsable; el sistema crea la carpeta, el usuario de red y el recurso compartido, y muestra los datos para escribirlos una vez en el escáner.",
+      "El sistema revisa las carpetas cada 10 minutos: guarda cada archivo con su huella SHA-256, lee el código de barras o el QR del rótulo del radicado, o de la hoja de digitalización, y lo agrega al radicado o expediente que corresponde.",
+      "Lo que no trae código queda en la «Bandeja de digitalización», donde el operador lo asigna escribiendo el número o lo descarta con motivo.",
+      "El reconocimiento de texto (OCR) corre en el propio servidor sobre los PDF escaneados y las imágenes; el texto queda disponible en la búsqueda por contenido y el archivo original no cambia."
+    ],
+    "ejemplo": "Un lote de 40 hojas con tres hojas de digitalización intercaladas se escanea de una vez y queda repartido en tres radicados; una hoja sin código aparece en la bandeja.",
+    "detalle": "Todo queda en la bitácora: recepción, asignación automática o manual y descarte. El archivo del escáner se borra de la carpeta una vez guardado, para no duplicar documentos. La pantalla de reconocimiento de texto muestra el estado del motor, los pendientes y el resultado de cada documento, y permite reintentar.",
+    "fundamento": "Acuerdo 001 de 2024 AGN (digitalización) · MoReq 3.12 y 3.13 (captura y reconocimiento de texto)."
+  },
+  {
+    "orden": 28,
+    "etiqueta": "Almacenamiento",
+    "titulo": "Espacio de almacenamiento y avisos",
+    "tituloIndice": "Espacio de almacenamiento",
+    "ubicacion": "`Administración → Almacenamiento`.",
+    "resumen": "El administrador ve cuánto espacio ocupan los documentos del sistema y recibe un aviso antes de que falte.",
+    "pasos": [
+      "La pantalla muestra el servidor y la unidad de documentos con lo ocupado, lo libre y el porcentaje frente a la capacidad asignada.",
+      "Las rutas y la capacidad asignada se editan en la misma pantalla; si no hay capacidad asignada, solo se informa lo ocupado y lo libre.",
+      "Al superar los umbrales de aviso y de alerta, el sistema envía un correo al administrador y a las cuentas de alertas configuradas.",
+      "En una unidad compartida con otros sistemas se cuenta únicamente lo que ocupa la carpeta de documentos del sistema."
+    ],
+    "ejemplo": "Con 1 TB asignado y 850 GB ocupados por los documentos, la pantalla muestra 85 % y el sistema avisa por correo al cruzar el umbral configurado.",
+    "detalle": "La medición corre en el servidor cada 15 minutos y el historial queda en los indicadores de servicio.",
+    "fundamento": "MoReq capítulo 8 (capacidad y escalabilidad)."
   }
 ]
