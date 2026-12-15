@@ -22,6 +22,7 @@ import { ResumenResultados } from "@/components/ResumenResultados";
 import { TablaCorrespondencia } from "@/components/tablas/TablaCorrespondencia";
 import { formatearFecha as fecha, formatearFechaHora } from "@/lib/fecha";
 import { CabeceraTablero } from "@/components/tablero";
+import { CabeceraLista } from "@/components/sgdea/CabeceraLista";
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   RADICADA: "Radicada",
@@ -56,7 +57,7 @@ function Semaforo({ color, children }: { color: string; children: React.ReactNod
 export default async function CorrespondenciaBandejaPage({
   searchParams,
 }: {
-  searchParams: Promise<FiltrosCorrespondencia & FiltrosPeriodo & { ok?: string; error?: string }>;
+  searchParams: Promise<FiltrosCorrespondencia & FiltrosPeriodo & { ok?: string; error?: string; panel?: string }>;
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
@@ -107,12 +108,39 @@ export default async function CorrespondenciaBandejaPage({
   if (sp.despacho === "despachadas") clausulas.push("ya despachadas");
   if (rango) clausulas.push(`radicadas entre ${etiquetaPeriodo}`);
   if (sp.q) clausulas.push(`que coinciden con "${sp.q}"`);
+  if (sp.pqrsd === "no") clausulas.push("que no son PQRSD");
+  if (sp.vencimiento === "vencidas") clausulas.push("con el término de ley vencido");
+  if (sp.vencimiento === "por_vencer") clausulas.push("que vencen en 3 días hábiles o menos");
   const detalleFiltro = clausulas.join(" ");
+
+  // Abierta desde un indicador del Panel de control: solo la lista, sin el tablero de la bandeja.
+  const modoLista = sp.panel === "1";
+  const tituloLista =
+    sp.pendiente === "responder"
+      ? "Por responder"
+      : sp.vencimiento === "vencidas"
+        ? sp.asignadas === "mi" ? "Vencidas" : "Vencidas en la entidad"
+        : sp.vencimiento === "por_vencer"
+          ? sp.asignadas === "mi" ? "Por vencer (3 días)" : "Por vencer en la entidad"
+          : sp.asignadas === "mi"
+            ? "Asignados"
+            : sp.despacho === "sin_despachar"
+              ? "Oficios sin despachar"
+              : sp.estado
+                ? ETIQUETA_ESTADO[sp.estado] ?? sp.estado
+                : sp.pqrsd === "si"
+                  ? "PQRSD"
+                  : sp.tipo === "RECIBIDA"
+                    ? "Recibidas"
+                    : sp.tipo === "ENVIADA"
+                      ? "Enviadas"
+                      : "Todos los radicados";
 
   const hrefPagina = (p: number) => {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) if ((CAMPOS_FILTRO as readonly string[]).includes(k) && v) params.set(k, String(v));
     if (sp.vista) params.set("vista", sp.vista);
+    if (modoLista) params.set("panel", "1");
     if (p > 1) params.set("page", String(p));
     const s = params.toString();
     return s ? `/correspondencia?${s}` : "/correspondencia";
@@ -129,6 +157,20 @@ export default async function CorrespondenciaBandejaPage({
       {sp.ok && <div className="print:hidden rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}
       {sp.error && <div className="print:hidden rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</div>}
 
+      {modoLista && (
+        <div className="print:hidden">
+          <CabeceraLista
+            titulo={tituloLista}
+            total={total}
+            detalle={detalleFiltro ? `Comunicaciones ${detalleFiltro}.` : undefined}
+            verTodoHref="/correspondencia"
+            verTodoTexto="Abrir la bandeja completa"
+          />
+        </div>
+      )}
+
+      {!modoLista && (
+      <>
       <div className="print:hidden">
         <CabeceraTablero icon={Inbox} titulo="Bandeja de radicados" contador={total} descripcion="Comunicaciones recibidas y enviadas (los memorandos van en su propio módulo); el semáforo de «Vence» sigue el término de ley de la PQRSD." />
       </div>
@@ -228,12 +270,15 @@ export default async function CorrespondenciaBandejaPage({
         </details>
       )}
 
+      </>
+      )}
+
       <div className="hidden print:block">
-        <h1 className="text-lg font-semibold text-stone-900">Correspondencia — bandeja</h1>
+        <h1 className="text-lg font-semibold text-stone-900">{modoLista ? tituloLista : "Correspondencia — bandeja"}</h1>
         <p className="text-xs text-stone-500">Impreso el {formatearFechaHora(new Date())}</p>
       </div>
 
-      {firmables.length > 0 && (
+      {!modoLista && firmables.length > 0 && (
         <details className="print:hidden rounded-2xl border border-stone-200 bg-white shadow-soft">
           <summary className="flex cursor-pointer items-center gap-1.5 px-4 py-3 text-sm font-medium text-stone-700">
             <FileEdit className="h-4 w-4 text-stone-400" aria-hidden />
@@ -261,6 +306,8 @@ export default async function CorrespondenciaBandejaPage({
         </details>
       )}
 
+      {!modoLista && (
+      <>
       <div className="print:hidden flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 text-xs text-stone-500">
         <span className="font-medium text-stone-600">Columna «Vence» — término de ley de la PQRSD</span>
         <Semaforo color="bg-emerald-500">A tiempo</Semaforo>
@@ -283,8 +330,10 @@ export default async function CorrespondenciaBandejaPage({
           ]}
         />
       </div>
+      </>
+      )}
 
-      <details open={hayFiltros} className="print:hidden group rounded-2xl border border-stone-200 bg-white shadow-soft">
+      <details open={hayFiltros && !modoLista} className="print:hidden group rounded-2xl border border-stone-200 bg-white shadow-soft">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-stone-700">
           <span className="flex items-center gap-1.5">
             <Search className="h-4 w-4 text-stone-400" aria-hidden />
@@ -296,6 +345,7 @@ export default async function CorrespondenciaBandejaPage({
         <form method="get" className="flex flex-wrap items-end gap-2 border-t border-stone-100 p-3">
           {sp.asignadas && <input type="hidden" name="asignadas" value={sp.asignadas} />}
           {sp.pendiente && <input type="hidden" name="pendiente" value={sp.pendiente} />}
+          {modoLista && <input type="hidden" name="panel" value="1" />}
           <label className="min-w-[220px] flex-1">
             <span className="mb-1 block text-xs font-medium text-stone-600">Buscar</span>
             <span className="flex items-center gap-2 rounded-md border border-stone-200 px-3 py-2 focus-within:border-vivo-500 focus-within:ring-1 focus-within:ring-vivo-500">
@@ -382,12 +432,14 @@ export default async function CorrespondenciaBandejaPage({
         </form>
       </details>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ResumenResultados total={total} detalle={detalleFiltro} />
-        <div className="flex flex-wrap gap-2 print:hidden">
-          <BotonImprimir variante="secundario" />
+      {!modoLista && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ResumenResultados total={total} detalle={detalleFiltro} />
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <BotonImprimir variante="secundario" />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-soft print:overflow-visible print:rounded-none print:border-none">
         <div className="overflow-x-auto">

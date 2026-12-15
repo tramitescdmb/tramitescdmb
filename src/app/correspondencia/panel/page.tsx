@@ -12,6 +12,7 @@ import { obtenerPanelMiTrabajo, ETIQUETA_ESTADO_PANEL } from "@/lib/corresponden
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { estadoVencimiento } from "@/lib/pqrsd";
 import { formatearFecha } from "@/lib/fecha";
+import { enlacePanel } from "@/lib/sgdea-panel-enlaces";
 import { FilaTablero, ListaTablero, EnlaceTablero, Indicador, TarjetaTablero, VacioTablero } from "@/components/tablero";
 
 const COLOR_ESTADO: Record<string, string> = {
@@ -39,12 +40,12 @@ export default async function PanelMiTrabajoPage() {
   return (
     <div className="space-y-3">
       <RejillaIndicadores>
-        <Indicador icon={ListChecks} valor={p.mis.total} etiqueta="Asignados" tono="cdmb" href="/correspondencia?asignadas=mi" />
-        <Indicador icon={PenLine} valor={p.mis.porResponder} etiqueta="Por responder" tono="cielo" href="/correspondencia?asignadas=mi&pendiente=responder" />
-        <Indicador icon={Clock} valor={p.mis.porVencer} etiqueta="Por vencer (3 días)" tono="ambar" href="/correspondencia?asignadas=mi&vencimiento=por_vencer" />
-        <Indicador icon={AlertTriangle} valor={p.mis.vencidas} etiqueta="Vencidas" tono="rojo" alerta={p.mis.vencidas > 0} href="/correspondencia?asignadas=mi&vencimiento=vencidas" />
-        <Indicador icon={Archive} valor={p.global.porVencer} etiqueta="Por vencer en la entidad" tono="neutro" href="/correspondencia?vencimiento=por_vencer" />
-        <Indicador icon={AlertTriangle} valor={p.global.vencidas} etiqueta="Vencidas en la entidad" tono="violeta" href="/correspondencia?vencimiento=vencidas" />
+        <Indicador icon={ListChecks} valor={p.mis.total} etiqueta="Asignados" tono="cdmb" href={enlacePanel("/correspondencia", { asignadas: "mi" })} />
+        <Indicador icon={PenLine} valor={p.mis.porResponder} etiqueta="Por responder" tono="cielo" href={enlacePanel("/correspondencia", { asignadas: "mi", pendiente: "responder" })} />
+        <Indicador icon={Clock} valor={p.mis.porVencer} etiqueta="Por vencer (3 días)" tono="ambar" href={enlacePanel("/correspondencia", { asignadas: "mi", vencimiento: "por_vencer" })} />
+        <Indicador icon={AlertTriangle} valor={p.mis.vencidas} etiqueta="Vencidas" tono="rojo" alerta={p.mis.vencidas > 0} href={enlacePanel("/correspondencia", { asignadas: "mi", vencimiento: "vencidas" })} />
+        <Indicador icon={Archive} valor={p.global.porVencer} etiqueta="Por vencer en la entidad" tono="neutro" href={enlacePanel("/correspondencia", { vencimiento: "por_vencer" })} />
+        <Indicador icon={AlertTriangle} valor={p.global.vencidas} etiqueta="Vencidas en la entidad" tono="violeta" href={enlacePanel("/correspondencia", { vencimiento: "vencidas" })} />
       </RejillaIndicadores>
 
       <RejillaTarjetas>
@@ -59,7 +60,7 @@ export default async function PanelMiTrabajoPage() {
             etiqueta: ETIQUETA_ESTADO_PANEL[e.clave as keyof typeof ETIQUETA_ESTADO_PANEL] ?? e.clave,
             valor: e.valor,
             color: COLOR_ESTADO[e.clave] ?? "#76847a",
-            href: `/correspondencia?tipo=EXTERNA&estado=${e.clave}`,
+            href: enlacePanel("/correspondencia", { tipo: "EXTERNA", estado: e.clave }),
           }))}
         />
       </TarjetaTablero>
@@ -76,7 +77,7 @@ export default async function PanelMiTrabajoPage() {
         tono="cielo"
         titulo="Radicados asignados"
         contador={p.mis.lista.length}
-        accion={<EnlaceTablero href="/correspondencia">Bandeja de radicados</EnlaceTablero>}
+        accion={<EnlaceTablero href={enlacePanel("/correspondencia", { asignadas: "mi" })}>Ver todos</EnlaceTablero>}
         sinRelleno
       >
         {p.mis.lista.length > 0 ? (
@@ -118,7 +119,7 @@ export default async function PanelMiTrabajoPage() {
           </span>
           {p.puedeDistribuir && (
             <Link
-              href="/correspondencia?tipo=RECIBIDA&estado=EN_REPARTO"
+              href={enlacePanel("/correspondencia", { tipo: "RECIBIDA", estado: "EN_REPARTO" })}
               className="ml-2 font-medium underline hover:no-underline"
             >
               Ir a repartir
@@ -136,7 +137,7 @@ export default async function PanelMiTrabajoPage() {
               : `${p.oficiosSinDespachar} oficios de salida están radicados y firmados pero sin despachar al destinatario.`}
           </span>
           <Link
-            href="/correspondencia?tipo=ENVIADA&despacho=sin_despachar"
+            href={enlacePanel("/correspondencia", { tipo: "ENVIADA", despacho: "sin_despachar" })}
             className="ml-2 font-medium underline hover:no-underline"
           >
             Ver cuáles
