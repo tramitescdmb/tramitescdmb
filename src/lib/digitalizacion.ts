@@ -203,15 +203,6 @@ export async function revisarCarpeta(ruta: string): Promise<EstadoCarpeta> {
   return { existe: true, lectura, escritura, archivos };
 }
 
-export function validarCarpeta(entrada: { nombre: string; ruta: string; responsableId: string }) {
-  const nombre = entrada.nombre.trim();
-  const ruta = entrada.ruta.trim().replace(/\/+$/, "");
-  if (!nombre) throw new Error("Escriba un nombre para la carpeta (por ejemplo, «Escáner ventanilla»).");
-  if (!ruta.startsWith("/") || ruta.includes("..") || ruta.length < 2) throw new Error("La ruta debe ser absoluta en el servidor (por ejemplo, /mnt/nas/escaner/ventanilla).");
-  if (!entrada.responsableId) throw new Error("Elija el responsable a cuyo nombre quedan los documentos.");
-  return { nombre, ruta, responsableId: entrada.responsableId };
-}
-
 type DestinoResuelto =
   | { tipo: "RADICADO"; id: string; numero: string }
   | { tipo: "EXPEDIENTE"; id: string; numero: string }

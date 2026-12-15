@@ -47,3 +47,16 @@ apt-get install -y tesseract-ocr tesseract-ocr-spa poppler-utils zbar-tools
 ```
 
 `zbar-tools` lee los códigos de barras y QR de lo que llega de los escáneres de red (ver `docs/DIGITALIZACION.md`).
+
+# Escáneres de red (Administración › Escáneres)
+
+El servicio crea, a partir de lo que el administrador registra en pantalla, la carpeta de cada escáner en el NAS,
+su usuario de red y el recurso SMB. Se instala una vez (como root). Ver `docs/DIGITALIZACION.md`.
+
+```bash
+apt-get install -y samba
+```
+
+```bash
+cp /opt/tramites/app/deploy/systemd/tramites-escaneres.* /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now tramites-escaneres.timer
+```
