@@ -147,7 +147,7 @@ export default async function CorrespondenciaAyudaPage() {
           <tr>
             <td className="px-2.5 py-1.5"><strong>Menú del SGDEA</strong></td>
             <td className="px-2.5 py-1.5">
-              El menú lateral se divide en tres bloques. <em>Trabajo diario</em>: Panel de control, Ventanilla única (radicación
+              El menú lateral se divide en tres bloques. <em>Operación</em>: Panel de control, Ventanilla única (radicación
               de entrada, de salida y por correo, PQRSD, reparto y despacho), Correspondencia (bandeja de radicados y tareas de
               flujo) y Firma electrónica. <em>Archivo</em>: Archivo de gestión (expedientes), Archivo central (transferencias,
               disposición final y actas de eliminación), Archivo histórico y Archivo físico. <em>Configuración</em>, plegado
