@@ -6,6 +6,193 @@
   color-scheme: light;
 }
 
+/* Colores de marca, neutros y acento como variables (tripletas RGB para la opacidad de Tailwind).
+   El SIC usa los de :root; el SGDEA, como producto aparte, usa su propia paleta (src/lib/tema-sgdea.ts). */
+:root {
+  --marca-50: 238 248 244;
+  --marca-100: 220 238 230;
+  --marca-200: 182 223 205;
+  --marca-300: 130 201 171;
+  --marca-400: 64 171 133;
+  --marca-500: 19 154 114;
+  --marca-600: 3 143 103;
+  --marca-700: 2 107 77;
+  --marca-800: 3 86 64;
+  --marca-900: 4 71 53;
+  --marca-950: 2 42 31;
+  --neutro-50: 246 248 247;
+  --neutro-100: 238 241 239;
+  --neutro-200: 225 229 223;
+  --neutro-300: 199 206 197;
+  --neutro-400: 154 165 157;
+  --neutro-500: 118 132 122;
+  --neutro-600: 91 107 96;
+  --neutro-700: 67 80 71;
+  --neutro-800: 45 58 49;
+  --neutro-900: 27 42 32;
+  --neutro-950: 17 26 20;
+  --acento-50: 255 244 235;
+  --acento-100: 255 229 207;
+  --acento-200: 255 201 156;
+  --acento-300: 255 168 99;
+  --acento-400: 255 148 64;
+  --acento-500: 255 134 35;
+  --acento-600: 204 107 28;
+  --acento-700: 163 86 22;
+  --acento-800: 122 64 17;
+  --acento-900: 82 43 11;
+  --acento-950: 58 30 8;
+  --vivo-100: 217 247 225;
+  --vivo-500: 1 189 50;
+  --vivo-600: 1 154 41;
+  --brillo-100: 238 247 214;
+  --brillo-500: 133 200 0;
+  --brillo-600: 110 165 0;
+  --fondo-pagina: 245 247 246;
+  --texto-base: 27 42 32;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="tinta"] {
+  --marca-50: 239 244 251;
+  --marca-100: 220 230 245;
+  --marca-200: 188 207 235;
+  --marca-300: 143 176 220;
+  --marca-400: 95 139 200;
+  --marca-500: 61 109 180;
+  --marca-600: 47 91 159;
+  --marca-700: 39 74 130;
+  --marca-800: 34 62 106;
+  --marca-900: 31 52 86;
+  --marca-950: 20 33 57;
+  --neutro-50: 246 247 249;
+  --neutro-100: 238 240 243;
+  --neutro-200: 226 229 234;
+  --neutro-300: 203 208 216;
+  --neutro-400: 154 162 176;
+  --neutro-500: 111 120 137;
+  --neutro-600: 85 94 110;
+  --neutro-700: 66 74 88;
+  --neutro-800: 44 51 64;
+  --neutro-900: 27 32 43;
+  --neutro-950: 16 20 28;
+  --acento-50: 253 247 236;
+  --acento-100: 250 235 207;
+  --acento-200: 243 212 156;
+  --acento-300: 234 184 101;
+  --acento-400: 224 159 62;
+  --acento-500: 208 138 38;
+  --acento-600: 176 113 28;
+  --acento-700: 140 88 24;
+  --acento-800: 107 68 22;
+  --acento-900: 74 47 16;
+  --acento-950: 46 29 10;
+  --vivo-100: 220 230 245;
+  --vivo-500: 61 109 180;
+  --vivo-600: 47 91 159;
+  --brillo-100: 220 230 245;
+  --brillo-500: 143 176 220;
+  --brillo-600: 95 139 200;
+  --fondo-pagina: 244 246 249;
+  --texto-base: 27 32 43;
+  --menu-fondo: 26 33 51;
+  --menu-oscuro: 19 25 39;
+  --menu-claro: 38 48 73;
+  --menu-acento: 143 176 220;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="petroleo"] {
+  --marca-50: 237 246 248;
+  --marca-100: 211 234 238;
+  --marca-200: 169 212 220;
+  --marca-300: 116 182 195;
+  --marca-400: 67 150 167;
+  --marca-500: 43 123 140;
+  --marca-600: 34 102 118;
+  --marca-700: 31 84 97;
+  --marca-800: 30 69 80;
+  --marca-900: 28 58 67;
+  --marca-950: 15 36 42;
+  --neutro-50: 247 247 248;
+  --neutro-100: 239 239 241;
+  --neutro-200: 227 228 231;
+  --neutro-300: 205 207 212;
+  --neutro-400: 158 162 170;
+  --neutro-500: 115 119 128;
+  --neutro-600: 89 93 102;
+  --neutro-700: 70 73 79;
+  --neutro-800: 47 49 53;
+  --neutro-900: 29 30 33;
+  --neutro-950: 18 19 21;
+  --acento-50: 253 243 239;
+  --acento-100: 250 226 216;
+  --acento-200: 243 195 176;
+  --acento-300: 233 160 131;
+  --acento-400: 222 127 91;
+  --acento-500: 207 106 69;
+  --acento-600: 176 85 54;
+  --acento-700: 140 67 44;
+  --acento-800: 106 52 36;
+  --acento-900: 73 36 26;
+  --acento-950: 45 22 16;
+  --vivo-100: 211 234 238;
+  --vivo-500: 43 123 140;
+  --vivo-600: 34 102 118;
+  --brillo-100: 211 234 238;
+  --brillo-500: 116 182 195;
+  --brillo-600: 67 150 167;
+  --fondo-pagina: 245 246 247;
+  --texto-base: 29 30 33;
+  --menu-fondo: 29 42 47;
+  --menu-oscuro: 21 31 35;
+  --menu-claro: 42 58 64;
+  --menu-acento: 116 198 207;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="cobre"] {
+  --marca-50: 251 244 240;
+  --marca-100: 245 229 220;
+  --marca-200: 235 200 182;
+  --marca-300: 221 164 138;
+  --marca-400: 204 128 98;
+  --marca-500: 185 103 70;
+  --marca-600: 159 83 55;
+  --marca-700: 130 67 46;
+  --marca-800: 103 55 41;
+  --marca-900: 76 42 32;
+  --marca-950: 46 25 18;
+  --neutro-50: 248 247 244;
+  --neutro-100: 241 239 235;
+  --neutro-200: 230 226 219;
+  --neutro-300: 210 204 194;
+  --neutro-400: 168 160 148;
+  --neutro-500: 125 118 107;
+  --neutro-600: 98 92 83;
+  --neutro-700: 76 71 65;
+  --neutro-800: 51 48 44;
+  --neutro-900: 33 31 28;
+  --neutro-950: 21 20 18;
+  --acento-50: 238 245 247;
+  --acento-100: 215 232 238;
+  --acento-200: 175 208 220;
+  --acento-300: 127 178 196;
+  --acento-400: 82 147 170;
+  --acento-500: 58 122 146;
+  --acento-600: 47 100 122;
+  --acento-700: 40 79 97;
+  --acento-800: 34 63 77;
+  --acento-900: 27 47 57;
+  --acento-950: 16 29 36;
+  --vivo-100: 245 229 220;
+  --vivo-500: 185 103 70;
+  --vivo-600: 159 83 55;
+  --brillo-100: 245 229 220;
+  --brillo-500: 221 164 138;
+  --brillo-600: 204 128 98;
+  --fondo-pagina: 247 245 241;
+  --texto-base: 33 31 28;
+  --menu-fondo: 38 34 31;
+  --menu-oscuro: 28 25 23;
+  --menu-claro: 54 48 43;
+  --menu-acento: 226 169 139;
+}
+
 /* Colores del menú lateral (src/lib/tema-menu.ts). Tripletas RGB para que Tailwind admita opacidad.
    fondo: barra; oscuro: encabezado y pie; claro: final del degradado; acento: opción activa. */
 :root,
@@ -47,41 +234,41 @@
 }
 
 body {
-  background-color: #f5f7f6;
-  color: #1b2a20;
+  background-color: rgb(var(--fondo-pagina));
+  color: rgb(var(--texto-base));
   font-feature-settings: "cv03", "cv04", "cv11";
 }
 
 ::selection {
-  background-color: #dceee6;
-  color: #026b4d;
+  background-color: rgb(var(--marca-100));
+  color: rgb(var(--marca-700));
 }
 
 @layer base {
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
   select,
   textarea {
-    border-color: #c7cec5;
+    border-color: rgb(var(--neutro-300));
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
   select:focus,
   textarea:focus {
-    border-color: #01bd32;
+    border-color: rgb(var(--vivo-500));
     outline: none;
-    box-shadow: 0 0 0 1px #01bd32;
+    box-shadow: 0 0 0 1px rgb(var(--vivo-500));
   }
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: #038f67;
+    accent-color: rgb(var(--marca-600));
   }
 }
 
 .tabla-listado > thead {
   background-color: #ffffff;
-  color: #435047;
-  border-bottom: 1px solid #c7cec5;
+  color: rgb(var(--neutro-700));
+  border-bottom: 1px solid rgb(var(--neutro-300));
 }
 
 .tabla-listado > thead th {
@@ -89,11 +276,11 @@ body {
 }
 
 .tabla-listado > tbody > tr:nth-child(even) {
-  background-color: #f1f4f2;
+  background-color: rgb(var(--neutro-50));
 }
 
 .tabla-listado > tbody > tr:hover {
-  background-color: #e3f1ea;
+  background-color: rgb(var(--marca-50));
 }
 
 .leaflet-interactive:focus {
@@ -184,4 +371,38 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
+}
+
+/* Tipografía del SGDEA (IBM Plex Sans), distinta de la del SIC (Inter). */
+:root[data-producto="sgdea"] {
+  --font-sans: var(--font-sgdea);
+}
+
+/* Indicadores del tablero en el SGDEA: tarjeta clara con franja e icono del color del indicador,
+   en lugar de los mosaicos de color lleno del SIC (más descanso visual en jornadas largas). */
+:root[data-producto="sgdea"] .mosaico {
+  --tono: var(--neutro-500);
+  background-color: #ffffff;
+  color: rgb(var(--neutro-900));
+  border: 1px solid rgb(var(--neutro-200));
+  box-shadow: inset 3px 0 0 rgb(var(--tono));
+}
+:root[data-producto="sgdea"] .mosaico > svg {
+  color: rgb(var(--tono));
+  opacity: 1;
+}
+:root[data-producto="sgdea"] .mosaico:hover {
+  filter: none;
+  border-color: rgb(var(--neutro-300));
+}
+:root[data-producto="sgdea"] .mosaico-cdmb { --tono: var(--marca-600); }
+:root[data-producto="sgdea"] .mosaico-acento { --tono: var(--acento-600); }
+:root[data-producto="sgdea"] .mosaico-cielo { --tono: 2 132 199; }
+:root[data-producto="sgdea"] .mosaico-ambar { --tono: 217 119 6; }
+:root[data-producto="sgdea"] .mosaico-verde { --tono: 5 150 105; }
+:root[data-producto="sgdea"] .mosaico-violeta { --tono: 124 58 237; }
+:root[data-producto="sgdea"] .mosaico-rojo {
+  --tono: 220 38 38;
+  background-color: #fef5f5;
+  border-color: #f6d5d5;
 }

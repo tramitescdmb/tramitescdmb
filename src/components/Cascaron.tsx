@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ProveedorMenuModulo } from "@/components/MenuModulo";
 import { esSitioPublicoNV } from "@/lib/negocios-verdes";
+import { productoDeRuta } from "@/lib/tema-sgdea";
 
 function esRutaPublica(pathname: string) {
   return (
@@ -30,6 +31,12 @@ export function Cascaron({
   children: ReactNode;
 }) {
   const pathname = usePathname() ?? "";
+  const producto = productoDeRuta(pathname);
+
+  // El layout raíz no se vuelve a pintar al navegar: el producto (SIC o SGDEA) se actualiza aquí, antes de pintar.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.producto = producto;
+  }, [producto]);
 
   // Negocios Verdes conserva el aspecto de su plataforma anterior: el sitio público trae su propio
   // encabezado y pie, y el panel interno su propio menú lateral (con enlace de regreso al SIC).

@@ -5,7 +5,8 @@ import { NavBar, BarraSuperiorSesion } from "@/components/NavBar";
 import { FranjaGovCo } from "@/components/FranjaGovCo";
 import { Footer } from "@/components/Footer";
 import { PublicShellHeader } from "@/components/PublicShellHeader";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { productoDeRuta, paletaSgdea } from "@/lib/tema-sgdea";
 import { COOKIE_TEMA_MENU, temaMenuValido } from "@/lib/tema-menu";
 import { atributosPagina, COOKIE_PREFERENCIAS, filtroPagina, leerCookiePreferencias, normalizarPreferencias } from "@/lib/preferencias-ui";
 import { Accesibilidad, FiltrosDaltonismo } from "@/components/accesibilidad/Accesibilidad";
@@ -20,6 +21,17 @@ const inter = localFont({
   ],
   variable: "--font-sans",
   display: "swap",
+});
+
+// Tipografía propia del SGDEA (IBM Plex Sans, licencia OFL: fonts/IBMPlexSans-OFL.txt): lo distingue del SIC.
+const plexSans = localFont({
+  src: [
+    { path: "./fonts/plexsans-latin.woff2", weight: "100 700", style: "normal" },
+    { path: "./fonts/plexsans-italic-latin.woff2", weight: "100 700", style: "italic" },
+  ],
+  variable: "--font-sgdea",
+  display: "swap",
+  preload: false,
 });
 
 // Tipografía de Negocios Verdes (Work Sans, licencia OFL: fonts/WorkSans-OFL.txt). Solo la usan sus páginas.
@@ -60,10 +72,14 @@ export default async function RootLayout({
   // Color del menú lateral (perfil o cookie); el predeterminado es el verde institucional.
   const temaMenu = prefs.temaMenu ?? temaMenuValido(galletas.get(COOKIE_TEMA_MENU)?.value);
   const filtro = filtroPagina(prefs);
+  // El SGDEA se presenta como producto aparte (paleta y tipografía propias); Cascaron lo actualiza al navegar.
+  const producto = productoDeRuta((await headers()).get("x-pathname") ?? "");
   return (
     <html
       lang="es"
-      className={`${inter.variable} ${workSans.variable}`}
+      className={`${inter.variable} ${workSans.variable} ${plexSans.variable}`}
+      data-producto={producto}
+      data-paleta-sgdea={paletaSgdea()}
       data-tema-menu={temaMenu}
       suppressHydrationWarning
       data-menu-contraido={prefs.menuContraido === null ? undefined : prefs.menuContraido ? "1" : "0"}

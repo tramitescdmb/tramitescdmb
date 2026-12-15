@@ -39,7 +39,7 @@ const COLOR_ESTADO: Record<string, string> = {
   ASIGNADA: "#0f8f8a",
   EN_TRAMITE: "#d16f00",
   INFORMACION_ADICIONAL_REQUERIDA: "#c2410c",
-  RESPONDIDA: "#038f67",
+  RESPONDIDA: "rgb(var(--marca-600))",
   ARCHIVADA: "#76847a",
 };
 const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Recibida", ENVIADA: "Enviada", INTERNA: "Memorando", EXTERNA: "Recibida o enviada" };

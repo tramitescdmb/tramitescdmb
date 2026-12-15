@@ -1,7 +1,7 @@
 import type { TipoComunicacion } from "@/generated/prisma/client";
 
 const COLOR_TIPO: Record<TipoComunicacion, string> = {
-  RECIBIDA: "#038f67",
+  RECIBIDA: "rgb(var(--marca-600))",
   ENVIADA: "#2563eb",
   INTERNA: "#d97706",
 };

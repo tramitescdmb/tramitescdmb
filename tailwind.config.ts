@@ -1,19 +1,11 @@
 import type { Config } from "tailwindcss";
 import defaultTheme from "tailwindcss/defaultTheme";
 
-const neutros = {
-  50: "#f6f8f7",
-  100: "#eef1ef",
-  200: "#e1e5df",
-  300: "#c7cec5",
-  400: "#9aa59d",
-  500: "#76847a",
-  600: "#5b6b60",
-  700: "#435047",
-  800: "#2d3a31",
-  900: "#1b2a20",
-  950: "#111a14",
-};
+/** Escala de colores leída de variables CSS (globals.css), para que cada producto (SIC, SGDEA) tenga su paleta. */
+const escala = (variable: string, pasos: number[]) =>
+  Object.fromEntries(pasos.map((p) => [p, `rgb(var(--${variable}-${p}) / <alpha-value>)`]));
+const PASOS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const neutros = escala("neutro", PASOS);
 
 export default {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
@@ -36,41 +28,10 @@ export default {
       colors: {
         stone: neutros,
         graphite: neutros,
-        cdmb: {
-          50: "#eef8f4",
-          100: "#dceee6",
-          200: "#b6dfcd",
-          300: "#82c9ab",
-          400: "#40ab85",
-          500: "#139a72",
-          600: "#038f67",
-          700: "#026b4d",
-          800: "#035640",
-          900: "#044735",
-          950: "#022a1f",
-        },
-        acento: {
-          50: "#fff4eb",
-          100: "#ffe5cf",
-          200: "#ffc99c",
-          300: "#ffa863",
-          400: "#ff9440",
-          500: "#ff8623",
-          600: "#cc6b1c",
-          700: "#a35616",
-          800: "#7a4011",
-          900: "#522b0b",
-        },
-        vivo: {
-          100: "#d9f7e1",
-          500: "#01bd32",
-          600: "#019a29",
-        },
-        menu: {
-          100: "#eef7d6",
-          500: "#85c800",
-          600: "#6ea500",
-        },
+        cdmb: escala("marca", PASOS),
+        acento: escala("acento", PASOS),
+        vivo: escala("vivo", [100, 500, 600]),
+        menu: escala("brillo", [100, 500, 600]),
         // Menú lateral: cambia con el color que escoja cada persona (globals.css, src/lib/tema-menu.ts).
         lateral: {
           DEFAULT: "rgb(var(--menu-fondo) / <alpha-value>)",
