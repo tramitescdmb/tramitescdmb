@@ -23,7 +23,8 @@ server {
 
 # --- https con el nombre oficial -----------------------------------------------------------------------------
 server {
-    listen 443 ssl http2;
+    listen 443 ssl;
+    http2 on;
     server_name sic.cdmb.gov.co;
     ssl_certificate /etc/nginx/ssl/sic.crt;
     ssl_certificate_key /etc/nginx/ssl/sic.key;
@@ -46,9 +47,10 @@ server {
     location / { include /etc/nginx/snippets/tramites-proxy.conf; }
 }
 
-# --- https por IP u otro nombre (incluye los QR y enlaces de PDF firmados antes del dominio) ------------------
+# --- https por IP u otro nombre (red interna y QR/enlaces de PDF firmados antes del dominio) ------------------
 server {
-    listen 443 ssl http2 default_server;
+    listen 443 ssl default_server;
+    http2 on;
     server_name _;
     ssl_certificate /etc/nginx/ssl/tramites.crt;
     ssl_certificate_key /etc/nginx/ssl/tramites.key;
@@ -62,7 +64,8 @@ server {
     # Las API siguen respondiendo por la IP: vigilante de disponibilidad (https://127.0.0.1/api/salud),
     # escáneres y procesos internos.
     location ^~ /api/ { include /etc/nginx/snippets/tramites-proxy.conf; }
-    # Las páginas (inicio de sesión, /validar-firma?csv=… de los PDF antiguos, etc.) pasan al nombre oficial
-    # con la misma ruta y parámetros. La validación usa solo el código CSV, no el nombre del servidor.
+    # Las páginas (IP pública o interna, incluido /validar-firma?csv=… de los PDF antiguos) pasan al dominio con
+    # la misma ruta y parámetros. Un certificado público no cubre la IP interna; el DNS interno (192.168.7.100)
+    # resuelve sic.cdmb.gov.co a 192.168.7.61, de modo que dentro de la red el dominio también funciona.
     location / { return 301 https://sic.cdmb.gov.co$request_uri; }
 }
