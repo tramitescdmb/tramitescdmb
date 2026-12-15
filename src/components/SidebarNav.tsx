@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconChevronDown, IconSettings } from "@tabler/icons-react";
+import { IconArrowLeft, IconChevronDown, IconSettings } from "@tabler/icons-react";
 import { useMenuModulo } from "@/components/MenuModulo";
 import { SubmenuModulo } from "@/components/SubmenuModulo";
 import { EVENTO_AVISOS, ultimosAvisos } from "@/components/CampanaAvisos";
@@ -109,6 +109,11 @@ export function SidebarNav({
     return () => window.removeEventListener(EVENTO_AVISOS, recibir);
   }, []);
   const activo = (item: Item) => itemActivo(item, pathname ?? "/");
+
+  // El SGDEA se abre como un sistema aparte: su menú ocupa todo el lateral, con un enlace para volver al SIC.
+  if (mostrarCorrespondencia && esRutaSgdea(pathname ?? "")) {
+    return <NavSistemaSgdea colapsado={colapsado} menu={menu} pendiente={pendientes[MODULO_DE_ITEM[ITEM_CORRESPONDENCIA.href]!]} />;
+  }
 
   const principal = [
     ITEM_DASHBOARD,
@@ -312,5 +317,30 @@ function EnlaceNav({
         </span>
       )}
     </Link>
+  );
+}
+
+export function esRutaSgdea(pathname: string) {
+  return pathname === "/correspondencia" || pathname.startsWith("/correspondencia/");
+}
+
+const ITEM_VOLVER_SIC: Item = { href: "/", label: "Volver al SIC", icon: IconArrowLeft };
+
+function NavSistemaSgdea({
+  colapsado,
+  menu,
+  pendiente,
+}: {
+  colapsado: boolean;
+  menu: ReturnType<typeof useMenuModulo>["menu"];
+  pendiente?: { total: number; detalle: string };
+}) {
+  return (
+    <nav className="scroll-menu relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación del SGDEA">
+      <EnlaceNav item={ITEM_VOLVER_SIC} activo={false} colapsado={colapsado} />
+      <hr className="mx-3 border-white/10" aria-hidden />
+      <EnlaceNav item={ITEM_CORRESPONDENCIA} activo colapsado={colapsado} pendiente={pendiente} />
+      {!colapsado && menu && <SubmenuModulo menu={menu} completo />}
+    </nav>
   );
 }

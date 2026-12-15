@@ -38,7 +38,7 @@ function Bloqueado({ label, motivo, sangria }: { label: string; motivo: string; 
   );
 }
 
-function Subgrupo({ grupo, activo, itemActivo }: { grupo: GrupoMenu; activo: boolean; itemActivo: (it: ItemMenu) => boolean }) {
+function Subgrupo({ grupo, activo, itemActivo, sangrias }: { grupo: GrupoMenu; activo: boolean; itemActivo: (it: ItemMenu) => boolean; sangrias: Sangrias }) {
   const [abierto, setAbierto] = useState(activo);
   const pathname = usePathname();
   useEffect(() => {
@@ -49,7 +49,7 @@ function Subgrupo({ grupo, activo, itemActivo }: { grupo: GrupoMenu; activo: boo
 
   return (
     <li>
-      <button type="button" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)} className={`${claseFila(false)} pl-7 ${activo ? "!text-white" : ""}`}>
+      <button type="button" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)} className={`${claseFila(false)} ${sangrias.grupo} ${activo ? "!text-white" : ""}`}>
         <Icon className="h-4 w-4 flex-none" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-left">{grupo.label}</span>
         {grupo.insignia && <Contador insignia={grupo.insignia} />}
@@ -62,14 +62,14 @@ function Subgrupo({ grupo, activo, itemActivo }: { grupo: GrupoMenu; activo: boo
             if (motivo) {
               return (
                 <li key={it.href}>
-                  <Bloqueado label={it.label} motivo={motivo} sangria="pl-[3.25rem]" />
+                  <Bloqueado label={it.label} motivo={motivo} sangria={sangrias.item} />
                 </li>
               );
             }
             const act = itemActivo(it);
             return (
               <li key={it.href}>
-                <Link prefetch={false} href={it.href} aria-current={act ? "page" : undefined} className={`${claseFila(act)} pl-[3.25rem]`}>
+                <Link prefetch={false} href={it.href} aria-current={act ? "page" : undefined} className={`${claseFila(act)} ${sangrias.item}`}>
                   <span className="min-w-0 flex-1 truncate">{it.label}</span>
                   {it.insignia && <Contador insignia={it.insignia} />}
                   {it.externo && <IconExternalLink className="h-3.5 w-3.5 flex-none opacity-60" stroke={1.75} aria-hidden />}
@@ -83,19 +83,28 @@ function Subgrupo({ grupo, activo, itemActivo }: { grupo: GrupoMenu; activo: boo
   );
 }
 
-export function SubmenuModulo({ menu }: { menu: MenuPublicado }) {
+type Sangrias = { grupo: string; item: string };
+const SANGRIAS_SUBMENU: Sangrias = { grupo: "pl-7", item: "pl-[3.25rem]" };
+const SANGRIAS_COMPLETO: Sangrias = { grupo: "pl-3", item: "pl-10" };
+
+/**
+ * Menú publicado por el módulo. `completo`: el módulo ocupa todo el menú lateral (sistema aparte, como el SGDEA),
+ * sin el recuadro de submenú y con menos sangría.
+ */
+export function SubmenuModulo({ menu, completo = false }: { menu: MenuPublicado; completo?: boolean }) {
   const pathname = usePathname() ?? "";
   const { itemActivo, grupoActivo } = actividadMenu(pathname, menu.esItemActivo);
   const ordenados = [...menu.grupos.filter((g) => g.lado !== "derecha"), ...menu.grupos.filter((g) => g.lado === "derecha")];
+  const sangrias = completo ? SANGRIAS_COMPLETO : SANGRIAS_SUBMENU;
 
   return (
-    <ul className="mx-2 mt-0.5 rounded-md bg-black/15 py-1">
+    <ul className={completo ? "mx-2 space-y-0.5" : "mx-2 mt-0.5 rounded-md bg-black/15 py-1"}>
       {ordenados.map((g) => {
-        if (g.items) return <Subgrupo key={g.label} grupo={g} activo={grupoActivo(g)} itemActivo={itemActivo} />;
+        if (g.items) return <Subgrupo key={g.label} grupo={g} activo={grupoActivo(g)} itemActivo={itemActivo} sangrias={sangrias} />;
         if (g.bloqueadoPara) {
           return (
             <li key={g.label}>
-              <Bloqueado label={g.label} motivo={g.bloqueadoPara} sangria="pl-7" />
+              <Bloqueado label={g.label} motivo={g.bloqueadoPara} sangria={sangrias.grupo} />
             </li>
           );
         }
@@ -103,7 +112,7 @@ export function SubmenuModulo({ menu }: { menu: MenuPublicado }) {
         const act = grupoActivo(g);
         return (
           <li key={g.label}>
-            <Link prefetch={false} href={g.href!} aria-current={act ? "page" : undefined} className={`${claseFila(act)} pl-7`}>
+            <Link prefetch={false} href={g.href!} aria-current={act ? "page" : undefined} className={`${claseFila(act)} ${sangrias.grupo}`}>
               <Icon className="h-4 w-4 flex-none" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{g.label}</span>
               {g.insignia && <Contador insignia={g.insignia} />}

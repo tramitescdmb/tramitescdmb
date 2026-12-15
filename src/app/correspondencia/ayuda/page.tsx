@@ -129,7 +129,9 @@ export default async function CorrespondenciaAyudaPage() {
     <>
       <Seccion n={1} id="organizacion" icono={LayoutDashboard} titulo="Cómo se organiza el módulo">
         <p>
-          El SGDEA se recorre desde tres elementos siempre visibles en la parte superior. Todo lo relacionado
+          El SGDEA funciona como un sistema aparte: al entrar, el menú lateral muestra solo sus opciones y, arriba,
+          el enlace «Volver al SIC» regresa al resto de la plataforma. Cuando el menú lateral está contraído, las mismas
+          opciones aparecen en la barra superior del módulo. Todo lo relacionado
           con el sistema — incluidos usuarios y roles, auditoría de cuentas, seguridad de contraseñas y el
           calendario laboral de la entidad — es alcanzable desde aquí sin salir del módulo (MoReq cap. 6).
         </p>
@@ -143,9 +145,9 @@ export default async function CorrespondenciaAyudaPage() {
             <td className="px-2.5 py-1.5">Todos; la vista «Sistema» solo el administrador de archivo</td>
           </tr>
           <tr>
-            <td className="px-2.5 py-1.5"><strong>Pestañas con submenú</strong></td>
+            <td className="px-2.5 py-1.5"><strong>Menú del SGDEA</strong></td>
             <td className="px-2.5 py-1.5">
-              La barra agrupa las pantallas según el ciclo vital del documento: Ventanilla única (radicación de entrada, de salida y
+              El menú lateral agrupa las pantallas según el ciclo vital del documento: Ventanilla única (radicación de entrada, de salida y
               por correo, PQRSD, reparto y despacho), Correspondencia (bandeja de radicados y tareas de flujo), Firma electrónica,
               Archivo de gestión (expedientes), Archivo central (transferencias, disposición final y actas de eliminación), Archivo
               histórico, Archivo físico, TRD y metadatos (tabla de retención, esquema de metadatos y vocabulario controlado),
