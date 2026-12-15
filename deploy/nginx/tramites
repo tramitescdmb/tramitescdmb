@@ -1,46 +1,68 @@
-# Copia de /etc/nginx/sites-available/tramites de la VM (192.168.7.61), tomada el 17-nov-2026.
-# Habilitado en /etc/nginx/sites-enabled/tramites (el sitio "default" del paquete NO está habilitado).
-# El certificado y la llave viven solo en la VM (/etc/nginx/ssl/); nunca se versionan.
+# /etc/nginx/sites-available/tramites de la VM (192.168.7.61), versión con certificado de Let's Encrypt
+# para sic.cdmb.gov.co (ver docs/CERTIFICADO-SSL.md). Habilitado en /etc/nginx/sites-enabled/tramites
+# (el sitio "default" del paquete NO está habilitado). Usa /etc/nginx/snippets/tramites-proxy.conf.
+#
+# Certificados (nunca se versionan):
+#   /etc/nginx/ssl/sic.crt y sic.key  -> enlaces a /etc/letsencrypt/live/sic.cdmb.gov.co/{fullchain,privkey}.pem
+#                                        (mientras no se emita, apuntan al certificado propio tramites.crt/.key)
+#   /etc/nginx/ssl/tramites.crt/.key  -> certificado propio de la IP; solo atiende accesos por IP u otro nombre.
+
+# --- http (puerto 80) ---------------------------------------------------------------------------------------
 server {
     listen 80 default_server;
     server_name _;
-    # TEMPORAL (24-nov-2026, decisión del usuario) mientras se compra el certificado: el sitio
-    # público de Negocios Verdes (solo datos públicos) también responde por http, para que los QR y
-    # enlaces abran sin el aviso del navegador. El panel, el inicio de sesión y todo el SIC siguen
-    # yendo a https. Al instalar el certificado, borrar estas location y dejar solo el «return 301».
-    location ^~ /negocios-verdes/admin { return 301 https://$host$request_uri; }
-    location ^~ /negocios-verdes            { include /etc/nginx/snippets/tramites-http-nv.conf; }
-    location ^~ /_next/                     { include /etc/nginx/snippets/tramites-http-nv.conf; }
-    location ^~ /api/almacen/negocios-verdes/ { include /etc/nginx/snippets/tramites-http-nv.conf; }
-    location = /robots.txt                  { include /etc/nginx/snippets/tramites-http-nv.conf; }
-    location = /favicon.ico                 { include /etc/nginx/snippets/tramites-http-nv.conf; }
-    location / { return 301 https://$host$request_uri; }
+    # Retos HTTP-01 de Let's Encrypt (emisión y renovación). certbot escribe aquí con --webroot.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/letsencrypt;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+    # Todo lo demás pasa a https con el nombre oficial, también lo que llegue por la IP.
+    location / { return 301 https://sic.cdmb.gov.co$request_uri; }
 }
+
+# --- https con el nombre oficial -----------------------------------------------------------------------------
 server {
-    listen 443 ssl http2 default_server;
-    server_name _;
-    ssl_certificate /etc/nginx/ssl/tramites.crt;
-    ssl_certificate_key /etc/nginx/ssl/tramites.key;
+    listen 443 ssl http2;
+    server_name sic.cdmb.gov.co;
+    ssl_certificate /etc/nginx/ssl/sic.crt;
+    ssl_certificate_key /etc/nginx/ssl/sic.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
     # Debe ser mayor que el tope de subida más alto de la plataforma (planos y concepto técnico: 10 MB).
     client_max_body_size 60m;
     proxy_read_timeout 300s;
     proxy_hide_header X-Powered-By;
     # nosniff y Referrer-Policy también los envía la aplicación (next.config.ts); el navegador los
-    # recibe duplicados con el mismo valor, sin efecto. HSTS se agregará cuando haya dominio y certificado.
+    # recibe duplicados con el mismo valor, sin efecto.
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options SAMEORIGIN always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_redirect https://localhost:3000/ /;
-        proxy_redirect http://localhost:3000/ /;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-    }
+    # HSTS: activar cuando el certificado lleve al menos dos semanas renovándose sin fallas. Empezar con
+    # un día (max-age=86400) y luego subir a un año (31536000). Sin includeSubDomains: cdmb.gov.co tiene
+    # otros servicios que no dependen de este servidor.
+    # add_header Strict-Transport-Security "max-age=86400" always;
+    location / { include /etc/nginx/snippets/tramites-proxy.conf; }
+}
+
+# --- https por IP u otro nombre (incluye los QR y enlaces de PDF firmados antes del dominio) ------------------
+server {
+    listen 443 ssl http2 default_server;
+    server_name _;
+    ssl_certificate /etc/nginx/ssl/tramites.crt;
+    ssl_certificate_key /etc/nginx/ssl/tramites.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 60m;
+    proxy_read_timeout 300s;
+    proxy_hide_header X-Powered-By;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    # Las API siguen respondiendo por la IP: vigilante de disponibilidad (https://127.0.0.1/api/salud),
+    # escáneres y procesos internos.
+    location ^~ /api/ { include /etc/nginx/snippets/tramites-proxy.conf; }
+    # Las páginas (inicio de sesión, /validar-firma?csv=… de los PDF antiguos, etc.) pasan al nombre oficial
+    # con la misma ruta y parámetros. La validación usa solo el código CSV, no el nombre del servidor.
+    location / { return 301 https://sic.cdmb.gov.co$request_uri; }
 }
