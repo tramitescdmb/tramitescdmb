@@ -351,6 +351,8 @@ export type FilaRevisada = {
 
 export type OpcionesSeleccion = {
   incluirCerradas: boolean;
+  /** Radica también las solicitudes que no son PQRSD (p. ej. «Agenda tu cita»), sin término legal. */
+  incluirNoPqrsd?: boolean;
   /** Dominio propio del portal desde el que también se sirven los adjuntos (ver urlAdjuntoPermitida). */
   dominiosAdjuntos?: string[];
 };
@@ -374,7 +376,7 @@ export async function revisarFilas(filas: FilaPortal[], opciones: OpcionesSelecc
     if (previo) return { ...base, estado: "YA_RADICADA" as const, radicado: previo.radicado, comunicacionId: previo.id };
     if (vistos.has(f.numero)) return { ...base, estado: "OMITIDA" as const, motivo: "Repetida en el libro" };
     vistos.add(f.numero);
-    if (!tipoPqrsdDePortal(f.tipo)) return { ...base, estado: "OMITIDA" as const, motivo: `«${f.tipo || "Sin tipo"}» no es una PQRSD` };
+    if (!tipoPqrsdDePortal(f.tipo) && !opciones.incluirNoPqrsd) return { ...base, estado: "OMITIDA" as const, motivo: `«${f.tipo || "Sin tipo"}» no es una PQRSD` };
     if (!opciones.incluirCerradas && normalizar(f.estado) === "cerrada") return { ...base, estado: "OMITIDA" as const, motivo: "Cerrada en el portal" };
     if (f.adjunto && !urlAdjuntoPermitida(f.adjunto, opciones.dominiosAdjuntos)) return { ...base, estado: "OMITIDA" as const, motivo: "El enlace del adjunto no es de la plataforma GOV.CO" };
     return { ...base, estado: "NUEVA" as const };
@@ -441,6 +443,8 @@ export async function importarFilas(filas: FilaPortal[], opciones: OpcionesImpor
           },
         },
       };
+      const cerrada = normalizar(f.estado) === "cerrada";
+      const tipoPqrsd = tipoPqrsdDePortal(f.tipo);
       const c = await radicarRecibida({
         asunto: asuntoDeFila(f),
         contenido: f.descripcion || null,
@@ -452,14 +456,16 @@ export async function importarFilas(filas: FilaPortal[], opciones: OpcionesImpor
         dependenciaDestinoId: opciones.dependenciaId ?? null,
         serieId: opciones.serieId ?? null,
         subserieId: opciones.subserieId ?? null,
-        tipoPqrsd: tipoPqrsdDePortal(f.tipo),
+        tipoPqrsd,
+        // Cerrada en el portal: ya se respondió allá; queda registrada sin término para no figurar como vencida.
+        sinTermino: cerrada,
         documentos,
         radicadoPorId: opciones.usuarioId,
         inicioTermino: f.fecha,
         palabrasClave: [ETIQUETA_PQRSD_PORTAL, f.numero],
         unicaPor: [ETIQUETA_PQRSD_PORTAL, f.numero],
         metadatos,
-        avisarPeticionario: opciones.avisarPeticionario,
+        avisarPeticionario: opciones.avisarPeticionario && !cerrada && Boolean(tipoPqrsd),
       });
       resultado.radicadas++;
       resultado.filas.push({ numero: f.numero, estado: "RADICADA", radicado: c.radicado, comunicacionId: c.id });

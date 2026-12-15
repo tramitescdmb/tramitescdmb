@@ -98,7 +98,7 @@ export default async function PqrsdPortalPage() {
         <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-xs text-stone-600">
           <li>Arrastre el botón a la barra de favoritos del navegador (una sola vez).</li>
           <li>Ingrese al SGDEA y, en el mismo navegador, al administrador de PQRDS del portal con Autenticación Digital.</li>
-          <li>Con la sesión del portal abierta, pulse el favorito desde cualquier página del portal. Se radican las solicitudes de los últimos 60 días que no estén en el SGDEA, con su adjunto y el término contado desde su presentación.</li>
+          <li>Con la sesión del portal abierta, pulse el favorito desde cualquier página del portal. Se radican todas las solicitudes de los últimos 60 días que no estén en el SGDEA, con su adjunto. Las PQRSD abiertas llevan el término contado desde su presentación; las cerradas en el portal y las solicitudes que no son PQRSD (como «Agenda tu cita») quedan radicadas sin término legal.</li>
         </ol>
         <div className="mt-3">
           {dominio ? (

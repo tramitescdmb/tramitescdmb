@@ -77,7 +77,9 @@ export async function POST(req: NextRequest) {
   const resultado = await registrarEjecucion(PROCESO_PQRSD_PORTAL, "manual", session.userId, () =>
     importarFilas(filas, {
       usuarioId: session.userId,
-      incluirCerradas: false,
+      // Todas las solicitudes del portal quedan radicadas, para que las cifras cuadren con el portal.
+      incluirCerradas: true,
+      incluirNoPqrsd: true,
       avisarPeticionario: true,
       dominiosAdjuntos: dominio ? [dominio] : [],
     })
