@@ -34,12 +34,11 @@ import {
   mensajeFirmaRechazada,
   mensajeFirmaRecordada,
   mensajeFirmaSolicitada,
-  moduloDeObjetivo,
   objetivoDeSolicitud,
   rutaDeFirma,
 } from "@/lib/solicitudes-firma";
 import { ETIQUETA_MEDIO_DESPACHO, MEDIOS_DESPACHO, type MedioDespacho } from "@/lib/correspondencia";
-import type { ModuloFirma } from "@/lib/jerarquia-firma";
+import type { AreaFirma } from "@/lib/jerarquia-firma";
 
 type Muestra = { mensaje: Mensaje; referencia: string | null };
 
@@ -47,26 +46,29 @@ const INICIO_MODULO: Record<ModuloAviso, string> = {
   TRAMITES: "/expedientes",
   GECON: "/contratacion",
   SGDEA: "/correspondencia",
+  MEMORANDOS: "/memorandos",
   PLATAFORMA: "/admin/correo",
 };
 
-const FIRMAS_DEL_MODULO: Record<ModuloFirma, Prisma.SolicitudFirmaWhereInput> = {
+const FIRMAS_DEL_MODULO: Record<AreaFirma, Prisma.SolicitudFirmaWhereInput> = {
   TRAMITES: { documentoExpedienteId: { not: null } },
   GECON: { documentoContratoId: { not: null } },
-  SGDEA: { OR: [{ comunicacionId: { not: null } }, { documentoArchivoId: { not: null } }] },
+  SGDEA: { OR: [{ comunicacionId: { not: null }, comunicacion: { tipo: { not: "INTERNA" } } }, { documentoArchivoId: { not: null } }] },
+  MEMORANDOS: { comunicacionId: { not: null }, comunicacion: { tipo: "INTERNA" } },
 };
 
-const DOCUMENTO_EJEMPLO: Record<ModuloFirma, { nombre: string; referencia: string }> = {
+const DOCUMENTO_EJEMPLO: Record<AreaFirma, { nombre: string; referencia: string }> = {
   TRAMITES: { nombre: "Auto de inicio de ejemplo", referencia: "Expediente de ejemplo" },
   GECON: { nombre: "Informe de supervisión de ejemplo", referencia: "Contrato de ejemplo" },
-  SGDEA: { nombre: "Oficio de respuesta de ejemplo", referencia: "CDMB-E-2026-000000" },
+  SGDEA: { nombre: "Oficio de respuesta de ejemplo", referencia: "ENTIDAD-E-2026-000000" },
+  MEMORANDOS: { nombre: "Memorando de ejemplo", referencia: "ENTIDAD-I-2026-000000" },
 };
 
-function esModuloFirma(m: ModuloAviso): m is ModuloFirma {
+function esModuloFirma(m: ModuloAviso): m is AreaFirma {
   return m !== "PLATAFORMA";
 }
 
-async function muestraFirma(evento: EventoAviso, modulo: ModuloFirma, quien: string): Promise<Muestra> {
+async function muestraFirma(evento: EventoAviso, modulo: AreaFirma, quien: string): Promise<Muestra> {
   const rechazada = evento === "FIRMA_RECHAZADA";
   const s =
     (rechazada
@@ -76,8 +78,8 @@ async function muestraFirma(evento: EventoAviso, modulo: ModuloFirma, quien: str
   const objetivo = s ? objetivoDeSolicitud(s) : null;
   const doc = objetivo
     ? await describirObjetivo(objetivo)
-    : { ...DOCUMENTO_EJEMPLO[modulo], ruta: BUZON_POR_MODULO[modulo] };
-  const ruta = s && objetivo ? rutaDeFirma(s.id, moduloDeObjetivo(objetivo.tipo), doc.ruta) : BUZON_POR_MODULO[modulo];
+    : { ...DOCUMENTO_EJEMPLO[modulo], ruta: BUZON_POR_MODULO[modulo], area: modulo };
+  const ruta = s && objetivo ? rutaDeFirma(s.id, doc.area, doc.ruta) : BUZON_POR_MODULO[modulo];
   const referencia = s ? doc.referencia : null;
   if (evento === "FIRMA_SOLICITADA") return { referencia, mensaje: mensajeFirmaSolicitada({ modulo, firma: s?.rol !== "VISTO_BUENO", asignador: s?.asignadoPor.nombre ?? quien, doc, ruta }) };
   if (evento === "FIRMA_RECORDADA") return { referencia, mensaje: mensajeFirmaRecordada({ modulo, quien, doc, ruta }) };

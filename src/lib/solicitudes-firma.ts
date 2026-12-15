@@ -5,7 +5,7 @@ import { Prisma, type RolFirmante, type EstadoSolicitudFirma, type CalidadFirma 
 import crypto from "crypto";
 import { estadoPorFirmas } from "@/lib/estado-firmas";
 import { resumirPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
-import { esContratista, nivelFirma, puedeSerFirmantePrincipal, puedeSolicitarFirmas, type ModuloFirma } from "@/lib/jerarquia-firma";
+import { esContratista, nivelFirma, puedeSerFirmantePrincipal, puedeSolicitarFirmas, type AreaFirma, type ModuloFirma } from "@/lib/jerarquia-firma";
 import { registrarAuditoriaDoc } from "@/lib/auditoria-doc";
 import { liberarMemorandoSiFirmado } from "@/lib/memorandos-envio";
 import { hashFirmaComunicacion, validarComunicacionFirmable, verificarHuellasAdjuntos, SELECT_COMUNICACION_FIRMABLE } from "@/lib/firma-comunicacion";
@@ -55,39 +55,53 @@ export function moduloDeObjetivo(tipo: TipoObjetivo): ModuloFirma {
   return "SGDEA";
 }
 
-export const BUZON_POR_MODULO: Record<ModuloFirma, string> = {
+/** Área de avisos de una firma: los memorandos (comunicación INTERNA) son de Memorandos, nunca del SGDEA. */
+export function areaDeFirma(tipo: TipoObjetivo, tipoComunicacion?: string | null): AreaFirma {
+  if (tipo === "comunicacion" && tipoComunicacion === "INTERNA") return "MEMORANDOS";
+  return moduloDeObjetivo(tipo);
+}
+
+export async function areaDeObjetivo(objetivo: ObjetivoSolicitud): Promise<AreaFirma> {
+  if (objetivo.tipo !== "comunicacion") return moduloDeObjetivo(objetivo.tipo);
+  const c = await db.comunicacion.findUnique({ where: { id: objetivo.id }, select: { tipo: true } });
+  return areaDeFirma(objetivo.tipo, c?.tipo);
+}
+
+export const BUZON_POR_MODULO: Record<AreaFirma, string> = {
   TRAMITES: "/firmas/buzon",
   GECON: "/contratacion/buzon",
   SGDEA: "/correspondencia/buzon",
+  MEMORANDOS: "/memorandos?vista=por-firmar",
 };
 
-export function rutaDeFirma(solicitudId: string, modulo: ModuloFirma, rutaDocumento: string): string {
+export function rutaDeFirma(solicitudId: string, modulo: AreaFirma, rutaDocumento: string): string {
   if (modulo === "TRAMITES") return `/firmas/firmar/${solicitudId}`;
   if (modulo === "GECON") return `/contratacion/firmar/${solicitudId}`;
   return rutaDocumento;
 }
 
-export async function describirObjetivo(objetivo: ObjetivoSolicitud): Promise<{ nombre: string; referencia: string; ruta: string }> {
+export async function describirObjetivo(objetivo: ObjetivoSolicitud): Promise<{ nombre: string; referencia: string; ruta: string; area: AreaFirma }> {
   if (objetivo.tipo === "comunicacion") {
     const c = await db.comunicacion.findUnique({ where: { id: objetivo.id }, select: { radicado: true, asunto: true, tipo: true } });
-    const ruta = c?.tipo === "INTERNA" ? `/memorandos/${objetivo.id}` : `/correspondencia/${objetivo.id}`;
-    return { nombre: c?.asunto.slice(0, 120) ?? "Comunicación", referencia: c?.radicado ?? "SGDEA", ruta };
+    const memorando = c?.tipo === "INTERNA";
+    const ruta = memorando ? `/memorandos/${objetivo.id}` : `/correspondencia/${objetivo.id}`;
+    return { nombre: c?.asunto.slice(0, 120) ?? "Comunicación", referencia: c?.radicado ?? (memorando ? "Memorando" : "SGDEA"), ruta, area: memorando ? "MEMORANDOS" : "SGDEA" };
   }
   if (objetivo.tipo === "documentoContrato") {
     const d = await db.documentoContrato.findUnique({ where: { id: objetivo.id }, select: { nombre: true, expedienteId: true, expediente: { select: { numero: true } } } });
-    return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "GECON", ruta: d ? `/contratacion/expedientes/${d.expedienteId}#documento-${objetivo.id}` : BUZON_POR_MODULO.GECON };
+    return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "GECON", ruta: d ? `/contratacion/expedientes/${d.expedienteId}#documento-${objetivo.id}` : BUZON_POR_MODULO.GECON, area: "GECON" };
   }
   if (objetivo.tipo === "documentoArchivo") {
     const d = await db.documentoArchivo.findUnique({ where: { id: objetivo.id }, select: { nombre: true, expedienteDocumentalId: true, expediente: { select: { numero: true } } } });
-    return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "SGDEA", ruta: d ? `/correspondencia/expedientes/${d.expedienteDocumentalId}` : BUZON_POR_MODULO.SGDEA };
+    return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "SGDEA", ruta: d ? `/correspondencia/expedientes/${d.expedienteDocumentalId}` : BUZON_POR_MODULO.SGDEA, area: "SGDEA" };
   }
   const d = await db.expedienteDocumento.findUnique({ where: { id: objetivo.id }, select: { nombre: true, expedienteId: true, expediente: { select: { numero: true } } } });
-  return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "Trámite", ruta: d ? `/expedientes/${d.expedienteId}` : BUZON_POR_MODULO.TRAMITES };
+  return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "Trámite", ruta: d ? `/expedientes/${d.expedienteId}` : BUZON_POR_MODULO.TRAMITES, area: "TRAMITES" };
 }
 
 type DocumentoAviso = { nombre: string; referencia: string; ruta: string };
 
-export function mensajeFirmaSolicitada(d: { modulo: ModuloFirma; firma: boolean; asignador: string; doc: DocumentoAviso; ruta: string }): Mensaje {
+export function mensajeFirmaSolicitada(d: { modulo: AreaFirma; firma: boolean; asignador: string; doc: DocumentoAviso; ruta: string }): Mensaje {
   return componerMensaje(
     plantillaDeEvento("FIRMA_SOLICITADA", d.modulo),
     {
@@ -104,11 +118,11 @@ export function mensajeFirmaSolicitada(d: { modulo: ModuloFirma; firma: boolean;
   );
 }
 
-export function mensajeFirmaRecordada(d: { modulo: ModuloFirma; quien: string; doc: DocumentoAviso; ruta: string }): Mensaje {
+export function mensajeFirmaRecordada(d: { modulo: AreaFirma; quien: string; doc: DocumentoAviso; ruta: string }): Mensaje {
   return componerMensaje(plantillaDeEvento("FIRMA_RECORDADA", d.modulo), { QUIEN: d.quien, DOCUMENTO: d.doc.nombre, REFERENCIA: d.doc.referencia }, d.ruta);
 }
 
-export function mensajeFirmaRechazada(d: { modulo: ModuloFirma; visto: boolean; quien: string; doc: DocumentoAviso; motivo: string }): Mensaje {
+export function mensajeFirmaRechazada(d: { modulo: AreaFirma; visto: boolean; quien: string; doc: DocumentoAviso; motivo: string }): Mensaje {
   return componerMensaje(
     plantillaDeEvento("FIRMA_RECHAZADA", d.modulo),
     {
@@ -288,7 +302,8 @@ export async function asignarFirmantes(
   const porAvisar = firmantes.filter((f) => f.rol !== "LECTURA" && f.usuarioId !== asignadoPorId);
   if (porAvisar.length > 0) {
     const marca = Date.now();
-    programarAvisos([claveMatriz(modulo, "FIRMA_SOLICITADA")], async () => {
+    const area = await areaDeObjetivo(objetivo);
+    programarAvisos([claveMatriz(area, "FIRMA_SOLICITADA")], async () => {
       const [doc, creadas] = await Promise.all([
         describirObjetivo(objetivo),
         db.solicitudFirma.findMany({
@@ -300,10 +315,10 @@ export async function asignarFirmantes(
         const solicitud = creadas.find((s) => s.usuarioAsignadoId === f.usuarioId);
         return {
           evento: "FIRMA_SOLICITADA" as const,
-          modulo,
+          modulo: area,
           clave: `firma-solicitada:${objetivo.id}:${f.usuarioId}:${f.rol}:${marca}`,
           usuarioIds: [f.usuarioId],
-          ...mensajeFirmaSolicitada({ modulo, firma: f.rol === "FIRMA", asignador: asignador.nombre, doc, ruta: solicitud ? rutaDeFirma(solicitud.id, modulo, doc.ruta) : BUZON_POR_MODULO[modulo] }),
+          ...mensajeFirmaSolicitada({ modulo: area, firma: f.rol === "FIRMA", asignador: asignador.nombre, doc, ruta: solicitud ? rutaDeFirma(solicitud.id, area, doc.ruta) : BUZON_POR_MODULO[area] }),
         };
       });
     });
@@ -906,7 +921,7 @@ export async function rechazarSolicitudFirma(
   if (avisar && avisar !== usuarioId) {
     const objetivo = objetivoDeSolicitud(solicitud);
     const visto = solicitud.rol === "VISTO_BUENO";
-    const modulo = moduloDeObjetivo(objetivo.tipo);
+    const modulo = areaDeFirma(objetivo.tipo, c?.tipo);
     programarAvisos([claveMatriz(modulo, "FIRMA_RECHAZADA")], async () => {
       const [doc, quien] = await Promise.all([describirObjetivo(objetivo), db.usuario.findUnique({ where: { id: usuarioId }, select: { nombre: true } })]);
       return {
@@ -1141,7 +1156,7 @@ export async function recordarFirmantesAnteriores(solicitudId: string, usuarioId
     await db.solicitudFirma.updateMany({ where: { id: { in: porAvisar.map((a) => a.id) } }, data: { recordadoEn: new Date(), recordadoPorId: usuarioId } });
     const objetivo = objetivoDeSolicitud(solicitud);
     const marca = Date.now();
-    const modulo = moduloDeObjetivo(objetivo.tipo);
+    const modulo = await areaDeObjetivo(objetivo);
     programarAvisos([claveMatriz(modulo, "FIRMA_RECORDADA")], async () => {
       const [doc, quien] = await Promise.all([describirObjetivo(objetivo), db.usuario.findUnique({ where: { id: usuarioId }, select: { nombre: true } })]);
       return porAvisar.map((a) => ({

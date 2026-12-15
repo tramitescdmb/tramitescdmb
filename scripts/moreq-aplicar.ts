@@ -4,7 +4,7 @@ import path from "path";
 import { db } from "../src/lib/db";
 import { registrarAuditoriaDoc } from "../src/lib/auditoria-doc";
 import { esEstadoMoreq, ETIQUETA_ESTADO_MOREQ } from "../src/lib/matriz-moreq";
-import { CLAVES_MATRIZ } from "../src/lib/avisos-correo";
+import { CLAVES_MATRIZ, MARCA_MATRIZ_MEMORANDOS } from "../src/lib/avisos-correo";
 
 // Uso (en la VM, como el usuario tramites, desde /opt/tramites/app):
 //   npm run moreq:aplicar                    → solo muestra lo que cambiaría
@@ -67,8 +67,8 @@ async function main() {
   if (aplicar && faltan.length) {
     await db.configuracionSitio.upsert({
       where: { id: "singleton" },
-      create: { id: "singleton", avisosCorreoActivos: [...CLAVES_MATRIZ] },
-      update: { avisosCorreoActivos: [...new Set([...activos, ...CLAVES_MATRIZ])] },
+      create: { id: "singleton", avisosCorreoActivos: [...CLAVES_MATRIZ, MARCA_MATRIZ_MEMORANDOS] },
+      update: { avisosCorreoActivos: [...new Set([...activos, ...CLAVES_MATRIZ, MARCA_MATRIZ_MEMORANDOS])] },
     });
     await registrarAuditoriaDoc({ entidad: "ConfiguracionSitio", entidadId: "avisosCorreo", accion: "MODIFICA", usuarioId: null, detalle: `Se encienden ${faltan.length} notificaciones por correo: ${faltan.join(", ")}`.slice(0, 500) });
   }

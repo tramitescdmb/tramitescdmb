@@ -7,15 +7,18 @@ import { formatearFechaHora } from "@/lib/fecha";
 import { CabeceraTablero } from "@/components/tablero";
 import { BotonRecordarFirma } from "@/components/BotonRecordarFirma";
 
-const MODULO: Record<string, string> = { TRAMITES: "Trámites", SGDEA: "SGDEA / Memorandos" };
+const MODULO: Record<string, string> = { TRAMITES: "Trámites", SGDEA: "SGDEA", MEMORANDOS: "Memorandos" };
 const USTED: Record<string, string> = { solicito: "Usted solicitó la firma", firmo: "Usted ya firmó", ambos: "Usted solicitó la firma y ya firmó" };
 
 export const metadata = { title: "Firmas en espera" };
 
-export default async function FirmasEnEsperaPage() {
+export default async function FirmasEnEsperaPage({ searchParams }: { searchParams: Promise<{ modulo?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login");
-  const lista = await listarFirmasEnEspera(session.userId);
+  // Desde la campana se llega con el módulo del aviso: cada módulo ve solo sus documentos.
+  const filtro = (await searchParams).modulo?.toUpperCase();
+  const todas = await listarFirmasEnEspera(session.userId);
+  const lista = filtro && filtro in MODULO ? todas.filter((f) => f.modulo === filtro) : todas;
   const demoradas = lista.filter((f) => f.dias >= DIAS_ESPERA_AVISO).length;
 
   return (
@@ -23,7 +26,7 @@ export default async function FirmasEnEsperaPage() {
       <CabeceraTablero
         icon={Hourglass}
         tono="acento"
-        titulo="Firmas en espera"
+        titulo={filtro && filtro in MODULO ? `Firmas en espera · ${MODULO[filtro]}` : "Firmas en espera"}
         contador={lista.length > 0 ? lista.length : undefined}
         descripcion={`Documentos que usted envió a firma o ya firmó y que esperan la firma o el visto bueno de otra persona a la que ya le llegó el turno. Desde los ${DIAS_ESPERA_AVISO} días sin firmar le llega un aviso por correo; con «Recordar» le avisa a la persona en su buzón, su inicio y por correo.`}
       />

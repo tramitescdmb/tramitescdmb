@@ -68,7 +68,7 @@ export default async function MemorandosPage({ searchParams }: { searchParams: P
         }
       />
 
-      <AdvertenciaFirmasEnEspera usuarioId={session.userId} modulo="SGDEA" memorandos />
+      <AdvertenciaFirmasEnEspera usuarioId={session.userId} modulo="MEMORANDOS" />
 
       <div className="overflow-hidden rounded-md border border-stone-200 bg-white">
         <nav className="flex flex-wrap border-b border-stone-200" aria-label="Vistas de memorandos">

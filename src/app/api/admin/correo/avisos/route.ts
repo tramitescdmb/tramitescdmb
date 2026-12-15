@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { registrarAuditoria } from "@/lib/auditoria";
-import { CLAVES_MATRIZ, correoValido, esClaveMatriz } from "@/lib/avisos-correo";
+import { CLAVES_MATRIZ, correoValido, esClaveMatriz, MARCA_MATRIZ_MEMORANDOS } from "@/lib/avisos-correo";
 
 export async function POST(req: NextRequest) {
   const volver = new URL("/admin/correo", req.url);
@@ -29,11 +29,12 @@ export async function POST(req: NextRequest) {
   const nombrePlataforma = String(form.get("nombrePlataforma") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
 
   const previo = await db.configuracionSitio.findUnique({ where: { id: "singleton" }, select: { avisosCorreoActivos: true } });
-  const antes = new Set(previo?.avisosCorreoActivos ?? []);
+  const antes = new Set((previo?.avisosCorreoActivos ?? []).filter(esClaveMatriz));
   const encendidos = activos.filter((c) => !antes.has(c));
   const apagados = [...antes].filter((c) => !(activos as string[]).includes(c));
   const datos = {
-    avisosCorreoActivos: activos,
+    // La marca deja constancia de que la columna de Memorandos ya se decidió (no vuelve a heredar del SGDEA).
+    avisosCorreoActivos: [...activos, MARCA_MATRIZ_MEMORANDOS],
     urlPlataforma: url || null,
     correoPruebaAvisos: correoPrueba || null,
     alertasSistemaCorreo: alertas.length ? [...new Set(alertas)].join(", ") : null,

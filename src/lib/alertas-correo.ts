@@ -14,7 +14,7 @@ import { obtenerPermisosUsuario, puedeAdministrarArchivo, puedeDistribuir } from
 import { getPendientesArchivisticos } from "@/lib/disposicion-final-data";
 import { estadoVigenciaPassword } from "@/lib/password-policy";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
-import { BUZON_POR_MODULO, moduloDeObjetivo, rutaDeFirma } from "@/lib/solicitudes-firma";
+import { areaDeFirma, BUZON_POR_MODULO, rutaDeFirma } from "@/lib/solicitudes-firma";
 import { randomUUID } from "crypto";
 import { claveObjetivoFirma, DIAS_ESPERA_AVISO, diasDesde, esSuTurno, interesadosEnFirma, turnoDesde, WHERE_OBJETIVO_VIGENTE } from "@/lib/firmas-en-espera";
 import {
@@ -155,7 +155,7 @@ async function alertasMemorandos(bandeja: Bandeja, { ahora, cal }: Contexto) {
       c.distribuciones.map((d) => d.usuarioId),
       {
         evento: "MEMORANDO_POR_VENCER",
-        modulo: "SGDEA",
+        modulo: "MEMORANDOS",
         clave: `memorando-${vencido ? "vencido" : "por-vencer"}:${c.id}:${iso(vence)}`,
         grupo: "Memorandos por responder",
         texto: `${c.radicado} — plazo ${vencido ? "vencido" : "hasta"} el ${fecha(vence)} · ${c.asunto.slice(0, 90)}`,
@@ -371,7 +371,7 @@ async function alertasFirmas(bandeja: Bandeja, { ahora, ambito }: Contexto) {
     const tipo = s.comunicacionId ? "comunicacion" : s.documentoContratoId ? "documentoContrato" : s.documentoArchivoId ? "documentoArchivo" : "documentoExpediente";
     const doc = s.documentoContrato ?? s.documentoExpediente ?? s.documentoArchivo;
     const nombre = s.comunicacion ? s.comunicacion.radicado : doc ? `${doc.nombre} (${doc.expediente.numero})` : "Documento";
-    const modulo = moduloDeObjetivo(tipo);
+    const modulo = areaDeFirma(tipo, s.comunicacion?.tipo);
     const rutaDocumento = s.comunicacionId
       ? `${s.comunicacion?.tipo === "INTERNA" ? "/memorandos" : "/correspondencia"}/${s.comunicacionId}`
       : s.documentoArchivo
