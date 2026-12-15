@@ -1,0 +1,14 @@
+[
+ {
+  "numero": "2.12",
+  "desde": "PENDIENTE",
+  "estado": "COMPLETO",
+  "nota": "El paquete de exportación del expediente incluye sus documentos y comunicaciones y, además, los documentos a los que se refieren por «responde a» (hasta cinco niveles, aunque estén en otro expediente), con índice en JSON y CSV y verificación de la huella de cada archivo. Se descarga desde la ficha del expediente o desde Administración → Exportación y migración."
+ },
+ {
+  "numero": "2.15",
+  "desde": "PENDIENTE",
+  "estado": "COMPLETO",
+  "nota": "Cada exportación incluye un informe de las reglas aplicadas (documentos vigentes, referencias cruzadas, nombres de archivo, integridad, metadatos, fechas y copias de preservación) con el resultado de cada una; el catálogo de reglas y el historial de exportaciones se consultan en Administración → Exportación y migración."
+ }
+]

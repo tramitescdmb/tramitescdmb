@@ -432,5 +432,22 @@
     "ejemplo": "Un portal institucional cosecha cada noche con `?verb=ListRecords&metadataPrefix=oai_dc&from=` la fecha de su última visita y recibe solo los expedientes públicos nuevos o modificados.",
     "detalle": "Solo se publican expedientes de acceso público; los clasificados o reservados no aparecen. Ambos servicios son de solo lectura: no permiten crear, cambiar ni borrar nada.",
     "fundamento": "OAI-PMH 2.0 (Open Archives Initiative) · CMIS 1.1 (OASIS) · MoReq 3.11."
+  },
+  {
+    "orden": 26,
+    "etiqueta": "Exportación",
+    "titulo": "Exportación del expediente completo y reglas de migración",
+    "tituloIndice": "Exportación y migración del expediente",
+    "ubicacion": "ficha del expediente y `Administración → Exportación y migración`.",
+    "resumen": "Un expediente se exporta completo, con los documentos a los que se refiere, para transferirlo o migrarlo a otro sistema, y cada exportación documenta las reglas que se aplicaron.",
+    "pasos": [
+      "En la ficha del expediente, «Exportar paquete completo (ZIP)», o en Administración → Exportación y migración con el número del expediente.",
+      "El paquete trae los documentos vigentes, las comunicaciones del expediente y las comunicaciones relacionadas por «responde a» aunque estén en otro expediente, con las copias PDF/A cuando existen.",
+      "El índice en JSON y CSV describe cada archivo con su huella SHA-256 registrada y la recalculada al exportar, y el informe de reglas indica qué regla se aplicó y con qué resultado.",
+      "La misma pantalla muestra el catálogo de reglas y las últimas exportaciones, con quién las hizo y cuántos archivos tuvieron novedad de integridad."
+    ],
+    "ejemplo": "Una respuesta archivada en el expediente de la dependencia jurídica responde a un radicado que está en otro expediente: el paquete incluye ambos, y el índice identifica el segundo como referencia cruzada.",
+    "detalle": "Los archivos se entregan sin modificar. Los documentos retirados no se incluyen y quedan listados en el índice con su fecha y motivo. Los memorandos no se incluyen porque se archivan en su propio módulo. Cada exportación queda en la bitácora de auditoría.",
+    "fundamento": "MoReq 2.12 y 2.15 · Acuerdo 001 de 2024 AGN (transferencias y migración de documentos electrónicos)."
   }
 ]

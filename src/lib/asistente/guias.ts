@@ -2218,6 +2218,29 @@ export const GUIAS: Guia[] = [
     enlaces: [{ texto: "Interoperabilidad", href: "/correspondencia/interoperabilidad" }],
   },
   {
+    id: "sgdea-exportar-expediente",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Exportar un expediente completo",
+    preguntas: [
+      "cómo exporto un expediente completo",
+      "descargar el expediente con sus documentos en un zip",
+      "migrar un expediente a otro sistema",
+      "qué reglas se aplican al exportar un expediente",
+      "exportar con referencias cruzadas",
+    ],
+    claves: ["exportar", "exportacion", "migrar", "migracion", "paquete", "zip", "completo", "referencias", "cruzadas", "reglas", "informe", "transferir"],
+    respuesta:
+      "En la ficha del expediente, «Exportar paquete completo (ZIP)» descarga los documentos, las comunicaciones y las comunicaciones a las que se refieren, con un índice (JSON y CSV), la verificación de la huella de cada archivo y un informe de las reglas aplicadas. También se hace en Administración → «Exportación y migración».",
+    pasos: [
+      "Abra el expediente y pulse «Exportar paquete completo (ZIP)», o vaya a Administración → «Exportación y migración» y escriba el número.",
+      "Descomprima el ZIP: indice.json e indice.csv describen cada archivo; informe-reglas.txt indica las reglas aplicadas y su resultado.",
+      "En «Exportación y migración» consulte el catálogo de reglas y las últimas exportaciones.",
+    ],
+    nota: "Los archivos se entregan sin modificar. Los memorandos no se incluyen y los documentos retirados solo se listan. Cada exportación queda en la bitácora.",
+    enlaces: [{ texto: "Exportación y migración", href: "/correspondencia/exportacion" }],
+  },
+  {
     id: "sgdea-buzon-correo",
     modulo: "SGDEA",
     requiere: "SGDEA_ARCHIVO",

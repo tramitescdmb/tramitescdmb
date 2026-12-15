@@ -876,6 +876,11 @@ export default async function CorrespondenciaAyudaPage() {
             documentos exige iniciar sesión con permiso sobre el archivo. La pantalla muestra las direcciones, lo publicado y enlaces para probar cada operación.
           </li>
           <li>
+            <strong>Exportación y migración</strong> (ficha del expediente y Administración → Exportación y migración): el expediente se descarga completo en un ZIP, con
+            sus documentos, comunicaciones y las comunicaciones relacionadas por «responde a» aunque estén en otro expediente, copias PDF/A cuando existen, índice en
+            JSON y CSV con la huella de cada archivo y un informe de las reglas aplicadas. La pantalla muestra el catálogo de reglas y las últimas exportaciones.
+          </li>
+          <li>
             <strong>Usuarios, auditoría y seguridad</strong> se operan dentro del propio SGDEA: «Usuarios y roles», «Auditoría de cuentas» y «Políticas de seguridad».
           </li>
         </ul>
