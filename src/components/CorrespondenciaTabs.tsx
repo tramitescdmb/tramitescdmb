@@ -17,7 +17,7 @@ type Permitido = {
 
 const NO_BANDEJA = [
   "nueva", "admin", "panel", "plantillas", "disposicion", "expedientes", "reportes",
-  "bitacora", "copias-seguridad", "almacenamiento", "reconocimiento-texto", "formatos-preservacion", "interoperabilidad", "indicadores-servicio", "captura-correo", "digitalizacion", "escaneres", "cuentas-correo", "ubicaciones", "archivo-fisico", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
+  "bitacora", "copias-seguridad", "almacenamiento", "reconocimiento-texto", "formatos-preservacion", "interoperabilidad", "exportacion", "indicadores-servicio", "captura-correo", "digitalizacion", "escaneres", "cuentas-correo", "ubicaciones", "archivo-fisico", "ayuda", "flujos-a-cargo", "calendario-laboral", "fondo", "buzon", "mis-firmas", "rechazos", "matriz-moreq", "manual-demostracion", "terceros",
   "usuarios", "auditoria", "seguridad",
 ];
 const esRutaBandeja = (p: string) =>
@@ -182,6 +182,7 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/reconocimiento-texto", label: "Reconocimiento de texto (OCR)" }),
         paraAdmin(permitido, { href: "/correspondencia/formatos-preservacion", label: "Formatos de preservación" }),
         paraAdmin(permitido, { href: "/correspondencia/interoperabilidad", label: "Interoperabilidad" }),
+        paraAdmin(permitido, { href: "/correspondencia/exportacion", label: "Exportación y migración" }),
         paraAdmin(permitido, { href: "/correspondencia/datos-prueba", label: "Reiniciar datos de prueba" }),
         paraAdmin(permitido, { href: "/correspondencia/indicadores-servicio", label: "Indicadores de servicio" }),
         paraAdmin(permitido, { href: "/correspondencia/matriz-moreq", label: "Cumplimiento MoReq" }),

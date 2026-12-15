@@ -247,6 +247,13 @@ export default async function ExpedienteDetallePage({
           {expediente.comunicaciones.length > 0 && ` · ${expediente.comunicaciones.length} comunicación${expediente.comunicaciones.length === 1 ? "" : "es"}`}
           {expediente.documentos.length > 0 && ` · ${totalFolios} folio${totalFolios === 1 ? "" : "s"}`}
         </p>
+        {(puedeAdministrarArchivo(permisos) || puedeGestionarArchivo(permisos) || puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId)) && (
+          <p className="mt-2">
+            <a href={`/api/sgdea/exportar-expediente?id=${expediente.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-cdmb-700 hover:underline">
+              <Archive className="h-3 w-3" aria-hidden /> Exportar paquete completo (ZIP)
+            </a>
+          </p>
+        )}
         {esHibrido && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800">
             <Archive className="h-3 w-3" aria-hidden /> {soloFisico ? "Expediente físico" : "Expediente híbrido"}
