@@ -14,6 +14,8 @@ const PUBLIC_PATHS = [
   "/api/correo/mantenimiento",
   "/api/sgdea/respaldo",
   "/api/sgdea/captura-correo",
+  // Conector del portal de PQRSD: el GET entrega el programa y el POST verifica la sesión por sí mismo (la consulta previa CORS llega sin cookie).
+  "/api/sgdea/pqrsd-portal/conector",
   "/api/sgdea/almacenamiento",
   "/api/sgdea/almacenamiento/medicion",
   "/api/sgdea/escaneres/red",
