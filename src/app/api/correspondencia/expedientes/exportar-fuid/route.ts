@@ -30,8 +30,9 @@ export async function GET(req: NextRequest) {
   const dependenciaId = sp.get("dependenciaId") || undefined;
   const serieId = sp.get("serieId") || undefined;
   const origen = sp.get("origen") || undefined;
+  const prestamo = sp.get("prestamo") === "activo" ? "activo" : undefined;
 
-  const where = await construirWhereExpedienteDocumentalRapido({ q, estado, dependenciaId, serieId, origen }, permisos);
+  const where = await construirWhereExpedienteDocumentalRapido({ q, estado, dependenciaId, serieId, origen, prestamo }, permisos);
 
   const expedientes = await db.expedienteDocumental.findMany({
     where,

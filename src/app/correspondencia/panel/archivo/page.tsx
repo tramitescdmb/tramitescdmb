@@ -1,3 +1,4 @@
+import { enlacePanel } from "@/lib/sgdea-panel-enlaces";
 import { redirect } from "next/navigation";
 import { FolderOpen, FolderCheck, Files, Handshake, ArrowRightLeft, Table2 } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
@@ -16,10 +17,10 @@ export default async function PanelArchivoVistaPage() {
   return (
     <section className="space-y-4">
       <CabeceraTablero titulo="Resumen de archivo" descripcion="Expedientes, préstamos y retención documental.">
-        <Indicador icon={FolderOpen} valor={ex.abiertos} etiqueta="Abiertos" tono="cdmb" href="/correspondencia/expedientes" />
-        <Indicador icon={FolderCheck} valor={ex.cerrados} etiqueta="Cerrados" tono="verde" />
+        <Indicador icon={FolderOpen} valor={ex.abiertos} etiqueta="Abiertos" tono="cdmb" href={enlacePanel("/correspondencia/expedientes", { estado: "ABIERTO" })} />
+        <Indicador icon={FolderCheck} valor={ex.cerrados} etiqueta="Cerrados" tono="verde" href={enlacePanel("/correspondencia/expedientes", { estado: "CERRADO" })} />
         <Indicador icon={Files} valor={ex.documentos} etiqueta="Documentos" tono="neutro" />
-        <Indicador icon={Handshake} valor={ex.conPrestamoActivo} etiqueta="Préstamos activos" tono={ex.conPrestamoActivo > 0 ? "ambar" : "neutro"} href="/correspondencia/expedientes" />
+        <Indicador icon={Handshake} valor={ex.conPrestamoActivo} etiqueta="Préstamos activos" tono={ex.conPrestamoActivo > 0 ? "ambar" : "neutro"} href={enlacePanel("/correspondencia/expedientes", { prestamo: "activo" })} />
       </CabeceraTablero>
 
       {ex.esAdmin && (

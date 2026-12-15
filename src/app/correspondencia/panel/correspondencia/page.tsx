@@ -1,3 +1,4 @@
+import { enlacePanel, rangoMesEnCurso } from "@/lib/sgdea-panel-enlaces";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Inbox, Send, MessageSquareWarning, Files, FolderTree, ListChecks, PieChart, TrendingUp, Building2, Timer } from "lucide-react";
@@ -16,14 +17,15 @@ export default async function PanelCorrespondenciaVistaPage() {
   if (!puedeAccederCorrespondencia(permisos)) redirect("/");
 
   const co = await obtenerPanelCorrespondenciaVista(permisos);
+  const mes = rangoMesEnCurso();
 
   return (
     <section className="space-y-4">
       <CabeceraTablero antetitulo="Mes en curso" titulo="Resumen de radicación" descripcion="Radicados del mes y estado de los que siguen abiertos.">
-        <Indicador icon={Inbox} valor={co.mes.recibidas} etiqueta="Recibidas" tono="cdmb" href="/correspondencia?tipo=RECIBIDA" />
-        <Indicador icon={Send} valor={co.mes.enviadas} etiqueta="Enviadas" tono="cielo" href="/correspondencia?tipo=ENVIADA" />
-        <Indicador icon={MessageSquareWarning} valor={co.mes.pqrsd} etiqueta="PQRSD" tono="violeta" />
-        <Indicador icon={Files} valor={co.totalHistorico} etiqueta="Total histórico" tono="neutro" href="/correspondencia" />
+        <Indicador icon={Inbox} valor={co.mes.recibidas} etiqueta="Recibidas" tono="cdmb" href={enlacePanel("/correspondencia", { tipo: "RECIBIDA", pqrsd: "no", ...mes })} />
+        <Indicador icon={Send} valor={co.mes.enviadas} etiqueta="Enviadas" tono="cielo" href={enlacePanel("/correspondencia", { tipo: "ENVIADA", ...mes })} />
+        <Indicador icon={MessageSquareWarning} valor={co.mes.pqrsd} etiqueta="PQRSD" tono="violeta" href={enlacePanel("/correspondencia", { pqrsd: "si", ...mes })} />
+        <Indicador icon={Files} valor={co.totalHistorico} etiqueta="Total histórico" tono="neutro" href={enlacePanel("/correspondencia")} />
       </CabeceraTablero>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

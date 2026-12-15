@@ -203,6 +203,7 @@ export function construirWhereCorrespondencia(
   if (f.despacho === "despachadas") and.push({ despachadaEn: { not: null } });
   // PQRSD: comunicaciones recibidas clasificadas con un tipo de petición, queja, reclamo, sugerencia o denuncia.
   if (f.pqrsd === "si") and.push({ tipo: "RECIBIDA", tipoPqrsd: { not: null } });
+  if (f.pqrsd === "no") and.push({ tipoPqrsd: null });
   if (rango) and.push({ fechaRadicacion: { gte: rango.desde, lt: rango.hasta } });
   return { AND: and };
 }

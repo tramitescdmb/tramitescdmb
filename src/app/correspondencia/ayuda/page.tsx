@@ -140,7 +140,8 @@ export default async function CorrespondenciaAyudaPage() {
             <td className="px-2.5 py-1.5"><strong>Panel de control</strong></td>
             <td className="px-2.5 py-1.5">
               Único tablero del módulo, con cuatro vistas: <em>Mi trabajo</em>, <em>Radicación</em>, <em>Archivo</em> y{" "}
-              <em>Sistema</em>. Reúne pendientes propios, indicadores y métricas de tiempo de respuesta.
+              <em>Sistema</em>. Reúne pendientes propios, indicadores y métricas de tiempo de respuesta. Cada indicador
+              abre directamente la lista filtrada de los registros que cuenta, con regreso al panel.
             </td>
             <td className="px-2.5 py-1.5">Todos; la vista «Sistema» solo el administrador de archivo</td>
           </tr>

@@ -320,6 +320,8 @@ export type FiltrosExpedienteDocumental = {
   dependenciaId?: string;
   serieId?: string;
   origen?: string;
+  /** «activo»: solo expedientes con un préstamo sin devolver. */
+  prestamo?: string;
   page?: string;
   vista?: string;
 };
@@ -368,6 +370,7 @@ export function construirWhereExpedienteDocumental(
   if (f.serieId) and.push({ serieId: f.serieId });
   const origen = ORIGENES_ARCHIVO.find((o) => o === f.origen);
   if (origen) and.push({ origen });
+  if (f.prestamo === "activo") and.push({ prestamos: { some: { fechaDevolucionReal: null } } });
   if (f.q?.trim()) {
     const q = f.q.trim();
     and.push({

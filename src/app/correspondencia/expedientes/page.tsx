@@ -10,6 +10,7 @@ import { ETIQUETA_NIVEL_ACCESO, CLASE_NIVEL_ACCESO } from "@/lib/nivel-acceso";
 import { Paginador } from "@/components/Paginador";
 import { SelectorVista } from "@/components/SelectorVista";
 import { ResumenResultados } from "@/components/ResumenResultados";
+import { CabeceraLista } from "@/components/sgdea/CabeceraLista";
 import { DescargarCsvBoton } from "@/components/DescargarCsvBoton";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { CarpetaExpediente, CajonDependencia } from "@/components/sgdea/CarpetaExpediente";
@@ -20,7 +21,7 @@ import { CabeceraTablero, Indicador } from "@/components/tablero";
 const ORIGENES: readonly OrigenExpedienteDocumental[] = ORIGENES_ARCHIVO;
 const ETIQUETA_ESTADO: Record<string, string> = { ABIERTO: "Abiertos", CERRADO: "Cerrados" };
 
-export default async function ExpedientesPage({ searchParams }: { searchParams: Promise<FiltrosExpedienteDocumental & { error?: string; modo?: string }> }) {
+export default async function ExpedientesPage({ searchParams }: { searchParams: Promise<FiltrosExpedienteDocumental & { error?: string; modo?: string; panel?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login");
   const permisos = await obtenerPermisosUsuario(session.userId);
@@ -42,8 +43,8 @@ export default async function ExpedientesPage({ searchParams }: { searchParams: 
   const cerrados = resumen.find((r) => r.estado === "CERRADO")?._count._all ?? 0;
 
   const origenFiltro = ORIGENES.find((o) => o === sp.origen);
-  const hayFiltros = Boolean(sp.q || sp.estado || sp.dependenciaId || sp.serieId || origenFiltro);
-  const CAMPOS_FILTRO = ["q", "estado", "dependenciaId", "serieId", "origen", "modo"] as const;
+  const hayFiltros = Boolean(sp.q || sp.estado || sp.dependenciaId || sp.serieId || origenFiltro || sp.prestamo === "activo");
+  const CAMPOS_FILTRO = ["q", "estado", "dependenciaId", "serieId", "origen", "prestamo", "modo", "panel"] as const;
   const modo = sp.modo === "tabla" ? "tabla" : "carpetas";
 
   const porDependencia = new Map<string, typeof expedientes>();
@@ -68,8 +69,14 @@ export default async function ExpedientesPage({ searchParams }: { searchParams: 
   }
   if (serieFiltro) clausulas.push(`de la serie "${serieFiltro.codigo} — ${serieFiltro.nombre}"`);
   if (origenFiltro) clausulas.push(`con origen ${ETIQUETA_ORIGEN_EXPEDIENTE[origenFiltro]}`);
+  if (sp.prestamo === "activo") clausulas.push("con préstamo activo");
   if (sp.q) clausulas.push(`que coinciden con "${sp.q}"`);
   const detalleFiltro = clausulas.join(" ");
+
+  // Abierto desde un indicador del Panel de control: solo la lista, sin los indicadores de esta pantalla.
+  const modoLista = sp.panel === "1";
+  const tituloLista =
+    sp.prestamo === "activo" ? "Expedientes en préstamo" : sp.estado === "ABIERTO" ? "Expedientes abiertos" : sp.estado === "CERRADO" ? "Expedientes cerrados" : "Expedientes";
 
   const hrefPagina = (p: number) => {
     const params = new URLSearchParams();
@@ -93,6 +100,17 @@ export default async function ExpedientesPage({ searchParams }: { searchParams: 
         <p className="text-xs text-stone-500">Impreso el {formatearFechaHora(new Date())}</p>
       </div>
 
+      {modoLista ? (
+        <div className="print:hidden">
+          <CabeceraLista
+            titulo={tituloLista}
+            total={total}
+            detalle={detalleFiltro && !sp.estado && sp.prestamo !== "activo" ? `Expedientes ${detalleFiltro}.` : undefined}
+            verTodoHref="/correspondencia/expedientes"
+            verTodoTexto="Ver todos los expedientes"
+          />
+        </div>
+      ) : (
       <div className="print:hidden">
         <CabeceraTablero
           icon={FolderOpen}
@@ -105,6 +123,7 @@ export default async function ExpedientesPage({ searchParams }: { searchParams: 
           <Indicador icon={Handshake} valor={prestamosActivos} etiqueta="Préstamos activos" tono={prestamosActivos > 0 ? "ambar" : "neutro"} />
         </CabeceraTablero>
       </div>
+      )}
 
       {sp.error && <div className="print:hidden rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</div>}
 
@@ -136,6 +155,8 @@ export default async function ExpedientesPage({ searchParams }: { searchParams: 
             <option key={o} value={o}>{ETIQUETA_ORIGEN_EXPEDIENTE[o]}</option>
           ))}
         </select>
+        {sp.prestamo === "activo" && <input type="hidden" name="prestamo" value="activo" />}
+        {modoLista && <input type="hidden" name="panel" value="1" />}
         <button type="submit" className="flex-none rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600">Filtrar</button>
         {hayFiltros && (
           <Link prefetch={false} href="/correspondencia/expedientes" className="flex-none rounded-md border border-stone-200 px-3 py-1.5 text-sm text-stone-600 hover:bg-stone-50">Limpiar</Link>
@@ -143,7 +164,7 @@ export default async function ExpedientesPage({ searchParams }: { searchParams: 
       </form>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ResumenResultados total={total} detalle={detalleFiltro} />
+        {modoLista ? <span /> : <ResumenResultados total={total} detalle={detalleFiltro} />}
         <div className="flex flex-wrap items-center gap-1.5 print:hidden">
           <div className="mr-1 inline-flex overflow-hidden rounded-md border border-stone-200">
             <Link prefetch={false}

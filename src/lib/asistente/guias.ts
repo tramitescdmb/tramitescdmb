@@ -1056,7 +1056,28 @@ export const GUIAS: Guia[] = [
       { texto: "Panel de control", href: "/correspondencia/panel" },
       { texto: "Asignados a mí", href: "/correspondencia?asignadas=mi" },
     ],
-    relacionadas: ["sgdea-radicar-recibida"],
+    relacionadas: ["sgdea-radicar-recibida", "sgdea-panel-indicadores"],
+  },
+  {
+    id: "sgdea-panel-indicadores",
+    modulo: "SGDEA",
+    titulo: "Indicadores del Panel de control",
+    preguntas: [
+      "qué pasa al pulsar un indicador del panel",
+      "cómo veo mis radicados vencidos",
+      "dónde están los radicados por responder",
+      "cómo vuelvo al panel de control",
+    ],
+    claves: ["indicador", "panel", "asignados", "responder", "vencidas", "vencer", "lista"],
+    respuesta:
+      "Cada indicador del Panel de control (Asignados, Por responder, Por vencer, Vencidas, Recibidas, Enviadas, PQRSD, Abiertos, Cerrados, Préstamos activos) abre directamente la lista de los registros que cuenta, sin pasar por otro tablero. Arriba de la lista están el nombre del indicador, el total y el regreso al Panel de control.",
+    pasos: [
+      "Abra Panel de control y elija la vista: Mi trabajo, Radicación o Archivo.",
+      "Pulse el indicador: se abre la lista ya filtrada.",
+      "Use «Panel de control» (arriba a la izquierda) para volver, o «Abrir la bandeja completa» para ver todos los registros con sus filtros.",
+    ],
+    enlaces: [{ texto: "Panel de control", href: "/correspondencia/panel" }],
+    relacionadas: ["sgdea-por-donde-empezar"],
   },
   {
     id: "sgdea-radicar-recibida",
