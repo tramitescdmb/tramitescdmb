@@ -7,6 +7,40 @@
 #                                        (mientras no se emita, apuntan al certificado propio tramites.crt/.key)
 #   /etc/nginx/ssl/tramites.crt/.key  -> certificado propio de la IP; solo atiende accesos por IP u otro nombre.
 
+# --- Acceso desde internet ----------------------------------------------------------------------------------
+# Decisión del usuario (15-dic-2026): desde internet solo abre lo público; el ingreso de funcionarios, los
+# módulos y las API internas solo desde la red de la entidad (o VPN). nginx ve la IP real del visitante (el
+# cortafuegos hace DNAT sin cambiar el origen); la red interna entra directo a 192.168.7.61 por el DNS interno.
+geo $red_interna {
+    default        0;
+    127.0.0.0/8    1;
+    10.0.0.0/8     1;
+    172.16.0.0/12  1;
+    192.168.0.0/16 1;
+}
+# Rutas que también abren desde internet. $uri ya viene normalizada por nginx (sin %xx ni «..»).
+map $uri $ruta_publica {
+    default                                    0;
+    /api/salud                                 1;
+    /robots.txt                                1;
+    /favicon.ico                               1;
+    /sw.js                                     1;
+    ~^/negocios-verdes/admin(/|$)              0;
+    ~^/negocios-verdes(/|$)                    1;
+    ~^/(api/)?pqrsd(/|$)                       1;
+    ~^/(api/)?solicitud-ambiental(/|$)         1;
+    ~^/(api/)?validar-firma(/|$)               1;
+    ~^/verificar(/|$)                          1;
+    # Archivos con enlace firmado o públicos (logos, fotos de Negocios Verdes, cargas de PQRSD y solicitudes).
+    ~^/api/almacen/                            1;
+    ~^/geo/                                    1;
+    ~^/_next/                                  1;
+}
+map "$red_interna:$ruta_publica" $solo_red_interna {
+    "0:0"   1;
+    default 0;
+}
+
 # --- http (puerto 80) ---------------------------------------------------------------------------------------
 server {
     listen 80 default_server;
@@ -44,7 +78,16 @@ server {
     # un día (max-age=86400) y luego subir a un año (31536000). Sin includeSubDomains: cdmb.gov.co tiene
     # otros servicios que no dependen de este servidor.
     # add_header Strict-Transport-Security "max-age=86400" always;
-    location / { include /etc/nginx/snippets/tramites-proxy.conf; }
+    # Inicio desde internet: lleva a las solicitudes ambientales (la página de inicio es de funcionarios).
+    location = / {
+        if ($red_interna = 0) { return 302 /solicitud-ambiental; }
+        include /etc/nginx/snippets/tramites-proxy.conf;
+    }
+    location / {
+        default_type "text/plain; charset=utf-8";
+        if ($solo_red_interna) { return 403 "Este servicio solo está disponible desde la red interna.\n"; }
+        include /etc/nginx/snippets/tramites-proxy.conf;
+    }
 }
 
 # --- https por IP u otro nombre (red interna y QR/enlaces de PDF firmados antes del dominio) ------------------
@@ -63,7 +106,11 @@ server {
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     # Las API siguen respondiendo por la IP: vigilante de disponibilidad (https://127.0.0.1/api/salud),
     # escáneres y procesos internos.
-    location ^~ /api/ { include /etc/nginx/snippets/tramites-proxy.conf; }
+    location ^~ /api/ {
+        default_type "text/plain; charset=utf-8";
+        if ($red_interna = 0) { return 403 "Este servicio solo está disponible desde la red interna.\n"; }
+        include /etc/nginx/snippets/tramites-proxy.conf;
+    }
     # Las páginas (IP pública o interna, incluido /validar-firma?csv=… de los PDF antiguos) pasan al dominio con
     # la misma ruta y parámetros. Un certificado público no cubre la IP interna; el DNS interno (192.168.7.100)
     # resuelve sic.cdmb.gov.co a 192.168.7.61, de modo que dentro de la red el dominio también funciona.
