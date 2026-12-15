@@ -123,6 +123,13 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     horario: "Cada 10 minutos",
   },
   {
+    clave: "pqrsd-portal",
+    nombre: "Importación de PQRSD del portal web",
+    descripcion:
+      "Radica como comunicaciones de entrada las PQRSD del libro descargado del administrador de PQRDS del portal web, con su adjunto y sin repetir las ya radicadas. Se ejecuta a mano desde SGDEA → Administración → PQRSD del portal web.",
+    horario: "A demanda",
+  },
+  {
     clave: "alertas-correo",
     nombre: "Alertas de vencimiento por correo",
     descripcion:

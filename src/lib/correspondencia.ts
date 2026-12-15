@@ -87,6 +87,12 @@ export type EntradaRadicacionRecibida = {
   tipoPqrsd?: TipoPQRSD | null;
   documentos?: EntradaDocumento[];
   radicadoPorId: string | null;
+  /** Fecha en que el peticionario presentó la solicitud por otro canal (p. ej. el portal web); el término corre desde ella. */
+  inicioTermino?: Date | null;
+  palabrasClave?: string[];
+  metadatos?: Prisma.InputJsonValue;
+  /** Falso para no enviar al peticionario el aviso del número de radicado. */
+  avisarPeticionario?: boolean;
 };
 
 async function resolverOCrearTercero(tx: Prisma.TransactionClient, tercero: EntradaTercero, creadoPorId: string | null): Promise<string | null> {
@@ -133,7 +139,8 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
     const terceroId = await resolverOCrearTercero(tx, entrada.tercero, entrada.radicadoPorId);
     const fechaRadicacion = new Date();
     const terminoDiasHabiles = entrada.tipoPqrsd ? TERMINO_DIAS_HABILES[entrada.tipoPqrsd] : null;
-    const fechaVencimiento = entrada.tipoPqrsd ? calcularVencimiento(fechaRadicacion, entrada.tipoPqrsd, calendario) : null;
+    const inicio = entrada.inicioTermino && entrada.inicioTermino < fechaRadicacion ? entrada.inicioTermino : fechaRadicacion;
+    const fechaVencimiento = entrada.tipoPqrsd ? calcularVencimiento(inicio, entrada.tipoPqrsd, calendario) : null;
 
     const comunicacion = await tx.comunicacion.create({
       data: {
@@ -165,6 +172,8 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
         terminoDiasHabiles,
         fechaVencimiento,
         radicadoPorId: entrada.radicadoPorId,
+        ...(entrada.palabrasClave?.length ? { palabrasClave: entrada.palabrasClave } : {}),
+        ...(entrada.metadatos !== undefined ? { metadatos: entrada.metadatos } : {}),
       },
     });
 
@@ -175,7 +184,7 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
     await organizarTrasRegistro({ tipo: "comunicacion", id: comunicacion.id });
     await extraerTextoAdjuntosPdf(comunicacion.id).catch(() => {});
     await iniciarFlujoAutomatico(comunicacion.id, entrada.radicadoPorId).catch((e) => console.error("iniciarFlujoAutomatico falló:", e));
-    avisarRadicadoPqrsd(comunicacion);
+    if (entrada.avisarPeticionario !== false) avisarRadicadoPqrsd(comunicacion);
     return comunicacion;
   });
 }
