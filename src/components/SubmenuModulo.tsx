@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconChevronDown, IconLock, IconExternalLink } from "@tabler/icons-react";
-import { actividadMenu, type GrupoMenu, type ItemMenu } from "@/components/BarraModulo";
+import { actividadMenu, type GrupoMenu, type ItemMenu, type SeccionMenu } from "@/components/BarraModulo";
 import type { MenuPublicado } from "@/components/MenuModulo";
 
 type Insignia = NonNullable<GrupoMenu["insignia"]>;
@@ -97,29 +97,85 @@ export function SubmenuModulo({ menu, completo = false }: { menu: MenuPublicado;
   const ordenados = [...menu.grupos.filter((g) => g.lado !== "derecha"), ...menu.grupos.filter((g) => g.lado === "derecha")];
   const sangrias = completo ? SANGRIAS_COMPLETO : SANGRIAS_SUBMENU;
 
+  const fila = (g: GrupoMenu) => {
+    if (g.items) return <Subgrupo key={g.label} grupo={g} activo={grupoActivo(g)} itemActivo={itemActivo} sangrias={sangrias} />;
+    if (g.bloqueadoPara) {
+      return (
+        <li key={g.label}>
+          <Bloqueado label={g.label} motivo={g.bloqueadoPara} sangria={sangrias.grupo} />
+        </li>
+      );
+    }
+    const Icon = g.icon;
+    const act = grupoActivo(g);
+    return (
+      <li key={g.label}>
+        <Link prefetch={false} href={g.href!} aria-current={act ? "page" : undefined} className={`${claseFila(act)} ${sangrias.grupo}`}>
+          <Icon className="h-4 w-4 flex-none" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{g.label}</span>
+          {g.insignia && <Contador insignia={g.insignia} />}
+        </Link>
+      </li>
+    );
+  };
+
+  const bloques = agruparPorSeccion(ordenados);
+
   return (
     <ul className={completo ? "mx-2 space-y-0.5" : "mx-2 mt-0.5 rounded-md bg-black/15 py-1"}>
-      {ordenados.map((g) => {
-        if (g.items) return <Subgrupo key={g.label} grupo={g} activo={grupoActivo(g)} itemActivo={itemActivo} sangrias={sangrias} />;
-        if (g.bloqueadoPara) {
-          return (
-            <li key={g.label}>
-              <Bloqueado label={g.label} motivo={g.bloqueadoPara} sangria={sangrias.grupo} />
-            </li>
-          );
-        }
-        const Icon = g.icon;
-        const act = grupoActivo(g);
-        return (
-          <li key={g.label}>
-            <Link prefetch={false} href={g.href!} aria-current={act ? "page" : undefined} className={`${claseFila(act)} ${sangrias.grupo}`}>
-              <Icon className="h-4 w-4 flex-none" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{g.label}</span>
-              {g.insignia && <Contador insignia={g.insignia} />}
-            </Link>
-          </li>
-        );
-      })}
+      {bloques.map((b, i) =>
+        b.seccion ? (
+          <Seccion key={b.seccion.titulo} seccion={b.seccion} activa={b.grupos.some(grupoActivo)} primera={i === 0} sangria={sangrias.grupo}>
+            {b.grupos.map(fila)}
+          </Seccion>
+        ) : (
+          b.grupos.map(fila)
+        ),
+      )}
     </ul>
+  );
+}
+
+/** Junta los grupos seguidos que comparten sección, conservando el orden. */
+export function agruparPorSeccion(grupos: GrupoMenu[]): { seccion?: SeccionMenu; grupos: GrupoMenu[] }[] {
+  const bloques: { seccion?: SeccionMenu; grupos: GrupoMenu[] }[] = [];
+  for (const g of grupos) {
+    const ultimo = bloques[bloques.length - 1];
+    if (ultimo && ultimo.seccion?.titulo === g.seccion?.titulo) ultimo.grupos.push(g);
+    else bloques.push({ seccion: g.seccion, grupos: [g] });
+  }
+  return bloques;
+}
+
+function Seccion({
+  seccion,
+  activa,
+  primera,
+  sangria,
+  children,
+}: {
+  seccion: SeccionMenu;
+  activa: boolean;
+  primera: boolean;
+  sangria: string;
+  children: ReactNode;
+}) {
+  // Una sección plegada siempre se muestra abierta si contiene la página actual.
+  const [desplegada, setDesplegada] = useState(false);
+  const abierta = !seccion.plegada || activa || desplegada;
+  const titulo = `${sangria} ${primera ? "pt-1" : "pt-3"} pb-1 pr-4 text-[11px] font-semibold uppercase tracking-wider text-white/45`;
+
+  return (
+    <li>
+      {seccion.plegada ? (
+        <button type="button" aria-expanded={abierta} disabled={activa} onClick={() => setDesplegada((v) => !v)} className={`flex w-full items-center gap-2 hover:text-white/80 ${titulo}`}>
+          <span className="flex-1 text-left">{seccion.titulo}</span>
+          <IconChevronDown className={`h-3.5 w-3.5 flex-none transition-transform ${abierta ? "" : "-rotate-90"}`} stroke={1.75} aria-hidden />
+        </button>
+      ) : (
+        <p className={titulo}>{seccion.titulo}</p>
+      )}
+      {abierta && <ul className="space-y-0.5">{children}</ul>}
+    </li>
   );
 }

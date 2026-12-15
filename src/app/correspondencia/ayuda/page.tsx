@@ -147,11 +147,13 @@ export default async function CorrespondenciaAyudaPage() {
           <tr>
             <td className="px-2.5 py-1.5"><strong>Menú del SGDEA</strong></td>
             <td className="px-2.5 py-1.5">
-              El menú lateral agrupa las pantallas según el ciclo vital del documento: Ventanilla única (radicación de entrada, de salida y
-              por correo, PQRSD, reparto y despacho), Correspondencia (bandeja de radicados y tareas de flujo), Firma electrónica,
-              Archivo de gestión (expedientes), Archivo central (transferencias, disposición final y actas de eliminación), Archivo
-              histórico, Archivo físico, TRD y metadatos (tabla de retención, esquema de metadatos y vocabulario controlado),
-              Terceros, Plantillas y, para el administrador, Administración. Cada grupo abre su menú de pantallas.
+              El menú lateral se divide en tres bloques. <em>Trabajo diario</em>: Panel de control, Ventanilla única (radicación
+              de entrada, de salida y por correo, PQRSD, reparto y despacho), Correspondencia (bandeja de radicados y tareas de
+              flujo) y Firma electrónica. <em>Archivo</em>: Archivo de gestión (expedientes), Archivo central (transferencias,
+              disposición final y actas de eliminación), Archivo histórico y Archivo físico. <em>Configuración</em>, plegado
+              hasta que se abre: TRD y metadatos (tabla de retención, esquema de metadatos y vocabulario controlado), Terceros,
+              Plantillas y, para el administrador, Administración. Dentro de cada grupo las opciones principales van primero
+              (por ejemplo, las radicaciones en Ventanilla única) y las demás en orden alfabético.
             </td>
             <td className="px-2.5 py-1.5">Según el rol; los grupos sin permiso no aparecen</td>
           </tr>
