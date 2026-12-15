@@ -226,6 +226,16 @@ describe("archivo físico, correo y copias en el SGDEA", () => {
     ["como conecto un buzon de correo para radicar", "sgdea-buzon-correo"],
     ["donde esta la matriz moreq", "sgdea-matriz-manual"],
     ["donde veo las copias de seguridad", "sgdea-copias-indicadores"],
+    ["que es pdf/a", "sgdea-formatos-preservacion"],
+    ["donde veo las copias pdf/a", "sgdea-formatos-preservacion"],
+    ["que es oai-pmh", "sgdea-interoperabilidad"],
+    ["direccion del servicio cmis", "sgdea-interoperabilidad"],
+    ["como exporto un expediente completo", "sgdea-exportar-expediente"],
+    ["migrar un expediente a otro sistema", "sgdea-exportar-expediente"],
+    ["como conecto un escaner al sgdea", "sgdea-escaneres"],
+    ["un documento escaneado quedo sin asignar", "sgdea-escaneres"],
+    ["que es el ocr", "sgdea-reconocimiento-texto"],
+    ["cuanto espacio ocupa el sgdea", "sgdea-almacenamiento"],
   ];
   it.each(casos)("«%s» → %s", (pregunta, id) => {
     expect(guiaDe(pregunta, todo, "SGDEA")).toBe(id);

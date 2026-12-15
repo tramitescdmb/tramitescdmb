@@ -855,13 +855,18 @@ export default async function CorrespondenciaAyudaPage() {
             <strong>Digitalización desde escáneres</strong> (Ventanilla única → Bandeja de digitalización): los multifuncionales de red escanean a una carpeta
             compartida que el sistema revisa cada 10 minutos. Un documento con el rótulo del radicado adherido, o precedido de la hoja de digitalización de un
             radicado o expediente, se asigna solo; varias hojas en un mismo escaneo lo separan en varios documentos. Lo que no trae código espera en la bandeja
-            para asignarlo o descartarlo. La conexión de cada escáner y su guía por marca están en Administración → Escáneres.
+            para asignarlo o descartarlo. Cada escáner se agrega en Administración → Escáneres: el sistema crea la carpeta, el usuario de red y el recurso compartido, y muestra la ruta, el usuario y la contraseña que se escriben una vez en el equipo, con una guía por marca; el área de tecnología no crea nada a mano.
           </li>
           <li>
             <strong>Reconocimiento de texto (OCR)</strong> (Administración → Reconocimiento de texto): los PDF escaneados y las imágenes de radicados y
             expedientes pasan por reconocimiento óptico de caracteres en el propio servidor, al cargarlos y cada 10 minutos para los pendientes. El texto
             queda disponible en la búsqueda por contenido y el archivo original no cambia. La pantalla muestra el estado del motor, los pendientes, los
             resultados de cada documento y permite procesar en el momento, reintentar y ajustar idiomas y máximo de páginas.
+          </li>
+          <li>
+            <strong>Almacenamiento</strong> (Administración → Almacenamiento): muestra lo que ocupa el SGDEA en el servidor y en la unidad de red de documentos, frente a la
+            capacidad asignada, con umbrales de aviso por correo. Las rutas y la capacidad se editan en la propia pantalla; el espacio de la unidad se mide solo por lo
+            que ocupan los documentos del sistema, no por el volumen completo que comparten otros sistemas.
           </li>
           <li>
             <strong>Formatos de preservación</strong> (Administración → Formatos de preservación): de cada PDF, imagen o documento de Word y Excel de radicados y
