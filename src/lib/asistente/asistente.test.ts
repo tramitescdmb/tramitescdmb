@@ -235,6 +235,8 @@ describe("archivo físico, correo y copias en el SGDEA", () => {
     ["como conecto un escaner al sgdea", "sgdea-escaneres"],
     ["un documento escaneado quedo sin asignar", "sgdea-escaneres"],
     ["que es el ocr", "sgdea-reconocimiento-texto"],
+    ["como activo o desactivo el ocr", "sgdea-complementos"],
+    ["que es el tomo 2 de 3", "sgdea-tomos"],
     ["cuanto espacio ocupa el sgdea", "sgdea-almacenamiento"],
   ];
   it.each(casos)("«%s» → %s", (pregunta, id) => {

@@ -2312,6 +2312,49 @@ export const GUIAS: Guia[] = [
     enlaces: [{ texto: "Almacenamiento", href: "/correspondencia/almacenamiento" }],
   },
   {
+    id: "sgdea-complementos",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Activar o desactivar complementos",
+    preguntas: [
+      "cómo activo o desactivo el ocr",
+      "dónde se activan los complementos",
+      "desactivar la conversión a pdf/a",
+      "qué herramientas tiene instaladas el sgdea",
+      "plugins del sgdea",
+    ],
+    claves: ["complemento", "complementos", "plugin", "plugins", "activar", "desactivar", "herramienta", "instalada", "ocr"],
+    respuesta:
+      "En Administración → «Complementos» se ven las herramientas del servidor (reconocimiento de texto, conversión a PDF/A, digitalización, correo e interoperabilidad) con su estado. El administrador del sistema activa o desactiva el reconocimiento de texto y la conversión a PDF/A con un botón; el cambio queda en la bitácora.",
+    pasos: [
+      "Abra Administración → «Complementos».",
+      "Revise el estado de cada complemento: activo, inactivo o herramienta no instalada.",
+      "Pulse «Activar» o «Desactivar»; para cambiar su configuración, «Configurar».",
+    ],
+    nota: "Un complemento desactivado conserva su configuración y sus resultados; solo deja de procesar documentos nuevos. Si dice «herramienta no instalada», avise a soporte técnico.",
+    enlaces: [{ texto: "Complementos", href: "/correspondencia/complementos" }],
+  },
+  {
+    id: "sgdea-tomos",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Tomos de un expediente",
+    preguntas: [
+      "cómo se dividen los expedientes en tomos",
+      "qué es el tomo 2 de 3",
+      "máximo de folios por tomo",
+      "cuántos folios tiene un tomo",
+    ],
+    claves: ["tomo", "tomos", "folios", "maximo", "carpeta", "dividir", "expediente"],
+    respuesta:
+      "Cada serie define un máximo de folios por tomo. El sistema reparte los documentos del expediente en tomos en el orden del índice, sin partir ningún documento, y la ficha muestra el resumen («3 tomos») y la etiqueta «Tomo 2 de 3» en cada documento. El inventario (FUID) y el paquete de exportación usan el mismo reparto.",
+    pasos: [
+      "Abra el expediente: si tiene más de un tomo, la lista de documentos lo indica arriba.",
+      "Para cambiar el máximo, abra «Configuración de la serie» en la ficha y edite «Máx. folios por tomo».",
+    ],
+    nota: "Sin máximo, el expediente es un solo tomo. La foliación es continua en todo el expediente.",
+  },
+  {
     id: "sgdea-buzon-correo",
     modulo: "SGDEA",
     requiere: "SGDEA_ARCHIVO",

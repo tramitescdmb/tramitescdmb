@@ -1,0 +1,20 @@
+[
+ {
+  "numero": "1.43",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Cada serie define el máximo de folios por tomo; el sistema reparte los documentos del expediente en tomos en el orden del índice, sin partir ningún documento, y muestra «Tomo N de N» en la ficha, en el inventario (FUID) y en el paquete de exportación."
+ },
+ {
+  "numero": "1.60",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "El sistema imprime el rótulo con código de barras Code 128 y QR del radicado y la hoja de digitalización. Al digitalizar, lee esos códigos con el escáner de red y asigna el documento al radicado o expediente; lo que no trae código queda en la bandeja de digitalización."
+ },
+ {
+  "numero": "8.9",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Las herramientas del servidor (reconocimiento de texto, conversión a PDF/A, digitalización, correo, interoperabilidad) se ven y se activan o desactivan en Administración → Complementos, con registro en la bitácora. Los desarrollos propios se despliegan solos desde la rama principal, con copia previa de la base y vuelta atrás automática."
+ }
+]

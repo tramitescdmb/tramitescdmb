@@ -462,8 +462,9 @@ export default async function CorrespondenciaAyudaPage() {
         <p>
           La <strong>serie</strong> del expediente fija dos parámetros que se aplican a todos sus expedientes:
           desde cuándo cuenta la retención — la radicación de cada documento (por defecto) o el cierre del
-          expediente (MoReq 2.6) — y el máximo de folios por tomo, con el que el FUID calcula en cuántos tomos
-          se divide cada expediente (MoReq 1.43).
+          expediente (MoReq 2.6) — y el máximo de folios por tomo. Con él la ficha del expediente conforma los tomos («Tomo 1 de 3»)
+          sin partir ningún documento, con foliación continua, y el FUID y el paquete de exportación los
+          reflejan (MoReq 1.43).
         </p>
       </Seccion>
 
@@ -867,6 +868,11 @@ export default async function CorrespondenciaAyudaPage() {
             <strong>Almacenamiento</strong> (Administración → Almacenamiento): muestra lo que ocupa el SGDEA en el servidor y en la unidad de red de documentos, frente a la
             capacidad asignada, con umbrales de aviso por correo. Las rutas y la capacidad se editan en la propia pantalla; el espacio de la unidad se mide solo por lo
             que ocupan los documentos del sistema, no por el volumen completo que comparten otros sistemas.
+          </li>
+          <li>
+            <strong>Complementos</strong> (Administración → Complementos): lista las herramientas del servidor (reconocimiento de texto, conversión a PDF/A, digitalización,
+            correo, interoperabilidad) con su estado y un enlace a su configuración; el administrador del sistema activa o desactiva el reconocimiento de texto y la
+            conversión a PDF/A, y el cambio queda en la bitácora. Un complemento desactivado conserva su configuración y sus resultados.
           </li>
           <li>
             <strong>Formatos de preservación</strong> (Administración → Formatos de preservación): de cada PDF, imagen o documento de Word y Excel de radicados y
