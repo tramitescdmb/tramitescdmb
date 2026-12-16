@@ -770,7 +770,7 @@ export async function devolverReparto(comunicacionId: string, usuarioId: string,
   });
   if (!c) throw new Error("La comunicación no existe.");
   if (c.tipo !== "RECIBIDA") throw new Error("Solo se devuelve el reparto de una comunicación recibida.");
-  if (["RESPONDIDA", "ARCHIVADA", "ANULADA"].includes(c.estado)) throw new Error("El ciclo de esta comunicación ya está cerrado.");
+  if (["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"].includes(c.estado)) throw new Error("El ciclo de esta comunicación ya está cerrado.");
   if (c.distribuciones.length === 0) throw new Error("Esta comunicación no tiene un reparto vigente que devolver.");
   const calendario = c.fechaVencimiento ? await getCalendarioLaboral() : undefined;
   if (!devolucionDeReparoPermitida(c.fechaVencimiento, calendario)) {

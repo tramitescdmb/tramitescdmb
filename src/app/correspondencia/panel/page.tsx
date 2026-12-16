@@ -23,6 +23,7 @@ const COLOR_ESTADO: Record<string, string> = {
   INFORMACION_ADICIONAL_REQUERIDA: "#c2410c",
   RESPONDIDA: "rgb(var(--marca-600))",
   ARCHIVADA: "#9aa2b0",
+  TRASLADADA_TRAMITE: "#5f8f6b",
 };
 
 export default async function PanelMiTrabajoPage() {

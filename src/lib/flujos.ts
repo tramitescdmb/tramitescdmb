@@ -699,7 +699,7 @@ export function objetivoDeInstancia(i: InstanciaConObjetivo): ObjetivoFlujo {
       asunto: c.asunto,
       href: `/correspondencia/${c.id}#flujo`,
       esComunicacion: true,
-      abierto: c.estado !== "ANULADA",
+      abierto: c.estado !== "ANULADA" && c.estado !== "TRASLADADA_TRAMITE",
       modulo: "SGDEA",
       ctx: { dependenciaDestinoId: c.dependenciaDestinoId, dependenciaOrigenId: c.dependenciaOrigenId, radicadoPorId: c.radicadoPorId },
     };

@@ -8,15 +8,29 @@ import { esMunicipioValido, FUERA_DE_JURISDICCION } from "@/lib/municipios";
 import { desdeLatLon, esLatLonValido } from "@/lib/coordenadas";
 import { nombreCompletoSolicitante } from "@/lib/solicitante";
 import { buscarSolicitantePorDocumento } from "@/lib/solicitante-db";
-import { MENSAJE_RUTA_AJENA, inspeccionarDocumento, problemaArchivoSubido, rutaDeExpediente } from "@/lib/storage";
+import {
+  MENSAJE_RUTA_AJENA,
+  buildStoragePath,
+  deleteDocumento,
+  descargarDocumento,
+  inspeccionarDocumento,
+  problemaArchivoSubido,
+  rutaDeExpediente,
+  uploadDocumentoNuevo,
+} from "@/lib/storage";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { resolverAvisoSolicitudVital, destinatariosSolicitudVital } from "@/lib/vital-gestion";
 import { TAMANO_MAXIMO_BYTES, TAMANO_MAXIMO_PLANO_BYTES, esRequisitoPlano, extensionDe, extensionPermitida } from "@/lib/uploads-config";
 import { MIME_POR_EXTENSION, contenidoCorrespondeAExtension } from "@/lib/solicitud-ambiental";
+import { DESCRIPCION_DOCUMENTO_TRASLADADO, ESTADOS_SIN_TRASLADO, motivoNoTrasladable } from "@/lib/correspondencia-traslado";
+import { cancelarFlujosDeObjeto } from "@/lib/flujos";
+import { registrarAuditoriaDoc } from "@/lib/auditoria-doc";
+import { formatearFechaHora } from "@/lib/fecha";
 
 /**
  * Radicación de un expediente de Trámites 2.0. La usan la radicación de funcionarios
- * (POST /api/expedientes, incluida «Convertir en trámite» desde VITAL) y la vista pública
+ * (POST /api/expedientes, incluidas «Convertir en trámite» desde VITAL y el traslado de una
+ * comunicación recibida del SGDEA) y la vista pública
  * «Solicitud ambiental» (POST /api/solicitud-ambiental/radicar), con las mismas reglas de
  * datos obligatorios, documentos requeridos y almacenamiento en el NAS.
  */
@@ -34,6 +48,8 @@ export type DocumentoInput = {
 export type EntradaRadicacion = {
   id: string;
   solicitudVitalId?: string | null;
+  /** Comunicación recibida del SGDEA que se traslada a este trámite (ver correspondencia-traslado.ts). */
+  comunicacionId?: string | null;
   tramiteTipoId: string;
   flujoId: string;
   solicitante: {
@@ -90,7 +106,9 @@ export async function radicarExpediente(
     /** Quien radica: el funcionario en sesión o el usuario de sistema «Ventanilla virtual». */
     usuario: { id: string; nombre: string };
     /** Permiso del funcionario sobre el trámite (no aplica en la radicación en línea). */
-    verificarPermiso?: (tramiteId: string, esConversionVital: boolean) => Promise<ResultadoRadicacion | null>;
+    verificarPermiso?: (tramiteId: string, origen: "vital" | "correspondencia" | null) => Promise<ResultadoRadicacion | null>;
+    /** IP y navegador de quien radica, para la bitácora del SGDEA al trasladar una comunicación. */
+    peticion?: { ip: string | null; userAgent: string | null };
     /** Radicación en línea desde la vista pública «Solicitud ambiental». */
     publico?: { numeroSolicitud: string; cuentaCiudadanaId?: string | null };
   }
@@ -99,6 +117,8 @@ export async function radicarExpediente(
   const publico = opciones.publico ?? null;
   // En línea no se convierte nada de VITAL: se ignora aunque lo envíen.
   const solicitudVitalId = publico ? null : body.solicitudVitalId ?? null;
+  const comunicacionId = publico ? null : body.comunicacionId ?? null;
+  if (solicitudVitalId && comunicacionId) return falla("Una radicación viene de VITAL o de la correspondencia, no de ambas.");
 
   if (!expedienteId || !tramiteTipoId || !flujoId || typeof solicitante?.identificacion !== "string" || !solicitante.identificacion.trim()) {
     return falla("Faltan campos obligatorios del solicitante.");
@@ -136,7 +156,7 @@ export async function radicarExpediente(
   if (!tramite || (publico && !tramite.activo)) return falla("Trámite no encontrado.", 404);
 
   if (opciones.verificarPermiso) {
-    const negado = await opciones.verificarPermiso(tramite.id, Boolean(solicitudVitalId));
+    const negado = await opciones.verificarPermiso(tramite.id, solicitudVitalId ? "vital" : comunicacionId ? "correspondencia" : null);
     if (negado) return negado;
   }
 
@@ -151,6 +171,24 @@ export async function radicarExpediente(
   if (solicitudVitalId && !solicitudVital) return falla("No se encontró la solicitud de VITAL.", 404);
   if (solicitudVital?.expedienteId) return falla("Esta solicitud de VITAL ya se convirtió en trámite.", 409);
 
+  // Traslado de una recibida del SGDEA: sus documentos se copian al expediente (más abajo) y, como con
+  // VITAL, los requisitos no se exigen en esta radicación.
+  const comunicacion = comunicacionId
+    ? await db.comunicacion.findUnique({
+        where: { id: String(comunicacionId) },
+        select: {
+          id: true, radicado: true, tipo: true, estado: true, expedienteId: true, fechaRadicacion: true, asunto: true,
+          documentos: { where: { esRespuesta: false }, orderBy: { createdAt: "asc" }, select: { nombre: true, storagePath: true, mimeType: true, tamanoBytes: true, hashSha256: true } },
+        },
+      })
+    : null;
+  if (comunicacionId && !comunicacion) return falla("No se encontró la comunicación que se traslada.", 404);
+  if (comunicacion) {
+    const motivo = motivoNoTrasladable(comunicacion);
+    if (motivo) return falla(motivo, 409);
+  }
+  const desdeOrigen = Boolean(solicitudVital || comunicacion);
+
   // Solo cuentan los documentos con archivo: un requisito "aportado" sin archivo no cumple.
   const documentosValidos = (Array.isArray(documentos) ? documentos : []).filter(
     (d) => d && typeof d.path === "string" && d.path && typeof d.nombre === "string" && d.nombre.trim()
@@ -162,7 +200,7 @@ export async function radicarExpediente(
   const documentosFaltantes = tramite.documentosRequeridos.filter(
     (d) => d.obligatorio && (d.aplicaA === null || d.aplicaA === solicitante.tipo) && !idsDocumentosAportados.has(d.id)
   );
-  if (documentosFaltantes.length > 0 && !solicitudVital) {
+  if (documentosFaltantes.length > 0 && !desdeOrigen) {
     return falla(`Faltan documentos obligatorios para radicar: ${documentosFaltantes.map((d) => d.nombre).join(", ")}.`);
   }
 
@@ -209,6 +247,32 @@ export async function radicarExpediente(
       d.descripcion = texto(d.descripcion, 300);
     }
   }
+
+  // Copia de los documentos de la recibida en la carpeta de llegada del expediente: el expediente queda
+  // con sus propios archivos (al ordenarlos pasan a la carpeta del trámite) y la comunicación conserva
+  // los suyos. Contenido idéntico: la huella SHA-256 se conserva.
+  const copiasTraslado: DocumentoInput[] = [];
+  if (comunicacion) {
+    for (const d of comunicacion.documentos) {
+      let ruta: string;
+      try {
+        ruta = await uploadDocumentoNuevo(buildStoragePath(expedienteId, d.nombre), await descargarDocumento(d.storagePath), d.mimeType);
+      } catch (e) {
+        console.error(`Traslado ${comunicacion.radicado}: no se copió ${d.storagePath}:`, e);
+        await Promise.allSettled(copiasTraslado.map((x) => deleteDocumento(x.path)));
+        return falla(`No se pudo copiar el documento «${d.nombre}» de la comunicación al expediente. Intente de nuevo.`, 500);
+      }
+      copiasTraslado.push({
+        path: ruta,
+        nombre: d.nombre,
+        descripcion: `${DESCRIPCION_DOCUMENTO_TRASLADADO} ${comunicacion.radicado}.`,
+        mimeType: d.mimeType,
+        tamanoBytes: d.tamanoBytes,
+        hashSha256: d.hashSha256,
+      });
+    }
+  }
+  const documentosARegistrar = [...documentosValidos, ...copiasTraslado];
 
   const numeroONulo = (v: unknown, entero = false): number | null => {
     if (v === null || v === undefined || v === "") return null;
@@ -328,11 +392,19 @@ export async function radicarExpediente(
   const { usuario } = opciones;
   const descripcionCreacion = publico
     ? `Solicitud radicada en línea por el solicitante desde «Solicitud ambiental» (número de solicitud ${publico.numeroSolicitud}) para el trámite "${tramite.nombre}" (${nombreFlujo(flujo.nombre)}).`
-    : `Expediente radicado por ${usuario.nombre} para el trámite "${tramite.nombre}" (${nombreFlujo(flujo.nombre)})${solicitudVital ? `, desde la solicitud VITAL n.º ${solicitudVital.idVital}` : ""}.`;
+    : `Expediente radicado por ${usuario.nombre} para el trámite "${tramite.nombre}" (${nombreFlujo(flujo.nombre)})${
+        solicitudVital
+          ? `, desde la solicitud VITAL n.º ${solicitudVital.idVital}`
+          : comunicacion
+            ? `, por traslado de la comunicación recibida ${comunicacion.radicado} (radicada el ${formatearFechaHora(comunicacion.fechaRadicacion)}; asunto: ${comunicacion.asunto.slice(0, 300)})`
+            : ""
+      }.`;
+
 
   const tipoDocumentalPorRequisito = new Map(tramite.documentosRequeridos.map((r) => [r.id, r.tipoDocumentalId]));
   // Expediente, evento y documentos en una sola transacción: si algo falla no queda un trámite radicado sin sus documentos.
   const VITAL_YA_CONVERTIDA = "VITAL_YA_CONVERTIDA";
+  const COMUNICACION_YA_TRASLADADA = "COMUNICACION_YA_TRASLADADA";
   let expediente;
   try {
     expediente = await db.$transaction(async (tx) => {
@@ -381,9 +453,9 @@ export async function radicarExpediente(
         },
       });
 
-      if (documentosValidos.length > 0) {
+      if (documentosARegistrar.length > 0) {
         await tx.expedienteDocumento.createMany({
-          data: documentosValidos.map((d) => ({
+          data: documentosARegistrar.map((d) => ({
             expedienteId: creado.id,
             pasoNumero: null,
             requisitoId: d.documentoRequeridoId || null,
@@ -405,13 +477,42 @@ export async function radicarExpediente(
         });
         if (marcada.count !== 1) throw new Error(VITAL_YA_CONVERTIDA);
       }
+      if (comunicacion) {
+        // Condicionada al estado: si otro la trasladó, respondió o anuló mientras tanto, no se radica nada.
+        const trasladada = await tx.comunicacion.updateMany({
+          where: { id: comunicacion.id, tipo: "RECIBIDA", expedienteId: null, estado: { notIn: [...ESTADOS_SIN_TRASLADO] } },
+          data: { estado: "TRASLADADA_TRAMITE", expedienteId: creado.id, trasladadaEn: new Date(), trasladadaPorId: usuario.id },
+        });
+        if (trasladada.count !== 1) throw new Error(COMUNICACION_YA_TRASLADADA);
+        // Sale del reparto: ya no está pendiente de respuesta de nadie en correspondencia.
+        await tx.distribucion.updateMany({ where: { comunicacionId: comunicacion.id, activa: true }, data: { activa: false } });
+      }
       return creado;
     });
   } catch (err) {
+    // Las copias de los documentos de la recibida no quedan sueltas en la carpeta de llegada.
+    await Promise.allSettled(copiasTraslado.map((x) => deleteDocumento(x.path)));
     if (err instanceof Error && err.message === VITAL_YA_CONVERTIDA) return falla("Esta solicitud de VITAL ya se convirtió en trámite.", 409);
+    if (err instanceof Error && err.message === COMUNICACION_YA_TRASLADADA) {
+      return falla("La comunicación cambió mientras se radicaba (ya se trasladó, respondió o anuló). Revise su estado.", 409);
+    }
     throw err;
   }
   if (solicitudVital) await resolverAvisoSolicitudVital(solicitudVital.id).catch(() => {});
+  if (comunicacion) {
+    await cancelarFlujosDeObjeto("COMUNICACION", comunicacion.id, usuario.id, `la comunicación se trasladó al trámite ambiental ${expediente.numero}.`).catch((e) =>
+      console.error("cancelarFlujosDeObjeto falló:", e)
+    );
+    await registrarAuditoriaDoc({
+      entidad: "Comunicacion",
+      entidadId: comunicacion.id,
+      accion: "TRASLADA_TRAMITE",
+      usuarioId: usuario.id,
+      ip: opciones.peticion?.ip ?? null,
+      userAgent: opciones.peticion?.userAgent ?? null,
+      detalle: `Trasladó ${comunicacion.radicado} al trámite ambiental «${tramite.nombre}», expediente ${expediente.numero}. Desde el traslado los términos de correspondencia no corren; se gestiona en el expediente.`,
+    }).catch((e) => console.error("Bitácora del traslado falló:", e));
+  }
   await organizarTrasRegistro({ tipo: "tramite", id: expediente.id });
   await sincronizarAvisoVisita(expediente.id);
   await iniciarFlujoAutomaticoEnObjeto("TRAMITE", expediente.id, usuario.id).catch((e) => console.error("iniciarFlujoAutomaticoEnObjeto falló:", e));

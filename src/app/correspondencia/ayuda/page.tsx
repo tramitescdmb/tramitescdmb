@@ -105,6 +105,7 @@ const DESCRIPCION_ACCION_BITACORA: Record<string, string> = {
   ANULA: "Se anuló una comunicación, con justificación registrada.",
   SUSPENDE: "Se suspendió el término de ley de una PQRSD (Art. 17 CPACA/Ley 1437).",
   REACTIVA: "Se reactivó un término de ley previamente suspendido.",
+  TRASLADA_TRAMITE: "La comunicación recibida se convirtió en un expediente de trámite ambiental; desde ahí corren los términos del trámite.",
   TRANSFIERE: "Se transfirió un expediente del archivo de gestión al archivo central.",
   DISPONE: "Se ejecutó la disposición final de una subserie vencida.",
   ACCESO_DENEGADO: "Un usuario sin permiso intentó entrar a una sección restringida del módulo.",

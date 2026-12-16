@@ -1462,6 +1462,9 @@ export default async function ExpedienteDetallePage({
                           <span className="min-w-0 truncate">
                             <span className="font-medium text-cdmb-700">{com.radicado}</span>
                             <span className="ml-2 text-stone-500">{com.asunto}</span>
+                            {com.estado === "TRASLADADA_TRAMITE" && (
+                              <span className="ml-2 rounded-sm bg-cdmb-50 px-1.5 py-0.5 text-[11px] font-medium text-cdmb-800">Origen del trámite</span>
+                            )}
                           </span>
                           <span className="flex-none text-xs text-stone-400">{formatoFechaHistoria.format(com.fechaRadicacion)}</span>
                         </Link>

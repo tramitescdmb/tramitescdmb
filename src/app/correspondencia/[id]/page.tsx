@@ -50,22 +50,25 @@ import { after } from "next/server";
 import { DetallesPerezosos } from "@/components/trd/CatalogoTrd";
 import { ReclasificarTrdForm } from "@/components/trd/ReclasificarTrdForm";
 import { BandaTablero } from "@/components/tablero";
+import { TrasladarATramite } from "@/components/sgdea/TrasladarATramite";
+import { motivoNoTrasladable, puedeTrasladarATramite } from "@/lib/correspondencia-traslado";
+import { entradasCatalogo } from "@/lib/opciones-catalogo";
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   RADICADA: "Radicada", EN_REPARTO: "En reparto", ASIGNADA: "Asignada", EN_TRAMITE: "En trámite",
   INFORMACION_ADICIONAL_REQUERIDA: "Información adicional requerida", RESPONDIDA: "Respondida",
-  ARCHIVADA: "Archivada", ANULADA: "Anulada",
+  ARCHIVADA: "Archivada", ANULADA: "Anulada", TRASLADADA_TRAMITE: "Trasladada a trámite ambiental",
 };
 const ETIQUETA_ACCION: Record<string, string> = {
   CREA: "Radicación", LEE: "Consulta", MODIFICA: "Modificación", EXPORTA: "Exportación",
   ELIMINA: "Eliminación", DISTRIBUYE: "Distribución", FIRMA: "Firma", CLASIFICA: "Clasificación",
-  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término",
+  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término", TRASLADA_TRAMITE: "Traslado a trámite ambiental",
   TRANSFIERE: "Transferencia a archivo central", DISPONE: "Disposición final",
   RESPONDE: "Respuesta del funcionario", DESPACHA: "Despacho efectivo", FLUJO: "Flujo de trabajo",
   DEVUELVE_REPARTO: "Devolución del reparto",
 };
 const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Comunicación recibida", ENVIADA: "Comunicación enviada", INTERNA: "Memorando interno" };
-const ESTADOS_CERRADOS = ["RESPONDIDA", "ARCHIVADA", "ANULADA"];
+const ESTADOS_CERRADOS = ["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"];
 
 type ProximoPaso = { texto: string; accionHref?: string; accionTexto?: string; cerrado?: boolean };
 
@@ -95,6 +98,7 @@ function proximoPaso(c: {
   }
   if (c.estado === "ANULADA") return { texto: "Anulada.", cerrado: true };
   if (c.estado === "ARCHIVADA") return { texto: "Archivada.", cerrado: true };
+  if (c.estado === "TRASLADADA_TRAMITE") return { texto: "Trasladada a trámite ambiental. Se gestiona en el expediente del trámite.", cerrado: true };
   if (c.estado === "RESPONDIDA") {
     const despachada = c.respuestas.some((r) => r.despachadaEn);
     if (despachada) return { texto: "Respondida y despachada.", cerrado: true };
@@ -290,7 +294,7 @@ export default async function CorrespondenciaDetallePage({
   const usuariosOpciones = usuariosOpcionesCrudo.map((u) => ({ id: u.id, nombre: u.nombre, dependenciaNombre: u.dependencia?.nombre ?? null }));
   const puedeDevolverUsuario =
     c.tipo === "RECIBIDA" &&
-    !["RESPONDIDA", "ARCHIVADA", "ANULADA"].includes(c.estado) &&
+    !["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"].includes(c.estado) &&
     puedeDevolverReparto(permisos, session.userId, distribucionesVigentes);
   const devolucionATiempo = devolucionDeReparoPermitida(c.fechaVencimiento, calendario);
 
@@ -304,6 +308,18 @@ export default async function CorrespondenciaDetallePage({
       puedeDespachar: puedeDespacharUsuario,
     },
   );
+
+  // Traslado a Trámites 2.0: solo el administrador y quien gestiona la correspondencia o el archivo.
+  const puedeTrasladarUsuario = puedeTrasladarATramite(permisos) && motivoNoTrasladable(c) === null;
+  const opcionesTraslado = puedeTrasladarUsuario
+    ? (await entradasCatalogo((slug, flujo) => `/correspondencia/${c.id}/trasladar?tramite=${slug}${flujo ? `&flujo=${flujo}` : ""}`)).map((e) => ({
+        clave: e.clave, href: e.href, nombre: e.nombre, codigo: e.codigo, suits: e.suits, enSuit: e.enSuit, radicable: e.radicable,
+      }))
+    : [];
+  const trasladadaPor =
+    c.estado === "TRASLADADA_TRAMITE" && c.trasladadaPorId
+      ? (await db.usuario.findUnique({ where: { id: c.trasladadaPorId }, select: { nombre: true } }))?.nombre ?? null
+      : null;
 
   const botoneraRepartir =
     c.tipo === "RECIBIDA" && !ESTADOS_CERRADOS.includes(c.estado) && (puedeDistribuirUsuario || puedeSubdistribuirUsuario);
@@ -803,7 +819,30 @@ export default async function CorrespondenciaDetallePage({
               </Tarjeta>
             )}
 
-            {puedeDistribuirUsuario && c.tipo === "RECIBIDA" && !["ANULADA", "ARCHIVADA", "RESPONDIDA"].includes(c.estado) && (
+            {c.estado === "TRASLADADA_TRAMITE" && (
+              <Tarjeta id="traslado" titulo="Trasladada a trámite ambiental" icono={<Workflow className="h-3.5 w-3.5" aria-hidden />}>
+                <p className="text-sm text-stone-700">
+                  Se gestiona en el expediente{" "}
+                  {c.expediente ? (
+                    <Link href={`/expedientes/${c.expediente.id}`} className="font-medium text-cdmb-700 hover:underline">{c.expediente.numero}</Link>
+                  ) : "—"}
+                  {c.trasladadaEn ? `, desde el ${fechaHora(c.trasladadaEn)}` : ""}
+                  {trasladadaPor ? ` (${trasladadaPor})` : ""}. Los términos de correspondencia ya no corren.
+                </p>
+              </Tarjeta>
+            )}
+
+            {puedeTrasladarUsuario && (
+              <Tarjeta id="traslado" titulo="Trasladar a trámite ambiental" icono={<Workflow className="h-3.5 w-3.5" aria-hidden />}>
+                <SectionHelp>
+                  Si la comunicación es una solicitud de trámite ambiental, se radica como expediente del trámite con sus datos y
+                  documentos. Desde el traslado los términos de correspondencia dejan de correr y la comunicación sale del reparto.
+                </SectionHelp>
+                <TrasladarATramite tramites={opcionesTraslado} />
+              </Tarjeta>
+            )}
+
+            {puedeDistribuirUsuario && c.tipo === "RECIBIDA" && !["ANULADA", "ARCHIVADA", "RESPONDIDA", "TRASLADADA_TRAMITE"].includes(c.estado) && (
               <Tarjeta titulo={c.fechaVencimiento ? "Término de ley y estado del trámite" : "Estado del trámite"} icono={<Clock className="h-3.5 w-3.5" aria-hidden />}>
                 <SectionHelp>
                   {c.fechaVencimiento
@@ -923,7 +962,7 @@ export default async function CorrespondenciaDetallePage({
               <Tarjeta titulo="Expediente de trámite (Trámites 2.0)" icono={<Archive className="h-3.5 w-3.5" aria-hidden />}>
                 {c.expediente ? (
                   <p className="text-sm text-stone-600">
-                    Ya está archivada en el expediente{" "}
+                    {c.estado === "TRASLADADA_TRAMITE" ? "Se trasladó al expediente" : "Ya está archivada en el expediente"}{" "}
                     <Link href={`/expedientes/${c.expediente.id}`} className="font-medium text-cdmb-700 hover:underline">{c.expediente.numero}</Link>.
                   </p>
                 ) : (

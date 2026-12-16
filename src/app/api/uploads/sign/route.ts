@@ -4,6 +4,7 @@ import { verificarSesion as getSession, obtenerPermisosUsuario, puedeEditarExped
 import { buildStoragePath, crearUrlSubidaFirmada } from "@/lib/storage";
 import { TAMANO_MAXIMO_CONCEPTO_MB, TAMANO_MAXIMO_PLANO_MB, esRequisitoPlano, extensionPermitidaEn, mensajeTipoNoPermitidoEn } from "@/lib/uploads-config";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { puedeTrasladarATramite } from "@/lib/correspondencia-traslado";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -34,8 +35,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Ya existe un expediente con ese identificador." }, { status: 409 });
     }
     // Radicar exige poder editar algún trámite: sin eso no se suben archivos al NAS.
+    // También quien traslada una comunicación recibida a un trámite (gestión de correspondencia o archivo).
     const p = await obtenerPermisosUsuario(session.userId);
-    if (!p.esAdmin && ![...p.tramites.values()].includes("EDITAR")) {
+    if (!p.esAdmin && ![...p.tramites.values()].includes("EDITAR") && !puedeTrasladarATramite(p)) {
       return NextResponse.json({ error: "Su rol de acceso no le permite radicar trámites." }, { status: 403 });
     }
   } else if (!expediente) {
