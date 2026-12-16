@@ -3,7 +3,6 @@ import { db } from "@/lib/db";
 import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import { SIN_GECON } from "@/lib/archivo-central";
 import { ETIQUETA_TIPO_PQRSD } from "@/lib/pqrsd";
-import { ETIQUETA_ACCION_BITACORA } from "@/lib/correspondencia-bitacora";
 import { conCachePanel } from "@/lib/cache-panel";
 
 /**
@@ -55,9 +54,6 @@ function filtroBase(acceso: Prisma.ComunicacionWhereInput | null, extra: Prisma.
   return { AND: [SIN_MEMORANDOS, { estado: { not: "ANULADA" } }, ...(acceso ? [acceso] : []), ...extra] };
 }
 
-export const TRAMOS_RESPUESTA = ["≤ 5", "6–10", "11–15", "16–30", "> 30"] as const;
-const tramoRespuesta = (dias: number) => (dias <= 5 ? 0 : dias <= 10 ? 1 : dias <= 15 ? 2 : dias <= 30 ? 3 : 4);
-
 export const SERIES_OPORTUNIDAD = ["A tiempo", "Fuera de término", "Sin término"] as const;
 
 /** Gráficas de la pestaña Resumen (últimos 12 meses). */
@@ -73,7 +69,7 @@ export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput
     // Recibidas con respuesta registrada en los últimos 12 meses (fecha de la respuesta).
     db.comunicacion.findMany({
       where: filtroBase(acceso, [{ tipo: "RECIBIDA", respuestaEn: { gte: desde } }]),
-      select: { fechaRadicacion: true, respuestaEn: true, fechaVencimiento: true },
+      select: { respuestaEn: true, fechaVencimiento: true },
     }),
   ]);
 
@@ -95,18 +91,14 @@ export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput
   }
   const ordenTipos = [...tiposPqrsd.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
 
-  // Oportunidad de la respuesta (por mes de la respuesta) y días corridos hasta responder.
+  // Oportunidad de la respuesta, por mes de la respuesta.
   const oportunidad = meses.map(() => [0, 0, 0]);
-  const tramos = TRAMOS_RESPUESTA.map(() => 0);
   for (const c of respondidas) {
     if (!c.respuestaEn) continue;
     const i = indice.get(claveMes(c.respuestaEn));
-    if (i !== undefined) {
-      const serie = !c.fechaVencimiento ? 2 : c.respuestaEn <= c.fechaVencimiento ? 0 : 1;
-      oportunidad[i][serie] += 1;
-    }
-    const dias = Math.max(0, Math.round((c.respuestaEn.getTime() - c.fechaRadicacion.getTime()) / DIA_MS));
-    tramos[tramoRespuesta(dias)] += 1;
+    if (i === undefined) continue;
+    const serie = !c.fechaVencimiento ? 2 : c.respuestaEn <= c.fechaVencimiento ? 0 : 1;
+    oportunidad[i][serie] += 1;
   }
 
   return {
@@ -117,7 +109,6 @@ export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput
       porMes: meses.map((m, i) => ({ ...m, valores: ordenTipos.map((t) => pqrsdPorMes[i].get(t) ?? 0) })),
     },
     oportunidadPorMes: meses.map((m, i) => ({ ...m, valores: oportunidad[i] })),
-    tiempoRespuesta: TRAMOS_RESPUESTA.map((t, i) => ({ etiqueta: t, valor: tramos[i] })),
   };
 }
 
@@ -145,20 +136,11 @@ export async function graficasArchivoSgdea() {
   return conCachePanel("panel-archivo-graficas", async () => {
     const meses = ultimosMeses(12);
     const desde = inicioPrimerMes(meses);
-    const [porDependenciaRaw, porSerieRaw, documentos, aperturas] = await Promise.all([
-      db.expedienteDocumental.groupBy({ by: ["dependenciaId"], where: SIN_GECON, _count: { _all: true } }),
-      db.expedienteDocumental.groupBy({ by: ["serieId"], where: { ...SIN_GECON, serieId: { not: null } }, _count: { _all: true } }),
+    const [documentos, aperturas] = await Promise.all([
       db.$queryRaw<{ mes: string; c: bigint }[]>`
         SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${ZONA}, 'YYYY-MM') mes, COUNT(*) c
         FROM "DocumentoArchivo" WHERE "retiradoEn" IS NULL AND "createdAt" >= ${desde} GROUP BY 1`,
       db.expedienteDocumental.findMany({ where: { ...SIN_GECON, fechaApertura: { gte: desde } }, select: { fechaApertura: true } }),
-    ]);
-
-    const topDep = porDependenciaRaw.sort((a, b) => b._count._all - a._count._all).slice(0, 8);
-    const topSerie = porSerieRaw.sort((a, b) => b._count._all - a._count._all).slice(0, 8);
-    const [deps, series] = await Promise.all([
-      db.dependencia.findMany({ where: { id: { in: topDep.map((d) => d.dependenciaId) } }, select: { id: true, nombre: true } }),
-      db.serieDocumental.findMany({ where: { id: { in: topSerie.map((s) => s.serieId!).filter(Boolean) } }, select: { id: true, codigo: true, nombre: true } }),
     ]);
 
     const indice = new Map(meses.map((m, i) => [m.clave, i]));
@@ -173,11 +155,6 @@ export async function graficasArchivoSgdea() {
     }
 
     return {
-      porDependencia: topDep.map((d) => ({ id: d.dependenciaId, etiqueta: deps.find((x) => x.id === d.dependenciaId)?.nombre ?? "—", valor: d._count._all })),
-      porSerie: topSerie.map((s) => {
-        const serie = series.find((x) => x.id === s.serieId);
-        return { id: s.serieId!, etiqueta: serie ? `${serie.codigo} ${serie.nombre}` : "—", valor: s._count._all };
-      }),
       expedientesPorMes: meses.map((m, i) => ({ ...m, valores: [porMes[i][0]] })),
       documentosPorMes: meses.map((m, i) => ({ ...m, valores: [porMes[i][1]] })),
     };
@@ -201,12 +178,10 @@ export async function graficasSistemaSgdea() {
           WHERE tipo = 'LOGIN_FALLIDO' AND "createdAt" >= ${desde} GROUP BY 1`,
         db.$queryRaw<{ dia: string; accion: AccionAuditoriaDoc; c: bigint }[]>`
           SELECT ${diaSql("createdAt")} dia, accion, COUNT(*) c FROM "AuditoriaDoc"
-          WHERE "createdAt" >= ${desde} GROUP BY 1, 2`,
+          WHERE accion IN ('CARGA_FALLIDA', 'ERROR_EJECUCION') AND "createdAt" >= ${desde} GROUP BY 1, 2`,
       ]);
       const indice = new Map(dias.map((d, i) => [d, i]));
       const incidencias = dias.map(() => [0, 0, 0]);
-      const actividad = dias.map(() => [0]);
-      const porAccion = new Map<AccionAuditoriaDoc, number>();
       for (const l of logins) {
         const i = indice.get(l.dia);
         if (i !== undefined) incidencias[i][0] += Number(l.c);
@@ -215,8 +190,6 @@ export async function graficasSistemaSgdea() {
         const i = indice.get(e.dia);
         if (i === undefined) continue;
         const n = Number(e.c);
-        actividad[i][0] += n;
-        porAccion.set(e.accion, (porAccion.get(e.accion) ?? 0) + n);
         if (e.accion === "CARGA_FALLIDA") incidencias[i][1] += n;
         else if (e.accion === "ERROR_EJECUCION") incidencias[i][2] += n;
       }
@@ -225,14 +198,7 @@ export async function graficasSistemaSgdea() {
         return { etiqueta: `${dd} ${MESES_CORTOS[mm - 1]}`, detalle: `${dd} de ${MESES_LARGOS[mm - 1]}`, dia: d };
       };
       return {
-        desde: dias[0],
-        hasta: dias[dias.length - 1],
         incidenciasPorDia: dias.map((d, i) => ({ ...rotulo(d), valores: incidencias[i] })),
-        actividadPorDia: dias.map((d, i) => ({ ...rotulo(d), valores: actividad[i] })),
-        porAccion: [...porAccion.entries()]
-          .map(([accion, valor]) => ({ accion, etiqueta: ETIQUETA_ACCION_BITACORA[accion] ?? accion, valor }))
-          .sort((a, b) => b.valor - a.valor)
-          .slice(0, 8),
       };
     },
     60_000,

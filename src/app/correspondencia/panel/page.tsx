@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Clock, AlertTriangle, PenLine, ListChecks, Inbox, CalendarClock, MessageSquareText, Radio, Building2, BarChart3, TrendingUp, PieChart, Layers, Hourglass, CalendarCheck2 } from "lucide-react";
+import { Clock, AlertTriangle, PenLine, ListChecks, Inbox, CalendarClock, MessageSquareText, Radio, Building2, TrendingUp, CalendarCheck2 } from "lucide-react";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
-import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
-import { Dona } from "@/components/charts/Dona";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarArchivo } from "@/lib/permisos";
 import { obtenerPanelMiTrabajo, ETIQUETA_ESTADO_PANEL } from "@/lib/correspondencia-panel";
 import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
-import { resumenRadicados, serieRadicados } from "@/lib/sgdea-indicadores";
+import { resumenRadicados } from "@/lib/sgdea-indicadores";
 import { graficasResumenSgdea, SERIES_OPORTUNIDAD } from "@/lib/sgdea-graficas";
 import { COLOR_SERIE, COLOR_TIPO_RADICADO, COLOR_OPORTUNIDAD } from "@/lib/sgdea-colores-graficas";
 import { tableroCorrespondencia } from "@/lib/tablero-general";
@@ -16,19 +14,8 @@ import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { estadoVencimiento } from "@/lib/pqrsd";
 import { formatearFecha } from "@/lib/fecha";
 import { enlacePanel } from "@/lib/sgdea-panel-enlaces";
-import { IndicadoresRadicados, BarrasConEnlace, ColumnasTiempo } from "@/components/sgdea/IndicadoresRadicados";
+import { IndicadoresRadicados, BarrasConEnlace } from "@/components/sgdea/IndicadoresRadicados";
 import { FilaTablero, ListaTablero, EnlaceTablero, Indicador, TarjetaTablero } from "@/components/tablero";
-
-const COLOR_ESTADO: Record<string, string> = {
-  RADICADA: "#8a9bbd",
-  EN_REPARTO: "#7c5cc4",
-  ASIGNADA: "#1f9e8f",
-  EN_TRAMITE: "#d08a26",
-  INFORMACION_ADICIONAL_REQUERIDA: "#c2410c",
-  RESPONDIDA: "rgb(var(--marca-600))",
-  ARCHIVADA: "#9aa2b0",
-  TRASLADADA_TRAMITE: "#5f8f6b",
-};
 
 const enlace = (filtros: Record<string, string | undefined> = {}) => enlacePanel("/correspondencia", filtros);
 
@@ -57,11 +44,10 @@ export default async function PanelResumenPage() {
   const esGestion = permisos.esAdmin || puedeGestionarArchivo(permisos);
   const acceso = filtroNivelAccesoComunicacion(permisos, session.userId);
 
-  const [r, p, calendario, serie, tablero, g] = await Promise.all([
+  const [r, p, calendario, tablero, g] = await Promise.all([
     resumenRadicados(acceso),
     obtenerPanelMiTrabajo(session.userId, permisos),
     getCalendarioLaboral(),
-    serieRadicados(),
     tableroCorrespondencia(),
     graficasResumenSgdea(acceso),
   ]);
@@ -143,7 +129,37 @@ export default async function PanelResumenPage() {
         <Aviso>{p.flujosPasoVencido === 1 ? "1 flujo de trabajo con el paso actual vencido." : `${p.flujosPasoVencido} flujos de trabajo con el paso actual vencido.`}</Aviso>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-2">
+        <TarjetaTablero icon={TrendingUp} tono="acento" titulo="Radicados por mes" descripcion="Últimos 12 meses">
+          <ColumnasApiladas
+            datos={g.radicadosPorMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores, href: enlace({ desde: m.desde, hasta: m.hasta }) }))}
+            series={[
+              { nombre: "Recibidas", color: COLOR_TIPO_RADICADO.RECIBIDA },
+              { nombre: "Enviadas", color: COLOR_TIPO_RADICADO.ENVIADA },
+            ]}
+            ancho={520}
+            alto={230}
+            vacio="Sin radicados en los últimos 12 meses."
+          />
+        </TarjetaTablero>
+        <TarjetaTablero icon={MessageSquareText} tono="violeta" titulo="PQRSD por mes" descripcion="Últimos 12 meses">
+          <ColumnasApiladas
+            datos={g.pqrsd.porMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores, href: enlace({ pqrsd: "si", desde: m.desde, hasta: m.hasta }) }))}
+            series={g.pqrsd.tipos.map((t, i) => ({ nombre: t.nombre, color: COLOR_SERIE[i % COLOR_SERIE.length] }))}
+            ancho={520}
+            alto={230}
+            vacio="Sin PQRSD en los últimos 12 meses."
+          />
+        </TarjetaTablero>
+        <TarjetaTablero icon={CalendarCheck2} tono="verde" titulo="Oportunidad de la respuesta" descripcion="Por mes de respuesta">
+          <ColumnasApiladas
+            datos={g.oportunidadPorMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores }))}
+            series={SERIES_OPORTUNIDAD.map((nombre, i) => ({ nombre, color: COLOR_OPORTUNIDAD[i] }))}
+            ancho={520}
+            alto={230}
+            vacio="Sin respuestas en los últimos 12 meses."
+          />
+        </TarjetaTablero>
         <TarjetaTablero icon={CalendarClock} tono="ambar" titulo="Término de las que están en gestión" descripcion="Según el término de ley">
           <BarrasConEnlace
             total={enGestion}
@@ -156,6 +172,9 @@ export default async function PanelResumenPage() {
             ]}
           />
         </TarjetaTablero>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-3">
         <TarjetaTablero icon={MessageSquareText} tono="violeta" titulo="PQRSD por tipo" descripcion={`${r.pqrsd.toLocaleString("es-CO")} PQRSD`}>
           <BarrasConEnlace
             total={r.pqrsd}
@@ -170,64 +189,7 @@ export default async function PanelResumenPage() {
             datos={r.porMedio.map((m) => ({ etiqueta: m.etiqueta, valor: m.valor, href: enlace({ tipo: "RECIBIDA", medio: m.clave }) }))}
           />
         </TarjetaTablero>
-      </div>
-
-      <div className="grid gap-3 lg:grid-cols-12">
-        <TarjetaTablero className="lg:col-span-8" icon={TrendingUp} tono="acento" titulo="Radicados por mes" descripcion="Últimos 12 meses">
-          <ColumnasApiladas
-            datos={g.radicadosPorMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores, href: enlace({ desde: m.desde, hasta: m.hasta }) }))}
-            series={[
-              { nombre: "Recibidas", color: COLOR_TIPO_RADICADO.RECIBIDA },
-              { nombre: "Enviadas", color: COLOR_TIPO_RADICADO.ENVIADA },
-            ]}
-            alto={230}
-            vacio="Sin radicados en los últimos 12 meses."
-          />
-        </TarjetaTablero>
-        <TarjetaTablero className="lg:col-span-4" icon={PieChart} tono="cielo" titulo="Correspondencia por estado" contador={tablero.porEstado.reduce((t, e) => t + e.valor, 0)}>
-          <Dona
-            unidad="radicados"
-            vacio="Sin comunicaciones."
-            segmentos={tablero.porEstado.map((e) => ({
-              etiqueta: ETIQUETA_ESTADO_PANEL[e.clave as keyof typeof ETIQUETA_ESTADO_PANEL] ?? e.clave,
-              valor: e.valor,
-              color: COLOR_ESTADO[e.clave] ?? "#76847a",
-              href: enlace({ estado: e.clave }),
-            }))}
-          />
-        </TarjetaTablero>
-      </div>
-
-      {serie.escala === "dia" && (
-        <TarjetaTablero icon={BarChart3} tono="acento" titulo="Radicados por día" descripcion="Últimos 30 días">
-          <ColumnasTiempo puntos={serie.puntos} vacio="Sin radicados en el periodo." />
-        </TarjetaTablero>
-      )}
-
-      <div className="grid gap-3 lg:grid-cols-12">
-        <TarjetaTablero className="lg:col-span-8" icon={MessageSquareText} tono="violeta" titulo="PQRSD por mes" descripcion="Últimos 12 meses">
-          <ColumnasApiladas
-            datos={g.pqrsd.porMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores, href: enlace({ pqrsd: "si", desde: m.desde, hasta: m.hasta }) }))}
-            series={g.pqrsd.tipos.map((t, i) => ({ nombre: t.nombre, color: COLOR_SERIE[i % COLOR_SERIE.length] }))}
-            alto={220}
-            vacio="Sin PQRSD en los últimos 12 meses."
-          />
-        </TarjetaTablero>
-        <TarjetaTablero className="lg:col-span-4" icon={Layers} titulo="Por tipo" descripcion="Recibidas y enviadas">
-          <BarChartHorizontal data={tablero.porTipo} emptyMessage="Sin comunicaciones." />
-        </TarjetaTablero>
-        <TarjetaTablero className="lg:col-span-8" icon={CalendarCheck2} tono="verde" titulo="Oportunidad de la respuesta" descripcion="Por mes de respuesta">
-          <ColumnasApiladas
-            datos={g.oportunidadPorMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores }))}
-            series={SERIES_OPORTUNIDAD.map((nombre, i) => ({ nombre, color: COLOR_OPORTUNIDAD[i] }))}
-            alto={220}
-            vacio="Sin respuestas en los últimos 12 meses."
-          />
-        </TarjetaTablero>
-        <TarjetaTablero className="lg:col-span-4" icon={Hourglass} tono="ambar" titulo="Días hasta la respuesta" descripcion="Días calendario">
-          <ColumnasApiladas datos={g.tiempoRespuesta.map((t) => ({ etiqueta: t.etiqueta, valores: [t.valor] }))} ancho={320} alto={240} vacio="Sin respuestas en los últimos 12 meses." />
-        </TarjetaTablero>
-        <TarjetaTablero className="lg:col-span-12" icon={Building2} tono="cielo" titulo="Por dependencia" descripcion="Dependencias que más reciben">
+        <TarjetaTablero icon={Building2} tono="cielo" titulo="Por dependencia" descripcion="Dependencias que más reciben">
           <BarrasConEnlace
             total={r.total}
             vacio="Sin dependencias asignadas."
