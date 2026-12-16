@@ -43,6 +43,8 @@ describe("orden del A-BS-FO80 en CD-CPS", () => {
     expect(numeroFo80({ nombre: "Certificado de Disponibilidad Presupuestal de la adición", codigoFormato: null, orden: 19, etapa: "CONTRACTUAL", causalContratacionDirecta: null })).toBeNull();
     expect(numeroFo80({ nombre: "Registro Presupuestal de la adición", codigoFormato: null, orden: 22, etapa: "CONTRACTUAL", causalContratacionDirecta: null })).toBeNull();
     expect(numeroFo80({ nombre: "Registro Presupuestal (RP)", codigoFormato: null, orden: 20, etapa: "CONTRACTUAL", causalContratacionDirecta: null })).toBe(36);
+    expect(numeroFo80({ nombre: "Registro Presupuestal (RP)", codigoFormato: null, orden: 16, etapa: "PRECONTRACTUAL", causalContratacionDirecta: null })).toBe(36);
+    expect(numeroFo80({ nombre: "Acta de inicio CPS", codigoFormato: "A-BS-FO112", orden: 1, etapa: "CONTRACTUAL", causalContratacionDirecta: null })).toBe(41);
     expect(numeroFo80({ nombre: "Constancia de disponibilidad presupuestal para el pago final", codigoFormato: null, orden: 6, etapa: "POSTCONTRACTUAL", causalContratacionDirecta: null })).toBeNull();
     expect(numeroFo80({ nombre: "Acta administrativa de justificación", codigoFormato: "A-BS-FO94", orden: 11, etapa: "PRECONTRACTUAL", causalContratacionDirecta: null })).toBeNull();
   });
@@ -60,9 +62,19 @@ describe("orden del A-BS-FO80 en CD-CPS", () => {
     expect(nombres[0]).toMatch(/Requerimiento técnico/i);
   });
 
-  it("en la etapa contractual el RP va antes de la designación del supervisor y del acta de inicio", () => {
+  it("el RP y la designación del supervisor van al final de Precontractual, en el orden del FO80 (36 y 40)", () => {
+    const nombres = ordenarComoFo80(checklistCps("PRECONTRACTUAL")).map((r) => r.nombre);
+    const pos = (n: string) => nombres.indexOf(n);
+    expect(pos("Registro Presupuestal (RP)")).toBeGreaterThan(-1);
+    expect(pos("Registro Presupuestal (RP)")).toBeLessThan(pos("Designación de supervisor"));
+    expect(pos("Certificación de la cuenta bancaria del oferente")).toBeGreaterThan(pos("Designación de supervisor"));
+  });
+
+  it("en la etapa contractual el acta de inicio va primero", () => {
     const nombres = ordenarComoFo80(checklistCps("CONTRACTUAL")).map((r) => r.nombre);
-    expect(nombres.slice(0, 3)).toEqual(["Registro Presupuestal (RP)", "Designación de supervisor", "Acta de inicio de la ejecución"]);
+    expect(nombres[0]).toBe("Acta de inicio de la ejecución");
+    expect(nombres).not.toContain("Registro Presupuestal (RP)");
+    expect(nombres).not.toContain("Designación de supervisor");
   });
 
   it("deja igual el orden de lo que no figura en el FO80", () => {

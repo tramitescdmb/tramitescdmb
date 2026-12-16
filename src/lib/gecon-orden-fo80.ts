@@ -26,6 +26,7 @@ const FO80_POR_FORMATO: Readonly<Record<string, number>> = {
   "A-BS-FO62": 37, // Aprobación de garantías
   "A-BS-FO74": 40, // Designación del supervisor
   "A-BS-FO124": 41, // Acta de inicio
+  "A-BS-FO112": 41, // Acta de inicio de los CPS (Manual A-BS-MA01, cap. 7.1)
   "A-BS-FO116": 43, // Actas de ejecución con informe de actividades y soportes
   "A-BS-FO132": 43,
   "A-BS-FO127": 43,
@@ -61,7 +62,8 @@ export function numeroFo80(r: RequisitoOrdenableFo80): number | null {
   if (nombre.includes("sigep")) return 13;
   if (nombre.includes("adicion")) return null;
   if (r.etapa === "PRECONTRACTUAL" && nombre.includes("disponibilidad presupuestal")) return 9;
-  if (r.etapa === "CONTRACTUAL" && nombre.includes("registro presupuestal")) return 36;
+  // El RP es requisito de ejecución (Manual A-BS-MA01, num. 6.2.7.7): va en Precontractual; en catálogos sin ajustar, en Contractual.
+  if (r.etapa !== "POSTCONTRACTUAL" && nombre.includes("registro presupuestal")) return 36;
   return null;
 }
 

@@ -610,7 +610,7 @@ export const PLANTILLAS_FLUJO: PlantillaFlujo[] = [
         tipo: "TAREA",
         asignacion: "DEPENDENCIA_COMUNICACION",
         slaDiasHabiles: 3,
-        instrucciones: "Designe al supervisor (A-BS-FO74) y suscriba con el contratista el acta de inicio de la ejecución (A-BS-FO124). Verifique la afiliación a la ARL antes del inicio.",
+        instrucciones: "Designe al supervisor (A-BS-FO74) y suscriba con el contratista el acta de inicio de la ejecución (A-BS-FO112 en servicios profesionales y de apoyo a la gestión; A-BS-FO124 en los demás). Verifique la afiliación a la ARL antes del inicio.",
         transiciones: [{ etiqueta: "Ejecución iniciada", hacia: "cierre" }],
       },
       { clave: "cierre", nombre: "Contrato en ejecución", tipo: "FIN", asignacion: "PERSONAL_ASIGNADO" },

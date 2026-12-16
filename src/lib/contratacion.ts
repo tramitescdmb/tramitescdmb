@@ -140,6 +140,15 @@ export function identidadFirmante(u: {
 }
 
 const CODIGO_ACTA_PAGO_PARCIAL = "A-BS-FO127";
+/** Acta de inicio general y la de los CPS (Manual A-BS-MA01, cap. 7.1, pág. 113). */
+export const CODIGO_ACTA_INICIO = "A-BS-FO124";
+export const CODIGO_ACTA_INICIO_CPS = "A-BS-FO112";
+export const NOMBRE_ACTA_INICIO_CPS = "Acta de inicio de la ejecución (prestación de servicios profesionales y de apoyo a la gestión)";
+
+/** En CD-CPS el acta de inicio es la A-BS-FO112 y no la general A-BS-FO124: mismo requisito, con el formato de los CPS. */
+export function conActaInicioCps<T extends { nombre: string; codigoFormato: string | null }>(r: T): T {
+  return r.codigoFormato?.includes(CODIGO_ACTA_INICIO) ? { ...r, nombre: NOMBRE_ACTA_INICIO_CPS, codigoFormato: CODIGO_ACTA_INICIO_CPS } : r;
+}
 
 export const obtenerRequisitosDeEtapa = unstable_cache(
   async (
@@ -163,8 +172,9 @@ export const obtenerRequisitosDeEtapa = unstable_cache(
       orderBy: [{ obligatorio: "desc" }, { orden: "asc" }],
     });
     // En CD-CPS el acta de recibo y pago parcial (A-BS-FO127) se entrega cada mes (decisión del usuario, 6-dic-2026).
+    // Y su acta de inicio es la A-BS-FO112 (Manual A-BS-MA01, cap. 7.1).
     const conPagoMensual = esCausalCps(causal)
-      ? requisitos.map((r) => (r.codigoFormato?.includes(CODIGO_ACTA_PAGO_PARCIAL) ? { ...r, obligatorio: true } : r))
+      ? requisitos.map((r) => conActaInicioCps(r.codigoFormato?.includes(CODIGO_ACTA_PAGO_PARCIAL) ? { ...r, obligatorio: true } : r))
       : requisitos;
     const lista = requiereLiquidacion(tipoContrato, terminadoAnticipadamente)
       ? conPagoMensual
@@ -174,7 +184,7 @@ export const obtenerRequisitosDeEtapa = unstable_cache(
     // En CD-CPS el checklist sigue la numeración del A-BS-FO80.
     return esCausalCps(causal) ? ordenarComoFo80(lista) : lista;
   },
-  ["requisitos-de-etapa-v9"],
+  ["requisitos-de-etapa-v10"],
   { tags: [TAG_CATALOGO_REQUISITOS] }
 );
 
@@ -652,7 +662,7 @@ export async function agregarDocumentoContrato(datos: {
       throw new Error("El requisito del catálogo indicado no corresponde a esta etapa/modalidad del expediente.");
     }
     if (!requisito.activo) throw new Error("Ese requisito del catálogo ya no está vigente. Recargue la página.");
-    nombre = requisito.nombre;
+    nombre = esCausalCps(expediente.causalContratacionDirecta) ? conActaInicioCps(requisito).nombre : requisito.nombre;
     // La marca de terminación anticipada se pone después de registrar el documento (si algo falla antes, no queda puesta).
     marcaTerminacion = Boolean(requisito.codigoFormato?.includes(FORMATO_TERMINACION_ANTICIPADA));
     categoria = null;
