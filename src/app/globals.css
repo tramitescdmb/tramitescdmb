@@ -194,7 +194,8 @@
 }
 
 /* Soft: azul del logotipo de EME Soft (#053787) como marca, naranja de la marca (#D3602B) como acento y
-   menú lateral naranja como el de su página, con la opción activa en crema. Sin degradados. */
+   menú lateral naranja como el de su página (tono #B24C1C, un poco más oscuro para que el blanco se lea:
+   contraste 5,3:1), con la opción activa en crema. Sin degradados. */
 :root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
   --marca-50: 238 243 251;
   --marca-100: 214 225 243;
@@ -237,9 +238,9 @@
   --brillo-600: 211 96 43;
   --fondo-pagina: 246 247 249;
   --texto-base: 29 31 37;
-  --menu-fondo: 211 96 43;
-  --menu-oscuro: 186 80 32;
-  --menu-claro: 222 112 60;
+  --menu-fondo: 178 76 28;
+  --menu-oscuro: 156 64 22;
+  --menu-claro: 192 86 36;
   --menu-acento: 255 228 204;
 }
 
@@ -430,6 +431,12 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --radio-amplio: 0.5rem;
   --radio-mayor: 0.75rem;
 }
+/* En el menú naranja del tema «Soft», textos e iconos del menú lateral en blanco puro, sin transparencia,
+   para que se lean vivos sobre el naranja. */
+:root[data-producto="sgdea"][data-paleta-sgdea="eme"] :is(aside, nav) :is(.text-white\/35, .text-white\/45, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/75, .text-white\/80, .text-white\/85) {
+  color: rgb(255 255 255);
+}
+
 /* El tema «Soft» usa la tipografía de esa marca (Metropolis). */
 :root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
   --font-sans: var(--font-eme);
