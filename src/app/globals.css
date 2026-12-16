@@ -245,8 +245,8 @@
 }
 
 /* Verde: estilo del sitio de Negocios Verdes (tailwind.config.ts, colores nv): verde #038F67 como marca,
-   naranja #FF8623 como acento, lima #85C800 de realce, fondo crema #FAF8F3 y Work Sans. Menú lateral en el
-   verde oscuro #026B4D con la opción activa en lima. */
+   naranja #FF8623 como acento, lima #85C800 de realce, fondo crema #FAF8F3 y Work Sans. El menú lateral es blanco
+   como el encabezado de la página pública (reglas más abajo). */
 :root[data-producto="sgdea"][data-paleta-sgdea="verde"] {
   --marca-50: 238 248 244;
   --marca-100: 220 238 230;
@@ -294,6 +294,57 @@
   --menu-claro: 3 143 103;
   --menu-acento: 133 200 0;
   --font-sans: var(--font-nv);
+}
+
+/* Nube: como la nube de archivos de la entidad (captura del usuario): azul #196780 de la opción activa como
+   marca (no se cambia: decisión del usuario), verde #006E37 de la franja superior como acento, fondo blanco y
+   letra del sistema. Menú lateral claro (reglas --claro-* más abajo). */
+:root[data-producto="sgdea"][data-paleta-sgdea="nube"] {
+  --marca-50: 237 245 248;
+  --marca-100: 212 232 239;
+  --marca-200: 170 208 222;
+  --marca-300: 118 175 197;
+  --marca-400: 64 136 163;
+  --marca-500: 37 117 145;
+  --marca-600: 25 103 128;
+  --marca-700: 21 85 106;
+  --marca-800: 19 70 87;
+  --marca-900: 17 57 71;
+  --marca-950: 9 35 44;
+  --neutro-50: 247 248 248;
+  --neutro-100: 240 241 241;
+  --neutro-200: 229 231 231;
+  --neutro-300: 209 212 212;
+  --neutro-400: 161 166 166;
+  --neutro-500: 117 122 122;
+  --neutro-600: 90 95 95;
+  --neutro-700: 70 74 74;
+  --neutro-800: 46 49 49;
+  --neutro-900: 34 34 34;
+  --neutro-950: 20 20 20;
+  --acento-50: 236 247 240;
+  --acento-100: 208 236 218;
+  --acento-200: 163 216 183;
+  --acento-300: 108 189 140;
+  --acento-400: 50 155 96;
+  --acento-500: 13 131 70;
+  --acento-600: 0 110 55;
+  --acento-700: 0 90 45;
+  --acento-800: 0 72 37;
+  --acento-900: 0 56 29;
+  --acento-950: 0 33 17;
+  --vivo-100: 212 232 239;
+  --vivo-500: 37 117 145;
+  --vivo-600: 25 103 128;
+  --brillo-100: 208 236 218;
+  --brillo-500: 13 131 70;
+  --brillo-600: 0 110 55;
+  --fondo-pagina: 255 255 255;
+  --texto-base: 34 34 34;
+  --menu-fondo: 0 110 55;
+  --menu-oscuro: 0 90 45;
+  --menu-claro: 13 131 70;
+  --menu-acento: 25 103 128;
 }
 
 /* Colores del menú lateral (src/lib/tema-menu.ts). Tripletas RGB para que Tailwind admita opacidad.
@@ -500,6 +551,106 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   letter-spacing: -0.01em;
 }
 
+
+/* Menú lateral CLARO de los temas «Verde» y «Nube» (texto oscuro sobre fondo claro). Los componentes del menú
+   están hechos para fondo oscuro con texto blanco; estas reglas los repintan con las variables --claro-*.
+   Verde: como el encabezado de la página pública de Negocios Verdes (EncabezadoNV): blanco, opción activa
+   en lima #85C800 con esquinas de 6 px, realce #DCEEE6 y franja lima bajo la marca.
+   Nube: como la nube de archivos de la entidad: franja superior verde #006E37 con texto blanco, menú verde
+   claro #CCE2D7 y opción activa en azul #196780 con texto blanco. */
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] {
+  --claro-fondo: #fff;
+  --claro-texto: #1b2a20;
+  --claro-etiqueta: #038f67;
+  --claro-icono: #038f67;
+  --claro-borde: #e1e5df;
+  --claro-realce: #dceee6;
+  --claro-activo: #85c800;
+  --claro-activo-texto: #1b2a20;
+  --claro-radio: 6px;
+  --claro-marca-fondo: #fff;
+  --claro-marca-texto: #1b2a20;
+  --claro-marca-sub: #038f67;
+  --radio-base: 0.5rem;
+  --radio-amplio: 0.75rem;
+  --radio-mayor: 1rem;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="nube"] {
+  --claro-fondo: #cce2d7;
+  --claro-texto: #222;
+  --claro-etiqueta: #2f5d47;
+  --claro-icono: #222;
+  --claro-borde: #b5d1c3;
+  --claro-realce: #b9d6c8;
+  --claro-activo: #196780;
+  --claro-activo-texto: #fff;
+  --claro-radio: 8px;
+  --claro-marca-fondo: #006e37;
+  --claro-marca-texto: #fff;
+  --claro-marca-sub: rgb(255 255 255 / 0.85);
+  --radio-base: 0.5rem;
+  --radio-amplio: 0.625rem;
+  --radio-mayor: 0.75rem;
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden),
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-lateral, .bg-lateral-oscuro) {
+  background-color: var(--claro-fondo);
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) aside {
+  border-right: 1px solid var(--claro-borde);
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.text-white, .\!text-white, .text-white\/70, .text-white\/75, .text-white\/80, .text-white\/85) {
+  color: var(--claro-texto) !important;
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.text-white\/35, .text-white\/45, .text-white\/50, .text-white\/60) {
+  color: var(--claro-etiqueta);
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .text-white\/\[0\.08\] {
+  color: rgb(0 0 0 / 0.06);
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .text-lateral-acento {
+  color: var(--claro-icono);
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.border-white\/10, .border-white\/25) {
+  border-color: var(--claro-borde);
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) [class*="hover:bg-white"]:hover {
+  background-color: var(--claro-realce);
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]),
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]):hover {
+  background-color: var(--claro-activo);
+  box-shadow: none;
+  border-radius: var(--claro-radio);
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]),
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]) :is(.text-white, .text-lateral-acento) {
+  color: var(--claro-activo-texto) !important;
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-white\/20 {
+  background-color: var(--claro-realce);
+  color: var(--claro-texto);
+}
+/* Franja de la marca (arriba del menú) y encabezado del celular. */
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2,
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) header.lg\:hidden.bg-lateral-oscuro {
+  background-color: var(--claro-marca-fondo);
+  border-bottom-width: 3px;
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2.text-white,
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 :is(.text-white, .text-white\/75),
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) header.lg\:hidden.bg-lateral-oscuro :is(a, button, span, .text-white) {
+  color: var(--claro-marca-texto) !important;
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 .text-white\/75 {
+  color: var(--claro-marca-sub) !important;
+}
+:root[data-producto="sgdea"]:is([data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 .text-lateral-acento {
+  color: var(--claro-marca-sub);
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="nube"] {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Oxygen-Sans, Cantarell, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+}
 
 /* Indicadores del tablero en el SGDEA: forma propia (icono en recuadro tenue a la izquierda, cifra grande
    y etiqueta a la derecha, tarjeta clara), en lugar de los mosaicos de color lleno del SIC. */
