@@ -6,12 +6,15 @@ import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarArchivo } from "@/lib/permisos";
 import { obtenerPanelMiTrabajo, ETIQUETA_ESTADO_PANEL } from "@/lib/correspondencia-panel";
 import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
-import { resumenRadicados } from "@/lib/sgdea-indicadores";
-import { graficasResumenSgdea, SERIES_OPORTUNIDAD } from "@/lib/sgdea-graficas";
+import { resumenRadicados, ETIQUETA_MEDIO } from "@/lib/sgdea-indicadores";
+import { construirWhereCorrespondencia } from "@/lib/correspondencia-data";
+import { resolverPeriodo } from "@/lib/periodo-dashboard";
+import { db } from "@/lib/db";
+import { FiltrosPanel } from "@/components/sgdea/FiltrosPanel";
+import { graficasResumenSgdea, porDependenciaSgdea, SERIES_OPORTUNIDAD } from "@/lib/sgdea-graficas";
 import { COLOR_SERIE, COLOR_TIPO_RADICADO, COLOR_OPORTUNIDAD } from "@/lib/sgdea-colores-graficas";
-import { tableroCorrespondencia } from "@/lib/tablero-general";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
-import { estadoVencimiento } from "@/lib/pqrsd";
+import { estadoVencimiento, ETIQUETA_TIPO_PQRSD } from "@/lib/pqrsd";
 import { formatearFecha } from "@/lib/fecha";
 import { enlacePanel } from "@/lib/sgdea-panel-enlaces";
 import { IndicadoresRadicados, BarrasConEnlace } from "@/components/sgdea/IndicadoresRadicados";
@@ -35,7 +38,15 @@ function Aviso({ children }: { children: React.ReactNode }) {
  * - Cuentas de gestión (administrador, gestión documental): solo la vista general de la entidad; no tienen trabajo asignado.
  * - Funcionarios: primero lo asignado a la persona y luego los radicados que su nivel de acceso le permite consultar.
  */
-export default async function PanelResumenPage() {
+type FiltrosPanelSp = { desde?: string; hasta?: string; tipo?: string; tipoPqrsd?: string; medio?: string; dependencia?: string };
+
+const TIPOS_PANEL = [
+  { valor: "RECIBIDA", etiqueta: "Recibidas" },
+  { valor: "ENVIADA", etiqueta: "Enviadas" },
+];
+
+export default async function PanelResumenPage({ searchParams }: { searchParams: Promise<FiltrosPanelSp> }) {
+  const sp = await searchParams;
   const session = await getSession();
   if (!session) redirect("/login");
   const permisos = await obtenerPermisosUsuario(session.userId);
@@ -44,16 +55,31 @@ export default async function PanelResumenPage() {
   const esGestion = permisos.esAdmin || puedeGestionarArchivo(permisos);
   const acceso = filtroNivelAccesoComunicacion(permisos, session.userId);
 
-  const [r, p, calendario, tablero, g] = await Promise.all([
-    resumenRadicados(acceso),
+  // Filtros del panel: los mismos parámetros de la bandeja, para que cada enlace abra la lista con el mismo filtro.
+  const { rango, etiqueta: etiquetaPeriodo } = resolverPeriodo(sp);
+  const filtros = {
+    desde: rango ? sp.desde : undefined,
+    hasta: rango ? sp.hasta : undefined,
+    tipo: TIPOS_PANEL.some((t) => t.valor === sp.tipo) ? sp.tipo : undefined,
+    tipoPqrsd: sp.tipoPqrsd && sp.tipoPqrsd in ETIQUETA_TIPO_PQRSD ? sp.tipoPqrsd : undefined,
+    medio: sp.medio && (sp.medio in ETIQUETA_MEDIO || sp.medio === "sin_medio") ? sp.medio : undefined,
+    dependencia: sp.dependencia || undefined,
+  };
+  const enlaceFiltrado = (f: Record<string, string | undefined> = {}) => enlace({ ...filtros, ...f });
+  const filtrado = construirWhereCorrespondencia({ ...filtros, estado: "todas" }, null, acceso);
+
+  const [r, p, calendario, g, dependencias, opcionesDependencia] = await Promise.all([
+    resumenRadicados(filtrado, rango),
     obtenerPanelMiTrabajo(session.userId, permisos),
     getCalendarioLaboral(),
-    tableroCorrespondencia(),
-    graficasResumenSgdea(acceso),
+    graficasResumenSgdea(filtrado, rango),
+    porDependenciaSgdea(filtrado, rango),
+    db.dependencia.findMany({ where: { activo: true }, select: { id: true, nombre: true }, orderBy: { nombre: "asc" } }),
   ]);
 
   const enGestion = r.enGestion;
-  const dependencias = tablero.porDependencia;
+  const periodoGraficas = rango ? etiquetaPeriodo : "Últimos 12 meses";
+  const porEscala = { dia: "por día", mes: "por mes", anio: "por año" }[g.escala];
 
   return (
     <div className="space-y-4">
@@ -99,11 +125,18 @@ export default async function PanelResumenPage() {
         </section>
       )}
 
+      <FiltrosPanel
+        tipos={TIPOS_PANEL}
+        tiposPqrsd={Object.entries(ETIQUETA_TIPO_PQRSD).map(([valor, etiqueta]) => ({ valor, etiqueta }))}
+        medios={Object.entries(ETIQUETA_MEDIO).map(([valor, etiqueta]) => ({ valor, etiqueta }))}
+        dependencias={opcionesDependencia.map((d) => ({ valor: d.id, etiqueta: d.nombre }))}
+      />
+
       <IndicadoresRadicados
         r={r}
-        enlace={enlace}
+        enlace={enlaceFiltrado}
         titulo={esGestion ? "Comunicaciones radicadas en la ENTIDAD" : "Comunicaciones que usted puede consultar"}
-        subtitulo="Todo el histórico"
+        subtitulo={etiquetaPeriodo}
       />
 
       {p.pendientesProceso > 0 && (
@@ -130,9 +163,9 @@ export default async function PanelResumenPage() {
       )}
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <TarjetaTablero icon={TrendingUp} tono="acento" titulo="Radicados por mes" descripcion="Últimos 12 meses">
+        <TarjetaTablero icon={TrendingUp} tono="acento" titulo={`Radicados ${porEscala}`} descripcion={periodoGraficas}>
           <ColumnasApiladas
-            datos={g.radicadosPorMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores, href: enlace({ desde: m.desde, hasta: m.hasta }) }))}
+            datos={g.radicadosPorMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores, href: m.desde ? enlaceFiltrado({ desde: m.desde, hasta: m.hasta }) : undefined }))}
             series={[
               { nombre: "Recibidas", color: COLOR_TIPO_RADICADO.RECIBIDA },
               { nombre: "Enviadas", color: COLOR_TIPO_RADICADO.ENVIADA },
@@ -142,16 +175,16 @@ export default async function PanelResumenPage() {
             vacio="Sin radicados en los últimos 12 meses."
           />
         </TarjetaTablero>
-        <TarjetaTablero icon={MessageSquareText} tono="violeta" titulo="PQRSD por mes" descripcion="Últimos 12 meses">
+        <TarjetaTablero icon={MessageSquareText} tono="violeta" titulo={`PQRSD ${porEscala}`} descripcion={periodoGraficas}>
           <ColumnasApiladas
-            datos={g.pqrsd.porMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores, href: enlace({ pqrsd: "si", desde: m.desde, hasta: m.hasta }) }))}
+            datos={g.pqrsd.porMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores, href: m.desde ? enlaceFiltrado({ pqrsd: "si", desde: m.desde, hasta: m.hasta }) : undefined }))}
             series={g.pqrsd.tipos.map((t, i) => ({ nombre: t.nombre, color: COLOR_SERIE[i % COLOR_SERIE.length] }))}
             ancho={520}
             alto={230}
             vacio="Sin PQRSD en los últimos 12 meses."
           />
         </TarjetaTablero>
-        <TarjetaTablero icon={CalendarCheck2} tono="verde" titulo="Oportunidad de la respuesta" descripcion="Por mes de respuesta">
+        <TarjetaTablero icon={CalendarCheck2} tono="verde" titulo="Oportunidad de la respuesta" descripcion={`Fecha de respuesta, ${porEscala}`}>
           <ColumnasApiladas
             datos={g.oportunidadPorMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores }))}
             series={SERIES_OPORTUNIDAD.map((nombre, i) => ({ nombre, color: COLOR_OPORTUNIDAD[i] }))}
@@ -165,10 +198,10 @@ export default async function PanelResumenPage() {
             total={enGestion}
             vacio="No hay radicados en gestión."
             datos={[
-              { etiqueta: "Término vencido", valor: r.termino.vencidas, href: enlace({ vencimiento: "vencidas" }), color: "rgb(220 38 38)" },
-              { etiqueta: "Vencen en 3 días o menos", valor: r.termino.porVencer, href: enlace({ vencimiento: "por_vencer" }), color: "rgb(217 119 6)" },
-              { etiqueta: "A tiempo", valor: r.termino.aTiempo, href: enlace({ vencimiento: "a_tiempo" }), color: "rgb(5 150 105)" },
-              { etiqueta: "Sin término de ley", valor: r.termino.sinTermino, href: enlace({ vencimiento: "sin_termino" }), color: "rgb(var(--neutro-400))" },
+              { etiqueta: "Término vencido", valor: r.termino.vencidas, href: enlaceFiltrado({ vencimiento: "vencidas" }), color: "rgb(220 38 38)" },
+              { etiqueta: "Vencen en 3 días o menos", valor: r.termino.porVencer, href: enlaceFiltrado({ vencimiento: "por_vencer" }), color: "rgb(217 119 6)" },
+              { etiqueta: "A tiempo", valor: r.termino.aTiempo, href: enlaceFiltrado({ vencimiento: "a_tiempo" }), color: "rgb(5 150 105)" },
+              { etiqueta: "Sin término de ley", valor: r.termino.sinTermino, href: enlaceFiltrado({ vencimiento: "sin_termino" }), color: "rgb(var(--neutro-400))" },
             ]}
           />
         </TarjetaTablero>
@@ -179,21 +212,21 @@ export default async function PanelResumenPage() {
           <BarrasConEnlace
             total={r.pqrsd}
             vacio="Todavía no hay PQRSD radicadas."
-            datos={r.porTipoPqrsd.map((t) => ({ etiqueta: t.etiqueta, valor: t.valor, href: enlace({ pqrsd: "si", tipoPqrsd: t.clave }) }))}
+            datos={r.porTipoPqrsd.map((t) => ({ etiqueta: t.etiqueta, valor: t.valor, href: enlaceFiltrado({ pqrsd: "si", tipoPqrsd: t.clave }) }))}
           />
         </TarjetaTablero>
         <TarjetaTablero icon={Radio} tono="cielo" titulo="Recibidas por canal" descripcion={`${r.recibidas.toLocaleString("es-CO")} recibidas`}>
           <BarrasConEnlace
             total={r.recibidas}
             vacio="Todavía no hay recibidas."
-            datos={r.porMedio.map((m) => ({ etiqueta: m.etiqueta, valor: m.valor, href: enlace({ tipo: "RECIBIDA", medio: m.clave }) }))}
+            datos={r.porMedio.map((m) => ({ etiqueta: m.etiqueta, valor: m.valor, href: enlaceFiltrado({ tipo: "RECIBIDA", medio: m.clave }) }))}
           />
         </TarjetaTablero>
         <TarjetaTablero icon={Building2} tono="cielo" titulo="Por dependencia" descripcion="Dependencias que más reciben">
           <BarrasConEnlace
             total={r.total}
             vacio="Sin dependencias asignadas."
-            datos={dependencias.map((d) => ({ etiqueta: d.label, valor: d.value, href: enlace({ dependencia: d.id }) }))}
+            datos={dependencias.map((d) => ({ etiqueta: d.etiqueta, valor: d.valor, href: enlaceFiltrado({ dependencia: d.id }) }))}
           />
         </TarjetaTablero>
       </div>
