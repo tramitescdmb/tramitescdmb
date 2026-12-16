@@ -196,7 +196,7 @@
 /* Soft: como el tema Verde con los verdes cambiados por naranjas de EME Soft (pedido del usuario): marca
    naranja (#B24C1C en botones para que el blanco se lea, #D3602B en iconos) y menú lateral blanco (reglas
    --claro-* más abajo). Sin degradados. */
-:root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
+:root:is([data-producto="sgdea"][data-paleta-sgdea="eme"], [data-producto="sic"][data-tema-menu="soft"]) {
   --marca-50: 255 245 239;
   --marca-100: 254 228 212;
   --marca-200: 252 201 168;
@@ -247,7 +247,7 @@
 /* Verde: estilo del sitio de Negocios Verdes (tailwind.config.ts, colores nv): verde #038F67 como marca,
    naranja #FF8623 como acento, lima #85C800 de realce, fondo crema #FAF8F3 y Work Sans. El menú lateral es blanco
    como el encabezado de la página pública (reglas más abajo). */
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] {
+:root:is([data-producto="sgdea"][data-paleta-sgdea="verde"], [data-producto="sic"][data-tema-menu="verde-claro"]) {
   --marca-50: 238 248 244;
   --marca-100: 220 238 230;
   --marca-200: 182 223 205;
@@ -299,7 +299,7 @@
 /* Nube: como la nube de archivos de la entidad (captura del usuario): azul #196780 de la opción activa como
    marca (no se cambia: decisión del usuario), verde #006E37 de la franja superior como acento, fondo blanco y
    letra del sistema. Menú lateral claro (reglas --claro-* más abajo). */
-:root[data-producto="sgdea"][data-paleta-sgdea="nube"] {
+:root:is([data-producto="sgdea"][data-paleta-sgdea="nube"], [data-producto="sic"][data-tema-menu="nube"]) {
   --marca-50: 237 245 248;
   --marca-100: 212 232 239;
   --marca-200: 170 208 222;
@@ -537,17 +537,19 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
 
 /* Tema «Soft» con la letra de la página de EME Soft: texto en Open Sans y títulos en Metropolis. El menú
    sigue siendo el lateral izquierdo (decisión del usuario: el horizontal no le gustó). */
-:root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
+:root:is([data-producto="sgdea"][data-paleta-sgdea="eme"], [data-producto="sic"][data-tema-menu="soft"]) {
   --font-sans: var(--font-soft);
   --font-titulo: var(--font-eme);
 }
-:root[data-producto="sgdea"][data-paleta-sgdea="eme"] main :is(h1, h2, h3) {
+:root:is([data-producto="sgdea"][data-paleta-sgdea="eme"], [data-producto="sic"][data-tema-menu="soft"]) main :is(h1, h2, h3) {
   font-family: var(--font-eme), var(--font-soft), sans-serif;
   letter-spacing: -0.01em;
 }
 
 
-/* Menú lateral CLARO de los temas «Soft», «Verde» y «Nube» (texto oscuro sobre fondo claro). Los componentes del menú
+/* Estas paletas («Soft», «Verde», «Nube») también se ofrecen en el SIC (selector «Color del menú», src/lib/tema-menu.ts,
+   ids soft, verde-claro y nube): cada bloque se aplica a las dos situaciones con :is().
+   Menú lateral CLARO de los temas «Soft», «Verde» y «Nube» (texto oscuro sobre fondo claro). Los componentes del menú
    están hechos para fondo oscuro con texto blanco; estas reglas los repintan con las variables --claro-*.
    Soft: igual que Verde con los verdes cambiados por naranjas (pedido del usuario): menú blanco, títulos de
    grupo, iconos y franja en naranja y opción activa en naranja #B24C1C con texto blanco (contraste 5,9:1).
@@ -555,7 +557,7 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
    en lima #85C800 con esquinas de 6 px, realce #DCEEE6 y franja lima bajo la marca.
    Nube: como la nube de archivos de la entidad: franja superior verde #006E37 con texto blanco, menú verde
    claro #CCE2D7 y opción activa en azul #196780 con texto blanco. */
-:root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
+:root:is([data-producto="sgdea"][data-paleta-sgdea="eme"], [data-producto="sic"][data-tema-menu="soft"]) {
   --claro-fondo: #fff;
   --claro-texto: #1d1f25;
   --claro-etiqueta: #b24c1c;
@@ -569,7 +571,7 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --claro-marca-texto: #1d1f25;
   --claro-marca-sub: #b24c1c;
 }
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] {
+:root:is([data-producto="sgdea"][data-paleta-sgdea="verde"], [data-producto="sic"][data-tema-menu="verde-claro"]) {
   --claro-fondo: #fff;
   --claro-texto: #1b2a20;
   --claro-etiqueta: #038f67;
@@ -586,7 +588,7 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --radio-amplio: 0.75rem;
   --radio-mayor: 1rem;
 }
-:root[data-producto="sgdea"][data-paleta-sgdea="nube"] {
+:root:is([data-producto="sgdea"][data-paleta-sgdea="nube"], [data-producto="sic"][data-tema-menu="nube"]) {
   --claro-fondo: #cce2d7;
   --claro-texto: #222;
   --claro-etiqueta: #2f5d47;
@@ -603,63 +605,71 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --radio-amplio: 0.625rem;
   --radio-mayor: 0.75rem;
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden),
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-lateral, .bg-lateral-oscuro) {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden),
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-lateral, .bg-lateral-oscuro) {
   background-color: var(--claro-fondo);
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) aside {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) aside {
   border-right: 1px solid var(--claro-borde);
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.text-white, .\!text-white, .text-white\/70, .text-white\/75, .text-white\/80, .text-white\/85) {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.text-white, .\!text-white, .text-white\/70, .text-white\/75, .text-white\/80, .text-white\/85) {
   color: var(--claro-texto) !important;
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.text-white\/35, .text-white\/45, .text-white\/50, .text-white\/60) {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.text-white\/35, .text-white\/45, .text-white\/50, .text-white\/60) {
   color: var(--claro-etiqueta);
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .text-white\/\[0\.08\] {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .text-white\/\[0\.08\] {
   color: rgb(0 0 0 / 0.06);
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .text-lateral-acento {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .text-lateral-acento {
   color: var(--claro-icono);
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.border-white\/10, .border-white\/25) {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.border-white\/10, .border-white\/25) {
   border-color: var(--claro-borde);
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) [class*="hover:bg-white"]:hover {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) [class*="hover:bg-white"]:hover {
   background-color: var(--claro-realce);
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]),
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]):hover {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]),
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]):hover {
   background-color: var(--claro-activo);
   box-shadow: none;
   border-radius: var(--claro-radio);
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]),
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]) :is(.text-white, .text-lateral-acento) {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]),
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]) :is(.text-white, .text-lateral-acento) {
   color: var(--claro-activo-texto) !important;
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-white\/20 {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-white\/20 {
   background-color: var(--claro-realce);
   color: var(--claro-texto);
 }
+/* Recuadro del submenú desplegado de un módulo (SIC): tono apenas más oscuro que el menú. */
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"]) .bg-black\/15 {
+  background-color: rgb(0 0 0 / 0.035);
+}
+/* Iconos de color de cada módulo (SIC): sobre fondo claro se oscurecen para que se lean (contraste de 3:1 o más). */
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"]) .text-\[rgb\(var\(--modulo\)\)\] {
+  color: color-mix(in srgb, rgb(var(--modulo)) 62%, black);
+}
 /* Franja de la marca (arriba del menú) y encabezado del celular. */
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2,
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) header.lg\:hidden.bg-lateral-oscuro {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2,
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) header.lg\:hidden.bg-lateral-oscuro {
   background-color: var(--claro-marca-fondo);
   border-bottom-width: 3px;
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2.text-white,
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 :is(.text-white, .text-white\/75),
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) header.lg\:hidden.bg-lateral-oscuro :is(a, button, span, .text-white):not([role="dialog"] *) {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2.text-white,
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 :is(.text-white, .text-white\/75),
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) header.lg\:hidden.bg-lateral-oscuro :is(a, button, span, .text-white):not([role="dialog"] *) {
   color: var(--claro-marca-texto) !important;
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 .text-white\/75 {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 .text-white\/75 {
   color: var(--claro-marca-sub) !important;
 }
-:root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 .text-lateral-acento {
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 .text-lateral-acento {
   color: var(--claro-marca-sub);
 }
-:root[data-producto="sgdea"][data-paleta-sgdea="nube"] {
+:root:is([data-producto="sgdea"][data-paleta-sgdea="nube"], [data-producto="sic"][data-tema-menu="nube"]) {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Oxygen-Sans, Cantarell, Ubuntu, "Helvetica Neue", Arial, sans-serif;
 }
 

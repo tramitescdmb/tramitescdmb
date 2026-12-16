@@ -21,7 +21,7 @@ function aplicarPaletaSgdea(id: PaletaSgdea) {
   window.dispatchEvent(new CustomEvent("preferencias:paleta-sgdea", { detail: { paleta: id } }));
 }
 
-type Opcion = { id: string; nombre: string; muestra: string; acento: string };
+type Opcion = { id: string; nombre: string; muestra: string; acento: string; paletaSgdea?: string };
 
 /**
  * Botón «Color del menú» con una paleta corta. En el SGDEA, que tiene identidad propia, ofrece en cambio
@@ -85,10 +85,15 @@ export function SelectorColorMenu({ colapsado = false, abreHacia = "arriba" }: {
         <div role="group" aria-label={titulo} className={`absolute z-50 w-56 rounded-lg border border-stone-200 bg-white p-2 text-stone-800 shadow-soft-lg ${posicion}`}>
           <p className="px-1.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">{titulo}</p>
           <ul className="space-y-0.5">
-            {opciones.map((t) => {
+            {opciones.map((t, i) => {
               const elegido = t.id === actual;
+              // En el SIC, las paletas completas (traídas del SGDEA) van aparte de los colores de solo menú.
+              const primeraCompleta = !enSgdea && t.paletaSgdea && !opciones[i - 1]?.paletaSgdea;
               return (
                 <li key={t.id}>
+                  {primeraCompleta && (
+                    <p className="mt-1.5 border-t border-stone-200 px-1.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-stone-500">Paletas completas</p>
+                  )}
                   <button
                     type="button"
                     aria-pressed={elegido}

@@ -1,3 +1,11 @@
+import { PALETAS_SGDEA, type PaletaSgdea } from "@/lib/tema-sgdea";
+
+/** Paletas completas del SGDEA que también se ofrecen en el SIC (mismo id de CSS en globals.css, mismos colores). */
+function paletaDelSgdea<const Id extends string>(id: Id, paleta: PaletaSgdea) {
+  const p = PALETAS_SGDEA.find((x) => x.id === paleta)!;
+  return { id, nombre: p.nombre, muestra: p.muestra, acento: p.acento, paletaSgdea: paleta };
+}
+
 /**
  * Colores del menú lateral que cada persona puede escoger. Es una preferencia visual del navegador:
  * se guarda en una cookie (para que el servidor pinte el color correcto desde la primera carga, sin parpadeo)
@@ -10,6 +18,11 @@ export const TEMAS_MENU = [
   { id: "petroleo", nombre: "Petróleo", muestra: "#134e4a", acento: "#5eead4" },
   { id: "vino", nombre: "Vino", muestra: "#5b1a2b", acento: "#fda4af" },
   { id: "grafito", nombre: "Grafito", muestra: "#262626", acento: "#85c800" },
+  // Paletas completas tomadas del SGDEA (menú lateral claro, colores de botones y letra propios). El id del SIC
+  // difiere del del SGDEA donde choca («verde» ya es el institucional) o donde el SGDEA usa un id interno («eme»).
+  paletaDelSgdea("verde-claro", "verde"),
+  paletaDelSgdea("nube", "nube"),
+  paletaDelSgdea("soft", "eme"),
 ] as const;
 
 export type TemaMenu = (typeof TEMAS_MENU)[number]["id"];
