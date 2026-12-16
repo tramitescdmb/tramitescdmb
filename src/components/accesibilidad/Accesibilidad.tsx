@@ -276,7 +276,7 @@ export function Accesibilidad({ inicial, conSesion }: Props) {
         aria-expanded={abierto}
         aria-label="Accesibilidad"
         title="Accesibilidad (Alt + Mayús + A)"
-        className={`fixed bottom-24 right-5 z-[61] flex h-10 w-10 items-center justify-center rounded-full bg-sky-700 text-white shadow-lg ring-2 ring-white/70 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+        className={`fixed bottom-[4.75rem] right-5 z-[61] flex h-10 w-10 items-center justify-center rounded-full bg-sky-700 text-white shadow-lg ring-2 ring-white/70 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
           hayCambios ? "outline outline-2 outline-offset-2 outline-amber-400" : ""
         }`}
       >
@@ -287,7 +287,7 @@ export function Accesibilidad({ inicial, conSesion }: Props) {
         <div
           role="dialog"
           aria-label="Opciones de accesibilidad"
-          className="fixed inset-x-2 bottom-36 z-[62] max-h-[70vh] overflow-y-auto rounded-xl border border-stone-200 bg-white p-3 text-stone-900 shadow-2xl sm:inset-x-auto sm:right-5 sm:w-[22rem]"
+          className="fixed inset-x-2 bottom-[7.5rem] z-[62] max-h-[70vh] overflow-y-auto rounded-xl border border-stone-200 bg-white p-3 text-stone-900 shadow-2xl sm:inset-x-auto sm:right-5 sm:w-[22rem]"
         >
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-semibold">Accesibilidad</p>
