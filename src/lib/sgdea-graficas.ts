@@ -4,6 +4,7 @@ import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import { SIN_GECON } from "@/lib/archivo-central";
 import { ETIQUETA_TIPO_PQRSD } from "@/lib/pqrsd";
 import { conCachePanel } from "@/lib/cache-panel";
+import type { RangoPeriodo } from "@/lib/periodo-dashboard";
 
 /**
  * Series para las gráficas del Panel de control del SGDEA. Siguen el criterio de conteo de
@@ -54,21 +55,72 @@ function filtroBase(acceso: Prisma.ComunicacionWhereInput | null, extra: Prisma.
   return { AND: [SIN_MEMORANDOS, { estado: { not: "ANULADA" } }, ...(acceso ? [acceso] : []), ...extra] };
 }
 
+export type Escala = "dia" | "mes" | "anio";
+export type Tramo = { clave: string; etiqueta: string; detalle: string; desde?: string; hasta?: string };
+
+const isoDia = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * Tramos de tiempo de las gráficas del Resumen. Sin período: los últimos 12 meses (hora de Colombia).
+ * Con período (fechas en UTC, igual que el filtro de la bandeja): días si abarca hasta 62 días,
+ * meses hasta 36 meses y años si es más largo. Los tramos de mes o año llevan su rango para el enlace.
+ */
+export function tramosPeriodo(rango: RangoPeriodo) {
+  if (!rango) {
+    const meses = ultimosMeses(12);
+    return { escala: "mes" as Escala, tramos: meses as Tramo[], inicio: inicioPrimerMes(meses), fin: null as Date | null, claveDe: claveMes };
+  }
+  const dias = Math.round((rango.hasta.getTime() - rango.desde.getTime()) / DIA_MS);
+  const tramos: Tramo[] = [];
+  if (dias <= 62) {
+    for (let t = rango.desde.getTime(); t < rango.hasta.getTime(); t += DIA_MS) {
+      const d = new Date(t);
+      const dd = d.getUTCDate();
+      const mes = d.getUTCMonth();
+      tramos.push({ clave: isoDia(d), etiqueta: `${dd} ${MESES_CORTOS[mes]}`, detalle: `${dd} de ${MESES_LARGOS[mes]}` });
+    }
+    return { escala: "dia" as Escala, tramos, inicio: rango.desde, fin: rango.hasta, claveDe: isoDia };
+  }
+  const a0 = rango.desde.getUTCFullYear();
+  const m0 = rango.desde.getUTCMonth();
+  const ultimo = new Date(rango.hasta.getTime() - DIA_MS);
+  const meses = (ultimo.getUTCFullYear() - a0) * 12 + ultimo.getUTCMonth() - m0 + 1;
+  if (meses <= 36) {
+    for (let i = 0; i < meses; i++) {
+      const f = new Date(Date.UTC(a0, m0 + i, 1));
+      const anio = f.getUTCFullYear();
+      const mes = f.getUTCMonth();
+      tramos.push({
+        clave: `${anio}-${String(mes + 1).padStart(2, "0")}`,
+        etiqueta: `${MESES_CORTOS[mes]} ${String(anio).slice(2)}`,
+        detalle: `${MESES_LARGOS[mes]} de ${anio}`,
+        desde: isoDia(f),
+        hasta: isoDia(new Date(Date.UTC(anio, mes + 1, 0))),
+      });
+    }
+    return { escala: "mes" as Escala, tramos, inicio: rango.desde, fin: rango.hasta, claveDe: (d: Date) => isoDia(d).slice(0, 7) };
+  }
+  for (let anio = a0; anio <= ultimo.getUTCFullYear(); anio++) {
+    tramos.push({ clave: String(anio), etiqueta: String(anio), detalle: String(anio), desde: `${anio}-01-01`, hasta: `${anio}-12-31` });
+  }
+  return { escala: "anio" as Escala, tramos, inicio: rango.desde, fin: rango.hasta, claveDe: (d: Date) => isoDia(d).slice(0, 4) };
+}
+
 export const SERIES_OPORTUNIDAD = ["A tiempo", "Fuera de término", "Sin término"] as const;
 
 /** Gráficas de la pestaña Resumen (últimos 12 meses). */
-export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput | null) {
-  const meses = ultimosMeses(12);
-  const desde = inicioPrimerMes(meses);
+export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput | null, rango: RangoPeriodo = null) {
+  const { escala, tramos: meses, inicio: desde, fin, claveDe } = tramosPeriodo(rango);
+  const hasta = fin ? { lt: fin } : {};
 
   const [radicados, respondidas] = await Promise.all([
     db.comunicacion.findMany({
-      where: filtroBase(acceso, [{ fechaRadicacion: { gte: desde } }]),
+      where: filtroBase(acceso, [{ fechaRadicacion: { gte: desde, ...hasta } }]),
       select: { tipo: true, tipoPqrsd: true, fechaRadicacion: true },
     }),
-    // Recibidas con respuesta registrada en los últimos 12 meses (fecha de la respuesta).
+    // Recibidas con respuesta registrada en el período (fecha de la respuesta).
     db.comunicacion.findMany({
-      where: filtroBase(acceso, [{ tipo: "RECIBIDA", respuestaEn: { gte: desde } }]),
+      where: filtroBase(acceso, [{ tipo: "RECIBIDA", respuestaEn: { gte: desde, ...hasta } }]),
       select: { respuestaEn: true, fechaVencimiento: true },
     }),
   ]);
@@ -81,7 +133,7 @@ export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput
   const tiposPqrsd = new Map<TipoPQRSD, number>();
   const pqrsdPorMes = meses.map(() => new Map<TipoPQRSD, number>());
   for (const c of radicados) {
-    const i = indice.get(claveMes(c.fechaRadicacion));
+    const i = indice.get(claveDe(c.fechaRadicacion));
     if (i === undefined) continue;
     porMes[i][c.tipo === "RECIBIDA" ? 0 : 1] += 1;
     if (c.tipo === "RECIBIDA" && c.tipoPqrsd) {
@@ -95,13 +147,14 @@ export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput
   const oportunidad = meses.map(() => [0, 0, 0]);
   for (const c of respondidas) {
     if (!c.respuestaEn) continue;
-    const i = indice.get(claveMes(c.respuestaEn));
+    const i = indice.get(claveDe(c.respuestaEn));
     if (i === undefined) continue;
     const serie = !c.fechaVencimiento ? 2 : c.respuestaEn <= c.fechaVencimiento ? 0 : 1;
     oportunidad[i][serie] += 1;
   }
 
   return {
+    escala,
     meses,
     radicadosPorMes: meses.map((m, i) => ({ ...m, valores: porMes[i] })),
     pqrsd: {
@@ -203,4 +256,17 @@ export async function graficasSistemaSgdea() {
     },
     60_000,
   );
+}
+
+/** Dependencias que más reciben, con los filtros del panel (destino de la recibida o la enviada). */
+export async function porDependenciaSgdea(where: Prisma.ComunicacionWhereInput, rango: RangoPeriodo = null) {
+  const filas = await db.comunicacion.groupBy({
+    by: ["dependenciaDestinoId"],
+    where: filtroBase(where, [{ dependenciaDestinoId: { not: null } }, ...(rango ? [{ fechaRadicacion: { gte: rango.desde, lt: rango.hasta } }] : [])]),
+    _count: { _all: true },
+    orderBy: { _count: { dependenciaDestinoId: "desc" } },
+    take: 8,
+  });
+  const nombres = await db.dependencia.findMany({ where: { id: { in: filas.map((f) => f.dependenciaDestinoId!) } }, select: { id: true, nombre: true } });
+  return filas.map((f) => ({ id: f.dependenciaDestinoId!, etiqueta: nombres.find((n) => n.id === f.dependenciaDestinoId)?.nombre ?? "—", valor: f._count._all }));
 }

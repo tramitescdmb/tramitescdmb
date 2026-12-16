@@ -85,7 +85,7 @@ export function ColumnasApiladas({
         {datos.map((d, i) => {
           const cx = IZQ + columna * i + columna / 2;
           let base = 0;
-          const destacar = sumas[i] > 0 && (sumas[i] === maxDato || i === datos.length - 1);
+          const destacar = sumas[i] > 0 && (i === sumas.indexOf(maxDato) || i === datos.length - 1);
           return (
             <g key={d.etiqueta}>
               {series.map((s, si) => {
