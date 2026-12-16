@@ -10,9 +10,10 @@ import { agruparPorSeccion } from "@/components/SubmenuModulo";
 import { SelectorColorMenu } from "@/components/SelectorColorMenu";
 
 /**
- * Menú horizontal del SGDEA para el tema «Soft» (distribución de la página de EME Soft: marca a la izquierda y
- * opciones en una sola barra con desplegables). Usa el mismo menú que publica el módulo para el menú lateral, así
- * que los permisos y las opciones son idénticos. Solo se ve con el tema «Soft» en pantallas anchas (globals.css,
+ * Menú horizontal del SGDEA para los temas «Soft» (distribución de la página de EME Soft: marca a la izquierda y
+ * opciones en una sola barra con desplegables) y «Verde» (barra blanca con opciones en píldora, como el sitio de
+ * Negocios Verdes; estilos en globals.css sobre las clases msg-*). Usa el mismo menú que publica el módulo para el menú lateral, así
+ * que los permisos y las opciones son idénticos. Solo se ve con esos temas en pantallas anchas (globals.css,
  * clase `menu-superior-sgdea`); en ese caso se oculta el menú lateral. En el celular sigue el menú de siempre.
  *
  * Los desplegables se abren al pasar el puntero (como en la página) o con clic / Enter; se cierran al salir,
@@ -65,11 +66,11 @@ export function MenuSuperiorSgdea({ logoUrl }: { logoUrl: string | null }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logoUrl} alt="ENTIDAD" className="h-10 w-auto max-w-[6rem] flex-none rounded-md bg-white p-1" />
         ) : (
-          <span className="flex h-10 w-10 flex-none items-center justify-center rounded-md bg-white text-sm font-bold text-cdmb-700">S</span>
+          <span className="msg-logo flex h-10 w-10 flex-none items-center justify-center rounded-md bg-white text-sm font-bold text-cdmb-700">S</span>
         )}
         <span className="leading-tight">
-          <span className="block font-titulo text-[18px] font-bold tracking-tight">SGDEA</span>
-          <span className="block text-[11px] font-semibold uppercase tracking-[0.12em]">Gestión documental</span>
+          <span className="msg-marca block font-titulo text-[18px] font-bold tracking-tight">SGDEA</span>
+          <span className="msg-sub block text-[11px] font-semibold uppercase tracking-[0.12em]">Gestión documental</span>
         </span>
       </Link>
 
@@ -133,7 +134,7 @@ export function MenuSuperiorSgdea({ logoUrl }: { logoUrl: string | null }) {
       </ul>
 
       <div className="flex flex-none items-center gap-1 pl-2 pr-4">
-        <Link prefetch={false} href="/" className="flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+        <Link prefetch={false} href="/" className="msg-accion flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
           <IconArrowLeft className="h-4 w-4" stroke={2} aria-hidden />
           Volver al SIC
         </Link>
@@ -144,14 +145,14 @@ export function MenuSuperiorSgdea({ logoUrl }: { logoUrl: string | null }) {
 }
 
 function claseEntrada(activo: boolean) {
-  return `relative flex items-center gap-1.5 whitespace-nowrap px-3.5 text-[14px] font-semibold transition-colors hover:bg-black/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
+  return `msg-entrada ${activo ? "msg-activa" : ""} relative flex items-center gap-1.5 whitespace-nowrap px-3.5 text-[14px] font-semibold transition-colors hover:bg-black/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
     activo ? "bg-black/15 after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:bg-white" : ""
   }`;
 }
 
 function Contador({ valor, alerta, titulo }: { valor: number; alerta: boolean; titulo: string }) {
   return (
-    <span title={titulo} aria-label={titulo} className={`rounded-sm px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums ${alerta ? "bg-red-600 text-white" : "bg-white/25 text-white"}`}>
+    <span title={titulo} aria-label={titulo} className={`msg-contador rounded-sm px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums ${alerta ? "bg-red-600 text-white" : "bg-white/25 text-white"}`}>
       {valor}
     </span>
   );
