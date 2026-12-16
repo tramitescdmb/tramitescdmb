@@ -1,8 +1,9 @@
 import { TEMAS_MENU, type TemaMenu } from "@/lib/tema-menu";
+import { paletaSgdeaValida, type PaletaSgdea } from "@/lib/tema-sgdea";
 
 /**
  * Preferencias de visualización y de uso de cada persona (MoReq 8.16, 8.17 y 8.19): accesibilidad, color del
- * menú, estado del menú y atajos de teclado. Se guardan en el perfil del usuario (Usuario.preferencias) y, para
+ * menú, colores del SGDEA, estado del menú y atajos de teclado. Se guardan en el perfil del usuario (Usuario.preferencias) y, para
  * que la página se pinte bien desde la primera carga, también en una cookie del navegador. Todo funciona con el
  * propio navegador (CSS, filtros SVG y la síntesis de voz del sistema): no usa librerías ni servicios externos.
  */
@@ -57,6 +58,8 @@ export type Preferencias = {
   lecturaAlClic: boolean;
   velocidadVoz: number;
   temaMenu: TemaMenu | null;
+  /** Colores del SGDEA escogidos por la persona; null = los de la entidad (SGDEA_PALETA). */
+  paletaSgdea: PaletaSgdea | null;
   menuContraido: boolean | null;
   atajosActivos: boolean;
   atajos: Partial<Record<AccionAtajo, string>>;
@@ -75,6 +78,7 @@ export const PREFERENCIAS_PREDETERMINADAS: Preferencias = {
   lecturaAlClic: false,
   velocidadVoz: 1,
   temaMenu: null,
+  paletaSgdea: null,
   menuContraido: null,
   atajosActivos: true,
   atajos: {},
@@ -107,6 +111,7 @@ export function normalizarPreferencias(valor: unknown): Preferencias {
     lecturaAlClic: bool(v.lecturaAlClic, d.lecturaAlClic),
     velocidadVoz: velocidad,
     temaMenu: TEMAS_MENU.some((t) => t.id === v.temaMenu) ? (v.temaMenu as TemaMenu) : null,
+    paletaSgdea: paletaSgdeaValida(v.paletaSgdea) ? v.paletaSgdea : null,
     menuContraido: typeof v.menuContraido === "boolean" ? v.menuContraido : null,
     atajosActivos: bool(v.atajosActivos, d.atajosActivos),
     atajos,

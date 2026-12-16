@@ -39,3 +39,12 @@ describe("preferencias de visualización", () => {
     expect(teclaDe(normalizarPreferencias({ atajos: { menu: "q" } }), "menu")).toBe("q");
   });
 });
+
+describe("colores del SGDEA escogidos por la persona", () => {
+  it("acepta las paletas conocidas, incluida EME Soft, y descarta las demás", () => {
+    expect(normalizarPreferencias({ paletaSgdea: "eme" }).paletaSgdea).toBe("eme");
+    expect(normalizarPreferencias({ paletaSgdea: "tinta" }).paletaSgdea).toBe("tinta");
+    expect(normalizarPreferencias({ paletaSgdea: "fucsia" }).paletaSgdea).toBeNull();
+    expect(normalizarPreferencias({}).paletaSgdea).toBeNull();
+  });
+});

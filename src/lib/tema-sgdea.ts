@@ -6,10 +6,13 @@
 
 export type Producto = "sic" | "sgdea";
 
+/** muestra y acento: colores de la muestra del selector «Colores del SGDEA» (menú lateral). */
 export const PALETAS_SGDEA = [
-  { id: "tinta", nombre: "Azul tinta" },
-  { id: "petroleo", nombre: "Petróleo" },
-  { id: "cobre", nombre: "Cobre y papel" },
+  { id: "tinta", nombre: "Azul tinta", muestra: "#1a2133", acento: "#8fb0dc" },
+  { id: "petroleo", nombre: "Petróleo", muestra: "#1d2a2f", acento: "#74c6cf" },
+  { id: "cobre", nombre: "Cobre y papel", muestra: "#26221f", acento: "#e2a98b" },
+  // Identidad de EME Soft: azul del logotipo, naranja de la marca y tipografía Metropolis.
+  { id: "eme", nombre: "EME Soft", muestra: "#062862", acento: "#f08046" },
 ] as const;
 
 export type PaletaSgdea = (typeof PALETAS_SGDEA)[number]["id"];
@@ -20,7 +23,12 @@ export function productoDeRuta(pathname: string): Producto {
   return pathname === "/correspondencia" || pathname.startsWith("/correspondencia/") ? "sgdea" : "sic";
 }
 
+export function paletaSgdeaValida(valor: unknown): valor is PaletaSgdea {
+  return PALETAS_SGDEA.some((p) => p.id === valor);
+}
+
+/** Paleta de la entidad (predeterminada para todos); cada persona puede escoger otra en el menú lateral. */
 export function paletaSgdea(): PaletaSgdea {
   const valor = process.env.SGDEA_PALETA;
-  return PALETAS_SGDEA.some((p) => p.id === valor) ? (valor as PaletaSgdea) : PALETA_SGDEA_PREDETERMINADA;
+  return paletaSgdeaValida(valor) ? valor : PALETA_SGDEA_PREDETERMINADA;
 }
