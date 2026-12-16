@@ -1,7 +1,7 @@
 import { enlacePanel, rangoMesEnCurso } from "@/lib/sgdea-panel-enlaces";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FolderTree, ListChecks, PieChart, TrendingUp, Building2, Timer, BarChart3, Radio, MessageSquareText } from "lucide-react";
+import { FolderTree, ListChecks, PieChart, TrendingUp, Building2, Timer, BarChart3 } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia } from "@/lib/permisos";
 import { obtenerPanelCorrespondenciaVista } from "@/lib/correspondencia-panel";
@@ -9,11 +9,10 @@ import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { BarrasPorTipo } from "@/components/charts/BarrasPorTipo";
 import { EvolucionPorTipo } from "@/components/charts/EvolucionPorTipo";
 import { TarjetaTablero } from "@/components/tablero";
-import { IndicadoresRadicados, BarrasConEnlace } from "@/components/sgdea/IndicadoresRadicados";
+import { IndicadoresRadicados } from "@/components/sgdea/IndicadoresRadicados";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
-import { Dona } from "@/components/charts/Dona";
 import { radicadosDelMesPorDia } from "@/lib/sgdea-graficas";
-import { COLOR_SERIE, COLOR_TIPO_RADICADO } from "@/lib/sgdea-colores-graficas";
+import { COLOR_TIPO_RADICADO } from "@/lib/sgdea-colores-graficas";
 import { resumenRadicados } from "@/lib/sgdea-indicadores";
 import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
 import { resolverPeriodo } from "@/lib/periodo-dashboard";
@@ -56,28 +55,6 @@ export default async function PanelCorrespondenciaVistaPage() {
           vacio="Sin radicados este mes."
         />
       </TarjetaTablero>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <TarjetaTablero icon={Radio} tono="cielo" titulo="Recibidas por canal" contador={delMes.recibidas}>
-          <Dona
-            unidad="recibidas"
-            vacio="Sin recibidas este mes."
-            segmentos={delMes.porMedio.map((m, i) => ({
-              etiqueta: m.etiqueta,
-              valor: m.valor,
-              color: COLOR_SERIE[i % COLOR_SERIE.length],
-              href: enlaceMes({ tipo: "RECIBIDA", medio: m.clave }),
-            }))}
-          />
-        </TarjetaTablero>
-        <TarjetaTablero icon={MessageSquareText} tono="violeta" titulo="PQRSD por tipo" contador={delMes.pqrsd}>
-          <BarrasConEnlace
-            total={delMes.pqrsd}
-            vacio="Sin PQRSD este mes."
-            datos={delMes.porTipoPqrsd.map((t, i) => ({ etiqueta: t.etiqueta, valor: t.valor, href: enlaceMes({ pqrsd: "si", tipoPqrsd: t.clave }), color: COLOR_SERIE[i % COLOR_SERIE.length] }))}
-          />
-        </TarjetaTablero>
-      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <TarjetaTablero icon={ListChecks} titulo="En gestión por estado" descripcion="Todo el histórico: radicados sin respuesta ni cierre." contador={co.activos.total}>

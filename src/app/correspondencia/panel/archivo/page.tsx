@@ -1,8 +1,7 @@
 import { enlacePanel } from "@/lib/sgdea-panel-enlaces";
 import { redirect } from "next/navigation";
-import { FolderOpen, FolderCheck, Files, Handshake, ArrowRightLeft, Table2, FolderPlus, FileStack, Building2, FolderTree } from "lucide-react";
+import { FolderOpen, FolderCheck, Files, Handshake, ArrowRightLeft, Table2, FolderPlus, FileStack } from "lucide-react";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
-import { BarrasConEnlace } from "@/components/sgdea/IndicadoresRadicados";
 import { graficasArchivoSgdea } from "@/lib/sgdea-graficas";
 import { COLOR_TIPO_RADICADO } from "@/lib/sgdea-colores-graficas";
 import { verificarSesion as getSession } from "@/lib/permisos";
@@ -37,20 +36,6 @@ export default async function PanelArchivoVistaPage() {
             series={[{ nombre: "Documentos", color: COLOR_TIPO_RADICADO.ENVIADA }]}
             ancho={520} alto={220}
             vacio="Sin documentos incorporados en los últimos 12 meses."
-          />
-        </TarjetaTablero>
-        <TarjetaTablero icon={Building2} tono="cielo" titulo="Expedientes por dependencia" contador={ex.total}>
-          <BarrasConEnlace
-            total={ex.total}
-            vacio="Sin expedientes."
-            datos={g.porDependencia.map((d) => ({ etiqueta: d.etiqueta, valor: d.valor, href: enlacePanel("/correspondencia/expedientes", { dependenciaId: d.id }) }))}
-          />
-        </TarjetaTablero>
-        <TarjetaTablero icon={FolderTree} tono="violeta" titulo="Expedientes por serie" contador={ex.total}>
-          <BarrasConEnlace
-            total={ex.total}
-            vacio="Sin expedientes clasificados."
-            datos={g.porSerie.map((d) => ({ etiqueta: d.etiqueta, valor: d.valor, href: enlacePanel("/correspondencia/expedientes", { serieId: d.id }), color: COLOR_TIPO_RADICADO.ENVIADA }))}
           />
         </TarjetaTablero>
       </div>
