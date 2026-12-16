@@ -36,7 +36,7 @@ import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 const ETIQUETA_ACCION: Record<string, string> = {
   CREA: "Creación", LEE: "Consulta", MODIFICA: "Modificación", EXPORTA: "Exportación",
   ELIMINA: "Eliminación", DISTRIBUYE: "Distribución", FIRMA: "Firma", CLASIFICA: "Clasificación",
-  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término",
+  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término", TRASLADA_TRAMITE: "Traslado a trámite ambiental",
   TRANSFIERE: "Transferencia a archivo central", DISPONE: "Disposición final",
   PRESTA: "Préstamo", DEVUELVE: "Devolución", REABRE: "Reapertura", CARGA_FALLIDA: "Cargue rechazado",
   RETIRA_DOCUMENTO: "Retiro de archivo del índice",

@@ -33,6 +33,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
   RESPONDIDA: "Respondida",
   ARCHIVADA: "Archivada",
   ANULADA: "Anulada",
+  TRASLADADA_TRAMITE: "Trasladada a trámite",
 };
 const COLOR_ESTADO: Record<string, string> = {
   RADICADA: "#8a9bbd",
@@ -42,6 +43,7 @@ const COLOR_ESTADO: Record<string, string> = {
   INFORMACION_ADICIONAL_REQUERIDA: "#c2410c",
   RESPONDIDA: "rgb(var(--marca-600))",
   ARCHIVADA: "#9aa2b0",
+  TRASLADADA_TRAMITE: "#5f8f6b",
 };
 const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Recibida", ENVIADA: "Enviada", INTERNA: "Memorando", EXTERNA: "Recibida o enviada" };
 

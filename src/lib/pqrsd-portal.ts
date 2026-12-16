@@ -548,7 +548,7 @@ export async function cerrarSegunPortal(numerosCerrados: string[]): Promise<{ id
   const cambiadas: { id: string; radicado: string; numero: string }[] = [];
   for (const [numero, p] of previos) {
     const r = await db.comunicacion.updateMany({
-      where: { id: p.id, estado: { notIn: ["RESPONDIDA", "ARCHIVADA", "ANULADA"] } },
+      where: { id: p.id, estado: { notIn: ["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"] } },
       data: { estado: "RESPONDIDA" },
     });
     if (r.count > 0) cambiadas.push({ id: p.id, radicado: p.radicado, numero });

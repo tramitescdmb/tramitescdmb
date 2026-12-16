@@ -27,6 +27,7 @@ export const ETIQUETA_ESTADO_PANEL: Record<EstadoComunicacion, string> = {
   RESPONDIDA: "Respondida",
   ARCHIVADA: "Archivada",
   ANULADA: "Anulada",
+  TRASLADADA_TRAMITE: "Trasladada a trámite",
 };
 
 function inicioDeMesUTC(offset = 0): Date {

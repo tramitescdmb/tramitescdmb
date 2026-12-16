@@ -1397,6 +1397,9 @@ enum EstadoComunicacion {
   RESPONDIDA
   ARCHIVADA
   ANULADA
+  /// Recibida que se convirtió en un expediente de Trámites 2.0 (Comunicacion.expedienteId): desde ese
+  /// momento la gestión y los términos son los del trámite, no los de la correspondencia.
+  TRASLADADA_TRAMITE
 }
 
 enum OrigenComunicacion {
@@ -1464,6 +1467,7 @@ enum AccionAuditoriaDoc {
   SOLICITA_FIRMA
   RECHAZA_FIRMA
   VISTO_BUENO
+  TRASLADA_TRAMITE
 }
 
 model Dependencia {
@@ -1732,6 +1736,10 @@ model Comunicacion {
   despachoMedio       String?
   despachoDestino     String?
   despachoObservacion String?   @db.Text
+
+  // Traslado a Trámites 2.0 (estado TRASLADADA_TRAMITE): cuándo y quién radicó el expediente desde esta recibida.
+  trasladadaEn    DateTime?
+  trasladadaPorId String?
 
   // Datos del formato de memorando (número por oficina, PARA/DE con cargo, Proyectó/Revisó) tomados al
   // firmar. No forman parte del hash de la firma: radicado, asunto y contenido siguen siendo lo firmado.

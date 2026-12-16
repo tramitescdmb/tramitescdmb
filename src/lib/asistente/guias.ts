@@ -1033,6 +1033,28 @@ export const GUIAS: Guia[] = [
 
   // ───────────────────────────── SGDEA ─────────────────────────────
   {
+    id: "sgdea-trasladar-a-tramite",
+    modulo: "SGDEA",
+    titulo: "Trasladar una comunicación recibida a un trámite ambiental",
+    preguntas: [
+      "cómo convierto una correspondencia en trámite ambiental",
+      "llegó una solicitud de permiso por correspondencia",
+      "cómo paso una comunicación a trámites",
+      "trasladar a trámite ambiental",
+    ],
+    claves: ["trasladar", "traslado", "convertir", "tramite", "ambiental", "permiso", "licencia", "expediente"],
+    respuesta:
+      "Cuando una comunicación recibida es en realidad una solicitud de trámite ambiental, se traslada: se radica el expediente del trámite con los datos del remitente y una copia de sus documentos. La comunicación queda en estado «Trasladada a trámite», enlazada al expediente, y desde ese momento sus términos de correspondencia dejan de correr y sale del reparto. Lo hacen el administrador y quien gestiona la correspondencia o el archivo.",
+    pasos: [
+      "Abra la comunicación recibida y, en la pestaña principal, busque «Trasladar a trámite ambiental».",
+      "Elija el trámite y pulse «Trasladar».",
+      "Revise los datos prellenados, complete los del trámite (municipio, dirección del predio) y radique.",
+      "La comunicación muestra el número del expediente; el trámite registra en su historia el radicado de origen.",
+    ],
+    enlaces: [{ texto: "Bandeja de correspondencia", href: "/correspondencia" }],
+    relacionadas: ["sgdea-radicar-recibida"],
+  },
+  {
     id: "sgdea-por-donde-empezar",
     modulo: "SGDEA",
     titulo: "Por dónde empezar en el SGDEA",
