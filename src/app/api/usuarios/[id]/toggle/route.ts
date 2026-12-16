@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { registrarAuditoria } from "@/lib/auditoria";
-import { errorDirectorGeneralUnico } from "@/lib/director-general";
+import { errorCargoUnico } from "@/lib/cargos-asignacion";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const nuevoEstado = !usuario.activo;
   if (nuevoEstado) {
-    const errorDirector = await errorDirectorGeneralUnico(usuario.denominacionEmpleo, usuario.id);
+    const errorDirector = await errorCargoUnico(usuario.denominacionEmpleo, usuario.dependenciaId, usuario.id);
     if (errorDirector) {
       const volver = new URL("/usuarios", req.url);
       volver.searchParams.set("error", errorDirector);

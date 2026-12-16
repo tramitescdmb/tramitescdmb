@@ -11,7 +11,8 @@ import { esClaveDenominacion, esSexo, admiteEncargo } from "@/lib/denominacion-e
 import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-persona";
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
-import { errorDirectorGeneralUnico } from "@/lib/director-general";
+import { errorCargoUnico, MENSAJE_CARGO_DESDE_FICHA } from "@/lib/cargos-asignacion";
+import { esCargoUnico } from "@/lib/cargos-unicos";
 import { quitarRolContratistaSiEsDePlanta, sincronizarRolFirmas } from "@/lib/perfiles-usuario";
 
 const NIVELES_VALIDOS: NivelAccesoTramite[] = ["VER", "EDITAR"];
@@ -157,9 +158,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // lo admite (p. ej. si el cliente cambia a CONTRATISTA sin tocar denominacionEncargo).
   const denominacionEmpleoEfectiva = denominacionEmpleo !== undefined ? denominacionEmpleo : usuario.denominacionEmpleo;
   const quedaActivo = estadoCuenta ? estadoCuenta === "HABILITADA" : usuario.activo;
-  if (quedaActivo) {
-    const errorDirector = await errorDirectorGeneralUnico(denominacionEmpleoEfectiva, usuario.id);
-    if (errorDirector) return NextResponse.json({ error: errorDirector }, { status: 400 });
+  // Cargos únicos (Director General, Secretario General, Subdirector, Jefe de Oficina, Coordinador de Grupo): se asignan
+  // en Usuarios → Cargos y encargos con su acto; desde la ficha no se dan, no se cambian de dependencia ni de (E). Quitar
+  // la denominación (retiro) sí se puede. Al reactivar la cuenta, que no haya otra persona con el mismo cargo.
+  const dependenciaEfectiva = dependenciaId !== undefined ? dependenciaId : usuario.dependenciaId;
+  if (esCargoUnico(denominacionEmpleoEfectiva)) {
+    const tocaCargo =
+      denominacionEmpleoEfectiva !== usuario.denominacionEmpleo ||
+      dependenciaEfectiva !== usuario.dependenciaId ||
+      (denominacionEncargo !== undefined && denominacionEncargo !== usuario.denominacionEncargo);
+    if (tocaCargo) return NextResponse.json({ error: MENSAJE_CARGO_DESDE_FICHA }, { status: 400 });
+    if (quedaActivo && !usuario.activo) {
+      const errorCargo = await errorCargoUnico(denominacionEmpleoEfectiva, dependenciaEfectiva, usuario.id);
+      if (errorCargo) return NextResponse.json({ error: errorCargo }, { status: 400 });
+    }
   }
   const denominacionEncargoFinal: boolean | undefined =
     denominacionEmpleo !== undefined || denominacionEncargo !== undefined

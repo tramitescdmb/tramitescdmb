@@ -9,6 +9,7 @@ const PUBLIC_PATHS = [
   "/api/admin/vital/sincronizar",
   "/api/contratacion/secop/sincronizar",
   "/api/usuarios/directorio/sincronizar",
+  "/api/usuarios/cargos/procesar",
   "/api/flujos/vencimientos",
   "/api/correo/alertas",
   "/api/correo/mantenimiento",

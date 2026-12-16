@@ -73,3 +73,13 @@ apt-get install -y ghostscript
 ```bash
 apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc
 ```
+
+# Cargos y encargos (Usuarios › Cargos y encargos)
+
+Aplica los nombramientos y encargos programados y, el día siguiente a la fecha de fin de un encargo, devuelve el cargo al
+titular. Ya corre con la sincronización nocturna del directorio (3:30 a. m.). Este temporizador es opcional: lo adelanta a
+las 12:10 a. m. para que el cambio rija desde el comienzo del día. Correrlo dos veces no duplica nada.
+
+```bash
+cp /opt/tramites/app/deploy/systemd/tramites-cargos.* /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now tramites-cargos.timer
+```

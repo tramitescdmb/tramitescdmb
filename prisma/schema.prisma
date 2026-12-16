@@ -192,6 +192,9 @@ model Usuario {
   perfiles                   UsuarioPerfil[]            @relation("UsuarioPerfilUsuario")
   excepcionesPermiso         ExcepcionPermisoUsuario[]  @relation("ExcepcionPermisoUsuario")
   historialCargosHechos      HistorialCargo[]           @relation("HistorialCargoCambiadoPor")
+  asignacionesCargo          AsignacionCargo[]          @relation("AsignacionCargoUsuario")
+  asignacionesCargoAnterior  AsignacionCargo[]          @relation("AsignacionCargoAnterior")
+  asignacionesCargoHechas    AsignacionCargo[]          @relation("AsignacionCargoRegistradaPor")
 
   dependenciaId                  String?
   rolCorrespondencia             RolCorrespondencia?
@@ -272,6 +275,65 @@ model HistorialPassword {
  * propio cargoAlFirmar en el momento de firmar (ver Firma/FirmaDocumentoContrato/
  * FirmaExpedienteDocumento/SolicitudFirma). Esta tabla es para consulta/auditoría futura.
  */
+enum TipoAsignacionCargo {
+  NOMBRAMIENTO
+  ENCARGO
+}
+
+enum EstadoAsignacionCargo {
+  /// Registrada con fecha de inicio futura: el proceso diario la aplica ese día.
+  PROGRAMADA
+  VIGENTE
+  /// Encargo terminado: el cargo volvió al titular (o el nombramiento fue reemplazado por otro).
+  TERMINADA
+  /// Programada que se anuló antes de aplicarse.
+  ANULADA
+}
+
+/**
+ * Nombramiento o encargo de un cargo único (Director General, Secretario General, Subdirector, Jefe de Oficina o
+ * Coordinador de Grupo: uno por entidad o por dependencia), con su acto administrativo y el PDF. Lo registra el
+ * administrador en Usuarios → Cargos y encargos; el SIC cambia el cargo de las dos personas en un solo paso (saliente y
+ * nuevo), lo anota en HistorialCargo y en la auditoría, y en un encargo devuelve el cargo al titular al terminar
+ * (proceso diario). Las firmas pendientes no se reasignan: se quedan con quien estaban (decisión del usuario, 16-dic-2026).
+ */
+model AsignacionCargo {
+  id              String                @id @default(cuid())
+  tipo            TipoAsignacionCargo
+  denominacion    String
+  dependenciaId   String
+  usuarioId       String
+  /// Quien tenía el cargo cuando se aplicó: titular saliente (nombramiento) o titular que lo recupera (encargo).
+  anteriorId      String?
+  /// Cargo y dependencia de las dos personas antes del cambio, para devolverlos al terminar el encargo.
+  estadoAnterior  Json?
+  actoTipo        String
+  actoNumero      String
+  actoFecha       DateTime              @db.Date
+  desde           DateTime              @db.Date
+  /// Último día del encargo (en un nombramiento, vacío).
+  hasta           DateTime?             @db.Date
+  pdfStoragePath  String
+  pdfNombre       String
+  pdfHash         String
+  estado          EstadoAsignacionCargo @default(PROGRAMADA)
+  aplicadaEn      DateTime?
+  terminadaEn     DateTime?
+  observacion     String?               @db.Text
+  registradaPorId String
+  createdAt       DateTime              @default(now())
+
+  usuario       Usuario     @relation("AsignacionCargoUsuario", fields: [usuarioId], references: [id])
+  anterior      Usuario?    @relation("AsignacionCargoAnterior", fields: [anteriorId], references: [id])
+  registradaPor Usuario     @relation("AsignacionCargoRegistradaPor", fields: [registradaPorId], references: [id])
+  dependencia   Dependencia @relation("AsignacionCargoDependencia", fields: [dependenciaId], references: [id])
+
+  @@index([dependenciaId, denominacion])
+  @@index([estado, desde])
+  @@index([estado, hasta])
+  @@index([usuarioId])
+}
+
 model HistorialCargo {
   id                      String   @id @default(cuid())
   usuarioId               String
@@ -342,6 +404,8 @@ enum TipoAuditoria {
   USUARIO_BLOQUEADO
   USUARIO_ACTUALIZADO
   CONFIGURACION_ACTUALIZADA
+  CARGO_ASIGNADO
+  CARGO_DEVUELTO
   CONTRATISTA_ELIMINADO
   CONTRATISTA_IMPORTADO
   EXPEDIENTES_EXPORTADOS
@@ -1501,6 +1565,7 @@ model Dependencia {
   apruebaContratosDe       DependenciaAprobacionContrato[] @relation("AprobacionContratoPor")
 
   borradoresMemorando BorradorMemorando[] @relation("BorradorMemorandoOficina")
+  asignacionesCargo   AsignacionCargo[]   @relation("AsignacionCargoDependencia")
 
   @@index([parentId])
 }
