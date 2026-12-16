@@ -12,7 +12,7 @@ import { hrefLista } from "@/lib/tableros";
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA } from "@/lib/contratacion-etiquetas";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo, ClipboardList, Send, Unlink } from "lucide-react";
+import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo, ClipboardList, FileClock, Send, Unlink } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas } from "@/lib/permisos";
 import { agruparPorExpediente, obtenerTrabajoPendienteContratacion, requisitosPorCargarPropios, type DocumentoPorGestionar, type InformePorRadicar } from "@/lib/contratacion-panel";
 import { identificacionContrato } from "@/lib/codigo-proceso";
@@ -21,7 +21,7 @@ import { usuarioFlujo } from "@/lib/flujos";
 import { EnlaceTablero, FilaTablero, Indicador, ListaTablero, TarjetaTablero, VacioTablero } from "@/components/tablero";
 import { rotuloCalidadFirma } from "@/lib/calidad-firma";
 import { textoEsperaA, textoRecordatorio } from "@/components/EsperaTurnoFirma";
-import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
+import { contarPendientesSolicitudes, contarSolicitudesEnTramite } from "@/lib/gecon-solicitudes";
 import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
 import { invitacionesPendientes } from "@/lib/gecon-propuesta";
 import { sinEnlaceSecopDe } from "@/lib/gecon-seguimiento";
@@ -112,14 +112,16 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
   // Las solicitudes de prestación de servicios que esperan a esta persona (el inicio del SIC no muestra GECON).
   // E5: el oferente con una invitación publicada ve el acceso a su propuesta.
   // Contratos sin enlace con SECOP II que le tocan (alerta permanente, decisión del 6-dic-2026).
-  const [p, g, anios, porCargar, misContratos, seguimiento, solicitudes, invitaciones, sinEnlaceSecop] = await Promise.all([
+  const conSolicitudes = participaEnSolicitudes(permisos);
+  const [p, g, anios, porCargar, misContratos, seguimiento, solicitudes, enTramite, invitaciones, sinEnlaceSecop] = await Promise.all([
     obtenerTrabajoPendienteContratacion(session.userId, permisos, gestiona),
     tableroGecon(construirWhereExpedienteContractual({ vigencia }, permisos)),
     conVigencia ? aniosDeExpedientes(construirWhereExpedienteContractual({}, permisos)) : Promise.resolve(null),
     conCargo ? requisitosPorCargarPropios(permisos) : Promise.resolve([]),
     obtenerContratosLanding(session.userId, permisos),
     veSeguimientoContratos(permisos) ? obtenerSeguimientoContratos(permisos) : Promise.resolve(null),
-    participaEnSolicitudes(permisos) ? contarPendientesSolicitudes(permisos) : Promise.resolve(null),
+    conSolicitudes ? contarPendientesSolicitudes(permisos) : Promise.resolve(null),
+    conSolicitudes ? contarSolicitudesEnTramite(permisos) : Promise.resolve(null),
     permisos.contratistaId ? invitacionesPendientes(session.userId) : Promise.resolve([]),
     sinEnlaceSecopDe(permisos, session.userId).catch(() => []),
   ]);
@@ -137,6 +139,7 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
     >
       <RejillaIndicadores>
         {solicitudes !== null && <Indicador icon={ClipboardList} valor={solicitudes} etiqueta="Solicitudes por atender" tono="ambar" href="/contratacion/prestacion-servicios" />}
+        {enTramite !== null && <Indicador icon={FileClock} valor={enTramite} etiqueta="Solicitudes en trámite" tono="cielo" href="/contratacion/prestacion-servicios" />}
         <Indicador icon={PenLine} valor={p.firmas.listos} etiqueta="Por firmar ahora" tono="rojo" href="/contratacion/buzon" />
         <Indicador icon={Hourglass} valor={esperando} etiqueta="Esperando turno" tono="ambar" href="/contratacion/buzon" />
         {p.sinFirmante.aplica && <Indicador icon={UserPlus} valor={p.sinFirmante.total} etiqueta="Sin firmante" tono="acento" href="#sin-firmante" />}

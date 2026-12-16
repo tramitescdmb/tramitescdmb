@@ -17,6 +17,7 @@ import {
   filtroDocumentosVisiblesContrato,
 } from "@/lib/permisos";
 import { db } from "@/lib/db";
+import { listarDependenciasActivas } from "@/lib/dependencias";
 import { asignarRolBase } from "@/lib/perfiles";
 import { generarConsecutivo, formatearRadicado } from "@/lib/radicado";
 import { parsePorPagina } from "@/lib/vista-lista";
@@ -1652,6 +1653,27 @@ function restringirPorRolContratacion(permisos: PermisosUsuario): Prisma.Expedie
   }
   if (caminos.length === 0) return SIN_ACCESO_CONTRATOS;
   return caminos.length === 1 ? caminos[0]! : { OR: caminos };
+}
+
+/**
+ * Dependencias del filtro «Dependencia» de GECON (Expedientes y Archivo). Quien ve todos los contratos las ve todas; los
+ * demás, solo las de su alcance (Unidad Gestora y Jefe de dependencia: la suya, sus grupos y las que aprueba) y las de los
+ * expedientes que ve por otra vía (asignados, supervisados, por tarea o propios). La consulta ya se restringía; esto solo
+ * evita ofrecer dependencias que no le dan resultados.
+ */
+export async function dependenciasDelFiltroGecon(permisos: PermisosUsuario) {
+  const todas = await listarDependenciasActivas();
+  if (permisos.esAdmin || veTodosLosContratos(permisos)) return todas;
+  const ids = new Set<string>();
+  if (veContratosDeSuDependencia(permisos)) for (const d of dependenciasDeJefe(permisos)) ids.add(d);
+  if (veContratosDeSuUnidad(permisos)) for (const d of dependenciasDeUnidad(permisos)) ids.add(d);
+  const vistas = await db.expedienteContractual.findMany({
+    where: { AND: [{ eliminado: false, esSolicitud: false }, restringirPorRolContratacion(permisos)] },
+    distinct: ["dependenciaSolicitanteId"],
+    select: { dependenciaSolicitanteId: true },
+  });
+  for (const v of vistas) ids.add(v.dependenciaSolicitanteId);
+  return todas.filter((d) => ids.has(d.id));
 }
 
 export function usaSelectorDeVigencia(permisos: PermisosUsuario): boolean {

@@ -717,7 +717,29 @@ export async function contarPendientesSolicitudes(permisos: PermisosUsuario): Pr
     th ? filas({ estado: { in: EN_PREPARACION } }).then((l) => l.filter((f) => !tieneRanura(f, "cert_personal")).length) : 0,
     banco ? filas({ estado: { in: EN_PREPARACION }, aplicaBancoProyectos: true }).then((l) => l.filter((f) => !tieneRanura(f, "banco")).length) : 0,
     servidor ? db.solicitudContrato.count({ where: { estado: "RADICADA", expediente: { eliminado: false } } }) : 0,
-    unidad ? db.solicitudContrato.count({ where: { estado: "DEVUELTA", expediente: { eliminado: false, dependenciaSolicitanteId: { in: unidad } } } }) : 0,
+    // Unidad Gestora: las que está preparando (borrador) y las devueltas; las dos esperan a que complete y radique.
+    unidad ? db.solicitudContrato.count({ where: { estado: { in: EN_PREPARACION }, expediente: { eliminado: false, dependenciaSolicitanteId: { in: unidad } } } }) : 0,
   ]);
   return paraTh + paraBanco + radicadas + devueltas;
+}
+
+/**
+ * Solicitudes en trámite (sin aceptar) que la persona puede consultar en «Prestación de servicios»: para el Panel de GECON.
+ * Mismo alcance que las bandejas: Unidad Gestora y Jefe de dependencia, las de sus dependencias; Servidor designado, las
+ * radicadas y devueltas; Talento Humano y Banco de Proyectos, las que están en preparación; el administrador, todas.
+ */
+export async function contarSolicitudesEnTramite(permisos: PermisosUsuario): Promise<number> {
+  const enTramite: Prisma.SolicitudContratoWhereInput = { estado: { not: "ACEPTADA" }, expediente: { eliminado: false } };
+  if (permisos.esAdmin) return db.solicitudContrato.count({ where: enTramite });
+  const caminos: Prisma.SolicitudContratoWhereInput[] = [];
+  const deps = new Set<string>([
+    ...(veContratosDeSuUnidad(permisos) ? dependenciasDeUnidad(permisos) : []),
+    ...(veContratosDeSuDependencia(permisos) ? dependenciasDeJefe(permisos) : []),
+  ]);
+  if (deps.size > 0) caminos.push({ expediente: { dependenciaSolicitanteId: { in: [...deps] } } });
+  if (esServidorDesignado(permisos)) caminos.push({ estado: { in: ["RADICADA", "DEVUELTA"] } });
+  if (esTalentoHumano(permisos)) caminos.push({ estado: { in: EN_PREPARACION } });
+  if (esBancoProyectos(permisos)) caminos.push({ estado: { in: EN_PREPARACION }, aplicaBancoProyectos: true });
+  if (caminos.length === 0) return 0;
+  return db.solicitudContrato.count({ where: { AND: [enTramite, { OR: caminos }] } });
 }
