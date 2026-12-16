@@ -76,7 +76,6 @@ export default async function MatrizMoreqPage({ searchParams }: { searchParams: 
   await asegurarMatrizMoreq();
   const requisitos = await db.requisitoMoreq.findMany({
     orderBy: [{ categoria: "asc" }, { orden: "asc" }],
-    include: { actualizadoPor: { select: { nombre: true } } },
   });
 
   const general = calcularCumplimiento(requisitos.map((r) => r.estado));
@@ -224,12 +223,6 @@ export default async function MatrizMoreqPage({ searchParams }: { searchParams: 
                           </td>
                           <td className="min-w-[260px] px-3 py-2 text-[11px] leading-relaxed text-stone-600">
                             {r.nota}
-                            {r.actualizadoEn && (
-                              <span className="mt-1 block text-[10px] text-stone-400">
-                                Editado el {formatearFechaHora(r.actualizadoEn)}
-                                {r.actualizadoPor && <> por {r.actualizadoPor.nombre}</>}
-                              </span>
-                            )}
                             {puedeEditar && (
                               <EditarRequisitoMoreq
                                 key={`${r.id}-${r.actualizadoEn?.getTime() ?? 0}`}
