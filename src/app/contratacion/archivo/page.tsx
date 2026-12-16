@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Archive, Download, FolderOpen } from "lucide-react";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion } from "@/lib/permisos";
 import { listarArchivoContratos, aniosDeCierre, subseriesDelArchivo, type FiltrosArchivoContratos } from "@/lib/contratacion-archivo";
-import { listarDependenciasActivas } from "@/lib/dependencias";
+import { dependenciasDelFiltroGecon } from "@/lib/contratacion";
 import { ETIQUETA_NIVEL_ACCESO, CLASE_NIVEL_ACCESO } from "@/lib/nivel-acceso";
 import { formatearFecha } from "@/lib/fecha";
 import { hrefLista } from "@/lib/tableros";
@@ -24,7 +24,7 @@ export default async function ArchivoContratosPage({ searchParams }: { searchPar
     listarArchivoContratos(sp, permisos),
     aniosDeCierre(permisos),
     subseriesDelArchivo(permisos),
-    listarDependenciasActivas(),
+    dependenciasDelFiltroGecon(permisos),
   ]);
   const hayFiltros = Boolean(sp.q || sp.dependenciaId || sp.anioCierre || sp.subserieId);
 
