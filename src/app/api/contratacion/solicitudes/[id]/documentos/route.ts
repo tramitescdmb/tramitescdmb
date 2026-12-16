@@ -36,6 +36,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         tamanoBytes,
         hashSha256: body.hashSha256 ? String(body.hashSha256) : null,
         firmanteId: body.firmanteId ? String(body.firmanteId) : null,
+        revisorId: body.revisorId ? String(body.revisorId) : null,
       },
       permisos,
       session.userId,

@@ -47,7 +47,8 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     responsable: "UNIDAD_GESTORA",
     obligatoria: "siempre",
     firma: "JEFE",
-    ayuda: "Lo firma en el SIC el jefe que aprueba los contratos de la dependencia.",
+    ayuda:
+      "Lo firma en el SIC el jefe que aprueba los contratos de la dependencia. Si los aprueba otra (la SAF, para la Dirección General, ADEI, OCI y CDI: Manual A-BS-MA01, num. 2.7.2), firman en orden quien lo proyecta, el jefe de la oficina (Revisó) y el jefe que aprueba.",
     requisitoCatalogo: { codigoFormato: "A-BS-FO85" },
   },
   {
@@ -56,7 +57,8 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     responsable: "UNIDAD_GESTORA",
     obligatoria: "siempre",
     firma: "JEFE",
-    ayuda: "La dependencia la dirige a Talento Humano y la firma en el SIC el mismo jefe que firma el RT (A-BS-PR29, act. 1).",
+    ayuda:
+      "La dependencia la dirige a Talento Humano y la firma en el SIC el mismo jefe que firma el RT (A-BS-PR29, act. 1), con el mismo orden: Proyectó y Revisó cuando aprueba otra dependencia.",
     requisitoCatalogo: { codigoFormato: "A-BS-FO86" },
   },
   {
@@ -254,6 +256,25 @@ export type DocumentoDeRanura = {
   firmasPendientes: number;
 };
 
+/** Una firma del RT o del FO86, en el orden en que se firma. */
+export type PasoFirmaJefe = { usuarioId: string; calidad: "PROYECTO" | "REVISO" | "PRINCIPAL"; orden: number };
+
+/**
+ * Quién firma el RT y el FO86. Si los aprueba la misma oficina o subdirección, solo su jefe (como hasta ahora). Si los
+ * aprueba otra dependencia (Manual A-BS-MA01, num. 2.7.2: la SAF aprueba, suscribe y remite el RT de la Dirección General,
+ * ADEI, OCI y CDI, con base en las necesidades que comunica el titular de la dependencia), firman en orden: Proyectó, quien lo
+ * carga; Revisó, el jefe de la oficina (si tiene uno en GECON); y el jefe que aprueba. Nadie firma dos veces: si quien carga es
+ * el jefe de la oficina, firma solo como Revisó.
+ */
+export function secuenciaFirmasJefe(p: { cargaId: string; firmanteId: string; revisorId: string | null; otraDependenciaAprueba: boolean }): PasoFirmaJefe[] {
+  if (!p.otraDependenciaAprueba) return [{ usuarioId: p.firmanteId, calidad: "PRINCIPAL", orden: 1 }];
+  const pasos: PasoFirmaJefe[] = [];
+  if (p.cargaId !== p.firmanteId && p.cargaId !== p.revisorId) pasos.push({ usuarioId: p.cargaId, calidad: "PROYECTO", orden: 1 });
+  if (p.revisorId && p.revisorId !== p.firmanteId) pasos.push({ usuarioId: p.revisorId, calidad: "REVISO", orden: 2 });
+  pasos.push({ usuarioId: p.firmanteId, calidad: "PRINCIPAL", orden: 3 });
+  return pasos;
+}
+
 export type EstadoRanura = "FALTA" | "POR_FIRMAR" | "LISTO" | "OPCIONAL";
 
 /** Un documento con firma exigida está listo cuando tiene al menos una firma y ninguna pendiente. */
@@ -278,7 +299,7 @@ export function faltantesParaRadicar(s: { aplicaBancoProyectos: boolean }, docum
   for (const r of ranurasQueAplican(s)) {
     const estado = estadoRanura(r, documentos);
     if (estado === "FALTA") faltan.push(`${r.nombre}: falta cargarlo (${RESPONSABLE[r.responsable]}).`);
-    else if (estado === "POR_FIRMAR") faltan.push(`${r.nombre}: falta la firma ${r.firma === "JEFE" ? "del jefe" : `de ${RESPONSABLE[r.responsable]}`}.`);
+    else if (estado === "POR_FIRMAR") faltan.push(`${r.nombre}: ${r.firma === "JEFE" ? "faltan firmas (en la casilla se ve de quién)" : `falta la firma de ${RESPONSABLE[r.responsable]}`}.`);
   }
   return faltan;
 }

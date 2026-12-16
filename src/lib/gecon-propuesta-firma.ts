@@ -25,3 +25,22 @@ export async function esFirmaDePropuestaPropia(documentoContratoId: string | nul
   if (!e.contratista?.usuarioId || e.contratista.usuarioId !== usuarioId) return false;
   return numeroFo80(d.requisito) === FO80_PROPUESTA;
 }
+
+/**
+ * Otra excepción: la Unidad Gestora que es contratista firma como Proyectó el RT o el A-BS-FO86 que ella misma cargó en una
+ * solicitud de prestación de servicios. GECON pide esa firma cuando los aprueba otra dependencia (ADEI → SAF, Manual
+ * A-BS-MA01, num. 2.7.2). Solo en la solicitud, solo con la calidad Proyectó y solo sobre lo que cargó.
+ */
+export async function esProyectoPropioEnSolicitud(solicitudFirmaId: string, usuarioId: string): Promise<boolean> {
+  const s = await db.solicitudFirma.findUnique({
+    where: { id: solicitudFirmaId },
+    select: {
+      usuarioAsignadoId: true,
+      calidad: true,
+      documentoContrato: { select: { etapa: true, subidoPorId: true, expediente: { select: { esSolicitud: true, eliminado: true } } } },
+    },
+  });
+  const d = s?.documentoContrato;
+  if (!s || !d || s.calidad !== "PROYECTO" || s.usuarioAsignadoId !== usuarioId) return false;
+  return d.etapa === "PRECONTRACTUAL" && d.subidoPorId === usuarioId && d.expediente.esSolicitud && !d.expediente.eliminado;
+}

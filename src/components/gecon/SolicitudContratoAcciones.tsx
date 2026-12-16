@@ -226,6 +226,7 @@ export function CargarDocumentoSolicitud({
   ranura,
   jefes,
   dependenciaQueAprueba,
+  revisa,
   textoBoton = "Cargar archivo",
 }: {
   expedienteId: string;
@@ -233,11 +234,15 @@ export function CargarDocumentoSolicitud({
   /** Solo para lo que firma el jefe (RT y FO86): quién lo firma. */
   jefes?: { id: string; nombre: string }[];
   dependenciaQueAprueba?: string | null;
+  /** Cuando aprueba otra dependencia (ADEI → SAF): la oficina y sus jefes, que firman antes como Revisó. */
+  revisa?: { oficina: string | null; jefes: { id: string; nombre: string }[] };
   /** «Cargar nueva versión» u «Otro archivo» cuando la casilla ya tiene documento. */
   textoBoton?: string;
 }) {
   const router = useRouter();
   const [firmanteId, setFirmanteId] = useState(jefes?.length === 1 ? jefes[0]!.id : "");
+  const [revisorId, setRevisorId] = useState(revisa?.jefes.length === 1 ? revisa.jefes[0]!.id : "");
+  const pideRevisor = Boolean(revisa && revisa.jefes.length > 1);
   const [subiendo, setSubiendo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const pideFirmante = jefes !== undefined;
@@ -248,6 +253,7 @@ export function CargarDocumentoSolicitud({
     setError(null);
     try {
       if (pideFirmante && !firmanteId) throw new Error("Elija primero el jefe que firma el documento.");
+      if (pideRevisor && !revisorId) throw new Error("Elija primero el jefe de la oficina que revisa el documento.");
       if (!extensionPermitida(original.name)) throw new Error(mensajeTipoNoPermitido(original.name));
       setSubiendo(`Comprimiendo "${original.name}"…`);
       const archivo = await comprimirParaContratacion(original);
@@ -264,6 +270,7 @@ export function CargarDocumentoSolicitud({
         tamanoBytes: archivo.size,
         hashSha256: await sha256Hex(archivo),
         firmanteId: pideFirmante ? firmanteId : null,
+        revisorId: revisa ? revisorId || null : null,
       });
       router.refresh();
     } catch (err) {
@@ -296,7 +303,28 @@ export function CargarDocumentoSolicitud({
           </select>
         </label>
       )}
-      {pideFirmante && jefes!.length === 1 && <p className="text-xs text-stone-500">Lo firma {jefes![0]!.nombre}.</p>}
+      {pideRevisor && (
+        <label className="block text-xs text-stone-600">
+          Revisa
+          <select value={revisorId} onChange={(e) => setRevisorId(e.target.value)} className={campo}>
+            <option value="">— Elija el jefe de la oficina —</option>
+            {revisa!.jefes.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {pideFirmante && jefes!.length === 1 && !revisa && <p className="text-xs text-stone-500">Lo firma {jefes![0]!.nombre}.</p>}
+      {pideFirmante && revisa && (
+        <p className="text-xs text-stone-500">
+          Firman en orden: usted (Proyectó)
+          {revisa.jefes.length === 1 ? `, ${revisa.jefes[0]!.nombre} (Revisó)` : revisa.jefes.length > 1 ? ", el jefe que elija (Revisó)" : ""} y{" "}
+          {jefes!.length === 1 ? jefes![0]!.nombre : "el jefe que elija"} ({dependenciaQueAprueba ?? "la dependencia que aprueba"}).
+          {revisa.jefes.length === 0 && ` ${revisa.oficina ?? "La oficina"} no tiene jefe en GECON: no se pide el Revisó.`}
+        </p>
+      )}
       <label className={`${boton} cursor-pointer border border-cdmb-200 bg-white text-cdmb-700 hover:bg-cdmb-50 ${subiendo ? "pointer-events-none opacity-60" : ""}`}>
         <UploadCloud className="h-3.5 w-3.5" aria-hidden />
         {subiendo ?? textoBoton}
