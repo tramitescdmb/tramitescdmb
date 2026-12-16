@@ -15,6 +15,8 @@ export const PALETAS_SGDEA = [
   { id: "eme", nombre: "Soft", muestra: "#d3602b", acento: "#062862" },
   // «Verde» (estilo del sitio de Negocios Verdes): verde #038f67, lima #85c800, fondo crema y Work Sans.
   { id: "verde", nombre: "Verde", muestra: "#038f67", acento: "#85c800" },
+  // «Nube» (como la nube de archivos de la entidad): franja verde #006E37, menú verde claro y activo azul #196780.
+  { id: "nube", nombre: "Nube", muestra: "#006e37", acento: "#196780" },
 ] as const;
 
 export type PaletaSgdea = (typeof PALETAS_SGDEA)[number]["id"];
