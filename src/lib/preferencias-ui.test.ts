@@ -41,7 +41,7 @@ describe("preferencias de visualización", () => {
 });
 
 describe("colores del SGDEA escogidos por la persona", () => {
-  it("acepta las paletas conocidas, incluida EME Soft, y descarta las demás", () => {
+  it("acepta las paletas conocidas, incluida Soft, y descarta las demás", () => {
     expect(normalizarPreferencias({ paletaSgdea: "eme" }).paletaSgdea).toBe("eme");
     expect(normalizarPreferencias({ paletaSgdea: "tinta" }).paletaSgdea).toBe("tinta");
     expect(normalizarPreferencias({ paletaSgdea: "fucsia" }).paletaSgdea).toBeNull();

@@ -11,8 +11,8 @@ export const PALETAS_SGDEA = [
   { id: "tinta", nombre: "Azul tinta", muestra: "#1a2133", acento: "#8fb0dc" },
   { id: "petroleo", nombre: "Petróleo", muestra: "#1d2a2f", acento: "#74c6cf" },
   { id: "cobre", nombre: "Cobre y papel", muestra: "#26221f", acento: "#e2a98b" },
-  // Identidad de EME Soft: azul del logotipo, naranja de la marca y tipografía Metropolis.
-  { id: "eme", nombre: "EME Soft", muestra: "#062862", acento: "#f08046" },
+  // «Soft» (identidad de EME Soft): menú naranja, azul del logotipo y tipografía Metropolis.
+  { id: "eme", nombre: "Soft", muestra: "#d3602b", acento: "#062862" },
 ] as const;
 
 export type PaletaSgdea = (typeof PALETAS_SGDEA)[number]["id"];
