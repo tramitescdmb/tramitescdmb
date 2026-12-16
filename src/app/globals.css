@@ -244,6 +244,58 @@
   --menu-acento: 255 228 204;
 }
 
+/* Verde: estilo del sitio de Negocios Verdes (tailwind.config.ts, colores nv): verde #038F67 como marca,
+   naranja #FF8623 como acento, lima #85C800 de realce, fondo crema #FAF8F3 y Work Sans. Menú horizontal blanco
+   con opciones en píldora (globals.css, clases msg-*); el menú del celular usa el verde oscuro #026B4D. */
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] {
+  --marca-50: 238 248 244;
+  --marca-100: 220 238 230;
+  --marca-200: 182 223 205;
+  --marca-300: 130 201 171;
+  --marca-400: 64 171 133;
+  --marca-500: 19 154 114;
+  --marca-600: 3 143 103;
+  --marca-700: 2 107 77;
+  --marca-800: 3 86 64;
+  --marca-900: 4 71 53;
+  --marca-950: 2 42 31;
+  --neutro-50: 250 248 243;
+  --neutro-100: 243 241 235;
+  --neutro-200: 225 229 223;
+  --neutro-300: 199 206 197;
+  --neutro-400: 154 165 157;
+  --neutro-500: 118 132 122;
+  --neutro-600: 91 107 96;
+  --neutro-700: 67 80 71;
+  --neutro-800: 45 58 49;
+  --neutro-900: 27 42 32;
+  --neutro-950: 17 26 20;
+  --acento-50: 255 244 235;
+  --acento-100: 255 229 207;
+  --acento-200: 255 201 156;
+  --acento-300: 255 168 99;
+  --acento-400: 255 148 64;
+  --acento-500: 255 134 35;
+  --acento-600: 204 107 28;
+  --acento-700: 163 86 22;
+  --acento-800: 122 64 17;
+  --acento-900: 82 43 11;
+  --acento-950: 58 30 8;
+  --vivo-100: 217 247 225;
+  --vivo-500: 1 189 50;
+  --vivo-600: 1 154 41;
+  --brillo-100: 238 247 214;
+  --brillo-500: 133 200 0;
+  --brillo-600: 110 165 0;
+  --fondo-pagina: 250 248 243;
+  --texto-base: 27 42 32;
+  --menu-fondo: 2 107 77;
+  --menu-oscuro: 3 86 64;
+  --menu-claro: 3 143 103;
+  --menu-acento: 133 200 0;
+  --font-sans: var(--font-nv);
+}
+
 /* Colores del menú lateral (src/lib/tema-menu.ts). Tripletas RGB para que Tailwind admita opacidad.
    fondo: barra; oscuro: encabezado y pie; claro: final del degradado; acento: opción activa. */
 :root,
@@ -448,12 +500,60 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   letter-spacing: -0.01em;
 }
 @media (min-width: 1024px) {
-  :root[data-producto="sgdea"][data-paleta-sgdea="eme"] .menu-superior-sgdea {
+  :root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"]) .menu-superior-sgdea {
     display: flex;
   }
-  :root[data-producto="sgdea"][data-paleta-sgdea="eme"] .menu-lateral {
+  :root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"]) .menu-lateral {
     display: none;
   }
+}
+
+/* Menú horizontal del tema «Verde», como el del sitio de Negocios Verdes: barra blanca, texto oscuro y la
+   opción activa en píldora lima. */
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea {
+  background: #fff;
+  color: #1b2a20;
+  border-bottom: 1px solid #e1e5df;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-logo {
+  background: #038f67;
+  color: #fff;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-sub {
+  color: #038f67;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-entrada {
+  align-self: center;
+  height: 2.25rem;
+  margin: 0 0.125rem;
+  padding: 0 0.9rem;
+  border-radius: 9999px;
+  font-weight: 600;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-entrada::after {
+  display: none;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-entrada:hover,
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-entrada[aria-expanded="true"] {
+  background: #dceee6;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-activa,
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-activa:hover {
+  background: #85c800;
+  color: #1b2a20;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-contador:not(.bg-red-600) {
+  background: #dceee6;
+  color: #026b4d;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea :is(.msg-accion, button[aria-label="Colores del SGDEA"]) {
+  color: #026b4d;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea :is(.msg-accion, button[aria-label="Colores del SGDEA"]):hover {
+  background: #dceee6;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .border-lateral {
+  border-color: #85c800;
 }
 
 /* Indicadores del tablero en el SGDEA: forma propia (icono en recuadro tenue a la izquierda, cifra grande

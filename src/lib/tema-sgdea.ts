@@ -13,6 +13,8 @@ export const PALETAS_SGDEA = [
   { id: "cobre", nombre: "Cobre y papel", muestra: "#26221f", acento: "#e2a98b" },
   // «Soft» (identidad de EME Soft): menú naranja, azul del logotipo y tipografía Metropolis.
   { id: "eme", nombre: "Soft", muestra: "#d3602b", acento: "#062862" },
+  // «Verde» (estilo del sitio de Negocios Verdes): verde #038f67, lima #85c800, fondo crema y Work Sans.
+  { id: "verde", nombre: "Verde", muestra: "#038f67", acento: "#85c800" },
 ] as const;
 
 export type PaletaSgdea = (typeof PALETAS_SGDEA)[number]["id"];
