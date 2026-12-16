@@ -28,7 +28,7 @@ type Opcion = { id: string; nombre: string; muestra: string; acento: string };
  * los colores del SGDEA (la primera vez se ve la paleta de la entidad). Solo cambia la apariencia de la barra lateral;
  * no recarga la página ni consulta el servidor.
  */
-export function SelectorColorMenu({ colapsado = false, abreHacia = "arriba" }: { colapsado?: boolean; abreHacia?: "arriba" | "derecha" }) {
+export function SelectorColorMenu({ colapsado = false, abreHacia = "arriba" }: { colapsado?: boolean; abreHacia?: "arriba" | "derecha" | "abajo" }) {
   const [abierto, setAbierto] = useState(false);
   const [actual, setActual] = useState<string>("verde");
   const enSgdea = productoDeRuta(usePathname() ?? "") === "sgdea";
@@ -60,7 +60,7 @@ export function SelectorColorMenu({ colapsado = false, abreHacia = "arriba" }: {
   const titulo = enSgdea ? "Colores del SGDEA" : "Color del menú";
   const opciones: readonly Opcion[] = enSgdea ? PALETAS_SGDEA : TEMAS_MENU;
 
-  const posicion = abreHacia === "derecha" ? "bottom-0 left-full ml-2" : "bottom-full right-0 mb-2";
+  const posicion = abreHacia === "derecha" ? "bottom-0 left-full ml-2" : abreHacia === "abajo" ? "top-full right-0 mt-2" : "bottom-full right-0 mb-2";
 
   return (
     <div ref={caja} className="relative">

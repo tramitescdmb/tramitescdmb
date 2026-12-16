@@ -15,6 +15,8 @@ export default {
         sans: ["var(--font-sans)", ...defaultTheme.fontFamily.sans],
         // Negocios Verdes conserva la tipografía de su plataforma anterior (Work Sans).
         nv: ["var(--font-nv)", "var(--font-sans)", ...defaultTheme.fontFamily.sans],
+        // Títulos: igual al texto, salvo en temas que definen otra (tema «Soft» del SGDEA: Metropolis).
+        titulo: ["var(--font-titulo, var(--font-sans))", ...defaultTheme.fontFamily.sans],
       },
       borderRadius: {
         sm: "0.125rem",
