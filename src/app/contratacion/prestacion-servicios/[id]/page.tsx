@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { formatearFechaHora } from "@/lib/fecha";
 import {
   documentosDeSolicitud,
+  coordinadoresTalentoHumano,
   jefesQueFirmanRt,
   obtenerSolicitud,
   paraFaltantes,
@@ -75,11 +76,13 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
 
   const ranuras = ranurasQueAplican(solicitud).filter((r) => vista === "COMPLETA" || ranuraVisibleEnParcial(permisos, r));
   const cargaRt = ranuras.some((r) => r.firma === "JEFE" && puedeCargarEnRanura(permisos, sp, r));
+  const cargaCertTh = ranuras.some((r) => r.firma === "COORDINADOR_TH" && puedeCargarEnRanura(permisos, sp, r));
   const recibe = puedeRecibirSolicitud(permisos, sp);
   const gestiona = puedeGestionarSolicitud(permisos, sp);
-  const [docs, rt, profesionales, eventos] = await Promise.all([
+  const [docs, rt, coordinadoresTh, profesionales, eventos] = await Promise.all([
     documentosDeSolicitud(id),
     cargaRt ? jefesQueFirmanRt(sp.dependenciaId) : null,
+    cargaCertTh ? coordinadoresTalentoHumano() : null,
     recibe ? profesionalesLider() : [],
     vista === "COMPLETA"
       ? db.eventoContratacion.findMany({
@@ -137,6 +140,11 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
               jefes={r.firma === "JEFE" ? (rt?.jefes ?? []) : undefined}
               dependenciaQueAprueba={r.firma === "JEFE" ? rt?.dependencia : undefined}
               revisa={r.firma === "JEFE" && rt?.otraAprueba ? { oficina: rt.oficina, jefes: rt.revisores } : undefined}
+              coordinador={
+                r.firma === "COORDINADOR_TH" && coordinadoresTh
+                  ? { lista: coordinadoresTh, esCoordinador: coordinadoresTh.some((c) => c.id === session.userId) }
+                  : undefined
+              }
               textoBoton={propios.length === 0 ? "Cargar archivo" : r.firma ? "Cargar nueva versión" : "Cargar otro archivo"}
             />
             {propios.length > 0 && r.firma && (

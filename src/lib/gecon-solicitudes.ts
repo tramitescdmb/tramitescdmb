@@ -46,6 +46,7 @@ import {
   puedeQuitarDocumentoSolicitud,
   puedeRecibirSolicitud,
   ranuraDeDocumento,
+  secuenciaFirmasCoordinadorTh,
   secuenciaFirmasJefe,
   ranuraPorClave,
   requisitoCatalogoDe,
@@ -206,6 +207,15 @@ const jefesDe = (dependenciaId: string) =>
     orderBy: { nombre: "asc" },
     select: { id: true, nombre: true, denominacionEmpleo: true },
   });
+
+/** Coordinadores del Grupo de Talento Humano: rol Talento Humano en GECON y denominación Coordinador de Grupo. */
+export function coordinadoresTalentoHumano() {
+  return db.usuario.findMany({
+    where: { activo: true, denominacionEmpleo: "COORDINADOR_GRUPO", rolesContratacion: { has: "TALENTO_HUMANO" } },
+    orderBy: { nombre: "asc" },
+    select: { id: true, nombre: true },
+  });
+}
 
 /**
  * Jefes que pueden firmar el RT: rol Jefe de dependencia en la dependencia que aprueba los contratos de esta. Cuando la que
@@ -370,6 +380,16 @@ export async function registrarDocumentoSolicitud(
     firmas = secuenciaFirmasJefe({ cargaId: usuarioId, firmanteId: datos.firmanteId, revisorId, otraDependenciaAprueba: otraAprueba });
   } else if (ranura.firma === "QUIEN_CARGA") {
     firmas = [{ usuarioId, calidad: "PRINCIPAL", orden: 1 }];
+  } else if (ranura.firma === "COORDINADOR_TH") {
+    const coordinadores = await coordinadoresTalentoHumano();
+    const cargaEsCoordinador = coordinadores.some((c) => c.id === usuarioId);
+    if (!cargaEsCoordinador) {
+      if (coordinadores.length === 0) {
+        throw new Error("No hay un Coordinador de Grupo con el perfil Talento Humano en GECON: pida que lo asignen antes de cargar la certificación.");
+      }
+      if (!datos.firmanteId || !coordinadores.some((c) => c.id === datos.firmanteId)) throw new Error("Elija el coordinador que firma la certificación.");
+    }
+    firmas = secuenciaFirmasCoordinadorTh({ cargaId: usuarioId, coordinadorId: datos.firmanteId, cargaEsCoordinador });
   }
 
   const requisitoId = await requisitoDeRanura(ranura.clave);
