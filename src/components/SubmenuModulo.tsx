@@ -15,7 +15,7 @@ function Contador({ insignia }: { insignia: Insignia }) {
     <span
       title={insignia.titulo}
       aria-label={insignia.titulo}
-      className={`ml-auto rounded-sm px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums ${insignia.alerta ? "bg-red-500 text-white" : "bg-white/20 text-white"}`}
+      className={`ml-auto rounded-sm px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums ${insignia.alerta ? "insignia-menu" : "bg-white/20 text-white"}`}
     >
       {insignia.valor}
     </span>

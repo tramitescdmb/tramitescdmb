@@ -311,7 +311,7 @@ function EnlaceNav({
         <span
           title={pendiente.detalle}
           aria-label={pendiente.detalle}
-          className={colapsado ? "absolute ml-5 -mt-5 h-2 w-2 rounded-full bg-red-600" : "flex-none rounded-sm bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white"}
+          className={colapsado ? "insignia-menu absolute ml-5 -mt-5 h-2 w-2 rounded-full" : "insignia-menu flex-none rounded-sm px-1.5 py-0.5 text-[10px] font-semibold leading-none"}
         >
           {colapsado ? null : pendiente.total}
         </span>
