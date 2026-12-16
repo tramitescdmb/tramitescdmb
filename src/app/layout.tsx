@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Cascaron } from "@/components/Cascaron";
 import localFont from "next/font/local";
-import { NavBar, BarraSuperiorSesion } from "@/components/NavBar";
+import { NavBar, BarraSuperiorSesion, MenuSuperiorSgdeaSesion } from "@/components/NavBar";
 import { FranjaGovCo } from "@/components/FranjaGovCo";
 import { Footer } from "@/components/Footer";
 import { PublicShellHeader } from "@/components/PublicShellHeader";
@@ -43,6 +43,17 @@ const metropolis = localFont({
     { path: "./fonts/metropolis-latin-700.woff2", weight: "700", style: "normal" },
   ],
   variable: "--font-eme",
+  display: "swap",
+  preload: false,
+});
+
+// Texto del tema «Soft» del SGDEA (Open Sans, como la página de EME Soft; licencia OFL: fonts/OpenSans-OFL.txt).
+const openSans = localFont({
+  src: [
+    { path: "./fonts/opensans-latin.woff2", weight: "300 800", style: "normal" },
+    { path: "./fonts/opensans-italic-latin.woff2", weight: "300 800", style: "italic" },
+  ],
+  variable: "--font-soft",
   display: "swap",
   preload: false,
 });
@@ -91,7 +102,7 @@ export default async function RootLayout({
   return (
     <html
       lang="es"
-      className={`${inter.variable} ${workSans.variable} ${plexSans.variable} ${metropolis.variable}`}
+      className={`${inter.variable} ${workSans.variable} ${plexSans.variable} ${metropolis.variable} ${openSans.variable}`}
       data-producto={producto}
       data-paleta-sgdea={prefs.paletaSgdea ?? paletaSgdea()}
       data-tema-menu={temaMenu}
@@ -106,7 +117,7 @@ export default async function RootLayout({
           <FranjaGovCo />
         </div>
 
-        <Cascaron navBar={<NavBar />} barraSuperior={<BarraSuperiorSesion />} encabezadoPublico={<PublicShellHeader />} pie={<Footer />}>
+        <Cascaron navBar={<NavBar />} menuSuperior={<MenuSuperiorSgdeaSesion />} barraSuperior={<BarraSuperiorSesion />} encabezadoPublico={<PublicShellHeader />} pie={<Footer />}>
           {children}
         </Cascaron>
         <Accesibilidad inicial={prefs} conSesion={Boolean(sesion)} />

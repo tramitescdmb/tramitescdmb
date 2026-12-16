@@ -437,9 +437,23 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   color: rgb(255 255 255);
 }
 
-/* El tema «Soft» usa la tipografía de esa marca (Metropolis). */
+/* Tema «Soft» con la letra y la distribución de la página de EME Soft: texto en Open Sans, títulos en
+   Metropolis y, en pantallas anchas, menú horizontal arriba (MenuSuperiorSgdea) en lugar del lateral. */
 :root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
-  --font-sans: var(--font-eme);
+  --font-sans: var(--font-soft);
+  --font-titulo: var(--font-eme);
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="eme"] main :is(h1, h2, h3) {
+  font-family: var(--font-eme), var(--font-soft), sans-serif;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 1024px) {
+  :root[data-producto="sgdea"][data-paleta-sgdea="eme"] .menu-superior-sgdea {
+    display: flex;
+  }
+  :root[data-producto="sgdea"][data-paleta-sgdea="eme"] .menu-lateral {
+    display: none;
+  }
 }
 
 /* Indicadores del tablero en el SGDEA: forma propia (icono en recuadro tenue a la izquierda, cifra grande
