@@ -245,8 +245,8 @@
 }
 
 /* Verde: estilo del sitio de Negocios Verdes (tailwind.config.ts, colores nv): verde #038F67 como marca,
-   naranja #FF8623 como acento, lima #85C800 de realce, fondo crema #FAF8F3 y Work Sans. Menú horizontal blanco
-   con opciones en píldora (globals.css, clases msg-*); el menú del celular usa el verde oscuro #026B4D. */
+   naranja #FF8623 como acento, lima #85C800 de realce, fondo crema #FAF8F3 y Work Sans. Menú lateral en el
+   verde oscuro #026B4D con la opción activa en lima. */
 :root[data-producto="sgdea"][data-paleta-sgdea="verde"] {
   --marca-50: 238 248 244;
   --marca-100: 220 238 230;
@@ -489,8 +489,8 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   color: rgb(255 255 255);
 }
 
-/* Tema «Soft» con la letra y la distribución de la página de EME Soft: texto en Open Sans, títulos en
-   Metropolis y, en pantallas anchas, menú horizontal arriba (MenuSuperiorSgdea) en lugar del lateral. */
+/* Tema «Soft» con la letra de la página de EME Soft: texto en Open Sans y títulos en Metropolis. El menú
+   sigue siendo el lateral izquierdo (decisión del usuario: el horizontal no le gustó). */
 :root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
   --font-sans: var(--font-soft);
   --font-titulo: var(--font-eme);
@@ -499,62 +499,7 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   font-family: var(--font-eme), var(--font-soft), sans-serif;
   letter-spacing: -0.01em;
 }
-@media (min-width: 1024px) {
-  :root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"]) .menu-superior-sgdea {
-    display: flex;
-  }
-  :root[data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"]) .menu-lateral {
-    display: none;
-  }
-}
 
-/* Menú horizontal del tema «Verde», como el del sitio de Negocios Verdes: barra blanca, texto oscuro y la
-   opción activa en píldora lima. */
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea {
-  background: #fff;
-  color: #1b2a20;
-  border-bottom: 1px solid #e1e5df;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-logo {
-  background: #038f67;
-  color: #fff;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-sub {
-  color: #038f67;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-entrada {
-  align-self: center;
-  height: 2.25rem;
-  margin: 0 0.125rem;
-  padding: 0 0.9rem;
-  border-radius: 9999px;
-  font-weight: 600;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-entrada::after {
-  display: none;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-entrada:hover,
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-entrada[aria-expanded="true"] {
-  background: #dceee6;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-activa,
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-activa:hover {
-  background: #85c800;
-  color: #1b2a20;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .msg-contador:not(.bg-red-600) {
-  background: #dceee6;
-  color: #026b4d;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea :is(.msg-accion, button[aria-label="Colores del SGDEA"]) {
-  color: #026b4d;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea :is(.msg-accion, button[aria-label="Colores del SGDEA"]):hover {
-  background: #dceee6;
-}
-:root[data-producto="sgdea"][data-paleta-sgdea="verde"] .menu-superior-sgdea .border-lateral {
-  border-color: #85c800;
-}
 
 /* Indicadores del tablero en el SGDEA: forma propia (icono en recuadro tenue a la izquierda, cifra grande
    y etiqueta a la derecha, tarjeta clara), en lugar de los mosaicos de color lleno del SIC. */

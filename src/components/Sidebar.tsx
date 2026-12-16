@@ -32,7 +32,7 @@ export function Sidebar({
 
   return (
     <aside
-      className={`menu-lateral sticky top-0 hidden h-[calc(100vh-2rem)] max-h-screen flex-none flex-col bg-lateral text-white transition-[width] duration-200 lg:flex ${
+      className={`sticky top-0 hidden h-[calc(100vh-2rem)] max-h-screen flex-none flex-col bg-lateral text-white transition-[width] duration-200 lg:flex ${
         colapsado ? "w-16" : "w-[17.5rem]"
       }`}
     >

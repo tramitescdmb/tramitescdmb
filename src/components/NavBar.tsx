@@ -28,7 +28,6 @@ import { AvisoTratamientoDatos } from "@/components/AvisoTratamientoDatos";
 import { AsistenteAyuda } from "@/components/AsistenteAyuda";
 import type { Capacidad, ModuloAyuda } from "@/lib/asistente/guias";
 import { BarraSuperior } from "@/components/BarraSuperior";
-import { MenuSuperiorSgdea } from "@/components/sgdea/MenuSuperiorSgdea";
 import { db } from "@/lib/db";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 
@@ -50,14 +49,6 @@ export async function BarraSuperiorSesion() {
   const session = await getSession();
   if (!session) return null;
   return <BarraSuperior nombre={session.nombre} subtitulo={await subtituloSesion(session)} iniciales={iniciales(session.nombre)} />;
-}
-
-/** Menú horizontal del SGDEA (tema «Soft»); el componente decide si se ve. */
-export async function MenuSuperiorSgdeaSesion() {
-  const session = await getSession();
-  if (!session) return null;
-  const config = await getConfiguracionSitio();
-  return <MenuSuperiorSgdea logoUrl={config.logoUrl} />;
 }
 
 export async function NavBar() {
