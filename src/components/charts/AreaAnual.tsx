@@ -2,7 +2,7 @@ type Punto = { anio: number; valor: number };
 
 const COLOR = "rgb(var(--marca-600))";
 const W = 960;
-const H = 220;
+const H = 300;
 const PADL = 30;
 const PADR = 22;
 const PADT = 22;
