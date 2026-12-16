@@ -57,3 +57,31 @@ describe("filtro PQRSD de la bandeja (Ventanilla única)", () => {
     expect(JSON.stringify(where)).not.toContain("tipoPqrsd");
   });
 });
+
+describe("criterio único de conteo (Panel de control y bandeja)", () => {
+  it("sin filtro de estado no cuenta las anuladas", () => {
+    expect(construirWhereCorrespondencia({}).AND).toContainEqual({ estado: { not: "ANULADA" } });
+  });
+
+  it("estado=todas no restringe el estado y estado=ANULADA trae solo anuladas", () => {
+    expect(JSON.stringify(construirWhereCorrespondencia({ estado: "todas" }))).not.toContain("estado");
+    expect(construirWhereCorrespondencia({ estado: "ANULADA" }).AND).toContainEqual({ estado: "ANULADA" });
+  });
+
+  it("estado=abiertas trae los radicados en gestión", () => {
+    expect(construirWhereCorrespondencia({ estado: "abiertas" }).AND).toContainEqual({
+      estado: { in: ["RADICADA", "EN_REPARTO", "ASIGNADA", "EN_TRAMITE", "INFORMACION_ADICIONAL_REQUERIDA"] },
+    });
+  });
+
+  it("el filtro «Trasladada a trámite» filtra de verdad", () => {
+    expect(construirWhereCorrespondencia({ estado: "TRASLADADA_TRAMITE" }).AND).toContainEqual({ estado: "TRASLADADA_TRAMITE" });
+  });
+
+  it("filtra por tipo de PQRSD y por canal, e ignora valores desconocidos", () => {
+    expect(construirWhereCorrespondencia({ tipoPqrsd: "QUEJA" }).AND).toContainEqual({ tipoPqrsd: "QUEJA" });
+    expect(construirWhereCorrespondencia({ medio: "WEB" }).AND).toContainEqual({ medio: "WEB" });
+    expect(construirWhereCorrespondencia({ medio: "sin_medio" }).AND).toContainEqual({ medio: null });
+    expect(JSON.stringify(construirWhereCorrespondencia({ tipoPqrsd: "x", medio: "y" }))).not.toMatch(/tipoPqrsd|medio/);
+  });
+});

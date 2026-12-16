@@ -1069,7 +1069,7 @@ export const GUIAS: Guia[] = [
     respuesta:
       "El menú del SGDEA tiene tres bloques. «Operación» reúne la gestión de comunicaciones: Panel de control (sus pendientes), Ventanilla única (radicación), Correspondencia (bandeja y asignados) y Firma electrónica. «Archivo» tiene los expedientes y los archivos central, histórico y físico. «Configuración» está plegado y guarda lo que se usa poco: TRD, terceros, plantillas y administración. En cada grupo la opción principal va primero.",
     pasos: [
-      "Empiece por «Panel de control» → «Mi trabajo»: ahí ve lo asignado, lo por vencer y lo vencido.",
+      "Empiece por «Panel de control» → «Resumen»: arriba ve lo que tiene asignado y luego las cifras de radicación con su término.",
       "Si radica, use Ventanilla única → «Radicación de entrada» o «Radicación de salida».",
       "Si tramita, use Correspondencia → «Asignados a mí»; si firma, Firma electrónica → «Documentos por firmar».",
       "Para lo que se usa poco, abra el bloque «Configuración» al final del menú.",
@@ -1086,15 +1086,17 @@ export const GUIAS: Guia[] = [
     titulo: "Indicadores del Panel de control",
     preguntas: [
       "qué pasa al pulsar un indicador del panel",
+      "por qué las PQRSD son menos que los radicados",
+      "qué cuenta cada indicador del panel",
       "cómo veo mis radicados vencidos",
       "dónde están los radicados por responder",
       "cómo vuelvo al panel de control",
     ],
-    claves: ["indicador", "panel", "asignados", "responder", "vencidas", "vencer", "lista"],
+    claves: ["indicador", "panel", "asignados", "responder", "vencidas", "vencer", "lista", "radicados", "totales", "cuadre", "pqrsd", "kpi"],
     respuesta:
-      "Cada indicador del Panel de control (Asignados, Por responder, Por vencer, Vencidas, Recibidas, Enviadas, PQRSD, Abiertos, Cerrados, Préstamos activos) abre directamente la lista de los registros que cuenta, sin pasar por otro tablero. Arriba de la lista están el nombre del indicador, el total y el regreso al Panel de control.",
+      "El resumen del Panel de control muestra siete cifras con un mismo criterio: Radicados totales (recibidas + enviadas, sin anuladas ni memorandos), Recibidas (incluye las PQRSD), Enviadas, PQRSD (parte de las recibidas), En gestión (sin respuesta ni cierre), Vencidas (en gestión con el término de ley vencido) y Respondidas. Debajo, la línea de cuadre muestra que los radicados = en gestión + respondidas + archivadas + trasladadas a trámite; las anuladas se informan aparte. Cada cifra abre directamente la lista que cuenta, con el mismo total. Las cuentas de administración ven solo la vista general; los funcionarios ven primero lo asignado a ellos.",
     pasos: [
-      "Abra Panel de control y elija la vista: Mi trabajo, Radicación o Archivo.",
+      "Abra Panel de control y elija la vista: Resumen, Radicación (mes en curso) o Archivo.",
       "Pulse el indicador: se abre la lista ya filtrada.",
       "Use «Panel de control» (arriba a la izquierda) para volver, o «Abrir la bandeja completa» para ver todos los registros con sus filtros.",
     ],

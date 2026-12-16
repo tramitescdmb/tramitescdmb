@@ -99,7 +99,7 @@ async function calcularTableroCorrespondencia() {
   return {
     porEstado: porEstado.map((e) => ({ clave: e.estado as string, valor: e._count._all })).sort((a, b) => b.valor - a.valor),
     porTipo: porTipo.map((t) => ({ label: ETIQUETA_TIPO[t.tipo] ?? t.tipo, value: t._count._all })).sort((a, b) => b.value - a.value),
-    porDependencia: porDependencia.map((d) => ({ label: nombreDependencia.get(d.dependenciaDestinoId!) ?? "—", value: d._count._all })),
+    porDependencia: porDependencia.map((d) => ({ id: d.dependenciaDestinoId!, label: nombreDependencia.get(d.dependenciaDestinoId!) ?? "—", value: d._count._all })),
     mensual: meses.map((m) => ({ label: m.etiqueta, value: conteo.get(m.clave) ?? 0 })),
   };
 }

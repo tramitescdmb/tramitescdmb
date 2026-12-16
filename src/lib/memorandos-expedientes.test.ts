@@ -36,9 +36,9 @@ describe("código del expediente", () => {
 
 describe("el SGDEA no muestra memorandos", () => {
   it("toda consulta de la bandeja excluye los memorandos", () => {
-    expect(construirWhereCorrespondencia({})).toEqual({ AND: [SIN_MEMORANDOS] });
+    expect(construirWhereCorrespondencia({}).AND).toContainEqual(SIN_MEMORANDOS);
     const conTipo = construirWhereCorrespondencia({ tipo: "INTERNA" });
     // «INTERNA» ya no es un tipo de filtro válido del SGDEA y el filtro base los deja fuera.
-    expect(conTipo).toEqual({ AND: [SIN_MEMORANDOS] });
+    expect(conTipo).toEqual(construirWhereCorrespondencia({}));
   });
 });

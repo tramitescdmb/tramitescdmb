@@ -22,7 +22,7 @@ const RUTAS: RutaMiga[] = [
   { re: /^\/correspondencia\/panel\/correspondencia$/, trail: ["Panel de control", "Radicación"] },
   { re: /^\/correspondencia\/panel\/archivo$/, trail: ["Panel de control", "Archivo"] },
   { re: /^\/correspondencia\/panel\/sistema$/, trail: ["Panel de control", "Sistema"] },
-  { re: /^\/correspondencia\/panel$/, trail: ["Panel de control", "Mi trabajo"] },
+  { re: /^\/correspondencia\/panel$/, trail: ["Panel de control", "Resumen"] },
   { re: /^\/correspondencia\/flujos-a-cargo/, trail: ["Correspondencia", "Mis tareas de flujo"] },
   { re: /^\/correspondencia\/nueva\/enviada/, trail: ["Ventanilla única", "Radicación de salida"] },
   { re: /^\/correspondencia\/nueva/, trail: ["Ventanilla única", "Radicación de entrada"] },
