@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { AccionesTablero } from "@/components/inicio/SelectorTablero";
 
 const PESTANAS = [
-  { href: "/correspondencia/panel", label: "Mi trabajo" },
+  { href: "/correspondencia/panel", label: "Resumen" },
   { href: "/correspondencia/panel/correspondencia", label: "Radicación" },
   { href: "/correspondencia/panel/archivo", label: "Archivo" },
   { href: "/correspondencia/panel/sistema", label: "Sistema", soloAdmin: true },

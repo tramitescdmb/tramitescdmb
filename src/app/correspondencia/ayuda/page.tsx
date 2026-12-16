@@ -140,9 +140,11 @@ export default async function CorrespondenciaAyudaPage() {
           <tr>
             <td className="px-2.5 py-1.5"><strong>Panel de control</strong></td>
             <td className="px-2.5 py-1.5">
-              Único tablero del módulo, con cuatro vistas: <em>Mi trabajo</em>, <em>Radicación</em>, <em>Archivo</em> y{" "}
-              <em>Sistema</em>. Reúne pendientes propios, indicadores y métricas de tiempo de respuesta. Cada indicador
-              abre directamente la lista filtrada de los registros que cuenta, con regreso al panel.
+              Único tablero del módulo, con cuatro vistas: <em>Resumen</em>, <em>Radicación</em>, <em>Archivo</em> y{" "}
+              <em>Sistema</em>. El resumen abre con los radicados totales, recibidas, enviadas, PQRSD, en gestión, vencidas
+              y respondidas, y una línea de cuadre (radicados = en gestión + respondidas + archivadas + trasladadas a
+              trámite; las anuladas no se cuentan). Los funcionarios ven además lo que tienen asignado; las cuentas de
+              administración ven solo la vista general. Cada cifra abre la lista filtrada que cuenta, con regreso al panel.
             </td>
             <td className="px-2.5 py-1.5">Todos; la vista «Sistema» solo el administrador de archivo</td>
           </tr>

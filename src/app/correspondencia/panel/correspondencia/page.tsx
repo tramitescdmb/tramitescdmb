@@ -1,14 +1,18 @@
 import { enlacePanel, rangoMesEnCurso } from "@/lib/sgdea-panel-enlaces";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Inbox, Send, MessageSquareWarning, Files, FolderTree, ListChecks, PieChart, TrendingUp, Building2, Timer } from "lucide-react";
+import { FolderTree, ListChecks, PieChart, TrendingUp, Building2, Timer } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia } from "@/lib/permisos";
 import { obtenerPanelCorrespondenciaVista } from "@/lib/correspondencia-panel";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { BarrasPorTipo } from "@/components/charts/BarrasPorTipo";
 import { EvolucionPorTipo } from "@/components/charts/EvolucionPorTipo";
-import { CabeceraTablero, Indicador, TarjetaTablero } from "@/components/tablero";
+import { TarjetaTablero } from "@/components/tablero";
+import { IndicadoresRadicados } from "@/components/sgdea/IndicadoresRadicados";
+import { resumenRadicados } from "@/lib/sgdea-indicadores";
+import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
+import { resolverPeriodo } from "@/lib/periodo-dashboard";
 
 export default async function PanelCorrespondenciaVistaPage() {
   const session = await getSession();
@@ -16,28 +20,33 @@ export default async function PanelCorrespondenciaVistaPage() {
   const permisos = await obtenerPermisosUsuario(session.userId);
   if (!puedeAccederCorrespondencia(permisos)) redirect("/");
 
-  const co = await obtenerPanelCorrespondenciaVista(permisos);
   const mes = rangoMesEnCurso();
+  const { rango } = resolverPeriodo(mes);
+  const [co, delMes] = await Promise.all([
+    obtenerPanelCorrespondenciaVista(permisos),
+    resumenRadicados(filtroNivelAccesoComunicacion(permisos, session.userId), rango),
+  ]);
+  const nombreMes = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${mes.desde}T12:00:00Z`));
 
   return (
     <section className="space-y-4">
-      <CabeceraTablero antetitulo="Mes en curso" titulo="Resumen de radicación" descripcion="Radicados del mes y estado de los que siguen abiertos.">
-        <Indicador icon={Inbox} valor={co.mes.recibidas} etiqueta="Recibidas" tono="cdmb" href={enlacePanel("/correspondencia", { tipo: "RECIBIDA", pqrsd: "no", ...mes })} />
-        <Indicador icon={Send} valor={co.mes.enviadas} etiqueta="Enviadas" tono="cielo" href={enlacePanel("/correspondencia", { tipo: "ENVIADA", ...mes })} />
-        <Indicador icon={MessageSquareWarning} valor={co.mes.pqrsd} etiqueta="PQRSD" tono="violeta" href={enlacePanel("/correspondencia", { pqrsd: "si", ...mes })} />
-        <Indicador icon={Files} valor={co.totalHistorico} etiqueta="Total histórico" tono="neutro" href={enlacePanel("/correspondencia")} />
-      </CabeceraTablero>
+      <IndicadoresRadicados
+        r={delMes}
+        enlace={(f = {}) => enlacePanel("/correspondencia", { ...f, ...mes })}
+        titulo={`Radicados de ${nombreMes}`}
+        subtitulo="Mes en curso, por fecha de radicación. Mismos criterios que el resumen."
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <TarjetaTablero icon={ListChecks} titulo="Radicados activos por estado" contador={co.activos.total}>
+        <TarjetaTablero icon={ListChecks} titulo="En gestión por estado" descripcion="Todo el histórico: radicados sin respuesta ni cierre." contador={co.activos.total}>
           <BarChartHorizontal data={co.activos.porEstado} emptyMessage="No hay radicados activos por ahora." />
         </TarjetaTablero>
-        <TarjetaTablero icon={PieChart} tono="cielo" titulo="Activos por tipo" descripcion="Porcentaje de los radicados abiertos.">
+        <TarjetaTablero icon={PieChart} tono="cielo" titulo="En gestión por tipo" descripcion="Todo el histórico, en porcentaje.">
           <BarrasPorTipo data={co.activos.porTipo} total={co.activos.total} mostrarPorcentaje emptyMessage="No hay radicados activos por ahora." />
         </TarjetaTablero>
       </div>
 
-      <TarjetaTablero icon={TrendingUp} tono="acento" titulo="Evolución de los últimos 6 meses" descripcion="Radicados activos por tipo y mes de radicación.">
+      <TarjetaTablero icon={TrendingUp} tono="acento" titulo="Evolución de los últimos 6 meses" descripcion="Radicados aún en gestión, por tipo y mes de radicación.">
         <EvolucionPorTipo data={co.evolucion} emptyMessage="Todavía no hay suficiente historial para una tendencia." />
       </TarjetaTablero>
 

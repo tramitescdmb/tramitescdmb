@@ -6,11 +6,12 @@ import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeRadicar, puedeFirmar, puedeDespachar } from "@/lib/permisos";
 import { db } from "@/lib/db";
 import { MosaicosFiltro } from "@/components/MosaicosFiltro";
-import { construirWhereCorrespondenciaRapido, getCorrespondenciaListado, getCorrespondenciaOpcionesFiltro, contarComunicacionesVencidas, contarOficiosSinDespachar, ETIQUETA_ORDEN, type FiltrosCorrespondencia } from "@/lib/correspondencia-data";
+import { construirWhereCorrespondenciaRapido, getCorrespondenciaListado, getCorrespondenciaOpcionesFiltro, contarComunicacionesVencidas, contarOficiosSinDespachar, ETIQUETA_ORDEN, ESTADO_TODAS, type FiltrosCorrespondencia } from "@/lib/correspondencia-data";
 import { comunicacionesFirmablesPor } from "@/lib/correspondencia";
 import { respuestasListasParaRadicar } from "@/lib/correspondencia-respuesta";
 import { resolverPeriodo, type FiltrosPeriodo } from "@/lib/periodo-dashboard";
-import { estadoVencimiento } from "@/lib/pqrsd";
+import { estadoVencimiento, ETIQUETA_TIPO_PQRSD } from "@/lib/pqrsd";
+import { ETIQUETA_MEDIO } from "@/lib/sgdea-indicadores";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { Paginador } from "@/components/Paginador";
 import { BotonFirmarLote } from "@/components/BotonFirmarLote";
@@ -34,6 +35,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
   ARCHIVADA: "Archivada",
   ANULADA: "Anulada",
   TRASLADADA_TRAMITE: "Trasladada a trámite",
+  abiertas: "En gestión",
 };
 const COLOR_ESTADO: Record<string, string> = {
   RADICADA: "#8a9bbd",
@@ -44,6 +46,7 @@ const COLOR_ESTADO: Record<string, string> = {
   RESPONDIDA: "rgb(var(--marca-600))",
   ARCHIVADA: "#9aa2b0",
   TRASLADADA_TRAMITE: "#5f8f6b",
+  ANULADA: "#c4c8cf",
 };
 const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Recibida", ENVIADA: "Enviada", INTERNA: "Memorando", EXTERNA: "Recibida o enviada" };
 
@@ -81,7 +84,7 @@ export default async function CorrespondenciaBandejaPage({
     getCalendarioLaboral(),
     puedeFirmarUsuario ? comunicacionesFirmablesPor(session.userId) : Promise.resolve([]),
     puedeRadicarUsuario ? respuestasListasParaRadicar() : Promise.resolve([]),
-    construirWhereCorrespondenciaRapido({ ...filtros, estado: undefined }, rango, acceso).then((where) => db.comunicacion.groupBy({ by: ["estado"], where, _count: { _all: true } })),
+    construirWhereCorrespondenciaRapido({ ...filtros, estado: ESTADO_TODAS }, rango, acceso).then((where) => db.comunicacion.groupBy({ by: ["estado"], where, _count: { _all: true } })),
   ]);
   const hrefEstado = (estado?: string) => {
     const params = new URLSearchParams(Object.entries({ ...sp, estado: undefined, page: undefined }).filter((par): par is [string, string] => typeof par[1] === "string" && par[1] !== ""));
@@ -89,8 +92,8 @@ export default async function CorrespondenciaBandejaPage({
     return `?${params.toString()}`;
   };
 
-  const hayFiltros = Boolean(sp.q || sp.tipo || sp.asignadas || sp.pendiente || sp.estado || sp.dependencia || sp.serieId || sp.vencimiento || sp.despacho || sp.pqrsd || rango);
-  const CAMPOS_FILTRO = ["q", "tipo", "estado", "dependencia", "serieId", "vencimiento", "despacho", "pqrsd", "orden", "desde", "hasta"] as const;
+  const hayFiltros = Boolean(sp.q || sp.tipo || sp.asignadas || sp.pendiente || sp.estado || sp.dependencia || sp.serieId || sp.vencimiento || sp.despacho || sp.pqrsd || sp.tipoPqrsd || sp.medio || rango);
+  const CAMPOS_FILTRO = ["q", "tipo", "estado", "dependencia", "serieId", "vencimiento", "despacho", "pqrsd", "tipoPqrsd", "medio", "asignadas", "pendiente", "orden", "desde", "hasta"] as const;
 
   const clausulas: string[] = [];
   if (sp.asignadas === "mi") clausulas.push("asignadas a usted");
@@ -112,31 +115,32 @@ export default async function CorrespondenciaBandejaPage({
   if (sp.q) clausulas.push(`que coinciden con "${sp.q}"`);
   if (sp.pqrsd === "no") clausulas.push("que no son PQRSD");
   if (sp.vencimiento === "vencidas") clausulas.push("con el término de ley vencido");
-  if (sp.vencimiento === "por_vencer") clausulas.push("que vencen en 3 días hábiles o menos");
+  if (sp.vencimiento === "por_vencer") clausulas.push("que vencen en 3 días o menos");
+  if (sp.vencimiento === "a_tiempo") clausulas.push("en gestión y a tiempo");
+  if (sp.vencimiento === "sin_termino") clausulas.push("en gestión sin término de ley");
+  if (sp.tipoPqrsd) clausulas.push(`de tipo PQRSD "${ETIQUETA_TIPO_PQRSD[sp.tipoPqrsd as keyof typeof ETIQUETA_TIPO_PQRSD] ?? sp.tipoPqrsd}"`);
+  if (sp.medio) clausulas.push(`llegadas por "${sp.medio === "sin_medio" ? "sin canal registrado" : (ETIQUETA_MEDIO[sp.medio as keyof typeof ETIQUETA_MEDIO] ?? sp.medio)}"`);
   const detalleFiltro = clausulas.join(" ");
 
   // Abierta desde un indicador del Panel de control: solo la lista, sin el tablero de la bandeja.
   const modoLista = sp.panel === "1";
-  const tituloLista =
-    sp.pendiente === "responder"
-      ? "Por responder"
-      : sp.vencimiento === "vencidas"
-        ? sp.asignadas === "mi" ? "Vencidas" : "Vencidas en la entidad"
-        : sp.vencimiento === "por_vencer"
-          ? sp.asignadas === "mi" ? "Por vencer (3 días)" : "Por vencer en la entidad"
-          : sp.asignadas === "mi"
-            ? "Asignados"
-            : sp.despacho === "sin_despachar"
-              ? "Oficios sin despachar"
-              : sp.estado
-                ? ETIQUETA_ESTADO[sp.estado] ?? sp.estado
-                : sp.pqrsd === "si"
-                  ? "PQRSD"
-                  : sp.tipo === "RECIBIDA"
-                    ? "Recibidas"
-                    : sp.tipo === "ENVIADA"
-                      ? "Enviadas"
-                      : "Todos los radicados";
+  const nombrePqrsd = sp.tipoPqrsd ? ETIQUETA_TIPO_PQRSD[sp.tipoPqrsd as keyof typeof ETIQUETA_TIPO_PQRSD] ?? sp.tipoPqrsd : null;
+  const tituloLista = (() => {
+    const mi = sp.asignadas === "mi";
+    if (sp.pendiente === "responder") return "Por responder";
+    if (sp.vencimiento === "vencidas") return mi ? "Vencidas" : "Vencidas en la entidad";
+    if (sp.vencimiento === "por_vencer") return mi ? "Por vencer (3 días)" : "Vencen en 3 días o menos";
+    if (sp.vencimiento === "a_tiempo") return "En gestión a tiempo";
+    if (sp.vencimiento === "sin_termino") return "En gestión sin término de ley";
+    if (mi) return "Asignados";
+    if (sp.despacho === "sin_despachar") return "Oficios sin despachar";
+    if (sp.estado) return ETIQUETA_ESTADO[sp.estado] ?? sp.estado;
+    if (sp.pqrsd === "si") return nombrePqrsd ? `PQRSD — ${nombrePqrsd}` : "PQRSD";
+    if (sp.tipo === "RECIBIDA") return "Recibidas";
+    if (sp.tipo === "ENVIADA") return "Enviadas";
+    if (sp.dependencia) return "Radicados de la dependencia";
+    return "Radicados totales";
+  })();
 
   const hrefPagina = (p: number) => {
     const params = new URLSearchParams();
@@ -174,7 +178,7 @@ export default async function CorrespondenciaBandejaPage({
       {!modoLista && (
       <>
       <div className="print:hidden">
-        <CabeceraTablero icon={Inbox} titulo="Bandeja de radicados" contador={total} descripcion="Comunicaciones recibidas y enviadas (los memorandos van en su propio módulo); el semáforo de «Vence» sigue el término de ley de la PQRSD." />
+        <CabeceraTablero icon={Inbox} titulo="Bandeja de radicados" contador={total} descripcion="Comunicaciones recibidas y enviadas radicadas, sin anuladas (los memorandos van en su propio módulo). Las anuladas se consultan en su propio filtro; el semáforo de «Vence» sigue el término de ley de la PQRSD." />
       </div>
 
       <div className="print:hidden flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-soft">
@@ -320,7 +324,7 @@ export default async function CorrespondenciaBandejaPage({
       <div className="print:hidden">
         <MosaicosFiltro
           mosaicos={[
-            { clave: "todos", etiqueta: "Comunicaciones", valor: porEstado.filter((e) => e.estado !== "ANULADA").reduce((t, e) => t + e._count._all, 0), href: hrefEstado(), color: "#d99a00", activo: !sp.estado },
+            { clave: "todos", etiqueta: "Radicados", valor: porEstado.filter((e) => e.estado !== "ANULADA").reduce((t, e) => t + e._count._all, 0), href: hrefEstado(), color: "#d99a00", activo: !sp.estado },
             ...Object.keys(COLOR_ESTADO).map((e) => ({
               clave: e,
               etiqueta: ETIQUETA_ESTADO[e]!,
@@ -328,7 +332,7 @@ export default async function CorrespondenciaBandejaPage({
               href: hrefEstado(e),
               color: COLOR_ESTADO[e]!,
               activo: sp.estado === e,
-            })),
+            })).filter((m) => m.clave !== "ANULADA" || m.valor > 0 || m.activo),
           ]}
         />
       </div>

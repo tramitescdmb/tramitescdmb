@@ -1,4 +1,4 @@
-import { Prisma, type EstadoComunicacion, type TipoComunicacion } from "@/generated/prisma/client";
+import { Prisma, type EstadoComunicacion, type MedioComunicacion, type TipoComunicacion, type TipoPQRSD } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { parsePorPagina } from "@/lib/vista-lista";
 import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
@@ -13,6 +13,8 @@ export type FiltrosCorrespondencia = {
   vencimiento?: string;
   despacho?: string;
   pqrsd?: string;
+  tipoPqrsd?: string;
+  medio?: string;
   asignadas?: string;
   pendiente?: string;
   usuarioId?: string;
@@ -21,7 +23,7 @@ export type FiltrosCorrespondencia = {
   vista?: string;
 };
 
-const ESTADOS_ABIERTOS_TERMINO: EstadoComunicacion[] = [
+export const ESTADOS_ABIERTOS_TERMINO: EstadoComunicacion[] = [
   "RADICADA",
   "EN_REPARTO",
   "ASIGNADA",
@@ -56,7 +58,20 @@ const ESTADOS_VALIDOS: EstadoComunicacion[] = [
   "RESPONDIDA",
   "ARCHIVADA",
   "ANULADA",
+  "TRASLADADA_TRAMITE",
 ];
+
+/**
+ * Valores especiales del filtro de estado (además de los estados de la base):
+ * - «abiertas»: radicados en gestión (sin respuesta ni cierre), los mismos que cuentan para el término de ley.
+ * - «todas»: sin restricción de estado, anuladas incluidas.
+ * Sin filtro de estado las anuladas NO se cuentan ni se listan: es el mismo criterio de todos los indicadores.
+ */
+export const TIPOS_PQRSD = ["PETICION_GENERAL", "PETICION_DOCUMENTOS", "CONSULTA", "QUEJA", "RECLAMO", "SUGERENCIA", "DENUNCIA"] as const satisfies readonly TipoPQRSD[];
+export const MEDIOS = ["FISICO", "CORREO_ELECTRONICO", "WEB", "FAX", "PRESENCIAL", "TELEFONICO", "OTRO"] as const satisfies readonly MedioComunicacion[];
+
+export const ESTADO_ABIERTAS = "abiertas";
+export const ESTADO_TODAS = "todas";
 
 const TIPOS_VALIDOS: TipoComunicacion[] = ["RECIBIDA", "ENVIADA"];
 
@@ -166,6 +181,9 @@ export async function construirWhereCorrespondenciaRapido(
   return construirWhereCorrespondencia(f, rango, acceso, await resolverBusquedaAdjuntos(f.q));
 }
 
+/** Las anuladas no cuentan como radicados vigentes en ninguna cifra ni lista por defecto. */
+export const SIN_ANULADAS = { estado: { not: "ANULADA" } } satisfies Prisma.ComunicacionWhereInput;
+
 export function construirWhereCorrespondencia(
   f: FiltrosCorrespondencia,
   rango: RangoPeriodo = null,
@@ -189,6 +207,8 @@ export function construirWhereCorrespondencia(
     }
   }
   if (esEstadoValido(f.estado)) and.push({ estado: f.estado });
+  else if (f.estado === ESTADO_ABIERTAS) and.push({ estado: { in: ESTADOS_ABIERTOS_TERMINO } });
+  else if (f.estado !== ESTADO_TODAS) and.push(SIN_ANULADAS);
   if (f.dependencia) and.push({ OR: [{ dependenciaDestinoId: f.dependencia }, { dependenciaOrigenId: f.dependencia }] });
   if (f.serieId) and.push({ serieId: f.serieId });
   if (f.vencimiento === "vencidas" || f.vencimiento === "por_vencer") {
@@ -199,11 +219,19 @@ export function construirWhereCorrespondencia(
         : { gte: ahora, lt: new Date(ahora.getTime() + 3 * 24 * 60 * 60 * 1000) };
     and.push({ estado: { in: ESTADOS_ABIERTOS_TERMINO }, fechaVencimiento: limite });
   }
+  if (f.vencimiento === "a_tiempo") {
+    const en3Dias = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    and.push({ estado: { in: ESTADOS_ABIERTOS_TERMINO }, fechaVencimiento: { gte: en3Dias } });
+  }
+  if (f.vencimiento === "sin_termino") and.push({ estado: { in: ESTADOS_ABIERTOS_TERMINO }, fechaVencimiento: null });
   if (f.despacho === "sin_despachar") and.push({ tipo: "ENVIADA", estado: { not: "ANULADA" }, despachadaEn: null, firmas: { some: {} } });
   if (f.despacho === "despachadas") and.push({ despachadaEn: { not: null } });
   // PQRSD: comunicaciones recibidas clasificadas con un tipo de petición, queja, reclamo, sugerencia o denuncia.
   if (f.pqrsd === "si") and.push({ tipo: "RECIBIDA", tipoPqrsd: { not: null } });
   if (f.pqrsd === "no") and.push({ tipoPqrsd: null });
+  if (f.tipoPqrsd && (TIPOS_PQRSD as readonly string[]).includes(f.tipoPqrsd)) and.push({ tipoPqrsd: f.tipoPqrsd as TipoPQRSD });
+  if (f.medio === "sin_medio") and.push({ medio: null });
+  else if (f.medio && (MEDIOS as readonly string[]).includes(f.medio)) and.push({ medio: f.medio as MedioComunicacion });
   if (rango) and.push({ fechaRadicacion: { gte: rango.desde, lt: rango.hasta } });
   return { AND: and };
 }
