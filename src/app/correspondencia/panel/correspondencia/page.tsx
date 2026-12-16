@@ -34,7 +34,7 @@ export default async function PanelCorrespondenciaVistaPage() {
         r={delMes}
         enlace={(f = {}) => enlacePanel("/correspondencia", { ...f, ...mes })}
         titulo={`Radicados de ${nombreMes}`}
-        subtitulo="Mes en curso, por fecha de radicación. Mismos criterios que el resumen."
+        subtitulo="Por fecha de radicación"
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

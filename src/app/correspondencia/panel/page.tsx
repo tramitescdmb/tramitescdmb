@@ -100,7 +100,7 @@ export default async function PanelResumenPage() {
         r={r}
         enlace={enlace}
         titulo={esGestion ? "Comunicaciones radicadas en la ENTIDAD" : "Comunicaciones que usted puede consultar"}
-        subtitulo="Todo el histórico. Cada cifra abre la lista que cuenta."
+        subtitulo="Todo el histórico"
       />
 
       {p.pendientesProceso > 0 && (
@@ -127,7 +127,7 @@ export default async function PanelResumenPage() {
       )}
 
       <div className="grid gap-3 lg:grid-cols-3">
-        <TarjetaTablero icon={CalendarClock} tono="ambar" titulo="Término de las que están en gestión" descripcion={`${enGestion.toLocaleString("es-CO")} radicados sin respuesta, según su término de ley.`}>
+        <TarjetaTablero icon={CalendarClock} tono="ambar" titulo="Término de las que están en gestión" descripcion="Según el término de ley">
           <BarrasConEnlace
             total={enGestion}
             vacio="No hay radicados en gestión."
@@ -139,14 +139,14 @@ export default async function PanelResumenPage() {
             ]}
           />
         </TarjetaTablero>
-        <TarjetaTablero icon={MessageSquareText} tono="violeta" titulo="PQRSD por tipo" descripcion={`${r.pqrsd.toLocaleString("es-CO")} PQRSD radicadas.`}>
+        <TarjetaTablero icon={MessageSquareText} tono="violeta" titulo="PQRSD por tipo" descripcion={`${r.pqrsd.toLocaleString("es-CO")} PQRSD`}>
           <BarrasConEnlace
             total={r.pqrsd}
             vacio="Todavía no hay PQRSD radicadas."
             datos={r.porTipoPqrsd.map((t) => ({ etiqueta: t.etiqueta, valor: t.valor, href: enlace({ pqrsd: "si", tipoPqrsd: t.clave }) }))}
           />
         </TarjetaTablero>
-        <TarjetaTablero icon={Radio} tono="cielo" titulo="Recibidas por canal" descripcion={`${r.recibidas.toLocaleString("es-CO")} recibidas, según el medio por el que llegaron.`}>
+        <TarjetaTablero icon={Radio} tono="cielo" titulo="Recibidas por canal" descripcion={`${r.recibidas.toLocaleString("es-CO")} recibidas`}>
           <BarrasConEnlace
             total={r.recibidas}
             vacio="Todavía no hay recibidas."
@@ -161,12 +161,12 @@ export default async function PanelResumenPage() {
           icon={BarChart3}
           tono="acento"
           titulo={serie.escala === "dia" ? "Radicados por día" : "Radicados por mes"}
-          descripcion={serie.escala === "dia" ? "Últimos 30 días, por fecha de radicación (toda la ENTIDAD)." : "Últimos 12 meses, por fecha de radicación (toda la ENTIDAD)."}
+          descripcion={serie.escala === "dia" ? "Últimos 30 días" : "Últimos 12 meses"}
         >
           <ColumnasTiempo puntos={serie.puntos} vacio="Sin radicados en el periodo." />
         </TarjetaTablero>
         {dependencias.length > 0 && (
-          <TarjetaTablero className="lg:col-span-4" icon={Building2} tono="cielo" titulo="Dependencias que más reciben" descripcion="Recibidas repartidas a cada dependencia.">
+          <TarjetaTablero className="lg:col-span-4" icon={Building2} tono="cielo" titulo="Dependencias que más reciben" descripcion="Recibidas por dependencia de destino">
             <BarrasConEnlace
               total={r.total}
               vacio="Sin dependencias asignadas."
