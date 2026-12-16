@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Clock, AlertTriangle, PenLine, ListChecks, Inbox, CalendarClock, MessageSquareText, Radio, Building2, BarChart3 } from "lucide-react";
+import { Clock, AlertTriangle, PenLine, ListChecks, Inbox, CalendarClock, MessageSquareText, Radio, Building2, BarChart3, TrendingUp, PieChart, Layers } from "lucide-react";
+import { AreaTrendChart } from "@/components/charts/AreaTrendChart";
+import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
+import { Dona } from "@/components/charts/Dona";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarArchivo } from "@/lib/permisos";
 import { obtenerPanelMiTrabajo, ETIQUETA_ESTADO_PANEL } from "@/lib/correspondencia-panel";
@@ -13,6 +16,17 @@ import { formatearFecha } from "@/lib/fecha";
 import { enlacePanel } from "@/lib/sgdea-panel-enlaces";
 import { IndicadoresRadicados, BarrasConEnlace, ColumnasTiempo } from "@/components/sgdea/IndicadoresRadicados";
 import { FilaTablero, ListaTablero, EnlaceTablero, Indicador, TarjetaTablero } from "@/components/tablero";
+
+const COLOR_ESTADO: Record<string, string> = {
+  RADICADA: "#8a9bbd",
+  EN_REPARTO: "#7c5cc4",
+  ASIGNADA: "#1f9e8f",
+  EN_TRAMITE: "#d08a26",
+  INFORMACION_ADICIONAL_REQUERIDA: "#c2410c",
+  RESPONDIDA: "rgb(var(--marca-600))",
+  ARCHIVADA: "#9aa2b0",
+  TRASLADADA_TRAMITE: "#5f8f6b",
+};
 
 const enlace = (filtros: Record<string, string | undefined> = {}) => enlacePanel("/correspondencia", filtros);
 
@@ -46,11 +60,11 @@ export default async function PanelResumenPage() {
     obtenerPanelMiTrabajo(session.userId, permisos),
     getCalendarioLaboral(),
     serieRadicados(),
-    esGestion ? tableroCorrespondencia() : Promise.resolve(null),
+    tableroCorrespondencia(),
   ]);
 
   const enGestion = r.enGestion;
-  const dependencias = tablero?.porDependencia ?? [];
+  const dependencias = tablero.porDependencia;
 
   return (
     <div className="space-y-4">
@@ -156,24 +170,40 @@ export default async function PanelResumenPage() {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-12">
-        <TarjetaTablero
-          className={dependencias.length > 0 ? "lg:col-span-8" : "lg:col-span-12"}
-          icon={BarChart3}
-          tono="acento"
-          titulo={serie.escala === "dia" ? "Radicados por día" : "Radicados por mes"}
-          descripcion={serie.escala === "dia" ? "Últimos 30 días" : "Últimos 12 meses"}
-        >
+        <TarjetaTablero className="lg:col-span-8" icon={TrendingUp} tono="acento" titulo="Radicados por mes" descripcion="Últimos 12 meses">
+          <AreaTrendChart data={tablero.mensual} emptyMessage="Sin radicados en los últimos 12 meses." />
+        </TarjetaTablero>
+        <TarjetaTablero className="lg:col-span-4" icon={PieChart} tono="cielo" titulo="Correspondencia por estado" contador={tablero.porEstado.reduce((t, e) => t + e.valor, 0)}>
+          <Dona
+            unidad="radicados"
+            vacio="Sin comunicaciones."
+            segmentos={tablero.porEstado.map((e) => ({
+              etiqueta: ETIQUETA_ESTADO_PANEL[e.clave as keyof typeof ETIQUETA_ESTADO_PANEL] ?? e.clave,
+              valor: e.valor,
+              color: COLOR_ESTADO[e.clave] ?? "#76847a",
+              href: enlace({ estado: e.clave }),
+            }))}
+          />
+        </TarjetaTablero>
+      </div>
+
+      {serie.escala === "dia" && (
+        <TarjetaTablero icon={BarChart3} tono="acento" titulo="Radicados por día" descripcion="Últimos 30 días">
           <ColumnasTiempo puntos={serie.puntos} vacio="Sin radicados en el periodo." />
         </TarjetaTablero>
-        {dependencias.length > 0 && (
-          <TarjetaTablero className="lg:col-span-4" icon={Building2} tono="cielo" titulo="Dependencias que más reciben" descripcion="Recibidas por dependencia de destino">
-            <BarrasConEnlace
-              total={r.total}
-              vacio="Sin dependencias asignadas."
-              datos={dependencias.map((d) => ({ etiqueta: d.label, valor: d.value, href: enlace({ dependencia: d.id }) }))}
-            />
-          </TarjetaTablero>
-        )}
+      )}
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <TarjetaTablero icon={Layers} titulo="Por tipo" descripcion="Recibidas y enviadas">
+          <BarChartHorizontal data={tablero.porTipo} emptyMessage="Sin comunicaciones." />
+        </TarjetaTablero>
+        <TarjetaTablero icon={Building2} tono="cielo" titulo="Por dependencia" descripcion="Dependencias que más reciben">
+          <BarrasConEnlace
+            total={r.total}
+            vacio="Sin dependencias asignadas."
+            datos={dependencias.map((d) => ({ etiqueta: d.label, valor: d.value, href: enlace({ dependencia: d.id }) }))}
+          />
+        </TarjetaTablero>
       </div>
     </div>
   );

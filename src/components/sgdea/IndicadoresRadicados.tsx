@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import type { ResumenRadicados } from "@/lib/sgdea-indicadores";
 
 const n = (v: number) => v.toLocaleString("es-CO");
@@ -8,7 +7,7 @@ const pct = (parte: number, total: number) => (total > 0 ? `${Math.round((parte 
 type Enlaces = (filtros?: Record<string, string | undefined>) => string;
 
 /**
- * Cifra principal del panel: número grande, rótulo y una línea que dice qué cuenta.
+ * Cifra principal del panel: nombre corto y valor. El criterio de conteo va en el título emergente (y en la ayuda).
  * Usa solo clases que leen las variables del tema del SGDEA (marca, acento, neutros).
  */
 function Kpi({
@@ -21,7 +20,7 @@ function Kpi({
 }: {
   valor: number;
   rotulo: string;
-  explica: ReactNode;
+  explica: string;
   href: string;
   destacado?: boolean;
   alerta?: boolean;
@@ -29,19 +28,19 @@ function Kpi({
   return (
     <Link
       href={href}
-      className={`kpi-sgdea group flex min-w-0 flex-col rounded-md border bg-white px-3 py-2 transition hover:border-cdmb-400 ${
+      title={explica}
+      className={`kpi-sgdea group flex min-w-0 flex-col rounded-md border bg-white px-3 py-2.5 transition hover:border-cdmb-400 ${
         destacado ? "border-cdmb-300 bg-cdmb-50/60" : alerta ? "border-red-300" : "border-stone-200"
       }`}
     >
       <span className="truncate text-xs font-medium text-stone-600">{rotulo}</span>
       <span
-        className={`mt-1 block text-2xl font-semibold leading-none tabular-nums ${destacado ? "text-cdmb-700" : ""} ${
+        className={`mt-1.5 block text-2xl font-semibold leading-none tabular-nums ${destacado ? "text-cdmb-700" : ""} ${
           alerta ? "text-red-600" : destacado ? "" : "text-stone-900"
         }`}
       >
         {n(valor)}
       </span>
-      <span className="mt-1 block truncate text-[11px] text-stone-500">{explica}</span>
     </Link>
   );
 }
@@ -74,19 +73,19 @@ export function IndicadoresRadicados({
       </header>
 
       <div className="grid grid-cols-2 gap-2 px-4 py-3 sm:grid-cols-4 lg:grid-cols-7">
-        <Kpi destacado valor={r.total} rotulo="Radicados totales" href={enlace()} explica="Recibidas y enviadas" />
-        <Kpi valor={r.recibidas} rotulo="Recibidas" href={enlace({ tipo: "RECIBIDA" })} explica={`${n(r.pqrsd)} PQRSD, ${n(r.recibidasSinPqrsd)} otras`} />
-        <Kpi valor={r.enviadas} rotulo="Enviadas" href={enlace({ tipo: "ENVIADA" })} explica="Oficios de salida" />
-        <Kpi valor={r.pqrsd} rotulo="PQRSD" href={enlace({ pqrsd: "si" })} explica={`${pct(r.pqrsd, r.recibidas)} de las recibidas`} />
-        <Kpi valor={r.enGestion} rotulo="En gestión" href={enlace({ estado: "abiertas" })} explica="Sin respuesta" />
+        <Kpi destacado valor={r.total} rotulo="Radicados totales" href={enlace()} explica="Comunicaciones recibidas y enviadas. No incluye anuladas ni memorandos." />
+        <Kpi valor={r.recibidas} rotulo="Recibidas" href={enlace({ tipo: "RECIBIDA" })} explica="Comunicaciones recibidas, incluidas las PQRSD." />
+        <Kpi valor={r.enviadas} rotulo="Enviadas" href={enlace({ tipo: "ENVIADA" })} explica="Oficios de salida radicados." />
+        <Kpi valor={r.pqrsd} rotulo="PQRSD" href={enlace({ pqrsd: "si" })} explica="Recibidas con tipo de petición, queja, reclamo, sugerencia o denuncia." />
+        <Kpi valor={r.enGestion} rotulo="En gestión" href={enlace({ estado: "abiertas" })} explica="Radicados sin respuesta ni cierre." />
         <Kpi
           valor={r.termino.vencidas}
           rotulo="Vencidas"
           alerta={r.termino.vencidas > 0}
           href={enlace({ vencimiento: "vencidas" })}
-          explica={`${pct(r.termino.vencidas, r.enGestion)} de ${n(r.enGestion)}`}
+          explica="En gestión con el término de ley vencido."
         />
-        <Kpi valor={r.respondidas} rotulo="Respondidas" href={enlace({ estado: "RESPONDIDA" })} explica={`${pct(r.respondidas, r.total)} del total`} />
+        <Kpi valor={r.respondidas} rotulo="Respondidas" href={enlace({ estado: "RESPONDIDA" })} explica="Radicados con respuesta." />
       </div>
 
       {r.total > 0 && (
@@ -110,7 +109,7 @@ export function IndicadoresRadicados({
             {r.anuladas > 0 && (
               <li className="ml-auto">
                 <Link href={enlace({ estado: "ANULADA" })} className="text-stone-500 hover:text-stone-900">
-                  Anulados (no se cuentan) <strong className="font-semibold tabular-nums">{n(r.anuladas)}</strong>
+                  Anulados <strong className="font-semibold tabular-nums">{n(r.anuladas)}</strong>
                 </Link>
               </li>
             )}
