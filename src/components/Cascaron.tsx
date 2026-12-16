@@ -19,15 +19,12 @@ function esRutaPublica(pathname: string) {
 
 export function Cascaron({
   navBar,
-  menuSuperior,
   barraSuperior,
   encabezadoPublico,
   pie,
   children,
 }: {
   navBar: ReactNode;
-  /** Menú horizontal del SGDEA: solo se pinta en el SGDEA y solo se ve con el tema «Soft». */
-  menuSuperior?: ReactNode;
   barraSuperior: ReactNode;
   encabezadoPublico: ReactNode;
   pie: ReactNode;
@@ -74,7 +71,6 @@ export function Cascaron({
     <div className="flex flex-1 flex-col lg:flex-row">
       <div className="print:hidden lg:bg-lateral">{navBar}</div>
       <div className="flex min-w-0 flex-1 flex-col">
-        {producto === "sgdea" && menuSuperior}
         {barraSuperior}
         <main id="contenido" tabIndex={-1} className="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">{children}</main>
         <div className="print:hidden">{pie}</div>
