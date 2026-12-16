@@ -34,6 +34,19 @@ const plexSans = localFont({
   preload: false,
 });
 
+// Tipografía del tema «EME Soft» del SGDEA (Metropolis, dominio público: fonts/Metropolis-UNLICENSE.txt).
+const metropolis = localFont({
+  src: [
+    { path: "./fonts/metropolis-latin-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/metropolis-latin-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/metropolis-latin-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/metropolis-latin-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-eme",
+  display: "swap",
+  preload: false,
+});
+
 // Tipografía de Negocios Verdes (Work Sans, licencia OFL: fonts/WorkSans-OFL.txt). Solo la usan sus páginas.
 const workSans = localFont({
   src: [
@@ -72,14 +85,15 @@ export default async function RootLayout({
   // Color del menú lateral (perfil o cookie); el predeterminado es el verde institucional.
   const temaMenu = prefs.temaMenu ?? temaMenuValido(galletas.get(COOKIE_TEMA_MENU)?.value);
   const filtro = filtroPagina(prefs);
-  // El SGDEA se presenta como producto aparte (paleta y tipografía propias); Cascaron lo actualiza al navegar.
+  // El SGDEA se presenta como producto aparte (paleta y tipografía propias; la persona puede escoger otra
+  // paleta en el menú lateral). Cascaron actualiza el producto al navegar.
   const producto = productoDeRuta((await headers()).get("x-pathname") ?? "");
   return (
     <html
       lang="es"
-      className={`${inter.variable} ${workSans.variable} ${plexSans.variable}`}
+      className={`${inter.variable} ${workSans.variable} ${plexSans.variable} ${metropolis.variable}`}
       data-producto={producto}
-      data-paleta-sgdea={paletaSgdea()}
+      data-paleta-sgdea={prefs.paletaSgdea ?? paletaSgdea()}
       data-tema-menu={temaMenu}
       suppressHydrationWarning
       data-menu-contraido={prefs.menuContraido === null ? undefined : prefs.menuContraido ? "1" : "0"}

@@ -126,11 +126,14 @@ export function Accesibilidad({ inicial, conSesion }: Props) {
   useEffect(() => {
     const menu = (e: Event) => cambiar({ menuContraido: Boolean((e as CustomEvent).detail?.contraido) });
     const tema = (e: Event) => cambiar({ temaMenu: (e as CustomEvent).detail?.tema ?? null });
+    const paleta = (e: Event) => cambiar({ paletaSgdea: (e as CustomEvent).detail?.paleta ?? null });
     window.addEventListener("preferencias:menu", menu);
     window.addEventListener("preferencias:tema", tema);
+    window.addEventListener("preferencias:paleta-sgdea", paleta);
     return () => {
       window.removeEventListener("preferencias:menu", menu);
       window.removeEventListener("preferencias:tema", tema);
+      window.removeEventListener("preferencias:paleta-sgdea", paleta);
     };
   }, [cambiar]);
 
@@ -252,8 +255,8 @@ export function Accesibilidad({ inicial, conSesion }: Props) {
     return () => document.removeEventListener("keydown", tecla);
   }, [ejecutar]);
 
-  const hayCambios = JSON.stringify({ ...prefs, temaMenu: null, menuContraido: null, atajos: {}, atajosActivos: true }) !==
-    JSON.stringify({ ...PREFERENCIAS_PREDETERMINADAS, temaMenu: null, menuContraido: null });
+  const hayCambios = JSON.stringify({ ...prefs, temaMenu: null, paletaSgdea: null, menuContraido: null, atajos: {}, atajosActivos: true }) !==
+    JSON.stringify({ ...PREFERENCIAS_PREDETERMINADAS, temaMenu: null, paletaSgdea: null, menuContraido: null });
 
   const interruptor = (clave: keyof Preferencias, etiqueta: string, ayuda?: string) => (
     <label className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 hover:bg-stone-50">
@@ -361,7 +364,7 @@ export function Accesibilidad({ inicial, conSesion }: Props) {
               type="button"
               onClick={() => {
                 detenerLectura();
-                cambiar({ ...PREFERENCIAS_PREDETERMINADAS, temaMenu: prefs.temaMenu, menuContraido: prefs.menuContraido, atajos: prefs.atajos, atajosActivos: prefs.atajosActivos });
+                cambiar({ ...PREFERENCIAS_PREDETERMINADAS, temaMenu: prefs.temaMenu, paletaSgdea: prefs.paletaSgdea, menuContraido: prefs.menuContraido, atajos: prefs.atajos, atajosActivos: prefs.atajosActivos });
               }}
               className="text-sm text-stone-600 hover:underline"
             >

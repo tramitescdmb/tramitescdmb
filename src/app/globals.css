@@ -193,6 +193,56 @@
   --menu-acento: 226 169 139;
 }
 
+/* EME Soft: azul del logotipo (#053787) como marca, naranja de la marca (#D3602B) como acento y menú
+   lateral azul profundo con la opción activa en naranja. Sin degradados. */
+:root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
+  --marca-50: 238 243 251;
+  --marca-100: 214 225 243;
+  --marca-200: 173 196 232;
+  --marca-300: 119 155 212;
+  --marca-400: 66 112 186;
+  --marca-500: 28 80 160;
+  --marca-600: 5 55 135;
+  --marca-700: 6 46 112;
+  --marca-800: 8 39 92;
+  --marca-900: 9 33 75;
+  --marca-950: 5 20 47;
+  --neutro-50: 247 247 248;
+  --neutro-100: 239 240 242;
+  --neutro-200: 227 229 233;
+  --neutro-300: 205 208 214;
+  --neutro-400: 158 163 172;
+  --neutro-500: 114 119 130;
+  --neutro-600: 88 93 104;
+  --neutro-700: 68 72 82;
+  --neutro-800: 46 49 57;
+  --neutro-900: 29 31 37;
+  --neutro-950: 18 19 23;
+  --acento-50: 255 244 237;
+  --acento-100: 254 228 212;
+  --acento-200: 252 201 168;
+  --acento-300: 248 164 115;
+  --acento-400: 240 128 70;
+  --acento-500: 230 106 44;
+  --acento-600: 211 96 43;
+  --acento-700: 173 75 32;
+  --acento-800: 138 60 28;
+  --acento-900: 105 47 23;
+  --acento-950: 62 26 12;
+  --vivo-100: 214 225 243;
+  --vivo-500: 28 80 160;
+  --vivo-600: 5 55 135;
+  --brillo-100: 254 228 212;
+  --brillo-500: 240 128 70;
+  --brillo-600: 211 96 43;
+  --fondo-pagina: 246 247 249;
+  --texto-base: 29 31 37;
+  --menu-fondo: 6 40 98;
+  --menu-oscuro: 4 29 72;
+  --menu-claro: 11 52 120;
+  --menu-acento: 240 128 70;
+}
+
 /* Colores del menú lateral (src/lib/tema-menu.ts). Tripletas RGB para que Tailwind admita opacidad.
    fondo: barra; oscuro: encabezado y pie; claro: final del degradado; acento: opción activa. */
 :root,
@@ -379,6 +429,10 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --radio-base: 0.375rem;
   --radio-amplio: 0.5rem;
   --radio-mayor: 0.75rem;
+}
+/* El tema «EME Soft» usa la tipografía de esa marca (Metropolis). */
+:root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
+  --font-sans: var(--font-eme);
 }
 
 /* Indicadores del tablero en el SGDEA: forma propia (icono en recuadro tenue a la izquierda, cifra grande
