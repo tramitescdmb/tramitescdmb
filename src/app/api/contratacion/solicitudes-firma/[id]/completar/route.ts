@@ -3,7 +3,7 @@ import { verificarSesion as getSession } from "@/lib/permisos";
 import { completarSolicitudFirma } from "@/lib/solicitudes-firma";
 import { db } from "@/lib/db";
 import { datosPeticion } from "@/lib/auditoria-doc";
-import { esFirmaDePropuestaPropia } from "@/lib/gecon-propuesta-firma";
+import { esFirmaDePropuestaPropia, esProyectoPropioEnSolicitud } from "@/lib/gecon-propuesta-firma";
 import { trasFirmarDocumentoDelMes } from "@/lib/gecon-informe-mes-servidor";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -15,11 +15,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     where: { id },
     select: { documentoContratoId: true, documentoContrato: { select: { etapa: true } }, usuarioAsignado: { select: { rolesContratacion: true } } },
   });
-  // Excepción: en CD-CPS el oferente firma su propia propuesta (especificación, paso 14).
+  // Excepciones: en CD-CPS el oferente firma su propia propuesta (especificación, paso 14), y la Unidad Gestora contratista
+  // firma como Proyectó el RT o el FO86 que cargó en la solicitud.
   if (
     solicitud?.documentoContrato?.etapa === "PRECONTRACTUAL" &&
     solicitud.usuarioAsignado.rolesContratacion.includes("CONTRATISTA") &&
-    !(await esFirmaDePropuestaPropia(solicitud.documentoContratoId, session.userId))
+    !(await esFirmaDePropuestaPropia(solicitud.documentoContratoId, session.userId)) &&
+    !(await esProyectoPropioEnSolicitud(id, session.userId))
   ) {
     return NextResponse.json({ error: "El contratista no firma ni da visto bueno a documentos de la etapa Precontractual: solo puede consultarlos." }, { status: 403 });
   }

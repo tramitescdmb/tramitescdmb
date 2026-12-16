@@ -541,7 +541,9 @@ export default async function ContratacionAyudaPage() {
           y la libreta militar tienen casilla propia y quedan en el requisito de verificación de la Oficina de Contratación.
         </p>
         <p>
-          El RT y el A-BS-FO86 los firma el jefe de la dependencia que aprueba (la propia o la indicada en «Dependencias que aprueban»). Talento
+          El RT y el A-BS-FO86 los firma el jefe de la dependencia que aprueba (la propia o la indicada en «Dependencias que aprueban»). Cuando
+          aprueba otra dependencia (la SAF aprueba, suscribe y remite el RT de la Dirección General, ADEI, OCI y CDI: Manual A-BS-MA01, num. 2.7.2),
+          se firma en orden: Proyectó, quien lo carga; Revisó, el jefe de la oficina; y por último el jefe que aprueba. Talento
           Humano carga y firma su certificación y Banco de Proyectos la suya si es proyecto de inversión; cada uno carga sin esperar a los demás.
           En las casillas con firma cuenta la última versión. «Radicar a Contratación» se habilita cuando no falta nada; para radicar se exigen
           nombre, documento, correo personal y profesión del oferente, y un plazo legible.

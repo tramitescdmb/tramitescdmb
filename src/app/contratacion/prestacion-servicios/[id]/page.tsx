@@ -136,6 +136,7 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
               ranura={r.clave}
               jefes={r.firma === "JEFE" ? (rt?.jefes ?? []) : undefined}
               dependenciaQueAprueba={r.firma === "JEFE" ? rt?.dependencia : undefined}
+              revisa={r.firma === "JEFE" && rt?.otraAprueba ? { oficina: rt.oficina, jefes: rt.revisores } : undefined}
               textoBoton={propios.length === 0 ? "Cargar archivo" : r.firma ? "Cargar nueva versión" : "Cargar otro archivo"}
             />
             {propios.length > 0 && r.firma && (
@@ -367,6 +368,9 @@ function ArchivoSolicitud({
 }) {
   const pendienteMia = doc.solicitudesFirma.find((s) => s.estado === "PENDIENTE" && s.usuarioAsignadoId === usuarioId);
   const pendientes = doc.solicitudesFirma.filter((s) => s.estado === "PENDIENTE");
+  // Con Proyectó y Revisó (cuando aprueba otra dependencia) se firma en orden: el botón sale cuando es su turno.
+  const antesDeMi = pendienteMia ? pendientes.filter((s) => s.orden < pendienteMia.orden) : [];
+  const calidad = (c: string | null) => (c === "PROYECTO" ? " (Proyectó)" : c === "REVISO" ? " (Revisó)" : "");
   const rechazadas = doc.solicitudesFirma.filter((s) => s.estado === "RECHAZADA");
   return (
     <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
@@ -391,6 +395,7 @@ function ArchivoSolicitud({
       {pendientes.map((s) => (
         <span key={s.id} className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">
           Falta la firma de {s.usuarioAsignado.nombre}
+          {calidad(s.calidad)}
         </span>
       ))}
       {rechazadas.map((s) => (
@@ -398,10 +403,13 @@ function ArchivoSolicitud({
           {s.usuarioAsignado.nombre} rechazó firmar: cargue de nuevo el documento
         </span>
       ))}
-      {pendienteMia && (
+      {pendienteMia && antesDeMi.length === 0 && (
         <Link href={`/contratacion/firmar/${pendienteMia.id}`} className="rounded bg-cdmb-600 px-2 py-0.5 font-semibold text-white hover:bg-cdmb-700">
           Firmar ahora
         </Link>
+      )}
+      {pendienteMia && antesDeMi.length > 0 && (
+        <span className="text-stone-500">Usted firma después de {antesDeMi.map((s) => s.usuarioAsignado.nombre).join(" y ")}.</span>
       )}
       {puedeQuitar && <QuitarDocumentoSolicitud expedienteId={expedienteId} documentoId={doc.id} nombre={doc.nombre} />}
     </li>

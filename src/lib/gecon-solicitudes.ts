@@ -9,7 +9,7 @@ import { randomUUID } from "crypto";
 import type { EstadoSolicitudContrato, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { anioColombia } from "@/lib/fecha";
-import { dependenciaQueAprueba } from "@/lib/gecon-alcance";
+import { dependenciaQueAprueba, oficinaDe } from "@/lib/gecon-alcance";
 import {
   agregarDocumentoContrato,
   eliminarDocumentoContratoConTraza,
@@ -46,6 +46,7 @@ import {
   puedeQuitarDocumentoSolicitud,
   puedeRecibirSolicitud,
   ranuraDeDocumento,
+  secuenciaFirmasJefe,
   ranuraPorClave,
   requisitoCatalogoDe,
   type DocumentoDeRanura,
@@ -177,7 +178,8 @@ export async function documentosDeSolicitud(expedienteId: string) {
       firmas: { select: { usuario: { select: { nombre: true } }, fechaHora: true } },
       solicitudesFirma: {
         where: { rol: "FIRMA" },
-        select: { id: true, estado: true, usuarioAsignadoId: true, usuarioAsignado: { select: { nombre: true } } },
+        orderBy: { orden: "asc" },
+        select: { id: true, estado: true, calidad: true, orden: true, usuarioAsignadoId: true, usuarioAsignado: { select: { nombre: true } } },
       },
     },
   });
@@ -198,22 +200,32 @@ export function paraFaltantes(docs: DocumentoSolicitud[]): DocumentoDeRanura[] {
 
 // ───────────────────────── Personas ─────────────────────────
 
-/** Jefes que pueden firmar el RT: rol Jefe de dependencia en la dependencia que aprueba los contratos de esta. */
+const jefesDe = (dependenciaId: string) =>
+  db.usuario.findMany({
+    where: { activo: true, dependenciaId, rolesContratacion: { has: "JEFE_DEPENDENCIA" } },
+    orderBy: { nombre: "asc" },
+    select: { id: true, nombre: true, denominacionEmpleo: true },
+  });
+
+/**
+ * Jefes que pueden firmar el RT: rol Jefe de dependencia en la dependencia que aprueba los contratos de esta. Cuando la que
+ * aprueba es otra (ADEI → SAF), también los jefes de la propia oficina, que firman antes como Revisó (`revisores`).
+ */
 export async function jefesQueFirmanRt(dependenciaId: string) {
   const [arbol, aprobaciones] = await Promise.all([
     db.dependencia.findMany({ select: { id: true, parentId: true, nivel: true } }),
     db.dependenciaAprobacionContrato.findMany({ select: { dependenciaId: true, apruebaId: true } }),
   ]);
   const aprueba = dependenciaQueAprueba(arbol, aprobaciones, dependenciaId);
-  const [dependencia, jefes] = await Promise.all([
-    db.dependencia.findUnique({ where: { id: aprueba }, select: { nombre: true } }),
-    db.usuario.findMany({
-      where: { activo: true, dependenciaId: aprueba, rolesContratacion: { has: "JEFE_DEPENDENCIA" } },
-      orderBy: { nombre: "asc" },
-      select: { id: true, nombre: true, denominacionEmpleo: true },
-    }),
+  const oficina = oficinaDe(arbol, dependenciaId);
+  const otraAprueba = aprueba !== oficina;
+  const [deps, jefes, revisores] = await Promise.all([
+    db.dependencia.findMany({ where: { id: { in: [aprueba, oficina] } }, select: { id: true, nombre: true } }),
+    jefesDe(aprueba),
+    otraAprueba ? jefesDe(oficina) : Promise.resolve([]),
   ]);
-  return { dependencia: dependencia?.nombre ?? null, jefes };
+  const nombre = (id: string) => deps.find((d) => d.id === id)?.nombre ?? null;
+  return { dependencia: nombre(aprueba), jefes, otraAprueba, oficina: nombre(oficina), revisores };
 }
 
 /** Profesionales líderes (abogados) de la Oficina de Contratación, para repartir lo aceptado. */
@@ -332,6 +344,8 @@ export async function registrarDocumentoSolicitud(
     tamanoBytes: number;
     hashSha256: string | null;
     firmanteId: string | null;
+    /** Jefe de la oficina que firma como Revisó, cuando aprueba otra dependencia y la oficina tiene más de un jefe. */
+    revisorId?: string | null;
   },
   permisos: PermisosUsuario,
   usuarioId: string,
@@ -339,16 +353,23 @@ export async function registrarDocumentoSolicitud(
 ): Promise<string> {
   const { solicitud, ranura } = await ranuraParaCargar(datos.expedienteId, datos.ranura, permisos);
 
-  let firmante: string | null = null;
+  let firmas: { usuarioId: string; calidad: "PROYECTO" | "REVISO" | "PRINCIPAL"; orden: number }[] = [];
   if (ranura.firma === "JEFE") {
-    const { jefes, dependencia } = await jefesQueFirmanRt(solicitud.expediente.dependenciaSolicitanteId);
+    const doc = ranura.clave === "rt" ? "el RT" : "este documento";
+    const { jefes, dependencia, otraAprueba, revisores } = await jefesQueFirmanRt(solicitud.expediente.dependenciaSolicitanteId);
     if (jefes.length === 0) {
-      throw new Error(`No hay nadie con el rol Jefe de dependencia en ${dependencia ?? "la dependencia que aprueba"}: pida que lo asignen antes de cargar ${ranura.clave === "rt" ? "el RT" : "este documento"}.`);
+      throw new Error(`No hay nadie con el rol Jefe de dependencia en ${dependencia ?? "la dependencia que aprueba"}: pida que lo asignen antes de cargar ${doc}.`);
     }
-    if (!datos.firmanteId || !jefes.some((j) => j.id === datos.firmanteId)) throw new Error(`Elija el jefe que firma ${ranura.clave === "rt" ? "el RT" : "este documento"}.`);
-    firmante = datos.firmanteId;
+    if (!datos.firmanteId || !jefes.some((j) => j.id === datos.firmanteId)) throw new Error(`Elija el jefe que firma ${doc}.`);
+    let revisorId: string | null = null;
+    if (revisores.length === 1) revisorId = revisores[0]!.id;
+    else if (revisores.length > 1) {
+      if (!datos.revisorId || !revisores.some((j) => j.id === datos.revisorId)) throw new Error(`Elija el jefe de la oficina que revisa ${doc}.`);
+      revisorId = datos.revisorId;
+    }
+    firmas = secuenciaFirmasJefe({ cargaId: usuarioId, firmanteId: datos.firmanteId, revisorId, otraDependenciaAprueba: otraAprueba });
   } else if (ranura.firma === "QUIEN_CARGA") {
-    firmante = usuarioId;
+    firmas = [{ usuarioId, calidad: "PRINCIPAL", orden: 1 }];
   }
 
   const requisitoId = await requisitoDeRanura(ranura.clave);
@@ -368,11 +389,18 @@ export async function registrarDocumentoSolicitud(
     userAgent: peticion.userAgent,
   });
 
-  if (firmante) {
+  if (firmas.length > 0) {
     try {
-      await asignarFirmantes({ tipo: "documentoContrato", id: documento.id }, usuarioId, [{ usuarioId: firmante, rol: "FIRMA" }], peticion.ip, peticion.userAgent, {
-        exigidaPorElTramite: true,
-      });
+      // Una sola firma: como siempre. Varias (Proyectó, Revisó y el jefe que aprueba): en ese orden.
+      const enOrden = firmas.length > 1;
+      await asignarFirmantes(
+        { tipo: "documentoContrato", id: documento.id },
+        usuarioId,
+        firmas.map((f) => (enOrden ? { usuarioId: f.usuarioId, rol: "FIRMA" as const, calidad: f.calidad, orden: f.orden } : { usuarioId: f.usuarioId, rol: "FIRMA" as const })),
+        peticion.ip,
+        peticion.userAgent,
+        { exigidaPorElTramite: true, ordenDelTramite: enOrden }
+      );
     } catch (err) {
       // Sin la firma pedida el documento no sirve para radicar: se quita para que se cargue de nuevo.
       await db.documentoContrato.delete({ where: { id: documento.id } }).catch(() => {});

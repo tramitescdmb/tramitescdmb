@@ -23,6 +23,7 @@ import {
   ranuraPorClave,
   ranuraVisibleEnParcial,
   ranurasQueAplican,
+  secuenciaFirmasJefe,
   vistaDeSolicitud,
   type DocumentoDeRanura,
   type SolicitudParaPermisos,
@@ -48,6 +49,35 @@ describe("GECON · quién firma el RT", () => {
     expect(dependenciaQueAprueba(ARBOL, [], "SEYCA-G1")).toBe("SEYCA");
     expect(dependenciaQueAprueba(ARBOL, [], "ADEI")).toBe("ADEI");
     expect(dependenciaQueAprueba(ARBOL, [{ dependenciaId: "ADEI", apruebaId: "SAF" }], "ADEI")).toBe("SAF");
+  });
+
+  it("si aprueba la misma oficina, solo firma su jefe (como antes)", () => {
+    expect(secuenciaFirmasJefe({ cargaId: "ug", firmanteId: "jefe", revisorId: null, otraDependenciaAprueba: false })).toEqual([
+      { usuarioId: "jefe", calidad: "PRINCIPAL", orden: 1 },
+    ]);
+  });
+
+  it("ADEI → SAF: Proyectó la Unidad Gestora, Revisó el jefe de ADEI y firma la Subdirectora de la SAF, en ese orden", () => {
+    expect(secuenciaFirmasJefe({ cargaId: "ug", firmanteId: "saf", revisorId: "adei", otraDependenciaAprueba: true })).toEqual([
+      { usuarioId: "ug", calidad: "PROYECTO", orden: 1 },
+      { usuarioId: "adei", calidad: "REVISO", orden: 2 },
+      { usuarioId: "saf", calidad: "PRINCIPAL", orden: 3 },
+    ]);
+  });
+
+  it("nadie firma dos veces: si carga el jefe de la oficina firma solo como Revisó; sin jefe en la oficina no hay Revisó", () => {
+    expect(secuenciaFirmasJefe({ cargaId: "adei", firmanteId: "saf", revisorId: "adei", otraDependenciaAprueba: true }).map((p) => p.calidad)).toEqual([
+      "REVISO",
+      "PRINCIPAL",
+    ]);
+    expect(secuenciaFirmasJefe({ cargaId: "ug", firmanteId: "saf", revisorId: null, otraDependenciaAprueba: true }).map((p) => p.calidad)).toEqual([
+      "PROYECTO",
+      "PRINCIPAL",
+    ]);
+    expect(secuenciaFirmasJefe({ cargaId: "saf", firmanteId: "saf", revisorId: "adei", otraDependenciaAprueba: true }).map((p) => p.usuarioId)).toEqual([
+      "adei",
+      "saf",
+    ]);
   });
 });
 
@@ -176,13 +206,13 @@ describe("GECON · qué falta para radicar", () => {
     const faltan = faltantesParaRadicar({ aplicaBancoProyectos: false }, sinFirma);
     expect(faltan).toHaveLength(1);
     expect(faltan[0]).toContain("A-BS-FO86");
-    expect(faltan[0]).toContain("falta la firma del jefe");
+    expect(faltan[0]).toContain("faltan firmas");
   });
 
   it("el RT cargado sin la firma del jefe no basta", () => {
     const sinFirma = todo.map((d) => (d.ranura === "rt" ? { ...d, firmas: 0, firmasPendientes: 1 } : d));
     expect(estadoRanura(r("rt"), sinFirma)).toBe("POR_FIRMAR");
-    expect(faltantesParaRadicar({ aplicaBancoProyectos: false }, sinFirma)[0]).toContain("falta la firma del jefe");
+    expect(faltantesParaRadicar({ aplicaBancoProyectos: false }, sinFirma)[0]).toContain("faltan firmas");
   });
 
   it("una firma hecha con otra pendiente tampoco basta", () => {
