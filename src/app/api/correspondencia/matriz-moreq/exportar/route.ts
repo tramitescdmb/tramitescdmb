@@ -12,9 +12,9 @@ export async function GET() {
   await asegurarMatrizMoreq();
   const requisitos = await db.requisitoMoreq.findMany({
     orderBy: [{ categoria: "asc" }, { orden: "asc" }],
-    select: { numero: true, categoria: true, titulo: true, estado: true, nota: true, actualizadoEn: true, actualizadoPor: { select: { nombre: true } } },
+    select: { numero: true, categoria: true, titulo: true, estado: true, nota: true },
   });
-  const csv = csvMatrizMoreq(requisitos.map((r) => ({ ...r, actualizadoPor: r.actualizadoPor?.nombre ?? null })));
+  const csv = csvMatrizMoreq(requisitos);
   return new NextResponse(csv, {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="matriz-moreq.csv"' },
   });
