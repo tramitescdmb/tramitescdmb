@@ -10,7 +10,7 @@ import { sincaConfigurado } from "@/lib/sinca";
 import { getHistoricoDashboard, getHistoricoOpcionesFiltro } from "@/lib/sinca-data";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { AreaAnual } from "@/components/charts/AreaAnual";
-import { ColumnasAnuales } from "@/components/charts/ColumnasAnuales";
+import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
 import { resolverPeriodo, type FiltrosPeriodo } from "@/lib/periodo-dashboard";
 import { SelectorPeriodo } from "@/components/SelectorPeriodo";
 import { SelectorTramites } from "@/components/SelectorTramites";
@@ -147,14 +147,14 @@ export default async function HistoricoPanelPage({
               />
             </TarjetaTablero>
             <TarjetaTablero className="lg:col-span-8" icon={ChartColumnStacked} tono="verde" titulo="Resultado por año">
-              <ColumnasAnuales
+              <ColumnasApiladas
                 datos={d.resultadoPorAnio}
                 series={d.gruposResultado.map((g) => ({ nombre: g, color: COLOR_RESULTADO[g] }))}
                 vacio="Sin datos por año."
               />
             </TarjetaTablero>
             <TarjetaTablero className="lg:col-span-4" icon={Hourglass} tono="ambar" titulo="Tiempo mediano por año">
-              <ColumnasAnuales
+              <ColumnasApiladas
                 datos={d.diasPorAnio.map((a) => ({ etiqueta: String(a.anio), valores: [a.dias] }))}
                 series={[{ nombre: "Días", color: "rgb(var(--marca-600))" }]}
                 sufijo=" d"
