@@ -34,7 +34,7 @@ const plexSans = localFont({
   preload: false,
 });
 
-// Tipografía del tema «EME Soft» del SGDEA (Metropolis, dominio público: fonts/Metropolis-UNLICENSE.txt).
+// Tipografía del tema «Soft» del SGDEA (Metropolis, dominio público: fonts/Metropolis-UNLICENSE.txt).
 const metropolis = localFont({
   src: [
     { path: "./fonts/metropolis-latin-400.woff2", weight: "400", style: "normal" },

@@ -193,8 +193,8 @@
   --menu-acento: 226 169 139;
 }
 
-/* EME Soft: azul del logotipo (#053787) como marca, naranja de la marca (#D3602B) como acento y menú
-   lateral azul profundo con la opción activa en naranja. Sin degradados. */
+/* Soft: azul del logotipo de EME Soft (#053787) como marca, naranja de la marca (#D3602B) como acento y
+   menú lateral naranja como el de su página, con la opción activa en crema. Sin degradados. */
 :root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
   --marca-50: 238 243 251;
   --marca-100: 214 225 243;
@@ -237,10 +237,10 @@
   --brillo-600: 211 96 43;
   --fondo-pagina: 246 247 249;
   --texto-base: 29 31 37;
-  --menu-fondo: 6 40 98;
-  --menu-oscuro: 4 29 72;
-  --menu-claro: 11 52 120;
-  --menu-acento: 240 128 70;
+  --menu-fondo: 211 96 43;
+  --menu-oscuro: 186 80 32;
+  --menu-claro: 222 112 60;
+  --menu-acento: 255 228 204;
 }
 
 /* Colores del menú lateral (src/lib/tema-menu.ts). Tripletas RGB para que Tailwind admita opacidad.
@@ -430,7 +430,7 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --radio-amplio: 0.5rem;
   --radio-mayor: 0.75rem;
 }
-/* El tema «EME Soft» usa la tipografía de esa marca (Metropolis). */
+/* El tema «Soft» usa la tipografía de esa marca (Metropolis). */
 :root[data-producto="sgdea"][data-paleta-sgdea="eme"] {
   --font-sans: var(--font-eme);
 }
