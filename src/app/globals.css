@@ -347,6 +347,13 @@
   --menu-acento: 25 103 128;
 }
 
+/* Insignia de pendientes del menú lateral: toma el acento de la paleta (en vez de rojo) para que combine con
+   cada color de menú. Las paletas de menú claro (Verde, Nube, Soft) fijan --insignia-* más abajo. */
+.insignia-menu {
+  background-color: var(--insignia-fondo, rgb(var(--menu-acento)));
+  color: var(--insignia-texto, #111827);
+}
+
 /* Colores del menú lateral (src/lib/tema-menu.ts). Tripletas RGB para que Tailwind admita opacidad.
    fondo: barra; oscuro: encabezado y pie; claro: final del degradado; acento: opción activa. */
 :root,
@@ -570,6 +577,8 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --claro-marca-fondo: #fff;
   --claro-marca-texto: #1d1f25;
   --claro-marca-sub: #b24c1c;
+  --insignia-fondo: #062862;
+  --insignia-texto: #fff;
 }
 :root:is([data-producto="sgdea"][data-paleta-sgdea="verde"], [data-producto="sic"][data-tema-menu="verde-claro"]) {
   --claro-fondo: #fff;
@@ -584,6 +593,8 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --claro-marca-fondo: #fff;
   --claro-marca-texto: #1b2a20;
   --claro-marca-sub: #038f67;
+  --insignia-fondo: #026b4d;
+  --insignia-texto: #fff;
   --radio-base: 0.5rem;
   --radio-amplio: 0.75rem;
   --radio-mayor: 1rem;
@@ -601,6 +612,8 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --claro-marca-fondo: #006e37;
   --claro-marca-texto: #fff;
   --claro-marca-sub: rgb(255 255 255 / 0.85);
+  --insignia-fondo: #006e37;
+  --insignia-texto: #fff;
   --radio-base: 0.5rem;
   --radio-amplio: 0.625rem;
   --radio-mayor: 0.75rem;
