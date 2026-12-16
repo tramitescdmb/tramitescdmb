@@ -234,6 +234,11 @@ export default async function ContratacionAyudaPage() {
           pueden cargar documentos fuera del catálogo.
         </p>
         <p>
+          El registro presupuestal (RP) y la designación del supervisor (A-BS-FO74) son requisitos de ejecución del contrato (Manual
+          A-BS-MA01, num. 6.2.7.7): se cargan en Precontractual, antes del acta de inicio. En contratación directa CD-CPS el acta de inicio
+          es la de esos contratos, A-BS-FO112; en los demás, la A-BS-FO124.
+        </p>
+        <p>
           La Hoja de vida SIGEP, exigida en Precontractual, aparece resaltada. Solo los documentos de Precontractual se
           <strong>validan</strong>: lo hacen el Personal de Contratación asignado, el Jefe de Contratación o el jefe de la dependencia
           solicitante. Desde Contractual los documentos no se validan: se firman (supervisor, contratista y demás firmantes que se
