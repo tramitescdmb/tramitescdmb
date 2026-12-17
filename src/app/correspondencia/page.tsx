@@ -456,6 +456,7 @@ export default async function CorrespondenciaBandejaPage({
               tipo: c.tipo,
               radicado: c.radicado,
               fecha: fecha(c.fechaRadicacion),
+              presentada: Math.abs(c.fechaPresentacion.getTime() - c.fechaRadicacion.getTime()) > 60_000 ? fecha(c.fechaPresentacion) : null,
               tercero: c.tipo === "INTERNA" ? [c.dependenciaOrigen?.nombre, c.dependenciaDestino?.nombre].filter(Boolean).join(" → ") : c.terceroNombre,
               asunto: c.asunto,
               estado: c.estado,

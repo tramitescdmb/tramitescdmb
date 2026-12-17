@@ -44,8 +44,8 @@ function esOrdenValido(v: string | undefined): v is OrdenCorrespondencia {
   return !!v && (ORDEN_VALIDO as readonly string[]).includes(v);
 }
 const ORDER_BY: Record<OrdenCorrespondencia, Prisma.ComunicacionOrderByWithRelationInput[]> = {
-  fecha_desc: [{ fechaRadicacion: "desc" }, { radicado: "desc" }],
-  fecha_asc: [{ fechaRadicacion: "asc" }, { radicado: "asc" }],
+  fecha_desc: [{ fechaPresentacion: "desc" }, { radicado: "desc" }],
+  fecha_asc: [{ fechaPresentacion: "asc" }, { radicado: "asc" }],
   asunto_asc: [{ asunto: "asc" }],
   tercero_asc: [{ terceroNombre: { sort: "asc", nulls: "last" } }],
 };

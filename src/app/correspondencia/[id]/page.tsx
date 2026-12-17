@@ -427,6 +427,9 @@ export default async function CorrespondenciaDetallePage({
           </div>
         )}
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
+          {Math.abs(c.fechaPresentacion.getTime() - c.fechaRadicacion.getTime()) > 60_000 && (
+            <Campo k={c.origen === "WEB_PQRSD" || c.medio === "WEB" ? "Fecha de presentación (portal)" : "Fecha de presentación"} v={fechaHora(c.fechaPresentacion)} />
+          )}
           <Campo k="Fecha de radicación" v={fechaHora(c.fechaRadicacion)} />
           <Campo k="Medio" v={c.medio} />
           <Campo k="Folios" v={c.folios} />
