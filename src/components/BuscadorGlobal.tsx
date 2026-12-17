@@ -18,7 +18,10 @@ export function BuscadorGlobal() {
   const contenedor = useRef<HTMLDivElement>(null);
   const listaId = useId();
 
-  const [recientes, setRecientes] = useState<Reciente[]>([]);
+  // En el SGDEA el buscador se limita a radicados y expedientes de archivo; no muestra otros módulos.
+  const enSgdea = pathname === "/correspondencia" || (pathname?.startsWith("/correspondencia/") ?? false);
+  const [todosRecientes, setRecientes] = useState<Reciente[]>([]);
+  const recientes = enSgdea ? todosRecientes.filter((r) => r.modulo === "SGDEA") : todosRecientes;
   const sinTermino = q.trim().length < 2;
   const planos = sinTermino
     ? recientes.map((r) => ({ href: r.href, titulo: r.titulo, detalle: r.detalle, grupo: r.modulo }))
@@ -47,7 +50,7 @@ export function BuscadorGlobal() {
     const control = new AbortController();
     const t = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/buscar?q=${encodeURIComponent(termino)}`, { signal: control.signal });
+        const res = await fetch(`/api/buscar?q=${encodeURIComponent(termino)}${enSgdea ? "&modulo=SGDEA" : ""}`, { signal: control.signal });
         const body = await res.json();
         setGrupos(res.ok ? body.grupos : []);
         setIndice(-1);
@@ -61,7 +64,7 @@ export function BuscadorGlobal() {
       clearTimeout(t);
       control.abort();
     };
-  }, [q]);
+  }, [q, enSgdea]);
 
   useEffect(() => {
     function atajo(e: KeyboardEvent) {
@@ -122,9 +125,9 @@ export function BuscadorGlobal() {
           }}
           onFocus={() => setAbierto(true)}
           onKeyDown={alTeclado}
-          placeholder="Buscar trámite, expediente, contrato, radicado o solicitante…"
+          placeholder={enSgdea ? "Buscar radicado, expediente, asunto o remitente…" : "Buscar trámite, expediente, radicado o solicitante…"}
           title="Atajo: Ctrl+K"
-          aria-label="Búsqueda global"
+          aria-label={enSgdea ? "Buscar en el SGDEA" : "Búsqueda global"}
           aria-expanded={mostrar}
           aria-controls={listaId}
           role="combobox"
@@ -158,9 +161,9 @@ export function BuscadorGlobal() {
           )}
           {!sinTermino && !cargando && grupos.length === 0 && <p className="px-4 py-6 text-center text-sm text-stone-400">Sin resultados para «{q.trim()}».</p>}
           {!sinTermino && grupos.map((g) => (
-            <div key={g.modulo} className="border-b border-stone-100 last:border-b-0">
+            <div key={`${g.modulo}-${g.titulo}`} className="border-b border-stone-100 last:border-b-0">
               <p className="flex items-center justify-between bg-stone-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-                {g.titulo}
+                {enSgdea ? g.titulo.replace(/ \(SGDEA\)$/, "") : g.titulo}
                 <a href={g.verTodos} className="font-medium normal-case tracking-normal text-cdmb-700 hover:underline">
                   Ver todos
                 </a>
