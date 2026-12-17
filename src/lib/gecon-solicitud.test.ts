@@ -23,6 +23,7 @@ import {
   ranuraPorClave,
   ranuraVisibleEnParcial,
   ranurasQueAplican,
+  secuenciaFirmasCoordinadorTh,
   secuenciaFirmasJefe,
   vistaDeSolicitud,
   type DocumentoDeRanura,
@@ -49,6 +50,16 @@ describe("GECON · quién firma el RT", () => {
     expect(dependenciaQueAprueba(ARBOL, [], "SEYCA-G1")).toBe("SEYCA");
     expect(dependenciaQueAprueba(ARBOL, [], "ADEI")).toBe("ADEI");
     expect(dependenciaQueAprueba(ARBOL, [{ dependenciaId: "ADEI", apruebaId: "SAF" }], "ADEI")).toBe("SAF");
+  });
+
+  it("certificación de Talento Humano: Proyectó quien la carga y firma el coordinador; si la carga el coordinador, solo él", () => {
+    expect(secuenciaFirmasCoordinadorTh({ cargaId: "aux", coordinadorId: "coord", cargaEsCoordinador: false })).toEqual([
+      { usuarioId: "aux", calidad: "PROYECTO", orden: 1 },
+      { usuarioId: "coord", calidad: "PRINCIPAL", orden: 2 },
+    ]);
+    expect(secuenciaFirmasCoordinadorTh({ cargaId: "coord", coordinadorId: null, cargaEsCoordinador: true })).toEqual([
+      { usuarioId: "coord", calidad: "PRINCIPAL", orden: 1 },
+    ]);
   });
 
   it("si aprueba la misma oficina, solo firma su jefe (como antes)", () => {
@@ -122,12 +133,12 @@ describe("GECON · solicitud de prestación de servicios: qué se carga", () => 
     expect(ranurasQueAplican({ aplicaBancoProyectos: true }).some((x) => x.clave === "banco")).toBe(true);
   });
 
-  it("las claves son únicas; el RT y el FO86 los carga la dependencia y los firma el jefe; la certificación, Talento Humano", () => {
+  it("las claves son únicas; el RT y el FO86 los carga la dependencia y los firma el jefe; la certificación, Talento Humano (la firma su coordinador)", () => {
     expect(new Set(RANURAS_SOLICITUD.map((x) => x.clave)).size).toBe(RANURAS_SOLICITUD.length);
     expect(r("rt")).toMatchObject({ responsable: "UNIDAD_GESTORA", firma: "JEFE" });
     // A-BS-PR29, act. 1 y 2: la dependencia solicita con el FO86 y Talento Humano expide la certificación (A-BS-FO80, n.º 5 y 6).
     expect(r("fo86")).toMatchObject({ responsable: "UNIDAD_GESTORA", firma: "JEFE", obligatoria: "siempre" });
-    expect(r("cert_personal")).toMatchObject({ responsable: "TALENTO_HUMANO", firma: "QUIEN_CARGA", obligatoria: "siempre" });
+    expect(r("cert_personal")).toMatchObject({ responsable: "TALENTO_HUMANO", firma: "COORDINADOR_TH", obligatoria: "siempre" });
   });
 
   it("reconoce la ranura por el requisito del catálogo o por la categoría", () => {

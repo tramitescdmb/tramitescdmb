@@ -29,7 +29,11 @@ export type Ranura = {
   /** "siempre"; "si-aplica" (no bloquea la radicación); "banco": solo si es un proyecto de inversión. */
   obligatoria: "siempre" | "si-aplica" | "banco";
   /** Quién lo firma en el SIC antes de radicar. */
-  firma?: "JEFE" | "QUIEN_CARGA";
+  /**
+   * Quién firma: el jefe que aprueba (RT y FO86, con Proyectó y Revisó si aprueba otra dependencia), quien lo carga, o el
+   * Coordinador del Grupo de Talento Humano (si lo carga otra persona de Talento Humano, ella firma antes como Proyectó).
+   */
+  firma?: "JEFE" | "QUIEN_CARGA" | "COORDINADOR_TH";
   /** Documento del oferente (A-BS-FO80): lo carga la Unidad Gestora. */
   delOferente?: boolean;
   ayuda?: string;
@@ -66,9 +70,9 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     nombre: "Certificación de personal insuficiente",
     responsable: "TALENTO_HUMANO",
     obligatoria: "siempre",
-    firma: "QUIEN_CARGA",
+    firma: "COORDINADOR_TH",
     ayuda:
-      "Talento Humano certifica si en la planta hay o no personal idóneo y suficiente para el objeto. La carga y la firma Talento Humano (A-BS-PR29, act. 2; A-BS-FO80, n.º 6).",
+      "Talento Humano certifica si en la planta hay o no personal idóneo y suficiente para el objeto (A-BS-PR29, act. 2; A-BS-FO80, n.º 6). La firma el Coordinador del Grupo de Talento Humano; si la carga otra persona del grupo, ella firma antes como Proyectó.",
   },
   {
     clave: "banco",
@@ -275,6 +279,18 @@ export function secuenciaFirmasJefe(p: { cargaId: string; firmanteId: string; re
   return pasos;
 }
 
+/**
+ * Quién firma la certificación de Talento Humano (A-BS-PR29, act. 2): el Coordinador del Grupo. Si la carga otra persona
+ * de Talento Humano (funcionario o contratista), esa persona firma antes como Proyectó y después firma el coordinador.
+ */
+export function secuenciaFirmasCoordinadorTh(p: { cargaId: string; coordinadorId: string | null; cargaEsCoordinador: boolean }): PasoFirmaJefe[] {
+  if (p.cargaEsCoordinador || !p.coordinadorId || p.cargaId === p.coordinadorId) return [{ usuarioId: p.cargaId, calidad: "PRINCIPAL", orden: 1 }];
+  return [
+    { usuarioId: p.cargaId, calidad: "PROYECTO", orden: 1 },
+    { usuarioId: p.coordinadorId, calidad: "PRINCIPAL", orden: 2 },
+  ];
+}
+
 export type EstadoRanura = "FALTA" | "POR_FIRMAR" | "LISTO" | "OPCIONAL";
 
 /** Un documento con firma exigida está listo cuando tiene al menos una firma y ninguna pendiente. */
@@ -299,7 +315,7 @@ export function faltantesParaRadicar(s: { aplicaBancoProyectos: boolean }, docum
   for (const r of ranurasQueAplican(s)) {
     const estado = estadoRanura(r, documentos);
     if (estado === "FALTA") faltan.push(`${r.nombre}: falta cargarlo (${RESPONSABLE[r.responsable]}).`);
-    else if (estado === "POR_FIRMAR") faltan.push(`${r.nombre}: ${r.firma === "JEFE" ? "faltan firmas (en la casilla se ve de quién)" : `falta la firma de ${RESPONSABLE[r.responsable]}`}.`);
+    else if (estado === "POR_FIRMAR") faltan.push(`${r.nombre}: ${r.firma === "JEFE" || r.firma === "COORDINADOR_TH" ? "faltan firmas (en la casilla se ve de quién)" : `falta la firma de ${RESPONSABLE[r.responsable]}`}.`);
   }
   return faltan;
 }

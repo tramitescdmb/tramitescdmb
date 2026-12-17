@@ -227,6 +227,7 @@ export function CargarDocumentoSolicitud({
   jefes,
   dependenciaQueAprueba,
   revisa,
+  coordinador,
   textoBoton = "Cargar archivo",
 }: {
   expedienteId: string;
@@ -236,11 +237,16 @@ export function CargarDocumentoSolicitud({
   dependenciaQueAprueba?: string | null;
   /** Cuando aprueba otra dependencia (ADEI → SAF): la oficina y sus jefes, que firman antes como Revisó. */
   revisa?: { oficina: string | null; jefes: { id: string; nombre: string }[] };
+  /** Certificación de Talento Humano: los coordinadores que la firman y si quien carga es uno de ellos. */
+  coordinador?: { lista: { id: string; nombre: string }[]; esCoordinador: boolean };
   /** «Cargar nueva versión» u «Otro archivo» cuando la casilla ya tiene documento. */
   textoBoton?: string;
 }) {
   const router = useRouter();
-  const [firmanteId, setFirmanteId] = useState(jefes?.length === 1 ? jefes[0]!.id : "");
+  const pideCoordinador = Boolean(coordinador && !coordinador.esCoordinador);
+  const [firmanteId, setFirmanteId] = useState(
+    jefes?.length === 1 ? jefes[0]!.id : pideCoordinador && coordinador!.lista.length === 1 ? coordinador!.lista[0]!.id : ""
+  );
   const [revisorId, setRevisorId] = useState(revisa?.jefes.length === 1 ? revisa.jefes[0]!.id : "");
   const pideRevisor = Boolean(revisa && revisa.jefes.length > 1);
   const [subiendo, setSubiendo] = useState<string | null>(null);
@@ -254,6 +260,7 @@ export function CargarDocumentoSolicitud({
     try {
       if (pideFirmante && !firmanteId) throw new Error("Elija primero el jefe que firma el documento.");
       if (pideRevisor && !revisorId) throw new Error("Elija primero el jefe de la oficina que revisa el documento.");
+      if (pideCoordinador && !firmanteId) throw new Error("Elija primero el coordinador que firma la certificación.");
       if (!extensionPermitida(original.name)) throw new Error(mensajeTipoNoPermitido(original.name));
       setSubiendo(`Comprimiendo "${original.name}"…`);
       const archivo = await comprimirParaContratacion(original);
@@ -269,7 +276,7 @@ export function CargarDocumentoSolicitud({
         mimeType: archivo.type || "application/octet-stream",
         tamanoBytes: archivo.size,
         hashSha256: await sha256Hex(archivo),
-        firmanteId: pideFirmante ? firmanteId : null,
+        firmanteId: pideFirmante || pideCoordinador ? firmanteId : null,
         revisorId: revisa ? revisorId || null : null,
       });
       router.refresh();
@@ -278,6 +285,14 @@ export function CargarDocumentoSolicitud({
     } finally {
       setSubiendo(null);
     }
+  }
+
+  if (pideCoordinador && coordinador!.lista.length === 0) {
+    return (
+      <p className="text-xs text-amber-700">
+        No hay un Coordinador de Grupo con el perfil Talento Humano en GECON: pida que lo asignen antes de cargar la certificación.
+      </p>
+    );
   }
 
   if (pideFirmante && jefes!.length === 0) {
@@ -290,6 +305,25 @@ export function CargarDocumentoSolicitud({
 
   return (
     <div className="space-y-1.5">
+      {pideCoordinador && coordinador!.lista.length > 1 && (
+        <label className="block text-xs text-stone-600">
+          Lo firma
+          <select value={firmanteId} onChange={(e) => setFirmanteId(e.target.value)} className={campo}>
+            <option value="">— Elija el coordinador —</option>
+            {coordinador!.lista.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {pideCoordinador && (
+        <p className="text-xs text-stone-500">
+          Firman en orden: usted (Proyectó) y {coordinador!.lista.length === 1 ? coordinador!.lista[0]!.nombre : "el coordinador que elija"}.
+        </p>
+      )}
+      {coordinador?.esCoordinador && <p className="text-xs text-stone-500">La firma usted.</p>}
       {pideFirmante && jefes!.length > 1 && (
         <label className="block text-xs text-stone-600">
           Lo firma
