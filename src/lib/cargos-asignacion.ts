@@ -51,9 +51,30 @@ export async function errorCargoUnico(denominacion: string | null | undefined, d
   return `Ya hay un ${nombreCargo(denominacion)} activo ${donde}: ${otro.nombre}. Solo puede haber uno, titular o encargado: registre el cambio en Usuarios → Cargos y encargos.`;
 }
 
-/** Mensaje cuando la ficha intenta asignar un cargo único a mano. */
-export const MENSAJE_CARGO_DESDE_FICHA =
-  "Los cargos de Director General, Secretario General, Subdirector, Jefe de Oficina y Coordinador de Grupo se asignan en Usuarios → Cargos y encargos, con su acto administrativo (número, fecha y PDF).";
+/**
+ * Asignar un cargo único desde la ficha (crear o editar el usuario): se puede si nadie más lo tiene en esa dependencia (o
+ * en la entidad, para el Director y el Secretario General) y con el acto administrativo escrito (tipo, número y año). Si
+ * ya lo tiene otra persona, el reemplazo o el encargo se hacen en Cargos y encargos, con el PDF (ajuste del usuario,
+ * 17-dic-2026: la restricción es por cargo y dependencia a la vez).
+ */
+export async function errorCargoUnicoEnFicha(p: { denominacion: string | null | undefined; dependenciaId: string | null | undefined; usuarioId?: string | null; acto: string | null | undefined }) {
+  if (!esCargoUnico(p.denominacion)) return null;
+  if (CARGOS_UNICOS[p.denominacion] === "DEPENDENCIA" && !p.dependenciaId) return `Para el cargo de ${nombreCargo(p.denominacion)} elija la dependencia.`;
+  const ocupado = await errorCargoUnico(p.denominacion, p.dependenciaId, p.usuarioId);
+  if (ocupado) return ocupado;
+  if (!p.acto?.trim()) return `Para asignar el cargo de ${nombreCargo(p.denominacion)} escriba el acto administrativo del cargo (tipo, número y año).`;
+  return null;
+}
+
+/** Deja en la auditoría la asignación de un cargo único hecha desde la ficha. */
+export async function auditarCargoDesdeFicha(p: { actorId: string; actorNombre: string; usuarioNombre: string; denominacion: string; encargo: boolean; dependenciaId: string | null; acto: string | null }) {
+  const dep = p.dependenciaId ? await db.dependencia.findUnique({ where: { id: p.dependenciaId }, select: { nombre: true } }) : null;
+  await registrarAuditoria({
+    tipo: "CARGO_ASIGNADO",
+    descripcion: `${p.actorNombre} asignó desde la ficha a ${p.usuarioNombre} el cargo de ${nombreCargo(p.denominacion)}${p.encargo ? " (E)" : ""}${dep ? ` de ${dep.nombre}` : ""} (${p.acto ?? "sin acto"}).`,
+    usuarioId: p.actorId,
+  });
+}
 
 type Pdf = { contenido: Buffer; nombre: string };
 

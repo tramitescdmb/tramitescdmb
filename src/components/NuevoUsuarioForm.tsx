@@ -339,7 +339,7 @@ export function NuevoUsuarioForm({
               {CLAVES_DENOMINACION_EMPLEO.map((c) => (
                 <option key={c} value={c} disabled={esCargoUnico(c)}>
                   {sexo === "F" ? DENOMINACIONES_EMPLEO[c].f : DENOMINACIONES_EMPLEO[c].m}
-                  {esCargoUnico(c) ? " (en Cargos y encargos)" : ""}
+                  {esCargoUnico(c) ? " (se asigna en la ficha, con la dependencia y el acto)" : ""}
                 </option>
               ))}
             </select>

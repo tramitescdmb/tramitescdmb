@@ -172,9 +172,10 @@ export function EditarUsuarioAccesoForm({
   const [persona, setPersona] = useState<DatosPersona>(personaActual);
   const [sexo, setSexo] = useState(sexoActual ?? "");
   const [denominacionEmpleo, setDenominacionEmpleo] = useState(denominacionEmpleoActual ?? "");
-  // Cargos únicos (Director General, Secretario General, Subdirector, Jefe de Oficina, Coordinador de Grupo): se asignan en
-  // Usuarios → Cargos y encargos con su acto. Aquí no se dan ni se cambian de dependencia o de (E); quitarlos sí.
-  const cargoUnicoFijo = esCargoUnico(denominacionEmpleoActual) && denominacionEmpleo === denominacionEmpleoActual;
+  // Cargos únicos (Director General, Secretario General, Subdirector, Jefe de Oficina, Coordinador de Grupo): aquí se
+  // asignan si nadie más tiene ese cargo en la dependencia, con el acto escrito; si ya lo tiene otra persona, el servidor lo
+  // rechaza y el cambio va por Usuarios → Cargos y encargos.
+  const pideActo = esCargoUnico(denominacionEmpleo) && denominacionEmpleo !== denominacionEmpleoActual;
   const [denominacionComplemento, setDenominacionComplemento] = useState(denominacionComplementoActual ?? "");
   const [denominacionEncargo, setDenominacionEncargo] = useState(denominacionEncargoActual ?? false);
   const [actoAdministrativoCargo, setActoAdministrativoCargo] = useState<string | null>(actoAdministrativoCargoActual ?? null);
@@ -431,18 +432,18 @@ export function EditarUsuarioAccesoForm({
               >
                 <option value="">— Sin denominación —</option>
                 {CLAVES_DENOMINACION_EMPLEO.map((clave) => (
-                  <option key={clave} value={clave} disabled={esCargoUnico(clave) && clave !== denominacionEmpleoActual}>
+                  <option key={clave} value={clave}>
                     {sexo === "F" ? DENOMINACIONES_EMPLEO[clave].f : DENOMINACIONES_EMPLEO[clave].m}
-                    {esCargoUnico(clave) && clave !== denominacionEmpleoActual ? " (en Cargos y encargos)" : ""}
                   </option>
                 ))}
               </select>
-              <span className="mt-0.5 block text-[11px] font-normal text-stone-400">
-                Director General, Secretario General, Subdirector, Jefe de Oficina y Coordinador de Grupo se asignan en{" "}
+              <span className={`mt-0.5 block text-[11px] font-normal ${pideActo ? "text-amber-700" : "text-stone-400"}`}>
+                Director General y Secretario General (uno en la entidad), Subdirector, Jefe de Oficina y Coordinador de Grupo (uno por
+                dependencia): aquí se asignan si nadie más lo tiene, con el acto administrativo del cargo. Si ya lo tiene otra persona, use{" "}
                 <Link href="/usuarios/cargos" className="text-vivo-700 underline">
                   Cargos y encargos
                 </Link>
-                , con su acto administrativo.
+                .
               </span>
             </label>
             <label className="text-xs font-medium text-stone-600 sm:col-span-2">
@@ -469,8 +470,6 @@ export function EditarUsuarioAccesoForm({
               <select
                 value={dependenciaId}
                 onChange={(e) => setDependenciaId(e.target.value)}
-                disabled={cargoUnicoFijo}
-                title={cargoUnicoFijo ? "Su cargo se cambia en Cargos y encargos" : undefined}
                 className="mt-1 block w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500 disabled:bg-stone-50 disabled:text-stone-500"
               >
                 <option value="">— Sin dependencia —</option>
@@ -487,7 +486,6 @@ export function EditarUsuarioAccesoForm({
                 type="checkbox"
                 checked={denominacionEncargo}
                 onChange={(e) => setDenominacionEncargo(e.target.checked)}
-                disabled={cargoUnicoFijo}
                 className="mt-0.5 rounded border-stone-200"
               />
               <span>
