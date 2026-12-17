@@ -176,6 +176,7 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
         radicado,
         anio,
         fechaRadicacion,
+        fechaPresentacion: entrada.inicioTermino && entrada.inicioTermino < fechaRadicacion ? entrada.inicioTermino : fechaRadicacion,
         medio: entrada.medio ?? null,
         origen: entrada.origen ?? "VENTANILLA",
         estado: entrada.estadoInicial ?? "RADICADA",

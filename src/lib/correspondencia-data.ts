@@ -1,5 +1,6 @@
 import { Prisma, type EstadoComunicacion, type MedioComunicacion, type TipoComunicacion, type TipoPQRSD } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { asegurarFechaPresentacion } from "@/lib/sgdea-fecha-presentacion";
 import { parsePorPagina } from "@/lib/vista-lista";
 import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import type { RangoPeriodo } from "@/lib/periodo-dashboard";
@@ -178,7 +179,8 @@ export async function construirWhereCorrespondenciaRapido(
   rango: RangoPeriodo = null,
   acceso: Prisma.ComunicacionWhereInput | null = null
 ): Promise<Prisma.ComunicacionWhereInput> {
-  return construirWhereCorrespondencia(f, rango, acceso, await resolverBusquedaAdjuntos(f.q));
+  const [adjuntos] = await Promise.all([resolverBusquedaAdjuntos(f.q), asegurarFechaPresentacion()]);
+  return construirWhereCorrespondencia(f, rango, acceso, adjuntos);
 }
 
 /** Las anuladas no cuentan como radicados vigentes en ninguna cifra ni lista por defecto. */
@@ -232,7 +234,8 @@ export function construirWhereCorrespondencia(
   if (f.tipoPqrsd && (TIPOS_PQRSD as readonly string[]).includes(f.tipoPqrsd)) and.push({ tipoPqrsd: f.tipoPqrsd as TipoPQRSD });
   if (f.medio === "sin_medio") and.push({ medio: null });
   else if (f.medio && (MEDIOS as readonly string[]).includes(f.medio)) and.push({ medio: f.medio as MedioComunicacion });
-  if (rango) and.push({ fechaRadicacion: { gte: rango.desde, lt: rango.hasta } });
+  // El período cuenta por la fecha de presentación (la del portal web en las PQRSD traídas de allí).
+  if (rango) and.push({ fechaPresentacion: { gte: rango.desde, lt: rango.hasta } });
   return { AND: and };
 }
 

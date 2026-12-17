@@ -1,5 +1,6 @@
 import { Prisma, type AccionAuditoriaDoc, type TipoPQRSD } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { asegurarFechaPresentacion } from "@/lib/sgdea-fecha-presentacion";
 import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import { SIN_GECON } from "@/lib/archivo-central";
 import { ETIQUETA_TIPO_PQRSD } from "@/lib/pqrsd";
@@ -110,13 +111,14 @@ export const SERIES_OPORTUNIDAD = ["A tiempo", "Fuera de término", "Sin términ
 
 /** Gráficas de la pestaña Resumen (últimos 12 meses). */
 export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput | null, rango: RangoPeriodo = null) {
+  await asegurarFechaPresentacion();
   const { escala, tramos: meses, inicio: desde, fin, claveDe } = tramosPeriodo(rango);
   const hasta = fin ? { lt: fin } : {};
 
   const [radicados, respondidas] = await Promise.all([
     db.comunicacion.findMany({
-      where: filtroBase(acceso, [{ fechaRadicacion: { gte: desde, ...hasta } }]),
-      select: { tipo: true, tipoPqrsd: true, fechaRadicacion: true },
+      where: filtroBase(acceso, [{ fechaPresentacion: { gte: desde, ...hasta } }]),
+      select: { tipo: true, tipoPqrsd: true, fechaPresentacion: true },
     }),
     // Recibidas con respuesta registrada en el período (fecha de la respuesta).
     db.comunicacion.findMany({
@@ -133,7 +135,7 @@ export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput
   const tiposPqrsd = new Map<TipoPQRSD, number>();
   const pqrsdPorMes = meses.map(() => new Map<TipoPQRSD, number>());
   for (const c of radicados) {
-    const i = indice.get(claveDe(c.fechaRadicacion));
+    const i = indice.get(claveDe(c.fechaPresentacion));
     if (i === undefined) continue;
     porMes[i][c.tipo === "RECIBIDA" ? 0 : 1] += 1;
     if (c.tipo === "RECIBIDA" && c.tipoPqrsd) {
@@ -167,16 +169,17 @@ export async function graficasResumenSgdea(acceso: Prisma.ComunicacionWhereInput
 
 /** Radicados del mes en curso, día por día (pestaña Radicación). */
 export async function radicadosDelMesPorDia(acceso: Prisma.ComunicacionWhereInput | null) {
+  await asegurarFechaPresentacion();
   const [mes] = ultimosMeses(1);
   const desde = new Date(`${mes.desde}T05:00:00Z`);
   const filas = await db.comunicacion.findMany({
-    where: filtroBase(acceso, [{ fechaRadicacion: { gte: desde } }]),
-    select: { tipo: true, fechaRadicacion: true },
+    where: filtroBase(acceso, [{ fechaPresentacion: { gte: desde } }]),
+    select: { tipo: true, fechaPresentacion: true },
   });
   const ultimoDia = Number(mes.hasta.slice(8));
   const dias = Array.from({ length: ultimoDia }, () => [0, 0]);
   for (const c of filas) {
-    const clave = claveDia(c.fechaRadicacion);
+    const clave = claveDia(c.fechaPresentacion);
     if (!clave.startsWith(mes.clave)) continue;
     dias[Number(clave.slice(8)) - 1][c.tipo === "RECIBIDA" ? 0 : 1] += 1;
   }
@@ -262,7 +265,7 @@ export async function graficasSistemaSgdea() {
 export async function porDependenciaSgdea(where: Prisma.ComunicacionWhereInput, rango: RangoPeriodo = null) {
   const filas = await db.comunicacion.groupBy({
     by: ["dependenciaDestinoId"],
-    where: filtroBase(where, [{ dependenciaDestinoId: { not: null } }, ...(rango ? [{ fechaRadicacion: { gte: rango.desde, lt: rango.hasta } }] : [])]),
+    where: filtroBase(where, [{ dependenciaDestinoId: { not: null } }, ...(rango ? [{ fechaPresentacion: { gte: rango.desde, lt: rango.hasta } }] : [])]),
     _count: { _all: true },
     orderBy: { _count: { dependenciaDestinoId: "desc" } },
     take: 8,
