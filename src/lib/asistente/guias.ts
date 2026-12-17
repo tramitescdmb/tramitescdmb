@@ -120,14 +120,13 @@ export const GUIAS: Guia[] = [
       "cómo busco un expediente rápido",
       "dónde busco un radicado",
       "buscar por cédula o NIT",
-      "buscar un contrato por número",
       "encontrar un solicitante",
     ],
     claves: ["buscador", "buscar", "radicado", "cedula", "nit", "numero", "barra superior"],
     respuesta:
-      "En la barra superior hay un buscador general: escriba un número de expediente, de radicado, de contrato, una cédula, un NIT o un nombre, y le muestra lo que encuentre en los módulos a los que usted tiene acceso.",
+      "En la barra superior hay un buscador general: escriba un número de expediente o de radicado, una cédula, un NIT o un nombre, y le muestra lo que encuentre en los módulos a los que usted tiene acceso. Dentro del SGDEA el mismo cuadro busca solo radicados y expedientes de archivo. Los contratos se buscan dentro de GECON.",
     pasos: [
-      "Haga clic en el cuadro «Buscar trámite, expediente, contrato, radicado o solicitante…» de la barra superior.",
+      "Haga clic en el cuadro «Buscar trámite, expediente, radicado o solicitante…» de la barra superior.",
       "Escriba el dato (no importa si la cédula o el NIT llevan puntos o guiones).",
       "Pulse Enter y elija el resultado.",
     ],
@@ -1032,6 +1031,29 @@ export const GUIAS: Guia[] = [
   },
 
   // ───────────────────────────── SGDEA ─────────────────────────────
+  {
+    id: "sgdea-buscar",
+    modulo: "SGDEA",
+    titulo: "Buscar en el SGDEA",
+    preguntas: [
+      "cómo busco un radicado",
+      "dónde busco un expediente archivado",
+      "qué busca el cuadro de búsqueda del SGDEA",
+      "buscar por remitente o asunto",
+    ],
+    claves: ["buscar", "buscador", "radicado", "expediente", "archivado", "asunto", "remitente"],
+    respuesta:
+      "En el SGDEA el cuadro de búsqueda de la barra superior consulta solo radicados (recibidos, enviados y PQRSD) y expedientes de archivo. Encuentra por número de radicado o de expediente, asunto, remitente o destinatario y texto de los documentos. Solo muestra lo que su usuario tiene permiso de ver.",
+    pasos: [
+      "Escriba el número, una palabra del asunto o el nombre del remitente en el cuadro de la barra superior (atajo Ctrl+K).",
+      "Elija el resultado o pulse «Ver todos» para abrir la bandeja o la lista de expedientes con ese filtro.",
+    ],
+    enlaces: [
+      { texto: "Bandeja de correspondencia", href: "/correspondencia" },
+      { texto: "Expedientes", href: "/correspondencia/expedientes" },
+    ],
+    relacionadas: ["sgdea-por-donde-empezar"],
+  },
   {
     id: "sgdea-trasladar-a-tramite",
     modulo: "SGDEA",

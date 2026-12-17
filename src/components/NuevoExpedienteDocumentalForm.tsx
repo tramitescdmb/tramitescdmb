@@ -108,7 +108,7 @@ export function NuevoExpedienteDocumentalForm({
         />
       )}
       <Field label="Asunto" required>
-        <input name="asunto" required value={asunto} onChange={(e) => setAsunto(e.target.value)} className={inputCls} placeholder='Ej. "Contrato de prestación de servicios No. 045-2026"' />
+        <input name="asunto" required value={asunto} onChange={(e) => setAsunto(e.target.value)} className={inputCls} placeholder='Ej. "Derechos de petición 2026"' />
       </Field>
       <Field label="Descripción">
         <textarea name="descripcion" rows={2} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} className={inputCls} />

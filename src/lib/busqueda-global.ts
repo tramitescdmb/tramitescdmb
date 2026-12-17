@@ -14,6 +14,7 @@ import { contextoMemorandos, numerosDeMemorandos, whereVerMemorando } from "@/li
 import { construirWhereHistorico } from "@/lib/sinca-data";
 import { sincaConfigurado } from "@/lib/sinca";
 import { construirWhereVital } from "@/lib/vital-data";
+import { construirWhereExpedienteDocumentalRapido } from "@/lib/expedientes-documentales";
 
 /** Minúsculas y sin tildes: «arbol» encuentra «Árboles». */
 const normalizar = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -205,6 +206,28 @@ export async function buscarGlobal(
           titulo: "Radicados (SGDEA)",
           verTodos: `/correspondencia?q=${qs}`,
           resultados: filas.map((c) => ({ href: `/correspondencia/${c.id}`, titulo: c.radicado, detalle: [c.terceroNombre, c.asunto].filter(Boolean).join(" · ") })),
+        }))
+    );
+    // Expedientes del archivo del SGDEA (sin los de GECON y con la misma restricción por nivel de acceso de su listado).
+    tareas.push(
+      construirWhereExpedienteDocumentalRapido({ q }, permisos)
+        .then((where) =>
+          db.expedienteDocumental.findMany({
+            where,
+            orderBy: { createdAt: "desc" },
+            take: POR_GRUPO,
+            select: { id: true, numero: true, asunto: true, estado: true, dependencia: { select: { nombre: true } } },
+          })
+        )
+        .then((filas) => ({
+          modulo: "SGDEA",
+          titulo: "Expedientes de archivo (SGDEA)",
+          verTodos: `/correspondencia/expedientes?q=${qs}`,
+          resultados: filas.map((e) => ({
+            href: `/correspondencia/expedientes/${e.id}`,
+            titulo: e.numero,
+            detalle: [e.asunto, e.dependencia.nombre, e.estado === "CERRADO" ? "Cerrado" : "Abierto"].filter(Boolean).join(" · "),
+          })),
         }))
     );
   }
