@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Clock, AlertTriangle, PenLine, ListChecks, Inbox, CalendarClock, MessageSquareText, Radio, Building2, TrendingUp, CalendarCheck2 } from "lucide-react";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
+import { Torta } from "@/components/charts/Torta";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarArchivo } from "@/lib/permisos";
 import { obtenerPanelMiTrabajo, ETIQUETA_ESTADO_PANEL } from "@/lib/correspondencia-panel";
@@ -12,7 +13,7 @@ import { resolverPeriodo } from "@/lib/periodo-dashboard";
 import { db } from "@/lib/db";
 import { FiltrosPanel } from "@/components/sgdea/FiltrosPanel";
 import { graficasResumenSgdea, porDependenciaSgdea, SERIES_OPORTUNIDAD } from "@/lib/sgdea-graficas";
-import { COLOR_SERIE, COLOR_TIPO_RADICADO, COLOR_OPORTUNIDAD } from "@/lib/sgdea-colores-graficas";
+import { COLOR_TIPO_PQRSD, COLOR_TIPO_RADICADO, COLOR_OPORTUNIDAD } from "@/lib/sgdea-colores-graficas";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { estadoVencimiento, ETIQUETA_TIPO_PQRSD } from "@/lib/pqrsd";
 import { formatearFecha } from "@/lib/fecha";
@@ -178,7 +179,7 @@ export default async function PanelResumenPage({ searchParams }: { searchParams:
         <TarjetaTablero icon={MessageSquareText} tono="violeta" titulo={`PQRSD ${porEscala}`} descripcion={periodoGraficas}>
           <ColumnasApiladas
             datos={g.pqrsd.porMes.map((m) => ({ etiqueta: m.etiqueta, detalle: m.detalle, valores: m.valores, href: m.desde ? enlaceFiltrado({ pqrsd: "si", desde: m.desde, hasta: m.hasta }) : undefined }))}
-            series={g.pqrsd.tipos.map((t, i) => ({ nombre: t.nombre, color: COLOR_SERIE[i % COLOR_SERIE.length] }))}
+            series={g.pqrsd.tipos.map((t) => ({ nombre: t.nombre, color: COLOR_TIPO_PQRSD[t.clave] }))}
             ancho={520}
             alto={230}
             vacio="Sin PQRSD en los últimos 12 meses."
@@ -209,10 +210,10 @@ export default async function PanelResumenPage({ searchParams }: { searchParams:
 
       <div className="grid gap-3 lg:grid-cols-3">
         <TarjetaTablero icon={MessageSquareText} tono="violeta" titulo="PQRSD por tipo" descripcion={`${r.pqrsd.toLocaleString("es-CO")} PQRSD`}>
-          <BarrasConEnlace
-            total={r.pqrsd}
+          <Torta
+            unidad="PQRSD"
             vacio="Todavía no hay PQRSD radicadas."
-            datos={r.porTipoPqrsd.map((t) => ({ etiqueta: t.etiqueta, valor: t.valor, href: enlaceFiltrado({ pqrsd: "si", tipoPqrsd: t.clave }) }))}
+            porciones={r.porTipoPqrsd.map((t) => ({ etiqueta: t.etiqueta, valor: t.valor, color: COLOR_TIPO_PQRSD[t.clave], href: enlaceFiltrado({ pqrsd: "si", tipoPqrsd: t.clave }) }))}
           />
         </TarjetaTablero>
         <TarjetaTablero icon={Radio} tono="cielo" titulo="Recibidas por canal" descripcion={`${r.recibidas.toLocaleString("es-CO")} recibidas`}>
