@@ -7,6 +7,7 @@ import { puedeEditarExpediente } from "@/lib/permisos";
 import { ESTADOS_TERMINALES_EXPEDIENTE, tramiteFinalizado } from "@/lib/estados-expediente";
 import { tramiteCerrado } from "@/lib/archivo-central";
 import { sincronizarAvisoVisita } from "@/lib/notificaciones";
+import { MENSAJE_FALTA_VISITA, faltaVisitaParaCompletar } from "@/lib/temas-visita";
 import { CIERRES_ANTICIPADOS, avanceValido, opcionFinalizar, resultadosDelPaso } from "@/lib/reglas-estado";
 
 const ESTADOS_TERMINALES = ESTADOS_TERMINALES_EXPEDIENTE as readonly EstadoExpediente[];
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     where: { id },
     include: {
       flujo: { include: { pasos: { orderBy: { numero: "asc" } } } },
+      visitasTecnicas: { select: { pasoNumero: true } },
     },
   });
   if (!expediente) return NextResponse.json({ error: "Expediente no encontrado" }, { status: 404 });
@@ -81,6 +83,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return errorEn("El trámite ya quedó con estado final en este paso: use «Finalizar el trámite».");
   } else if (!avanceValido(expediente.flujo.pasos, expediente.pasoActualNumero, siguientePasoNumero, resultado)) {
     return errorEn(desactualizado);
+  }
+  // El paso de «realizar visita» no se completa sin hoja de visita (el administrador puede hacerlo, p. ej.
+  // si la visita se registró por fuera del sistema).
+  if (!cierreAnticipado && session.rol !== "ADMIN" && faltaVisitaParaCompletar(expediente.flujo.pasos, pasoActual, expediente.visitasTecnicas)) {
+    return errorEn(MENSAJE_FALTA_VISITA);
   }
   const siguienteExiste = siguientePasoNumero
     ? expediente.flujo.pasos.some((p) => p.numero === siguientePasoNumero)

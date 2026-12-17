@@ -36,7 +36,7 @@ import { AccionesVisita } from "@/components/planeador/AccionesVisita";
 import { CLASE_ESTADO_VISITA, ETIQUETA_ESTADO_VISITA, expedienteEnEjecucion, finEfectivo, horaCorta, lugarSugerido, partesColombia } from "@/lib/planeador";
 import { opcionesAnulacion } from "@/lib/anular-visita";
 import { CIERRES_ANTICIPADOS, evaluarCambioManualEstado, opcionFinalizar } from "@/lib/reglas-estado";
-import { CLASE_RESULTADO_VISITA, ETIQUETA_RESULTADO_VISITA, evaluarPasoParaVisita, visitaHabilitadaParaRegistro } from "@/lib/temas-visita";
+import { CLASE_RESULTADO_VISITA, ETIQUETA_RESULTADO_VISITA, evaluarPasoParaVisita, faltaVisitaParaCompletar, visitaHabilitadaParaRegistro } from "@/lib/temas-visita";
 import { EditarDocumentoBoton } from "@/components/EditarDocumentoBoton";
 import { ValidarDocumentoBoton } from "@/components/ValidarDocumentoBoton";
 import { BotonRecordarFirma } from "@/components/BotonRecordarFirma";
@@ -322,6 +322,67 @@ export default async function ExpedienteDetallePage({
   ) : null;
   const puedeAvanzar = puedeEditar && !finalizado && pasoActual ? puedeGestionarPaso(session, pasoActual.responsables) : false;
   const cargosDelPasoActual = pasoActual ? cargosEnTexto(pasoActual.responsables.join(" | ")) : [];
+  // Paso de «realizar visita» sin hoja de visita: no se completa (salvo el administrador) y se avisa arriba.
+  const faltaVisita =
+    !cerrado && !finalizado && !cierrePendiente && enEjecucion && faltaVisitaParaCompletar(pasos, pasoActual, expediente.visitasTecnicas);
+  const bloqueadoPorVisita = faltaVisita && session?.rol !== "ADMIN";
+  const visitaPorRegistrar = faltaVisita ? visitasVigentesLista.find((v) => v.estado === "PROGRAMADA" && !v.visitaTecnica) ?? null : null;
+  const visitaPorRegistrarHabilitada = visitaPorRegistrar
+    ? visitaHabilitadaParaRegistro(partesColombia(visitaPorRegistrar.fechaHora).fecha, hoyColombia)
+    : false;
+  const puedeRegistrarVisitaPendiente =
+    Boolean(visitaPorRegistrar) && visitaPorRegistrarHabilitada && puedeEditar && (planificador || session?.userId === visitaPorRegistrar?.profesionalId);
+  const avisoVisita =
+    faltaVisita && pasoActual ? (
+      <div id="aviso-visita" className="scroll-mt-28 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-amber-950">
+        <div className="flex items-start gap-3">
+          <MapPin className="mt-0.5 h-6 w-6 flex-none text-amber-600" aria-hidden />
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-base font-semibold">Falta registrar la visita técnica</p>
+            <p className="text-sm">
+              El paso {pasoActual.numero} exige la hoja de visita. Mientras no se registre, el paso no se puede completar.
+            </p>
+            {visitaPorRegistrar ? (
+              <p className="text-sm">
+                Visita programada para el <strong>{formatearFecha(visitaPorRegistrar.fechaHora)}</strong> a las{" "}
+                {horaCorta(visitaPorRegistrar.fechaHora)}, a cargo de <strong>{visitaPorRegistrar.profesional.nombre}</strong>.
+                {!visitaPorRegistrarHabilitada && " La hoja se registra a partir de ese día."}
+                {visitaPorRegistrarHabilitada && !puedeRegistrarVisitaPendiente && " La registra el profesional a cargo o quien planea las visitas."}
+              </p>
+            ) : (
+              <p className="text-sm">
+                {visitasVigentesLista.some((v) => v.estado === "NO_REALIZADA")
+                  ? "La última visita no se realizó y no hay otra programada."
+                  : "La visita no está programada."}{" "}
+                {planificador
+                  ? "Prográmela en el Planeador."
+                  : "La programa el Coordinador(a) de Evaluación o el Subdirector(a) en el Planeador."}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              {puedeRegistrarVisitaPendiente && visitaPorRegistrar && (
+                <Link
+                  href={`/expedientes/${expediente.id}/visitas/${visitaPorRegistrar.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700"
+                >
+                  <ClipboardCheck className="h-4 w-4" aria-hidden />
+                  Registrar la visita
+                </Link>
+              )}
+              {!visitaPorRegistrar && planificador && (
+                <a
+                  href="#planeador"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700"
+                >
+                  <CalendarDays className="h-4 w-4" aria-hidden />
+                  Programar la visita
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    ) : null;
   const misCargosConEncargo = (session?.cargos ?? []).map((c) => (session?.cargosEncargo.includes(c) ? `${c} (E)` : c));
   const visitasDelPasoActual = pasoActual
     ? expediente.visitasTecnicas.filter((v) => v.pasoNumero === pasoActual.numero)
@@ -661,6 +722,7 @@ export default async function ExpedienteDetallePage({
                   )
                 )
               )}
+              {avisoVisita}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-start">
                 <div className="rounded-xl md:col-span-1 border border-stone-200 bg-white shadow-soft p-4 text-xs text-stone-500">
                   <p>
@@ -869,6 +931,12 @@ export default async function ExpedienteDetallePage({
                   )}
 
                   <div id="avanzar" className="mt-4 scroll-mt-28 border-t border-stone-100 pt-4">
+                    {faltaVisita && !bloqueadoPorVisita && puedeAvanzar && (
+                      <p className="mb-2 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+                        No hay hoja de visita registrada en este paso. Como administrador puede completarlo igual (por ejemplo, si la visita se registró por fuera del sistema).
+                      </p>
+                    )}
                     {cerrado ? (
                       <p className="flex items-start gap-2 rounded-md border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm text-stone-500">
                         <Lock className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
@@ -897,6 +965,23 @@ export default async function ExpedienteDetallePage({
                         Puede seguir adjuntando documentos y registrando la visita técnica; para avanzar el paso, pídale
                         a la persona con ese cargo (o a un administrador) que lo haga.
                       </p>
+                    ) : bloqueadoPorVisita ? (
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          disabled
+                          className="cursor-not-allowed rounded-md bg-stone-200 px-4 py-2 text-sm font-medium text-stone-500"
+                        >
+                          Completar paso {pasoActual.numero}
+                        </button>
+                        <p className="flex items-start gap-2 text-sm font-medium text-amber-800">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
+                          Registre primero la hoja de visita.{" "}
+                          <a href="#aviso-visita" className="underline">
+                            Ver qué falta
+                          </a>
+                        </p>
+                      </div>
                     ) : cierrePendiente ? (
                       formFinalizar
                     ) : pasoActual.esDecision ? (
@@ -1631,7 +1716,12 @@ export default async function ExpedienteDetallePage({
             <span className="text-xs text-stone-500">Nota interna en la Historia del expediente.</span>
           </div>
           {pasoActual && puedeAvanzar && (
-            cierrePendiente || (!pasoActual.esDecision && !siguientePaso) ? (
+            bloqueadoPorVisita ? (
+              <a href="#aviso-visita" className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">
+                <MapPin className="h-4 w-4" aria-hidden />
+                Falta la hoja de visita
+              </a>
+            ) : cierrePendiente || (!pasoActual.esDecision && !siguientePaso) ? (
               <a href="#avanzar" className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
                 <CheckCircle2 className="h-4 w-4" aria-hidden />
                 Finalizar trámite

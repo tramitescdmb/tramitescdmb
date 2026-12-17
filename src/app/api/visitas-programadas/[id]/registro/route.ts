@@ -5,7 +5,7 @@ import { desdeLatLon, esLatLonValido } from "@/lib/coordenadas";
 import { puntoEnJurisdiccionCdmb } from "@/lib/jurisdiccion-cdmb-servidor";
 import { expedienteEnEjecucion, fechaHoraColombia } from "@/lib/planeador";
 import { rangoTexto } from "@/lib/planeador-db";
-import { codigoProcedimiento, normalizarNombreTema } from "@/lib/temas-visita";
+import { codigoProcedimiento, normalizarNombreTema, pasoDeRegistroVisita } from "@/lib/temas-visita";
 import { resolverNotificaciones, sincronizarAvisoVisita } from "@/lib/notificaciones";
 import { Prisma } from "@/generated/prisma/client";
 import { errorRespuestas, sanearRespuestas, type Respuestas } from "@/lib/formato-visita";
@@ -27,7 +27,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     where: { id },
     include: {
       profesional: { select: { nombre: true } },
-      expediente: { select: { id: true, estado: true, archivado: true, pasoActualNumero: true, tramiteTipo: { select: { codigo: true } } } },
+      expediente: {
+        select: {
+          id: true,
+          estado: true,
+          archivado: true,
+          pasoActualNumero: true,
+          tramiteTipo: { select: { codigo: true } },
+          flujo: { select: { pasos: { select: { numero: true, titulo: true, tipoActividad: true } } } },
+        },
+      },
     },
   });
   if (!visita) return NextResponse.json({ error: "Visita no encontrada." }, { status: 404 });
@@ -101,7 +110,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   const c = desdeLatLon(lat, lon);
-  const pasoNumero = visita.expediente.pasoActualNumero;
+  // Si el trámite aún no llega al paso de «realizar visita», la hoja queda en ese paso y no en el actual.
+  const pasoNumero = pasoDeRegistroVisita(visita.expediente.flujo.pasos, visita.expediente.pasoActualNumero);
 
   const idsNuevos: string[] = [];
   for (const nombre of temasNuevos) {
