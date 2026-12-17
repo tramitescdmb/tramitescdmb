@@ -125,7 +125,7 @@ export function BuscadorGlobal() {
           }}
           onFocus={() => setAbierto(true)}
           onKeyDown={alTeclado}
-          placeholder={enSgdea ? "Buscar radicado, expediente, asunto o remitente…" : "Buscar trámite, expediente, radicado o solicitante…"}
+          placeholder={enSgdea ? "Buscar radicado, expediente, peticionario, correo o texto…" : "Buscar trámite, expediente, radicado o solicitante…"}
           title="Atajo: Ctrl+K"
           aria-label={enSgdea ? "Buscar en el SGDEA" : "Búsqueda global"}
           aria-expanded={mostrar}

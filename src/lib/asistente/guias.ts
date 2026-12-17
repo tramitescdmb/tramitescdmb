@@ -1040,12 +1040,13 @@ export const GUIAS: Guia[] = [
       "dónde busco un expediente archivado",
       "qué busca el cuadro de búsqueda del SGDEA",
       "buscar por remitente o asunto",
+      "buscar por correo del peticionario",
     ],
-    claves: ["buscar", "buscador", "radicado", "expediente", "archivado", "asunto", "remitente"],
+    claves: ["buscar", "buscador", "radicado", "expediente", "archivado", "asunto", "remitente", "peticionario", "correo"],
     respuesta:
-      "En el SGDEA el cuadro de búsqueda de la barra superior consulta solo radicados (recibidos, enviados y PQRSD) y expedientes de archivo. Encuentra por número de radicado o de expediente, asunto, remitente o destinatario y texto de los documentos. Solo muestra lo que su usuario tiene permiso de ver.",
+      "En el SGDEA el cuadro de búsqueda de la barra superior consulta solo radicados (recibidos, enviados y PQRSD) y expedientes de archivo. Encuentra por número de radicado o de expediente, nombre del peticionario, cédula o NIT (con o sin puntos), correo, teléfono, dirección, asunto, contenido, respuesta y texto de los documentos adjuntos. Solo muestra lo que su usuario tiene permiso de ver.",
     pasos: [
-      "Escriba el número, una palabra del asunto o el nombre del remitente en el cuadro de la barra superior (atajo Ctrl+K).",
+      "Escriba el número, el nombre o el correo del peticionario, o una palabra del texto, en el cuadro de la barra superior (atajo Ctrl+K).",
       "Elija el resultado o pulse «Ver todos» para abrir la bandeja o la lista de expedientes con ese filtro.",
     ],
     enlaces: [

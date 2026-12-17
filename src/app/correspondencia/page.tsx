@@ -356,7 +356,7 @@ export default async function CorrespondenciaBandejaPage({
             <span className="mb-1 block text-xs font-medium text-stone-600">Buscar</span>
             <span className="flex items-center gap-2 rounded-md border border-stone-200 px-3 py-2 focus-within:border-vivo-500 focus-within:ring-1 focus-within:ring-vivo-500">
               <Search className="h-4 w-4 flex-none text-stone-400" aria-hidden />
-              <input type="text" name="q" defaultValue={sp.q ?? ""} placeholder='Radicado, asunto, remitente o texto del documento  ·  "frase exacta"  ·  -excluir' className="w-full text-sm outline-none" />
+              <input type="text" name="q" defaultValue={sp.q ?? ""} placeholder='Radicado, peticionario, cédula, correo, asunto o texto  ·  "frase exacta"  ·  -excluir' className="w-full text-sm outline-none" />
             </span>
           </label>
 
