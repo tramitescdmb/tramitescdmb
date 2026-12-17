@@ -16,8 +16,6 @@ function rangosRapidos(): { clave: string; etiqueta: string; desde: string; hast
   return [
     { clave: "mes", etiqueta: "Este mes", desde: iso(new Date(Date.UTC(a, m, 1))), hasta: iso(new Date(Date.UTC(a, m + 1, 0))) },
     { clave: "mes-anterior", etiqueta: "Mes anterior", desde: iso(new Date(Date.UTC(a, m - 1, 1))), hasta: iso(new Date(Date.UTC(a, m, 0))) },
-    { clave: "anio", etiqueta: `Año ${a}`, desde: `${a}-01-01`, hasta: `${a}-12-31` },
-    { clave: "anio-anterior", etiqueta: `Año ${a - 1}`, desde: `${a - 1}-01-01`, hasta: `${a - 1}-12-31` },
     { clave: "trimestre", etiqueta: "Últimos 3 meses", desde: iso(new Date(Date.UTC(a, m - 2, 1))), hasta: iso(new Date(Date.UTC(a, m + 1, 0))) },
     { clave: "12m", etiqueta: "Últimos 12 meses", desde: iso(new Date(Date.UTC(a, m - 11, 1))), hasta: iso(new Date(Date.UTC(a, m + 1, 0))) },
   ];
