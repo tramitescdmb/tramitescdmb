@@ -43,9 +43,9 @@ export default async function CargosYEncargosPage({ searchParams }: { searchPara
     <section className="space-y-5">
       <TituloSeccion icon={BadgeCheck}>Cargos y encargos</TituloSeccion>
       <SectionHelp>
-        Director General y Secretario General (uno en la entidad), Subdirector, Jefe de Oficina y Coordinador de Grupo (uno por dependencia) se
-        asignan aquí, con su acto administrativo y el PDF. El SIC hace el cambio en un solo paso: quien sale deja el cargo y lo recibe la persona
-        nueva. En un encargo, el titular lo deja mientras dure y, el día siguiente a la fecha de fin, el SIC le devuelve el cargo y al encargado su
+        Director General y Secretario General (uno en la entidad), Subdirector, Jefe de Oficina y Coordinador de Grupo (uno por dependencia).
+        Si el cargo está vacío, también se asigna en la ficha del usuario con el acto escrito; aquí se registran los reemplazos y los encargos,
+        con el acto y el PDF. El SIC hace el cambio en un solo paso: quien sale deja el cargo y lo recibe la persona nueva. En un encargo, el titular lo deja mientras dure y, el día siguiente a la fecha de fin, el SIC le devuelve el cargo y al encargado su
         cargo anterior (proceso diario de la madrugada). Todo queda en el historial de cada persona y en la auditoría. Las firmas pendientes no se
         reasignan: se quedan con quien estaban y se cambian a mano si hace falta.
       </SectionHelp>

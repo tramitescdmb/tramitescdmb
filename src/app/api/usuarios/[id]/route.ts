@@ -11,7 +11,7 @@ import { esClaveDenominacion, esSexo, admiteEncargo } from "@/lib/denominacion-e
 import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-persona";
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
-import { errorCargoUnico, MENSAJE_CARGO_DESDE_FICHA } from "@/lib/cargos-asignacion";
+import { auditarCargoDesdeFicha, errorCargoUnico, errorCargoUnicoEnFicha } from "@/lib/cargos-asignacion";
 import { esCargoUnico } from "@/lib/cargos-unicos";
 import { quitarRolContratistaSiEsDePlanta, sincronizarRolFirmas } from "@/lib/perfiles-usuario";
 
@@ -158,20 +158,29 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // lo admite (p. ej. si el cliente cambia a CONTRATISTA sin tocar denominacionEncargo).
   const denominacionEmpleoEfectiva = denominacionEmpleo !== undefined ? denominacionEmpleo : usuario.denominacionEmpleo;
   const quedaActivo = estadoCuenta ? estadoCuenta === "HABILITADA" : usuario.activo;
-  // Cargos únicos (Director General, Secretario General, Subdirector, Jefe de Oficina, Coordinador de Grupo): se asignan
-  // en Usuarios → Cargos y encargos con su acto; desde la ficha no se dan, no se cambian de dependencia ni de (E). Quitar
-  // la denominación (retiro) sí se puede. Al reactivar la cuenta, que no haya otra persona con el mismo cargo.
+  // Cargos únicos (Director General y Secretario General en la entidad; Subdirector, Jefe de Oficina y Coordinador de Grupo
+  // por dependencia): desde la ficha se asignan si nadie más tiene ese cargo en esa dependencia y con el acto escrito; si
+  // ya lo tiene otra persona, el cambio va por Usuarios → Cargos y encargos. Quitar la denominación (retiro) sí se puede.
+  // Al reactivar la cuenta, que no haya otra persona con el mismo cargo.
   const dependenciaEfectiva = dependenciaId !== undefined ? dependenciaId : usuario.dependenciaId;
+  let cargoUnicoAsignado = false;
   if (esCargoUnico(denominacionEmpleoEfectiva)) {
     const tocaCargo =
       denominacionEmpleoEfectiva !== usuario.denominacionEmpleo ||
       dependenciaEfectiva !== usuario.dependenciaId ||
       (denominacionEncargo !== undefined && denominacionEncargo !== usuario.denominacionEncargo);
-    if (tocaCargo) return NextResponse.json({ error: MENSAJE_CARGO_DESDE_FICHA }, { status: 400 });
-    if (quedaActivo && !usuario.activo) {
-      const errorCargo = await errorCargoUnico(denominacionEmpleoEfectiva, dependenciaEfectiva, usuario.id);
-      if (errorCargo) return NextResponse.json({ error: errorCargo }, { status: 400 });
-    }
+    const errorCargo = tocaCargo
+      ? await errorCargoUnicoEnFicha({
+          denominacion: denominacionEmpleoEfectiva,
+          dependenciaId: dependenciaEfectiva,
+          usuarioId: usuario.id,
+          acto: actoAdministrativoCargo !== undefined ? actoAdministrativoCargo : usuario.actoAdministrativoCargo,
+        })
+      : quedaActivo && !usuario.activo
+        ? await errorCargoUnico(denominacionEmpleoEfectiva, dependenciaEfectiva, usuario.id)
+        : null;
+    if (errorCargo) return NextResponse.json({ error: errorCargo }, { status: 400 });
+    cargoUnicoAsignado = tocaCargo;
   }
   const denominacionEncargoFinal: boolean | undefined =
     denominacionEmpleo !== undefined || denominacionEncargo !== undefined
@@ -250,6 +259,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const dejoDeSerContratista = await quitarRolContratistaSiEsDePlanta(id);
   // La casilla «Acceso a firma» y el rol «Firmas» van juntos.
   if (accesoFirma !== undefined && accesoFirma !== usuario.accesoFirma) await sincronizarRolFirmas(id, accesoFirma);
+
+  if (cargoUnicoAsignado && denominacionEmpleoEfectiva) {
+    await auditarCargoDesdeFicha({
+      actorId: session.userId,
+      actorNombre: session.nombre,
+      usuarioNombre: usuario.nombre,
+      denominacion: denominacionEmpleoEfectiva,
+      encargo: Boolean(denominacionEncargoFinal ?? usuario.denominacionEncargo),
+      dependenciaId: dependenciaEfectiva,
+      acto: actoAdministrativoCargo !== undefined ? actoAdministrativoCargo : usuario.actoAdministrativoCargo,
+    });
+  }
 
   await registrarAuditoria({
     tipo: "USUARIO_ACTUALIZADO",
