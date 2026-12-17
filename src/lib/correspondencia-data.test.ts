@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { construirWhereCorrespondencia, parseConsultaBusqueda } from "@/lib/correspondencia-data";
+import { construirWhereCorrespondencia, parseConsultaBusqueda, soloDigitosDocumento } from "@/lib/correspondencia-data";
 
 describe("parseConsultaBusqueda (MoReq 4.2)", () => {
   it("un solo término", () => {
@@ -83,5 +83,27 @@ describe("criterio único de conteo (Panel de control y bandeja)", () => {
     expect(construirWhereCorrespondencia({ medio: "WEB" }).AND).toContainEqual({ medio: "WEB" });
     expect(construirWhereCorrespondencia({ medio: "sin_medio" }).AND).toContainEqual({ medio: null });
     expect(JSON.stringify(construirWhereCorrespondencia({ tipoPqrsd: "x", medio: "y" }))).not.toMatch(/tipoPqrsd|medio/);
+  });
+});
+
+describe("búsqueda por datos del peticionario", () => {
+  it("la cédula o el NIT con puntos o guion se busca también sin ellos", () => {
+    expect(soloDigitosDocumento("1.098.765.432")).toBe("1098765432");
+    expect(soloDigitosDocumento("900.123.456-7")).toBe("9001234567");
+    expect(soloDigitosDocumento("1098765432")).toBeNull();
+    expect(soloDigitosDocumento("calle 45")).toBeNull();
+  });
+
+  it("sin la búsqueda resuelta de antemano incluye correo, teléfono y dirección", () => {
+    const where = JSON.stringify(construirWhereCorrespondencia({ q: "ana@correo.com" }));
+    expect(where).toContain("terceroEmail");
+    expect(where).toContain("terceroTelefono");
+    expect(where).toContain("terceroDireccion");
+  });
+
+  it("con la búsqueda resuelta usa la lista de radicados en vez de recorrer esos campos", () => {
+    const where = JSON.stringify(construirWhereCorrespondencia({ q: "ana@correo.com" }, null, null, new Map([["ana@correo.com", ["c1"]]])));
+    expect(where).toContain("c1");
+    expect(where).not.toContain("terceroEmail");
   });
 });

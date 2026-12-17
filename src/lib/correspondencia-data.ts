@@ -84,7 +84,7 @@ export function esTipoValido(v: string | undefined): v is TipoComunicacion {
   return !!v && (TIPOS_VALIDOS as string[]).includes(v);
 }
 
-/** Radicados cuyos adjuntos (nombre o texto extraído) contienen cada término, resueltos antes de armar el filtro. */
+/** Radicados cuyos adjuntos (nombre o texto extraído) o datos sin índice de texto (correo, teléfono, dirección…) contienen cada término, resueltos antes de armar el filtro. */
 export type RadicadosPorAdjunto = Map<string, string[]>;
 
 // Tope de radicados por término. Un término tan común que lo supere sigue encontrándose por asunto, radicado, tercero y contenido.
@@ -99,29 +99,59 @@ export async function resolverBusquedaAdjuntos(q: string | undefined): Promise<R
   if (!q?.trim()) return mapa;
   for (const { texto, excluir } of parseConsultaBusqueda(q)) {
     if (excluir || mapa.has(texto)) continue;
-    const filas = await db.comunicacionDocumento.findMany({
-      where: { OR: [{ nombre: { contains: texto, mode: "insensitive" } }, { contenidoTexto: { contains: texto, mode: "insensitive" } }] },
-      select: { comunicacionId: true },
-      distinct: ["comunicacionId"],
-      take: TOPE_RADICADOS_POR_ADJUNTO,
-    });
-    mapa.set(texto, filas.map((f) => f.comunicacionId));
+    const [filas, porDatosTercero] = await Promise.all([
+      db.comunicacionDocumento.findMany({
+        where: { OR: [{ nombre: { contains: texto, mode: "insensitive" } }, { contenidoTexto: { contains: texto, mode: "insensitive" } }] },
+        select: { comunicacionId: true },
+        distinct: ["comunicacionId"],
+        take: TOPE_RADICADOS_POR_ADJUNTO,
+      }),
+      // Correo, teléfono y dirección del peticionario, descripción de anexos y destino del envío: campos sin índice de
+      // texto, resueltos aparte en una sola consulta para que el filtro final siga siendo una unión de condiciones indexadas.
+      db.comunicacion.findMany({
+        where: { OR: camposSinIndice(texto) },
+        select: { id: true },
+        take: TOPE_RADICADOS_POR_ADJUNTO,
+      }),
+    ]);
+    mapa.set(texto, [...new Set([...filas.map((f) => f.comunicacionId), ...porDatosTercero.map((c) => c.id)])]);
   }
   return mapa;
 }
 
+/** «1.098.765.432» o «900.123.456-7» → «1098765432» / «9001234567»: el documento se encuentra con o sin puntos. */
+export function soloDigitosDocumento(texto: string): string | null {
+  if (!/^[\d.\-\s]+$/.test(texto)) return null;
+  const digitos = texto.replace(/\D/g, "");
+  return digitos.length >= 4 && digitos !== texto ? digitos : null;
+}
+
+/** Datos del peticionario y del radicado que no tienen índice de texto (se resuelven aparte; ver resolverBusquedaAdjuntos). */
+function camposSinIndice(texto: string): Prisma.ComunicacionWhereInput[] {
+  return [
+    { terceroEmail: { contains: texto, mode: "insensitive" } },
+    { terceroTelefono: { contains: texto } },
+    { terceroDireccion: { contains: texto, mode: "insensitive" } },
+    { anexosDescripcion: { contains: texto, mode: "insensitive" } },
+    { despachoDestino: { contains: texto, mode: "insensitive" } },
+  ];
+}
+
 function camposBusqueda(texto: string, porAdjunto?: RadicadosPorAdjunto): Prisma.ComunicacionWhereInput[] {
   const ids = porAdjunto?.get(texto);
+  const digitos = soloDigitosDocumento(texto);
   return [
     { radicado: { contains: texto, mode: "insensitive" } },
     { asunto: { contains: texto, mode: "insensitive" } },
     { terceroNombre: { contains: texto, mode: "insensitive" } },
     { terceroIdentificacion: { contains: texto } },
+    ...(digitos ? [{ terceroIdentificacion: { contains: digitos } }] : []),
     ...(ids
       ? [{ id: { in: ids } }]
       : [
           { documentos: { some: { nombre: { contains: texto, mode: "insensitive" as const } } } },
           { documentos: { some: { contenidoTexto: { contains: texto, mode: "insensitive" as const } } } },
+          ...camposSinIndice(texto),
         ]),
     { contenido: { contains: texto, mode: "insensitive" } },
     { respuestaTexto: { contains: texto, mode: "insensitive" } },
@@ -132,7 +162,16 @@ function camposBusqueda(texto: string, porAdjunto?: RadicadosPorAdjunto): Prisma
 function clausulaExcluirBusqueda(texto: string): Prisma.ComunicacionWhereInput {
   const noContiene = (contains: Prisma.ComunicacionWhereInput): Prisma.ComunicacionWhereInput => ({ NOT: contains });
   const noContieneOpcional = (
-    campo: "terceroNombre" | "terceroIdentificacion" | "contenido" | "respuestaTexto",
+    campo:
+      | "terceroNombre"
+      | "terceroIdentificacion"
+      | "contenido"
+      | "respuestaTexto"
+      | "terceroEmail"
+      | "terceroTelefono"
+      | "terceroDireccion"
+      | "anexosDescripcion"
+      | "despachoDestino",
     modo?: "insensitive"
   ): Prisma.ComunicacionWhereInput => ({
     OR: [{ [campo]: null }, { NOT: { [campo]: { contains: texto, ...(modo ? { mode: modo } : {}) } } }],
@@ -145,6 +184,11 @@ function clausulaExcluirBusqueda(texto: string): Prisma.ComunicacionWhereInput {
       noContieneOpcional("terceroIdentificacion"),
       noContieneOpcional("contenido", "insensitive"),
       noContieneOpcional("respuestaTexto", "insensitive"),
+      noContieneOpcional("terceroEmail", "insensitive"),
+      noContieneOpcional("terceroTelefono"),
+      noContieneOpcional("terceroDireccion", "insensitive"),
+      noContieneOpcional("anexosDescripcion", "insensitive"),
+      noContieneOpcional("despachoDestino", "insensitive"),
       { documentos: { none: { nombre: { contains: texto, mode: "insensitive" } } } },
       { documentos: { none: { contenidoTexto: { contains: texto, mode: "insensitive" } } } },
       { NOT: { palabrasClave: { has: texto } } },
