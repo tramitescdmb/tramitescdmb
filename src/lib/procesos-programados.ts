@@ -100,6 +100,14 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     rutaManual: "/api/usuarios/directorio/sincronizar",
   },
   {
+    clave: "cargos",
+    nombre: "Cargos y encargos",
+    descripcion:
+      "Aplica los nombramientos y encargos programados para hoy y, el día siguiente a la fecha de fin de un encargo, le devuelve el cargo al titular y al encargado su cargo anterior. Se registran en Usuarios → Cargos y encargos. Corre con la sincronización del directorio activo.",
+    horario: "Todos los días, 3:30 a. m.",
+    rutaManual: "/api/usuarios/cargos/procesar",
+  },
+  {
     clave: "flujos-vencimientos",
     nombre: "Vencimientos de flujos de trabajo",
     descripcion:

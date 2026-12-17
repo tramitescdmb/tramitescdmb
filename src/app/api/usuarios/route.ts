@@ -9,7 +9,8 @@ import { esClaveDenominacion, esSexo, admiteEncargo } from "@/lib/denominacion-e
 import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-persona";
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
-import { errorDirectorGeneralUnico } from "@/lib/director-general";
+import { MENSAJE_CARGO_DESDE_FICHA } from "@/lib/cargos-asignacion";
+import { esCargoUnico } from "@/lib/cargos-unicos";
 
 const SIN_CONTRASENA_LOCAL = "directorio-activo:sin-contrasena-local";
 
@@ -54,8 +55,8 @@ export async function POST(req: NextRequest) {
   }
   const errorPersona = errorPersonaUsuario(persona);
   if (errorPersona) return NextResponse.json({ error: errorPersona }, { status: 400 });
-  const errorDirector = await errorDirectorGeneralUnico(denominacionEmpleo);
-  if (errorDirector) return NextResponse.json({ error: errorDirector }, { status: 400 });
+  // Los cargos únicos (Director General, Subdirector, Jefe de Oficina…) se asignan después, en Cargos y encargos, con su acto.
+  if (esCargoUnico(denominacionEmpleo)) return NextResponse.json({ error: MENSAJE_CARGO_DESDE_FICHA }, { status: 400 });
 
   if (!directorioActivo) {
     const errorPassword = validarPoliticaPassword(password, await getConfiguracionSitio());

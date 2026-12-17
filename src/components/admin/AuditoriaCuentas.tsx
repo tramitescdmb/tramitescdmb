@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogIn, ShieldAlert, UserPlus, CheckCircle2, UserX, Palette, Circle, Lock, UserCog, Trash2, Download, Upload, type LucideIcon, ShieldCheck } from "lucide-react";
+import { LogIn, ShieldAlert, UserPlus, CheckCircle2, UserX, Palette, Circle, Lock, UserCog, Trash2, Download, Upload, type LucideIcon, ShieldCheck, BadgeCheck, Undo2 } from "lucide-react";
 import { TipoAuditoria } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { SectionHelp } from "@/components/Field";
@@ -18,6 +18,8 @@ const ETIQUETAS_TIPO: Record<TipoAuditoria, { icono: LucideIcon; clase: string; 
   CONTRATISTA_ELIMINADO: { icono: Trash2, clase: "text-stone-500", texto: "Contratista eliminado" },
   CONTRATISTA_IMPORTADO: { icono: Upload, clase: "text-cdmb-600", texto: "Contratistas importados" },
   EXPEDIENTES_EXPORTADOS: { icono: Download, clase: "text-cdmb-600", texto: "Expedientes exportados" },
+  CARGO_ASIGNADO: { icono: BadgeCheck, clase: "text-cdmb-600", texto: "Nombramiento o encargo" },
+  CARGO_DEVUELTO: { icono: Undo2, clase: "text-stone-500", texto: "Fin de encargo o anulación" },
 };
 
 const TIPOS_VALIDOS = new Set<string>(Object.values(TipoAuditoria));
@@ -31,6 +33,8 @@ export const TIPOS_CUENTA: TipoAuditoria[] = [
   "USUARIO_DESACTIVADO",
   "USUARIO_BLOQUEADO",
   "USUARIO_ACTUALIZADO",
+  "CARGO_ASIGNADO",
+  "CARGO_DEVUELTO",
   "CONFIGURACION_ACTUALIZADA",
 ];
 
