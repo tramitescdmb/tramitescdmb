@@ -1671,6 +1671,8 @@ model Comunicacion {
   radicado        String             @unique
   anio            Int
   fechaRadicacion DateTime           @default(now())
+  /// Fecha en que el peticionario presentó la comunicación (portal web u otro canal); si no hay otra, la de radicación. Las cifras y gráficas del Panel cuentan por ella.
+  fechaPresentacion DateTime         @default(now())
   medio           MedioComunicacion?
   origen          OrigenComunicacion @default(VENTANILLA)
   estado          EstadoComunicacion @default(RADICADA)
@@ -1775,6 +1777,7 @@ model Comunicacion {
   @@index([respondeAId])
   @@index([estado])
   @@index([fechaRadicacion])
+  @@index([fechaPresentacion])
   @@index([dependenciaDestinoId])
   @@index([expedienteId])
   @@index([expedienteDocumentalId])

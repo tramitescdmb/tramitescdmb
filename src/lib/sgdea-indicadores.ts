@@ -1,5 +1,6 @@
 import type { EstadoComunicacion, MedioComunicacion, Prisma, TipoPQRSD } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { asegurarFechaPresentacion } from "@/lib/sgdea-fecha-presentacion";
 import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import { ESTADOS_ABIERTOS_TERMINO } from "@/lib/correspondencia-data";
 import { ETIQUETA_TIPO_PQRSD } from "@/lib/pqrsd";
@@ -50,11 +51,12 @@ const TRES_DIAS_MS = 3 * 24 * 60 * 60 * 1000;
 function base(acceso: Prisma.ComunicacionWhereInput | null, rango: RangoPeriodo): Prisma.ComunicacionWhereInput[] {
   const and: Prisma.ComunicacionWhereInput[] = [SIN_MEMORANDOS];
   if (acceso) and.push(acceso);
-  if (rango) and.push({ fechaRadicacion: { gte: rango.desde, lt: rango.hasta } });
+  if (rango) and.push({ fechaPresentacion: { gte: rango.desde, lt: rango.hasta } });
   return and;
 }
 
 export async function resumenRadicados(acceso: Prisma.ComunicacionWhereInput | null, rango: RangoPeriodo = null): Promise<ResumenRadicados> {
+  await asegurarFechaPresentacion();
   const and = base(acceso, rango);
   const vigentes: Prisma.ComunicacionWhereInput = { AND: [...and, { estado: { not: "ANULADA" } }] };
   const abiertos: Prisma.ComunicacionWhereInput = { AND: [...and, { estado: { in: ESTADOS_ABIERTOS_TERMINO } }] };
