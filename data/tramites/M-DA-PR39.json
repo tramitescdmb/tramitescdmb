@@ -31,14 +31,14 @@
     {
       "orden": 3,
       "nombre": "Certificado de Existencia y Representación Legal (expedición no superior a 3 meses)",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Personas jurídicas: sociedades o corporaciones",
       "aplicaA": "JURIDICA"
     },
     {
       "orden": 4,
       "nombre": "Personería Jurídica y/o Certificación e Inscripción de Dignatarios (expedida por la Gobernación o Alcaldía)",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Juntas de Acción Comunal o Acueductos",
       "aplicaA": "JURIDICA"
     },
@@ -51,19 +51,19 @@
     {
       "orden": 6,
       "nombre": "Certificado de Libertad y Tradición del inmueble (expedición no superior a 3 meses)",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Cuando el solicitante es el propietario del predio"
     },
     {
       "orden": 7,
       "nombre": "Copia del documento que acredite la tenencia (contrato de arrendamiento, comodato, etc.) o autorización del propietario o poseedor",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Cuando el solicitante es tenedor del predio"
     },
     {
       "orden": 8,
       "nombre": "Manifestación escrita y firmada de la calidad de poseedor",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Cuando el solicitante es poseedor del predio"
     },
     {
@@ -224,6 +224,11 @@
               "respuesta": "Niega la ocupación de cauce",
               "siguientePaso": 7,
               "resultado": "NEGADO"
+            },
+            {
+              "respuesta": "Archiva el trámite (no requiere permiso)",
+              "siguientePaso": 7,
+              "resultado": "ARCHIVADO"
             }
           ]
         },
