@@ -96,14 +96,17 @@ export default async function PqrsdPortalPage() {
           Trae las PQRSD directamente desde el administrador de PQRDS del portal, sin descargar el libro. Usa la sesión que el funcionario ya tiene abierta en el portal; el SGDEA no recibe ni guarda credenciales del portal.
         </p>
         <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-xs text-stone-600">
-          <li>Arrastre el botón a la barra de favoritos del navegador (una sola vez).</li>
+          <li>Arrastre los botones a la barra de favoritos del navegador (una sola vez).</li>
           <li>Ingrese al SGDEA y, en el mismo navegador, al administrador de PQRDS del portal con Autenticación Digital.</li>
-          <li>Con la sesión del portal abierta, pulse el favorito desde cualquier página del portal. Se radican todas las solicitudes de los últimos 60 días que no estén en el SGDEA, con su adjunto. Las PQRSD abiertas llevan el término contado desde su presentación; las cerradas en el portal y las solicitudes que no son PQRSD (como «Agenda tu cita») quedan radicadas sin término legal; las cerradas en el portal quedan como respondidas (también las ya radicadas que el portal cierre después).</li>
+          <li>Con la sesión del portal abierta, pulse el favorito desde cualquier página del portal. «Enviar PQRSD al SGDEA» radica las solicitudes de los últimos 60 días que no estén en el SGDEA, con su adjunto; «Enviar todas las PQRSD» recorre todo el histórico del portal (para la carga inicial o para cuadrar el total con el portal). Las PQRSD abiertas llevan el término contado desde su presentación; las cerradas en el portal y las solicitudes que no son PQRSD (como «Agenda tu cita») quedan radicadas sin término legal; las cerradas en el portal quedan como respondidas (también las ya radicadas que el portal cierre después).</li>
         </ol>
         <div className="mt-3">
           {dominio ? (
             <>
-              <MarcadorConectorPqrsd codigo={marcadorConector(`https://${host}`)} />
+              <div className="flex flex-wrap gap-2">
+                <MarcadorConectorPqrsd codigo={marcadorConector(`https://${host}`)} />
+                <MarcadorConectorPqrsd codigo={marcadorConector(`https://${host}`, 0)} texto="Enviar todas las PQRSD" />
+              </div>
               <p className="mt-2 text-xs text-stone-500">Funciona cuando el portal está publicado en el dominio <span className="font-mono">{dominio}</span> o en uno de sus subdominios, y con un usuario que administre el SGDEA.</p>
             </>
           ) : (

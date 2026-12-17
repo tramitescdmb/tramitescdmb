@@ -122,9 +122,17 @@ export function dominioEntidad(hostSgdea: string): string | null {
 }
 
 /** Marcador que se arrastra a la barra de favoritos: carga el programa del conector desde el SGDEA. */
-export function marcadorConector(urlSgdea: string): string {
-  const src = `${urlSgdea}${RUTA_CONECTOR}`;
-  return `javascript:(()=>{const s=document.createElement('script');s.src=${JSON.stringify(src)}+'?v='+Date.now();document.body.appendChild(s);})();`;
+export function marcadorConector(urlSgdea: string, dias?: number): string {
+  const src = `${urlSgdea}${RUTA_CONECTOR}${dias === undefined ? "" : `?dias=${dias}`}`;
+  return `javascript:(()=>{const s=document.createElement('script');s.src=${JSON.stringify(src)}+(${JSON.stringify(src)}.includes('?')?'&':'?')+'v='+Date.now();document.body.appendChild(s);})();`;
+}
+
+/** Días hacia atrás que lee el conector: 0 = todas las solicitudes del portal; por defecto 60. */
+export function diasConector(valor: string | null | undefined): number {
+  if (valor === null || valor === undefined || valor.trim() === "") return 60;
+  const n = Number(valor);
+  if (!Number.isInteger(n) || n < 0) return 60;
+  return Math.min(n, 3650);
 }
 
 /**
@@ -157,15 +165,15 @@ try{
   const base=usado?new URL(usado).origin:"https://pqrs-api.micolombiadigital.gov.co";
   const portal=async(ruta)=>{const r=await fetch(base+ruta,{headers:{Authorization:"Bearer "+clave}});if(r.status===401)throw new Error("La sesión del portal venció. Ingrese de nuevo y vuelva a pulsar el botón.");if(!r.ok)throw new Error("El portal respondió "+r.status+" al consultar las solicitudes.");return r.json();};
   const sgdea=async(cuerpo)=>{const r=await fetch(C.sgdea,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(cuerpo)});const j=await r.json().catch(()=>({}));if(r.status===401)throw new Error("Inicie sesión en el SGDEA en este mismo navegador y vuelva a pulsar el botón.");if(!r.ok)throw new Error(j.error||("El SGDEA respondió "+r.status+"."));return j;};
-  const desde=new Date(Date.now()-C.dias*864e5);
-  const estado=linea("Consultando las solicitudes de los últimos "+C.dias+" días…","#57534e");
+  const desde=C.dias>0?new Date(Date.now()-C.dias*864e5):null;
+  const estado=linea(desde?"Consultando las solicitudes de los últimos "+C.dias+" días…":"Consultando todas las solicitudes del portal…","#57534e");
   const lista=[];
   const fechaDe=x=>{const t=Date.parse(String(x.date||"").replace(" ","T"));return isNaN(t)?null:t;};
   for(let page=0;page<40;page++){
     const q=new URLSearchParams({complaintFormTypeID:"",status:"",page:String(page),pageSize:"50"});
     const r=await portal("/api/v1/complaintforms/?"+q.toString());
     const res=Array.isArray(r.results)?r.results:Array.isArray(r.data)?r.data:[];
-    const recientes=res.filter(x=>{const t=fechaDe(x);return t===null||t>=desde.getTime();});
+    const recientes=res.filter(x=>{const t=fechaDe(x);return !desde||t===null||t>=desde.getTime();});
     lista.push(...recientes);
     estado.textContent="Leídas "+lista.length+" solicitudes del portal…";
     if(!(r.meta&&r.meta.hasNextPage)||res.length===0||recientes.length<res.length)break;

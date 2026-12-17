@@ -3,7 +3,7 @@ import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAdministrar
 import { datosPeticion, registrarAuditoriaDoc } from "@/lib/auditoria-doc";
 import { registrarEjecucion } from "@/lib/procesos-programados";
 import { cerrarSegunPortal, importarFilas, PROCESO_PQRSD_PORTAL, radicadosPorNumeroPortal, type FilaPortal } from "@/lib/pqrsd-portal";
-import { dominioEntidad, filaDesdePortal, MAX_SOLICITUDES_POR_ENVIO, origenConectorPermitido, programaConector } from "@/lib/pqrsd-portal-conector";
+import { diasConector, dominioEntidad, filaDesdePortal, MAX_SOLICITUDES_POR_ENVIO, origenConectorPermitido, programaConector } from "@/lib/pqrsd-portal-conector";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -27,7 +27,7 @@ function cors(req: NextRequest, res: NextResponse): NextResponse {
 
 /** Programa del conector (lo carga el marcador desde la página del portal). No contiene datos ni claves. */
 export async function GET(req: NextRequest) {
-  const js = programaConector(`https://${hostDe(req)}`);
+  const js = programaConector(`https://${hostDe(req)}`, diasConector(req.nextUrl.searchParams.get("dias")));
   return new NextResponse(js, {
     headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
   });
