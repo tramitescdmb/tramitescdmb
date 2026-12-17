@@ -558,17 +558,20 @@ export const GUIAS: Guia[] = [
       "registrar una solicitud de permiso",
       "nuevo trámite ambiental",
       "radicar licencia ambiental",
+      "no me deja radicar faltan documentos",
+      "faltan documentos obligatorios para radicar",
     ],
     claves: ["radicar", "expediente", "crear", "tramite", "catalogo", "solicitante", "predio", "permiso", "licencia", "concesion"],
     respuesta:
-      "Los trámites se radican desde el Catálogo de trámites. Cada trámite sigue su procedimiento (M-DA-PRxx) con sus pasos, requisitos y tiempos. Para ver el botón de radicar necesita alcance «Editar» sobre ese trámite.",
+      "Los trámites se radican desde el Catálogo de trámites. Cada trámite sigue su procedimiento (M-DA-PRxx) con sus pasos, requisitos y tiempos. Para ver el botón necesita el trámite habilitado con alcance «Editar» en su ficha; radicar no exige cargo.",
     pasos: [
       "Abra Trámites ambientales 2.0 → «Catálogo de trámites» y elija el trámite.",
-      "Pulse radicar.",
+      "Pulse «+ Iniciar nuevo expediente» y, si el trámite tiene varios flujos (por ejemplo, aguas superficiales o subterráneas), elija el que corresponde.",
       "Busque al solicitante por cédula o NIT (si no existe, regístrelo ahí mismo), y llene el predio y su ubicación.",
-      "Cargue los documentos que pide el procedimiento y confirme.",
-      "El expediente recibe su número (por ejemplo, CA-0001-2026) y queda en el primer paso.",
+      "Adjunte los documentos. Solo los marcados como obligatorios impiden radicar; los demás se adjuntan si el solicitante los entregó.",
+      "Pulse «Radicar expediente». El expediente recibe su número (por ejemplo, CA-0001-2026) y queda en el primer paso.",
     ],
+    nota: "Si el trámite viene de VITAL o de una comunicación del SGDEA, no se exige ningún documento al radicar: los anexos se copian al expediente.",
     enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
     relacionadas: ["tramite-buscar-expediente", "vital-convertir", "tramite-asignar"],
   },
@@ -611,7 +614,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["asignar", "reasignar", "personal asignado", "responsable", "profesional"],
     respuesta:
-      "El administrador, el Subdirector(a) SEYCA y el Coordinador(a) de Evaluación pueden asignar expedientes. La persona asignada recibe el aviso y puede consultar el expediente completo.",
+      "Asignan expedientes el administrador, el Subdirector(a) SEYCA, el Coordinador(a) de Evaluación para la Sostenibilidad y quien tenga el permiso del Planeador en su perfil. Se pueden asignar varias personas, también del mismo cargo. Cada una recibe el aviso y puede consultar el expediente completo.",
     pasos: [
       "Abra el expediente y busque el recuadro «Personal asignado» (o use el enlace en la columna «Asignado a» del listado).",
       "Pulse «Asignar» o «Reasignar».",
@@ -635,15 +638,17 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["avanzar", "paso", "etapa", "siguiente", "devolver", "estado", "aprobar", "negar", "decision"],
     respuesta:
-      "Solo puede avanzar un paso quien tiene el cargo que el procedimiento señala como responsable (si el paso no nombra un cargo, cualquiera con alcance «Editar»). Aprobado y Negado solo se registran en el paso de decisión.",
+      "Avanza un paso quien tiene el trámite en «Editar» y uno de los cargos que el procedimiento señala como responsables de ese paso (si el paso no nombra un cargo, cualquiera con «Editar»). El administrador puede avanzar cualquier paso. Aprobado, Negado o Archivado solo se registran en el paso de decisión.",
     pasos: [
       "Abra el expediente y vaya a la pestaña «Paso actual».",
-      "Revise que estén los documentos obligatorios del paso.",
-      "Pulse avanzar. Si no ve el botón, su cargo no es el responsable de ese paso.",
-      "Para devolver a un paso anterior, el administrador usa «Devolver a un paso anterior» e indica el motivo.",
+      "Cargue los documentos del paso. El sistema no los exige para avanzar: quien completa el paso responde por que estén.",
+      "Pulse «Marcar paso … como completado» o, en el paso de decisión, la opción que corresponda. En el último paso el botón dice «Completar el paso … y finalizar el trámite».",
+      "Si en lugar del botón aparece «Este paso solo puede avanzarlo…», ese mensaje indica los cargos que pueden hacerlo; pídale a una de esas personas que lo complete, o al administrador que le agregue el cargo en su ficha.",
+      "En los pasos de realizar visita, el botón queda bloqueado hasta que se registre la hoja de visita.",
     ],
+    nota: "Devolver el expediente a un paso anterior y cambiar el estado a mano (información adicional requerida, suspendido, desistido) solo lo hace el administrador, desde el expediente, indicando el motivo.",
     enlaces: [{ texto: "Expedientes", href: "/expedientes" }],
-    relacionadas: ["tramite-finalizar"],
+    relacionadas: ["tramite-requisitos-persona", "tramite-falta-visita", "tramite-finalizar"],
   },
   {
     id: "tramite-documentos",
@@ -665,7 +670,7 @@ export const GUIAS: Guia[] = [
       "Elija el archivo (máximo 2 MB por archivo; el concepto técnico y los planos admiten hasta 10 MB).",
       "Para dejar una observación sin documento, use «Agregar nota»: queda en la Historia como «Nota interna».",
     ],
-    nota: "Eliminar un documento requiere la resolución de la Subdirección y queda registrado.",
+    nota: "Mientras el paso esté abierto, el documento lo elimina quien lo subió o el administrador. Si el paso ya se cerró, solo el administrador, con el oficio de solicitud del Subdirector. Un documento firmado no se elimina. Todo queda registrado.",
     enlaces: [{ texto: "Expedientes", href: "/expedientes" }],
   },
   {
@@ -703,13 +708,14 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["visita", "programar", "planeador", "calendario", "agenda", "reprogramar", "cancelar"],
     respuesta:
-      "Las visitas se programan en el Planeador. Solo se puede programar cuando el expediente está en un paso que contempla visita, y el profesional debe estar en el personal asignado. El SIC le avisa si el profesional ya tiene otra visita a esa hora.",
+      "Programan visitas el administrador, el Subdirector(a) SEYCA, el Coordinador(a) de Evaluación para la Sostenibilidad y quien tenga el permiso del Planeador. Solo se programa cuando el expediente está en un paso que contempla visita (en Concesión de aguas, el paso 4 o el 6; en Ocupación de cauces, el 4 o el 5). El profesional debe estar antes en el personal asignado y la fecha no puede ser pasada. El SIC avisa si el profesional ya tiene otra visita a esa hora.",
     pasos: [
-      "Abra Trámites ambientales 2.0 → Planeador → «Calendario».",
-      "Elija el expediente pendiente de visita y el profesional.",
-      "Indique fecha y hora, y guarde. El equipo recibe el aviso.",
+      "Abra el expediente → pestaña «Planeador», o Trámites ambientales 2.0 → Planeador.",
+      "Si el profesional no aparece, asígnelo primero al expediente con «Asignar».",
+      "Elija el profesional, la fecha y la hora, y guarde. El profesional recibe el aviso.",
       "Para reprogramar o cancelar, abra la visita desde el calendario.",
     ],
+    nota: "Cuando un expediente llega a un paso de visita sin visita programada, quienes la programan reciben el aviso «Visita por programar» en la campana, en el Buzón de visitas y por correo.",
     enlaces: [
       { texto: "Planeador", href: "/planeador" },
       { texto: "Buzón de visitas", href: "/planeador/buzon" },
@@ -730,7 +736,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["hoja", "visita", "gps", "coordenadas", "fotos", "sin conexion", "celular", "editar equipo", "equipo", "internet"],
     respuesta:
-      "La hoja de visita se habilita el día programado. Ahí captura el punto con el GPS del celular, el horario real y el formato técnico del trámite; la vereda, la subzona y las determinantes se llenan solas con las coordenadas.",
+      "La hoja de visita se habilita el día programado. Ahí captura el punto con el GPS del celular, el horario real y el formato técnico del trámite; la vereda, la subzona y las determinantes se llenan solas con las coordenadas. La hoja queda anotada en el paso de realizar visita del procedimiento, y ese paso no se puede completar sin ella.",
     pasos: [
       "Abra la visita desde el Planeador o desde el expediente.",
       "En «Editar equipo» defina quién elabora, revisa, da visto bueno y aprueba.",
@@ -739,7 +745,7 @@ export const GUIAS: Guia[] = [
       "Guarde. Si no tiene señal, el borrador y las fotos quedan en el celular y se envían al recuperar conexión: no cierre sesión ni borre datos del navegador mientras tanto.",
     ],
     enlaces: [{ texto: "Planeador", href: "/planeador" }],
-    relacionadas: ["concepto-tecnico", "visita-programar"],
+    relacionadas: ["concepto-tecnico", "visita-programar", "tramite-falta-visita"],
   },
   {
     id: "concepto-tecnico",
@@ -754,7 +760,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["concepto", "tecnico", "firma", "equipo", "revision", "visto bueno", "aprueba"],
     respuesta:
-      "El concepto técnico lo firman las personas del equipo de la visita según su rol (elabora, revisa, visto bueno, aprueba), máximo cuatro firmas sin contar los vistos buenos. En la página del concepto, «Estado de las firmas» le muestra quién falta y a quién le toca.",
+      "Quien elabora asigna el número EV y envía el concepto a revisión. El Coordinador(a) de Evaluación, el Subdirector(a) SEYCA o el administrador lo devuelve con observaciones o lo aprueba y lo envía a firma. Lo firman las personas del equipo de la visita según su rol (elabora, revisa, visto bueno, aprueba), máximo cuatro firmas sin contar los vistos buenos. En la página del concepto, «Estado de las firmas» le muestra quién falta y a quién le toca.",
     pasos: [
       "Abra Planeador → «Conceptos en revisión» o el concepto desde el expediente.",
       "Revise el documento y firme cuando sea su turno.",
@@ -799,6 +805,8 @@ export const GUIAS: Guia[] = [
     preguntas: [
       "cómo finalizo un trámite",
       "cerrar un expediente",
+      "cómo cierro el expediente del trámite",
+      "cerrar y archivar el expediente digital",
       "archivar el expediente",
       "expediente electrónico",
       "disposición final",
@@ -807,8 +815,8 @@ export const GUIAS: Guia[] = [
     respuesta:
       "Un trámite se finaliza desde su último paso (queda «Finalizado» con estado final y fecha de cierre). Después se cierra como expediente digital de solo lectura, clasificado según la TRD, y pasa al menú «Expediente electrónico».",
     pasos: [
-      "En el expediente, complete el paso final y pulse finalizar.",
-      "El cierre como expediente digital lo hace Administración.",
+      "En el último paso pulse «Completar el paso … y finalizar el trámite». Si en la decisión se archivó, se finaliza en el paso de notificar.",
+      "En la pestaña «Administración» del expediente, quien tiene el trámite en «Editar» pulsa «Cerrar y archivar el expediente digital». Exige trámite finalizado, clasificación TRD y firmas completas; un concepto técnico que no se usará se quita con «Descartar borrador».",
       "Consulte los expedientes cerrados en «Expediente electrónico» y los que cumplieron su retención en «Disposición final (TRD)».",
     ],
     enlaces: [
@@ -909,6 +917,161 @@ export const GUIAS: Guia[] = [
       "Abra una solicitud para ver sus datos y su última etapa.",
     ],
     enlaces: [{ texto: "En estudio por migrar", href: "/tramites-ambientales/en-estudio" }],
+  },
+  {
+    id: "tramite-requisitos-persona",
+    modulo: "TRAMITES",
+    titulo: "Qué necesita una persona para trabajar en un trámite",
+    preguntas: [
+      "qué necesito para trabajar en trámites",
+      "configurar un usuario para trámites",
+      "qué cargo necesito para avanzar",
+      "por qué no me aparece el botón de completar paso",
+      "qué permisos necesita el profesional",
+      "no puedo radicar ni subir documentos",
+      "tengo solo lectura en el trámite",
+    ],
+    claves: ["cargo", "perfil", "permisos", "editar", "solo lectura", "ficha", "configurar", "usuario", "rol", "habilitar"],
+    respuesta:
+      "Para actuar en un trámite, la ficha de usuario debe tener cuatro cosas: el módulo Trámites ambientales 2.0, el perfil «Trámites — gestión», el trámite habilitado con alcance «Editar» y el cargo de Trámites que corresponde a los pasos que va a atender. Con alcance «Ver» solo consulta. Para firmar además necesita «Firma electrónica» habilitada.",
+    pasos: [
+      "El administrador abre Usuarios → la ficha de la persona.",
+      "En «Módulos» habilita Trámites ambientales 2.0 y asigna el perfil «Trámites — gestión».",
+      "En la sección de trámites de Trámites ambientales 2.0 marca el trámite (por ejemplo, Concesión de aguas) con alcance «Editar».",
+      "En «Cargo(s) para Trámites Ambientales 2.0» agrega el cargo o los cargos de la persona y guarda.",
+      "La persona cierra sesión y vuelve a entrar.",
+    ],
+    nota: "El administrador del sistema puede hacer todo en cualquier paso sin cargo.",
+    enlaces: [{ texto: "Usuarios", href: "/usuarios", modulo: "ADMIN" }],
+    relacionadas: ["tramite-cargos-varias-personas", "tramite-avanzar-paso", "concesion-aguas-pasos"],
+  },
+  {
+    id: "tramite-cargos-varias-personas",
+    modulo: "TRAMITES",
+    titulo: "Varias personas con el mismo cargo",
+    preguntas: [
+      "pueden varias personas tener el mismo cargo",
+      "dos profesionales con el mismo cargo",
+      "hay varios técnicos de evaluación",
+      "a quién le llega el aviso si hay varios con el cargo",
+      "una persona puede tener varios cargos",
+    ],
+    claves: ["varias personas", "mismo cargo", "varios", "dos", "cargos", "profesionales", "tecnicos", "juridicos"],
+    respuesta:
+      "Sí. En Trámites ambientales 2.0 un cargo lo pueden tener todas las personas que se necesiten, y una persona puede tener varios cargos. Cualquiera de ellas puede completar el paso que corresponde a su cargo. Los avisos y la lista de sugeridos al asignar incluyen a todas las personas con ese cargo que tienen acceso al trámite.",
+    nota: "Para repartir el trabajo entre varias personas del mismo cargo, use «Asignar» en el expediente: cada una ve los suyos en «Asignados a mí». Los cargos de planta de una sola persona (Director General, Secretario General, Subdirector, Jefe de Oficina, Coordinador de Grupo) se manejan aparte, en Cargos y encargos.",
+    relacionadas: ["tramite-asignar", "tramite-requisitos-persona"],
+  },
+  {
+    id: "tramite-plazos",
+    modulo: "TRAMITES",
+    titulo: "Plazos de los pasos",
+    preguntas: [
+      "el plazo de 10 días bloquea el paso",
+      "qué pasa si se vence el plazo del paso",
+      "tengo que esperar los días del paso",
+      "puedo avanzar antes de los diez días",
+      "tiempo estimado del paso",
+    ],
+    claves: ["plazo", "dias", "tiempo estimado", "vence", "esperar", "bloquea", "termino", "habiles"],
+    respuesta:
+      "Los plazos de cada paso (por ejemplo, «Diez (10) días») son informativos: se muestran como «Tiempo estimado» en el expediente y en el catálogo. El sistema no hace esperar ese tiempo ni bloquea el paso cuando se vence. Si el trabajo se termina antes, el paso se puede completar de una vez.",
+    nota: "Las únicas fechas que el sistema controla son: la visita no se programa en una fecha pasada, la hoja de visita no se registra antes del día programado y el plazo que se le da al ciudadano para corregir una solicitud en línea.",
+    relacionadas: ["flujos-tramites", "tramite-avanzar-paso"],
+  },
+  {
+    id: "tramite-falta-visita",
+    modulo: "TRAMITES",
+    titulo: "No deja completar el paso: falta la visita",
+    preguntas: [
+      "no me deja completar el paso falta la visita",
+      "falta registrar la visita técnica",
+      "el botón completar paso está gris",
+      "registre primero la hoja de visita",
+      "la visita se hizo por fuera del sistema",
+    ],
+    claves: ["falta", "visita", "registrar", "hoja", "bloqueado", "gris", "completar", "aviso amarillo"],
+    respuesta:
+      "En los pasos de realizar visita técnica, el botón «Completar paso» queda bloqueado mientras no haya una hoja de visita registrada para ese paso, y el expediente muestra el aviso «Falta registrar la visita técnica».",
+    pasos: [
+      "Si la visita no está programada, pídale al Coordinador(a) de Evaluación o al Subdirector(a) SEYCA que la programe.",
+      "El día de la visita, el profesional registra la hoja desde el Planeador o desde el expediente.",
+      "Con la hoja registrada, el paso se puede completar.",
+    ],
+    nota: "Si la visita se hizo por fuera del sistema, el administrador puede completar el paso sin hoja; el sistema le muestra una advertencia.",
+    enlaces: [{ texto: "Planeador", href: "/planeador" }],
+    relacionadas: ["visita-programar", "visita-hoja"],
+  },
+  {
+    id: "tramite-estado-manual",
+    modulo: "TRAMITES",
+    titulo: "Información adicional requerida, suspensión o desistimiento",
+    preguntas: [
+      "cómo marco información adicional requerida",
+      "suspender un trámite",
+      "el solicitante desistió",
+      "cambiar el estado del expediente a mano",
+      "pedir información adicional al usuario",
+    ],
+    claves: ["informacion adicional", "requerida", "suspender", "suspendido", "desistimiento", "desistido", "estado manual"],
+    respuesta:
+      "Estos estados los cambia solo el administrador, en la pestaña «Administración» del expediente → «Cambiar estado manualmente», con el motivo; el cambio queda en la Historia. El oficio que pide la información al usuario se carga como documento del paso 2.",
+    nota: "Si la solicitud llegó en línea, use «Devolver para corrección»: el ciudadano recibe la lista y responde desde «Mis solicitudes».",
+    relacionadas: ["tramite-devolver-correccion", "estados-expediente"],
+  },
+  {
+    id: "concesion-aguas-pasos",
+    modulo: "TRAMITES",
+    titulo: "Concesión de aguas (M-DA-PR21): documentos y cargos",
+    preguntas: [
+      "qué documentos son obligatorios para radicar concesión de aguas",
+      "pasos de la concesión de aguas",
+      "quién hace cada paso de la concesión de aguas",
+      "qué cargos intervienen en concesión de aguas",
+      "requisitos de la concesión de aguas superficial o subterránea",
+    ],
+    claves: ["concesion", "aguas", "pr21", "superficial", "subterranea", "pozo", "pueaa", "obligatorios", "cargos"],
+    respuesta:
+      "Para radicar son obligatorios: el Formulario Único Nacional de Concesión de Aguas, la cédula (persona natural) o el certificado de existencia y representación legal o la personería jurídica (persona jurídica), y el PUEAA. Los demás requisitos (libertad y tradición, tenencia, poseedor, censo de usuarios, autorización sanitaria, documentos del pozo, etc.) se adjuntan según el caso.",
+    pasos: [
+      "Paso 1, recibir y radicar: Ventanilla de Trámites Ambientales, Correspondencia o Profesional o Técnico de Evaluación.",
+      "Paso 2, información adicional: Coordinador(a) de Evaluación o Jurídico. Aquí se asigna el personal.",
+      "Paso 3, auto de inicio: Jurídico o Secretario(a) General.",
+      "Pasos 4 y 5, notificar, aviso y publicación: Notificaciones o Profesional o Técnico de Evaluación. En el paso 4 se programa la visita.",
+      "Paso 6, visita y concepto técnico: Profesional o Técnico de Evaluación. Exige la hoja de visita.",
+      "Paso 7, visto bueno del concepto: Coordinador(a) de Evaluación o Profesional o Técnico.",
+      "Paso 8, resolución (aprueba, niega o archiva): Jurídico, Coordinador(a), Subdirector(a) SEYCA, Asesor(a) o Director(a) General.",
+      "Paso 9, notificar: Notificaciones. Paso 10, Registro Único de Usuarios y finalizar: Profesional o Técnico de Evaluación.",
+    ],
+    enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
+    relacionadas: ["tramite-requisitos-persona", "tramite-plazos", "visita-programar"],
+  },
+  {
+    id: "ocupacion-cauces-pasos",
+    modulo: "TRAMITES",
+    titulo: "Ocupación de cauces (M-DA-PR39): documentos y cargos",
+    preguntas: [
+      "documentos obligatorios ocupación de cauces",
+      "pasos de la ocupación de cauces",
+      "quién hace cada paso de ocupación de cauce",
+      "qué cargos intervienen en ocupación de cauces",
+      "requisitos para permiso de ocupación de cauce",
+    ],
+    claves: ["ocupacion", "cauce", "cauces", "playas", "lechos", "pr39", "planos", "obligatorios", "cargos", "seguimiento"],
+    respuesta:
+      "Para radicar son obligatorios: el Formulario Único Nacional de Ocupación de Cauces, la cédula (persona natural), el plano de localización de la fuente hídrica, el documento con la descripción del proyecto y sus memorias, y los planos de las obras. Los demás (cámara de comercio, personería, poder, libertad y tradición, tenencia, poseedor) se adjuntan según el caso.",
+    pasos: [
+      "Paso 1, recibir y radicar: Ventanilla de Trámites Ambientales, Correspondencia o Profesional o Técnico de Evaluación.",
+      "Paso 2, información adicional: Coordinador(a) de Evaluación, Jurídico o Profesional o Técnico. Aquí se asigna el personal.",
+      "Paso 3, auto de inicio: Jurídico, Secretario(a) General, Notificaciones o Profesional o Técnico.",
+      "Paso 4, notificar y programar la visita: Notificaciones o Profesional o Técnico de Evaluación.",
+      "Paso 5, visita, concepto y visto bueno: Profesional o Técnico de Evaluación o Coordinador(a). Exige la hoja de visita.",
+      "Paso 6, resolución (aprueba, niega o archiva): Jurídico, Coordinador(a), Subdirector(a) SEYCA, Secretario(a) General, Asesor(a), Director(a) General o Profesional o Técnico.",
+      "Paso 7, notificar: Notificaciones, Secretario(a) General o Director(a) General.",
+      "Paso 8, seguimiento y finalizar: Coordinador(a) de Seguimiento para la Sostenibilidad o Notificaciones.",
+    ],
+    enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
+    relacionadas: ["tramite-requisitos-persona", "tramite-plazos", "visita-programar"],
   },
   {
     id: "visor-capas-sinca",
@@ -2527,6 +2690,7 @@ export const GUIAS: Guia[] = [
     respuesta:
       "En el Catálogo de trámites, cada trámite muestra su procedimiento (M-DA-PRxx): pasos, responsables, requisitos documentales, tiempos y el flujograma.",
     enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
+    relacionadas: ["tramite-plazos", "concesion-aguas-pasos", "ocupacion-cauces-pasos"],
   },
   {
     id: "gecon-contratista-mis-contratos",

@@ -204,6 +204,11 @@ export default async function TramitesAyudaPage() {
           registran desde el paso de decisión del procedimiento.
         </p>
         <p>
+          Un cargo lo pueden tener varias personas, y cualquiera de ellas puede completar el paso. El sistema no exige los documentos del paso para
+          avanzar; sí exige la hoja de visita en los pasos de realizar visita técnica (el administrador puede completarlo sin ella, con advertencia).
+          Los plazos de cada paso son informativos: se muestran como tiempo estimado y no bloquean ni hacen esperar.
+        </p>
+        <p>
           El cambio manual de estado está reservado al administrador del sistema y queda en la historia del expediente. El administrador
           también puede <strong>devolver el expediente a un paso anterior</strong> (pestaña «Paso actual» → «Devolver a un paso anterior»),
           indicando el motivo; no aplica si el expediente ya tiene un estado final.
@@ -213,7 +218,7 @@ export default async function TramitesAyudaPage() {
       <Seccion n={7} id="documentos" icono={FileCheck2} titulo="Documentos y validación">
         <p>
           Los documentos se cargan en el paso que corresponda. Los que requieren firma pasan al circuito de firma electrónica; los demás se
-          validan (aprobado o rechazado con observación). Eliminar un documento requiere la resolución de la Subdirección y queda registrado.
+          validan (aprobado o rechazado con observación). Mientras el paso esté abierto, un documento lo elimina quien lo subió o el administrador; si el paso ya se cerró, solo el administrador, con el oficio de solicitud del Subdirector. Un documento firmado no se elimina. Todo queda registrado.
         </p>
       </Seccion>
     </>

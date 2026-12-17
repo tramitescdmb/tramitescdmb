@@ -74,6 +74,15 @@ describe("responde en lenguaje natural", () => {
     ["dónde veo los trámites que están en estudio", "tramites-en-estudio"],
     ["qué son las categorías de búsqueda", "nv-categorias-busqueda"],
     ["cómo publico una noticia", "nv-noticias"],
+    ["qué documentos son obligatorios para radicar concesión de aguas", "concesion-aguas-pasos"],
+    ["documentos obligatorios ocupación de cauces", "ocupacion-cauces-pasos"],
+    ["no me deja radicar faltan documentos", "tramite-radicar"],
+    ["qué cargo necesito para avanzar", "tramite-requisitos-persona"],
+    ["pueden varias personas tener el mismo cargo", "tramite-cargos-varias-personas"],
+    ["el plazo de 10 días bloquea el paso", "tramite-plazos"],
+    ["no me deja completar el paso falta la visita", "tramite-falta-visita"],
+    ["cómo marco información adicional requerida", "tramite-estado-manual"],
+    ["cómo cierro el expediente", "tramite-finalizar"],
   ];
   // Cada pregunta se hace desde el módulo de la guía esperada (las generales, desde el inicio).
   it.each(casos)("«%s» → %s", (pregunta, esperada) => {
