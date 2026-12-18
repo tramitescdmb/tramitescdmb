@@ -26,7 +26,7 @@ export const ARCHIVOS_OFERENTE: readonly ArchivoOferente[] = [
   { codigo: "05", archivo: "05_ANTECEDENTES_DISCIPLINARIOS", ranura: "antecedentes_disciplinarios", descripcion: "Antecedentes disciplinarios (Procuraduría)" },
   { codigo: "06", archivo: "06_ANTECEDENTES_JUDICIALES", ranura: "antecedentes_judiciales", descripcion: "Antecedentes judiciales (Policía Nacional)" },
   { codigo: "07", archivo: "07_RNMC", ranura: "rnmc", descripcion: "Registro Nacional de Medidas Correctivas (Policía Nacional)" },
-  { codigo: "08", archivo: "08_ANTECEDENTES_TARJETA_PROFESIONAL", ranura: "antecedentes_profesion", descripcion: "Antecedentes de la tarjeta o matrícula profesional, si la tiene" },
+  { codigo: "08", archivo: "08_ANTECEDENTES_TARJETA_PROFESIONAL", ranura: "antecedentes_profesion", descripcion: "Antecedentes disciplinarios de la profesión (Rama Judicial, COPNIA u otro consejo profesional)" },
   { codigo: "09", archivo: "09_TARJETA_PROFESIONAL", ranura: "tarjeta", descripcion: "Tarjeta o matrícula profesional, si la profesión la exige" },
   { codigo: "10", archivo: "10_DOCUMENTO_IDENTIDAD", ranura: "identidad", descripcion: "Documento de identidad" },
   { codigo: "11", archivo: "11_RUT", ranura: "rut", descripcion: "RUT actualizado" },
@@ -37,6 +37,8 @@ export const ARCHIVOS_OFERENTE: readonly ArchivoOferente[] = [
   { codigo: "17", archivo: "17_REDAM", ranura: "redam", descripcion: "Consulta del REDAM (Registro de Deudores Alimentarios Morosos)" },
   { codigo: "18", archivo: "18_CERTIFICACION_BANCARIA", ranura: "bancaria", descripcion: "Certificación bancaria" },
   { codigo: "19", archivo: "19_INFORME_FINAL_ULTIMO_CONTRATO", ranura: "informe", descripcion: "Informe final del último contrato con la CDMB, si lo tuvo" },
+  // El 16 es el usuario de SECOP II (va en el correo, no es un archivo): la consulta nueva toma el 20 (18-dic-2026).
+  { codigo: "20", archivo: "20_INHABILIDADES_DELITOS_SEXUALES", ranura: "delitos_sexuales", descripcion: "Consulta de inhabilidades por delitos sexuales contra menores de 18 años (Policía Nacional)" },
 ];
 
 const POR_CODIGO = new Map(ARCHIVOS_OFERENTE.map((a) => [a.codigo, a]));

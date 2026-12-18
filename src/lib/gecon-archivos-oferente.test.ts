@@ -21,7 +21,7 @@ describe("GECON · nombres fijos de los archivos del oferente", () => {
 
   it("sigue la numeración de la lista DOCUMENTOS CPS (el 16 es el usuario de SECOP II, no un archivo)", () => {
     expect(ARCHIVOS_OFERENTE.map((a) => a.codigo)).toEqual([
-      "01", "02", "03", "03A", "03B", "03C", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "17", "18", "19",
+      "01", "02", "03", "03A", "03B", "03C", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "17", "18", "19", "20",
     ]);
     expect(archivoDeRanura("educacion_formal")).toBe("03A_EDUCACION_FORMAL.pdf");
     expect(archivoDeRanura("rt")).toBeNull();
@@ -34,7 +34,9 @@ describe("GECON · nombres fijos de los archivos del oferente", () => {
       expect(r.delOferente).toBe(true);
       expect(nombres.has(requisitoCatalogoDe(r).nombre!)).toBe(true);
     }
-    expect(RANURAS_SOLICITUD.find((x) => x.clave === "antecedentes_profesion")!.obligatoria).toBe("si-aplica");
+    expect(RANURAS_SOLICITUD.find((x) => x.clave === "antecedentes_profesion")!.obligatoria).toBe("siempre");
+    expect(RANURAS_SOLICITUD.find((x) => x.clave === "delitos_sexuales")!.obligatoria).toBe("siempre");
+    expect(archivoOferentePorNombre("20_INHABILIDADES_DELITOS_SEXUALES.pdf")?.ranura).toBe("delitos_sexuales");
     expect(RANURAS_SOLICITUD.find((x) => x.clave === "libreta_militar")!.obligatoria).toBe("si-aplica");
     expect(RANURAS_SOLICITUD.find((x) => x.clave === "rnmc")!.obligatoria).toBe("siempre");
   });
