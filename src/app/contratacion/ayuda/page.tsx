@@ -537,8 +537,10 @@ export default async function ContratacionAyudaPage() {
           CC más su cédula, con un PDF por documento. Con «Cargar el ZIP del oferente», GECON abre el ZIP en el navegador, deja solo los PDF y
           propone la casilla de cada uno por su nombre; la Unidad Gestora los ve uno a uno y, en cada uno, confirma, cambia la casilla o lo
           descarta. Nada se carga sin su confirmación. Si el nombre no corresponde a ninguna casilla o el archivo está repetido, la elige ella; si el
-          ZIP es de otra cédula, GECON lo advierte. Los antecedentes fiscales, disciplinarios, judiciales y del RNMC, los de la tarjeta profesional
-          y la libreta militar tienen casilla propia y quedan en el requisito de verificación de la Oficina de Contratación.
+          ZIP es de otra cédula, GECON lo advierte. Los antecedentes fiscales, disciplinarios, judiciales y del RNMC, los de la profesión, la
+          consulta de inhabilidades por delitos sexuales contra menores (Ley 1918 de 2018) y la libreta militar tienen casilla propia y quedan en
+          el requisito de verificación de la Oficina de Contratación. Los antecedentes de la profesión y la consulta de inhabilidades son
+          obligatorios: los entrega el oferente y los carga la Unidad Gestora.
         </p>
         <p>
           El RT y el A-BS-FO86 los firma el jefe de la dependencia que aprueba (la propia o la indicada en «Dependencias que aprueban»). Cuando

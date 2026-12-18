@@ -174,13 +174,24 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     delOferente: true,
     requisitoCatalogo: { nombre: "Verificación en el Registro Nacional de Medidas Correctivas (RNMC)" },
   },
+  // Obligatoria: la entrega el oferente y la carga la Unidad Gestora (decisión del usuario, 18-dic-2026).
+  {
+    clave: "delitos_sexuales",
+    nombre: "Consulta de inhabilidades por delitos sexuales cometidos contra menores de 18 años",
+    responsable: "UNIDAD_GESTORA",
+    obligatoria: "siempre",
+    delOferente: true,
+    ayuda: "Ley 1918 de 2018: consulta en la página de la Policía Nacional con el número de cédula del oferente (A-BS-FO80, n.º 22).",
+    requisitoCatalogo: { nombre: "Consulta de inhabilidades por delitos sexuales cometidos contra menores de 18 años" },
+  },
+  // Obligatoria desde el 18-dic-2026 (decisión del usuario).
   {
     clave: "antecedentes_profesion",
     nombre: "Antecedentes disciplinarios de la tarjeta o matrícula profesional",
     responsable: "UNIDAD_GESTORA",
-    obligatoria: "si-aplica",
+    obligatoria: "siempre",
     delOferente: true,
-    ayuda: "Si la profesión tiene tarjeta o matrícula (Rama Judicial, COPNIA u otro consejo profesional).",
+    ayuda: "Del consejo profesional que corresponda a la profesión del oferente: Rama Judicial, COPNIA u otro (A-BS-FO80, n.º 23).",
     requisitoCatalogo: { nombre: "Antecedentes disciplinarios de la profesión (Rama Judicial, COPNIA u otro consejo profesional)" },
   },
   { clave: "tarjeta", nombre: "Tarjeta profesional", responsable: "UNIDAD_GESTORA", obligatoria: "si-aplica", delOferente: true, ayuda: "Si la profesión la exige." },
