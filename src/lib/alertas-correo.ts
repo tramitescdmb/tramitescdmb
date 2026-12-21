@@ -41,6 +41,7 @@ import { prepararEnvio } from "@/lib/correo-microsoft";
 import { componerMensaje } from "@/lib/plantillas-correo-base";
 import { cargarPlantillas } from "@/lib/plantillas-correo";
 import { AVISOS_FUERA_DE_JORNADA } from "@/lib/jornada-avisos";
+import { sinSimultaneos } from "@/lib/bloqueo-proceso";
 
 export type Alerta = { evento: EventoAviso; modulo: ModuloAviso; clave: string; grupo: string; texto: string; ruta: string; urgente: boolean };
 
@@ -569,7 +570,35 @@ const FUENTES_POR_AMBITO: Record<AmbitoAlertas, readonly EventoAviso[]> = {
 
 export const esDelAmbito = (ambito: AmbitoAlertas, modulo: string) => (ambito === "GECON") === (modulo === "GECON");
 
+/** Un lote por dirección: si dos usuarios comparten correo, reciben un solo mensaje, sin alertas repetidas. */
+export function lotesPorCorreo(porUsuario: Map<string, Alerta[]>, correos: Map<string, string>, enviadas: Set<string>): { correo: string; nuevas: Alerta[] }[] {
+  const lotes = new Map<string, Map<string, Alerta>>();
+  for (const [usuarioId, alertas] of porUsuario) {
+    const correo = correos.get(usuarioId);
+    if (!correo) continue;
+    for (const a of alertas) {
+      if (enviadas.has(`${a.clave}|${correo}`)) continue;
+      const lote = lotes.get(correo) ?? new Map<string, Alerta>();
+      if (!lote.has(a.clave)) lote.set(a.clave, a);
+      lotes.set(correo, lote);
+    }
+  }
+  return [...lotes].map(([correo, lote]) => ({ correo, nuevas: [...lote.values()].sort((a, b) => Number(b.urgente) - Number(a.urgente)) }));
+}
+
+export const RESUMEN_EN_CURSO = "Ya se está enviando este resumen: no se repite.";
+
+/**
+ * El primer día hábil después de un descanso, el resumen diario de las 7:30 y el que quedó aplazado salen a la misma
+ * hora. Solo uno arma y envía el resumen de cada ámbito a la vez; el que llegue después ya ve lo enviado.
+ */
 export async function procesarAlertasCorreo(opciones: { simular?: boolean; ambito?: AmbitoAlertas } = {}): Promise<ResultadoAlertas> {
+  if (opciones.simular) return armarYEnviarAlertas(opciones);
+  const r = await sinSimultaneos(`alertas-correo:${opciones.ambito ?? "SIC"}`, () => armarYEnviarAlertas(opciones));
+  return r ?? { ok: true, alertas: 0, usuarios: 0, correos: 0, fallidos: 0, motivo: RESUMEN_EN_CURSO };
+}
+
+async function armarYEnviarAlertas(opciones: { simular?: boolean; ambito?: AmbitoAlertas }): Promise<ResultadoAlertas> {
   const ambito = opciones.ambito ?? "SIC";
   const inicio = Date.now();
   const activos: Set<ClaveMatriz> = opciones.simular
@@ -592,11 +621,7 @@ export async function procesarAlertasCorreo(opciones: { simular?: boolean; ambit
 
   const correos = await correosPorUsuario([...bandeja.porUsuario.keys()]);
   const enviadas = await clavesYaEnviadas([...new Set([...bandeja.porUsuario.values()].flat().map((a) => a.clave))]);
-  const lotes = [...bandeja.porUsuario].flatMap(([usuarioId, alertas]) => {
-    const correo = correos.get(usuarioId);
-    const nuevas = correo ? alertas.filter((a) => !enviadas.has(`${a.clave}|${correo}`)) : [];
-    return correo && nuevas.length ? [{ correo, nuevas: nuevas.sort((a, b) => Number(b.urgente) - Number(a.urgente)) }] : [];
-  });
+  const lotes = lotesPorCorreo(bandeja.porUsuario, correos, enviadas);
 
   const r: ResultadoAlertas = { ok: true, alertas: 0, usuarios: 0, correos: 0, fallidos: 0, omitidos: 0 };
   if (opciones.simular) {
