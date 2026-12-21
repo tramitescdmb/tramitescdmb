@@ -16,6 +16,8 @@ export function SubirDocumentoRequisitoForm({
   requisitoNombre,
   periodoMes,
   periodoEventualId,
+  sinFirma = false,
+  requiereFirmaInicial = false,
 }: {
   expedienteId: string;
   etapa: EtapaContratacion;
@@ -23,9 +25,13 @@ export function SubirDocumentoRequisitoForm({
   requisitoNombre: string;
   periodoMes?: string;
   periodoEventualId?: string;
+  /** Ya viene firmado, es externo o no lleva firma: solo se valida, sin la casilla «Requiere firma». */
+  sinFirma?: boolean;
+  /** Se firma en GECON: la casilla «Requiere firma» viene marcada. */
+  requiereFirmaInicial?: boolean;
 }) {
   const router = useRouter();
-  const [requiereFirma, setRequiereFirma] = useState(false);
+  const [requiereFirma, setRequiereFirma] = useState(requiereFirmaInicial && !sinFirma);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,12 +77,14 @@ export function SubirDocumentoRequisitoForm({
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2 text-[10px] text-stone-500">
-        <label className="flex items-center gap-1" title="El Jefe de Contratación o el Supervisor asignado podrá revisarlo y estamparle la firma electrónica">
-          <input type="checkbox" checked={requiereFirma} onChange={(e) => setRequiereFirma(e.target.checked)} />
-          Requiere firma
-        </label>
-      </div>
+      {!sinFirma && (
+        <div className="flex items-center gap-2 text-[10px] text-stone-500">
+          <label className="flex items-center gap-1" title="El Jefe de Contratación o el Supervisor asignado podrá revisarlo y estamparle la firma electrónica">
+            <input type="checkbox" checked={requiereFirma} onChange={(e) => setRequiereFirma(e.target.checked)} />
+            Requiere firma
+          </label>
+        </div>
+      )}
       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-cdmb-200 bg-cdmb-50 px-2.5 py-1 text-xs font-medium text-cdmb-700 hover:bg-cdmb-100">
         <UploadCloud className="h-3.5 w-3.5" aria-hidden />
         {subiendo ? "Subiendo…" : "Subir"}

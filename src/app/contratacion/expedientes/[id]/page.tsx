@@ -71,6 +71,7 @@ import { SubirDocumentosContratoForm } from "@/components/SubirDocumentosContrat
 import { SubirDocumentoRequisitoForm } from "@/components/SubirDocumentoRequisitoForm";
 import { puedeCargarSegunQuien, quienCargaEnTexto, quienCargaRequisito } from "@/lib/gecon-quien-carga";
 import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
+import { comoSeFirmaRequisito, soloSeValida, textoSoloSeValida } from "@/lib/gecon-firma-requisito";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ProveedorUsuariosFirma } from "@/components/UsuariosFirmaContexto";
@@ -370,6 +371,9 @@ export default async function DetalleExpedienteContractualPage({
   const cargaCualquiera = puedeEditarSinTrazaDocumentoContrato(permisos, expediente);
   const quienCarga = (item: ItemChecklist) => quienCargaRequisito(item, expediente, Boolean(expediente.solicitud));
   const puedeCargarItem = (item: ItemChecklist) => cargaCualquiera || puedeCargarSegunQuien(quienCarga(item), misCargadores);
+  // CD-CPS, etapa precontractual: lo que ya viene firmado (de la solicitud), es externo o no lleva firma solo se valida;
+  // no ofrece «Requiere firma» ni «Asignar firmantes» (A-BS-MA01 2.7 y A-BS-PR29).
+  const reglaFirma = (item: ItemChecklist) => comoSeFirmaRequisito(item, expediente);
   const puedeAprobarDesdeBotonera = !expediente.cerrado && puedeAprobar && !faltaContratista && Boolean(siguienteEtapa);
   const motivoEtapaOculta = expediente.cerrado
     ? null
@@ -1107,7 +1111,15 @@ export default async function DetalleExpedienteContractualPage({
                                     solicitudes={item.documento.solicitudesFirma}
                                     totalFirmas={item.documento.totalFirmas}
                                   />
-                                  {marcaFirma(item.documento, item.documento.totalFirmas, etapa)}
+                                  {soloSeValida(reglaFirma(item)) ? (
+                                    item.documento.totalFirmas === 0 && (
+                                      <span title={textoSoloSeValida(reglaFirma(item)!)} className="rounded-sm bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
+                                        Solo se valida
+                                      </span>
+                                    )
+                                  ) : (
+                                    marcaFirma(item.documento, item.documento.totalFirmas, etapa)
+                                  )}
                                 </>
                               )}
                             </p>
@@ -1183,7 +1195,9 @@ export default async function DetalleExpedienteContractualPage({
                                   />
                                 ) : null;
                               })()}
-                              {puedeGestionarEtapaCerrada && puedeAsignarFirmantes && (
+                              {puedeGestionarEtapaCerrada &&
+                                puedeAsignarFirmantes &&
+                                (!soloSeValida(reglaFirma(item)) || item.documento.solicitudesFirma.some((s) => s.estado === "PENDIENTE")) && (
                                 <AsignarFirmantesModal conCalidad contratistaPrincipal
                                   permiteQuitar endpointAsignar={`/api/contratacion/documentos/${item.documento.id}/solicitudes-firma`}
                                  
@@ -1215,6 +1229,8 @@ export default async function DetalleExpedienteContractualPage({
                               etapa={etapa}
                               requisitoId={item.id}
                               requisitoNombre={item.nombre}
+                              sinFirma={soloSeValida(reglaFirma(item))}
+                              requiereFirmaInicial={reglaFirma(item)?.modo === "SE_FIRMA"}
                             />
                           ) : puedeSubir ? (
                             <span className="flex-none text-xs text-stone-400">Lo carga {quienCargaEnTexto(quienCarga(item) ?? [])}</span>

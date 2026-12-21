@@ -553,6 +553,16 @@ export default async function ContratacionAyudaPage() {
           demás.
         </p>
         <p>
+          En esa misma etapa solo van a firma en GECON los documentos que se elaboran para el contrato (Manual A-BS-MA01, 2.7.1 y 2.7.2;
+          A-BS-PR29): la solicitud del PAA y del CDP (la proyecta el Profesional líder y la firma el Director General), el certificado del
+          PAA, el análisis del sector, los estudios previos, la invitación y el acta de idoneidad (el Jefe de la Oficina de Contratación),
+          el acta de aprobación de garantías (el servidor encargado de Contratación) y la designación del supervisor (el jefe de la
+          dependencia). Lo que ya viene firmado de la
+          solicitud (RT, A-BS-FO86 y certificación de Talento Humano), los documentos del oferente, las consultas en línea, el CDP, el RP y
+          el anexo complementario al contrato, que no lleva firma (A-BS-PR29, act. 18), solo se revisan y se aprueban: no muestran
+          «Requiere firma» ni «Asignar firmantes».
+        </p>
+        <p>
           El RT y el A-BS-FO86 los firma el jefe de la dependencia que aprueba (la propia o la indicada en «Dependencias que aprueban»). Cuando
           aprueba otra dependencia (la SAF aprueba, suscribe y remite el RT de la Dirección General, ADEI, OCI y CDI: Manual A-BS-MA01, num. 2.7.2),
           se firma en orden: Proyectó, quien lo carga; Revisó, el jefe de la oficina; y por último el jefe que aprueba. La certificación de

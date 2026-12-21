@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeSubirDocumentoContrato } from "@/lib/permisos";
 import { registrarEventoContratacion } from "@/lib/contratacion";
 import { MENSAJE_EXPEDIENTE_CERRADO } from "@/lib/archivo-central";
+import { problemaFirmaDocumento } from "@/lib/gecon-quien-carga-servidor";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -34,6 +35,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "El documento ya tiene firmantes: no se puede quitar la marca." }, { status: 400 });
   }
   if (doc.requiereFirma === body.requiereFirma) return NextResponse.json({ ok: true });
+  if (body.requiereFirma) {
+    const noSeFirma = await problemaFirmaDocumento(id);
+    if (noSeFirma) return NextResponse.json({ error: noSeFirma }, { status: 409 });
+  }
 
   await db.documentoContrato.update({ where: { id }, data: { requiereFirma: body.requiereFirma } });
   await registrarEventoContratacion(

@@ -6,6 +6,7 @@ import { obtenerPermisosUsuario, puedeAsignarFirmantesDocumentoContrato } from "
 import { asignarFirmantes, quitarFirmantePendiente } from "@/lib/solicitudes-firma";
 import type { RolFirmante, CalidadFirma } from "@/generated/prisma/client";
 import { esCalidadFirma } from "@/lib/calidad-firma";
+import { problemaFirmaDocumento } from "@/lib/gecon-quien-carga-servidor";
 
 const ROLES_VALIDOS: RolFirmante[] = ["FIRMA", "VISTO_BUENO", "LECTURA"];
 
@@ -44,6 +45,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       calidad: f.rol === "FIRMA" && esCalidadFirma(f.calidad) ? f.calidad : null,
     });
   }
+  // CD-CPS precontractual: lo que ya viene firmado, es externo o no lleva firma solo se valida (A-BS-PR29).
+  if (firmantes.some((f) => f.rol === "FIRMA" || f.rol === "VISTO_BUENO")) {
+    const noSeFirma = await problemaFirmaDocumento(id);
+    if (noSeFirma) return NextResponse.json({ error: noSeFirma }, { status: 409 });
+  }
+
 
   if (doc.etapa === "PRECONTRACTUAL") {
     const contratistas = await db.usuario.count({
