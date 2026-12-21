@@ -12,6 +12,7 @@ import { MENSAJE_RUTA_AJENA, problemaArchivoSubido, rutaDeExpediente } from "@/l
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { pedirFirmasDelMes, problemaRolDocumentoDelMes } from "@/lib/gecon-informe-mes-servidor";
 import { esActaFinalDelMes } from "@/lib/gecon-informe-mes";
+import { problemaQuienCargaRequisito } from "@/lib/gecon-quien-carga-servidor";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -58,6 +59,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // CD-CPS: cada documento del informe del mes lo carga quien tiene ese rol en el informe.
   const problemaRol = await problemaRolDocumentoDelMes(id, requisitoCodigo, body.periodoMes ? String(body.periodoMes) : null, permisos, session.userId);
   if (problemaRol) return NextResponse.json({ error: problemaRol }, { status: 403 });
+  // CD-CPS, etapa precontractual: cada documento del A-BS-FO80 lo carga quien le corresponde (A-BS-PR29).
+  const problemaQuien = await problemaQuienCargaRequisito(id, body.requisitoId ? String(body.requisitoId) : null, etapa, permisos);
+  if (problemaQuien) return NextResponse.json({ error: problemaQuien }, { status: 403 });
 
   const nombre = String(body.nombre || "").trim();
   const storagePath = String(body.storagePath || "").trim();

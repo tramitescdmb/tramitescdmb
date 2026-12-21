@@ -734,6 +734,15 @@ function gestionaComoPersonal(permisos: PermisosUsuario, expedienteId: string): 
   return tieneRolContratacion(permisos, "FUNCIONARIO_CONTRATACION") && permisos.asignadoExpedientes.has(expedienteId);
 }
 
+/**
+ * Actúa en el expediente como Oficina de Contratación: ve todos los contratos (Servidor designado, Jefe o Administrador
+ * de contratación) o es el Profesional líder asignado. Quien solo consulta (Dirección General, Control Interno) no carga
+ * nada: eso lo decide antes «gecon.documentos».
+ */
+export function actuaComoContratacion(permisos: PermisosUsuario, expedienteId: string): boolean {
+  return veTodosLosContratos(permisos) || gestionaComoPersonal(permisos, expedienteId);
+}
+
 function gestionaComoSupervisor(permisos: PermisosUsuario, expedienteId: string): boolean {
   if (geconPorPerfil(permisos)) return permisos.supervisaExpedientes.has(expedienteId);
   return tieneRolContratacion(permisos, "SUPERVISOR_INTERVENTOR") && permisos.supervisaExpedientes.has(expedienteId);

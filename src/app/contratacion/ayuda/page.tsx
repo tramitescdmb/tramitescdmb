@@ -543,6 +543,16 @@ export default async function ContratacionAyudaPage() {
           obligatorios: los entrega el oferente y los carga la Unidad Gestora.
         </p>
         <p>
+          Ya en el expediente, cada documento precontractual del A-BS-FO80 lo carga quien le corresponde (A-BS-PR29): la Unidad Gestora, el
+          RT, el A-BS-FO86 y los documentos del oferente; Talento Humano, la certificación de personal; el Banco de Programas y Proyectos,
+          la de registro del proyecto; Presupuesto o la Oficina de Contratación, el CDP y el RP; la Oficina de Contratación, la solicitud
+          del PAA y del CDP, el certificado del PAA, el análisis del sector, los estudios previos, la invitación, las verificaciones, el
+          acta de idoneidad, el anexo complementario y las garantías; la designación del supervisor, la Unidad Gestora o el jefe de la
+          dependencia. A los demás GECON les muestra «Lo carga…» en lugar de «Subir». El Administrador o el Jefe de contratación puede
+          cargar cualquiera para corregir, y si el expediente lo creó Contratación sin solicitud, Contratación también carga lo de los
+          demás.
+        </p>
+        <p>
           El RT y el A-BS-FO86 los firma el jefe de la dependencia que aprueba (la propia o la indicada en «Dependencias que aprueban»). Cuando
           aprueba otra dependencia (la SAF aprueba, suscribe y remite el RT de la Dirección General, ADEI, OCI y CDI: Manual A-BS-MA01, num. 2.7.2),
           se firma en orden: Proyectó, quien lo carga; Revisó, el jefe de la oficina; y por último el jefe que aprueba. La certificación de
