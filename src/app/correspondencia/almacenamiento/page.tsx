@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { Panel, Sub, TituloSeccion } from "@/components/sgdea/ui";
 import { Field } from "@/components/Field";
 import { formatearFechaHora } from "@/lib/fecha";
-import { asegurarVolumenesIniciales, capacidad, formatoBytes, leerEspacio, nivelDe, NOMBRE_NIVEL, type Nivel } from "@/lib/almacenamiento-espacio";
+import { asegurarVolumenesIniciales, capacidad, esCompartido, formatoBytes, leerEspacio, LIBRE_MINIMO_COMPARTIDO, nivelDe, NOMBRE_NIVEL, type Nivel } from "@/lib/almacenamiento-espacio";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
       <TituloSeccion
         icon={HardDrive}
         contador={volumenes.length}
-        descripcion="Espacio usado y libre de cada unidad de almacenamiento que vigila la plataforma, leído en el momento. Cuando el disco es compartido con otros sistemas (por ejemplo, un NAS con varias máquinas virtuales), se asigna la capacidad que le corresponde a la plataforma y el uso se mide sobre su propia carpeta. Al superar el umbral de advertencia o el crítico, o si una unidad deja de responder, se avisa por correo al correo de alertas del sistema y a los administradores; la revisión automática corre cada 15 minutos."
+        descripcion="Espacio usado y libre de cada unidad de almacenamiento que vigila la plataforma, leído en el momento. Cuando el disco es compartido con otros sistemas (por ejemplo, un NAS con varias máquinas virtuales), se mide lo que ocupa la carpeta de la plataforma: con capacidad asignada, el uso se calcula sobre ella; sin capacidad asignada, solo se avisa cuando queda poco espacio libre para escribir. Al superar el umbral de advertencia o el crítico, o si una unidad deja de responder, se avisa por correo al correo de alertas del sistema y a los administradores; la revisión automática corre cada 15 minutos."
         accion={
           <form action="/api/sgdea/almacenamiento" method="post">
             <input type="hidden" name="accion" value="revisar" />
@@ -75,7 +75,7 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
               </div>
               {l.ok ? (
                 <>
-                  {c.base === "disco" && v.medirCarpeta ? (
+                  {esCompartido(v) ? (
                     <>
                       <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                         <div>
@@ -122,7 +122,10 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
                 <p className="mt-3 flex items-center gap-1.5 text-sm text-red-700"><CircleAlert className="h-4 w-4" aria-hidden /> {l.error}</p>
               )}
               <p className="mt-2 text-xs text-stone-500">
-                Advertencia desde {v.umbralAvisoPct} % · crítico desde {v.umbralCriticoPct} %{v.discoAparte ? " · disco aparte" : ""}
+                {esCompartido(v)
+                  ? `Advertencia con menos de ${formatoBytes(LIBRE_MINIMO_COMPARTIDO.AVISO)} libres · crítico con menos de ${formatoBytes(LIBRE_MINIMO_COMPARTIDO.CRITICO)}`
+                  : `Advertencia desde ${v.umbralAvisoPct} % · crítico desde ${v.umbralCriticoPct} %`}
+                {v.discoAparte ? " · disco aparte" : ""}
                 {v.ultimaRevisionEn ? ` · última revisión automática ${formatearFechaHora(v.ultimaRevisionEn)}` : ""}
                 {v.ultimoAvisoEn ? ` · último aviso (${NOMBRE_NIVEL[(v.ultimoAvisoNivel ?? "OK") as Nivel].toLowerCase()}) ${formatearFechaHora(v.ultimoAvisoEn)}` : ""}
               </p>
