@@ -12,7 +12,7 @@ import { MENSAJE_RUTA_AJENA, problemaArchivoSubido, rutaDeExpediente } from "@/l
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
 import { pedirFirmasDelMes, problemaRolDocumentoDelMes } from "@/lib/gecon-informe-mes-servidor";
 import { esActaFinalDelMes } from "@/lib/gecon-informe-mes";
-import { problemaQuienCargaRequisito } from "@/lib/gecon-quien-carga-servidor";
+import { problemaQuienCargaRequisito, requisitoSoloSeValida } from "@/lib/gecon-quien-carga-servidor";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -93,7 +93,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       tamanoBytes,
       hashSha256: body.hashSha256 ? String(body.hashSha256) : null,
       subidoPorId: session.userId,
-      requiereFirma: Boolean(body.requiereFirma),
+      // Lo que ya viene firmado, es externo o no lleva firma (CD-CPS precontractual) no se marca para firma.
+      requiereFirma: Boolean(body.requiereFirma) && !(await requisitoSoloSeValida(id, body.requisitoId ? String(body.requisitoId) : null)),
       periodoMes: body.periodoMes ? String(body.periodoMes) : null,
       periodoEventualId: body.periodoEventualId ? String(body.periodoEventualId) : null,
       ip,
