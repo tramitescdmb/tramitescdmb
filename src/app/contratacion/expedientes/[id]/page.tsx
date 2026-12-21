@@ -69,6 +69,8 @@ import { TituloSeccion } from "@/components/sgdea/ui";
 import { VistaPreviaDocumento } from "@/components/VistaPreviaDocumento";
 import { SubirDocumentosContratoForm } from "@/components/SubirDocumentosContratoForm";
 import { SubirDocumentoRequisitoForm } from "@/components/SubirDocumentoRequisitoForm";
+import { puedeCargarSegunQuien, quienCargaEnTexto, quienCargaRequisito } from "@/lib/gecon-quien-carga";
+import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ProveedorUsuariosFirma } from "@/components/UsuariosFirmaContexto";
@@ -220,6 +222,7 @@ export default async function DetalleExpedienteContractualPage({
       asignados: { include: { usuario: { select: { nombre: true } } } },
       periodosEventuales: { orderBy: { createdAt: "asc" } },
       secop: true,
+      solicitud: { select: { id: true } },
       documentos: {
         orderBy: { createdAt: "asc" },
         include: {
@@ -361,6 +364,12 @@ export default async function DetalleExpedienteContractualPage({
   const esUltimaEtapa = idxActual === ETAPAS_ORDEN.length - 1;
   const faltaContratista = !expediente.contratista && expediente.etapaActual === "PRECONTRACTUAL" && !expediente.cerrado;
   const puedeSubirEtapaActual = !expediente.cerrado && puedeSubirDocumentoContrato(permisos, expediente, expediente.etapaActual);
+  // CD-CPS, etapa precontractual: cada documento del A-BS-FO80 lo carga quien le corresponde (A-BS-PR29); el
+  // Administrador o el Jefe de contratación puede cargar cualquiera para corregir.
+  const misCargadores = cargadoresDe(permisos, expediente);
+  const cargaCualquiera = puedeEditarSinTrazaDocumentoContrato(permisos, expediente);
+  const quienCarga = (item: ItemChecklist) => quienCargaRequisito(item, expediente, Boolean(expediente.solicitud));
+  const puedeCargarItem = (item: ItemChecklist) => cargaCualquiera || puedeCargarSegunQuien(quienCarga(item), misCargadores);
   const puedeAprobarDesdeBotonera = !expediente.cerrado && puedeAprobar && !faltaContratista && Boolean(siguienteEtapa);
   const motivoEtapaOculta = expediente.cerrado
     ? null
@@ -1200,13 +1209,15 @@ export default async function DetalleExpedienteContractualPage({
                                 />
                               )}
                             </div>
-                          ) : puedeSubir ? (
+                          ) : puedeSubir && puedeCargarItem(item) ? (
                             <SubirDocumentoRequisitoForm
                               expedienteId={id}
                               etapa={etapa}
                               requisitoId={item.id}
                               requisitoNombre={item.nombre}
                             />
+                          ) : puedeSubir ? (
+                            <span className="flex-none text-xs text-stone-400">Lo carga {quienCargaEnTexto(quienCarga(item) ?? [])}</span>
                           ) : (
                             <span className="flex-none text-xs text-stone-300">Sin subir</span>
                           )}
