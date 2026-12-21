@@ -79,6 +79,18 @@ describe("capacidad asignada (disco compartido)", () => {
     expect(c.libresBytes).toBeCloseTo(2.7 * TB, -3);
     expect(nivelDe(nas, { umbralAvisoPct: 80, umbralCriticoPct: 90, discoAparte: true, cuotaBytes: BigInt(3 * TB), usoCarpetaBytes: BigInt(Math.round(0.3 * TB)) })).toBe("OK");
   });
+  it("sin capacidad asignada, el porcentaje del disco compartido no avisa mientras haya espacio libre", () => {
+    const GB = 1024 ** 3;
+    const v = { umbralAvisoPct: 92, umbralCriticoPct: 97, discoAparte: true, medirCarpeta: true, cuotaBytes: null, usoCarpetaBytes: BigInt(Math.round(2.47 * GB)) };
+    expect(nivelDe({ ...nas, libresBytes: 3.64 * TB, usoPct: 92.1 }, v)).toBe("OK");
+    expect(nivelDe({ ...nas, libresBytes: 1 * TB, usoPct: 97.8 }, v)).toBe("OK");
+    expect(nivelDe({ ...nas, libresBytes: 150 * GB, usoPct: 99.7 }, v)).toBe("AVISO");
+    expect(nivelDe({ ...nas, libresBytes: 40 * GB, usoPct: 99.9 }, v)).toBe("CRITICO");
+    // Un disco aparte pequeño y casi vacío no avisa por tener menos de 200 GB.
+    expect(nivelDe({ ...nas, libresBytes: 90 * GB, usoPct: 10 }, v)).toBe("OK");
+    // El disco del servidor sigue avisando por porcentaje aunque se mida su carpeta.
+    expect(nivelDe({ ...nas, libresBytes: 3 * TB, usoPct: 93 }, { ...v, discoAparte: false })).toBe("AVISO");
+  });
   it("si el disco compartido se llena antes que la cuota, manda lo que de verdad queda", () => {
     const lleno: Lectura = { ...nas, libresBytes: 0.1 * TB };
     const c = capacidad(lleno, { cuotaBytes: BigInt(3 * TB), usoCarpetaBytes: BigInt(Math.round(0.3 * TB)) });

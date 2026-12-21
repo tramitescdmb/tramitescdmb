@@ -88,15 +88,29 @@ export function capacidad(l: Lectura, v: DatosCapacidad): Capacidad {
   return { base: "disco", totalBytes: l.totalBytes, usadosBytes: l.usadosBytes, libresBytes: l.libresBytes, usoPct: l.usoPct, sinMedir: false };
 }
 
+const GB = 1024 ** 3;
+
+/** Espacio libre por debajo del cual avisa un disco compartido sin capacidad asignada. */
+export const LIBRE_MINIMO_COMPARTIDO: Record<"AVISO" | "CRITICO", number> = { AVISO: 200 * GB, CRITICO: 50 * GB };
+
+/**
+ * Disco compartido con otros sistemas y sin capacidad asignada: su porcentaje de uso no depende de la plataforma, así
+ * que no basta para avisar; además tiene que quedar poco espacio libre.
+ */
+export function esCompartido(v: { discoAparte: boolean; medirCarpeta?: boolean; cuotaBytes?: bigint | number | null }): boolean {
+  return v.discoAparte && Boolean(v.medirCarpeta) && !(v.cuotaBytes != null && Number(v.cuotaBytes) > 0);
+}
+
 export function nivelDe(
   lectura: Lectura,
-  v: { umbralAvisoPct: number; umbralCriticoPct: number; discoAparte: boolean } & Partial<DatosCapacidad>
+  v: { umbralAvisoPct: number; umbralCriticoPct: number; discoAparte: boolean; medirCarpeta?: boolean } & Partial<DatosCapacidad>
 ): Nivel {
   if (!lectura.ok) return "SIN_LECTURA";
   if (v.discoAparte && lectura.mismoDiscoQueServidor === true) return "SIN_LECTURA";
   const c = capacidad(lectura, { cuotaBytes: v.cuotaBytes ?? null, usoCarpetaBytes: v.usoCarpetaBytes ?? null });
-  if (c.usoPct >= v.umbralCriticoPct) return "CRITICO";
-  if (c.usoPct >= v.umbralAvisoPct) return "AVISO";
+  const pocoLibre = (n: "AVISO" | "CRITICO") => !esCompartido(v) || c.libresBytes < LIBRE_MINIMO_COMPARTIDO[n];
+  if (c.usoPct >= v.umbralCriticoPct && pocoLibre("CRITICO")) return "CRITICO";
+  if (c.usoPct >= v.umbralAvisoPct && pocoLibre("AVISO")) return "AVISO";
   return "OK";
 }
 
@@ -123,8 +137,6 @@ export type DatosVolumen = {
   cuotaBytes: bigint | null;
   medirCarpeta: boolean;
 };
-
-const GB = 1024 ** 3;
 
 export function validarVolumen(d: {
   nombre: string;
@@ -241,7 +253,7 @@ export async function revisarEspacio(ahora = new Date()): Promise<ResultadoRevis
     const nivel = nivelDe(l, v);
     await db.volumenAlmacenamiento.update({
       where: { id: v.id },
-      data: { ultimoNivel: nivel, ultimoUsoPct: l.ok ? Math.round(capacidad(l, v).usoPct * 10) / 10 : null, ultimaRevisionEn: ahora },
+      data: { ultimoNivel: nivel, ultimoUsoPct: l.ok && !esCompartido(v) ? Math.round(capacidad(l, v).usoPct * 10) / 10 : null, ultimaRevisionEn: ahora },
     });
     const decision = decidirAviso(nivel, { nivel: v.ultimoAvisoNivel, en: v.ultimoAvisoEn }, ahora);
     if (!decision) continue;
@@ -250,21 +262,25 @@ export async function revisarEspacio(ahora = new Date()): Promise<ResultadoRevis
     const c = capacidad(l, v);
     const cifras = !l.ok
       ? ""
-      : c.base === "disco" && v.medirCarpeta
+      : esCompartido(v)
         ? `Libre para escribir: <strong>${formatoBytes(c.libresBytes)}</strong> (disco compartido)${v.usoCarpetaBytes != null ? `; la plataforma ocupa ${formatoBytes(Number(v.usoCarpetaBytes))}` : ""}.`
         : `Uso: <strong>${c.usoPct.toFixed(1)} %</strong> · libre ${formatoBytes(c.libresBytes)} de ${formatoBytes(c.totalBytes)}${c.base === "cuota" ? " asignados" : ""}.`;
     let cuerpo: string;
     let titulo: string;
     if (decision === "NORMALIZADO") {
       titulo = `Almacenamiento normal · ${v.nombre}`;
-      cuerpo = `<p>La unidad <strong>${nombre}</strong> (<code>${ruta}</code>) volvió a estar por debajo de los umbrales. ${cifras}</p>`;
+      cuerpo = `<p>La unidad <strong>${nombre}</strong> (<code>${ruta}</code>) está en nivel normal. ${cifras}</p>`;
     } else if (nivel === "SIN_LECTURA") {
       titulo = `Almacenamiento sin lectura · ${v.nombre}`;
       const motivo = l.ok ? "La ruta quedó sobre el mismo disco del servidor: el disco aparte no está montado." : l.error ?? "No se pudo leer la ruta.";
       cuerpo = `<p>No fue posible leer el espacio de la unidad <strong>${nombre}</strong> (<code>${ruta}</code>). ${escaparHtml(motivo)}</p>`;
     } else {
       titulo = `Almacenamiento ${nivel === "CRITICO" ? "crítico" : "en advertencia"} · ${v.nombre}`;
-      cuerpo = `<p>La unidad <strong>${nombre}</strong> (<code>${ruta}</code>) superó el umbral ${nivel === "CRITICO" ? `crítico de ${v.umbralCriticoPct} %` : `de advertencia de ${v.umbralAvisoPct} %`}. ${cifras}</p>`;
+      cuerpo = `<p>La unidad <strong>${nombre}</strong> (<code>${ruta}</code>) ${
+        esCompartido(v)
+          ? `tiene menos de ${formatoBytes(LIBRE_MINIMO_COMPARTIDO[nivel === "CRITICO" ? "CRITICO" : "AVISO"])} libres para escribir`
+          : `superó el umbral ${nivel === "CRITICO" ? `crítico de ${v.umbralCriticoPct} %` : `de advertencia de ${v.umbralAvisoPct} %`}`
+      }. ${cifras}</p>`;
     }
     avisos.push({ titulo, html: cuerpo, id: v.id, nivel });
   }
