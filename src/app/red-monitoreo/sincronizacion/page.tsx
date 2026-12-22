@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
+import { esRed, parametroDe, REDES } from "@/lib/red-monitoreo";
+import { resumenRechazos } from "@/lib/red-monitoreo-rechazos";
 import { corridasRecientes, enCurso, HORA_DIARIA } from "@/lib/red-monitoreo-sincronizacion";
 import { AyudaCampo } from "@/components/Field";
 import { Chip } from "@/components/tablero";
@@ -13,7 +15,8 @@ const momento = (d: Date) => d.toLocaleString("es-CO", { day: "numeric", month: 
 export default async function SincronizacionRedPage() {
   const { sincroniza } = await accesoRedMonitoreo();
   if (!sincroniza) redirect("/red-monitoreo");
-  const corridas = await corridasRecientes(15);
+  const [corridas, rechazos] = await Promise.all([corridasRecientes(15), resumenRechazos()]);
+  const totalRechazos = rechazos.reduce((s, r) => s + r.cuantos, 0);
   const ahora = new Date();
   const estado = (c: (typeof corridas)[number]) => {
     if (c.error) return { texto: "Con error", tono: "rojo" } as const;
@@ -81,6 +84,62 @@ export default async function SincronizacionRedPage() {
         </table>
         {corridas.length === 0 && <p className="px-4 py-10 text-center text-sm text-stone-600">Sin registros.</p>}
       </div>
+
+      <section className="rounded-md border border-stone-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-5 py-3">
+          <div>
+            <h2 className="flex items-center gap-1 text-base font-semibold text-stone-900">
+              Datos rechazados
+              <AyudaCampo texto="Registros de Oracle que no se cargaron. No se modifican en Oracle. Si allá se corrigen, salen de esta lista en la siguiente sincronización que los incluya." />
+            </h2>
+            <p className="text-xs text-stone-500">{totalRechazos.toLocaleString("es-CO")} registros</p>
+          </div>
+          {totalRechazos > 0 && (
+            <a href="/api/red-monitoreo/rechazados" className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50">
+              <Download className="h-4 w-4" aria-hidden />
+              Descargar detalle (CSV)
+            </a>
+          )}
+        </div>
+        {rechazos.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-stone-600">Sin datos rechazados.</p>
+        ) : (
+          <div className="max-h-[32rem] overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-white text-left text-xs text-stone-500">
+                <tr>
+                  <th scope="col" className="px-4 py-2 font-medium">Estación</th>
+                  <th scope="col" className="px-4 py-2 font-medium">Parámetro</th>
+                  <th scope="col" className="px-4 py-2 font-medium">Motivo</th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">Registros</th>
+                  <th scope="col" className="px-4 py-2 font-medium">Desde</th>
+                  <th scope="col" className="px-4 py-2 font-medium">Hasta</th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">Valor más reciente</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {rechazos.map((r) => {
+                  const [red, codigo] = r.estacionId.split(":");
+                  return (
+                    <tr key={`${r.estacionId}|${r.parametro}|${r.motivo}`}>
+                      <td className="px-4 py-2 text-stone-800">
+                        {r.estacion ?? `Código ${codigo}`}
+                        <span className="block text-xs text-stone-500">{esRed(red) ? REDES[red].nombre : red}</span>
+                      </td>
+                      <td className="px-4 py-2 text-stone-700">{parametroDe(red, r.parametro)?.nombre ?? r.parametro}</td>
+                      <td className="px-4 py-2 text-stone-700">{r.motivo}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{r.cuantos.toLocaleString("es-CO")}</td>
+                      <td className="whitespace-nowrap px-4 py-2 tabular-nums">{r.desde}</td>
+                      <td className="whitespace-nowrap px-4 py-2 tabular-nums">{r.hasta}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{r.ejemplo ? r.ejemplo.replace(".", ",") : "Vacío"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

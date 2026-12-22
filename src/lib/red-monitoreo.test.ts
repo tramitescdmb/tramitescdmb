@@ -112,4 +112,15 @@ describe("extracción", () => {
     expect(datos.map((d) => d.parametro)).toEqual(["PRECIPITACION", "TEMPERATURA", "FOSFOROTOTAL", "SOLIDOSSUSPENDIDOS"]);
     expect(rechazados).toBe(0);
   });
+
+  it("dice por qué rechaza cada registro", () => {
+    const motivo = (linea: string) => leerExtraccion(linea, new Date("2026-12-22")).rechazos[0]?.motivo;
+    expect(motivo("D|AIRE|32|PRECIP|2024-05-01|812.000|24|0")).toBe("Valor fuera del rango de 0 a 500 mm");
+    expect(motivo("D|MDC|7|pH|2024-05-01|74.0000||0")).toBe("Valor fuera del rango de 0 a 14 unidades");
+    expect(motivo("D|MDC|7|pH|2027-05-01|7.0000||0")).toBe("Fecha futura");
+    expect(motivo("D|MDC|7|pH|2024-02-31|||0")).toBe("Fecha no válida");
+    expect(motivo("D|MDC|7|pH|2024-05-01|||0")).toBe("Valor vacío o no numérico");
+    expect(motivo("D|MDC|7|Cloro|2024-05-01|1.0||0")).toBe("Parámetro no reconocido");
+    expect(motivo("D|MDC|7|pH|2024-05-01|7.0000||0")).toBeUndefined();
+  });
 });
