@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, FRACCION_MES, HORAS_MINIMAS, parametroDe, restarAnios, sumarDias, tieneIca, type Rango } from "@/lib/red-monitoreo";
 import type { EstacionRed } from "@/lib/red-monitoreo-datos";
 import { media, MESES, type Dia } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 
 /** `base`: el promedio diario del mismo contaminante, de donde sale la media cuando cada día guarda un máximo de 1 u 8 horas. */
 export const CONTAMINANTES: { codigo: string; sigla: string; nombre: string; tiempo: string; base: string }[] = [

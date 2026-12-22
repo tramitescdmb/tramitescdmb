@@ -4,7 +4,8 @@ import { TECNICAS } from "./red-monitoreo-tecnicas";
 import { parametroDe } from "./red-monitoreo";
 import type { Mineria } from "./red-monitoreo-analisis";
 import { tendencia, tendenciaRegional } from "./red-monitoreo-estadistica";
-import { lecturaAnual, lecturaAtipicos, lecturaCalendario } from "./red-monitoreo-lecturas";
+import { ensoDeRespaldo } from "./red-monitoreo-oni";
+import { lecturaAnual, lecturaAtipicos, type Lectura } from "./red-monitoreo-lecturas";
 
 describe("fórmulas de la minería de datos", () => {
   it.each(Object.entries(TECNICAS))("%s se puede dibujar", (_, t) => {
@@ -15,16 +16,6 @@ describe("fórmulas de la minería de datos", () => {
     }
   });
 
-  it("el ejemplo del ICA usa el tramo de la norma y llega al índice calculado", () => {
-    const { ejemplo } = lecturaCalendario([{ fecha: "2026-10-31", valor: 13.6 }], "PM25");
-    expect(ejemplo?.formula).toBe(String.raw`ICA_{aire} = \frac{100 - 51}{37 - 13}\,(14 - 13) + 51 \approx 53`);
-    expect(ejemplo?.texto).toContain("Aceptable");
-    expect(() => katex.renderToString(ejemplo!.formula, { throwOnError: true })).not.toThrow();
-  });
-
-  it("sin tramo no hay ejemplo", () => {
-    expect(lecturaCalendario([{ fecha: "2026-10-31", valor: 900 }], "PM25").ejemplo).toBeUndefined();
-  });
 });
 
 describe("lecturas de la minería de datos", () => {
@@ -33,20 +24,22 @@ describe("lecturas de la minería de datos", () => {
   const serie = (valores: number[]) => valores.map((valor, i) => ({ anio: 2020 + i, valor, n: 365 }));
   const vacia: Mineria = {
     dias: 0, desde: null, hasta: null, anios: [], tendencia: null, meses: [], mes: null, pMes: null, semana: null, pSemana: null, atipicos: [], totalAtipicos: 0,
-    masLejano: null, desviaciones: [], calendario: [], excedencias: null, lluvia: null, proporcion: [], categorias: [], ultimaMuestra: null, conjunto: null,
+    masLejano: null, desviaciones: [], calendario: [], excedencias: null, lluvia: null, proporcion: [], categorias: [], ultimaMuestra: null,
+    aportes: null, asociaciones: [], enso: ensoDeRespaldo(), efectoEnso: null, retorno: null, diasAtipicos: { total: 0, simultaneos: 0 }, conjunto: null,
   };
   const conjunto = { estaciones: 2, porAnio: new Map<number, number>(), sobreAnual: { anio: 2025, sobre: 1, total: 2 }, lluvia: null, masExcedencias: null };
-  const dibujar = (f?: string) => katex.renderToString(f!, { output: "mathml", displayMode: true, throwOnError: true, strict: "error" });
+  const indicador = (l: Lectura, nombre: string) => l.indicadores.find((i) => i.nombre.startsWith(nombre))!;
 
-  it("una estación: cifras de la gráfica y cálculo de la prueba", () => {
+  it("una estación: cifras de la gráfica y qué significa cada indicador", () => {
     const anios = serie([30, 28, 26, 24, 22, 20]);
     const l = lecturaAnual({ ...vacia, anios, tendencia: tendencia(anios) }, contexto);
     expect(l.algoritmo).toContain("Mann-Kendall");
     expect(l.grafica).toContain("El año más alto es 2020 (30 µg/m³) y el más bajo, 2025 (20 µg/m³)");
     expect(l.grafica).toContain("(−33 %)");
-    expect(l.ejemplo!.texto).toContain("15 comparaciones entre años: S = -15");
-    expect(l.ejemplo!.formula).toContain("-2{,}63");
-    expect(dibujar(l.ejemplo!.formula)).toContain("<math");
+    expect(indicador(l, "S de Kendall")).toMatchObject({ valor: "−15", mide: expect.stringContaining("de −15 a +15"), lectura: "Predominan las disminuciones por 15 comparaciones." });
+    expect(indicador(l, "Tau").valor).toBe("−1,00");
+    expect(indicador(l, "Z")).toMatchObject({ valor: "−2,63", lectura: "Queda fuera del intervalo: hay tendencia a la disminución." });
+    expect(indicador(l, "Pendiente de Sen").lectura).toBe("Equivale a −8 % del valor medio por año. El intervalo no contiene el cero: la dirección del cambio está definida.");
   });
 
   it("todas las estaciones: avisa cuando las barras van en sentido contrario a la tendencia", () => {
@@ -58,15 +51,13 @@ describe("lecturas de la minería de datos", () => {
     expect(l.resultado).toContain("Disminución de 1 µg/m³ por año");
     expect(l.resultado).toContain("1 de 2 estaciones");
     expect(l.interpretacion).toContain("grupo distinto de estaciones");
-    expect(dibujar(l.ejemplo!.formula)).toContain("<math");
   });
 
   it("nombra la estación del registro más alejado solo cuando hay varias", () => {
     const masLejano = { fecha: "2026-01-05", estacionId: "7", valor: 90, veces: 3, z: 13.5, mediana: 30, mad: 3 };
     const m = { ...vacia, dias: 100, atipicos: [masLejano], totalAtipicos: 1, masLejano };
-    expect(lecturaAtipicos(m, contexto).ejemplo!.texto).not.toContain("Estación 7");
+    expect(indicador(lecturaAtipicos(m, contexto), "z modificado").mide).not.toContain("Estación 7");
     const l = lecturaAtipicos({ ...m, conjunto }, contexto);
-    expect(l.ejemplo!.texto).toContain("Estación 7");
-    expect(dibujar(l.ejemplo!.formula)).toContain("<math");
+    expect(indicador(l, "z modificado").mide).toContain("Estación 7");
   });
 });

@@ -86,9 +86,9 @@ export const FICHAS_RIOS = {
 };
 
 export const FICHA_MINERIA: Record<Red, string> = {
-  AIRE: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad, excedencias y valores atípicos, con la interpretación y la fórmula de cada uno.",
-  MDC: "Análisis estadístico de un parámetro en un punto de monitoreo o en todos: tendencia de las medianas anuales, clasificación y valores atípicos, con la interpretación y la fórmula de cada uno.",
-  RHC: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad y valores extremos, con la interpretación y la fórmula de cada uno.",
+  AIRE: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad, excedencias y valores atípicos, con la fórmula y los indicadores de cada uno. Al final, la inferencia técnica de los resultados.",
+  MDC: "Análisis estadístico de un parámetro en un punto de monitoreo o en todos: tendencia de las medianas anuales, clasificación y valores atípicos, con la fórmula y los indicadores de cada uno. Al final, la inferencia técnica de los resultados.",
+  RHC: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad y valores extremos, con la fórmula y los indicadores de cada uno. Al final, la inferencia técnica de los resultados.",
 };
 export const FICHAS_MINERIA = {
   anual: (p: Parametro, continua: boolean) =>
@@ -106,6 +106,10 @@ export const FICHAS_MINERIA = {
   atipicos: "Hasta ocho registros con puntaje z modificado de 3,5 o más, ordenados por su distancia a la mediana del periodo.",
   comparacion: (p: Parametro, continua: boolean) =>
     `${!continua ? "Mediana" : p.acumulado ? "Total" : "Media"} del último año ${continua ? "completo" : "con muestras"} de cada estación, el grupo al que pertenece (K-medias) y su tendencia (Mann-Kendall).`,
+  inferencias: "Mecanismo físico, químico o climático más compatible con cada resultado, elegido según las cifras de este análisis.",
+  asociaciones: (continua: boolean) => `Correlación del parámetro con los demás que se miden ${continua ? "el mismo día" : "en la misma muestra"} y en la misma estación.`,
+  enso: "Anomalía media de los meses en cada fase del fenómeno, según el Índice Oceánico de El Niño (ONI) de la NOAA.",
+  aportes: "Descomposición de la distancia entre el ICA7 medio y su valor óptimo, según el peso y el subíndice de cada variable.",
 };
 /** Lo que cambia cuando se analizan todas las estaciones a la vez. */
 export const FICHAS_MINERIA_TODAS = {

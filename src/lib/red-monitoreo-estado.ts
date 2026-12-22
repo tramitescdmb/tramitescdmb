@@ -5,7 +5,7 @@ import { enviarCorreo, plantillaCorreo } from "@/lib/correo-microsoft";
 import { diasEntre, esApoyoNivel, HORAS_MINIMAS, parametroDe, sumarDias, type Rango } from "@/lib/red-monitoreo";
 import type { SerieDisponible } from "@/lib/red-monitoreo-datos";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 
 /** Días de atraso frente al último dato de la red para decir que un equipo dejó de reportar. */
 export const DIAS_SIN_REPORTE = 30;

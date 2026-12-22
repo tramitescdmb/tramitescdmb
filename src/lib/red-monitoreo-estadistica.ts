@@ -24,12 +24,13 @@ export function resumirAnio(anio: number, promedio: number, medianaAnio: number,
   return { anio, valor: p.acumulado ? promedio * total : promedio, n };
 }
 
-/** `s`, `varianza` y `z` son los de la prueba; `pares`, las comparaciones entre años. */
-export type Tendencia = { sentido: "sube" | "baja" | "estable"; porAnio: number; desde: number; hasta: number; p: number; anios: number; s: number; varianza: number; z: number; pares: number };
+/** `s`, `varianza` y `z` son los de la prueba; `pares`, las comparaciones entre años; `entre`, el intervalo de confianza del 95 % de la pendiente. */
+export type Tendencia = { sentido: "sube" | "baja" | "estable"; porAnio: number; entre: [number, number]; desde: number; hasta: number; p: number; anios: number; s: number; varianza: number; z: number; pares: number };
 
 export const ANIOS_TENDENCIA = 5;
 
-function probabilidad(z: number): number {
+/** Probabilidad de alejarse de cero z desviaciones o más, en cualquier sentido, en una normal. */
+export function probabilidad(z: number): number {
   const x = Math.abs(z);
   const t = 1 / (1 + 0.2316419 * x);
   const cola = (Math.exp((-x * x) / 2) / Math.sqrt(2 * Math.PI)) * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
@@ -83,8 +84,12 @@ export function tendenciaRegional(estaciones: Anual[][]): Tendencia | null {
   }
   const z = varianza > 0 ? (s - Math.sign(s)) / Math.sqrt(varianza) : 0;
   const porAnio = mediana(pendientes);
+  const orden = [...pendientes].sort((a, b) => a - b);
+  const margen = 1.96 * Math.sqrt(varianza);
+  const lugar = (k: number) => orden[Math.min(orden.length - 1, Math.max(0, Math.round(k)))];
+  const entre: [number, number] = [lugar((orden.length - margen) / 2 - 1), lugar((orden.length + margen) / 2)];
   const clara = Math.abs(z) >= 1.96 && Math.sign(porAnio) === Math.sign(s) && porAnio !== 0;
-  return { sentido: !clara ? "estable" : porAnio > 0 ? "sube" : "baja", porAnio, desde: anios[0], hasta: anios[n - 1], p: probabilidad(z), anios: n, s, varianza, z, pares: pendientes.length };
+  return { sentido: !clara ? "estable" : porAnio > 0 ? "sube" : "baja", porAnio, entre, desde: anios[0], hasta: anios[n - 1], p: probabilidad(z), anios: n, s, varianza, z, pares: pendientes.length };
 }
 
 export type Lectura = { texto: string; tono: "verde" | "rojo" | "cielo" | "neutro" };
@@ -171,7 +176,7 @@ export function colaChi2(x: number, gl: number): number {
 }
 
 /** Rangos con promedio en los empates, y la suma de t³ − t que corrige las pruebas. */
-function rangos(xs: number[]): { r: number[]; empates: number } {
+export function rangos(xs: number[]): { r: number[]; empates: number } {
   const orden = xs.map((_, i) => i).sort((a, b) => xs[a] - xs[b]);
   const r = Array<number>(xs.length);
   let empates = 0;
@@ -291,7 +296,8 @@ export function puntajesZ<T extends Dia>(dias: T[]): (T & Atipico)[] {
 
 export const atipicos = <T extends Dia>(dias: T[]): (T & Atipico)[] => puntajesZ(dias).filter((d) => d.z >= Z_ATIPICO);
 
-export type EfectoLluvia = { conLluvia: number; sinLluvia: number; diasCon: number; diasSin: number; desde: string; hasta: string; p: number; u: number; z: number };
+/** `superioridad` es la probabilidad de que un día con lluvia tenga un valor mayor que uno sin lluvia. */
+export type EfectoLluvia = { conLluvia: number; sinLluvia: number; diasCon: number; diasSin: number; desde: string; hasta: string; p: number; u: number; z: number; superioridad: number };
 
 export function efectoLluvia(dias: Dia[], lluvia: Dia[]): EfectoLluvia | null {
   const mm = new Map(lluvia.map((d) => [d.fecha, d.valor]));
@@ -304,28 +310,36 @@ export function efectoLluvia(dias: Dia[], lluvia: Dia[]): EfectoLluvia | null {
     (l >= 1 ? con : sin).push(d.valor);
     fechas.push(d.fecha);
   }
-  return con.length >= 30 && sin.length >= 30 ? { conLluvia: media(con), sinLluvia: media(sin), diasCon: con.length, diasSin: sin.length, desde: fechas[0], hasta: fechas[fechas.length - 1], ...mannWhitney(con, sin) } : null;
+  if (con.length < 30 || sin.length < 30) return null;
+  const prueba = mannWhitney(con, sin);
+  return { conLluvia: media(con), sinLluvia: media(sin), diasCon: con.length, diasSin: sin.length, desde: fechas[0], hasta: fechas[fechas.length - 1], ...prueba, superioridad: prueba.u / (con.length * sin.length) };
 }
 
-export type Excedencias = { anios: { anio: number; dias: number; validos: number }[]; racha: { dias: number; desde: string } | null };
+/** `porMes` son los días sobre el límite de cada mes del año; `repite`, cuántas veces a un día sobre el límite le siguió otro, entre los que tienen dato al día siguiente. */
+export type Excedencias = { anios: { anio: number; dias: number; validos: number }[]; racha: { dias: number; desde: string } | null; porMes: number[]; repite: { dias: number; de: number } };
 
 export function excedencias(dias: Dia[], limite: number): Excedencias {
   const anios = new Map<number, { anio: number; dias: number; validos: number }>();
   let racha: Excedencias["racha"] = null;
   let actual = { dias: 0, desde: "", ultima: "" };
+  const porMes = MESES.map(() => 0);
+  const repite = { dias: 0, de: 0 };
   for (const d of dias) {
     const anio = Number(d.fecha.slice(0, 4));
     const a = anios.get(anio) ?? { anio, dias: 0, validos: 0 };
     a.validos++;
+    const sigue = actual.ultima !== "" && sumarDias(actual.ultima, 1) === d.fecha;
+    if (sigue) repite.de++;
     if (d.valor > limite) {
       a.dias++;
-      const sigue = actual.ultima !== "" && sumarDias(actual.ultima, 1) === d.fecha;
+      porMes[Number(d.fecha.slice(5, 7)) - 1]++;
+      if (sigue) repite.dias++;
       actual = { dias: sigue ? actual.dias + 1 : 1, desde: sigue ? actual.desde : d.fecha, ultima: d.fecha };
       if (actual.dias > (racha?.dias ?? 0)) racha = { dias: actual.dias, desde: actual.desde };
     }
     anios.set(anio, a);
   }
-  return { anios: [...anios.values()], racha };
+  return { anios: [...anios.values()], racha, porMes, repite };
 }
 
 export type Desviacion = { anio: number; mes: number; valor: number; historico: number; cambio: number };

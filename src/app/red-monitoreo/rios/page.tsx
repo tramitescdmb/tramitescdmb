@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, serieConsulta, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero } from "@/lib/red-monitoreo-estadistica";
 import { nombreConUnidad, PARAMETROS } from "@/lib/red-monitoreo";
-import { intervalo } from "@/lib/red-monitoreo-lecturas";
+import { intervalo } from "@/lib/red-monitoreo-formato";
 import { claseCumplimiento, codigoPunto, CORRIENTES, cumple, CUMPLE, cumplimiento, mayorDeterioro, medianasAnuales, NO_CUMPLE, PARCIAL, puntosDeUnidad, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
 import { comentarioRios } from "@/lib/red-monitoreo-comentarios";
 import { Indicador, TarjetaTablero } from "@/components/tablero";

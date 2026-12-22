@@ -5,7 +5,7 @@ import { estadoIcotro, ESTADOS_ICOTRO, gradoIco, GRADOS_ICO, textoFosforo } from
 import { PESOS_ICA7 } from "@/lib/red-monitoreo-ica7";
 import { nombrePeriodo, periodoEnFrase } from "@/lib/red-monitoreo-informe";
 import { cuentasIca7, ICOS, lecturaIca7, lecturaIcos, lecturaObjetivos, tituloInformeAgua, type InformeAgua, type PuntoInforme } from "@/lib/red-monitoreo-informe-agua";
-import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import { claseCumplimiento } from "@/lib/red-monitoreo-rios";
 import { corta, documentoWord, firmas, hex, nota, numerador, parrafo, portada, tabla, titulo, vineta, type Celda } from "@/lib/red-monitoreo-word";
 

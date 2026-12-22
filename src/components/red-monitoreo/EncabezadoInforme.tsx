@@ -1,6 +1,6 @@
 import { nombreConUnidad, REDES } from "@/lib/red-monitoreo";
 import type { Consulta } from "@/lib/red-monitoreo-datos";
-import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 
 const MAX_NOMBRES = 12;
 

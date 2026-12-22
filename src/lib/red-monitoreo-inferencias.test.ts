@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { parametroDe, REDES, type Red } from "./red-monitoreo";
+import type { Mineria } from "./red-monitoreo-analisis";
+import type { Asociacion } from "./red-monitoreo-asociacion";
+import { tendencia } from "./red-monitoreo-estadistica";
+import { nombreCorto } from "./red-monitoreo-formato";
+import * as inferir from "./red-monitoreo-inferencias";
+import { ensoDeRespaldo } from "./red-monitoreo-oni";
+
+const vacia: Mineria = {
+  dias: 0, desde: null, hasta: null, anios: [], tendencia: null, meses: [], mes: null, pMes: null, semana: null, pSemana: null, atipicos: [], totalAtipicos: 0,
+  masLejano: null, desviaciones: [], calendario: [], excedencias: null, lluvia: null, proporcion: [], categorias: [], ultimaMuestra: null,
+  aportes: null, asociaciones: [], enso: ensoDeRespaldo(), efectoEnso: null, retorno: null, diasAtipicos: { total: 0, simultaneos: 0 }, conjunto: null,
+};
+const contexto = (red: Red, codigo: string) => ({ p: parametroDe(red, codigo)!, unidad: "u", continua: red !== "MDC", nombre: (id: string) => `Estación ${id}` });
+const prueba = (p: number) => ({ valor: 30, n: 60, p });
+const asociacion = (parametro: string, rho: number, clara = true): Asociacion => ({ parametro, rho, n: 100, efectivos: 90, estaciones: 1, p: clara ? 0.001 : 0.5, clara });
+
+describe("inferencias de la minería de datos", () => {
+  it("la tendencia estima el año del nivel de 2030 solo si baja", () => {
+    const con = (valores: number[]) => {
+      const anios = valores.map((valor, i) => ({ anio: 2020 + i, valor, n: 365 }));
+      return inferir.deTendencia({ ...vacia, anios, tendencia: tendencia(anios) }, contexto("AIRE", "PM25"))!;
+    };
+    expect(con([30, 28, 26, 24, 22, 20]).texto).toContain("hacia 2028");
+    expect(con([20, 22, 24, 26, 28, 30]).texto).not.toContain("2030");
+    expect(con([20, 25, 19, 26, 20, 24]).sintesis).toBe("La serie anual no tiene un cambio sostenido.");
+  });
+
+  it("reconoce el régimen bimodal y no habla de temporada si la prueba no la comprueba", () => {
+    const mes = [20, 40, 80, 150, 160, 80, 60, 70, 110, 170, 140, 50];
+    const c = contexto("RHC", "PRECIPITACION");
+    expect(inferir.deMeses({ ...vacia, mes, pMes: prueba(0.001) }, c)!.sintesis).toBe("Régimen de lluvias bimodal, con máximo en mayo y octubre.");
+    const sin = inferir.deMeses({ ...vacia, mes, pMes: prueba(0.4) }, c)!;
+    expect(sin.sintesis).toBe("No se comprueba una temporada definida.");
+    expect(sin.texto).not.toContain("emisión");
+  });
+
+  it("distingue el efecto de fin de semana del ozono y del material particulado", () => {
+    const de = (codigo: string, domingo: number) => inferir.deSemana({ ...vacia, semana: [20, 20, 20, 20, 20, 19, domingo], pSemana: prueba(0.001) }, contexto("AIRE", codigo)).sintesis;
+    expect(de("O38H", 24)).toContain("el ozono sube 20 %");
+    expect(de("PM10", 16)).toContain("baja 20 %");
+    expect(de("PM10", 20)).toBe("Sin ciclo semanal apreciable.");
+  });
+
+  it("compara la anomalía reciente con el signo que se espera bajo El Niño", () => {
+    const meses = (cambio: (i: number) => number) => [5, 6, 7, 8, 9].map((mes, i) => ({ anio: 2023, mes, valor: 1, historico: 1, cambio: cambio(i) }));
+    const de = (cambio: (i: number) => number) => inferir.deDesviaciones({ ...vacia, desviaciones: meses(cambio) }, contexto("RHC", "PRECIPITACION")).sintesis;
+    expect(de(() => -0.3)).toBe("Desvío de −30 % en promedio, concordante con El Niño.");
+    expect(de(() => 0.3)).toBe("Desvío de +30 % en promedio, contrario al esperado para El Niño.");
+    expect(de((i) => (i % 2 ? -0.6 : 0.8))).toContain("sin un sentido definido");
+  });
+
+  it("explica solo las asociaciones significativas y según su signo", () => {
+    const de = (as: Asociacion[]) => inferir.deAsociaciones(as, contexto("AIRE", "O38H"), (k) => nombreCorto("AIRE", k));
+    const r = de([asociacion("NO2", -0.6), asociacion("PRECIP", -0.1, false)]);
+    expect(r.texto).toContain("Titulación");
+    expect(r.texto).not.toContain("precipitación");
+    expect(de([asociacion("NO2", 0.1, false)]).sintesis).toBe("Sin asociación comprobada con otros parámetros.");
+  });
+
+  it("identifica la huella de las aguas residuales", () => {
+    const variables = (["coliformes", "dqo", "oxigeno", "sst", "ph", "conductividad", "nitrogenoFosforo"] as const).map((variable, i) => ({ variable, perdida: 0.12 - i * 0.015, parte: 0.3 - i * 0.04, subindice: 0.3, limitante: 1 }));
+    const { texto } = inferir.deAportes({ ...vacia, aportes: { muestras: 7, ica7: 0.5, variables } });
+    expect(texto).toContain("DQO, coliformes fecales y oxígeno disuelto son en conjunto la huella");
+    expect(texto).toContain("de 0,50 a 0,62");
+  });
+
+  it("cada parámetro del módulo tiene su familia de mecanismos", () => {
+    for (const red of Object.keys(REDES) as Red[])
+      for (const { codigo } of [parametroDe(red, "PM25"), parametroDe(red, "O38H"), parametroDe(red, "HUMR"), parametroDe(red, "TEMPERATURAAGUA"), parametroDe(red, "ICOMI"), parametroDe(red, "NIVEL")].filter((p) => p !== undefined)) {
+        const anios = [10, 11, 12, 13, 14, 15].map((valor, i) => ({ anio: 2020 + i, valor, n: 1 }));
+        expect(inferir.deTendencia({ ...vacia, anios, tendencia: tendencia(anios) }, contexto(red, codigo))!.texto).toContain("compatible con");
+      }
+  });
+
+  it("sin datos no hay inferencias", () => {
+    expect(inferir.inferenciasDe(vacia, [], contexto("AIRE", "PM25"), String)).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Indicador } from "@/lib/red-monitoreo-indicadores";
 import type { Lectura } from "@/lib/red-monitoreo-lecturas";
 import { Formula } from "@/components/red-monitoreo/Formula";
 
@@ -11,11 +12,37 @@ function Parte({ titulo, entera = true, children }: { titulo: string; entera?: b
   );
 }
 
+const COLUMNAS = "md:grid md:grid-cols-[13rem_9rem_1fr_1fr] md:gap-x-6 print:grid print:grid-cols-[9rem_6rem_1fr_1fr] print:gap-x-4";
+
+function Indicadores({ filas }: { filas: Indicador[] }) {
+  return (
+    <div className="mt-2 border-t border-stone-200 pt-3 text-sm lg:col-span-2">
+      <h3 className="break-after-avoid text-xs font-medium text-stone-500">Indicadores del resultado</h3>
+      <div className={`hidden break-after-avoid border-b border-stone-200 py-1.5 text-xs text-stone-500 ${COLUMNAS}`} aria-hidden>
+        <span>Indicador</span>
+        <span>Valor</span>
+        <span>Qué mide</span>
+        <span>Qué significa este valor</span>
+      </div>
+      <ul className="divide-y divide-stone-100">
+        {filas.map((f) => (
+          <li key={f.nombre} className={`break-inside-avoid py-2 ${COLUMNAS}`}>
+            <p className="font-medium text-stone-900">{f.nombre}</p>
+            <p className="font-semibold tabular-nums text-cdmb-700">{f.valor}</p>
+            <p className="text-stone-600">{f.mide}</p>
+            <p className="text-stone-800">{f.lectura}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const LISTA = "space-y-2 text-sm text-stone-800";
 
 /**
- * Primero qué muestra la gráfica y qué significa; al lado, el algoritmo, cada fórmula explicada y el cálculo con los
- * datos de la pantalla. La gráfica va dentro, sobre la lectura, salvo cuando necesita todo el ancho.
+ * Primero qué muestra la gráfica y qué significa; al lado, el algoritmo y cada fórmula explicada; debajo, qué mide y qué
+ * significa cada indicador del resultado. La gráfica va dentro, sobre la lectura, salvo cuando necesita todo el ancho.
  */
 export function Analisis({ lectura, className = "", children }: { lectura: Lectura; className?: string; children?: ReactNode }) {
   return (
@@ -44,13 +71,8 @@ export function Analisis({ lectura, className = "", children }: { lectura: Lectu
           </ul>
           <p className="mt-1 text-xs text-stone-600">{lectura.donde}</p>
         </Parte>
-        {lectura.ejemplo && (
-          <Parte titulo="Cálculo con estos datos">
-            <p className="text-xs text-stone-600">{lectura.ejemplo.texto}</p>
-            <Formula latex={lectura.ejemplo.formula} />
-          </Parte>
-        )}
       </dl>
+      {lectura.indicadores.length > 0 && <Indicadores filas={lectura.indicadores} />}
     </div>
   );
 }

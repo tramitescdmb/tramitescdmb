@@ -1,7 +1,7 @@
 import { AlignmentType, Paragraph, type Table } from "docx";
 import { ChartRun } from "docx/charts";
 import { categoriaIca, CATEGORIAS_ICA, diasEntre, HORAS_MINIMAS, sumarDias } from "@/lib/red-monitoreo";
-import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { cifra, lecturaContaminante, lecturaIca, MINIMO_CAJA, periodoEnFrase, porciento, representa, tituloInforme, type ContaminanteInforme, type Informe } from "@/lib/red-monitoreo-informe";
 import { corta, documentoWord, firmas, hex, nota, numerador, parrafo, portada, tabla, titulo, vineta, type Celda } from "@/lib/red-monitoreo-word";

@@ -1,0 +1,27 @@
+import { parametroDe, type Parametro, type Red } from "@/lib/red-monitoreo";
+import type { Mineria } from "@/lib/red-monitoreo-analisis";
+import { numero } from "@/lib/red-monitoreo-estadistica";
+
+export const porcentaje = (n: number) => `${numero(Math.round(Math.abs(n) * 100))} %`;
+export const valorP = (p: number) => (p < 0.001 ? "p < 0,001" : `p = ${p.toLocaleString("es-CO", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`);
+export const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-CO")} ${n === 1 ? uno : varios}`;
+export const fechaTexto = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+export const intervalo = (desde: string, hasta: string) => `${fechaTexto(desde)} a ${fechaTexto(hasta)}`;
+
+/** Lo que comparten las lecturas de una misma pantalla. `nombre` traduce el código de una estación. */
+export type Contexto = { p: Parametro; unidad: string; continua: boolean; nombre: (estacionId: string) => string };
+
+export const decimales = (n: number, d = 2) => n.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
+export const signo = (n: number, texto: string) => `${n === 0 || /^0(,0+)?( |$)/.test(texto) ? "" : n < 0 ? "−" : "+"}${texto}`;
+export const lista = (xs: string[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(xs);
+/** «Bucaramanga, »: el nombre de la estación solo hace falta cuando hay varias. */
+export const enEstacion = (m: Mineria, id: string, c: Contexto) => (m.conjunto ? `, en ${c.nombre(id)}` : "");
+
+export const mayuscula = (t: string) => (t.startsWith("pH") ? t : t[0].toUpperCase() + t.slice(1));
+
+/** Nombre de un parámetro dentro de una frase: «PM2.5», «DQO», «conductividad». */
+export function nombreCorto(red: Red, codigo: string): string {
+  const nombre = parametroDe(red, codigo)?.nombre ?? codigo;
+  const sigla = nombre.match(/PM[\d.]+|DBO5|DQO|^pH/)?.[0];
+  return sigla ?? nombre[0].toLowerCase() + nombre.slice(1);
+}

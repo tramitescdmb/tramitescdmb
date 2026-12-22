@@ -11,7 +11,7 @@ import { comentarioEstado } from "@/lib/red-monitoreo-comentarios";
 import { consultarEstado } from "@/lib/red-monitoreo-vistas";
 import { representa } from "@/lib/red-monitoreo-informe";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { Comentario } from "@/components/red-monitoreo/Comentario";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";

@@ -2,7 +2,7 @@ import { Wind } from "lucide-react";
 import { TarjetaTablero } from "@/components/tablero";
 import { cifra, lecturaContaminante, periodoEnFrase, porciento, representa, type Informe } from "@/lib/red-monitoreo-informe";
 import { FICHAS_INFORMES } from "@/lib/red-monitoreo-fichas";
-import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 
 const COLUMNAS = ["Máxima", "Media", "Excedencias", "Representatividad"];
 
