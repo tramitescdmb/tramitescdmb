@@ -7,7 +7,7 @@ datos diarios de calidad del aire (`CAI_*`), corrientes (`MDC_*`) e hidrometeoro
 - `RED_SOLO_ARCHIVO=1` deja el resultado en un archivo para revisarlo sin enviar nada.
 - El uso está en el encabezado del programa. La clave de Oracle se escribe en el momento, no se guarda aquí.
 
-La consulta queda en `/red-monitoreo`. Solo la ven los administradores hasta marcar «Red de monitoreo — Consulta
+El tablero queda en `/red-monitoreo/tablero`, la consulta en `/red-monitoreo` y la minería en `/red-monitoreo/mineria`. Solo las ven los administradores hasta marcar «Red de monitoreo — Consulta
 pública» en Administración → Módulos.
 
 ## Criterios
@@ -19,4 +19,6 @@ pública» en Administración → Módulos.
 - Los límites de PM2.5 (37) y PM10 (75) son los de la Resolución 2254 de 2017 para 24 horas; la tabla de normas de
   Oracle trae otro valor para PM2.5.
 - Los parámetros con `unidad: null` en `src/lib/red-monitoreo.ts` solo los ve el administrador hasta confirmar la unidad.
+- Minería: la tendencia usa Mann-Kendall (95 %) y la pendiente de Sen, con cinco años o más. Los días fuera de lo común se marcan
+  con mediana y MAD (|z| ≥ 3,5), igual que en la minería de SINCA 1.0.
 - Corrientes: solo puntos de la red de calidad y de ordenamiento (`CAL` y `ORD`).

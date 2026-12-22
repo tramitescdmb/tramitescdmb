@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { accesoRedMonitoreo, catalogoRed, leerConsulta, serieConsulta, seriesDeEstacion } from "@/lib/red-monitoreo-datos";
-import { diaRepresentativo, diasEntre, NOTAS_SERIE, REDES, tieneIca, type Red } from "@/lib/red-monitoreo";
+import { diaRepresentativo, diasEntre, NOTAS_SERIE, REDES, tieneIca } from "@/lib/red-monitoreo";
 import { GraficaSerie } from "@/components/red-monitoreo/GraficaSerie";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { TablaIca } from "@/components/red-monitoreo/TablaIca";
+import { EnPreparacion, MarcoRed } from "@/components/red-monitoreo/Marco";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 
 export const metadata: Metadata = {
@@ -26,14 +27,7 @@ function direccion(q: Record<string, string | undefined>) {
 
 export default async function RedMonitoreoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { abierto, esAdmin } = await accesoRedMonitoreo();
-  if (!abierto && !esAdmin) {
-    return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
-        <h1 className="text-2xl font-semibold text-stone-900">Consulta en preparación</h1>
-        <p className="mt-2 text-sm text-stone-600">Los datos de la red de monitoreo de la CDMB estarán disponibles aquí próximamente.</p>
-      </div>
-    );
-  }
+  if (!abierto && !esAdmin) return <EnPreparacion />;
 
   const c = await leerConsulta(await searchParams, esAdmin);
   const [{ series: disponibles, actualizado }, series] = await Promise.all([catalogoRed(), serieConsulta(c)]);
@@ -60,42 +54,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
     }));
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-stone-900">
-            <Activity className="h-6 w-6 text-cdmb-600" aria-hidden />
-            Red de monitoreo
-          </h1>
-          <p className="mt-1 text-sm text-stone-600">Calidad del aire, corrientes hídricas e hidrometeorología de la jurisdicción de la CDMB.</p>
-        </div>
-        {esAdmin && (
-          <Link prefetch={false} href="/" className="text-sm font-medium text-cdmb-700 hover:underline print:hidden">
-            Volver al SIC
-          </Link>
-        )}
-      </header>
-
-      {!abierto && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 print:hidden" role="status">
-          Vista previa: la consulta pública está apagada en Administración → Módulos.
-        </p>
-      )}
-
-      <nav className="flex flex-wrap gap-1 border-b border-stone-200 print:hidden" aria-label="Redes">
-        {(Object.keys(REDES) as Red[]).map((r) => (
-          <Link
-            key={r}
-            prefetch={false}
-            href={`/red-monitoreo?red=${r}`}
-            aria-current={r === c.red ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${r === c.red ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
-          >
-            {REDES[r].nombre}
-          </Link>
-        ))}
-      </nav>
-
+    <MarcoRed vista="/red-monitoreo" red={c.red} abierto={abierto} esAdmin={esAdmin}>
       <form key={consulta} action="/red-monitoreo" className={`grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden ${TARJETA}`}>
         <input type="hidden" name="red" value={c.red} />
         <label className="text-xs font-medium text-stone-600">
@@ -270,6 +229,6 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           </div>
         )}
       </section>
-    </div>
+    </MarcoRed>
   );
 }

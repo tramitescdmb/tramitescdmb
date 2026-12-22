@@ -21,13 +21,16 @@ export type Parametro = {
   max: number;
   acumulado?: boolean;
   limite?: { valor: number; texto: string };
+  limiteAnual?: number;
+  /** Hacia dónde mejora. Sin valor: el cambio no es bueno ni malo por sí mismo. */
+  mejor?: "menos" | "mas";
 };
 
 const RES_2254 = "Nivel máximo permisible 24 horas (Resolución 2254 de 2017)";
 
 export const PARAMETROS: Parametro[] = [
-  { codigo: "PM25", red: "AIRE", nombre: "Material particulado PM2.5", unidad: "µg/m³", min: 0, max: 1000, limite: { valor: 37, texto: RES_2254 } },
-  { codigo: "PM10", red: "AIRE", nombre: "Material particulado PM10", unidad: "µg/m³", min: 0, max: 1500, limite: { valor: 75, texto: RES_2254 } },
+  { codigo: "PM25", red: "AIRE", nombre: "Material particulado PM2.5", unidad: "µg/m³", min: 0, max: 1000, limite: { valor: 37, texto: RES_2254 }, limiteAnual: 25, mejor: "menos" },
+  { codigo: "PM10", red: "AIRE", nombre: "Material particulado PM10", unidad: "µg/m³", min: 0, max: 1500, limite: { valor: 75, texto: RES_2254 }, limiteAnual: 50, mejor: "menos" },
   { codigo: "O3", red: "AIRE", nombre: "Ozono", unidad: null, min: 0, max: 1000 },
   { codigo: "NO2", red: "AIRE", nombre: "Dióxido de nitrógeno", unidad: null, min: 0, max: 5000 },
   { codigo: "SO2", red: "AIRE", nombre: "Dióxido de azufre", unidad: null, min: 0, max: 5000 },
@@ -35,16 +38,16 @@ export const PARAMETROS: Parametro[] = [
   { codigo: "TEMP", red: "AIRE", nombre: "Temperatura del aire", unidad: "°C", min: -10, max: 50 },
   { codigo: "HUMR", red: "AIRE", nombre: "Humedad relativa", unidad: "%", min: 0, max: 100 },
   { codigo: "PRECIP", red: "AIRE", nombre: "Precipitación", unidad: "mm", min: 0, max: 500, acumulado: true },
-  { codigo: "ICA", red: "MDC", nombre: "Índice de calidad del agua", unidad: "0 a 100", min: 0, max: 100 },
-  { codigo: "OD", red: "MDC", nombre: "Oxígeno disuelto", unidad: "mg O₂/L", min: 0, max: 30 },
-  { codigo: "DBO5", red: "MDC", nombre: "Demanda bioquímica de oxígeno (DBO5)", unidad: "mg O₂/L", min: 0, max: 100000 },
-  { codigo: "DQO", red: "MDC", nombre: "Demanda química de oxígeno (DQO)", unidad: "mg O₂/L", min: 0, max: 200000 },
+  { codigo: "ICA", red: "MDC", nombre: "Índice de calidad del agua", unidad: "0 a 100", min: 0, max: 100, mejor: "mas" },
+  { codigo: "OD", red: "MDC", nombre: "Oxígeno disuelto", unidad: "mg O₂/L", min: 0, max: 30, mejor: "mas" },
+  { codigo: "DBO5", red: "MDC", nombre: "Demanda bioquímica de oxígeno (DBO5)", unidad: "mg O₂/L", min: 0, max: 100000, mejor: "menos" },
+  { codigo: "DQO", red: "MDC", nombre: "Demanda química de oxígeno (DQO)", unidad: "mg O₂/L", min: 0, max: 200000, mejor: "menos" },
   { codigo: "PH", red: "MDC", nombre: "pH", unidad: "unidades", min: 0, max: 14 },
-  { codigo: "TURBIEDAD", red: "MDC", nombre: "Turbiedad", unidad: "NTU", min: 0, max: 1000000 },
-  { codigo: "SOLIDOSSUSPENDIDOS", red: "MDC", nombre: "Sólidos suspendidos", unidad: "mg/L", min: 0, max: 1000000 },
-  { codigo: "COLIFORMESFECALES", red: "MDC", nombre: "Coliformes fecales", unidad: "NMP/100 mL", min: 0, max: 1e12 },
-  { codigo: "NITRATOS", red: "MDC", nombre: "Nitratos", unidad: "mg N/L", min: 0, max: 10000 },
-  { codigo: "FOSFOROTOTAL", red: "MDC", nombre: "Fósforo total", unidad: "mg P/L", min: 0, max: 10000 },
+  { codigo: "TURBIEDAD", red: "MDC", nombre: "Turbiedad", unidad: "NTU", min: 0, max: 1000000, mejor: "menos" },
+  { codigo: "SOLIDOSSUSPENDIDOS", red: "MDC", nombre: "Sólidos suspendidos", unidad: "mg/L", min: 0, max: 1000000, mejor: "menos" },
+  { codigo: "COLIFORMESFECALES", red: "MDC", nombre: "Coliformes fecales", unidad: "NMP/100 mL", min: 0, max: 1e12, mejor: "menos" },
+  { codigo: "NITRATOS", red: "MDC", nombre: "Nitratos", unidad: "mg N/L", min: 0, max: 10000, mejor: "menos" },
+  { codigo: "FOSFOROTOTAL", red: "MDC", nombre: "Fósforo total", unidad: "mg P/L", min: 0, max: 10000, mejor: "menos" },
   { codigo: "PRECIPITACION", red: "RHC", nombre: "Precipitación", unidad: "mm", min: 0, max: 500, acumulado: true },
   { codigo: "TEMPERATURA", red: "RHC", nombre: "Temperatura media del aire", unidad: "°C", min: -10, max: 50 },
   { codigo: "HUMEDAD", red: "RHC", nombre: "Humedad relativa media", unidad: "%", min: 0, max: 100 },
