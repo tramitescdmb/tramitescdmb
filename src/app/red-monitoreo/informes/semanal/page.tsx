@@ -6,10 +6,10 @@ import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { fechaValida, sumarDias } from "@/lib/red-monitoreo";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { FICHA_SEMANAL } from "@/lib/red-monitoreo-fichas";
-import { intervalo } from "@/lib/red-monitoreo-lecturas";
 import { archivoSemana, armarSemana, contaminanteSemana, CONTAMINANTES_SEMANA, estacionesSemana, semanaDe, ultimaSemana } from "@/lib/red-monitoreo-semanal";
 import { DescargarReporte } from "@/components/red-monitoreo/DescargarReporte";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { Alcance } from "@/components/red-monitoreo/UltimoDato";
 import { PestanasInforme } from "@/components/red-monitoreo/PestanasInforme";
 import { ID_REPORTE, ReporteSemanal } from "@/components/red-monitoreo/ReporteSemanal";
 
@@ -79,7 +79,7 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
               <ChevronRight className="h-4 w-4" aria-hidden />
             </Link>
           )}
-          <p className="text-xs text-stone-600 sm:ml-auto">Datos disponibles: {intervalo(disponible.desde, disponible.hasta)}</p>
+          <Alcance disponible={disponible} />
         </div>
       </form>
 

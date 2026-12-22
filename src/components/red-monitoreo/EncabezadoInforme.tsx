@@ -1,6 +1,6 @@
 import { nombreConUnidad, REDES } from "@/lib/red-monitoreo";
 import type { Consulta } from "@/lib/red-monitoreo-datos";
-import { intervalo } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
 
 const MAX_NOMBRES = 12;
 
@@ -14,7 +14,7 @@ export function EncabezadoInforme({ consulta: c, estaciones }: { consulta: Consu
         ["Parámetro", nombreConUnidad(c.parametro)],
         ["Estaciones", nombres.length === 0 ? `Todas (${c.estaciones.length})` : `${nombres.slice(0, MAX_NOMBRES).join(", ")}${nombres.length > MAX_NOMBRES ? ` y ${nombres.length - MAX_NOMBRES} más` : ""}`],
         ["Periodo consultado", intervalo(c.desde, c.hasta)],
-        ...(c.disponible ? [["Datos disponibles", intervalo(c.disponible.desde, c.disponible.hasta)]] : []),
+        ...(c.disponible ? [["Datos desde", fechaTexto(c.disponible.desde)], ["Último dato", fechaTexto(c.disponible.hasta)]] : []),
         ["Fuente", REDES[c.red].fuente],
       ]}
     />

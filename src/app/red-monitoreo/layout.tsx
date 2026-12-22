@@ -2,10 +2,11 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Activity, ArrowLeft } from "lucide-react";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
-import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
+import { accesoRedMonitoreo, catalogoRed, ultimosDatos } from "@/lib/red-monitoreo-datos";
 import { capacidadesAyudaRed } from "@/lib/red-monitoreo-permisos";
 import { AsistenteAyuda } from "@/components/AsistenteAyuda";
 import { MenuRed } from "@/components/red-monitoreo/MenuRed";
+import { UltimosDatos } from "@/components/red-monitoreo/UltimoDato";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
   const [config, { puede, descarga, mineria, sincroniza, publico, conSesion }] = await Promise.all([getConfiguracionSitio(), accesoRedMonitoreo()]);
@@ -41,6 +42,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
           )}
         </div>
       </header>
+      {puede && <UltimosDatos ultimos={ultimosDatos((await catalogoRed()).series)} className={ancho} />}
       {puede && !publico && (
         <p className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800 print:hidden" role="status">
           Consulta pública desactivada

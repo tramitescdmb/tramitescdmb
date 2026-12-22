@@ -33,6 +33,7 @@ import { ESTADOS_EXPEDIENTE } from "@/lib/estados-expediente";
 import { estiloEstado, svgIconoEstado, svgPinEstado } from "@/lib/estados-expediente-estilo";
 import { normalizar } from "@/lib/cargos";
 import { UbicarPuntos } from "@/components/visor/UbicarPuntos";
+import { CAPAS_CONTEXTO, type CapaContextoId } from "@/lib/capas-contexto";
 import { csvTramites, geoJsonTramites, htmlReporte, parseZonaParam, zonaAParam, type CapaContextoReporte, type PuntoReporte } from "@/lib/geovisor-exportar";
 import {
   clasificarPorTipo,
@@ -74,17 +75,6 @@ const SIN_CAPAS_EXTERNAS: CapaExterna[] = [];
 
 type TramiteOpcion = { id: string; nombre: string; codigo: string };
 type Pestana = "filtrar" | "capas" | "medir";
-type CapaContextoId = "areas" | "paramos" | "veredas" | "hidro" | "aicas" | "bosque_seco" | "subzonas";
-
-const CAPAS_CONTEXTO: { id: CapaContextoId; etiqueta: string; fuente: string; archivo: string; color: string; soloContorno?: boolean }[] = [
-  { id: "areas", etiqueta: "Áreas protegidas", fuente: "RUNAP", archivo: "/geo/areas_protegidas_cdmb.geojson", color: "#1E6B3E" },
-  { id: "paramos", etiqueta: "Páramos delimitados", fuente: "MADS", archivo: "/geo/paramos_cdmb.geojson", color: "#5E35B1" },
-  { id: "veredas", etiqueta: "Veredas", fuente: "DANE", archivo: "/geo/veredas_cdmb.geojson", color: "#8D6E63", soloContorno: true },
-  { id: "hidro", etiqueta: "Hidrografía (ríos y cuerpos de agua)", fuente: "IDEAM", archivo: "/geo/hidrografia_cdmb.geojson", color: "#3D7EB8" },
-  { id: "aicas", etiqueta: "Áreas de conservación de aves (AICA)", fuente: "Humboldt", archivo: "/geo/aicas_cdmb.geojson", color: "#00897B" },
-  { id: "bosque_seco", etiqueta: "Bosque seco tropical", fuente: "MADS", archivo: "/geo/bosque_seco_cdmb.geojson", color: "#C17817" },
-  { id: "subzonas", etiqueta: "Subzonas hidrográficas", fuente: "IDEAM", archivo: "/geo/subzonas_cdmb.geojson", color: "#1565C0", soloContorno: true },
-];
 
 type EstadoCapa = { on: boolean; cargando: boolean; datos: FeatureCollection | null };
 const capaVacia = (): EstadoCapa => ({ on: false, cargando: false, datos: null });

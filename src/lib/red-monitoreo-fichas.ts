@@ -42,6 +42,9 @@ export const FICHAS_TABLERO = {
   lluviaAnio: "Media de los totales anuales de las estaciones con el año completo. El número de estaciones cambia de un año a otro y se muestra al pasar el cursor.",
 };
 
+export const FICHA_VISOR =
+  "Ubicación de las tres redes en los 13 municipios de la jurisdicción. Aire: ICA del aire del último día válido. Corrientes: mediana del ICA7 en cada punto, y en cada tramo de río la del punto donde termina. Lluvia: total del periodo o media anual si pasa de un año.";
+
 export const FICHA_CONSULTA: Record<Red, string> = {
   AIRE: "Series de tiempo de los contaminantes y variables meteorológicas de las estaciones del SVCA.",
   MDC: "Series de resultados de laboratorio y de campo, e índices calculados con ellos, en los puntos de monitoreo de corrientes.",

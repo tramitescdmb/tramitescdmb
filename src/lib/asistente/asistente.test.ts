@@ -270,6 +270,8 @@ describe("Red de monitoreo", () => {
     ["que estaciones dejaron de reportar", "red-estado"],
     ["por que no salen datos", "red-sin-datos"],
     ["como veo el rio de oro", "red-rios"],
+    ["donde esta el visor del mapa", "red-visor"],
+    ["como saco el reporte de una zona", "red-visor"],
   ])("«%s» → %s", (pregunta, id) => {
     expect(guiaDe(pregunta, todo, "RED_MONITOREO")).toBe(id);
   });
