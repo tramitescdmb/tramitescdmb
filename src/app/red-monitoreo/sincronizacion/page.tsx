@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Download, RefreshCw } from "lucide-react";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
 import { esRed, parametroDe, REDES } from "@/lib/red-monitoreo";
+import { CARPETA_RED, carpetaActualizada } from "@/lib/red-monitoreo-carpeta";
 import { resumenRechazos } from "@/lib/red-monitoreo-rechazos";
 import { corridasRecientes, enCurso, HORA_DIARIA } from "@/lib/red-monitoreo-sincronizacion";
 import { AyudaCampo } from "@/components/Field";
@@ -15,7 +16,7 @@ const momento = (d: Date) => d.toLocaleString("es-CO", { day: "numeric", month: 
 export default async function SincronizacionRedPage() {
   const { sincroniza } = await accesoRedMonitoreo();
   if (!sincroniza) redirect("/red-monitoreo");
-  const [corridas, rechazos] = await Promise.all([corridasRecientes(15), resumenRechazos()]);
+  const [corridas, rechazos, carpeta] = await Promise.all([corridasRecientes(15), resumenRechazos(), carpetaActualizada()]);
   const totalRechazos = rechazos.reduce((s, r) => s + r.cuantos, 0);
   const ahora = new Date();
   const estado = (c: (typeof corridas)[number]) => {
@@ -42,6 +43,13 @@ export default async function SincronizacionRedPage() {
               <AyudaCampo texto="Copia de Oracle las estaciones y los datos de los últimos 120 días. Las solicitudes manuales inician en un plazo de diez minutos." />
             </dt>
             <dd className="font-semibold text-stone-900">Diaria, {HORA_DIARIA}:00 a. m.</dd>
+          </div>
+          <div>
+            <dt className="flex items-center gap-1 text-xs text-stone-500">
+              Copia en el NAS
+              <AyudaCampo texto={`Carpeta documentos/${CARPETA_RED}, con los datos y metadatos de cada red. Se actualiza al terminar cada sincronización.`} />
+            </dt>
+            <dd className="font-semibold text-stone-900">{carpeta ? momento(carpeta) : "Sin registros"}</dd>
           </div>
         </dl>
         <form action="/api/red-monitoreo/sincronizar" method="post">
