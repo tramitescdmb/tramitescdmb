@@ -41,17 +41,60 @@ export function icosus(sst: number | null): number | null {
 
 export const GRADOS_ICO = [
   { nombre: "Ninguna", max: 0.2, rango: "0 a 0,20", fondo: "#0f45f1", texto: "#ffffff" },
-  { nombre: "Baja", max: 0.4, rango: "0,21 a 0,40", fondo: "#249406", texto: "#ffffff" },
-  { nombre: "Media", max: 0.6, rango: "0,41 a 0,60", fondo: "#ffff00", texto: "#000000" },
-  { nombre: "Alta", max: 0.8, rango: "0,61 a 0,80", fondo: "#ff9900", texto: "#000000" },
-  { nombre: "Muy alta", max: 1, rango: "0,81 a 1,00", fondo: "#cc0000", texto: "#ffffff" },
+  { nombre: "Baja", max: 0.4, rango: "mayor de 0,20 a 0,40", fondo: "#249406", texto: "#ffffff" },
+  { nombre: "Media", max: 0.6, rango: "mayor de 0,40 a 0,60", fondo: "#ffff00", texto: "#000000" },
+  { nombre: "Alta", max: 0.8, rango: "mayor de 0,60 a 0,80", fondo: "#ff9900", texto: "#000000" },
+  { nombre: "Muy alta", max: 1, rango: "mayor de 0,80 a 1,00", fondo: "#cc0000", texto: "#ffffff" },
 ] as const;
 
-/** El índice se redondea a dos decimales, como se muestra, antes de ubicarlo. */
+/** Con el valor sin redondear, como los informes anuales de la CDMB: 0,604 se muestra 0,60 y es «Alta». El margen absorbe el error de coma flotante. */
 export function gradoIco(ico: number) {
-  const v = Math.round(ico * 100) / 100;
-  return GRADOS_ICO.find((g) => v <= g.max) ?? GRADOS_ICO[GRADOS_ICO.length - 1];
+  return GRADOS_ICO.find((g) => ico <= g.max + 1e-9) ?? GRADOS_ICO[GRADOS_ICO.length - 1];
 }
+
+const formula = String.raw;
+
+/** Qué mide cada índice y cómo se calcula, en el orden de los informes de la CDMB. Las fórmulas van en LaTeX. */
+export const EXPLICACION_ICO = [
+  {
+    sigla: "ICOMI",
+    nombre: "Contaminación por mineralización",
+    mide: "Presencia de sales minerales disueltas. Es el promedio de los índices de conductividad, dureza y alcalinidad.",
+    formulas: [
+      formula`\text{ICOMI} = \frac{1}{3}\left(I_{\text{conductividad}} + I_{\text{dureza}} + I_{\text{alcalinidad}}\right)`,
+      formula`\log_{10} I_{\text{conductividad}} = -3{,}26 + 1{,}34 \log_{10} C`,
+      formula`\log_{10} I_{\text{dureza}} = -9{,}09 + 4{,}40 \log_{10} D`,
+      formula`I_{\text{alcalinidad}} = -0{,}25 + 0{,}005\,A`,
+    ],
+    donde: "C: conductividad, en µS/cm; más de 270 vale 1. D: dureza, en mg/L; menos de 30 vale 0 y más de 110 vale 1. A: alcalinidad, en mg/L; menos de 50 vale 0 y más de 250 vale 1.",
+  },
+  {
+    sigla: "ICOMO",
+    nombre: "Contaminación por materia orgánica",
+    mide: "Carga orgánica, como la de vertimientos domésticos y pecuarios. Es el promedio de los índices de DBO5, coliformes totales y saturación de oxígeno.",
+    formulas: [
+      formula`\text{ICOMO} = \frac{1}{3}\left(I_{\text{DBO}} + I_{\text{coliformes}} + I_{\text{oxígeno}}\right)`,
+      formula`I_{\text{DBO}} = -0{,}05 + 0{,}70 \log_{10} \text{DBO}`,
+      formula`I_{\text{coliformes}} = -1{,}44 + 0{,}56 \log_{10} \text{CT}`,
+      formula`I_{\text{oxígeno}} = 1 - 0{,}01\,\text{OD}`,
+    ],
+    donde: "DBO: en mg/L; menos de 2 vale 0 y más de 30 vale 1. CT: coliformes totales, en NMP/100 mL; menos de 500 vale 0 y más de 20.000 vale 1. OD: porcentaje de saturación de oxígeno; más de 100 vale 0.",
+  },
+  {
+    sigla: "ICOSUS",
+    nombre: "Contaminación por sólidos suspendidos",
+    mide: "Material en suspensión, ligado a compuestos inorgánicos. Se calcula con la concentración de sólidos suspendidos.",
+    formulas: [formula`\text{ICOSUS} = -0{,}02 + 0{,}003\,\text{SST}`],
+    donde: "SST: sólidos suspendidos, en mg/L; menos de 10 vale 0 y más de 340 vale 1.",
+  },
+  {
+    sigla: "ICOTRO",
+    nombre: "Contaminación trófica",
+    mide: "Enriquecimiento del agua con nutrientes, que favorece el crecimiento excesivo de algas. Es el estado trófico según el fósforo total.",
+    formulas: [],
+    donde: "No es un número de 0 a 1: la concentración de fósforo total, en mg/L, define la categoría.",
+  },
+] as const;
 
 export const ESTADOS_ICOTRO = [
   { nombre: "Oligotrófico", rango: "Menor de 0,01", fondo: "#0f45f1", texto: "#ffffff" },

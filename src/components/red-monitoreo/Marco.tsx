@@ -8,10 +8,20 @@ const TITULOS = {
   "/red-monitoreo/mineria": "Minería de datos",
 } as const;
 
-export function MarcoRed({ vista, red, children }: { vista: keyof typeof TITULOS; red: Red; children: ReactNode }) {
+/** Título de una vista y, debajo, qué muestra en términos técnicos. */
+export function TituloVista({ titulo, muestra }: { titulo: string; muestra: string }) {
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold text-stone-900">{titulo}</h1>
+      <p className="mt-1 text-sm text-stone-600">{muestra}</p>
+    </div>
+  );
+}
+
+export function MarcoRed({ vista, red, muestra, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; children: ReactNode }) {
   return (
     <div className="space-y-5 print:[zoom:0.75] print:[&_section]:break-inside-avoid">
-      <h1 className="text-2xl font-semibold text-stone-900">{TITULOS[vista]}</h1>
+      <TituloVista titulo={TITULOS[vista]} muestra={muestra} />
       <nav className="flex flex-wrap gap-1 border-b border-stone-200 print:hidden" aria-label="Redes">
         {(Object.keys(REDES) as Red[]).map((r) => (
           <Link

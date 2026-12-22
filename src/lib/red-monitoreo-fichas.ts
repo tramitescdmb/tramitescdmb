@@ -1,0 +1,128 @@
+import { ANIOS_HISTORICO, ANIOS_TENDENCIA } from "@/lib/red-monitoreo-estadistica";
+import { FRACCION_MES, HORAS_MINIMAS, type Parametro, type Red } from "@/lib/red-monitoreo";
+
+/** Descripción técnica de cada vista y sección: qué estadístico muestra, con qué datos y con qué criterio de validez. */
+
+const COBERTURA = `${FRACCION_MES * 100} %`;
+const DIA_VALIDO = `días con ${HORAS_MINIMAS} horas o más de medición`;
+
+/** Qué es el dato de un día según el parámetro. */
+export function datoDiario(p: Pick<Parametro, "exposicion" | "acumulado">): string {
+  if (p.exposicion === "8 horas") return "mayor media móvil de 8 horas del día";
+  if (p.exposicion === "1 hora") return "mayor promedio de 1 hora del día";
+  return p.acumulado ? "total diario" : "promedio diario";
+}
+
+export const FICHA_TABLERO: Record<Red, (p: Parametro) => string> = {
+  AIRE: (p) => `Resumen estadístico de las estaciones y el periodo elegidos. El dato es el ${datoDiario(p)}. Se usan los ${DIA_VALIDO}, y cada día se cuenta por estación.`,
+  MDC: () => "Resumen del ICA7 en los puntos y el periodo elegidos. El dato es el resultado de cada muestreo, y cada punto se representa con la mediana de sus muestras.",
+  RHC: () => `Resumen de la precipitación en las estaciones y el periodo elegidos. El dato es el total diario, en milímetros. Un año está completo si tiene dato en el ${COBERTURA} de los días o más.`,
+};
+
+export const FICHAS_TABLERO = {
+  ultimoIca:
+    "ICA del aire del último día válido de cada estación, por interpolación lineal entre los puntos de corte de la tabla 6 de la Resolución 2254 de 2017. Se omiten las estaciones con más de 30 días de atraso frente al dato más reciente.",
+  mapaAire: "Ubicación de las estaciones. El color es la categoría del ICA del aire en su último día válido del periodo.",
+  diasCategoria: "Número de días válidos de cada estación en cada categoría del ICA del aire.",
+  promedioEstacion: (p: Parametro) =>
+    `Media aritmética del ${datoDiario(p)} en el periodo. Se incluyen las estaciones con dato en el ${COBERTURA} de los días o más. Si el periodo pasa de un año, se exige el ${COBERTURA} de los días de un año.`,
+  gases: `Media aritmética de los promedios diarios de cada gas y, debajo, el promedio diario más alto. Se usan los ${DIA_VALIDO}.`,
+  diasCategoriaAnio: "Número de días válidos en cada categoría del ICA del aire, sumados entre las estaciones consultadas. El total de un año depende de cuántas estaciones midieron.",
+  escalaIca7:
+    "Suma ponderada de siete subíndices, de 0 a 1. Pesos: 0,16 para la saturación de oxígeno y 0,14 para sólidos suspendidos, DQO, conductividad, relación nitrógeno/fósforo total, pH y coliformes fecales.",
+  mapaAgua: "Ubicación de los puntos de monitoreo. El color es la categoría de la mediana del ICA7 de sus muestras del periodo.",
+  puntosCategoria: "Número de puntos en cada categoría, según la mediana del ICA7 de sus muestras del periodo.",
+  puntosCategoriaAnio: "Número de puntos en cada categoría, según la mediana del ICA7 de sus muestras del año.",
+  masBajos: "Puntos con la menor mediana del ICA7 en el periodo, de menor a mayor.",
+  masAltos: "Puntos con la mayor mediana del ICA7 en el periodo, de mayor a menor.",
+  lluviaMensual: (diasMinimos: number) =>
+    `Lluvia media por día de cada mes, promediada entre estaciones y multiplicada por los días del mes. Se incluyen las estaciones con ${diasMinimos} días o más de dato en ese mes.`,
+  lluviaAnualEstacion: (anios: number) => `Media de los totales anuales de cada estación. Se incluyen las estaciones con ${anios === 1 ? "un año completo" : `${anios} o más años completos`} en el periodo.`,
+  lluviaPeriodoEstacion: `Suma de los totales diarios del periodo, que no tiene años completos. Se incluyen las estaciones con dato en el ${COBERTURA} de los días o más.`,
+  lluviaAnio: "Media de los totales anuales de las estaciones con el año completo. El número de estaciones cambia de un año a otro y se muestra al pasar el cursor.",
+};
+
+export const FICHA_CONSULTA: Record<Red, string> = {
+  AIRE: "Series de tiempo de los contaminantes y variables meteorológicas de las estaciones del SVCA.",
+  MDC: "Series de resultados de laboratorio y de campo, e índices calculados con ellos, en los puntos de monitoreo de corrientes.",
+  RHC: "Series de tiempo de precipitación, temperatura, humedad, nivel y caudal de las estaciones hidrometeorológicas.",
+};
+
+export const FICHAS_CONSULTA = {
+  serie: (p: Parametro, { porMes, muestreo }: { porMes: boolean; muestreo: boolean }) => {
+    if (muestreo) return `Serie de tiempo por estación. Cada punto es el resultado de ${p.codigo === "CAUDAL" ? "un aforo" : "una muestra"}.`;
+    if (porMes) return `Serie de tiempo por estación. Cada punto es ${p.acumulado ? "la suma" : "la media aritmética"} del ${datoDiario(p)} en un mes. Se incluyen los meses con dato válido en el ${COBERTURA} de los días o más.`;
+    return `Serie de tiempo por estación. Cada punto es el ${datoDiario(p)}.`;
+  },
+  tablaIca: `ICA del aire de cada estación y día, por interpolación lineal entre los puntos de corte de la tabla 6 de la Resolución 2254 de 2017. Se calcula en los ${DIA_VALIDO}.`,
+  ubicacion: "Coordenadas geográficas registradas de las estaciones consultadas.",
+  ficha: "Datos de registro de la estación y parámetros que mide, con la fecha del primer y del último dato.",
+  estaciones: "Estaciones con datos del parámetro elegido.",
+};
+
+export const FICHA_NIVELES =
+  "Comparación de las medias móviles de cada contaminante, hora por hora, con los rangos de prevención, alerta y emergencia de la Resolución 2254 de 2017. Son datos históricos validados, no en tiempo real.";
+export const FICHAS_NIVELES = {
+  dias: "Número de días en cada nivel por año. Cada día se cuenta por estación y contaminante, en el nivel más alto que alcanzó.",
+  episodios:
+    "Un episodio reúne los días seguidos de una estación y un contaminante con al menos una hora en prevención o más. La condición de declaratoria se cumple si, después de una hora en el nivel, más del 75 % de las 48 horas siguientes sigue en él o en uno mayor (artículo 11). Declarar el nivel corresponde a la autoridad ambiental.",
+  rangos: "Concentraciones que delimitan cada nivel, según el tiempo de exposición de cada contaminante.",
+};
+
+export const FICHA_RIOS = "Perfil longitudinal de cada corriente: el parámetro elegido en los puntos de monitoreo, de aguas arriba a aguas abajo, y su cumplimiento de los objetivos de calidad.";
+export const FICHAS_RIOS = {
+  recorrido: (esIca7: boolean, conObjetivo: boolean) =>
+    `Mediana de las muestras del periodo en cada punto.${esIca7 ? " El color es la categoría del ICA7." : conObjetivo ? " El color indica si la mediana cumple el objetivo de calidad del tramo." : ""}`,
+  ubicacion: "Coordenadas de los puntos con muestras en el periodo. El color es el mismo del recorrido.",
+  anual: "Mediana de las muestras de cada año y punto. La celda vacía corresponde a un año sin muestras.",
+  cumplimiento:
+    "Porcentaje de muestras del periodo que cumplen el objetivo de calidad del tramo. Los objetivos son los vigentes y se aplican a todo el periodo. No se cuentan las muestras por debajo del límite de detección cuando ese límite supera el objetivo.",
+};
+
+export const FICHA_MINERIA: Record<Red, string> = {
+  AIRE: "Análisis estadístico de un parámetro en una estación: tendencia, estacionalidad, excedencias y valores atípicos, con el algoritmo y la fórmula de cada uno.",
+  MDC: "Análisis estadístico de un parámetro en un punto de monitoreo: tendencia de las medianas anuales, clasificación y valores atípicos, con el algoritmo y la fórmula de cada uno.",
+  RHC: "Análisis estadístico de un parámetro en una estación: tendencia, estacionalidad y valores extremos, con el algoritmo y la fórmula de cada uno.",
+};
+export const FICHAS_MINERIA = {
+  anual: (p: Parametro, continua: boolean) =>
+    `${!continua ? "Mediana de las muestras de cada año" : `${p.acumulado ? "Total de cada año, a partir del" : "Media anual del"} ${datoDiario(p)}, en años con dato en el ${COBERTURA} de los días o más`}. La tendencia se evalúa con ${ANIOS_TENDENCIA} años o más.`,
+  mensual: (p: Parametro) => `Ciclo anual: media multianual ${p.acumulado ? "del total" : "del promedio"} de cada mes del año.`,
+  semanal: (p: Parametro) => `Ciclo semanal: media del ${datoDiario(p)} en cada día de la semana.`,
+  lluvia: "Concentración media en los días con 1 mm o más de lluvia y en los días con menos, medidas en la misma estación.",
+  excedencias: (p: Parametro) => `Número de días por año en que el ${datoDiario(p)} supera ${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad}, nivel máximo permisible de ${p.exposicion ?? "24 horas"}.`,
+  proporcion: "Fracción fina del material particulado: masa de PM2.5 sobre masa de PM10, en porcentaje.",
+  desviaciones: `Anomalía de cada mes, en porcentaje, frente a la media del mismo mes en los años anteriores, con ${ANIOS_HISTORICO} años o más.`,
+  categorias: "Número de muestras de cada año en cada categoría del ICA7 del IDEAM.",
+  calendario: "Categoría del ICA del aire de cada día en los últimos 12 meses del periodo.",
+  historico: (p: Parametro) => `${p.acumulado ? "Suma" : "Media"} del ${datoDiario(p)} en cada mes y año. La celda vacía corresponde a un mes con dato en menos del ${COBERTURA} de los días.`,
+  maximos: "Los ocho totales diarios más altos del periodo.",
+  atipicos: "Hasta ocho registros con puntaje z modificado de 3,5 o más, ordenados por su distancia a la mediana del periodo.",
+  comparacion: (p: Parametro, continua: boolean) =>
+    `${!continua ? "Mediana" : p.acumulado ? "Total" : "Media"} del último año ${continua ? "completo" : "con muestras"} de cada estación, el grupo al que pertenece (K-medias) y su tendencia (Mann-Kendall).`,
+};
+
+export const FICHA_INFORMES: Record<"AIRE" | "MDC", string> = {
+  AIRE: "Estadísticos de cada contaminante por estación y su comparación con los niveles máximos permisibles de la Resolución 2254 de 2017.",
+  MDC: "Promedios del ICA7 y de los índices de contaminación por punto de monitoreo, y su cumplimiento de los objetivos de calidad.",
+};
+export const FICHAS_INFORMES = {
+  contaminante: `Máxima y media del periodo, porcentaje de días sobre el nivel máximo permisible (excedencias) y porcentaje de días con dato válido (representatividad, mínimo ${COBERTURA}).`,
+  ica7: "Media aritmética del ICA7 de las muestras de cada punto en el periodo y en el mismo periodo de años anteriores, y el valor mínimo registrado.",
+  icos: "Media aritmética por punto. ICOMI: conductividad, dureza y alcalinidad. ICOMO: DBO5, coliformes totales y saturación de oxígeno. ICOSUS: sólidos suspendidos. ICOTRO: estado trófico según el fósforo total medio, en mg/L.",
+  objetivos: "Número de muestras del periodo que cumplen el objetivo de calidad del tramo, frente al total evaluado.",
+};
+
+export const FICHA_ESTADO = "Captura de datos de la red de calidad del aire: días con dato válido por estación y mediciones que dejaron de llegar. Una medición es un parámetro en una estación.";
+export const FICHAS_ESTADO = {
+  captura: `Porcentaje de ${DIA_VALIDO}, sobre los días transcurridos desde el primer dato de cada estación.`,
+  detenidas: (dias: number) => `Mediciones con más de ${dias} días de atraso frente al último dato de la red. Después de un año sin datos se consideran históricas y salen de la lista.`,
+};
+
+export const FICHA_SINCRONIZACION = "Copia de los datos validados desde Oracle, en modo de solo lectura, con control de estaciones, rangos y duplicados.";
+export const FICHAS_SINCRONIZACION = {
+  corridas: "Registro de cada copia: estaciones y datos recibidos, y registros que no pasaron la validación.",
+  rechazos: "Registros de Oracle que no se cargaron, con el motivo. No se modifican en Oracle. Si allá se corrigen, salen de esta lista en la siguiente sincronización que los incluya.",
+};
+
+export const FICHA_AYUDA = "Uso de cada vista y definición de los índices, límites y rangos que emplea el módulo, con sus fórmulas y normas.";

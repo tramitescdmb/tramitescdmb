@@ -1,6 +1,7 @@
 import { Wind } from "lucide-react";
 import { TarjetaTablero } from "@/components/tablero";
 import { cifra, lecturaContaminante, periodoEnFrase, porciento, representa, type Informe } from "@/lib/red-monitoreo-informe";
+import { FICHAS_INFORMES } from "@/lib/red-monitoreo-fichas";
 import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
 
 const COLUMNAS = ["Máxima", "Media", "Excedencias", "Representatividad"];
@@ -10,7 +11,7 @@ export function InformeAire({ informe }: { informe: Informe }) {
   return (
     <>
       {informe.contaminantes.map((k) => (
-        <TarjetaTablero key={k.codigo} icon={Wind} titulo={`${k.nombre}, ${k.tiempo}`} descripcion={`${k.tiempo === "24 horas" ? "Promedio de 24 horas" : `Máximo diario de ${k.tiempo}`} (µg/m³), ${periodoEnFrase(informe.periodo)}`}>
+        <TarjetaTablero key={k.codigo} icon={Wind} titulo={`${k.nombre}, ${k.tiempo}`} descripcion={`${k.tiempo === "24 horas" ? "Promedio de 24 horas" : `Máximo diario de ${k.tiempo}`} (µg/m³), ${periodoEnFrase(informe.periodo)}`} detalle={FICHAS_INFORMES.contaminante}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">

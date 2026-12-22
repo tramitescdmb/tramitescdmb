@@ -88,6 +88,7 @@ export async function NavBar() {
     ...(mostrarContratacion ? (["GECON"] as const) : []),
     ...(mostrarMemorandos ? (["MEMORANDOS"] as const) : []),
     ...(mostrarNegociosVerdes ? (["NEGOCIOS_VERDES"] as const) : []),
+    ...(mostrarRedMonitoreo ? (["RED_MONITOREO"] as const) : []),
     ...(esAdmin ? (["ADMIN"] as const) : []),
   ];
   // Acciones de su rol: sin ellas, el asistente no le muestra los pasos de esas guías.

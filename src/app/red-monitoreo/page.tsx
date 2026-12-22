@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, serieConsulta, seriesDeEstacion } from "@/lib/red-monitoreo-datos";
+import { FICHA_CONSULTA, FICHAS_CONSULTA } from "@/lib/red-monitoreo-fichas";
 import { diaRepresentativo, diasEntre, nombreConUnidad, NOTAS_SERIE, REDES, tieneIca } from "@/lib/red-monitoreo";
 import { GraficaSerie } from "@/components/red-monitoreo/GraficaSerie";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
@@ -51,7 +52,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
     }));
 
   return (
-    <MarcoRed vista="/red-monitoreo" red={c.red}>
+    <MarcoRed vista="/red-monitoreo" red={c.red} muestra={FICHA_CONSULTA[c.red]}>
       <form key={direccionRed(filtros)} action="/red-monitoreo" className={`grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden ${TARJETA}`}>
         <input type="hidden" name="red" value={c.red} />
         <label className="text-xs font-medium text-stone-600">
@@ -73,7 +74,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
 
       <EncabezadoInforme consulta={c} />
       <section className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1 basis-80">
           <h2 className="text-lg font-semibold text-stone-900">{c.parametro.nombre}</h2>
           <p className="text-sm text-stone-600">
             {fechaLarga(c.desde)} a {fechaLarga(c.hasta)} · {medida} ({unidad})
@@ -91,6 +92,8 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           Sin datos en el periodo.{c.disponible ? ` Datos disponibles: ${fechaLarga(c.disponible.desde)} a ${fechaLarga(c.disponible.hasta)}.` : ""}
         </p>
       ) : (
+        <>
+        <p className="text-xs text-stone-600">{FICHAS_CONSULTA.serie(c.parametro, { porMes: c.porMes, muestreo })}</p>
         <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
           {graficas.map((e) => {
             const puntos = series.get(e.id)!;
@@ -117,6 +120,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
             );
           })}
         </div>
+        </>
       )}
       {limite && graficas.length > 0 && (
         <p className="flex items-center gap-2 text-xs text-stone-600">
@@ -137,13 +141,15 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
 
       <section className="grid gap-4 lg:grid-cols-2 print:hidden">
         <div>
-          <h2 className="mb-2 text-base font-semibold text-stone-900">Ubicación</h2>
+          <h2 className="text-base font-semibold text-stone-900">Ubicación</h2>
+          <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.ubicacion}</p>
           <MapaEstaciones puntos={puntosMapa} />
           {puntosMapa.length < consultadas.length && <p className="mt-1 text-xs text-stone-500">Sin ubicación registrada: {consultadas.length - puntosMapa.length}</p>}
         </div>
         {c.estacion ? (
           <div>
-            <h2 className="mb-2 text-base font-semibold text-stone-900">Ficha de la estación</h2>
+            <h2 className="text-base font-semibold text-stone-900">Ficha de la estación</h2>
+            <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.ficha}</p>
             <div className={`p-4 text-sm ${TARJETA}`}>
               <p className="font-semibold text-stone-900">{c.estacion.nombre}</p>
               <p className="text-stone-600">{[c.estacion.tipo, c.estacion.municipio, `Código ${c.estacion.codigo}`].filter(Boolean).join(" · ")}</p>
@@ -188,7 +194,8 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           </div>
         ) : (
           <div>
-            <h2 className="mb-2 text-base font-semibold text-stone-900">Estaciones</h2>
+            <h2 className="text-base font-semibold text-stone-900">Estaciones</h2>
+            <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.estaciones}</p>
             <ul className={`max-h-80 divide-y divide-stone-100 overflow-y-auto text-sm ${TARJETA}`}>
               {c.estaciones.map((e) => (
                 <li key={e.id}>

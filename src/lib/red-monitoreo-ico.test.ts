@@ -30,8 +30,8 @@ describe("índices de contaminación (Ramírez, Restrepo y Viña, 1997)", () => 
     expect(icosus(null)).toBeNull();
   });
 
-  it("ubica el grado con el valor redondeado que se muestra", () => {
-    expect([0, 0.204, 0.206, 0.4, 0.55, 0.8, 1].map((v) => gradoIco(v).nombre)).toEqual(["Ninguna", "Ninguna", "Baja", "Baja", "Media", "Alta", "Muy alta"]);
+  it("ubica el grado con el valor sin redondear, como los informes de la CDMB", () => {
+    expect([0, 0.2, 0.204, 0.4, 0.1 + 0.2 + 0.3, 0.598, 0.604, 0.8, 1].map((v) => gradoIco(v).nombre)).toEqual(["Ninguna", "Ninguna", "Baja", "Baja", "Media", "Media", "Alta", "Alta", "Muy alta"]);
   });
 
   it("ICOTRO por fósforo total", () => {

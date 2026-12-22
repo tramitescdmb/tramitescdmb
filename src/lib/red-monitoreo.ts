@@ -154,6 +154,9 @@ const CORTES_ICA: Record<string, readonly (readonly [number, number])[]> = {
   NO21H: [[0, 100], [101, 189], [190, 677], [678, 1221], [1222, 2349], [2350, 3853]],
 };
 
+/** Concentración inicial y final de cada categoría del ICA del aire. */
+export const cortesIca = (parametroIca: string) => CORTES_ICA[parametroIca];
+
 /** Desde qué concentración empiezan prevención, alerta y emergencia: los mismos cortes del ICA desde 101, 151 y 201. */
 export const umbralesNivel = (parametroIca: string): number[] => CORTES_ICA[parametroIca].slice(2, 5).map(([desde]) => desde);
 

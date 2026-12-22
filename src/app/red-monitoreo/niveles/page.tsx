@@ -7,11 +7,12 @@ import { CONTAMINANTES_NIVEL, leerPeriodo, sumarDias, umbralesNivel } from "@/li
 import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
 import { diasPorAnio, episodios, NIVELES } from "@/lib/red-monitoreo-niveles";
-import { AyudaCampo } from "@/components/Field";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
+import { FICHA_NIVELES, FICHAS_NIVELES } from "@/lib/red-monitoreo-fichas";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Niveles de prevención, alerta y emergencia — CDMB" };
 
@@ -48,7 +49,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
   if (!disponible) {
     return (
       <div className="space-y-5">
-        <h1 className="text-2xl font-semibold text-stone-900">Niveles de prevención, alerta y emergencia</h1>
+        <TituloVista titulo="Niveles de prevención, alerta y emergencia" muestra={FICHA_NIVELES} />
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos por hora registrados.</p>
         <Rangos />
       </div>
@@ -68,7 +69,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold text-stone-900">Niveles de prevención, alerta y emergencia</h1>
+      <TituloVista titulo="Niveles de prevención, alerta y emergencia" muestra={FICHA_NIVELES} />
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Indicador icon={TriangleAlert} valor={lista.length} etiqueta="Episodios" titulo="Días seguidos de una estación y un contaminante con al menos una hora en prevención o más" tono={lista.length ? "ambar" : "neutro"} />
         <Indicador icon={Siren} valor={lista.filter((e) => e.nivel > 1).length} etiqueta="Llegaron a alerta o emergencia" tono={lista.some((e) => e.nivel > 1) ? "rojo" : "neutro"} />
@@ -93,7 +94,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
         <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
       </form>
 
-      <TarjetaTablero icon={CalendarDays} titulo="Días en cada nivel" descripcion={`${elegido?.nombre ?? "Todos los contaminantes"}, ${intervalo(periodo.desde, periodo.hasta)}`}>
+      <TarjetaTablero icon={CalendarDays} titulo="Días en cada nivel" descripcion={`${elegido?.nombre ?? "Todos los contaminantes"}, ${intervalo(periodo.desde, periodo.hasta)}`} detalle={FICHAS_NIVELES.dias}>
         <ColumnasApiladas
           ancho={1100}
           alto={220}
@@ -101,19 +102,14 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
           series={NIVELES.map((n) => ({ nombre: n.nombre, color: n.fondo }))}
           vacio="Ningún día llegó al nivel de prevención en el periodo."
         />
-        <p className="mt-2 text-xs text-stone-600">Cada día se cuenta por estación y contaminante, en el nivel más alto que alcanzó.</p>
       </TarjetaTablero>
 
       <TarjetaTablero
         icon={TriangleAlert}
         tono="ambar"
-        titulo={
-          <>
-            Episodios
-            <AyudaCampo texto="La condición de declaratoria se cumple si, después de una hora en el nivel, más del 75 % de las 48 horas siguientes sigue en él o en uno mayor (artículo 11 de la Resolución 2254 de 2017). Declarar el nivel corresponde a la autoridad ambiental." />
-          </>
-        }
+        titulo="Episodios"
         descripcion={`Datos hasta el ${fechaTexto(disponible.hasta)}`}
+        detalle={FICHAS_NIVELES.episodios}
         sinRelleno
       >
         {lista.length === 0 ? (
@@ -175,7 +171,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
 
 function Rangos() {
   return (
-    <TarjetaTablero icon={ListChecks} titulo="Rangos de la norma" descripcion="Tabla 4 de la Resolución 2254 de 2017, en µg/m³" sinRelleno>
+    <TarjetaTablero icon={ListChecks} titulo="Rangos de la norma" descripcion="Tabla 4 de la Resolución 2254 de 2017, en µg/m³" detalle={FICHAS_NIVELES.rangos} sinRelleno>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-stone-200 text-left text-xs text-stone-500">

@@ -11,7 +11,7 @@
  */
 import { GUIAS, NOMBRE_MODULO, type Capacidad, type Guia, type ModuloAyuda } from "@/lib/asistente/guias";
 import { distancia, normalizar, tokens } from "@/lib/asistente/texto";
-import { DATOS_DE_MODULO } from "@/lib/asistente/consulta";
+import { claveDeBusqueda, DATOS_DE_MODULO } from "@/lib/asistente/consulta";
 
 type Indice = { guia: Guia; campos: { peso: number; palabras: Set<string> }[]; frases: string[][] };
 
@@ -68,6 +68,22 @@ function parecido(q: string, p: string): number {
   return 0;
 }
 
+const vecinas = new Map<string, Map<string, number>>();
+
+/** Palabras de las guías parecidas a una de la pregunta. Se guardan: comparar cada palabra una sola vez evita recorrer todas las guías de nuevo. */
+function parecidas(q: string, vocabulario: Iterable<string>): Map<string, number> {
+  let v = vecinas.get(q);
+  if (!v) {
+    v = new Map();
+    for (const p of vocabulario) {
+      const x = parecido(q, p);
+      if (x > 0) v.set(p, x);
+    }
+    vecinas.set(q, v);
+  }
+  return v;
+}
+
 function idfDe(palabra: string, idf: Map<string, number>, maximo: number): number {
   return idf.get(palabra) ?? maximo; // palabra desconocida: pesa como la más rara
 }
@@ -80,6 +96,7 @@ export function puntuar(pregunta: string, moduloActual: ModuloAyuda = "GENERAL")
   if (q.length === 0) return [];
   const { indice, idf } = datos();
   const maxIdf = Math.max(...idf.values());
+  const cercanas = new Map(q.map((w) => [w, parecidas(w, idf.keys())]));
   const total = q.reduce((s, w) => s + idfDe(w, idf, maxIdf), 0);
 
   return indice
@@ -89,8 +106,8 @@ export function puntuar(pregunta: string, moduloActual: ModuloAyuda = "GENERAL")
         let mejor = 0;
         for (const c of campos) {
           if (c.peso <= mejor) continue;
-          let m = c.palabras.has(w) ? 1 : 0;
-          if (!m) for (const p of c.palabras) if ((m = Math.max(m, parecido(w, p))) >= 0.8) break;
+          let m = 0;
+          for (const [p, x] of cercanas.get(w)!) if (x > m && c.palabras.has(p)) m = x;
           mejor = Math.max(mejor, m * c.peso);
         }
         suma += (mejor / PESO_TITULO) * idfDe(w, idf, maxIdf);
@@ -102,7 +119,7 @@ export function puntuar(pregunta: string, moduloActual: ModuloAyuda = "GENERAL")
       let cercania = 0;
       for (const f of frases) {
         let comunes = 0;
-        for (const p of f) if (q.some((w) => parecido(w, p) >= 0.7)) comunes++;
+        for (const p of f) if (q.some((w) => (cercanas.get(w)!.get(p) ?? 0) >= 0.7)) comunes++;
         cercania = Math.max(cercania, comunes / Math.max(f.length, q.length));
       }
       let puntaje = 0.7 * cobertura + 0.3 * cercania;
@@ -235,7 +252,7 @@ function decidir(lista: Candidato[], modulo: ModuloAyuda, op: OpcionesResponder)
         : modulo === "GENERAL"
           ? "No encontré una guía general para eso. Si es de un módulo, entre al módulo y pregúnteme allí. Esto también le puede servir:"
           : `No encontré una guía de ${NOMBRE_MODULO[modulo]} para eso. ¿Me lo cuenta con otras palabras?${
-              DATOS_DE_MODULO[modulo].length ? " Si busca un dato, escríbame la cédula, el NIT, el número o el nombre." : ""
+              DATOS_DE_MODULO[modulo].length ? ` Si busca un dato, escríbame ${claveDeBusqueda(modulo)}.` : ""
             } Esto también le puede servir:`,
       opciones: cercanas.length ? cercanas : orientacion,
     };

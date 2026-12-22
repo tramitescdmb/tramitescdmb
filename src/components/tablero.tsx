@@ -149,6 +149,7 @@ export function TarjetaTablero({
   tono = "cdmb",
   titulo,
   descripcion,
+  detalle,
   contador,
   accion,
   sinRelleno,
@@ -160,6 +161,8 @@ export function TarjetaTablero({
   tono?: TonoTablero;
   titulo: ReactNode;
   descripcion?: ReactNode;
+  /** Qué muestra la tarjeta. Siempre visible, debajo del título. */
+  detalle?: string;
   contador?: number;
   accion?: ReactNode;
   sinRelleno?: boolean;
@@ -185,6 +188,7 @@ export function TarjetaTablero({
         </div>
         {accion && <div className="flex-none text-xs">{accion}</div>}
       </div>
+      {detalle && <p className={`px-5 pt-3 text-xs leading-relaxed text-stone-600 ${sinRelleno ? "pb-3" : ""}`}>{detalle}</p>}
       <div className={sinRelleno ? "flex-1" : "flex-1 px-5 py-4"}>{children}</div>
     </section>
   );

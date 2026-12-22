@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { anonimizar, normalizar, raiz, tokens } from "@/lib/asistente/texto";
 import { guiaEnAmbito, relacionadasDe, responder } from "@/lib/asistente/buscador";
 import { DATOS_DE_MODULO } from "@/lib/asistente/consulta";
+import { GUIAS_RED, TEMAS_RED } from "@/lib/asistente/guias-red-monitoreo";
 import { GUIAS, moduloDeRuta, NOMBRE_MODULO, SUGERENCIAS_POR_MODULO, type ModuloAyuda } from "@/lib/asistente/guias";
 import { prepararEntrada } from "@/lib/asistente/registro";
 
@@ -161,6 +162,7 @@ describe("solo el módulo donde está la persona", () => {
     expect(DATOS_DE_MODULO.ADMIN).toEqual([]);
     expect(DATOS_DE_MODULO.GECON).toEqual(["GECON", "CONTRATISTAS"]);
     expect(DATOS_DE_MODULO.TRAMITES).toEqual(["TRAMITES", "SOLICITANTES"]);
+    expect(DATOS_DE_MODULO.RED_MONITOREO).toEqual(["RED_MONITOREO"]);
   });
 });
 
@@ -204,6 +206,7 @@ describe("base de guías", () => {
     expect(moduloDeRuta("/tramites-ambientales")).toBe("TRAMITES");
     expect(moduloDeRuta("/tramites-ambientales/en-estudio")).toBe("TRAMITES");
     expect(moduloDeRuta("/negocios-verdes/admin/noticias")).toBe("NEGOCIOS_VERDES");
+    expect(moduloDeRuta("/red-monitoreo/tablero")).toBe("RED_MONITOREO");
     expect(moduloDeRuta("/")).toBe("GENERAL");
   });
 });
@@ -251,5 +254,27 @@ describe("archivo físico, correo y copias en el SGDEA", () => {
   ];
   it.each(casos)("«%s» → %s", (pregunta, id) => {
     expect(guiaDe(pregunta, todo, "SGDEA")).toBe(id);
+  });
+});
+
+describe("Red de monitoreo", () => {
+  it.each([
+    ["por qué toda la serie empieza en 2022", "red-periodo"],
+    ["como bajo los datos a excel", "red-descargar"],
+    ["cual es el limite de pm2.5", "red-limites-aire"],
+    ["que es el ica7", "red-ica7"],
+    ["que significa eutrofico", "red-indices-contaminacion"],
+    ["que es el icomo", "red-indices-contaminacion"],
+    ["como genero el informe mensual del aire", "red-informes"],
+    ["cuando se declara alerta por contaminacion", "red-niveles"],
+    ["que estaciones dejaron de reportar", "red-estado"],
+    ["por que no salen datos", "red-sin-datos"],
+    ["como veo el rio de oro", "red-rios"],
+  ])("«%s» → %s", (pregunta, id) => {
+    expect(guiaDe(pregunta, todo, "RED_MONITOREO")).toBe(id);
+  });
+
+  it("la página de ayuda muestra todas las guías, una vez cada una", () => {
+    expect(TEMAS_RED.flatMap((t) => t.guias).sort()).toEqual(GUIAS_RED.map((g) => g.id).sort());
   });
 });

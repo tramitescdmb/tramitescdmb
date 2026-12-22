@@ -11,6 +11,8 @@ import { intervalo } from "@/lib/red-monitoreo-lecturas";
 import { InformeAire } from "@/components/red-monitoreo/InformeAire";
 import { InformeCorrientes } from "@/components/red-monitoreo/InformeCorrientes";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
+import { FICHA_INFORMES } from "@/lib/red-monitoreo-fichas";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Informes — Red de monitoreo — CDMB" };
 
@@ -24,7 +26,7 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
   const red = redInforme(sp.red);
   const encabezado = (
     <>
-      <h1 className="text-2xl font-semibold text-stone-900">Informes</h1>
+      <TituloVista titulo="Informes" muestra={FICHA_INFORMES[red]} />
       <nav className="flex flex-wrap gap-2" aria-label="Red del informe">
         {REDES_INFORME.map((r) => (
           <Link

@@ -8,10 +8,11 @@ import { capturaDatos, DIAS_SIN_REPORTE, seriesDetenidas } from "@/lib/red-monit
 import { representa } from "@/lib/red-monitoreo-informe";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
-import { AyudaCampo } from "@/components/Field";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
+import { FICHA_ESTADO, FICHAS_ESTADO } from "@/lib/red-monitoreo-fichas";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Estado de la red de monitoreo — CDMB" };
 
@@ -44,7 +45,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold text-stone-900">Estado de la red</h1>
+      <TituloVista titulo="Estado de la red" muestra={FICHA_ESTADO} />
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Indicador icon={CalendarDays} valor={ultimo ? fechaCorta(ultimo) : "Sin datos"} etiqueta="Último dato de la red" tono="neutro" />
         <Indicador icon={Activity} valor={activas} etiqueta="Mediciones que reportan" titulo="Una medición es un parámetro en una estación" tono="verde" />
@@ -70,13 +71,9 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
 
       <TarjetaTablero
         icon={Gauge}
-        titulo={
-          <>
-            Días con dato válido
-            <AyudaCampo texto="Porcentaje de días con 18 horas o más. Se cuenta desde el primer dato de cada estación." />
-          </>
-        }
+        titulo="Días con dato válido"
         descripcion={`${c.parametro.nombre}, ${intervalo(c.desde, c.hasta)}`}
+        detalle={FICHAS_ESTADO.captura}
       >
         {filas.length === 0 ? (
           <p className="py-6 text-center text-sm text-stone-600">Sin datos en el periodo.</p>
@@ -136,13 +133,9 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
       <TarjetaTablero
         icon={TriangleAlert}
         tono="ambar"
-        titulo={
-          <>
-            Dejaron de reportar
-            <AyudaCampo texto={`Mediciones con más de ${DIAS_SIN_REPORTE} días de atraso frente al último dato de la red. Después de un año sin datos se consideran históricas y salen de la lista.`} />
-          </>
-        }
+        titulo="Dejaron de reportar"
         descripcion="Todos los parámetros"
+        detalle={FICHAS_ESTADO.detenidas(DIAS_SIN_REPORTE)}
         sinRelleno
       >
         {detenidas.length === 0 ? (

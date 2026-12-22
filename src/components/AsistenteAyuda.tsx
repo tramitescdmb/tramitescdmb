@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { IconHelpCircle, IconX, IconSend, IconThumbUp, IconThumbDown, IconArrowRight, IconSearch, IconLoader2 } from "@tabler/icons-react";
 import { INICIO_MODULO, NOMBRE_MODULO, SUGERENCIAS_POR_MODULO, moduloDeRuta, type Capacidad, type Guia, type ModuloAyuda } from "@/lib/asistente/guias";
 import { ambitoDe, entradaPara, guiaEnAmbito, guiaPermitida, relacionadasDe, responder, type Respuesta } from "@/lib/asistente/buscador";
-import { DATOS_DE_MODULO, detectarConsulta, type ConsultaDatos, type ModuloDatos } from "@/lib/asistente/consulta";
+import { claveDeBusqueda, DATOS_DE_MODULO, detectarConsulta, type ConsultaDatos, type ModuloDatos } from "@/lib/asistente/consulta";
 
 type GrupoDatos = { modulo: string; titulo: string; verTodos: string; resultados: { href: string; titulo: string; detalle?: string }[] };
 type EstadoDatos = { consulta: ConsultaDatos; donde: ModuloDatos[]; estado: "cargando" | "listo" | "error"; grupos: GrupoDatos[]; error?: string; respaldo?: Respuesta };
@@ -225,7 +225,7 @@ export function AsistenteAyuda({ modulos, capacidades = [] }: { modulos: ModuloA
                   <>
                     {" "}
                     Está en <strong>{NOMBRE_MODULO[ambito]}</strong>: le respondo sobre este módulo
-                    {datosDelModulo.length > 0 && <> y le busco sus datos por cédula, NIT, número o nombre</>}. Dudas frecuentes:
+                    {datosDelModulo.length > 0 && <> y le busco datos con {claveDeBusqueda(ambito)}</>}. Dudas frecuentes:
                   </>
                 )}
               </p>
@@ -471,6 +471,7 @@ const MODULO_DE_GRUPO: Record<string, string> = {
   MEMORANDOS: "Memorandos",
   SINCA: "SINCA 1.0",
   VITAL: "VITAL",
+  RED_MONITOREO: "Red de monitoreo",
 };
 
 function ResultadosDatos({
@@ -499,7 +500,9 @@ function ResultadosDatos({
           Busqué «{consulta.termino}» en {dondeBusco} y no encontré nada{consulta.dato ? "" : " con ese nombre"}.{" "}
           {consulta.dato
             ? "Revise el número; recuerde que solo le muestro lo que su usuario tiene permiso de ver."
-            : "Si buscaba un dato, pruebe con el número de cédula, NIT, expediente o radicado."}
+            : donde.includes("RED_MONITOREO")
+              ? `Si buscaba una estación, pruebe con ${claveDeBusqueda("RED_MONITOREO")}.`
+              : "Si buscaba un dato, pruebe con el número de cédula, NIT, expediente o radicado."}
         </p>
         {(respaldo?.tipo === "sin-respuesta" || respaldo?.tipo === "aclarar") && respaldo.opciones.length > 0 && (
           <>

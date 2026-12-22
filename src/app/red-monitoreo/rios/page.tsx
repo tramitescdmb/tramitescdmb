@@ -8,13 +8,14 @@ import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero } from "@/lib/red-monit
 import { nombreConUnidad, PARAMETROS } from "@/lib/red-monitoreo";
 import { intervalo } from "@/lib/red-monitoreo-lecturas";
 import { claseCumplimiento, codigoPunto, CORRIENTES, cumple, CUMPLE, cumplimiento, mayorDeterioro, medianasAnuales, NO_CUMPLE, PARCIAL, puntosDeUnidad, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
-import { AyudaCampo } from "@/components/Field";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
+import { FICHA_RIOS, FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Ríos — Red de monitoreo — CDMB" };
 
@@ -90,7 +91,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold text-stone-900">Ríos</h1>
+      <TituloVista titulo="Ríos" muestra={FICHA_RIOS} />
       <form key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <label className="text-xs font-medium text-stone-600">
           Corriente
@@ -140,13 +141,9 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
 
           <TarjetaTablero
             icon={Waves}
-            titulo={
-              <>
-                Recorrido
-                <AyudaCampo texto="Mediana de las muestras del periodo en cada punto. Los puntos van de aguas arriba a aguas abajo." />
-              </>
-            }
+            titulo="Recorrido"
             descripcion={nombreConUnidad(c.parametro)}
+            detalle={FICHAS_RIOS.recorrido(esIca, conObjetivo)}
           >
             <Columnas datos={puntos.map((p) => ({ etiqueta: p.codigo, titulo: `${p.codigo} ${p.nombre}, ${p.muestras} ${p.muestras === 1 ? "muestra" : "muestras"}`, valor: p.valor, color: clase(p.codigo, p.valor)?.fondo }))} unidad={unidad} alto={220} />
             <p className="mt-2 flex items-center justify-between text-xs text-stone-500">
@@ -167,12 +164,12 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
           </TarjetaTablero>
 
           {ubicados.length > 0 && (
-            <TarjetaTablero icon={MapPin} titulo="Ubicación de los puntos" descripcion={rio.nombre} className="print:hidden">
+            <TarjetaTablero icon={MapPin} titulo="Ubicación de los puntos" descripcion={rio.nombre} detalle={FICHAS_RIOS.ubicacion} className="print:hidden">
               <MapaEstaciones puntos={ubicados} alto="h-[26rem]" />
             </TarjetaTablero>
           )}
 
-          <TarjetaTablero icon={CalendarDays} titulo="Mediana por año" descripcion={`${nombreConUnidad(c.parametro)}${anios.length === MAX_ANIOS ? `, últimos ${MAX_ANIOS} años con muestras` : ""}`}>
+          <TarjetaTablero icon={CalendarDays} titulo="Mediana por año" descripcion={`${nombreConUnidad(c.parametro)}${anios.length === MAX_ANIOS ? `, últimos ${MAX_ANIOS} años con muestras` : ""}`} detalle={FICHAS_RIOS.anual}>
             <div className="overflow-x-auto">
               <table className="w-full border-separate border-spacing-0.5 text-xs">
                 <thead className="text-stone-500">
@@ -222,13 +219,9 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
       {filas.length > 0 && (
         <TarjetaTablero
           icon={ClipboardCheck}
-          titulo={
-            <>
-              Cumplimiento de los objetivos de calidad
-              <AyudaCampo texto="Porcentaje de muestras del periodo que cumplen el objetivo del tramo, y cuántas son. Los objetivos son los vigentes y se aplican a todo el periodo consultado." />
-            </>
-          }
+          titulo="Cumplimiento de los objetivos de calidad"
           descripcion={`${normas}, ${lapso}`}
+          detalle={FICHAS_RIOS.cumplimiento}
         >
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-0.5 text-xs">

@@ -7,8 +7,8 @@ import { normalizar } from "@/lib/asistente/texto";
 import type { ModuloAyuda } from "@/lib/asistente/guias";
 
 /** Módulos de datos que se pueden pedir: corresponden a los grupos de la búsqueda general. */
-export type ModuloDatos = "TRAMITES" | "SOLICITANTES" | "GECON" | "CONTRATISTAS" | "SGDEA" | "MEMORANDOS" | "SINCA" | "VITAL";
-export const MODULOS_DATOS: ModuloDatos[] = ["TRAMITES", "SOLICITANTES", "GECON", "CONTRATISTAS", "SGDEA", "MEMORANDOS", "SINCA", "VITAL"];
+export type ModuloDatos = "TRAMITES" | "SOLICITANTES" | "GECON" | "CONTRATISTAS" | "SGDEA" | "MEMORANDOS" | "SINCA" | "VITAL" | "RED_MONITOREO";
+export const MODULOS_DATOS: ModuloDatos[] = ["TRAMITES", "SOLICITANTES", "GECON", "CONTRATISTAS", "SGDEA", "MEMORANDOS", "SINCA", "VITAL", "RED_MONITOREO"];
 
 /**
  * Datos que se buscan desde cada módulo: el asistente solo busca en el módulo donde está la persona.
@@ -23,8 +23,12 @@ export const DATOS_DE_MODULO: Record<ModuloAyuda, ModuloDatos[]> = {
   GECON: ["GECON", "CONTRATISTAS"],
   MEMORANDOS: ["MEMORANDOS"],
   NEGOCIOS_VERDES: [],
+  RED_MONITOREO: ["RED_MONITOREO"],
   ADMIN: [],
 };
+
+/** Con qué se busca en cada módulo, para decírselo a la persona. */
+export const claveDeBusqueda = (m: ModuloAyuda) => (m === "RED_MONITOREO" ? "el nombre, el código o el municipio de la estación" : "la cédula, el NIT, el número o el nombre");
 
 export type ConsultaDatos = {
   /** Lo que se busca, tal como debe ir al buscador. */
@@ -46,6 +50,7 @@ const PALABRAS_MODULO: [RegExp, ModuloDatos[]][] = [
   [/^(memorandos?|memos?|memorandums?)$/, ["MEMORANDOS"]],
   [/^(sinca|historicos?|viejos?|antiguos?|resolucion(es)?)$/, ["SINCA"]],
   [/^vital$/, ["VITAL"]],
+  [/^estacion(es)?$/, ["RED_MONITOREO"]],
 ];
 
 /** Verbos con los que se pide buscar algo. Se comparan normalizados al comienzo del texto. */
