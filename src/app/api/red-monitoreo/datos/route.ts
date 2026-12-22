@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { accesoRedMonitoreo, filasDescarga, leerConsulta, MAX_FILAS_DESCARGA } from "@/lib/red-monitoreo-datos";
+import { accesoRedMonitoreo, filasDescarga, leerConsulta } from "@/lib/red-monitoreo-datos";
 import { diaRepresentativo, REDES } from "@/lib/red-monitoreo";
-import { decimal, respuestaCsv, seguro } from "@/lib/red-monitoreo-csv";
+import { decimal, respuestaCsvPorPartes, seguro } from "@/lib/red-monitoreo-csv";
 
 export const runtime = "nodejs";
 
@@ -25,29 +25,24 @@ export async function GET(req: NextRequest) {
   const { descarga, esAdmin } = await accesoRedMonitoreo();
   if (!descarga) return NextResponse.json({ error: "La consulta todavía no está disponible." }, { status: 404 });
   const c = await leerConsulta(Object.fromEntries(req.nextUrl.searchParams), esAdmin);
-  const filas = await filasDescarga(c);
-  if (filas.length > MAX_FILAS_DESCARGA) {
-    return NextResponse.json({ error: "El periodo tiene demasiados datos. Elija una estación o un periodo más corto." }, { status: 413 });
+  async function* partes() {
+    for await (const { estacion: e, filas } of filasDescarga(c)) {
+      yield filas.map((f) => [
+        REDES[c.red].nombre,
+        seguro(e.codigo),
+        seguro(e.nombre),
+        e.municipio ?? "",
+        decimal(e.latitud),
+        decimal(e.longitud),
+        c.parametro.nombre,
+        c.parametro.unidad ?? "por confirmar",
+        f.fecha.toISOString().slice(0, 10),
+        decimal(f.valor),
+        f.menorQue ? "SI" : "NO",
+        f.horas ?? "",
+        diaRepresentativo(f.horas) ? "SI" : "NO",
+      ]);
+    }
   }
-
-  const porId = new Map(c.estaciones.map((e) => [e.id, e]));
-  const data = filas.map((f) => {
-    const e = porId.get(f.estacionId)!;
-    return [
-      REDES[c.red].nombre,
-      seguro(e.codigo),
-      seguro(e.nombre),
-      e.municipio ?? "",
-      decimal(e.latitud),
-      decimal(e.longitud),
-      c.parametro.nombre,
-      c.parametro.unidad ?? "por confirmar",
-      f.fecha.toISOString().slice(0, 10),
-      decimal(f.valor),
-      f.menorQue ? "SI" : "NO",
-      f.horas ?? "",
-      diaRepresentativo(f.horas) ? "SI" : "NO",
-    ];
-  });
-  return respuestaCsv(`${c.parametro.codigo.toLowerCase()}-${c.desde}-a-${c.hasta}`, CAMPOS, data);
+  return respuestaCsvPorPartes(`${c.parametro.codigo.toLowerCase()}-${c.desde}-a-${c.hasta}`, CAMPOS, partes());
 }

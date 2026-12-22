@@ -86,9 +86,9 @@ export const FICHAS_RIOS = {
 };
 
 export const FICHA_MINERIA: Record<Red, string> = {
-  AIRE: "Análisis estadístico de un parámetro en una estación: tendencia, estacionalidad, excedencias y valores atípicos, con el algoritmo y la fórmula de cada uno.",
-  MDC: "Análisis estadístico de un parámetro en un punto de monitoreo: tendencia de las medianas anuales, clasificación y valores atípicos, con el algoritmo y la fórmula de cada uno.",
-  RHC: "Análisis estadístico de un parámetro en una estación: tendencia, estacionalidad y valores extremos, con el algoritmo y la fórmula de cada uno.",
+  AIRE: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad, excedencias y valores atípicos, con la interpretación y la fórmula de cada uno.",
+  MDC: "Análisis estadístico de un parámetro en un punto de monitoreo o en todos: tendencia de las medianas anuales, clasificación y valores atípicos, con la interpretación y la fórmula de cada uno.",
+  RHC: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad y valores extremos, con la interpretación y la fórmula de cada uno.",
 };
 export const FICHAS_MINERIA = {
   anual: (p: Parametro, continua: boolean) =>
@@ -106,6 +106,22 @@ export const FICHAS_MINERIA = {
   atipicos: "Hasta ocho registros con puntaje z modificado de 3,5 o más, ordenados por su distancia a la mediana del periodo.",
   comparacion: (p: Parametro, continua: boolean) =>
     `${!continua ? "Mediana" : p.acumulado ? "Total" : "Media"} del último año ${continua ? "completo" : "con muestras"} de cada estación, el grupo al que pertenece (K-medias) y su tendencia (Mann-Kendall).`,
+};
+/** Lo que cambia cuando se analizan todas las estaciones a la vez. */
+export const FICHAS_MINERIA_TODAS = {
+  anual: (p: Parametro, continua: boolean) =>
+    `${!continua ? "Mediana de las muestras de todos los puntos en cada año" : `Promedio entre estaciones ${p.acumulado ? "del total" : "de la media"} de cada año, con las que tienen dato en el ${COBERTURA} de los días o más`}. La tendencia compara cada estación consigo misma y se evalúa con las que tienen ${ANIOS_TENDENCIA} años o más.`,
+  mensual: (p: Parametro) => `Ciclo anual: media multianual ${p.acumulado ? "del total" : "del promedio"} de cada mes, promediada entre estaciones.`,
+  semanal: (p: Parametro) => `Ciclo semanal: media, en cada día de la semana, del ${datoDiario(p)} promediado entre estaciones.`,
+  lluvia: "Concentración media en los días con 1 mm o más de lluvia y en los días con menos. Se calcula en cada estación y después se promedia.",
+  excedencias: (p: Parametro) => `Número de días por año en que el ${datoDiario(p)} de al menos una estación supera ${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad}, nivel máximo permisible de ${p.exposicion ?? "24 horas"}.`,
+  proporcion: "Fracción fina del material particulado: masa de PM2.5 sobre masa de PM10 en los días de todas las estaciones con ambas mediciones, en porcentaje.",
+  desviaciones: `Anomalía de cada mes, en porcentaje, frente a la media del mismo mes en los años anteriores. Se incluyen las estaciones con ${ANIOS_HISTORICO} años anteriores o más.`,
+  categorias: "Número de muestras de todos los puntos en cada categoría del ICA7 del IDEAM, por año.",
+  calendario: "Categoría del ICA del aire de cada día en la estación con el valor más alto, en los últimos 12 meses del periodo.",
+  historico: (p: Parametro) => `${p.acumulado ? "Suma" : "Media"} del ${datoDiario(p)} en cada mes y año, promediada entre las estaciones con dato en el ${COBERTURA} de los días o más.`,
+  maximos: "Los ocho totales diarios más altos del periodo entre todas las estaciones.",
+  atipicos: "Hasta ocho registros con puntaje z modificado de 3,5 o más, calculado con la mediana de su propia estación.",
 };
 
 export const FICHA_INFORMES: Record<"AIRE" | "MDC", string> = {
