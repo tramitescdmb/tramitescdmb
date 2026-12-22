@@ -39,7 +39,7 @@ export const PARAMETROS: Parametro[] = [
   { codigo: "TEMP", red: "AIRE", nombre: "Temperatura del aire", unidad: "°C", min: -10, max: 50 },
   { codigo: "HUMR", red: "AIRE", nombre: "Humedad relativa", unidad: "%", min: 0, max: 100 },
   { codigo: "PRECIP", red: "AIRE", nombre: "Precipitación", unidad: "mm", min: 0, max: 500, acumulado: true },
-  { codigo: "ICA", red: "MDC", nombre: "Índice de calidad del agua", unidad: "0 a 100", min: 0, max: 100, mejor: "mas" },
+  { codigo: "ICA7", red: "MDC", nombre: "Índice de calidad del agua ICA7", unidad: "ICA7", min: 0, max: 1, nota: "ICA7: índice de calidad del agua del IDEAM con siete variables, de 0 (muy mala) a 1 (buena).", mejor: "mas" },
   { codigo: "OD", red: "MDC", nombre: "Oxígeno disuelto", unidad: "mg O₂/L", min: 0, max: 30, mejor: "mas" },
   { codigo: "DBO5", red: "MDC", nombre: "Demanda bioquímica de oxígeno (DBO5)", unidad: "mg O₂/L", min: 0, max: 100000, mejor: "menos" },
   { codigo: "DQO", red: "MDC", nombre: "Demanda química de oxígeno (DQO)", unidad: "mg O₂/L", min: 0, max: 200000, mejor: "menos" },
@@ -58,6 +58,11 @@ export const PARAMETROS: Parametro[] = [
 
 export function parametroDe(red: string, codigo: string): Parametro | undefined {
   return PARAMETROS.find((p) => p.red === red && p.codigo === codigo);
+}
+
+/** El nombre con su unidad, sin repetirla cuando ya hace parte del nombre (ICA7). */
+export function nombreConUnidad(p: Parametro): string {
+  return p.unidad && !p.nombre.includes(p.unidad) ? `${p.nombre} (${p.unidad})` : p.nombre;
 }
 
 export function normalizarSigla(sigla: string): string {
@@ -179,7 +184,7 @@ function motivoRechazo(p: Parametro | undefined, fecha: string, valor: number, h
   if (fecha < "1970-01-01") return "Fecha anterior a 1970";
   if (fecha > hoy) return "Fecha futura";
   if (!Number.isFinite(valor)) return "Valor vacío o no numérico";
-  if (valor < p.min || valor > p.max) return `Valor fuera del rango de ${cifra(p.min)} a ${cifra(p.max)}${p.unidad && p.unidad !== "0 a 100" ? ` ${p.unidad}` : ""}`;
+  if (valor < p.min || valor > p.max) return `Valor fuera del rango de ${cifra(p.min)} a ${cifra(p.max)}${p.unidad ? ` ${p.unidad}` : ""}`;
   if (horas !== null && !Number.isInteger(horas)) return "Número de horas no válido";
   return null;
 }
@@ -211,6 +216,8 @@ export function leerExtraccion(texto: string, hoy = new Date()) {
       continue;
     }
     const sigla = normalizarSigla(c[3]);
+    // El índice anterior al ICA7, de 0 a 100, lo siguen enviando los extractores sin actualizar.
+    if (red === "MDC" && sigla === "ICA") continue;
     const p = parametroDe(red, sigla);
     const valor = c[5] === "" ? NaN : Number(c[5]);
     const horas = c[6] === "" ? null : Number(c[6]);

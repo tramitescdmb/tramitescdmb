@@ -181,10 +181,10 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
   });
 
   let seccion = contaminantes.length + 1;
-  cuerpo.push(titulo(`4.${seccion++}. Índice de Calidad del Aire (ICA)`, 2));
+  cuerpo.push(titulo(`4.${seccion++}. Índice de Calidad del Aire (ICA, Resolución 2254 de 2017)`, 2));
   for (const c of contaminantes) cuerpo.push(vineta(lecturaIca(c)));
   cuerpo.push(
-    pieTabla("Días por categoría del ICA"),
+    pieTabla("Días por categoría del ICA del aire"),
     tabla(
       [2.4, 1.25, ...CATEGORIAS_ICA.map(() => 1.15)],
       ["Estación", "Contaminante", ...CATEGORIAS_ICA.map((k) => `${k.nombre} (${k.rango})`)],
@@ -197,7 +197,7 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
       for (const mes of mesesDe(rango.desde, rango.hasta)) {
         const dias = Array.from({ length: 31 }, (_, i) => `${mes}-${String(i + 1).padStart(2, "0")}`);
         cuerpo.push(
-          pieTabla(`ICA diario por ${c.sigla}, ${MESES[Number(mes.slice(5)) - 1]} de ${mes.slice(0, 4)}`),
+          pieTabla(`ICA del aire, diario, por ${c.sigla}, ${MESES[Number(mes.slice(5)) - 1]} de ${mes.slice(0, 4)}`),
           tabla(
             [5.4, ...dias.map(() => 1)],
             ["Estación", ...dias.map((d) => String(Number(d.slice(8))))],

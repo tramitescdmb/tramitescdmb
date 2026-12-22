@@ -115,7 +115,7 @@ export async function minarEstacion(red: Red, estacionId: string, parametro: str
     calendario: particulas && final ? dias.filter((d) => d.fecha > sumarDias(final, -365)) : [],
     desviaciones: continua ? desviaciones(porMesYAnio(hastaElCorte, p)).filter((d) => `${d.anio}-${String(d.mes + 1).padStart(2, "0")}` >= desde.slice(0, 7)) : [],
     proporcion: particulas ? (parametro === "PM25" ? proporcionFina(dias, pareja) : proporcionFina(pareja, dias)) : [],
-    categorias: parametro === "ICA" ? [...porAnio].map(([anio, xs]) => ({ anio, cuentas: contarAgua(xs) })) : [],
+    categorias: parametro === "ICA7" ? [...porAnio].map(([anio, xs]) => ({ anio, cuentas: contarAgua(xs) })) : [],
   };
 }
 
@@ -170,7 +170,7 @@ export type PuntoAgua = { estacionId: string; valor: number; muestras: number; u
 export async function tableroAgua(ids: string[], rango: Rango) {
   const muestras = await db.$queryRaw<DiaEstacion[]>`
     SELECT "estacionId", to_char("fecha", 'YYYY-MM-DD') AS fecha, "valor" FROM "MonitoreoDato"
-    WHERE "parametro" = 'ICA' AND "estacionId" LIKE 'MDC:%' AND "estacionId" = ANY(${ids}::text[])
+    WHERE "parametro" = 'ICA7' AND "estacionId" LIKE 'MDC:%' AND "estacionId" = ANY(${ids}::text[])
       AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date
     ORDER BY "fecha"`;
   const agrupar = (xs: DiaEstacion[]) => {

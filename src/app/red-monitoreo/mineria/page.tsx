@@ -5,7 +5,7 @@ import { CalendarDays, CloudRain, Droplets, Gauge, MapPin, TrendingUp, TriangleA
 import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, leerConsulta, type Busqueda, type Consulta } from "@/lib/red-monitoreo-datos";
 import { leerPeriodo, NOTAS_SERIE, sumarDias } from "@/lib/red-monitoreo";
 import { compararEstaciones, esContinua, minarEstacion } from "@/lib/red-monitoreo-analisis";
-import { CATEGORIAS_AGUA, DIAS_SEMANA, GRUPOS_ESTACIONES, leerTendencia, MESES, resumen } from "@/lib/red-monitoreo-estadistica";
+import { CATEGORIAS_AGUA, DIAS_SEMANA, GRUPOS_ESTACIONES, leerTendencia, MESES, numero, resumen } from "@/lib/red-monitoreo-estadistica";
 import {
   fechaTexto,
   intervalo,
@@ -38,7 +38,6 @@ export const metadata: Metadata = { title: "Minería de datos de la red de monit
 
 const MAX_COMPARADAS = 12;
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
-const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
 
 function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (number | null)[] }[]; unidad: string }) {
   const todos = filas.flatMap((f) => f.valores).filter((v): v is number => v !== null);
@@ -234,14 +233,14 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       </div>
 
       {m.categorias.length > 0 && (
-        <TarjetaTablero icon={Droplets} titulo="Muestras por categoría" descripcion={`Muestras por año según el índice de calidad del agua, ${m.categorias[0].anio} a ${m.categorias[m.categorias.length - 1].anio}`}>
+        <TarjetaTablero icon={Droplets} titulo="Muestras por categoría del ICA7" descripcion={`Muestras por año según el índice de calidad del agua ICA7 del IDEAM, ${m.categorias[0].anio} a ${m.categorias[m.categorias.length - 1].anio}`}>
           <ColumnasCategorias filas={m.categorias.map((a) => ({ etiqueta: String(a.anio), cuentas: a.cuentas }))} categorias={CATEGORIAS_AGUA} unidad="muestras" />
           <Analisis lectura={lecturaCategorias(m)} />
         </TarjetaTablero>
       )}
 
       {m.calendario.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo="Calendario del ICA" descripcion={`Últimos 12 meses del periodo, ${intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha)}`}>
+        <TarjetaTablero icon={CalendarDays} titulo="Calendario del ICA del aire" descripcion={`Resolución 2254 de 2017. Últimos 12 meses del periodo, ${intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha)}`}>
           <CalendarioIca dias={m.calendario} parametro={p.codigo} />
           <Analisis lectura={lecturaCalendario(m.calendario, p.codigo)} />
         </TarjetaTablero>

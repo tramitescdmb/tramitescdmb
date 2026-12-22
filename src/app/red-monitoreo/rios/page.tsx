@@ -4,8 +4,8 @@ import { Fragment } from "react";
 import { ArrowRight, CalendarDays, ClipboardCheck, MapPin, TrendingDown, Waves } from "lucide-react";
 import { db } from "@/lib/db";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, serieConsulta, type Busqueda } from "@/lib/red-monitoreo-datos";
-import { CATEGORIAS_AGUA, categoriaAgua, mediana } from "@/lib/red-monitoreo-estadistica";
-import { PARAMETROS } from "@/lib/red-monitoreo";
+import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero } from "@/lib/red-monitoreo-estadistica";
+import { nombreConUnidad, PARAMETROS } from "@/lib/red-monitoreo";
 import { intervalo } from "@/lib/red-monitoreo-lecturas";
 import { codigoPunto, CORRIENTES, cumple, cumplimiento, mayorDeterioro, medianasAnuales, puntosDeUnidad, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
 import { AyudaCampo } from "@/components/Field";
@@ -24,7 +24,6 @@ const CUMPLE = { nombre: "Cumple el objetivo", fondo: "#43a047", texto: "#000000
 const NO_CUMPLE = { nombre: "No cumple el objetivo", fondo: "#e57373", texto: "#000000" };
 const PARCIAL = { nombre: "Cumple en parte", fondo: "#fdd835", texto: "#000000" };
 const claseCumplimiento = (cumplen: number, total: number) => (cumplen === total ? CUMPLE : cumplen * 2 >= total ? PARCIAL : NO_CUMPLE);
-const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
 
 export default async function RiosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { puede, descarga, esAdmin } = await accesoRedMonitoreo();
@@ -45,12 +44,12 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
     if (!s?.length) return [];
     return [{ id, codigo, nombre: agua.get(codigo)!.nombre, valor: mediana(s.map((p) => p.valor)), muestras: s.length, anuales: medianasAnuales(s) }];
   });
-  const esIca = c.parametro.codigo === "ICA";
-  const unidad = esIca ? "puntos" : (c.parametro.unidad ?? "");
+  const esIca = c.parametro.codigo === "ICA7";
+  const unidad = c.parametro.unidad ?? "";
   const cambio = mayorDeterioro(puntos, c.parametro.mejor);
   const objetivoDe = (codigo: string) => tramoDe(codigo)?.objetivos[c.parametro.codigo];
   const conObjetivo = puntos.some((p) => objetivoDe(p.codigo));
-  /** Color de un valor: la categoría si es el ICA; si el tramo tiene objetivo, si lo cumple. */
+  /** Color de un valor: la categoría si es el ICA7; si el tramo tiene objetivo, si lo cumple. */
   const clase = (codigo: string, valor: number) => {
     if (esIca) return CATEGORIAS_AGUA[categoriaAgua(valor)];
     const o = objetivoDe(codigo);
@@ -151,7 +150,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
                 <AyudaCampo texto="Mediana de las muestras del periodo en cada punto. Los puntos van de aguas arriba a aguas abajo." />
               </>
             }
-            descripcion={`${c.parametro.nombre}${c.parametro.unidad ? ` (${c.parametro.unidad})` : ""}`}
+            descripcion={nombreConUnidad(c.parametro)}
           >
             <Columnas datos={puntos.map((p) => ({ etiqueta: p.codigo, titulo: `${p.codigo} ${p.nombre}, ${p.muestras} ${p.muestras === 1 ? "muestra" : "muestras"}`, valor: p.valor, color: clase(p.codigo, p.valor)?.fondo }))} unidad={unidad} alto={220} />
             <p className="mt-2 flex items-center justify-between text-xs text-stone-500">
@@ -177,7 +176,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
             </TarjetaTablero>
           )}
 
-          <TarjetaTablero icon={CalendarDays} titulo="Mediana por año" descripcion={`${c.parametro.nombre}${c.parametro.unidad ? ` (${c.parametro.unidad})` : ""}${anios.length === MAX_ANIOS ? `, últimos ${MAX_ANIOS} años con muestras` : ""}`}>
+          <TarjetaTablero icon={CalendarDays} titulo="Mediana por año" descripcion={`${nombreConUnidad(c.parametro)}${anios.length === MAX_ANIOS ? `, últimos ${MAX_ANIOS} años con muestras` : ""}`}>
             <div className="overflow-x-auto">
               <table className="w-full border-separate border-spacing-0.5 text-xs">
                 <thead className="text-stone-500">

@@ -50,6 +50,12 @@ describe("lectura de la extracción", () => {
     expect(leerExtraccion("D|AIRE|44|PM10SVCA|2026-10-31||24|0", hoy)).toMatchObject({ datos: [], rechazados: 1 });
   });
 
+  it("carga el ICA7 y omite el índice anterior, de 0 a 100", () => {
+    const { datos, rechazos } = leerExtraccion(["D|MDC|SA-01|ICA|2026-09-18|52.10||0", "D|MDC|SA-01|ICA7|2026-09-18|0.6300||0", "D|MDC|SA-01|ICA7|2026-09-19|52.10||0"].join("\n"));
+    expect(datos.map((d) => [d.parametro, d.valor])).toEqual([["ICA7", 0.63]]);
+    expect(rechazos.map((r) => r.motivo)).toEqual(["Valor fuera del rango de 0 a 1 ICA7"]);
+  });
+
   it("unifica las siglas de las estaciones antiguas y actuales", () => {
     expect(["PM2.5SVCA", "PM2.5", "O3SVCA", "OZONO", "Fosforo Total", "pH"].map(normalizarSigla)).toEqual(["PM25", "PM25", "O3", "O3", "FOSFOROTOTAL", "PH"]);
   });
@@ -76,7 +82,7 @@ describe("periodo", () => {
     expect(fechaValida("2026-02-28")).toBe("2026-02-28");
     expect(agrupaPorMes("AIRE", "PM25", "2026-09-07", "2026-09-13")).toBe(false);
     expect(agrupaPorMes("AIRE", "PM25", "2025-01-01", "2026-10-31")).toBe(true);
-    expect(agrupaPorMes("MDC", "ICA", "2020-01-01", "2026-10-31")).toBe(false);
+    expect(agrupaPorMes("MDC", "ICA7", "2020-01-01", "2026-10-31")).toBe(false);
   });
 
   const serie = { desde: "2022-01-04", hasta: "2026-12-21" };
