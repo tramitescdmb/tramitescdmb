@@ -14,7 +14,7 @@ export function Columnas({ datos, unidad, limite, destacar, alto = 150 }: { dato
   const salto = Math.ceil(datos.length / 14);
   return (
     <div className="relative">
-      {limite !== undefined && <span className="absolute inset-x-0 z-10 border-t-2 border-[#d03b3b]" style={{ bottom: 20 + (limite / tope) * alto }} aria-hidden />}
+      {limite !== undefined && <span className="absolute inset-x-0 z-10 border-t-2 border-[#d03b3b]" style={{ top: 18 + alto - (limite / tope) * alto }} aria-hidden />}
       <ul className="flex gap-1 sm:gap-2">
         {datos.map((d, i) => (
           <li key={d.etiqueta} className="flex min-w-0 flex-1 flex-col items-center" title={`${d.titulo ?? d.etiqueta}: ${d.valor === null ? "sin datos" : `${numero(d.valor)} ${unidad}`}`}>
@@ -27,7 +27,7 @@ export function Columnas({ datos, unidad, limite, destacar, alto = 150 }: { dato
                 />
               )}
             </span>
-            <span className="h-5 whitespace-nowrap pt-1 text-xs leading-4 text-stone-600">{i % salto === 0 ? d.etiqueta : ""}</span>
+            <span className="min-h-5 pt-1 text-center text-[11px] leading-4 text-stone-600 sm:text-xs">{i % salto === 0 ? d.etiqueta : ""}</span>
           </li>
         ))}
       </ul>

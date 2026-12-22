@@ -144,7 +144,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       <div className="grid gap-4 lg:grid-cols-2">
         <TarjetaTablero
           icon={TrendingUp}
-          titulo="¿Mejora o empeora con los años?"
+          titulo={p.mejor ? "¿Mejora o empeora con los años?" : "¿Cambia con los años?"}
           descripcion={`${anual} (${unidad})`}
           accion={<Chip tono={lectura.tono}>{lectura.texto}</Chip>}
           className={m.mes || m.semana ? "" : "lg:col-span-2"}
