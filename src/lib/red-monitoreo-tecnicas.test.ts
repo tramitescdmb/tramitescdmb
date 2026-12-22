@@ -11,7 +11,7 @@ describe("fórmulas de la minería de datos", () => {
 
   it("el ejemplo del ICA usa el tramo de la norma y llega al índice calculado", () => {
     const { ejemplo } = lecturaCalendario([{ fecha: "2026-10-31", valor: 13.6 }], "PM25");
-    expect(ejemplo?.formula).toBe(String.raw`ICA = \frac{100 - 51}{37 - 13}\,(14 - 13) + 51 \approx 53`);
+    expect(ejemplo?.formula).toBe(String.raw`ICA_{aire} = \frac{100 - 51}{37 - 13}\,(14 - 13) + 51 \approx 53`);
     expect(ejemplo?.texto).toContain("Aceptable");
     expect(() => katex.renderToString(ejemplo!.formula, { throwOnError: true })).not.toThrow();
   });

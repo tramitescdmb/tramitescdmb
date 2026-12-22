@@ -41,7 +41,7 @@ export const TECNICAS = {
   indiceAire: {
     tarea: "Clasificación",
     algoritmo: "Interpolación lineal por tramos y clasificación por umbrales",
-    formulas: [formula`ICA = \frac{I_{alto} - I_{bajo}}{C_{alto} - C_{bajo}}\,(C - C_{bajo}) + I_{bajo}`],
+    formulas: [formula`ICA_{aire} = \frac{I_{alto} - I_{bajo}}{C_{alto} - C_{bajo}}\,(C - C_{bajo}) + I_{bajo}`],
     donde: "C: promedio de 24 horas; C bajo y C alto: límites del tramo de concentración; I bajo e I alto: límites del índice para ese tramo.",
   },
   anomalia: {
@@ -58,11 +58,13 @@ export const TECNICAS = {
   },
   categoriasAgua: {
     tarea: "Clasificación",
-    algoritmo: "Clasificación por umbrales",
+    algoritmo: "ICA7 del IDEAM: suma ponderada de siete subíndices y clasificación por umbrales",
     formulas: [
-      formula`K = \begin{cases} \text{Pésima} & ICA < 20 \\ \text{Inadecuada} & 20 \le ICA < 37 \\ \text{Dudosa} & 37 \le ICA < 52 \\ \text{Buena} & 52 \le ICA < 79 \\ \text{Óptima} & ICA \ge 79 \end{cases}`,
+      formula`ICA7 = \sum_{i=1}^{7} w_i\,I_i`,
+      formula`K = \begin{cases} \text{Muy mala} & ICA7 \le 0{,}25 \\ \text{Mala} & 0{,}26 \le ICA7 \le 0{,}50 \\ \text{Regular} & 0{,}51 \le ICA7 \le 0{,}70 \\ \text{Aceptable} & 0{,}71 \le ICA7 \le 0{,}90 \\ \text{Buena} & ICA7 \ge 0{,}91 \end{cases}`,
     ],
-    donde: "ICA: índice de calidad del agua de la muestra; K: categoría asignada.",
+    donde:
+      "I: subíndice de cada variable, de 0 a 1; w: su peso, 0,16 para el oxígeno disuelto y 0,14 para sólidos suspendidos, DQO, conductividad, relación nitrógeno/fósforo total, pH y coliformes fecales; K: categoría asignada.",
   },
   maximos: {
     tarea: "Detección de eventos",

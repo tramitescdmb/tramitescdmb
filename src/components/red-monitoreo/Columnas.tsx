@@ -1,8 +1,6 @@
-import { masAltos } from "@/lib/red-monitoreo-estadistica";
+import { masAltos, numero } from "@/lib/red-monitoreo-estadistica";
 
 export type Columna = { etiqueta: string; valor: number | null; titulo?: string; color?: string };
-
-const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
 
 export function Columnas({ datos, unidad, limite, limite2030, destacar, alto = 150 }: { datos: Columna[]; unidad: string; limite?: number; limite2030?: number; destacar?: boolean; alto?: number }) {
   const valores = datos.map((d) => d.valor).filter((v): v is number => v !== null);

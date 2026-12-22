@@ -1,13 +1,12 @@
 import { categoriaIca, calcularIca, CATEGORIAS_ICA, tramoIca, type Parametro } from "@/lib/red-monitoreo";
 import type { Comparada, minarEstacion } from "@/lib/red-monitoreo-analisis";
-import { ANIOS_HISTORICO, ANIOS_TENDENCIA, DIAS_SEMANA, GRUPOS_ESTACIONES, leerTendencia, MESES, MINIMO_AGRUPAR, type Dia } from "@/lib/red-monitoreo-estadistica";
+import { ANIOS_HISTORICO, ANIOS_TENDENCIA, DIAS_SEMANA, GRUPOS_ESTACIONES, leerTendencia, MESES, MINIMO_AGRUPAR, numero, type Dia } from "@/lib/red-monitoreo-estadistica";
 import { TECNICAS, type Tecnica } from "@/lib/red-monitoreo-tecnicas";
 
 export type Mineria = Awaited<ReturnType<typeof minarEstacion>>;
 /** `metodo` dice cómo se aplicó la técnica; `ejemplo`, la fórmula con un dato real; `resultado`, las cifras; `interpretacion`, qué significan. */
 export type Lectura = Tecnica & { metodo: string; ejemplo?: { texto: string; formula: string }; resultado: string; interpretacion: string };
 
-const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
 const porcentaje = (n: number) => `${numero(Math.round(Math.abs(n) * 100))} %`;
 const valorP = (p: number) => (p < 0.001 ? "p < 0,001" : `p = ${p.toLocaleString("es-CO", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`);
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-CO")} ${n === 1 ? uno : varios}`;
@@ -56,7 +55,7 @@ export function lecturaAnual(m: Mineria, p: Parametro, unidad: string, continua:
   const { texto } = leerTendencia(t, p);
   return {
     ...comun,
-    resultado: `${sube ? "Aumento" : "Disminución"} de ${numero(Math.abs(t.porAnio))} ${p.codigo === "ICA" ? "puntos" : unidad} por año entre ${t.desde} y ${t.hasta} (${valorP(t.p)}).${limite}`,
+    resultado: `${sube ? "Aumento" : "Disminución"} de ${numero(Math.abs(t.porAnio))} ${unidad} por año entre ${t.desde} y ${t.hasta} (${valorP(t.p)}).${limite}`,
     interpretacion: `El ${sube ? "aumento" : "descenso"} es sostenido y difícilmente se explica por azar.${
       texto === "Mejora" ? " Para este parámetro representa una mejora de la condición ambiental." : texto === "Empeora" ? " Para este parámetro representa un deterioro de la condición ambiental." : ""
     } La prueba no identifica la causa del cambio.`,
@@ -147,7 +146,7 @@ function ejemploIca(d: Dia, parametro: string): Lectura["ejemplo"] {
   if (!t || ica === null) return undefined;
   return {
     texto: `${fechaTexto(d.fecha)}, con ${numero(d.valor)} µg/m³ (${t.c} al redondear): categoría ${categoriaIca(ica).nombre}.`,
-    formula: `ICA = \\frac{${t.ia} - ${t.ib}}{${t.ca} - ${t.cb}}\\,(${t.c} - ${t.cb}) + ${t.ib} \\approx ${ica}`,
+    formula: `ICA_{aire} = \\frac{${t.ia} - ${t.ib}}{${t.ca} - ${t.cb}}\\,(${t.c} - ${t.cb}) + ${t.ib} \\approx ${ica}`,
   };
 }
 
@@ -203,8 +202,8 @@ export function lecturaCategorias(m: Mineria): Lectura {
   const malas = m.categorias.reduce((s, a) => s + a.cuentas[0] + a.cuentas[1], 0);
   return {
     ...TECNICAS.categoriasAgua,
-    metodo: "Asigna a cada muestra una categoría según la escala del índice de calidad del agua de la CDMB. El índice llega calculado desde la base de datos de origen.",
-    resultado: `${plural(buenas, "muestra", "muestras")} de ${total.toLocaleString("es-CO")} en categoría Buena u Óptima y ${malas.toLocaleString("es-CO")} en Inadecuada o Pésima.`,
+    metodo: "Calcula el ICA7 de cada muestra con siete variables medidas el mismo día y le asigna la categoría de la escala del IDEAM. Sin las siete variables no se calcula.",
+    resultado: `${plural(buenas, "muestra", "muestras")} de ${total.toLocaleString("es-CO")} con ICA7 en categoría Buena o Aceptable y ${malas.toLocaleString("es-CO")} en Mala o Muy mala.`,
     interpretacion:
       buenas >= total / 2
         ? "El punto presenta con mayor frecuencia una condición favorable."

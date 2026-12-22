@@ -12,6 +12,12 @@
 #
 # RED_REPETIDOS=1 explica los registros de cai_depurar que se consultan y no se guardan: fuera de rango o repetidos (misma
 # estación, parámetro y día), con ejemplos, y describe las columnas y llaves de las tablas usadas.
+#
+# RED_HORAS=1 revisa las horas de cai_depurar (hora00_dep a hora23_dep) de los contaminantes del SVCA: cómo vienen marcadas,
+# las cifras de abril a junio de 2026 para compararlas con el informe publicado y los máximos por ventana desde septiembre de 2022.
+#
+# RED_AGUA=1 revisa los índices de calidad del agua en corrientes superficiales (ICACOSU) que guarda mdc_muestras: años, rango,
+# categorías y, en unas muestras recientes, las variables con que se calcula el de siete, para comprobarlo con la fórmula del IDEAM.
 
 set -eu
 
@@ -56,10 +62,6 @@ FROM $ESQ.cai_depurar d, $ESQ.cai_estaciones_v2 e
 WHERE e.codigo_est(+) = d.codigo_est AND d.fecha_dep BETWEEN $DIA AND SYSDATE AND d.prom_dep > -900 AND d.porcentaje_dep > 0
 AND (d.sigla_sus IN ('TEMP','HUMR','PRECIP') OR REPLACE(d.sigla_sus,'SVCA','') IN ('PM2.5','PM10','O3','OZONO','NO2','SO2','CO')))
 GROUP BY s ORDER BY s;
-SELECT 'R|mdc_muestras|ICA|'||COUNT(*)||'|'||$MIN_MAX||'|'||NVL(SUM(CASE WHEN v < 0 OR v > 100 THEN 1 ELSE 0 END),0)||'|0'
-FROM (SELECT TRUNC(m.fechatoma_mue) f, AVG(m.ica_mue) v FROM $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
-WHERE p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.ica_mue IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
-GROUP BY m.codigo_pun, TRUNC(m.fechatoma_mue));
 SELECT 'R|mdc_resultmue|'||s||'|'||COUNT(*)||'|'||$MIN_MAX||'|'||
 SUM(CASE WHEN v < 0 OR v > DECODE(CASE WHEN s LIKE 'S_lidos%' THEN 'SOLIDOS' ELSE s END,'SOLIDOS',1000000,'O.D',30,'DBO5',100000,'DQO',200000,'pH',14,'Turbiedad',1000000,'Coliformes Fecales',1000000000000,10000) THEN 1 ELSE 0 END)||'|0'
 FROM (SELECT r.sigla_sus s, TRUNC(m.fechatoma_mue) f, AVG(r.valor_rem) v FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
@@ -183,6 +185,73 @@ SELECT 'VERSION|'||banner FROM v\$version;
 SQL
 }
 
+horas() {
+  local v="" k="" i
+  for i in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23; do
+    v="$v WHEN $((10#$i)) THEN d.hora${i}_dep"
+    k="$k WHEN $((10#$i)) THEN d.validar${i}_dep"
+  done
+  # Una fila por hora; si el día está repetido, la de más horas válidas y mayor codigo_dep, como la plataforma.
+  local dias="SELECT x.*, ROW_NUMBER() OVER (PARTITION BY codigo_est, sigla_sus, TRUNC(fecha_dep) ORDER BY porcentaje_dep DESC NULLS LAST, codigo_dep DESC, codigo_mud DESC) o
+FROM $ESQ.cai_depurar x WHERE sigla_sus IN ('PM10SVCA','PM2.5SVCA','O3SVCA','NO2SVCA','SO2SVCA','COSVCA','TRSSVCA') AND fecha_dep BETWEEN DATE '2022-09-01' AND SYSDATE"
+  local base="SELECT d.codigo_est e, REPLACE(d.sigla_sus,'SVCA','') s, TRUNC(d.fecha_dep) + h.n * INTERVAL '1' HOUR t,
+CASE h.n$v END v,
+CASE h.n$k END k
+FROM ($dias) d, (SELECT LEVEL - 1 n FROM dual CONNECT BY LEVEL <= 24) h WHERE d.o = 1"
+  local ventanas="SELECT e, s, t, v,
+CASE WHEN COUNT(v) OVER (PARTITION BY e, s ORDER BY t RANGE BETWEEN INTERVAL '7' HOUR PRECEDING AND CURRENT ROW) >= 6
+THEN AVG(v) OVER (PARTITION BY e, s ORDER BY t RANGE BETWEEN INTERVAL '7' HOUR PRECEDING AND CURRENT ROW) END m8,
+CASE WHEN COUNT(v) OVER (PARTITION BY e, s ORDER BY t RANGE BETWEEN INTERVAL '23' HOUR PRECEDING AND CURRENT ROW) >= 18
+THEN AVG(v) OVER (PARTITION BY e, s ORDER BY t RANGE BETWEEN INTERVAL '23' HOUR PRECEDING AND CURRENT ROW) END m24
+FROM (SELECT e, s, t, CASE WHEN v > -900 THEN v END v FROM ($base) b) c"
+  local trimestre="t >= DATE '2026-04-01' AND t < DATE '2026-07-01'"
+  local nivel="CASE s WHEN 'PM10' THEN 155 WHEN 'PM2.5' THEN 38 WHEN 'O3' THEN 139 WHEN 'CO' THEN 10820 WHEN 'SO2' THEN 198 WHEN 'NO2' THEN 190 END"
+  cat <<SQL
+SELECT 'TIPO|'||column_name||'|'||data_type FROM all_tab_columns WHERE owner = UPPER('$ESQ') AND table_name = 'CAI_DEPURAR' AND column_name LIKE '%00_DEP';
+SELECT 'MARCA|parametro|marca|horas|sin valor|menor|mayor (abril a junio de 2026)' FROM dual;
+SELECT 'MARCA|'||s||'|'||k||'|'||COUNT(*)||'|'||SUM(CASE WHEN v IS NULL OR v <= -900 THEN 1 ELSE 0 END)||'|'||MIN(v)||'|'||MAX(v)
+FROM ($base) b WHERE $trimestre GROUP BY s, k ORDER BY s, k;
+SELECT 'TRIMESTRE|estacion|parametro|horas con valor|media 1h|maxima 1h|media 8h|maxima 8h|media 24h|maxima 24h' FROM dual;
+SELECT 'TRIMESTRE|'||e||'|'||s||'|'||COUNT(v)||'|'||ROUND(AVG(v),2)||'|'||ROUND(MAX(v),2)||'|'||ROUND(AVG(m8),2)||'|'||ROUND(MAX(m8),2)||'|'||ROUND(AVG(m24),2)||'|'||ROUND(MAX(m24),2)
+FROM ($ventanas) w WHERE $trimestre GROUP BY e, s ORDER BY s, e;
+SELECT 'NIVEL|estacion|parametro|mayor promedio de la ventana|horas en prevencion o mas|dias|primer dia|ultimo dia (desde septiembre de 2022)' FROM dual;
+SELECT 'NIVEL|'||e||'|'||s||'|'||ROUND(MAX(x),2)||'|'||SUM(CASE WHEN x >= p THEN 1 ELSE 0 END)||'|'||COUNT(DISTINCT CASE WHEN x >= p THEN TRUNC(t) END)||'|'||
+TO_CHAR(MIN(CASE WHEN x >= p THEN t END),'YYYY-MM-DD')||'|'||TO_CHAR(MAX(CASE WHEN x >= p THEN t END),'YYYY-MM-DD')
+FROM (SELECT e, s, t, CASE WHEN s IN ('PM10','PM2.5') THEN m24 WHEN s IN ('O3','CO') THEN m8 ELSE v END x, $nivel p FROM ($ventanas) w WHERE s <> 'TRS') y
+GROUP BY e, s ORDER BY s, e;
+SQL
+}
+
+agua() {
+  local muestras="$ESQ.mdc_muestras m, $ESQ.mdc_puntos p WHERE p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.fechatoma_mue <= SYSDATE"
+  local ultimas="SELECT codigo_mue FROM (SELECT m.codigo_mue, ROW_NUMBER() OVER (PARTITION BY m.codigo_pun ORDER BY m.fechatoma_mue DESC, m.codigo_mue DESC) o
+FROM $muestras AND m.codigo_pun IN ('RO-01','RF-B','RF-P','SA-01') AND m.icacosu7gen_mue IS NOT NULL) WHERE o <= 2"
+  local c lab="" s
+  cat <<SQL
+SELECT 'INDICE|columna|año|muestras|con índice|menor|mediana|mayor' FROM dual;
+SQL
+  for c in icacosu7gen icacosu icacosu5gen icacosu5neto; do
+    cat <<SQL
+SELECT 'INDICE|$c|'||TO_CHAR(m.fechatoma_mue,'YYYY')||'|'||COUNT(*)||'|'||COUNT(m.${c}_mue)||'|'||MIN(m.${c}_mue)||'|'||ROUND(MEDIAN(m.${c}_mue),3)||'|'||MAX(m.${c}_mue)
+FROM $muestras AND m.fechatoma_mue >= DATE '1979-01-01' GROUP BY TO_CHAR(m.fechatoma_mue,'YYYY') HAVING COUNT(m.${c}_mue) > 0 ORDER BY TO_CHAR(m.fechatoma_mue,'YYYY');
+SELECT 'GRADO|$c|'||m.grado${c}_mue||'|'||COUNT(*)||'|'||MIN(m.${c}_mue)||'|'||MAX(m.${c}_mue)
+FROM $muestras AND m.${c}_mue IS NOT NULL GROUP BY m.grado${c}_mue ORDER BY MIN(m.${c}_mue);
+SQL
+  done
+  for s in "= 'O.D'" "LIKE 'S_lidos Suspendidos'" "= 'DQO'" "= 'Conductividad'" "= 'Nitr_geno Total'" "LIKE 'Nitr_geno Total K%'" "= 'Nitritos'" "= 'Nitratos'" "LIKE 'F_sforo Total'" "= 'pH'" "= 'Coliformes Fecales'"; do
+    case "$s" in "= 'Nitr_"*) s="LIKE${s#=}" ;; esac
+    lab="$lab||'|'||MAX(CASE WHEN r.sigla_sus $s THEN r.valor_rem END)"
+  done
+  cat <<SQL
+SELECT 'MUESTRA|código|punto|fecha|altitud|7gen|icacosu|5gen|5neto|OD|SST|DQO|conductividad|NT|NTK|nitritos|nitratos|PT|pH|coliformes' FROM dual;
+SELECT 'MUESTRA|'||m.codigo_mue||'|'||m.codigo_pun||'|'||TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD')||'|'||MAX(p.altitud_pun)||'|'||MAX(m.icacosu7gen_mue)||'|'||MAX(m.icacosu_mue)||'|'||MAX(m.icacosu5gen_mue)||'|'||MAX(m.icacosu5neto_mue)$lab
+FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
+WHERE r.codigo_mue = m.codigo_mue AND p.codigo_pun = m.codigo_pun AND m.codigo_mue IN ($ultimas)
+GROUP BY m.codigo_mue, m.codigo_pun, m.fechatoma_mue ORDER BY m.codigo_pun, m.codigo_mue;
+SELECT 'CAMPO|'||d.codigo_mue||'|'||d.sigla_sus||'|'||d.abrev_ume||'|'||d.valor_dca FROM $ESQ.mdc_datoscampo d WHERE d.codigo_mue IN ($ultimas) ORDER BY d.codigo_mue, d.sigla_sus;
+SQL
+}
+
 # La clave va por la entrada estándar (CONNECT), no en la línea de comandos: así no se ve con ps.
 {
   echo 'whenever sqlerror exit failure'
@@ -195,6 +264,6 @@ set serveroutput on size 1000000
 alter session set nls_numeric_characters='.,';
 set transaction read only;
 SQL
-  if [ "${RED_REPETIDOS:-0}" = 1 ]; then repetidos; elif [ "${RED_EXPLORAR:-0}" = 1 ]; then explorar; else conteos; fi
+  if [ "${RED_AGUA:-0}" = 1 ]; then agua; elif [ "${RED_HORAS:-0}" = 1 ]; then horas; elif [ "${RED_REPETIDOS:-0}" = 1 ]; then repetidos; elif [ "${RED_EXPLORAR:-0}" = 1 ]; then explorar; else conteos; fi
   echo exit
 } | "$SQLPLUS" -s -L /nolog

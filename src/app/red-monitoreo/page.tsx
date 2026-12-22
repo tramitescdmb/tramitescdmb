@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, serieConsulta, seriesDeEstacion } from "@/lib/red-monitoreo-datos";
-import { diaRepresentativo, diasEntre, NOTAS_SERIE, REDES, tieneIca } from "@/lib/red-monitoreo";
+import { diaRepresentativo, diasEntre, nombreConUnidad, NOTAS_SERIE, REDES, tieneIca } from "@/lib/red-monitoreo";
 import { GraficaSerie } from "@/components/red-monitoreo/GraficaSerie";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { TablaIca } from "@/components/red-monitoreo/TablaIca";
@@ -99,7 +99,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
               <article key={e.id} className={`break-inside-avoid p-4 ${TARJETA} ${graficas.length === 1 ? "md:col-span-2" : ""}`}>
                 <h3 className="text-sm font-semibold text-stone-900">{e.nombre}</h3>
                 <p className="mb-1 text-xs text-stone-500">
-                  {c.parametro.nombre}, {unidad}
+                  {nombreConUnidad(c.parametro)}
                 </p>
                 <GraficaSerie
                   puntos={puntos}

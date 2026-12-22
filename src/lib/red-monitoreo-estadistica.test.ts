@@ -151,8 +151,10 @@ describe("empates", () => {
 });
 
 describe("categorías del agua", () => {
-  it("ubica los cortes de la escala de Oracle", () => {
-    expect([0, 19.9, 20, 37, 52, 79, 100].map((v) => CATEGORIAS_AGUA[categoriaAgua(v)].nombre)).toEqual(["Pésima", "Pésima", "Inadecuada", "Dudosa", "Buena", "Óptima", "Óptima"]);
+  it("ubica los cortes de la escala del IDEAM", () => {
+    expect([0, 0.25, 0.254, 0.26, 0.5, 0.51, 0.7, 0.71, 0.9, 0.91, 1].map((v) => CATEGORIAS_AGUA[categoriaAgua(v)].nombre)).toEqual(
+      ["Muy mala", "Muy mala", "Muy mala", "Mala", "Mala", "Regular", "Regular", "Aceptable", "Aceptable", "Buena", "Buena"],
+    );
   });
 });
 

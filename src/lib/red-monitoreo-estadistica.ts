@@ -317,7 +317,11 @@ function masBajos(xs: number[]): number[] {
 
 const enLista = (xs: string[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(xs);
 
-const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
+/** Con menos decimales cuanto mayor es la cifra; los índices de 0 a 1 necesitan dos y sus cambios anuales, tres. */
+export const numero = (n: number) => {
+  const x = Math.abs(n);
+  return n.toLocaleString("es-CO", x >= 0.1 && x < 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: x >= 100 ? 0 : x >= 1 ? 1 : 3 });
+};
 const porcentaje = (n: number) => `${Math.round(n * 100)} %`;
 
 export type Dato = { etiqueta: string; valor: string };
@@ -334,7 +338,7 @@ export function resumen(p: Parametro, r: { tendencia: Tendencia | null; mes: num
   const t = r.tendencia;
   if (t) {
     const signo = t.porAnio > 0 ? "+" : "−";
-    const unidad = p.codigo === "ICA" ? "puntos" : (p.unidad ?? "");
+    const unidad = p.unidad ?? "";
     datos.push({
       etiqueta: `Tendencia ${t.desde}-${t.hasta}`,
       valor: t.sentido === "estable" ? "Estable" : `${leerTendencia(t, p).texto} (${signo}${numero(Math.abs(t.porAnio))} ${unidad} por año)`,
@@ -349,12 +353,19 @@ export function resumen(p: Parametro, r: { tendencia: Tendencia | null; mes: num
   return datos;
 }
 
+/** Categorías, rangos y colores del ICA del IDEAM. */
 export const CATEGORIAS_AGUA = [
-  { nombre: "Pésima", hasta: 20, rango: "0 a 20", fondo: "#c62828", texto: "#ffffff" },
-  { nombre: "Inadecuada", hasta: 37, rango: "20 a 37", fondo: "#f57c00", texto: "#000000" },
-  { nombre: "Dudosa", hasta: 52, rango: "37 a 52", fondo: "#fdd835", texto: "#000000" },
-  { nombre: "Buena", hasta: 79, rango: "52 a 79", fondo: "#43a047", texto: "#000000" },
-  { nombre: "Óptima", hasta: Infinity, rango: "79 a 100", fondo: "#1565c0", texto: "#ffffff" },
+  { nombre: "Muy mala", max: 0.25, rango: "0 a 0,25", fondo: "#cc0000", texto: "#ffffff", lectura: "Deterioro severo de la calidad del agua" },
+  { nombre: "Mala", max: 0.5, rango: "0,26 a 0,50", fondo: "#ff9900", texto: "#000000", lectura: "Afectación significativa por descargas o presión" },
+  { nombre: "Regular", max: 0.7, rango: "0,51 a 0,70", fondo: "#ffff00", texto: "#000000", lectura: "Presiones moderadas sobre la calidad" },
+  { nombre: "Aceptable", max: 0.9, rango: "0,71 a 0,90", fondo: "#249406", texto: "#ffffff", lectura: "Alteraciones leves; manejo controlado" },
+  { nombre: "Buena", max: 1, rango: "0,91 a 1,00", fondo: "#0f45f1", texto: "#ffffff", lectura: "Condiciones favorables del recurso" },
 ] as const;
 
-export const categoriaAgua = (ica: number) => CATEGORIAS_AGUA.findIndex((c) => ica < c.hasta);
+/** Los rangos tienen dos decimales: el índice se redondea antes de ubicarlo. */
+export function categoriaAgua(ica7: number): number {
+  const v = Math.round(ica7 * 100) / 100;
+  return CATEGORIAS_AGUA.findIndex((c) => v <= c.max);
+}
+
+export const textoIca7 = (ica7: number) => ica7.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

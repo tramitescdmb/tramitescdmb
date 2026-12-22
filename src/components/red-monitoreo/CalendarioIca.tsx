@@ -42,7 +42,7 @@ export function CalendarioIca({ dias, parametro }: { dias: Dia[]; parametro: str
                 {f.celdas.map((c) => (
                   <td
                     key={c.fecha}
-                    title={`${c.fecha}: ${c.categoria ? `ICA ${c.ica}, ${c.categoria.nombre}` : "sin dato válido"}`}
+                    title={`${c.fecha}: ${c.categoria ? `ICA del aire ${c.ica}, ${c.categoria.nombre}` : "sin dato válido"}`}
                     className="rounded-sm py-1 text-center tabular-nums [print-color-adjust:exact]"
                     style={c.categoria ? { backgroundColor: c.categoria.fondo, color: c.categoria.texto } : { backgroundColor: "#e7e5e4" }}
                   >

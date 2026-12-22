@@ -1,6 +1,4 @@
-import { MESES, type Desviacion } from "@/lib/red-monitoreo-estadistica";
-
-const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
+import { MESES, numero, type Desviacion } from "@/lib/red-monitoreo-estadistica";
 
 export function Desviaciones({ datos, unidad }: { datos: Desviacion[]; unidad: string }) {
   const mayor = Math.max(...datos.map((d) => Math.abs(d.cambio)), 0.01);
