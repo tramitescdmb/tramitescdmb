@@ -108,6 +108,8 @@ fallar() {
 
 errores() { grep -E '^(ORA|SP2)-' "$TMP/salida" | head -3 || true; }
 
+# cai_depurar puede traer varias filas de la misma estación, sigla y día (la llave es codigo_dep, codigo_mud, sigla_sus). La
+# plataforma conserva la última que recibe: con este orden queda la de más horas válidas y, si empatan, la de mayor codigo_dep.
 echo "Consultando Oracle desde $DESDE..."
 if ! consultar > "$TMP/salida" <<SQL
 SELECT 'E|AIRE|'||codigo_est||'|'||$(limpio nombre_est)||'|'||$(limpio tipo_est)||'|'||munici_mun||'|'||coordx_est||'|'||coordy_est||'|'||$(limpio latitud_est)||'|'||$(limpio longitud_est)
@@ -126,11 +128,13 @@ SELECT 'D|AIRE|'||codigo_est||'|'||sigla_sus||'|'||TO_CHAR(fecha_dep,'YYYY-MM-DD
 TO_CHAR(ROUND(CASE WHEN sigla_sus = 'PRECIP' THEN prom_dep * porcentaje_dep ELSE prom_dep END,3),'FM999999990.000')||'|'||porcentaje_dep||'|0'
 FROM $ESQ.cai_depurar
 WHERE fecha_dep BETWEEN $DIA AND SYSDATE AND prom_dep > -900 AND porcentaje_dep > 0
-AND (sigla_sus IN ('TEMP','HUMR','PRECIP') OR REPLACE(sigla_sus,'SVCA','') IN ('PM2.5','PM10','O3','OZONO','NO2','SO2','CO'));
+AND (sigla_sus IN ('TEMP','HUMR','PRECIP') OR REPLACE(sigla_sus,'SVCA','') IN ('PM2.5','PM10','O3','OZONO','NO2','SO2','CO'))
+ORDER BY codigo_est, sigla_sus, fecha_dep, porcentaje_dep, codigo_dep, codigo_mud;
 SELECT 'D|RHC|A'||codigo_est||'|'||DECODE(sigla_sus,'PRECIP','PRECIPITACION','TEMP','TEMPERATURA','HUMEDAD')||'|'||TO_CHAR(fecha_dep,'YYYY-MM-DD')||'|'||
 TO_CHAR(ROUND(CASE WHEN sigla_sus = 'PRECIP' THEN prom_dep * porcentaje_dep ELSE prom_dep END,3),'FM999999990.000')||'|'||porcentaje_dep||'|0'
 FROM $ESQ.cai_depurar
-WHERE fecha_dep BETWEEN $DIA AND SYSDATE AND prom_dep > -900 AND porcentaje_dep > 0 AND sigla_sus IN ('TEMP','HUMR','PRECIP');
+WHERE fecha_dep BETWEEN $DIA AND SYSDATE AND prom_dep > -900 AND porcentaje_dep > 0 AND sigla_sus IN ('TEMP','HUMR','PRECIP')
+ORDER BY codigo_est, sigla_sus, fecha_dep, porcentaje_dep, codigo_dep, codigo_mud;
 SELECT 'D|MDC|'||m.codigo_pun||'|ICA|'||TO_CHAR(TRUNC(m.fechatoma_mue),'YYYY-MM-DD')||'|'||TO_CHAR(ROUND(AVG(m.ica_mue),2),'FM9999990.00')||'||0'
 FROM $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
 WHERE p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.ica_mue IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE

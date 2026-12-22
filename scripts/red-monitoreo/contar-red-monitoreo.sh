@@ -9,6 +9,9 @@
 #
 # RED_EXPLORAR=1 hace otra revisión: qué siglas hay en Oracle, qué estaciones miden lluvia, temperatura y humedad, dónde están
 # los valores rechazados y qué otras tablas podrían tener datos de hidrometeorología. Cada línea lleva su título.
+#
+# RED_REPETIDOS=1 explica los registros de cai_depurar que se consultan y no se guardan: fuera de rango o repetidos (misma
+# estación, parámetro y día), con ejemplos, y describe las columnas y llaves de las tablas usadas.
 
 set -eu
 
@@ -130,6 +133,56 @@ ORDER BY owner, table_name;
 SQL
 }
 
+repetidos() {
+  local par="CASE REPLACE(d.sigla_sus,'SVCA','') WHEN 'OZONO' THEN 'O3' ELSE REPLACE(d.sigla_sus,'SVCA','') END"
+  local val="ROUND(CASE WHEN d.sigla_sus = 'PRECIP' THEN d.prom_dep * d.porcentaje_dep ELSE d.prom_dep END,3)"
+  local siglas="(d.sigla_sus IN ('TEMP','HUMR','PRECIP') OR REPLACE(d.sigla_sus,'SVCA','') IN ('PM2.5','PM10','O3','OZONO','NO2','SO2','CO'))"
+  local datos="SELECT d.codigo_est c, $par p, d.sigla_sus s, TRUNC(d.fecha_dep) dia, d.fecha_dep f, d.prom_dep m, d.porcentaje_dep h, $val v
+FROM $ESQ.cai_depurar d WHERE d.fecha_dep BETWEEN $DIA AND SYSDATE AND d.prom_dep > -900 AND d.porcentaje_dep > 0 AND $siglas"
+  local maximo="CASE p WHEN 'PM2.5' THEN 1000 WHEN 'PM10' THEN 1500 WHEN 'O3' THEN 1000 WHEN 'NO2' THEN 5000 WHEN 'SO2' THEN 5000 WHEN 'CO' THEN 100000 WHEN 'TEMP' THEN 50 WHEN 'HUMR' THEN 100 ELSE 500 END"
+  local minimo="CASE p WHEN 'TEMP' THEN -10 ELSE 0 END"
+  local validos="SELECT * FROM ($datos) x WHERE v BETWEEN $minimo AND $maximo AND h = TRUNC(h)"
+  local grupos="SELECT c, p, dia, COUNT(*) n, COUNT(DISTINCT s) ns, COUNT(DISTINCT f) nf, COUNT(DISTINCT v) nv, COUNT(DISTINCT h) nh, MAX(v) - MIN(v) dif
+FROM ($validos) y GROUP BY c, p, dia HAVING COUNT(*) > 1"
+  cat <<SQL
+SELECT 'UNIVERSO|sigla|filas en la tabla|sin fecha o fuera de periodo|prom_dep nulo|prom_dep <= -900|porcentaje_dep nulo o 0|consultadas' FROM dual;
+SELECT 'UNIVERSO|'||d.sigla_sus||'|'||COUNT(*)||'|'||
+SUM(CASE WHEN d.fecha_dep IS NULL OR d.fecha_dep NOT BETWEEN $DIA AND SYSDATE THEN 1 ELSE 0 END)||'|'||
+SUM(CASE WHEN d.prom_dep IS NULL THEN 1 ELSE 0 END)||'|'||
+SUM(CASE WHEN d.prom_dep <= -900 THEN 1 ELSE 0 END)||'|'||
+SUM(CASE WHEN d.porcentaje_dep IS NULL OR d.porcentaje_dep <= 0 THEN 1 ELSE 0 END)||'|'||
+SUM(CASE WHEN d.fecha_dep BETWEEN $DIA AND SYSDATE AND d.prom_dep > -900 AND d.porcentaje_dep > 0 THEN 1 ELSE 0 END)
+FROM $ESQ.cai_depurar d WHERE $siglas GROUP BY d.sigla_sus ORDER BY d.sigla_sus;
+SELECT 'FUERA DE RANGO|parametro|estacion|filas|menor valor|mayor valor|primera fecha|ultima fecha' FROM dual;
+SELECT 'FUERA DE RANGO|'||p||'|'||c||'|'||COUNT(*)||'|'||MIN(v)||'|'||MAX(v)||'|'||TO_CHAR(MIN(dia),'YYYY-MM-DD')||'|'||TO_CHAR(MAX(dia),'YYYY-MM-DD')
+FROM ($datos) x WHERE NOT (v BETWEEN $minimo AND $maximo AND h = TRUNC(h)) GROUP BY p, c ORDER BY p, COUNT(*) DESC;
+SELECT 'REPETIDOS|parametro|llaves con mas de una fila|filas no guardadas|de ellas con siglas distintas|con hora distinta|con el mismo valor|con valor distinto|mayor diferencia|estaciones|primera fecha|ultima fecha' FROM dual;
+SELECT 'REPETIDOS|'||p||'|'||COUNT(*)||'|'||SUM(n-1)||'|'||SUM(CASE WHEN ns > 1 THEN n-1 ELSE 0 END)||'|'||SUM(CASE WHEN nf > 1 THEN n-1 ELSE 0 END)||'|'||
+SUM(CASE WHEN nv = 1 THEN n-1 ELSE 0 END)||'|'||SUM(CASE WHEN nv > 1 THEN n-1 ELSE 0 END)||'|'||MAX(dif)||'|'||COUNT(DISTINCT c)||'|'||
+TO_CHAR(MIN(dia),'YYYY-MM-DD')||'|'||TO_CHAR(MAX(dia),'YYYY-MM-DD')
+FROM ($grupos) g GROUP BY p ORDER BY p;
+SELECT 'REPETIDOS POR MES|mes|filas no guardadas|estaciones|parametros (los 15 meses con mas)' FROM dual;
+SELECT 'REPETIDOS POR MES|'||mes||'|'||filas||'|'||est||'|'||par
+FROM (SELECT TO_CHAR(dia,'YYYY-MM') mes, SUM(n-1) filas, COUNT(DISTINCT c) est, COUNT(DISTINCT p) par, ROW_NUMBER() OVER (ORDER BY SUM(n-1) DESC) o
+FROM ($grupos) g GROUP BY TO_CHAR(dia,'YYYY-MM')) q WHERE o <= 15 ORDER BY o;
+SELECT 'EJEMPLO|codigo_est|sigla_sus|fecha_dep|prom_dep|porcentaje_dep|valor' FROM dual;
+SELECT 'EJEMPLO|'||y.c||'|'||y.s||'|'||TO_CHAR(y.f,'YYYY-MM-DD HH24:MI:SS')||'|'||y.m||'|'||y.h||'|'||y.v
+FROM ($validos) y, (SELECT c, p, dia, ROW_NUMBER() OVER (PARTITION BY p, CASE WHEN nv > 1 THEN 1 ELSE 0 END ORDER BY dia DESC, c) o FROM ($grupos) g) k
+WHERE k.o = 1 AND y.c = k.c AND y.p = k.p AND y.dia = k.dia ORDER BY y.p, y.dia, y.c, y.s;
+SELECT 'COLUMNA|'||table_name||'|'||column_id||'|'||column_name||'|'||data_type||'|'||data_length||'|'||data_precision||'|'||data_scale||'|'||nullable
+FROM all_tab_columns WHERE owner = UPPER('$ESQ') AND table_name IN ('CAI_ESTACIONES_V2','CAI_DEPURAR','MDC_PUNTOS','MDC_TIPOPUNTO','MDC_MUESTRAS','MDC_RESULTMUE',
+'RHC_ESTACION','RHC_TIPOEST','RHC_PRECIPIT','RHC_COBERTIZO','RHC_HRELATIV','RHC_LIMNIMET','RHC_AFORO') ORDER BY table_name, column_id;
+SELECT 'LLAVE|'||k.table_name||'|'||k.constraint_name||'|'||k.constraint_type||'|'||k.status||'|'||l.position||'|'||l.column_name
+FROM all_constraints k, all_cons_columns l WHERE k.owner = UPPER('$ESQ') AND l.owner = k.owner AND l.constraint_name = k.constraint_name AND k.constraint_type IN ('P','U')
+AND k.table_name IN ('CAI_ESTACIONES_V2','CAI_DEPURAR','MDC_PUNTOS','MDC_TIPOPUNTO','MDC_MUESTRAS','MDC_RESULTMUE',
+'RHC_ESTACION','RHC_TIPOEST','RHC_PRECIPIT','RHC_COBERTIZO','RHC_HRELATIV','RHC_LIMNIMET','RHC_AFORO') ORDER BY k.table_name, k.constraint_name, l.position;
+SELECT 'INDICE CAI_DEPURAR|'||i.index_name||'|'||i.uniqueness||'|'||l.column_position||'|'||l.column_name
+FROM all_indexes i, all_ind_columns l WHERE i.table_owner = UPPER('$ESQ') AND i.table_name = 'CAI_DEPURAR' AND l.index_owner = i.owner AND l.index_name = i.index_name
+ORDER BY i.index_name, l.column_position;
+SELECT 'VERSION|'||banner FROM v\$version;
+SQL
+}
+
 # La clave va por la entrada estándar (CONNECT), no en la línea de comandos: así no se ve con ps.
 {
   echo 'whenever sqlerror exit failure'
@@ -142,6 +195,6 @@ set serveroutput on size 1000000
 alter session set nls_numeric_characters='.,';
 set transaction read only;
 SQL
-  if [ "${RED_EXPLORAR:-0}" = 1 ]; then explorar; else conteos; fi
+  if [ "${RED_REPETIDOS:-0}" = 1 ]; then repetidos; elif [ "${RED_EXPLORAR:-0}" = 1 ]; then explorar; else conteos; fi
   echo exit
 } | "$SQLPLUS" -s -L /nolog
