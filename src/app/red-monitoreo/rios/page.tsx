@@ -7,7 +7,7 @@ import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta,
 import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero } from "@/lib/red-monitoreo-estadistica";
 import { nombreConUnidad, PARAMETROS } from "@/lib/red-monitoreo";
 import { intervalo } from "@/lib/red-monitoreo-lecturas";
-import { codigoPunto, CORRIENTES, cumple, cumplimiento, mayorDeterioro, medianasAnuales, puntosDeUnidad, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
+import { claseCumplimiento, codigoPunto, CORRIENTES, cumple, CUMPLE, cumplimiento, mayorDeterioro, medianasAnuales, NO_CUMPLE, PARCIAL, puntosDeUnidad, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
 import { AyudaCampo } from "@/components/Field";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
@@ -20,10 +20,6 @@ export const metadata: Metadata = { title: "Ríos — Red de monitoreo — CDMB"
 
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const MAX_ANIOS = 12;
-const CUMPLE = { nombre: "Cumple el objetivo", fondo: "#43a047", texto: "#000000" };
-const NO_CUMPLE = { nombre: "No cumple el objetivo", fondo: "#e57373", texto: "#000000" };
-const PARCIAL = { nombre: "Cumple en parte", fondo: "#fdd835", texto: "#000000" };
-const claseCumplimiento = (cumplen: number, total: number) => (cumplen === total ? CUMPLE : cumplen * 2 >= total ? PARCIAL : NO_CUMPLE);
 
 export default async function RiosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { puede, descarga, esAdmin } = await accesoRedMonitoreo();

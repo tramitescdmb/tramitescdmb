@@ -272,6 +272,15 @@ export function conCoordenadas<T extends { red: string; codigo: string; latitud:
 
 export const puntosDeUnidad = (unidad: ClaveUnidad) => Object.keys(PUNTOS).filter((k) => PUNTOS[k][2] === unidad);
 
+/** La corriente del punto y su lugar en el informe. Los afluentes sin recorrido propio van después de la corriente de su unidad. */
+export function corrienteDe(codigo: string): { nombre: string; orden: number } {
+  const i = CORRIENTES.findIndex((c) => c.puntos.includes(codigo));
+  if (i >= 0) return { nombre: CORRIENTES[i].nombre, orden: i + CORRIENTES[i].puntos.indexOf(codigo) / 100 };
+  const unidad = PUNTOS[codigo]?.[2];
+  const j = CORRIENTES.findIndex((c) => c.unidad && c.unidad === unidad);
+  return j >= 0 ? { nombre: `Afluentes del ${CORRIENTES[j].nombre.replace(/^R/, "r")}`, orden: j + 0.5 } : { nombre: "Otras corrientes", orden: CORRIENTES.length };
+}
+
 /** Tramo, uso y objetivos del punto. Null si el punto no tiene tramo asignado. */
 export function tramoDe(codigo: string) {
   const [, , unidad, clave] = PUNTOS[codigo] ?? [];
@@ -290,6 +299,11 @@ export function cumplimiento(muestras: { valor: number; menorQue: boolean }[], o
   const utiles = muestras.filter((m) => !(m.menorQue && objetivo.max !== undefined && m.valor > objetivo.max));
   return { cumplen: utiles.filter((m) => cumple(m.valor, objetivo)).length, total: utiles.length };
 }
+
+export const CUMPLE = { nombre: "Cumple el objetivo", fondo: "#43a047", texto: "#000000" };
+export const NO_CUMPLE = { nombre: "No cumple el objetivo", fondo: "#e57373", texto: "#000000" };
+export const PARCIAL = { nombre: "Cumple en parte", fondo: "#fdd835", texto: "#000000" };
+export const claseCumplimiento = (cumplen: number, total: number) => (cumplen === total ? CUMPLE : cumplen * 2 >= total ? PARCIAL : NO_CUMPLE);
 
 export type PuntoRecorrido = { codigo: string; nombre: string; valor: number; muestras: number };
 
