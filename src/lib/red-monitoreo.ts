@@ -3,7 +3,7 @@ import proj4 from "proj4";
 export const REDES = {
   AIRE: { nombre: "Calidad del aire", fuente: "Sistema de Vigilancia de Calidad del Aire (SVCA)" },
   MDC: { nombre: "Corrientes hídricas", fuente: "Monitoreo de corrientes" },
-  RHC: { nombre: "Hidrometeorología", fuente: "Red hidrometeorológica" },
+  RHC: { nombre: "Hidrometeorología", fuente: "Red hidrometeorológica y estaciones meteorológicas automáticas" },
 } as const;
 export type Red = keyof typeof REDES;
 
@@ -159,18 +159,37 @@ export function ubicacion(x: string, y: string, lat: string, lon: string): { lat
 export type EstacionEntrada = { id: string; red: Red; codigo: string; nombre: string; tipo: string | null; municipio: string | null; latitud: number | null; longitud: number | null };
 export type DatoEntrada = { estacionId: string; parametro: string; fecha: string; valor: number; horas: number | null; menorQue: boolean };
 
-export function leerExtraccion(texto: string, hoy = new Date()): { estaciones: EstacionEntrada[]; datos: DatoEntrada[]; rechazados: number } {
+export type RechazoEntrada = { estacionId: string; parametro: string; fecha: string; valor: string; motivo: string };
+
+export const MOTIVO_SIN_ESTACION = "La estación no está en la tabla de estaciones";
+
+const cifra = (n: number) => n.toLocaleString("es-CO");
+
+function motivoRechazo(p: Parametro | undefined, fecha: string, valor: number, horas: number | null, hoy: string): string | null {
+  if (!p) return "Parámetro no reconocido";
+  if (!fechaValida(fecha)) return "Fecha no válida";
+  if (fecha < "1970-01-01") return "Fecha anterior a 1970";
+  if (fecha > hoy) return "Fecha futura";
+  if (!Number.isFinite(valor)) return "Valor vacío o no numérico";
+  if (valor < p.min || valor > p.max) return `Valor fuera del rango de ${cifra(p.min)} a ${cifra(p.max)}${p.unidad && p.unidad !== "0 a 100" ? ` ${p.unidad}` : ""}`;
+  if (horas !== null && !Number.isInteger(horas)) return "Número de horas no válido";
+  return null;
+}
+
+export function leerExtraccion(texto: string, hoy = new Date()) {
   const estaciones = new Map<string, EstacionEntrada>();
   const datos = new Map<string, DatoEntrada>();
+  const rechazos: RechazoEntrada[] = [];
   const limite = hoy.toISOString().slice(0, 10);
-  let rechazados = 0;
+  // Líneas que ni siquiera identifican un dato: se cuentan, pero no hay qué mostrar.
+  let ilegibles = 0;
   for (const cruda of texto.split("\n")) {
     const linea = cruda.trim();
     if (!linea) continue;
     const c = linea.split("|").map((v) => v.trim());
     const red = c[1];
     if (!esRed(red) || !c[2]) {
-      rechazados++;
+      ilegibles++;
       continue;
     }
     const id = `${red}:${c[2]}`;
@@ -179,19 +198,19 @@ export function leerExtraccion(texto: string, hoy = new Date()): { estaciones: E
       estaciones.set(id, { id, red, codigo: c[2], nombre: c[3] || `Estación ${c[2]}`, tipo: c[4] || null, municipio: MUNICIPIOS[c[5]] ?? null, latitud: u?.latitud ?? null, longitud: u?.longitud ?? null });
       continue;
     }
-    if (c[0] === "D" && c.length === 8) {
-      const p = parametroDe(red, normalizarSigla(c[3]));
-      const valor = c[5] === "" ? NaN : Number(c[5]);
-      const horas = c[6] === "" ? null : Number(c[6]);
-      const fechaOk = /^\d{4}-\d{2}-\d{2}$/.test(c[4]) && c[4] >= "1970-01-01" && c[4] <= limite && !Number.isNaN(Date.parse(c[4]));
-      if (p && fechaOk && Number.isFinite(valor) && valor >= p.min && valor <= p.max && (horas === null || Number.isInteger(horas))) {
-        datos.set(`${id}|${p.codigo}|${c[4]}`, { estacionId: id, parametro: p.codigo, fecha: c[4], valor, horas, menorQue: c[7] === "1" });
-        continue;
-      }
+    if (c[0] !== "D" || c.length !== 8) {
+      ilegibles++;
+      continue;
     }
-    rechazados++;
+    const sigla = normalizarSigla(c[3]);
+    const p = parametroDe(red, sigla);
+    const valor = c[5] === "" ? NaN : Number(c[5]);
+    const horas = c[6] === "" ? null : Number(c[6]);
+    const motivo = motivoRechazo(p, c[4], valor, horas, limite);
+    if (motivo) rechazos.push({ estacionId: id, parametro: sigla, fecha: c[4], valor: c[5], motivo });
+    else datos.set(`${id}|${sigla}|${c[4]}`, { estacionId: id, parametro: sigla, fecha: c[4], valor, horas, menorQue: c[7] === "1" });
   }
-  return { estaciones: [...estaciones.values()], datos: [...datos.values()], rechazados };
+  return { estaciones: [...estaciones.values()], datos: [...datos.values()], rechazos, rechazados: rechazos.length + ilegibles };
 }
 
 const DIA = 86_400_000;
@@ -199,11 +218,50 @@ export const sumarDias = (fecha: string, dias: number) => new Date(Date.parse(fe
 export const diasEntre = (desde: string, hasta: string) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA) + 1;
 
 export function fechaValida(v: string | null | undefined): string | null {
-  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v ? v : null;
+  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= "1900-01-01" && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v ? v : null;
 }
 
 export function diasPorDefecto(red: Red): number {
   return red === "AIRE" ? 7 : red === "MDC" ? 730 : 365;
+}
+
+export type Rango = { desde: string; hasta: string };
+
+export const PERIODOS = [
+  { clave: "1", nombre: "Último año", anios: 1 },
+  { clave: "2", nombre: "Últimos 2 años", anios: 2 },
+  { clave: "5", nombre: "Últimos 5 años", anios: 5 },
+  { clave: "10", nombre: "Últimos 10 años", anios: 10 },
+  { clave: "todo", nombre: "Toda la serie", anios: 0 },
+] as const;
+export type ClavePeriodo = (typeof PERIODOS)[number]["clave"];
+
+export function restarAnios(fecha: string, anios: number): string {
+  const f = new Date(fecha);
+  const mes = f.getUTCMonth();
+  f.setUTCFullYear(f.getUTCFullYear() - anios);
+  if (f.getUTCMonth() !== mes) f.setUTCDate(0);
+  return f.toISOString().slice(0, 10);
+}
+
+/** Los periodos se cuentan hacia atrás desde el último dato, no desde hoy: hay series que terminaron hace años. */
+export function rangoDe(clave: ClavePeriodo, disponible: Rango): Rango {
+  const { anios } = PERIODOS.find((p) => p.clave === clave)!;
+  const desde = anios ? sumarDias(restarAnios(disponible.hasta, anios), 1) : disponible.desde;
+  return { desde: desde > disponible.desde ? desde : disponible.desde, hasta: disponible.hasta };
+}
+
+export type Periodo = Rango & { clave: ClavePeriodo | null };
+
+export function leerPeriodo(sp: { periodo?: string; desde?: string; hasta?: string }, disponible: Rango, defecto: ClavePeriodo): Periodo {
+  const pedida = PERIODOS.find((p) => p.clave === sp.periodo)?.clave;
+  if (pedida) return { clave: pedida, ...rangoDe(pedida, disponible) };
+  const desde = fechaValida(sp.desde);
+  const hasta = fechaValida(sp.hasta);
+  if (!desde && !hasta) return { clave: defecto, ...rangoDe(defecto, disponible) };
+  const a = desde ?? disponible.desde;
+  const b = hasta ?? disponible.hasta;
+  return a <= b ? { clave: null, desde: a, hasta: b } : { clave: null, desde: b, hasta: a };
 }
 
 export const MAX_DIAS_DIARIO = 92;

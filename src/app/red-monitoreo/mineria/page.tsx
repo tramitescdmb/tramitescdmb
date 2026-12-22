@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDays, CloudRain, Droplets, Gauge, MapPin, TrendingUp, TriangleAlert, Wind } from "lucide-react";
-import { accesoRedMonitoreo, catalogoRed, leerConsulta } from "@/lib/red-monitoreo-datos";
-import { NOTAS_SERIE, sumarDias } from "@/lib/red-monitoreo";
+import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, leerConsulta, type Busqueda, type Consulta } from "@/lib/red-monitoreo-datos";
+import { leerPeriodo, NOTAS_SERIE, sumarDias } from "@/lib/red-monitoreo";
 import { compararEstaciones, esContinua, minarEstacion } from "@/lib/red-monitoreo-analisis";
-import { CATEGORIAS_AGUA, DIAS_SEMANA, leerTendencia, MESES, resumen } from "@/lib/red-monitoreo-estadistica";
+import { CATEGORIAS_AGUA, DIAS_SEMANA, GRUPOS_ESTACIONES, leerTendencia, MESES, resumen } from "@/lib/red-monitoreo-estadistica";
 import {
   fechaTexto,
   intervalo,
@@ -13,6 +13,7 @@ import {
   lecturaAtipicos,
   lecturaCalendario,
   lecturaCategorias,
+  lecturaComparacion,
   lecturaDesviaciones,
   lecturaExcedencias,
   lecturaLluvia,
@@ -25,8 +26,11 @@ import { Chip, TarjetaTablero } from "@/components/tablero";
 import { Analisis } from "@/components/red-monitoreo/Analisis";
 import { BarrasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
 import { CalendarioIca } from "@/components/red-monitoreo/CalendarioIca";
+import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
+import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { Desviaciones } from "@/components/red-monitoreo/Desviaciones";
+import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Minería de datos de la red de monitoreo — CDMB" };
@@ -34,11 +38,6 @@ export const metadata: Metadata = { title: "Minería de datos de la red de monit
 const MAX_COMPARADAS = 12;
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
-const PERIODOS = [
-  ["0", "Toda la serie"],
-  ["10", "Últimos 10 años"],
-  ["5", "Últimos 5 años"],
-] as const;
 
 function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (number | null)[] }[]; unidad: string }) {
   const todos = filas.flatMap((f) => f.valores).filter((v): v is number => v !== null);
@@ -53,7 +52,7 @@ function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (numb
               Año
             </th>
             {MESES.map((m) => (
-              <th key={m} scope="col" className="min-w-10 font-medium">
+              <th key={m} scope="col" className="min-w-10 font-medium print:min-w-0">
                 {m.slice(0, 3)}
               </th>
             ))}
@@ -86,19 +85,20 @@ function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (numb
   );
 }
 
-export default async function MineriaRedPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { mineria, esAdmin } = await accesoRedMonitoreo();
+export default async function MineriaRedPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
+  const { mineria, descarga, esAdmin } = await accesoRedMonitoreo();
   if (!mineria) redirect("/red-monitoreo");
   const sp = await searchParams;
-  const c = await leerConsulta(sp, esAdmin);
-  const periodo = PERIODOS.find(([v]) => v === sp.periodo)?.[0] ?? "0";
+  const c = await leerConsulta(sp, esAdmin, "todo");
   const { red, parametro: p } = c;
   const { series } = await catalogoRed();
   const propias = series.filter((s) => s.parametro === p.codigo && s.estacionId.startsWith(`${red}:`));
   const reciente = [...propias].sort((a, b) => b.hasta.slice(0, 4).localeCompare(a.hasta.slice(0, 4)) || b.registros - a.registros)[0];
   const estacion = c.estacion ?? c.estaciones.find((e) => e.id === reciente?.estacionId) ?? null;
   const marco = { vista: "/red-monitoreo/mineria", red } as const;
-  if (!estacion) {
+  // El periodo se cuenta sobre la estación analizada, que puede ser la elegida por defecto.
+  const disponible = disponibilidad(propias.filter((s) => s.estacionId === estacion?.id));
+  if (!estacion || !disponible) {
     return (
       <MarcoRed {...marco}>
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos registrados.</p>
@@ -106,14 +106,19 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
     );
   }
 
-  const [m, comparadas] = await Promise.all([minarEstacion(red, estacion.id, p.codigo, Number(periodo)), compararEstaciones(red, p.codigo)]);
+  const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const periodo = leerPeriodo({ periodo: uno(sp.periodo), desde: uno(sp.desde), hasta: uno(sp.hasta) }, disponible, "todo");
+  const { clave, desde, hasta } = periodo;
+  const consulta: Consulta = { ...c, ...periodo, disponible, estacion, elegidas: [estacion] };
+  const filtros = { red, parametro: p.codigo, ...(clave ? { periodo: clave } : { desde, hasta }) };
+  const [m, comparadas] = await Promise.all([minarEstacion(red, estacion.id, p.codigo, periodo), compararEstaciones(red, p.codigo, periodo, c.estaciones.map((e) => e.id))]);
   const unidad = p.unidad ?? "unidad por confirmar";
   const continua = esContinua(red, p.codigo);
   const datos = resumen(p, m);
   const nota = NOTAS_SERIE[`${estacion.id}|${p.codigo}`];
   const lectura = leerTendencia(m.tendencia, p);
   const nombres = new Map(c.estaciones.map((e) => [e.id, e.nombre]));
-  const enlace = (id: string) => `/red-monitoreo/mineria?${new URLSearchParams({ red, parametro: p.codigo, estacion: id, periodo })}`;
+  const enlace = (id: string) => `/red-monitoreo/mineria?${direccionRed({ ...filtros, estacion: id })}`;
   const semana = (f: string) =>
     `/red-monitoreo?${new URLSearchParams({ red, parametro: p.codigo, estacion: estacion.id, desde: sumarDias(f, continua ? -3 : -365), hasta: sumarDias(f, continua ? 3 : 365) })}`;
   const anual = !continua ? "Mediana anual" : p.acumulado ? "Total anual" : "Promedio anual";
@@ -121,7 +126,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
 
   return (
     <MarcoRed {...marco}>
-      <form key={`${p.codigo}|${estacion.id}|${periodo}`} action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+      <form key={enlace(estacion.id)} action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <input type="hidden" name="red" value={red} />
         <label className="text-xs font-medium text-stone-600">
           Parámetro
@@ -143,24 +148,19 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
             ))}
           </select>
         </label>
-        <label className="text-xs font-medium text-stone-600">
-          Periodo
-          <select name="periodo" defaultValue={periodo} className={CAMPO}>
-            {PERIODOS.map(([v, texto]) => (
-              <option key={v} value={v}>
-                {texto}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CampoPeriodo desde={desde} hasta={hasta} clave={clave} disponible={disponible} />
         <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Analizar</button>
       </form>
 
+      <EncabezadoInforme consulta={consulta} estaciones={[estacion.nombre]} />
       <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
+        <div className="float-right ml-4">
+          <Descargas consulta={consulta} estacion={estacion.id} descarga={descarga} />
+        </div>
         <h2 className="text-lg font-semibold text-stone-900">{estacion.nombre}</h2>
         <p className="text-sm text-stone-600">
           {p.nombre}
-          {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? "días" : "muestras"} · ${intervalo(m.desde, m.hasta)}` : ""}
+          {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? "días" : "muestras"} · ${intervalo(m.desde, m.hasta)}` : " · Sin datos en el periodo"}
         </p>
         {nota && <p className="text-xs text-stone-500">{nota}</p>}
         {datos.length > 0 && (
@@ -175,7 +175,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         )}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+      <div className="grid gap-4 lg:grid-cols-2 print:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2 print:[&>*:last-child:nth-child(odd)]:col-span-2">
         <TarjetaTablero
           icon={TrendingUp}
           titulo="Evolución anual"
@@ -229,7 +229,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           </TarjetaTablero>
         )}
         {m.desviaciones.length > 0 && (
-          <TarjetaTablero icon={CalendarDays} titulo="Últimos meses frente al promedio histórico" descripcion={unidad}>
+          <TarjetaTablero icon={CalendarDays} titulo="Últimos meses del periodo frente al promedio histórico" descripcion={unidad}>
             <Desviaciones datos={m.desviaciones} unidad={unidad} />
             <Analisis lectura={lecturaDesviaciones(m)} />
           </TarjetaTablero>
@@ -243,7 +243,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       </div>
 
       {m.calendario.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo="Calendario del ICA" descripcion={`Últimos 12 meses con datos, ${intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha)}`}>
+        <TarjetaTablero icon={CalendarDays} titulo="Calendario del ICA" descripcion={`Últimos 12 meses del periodo, ${intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha)}`}>
           <CalendarioIca dias={m.calendario} parametro={p.codigo} />
           <Analisis lectura={lecturaCalendario(m.calendario, p.codigo)} />
         </TarjetaTablero>
@@ -285,13 +285,13 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
               ))}
             </ul>
           )}
-          <Analisis lectura={lecturaAtipicos(m, p, unidad)} className="px-5 pb-4" />
+          <Analisis lectura={lecturaAtipicos(m, p, unidad)} className="mx-5 mb-4" />
         </TarjetaTablero>
 
         <TarjetaTablero
           icon={MapPin}
           titulo="Comparación de estaciones"
-          descripcion={`Último año con datos (${unidad})`}
+          descripcion={`Último año ${continua ? "completo" : "con muestras"} del periodo (${unidad})`}
           sinRelleno
         >
           <ul className="divide-y divide-stone-100">
@@ -305,6 +305,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
                       <span className="flex flex-none items-center gap-2 tabular-nums text-stone-700">
                         {numero(e.ultimo.valor)}
                         <span className="text-xs text-stone-500">{e.ultimo.anio}</span>
+                        {e.grupo !== null && <Chip tono="neutro">{GRUPOS_ESTACIONES[e.grupo]}</Chip>}
                         <Chip tono={l.tono}>{l.texto}</Chip>
                       </span>
                     </span>
@@ -316,12 +317,13 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
               );
             })}
           </ul>
-          {comparadas.length === 0 && <p className="px-5 py-6 text-sm text-stone-600">Sin años completos.</p>}
+          {comparadas.length === 0 && <p className="px-5 py-6 text-sm text-stone-600">El periodo no tiene años completos.</p>}
           {comparadas.length > MAX_COMPARADAS && (
             <p className="border-t border-stone-100 px-5 py-2 text-xs text-stone-500">
               {MAX_COMPARADAS} de {comparadas.length} estaciones
             </p>
           )}
+          {comparadas.length > 0 && <Analisis lectura={lecturaComparacion(comparadas, estacion.id)} className="mx-5 mb-4" />}
         </TarjetaTablero>
       </div>
     </MarcoRed>

@@ -4008,6 +4008,19 @@ model MonitoreoDato {
   @@index([parametro, fecha])
 }
 
+/// Registros de Oracle que no se cargaron y por qué. Los campos van como llegaron: la fecha o el valor pueden no ser válidos.
+model MonitoreoRechazo {
+  estacionId String
+  parametro  String
+  fecha      String
+  valor      String
+  motivo     String
+  updatedAt  DateTime @default(now())
+
+  @@id([estacionId, parametro, fecha])
+  @@index([motivo])
+}
+
 model MonitoreoSincronizacion {
   id            String    @id @default(cuid())
   solicitadoEn  DateTime  @default(now())

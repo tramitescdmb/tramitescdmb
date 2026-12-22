@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agrupaPorMes, calcularIca, categoriaIca, fechaValida, leerExtraccion, normalizarSigla, ubicacion } from "@/lib/red-monitoreo";
+import { agrupaPorMes, calcularIca, categoriaIca, fechaValida, leerPeriodo, restarAnios, leerExtraccion, normalizarSigla, ubicacion } from "@/lib/red-monitoreo";
 
 describe("ICA de PM2.5", () => {
   it("reproduce los 28 valores del reporte semanal R239", () => {
@@ -77,5 +77,50 @@ describe("periodo", () => {
     expect(agrupaPorMes("AIRE", "PM25", "2026-09-07", "2026-09-13")).toBe(false);
     expect(agrupaPorMes("AIRE", "PM25", "2025-01-01", "2026-10-31")).toBe(true);
     expect(agrupaPorMes("MDC", "ICA", "2020-01-01", "2026-10-31")).toBe(false);
+  });
+
+  const serie = { desde: "2022-01-04", hasta: "2026-12-21" };
+
+  it("cuenta los periodos hacia atrás desde el último dato, sin pasar del primero", () => {
+    expect(leerPeriodo({}, serie, "1")).toEqual({ clave: "1", desde: "2025-12-22", hasta: "2026-12-21" });
+    expect(leerPeriodo({ periodo: "10" }, serie, "1")).toEqual({ clave: "10", ...serie });
+    expect(leerPeriodo({ periodo: "todo" }, serie, "1")).toEqual({ clave: "todo", ...serie });
+    expect(restarAnios("2024-02-29", 1)).toBe("2023-02-28");
+  });
+
+  it("acepta fechas libres, las ordena y completa la que falte", () => {
+    expect(leerPeriodo({ desde: "2024-06-30", hasta: "2024-01-01" }, serie, "1")).toEqual({ clave: null, desde: "2024-01-01", hasta: "2024-06-30" });
+    expect(leerPeriodo({ desde: "2025-03-01" }, serie, "1")).toEqual({ clave: null, desde: "2025-03-01", hasta: "2026-12-21" });
+    expect(leerPeriodo({ desde: "0000-01-01", hasta: "x" }, serie, "1").clave).toBe("1");
+  });
+});
+
+describe("extracción", () => {
+  it("lleva a hidrometeorología las estaciones automáticas y las que solo aparecen en los niveles", () => {
+    const { estaciones, datos, rechazados } = leerExtraccion(
+      [
+        "E|RHC|2319757|||||||",
+        "E|RHC|A10|BETANIA|Meteorológica Automática|1|||7 7 0|73 7 0",
+        "D|RHC|A10|PRECIPITACION|2024-05-01|12.500|24|0",
+        "D|RHC|A10|TEMPERATURA|2024-05-01|22.100|24|0",
+        "D|MDC|7|Fósforo Total|2024-05-01|0.2000||0",
+        "D|MDC|7|Sólidos Suspendidos|2024-05-01|15.0000||0",
+      ].join("\n"),
+      new Date("2026-12-22"),
+    );
+    expect(estaciones.map((e) => [e.id, e.nombre])).toEqual([["RHC:2319757", "Estación 2319757"], ["RHC:A10", "BETANIA"]]);
+    expect(datos.map((d) => d.parametro)).toEqual(["PRECIPITACION", "TEMPERATURA", "FOSFOROTOTAL", "SOLIDOSSUSPENDIDOS"]);
+    expect(rechazados).toBe(0);
+  });
+
+  it("dice por qué rechaza cada registro", () => {
+    const motivo = (linea: string) => leerExtraccion(linea, new Date("2026-12-22")).rechazos[0]?.motivo;
+    expect(motivo("D|AIRE|32|PRECIP|2024-05-01|812.000|24|0")).toBe("Valor fuera del rango de 0 a 500 mm");
+    expect(motivo("D|MDC|7|pH|2024-05-01|74.0000||0")).toBe("Valor fuera del rango de 0 a 14 unidades");
+    expect(motivo("D|MDC|7|pH|2027-05-01|7.0000||0")).toBe("Fecha futura");
+    expect(motivo("D|MDC|7|pH|2024-02-31|||0")).toBe("Fecha no válida");
+    expect(motivo("D|MDC|7|pH|2024-05-01|||0")).toBe("Valor vacío o no numérico");
+    expect(motivo("D|MDC|7|Cloro|2024-05-01|1.0||0")).toBe("Parámetro no reconocido");
+    expect(motivo("D|MDC|7|pH|2024-05-01|7.0000||0")).toBeUndefined();
   });
 });

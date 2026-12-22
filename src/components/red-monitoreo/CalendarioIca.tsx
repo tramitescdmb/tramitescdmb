@@ -20,14 +20,14 @@ export function CalendarioIca({ dias, parametro }: { dias: Dia[]; parametro: str
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="w-full border-separate border-spacing-0.5 text-[11px]">
+        <table className="w-full border-separate border-spacing-0.5 text-[11px] print:border-spacing-px print:text-[8px]">
           <thead className="text-stone-500">
             <tr>
               <th scope="col" className="pr-2 text-left font-medium">
                 Mes
               </th>
               {Array.from({ length: 31 }, (_, i) => (
-                <th key={i} scope="col" className="min-w-6 font-medium">
+                <th key={i} scope="col" className="min-w-6 font-medium print:min-w-0">
                   {i + 1}
                 </th>
               ))}

@@ -101,6 +101,121 @@ export function porDiaSemana(dias: Dia[]): number[] | null {
   return grupos.every((g) => g.length >= 20) ? grupos.map(media) : null;
 }
 
+/** Probabilidad de superar x en una chi cuadrado (serie de la gamma incompleta). */
+export function colaChi2(x: number, gl: number): number {
+  if (!(x > 0)) return 1;
+  const a = gl / 2;
+  const y = x / 2;
+  if (y > 300) return 0;
+  let gamma = gl % 2 ? Math.sqrt(Math.PI) : 1;
+  for (let k = gl % 2 ? 0.5 : 1; k <= a; k++) gamma *= k;
+  let termino = 1;
+  let suma = 1;
+  for (let n = 1; termino > suma * 1e-12; n++) {
+    termino *= y / (a + n);
+    suma += termino;
+  }
+  return Math.min(1, Math.max(0, 1 - (y ** a * Math.exp(-y) * suma) / gamma));
+}
+
+/** Rangos con promedio en los empates, y la suma de t³ − t que corrige las pruebas. */
+function rangos(xs: number[]): { r: number[]; empates: number } {
+  const orden = xs.map((_, i) => i).sort((a, b) => xs[a] - xs[b]);
+  const r = Array<number>(xs.length);
+  let empates = 0;
+  for (let i = 0; i < orden.length; ) {
+    let j = i;
+    while (j < orden.length && xs[orden[j]] === xs[orden[i]]) j++;
+    for (let k = i; k < j; k++) r[orden[k]] = (i + j + 1) / 2;
+    empates += (j - i) ** 3 - (j - i);
+    i = j;
+  }
+  return { r, empates };
+}
+
+/** ¿Difieren los grupos? Kruskal-Wallis con corrección por empates; devuelve el valor p. */
+export function kruskalWallis(grupos: number[][]): number | null {
+  const n = grupos.reduce((s, g) => s + g.length, 0);
+  if (grupos.length < 2 || grupos.some((g) => g.length < 3)) return null;
+  const { r, empates } = rangos(grupos.flat());
+  const correccion = 1 - empates / (n ** 3 - n);
+  if (correccion <= 0) return 1;
+  let i = 0;
+  const suma = grupos.reduce((s, g) => s + g.reduce((t) => t + r[i++], 0) ** 2 / g.length, 0);
+  return colaChi2(((12 / (n * (n + 1))) * suma - 3 * (n + 1)) / correccion, grupos.length - 1);
+}
+
+/** ¿Difieren las columnas dentro de cada bloque? Friedman con corrección por empates; devuelve el valor p. */
+export function friedman(bloques: number[][]): number | null {
+  const n = bloques.length;
+  const k = bloques[0]?.length ?? 0;
+  if (n < 10 || k < 2) return null;
+  const sumas = Array<number>(k).fill(0);
+  let empates = 0;
+  for (const b of bloques) {
+    const x = rangos(b);
+    empates += x.empates;
+    x.r.forEach((v, i) => (sumas[i] += v));
+  }
+  const correccion = 1 - empates / (n * (k ** 3 - k));
+  if (correccion <= 0) return 1;
+  return colaChi2(((12 / (n * k * (k + 1))) * sumas.reduce((s, x) => s + x * x, 0) - 3 * n * (k + 1)) / correccion, k - 1);
+}
+
+/** ¿Difieren dos grupos? Mann-Whitney con aproximación normal; devuelve el valor p. */
+export function mannWhitney(a: number[], b: number[]): number {
+  const n = a.length + b.length;
+  const { r, empates } = rangos([...a, ...b]);
+  const u = r.slice(0, a.length).reduce((s, x) => s + x, 0) - (a.length * (a.length + 1)) / 2;
+  const varianza = ((a.length * b.length) / 12) * (n + 1 - empates / (n * (n - 1)));
+  const d = u - (a.length * b.length) / 2;
+  return varianza > 0 ? probabilidad((d - Math.sign(d) * 0.5) / Math.sqrt(varianza)) : 1;
+}
+
+/** Semanas de lunes a domingo con dato en los siete días. */
+export function semanasCompletas(dias: Dia[]): number[][] {
+  const semanas = new Map<string, number[]>();
+  for (const d of dias) {
+    const i = (new Date(d.fecha).getUTCDay() + 6) % 7;
+    const lunes = sumarDias(d.fecha, -i);
+    const s = semanas.get(lunes) ?? [];
+    s[i] = d.valor;
+    semanas.set(lunes, s);
+  }
+  return [...semanas.values()].filter((s) => s.length === 7 && Object.keys(s).length === 7);
+}
+
+export const GRUPOS_ESTACIONES = ["Bajo", "Medio", "Alto"] as const;
+export const MINIMO_AGRUPAR = 6;
+
+/**
+ * K-medias de una variable en tres grupos, por la partición que minimiza la suma de cuadrados (se prueban todas).
+ * Si los valores difieren en más de 100 veces se agrupa su logaritmo. Devuelve el grupo de cada valor: 0 bajo, 2 alto.
+ */
+export function agruparNiveles(xs: number[]): number[] | null {
+  if (xs.length < MINIMO_AGRUPAR || new Set(xs).size < 3) return null;
+  const menor = Math.min(...xs);
+  const ys = menor > 0 && Math.max(...xs) / menor > 100 ? xs.map(Math.log) : xs;
+  const s = [...ys].sort((a, b) => a - b);
+  const suma = [0];
+  const cuadrados = [0];
+  s.forEach((x, i) => {
+    suma.push(suma[i] + x);
+    cuadrados.push(cuadrados[i] + x * x);
+  });
+  const costo = (i: number, j: number) => cuadrados[j] - cuadrados[i] - (suma[j] - suma[i]) ** 2 / (j - i);
+  let mejor = { total: Infinity, i: 1, j: 2 };
+  for (let i = 1; i < s.length - 1; i++) {
+    if (s[i] === s[i - 1]) continue;
+    for (let j = i + 1; j < s.length; j++) {
+      if (s[j] === s[j - 1]) continue;
+      const total = costo(0, i) + costo(i, j) + costo(j, s.length);
+      if (total < mejor.total) mejor = { total, i, j };
+    }
+  }
+  return ys.map((y) => (y < s[mejor.i] ? 0 : y < s[mejor.j] ? 1 : 2));
+}
+
 export type Atipico = Dia & { veces: number };
 
 export function atipicos(dias: Dia[], cuantos = 8): Atipico[] {
@@ -116,7 +231,7 @@ export function atipicos(dias: Dia[], cuantos = 8): Atipico[] {
     .map((d) => ({ ...d, veces: d.valor / med }));
 }
 
-export type EfectoLluvia = { conLluvia: number; sinLluvia: number; diasCon: number; diasSin: number; desde: string; hasta: string };
+export type EfectoLluvia = { conLluvia: number; sinLluvia: number; diasCon: number; diasSin: number; desde: string; hasta: string; p: number };
 
 export function efectoLluvia(dias: Dia[], lluvia: Dia[]): EfectoLluvia | null {
   const mm = new Map(lluvia.map((d) => [d.fecha, d.valor]));
@@ -129,7 +244,7 @@ export function efectoLluvia(dias: Dia[], lluvia: Dia[]): EfectoLluvia | null {
     (l >= 1 ? con : sin).push(d.valor);
     fechas.push(d.fecha);
   }
-  return con.length >= 30 && sin.length >= 30 ? { conLluvia: media(con), sinLluvia: media(sin), diasCon: con.length, diasSin: sin.length, desde: fechas[0], hasta: fechas[fechas.length - 1] } : null;
+  return con.length >= 30 && sin.length >= 30 ? { conLluvia: media(con), sinLluvia: media(sin), diasCon: con.length, diasSin: sin.length, desde: fechas[0], hasta: fechas[fechas.length - 1], p: mannWhitney(con, sin) } : null;
 }
 
 export type Excedencias = { anios: { anio: number; dias: number; validos: number }[]; racha: { dias: number; desde: string } | null };

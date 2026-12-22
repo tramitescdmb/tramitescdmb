@@ -10,6 +10,7 @@ datos diarios de calidad del aire (`CAI_*`), corrientes (`MDC_*`) e hidrometeoro
 - `RED_CONF` señala un archivo de variables con permisos 600 en el servidor Oracle. No se sube al repositorio.
 - Oracle se busca en `192.168.7.40:1521`, donde escucha; en `127.0.0.1` no responde. Se cambia con `RED_ORACLE_HOST`.
 - En `martin` la tarea programada está en `/etc/cron.d/red-monitoreo` y la salida en `/root/red-monitoreo.log`.
+- `contar-red-monitoreo.sh` cuenta en Oracle los registros y las fechas de cada consulta, y las demás tablas `CAI_`, `MDC_` y `RHC_` con fechas.
 - `RED_SOLO_ARCHIVO=1` deja el resultado en un archivo para revisarlo sin enviar nada.
 - El uso está en el encabezado del programa. La clave de Oracle se escribe en el momento, no se guarda aquí.
 
@@ -26,6 +27,14 @@ ciudadanía. Ambas empiezan desmarcadas; los administradores siempre pueden entr
 - Los límites de PM2.5 (37) y PM10 (75) son los de la Resolución 2254 de 2017 para 24 horas; la tabla de normas de
   Oracle trae otro valor para PM2.5.
 - Los parámetros con `unidad: null` en `src/lib/red-monitoreo.ts` solo los ve el administrador hasta confirmar la unidad.
-- Minería: la tendencia usa Mann-Kendall (95 %) y la pendiente de Sen, con cinco años o más. Los valores atípicos se marcan
-  con mediana y MAD (|z| ≥ 3,5), igual que en la minería de SINCA 1.0.
+- Periodos: tablero, consulta y minería aceptan fechas libres y accesos rápidos. Los accesos se cuentan hacia atrás desde el
+  último dato de la serie, no desde hoy, porque hay series que terminaron hace años.
+- Corrientes: en el tablero cada punto se clasifica con la mediana de sus muestras en el periodo.
+- Minería: cada tarjeta indica el algoritmo, el resultado y su interpretación (`src/lib/red-monitoreo-lecturas.ts`).
+  Tendencia: Mann-Kendall (95 %) y pendiente de Sen, con cinco años o más. Mes: Kruskal-Wallis. Día de la semana: Friedman por
+  semanas completas. Lluvia: Mann-Whitney. Atípicos: mediana y MAD (|z| ≥ 3,5), igual que en la minería de SINCA 1.0.
+  Comparación de estaciones: k-medias con tres grupos; si los valores difieren más de 100 veces, sobre el logaritmo.
+- Hidrometeorología: las tablas `RHC_*` tienen lluvia hasta enero de 2011 y temperatura y humedad hasta junio de 2003. Desde 2010
+  esos datos los registran las estaciones automáticas, que Oracle guarda en `CAI_DEPURAR`. Se cargan también en esta red con el
+  código de la estación precedido de «A» (`RHC:A10`), y siguen en calidad del aire para el análisis de lluvia y partículas.
 - Corrientes: solo puntos de la red de calidad y de ordenamiento (`CAL` y `ORD`).

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
-import { fechaValida, leerExtraccion } from "@/lib/red-monitoreo";
+import { fechaValida, leerExtraccion, MOTIVO_SIN_ESTACION } from "@/lib/red-monitoreo";
 import { ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
+import { guardarRechazos } from "@/lib/red-monitoreo-rechazos";
 import { tomarTurno } from "@/lib/red-monitoreo-sincronizacion";
 import { extractorAutorizado } from "@/lib/red-monitoreo-token";
 
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
 
   const texto = await req.text();
   if (texto.length > MAX_CARACTERES) return NextResponse.json({ error: "Lote demasiado grande." }, { status: 413 });
-  const { estaciones, datos, rechazados } = leerExtraccion(texto);
+  const { estaciones, datos, rechazos, rechazados } = leerExtraccion(texto);
 
   for (const e of estaciones) {
     const { id, ...resto } = e;
@@ -59,7 +60,9 @@ export async function POST(req: NextRequest) {
       ON CONFLICT ("estacionId", "parametro", "fecha")
       DO UPDATE SET "valor" = EXCLUDED."valor", "horas" = EXCLUDED."horas", "menorQue" = EXCLUDED."menorQue"`;
   }
-  const fuera = rechazados + datos.length - validos.length;
+  const sinEstacion = datos.filter((d) => !conocidas.has(d.estacionId));
+  await guardarRechazos([...rechazos, ...sinEstacion.map((d) => ({ ...d, valor: String(d.valor), motivo: MOTIVO_SIN_ESTACION }))], validos);
+  const fuera = rechazados + sinEstacion.length;
   await db.monitoreoSincronizacion.update({
     where: { id: sync.id },
     data: { estaciones: { increment: estaciones.length }, datos: { increment: validos.length }, rechazados: { increment: fuera } },
