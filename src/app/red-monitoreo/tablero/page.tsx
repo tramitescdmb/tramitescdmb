@@ -174,14 +174,14 @@ async function Aire({ c, estaciones }: Datos) {
   return (
     <>
       <div className={INDICADORES}>
-        <Indicador icon={Wind} valor={porcentaje(t.buenos, t.dias)} etiqueta="Días en categoría Buena" tono="verde" />
+        <Indicador icon={Wind} valor={porcentaje(t.buenos, t.dias)} etiqueta="Días con ICA del aire en categoría Buena" tono="verde" />
         <Indicador icon={TriangleAlert} valor={t.sobre} etiqueta={`Días sobre el límite de ${p.limite!.valor} ${p.unidad}`} tono={t.sobre ? "rojo" : "neutro"} />
         <Indicador icon={Gauge} valor={filas.length} etiqueta="Estaciones con datos" tono="cielo" />
         <Indicador icon={CalendarDays} valor={fecha(ultimo)} etiqueta="Último dato del periodo" tono="neutro" />
       </div>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold text-stone-900">Último dato del periodo por estación</h2>
+        <h2 className="mb-2 text-lg font-semibold text-stone-900">ICA del aire, último dato del periodo por estación</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
           {recientes.map(({ ultimo: u }) => {
             const ica = calcularIca(parametro, u.valor)!;
@@ -247,7 +247,7 @@ async function Aire({ c, estaciones }: Datos) {
         </TarjetaTablero>
         {gases.length > 0 && <Gases datos={gases} c={c} nombre={nombre} lapso={lapso} />}
         {t.anios.length > 1 && (
-          <TarjetaTablero icon={CalendarDays} titulo="Días por categoría en cada año" descripcion={`Suma de las estaciones consultadas, ${lapso}`} className="lg:col-span-2 print:col-span-2">
+          <TarjetaTablero icon={CalendarDays} titulo="Días por categoría del ICA del aire en cada año" descripcion={`Suma de las estaciones consultadas, ${lapso}`} className="lg:col-span-2 print:col-span-2">
             <BarrasCategorias filas={[...t.anios].reverse().map((a) => ({ etiqueta: a.clave, cuentas: a.cuentas }))} categorias={CATEGORIAS_ICA} unidad="días" compacta />
           </TarjetaTablero>
         )}
