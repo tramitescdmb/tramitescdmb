@@ -1,0 +1,60 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { Activity, ArrowLeft } from "lucide-react";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
+import { MenuRed } from "@/components/red-monitoreo/MenuRed";
+
+export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
+  const [config, { puede, publico, conSesion }] = await Promise.all([getConfiguracionSitio(), accesoRedMonitoreo()]);
+  const ancho = "mx-auto w-full max-w-6xl px-4 sm:px-6";
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="border-b-[3px] border-cdmb-600 bg-white">
+        <div className={`${ancho} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3`}>
+          <Link prefetch={false} href="/red-monitoreo/tablero" className="flex min-w-0 items-center gap-2.5">
+            {config.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={config.logoUrl} alt="CDMB" className="h-9 w-auto flex-none" />
+            ) : (
+              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-cdmb-600 text-white">
+                <Activity className="h-5 w-5" aria-hidden />
+              </span>
+            )}
+            <span className="min-w-0">
+              <span className="block truncate font-semibold text-stone-900">Red de monitoreo</span>
+              <span className="block truncate text-[11px] text-stone-500">CDMB</span>
+            </span>
+          </Link>
+          {puede && <MenuRed />}
+          {conSesion && (
+            <Link prefetch={false} href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-cdmb-700 hover:underline print:hidden">
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              Volver al SIC
+            </Link>
+          )}
+        </div>
+      </header>
+      {puede && !publico && (
+        <p className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800 print:hidden" role="status">
+          Consulta pública desactivada
+        </p>
+      )}
+      <div className={`${ancho} flex-1 py-6 lg:py-8 print:max-w-none print:p-0`}>
+        {puede ? (
+          children
+        ) : (
+          <div className="flex min-h-[50vh] items-center justify-center text-center">
+            <h1 className="text-2xl font-semibold text-stone-900">Consulta en preparación</h1>
+          </div>
+        )}
+      </div>
+      <footer className="mt-12 border-t border-stone-200 bg-white print:hidden">
+        <div className={`${ancho} flex flex-col gap-1 py-5 text-xs text-stone-500 sm:flex-row sm:justify-between`}>
+          <p>Corporación Autónoma Regional para la Defensa de la Meseta de Bucaramanga</p>
+          <p>© {new Date().getFullYear()} CDMB</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

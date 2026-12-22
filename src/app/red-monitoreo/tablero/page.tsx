@@ -10,7 +10,7 @@ import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { BarrasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
-import { EnPreparacion, MarcoRed } from "@/components/red-monitoreo/Marco";
+import { MarcoRed } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Tablero de la red de monitoreo — CDMB" };
 
@@ -254,14 +254,14 @@ async function Lluvia({ estaciones, series }: Datos) {
 const TABLEROS = { AIRE: Aire, MDC: Agua, RHC: Lluvia };
 
 export default async function TableroRedPage({ searchParams }: { searchParams: Promise<Sp> }) {
-  const { abierto, esAdmin } = await accesoRedMonitoreo();
-  if (!abierto && !esAdmin) return <EnPreparacion />;
+  const { puede } = await accesoRedMonitoreo();
+  if (!puede) return null;
   const sp = await searchParams;
   const red: Red = esRed(sp.red) ? sp.red : "AIRE";
   const { estaciones, series } = await catalogoRed();
   const Tablero = TABLEROS[red];
   return (
-    <MarcoRed vista="/red-monitoreo/tablero" red={red} abierto={abierto} esAdmin={esAdmin}>
+    <MarcoRed vista="/red-monitoreo/tablero" red={red}>
       <Tablero sp={sp} estaciones={new Map(estaciones.map((e) => [e.id, e]))} series={series} />
     </MarcoRed>
   );

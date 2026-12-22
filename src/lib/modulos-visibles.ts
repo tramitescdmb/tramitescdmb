@@ -7,6 +7,7 @@ export type CampoVisibilidadModulo =
   | "memorandosVisibleFuncionarios"
   | "negociosVerdesVisibleFuncionarios"
   | "negociosVerdesSitioPublico"
+  | "redMonitoreoVisibleFuncionarios"
   | "redMonitoreoSitioPublico";
 
 export const MODULOS_CONFIGURABLES: { campo: CampoVisibilidadModulo; nombre: string; efecto: string }[] = [
@@ -59,9 +60,14 @@ export const MODULOS_CONFIGURABLES: { campo: CampoVisibilidadModulo; nombre: str
       "Marcado: la ciudadanía puede consultar el directorio en /negocios-verdes sin iniciar sesión (solo negocios publicados y solo sus datos públicos). Desmarcado: el sitio muestra «Sitio en preparación»; quienes tienen acceso al panel lo ven en vista previa.",
   },
   {
+    campo: "redMonitoreoVisibleFuncionarios",
+    nombre: "Red de monitoreo",
+    efecto: "Desmarcado: el módulo desaparece del menú y solo entran los administradores. La consulta pública se controla en la casilla siguiente.",
+  },
+  {
     campo: "redMonitoreoSitioPublico",
     nombre: "Red de monitoreo — Consulta pública",
     efecto:
-      "Marcado: cualquier persona puede consultar y descargar en /red-monitoreo, sin iniciar sesión, los datos de calidad del aire, corrientes e hidrometeorología. Desmarcado: solo la ven los administradores, en vista previa.",
+      "Marcado: cualquier persona puede consultar y descargar en /red-monitoreo, sin iniciar sesión, los datos de calidad del aire, corrientes e hidrometeorología. Desmarcado: la ciudadanía ve «Consulta en preparación».",
   },
 ];

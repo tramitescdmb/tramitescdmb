@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
@@ -18,10 +19,13 @@ import {
 
 export const ETIQUETA_CACHE = "red-monitoreo";
 
-export async function accesoRedMonitoreo(): Promise<{ abierto: boolean; esAdmin: boolean }> {
+export const accesoRedMonitoreo = cache(async (): Promise<{ puede: boolean; publico: boolean; conSesion: boolean; esAdmin: boolean }> => {
   const [config, sesion] = await Promise.all([getConfiguracionSitio(), verificarSesion()]);
-  return { abierto: config.redMonitoreoSitioPublico === true, esAdmin: sesion?.rol === "ADMIN" };
-}
+  const publico = config.redMonitoreoSitioPublico === true;
+  const conSesion = Boolean(sesion);
+  const esAdmin = sesion?.rol === "ADMIN";
+  return { puede: publico || esAdmin || (conSesion && config.redMonitoreoVisibleFuncionarios === true), publico, conSesion, esAdmin };
+});
 
 export type EstacionRed = {
   id: string;

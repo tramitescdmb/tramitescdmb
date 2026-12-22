@@ -76,7 +76,7 @@ export async function NavBar() {
   const mostrarContratacion = puedeAccederContratacion(permisos) && visible("GECON");
   const mostrarMemorandos = accedeMemorandos(permisos, config.memorandosVisibleFuncionarios !== false) && visible("MEMORANDOS");
   const mostrarNegociosVerdes = accedePanelNV(permisos) && visible("NEGOCIOS_VERDES");
-  const mostrarRedMonitoreo = esAdmin || config.redMonitoreoSitioPublico === true;
+  const mostrarRedMonitoreo = config.redMonitoreoVisibleFuncionarios === true;
   const subtitulo = await subtituloSesion(session);
   // El asistente de ayuda solo muestra pasos y enlaces de los módulos que la persona tiene en su menú.
   const modulosAyuda: ModuloAyuda[] = [

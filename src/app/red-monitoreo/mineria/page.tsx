@@ -8,7 +8,7 @@ import { DIAS_SEMANA, leerTendencia, MESES, resumen } from "@/lib/red-monitoreo-
 import { AyudaCampo } from "@/components/Field";
 import { Chip, TarjetaTablero } from "@/components/tablero";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
-import { EnPreparacion, MarcoRed } from "@/components/red-monitoreo/Marco";
+import { MarcoRed } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Minería de datos de la red de monitoreo — CDMB" };
 
@@ -64,15 +64,15 @@ function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (numb
 }
 
 export default async function MineriaRedPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { abierto, esAdmin } = await accesoRedMonitoreo();
-  if (!abierto && !esAdmin) return <EnPreparacion />;
+  const { puede, esAdmin } = await accesoRedMonitoreo();
+  if (!puede) return null;
   const c = await leerConsulta(await searchParams, esAdmin);
   const { red, parametro: p } = c;
   const { series } = await catalogoRed();
   const propias = series.filter((s) => s.parametro === p.codigo && s.estacionId.startsWith(`${red}:`));
   const reciente = [...propias].sort((a, b) => b.hasta.slice(0, 4).localeCompare(a.hasta.slice(0, 4)) || b.registros - a.registros)[0];
   const estacion = c.estacion ?? c.estaciones.find((e) => e.id === reciente?.estacionId) ?? null;
-  const marco = { vista: "/red-monitoreo/mineria", red, abierto, esAdmin } as const;
+  const marco = { vista: "/red-monitoreo/mineria", red } as const;
   if (!estacion) {
     return (
       <MarcoRed {...marco}>

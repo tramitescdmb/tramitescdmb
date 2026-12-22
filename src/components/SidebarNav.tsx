@@ -53,7 +53,7 @@ export const ITEM_HISTORICO: Item = { href: "/historico/solicitudes", label: "SI
 export const ITEM_CORRESPONDENCIA: Item = { href: "/correspondencia/panel", label: "SGDEA", icon: IconInbox, prefijo: "/correspondencia", color: "125 211 252" };
 export const ITEM_MEMORANDOS: Item = { href: "/memorandos", label: "Memorandos", icon: IconFileText, prefijo: "/memorandos", color: "196 181 253" };
 export const ITEM_NEGOCIOS_VERDES: Item = { href: "/negocios-verdes/admin", label: "Negocios Verdes", icon: IconLeaf, prefijo: "/negocios-verdes/admin", color: "190 242 100" };
-export const ITEM_RED_MONITOREO: Item = { href: "/red-monitoreo", label: "Red de monitoreo", icon: IconChartLine, color: "103 232 249" };
+export const ITEM_RED_MONITOREO: Item = { href: "/red-monitoreo/tablero", label: "Red de monitoreo", icon: IconChartLine, prefijo: "/red-monitoreo", color: "103 232 249" };
 export const ITEM_CONTRATACION: Item = { href: "/contratacion/panel", label: "GECON", icon: IconBriefcase, prefijo: "/contratacion", color: "253 186 116" };
 
 export const ITEMS_ADMIN: Item[] = [

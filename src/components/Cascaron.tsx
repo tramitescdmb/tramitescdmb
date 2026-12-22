@@ -13,10 +13,12 @@ function esRutaPublica(pathname: string) {
     pathname === "/solicitud-ambiental" ||
     pathname.startsWith("/solicitud-ambiental/") ||
     pathname.startsWith("/verificar/") ||
-    pathname === "/validar-firma" ||
-    pathname === "/red-monitoreo" ||
-    pathname.startsWith("/red-monitoreo/")
+    pathname === "/validar-firma"
   );
+}
+
+function esRutaRedMonitoreo(pathname: string) {
+  return pathname === "/red-monitoreo" || pathname.startsWith("/red-monitoreo/");
 }
 
 export function Cascaron({
@@ -42,7 +44,7 @@ export function Cascaron({
 
   // Negocios Verdes conserva el aspecto de su plataforma anterior: el sitio público trae su propio
   // encabezado y pie, y el panel interno su propio menú lateral (con enlace de regreso al SIC).
-  if (esSitioPublicoNV(pathname) || pathname === "/negocios-verdes/admin" || pathname.startsWith("/negocios-verdes/admin/")) {
+  if (esRutaRedMonitoreo(pathname) || esSitioPublicoNV(pathname) || pathname === "/negocios-verdes/admin" || pathname.startsWith("/negocios-verdes/admin/")) {
     return (
       <main id="contenido" tabIndex={-1} className="flex w-full min-w-0 flex-1 flex-col">
         {children}
@@ -58,7 +60,7 @@ export function Cascaron({
           id="contenido"
           tabIndex={-1}
           className={`mx-auto w-full flex-1 px-4 py-6 sm:px-6 lg:py-8 print:max-w-none print:p-0 ${
-            pathname === "/validar-firma" || pathname === "/red-monitoreo" || pathname.startsWith("/red-monitoreo/") ? "max-w-6xl" : "max-w-3xl"
+            pathname === "/validar-firma" ? "max-w-6xl" : "max-w-3xl"
           }`}
         >
           {children}

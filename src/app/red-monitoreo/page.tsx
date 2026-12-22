@@ -6,7 +6,7 @@ import { diaRepresentativo, diasEntre, NOTAS_SERIE, REDES, tieneIca } from "@/li
 import { GraficaSerie } from "@/components/red-monitoreo/GraficaSerie";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { TablaIca } from "@/components/red-monitoreo/TablaIca";
-import { EnPreparacion, MarcoRed } from "@/components/red-monitoreo/Marco";
+import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 
 export const metadata: Metadata = {
@@ -26,8 +26,8 @@ function direccion(q: Record<string, string | undefined>) {
 }
 
 export default async function RedMonitoreoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { abierto, esAdmin } = await accesoRedMonitoreo();
-  if (!abierto && !esAdmin) return <EnPreparacion />;
+  const { puede, esAdmin } = await accesoRedMonitoreo();
+  if (!puede) return null;
 
   const c = await leerConsulta(await searchParams, esAdmin);
   const [{ series: disponibles, actualizado }, series] = await Promise.all([catalogoRed(), serieConsulta(c)]);
@@ -54,7 +54,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
     }));
 
   return (
-    <MarcoRed vista="/red-monitoreo" red={c.red} abierto={abierto} esAdmin={esAdmin}>
+    <MarcoRed vista="/red-monitoreo" red={c.red}>
       <form key={consulta} action="/red-monitoreo" className={`grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden ${TARJETA}`}>
         <input type="hidden" name="red" value={c.red} />
         <label className="text-xs font-medium text-stone-600">

@@ -35,6 +35,8 @@ model ConfiguracionSitio {
   negociosVerdesVisibleFuncionarios Boolean @default(true)
   /// Sitio público /negocios-verdes. Apagado hasta migrar los datos y abrir el dominio.
   negociosVerdesSitioPublico        Boolean @default(false)
+  /// Módulo Red de monitoreo para los funcionarios.
+  redMonitoreoVisibleFuncionarios   Boolean @default(false)
   /// Consulta pública /red-monitoreo (calidad del aire, corrientes e hidrometeorología). Apagada hasta aprobarla.
   redMonitoreoSitioPublico          Boolean @default(false)
   /// Publicación de metadatos por OAI-PMH y CMIS (solo lectura). Se apaga desde Administración › Complementos.
