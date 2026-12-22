@@ -28,7 +28,7 @@ export default async function MisFirmasContratacionPage() {
       fechaHora: true,
       hashContenido: true,
       calidad: true,
-      documento: { select: { id: true, nombre: true, mimeType: true, expedienteId: true, expediente: { select: { numero: true, objeto: true } } } },
+      documento: { select: { id: true, nombre: true, mimeType: true, expedienteId: true, expediente: { select: { numero: true, objeto: true, eliminado: true, eliminadoEn: true, motivoEliminacion: true } } } },
     },
   });
 
@@ -55,10 +55,22 @@ export default async function MisFirmasContratacionPage() {
                 <p className="truncate text-xs text-stone-400">
                   Expediente {f.documento.expediente.numero} · {f.documento.expediente.objeto}
                 </p>
+                {f.documento.expediente.eliminado && (
+                  <p className="mt-0.5 text-xs text-red-700">
+                    Expediente eliminado
+                    {f.documento.expediente.eliminadoEn ? ` el ${formatearFechaHoraLarga(f.documento.expediente.eliminadoEn)}` : ""}
+                    {f.documento.expediente.motivoEliminacion ? `. Motivo: ${f.documento.expediente.motivoEliminacion}` : ""}. Su firma queda
+                    registrada; el documento ya no se puede consultar.
+                  </p>
+                )}
                 <p className="mt-0.5 font-mono text-[11px] text-stone-400">
                   {formatearFechaHoraLarga(f.fechaHora)} · SHA-256 {f.hashContenido.slice(0, 16)}⬦
                 </p>
               </div>
+              {f.documento.expediente.eliminado ? (
+                <span className="flex-none rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">Expediente eliminado</span>
+              ) : (
+                <>
               <a
                 href={`/api/contratacion-documentos/${f.documento.id}${f.documento.mimeType === "application/pdf" ? "/rotulado" : ""}`}
                 target="_blank"
@@ -76,6 +88,8 @@ export default async function MisFirmasContratacionPage() {
                 <Eye className="h-3.5 w-3.5" aria-hidden />
                 Ver ficha técnica
               </Link>
+                </>
+              )}
             </li>
           ))}
         </ul>
