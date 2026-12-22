@@ -2,6 +2,7 @@ import { CODIGO_ACTA_LIQUIDACION, estadoLiquidacion } from "@/lib/liquidacion";
 import {
   veTodosLosContratos,
   esSoloServidorDesignado,
+  veContratosPorTarea,
   rigePorPerfil,
   esPersonalContratacion,
   veContratosDeSuDependencia,
@@ -20,6 +21,8 @@ import { construirWhereExpedienteContractual, obtenerRequisitosDeEtapa } from "@
 import { listarBuzon } from "@/lib/solicitudes-firma";
 import { CODIGOS_FORMATO_POR_PERIODOS, calcularPeriodosInforme, etiquetaRangoPeriodo, periodosPorRadicar } from "@/lib/periodos-informe";
 import { fechaArchivoColombia } from "@/lib/fecha";
+import { puedeCargarSegunQuien, quienCargaRequisito } from "@/lib/gecon-quien-carga";
+import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
 
 export function hoyColombia(): Date {
   return new Date(`${fechaArchivoColombia()}T00:00:00Z`);
@@ -259,11 +262,21 @@ export type RequisitosPorCargar = {
   requisitos: { id: string; nombre: string; rechazado: boolean }[];
 };
 
+/**
+ * Lo que le toca cargar a la persona: en los expedientes que tiene asignados o supervisa, y además en los de su Unidad
+ * Gestora y en los que tiene una tarea (Talento Humano, Banco, Presupuesto). En el CD-CPS precontractual solo cuenta lo
+ * que carga según su papel (gecon-quien-carga.ts): al Profesional líder no le salen el RP ni la designación del
+ * supervisor, y a la Unidad Gestora solo lo suyo (22-dic-2026).
+ */
 export async function requisitosPorCargarPropios(permisos: PermisosUsuario): Promise<RequisitosPorCargar[]> {
-  const ids = [...new Set([...permisos.asignadoExpedientes, ...permisos.supervisaExpedientes])];
-  if (ids.length === 0) return [];
+  const directos = new Set([...permisos.asignadoExpedientes, ...permisos.supervisaExpedientes]);
+  const porTarea = veContratosPorTarea(permisos) ? [...(permisos.geconTareas ?? [])] : [];
+  const unidad = veContratosDeSuUnidad(permisos) ? [...dependenciasDeUnidad(permisos)] : [];
+  if (directos.size === 0 && porTarea.length === 0 && unidad.length === 0) return [];
+  const caminos: Prisma.ExpedienteContractualWhereInput[] = [{ id: { in: [...directos, ...porTarea] } }];
+  if (unidad.length > 0) caminos.push({ dependenciaSolicitanteId: { in: unidad } });
   const expedientes = await db.expedienteContractual.findMany({
-    where: { id: { in: ids }, eliminado: false, cerrado: false },
+    where: { OR: caminos, eliminado: false, cerrado: false, esSolicitud: false, AND: [whereNoEsSuContrato(permisos) ?? {}] },
     take: 200,
     orderBy: { createdAt: "asc" },
     select: {
@@ -276,6 +289,9 @@ export async function requisitosPorCargarPropios(permisos: PermisosUsuario): Pro
       etapaActual: true,
       tipoContrato: true,
       terminadoAnticipadamente: true,
+      dependenciaSolicitanteId: true,
+      contratistaId: true,
+      solicitud: { select: { id: true } },
       contratista: { select: { nombreORazonSocial: true } },
       documentos: { where: { requisitoId: { not: null } }, select: { requisitoId: true, etapa: true, estadoValidacion: true, createdAt: true } },
     },
@@ -283,8 +299,16 @@ export async function requisitosPorCargarPropios(permisos: PermisosUsuario): Pro
   const resultado: RequisitosPorCargar[] = [];
   for (const e of expedientes) {
     const requisitos = await obtenerRequisitosDeEtapa(e.modalidadSeleccion, e.etapaActual, e.tipoContrato, e.terminadoAnticipadamente, e.causalContratacionDirecta);
+    const suyos = cargadoresDe(permisos, e);
+    const directo = directos.has(e.id);
+    const leToca = (r: (typeof requisitos)[number]) => {
+      const quien = quienCargaRequisito(r, e, Boolean(e.solicitud));
+      // Sin regla de quién carga: como antes, solo en lo que tiene asignado o supervisa.
+      return quien === null ? directo : puedeCargarSegunQuien(quien, suyos);
+    };
     const faltan = requisitos
       .filter((r) => r.obligatorio && !(r.codigoFormato && CODIGOS_FORMATO_POR_PERIODOS.includes(r.codigoFormato)))
+      .filter(leToca)
       .flatMap((r) => {
         const ultimo = e.documentos
           .filter((d) => d.requisitoId === r.id && d.etapa === e.etapaActual)
