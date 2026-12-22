@@ -379,6 +379,7 @@ enum ModuloAplicativo {
   VITAL
   SINCA
   NEGOCIOS_VERDES
+  RED_MONITOREO
 }
 
 enum SeccionSoloLectura {

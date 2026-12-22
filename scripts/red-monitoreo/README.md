@@ -8,7 +8,7 @@ datos diarios de calidad del aire (`CAI_*`), corrientes (`MDC_*`) e hidrometeoro
 - El uso está en el encabezado del programa. La clave de Oracle se escribe en el momento, no se guarda aquí.
 
 El tablero queda en `/red-monitoreo/tablero`, la consulta en `/red-monitoreo` y la minería en `/red-monitoreo/mineria`. En Administración → Módulos
-hay dos casillas: «Red de monitoreo» lo muestra a los funcionarios y «Red de monitoreo — Consulta pública» lo abre a la
+hay dos casillas: «Red de monitoreo» lo habilita para los funcionarios que tengan un rol del módulo (Consulta o Analista) y «Red de monitoreo — Consulta pública» lo abre a la
 ciudadanía. Ambas empiezan desmarcadas; los administradores siempre pueden entrar por la dirección.
 
 ## Criterios

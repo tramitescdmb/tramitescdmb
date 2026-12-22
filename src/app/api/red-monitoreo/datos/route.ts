@@ -25,8 +25,8 @@ const seguro = (t: string) => (/^[=+\-@\t\r]/.test(t) ? `'${t}` : t);
 const decimal = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
 
 export async function GET(req: NextRequest) {
-  const { puede, esAdmin } = await accesoRedMonitoreo();
-  if (!puede) return NextResponse.json({ error: "La consulta todavía no está disponible." }, { status: 404 });
+  const { descarga, esAdmin } = await accesoRedMonitoreo();
+  if (!descarga) return NextResponse.json({ error: "La consulta todavía no está disponible." }, { status: 404 });
   const c = await leerConsulta(Object.fromEntries(req.nextUrl.searchParams), esAdmin);
   const filas = await filasDescarga(c);
   if (filas.length > MAX_FILAS_DESCARGA) {

@@ -1,5 +1,6 @@
 import { accedeMemorandos, contextoMemorandos } from "@/lib/memorandos";
 import { accedePanelNV } from "@/lib/negocios-verdes-permisos";
+import { accedeRedMonitoreo } from "@/lib/red-monitoreo-permisos";
 import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
 import Link from "next/link";
 import { verificarSesion as getSession } from "@/lib/permisos";
@@ -76,7 +77,7 @@ export async function NavBar() {
   const mostrarContratacion = puedeAccederContratacion(permisos) && visible("GECON");
   const mostrarMemorandos = accedeMemorandos(permisos, config.memorandosVisibleFuncionarios !== false) && visible("MEMORANDOS");
   const mostrarNegociosVerdes = accedePanelNV(permisos) && visible("NEGOCIOS_VERDES");
-  const mostrarRedMonitoreo = config.redMonitoreoVisibleFuncionarios === true;
+  const mostrarRedMonitoreo = accedeRedMonitoreo(permisos) && visible("RED_MONITOREO");
   const subtitulo = await subtituloSesion(session);
   // El asistente de ayuda solo muestra pasos y enlaces de los módulos que la persona tiene en su menú.
   const modulosAyuda: ModuloAyuda[] = [

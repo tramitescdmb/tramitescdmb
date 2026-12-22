@@ -2,7 +2,8 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
-import { verificarSesion } from "@/lib/permisos";
+import { obtenerPermisosUsuario, verificarSesion } from "@/lib/permisos";
+import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed } from "@/lib/red-monitoreo-permisos";
 import {
   agrupaPorMes,
   diasPorDefecto,
@@ -19,12 +20,20 @@ import {
 
 export const ETIQUETA_CACHE = "red-monitoreo";
 
-export const accesoRedMonitoreo = cache(async (): Promise<{ puede: boolean; publico: boolean; conSesion: boolean; esAdmin: boolean }> => {
+export type AccesoRed = { puede: boolean; descarga: boolean; mineria: boolean; publico: boolean; conSesion: boolean; esAdmin: boolean };
+
+export const accesoRedMonitoreo = cache(async (): Promise<AccesoRed> => {
   const [config, sesion] = await Promise.all([getConfiguracionSitio(), verificarSesion()]);
   const publico = config.redMonitoreoSitioPublico === true;
-  const conSesion = Boolean(sesion);
-  const esAdmin = sesion?.rol === "ADMIN";
-  return { puede: publico || esAdmin || (conSesion && config.redMonitoreoVisibleFuncionarios === true), publico, conSesion, esAdmin };
+  const permisos = sesion ? await obtenerPermisosUsuario(sesion.userId) : null;
+  return {
+    puede: publico || (permisos !== null && accedeRedMonitoreo(permisos)),
+    descarga: publico || (permisos !== null && puedeDescargarRed(permisos)),
+    mineria: publico || (permisos !== null && puedeMineriaRed(permisos)),
+    publico,
+    conSesion: sesion !== null,
+    esAdmin: permisos?.esAdmin === true,
+  };
 });
 
 export type EstacionRed = {

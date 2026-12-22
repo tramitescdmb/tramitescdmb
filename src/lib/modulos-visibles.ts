@@ -62,7 +62,7 @@ export const MODULOS_CONFIGURABLES: { campo: CampoVisibilidadModulo; nombre: str
   {
     campo: "redMonitoreoVisibleFuncionarios",
     nombre: "Red de monitoreo",
-    efecto: "Desmarcado: el módulo desaparece del menú y solo entran los administradores. La consulta pública se controla en la casilla siguiente.",
+    efecto: "Desmarcado: el módulo desaparece del menú y se bloquea para todos menos administradores, aunque tengan un rol de Red de monitoreo. No afecta la consulta pública.",
   },
   {
     campo: "redMonitoreoSitioPublico",

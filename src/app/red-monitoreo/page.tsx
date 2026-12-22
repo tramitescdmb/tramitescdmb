@@ -26,7 +26,7 @@ function direccion(q: Record<string, string | undefined>) {
 }
 
 export default async function RedMonitoreoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { puede, esAdmin } = await accesoRedMonitoreo();
+  const { puede, descarga, esAdmin } = await accesoRedMonitoreo();
   if (!puede) return null;
 
   const c = await leerConsulta(await searchParams, esAdmin);
@@ -103,13 +103,13 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
-          <a
+          {descarga && <a
             href={`/api/red-monitoreo/datos?${consulta}`}
             className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
           >
             <Download className="h-4 w-4" aria-hidden />
             Descargar CSV
-          </a>
+          </a>}
           <BotonImprimir />
         </div>
       </section>

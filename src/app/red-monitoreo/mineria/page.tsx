@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CalendarDays, CloudRain, MapPin, TrendingUp, TriangleAlert } from "lucide-react";
 import { accesoRedMonitoreo, catalogoRed, leerConsulta } from "@/lib/red-monitoreo-datos";
 import { NOTAS_SERIE, sumarDias } from "@/lib/red-monitoreo";
@@ -64,8 +65,8 @@ function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (numb
 }
 
 export default async function MineriaRedPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { puede, esAdmin } = await accesoRedMonitoreo();
-  if (!puede) return null;
+  const { mineria, esAdmin } = await accesoRedMonitoreo();
+  if (!mineria) redirect("/red-monitoreo");
   const c = await leerConsulta(await searchParams, esAdmin);
   const { red, parametro: p } = c;
   const { series } = await catalogoRed();

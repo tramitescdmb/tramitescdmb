@@ -157,7 +157,7 @@ function ListaPuntos({ puntos, estaciones }: { puntos: { estacionId: string; fec
         const cat = CATEGORIAS_AGUA[categoriaAgua(u.valor)];
         return (
           <li key={u.estacionId}>
-            <Link prefetch={false} href={`/red-monitoreo/mineria?red=MDC&parametro=ICA&estacion=${encodeURIComponent(u.estacionId)}`} className="flex items-center gap-3 px-5 py-2 text-sm hover:bg-stone-50">
+            <Link prefetch={false} href={`/red-monitoreo?red=MDC&parametro=ICA&estacion=${encodeURIComponent(u.estacionId)}`} className="flex items-center gap-3 px-5 py-2 text-sm hover:bg-stone-50">
               <span className="w-28 flex-none rounded px-2 py-0.5 text-center text-xs font-medium [print-color-adjust:exact]" style={{ backgroundColor: cat.fondo, color: cat.texto }}>
                 {Math.round(u.valor)} · {cat.nombre}
               </span>

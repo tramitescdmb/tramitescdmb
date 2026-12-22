@@ -10,13 +10,13 @@ const VISTAS = [
   ["/red-monitoreo/mineria", "Minería de datos"],
 ] as const;
 
-export function MenuRed() {
+export function MenuRed({ mineria }: { mineria: boolean }) {
   const ruta = usePathname();
   const red = useSearchParams().get("red");
   const consulta = esRed(red) ? `?red=${red}` : "";
   return (
     <nav className="-mx-1 flex flex-wrap gap-1 print:hidden" aria-label="Red de monitoreo">
-      {VISTAS.map(([href, nombre]) => (
+      {VISTAS.filter(([href]) => mineria || href !== "/red-monitoreo/mineria").map(([href, nombre]) => (
         <Link
           key={href}
           prefetch={false}

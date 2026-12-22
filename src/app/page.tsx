@@ -59,7 +59,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
       derecha={
         general ? undefined : (
         <p className="text-sm text-stone-500">
-          {secciones.length === 0
+          {secciones.length === 0 && permisos.modulos.size === 0
             ? "Sin acceso a módulos. Si debería tenerlo, contacte a un administrador."
             : totalGeneral === 0
               ? "Sin pendientes en sus módulos."
