@@ -106,7 +106,7 @@ export const FICHAS_MINERIA = {
   atipicos: "Hasta ocho registros con puntaje z modificado de 3,5 o más, ordenados por su distancia a la mediana del periodo.",
   comparacion: (p: Parametro, continua: boolean) =>
     `${!continua ? "Mediana" : p.acumulado ? "Total" : "Media"} del último año ${continua ? "completo" : "con muestras"} de cada estación, el grupo al que pertenece (K-medias) y su tendencia (Mann-Kendall).`,
-  inferencias: "Mecanismo físico, químico o climático más compatible con cada resultado, elegido según las cifras de este análisis.",
+  inferencias: "Mecanismo físico, químico o climático más compatible con cada resultado, elegido según las cifras de este análisis, y la gráfica que lo respalda.",
   asociaciones: (continua: boolean) => `Correlación del parámetro con los demás que se miden ${continua ? "el mismo día" : "en la misma muestra"} y en la misma estación.`,
   enso: "Anomalía media de los meses en cada fase del fenómeno, según el Índice Oceánico de El Niño (ONI) de la NOAA.",
   aportes: "Descomposición de la distancia entre el ICA7 medio y su valor óptimo, según el peso y el subíndice de cada variable.",

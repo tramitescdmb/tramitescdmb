@@ -141,8 +141,8 @@ export type Mineria = {
   efectoEnso: EfectoEnso | null;
   /** Periodo de retorno de la lluvia máxima diaria, solo para una estación. */
   retorno: Retorno | null;
-  /** Días con valores atípicos y, entre ellos, los que tuvieron dos estaciones o más a la vez. */
-  diasAtipicos: { total: number; simultaneos: number };
+  /** Días con valores atípicos y, entre ellos, los que tuvieron dos estaciones o más a la vez, en total y por mes del año. */
+  diasAtipicos: { total: number; simultaneos: number; porMes: { una: number; varias: number }[] };
   conjunto: Conjunto | null;
 };
 
@@ -193,7 +193,11 @@ async function asociacionesDe(red: Red, parametro: string, ids: string[], { desd
 function simultaneos(raros: DiaDe[]) {
   const cuentas = new Map<string, number>();
   for (const d of raros) cuentas.set(d.fecha, (cuentas.get(d.fecha) ?? 0) + 1);
-  return { total: cuentas.size, simultaneos: [...cuentas.values()].filter((n) => n > 1).length };
+  const porMes = MESES.map((_, mes) => {
+    const ns = [...cuentas].filter(([f]) => Number(f.slice(5, 7)) === mes + 1).map(([, n]) => n);
+    return { una: ns.filter((n) => n === 1).length, varias: ns.filter((n) => n > 1).length };
+  });
+  return { total: cuentas.size, simultaneos: porMes.reduce((s, m) => s + m.varias, 0), porMes };
 }
 
 /** El día más lluvioso de cada año completo. */

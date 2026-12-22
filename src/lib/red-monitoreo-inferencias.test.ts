@@ -5,16 +5,17 @@ import type { Asociacion } from "./red-monitoreo-asociacion";
 import { tendencia } from "./red-monitoreo-estadistica";
 import { nombreCorto } from "./red-monitoreo-formato";
 import * as inferir from "./red-monitoreo-inferencias";
+import { marcasDe, type GraficaBarras } from "./red-monitoreo-inferencias-graficas";
 import { ensoDeRespaldo } from "./red-monitoreo-oni";
 
 const vacia: Mineria = {
   dias: 0, desde: null, hasta: null, anios: [], tendencia: null, meses: [], mes: null, pMes: null, semana: null, pSemana: null, atipicos: [], totalAtipicos: 0,
   masLejano: null, desviaciones: [], calendario: [], excedencias: null, lluvia: null, proporcion: [], categorias: [], ultimaMuestra: null,
-  aportes: null, asociaciones: [], enso: ensoDeRespaldo(), efectoEnso: null, retorno: null, diasAtipicos: { total: 0, simultaneos: 0 }, conjunto: null,
+  aportes: null, asociaciones: [], enso: ensoDeRespaldo(), efectoEnso: null, retorno: null, diasAtipicos: { total: 0, simultaneos: 0, porMes: [] }, conjunto: null,
 };
 const contexto = (red: Red, codigo: string) => ({ p: parametroDe(red, codigo)!, unidad: "u", continua: red !== "MDC", nombre: (id: string) => `Estación ${id}` });
 const prueba = (p: number) => ({ valor: 30, n: 60, p });
-const asociacion = (parametro: string, rho: number, clara = true): Asociacion => ({ parametro, rho, n: 100, efectivos: 90, estaciones: 1, p: clara ? 0.001 : 0.5, clara });
+const asociacion = (parametro: string, rho: number, clara = true): Asociacion => ({ parametro, rho, n: 100, efectivos: 90, estaciones: 1, p: clara ? 0.001 : 0.5, clara, quintos: [-0.2, -0.1, 0, 0.1, 0.2] });
 
 describe("inferencias de la minería de datos", () => {
   it("la tendencia estima el año del nivel de 2030 solo si baja", () => {
@@ -76,5 +77,24 @@ describe("inferencias de la minería de datos", () => {
 
   it("sin datos no hay inferencias", () => {
     expect(inferir.inferenciasDe(vacia, [], contexto("AIRE", "PM25"), String)).toEqual([]);
+  });
+
+  it("cada gráfica usa las cifras de su inferencia", () => {
+    const c = contexto("AIRE", "PM25");
+    const comparadas = [40, 30, 20].map((valor, i) => ({ estacionId: String(i), anios: 1, ultimo: { anio: 2025, valor, n: 365 }, tendencia: null, grupo: null }));
+    const m: Mineria = { ...vacia, dias: 10, excedencias: { anios: [{ anio: 2025, dias: 9, validos: 300 }], racha: null, porMes: [1, 5, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0], repite: { dias: 0, de: 0 } }, asociaciones: [asociacion("PM10", 0.6)] };
+    const filas = inferir.inferenciasDe(m, comparadas, c, (k) => nombreCorto("AIRE", k));
+    const de = (titulo: string) => filas.find((f) => f.titulo === titulo)!.grafica as GraficaBarras;
+    expect(de("Días sobre el límite diario").barras.map((b) => b.partes[0].serie).slice(0, 4)).toEqual(["alta", "alta", "alta", "resto"]);
+    // El fondo es la estación más baja y las partes suman el valor de cada una.
+    expect(de("Comparación de estaciones").barras.map((b) => b.partes.map((p) => p.valor))).toEqual([[20, 20], [20, 10], [20]]);
+    expect(de("Asociación con otros parámetros").barras.map((b) => Math.round(b.partes[0].valor))).toEqual([-20, -10, 0, 10, 20]);
+    for (const { grafica } of filas) if (grafica?.tipo === "barras") for (const b of grafica.barras) for (const p of b.partes) expect(grafica.series).toHaveProperty(p.serie);
+  });
+
+  it("el eje cubre los datos con números redondos", () => {
+    expect(marcasDe(0, 27)).toEqual([0, 10, 20, 30]);
+    expect(marcasDe(-16, 3)).toEqual([-20, -15, -10, -5, 0, 5]);
+    expect(marcasDe(5, 5)[0]).toBeLessThanOrEqual(5);
   });
 });

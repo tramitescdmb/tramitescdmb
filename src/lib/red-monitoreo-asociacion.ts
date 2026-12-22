@@ -5,8 +5,11 @@ import { claveMes, type Enso, type FaseEnso } from "@/lib/red-monitoreo-oni";
 /** Valores de dos parámetros medidos en la misma estación y la misma fecha. */
 export type Pareado = { estacionId: string; parametro: string; fechas: string[]; x: number[]; y: number[] };
 
-/** `rho` es la correlación de Spearman; `efectivos`, los datos independientes a los que equivale la muestra. */
-export type Asociacion = { parametro: string; rho: number; n: number; efectivos: number; estaciones: number; p: number; clara: boolean };
+/**
+ * `rho` es la correlación de Spearman; `efectivos`, los datos independientes a los que equivale la muestra; `quintos`, cuánto
+ * se aparta el parámetro de su promedio cuando el otro está en su 20 % más bajo, en el siguiente, y así hasta el 20 % más alto.
+ */
+export type Asociacion = { parametro: string; rho: number; n: number; efectivos: number; estaciones: number; p: number; clara: boolean; quintos: number[] };
 
 export const RHO_MINIMO = 0.2;
 const MINIMO_DIAS = 60;
@@ -47,13 +50,23 @@ function persistencia(fechas: string[], r: number[]): number {
   return hoy.length >= 30 ? pearson(hoy, manana) : 0;
 }
 
+/** Diferencia de `x` frente a su promedio en cada quinto de los datos, ordenados por el puesto del otro parámetro. */
+function porQuintos(puestos: number[], x: number[]): number[] {
+  const orden = puestos.map((_, i) => i).sort((i, j) => puestos[i] - puestos[j]);
+  const promedio = media(x);
+  return [0, 1, 2, 3, 4].map((q) => {
+    const grupo = orden.slice(Math.round((q * x.length) / 5), Math.round(((q + 1) * x.length) / 5));
+    return promedio === 0 ? 0 : media(grupo.map((i) => x[i])) / promedio - 1;
+  });
+}
+
 /**
  * Asociación de un parámetro con los demás. La correlación se calcula dentro de cada estación y se reúne con la
  * transformación de Fisher. En las series diarias se descuenta la temporada y la persistencia de un día a otro
  * (Bretherton), y la significancia usa los datos de una estación típica, porque las estaciones cercanas no son independientes.
  */
 export function asociaciones(pares: Pareado[], diaria: boolean): Asociacion[] {
-  const grupos = new Map<string, { rho: number; n: number; efectivos: number }[]>();
+  const grupos = new Map<string, { rho: number; n: number; efectivos: number; quintos: number[] }[]>();
   for (const { parametro, fechas, x, y } of pares) {
     if (x.length < (diaria ? MINIMO_DIAS : MINIMO_MUESTRAS)) continue;
     const [a, b] = [x, y].map((v) => rangos(diaria ? sinTemporada(fechas, v) : v).r);
@@ -61,7 +74,7 @@ export function asociaciones(pares: Pareado[], diaria: boolean): Asociacion[] {
     const k = diaria ? persistencia(fechas, a) * persistencia(fechas, b) : 0;
     const efectivos = Math.min(x.length, Math.max(4, (x.length * (1 - k)) / (1 + k)));
     const g = grupos.get(parametro) ?? [];
-    g.push({ rho: pearson(a, b), n: x.length, efectivos });
+    g.push({ rho: pearson(a, b), n: x.length, efectivos, quintos: porQuintos(b, x) });
     grupos.set(parametro, g);
   }
   const fisher = (r: number) => Math.atanh(Math.max(-0.999, Math.min(0.999, r)));
@@ -73,13 +86,13 @@ export function asociaciones(pares: Pareado[], diaria: boolean): Asociacion[] {
       // Bonferroni: con muchos parámetros a la vez, alguno parecería asociado por azar.
       const p = Math.min(1, probabilidad(z * Math.sqrt(libres / 1.06)) * grupos.size);
       const rho = Math.tanh(z);
-      return { parametro, rho, n: g.reduce((s, e) => s + e.n, 0), efectivos: Math.round(libres + 3), estaciones: g.length, p, clara: p < 0.05 && Math.abs(rho) >= RHO_MINIMO };
+      return { parametro, rho, n: g.reduce((s, e) => s + e.n, 0), efectivos: Math.round(libres + 3), estaciones: g.length, p, clara: p < 0.05 && Math.abs(rho) >= RHO_MINIMO, quintos: [0, 1, 2, 3, 4].map((q) => media(g.map((e) => e.quintos[q]))) };
     })
     .sort((a, b) => Math.abs(b.rho) - Math.abs(a.rho));
 }
 
-/** `cambio` es la anomalía media de los meses de la fase frente al promedio de su mes. */
-export type EfectoEnso = { fases: { fase: FaseEnso; n: number; cambio: number }[]; prueba: Prueba | null; rho: number; meses: number };
+/** `cambio` es la anomalía media de los meses de la fase frente al promedio de su mes; `puntos`, la de cada mes. */
+export type EfectoEnso = { puntos: { mes: number; oni: number; fase: FaseEnso; cambio: number }[]; fases: { fase: FaseEnso; n: number; cambio: number }[]; prueba: Prueba | null; rho: number; meses: number };
 
 const MESES_POR_FASE = 6;
 
@@ -99,11 +112,12 @@ export function efectoEnso(tablas: MesesPorAnio[], enso: Enso): EfectoEnso | nul
   }
   const meses = [...anomalias].flatMap(([k, xs]) => {
     const e = enso.get(k);
-    return e ? [{ ...e, cambio: media(xs) }] : [];
+    return e ? [{ mes: k, ...e, cambio: media(xs) }] : [];
   });
   const fases = (["nino", "neutro", "nina"] as const).map((fase) => ({ fase, xs: meses.filter((m) => m.fase === fase).map((m) => m.cambio) })).filter((f) => f.xs.length >= MESES_POR_FASE);
   if (!["nino", "nina"].every((f) => fases.some((x) => x.fase === f))) return null;
   return {
+    puntos: meses,
     fases: fases.map(({ fase, xs }) => ({ fase, n: xs.length, cambio: media(xs) })),
     prueba: kruskalWallis(fases.map((f) => f.xs)),
     rho: pearson(rangos(meses.map((m) => m.oni)).r, rangos(meses.map((m) => m.cambio)).r),
@@ -130,10 +144,21 @@ export function aportesIca7(muestras: VariablesIca7[]): AportesIca7 | null {
   return { muestras: muestras.length, ica7: 1 - total, variables: filas.map((f) => ({ ...f, parte: total > 0 ? f.perdida / total : 0 })).sort((a, b) => b.perdida - a.perdida) };
 }
 
-/** `periodo` es el periodo de retorno, en años, del día más lluvioso. */
-export type Retorno = { anios: number; media: number; desviacion: number; maximo: number; periodo: number; diez: number; veinticinco: number };
+/** `periodo` es el periodo de retorno, en años, del día más lluvioso; `maximos`, los de cada año, de mayor a menor. */
+export type Retorno = { maximos: number[]; anios: number; media: number; desviacion: number; maximo: number; periodo: number; diez: number; veinticinco: number };
 
 const ANIOS_RETORNO = 10;
+
+function ajuste(promedio: number, desviacion: number) {
+  const alfa = (desviacion * Math.sqrt(6)) / Math.PI;
+  return { alfa, u: promedio - 0.5772 * alfa };
+}
+
+/** Lluvia diaria que se iguala o supera, en promedio, una vez cada `anios`. */
+export function lluviaDeRetorno(promedio: number, desviacion: number, anios: number): number {
+  const { alfa, u } = ajuste(promedio, desviacion);
+  return u - alfa * Math.log(-Math.log(1 - 1 / anios));
+}
 
 /** Distribución de Gumbel ajustada por momentos a la lluvia máxima diaria de cada año. */
 export function gumbel(maximos: number[]): Retorno | null {
@@ -141,11 +166,9 @@ export function gumbel(maximos: number[]): Retorno | null {
   const m = media(maximos);
   const s = Math.sqrt(maximos.reduce((t, x) => t + (x - m) ** 2, 0) / (maximos.length - 1));
   if (!(s > 0)) return null;
-  const alfa = (s * Math.sqrt(6)) / Math.PI;
-  const u = m - 0.5772 * alfa;
-  const lluvia = (t: number) => u - alfa * Math.log(-Math.log(1 - 1 / t));
+  const { alfa, u } = ajuste(m, s);
   const maximo = Math.max(...maximos);
-  return { anios: maximos.length, media: m, desviacion: s, maximo, periodo: 1 / (1 - Math.exp(-Math.exp(-(maximo - u) / alfa))), diez: lluvia(10), veinticinco: lluvia(25) };
+  return { maximos: [...maximos].sort((a, b) => b - a), anios: maximos.length, media: m, desviacion: s, maximo, periodo: 1 / (1 - Math.exp(-Math.exp(-(maximo - u) / alfa))), diez: lluviaDeRetorno(m, s, 10), veinticinco: lluviaDeRetorno(m, s, 25) };
 }
 
 /** Índice de concentración de la precipitación de Oliver (1980): 8,3 si todos los meses llueve igual y 100 si llueve en uno solo. */
