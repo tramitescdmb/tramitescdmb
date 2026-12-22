@@ -63,7 +63,7 @@ export default async function PrestacionServiciosPage() {
   const permisos = await obtenerPermisosUsuario(session.userId);
   const b = await bandejasSolicitudes(permisos);
   const crea = puedeCrearSolicitudContrato(permisos);
-  const ninguna = [b.unidad, b.jefe, b.talentoHumano, b.banco, b.radicadas, b.devueltas].every((x) => x === null);
+  const ninguna = [b.unidad, b.jefe, b.talentoHumano, b.banco, b.radicadas, b.devueltas, b.todas].every((x) => x === null);
 
   return (
     <section className="space-y-5">
@@ -89,6 +89,19 @@ export default async function PrestacionServiciosPage() {
       </SectionHelp>
 
       {ninguna && <EstadoVacio>Su rol en GECON no participa en las solicitudes de prestación de servicios.</EstadoVacio>}
+
+      {b.todas && (
+        <Panel className="space-y-3">
+          <TituloSeccion variante="seccion" contador={b.todas.length}>
+            En trámite en todas las dependencias
+          </TituloSeccion>
+          <p className="text-xs text-stone-500">
+            Solo consulta: cada solicitud la carga y la radica su Unidad Gestora y la acepta el Servidor designado. Desde aquí puede abrirla y, si
+            hace falta, eliminarla (queda en la auditoría con el motivo).
+          </p>
+          <Tabla filas={b.todas} vacio="No hay solicitudes en trámite." />
+        </Panel>
+      )}
 
       {b.radicadas && (
         <Panel className="space-y-3">

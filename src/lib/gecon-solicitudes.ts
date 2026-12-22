@@ -38,6 +38,7 @@ import {
   titulosDelDiploma,
   esServidorDesignado,
   esTalentoHumano,
+  veTodasLasSolicitudes,
   faltantesParaRadicar,
   numeroProvisionalSolicitud,
   puedeCargarEnRanura,
@@ -697,6 +698,8 @@ export type Bandejas = {
   radicadas: FilaSolicitud[] | null;
   /** Servidor designado: las que devolvió, mientras la Unidad Gestora las corrige (solo consulta). */
   devueltas: FilaSolicitud[] | null;
+  /** Jefe o Administrador de contratación: todas las que siguen en trámite, para consultarlas o eliminarlas. */
+  todas: FilaSolicitud[] | null;
 };
 
 /** Lo que cada rol tiene en «Prestación de servicios». null = la persona no tiene ese rol. */
@@ -704,7 +707,9 @@ export async function bandejasSolicitudes(permisos: PermisosUsuario): Promise<Ba
   const unidad = permisos.esAdmin ? null : veContratosDeSuUnidad(permisos) ? [...dependenciasDeUnidad(permisos)] : null;
   const jefe = permisos.esAdmin ? null : veContratosDeSuDependencia(permisos) ? [...dependenciasDeJefe(permisos)] : null;
   const servidor = esServidorDesignado(permisos);
-  const [deUnidad, deJefe, paraTh, paraBanco, radicadas, devueltas] = await Promise.all([
+  // El administrador ya las ve todas en «unidad».
+  const todas = !permisos.esAdmin && veTodasLasSolicitudes(permisos);
+  const [deUnidad, deJefe, paraTh, paraBanco, radicadas, devueltas, enTramite] = await Promise.all([
     permisos.esAdmin
       ? filas({ estado: { not: "ACEPTADA" } })
       : unidad
@@ -715,6 +720,7 @@ export async function bandejasSolicitudes(permisos: PermisosUsuario): Promise<Ba
     esBancoProyectos(permisos) ? filas({ estado: { in: EN_PREPARACION }, aplicaBancoProyectos: true }) : null,
     servidor ? filas({ estado: "RADICADA" }) : null,
     servidor ? filas({ estado: "DEVUELTA" }) : null,
+    todas ? filas({ estado: { not: "ACEPTADA" } }) : null,
   ]);
   return {
     unidad: deUnidad,
@@ -723,6 +729,7 @@ export async function bandejasSolicitudes(permisos: PermisosUsuario): Promise<Ba
     banco: paraBanco?.filter((f) => !tieneRanura(f, "banco")) ?? null,
     radicadas,
     devueltas,
+    todas: enTramite,
   };
 }
 
@@ -750,7 +757,7 @@ export async function contarPendientesSolicitudes(permisos: PermisosUsuario): Pr
  */
 export async function contarSolicitudesEnTramite(permisos: PermisosUsuario): Promise<number> {
   const enTramite: Prisma.SolicitudContratoWhereInput = { estado: { not: "ACEPTADA" }, expediente: { eliminado: false } };
-  if (permisos.esAdmin) return db.solicitudContrato.count({ where: enTramite });
+  if (veTodasLasSolicitudes(permisos)) return db.solicitudContrato.count({ where: enTramite });
   const caminos: Prisma.SolicitudContratoWhereInput[] = [];
   const deps = new Set<string>([
     ...(veContratosDeSuUnidad(permisos) ? dependenciasDeUnidad(permisos) : []),

@@ -14,6 +14,7 @@ import {
   dependenciasDeJefe,
   dependenciasDeUnidad,
   geconPuedeCargarDocumentos,
+  puedeEliminarExpedienteContractual,
   tieneRolContratacion,
   veContratosDeSuDependencia,
   veContratosDeSuUnidad,
@@ -359,9 +360,20 @@ export function esServidorDesignado(p: PermisosUsuario): boolean {
   return p.esAdmin || tieneRolContratacion(p, "SERVIDOR_DESIGNADO");
 }
 
-/** Participa en las solicitudes: Unidad Gestora, jefe de dependencia, Talento Humano, Banco de Proyectos, Servidor designado o administrador. */
+/**
+ * Consulta todas las solicitudes en trámite, de cualquier dependencia y en cualquier estado, para poder eliminarlas: el
+ * administrador y quien puede eliminar expedientes (Jefe o Administrador de contratación). Solo consulta: cargar,
+ * radicar, aceptar o devolver siguen siendo de quien le toca (22-dic-2026).
+ */
+export function veTodasLasSolicitudes(p: PermisosUsuario): boolean {
+  return p.esAdmin || puedeEliminarExpedienteContractual(p);
+}
+
+/** Participa en las solicitudes: Unidad Gestora, jefe de dependencia, Talento Humano, Banco de Proyectos, Servidor designado, Jefe de contratación o administrador. */
 export function participaEnSolicitudes(p: PermisosUsuario): boolean {
-  return p.esAdmin || veContratosDeSuUnidad(p) || veContratosDeSuDependencia(p) || esTalentoHumano(p) || esBancoProyectos(p) || esServidorDesignado(p);
+  return (
+    veTodasLasSolicitudes(p) || veContratosDeSuUnidad(p) || veContratosDeSuDependencia(p) || esTalentoHumano(p) || esBancoProyectos(p) || esServidorDesignado(p)
+  );
 }
 
 /** Crea solicitudes quien es Unidad Gestora y tiene dependencia en su ficha (la solicitud queda de esa dependencia). */
@@ -376,7 +388,7 @@ export function puedeCrearSolicitudContrato(p: PermisosUsuario): boolean {
  * no los documentos personales del oferente.
  */
 export function vistaDeSolicitud(p: PermisosUsuario, s: SolicitudParaPermisos): "COMPLETA" | "PARCIAL" | null {
-  if (p.esAdmin || esUnidadGestoraDe(p, s.dependenciaId) || esJefeDe(p, s.dependenciaId)) return "COMPLETA";
+  if (veTodasLasSolicitudes(p) || esUnidadGestoraDe(p, s.dependenciaId) || esJefeDe(p, s.dependenciaId)) return "COMPLETA";
   // El Servidor designado la recibe radicada y la sigue consultando mientras está devuelta (solo lectura).
   if ((s.estado === "RADICADA" || s.estado === "DEVUELTA") && esServidorDesignado(p)) return "COMPLETA";
   if (s.estado === "ACEPTADA") return null;

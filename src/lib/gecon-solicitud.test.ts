@@ -25,6 +25,7 @@ import {
   ranurasQueAplican,
   secuenciaFirmasCoordinadorTh,
   secuenciaFirmasJefe,
+  veTodasLasSolicitudes,
   vistaDeSolicitud,
   type DocumentoDeRanura,
   type SolicitudParaPermisos,
@@ -119,6 +120,7 @@ const BANCO = usuario(["GECON:BANCO_PROYECTOS"], { dependenciaId: "ADEI" });
 const SERVIDOR = usuario(["GECON:SERVIDOR_DESIGNADO"], { dependenciaId: "OC" });
 const CONSULTA = usuario(["GECON:CONSULTA"], { dependenciaId: "DG" });
 const ADMIN = { ...usuario([]), esAdmin: true };
+const JEFE_CONTR = usuario(["GECON:JEFE_CONTRATACION"], { dependenciaId: "OC" });
 
 const sol = (estado: SolicitudParaPermisos["estado"] = "BORRADOR", aplicaBancoProyectos = false): SolicitudParaPermisos => ({
   dependenciaId: "SEYCA-G1",
@@ -318,8 +320,18 @@ describe("GECON · solicitud: quién ve y quién hace qué", () => {
   });
 
   it("el menú «Prestación de servicios» sale a quien participa", () => {
-    for (const p of [UNIDAD, JEFE, TH, BANCO, SERVIDOR, ADMIN]) expect(participaEnSolicitudes(p)).toBe(true);
+    for (const p of [UNIDAD, JEFE, TH, BANCO, SERVIDOR, ADMIN, JEFE_CONTR]) expect(participaEnSolicitudes(p)).toBe(true);
     expect(participaEnSolicitudes(CONSULTA)).toBe(false);
+  });
+
+  it("el Jefe de contratación consulta todas las solicitudes en trámite para poder eliminarlas, sin gestionarlas", () => {
+    expect(veTodasLasSolicitudes(JEFE_CONTR)).toBe(true);
+    expect(veTodasLasSolicitudes(ADMIN)).toBe(true);
+    for (const p of [UNIDAD, JEFE, TH, BANCO, CONSULTA]) expect(veTodasLasSolicitudes(p)).toBe(false);
+    for (const estado of ["BORRADOR", "RADICADA", "DEVUELTA"] as const) expect(vistaDeSolicitud(JEFE_CONTR, sol(estado))).toBe("COMPLETA");
+    expect(puedeGestionarSolicitud(JEFE_CONTR, sol())).toBe(false);
+    expect(puedeCargarEnRanura(JEFE_CONTR, sol(), ranuraPorClave("rt")!)).toBe(false);
+    expect(puedeRecibirSolicitud(JEFE_CONTR, sol("RADICADA"))).toBe(false);
   });
 });
 
