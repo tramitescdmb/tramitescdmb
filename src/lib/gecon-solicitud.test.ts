@@ -26,6 +26,7 @@ import {
   secuenciaFirmasCoordinadorTh,
   secuenciaFirmasJefe,
   veTodasLasSolicitudes,
+  requisitoAdmiteVariosArchivos,
   faltanParaAceptar,
   motivoDeDevolucion,
   revisionDelServidor,
@@ -405,5 +406,17 @@ describe("GECON · el Servidor designado en el expediente (A-BS-PR29)", () => {
     const servidorAsignado = usuario(["GECON:SERVIDOR_DESIGNADO", "GECON:FUNCIONARIO_CONTRATACION"], { dependenciaId: "OC", asignadoExpedientes: new Set(["e1"]) });
     expect(P.puedeValidarDocumentoContrato(servidorAsignado, exp, "PRECONTRACTUAL")).toBe(true);
     expect(P.actuaComoContratacion(servidorAsignado, "e1")).toBe(true);
+  });
+});
+
+describe("GECON · casillas del oferente con varios archivos", () => {
+  it("la hoja de vida, los diplomas, los cursos y la experiencia admiten varios archivos; lo que se firma, no", () => {
+    for (const clave of ["soportes", "educacion_formal", "educacion_no_formal", "experiencia"]) {
+      const r = ranuraPorClave(clave)!;
+      expect(requisitoAdmiteVariosArchivos({ nombre: r.requisitoCatalogo?.nombre ?? r.nombre, codigoFormato: r.requisitoCatalogo?.codigoFormato ?? null }), clave).toBe(true);
+    }
+    expect(requisitoAdmiteVariosArchivos({ nombre: "Requerimiento técnico", codigoFormato: "A-BS-FO85" })).toBe(false);
+    expect(requisitoAdmiteVariosArchivos({ nombre: "Certificación de personal insuficiente", codigoFormato: null })).toBe(false);
+    expect(requisitoAdmiteVariosArchivos({ nombre: "Estudios y documentos previos", codigoFormato: "A-BS-FO75" })).toBe(false);
   });
 });

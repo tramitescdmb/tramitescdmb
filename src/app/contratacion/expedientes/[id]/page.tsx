@@ -72,6 +72,7 @@ import { SubirDocumentoRequisitoForm } from "@/components/SubirDocumentoRequisit
 import { puedeCargarSegunQuien, quienCargaEnTexto, quienCargaRequisito } from "@/lib/gecon-quien-carga";
 import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
 import { comoSeFirmaRequisito, soloSeValida, textoSoloSeValida } from "@/lib/gecon-firma-requisito";
+import { requisitoAdmiteVariosArchivos } from "@/lib/gecon-solicitud";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ProveedorUsuariosFirma } from "@/components/UsuariosFirmaContexto";
@@ -374,6 +375,12 @@ export default async function DetalleExpedienteContractualPage({
   // CD-CPS, etapa precontractual: lo que ya viene firmado (de la solicitud), es externo o no lleva firma solo se valida;
   // no ofrece «Requiere firma» ni «Asignar firmantes» (A-BS-MA01 2.7 y A-BS-PR29).
   const reglaFirma = (item: ItemChecklist) => comoSeFirmaRequisito(item, expediente);
+  // Casillas del oferente con varios archivos (hoja de vida, diplomas, cursos, experiencia…): todos cuentan, no solo el
+  // último, así que se muestran los demás con su vista previa y su validación.
+  const otrosArchivos = (item: ItemChecklist, etapa: string) =>
+    item.documento && requisitoAdmiteVariosArchivos(item)
+      ? expediente.documentos.filter((d) => d.requisitoId === item.id && d.etapa === etapa && d.id !== item.documento!.id)
+      : [];
   const puedeAprobarDesdeBotonera = !expediente.cerrado && puedeAprobar && !faltaContratista && Boolean(siguienteEtapa);
   const motivoEtapaOculta = expediente.cerrado
     ? null
@@ -1148,6 +1155,27 @@ export default async function DetalleExpedienteContractualPage({
                                       {s.usuarioAsignadoNombre} · {etiquetaFirmante(s)} · {ETIQUETA_ESTADO_SOLICITUD[s.estado]}
                                     </span>
                                   ))}
+                              </div>
+                            )}
+                            {otrosArchivos(item, etapa).length > 0 && (
+                              <div className="mt-2 space-y-1.5 rounded-md border border-stone-200 bg-stone-50 p-2">
+                                <p className="text-[11px] font-semibold text-stone-600">
+                                  Esta casilla tiene {otrosArchivos(item, etapa).length + 1} archivos; arriba, el último cargado. Los demás:
+                                </p>
+                                {otrosArchivos(item, etapa).map((d) => (
+                                  <div key={d.id} className="flex flex-wrap items-center justify-between gap-1.5">
+                                    <span className="min-w-0 truncate text-[11px] text-stone-600">
+                                      {d.nombre} · {d.subidoPor.nombre} · {formatearFechaHora(d.createdAt)}
+                                    </span>
+                                    <span className="flex flex-none items-center gap-1.5">
+                                      <EstadoDocumento estado={d.estadoValidacion} etapa={etapa} />
+                                      <VistaPreviaDocumento url={`/api/contratacion-documentos/${d.id}`} nombre={d.nombre} mimeType={d.mimeType} />
+                                      {puedeValidarEn(etapa) && d.estadoValidacion !== "APROBADO" && (
+                                        <ValidarDocumentoBoton documentoId={d.id} nombre={d.nombre} permitirDevolver={d.estadoValidacion === "PENDIENTE"} />
+                                      )}
+                                    </span>
+                                  </div>
+                                ))}
                               </div>
                             )}
                           </div>
