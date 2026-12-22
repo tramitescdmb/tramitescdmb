@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { fechaValida, leerExtraccion, MOTIVO_SIN_ESTACION } from "@/lib/red-monitoreo";
 import { escribirCarpetaRed } from "@/lib/red-monitoreo-carpeta";
 import { ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
+import { revisarEstadoRed } from "@/lib/red-monitoreo-estado";
 import { guardarRechazos } from "@/lib/red-monitoreo-rechazos";
 import { tomarTurno } from "@/lib/red-monitoreo-sincronizacion";
 import { extractorAutorizado } from "@/lib/red-monitoreo-token";
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
   if (accion === "cerrar") {
     const cerrada = await db.monitoreoSincronizacion.update({ where: { id: sync.id }, data: { terminadoEn: new Date() } });
     revalidateTag(ETIQUETA_CACHE, { expire: 0 });
+    after(() => revisarEstadoRed().catch((e) => console.error("[red-monitoreo] No se pudo revisar el estado de la red:", e)));
     after(() => escribirCarpetaRed().catch((e) => console.error("[red-monitoreo] No se pudo actualizar la carpeta del NAS:", e)));
     return NextResponse.json({ ok: true, estaciones: cerrada.estaciones, datos: cerrada.datos, rechazados: cerrada.rechazados });
   }
