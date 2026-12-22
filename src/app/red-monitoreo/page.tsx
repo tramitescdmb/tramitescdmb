@@ -124,6 +124,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           {limite.texto}: {limite.valor} {unidad}
         </p>
       )}
+      {c.parametro.nota && graficas.length > 0 && <p className="text-xs text-stone-600">{c.parametro.nota}</p>}
       {conDatos.length > MAX_GRAFICAS && (
         <p className="text-sm text-stone-600">
           {MAX_GRAFICAS} de {conDatos.length} estaciones con datos

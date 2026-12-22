@@ -153,6 +153,18 @@ export async function tableroAire(parametro: "PM25" | "PM10", ids: string[], ran
   };
 }
 
+export const GASES = ["O3", "NO2", "SO2", "CO"] as const;
+export type ResumenGas = { estacionId: string; parametro: string; promedio: number; maximo: number; dias: number };
+
+/** Promedios diarios de los gases en el periodo, solo con días de 18 horas o más. */
+export async function resumenGases(ids: string[], rango: Rango): Promise<ResumenGas[]> {
+  return db.$queryRaw<ResumenGas[]>`
+    SELECT "estacionId", "parametro", avg("valor") AS promedio, max("valor") AS maximo, count(*)::int AS dias FROM "MonitoreoDato"
+    WHERE "parametro" = ANY(${[...GASES]}::text[]) AND "estacionId" = ANY(${ids}::text[])
+      AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date AND "horas" >= ${HORAS_MINIMAS}
+    GROUP BY 1, 2`;
+}
+
 export type PuntoAgua = { estacionId: string; valor: number; muestras: number; ultima: string };
 
 export async function tableroAgua(ids: string[], rango: Rango) {

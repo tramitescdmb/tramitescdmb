@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CalendarDays, CloudRain, Droplets, Gauge, MapPin, TriangleAlert, Wind } from "lucide-react";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, type Busqueda, type Consulta, type EstacionRed } from "@/lib/red-monitoreo-datos";
-import { calcularIca, categoriaIca, CATEGORIAS_ICA, esRed, NOTAS_SERIE, sumarDias, type ClavePeriodo, type Red } from "@/lib/red-monitoreo";
-import { tableroAgua, tableroAire, tableroLluvia, type PuntoAgua } from "@/lib/red-monitoreo-analisis";
+import { calcularIca, categoriaIca, CATEGORIAS_ICA, esRed, NOTAS_SERIE, parametroDe, sumarDias, type ClavePeriodo, type Red } from "@/lib/red-monitoreo";
+import { GASES, resumenGases, tableroAgua, tableroAire, tableroLluvia, type PuntoAgua, type ResumenGas } from "@/lib/red-monitoreo-analisis";
 import { categoriaAgua, CATEGORIAS_AGUA, MESES } from "@/lib/red-monitoreo-estadistica";
 import { AyudaCampo } from "@/components/Field";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
@@ -63,10 +63,75 @@ function Filtros({ c }: { c: Consulta }) {
   );
 }
 
+const cifraGas = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: n >= 100 ? 0 : 1 });
+
+function Gases({ datos, c, nombre, lapso }: { datos: ResumenGas[]; c: Consulta; nombre: (id: string) => string; lapso: string }) {
+  const estaciones = [...new Set(datos.map((d) => d.estacionId))].sort((a, b) => nombre(a).localeCompare(nombre(b), "es"));
+  const gases = GASES.filter((g) => datos.some((d) => d.parametro === g));
+  return (
+    <TarjetaTablero
+      icon={Wind}
+      titulo={
+        <>
+          Gases
+          <AyudaCampo texto="Promedio del periodo y, debajo, el promedio diario más alto. Solo cuentan los días con 18 horas o más." />
+        </>
+      }
+      descripcion={`Promedios diarios en µg/m³, ${lapso}`}
+      className="lg:col-span-2 print:col-span-2"
+    >
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="border-b border-stone-200 text-xs text-stone-500">
+            <tr>
+              <th scope="col" className="py-2 pr-3 text-left font-medium">
+                Estación
+              </th>
+              {gases.map((g) => (
+                <th key={g} scope="col" className="px-3 py-2 text-right font-medium">
+                  {parametroDe("AIRE", g)!.nombre}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-stone-100">
+            {estaciones.map((id) => (
+              <tr key={id}>
+                <th scope="row" className="py-2 pr-3 text-left font-normal text-stone-800">
+                  {nombre(id)}
+                </th>
+                {gases.map((g) => {
+                  const d = datos.find((x) => x.estacionId === id && x.parametro === g);
+                  return (
+                    <td key={g} className="px-3 py-2 text-right tabular-nums">
+                      {d && (
+                        <Link
+                          prefetch={false}
+                          href={`/red-monitoreo?${direccionRed({ ...filtrosDe(c), parametro: g, estacion: id })}`}
+                          title={`${d.dias} ${d.dias === 1 ? "día" : "días"} con dato válido`}
+                          className="block hover:underline"
+                        >
+                          <span className="block font-semibold text-stone-900">{cifraGas(d.promedio)}</span>
+                          <span className="block text-xs text-stone-500">máx. {cifraGas(d.maximo)}</span>
+                        </Link>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </TarjetaTablero>
+  );
+}
+
 async function Aire({ c, estaciones }: Datos) {
   const parametro = c.parametro.codigo === "PM10" ? "PM10" : "PM25";
   const p = c.parametro;
-  const t = await tableroAire(parametro, c.elegidas.map((e) => e.id), c);
+  const ids = c.elegidas.map((e) => e.id);
+  const [t, gases] = await Promise.all([tableroAire(parametro, ids, c), resumenGases(ids, c)]);
   if (t.dias === 0) return <SinDatos>Sin datos en el periodo.</SinDatos>;
   const nombre = (id: string) => estaciones.get(id)?.nombre ?? id;
   const filas = t.estaciones.sort((a, b) => nombre(a.clave).localeCompare(nombre(b.clave), "es"));
@@ -140,6 +205,7 @@ async function Aire({ c, estaciones }: Datos) {
             Nivel máximo permisible anual (Resolución 2254 de 2017): {p.limiteAnual} {p.unidad}
           </p>
         </TarjetaTablero>
+        {gases.length > 0 && <Gases datos={gases} c={c} nombre={nombre} lapso={lapso} />}
         {t.anios.length > 1 && (
           <TarjetaTablero icon={CalendarDays} titulo="Días por categoría en cada año" descripcion={`Suma de las estaciones consultadas, ${lapso}`} className="lg:col-span-2 print:col-span-2">
             <BarrasCategorias filas={[...t.anios].reverse().map((a) => ({ etiqueta: a.clave, cuentas: a.cuentas }))} categorias={CATEGORIAS_ICA} unidad="días" compacta />
