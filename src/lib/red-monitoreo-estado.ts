@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { escaparHtml, parametros, urlBasePlataforma } from "@/lib/avisos-correo";
 import { correosAlertasSistema } from "@/lib/avisos-sistema";
 import { enviarCorreo, plantillaCorreo } from "@/lib/correo-microsoft";
-import { diasEntre, HORAS_MINIMAS, parametroDe, sumarDias, type Rango } from "@/lib/red-monitoreo";
+import { diasEntre, esApoyoNivel, HORAS_MINIMAS, parametroDe, sumarDias, type Rango } from "@/lib/red-monitoreo";
 import type { SerieDisponible } from "@/lib/red-monitoreo-datos";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
@@ -19,8 +19,8 @@ export type Detenida = { estacionId: string; parametro: string; ultimo: string; 
 
 /** Series del aire que estaban activas y se quedaron atrás del último dato de la red. */
 export function seriesDetenidas(series: SerieDisponible[]): { ultimo: string | null; activas: number; detenidas: Detenida[] } {
-  // Los máximos de 1 y 8 horas salen de las mismas mediciones: contarlos repetiría cada aviso.
-  const aire = series.filter((s) => s.estacionId.startsWith("AIRE:") && !parametroDe("AIRE", s.parametro)?.exposicion);
+  // Los máximos de 1 y 8 horas y los datos de los niveles salen de las mismas mediciones: contarlos repetiría cada aviso.
+  const aire = series.filter((s) => s.estacionId.startsWith("AIRE:") && !parametroDe("AIRE", s.parametro)?.exposicion && !esApoyoNivel(s.parametro));
   if (aire.length === 0) return { ultimo: null, activas: 0, detenidas: [] };
   const ultimo = aire.reduce((m, s) => (s.hasta > m ? s.hasta : m), "");
   const atraso = (s: SerieDisponible) => diasEntre(s.hasta, ultimo) - 1;

@@ -76,6 +76,29 @@ export const PARAMETROS: Parametro[] = [
   { codigo: "NIVEL", red: "RHC", nombre: "Nivel medio (limnímetro)", unidad: null, min: 0, max: 1e5 },
 ];
 
+/** Contaminantes con niveles de prevención, alerta y emergencia (tabla 4 de la Resolución 2254 de 2017) y el parámetro que lleva sus puntos de corte. */
+export const CONTAMINANTES_NIVEL = [
+  { codigo: "PM10", nombre: "PM10", tiempo: "24 horas", ica: "PM10" },
+  { codigo: "PM25", nombre: "PM2.5", tiempo: "24 horas", ica: "PM25" },
+  { codigo: "O3", nombre: "Ozono", tiempo: "8 horas", ica: "O38H" },
+  { codigo: "SO2", nombre: "Dióxido de azufre", tiempo: "1 hora", ica: "SO21H" },
+  { codigo: "NO2", nombre: "Dióxido de nitrógeno", tiempo: "1 hora", ica: "NO21H" },
+  { codigo: "CO", nombre: "Monóxido de carbono", tiempo: "8 horas", ica: "CO8H" },
+] as const;
+
+/** Datos con que se arman los episodios. No se ofrecen como parámetros de consulta. */
+const APOYO_NIVELES = new Map<string, Parametro>(
+  CONTAMINANTES_NIVEL.flatMap(({ codigo, nombre, ica }) => {
+    const { max } = PARAMETROS.find((p) => p.red === "AIRE" && p.codigo === ica)!;
+    return [
+      { codigo: `PICO${codigo}`, red: "AIRE" as const, nombre: `${nombre}, mayor media móvil del día`, unidad: "µg/m³", min: 0, max },
+      ...[1, 2, 3].map((n) => ({ codigo: `NIVEL${n}${codigo}`, red: "AIRE" as const, nombre: `${nombre}, horas en el nivel ${n}`, unidad: "horas", min: 0, max: 48 })),
+    ];
+  }).map((p) => [p.codigo, p]),
+);
+
+export const esApoyoNivel = (parametro: string) => APOYO_NIVELES.has(parametro);
+
 export function parametroDe(red: string, codigo: string): Parametro | undefined {
   return PARAMETROS.find((p) => p.red === red && p.codigo === codigo);
 }
@@ -130,6 +153,9 @@ const CORTES_ICA: Record<string, readonly (readonly [number, number])[]> = {
   SO21H: [[0, 93], [94, 197], [198, 486], [487, 797], [798, 1583], [1584, 2629]],
   NO21H: [[0, 100], [101, 189], [190, 677], [678, 1221], [1222, 2349], [2350, 3853]],
 };
+
+/** Desde qué concentración empiezan prevención, alerta y emergencia: los mismos cortes del ICA desde 101, 151 y 201. */
+export const umbralesNivel = (parametroIca: string): number[] => CORTES_ICA[parametroIca].slice(2, 5).map(([desde]) => desde);
 
 export function tieneIca(parametro: string): boolean {
   return Object.hasOwn(CORTES_ICA, parametro);
@@ -245,7 +271,7 @@ export function leerExtraccion(texto: string, hoy = new Date()) {
     const sigla = normalizarSigla(c[3]);
     // El índice anterior al ICA7, de 0 a 100, lo siguen enviando los extractores sin actualizar.
     if (red === "MDC" && sigla === "ICA") continue;
-    const p = parametroDe(red, sigla);
+    const p = parametroDe(red, sigla) ?? (red === "AIRE" ? APOYO_NIVELES.get(sigla) : undefined);
     const valor = c[5] === "" ? NaN : Number(c[5]);
     const horas = c[6] === "" ? null : Number(c[6]);
     const motivo = motivoRechazo(p, c[4], valor, horas, limite);
