@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { obtenerPermisosUsuario, verificarSesion } from "@/lib/permisos";
 import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed, puedeSincronizarRed } from "@/lib/red-monitoreo-permisos";
+import { conCoordenadas } from "@/lib/red-monitoreo-rios";
 import {
   agrupaPorMes,
   diasPorDefecto,
@@ -62,7 +63,7 @@ export const catalogoRed = unstable_cache(
       db.monitoreoSincronizacion.findFirst({ where: { terminadoEn: { not: null }, error: null }, orderBy: { terminadoEn: "desc" }, select: { terminadoEn: true } }),
     ]);
     return {
-      estaciones: estaciones.filter((e): e is typeof e & { red: Red } => esRed(e.red)),
+      estaciones: estaciones.filter((e): e is typeof e & { red: Red } => esRed(e.red)).map(conCoordenadas),
       series: series.map((s) => ({
         estacionId: s.estacionId,
         parametro: s.parametro,
@@ -73,7 +74,7 @@ export const catalogoRed = unstable_cache(
       actualizado: sync?.terminadoEn?.toISOString() ?? null,
     };
   },
-  ["red-monitoreo-catalogo"],
+  ["red-monitoreo-catalogo-2"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 
