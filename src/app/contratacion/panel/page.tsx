@@ -13,7 +13,14 @@ import { ETAPAS_ORDEN, ETIQUETA_ETAPA } from "@/lib/contratacion-etiquetas";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo, ClipboardList, FileClock, Send, Unlink } from "lucide-react";
-import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas } from "@/lib/permisos";
+import {
+  verificarSesion as getSession,
+  obtenerPermisosUsuario,
+  puedeAccederContratacion,
+  puedeGestionarContratistas,
+  veContratosDeSuUnidad,
+  veContratosPorTarea,
+} from "@/lib/permisos";
 import { agruparPorExpediente, obtenerTrabajoPendienteContratacion, requisitosPorCargarPropios, type DocumentoPorGestionar, type InformePorRadicar } from "@/lib/contratacion-panel";
 import { identificacionContrato } from "@/lib/codigo-proceso";
 import { TarjetaPasosACargo } from "@/components/flujos/TarjetaPasosACargo";
@@ -107,7 +114,11 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
   const sp = await searchParams;
   const vigencia = vigenciaPorDefecto(permisos, sp.vigencia);
   const conVigencia = usaSelectorDeVigencia(permisos) ? vigencia ?? "todas" : null;
-  const conCargo = permisos.asignadoExpedientes.size + permisos.supervisaExpedientes.size > 0;
+  // Profesional líder o supervisor (sus expedientes), Unidad Gestora (los de su dependencia) o quien tiene una tarea.
+  const conCargo =
+    permisos.asignadoExpedientes.size + permisos.supervisaExpedientes.size > 0 ||
+    veContratosDeSuUnidad(permisos) ||
+    (veContratosPorTarea(permisos) && (permisos.geconTareas?.size ?? 0) > 0);
   // «Mis contratos» y el seguimiento estaban en el inicio del SIC; GECON es aparte y los muestra aquí.
   // Las solicitudes de prestación de servicios que esperan a esta persona (el inicio del SIC no muestra GECON).
   // E5: el oferente con una invitación publicada ve el acceso a su propuesta.
