@@ -22,7 +22,7 @@ const tramo = (uso: string, dbo5: number, sst: number, od: number, mas: { ph?: n
  * Objetivos de calidad por tramo. Fuente: CDMB, «Evaluación de cumplimiento de objetivos de calidad 2020-2025» (octubre de 2026): Alto Lebrija - Lebrija Medio, Cáchira Sur, Chicamocha y Sogamoso.
  * Los tramos 6 a 12 siguen el Acuerdo 1075 de 2006 donde el informe lo resume distinto: pH del Salamaga, pH y coliformes del Suratá y el Cachirí, y quebrada La Angula como tramo 9.
  * Los nitratos del informe están en µg N/L; aquí en mg N/L, como los datos de la red.
- * Río de Oro, tramos B a E: el informe evalúa el oxígeno con 5 mg/L (tabla 31), aunque la tabla 26 imprime 6.
+ * Río de Oro: valores y usos del artículo tercero del Acuerdo 1368 de 2018 (oxígeno de los tramos B a E, 5 mg/L; la tabla 26 del informe imprime 6).
  * Río Manco, RM-01: el informe lo evalúa con los valores del tramo 4, aunque la tabla 7 imprime «Tramo 1».
  * LP-01: el informe repite las coordenadas de CH-01; se conservan las del informe 2014-2019.
  */
@@ -32,7 +32,7 @@ export const UNIDADES = {
     norma: "Acuerdo CDMB 1368 de 2018",
     tramos: {
       A: tramo("Doméstico", 3, 150, 6, { ph: 7, nitratos: 1, coliformes: 2000 }),
-      B: tramo("Doméstico", 12, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
+      B: tramo("Agrícola", 12, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
       C: tramo("Agrícola", 12, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
       D: tramo("Agrícola", 20, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
       E: tramo("Agrícola", 20, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
