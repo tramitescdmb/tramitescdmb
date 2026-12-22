@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import Papa from "papaparse";
 import { accesoRedMonitoreo, filasDescarga, leerConsulta, MAX_FILAS_DESCARGA } from "@/lib/red-monitoreo-datos";
 import { diaRepresentativo, REDES } from "@/lib/red-monitoreo";
+import { decimal, respuestaCsv, seguro } from "@/lib/red-monitoreo-csv";
 
 export const runtime = "nodejs";
 
@@ -20,9 +20,6 @@ const CAMPOS = [
   "horas_validas",
   "dia_representativo",
 ];
-
-const seguro = (t: string) => (/^[=+\-@\t\r]/.test(t) ? `'${t}` : t);
-const decimal = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
 
 export async function GET(req: NextRequest) {
   const { descarga, esAdmin } = await accesoRedMonitoreo();
@@ -52,10 +49,5 @@ export async function GET(req: NextRequest) {
       diaRepresentativo(f.horas) ? "SI" : "NO",
     ];
   });
-  return new NextResponse("\uFEFF" + Papa.unparse({ fields: CAMPOS, data }, { delimiter: ";" }), {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="red-monitoreo-${c.parametro.codigo.toLowerCase()}-${c.desde}-a-${c.hasta}.csv"`,
-    },
-  });
+  return respuestaCsv(`${c.parametro.codigo.toLowerCase()}-${c.desde}-a-${c.hasta}`, CAMPOS, data);
 }

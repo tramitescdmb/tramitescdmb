@@ -116,7 +116,7 @@ export const FICHAS_INFORMES = {
 
 export const FICHA_ESTADO = "Captura de datos de la red de calidad del aire: días con dato válido por estación y mediciones que dejaron de llegar. Una medición es un parámetro en una estación.";
 export const FICHAS_ESTADO = {
-  captura: `Porcentaje de ${DIA_VALIDO}, sobre los días transcurridos desde el primer dato de cada estación.`,
+  captura: `Porcentaje de ${DIA_VALIDO}, sobre los días transcurridos desde el primer dato de cada estación. La mayor interrupción es la secuencia más larga de días seguidos sin dato válido.`,
   detenidas: (dias: number) => `Mediciones con más de ${dias} días de atraso frente al último dato de la red. Después de un año sin datos se consideran históricas y salen de la lista.`,
 };
 

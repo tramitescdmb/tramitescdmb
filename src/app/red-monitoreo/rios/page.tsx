@@ -8,14 +8,16 @@ import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero } from "@/lib/red-monit
 import { nombreConUnidad, PARAMETROS } from "@/lib/red-monitoreo";
 import { intervalo } from "@/lib/red-monitoreo-lecturas";
 import { claseCumplimiento, codigoPunto, CORRIENTES, cumple, CUMPLE, cumplimiento, mayorDeterioro, medianasAnuales, NO_CUMPLE, PARCIAL, puntosDeUnidad, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
+import { comentarioRios } from "@/lib/red-monitoreo-comentarios";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
+import { Comentario } from "@/components/red-monitoreo/Comentario";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { FICHA_RIOS, FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
-import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Ríos — Red de monitoreo — CDMB" };
 
@@ -90,7 +92,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
   });
 
   return (
-    <div className="space-y-5">
+    <div className={HOJA}>
       <TituloVista titulo="Ríos" muestra={FICHA_RIOS} />
       <form key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <label className="text-xs font-medium text-stone-600">
@@ -132,12 +134,13 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos en el periodo.</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 print:grid-cols-4">
             <Indicador icon={MapPin} valor={puntos.length} etiqueta="Puntos con muestras" tono="cielo" />
             <Indicador icon={Waves} valor={`${numero(puntos[0].valor)}`} etiqueta={`Primer punto, ${puntos[0].codigo} (${unidad})`} tono="neutro" />
             <Indicador icon={Waves} valor={`${numero(puntos[puntos.length - 1].valor)}`} etiqueta={`Último punto, ${puntos[puntos.length - 1].codigo} (${unidad})`} tono="neutro" />
             {cambio && <Indicador icon={TrendingDown} valor={`${cambio.de.codigo} a ${cambio.a.codigo}`} etiqueta={`Tramo que más desmejora (${cambio.cambio > 0 ? "+" : "−"}${numero(Math.abs(cambio.cambio))} ${unidad})`} tono="rojo" />}
           </div>
+          <Comentario parrafos={comentarioRios({ p: c.parametro, puntos, cambio, parametros: evaluables, filas })} />
 
           <TarjetaTablero
             icon={Waves}

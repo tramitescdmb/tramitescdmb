@@ -67,7 +67,7 @@ export function ColumnasApiladas({
         <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
           {series.map((s) => (
             <li key={s.nombre} className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: s.color }} aria-hidden />
+              <span className="h-2.5 w-2.5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: s.color }} aria-hidden />
               {s.nombre}
             </li>
           ))}

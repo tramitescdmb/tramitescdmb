@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { REDES, type Red } from "@/lib/red-monitoreo";
 
+/** Separación de las secciones y, al imprimir, escala para que quepan en hoja carta sin partirse. */
+export const HOJA = "space-y-5 print:[zoom:0.75] print:[&_section]:break-inside-avoid";
+
 const TITULOS = {
   "/red-monitoreo/tablero": "Tablero",
   "/red-monitoreo": "Consulta de datos",
@@ -20,7 +23,7 @@ export function TituloVista({ titulo, muestra }: { titulo: string; muestra: stri
 
 export function MarcoRed({ vista, red, muestra, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; children: ReactNode }) {
   return (
-    <div className="space-y-5 print:[zoom:0.75] print:[&_section]:break-inside-avoid">
+    <div className={HOJA}>
       <TituloVista titulo={TITULOS[vista]} muestra={muestra} />
       <nav className="flex flex-wrap gap-1 border-b border-stone-200 print:hidden" aria-label="Redes">
         {(Object.keys(REDES) as Red[]).map((r) => (

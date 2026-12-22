@@ -2,17 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDays, ListChecks, Siren, TriangleAlert } from "lucide-react";
-import { db } from "@/lib/db";
-import { CONTAMINANTES_NIVEL, leerPeriodo, sumarDias, umbralesNivel } from "@/lib/red-monitoreo";
-import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, type Busqueda } from "@/lib/red-monitoreo-datos";
+import { CONTAMINANTES_NIVEL, REDES, sumarDias, umbralesNivel } from "@/lib/red-monitoreo";
+import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
+import { comentarioNiveles } from "@/lib/red-monitoreo-comentarios";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
-import { diasPorAnio, episodios, NIVELES } from "@/lib/red-monitoreo-niveles";
+import { consultarNiveles } from "@/lib/red-monitoreo-vistas";
+import { diasPorAnio, NIVELES } from "@/lib/red-monitoreo-niveles";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
+import { Comentario } from "@/components/red-monitoreo/Comentario";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
+import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
+import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_NIVELES, FICHAS_NIVELES } from "@/lib/red-monitoreo-fichas";
-import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Niveles de prevención, alerta y emergencia — CDMB" };
 
@@ -32,23 +36,11 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
   const { descarga } = await accesoRedMonitoreo();
   if (!descarga) redirect("/red-monitoreo");
   const sp = await searchParams;
-  const uno = (k: string) => [sp[k]].flat()[0]?.trim() || undefined;
-  const { estaciones: todas, series } = await catalogoRed();
-  const picos = series.filter((s) => s.estacionId.startsWith("AIRE:") && s.parametro.startsWith("PICO"));
-  const contaminantes = CONTAMINANTES_NIVEL.filter((c) => picos.some((s) => s.parametro === `PICO${c.codigo}`));
-  const elegido = contaminantes.find((c) => c.codigo === uno("contaminante"));
-  const propias = picos.filter((s) => !elegido || s.parametro === `PICO${elegido.codigo}`);
-  const ids = new Set(propias.map((s) => s.estacionId));
-  const estaciones = todas.filter((e) => ids.has(e.id));
-  const pedidas = new Set([sp.estacion ?? []].flat());
-  const marcadas = estaciones.filter((e) => pedidas.has(e.id));
-  const elegidas = marcadas.length ? marcadas : estaciones;
-  const enConsulta = new Set(elegidas.map((e) => e.id));
-  const disponible = disponibilidad(propias.filter((s) => enConsulta.has(s.estacionId)));
+  const r = await consultarNiveles(sp);
 
-  if (!disponible) {
+  if (!r) {
     return (
-      <div className="space-y-5">
+      <div className={HOJA}>
         <TituloVista titulo="Niveles de prevención, alerta y emergencia" muestra={FICHA_NIVELES} />
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos por hora registrados.</p>
         <Rangos />
@@ -56,28 +48,22 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const periodo = leerPeriodo({ periodo: uno("periodo"), desde: uno("desde"), hasta: uno("hasta") }, disponible, "todo");
-  const parametros = (elegido ? [elegido] : contaminantes).flatMap(({ codigo }) => [`PICO${codigo}`, ...NIVELES.map((_, i) => `NIVEL${i + 1}${codigo}`)]);
-  const filas = await db.monitoreoDato.findMany({
-    where: { estacionId: { in: [...enConsulta] }, parametro: { in: parametros }, fecha: { gte: new Date(periodo.desde), lte: new Date(periodo.hasta) } },
-    select: { estacionId: true, parametro: true, fecha: true, valor: true, horas: true },
-  });
-  const lista = episodios(filas.map((f) => ({ ...f, fecha: f.fecha.toISOString().slice(0, 10) })));
-  const nombres = new Map(todas.map((e) => [e.id, e.nombre]));
+  const { contaminantes, elegido, estaciones, marcadas, disponible, periodo, lista, nombre, corto } = r;
   const condicion = lista.filter((e) => e.declaratoria > 0).length;
+  const nombreContaminante = elegido?.nombre ?? "Todos los contaminantes";
   const seleccion = marcadas.length ? marcadas.map((e) => e.id) : [];
 
   return (
-    <div className="space-y-5">
+    <div className={HOJA}>
       <TituloVista titulo="Niveles de prevención, alerta y emergencia" muestra={FICHA_NIVELES} />
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 print:grid-cols-4">
         <Indicador icon={TriangleAlert} valor={lista.length} etiqueta="Episodios" titulo="Días seguidos de una estación y un contaminante con al menos una hora en prevención o más" tono={lista.length ? "ambar" : "neutro"} />
         <Indicador icon={Siren} valor={lista.filter((e) => e.nivel > 1).length} etiqueta="Llegaron a alerta o emergencia" tono={lista.some((e) => e.nivel > 1) ? "rojo" : "neutro"} />
         <Indicador icon={ListChecks} valor={condicion} etiqueta="Cumplen la condición de declaratoria" titulo="Más del 75 % de las 48 horas siguientes en el mismo nivel o en uno mayor" tono={condicion ? "rojo" : "neutro"} />
         <Indicador icon={CalendarDays} valor={cifra(lista.reduce((s, e) => s + e.horas, 0))} etiqueta="Horas en prevención o más" tono="neutro" />
       </div>
 
-      <form key={direccionRed({ contaminante: elegido?.codigo, estacion: seleccion, desde: periodo.desde, hasta: periodo.hasta })} action="/red-monitoreo/niveles" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <form key={direccionRed({ contaminante: elegido?.codigo, estacion: seleccion, desde: periodo.desde, hasta: periodo.hasta })} action="/red-monitoreo/niveles" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <label className="text-xs font-medium text-stone-600">
           Contaminante
           <select name="contaminante" defaultValue={elegido?.codigo ?? ""} className={CAMPO}>
@@ -94,7 +80,26 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
         <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
       </form>
 
-      <TarjetaTablero icon={CalendarDays} titulo="Días en cada nivel" descripcion={`${elegido?.nombre ?? "Todos los contaminantes"}, ${intervalo(periodo.desde, periodo.hasta)}`} detalle={FICHAS_NIVELES.dias}>
+      <EncabezadoImpreso
+        filas={[
+          ["Red", REDES.AIRE.nombre],
+          ["Contaminante", nombreContaminante],
+          ["Estaciones", marcadas.length ? marcadas.map((e) => e.nombre).join(", ") : `Todas (${estaciones.length})`],
+          ["Periodo consultado", intervalo(periodo.desde, periodo.hasta)],
+          ["Fuente", REDES.AIRE.fuente],
+        ]}
+      />
+      <section className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-stone-900">{nombreContaminante}</h2>
+          <p className="text-sm text-stone-600">{intervalo(periodo.desde, periodo.hasta)}</p>
+        </div>
+        <BotonesDescarga csv={`/api/red-monitoreo/niveles?${direccionRed({ contaminante: elegido?.codigo, estacion: seleccion, desde: periodo.desde, hasta: periodo.hasta })}`} />
+      </section>
+
+      <Comentario parrafos={comentarioNiveles({ lista, rango: periodo, nombre: corto })} />
+
+      <TarjetaTablero icon={CalendarDays} titulo="Días en cada nivel" descripcion={`${nombreContaminante}, ${intervalo(periodo.desde, periodo.hasta)}`} detalle={FICHAS_NIVELES.dias}>
         <ColumnasApiladas
           ancho={1100}
           alto={220}
@@ -146,7 +151,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
                           {e.desde === e.hasta ? fechaTexto(e.desde) : intervalo(e.desde, e.hasta)}
                         </Link>
                       </td>
-                      <td className="px-3 py-2 text-stone-800">{nombres.get(e.estacionId) ?? e.estacionId}</td>
+                      <td className="px-3 py-2 text-stone-800">{nombre(e.estacionId)}</td>
                       <td className="px-3 py-2 text-stone-700">
                         {c.nombre}, {c.tiempo}
                       </td>
