@@ -39,6 +39,9 @@ describe("recorrido de los ríos", () => {
     expect(tramoDe("RF-1A")).toMatchObject({ clave: "6", objetivos: { SOLIDOSSUSPENDIDOS: { max: 100 } } });
     expect(tramoDe("RM-01")).toMatchObject({ clave: "4", objetivos: { DQO: { max: 40 } } });
     expect(Object.keys(tramoDe("SA-01")!.objetivos)).toEqual(["DBO5", "SOLIDOSSUSPENDIDOS", "OD"]);
+    expect(tramoDe("SA-03")!.objetivos).toMatchObject({ PH: { min: 7, max: 9 }, COLIFORMESFECALES: { max: 2000 } });
+    expect(tramoDe("LA-03")).toMatchObject({ clave: "9", objetivos: { SOLIDOSSUSPENDIDOS: { max: 100 }, OD: { min: 2 } } });
+    expect(tramoDe("SL-04")!.objetivos.PH).toEqual({ min: 4.5, max: 9 });
     expect(tramoDe("QA-01")).toBeNull();
     expect(codigoPunto("RV - 05")).toBe("RV-05");
   });

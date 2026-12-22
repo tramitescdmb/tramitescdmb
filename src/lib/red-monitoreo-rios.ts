@@ -5,14 +5,14 @@ import { mediana } from "@/lib/red-monitoreo-estadistica";
 type Objetivo = { min?: number; max?: number };
 type Unidad = { nombre: string; norma: string; tramos: Record<string, { uso: string; objetivos: Record<string, Objetivo> }> };
 
-const tramo = (uso: string, dbo5: number, sst: number, od: number, mas: { ph?: true; dqo?: number; nitratos?: number; coliformes?: number } = {}) => ({
+const tramo = (uso: string, dbo5: number, sst: number, od: number, mas: { ph?: number; dqo?: number; nitratos?: number; coliformes?: number } = {}) => ({
   uso,
   objetivos: {
     DBO5: { max: dbo5 },
     ...(mas.dqo && { DQO: { max: mas.dqo } }),
     SOLIDOSSUSPENDIDOS: { max: sst },
     OD: { min: od },
-    ...(mas.ph && { PH: { min: 7, max: 9 } }),
+    ...(mas.ph && { PH: { min: mas.ph, max: 9 } }),
     ...(mas.nitratos && { NITRATOS: { max: mas.nitratos } }),
     ...(mas.coliformes && { COLIFORMESFECALES: { max: mas.coliformes } }),
   } as Record<string, Objetivo>,
@@ -20,6 +20,7 @@ const tramo = (uso: string, dbo5: number, sst: number, od: number, mas: { ph?: t
 
 /**
  * Objetivos de calidad por tramo. Fuente: CDMB, «Evaluación de cumplimiento de objetivos de calidad 2020-2025» (octubre de 2026): Alto Lebrija - Lebrija Medio, Cáchira Sur, Chicamocha y Sogamoso.
+ * Los tramos 6 a 12 siguen el Acuerdo 1075 de 2006 donde el informe lo resume distinto: pH del Salamaga, pH y coliformes del Suratá y el Cachirí, y quebrada La Angula como tramo 9.
  * Los nitratos del informe están en µg N/L; aquí en mg N/L, como los datos de la red.
  * Río de Oro, tramos B a E: el informe evalúa el oxígeno con 5 mg/L (tabla 31), aunque la tabla 26 imprime 6.
  * Río Manco, RM-01: el informe lo evalúa con los valores del tramo 4, aunque la tabla 7 imprime «Tramo 1».
@@ -30,66 +31,66 @@ export const UNIDADES = {
     nombre: "Río de Oro",
     norma: "Acuerdo CDMB 1368 de 2018",
     tramos: {
-      A: tramo("Doméstico", 3, 150, 6, { ph: true, nitratos: 1, coliformes: 2000 }),
-      B: tramo("Doméstico", 12, 150, 5, { ph: true, nitratos: 1.17, coliformes: 1000 }),
-      C: tramo("Agrícola", 12, 150, 5, { ph: true, nitratos: 1.17, coliformes: 1000 }),
-      D: tramo("Agrícola", 20, 150, 5, { ph: true, nitratos: 1.17, coliformes: 1000 }),
-      E: tramo("Agrícola", 20, 150, 5, { ph: true, nitratos: 1.17, coliformes: 1000 }),
+      A: tramo("Doméstico", 3, 150, 6, { ph: 7, nitratos: 1, coliformes: 2000 }),
+      B: tramo("Doméstico", 12, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
+      C: tramo("Agrícola", 12, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
+      D: tramo("Agrícola", 20, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
+      E: tramo("Agrícola", 20, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
     },
   },
   frio: {
     nombre: "Río Frío",
     norma: "Resolución CDMB 1910 de 2022",
     tramos: {
-      1: tramo("Doméstico", 3, 30, 8, { ph: true, nitratos: 1, coliformes: 50 }),
-      2: tramo("Doméstico", 3, 30, 8, { ph: true, nitratos: 1, coliformes: 50 }),
-      3: tramo("Agrícola", 10, 60, 6, { ph: true, nitratos: 1, coliformes: 500 }),
-      4: tramo("Agrícola", 10, 60, 6, { ph: true, nitratos: 1.17, coliformes: 500 }),
-      5: tramo("Industrial", 20, 100, 5, { ph: true, nitratos: 1.17, coliformes: 1000 }),
-      6: tramo("Industrial", 20, 100, 5, { ph: true, nitratos: 1.17, coliformes: 1000 }),
+      1: tramo("Doméstico", 3, 30, 8, { ph: 7, nitratos: 1, coliformes: 50 }),
+      2: tramo("Doméstico", 3, 30, 8, { ph: 7, nitratos: 1, coliformes: 50 }),
+      3: tramo("Agrícola", 10, 60, 6, { ph: 7, nitratos: 1, coliformes: 500 }),
+      4: tramo("Agrícola", 10, 60, 6, { ph: 7, nitratos: 1.17, coliformes: 500 }),
+      5: tramo("Industrial", 20, 100, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
+      6: tramo("Industrial", 20, 100, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
     },
   },
   surata: {
     nombre: "Río Suratá",
     norma: "Acuerdo CDMB 1075 de 2006",
-    tramos: { 6: tramo("Doméstico", 3, 200, 6), 7: tramo("Estético", 20, 200, 5) },
+    tramos: { 6: tramo("Doméstico", 3, 200, 6, { ph: 7, coliformes: 2000 }), 7: tramo("Estético", 20, 200, 5) },
   },
   tona: {
     nombre: "Río Tona",
     norma: "Resolución CDMB 1901 de 2023",
     tramos: {
-      2: tramo("Doméstico, agrícola y pecuario", 3, 20, 8, { ph: true, nitratos: 0.8, coliformes: 20 }),
-      3: tramo("Doméstico", 3, 20, 7, { ph: true, nitratos: 0.9, coliformes: 50 }),
-      4: tramo("Doméstico y estético", 3, 20, 6, { ph: true, nitratos: 1.1, coliformes: 100 }),
+      2: tramo("Doméstico, agrícola y pecuario", 3, 20, 8, { ph: 7, nitratos: 0.8, coliformes: 20 }),
+      3: tramo("Doméstico", 3, 20, 7, { ph: 7, nitratos: 0.9, coliformes: 50 }),
+      4: tramo("Doméstico y estético", 3, 20, 6, { ph: 7, nitratos: 1.1, coliformes: 100 }),
     },
   },
-  negro: { nombre: "Río Negro", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 8: tramo("Contacto primario", 2, 100, 6, { ph: true, coliformes: 200 }) } },
-  salamaga: { nombre: "Río Salamaga", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 10: tramo("Agrícola", 10, 200, 6, { ph: true, coliformes: 1000 }) } },
-  lebrija: { nombre: "Río Lebrija", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 12: tramo("Estético", 30, 200, 4) } },
-  cachira: { nombre: "Río Cachirí", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 11: tramo("Contacto primario", 3, 100, 6) } },
+  negro: { nombre: "Río Negro", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 8: tramo("Contacto primario", 2, 100, 6, { ph: 7, coliformes: 200 }) } },
+  salamaga: { nombre: "Río Salamaga", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 10: tramo("Agrícola", 10, 200, 6, { ph: 4.5, coliformes: 1000 }) } },
+  lebrija: { nombre: "Río Lebrija", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 9: tramo("Estético", 30, 100, 2), 12: tramo("Estético", 30, 200, 4) } },
+  cachira: { nombre: "Río Cachirí", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 11: tramo("Contacto primario", 3, 100, 6, { ph: 7, coliformes: 200 }) } },
   playon: {
     nombre: "Río Playonero",
     norma: "Resolución CDMB 1687 de 2025",
     tramos: {
-      4: tramo("Recreativo e industrial", 2, 50, 7, { ph: true, dqo: 15, nitratos: 0.3, coliformes: 800 }),
-      5: tramo("Pecuario, agrícola y recreativo", 2, 20, 7.5, { ph: true, dqo: 15, nitratos: 0.1, coliformes: 400 }),
+      4: tramo("Recreativo e industrial", 2, 50, 7, { ph: 7, dqo: 15, nitratos: 0.3, coliformes: 800 }),
+      5: tramo("Pecuario, agrícola y recreativo", 2, 20, 7.5, { ph: 7, dqo: 15, nitratos: 0.1, coliformes: 400 }),
     },
   },
   manco: {
     nombre: "Río Manco",
     norma: "Resolución CDMB 1688 de 2025",
     tramos: {
-      2: tramo("Doméstico, agrícola y pecuario", 4, 20, 7.5, { ph: true, dqo: 25, nitratos: 0.1, coliformes: 400 }),
-      3: tramo("Recreativo", 5, 50, 7, { ph: true, dqo: 40, nitratos: 0.3, coliformes: 800 }),
-      4: tramo("Recreativo", 5, 50, 7, { ph: true, dqo: 40, nitratos: 0.3, coliformes: 800 }),
+      2: tramo("Doméstico, agrícola y pecuario", 4, 20, 7.5, { ph: 7, dqo: 25, nitratos: 0.1, coliformes: 400 }),
+      3: tramo("Recreativo", 5, 50, 7, { ph: 7, dqo: 40, nitratos: 0.3, coliformes: 800 }),
+      4: tramo("Recreativo", 5, 50, 7, { ph: 7, dqo: 40, nitratos: 0.3, coliformes: 800 }),
     },
   },
   sucio: {
     nombre: "Río Sucio",
     norma: "Resolución CDMB 1689 de 2025",
     tramos: {
-      2: tramo("Doméstico", 2, 20, 7.5, { ph: true, dqo: 10, nitratos: 0.1, coliformes: 200 }),
-      4: tramo("Industrial", 5, 50, 7, { ph: true, dqo: 20, nitratos: 0.3, coliformes: 800 }),
+      2: tramo("Doméstico", 2, 20, 7.5, { ph: 7, dqo: 10, nitratos: 0.1, coliformes: 200 }),
+      4: tramo("Industrial", 5, 50, 7, { ph: 7, dqo: 20, nitratos: 0.3, coliformes: 800 }),
     },
   },
 } satisfies Record<string, Unidad>;
@@ -199,16 +200,16 @@ const PUNTOS: Record<string, readonly [number, number, ClaveUnidad?, string?]> =
   "SL-04": [4980162, 2373224, "salamaga", "10"],
   "SG-01A": [4980115, 2373278, "salamaga", "10"],
   "GU-01": [4984684, 2378757, "salamaga", "10"],
-  // lebrija, tramo 12
+  // lebrija, tramos 12 y 9 (La Angula)
   "RL-02": [4982701, 2355085, "lebrija", "12"],
   "RL-03": [4981454, 2355058, "lebrija", "12"],
   "RL-07": [4971757, 2362530, "lebrija", "12"],
   "RL-08": [4967293, 2370448, "lebrija", "12"],
   "QABU-02": [4986681, 2355049, "lebrija", "12"],
   "QABU-01": [4985669, 2353384, "lebrija", "12"],
-  "LA-04": [4973974, 2342698, "lebrija", "12"],
-  "LA-03": [4974535, 2344388, "lebrija", "12"],
-  "LA-01": [4974542, 2356469, "lebrija", "12"],
+  "LA-04": [4973974, 2342698, "lebrija", "9"],
+  "LA-03": [4974535, 2344388, "lebrija", "9"],
+  "LA-01": [4974542, 2356469, "lebrija", "9"],
   "CAP-01": [4934018, 2399679, "lebrija", "12"],
   "MU-01": [4926524, 2406255, "lebrija", "12"],
   // cachira, tramo 11
