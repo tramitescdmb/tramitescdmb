@@ -47,7 +47,7 @@ export const GUIAS_RED: Guia[] = [
     preguntas: ["cómo cambio las fechas", "qué es toda la serie", "por qué toda la serie empieza en 2022", "desde qué año hay datos", "cómo veo varios años", "filtrar por fechas"],
     claves: ["periodo", "fechas", "desde", "hasta", "toda la serie", "ultimo año", "primer dato", "años"],
     respuesta: "«Desde» y «Hasta» aceptan cualquier fecha. «Toda la serie» empieza en el primer dato del parámetro y de las estaciones elegidas, por eso cambia de uno a otro. Por ejemplo, PM2.5 empieza en septiembre de 2022 y PM10 en junio de 2008.",
-    pasos: ["Escriba las dos fechas y pulse «Consultar», o pulse un acceso rápido.", "Revise «Datos disponibles», debajo de las fechas: indica el primer y el último dato que hay."],
+    pasos: ["Escriba las dos fechas y pulse «Consultar», o pulse un acceso rápido.", "Revise «Último dato», debajo de las fechas: indica hasta qué día hay información de lo consultado. La franja superior da el último dato de cada red."],
     nota: "Los accesos rápidos se cuentan desde el último dato disponible, no desde hoy.",
     relacionadas: ["red-consultar", "red-sin-datos"],
   },
@@ -206,11 +206,23 @@ export const GUIAS_RED: Guia[] = [
     claves: ["sin datos", "vacio", "faltan", "recientes", "huecos", "atraso", "actualizado"],
     respuesta: "El SIC muestra lo que está registrado en Oracle y se actualiza cada día. Los datos del aire se registran allí por mes, así que los más recientes pueden tener uno o dos meses de atraso.",
     pasos: [
-      "Revise «Datos disponibles», debajo de las fechas, y elija un periodo dentro de ese rango.",
+      "Revise desde cuándo hay datos y cuál es el último, debajo de las fechas, y elija un periodo dentro de ese rango.",
       "Revise que la estación mida el parámetro elegido.",
       "En las vistas por mes o por año, un mes o un año cuenta solo si tiene datos en el 75 % de los días.",
     ],
     relacionadas: ["red-periodo", "red-estado", "red-sincronizar"],
+  },
+  {
+    id: "red-visor",
+    modulo: "RED_MONITOREO",
+    titulo: "Usar el visor de la jurisdicción",
+    preguntas: ["dónde está el visor", "ver las estaciones en el mapa", "ver los ríos por color de calidad", "descargar un reporte de una zona", "encender la capa de áreas protegidas", "descargar el mapa en geojson"],
+    claves: ["visor", "mapa", "jurisdiccion", "capas", "runap", "paramos", "zona", "poligono", "geojson", "reporte del mapa"],
+    respuesta: "El visor muestra las tres redes en los 13 municipios. El número de cada círculo grande es el ICA del aire del último día válido. Los puntos y los tramos de río llevan el color de su ICA7. En la lluvia, a mayor círculo, más milímetros.",
+    pasos: ["Abra «Visor» y elija el contaminante del aire y el periodo.", "Filtre por red, municipio o nombre. En «Capas» encienda las áreas protegidas, los páramos y las demás.", "Toque un punto para ver su dato y sus valores recientes.", "En «Zona» marque un área sobre el mapa si necesita un reporte de ese lugar.", "Descargue el reporte en PDF, los datos en CSV o GeoJSON, o la imagen del mapa."],
+    nota: "Entre estaciones de aire no se calculan valores: cada dato vale para su sitio. El tramo de río toma el resultado del punto donde termina.",
+    enlaces: [{ texto: "Visor", href: "/red-monitoreo/visor" }],
+    relacionadas: ["red-ica-aire", "red-ica7", "red-periodo"],
   },
   {
     id: "red-estado",
@@ -253,7 +265,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-rios", "red-mineria", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
   { titulo: "Índices y límites", guias: ["red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];

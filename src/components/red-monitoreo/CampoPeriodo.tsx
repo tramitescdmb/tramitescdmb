@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
+import { Alcance } from "@/components/red-monitoreo/UltimoDato";
 import { PERIODOS, rangoDe, type ClavePeriodo, type Rango } from "@/lib/red-monitoreo";
 
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
-const fecha = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /**
  * Fechas libres con accesos rápidos. Un acceso rápido viaja como `periodo` y no como fechas: así, al cambiar
@@ -42,9 +42,7 @@ export function CampoPeriodo({ desde, hasta, clave, disponible }: { desde: strin
             {p.nombre}
           </button>
         ))}
-        <p className="text-xs text-stone-600 sm:ml-auto">
-          Datos disponibles: {fecha(disponible.desde)} a {fecha(disponible.hasta)}
-        </p>
+        <Alcance disponible={disponible} />
       </div>
     </fieldset>
   );

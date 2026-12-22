@@ -12,6 +12,7 @@ import {
   FRACCION_MES,
   HORAS_MINIMAS,
   PARAMETROS,
+  REDES,
   parametroDe,
   sumarDias,
   leerPeriodo,
@@ -103,6 +104,21 @@ export function disponibilidad(series: SerieDisponible[]): Rango | null {
     desde: series.reduce((m, s) => (s.desde < m ? s.desde : m), series[0].desde),
     hasta: series.reduce((m, s) => (s.hasta > m ? s.hasta : m), series[0].hasta),
   };
+}
+
+export type UltimoDato = { red: Red; fecha: string; parametro: string | null };
+
+/** Fecha del último dato de cada red y, si no todos sus parámetros llegan hasta ese día, el parámetro que la da. */
+export function ultimosDatos(series: SerieDisponible[]): UltimoDato[] {
+  return (Object.keys(REDES) as Red[]).flatMap((red) => {
+    const ultimos = PARAMETROS.filter((p) => p.red === red).flatMap((p) => {
+      const rango = disponibilidad(series.filter((s) => s.parametro === p.codigo && s.estacionId.startsWith(`${red}:`)));
+      return rango ? [{ red, fecha: rango.hasta, parametro: p.nombre }] : [];
+    });
+    if (ultimos.length === 0) return [];
+    const ultimo = ultimos.reduce((m, u) => (u.fecha > m.fecha ? u : m));
+    return [{ ...ultimo, parametro: ultimos.every((u) => u.fecha === ultimo.fecha) ? null : ultimo.parametro }];
+  });
 }
 
 /** Dirección de una vista con los mismos filtros. `estacion` puede repetirse. */

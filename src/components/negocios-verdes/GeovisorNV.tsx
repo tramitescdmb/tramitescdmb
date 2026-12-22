@@ -7,20 +7,10 @@ import "leaflet.markercluster/dist/MarkerCluster.css";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { escribirVistaMapa, filtrarPuntos, htmlInformeNV, leerVistaMapa, puntosCsv, puntosGeoJSON, type FiltroMapaNV, type PuntoMapaNV } from "@/lib/negocios-verdes-mapa";
 import { MUNICIPIOS_NV, normalizarTexto } from "@/lib/negocios-verdes";
+import { CAPAS_CONTEXTO as CAPAS } from "@/lib/capas-contexto";
 import { abrirInformeHtml } from "@/lib/abrir-informe";
 import { areaPoligonoM2, distanciaM, formatoArea, formatoDistancia, puntoEnPoligono } from "@/lib/negocios-verdes-medir";
 import { htmlAvisoNV, htmlGrupoNV } from "@/components/negocios-verdes/sitio/MapaResultadosNV";
-
-/** Capas de contexto: los mismos archivos de la plataforma anterior (public/geo), cada una con su fuente. */
-const CAPAS: readonly { id: string; etiqueta: string; fuente: string; archivo: string; color: string; soloContorno?: boolean }[] = [
-  { id: "areas", etiqueta: "Áreas protegidas", fuente: "RUNAP", archivo: "/geo/areas_protegidas_cdmb.geojson", color: "#1E6B3E" },
-  { id: "paramos", etiqueta: "Páramos delimitados", fuente: "MADS", archivo: "/geo/paramos_cdmb.geojson", color: "#5E35B1" },
-  { id: "veredas", etiqueta: "Veredas", fuente: "DANE", archivo: "/geo/veredas_cdmb.geojson", color: "#8D6E63", soloContorno: true },
-  { id: "hidro", etiqueta: "Hidrografía (ríos y cuerpos de agua)", fuente: "IDEAM", archivo: "/geo/hidrografia_cdmb.geojson", color: "#3D7EB8" },
-  { id: "aicas", etiqueta: "Áreas de conservación de aves (AICA)", fuente: "Humboldt", archivo: "/geo/aicas_cdmb.geojson", color: "#00897B" },
-  { id: "bosque_seco", etiqueta: "Bosque seco tropical", fuente: "MADS", archivo: "/geo/bosque_seco_cdmb.geojson", color: "#C17817" },
-  { id: "subzonas", etiqueta: "Subzonas hidrográficas", fuente: "IDEAM", archivo: "/geo/subzonas_cdmb.geojson", color: "#1565C0", soloContorno: true },
-];
 
 const LEYENDA = [
   ["#026b4d", "Municipio"],

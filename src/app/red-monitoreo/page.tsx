@@ -93,7 +93,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
             {fechaLarga(c.desde)} a {fechaLarga(c.hasta)} · {medida} ({unidad})
           </p>
           <p className="text-xs text-stone-500">
-            Fuente: {REDES[c.red].fuente}.{c.disponible ? ` Datos disponibles: ${fechaLarga(c.disponible.desde)} a ${fechaLarga(c.disponible.hasta)}.` : ""}
+            Fuente: {REDES[c.red].fuente}.{c.disponible ? ` Datos desde el ${fechaLarga(c.disponible.desde)}. Último dato: ${fechaLarga(c.disponible.hasta)}.` : ""}
             {actualizado ? ` Actualizado: ${fechaLarga(actualizado, "America/Bogota")}.` : ""}
           </p>
         </div>
@@ -102,7 +102,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
 
       {graficas.length === 0 ? (
         <p className={`px-4 py-10 text-center text-sm text-stone-600 ${TARJETA}`}>
-          Sin datos en el periodo.{c.disponible ? ` Datos disponibles: ${fechaLarga(c.disponible.desde)} a ${fechaLarga(c.disponible.hasta)}.` : ""}
+          Sin datos en el periodo.{c.disponible ? ` Datos desde el ${fechaLarga(c.disponible.desde)}. Último dato: ${fechaLarga(c.disponible.hasta)}.` : ""}
         </p>
       ) : (
         <>

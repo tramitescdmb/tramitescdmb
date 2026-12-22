@@ -6,6 +6,7 @@ import { esRed } from "@/lib/red-monitoreo";
 
 const VISTAS = [
   ["/red-monitoreo/tablero", "Tablero"],
+  ["/red-monitoreo/visor", "Visor"],
   ["/red-monitoreo", "Consulta de datos"],
   ["/red-monitoreo/niveles", "Prevención y alerta"],
   ["/red-monitoreo/rios", "Ríos"],

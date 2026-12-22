@@ -6,13 +6,13 @@ import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monit
 import { armarInforme, nombrePeriodo, tituloInforme } from "@/lib/red-monitoreo-informe";
 import { armarInformeAgua, tituloInformeAgua } from "@/lib/red-monitoreo-informe-agua";
 import { leerConsultaInforme, redInforme } from "@/lib/red-monitoreo-informe-consulta";
-import { intervalo } from "@/lib/red-monitoreo-lecturas";
 import { InformeAire } from "@/components/red-monitoreo/InformeAire";
 import { InformeCorrientes } from "@/components/red-monitoreo/InformeCorrientes";
 import { PestanasInforme } from "@/components/red-monitoreo/PestanasInforme";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_INFORMES } from "@/lib/red-monitoreo-fichas";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { Alcance } from "@/components/red-monitoreo/UltimoDato";
 
 export const metadata: Metadata = { title: "Informes — Red de monitoreo — CDMB" };
 
@@ -79,7 +79,7 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
               </Link>
             );
           })}
-          <p className="text-xs text-stone-600 sm:ml-auto">Datos disponibles: {intervalo(c.disponible.desde, c.disponible.hasta)}</p>
+          <Alcance disponible={c.disponible} />
         </div>
       </form>
 
