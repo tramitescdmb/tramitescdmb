@@ -11,3 +11,7 @@ export function puedeDescargarRed(p: PermisosUsuario): boolean {
 export function puedeMineriaRed(p: PermisosUsuario): boolean {
   return p.esAdmin || (accedeRedMonitoreo(p) && tienePermiso(p, "redMonitoreo.mineria", "LEER"));
 }
+
+export function puedeSincronizarRed(p: PermisosUsuario): boolean {
+  return p.esAdmin || (accedeRedMonitoreo(p) && tienePermiso(p, "redMonitoreo.sincronizacion", "ACTUALIZAR"));
+}

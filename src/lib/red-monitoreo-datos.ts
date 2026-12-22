@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { obtenerPermisosUsuario, verificarSesion } from "@/lib/permisos";
-import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed } from "@/lib/red-monitoreo-permisos";
+import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed, puedeSincronizarRed } from "@/lib/red-monitoreo-permisos";
 import {
   agrupaPorMes,
   diasPorDefecto,
@@ -20,7 +20,7 @@ import {
 
 export const ETIQUETA_CACHE = "red-monitoreo";
 
-export type AccesoRed = { puede: boolean; descarga: boolean; mineria: boolean; publico: boolean; conSesion: boolean; esAdmin: boolean };
+export type AccesoRed = { puede: boolean; descarga: boolean; mineria: boolean; sincroniza: boolean; publico: boolean; conSesion: boolean; esAdmin: boolean };
 
 export const accesoRedMonitoreo = cache(async (): Promise<AccesoRed> => {
   const [config, sesion] = await Promise.all([getConfiguracionSitio(), verificarSesion()]);
@@ -30,6 +30,7 @@ export const accesoRedMonitoreo = cache(async (): Promise<AccesoRed> => {
     puede: publico || (permisos !== null && accedeRedMonitoreo(permisos)),
     descarga: publico || (permisos !== null && puedeDescargarRed(permisos)),
     mineria: publico || (permisos !== null && puedeMineriaRed(permisos)),
+    sincroniza: permisos !== null && puedeSincronizarRed(permisos),
     publico,
     conSesion: sesion !== null,
     esAdmin: permisos?.esAdmin === true,
@@ -56,7 +57,7 @@ export const catalogoRed = unstable_cache(
         orderBy: { nombre: "asc" },
       }),
       db.monitoreoDato.groupBy({ by: ["estacionId", "parametro"], _min: { fecha: true }, _max: { fecha: true }, _count: { _all: true } }),
-      db.monitoreoSincronizacion.findFirst({ where: { terminadoEn: { not: null } }, orderBy: { terminadoEn: "desc" }, select: { terminadoEn: true } }),
+      db.monitoreoSincronizacion.findFirst({ where: { terminadoEn: { not: null }, error: null }, orderBy: { terminadoEn: "desc" }, select: { terminadoEn: true } }),
     ]);
     return {
       estaciones: estaciones.filter((e): e is typeof e & { red: Red } => esRed(e.red)),

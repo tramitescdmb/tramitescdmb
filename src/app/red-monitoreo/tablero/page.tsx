@@ -124,7 +124,7 @@ async function Aire({ sp, estaciones, series }: Datos) {
             <Indicador icon={CalendarDays} valor={fecha(ultimo)} etiqueta="Último dato" tono="neutro" />
           </div>
           <div className={TARJETAS}>
-            <TarjetaTablero icon={Wind} titulo="Días por categoría del ICA" descripcion={parametro === "PM25" ? "PM2.5" : "PM10"}>
+            <TarjetaTablero icon={Wind} titulo="Días por categoría del ICA" descripcion={`${parametro === "PM25" ? "PM2.5" : "PM10"}, ${fecha(desde)} a ${fecha(hasta)}`}>
               <BarrasCategorias filas={filas} categorias={CATEGORIAS_ICA} unidad="días" />
             </TarjetaTablero>
             <TarjetaTablero icon={Gauge} titulo={
@@ -132,7 +132,7 @@ async function Aire({ sp, estaciones, series }: Datos) {
               Promedio por estación
               <AyudaCampo texto="Incluye las estaciones con datos en al menos el 75 % de los días del periodo." />
             </>
-          } descripcion={p.unidad}>
+          } descripcion={`${p.unidad}, ${fecha(desde)} a ${fecha(hasta)}`}>
               <Columnas
                 datos={completas.map((f) => ({ etiqueta: f.etiqueta.replace(/^ESTACION /, "").split(" - ")[0], titulo: f.etiqueta, valor: media(f.valores) }))}
                 unidad={p.unidad!}
@@ -176,6 +176,7 @@ async function Agua({ estaciones }: Datos) {
   if (ultimos.length === 0) return <SinDatos />;
   const cuentas = CATEGORIAS_AGUA.map((_, i) => ultimos.filter((u) => categoriaAgua(u.valor) === i).length);
   const ultimaFecha = ultimos.reduce((m, u) => (u.fecha > m ? u.fecha : m), "");
+  const primeraFecha = ultimos.reduce((m, u) => (u.fecha < m ? u.fecha : m), ultimaFecha);
   const lista = [...new Set(anios.map((a) => a.anio))].sort((a, b) => b - a).slice(0, 6);
   const corte = Math.min(8, Math.floor(ultimos.length / 2));
   return (
@@ -187,10 +188,10 @@ async function Agua({ estaciones }: Datos) {
         <Indicador icon={CalendarDays} valor={fecha(ultimaFecha)} etiqueta="Último muestreo" tono="neutro" />
       </div>
       <div className={TARJETAS}>
-        <TarjetaTablero icon={Droplets} titulo="Puntos por categoría" descripcion="Índice de calidad del agua, último muestreo">
+        <TarjetaTablero icon={Droplets} titulo="Puntos por categoría" descripcion={`Índice de calidad del agua, último muestreo de cada punto (${primeraFecha.slice(0, 4)} a ${ultimaFecha.slice(0, 4)})`}>
           <Columnas datos={CATEGORIAS_AGUA.map((c, i) => ({ etiqueta: c.nombre, valor: cuentas[i], color: c.fondo }))} unidad="puntos" alto={300} />
         </TarjetaTablero>
-        <TarjetaTablero icon={CalendarDays} titulo="Evolución anual" descripcion="Puntos por categoría">
+        <TarjetaTablero icon={CalendarDays} titulo="Evolución anual" descripcion={`Puntos por categoría según la mediana del año, ${lista[lista.length - 1]} a ${lista[0]}`}>
           <BarrasCategorias
             filas={lista.map((a) => ({
               etiqueta: String(a),
@@ -231,7 +232,7 @@ async function Lluvia({ estaciones, series }: Datos) {
         <Indicador icon={CalendarDays} valor={`${desde.slice(0, 4)} a ${hasta.slice(0, 4)}`} etiqueta="Periodo de registro" tono="neutro" />
       </div>
       <div className={TARJETAS}>
-        <TarjetaTablero icon={CloudRain} titulo="Precipitación media mensual" descripcion="mm">
+        <TarjetaTablero icon={CloudRain} titulo="Precipitación media mensual" descripcion={`Promedio de cada mes (mm), ${desde.slice(0, 4)} a ${hasta.slice(0, 4)}`}>
           <Columnas datos={(meses ?? []).map((v, i) => ({ etiqueta: MESES[i].slice(0, 3), titulo: MESES[i], valor: v }))} unidad="mm" destacar alto={300} />
         </TarjetaTablero>
         <TarjetaTablero icon={MapPin} titulo={
@@ -239,7 +240,7 @@ async function Lluvia({ estaciones, series }: Datos) {
               Precipitación media anual por estación
               <AyudaCampo texto="Incluye las estaciones con tres o más años completos." />
             </>
-          } descripcion="mm">
+          } descripcion={`mm por año, ${desde.slice(0, 4)} a ${hasta.slice(0, 4)}`}>
           <BarChartHorizontal
             data={porEstacion.slice(0, 10).map((e) => ({ label: estaciones.get(e.estacionId)?.nombre ?? e.estacionId, value: Math.round(e.valor) }))}
             emptyMessage="Sin datos suficientes."

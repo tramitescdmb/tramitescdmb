@@ -4,6 +4,10 @@
 datos diarios de calidad del aire (`CAI_*`), corrientes (`MDC_*`) e hidrometeorología (`RHC_*`). Solo consulta.
 
 - La primera vez se define `RED_DESDE=1979-01-01`. Después basta con la corrida normal (últimos 120 días).
+- Automático: con `RED_AUTOMATICO=1` en el crontab, cada diez minutos el programa pregunta a la plataforma si debe extraer. La
+  respuesta es sí una vez al día, desde las 5:00 a. m., y cuando alguien usa el botón de `/red-monitoreo/sincronizacion`. Si no hay
+  nada pendiente, no consulta Oracle. Después de un error espera una hora y suspende los reintentos del día al tercer fallo.
+- `RED_CONF` señala un archivo de variables con permisos 600 en el servidor Oracle. No se sube al repositorio.
 - `RED_SOLO_ARCHIVO=1` deja el resultado en un archivo para revisarlo sin enviar nada.
 - El uso está en el encabezado del programa. La clave de Oracle se escribe en el momento, no se guarda aquí.
 

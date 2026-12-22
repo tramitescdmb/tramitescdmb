@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { fechaValida, leerExtraccion } from "@/lib/red-monitoreo";
 import { ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
+import { tomarTurno } from "@/lib/red-monitoreo-sincronizacion";
 import { extractorAutorizado } from "@/lib/red-monitoreo-token";
 
 export const runtime = "nodejs";
@@ -14,15 +15,22 @@ export async function POST(req: NextRequest) {
   if (!extractorAutorizado(req)) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   const accion = req.headers.get("x-accion");
 
+  if (accion === "turno") return NextResponse.json({ sync: (await tomarTurno()) ?? "" });
+
   if (accion === "abrir") {
     const desde = fechaValida(req.headers.get("x-desde"));
-    const sync = await db.monitoreoSincronizacion.create({ data: { desde: desde ? new Date(desde) : null } });
+    const sync = await db.monitoreoSincronizacion.create({ data: { iniciadoEn: new Date(), desde: desde ? new Date(desde) : null } });
     return NextResponse.json({ sync: sync.id });
   }
 
   const sync = await db.monitoreoSincronizacion.findUnique({ where: { id: req.headers.get("x-sync") ?? "" } });
   if (!sync || sync.terminadoEn) return NextResponse.json({ error: "Carga desconocida o ya cerrada." }, { status: 400 });
 
+  if (accion === "fallar") {
+    const mensaje = (await req.text()).replace(/\s+/g, " ").trim().slice(0, 300);
+    await db.monitoreoSincronizacion.update({ where: { id: sync.id }, data: { terminadoEn: new Date(), error: mensaje || "Error sin detalle" } });
+    return NextResponse.json({ ok: true });
+  }
   if (accion === "cerrar") {
     const cerrada = await db.monitoreoSincronizacion.update({ where: { id: sync.id }, data: { terminadoEn: new Date() } });
     revalidateTag(ETIQUETA_CACHE, { expire: 0 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PERFILES_SEMILLA, matrizSemilla } from "@/lib/perfiles-equivalencia";
-import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed } from "@/lib/red-monitoreo-permisos";
+import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed, puedeSincronizarRed } from "@/lib/red-monitoreo-permisos";
 
 const conRol = (clave: string, extra: Record<string, unknown> = {}) => {
   const matriz = matrizSemilla(PERFILES_SEMILLA.find((s) => s.claveOrigen === clave)!);
@@ -18,6 +18,12 @@ describe("roles de Red de monitoreo", () => {
     expect(accesos(conRol("RED_MONITOREO:ANALISTA", { modulos: new Set() }))).toEqual([false, false, false]);
     expect(accesos(conRol("NEGOCIOS_VERDES:GESTION"))).toEqual([false, false, false]);
     expect(accesos(conRol("NEGOCIOS_VERDES:GESTION", { esAdmin: true, modulos: new Set() }))).toEqual([true, true, true]);
+  });
+
+  it("sincronizar es un permiso aparte que ningún rol base trae", () => {
+    expect(puedeSincronizarRed(conRol("RED_MONITOREO:ANALISTA"))).toBe(false);
+    expect(puedeSincronizarRed(conRol("RED_MONITOREO:ANALISTA", { esAdmin: true }))).toBe(true);
+    expect(puedeSincronizarRed(conRol("RED_MONITOREO:CONSULTA", { matriz: new Map([["redMonitoreo.consulta", new Set(["LEER"])], ["redMonitoreo.sincronizacion", new Set(["ACTUALIZAR"])]]) }))).toBe(true);
   });
 
   it("la minería y la descarga requieren el permiso de ver", () => {

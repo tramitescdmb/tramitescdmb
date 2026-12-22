@@ -4,12 +4,15 @@ import {
   atipicos,
   CATEGORIAS_AGUA,
   categoriaAgua,
+  desviaciones,
   efectoLluvia,
+  excedencias,
   leerTendencia,
   masAltos,
   mesTipico,
   porDiaSemana,
   porMesYAnio,
+  proporcionFina,
   resumen,
   resumirAnio,
   tendencia,
@@ -79,7 +82,7 @@ describe("días fuera de lo común y lluvia", () => {
   it("compara días con lluvia y sin ella", () => {
     const pm = serie("2026-01-01", 80, (_, i) => (i % 2 ? 10 : 20));
     const lluvia = serie("2026-01-01", 80, (_, i) => (i % 2 ? 5 : 0));
-    expect(efectoLluvia(pm, lluvia)).toEqual({ conLluvia: 10, sinLluvia: 20, diasCon: 40, diasSin: 40 });
+    expect(efectoLluvia(pm, lluvia)).toEqual({ conLluvia: 10, sinLluvia: 20, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21" });
     expect(efectoLluvia(pm, lluvia.slice(0, 20))).toBeNull();
   });
 });
@@ -90,7 +93,7 @@ describe("resumen", () => {
       tendencia: tendencia(anios([20, 18, 16, 14, 12, 10])),
       mes: [10, 12, 20, 12, 11, 11, 11, 11, 11, 11, 11, 11],
       semana: [10, 10, 10, 10, 10, 10, 9.8],
-      lluvia: { conLluvia: 9, sinLluvia: 12, diasCon: 40, diasSin: 40 },
+      lluvia: { conLluvia: 9, sinLluvia: 12, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21" },
     });
     expect(datos).toEqual([
       { etiqueta: "Tendencia 2018-2023", valor: "Mejora (−2 µg/m³ por año)" },
@@ -98,6 +101,38 @@ describe("resumen", () => {
       { etiqueta: "Mes más bajo", valor: "enero" },
       { etiqueta: "Variación en días con lluvia", valor: "−25 %" },
     ]);
+  });
+});
+
+describe("indicadores de seguimiento", () => {
+  it("la probabilidad de la tendencia coincide con la tabla normal", () => {
+    expect(tendencia(anios([20, 18, 16, 14, 12, 10]))!.p).toBeCloseTo(0.0085, 3);
+    expect(tendencia(anios([7, 7, 7, 7, 7, 7]))!.p).toBeCloseTo(1, 3);
+  });
+
+  it("cuenta los días sobre el límite y el periodo continuo más largo", () => {
+    const dias = serie("2025-12-30", 10, (_, i) => ([1, 2, 3, 6].includes(i) ? 40 : 20)).filter((_, i) => i !== 5);
+    expect(excedencias(dias, 37)).toEqual({ anios: [{ anio: 2025, dias: 1, validos: 2 }, { anio: 2026, dias: 3, validos: 7 }], racha: { dias: 3, desde: "2025-12-31" } });
+    expect(excedencias(serie("2026-01-01", 5, () => 37), 37).racha).toBeNull();
+  });
+
+  it("un día sin dato corta el periodo continuo", () => {
+    const dias = serie("2026-01-01", 5, () => 40).filter((d) => d.fecha !== "2026-01-03");
+    expect(excedencias(dias, 37).racha).toEqual({ dias: 2, desde: "2026-01-01" });
+  });
+
+  it("compara cada mes con los años anteriores", () => {
+    const meses = porMesYAnio(serie("2022-01-01", 1461, (f) => (f.startsWith("2025") ? 15 : 10)), PM25);
+    const r = desviaciones(meses);
+    expect(r).toHaveLength(12);
+    expect(r[0]).toEqual({ anio: 2025, mes: 0, valor: 15, historico: 10, cambio: 0.5 });
+    expect(desviaciones(porMesYAnio(serie("2024-01-01", 700, () => 10), PM25))).toEqual([]);
+  });
+
+  it("calcula la proporción de PM2.5 con los días que tienen ambas mediciones", () => {
+    const fina = serie("2025-01-01", 120, () => 10);
+    expect(proporcionFina(fina, serie("2025-01-01", 100, () => 25))).toEqual([{ anio: 2025, valor: 40, n: 100 }]);
+    expect(proporcionFina(fina, serie("2025-01-01", 60, () => 25))).toEqual([]);
   });
 });
 

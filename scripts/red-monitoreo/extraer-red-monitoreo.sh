@@ -11,8 +11,23 @@
 #   bash extraer-red-monitoreo.sh
 #
 # RED_SOLO_ARCHIVO=1 deja el resultado en ./red-monitoreo.txt y no envía nada.
+#
+# Automático (crontab): RED_CONF señala un archivo con esas variables, legible solo por su dueño.
+# La plataforma decide si toca extraer: una vez al día o cuando alguien lo pide con el botón.
+#
+#   */10 * * * * RED_AUTOMATICO=1 RED_CONF=$HOME/.red-monitoreo.conf bash $HOME/extraer-red-monitoreo.sh >> $HOME/red-monitoreo.log 2>&1
 
 set -eu
+
+if [ -n "${RED_CONF:-}" ]; then
+  [ -r "$RED_CONF" ] || { echo "No se puede leer $RED_CONF."; exit 1; }
+  case "$(ls -l "$RED_CONF")" in
+    -r?-------*) ;;
+    *) echo "$RED_CONF debe ser legible solo por su dueño (chmod 600)."; exit 1 ;;
+  esac
+  . "$RED_CONF"
+fi
+AUTOMATICO="${RED_AUTOMATICO:-0}"
 
 : "${RED_ORACLE_USER:?falta RED_ORACLE_USER}"
 : "${RED_ORACLE_PASSWORD:?falta RED_ORACLE_PASSWORD}"
@@ -64,6 +79,33 @@ SQL
 DIA="DATE '$DESDE'"
 limpio() { printf "TRANSLATE(%s,'|'||CHR(10)||CHR(13),'   ')" "$1"; }
 
+enviar() { # $1 acción, $2 carga, $3 archivo
+  curl -sS --connect-timeout 20 --max-time 180 -X POST "$RED_URL" -H "Authorization: Bearer $RED_TOKEN" \
+    -H "Content-Type: text/plain" -H "Expect:" -H "X-Accion: $1" -H "X-Sync: $2" -H "X-Desde: $DESDE" --data-binary "@$3"
+}
+leer_sync() { sed -n 's/.*"sync":"\([^"]*\)".*/\1/p'; }
+
+: > "$TMP/vacio"
+SYNC=""
+if [ "$AUTOMATICO" = 1 ]; then
+  RESPUESTA="$(enviar turno "" "$TMP/vacio")"
+  case "$RESPUESTA" in
+    *'"sync"'*) ;;
+    *) echo "$(date '+%Y-%m-%d %H:%M') La plataforma no respondió: revise RED_URL y RED_TOKEN."; exit 1 ;;
+  esac
+  SYNC="$(echo "$RESPUESTA" | leer_sync)"
+  [ -n "$SYNC" ] || exit 0
+  date '+%Y-%m-%d %H:%M'
+fi
+fallar() {
+  echo "$1"
+  if [ -n "$SYNC" ]; then
+    printf '%s' "$1" > "$TMP/error"
+    enviar fallar "$SYNC" "$TMP/error" > /dev/null || true
+  fi
+  exit 1
+}
+
 echo "Consultando Oracle desde $DESDE..."
 if ! consultar > "$TMP/salida" <<SQL
 SELECT 'E|AIRE|'||codigo_est||'|'||$(limpio nombre_est)||'|'||$(limpio tipo_est)||'|'||munici_mun||'|'||coordx_est||'|'||coordy_est||'|'||$(limpio latitud_est)||'|'||$(limpio longitud_est)
@@ -104,15 +146,13 @@ GROUP BY codigo_afo, TRUNC(fecha_afo);
 exit
 SQL
 then
-  echo "Oracle respondió con un error:"
-  grep -E 'ORA-|SP2-' "$TMP/salida" | head -5
-  exit 1
+  fallar "Oracle respondió con un error: $(grep -E 'ORA-|SP2-' "$TMP/salida" | head -3)"
 fi
 
 grep -E '^E\|' "$TMP/salida" > "$TMP/estaciones" || true
 grep -E '^D\|' "$TMP/salida" > "$TMP/datos" || true
 echo "Estaciones: $(wc -l < "$TMP/estaciones"). Datos: $(wc -l < "$TMP/datos")."
-[ -s "$TMP/estaciones" ] || { echo "La consulta no devolvió estaciones."; head -5 "$TMP/salida"; exit 1; }
+[ -s "$TMP/estaciones" ] || fallar "La consulta no devolvió estaciones."
 
 if [ "$SOLO_ARCHIVO" = 1 ]; then
   cat "$TMP/estaciones" "$TMP/datos" > red-monitoreo.txt
@@ -120,23 +160,17 @@ if [ "$SOLO_ARCHIVO" = 1 ]; then
   exit 0
 fi
 
-enviar() { # $1 acción, $2 carga, $3 archivo
-  curl -sS --connect-timeout 20 --max-time 180 -X POST "$RED_URL" -H "Authorization: Bearer $RED_TOKEN" \
-    -H "Content-Type: text/plain" -H "Expect:" -H "X-Accion: $1" -H "X-Sync: $2" -H "X-Desde: $DESDE" --data-binary "@$3"
-}
-
-: > "$TMP/vacio"
-SYNC="$(enviar abrir "" "$TMP/vacio" | sed -n 's/.*"sync":"\([^"]*\)".*/\1/p')"
+[ -n "$SYNC" ] || SYNC="$(enviar abrir "" "$TMP/vacio" | leer_sync)"
 [ -n "$SYNC" ] || { echo "La plataforma no abrió la carga: revise RED_URL y RED_TOKEN."; exit 1; }
 
 split -l "$LINEAS" -a 4 "$TMP/datos" "$TMP/lote."
 N=0
 for f in "$TMP/estaciones" "$TMP"/lote.*; do
   [ -s "$f" ] || continue
-  R="$(enviar lote "$SYNC" "$f")"
-  echo "$R" | grep -q '"recibidos"' || { echo; echo "Falló el envío: $R"; exit 1; }
+  R="$(enviar lote "$SYNC" "$f" || true)"
+  echo "$R" | grep -q '"recibidos"' || { echo; fallar "Falló el envío: $R"; }
   N=$((N + 1))
-  printf '\r  lotes enviados: %s' "$N"
+  [ "$AUTOMATICO" = 1 ] || printf '\r  lotes enviados: %s' "$N"
 done
-echo
+[ "$AUTOMATICO" = 1 ] || echo
 echo "Listo. $(enviar cerrar "$SYNC" "$TMP/vacio")"
