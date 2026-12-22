@@ -33,6 +33,7 @@ export const FICHAS_TABLERO = {
   mapaAgua: "Ubicación de los puntos de monitoreo. El color es la categoría de la mediana del ICA7 de sus muestras del periodo.",
   puntosCategoria: "Número de puntos en cada categoría, según la mediana del ICA7 de sus muestras del periodo.",
   puntosCategoriaAnio: "Número de puntos en cada categoría, según la mediana del ICA7 de sus muestras del año.",
+  aguaUltimo: "Resultado del último muestreo de cada punto en el periodo y del anterior, del más reciente al más antiguo. La diferencia está en unidades del ICA7.",
   masBajos: "Puntos con la menor mediana del ICA7 en el periodo, de menor a mayor.",
   masAltos: "Puntos con la mayor mediana del ICA7 en el periodo, de mayor a menor.",
   lluviaMensual: (diasMinimos: number) =>
@@ -45,7 +46,7 @@ export const FICHAS_TABLERO = {
 };
 
 export const FICHA_VISOR =
-  "Ubicación de las tres redes en los 13 municipios de la jurisdicción. Aire: ICA del aire del último día válido. Corrientes: mediana del ICA7 en cada punto, y en cada tramo de río la del punto donde termina. Lluvia: total del periodo o media anual si pasa de un año.";
+  "Ubicación de las tres redes en los 13 municipios de la jurisdicción. Aire: ICA del aire del último día válido. Corrientes: mediana del dato elegido en cada punto, y en cada tramo de río la del punto donde termina. Hidrometeorología: media del periodo; en la lluvia, total o media anual si pasa de un año. Ambas redes también pueden mostrar el último dato del periodo.";
 
 export const FICHA_CONSULTA: Record<Red, string> = {
   AIRE: "Series de tiempo de los contaminantes y variables meteorológicas de las estaciones del SVCA.",

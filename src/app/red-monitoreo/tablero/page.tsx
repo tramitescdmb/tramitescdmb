@@ -170,17 +170,18 @@ async function Aire({ c, estaciones }: Datos) {
   const ultimo = filas.reduce((m, f) => (f.ultimo.fecha > m ? f.ultimo.fecha : m), "");
   const recientes = filas.filter((f) => f.ultimo.fecha >= sumarDias(ultimo, -30));
   const completas = filas.filter((f) => f.completa);
+  const mayorIca = filas.filter((f) => f.ultimo.fecha === ultimo).map((f) => ({ fecha: ultimo, estacionId: f.clave, ica: calcularIca(parametro, f.ultimo.valor)! })).reduce((m, x) => (x.ica > m.ica ? x : m));
   const lapso = `${fecha(c.desde)} a ${fecha(c.hasta)}`;
 
   return (
     <>
       <div className={INDICADORES}>
-        <Indicador icon={Wind} valor={porcentaje(t.buenos, t.dias)} etiqueta="Días con ICA del aire en categoría Buena" tono="verde" />
+        <Indicador icon={CalendarDays} valor={`${mayorIca.ica}, ${categoriaIca(mayorIca.ica).nombre}`} etiqueta={`Mayor ICA del aire el ${fecha(ultimo)}, último día`} tono="verde" />
+        <Indicador icon={Wind} valor={porcentaje(t.buenos, t.dias)} etiqueta="Días con ICA del aire en categoría Buena" tono="cdmb" />
         <Indicador icon={TriangleAlert} valor={t.sobre} etiqueta={`Días sobre el límite de ${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad}`} tono={t.sobre ? "rojo" : "neutro"} />
         <Indicador icon={Gauge} valor={filas.length} etiqueta="Estaciones con datos" tono="cielo" />
-        <Indicador icon={CalendarDays} valor={fecha(ultimo)} etiqueta="Último dato del periodo" tono="neutro" />
       </div>
-      <Comentario parrafos={comentarioTableroAire({ p, rango: c, dias: t.dias, sobre: t.sobre, estaciones: filas, nombre: corto(estaciones) })} />
+      <Comentario parrafos={comentarioTableroAire({ p, rango: c, dias: t.dias, sobre: t.sobre, estaciones: filas, ultimo: mayorIca, nombre: corto(estaciones) })} />
 
       <section>
         <h2 className="text-lg font-semibold text-stone-900">ICA del aire, último dato del periodo por estación</h2>
@@ -261,13 +262,10 @@ function ListaPuntos({ puntos, c }: { puntos: PuntoAgua[]; c: Consulta }) {
   return (
     <ul className="divide-y divide-stone-100">
       {puntos.map((u) => {
-        const cat = CATEGORIAS_AGUA[categoriaAgua(u.valor)];
         return (
           <li key={u.estacionId}>
             <Link prefetch={false} href={`/red-monitoreo?${direccionRed({ ...filtrosDe(c), estacion: u.estacionId })}`} className="flex items-center gap-3 px-5 py-2 text-sm hover:bg-stone-50">
-              <span className="w-28 flex-none rounded px-2 py-0.5 text-center text-xs font-medium [print-color-adjust:exact]" style={{ backgroundColor: cat.fondo, color: cat.texto }}>
-                {textoIca7(u.valor)} · {cat.nombre}
-              </span>
+              <MuestraIca7 valor={u.valor} />
               <span className="min-w-0 flex-1 text-stone-800">{nombres.get(u.estacionId) ?? u.estacionId}</span>
               <span className="flex-none text-right text-xs text-stone-500" title={`Último muestreo: ${fecha(u.ultima)}`}>
                 {u.muestras.toLocaleString("es-CO")} {u.muestras === 1 ? "muestra" : "muestras"}
@@ -280,23 +278,72 @@ function ListaPuntos({ puntos, c }: { puntos: PuntoAgua[]; c: Consulta }) {
   );
 }
 
+const MuestraIca7 = ({ valor }: { valor: number }) => {
+  const cat = CATEGORIAS_AGUA[categoriaAgua(valor)];
+  return (
+    <span className="inline-block w-28 flex-none rounded px-2 py-0.5 text-center text-xs font-medium [print-color-adjust:exact]" style={{ backgroundColor: cat.fondo, color: cat.texto }}>
+      {textoIca7(valor)} · {cat.nombre}
+    </span>
+  );
+};
+
+function UltimosMuestreos({ puntos, nombre }: { puntos: PuntoAgua[]; nombre: (id: string) => string }) {
+  return (
+    <div className="max-h-[32rem] overflow-auto print:max-h-none">
+      <table className="w-full text-sm">
+        <thead className="sticky top-0 border-b border-stone-200 bg-white text-xs text-stone-500">
+          <tr>
+            {["Punto", "Último ICA7", "Muestreo anterior", "Diferencia", "Último muestreo"].map((t, i) => (
+              <th key={t} scope="col" className={`py-2 font-medium ${i === 0 ? "pr-3 text-left" : "px-3 text-right"}`}>
+                {t}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-100">
+          {[...puntos]
+            .sort((a, b) => b.ultima.localeCompare(a.ultima) || a.valorUltimo - b.valorUltimo)
+            .map((u) => {
+              const cambio = u.anterior && Math.round((u.valorUltimo - u.anterior.valor) * 100) / 100;
+              return (
+                <tr key={u.estacionId}>
+                  <th scope="row" className="py-2 pr-3 text-left font-normal text-stone-800">
+                    {nombre(u.estacionId)}
+                  </th>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    <MuestraIca7 valor={u.valorUltimo} />
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">{u.anterior ? <span title={fecha(u.anterior.fecha)}>{textoIca7(u.anterior.valor)}</span> : <span className="text-stone-500">Sin otra muestra</span>}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{cambio !== null && `${cambio > 0 ? "+" : cambio < 0 ? "−" : ""}${textoIca7(Math.abs(cambio))}`}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{fecha(u.ultima)}</td>
+                </tr>
+              );
+            })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 async function Agua({ c, estaciones }: Datos) {
-  const { puntos, anios, muestras } = await tableroAgua(c.elegidas.map((e) => e.id), c);
-  if (puntos.length === 0) return <SinDatos>Sin datos en el periodo.</SinDatos>;
+  const { puntos, anios, muestras, ultimoMes } = await tableroAgua(c.elegidas.map((e) => e.id), c);
+  if (!ultimoMes) return <SinDatos>Sin datos en el periodo.</SinDatos>;
   const cuentas = CATEGORIAS_AGUA.map((_, i) => puntos.filter((u) => categoriaAgua(u.valor) === i).length);
-  const ultima = puntos.reduce((m, u) => (u.ultima > m ? u.ultima : m), "");
   const lapso = `${fecha(c.desde)} a ${fecha(c.hasta)}`;
   const corte = Math.min(8, Math.floor(puntos.length / 2));
   return (
     <>
       <div className={INDICADORES}>
-        <Indicador icon={Droplets} valor={porcentaje(cuentas[3] + cuentas[4], puntos.length)} etiqueta="Puntos con ICA7 en categoría Buena o Aceptable" tono="verde" />
+        <Indicador icon={CalendarDays} valor={`${textoIca7(ultimoMes.valor)}, ${CATEGORIAS_AGUA[categoriaAgua(ultimoMes.valor)].nombre}`} etiqueta={`Mediana del ICA7 de ${MESES[ultimoMes.mes]} de ${ultimoMes.anio}, último mes con muestreo`} tono="verde" />
+        <Indicador icon={Droplets} valor={porcentaje(cuentas[3] + cuentas[4], puntos.length)} etiqueta="Puntos con ICA7 en categoría Buena o Aceptable" tono="cdmb" />
         <Indicador icon={TriangleAlert} valor={cuentas[0] + cuentas[1]} etiqueta="Puntos con ICA7 en categoría Mala o Muy mala" tono="rojo" />
         <Indicador icon={MapPin} valor={puntos.length} etiqueta={`Puntos con muestreo (${muestras.toLocaleString("es-CO")} muestras)`} tono="cielo" />
-        <Indicador icon={CalendarDays} valor={fecha(ultima)} etiqueta="Último muestreo del periodo" tono="neutro" />
       </div>
-      <Comentario parrafos={comentarioTableroAgua({ puntos, anios, nombre: corto(estaciones) })} />
+      <Comentario parrafos={comentarioTableroAgua({ puntos, anios, ultimoMes, nombre: corto(estaciones) })} />
       <div className={TARJETAS}>
+        <TarjetaTablero icon={MapPin} titulo="Último muestreo de cada punto" descripcion={`ICA7, ${lapso}`} detalle={FICHAS_TABLERO.aguaUltimo} className="lg:col-span-2 print:col-span-2">
+          <UltimosMuestreos puntos={puntos} nombre={(id) => estaciones.get(id)?.nombre ?? id} />
+        </TarjetaTablero>
         <TarjetaTablero icon={Droplets} titulo="Escala del ICA7" descripcion="Índice de calidad del agua del IDEAM con siete variables" detalle={FICHAS_TABLERO.escalaIca7} className="lg:col-span-2 print:col-span-2">
           <EscalaIca7 />
         </TarjetaTablero>

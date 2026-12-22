@@ -1,10 +1,12 @@
+import type { Geometry } from "geojson";
 import Papa from "papaparse";
-import { CATEGORIAS_ICA, REDES, type Red } from "@/lib/red-monitoreo";
-import { CATEGORIAS_AGUA } from "@/lib/red-monitoreo-estadistica";
+import { areaPoligonoM2, distanciaM, puntoEnPoligono } from "@/lib/negocios-verdes-medir";
+import { REDES, type Red } from "@/lib/red-monitoreo";
+import { numero } from "@/lib/red-monitoreo-estadistica";
 
 /** Reglas del visor que no dependen de la base ni del mapa: geometría de los ríos, símbolos, descargas y reporte. */
 
-export type Categoria = { nombre: string; fondo: string; texto: string };
+export type Categoria = { nombre: string; rango?: string; fondo: string; texto: string };
 export type PuntoVisor = {
   id: string;
   red: Red;
@@ -13,9 +15,10 @@ export type PuntoVisor = {
   municipio: string;
   lat: number;
   lon: number;
-  /** ICA del aire, mediana del ICA7 o milímetros de lluvia. */
   valor: number;
   texto: string;
+  /** Qué es la cifra, con su unidad: «ICA7 (mediana)», «pH (último muestreo)». */
+  indicador: string;
   categoria: Categoria | null;
   fecha: string;
   /** Con dato en menos del 75 % de los días: la cifra no representa el periodo. */
@@ -26,11 +29,51 @@ export type PuntoVisor = {
 };
 export type TramoRio = { hasta: string; rio: string; trazo: [number, number][] };
 
-export const INDICADOR: Record<Red, string> = { AIRE: "ICA del aire", MDC: "ICA7 (mediana)", RHC: "Precipitación" };
 export const COLOR_LLUVIA = "#1d6fb8";
-export const CATEGORIAS_VISOR: Partial<Record<Red, readonly (Categoria & { rango?: string })[]>> = { AIRE: CATEGORIAS_ICA, MDC: CATEGORIAS_AGUA };
+const RAMPAS = {
+  MDC: ["#edf8fb", "#b3cde3", "#8c96c6", "#8856a7", "#6e016b"],
+  RHC: ["#ffffd4", "#fed98e", "#fe9929", "#d95f0e", "#993404"],
+};
+export const COLOR_SERIE = { MDC: "#8856a7", RHC: "#d95f0e" };
+
+/** Para los datos sin categorías oficiales: hasta cinco rangos con igual número de valores, de claro a oscuro. */
+export function escalaDe(red: "MDC" | "RHC", valores: number[]): (v: number) => Categoria {
+  const distintos = [...new Map([...valores].sort((a, b) => a - b).map((v) => [numero(v), v])).values()];
+  const n = Math.min(5, distintos.length);
+  const grupos = Array.from({ length: n }, (_, i) => distintos.slice(Math.round((i * distintos.length) / n), Math.round(((i + 1) * distintos.length) / n)));
+  const clases = grupos.map((g, i): Categoria & { max: number } => {
+    const tono = n === 1 ? 2 : Math.round((i * 4) / (n - 1));
+    return { nombre: g.length > 1 ? `${numero(g[0])} a ${numero(g[g.length - 1])}` : numero(g[0]), max: g[g.length - 1], fondo: RAMPAS[red][tono], texto: tono > 2 ? "#ffffff" : "#000000" };
+  });
+  return (v) => clases.find((c) => v <= c.max) ?? clases[clases.length - 1];
+}
+
+/** Categorías que tienen puntos, de menor a mayor valor. */
+export function categoriasPresentes(puntos: PuntoVisor[]): { categoria: Categoria; n: number }[] {
+  const grupos = Map.groupBy([...puntos].sort((a, b) => a.valor - b.valor).filter((p) => p.categoria), (p) => p.categoria!.nombre);
+  return [...grupos.values()].map((ps) => ({ categoria: ps[0].categoria!, n: ps.length }));
+}
 
 type Par = [number, number];
+/** Una zona dibujada, un polígono de una capa o el círculo alrededor de un punto. En cada polígono, el primer anillo es el borde y los demás son huecos. */
+export type Zona = { nombre: string | null; poligonos: Par[][][] };
+
+export function poligonosDe(g: Geometry | null): Par[][][] {
+  const anillos = (p: number[][][]) => p.map((a) => a.map(([lon, lat]): Par => [lat, lon]));
+  return g?.type === "Polygon" ? [anillos(g.coordinates)] : g?.type === "MultiPolygon" ? g.coordinates.map(anillos) : [];
+}
+export const enZona = ({ poligonos }: Zona, p: Par) => poligonos.some(([borde, ...huecos]) => puntoEnPoligono(p, borde) && !huecos.some((h) => puntoEnPoligono(p, h)));
+export const areaZona = ({ poligonos }: Zona) => poligonos.reduce((s, [borde, ...huecos]) => s + areaPoligonoM2(borde) - huecos.reduce((t, h) => t + areaPoligonoM2(h), 0), 0);
+export const perimetroZona = ({ poligonos }: Zona) => poligonos.reduce((s, [borde]) => s + borde.reduce((t, v, i) => t + distanciaM(v, borde[(i + 1) % borde.length]), 0), 0);
+
+export function circulo([lat, lon]: Par, radio: number): Par[] {
+  const k = Math.cos((lat * Math.PI) / 180);
+  return Array.from({ length: 72 }, (_, i) => {
+    const a = (i * Math.PI) / 36;
+    return [lat + (radio / METROS_GRADO) * Math.sin(a), lon + (radio / (METROS_GRADO * k)) * Math.cos(a)];
+  });
+}
+
 const METROS_GRADO = 111_320;
 const plano = ([lat, lon]: Par, lat0: number): Par => [lon * METROS_GRADO * Math.cos((lat0 * Math.PI) / 180), lat * METROS_GRADO];
 
@@ -96,17 +139,22 @@ const decimal = (n: number) => String(Math.round(n * 1e5) / 1e5).replace(".", ",
 
 export function csvVisor(puntos: PuntoVisor[], periodo: { desde: string; hasta: string }): string {
   const fields = ["red", "codigo", "nombre", "municipio", "latitud", "longitud", "indicador", "valor", "categoria", "ultimo_dato", "representa_el_periodo", "desde", "hasta"];
-  const data = puntos.map((p) => [REDES[p.red].nombre, seguro(p.codigo), seguro(p.nombre), p.municipio, decimal(p.lat), decimal(p.lon), INDICADOR[p.red], decimal(p.valor), p.categoria?.nombre ?? "", p.fecha, p.incompleto ? "NO" : "SI", periodo.desde, periodo.hasta]);
+  const data = puntos.map((p) => [REDES[p.red].nombre, seguro(p.codigo), seguro(p.nombre), p.municipio, decimal(p.lat), decimal(p.lon), p.indicador, decimal(p.valor), p.categoria?.nombre ?? "", p.fecha, p.incompleto ? "NO" : "SI", periodo.desde, periodo.hasta]);
   return "\uFEFF" + Papa.unparse({ fields, data }, { delimiter: ";" });
 }
 
-export function geoJsonVisor(puntos: PuntoVisor[], periodo: { desde: string; hasta: string }, zona: Par[] = []): string {
+export function geoJsonVisor(puntos: PuntoVisor[], periodo: { desde: string; hasta: string }, zona: Zona | null = null): string {
   const features: unknown[] = puntos.map((p) => ({
     type: "Feature",
     geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-    properties: { red: REDES[p.red].nombre, codigo: p.codigo, nombre: p.nombre, municipio: p.municipio, indicador: INDICADOR[p.red], valor: p.valor, categoria: p.categoria?.nombre ?? null, ultimo_dato: p.fecha, representa_el_periodo: !p.incompleto, ...periodo },
+    properties: { red: REDES[p.red].nombre, codigo: p.codigo, nombre: p.nombre, municipio: p.municipio, indicador: p.indicador, valor: p.valor, categoria: p.categoria?.nombre ?? null, ultimo_dato: p.fecha, representa_el_periodo: !p.incompleto, ...periodo },
   }));
-  if (zona.length >= 3) features.unshift({ type: "Feature", geometry: { type: "Polygon", coordinates: [[...zona, zona[0]].map(([lat, lon]) => [lon, lat])] }, properties: { tipo: "zona consultada" } });
+  if (zona)
+    features.unshift({
+      type: "Feature",
+      geometry: { type: "MultiPolygon", coordinates: zona.poligonos.map((p) => p.map((a) => [...a, a[0]].map(([lat, lon]) => [lon, lat]))) },
+      properties: { tipo: "zona consultada", nombre: zona.nombre },
+    });
   return JSON.stringify({ type: "FeatureCollection", features });
 }
 
@@ -117,8 +165,8 @@ const ANCHO = 720;
 const MARGEN = 14;
 
 /** Mapa del reporte en SVG: no depende de servicios externos y se imprime con nitidez. */
-export function svgMapa({ limites, tramos, puntos, zona = [] }: { limites: Limite[]; tramos: TramoRio[]; puntos: PuntoVisor[]; zona?: Par[] }): string {
-  const encuadre: Par[] = zona.length >= 3 ? [...zona, ...puntos.map((p): Par => [p.lat, p.lon])] : limites.length ? limites.flatMap((l) => l.anillos.flat()) : puntos.map((p): Par => [p.lat, p.lon]);
+export function svgMapa({ limites, tramos, puntos, zona = null }: { limites: Limite[]; tramos: TramoRio[]; puntos: PuntoVisor[]; zona?: Zona | null }): string {
+  const encuadre: Par[] = zona ? [...zona.poligonos.flatMap((p) => p[0]), ...puntos.map((p): Par => [p.lat, p.lon])] : limites.length ? limites.flatMap((l) => l.anillos.flat()) : puntos.map((p): Par => [p.lat, p.lon]);
   if (encuadre.length === 0) return "";
   const lats = encuadre.map((p) => p[0]);
   const lons = encuadre.map((p) => p[1]);
@@ -134,8 +182,8 @@ export function svgMapa({ limites, tramos, puntos, zona = [] }: { limites: Limit
   const orden: Red[] = ["RHC", "MDC", "AIRE"];
   const simbolo = (p: PuntoVisor) => {
     const [x, y] = xy([p.lat, p.lon]);
-    if (p.red === "RHC") return `<circle cx="${x}" cy="${y}" r="${(radioLluvia(p.valor, maximo) * 0.7).toFixed(1)}" fill="${COLOR_LLUVIA}" fill-opacity="${p.incompleto ? 0 : 0.35}" stroke="${COLOR_LLUVIA}"${p.incompleto ? ' stroke-dasharray="2 2"' : ""}/>`;
-    if (p.red === "MDC") return `<circle cx="${x}" cy="${y}" r="4" fill="${p.categoria!.fondo}" stroke="#292524" stroke-width=".8"/>`;
+    if (p.red === "RHC" && !p.categoria) return `<circle cx="${x}" cy="${y}" r="${(radioLluvia(p.valor, maximo) * 0.7).toFixed(1)}" fill="${COLOR_LLUVIA}" fill-opacity="${p.incompleto ? 0 : 0.35}" stroke="${COLOR_LLUVIA}"${p.incompleto ? ' stroke-dasharray="2 2"' : ""}/>`;
+    if (p.red !== "AIRE") return `<circle cx="${x}" cy="${y}" r="${p.red === "MDC" ? 4 : 6}" fill="${p.categoria!.fondo}" stroke="#292524" stroke-width=".8"/>`;
     return `<circle cx="${x}" cy="${y}" r="11" fill="${p.categoria!.fondo}" stroke="#292524"/><text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="${p.categoria!.texto}">${esc(p.texto)}</text>`;
   };
   return `<svg viewBox="0 0 ${ANCHO} ${alto}" role="img" aria-label="Mapa de los puntos del reporte" font-family="Segoe UI,Roboto,Arial,sans-serif"><clipPath id="marco"><rect width="${ANCHO}" height="${alto}"/></clipPath><rect width="${ANCHO}" height="${alto}" fill="#f7f8f6"/><g clip-path="url(#marco)">${limites
@@ -149,27 +197,25 @@ export function svgMapa({ limites, tramos, puntos, zona = [] }: { limites: Limit
     .join("")}${tramos
     .filter((t) => color.get(t.hasta))
     .map((t) => `<path d="${linea(t.trazo)}" fill="none" stroke="#44403c" stroke-width="4.6" stroke-linecap="round"/><path d="${linea(t.trazo)}" fill="none" stroke="${color.get(t.hasta)}" stroke-width="3.2" stroke-linecap="round"/>`)
-    .join("")}${zona.length >= 3 ? `<path d="${linea(zona, true)}" fill="#ff8623" fill-opacity=".1" stroke="#d9660b" stroke-width="1.6" stroke-dasharray="6 4"/>` : ""}${orden.flatMap((r) => puntos.filter((p) => p.red === r).map(simbolo)).join("")}</g><rect x=".5" y=".5" width="${ANCHO - 1}" height="${alto - 1}" fill="none" stroke="#c9cfc9"/></svg>`;
+    .join("")}${zona ? `<path d="${zona.poligonos.flatMap((p) => p.map((a) => linea(a, true))).join("")}" fill-rule="evenodd" fill="#ff8623" fill-opacity=".1" stroke="#d9660b" stroke-width="1.6" stroke-dasharray="6 4"/>` : ""}${orden.flatMap((r) => puntos.filter((p) => p.red === r).map(simbolo)).join("")}</g><rect x=".5" y=".5" width="${ANCHO - 1}" height="${alto - 1}" fill="none" stroke="#c9cfc9"/></svg>`;
 }
 
-export type DatosReporte = { titulo: string; periodo: string; filtros: [string, string][]; puntos: PuntoVisor[]; tramos: TramoRio[]; limites: Limite[]; zona?: Par[]; area?: string; perimetro?: string; generado: string };
+export type DatosReporte = { titulo: string; periodo: string; filtros: [string, string][]; puntos: PuntoVisor[]; tramos: TramoRio[]; limites: Limite[]; zona?: Zona | null; area?: string; perimetro?: string; generado: string };
 
 /** Reporte imprimible de lo que está en el mapa o de la zona dibujada. */
 export function htmlReporteVisor(d: DatosReporte): string {
   const redes = (Object.keys(REDES) as Red[]).filter((r) => d.puntos.some((p) => p.red === r));
   const muestra = (c: Categoria) => `<span class="cat" style="background:${c.fondo};color:${c.texto}">${esc(c.nombre)}</span>`;
   const seccion = (r: Red) => {
-    const ps = d.puntos.filter((p) => p.red === r).sort((a, b) => (r === "MDC" ? a.valor - b.valor : b.valor - a.valor));
-    const conteo = CATEGORIAS_VISOR[r]?.flatMap((c) => {
-      const n = ps.filter((p) => p.categoria?.nombre === c.nombre).length;
-      return n ? [`<li>${muestra(c)} ${n} de ${ps.length}</li>`] : [];
-    });
+    const ps = d.puntos.filter((p) => p.red === r);
+    const conteo = categoriasPresentes(ps).map(({ categoria, n }) => `<li>${muestra(categoria)} ${n} de ${ps.length}</li>`);
+    const indicador = ps[0].indicador;
     const columnas = ps[0].detalle.map(([k]) => k);
-    return `<section><h2>${esc(REDES[r].nombre)}: ${esc(INDICADOR[r])}</h2>${conteo ? `<ul class="conteo">${conteo.join("")}</ul>` : ""}<table><thead><tr><th>${r === "MDC" ? "Punto" : "Estación"}</th><th>Municipio</th><th class="n">${esc(INDICADOR[r])}</th>${r === "RHC" ? "" : "<th>Categoría</th>"}${columnas.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${ps
+    return `<section><h2>${esc(REDES[r].nombre)}: ${esc(indicador)}</h2>${conteo.length ? `<ul class="conteo">${conteo.join("")}</ul>` : ""}<table><thead><tr><th>${r === "MDC" ? "Punto" : "Estación"}</th><th>Municipio</th><th class="n">${esc(indicador)}</th>${ps[0].categoria ? "<th>Categoría</th>" : ""}${columnas.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${ps
       .map((p) => `<tr><td>${esc(p.red === "MDC" && !p.nombre.includes(p.codigo) ? `${p.codigo} ${p.nombre}` : p.nombre)}</td><td>${esc(p.municipio)}</td><td class="n"><b>${esc(p.texto)}</b></td>${p.categoria ? `<td>${muestra(p.categoria)}</td>` : ""}${columnas.map((c) => `<td>${esc(p.detalle.find(([k]) => k === c)?.[1] ?? "")}</td>`).join("")}</tr>`)
-      .join("")}</tbody></table>${ps.some((p) => p.incompleto) ? `<p class="nota">El círculo punteado indica una estación con dato en menos del 75 % de los días: su total no representa el periodo.</p>` : ""}</section>`;
+      .join("")}</tbody></table>${ps.some((p) => p.incompleto) ? `<p class="nota">El círculo punteado indica una estación con dato en menos del 75 % de los días: su cifra no representa el periodo.</p>` : ""}</section>`;
   };
-  const datos: [string, string][] = [["Periodo", d.periodo], ...d.filtros, ...(d.area ? [["Área de la zona", d.area] as [string, string]] : []), ...(d.perimetro ? [["Perímetro", d.perimetro] as [string, string]] : []), ["Puntos", redes.map((r) => `${REDES[r].nombre}: ${d.puntos.filter((p) => p.red === r).length}`).join(". ")], ["Generado", d.generado]];
+  const datos: [string, string][] = [["Periodo", d.periodo], ...d.filtros, ...(d.zona?.nombre ? [["Zona", d.zona.nombre] as [string, string]] : []), ...(d.area ? [["Área de la zona", d.area] as [string, string]] : []), ...(d.perimetro ? [["Perímetro", d.perimetro] as [string, string]] : []), ["Puntos", redes.map((r) => `${REDES[r].nombre}: ${d.puntos.filter((p) => p.red === r).length}`).join(". ")], ["Generado", d.generado]];
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(d.titulo)}</title><style>
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font:13px/1.45 "Segoe UI",Roboto,Arial,sans-serif;color:#1c1917;max-width:820px;margin:24px auto;padding:0 16px}
@@ -180,5 +226,5 @@ svg{display:block;width:auto;max-width:100%;height:auto;max-height:165mm;margin:
 table{border-collapse:collapse;width:100%;font-size:11.5px}th,td{border-bottom:1px solid #e7e5e4;padding:4px 7px;text-align:left;vertical-align:top}thead{display:table-header-group}th{color:#57534e;font-weight:600;border-bottom-color:#a8a29e}.n{text-align:right;white-space:nowrap}td:nth-last-child(-n+2){white-space:nowrap}tr{break-inside:avoid}
 .nota,footer{color:#78716c;font-size:11px}footer{margin-top:22px;border-top:1px solid #d6d3d1;padding-top:8px}
 button{padding:8px 16px;background:#038f67;color:#fff;border:0;border-radius:6px;font:inherit;cursor:pointer;margin-bottom:12px}@media print{button{display:none}body{margin:0;max-width:none;padding:0}}@page{size:letter;margin:12mm}
-</style></head><body><header><h1>${esc(d.titulo)}</h1><p>Red de monitoreo. Corporación Autónoma Regional para la Defensa de la Meseta de Bucaramanga, CDMB</p></header><button onclick="window.print()">Imprimir o guardar como PDF</button><dl>${datos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${svgMapa(d)}${redes.map(seccion).join("")}<footer>Fuentes: ${redes.map((r) => esc(REDES[r].fuente)).join("; ")}. Límites municipales: OpenStreetMap. Ríos: IDEAM. El color de cada tramo de río corresponde al ICA7 del punto de monitoreo donde termina el tramo.</footer></body></html>`;
+</style></head><body><header><h1>${esc(d.titulo)}</h1><p>Red de monitoreo. Corporación Autónoma Regional para la Defensa de la Meseta de Bucaramanga, CDMB</p></header><button onclick="window.print()">Imprimir o guardar como PDF</button><dl>${datos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${svgMapa(d)}${redes.map(seccion).join("")}<footer>Fuentes: ${redes.map((r) => esc(REDES[r].fuente)).join("; ")}. Límites municipales: OpenStreetMap. Ríos: IDEAM. El color de cada tramo de río corresponde al dato del punto de monitoreo donde termina el tramo.</footer></body></html>`;
 }

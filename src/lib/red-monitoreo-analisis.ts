@@ -168,7 +168,10 @@ export async function resumenGases(ids: string[], rango: Rango): Promise<Resumen
     GROUP BY 1, 2`;
 }
 
-export type PuntoAgua = { estacionId: string; valor: number; muestras: number; ultima: string };
+type Muestra = { fecha: string; valor: number };
+export type PuntoAgua = { estacionId: string; valor: number; muestras: number; ultima: string; valorUltimo: number; anterior: Muestra | null };
+/** Último mes con muestreo: mediana de todas sus muestras. */
+export type MesAgua = { anio: number; mes: number; valor: number; puntos: number };
 
 export async function tableroAgua(ids: string[], rango: Rango) {
   const muestras = await db.$queryRaw<DiaEstacion[]>`
@@ -179,11 +182,15 @@ export async function tableroAgua(ids: string[], rango: Rango) {
   const agrupar = (xs: DiaEstacion[]) => {
     const grupos = new Map<string, DiaEstacion[]>();
     for (const m of xs) grupos.set(m.estacionId, [...(grupos.get(m.estacionId) ?? []), m]);
-    return [...grupos].map(([estacionId, ms]): PuntoAgua => ({ estacionId, valor: mediana(ms.map((m) => m.valor)), muestras: ms.length, ultima: ms[ms.length - 1].fecha }));
+    return [...grupos].map(([estacionId, ms]): PuntoAgua => ({ estacionId, valor: mediana(ms.map((m) => m.valor)), muestras: ms.length, ultima: ms[ms.length - 1].fecha, valorUltimo: ms[ms.length - 1].valor, anterior: ms[ms.length - 2] ?? null }));
   };
   const anios = [...new Set(muestras.map((m) => m.fecha.slice(0, 4)))];
+  const mes = muestras.at(-1)?.fecha.slice(0, 7);
+  const delMes = muestras.filter((m) => m.fecha.slice(0, 7) === mes);
+  const ultimoMes: MesAgua | null = mes ? { anio: Number(mes.slice(0, 4)), mes: Number(mes.slice(5)) - 1, valor: mediana(delMes.map((m) => m.valor)), puntos: new Set(delMes.map((m) => m.estacionId)).size } : null;
   return {
     muestras: muestras.length,
+    ultimoMes,
     puntos: agrupar(muestras).sort((a, b) => a.valor - b.valor),
     anios: anios.map((anio) => ({ anio, cuentas: contarAgua(agrupar(muestras.filter((m) => m.fecha.startsWith(anio))).map((p) => p.valor)) })),
   };
