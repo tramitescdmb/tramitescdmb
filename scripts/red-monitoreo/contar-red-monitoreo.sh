@@ -6,6 +6,9 @@
 #
 # Salida: R|consulta|parámetro|registros|primera fecha|última fecha|fuera de rango|sin estación
 #         T|tabla|columna de fecha|registros con fecha|primera|última
+#
+# RED_EXPLORAR=1 hace otra revisión: qué siglas hay en Oracle, qué estaciones miden lluvia, temperatura y humedad, dónde están
+# los valores rechazados y qué otras tablas podrían tener datos de hidrometeorología. Cada línea lleva su título.
 
 set -eu
 
@@ -36,17 +39,8 @@ WHERE e.codigo_est(+) = d.$3 AND d.$5 IS NOT NULL AND d.$4 BETWEEN $DIA AND SYSD
 SQL
 }
 
-# La clave va por la entrada estándar (CONNECT), no en la línea de comandos: así no se ve con ps.
-{
-  echo 'whenever sqlerror exit failure'
-  printf 'connect %s/"%s"@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=%s)(PORT=%s))(CONNECT_DATA=(SID=%s)))\n' \
-    "$RED_ORACLE_USER" "$RED_ORACLE_PASSWORD" "${RED_ORACLE_HOST:-192.168.7.40}" "${RED_ORACLE_PORT:-1521}" "${RED_ORACLE_SID:-P}"
+conteos() {
   cat <<SQL
-whenever sqlerror continue
-set pagesize 0 linesize 1000 trimspool on trimout on feedback off heading off verify off echo off tab off define off
-set serveroutput on size 1000000
-alter session set nls_numeric_characters='.,';
-set transaction read only;
 SELECT 'R|cai_estaciones_v2|estaciones|'||COUNT(*)||'||||' FROM $ESQ.cai_estaciones_v2;
 SELECT 'R|mdc_puntos|estaciones|'||COUNT(*)||'||||' FROM $ESQ.mdc_puntos p, $ESQ.mdc_tipopunto t WHERE t.codigo_tip = p.codigo_tip AND p.codigo_tip IN ('CAL','ORD');
 SELECT 'R|rhc_estacion|estaciones|'||COUNT(*)||'||||' FROM $ESQ.rhc_estacion;
@@ -98,6 +92,53 @@ BEGIN
   END LOOP;
 END;
 /
-exit
 SQL
+}
+
+explorar() {
+  cat <<SQL
+SELECT 'SIGLA AIRE|'||sigla_sus||'|'||COUNT(*)||'|'||TO_CHAR(MIN(fecha_dep),'YYYY-MM-DD')||'|'||TO_CHAR(MAX(fecha_dep),'YYYY-MM-DD')
+FROM $ESQ.cai_depurar WHERE fecha_dep BETWEEN $DIA AND SYSDATE AND prom_dep > -900 AND porcentaje_dep > 0
+GROUP BY sigla_sus ORDER BY sigla_sus;
+SELECT 'SIGLA AGUA|'||r.sigla_sus||'|'||COUNT(*)||'|'||TO_CHAR(MIN(m.fechatoma_mue),'YYYY-MM-DD')||'|'||TO_CHAR(MAX(m.fechatoma_mue),'YYYY-MM-DD')
+FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
+WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD')
+AND r.valor_rem IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
+GROUP BY r.sigla_sus HAVING COUNT(*) >= 200 ORDER BY r.sigla_sus;
+SELECT 'CLIMA|'||d.codigo_est||'|'||e.nombre_est||'|'||e.tipo_est||'|'||d.sigla_sus||'|'||COUNT(*)||'|'||TO_CHAR(MIN(d.fecha_dep),'YYYY-MM-DD')||'|'||TO_CHAR(MAX(d.fecha_dep),'YYYY-MM-DD')||'|'||
+CASE WHEN d.sigla_sus = 'PRECIP' THEN 'fuera de rango: '||SUM(CASE WHEN d.prom_dep < 0 OR d.prom_dep * d.porcentaje_dep > 500 THEN 1 ELSE 0 END) END
+FROM $ESQ.cai_depurar d, $ESQ.cai_estaciones_v2 e
+WHERE e.codigo_est(+) = d.codigo_est AND d.sigla_sus IN ('TEMP','HUMR','PRECIP')
+AND d.fecha_dep BETWEEN $DIA AND SYSDATE AND d.prom_dep > -900 AND d.porcentaje_dep > 0
+GROUP BY d.codigo_est, e.nombre_est, e.tipo_est, d.sigla_sus ORDER BY d.codigo_est, d.sigla_sus;
+SELECT 'NIVEL SIN ESTACION|'||d.codigo_lim||'|'||COUNT(*)||'|'||TO_CHAR(MIN(d.fecha_lim),'YYYY-MM-DD')||'|'||TO_CHAR(MAX(d.fecha_lim),'YYYY-MM-DD')
+FROM $ESQ.rhc_limnimet d WHERE d.media_lim IS NOT NULL AND NOT EXISTS (SELECT 1 FROM $ESQ.rhc_estacion e WHERE e.codigo_est = d.codigo_lim)
+GROUP BY d.codigo_lim ORDER BY d.codigo_lim;
+SELECT 'AFOROS|'||TO_CHAR(fecha_afo,'YYYY')||'|'||COUNT(*)||'|estaciones: '||COUNT(DISTINCT codigo_afo)
+FROM $ESQ.rhc_aforo WHERE caudal_afo IS NOT NULL AND fecha_afo BETWEEN DATE '2008-01-01' AND SYSDATE
+GROUP BY TO_CHAR(fecha_afo,'YYYY') ORDER BY TO_CHAR(fecha_afo,'YYYY');
+SELECT 'OTRA TABLA|'||owner||'|'||table_name||'|'||num_rows||'|'||TO_CHAR(last_analyzed,'YYYY-MM-DD') FROM all_tables
+WHERE owner NOT IN ('SYS','SYSTEM','MDSYS','SYSMAN','XDB','ORDSYS','ORDDATA','WMSYS','CTXSYS','EXFSYS','OLAPSYS')
+AND SUBSTR(table_name,1,4) NOT IN ('CAI_','MDC_','RHC_')
+AND (table_name LIKE '%PLUV%' OR table_name LIKE '%PRECIP%' OR table_name LIKE '%LLUV%' OR table_name LIKE '%HIDRO%' OR table_name LIKE '%METEO%'
+OR table_name LIKE '%CLIMA%' OR table_name LIKE '%NIVEL%' OR table_name LIKE '%CAUDAL%' OR table_name LIKE '%LIMN%' OR table_name LIKE '%SENSOR%'
+OR table_name LIKE '%TELEM%' OR table_name LIKE '%ESTACION%' OR table_name LIKE '%RADAR%' OR table_name LIKE '%ALERTA%')
+ORDER BY owner, table_name;
+SQL
+}
+
+# La clave va por la entrada estándar (CONNECT), no en la línea de comandos: así no se ve con ps.
+{
+  echo 'whenever sqlerror exit failure'
+  printf 'connect %s/"%s"@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=%s)(PORT=%s))(CONNECT_DATA=(SID=%s)))\n' \
+    "$RED_ORACLE_USER" "$RED_ORACLE_PASSWORD" "${RED_ORACLE_HOST:-192.168.7.40}" "${RED_ORACLE_PORT:-1521}" "${RED_ORACLE_SID:-P}"
+  cat <<SQL
+whenever sqlerror continue
+set pagesize 0 linesize 1000 trimspool on trimout on feedback off heading off verify off echo off tab off define off
+set serveroutput on size 1000000
+alter session set nls_numeric_characters='.,';
+set transaction read only;
+SQL
+  if [ "${RED_EXPLORAR:-0}" = 1 ]; then explorar; else conteos; fi
+  echo exit
 } | "$SQLPLUS" -s -L /nolog
