@@ -9,7 +9,13 @@ import { accesosExpediente } from "@/lib/accesos-expediente";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { contarPendientesBuzonContratacion, contarRechazosPorAtender } from "@/lib/solicitudes-firma";
 import { contarInformesPorRadicarPropios } from "@/lib/contratacion-panel";
-import { obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas, puedeVerRegistroContratistas, puedeAdministrarContratacion, puedeAdministrarGecon, puedeAdministrarCatalogoContratacion, puedeCrearExpedienteContractual, puedeVerTableroContratos } from "@/lib/permisos";
+import { obtenerPermisosUsuario, tieneRolContratacion, veCuentasPorPagar, puedeAccederContratacion, puedeGestionarContratistas, puedeVerRegistroContratistas, puedeAdministrarContratacion, puedeAdministrarGecon, puedeAdministrarCatalogoContratacion, puedeCrearExpedienteContractual, puedeVerTableroContratos } from "@/lib/permisos";
+import { participaEnSolicitudes, puedeCrearSolicitudContrato } from "@/lib/gecon-solicitud";
+import { contarPendientesSolicitudes } from "@/lib/gecon-solicitudes";
+import { resumenPasosACargo, usuarioFlujo } from "@/lib/flujos";
+import { getCalendarioLaboral } from "@/lib/calendario-laboral";
+import { puedeVerSeguimientoCdCps, sinEnlaceSecopDe } from "@/lib/gecon-seguimiento";
+import { contarCuentasPorPagar } from "@/lib/gecon-tesoreria";
 
 export default async function ContratacionLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -17,10 +23,23 @@ export default async function ContratacionLayout({ children }: { children: React
   const permisos = await obtenerPermisosUsuario(session.userId);
   if (!puedeAccederContratacion(permisos)) redirect("/");
   const accesos = accesosExpediente(permisos, "GECON");
-  const [pendientesFirma, rechazosFirma, informesPorRadicar] = await Promise.all([
+  const prestacionServicios = participaEnSolicitudes(permisos);
+  const esTesoreria = tieneRolContratacion(permisos, "TESORERIA");
+  const [pendientesFirma, rechazosFirma, informesPorRadicar, solicitudesPendientes, pasosFlujo, sinEnlaceSecop, cuentasPorPagar] = await Promise.all([
     contarPendientesBuzonContratacion(session.userId),
     contarRechazosPorAtender(session.userId, false, "documentoContrato"),
     contarInformesPorRadicarPropios(permisos),
+    prestacionServicios ? contarPendientesSolicitudes(permisos).catch(() => 0) : 0,
+    // Paso 4: los pasos de flujo a su cargo suman en la insignia del Panel (roja si alguno está vencido).
+    Promise.all([usuarioFlujo(session.userId, permisos, "GECON"), getCalendarioLaboral()])
+      .then(([u, cal]) => resumenPasosACargo(u, "GECON", cal))
+      .catch(() => ({ total: 0, vencidos: 0 })),
+    // Contratos sin enlace con SECOP II que le tocan: también suman en la insignia del Panel, en rojo.
+    sinEnlaceSecopDe(permisos, session.userId)
+      .then((l) => l.length)
+      .catch(() => 0),
+    // Tesorería: las cuentas aprobadas por pagar suman en la insignia del Panel.
+    esTesoreria ? contarCuentasPorPagar(permisos).catch(() => 0) : 0,
   ]);
 
   return (
@@ -52,6 +71,10 @@ export default async function ContratacionLayout({ children }: { children: React
           pendientesFirma={pendientesFirma}
           rechazosFirma={rechazosFirma}
           informesPorRadicar={informesPorRadicar}
+          solicitudesPendientes={solicitudesPendientes}
+          pasosFlujo={pasosFlujo}
+          sinEnlaceSecop={sinEnlaceSecop}
+          cuentasPorPagar={cuentasPorPagar}
           permitido={{
             administrar: puedeGestionarContratistas(permisos),
             crearExpediente: puedeCrearExpedienteContractual(permisos),
@@ -61,6 +84,10 @@ export default async function ContratacionLayout({ children }: { children: React
             gestion: puedeAdministrarGecon(permisos),
             tableroContratos: puedeVerTableroContratos(permisos),
             administradorSistema: permisos.esAdmin,
+            prestacionServicios,
+            crearSolicitud: puedeCrearSolicitudContrato(permisos),
+            seguimientoCdCps: puedeVerSeguimientoCdCps(permisos),
+            cuentasPorPagar: veCuentasPorPagar(permisos),
           }}
         />
       </div>

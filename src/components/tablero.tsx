@@ -69,7 +69,9 @@ export function Indicador({
       <Icon className="h-6 w-6 flex-none opacity-80" aria-hidden />
     </>
   );
-  const clase = `flex min-h-[4.25rem] min-w-[9.5rem] items-start justify-between gap-3 rounded px-3 py-2.5 ${MOSAICOS[alerta ? "rojo" : tono]}`;
+  // «mosaico mosaico-<tono>»: el SGDEA los pinta a su manera (tarjeta clara con franja de color, globals.css).
+  const tonoFinal = alerta ? "rojo" : tono;
+  const clase = `mosaico mosaico-${tonoFinal} flex min-h-[4.25rem] min-w-[9.5rem] items-start justify-between gap-3 rounded px-3 py-2.5 ${MOSAICOS[tonoFinal]}`;
   return href ? (
     <Link href={href} title={titulo} className={`${clase} transition hover:brightness-95`}>
       {contenido}

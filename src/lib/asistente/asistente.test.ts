@@ -55,9 +55,34 @@ describe("responde en lenguaje natural", () => {
     ["dónde llegan las PQRSD", "pqrsd"],
     ["soy supervisor qué debo hacer", "gecon-supervisor"],
     ["cargar una prórroga", "gecon-modificaciones"],
+    ["dónde veo los contratos cerrados", "gecon-archivo"],
+    ["nueva solicitud de prestación de servicios", "gecon-prestacion-servicios"],
     ["quién hizo un cambio", "admin-auditoria"],
     ["la firma electrónica es válida legalmente", "firma-electronica-validez"],
     ["qué datos puedes buscar", "buscar-datos-asistente"],
+    ["cómo hago el informe del mes", "gecon-informe-mes"],
+    ["cómo cargo mi propuesta", "gecon-propuesta-oferente"],
+    ["en qué paso va cada contrato", "gecon-seguimiento-cdcps"],
+    ["qué cuentas debo pagar", "gecon-cuentas-por-pagar"],
+    ["cómo apruebo el pago del contratista", "gecon-aprobar-pago"],
+    ["cómo descargo todo el expediente en un solo PDF", "gecon-pdf-unico"],
+    ["evaluación del proveedor", "gecon-postcontractual-cdcps"],
+    ["cómo pido la cuenta de dominio del contratista", "gecon-cuenta-dominio"],
+    ["asignar el abogado de la propuesta", "gecon-verificar-propuesta"],
+    ["cómo pongo negrilla en el memorando", "memorando-editor-vista"],
+    ["no tengo permiso para enviar memorandos", "memorando-solo-borradores"],
+    ["dónde veo los trámites que están en estudio", "tramites-en-estudio"],
+    ["qué son las categorías de búsqueda", "nv-categorias-busqueda"],
+    ["cómo publico una noticia", "nv-noticias"],
+    ["qué documentos son obligatorios para radicar concesión de aguas", "concesion-aguas-pasos"],
+    ["documentos obligatorios ocupación de cauces", "ocupacion-cauces-pasos"],
+    ["no me deja radicar faltan documentos", "tramite-radicar"],
+    ["qué cargo necesito para avanzar", "tramite-requisitos-persona"],
+    ["pueden varias personas tener el mismo cargo", "tramite-cargos-varias-personas"],
+    ["el plazo de 10 días bloquea el paso", "tramite-plazos"],
+    ["no me deja completar el paso falta la visita", "tramite-falta-visita"],
+    ["cómo marco información adicional requerida", "tramite-estado-manual"],
+    ["cómo cierro el expediente", "tramite-finalizar"],
   ];
   // Cada pregunta se hace desde el módulo de la guía esperada (las generales, desde el inicio).
   it.each(casos)("«%s» → %s", (pregunta, esperada) => {
@@ -123,7 +148,8 @@ describe("solo el módulo donde está la persona", () => {
         const guias = r.tipo === "guia" ? [r.guia, ...r.relacionadas] : r.tipo === "aclarar" ? r.opciones : r.tipo === "sin-respuesta" ? r.opciones : [];
         for (const g of guias) expect(guiaEnAmbito(g, m), `${m}: «${q}» → ${g.id}`).toBe(true);
       }
-  });
+    // Recorre todas las guías en todos los módulos: tarda ~4 s en local y más de 5 s en CI.
+  }, 30_000);
 
   it("si la persona no tiene el módulo donde está, solo ayuda general", () => {
     const r = responder("como creo un contrato", { puede: (m) => m !== "GECON", tiene: todo, moduloActual: "GECON" });
@@ -176,6 +202,8 @@ describe("base de guías", () => {
     expect(moduloDeRuta("/contratacion/expedientes/1")).toBe("GECON");
     expect(moduloDeRuta("/expedientes")).toBe("TRAMITES");
     expect(moduloDeRuta("/tramites-ambientales")).toBe("TRAMITES");
+    expect(moduloDeRuta("/tramites-ambientales/en-estudio")).toBe("TRAMITES");
+    expect(moduloDeRuta("/negocios-verdes/admin/noticias")).toBe("NEGOCIOS_VERDES");
     expect(moduloDeRuta("/")).toBe("GENERAL");
   });
 });
@@ -192,5 +220,36 @@ describe("registro anónimo", () => {
   it("descarta entradas vacías o con módulo inventado", () => {
     expect(prepararEntrada({ pregunta: "  ", modulo: "X", motivo: "" }, ["GENERAL"])).toBeNull();
     expect(prepararEntrada({ pregunta: "hola mundo", modulo: "X", motivo: "" }, ["GENERAL"])!.modulo).toBe("GENERAL");
+  });
+});
+
+describe("archivo físico, correo y copias en el SGDEA", () => {
+  const casos: [string, string][] = [
+    ["en que caja esta el expediente", "archivo-fisico-donde-esta"],
+    ["como asigno un expediente a una caja", "archivo-fisico-ubicar"],
+    ["como registro un expediente que solo esta en papel", "archivo-fisico-abrir"],
+    ["ya digitalice el expediente como doy de baja la caja", "archivo-fisico-digitalizar"],
+    ["como creo un armario con estantes y cajas", "archivo-fisico-armar"],
+    ["imprimir el rotulo de la caja", "archivo-fisico-rotulo"],
+    ["como radico un correo electronico", "sgdea-captura-correo"],
+    ["como conecto un buzon de correo para radicar", "sgdea-buzon-correo"],
+    ["donde esta la matriz moreq", "sgdea-matriz-manual"],
+    ["donde veo las copias de seguridad", "sgdea-copias-indicadores"],
+    ["que es pdf/a", "sgdea-formatos-preservacion"],
+    ["donde veo las copias pdf/a", "sgdea-formatos-preservacion"],
+    ["que es oai-pmh", "sgdea-interoperabilidad"],
+    ["direccion del servicio cmis", "sgdea-interoperabilidad"],
+    ["como exporto un expediente completo", "sgdea-exportar-expediente"],
+    ["migrar un expediente a otro sistema", "sgdea-exportar-expediente"],
+    ["como conecto un escaner al sgdea", "sgdea-escaneres"],
+    ["un documento escaneado quedo sin asignar", "sgdea-escaneres"],
+    ["que es el ocr", "sgdea-reconocimiento-texto"],
+    ["como activo o desactivo el ocr", "sgdea-complementos"],
+    ["un documento en varias subseries sin duplicarlo", "sgdea-clasificacion-adicional"],
+    ["que es el tomo 2 de 3", "sgdea-tomos"],
+    ["cuanto espacio ocupa el sgdea", "sgdea-almacenamiento"],
+  ];
+  it.each(casos)("«%s» → %s", (pregunta, id) => {
+    expect(guiaDe(pregunta, todo, "SGDEA")).toBe(id);
   });
 });

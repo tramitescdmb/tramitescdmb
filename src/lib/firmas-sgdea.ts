@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import {
   puedeFirmar,
   puedeGestionarExpedienteDeDependencia,
@@ -35,6 +36,7 @@ export async function accesoDocumentoArchivo(permisos: PermisosUsuario, usuarioI
   };
 }
 
+/** Firmas, buzón y rechazos del SGDEA: sin memorandos (se atienden en su propio módulo). */
 export async function listarBuzonSgdea(usuarioId: string) {
   const [comunicaciones, archivos] = await Promise.all([
     listarBuzon(usuarioId, "comunicacion"),
@@ -49,7 +51,7 @@ export async function contarPendientesBuzonSgdea(usuarioId: string): Promise<Res
 
 function filtroAvisosSgdea(usuarioId: string, veTodos: boolean) {
   return {
-    OR: [{ comunicacionId: { not: null } }, { documentoArchivoId: { not: null } }],
+    OR: [{ comunicacion: SIN_MEMORANDOS }, { documentoArchivoId: { not: null } }],
     ...(veTodos ? {} : { subidoPorId: usuarioId }),
   };
 }
@@ -86,11 +88,11 @@ export async function listarHistorialRechazosSgdea(usuarioId: string, veTodos: b
     where: {
       estado: "RECHAZADA",
       OR: veTodos
-        ? [{ comunicacionId: { not: null } }, { documentoArchivoId: { not: null } }]
+        ? [{ comunicacion: SIN_MEMORANDOS }, { documentoArchivoId: { not: null } }]
         : [
-            { usuarioAsignadoId: usuarioId, OR: [{ comunicacionId: { not: null } }, { documentoArchivoId: { not: null } }] },
-            { asignadoPorId: usuarioId, OR: [{ comunicacionId: { not: null } }, { documentoArchivoId: { not: null } }] },
-            { comunicacion: { radicadoPorId: usuarioId } },
+            { usuarioAsignadoId: usuarioId, OR: [{ comunicacion: SIN_MEMORANDOS }, { documentoArchivoId: { not: null } }] },
+            { asignadoPorId: usuarioId, OR: [{ comunicacion: SIN_MEMORANDOS }, { documentoArchivoId: { not: null } }] },
+            { comunicacion: { ...SIN_MEMORANDOS, radicadoPorId: usuarioId } },
             { documentoArchivo: { subidoPorId: usuarioId } },
           ],
     },
@@ -121,7 +123,7 @@ export async function listarHistorialRechazosSgdea(usuarioId: string, veTodos: b
 
 export async function listarMisFirmasSgdea(usuarioId: string) {
   return db.firma.findMany({
-    where: { usuarioId, OR: [{ comunicacionId: { not: null } }, { documentoArchivoId: { not: null } }] },
+    where: { usuarioId, OR: [{ comunicacion: SIN_MEMORANDOS }, { documentoArchivoId: { not: null } }] },
     orderBy: { fechaHora: "desc" },
     take: 200,
     select: {

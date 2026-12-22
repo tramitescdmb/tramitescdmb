@@ -1,6 +1,6 @@
 "use client";
 
-import { Inbox, FileEdit, FilePen } from "lucide-react";
+import { Inbox, FileEdit, FilePen, Archive } from "lucide-react";
 import { BarraModulo, type GrupoMenu } from "@/components/BarraModulo";
 
 export type ConteoMemorandos = { porFirmar: number; porResponder: number; vencidos: number; sinLeer: number };
@@ -26,10 +26,12 @@ export function MemorandosTabs({ conteo, puedeEnviar, borradores }: { conteo: Co
         }
       : { valor: conteo.sinLeer, alerta: false, titulo: `${conteo.sinLeer} memorando(s) sin leer` };
   const grupos: GrupoMenu[] = [
-    { label: "Bandeja", icon: Inbox, href: "/memorandos", insignia, coincide: /^\/memorandos(\/(?!nuevo|borradores)[^/]+)?$/ },
+    { label: "Bandeja", icon: Inbox, href: "/memorandos", insignia, coincide: /^\/memorandos(\/(?!nuevo|borradores|expedientes)[^/]+)?$/ },
     // Quien no firma memorandos proyecta un borrador que revisa y firma quien está autorizado en su oficina.
     { label: puedeEnviar ? "Nuevo memorando" : "Nuevo borrador", icon: FileEdit, href: "/memorandos/nuevo", coincide: /^\/memorandos\/nuevo/ },
     { label: "Borradores", icon: FilePen, href: "/memorandos/borradores", insignia: insigniaBorradores, coincide: /^\/memorandos\/borradores/ },
+    // Archivo propio del módulo: los memorandos no se archivan en el SGDEA.
+    { label: "Expedientes", icon: Archive, href: "/memorandos/expedientes", coincide: /^\/memorandos\/expedientes/ },
   ];
   return <BarraModulo grupos={grupos} ariaLabel="Secciones de memorandos" />;
 }

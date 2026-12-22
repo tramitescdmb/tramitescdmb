@@ -26,6 +26,8 @@ import {
   type ValorCampo,
   type ValorChequeo,
   type ValorCoordenadas,
+  SISTEMA_COORDENADAS,
+  leyendaCoordenadasTabla,
 } from "@/lib/formato-visita";
 import { desdeLatLon, planasOrigenBogota } from "@/lib/coordenadas";
 import { MapaEstatico } from "@/components/formatos/MapaEstatico";
@@ -424,17 +426,23 @@ function CampoCoordenadas({
           </p>
         )}
         {listo && nacional && bogota && (
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 text-[11px] text-stone-600 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 text-[11px] text-stone-600 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <dt className="text-stone-400">Geográficas</dt>
+              <dt className="font-medium text-stone-500">{SISTEMA_COORDENADAS}</dt>
+              <dd className="font-medium text-stone-800">
+                N {formatearNumero(nacional.planaY, 0)} · E {formatearNumero(nacional.planaX, 0)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-stone-400">Geográficas (grados, minutos, segundos)</dt>
               <dd>
                 {aDms(v.lat!, true)} · {aDms(v.lon!, false)}
               </dd>
             </div>
             <div>
-              <dt className="text-stone-400">Planas origen nacional</dt>
+              <dt className="text-stone-400">Geográficas (grados decimales)</dt>
               <dd>
-                N {formatearNumero(nacional.planaY, 0)} · E {formatearNumero(nacional.planaX, 0)}
+                {v.lat!.toFixed(6)}, {v.lon!.toFixed(6)}
               </dd>
             </div>
             <div>
@@ -443,7 +451,7 @@ function CampoCoordenadas({
                 N {formatearNumero(bogota.norte, 0)} · E {formatearNumero(bogota.este, 0)}
               </dd>
             </div>
-            {v.precisionM != null && <p className="text-stone-400 sm:col-span-3">Precisión del GPS ±{Math.round(v.precisionM)} m</p>}
+            {v.precisionM != null && <p className="text-stone-400 sm:col-span-2 lg:col-span-4">Precisión del GPS ±{Math.round(v.precisionM)} m</p>}
           </dl>
         )}
         {listo && <MapaEstatico lat={v.lat!} lon={v.lon!} className="max-w-md" />}
@@ -485,6 +493,7 @@ function CampoTabla({
   return (
     <div>
       <Etiqueta campo={campo} falta={falta} />
+      {leyendaCoordenadasTabla(cols) && <p className="-mt-0.5 mb-1 text-[11px] font-medium text-stone-500">{leyendaCoordenadasTabla(cols)}</p>}
       <div className={`overflow-x-auto rounded-md border border-stone-200${falta ? " border-red-300" : ""}`}>
         <table className="w-full border-collapse text-xs">
           <thead>

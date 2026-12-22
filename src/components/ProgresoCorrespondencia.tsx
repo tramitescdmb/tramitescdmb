@@ -14,10 +14,12 @@ const PASO_POR_ESTADO: Record<string, number> = {
   INFORMACION_ADICIONAL_REQUERIDA: 3,
   RESPONDIDA: 4,
   ARCHIVADA: 4,
+  TRASLADADA_TRAMITE: 4,
 };
 
 const EXPLICACION_POR_ESTADO: Record<string, string> = {
   INFORMACION_ADICIONAL_REQUERIDA: "En pausa hasta recibir la información solicitada.",
+  TRASLADADA_TRAMITE: "Se gestiona como trámite ambiental: los términos de correspondencia ya no corren.",
 };
 
 const ETIQUETA_TERMINADO: Record<string, string> = {

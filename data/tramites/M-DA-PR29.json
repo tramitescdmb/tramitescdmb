@@ -69,7 +69,7 @@
       "pasos": [
         {
           "numero": 1,
-          "titulo": "RADICAR SOLICITUD Y REGISTRAR EN EL SIC Y SINCA",
+          "titulo": "RADICAR SOLICITUD Y REGISTRAR EN EL SIC",
           "descripcion": "El Usuario presenta en la ventanilla de trámites la solicitud acompañada de la documentación para su respectiva verificación con base en la lista de chequeo correspondiente (Formato Control de Procesos, código E-GE-FO02); una vez cumpla con la lista de chequeo se procede a radicar en la ventanilla de Correspondencia la solicitud de aprobación de la creación del Departamento de Gestión Ambiental. El Servidor responsable de Correspondencia registra la solicitud en la Aplicación de Correspondencia del Sistema de Información Corporativo – SIC, y el servidor responsable de la ventanilla de trámites ambientales le asigna un número de solicitud en el SINCA. Los anexos a verificar son: 1. Formato de Inscripción del DGA; 2. Acta de Constitución del Departamento de Gestión Ambiental firmada por el representante legal de la empresa; 3. Organigrama de la empresa y del DGA; 4. Miembros del DGA identificando el cargo dentro de la empresa y dentro del DGA; 5. Funciones y responsabilidades del DGA; 6. Cronograma de actividades; 7. Plan de acción ambiental; 8. RUT.",
           "responsables": [
             "Servidor responsable de Ventanilla trámites ambientales",
@@ -95,7 +95,6 @@
             "Servidor responsable del área de Evaluación y Control Ambiental"
           ],
           "documentos": [
-            "SINCA (No. expediente)",
             "Lista de Chequeo (E-GE-FO02)"
           ],
           "tiempo": "Uno (1) día",
@@ -127,8 +126,7 @@
             "Servidor encargado de realizar la Evaluación y Control Ambiental"
           ],
           "documentos": [
-            "Oficio para el Usuario",
-            "SINCA"
+            "Oficio para el Usuario"
           ],
           "tiempo": "uno (1) día",
           "tiempoDias": 1,
@@ -137,21 +135,6 @@
         },
         {
           "numero": 5,
-          "titulo": "CAMBIO DE ESTADO EN EL SINCA",
-          "descripcion": "El servidor encargado de la evaluación informa al servidor responsable del área de evaluación que la solicitud se encuentra lista para cambio de estado. El servidor responsable del área debe realizar el cambio de estado de la solicitud en el SINCA.",
-          "responsables": [
-            "Servidor responsable del área de Evaluación y Control Ambiental"
-          ],
-          "documentos": [
-            "SINCA"
-          ],
-          "tiempo": "uno (1) día",
-          "tiempoDias": 1,
-          "esDecision": false,
-          "opciones": null
-        },
-        {
-          "numero": 6,
           "titulo": "REVISAR Y FIRMAR OFICIO",
           "descripcion": "El Servidor responsable del área de Evaluación da el visto bueno al oficio y lo envía al Subdirector de Evaluación y Control Ambiental para su firma. La Secretaria de la Subdirección envía el oficio a la Oficina de Correspondencia para su entrega al interesado.",
           "responsables": [
@@ -168,7 +151,7 @@
           "opciones": null
         },
         {
-          "numero": 7,
+          "numero": 6,
           "titulo": "CREAR EXPEDIENTE FÍSICO",
           "descripcion": "Se envía toda la documentación generada durante el trámite a archivo temporal de la subdirección para crear su respectivo expediente físico.",
           "responsables": [

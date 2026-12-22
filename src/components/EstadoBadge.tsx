@@ -42,6 +42,7 @@ const ANILLO_COMUNICACION: Record<string, string> = {
   RESPONDIDA: "border-emerald-500",
   ARCHIVADA: "border-stone-400",
   ANULADA: "border-red-500",
+  TRASLADADA_TRAMITE: "border-cdmb-600",
 };
 
 export function EstadoComunicacionBadge({ estado, etiqueta }: { estado: string; etiqueta: string }) {

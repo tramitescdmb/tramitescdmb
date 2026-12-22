@@ -42,3 +42,28 @@ describe("fechaDeRespuestaVital", () => {
     expect(fechaDeRespuestaVital({ otro: "x" })).toBeNull();
   });
 });
+
+import { fechaEfectivaVital, compararFechaEfectivaDesc } from "@/lib/vital-fecha";
+describe("fechaEfectivaVital", () => {
+  const ingreso = new Date("2026-11-30T15:00:00Z");
+  it("usa la de radicación cuando VITAL la entrega", () => {
+    const r = fechaEfectivaVital({ fechaRadicacion: new Date("2026-11-17T00:00:00Z"), createdAt: ingreso });
+    expect(r.deIngreso).toBe(false);
+    expect(r.fecha.toISOString()).toBe("2026-11-17T00:00:00.000Z");
+  });
+  it("sin radicación usa la de ingreso al SIC, marcada", () => {
+    const r = fechaEfectivaVital({ fechaRadicacion: null, createdAt: ingreso });
+    expect(r.deIngreso).toBe(true);
+    expect(r.fecha).toBe(ingreso);
+  });
+  it("ordena las sin radicación por su ingreso, entre las demás (no al final)", () => {
+    const sync = new Date("2026-12-01T00:00:00Z");
+    const filas = [
+      { id: "vieja", fechaRadicacion: new Date("2026-10-01T00:00:00Z"), createdAt: new Date("2026-10-02T00:00:00Z"), ultimaSincronizacion: sync },
+      { id: "nueva-sin-fecha", fechaRadicacion: null, createdAt: ingreso, ultimaSincronizacion: sync },
+      { id: "media", fechaRadicacion: new Date("2026-11-20T00:00:00Z"), createdAt: new Date("2026-11-21T00:00:00Z"), ultimaSincronizacion: sync },
+      { id: "antigua-sin-fecha", fechaRadicacion: null, createdAt: new Date("2026-09-01T00:00:00Z"), ultimaSincronizacion: sync },
+    ];
+    expect(filas.sort(compararFechaEfectivaDesc).map((f) => f.id)).toEqual(["nueva-sin-fecha", "media", "vieja", "antigua-sin-fecha"]);
+  });
+});

@@ -1,0 +1,13 @@
+# Respaldo diario de la plataforma en la propia VM (ver docs/RESPALDOS.md).
+# Instalar en /etc/systemd/system/ junto con tramites-respaldo-diario.timer.
+[Unit]
+Description=Respaldo diario de la plataforma
+After=postgresql.service network-online.target
+OnFailure=tramites-falla@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tramites/bin/respaldo-diario.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=4h

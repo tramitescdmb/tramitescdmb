@@ -11,7 +11,6 @@ const SELECT_PERSONA = {
   denominacionEncargo: true,
   sexo: true,
   rolesContratacion: true,
-  contratista: { select: { id: true } },
 } as const;
 
 export async function equipoDeVisita(visitaId: string, profesionalId: string) {
@@ -19,7 +18,7 @@ export async function equipoDeVisita(visitaId: string, profesionalId: string) {
   const lista = participantesEfectivos(guardados, profesionalId);
   const personas = await db.usuario.findMany({ where: { id: { in: lista.map((p) => p.usuarioId) } }, select: SELECT_PERSONA });
   const porId = new Map(personas.map((p) => [p.id, p]));
-  const contratistas = new Set(personas.filter((p) => p.contratista || esContratista(p)).map((p) => p.id));
+  const contratistas = new Set(personas.filter((p) => esContratista(p)).map((p) => p.id));
   return { lista, porId, contratistas };
 }
 

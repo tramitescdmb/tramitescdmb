@@ -55,10 +55,21 @@ describe("datos guardados", () => {
     });
     expect(d?.numero).toBe("ADEI – 054 /2026");
     expect(d?.ciudad).toBe("Bucaramanga");
-    expect(d?.proyecto).toBeNull();
+    expect(d?.proyectos).toEqual([]);
+    expect(d?.revisores).toEqual([]);
     expect(leerDatosMemorando(null)).toBeNull();
     expect(leerDatosMemorando({ numero: "x" })).toBeNull();
     expect(d?.masivo).toBeNull();
+  });
+
+  it("lee varios proyectó / revisó y también el formato viejo de una sola persona", () => {
+    const base = { numero: "ADEI – 1 /2026", para: { nombre: "A", cargo: "B" }, de: { nombre: "C", cargo: "D" } };
+    const viejo = leerDatosMemorando({ ...base, proyecto: { nombre: "P", cargo: "x" }, reviso: { nombre: "R", cargo: "y" } });
+    expect(viejo?.proyectos).toEqual([{ nombre: "P", cargo: "x" }]);
+    expect(viejo?.revisores).toEqual([{ nombre: "R", cargo: "y" }]);
+    const nuevo = leerDatosMemorando({ ...base, proyectos: [{ id: "u1", nombre: "P1", cargo: "x" }, { id: "u2", nombre: "P2", cargo: "x" }, { nombre: "" }], revisores: [] });
+    expect(nuevo?.proyectos).toEqual([{ id: "u1", nombre: "P1", cargo: "x" }, { id: "u2", nombre: "P2", cargo: "x" }]);
+    expect(nuevo?.revisores).toEqual([]);
   });
 
   it("lee el grupo de un envío masivo y descarta grupos desconocidos", () => {

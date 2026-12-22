@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { anioColombia } from "@/lib/fecha";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { contarDestinatariosMasivos, contextoMemorandos, idsConPermisoMemorandos, memorandoPendienteDe, PERMISO_RECIBIR_MEMORANDOS, puedeRecibirMemorando, tieneCargoDeMemorandos, TEXTO_QUIEN_ENVIA } from "@/lib/memorandos";
-import { oficinaDeUsuario, selectOficina, whereUsuariosConOficina } from "@/lib/contrato-vigente";
+import { oficinaFicha, SELECT_FICHA_MEMORANDOS, WHERE_CON_OFICINA_FICHA } from "@/lib/memorandos-oficina";
 import { CIUDAD_MEMORANDO, fechaLargaMemorando } from "@/lib/memorandos-formato";
 import { MemorandoForm, type BorradorEnFormulario, type ModoMemorando, type PersonaOpcion, type RespuestaA } from "@/components/memorandos/MemorandoForm";
 import { firmantesParaBorrador, leerDatosBorrador, oficinaParaBorradores, type FirmanteBorrador, puedeRevisarBorrador, TEXTO_SIN_OFICINA_BORRADOR } from "@/lib/memorandos-borradores";
@@ -80,9 +80,9 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
     listarSeriesVigentes(),
     listarPlantillas("INTERNA"),
     db.usuario.findMany({
-      where: { AND: [{ activo: true }, whereUsuariosConOficina()] },
+      where: { AND: [{ activo: true }, WHERE_CON_OFICINA_FICHA] },
       select: {
-        ...selectOficina(),
+        ...SELECT_FICHA_MEMORANDOS,
         id: true,
         nombre: true,
         denominacionComplemento: true,
@@ -95,9 +95,9 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
     modo === "borrador" ? Promise.resolve(undefined) : contarDestinatariosMasivos(session.userId),
     idsConPermisoMemorandos(PERMISO_RECIBIR_MEMORANDOS),
   ]);
-  // Oficina de cada persona: la de su ficha si es de planta; la de su contrato vigente en GECON si es contratista.
+  // Oficina de cada persona: la de su ficha (Memorandos no consulta GECON).
   const personas: PersonaOpcion[] = usuarios.map((u) => {
-    const oficina = oficinaDeUsuario(u);
+    const oficina = oficinaFicha(u);
     return {
       id: u.id,
       nombre: u.nombre,
@@ -108,12 +108,13 @@ export default async function NuevoMemorandoPage({ searchParams }: { searchParam
     };
   });
   let yo = personas.find((p) => p.id === session.userId);
-  if (!yo && ctx.origenLibre) {
+  // Quien proyecta un borrador y no salió en la lista de personas (p. ej. una cuenta recién creada) también puede escribirlo.
+  if (!yo && (ctx.origenLibre || modo === "borrador")) {
     const u = await db.usuario.findUnique({
       where: { id: session.userId },
       select: { nombre: true, denominacionEmpleo: true, denominacionComplemento: true, denominacionEncargo: true, sexo: true, rolesContratacion: true },
     });
-    if (u) yo = { id: session.userId, nombre: u.nombre, cargo: cargoDelFirmante(u, "SGDEA"), dependenciaId: null, dirige: false, recibe: false };
+    if (u) yo = { id: session.userId, nombre: u.nombre, cargo: cargoDelFirmante(u, "SGDEA"), dependenciaId: modo === "borrador" ? oficinaBorrador : null, dirige: false, recibe: false };
   }
   const origen = oficinaBorrador
     ? dependencias.find((d) => d.id === oficinaBorrador)

@@ -7,7 +7,6 @@ import { VistaPreviaDocumento } from "@/components/VistaPreviaDocumento";
 import { ETIQUETA_NIVEL_ACCESO, CLASE_NIVEL_ACCESO } from "@/lib/nivel-acceso";
 import { ETIQUETA_ORIGEN_EXPEDIENTE, CLASE_ORIGEN_EXPEDIENTE, mensajeSoloEnModulo, enlaceOrigen } from "@/lib/archivo-central";
 import { ETIQUETA_ACCION_BITACORA } from "@/lib/correspondencia-bitacora";
-import { ETAPAS_ORDEN, ETIQUETA_ETAPA } from "@/lib/contratacion-etiquetas";
 import { formatearFechaHora } from "@/lib/fecha";
 
 export type FichaExpedienteModulo = {
@@ -101,30 +100,6 @@ export async function listarDocumentosDeModulo(
           documentos: docs,
         };
       });
-  }
-
-  if (origen === "GECON") {
-    const documentos = await db.documentoContrato.findMany({
-      where: { expedienteId: origenId },
-      orderBy: { createdAt: "asc" },
-      select: { ...seleccion, etapa: true },
-    });
-    return ETAPAS_ORDEN.map((etapa) => ({
-      clave: etapa,
-      titulo: ETIQUETA_ETAPA[etapa],
-      documentos: documentos
-        .filter((d) => d.etapa === etapa)
-        .map((d) => ({
-          id: d.id,
-          nombre: d.nombre,
-          mimeType: d.mimeType,
-          createdAt: d.createdAt,
-          hashSha256: d.hashSha256,
-          subidoPor: d.subidoPor.nombre,
-          firmado: d.firmas.length > 0,
-          url: urlDocumento(`/api/contratacion-documentos/${d.id}`, d),
-        })),
-    })).filter((g) => g.documentos.length > 0);
   }
 
   return [];

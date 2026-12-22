@@ -1,21 +1,20 @@
 import { db } from "@/lib/db";
 import {
-  puedeAccederContratacion,
   puedeAccederCorrespondencia,
   puedeAccederSolicitantes,
   puedeAccederTramite,
   type PermisosUsuario,
 } from "@/lib/permisos";
 import { construirWhereExpedientes } from "@/lib/expedientes";
-import { construirWhereExpedienteContractual } from "@/lib/contratacion";
-import { construirWhereCorrespondencia } from "@/lib/correspondencia-data";
+import { acotarSiHayPocas, construirWhereCorrespondenciaRapido, ESTADO_TODAS } from "@/lib/correspondencia-data";
 import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
 import { todosLosSuitNumeros } from "@/lib/tramite-categoria";
-import { filtroContratistasVisibles, puedeAccederSeccion, puedeConsultarVital } from "@/lib/permisos";
+import { puedeAccederSeccion, puedeConsultarVital } from "@/lib/permisos";
 import { contextoMemorandos, numerosDeMemorandos, whereVerMemorando } from "@/lib/memorandos";
 import { construirWhereHistorico } from "@/lib/sinca-data";
 import { sincaConfigurado } from "@/lib/sinca";
 import { construirWhereVital } from "@/lib/vital-data";
+import { construirWhereExpedienteDocumentalRapido } from "@/lib/expedientes-documentales";
 
 /** Minúsculas y sin tildes: «arbol» encuentra «Árboles». */
 const normalizar = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -37,18 +36,6 @@ function variantes(q: string): string[] {
 const CAMPOS_SIN_TILDES = {
   Solicitante: { desde: `"Solicitante" t`, clave: `t."id"`, campos: [`t."identificacion"`, `t."nombres"`, `t."apellidos"`, `t."razonSocial"`] },
   Expediente: { desde: `"Expediente" t`, clave: `t."id"`, campos: [`t."solicitanteNombre"`, `t."solicitanteIdentificacion"`] },
-  // El contratista también se encuentra por la cédula de su usuario y por su representante legal.
-  Contratista: {
-    desde: `"Contratista" t LEFT JOIN "Usuario" u ON u."id" = t."usuarioId" LEFT JOIN "RepresentanteLegal" r ON r."contratistaId" = t."id"`,
-    clave: `t."id"`,
-    campos: [`t."nombreORazonSocial"`, `t."nombres"`, `t."apellidos"`, `t."identificacion"`, `u."cedulaONit"`, `u."nombre"`, `r."identificacion"`, `r."nombres"`, `r."apellidos"`],
-  },
-  // Contratos por el documento del supervisor o del proveedor que trae SECOP (contratos aún sin contratista vinculado).
-  ExpedienteContractual: {
-    desde: `"ExpedienteContractual" t LEFT JOIN "SecopContratoEspejo" s ON s."expedienteId" = t."id"`,
-    clave: `t."id"`,
-    campos: [`t."supervisorSecopDocumento"`, `t."supervisorSecopNombre"`, `s."datos"::text`],
-  },
   SolicitudVital: { desde: `"SolicitudVital" t`, clave: `t."id"`, campos: [`t."solicitanteNombre"`, `t."solicitanteIdentificacion"`] },
   SincaResolucion: {
     desde: `"SincaResolucion" t`,
@@ -61,15 +48,18 @@ const CAMPOS_SIN_TILDES = {
  * Claves de los registros cuyo texto contiene todas las palabras buscadas sin importar tildes,
  * mayúsculas, puntos ni guiones: «maria gomez» encuentra «María Gómez Rueda» y «1098765432» encuentra
  * «1.098.765.432». Solo amplía la búsqueda: los permisos se siguen aplicando con el filtro de cada módulo.
+ * Cada módulo pasa sus propias tablas (GECON usa las suyas en src/lib/contratacion-busqueda.ts).
  */
-async function clavesSinTildes(tabla: keyof typeof CAMPOS_SIN_TILDES, q: string): Promise<(string | number)[]> {
+export async function clavesPorTextoSinTildes(
+  { desde, clave, campos }: { readonly desde: string; readonly clave: string; readonly campos: readonly string[] },
+  q: string
+): Promise<(string | number)[]> {
   const palabras = normalizar(q)
     .split(/\s+/)
     .map((p) => p.replace(/[%_\\.\-]/g, ""))
     .filter((p) => p.length >= 2)
     .slice(0, 6);
   if (palabras.length === 0) return [];
-  const { desde, clave, campos } = CAMPOS_SIN_TILDES[tabla];
   // translate quita los puntos y guiones (no tienen reemplazo en la segunda lista).
   const texto = `translate(lower(concat_ws(' ', ${campos.join(", ")})), 'áéíóúüñàèìòù.-', 'aeiouunaeiou')`;
   const condiciones = palabras.map((_, i) => `${texto} LIKE $${i + 1}`).join(" AND ");
@@ -80,10 +70,14 @@ async function clavesSinTildes(tabla: keyof typeof CAMPOS_SIN_TILDES, q: string)
   return filas.map((f) => f.k);
 }
 
+function clavesSinTildes(tabla: keyof typeof CAMPOS_SIN_TILDES, q: string): Promise<(string | number)[]> {
+  return clavesPorTextoSinTildes(CAMPOS_SIN_TILDES[tabla], q);
+}
+
 export type ResultadoBusqueda = { href: string; titulo: string; detalle?: string };
 export type GrupoBusqueda = { modulo: string; titulo: string; verTodos: string; resultados: ResultadoBusqueda[] };
 
-const POR_GRUPO = 5;
+export const POR_GRUPO = 5;
 
 /**
  * soloModulos: limita la búsqueda a esos grupos (el asistente de ayuda busca solo en el módulo donde
@@ -194,81 +188,46 @@ export async function buscarGlobal(
     );
   }
 
-  if (quiere("GECON") && puedeAccederContratacion(permisos)) {
-    tareas.push(
-      // Además de número, objeto y nombre: por la cédula o el nombre (sin tildes ni puntos) del
-      // contratista, de su representante legal, del supervisor o del proveedor que trae SECOP.
-      Promise.all([clavesSinTildes("Contratista", q), clavesSinTildes("ExpedienteContractual", q)]).then(([ids, idsContrato]) => db.expedienteContractual
-        .findMany({
-          where: {
-            OR: [
-              construirWhereExpedienteContractual({ q }, permisos),
-              ...(ids.length || idsContrato.length
-                ? [
-                    {
-                      AND: [
-                        construirWhereExpedienteContractual({}, permisos),
-                        { OR: [{ contratistaId: { in: ids as string[] } }, { id: { in: idsContrato as string[] } }] },
-                      ],
-                    },
-                  ]
-                : []),
-            ],
-          },
-          orderBy: { createdAt: "desc" },
-          take: POR_GRUPO,
-          select: { id: true, numero: true, numeroContrato: true, objeto: true, contratista: { select: { nombreORazonSocial: true } } },
-        }))
-        .then((filas) => ({
-          modulo: "GECON",
-          titulo: "Contratos (GECON)",
-          verTodos: `/contratacion/expedientes?q=${qs}`,
-          resultados: filas.map((c) => ({
-            href: `/contratacion/expedientes/${c.id}`,
-            titulo: c.numeroContrato ? `${c.numero} · Contrato ${c.numeroContrato}` : c.numero,
-            detalle: [c.contratista?.nombreORazonSocial, c.objeto].filter(Boolean).join(" · "),
-          })),
-        }))
-    );
-  }
-
-  if (quiere("CONTRATISTAS") && puedeAccederContratacion(permisos)) {
-    // Contratistas que la persona puede consultar (todos para quien los gestiona; si no, los de sus expedientes).
-    tareas.push(
-      clavesSinTildes("Contratista", q).then((ids) =>
-        ids.length === 0
-          ? null
-          : db.contratista
-              .findMany({
-                where: { AND: [filtroContratistasVisibles(permisos), { id: { in: ids as string[] } }] },
-                orderBy: { nombreORazonSocial: "asc" },
-                take: POR_GRUPO,
-                select: { id: true, nombreORazonSocial: true, identificacion: true },
-              })
-              .then((filas) => ({
-                modulo: "CONTRATISTAS",
-                titulo: "Contratistas",
-                verTodos: `/contratacion/contratistas?q=${qs}`,
-                resultados: filas.map((c) => ({ href: `/contratacion/contratistas/${c.id}`, titulo: c.nombreORazonSocial, detalle: c.identificacion })),
-              }))
-      )
-    );
-  }
+  // GECON es una plataforma aparte: sus contratos y contratistas se buscan dentro de GECON.
 
   if (quiere("SGDEA") && puedeAccederCorrespondencia(permisos)) {
     tareas.push(
-      db.comunicacion
-        .findMany({
-          where: construirWhereCorrespondencia({ q }, null, filtroNivelAccesoComunicacion(permisos, usuarioId)),
-          orderBy: { fechaRadicacion: "desc" },
-          take: POR_GRUPO,
-          select: { id: true, radicado: true, asunto: true, terceroNombre: true },
-        })
+      construirWhereCorrespondenciaRapido({ q, estado: ESTADO_TODAS }, null, filtroNivelAccesoComunicacion(permisos, usuarioId))
+        .then(async (where) =>
+          db.comunicacion.findMany({
+            where: await acotarSiHayPocas(where),
+            orderBy: { fechaRadicacion: "desc" },
+            take: POR_GRUPO,
+            select: { id: true, radicado: true, asunto: true, terceroNombre: true },
+          })
+        )
         .then((filas) => ({
           modulo: "SGDEA",
           titulo: "Radicados (SGDEA)",
           verTodos: `/correspondencia?q=${qs}`,
           resultados: filas.map((c) => ({ href: `/correspondencia/${c.id}`, titulo: c.radicado, detalle: [c.terceroNombre, c.asunto].filter(Boolean).join(" · ") })),
+        }))
+    );
+    // Expedientes del archivo del SGDEA (sin los de GECON y con la misma restricción por nivel de acceso de su listado).
+    tareas.push(
+      construirWhereExpedienteDocumentalRapido({ q }, permisos)
+        .then((where) =>
+          db.expedienteDocumental.findMany({
+            where,
+            orderBy: { createdAt: "desc" },
+            take: POR_GRUPO,
+            select: { id: true, numero: true, asunto: true, estado: true, dependencia: { select: { nombre: true } } },
+          })
+        )
+        .then((filas) => ({
+          modulo: "SGDEA",
+          titulo: "Expedientes de archivo (SGDEA)",
+          verTodos: `/correspondencia/expedientes?q=${qs}`,
+          resultados: filas.map((e) => ({
+            href: `/correspondencia/expedientes/${e.id}`,
+            titulo: e.numero,
+            detalle: [e.asunto, e.dependencia.nombre, e.estado === "CERRADO" ? "Cerrado" : "Abierto"].filter(Boolean).join(" · "),
+          })),
         }))
     );
   }

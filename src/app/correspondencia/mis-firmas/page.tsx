@@ -44,7 +44,7 @@ export default async function MisFirmasCorrespondenciaPage() {
                     )}
                   </p>
                   <p className="truncate text-xs text-stone-400">
-                    {f.comunicacion ? `${f.comunicacion.tipo === "INTERNA" ? "Memorando · " : ""}${f.comunicacion.radicado}` : `Expediente ${f.documentoArchivo!.expediente.numero}`}
+                    {f.comunicacion ? f.comunicacion.radicado : `Expediente ${f.documentoArchivo!.expediente.numero}`}
                   </p>
                   <p className="mt-0.5 font-mono text-[11px] text-stone-400">
                     {formatearFechaHoraLarga(f.fechaHora)} · SHA-256 {f.hashContenido.slice(0, 16)}…
@@ -65,11 +65,11 @@ export default async function MisFirmasCorrespondenciaPage() {
                       </a>
                     )}
                     <Link
-                      href={`${f.comunicacion.tipo === "INTERNA" ? "/memorandos" : "/correspondencia"}/${f.comunicacion.id}`}
+                      href={`/correspondencia/${f.comunicacion.id}`}
                       className="inline-flex flex-none items-center gap-1 rounded-md border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50"
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden />
-                      {f.comunicacion.tipo === "INTERNA" ? "Ver memorando" : "Ver comunicación"}
+                      Ver comunicación
                     </Link>
                     <Link
                       href={`/correspondencia/${f.comunicacion.id}/ficha-firma`}

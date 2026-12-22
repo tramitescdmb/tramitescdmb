@@ -35,8 +35,11 @@ Qué cambian respecto a la versión anterior:
 
 ## Otros scripts de esta carpeta (se ejecutan como root desde `/opt/tramites/app/deploy/bin/`)
 
+- **`respaldo-diario.sh`**: respaldo diario en la VM (base, configuración, inventario del NAS, huellas) con
+  copia externa opcional. Se copia a `/opt/tramites/bin/` y lo corre `tramites-respaldo-diario.timer`. Ver
+  `docs/RESPALDOS.md`.
 - **`probar-restauracion.sh`**: restaura el último respaldo en una base temporal, compara tablas y filas con
-  producción y la borra. No toca la base real. Conviene correrlo una vez al mes.
+  producción, mide el tiempo y la borra. No toca la base real. Lo corre cada mes `tramites-prueba-restauracion.timer`.
 - **`endurecer-vm.sh <red-de-TI>`**: firewall (`ufw`), `fail2ban`, permisos 600 de los respaldos y SSH solo con
   llave. Sin `--aplicar` solo muestra lo que haría; no apaga las contraseñas si hay menos de 2 llaves registradas.
 - **`indice-firmas-unicas.sh`**: revisa que no haya firmas duplicadas (misma persona y documento) y, con

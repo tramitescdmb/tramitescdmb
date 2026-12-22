@@ -1,13 +1,21 @@
+import { enlacePanel, rangoMesEnCurso } from "@/lib/sgdea-panel-enlaces";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Inbox, Send, ArrowLeftRight, MessageSquareWarning, Files, FolderTree, ListChecks, PieChart, TrendingUp, Building2, Timer } from "lucide-react";
+import { FolderTree, ListChecks, PieChart, TrendingUp, Building2, Timer, BarChart3 } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia } from "@/lib/permisos";
 import { obtenerPanelCorrespondenciaVista } from "@/lib/correspondencia-panel";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { BarrasPorTipo } from "@/components/charts/BarrasPorTipo";
 import { EvolucionPorTipo } from "@/components/charts/EvolucionPorTipo";
-import { CabeceraTablero, Indicador, TarjetaTablero } from "@/components/tablero";
+import { TarjetaTablero } from "@/components/tablero";
+import { IndicadoresRadicados } from "@/components/sgdea/IndicadoresRadicados";
+import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
+import { radicadosDelMesPorDia } from "@/lib/sgdea-graficas";
+import { COLOR_TIPO_RADICADO } from "@/lib/sgdea-colores-graficas";
+import { resumenRadicados } from "@/lib/sgdea-indicadores";
+import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
+import { resolverPeriodo } from "@/lib/periodo-dashboard";
 
 export default async function PanelCorrespondenciaVistaPage() {
   const session = await getSession();
@@ -15,28 +23,49 @@ export default async function PanelCorrespondenciaVistaPage() {
   const permisos = await obtenerPermisosUsuario(session.userId);
   if (!puedeAccederCorrespondencia(permisos)) redirect("/");
 
-  const co = await obtenerPanelCorrespondenciaVista(permisos);
+  const mes = rangoMesEnCurso();
+  const { rango } = resolverPeriodo(mes);
+  const acceso = filtroNivelAccesoComunicacion(permisos, session.userId);
+  const [co, delMes, porDia] = await Promise.all([
+    obtenerPanelCorrespondenciaVista(permisos),
+    resumenRadicados(acceso, rango),
+    radicadosDelMesPorDia(acceso),
+  ]);
+  const enlaceMes = (f: Record<string, string | undefined> = {}) => enlacePanel("/correspondencia", { ...f, ...mes });
+  const nombreMes = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${mes.desde}T12:00:00Z`));
 
   return (
     <section className="space-y-4">
-      <CabeceraTablero antetitulo="Mes en curso" titulo="Correspondencia" descripcion="Radicados del mes y estado de los que siguen abiertos.">
-        <Indicador icon={Inbox} valor={co.mes.recibidas} etiqueta="Recibidas" tono="cdmb" href="/correspondencia?tipo=RECIBIDA" />
-        <Indicador icon={Send} valor={co.mes.enviadas} etiqueta="Enviadas" tono="cielo" href="/correspondencia?tipo=ENVIADA" />
-        <Indicador icon={ArrowLeftRight} valor={co.mes.internas} etiqueta="Memorandos" tono="ambar" href="/correspondencia?tipo=INTERNA" />
-        <Indicador icon={MessageSquareWarning} valor={co.mes.pqrsd} etiqueta="PQRSD" tono="violeta" />
-        <Indicador icon={Files} valor={co.totalHistorico} etiqueta="Total histórico" tono="neutro" href="/correspondencia" />
-      </CabeceraTablero>
+      <IndicadoresRadicados
+        r={delMes}
+        enlace={enlaceMes}
+        titulo={`Radicados de ${nombreMes}`}
+        subtitulo="Por fecha de radicación"
+      />
+
+      <TarjetaTablero icon={BarChart3} tono="acento" titulo="Radicados por día" descripcion={nombreMes}>
+        <ColumnasApiladas
+          datos={porDia}
+          series={[
+            { nombre: "Recibidas", color: COLOR_TIPO_RADICADO.RECIBIDA },
+            { nombre: "Enviadas", color: COLOR_TIPO_RADICADO.ENVIADA },
+          ]}
+          ancho={960}
+          alto={200}
+          vacio="Sin radicados este mes."
+        />
+      </TarjetaTablero>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <TarjetaTablero icon={ListChecks} titulo="Radicados activos por estado" contador={co.activos.total}>
+        <TarjetaTablero icon={ListChecks} titulo="En gestión por estado" descripcion="Todo el histórico: radicados sin respuesta ni cierre." contador={co.activos.total}>
           <BarChartHorizontal data={co.activos.porEstado} emptyMessage="No hay radicados activos por ahora." />
         </TarjetaTablero>
-        <TarjetaTablero icon={PieChart} tono="cielo" titulo="Activos por tipo" descripcion="Porcentaje de los radicados abiertos.">
+        <TarjetaTablero icon={PieChart} tono="cielo" titulo="En gestión por tipo" descripcion="Todo el histórico, en porcentaje.">
           <BarrasPorTipo data={co.activos.porTipo} total={co.activos.total} mostrarPorcentaje emptyMessage="No hay radicados activos por ahora." />
         </TarjetaTablero>
       </div>
 
-      <TarjetaTablero icon={TrendingUp} tono="acento" titulo="Evolución de los últimos 6 meses" descripcion="Radicados activos por tipo y mes de radicación.">
+      <TarjetaTablero icon={TrendingUp} tono="acento" titulo="Evolución de los últimos 6 meses" descripcion="Radicados aún en gestión, por tipo y mes de radicación.">
         <EvolucionPorTipo data={co.evolucion} emptyMessage="Todavía no hay suficiente historial para una tendencia." />
       </TarjetaTablero>
 
@@ -71,7 +100,7 @@ export default async function PanelCorrespondenciaVistaPage() {
                 {co.sinClasificar === 1 ? "1 comunicación" : `${co.sinClasificar} comunicaciones`} sin clasificación TRD completa.
               </span>
               <Link href="/correspondencia/admin" className="ml-2 font-medium underline hover:no-underline">
-                Revisar en Configuración
+                Revisar la TRD
               </Link>
             </div>
           )}

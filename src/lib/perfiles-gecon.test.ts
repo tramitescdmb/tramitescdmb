@@ -82,7 +82,8 @@ function huella(p: P.PermisosUsuario) {
   return h;
 }
 
-const semillasGecon = PERFILES_SEMILLA.filter((s) => s.modulo === "GECON");
+// Los roles que vienen de un rol anterior deben dar lo mismo con la matriz; los nuevos (GECON_PROPIO) nacen con la matriz.
+const semillasGecon = PERFILES_SEMILLA.filter((s) => s.modulo === "GECON" && s.rol.tipo === "CONTRATACION");
 
 describe("GECON por perfiles: mismo acceso que con los roles", () => {
   it.each(semillasGecon.map((s) => [s.nombre, s] as const))("%s", (_nombre, semilla) => {

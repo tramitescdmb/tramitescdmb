@@ -23,18 +23,22 @@ import { alertasAdministrador, mensajeAdministrador } from "@/lib/mantenimiento-
 import { mensajeDeNotificacion } from "@/lib/notificaciones";
 import { cargarPlantillas, prepararCorreo, type Borrador } from "@/lib/plantillas-correo";
 import { mensajeRadicadoPqrsd, mensajeRadicadoTramite, mensajeRespuestaPqrsd } from "@/lib/avisos-externos";
+import { muestraSolicitud } from "@/lib/gecon-solicitudes-avisos";
+import { mensajeCuentaDominio, mensajeInvitacionOferente } from "@/lib/gecon-cuenta-dominio";
+import { mensajePropuestaDevuelta, mensajePropuestaEnviada } from "@/lib/gecon-propuesta-avisos";
+import { esEventoInformeMes, mensajeInformeDelMes } from "@/lib/gecon-informe-mes-avisos";
+import { mensajePasoAsignado } from "@/lib/flujos-avisos";
 import {
   BUZON_POR_MODULO,
   describirObjetivo,
   mensajeFirmaRechazada,
   mensajeFirmaRecordada,
   mensajeFirmaSolicitada,
-  moduloDeObjetivo,
   objetivoDeSolicitud,
   rutaDeFirma,
 } from "@/lib/solicitudes-firma";
 import { ETIQUETA_MEDIO_DESPACHO, MEDIOS_DESPACHO, type MedioDespacho } from "@/lib/correspondencia";
-import type { ModuloFirma } from "@/lib/jerarquia-firma";
+import type { AreaFirma } from "@/lib/jerarquia-firma";
 
 type Muestra = { mensaje: Mensaje; referencia: string | null };
 
@@ -42,26 +46,29 @@ const INICIO_MODULO: Record<ModuloAviso, string> = {
   TRAMITES: "/expedientes",
   GECON: "/contratacion",
   SGDEA: "/correspondencia",
+  MEMORANDOS: "/memorandos",
   PLATAFORMA: "/admin/correo",
 };
 
-const FIRMAS_DEL_MODULO: Record<ModuloFirma, Prisma.SolicitudFirmaWhereInput> = {
+const FIRMAS_DEL_MODULO: Record<AreaFirma, Prisma.SolicitudFirmaWhereInput> = {
   TRAMITES: { documentoExpedienteId: { not: null } },
   GECON: { documentoContratoId: { not: null } },
-  SGDEA: { OR: [{ comunicacionId: { not: null } }, { documentoArchivoId: { not: null } }] },
+  SGDEA: { OR: [{ comunicacionId: { not: null }, comunicacion: { tipo: { not: "INTERNA" } } }, { documentoArchivoId: { not: null } }] },
+  MEMORANDOS: { comunicacionId: { not: null }, comunicacion: { tipo: "INTERNA" } },
 };
 
-const DOCUMENTO_EJEMPLO: Record<ModuloFirma, { nombre: string; referencia: string }> = {
+const DOCUMENTO_EJEMPLO: Record<AreaFirma, { nombre: string; referencia: string }> = {
   TRAMITES: { nombre: "Auto de inicio de ejemplo", referencia: "Expediente de ejemplo" },
   GECON: { nombre: "Informe de supervisión de ejemplo", referencia: "Contrato de ejemplo" },
-  SGDEA: { nombre: "Oficio de respuesta de ejemplo", referencia: "CDMB-E-2026-000000" },
+  SGDEA: { nombre: "Oficio de respuesta de ejemplo", referencia: "ENTIDAD-E-2026-000000" },
+  MEMORANDOS: { nombre: "Memorando de ejemplo", referencia: "ENTIDAD-I-2026-000000" },
 };
 
-function esModuloFirma(m: ModuloAviso): m is ModuloFirma {
+function esModuloFirma(m: ModuloAviso): m is AreaFirma {
   return m !== "PLATAFORMA";
 }
 
-async function muestraFirma(evento: EventoAviso, modulo: ModuloFirma, quien: string): Promise<Muestra> {
+async function muestraFirma(evento: EventoAviso, modulo: AreaFirma, quien: string): Promise<Muestra> {
   const rechazada = evento === "FIRMA_RECHAZADA";
   const s =
     (rechazada
@@ -71,8 +78,8 @@ async function muestraFirma(evento: EventoAviso, modulo: ModuloFirma, quien: str
   const objetivo = s ? objetivoDeSolicitud(s) : null;
   const doc = objetivo
     ? await describirObjetivo(objetivo)
-    : { ...DOCUMENTO_EJEMPLO[modulo], ruta: BUZON_POR_MODULO[modulo] };
-  const ruta = s && objetivo ? rutaDeFirma(s.id, moduloDeObjetivo(objetivo.tipo), doc.ruta) : BUZON_POR_MODULO[modulo];
+    : { ...DOCUMENTO_EJEMPLO[modulo], ruta: BUZON_POR_MODULO[modulo], area: modulo };
+  const ruta = s && objetivo ? rutaDeFirma(s.id, doc.area, doc.ruta) : BUZON_POR_MODULO[modulo];
   const referencia = s ? doc.referencia : null;
   if (evento === "FIRMA_SOLICITADA") return { referencia, mensaje: mensajeFirmaSolicitada({ modulo, firma: s?.rol !== "VISTO_BUENO", asignador: s?.asignadoPor.nombre ?? quien, doc, ruta }) };
   if (evento === "FIRMA_RECORDADA") return { referencia, mensaje: mensajeFirmaRecordada({ modulo, quien, doc, ruta }) };
@@ -103,6 +110,16 @@ const SELECT_FIRMA = {
 } satisfies Prisma.SolicitudFirmaSelect;
 
 const NOTIFICACION_EJEMPLO: Partial<Record<EventoAviso, { titulo: string; mensaje: string; enlace: string }>> = {
+  FALLA_CRITICA: {
+    titulo: "Falla crítica del sistema · Transferencia documental",
+    mensaje: "Falló «transferir al archivo central» (Comunicación de ejemplo): la operación se revirtió y quedó en la bitácora como error de ejecución. Detalle: ejemplo.",
+    enlace: "/correspondencia/reportes",
+  },
+  CUENTA_BLOQUEADA: {
+    titulo: "Cuenta bloqueada por intentos fallidos · cuenta de ejemplo",
+    mensaje: "La cuenta de ejemplo quedó bloqueada 15 minutos tras 5 intentos fallidos de inicio de sesión. Si no fue usted, revise la bitácora de seguridad.",
+    enlace: "/usuarios",
+  },
   EXPEDIENTE_ASIGNADO: {
     titulo: "Expediente asignado · Expediente de ejemplo",
     mensaje: "Ana Pérez le asignó el expediente del trámite Concesión de aguas superficiales, que está en el paso 4 (visita técnica).",
@@ -223,7 +240,15 @@ const ALERTA_EJEMPLO: Partial<Record<EventoAviso, Omit<Alerta, "evento" | "modul
   MEMORANDO_POR_VENCER: { grupo: "Memorandos por responder", texto: "CDMB-I-2026-000000 — plazo hasta el 4 nov · Memorando de ejemplo", urgente: false },
   FLUJO_POR_VENCER: { grupo: "Pasos de flujo", texto: "Objeto de ejemplo — «Revisión jurídica» (Flujo de ejemplo) vence el 4 nov", urgente: false },
   INFORME_ATRASADO: { grupo: "Informes de contratos sin radicar", texto: "Contrato de ejemplo — informe 3 (1 oct – 31 oct) con 1 día(s) de retraso", urgente: false },
+  SECOP_SIN_ENLACE: { grupo: "Contratos sin enlace con SECOP II", texto: "Contrato 210-17755-8 — sin enlace con SECOP II desde el 30 nov (proceso CO1.BDOS.11256417)", urgente: false },
+  PLAZO_VENCIDO: {
+    grupo: "Contratos con el plazo vencido",
+    texto: "Contrato 210-17017-8 — plazo vencido el 12 dic: 1 mes(es) aprobados sin pago en SECOP II · Contratista de ejemplo",
+    urgente: false,
+  },
   FIRMA_SIN_ATENDER: { grupo: "Firmas sin atender", texto: "Firmar: Documento de ejemplo — asignada hace 3 día(s)", urgente: false },
+  DISPOSICION_POR_CUMPLIRSE: { grupo: "Entran en disposición final en los próximos 90 días", texto: "R-2026-000000 — el 5 mar · Comunicación de ejemplo", urgente: false },
+  CONTRASENA_POR_VENCER: { grupo: "Su contraseña", texto: "Su contraseña de la plataforma vence en 5 día(s): cámbiela desde «Mi cuenta»", urgente: false },
 };
 
 async function muestraAlertas(evento: EventoAviso, modulo: ModuloAviso, base: string | null): Promise<Muestra> {
@@ -254,6 +279,39 @@ async function muestraAdministrador(base: string | null): Promise<Muestra> {
   };
 }
 
+async function muestraCuentaDominio(): Promise<Muestra> {
+  const d = {
+    nombre: "Laura Rincón Gómez",
+    documento: "1098765432",
+    correo: "laura.rincon@gmail.com",
+    dependencia: "Subdirección de Evaluación y Control Ambiental - SEYCA",
+    fechaInicio: new Date(Date.UTC(2026, 11, 6)),
+    fechaFin: new Date(Date.UTC(2027, 5, 6)),
+    fechasEstimadas: true,
+    plazo: "6 meses",
+    cuentaExistente: null,
+    expediente: "CDMB-CTO-2026-000006",
+    codigoProceso: "CD-CPS-0006-2026",
+    objeto: "Apoyo profesional en la evaluación de trámites de concesión de aguas",
+    profesional: "Carlos Méndez",
+    enlace: null,
+  };
+  return { referencia: null, mensaje: mensajeCuentaDominio(d, "/contratacion/expedientes") };
+}
+
+async function muestraInvitacionOferente(): Promise<Muestra> {
+  return {
+    referencia: null,
+    mensaje: mensajeInvitacionOferente({
+      nombre: "Laura Rincón Gómez",
+      codigoProceso: "CD-CPS-0006-2026",
+      objeto: "Apoyo profesional en la evaluación de trámites de concesión de aguas",
+      dependencia: "Subdirección de Evaluación y Control Ambiental - SEYCA",
+      profesional: "Carlos Méndez",
+    }, "/contratacion/expedientes"),
+  };
+}
+
 export async function muestraAviso(clave: ClaveMatriz, quien: string, base: string | null): Promise<Muestra> {
   const { modulo, evento } = partirClave(clave);
   const def = definicionAviso(evento);
@@ -261,6 +319,47 @@ export async function muestraAviso(clave: ClaveMatriz, quien: string, base: stri
   if (def.diario) return muestraAlertas(evento, modulo, base);
   if (def.categoria === "FIRMAS" && esModuloFirma(modulo)) return muestraFirma(evento, modulo, quien);
   if (def.categoria === "EXTERNOS") return muestraExterna(evento);
+  if (evento === "SOLICITUD_RADICADA" || evento === "SOLICITUD_DEVUELTA" || evento === "SOLICITUD_ACEPTADA") return muestraSolicitud(evento, quien);
+  if (evento === "CUENTA_DOMINIO_SOLICITADA") return muestraCuentaDominio();
+  if (evento === "INVITACION_OFERENTE") return muestraInvitacionOferente();
+  if (evento === "PROPUESTA_ENVIADA") {
+    return { referencia: null, mensaje: mensajePropuestaEnviada({ oferente: "Laura Rincón Gómez", codigoProceso: "CD-CPS-0006-2026", objeto: "Apoyo profesional en la evaluación de trámites de concesión de aguas", observaciones: 1 }, "/contratacion/expedientes") };
+  }
+  if (evento === "PROPUESTA_DEVUELTA") {
+    return { referencia: null, mensaje: mensajePropuestaDevuelta({ oferente: "Laura Rincón Gómez", codigoProceso: "CD-CPS-0006-2026", motivo: "La carta de presentación no está firmada por el oferente." }, "/contratacion/expedientes") };
+  }
+  if (esEventoInformeMes(evento)) {
+    return {
+      referencia: null,
+      mensaje: mensajeInformeDelMes(
+        evento,
+        {
+          contratista: "Laura Rincón Gómez",
+          codigoProceso: "CD-CPS-0006-2026",
+          mes: "mes 1 (14 dic – 31 dic 2026)",
+          motivo: "Las evidencias no muestran la actividad 3 del contrato.",
+          numeroCuenta: "001",
+        },
+        "/contratacion/expedientes"
+      ),
+    };
+  }
+  if (evento === "FLUJO_PASO_ASIGNADO") {
+    return {
+      referencia: null,
+      mensaje: mensajePasoAsignado(
+        {
+          paso: "Verificar la propuesta del oferente",
+          flujo: "Contratación directa CD-CPS con propuesta en GECON (A-BS-PR29)",
+          expediente: "CD-CPS-0006-2026",
+          objeto: "Apoyo profesional en la evaluación de trámites de concesión de aguas",
+          vence: "jueves, 10 de diciembre de 2026",
+          quien: "Carlos Méndez",
+        },
+        "/contratacion/expedientes"
+      ),
+    };
+  }
   return muestraNotificacion(evento);
 }
 

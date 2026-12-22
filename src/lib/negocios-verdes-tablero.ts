@@ -14,7 +14,11 @@ export type FilaTableroNV = {
   /** Estado CDMB («novedad» de la ficha técnica): ACTIVO, INACTIVO, RETIRADO, SUSPENDIDO o null. */
   estado: string | null;
   conFoto: boolean;
+  /** Tiene latitud y longitud. */
+  conCoordenadas?: boolean;
   categoria: string;
+  /** Categorías de búsqueda (las de la ciudadanía) asignadas al negocio. */
+  tipos?: string[];
   pendiente: boolean;
   emprendimientoVerde: boolean;
   selloMarca: boolean;
@@ -47,6 +51,16 @@ export function contar<T>(lista: T[], clave: (x: T) => string): [string, number]
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
 }
 
+/** Conteo por categoría de búsqueda: un negocio cuenta en cada una de sus categorías. */
+export function contarTipos(filas: FilaTableroNV[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const f of filas) {
+    const tipos = f.tipos?.length ? f.tipos : ["Sin categoría de búsqueda"];
+    for (const t of tipos) m.set(t, (m.get(t) ?? 0) + 1);
+  }
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+}
+
 export type ResumenPuntaje = { promedio: number; negocios: number };
 
 function resumir(valores: number[]): ResumenPuntaje {
@@ -63,9 +77,12 @@ export function calcularTablero(todas: FilaTableroNV[], vista: VistaTablero) {
     publicados: filas.filter((f) => f.activo).length,
     faltanPublicar: filas.filter((f) => !f.activo && (f.estado ?? "").toUpperCase() === "ACTIVO").length,
     sinFoto: filas.filter((f) => !f.conFoto).length,
+    sinCoordenadas: filas.filter((f) => f.conCoordenadas === false).length,
     sinClasificar: filas.filter((f) => f.pendiente).length,
     porMunicipio: contar(filas, (f) => f.municipio),
     porCategoria: contar(filas, (f) => f.categoria),
+    sinTipo: filas.filter((f) => !(f.tipos?.length)).length,
+    porTipo: contarTipos(filas),
     segundaTorta: estadoConcreto
       ? { titulo: "Publicación en el sitio", datos: contar(filas, (f) => (f.activo ? "Publicado" : "Sin publicar")) }
       : { titulo: "Por estado CDMB", datos: contar(filas, (f) => (f.estado ? f.estado.toUpperCase() : "Sin estado")) },

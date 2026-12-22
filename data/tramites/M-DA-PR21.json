@@ -35,28 +35,28 @@
     {
       "orden": 4,
       "nombre": "Certificado de Libertad y tradición del inmueble (expedición no superior a 3 meses)",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Cuando el solicitante es el propietario del predio",
       "aplicaA": null
     },
     {
       "orden": 5,
       "nombre": "Prueba adecuada que acredite la tenencia del predio y autorización del propietario",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Cuando el solicitante es tenedor del predio",
       "aplicaA": null
     },
     {
       "orden": 6,
       "nombre": "Certificado Extra-juicio de Poseedor",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Cuando el solicitante es poseedor del predio",
       "aplicaA": null
     },
     {
       "orden": 7,
       "nombre": "Censo de Usuarios",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Solo para acueductos veredales y municipales"
     },
     {
@@ -68,37 +68,37 @@
     {
       "orden": 9,
       "nombre": "Autorización Sanitaria Favorable emitida por la Secretaría de Salud Departamental",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Solo si el recurso es para consumo humano"
     },
     {
       "orden": 10,
       "nombre": "Estudio de factibilidad ambiental del proyecto industrial, de conformidad con el artículo 2.2.3.2.10.4 del Decreto 1076 de 2015",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Solo si es para uso industrial"
     },
     {
       "orden": 11,
       "nombre": "Diseño del pozo",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Solo concesión de aguas subterráneas"
     },
     {
       "orden": 12,
       "nombre": "Prueba de bombeo",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Solo concesión de aguas subterráneas"
     },
     {
       "orden": 13,
       "nombre": "Hoja de visita del monitoreo de la prueba de bombeo por parte de la entidad",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Solo concesión de aguas subterráneas"
     },
     {
       "orden": 14,
       "nombre": "Copia de la resolución de aprobación de prospección de aguas subterráneas o certificado de la entidad del reconocimiento de pozo",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Solo concesión de aguas subterráneas"
     },
     {
@@ -126,6 +126,7 @@
           "titulo": "RECIBIR, REVISAR Y RADICAR LA SOLICITUD DE TRÁMITE",
           "descripcion": "Se reciben los documentos en la ventanilla de radicación y/o cualquier canal de atención, junto con toda la documentación, para su verificación con base en la lista de chequeo correspondiente (Formato Control de Procesos E-GE-FO02). El funcionario de la ventanilla de trámites ambientales revisa el orden e identidad de los documentos según los requisitos del trámite de concesión de aguas superficiales o de aguas subterráneas, según corresponda. Si los requisitos están completos: el funcionario de ventanilla realiza y entrega la liquidación por concepto de evaluación ambiental; el usuario paga en tesorería (o a través de los canales virtuales establecidos) y Tesorería expide la factura; el usuario entrega toda la documentación para que se asigne número de solicitud en el SINCA, número de expediente y se asigne al profesional y/o técnico de la Coordinación de Evaluación para la Sostenibilidad. Si no están completos: se realiza la devolución inmediata de la documentación aportada. Nota: si el profesional y/o técnico, al realizar la visita, identifica que es necesario, se procederá a hacer ajuste de los servicios cobrados al usuario. El servidor responsable incluirá la información correspondiente y actualizará la etapa en el SINCA.",
           "responsables": [
+            "Personal asistencial de Ventanilla de Trámites Ambientales",
             "Personal asistencial de Radicación de Correspondencia y/o responsables de los diferentes canales de atención",
             "Profesional Técnico Subdirección de Evaluación y Control Ambiental"
           ],
@@ -164,8 +165,7 @@
             "Secretaría General"
           ],
           "documentos": [
-            "Auto de inicio del trámite administrativo ambiental",
-            "Aplicativo SINCA"
+            "Auto de inicio del trámite administrativo ambiental"
           ],
           "tiempo": null,
           "tiempoDias": null,
@@ -199,7 +199,6 @@
             "Funcionario de la oficina de Notificaciones"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Aviso de Trámite",
             "Oficio de comunicación",
             "Constancia de publicación del aviso en cartelera"
@@ -217,7 +216,6 @@
             "Profesional o técnico de concesión de aguas"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Formato Cartera de Visita Técnica de Campo de Solicitud de Concesión de Aguas (M-DA-FO12)",
             "Informe Técnico de Concesiones"
           ],
@@ -235,7 +233,6 @@
             "Coordinador de Evaluación para la Sostenibilidad"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Informe Técnico de Concesiones",
             "Memorando Interno"
           ],
@@ -257,7 +254,6 @@
           ],
           "documentos": [
             "Expediente",
-            "Aplicativo SINCA",
             "Resolución de concesión de agua"
           ],
           "tiempo": "Sesenta (60) días para proyección, revisión y firma; cinco (5) días para la aprobación",
@@ -276,7 +272,7 @@
             },
             {
               "respuesta": "Archiva el trámite",
-              "siguientePaso": null,
+              "siguientePaso": 9,
               "resultado": "ARCHIVADO"
             }
           ]
@@ -292,8 +288,7 @@
           "documentos": [
             "Resolución de concesión de aguas",
             "Constancia de notificación (Personal y/o Edicto)",
-            "Memorando interno",
-            "Aplicativo SINCA"
+            "Memorando interno"
           ],
           "tiempo": "Diez (10) días hábiles para recursos; dos (2) meses para resolverlos si se interponen",
           "tiempoDias": null,
@@ -308,7 +303,6 @@
             "Profesional o técnico de SEYCA"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Expediente"
           ],
           "tiempo": null,
@@ -330,6 +324,7 @@
           "titulo": "RECIBIR, REVISAR Y RADICAR LA SOLICITUD DE TRÁMITE",
           "descripcion": "Se reciben los documentos en la ventanilla de radicación y/o cualquier canal de atención, junto con toda la documentación, para su verificación con base en la lista de chequeo correspondiente (Formato Control de Procesos E-GE-FO02). El funcionario de la ventanilla de trámites ambientales revisa el orden e identidad de los documentos según los requisitos del trámite de concesión de aguas superficiales o de aguas subterráneas, según corresponda. Si los requisitos están completos: el funcionario de ventanilla realiza y entrega la liquidación por concepto de evaluación ambiental; el usuario paga en tesorería (o a través de los canales virtuales establecidos) y Tesorería expide la factura; el usuario entrega toda la documentación para que se asigne número de solicitud en el SINCA, número de expediente y se asigne al profesional y/o técnico de la Coordinación de Evaluación para la Sostenibilidad. Si no están completos: se realiza la devolución inmediata de la documentación aportada. Nota: si el profesional y/o técnico, al realizar la visita, identifica que es necesario, se procederá a hacer ajuste de los servicios cobrados al usuario. El servidor responsable incluirá la información correspondiente y actualizará la etapa en el SINCA.",
           "responsables": [
+            "Personal asistencial de Ventanilla de Trámites Ambientales",
             "Personal asistencial de Radicación de Correspondencia y/o responsables de los diferentes canales de atención",
             "Profesional Técnico Subdirección de Evaluación y Control Ambiental"
           ],
@@ -368,8 +363,7 @@
             "Secretaría General"
           ],
           "documentos": [
-            "Auto de inicio del trámite administrativo ambiental",
-            "Aplicativo SINCA"
+            "Auto de inicio del trámite administrativo ambiental"
           ],
           "tiempo": null,
           "tiempoDias": null,
@@ -403,7 +397,6 @@
             "Funcionario de la oficina de Notificaciones"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Aviso de Trámite",
             "Oficio de comunicación",
             "Constancia de publicación del aviso en cartelera"
@@ -421,7 +414,6 @@
             "Profesional o técnico de concesión de aguas"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Formato Cartera de Visita Técnica de Campo de Solicitud de Concesión de Aguas (M-DA-FO12)",
             "Informe Técnico de Concesiones"
           ],
@@ -439,7 +431,6 @@
             "Coordinador de Evaluación para la Sostenibilidad"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Informe Técnico de Concesiones",
             "Memorando Interno"
           ],
@@ -461,7 +452,6 @@
           ],
           "documentos": [
             "Expediente",
-            "Aplicativo SINCA",
             "Resolución de concesión de agua"
           ],
           "tiempo": "Sesenta (60) días para proyección, revisión y firma; cinco (5) días para la aprobación",
@@ -480,7 +470,7 @@
             },
             {
               "respuesta": "Archiva el trámite",
-              "siguientePaso": null,
+              "siguientePaso": 9,
               "resultado": "ARCHIVADO"
             }
           ]
@@ -496,8 +486,7 @@
           "documentos": [
             "Resolución de concesión de aguas",
             "Constancia de notificación (Personal y/o Edicto)",
-            "Memorando interno",
-            "Aplicativo SINCA"
+            "Memorando interno"
           ],
           "tiempo": "Diez (10) días hábiles para recursos; dos (2) meses para resolverlos si se interponen",
           "tiempoDias": null,
@@ -512,7 +501,6 @@
             "Profesional o técnico de SEYCA"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Expediente"
           ],
           "tiempo": null,

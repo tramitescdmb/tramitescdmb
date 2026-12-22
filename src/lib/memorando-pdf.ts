@@ -6,7 +6,7 @@ import type { DatosDocumentoMemorando, FirmaMemorandoDoc } from "@/components/me
 /**
  * PDF del memorando con texto vectorial (no una foto de la pantalla): se lee nítido a cualquier zoom,
  * se puede seleccionar y buscar, y pesa poco. Sigue el modelo ADEI – 054 /2026: hoja carta, sin
- * encabezado de logo ni nombre de la entidad, MEMORANDO centrado, número, ciudad y fecha, PARA / DE,
+ * encabezado de logo ni nombre de la entidad, MEMORANDO centrado, número, ciudad y fecha, DE / PARA,
  * asunto, cuerpo (párrafos justificados, negrillas y tablas), recuadro de firma con sus metadatos,
  * cuadro Proyectó / Revisó / Oficina responsable y los datos del documento para verificarlo.
  */
@@ -328,7 +328,7 @@ export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string, 
   l.parrafo(seg(`${d.ciudad}, ${d.fecha}`));
   l.espacio(26);
 
-  // PARA y DE llevan además el nombre completo de la oficina (destino / origen), debajo del cargo.
+  // DE y PARA (en ese orden) llevan además el nombre completo de la oficina (origen / destino), debajo del cargo.
   const persona = (etiqueta: string, p: DatosDocumentoMemorando["para"], mayusculas: boolean, oficina?: string | null) => {
     const nombre = p ? (mayusculas ? p.nombre.toUpperCase() : p.nombre) : "—";
     const lineas = [p?.cargo, oficina !== p?.nombre ? oficina : null].filter((t): t is string => Boolean(t));
@@ -339,9 +339,9 @@ export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string, 
     l.parrafo(seg(nombre, true), { x: IZQ + SANGRIA, ancho: UTIL - SANGRIA });
     for (const t of lineas) l.parrafo(seg(t), { x: IZQ + SANGRIA, ancho: UTIL - SANGRIA });
   };
-  persona("PARA:", d.para, true, d.oficinaPara);
-  l.espacio(12);
   persona("DE:", d.de, false, d.oficina);
+  l.espacio(12);
+  persona("PARA:", d.para, true, d.oficinaPara);
   l.espacio(22);
 
   {
@@ -408,15 +408,16 @@ export async function memorandoAPdf(d: DatosDocumentoMemorando, titulo: string, 
   {
     const anchos = [0.18, 0.24, 0.24, 0.34].map((p) => p * UTIL);
     const filas: Celda[][] = [];
-    if (d.proyecto) filas.push([{ segmentos: seg("Proyectó:") }, { segmentos: seg(d.proyecto.nombre) }, { segmentos: seg(d.proyecto.cargo) }, celdaFirmaResponsable(d.firmaProyecto, d.estadoProyecto)]);
-    if (d.reviso) filas.push([{ segmentos: seg("Revisó:") }, { segmentos: seg(d.reviso.nombre) }, { segmentos: seg(d.reviso.cargo) }, celdaFirmaResponsable(d.firmaReviso, d.estadoReviso)]);
+    for (const r of d.responsables) {
+      filas.push([{ segmentos: seg(`${r.etiqueta}:`) }, { segmentos: seg(r.persona.nombre) }, { segmentos: seg(r.persona.cargo) }, celdaFirmaResponsable(r.firma, r.estado)]);
+    }
     filas.push([{ segmentos: seg("Oficina responsable:") }, { segmentos: seg(d.oficina), colSpan: 3 }]);
     tabla(l, filas, anchos, { size: 7.8 });
   }
 
   if (d.verificacion) {
     l.espacio(12);
-    const firmas = [d.firma, d.firmaProyecto, d.firmaReviso].filter(Boolean).length;
+    const firmas = (d.firma ? 1 : 0) + d.responsables.filter((r) => r.firma).length;
     const datos: SegmentoTexto[] = [
       { texto: "Radicado ", negrilla: false },
       { texto: d.verificacion.radicado, negrilla: true },

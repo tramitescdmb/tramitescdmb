@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { FileSignature, ShieldCheck, Eye } from "lucide-react";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
-import { obtenerPermisosUsuario, puedeVerExpedienteContractual, tieneFirmaOSolicitudEnDocumentoContrato, esContratistaGecon } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeVerExpedienteContractual, tieneFirmaOSolicitudEnDocumentoContrato, filtroDocumentosVisiblesContrato } from "@/lib/permisos";
 import Link from "next/link";
 import { etiquetaFormatoFirma } from "@/lib/firma-proveedor";
 import { identidadFirmante } from "@/lib/contratacion";
@@ -24,6 +24,7 @@ export default async function FichaFirmaExpedienteContractualPage({
   const session = await getSession();
   if (!session) redirect(`/login?next=/contratacion/expedientes/${id}/ficha-firma`);
   const permisos = await obtenerPermisosUsuario(session.userId);
+  const documentosVisibles = filtroDocumentosVisiblesContrato(permisos);
 
   const expediente = await db.expedienteContractual.findUnique({
     where: { id },
@@ -39,7 +40,7 @@ export default async function FichaFirmaExpedienteContractualPage({
           AND: [
             { OR: [{ firmas: { some: {} } }, { solicitudesFirma: { some: { rol: "VISTO_BUENO", estado: "COMPLETADA" } } }] },
             ...(documentoId ? [{ id: documentoId }] : []),
-            ...(esContratistaGecon(permisos) ? [{ etapa: { not: "PRECONTRACTUAL" as const } }] : []),
+            ...(documentosVisibles ? [documentosVisibles] : []),
           ],
         },
         orderBy: { createdAt: "asc" },

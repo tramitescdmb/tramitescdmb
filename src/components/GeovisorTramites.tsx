@@ -52,6 +52,7 @@ import {
   contarMunicipios,
 } from "@/lib/geovisor-capas-externas";
 import { aGms } from "@/lib/coordenadas-geograficas";
+import { abrirInformeHtml } from "@/lib/abrir-informe";
 
 export type PuntoTramite = {
   id: string;
@@ -941,7 +942,11 @@ export function GeovisorTramites({
         origen,
       });
     }
-    descargarTexto(contenido, nombreArchivo("reporte_tramites", "html"), "text/html;charset=utf-8");
+    // Se abre en una pestaña nueva con el botón «Imprimir / Guardar como PDF»; si el navegador
+    // bloquea la ventana, se descarga el archivo.
+    if (abrirInformeHtml(contenido, nombreArchivo("reporte_tramites", "html")) === "descargado") {
+      mostrarMensaje("El navegador bloqueó la ventana: se descargó el reporte. Ábralo e imprima o guarde como PDF.");
+    }
   }
 
   function descargarVisibles(csv: boolean) {
@@ -991,7 +996,7 @@ export function GeovisorTramites({
   const anchoPanel = panelAbierto ? "w-full max-w-xs shrink-0 sm:w-80" : "w-0";
 
   return (
-    <div className="relative flex h-[calc(100vh-160px)] min-h-[760px] w-full overflow-hidden rounded-xl border border-stone-200 shadow-soft">
+    <div className="relative flex h-[calc(100vh-160px)] min-h-[520px] w-full overflow-hidden rounded-xl border border-stone-200 shadow-soft">
       <div className={`min-w-0 overflow-hidden border-stone-200 bg-white transition-[width] ${panelAbierto ? "border-r" : ""} ${anchoPanel}`}>
         <div className="flex h-full w-80 max-w-xs flex-col sm:w-80">
           <div className="flex items-center gap-2 border-b border-stone-100 px-3 py-2.5">
@@ -1936,7 +1941,7 @@ function PanelMedir({
                 <Download className="h-3.5 w-3.5" aria-hidden />
                 Descargar zona (GeoJSON)
               </button>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={onCopiarEnlace}
@@ -1951,7 +1956,7 @@ function PanelMedir({
                   className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-stone-200 px-2 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50"
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden />
-                  Reporte (HTML)
+                  Reporte (PDF)
                 </button>
               </div>
             </>
@@ -2067,7 +2072,7 @@ function PanelMedir({
             className="flex items-center gap-1.5 rounded-md border border-stone-200 px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50 disabled:opacity-40"
           >
             <FileText className="h-3.5 w-3.5" aria-hidden />
-            Reporte
+            Reporte (PDF)
           </button>
         </div>
       </div>

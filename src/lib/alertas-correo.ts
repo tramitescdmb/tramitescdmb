@@ -3,10 +3,18 @@ import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { diasHabilesEntre, type CalendarioLaboral } from "@/lib/dias-habiles";
 import { ESTADOS_ACTIVOS } from "@/lib/correspondencia-panel";
 import { estadoTerminoPaso, objetivoDeInstancia, SELECT_OBJETIVO_FLUJO } from "@/lib/flujos";
+import { responsablesDelPaso, usuariosConRolGecon } from "@/lib/flujos-responsables";
+import { expedientesSinEnlaceSecop } from "@/lib/gecon-secop-enlace";
+import { mesesDelContrato, resumenParaCierre } from "@/lib/gecon-cierre-cps";
+import { unidadesGestorasDe } from "@/lib/gecon-informe-mes-avisos";
+import { CAUSAL_CPS } from "@/lib/gecon-orden-fo80";
 import { CODIGOS_FORMATO_POR_PERIODOS, calcularPeriodosInforme, etiquetaRangoPeriodo, periodosPorRadicar } from "@/lib/periodos-informe";
 import { hoyColombia } from "@/lib/contratacion-panel";
-import { obtenerPermisosUsuario, puedeDistribuir } from "@/lib/permisos";
-import { BUZON_POR_MODULO, moduloDeObjetivo, rutaDeFirma } from "@/lib/solicitudes-firma";
+import { obtenerPermisosUsuario, puedeAdministrarArchivo, puedeDistribuir } from "@/lib/permisos";
+import { getPendientesArchivisticos } from "@/lib/disposicion-final-data";
+import { estadoVigenciaPassword } from "@/lib/password-policy";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { areaDeFirma, BUZON_POR_MODULO, rutaDeFirma } from "@/lib/solicitudes-firma";
 import { randomUUID } from "crypto";
 import { claveObjetivoFirma, DIAS_ESPERA_AVISO, diasDesde, esSuTurno, interesadosEnFirma, turnoDesde, WHERE_OBJETIVO_VIGENTE } from "@/lib/firmas-en-espera";
 import {
@@ -16,6 +24,7 @@ import {
   direccionesSuprimidas,
   ENCABEZADO_ENVIO,
   escaparHtml,
+  esperaJornada,
   eventosActivos,
   MENSAJE_SIN_CONFIGURAR,
   MOTIVO_SUPRIMIDA,
@@ -31,6 +40,8 @@ import {
 import { prepararEnvio } from "@/lib/correo-microsoft";
 import { componerMensaje } from "@/lib/plantillas-correo-base";
 import { cargarPlantillas } from "@/lib/plantillas-correo";
+import { AVISOS_FUERA_DE_JORNADA } from "@/lib/jornada-avisos";
+import { sinSimultaneos } from "@/lib/bloqueo-proceso";
 
 export type Alerta = { evento: EventoAviso; modulo: ModuloAviso; clave: string; grupo: string; texto: string; ruta: string; urgente: boolean };
 
@@ -43,6 +54,7 @@ export type ResultadoAlertas = {
   omitidos?: number;
   pendientes?: number;
   motivo?: string;
+  aplazadoHasta?: string;
   simulacion?: { correo: string; alertas: string[]; rutas: string[] }[];
 };
 
@@ -79,10 +91,16 @@ export class Bandeja {
   }
 }
 
-export type Contexto = { ahora: Date; cal: CalendarioLaboral; repartidores: () => Promise<string[]> };
+/**
+ * GECON es una plataforma aparte: su resumen de alertas se arma y se envía por separado (ámbito
+ * «GECON», desde la sincronización diaria de GECON). El resumen del SIC no incluye ni consulta GECON.
+ */
+export type AmbitoAlertas = "SIC" | "GECON";
 
-export async function contextoAlertas(): Promise<Contexto> {
-  return { ahora: new Date(), cal: await getCalendarioLaboral(), repartidores: repartidoresPerezosos() };
+export type Contexto = { ahora: Date; cal: CalendarioLaboral; repartidores: () => Promise<string[]>; ambito: AmbitoAlertas };
+
+export async function contextoAlertas(ambito: AmbitoAlertas = "SIC"): Promise<Contexto> {
+  return { ahora: new Date(), cal: await getCalendarioLaboral(), repartidores: repartidoresPerezosos(), ambito };
 }
 
 function repartidoresPerezosos(): () => Promise<string[]> {
@@ -138,7 +156,7 @@ async function alertasMemorandos(bandeja: Bandeja, { ahora, cal }: Contexto) {
       c.distribuciones.map((d) => d.usuarioId),
       {
         evento: "MEMORANDO_POR_VENCER",
-        modulo: "SGDEA",
+        modulo: "MEMORANDOS",
         clave: `memorando-${vencido ? "vencido" : "por-vencer"}:${c.id}:${iso(vence)}`,
         grupo: "Memorandos por responder",
         texto: `${c.radicado} — plazo ${vencido ? "vencido" : "hasta"} el ${fecha(vence)} · ${c.asunto.slice(0, 90)}`,
@@ -149,9 +167,14 @@ async function alertasMemorandos(bandeja: Bandeja, { ahora, cal }: Contexto) {
   }
 }
 
-async function alertasFlujos(bandeja: Bandeja, { ahora, cal }: Contexto) {
+async function alertasFlujos(bandeja: Bandeja, { ahora, cal, ambito }: Contexto) {
   const instancias = await db.instanciaFlujo.findMany({
-    where: { estado: "EN_CURSO", pasoActualDesde: { not: null }, pasoActual: { slaDiasHabiles: { not: null }, tipo: { not: "FIN" } } },
+    where: {
+      estado: "EN_CURSO",
+      pasoActualDesde: { not: null },
+      pasoActual: { slaDiasHabiles: { not: null }, tipo: { not: "FIN" } },
+      expedienteContractualId: ambito === "GECON" ? { not: null } : null,
+    },
     take: 2000,
     select: {
       id: true,
@@ -160,11 +183,12 @@ async function alertasFlujos(bandeja: Bandeja, { ahora, cal }: Contexto) {
       pasoActualId: true,
       pasoActualDesde: true,
       flujo: { select: { nombre: true } },
-      pasoActual: { select: { nombre: true, slaDiasHabiles: true, asignacion: true } },
+      pasoActual: { select: { nombre: true, slaDiasHabiles: true, asignacion: true, cargoClave: true } },
       ejecuciones: { orderBy: { completadoEn: "desc" }, take: 1, select: { responsableId: true } },
       ...SELECT_OBJETIVO_FLUJO,
     },
   });
+  const porRol = new Map<string, Promise<string[]>>();
   for (const i of instancias) {
     const paso = i.pasoActual;
     if (!paso) continue;
@@ -172,18 +196,8 @@ async function alertasFlujos(bandeja: Bandeja, { ahora, cal }: Contexto) {
     if (!termino || (!termino.vencido && termino.diasHabiles > FLUJO_DIAS_AVISO)) continue;
     const objetivo = objetivoDeInstancia(i);
     if (!objetivo.abierto) continue;
-    const responsables =
-      paso.asignacion === "MANUAL"
-        ? [i.asignadoAId]
-        : paso.asignacion === "RADICADOR"
-          ? [objetivo.ctx.radicadoPorId]
-          : paso.asignacion === "RESPONSABLE_PASO_ANTERIOR"
-            ? [i.ejecuciones[0]?.responsableId ?? i.iniciadoPorId]
-            : paso.asignacion === "PERSONAL_ASIGNADO"
-              ? (objetivo.ctx.asignadosIds ?? [])
-              : paso.asignacion === "SUPERVISOR"
-                ? (objetivo.ctx.supervisoresIds ?? [])
-                : [];
+    // En GECON, los pasos de un rol avisan a todas las personas con ese rol (Paso 4, decisión del 6-dic).
+    const responsables = await responsablesDelPaso(paso, i, objetivo, porRol);
     bandeja.agregar(responsables, {
       evento: "FLUJO_POR_VENCER",
       modulo: objetivo.modulo,
@@ -192,6 +206,81 @@ async function alertasFlujos(bandeja: Bandeja, { ahora, cal }: Contexto) {
       texto: `${objetivo.etiqueta} — «${paso.nombre}» (${i.flujo.nombre}) ${termino.vencido ? "venció" : "vence"} el ${fecha(termino.limite)}`,
       ruta: objetivo.href,
       urgente: termino.vencido,
+    });
+  }
+}
+
+/**
+ * Decisión del usuario (6-dic-2026): alerta permanente, cada día, mientras GECON no tenga el número del contrato en
+ * SECOP II. Corre después de la sincronización diaria con SECOP II, que enlaza los que ya aparecen.
+ */
+async function alertasSecopSinEnlace(bandeja: Bandeja, { ahora }: Contexto) {
+  const pendientes = await expedientesSinEnlaceSecop();
+  if (pendientes.length === 0) return;
+  const servidores = await usuariosConRolGecon("GECON:SERVIDOR_DESIGNADO");
+  const hoy = iso(ahora);
+  for (const e of pendientes) {
+    bandeja.agregar([...e.asignadosIds, ...servidores], {
+      evento: "SECOP_SIN_ENLACE",
+      modulo: "GECON",
+      clave: `secop-sin-enlace:${e.id}:${hoy}`,
+      grupo: "Contratos sin enlace con SECOP II",
+      texto: `${e.etiqueta} — sin enlace con SECOP II${e.desde ? ` desde el ${fecha(e.desde)}` : ""}${e.numeroProcesoSecop ? ` (proceso ${e.numeroProcesoSecop})` : ""}${e.cerradaSinEnlace ? " · Precontractual ya cerrada" : ""}`,
+      ruta: `/contratacion/expedientes/${e.id}`,
+      urgente: e.cerradaSinEnlace,
+    });
+  }
+}
+
+/** Días hacia atrás que mira el aviso de plazo vencido: no avisa de contratos vencidos hace tiempo al activarlo. */
+const PLAZO_VENCIDO_DIAS = 30;
+
+/**
+ * Decisión del usuario (9-dic-2026, D6): al día siguiente de vencer el plazo de un CD-CPS que sigue en Contractual, un
+ * aviso (una sola vez) al supervisor, a la Unidad Gestora y al Jefe de Contratación con lo que falta para pasar a
+ * Postcontractual. Corre después de la sincronización diaria con SECOP II, que trae los pagos.
+ */
+async function alertasPlazoVencido(bandeja: Bandeja) {
+  const hoy = hoyColombia();
+  const contratos = await db.expedienteContractual.findMany({
+    where: {
+      eliminado: false,
+      cerrado: false,
+      etapaActual: "CONTRACTUAL",
+      modalidadSeleccion: "CONTRATACION_DIRECTA",
+      causalContratacionDirecta: CAUSAL_CPS,
+      fechaInicio: { not: null },
+      fechaFinEstimada: { lt: hoy, gte: new Date(hoy.getTime() - PLAZO_VENCIDO_DIAS * DIA) },
+    },
+    take: 500,
+    select: {
+      id: true,
+      numero: true,
+      numeroContrato: true,
+      fechaInicio: true,
+      fechaFinEstimada: true,
+      idContratoSecop: true,
+      dependenciaSolicitanteId: true,
+      contratista: { select: { nombreORazonSocial: true } },
+      supervisores: { select: { usuarioId: true } },
+      informesMensuales: { select: { periodo: true, estado: true, pagoConfirmadoEn: true } },
+    },
+  });
+  if (contratos.length === 0) return;
+  const jefes = await usuariosConRolGecon("GECON:JEFE_CONTRATACION");
+  for (const e of contratos) {
+    const fin = e.fechaFinEstimada!;
+    const resumen = resumenParaCierre(mesesDelContrato(e, e.informesMensuales), Boolean(e.idContratoSecop));
+    // La fecha de terminación es un día (guardado a medianoche UTC): se muestra sin zona horaria.
+    const vence = fin.toLocaleDateString("es-CO", { timeZone: "UTC", day: "numeric", month: "short" });
+    bandeja.agregar([...e.supervisores.map((s) => s.usuarioId), ...(await unidadesGestorasDe(e.dependenciaSolicitanteId)), ...jefes], {
+      evento: "PLAZO_VENCIDO",
+      modulo: "GECON",
+      clave: `plazo-vencido:${e.id}:${iso(fin)}`,
+      grupo: "Contratos con el plazo vencido",
+      texto: `${e.numeroContrato ? `Contrato ${e.numeroContrato}` : e.numero} — plazo vencido el ${vence}: ${resumen}${e.contratista ? ` · ${e.contratista.nombreORazonSocial}` : ""}`,
+      ruta: `/contratacion/expedientes/${e.id}`,
+      urgente: false,
     });
   }
 }
@@ -231,9 +320,13 @@ async function alertasInformes(bandeja: Bandeja) {
   }
 }
 
-async function alertasFirmas(bandeja: Bandeja, { ahora }: Contexto) {
+async function alertasFirmas(bandeja: Bandeja, { ahora, ambito }: Contexto) {
   const pendientes = await db.solicitudFirma.findMany({
-    where: { estado: "PENDIENTE", rol: { not: "LECTURA" }, AND: WHERE_OBJETIVO_VIGENTE },
+    where: {
+      estado: "PENDIENTE",
+      rol: { not: "LECTURA" },
+      AND: [...WHERE_OBJETIVO_VIGENTE, ambito === "GECON" ? { documentoContratoId: { not: null } } : { documentoContratoId: null }],
+    },
     take: 3000,
     select: {
       id: true,
@@ -279,7 +372,7 @@ async function alertasFirmas(bandeja: Bandeja, { ahora }: Contexto) {
     const tipo = s.comunicacionId ? "comunicacion" : s.documentoContratoId ? "documentoContrato" : s.documentoArchivoId ? "documentoArchivo" : "documentoExpediente";
     const doc = s.documentoContrato ?? s.documentoExpediente ?? s.documentoArchivo;
     const nombre = s.comunicacion ? s.comunicacion.radicado : doc ? `${doc.nombre} (${doc.expediente.numero})` : "Documento";
-    const modulo = moduloDeObjetivo(tipo);
+    const modulo = areaDeFirma(tipo, s.comunicacion?.tipo);
     const rutaDocumento = s.comunicacionId
       ? `${s.comunicacion?.tipo === "INTERNA" ? "/memorandos" : "/correspondencia"}/${s.comunicacionId}`
       : s.documentoArchivo
@@ -317,6 +410,83 @@ async function alertasFirmas(bandeja: Bandeja, { ahora }: Contexto) {
         urgente: nivelEspera >= 10,
       });
     }
+  }
+}
+
+async function administradoresDeArchivo(): Promise<string[]> {
+  const usuarios = await db.usuario.findMany({ where: { activo: true }, select: { id: true, rol: true } });
+  const permisos = await Promise.all(usuarios.map((u) => obtenerPermisosUsuario(u.id).catch(() => null)));
+  const conArchivo = usuarios.filter((_, i) => permisos[i] && puedeAdministrarArchivo(permisos[i]!));
+  const sinAdmin = conArchivo.filter((u) => u.rol !== "ADMIN");
+  return (sinAdmin.length ? sinAdmin : conArchivo).map((u) => u.id);
+}
+
+/** MoReq 1.57 y 2.10: documentos (físicos y electrónicos) que cumplen su tiempo de retención. */
+async function alertasDisposicion(bandeja: Bandeja, { ambito }: Contexto) {
+  if (ambito !== "SIC") return;
+  const { pendientesTransferencia, pendientesDisposicion, proximasADisponer } = await getPendientesArchivisticos();
+  if (!pendientesTransferencia.length && !pendientesDisposicion.length && !proximasADisponer.length) return;
+  const destino = await administradoresDeArchivo();
+  for (const c of pendientesDisposicion.slice(0, 200)) {
+    bandeja.agregar(destino, {
+      evento: "DISPOSICION_POR_CUMPLIRSE",
+      modulo: "SGDEA",
+      clave: `disposicion-pendiente:${c.id}:${iso(c.fechaFinCentral)}`,
+      grupo: "Listos para disposición final",
+      texto: `${c.radicado} — cumplió su retención el ${fecha(c.fechaFinCentral)} · ${c.asunto.slice(0, 90)}`,
+      ruta: "/correspondencia/disposicion",
+      urgente: true,
+    });
+  }
+  for (const c of proximasADisponer.slice(0, 200)) {
+    bandeja.agregar(destino, {
+      evento: "DISPOSICION_POR_CUMPLIRSE",
+      modulo: "SGDEA",
+      clave: `disposicion-proxima:${c.id}:${iso(c.fechaFinCentral)}`,
+      grupo: "Entran en disposición final en los próximos 90 días",
+      texto: `${c.radicado} — el ${fecha(c.fechaFinCentral)} · ${c.asunto.slice(0, 90)}`,
+      ruta: `/correspondencia/${c.id}`,
+      urgente: false,
+    });
+  }
+  for (const c of pendientesTransferencia.slice(0, 200)) {
+    bandeja.agregar(destino, {
+      evento: "DISPOSICION_POR_CUMPLIRSE",
+      modulo: "SGDEA",
+      clave: `transferencia-pendiente:${c.id}:${iso(c.fechaFinGestion)}`,
+      grupo: "Por transferir al archivo central",
+      texto: `${c.radicado} — terminó su retención en gestión el ${fecha(c.fechaFinGestion)} · ${c.asunto.slice(0, 90)}`,
+      ruta: "/correspondencia/disposicion",
+      urgente: false,
+    });
+  }
+}
+
+const CONTRASENA_DIAS_AVISO = 7;
+
+/** MoReq 6.35: aviso de vencimiento de la contraseña de las cuentas locales (no de directorio activo). */
+async function alertasContrasenas(bandeja: Bandeja, { ambito }: Contexto) {
+  if (ambito !== "SIC") return;
+  const config = await getConfiguracionSitio();
+  if (!config.passwordVigenciaDias) return;
+  const usuarios = await db.usuario.findMany({
+    where: { activo: true, directorioActivo: false, passwordCambiadaEn: { not: null } },
+    select: { id: true, passwordCambiadaEn: true },
+  });
+  for (const u of usuarios) {
+    const { vencida, diasRestantes } = estadoVigenciaPassword(u.passwordCambiadaEn, config.passwordVigenciaDias);
+    if (diasRestantes === null || (!vencida && diasRestantes > CONTRASENA_DIAS_AVISO)) continue;
+    bandeja.agregar([u.id], {
+      evento: "CONTRASENA_POR_VENCER",
+      modulo: "PLATAFORMA",
+      clave: `contrasena-${vencida ? "vencida" : "por-vencer"}:${u.id}:${iso(u.passwordCambiadaEn!)}`,
+      grupo: "Su contraseña",
+      texto: vencida
+        ? "Su contraseña de la plataforma venció: cámbiela desde «Mi cuenta»"
+        : `Su contraseña de la plataforma vence en ${diasRestantes} día(s): cámbiela desde «Mi cuenta»`,
+      ruta: "/mi-cuenta",
+      urgente: vencida,
+    });
   }
 }
 
@@ -360,7 +530,11 @@ export const FUENTES_ALERTAS: Partial<Record<EventoAviso, (b: Bandeja, ctx: Cont
   MEMORANDO_POR_VENCER: alertasMemorandos,
   FLUJO_POR_VENCER: alertasFlujos,
   INFORME_ATRASADO: alertasInformes,
+  SECOP_SIN_ENLACE: alertasSecopSinEnlace,
+  PLAZO_VENCIDO: alertasPlazoVencido,
   FIRMA_SIN_ATENDER: alertasFirmas,
+  DISPOSICION_POR_CUMPLIRSE: alertasDisposicion,
+  CONTRASENA_POR_VENCER: alertasContrasenas,
 };
 
 async function clavesYaEnviadas(claves: string[]): Promise<Set<string>> {
@@ -388,27 +562,66 @@ export async function registrarLote(correo: string, alertas: Alerta[], asunto: s
   await db.correoEnviado.updateMany({ where: { destinatario: correo, clave: { in: alertas.map((a) => a.clave) } }, data: estado });
 }
 
-export async function procesarAlertasCorreo(opciones: { simular?: boolean } = {}): Promise<ResultadoAlertas> {
+/** Fuentes de cada resumen: el del SIC no consulta GECON; el de GECON solo trae lo de GECON. */
+const FUENTES_POR_AMBITO: Record<AmbitoAlertas, readonly EventoAviso[]> = {
+  SIC: ["PQRSD_POR_VENCER", "MEMORANDO_POR_VENCER", "FLUJO_POR_VENCER", "FIRMA_SIN_ATENDER", "DISPOSICION_POR_CUMPLIRSE", "CONTRASENA_POR_VENCER"],
+  GECON: ["INFORME_ATRASADO", "FLUJO_POR_VENCER", "SECOP_SIN_ENLACE", "PLAZO_VENCIDO", "FIRMA_SIN_ATENDER"],
+};
+
+export const esDelAmbito = (ambito: AmbitoAlertas, modulo: string) => (ambito === "GECON") === (modulo === "GECON");
+
+/** Un lote por dirección: si dos usuarios comparten correo, reciben un solo mensaje, sin alertas repetidas. */
+export function lotesPorCorreo(porUsuario: Map<string, Alerta[]>, correos: Map<string, string>, enviadas: Set<string>): { correo: string; nuevas: Alerta[] }[] {
+  const lotes = new Map<string, Map<string, Alerta>>();
+  for (const [usuarioId, alertas] of porUsuario) {
+    const correo = correos.get(usuarioId);
+    if (!correo) continue;
+    for (const a of alertas) {
+      if (enviadas.has(`${a.clave}|${correo}`)) continue;
+      const lote = lotes.get(correo) ?? new Map<string, Alerta>();
+      if (!lote.has(a.clave)) lote.set(a.clave, a);
+      lotes.set(correo, lote);
+    }
+  }
+  return [...lotes].map(([correo, lote]) => ({ correo, nuevas: [...lote.values()].sort((a, b) => Number(b.urgente) - Number(a.urgente)) }));
+}
+
+export const RESUMEN_EN_CURSO = "Ya se está enviando este resumen: no se repite.";
+
+/**
+ * El primer día hábil después de un descanso, el resumen diario de las 7:30 y el que quedó aplazado salen a la misma
+ * hora. Solo uno arma y envía el resumen de cada ámbito a la vez; el que llegue después ya ve lo enviado.
+ */
+export async function procesarAlertasCorreo(opciones: { simular?: boolean; ambito?: AmbitoAlertas } = {}): Promise<ResultadoAlertas> {
+  if (opciones.simular) return armarYEnviarAlertas(opciones);
+  const r = await sinSimultaneos(`alertas-correo:${opciones.ambito ?? "SIC"}`, () => armarYEnviarAlertas(opciones));
+  return r ?? { ok: true, alertas: 0, usuarios: 0, correos: 0, fallidos: 0, motivo: RESUMEN_EN_CURSO };
+}
+
+async function armarYEnviarAlertas(opciones: { simular?: boolean; ambito?: AmbitoAlertas }): Promise<ResultadoAlertas> {
+  const ambito = opciones.ambito ?? "SIC";
   const inicio = Date.now();
   const activos: Set<ClaveMatriz> = opciones.simular
     ? new Set(Object.keys(FUENTES_ALERTAS).flatMap((e) => clavesDeEvento(e as EventoAviso)))
     : await eventosActivos();
-  const aplican = (Object.entries(FUENTES_ALERTAS) as [EventoAviso, (b: Bandeja, ctx: Contexto) => Promise<void>][]).filter(([evento]) =>
-    clavesDeEvento(evento).some((c) => activos.has(c))
+  const aplican = (Object.entries(FUENTES_ALERTAS) as [EventoAviso, (b: Bandeja, ctx: Contexto) => Promise<void>][]).filter(
+    ([evento]) => FUENTES_POR_AMBITO[ambito].includes(evento) && clavesDeEvento(evento).some((c) => activos.has(c))
   );
   if (aplican.length === 0) return { ok: true, alertas: 0, usuarios: 0, correos: 0, fallidos: 0, motivo: "Correo sin configurar o alertas desactivadas." };
+  // Solo en días hábiles y dentro de la jornada: si no, el resumen sale al comenzar la siguiente jornada hábil
+  // (lo despacha despacharAvisosAplazados). Lo que para entonces ya no aplique no se envía.
+  if (!opciones.simular) {
+    const espera = await esperaJornada();
+    if (espera) return { ok: true, alertas: 0, usuarios: 0, correos: 0, fallidos: 0, motivo: AVISOS_FUERA_DE_JORNADA, aplazadoHasta: espera.toISOString() };
+  }
 
-  const ctx = await contextoAlertas();
-  const bandeja = new Bandeja((a) => activos.has(claveMatriz(a.modulo, a.evento)));
+  const ctx = await contextoAlertas(ambito);
+  const bandeja = new Bandeja((a) => esDelAmbito(ambito, a.modulo) && activos.has(claveMatriz(a.modulo, a.evento)));
   for (const [, fuente] of aplican) await fuente(bandeja, ctx);
 
   const correos = await correosPorUsuario([...bandeja.porUsuario.keys()]);
   const enviadas = await clavesYaEnviadas([...new Set([...bandeja.porUsuario.values()].flat().map((a) => a.clave))]);
-  const lotes = [...bandeja.porUsuario].flatMap(([usuarioId, alertas]) => {
-    const correo = correos.get(usuarioId);
-    const nuevas = correo ? alertas.filter((a) => !enviadas.has(`${a.clave}|${correo}`)) : [];
-    return correo && nuevas.length ? [{ correo, nuevas: nuevas.sort((a, b) => Number(b.urgente) - Number(a.urgente)) }] : [];
-  });
+  const lotes = lotesPorCorreo(bandeja.porUsuario, correos, enviadas);
 
   const r: ResultadoAlertas = { ok: true, alertas: 0, usuarios: 0, correos: 0, fallidos: 0, omitidos: 0 };
   if (opciones.simular) {

@@ -392,7 +392,10 @@ export default async function VitalDetallePage({ params }: { params: Promise<{ i
         : []
   );
 
-  const fechaRad = solicitud.fechaRadicacion ? formatearFechaLarga(solicitud.fechaRadicacion) : "Sin fecha en VITAL";
+  // VITAL no siempre entrega la fecha de radicación: en ese caso se muestra la de ingreso al SIC, rotulada.
+  const fechaRad = solicitud.fechaRadicacion
+    ? formatearFechaLarga(solicitud.fechaRadicacion)
+    : `${formatearFechaLarga(solicitud.createdAt)} (ingreso al SIC)`;
 
   // «Convertir en trámite»: solo administrador y Subdirector(a) SEYCA. Mismas entradas, grupos y
   // conteos que el catálogo de trámites (un trámite con varios procedimientos inscritos cada uno en

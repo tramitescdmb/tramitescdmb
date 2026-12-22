@@ -8,7 +8,7 @@ export function tablerosDeModulo(permisos: PermisosUsuario): OpcionTablero[] {
   return [
     ...(permisos.modulos.has("TRAMITES") && enMenu(permisos, "TRAMITES") ? [{ href: "/tramites-ambientales", label: "Trámites ambientales 2.0", grupo }] : []),
     ...(puedeAccederContratacion(permisos) && enMenu(permisos, "GECON") ? [{ href: "/contratacion/panel", label: "GECON", grupo }] : []),
-    ...(puedeAccederCorrespondencia(permisos) && enMenu(permisos, "SGDEA") ? [{ href: "/correspondencia/panel", label: "SGDEA CDMB", grupo }] : []),
+    ...(puedeAccederCorrespondencia(permisos) && enMenu(permisos, "SGDEA") ? [{ href: "/correspondencia/panel", label: "SGDEA", grupo }] : []),
     ...(puedeAccederSeccion(permisos, "VITAL_DASHBOARD") && enMenu(permisos, "VITAL") ? [{ href: "/vital/dashboard", label: "VITAL", grupo }] : []),
     ...(sincaConfigurado() && puedeAccederSeccion(permisos, "SINCA_DASHBOARD") && enMenu(permisos, "SINCA") ? [{ href: "/historico", label: "SINCA 1.0", grupo }] : []),
   ];

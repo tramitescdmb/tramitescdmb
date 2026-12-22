@@ -14,7 +14,7 @@ export type ModuloPerfil = (typeof MODULOS_PERFIL)[number];
 export const ETIQUETA_MODULO_PERFIL: Record<ModuloPerfil, string> = {
   GENERAL: "Administración",
   TRAMITES: "Trámites ambientales 2.0",
-  SGDEA: "SGDEA CDMB",
+  SGDEA: "SGDEA",
   MEMORANDOS: "Memorandos",
   FIRMAS: "Firmas",
   GECON: "GECON",
@@ -132,13 +132,36 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     modulo: "GECON",
     nombre: "Alcance: todos los expedientes contractuales",
     acciones: ["LEER"],
-    alcance: "Sin esta casilla, solo los expedientes asignados, supervisados, propios o de su dependencia.",
+    alcance: "Sin esta casilla, solo los expedientes asignados, supervisados, propios, de su dependencia o donde tiene una tarea. En su propio contrato solo actúa como contratista.",
   },
   {
     clave: "gecon.dependencia",
     modulo: "GECON",
-    nombre: "Alcance: expedientes de su dependencia",
+    nombre: "Alcance: expedientes de su dependencia, sus grupos y las dependencias a su cargo",
     acciones: ["LEER"],
+    alcance: "Para el Jefe de dependencia. Las dependencias a cargo se definen en GECON → Dependencias que aprueban (p. ej. la SAF aprueba los de la Dirección General, Control Interno, ADEI y Control Disciplinario).",
+  },
+  {
+    clave: "gecon.unidadGestora",
+    modulo: "GECON",
+    nombre: "Alcance: expedientes de su dependencia y sus grupos",
+    acciones: ["LEER"],
+    alcance: "Para la Unidad Gestora. Sale de la dependencia de su ficha: sin dependencia no ve nada.",
+  },
+  {
+    clave: "gecon.tareas",
+    modulo: "GECON",
+    nombre: "Alcance: expedientes donde tiene o tuvo una tarea",
+    acciones: ["LEER"],
+    alcance: "Para Talento Humano, Banco de Programas y Proyectos y Presupuesto: una firma pedida o hecha, un documento que cargó o un paso del flujo.",
+  },
+  {
+    clave: "gecon.tesoreria",
+    modulo: "GECON",
+    nombre: "Cuentas por pagar (Tesorería)",
+    acciones: ["LEER"],
+    alcance:
+      "Para Tesorería: la bandeja de cuentas del pago mensual aprobadas por el Subdirector y aún sin pago en SECOP II, con la certificación bancaria del contratista, y el aviso de cada cuenta aprobada. Con «Alcance: expedientes donde tiene o tuvo una tarea», ve los contratos con cuentas aprobadas.",
   },
   {
     clave: "gecon.expedientes",
@@ -200,6 +223,14 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     etiquetas: { LEER: "Recibir" },
     alcance: "Aparece en la lista «Destinatario (PARA)» de su oficina. Los masivos y lo que le asigne su jefe le llegan igual sin este permiso.",
     porCargo: "Sin este permiso también reciben, por su cargo en la ficha, los mismos cargos que envían.",
+  },
+  {
+    clave: "memorandos.borradores",
+    modulo: "MEMORANDOS",
+    nombre: "Solo proyectar borradores (no envía)",
+    acciones: ["CREAR"],
+    etiquetas: { CREAR: "Solo borradores" },
+    alcance: "Proyecta borradores y los pasa a revisión de quien firma en su oficina; ve su bandeja. No firma ni envía memorandos, aunque su cargo o otro rol se lo permita.",
   },
 
   {

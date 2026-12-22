@@ -202,7 +202,7 @@ export function AsistenteAyuda({ modulos, capacidades = [] }: { modulos: ModuloA
         <section
           role="dialog"
           aria-label="Asistente de ayuda del SIC"
-          className="fixed inset-x-2 bottom-20 z-[60] flex max-h-[75vh] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xl sm:inset-x-auto sm:right-5 sm:w-[24rem]"
+          className="fixed inset-x-2 bottom-[7.5rem] z-[60] flex max-h-[75vh] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xl sm:inset-x-auto sm:right-5 sm:w-[24rem]"
         >
           <header className="flex items-center gap-3 bg-lateral-oscuro px-4 py-3 text-white">
             <IconHelpCircle className="h-6 w-6 flex-none" stroke={1.75} aria-hidden />
@@ -467,7 +467,7 @@ const MODULO_DE_GRUPO: Record<string, string> = {
   SOLICITANTES: "Trámites ambientales 2.0",
   GECON: "GECON",
   CONTRATISTAS: "GECON",
-  SGDEA: "SGDEA CDMB",
+  SGDEA: "SGDEA",
   MEMORANDOS: "Memorandos",
   SINCA: "SINCA 1.0",
   VITAL: "VITAL",

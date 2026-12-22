@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { registrarAuditoria } from "@/lib/auditoria";
@@ -6,6 +6,7 @@ import { sincronizarResoluciones } from "@/lib/sinca-sync";
 import { sincaConfigurado } from "@/lib/sinca";
 import { refrescarSnapshotNit } from "@/lib/sinca-nit-stats";
 import { registrarEjecucion } from "@/lib/procesos-programados";
+import { cargarSolicitudesEstudio } from "@/lib/sinca-estudio";
 
 export const maxDuration = 300;
 
@@ -31,6 +32,9 @@ export async function GET(req: NextRequest) {
     }
     return { ...resultado, nit };
   });
+
+  // «En estudio por migrar» (Trámites): se recarga a diario después de responder, como proceso aparte.
+  after(() => registrarEjecucion("sinca-estudio", "programado", null, () => cargarSolicitudesEstudio()).catch(() => {}));
 
   return NextResponse.json(respuesta, { status: respuesta.ok ? 200 : 500 });
 }

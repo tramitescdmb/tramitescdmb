@@ -1,0 +1,8 @@
+[
+ {
+  "numero": "8.6",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Arquitectura web sin estado de sesión en el servidor (la sesión viaja firmada en el navegador), con base de datos PostgreSQL y almacenamiento de documentos separables y ampliables de forma independiente; la capacidad crece agregando recursos al servidor o servidores de aplicación detrás de un balanceador. Medido en producción con 1, 10 y 25 usuarios simultáneos: sin errores y por debajo de 2 s. Probado con 1 000 000 de radicados: las búsquedas por texto usan índices y responden en menos de 0,3 s, y el panel, que calcula sus conteos una vez por minuto para todos los usuarios, tarda cerca de 0,3 s para un usuario y entre 1,2 y 2,1 s con 10 a la vez. Administración → Indicadores de servicio muestra el volumen actual y repite la medición con los datos reales."
+ }
+]

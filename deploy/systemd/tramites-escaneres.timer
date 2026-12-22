@@ -1,0 +1,10 @@
+[Unit]
+Description=Aplicar la configuración de escáneres del SGDEA cada minuto
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

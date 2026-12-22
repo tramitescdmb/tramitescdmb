@@ -15,6 +15,7 @@ import { MENSAJE_RUTA_AJENA, deleteDocumento, problemaArchivoSubido, rutaDeExped
 import { datosPeticion } from "@/lib/auditoria-doc";
 import { MENSAJE_EXPEDIENTE_CERRADO } from "@/lib/archivo-central";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
+import { pedirFirmasDelMes, puedeCambiarDocumentoDelMes } from "@/lib/gecon-informe-mes-servidor";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -29,8 +30,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!doc) return NextResponse.json({ error: "El documento no existe." }, { status: 404 });
   if (doc.expediente.cerrado) return NextResponse.json({ error: MENSAJE_EXPEDIENTE_CERRADO }, { status: 409 });
 
-  const sinTraza = puedeEditarSinTrazaDocumentoContrato(permisos);
-  const conTraza = !sinTraza && puedeEditarConTrazaDocumentoContrato(permisos, { id: doc.expedienteId }, doc.etapa);
+  const sinTraza = puedeEditarSinTrazaDocumentoContrato(permisos, { id: doc.expedienteId });
+  // CD-CPS: quien carga un documento del mes lo reemplaza mientras el informe lo permita (queda en la bitácora).
+  const delMes = !sinTraza && (await puedeCambiarDocumentoDelMes(id, permisos, session.userId));
+  const conTraza = !sinTraza && (delMes || puedeEditarConTrazaDocumentoContrato(permisos, { id: doc.expedienteId }, doc.etapa));
   if (!sinTraza && !conTraza) {
     return NextResponse.json({ error: "No tiene permiso para editar este documento." }, { status: 403 });
   }
@@ -46,7 +49,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!puedeSubirEnCualquierEtapaContrato(permisos) && !etapaHabilitada(doc.expediente.etapaActual, etapa)) {
       return NextResponse.json({ error: mensajeEtapaNoHabilitada(etapa) }, { status: 409 });
     }
-    if (!sinTraza && !puedeEditarConTrazaDocumentoContrato(permisos, { id: doc.expedienteId }, etapa)) {
+    if (!sinTraza && (delMes || !puedeEditarConTrazaDocumentoContrato(permisos, { id: doc.expedienteId }, etapa))) {
       return NextResponse.json({ error: "No tiene permiso para mover el documento a esa etapa." }, { status: 403 });
     }
   }
@@ -81,6 +84,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (archivo && storagePathAnterior) {
       await deleteDocumento(storagePathAnterior).catch(() => {});
     }
+    // Reemplazar el archivo anula las firmas: en un documento del mes (CD-CPS) GECON las vuelve a pedir.
+    if (archivo) {
+      const { ip, userAgent } = datosPeticion(req.headers);
+      await pedirFirmasDelMes(id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasDelMes falló:", e));
+    }
     await organizarTrasRegistro({ tipo: "contrato", id: doc.expedienteId });
     return NextResponse.json({ ok: true });
   } catch (err) {
@@ -98,8 +106,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!doc) return NextResponse.json({ error: "El documento no existe." }, { status: 404 });
   if (doc.expediente.cerrado) return NextResponse.json({ error: MENSAJE_EXPEDIENTE_CERRADO }, { status: 409 });
 
-  const sinTraza = puedeEditarSinTrazaDocumentoContrato(permisos);
-  const conTraza = !sinTraza && puedeEditarConTrazaDocumentoContrato(permisos, { id: doc.expedienteId }, doc.etapa);
+  const sinTraza = puedeEditarSinTrazaDocumentoContrato(permisos, { id: doc.expedienteId });
+  const conTraza =
+    !sinTraza && (puedeEditarConTrazaDocumentoContrato(permisos, { id: doc.expedienteId }, doc.etapa) || (await puedeCambiarDocumentoDelMes(id, permisos, session.userId)));
   if (!sinTraza && !conTraza) {
     return NextResponse.json({ error: "No tiene permiso para eliminar este documento." }, { status: 403 });
   }

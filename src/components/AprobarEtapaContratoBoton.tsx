@@ -25,16 +25,28 @@ export function AprobarEtapaContratoBoton({
     try {
       const comentario = window.prompt(`Cierre de la etapa ${etiquetaActual}. Comentario (opcional):`);
       if (comentario === null) return;
-      const res = await fetch(`/api/contratacion/expedientes/${expedienteId}/aprobar-etapa`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ comentario, etapa: etapaActual }),
-      });
-      const body = await res.json().catch(() => ({}));
+      const enviar = (motivoSinEnlaceSecop?: string) =>
+        fetch(`/api/contratacion/expedientes/${expedienteId}/aprobar-etapa`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ comentario, etapa: etapaActual, motivoSinEnlaceSecop }),
+        });
+      let res = await enviar();
+      let body = await res.json().catch(() => ({}));
+      // Precontractual se cierra con el contrato enlazado con SECOP II, y Contractual del CD-CPS con los pagos que muestra
+      // SECOP II; sin el enlace, solo con un motivo.
+      if (res.status === 409 && body.sinEnlaceSecop) {
+        const motivo = window.prompt(
+          `${body.error}\n\nMotivo para cerrar sin el enlace (queda en el historial; la alerta sigue cada día hasta enlazarlo):`
+        );
+        if (motivo === null) return;
+        res = await enviar(motivo);
+        body = await res.json().catch(() => ({}));
+      }
       if (res.status === 409 && Array.isArray(body.faltantes)) {
         const lista = body.faltantes.map((f: string) => `• ${f}`).join("\n");
         window.alert(
-          `No se puede cerrar la etapa ${etiquetaActual}. Documentos obligatorios pendientes:\n\n${lista}\n\nLos documentos ya subidos que no estén validados se aprueban al cerrar la etapa.`
+          `No se puede cerrar la etapa ${etiquetaActual}. Pendiente:\n\n${lista}\n\nLos documentos ya subidos que no estén validados se aprueban al cerrar la etapa.`
         );
         return;
       }

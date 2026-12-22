@@ -133,3 +133,23 @@ export function mejorFechaRadicacionVital(fuentes: {
   if (fuentes.respuesta) return { fecha: fuentes.respuesta, origen: "vital" };
   return null;
 }
+
+/**
+ * Fecha con la que se ordena, filtra y muestra una solicitud de VITAL: la de radicación cuando
+ * VITAL la entrega y, si no, la de ingreso al SIC (createdAt, primera sincronización). Debe
+ * coincidir con COALESCE("fechaRadicacion", "createdAt") de las consultas SQL.
+ */
+export function fechaEfectivaVital(s: { fechaRadicacion: Date | null; createdAt: Date }): { fecha: Date; deIngreso: boolean } {
+  return s.fechaRadicacion ? { fecha: s.fechaRadicacion, deIngreso: false } : { fecha: s.createdAt, deIngreso: true };
+}
+
+export const ETIQUETA_FECHA_INGRESO_SIC = "Ingreso al SIC";
+
+/** Más reciente primero por fecha efectiva; a igual fecha, la última sincronizada primero. */
+export function compararFechaEfectivaDesc(
+  a: { fechaRadicacion: Date | null; createdAt: Date; ultimaSincronizacion: Date },
+  b: { fechaRadicacion: Date | null; createdAt: Date; ultimaSincronizacion: Date }
+): number {
+  const d = fechaEfectivaVital(b).fecha.getTime() - fechaEfectivaVital(a).fecha.getTime();
+  return d !== 0 ? d : b.ultimaSincronizacion.getTime() - a.ultimaSincronizacion.getTime();
+}

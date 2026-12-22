@@ -1,0 +1,14 @@
+[
+ {
+  "numero": "1.38",
+  "desde": "PENDIENTE",
+  "estado": "COMPLETO",
+  "nota": "Cada PDF, imagen y documento de Word o Excel genera automáticamente una copia de preservación en PDF/A, sin modificar el original, con su propia huella SHA-256 y verificación de formato y de páginas. Se gestiona en Administración → Formatos de preservación."
+ },
+ {
+  "numero": "3.29",
+  "desde": "PENDIENTE",
+  "estado": "COMPLETO",
+  "nota": "Al capturar un documento (carga, correo o escáner) el sistema lo convierte en segundo plano al formato de preservación parametrizado (PDF/A-1b o PDF/A-2b), con tamaño máximo y tipos de archivo configurables en Administración → Formatos de preservación."
+ }
+]

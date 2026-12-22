@@ -6,10 +6,9 @@ import { Briefcase, Table2, FolderOpen, X } from "lucide-react";
 import { hrefLista } from "@/lib/tableros";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas } from "@/lib/permisos";
-import { listarExpedientesContractuales, construirWhereExpedienteContractual, vigenciaPorDefecto, aniosDeExpedientes, usaSelectorDeVigencia, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, ETAPAS_ORDEN } from "@/lib/contratacion";
+import { listarExpedientesContractuales, construirWhereExpedienteContractual, vigenciaPorDefecto, aniosDeExpedientes, usaSelectorDeVigencia, dependenciasDelFiltroGecon, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, ETAPAS_ORDEN } from "@/lib/contratacion";
 import { MosaicosFiltro } from "@/components/MosaicosFiltro";
 import { SelectorAnios } from "@/components/SelectorAnios";
-import { listarDependenciasActivas } from "@/lib/dependencias";
 import { TituloSeccion, EstadoVacio } from "@/components/sgdea/ui";
 import { CarpetaExpedienteContractual } from "@/components/CarpetaExpedienteContractual";
 import { formatearFecha } from "@/lib/fecha";
@@ -33,7 +32,7 @@ export default async function ExpedientesContratacionPage({
   const consultaSinEtapa = { ...consulta, etapa: undefined };
   const [{ filas, total, page, totalPaginas, porPagina }, dependencias, porEtapa, terminados, anios] = await Promise.all([
     listarExpedientesContractuales(consulta, permisos),
-    listarDependenciasActivas(),
+    dependenciasDelFiltroGecon(permisos),
     db.expedienteContractual.groupBy({ by: ["etapaActual"], where: construirWhereExpedienteContractual(consultaSinEtapa, permisos), _count: { _all: true } }),
     db.expedienteContractual.count({ where: construirWhereExpedienteContractual({ ...consultaSinEtapa, etapa: "TERMINADOS" }, permisos) }),
     aniosDeExpedientes(construirWhereExpedienteContractual({ ...sp, vigencia: undefined, etapa: undefined }, permisos)),

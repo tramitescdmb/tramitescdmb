@@ -34,7 +34,9 @@ export type Capacidad =
   | "MEMORANDOS_ENVIAR"
   | "GECON_CREAR"
   | "GECON_TABLERO"
-  | "GECON_CATALOGO";
+  | "GECON_CATALOGO"
+  | "GECON_SOLICITUDES"
+  | "NV_CONFIGURAR";
 
 export type EnlaceGuia = { texto: string; href: string; modulo?: ModuloAyuda };
 
@@ -57,7 +59,7 @@ export const NOMBRE_MODULO: Record<ModuloAyuda, string> = {
   TRAMITES: "Trámites ambientales 2.0",
   VITAL: "VITAL",
   SINCA: "SINCA 1.0",
-  SGDEA: "SGDEA CDMB",
+  SGDEA: "SGDEA",
   GECON: "GECON",
   MEMORANDOS: "Memorandos",
   NEGOCIOS_VERDES: "Negocios Verdes",
@@ -80,7 +82,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["dashboard", "inicio", "pendiente", "mi trabajo", "resumen", "panel"],
     respuesta:
-      "Sus pendientes de todos los módulos están reunidos en el Dashboard, que es la primera pantalla al entrar. Ahí ve lo que tiene por firmar, por responder, visitas, expedientes asignados y contratos con informes por radicar.",
+      "Sus pendientes de todos los módulos están reunidos en el Dashboard, que es la primera pantalla al entrar. Ahí ve lo que tiene por firmar, por responder, visitas y expedientes asignados. Los pendientes de GECON se ven en el Panel de GECON.",
     pasos: [
       "Haga clic en «Dashboard» en el menú lateral (o en el logo del SIC).",
       "Revise la sección «Mi trabajo»: cada tarjeta lleva directo a la pantalla donde se atiende el pendiente.",
@@ -118,14 +120,13 @@ export const GUIAS: Guia[] = [
       "cómo busco un expediente rápido",
       "dónde busco un radicado",
       "buscar por cédula o NIT",
-      "buscar un contrato por número",
       "encontrar un solicitante",
     ],
     claves: ["buscador", "buscar", "radicado", "cedula", "nit", "numero", "barra superior"],
     respuesta:
-      "En la barra superior hay un buscador general: escriba un número de expediente, de radicado, de contrato, una cédula, un NIT o un nombre, y le muestra lo que encuentre en los módulos a los que usted tiene acceso.",
+      "En la barra superior hay un buscador general: escriba un número de expediente o de radicado, una cédula, un NIT o un nombre, y le muestra lo que encuentre en los módulos a los que usted tiene acceso. Dentro del SGDEA el mismo cuadro busca solo radicados y expedientes de archivo. Los contratos se buscan dentro de GECON.",
     pasos: [
-      "Haga clic en el cuadro «Buscar trámite, expediente, contrato, radicado o solicitante…» de la barra superior.",
+      "Haga clic en el cuadro «Buscar trámite, expediente, radicado o solicitante…» de la barra superior.",
       "Escriba el dato (no importa si la cédula o el NIT llevan puntos o guiones).",
       "Pulse Enter y elija el resultado.",
     ],
@@ -188,9 +189,9 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["firma", "espera", "recordar", "falta", "turno", "atascado", "pendiente"],
     respuesta:
-      "En «Firmas en espera» ve los documentos que usted pidió firmar o ya firmó y que siguen esperando a otra persona, en cualquier módulo. Desde ahí puede enviarle un recordatorio.",
+      "En «Firmas en espera» ve los documentos que usted pidió firmar o ya firmó y que siguen esperando a otra persona en Trámites, SGDEA y Memorandos. Desde ahí puede enviarle un recordatorio. Las firmas de GECON se recuerdan desde los buzones de GECON.",
     pasos: [
-      "Abra «Firmas en espera».",
+      "Abra «Firmas en espera» desde el aviso de la campana o la advertencia de su buzón de firmas.",
       "Busque el documento: le indica a quién le corresponde el turno y desde cuándo.",
       "Pulse «Recordar»: la persona recibe el aviso en la campana y en su buzón (se puede recordar una vez cada 4 horas).",
     ],
@@ -335,12 +336,35 @@ export const GUIAS: Guia[] = [
     pasos: [
       "Entre a Memorandos → «Nuevo memorando».",
       "En «Enviar a» elija una persona (PARA) y su dependencia, o un envío masivo.",
-      "Escriba el asunto y el cuerpo. La vista previa muestra el memorando por página.",
-      "Si alguien proyectó o revisó el texto, indíquelo: ellos firman primero y el memorando se entrega solo con la última firma.",
+      "Escriba el asunto y el cuerpo. La barra del cuerpo tiene negrilla, subrayado, imagen y tabla, y la vista previa muestra el memorando tal como sale en el PDF.",
+      "Si alguien proyectó o revisó el texto, indíquelo (puede poner varias personas en cada uno): ellos firman primero y el memorando se entrega solo con la última firma.",
       "Pulse «Enviar». El número (SIGLA – 000 /año) se asigna automáticamente por oficina.",
     ],
     enlaces: [{ texto: "Nuevo memorando", href: "/memorandos/nuevo" }],
     relacionadas: ["memorando-borrador", "memorando-proyecto-reviso", "memorando-masivo"],
+  },
+  {
+    id: "memorando-expedientes",
+    modulo: "MEMORANDOS",
+    titulo: "Expedientes de memorandos (archivo del módulo)",
+    preguntas: [
+      "dónde se archivan los memorandos",
+      "expedientes de memorandos",
+      "descargar los memorandos de mi oficina",
+      "los memorandos van al SGDEA",
+      "archivo de memorandos por TRD",
+    ],
+    claves: ["expediente", "expedientes", "archivo", "archivar", "descargar", "zip", "trd", "subserie", "sgdea"],
+    respuesta:
+      "Los memorandos no se archivan en el SGDEA: tienen su propio archivo en Memorandos › Expedientes. Cada expediente reúne los memorandos entregados de una oficina, una subserie de la TRD y un año. Usted ve los memorandos en los que participa y, si dirige una oficina, los de ella; gestión documental y el administrador ven todos.",
+    pasos: [
+      "Entre a Memorandos › Expedientes.",
+      "Filtre por año, oficina o subserie, o busque por asunto, número o radicado.",
+      "Pulse «Consultar» para ver la lista de memorandos del expediente, con sus fechas extremas, retención y disposición final de la TRD.",
+      "Pulse «Descargar» para bajar un ZIP con cada memorando en PDF, sus anexos y un índice con firmantes y huellas SHA-256.",
+    ],
+    enlaces: [{ texto: "Abrir Expedientes", href: "/memorandos/expedientes" }],
+    relacionadas: ["memorando-crear"],
   },
   {
     id: "memorando-borrador",
@@ -355,7 +379,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["borrador", "proyectar", "proyecto", "revision", "guardar", "jefe", "nuevo borrador"],
     respuesta:
-      "Si usted no firma memorandos, el botón dice «Nuevo borrador». Usted escribe el memorando, lo guarda y lo envía a revisión; le llega a quien firma memorandos en su oficina, que lo corrige, se lo devuelve con una nota o lo firma y lo envía. Usted queda como «Proyectó».",
+      "Si usted no firma memorandos, el botón dice «Nuevo borrador». Usted escribe el memorando, lo guarda y lo envía a revisión; le llega a quien firma memorandos en su oficina, que lo corrige, se lo devuelve con una nota o lo firma y lo envía. Usted queda como «Proyectó» y sale en el PDF. La oficina es la dependencia de su ficha de usuario; los contratistas también proyectan borradores.",
     pasos: [
       "Entre a Memorandos → «Nuevo borrador».",
       "Llene destinatario, asunto y cuerpo. Puede pulsar «Guardar borrador» las veces que quiera.",
@@ -479,6 +503,48 @@ export const GUIAS: Guia[] = [
     ],
     enlaces: [{ texto: "Bandeja de memorandos", href: "/memorandos" }],
   },
+  {
+    id: "memorando-editor-vista",
+    modulo: "MEMORANDOS",
+    titulo: "Dar formato al memorando y ver cómo queda",
+    preguntas: [
+      "cómo pongo negrilla en el memorando",
+      "insertar una tabla en el memorando",
+      "agregar una imagen al memorando",
+      "ver cómo queda el memorando antes de enviarlo",
+      "vista previa por páginas",
+      "imprimir el memorando en hoja carta",
+    ],
+    claves: ["negrilla", "subrayado", "tabla", "imagen", "formato", "vista previa", "por pagina", "continuo", "imprimir", "carta"],
+    respuesta:
+      "El cuerpo del memorando tiene una barra con negrilla (Ctrl+B), subrayado (Ctrl+U), imagen PNG o JPG de hasta 1 MB y tabla (la primera fila es el encabezado). La vista previa arma el mismo PDF que se envía: elija «Por página» para verlo en hojas carta o «Continuo» para leerlo seguido.",
+    pasos: [
+      "En «Nuevo memorando» o en su borrador, seleccione el texto y use la barra del cuerpo.",
+      "Revise la vista previa con «Por página» o «Continuo».",
+      "Para imprimir un memorando ya enviado, ábralo y pulse «Imprimir».",
+    ],
+    enlaces: [{ texto: "Nuevo memorando", href: "/memorandos/nuevo" }],
+    relacionadas: ["memorando-crear", "memorando-bandejas"],
+  },
+  {
+    id: "memorando-solo-borradores",
+    modulo: "MEMORANDOS",
+    titulo: "Quién puede enviar memorandos",
+    preguntas: [
+      "por qué no puedo enviar memorandos",
+      "no puedo enviar un memorando",
+      "no tengo permiso para enviar memorandos",
+      "solo me deja proyectar",
+      "no me aparece nuevo memorando",
+      "quién puede enviar memorandos",
+      "no me aparece la opción de proyectar",
+    ],
+    claves: ["no puedo enviar", "permiso", "rol", "firmante", "facultad", "ficha"],
+    respuesta:
+      "Envían memorandos la Dirección General, la Secretaría General, los Subdirectores, los Jefes de Oficina, los Coordinadores de Grupo y quien tenga el rol de envío. Los demás, y quien tenga el rol «Memorandos — solo borradores», ven «Nuevo borrador» y lo envían a revisión. Si no le aparece ninguna de las dos opciones, falta la dependencia en su ficha de usuario: pídala al administrador del sistema.",
+    enlaces: [{ texto: "Bandeja de memorandos", href: "/memorandos" }],
+    relacionadas: ["memorando-borrador"],
+  },
 
   // ───────────────────────────── Trámites ambientales 2.0 ─────────────────────────────
   {
@@ -492,17 +558,20 @@ export const GUIAS: Guia[] = [
       "registrar una solicitud de permiso",
       "nuevo trámite ambiental",
       "radicar licencia ambiental",
+      "no me deja radicar faltan documentos",
+      "faltan documentos obligatorios para radicar",
     ],
     claves: ["radicar", "expediente", "crear", "tramite", "catalogo", "solicitante", "predio", "permiso", "licencia", "concesion"],
     respuesta:
-      "Los trámites se radican desde el Catálogo de trámites. Cada trámite sigue su procedimiento (M-DA-PRxx) con sus pasos, requisitos y tiempos. Para ver el botón de radicar necesita alcance «Editar» sobre ese trámite.",
+      "Los trámites se radican desde el Catálogo de trámites. Cada trámite sigue su procedimiento (M-DA-PRxx) con sus pasos, requisitos y tiempos. Para ver el botón necesita el trámite habilitado con alcance «Editar» en su ficha; radicar no exige cargo.",
     pasos: [
       "Abra Trámites ambientales 2.0 → «Catálogo de trámites» y elija el trámite.",
-      "Pulse radicar.",
+      "Pulse «+ Iniciar nuevo expediente» y, si el trámite tiene varios flujos (por ejemplo, aguas superficiales o subterráneas), elija el que corresponde.",
       "Busque al solicitante por cédula o NIT (si no existe, regístrelo ahí mismo), y llene el predio y su ubicación.",
-      "Cargue los documentos que pide el procedimiento y confirme.",
-      "El expediente recibe su número (por ejemplo, CA-0001-2026) y queda en el primer paso.",
+      "Adjunte los documentos. Solo los marcados como obligatorios impiden radicar; los demás se adjuntan si el solicitante los entregó.",
+      "Pulse «Radicar expediente». El expediente recibe su número (por ejemplo, CA-0001-2026) y queda en el primer paso.",
     ],
+    nota: "Si el trámite viene de VITAL o de una comunicación del SGDEA, no se exige ningún documento al radicar: los anexos se copian al expediente.",
     enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
     relacionadas: ["tramite-buscar-expediente", "vital-convertir", "tramite-asignar"],
   },
@@ -545,7 +614,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["asignar", "reasignar", "personal asignado", "responsable", "profesional"],
     respuesta:
-      "El administrador, el Subdirector(a) SEYCA y el Coordinador(a) de Evaluación pueden asignar expedientes. La persona asignada recibe el aviso y puede consultar el expediente completo.",
+      "Asignan expedientes el administrador, el Subdirector(a) SEYCA, el Coordinador(a) de Evaluación para la Sostenibilidad y quien tenga el permiso del Planeador en su perfil. Se pueden asignar varias personas, también del mismo cargo. Cada una recibe el aviso y puede consultar el expediente completo.",
     pasos: [
       "Abra el expediente y busque el recuadro «Personal asignado» (o use el enlace en la columna «Asignado a» del listado).",
       "Pulse «Asignar» o «Reasignar».",
@@ -569,15 +638,17 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["avanzar", "paso", "etapa", "siguiente", "devolver", "estado", "aprobar", "negar", "decision"],
     respuesta:
-      "Solo puede avanzar un paso quien tiene el cargo que el procedimiento señala como responsable (si el paso no nombra un cargo, cualquiera con alcance «Editar»). Aprobado y Negado solo se registran en el paso de decisión.",
+      "Avanza un paso quien tiene el trámite en «Editar» y uno de los cargos que el procedimiento señala como responsables de ese paso (si el paso no nombra un cargo, cualquiera con «Editar»). El administrador puede avanzar cualquier paso. Aprobado, Negado o Archivado solo se registran en el paso de decisión.",
     pasos: [
       "Abra el expediente y vaya a la pestaña «Paso actual».",
-      "Revise que estén los documentos obligatorios del paso.",
-      "Pulse avanzar. Si no ve el botón, su cargo no es el responsable de ese paso.",
-      "Para devolver a un paso anterior, el administrador usa «Devolver a un paso anterior» e indica el motivo.",
+      "Cargue los documentos del paso. El sistema no los exige para avanzar: quien completa el paso responde por que estén.",
+      "Pulse «Marcar paso … como completado» o, en el paso de decisión, la opción que corresponda. En el último paso el botón dice «Completar el paso … y finalizar el trámite».",
+      "Si en lugar del botón aparece «Este paso solo puede avanzarlo…», ese mensaje indica los cargos que pueden hacerlo; pídale a una de esas personas que lo complete, o al administrador que le agregue el cargo en su ficha.",
+      "En los pasos de realizar visita, el botón queda bloqueado hasta que se registre la hoja de visita.",
     ],
+    nota: "Devolver el expediente a un paso anterior y cambiar el estado a mano (información adicional requerida, suspendido, desistido) solo lo hace el administrador, desde el expediente, indicando el motivo.",
     enlaces: [{ texto: "Expedientes", href: "/expedientes" }],
-    relacionadas: ["tramite-finalizar"],
+    relacionadas: ["tramite-requisitos-persona", "tramite-falta-visita", "tramite-finalizar"],
   },
   {
     id: "tramite-documentos",
@@ -599,7 +670,7 @@ export const GUIAS: Guia[] = [
       "Elija el archivo (máximo 2 MB por archivo; el concepto técnico y los planos admiten hasta 10 MB).",
       "Para dejar una observación sin documento, use «Agregar nota»: queda en la Historia como «Nota interna».",
     ],
-    nota: "Eliminar un documento requiere la resolución de la Subdirección y queda registrado.",
+    nota: "Mientras el paso esté abierto, el documento lo elimina quien lo subió o el administrador. Si el paso ya se cerró, solo el administrador, con el oficio de solicitud del Subdirector. Un documento firmado no se elimina. Todo queda registrado.",
     enlaces: [{ texto: "Expedientes", href: "/expedientes" }],
   },
   {
@@ -637,13 +708,14 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["visita", "programar", "planeador", "calendario", "agenda", "reprogramar", "cancelar"],
     respuesta:
-      "Las visitas se programan en el Planeador. Solo se puede programar cuando el expediente está en un paso que contempla visita, y el profesional debe estar en el personal asignado. El SIC le avisa si el profesional ya tiene otra visita a esa hora.",
+      "Programan visitas el administrador, el Subdirector(a) SEYCA, el Coordinador(a) de Evaluación para la Sostenibilidad y quien tenga el permiso del Planeador. Solo se programa cuando el expediente está en un paso que contempla visita (en Concesión de aguas, el paso 4 o el 6; en Ocupación de cauces, el 4 o el 5). El profesional debe estar antes en el personal asignado y la fecha no puede ser pasada. El SIC avisa si el profesional ya tiene otra visita a esa hora.",
     pasos: [
-      "Abra Trámites ambientales 2.0 → Planeador → «Calendario».",
-      "Elija el expediente pendiente de visita y el profesional.",
-      "Indique fecha y hora, y guarde. El equipo recibe el aviso.",
+      "Abra el expediente → pestaña «Planeador», o Trámites ambientales 2.0 → Planeador.",
+      "Si el profesional no aparece, asígnelo primero al expediente con «Asignar».",
+      "Elija el profesional, la fecha y la hora, y guarde. El profesional recibe el aviso.",
       "Para reprogramar o cancelar, abra la visita desde el calendario.",
     ],
+    nota: "Cuando un expediente llega a un paso de visita sin visita programada, quienes la programan reciben el aviso «Visita por programar» en la campana, en el Buzón de visitas y por correo.",
     enlaces: [
       { texto: "Planeador", href: "/planeador" },
       { texto: "Buzón de visitas", href: "/planeador/buzon" },
@@ -664,7 +736,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["hoja", "visita", "gps", "coordenadas", "fotos", "sin conexion", "celular", "editar equipo", "equipo", "internet"],
     respuesta:
-      "La hoja de visita se habilita el día programado. Ahí captura el punto con el GPS del celular, el horario real y el formato técnico del trámite; la vereda, la subzona y las determinantes se llenan solas con las coordenadas.",
+      "La hoja de visita se habilita el día programado. Ahí captura el punto con el GPS del celular, el horario real y el formato técnico del trámite; la vereda, la subzona y las determinantes se llenan solas con las coordenadas. La hoja queda anotada en el paso de realizar visita del procedimiento, y ese paso no se puede completar sin ella.",
     pasos: [
       "Abra la visita desde el Planeador o desde el expediente.",
       "En «Editar equipo» defina quién elabora, revisa, da visto bueno y aprueba.",
@@ -673,7 +745,7 @@ export const GUIAS: Guia[] = [
       "Guarde. Si no tiene señal, el borrador y las fotos quedan en el celular y se envían al recuperar conexión: no cierre sesión ni borre datos del navegador mientras tanto.",
     ],
     enlaces: [{ texto: "Planeador", href: "/planeador" }],
-    relacionadas: ["concepto-tecnico", "visita-programar"],
+    relacionadas: ["concepto-tecnico", "visita-programar", "tramite-falta-visita"],
   },
   {
     id: "concepto-tecnico",
@@ -688,7 +760,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["concepto", "tecnico", "firma", "equipo", "revision", "visto bueno", "aprueba"],
     respuesta:
-      "El concepto técnico lo firman las personas del equipo de la visita según su rol (elabora, revisa, visto bueno, aprueba), máximo cuatro firmas sin contar los vistos buenos. En la página del concepto, «Estado de las firmas» le muestra quién falta y a quién le toca.",
+      "Quien elabora asigna el número EV y envía el concepto a revisión. El Coordinador(a) de Evaluación, el Subdirector(a) SEYCA o el administrador lo devuelve con observaciones o lo aprueba y lo envía a firma. Lo firman las personas del equipo de la visita según su rol (elabora, revisa, visto bueno, aprueba), máximo cuatro firmas sin contar los vistos buenos. En la página del concepto, «Estado de las firmas» le muestra quién falta y a quién le toca.",
     pasos: [
       "Abra Planeador → «Conceptos en revisión» o el concepto desde el expediente.",
       "Revise el documento y firme cuando sea su turno.",
@@ -733,6 +805,8 @@ export const GUIAS: Guia[] = [
     preguntas: [
       "cómo finalizo un trámite",
       "cerrar un expediente",
+      "cómo cierro el expediente del trámite",
+      "cerrar y archivar el expediente digital",
       "archivar el expediente",
       "expediente electrónico",
       "disposición final",
@@ -741,8 +815,8 @@ export const GUIAS: Guia[] = [
     respuesta:
       "Un trámite se finaliza desde su último paso (queda «Finalizado» con estado final y fecha de cierre). Después se cierra como expediente digital de solo lectura, clasificado según la TRD, y pasa al menú «Expediente electrónico».",
     pasos: [
-      "En el expediente, complete el paso final y pulse finalizar.",
-      "El cierre como expediente digital lo hace Administración.",
+      "En el último paso pulse «Completar el paso … y finalizar el trámite». Si en la decisión se archivó, se finaliza en el paso de notificar.",
+      "En la pestaña «Administración» del expediente, quien tiene el trámite en «Editar» pulsa «Cerrar y archivar el expediente digital». Exige trámite finalizado, clasificación TRD y firmas completas; un concepto técnico que no se usará se quita con «Descartar borrador».",
       "Consulte los expedientes cerrados en «Expediente electrónico» y los que cumplieron su retención en «Disposición final (TRD)».",
     ],
     enlaces: [
@@ -809,9 +883,9 @@ export const GUIAS: Guia[] = [
       "descargar el mapa",
       "páramos y áreas protegidas",
     ],
-    claves: ["visor", "mapa", "capa", "medir", "distancia", "paramo", "areas protegidas", "veredas", "subzonas", "reporte"],
+    claves: ["visor", "mapa", "capa", "medir", "distancia", "paramo", "areas protegidas", "veredas", "subzonas", "reporte", "informe", "pdf"],
     respuesta:
-      "El Visor de trámites muestra los expedientes en el mapa con las capas de la jurisdicción: municipios, veredas, subzonas hidrográficas, hidrografía, áreas protegidas, páramos, bosque seco y AICA. Puede filtrar por trámite y estado, medir distancias, buscar expedientes cercanos a un punto y descargar la imagen y el reporte.",
+      "El Visor de trámites muestra los expedientes en el mapa con las capas de la jurisdicción: municipios, veredas, subzonas hidrográficas, hidrografía, áreas protegidas, páramos, bosque seco y AICA. Puede filtrar por trámite y estado, medir distancias, buscar expedientes cercanos a un punto y descargar la imagen y el reporte con el botón «Reporte (PDF)», que abre una página lista para imprimir o guardar como PDF.",
     pasos: [
       "Abra Trámites ambientales 2.0 → «Visor de trámites».",
       "En el panel de capas active las que necesite (las de SINCA y VITAL salen si tiene esos módulos).",
@@ -819,6 +893,185 @@ export const GUIAS: Guia[] = [
     ],
     enlaces: [{ texto: "Visor de trámites", href: "/visor-tramites" }],
     relacionadas: ["visor-capas-sinca"],
+  },
+  {
+    id: "tramites-en-estudio",
+    modulo: "TRAMITES",
+    titulo: "Solicitudes en estudio por migrar",
+    preguntas: [
+      "dónde veo los trámites que están en estudio",
+      "en estudio por migrar",
+      "solicitudes de SINCA que siguen vivas",
+      "cuántos trámites hay en gestión",
+      "trámites sin movimiento",
+      "qué trámites faltan por migrar",
+      "buscar una solicitud en estudio",
+    ],
+    claves: ["en estudio", "migrar", "migracion", "gestion", "sin movimiento", "rezago", "actividad", "sinca", "vivos"],
+    respuesta:
+      "«En estudio por migrar» reúne las solicitudes que siguen en estado Estudio en SINCA, solo para consulta. Por defecto muestra las «En gestión» (con movimiento en los últimos 2 años); «Sin movimiento» son las de 2 años o más. La tabla de actividad por tipo de trámite es clicable, y se filtra también por municipio, etapa y año. Se actualiza sola cada día.",
+    pasos: [
+      "Abra Trámites ambientales 2.0 → «En estudio por migrar».",
+      "Escriba arriba el número de solicitud, expediente, radicado de origen, proyecto, representante o cédula/NIT.",
+      "Use las tarjetas de actividad (último año, 1 a 2 años, 2 a 5, 5 a 10, 10 años o más) o la tabla actividad × tipo para filtrar.",
+      "Abra una solicitud para ver sus datos y su última etapa.",
+    ],
+    enlaces: [{ texto: "En estudio por migrar", href: "/tramites-ambientales/en-estudio" }],
+  },
+  {
+    id: "tramite-requisitos-persona",
+    modulo: "TRAMITES",
+    titulo: "Qué necesita una persona para trabajar en un trámite",
+    preguntas: [
+      "qué necesito para trabajar en trámites",
+      "configurar un usuario para trámites",
+      "qué cargo necesito para avanzar",
+      "por qué no me aparece el botón de completar paso",
+      "qué permisos necesita el profesional",
+      "no puedo radicar ni subir documentos",
+      "tengo solo lectura en el trámite",
+    ],
+    claves: ["cargo", "perfil", "permisos", "editar", "solo lectura", "ficha", "configurar", "usuario", "rol", "habilitar"],
+    respuesta:
+      "Para actuar en un trámite, la ficha de usuario debe tener cuatro cosas: el módulo Trámites ambientales 2.0, el perfil «Trámites — gestión», el trámite habilitado con alcance «Editar» y el cargo de Trámites que corresponde a los pasos que va a atender. Con alcance «Ver» solo consulta. Para firmar además necesita «Firma electrónica» habilitada.",
+    pasos: [
+      "El administrador abre Usuarios → la ficha de la persona.",
+      "En «Módulos» habilita Trámites ambientales 2.0 y asigna el perfil «Trámites — gestión».",
+      "En la sección de trámites de Trámites ambientales 2.0 marca el trámite (por ejemplo, Concesión de aguas) con alcance «Editar».",
+      "En «Cargo(s) para Trámites Ambientales 2.0» agrega el cargo o los cargos de la persona y guarda.",
+      "La persona cierra sesión y vuelve a entrar.",
+    ],
+    nota: "El administrador del sistema puede hacer todo en cualquier paso sin cargo.",
+    enlaces: [{ texto: "Usuarios", href: "/usuarios", modulo: "ADMIN" }],
+    relacionadas: ["tramite-cargos-varias-personas", "tramite-avanzar-paso", "concesion-aguas-pasos"],
+  },
+  {
+    id: "tramite-cargos-varias-personas",
+    modulo: "TRAMITES",
+    titulo: "Varias personas con el mismo cargo",
+    preguntas: [
+      "pueden varias personas tener el mismo cargo",
+      "dos profesionales con el mismo cargo",
+      "hay varios técnicos de evaluación",
+      "a quién le llega el aviso si hay varios con el cargo",
+      "una persona puede tener varios cargos",
+    ],
+    claves: ["varias personas", "mismo cargo", "varios", "dos", "cargos", "profesionales", "tecnicos", "juridicos"],
+    respuesta:
+      "Sí. En Trámites ambientales 2.0 un cargo lo pueden tener todas las personas que se necesiten, y una persona puede tener varios cargos. Cualquiera de ellas puede completar el paso que corresponde a su cargo. Los avisos y la lista de sugeridos al asignar incluyen a todas las personas con ese cargo que tienen acceso al trámite.",
+    nota: "Para repartir el trabajo entre varias personas del mismo cargo, use «Asignar» en el expediente: cada una ve los suyos en «Asignados a mí». Los cargos de planta de una sola persona (Director General, Secretario General, Subdirector, Jefe de Oficina, Coordinador de Grupo) se manejan aparte, en Cargos y encargos.",
+    relacionadas: ["tramite-asignar", "tramite-requisitos-persona"],
+  },
+  {
+    id: "tramite-plazos",
+    modulo: "TRAMITES",
+    titulo: "Plazos de los pasos",
+    preguntas: [
+      "el plazo de 10 días bloquea el paso",
+      "qué pasa si se vence el plazo del paso",
+      "tengo que esperar los días del paso",
+      "puedo avanzar antes de los diez días",
+      "tiempo estimado del paso",
+    ],
+    claves: ["plazo", "dias", "tiempo estimado", "vence", "esperar", "bloquea", "termino", "habiles"],
+    respuesta:
+      "Los plazos de cada paso (por ejemplo, «Diez (10) días») son informativos: se muestran como «Tiempo estimado» en el expediente y en el catálogo. El sistema no hace esperar ese tiempo ni bloquea el paso cuando se vence. Si el trabajo se termina antes, el paso se puede completar de una vez.",
+    nota: "Las únicas fechas que el sistema controla son: la visita no se programa en una fecha pasada, la hoja de visita no se registra antes del día programado y el plazo que se le da al ciudadano para corregir una solicitud en línea.",
+    relacionadas: ["flujos-tramites", "tramite-avanzar-paso"],
+  },
+  {
+    id: "tramite-falta-visita",
+    modulo: "TRAMITES",
+    titulo: "No deja completar el paso: falta la visita",
+    preguntas: [
+      "no me deja completar el paso falta la visita",
+      "falta registrar la visita técnica",
+      "el botón completar paso está gris",
+      "registre primero la hoja de visita",
+      "la visita se hizo por fuera del sistema",
+    ],
+    claves: ["falta", "visita", "registrar", "hoja", "bloqueado", "gris", "completar", "aviso amarillo"],
+    respuesta:
+      "En los pasos de realizar visita técnica, el botón «Completar paso» queda bloqueado mientras no haya una hoja de visita registrada para ese paso, y el expediente muestra el aviso «Falta registrar la visita técnica».",
+    pasos: [
+      "Si la visita no está programada, pídale al Coordinador(a) de Evaluación o al Subdirector(a) SEYCA que la programe.",
+      "El día de la visita, el profesional registra la hoja desde el Planeador o desde el expediente.",
+      "Con la hoja registrada, el paso se puede completar.",
+    ],
+    nota: "Si la visita se hizo por fuera del sistema, el administrador puede completar el paso sin hoja; el sistema le muestra una advertencia.",
+    enlaces: [{ texto: "Planeador", href: "/planeador" }],
+    relacionadas: ["visita-programar", "visita-hoja"],
+  },
+  {
+    id: "tramite-estado-manual",
+    modulo: "TRAMITES",
+    titulo: "Información adicional requerida, suspensión o desistimiento",
+    preguntas: [
+      "cómo marco información adicional requerida",
+      "suspender un trámite",
+      "el solicitante desistió",
+      "cambiar el estado del expediente a mano",
+      "pedir información adicional al usuario",
+    ],
+    claves: ["informacion adicional", "requerida", "suspender", "suspendido", "desistimiento", "desistido", "estado manual"],
+    respuesta:
+      "Estos estados los cambia solo el administrador, en la pestaña «Administración» del expediente → «Cambiar estado manualmente», con el motivo; el cambio queda en la Historia. El oficio que pide la información al usuario se carga como documento del paso 2.",
+    nota: "Si la solicitud llegó en línea, use «Devolver para corrección»: el ciudadano recibe la lista y responde desde «Mis solicitudes».",
+    relacionadas: ["tramite-devolver-correccion", "estados-expediente"],
+  },
+  {
+    id: "concesion-aguas-pasos",
+    modulo: "TRAMITES",
+    titulo: "Concesión de aguas (M-DA-PR21): documentos y cargos",
+    preguntas: [
+      "qué documentos son obligatorios para radicar concesión de aguas",
+      "pasos de la concesión de aguas",
+      "quién hace cada paso de la concesión de aguas",
+      "qué cargos intervienen en concesión de aguas",
+      "requisitos de la concesión de aguas superficial o subterránea",
+    ],
+    claves: ["concesion", "aguas", "pr21", "superficial", "subterranea", "pozo", "pueaa", "obligatorios", "cargos"],
+    respuesta:
+      "Para radicar son obligatorios: el Formulario Único Nacional de Concesión de Aguas, la cédula (persona natural) o el certificado de existencia y representación legal o la personería jurídica (persona jurídica), y el PUEAA. Los demás requisitos (libertad y tradición, tenencia, poseedor, censo de usuarios, autorización sanitaria, documentos del pozo, etc.) se adjuntan según el caso.",
+    pasos: [
+      "Paso 1, recibir y radicar: Ventanilla de Trámites Ambientales, Correspondencia o Profesional o Técnico de Evaluación.",
+      "Paso 2, información adicional: Coordinador(a) de Evaluación o Jurídico. Aquí se asigna el personal.",
+      "Paso 3, auto de inicio: Jurídico o Secretario(a) General.",
+      "Pasos 4 y 5, notificar, aviso y publicación: Notificaciones o Profesional o Técnico de Evaluación. En el paso 4 se programa la visita.",
+      "Paso 6, visita y concepto técnico: Profesional o Técnico de Evaluación. Exige la hoja de visita.",
+      "Paso 7, visto bueno del concepto: Coordinador(a) de Evaluación o Profesional o Técnico.",
+      "Paso 8, resolución (aprueba, niega o archiva): Jurídico, Coordinador(a), Subdirector(a) SEYCA, Asesor(a) o Director(a) General.",
+      "Paso 9, notificar: Notificaciones. Paso 10, Registro Único de Usuarios y finalizar: Profesional o Técnico de Evaluación.",
+    ],
+    enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
+    relacionadas: ["tramite-requisitos-persona", "tramite-plazos", "visita-programar"],
+  },
+  {
+    id: "ocupacion-cauces-pasos",
+    modulo: "TRAMITES",
+    titulo: "Ocupación de cauces (M-DA-PR39): documentos y cargos",
+    preguntas: [
+      "documentos obligatorios ocupación de cauces",
+      "pasos de la ocupación de cauces",
+      "quién hace cada paso de ocupación de cauce",
+      "qué cargos intervienen en ocupación de cauces",
+      "requisitos para permiso de ocupación de cauce",
+    ],
+    claves: ["ocupacion", "cauce", "cauces", "playas", "lechos", "pr39", "planos", "obligatorios", "cargos", "seguimiento"],
+    respuesta:
+      "Para radicar son obligatorios: el Formulario Único Nacional de Ocupación de Cauces, la cédula (persona natural), el plano de localización de la fuente hídrica, el documento con la descripción del proyecto y sus memorias, y los planos de las obras. Los demás (cámara de comercio, personería, poder, libertad y tradición, tenencia, poseedor) se adjuntan según el caso.",
+    pasos: [
+      "Paso 1, recibir y radicar: Ventanilla de Trámites Ambientales, Correspondencia o Profesional o Técnico de Evaluación.",
+      "Paso 2, información adicional: Coordinador(a) de Evaluación, Jurídico o Profesional o Técnico. Aquí se asigna el personal.",
+      "Paso 3, auto de inicio: Jurídico, Secretario(a) General, Notificaciones o Profesional o Técnico.",
+      "Paso 4, notificar y programar la visita: Notificaciones o Profesional o Técnico de Evaluación.",
+      "Paso 5, visita, concepto y visto bueno: Profesional o Técnico de Evaluación o Coordinador(a). Exige la hoja de visita.",
+      "Paso 6, resolución (aprueba, niega o archiva): Jurídico, Coordinador(a), Subdirector(a) SEYCA, Secretario(a) General, Asesor(a), Director(a) General o Profesional o Técnico.",
+      "Paso 7, notificar: Notificaciones, Secretario(a) General o Director(a) General.",
+      "Paso 8, seguimiento y finalizar: Coordinador(a) de Seguimiento para la Sostenibilidad o Notificaciones.",
+    ],
+    enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
+    relacionadas: ["tramite-requisitos-persona", "tramite-plazos", "visita-programar"],
   },
   {
     id: "visor-capas-sinca",
@@ -852,7 +1105,8 @@ export const GUIAS: Guia[] = [
       "dónde veo las solicitudes de VITAL",
       "solicitudes nuevas de ventanilla",
       "anexos de VITAL",
-      "no carga la lista de anexos",
+      "por qué dice ingreso al SIC",
+      "fecha de radicación de VITAL",
       "sincronizar VITAL",
       "qué es VITAL",
     ],
@@ -864,7 +1118,7 @@ export const GUIAS: Guia[] = [
       "Busque la solicitud o revise «Recientes».",
       "Abra la ficha para ver los datos y los anexos.",
     ],
-    nota: "Si la ficha dice que no se pudo mostrar la lista de anexos, es una falla del servidor de VITAL del Ministerio; vuelva a intentar más tarde.",
+    nota: "Cuando VITAL no entrega la fecha de radicación, la lista, Recientes y el tablero usan la fecha de ingreso al SIC, rotulada «Ingreso al SIC». La descarga CSV trae la columna «Origen de la fecha».",
     enlaces: [
       { texto: "Solicitudes de VITAL", href: "/vital" },
       { texto: "Recientes", href: "/vital/recientes" },
@@ -941,6 +1195,101 @@ export const GUIAS: Guia[] = [
 
   // ───────────────────────────── SGDEA ─────────────────────────────
   {
+    id: "sgdea-buscar",
+    modulo: "SGDEA",
+    titulo: "Buscar en el SGDEA",
+    preguntas: [
+      "cómo busco un radicado",
+      "dónde busco un expediente archivado",
+      "qué busca el cuadro de búsqueda del SGDEA",
+      "buscar por remitente o asunto",
+      "buscar por correo del peticionario",
+    ],
+    claves: ["buscar", "buscador", "radicado", "expediente", "archivado", "asunto", "remitente", "peticionario", "correo"],
+    respuesta:
+      "En el SGDEA el cuadro de búsqueda de la barra superior consulta solo radicados (recibidos, enviados y PQRSD) y expedientes de archivo. Encuentra por número de radicado o de expediente, nombre del peticionario, cédula o NIT (con o sin puntos), correo, teléfono, dirección, asunto, contenido, respuesta y texto de los documentos adjuntos. Solo muestra lo que su usuario tiene permiso de ver.",
+    pasos: [
+      "Escriba el número, el nombre o el correo del peticionario, o una palabra del texto, en el cuadro de la barra superior (atajo Ctrl+K).",
+      "Elija el resultado o pulse «Ver todos» para abrir la bandeja o la lista de expedientes con ese filtro.",
+    ],
+    enlaces: [
+      { texto: "Bandeja de correspondencia", href: "/correspondencia" },
+      { texto: "Expedientes", href: "/correspondencia/expedientes" },
+    ],
+    relacionadas: ["sgdea-por-donde-empezar"],
+  },
+  {
+    id: "sgdea-trasladar-a-tramite",
+    modulo: "SGDEA",
+    titulo: "Trasladar una comunicación recibida a un trámite ambiental",
+    preguntas: [
+      "cómo convierto una correspondencia en trámite ambiental",
+      "llegó una solicitud de permiso por correspondencia",
+      "cómo paso una comunicación a trámites",
+      "trasladar a trámite ambiental",
+    ],
+    claves: ["trasladar", "traslado", "convertir", "tramite", "ambiental", "permiso", "licencia", "expediente"],
+    respuesta:
+      "Cuando una comunicación recibida es en realidad una solicitud de trámite ambiental, se traslada: se radica el expediente del trámite con los datos del remitente y una copia de sus documentos. La comunicación queda en estado «Trasladada a trámite», enlazada al expediente, y desde ese momento sus términos de correspondencia dejan de correr y sale del reparto. Lo hacen el administrador y quien gestiona la correspondencia o el archivo.",
+    pasos: [
+      "Abra la comunicación recibida y, en la pestaña principal, busque «Trasladar a trámite ambiental».",
+      "Elija el trámite y pulse «Trasladar».",
+      "Revise los datos prellenados, complete los del trámite (municipio, dirección del predio) y radique.",
+      "La comunicación muestra el número del expediente; el trámite registra en su historia el radicado de origen.",
+    ],
+    enlaces: [{ texto: "Bandeja de correspondencia", href: "/correspondencia" }],
+    relacionadas: ["sgdea-radicar-recibida"],
+  },
+  {
+    id: "sgdea-por-donde-empezar",
+    modulo: "SGDEA",
+    titulo: "Por dónde empezar en el SGDEA",
+    preguntas: [
+      "por dónde empiezo en el SGDEA",
+      "cómo está organizado el menú del SGDEA",
+      "qué hago primero en el SGDEA",
+      "no encuentro una opción del SGDEA",
+      "dónde está la configuración del SGDEA",
+    ],
+    claves: ["empezar", "iniciar", "menu", "organizado", "operacion", "configuracion", "perdido"],
+    respuesta:
+      "El menú del SGDEA tiene tres bloques. «Operación» reúne la gestión de comunicaciones: Panel de control (sus pendientes), Ventanilla única (radicación), Correspondencia (bandeja y asignados) y Firma electrónica. «Archivo» tiene los expedientes y los archivos central, histórico y físico. «Configuración» está plegado y guarda lo que se usa poco: TRD, terceros, plantillas y administración. En cada grupo la opción principal va primero.",
+    pasos: [
+      "Empiece por «Panel de control» → «Resumen»: arriba ve lo que tiene asignado y luego las cifras de radicación con su término.",
+      "Si radica, use Ventanilla única → «Radicación de entrada» o «Radicación de salida».",
+      "Si tramita, use Correspondencia → «Asignados a mí»; si firma, Firma electrónica → «Documentos por firmar».",
+      "Para lo que se usa poco, abra el bloque «Configuración» al final del menú.",
+    ],
+    enlaces: [
+      { texto: "Panel de control", href: "/correspondencia/panel" },
+      { texto: "Asignados a mí", href: "/correspondencia?asignadas=mi" },
+    ],
+    relacionadas: ["sgdea-radicar-recibida", "sgdea-panel-indicadores"],
+  },
+  {
+    id: "sgdea-panel-indicadores",
+    modulo: "SGDEA",
+    titulo: "Indicadores del Panel de control",
+    preguntas: [
+      "qué pasa al pulsar un indicador del panel",
+      "por qué las PQRSD son menos que los radicados",
+      "qué cuenta cada indicador del panel",
+      "cómo veo mis radicados vencidos",
+      "dónde están los radicados por responder",
+      "cómo vuelvo al panel de control",
+    ],
+    claves: ["indicador", "panel", "asignados", "responder", "vencidas", "vencer", "lista", "radicados", "totales", "cuadre", "pqrsd", "kpi"],
+    respuesta:
+      "El resumen del Panel de control muestra siete cifras con un mismo criterio: Radicados totales (recibidas + enviadas, sin anuladas ni memorandos), Recibidas (incluye las PQRSD), Enviadas, PQRSD (parte de las recibidas), En gestión (sin respuesta ni cierre), Vencidas (en gestión con el término de ley vencido) y Respondidas. Debajo, la línea de cuadre muestra que los radicados = en gestión + respondidas + archivadas + trasladadas a trámite; las anuladas se informan aparte. Cada cifra abre directamente la lista que cuenta, con el mismo total. Las cuentas de administración ven solo la vista general; los funcionarios ven primero lo asignado a ellos.",
+    pasos: [
+      "Abra Panel de control y elija la vista: Resumen, Radicación (mes en curso) o Archivo.",
+      "Pulse el indicador: se abre la lista ya filtrada.",
+      "Use «Panel de control» (arriba a la izquierda) para volver, o «Abrir la bandeja completa» para ver todos los registros con sus filtros.",
+    ],
+    enlaces: [{ texto: "Panel de control", href: "/correspondencia/panel" }],
+    relacionadas: ["sgdea-por-donde-empezar"],
+  },
+  {
     id: "sgdea-radicar-recibida",
     modulo: "SGDEA",
     requiere: "SGDEA_RADICAR",
@@ -954,15 +1303,15 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["radicar", "recibida", "correspondencia", "entrada", "ventanilla", "reparto", "distribucion", "oficio"],
     respuesta:
-      "La correspondencia que llega se radica en el SGDEA con «Radicar recibida». Se registra el remitente, el asunto y el documento escaneado, y luego se reparte a la dependencia.",
+      "La correspondencia que llega se radica en el SGDEA, menú Ventanilla única, con «Radicación de entrada». Se registra el remitente, el asunto y el documento escaneado, y luego se reparte a la dependencia.",
     pasos: [
-      "Abra SGDEA CDMB → Correspondencia → «Radicar recibida».",
+      "Abra SGDEA → Ventanilla única → «Radicación de entrada».",
       "Busque o cree el tercero remitente, escriba el asunto y cargue el documento.",
       "Radique: el número de radicado y el rótulo se generan solos.",
-      "Desde «Distribución y reparto» asigne la dependencia responsable.",
+      "Desde Ventanilla única → «Reparto y distribución» asigne la dependencia responsable.",
     ],
     enlaces: [
-      { texto: "Radicar recibida", href: "/correspondencia/nueva" },
+      { texto: "Radicación de entrada", href: "/correspondencia/nueva" },
       { texto: "Bandeja de radicados", href: "/correspondencia" },
     ],
     relacionadas: ["sgdea-radicar-enviada"],
@@ -981,13 +1330,13 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["enviada", "salida", "oficio", "externo", "radicar", "comunicacion", "carta", "alcaldia", "entidad"],
     respuesta:
-      "Las comunicaciones que salen de la CDMB se radican con «Radicar enviada»: destinatario, asunto, documento y firmas. Para responder una recibida, hágalo desde el mismo radicado para que queden enlazados.",
+      "Las comunicaciones que salen de la entidad se radican en Ventanilla única con «Radicación de salida»: destinatario, asunto, documento y firmas. Para responder una recibida, hágalo desde el mismo radicado para que queden enlazados.",
     pasos: [
-      "Abra SGDEA CDMB → Correspondencia → «Radicar enviada» (o abra el radicado recibido y responda desde ahí).",
+      "Abra SGDEA → Ventanilla única → «Radicación de salida» (o abra el radicado recibido y responda desde ahí).",
       "Llene el destinatario y el asunto, y cargue o elabore el documento con una plantilla.",
       "Asigne firmantes y radique.",
     ],
-    enlaces: [{ texto: "Radicar enviada", href: "/correspondencia/nueva/enviada" }],
+    enlaces: [{ texto: "Radicación de salida", href: "/correspondencia/nueva/enviada" }],
   },
   {
     id: "sgdea-expedientes",
@@ -1002,15 +1351,15 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["expediente documental", "trd", "serie", "subserie", "retencion", "fondo", "archivo", "prestamo"],
     respuesta:
-      "En SGDEA → Expedientes y archivo se abren y consultan los expedientes documentales, clasificados por serie y subserie de la TRD. El fondo histórico se consulta en la misma sección.",
+      "En SGDEA → Archivo de gestión se crean y consultan los expedientes electrónicos, clasificados por serie y subserie de la TRD. El fondo documental histórico se consulta en SGDEA → Archivo histórico.",
     pasos: [
-      "Abra SGDEA CDMB → Expedientes y archivo → «Abrir expediente».",
+      "Abra SGDEA → Archivo de gestión → «Crear expediente».",
       "Elija la dependencia, la serie y la subserie de la TRD, y escriba el nombre.",
       "Guarde y agregue los documentos al expediente.",
     ],
     enlaces: [
-      { texto: "Expedientes documentales", href: "/correspondencia/expedientes" },
-      { texto: "Abrir expediente", href: "/correspondencia/expedientes/nuevo" },
+      { texto: "Expedientes electrónicos", href: "/correspondencia/expedientes" },
+      { texto: "Crear expediente", href: "/correspondencia/expedientes/nuevo" },
     ],
   },
   {
@@ -1021,10 +1370,10 @@ export const GUIAS: Guia[] = [
     claves: ["firma", "buzon", "sgdea", "correspondencia", "oficio"],
     respuesta: "Las firmas de comunicaciones del SGDEA llegan a su propio buzón dentro del módulo.",
     pasos: [
-      "Abra SGDEA CDMB → Firmas → «Buzón de firmas».",
+      "Abra SGDEA → Firma electrónica → «Documentos por firmar».",
       "Abra el documento, revíselo y firme o rechace con el motivo.",
     ],
-    enlaces: [{ texto: "Buzón de firmas del SGDEA", href: "/correspondencia/buzon" }],
+    enlaces: [{ texto: "Documentos por firmar", href: "/correspondencia/buzon" }],
   },
 
   // ───────────────────────────── GECON ─────────────────────────────
@@ -1089,14 +1438,14 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["informe", "mensual", "periodo", "pila", "supervision", "cumplimiento", "cargar", "contratista", "pago"],
     respuesta:
-      "Los informes de supervisión, de cumplimiento, el acta de recibo de pago parcial y la planilla PILA se cargan por cada mes del contrato. Cada periodo se puede radicar desde el día siguiente a su cierre.",
+      "Los informes de supervisión, de cumplimiento, el acta de recibo de pago parcial y la planilla PILA se cargan por cada mes del contrato. Cada periodo se puede radicar desde el día siguiente a su cierre. En prestación de servicios (CD-CPS) cada mes tiene su propia pantalla, «Informe del mes», donde se prepara y firma la cuenta.",
     pasos: [
       "Abra GECON → «Expedientes contractuales» y entre a su contrato.",
-      "En la etapa Contractual busque el periodo (mes) que corresponde.",
+      "En prestación de servicios, abra «Pago mensual: informe de cada mes» y elija el mes. En los demás contratos, busque el periodo en la etapa Contractual.",
       "Cargue cada documento en su casilla; si requiere firma, el supervisor asigna los firmantes.",
     ],
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
-    relacionadas: ["gecon-firmar"],
+    relacionadas: ["gecon-informe-mes", "gecon-firmar"],
   },
   {
     id: "gecon-etapas",
@@ -1111,13 +1460,15 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["etapa", "precontractual", "contractual", "postcontractual", "aprobar", "retroceder"],
     respuesta:
-      "Un contrato es un solo expediente con tres etapas: Precontractual → Contractual → Postcontractual. Para pasar a Contractual el contratista debe estar vinculado; si faltan documentos obligatorios, el SIC los lista y le deja continuar. Cuando SECOP II reporta el contrato firmado, pasa solo a Contractual.",
+      "Un contrato es un solo expediente con tres etapas: Precontractual → Contractual → Postcontractual. SECOP II no cambia la etapa: Precontractual la cierra el Jefe de Contratación, y solo con el expediente enlazado con SECOP II (si el contrato aún no aparece en los datos abiertos, puede cerrarla escribiendo el motivo). Para pasar a Contractual el contratista debe estar vinculado; si faltan documentos obligatorios, GECON los lista y deja continuar.",
     pasos: [
       "Abra el expediente contractual.",
       "Revise los documentos obligatorios de la etapa actual.",
-      "Pulse aprobar etapa (Administrador o Jefe de Contratación). Retroceder reabre la anterior.",
+      "Pulse aprobar etapa (Administrador o Jefe de Contratación). Retroceder reabre la anterior y, si el expediente estaba cerrado, lo reabre.",
     ],
+    nota: "En prestación de servicios (CD-CPS), Contractual se cierra cuando todos los meses tienen el pago aprobado por el Subdirector y SECOP II los muestra pagados.",
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-secop", "gecon-postcontractual-cdcps"],
   },
   {
     id: "gecon-firmar",
@@ -1137,6 +1488,7 @@ export const GUIAS: Guia[] = [
       "Cada firmante recibe el aviso y firma desde GECON → Firmas → «Buzón de firmas».",
       "Si alguien rechaza, quien cargó el archivo recibe el aviso y reemplaza el documento.",
     ],
+    nota: "Si una firma se demora, use el botón «Recordar» en los buzones de GECON.",
     enlaces: [
       { texto: "Buzón de firmas de GECON", href: "/contratacion/buzon" },
       { texto: "Mis firmas", href: "/contratacion/mis-firmas" },
@@ -1162,7 +1514,7 @@ export const GUIAS: Guia[] = [
       "Pulse «Enlazar con SECOP II» y elija el contrato de la lista.",
       "Si se enlazó uno equivocado, use «Desvincular»: se conservan los documentos, el contratista y los supervisores.",
     ],
-    nota: "Una vez enlazado, el número, el valor, las fechas y el contratista se toman de SECOP II y no se editan en GECON.",
+    nota: "Una vez enlazado, el número de proceso, el valor, las fechas y el contratista se toman de SECOP II y no se editan en GECON. Facturas, pagos, garantías y modificaciones se consultan en el panel «SECOP II» del expediente. En prestación de servicios, mientras falte el enlace después de «Contrato aceptado y aprobado», el expediente, el Panel y el correo diario lo recuerdan.",
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
   },
   {
@@ -1183,34 +1535,447 @@ export const GUIAS: Guia[] = [
     preguntas: ["cuánto se ha pagado de los contratos", "indicadores de contratación", "contratos que terminan pronto", "tablero de contratos"],
     claves: ["tablero", "indicadores", "recursos", "pagado", "ejecucion", "terminan", "panel"],
     respuesta:
-      "El Panel de GECON tiene Pendientes, Expedientes por etapa, Indicadores y Contratos y recursos (valor contratado, pagado y facturado según SECOP II, contratos que terminan en 30 días y pagos rezagados).",
+      "El Panel de GECON tiene Pendientes, Expedientes por etapa, Indicadores, Seguimiento CD-CPS y Contratos y recursos (valor contratado, pagado y facturado según SECOP II, contratos que terminan en 30 días y pagos rezagados). Se filtra por vigencia.",
     enlaces: [
       { texto: "Panel de GECON", href: "/contratacion/panel" },
       { texto: "Contratos y recursos", href: "/contratacion/panel/contratos" },
+      { texto: "Seguimiento CD-CPS", href: "/contratacion/panel/seguimiento" },
     ],
+    relacionadas: ["gecon-seguimiento-cdcps"],
+  },
+  {
+    id: "gecon-archivo",
+    modulo: "GECON",
+    titulo: "Archivo de contratos cerrados",
+    preguntas: [
+      "dónde veo los contratos cerrados",
+      "archivo de contratos",
+      "descargar el expediente del contrato",
+      "contratos de años anteriores",
+      "bajar todos los documentos de un contrato",
+    ],
+    claves: ["archivo", "cerrados", "cerrado", "descargar", "zip", "anteriores", "historico", "expediente completo"],
+    respuesta:
+      "GECON guarda sus contratos cerrados en su propio archivo: Expedientes → «Archivo (contratos cerrados)». Se filtra por año de cierre, TRD y dependencia, y cada contrato se descarga completo en un ZIP organizado por etapa.",
+    pasos: [
+      "Abra GECON → Expedientes → «Archivo (contratos cerrados)».",
+      "Busque por número, objeto o contratista, o use los filtros.",
+      "Pulse «Descargar expediente» para bajar el ZIP con todos sus documentos (queda en la auditoría).",
+    ],
+    enlaces: [{ texto: "Archivo de contratos", href: "/contratacion/archivo" }],
+  },
+  {
+    id: "gecon-prestacion-servicios",
+    modulo: "GECON",
+    requiere: "GECON_SOLICITUDES",
+    titulo: "Solicitud de prestación de servicios",
+    preguntas: [
+      "cómo pido un contrato de prestación de servicios",
+      "nueva solicitud de prestación de servicios",
+      "cargar el RT del contrato",
+      "radicar la solicitud de contrato",
+      "aceptar o devolver una solicitud",
+      "certificado de talento humano para el contrato",
+    ],
+    claves: ["prestacion", "servicios", "solicitud", "rt", "unidad gestora", "talento humano", "banco de proyectos", "servidor designado", "radicar", "devolver"],
+    respuesta:
+      "La Unidad Gestora crea la solicitud y carga el RT (A-BS-FO85) y el A-BS-FO86, que firma el jefe de la dependencia que aprueba, y los documentos del oferente, entre ellos la certificación de la cuenta bancaria. Talento Humano carga y firma la certificación de personal y Banco de Proyectos la suya si es proyecto de inversión; cada uno carga sin esperar a los demás. Cuando no falta nada se radica, y el Servidor designado la acepta (le da número, código de proceso y profesional líder) o la devuelve con el motivo.",
+    pasos: [
+      "Abra GECON → Expedientes → Prestación de servicios → «Nueva solicitud».",
+      "Escriba el documento del oferente y pulse «Buscar»: trae el nombre y el correo si está en GECON o en SECOP II. Revise que el correo sea el personal.",
+      "Cargue el RT en PDF: GECON lee el plazo de «Condiciones del contrato» (si no lo lee, escríbalo a mano). Cargue el A-BS-FO86 y los documentos del oferente.",
+      "Pulse «Radicar» cuando la pantalla ya no diga qué falta. Para radicar se exigen nombre, documento, correo personal y un plazo legible.",
+      "El Servidor designado la revisa en «Solicitudes» y la acepta o la devuelve.",
+    ],
+    nota: "En el RT y el FO86 cuenta la última versión: si carga una nueva, debe firmarse de nuevo.",
+    enlaces: [{ texto: "Solicitudes de prestación de servicios", href: "/contratacion/prestacion-servicios" }],
+    relacionadas: ["gecon-flujo-cdcps"],
+  },
+  {
+    id: "gecon-flujo-cdcps",
+    modulo: "GECON",
+    titulo: "Pasos del contrato de prestación de servicios (A-BS-PR29)",
+    preguntas: [
+      "qué sigue después de aceptar la solicitud",
+      "pasos del contrato de prestación de servicios",
+      "tengo un paso a mi cargo en GECON",
+      "flujo de trabajo del contrato",
+      "quién tiene el contrato ahora",
+      "dónde veo mis tareas del contrato",
+      "completar un paso del flujo",
+    ],
+    claves: ["flujo", "paso", "pasos", "tarea", "a mi cargo", "pr29", "cd-cps", "paa", "cdp", "estudio previo", "invitacion", "idoneidad", "rp", "garantias", "profesional lider", "abogado"],
+    respuesta:
+      "Al aceptar la solicitud arranca el flujo del A-BS-PR29: PAA (Jefe de Contratación), CDP (Presupuesto), análisis del sector, estudio previo e invitación (profesional líder, con revisión del Jefe), propuesta del oferente, verificación por el abogado, idoneidad, número y fecha del contrato (profesional líder), contrato electrónico, RP, garantías y envío a la dependencia. Cada paso le llega a la persona o al rol de GECON que lo tiene.",
+    pasos: [
+      "Abra el expediente y entre a la pestaña «Flujo de trabajo»: ve el paso actual, quién lo tiene y su término.",
+      "Haga lo que pide el paso (cargar el documento, revisar) y pulse la salida que corresponde para completarlo.",
+      "Los pasos a su cargo suman en la insignia del Panel, que se pone roja si alguno está vencido.",
+    ],
+    nota: "«Propuesta enviada» solo la da el oferente desde «Mi propuesta», para que quede la constancia.",
+    enlaces: [
+      { texto: "Seguimiento CD-CPS", href: "/contratacion/panel/seguimiento" },
+      { texto: "Expedientes contractuales", href: "/contratacion/expedientes" },
+    ],
+    relacionadas: ["gecon-seguimiento-cdcps", "gecon-verificar-propuesta", "gecon-cuenta-dominio"],
+  },
+  {
+    id: "gecon-seguimiento-cdcps",
+    modulo: "GECON",
+    titulo: "Seguimiento de los contratos de prestación de servicios",
+    preguntas: [
+      "en qué paso va cada contrato",
+      "seguimiento CD-CPS",
+      "contratos de prestación de servicios atrasados",
+      "semáforo de los contratos",
+      "en qué mes de pago va cada contrato",
+      "cuántos contratos se legalizaron este mes",
+    ],
+    claves: ["seguimiento", "cd-cps", "semaforo", "vencido", "paso", "legalizados", "pago mensual", "carga", "responsable"],
+    respuesta:
+      "«Panel → Seguimiento CD-CPS» muestra dónde va cada contrato de prestación de servicios, quién tiene el paso y desde cuándo, con un semáforo (verde en término, ámbar si vence hoy o el siguiente día hábil, rojo vencido, gris sin término). También las solicitudes, los legalizados del mes, los rechazados por PAA o CDP, los tiempos por paso y, en «Pago mensual», en qué mes va cada contrato.",
+    pasos: [
+      "Abra GECON → Panel → «Seguimiento CD-CPS».",
+      "Use los filtros o haga clic en un contrato para abrir su expediente.",
+    ],
+    nota: "Cada quien ve los contratos que ve en GECON. La carga por responsable la ven el Jefe y el Administrador de Contratación, el Servidor designado y Consulta.",
+    enlaces: [{ texto: "Seguimiento CD-CPS", href: "/contratacion/panel/seguimiento" }],
+  },
+  {
+    id: "gecon-cuenta-dominio",
+    modulo: "GECON",
+    titulo: "Cuenta de dominio para el oferente o contratista",
+    preguntas: [
+      "cómo pido la cuenta de dominio del contratista",
+      "el oferente no tiene usuario",
+      "mesa de ayuda cuenta del contratista",
+      "usuario y contraseña para el contratista",
+      "reactivar la cuenta del contratista",
+    ],
+    claves: ["cuenta", "dominio", "mesa de ayuda", "glpi", "usuario", "contrasena", "oferente", "reactivar", "caso"],
+    respuesta:
+      "El oferente necesita cuenta de dominio para entrar a GECON a cargar y firmar su propuesta. GECON la pide sola a la Mesa de Ayuda cuando el profesional líder completa el paso «Invitación publicada» (si la persona ya tiene cuenta, pide reactivarla con la fecha de fin del contrato). Al mismo tiempo el oferente recibe en su correo personal el aviso de la invitación. La CDMB nunca envía ni pide contraseñas por correo.",
+    pasos: [
+      "Abra el expediente: el profesional líder, el Jefe de Contratación y el Servidor designado ven si la cuenta ya se pidió y el número del caso.",
+      "Si no se pudo pedir, verá el motivo y el botón «Pedir cuenta de dominio a la Mesa de Ayuda» o «Intentar de nuevo».",
+      "Una vez pedida no se repite.",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-propuesta-oferente"],
+  },
+  {
+    id: "gecon-propuesta-oferente",
+    modulo: "GECON",
+    titulo: "Soy oferente: presentar mi propuesta",
+    preguntas: [
+      "cómo cargo mi propuesta",
+      "me llegó una invitación a presentar propuesta",
+      "firmar mi propuesta",
+      "aceptar los documentos del contrato",
+      "mi propuesta fue devuelta",
+      "dónde está mi propuesta",
+      "constancia de la propuesta",
+    ],
+    claves: ["propuesta", "oferente", "invitacion", "carta de presentacion", "aceptar", "constancia", "mi propuesta", "devuelta", "observacion"],
+    respuesta:
+      "Si lo invitaron a presentar propuesta, entre a «Mi propuesta» desde el botón del correo o desde el Panel de GECON. Ahí ve la invitación, carga su propuesta en PDF y la firma, y acepta uno por uno los documentos que la Unidad Gestora cargó a su nombre. Al enviar, GECON genera una constancia en PDF.",
+    pasos: [
+      "Pulse «Cargar mi propuesta (PDF)» y fírmela en el SIC.",
+      "Revise cada documento y pulse «Acepto este documento». Si tiene algo que decir, escriba la observación: le llega a quien lo cargó.",
+      "Pulse «Enviar mi propuesta y mi aceptación».",
+      "Si se la devuelven, cargue y firme una versión nueva antes de enviarla otra vez.",
+    ],
+    nota: "Usted solo ve la invitación y sus propios documentos. El usuario y la contraseña se los entrega la Mesa de Ayuda de TI.",
+    relacionadas: ["gecon-contratista-mis-contratos"],
+  },
+  {
+    id: "gecon-verificar-propuesta",
+    modulo: "GECON",
+    titulo: "Verificar la propuesta del oferente",
+    preguntas: [
+      "cómo reviso la propuesta del oferente",
+      "asignar el abogado de la propuesta",
+      "devolver la propuesta al oferente",
+      "propuesta válida",
+      "el oferente ya envió la propuesta",
+    ],
+    claves: ["propuesta", "abogado", "verificar", "valida", "devolver", "oferente", "servidor designado"],
+    respuesta:
+      "Cuando el oferente envía la propuesta, el Servidor designado recibe el aviso y asigna el abogado de la propuesta, que queda como personal asignado del expediente. El abogado verifica la propuesta en el flujo y elige «Propuesta válida» (sigue a idoneidad) o «Devolver al oferente» (le llega el aviso y debe cargar una versión nueva).",
+    pasos: [
+      "Abra el expediente → pestaña «Flujo de trabajo».",
+      "Servidor designado: complete «Asignar el abogado de la propuesta» eligiendo a la persona.",
+      "Abogado: revise la carta de presentación y la constancia de aceptación, y elija la salida.",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-flujo-cdcps"],
+  },
+  {
+    id: "gecon-informe-mes",
+    modulo: "GECON",
+    titulo: "Informe del mes en prestación de servicios",
+    preguntas: [
+      "cómo hago el informe del mes",
+      "cuenta de cobro del mes",
+      "enviar el informe al supervisor",
+      "el supervisor me devolvió el informe",
+      "marcar revisado el informe",
+      "documento equivalente",
+      "pago mensual del contrato",
+      "cómo radico la cuenta en SECOP",
+    ],
+    claves: ["informe del mes", "pago mensual", "cuenta de cobro", "fo132", "fo116", "fo127", "fo126", "planilla", "documento equivalente", "supervisor", "revisado", "devolver", "secop"],
+    respuesta:
+      "En prestación de servicios GECON prepara y firma; SECOP II radica y paga. Cada mes: el contratista carga y firma su informe de cumplimiento (A-BS-FO132) y la planilla, y lo envía al supervisor. El supervisor firma el FO132, carga y firma su informe (A-BS-FO116) y el control de procesos, y lo marca revisado o lo devuelve. La Unidad Gestora carga el documento equivalente y el acta de recibo y pago parcial (A-BS-FO127), que firman el supervisor, el contratista y el Subdirector.",
+    pasos: [
+      "Abra el contrato → «Pago mensual: informe de cada mes» y elija el mes.",
+      "Haga su parte. La pantalla dice qué falta antes de enviar, marcar revisado o aprobar.",
+      "Con el pago aprobado, descargue en «Para SECOP II» los dos PDF: la cuenta de cobro, que el contratista radica en SECOP II, y la aprobación del pago, que la entidad adjunta allá.",
+    ],
+    nota: "El último mes se paga con el acta de recibo definitivo y pago final (A-BS-FO126). Cada noche GECON consulta SECOP II y anota la cuenta radicada y su pago; nadie lo marca a mano.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-aprobar-pago", "gecon-cuentas-por-pagar"],
+  },
+  {
+    id: "gecon-aprobar-pago",
+    modulo: "GECON",
+    titulo: "Aprobar o rechazar el pago del mes",
+    preguntas: [
+      "cómo apruebo el pago del contratista",
+      "rechazar el pago del mes",
+      "soy subdirector y debo aprobar un pago",
+      "firmar el acta de pago parcial",
+    ],
+    claves: ["aprobar", "pago", "rechazar", "subdirector", "acta", "fo127", "fo126"],
+    respuesta:
+      "El Subdirector firma al final el acta de recibo y pago (A-BS-FO127, o la A-BS-FO126 en el último mes). Con su firma el pago queda aprobado y Tesorería recibe el aviso. Si lo rechaza, escribe el motivo y el informe vuelve al contratista.",
+    pasos: [
+      "Abra el aviso o el Buzón de firmas de GECON, o el informe del mes del contrato.",
+      "Revise el informe y pulse «Aprobar el pago», o «Rechazar con este motivo».",
+    ],
+    enlaces: [{ texto: "Buzón de firmas de GECON", href: "/contratacion/buzon" }],
+    relacionadas: ["gecon-informe-mes"],
+  },
+  {
+    id: "gecon-cuentas-por-pagar",
+    modulo: "GECON",
+    titulo: "Cuentas por pagar (Tesorería)",
+    preguntas: [
+      "qué cuentas debo pagar",
+      "cuentas aprobadas para pago",
+      "soy de tesorería dónde veo las cuentas",
+      "certificación bancaria del contratista",
+      "cuándo sale la cuenta de la lista",
+      "cómo marco pagada una cuenta",
+    ],
+    claves: ["tesoreria", "cuentas por pagar", "pago", "certificacion bancaria", "cuenta bancaria", "pagado", "secop", "marcar pagada", "comprobante de egreso"],
+    respuesta:
+      "Tesorería recibe el aviso de cada cuenta en el momento en que el Subdirector aprueba el pago y la ve en «Panel → Cuentas por pagar», la más antigua primero, con los días desde la aprobación, lo que muestra SECOP II, la certificación bancaria y los dos PDF (cuenta de cobro y aprobación del pago). La cuenta sale de la lista cuando SECOP II la marca «Pagado». Si el contrato no está enlazado con SECOP II, GECON no ve el pago: Tesorería la marca pagada con el botón «Marcar pagada» y el comprobante de egreso o la referencia del pago, y queda en el historial del mes.",
+    pasos: [
+      "Abra GECON → Panel → «Cuentas por pagar».",
+      "Abra la certificación bancaria y los PDF de cada cuenta.",
+      "Al abrir la bandeja, GECON vuelve a consultar SECOP II los contratos consultados hace más de una hora.",
+      "En un contrato sin enlace con SECOP II, cuando pague, use «Marcar pagada» y escriba el comprobante o la referencia del pago.",
+    ],
+    enlaces: [{ texto: "Cuentas por pagar", href: "/contratacion/panel/cuentas-por-pagar" }],
+  },
+  {
+    id: "gecon-pdf-unico",
+    modulo: "GECON",
+    titulo: "PDF único del expediente para SECOP II",
+    preguntas: [
+      "cómo descargo todo el expediente en un solo PDF",
+      "unificar el expediente para SECOP",
+      "PDF único",
+      "foliar el expediente",
+      "subir el expediente completo a SECOP",
+    ],
+    claves: ["pdf unico", "unificar", "foliar", "folio", "indice", "portada", "secop", "descargar"],
+    respuesta:
+      "El botón «PDF único», junto a las etapas del expediente, arma un solo PDF con portada, índice y folio en cada página, con los documentos que usted puede ver, en el orden del checklist de cada etapa. Los firmados van con su rótulo de firma. Lo que no es PDF ni imagen queda con una página de aviso.",
+    pasos: [
+      "Abra el expediente contractual.",
+      "Pulse «PDF único» y espere la descarga (se descarga aunque pase de 50 MB).",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-archivo"],
+  },
+  {
+    id: "gecon-postcontractual-cdcps",
+    modulo: "GECON",
+    titulo: "Cierre del contrato de prestación de servicios",
+    preguntas: [
+      "cómo cierro un contrato de prestación de servicios",
+      "pasar a postcontractual",
+      "evaluación del proveedor",
+      "acta de cierre del expediente",
+      "garantías para cerrar el contrato",
+      "contrato con el plazo vencido",
+    ],
+    claves: ["cierre", "cerrar", "postcontractual", "evaluacion", "proveedor", "fo133", "fo134", "garantias", "poliza", "plazo vencido"],
+    respuesta:
+      "El Jefe de Contratación pasa el contrato a Postcontractual cuando todos los meses tienen el pago aprobado y SECOP II los muestra pagados. En Postcontractual la ficha dice qué falta: la evaluación del proveedor (A-BS-FO133), que firman el supervisor y el contratista, y el acta de cierre (A-BS-FO134), que prepara Contratación y firma el Jefe de Contratación. Sin terminación anticipada no se requiere liquidación.",
+    pasos: [
+      "Abra el expediente y revise el recuadro de lo que falta.",
+      "Cargue la evaluación del proveedor y luego el acta de cierre: GECON pide las firmas solo.",
+    ],
+    nota: "Si SECOP II muestra una póliza vigente, la ficha lo avisa para revisarla, pero no impide el cierre. Al día siguiente de vencer el plazo, GECON avisa una vez al supervisor, a la Unidad Gestora y al Jefe de Contratación con lo que falta.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-liquidacion", "gecon-archivo"],
+  },
+  {
+    id: "gecon-roles",
+    modulo: "GECON",
+    titulo: "Roles de GECON",
+    preguntas: [
+      "qué roles hay en GECON",
+      "qué puede hacer la unidad gestora",
+      "qué hace el servidor designado",
+      "por qué no veo un contrato",
+      "tengo dos roles en GECON",
+      "dependencias que aprueban",
+    ],
+    claves: ["rol", "roles", "unidad gestora", "servidor designado", "talento humano", "banco de proyectos", "presupuesto", "tesoreria", "consulta", "jefe de dependencia", "permisos"],
+    respuesta:
+      "GECON tiene roles de Administrador, Jefe y Personal de Contratación, Jefe de dependencia, Supervisor, Contratista, Unidad Gestora, Servidor designado, Talento Humano, Banco de Proyectos, Presupuesto, Tesorería y Consulta. Cada rol ve solo los expedientes de su alcance (su dependencia, los que supervisa, los que le asignan o donde tiene un paso del flujo). Una persona puede tener varios roles.",
+    pasos: [
+      "La tabla completa de lo que puede y no puede cada rol está en la Guía de referencia de GECON.",
+      "Los roles los asigna el administrador del sistema en la ficha del usuario; la persona también necesita el módulo GECON activo.",
+    ],
+    enlaces: [{ texto: "Guía de referencia de GECON", href: "/contratacion/ayuda" }],
   },
 
   // ───────────────────────────── Negocios Verdes ─────────────────────────────
   {
     id: "negocios-verdes",
     modulo: "NEGOCIOS_VERDES",
-    titulo: "Administrar Negocios Verdes",
+    titulo: "Registrar y editar un negocio verde",
     preguntas: [
       "cómo registro un negocio verde",
       "editar un negocio verde",
-      "categorías de negocios verdes",
-      "apariencia del sitio de negocios verdes",
-      "geovisor de negocios verdes",
+      "subir fotos de un negocio",
+      "publicar un negocio en el sitio",
+      "agregar productos al negocio",
+      "por qué un negocio no sale en el mapa",
     ],
-    claves: ["negocios verdes", "negocio", "categoria", "subcategoria", "apariencia", "geovisor", "personas"],
+    claves: ["negocios verdes", "negocio", "registrar", "editar", "fotos", "productos", "publicar", "coordenadas", "ficha", "puntaje"],
     respuesta:
-      "El panel de Negocios Verdes administra los negocios (datos, fotos, productos y puntajes), las personas, las categorías y subcategorías y la apariencia del sitio público.",
+      "En «Negocios» se crean y editan los negocios: datos, ubicación, fotos, productos, ficha técnica, puntajes, categorías de búsqueda y clasificación oficial. El Buscador del sitio muestra solo los publicados, y el Visor solo los publicados que tienen coordenadas.",
     pasos: [
-      "Abra Negocios Verdes en el menú lateral.",
-      "Elija la sección: negocios, personas, categorías o apariencia.",
-      "Para un negocio nuevo pulse crear, llene la ficha y guarde.",
+      "Abra el panel de Negocios Verdes → «Negocios» y pulse crear, o abra uno existente.",
+      "Llene la ficha y marque al menos una categoría de búsqueda.",
+      "Escriba las coordenadas para que salga en el Visor (deben caer en los 13 municipios de la jurisdicción).",
+      "Guarde. En el Panel, el indicador «Sin coordenadas» le muestra cuáles faltan por ubicar.",
     ],
-    enlaces: [{ texto: "Panel de Negocios Verdes", href: "/negocios-verdes/admin" }],
+    enlaces: [{ texto: "Negocios", href: "/negocios-verdes/admin/negocios" }],
+    relacionadas: ["nv-categorias-busqueda", "nv-sitio-publico"],
+  },
+  {
+    id: "nv-categorias-busqueda",
+    modulo: "NEGOCIOS_VERDES",
+    titulo: "Categorías de búsqueda y clasificación oficial",
+    preguntas: [
+      "qué son las categorías de búsqueda",
+      "crear una categoría de búsqueda",
+      "diferencia entre categoría de búsqueda y categoría oficial",
+      "subcategorías y actividades productivas",
+      "un negocio sin categoría",
+    ],
+    claves: ["categoria", "categorias de busqueda", "categorias oficiales", "subcategoria", "actividad productiva", "clasificacion", "pnnv"],
+    respuesta:
+      "Cada negocio tiene dos clasificaciones, ambas editables en su ficha: las categorías de búsqueda, que usa el filtro del Buscador, y la clasificación oficial del Programa Nacional de Negocios Verdes (categorías, subcategorías y actividades productivas), que también filtra el Visor. Todo negocio debe tener al menos una categoría de búsqueda; «Otros negocios verdes» sirve de comodín.",
+    pasos: [
+      "Para editar el catálogo, abra «Categorías de búsqueda» o «Categorías oficiales», «Subcategorías» y «Actividades productivas».",
+      "Para cambiar las de un negocio, ábralo en «Negocios» y edite su ficha.",
+    ],
+    nota: "El catálogo lo editan quienes tienen el perfil de configuración de Negocios Verdes.",
+    enlaces: [
+      { texto: "Categorías de búsqueda", href: "/negocios-verdes/admin/categorias-busqueda" },
+      { texto: "Categorías oficiales", href: "/negocios-verdes/admin/categorias" },
+    ],
+  },
+  {
+    id: "nv-sitio-publico",
+    modulo: "NEGOCIOS_VERDES",
+    titulo: "Buscador y Visor del sitio de Negocios Verdes",
+    preguntas: [
+      "cómo funciona el buscador de negocios verdes",
+      "visor de negocios verdes",
+      "geovisor de negocios verdes",
+      "filtros del buscador",
+      "ver el sitio público",
+      "insertar el visor en otra página",
+    ],
+    claves: ["buscador", "visor", "geovisor", "mapa", "filtros", "sitio", "publico", "tarjetas", "incrustar"],
+    respuesta:
+      "El Buscador muestra el mapa a la izquierda y las tarjetas de los negocios publicados a la derecha, con tres filtros en listas desplegables: Categoría, Municipio y Reconocimiento. Cada lista cuenta según los otros filtros y oculta las opciones sin resultados; los filtros activos se ven arriba y se quitan con la «x». El Visor de Negocios Verdes muestra en el mapa los publicados con coordenadas.",
+    pasos: [
+      "Desde el panel, pulse el enlace al sitio público para verlo como la ciudadanía.",
+      "Abra «Buscador» o «Visor» en el menú del sitio.",
+    ],
+    enlaces: [
+      { texto: "Sitio de Negocios Verdes", href: "/negocios-verdes" },
+      { texto: "Buscador", href: "/negocios-verdes/buscar" },
+      { texto: "Visor", href: "/negocios-verdes/geovisor" },
+    ],
+  },
+  {
+    id: "nv-noticias",
+    modulo: "NEGOCIOS_VERDES",
+    titulo: "Publicar noticias de Negocios Verdes",
+    preguntas: [
+      "cómo publico una noticia",
+      "noticias de negocios verdes",
+      "editar la información del inicio",
+      "quitar una noticia",
+    ],
+    claves: ["noticia", "noticias", "publicar", "inicio", "programa", "informacion"],
+    respuesta:
+      "Las noticias se administran en el panel, en «Noticias», y salen en el Inicio del sitio y en su página de noticias. La información del programa (qué son los negocios verdes y sus categorías) está en el Inicio del sitio.",
+    pasos: [
+      "Abra el panel → «Noticias».",
+      "Cree la noticia con título, resumen, texto, imagen y enlace opcional, o edite una existente. Para retirarla del sitio, desmárquela como publicada.",
+    ],
+    enlaces: [
+      { texto: "Noticias (panel)", href: "/negocios-verdes/admin/noticias" },
+      { texto: "Noticias en el sitio", href: "/negocios-verdes/noticias" },
+    ],
+  },
+  {
+    id: "nv-personas-importar",
+    modulo: "NEGOCIOS_VERDES",
+    titulo: "Personas, importación y revisión de datos",
+    preguntas: [
+      "registrar una persona de un negocio",
+      "importar negocios desde Excel",
+      "exportar los negocios",
+      "revisar datos con errores",
+      "correos mal escritos en negocios verdes",
+    ],
+    claves: ["personas", "contacto", "importar", "exportar", "csv", "excel", "revision", "datos", "correo"],
+    respuesta:
+      "En «Personas» se registran los contactos y se vinculan a sus negocios. La importación y exportación en CSV revisa el archivo antes de cargarlo (todo o solo las filas válidas), y la revisión de datos señala correos mal escritos y coordenadas fuera de los 13 municipios.",
+    enlaces: [{ texto: "Personas", href: "/negocios-verdes/admin/personas" }],
+  },
+  {
+    id: "nv-apariencia-usuarios",
+    modulo: "NEGOCIOS_VERDES",
+    requiere: "NV_CONFIGURAR",
+    titulo: "Apariencia del sitio y usuarios del panel",
+    preguntas: [
+      "cambiar el banner de negocios verdes",
+      "cambiar el logo del sitio de negocios verdes",
+      "dar acceso al panel de negocios verdes",
+      "auditoría de negocios verdes",
+    ],
+    claves: ["apariencia", "banner", "logo", "usuarios", "acceso", "auditoria", "configuracion"],
+    respuesta:
+      "«Apariencia» cambia los logos y banners del sitio, y «Usuarios» muestra quién administra el panel. El acceso al panel se da con el perfil de Negocios Verdes en la ficha del usuario del SIC. «Auditoría» registra los cambios hechos en el panel.",
+    enlaces: [
+      { texto: "Apariencia", href: "/negocios-verdes/admin/apariencia" },
+      { texto: "Usuarios", href: "/negocios-verdes/admin/usuarios" },
+      { texto: "Auditoría", href: "/negocios-verdes/admin/auditoria" },
+    ],
   },
 
   // ───────────────────────────── Administración ─────────────────────────────
@@ -1247,7 +2012,7 @@ export const GUIAS: Guia[] = [
     preguntas: ["cómo oculto un módulo", "activar un módulo para los funcionarios", "módulo oculto"],
     claves: ["modulo", "ocultar", "mostrar", "visible", "oculto"],
     respuesta:
-      "En Administración → «Módulos» se decide qué módulos ven los funcionarios. Un módulo oculto no sale en el menú de nadie; el administrador lo ve con la marca «Oculto» para prepararlo.",
+      "En Administración → «Módulos» se decide qué módulos ven los funcionarios. Un módulo oculto no sale en el menú de nadie, tampoco del administrador; el administrador puede entrar escribiendo su dirección para prepararlo.",
     enlaces: [{ texto: "Módulos", href: "/admin/modulos" }],
   },
   {
@@ -1264,10 +2029,10 @@ export const GUIAS: Guia[] = [
     id: "admin-calendario",
     modulo: "ADMIN",
     titulo: "Calendario laboral y días hábiles",
-    preguntas: ["registrar un festivo", "días no laborados", "cómo se cuentan los días hábiles", "horario laboral"],
-    claves: ["calendario", "festivo", "habiles", "jornada", "horario", "no laborado"],
+    preguntas: ["registrar un festivo", "días no laborados", "laborar un festivo", "cómo se cuentan los días hábiles", "horario laboral"],
+    claves: ["calendario", "festivo", "habiles", "jornada", "horario", "no laborado", "dia habil"],
     respuesta:
-      "Los plazos se cuentan en días hábiles según el calendario laboral. Los festivos y días no laborados, y la jornada, se registran en Administración → «Calendario laboral».",
+      "Los plazos se cuentan en días hábiles según el calendario laboral. Los festivos de ley se descuentan solos. En Administración → «Calendario laboral» se registra la jornada y las excepciones: «Día no laborado» (un hábil que no cuenta) o «Día hábil» (un festivo o fin de semana que sí cuenta). Al registrar una excepción, los vencimientos de las PQRSD y memorandos en curso que incluyen ese día se ajustan solos. Los correos a funcionarios salen solo en días hábiles y dentro de la jornada.",
     enlaces: [{ texto: "Calendario laboral", href: "/admin/calendario-laboral" }],
   },
   {
@@ -1406,12 +2171,12 @@ export const GUIAS: Guia[] = [
     respuesta:
       "El ciudadano radica su PQRSD en el formulario público «PQRSD» y la consulta con su número. Le llega al SGDEA como correspondencia recibida, con el semáforo del término de ley en la columna «Vence». Se reparte a la dependencia y se responde desde el mismo radicado.",
     pasos: [
-      "Abra SGDEA → «Bandeja de radicados» y filtre las recibidas.",
+      "Abra SGDEA → Ventanilla única → «PQRSD recibidas» (o la pestaña «PQRSD» de la bandeja de radicados).",
       "Abra la PQRSD y revise el plazo.",
       "Responda desde el radicado para que la respuesta quede enlazada.",
     ],
     enlaces: [
-      { texto: "Bandeja de radicados", href: "/correspondencia" },
+      { texto: "PQRSD recibidas", href: "/correspondencia?pqrsd=si" },
       { texto: "Formulario público PQRSD", href: "/pqrsd", modulo: "GENERAL" },
     ],
   },
@@ -1422,7 +2187,7 @@ export const GUIAS: Guia[] = [
     preguntas: ["registrar un tercero", "directorio de remitentes", "plantillas de oficios", "crear una plantilla de comunicación"],
     claves: ["terceros", "remitente", "destinatario", "plantilla", "directorio"],
     respuesta:
-      "En SGDEA → «Terceros» se registran las personas y entidades que envían o reciben correspondencia, y en «Plantillas» los modelos de oficios y respuestas que se usan al radicar.",
+      "En SGDEA → Configuración → «Terceros» se registran las personas y entidades que envían o reciben correspondencia, y en «Plantillas» los modelos de oficios y respuestas que se usan al radicar.",
     enlaces: [
       { texto: "Terceros", href: "/correspondencia/terceros" },
       { texto: "Plantillas", href: "/correspondencia/plantillas" },
@@ -1436,10 +2201,454 @@ export const GUIAS: Guia[] = [
     preguntas: ["prestar un expediente", "devolver un expediente prestado", "eliminar documentos que cumplieron su tiempo", "transferencia documental"],
     claves: ["prestamo", "prestar", "devolver", "disposicion", "transferencia", "eliminacion", "retencion"],
     respuesta:
-      "Desde la ficha de un expediente documental se registra el préstamo y su devolución. «Disposición final» lista los expedientes que cumplieron su tiempo de retención según la TRD, para conservarlos, transferirlos o eliminarlos con su acta.",
+      "Desde la ficha de un expediente documental se registra el préstamo y su devolución. Archivo central → «Transferencias» y «Disposición final» listan los expedientes que cumplieron su tiempo de retención según la TRD, para conservarlos, transferirlos o eliminarlos con su acta.",
     enlaces: [
-      { texto: "Expedientes documentales", href: "/correspondencia/expedientes" },
-      { texto: "Disposición final", href: "/correspondencia/disposicion" },
+      { texto: "Expedientes electrónicos", href: "/correspondencia/expedientes" },
+      { texto: "Archivo central", href: "/correspondencia/disposicion" },
+    ],
+  },
+  {
+    id: "archivo-fisico-donde-esta",
+    modulo: "SGDEA",
+    titulo: "Saber dónde está un expediente en papel",
+    preguntas: [
+      "dónde está un expediente físico",
+      "en qué caja está el expediente",
+      "buscar un expediente en el archivo físico",
+      "ubicación de un expediente en papel",
+      "localizar una carpeta del archivo",
+      "en qué estante está",
+    ],
+    claves: ["donde esta", "ubicacion", "caja", "estante", "armario", "fisico", "papel", "localizar", "deposito"],
+    respuesta:
+      "En «Archivo físico» el buscador «¿Dónde está un expediente?» responde con el camino completo: sede, depósito, armario, estante y caja. Si el expediente ya se digitalizó, dice cuándo se dio de baja su parte física.",
+    pasos: [
+      "Abra Archivo físico → «Armario y cajas».",
+      "En «¿Dónde está un expediente?» escriba el número o parte del asunto y pulse «Buscar».",
+      "Pulse el lugar que aparece para abrir la caja y ver su contenido.",
+    ],
+    enlaces: [
+      { texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" },
+      { texto: "Expedientes físicos", href: "/correspondencia/archivo-fisico/expedientes" },
+    ],
+    relacionadas: ["archivo-fisico-ubicar", "archivo-fisico-digitalizar"],
+  },
+  {
+    id: "archivo-fisico-armar",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Armar el armario: sedes, estantes y cajas",
+    preguntas: [
+      "cómo creo un armario",
+      "crear estantes y cajas",
+      "armar el archivo físico",
+      "agregar una caja nueva",
+      "crear varias cajas de una vez",
+      "organizar el depósito del archivo",
+    ],
+    claves: ["armario", "estante", "caja", "carpeta", "sede", "deposito", "crear", "agregar", "lote", "numeracion"],
+    respuesta:
+      "El archivo físico se arma de lo grande a lo pequeño: sede o depósito, armarios, estantes, cajas y carpetas. «Armar el armario» crea de una vez sus estantes y cajas con numeración continua. Una caja se crea siempre indicando en qué armario o estante va.",
+    pasos: [
+      "Abra Archivo físico → «Armario y cajas» y cree la sede o el depósito con «Agregar».",
+      "Entre al depósito y agregue los armarios; en cada armario use «Armar el armario» (por ejemplo, 5 estantes con 4 cajas cada uno).",
+      "Para más cajas, use «Agregar cajas» eligiendo el estante; para pasar una caja a otro estante, arrástrela desde «Por colocar» o entre estantes.",
+      "Para cambiar un nombre o quitar un lugar vacío, use «Estructura del archivo» (administrador).",
+    ],
+    enlaces: [{ texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" }],
+    relacionadas: ["archivo-fisico-ubicar", "archivo-fisico-rotulo"],
+  },
+  {
+    id: "archivo-fisico-ubicar",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Guardar expedientes en una caja",
+    preguntas: [
+      "cómo asigno un expediente a una caja",
+      "poner un expediente en una caja",
+      "meter expedientes en una caja",
+      "mover un expediente a otra caja",
+      "sacar un expediente de la caja",
+      "ubicar un expediente en el archivo",
+    ],
+    claves: ["asignar", "caja", "ubicar", "guardar", "mover", "sacar", "expediente", "carpeta", "estante"],
+    respuesta:
+      "Abra la caja y use el panel «Guardar expedientes en este lugar»: busque por número o asunto, marque los expedientes que puso en la caja y guárdelos. Si estaban en otro lugar, se mueven a esta caja.",
+    pasos: [
+      "Abra Archivo físico → «Armario y cajas» y entre a la caja (sede → depósito → armario → estante → caja).",
+      "En «Guardar expedientes en este lugar» escriba el número o el asunto; marque los que correspondan.",
+      "Si quiere, escriba un detalle como «carpeta 4» o «tomo 2» y pulse «Guardar».",
+      "Para sacar un expediente, use «Sacar de aquí» en la tabla de la caja.",
+    ],
+    enlaces: [{ texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" }],
+    relacionadas: ["archivo-fisico-abrir", "archivo-fisico-rotulo"],
+  },
+  {
+    id: "archivo-fisico-abrir",
+    modulo: "SGDEA",
+    titulo: "Registrar un expediente que solo existe en papel",
+    preguntas: [
+      "cómo registro un expediente físico",
+      "abrir un expediente que está en papel",
+      "expediente que no está digitalizado",
+      "pasar un expediente antiguo al sistema",
+      "expediente híbrido",
+      "inventariar carpetas en papel",
+    ],
+    claves: ["fisico", "papel", "hibrido", "no digitalizado", "antiguo", "inventario", "abrir", "registrar", "soporte"],
+    respuesta:
+      "Con «Crear expediente físico» se registra un expediente que existe en papel: asunto, dependencia, serie y subserie de la TRD, el número que ya lleva rotulado, la fecha de apertura, el soporte, los folios y la caja donde se guarda. Después se le pueden subir las copias digitales.",
+    pasos: [
+      "Abra Archivo físico → «Crear expediente físico».",
+      "Escriba el asunto, elija la dependencia y la serie/subserie de la TRD.",
+      "Si el expediente ya tiene un número rotulado, escríbalo; si no, el sistema le asigna uno.",
+      "Indique la fecha de apertura, el soporte, los folios y la caja, y pulse «Crear expediente físico».",
+    ],
+    enlaces: [
+      { texto: "Crear expediente físico", href: "/correspondencia/archivo-fisico/expedientes/nuevo" },
+      { texto: "Expedientes físicos", href: "/correspondencia/archivo-fisico/expedientes" },
+    ],
+    relacionadas: ["archivo-fisico-digitalizar"],
+  },
+  {
+    id: "archivo-fisico-digitalizar",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Digitalizar un expediente y dar de baja el físico",
+    preguntas: [
+      "cómo paso un expediente físico a digital",
+      "dar de baja la caja",
+      "ya digitalicé el expediente",
+      "dar de baja un expediente físico",
+      "desaparecer la caja física",
+      "retirar el papel después de escanear",
+    ],
+    claves: ["digitalizar", "digitalizado", "baja", "caja", "fisico", "escanear", "escaneado", "retirar", "papel"],
+    respuesta:
+      "Se sube al expediente la copia escaneada de sus documentos y, en la caja, se marca «Digitalizado: dar de baja el físico». El expediente deja de tener lugar en el archivo y queda constancia de quién, cuándo y dónde estaba. Cuando la caja queda vacía, se da de baja y desaparece del armario.",
+    pasos: [
+      "Abra el expediente (desde la tabla de la caja) y suba las copias digitalizadas de sus documentos.",
+      "Vuelva a la caja y, en la fila del expediente, abra «Digitalizado: dar de baja el físico».",
+      "Marque que todo el contenido quedó digitalizado y confirme.",
+      "Cuando la caja no tenga expedientes, pulse «Dar de baja la caja».",
+    ],
+    nota: "La baja exige al menos una copia digital en el expediente. El índice firmado del expediente no cambia.",
+    enlaces: [{ texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" }],
+  },
+  {
+    id: "archivo-fisico-rotulo",
+    modulo: "SGDEA",
+    titulo: "Imprimir el rótulo de una caja",
+    preguntas: [
+      "imprimir el rótulo de la caja",
+      "etiqueta de una caja de archivo",
+      "sticker de la TRD en la caja",
+      "rótulos de todas las cajas",
+      "código QR de la caja",
+    ],
+    claves: ["rotulo", "etiqueta", "sticker", "caja", "imprimir", "qr", "codigo de barras", "trd"],
+    respuesta:
+      "Cada caja tiene un rótulo que se arma solo con lo que contiene: las series y subseries de la TRD con su color, las fechas extremas, los folios, un código de barras y un QR que lleva a la pantalla de la caja.",
+    pasos: [
+      "Abra la caja y pulse «Imprimir rótulo».",
+      "Para imprimir los de todo un estante o armario, ábralo y pulse «Rótulos de todas las cajas».",
+    ],
+    enlaces: [{ texto: "Armario y cajas", href: "/correspondencia/archivo-fisico" }],
+  },
+  {
+    id: "sgdea-captura-correo",
+    modulo: "SGDEA",
+    requiere: "SGDEA_RADICAR",
+    titulo: "Radicar un correo electrónico",
+    preguntas: [
+      "cómo radico un correo",
+      "pasar un correo a correspondencia",
+      "radicar un mensaje de correo electrónico",
+      "cargar un archivo eml",
+      "radicar correos automáticamente",
+      "carpeta radicar recibidos",
+    ],
+    claves: ["correo", "email", "eml", "mensaje", "radicar", "buzon", "carpeta", "captura", "adjuntos"],
+    respuesta:
+      "En Ventanilla única → «Radicación por correo» se cargan mensajes (.eml, hasta 20 a la vez) y cada uno se radica con sus adjuntos como un solo documento. Si la entidad tiene un buzón conectado en Administración → «Cuentas de correo» (el sistema crea las carpetas solo), basta con dejar el correo en la carpeta «Radicar recibidos» o «Radicar enviados» y el sistema lo radica solo.",
+    pasos: [
+      "Abra Ventanilla única → «Radicación por correo».",
+      "Cargue los archivos .eml de los mensajes y pulse el botón para radicarlos.",
+      "O, en el correo, mueva el mensaje a la carpeta «Radicar recibidos» (o «Radicar enviados») y espere unos minutos: pasará a «Radicados».",
+    ],
+    nota: "El mismo mensaje no se radica dos veces.",
+    enlaces: [{ texto: "Radicación por correo", href: "/correspondencia/captura-correo" }],
+  },
+  {
+    id: "sgdea-formatos-preservacion",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Copias de preservación en PDF/A",
+    preguntas: [
+      "qué es pdf/a",
+      "cómo convierto un documento a pdf/a",
+      "formato de preservación a largo plazo",
+      "dónde veo las copias pdf/a",
+      "la conversión a pdf/a falla",
+      "descargar la copia de preservación de un documento",
+    ],
+    claves: ["pdfa", "pdf/a", "preservacion", "conversion", "convertir", "formato", "largo", "plazo", "copia", "ghostscript", "libreoffice"],
+    respuesta:
+      "El sistema genera solo una copia en PDF/A, el formato estándar de preservación a largo plazo, de cada PDF, imagen y documento de Word o Excel de los radicados y expedientes. El original no se modifica; la copia se guarda aparte con su propia huella. Todo se ve en Administración → «Formatos de preservación».",
+    pasos: [
+      "Abra Administración → «Formatos de preservación».",
+      "Revise el estado de las herramientas, los pendientes, las copias generadas y los errores.",
+      "Pulse «Convertir ahora» para procesar los pendientes en ese momento, o «Reintentar» para volver a intentar los que fallaron.",
+      "En la lista de documentos procesados, pulse «Descargar» para obtener la copia PDF/A de un documento.",
+    ],
+    nota: "El administrador del sistema puede elegir PDF/A-1b o PDF/A-2b, el tamaño máximo por documento y si se convierten imágenes y documentos de Word y Excel. Si la pantalla indica que falta una herramienta, avise a soporte técnico.",
+    enlaces: [{ texto: "Formatos de preservación", href: "/correspondencia/formatos-preservacion" }],
+  },
+  {
+    id: "sgdea-interoperabilidad",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Publicar expedientes con OAI-PMH y CMIS",
+    preguntas: [
+      "qué es oai-pmh",
+      "cómo cosechan los metadatos de los expedientes otros sistemas",
+      "dirección del servicio cmis",
+      "interoperabilidad con otros sistemas",
+      "cómo conecto un portal o un archivo histórico con el sgdea",
+    ],
+    claves: ["oai", "pmh", "cmis", "interoperabilidad", "cosecha", "cosechar", "dublin", "core", "metadatos", "publicar", "portal", "estandar"],
+    respuesta:
+      "El sistema publica los metadatos de los expedientes de acceso público con dos estándares abiertos de solo lectura: OAI-PMH 2.0 (cosecha en Dublin Core) y CMIS 1.1 (carpetas y documentos). Las direcciones y los enlaces de prueba están en Administración → «Interoperabilidad».",
+    pasos: [
+      "Abra Administración → «Interoperabilidad».",
+      "Copie la dirección de cosecha OAI-PMH o la del servicio CMIS y entréguela a quien administra el otro sistema.",
+      "Use los enlaces de ejemplo para comprobar que responden.",
+    ],
+    nota: "Solo se publican expedientes de acceso público. El contenido de los documentos exige iniciar sesión con permiso sobre el archivo.",
+    enlaces: [{ texto: "Interoperabilidad", href: "/correspondencia/interoperabilidad" }],
+  },
+  {
+    id: "sgdea-exportar-expediente",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Exportar un expediente completo",
+    preguntas: [
+      "cómo exporto un expediente completo",
+      "descargar el expediente con sus documentos en un zip",
+      "migrar un expediente a otro sistema",
+      "qué reglas se aplican al exportar un expediente",
+      "exportar con referencias cruzadas",
+    ],
+    claves: ["exportar", "exportacion", "migrar", "migracion", "paquete", "zip", "completo", "referencias", "cruzadas", "reglas", "informe", "transferir"],
+    respuesta:
+      "En la ficha del expediente, «Exportar paquete completo (ZIP)» descarga los documentos, las comunicaciones y las comunicaciones a las que se refieren, con un índice (JSON y CSV), la verificación de la huella de cada archivo y un informe de las reglas aplicadas. También se hace en Administración → «Exportación y migración».",
+    pasos: [
+      "Abra el expediente y pulse «Exportar paquete completo (ZIP)», o vaya a Administración → «Exportación y migración» y escriba el número.",
+      "Descomprima el ZIP: indice.json e indice.csv describen cada archivo; informe-reglas.txt indica las reglas aplicadas y su resultado.",
+      "En «Exportación y migración» consulte el catálogo de reglas y las últimas exportaciones.",
+    ],
+    nota: "Los archivos se entregan sin modificar. Los memorandos no se incluyen y los documentos retirados solo se listan. Cada exportación queda en la bitácora.",
+    enlaces: [{ texto: "Exportación y migración", href: "/correspondencia/exportacion" }],
+  },
+  {
+    id: "sgdea-escaneres",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Conectar un escáner de red y digitalizar",
+    preguntas: [
+      "cómo conecto un escáner al sgdea",
+      "escanear a carpeta",
+      "agregar un multifuncional ricoh",
+      "qué es la hoja de digitalización",
+      "bandeja de digitalización",
+      "un documento escaneado quedó sin asignar",
+    ],
+    claves: ["escaner", "escanear", "multifuncional", "carpeta", "digitalizacion", "digitalizar", "bandeja", "rotulo", "hoja", "smb", "ricoh"],
+    respuesta:
+      "En Administración → «Escáneres» se agrega el equipo (nombre, dirección de red y responsable). El sistema crea solo la carpeta, el usuario de red y el recurso compartido, y muestra la ruta, el usuario y la contraseña para escribirlos una vez en el escáner; hay una guía por marca. Lo escaneado se asigna al radicado o expediente por el código de barras del rótulo o de la hoja de digitalización; lo que no trae código queda en Ventanilla única → «Bandeja de digitalización».",
+    pasos: [
+      "Abra Administración → «Escáneres» y agregue el equipo.",
+      "Escriba en el escáner (escanear a carpeta, SMB) la ruta, el usuario y la contraseña que muestra la pantalla.",
+      "Escanee el documento con el rótulo del radicado adherido, o precedido de la hoja de digitalización.",
+      "Lo que no se asigne solo, abra Ventanilla única → «Bandeja de digitalización» y asígnelo escribiendo el número, o descártelo con motivo.",
+    ],
+    nota: "El sistema revisa las carpetas cada 10 minutos. Si el escáner no logra enviar, revise la dirección de red del equipo en la pantalla.",
+    enlaces: [{ texto: "Escáneres", href: "/correspondencia/escaneres" }],
+  },
+  {
+    id: "sgdea-reconocimiento-texto",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Reconocimiento de texto (OCR) de documentos escaneados",
+    preguntas: [
+      "qué es el ocr",
+      "por qué no encuentra el texto de un pdf escaneado",
+      "reconocimiento de texto de los documentos escaneados",
+      "procesar ahora el ocr",
+      "el ocr no funciona",
+    ],
+    claves: ["ocr", "reconocimiento", "texto", "escaneado", "imagen", "tesseract", "busqueda", "contenido", "idioma"],
+    respuesta:
+      "Los PDF escaneados y las imágenes pasan por reconocimiento óptico de caracteres en el propio servidor, al cargarlos y cada 10 minutos para los pendientes. El texto queda en la búsqueda por contenido y el archivo original no cambia. Todo se ve en Administración → «Reconocimiento de texto (OCR)».",
+    pasos: [
+      "Abra Administración → «Reconocimiento de texto (OCR)».",
+      "Revise el estado del motor, los pendientes y el resultado de cada documento.",
+      "Pulse «Procesar ahora» para no esperar la revisión programada, o «Reintentar» con los que tuvieron error.",
+    ],
+    nota: "El administrador del sistema puede cambiar los idiomas y el máximo de páginas por documento. Si el motor aparece como no disponible, avise a soporte técnico.",
+    enlaces: [{ texto: "Reconocimiento de texto", href: "/correspondencia/reconocimiento-texto" }],
+  },
+  {
+    id: "sgdea-almacenamiento",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Vigilar el espacio de almacenamiento",
+    preguntas: [
+      "cuánto espacio ocupa el sgdea",
+      "cómo veo el espacio del servidor",
+      "aviso de poco espacio en el almacenamiento",
+      "cambiar la capacidad asignada del almacenamiento",
+      "espacio del nas",
+    ],
+    claves: ["almacenamiento", "espacio", "servidor", "capacidad", "nas", "disco", "ocupado", "libre", "umbral", "aviso"],
+    respuesta:
+      "En Administración → «Almacenamiento» se ve lo que ocupan los documentos del sistema en el servidor y en la unidad de documentos, frente a la capacidad asignada, con avisos por correo al cruzar los umbrales. Las rutas y la capacidad se editan en la misma pantalla.",
+    pasos: [
+      "Abra Administración → «Almacenamiento».",
+      "Revise lo ocupado, lo libre y el porcentaje de cada unidad.",
+      "Si hace falta, edite la ruta o la capacidad asignada y guarde.",
+    ],
+    nota: "En una unidad compartida con otros sistemas solo se cuenta lo que ocupa la carpeta de documentos del sistema.",
+    enlaces: [{ texto: "Almacenamiento", href: "/correspondencia/almacenamiento" }],
+  },
+  {
+    id: "sgdea-complementos",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Activar o desactivar complementos",
+    preguntas: [
+      "cómo activo o desactivo el ocr",
+      "dónde se activan los complementos",
+      "desactivar la conversión a pdf/a",
+      "qué herramientas tiene instaladas el sgdea",
+      "plugins del sgdea",
+    ],
+    claves: ["complemento", "complementos", "plugin", "plugins", "activar", "desactivar", "herramienta", "instalada", "ocr"],
+    respuesta:
+      "En Administración → «Complementos» se ven las herramientas del servidor (reconocimiento de texto, conversión a PDF/A, digitalización, correo e interoperabilidad) con su estado. El administrador del sistema activa o desactiva cada uno con un botón; el cambio queda en la bitácora. Debajo se define, por serie, si la disposición final vencida se ejecuta automáticamente (por defecto es manual).",
+    pasos: [
+      "Abra Administración → «Complementos».",
+      "Revise el estado de cada complemento: activo, inactivo o herramienta no instalada.",
+      "Pulse «Activar» o «Desactivar»; para cambiar su configuración, «Configurar».",
+    ],
+    nota: "Un complemento desactivado conserva su configuración y sus resultados; solo deja de procesar documentos nuevos. Si dice «herramienta no instalada», avise a soporte técnico.",
+    enlaces: [{ texto: "Complementos", href: "/correspondencia/complementos" }],
+  },
+  {
+    id: "sgdea-tomos",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Tomos de un expediente",
+    preguntas: [
+      "cómo se dividen los expedientes en tomos",
+      "qué es el tomo 2 de 3",
+      "máximo de folios por tomo",
+      "cuántos folios tiene un tomo",
+    ],
+    claves: ["tomo", "tomos", "folios", "maximo", "carpeta", "dividir", "expediente"],
+    respuesta:
+      "Cada serie define un máximo de folios por tomo. El sistema reparte los documentos del expediente en tomos en el orden del índice, sin partir ningún documento, y la ficha muestra el resumen («3 tomos») y la etiqueta «Tomo 2 de 3» en cada documento. El inventario (FUID) y el paquete de exportación usan el mismo reparto.",
+    pasos: [
+      "Abra el expediente: si tiene más de un tomo, la lista de documentos lo indica arriba.",
+      "Para cambiar el máximo, abra «Configuración de la serie» en la ficha y edite «Máx. folios por tomo».",
+    ],
+    nota: "Sin máximo, el expediente es un solo tomo. La foliación es continua en todo el expediente.",
+  },
+  {
+    id: "sgdea-clasificacion-adicional",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Clasificar un documento en otra subserie",
+    preguntas: [
+      "cómo clasifico un documento en dos series",
+      "un documento en varias subseries",
+      "clasificación adicional de una comunicación",
+      "referenciar un radicado en otra serie sin duplicar",
+    ],
+    claves: ["clasificación", "adicional", "varias", "subseries", "serie", "referencia", "duplicar", "duplicarse"],
+    respuesta:
+      "En la ficha de la comunicación, la tarjeta «Clasificaciones adicionales» permite referenciarla en otras subseries sin copiar el documento. La clasificación principal sigue rigiendo la retención y la disposición final.",
+    pasos: [
+      "Abra la ficha de la comunicación.",
+      "En «Clasificaciones adicionales» despliegue «Agregar clasificación adicional».",
+      "Elija la subserie, escriba el motivo y pulse «Agregar». Para retirarla, «Quitar».",
+    ],
+    nota: "Cada alta o baja queda en la bitácora.",
+  },
+  {
+    id: "sgdea-buzon-correo",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Conectar un buzón de correo para radicar",
+    preguntas: [
+      "cómo conecto un buzón de correo",
+      "cuentas de correo gestionadas",
+      "la revisión automática de correo no funciona",
+      "crear la carpeta radicar recibidos",
+      "agregar una cuenta de correo para radicar",
+      "ventanilla de correo",
+    ],
+    claves: ["buzon", "cuenta", "correo", "conectar", "preparar", "carpeta", "revision", "automatica", "gestionada", "permiso"],
+    respuesta:
+      "En Administración → «Cuentas de correo» se registra la dirección del buzón con «Conectar buzón»: el sistema comprueba el acceso y crea en el correo las carpetas «Radicar recibidos» (y «Radicar enviados») con su subcarpeta «Radicados». La tabla de buzones muestra el estado de cada revisión y la parte superior indica si el correo institucional está conectado y si la revisión programada está al día.",
+    pasos: [
+      "Abra Administración → «Cuentas de correo».",
+      "Registre la dirección del buzón, elija si se radica lo recibido, lo enviado o ambos, y pulse «Conectar buzón».",
+      "Si aparece el aviso del permiso «Mail.ReadWrite», pida a quien administra Microsoft 365 que lo conceda a la aplicación de correo y pulse «Verificar buzón».",
+      "Para probar, deje un correo en «Radicar recibidos» y pulse «Revisar ahora».",
+    ],
+    nota: "La revisión corre sola cada 10 minutos. Si el estado de la revisión programada indica que pasaron más de 30 minutos desde la última, avise a soporte técnico.",
+    enlaces: [{ texto: "Cuentas de correo", href: "/correspondencia/cuentas-correo" }],
+  },
+  {
+    id: "sgdea-matriz-manual",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Matriz de cumplimiento y manual de demostración",
+    preguntas: [
+      "dónde está la matriz moreq",
+      "cumplimiento de requisitos del sgdea",
+      "manual de demostración del sgdea",
+      "cómo demuestro el sistema",
+      "ver la evidencia de un requisito",
+    ],
+    claves: ["matriz", "moreq", "cumplimiento", "requisito", "manual", "demostracion", "evidencia", "porcentaje"],
+    respuesta:
+      "En Administración → «Cumplimiento MoReq» se ven los requisitos con su estado y la evidencia de cada uno, y en «Manual de demostración» se recorren las funciones con ejemplos y los pasos para mostrarlas.",
+    enlaces: [
+      { texto: "Matriz de cumplimiento MoReq", href: "/correspondencia/matriz-moreq" },
+      { texto: "Manual de demostración", href: "/correspondencia/manual-demostracion" },
+    ],
+  },
+  {
+    id: "sgdea-copias-indicadores",
+    modulo: "SGDEA",
+    requiere: "SGDEA_ARCHIVO",
+    titulo: "Copias de seguridad e indicadores de servicio",
+    preguntas: [
+      "cómo hago una copia de seguridad del SGDEA",
+      "ver las copias de seguridad",
+      "disponibilidad del sistema",
+      "indicadores de servicio",
+      "cuánto tarda en restaurar",
+      "medir los tiempos de búsqueda",
+    ],
+    claves: ["copia", "seguridad", "respaldo", "indicadores", "disponibilidad", "restauracion", "recuperacion", "tiempos", "servicio"],
+    respuesta:
+      "En Administración → «Copias de seguridad» se ve la copia diaria, su comprobación de integridad y el historial, y se puede generar una en el momento. «Indicadores de servicio» muestra la disponibilidad, la última copia y prueba de restauración con su tiempo, y permite medir los tiempos de búsqueda con «Medir tiempos ahora».",
+    enlaces: [
+      { texto: "Copias de seguridad", href: "/correspondencia/copias-seguridad" },
+      { texto: "Indicadores de servicio", href: "/correspondencia/indicadores-servicio" },
     ],
   },
   {
@@ -1449,8 +2658,8 @@ export const GUIAS: Guia[] = [
     preguntas: ["qué son los flujos de trabajo", "pasos de flujo a mi cargo", "crear un flujo de trabajo", "diseñar un proceso"],
     claves: ["flujo", "flujos", "bpmn", "pasos", "proceso", "a mi cargo"],
     respuesta:
-      "Los flujos de trabajo modelan un proceso por pasos con responsables y tiempos. Los pasos que le corresponden a usted aparecen en «Pasos de flujo a mi cargo»; los administradores los diseñan en Administración → Flujos de trabajo de cada módulo.",
-    enlaces: [{ texto: "Pasos de flujo a mi cargo", href: "/correspondencia/flujos-a-cargo" }],
+      "Los flujos de trabajo modelan un proceso por pasos con responsables y tiempos. Los pasos que le corresponden a usted aparecen en SGDEA → Correspondencia → «Mis tareas de flujo»; los administradores los diseñan en Administración → Flujos de trabajo de cada módulo.",
+    enlaces: [{ texto: "Mis tareas de flujo", href: "/correspondencia/flujos-a-cargo" }],
   },
   {
     id: "planeador-buzon",
@@ -1481,6 +2690,7 @@ export const GUIAS: Guia[] = [
     respuesta:
       "En el Catálogo de trámites, cada trámite muestra su procedimiento (M-DA-PRxx): pasos, responsables, requisitos documentales, tiempos y el flujograma.",
     enlaces: [{ texto: "Catálogo de trámites", href: "/tramites" }],
+    relacionadas: ["tramite-plazos", "concesion-aguas-pasos", "ocupacion-cauces-pasos"],
   },
   {
     id: "gecon-contratista-mis-contratos",
@@ -1489,14 +2699,15 @@ export const GUIAS: Guia[] = [
     preguntas: ["soy contratista dónde veo mi contrato", "mis contratos", "qué documentos me faltan", "cuándo puedo radicar mi informe"],
     claves: ["contratista", "mi contrato", "mis contratos", "faltan", "informe", "avance"],
     respuesta:
-      "Como contratista ve sus contratos desde la etapa Contractual (también los terminados, con el filtro «Terminados»). En el Dashboard aparece el avance del plazo, los informes por mes y el siguiente paso.",
+      "Como contratista ve sus contratos desde la etapa Contractual (también los terminados, con el filtro «Terminados»). En el Panel de GECON aparece el avance del plazo, los informes por mes y el siguiente paso. El rol Contratista se puede tener junto con otros roles, pero en su propio contrato usted solo actúa como contratista.",
     pasos: [
       "Abra GECON → «Expedientes contractuales».",
-      "Entre a su contrato y busque el mes que va a radicar.",
-      "Cargue sus documentos; marque «Requiere firma» si el supervisor debe asignar firmantes.",
+      "Entre a su contrato. En prestación de servicios, abra «Pago mensual: informe de cada mes» y elija el mes.",
+      "Cargue sus documentos, firme su informe de cumplimiento y envíelo al supervisor.",
     ],
+    nota: "Antes del contrato, como oferente, usted carga y firma su propuesta en «Mi propuesta».",
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
-    relacionadas: ["gecon-documentos-informes"],
+    relacionadas: ["gecon-informe-mes", "gecon-propuesta-oferente"],
   },
   {
     id: "gecon-supervisor",
@@ -1561,7 +2772,7 @@ export const GUIAS: Guia[] = [
       "La auditoría de cuentas (ingresos, creación y cambios de usuarios, configuración) está en Administración → «Auditoría». Las acciones sobre documentos y expedientes, incluidas las búsquedas de datos hechas en este asistente, quedan en la bitácora con cadena de hash del SGDEA.",
     enlaces: [
       { texto: "Auditoría", href: "/auditoria" },
-      { texto: "Bitácora del SGDEA", href: "/correspondencia/bitacora", modulo: "SGDEA" },
+      { texto: "Bitácora de auditoría del SGDEA", href: "/correspondencia/bitacora", modulo: "SGDEA" },
     ],
   },
   {
@@ -1584,13 +2795,13 @@ export const GUIAS: Guia[] = [
 /** Sugerencias iniciales según el módulo donde está la persona. */
 export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
   GENERAL: ["¿Qué tengo pendiente?", "¿Qué son las firmas en espera?", "¿Cómo cambio mi contraseña?", "¿Qué datos puedes buscar?"],
-  MEMORANDOS: ["¿Cómo hago un memorando?", "¿Cómo proyecto un borrador?", "¿Cómo respondo un memorando?", "¿Por qué no se entregó mi memorando?"],
-  TRAMITES: ["¿Cómo radico un trámite?", "¿Cómo programo una visita?", "¿Cómo avanzo un paso?", "¿Cómo uso el visor?"],
+  MEMORANDOS: ["¿Cómo hago un memorando?", "¿Cómo proyecto un borrador?", "¿Cómo inserto una tabla?", "¿Cómo respondo un memorando?", "¿Por qué no se entregó mi memorando?"],
+  TRAMITES: ["¿Cómo radico un trámite?", "¿Cómo programo una visita?", "¿Cómo avanzo un paso?", "¿Cómo uso el visor?", "¿Qué es «En estudio por migrar»?"],
   VITAL: ["¿Cómo convierto una solicitud en trámite?", "¿Dónde veo los anexos?"],
   SINCA: ["¿Cómo busco una solicitud?", "¿Cuál es la última etapa?", "¿Cómo veo SINCA en el mapa?"],
   SGDEA: ["¿Cómo radico una carta que llegó?", "¿Cómo envío un oficio?", "¿Cómo abro un expediente documental?"],
-  GECON: ["¿Cómo creo un contrato?", "¿Cómo subo mi informe mensual?", "¿Cómo asigno firmantes?", "¿Cómo enlazo con SECOP?"],
-  NEGOCIOS_VERDES: ["¿Cómo registro un negocio verde?"],
+  GECON: ["¿Cómo creo un contrato?", "¿Cómo hago el informe del mes?", "¿Cómo cargo mi propuesta?", "¿En qué paso va cada contrato?", "¿Cómo enlazo con SECOP?"],
+  NEGOCIOS_VERDES: ["¿Cómo registro un negocio verde?", "¿Qué son las categorías de búsqueda?", "¿Cómo publico una noticia?"],
   ADMIN: ["¿Cómo creo un usuario?", "¿Cómo oculto un módulo?", "¿Qué preguntan los usuarios?"],
 };
 

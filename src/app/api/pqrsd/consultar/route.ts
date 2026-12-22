@@ -13,6 +13,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
   RESPONDIDA: "Respondida",
   ARCHIVADA: "Archivada",
   ANULADA: "Anulada",
+  TRASLADADA_TRAMITE: "Trasladada a trámite ambiental",
 };
 
 export async function POST(req: NextRequest) {

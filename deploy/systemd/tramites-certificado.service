@@ -1,0 +1,10 @@
+# Revisión diaria del certificado https (ver docs/CERTIFICADO-SSL.md). Let's Encrypt ya no envía correos
+# de vencimiento: si al certificado en uso le quedan menos de 14 días (la renovación automática no
+# funcionó), la unidad falla y tramites-falla@ manda el aviso por correo.
+[Unit]
+Description=Revisión del vencimiento del certificado https
+OnFailure=tramites-falla@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/openssl x509 -in /etc/nginx/ssl/sic.crt -noout -checkend 1209600

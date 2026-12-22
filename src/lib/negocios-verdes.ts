@@ -124,6 +124,8 @@ export type NegocioPublico = {
   categorias: TaxonomiaPublica[];
   subcategorias: TaxonomiaPublica[];
   actividades: TaxonomiaPublica[];
+  /** Categorías de fácil búsqueda (Café, Miel, Turismo…): las que usa el Buscador. */
+  categoriasBusqueda: TaxonomiaPublica[];
   productos: ProductoPublico[];
   fotos: string[];
 };
@@ -160,6 +162,7 @@ export const SELECT_NEGOCIO_PUBLICO = {
   categorias: { select: { categoria: { select: { id: true, nombre: true, slug: true, icono: true, iconoRuta: true, activo: true, orden: true } } } },
   subcategorias: { select: { subcategoria: { select: { id: true, nombre: true, slug: true, icono: true, iconoRuta: true, activo: true, orden: true } } } },
   actividades: { select: { actividad: { select: { id: true, nombre: true, slug: true, icono: true, iconoRuta: true, activo: true, orden: true } } } },
+  categoriasBusqueda: { select: { categoria: { select: { id: true, nombre: true, slug: true, icono: true, activo: true, orden: true } } } },
   productos: { select: { orden: true, nombre: true, descripcion: true, fotoRuta: true }, orderBy: { orden: "asc" as const } },
   fotos: { select: { ruta: true, orden: true }, orderBy: { orden: "asc" as const } },
 } as const;
@@ -197,15 +200,16 @@ export type FilaNegocioPublico = {
   categorias: { categoria: TaxonomiaFila }[];
   subcategorias: { subcategoria: TaxonomiaFila }[];
   actividades: { actividad: TaxonomiaFila }[];
+  categoriasBusqueda?: { categoria: Omit<TaxonomiaFila, "iconoRuta"> & { iconoRuta?: null } }[];
   productos: { orden: number; nombre: string | null; descripcion: string | null; fotoRuta: string | null }[];
   fotos: { ruta: string; orden: number }[];
 };
 
-function taxonomia(t: TaxonomiaFila): TaxonomiaPublica {
+function taxonomia(t: Omit<TaxonomiaFila, "iconoRuta"> & { iconoRuta?: string | null }): TaxonomiaPublica {
   return { id: t.id, nombre: t.nombre, slug: t.slug, icono: t.icono, iconoUrl: urlImagenNV(t.iconoRuta) };
 }
 
-function activas<T extends TaxonomiaFila>(lista: T[]): TaxonomiaPublica[] {
+function activas<T extends Omit<TaxonomiaFila, "iconoRuta"> & { iconoRuta?: string | null }>(lista: T[]): TaxonomiaPublica[] {
   return lista
     .filter((t) => t.activo)
     .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.nombre.localeCompare(b.nombre, "es"))
@@ -249,6 +253,7 @@ export function aNegocioPublico(f: FilaNegocioPublico): NegocioPublico {
     categorias: categorias.length > 0 ? categorias : f.categoria.activo ? [taxonomia(f.categoria)] : [],
     subcategorias: activas(f.subcategorias.map((s) => s.subcategoria)),
     actividades: activas(f.actividades.map((a) => a.actividad)),
+    categoriasBusqueda: activas((f.categoriasBusqueda ?? []).map((c) => c.categoria)),
     productos: f.productos
       .filter((p) => p.nombre || p.descripcion || p.fotoRuta)
       .map((p) => ({ orden: p.orden, nombre: p.nombre, descripcion: p.descripcion, fotoUrl: urlImagenNV(p.fotoRuta) })),
@@ -264,6 +269,8 @@ export type FiltroNV = {
   categoria?: string;
   subcategoria?: string;
   actividad?: string;
+  /** Categoría de fácil búsqueda (slug), la del Buscador. */
+  tipo?: string;
   reconocimiento?: "avalado" | "sello" | "emprendimiento";
 };
 
@@ -286,6 +293,7 @@ export function leerFiltroNV(sp: Record<string, string | string[] | undefined>):
     categoria: uno("categoria"),
     subcategoria: uno("subcategoria"),
     actividad: uno("actividad"),
+    tipo: uno("tipo"),
     reconocimiento: reconocimiento && RECONOCIMIENTOS.has(reconocimiento) ? (reconocimiento as FiltroNV["reconocimiento"]) : undefined,
   };
 }
@@ -302,6 +310,7 @@ function textoBuscable(n: NegocioPublico): string {
       ...n.categorias.map((c) => c.nombre),
       ...n.subcategorias.map((s) => s.nombre),
       ...n.actividades.map((a) => a.nombre),
+      ...n.categoriasBusqueda.map((c) => c.nombre),
       ...n.productos.map((p) => `${p.nombre ?? ""} ${p.descripcion ?? ""}`),
     ].join(" ")
   );
@@ -319,6 +328,7 @@ export function filtrarNegociosNV(lista: NegocioPublico[], filtro: FiltroNV): Ne
       if (filtro.categoria && !n.categorias.some((c) => c.slug === filtro.categoria)) return false;
       if (filtro.subcategoria && !n.subcategorias.some((s) => s.slug === filtro.subcategoria)) return false;
       if (filtro.actividad && !n.actividades.some((a) => a.slug === filtro.actividad)) return false;
+      if (filtro.tipo && !n.categoriasBusqueda.some((c) => c.slug === filtro.tipo)) return false;
       if (filtro.reconocimiento === "avalado" && !n.avalado) return false;
       if (filtro.reconocimiento === "sello" && !n.selloMarca) return false;
       if (filtro.reconocimiento === "emprendimiento" && !n.emprendimientoVerde) return false;

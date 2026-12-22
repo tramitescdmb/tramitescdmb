@@ -1,5 +1,6 @@
 import { anioColombia } from "@/lib/fecha";
 import { db } from "@/lib/db";
+import { SIN_MEMORANDOS, MENSAJE_MEMORANDO_FUERA_DEL_SGDEA } from "@/lib/correspondencia-alcance";
 import type { MedioComunicacion, OrigenComunicacion, TipoPQRSD, TipoSolicitante, Prisma, NivelAccesoInformacion, EstadoComunicacion, CalidadFirma } from "@/generated/prisma/client";
 import { generarConsecutivo, generarRadicado } from "@/lib/radicado";
 import { formatearNumeroMemorando, serieConsecutivoMemorando, type DatosMemorando } from "@/lib/memorandos-formato";
@@ -17,6 +18,8 @@ import { validarPalabrasClave } from "@/lib/vocabulario";
 import { generarNumeroExpediente } from "@/lib/expedientes-documentales";
 import { descargarDocumento } from "@/lib/storage";
 import { extraerTextoPdf } from "@/lib/texto-pdf";
+import { programarOcr } from "@/lib/ocr-documentos";
+import { programarPreservacion } from "@/lib/preservacion-pdfa";
 import { hashFirmaComunicacion, validarComunicacionFirmable, verificarHuellasAdjuntos, SELECT_COMUNICACION_FIRMABLE } from "@/lib/firma-comunicacion";
 import { nombreCompletoPersona, nulo, separarNombreCompleto, type DatosPersona } from "@/lib/datos-persona";
 import { cancelarFlujosDeObjeto, iniciarFlujoAutomatico, iniciarFlujoAutomaticoEnObjeto } from "@/lib/flujos";
@@ -84,7 +87,30 @@ export type EntradaRadicacionRecibida = {
   tipoPqrsd?: TipoPQRSD | null;
   documentos?: EntradaDocumento[];
   radicadoPorId: string | null;
+  /** Fecha en que el peticionario presentó la solicitud por otro canal (p. ej. el portal web); el término corre desde ella. */
+  inicioTermino?: Date | null;
+  palabrasClave?: string[];
+  metadatos?: Prisma.InputJsonValue;
+  /** Falso para no enviar al peticionario el aviso del número de radicado. */
+  avisarPeticionario?: boolean;
+  /**
+   * Palabras clave que identifican la comunicación en el sistema de origen (p. ej. etiqueta + número del portal).
+   * Si ya existe una comunicación recibida no anulada con todas ellas, no se radica de nuevo (lanza RadicacionRepetidaError).
+   * Se comprueba con un bloqueo en la base, así que tampoco se duplica con envíos simultáneos.
+   */
+  unicaPor?: string[];
+  /** Conserva el tipo de PQRSD pero sin término legal ni vencimiento (p. ej. ya cerrada en el sistema de origen). */
+  sinTermino?: boolean;
+  /** Estado con que queda al radicar (por omisión RADICADA); RESPONDIDA si ya se respondió en el sistema de origen. */
+  estadoInicial?: "RADICADA" | "RESPONDIDA";
 };
+
+export class RadicacionRepetidaError extends Error {
+  constructor(public radicado: string, public comunicacionId: string) {
+    super(`Ya está radicada con el número ${radicado}.`);
+    this.name = "RadicacionRepetidaError";
+  }
+}
 
 async function resolverOCrearTercero(tx: Prisma.TransactionClient, tercero: EntradaTercero, creadoPorId: string | null): Promise<string | null> {
   const ident = tercero.identificacion?.trim() || null;
@@ -124,13 +150,25 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
   validarClasificacionTrd(entrada.serieId, entrada.subserieId);
   const calendario = entrada.tipoPqrsd ? await getCalendarioLaboral() : undefined;
   return db.$transaction(async (tx) => {
+    if (entrada.unicaPor?.length) {
+      const claves = [...entrada.unicaPor].sort();
+      // El bloqueo se libera al terminar la transacción: un segundo envío del mismo origen espera y luego ve el primero.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`radicacion-unica:${claves.join("|")}`}))::text AS ok`;
+      const previa = await tx.comunicacion.findFirst({
+        where: { tipo: "RECIBIDA", estado: { not: "ANULADA" }, palabrasClave: { hasEvery: claves } },
+        select: { id: true, radicado: true },
+      });
+      if (previa) throw new RadicacionRepetidaError(previa.radicado, previa.id);
+    }
     const { radicado, anio } = await generarRadicado("RECIBIDA", anioColombia(), tx);
     const ident = entrada.tercero.identificacion?.trim() || null;
     const muni = entrada.tercero.municipio?.trim() || null;
     const terceroId = await resolverOCrearTercero(tx, entrada.tercero, entrada.radicadoPorId);
     const fechaRadicacion = new Date();
-    const terminoDiasHabiles = entrada.tipoPqrsd ? TERMINO_DIAS_HABILES[entrada.tipoPqrsd] : null;
-    const fechaVencimiento = entrada.tipoPqrsd ? calcularVencimiento(fechaRadicacion, entrada.tipoPqrsd, calendario) : null;
+    const conTermino = Boolean(entrada.tipoPqrsd) && !entrada.sinTermino;
+    const terminoDiasHabiles = conTermino ? TERMINO_DIAS_HABILES[entrada.tipoPqrsd!] : null;
+    const inicio = entrada.inicioTermino && entrada.inicioTermino < fechaRadicacion ? entrada.inicioTermino : fechaRadicacion;
+    const fechaVencimiento = conTermino ? calcularVencimiento(inicio, entrada.tipoPqrsd!, calendario) : null;
 
     const comunicacion = await tx.comunicacion.create({
       data: {
@@ -138,9 +176,10 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
         radicado,
         anio,
         fechaRadicacion,
+        fechaPresentacion: entrada.inicioTermino && entrada.inicioTermino < fechaRadicacion ? entrada.inicioTermino : fechaRadicacion,
         medio: entrada.medio ?? null,
         origen: entrada.origen ?? "VENTANILLA",
-        estado: "RADICADA",
+        estado: entrada.estadoInicial ?? "RADICADA",
         asunto: entrada.asunto,
         contenido: entrada.contenido ?? null,
         folios: entrada.folios,
@@ -162,6 +201,8 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
         terminoDiasHabiles,
         fechaVencimiento,
         radicadoPorId: entrada.radicadoPorId,
+        ...(entrada.palabrasClave?.length ? { palabrasClave: entrada.palabrasClave } : {}),
+        ...(entrada.metadatos !== undefined ? { metadatos: entrada.metadatos } : {}),
       },
     });
 
@@ -172,7 +213,7 @@ export async function radicarRecibida(entrada: EntradaRadicacionRecibida) {
     await organizarTrasRegistro({ tipo: "comunicacion", id: comunicacion.id });
     await extraerTextoAdjuntosPdf(comunicacion.id).catch(() => {});
     await iniciarFlujoAutomatico(comunicacion.id, entrada.radicadoPorId).catch((e) => console.error("iniciarFlujoAutomatico falló:", e));
-    avisarRadicadoPqrsd(comunicacion);
+    if (entrada.avisarPeticionario !== false) avisarRadicadoPqrsd(comunicacion);
     return comunicacion;
   });
 }
@@ -257,6 +298,9 @@ export async function extraerTextoAdjuntosPdf(comunicacionId: string) {
       console.error(`extraerTextoAdjuntosPdf falló para ${doc.id}:`, e);
     }
   }
+  // Los PDF escaneados y las imágenes quedan sin texto: el reconocimiento óptico los procesa en segundo plano.
+  programarOcr();
+  programarPreservacion();
 }
 
 export async function sellarFirmasConTsa(comunicacionId: string) {
@@ -381,6 +425,7 @@ export async function firmarEnLote(comunicacionIds: string[], usuarioId: string,
 export async function comunicacionesFirmablesPor(usuarioId: string) {
   return db.comunicacion.findMany({
     where: {
+      ...SIN_MEMORANDOS,
       estado: { notIn: ["ANULADA"] },
       firmas: { none: { usuarioId } },
       solicitudesFirma: { some: { usuarioAsignadoId: usuarioId, estado: "PENDIENTE", rol: "FIRMA" } },
@@ -726,7 +771,7 @@ export async function devolverReparto(comunicacionId: string, usuarioId: string,
   });
   if (!c) throw new Error("La comunicación no existe.");
   if (c.tipo !== "RECIBIDA") throw new Error("Solo se devuelve el reparto de una comunicación recibida.");
-  if (["RESPONDIDA", "ARCHIVADA", "ANULADA"].includes(c.estado)) throw new Error("El ciclo de esta comunicación ya está cerrado.");
+  if (["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"].includes(c.estado)) throw new Error("El ciclo de esta comunicación ya está cerrado.");
   if (c.distribuciones.length === 0) throw new Error("Esta comunicación no tiene un reparto vigente que devolver.");
   const calendario = c.fechaVencimiento ? await getCalendarioLaboral() : undefined;
   if (!devolucionDeReparoPermitida(c.fechaVencimiento, calendario)) {
@@ -765,7 +810,14 @@ export async function cambiarNivelAccesoComunicacion(comunicacionId: string, niv
   return { anterior: c.nivelAcceso, nuevo: nivelAcceso };
 }
 
+/** Las operaciones de archivo del SGDEA (archivar, transferir, disponer) no aplican a los memorandos. */
+export async function exigirQueNoSeaMemorando(comunicacionId: string) {
+  const c = await db.comunicacion.findUnique({ where: { id: comunicacionId }, select: { tipo: true } });
+  if (c?.tipo === "INTERNA") throw new Error(MENSAJE_MEMORANDO_FUERA_DEL_SGDEA);
+}
+
 export async function archivarEnExpediente(comunicacionId: string, expedienteId: string) {
+  await exigirQueNoSeaMemorando(comunicacionId);
   const expediente = await db.expediente.findUnique({ where: { id: expedienteId }, select: { id: true, archivado: true } });
   if (!expediente) throw new Error("El expediente no existe.");
   if (expediente.archivado) throw new Error("El expediente está cerrado y archivado: no admite más comunicaciones mientras no se reabra.");
@@ -816,6 +868,7 @@ export async function reactivarTermino(comunicacionId: string) {
 }
 
 export async function aplazarDisposicion(comunicacionId: string, hasta: Date, motivo: string) {
+  await exigirQueNoSeaMemorando(comunicacionId);
   const c = await db.comunicacion.findUnique({
     where: { id: comunicacionId },
     select: { id: true, estado: true, fechaDisposicionFinal: true },
@@ -832,6 +885,7 @@ export async function aplazarDisposicion(comunicacionId: string, hasta: Date, mo
 }
 
 export async function transferirACentral(comunicacionId: string) {
+  await exigirQueNoSeaMemorando(comunicacionId);
   const c = await db.comunicacion.findUnique({ where: { id: comunicacionId }, select: { id: true, transferidaCentralEn: true } });
   if (!c) throw new Error("La comunicación no existe.");
   if (c.transferidaCentralEn) throw new Error("Ya fue transferida al archivo central.");
@@ -839,6 +893,7 @@ export async function transferirACentral(comunicacionId: string) {
 }
 
 export async function confirmarTransferenciaCentral(comunicacionId: string, usuarioId: string) {
+  await exigirQueNoSeaMemorando(comunicacionId);
   const c = await db.comunicacion.findUnique({
     where: { id: comunicacionId },
     select: { id: true, transferidaCentralEn: true, transferenciaConfirmadaEn: true },
@@ -1025,7 +1080,7 @@ export async function ejecutarDisposicionFinalLote(entrada: EntradaDisposicionFi
   const comunicaciones = await db.comunicacion.findMany({
     where: { id: { in: entrada.comunicacionIds } },
     select: {
-      id: true, radicado: true, fechaDisposicionFinal: true, subserie: { select: { disposicionesFinal: true } },
+      id: true, radicado: true, tipo: true, fechaDisposicionFinal: true, subserie: { select: { disposicionesFinal: true } },
       expedienteId: true, expedienteDocumentalId: true,
       transferidaCentralEn: true, transferenciaConfirmadaEn: true,
       expediente: { select: { numero: true } },
@@ -1041,6 +1096,7 @@ export async function ejecutarDisposicionFinalLote(entrada: EntradaDisposicionFi
   for (const id of entrada.comunicacionIds) {
     const c = porId.get(id);
     if (!c) { omitidas.push({ id, motivo: "No existe." }); continue; }
+    if (c.tipo === "INTERNA") { omitidas.push({ id, motivo: `${c.radicado}: ${MENSAJE_MEMORANDO_FUERA_DEL_SGDEA}` }); continue; }
     if (c.fechaDisposicionFinal) { omitidas.push({ id, motivo: `${c.radicado}: ya tiene disposición final ejecutada.` }); continue; }
     const disposiciones = c.subserie?.disposicionesFinal ?? [];
     if (disposiciones.length === 0) { omitidas.push({ id, motivo: `${c.radicado}: su subserie no tiene disposición final definida en la TRD.` }); continue; }

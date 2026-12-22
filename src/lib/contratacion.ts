@@ -1,10 +1,28 @@
+import { MOTIVO_MINIMO_SIN_ENLACE, SinEnlaceSecopError } from "@/lib/gecon-secop-enlace";
 import { unstable_cache } from "next/cache";
-import { rigePorPerfil, tienePermiso, puedeAccederContratacion, veTodosLosContratos, veContratosDeSuDependencia, esContratistaGecon, puedeGestionarContratistas, esPersonalContratacion } from "@/lib/permisos";
+import {
+  rigePorPerfil,
+  tienePermiso,
+  puedeAccederContratacion,
+  veTodosLosContratos,
+  veContratosDeSuDependencia,
+  veContratosDeSuUnidad,
+  veContratosPorTarea,
+  dependenciasDeJefe,
+  dependenciasDeUnidad,
+  puedeGestionarContratistas,
+  esPersonalContratacion,
+  whereNoEsSuContrato,
+  vistaDeSuPropioContrato,
+  filtroDocumentosVisiblesContrato,
+} from "@/lib/permisos";
 import { db } from "@/lib/db";
+import { listarDependenciasActivas } from "@/lib/dependencias";
 import { asignarRolBase } from "@/lib/perfiles";
 import { generarConsecutivo, formatearRadicado } from "@/lib/radicado";
 import { parsePorPagina } from "@/lib/vista-lista";
 import { calcularPeriodosInforme, esRequisitoPorPeriodos, nombreDocumentoPeriodo } from "@/lib/periodos-informe";
+import { FALTA_PAGO_SECOP, faltantesDeLosMeses, MENSAJE_SIN_PAGOS_SECOP, mesesParaCierre } from "@/lib/gecon-cierre-cps";
 import {
   camposFaltantes,
   leerDatosPersona,
@@ -39,17 +57,18 @@ import { CODIGO_ACTA_LIQUIDACION, requiereLiquidacion } from "@/lib/liquidacion"
 import { errorCodigoProceso, formatearCodigoProceso, normalizarCodigoProceso, prefijoProceso } from "@/lib/codigo-proceso";
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, ETIQUETA_ROL_CONTRATACION, etapaHabilitada, mensajeEtapaNoHabilitada } from "@/lib/contratacion-etiquetas";
 import { subserieDeModalidad } from "@/lib/trd-clasificacion";
+import { esCausalCps, ordenarComoFo80 } from "@/lib/gecon-orden-fo80";
+import { aplicaInformeDelMes, documentoBloqueado, documentoDelMes, esActaFinalDelMes, mensajeDocumentoBloqueado, problemaActaDelUltimoMes } from "@/lib/gecon-informe-mes";
 import { anioColombia, fechaArchivoColombia } from "@/lib/fecha";
 import { MENSAJE_NOMBRE_FIRMADO, MENSAJE_DOCUMENTO_YA_FIRMADO, detalleFirmasAnuladas } from "@/lib/firmas-reemplazo";
 import { ETIQUETA_NIVEL_ACCESO } from "@/lib/nivel-acceso";
 import { whereContratoTerminado } from "@/lib/contrato-terminado";
 import {
   MENSAJE_EXPEDIENTE_CERRADO,
-  firmasPendientesContrato,
   mensajeFirmasPendientes,
-  sincronizarArchivoContrato,
   validarFundamentoNivelAcceso,
 } from "@/lib/archivo-central";
+import { firmasPendientesContrato } from "@/lib/contratacion-cierre";
 
 export * from "@/lib/contratacion-etiquetas";
 
@@ -121,23 +140,52 @@ export function identidadFirmante(u: {
   };
 }
 
+const CODIGO_ACTA_PAGO_PARCIAL = "A-BS-FO127";
+/** Acta de inicio general y la de los CPS (Manual A-BS-MA01, cap. 7.1, pág. 113). */
+export const CODIGO_ACTA_INICIO = "A-BS-FO124";
+export const CODIGO_ACTA_INICIO_CPS = "A-BS-FO112";
+export const NOMBRE_ACTA_INICIO_CPS = "Acta de inicio de la ejecución (prestación de servicios profesionales y de apoyo a la gestión)";
+
+/** En CD-CPS el acta de inicio es la A-BS-FO112 y no la general A-BS-FO124: mismo requisito, con el formato de los CPS. */
+export function conActaInicioCps<T extends { nombre: string; codigoFormato: string | null }>(r: T): T {
+  return r.codigoFormato?.includes(CODIGO_ACTA_INICIO) ? { ...r, nombre: NOMBRE_ACTA_INICIO_CPS, codigoFormato: CODIGO_ACTA_INICIO_CPS } : r;
+}
+
 export const obtenerRequisitosDeEtapa = unstable_cache(
-  async (modalidad: ModalidadSeleccion, etapa: EtapaContratacion, tipoContrato: TipoContratoEstatal = "PRESTACION_SERVICIOS", terminadoAnticipadamente = false) => {
+  async (
+    modalidad: ModalidadSeleccion,
+    etapa: EtapaContratacion,
+    tipoContrato: TipoContratoEstatal = "PRESTACION_SERVICIOS",
+    terminadoAnticipadamente = false,
+    // Los requisitos marcados para una causal de contratación directa (p. ej. los del A-BS-FO80 en CD-CPS) solo se piden en ella.
+    causal: CausalContratacionDirecta | null = null
+  ) => {
     const requisitos = await db.requisitoDocumentoContratacion.findMany({
       where: {
         etapa,
         activo: true,
-        OR: [{ modalidadSeleccion: null }, { modalidadSeleccion: modalidad }],
+        AND: [
+          { OR: [{ modalidadSeleccion: null }, { modalidadSeleccion: modalidad }] },
+          { OR: [{ causalContratacionDirecta: null }, ...(causal ? [{ causalContratacionDirecta: causal }] : [])] },
+        ],
         aplicaTipoContrato: { in: tipoContrato === "OBRA" ? ["TODOS", "SOLO_OBRA"] : ["TODOS", "EXCEPTO_OBRA"] },
       },
       orderBy: [{ obligatorio: "desc" }, { orden: "asc" }],
     });
-    if (requiereLiquidacion(tipoContrato, terminadoAnticipadamente)) return requisitos;
-    return requisitos
-      .map((r) => (r.codigoFormato?.includes(CODIGO_ACTA_LIQUIDACION) ? { ...r, obligatorio: false } : r))
-      .sort((a, b) => Number(b.obligatorio) - Number(a.obligatorio) || a.orden - b.orden);
+    // En CD-CPS el acta de recibo y pago parcial (A-BS-FO127) se entrega cada mes (decisión del usuario, 6-dic-2026).
+    // Y su acta de inicio es la A-BS-FO112 (Manual A-BS-MA01, cap. 7.1).
+    const conPagoMensual = esCausalCps(causal)
+      ? requisitos.map((r) => conActaInicioCps(r.codigoFormato?.includes(CODIGO_ACTA_PAGO_PARCIAL) ? { ...r, obligatorio: true } : r))
+      : requisitos;
+    const lista = requiereLiquidacion(tipoContrato, terminadoAnticipadamente)
+      ? conPagoMensual
+      : conPagoMensual
+          .map((r) => (r.codigoFormato?.includes(CODIGO_ACTA_LIQUIDACION) ? { ...r, obligatorio: false } : r))
+          .sort((a, b) => Number(b.obligatorio) - Number(a.obligatorio) || a.orden - b.orden);
+    // En CD-CPS el checklist sigue la numeración del A-BS-FO80.
+    return esCausalCps(causal) ? ordenarComoFo80(lista) : lista;
   },
-  ["requisitos-de-etapa-v6"],
+  ["requisitos-de-etapa-v10"],
   { tags: [TAG_CATALOGO_REQUISITOS] }
 );
 
@@ -296,6 +344,7 @@ export async function actualizarRequisitoCatalogo(
     gestionadoEnSecop: boolean;
     activo: boolean;
     aplicaTipoContrato: "TODOS" | "SOLO_OBRA" | "EXCEPTO_OBRA";
+    causalContratacionDirecta: CausalContratacionDirecta | null;
   }>
 ) {
   return db.requisitoDocumentoContratacion.update({
@@ -478,6 +527,8 @@ export async function crearExpedienteContractual(datos: {
     datos.creadoPorId
   );
   await iniciarFlujoAutomaticoEnObjeto("CONTRATO", expediente.id, datos.creadoPorId).catch((e) => console.error("iniciarFlujoAutomaticoEnObjeto falló:", e));
+  // Paso 4: correo «Paso de flujo asignado» al responsable del primer paso (import dinámico: evita un ciclo de módulos).
+  void import("@/lib/flujos-avisos").then((m) => m.avisarPasoAsignado(expediente.id, datos.creadoPorId)).catch((e) => console.error("avisarPasoAsignado falló:", e));
   return expediente;
 }
 
@@ -502,7 +553,6 @@ export async function reclasificarTrdContrato(expedienteId: string, subserieId: 
   await db.expedienteContractual.update({ where: { id: expedienteId }, data: { subserieId: nueva.id } });
   const anterior = actual.subserie ? `${actual.subserie.codigo} — ${actual.subserie.nombre}` : "sin clasificación";
   await registrarEventoContratacion(expedienteId, "RECLASIFICACION_TRD", `TRD: ${anterior} → ${nueva.etiqueta}. Motivo: ${motivo.trim()}`, usuarioId);
-  await sincronizarArchivoContrato(expedienteId);
   return nueva;
 }
 
@@ -531,7 +581,6 @@ export async function cambiarNivelAccesoContrato(
     }`,
     usuarioId
   );
-  await sincronizarArchivoContrato(expedienteId);
 }
 
 export async function reabrirExpedienteContractual(expedienteId: string, motivo: string, usuarioId: string) {
@@ -548,7 +597,29 @@ export async function reabrirExpedienteContractual(expedienteId: string, motivo:
     data: { completadaEn: null, aprobadaPorId: null },
   });
   await registrarEventoContratacion(expedienteId, "EXPEDIENTE_REABIERTO", `Expediente reabierto. Motivo: ${motivo.trim()}`, usuarioId);
-  await sincronizarArchivoContrato(expedienteId);
+}
+
+/**
+ * CD-CPS (pago mensual): los documentos de un mes se cargan, reemplazan o borran mientras el informe de ese mes lo permita
+ * (lo del contratista hasta enviarlo, lo del supervisor hasta revisarlo, lo de la Unidad Gestora con el informe revisado).
+ */
+async function validarInformeDelMesAbierto(
+  e: { id: string; modalidadSeleccion: ModalidadSeleccion; causalContratacionDirecta: CausalContratacionDirecta | null },
+  periodoMes: string | null,
+  codigo: string | null
+): Promise<void> {
+  if (!periodoMes || !aplicaInformeDelMes(e) || !documentoDelMes(codigo)) return;
+  const informe = await db.informeMensualContrato.findUnique({ where: { expedienteId_periodo: { expedienteId: e.id, periodo: periodoMes } }, select: { estado: true } });
+  const estado = informe?.estado ?? "PENDIENTE";
+  if (documentoBloqueado(codigo, estado)) throw new Error(mensajeDocumentoBloqueado(codigo, estado));
+}
+
+async function validarInformeDelMesDeDocumento(documentoId: string): Promise<void> {
+  const d = await db.documentoContrato.findUnique({
+    where: { id: documentoId },
+    select: { periodoMes: true, requisito: { select: { codigoFormato: true } }, expediente: { select: { id: true, modalidadSeleccion: true, causalContratacionDirecta: true } } },
+  });
+  if (d) await validarInformeDelMesAbierto(d.expediente, d.periodoMes, d.requisito?.codigoFormato ?? null);
 }
 
 export async function agregarDocumentoContrato(datos: {
@@ -571,7 +642,7 @@ export async function agregarDocumentoContrato(datos: {
 }) {
   const expediente = await db.expedienteContractual.findUnique({
     where: { id: datos.expedienteId },
-    select: { cerrado: true, eliminado: true, modalidadSeleccion: true, fechaInicio: true, fechaFinEstimada: true, etapaActual: true },
+    select: { cerrado: true, eliminado: true, modalidadSeleccion: true, causalContratacionDirecta: true, fechaInicio: true, fechaFinEstimada: true, etapaActual: true },
   });
   if (!expediente || expediente.eliminado) throw new Error("El expediente no existe.");
   if (expediente.cerrado) throw new Error("Este expediente está cerrado: no se pueden agregar más documentos.");
@@ -592,13 +663,14 @@ export async function agregarDocumentoContrato(datos: {
       throw new Error("El requisito del catálogo indicado no corresponde a esta etapa/modalidad del expediente.");
     }
     if (!requisito.activo) throw new Error("Ese requisito del catálogo ya no está vigente. Recargue la página.");
-    nombre = requisito.nombre;
+    nombre = esCausalCps(expediente.causalContratacionDirecta) ? conActaInicioCps(requisito).nombre : requisito.nombre;
     // La marca de terminación anticipada se pone después de registrar el documento (si algo falla antes, no queda puesta).
     marcaTerminacion = Boolean(requisito.codigoFormato?.includes(FORMATO_TERMINACION_ANTICIPADA));
     categoria = null;
     tipoDocumentalId = requisito.tipoDocumentalId;
 
-    if (esRequisitoPorPeriodos(requisito)) {
+    // CD-CPS: el acta del último mes (FO126, de Postcontractual) se carga desde el informe de ese mes y queda asociada a él.
+    if (esRequisitoPorPeriodos(requisito) || esActaFinalDelMes(expediente, requisito.codigoFormato, datos.periodoMes?.trim())) {
       const periodoMes = datos.periodoMes?.trim() || null;
       const periodoEventualId = datos.periodoEventualId?.trim() || null;
       if (!periodoMes && !periodoEventualId) throw new Error(`"${requisito.nombre}" se entrega por periodos: indique a qué periodo corresponde.`);
@@ -618,6 +690,9 @@ export async function agregarDocumentoContrato(datos: {
         where: { expedienteId: datos.expedienteId, requisitoId: requisito.id, ...(periodoMes ? { periodoMes } : { periodoEventualId }) },
       });
       if (yaTiene > 0) throw new Error("Este periodo ya tiene un documento cargado: edítelo o elimínelo para cargar otro.");
+      const problemaActa = problemaActaDelUltimoMes(expediente, requisito.codigoFormato, periodoMes);
+      if (problemaActa) throw new Error(problemaActa);
+      await validarInformeDelMesAbierto({ id: datos.expedienteId, ...expediente }, periodoMes, requisito.codigoFormato);
     } else if (datos.periodoMes || datos.periodoEventualId) {
       throw new Error("Este requisito no se entrega por periodos.");
     }
@@ -684,6 +759,7 @@ export async function editarDocumentoContratoSinTraza(
       })
     : null;
   if (datos.archivo && !anterior) throw new Error("El documento no existe.");
+  if (datos.archivo) await validarInformeDelMesDeDocumento(documentoId);
   if (anterior && anterior.firmas.length > 0 && anterior.estadoValidacion === "APROBADO") throw new Error(MENSAJE_DOCUMENTO_YA_FIRMADO);
   // El nombre entra en el hash de cada firma: con firmas vigentes (y el mismo archivo) no se cambia.
   if (nombre && !datos.archivo) {
@@ -737,6 +813,7 @@ export async function eliminarDocumentoContratoSinTraza(documentoId: string): Pr
   });
   if (!doc) throw new Error("El documento no existe.");
   if (doc.firmas.length > 0 && doc.estadoValidacion === "APROBADO") throw new Error(MENSAJE_DOCUMENTO_YA_FIRMADO);
+  await validarInformeDelMesDeDocumento(documentoId);
   await db.documentoContrato.delete({ where: { id: documentoId } });
   const anuladas = detalleFirmasAnuladas(doc.nombre, doc.firmas.map((f) => f.usuario.nombre), "borrado");
   if (anuladas) await db.eventoContratacion.create({ data: { expedienteId: doc.expedienteId, tipo: "FIRMAS_ANULADAS", detalle: anuladas } });
@@ -903,15 +980,21 @@ export async function devolverDocumentoContrato(
 
 export class FaltanRequisitosError extends Error {
   constructor(public readonly faltantes: string[]) {
-    super(`Hay ${faltantes.length} documento(s) obligatorio(s) pendiente(s) en esta etapa: ${faltantes.join("; ")}`);
+    super(`Hay ${faltantes.length} pendiente(s) para cerrar esta etapa: ${faltantes.join("; ")}`);
     this.name = "FaltanRequisitosError";
   }
 }
 
-export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: string, comentario?: string | null, etapaEsperada?: string) {
+export async function aprobarEtapaContratacion(
+  expedienteId: string,
+  usuarioId: string,
+  comentario?: string | null,
+  etapaEsperada?: string,
+  opciones: { motivoSinEnlaceSecop?: string | null } = {}
+) {
   const expediente = await db.expedienteContractual.findUnique({
     where: { id: expedienteId },
-    select: { etapaActual: true, cerrado: true, eliminado: true, modalidadSeleccion: true, tipoContrato: true, terminadoAnticipadamente: true, contratistaId: true, subserieId: true },
+    select: { etapaActual: true, cerrado: true, eliminado: true, modalidadSeleccion: true, causalContratacionDirecta: true, tipoContrato: true, terminadoAnticipadamente: true, contratistaId: true, subserieId: true },
   });
   if (!expediente || expediente.eliminado) throw new Error("El expediente no existe.");
   if (expediente.cerrado) throw new Error("Este expediente ya está cerrado.");
@@ -920,6 +1003,7 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
     throw new Error(`El expediente ya está en ${ETIQUETA_ETAPA[expediente.etapaActual]}: recargue la página antes de aprobar.`);
   }
 
+  let motivoSinEnlace: string | null = null;
   if (expediente.etapaActual === "PRECONTRACTUAL") {
     if (!expediente.contratistaId) {
       throw new Error(
@@ -931,11 +1015,37 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
         "El contratista todavía no corresponde a un usuario completo del sistema (debe crearlo o completar sus datos en Usuarios, con el mismo número de documento). Inténtelo de nuevo una vez exista — no hace falta repetir ningún otro paso."
       );
     }
+    // Decisión del usuario (6-dic-2026): Precontractual se cierra con el contrato enlazado con SECOP II. Último intento
+    // de enlazarlo aquí; si aún no aparece en los datos abiertos, solo se cierra con el motivo (Jefe o administrador).
+    if (!(await tieneEnlaceSecop(expedienteId))) {
+      await sincronizarExpedienteSecop(expedienteId, usuarioId).catch(() => null);
+      if (!(await tieneEnlaceSecop(expedienteId))) {
+        const motivo = opciones.motivoSinEnlaceSecop?.trim() ?? "";
+        if (motivo.length < MOTIVO_MINIMO_SIN_ENLACE) throw new SinEnlaceSecopError();
+        motivoSinEnlace = motivo;
+      }
+    }
+  }
+  // CD-CPS (decisión D5 del usuario, 9-dic-2026): Contractual se cierra con todos los meses aprobados por el Subdirector y
+  // pagados en SECOP II. Los documentos mensuales ya los exige el informe de cada mes: no se revisan uno por uno.
+  const pagoMensual = expediente.etapaActual === "CONTRACTUAL" && aplicaInformeDelMes(expediente);
+  let faltanMeses: string[] = [];
+  let enlazadoSecop = true;
+  if (pagoMensual) {
+    enlazadoSecop = await tieneEnlaceSecop(expedienteId);
+    faltanMeses = faltantesDeLosMeses(await mesesParaCierre(expedienteId), enlazadoSecop);
+    // Último intento de ver los pagos: consulta SECOP II al momento.
+    if (enlazadoSecop && faltanMeses.some((f) => f.endsWith(FALTA_PAGO_SECOP))) {
+      await sincronizarExpedienteSecop(expedienteId, usuarioId).catch(() => null);
+      faltanMeses = faltantesDeLosMeses(await mesesParaCierre(expedienteId), enlazadoSecop);
+    }
   }
   if (ETAPAS_ORDEN.indexOf(expediente.etapaActual) === ETAPAS_ORDEN.length - 1) {
     if (!expediente.subserieId) throw new Error("Asigne la clasificación TRD (pestaña Administración) antes de cerrar el expediente.");
     const pendientes = await firmasPendientesContrato(expedienteId);
     if (pendientes > 0) throw new Error(mensajeFirmasPendientes(pendientes));
+    // CD-CPS: las garantías no impiden el cierre (D4 corregida por el usuario, 10-dic-2026); la ficha avisa si SECOP II
+    // muestra una póliza vigente (ver polizasVigentes).
   }
 
   const documentosEtapa = await db.documentoContrato.findMany({
@@ -961,9 +1071,24 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
     },
   });
   {
-    const requisitos = await obtenerRequisitosDeEtapa(expediente.modalidadSeleccion, expediente.etapaActual, expediente.tipoContrato, expediente.terminadoAnticipadamente);
-    const faltantes = requisitosObligatoriosFaltantes(cruzarChecklist(requisitos, documentosEtapa));
+    const requisitos = (
+      await obtenerRequisitosDeEtapa(
+        expediente.modalidadSeleccion,
+        expediente.etapaActual,
+        expediente.tipoContrato,
+        expediente.terminadoAnticipadamente,
+        expediente.causalContratacionDirecta
+      )
+    ).filter((r) => !(pagoMensual && esRequisitoPorPeriodos(r)));
+    const faltantes = [...faltanMeses, ...requisitosObligatoriosFaltantes(cruzarChecklist(requisitos, documentosEtapa))];
     if (faltantes.length > 0) throw new FaltanRequisitosError(faltantes);
+  }
+  // Sin enlace con SECOP II no se ven los pagos: el Jefe de Contratación pasa a Postcontractual con un motivo (D5).
+  let motivoSinPagos: string | null = null;
+  if (pagoMensual && !enlazadoSecop) {
+    const motivo = opciones.motivoSinEnlaceSecop?.trim() ?? "";
+    if (motivo.length < MOTIVO_MINIMO_SIN_ENLACE) throw new SinEnlaceSecopError(MENSAJE_SIN_PAGOS_SECOP);
+    motivoSinPagos = motivo;
   }
 
   const idsParaAprobar = documentosEtapa
@@ -992,25 +1117,14 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
   if (idx === ETAPAS_ORDEN.length - 1) {
     await db.expedienteContractual.update({ where: { id: expedienteId }, data: { cerrado: true, fechaCierre: new Date() } });
     await cancelarFlujosDeObjeto("CONTRATO", expedienteId, usuarioId, "se cerró el expediente contractual al terminar la etapa postcontractual.").catch((e) => console.error("cancelarFlujosDeObjeto falló:", e));
-    const evento = await db.eventoContratacion.create({
+    await db.eventoContratacion.create({
       data: {
         expedienteId,
         tipo: "EXPEDIENTE_CERRADO",
-        detalle: "Se cerró el expediente contractual (fin de Postcontractual) y quedó archivado en el SGDEA.",
+        detalle: "Se cerró el expediente contractual (fin de Postcontractual) y quedó en el Archivo de GECON.",
         usuarioId,
       },
     });
-    try {
-      await sincronizarArchivoContrato(expedienteId);
-    } catch (err) {
-      await db.eventoContratacion.delete({ where: { id: evento.id } });
-      await db.expedienteContractual.update({ where: { id: expedienteId }, data: { cerrado: false, fechaCierre: null } });
-      await db.etapaExpedienteContractual.updateMany({
-        where: { expedienteId, etapa: expediente.etapaActual },
-        data: { completadaEn: null, aprobadaPorId: null },
-      });
-      throw err;
-    }
     return;
   }
 
@@ -1027,6 +1141,27 @@ export async function aprobarEtapaContratacion(expedienteId: string, usuarioId: 
     `Se aprobó el paso de ${ETIQUETA_ETAPA[expediente.etapaActual]} a ${ETIQUETA_ETAPA[siguiente]}.`,
     usuarioId
   );
+  if (motivoSinPagos) {
+    await registrarEventoContratacion(
+      expedienteId,
+      "ETAPA_SIN_PAGOS_SECOP",
+      `Se cerró Contractual sin verificar en SECOP II los pagos de los meses (el contrato no está enlazado). Motivo: ${motivoSinPagos}.`,
+      usuarioId
+    );
+  }
+  if (motivoSinEnlace) {
+    await registrarEventoContratacion(
+      expedienteId,
+      "ETAPA_SIN_ENLACE_SECOP",
+      `Se cerró Precontractual sin el enlace con SECOP II. Motivo: ${motivoSinEnlace}. La alerta sigue cada día hasta que GECON tenga el número del contrato en SECOP II.`,
+      usuarioId
+    );
+  }
+}
+
+async function tieneEnlaceSecop(expedienteId: string): Promise<boolean> {
+  const e = await db.expedienteContractual.findUnique({ where: { id: expedienteId }, select: { idContratoSecop: true } });
+  return Boolean(e?.idContratoSecop);
 }
 
 export async function retrocederEtapaContratacion(expedienteId: string, usuarioId: string, motivo: string, etapaEsperada?: string) {
@@ -1080,7 +1215,6 @@ export async function eliminarExpedienteContractualCompleto(expedienteId: string
   });
   await registrarEventoContratacion(expedienteId, "EXPEDIENTE_ELIMINADO", `Se eliminó el expediente ${expediente.numero}. Motivo: ${motivo}`, usuarioId);
   await cancelarFlujosDeObjeto("CONTRATO", expedienteId, usuarioId, `se eliminó el expediente (${motivo}).`).catch((e) => console.error("cancelarFlujosDeObjeto falló:", e));
-  await sincronizarArchivoContrato(expedienteId);
 }
 
 export const SELECT_USUARIO_CONTRATISTA = {
@@ -1475,32 +1609,71 @@ export type FiltrosContratacion = {
   vista?: string;
 };
 
-function restringirPorRolContratacion(permisos: PermisosUsuario): Prisma.ExpedienteContractualWhereInput {
-  if (rigePorPerfil(permisos, "GECON") && !permisos.esAdmin) {
-    if (!puedeAccederContratacion(permisos) || !tienePermiso(permisos, "gecon.expedientes", "LEER")) return { id: "__sin_acceso__" };
+const SIN_ACCESO_CONTRATOS: Prisma.ExpedienteContractualWhereInput = { id: "__sin_acceso__" };
+
+/** Lo que ve por sus roles de GECON, sin contar sus propios contratos (null = nada). */
+function alcancePorRolesContratacion(permisos: PermisosUsuario): Prisma.ExpedienteContractualWhereInput | null {
+  if (rigePorPerfil(permisos, "GECON")) {
+    if (!puedeAccederContratacion(permisos) || !tienePermiso(permisos, "gecon.expedientes", "LEER")) return null;
     if (veTodosLosContratos(permisos)) return {};
-    const verPre = tienePermiso(permisos, "gecon.precontractual", "LEER");
     const caminos: Prisma.ExpedienteContractualWhereInput[] = [
       { id: { in: Array.from(permisos.asignadoExpedientes) } },
       { id: { in: Array.from(permisos.supervisaExpedientes) } },
     ];
-    if (veContratosDeSuDependencia(permisos)) caminos.push({ dependenciaSolicitanteId: permisos.dependenciaId ?? "__sin_dependencia__" });
-    if (permisos.contratistaId) {
-      caminos.push({ contratistaId: permisos.contratistaId, ...(verPre ? {} : { etapaActual: { not: "PRECONTRACTUAL" as const } }) });
-    }
+    if (veContratosDeSuDependencia(permisos)) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeJefe(permisos)] } });
+    if (veContratosDeSuUnidad(permisos)) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeUnidad(permisos)] } });
+    if (veContratosPorTarea(permisos)) caminos.push({ id: { in: [...(permisos.geconTareas ?? [])] } });
     return { OR: caminos };
   }
   const roles = permisos.rolesContratacion;
-  if (permisos.esAdmin || roles.has("ADMINISTRADOR_CONTRATACION") || roles.has("JEFE_CONTRATACION")) return {};
+  if (roles.has("ADMINISTRADOR_CONTRATACION") || roles.has("JEFE_CONTRATACION")) return {};
   const caminos: Prisma.ExpedienteContractualWhereInput[] = [];
   if (roles.has("FUNCIONARIO_CONTRATACION")) caminos.push({ id: { in: Array.from(permisos.asignadoExpedientes) } });
-  if (roles.has("JEFE_DEPENDENCIA")) caminos.push({ dependenciaSolicitanteId: permisos.dependenciaId ?? "__sin_dependencia__" });
+  if (roles.has("JEFE_DEPENDENCIA")) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeJefe(permisos)] } });
+  if (roles.has("UNIDAD_GESTORA")) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeUnidad(permisos)] } });
+  if (veContratosPorTarea(permisos)) caminos.push({ id: { in: [...(permisos.geconTareas ?? [])] } });
   if (roles.has("SUPERVISOR_INTERVENTOR")) caminos.push({ id: { in: Array.from(permisos.supervisaExpedientes) } });
-  if (roles.has("CONTRATISTA")) {
-    caminos.push({ contratistaId: permisos.contratistaId ?? "__sin_contratista__", etapaActual: { not: "PRECONTRACTUAL" } });
+  return caminos.length ? { OR: caminos } : null;
+}
+
+/**
+ * Expedientes que ve. Sus propios contratos los ve solo como contratista (sin la etapa precontractual, salvo excepción),
+ * aunque otro rol suyo de GECON le diera más alcance.
+ */
+function restringirPorRolContratacion(permisos: PermisosUsuario): Prisma.ExpedienteContractualWhereInput {
+  if (permisos.esAdmin) return {};
+  const porRoles = alcancePorRolesContratacion(permisos);
+  const noEsSuyo = whereNoEsSuContrato(permisos);
+  if (!noEsSuyo) return porRoles ?? SIN_ACCESO_CONTRATOS;
+  const propio = vistaDeSuPropioContrato(permisos);
+  const caminos: Prisma.ExpedienteContractualWhereInput[] = [];
+  if (porRoles) caminos.push({ AND: [porRoles, noEsSuyo] });
+  if (propio.ve) {
+    caminos.push({ contratistaId: permisos.contratistaId!, ...(propio.precontractual ? {} : { etapaActual: { not: "PRECONTRACTUAL" as const } }) });
   }
-  if (caminos.length === 0) return { id: "__sin_acceso__" };
+  if (caminos.length === 0) return SIN_ACCESO_CONTRATOS;
   return caminos.length === 1 ? caminos[0]! : { OR: caminos };
+}
+
+/**
+ * Dependencias del filtro «Dependencia» de GECON (Expedientes y Archivo). Quien ve todos los contratos las ve todas; los
+ * demás, solo las de su alcance (Unidad Gestora y Jefe de dependencia: la suya, sus grupos y las que aprueba) y las de los
+ * expedientes que ve por otra vía (asignados, supervisados, por tarea o propios). La consulta ya se restringía; esto solo
+ * evita ofrecer dependencias que no le dan resultados.
+ */
+export async function dependenciasDelFiltroGecon(permisos: PermisosUsuario) {
+  const todas = await listarDependenciasActivas();
+  if (permisos.esAdmin || veTodosLosContratos(permisos)) return todas;
+  const ids = new Set<string>();
+  if (veContratosDeSuDependencia(permisos)) for (const d of dependenciasDeJefe(permisos)) ids.add(d);
+  if (veContratosDeSuUnidad(permisos)) for (const d of dependenciasDeUnidad(permisos)) ids.add(d);
+  const vistas = await db.expedienteContractual.findMany({
+    where: { AND: [{ eliminado: false, esSolicitud: false }, restringirPorRolContratacion(permisos)] },
+    distinct: ["dependenciaSolicitanteId"],
+    select: { dependenciaSolicitanteId: true },
+  });
+  for (const v of vistas) ids.add(v.dependenciaSolicitanteId);
+  return todas.filter((d) => ids.has(d.id));
 }
 
 export function usaSelectorDeVigencia(permisos: PermisosUsuario): boolean {
@@ -1530,7 +1703,8 @@ export function construirWhereExpedienteContractual(
   f: FiltrosContratacion,
   permisos: PermisosUsuario
 ): Prisma.ExpedienteContractualWhereInput {
-  const and: Prisma.ExpedienteContractualWhereInput[] = [{ eliminado: false }, restringirPorRolContratacion(permisos)];
+  // Las solicitudes de prestación de servicios sin aceptar no son expedientes todavía (ver gecon-solicitudes.ts).
+  const and: Prisma.ExpedienteContractualWhereInput[] = [{ eliminado: false, esSolicitud: false }, restringirPorRolContratacion(permisos)];
   if (f.etapa && (ETAPAS_ORDEN as string[]).includes(f.etapa)) and.push({ etapaActual: f.etapa as EtapaContratacion });
   if (f.etapa === "TERMINADOS") {
     const hoy = new Date(`${fechaArchivoColombia()}T00:00:00Z`);
@@ -1574,7 +1748,7 @@ export async function listarExpedientesContractuales(filtro: FiltrosContratacion
   const page = Math.max(1, parseInt(filtro?.page ?? "1", 10) || 1);
   const { porPagina, vista } = parsePorPagina(filtro?.vista);
   const where = construirWhereExpedienteContractual(filtro ?? {}, permisos);
-  const soloContractuales = esContratistaGecon(permisos);
+  const documentosVisibles = filtroDocumentosVisiblesContrato(permisos);
 
   const [total, filas] = await Promise.all([
     db.expedienteContractual.count({ where }),
@@ -1587,7 +1761,7 @@ export async function listarExpedientesContractuales(filtro: FiltrosContratacion
         dependenciaSolicitante: { select: { nombre: true } },
         contratista: { select: { nombreORazonSocial: true, identificacion: true } },
         supervisores: { select: { usuario: { select: { nombre: true } } } },
-        _count: { select: { documentos: soloContractuales ? { where: { etapa: { not: "PRECONTRACTUAL" } } } : true } },
+        _count: { select: { documentos: documentosVisibles ? { where: documentosVisibles } : true } },
       },
     }),
   ]);
@@ -1835,9 +2009,15 @@ export async function sincronizarExpedienteSecop(expedienteId: string, usuarioId
     idContrato = idElegido;
   }
   if (!idContrato) {
-    const ref = expediente.numeroContrato ?? expediente.numeroProcesoSecop;
-    let candidatos = ref ? await buscarContratosSecopPorReferencia(ref) : [];
-    let criterio = ref ? `la referencia ${ref}` : "";
+    // Primero el N.º de proceso de SECOP II (CO1.BDOS…), que es exacto; luego el N.º de contrato de GECON, que en la
+    // CDMB suele ir como «referencia del contrato» en SECOP II.
+    let candidatos: Awaited<ReturnType<typeof buscarContratosSecopPorReferencia>> = [];
+    let criterio = "";
+    for (const ref of [expediente.numeroProcesoSecop, expediente.numeroContrato]) {
+      if (!ref || candidatos.length) continue;
+      candidatos = await buscarContratosSecopPorReferencia(ref);
+      criterio = `la referencia ${ref}`;
+    }
     if (candidatos.length === 0 && expediente.contratista?.identificacion) {
       const documento = expediente.contratista.identificacion;
       const [enlazados, desvinculado, todos] = await Promise.all([
@@ -1909,6 +2089,13 @@ export async function sincronizarExpedienteSecop(expedienteId: string, usuarioId
     if (valor === null || valor === undefined || valor === "") continue;
     if (comparable(actual[campo]) !== comparable(valor)) completar[campo] = valor;
   }
+  // El N.º de contrato de GECON (act. 19) y el de SECOP II son campos distintos (decisión del usuario, 6-dic-2026):
+  // SECOP II solo lo llena si está vacío; si no coincide con la «referencia del contrato», queda anotado.
+  let referenciaDistinta: string | null = null;
+  if (expediente.numeroContrato && "numeroContrato" in completar) {
+    referenciaDistinta = String(completar.numeroContrato);
+    delete completar.numeroContrato;
+  }
   if ("modalidadSeleccion" in completar || "causalContratacionDirecta" in completar) {
     completar.codigoProceso = await resolverCodigoProceso({
       modalidad: String(completar.modalidadSeleccion ?? expediente.modalidadSeleccion),
@@ -1952,9 +2139,13 @@ export async function sincronizarExpedienteSecop(expedienteId: string, usuarioId
     }),
   ]);
   if (c.supervisor && c.supervisorDocumento) await vincularSupervisoresSecop({ id: expedienteId });
+  // Informe del mes (CD-CPS): la cuenta de cada mes radicada y pagada en SECOP II. Import tardío para no cruzar módulos.
+  const { registrarPagosDelMes } = await import("@/lib/gecon-informe-mes-pagos");
+  await registrarPagosDelMes(expedienteId, secop.facturas).catch((err) => console.error("registrarPagosDelMes falló:", err));
   const resumen = [
     `Sincronizado con SECOP II (${idContrato})`,
     Object.keys(completar).length ? `actualizado desde SECOP II: ${Object.keys(completar).map((k) => ETIQUETA_CAMPO_SECOP[k] ?? k).join(", ")}` : null,
+    referenciaDistinta ? `la referencia del contrato en SECOP II (${referenciaDistinta}) no coincide con el N.º de contrato de GECON (${expediente.numeroContrato})` : null,
   ].filter(Boolean);
   // SECOP II solo alimenta datos (fechas, valor, supervisor…); nunca cambia la etapa de GECON:
   // un contrato puede cargarse en GECON después de su inicio y las etapas se aprueban a mano.
@@ -1977,8 +2168,8 @@ export async function desvincularExpedienteSecop(expedienteId: string, usuarioId
     db.expedienteContractual.update({
       where: { id: expedienteId },
       data: {
+        // El N.º de contrato es de GECON (act. 19): desvincular de SECOP II no lo borra.
         idContratoSecop: null,
-        numeroContrato: null,
         numeroProcesoSecop: null,
         valor: null,
         fechaSuscripcion: null,
@@ -2060,6 +2251,10 @@ export async function sincronizarSecopTodos(): Promise<{ total: number; ok: numb
     }
   }
   const vinculados = (await autovincularPerfilesPorDocumento()) + (await vincularSupervisoresSecop());
+  // El SIC ya no escribe en GECON al guardar la ficha ni al ingresar: GECON toma aquí los datos
+  // actualizados de la ficha de cada contratista vinculado.
+  const vinculadosAUsuario = await db.contratista.findMany({ where: { usuarioId: { not: null } }, select: { usuarioId: true } });
+  for (const c of vinculadosAUsuario) await sincronizarContratistaDeUsuario(c.usuarioId!).catch(() => {});
   return { total: expedientes.length, ok, cambios, vinculados, errores };
 }
 

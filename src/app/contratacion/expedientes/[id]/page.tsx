@@ -6,9 +6,10 @@ import { RegistrarReciente } from "@/components/RegistrarReciente";
 import type { EtapaContratacion } from "@/generated/prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { Briefcase, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow } from "lucide-react";
+import { Briefcase, FileStack, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download, Landmark, GraduationCap } from "lucide-react";
 import { PanelGestionDocumental } from "@/components/gestion-documental/PanelGestionDocumental";
-import { fichaArchivoDe, firmasPendientesContrato, mensajeFirmasPendientes } from "@/lib/archivo-central";
+import { mensajeFirmasPendientes } from "@/lib/archivo-central";
+import { firmasPendientesContrato } from "@/lib/contratacion-cierre";
 import { PestanasDetalle } from "@/components/sgdea/PestanasDetalle";
 import { etiquetaTipoConCodigo } from "@/lib/tipo-contrato";
 import { causalDe } from "@/lib/compatibilidad-modalidad";
@@ -19,7 +20,7 @@ import { DetallesPerezosos } from "@/components/trd/CatalogoTrd";
 import { resumenRetencion, subserieBuscable } from "@/lib/trd-presentacion";
 import { ReclasificarTrdContratoForm } from "@/components/ReclasificarTrdContratoForm";
 import { db } from "@/lib/db";
-import { verificarSesion as getSession, puedeAccederCorrespondencia } from "@/lib/permisos";
+import { verificarSesion as getSession } from "@/lib/permisos";
 import {
   obtenerPermisosUsuario,
   puedeVerExpedienteContractual,
@@ -39,7 +40,8 @@ import {
   puedeAsignarPersonalContrato,
   puedeGestionarPeriodosInforme,
   puedeValidarDocumentoContrato,
-  esContratistaGecon,
+  veComoContratista,
+  permisosEnExpediente,
   supervisaElExpediente,
   puedeAdministrarGecon,
 } from "@/lib/permisos";
@@ -61,17 +63,26 @@ import { rotuloCalidadFirma } from "@/lib/calidad-firma";
 import { calcularPeriodosInforme, esRequisitoPorPeriodos, etiquetaRangoPeriodo } from "@/lib/periodos-informe";
 import { CATEGORIAS_SUGERIDAS } from "@/lib/contratacion-categorias";
 import { etiquetaFormatoFirma } from "@/lib/firma-proveedor";
-import { formatearFechaCalendario, formatearFechaHora, formatearFechaSolo } from "@/lib/fecha";
+import { formatearFechaCalendario, formatearFechaHora, formatearFechaLarga, formatearFechaSolo } from "@/lib/fecha";
 import { formatearPesosCO } from "@/lib/moneda";
 import { TituloSeccion } from "@/components/sgdea/ui";
 import { VistaPreviaDocumento } from "@/components/VistaPreviaDocumento";
 import { SubirDocumentosContratoForm } from "@/components/SubirDocumentosContratoForm";
 import { SubirDocumentoRequisitoForm } from "@/components/SubirDocumentoRequisitoForm";
+import { puedeCargarSegunQuien, quienCargaEnTexto, quienCargaRequisito } from "@/lib/gecon-quien-carga";
+import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
+import { comoSeFirmaRequisito, soloSeValida, textoSoloSeValida } from "@/lib/gecon-firma-requisito";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ProveedorUsuariosFirma } from "@/components/UsuariosFirmaContexto";
 import { ConfirmarFirmaModal } from "@/components/ConfirmarFirmaModal";
 import { AprobarEtapaContratoBoton } from "@/components/AprobarEtapaContratoBoton";
+import { PedirCuentaDominioBoton } from "@/components/PedirCuentaDominioBoton";
+import { estadoCuentaDominio, puedePedirCuentaDominio } from "@/lib/gecon-cuenta-dominio";
+import { faltaEnlaceSecop } from "@/lib/gecon-secop-enlace";
+import { resumenInformesDelMes, rolesEnInforme } from "@/lib/gecon-informe-mes-servidor";
+import { aplicaInformeDelMes, CLASE_ESTADO_INFORME, documentoDelMes, ETIQUETA_ESTADO_INFORME } from "@/lib/gecon-informe-mes";
+import { polizasVigentes } from "@/lib/gecon-cierre-expediente";
 import { RetrocederEtapaBoton } from "@/components/RetrocederEtapaBoton";
 import { EliminarExpedienteBoton } from "@/components/EliminarExpedienteBoton";
 import { VincularContratistaForm } from "@/components/VincularContratistaForm";
@@ -188,7 +199,7 @@ export default async function DetalleExpedienteContractualPage({
   const sp = await searchParams;
   const session = await getSession();
   if (!session) redirect("/login");
-  const permisos = await obtenerPermisosUsuario(session.userId);
+  const permisosUsuario = await obtenerPermisosUsuario(session.userId);
 
   const expediente = await db.expedienteContractual.findUnique({
     where: { id },
@@ -205,13 +216,14 @@ export default async function DetalleExpedienteContractualPage({
           serie: { select: { nombre: true, dependencia: { select: { nombre: true } } } },
         },
       },
-      contratista: { select: { id: true, nombreORazonSocial: true, identificacion: true, tipoPersona: true } },
+      contratista: { select: { id: true, nombreORazonSocial: true, identificacion: true, tipoPersona: true, usuarioId: true, profesion: true } },
       expedienteRelacionado: { select: { numero: true } },
       expedientesQueLoReferencian: { select: { id: true, numero: true } },
       supervisores: { include: { usuario: { select: { nombre: true, cedulaONit: true } } } },
       asignados: { include: { usuario: { select: { nombre: true } } } },
       periodosEventuales: { orderBy: { createdAt: "asc" } },
       secop: true,
+      solicitud: { select: { id: true } },
       documentos: {
         orderBy: { createdAt: "asc" },
         include: {
@@ -225,13 +237,37 @@ export default async function DetalleExpedienteContractualPage({
   });
   if (!expediente) notFound();
   if (expediente.eliminado) notFound();
+  // Una solicitud de prestación de servicios sin aceptar se gestiona en su propia pantalla.
+  if (expediente.esSolicitud) redirect(`/contratacion/prestacion-servicios/${id}`);
   if (
-    !puedeVerExpedienteContractual(permisos, expediente) &&
+    !puedeVerExpedienteContractual(permisosUsuario, expediente) &&
     !(await tieneSolicitudFirmaEnExpedienteContractual(session.userId, id))
   ) {
     await registrarAccesoDenegadoAccion("ver el detalle de un expediente de contratación", id, session, await headers());
     redirect("/contratacion");
   }
+  // En su propio contrato solo actúa como contratista, aunque tenga otros roles de GECON.
+  const permisos = permisosEnExpediente(permisosUsuario, expediente);
+  const rolesInforme = rolesEnInforme(permisosUsuario, expediente, session.userId);
+  // Cuenta de dominio del contratista (Mesa de Ayuda): solo la ve quien puede pedirla.
+  const cuentaDominioP = puedePedirCuentaDominio(permisos, expediente)
+    ? estadoCuentaDominio(id).catch((e) => {
+        console.error("estadoCuentaDominio falló:", e);
+        return null;
+      })
+    : Promise.resolve(null);
+
+  // Sin enlace con SECOP II después de «Contrato aceptado y aprobado»: aviso permanente (decisión del 6-dic-2026).
+  const faltaEnlaceP = !veComoContratista(permisos, expediente) && !expediente.idContratoSecop ? faltaEnlaceSecop(id).catch(() => null) : Promise.resolve(null);
+
+  // CD-CPS: el informe de cada mes (pago mensual, fase contractual).
+  const informesMesP =
+    aplicaInformeDelMes(expediente) && expediente.etapaActual !== "PRECONTRACTUAL"
+      ? resumenInformesDelMes(id).catch((e) => {
+          console.error("resumenInformesDelMes falló:", e);
+          return null;
+        })
+      : Promise.resolve(null);
 
   const cerrado = expediente.cerrado;
   const supervisorSecopPendiente =
@@ -242,9 +278,9 @@ export default async function DetalleExpedienteContractualPage({
   const puedeEditarDatosGenerales = puedeEditarDatosContrato(permisos, expediente) && !cerrado;
   const puedeVerListaUsuarios = puedeGestionar || puedeAsignarFirmantesDocumentoContrato(permisos, expediente);
   const puedeAsignarPersonal = puedeAsignarPersonalContrato(permisos);
-  const ocultaPrecontractualParaMi = esContratistaGecon(permisos);
+  const ocultaPrecontractualParaMi = veComoContratista(permisos, expediente);
   const idsDocumentos = expediente.documentos.filter((d) => !ocultaPrecontractualParaMi || d.etapa !== "PRECONTRACTUAL").map((d) => d.id);
-  const [topesCuantia, subseriePorModalidadTrd, supervisoresDisponibles, personalDisponible, usuariosOpcionesCrudo, otrosContratosDelContratista, trazabilidad, dependencias, fichaSgdea, firmasPendientes, eventoCierre] = await Promise.all([
+  const [topesCuantia, subseriePorModalidadTrd, supervisoresDisponibles, personalDisponible, usuariosOpcionesCrudo, otrosContratosDelContratista, trazabilidad, dependencias, firmasPendientes, eventoCierre] = await Promise.all([
     puedeEditarDatosGenerales ? listarTopesCuantia() : Promise.resolve([]),
     puedeEditarDatosGenerales ? subseriesPorModalidad() : Promise.resolve({}),
     puedeGestionar
@@ -285,7 +321,6 @@ export default async function DetalleExpedienteContractualPage({
     puedeEditarDatosGenerales
       ? db.dependencia.findMany({ where: { activo: true }, select: { id: true, nombre: true }, orderBy: { nombre: "asc" } })
       : Promise.resolve([]),
-    puedeAccederCorrespondencia(permisos) ? fichaArchivoDe(id) : Promise.resolve(null),
     cerrado ? Promise.resolve(0) : firmasPendientesContrato(id),
     cerrado
       ? db.eventoContratacion.findFirst({
@@ -295,6 +330,9 @@ export default async function DetalleExpedienteContractualPage({
         })
       : Promise.resolve(null),
   ]);
+  const cuentaDominio = await cuentaDominioP;
+  const faltaEnlace = await faltaEnlaceP;
+  const informesMes = await informesMesP;
   const usuariosOpciones = usuariosOpcionesCrudo.map((u) => ({ id: u.id, nombre: u.nombre, dependenciaNombre: u.dependencia?.nombre ?? null }));
   const supervisoresOpciones = supervisoresDisponibles.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
   const personalOpciones = personalDisponible.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
@@ -327,6 +365,15 @@ export default async function DetalleExpedienteContractualPage({
   const esUltimaEtapa = idxActual === ETAPAS_ORDEN.length - 1;
   const faltaContratista = !expediente.contratista && expediente.etapaActual === "PRECONTRACTUAL" && !expediente.cerrado;
   const puedeSubirEtapaActual = !expediente.cerrado && puedeSubirDocumentoContrato(permisos, expediente, expediente.etapaActual);
+  // CD-CPS, etapa precontractual: cada documento del A-BS-FO80 lo carga quien le corresponde (A-BS-PR29); el
+  // Administrador o el Jefe de contratación puede cargar cualquiera para corregir.
+  const misCargadores = cargadoresDe(permisos, expediente);
+  const cargaCualquiera = puedeEditarSinTrazaDocumentoContrato(permisos, expediente);
+  const quienCarga = (item: ItemChecklist) => quienCargaRequisito(item, expediente, Boolean(expediente.solicitud));
+  const puedeCargarItem = (item: ItemChecklist) => cargaCualquiera || puedeCargarSegunQuien(quienCarga(item), misCargadores);
+  // CD-CPS, etapa precontractual: lo que ya viene firmado (de la solicitud), es externo o no lleva firma solo se valida;
+  // no ofrece «Requiere firma» ni «Asignar firmantes» (A-BS-MA01 2.7 y A-BS-PR29).
+  const reglaFirma = (item: ItemChecklist) => comoSeFirmaRequisito(item, expediente);
   const puedeAprobarDesdeBotonera = !expediente.cerrado && puedeAprobar && !faltaContratista && Boolean(siguienteEtapa);
   const motivoEtapaOculta = expediente.cerrado
     ? null
@@ -336,7 +383,11 @@ export default async function DetalleExpedienteContractualPage({
         ? null
         : null;
 
-  const requisitosPorEtapa = await Promise.all(ETAPAS_ORDEN.map((etapa) => obtenerRequisitosDeEtapa(expediente.modalidadSeleccion, etapa, expediente.tipoContrato, expediente.terminadoAnticipadamente)));
+  const requisitosPorEtapa = await Promise.all(
+    ETAPAS_ORDEN.map((etapa) =>
+      obtenerRequisitosDeEtapa(expediente.modalidadSeleccion, etapa, expediente.tipoContrato, expediente.terminadoAnticipadamente, expediente.causalContratacionDirecta)
+    )
+  );
   const idsActaLiquidacion = new Set(requisitosPorEtapa.flat().filter((r) => r.codigoFormato?.includes(CODIGO_ACTA_LIQUIDACION)).map((r) => r.id));
   const liquidacion = estadoLiquidacion({
     terminacion: expediente.fechaFinEstimada,
@@ -399,13 +450,13 @@ export default async function DetalleExpedienteContractualPage({
         {puedeGestionarEtapaCerrada && puedeAsignarFirmantes && (
           <AsignarFirmantesModal conCalidad contratistaPrincipal permiteQuitar endpointAsignar={`/api/contratacion/documentos/${doc.id}/solicitudes-firma`} firmantesActuales={solicitudes} />
         )}
-        {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
+        {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos, expediente) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
           <EditarEliminarDocumentoContrato
             documentoId={doc.id}
             expedienteId={id}
             nombreActual={doc.nombre}
             requiereFirmaActual={doc.requiereFirma}
-            sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos)}
+            sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos, expediente)}
           />
         )}
       </div>
@@ -425,6 +476,11 @@ export default async function DetalleExpedienteContractualPage({
     const idsEventuales = new Set(eventualesDelRequisito.map((e) => e.id));
     const sueltos = docs.filter((d) => (d.periodoMes ? !claves.has(d.periodoMes) : d.periodoEventualId ? !idsEventuales.has(d.periodoEventualId) : true));
     const puedeCrearEspacios = puedeSubirEtapa && puedeGestionarPeriodosInforme(permisos, expediente);
+    // CD-CPS: cada documento del informe del mes lo carga quien tiene su rol en el informe (el servidor ya lo exige);
+    // a los demás no se les ofrece el botón, sino el enlace al informe de ese mes.
+    const defDelMes = aplicaInformeDelMes(expediente) ? documentoDelMes(item.codigoFormato) : null;
+    const cargaDelMesPorRol =
+      !defDelMes || rolesInforme[defDelMes.rol] || puedeEditarSinTrazaDocumentoContrato(permisos, expediente);
 
     const fila = (
       key: string,
@@ -455,6 +511,13 @@ export default async function DetalleExpedienteContractualPage({
         </div>
         {doc ? (
           controlesDocumento(doc, etapa, puedeGestionarEtapaCerrada)
+        ) : puedeSubirEtapa && subida.periodoMes && !cargaDelMesPorRol ? (
+          <Link
+            href={`/contratacion/expedientes/${id}/informes/${subida.periodoMes}`}
+            className="flex-none text-xs font-medium text-cdmb-700 hover:underline"
+          >
+            Se carga desde el informe del mes
+          </Link>
         ) : puedeSubirEtapa ? (
           <SubirDocumentoRequisitoForm
             expedienteId={id}
@@ -607,6 +670,9 @@ export default async function DetalleExpedienteContractualPage({
           <div className="flex items-center gap-1.5"><Hash className="h-3.5 w-3.5 text-stone-400" aria-hidden /><dt className="text-stone-500">N.º contrato:</dt><dd className="font-medium text-stone-800">{expediente.numeroContrato ?? "Por definir"}</dd></div>
           <div className="flex items-center gap-1.5"><User className="h-3.5 w-3.5 text-stone-400" aria-hidden /><dt className="text-stone-500">Contratista:</dt><dd className="font-medium text-stone-800">{expediente.contratista ? <Link href={`/contratacion/contratistas/${expediente.contratista.id}`} className="text-cdmb-700 hover:underline">{expediente.contratista.nombreORazonSocial}</Link> : "Por definir"}</dd></div>
           <div className="flex items-center gap-1.5"><IdCard className="h-3.5 w-3.5 text-stone-400" aria-hidden /><dt className="text-stone-500">{expediente.contratista?.tipoPersona === "JURIDICA" ? "NIT:" : "Cédula:"}</dt><dd className="font-medium tabular-nums text-stone-800">{expediente.contratista?.identificacion ?? "Por definir"}</dd></div>
+          {expediente.contratista?.profesion && (
+            <div className="flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5 text-stone-400" aria-hidden /><dt className="text-stone-500">Profesión:</dt><dd className="font-medium text-stone-800">{expediente.contratista.profesion}</dd></div>
+          )}
           <div className="flex items-center gap-1.5">
             <CalendarDays className="h-3.5 w-3.5 text-stone-400" aria-hidden />
             <dt className="text-stone-500">Suscripción:</dt>
@@ -678,7 +744,7 @@ export default async function DetalleExpedienteContractualPage({
             ) : (
               <span className="rounded-sm bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">Sin clasificar</span>
             )}
-            {!esContratistaGecon(permisos) && (
+            {!ocultaPrecontractualParaMi && (
               <a href="#gestion-documental" className="text-xs font-medium text-cdmb-700 hover:underline">
                 {puedeEditarDatosGenerales ? (expediente.subserie ? "Reclasificar" : "Clasificar") : "Gestión documental"}
               </a>
@@ -722,6 +788,27 @@ export default async function DetalleExpedienteContractualPage({
           </div>
         )}
 
+        {cuentaDominio?.aplica &&
+          (cuentaDominio.pedida ? (
+            <p className="mt-3 flex items-start gap-1.5 text-xs text-stone-600">
+              <IdCard className="mt-0.5 h-3.5 w-3.5 flex-none text-stone-400" aria-hidden />
+              <span>
+                <span className="font-medium text-stone-700">Cuenta de dominio:</span> {cuentaDominio.pedida.detalle} ({formatearFechaHora(cuentaDominio.pedida.fecha)})
+              </span>
+            </p>
+          ) : (
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <div className="flex items-start gap-2">
+                <IdCard className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+                <span>
+                  La cuenta de dominio del oferente, para que cargue y firme su propuesta en GECON, se pide sola a la Mesa de Ayuda al publicar la invitación (paso del flujo). Si la necesita antes, pídala aquí.
+                  {cuentaDominio.ultimoFallo && ` ${cuentaDominio.ultimoFallo.detalle} (${formatearFechaHora(cuentaDominio.ultimoFallo.fecha)})`}
+                </span>
+              </div>
+              <PedirCuentaDominioBoton expedienteId={id} reintento={Boolean(cuentaDominio.ultimoFallo)} />
+            </div>
+          ))}
+
         {!faltaContratista && puedeEditarDatosGenerales && !expediente.idContratoSecop && (
           <details className="group mt-3 text-xs" open={!expediente.contratista}>
             <summary className="cursor-pointer font-medium text-cdmb-700 [&::-webkit-details-marker]:hidden">
@@ -732,6 +819,23 @@ export default async function DetalleExpedienteContractualPage({
             </p>
             <VincularContratistaForm expedienteId={id} contratistaActual={expediente.contratista} />
           </details>
+        )}
+
+        {faltaEnlace && (
+          <div className={`mt-3 rounded-xl border px-3 py-2 text-xs ${faltaEnlace.cerradaSinEnlace ? "border-red-200 bg-red-50 text-red-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+            <p className="flex items-start gap-2">
+              <Landmark className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+              <span>
+                <span className="font-semibold">Falta el enlace con SECOP II</span>
+                {faltaEnlace.desde && ` desde el ${formatearFechaLarga(faltaEnlace.desde)}`}: GECON aún no tiene el número del contrato en SECOP II (CO1.PCCNTR…).
+                {" "}Cada día a las 3:00 a. m. lo busca en los datos abiertos de SECOP II
+                {faltaEnlace.numeroProcesoSecop ? ` con el proceso ${faltaEnlace.numeroProcesoSecop} y la cédula del contratista` : " con la cédula del contratista"}, y lo enlaza solo; esos datos llegan con unos días de retraso. Si ya aparece, use «Enlazar con SECOP II» (abajo).
+                {faltaEnlace.cerradaSinEnlace
+                  ? " Precontractual se cerró sin el enlace: la alerta sigue cada día hasta enlazarlo."
+                  : " Sin el enlace no se puede cerrar Precontractual, y la alerta se repite cada día."}
+              </span>
+            </p>
+          </div>
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3">
@@ -750,6 +854,24 @@ export default async function DetalleExpedienteContractualPage({
             );
           })}
           {expediente.cerrado && <span className="rounded-sm bg-stone-800 px-3 py-1 text-xs font-medium text-white">Cerrado</span>}
+          <a
+            href={`/api/contratacion/expedientes/${id}/pdf-unico`}
+            className="inline-flex items-center gap-1 rounded-sm border border-stone-200 px-2.5 py-1 text-xs font-medium text-cdmb-700 hover:bg-cdmb-50"
+            title="Un solo PDF con portada, índice y folio, en el orden del checklist y con las firmas estampadas; para cargarlo en SECOP II o archivarlo"
+          >
+            <FileStack className="h-3.5 w-3.5" aria-hidden />
+            PDF único
+          </a>
+          {expediente.cerrado && (
+            <a
+              href={`/api/contratacion/expedientes/${id}/archivo-zip`}
+              className="inline-flex items-center gap-1 rounded-sm border border-stone-200 px-2.5 py-1 text-xs font-medium text-cdmb-700 hover:bg-cdmb-50"
+              title="Descargar todos los documentos del expediente archivado en un ZIP, por etapa, con índice"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden />
+              Descargar expediente
+            </a>
+          )}
           <div className="ml-auto flex items-center gap-2">
             {puedeRetroceder && (
               <RetrocederEtapaBoton
@@ -795,7 +917,69 @@ export default async function DetalleExpedienteContractualPage({
         </section>
       )}
 
+      {/* Cierre del CD-CPS (decisiones del usuario del 9-dic-2026, D2 a D4): qué falta en Postcontractual y quién lo hace. */}
+      {!expediente.cerrado && expediente.etapaActual === "POSTCONTRACTUAL" && aplicaInformeDelMes(expediente) && (
+        <section className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+          <h2 className="text-sm font-semibold text-stone-900">Cierre del contrato de prestación de servicios</h2>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-stone-600">
+            <li>
+              {liquidacion.fase === "no-requiere"
+                ? "No requiere liquidación: el contrato terminó en su plazo (Manual A-BS-MA01, cap. 10). El acta de liquidación (A-BS-FO135) queda opcional."
+                : "Este contrato debe liquidarse (A-BS-FO135): vea los plazos arriba."}
+            </li>
+            <li>Evaluación del proveedor (A-BS-FO133): al cargarla, GECON pide la firma del supervisor y la del contratista.</li>
+            <li>Acta de cierre del expediente (A-BS-FO134): la prepara Contratación y, al cargarla, GECON pide la firma del Jefe de Contratación.</li>
+          </ul>
+          {(() => {
+            const vigentes = polizasVigentes(expediente.secop?.garantias, hoy);
+            return vigentes.length > 0 ? (
+              <div className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <p>
+                  SECOP II muestra {vigentes.length === 1 ? "una póliza vigente" : `${vigentes.length} pólizas vigentes`}. Revísela en SECOP II: para cerrar el
+                  expediente solo deben estar vencidas las garantías de calidad, estabilidad y mantenimiento (Manual A-BS-MA01, cap. 10). GECON no impide el
+                  cierre.
+                </p>
+                <ul className="mt-1 list-disc pl-5">
+                  {vigentes.map((g) => (
+                    <li key={g}>{g.charAt(0).toUpperCase() + g.slice(1)}.</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null;
+          })()}
+        </section>
+      )}
 
+
+
+      {informesMes && informesMes.length > 0 && (
+        <section className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-stone-900">
+            <CalendarDays className="h-4 w-4 text-stone-400" aria-hidden />
+            Pago mensual: informe de cada mes
+          </h2>
+          <p className="mt-0.5 text-xs text-stone-500">
+            El contratista envía el informe del mes, el supervisor lo revisa y la Unidad Gestora carga el acta de pago parcial (en el último mes, la de recibo definitivo y pago final) y el documento equivalente.
+          </p>
+          <ul className="mt-2 divide-y divide-stone-100">
+            {informesMes.map((m) => (
+              <li key={m.clave} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                <span className="font-medium text-stone-800">Mes {m.numero}</span>
+                <span className="text-xs text-stone-500">{m.rango}</span>
+                <span className={`rounded-sm px-1.5 py-0.5 text-[11px] font-medium ${CLASE_ESTADO_INFORME[m.estado]}`}>{ETIQUETA_ESTADO_INFORME[m.estado]}</span>
+                {m.pagadoEnSecop && <span className="rounded-sm bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-900">Pagado en SECOP II</span>}
+                {m.pagadoPorTesoreria && <span className="rounded-sm bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-900">Pagado (marcado por Tesorería)</span>}
+                <span className="text-[11px] text-stone-400">
+                  {m.documentos} de {m.totalDocumentos} documentos
+                </span>
+                <Link href={`/contratacion/expedientes/${id}/informes/${m.clave}`} className="ml-auto text-xs font-medium text-cdmb-700 hover:underline">
+                  Abrir el informe
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <SecopPanel
         expedienteId={id}
@@ -875,7 +1059,7 @@ export default async function DetalleExpedienteContractualPage({
                   estado === "completada" ? "border-emerald-100 bg-emerald-50/20" : estado === "bloqueada" ? "border-dashed border-amber-200 bg-amber-50/10" : "border-stone-200 bg-white";
                 const puedeGestionarEtapaCerrada =
                   !cerrado &&
-                  !(etapa === "PRECONTRACTUAL" && esContratistaGecon(permisos)) &&
+                  !(etapa === "PRECONTRACTUAL" && ocultaPrecontractualParaMi) &&
                   (estado === "actual" || puedeGestionarPrivilegiado || (supervisaElExpediente(permisos, expediente.id)));
 
                 return (
@@ -927,7 +1111,15 @@ export default async function DetalleExpedienteContractualPage({
                                     solicitudes={item.documento.solicitudesFirma}
                                     totalFirmas={item.documento.totalFirmas}
                                   />
-                                  {marcaFirma(item.documento, item.documento.totalFirmas, etapa)}
+                                  {soloSeValida(reglaFirma(item)) ? (
+                                    item.documento.totalFirmas === 0 && (
+                                      <span title={textoSoloSeValida(reglaFirma(item)!)} className="rounded-sm bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
+                                        Solo se valida
+                                      </span>
+                                    )
+                                  ) : (
+                                    marcaFirma(item.documento, item.documento.totalFirmas, etapa)
+                                  )}
                                 </>
                               )}
                             </p>
@@ -1003,7 +1195,9 @@ export default async function DetalleExpedienteContractualPage({
                                   />
                                 ) : null;
                               })()}
-                              {puedeGestionarEtapaCerrada && puedeAsignarFirmantes && (
+                              {puedeGestionarEtapaCerrada &&
+                                puedeAsignarFirmantes &&
+                                (!soloSeValida(reglaFirma(item)) || item.documento.solicitudesFirma.some((s) => s.estado === "PENDIENTE")) && (
                                 <AsignarFirmantesModal conCalidad contratistaPrincipal
                                   permiteQuitar endpointAsignar={`/api/contratacion/documentos/${item.documento.id}/solicitudes-firma`}
                                  
@@ -1019,23 +1213,27 @@ export default async function DetalleExpedienteContractualPage({
                                   }))}
                                 />
                               )}
-                              {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
+                              {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos, expediente) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
                                 <EditarEliminarDocumentoContrato
                                   documentoId={item.documento.id}
                                   expedienteId={id}
                                   nombreActual={item.documento.nombre}
                                   requiereFirmaActual={item.documento.requiereFirma}
-                                  sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos)}
+                                  sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos, expediente)}
                                 />
                               )}
                             </div>
-                          ) : puedeSubir ? (
+                          ) : puedeSubir && puedeCargarItem(item) ? (
                             <SubirDocumentoRequisitoForm
                               expedienteId={id}
                               etapa={etapa}
                               requisitoId={item.id}
                               requisitoNombre={item.nombre}
+                              sinFirma={soloSeValida(reglaFirma(item))}
+                              requiereFirmaInicial={reglaFirma(item)?.modo === "SE_FIRMA"}
                             />
+                          ) : puedeSubir ? (
+                            <span className="flex-none text-xs text-stone-400">Lo carga {quienCargaEnTexto(quienCarga(item) ?? [])}</span>
                           ) : (
                             <span className="flex-none text-xs text-stone-300">Sin subir</span>
                           )}
@@ -1117,13 +1315,13 @@ export default async function DetalleExpedienteContractualPage({
                                     firmantesActuales={solicitudes}
                                   />
                                 )}
-                                {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, doc.etapa)) && (
+                                {puedeGestionarEtapaCerrada && (puedeEditarSinTrazaDocumentoContrato(permisos, expediente) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, doc.etapa)) && (
                                   <EditarEliminarDocumentoContrato
                                     documentoId={doc.id}
                                     expedienteId={id}
                                     nombreActual={doc.nombre}
                                     requiereFirmaActual={doc.requiereFirma}
-                                    sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos)}
+                                    sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos, expediente)}
                                   />
                                 )}
                               </li>
@@ -1151,7 +1349,7 @@ export default async function DetalleExpedienteContractualPage({
             id: "flujo-trabajo-pestana",
             label: "Flujo de trabajo",
             icono: <Workflow className="h-4 w-4" aria-hidden />,
-            oculta: esContratistaGecon(permisos),
+            oculta: ocultaPrecontractualParaMi,
             contenido: (
               <FlujoTrabajoPanel
                 destino={{ ambito: "CONTRATO", id, habilitado: !expediente.cerrado && !expediente.eliminado }}
@@ -1204,7 +1402,7 @@ export default async function DetalleExpedienteContractualPage({
             id: "administracion",
             label: "Administración",
             icono: <Settings2 className="h-4 w-4" aria-hidden />,
-            oculta: esContratistaGecon(permisos),
+            oculta: ocultaPrecontractualParaMi,
             contenido: (
               <PanelGestionDocumental
                 accion={`/api/contratacion/expedientes/${id}/gestion-documental`}
@@ -1240,11 +1438,11 @@ export default async function DetalleExpedienteContractualPage({
                 cerrado={cerrado}
                 cerradoEn={expediente.fechaCierre}
                 cerradoPor={eventoCierre?.usuario?.nombre ?? null}
-                fichaSgdea={fichaSgdea}
+                fichaSgdea={null}
                 puedeReabrir={puedeGestionarEtapasContratacion(permisos)}
                 cierre={{
                   descripcion:
-                    "Se cierra al aprobar Postcontractual y se archiva en el SGDEA. Requiere TRD y firmas completas.",
+                    "Se cierra al aprobar Postcontractual y queda en el Archivo de GECON. Requiere TRD y firmas completas.",
                   bloqueo: !esUltimaEtapa
                     ? "Disponible al llegar a la etapa Postcontractual."
                     : !expediente.subserieId

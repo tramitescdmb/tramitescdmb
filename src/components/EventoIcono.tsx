@@ -22,9 +22,16 @@ const EVENTOS: Record<string, { icono: LucideIcon; etiqueta: string; clase: stri
   MODIFICACION_CONTRATO: { icono: CalendarClock, etiqueta: "Modificación del contrato", clase: "bg-orange-100 text-orange-700" },
   SECOP_SINCRONIZADO: { icono: RefreshCw, etiqueta: "Sincronizado con SECOP II", clase: "bg-cdmb-100 text-cdmb-700" },
   SECOP_DESVINCULADO: { icono: Unlink, etiqueta: "Desvinculado de SECOP II", clase: "bg-amber-100 text-amber-700" },
+  ETAPA_SIN_ENLACE_SECOP: { icono: Unlink, etiqueta: "Precontractual cerrada sin el enlace con SECOP II", clase: "bg-amber-100 text-amber-700" },
   VISITA_PROGRAMADA: { icono: CalendarClock, etiqueta: "Visita técnica programada", clase: "bg-sky-100 text-sky-700" },
   CORRECCION_SOLICITADA: { icono: Undo2, etiqueta: "Devuelta al solicitante para corrección", clase: "bg-amber-100 text-amber-700" },
   CORRECCION_RECIBIDA: { icono: FileCheck2, etiqueta: "Corrección recibida del solicitante", clase: "bg-emerald-100 text-emerald-700" },
+  INVITACION_AVISADA: { icono: Send, etiqueta: "Invitación avisada al oferente", clase: "bg-cdmb-100 text-cdmb-700" },
+  CUENTA_DOMINIO_SOLICITADA: { icono: Send, etiqueta: "Cuenta de dominio pedida a la Mesa de Ayuda", clase: "bg-cdmb-100 text-cdmb-700" },
+  CUENTA_DOMINIO_NO_SOLICITADA: { icono: FileX2, etiqueta: "No se pudo pedir la cuenta de dominio", clase: "bg-amber-100 text-amber-700" },
+  PROPUESTA_CARGADA: { icono: FileSignature, etiqueta: "Propuesta cargada por el oferente", clase: "bg-violet-100 text-violet-700" },
+  PROPUESTA_ENVIADA: { icono: FileCheck2, etiqueta: "Propuesta enviada por el oferente (con constancia)", clase: "bg-emerald-100 text-emerald-700" },
+  OBSERVACION_OFERENTE: { icono: MessageSquare, etiqueta: "Observación del oferente sobre un documento", clase: "bg-amber-100 text-amber-700" },
 };
 const EVENTO_DEFECTO = { icono: Circle, clase: "bg-stone-200 text-stone-600" };
 

@@ -1,12 +1,13 @@
 generator client {
   provider        = "prisma-client"
   output          = "../src/generated/prisma"
-  previewFeatures = ["relationJoins"]
+  previewFeatures = ["relationJoins", "postgresqlExtensions"]
 }
 
 // La conexión (DATABASE_URL / DIRECT_URL) se configura en prisma.config.ts desde Prisma 7.
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [pg_trgm]
 }
 
 model ConfiguracionSitio {
@@ -34,12 +35,18 @@ model ConfiguracionSitio {
   negociosVerdesVisibleFuncionarios Boolean @default(true)
   /// Sitio público /negocios-verdes. Apagado hasta migrar los datos y abrir el dominio.
   negociosVerdesSitioPublico        Boolean @default(false)
+  /// Publicación de metadatos por OAI-PMH y CMIS (solo lectura). Se apaga desde Administración › Complementos.
+  interoperabilidadActiva           Boolean @default(true)
 
   selloTiempoTsaUrl String?
 
   avisosCorreoActivos String[] @default([])
   correoPruebaAvisos  String?
   urlPlataforma       String?
+  /// Direcciones (separadas por coma) que reciben los avisos de fallas del sistema, además de los administradores.
+  alertasSistemaCorreo String? @default("tecnologia@cdmb.gov.co")
+  /// Nombre de la plataforma en el asunto de los avisos del sistema.
+  nombrePlataforma     String  @default("SIC CDMB")
 
   passwordLongitudMinima     Int     @default(8)
   passwordLongitudMaxima     Int     @default(72)
@@ -67,10 +74,13 @@ model ConfiguracionSitio {
   updatedAt DateTime @updatedAt
 }
 
+/// Excepciones del Calendario laboral. habil = false: día no laborado (no cuenta aunque sea hábil);
+/// habil = true: día hábil por decisión de la entidad (cuenta aunque sea festivo o fin de semana).
 model DiaNoLaborado {
   id        String   @id @default(cuid())
   fecha     DateTime @unique @db.Date
   motivo    String
+  habil     Boolean  @default(false)
   activo    Boolean  @default(true)
   createdAt DateTime @default(now())
 }
@@ -120,6 +130,8 @@ model Usuario {
   nombre                  String
   passwordHash            String
   passwordCambiadaEn      DateTime?
+  /// Preferencias de visualización, accesibilidad, menú y atajos de teclado (src/lib/preferencias-ui.ts).
+  preferencias            Json?
   rol                     RolUsuario               @default(FUNCIONARIO)
   denominacionEmpleo      String?
   denominacionComplemento String?
@@ -180,6 +192,9 @@ model Usuario {
   perfiles                   UsuarioPerfil[]            @relation("UsuarioPerfilUsuario")
   excepcionesPermiso         ExcepcionPermisoUsuario[]  @relation("ExcepcionPermisoUsuario")
   historialCargosHechos      HistorialCargo[]           @relation("HistorialCargoCambiadoPor")
+  asignacionesCargo          AsignacionCargo[]          @relation("AsignacionCargoUsuario")
+  asignacionesCargoAnterior  AsignacionCargo[]          @relation("AsignacionCargoAnterior")
+  asignacionesCargoHechas    AsignacionCargo[]          @relation("AsignacionCargoRegistradaPor")
 
   dependenciaId                  String?
   rolCorrespondencia             RolCorrespondencia?
@@ -215,6 +230,7 @@ model Usuario {
   contratista                        Contratista?                      @relation("ContratistaUsuario")
   expedientesContractualesCreados    ExpedienteContractual[]           @relation("ExpContractualCreadoPor")
   expedientesContractualesEliminados ExpedienteContractual[]           @relation("ExpContractualEliminadoPor")
+  solicitudesContratoCreadas         SolicitudContrato[]               @relation("SolicitudContratoCreadaPor")
   supervisionesContrato              ExpedienteContractualSupervisor[] @relation("SupervisorDeExpediente")
   expedientesTramiteArchivados       Expediente[]                      @relation("ExpedienteTramiteArchivadoPor")
   requisitosMoreqActualizados        RequisitoMoreq[]                  @relation("RequisitoMoreqActualizadoPor")
@@ -227,6 +243,7 @@ model Usuario {
   documentosContratoVerificados      DocumentoContrato[]               @relation("DocContratoVerificacionRecepcion")
   firmasDocumentoContrato            FirmaDocumentoContrato[]          @relation("FirmaDocContratoUsuario")
   eventosContratacion                EventoContratacion[]              @relation("EventoContratacionUsuario")
+  aceptacionesOferente               AceptacionDocumentoOferente[]     @relation("AceptacionOferenteUsuario")
   avisosRechazoRecibidos             AvisoRechazoDocumento[]           @relation("AvisoRechazoSubidoPor")
   avisosRechazoGenerados             AvisoRechazoDocumento[]           @relation("AvisoRechazoRechazadoPor")
 
@@ -258,6 +275,65 @@ model HistorialPassword {
  * propio cargoAlFirmar en el momento de firmar (ver Firma/FirmaDocumentoContrato/
  * FirmaExpedienteDocumento/SolicitudFirma). Esta tabla es para consulta/auditoría futura.
  */
+enum TipoAsignacionCargo {
+  NOMBRAMIENTO
+  ENCARGO
+}
+
+enum EstadoAsignacionCargo {
+  /// Registrada con fecha de inicio futura: el proceso diario la aplica ese día.
+  PROGRAMADA
+  VIGENTE
+  /// Encargo terminado: el cargo volvió al titular (o el nombramiento fue reemplazado por otro).
+  TERMINADA
+  /// Programada que se anuló antes de aplicarse.
+  ANULADA
+}
+
+/**
+ * Nombramiento o encargo de un cargo único (Director General, Secretario General, Subdirector, Jefe de Oficina o
+ * Coordinador de Grupo: uno por entidad o por dependencia), con su acto administrativo y el PDF. Lo registra el
+ * administrador en Usuarios → Cargos y encargos; el SIC cambia el cargo de las dos personas en un solo paso (saliente y
+ * nuevo), lo anota en HistorialCargo y en la auditoría, y en un encargo devuelve el cargo al titular al terminar
+ * (proceso diario). Las firmas pendientes no se reasignan: se quedan con quien estaban (decisión del usuario, 16-dic-2026).
+ */
+model AsignacionCargo {
+  id              String                @id @default(cuid())
+  tipo            TipoAsignacionCargo
+  denominacion    String
+  dependenciaId   String
+  usuarioId       String
+  /// Quien tenía el cargo cuando se aplicó: titular saliente (nombramiento) o titular que lo recupera (encargo).
+  anteriorId      String?
+  /// Cargo y dependencia de las dos personas antes del cambio, para devolverlos al terminar el encargo.
+  estadoAnterior  Json?
+  actoTipo        String
+  actoNumero      String
+  actoFecha       DateTime              @db.Date
+  desde           DateTime              @db.Date
+  /// Último día del encargo (en un nombramiento, vacío).
+  hasta           DateTime?             @db.Date
+  pdfStoragePath  String
+  pdfNombre       String
+  pdfHash         String
+  estado          EstadoAsignacionCargo @default(PROGRAMADA)
+  aplicadaEn      DateTime?
+  terminadaEn     DateTime?
+  observacion     String?               @db.Text
+  registradaPorId String
+  createdAt       DateTime              @default(now())
+
+  usuario       Usuario     @relation("AsignacionCargoUsuario", fields: [usuarioId], references: [id])
+  anterior      Usuario?    @relation("AsignacionCargoAnterior", fields: [anteriorId], references: [id])
+  registradaPor Usuario     @relation("AsignacionCargoRegistradaPor", fields: [registradaPorId], references: [id])
+  dependencia   Dependencia @relation("AsignacionCargoDependencia", fields: [dependenciaId], references: [id])
+
+  @@index([dependenciaId, denominacion])
+  @@index([estado, desde])
+  @@index([estado, hasta])
+  @@index([usuarioId])
+}
+
 model HistorialCargo {
   id                      String   @id @default(cuid())
   usuarioId               String
@@ -328,6 +404,8 @@ enum TipoAuditoria {
   USUARIO_BLOQUEADO
   USUARIO_ACTUALIZADO
   CONFIGURACION_ACTUALIZADA
+  CARGO_ASIGNADO
+  CARGO_DEVUELTO
   CONTRATISTA_ELIMINADO
   CONTRATISTA_IMPORTADO
   EXPEDIENTES_EXPORTADOS
@@ -432,6 +510,40 @@ model SincaEtapa {
   etapa        String
   fecha        DateTime?
   cargadoEn    DateTime  @default(now())
+}
+
+/// Solicitudes de SINCA en estado «Estudio» (metadatos de solo consulta, antes de importar un trámite al SIC).
+/// Se reemplaza completa con `npm run sinca:estudio`; etapa y fecha se copian de SincaEtapa al cargar.
+model SincaSolicitudEstudio {
+  nroSolicitud        Int       @id
+  fechaRecibido       DateTime?
+  tipoSolicitud       String?
+  tipoSolicitudCodigo String?
+  tipoSolicitudNombre String?
+  indTipoSolicitud    String?
+  origen              String?
+  nroOrigen           String?
+  expediente          String?
+  proyecto            String    @db.Text
+  tipoProyecto        String?
+  departamento        String?
+  municipio           String?
+  vereda              String?
+  barrio              String?
+  representanteLegal  String?
+  idRepresentante     String?
+  cantidadInteresados Int       @default(0)
+  lat                 Float?
+  lon                 Float?
+  ultimaEtapa         String?
+  fechaUltimaEtapa    DateTime?
+  /// Fecha de la última etapa o, si no tiene, la de recibido. Define la categoría (en gestión < 2 años).
+  ultimoMovimiento    DateTime?
+  cargadoEn           DateTime  @default(now())
+
+  @@index([tipoSolicitudCodigo])
+  @@index([municipio])
+  @@index([ultimoMovimiento])
 }
 
 model SincaSincronizacion {
@@ -1349,6 +1461,9 @@ enum EstadoComunicacion {
   RESPONDIDA
   ARCHIVADA
   ANULADA
+  /// Recibida que se convirtió en un expediente de Trámites 2.0 (Comunicacion.expedienteId): desde ese
+  /// momento la gestión y los términos son los del trámite, no los de la correspondencia.
+  TRASLADADA_TRAMITE
 }
 
 enum OrigenComunicacion {
@@ -1416,6 +1531,7 @@ enum AccionAuditoriaDoc {
   SOLICITA_FIRMA
   RECHAZA_FIRMA
   VISTO_BUENO
+  TRASLADA_TRAMITE
 }
 
 model Dependencia {
@@ -1439,14 +1555,17 @@ model Dependencia {
   usuarios    Usuario[]         @relation("UsuarioDependencia")
   series      SerieDocumental[]
 
-  comunicacionesDestino    Comunicacion[]          @relation("ComunicacionDependenciaDestino")
-  comunicacionesOrigen     Comunicacion[]          @relation("ComunicacionDependenciaOrigen")
+  comunicacionesDestino    Comunicacion[]                  @relation("ComunicacionDependenciaDestino")
+  comunicacionesOrigen     Comunicacion[]                  @relation("ComunicacionDependenciaOrigen")
   distribuciones           Distribucion[]
   expedientesDocumentales  ExpedienteDocumental[]
-  pasosFlujo               PasoFlujo[]             @relation("PasoFlujoDependencia")
+  pasosFlujo               PasoFlujo[]                     @relation("PasoFlujoDependencia")
   expedientesContractuales ExpedienteContractual[]
+  aprobacionContrato       DependenciaAprobacionContrato?  @relation("AprobacionContratoDe")
+  apruebaContratosDe       DependenciaAprobacionContrato[] @relation("AprobacionContratoPor")
 
   borradoresMemorando BorradorMemorando[] @relation("BorradorMemorandoOficina")
+  asignacionesCargo   AsignacionCargo[]   @relation("AsignacionCargoDependencia")
 
   @@index([parentId])
 }
@@ -1464,6 +1583,10 @@ model SerieDocumental {
   criterioOrdenExpediente CriterioOrdenExpediente @default(FECHA_DOCUMENTO)
   retencionDesde          RetencionDesde          @default(RADICACION)
   maxFoliosPorTomo        Int?
+  /// Si está activa, la disposición final vencida de esta serie se ejecuta sola (MoReq 2.4). Apagada por defecto.
+  disposicionAutomatica   Boolean                 @default(false)
+  /// Quien aprueba, por regla, las eliminaciones y selecciones automáticas de la serie (consta en el acta).
+  responsableDisposicionAutomatica String?
   createdAt               DateTime                @default(now())
   updatedAt               DateTime                @updatedAt
 
@@ -1499,6 +1622,7 @@ model SubserieDocumental {
   expedientesContractuales ExpedienteContractual[]
   modalidadesContratacion  TrdModalidadContratacion[]
   expedientesTramite       Expediente[]               @relation("ExpedienteTramiteSubserie")
+  clasificacionesAdicionales ClasificacionAdicional[]
 
   @@unique([serieId, codigo])
   @@index([serieId])
@@ -1612,6 +1736,8 @@ model Comunicacion {
   radicado        String             @unique
   anio            Int
   fechaRadicacion DateTime           @default(now())
+  /// Fecha en que el peticionario presentó la comunicación (portal web u otro canal); si no hay otra, la de radicación. Las cifras y gráficas del Panel cuentan por ella.
+  fechaPresentacion DateTime         @default(now())
   medio           MedioComunicacion?
   origen          OrigenComunicacion @default(VENTANILLA)
   estado          EstadoComunicacion @default(RADICADA)
@@ -1678,6 +1804,10 @@ model Comunicacion {
   despachoDestino     String?
   despachoObservacion String?   @db.Text
 
+  // Traslado a Trámites 2.0 (estado TRASLADADA_TRAMITE): cuándo y quién radicó el expediente desde esta recibida.
+  trasladadaEn    DateTime?
+  trasladadaPorId String?
+
   // Datos del formato de memorando (número por oficina, PARA/DE con cargo, Proyectó/Revisó) tomados al
   // firmar. No forman parte del hash de la firma: radicado, asunto y contenido siguen siendo lo firmado.
   datosMemorando Json?
@@ -1689,6 +1819,7 @@ model Comunicacion {
   subserie                   SubserieDocumental?   @relation(fields: [subserieId], references: [id])
   expediente                 Expediente?           @relation(fields: [expedienteId], references: [id])
   expedienteDocumental       ExpedienteDocumental? @relation(fields: [expedienteDocumentalId], references: [id])
+  clasificacionesAdicionales ClasificacionAdicional[]
   radicadoPor                Usuario?              @relation("ComunicacionRadicadaPor", fields: [radicadoPorId], references: [id])
   respuestaPor               Usuario?              @relation("ComunicacionRespuestaPor", fields: [respuestaPorId], references: [id])
   despachadaPor              Usuario?              @relation("ComunicacionDespachadaPor", fields: [despachadaPorId], references: [id])
@@ -1703,6 +1834,7 @@ model Comunicacion {
   instanciasFlujo  InstanciaFlujo[]
   solicitudesFirma SolicitudFirma[]
   avisosRechazo    AvisoRechazoDocumento[]
+  correoCapturado  CorreoCapturado?
 
   @@index([tipo])
   @@index([anio])
@@ -1710,11 +1842,38 @@ model Comunicacion {
   @@index([respondeAId])
   @@index([estado])
   @@index([fechaRadicacion])
+  @@index([fechaPresentacion])
   @@index([dependenciaDestinoId])
   @@index([expedienteId])
   @@index([expedienteDocumentalId])
   @@index([fechaVencimiento])
   @@index([actaEliminacionId])
+
+  // Búsqueda por texto rápida con cualquier volumen (pg_trgm y GIN de las palabras clave)
+  @@index([palabrasClave], type: Gin, map: "Comunicacion_palabrasClave_gin")
+  @@index([radicado(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_radicado_trgm")
+  @@index([asunto(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_asunto_trgm")
+  @@index([terceroNombre(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_terceroNombre_trgm")
+  @@index([terceroIdentificacion(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_terceroIdentificacion_trgm")
+  @@index([contenido(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_contenido_trgm")
+  @@index([respuestaTexto(ops: raw("gin_trgm_ops"))], type: Gin, map: "Comunicacion_respuestaTexto_trgm")
+}
+
+/// Clasificación adicional de una comunicación en otra subserie, como referencia: no copia el documento (MoReq 1.33).
+/// La clasificación principal (Comunicacion.subserieId) sigue rigiendo la retención y la disposición final.
+model ClasificacionAdicional {
+  id             String   @id @default(cuid())
+  comunicacionId String
+  subserieId     String
+  motivo         String   @db.Text
+  creadaPorId    String?
+  createdAt      DateTime @default(now())
+
+  comunicacion Comunicacion        @relation(fields: [comunicacionId], references: [id], onDelete: Cascade)
+  subserie     SubserieDocumental  @relation(fields: [subserieId], references: [id])
+
+  @@unique([comunicacionId, subserieId])
+  @@index([subserieId])
 }
 
 model ActaEliminacion {
@@ -1751,6 +1910,10 @@ model ComunicacionDocumento {
 
   @@index([comunicacionId])
   @@index([hashSha256])
+
+  // Búsqueda por texto rápida con cualquier volumen (pg_trgm)
+  @@index([nombre(ops: raw("gin_trgm_ops"))], type: Gin, map: "ComunicacionDocumento_nombre_trgm")
+  @@index([contenidoTexto(ops: raw("gin_trgm_ops"))], type: Gin, map: "ComunicacionDocumento_contenidoTexto_trgm")
 }
 
 model Distribucion {
@@ -1977,6 +2140,18 @@ model ExpedienteDocumental {
   origenId         String?                    @unique
   origenDocumentos Int                        @default(0)
 
+  /// Dónde está la parte física de un expediente híbrido: un lugar del armario de archivo (sede, depósito, estante, caja…).
+  ubicacionId      String?
+  ubicacionDetalle String?
+  ubicacion        UbicacionArchivo? @relation("UbicacionDeExpediente", fields: [ubicacionId], references: [id], onDelete: SetNull)
+
+  /// Expediente abierto en el archivo físico (papel), sin documentos electrónicos al inicio; luego puede digitalizarse.
+  origenFisico      Boolean   @default(false)
+  /// Cuando se digitaliza y se da de baja la parte física: fecha, quién y dónde estaba.
+  bajaFisicaEn      DateTime?
+  bajaFisicaPorId   String?
+  bajaFisicaDetalle String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1987,6 +2162,7 @@ model ExpedienteDocumental {
   cerradoPor  Usuario?            @relation("ExpedienteDocumentalCerradoPor", fields: [cerradoPorId], references: [id])
 
   documentos      DocumentoArchivo[]
+  fisicos         DocumentoFisico[]
   comunicaciones  Comunicacion[]
   prestamos       PrestamoExpediente[]
   instanciasFlujo InstanciaFlujo[]
@@ -1995,6 +2171,10 @@ model ExpedienteDocumental {
   @@index([serieId])
   @@index([estado])
   @@index([origen])
+
+  // Búsqueda por texto rápida con cualquier volumen (pg_trgm)
+  @@index([numero(ops: raw("gin_trgm_ops"))], type: Gin, map: "ExpedienteDocumental_numero_trgm")
+  @@index([asunto(ops: raw("gin_trgm_ops"))], type: Gin, map: "ExpedienteDocumental_asunto_trgm")
 }
 
 model PrestamoExpediente {
@@ -2042,12 +2222,17 @@ model DocumentoArchivo {
   tipoDocumental   TipoDocumental?         @relation(fields: [tipoDocumentalId], references: [id])
   reemplaza        DocumentoArchivo?       @relation("DocumentoArchivoVersion", fields: [reemplazaId], references: [id], onDelete: SetNull)
   reemplazadoPor   DocumentoArchivo[]      @relation("DocumentoArchivoVersion")
+  fisicosDigitalizados DocumentoFisico[]
   firmas           Firma[]
   solicitudesFirma SolicitudFirma[]
   avisosRechazo    AvisoRechazoDocumento[]
 
   @@index([expedienteDocumentalId])
   @@index([hashSha256])
+
+  // Búsqueda por texto rápida con cualquier volumen (pg_trgm)
+  @@index([nombre(ops: raw("gin_trgm_ops"))], type: Gin, map: "DocumentoArchivo_nombre_trgm")
+  @@index([contenidoTexto(ops: raw("gin_trgm_ops"))], type: Gin, map: "DocumentoArchivo_contenidoTexto_trgm")
 }
 
 model AuditoriaDoc {
@@ -2113,20 +2298,22 @@ enum AmbitoFlujo {
 }
 
 model FlujoTrabajo {
-  id                     String            @id @default(cuid())
-  nombre                 String
-  descripcion            String?           @db.Text
-  aplicaA                TipoComunicacion?
-  ambito                 AmbitoFlujo       @default(COMUNICACION)
-  familiaId              String?
-  version                Int               @default(1)
-  activo                 Boolean           @default(true)
-  esPlantilla            Boolean           @default(false)
-  inicioAutomatico       Boolean           @default(false)
-  dependenciasOperadoras String[]          @default([])
-  creadoPorId            String?
-  createdAt              DateTime          @default(now())
-  updatedAt              DateTime          @updatedAt
+  id                        String                     @id @default(cuid())
+  nombre                    String
+  descripcion               String?                    @db.Text
+  aplicaA                   TipoComunicacion?
+  ambito                    AmbitoFlujo                @default(COMUNICACION)
+  familiaId                 String?
+  version                   Int                        @default(1)
+  activo                    Boolean                    @default(true)
+  esPlantilla               Boolean                    @default(false)
+  inicioAutomatico          Boolean                    @default(false)
+  dependenciasOperadoras    String[]                   @default([])
+  /// GECON: el inicio automático solo aplica a expedientes de contratación directa con esta causal (p. ej. CD-CPS, A-BS-PR29). Vacío: a los demás.
+  causalContratacionDirecta CausalContratacionDirecta?
+  creadoPorId               String?
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
 
   pasos        PasoFlujo[]
   transiciones TransicionPaso[]
@@ -2254,6 +2441,31 @@ enum RolContratacion {
   JEFE_DEPENDENCIA
   SUPERVISOR_INTERVENTOR
   CONTRATISTA
+  // Roles del trámite de prestación de servicios (Manual A-BS-MA01 y A-BS-PR29), 3-dic-2026.
+  UNIDAD_GESTORA
+  SERVIDOR_DESIGNADO
+  TALENTO_HUMANO
+  BANCO_PROYECTOS
+  PRESUPUESTO
+  CONSULTA
+  // Grupo Tesorería y Cartera de la SAF (pago mensual del CD-CPS, decisión del usuario del 9-dic-2026): recibe las cuentas
+  // aprobadas para pago y consulta lo necesario para girar (certificación bancaria, cuenta de cobro y acta).
+  TESORERIA
+}
+
+/// GECON: dependencia cuyo jefe aprueba los contratos de otra. Por el Manual, la Subdirección Administrativa
+/// y Financiera aprueba los de la Dirección General, Control Interno, ADEI y Control Disciplinario.
+/// Sin fila, cada dependencia aprueba los suyos.
+model DependenciaAprobacionContrato {
+  dependenciaId    String   @id
+  apruebaId        String
+  actualizadoPorId String?
+  updatedAt        DateTime @updatedAt
+
+  dependencia Dependencia @relation("AprobacionContratoDe", fields: [dependenciaId], references: [id], onDelete: Cascade)
+  aprueba     Dependencia @relation("AprobacionContratoPor", fields: [apruebaId], references: [id], onDelete: Cascade)
+
+  @@index([apruebaId])
 }
 
 enum EtapaContratacion {
@@ -2315,6 +2527,8 @@ model Contratista {
   direccion          String?
   departamento       String?
   ciudad             String?
+  /// Profesión según su título (CD-CPS: la confirma la Unidad Gestora en la solicitud).
+  profesion          String?
   usuarioId          String?                @unique
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
@@ -2383,6 +2597,11 @@ model ExpedienteContractual {
   eliminadoPorId    String?
   motivoEliminacion String?   @db.Text
 
+  /// Solicitud de prestación de servicios que la Unidad Gestora todavía arma o que espera en la bandeja del
+  /// Servidor designado. No sale en listados, tableros ni conteos de expedientes hasta que la aceptan
+  /// (ver SolicitudContrato); entonces recibe su número y su código de proceso definitivos.
+  esSolicitud Boolean @default(false)
+
   dependenciaSolicitante Dependencia            @relation(fields: [dependenciaSolicitanteId], references: [id])
   subserie               SubserieDocumental?    @relation(fields: [subserieId], references: [id])
   contratista            Contratista?           @relation(fields: [contratistaId], references: [id])
@@ -2400,6 +2619,9 @@ model ExpedienteContractual {
   eventos                     EventoContratacion[]
   avisosRechazo               AvisoRechazoDocumento[]
   expedientesQueLoReferencian ExpedienteContractual[]           @relation("ExpedienteContractualRelacionado")
+  solicitud                   SolicitudContrato?
+  informesMensuales           InformeMensualContrato[]
+  aceptacionesOferente        AceptacionDocumentoOferente[]
 
   @@index([etapaActual])
   @@index([dependenciaSolicitanteId])
@@ -2409,6 +2631,111 @@ model ExpedienteContractual {
   @@index([numeroContrato])
   @@index([numeroProcesoSecop])
   @@index([eliminado])
+  @@index([esSolicitud])
+}
+
+enum EstadoSolicitudContrato {
+  BORRADOR
+  RADICADA
+  DEVUELTA
+  ACEPTADA
+}
+
+/// GECON: solicitud de contrato de prestación de servicios (CD-CPS, A-BS-PR29). La Unidad Gestora carga el RT
+/// (A-BS-FO85) y los documentos del oferente; Talento Humano carga el A-BS-FO86 y Banco de Programas y
+/// Proyectos su certificación, si aplica. Se radica cuando está completa y el Servidor designado de la Oficina
+/// de Contratación la acepta (se numera y se reparte) o la devuelve. Quién hizo cada paso queda en
+/// EventoContratacion.
+model SolicitudContrato {
+  id                     String                  @id @default(cuid())
+  expedienteId           String                  @unique
+  estado                 EstadoSolicitudContrato @default(BORRADOR)
+  plazo                  String?
+  aplicaBancoProyectos   Boolean                 @default(false)
+  oferenteNombre         String?
+  oferenteDocumento      String?
+  /// Correo personal del oferente: va en el caso de la cuenta de dominio a la Mesa de Ayuda.
+  oferenteCorreo         String?
+  /// Profesión del oferente según su título, confirmada por la Unidad Gestora (pasa al contratista al aceptar).
+  oferenteProfesion      String?
+  /// Profesión que GECON leyó del PDF de educación formal, para que la Unidad Gestora la confirme o la corrija.
+  oferenteProfesionLeida String?
+  creadaPorId            String
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  radicadaEn             DateTime?
+  devueltaEn             DateTime?
+  motivoDevolucion       String?                 @db.Text
+  vecesDevuelta          Int                     @default(0)
+  aceptadaEn             DateTime?
+
+  expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  creadaPor  Usuario               @relation("SolicitudContratoCreadaPor", fields: [creadaPorId], references: [id])
+
+  @@index([estado])
+  @@index([creadaPorId])
+}
+
+/// GECON · Fase contractual (decisiones del usuario del 6-dic-2026): el informe de cada mes de un contrato CD-CPS.
+/// El contratista lo envía, el supervisor lo revisa (aprueba o devuelve), la Unidad Gestora carga el acta de pago
+/// parcial (A-BS-FO127) y el documento equivalente, y el Subdirector aprueba o rechaza el pago. Una devolución o un
+/// rechazo vuelve al contratista. Los documentos del mes son DocumentoContrato con el mismo periodoMes; quién hizo
+/// cada paso queda en EventoContratacion.
+model InformeMensualContrato {
+  id                    String               @id @default(cuid())
+  expedienteId          String
+  /// Mes del contrato, «AAAA-MM»: la misma clave de periodoMes de los documentos.
+  periodo               String
+  estado                EstadoInformeMensual @default(PENDIENTE)
+  /// Planilla de seguridad social del mes: el contratista registra número y fecha de pago.
+  planillaNumero        String?
+  planillaFechaPago     DateTime?            @db.Date
+  /// Verificación del pago de la planilla: «SUPERVISOR» (en la Consulta Aportes Contratista del SICOPI) o «SICOPI» (servicio web).
+  planillaVerificadaEn  DateTime?
+  planillaVerificadaCon String?
+  enviadoEn             DateTime?
+  revisadoEn            DateTime?
+  aprobadoEn            DateTime?
+  devueltoEn            DateTime?
+  motivoDevolucion      String?              @db.Text
+  vecesDevuelto         Int                  @default(0)
+  /// Pago confirmado con las facturas de SECOP II (datos abiertos).
+  pagoConfirmadoEn      DateTime?
+  pagoReferencia        String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+
+  @@unique([expedienteId, periodo])
+  @@index([estado])
+}
+
+enum EstadoInformeMensual {
+  PENDIENTE
+  ENVIADO
+  DEVUELTO
+  REVISADO
+  APROBADO
+  RECHAZADO
+}
+
+/// GECON · Paso 15 de la especificación: el oferente acepta, uno por uno, los documentos que la Unidad Gestora cargó a
+/// su nombre (puede dejar una observación). Con todo aceptado y la propuesta firmada envía, y queda la constancia.
+model AceptacionDocumentoOferente {
+  id           String   @id @default(cuid())
+  expedienteId String
+  documentoId  String   @unique
+  usuarioId    String
+  observacion  String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  documento  DocumentoContrato     @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+  usuario    Usuario               @relation("AceptacionOferenteUsuario", fields: [usuarioId], references: [id])
+
+  @@index([expedienteId])
 }
 
 model ExpedienteContractualSupervisor {
@@ -2457,19 +2784,21 @@ model EtapaExpedienteContractual {
 }
 
 model RequisitoDocumentoContratacion {
-  id                 String              @id @default(cuid())
-  modalidadSeleccion ModalidadSeleccion?
-  etapa              EtapaContratacion
-  orden              Int                 @default(0)
-  nombre             String
-  codigoFormato      String?
-  obligatorio        Boolean             @default(true)
-  gestionadoEnSecop  Boolean             @default(false)
-  notaOrigenExterno  String?             @db.Text
-  fuente             String?
-  activo             Boolean             @default(true)
-  aplicaTipoContrato AplicaTipoContrato  @default(TODOS)
-  tipoDocumentalId   String?
+  id                        String                     @id @default(cuid())
+  modalidadSeleccion        ModalidadSeleccion?
+  etapa                     EtapaContratacion
+  orden                     Int                        @default(0)
+  nombre                    String
+  codigoFormato             String?
+  obligatorio               Boolean                    @default(true)
+  gestionadoEnSecop         Boolean                    @default(false)
+  notaOrigenExterno         String?                    @db.Text
+  fuente                    String?
+  activo                    Boolean                    @default(true)
+  aplicaTipoContrato        AplicaTipoContrato         @default(TODOS)
+  /// Solo para esta causal de contratación directa (p. ej. los documentos del A-BS-FO80 en CD-CPS). Vacío: todas.
+  causalContratacionDirecta CausalContratacionDirecta?
+  tipoDocumentalId          String?
 
   tipoDocumental     TipoDocumental?          @relation(fields: [tipoDocumentalId], references: [id])
   documentos         DocumentoContrato[]
@@ -2520,6 +2849,7 @@ model DocumentoContrato {
   periodoEventual          PeriodoInformeEventual?         @relation(fields: [periodoEventualId], references: [id], onDelete: SetNull)
   firmas                   FirmaDocumentoContrato[]
   solicitudesFirma         SolicitudFirma[]
+  aceptacionOferente       AceptacionDocumentoOferente?
   avisosRechazo            AvisoRechazoDocumento[]
 
   @@index([expedienteId])
@@ -3109,15 +3439,17 @@ model NvNegocio {
   actualizadoEn       DateTime @default(now()) @updatedAt
   creadoPorId         String?
 
-  categoria     NvCategoria             @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
-  vereda        NvVereda?               @relation(fields: [veredaId], references: [id], onDelete: SetNull)
-  categorias    NvNegocioCategoria[]
-  subcategorias NvNegocioSubcategoria[]
-  actividades   NvNegocioActividad[]
-  fotos         NvNegocioFoto[]
-  productos     NvNegocioProducto[]
-  puntajes      NvNegocioPuntaje[]
-  personas      NvNegocioPersona[]
+  categoria          NvCategoria                  @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  vereda             NvVereda?                    @relation(fields: [veredaId], references: [id], onDelete: SetNull)
+  categorias         NvNegocioCategoria[]
+  subcategorias      NvNegocioSubcategoria[]
+  actividades        NvNegocioActividad[]
+  fotos              NvNegocioFoto[]
+  productos          NvNegocioProducto[]
+  puntajes           NvNegocioPuntaje[]
+  personas           NvNegocioPersona[]
+  /// Categorías de fácil búsqueda para la ciudadanía (aparte de la clasificación oficial).
+  categoriasBusqueda NvNegocioCategoriaBusqueda[]
 
   @@index([activo])
   @@index([municipio])
@@ -3318,4 +3650,320 @@ model BorradorMemorando {
 
   @@index([dependenciaOrigenId, estado])
   @@index([autorId, estado])
+}
+
+/// Noticias del inicio del sitio público de Negocios Verdes (se gestionan en el panel, «Noticias»).
+model NvNoticia {
+  id               String   @id @default(uuid()) @db.Uuid
+  titulo           String
+  slug             String   @unique
+  resumen          String   @db.Text
+  contenido        String?  @db.Text
+  /// Imagen en el almacén público de Negocios Verdes (carpeta noticias/).
+  imagenRuta       String?
+  /// Enlace opcional a más información (http/https).
+  enlaceUrl        String?
+  fechaPublicacion DateTime @default(now())
+  publicada        Boolean  @default(true)
+  creadoEn         DateTime @default(now())
+  actualizadoEn    DateTime @default(now()) @updatedAt
+  creadoPorId      String?
+
+  @@index([publicada, fechaPublicacion])
+}
+
+/// Categorías de fácil búsqueda del sitio público (Café, Miel, Turismo…), aparte de la clasificación
+/// oficial del Plan Nacional. Se filtran en el Buscador y el Visor; se gestionan en el panel.
+model NvCategoriaBusqueda {
+  id                  String   @id @default(uuid()) @db.Uuid
+  nombre              String
+  slug                String   @unique
+  icono               String?
+  descripcion         String?  @db.Text
+  /// Equivalencia informativa con la clasificación oficial (del Excel de la Ventanilla).
+  categoriaOficial    String?
+  subcategoriaOficial String?
+  actividadOficial    String?
+  orden               Int      @default(0)
+  activo              Boolean  @default(true)
+  creadoEn            DateTime @default(now())
+  actualizadoEn       DateTime @default(now()) @updatedAt
+
+  negocios NvNegocioCategoriaBusqueda[]
+}
+
+model NvNegocioCategoriaBusqueda {
+  negocioId   String @db.Uuid
+  categoriaId String @db.Uuid
+
+  negocio   NvNegocio           @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  categoria NvCategoriaBusqueda @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+
+  @@id([negocioId, categoriaId])
+  @@index([categoriaId])
+}
+
+/// Buzón de correo del que se capturan, como radicados, solo los mensajes que una persona deja en una carpeta designada.
+/// Se activa o desactiva desde Administración → Cuentas de correo gestionadas.
+model CuentaCorreoCaptura {
+  id              String            @id @default(cuid())
+  correo          String            @unique
+  nombre          String?
+  activa          Boolean           @default(true)
+  capturaEntrada  Boolean           @default(true)
+  capturaSalida   Boolean           @default(false)
+  dependenciaId   String?
+  serieId         String?
+  subserieId      String?
+  /// Carpetas del buzón que se vigilan: solo lo que una persona deja allí se registra como radicado.
+  carpetaEntrada  String            @default("Radicar recibidos")
+  carpetaSalida   String            @default("Radicar enviados")
+  ultimaRevision  DateTime?
+  ultimaRevisionOk Boolean?
+  ultimoResultado String?           @db.Text
+  creadaPorId     String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  correos         CorreoCapturado[]
+}
+
+/// Datos de cabecera de un correo electrónico capturado como radicado (el mensaje completo, con sus
+/// adjuntos, es el documento .eml del radicado).
+model CorreoCapturado {
+  id             String               @id @default(cuid())
+  comunicacionId String               @unique
+  comunicacion   Comunicacion         @relation(fields: [comunicacionId], references: [id], onDelete: Cascade)
+  /// Identificador del mensaje (Message-ID) o, si no lo trae, la huella SHA-256 del archivo.
+  idMensaje      String
+  direccion      String
+  remitente      String               @db.Text
+  destinatarios  String               @db.Text
+  copia          String?              @db.Text
+  fechaCorreo    DateTime?
+  asuntoOriginal String               @db.Text
+  adjuntos       Int                  @default(0)
+  nombreArchivo  String
+  cuentaId       String?
+  cuenta         CuentaCorreoCaptura? @relation(fields: [cuentaId], references: [id], onDelete: SetNull)
+  capturadoPorId String?
+  createdAt      DateTime             @default(now())
+
+  @@unique([idMensaje, direccion])
+  @@index([cuentaId])
+  @@index([fechaCorreo])
+}
+
+enum SoporteFisico {
+  PAPEL
+  PLANO
+  FOTOGRAFIA
+  MEDIO_MAGNETICO
+  OTRO
+}
+
+/// Documento físico que hace parte de un expediente híbrido: se referencia en el índice con sus metadatos
+/// y su localización; puede apuntar a la copia digitalizada que ya está en el expediente.
+model DocumentoFisico {
+  id                     String        @id @default(cuid())
+  expedienteDocumentalId String
+  orden                  Int
+  titulo                 String
+  descripcion            String?       @db.Text
+  soporte                SoporteFisico @default(PAPEL)
+  numeroFolios           Int           @default(1)
+  fechaDocumento         DateTime?
+  /// Lugar del armario de archivo donde está. Vacío: aplica el del expediente.
+  ubicacionId            String?
+  ubicacionDetalle       String?
+  digitalizadoId         String?
+  creadoPorId            String
+  createdAt              DateTime      @default(now())
+
+  retiradoEn    DateTime?
+  retiradoPorId String?
+  motivoRetiro  String?   @db.Text
+
+  expediente   ExpedienteDocumental @relation(fields: [expedienteDocumentalId], references: [id], onDelete: Cascade)
+  digitalizado DocumentoArchivo?    @relation(fields: [digitalizadoId], references: [id], onDelete: SetNull)
+  ubicacion    UbicacionArchivo?    @relation("UbicacionDeFisico", fields: [ubicacionId], references: [id], onDelete: SetNull)
+
+  @@index([expedienteDocumentalId])
+  @@index([digitalizadoId])
+  @@index([ubicacionId])
+}
+
+enum TipoUbicacionArchivo {
+  SEDE
+  DEPOSITO
+  ARMARIO
+  ESTANTE
+  CAJA
+  CARPETA
+}
+
+/// Armario de archivo: árbol de lugares físicos (sede → depósito → armario → estante → caja → carpeta).
+/// `ruta` guarda el camino completo para mostrarlo y buscar sin recorrer el árbol.
+model UbicacionArchivo {
+  id            String               @id @default(cuid())
+  tipo          TipoUbicacionArchivo
+  nombre        String
+  codigo        String?
+  parentId      String?
+  ruta          String
+  observaciones String?
+  activa        Boolean              @default(true)
+  /// Cuando el contenido se digitalizó y la unidad física (caja, carpeta) se dio de baja.
+  bajaEn        DateTime?
+  createdAt     DateTime             @default(now())
+
+  parent      UbicacionArchivo?       @relation("UbicacionArbol", fields: [parentId], references: [id], onDelete: Restrict)
+  hijos       UbicacionArchivo[]      @relation("UbicacionArbol")
+  expedientes ExpedienteDocumental[]  @relation("UbicacionDeExpediente")
+  fisicos     DocumentoFisico[]       @relation("UbicacionDeFisico")
+
+  @@index([parentId])
+  @@index([ruta(ops: raw("gin_trgm_ops"))], type: Gin, map: "UbicacionArchivo_ruta_trgm")
+}
+
+/// Unidades de almacenamiento que vigila la plataforma (SGDEA → Administración → Almacenamiento): disco del
+/// servidor, almacenamiento de documentos u otra ruta. La ruta se cambia en pantalla; al pasar los umbrales se
+/// avisa por correo al correo de alertas del sistema y a los administradores.
+model VolumenAlmacenamiento {
+  id               String    @id @default(cuid())
+  nombre           String
+  ruta             String
+  /// Si la ruta debe estar en un disco aparte (montaje): avisa cuando queda sobre el mismo disco del servidor.
+  discoAparte      Boolean   @default(false)
+  umbralAvisoPct   Int       @default(80)
+  umbralCriticoPct Int       @default(90)
+  /// Capacidad asignada a la plataforma en bytes (cuando el disco es compartido con otros sistemas). Con ella, el uso
+  /// y los avisos se calculan sobre lo que ocupa la carpeta y no sobre todo el disco.
+  cuotaBytes       BigInt?
+  /// Medir lo que ocupa la carpeta (du, lo hace el servidor cada hora). Obligatorio si hay capacidad asignada.
+  medirCarpeta     Boolean   @default(false)
+  usoCarpetaBytes  BigInt?
+  usoCarpetaEn     DateTime?
+  activo           Boolean   @default(true)
+  orden            Int       @default(0)
+  /// Última lectura: OK, AVISO, CRITICO o SIN_LECTURA.
+  ultimoNivel      String?
+  ultimoUsoPct     Float?
+  ultimaRevisionEn DateTime?
+  ultimoAvisoNivel String?
+  ultimoAvisoEn    DateTime?
+  creadoEn         DateTime  @default(now())
+  actualizadoEn    DateTime  @updatedAt
+}
+
+// Reconocimiento óptico de caracteres (OCR) de los documentos digitalizados del SGDEA: un registro por documento
+// procesado (radicados y expedientes). El texto reconocido se guarda en contenidoTexto del documento; el archivo
+// original no se modifica (conserva su huella y sus firmas).
+model ReconocimientoTexto {
+  id          String    @id @default(cuid())
+  origen      String // RADICADO | EXPEDIENTE
+  documentoId String
+  estado      String // CON_TEXTO | SIN_TEXTO | ERROR
+  metodo      String? // DIGITAL (el PDF ya traía texto) | OCR
+  paginas     Int?
+  caracteres  Int?
+  duracionMs  Int?
+  intentos    Int       @default(0)
+  motivo      String?   @db.Text
+  procesadoEn DateTime  @default(now())
+
+  @@unique([origen, documentoId])
+  @@index([estado])
+  @@index([procesadoEn])
+}
+
+model ConfiguracionOcr {
+  id            String   @id @default("singleton")
+  activo        Boolean  @default(true)
+  idiomas       String   @default("spa")
+  maxPaginas    Int      @default(50)
+  actualizadoEn DateTime @updatedAt
+}
+
+// Copias de preservación a largo plazo (PDF/A): de cada PDF, imagen o documento de ofimática se genera, en el propio
+// servidor, una copia PDF/A con su propia huella; el original no se modifica.
+model CopiaPreservacion {
+  id            String   @id @default(cuid())
+  origen        String // RADICADO | EXPEDIENTE
+  documentoId   String
+  estado        String // CONVERTIDO | YA_PDFA | SIN_CONVERSION | ERROR
+  formatoOrigen String?
+  formato       String? // PDF/A-2b, PDF/A-1b o el declarado por el original
+  storagePath   String?
+  hashSha256    String?
+  tamanoBytes   Int?
+  paginas       Int?
+  duracionMs    Int?
+  intentos      Int      @default(0)
+  motivo        String?  @db.Text
+  procesadoEn   DateTime @default(now())
+
+  @@unique([origen, documentoId])
+  @@index([estado])
+  @@index([procesadoEn])
+}
+
+model ConfiguracionPreservacion {
+  id            String   @id @default("singleton")
+  activo        Boolean  @default(true)
+  formato       String   @default("PDFA_2B") // PDFA_1B | PDFA_2B
+  imagenes      Boolean  @default(true)
+  ofimatica     Boolean  @default(true)
+  maxMb         Int      @default(25)
+  actualizadoEn DateTime @updatedAt
+}
+
+// Digitalización desde escáneres de red (multifuncionales de cualquier marca): carpetas donde el equipo deja lo
+// escaneado («escanear a carpeta»). El SGDEA las revisa, guarda cada archivo en el almacenamiento de documentos,
+// lee el rótulo del radicado o la hoja de digitalización (código de barras o QR) y lo asigna solo; lo que no trae
+// código queda en la bandeja de digitalización para asignarlo a mano.
+model CarpetaDigitalizacion {
+  id               String    @id @default(cuid())
+  nombre           String
+  ruta             String
+  responsableId    String // a nombre de quien quedan los documentos que se asignan solos
+  activo           Boolean   @default(true)
+  // Recurso compartido en la red que el SIC publica para el escáner (Samba en el servidor, sobre la carpeta del
+  // NAS): nombre del recurso, usuario propio y su contraseña cifrada; el servicio del servidor lo aplica.
+  recurso          String?
+  usuarioRed       String?
+  claveRedCifrada  String?
+  ipEscaner        String?
+  estadoRed        String? // PENDIENTE | APLICADO | ERROR
+  redAplicadaEn    DateTime?
+  redError         String?   @db.Text
+  ultimaRevisionEn DateTime?
+  ultimoError      String?   @db.Text
+  creadoEn         DateTime  @default(now())
+  actualizadoEn    DateTime  @updatedAt
+}
+
+model DocumentoDigitalizado {
+  id                   String    @id @default(cuid())
+  carpetaId            String?
+  archivoOriginal      String
+  nombre               String
+  storagePath          String
+  mimeType             String
+  tamanoBytes          Int
+  hashSha256           String
+  paginas              Int?
+  codigoLeido          String?
+  estado               String    @default("POR_CLASIFICAR") // POR_CLASIFICAR | ASIGNANDO (un momento) | ASIGNADO | DESCARTADO
+  destinoTipo          String? // RADICADO | EXPEDIENTE
+  destinoId            String?
+  destinoNumero        String?
+  documentoId          String?
+  asignacionAutomatica Boolean   @default(false)
+  asignadoPorId        String?
+  asignadoEn           DateTime?
+  motivoDescarte       String?   @db.Text
+  creadoEn             DateTime  @default(now())
+
+  @@index([estado, creadoEn])
+  @@index([hashSha256])
 }

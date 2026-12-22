@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconChevronDown, IconSettings } from "@tabler/icons-react";
+import { IconArrowLeft, IconChevronDown, IconSettings } from "@tabler/icons-react";
 import { useMenuModulo } from "@/components/MenuModulo";
 import { SubmenuModulo } from "@/components/SubmenuModulo";
 import { EVENTO_AVISOS, ultimosAvisos } from "@/components/CampanaAvisos";
@@ -49,7 +49,7 @@ export const ITEM_TRAMITES: Item = {
 };
 export const ITEM_VITAL: Item = { href: "/vital", label: "VITAL", icon: IconPlugConnected, prefijo: "/vital", color: "249 168 212" };
 export const ITEM_HISTORICO: Item = { href: "/historico/solicitudes", label: "SINCA 1.0", icon: IconArchive, prefijo: "/historico", color: "203 213 225" };
-export const ITEM_CORRESPONDENCIA: Item = { href: "/correspondencia/panel", label: "SGDEA CDMB", icon: IconInbox, prefijo: "/correspondencia", color: "125 211 252" };
+export const ITEM_CORRESPONDENCIA: Item = { href: "/correspondencia/panel", label: "SGDEA", icon: IconInbox, prefijo: "/correspondencia", color: "125 211 252" };
 export const ITEM_MEMORANDOS: Item = { href: "/memorandos", label: "Memorandos", icon: IconFileText, prefijo: "/memorandos", color: "196 181 253" };
 export const ITEM_NEGOCIOS_VERDES: Item = { href: "/negocios-verdes/admin", label: "Negocios Verdes", icon: IconLeaf, prefijo: "/negocios-verdes/admin", color: "190 242 100" };
 export const ITEM_CONTRATACION: Item = { href: "/contratacion/panel", label: "GECON", icon: IconBriefcase, prefijo: "/contratacion", color: "253 186 116" };
@@ -77,7 +77,6 @@ export function SidebarNav({
   mostrarContratacion = false,
   mostrarMemorandos = false,
   mostrarNegociosVerdes = false,
-  ocultos = [],
   colapsado = false,
 }: {
   esAdmin: boolean;
@@ -88,8 +87,6 @@ export function SidebarNav({
   mostrarContratacion?: boolean;
   mostrarMemorandos?: boolean;
   mostrarNegociosVerdes?: boolean;
-  /** Módulos ocultos para los funcionarios (Administración → Módulos) que el administrador ve con la marca «Oculto». */
-  ocultos?: string[];
   colapsado?: boolean;
 }) {
   const pathname = usePathname();
@@ -113,6 +110,11 @@ export function SidebarNav({
   }, []);
   const activo = (item: Item) => itemActivo(item, pathname ?? "/");
 
+  // El SGDEA se abre como un sistema aparte: su menú ocupa todo el lateral, con un enlace para volver al SIC.
+  if (mostrarCorrespondencia && esRutaSgdea(pathname ?? "")) {
+    return <NavSistemaSgdea colapsado={colapsado} menu={menu} pendiente={pendientes[MODULO_DE_ITEM[ITEM_CORRESPONDENCIA.href]!]} />;
+  }
+
   const principal = [
     ITEM_DASHBOARD,
     ...(mostrarTramites ? [ITEM_TRAMITES] : []),
@@ -125,8 +127,8 @@ export function SidebarNav({
   ];
 
   return (
-    <nav className="scroll-menu flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación">
-      <Grupo titulo="Menú principal" items={principal} activo={activo} colapsado={colapsado} pendientes={pendientes} ocultos={ocultos} submenu={!colapsado && menu ? <SubmenuModulo menu={menu} /> : null} />
+    <nav className="scroll-menu relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación">
+      <Grupo titulo="Menú principal" items={principal} activo={activo} colapsado={colapsado} pendientes={pendientes} submenu={!colapsado && menu ? <SubmenuModulo menu={menu} /> : null} />
       {esAdmin && colapsado && <hr className="mx-3 border-white/10" aria-hidden />}
       {esAdmin && <GrupoAdministracion activo={activo} colapsado={colapsado} />}
     </nav>
@@ -140,7 +142,6 @@ function Grupo({
   colapsado,
   submenu,
   pendientes = {},
-  ocultos = [],
 }: {
   titulo?: string;
   items: Item[];
@@ -148,7 +149,6 @@ function Grupo({
   colapsado: boolean;
   submenu?: React.ReactNode;
   pendientes?: Record<string, { total: number; detalle: string }>;
-  ocultos?: string[];
 }) {
   const [plegado, setPlegado] = useState<string | null>(null);
   return (
@@ -165,7 +165,6 @@ function Grupo({
               colapsado={colapsado}
               conSubmenu={Boolean(submenu) && activo(item) && item !== ITEM_DASHBOARD}
               pendiente={MODULO_DE_ITEM[item.href] ? pendientes[MODULO_DE_ITEM[item.href]!] : undefined}
-              oculto={Boolean(MODULO_MENU_DE_ITEM[item.href] && ocultos.includes(MODULO_MENU_DE_ITEM[item.href]!))}
             />
             {submenu && activo(item) && item !== ITEM_DASHBOARD && (
               <>
@@ -259,17 +258,6 @@ function GrupoAdministracion({ activo, colapsado }: { activo: (item: Item) => bo
   );
 }
 
-/** Módulo de Administración → Módulos al que corresponde cada entrada del menú. */
-const MODULO_MENU_DE_ITEM: Record<string, string> = {
-  [ITEM_TRAMITES.href]: "TRAMITES",
-  [ITEM_CORRESPONDENCIA.href]: "SGDEA",
-  [ITEM_MEMORANDOS.href]: "MEMORANDOS",
-  [ITEM_CONTRATACION.href]: "GECON",
-  [ITEM_VITAL.href]: "VITAL",
-  [ITEM_HISTORICO.href]: "SINCA",
-  [ITEM_NEGOCIOS_VERDES.href]: "NEGOCIOS_VERDES",
-};
-
 const MODULO_DE_ITEM: Record<string, string> = {
   [ITEM_TRAMITES.href]: "TRAMITES",
   [ITEM_CORRESPONDENCIA.href]: "SGDEA",
@@ -283,15 +271,12 @@ function EnlaceNav({
   colapsado,
   conSubmenu,
   pendiente,
-  oculto = false,
 }: {
   item: Item;
   activo: boolean;
   colapsado: boolean;
   conSubmenu?: boolean;
   pendiente?: { total: number; detalle: string };
-  /** Oculto para los funcionarios: solo el administrador lo ve en el menú. */
-  oculto?: boolean;
 }) {
   const Icon = item.icon;
   const color = item.color;
@@ -300,7 +285,7 @@ function EnlaceNav({
       style={color ? ({ "--modulo": color } as React.CSSProperties) : undefined}
       href={item.href}
       aria-current={activo ? "page" : undefined}
-      title={colapsado ? `${item.label}${oculto ? " (oculto para los funcionarios)" : ""}` : oculto ? "Oculto para los funcionarios: solo el administrador lo ve (Administración → Módulos)" : undefined}
+      title={colapsado ? item.label : undefined}
       className={`group relative mx-2 flex items-center whitespace-nowrap rounded-md text-[14px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lateral-acento ${
         colapsado ? `justify-center px-0 ${color ? "py-1.5" : "py-2.5"}` : `gap-3 ${color ? "py-1.5 pl-2" : "py-2 pl-3"} ${conSubmenu ? "pr-10" : "pr-3"}`
       } ${
@@ -322,18 +307,40 @@ function EnlaceNav({
         <Icon className={`h-5 w-5 flex-none transition-colors ${activo ? "text-lateral-acento" : "text-white/70 group-hover:text-white"}`} stroke={1.75} aria-hidden />
       )}
       <span className={colapsado ? "sr-only" : "min-w-0 flex-1 truncate"}>{item.label}</span>
-      {oculto && !colapsado && (
-        <span className="flex-none rounded border border-white/30 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-white/70">Oculto</span>
-      )}
       {pendiente && pendiente.total > 0 && (
         <span
           title={pendiente.detalle}
           aria-label={pendiente.detalle}
-          className={colapsado ? "absolute ml-5 -mt-5 h-2 w-2 rounded-full bg-red-600" : "flex-none rounded-sm bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white"}
+          className={colapsado ? "insignia-menu absolute ml-5 -mt-5 h-2 w-2 rounded-full" : "insignia-menu flex-none rounded-sm px-1.5 py-0.5 text-[10px] font-semibold leading-none"}
         >
           {colapsado ? null : pendiente.total}
         </span>
       )}
     </Link>
+  );
+}
+
+export function esRutaSgdea(pathname: string) {
+  return pathname === "/correspondencia" || pathname.startsWith("/correspondencia/");
+}
+
+const ITEM_VOLVER_SIC: Item = { href: "/", label: "Volver al SIC", icon: IconArrowLeft };
+
+function NavSistemaSgdea({
+  colapsado,
+  menu,
+  pendiente,
+}: {
+  colapsado: boolean;
+  menu: ReturnType<typeof useMenuModulo>["menu"];
+  pendiente?: { total: number; detalle: string };
+}) {
+  return (
+    <nav className="scroll-menu relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación del SGDEA">
+      <EnlaceNav item={ITEM_VOLVER_SIC} activo={false} colapsado={colapsado} />
+      <hr className="mx-3 border-white/10" aria-hidden />
+      <EnlaceNav item={ITEM_CORRESPONDENCIA} activo colapsado={colapsado} pendiente={pendiente} />
+      {!colapsado && menu && <SubmenuModulo menu={menu} completo />}
+    </nav>
   );
 }

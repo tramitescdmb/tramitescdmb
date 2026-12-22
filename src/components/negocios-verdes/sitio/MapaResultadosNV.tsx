@@ -5,6 +5,12 @@ import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import type { PuntoMapaNV } from "@/lib/negocios-verdes-mapa";
 
+/** Caja de los 13 municipios de la jurisdicción (sur-oeste, nor-este), mientras carga el contorno. */
+const JURISDICCION_NV: [[number, number], [number, number]] = [
+  [6.79, -73.76],
+  [7.75, -72.82],
+];
+
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Pin del mapa: círculo blanco con la foto del negocio (o el logo del programa) y borde verde. */
@@ -31,7 +37,23 @@ export function htmlAvisoNV(p: PuntoMapaNV, destino = "_self") {
 }
 
 /** Mapa debajo de los resultados del buscador: los negocios del resultado que tienen ubicación. */
-export function MapaResultadosNV({ puntos, alto = 480, zoom = 14 }: { puntos: PuntoMapaNV[]; alto?: number; zoom?: number }) {
+/**
+ * Con `jurisdiccion`, el mapa no se ajusta a los puntos: se centra en los 13 municipios (con su
+ * contorno) o en el municipio elegido en el buscador.
+ */
+export function MapaResultadosNV({
+  puntos,
+  alto = 480,
+  zoom = 14,
+  jurisdiccion = false,
+  municipio,
+}: {
+  puntos: PuntoMapaNV[];
+  alto?: number;
+  zoom?: number;
+  jurisdiccion?: boolean;
+  municipio?: string;
+}) {
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let mapa: import("leaflet").Map | null = null;
@@ -42,7 +64,7 @@ export function MapaResultadosNV({ puntos, alto = 480, zoom = 14 }: { puntos: Pu
       (window as unknown as { L: typeof L }).L = L;
       await import("leaflet.markercluster");
       if (cancelado || !caja.current) return;
-      mapa = L.map(caja.current, { scrollWheelZoom: false });
+      mapa = L.map(caja.current, { scrollWheelZoom: false, zoomSnap: jurisdiccion ? 0.25 : 1 });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap", maxZoom: 19 }).addTo(mapa);
       const grupo = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 45, iconCreateFunction: (c) => L.divIcon({ className: "", html: htmlGrupoNV(c.getChildCount()), iconSize: [40, 40] }) });
       for (const p of puntos) {
@@ -51,6 +73,24 @@ export function MapaResultadosNV({ puntos, alto = 480, zoom = 14 }: { puntos: Pu
           .addTo(grupo);
       }
       grupo.addTo(mapa);
+      if (jurisdiccion) {
+        mapa.fitBounds(JURISDICCION_NV);
+        try {
+          const geo = await (await fetch("/geo/municipios_cdmb.geojson")).json();
+          if (cancelado || !mapa) return;
+          const capa = L.geoJSON(geo, { style: { color: "#026b4d", weight: 1.2, opacity: 0.7, fillColor: "#85c800", fillOpacity: 0.06 }, interactive: false }).addTo(mapa);
+          capa.bringToBack();
+          let elegido: import("leaflet").LatLngBounds | null = null;
+          capa.eachLayer((l) => {
+            const f = (l as import("leaflet").GeoJSON).feature as { properties?: { nombre?: string } } | undefined;
+            if (municipio && f?.properties?.nombre === municipio) elegido = (l as import("leaflet").Polygon).getBounds();
+          });
+          mapa.fitBounds(elegido ?? capa.getBounds(), { padding: [8, 8] });
+        } catch {
+          // Sin contorno: queda la caja fija de la jurisdicción.
+        }
+        return;
+      }
       if (puntos.length) mapa.fitBounds(L.latLngBounds(puntos.map((p) => [p.lat, p.lng] as [number, number])).pad(0.1), { maxZoom: zoom });
       else mapa.setView([7.12, -73.1], 10);
     })();
@@ -58,6 +98,6 @@ export function MapaResultadosNV({ puntos, alto = 480, zoom = 14 }: { puntos: Pu
       cancelado = true;
       mapa?.remove();
     };
-  }, [puntos, zoom]);
+  }, [puntos, zoom, jurisdiccion, municipio]);
   return <div ref={caja} role="region" aria-label="Mapa de los resultados" style={{ height: alto }} className="z-0 overflow-hidden rounded-[12px] border border-nv-borde" />;
 }

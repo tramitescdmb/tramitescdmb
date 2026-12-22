@@ -12,9 +12,14 @@ export type ItemMenu = {
   prefijo?: boolean;
   externo?: boolean;
   separador?: boolean;
+  /** Opción principal del grupo: va arriba, en el orden en que se declara; las demás van en orden alfabético. */
+  principal?: boolean;
   bloqueadoPara?: string;
   insignia?: { valor: number; alerta: boolean; titulo: string };
 };
+
+/** Bloque del menú lateral que reúne varios grupos bajo un título. `plegada`: empieza cerrado salvo que contenga la página actual. */
+export type SeccionMenu = { titulo: string; plegada?: boolean };
 
 export type GrupoMenu = {
   label: string;
@@ -23,6 +28,7 @@ export type GrupoMenu = {
   coincide?: RegExp;
   items?: ItemMenu[];
   lado?: "izquierda" | "derecha";
+  seccion?: SeccionMenu;
   bloqueadoPara?: string;
   insignia?: { valor: number; alerta: boolean; titulo: string };
 };

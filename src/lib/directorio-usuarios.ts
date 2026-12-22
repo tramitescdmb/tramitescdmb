@@ -4,13 +4,10 @@ import {
   cerrarSesionDirectorioActivo,
   consultaDirectorioDisponible,
   consultarDirectorioPorDocumento,
-  consultarDirectorioPorUsuarioRed,
   listarDirectorioCompleto,
   type PerfilDirectorio,
 } from "@/lib/directorio-activo";
-import { sincronizarContratistaDeUsuario, vincularPerfilConUsuario } from "@/lib/contratacion";
 import { registrarAuditoria } from "@/lib/auditoria";
-import { variantesDocumento } from "@/lib/datos-persona";
 
 const SIN_CONTRASENA_LOCAL = "directorio-activo:sin-contrasena-local";
 
@@ -85,7 +82,6 @@ export async function actualizarUsuarioDesdeDirectorio(usuarioId: string, perfil
   }
   if (cambios.length === 0) return { cambios, aviso };
   await db.usuario.update({ where: { id: usuarioId }, data: { ...datos, ...(dependenciaId ? { dependenciaId } : {}), sincronizadoDirectorioEn: new Date() } });
-  await sincronizarContratistaDeUsuario(usuarioId).catch(() => {});
   return { cambios, aviso };
 }
 
@@ -107,11 +103,10 @@ type UsuarioParaCruce = {
   directorioActivo: boolean;
   cedulaONit: string | null;
   correoNotificacion: string | null;
-  contratista: { identificacion: string; tipoPersona: string } | null;
 };
 
 export function cruzarUsuarioConDirectorio(u: UsuarioParaCruce, indice: IndiceDirectorio): { perfil: PerfilDirectorio; por: "cedula" | "usuarioRed" | "correo" } | null {
-  const documento = (u.cedulaONit ?? (u.contratista?.tipoPersona === "NATURAL" ? u.contratista.identificacion : null))?.replace(/\D/g, "");
+  const documento = u.cedulaONit?.replace(/\D/g, "");
   if (documento && indice.porDocumento.has(documento)) return { perfil: indice.porDocumento.get(documento)!, por: "cedula" };
   const login = u.email.trim().toLowerCase();
   if (u.directorioActivo && indice.porUsuarioRed.has(login)) return { perfil: indice.porUsuarioRed.get(login)!, por: "usuarioRed" };
@@ -139,7 +134,7 @@ async function convertirCuentaTemporal(usuarioId: string, perfil: PerfilDirector
   return usuarioRed;
 }
 
-const SELECT_CRUCE = {
+export const SELECT_CRUCE = {
   id: true,
   email: true,
   rol: true,
@@ -147,10 +142,9 @@ const SELECT_CRUCE = {
   cuentaTemporal: true,
   cedulaONit: true,
   correoNotificacion: true,
-  contratista: { select: { identificacion: true, tipoPersona: true } },
 } as const;
 
-async function aplicarDirectorio(
+export async function aplicarDirectorio(
   u: UsuarioParaCruce & { id: string; rol: string; cuentaTemporal: boolean },
   coincidencia: { perfil: PerfilDirectorio; por: "cedula" | "usuarioRed" | "correo" },
 ): Promise<{ cambios: string[]; aviso: string | null; usuarioRed: string | null }> {
@@ -163,7 +157,7 @@ async function aplicarDirectorio(
 export async function sincronizarUsuarioConDirectorio(usuarioId: string): Promise<{ ok: boolean; mensaje: string }> {
   const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_CRUCE });
   if (!u) return { ok: false, mensaje: "El usuario no existe." };
-  const documento = u.cedulaONit ?? (u.contratista?.tipoPersona === "NATURAL" ? u.contratista.identificacion : null);
+  const documento = u.cedulaONit;
   let coincidencia: ReturnType<typeof cruzarUsuarioConDirectorio> = null;
   if (documento) {
     const consulta = await consultarDirectorioPorDocumento(documento);
@@ -185,86 +179,26 @@ export async function sincronizarUsuarioConDirectorio(usuarioId: string): Promis
   return { ok: true, mensaje: partes.join(" ") || "Los datos ya coinciden con el directorio activo." };
 }
 
-export type ResultadoContratistaDominio = { ok: boolean; mensaje: string; vinculado?: boolean; usuarioRed?: string; aviso?: string | null };
-
-export async function sincronizarContratistaConDominio(contratistaId: string, tokenServicio?: string): Promise<ResultadoContratistaDominio> {
-  const c = await db.contratista.findUnique({ where: { id: contratistaId } });
-  if (!c) return { ok: false, mensaje: "El contratista no existe." };
-  if (c.tipoPersona !== "NATURAL") return { ok: false, mensaje: "Las personas jurídicas no tienen cuenta en el dominio." };
-  if (!consultaDirectorioDisponible()) return { ok: false, mensaje: "La conexión con el directorio activo no está configurada." };
-
-  let consulta = await consultarDirectorioPorDocumento(c.identificacion, tokenServicio);
-  const por: "cedula" | "usuarioRed" = consulta.ok ? "cedula" : "usuarioRed";
-  if (!consulta.ok && c.usuarioRed) consulta = await consultarDirectorioPorUsuarioRed(c.usuarioRed, tokenServicio);
-  if (!consulta.ok || !consulta.perfil.usuarioRed) {
-    return { ok: false, mensaje: "Todavía no está en el dominio CDMB: se sincronizará cuando sistemas cree sus credenciales de red." };
-  }
-  const perfil = consulta.perfil;
-  const usuarioRed = perfil.usuarioRed!.trim().toLowerCase();
-  const distinto = nombreDistintoEnDirectorio(perfil, c.nombres, c.apellidos);
-
-  let usuarioId = c.usuarioId;
-  if (!usuarioId) {
-    const existente = await db.usuario.findFirst({ where: { OR: [{ email: usuarioRed }, { cedulaONit: { in: variantesDocumento(c.identificacion) } }] }, select: { id: true } });
-    usuarioId = existente?.id ?? (await crearUsuarioDeDominio(perfil, c.identificacion, ["GECON"]))?.id ?? null;
-  }
-  if (!usuarioId) return { ok: false, mensaje: `No se pudo crear el usuario ${usuarioRed} en la plataforma.` };
-
-  const u = await db.usuario.findUniqueOrThrow({ where: { id: usuarioId }, select: SELECT_CRUCE });
-  const { aviso: avisoUsuario } = await aplicarDirectorio(u, { perfil, por });
-  const aviso = distinto ? avisoNombreDistinto(perfil, c.nombreORazonSocial) : avisoUsuario;
-  let vinculado = Boolean(c.usuarioId);
-  if (!c.usuarioId) vinculado = await vincularPerfilConUsuario(c, usuarioId);
-  if (vinculado) await sincronizarContratistaDeUsuario(usuarioId);
-  await db.contratista.update({ where: { id: c.id }, data: { usuarioRed } });
-  if (!c.usuarioId && vinculado) {
-    await registrarAuditoria({
-      tipo: "USUARIO_ACTUALIZADO",
-      descripcion: `El contratista ${c.nombreORazonSocial} (C.C. ${c.identificacion}) quedó vinculado a su cuenta del dominio ${usuarioRed} con los datos del directorio activo.`,
-      usuarioId,
-    });
-  }
-  return {
-    ok: true,
-    vinculado,
-    usuarioRed,
-    aviso,
-    mensaje: [
-      vinculado
-        ? `Sincronizado con el dominio: usuario de red ${usuarioRed}, datos actualizados en el contratista y en Usuarios.`
-        : `Se encontró la cuenta ${usuarioRed}, pero no se pudo vincular: ese usuario tiene otro rol en GECON o un documento distinto.`,
-      aviso,
-    ]
-      .filter(Boolean)
-      .join(" "),
-  };
-}
-
 type ResultadoSincronizacion = {
   ok: boolean;
   disponible: boolean;
   temporales: number;
   convertidos: number;
   pendientes: number;
-  contratistasPendientes: number;
-  contratistasVinculados: number;
   mensaje?: string;
 };
 
 export async function sincronizarDirectorioNocturno(): Promise<ResultadoSincronizacion> {
-  const [temporales, contratistas] = await Promise.all([
-    db.usuario.findMany({ where: { activo: true, cuentaTemporal: true, cedulaONit: { not: null } }, select: SELECT_CRUCE }),
-    db.contratista.findMany({ where: { usuarioId: null, tipoPersona: "NATURAL" }, select: { id: true } }),
-  ]);
+  // Solo cuentas del SIC. Los contratistas de GECON se cruzan con el dominio desde GECON
+  // (sincronizarContratistasConDominio, en su sincronización diaria).
+  const temporales = await db.usuario.findMany({ where: { activo: true, cuentaTemporal: true, cedulaONit: { not: null } }, select: SELECT_CRUCE });
   const vacio = {
     disponible: consultaDirectorioDisponible(),
     temporales: temporales.length,
     convertidos: 0,
     pendientes: temporales.length,
-    contratistasPendientes: contratistas.length,
-    contratistasVinculados: 0,
   };
-  if ((temporales.length === 0 && contratistas.length === 0) || !vacio.disponible) return { ok: true, ...vacio };
+  if (temporales.length === 0 || !vacio.disponible) return { ok: true, ...vacio };
   const sesion = await abrirSesionServicioDirectorio();
   if (!sesion.ok) return { ok: false, ...vacio, mensaje: sesion.mensaje };
   const r = { ok: true, ...vacio };
@@ -277,22 +211,9 @@ export async function sincronizarDirectorioNocturno(): Promise<ResultadoSincroni
         if (usuarioRed) {
           r.convertidos++;
           r.pendientes--;
-          const contratista = await db.contratista.findUnique({ where: { usuarioId: u.id }, select: { id: true } });
-          if (contratista) await sincronizarContratistaDeUsuario(u.id);
         }
       } catch (err) {
         console.error(`Sincronización del directorio: falló la cuenta temporal ${u.email}:`, err);
-      }
-    }
-    for (const c of contratistas) {
-      try {
-        const resultado = await sincronizarContratistaConDominio(c.id, sesion.token);
-        if (resultado.vinculado) {
-          r.contratistasVinculados++;
-          r.contratistasPendientes--;
-        }
-      } catch (err) {
-        console.error(`Sincronización del directorio: falló el contratista ${c.id}:`, err);
       }
     }
   } finally {

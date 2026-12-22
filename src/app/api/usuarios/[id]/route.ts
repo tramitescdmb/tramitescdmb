@@ -8,11 +8,11 @@ import { validarPoliticaPassword, passwordEnHistorial, registrarHistorialPasswor
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { esClaveDenominacion, esSexo, admiteEncargo } from "@/lib/denominacion-empleo";
-import { sincronizarContratistaDeUsuario, vincularSupervisionesDeUsuario } from "@/lib/contratacion";
 import { leerDatosPersona, TIPOS_IDENTIFICACION_USUARIO } from "@/lib/datos-persona";
 import { normalizarActoAdministrativo } from "@/lib/acto-administrativo";
 import { dataUsuarioDesdePersona, errorPersonaUsuario } from "@/lib/usuarios-persona";
-import { errorDirectorGeneralUnico } from "@/lib/director-general";
+import { auditarCargoDesdeFicha, errorCargoUnico, errorCargoUnicoEnFicha } from "@/lib/cargos-asignacion";
+import { esCargoUnico } from "@/lib/cargos-unicos";
 import { quitarRolContratistaSiEsDePlanta, sincronizarRolFirmas } from "@/lib/perfiles-usuario";
 
 const NIVELES_VALIDOS: NivelAccesoTramite[] = ["VER", "EDITAR"];
@@ -30,6 +30,13 @@ const ROLES_CONTRATACION_VALIDOS: RolContratacion[] = [
   "JEFE_DEPENDENCIA",
   "SUPERVISOR_INTERVENTOR",
   "CONTRATISTA",
+  "UNIDAD_GESTORA",
+  "SERVIDOR_DESIGNADO",
+  "TALENTO_HUMANO",
+  "BANCO_PROYECTOS",
+  "PRESUPUESTO",
+  "CONSULTA",
+  "TESORERIA",
 ];
 const ESTADOS_CUENTA_VALIDOS: EstadoCuenta[] = ["HABILITADA", "DESHABILITADA", "BLOQUEADA", "SUSPENDIDA"];
 
@@ -104,17 +111,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const rolesContratacion: RolContratacion[] | undefined = Array.isArray(body.rolesContratacion)
     ? [...new Set<RolContratacion>(body.rolesContratacion.filter((r: unknown): r is RolContratacion => ROLES_CONTRATACION_VALIDOS.includes(r as RolContratacion)))]
     : undefined;
-  const esContratista = rolesContratacion?.includes("CONTRATISTA") ?? false;
   const modulosAcceso: ModuloAplicativo[] | undefined = Array.isArray(body.modulosAcceso)
     ? IDS_MODULOS_USUARIO.filter((m) => body.modulosAcceso.includes(m))
     : undefined;
   const rolContratacionVigenteHasta: Date | null | undefined = "rolContratacionVigenteHasta" in body
     ? (typeof body.rolContratacionVigenteHasta === "string" && body.rolContratacionVigenteHasta ? new Date(body.rolContratacionVigenteHasta) : null)
     : undefined;
-
-  if (esContratista && rolesContratacion!.length > 1) {
-    return NextResponse.json({ error: "El rol Contratista no se combina con otros roles de contratación." }, { status: 400 });
-  }
 
   if (dependenciaId) {
     const dep = await db.dependencia.findUnique({ where: { id: dependenciaId }, select: { id: true } });
@@ -156,9 +158,29 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // lo admite (p. ej. si el cliente cambia a CONTRATISTA sin tocar denominacionEncargo).
   const denominacionEmpleoEfectiva = denominacionEmpleo !== undefined ? denominacionEmpleo : usuario.denominacionEmpleo;
   const quedaActivo = estadoCuenta ? estadoCuenta === "HABILITADA" : usuario.activo;
-  if (quedaActivo) {
-    const errorDirector = await errorDirectorGeneralUnico(denominacionEmpleoEfectiva, usuario.id);
-    if (errorDirector) return NextResponse.json({ error: errorDirector }, { status: 400 });
+  // Cargos únicos (Director General y Secretario General en la entidad; Subdirector, Jefe de Oficina y Coordinador de Grupo
+  // por dependencia): desde la ficha se asignan si nadie más tiene ese cargo en esa dependencia y con el acto escrito; si
+  // ya lo tiene otra persona, el cambio va por Usuarios → Cargos y encargos. Quitar la denominación (retiro) sí se puede.
+  // Al reactivar la cuenta, que no haya otra persona con el mismo cargo.
+  const dependenciaEfectiva = dependenciaId !== undefined ? dependenciaId : usuario.dependenciaId;
+  let cargoUnicoAsignado = false;
+  if (esCargoUnico(denominacionEmpleoEfectiva)) {
+    const tocaCargo =
+      denominacionEmpleoEfectiva !== usuario.denominacionEmpleo ||
+      dependenciaEfectiva !== usuario.dependenciaId ||
+      (denominacionEncargo !== undefined && denominacionEncargo !== usuario.denominacionEncargo);
+    const errorCargo = tocaCargo
+      ? await errorCargoUnicoEnFicha({
+          denominacion: denominacionEmpleoEfectiva,
+          dependenciaId: dependenciaEfectiva,
+          usuarioId: usuario.id,
+          acto: actoAdministrativoCargo !== undefined ? actoAdministrativoCargo : usuario.actoAdministrativoCargo,
+        })
+      : quedaActivo && !usuario.activo
+        ? await errorCargoUnico(denominacionEmpleoEfectiva, dependenciaEfectiva, usuario.id)
+        : null;
+    if (errorCargo) return NextResponse.json({ error: errorCargo }, { status: 400 });
+    cargoUnicoAsignado = tocaCargo;
   }
   const denominacionEncargoFinal: boolean | undefined =
     denominacionEmpleo !== undefined || denominacionEncargo !== undefined
@@ -232,13 +254,23 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       : []),
   ]);
 
-  if (persona) await sincronizarContratistaDeUsuario(id);
-  await vincularSupervisionesDeUsuario(id);
   // Cargo de planta en la ficha → deja de ser contratista (memorandos, GECON). Corrige también
   // cuentas que quedaron con el rol pegado: basta con guardar su ficha.
   const dejoDeSerContratista = await quitarRolContratistaSiEsDePlanta(id);
   // La casilla «Acceso a firma» y el rol «Firmas» van juntos.
   if (accesoFirma !== undefined && accesoFirma !== usuario.accesoFirma) await sincronizarRolFirmas(id, accesoFirma);
+
+  if (cargoUnicoAsignado && denominacionEmpleoEfectiva) {
+    await auditarCargoDesdeFicha({
+      actorId: session.userId,
+      actorNombre: session.nombre,
+      usuarioNombre: usuario.nombre,
+      denominacion: denominacionEmpleoEfectiva,
+      encargo: Boolean(denominacionEncargoFinal ?? usuario.denominacionEncargo),
+      dependenciaId: dependenciaEfectiva,
+      acto: actoAdministrativoCargo !== undefined ? actoAdministrativoCargo : usuario.actoAdministrativoCargo,
+    });
+  }
 
   await registrarAuditoria({
     tipo: "USUARIO_ACTUALIZADO",

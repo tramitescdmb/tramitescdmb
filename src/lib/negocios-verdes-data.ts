@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { asegurarCatalogoBusquedaNV } from "@/lib/negocios-verdes-categorias-busqueda-admin";
 import { db } from "@/lib/db";
 import { MUNICIPIOS_NV, SELECT_NEGOCIO_PUBLICO, aNegocioPublico, urlImagenNV, type NegocioPublico } from "@/lib/negocios-verdes";
 
@@ -10,6 +11,7 @@ export const ETIQUETA_CACHE_NV = "negocios-verdes-publico";
  */
 export const listarNegociosPublicos = unstable_cache(
   async (): Promise<NegocioPublico[]> => {
+    await asegurarCatalogoBusquedaNV();
     const filas = await db.nvNegocio.findMany({ where: { activo: true }, select: SELECT_NEGOCIO_PUBLICO, orderBy: { nombre: "asc" } });
     return filas.map(aNegocioPublico);
   },
@@ -131,5 +133,18 @@ export const taxonomiaPublicaNV = unstable_cache(
     return filas.map((c) => ({ ...n(c), subcategorias: c.subcategorias.map((s) => ({ ...n(s), actividades: s.actividades.map(n) })) })) as CategoriaPublicaNV[];
   },
   ["nv-taxonomia-publica"],
+  { revalidate: 60, tags: [ETIQUETA_CACHE_NV] }
+);
+
+export type CategoriaBusquedaPublicaNV = { id: string; nombre: string; slug: string; icono: string | null };
+
+/** Categorías de fácil búsqueda activas (Café, Miel, Turismo…), en el orden del panel. */
+export const categoriasBusquedaPublicasNV = unstable_cache(
+  async (): Promise<CategoriaBusquedaPublicaNV[]> => {
+    // Primera vez (tabla vacía): carga las categorías del Excel y clasifica los negocios.
+    await asegurarCatalogoBusquedaNV();
+    return db.nvCategoriaBusqueda.findMany({ where: { activo: true }, orderBy: [{ orden: "asc" }, { nombre: "asc" }], select: { id: true, nombre: true, slug: true, icono: true } });
+  },
+  ["nv-categorias-busqueda"],
   { revalidate: 60, tags: [ETIQUETA_CACHE_NV] }
 );

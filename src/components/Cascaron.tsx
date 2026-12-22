@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ProveedorMenuModulo } from "@/components/MenuModulo";
 import { esSitioPublicoNV } from "@/lib/negocios-verdes";
+import { productoDeRuta } from "@/lib/tema-sgdea";
 
 function esRutaPublica(pathname: string) {
   return (
@@ -30,11 +31,21 @@ export function Cascaron({
   children: ReactNode;
 }) {
   const pathname = usePathname() ?? "";
+  const producto = productoDeRuta(pathname);
+
+  // El layout raíz no se vuelve a pintar al navegar: el producto (SIC o SGDEA) se actualiza aquí, antes de pintar.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.producto = producto;
+  }, [producto]);
 
   // Negocios Verdes conserva el aspecto de su plataforma anterior: el sitio público trae su propio
   // encabezado y pie, y el panel interno su propio menú lateral (con enlace de regreso al SIC).
   if (esSitioPublicoNV(pathname) || pathname === "/negocios-verdes/admin" || pathname.startsWith("/negocios-verdes/admin/")) {
-    return <main className="flex w-full min-w-0 flex-1 flex-col">{children}</main>;
+    return (
+      <main id="contenido" tabIndex={-1} className="flex w-full min-w-0 flex-1 flex-col">
+        {children}
+      </main>
+    );
   }
 
   if (esRutaPublica(pathname)) {
@@ -42,6 +53,8 @@ export function Cascaron({
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="print:hidden">{encabezadoPublico}</div>
         <main
+          id="contenido"
+          tabIndex={-1}
           className={`mx-auto w-full flex-1 px-4 py-6 sm:px-6 lg:py-8 print:max-w-none print:p-0 ${
             pathname === "/validar-firma" ? "max-w-6xl" : "max-w-3xl"
           }`}
@@ -59,7 +72,7 @@ export function Cascaron({
       <div className="print:hidden lg:bg-lateral">{navBar}</div>
       <div className="flex min-w-0 flex-1 flex-col">
         {barraSuperior}
-        <main className="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">{children}</main>
+        <main id="contenido" tabIndex={-1} className="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">{children}</main>
         <div className="print:hidden">{pie}</div>
       </div>
     </div>
