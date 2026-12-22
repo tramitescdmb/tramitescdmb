@@ -112,7 +112,7 @@ export default async function ContratacionAyudaPage() {
           </tr>
           <tr>
             <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.JEFE_CONTRATACION}</strong></td>
-            <td className="px-2.5 py-1.5">Crear expedientes; vincular contratista y supervisores; aprobar y retroceder etapas; editar o eliminar documentos sin registro en la bitácora; eliminar expedientes; administrar contratistas e importarlos por CSV; administrar el catálogo de requisitos.</td>
+            <td className="px-2.5 py-1.5">Crear expedientes; vincular contratista y supervisores; aprobar y retroceder etapas; editar o eliminar documentos sin registro en la bitácora; eliminar expedientes y solicitudes de prestación de servicios sin aceptar; administrar contratistas e importarlos por CSV; administrar el catálogo de requisitos.</td>
             <td className="px-2.5 py-1.5" />
           </tr>
           <tr>

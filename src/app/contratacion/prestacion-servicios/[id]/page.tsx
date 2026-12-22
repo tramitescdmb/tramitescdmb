@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, CircleDashed, Clock, FileSignature, History, Lock, PenLine, XCircle } from "lucide-react";
-import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/permisos";
+import { esSuPropioContrato, verificarSesion as getSession, obtenerPermisosUsuario, puedeEliminarExpedienteContractual } from "@/lib/permisos";
+import { EliminarExpedienteBoton } from "@/components/EliminarExpedienteBoton";
 import { Panel, TituloSeccion } from "@/components/sgdea/ui";
 import { db } from "@/lib/db";
 import { formatearFechaHora } from "@/lib/fecha";
@@ -79,6 +80,8 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
   const cargaCertTh = ranuras.some((r) => r.firma === "COORDINADOR_TH" && puedeCargarEnRanura(permisos, sp, r));
   const recibe = puedeRecibirSolicitud(permisos, sp);
   const gestiona = puedeGestionarSolicitud(permisos, sp);
+  // El Administrador o el Jefe de contratación puede eliminarla (queda oculta y en la auditoría), salvo si es la suya.
+  const puedeEliminar = puedeEliminarExpedienteContractual(permisos) && !esSuPropioContrato(permisos, { id });
   const [docs, rt, coordinadoresTh, profesionales, eventos] = await Promise.all([
     documentosDeSolicitud(id),
     cargaRt ? jefesQueFirmanRt(sp.dependenciaId) : null,
@@ -172,7 +175,12 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
             {solicitud.expediente.numero} · {solicitud.expediente.dependenciaSolicitante.nombre}
           </span>
         }
-        accion={<Link href="/contratacion/prestacion-servicios" className="text-cdmb-700 hover:underline">Volver a Prestación de servicios</Link>}
+        accion={
+          <span className="flex flex-wrap items-center gap-3">
+            {puedeEliminar && <EliminarExpedienteBoton expedienteId={id} numero={solicitud.expediente.numero} esSolicitud />}
+            <Link href="/contratacion/prestacion-servicios" className="text-cdmb-700 hover:underline">Volver a Prestación de servicios</Link>
+          </span>
+        }
       >
         Solicitud de prestación de servicios
       </TituloSeccion>
