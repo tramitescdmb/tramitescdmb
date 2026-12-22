@@ -215,7 +215,7 @@ export const GUIAS_RED: Guia[] = [
   {
     id: "red-visor",
     modulo: "RED_MONITOREO",
-    titulo: "Usar el visor de la jurisdicción",
+    titulo: "Usar el Visor de la Red de Monitoreo",
     preguntas: ["dónde está el visor", "ver las estaciones en el mapa", "ver los ríos por color de calidad", "descargar un reporte de una zona", "encender la capa de áreas protegidas", "descargar el mapa en geojson"],
     claves: ["visor", "mapa", "jurisdiccion", "capas", "runap", "paramos", "zona", "poligono", "geojson", "reporte del mapa"],
     respuesta: "El visor muestra las tres redes en los 13 municipios. El número de cada círculo grande es el ICA del aire del último día válido. Los puntos y los tramos de río llevan el color de su ICA7. En la lluvia, a mayor círculo, más milímetros.",

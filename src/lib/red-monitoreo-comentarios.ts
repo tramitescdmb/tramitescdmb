@@ -1,5 +1,5 @@
 import { CATEGORIAS_ICA, CONTAMINANTES_NIVEL, diasEntre, FRACCION_MES, HORAS_MINIMAS, type Parametro, type Rango } from "@/lib/red-monitoreo";
-import { CATEGORIAS_AGUA, categoriaAgua, MESES, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
+import { CATEGORIAS_AGUA, categoriaAgua, MESES, numero, textoIca7, type LluviaReciente } from "@/lib/red-monitoreo-estadistica";
 import type { Detenida, FilaEstado, Tramo } from "@/lib/red-monitoreo-estado";
 import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
 import { codigoPunto } from "@/lib/red-monitoreo-rios";
@@ -271,8 +271,10 @@ export function comentarioTableroLluvia({
   anios,
   porEstacion,
   totales,
+  reciente = null,
   nombre,
 }: {
+  reciente?: LluviaReciente | null;
   meses: (number | null)[] | null;
   anios: { anio: number; valor: number; estaciones: number }[];
   porEstacion: { estacionId: string; valor: number }[];
@@ -297,7 +299,16 @@ export function comentarioTableroLluvia({
   const deEstaciones = (n: number) => plural(n, "estación", "estaciones");
   const extremos =
     humedo && seco && `El año más lluvioso fue ${humedo.anio}, con ${mm(humedo.valor)} de media en ${deEstaciones(humedo.estaciones)}, y el más seco ${seco.anio}, con ${mm(seco.valor)} en ${deEstaciones(seco.estaciones)}.${humedo.estaciones !== seco.estaciones ? " Parte de la diferencia puede venir de las estaciones que midieron cada año." : ""}`;
-  return [unir([ciclo, estaciones]), unir([extremos])].filter(Boolean);
+  const u = reciente?.ultimo;
+  const comparado = u && reciente.meses.find((m) => m.anio === u.anio && m.mes === u.mes);
+  const encima = reciente?.meses.filter((m) => m.cambio > 0).length ?? 0;
+  const actualidad = u && [
+    `En ${MESES[u.mes]} de ${u.anio}, último mes con datos, la precipitación media fue de ${mm(u.valor)} en ${deEstaciones(u.estaciones)}.`,
+    comparado &&
+      `${comparado.estaciones === u.estaciones ? "Es" : `En las ${entero(comparado.estaciones)} que tienen historia suficiente fue de ${mm(comparado.valor)},`} ${Math.round(comparado.cambio * 100) === 0 ? "igual al" : `${Math.round(Math.abs(comparado.cambio) * 100)} % ${comparado.cambio > 0 ? "mayor" : "menor"} que el`} promedio histórico del mes (${mm(comparado.historico)}).`,
+    reciente.meses.length > 2 && `De los últimos ${reciente.meses.length} meses comparados, ${encima === 0 ? "ninguno superó" : encima === 1 ? "uno superó" : `${encima} superaron`} su promedio histórico.`,
+  ];
+  return [unir(actualidad ?? []), unir([ciclo, estaciones]), unir([extremos])].filter(Boolean);
 }
 
 export function comentarioNiveles({ lista: eps, rango, nombre }: { lista: Episodio[]; rango: Rango; nombre: Nombre }): string[] {

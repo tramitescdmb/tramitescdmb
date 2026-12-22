@@ -39,6 +39,8 @@ export const FICHAS_TABLERO = {
     `Lluvia media por día de cada mes, promediada entre estaciones y multiplicada por los días del mes. Se incluyen las estaciones con ${diasMinimos} días o más de dato en ese mes.`,
   lluviaAnualEstacion: (anios: number) => `Media de los totales anuales de cada estación. Se incluyen las estaciones con ${anios === 1 ? "un año completo" : `${anios} o más años completos`} en el periodo.`,
   lluviaPeriodoEstacion: `Suma de los totales diarios del periodo, que no tiene años completos. Se incluyen las estaciones con dato en el ${COBERTURA} de los días o más.`,
+  lluviaUltimosMeses: `Lluvia media de cada mes frente al promedio del mismo mes en los años anteriores. Se comparan las mismas estaciones, con ${ANIOS_HISTORICO} años anteriores o más y dato en el ${COBERTURA} de los días del mes.`,
+  lluviaUltimoMes: `Lluvia del mes en cada estación y su promedio en los años anteriores. Un mes es válido con dato en el ${COBERTURA} de los días o más. Se listan las estaciones con datos en los últimos 12 meses.`,
   lluviaAnio: "Media de los totales anuales de las estaciones con el año completo. El número de estaciones cambia de un año a otro y se muestra al pasar el cursor.",
 };
 
