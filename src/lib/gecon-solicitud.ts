@@ -235,6 +235,22 @@ export const ETIQUETA_ESTADO_SOLICITUD: Record<EstadoSolicitudContrato, string> 
   ACEPTADA: "Aceptada",
 };
 
+/**
+ * Requisitos del catálogo que reciben documentos del oferente sin firma en GECON (hoja de vida, diplomas, cursos,
+ * certificaciones…): la Unidad Gestora puede cargar varios archivos y todos cuentan, no solo el último. Los que llevan
+ * firma (RT, A-BS-FO86, certificación de Talento Humano) sí son versiones: cuenta la última (22-dic-2026).
+ */
+export function requisitoAdmiteVariosArchivos(requisito: { nombre: string; codigoFormato?: string | null }): boolean {
+  return RANURAS_SOLICITUD.some(
+    (r) =>
+      r.delOferente &&
+      !r.firma &&
+      (r.requisitoCatalogo?.codigoFormato
+        ? r.requisitoCatalogo.codigoFormato === requisito.codigoFormato
+        : (r.requisitoCatalogo?.nombre ?? r.nombre) === requisito.nombre)
+  );
+}
+
 export function ranuraPorClave(clave: string): Ranura | undefined {
   return RANURAS_SOLICITUD.find((r) => r.clave === clave);
 }
