@@ -1200,7 +1200,7 @@ export async function retrocederEtapaContratacion(expedienteId: string, usuarioI
 }
 
 export async function eliminarExpedienteContractualCompleto(expedienteId: string, usuarioId: string, motivo: string): Promise<void> {
-  const expediente = await db.expedienteContractual.findUnique({ where: { id: expedienteId }, select: { eliminado: true, cerrado: true, numero: true } });
+  const expediente = await db.expedienteContractual.findUnique({ where: { id: expedienteId }, select: { eliminado: true, cerrado: true, numero: true, esSolicitud: true } });
   if (!expediente) throw new Error("El expediente no existe.");
   if (expediente.eliminado) throw new Error("Este expediente ya fue eliminado.");
   if (expediente.cerrado) throw new Error(MENSAJE_EXPEDIENTE_CERRADO);
@@ -1213,8 +1213,9 @@ export async function eliminarExpedienteContractualCompleto(expedienteId: string
     where: { estado: "PENDIENTE", rol: { not: "LECTURA" }, documentoContrato: { expedienteId } },
     data: { estado: "RECHAZADA", completadoEn: new Date(), comentario: `Expediente eliminado: ${motivo}` },
   });
-  await registrarEventoContratacion(expedienteId, "EXPEDIENTE_ELIMINADO", `Se eliminó el expediente ${expediente.numero}. Motivo: ${motivo}`, usuarioId);
-  await cancelarFlujosDeObjeto("CONTRATO", expedienteId, usuarioId, `se eliminó el expediente (${motivo}).`).catch((e) => console.error("cancelarFlujosDeObjeto falló:", e));
+  const que = expediente.esSolicitud ? "la solicitud" : "el expediente";
+  await registrarEventoContratacion(expedienteId, "EXPEDIENTE_ELIMINADO", `Se eliminó ${que} ${expediente.numero}. Motivo: ${motivo}`, usuarioId);
+  await cancelarFlujosDeObjeto("CONTRATO", expedienteId, usuarioId, `se eliminó ${que} (${motivo}).`).catch((e) => console.error("cancelarFlujosDeObjeto falló:", e));
 }
 
 export const SELECT_USUARIO_CONTRATISTA = {
