@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agrupaPorMes, calcularIca, categoriaIca, fechaValida, leerPeriodo, restarAnios, leerExtraccion, normalizarSigla, ubicacion } from "@/lib/red-monitoreo";
+import { agrupaPorMes, calcularIca, categoriaIca, fechaValida, leerPeriodo, restarAnios, leerExtraccion, normalizarSigla, parametroDe, ubicacion } from "@/lib/red-monitoreo";
 
 describe("ICA de PM2.5", () => {
   it("reproduce los 28 valores del reporte semanal R239", () => {
@@ -122,5 +122,13 @@ describe("extracción", () => {
     expect(motivo("D|MDC|7|pH|2024-05-01|||0")).toBe("Valor vacío o no numérico");
     expect(motivo("D|MDC|7|Cloro|2024-05-01|1.0||0")).toBe("Parámetro no reconocido");
     expect(motivo("D|MDC|7|pH|2024-05-01|7.0000||0")).toBeUndefined();
+  });
+
+  it("los gases tienen unidad y solo llevan límite donde el promedio diario permite evaluarlo", () => {
+    const gas = (c: string) => parametroDe("AIRE", c)!;
+    expect(["O3", "NO2", "SO2", "CO"].map((c) => gas(c).unidad)).toEqual(Array(4).fill("µg/m³"));
+    expect(gas("SO2").limite?.valor).toBe(50);
+    expect(gas("NO2").limiteAnual).toBe(60);
+    expect(["O3", "NO2", "CO"].map((c) => [gas(c).limite, Boolean(gas(c).nota)])).toEqual(Array(3).fill([undefined, true]));
   });
 });

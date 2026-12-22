@@ -163,6 +163,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? "días" : "muestras"} · ${intervalo(m.desde, m.hasta)}` : " · Sin datos en el periodo"}
         </p>
         {nota && <p className="text-xs text-stone-500">{nota}</p>}
+        {p.nota && <p className="text-xs text-stone-500">{p.nota}</p>}
         {datos.length > 0 && (
           <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
             {datos.map((d) => (

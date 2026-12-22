@@ -39,8 +39,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
     c,
   );
   filas.sort((a, b) => a.total - b.total || nombres.get(a.estacionId)!.localeCompare(nombres.get(b.estacionId)!, "es"));
-  const visibles = series.filter((s) => esAdmin || parametroDe("AIRE", s.parametro)?.unidad != null);
-  const { ultimo, activas, detenidas } = seriesDetenidas(visibles);
+  const { ultimo, activas, detenidas } = seriesDetenidas(series);
   const suficientes = filas.filter((f) => f.total >= FRACCION_MES).length;
 
   return (
