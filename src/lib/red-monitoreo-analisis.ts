@@ -134,15 +134,16 @@ export async function tableroAire(parametro: string, ids: string[], rango: Rango
     ORDER BY "fecha"`;
   const limite = parametroDe("AIRE", parametro)!.limite!.valor;
   const contar = (clave: (d: DiaEstacion) => string) => {
-    const grupos = new Map<string, { cuentas: number[]; valores: number[]; ultimo: DiaEstacion }>();
+    const grupos = new Map<string, { cuentas: number[]; valores: number[]; ultimo: DiaEstacion; maximo: DiaEstacion }>();
     for (const d of dias) {
-      const g = grupos.get(clave(d)) ?? { cuentas: CATEGORIAS_ICA.map(() => 0), valores: [], ultimo: d };
+      const g = grupos.get(clave(d)) ?? { cuentas: CATEGORIAS_ICA.map(() => 0), valores: [], ultimo: d, maximo: d };
       g.cuentas[CATEGORIAS_ICA.indexOf(categoriaIca(calcularIca(parametro, d.valor)!))]++;
       g.valores.push(d.valor);
       g.ultimo = d;
+      if (d.valor > g.maximo.valor) g.maximo = d;
       grupos.set(clave(d), g);
     }
-    return [...grupos].map(([k, g]) => ({ clave: k, cuentas: g.cuentas, n: g.valores.length, promedio: media(g.valores), completa: g.valores.length >= diasMinimos(rango), ultimo: g.ultimo }));
+    return [...grupos].map(([k, g]) => ({ clave: k, cuentas: g.cuentas, n: g.valores.length, promedio: media(g.valores), sobre: g.valores.filter((v) => v > limite).length, maximo: g.maximo, completa: g.valores.length >= diasMinimos(rango), ultimo: g.ultimo }));
   };
   return {
     dias: dias.length,

@@ -8,9 +8,11 @@ import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta,
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, esRed, NOTAS_SERIE, parametroDe, sumarDias, type ClavePeriodo, type Red } from "@/lib/red-monitoreo";
 import { GASES, resumenGases, tableroAgua, tableroAire, tableroLluvia, type PuntoAgua, type ResumenGas } from "@/lib/red-monitoreo-analisis";
 import { categoriaAgua, CATEGORIAS_AGUA, MESES, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
+import { comentarioTableroAgua, comentarioTableroAire, comentarioTableroLluvia, nombreCorto } from "@/lib/red-monitoreo-comentarios";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { BarrasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
+import { Comentario } from "@/components/red-monitoreo/Comentario";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { LimitesAnuales } from "@/components/red-monitoreo/LimitesAnuales";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
@@ -31,6 +33,8 @@ const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-
 /** Cada tablero gira en torno a un solo parámetro; el del aire permite elegir entre los que tienen ICA. */
 const PARAMETROS_TABLERO: Record<Red, [string, ...string[]]> = { AIRE: ["PM25", "PM10", "O38H", "CO8H", "SO21H", "NO21H"], MDC: ["ICA7"], RHC: ["PRECIPITACION"] };
 const PERIODO_INICIAL: Record<Red, ClavePeriodo> = { AIRE: "1", MDC: "2", RHC: "todo" };
+
+const corto = (estaciones: Map<string, EstacionRed>) => (id: string) => (estaciones.has(id) ? nombreCorto(estaciones.get(id)!) : id);
 
 type Datos = { c: Consulta; estaciones: Map<string, EstacionRed> };
 
@@ -175,6 +179,7 @@ async function Aire({ c, estaciones }: Datos) {
         <Indicador icon={Gauge} valor={filas.length} etiqueta="Estaciones con datos" tono="cielo" />
         <Indicador icon={CalendarDays} valor={fecha(ultimo)} etiqueta="Último dato del periodo" tono="neutro" />
       </div>
+      <Comentario parrafos={comentarioTableroAire({ p, rango: c, dias: t.dias, sobre: t.sobre, estaciones: filas, nombre: corto(estaciones) })} />
 
       <section>
         <h2 className="text-lg font-semibold text-stone-900">ICA del aire, último dato del periodo por estación</h2>
@@ -289,6 +294,7 @@ async function Agua({ c, estaciones }: Datos) {
         <Indicador icon={MapPin} valor={puntos.length} etiqueta={`Puntos con muestreo (${muestras.toLocaleString("es-CO")} muestras)`} tono="cielo" />
         <Indicador icon={CalendarDays} valor={fecha(ultima)} etiqueta="Último muestreo del periodo" tono="neutro" />
       </div>
+      <Comentario parrafos={comentarioTableroAgua({ puntos, anios, nombre: corto(estaciones) })} />
       <div className={TARJETAS}>
         <TarjetaTablero icon={Droplets} titulo="Escala del ICA7" descripcion="Índice de calidad del agua del IDEAM con siete variables" detalle={FICHAS_TABLERO.escalaIca7} className="lg:col-span-2 print:col-span-2">
           <EscalaIca7 />
@@ -349,6 +355,7 @@ async function Lluvia({ c, estaciones }: Datos) {
         <Indicador icon={MapPin} valor={t.estaciones} etiqueta="Estaciones con datos" tono="verde" />
         <Indicador icon={CalendarDays} valor={t.anios.length} etiqueta="Años con al menos una estación completa" tono="neutro" />
       </div>
+      <Comentario parrafos={comentarioTableroLluvia({ ...t, nombre: corto(estaciones) })} />
       <div className={TARJETAS}>
         <TarjetaTablero icon={CloudRain} titulo="Precipitación media mensual" descripcion={`mm por mes, ${lapso}`} detalle={FICHAS_TABLERO.lluviaMensual(t.diasMinimosMes)}>
           <Columnas datos={(t.meses ?? []).map((v, i) => ({ etiqueta: MESES[i].slice(0, 3), titulo: MESES[i], valor: v }))} unidad="mm" destacar alto={260} />

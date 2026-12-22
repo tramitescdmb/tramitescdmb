@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, serieConsulta, seriesDeEstacion } from "@/lib/red-monitoreo-datos";
 import { FICHA_CONSULTA, FICHAS_CONSULTA } from "@/lib/red-monitoreo-fichas";
+import { comentarioConsulta, nombreCorto } from "@/lib/red-monitoreo-comentarios";
+import { cambioAnual, resumirPeriodo } from "@/lib/red-monitoreo-resumen";
 import { diaRepresentativo, diasEntre, nombreConUnidad, NOTAS_SERIE, REDES, tieneIca } from "@/lib/red-monitoreo";
+import { Comentario } from "@/components/red-monitoreo/Comentario";
 import { GraficaSerie } from "@/components/red-monitoreo/GraficaSerie";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { TablaIca } from "@/components/red-monitoreo/TablaIca";
@@ -29,7 +32,8 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
   if (!puede) return null;
 
   const c = await leerConsulta(await searchParams, esAdmin);
-  const [{ series: disponibles, actualizado }, series] = await Promise.all([catalogoRed(), serieConsulta(c)]);
+  const [{ series: disponibles, actualizado }, series, resumen] = await Promise.all([catalogoRed(), serieConsulta(c), resumirPeriodo(c)]);
+  const cambios = await cambioAnual(c, resumen);
   const unidad = c.parametro.unidad ?? "unidad por confirmar";
   const consultadas = c.elegidas;
   const conDatos = consultadas.filter((e) => series.has(e.id));
@@ -37,6 +41,15 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
   const limite = c.porMes ? undefined : c.parametro.limite;
   const muestreo = c.red === "MDC" || c.parametro.codigo === "CAUDAL";
   const filtros = filtrosDe(c);
+  const nombres = new Map(c.estaciones.map((e) => [e.id, nombreCorto(e)]));
+  const comentario = comentarioConsulta({
+    p: c.parametro,
+    rango: c,
+    muestreo,
+    resumen,
+    cambios,
+    nombre: (id) => nombres.get(id) ?? id,
+  });
   const acumulado = c.parametro.acumulado === true;
   const medida = muestreo ? "resultado por muestreo" : c.porMes ? (acumulado ? "total mensual" : c.parametro.exposicion ? `promedio mensual de los máximos diarios de ${c.parametro.exposicion}` : "promedio mensual") : acumulado ? "total diario" : c.parametro.exposicion ? `máximo diario de ${c.parametro.exposicion}` : "promedio diario";
   const puntosMapa = consultadas
@@ -93,6 +106,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         </p>
       ) : (
         <>
+        <Comentario parrafos={comentario} />
         <p className="text-xs text-stone-600">{FICHAS_CONSULTA.serie(c.parametro, { porMes: c.porMes, muestreo })}</p>
         <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
           {graficas.map((e) => {
