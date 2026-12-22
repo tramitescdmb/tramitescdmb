@@ -137,7 +137,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   return (
     <MarcoRed {...marco}>
       {/* En el PDF las tarjetas son más largas que una página: se parten entre un apartado y otro, sin separar la gráfica de su título. */}
-      <div className="space-y-5 print:[&_section]:!block print:[&_section]:!break-inside-auto print:[&_section>:not(:last-child)]:break-after-avoid print:[&_section>:last-child>:first-child]:break-inside-avoid">
+      <div className="space-y-5 print:[&_section]:!block print:[&_section]:!break-inside-auto print:[&_section>:not(:last-child)]:break-after-avoid print:[&_section>:last-child>:first-child:not(:only-child)]:break-inside-avoid">
       <form key={enlace(estacion?.id ?? TODAS)} action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <input type="hidden" name="red" value={red} />
         <label className="text-xs font-medium text-stone-600">
@@ -189,32 +189,35 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         )}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2 print:block print:space-y-5">
-        <TarjetaTablero
-          icon={TrendingUp}
-          titulo="Evolución anual"
-          descripcion={`${anual} (${unidad})${m.anios.length ? `, ${m.anios[0].anio} a ${m.anios[m.anios.length - 1].anio}` : ""}`} detalle={fichas.anual(p, continua)}
-          accion={<Chip tono={lectura.tono}>{lectura.texto}</Chip>}
-        >
+      <TarjetaTablero
+        icon={TrendingUp}
+        titulo="Evolución anual"
+        descripcion={`${anual} (${unidad})${m.anios.length ? `, ${m.anios[0].anio} a ${m.anios[m.anios.length - 1].anio}` : ""}`} detalle={fichas.anual(p, continua)}
+        accion={<Chip tono={lectura.tono}>{lectura.texto}</Chip>}
+      >
+        <Analisis lectura={lecturaAnual(m, contexto)}>
           <Columnas datos={m.anios.map((a) => ({ etiqueta: String(a.anio), titulo: m.conjunto ? `${a.anio} (${a.n} ${a.n === 1 ? "estación" : "estaciones"})` : undefined, valor: a.valor }))} unidad={unidad} limite={p.limiteAnual} limite2030={p.limiteAnual2030} />
           {m.anios.length > 0 && <LimitesAnuales parametro={p} />}
-          <Analisis lectura={lecturaAnual(m, contexto)} />
-        </TarjetaTablero>
+        </Analisis>
+      </TarjetaTablero>
 
-        {m.mes && (
-          <TarjetaTablero icon={CalendarDays} titulo="Comportamiento mensual" descripcion={`${p.acumulado ? "Total" : "Promedio"} por mes (${unidad}), ${m.meses[0].anio} a ${m.meses[m.meses.length - 1].anio}`} detalle={fichas.mensual(p)}>
+      {m.mes && (
+        <TarjetaTablero icon={CalendarDays} titulo="Comportamiento mensual" descripcion={`${p.acumulado ? "Total" : "Promedio"} por mes (${unidad}), ${m.meses[0].anio} a ${m.meses[m.meses.length - 1].anio}`} detalle={fichas.mensual(p)}>
+          <Analisis lectura={lecturaMensual(m, contexto)}>
             <Columnas datos={m.mes.map((v, i) => ({ etiqueta: MESES[i].slice(0, 3), titulo: MESES[i], valor: v }))} unidad={unidad} destacar />
-            <Analisis lectura={lecturaMensual(m, contexto)} />
-          </TarjetaTablero>
-        )}
-        {m.semana && (
-          <TarjetaTablero icon={CalendarDays} titulo="Comportamiento semanal" descripcion={`Promedio por día (${unidad}), ${m.desde!.slice(0, 4)} a ${m.hasta!.slice(0, 4)}`} detalle={fichas.semanal(p)}>
+          </Analisis>
+        </TarjetaTablero>
+      )}
+      {m.semana && (
+        <TarjetaTablero icon={CalendarDays} titulo="Comportamiento semanal" descripcion={`Promedio por día (${unidad}), ${m.desde!.slice(0, 4)} a ${m.hasta!.slice(0, 4)}`} detalle={fichas.semanal(p)}>
+          <Analisis lectura={lecturaSemanal(m, contexto)}>
             <Columnas datos={m.semana.map((v, i) => ({ etiqueta: DIAS_SEMANA[i].slice(0, 3), titulo: DIAS_SEMANA[i], valor: v }))} unidad={unidad} destacar />
-            <Analisis lectura={lecturaSemanal(m, contexto)} />
-          </TarjetaTablero>
-        )}
-        {m.lluvia && (
-          <TarjetaTablero icon={CloudRain} titulo="Días con lluvia y sin lluvia" descripcion={`Promedio (${unidad}), ${intervalo(m.lluvia.desde, m.lluvia.hasta)}`} detalle={fichas.lluvia}>
+          </Analisis>
+        </TarjetaTablero>
+      )}
+      {m.lluvia && (
+        <TarjetaTablero icon={CloudRain} titulo="Días con lluvia y sin lluvia" descripcion={`Promedio (${unidad}), ${intervalo(m.lluvia.desde, m.lluvia.hasta)}`} detalle={fichas.lluvia}>
+          <Analisis lectura={lecturaLluvia(m, contexto)}>
             <Columnas
               datos={[
                 { etiqueta: `Con lluvia (${m.lluvia.diasCon.toLocaleString("es-CO")} días)`, valor: m.lluvia.conLluvia, color: "#2a78d6" },
@@ -222,28 +225,30 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
               ]}
               unidad={unidad}
             />
-            <Analisis lectura={lecturaLluvia(m, contexto)} />
-          </TarjetaTablero>
-        )}
-        {m.excedencias && m.excedencias.anios.length > 0 && (
-          <TarjetaTablero icon={Gauge} titulo="Días sobre el límite diario" descripcion={`${todas ? "Días por año con al menos una estación sobre el límite" : "Días por año"}, ${m.excedencias.anios[0].anio} a ${m.excedencias.anios[m.excedencias.anios.length - 1].anio}`} detalle={fichas.excedencias(p)}>
+          </Analisis>
+        </TarjetaTablero>
+      )}
+      {m.excedencias && m.excedencias.anios.length > 0 && (
+        <TarjetaTablero icon={Gauge} titulo="Días sobre el límite diario" descripcion={`${todas ? "Días por año con al menos una estación sobre el límite" : "Días por año"}, ${m.excedencias.anios[0].anio} a ${m.excedencias.anios[m.excedencias.anios.length - 1].anio}`} detalle={fichas.excedencias(p)}>
+          <Analisis lectura={lecturaExcedencias(m, contexto)}>
             <Columnas datos={m.excedencias.anios.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio} (${a.validos} días medidos)`, valor: a.dias }))} unidad="días" />
-            <Analisis lectura={lecturaExcedencias(m, contexto)} />
-          </TarjetaTablero>
-        )}
-        {m.proporcion.length > 0 && (
-          <TarjetaTablero icon={Wind} titulo="Proporción de PM2.5 en el PM10" descripcion={`Porcentaje por año, ${m.proporcion[0].anio} a ${m.proporcion[m.proporcion.length - 1].anio}`} detalle={fichas.proporcion}>
+          </Analisis>
+        </TarjetaTablero>
+      )}
+      {m.proporcion.length > 0 && (
+        <TarjetaTablero icon={Wind} titulo="Proporción de PM2.5 en el PM10" descripcion={`Porcentaje por año, ${m.proporcion[0].anio} a ${m.proporcion[m.proporcion.length - 1].anio}`} detalle={fichas.proporcion}>
+          <Analisis lectura={lecturaProporcion(m)}>
             <Columnas datos={m.proporcion.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio} (${a.n} días)`, valor: a.valor }))} unidad="%" />
-            <Analisis lectura={lecturaProporcion(m)} />
-          </TarjetaTablero>
-        )}
-        {m.desviaciones.length > 0 && (
-          <TarjetaTablero icon={CalendarDays} titulo="Últimos meses del periodo frente al promedio histórico" descripcion={unidad} detalle={fichas.desviaciones}>
+          </Analisis>
+        </TarjetaTablero>
+      )}
+      {m.desviaciones.length > 0 && (
+        <TarjetaTablero icon={CalendarDays} titulo="Últimos meses del periodo frente al promedio histórico" descripcion={unidad} detalle={fichas.desviaciones}>
+          <Analisis lectura={lecturaDesviaciones(m, contexto)}>
             <Desviaciones datos={m.desviaciones} unidad={unidad} />
-            <Analisis lectura={lecturaDesviaciones(m, contexto)} />
-          </TarjetaTablero>
-        )}
-      </div>
+          </Analisis>
+        </TarjetaTablero>
+      )}
 
       {m.categorias.length > 0 && (
         <TarjetaTablero icon={Droplets} titulo="Muestras por categoría del ICA7" descripcion={`Muestras por año según el índice de calidad del agua ICA7 del IDEAM, ${m.categorias[0].anio} a ${m.categorias[m.categorias.length - 1].anio}`} detalle={fichas.categorias}>
