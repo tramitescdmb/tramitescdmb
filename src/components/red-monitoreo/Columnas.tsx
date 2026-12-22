@@ -13,7 +13,7 @@ export function Columnas({ datos, unidad, limite, destacar, alto = 150 }: { dato
   const salto = Math.ceil(datos.length / 14);
   return (
     <div className="relative">
-      {limite !== undefined && <span className="absolute inset-x-0 z-10 border-t-2 border-[#d03b3b]" style={{ top: 18 + alto - (limite / tope) * alto }} aria-hidden />}
+      {limite !== undefined && <span className="absolute inset-x-0 z-10 border-t-2 border-[#d03b3b] [print-color-adjust:exact]" style={{ top: 18 + alto - (limite / tope) * alto }} aria-hidden />}
       <ul className="flex gap-1 sm:gap-2">
         {datos.map((d, i) => (
           <li key={d.etiqueta} className="flex min-w-0 flex-1 flex-col items-center" title={`${d.titulo ?? d.etiqueta}: ${d.valor === null ? "sin datos" : `${numero(d.valor)} ${unidad}`}`}>

@@ -199,11 +199,50 @@ export const sumarDias = (fecha: string, dias: number) => new Date(Date.parse(fe
 export const diasEntre = (desde: string, hasta: string) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA) + 1;
 
 export function fechaValida(v: string | null | undefined): string | null {
-  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v ? v : null;
+  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= "1900-01-01" && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v ? v : null;
 }
 
 export function diasPorDefecto(red: Red): number {
   return red === "AIRE" ? 7 : red === "MDC" ? 730 : 365;
+}
+
+export type Rango = { desde: string; hasta: string };
+
+export const PERIODOS = [
+  { clave: "1", nombre: "Último año", anios: 1 },
+  { clave: "2", nombre: "Últimos 2 años", anios: 2 },
+  { clave: "5", nombre: "Últimos 5 años", anios: 5 },
+  { clave: "10", nombre: "Últimos 10 años", anios: 10 },
+  { clave: "todo", nombre: "Toda la serie", anios: 0 },
+] as const;
+export type ClavePeriodo = (typeof PERIODOS)[number]["clave"];
+
+export function restarAnios(fecha: string, anios: number): string {
+  const f = new Date(fecha);
+  const mes = f.getUTCMonth();
+  f.setUTCFullYear(f.getUTCFullYear() - anios);
+  if (f.getUTCMonth() !== mes) f.setUTCDate(0);
+  return f.toISOString().slice(0, 10);
+}
+
+/** Los periodos se cuentan hacia atrás desde el último dato, no desde hoy: hay series que terminaron hace años. */
+export function rangoDe(clave: ClavePeriodo, disponible: Rango): Rango {
+  const { anios } = PERIODOS.find((p) => p.clave === clave)!;
+  const desde = anios ? sumarDias(restarAnios(disponible.hasta, anios), 1) : disponible.desde;
+  return { desde: desde > disponible.desde ? desde : disponible.desde, hasta: disponible.hasta };
+}
+
+export type Periodo = Rango & { clave: ClavePeriodo | null };
+
+export function leerPeriodo(sp: { periodo?: string; desde?: string; hasta?: string }, disponible: Rango, defecto: ClavePeriodo): Periodo {
+  const pedida = PERIODOS.find((p) => p.clave === sp.periodo)?.clave;
+  if (pedida) return { clave: pedida, ...rangoDe(pedida, disponible) };
+  const desde = fechaValida(sp.desde);
+  const hasta = fechaValida(sp.hasta);
+  if (!desde && !hasta) return { clave: defecto, ...rangoDe(defecto, disponible) };
+  const a = desde ?? disponible.desde;
+  const b = hasta ?? disponible.hasta;
+  return a <= b ? { clave: null, desde: a, hasta: b } : { clave: null, desde: b, hasta: a };
 }
 
 export const MAX_DIAS_DIARIO = 92;

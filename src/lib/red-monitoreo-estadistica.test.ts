@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { parametroDe, sumarDias } from "@/lib/red-monitoreo";
 import {
+  agruparNiveles,
   atipicos,
   CATEGORIAS_AGUA,
   categoriaAgua,
+  colaChi2,
   desviaciones,
   efectoLluvia,
   excedencias,
+  friedman,
+  kruskalWallis,
   leerTendencia,
+  mannWhitney,
   masAltos,
   mesTipico,
   porDiaSemana,
@@ -15,6 +20,7 @@ import {
   proporcionFina,
   resumen,
   resumirAnio,
+  semanasCompletas,
   tendencia,
   type Dia,
 } from "@/lib/red-monitoreo-estadistica";
@@ -82,7 +88,7 @@ describe("días fuera de lo común y lluvia", () => {
   it("compara días con lluvia y sin ella", () => {
     const pm = serie("2026-01-01", 80, (_, i) => (i % 2 ? 10 : 20));
     const lluvia = serie("2026-01-01", 80, (_, i) => (i % 2 ? 5 : 0));
-    expect(efectoLluvia(pm, lluvia)).toEqual({ conLluvia: 10, sinLluvia: 20, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21" });
+    expect(efectoLluvia(pm, lluvia)).toEqual({ conLluvia: 10, sinLluvia: 20, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: expect.closeTo(0, 6) });
     expect(efectoLluvia(pm, lluvia.slice(0, 20))).toBeNull();
   });
 });
@@ -93,7 +99,7 @@ describe("resumen", () => {
       tendencia: tendencia(anios([20, 18, 16, 14, 12, 10])),
       mes: [10, 12, 20, 12, 11, 11, 11, 11, 11, 11, 11, 11],
       semana: [10, 10, 10, 10, 10, 10, 9.8],
-      lluvia: { conLluvia: 9, sinLluvia: 12, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21" },
+      lluvia: { conLluvia: 9, sinLluvia: 12, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: 0 },
     });
     expect(datos).toEqual([
       { etiqueta: "Tendencia 2018-2023", valor: "Mejora (−2 µg/m³ por año)" },
@@ -147,5 +153,50 @@ describe("empates", () => {
 describe("categorías del agua", () => {
   it("ubica los cortes de la escala de Oracle", () => {
     expect([0, 19.9, 20, 37, 52, 79, 100].map((v) => CATEGORIAS_AGUA[categoriaAgua(v)].nombre)).toEqual(["Pésima", "Pésima", "Inadecuada", "Dudosa", "Buena", "Óptima", "Óptima"]);
+  });
+});
+
+describe("pruebas de comparación", () => {
+  // Valores de referencia de tablas de chi cuadrado y de scipy.stats.
+  it("calcula la cola de la chi cuadrado", () => {
+    expect(colaChi2(19.675, 11)).toBeCloseTo(0.05, 4);
+    expect(colaChi2(12.592, 6)).toBeCloseTo(0.05, 4);
+    expect(colaChi2(3.841, 1)).toBeCloseTo(0.05, 4);
+    expect(colaChi2(5000, 6)).toBe(0);
+    expect(colaChi2(0, 6)).toBe(1);
+  });
+
+  it("Kruskal-Wallis distingue grupos separados y exige tres datos de cada uno", () => {
+    expect(kruskalWallis([[1, 2, 3], [4, 5, 6], [7, 8, 9]])).toBeCloseTo(0.02732, 4);
+    expect(kruskalWallis([[1, 1, 1], [1, 1, 1]])).toBe(1);
+    expect(kruskalWallis([[1, 2, 3], [4, 5]])).toBeNull();
+  });
+
+  it("Friedman compara dentro de cada semana", () => {
+    const semanas = Array.from({ length: 12 }, (_, i) => [5, 5, 5, 5, 5, 4, 3].map((x) => x + i));
+    expect(friedman(semanas)!).toBeLessThan(0.001);
+    expect(friedman(semanas.slice(0, 9))).toBeNull();
+    expect(friedman(semanas.map(() => [1, 1, 1]))).toBe(1);
+  });
+
+  it("Mann-Whitney no ve diferencia entre grupos iguales", () => {
+    expect(mannWhitney([1, 2, 3, 4, 5], [1, 2, 3, 4, 5])).toBeCloseTo(1, 1);
+    expect(mannWhitney([1, 2, 3, 4, 5], [6, 7, 8, 9, 10])).toBeCloseTo(0.01219, 3);
+  });
+
+  it("toma solo semanas completas de lunes a domingo", () => {
+    expect(semanasCompletas(serie("2026-01-07", 14, (_, i) => i))).toEqual([[5, 6, 7, 8, 9, 10, 11]]);
+  });
+});
+
+describe("agrupamiento de estaciones", () => {
+  it("separa tres niveles y no agrupa pocas estaciones", () => {
+    expect(agruparNiveles([30, 31, 10, 11, 20, 21])).toEqual([2, 2, 0, 0, 1, 1]);
+    expect(agruparNiveles([1, 2, 3, 4, 5])).toBeNull();
+    expect(agruparNiveles([5, 5, 5, 5, 5, 5])).toBeNull();
+  });
+
+  it("usa el logaritmo cuando los valores difieren en órdenes de magnitud", () => {
+    expect(agruparNiveles([1, 2, 100, 200, 10000, 20000])).toEqual([0, 0, 1, 1, 2, 2]);
   });
 });

@@ -112,7 +112,7 @@ export function GraficaSerie({
             </text>
           )}
           {rotulosFecha.has(i) && (
-            <text x={x(p.fecha)} y={ALTO - 8} textAnchor="middle" fontSize="12" className="fill-stone-500">
+            <text x={x(p.fecha)} y={ALTO - 8} textAnchor={x(p.fecha) > ANCHO - 60 ? "end" : "middle"} fontSize="12" className="fill-stone-500">
               {fechaCorta(p.fecha, porMes, conAnio)}
             </text>
           )}

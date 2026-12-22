@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agrupaPorMes, calcularIca, categoriaIca, fechaValida, leerExtraccion, normalizarSigla, ubicacion } from "@/lib/red-monitoreo";
+import { agrupaPorMes, calcularIca, categoriaIca, fechaValida, leerPeriodo, restarAnios, leerExtraccion, normalizarSigla, ubicacion } from "@/lib/red-monitoreo";
 
 describe("ICA de PM2.5", () => {
   it("reproduce los 28 valores del reporte semanal R239", () => {
@@ -77,5 +77,20 @@ describe("periodo", () => {
     expect(agrupaPorMes("AIRE", "PM25", "2026-09-07", "2026-09-13")).toBe(false);
     expect(agrupaPorMes("AIRE", "PM25", "2025-01-01", "2026-10-31")).toBe(true);
     expect(agrupaPorMes("MDC", "ICA", "2020-01-01", "2026-10-31")).toBe(false);
+  });
+
+  const serie = { desde: "2022-01-04", hasta: "2026-12-21" };
+
+  it("cuenta los periodos hacia atrás desde el último dato, sin pasar del primero", () => {
+    expect(leerPeriodo({}, serie, "1")).toEqual({ clave: "1", desde: "2025-12-22", hasta: "2026-12-21" });
+    expect(leerPeriodo({ periodo: "10" }, serie, "1")).toEqual({ clave: "10", ...serie });
+    expect(leerPeriodo({ periodo: "todo" }, serie, "1")).toEqual({ clave: "todo", ...serie });
+    expect(restarAnios("2024-02-29", 1)).toBe("2023-02-28");
+  });
+
+  it("acepta fechas libres, las ordena y completa la que falte", () => {
+    expect(leerPeriodo({ desde: "2024-06-30", hasta: "2024-01-01" }, serie, "1")).toEqual({ clave: null, desde: "2024-01-01", hasta: "2024-06-30" });
+    expect(leerPeriodo({ desde: "2025-03-01" }, serie, "1")).toEqual({ clave: null, desde: "2025-03-01", hasta: "2026-12-21" });
+    expect(leerPeriodo({ desde: "0000-01-01", hasta: "x" }, serie, "1").clave).toBe("1");
   });
 });

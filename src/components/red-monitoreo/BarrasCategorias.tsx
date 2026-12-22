@@ -1,22 +1,22 @@
 type Categoria = { nombre: string; rango: string; fondo: string; texto: string };
 type Fila = { etiqueta: string; href?: string; cuentas: number[] };
 
-export function BarrasCategorias({ filas, categorias, unidad }: { filas: Fila[]; categorias: readonly Categoria[]; unidad: string }) {
+export function BarrasCategorias({ filas, categorias, unidad, compacta }: { filas: Fila[]; categorias: readonly Categoria[]; unidad: string; compacta?: boolean }) {
   const usadas = categorias.map((_, i) => filas.some((f) => f.cuentas[i] > 0));
   return (
     <div>
-      <ul className="space-y-2.5">
+      <ul className={compacta ? "space-y-1" : "space-y-2.5"}>
         {filas.map((f) => {
           const total = f.cuentas.reduce((s, n) => s + n, 0);
           return (
-            <li key={f.etiqueta}>
-              <p className="mb-1 flex justify-between gap-3 text-sm">
+            <li key={f.etiqueta} className={compacta ? "grid grid-cols-[2.5rem_1fr_5.5rem] items-center gap-2" : undefined}>
+              <p className={compacta ? "contents text-sm" : "mb-1 flex justify-between gap-3 text-sm"}>
                 <span className="text-stone-800">{f.etiqueta}</span>
-                <span className="flex-none text-xs text-stone-500">
+                <span className={`flex-none text-xs text-stone-500 ${compacta ? "order-last text-right" : ""}`}>
                   {total.toLocaleString("es-CO")} {unidad}
                 </span>
               </p>
-              <div className="flex h-7 gap-0.5 overflow-hidden rounded">
+              <div className={`flex gap-0.5 overflow-hidden rounded ${compacta ? "h-5" : "h-7"}`}>
                 {f.cuentas.map((n, i) =>
                   n > 0 ? (
                     <span

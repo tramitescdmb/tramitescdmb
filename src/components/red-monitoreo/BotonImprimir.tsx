@@ -10,7 +10,7 @@ export function BotonImprimir() {
       className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
     >
       <Printer className="h-4 w-4" aria-hidden />
-      Imprimir o guardar en PDF
+      Informe (PDF)
     </button>
   );
 }

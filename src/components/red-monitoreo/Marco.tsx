@@ -10,7 +10,7 @@ const TITULOS = {
 
 export function MarcoRed({ vista, red, children }: { vista: keyof typeof TITULOS; red: Red; children: ReactNode }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 print:[zoom:0.75] print:[&_section]:break-inside-avoid">
       <h1 className="text-2xl font-semibold text-stone-900">{TITULOS[vista]}</h1>
       <nav className="flex flex-wrap gap-1 border-b border-stone-200 print:hidden" aria-label="Redes">
         {(Object.keys(REDES) as Red[]).map((r) => (

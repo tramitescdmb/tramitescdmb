@@ -8,13 +8,15 @@ import {
   agrupaPorMes,
   diasPorDefecto,
   esRed,
-  fechaValida,
   FRACCION_MES,
   HORAS_MINIMAS,
   PARAMETROS,
   parametroDe,
   sumarDias,
+  leerPeriodo,
+  type ClavePeriodo,
   type Parametro,
+  type Rango,
   type Red,
 } from "@/lib/red-monitoreo";
 
@@ -79,17 +81,45 @@ export type Consulta = {
   red: Red;
   parametro: Parametro;
   parametros: Parametro[];
+  /** La única estación elegida, si solo hay una. */
   estacion: EstacionRed | null;
+  /** Las que entran en la consulta: las elegidas o, si no se eligió ninguna, todas. */
+  elegidas: EstacionRed[];
+  /** Las que tienen datos del parámetro. */
   estaciones: EstacionRed[];
   desde: string;
   hasta: string;
-  ultimoDato: string | null;
+  clave: ClavePeriodo | null;
+  disponible: Rango | null;
   porMes: boolean;
 };
 
-type Busqueda = Record<string, string | string[] | undefined>;
+export type Busqueda = Record<string, string | string[] | undefined>;
 
-export async function leerConsulta(sp: Busqueda, esAdmin: boolean): Promise<Consulta> {
+export function disponibilidad(series: SerieDisponible[]): Rango | null {
+  if (series.length === 0) return null;
+  return {
+    desde: series.reduce((m, s) => (s.desde < m ? s.desde : m), series[0].desde),
+    hasta: series.reduce((m, s) => (s.hasta > m ? s.hasta : m), series[0].hasta),
+  };
+}
+
+/** Dirección de una vista con los mismos filtros. `estacion` puede repetirse. */
+export function direccionRed(q: Record<string, string | string[] | null | undefined>): string {
+  return new URLSearchParams(Object.entries(q).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).flatMap((x) => (x ? [[k, x]] : [])))).toString();
+}
+
+/** Los filtros de una consulta, para pasarlos a otra vista o a la descarga. */
+export function filtrosDe(c: Consulta) {
+  return {
+    red: c.red,
+    parametro: c.parametro.codigo,
+    estacion: c.elegidas.length < c.estaciones.length ? c.elegidas.map((e) => e.id) : [],
+    ...(c.clave ? { periodo: c.clave } : { desde: c.desde, hasta: c.hasta }),
+  };
+}
+
+export async function leerConsulta(sp: Busqueda, esAdmin: boolean, defecto?: ClavePeriodo): Promise<Consulta> {
   const uno = (k: string) => {
     const v = sp[k];
     return (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
@@ -105,15 +135,31 @@ export async function leerConsulta(sp: Busqueda, esAdmin: boolean): Promise<Cons
   const propias = deLaRed.filter((s) => s.parametro === parametro.codigo);
   const ids = new Set(propias.map((s) => s.estacionId));
   const conParametro = estaciones.filter((e) => ids.has(e.id));
-  const estacion = conParametro.find((e) => e.id === uno("estacion")) ?? null;
-  const ultimoDato = propias
-    .filter((s) => !estacion || s.estacionId === estacion.id)
-    .reduce<string | null>((m, s) => (!m || s.hasta > m ? s.hasta : m), null);
-  const pedidaDesde = fechaValida(uno("desde"));
-  let hasta = fechaValida(uno("hasta")) ?? ultimoDato ?? new Date().toISOString().slice(0, 10);
-  let desde = pedidaDesde ?? sumarDias(hasta, 1 - diasPorDefecto(red));
-  if (desde > hasta) [desde, hasta] = [hasta, desde];
-  return { red, parametro, parametros, estacion, estaciones: conParametro, desde, hasta, ultimoDato, porMes: agrupaPorMes(red, parametro.codigo, desde, hasta) };
+  const pedidas = new Set([sp.estacion ?? []].flat());
+  const marcadas = conParametro.filter((e) => pedidas.has(e.id));
+  const elegidas = marcadas.length ? marcadas : conParametro;
+  const enConsulta = new Set(elegidas.map((e) => e.id));
+  const disponible = disponibilidad(propias.filter((s) => enConsulta.has(s.estacionId)));
+  const hoy = new Date().toISOString().slice(0, 10);
+  const pedido = { periodo: uno("periodo"), desde: uno("desde"), hasta: uno("hasta") };
+  const cubre = disponible ?? { desde: hoy, hasta: hoy };
+  const { clave, desde, hasta } =
+    defecto || pedido.periodo || pedido.desde || pedido.hasta
+      ? leerPeriodo(pedido, cubre, defecto ?? "todo")
+      : { clave: null, desde: sumarDias(cubre.hasta, 1 - diasPorDefecto(red)), hasta: cubre.hasta };
+  return {
+    red,
+    parametro,
+    parametros,
+    estacion: marcadas.length === 1 ? marcadas[0] : null,
+    elegidas,
+    estaciones: conParametro,
+    desde,
+    hasta,
+    clave,
+    disponible,
+    porMes: agrupaPorMes(red, parametro.codigo, desde, hasta),
+  };
 }
 
 export type Punto = { fecha: string; valor: number; horas: number | null; menorQue: boolean };
@@ -121,7 +167,7 @@ export type Punto = { fecha: string; valor: number; horas: number | null; menorQ
 const filtroDatos = (c: Consulta) => ({
   parametro: c.parametro.codigo,
   fecha: { gte: new Date(c.desde), lte: new Date(c.hasta) },
-  estacionId: c.estacion ? c.estacion.id : { in: c.estaciones.map((e) => e.id) },
+  estacionId: { in: c.elegidas.map((e) => e.id) },
 });
 
 export async function serieConsulta(c: Consulta): Promise<Map<string, Punto[]>> {
@@ -131,7 +177,7 @@ export async function serieConsulta(c: Consulta): Promise<Map<string, Punto[]>> 
     if (lista) lista.push(p);
     else salida.set(id, [p]);
   };
-  const ids = c.estacion ? [c.estacion.id] : c.estaciones.map((e) => e.id);
+  const ids = c.elegidas.map((e) => e.id);
   if (ids.length === 0) return salida;
 
   if (c.porMes) {
