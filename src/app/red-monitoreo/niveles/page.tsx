@@ -5,7 +5,7 @@ import { CalendarDays, ListChecks, Siren, TriangleAlert } from "lucide-react";
 import { CONTAMINANTES_NIVEL, REDES, sumarDias, umbralesNivel } from "@/lib/red-monitoreo";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { comentarioNiveles } from "@/lib/red-monitoreo-comentarios";
-import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { consultarNiveles } from "@/lib/red-monitoreo-vistas";
 import { diasPorAnio, NIVELES } from "@/lib/red-monitoreo-niveles";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";

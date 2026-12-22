@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, FRACCION_MES, HORAS_MINIMAS, parametroDe, sumarDias, type Parametro, type Rango, type Red } from "@/lib/red-monitoreo";
+import { aportesIca7, asociaciones, efectoEnso, gumbel, type AportesIca7, type Asociacion, type EfectoEnso, type Pareado, type Retorno } from "@/lib/red-monitoreo-asociacion";
 import type { VariablesIca7 } from "@/lib/red-monitoreo-ica7";
+import { oniVigente, type Enso } from "@/lib/red-monitoreo-oni";
 import {
   agruparNiveles,
   categoriaAgua,
@@ -132,6 +134,15 @@ export type Mineria = {
   proporcion: Proporcion[];
   categorias: { anio: number; cuentas: number[] }[];
   ultimaMuestra: MuestraIca7 | null;
+  /** Qué le resta cada variable al ICA7. */
+  aportes: AportesIca7 | null;
+  asociaciones: Asociacion[];
+  enso: Enso;
+  efectoEnso: EfectoEnso | null;
+  /** Periodo de retorno de la lluvia máxima diaria, solo para una estación. */
+  retorno: Retorno | null;
+  /** Días con valores atípicos y, entre ellos, los que tuvieron dos estaciones o más a la vez. */
+  diasAtipicos: { total: number; simultaneos: number };
   conjunto: Conjunto | null;
 };
 
@@ -147,16 +158,49 @@ const VARIABLES_ICA7: Record<string, keyof VariablesIca7> = {
   COLIFORMESFECALES: "coliformes",
 };
 
-/** Las variables de la última muestra con ICA7, para mostrar el cálculo del índice paso a paso. */
-async function ultimaMuestraIca7(ultima: DiaDe | undefined): Promise<MuestraIca7 | null> {
-  if (!ultima) return null;
-  const filas = await db.$queryRaw<{ parametro: string; valor: number }[]>`
-    SELECT "parametro", "valor" FROM "MonitoreoDato"
-    WHERE "estacionId" = ${ultima.estacionId} AND "fecha" = ${ultima.fecha}::date AND "parametro" = ANY(${Object.keys(VARIABLES_ICA7)}::text[])`;
-  if (filas.length < Object.keys(VARIABLES_ICA7).length) return null;
-  const variables = Object.fromEntries(filas.map((f) => [VARIABLES_ICA7[f.parametro], f.valor])) as VariablesIca7;
-  return { fecha: ultima.fecha, estacionId: ultima.estacionId, valor: ultima.valor, variables };
+/** Las variables de cada muestra con ICA7, de la más antigua a la más reciente. */
+async function muestrasIca7(ids: string[], { desde, hasta }: Rango): Promise<MuestraIca7[]> {
+  const filas = await db.$queryRaw<{ estacionId: string; fecha: string; datos: Record<string, number> }[]>`
+    SELECT "estacionId", to_char("fecha", 'YYYY-MM-DD') AS fecha, json_object_agg("parametro", "valor") AS datos FROM "MonitoreoDato"
+    WHERE "estacionId" = ANY(${ids}::text[]) AND "fecha" BETWEEN ${desde}::date AND ${hasta}::date AND "parametro" = ANY(${["ICA7", ...Object.keys(VARIABLES_ICA7)]}::text[])
+    GROUP BY 1, "fecha" ORDER BY "fecha", 1`;
+  return filas
+    .filter((f) => "ICA7" in f.datos && Object.keys(VARIABLES_ICA7).every((k) => k in f.datos))
+    .map((f) => ({ fecha: f.fecha, estacionId: f.estacionId, valor: f.datos.ICA7, variables: Object.fromEntries(Object.entries(VARIABLES_ICA7).map(([k, v]) => [v, f.datos[k]])) as VariablesIca7 }));
 }
+
+const ASOCIABLES: Record<Red, string[]> = {
+  AIRE: ["PM25", "PM10", "O3", "NO2", "SO2", "CO", "TEMP", "HUMR", "PRECIP"],
+  MDC: ["OD", "SATURACION", "DBO5", "DQO", "PH", "CONDUCTIVIDAD", "TEMPERATURAAGUA", "TURBIEDAD", "SOLIDOSSUSPENDIDOS", "COLIFORMESFECALES", "COLIFORMESTOTALES", "DUREZA", "ALCALINIDAD", "NITRATOS", "NITROGENOTOTAL", "FOSFOROTOTAL"],
+  RHC: ["PRECIPITACION", "TEMPERATURA", "HUMEDAD", "CAUDAL", "NIVEL"],
+};
+/** Un parámetro que se calcula con el otro no dice nada nuevo. */
+const DERIVADOS = [["OD", "SATURACION"], ["NITRATOS", "NITROGENOTOTAL"]];
+
+async function asociacionesDe(red: Red, parametro: string, ids: string[], { desde, hasta }: Rango): Promise<Asociacion[]> {
+  const propio = sustancia(parametro);
+  const otros = ASOCIABLES[red].filter((o) => o !== propio && !DERIVADOS.some((d) => d.includes(propio) && d.includes(o)));
+  const pares = await db.$queryRaw<Pareado[]>`
+    SELECT a."estacionId", b."parametro", array_agg(to_char(a."fecha", 'YYYY-MM-DD') ORDER BY a."fecha") AS fechas,
+      array_agg(a."valor"::float8 ORDER BY a."fecha") AS x, array_agg(b."valor"::float8 ORDER BY a."fecha") AS y
+    FROM "MonitoreoDato" a JOIN "MonitoreoDato" b ON b."estacionId" = a."estacionId" AND b."fecha" = a."fecha" AND b."parametro" = ANY(${otros}::text[])
+    WHERE a."parametro" = ${parametro} AND a."estacionId" = ANY(${ids}::text[]) AND a."fecha" BETWEEN ${desde}::date AND ${hasta}::date
+      AND (a."horas" IS NULL OR a."horas" >= ${HORAS_MINIMAS}) AND (b."horas" IS NULL OR b."horas" >= ${HORAS_MINIMAS})
+    GROUP BY 1, 2`;
+  return asociaciones(pares, esContinua(red, parametro));
+}
+
+function simultaneos(raros: DiaDe[]) {
+  const cuentas = new Map<string, number>();
+  for (const d of raros) cuentas.set(d.fecha, (cuentas.get(d.fecha) ?? 0) + 1);
+  return { total: cuentas.size, simultaneos: [...cuentas.values()].filter((n) => n > 1).length };
+}
+
+/** El día más lluvioso de cada año completo. */
+const maximosAnuales = (dias: Dia[], anios: Anual[]) => {
+  const grupos = agruparAnios(dias);
+  return anios.map((a) => Math.max(...grupos.get(a.anio)!));
+};
 
 function agruparAnios(dias: Dia[]): Map<number, number[]> {
   const grupos = new Map<number, number[]>();
@@ -175,16 +219,21 @@ const enFilas = (meses: MesesPorAnio) => [...meses].map(([anio, valores]) => ({ 
 const pruebaMeses = (meses: MesesPorAnio) => kruskalWallis(MESES.map((_, i) => [...meses.values()].flatMap((f) => f[i] ?? [])));
 const mesDe = (d: { anio: number; mes: number }) => `${d.anio}-${String(d.mes + 1).padStart(2, "0")}`;
 const esParticula = (red: Red, parametro: string) => red === "AIRE" && (parametro === "PM25" || parametro === "PM10");
+/** «PM10» para «PM10» y «O3» para «O38H»: los máximos de 1 y 8 horas son de la misma sustancia. */
+export const sustancia = (parametro: string) => parametro.replace(/[18]H$/, "");
 const parejaDe = (parametro: string) => (parametro === "PM25" ? "PM10" : "PM25");
 
 export async function minarEstacion(red: Red, estacionId: string, parametro: string, { desde, hasta }: Rango, porEstacion: AniosPorEstacion): Promise<Mineria> {
   const p = parametroDe(red, parametro)!;
   const continua = esContinua(red, parametro);
   const particulas = esParticula(red, parametro);
-  const [serie, lluvia, pareja] = await Promise.all([
+  const [serie, lluvia, pareja, muestras, asociadas, enso] = await Promise.all([
     diasEstacion(estacionId, parametro),
     particulas ? diasEstacion(estacionId, "PRECIP") : [],
     particulas ? diasEstacion(estacionId, parejaDe(parametro)) : [],
+    parametro === "ICA7" ? muestrasIca7([estacionId], { desde, hasta }) : [],
+    asociacionesDe(red, parametro, [estacionId], { desde, hasta }),
+    oniVigente(),
   ]);
   const hastaElCorte = serie.filter((d) => d.fecha <= hasta).map((d) => ({ ...d, estacionId }));
   const dias = hastaElCorte.filter((d) => d.fecha >= desde);
@@ -215,7 +264,13 @@ export async function minarEstacion(red: Red, estacionId: string, parametro: str
     desviaciones: continua ? desviaciones(porMesYAnio(hastaElCorte, p)).filter((d) => mesDe(d) >= desde.slice(0, 7)) : [],
     proporcion: particulas ? (parametro === "PM25" ? proporcionFina(dias, pareja) : proporcionFina(pareja, dias)) : [],
     categorias: parametro === "ICA7" ? categoriasPorAnio(dias) : [],
-    ultimaMuestra: parametro === "ICA7" ? await ultimaMuestraIca7(dias[dias.length - 1]) : null,
+    ultimaMuestra: muestras[muestras.length - 1] ?? null,
+    aportes: aportesIca7(muestras.map((x) => x.variables)),
+    asociaciones: asociadas,
+    enso,
+    efectoEnso: efectoEnso([meses], enso),
+    retorno: p.acumulado ? gumbel(maximosAnuales(dias, anios)) : null,
+    diasAtipicos: simultaneos(raros),
     conjunto: null,
   };
 }
@@ -283,12 +338,15 @@ export async function minarRed(red: Red, parametro: string, rango: Rango, porEst
   const p = parametroDe(red, parametro)!;
   const continua = esContinua(red, parametro);
   const particulas = esParticula(red, parametro);
-  const [dias, maximos, tablas, lluvias, parejas] = await Promise.all([
+  const [dias, maximos, tablas, lluvias, parejas, muestras, asociadas, enso] = await Promise.all([
     p.acumulado ? [] : diasDeLaRed(parametro, ids, rango),
     p.acumulado ? maximosDeLaRed(parametro, ids, rango) : null,
     continua ? mesesDeLaRed(p, ids, rango.hasta) : [],
     particulas ? diasDeLaRed("PRECIP", ids, rango).then(agrupar) : new Map<string, DiaDe[]>(),
     particulas ? diasDeLaRed(parejaDe(parametro), ids, rango) : [],
+    parametro === "ICA7" ? muestrasIca7(ids, rango) : [],
+    asociacionesDe(red, parametro, ids, rango),
+    oniVigente(),
   ]);
   const series = agrupar(dias);
   const final = dias[dias.length - 1]?.fecha;
@@ -302,9 +360,8 @@ export async function minarRed(red: Red, parametro: string, rango: Rango, porEst
 
   // Un mes cortado por el comienzo del periodo entra si conserva el 75 % de sus días.
   const enPeriodo = (mes: string) => `${mes}-08` >= rango.desde;
-  const meses = promediarMeses(
-    tablas.map((t) => new Map([...t].map(([anio, valores]) => [anio, valores.map((v, mes) => (enPeriodo(mesDe({ anio, mes })) ? v : null))] as const).filter(([, valores]) => valores.some((v) => v !== null)))),
-  );
+  const tablasDelPeriodo = tablas.map((t) => new Map([...t].map(([anio, valores]) => [anio, valores.map((v, mes) => (enPeriodo(mesDe({ anio, mes })) ? v : null))] as const).filter(([, valores]) => valores.some((v) => v !== null))));
+  const meses = promediarMeses(tablasDelPeriodo);
   const mes = mesTipico(meses);
   const promedioDiario = continua && !p.acumulado ? porFecha(dias, media) : [];
   const semana = continua && !p.acumulado ? porDiaSemana(promedioDiario) : null;
@@ -353,7 +410,13 @@ export async function minarRed(red: Red, parametro: string, rango: Rango, porEst
     desviaciones: desviacionesConjuntas(tablas).filter((d) => mesDe(d) >= rango.desde.slice(0, 7)),
     proporcion: particulas ? (parametro === "PM25" ? proporcionFina(conClave(dias), conClave(parejas)) : proporcionFina(conClave(parejas), conClave(dias))) : [],
     categorias: parametro === "ICA7" ? categoriasPorAnio(dias) : [],
-    ultimaMuestra: parametro === "ICA7" ? await ultimaMuestraIca7(dias[dias.length - 1]) : null,
+    ultimaMuestra: muestras[muestras.length - 1] ?? null,
+    aportes: aportesIca7(muestras.map((x) => x.variables)),
+    asociaciones: asociadas,
+    enso,
+    efectoEnso: efectoEnso(tablasDelPeriodo, enso),
+    retorno: null,
+    diasAtipicos: simultaneos(raros),
     conjunto: {
       estaciones: maximos?.estaciones ?? series.size,
       porAnio: new Map(anios.map((a) => [a.anio, a.n])),

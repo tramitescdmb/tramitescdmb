@@ -1,6 +1,6 @@
 import { REDES, type Rango } from "@/lib/red-monitoreo";
 import type { UltimoDato } from "@/lib/red-monitoreo-datos";
-import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 
 /** Desde cuándo hay datos de lo consultado y cuál es el último. */
 export function Alcance({ disponible }: { disponible: Rango }) {

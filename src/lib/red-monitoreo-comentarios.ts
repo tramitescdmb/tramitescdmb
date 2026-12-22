@@ -2,7 +2,7 @@ import type { MesAgua } from "@/lib/red-monitoreo-analisis";
 import { categoriaIca, CATEGORIAS_ICA, CONTAMINANTES_NIVEL, diasEntre, FRACCION_MES, HORAS_MINIMAS, type Parametro, type Rango } from "@/lib/red-monitoreo";
 import { CATEGORIAS_AGUA, categoriaAgua, MESES, numero, textoIca7, type LluviaReciente } from "@/lib/red-monitoreo-estadistica";
 import type { Detenida, FilaEstado, Tramo } from "@/lib/red-monitoreo-estado";
-import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import { codigoPunto } from "@/lib/red-monitoreo-rios";
 import { NIVELES, type Episodio } from "@/lib/red-monitoreo-niveles";
 import type { CambioAnual, Continuidad, ResumenSerie } from "@/lib/red-monitoreo-resumen";

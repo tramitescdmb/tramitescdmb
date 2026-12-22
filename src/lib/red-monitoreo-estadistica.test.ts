@@ -122,7 +122,7 @@ describe("días fuera de lo común y lluvia", () => {
   it("compara días con lluvia y sin ella", () => {
     const pm = serie("2026-01-01", 80, (_, i) => (i % 2 ? 10 : 20));
     const lluvia = serie("2026-01-01", 80, (_, i) => (i % 2 ? 5 : 0));
-    expect(efectoLluvia(pm, lluvia)).toEqual({ conLluvia: 10, sinLluvia: 20, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: expect.closeTo(0, 6), u: 0, z: expect.any(Number) });
+    expect(efectoLluvia(pm, lluvia)).toEqual({ conLluvia: 10, sinLluvia: 20, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: expect.closeTo(0, 6), u: 0, z: expect.any(Number), superioridad: 0 });
     expect(efectoLluvia(pm, lluvia.slice(0, 20))).toBeNull();
   });
 });
@@ -133,7 +133,7 @@ describe("resumen", () => {
       tendencia: tendencia(anios([20, 18, 16, 14, 12, 10])),
       mes: [10, 12, 20, 12, 11, 11, 11, 11, 11, 11, 11, 11],
       semana: [10, 10, 10, 10, 10, 10, 9.8],
-      lluvia: { conLluvia: 9, sinLluvia: 12, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: 0, u: 0, z: -7 },
+      lluvia: { conLluvia: 9, sinLluvia: 12, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: 0, u: 0, z: -7, superioridad: 0 },
     });
     expect(datos).toEqual([
       { etiqueta: "Tendencia 2018-2023", valor: "Mejora (−2 µg/m³ por año)" },
@@ -152,7 +152,8 @@ describe("indicadores de seguimiento", () => {
 
   it("cuenta los días sobre el límite y el periodo continuo más largo", () => {
     const dias = serie("2025-12-30", 10, (_, i) => ([1, 2, 3, 6].includes(i) ? 40 : 20)).filter((_, i) => i !== 5);
-    expect(excedencias(dias, 37)).toEqual({ anios: [{ anio: 2025, dias: 1, validos: 2 }, { anio: 2026, dias: 3, validos: 7 }], racha: { dias: 3, desde: "2025-12-31" } });
+    expect(excedencias(dias, 37)).toMatchObject({ anios: [{ anio: 2025, dias: 1, validos: 2 }, { anio: 2026, dias: 3, validos: 7 }], racha: { dias: 3, desde: "2025-12-31" } });
+    expect(excedencias(dias, 37)).toMatchObject({ porMes: [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], repite: { dias: 2, de: 4 } });
     expect(excedencias(serie("2026-01-01", 5, () => 37), 37).racha).toBeNull();
   });
 

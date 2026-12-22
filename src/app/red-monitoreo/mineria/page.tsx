@@ -1,30 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, CloudRain, Droplets, Gauge, MapPin, TrendingUp, TriangleAlert, Wind } from "lucide-react";
+import { CalendarDays, CloudRain, Droplets, FlaskConical, Gauge, GitCompare, MapPin, Microscope, ThermometerSun, TrendingUp, TriangleAlert, Wind } from "lucide-react";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, leerConsulta, type Busqueda, type Consulta } from "@/lib/red-monitoreo-datos";
 import { leerPeriodo, NOTAS_SERIE, sumarDias } from "@/lib/red-monitoreo";
 import { aniosPorEstacion, compararEstaciones, esContinua, minarEstacion, minarRed } from "@/lib/red-monitoreo-analisis";
 import { CATEGORIAS_AGUA, DIAS_SEMANA, GRUPOS_ESTACIONES, leerTendencia, MESES, numero, resumen } from "@/lib/red-monitoreo-estadistica";
 import {
-  fechaTexto,
-  intervalo,
   lecturaAnual,
+  lecturaAportes,
+  lecturaAsociaciones,
   lecturaAtipicos,
   lecturaCalendario,
   lecturaCategorias,
   lecturaComparacion,
   lecturaDesviaciones,
+  lecturaEnso,
   lecturaExcedencias,
   lecturaHistorico,
   lecturaLluvia,
   lecturaMensual,
   lecturaProporcion,
   lecturaSemanal,
-  type Contexto,
 } from "@/lib/red-monitoreo-lecturas";
+import { decimales, fechaTexto, intervalo, mayuscula, nombreCorto, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
+import { VARIABLES } from "@/lib/red-monitoreo-indicadores";
+import { inferenciasDe } from "@/lib/red-monitoreo-inferencias";
+import { FASES_ENSO } from "@/lib/red-monitoreo-oni";
 import { Chip, TarjetaTablero } from "@/components/tablero";
 import { Analisis } from "@/components/red-monitoreo/Analisis";
+import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
 import { ColumnasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
 import { CalendarioIca } from "@/components/red-monitoreo/CalendarioIca";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
@@ -33,6 +38,7 @@ import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { Desviaciones } from "@/components/red-monitoreo/Desviaciones";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
+import { Inferencias } from "@/components/red-monitoreo/Inferencias";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { FICHA_MINERIA, FICHAS_MINERIA, FICHAS_MINERIA_TODAS } from "@/lib/red-monitoreo-fichas";
 
@@ -132,6 +138,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const semana = (f: string, id: string) =>
     `/red-monitoreo?${new URLSearchParams({ red, parametro: p.codigo, estacion: id, desde: sumarDias(f, continua ? -3 : -365), hasta: sumarDias(f, continua ? 3 : 365) })}`;
   const anual = !continua ? "Mediana anual" : p.acumulado ? "Total anual" : "Promedio anual";
+  const corto = (codigo: string) => nombreCorto(red, codigo);
   const mayor = Math.max(...comparadas.map((e) => e.ultimo.valor), 0);
 
   return (
@@ -175,6 +182,9 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           {p.nombre}
           {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? (todas ? "días de medición, contados por estación" : "días") : "muestras"} · ${intervalo(m.desde, m.hasta)}` : " · Sin datos en el periodo"}
         </p>
+        <a href="#inferencia" className="text-sm font-medium text-cdmb-700 hover:underline print:hidden">
+          Ir a la inferencia técnica
+        </a>
         {nota && <p className="text-xs text-stone-500">{nota}</p>}
         {p.nota && <p className="text-xs text-stone-500">{p.nota}</p>}
         {datos.length > 0 && (
@@ -341,6 +351,58 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         )}
         {comparadas.length > 0 && <Analisis lectura={lecturaComparacion(comparadas, estacion?.id ?? null, contexto)} className="mx-5 mb-4" />}
       </TarjetaTablero>
+
+      <div id="inferencia" className="scroll-mt-20 border-t border-stone-300 pt-5 print:break-before-page">
+        <h2 className="text-lg font-semibold text-stone-900">Inferencia técnica</h2>
+        <p className="text-sm text-stone-600">Fenómenos que explican los resultados anteriores y relaciones del parámetro con otras variables. Son hipótesis técnicas compatibles con los datos, no una prueba de la causa.</p>
+      </div>
+      <TarjetaTablero icon={Microscope} titulo="Explicación de los resultados" descripcion={p.nombre} detalle={fichas.inferencias}>
+        <Inferencias filas={inferenciasDe(m, comparadas, contexto, corto)} />
+      </TarjetaTablero>
+      {m.asociaciones.length > 0 && (
+        <TarjetaTablero icon={GitCompare} titulo="Asociación con otros parámetros" descripcion="Correlación de Spearman (ρ), de −1 a +1" detalle={fichas.asociaciones(continua)}>
+          <Analisis lectura={lecturaAsociaciones(m, contexto, corto)}>
+            <BarrasDivergentes
+              tope={1}
+              etiquetas="w-32"
+              datos={m.asociaciones.map((a) => ({
+                clave: a.parametro,
+                etiqueta: mayuscula(corto(a.parametro)),
+                valor: a.rho,
+                texto: signo(a.rho, decimales(Math.abs(a.rho))),
+                apagada: !a.clara,
+                titulo: `${a.n.toLocaleString("es-CO")} pares de datos${a.clara ? "" : "; no significativa"}`,
+              }))}
+            />
+          </Analisis>
+        </TarjetaTablero>
+      )}
+      {m.efectoEnso && (
+        <TarjetaTablero icon={ThermometerSun} titulo="Efecto de El Niño y La Niña" descripcion="Diferencia media frente al promedio de cada mes" detalle={fichas.enso}>
+          <Analisis lectura={lecturaEnso(m)}>
+            <BarrasDivergentes
+              datos={m.efectoEnso.fases.map((f) => ({ clave: f.fase, etiqueta: FASES_ENSO[f.fase], valor: f.cambio, texto: signo(f.cambio, porcentaje(f.cambio)), nota: `${f.n} meses` }))}
+            />
+          </Analisis>
+        </TarjetaTablero>
+      )}
+      {m.aportes && (
+        <TarjetaTablero icon={FlaskConical} titulo="Variables que determinan el ICA7" descripcion="Parte de la pérdida de calidad que corresponde a cada variable" detalle={fichas.aportes}>
+          <Analisis lectura={lecturaAportes(m)}>
+            <ul className="space-y-1.5 text-xs">
+              {m.aportes.variables.map((v) => (
+                <li key={v.variable} className="flex items-center gap-2" title={`Subíndice medio: ${decimales(v.subindice)}`}>
+                  <span className="w-40 flex-none text-stone-700">{mayuscula(VARIABLES[v.variable])}</span>
+                  <span className="h-4 flex-1">
+                    <span className="block h-full rounded-r bg-cdmb-600 [print-color-adjust:exact]" style={{ width: `${(v.parte / m.aportes!.variables[0].parte) * 100}%` }} />
+                  </span>
+                  <span className="w-10 flex-none text-right tabular-nums text-stone-700">{porcentaje(v.parte)}</span>
+                </li>
+              ))}
+            </ul>
+          </Analisis>
+        </TarjetaTablero>
+      )}
       </div>
     </MarcoRed>
   );

@@ -6,7 +6,7 @@ import { categoriaAgua, CATEGORIAS_AGUA, textoIca7 } from "@/lib/red-monitoreo-e
 import { estadoIcotro, gradoIco, GRADOS_ICO, textoFosforo } from "@/lib/red-monitoreo-ico";
 import { nombrePeriodo } from "@/lib/red-monitoreo-informe";
 import { ICOS, lecturaIca7, lecturaIcos, lecturaObjetivos, type InformeAgua, type PuntoInforme } from "@/lib/red-monitoreo-informe-agua";
-import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import { claseCumplimiento, CUMPLE, NO_CUMPLE, PARCIAL } from "@/lib/red-monitoreo-rios";
 
 type Clase = { fondo: string; texto: string };

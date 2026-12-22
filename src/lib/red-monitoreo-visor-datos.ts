@@ -6,7 +6,7 @@ import { tableroAire } from "@/lib/red-monitoreo-analisis";
 import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
 import { catalogoRed, disponibilidad, type Busqueda, type EstacionRed } from "@/lib/red-monitoreo-datos";
 import { CATEGORIAS_AGUA, categoriaAgua, mediana, MESES, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import { codigoPunto, CORRIENTES } from "@/lib/red-monitoreo-rios";
 import { ESTADOS_ICOTRO, estadoIcotro, gradoIco, GRADOS_ICO } from "@/lib/red-monitoreo-ico";
 import { esAutomatica, COLOR_LLUVIA, COLOR_SERIE, escalaDe, tramosDeRio, type Categoria, type Limite, type PuntoVisor, type TramoRio } from "@/lib/red-monitoreo-visor";

@@ -10,8 +10,8 @@ import { abrirInformeHtml } from "@/lib/abrir-informe";
 import { CAPAS_CONTEXTO } from "@/lib/capas-contexto";
 import { distanciaM, formatoArea, formatoDistancia } from "@/lib/negocios-verdes-medir";
 import { parametroDe, REDES, type Red } from "@/lib/red-monitoreo";
-import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
-import { areaZona, categoriasPresentes, circulo, COLOR_LLUVIA, csvVisor, enZona, esAutomatica, filtrarVisor, geoJsonVisor, htmlReporteVisor, perimetroZona, poligonosDe, radioLluvia, type FiltroVisor, type PuntoVisor, type Zona } from "@/lib/red-monitoreo-visor";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
+import { areaZona, categoriasPresentes, circulo, COLOR_LLUVIA, csvVisor, enZona, filtrarVisor, geoJsonVisor, htmlReporteVisor, perimetroZona, poligonosDe, radioLluvia, type FiltroVisor, type PuntoVisor, type Zona } from "@/lib/red-monitoreo-visor";
 import { cargarCapa, columnaCapa, nombresDelPunto, relacionar, type CapaCargada } from "@/lib/red-monitoreo-visor-capas";
 import type { SinUbicar as PuntoSinUbicar, Visor } from "@/lib/red-monitoreo-visor-datos";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
@@ -62,7 +62,7 @@ function RedDelMapa({ red, activa, fija, cuentas, cambiar, name, rotulo, valor, 
       <label className="flex items-center gap-2 text-sm font-semibold text-stone-900">
         <input type="checkbox" checked={activa} disabled={fija} onChange={cambiar} className="h-4 w-4 flex-none accent-cdmb-600" />
         {REDES[red].nombre}
-        <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? `${cuentas.conDato.toLocaleString("es-CO")} de ${cuentas.total.toLocaleString("es-CO")} con datos en el periodo` : "No se muestra"}</span>
+        <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? `${cuentas.conDato.toLocaleString("es-CO")} de ${cuentas.total.toLocaleString("es-CO")} ${red === "MDC" ? "puntos" : "estaciones"} con datos` : "No se muestra"}</span>
       </label>
       {activa ? (
         <>
@@ -497,7 +497,6 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
   };
   const nombresDe = (ps: PuntoSinUbicar[]) => ps.filter((p) => filtro.redes.includes(p.red)).map((p) => p.nombre);
   const sinDato = filtro.redes.reduce((n, r) => n + visor.cuentas[r].total - visor.cuentas[r].conDato, 0);
-  const automaticas = puntos.filter(esAutomatica).length;
   const lluvia = visor.hidro === "PRECIPITACION";
   const datoDe: Record<Red, { name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string }> = {
     AIRE: {
@@ -513,9 +512,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
       rotulo: "Dato hidrometeorológico",
       valor: visor.hidro,
       opciones: visor.hidros,
-      punto: `${visor.ultimo ? "Cada círculo muestra el último dato de la estación." : lluvia ? "Cada círculo muestra la lluvia del periodo o, si pasa de un año, la media anual." : "Cada círculo muestra la media del periodo."}${
-        automaticas ? ` ${automaticas === 1 ? "Una es la estación automática" : `${automaticas} son las estaciones automáticas`} de calidad del aire, que también ${automaticas === 1 ? "mide" : "miden"} este dato.` : ""
-      }`,
+      punto: visor.ultimo ? "Cada círculo muestra el último dato de la estación." : lluvia ? "Cada círculo muestra la lluvia del periodo o, si pasa de un año, la media anual." : "Cada círculo muestra la media del periodo.",
     },
   };
   const porMunicipio = limites.map((l) => ({ nombre: l.nombre, n: filtrarVisor(puntos, { ...filtro, municipio: l.nombre }).length })).filter((m) => m.n > 0 || m.nombre === filtro.municipio).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, "es"));

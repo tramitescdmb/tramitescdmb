@@ -185,4 +185,68 @@ export const TECNICAS = {
     ],
     donde: "x: valor de cada estación; G: grupo; μ: promedio del grupo.",
   },
+  gumbel: {
+    tarea: "Análisis de extremos",
+    algoritmo: "Distribución de Gumbel de los máximos anuales",
+    formulas: [
+      {
+        latex: formula`F(x) = e^{-e^{-(x-u)/\alpha}}`,
+        explica: "Da la probabilidad de que el día más lluvioso de un año no pase de x. Es la distribución que siguen los máximos de muchos valores, y por eso se usa en hidrología.",
+      },
+      {
+        latex: formula`\alpha = \frac{\sqrt{6}}{\pi}\,s \qquad u = \bar{x} - 0{,}5772\,\alpha`,
+        explica: "Ajusta la distribución a la estación con el promedio y la desviación estándar de sus máximos anuales. Una desviación mayor extiende la cola hacia lluvias más altas.",
+      },
+      {
+        latex: formula`T = \frac{1}{1 - F(x)}`,
+        explica: "Convierte la probabilidad en periodo de retorno. Un T de 25 años no significa que ocurra cada 25 años, sino que cada año hay un 4 % de probabilidad de igualarlo o superarlo.",
+      },
+    ],
+    donde: "x: lluvia máxima diaria de un año; x̄ y s: promedio y desviación estándar de los máximos anuales; u: moda; α: escala; T: periodo de retorno, en años.",
+  },
+  spearman: {
+    tarea: "Análisis de asociación",
+    algoritmo: "Correlación de Spearman con corrección de Bonferroni",
+    formulas: [
+      {
+        latex: formula`\rho = \frac{\sum_i (R_i - \bar{R})(Q_i - \bar{Q})}{\sqrt{\sum_i (R_i - \bar{R})^2 \sum_i (Q_i - \bar{Q})^2}}`,
+        explica: "Ordena cada parámetro del valor más bajo al más alto y compara los puestos. Si los dos tienen los puestos altos en las mismas fechas, ρ se acerca a +1; si uno los tiene altos cuando el otro los tiene bajos, a −1.",
+      },
+      {
+        latex: formula`n^* = n\,\frac{1 - r_1 r_2}{1 + r_1 r_2}`,
+        explica: "Descuenta la repetición de información en series diarias, porque un día se parece al anterior. Sin esta corrección casi cualquier correlación parecería significativa.",
+      },
+      {
+        latex: formula`p = k\,P\left(|Z| \ge |\operatorname{artanh}\rho|\,\sqrt{\tfrac{n^* - 3}{1{,}06}}\right)`,
+        explica: "Calcula la probabilidad de obtener esa correlación por azar y la multiplica por el número de parámetros comparados, porque al probar muchos alguno coincidiría por casualidad.",
+      },
+    ],
+    donde: "R y Q: puestos de los dos parámetros; n: pares de datos; r₁ y r₂: correlación de cada serie con su día anterior; n*: datos independientes equivalentes; k: parámetros comparados.",
+  },
+  enso: {
+    tarea: "Comparación de grupos",
+    algoritmo: "Anomalías por fase del ONI y prueba de Kruskal-Wallis",
+    formulas: [
+      {
+        latex: formula`a = \frac{x - \bar{x}_m}{\bar{x}_m}`,
+        explica: "Mide cuánto se aparta cada mes del promedio de ese mismo mes. Así se comparan meses de distintas épocas del año sin que influya la temporada.",
+      },
+      {
+        latex: formula`H = \frac{1}{c}\left(\frac{12}{N(N+1)} \sum_{f} \frac{R_f^2}{n_f} - 3(N+1)\right)`,
+        explica: "Ordena todas las anomalías y suma los puestos de cada fase. H crece cuando una fase reúne las anomalías altas y otra las bajas.",
+      },
+    ],
+    donde: "x: valor del mes; x̄: promedio de ese mes del año; f: fase (El Niño, neutra o La Niña); R: suma de puestos; n: meses de la fase; N: total de meses; c: corrección por valores repetidos.",
+  },
+  aportesIca7: {
+    tarea: "Descomposición de un índice",
+    algoritmo: "Pérdida ponderada por variable",
+    formulas: [
+      {
+        latex: formula`1 - ICA7 = \sum_{i=1}^{7} w_i\,(1 - I_i)`,
+        explica: "Reparte entre las siete variables la distancia que separa el índice de su valor óptimo. Una variable resta más cuanto mayor es su peso y más bajo su subíndice.",
+      },
+    ],
+    donde: "I: subíndice medio de la variable, de 0 a 1; w: su peso, 0,16 para el oxígeno disuelto y 0,14 para las demás.",
+  },
 } satisfies Record<string, Tecnica>;
