@@ -116,13 +116,18 @@ FROM $ESQ.mdc_datoscampo d, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
 WHERE m.codigo_mue = d.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
 AND d.sigla_sus = 'Temperatura agua'"
 
+<<<<<<< HEAD
 # Contaminantes del SVCA por hora (hora00_dep a hora23_dep; -999 es «sin dato»). La Resolución 2254 de 2017 evalúa los gases en 1 y 8 horas:
+=======
+# Gases del SVCA por hora (hora00_dep a hora23_dep; -999 es «sin dato»). La Resolución 2254 de 2017 los evalúa en 1 y 8 horas:
+>>>>>>> origin/main
 # de cada día se envía el mayor valor horario y el mayor promedio móvil de 8 horas, este con 6 horas válidas o más.
 HORAS=""
 for i in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23; do
   HORAS="$HORAS
 WHEN $((10#$i)) THEN d.hora${i}_dep"
 done
+<<<<<<< HEAD
 HORARIO="SELECT d.codigo_est e, REPLACE(d.sigla_sus,'SVCA','') s, TRUNC(d.fecha_dep) + h.n * INTERVAL '1' HOUR t,
 CASE WHEN CASE h.n$HORAS END > -900 THEN CASE h.n$HORAS END END v
 FROM (SELECT x.*, ROW_NUMBER() OVER (PARTITION BY codigo_est, sigla_sus, TRUNC(fecha_dep) ORDER BY porcentaje_dep DESC, codigo_dep DESC, codigo_mud DESC) o
@@ -143,6 +148,15 @@ DECODE(s,'PM10',255,'PM2.5',56,'O3',168,'SO2',487,'NO2',678,'CO',14255) p2,
 DECODE(s,'PM10',355,'PM2.5',151,'O3',208,'SO2',798,'NO2',1222,'CO',17689) p3 FROM ($HORARIO)"
 NIVELES="SELECT e, s, t, x, p1, p2, p3, COUNT(CASE WHEN ROUND(x) >= p1 THEN 1 END) $SIGUIENTES a,
 COUNT(CASE WHEN ROUND(x) >= p2 THEN 1 END) $SIGUIENTES b, COUNT(CASE WHEN ROUND(x) >= p3 THEN 1 END) $SIGUIENTES c FROM ($EXPOSICION)"
+=======
+MOVIL="OVER (PARTITION BY e, s ORDER BY t RANGE BETWEEN INTERVAL '7' HOUR PRECEDING AND CURRENT ROW)"
+GASES="SELECT e, s, t, v, CASE WHEN COUNT(v) $MOVIL >= 6 THEN AVG(v) $MOVIL END m FROM (
+SELECT d.codigo_est e, REPLACE(d.sigla_sus,'SVCA','') s, TRUNC(d.fecha_dep) + h.n * INTERVAL '1' HOUR t,
+CASE WHEN CASE h.n$HORAS END > -900 THEN CASE h.n$HORAS END END v
+FROM (SELECT x.*, ROW_NUMBER() OVER (PARTITION BY codigo_est, sigla_sus, TRUNC(fecha_dep) ORDER BY porcentaje_dep DESC, codigo_dep DESC, codigo_mud DESC) o
+FROM $ESQ.cai_depurar x WHERE sigla_sus IN ('O3SVCA','NO2SVCA','SO2SVCA','COSVCA') AND prom_dep > -900 AND porcentaje_dep > 0 AND fecha_dep BETWEEN $DIA - 1 AND SYSDATE) d,
+(SELECT LEVEL - 1 n FROM dual CONNECT BY LEVEL <= 24) h WHERE d.o = 1)"
+>>>>>>> origin/main
 
 # cai_depurar puede traer varias filas de la misma estación, sigla y día (la llave es codigo_dep, codigo_mud, sigla_sus). La
 # plataforma conserva la última que recibe: con este orden queda la de más horas válidas y, si empatan, la de mayor codigo_dep.
@@ -170,10 +184,13 @@ SELECT 'D|AIRE|'||e||'|'||s||'8H|'||TO_CHAR(TRUNC(t),'YYYY-MM-DD')||'|'||TO_CHAR
 FROM ($GASES) WHERE s IN ('O3','CO') AND m IS NOT NULL AND t >= $DIA GROUP BY e, s, TRUNC(t);
 SELECT 'D|AIRE|'||e||'|'||s||'1H|'||TO_CHAR(TRUNC(t),'YYYY-MM-DD')||'|'||TO_CHAR(ROUND(MAX(v),3),'FM999999990.000')||'|'||COUNT(v)||'|0'
 FROM ($GASES) WHERE s IN ('NO2','SO2','CO') AND v IS NOT NULL AND t >= $DIA GROUP BY e, s, TRUNC(t);
+<<<<<<< HEAD
 SELECT 'D|AIRE|'||e||'|PICO'||s||'|'||TO_CHAR(TRUNC(t),'YYYY-MM-DD')||'|'||TO_CHAR(ROUND(MAX(x),3),'FM999999990.000')||'|'||COUNT(x)||'|0'
 FROM ($EXPOSICION) WHERE x IS NOT NULL AND t >= $DIA GROUP BY e, s, TRUNC(t);
 SELECT 'D|AIRE|'||e||'|NIVEL'||n||s||'|'||TO_CHAR(TRUNC(t),'YYYY-MM-DD')||'|'||MAX(DECODE(n,1,a,2,b,c))||'|'||COUNT(*)||'|0'
 FROM ($NIVELES), (SELECT LEVEL n FROM dual CONNECT BY LEVEL <= 3) WHERE ROUND(x) >= DECODE(n,1,p1,2,p2,p3) AND t >= $DIA GROUP BY e, s, n, TRUNC(t);
+=======
+>>>>>>> origin/main
 SELECT 'D|RHC|A'||codigo_est||'|'||DECODE(sigla_sus,'PRECIP','PRECIPITACION','TEMP','TEMPERATURA','HUMEDAD')||'|'||TO_CHAR(fecha_dep,'YYYY-MM-DD')||'|'||
 TO_CHAR(ROUND(CASE WHEN sigla_sus = 'PRECIP' THEN prom_dep * porcentaje_dep ELSE prom_dep END,3),'FM999999990.000')||'|'||porcentaje_dep||'|0'
 FROM $ESQ.cai_depurar
