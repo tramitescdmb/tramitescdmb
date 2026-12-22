@@ -21,6 +21,7 @@ function filtroUsuariosConRol(semilla: PerfilSemilla): Prisma.UsuarioWhereInput 
       return { activo: true, rol: { not: "ADMIN" }, accesoFirma: true };
     case "MEMORANDOS":
     case "NEGOCIOS_VERDES":
+    case "RED_MONITOREO":
     case "GECON_PROPIO":
       // Módulo sin rol anterior: «con el rol» = quienes tienen asignado este perfil.
       return { activo: true, rol: { not: "ADMIN" }, perfiles: { some: { perfil: { claveOrigen: semilla.claveOrigen } } } };

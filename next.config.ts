@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   outputFileTracingIncludes: {
     "/api/fondo-historico/extractor": ["./scripts/fondo-historico/*.sh", "./scripts/fondo-historico/*.cgi"],
+    "/api/red-monitoreo/extractor": ["./scripts/red-monitoreo/*.sh"],
   },
   // Cabeceras de seguridad para todas las respuestas. No se pone HSTS aquí: con el certificado
   // provisional de la IP fijaría el error de certificado en los navegadores; va en nginx cuando

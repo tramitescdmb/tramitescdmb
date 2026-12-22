@@ -8,7 +8,7 @@ export const ETIQUETA_ACCION: Record<Accion, string> = {
   ELIMINAR: "Eliminar",
 };
 
-export const MODULOS_PERFIL = ["GENERAL", "TRAMITES", "SGDEA", "MEMORANDOS", "FIRMAS", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES"] as const;
+export const MODULOS_PERFIL = ["GENERAL", "TRAMITES", "SGDEA", "MEMORANDOS", "FIRMAS", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES", "RED_MONITOREO"] as const;
 export type ModuloPerfil = (typeof MODULOS_PERFIL)[number];
 
 export const ETIQUETA_MODULO_PERFIL: Record<ModuloPerfil, string> = {
@@ -21,6 +21,7 @@ export const ETIQUETA_MODULO_PERFIL: Record<ModuloPerfil, string> = {
   VITAL: "VITAL",
   SINCA: "SINCA 1.0",
   NEGOCIOS_VERDES: "Negocios Verdes",
+  RED_MONITOREO: "Red de monitoreo",
 };
 
 export type Funcionalidad = {
@@ -255,6 +256,16 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     nombre: "Categorías, subcategorías, actividades productivas y apariencia del sitio",
     acciones: ["ACTUALIZAR"],
   },
+
+  {
+    clave: "redMonitoreo.consulta",
+    modulo: "RED_MONITOREO",
+    nombre: "Tablero y consulta de datos",
+    acciones: ["LEER", "CREAR"],
+    etiquetas: { CREAR: "Descargar" },
+    alcance: "Ver da entrada al módulo.",
+  },
+  { clave: "redMonitoreo.mineria", modulo: "RED_MONITOREO", nombre: "Minería de datos", acciones: ["LEER"] },
 ];
 
 export const FUNCIONALIDAD_POR_CLAVE = new Map(FUNCIONALIDADES.map((f) => [f.clave, f]));

@@ -17,6 +17,10 @@ function esRutaPublica(pathname: string) {
   );
 }
 
+function esRutaRedMonitoreo(pathname: string) {
+  return pathname === "/red-monitoreo" || pathname.startsWith("/red-monitoreo/");
+}
+
 export function Cascaron({
   navBar,
   barraSuperior,
@@ -40,7 +44,7 @@ export function Cascaron({
 
   // Negocios Verdes conserva el aspecto de su plataforma anterior: el sitio público trae su propio
   // encabezado y pie, y el panel interno su propio menú lateral (con enlace de regreso al SIC).
-  if (esSitioPublicoNV(pathname) || pathname === "/negocios-verdes/admin" || pathname.startsWith("/negocios-verdes/admin/")) {
+  if (esRutaRedMonitoreo(pathname) || esSitioPublicoNV(pathname) || pathname === "/negocios-verdes/admin" || pathname.startsWith("/negocios-verdes/admin/")) {
     return (
       <main id="contenido" tabIndex={-1} className="flex w-full min-w-0 flex-1 flex-col">
         {children}

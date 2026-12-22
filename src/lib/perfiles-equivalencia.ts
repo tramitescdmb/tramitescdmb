@@ -35,6 +35,7 @@ import {
   type PermisosUsuario,
 } from "@/lib/permisos";
 import { accedePanelNV, puedeConfigurarNV, puedeGestionarNV } from "@/lib/negocios-verdes-permisos";
+import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed } from "@/lib/red-monitoreo-permisos";
 import type { Accion, Matriz, ModuloPerfil } from "@/lib/perfiles-catalogo";
 
 const USUARIO = "usuario-referencia";
@@ -49,6 +50,7 @@ export type RolLegado =
   | { tipo: "TRAMITES"; nivel: "VER" | "EDITAR" }
   | { tipo: "SECCION"; seccion: SeccionSoloLectura }
   | { tipo: "NEGOCIOS_VERDES"; nivel: "GESTION" | "CONFIGURACION" }
+  | { tipo: "RED_MONITOREO"; nivel: "CONSULTA" | "ANALISTA" }
   | { tipo: "MEMORANDOS"; nivel?: "ENVIA" | "BORRADORES" }
   | { tipo: "FIRMAS" }
   // Roles de GECON que nacen con la matriz (3-dic-2026): sin regla anterior de la que derivarla.
@@ -126,14 +128,16 @@ export function permisosDeReferencia(rol: RolLegado): PermisosUsuario {
     asignadoExpedientes: contratacion.has("FUNCIONARIO_CONTRATACION") ? new Set([EXPEDIENTE]) : new Set(),
     cargos: new Set(),
     cargosEncargo: new Set(),
-    modulos: new Set(["TRAMITES", "SGDEA", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES"]),
-    porPerfil: new Set(rol.tipo === "NEGOCIOS_VERDES" ? ["NEGOCIOS_VERDES"] : rol.tipo === "GECON_PROPIO" ? ["GECON"] : []),
+    modulos: new Set(["TRAMITES", "SGDEA", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES", "RED_MONITOREO"]),
+    porPerfil: new Set(rol.tipo === "NEGOCIOS_VERDES" || rol.tipo === "RED_MONITOREO" ? [rol.tipo] : rol.tipo === "GECON_PROPIO" ? ["GECON"] : []),
     // Roles nuevos de GECON: ven el expediente de referencia por su alcance (dependencia o tarea).
     geconTareas: rol.tipo === "GECON_PROPIO" ? new Set([EXPEDIENTE]) : undefined,
     // Negocios Verdes nace por perfil (no tiene rol anterior): su referencia es la propia matriz del perfil.
     matriz:
       rol.tipo === "NEGOCIOS_VERDES"
         ? new Map(Object.entries(matrizNegociosVerdes(rol.nivel)).map(([f, a]) => [f, new Set<string>(a)]))
+        : rol.tipo === "RED_MONITOREO"
+          ? new Map(Object.entries(MATRIZ_RED_MONITOREO[rol.nivel]).map(([f, a]) => [f, new Set<string>(a)]))
         : rol.tipo === "GECON_PROPIO"
           ? new Map(Object.entries(MATRIZ_GECON_PROPIA[rol.rol]).map(([f, a]) => [f, new Set<string>(a)]))
         : rol.tipo === "MEMORANDOS" || rol.tipo === "FIRMAS"
@@ -236,6 +240,9 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
       ELIMINAR: puedeGestionarNV(p, "ELIMINAR"),
     },
     "negociosVerdes.configuracion": { ACTUALIZAR: puedeConfigurarNV(p) },
+
+    "redMonitoreo.consulta": { LEER: accedeRedMonitoreo(p), CREAR: puedeDescargarRed(p) },
+    "redMonitoreo.mineria": { LEER: puedeMineriaRed(p) },
 
     // Memorandos y Firmas nacen como roles (antes iban por cargo y por la casilla de la ficha).
     "memorandos.enviar": { CREAR: p.esAdmin || concede("memorandos.enviar", "CREAR") },
@@ -400,7 +407,26 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
     descripcion: "Lo del administrador más la taxonomía (categorías, subcategorías y actividades) y la apariencia del sitio público.",
     rol: { tipo: "NEGOCIOS_VERDES", nivel: "CONFIGURACION" },
   },
+  {
+    claveOrigen: "RED_MONITOREO:CONSULTA",
+    nombre: "Red de monitoreo — Consulta",
+    modulo: "RED_MONITOREO",
+    descripcion: "Consulta el tablero y los datos de las estaciones.",
+    rol: { tipo: "RED_MONITOREO", nivel: "CONSULTA" },
+  },
+  {
+    claveOrigen: "RED_MONITOREO:ANALISTA",
+    nombre: "Red de monitoreo — Analista",
+    modulo: "RED_MONITOREO",
+    descripcion: "Consulta el tablero y los datos, los descarga y usa la minería de datos.",
+    rol: { tipo: "RED_MONITOREO", nivel: "ANALISTA" },
+  },
 ];
+
+const MATRIZ_RED_MONITOREO: Record<"CONSULTA" | "ANALISTA", Matriz> = {
+  CONSULTA: { "redMonitoreo.consulta": ["LEER"] },
+  ANALISTA: { "redMonitoreo.consulta": ["LEER", "CREAR"], "redMonitoreo.mineria": ["LEER"] },
+};
 
 /** Matriz de los perfiles propios de Memorandos y Firmas (sin rol anterior). */
 const MATRIZ_PROPIA: Record<"MEMORANDOS" | "FIRMAS", Matriz> = {

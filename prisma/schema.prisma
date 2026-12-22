@@ -35,6 +35,10 @@ model ConfiguracionSitio {
   negociosVerdesVisibleFuncionarios Boolean @default(true)
   /// Sitio público /negocios-verdes. Apagado hasta migrar los datos y abrir el dominio.
   negociosVerdesSitioPublico        Boolean @default(false)
+  /// Módulo Red de monitoreo para los funcionarios.
+  redMonitoreoVisibleFuncionarios   Boolean @default(false)
+  /// Consulta pública /red-monitoreo (calidad del aire, corrientes e hidrometeorología). Apagada hasta aprobarla.
+  redMonitoreoSitioPublico          Boolean @default(false)
   /// Publicación de metadatos por OAI-PMH y CMIS (solo lectura). Se apaga desde Administración › Complementos.
   interoperabilidadActiva           Boolean @default(true)
 
@@ -375,6 +379,7 @@ enum ModuloAplicativo {
   VITAL
   SINCA
   NEGOCIOS_VERDES
+  RED_MONITOREO
 }
 
 enum SeccionSoloLectura {
@@ -3966,4 +3971,49 @@ model DocumentoDigitalizado {
 
   @@index([estado, creadoEn])
   @@index([hashSha256])
+}
+
+// Red de monitoreo (/red-monitoreo): copia de consulta de las redes CAI, MDC y RHC del Oracle de la CDMB.
+// Se llena con scripts/red-monitoreo/extraer-red-monitoreo.sh; aquí no se corrigen datos.
+model MonitoreoEstacion {
+  /// «RED:código», por ejemplo «AIRE:43».
+  id        String   @id
+  red       String
+  codigo    String
+  nombre    String
+  tipo      String?
+  municipio String?
+  latitud   Float?
+  longitud  Float?
+  updatedAt DateTime @updatedAt
+
+  datos MonitoreoDato[]
+
+  @@unique([red, codigo])
+}
+
+model MonitoreoDato {
+  estacionId String
+  parametro  String
+  fecha      DateTime @db.Date
+  valor      Float
+  /// Horas con dato válido del día (solo estaciones automáticas).
+  horas      Int?
+  /// El laboratorio reportó «menor que» este valor.
+  menorQue   Boolean  @default(false)
+
+  estacion MonitoreoEstacion @relation(fields: [estacionId], references: [id], onDelete: Cascade)
+
+  @@id([estacionId, parametro, fecha])
+  @@index([parametro, fecha])
+}
+
+model MonitoreoSincronizacion {
+  id          String    @id @default(cuid())
+  iniciadoEn  DateTime  @default(now())
+  terminadoEn DateTime?
+  desde       DateTime? @db.Date
+  estaciones  Int       @default(0)
+  datos       Int       @default(0)
+  rechazados  Int       @default(0)
 }
