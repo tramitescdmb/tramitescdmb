@@ -126,7 +126,7 @@ export type DiaEstacion = { estacionId: string; fecha: string; valor: number };
 /** Días que hay que tener medidos para promediar un periodo: el 75 % y, si pasa de un año, el 75 % de un año. */
 const diasMinimos = (r: Rango) => Math.min(diasEntre(r.desde, r.hasta), 365) * FRACCION_MES;
 
-export async function tableroAire(parametro: "PM25" | "PM10", ids: string[], rango: Rango) {
+export async function tableroAire(parametro: string, ids: string[], rango: Rango) {
   const dias = await db.$queryRaw<DiaEstacion[]>`
     SELECT "estacionId", to_char("fecha", 'YYYY-MM-DD') AS fecha, "valor" FROM "MonitoreoDato"
     WHERE "parametro" = ${parametro} AND "estacionId" = ANY(${ids}::text[])

@@ -10,7 +10,7 @@ export function InformeAire({ informe }: { informe: Informe }) {
   return (
     <>
       {informe.contaminantes.map((k) => (
-        <TarjetaTablero key={k.codigo} icon={Wind} titulo={`Material particulado ${k.sigla}`} descripcion={`Promedio de 24 horas (µg/m³), ${periodoEnFrase(informe.periodo)}`}>
+        <TarjetaTablero key={k.codigo} icon={Wind} titulo={`${k.nombre}, ${k.tiempo}`} descripcion={`${k.tiempo === "24 horas" ? "Promedio de 24 horas" : `Máximo diario de ${k.tiempo}`} (µg/m³), ${periodoEnFrase(informe.periodo)}`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">

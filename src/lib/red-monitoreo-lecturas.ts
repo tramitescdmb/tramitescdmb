@@ -1,4 +1,4 @@
-import { categoriaIca, calcularIca, CATEGORIAS_ICA, tramoIca, type Parametro } from "@/lib/red-monitoreo";
+import { categoriaIca, calcularIca, CATEGORIAS_ICA, parametroDe, tramoIca, type Parametro } from "@/lib/red-monitoreo";
 import type { Comparada, minarEstacion } from "@/lib/red-monitoreo-analisis";
 import { ANIOS_HISTORICO, ANIOS_TENDENCIA, DIAS_SEMANA, GRUPOS_ESTACIONES, leerTendencia, MESES, MINIMO_AGRUPAR, numero, type Dia } from "@/lib/red-monitoreo-estadistica";
 import { TECNICAS, type Tecnica } from "@/lib/red-monitoreo-tecnicas";
@@ -119,6 +119,8 @@ export function lecturaLluvia(m: Mineria): Lectura {
   };
 }
 
+const medidaDiaria = (p: Parametro) => (p.exposicion ? `máximo de ${p.exposicion}` : "promedio de 24 horas");
+
 export function lecturaExcedencias(m: Mineria, p: Parametro): Lectura {
   const { anios, racha } = m.excedencias!;
   const dias = anios.reduce((s, a) => s + a.dias, 0);
@@ -126,7 +128,7 @@ export function lecturaExcedencias(m: Mineria, p: Parametro): Lectura {
   const maximo = anios.reduce((x, a) => (a.dias > x.dias ? a : x), anios[0]);
   return {
     ...TECNICAS.rachas,
-    metodo: `Cuenta los días con promedio de 24 horas superior a ${p.limite!.valor} ${p.unidad} (Resolución 2254 de 2017) y busca la secuencia más larga de días seguidos. Solo días con 18 horas válidas o más.`,
+    metodo: `Cuenta los días con ${medidaDiaria(p)} superior a ${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad} (Resolución 2254 de 2017) y busca la secuencia más larga de días seguidos. Solo días con 18 horas válidas o más.`,
     resultado:
       dias === 0 || !racha
         ? `Ningún día superó el límite en ${plural(validos, "día medido", "días medidos")}.`
@@ -157,7 +159,7 @@ export function lecturaCalendario(dias: Dia[], parametro: string): Lectura {
   const daninos = conteo.filter((c) => c.max > 100).reduce((s, c) => s + c.n, 0);
   return {
     ...TECNICAS.indiceAire,
-    metodo: "Ubica el promedio de 24 horas en su tramo de concentración, calcula el índice y le asigna la categoría de ese tramo, según la Resolución 2254 de 2017. Los días en gris no tienen dato válido.",
+    metodo: `Ubica el ${medidaDiaria(parametroDe("AIRE", parametro)!)} en su tramo de concentración, calcula el índice y le asigna la categoría de ese tramo, según la Resolución 2254 de 2017. Los días en gris no tienen dato válido.`,
     ejemplo: ejemploIca(dias[dias.length - 1], parametro),
     resultado: `${conteo.map((c) => `${c.nombre}: ${plural(c.n, "día", "días")}`).join(". ")}.`,
     interpretacion: `La condición más frecuente fue ${frecuente.nombre} (${porcentaje(frecuente.n / dias.length)} de los días). ${

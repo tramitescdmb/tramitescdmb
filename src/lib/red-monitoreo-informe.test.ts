@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import type { EstacionRed } from "./red-monitoreo-datos";
-import { atipicosCaja, lecturaContaminante, mismoPeriodo, nombrePeriodo, periodosInforme, representa, resumirSerie, tipoInforme, type Informe } from "./red-monitoreo-informe";
+import { atipicosCaja, icaDiario, lecturaContaminante, mismoPeriodo, nombrePeriodo, periodosInforme, representa, resumirSerie, tipoInforme, type Informe } from "./red-monitoreo-informe";
 import { informeWord } from "./red-monitoreo-informe-word";
 
 const estacion = (codigo: string, nombre: string): EstacionRed => ({ id: `AIRE:${codigo}`, red: "AIRE", codigo, nombre, tipo: "Automática", municipio: "Bucaramanga", latitud: 7.12, longitud: -73.12 });
@@ -63,6 +63,8 @@ describe("Word", () => {
   const contaminante: Informe["contaminantes"][number] = {
     codigo: "PM25",
     sigla: "PM2.5",
+    nombre: "Material particulado PM2.5",
+    tiempo: "24 horas",
     limite: 37,
     limiteAnual: 25,
     limiteAnual2030: 15,
@@ -72,7 +74,7 @@ describe("Word", () => {
     atipicos: series.map((s) => ({ estacionId: s.estacion.id, datos: s.dias.length, caja: atipicosCaja(s.dias) })),
     anteriores: [{ rango: { desde: "2024-10-01", hasta: "2024-10-31" }, medias: [20, null] }],
   };
-  const informe: Informe = { rango: { desde: "2025-10-01", hasta: "2025-10-31" }, total: 31, tipo: "mensual", periodo: "Octubre de 2025", estaciones: [a, b], contaminantes: [contaminante], clima: [] };
+  const informe: Informe = { rango: { desde: "2025-10-01", hasta: "2025-10-31" }, total: 31, tipo: "mensual", periodo: "Octubre de 2025", estaciones: [a, b], contaminantes: [contaminante], icaDiario: icaDiario([contaminante]), clima: [] };
 
   it("describe excedencias y estaciones sin representatividad", () => {
     const t = lecturaContaminante(contaminante, "mensual").join(" ");
@@ -85,6 +87,21 @@ describe("Word", () => {
     expect(anual(20)).toContain("cumplieron el nivel máximo permisible anual (25 µg/m³). Están por encima del nivel anual exigible desde el 1 de enero de 2030 (15 µg/m³): Club <Unión> & Co (20,0 µg/m³).");
     expect(anual(15)).toContain("También cumplen el nivel anual exigible desde el 1 de enero de 2030 (15 µg/m³).");
     expect(lecturaContaminante(contaminante, "mensual").join(" ")).not.toContain("2030");
+  });
+
+  it("el ICA del día es el mayor entre los contaminantes de la estación", () => {
+    const [e] = icaDiario([
+      { codigo: "PM25", sigla: "PM2.5", series: [{ estacion: a, dias: [{ fecha: "2025-10-01", valor: 12 }, { fecha: "2025-10-02", valor: 37 }] }] },
+      { codigo: "O38H", sigla: "O₃", series: [{ estacion: a, dias: [{ fecha: "2025-10-01", valor: 107 }] }] },
+      { codigo: "CO1H", sigla: "CO", series: [{ estacion: a, dias: [{ fecha: "2025-10-03", valor: 100 }] }] },
+    ]);
+    expect([...e.dias]).toEqual([["2025-10-01", { ica: 51, sigla: "O₃" }], ["2025-10-02", { ica: 100, sigla: "PM2.5" }]]);
+  });
+
+  it("nombra el tiempo de exposición de los gases y no les pone límite anual", () => {
+    const t = lecturaContaminante({ ...contaminante, codigo: "O38H", sigla: "O₃", tiempo: "8 horas", limiteAnual: undefined, limiteAnual2030: undefined }, "anual").join(" ");
+    expect(t).toContain("La concentración máxima de 8 horas");
+    expect(t).not.toContain("anual");
   });
 
   it("genera un documento con texto, tablas y gráfica nativa", async () => {

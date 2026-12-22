@@ -37,7 +37,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
   const muestreo = c.red === "MDC" || c.parametro.codigo === "CAUDAL";
   const filtros = filtrosDe(c);
   const acumulado = c.parametro.acumulado === true;
-  const medida = muestreo ? "resultado por muestreo" : c.porMes ? (acumulado ? "total mensual" : "promedio mensual") : acumulado ? "total diario" : "promedio diario";
+  const medida = muestreo ? "resultado por muestreo" : c.porMes ? (acumulado ? "total mensual" : c.parametro.exposicion ? `promedio mensual de los máximos diarios de ${c.parametro.exposicion}` : "promedio mensual") : acumulado ? "total diario" : c.parametro.exposicion ? `máximo diario de ${c.parametro.exposicion}` : "promedio diario";
   const puntosMapa = consultadas
     .filter((e) => e.latitud !== null && e.longitud !== null)
     .map((e) => ({
@@ -121,7 +121,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
       {limite && graficas.length > 0 && (
         <p className="flex items-center gap-2 text-xs text-stone-600">
           <span className="h-0.5 w-6 flex-none bg-[#d03b3b] [print-color-adjust:exact]" aria-hidden />
-          {limite.texto}: {limite.valor} {unidad}
+          {limite.texto}: {limite.valor.toLocaleString("es-CO")} {unidad}
         </p>
       )}
       {c.parametro.nota && graficas.length > 0 && <p className="text-xs text-stone-600">{c.parametro.nota}</p>}

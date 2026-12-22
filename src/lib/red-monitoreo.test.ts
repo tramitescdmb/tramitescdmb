@@ -61,6 +61,22 @@ describe("lectura de la extracción", () => {
   });
 });
 
+describe("ICA del aire de los gases (tabla 6 de la Resolución 2254)", () => {
+  it("usa los puntos de corte de cada contaminante", () => {
+    const limites: [string, number, number][] = [
+      ["O38H", 106, 50], ["O38H", 107, 51], ["O38H", 138, 100], ["O38H", 167, 150], ["O38H", 207, 200], ["O38H", 393, 300], ["O38H", 394, 301], ["O38H", 600, 301],
+      ["CO8H", 5094, 50], ["CO8H", 10820, 101], ["CO8H", 57703, 500],
+      ["SO21H", 93, 50], ["SO21H", 487, 151], ["SO21H", 2629, 500],
+      ["NO21H", 100, 50], ["NO21H", 190, 101], ["NO21H", 1221, 200],
+    ];
+    for (const [p, c, ica] of limites) expect([p, c, calcularIca(p, c)]).toEqual([p, c, ica]);
+  });
+
+  it("no calcula índice con promedios diarios de gases ni con el CO de 1 hora", () => {
+    expect(["O3", "CO", "SO2", "NO2", "CO1H"].map((p) => calcularIca(p, 50))).toEqual(Array(5).fill(null));
+  });
+});
+
 describe("ubicación", () => {
   it("lee planas de Bogotá, decimales en las columnas de planas y grados en texto", () => {
     const planas = ubicacion("1104165.5", "1282433.8", "7.85715", "73.8426")!;
