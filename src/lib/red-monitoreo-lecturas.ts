@@ -1,10 +1,11 @@
-import { categoriaIca, calcularIca, CATEGORIAS_ICA, type Parametro } from "@/lib/red-monitoreo";
+import { categoriaIca, calcularIca, CATEGORIAS_ICA, tramoIca, type Parametro } from "@/lib/red-monitoreo";
 import type { Comparada, minarEstacion } from "@/lib/red-monitoreo-analisis";
 import { ANIOS_HISTORICO, ANIOS_TENDENCIA, DIAS_SEMANA, GRUPOS_ESTACIONES, leerTendencia, MESES, MINIMO_AGRUPAR, type Dia } from "@/lib/red-monitoreo-estadistica";
+import { TECNICAS, type Tecnica } from "@/lib/red-monitoreo-tecnicas";
 
 export type Mineria = Awaited<ReturnType<typeof minarEstacion>>;
-/** `algoritmo` es el nombre de la técnica; `metodo`, cómo se aplicó; `resultado`, las cifras; `interpretacion`, qué significan. */
-export type Lectura = { algoritmo: string; metodo: string; resultado: string; interpretacion: string };
+/** `metodo` dice cómo se aplicó la técnica; `ejemplo`, la fórmula con un dato real; `resultado`, las cifras; `interpretacion`, qué significan. */
+export type Lectura = Tecnica & { metodo: string; ejemplo?: { texto: string; formula: string }; resultado: string; interpretacion: string };
 
 const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
 const porcentaje = (n: number) => `${numero(Math.round(Math.abs(n) * 100))} %`;
@@ -31,7 +32,7 @@ export function lecturaAnual(m: Mineria, p: Parametro, unidad: string, continua:
   const sobre = p.limiteAnual === undefined ? [] : m.anios.filter((a) => a.valor > p.limiteAnual!);
   const limite = p.limiteAnual === undefined || m.anios.length === 0 ? "" : ` Años sobre el límite anual: ${sobre.length} de ${m.anios.length}.`;
   const comun = {
-    algoritmo: "Prueba de Mann-Kendall y pendiente de Sen",
+    ...TECNICAS.mannKendall,
     metodo: `La primera indica si existe una tendencia, con 95 % de confianza; la segunda mide cuánto cambia el valor cada año. Requiere ${ANIOS_TENDENCIA} ${base}.`,
   };
   if (!t)
@@ -61,7 +62,7 @@ export function lecturaMensual(m: Mineria, p: Parametro, unidad: string): Lectur
   const xs = m.mes!;
   const claro = m.pMes !== null && m.pMes < ALFA;
   return {
-    algoritmo: "Perfil estacional y prueba de Kruskal-Wallis",
+    ...TECNICAS.kruskalWallis,
     metodo: `Cada barra promedia ese mes en los años de ${m.meses[0].anio} a ${m.meses[m.meses.length - 1].anio}${p.acumulado ? ", a partir del total mensual" : ""}. La prueba compara los doce meses y requiere tres años de cada uno. ${COBERTURA}`,
     resultado: `${extremos(xs, MESES, unidad)}${m.pMes === null ? "" : ` Prueba: ${valorP(m.pMes)}.`}`,
     interpretacion:
@@ -79,7 +80,7 @@ export function lecturaSemanal(m: Mineria, unidad: string): Lectura {
   const relevante = 1 - Math.min(...xs) / Math.max(...xs) >= RELEVANTE;
   const finDeSemana = Math.min(xs[5], xs[6]) === Math.min(...xs);
   return {
-    algoritmo: "Perfil semanal y prueba de Friedman",
+    ...TECNICAS.friedman,
     metodo: `Cada barra promedia todos los lunes, martes y demás días entre el ${fechaTexto(m.desde!)} y el ${fechaTexto(m.hasta!)}. La prueba compara los siete días dentro de cada semana completa y requiere diez semanas.`,
     resultado: `${extremos(xs, DIAS_SEMANA, unidad)}${m.pSemana === null ? "" : ` Prueba: ${valorP(m.pSemana)}.`}`,
     interpretacion:
@@ -98,7 +99,7 @@ export function lecturaLluvia(m: Mineria): Lectura {
   const cambio = l.conLluvia / l.sinLluvia - 1;
   const leve = Math.abs(cambio) < RELEVANTE;
   return {
-    algoritmo: "Prueba de Mann-Whitney",
+    ...TECNICAS.mannWhitney,
     metodo: "Compara los días con lluvia y sin lluvia. Un día con lluvia registra 1 mm o más en la misma estación; solo se usan los días con ambas mediciones.",
     resultado: `${
       leve
@@ -120,7 +121,7 @@ export function lecturaExcedencias(m: Mineria, p: Parametro): Lectura {
   const validos = anios.reduce((s, a) => s + a.validos, 0);
   const maximo = anios.reduce((x, a) => (a.dias > x.dias ? a : x), anios[0]);
   return {
-    algoritmo: "Conteo de excedencias y detección de rachas",
+    ...TECNICAS.rachas,
     metodo: `Cuenta los días con promedio de 24 horas superior a ${p.limite!.valor} ${p.unidad} (Resolución 2254 de 2017) y busca la secuencia más larga de días seguidos. Solo días con 18 horas válidas o más.`,
     resultado:
       dias === 0 || !racha
@@ -135,14 +136,25 @@ export function lecturaExcedencias(m: Mineria, p: Parametro): Lectura {
   };
 }
 
+function ejemploIca(d: Dia, parametro: string): Lectura["ejemplo"] {
+  const t = tramoIca(parametro, d.valor);
+  const ica = calcularIca(parametro, d.valor);
+  if (!t || ica === null) return undefined;
+  return {
+    texto: `${fechaTexto(d.fecha)}, con ${numero(d.valor)} µg/m³ (${t.c} al redondear): categoría ${categoriaIca(ica).nombre}.`,
+    formula: `ICA = \\frac{${t.ia} - ${t.ib}}{${t.ca} - ${t.cb}}\\,(${t.c} - ${t.cb}) + ${t.ib} \\approx ${ica}`,
+  };
+}
+
 export function lecturaCalendario(dias: Dia[], parametro: string): Lectura {
   const nombres = dias.map((d) => categoriaIca(calcularIca(parametro, d.valor)!).nombre);
   const conteo = CATEGORIAS_ICA.map((c) => ({ ...c, n: nombres.filter((x) => x === c.nombre).length })).filter((c) => c.n > 0);
   const frecuente = conteo.reduce((x, c) => (c.n > x.n ? c : x), conteo[0]);
   const daninos = conteo.filter((c) => c.max > 100).reduce((s, c) => s + c.n, 0);
   return {
-    algoritmo: "Clasificación por reglas: Índice de Calidad del Aire",
-    metodo: "Convierte el promedio de 24 horas en el índice y le asigna una categoría según la Resolución 2254 de 2017. Los días en gris no tienen dato válido.",
+    ...TECNICAS.indiceAire,
+    metodo: "Ubica el promedio de 24 horas en su tramo de concentración, calcula el índice y le asigna la categoría de ese tramo, según la Resolución 2254 de 2017. Los días en gris no tienen dato válido.",
+    ejemplo: ejemploIca(dias[dias.length - 1], parametro),
     resultado: `${conteo.map((c) => `${c.nombre}: ${plural(c.n, "día", "días")}`).join(". ")}.`,
     interpretacion: `La condición más frecuente fue ${frecuente.nombre} (${porcentaje(frecuente.n / dias.length)} de los días). ${
       daninos ? `En ${plural(daninos, "día", "días")} el aire pudo afectar la salud, al menos de los grupos sensibles.` : "Ningún día alcanzó una categoría dañina para la salud."
@@ -155,7 +167,7 @@ export function lecturaDesviaciones(m: Mineria): Lectura {
   const encima = ds.filter((d) => d.cambio > 0).length;
   const mayor = ds.reduce((x, d) => (Math.abs(d.cambio) > Math.abs(x.cambio) ? d : x), ds[0]);
   return {
-    algoritmo: "Anomalía respecto al promedio histórico",
+    ...TECNICAS.anomalia,
     metodo: `Compara cada mes con el promedio del mismo mes en los años anteriores, incluidos los previos al periodo, con un mínimo de ${ANIOS_HISTORICO} años. ${COBERTURA}`,
     resultado: `Meses por encima del promedio histórico: ${encima} de ${ds.length}. Mayor desviación: ${MESES[mayor.mes]} de ${mayor.anio} (${mayor.cambio < 0 ? "−" : "+"}${porcentaje(mayor.cambio)}).`,
     interpretacion:
@@ -171,7 +183,7 @@ export function lecturaProporcion(m: Mineria): Lectura {
   const ultimo = m.proporcion[m.proporcion.length - 1];
   const primero = m.proporcion[0];
   return {
-    algoritmo: "Razón entre promedios (PM2.5 / PM10)",
+    ...TECNICAS.razon,
     metodo: "Divide los promedios de PM2.5 y PM10 de los días con ambas mediciones, con un mínimo de 90 días por año.",
     resultado: `En ${ultimo.anio}, el PM2.5 representó el ${numero(Math.round(ultimo.valor))} % del PM10.${primero.anio === ultimo.anio ? "" : ` En ${primero.anio} era el ${numero(Math.round(primero.valor))} %.`}`,
     interpretacion: `${
@@ -185,8 +197,8 @@ export function lecturaCategorias(m: Mineria): Lectura {
   const buenas = m.categorias.reduce((s, a) => s + a.cuentas[3] + a.cuentas[4], 0);
   const malas = m.categorias.reduce((s, a) => s + a.cuentas[0] + a.cuentas[1], 0);
   return {
-    algoritmo: "Clasificación por reglas: Índice de Calidad del Agua",
-    metodo: "Asigna a cada muestra una categoría según la escala del índice de calidad del agua de la CDMB.",
+    ...TECNICAS.categoriasAgua,
+    metodo: "Asigna a cada muestra una categoría según la escala del índice de calidad del agua de la CDMB. El índice llega calculado desde la base de datos de origen.",
     resultado: `${plural(buenas, "muestra", "muestras")} de ${total.toLocaleString("es-CO")} en categoría Buena u Óptima y ${malas.toLocaleString("es-CO")} en Inadecuada o Pésima.`,
     interpretacion:
       buenas >= total / 2
@@ -200,14 +212,14 @@ export function lecturaCategorias(m: Mineria): Lectura {
 export function lecturaAtipicos(m: Mineria, p: Parametro, unidad: string): Lectura {
   if (p.acumulado)
     return {
-      algoritmo: "Ordenamiento de máximos",
+      ...TECNICAS.maximos,
       metodo: `Lista los días con mayor precipitación registrada, en ${unidad}.`,
       resultado: m.atipicos.length ? `Máximo del periodo: ${numero(m.atipicos[0].valor)} ${unidad} el ${fechaTexto(m.atipicos[0].fecha)}.` : "",
       interpretacion: m.atipicos.length ? "Son los eventos de lluvia más intensos del periodo en un solo día." : "",
     };
   return {
-    algoritmo: "Puntaje z modificado (mediana y desviación absoluta mediana)",
-    metodo: "Mide qué tan lejos está cada registro de la mediana. Se marca como atípico a partir de 3,5.",
+    ...TECNICAS.puntajeZ,
+    metodo: "Mide qué tan lejos está cada registro de la mediana. Se marca como atípico cuando z es 3,5 o más.",
     resultado:
       m.totalAtipicos === 0
         ? "No se detectaron valores atípicos."
@@ -224,8 +236,8 @@ export function lecturaComparacion(comparadas: Comparada[], estacionId: string):
   const agrupadas = comparadas.some((e) => e.grupo !== null);
   const cuantas = GRUPOS_ESTACIONES.map((g, i) => `${g}: ${comparadas.filter((e) => e.grupo === i).length}`).reverse();
   return {
-    algoritmo: "Agrupamiento por k-medias (k = 3)",
-    metodo: `Reúne las estaciones en tres niveles según el valor de su último año del periodo, de modo que las de un mismo grupo sean lo más parecidas posible. Requiere ${MINIMO_AGRUPAR} estaciones.`,
+    ...TECNICAS.kMedias,
+    metodo: `Reúne las estaciones en tres niveles según el valor de su último año del periodo. Prueba todas las divisiones posibles y toma la de menor variación dentro de los grupos. Si los valores difieren en más de 100 veces, agrupa su logaritmo. Requiere ${MINIMO_AGRUPAR} estaciones.`,
     resultado: agrupadas ? `Estaciones por nivel. ${cuantas.join(". ")}.` : `Hay ${plural(comparadas.length, "estación", "estaciones")} para comparar; no se forman grupos.`,
     interpretacion:
       agrupadas && propia?.grupo != null

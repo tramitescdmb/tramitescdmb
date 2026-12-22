@@ -101,15 +101,20 @@ export function tieneIca(parametro: string): boolean {
   return Object.hasOwn(CORTES_ICA, parametro);
 }
 
-export function calcularIca(parametro: string, concentracion: number): number | null {
-  const cortes = CORTES_ICA[parametro];
-  if (!cortes || !Number.isFinite(concentracion) || concentracion < 0) return null;
+/** Tramo de la norma donde cae la concentración redondeada: cortes (cb, ca) e índice (ib, ia). Null si supera el último. */
+export function tramoIca(parametro: string, concentracion: number) {
   const c = Math.round(concentracion);
-  const i = cortes.findIndex(([, alto]) => c <= alto);
-  if (i < 0) return 500;
-  const [cb, ca] = cortes[i];
+  const i = CORTES_ICA[parametro]?.findIndex(([, alto]) => c <= alto) ?? -1;
+  if (i < 0) return null;
+  const [cb, ca] = CORTES_ICA[parametro][i];
   const [ib, ia] = ESCALA_ICA[i];
-  return Math.round(((ia - ib) / (ca - cb)) * (c - cb) + ib);
+  return { c, cb, ca, ib, ia };
+}
+
+export function calcularIca(parametro: string, concentracion: number): number | null {
+  if (!tieneIca(parametro) || !Number.isFinite(concentracion) || concentracion < 0) return null;
+  const t = tramoIca(parametro, concentracion);
+  return t ? Math.round(((t.ia - t.ib) / (t.ca - t.cb)) * (t.c - t.cb) + t.ib) : 500;
 }
 
 export function categoriaIca(ica: number) {
