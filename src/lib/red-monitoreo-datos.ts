@@ -219,15 +219,16 @@ export async function serieConsulta(c: Consulta): Promise<Map<string, Punto[]>> 
   return salida;
 }
 
-export const MAX_FILAS_DESCARGA = 100_000;
-
-export async function filasDescarga(c: Consulta) {
-  return db.monitoreoDato.findMany({
-    where: filtroDatos(c),
-    orderBy: [{ estacionId: "asc" }, { fecha: "asc" }],
-    take: MAX_FILAS_DESCARGA + 1,
-    select: { estacionId: true, fecha: true, valor: true, horas: true, menorQue: true },
-  });
+/** Los datos de la consulta, estación por estación: la serie completa de una red no cabe en una sola consulta. */
+export async function* filasDescarga(c: Consulta) {
+  for (const estacion of c.elegidas) {
+    const filas = await db.monitoreoDato.findMany({
+      where: { ...filtroDatos(c), estacionId: estacion.id },
+      orderBy: { fecha: "asc" },
+      select: { fecha: true, valor: true, horas: true, menorQue: true },
+    });
+    if (filas.length) yield { estacion, filas };
+  }
 }
 
 export function seriesDeEstacion(series: SerieDisponible[], estacion: EstacionRed, esAdmin: boolean) {

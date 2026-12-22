@@ -24,7 +24,8 @@ export function resumirAnio(anio: number, promedio: number, medianaAnio: number,
   return { anio, valor: p.acumulado ? promedio * total : promedio, n };
 }
 
-export type Tendencia = { sentido: "sube" | "baja" | "estable"; porAnio: number; desde: number; hasta: number; p: number; anios: number };
+/** `s`, `varianza` y `z` son los de la prueba; `pares`, las comparaciones entre años. */
+export type Tendencia = { sentido: "sube" | "baja" | "estable"; porAnio: number; desde: number; hasta: number; p: number; anios: number; s: number; varianza: number; z: number; pares: number };
 
 export const ANIOS_TENDENCIA = 5;
 
@@ -35,25 +36,55 @@ function probabilidad(z: number): number {
   return Math.min(1, 2 * cola);
 }
 
-export function tendencia(anios: Anual[]): Tendencia | null {
-  if (anios.length < ANIOS_TENDENCIA) return null;
+/** Prueba de Mann-Kendall y pendiente de Sen sobre los valores de cada año. */
+export const tendencia = (anios: Anual[]): Tendencia | null => tendenciaRegional([anios]);
+
+/**
+ * Tendencia común a varias estaciones: prueba regional de Kendall. Cada estación se compara solo consigo misma, de modo
+ * que una estación nueva o retirada no se confunde con un cambio de nivel. La varianza incluye la covarianza entre
+ * estaciones (Dietz y Killeen; Hirsch y Slack), porque suben y bajan juntas. Con una sola estación es Mann-Kendall.
+ */
+export function tendenciaRegional(estaciones: Anual[][]): Tendencia | null {
+  const series = estaciones.filter((xs) => xs.length >= ANIOS_TENDENCIA);
+  if (series.length === 0) return null;
+  const anios = [...new Set(series.flatMap((xs) => xs.map((a) => a.anio)))].sort((a, b) => a - b);
+  const n = anios.length;
   const pendientes: number[] = [];
   let s = 0;
-  for (let i = 0; i < anios.length; i++) {
-    for (let j = i + 1; j < anios.length; j++) {
-      s += Math.sign(anios[j].valor - anios[i].valor);
-      pendientes.push((anios[j].valor - anios[i].valor) / (anios[j].anio - anios[i].anio));
+  let varianza = 0;
+  const tablas = series.map((xs) => {
+    const signos = new Int8Array(n * n);
+    const rangoMedio = Array<number>(n).fill((xs.length + 1) / 2);
+    const lugar = xs.map((a) => anios.indexOf(a.anio));
+    for (let i = 0; i < xs.length; i++) {
+      for (let j = i + 1; j < xs.length; j++) {
+        const signo = Math.sign(xs[j].valor - xs[i].valor);
+        s += signo;
+        signos[lugar[i] * n + lugar[j]] = signo;
+        rangoMedio[lugar[j]] += signo / 2;
+        rangoMedio[lugar[i]] -= signo / 2;
+        pendientes.push((xs[j].valor - xs[i].valor) / (xs[j].anio - xs[i].anio));
+      }
+    }
+    const empates = new Map<number, number>();
+    for (const a of xs) empates.set(a.valor, (empates.get(a.valor) ?? 0) + 1);
+    const ajuste = [...empates.values()].reduce((t, k) => t + k * (k - 1) * (2 * k + 5), 0);
+    varianza += (xs.length * (xs.length - 1) * (2 * xs.length + 5) - ajuste) / 18;
+    return { signos, rangos: rangoMedio, n: xs.length };
+  });
+  for (let g = 0; g < tablas.length; g++) {
+    for (let h = g + 1; h < tablas.length; h++) {
+      const [a, b] = [tablas[g], tablas[h]];
+      let k = 0;
+      for (let i = 0; i < a.signos.length; i++) k += a.signos[i] * b.signos[i];
+      const cruzados = a.rangos.reduce((t, r, i) => t + r * b.rangos[i], 0);
+      varianza += (2 * (k + 4 * cruzados - n * (a.n + 1) * (b.n + 1))) / 3;
     }
   }
-  const n = anios.length;
-  const empates = new Map<number, number>();
-  for (const a of anios) empates.set(a.valor, (empates.get(a.valor) ?? 0) + 1);
-  const ajuste = [...empates.values()].reduce((t, k) => t + k * (k - 1) * (2 * k + 5), 0);
-  const varianza = (n * (n - 1) * (2 * n + 5) - ajuste) / 18;
   const z = varianza > 0 ? (s - Math.sign(s)) / Math.sqrt(varianza) : 0;
   const porAnio = mediana(pendientes);
-  const clara = Math.abs(z) >= 1.96 && porAnio !== 0;
-  return { sentido: !clara ? "estable" : porAnio > 0 ? "sube" : "baja", porAnio, desde: anios[0].anio, hasta: anios[n - 1].anio, p: probabilidad(z), anios: n };
+  const clara = Math.abs(z) >= 1.96 && Math.sign(porAnio) === Math.sign(s) && porAnio !== 0;
+  return { sentido: !clara ? "estable" : porAnio > 0 ? "sube" : "baja", porAnio, desde: anios[0], hasta: anios[n - 1], p: probabilidad(z), anios: n, s, varianza, z, pares: pendientes.length };
 }
 
 export type Lectura = { texto: string; tono: "verde" | "rojo" | "cielo" | "neutro" };
@@ -65,7 +96,9 @@ export function leerTendencia(t: Tendencia | null, p: Parametro): Lectura {
   return (t.sentido === "sube") === (p.mejor === "mas") ? { texto: "Mejora", tono: "verde" } : { texto: "Empeora", tono: "rojo" };
 }
 
-export function porMesYAnio(dias: Dia[], p: Parametro): Map<number, (number | null)[]> {
+export type MesesPorAnio = Map<number, (number | null)[]>;
+
+export function porMesYAnio(dias: Dia[], p: Parametro): MesesPorAnio {
   const grupos = new Map<string, number[]>();
   for (const d of dias) {
     const k = d.fecha.slice(0, 7);
@@ -73,19 +106,38 @@ export function porMesYAnio(dias: Dia[], p: Parametro): Map<number, (number | nu
     if (g) g.push(d.valor);
     else grupos.set(k, [d.valor]);
   }
-  const salida = new Map<number, (number | null)[]>();
-  for (const [k, xs] of grupos) {
-    const anio = Number(k.slice(0, 4));
-    const mes = Number(k.slice(5));
+  return tablaDeMeses([...grupos].map(([mes, xs]) => ({ mes, promedio: media(xs), n: xs.length })), p);
+}
+
+/** `mes` es AAAA-MM. Un mes cuenta con dato en el 75 % de sus días; el acumulado se lleva al mes completo. */
+export function tablaDeMeses(filas: { mes: string; promedio: number; n: number }[], p: Parametro): MesesPorAnio {
+  const salida: MesesPorAnio = new Map();
+  for (const f of filas) {
+    const anio = Number(f.mes.slice(0, 4));
+    const mes = Number(f.mes.slice(5));
     const total = diasDelMes(anio, mes);
-    if (xs.length < total * FRACCION_MES) continue;
+    if (f.n < total * FRACCION_MES) continue;
     if (!salida.has(anio)) salida.set(anio, Array<number | null>(12).fill(null));
-    salida.get(anio)![mes - 1] = p.acumulado ? media(xs) * total : media(xs);
+    salida.get(anio)![mes - 1] = p.acumulado ? f.promedio * total : f.promedio;
   }
   return new Map([...salida].sort((a, b) => a[0] - b[0]));
 }
 
-export function mesTipico(meses: Map<number, (number | null)[]>): number[] | null {
+/** Promedio entre estaciones de cada mes y año. */
+export function promediarMeses(tablas: MesesPorAnio[]): MesesPorAnio {
+  const anios = [...new Set(tablas.flatMap((t) => [...t.keys()]))].sort((a, b) => a - b);
+  return new Map(
+    anios.map((anio) => [
+      anio,
+      MESES.map((_, mes) => {
+        const xs = tablas.flatMap((t) => t.get(anio)?.[mes] ?? []);
+        return xs.length ? media(xs) : null;
+      }),
+    ]),
+  );
+}
+
+export function mesTipico(meses: MesesPorAnio): number[] | null {
   const salida: number[] = [];
   for (let m = 0; m < 12; m++) {
     const xs = [...meses.values()].map((f) => f[m]).filter((v): v is number => v !== null);
@@ -133,20 +185,24 @@ function rangos(xs: number[]): { r: number[]; empates: number } {
   return { r, empates };
 }
 
-/** ¿Difieren los grupos? Kruskal-Wallis con corrección por empates; devuelve el valor p. */
-export function kruskalWallis(grupos: number[][]): number | null {
+/** `valor` es el estadístico de la prueba y `n` los datos (Kruskal-Wallis) o los bloques (Friedman) que usó. */
+export type Prueba = { p: number; valor: number; n: number };
+
+/** ¿Difieren los grupos? Kruskal-Wallis con corrección por empates. */
+export function kruskalWallis(grupos: number[][]): Prueba | null {
   const n = grupos.reduce((s, g) => s + g.length, 0);
   if (grupos.length < 2 || grupos.some((g) => g.length < 3)) return null;
   const { r, empates } = rangos(grupos.flat());
   const correccion = 1 - empates / (n ** 3 - n);
-  if (correccion <= 0) return 1;
+  if (correccion <= 0) return { p: 1, valor: 0, n };
   let i = 0;
   const suma = grupos.reduce((s, g) => s + g.reduce((t) => t + r[i++], 0) ** 2 / g.length, 0);
-  return colaChi2(((12 / (n * (n + 1))) * suma - 3 * (n + 1)) / correccion, grupos.length - 1);
+  const valor = ((12 / (n * (n + 1))) * suma - 3 * (n + 1)) / correccion;
+  return { p: colaChi2(valor, grupos.length - 1), valor, n };
 }
 
-/** ¿Difieren las columnas dentro de cada bloque? Friedman con corrección por empates; devuelve el valor p. */
-export function friedman(bloques: number[][]): number | null {
+/** ¿Difieren las columnas dentro de cada bloque? Friedman con corrección por empates. */
+export function friedman(bloques: number[][]): Prueba | null {
   const n = bloques.length;
   const k = bloques[0]?.length ?? 0;
   if (n < 10 || k < 2) return null;
@@ -158,18 +214,20 @@ export function friedman(bloques: number[][]): number | null {
     x.r.forEach((v, i) => (sumas[i] += v));
   }
   const correccion = 1 - empates / (n * (k ** 3 - k));
-  if (correccion <= 0) return 1;
-  return colaChi2(((12 / (n * k * (k + 1))) * sumas.reduce((s, x) => s + x * x, 0) - 3 * n * (k + 1)) / correccion, k - 1);
+  if (correccion <= 0) return { p: 1, valor: 0, n };
+  const valor = ((12 / (n * k * (k + 1))) * sumas.reduce((s, x) => s + x * x, 0) - 3 * n * (k + 1)) / correccion;
+  return { p: colaChi2(valor, k - 1), valor, n };
 }
 
-/** ¿Difieren dos grupos? Mann-Whitney con aproximación normal; devuelve el valor p. */
-export function mannWhitney(a: number[], b: number[]): number {
+/** ¿Difieren dos grupos? Mann-Whitney con aproximación normal. */
+export function mannWhitney(a: number[], b: number[]): { p: number; u: number; z: number } {
   const n = a.length + b.length;
   const { r, empates } = rangos([...a, ...b]);
   const u = r.slice(0, a.length).reduce((s, x) => s + x, 0) - (a.length * (a.length + 1)) / 2;
   const varianza = ((a.length * b.length) / 12) * (n + 1 - empates / (n * (n - 1)));
   const d = u - (a.length * b.length) / 2;
-  return varianza > 0 ? probabilidad((d - Math.sign(d) * 0.5) / Math.sqrt(varianza)) : 1;
+  const z = varianza > 0 ? (d - Math.sign(d) * 0.5) / Math.sqrt(varianza) : 0;
+  return { p: probabilidad(z), u, z };
 }
 
 /** Semanas de lunes a domingo con dato en los siete días. */
@@ -216,22 +274,24 @@ export function agruparNiveles(xs: number[]): number[] | null {
   return ys.map((y) => (y < s[mejor.i] ? 0 : y < s[mejor.j] ? 1 : 2));
 }
 
-export type Atipico = Dia & { veces: number };
+/** `z` es el puntaje z modificado frente a la mediana `mediana` y la desviación absoluta mediana `mad`. */
+export type Atipico = Dia & { veces: number; z: number; mediana: number; mad: number };
 
-export function atipicos(dias: Dia[], cuantos = 8): Atipico[] {
+export const Z_ATIPICO = 3.5;
+
+/** El puntaje z modificado de cada registro, del más alejado de la mediana al más cercano. */
+export function puntajesZ<T extends Dia>(dias: T[]): (T & Atipico)[] {
   if (dias.length < 10) return [];
   const xs = dias.map((d) => d.valor);
   const med = mediana(xs);
   const mad = mediana(xs.map((x) => Math.abs(x - med)));
   if (mad === 0 || med <= 0) return [];
-  return dias
-    .filter((d) => (0.6745 * Math.abs(d.valor - med)) / mad >= 3.5)
-    .sort((a, b) => Math.abs(b.valor - med) - Math.abs(a.valor - med))
-    .slice(0, cuantos)
-    .map((d) => ({ ...d, veces: d.valor / med }));
+  return dias.map((d) => ({ ...d, veces: d.valor / med, z: (0.6745 * Math.abs(d.valor - med)) / mad, mediana: med, mad })).sort((a, b) => b.z - a.z);
 }
 
-export type EfectoLluvia = { conLluvia: number; sinLluvia: number; diasCon: number; diasSin: number; desde: string; hasta: string; p: number };
+export const atipicos = <T extends Dia>(dias: T[]): (T & Atipico)[] => puntajesZ(dias).filter((d) => d.z >= Z_ATIPICO);
+
+export type EfectoLluvia = { conLluvia: number; sinLluvia: number; diasCon: number; diasSin: number; desde: string; hasta: string; p: number; u: number; z: number };
 
 export function efectoLluvia(dias: Dia[], lluvia: Dia[]): EfectoLluvia | null {
   const mm = new Map(lluvia.map((d) => [d.fecha, d.valor]));
@@ -244,7 +304,7 @@ export function efectoLluvia(dias: Dia[], lluvia: Dia[]): EfectoLluvia | null {
     (l >= 1 ? con : sin).push(d.valor);
     fechas.push(d.fecha);
   }
-  return con.length >= 30 && sin.length >= 30 ? { conLluvia: media(con), sinLluvia: media(sin), diasCon: con.length, diasSin: sin.length, desde: fechas[0], hasta: fechas[fechas.length - 1], p: mannWhitney(con, sin) } : null;
+  return con.length >= 30 && sin.length >= 30 ? { conLluvia: media(con), sinLluvia: media(sin), diasCon: con.length, diasSin: sin.length, desde: fechas[0], hasta: fechas[fechas.length - 1], ...mannWhitney(con, sin) } : null;
 }
 
 export type Excedencias = { anios: { anio: number; dias: number; validos: number }[]; racha: { dias: number; desde: string } | null };
@@ -272,7 +332,7 @@ export type Desviacion = { anio: number; mes: number; valor: number; historico: 
 
 export const ANIOS_HISTORICO = 3;
 
-export function desviaciones(meses: Map<number, (number | null)[]>, cuantos = 12): Desviacion[] {
+export function desviaciones(meses: MesesPorAnio, cuantos = 12): Desviacion[] {
   const salida: Desviacion[] = [];
   for (const [anio, valores] of meses) {
     valores.forEach((valor, mes) => {
@@ -286,6 +346,25 @@ export function desviaciones(meses: Map<number, (number | null)[]>, cuantos = 12
   const orden = (d: Desviacion) => d.anio * 12 + d.mes;
   const ultimo = Math.max(...salida.map(orden));
   return salida.filter((d) => orden(d) > ultimo - cuantos);
+}
+
+/** Desviación de cada mes con las mismas estaciones en los dos lados de la comparación. */
+export function desviacionesConjuntas(tablas: MesesPorAnio[], cuantos = 12): Desviacion[] {
+  const grupos = new Map<number, Desviacion[]>();
+  for (const d of tablas.flatMap((t) => desviaciones(t, Infinity))) {
+    const k = d.anio * 12 + d.mes;
+    const g = grupos.get(k);
+    if (g) g.push(d);
+    else grupos.set(k, [d]);
+  }
+  const ultimo = Math.max(...grupos.keys());
+  return [...grupos]
+    .filter(([k]) => k > ultimo - cuantos)
+    .sort((a, b) => a[0] - b[0])
+    .map(([, ds]) => {
+      const [valor, historico] = [media(ds.map((d) => d.valor)), media(ds.map((d) => d.historico))];
+      return { anio: ds[0].anio, mes: ds[0].mes, valor, historico, cambio: valor / historico - 1 };
+    });
 }
 
 export type LluviaMes = { estacionId: string; mes: string; valor: number };
@@ -332,7 +411,8 @@ export function lluviaReciente(filas: LluviaMes[], desde: string, cuantos = 12):
   };
 }
 
-export type Proporcion = { anio: number; valor: number; n: number };
+/** `fina` y `total` son los promedios de PM2.5 y PM10 en los días comparados. */
+export type Proporcion = { anio: number; valor: number; n: number; fina: number; total: number };
 
 export function proporcionFina(pm25: Dia[], pm10: Dia[]): Proporcion[] {
   const gruesas = new Map(pm10.map((d) => [d.fecha, d.valor]));
@@ -344,7 +424,7 @@ export function proporcionFina(pm25: Dia[], pm10: Dia[]): Proporcion[] {
     const a = anios.get(anio) ?? { fina: 0, total: 0, n: 0 };
     anios.set(anio, { fina: a.fina + d.valor, total: a.total + total, n: a.n + 1 });
   }
-  return [...anios].filter(([, a]) => a.n >= 90).map(([anio, a]) => ({ anio, valor: (a.fina / a.total) * 100, n: a.n }));
+  return [...anios].filter(([, a]) => a.n >= 90).map(([anio, a]) => ({ anio, valor: (a.fina / a.total) * 100, n: a.n, fina: a.fina / a.n, total: a.total / a.n }));
 }
 
 export function masAltos(xs: number[]): number[] {

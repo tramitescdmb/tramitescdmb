@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from "next/link";
 import { Camera, Download, FileText, Layers, Minus, Plus, Ruler, Search, SlidersHorizontal, Undo2, X } from "lucide-react";
 import "leaflet/dist/leaflet.css";
+import "leaflet.markercluster/dist/MarkerCluster.css";
 import type { Feature, FeatureCollection } from "geojson";
 import { abrirInformeHtml } from "@/lib/abrir-informe";
 import { CAPAS_CONTEXTO } from "@/lib/capas-contexto";
 import { distanciaM, formatoArea, formatoDistancia } from "@/lib/negocios-verdes-medir";
-import { REDES, type Red } from "@/lib/red-monitoreo";
+import { parametroDe, REDES, type Red } from "@/lib/red-monitoreo";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
-import { areaZona, categoriasPresentes, circulo, COLOR_LLUVIA, csvVisor, enZona, filtrarVisor, geoJsonVisor, htmlReporteVisor, perimetroZona, poligonosDe, radioLluvia, type FiltroVisor, type PuntoVisor, type Zona } from "@/lib/red-monitoreo-visor";
+import { areaZona, categoriasPresentes, circulo, COLOR_LLUVIA, csvVisor, enZona, esAutomatica, filtrarVisor, geoJsonVisor, htmlReporteVisor, perimetroZona, poligonosDe, radioLluvia, type FiltroVisor, type PuntoVisor, type Zona } from "@/lib/red-monitoreo-visor";
 import { cargarCapa, columnaCapa, nombresDelPunto, relacionar, type CapaCargada } from "@/lib/red-monitoreo-visor-capas";
 import type { SinUbicar as PuntoSinUbicar, Visor } from "@/lib/red-monitoreo-visor-datos";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
@@ -20,8 +21,15 @@ const ORDEN: Red[] = ["AIRE", "MDC", "RHC"];
 const CENTRO: [number, number] = [7.12, -73.1];
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const ACCION = "inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-40";
+/** Color del número que reúne estaciones juntas y distancia, en píxeles, a la que se juntan. El aire solo se junta si se tapan. */
+const GRUPO: Record<Red | "gris", { color: string; radio: number; que: string }> = {
+  AIRE: { color: "#1c1917", radio: 16, que: "estaciones de calidad del aire" },
+  MDC: { color: "#115e59", radio: 10, que: "puntos de corrientes hídricas" },
+  RHC: { color: "#1e5a96", radio: 40, que: "estaciones de hidrometeorología" },
+  gris: { color: "#78716c", radio: 40, que: "estaciones sin datos en el periodo" },
+};
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const titulo = (p: PuntoVisor) => (p.red === "MDC" && !p.nombre.includes(p.codigo) ? `${p.codigo} ${p.nombre}` : p.nombre);
+const titulo = (p: Pick<PuntoVisor, "red" | "codigo" | "nombre">) => (p.red === "MDC" && !p.nombre.includes(p.codigo) ? `${p.codigo} ${p.nombre}` : p.nombre);
 
 function descargar(nombre: string, contenido: string | Blob, tipo = "") {
   const url = URL.createObjectURL(contenido instanceof Blob ? contenido : new Blob([contenido], { type: tipo }));
@@ -48,13 +56,13 @@ function Casilla({ marcada, cambiar, children }: { marcada: boolean; cambiar: (v
 }
 
 /** Una red del mapa: encenderla o apagarla, el dato que se dibuja y qué representa cada punto. Al cambiar el dato se consulta de una vez. */
-function RedDelMapa({ red, activa, fija, cuantos, cambiar, name, rotulo, valor, opciones, punto, ultimo }: { red: Red; activa: boolean; fija: boolean; cuantos: number; cambiar: () => void; name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string; ultimo?: string }) {
+function RedDelMapa({ red, activa, fija, cuentas, cambiar, name, rotulo, valor, opciones, punto, ultimo }: { red: Red; activa: boolean; fija: boolean; cuentas: { total: number; conDato: number }; cambiar: () => void; name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string; ultimo?: string }) {
   return (
     <div className={`rounded-md border p-3 ${activa ? "border-cdmb-600 bg-cdmb-50/40" : "border-stone-200 bg-stone-50"}`}>
       <label className="flex items-center gap-2 text-sm font-semibold text-stone-900">
         <input type="checkbox" checked={activa} disabled={fija} onChange={cambiar} className="h-4 w-4 flex-none accent-cdmb-600" />
         {REDES[red].nombre}
-        <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? `${cuantos} ${cuantos === 1 ? "punto" : "puntos"}` : "No se muestra"}</span>
+        <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? `${cuentas.conDato.toLocaleString("es-CO")} de ${cuentas.total.toLocaleString("es-CO")} con datos en el periodo` : "No se muestra"}</span>
       </label>
       {activa ? (
         <>
@@ -186,6 +194,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
   const [filtro, setFiltro] = useState<FiltroVisor>({ redes: visor.redes, municipio: "", q: "" });
   const [activas, setActivas] = useState<string[]>(["areas", "paramos"]);
   const [verNombres, setVerNombres] = useState(true);
+  const [verSinDato, setVerSinDato] = useState(true);
   const [elegido, setElegido] = useState<string | null>(null);
   const [modo, setModo] = useState<ModoMedir>("zona");
   const [vertices, setVertices] = useState<[number, number][]>([]);
@@ -194,10 +203,12 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
   const [capaZona, setCapaZona] = useState<CapaPoligonos>("municipios");
   const [poligono, setPoligono] = useState<number | null>(null);
   const [geo, setGeo] = useState<Record<string, Feature[]>>({});
+  const grande = acercamiento >= 11;
   const midiendo = pestana === "medir" && panel;
   const [aviso, setAviso] = useState<string | null>(null);
 
   const visibles = useMemo(() => filtrarVisor(puntos, filtro), [puntos, filtro]);
+  const grises = useMemo(() => (verSinDato ? filtrarVisor(visor.sinDato, filtro) : []), [verSinDato, visor.sinDato, filtro]);
   const tramosVisibles = useMemo(() => {
     const ids = new Set(visibles.map((p) => p.id));
     return tramos.filter((t) => ids.has(t.hasta));
@@ -252,10 +263,13 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     (async () => {
       const mod = await import("leaflet");
       const Lm = (mod as unknown as { default?: typeof mod }).default ?? mod;
+      // markercluster se registra sobre window.L; se usa el objeto exportado (ver GeovisorTramites).
+      (window as unknown as { L: typeof Lm }).L = Lm;
+      await import("leaflet.markercluster");
       if (cancelado || !caja.current || mapa.current) return;
       const m = Lm.map(caja.current, { zoomControl: false, zoomSnap: 0.5 }).setView(CENTRO, 9.5);
       Lm.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "Base © OpenStreetMap. Capas: RUNAP, MADS, DANE, IDEAM, Humboldt", maxZoom: 19, crossOrigin: true, opacity: 0.65 }).addTo(m);
-      for (const [nombre, z] of [["contexto", "350"], ["limites", "360"], ["nombres", "405"], ["lluvia", "410"], ["rios", "420"], ["agua", "430"]]) m.createPane(nombre).style.zIndex = z;
+      for (const [nombre, z] of [["contexto", "350"], ["limites", "360"], ["nombres", "405"], ["lluvia", "410"], ["rios", "420"], ["agua", "430"], ["aro", "440"]]) m.createPane(nombre).style.zIndex = z;
       limitesCapa.current = Lm.layerGroup().addTo(m);
       simbolos.current = Lm.layerGroup().addTo(m);
       medida.current = Lm.layerGroup().addTo(m);
@@ -303,34 +317,80 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
       if (midiendo) marcar([e.latlng.lat, e.latlng.lng]);
       else setElegido(id);
     };
+    // Las estaciones que se tapan se reúnen en un número por red, que al tocarlo las separa.
+    // El recuadro lleva el color de la condición más desfavorable de las que reúne: `visibles` viene en ese orden.
+    const conColor = (red: Red) => red === "AIRE" || (red === "MDC" && parametroDe("MDC", visor.agua)?.mejor !== undefined);
+    const orden = new Map<import("leaflet").Layer, number>();
+    const grupos = new Map<string, import("leaflet").MarkerClusterGroup>();
+    const grupoDe = (clave: Red | "gris") => {
+      const previo = grupos.get(clave);
+      if (previo) return previo;
+      const { color, radio, que } = GRUPO[clave];
+      const nuevo = Lm.markerClusterGroup({
+        showCoverageOnHover: false,
+        maxClusterRadius: radio,
+        zoomToBoundsOnClick: !midiendo,
+        spiderfyOnMaxZoom: !midiendo,
+        iconCreateFunction: (c) => {
+          const n = c.getChildCount();
+          const categoria = clave !== "gris" && conColor(clave) ? visibles[Math.min(...c.getAllChildMarkers().map((x) => orden.get(x) ?? Infinity))]?.categoria : null;
+          return Lm.divIcon({
+            className: "",
+            iconSize: [30, 26],
+            html: `<span title="${n} ${que}. Toque para separarlas." style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:7px;background:${categoria?.fondo ?? color};color:${categoria?.texto ?? "#fff"};border:2px solid ${categoria ? "#1c1917" : "#fff"};font:700 13px system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.45)">${n}</span>`,
+          });
+        },
+      });
+      if (midiendo) nuevo.on("clusterclick", (e) => marcar([(e as import("leaflet").LeafletMouseEvent).latlng.lat, (e as import("leaflet").LeafletMouseEvent).latlng.lng]));
+      grupos.set(clave, nuevo);
+      return nuevo;
+    };
+    // Las que no tienen datos en el periodo van debajo de las demás, sin relleno de color.
+    for (const p of grises) {
+      Lm.circleMarker([p.lat, p.lon], { pane: "lluvia", radius: grande ? 6 : 4, color: "#57534e", weight: 1.2, fillColor: "#e7e5e4", fillOpacity: 0.9 })
+        .bindTooltip(`<strong>${esc(titulo(p))}</strong><br>${REDES[p.red].nombre}<br>Sin datos en el periodo. Tiene datos del ${fechaTexto(p.desde)} al ${fechaTexto(p.hasta)}.`)
+        .on("click", (e) => {
+          if (!midiendo) return;
+          Lm.DomEvent.stopPropagation(e);
+          marcar([e.latlng.lat, e.latlng.lng]);
+        })
+        .addTo(grupoDe("gris"));
+    }
     for (const t of tramosVisibles) {
       Lm.polyline(t.trazo, { pane: "rios", color: "#44403c", weight: 7, interactive: false }).addTo(grupo);
       Lm.polyline(t.trazo, { pane: "rios", color: color.get(t.hasta), weight: 4.5 }).bindTooltip(esc(t.rio), { sticky: true }).on("click", elegir(t.hasta)).addTo(grupo);
     }
     const maximo = Math.max(0, ...visibles.filter((p) => p.red === "RHC").map((p) => p.valor));
-    const grande = acercamiento >= 11;
-    for (const p of visibles) {
+    for (const [i, p] of visibles.entries()) {
       const rotulo = `<strong>${esc(titulo(p))}</strong><br>${esc(p.indicador)}: ${esc(p.texto)}${p.categoria ? `, ${p.categoria.nombre}` : ""}`;
-      const sel = p.id === elegido;
       const lugar: [number, number] = [p.lat, p.lon];
       const capa =
         p.red === "AIRE"
           ? Lm.marker(lugar, {
-              zIndexOffset: sel ? 1000 : 0,
               keyboard: true,
               alt: `${titulo(p)}: ${p.texto}`,
               icon: Lm.divIcon({
                 className: "",
                 iconSize: grande ? [42, 42] : [28, 28],
-                html: `<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:9999px;background:${p.categoria!.fondo};color:${p.categoria!.texto};border:${sel ? 3 : 1.5}px solid #1c1917;font:700 ${grande ? 16 : 12}px system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)">${esc(p.texto)}</span>`,
+                html: `<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:9999px;background:${p.categoria!.fondo};color:${p.categoria!.texto};border:1.5px solid #1c1917;font:700 ${grande ? 16 : 12}px system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)">${esc(p.texto)}</span>`,
               }),
             })
           : p.categoria
-            ? Lm.circleMarker(lugar, { pane: p.red === "MDC" ? "agua" : "lluvia", radius: (p.red === "MDC" ? (grande ? 8 : 5.5) : grande ? 12 : 9) + (sel ? 3 : 0), color: "#1c1917", weight: sel ? 3 : 1, dashArray: p.incompleto ? "3 3" : undefined, fillColor: p.categoria.fondo, fillOpacity: p.incompleto ? 0.35 : 1 })
-            : Lm.circleMarker(lugar, { pane: "lluvia", radius: radioLluvia(p.valor, maximo) * (grande ? 1.4 : 1), color: COLOR_LLUVIA, weight: sel ? 3 : 1.2, dashArray: p.incompleto ? "3 3" : undefined, fillColor: COLOR_LLUVIA, fillOpacity: p.incompleto ? 0.02 : 0.3 });
-      capa.bindTooltip(rotulo).on("click", elegir(p.id)).addTo(grupo);
+            ? Lm.circleMarker(lugar, { pane: p.red === "MDC" ? "agua" : "lluvia", radius: p.red === "MDC" ? (grande ? 8 : 5.5) : grande ? 12 : 9, color: "#1c1917", weight: 1, dashArray: p.incompleto ? "3 3" : undefined, fillColor: p.categoria.fondo, fillOpacity: p.incompleto ? 0.35 : 1 })
+            : Lm.circleMarker(lugar, { pane: "lluvia", radius: radioLluvia(p.valor, maximo) * (grande ? 1.4 : 1), color: COLOR_LLUVIA, weight: 1.2, dashArray: p.incompleto ? "3 3" : undefined, fillColor: COLOR_LLUVIA, fillOpacity: p.incompleto ? 0.02 : 0.3 });
+      orden.set(capa, i);
+      capa.bindTooltip(rotulo).on("click", elegir(p.id)).addTo(grupoDe(p.red));
     }
-  }, [listo, visibles, tramosVisibles, acercamiento, elegido, midiendo, marcar]);
+    for (const g of grupos.values()) g.addTo(grupo);
+  }, [listo, visibles, grises, tramosVisibles, grande, midiendo, marcar, visor.agua]);
+
+  // El punto elegido lleva un aro aparte: así no se vuelven a juntar las estaciones que se acaban de separar.
+  useEffect(() => {
+    const [Lm, m] = [L.current, mapa.current];
+    if (!listo || !Lm || !m || !ficha) return;
+    const aro = Lm.circleMarker([ficha.lat, ficha.lon], { pane: "aro", radius: grande ? 25 : 18, color: "#1c1917", weight: 3, fill: false, interactive: false }).addTo(m);
+    return () => void aro.remove();
+  }, [listo, ficha, grande]);
 
   // Capas de contexto: se descargan al encenderlas.
   useEffect(() => {
@@ -388,7 +448,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     }
   }, [zona, modo, centro, vertices, listo]);
 
-  const irA = (p: PuntoVisor) => {
+  const irA = (p: Pick<PuntoVisor, "id" | "lat" | "lon">) => {
     setElegido(p.id);
     mapa.current?.setView([p.lat, p.lon], Math.max(mapa.current.getZoom(), 12));
   };
@@ -436,8 +496,8 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     if (abrirInformeHtml(html, `${archivo}.html`) === "descargado") avisar("El navegador bloqueó la ventana. El reporte se descargó: ábralo e imprímalo o guárdelo como PDF.");
   };
   const nombresDe = (ps: PuntoSinUbicar[]) => ps.filter((p) => filtro.redes.includes(p.red)).map((p) => p.nombre);
-  const sinDato = filtro.redes.reduce((n, r) => n + (visor.sinDato[r] ?? 0), 0);
-  const cuenta = (r: Red) => filtrarVisor(puntos, { ...filtro, redes: [r] }).length;
+  const sinDato = filtro.redes.reduce((n, r) => n + visor.cuentas[r].total - visor.cuentas[r].conDato, 0);
+  const automaticas = puntos.filter(esAutomatica).length;
   const lluvia = visor.hidro === "PRECIPITACION";
   const datoDe: Record<Red, { name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string }> = {
     AIRE: {
@@ -453,7 +513,9 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
       rotulo: "Dato hidrometeorológico",
       valor: visor.hidro,
       opciones: visor.hidros,
-      punto: visor.ultimo ? "Cada círculo muestra el último dato de la estación." : lluvia ? "Cada círculo muestra la lluvia del periodo o, si pasa de un año, la media anual." : "Cada círculo muestra la media del periodo.",
+      punto: `${visor.ultimo ? "Cada círculo muestra el último dato de la estación." : lluvia ? "Cada círculo muestra la lluvia del periodo o, si pasa de un año, la media anual." : "Cada círculo muestra la media del periodo."}${
+        automaticas ? ` ${automaticas === 1 ? "Una es la estación automática" : `${automaticas} son las estaciones automáticas`} de calidad del aire, que también ${automaticas === 1 ? "mide" : "miden"} este dato.` : ""
+      }`,
     },
   };
   const porMunicipio = limites.map((l) => ({ nombre: l.nombre, n: filtrarVisor(puntos, { ...filtro, municipio: l.nombre }).length })).filter((m) => m.n > 0 || m.nombre === filtro.municipio).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, "es"));
@@ -462,7 +524,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
   return (
     <div className="space-y-4 xl:mx-[calc((100%-100vw)/2+2rem)]">
       <form action="/red-monitoreo/visor" className="space-y-3 rounded-md border border-stone-200 bg-white p-4">
-        <div className="grid gap-3 md:grid-cols-3" role="group" aria-label="Redes en el mapa">
+        <div className="grid items-start gap-3 md:grid-cols-3" role="group" aria-label="Redes en el mapa">
           {ORDEN.map((r) => {
             const activa = filtro.redes.includes(r);
             return (
@@ -471,7 +533,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                 red={r}
                 activa={activa}
                 fija={activa && filtro.redes.length === 1}
-                cuantos={cuenta(r)}
+                cuentas={visor.cuentas[r]}
                 cambiar={() => setFiltro({ ...filtro, redes: ORDEN.filter((x) => (x === r ? !activa : filtro.redes.includes(x))) })}
                 ultimo={visor.ultimos[r]}
                 {...datoDe[r]}
@@ -524,14 +586,15 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                   </div>
                   {filtro.q.trim().length > 1 && (
                     <ul className="mt-1 divide-y divide-stone-100 rounded-md border border-stone-200 text-xs">
-                      {visibles.slice(0, 6).map((p) => (
+                      {[...visibles, ...grises].slice(0, 6).map((p) => (
                         <li key={p.id}>
                           <button type="button" onClick={() => irA(p)} className="w-full truncate px-2.5 py-1.5 text-left hover:bg-stone-50">
                             {titulo(p)}, {p.municipio}
+                            {"desde" in p && <span className="text-stone-500"> (sin datos en el periodo)</span>}
                           </button>
                         </li>
                       ))}
-                      {visibles.length === 0 && <li className="px-2.5 py-1.5 text-stone-500">Sin resultados.</li>}
+                      {visibles.length + grises.length === 0 && <li className="px-2.5 py-1.5 text-stone-500">Sin resultados.</li>}
                     </ul>
                   )}
                   <Rotulo>Municipio</Rotulo>
@@ -556,7 +619,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                   )}
                   {sinDato > 0 && (
                     <p className="mt-3 text-[11px] leading-snug text-stone-600">
-                      {sinDato === 1 ? "1 punto tiene" : `${sinDato} puntos tienen`} datos en otras fechas.{" "}
+                      {sinDato === 1 ? "1 estación o punto tiene" : `${sinDato} estaciones o puntos tienen`} datos en otras fechas.{" "}
                       <Link prefetch={false} href={`/red-monitoreo/visor?${new URLSearchParams({ parametro: visor.parametro, agua: visor.agua, hidro: visor.hidro, ver: visor.ultimo ? "ultimo" : "resumen", periodo: "todo", ...(filtro.redes.length < ORDEN.length && { red: filtro.redes.join(",") }) })}`} className="font-medium text-cdmb-700 hover:underline">
                         Ver toda la serie
                       </Link>
@@ -571,6 +634,10 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                 <>
                   <Casilla marcada={verNombres} cambiar={setVerNombres}>
                     Nombres de los municipios
+                  </Casilla>
+                  <Casilla marcada={verSinDato} cambiar={setVerSinDato}>
+                    <span className="h-3 w-3 flex-none rounded-full border border-stone-600 bg-stone-200" aria-hidden />
+                    Estaciones sin datos en el periodo
                   </Casilla>
                   <Rotulo>Capas de contexto</Rotulo>
                   {CAPAS_CONTEXTO.map((c) => (
@@ -659,7 +726,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
             <Herramienta texto="Alejar" icono={Minus} accion={() => mapa.current?.zoomOut()} />
             <Herramienta texto="Descargar imagen del mapa" icono={Camera} accion={() => void imagen()} />
           </div>
-          <Leyenda puntos={visibles} aire={nombreAire} escalas={visor.escalas} ultimos={visor.ultimos} />
+          <Leyenda puntos={visibles} grises={grises.length} aire={nombreAire} escalas={visor.escalas} ultimos={visor.ultimos} />
           {ficha && <Ficha punto={ficha} capas={encendidas} consulta={consultaDe(ficha)} cerrar={() => setElegido(null)} />}
           {aviso && (
             <p role="status" className="absolute bottom-6 left-1/2 z-[1002] max-w-[90%] -translate-x-1/2 rounded-md bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">
@@ -688,9 +755,9 @@ function SinUbicar({ titulo, nombres }: { titulo: string; nombres: string[] }) {
   );
 }
 
-function Leyenda({ puntos, aire, escalas, ultimos }: { puntos: PuntoVisor[]; aire: string; escalas: Visor["escalas"]; ultimos: Visor["ultimos"] }) {
+function Leyenda({ puntos, grises, aire, escalas, ultimos }: { puntos: PuntoVisor[]; grises: number; aire: string; escalas: Visor["escalas"]; ultimos: Visor["ultimos"] }) {
   const redes = ORDEN.filter((r) => puntos.some((p) => p.red === r));
-  if (redes.length === 0) return null;
+  if (redes.length === 0 && grises === 0) return null;
   return (
     <div className="absolute bottom-3 left-3 z-[999] hidden max-w-[15rem] rounded-md border border-stone-300 bg-white/95 px-3 py-2 text-[11px] leading-tight text-stone-700 shadow-sm sm:block">
       {redes.map((r) => {
@@ -723,6 +790,18 @@ function Leyenda({ puntos, aire, escalas, ultimos }: { puntos: PuntoVisor[]; air
           </div>
         );
       })}
+      {grises > 0 && (
+        <p className="flex items-center gap-1.5 py-1">
+          <span className="h-2.5 w-2.5 flex-none rounded-full border border-stone-600 bg-stone-200" aria-hidden />
+          Sin datos en el periodo ({grises})
+        </p>
+      )}
+      <p className="flex items-start gap-1.5 py-1">
+        <span className="flex h-3.5 min-w-4 flex-none items-center justify-center rounded bg-stone-700 px-0.5 text-[9px] font-bold text-white" aria-hidden>
+          5
+        </span>
+        Estaciones juntas: toque para separarlas. Con color, el de la condición más desfavorable.
+      </p>
     </div>
   );
 }

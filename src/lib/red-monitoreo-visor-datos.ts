@@ -9,7 +9,7 @@ import { CATEGORIAS_AGUA, categoriaAgua, mediana, MESES, numero, textoIca7 } fro
 import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
 import { codigoPunto, CORRIENTES } from "@/lib/red-monitoreo-rios";
 import { ESTADOS_ICOTRO, estadoIcotro, gradoIco, GRADOS_ICO } from "@/lib/red-monitoreo-ico";
-import { COLOR_LLUVIA, COLOR_SERIE, escalaDe, tramosDeRio, type Categoria, type Limite, type PuntoVisor, type TramoRio } from "@/lib/red-monitoreo-visor";
+import { esAutomatica, COLOR_LLUVIA, COLOR_SERIE, escalaDe, tramosDeRio, type Categoria, type Limite, type PuntoVisor, type TramoRio } from "@/lib/red-monitoreo-visor";
 import { distanciaM, puntoEnPoligono } from "@/lib/negocios-verdes-medir";
 
 type Par = [number, number];
@@ -97,6 +97,8 @@ export const PARAMETROS_AIRE_VISOR = ["PM25", "PM10", "O38H", "CO8H", "SO21H", "
 /** Punto con dato que el mapa no puede mostrar. */
 export type SinUbicar = { red: Red; nombre: string };
 type Opcion = { codigo: string; nombre: string };
+/** Estación que midió el dato elegido en otras fechas. En el mapa va en gris. */
+export type EstacionSinDato = Pick<PuntoVisor, "id" | "red" | "codigo" | "nombre" | "municipio" | "lat" | "lon"> & { desde: string; hasta: string };
 export type Visor = {
   periodo: Periodo;
   disponible: Rango;
@@ -120,8 +122,9 @@ export type Visor = {
   limites: Limite[];
   sinCoordenadas: SinUbicar[];
   fuera: SinUbicar[];
-  /** Puntos con este dato en otras fechas, pero no en el periodo. */
-  sinDato: Partial<Record<Red, number>>;
+  /** Estaciones de cada red que han medido el dato elegido y las que lo tienen en el periodo. */
+  cuentas: Record<Red, { total: number; conDato: number }>;
+  sinDato: EstacionSinDato[];
 };
 
 export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
@@ -161,17 +164,17 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
   const porId = new Map(estaciones.map((e) => [e.id, e]));
   const sinCoordenadas: SinUbicar[] = [];
   const fuera: SinUbicar[] = [];
-  const lugar = (id: string) => {
+  const lugar = (id: string, registrar = true) => {
     const e: EstacionRed | undefined = porId.get(id);
     if (!e) return null;
     const nombre = e.red === "MDC" ? [codigoPunto(e.codigo), e.nombre].filter((x, i) => i || !e.nombre.includes(x)).join(" ") : nombreCorto(e);
     if (e.latitud === null || e.longitud === null) {
-      sinCoordenadas.push({ red: e.red, nombre });
+      if (registrar) sinCoordenadas.push({ red: e.red, nombre });
       return null;
     }
     const municipio = municipioDe(e.latitud, e.longitud);
     if (!municipio) {
-      fuera.push({ red: e.red, nombre });
+      if (registrar) fuera.push({ red: e.red, nombre });
       return null;
     }
     return { id, red: e.red, codigo: e.red === "MDC" ? codigoPunto(e.codigo) : e.codigo, nombre: e.red === "MDC" ? e.nombre : nombreCorto(e), municipio, lat: e.latitud, lon: e.longitud };
@@ -259,11 +262,19 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
         AFORO(pHidro) ? ["Aforos", x.dias.toLocaleString("es-CO")] : ["Días con dato", `${x.dias.toLocaleString("es-CO")} de ${plural(total, "día", "días")}`],
         lluvia ? ["Día de mayor lluvia", `${numero(x.maximo)} mm`] : ["Rango", `${numero(x.minimo)} a ${numero(x.maximo)} ${unidad}`.trim()],
         ["Último dato", `${fechaTexto(x.ultima)}, ${numero(x.ultimoValor)} ${unidad}`.trim()],
+        ...(esAutomatica(l) ? ([["Equipo", "Estación automática, la misma de calidad del aire"]] as [string, string][]) : []),
       ],
       serie: (sHidro.get(x.estacionId) ?? []).slice(-VALORES_SERIE).map((s) => ({ etiqueta: `${mesCorto(s.tramo)}: ${numero(s.valor)} ${unidad}`.trim(), valor: s.valor, color: lluvia ? COLOR_LLUVIA : COLOR_SERIE.RHC })),
       tituloSerie: `${lluvia ? "Lluvia" : pHidro.nombre}, ${total <= MAX_DIAS_DIARIO ? "dato diario" : lluvia ? "total mensual" : "media mensual"}${unidad && `, ${unidad}`}`,
     });
   }
+
+  const recientes = tAire?.estaciones.filter((x) => x.ultimo.fecha >= sumarDias(ultimoAire, -30)).length ?? 0;
+  const conDato = new Set([...puntos.map((x) => x.id), ...muestras.keys(), ...tHidro.map((x) => x.estacionId)]);
+  const sinDato = [...aire, ...agua, ...hidro].flatMap((s) => {
+    const l = conDato.has(s.estacionId) ? null : lugar(s.estacionId, false);
+    return l ? [{ ...l, desde: s.desde, hasta: s.hasta }] : [];
+  });
 
   return {
     periodo,
@@ -283,6 +294,7 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
     limites: geografia().limites,
     sinCoordenadas,
     fuera,
-    sinDato: { MDC: agua.length - muestras.size, RHC: hidro.length - tHidro.length },
+    cuentas: { AIRE: { total: aire.length, conDato: recientes }, MDC: { total: agua.length, conDato: muestras.size }, RHC: { total: hidro.length, conDato: tHidro.length } },
+    sinDato,
   };
 }

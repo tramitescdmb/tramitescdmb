@@ -42,6 +42,8 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
   const muestreo = c.red === "MDC" || c.parametro.codigo === "CAUDAL";
   const filtros = filtrosDe(c);
   const nombres = new Map(c.estaciones.map((e) => [e.id, nombreCorto(e)]));
+  const alcance = new Map(disponibles.filter((s) => s.parametro === c.parametro.codigo).map((s) => [s.estacionId, [s.desde.slice(0, 4), s.hasta.slice(0, 4)]]));
+  const anios = (id: string) => [...new Set(alcance.get(id))].join(" a ");
   const comentario = comentarioConsulta({
     p: c.parametro,
     rango: c,
@@ -78,7 +80,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
             ))}
           </select>
         </label>
-        <SelectorEstaciones opciones={c.estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={filtros.estacion} />
+        <SelectorEstaciones opciones={c.estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio, nota: anios(id) }))} elegidas={filtros.estacion} />
         <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} />
         <button type="submit" className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
           Consultar
@@ -91,6 +93,9 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           <h2 className="text-lg font-semibold text-stone-900">{c.parametro.nombre}</h2>
           <p className="text-sm text-stone-600">
             {fechaLarga(c.desde)} a {fechaLarga(c.hasta)} · {medida} ({unidad})
+          </p>
+          <p className="text-sm text-stone-600">
+            {consultadas.length === 1 ? consultadas[0].nombre : `${conDatos.length.toLocaleString("es-CO")} de ${consultadas.length.toLocaleString("es-CO")} estaciones tienen datos en el periodo`}
           </p>
           <p className="text-xs text-stone-500">
             Fuente: {REDES[c.red].fuente}.{c.disponible ? ` Datos desde el ${fechaLarga(c.disponible.desde)}. Último dato: ${fechaLarga(c.disponible.hasta)}.` : ""}
@@ -208,14 +213,20 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           </div>
         ) : (
           <div>
-            <h2 className="text-base font-semibold text-stone-900">Estaciones</h2>
+            <h2 className="text-base font-semibold text-stone-900">Estaciones ({c.estaciones.length.toLocaleString("es-CO")})</h2>
             <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.estaciones}</p>
             <ul className={`max-h-80 divide-y divide-stone-100 overflow-y-auto text-sm ${TARJETA}`}>
-              {c.estaciones.map((e) => (
+              {c.estaciones.map((e, i) => (
                 <li key={e.id}>
                   <Link prefetch={false} href={`/red-monitoreo?${direccionRed({ ...filtros, estacion: e.id })}`} className="flex justify-between gap-3 px-4 py-2 hover:bg-stone-50">
-                    <span className="font-medium text-stone-900">{e.nombre}</span>
-                    <span className="text-right text-stone-500">{e.municipio ?? e.tipo}</span>
+                    <span className="flex gap-2 font-medium text-stone-900">
+                      <span className="w-7 flex-none text-right font-normal tabular-nums text-stone-500">{i + 1}</span>
+                      {e.nombre}
+                    </span>
+                    <span className="flex-none text-right text-stone-500">
+                      {e.municipio ?? e.tipo}
+                      <span className="block text-xs tabular-nums">{anios(e.id)}</span>
+                    </span>
                   </Link>
                 </li>
               ))}

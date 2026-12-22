@@ -7,6 +7,7 @@ import {
   categoriaAgua,
   colaChi2,
   desviaciones,
+  desviacionesConjuntas,
   efectoLluvia,
   excedencias,
   friedman,
@@ -18,11 +19,13 @@ import {
   mesTipico,
   porDiaSemana,
   porMesYAnio,
+  promediarMeses,
   proporcionFina,
   resumen,
   resumirAnio,
   semanasCompletas,
   tendencia,
+  tendenciaRegional,
   type Dia,
 } from "@/lib/red-monitoreo-estadistica";
 
@@ -79,6 +82,36 @@ describe("tendencia", () => {
   });
 });
 
+describe("todas las estaciones", () => {
+  it("una estación nueva con valores altos no se toma como aumento", () => {
+    const sin = tendenciaRegional([anios([20, 18, 16, 14, 12, 10])])!;
+    const con = tendenciaRegional([anios([20, 18, 16, 14, 12, 10]), anios([90]).map((a) => ({ ...a, anio: 2023 }))])!;
+    expect(con).toEqual(sin);
+  });
+
+  it("dos estaciones iguales no aportan más evidencia que una", () => {
+    const xs = anios([20, 17, 18, 14, 15, 10, 11, 8]);
+    const una = tendenciaRegional([xs])!;
+    const dos = tendenciaRegional([xs, xs])!;
+    expect(dos.s).toBe(2 * una.s);
+    expect(dos.varianza).toBeCloseTo(4 * una.varianza, 6);
+    expect(dos.porAnio).toBeCloseTo(una.porAnio, 6);
+  });
+
+  it("estaciones con cambios opuestos no dan tendencia común", () => {
+    expect(tendenciaRegional([anios([20, 18, 16, 14, 12, 10]), anios([10, 12, 14, 16, 18, 20])])?.sentido).toBe("estable");
+    expect(tendenciaRegional([anios([20, 18])])).toBeNull();
+  });
+
+  it("promedia los meses y compara cada estación con su propia historia", () => {
+    const vieja = porMesYAnio(serie("2022-01-01", 1461, (f) => (f.startsWith("2025") ? 15 : 10)), PM25);
+    const nueva = porMesYAnio(serie("2025-01-01", 365, () => 95), PM25);
+    expect(promediarMeses([vieja, nueva]).get(2025)?.[0]).toBe(55);
+    expect(desviacionesConjuntas([vieja, nueva])[0]).toEqual({ anio: 2025, mes: 0, valor: 15, historico: 10, cambio: 0.5 });
+    expect(desviacionesConjuntas([nueva])).toEqual([]);
+  });
+});
+
 describe("días fuera de lo común y lluvia", () => {
   it("marca solo los valores muy lejos de lo habitual", () => {
     const r = atipicos(serie("2026-01-01", 100, (_, i) => (i === 50 ? 90 : 10 + (i % 5))));
@@ -89,7 +122,7 @@ describe("días fuera de lo común y lluvia", () => {
   it("compara días con lluvia y sin ella", () => {
     const pm = serie("2026-01-01", 80, (_, i) => (i % 2 ? 10 : 20));
     const lluvia = serie("2026-01-01", 80, (_, i) => (i % 2 ? 5 : 0));
-    expect(efectoLluvia(pm, lluvia)).toEqual({ conLluvia: 10, sinLluvia: 20, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: expect.closeTo(0, 6) });
+    expect(efectoLluvia(pm, lluvia)).toEqual({ conLluvia: 10, sinLluvia: 20, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: expect.closeTo(0, 6), u: 0, z: expect.any(Number) });
     expect(efectoLluvia(pm, lluvia.slice(0, 20))).toBeNull();
   });
 });
@@ -100,7 +133,7 @@ describe("resumen", () => {
       tendencia: tendencia(anios([20, 18, 16, 14, 12, 10])),
       mes: [10, 12, 20, 12, 11, 11, 11, 11, 11, 11, 11, 11],
       semana: [10, 10, 10, 10, 10, 10, 9.8],
-      lluvia: { conLluvia: 9, sinLluvia: 12, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: 0 },
+      lluvia: { conLluvia: 9, sinLluvia: 12, diasCon: 40, diasSin: 40, desde: "2026-01-01", hasta: "2026-03-21", p: 0, u: 0, z: -7 },
     });
     expect(datos).toEqual([
       { etiqueta: "Tendencia 2018-2023", valor: "Mejora (−2 µg/m³ por año)" },
@@ -138,7 +171,7 @@ describe("indicadores de seguimiento", () => {
 
   it("calcula la proporción de PM2.5 con los días que tienen ambas mediciones", () => {
     const fina = serie("2025-01-01", 120, () => 10);
-    expect(proporcionFina(fina, serie("2025-01-01", 100, () => 25))).toEqual([{ anio: 2025, valor: 40, n: 100 }]);
+    expect(proporcionFina(fina, serie("2025-01-01", 100, () => 25))).toEqual([{ anio: 2025, valor: 40, n: 100, fina: 10, total: 25 }]);
     expect(proporcionFina(fina, serie("2025-01-01", 60, () => 25))).toEqual([]);
   });
 });
@@ -170,21 +203,21 @@ describe("pruebas de comparación", () => {
   });
 
   it("Kruskal-Wallis distingue grupos separados y exige tres datos de cada uno", () => {
-    expect(kruskalWallis([[1, 2, 3], [4, 5, 6], [7, 8, 9]])).toBeCloseTo(0.02732, 4);
-    expect(kruskalWallis([[1, 1, 1], [1, 1, 1]])).toBe(1);
+    expect(kruskalWallis([[1, 2, 3], [4, 5, 6], [7, 8, 9]])?.p).toBeCloseTo(0.02732, 4);
+    expect(kruskalWallis([[1, 1, 1], [1, 1, 1]])?.p).toBe(1);
     expect(kruskalWallis([[1, 2, 3], [4, 5]])).toBeNull();
   });
 
   it("Friedman compara dentro de cada semana", () => {
     const semanas = Array.from({ length: 12 }, (_, i) => [5, 5, 5, 5, 5, 4, 3].map((x) => x + i));
-    expect(friedman(semanas)!).toBeLessThan(0.001);
+    expect(friedman(semanas)!.p).toBeLessThan(0.001);
     expect(friedman(semanas.slice(0, 9))).toBeNull();
-    expect(friedman(semanas.map(() => [1, 1, 1]))).toBe(1);
+    expect(friedman(semanas.map(() => [1, 1, 1]))?.p).toBe(1);
   });
 
   it("Mann-Whitney no ve diferencia entre grupos iguales", () => {
-    expect(mannWhitney([1, 2, 3, 4, 5], [1, 2, 3, 4, 5])).toBeCloseTo(1, 1);
-    expect(mannWhitney([1, 2, 3, 4, 5], [6, 7, 8, 9, 10])).toBeCloseTo(0.01219, 3);
+    expect(mannWhitney([1, 2, 3, 4, 5], [1, 2, 3, 4, 5]).p).toBeCloseTo(1, 1);
+    expect(mannWhitney([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]).p).toBeCloseTo(0.01219, 3);
   });
 
   it("toma solo semanas completas de lunes a domingo", () => {

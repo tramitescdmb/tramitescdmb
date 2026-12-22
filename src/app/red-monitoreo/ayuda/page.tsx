@@ -73,9 +73,10 @@ function CategoriasAire() {
       <p className="mt-1 text-xs text-stone-500">Tabla 6 de la Resolución 2254 de 2017. Concentraciones en µg/m³.</p>
       <div className="mt-3 rounded-md bg-stone-50 px-3 py-1 [print-color-adjust:exact]">
         {TECNICAS.indiceAire.formulas.map((f) => (
-          <Formula key={f} latex={f} />
+          <Formula key={f.latex} latex={f.latex} />
         ))}
       </div>
+      <p className="mt-1 text-sm text-stone-800">{TECNICAS.indiceAire.formulas[0].explica}</p>
       <p className="mt-1 text-xs text-stone-600">{TECNICAS.indiceAire.donde}</p>
     </>
   );
@@ -111,8 +112,9 @@ function Ica7() {
     <div className="mt-3">
       <EscalaIca7 />
       <div className="mt-3 rounded-md bg-stone-50 px-3 py-1 [print-color-adjust:exact]">
-        <Formula latex={TECNICAS.categoriasAgua.formulas[0]} />
+        <Formula latex={TECNICAS.categoriasAgua.formulas[0].latex} />
       </div>
+      <p className="mt-1 text-sm text-stone-800">{TECNICAS.categoriasAgua.formulas[0].explica}</p>
       <p className="mt-1 text-xs text-stone-600">{TECNICAS.categoriasAgua.donde.replace(/; K:.*$/, ".")}</p>
     </div>
   );
