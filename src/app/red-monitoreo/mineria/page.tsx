@@ -24,7 +24,7 @@ import {
 import { AyudaCampo } from "@/components/Field";
 import { Chip, TarjetaTablero } from "@/components/tablero";
 import { Analisis } from "@/components/red-monitoreo/Analisis";
-import { BarrasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
+import { ColumnasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
 import { CalendarioIca } from "@/components/red-monitoreo/CalendarioIca";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
@@ -234,13 +234,14 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
             <Analisis lectura={lecturaDesviaciones(m)} />
           </TarjetaTablero>
         )}
-        {m.categorias.length > 0 && (
-          <TarjetaTablero icon={Droplets} titulo="Muestras por categoría" descripcion={`Índice de calidad del agua, ${m.categorias[0].anio} a ${m.categorias[m.categorias.length - 1].anio}`}>
-            <BarrasCategorias filas={[...m.categorias].reverse().map((a) => ({ etiqueta: String(a.anio), cuentas: a.cuentas }))} categorias={CATEGORIAS_AGUA} unidad="muestras" />
-            <Analisis lectura={lecturaCategorias(m)} />
-          </TarjetaTablero>
-        )}
       </div>
+
+      {m.categorias.length > 0 && (
+        <TarjetaTablero icon={Droplets} titulo="Muestras por categoría" descripcion={`Muestras por año según el índice de calidad del agua, ${m.categorias[0].anio} a ${m.categorias[m.categorias.length - 1].anio}`}>
+          <ColumnasCategorias filas={m.categorias.map((a) => ({ etiqueta: String(a.anio), cuentas: a.cuentas }))} categorias={CATEGORIAS_AGUA} unidad="muestras" />
+          <Analisis lectura={lecturaCategorias(m)} />
+        </TarjetaTablero>
+      )}
 
       {m.calendario.length > 0 && (
         <TarjetaTablero icon={CalendarDays} titulo="Calendario del ICA" descripcion={`Últimos 12 meses del periodo, ${intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha)}`}>
@@ -260,72 +261,70 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <TarjetaTablero
-          icon={TriangleAlert}
-          tono="ambar"
-          titulo={p.acumulado ? "Días de mayor precipitación" : "Valores atípicos"}
-          descripcion={m.desde && m.hasta ? intervalo(m.desde, m.hasta) : unidad}
-          sinRelleno
-        >
-          {m.atipicos.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-stone-600">Sin registros.</p>
-          ) : (
-            <ul className="divide-y divide-stone-100">
-              {m.atipicos.map((x) => (
-                <li key={x.fecha}>
-                  <Link prefetch={false} href={semana(x.fecha)} className="flex justify-between gap-3 px-5 py-2 text-sm hover:bg-stone-50">
-                    <span className="text-stone-800">{fechaTexto(x.fecha)}</span>
-                    <span className="text-right tabular-nums text-stone-700">
-                      {numero(x.valor)} {unidad}
-                      {x.veces >= 1.5 && <span className="text-stone-500"> · {numero(x.veces)} veces la mediana</span>}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Analisis lectura={lecturaAtipicos(m, p, unidad)} className="mx-5 mb-4" />
-        </TarjetaTablero>
-
-        <TarjetaTablero
-          icon={MapPin}
-          titulo="Comparación de estaciones"
-          descripcion={`Último año ${continua ? "completo" : "con muestras"} del periodo (${unidad})`}
-          sinRelleno
-        >
-          <ul className="divide-y divide-stone-100">
-            {comparadas.slice(0, MAX_COMPARADAS).map((e) => {
-              const l = leerTendencia(e.tendencia, p);
-              return (
-                <li key={e.estacionId}>
-                  <Link prefetch={false} href={enlace(e.estacionId)} aria-current={e.estacionId === estacion.id ? "true" : undefined} className={`block px-5 py-2 text-sm hover:bg-stone-50 ${e.estacionId === estacion.id ? "bg-cdmb-50" : ""}`}>
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="text-stone-800">{nombres.get(e.estacionId) ?? e.estacionId}</span>
-                      <span className="flex flex-none items-center gap-2 tabular-nums text-stone-700">
-                        {numero(e.ultimo.valor)}
-                        <span className="text-xs text-stone-500">{e.ultimo.anio}</span>
-                        {e.grupo !== null && <Chip tono="neutro">{GRUPOS_ESTACIONES[e.grupo]}</Chip>}
-                        <Chip tono={l.tono}>{l.texto}</Chip>
-                      </span>
-                    </span>
-                    <span className="mt-1 block h-1.5 rounded-full bg-stone-100">
-                      <span className="block h-full rounded-full bg-cdmb-600" style={{ width: `${mayor > 0 ? (e.ultimo.valor / mayor) * 100 : 0}%` }} />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
+      <TarjetaTablero
+        icon={TriangleAlert}
+        tono="ambar"
+        titulo={p.acumulado ? "Días de mayor precipitación" : "Valores atípicos"}
+        descripcion={m.desde && m.hasta ? intervalo(m.desde, m.hasta) : unidad}
+        sinRelleno
+      >
+        {m.atipicos.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-stone-600">Sin registros.</p>
+        ) : (
+          <ul className="divide-y divide-stone-100 lg:columns-2 lg:gap-0 print:columns-2">
+            {m.atipicos.map((x) => (
+              <li key={x.fecha} className="break-inside-avoid">
+                <Link prefetch={false} href={semana(x.fecha)} className="flex justify-between gap-3 px-5 py-2 text-sm hover:bg-stone-50">
+                  <span className="text-stone-800">{fechaTexto(x.fecha)}</span>
+                  <span className="text-right tabular-nums text-stone-700">
+                    {numero(x.valor)} {unidad}
+                    {x.veces >= 1.5 && <span className="text-stone-500"> · {numero(x.veces)} veces la mediana</span>}
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
-          {comparadas.length === 0 && <p className="px-5 py-6 text-sm text-stone-600">El periodo no tiene años completos.</p>}
-          {comparadas.length > MAX_COMPARADAS && (
-            <p className="border-t border-stone-100 px-5 py-2 text-xs text-stone-500">
-              {MAX_COMPARADAS} de {comparadas.length} estaciones
-            </p>
-          )}
-          {comparadas.length > 0 && <Analisis lectura={lecturaComparacion(comparadas, estacion.id)} className="mx-5 mb-4" />}
-        </TarjetaTablero>
-      </div>
+        )}
+        <Analisis lectura={lecturaAtipicos(m, p, unidad)} className="mx-5 mb-4" />
+      </TarjetaTablero>
+
+      <TarjetaTablero
+        icon={MapPin}
+        titulo="Comparación de estaciones"
+        descripcion={`Último año ${continua ? "completo" : "con muestras"} del periodo (${unidad})`}
+        sinRelleno
+      >
+        <ul className="divide-y divide-stone-100 lg:columns-2 lg:gap-0 print:columns-2">
+          {comparadas.slice(0, MAX_COMPARADAS).map((e) => {
+            const l = leerTendencia(e.tendencia, p);
+            return (
+              <li key={e.estacionId} className="break-inside-avoid">
+                <Link prefetch={false} href={enlace(e.estacionId)} aria-current={e.estacionId === estacion.id ? "true" : undefined} className={`block px-5 py-2 text-sm hover:bg-stone-50 ${e.estacionId === estacion.id ? "bg-cdmb-50" : ""}`}>
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="text-stone-800">{nombres.get(e.estacionId) ?? e.estacionId}</span>
+                    <span className="flex flex-none items-center gap-2 tabular-nums text-stone-700">
+                      {numero(e.ultimo.valor)}
+                      <span className="text-xs text-stone-500">{e.ultimo.anio}</span>
+                      {e.grupo !== null && <Chip tono="neutro">{GRUPOS_ESTACIONES[e.grupo]}</Chip>}
+                      <Chip tono={l.tono}>{l.texto}</Chip>
+                    </span>
+                  </span>
+                  <span className="mt-1 block h-1.5 rounded-full bg-stone-100">
+                    <span className="block h-full rounded-full bg-cdmb-600" style={{ width: `${mayor > 0 ? (e.ultimo.valor / mayor) * 100 : 0}%` }} />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {comparadas.length === 0 && <p className="px-5 py-6 text-sm text-stone-600">El periodo no tiene años completos.</p>}
+        {comparadas.length > MAX_COMPARADAS && (
+          <p className="border-t border-stone-100 px-5 py-2 text-xs text-stone-500">
+            {MAX_COMPARADAS} de {comparadas.length} estaciones
+          </p>
+        )}
+        {comparadas.length > 0 && <Analisis lectura={lecturaComparacion(comparadas, estacion.id)} className="mx-5 mb-4" />}
+      </TarjetaTablero>
     </MarcoRed>
   );
 }
