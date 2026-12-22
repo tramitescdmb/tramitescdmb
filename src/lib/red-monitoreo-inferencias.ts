@@ -3,7 +3,9 @@ import { sustancia, type Comparada, type Mineria } from "@/lib/red-monitoreo-ana
 import { concentracion, temporadas, type Asociacion, type VariableIca7 } from "@/lib/red-monitoreo-asociacion";
 import { media, MESES, numero } from "@/lib/red-monitoreo-estadistica";
 import { decimales, lista, mayuscula, plural, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
+import * as graficas from "@/lib/red-monitoreo-inferencias-graficas";
 import { desviacion, VARIABLES } from "@/lib/red-monitoreo-indicadores";
+import type { Grafica } from "@/lib/red-monitoreo-inferencias-graficas";
 import { claveMes, type Enso, type FaseEnso } from "@/lib/red-monitoreo-oni";
 
 /**
@@ -62,6 +64,8 @@ const TENDENCIA: Record<Familia, { sube: string; baja: string }> = {
 
 /** Familias en las que el valor depende de una emisión o de un vertimiento, y no solo del clima. */
 const FUENTE_HUMANA = new Set<Familia>(["particulas", "gas", "ozono"]);
+/** Contaminantes que se reparten entre el fondo común de la ciudad y el aporte de cada sitio. */
+const CON_FONDO = new Set<Familia>(["particulas", "gas"]);
 /** Concentraciones: su distribución tiene una cola hacia los valores altos. */
 const ASIMETRICA = new Set<Familia>(["particulas", "gas", "ozono", "organica", "solidos", "sales", "caudal"]);
 
@@ -285,10 +289,15 @@ export function deProporcion(m: Mineria): Inferencia {
   };
 }
 
-export function deCalendario(m: Mineria): Inferencia {
+/** Promedio de los meses del calendario que tienen diez días medidos o más. */
+function mesesDelCalendario(m: Mineria) {
   const meses = new Map<string, number[]>();
   for (const d of m.calendario) meses.set(d.fecha.slice(0, 7), [...(meses.get(d.fecha.slice(0, 7)) ?? []), d.valor]);
-  const filas = [...meses].filter(([, xs]) => xs.length >= 10).map(([k, xs]) => ({ anio: Number(k.slice(0, 4)), mes: Number(k.slice(5)) - 1, valor: media(xs) }));
+  return [...meses].filter(([, xs]) => xs.length >= 10).map(([k, xs]) => ({ anio: Number(k.slice(0, 4)), mes: Number(k.slice(5)) - 1, valor: media(xs) }));
+}
+
+export function deCalendario(m: Mineria): Inferencia {
+  const filas = mesesDelCalendario(m);
   if (filas.length < 2) return { sintesis: "Serie reciente sin meses suficientes para comparar.", texto: "Con menos de dos meses completos no se distingue un episodio de la condición habitual." };
   const [alto, bajo] = [filas.reduce((x, f) => (f.valor > x.valor ? f : x)), filas.reduce((x, f) => (f.valor < x.valor ? f : x))];
   const veces = alto.valor / bajo.valor;
@@ -385,7 +394,7 @@ export function deComparacion(comparadas: Comparada[], c: Contexto): Inferencia 
   const xs = comparadas.map((e) => e.ultimo.valor);
   const [alta, baja] = [comparadas[0], comparadas[comparadas.length - 1]];
   const f = familia(c.p);
-  if (f === "particulas" || f === "gas") {
+  if (CON_FONDO.has(f)) {
     const fondo = baja.ultimo.valor / alta.ultimo.valor;
     return {
       sintesis: `Al menos el ${porcentaje(1 - fondo)} de la concentración en ${c.nombre(alta.estacionId)} es de origen local.`,
@@ -504,26 +513,26 @@ export function deAsociaciones(as: Asociacion[], c: Contexto, nombre: (codigo: s
   };
 }
 
-export type InferenciaDe = Inferencia & { titulo: string };
+export type InferenciaDe = Inferencia & { titulo: string; grafica?: Grafica };
 
-/** La inferencia de cada resultado que tiene la pantalla, en el mismo orden de las tarjetas. */
+/** La inferencia de cada resultado que tiene la pantalla y la gráfica que la respalda, en el mismo orden de las tarjetas. */
 export function inferenciasDe(m: Mineria, comparadas: Comparada[], c: Contexto, nombre: (codigo: string) => string): InferenciaDe[] {
-  const filas: [string, Inferencia | undefined | false | null][] = [
-    ["Evolución anual", deTendencia(m, c)],
-    ["Comportamiento mensual", m.mes && deMeses(m, c)],
-    ["Comportamiento semanal", m.semana && deSemana(m, c)],
-    ["Días con lluvia y sin lluvia", m.lluvia && deLluvia(m, c)],
-    ["Días sobre el límite diario", m.excedencias !== null && m.excedencias.anios.length > 0 && deExcedencias(m)],
-    ["Proporción de PM2.5 en el PM10", m.proporcion.length > 0 && deProporcion(m)],
-    ["Últimos meses frente al promedio histórico", m.desviaciones.length > 0 && deDesviaciones(m, c)],
-    ["Muestras por categoría del ICA7", m.categorias.length > 0 && deCategorias(m)],
-    ["Variables que determinan el ICA7", m.aportes && deAportes(m)],
-    ["Calendario del ICA del aire", m.calendario.length > 0 && deCalendario(m)],
-    ["Histórico mensual", m.meses.length > 0 && deHistorico(m, c)],
-    [c.p.acumulado ? "Días de mayor precipitación" : "Valores atípicos", m.dias > 0 && deAtipicos(m, c)],
-    ["Comparación de estaciones", deComparacion(comparadas, c)],
-    ["Asociación con otros parámetros", m.asociaciones.length > 0 && deAsociaciones(m.asociaciones, c, nombre)],
-    ["El Niño y La Niña", m.efectoEnso && deEnso(m, c)],
+  const filas: [string, Inferencia | undefined | false | null, () => Grafica | undefined][] = [
+    ["Evolución anual", deTendencia(m, c), () => graficas.anual(m, c)],
+    ["Comportamiento mensual", m.mes && deMeses(m, c), () => graficas.mensual(m, c, familia(c.p) === "particulas")],
+    ["Comportamiento semanal", m.semana && deSemana(m, c), () => graficas.semanal(m)],
+    ["Días con lluvia y sin lluvia", m.lluvia && deLluvia(m, c), () => graficas.lluvia(m)],
+    ["Días sobre el límite diario", m.excedencias !== null && m.excedencias.anios.length > 0 && deExcedencias(m), () => graficas.excedencias(m)],
+    ["Proporción de PM2.5 en el PM10", m.proporcion.length > 0 && deProporcion(m), () => graficas.proporcion(m)],
+    ["Últimos meses frente al promedio histórico", m.desviaciones.length > 0 && deDesviaciones(m, c), () => graficas.desviaciones(m)],
+    ["Muestras por categoría del ICA7", m.categorias.length > 0 && deCategorias(m), () => graficas.categorias(m)],
+    ["Variables que determinan el ICA7", m.aportes && deAportes(m), () => graficas.aportes(m)],
+    ["Calendario del ICA del aire", m.calendario.length > 0 && deCalendario(m), () => graficas.calendario(mesesDelCalendario(m), c)],
+    ["Histórico mensual", m.meses.length > 0 && deHistorico(m, c), () => graficas.historico(m, c)],
+    [c.p.acumulado ? "Días de mayor precipitación" : "Valores atípicos", m.dias > 0 && deAtipicos(m, c), () => (c.p.acumulado ? graficas.maximos(m, c) : graficas.atipicos(m))],
+    ["Comparación de estaciones", deComparacion(comparadas, c), () => graficas.comparacion(comparadas, c, CON_FONDO.has(familia(c.p)))],
+    ["Asociación con otros parámetros", m.asociaciones.length > 0 && deAsociaciones(m.asociaciones, c, nombre), () => graficas.asociacion(m, nombre)],
+    ["El Niño y La Niña", m.efectoEnso && deEnso(m, c), () => graficas.enso(m)],
   ];
-  return filas.flatMap(([titulo, i]) => (i ? [{ titulo, ...i }] : []));
+  return filas.flatMap(([titulo, i, grafica]) => (i ? [{ titulo, ...i, grafica: grafica() }] : []));
 }

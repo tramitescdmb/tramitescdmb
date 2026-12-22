@@ -25,7 +25,7 @@ describe("lecturas de la minería de datos", () => {
   const vacia: Mineria = {
     dias: 0, desde: null, hasta: null, anios: [], tendencia: null, meses: [], mes: null, pMes: null, semana: null, pSemana: null, atipicos: [], totalAtipicos: 0,
     masLejano: null, desviaciones: [], calendario: [], excedencias: null, lluvia: null, proporcion: [], categorias: [], ultimaMuestra: null,
-    aportes: null, asociaciones: [], enso: ensoDeRespaldo(), efectoEnso: null, retorno: null, diasAtipicos: { total: 0, simultaneos: 0 }, conjunto: null,
+    aportes: null, asociaciones: [], enso: ensoDeRespaldo(), efectoEnso: null, retorno: null, diasAtipicos: { total: 0, simultaneos: 0, porMes: [] }, conjunto: null,
   };
   const conjunto = { estaciones: 2, porAnio: new Map<number, number>(), sobreAnual: { anio: 2025, sobre: 1, total: 2 }, lluvia: null, masExcedencias: null };
   const indicador = (l: Lectura, nombre: string) => l.indicadores.find((i) => i.nombre.startsWith(nombre))!;
