@@ -136,11 +136,11 @@ describe("GECON: roles nuevos", () => {
     const sd = usuario(["GECON:SERVIDOR_DESIGNADO"], { dependenciaId: "OC" });
     const cualquiera = exp("x", "SEYCA");
 
-    it("ve todo, numera, reparte, valida y carga en cualquier etapa", () => {
+    it("ve todo, numera, reparte y carga, pero no valida los documentos del expediente (A-BS-PR29, 22-dic-2026)", () => {
       expect(P.puedeVerExpedienteContractual(sd, cualquiera)).toBe(true);
       expect(P.puedeEditarDatosContrato(sd, cualquiera)).toBe(true);
       expect(P.puedeAsignarPersonalContrato(sd)).toBe(true);
-      expect(P.puedeValidarDocumentoContrato(sd, cualquiera, "PRECONTRACTUAL")).toBe(true);
+      expect(P.puedeValidarDocumentoContrato(sd, cualquiera, "PRECONTRACTUAL")).toBe(false);
       expect(P.puedeSubirEnCualquierEtapaContrato(sd)).toBe(true);
       expect(P.puedeCrearExpedienteContractual(sd)).toBe(true);
     });

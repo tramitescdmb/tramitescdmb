@@ -545,10 +545,12 @@ export default async function ContratacionAyudaPage() {
         <p>
           Ya en el expediente, cada documento precontractual del A-BS-FO80 lo carga quien le corresponde (A-BS-PR29): la Unidad Gestora, el
           RT, el A-BS-FO86 y los documentos del oferente; Talento Humano, la certificación de personal; el Banco de Programas y Proyectos,
-          la de registro del proyecto; Presupuesto o la Oficina de Contratación, el CDP y el RP; la Oficina de Contratación, la solicitud
+          la de registro del proyecto; Presupuesto o el Profesional líder, el CDP; Presupuesto o el Servidor designado, el RP; el Servidor
+          designado, el acta de aprobación de garantías (A-BS-PR29, act. 23 a 26); el Profesional líder, la solicitud
           del PAA y del CDP, el certificado del PAA, el análisis del sector, los estudios previos, la invitación, las verificaciones, el
-          acta de idoneidad, el anexo complementario y las garantías; la designación del supervisor, la Unidad Gestora o el jefe de la
-          dependencia. A los demás GECON les muestra «Lo carga…» en lugar de «Subir». El Administrador o el Jefe de contratación puede
+          acta de idoneidad y el anexo complementario; la designación del supervisor, la Unidad Gestora o el jefe de la
+          dependencia. En el expediente, el Servidor designado no valida documentos: su revisión es la del paso 8 en la solicitud. A los
+          demás GECON les muestra «Lo carga…» en lugar de «Subir». El Administrador o el Jefe de contratación puede
           cargar cualquiera para corregir, y si el expediente lo creó Contratación sin solicitud, Contratación también carga lo de los
           demás.
         </p>

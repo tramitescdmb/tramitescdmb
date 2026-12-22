@@ -741,7 +741,17 @@ function gestionaComoPersonal(permisos: PermisosUsuario, expedienteId: string): 
  * nada: eso lo decide antes «gecon.documentos».
  */
 export function actuaComoContratacion(permisos: PermisosUsuario, expedienteId: string): boolean {
-  return veTodosLosContratos(permisos) || gestionaComoPersonal(permisos, expedienteId);
+  return (veTodosLosContratos(permisos) && !esSoloServidorDesignado(permisos)) || gestionaComoPersonal(permisos, expedienteId);
+}
+
+/**
+ * Servidor designado (el radicador) sin otro papel de Contratación: aunque ve todos los contratos, en el expediente no
+ * actúa como la Oficina de Contratación. Su parte es la del A-BS-PR29: el paso 8 de la solicitud (act. 5), el número y
+ * la fecha del contrato (act. 19), el memorando y el registro presupuestal (act. 23 y 24) y el acta de aprobación de
+ * garantías (act. 26). No valida los documentos del expediente: eso es del Profesional líder (22-dic-2026).
+ */
+export function esSoloServidorDesignado(permisos: PermisosUsuario): boolean {
+  return !permisos.esAdmin && tieneRolContratacion(permisos, "SERVIDOR_DESIGNADO") && !puedeEliminarExpedienteContractual(permisos);
 }
 
 function gestionaComoSupervisor(permisos: PermisosUsuario, expedienteId: string): boolean {
@@ -866,7 +876,7 @@ export function puedeValidarDocumentoContrato(
   if (geconPorPerfil(permisos)) {
     if (!geconPermite(permisos, "gecon.validacion", "ACTUALIZAR")) return false;
     return (
-      veTodosLosContratos(permisos) ||
+      (veTodosLosContratos(permisos) && !esSoloServidorDesignado(permisos)) ||
       gestionaComoPersonal(permisos, expediente.id) ||
       esJefeDeLaDependencia(permisos, expediente.dependenciaSolicitanteId)
     );

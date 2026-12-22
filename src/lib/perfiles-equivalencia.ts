@@ -78,14 +78,14 @@ export const MATRIZ_GECON_PROPIA: Record<RolGeconPropio, Matriz> = {
     "gecon.firmantes": ["ACTUALIZAR"],
     "gecon.tablero": ["LEER"],
   },
-  // El «radicador»: recibe el RT, lo reparte, numera el contrato y hace la legalización. No aprueba etapas.
+  // El «radicador»: verifica el paso 8, reparte, numera el contrato y hace la legalización (RP y garantías). No aprueba
+  // etapas ni valida los documentos del expediente, que son del Profesional líder (A-BS-PR29, 22-dic-2026).
   SERVIDOR_DESIGNADO: {
     "gecon.acceso": ["LEER"],
     "gecon.todos": ["LEER"],
     "gecon.expedientes": ["LEER", "CREAR", "ACTUALIZAR"],
     "gecon.precontractual": ["LEER"],
     "gecon.documentos": ["CREAR"],
-    "gecon.validacion": ["ACTUALIZAR"],
     "gecon.firmantes": ["ACTUALIZAR"],
     "gecon.contratistas": ["LEER", "CREAR"],
     "gecon.personal": ["ACTUALIZAR"],
@@ -327,7 +327,7 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
     claveOrigen: "GECON:SERVIDOR_DESIGNADO",
     nombre: "GECON — Servidor designado de la Oficina de Contratación",
     modulo: "GECON",
-    descripcion: "El radicador: recibe el RT y lo acepta o devuelve, lo reparte al profesional líder, numera el contrato y hace la legalización (RP, memorando y garantías). No aprueba etapas.",
+    descripcion: "El radicador: verifica el RT, el FO86, la certificación de Talento Humano y la hoja de vida SIGEP (paso 8), acepta o devuelve, reparte al profesional líder, numera el contrato y hace la legalización (RP, memorando y garantías). No aprueba etapas ni valida los documentos del expediente.",
     rol: { tipo: "GECON_PROPIO", rol: "SERVIDOR_DESIGNADO" },
   },
   {

@@ -389,3 +389,21 @@ describe("GECON · paso 8: verificación del Servidor designado", () => {
     expect(motivoDeDevolucion(revisionDelServidor([]), "Falta el RUT actualizado")).toBe("Falta el RUT actualizado");
   });
 });
+
+describe("GECON · el Servidor designado en el expediente (A-BS-PR29)", () => {
+  const exp = { id: "e1", dependenciaSolicitanteId: "SEYCA-G1", contratistaId: null };
+  it("no valida ni actúa como la Oficina de Contratación; el Jefe de contratación sí", () => {
+    expect(P.esSoloServidorDesignado(SERVIDOR)).toBe(true);
+    expect(P.puedeValidarDocumentoContrato(SERVIDOR, exp, "PRECONTRACTUAL")).toBe(false);
+    expect(P.actuaComoContratacion(SERVIDOR, "e1")).toBe(false);
+    expect(P.esSoloServidorDesignado(JEFE_CONTR)).toBe(false);
+    expect(P.puedeValidarDocumentoContrato(JEFE_CONTR, exp, "PRECONTRACTUAL")).toBe(true);
+    expect(P.actuaComoContratacion(JEFE_CONTR, "e1")).toBe(true);
+    expect(P.esSoloServidorDesignado(ADMIN)).toBe(false);
+  });
+  it("si además es el Profesional líder asignado, valida y carga en ese expediente", () => {
+    const servidorAsignado = usuario(["GECON:SERVIDOR_DESIGNADO", "GECON:FUNCIONARIO_CONTRATACION"], { dependenciaId: "OC", asignadoExpedientes: new Set(["e1"]) });
+    expect(P.puedeValidarDocumentoContrato(servidorAsignado, exp, "PRECONTRACTUAL")).toBe(true);
+    expect(P.actuaComoContratacion(servidorAsignado, "e1")).toBe(true);
+  });
+});

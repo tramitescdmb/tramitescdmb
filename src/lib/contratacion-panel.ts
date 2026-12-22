@@ -1,6 +1,7 @@
 import { CODIGO_ACTA_LIQUIDACION, estadoLiquidacion } from "@/lib/liquidacion";
 import {
   veTodosLosContratos,
+  esSoloServidorDesignado,
   rigePorPerfil,
   esPersonalContratacion,
   veContratosDeSuDependencia,
@@ -78,7 +79,8 @@ function expedientesParaValidar(p: PermisosUsuario) {
   if (esPersonalContratacion(p)) caminos.push({ id: { in: Array.from(p.asignadoExpedientes) } });
   if (veContratosDeSuDependencia(p)) caminos.push({ dependenciaSolicitanteId: { in: [...dependenciasDeJefe(p)] } });
   if (rigePorPerfil(p, "GECON") && !tienePermiso(p, "gecon.validacion", "ACTUALIZAR") && !p.esAdmin) return null;
-  return expedientesDonde(p, caminos, gestionaTodo(p));
+  // El Servidor designado no valida en el expediente (A-BS-PR29): no le cuentan todos los documentos por validar.
+  return expedientesDonde(p, caminos, gestionaTodo(p) && !esSoloServidorDesignado(p));
 }
 
 const SELECT_DOCUMENTO_POR_GESTIONAR = {

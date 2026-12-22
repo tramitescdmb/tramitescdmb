@@ -56,7 +56,7 @@ describe("quién carga cada documento precontractual del CD-CPS", () => {
     expect(deSolicitud("Certificación de registro del proyecto en el Banco de Programas y Proyectos")).toEqual(["BANCO_PROYECTOS"]);
     expect(deSolicitud("Certificado de existencia en el Plan Anual de Adquisiciones")).toEqual(["CONTRATACION"]);
     expect(deSolicitud("Certificado de Disponibilidad Presupuestal (CDP)")).toEqual(["PRESUPUESTO", "CONTRATACION"]);
-    expect(deSolicitud("Registro Presupuestal (RP)")).toEqual(["PRESUPUESTO", "CONTRATACION"]);
+    expect(deSolicitud("Registro Presupuestal (RP)")).toEqual(["PRESUPUESTO", "SERVIDOR_DESIGNADO"]);
   });
 
   it("los documentos que elabora la Oficina de Contratación son solo suyos", () => {
@@ -65,12 +65,20 @@ describe("quién carga cada documento precontractual del CD-CPS", () => {
       "Estudio del sector / estudio de mercado",
       "Invitación a presentar propuesta",
       "Anexo complementario al contrato de prestación de servicios",
-      "Acta de aprobación de garantías",
       "Acta de verificación de idoneidad y selección del contratista",
       "Consulta de afiliación en la ADRES (antes FOSYGA)",
       "Carta de presentación de la propuesta (sin inhabilidades ni incompatibilidades)",
     ]) {
       expect(deSolicitud(nombre), nombre).toEqual(["CONTRATACION"]);
+    }
+  });
+
+  it("el Servidor designado carga solo lo de la legalización: RP y acta de garantías (A-BS-PR29, act. 23, 24 y 26)", () => {
+    expect(deSolicitud("Acta de aprobación de garantías")).toEqual(["SERVIDOR_DESIGNADO"]);
+    const servidor = new Set<Cargador>(["SERVIDOR_DESIGNADO"]);
+    expect(puedeCargarSegunQuien(deSolicitud("Registro Presupuestal (RP)"), servidor)).toBe(true);
+    for (const nombre of ["Estudios y documentos previos", "Solicitud de certificado del Plan Anual de Adquisiciones y del CDP", "Requerimiento técnico"]) {
+      expect(puedeCargarSegunQuien(deSolicitud(nombre), servidor), nombre).toBe(false);
     }
   });
 
@@ -127,8 +135,8 @@ describe("quién carga cada documento precontractual del CD-CPS", () => {
   });
 
   it("dice quién lo carga", () => {
-    expect(quienCargaEnTexto(["CONTRATACION"])).toBe("la Oficina de Contratación");
-    expect(quienCargaEnTexto(["PRESUPUESTO", "CONTRATACION"])).toBe("el Grupo de Presupuesto de la SAF o la Oficina de Contratación");
-    expect(mensajeQuienCarga(["CONTRATACION"])).toBe("Este documento lo carga la Oficina de Contratación (A-BS-FO80 y A-BS-PR29).");
+    expect(quienCargaEnTexto(["CONTRATACION"])).toBe("la Oficina de Contratación (Profesional líder)");
+    expect(quienCargaEnTexto(["PRESUPUESTO", "CONTRATACION"])).toBe("el Grupo de Presupuesto de la SAF o la Oficina de Contratación (Profesional líder)");
+    expect(mensajeQuienCarga(["CONTRATACION"])).toBe("Este documento lo carga la Oficina de Contratación (Profesional líder) (A-BS-FO80 y A-BS-PR29).");
   });
 });
