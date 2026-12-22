@@ -1,14 +1,15 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { db } from "@/lib/db";
-import { calcularIca, categoriaIca, diasEntre, FRACCION_MES, HORAS_MINIMAS, leerPeriodo, MAX_DIAS_DIARIO, parametroDe, sumarDias, tieneIca, type Periodo, type Rango, type Red } from "@/lib/red-monitoreo";
-import { tableroAgua, tableroAire } from "@/lib/red-monitoreo-analisis";
+import { calcularIca, CATEGORIAS_ICA, categoriaIca, diasEntre, FRACCION_MES, HORAS_MINIMAS, leerPeriodo, MAX_DIAS_DIARIO, parametroDe, PARAMETROS, sumarDias, tieneIca, type Parametro, type Periodo, type Rango, type Red } from "@/lib/red-monitoreo";
+import { tableroAire } from "@/lib/red-monitoreo-analisis";
 import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
 import { catalogoRed, disponibilidad, type Busqueda, type EstacionRed } from "@/lib/red-monitoreo-datos";
-import { CATEGORIAS_AGUA, categoriaAgua, MESES, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
+import { CATEGORIAS_AGUA, categoriaAgua, mediana, MESES, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto } from "@/lib/red-monitoreo-lecturas";
 import { codigoPunto, CORRIENTES } from "@/lib/red-monitoreo-rios";
-import { COLOR_LLUVIA, tramosDeRio, type Limite, type PuntoVisor, type TramoRio } from "@/lib/red-monitoreo-visor";
+import { ESTADOS_ICOTRO, estadoIcotro, gradoIco, GRADOS_ICO } from "@/lib/red-monitoreo-ico";
+import { COLOR_LLUVIA, COLOR_SERIE, escalaDe, tramosDeRio, type Categoria, type Limite, type PuntoVisor, type TramoRio } from "@/lib/red-monitoreo-visor";
 import { distanciaM, puntoEnPoligono } from "@/lib/negocios-verdes-medir";
 
 type Par = [number, number];
@@ -76,23 +77,50 @@ async function series(parametro: string, ids: string[], { desde, hasta }: Rango,
   return Map.groupBy(filas, (f) => f.estacionId);
 }
 
+/** Categoría oficial de un dato del agua; null si no la tiene. */
+const OFICIALES: Record<string, { categorias: readonly Categoria[]; de: (v: number) => Categoria }> = {
+  ICA7: { categorias: CATEGORIAS_AGUA, de: (v) => CATEGORIAS_AGUA[categoriaAgua(v)] },
+  ...Object.fromEntries(["ICOMI", "ICOMO", "ICOSUS"].map((c) => [c, { categorias: GRADOS_ICO, de: gradoIco }])),
+  FOSFOROTOTAL: { categorias: ESTADOS_ICOTRO.map((e) => ({ ...e, nombre: `${e.nombre} (ICOTRO)` })), de: (v) => ({ ...estadoIcotro(v), nombre: `${estadoIcotro(v).nombre} (ICOTRO)` }) },
+};
+
+/** Los caudales se aforan algunas veces al año: no se les exige un número de días. */
+const AFORO = (p: Parametro) => p.codigo === "CAUDAL";
+/** «pH», «Oxígeno disuelto, mg O₂/L»; de los índices, solo la sigla. */
+const rotulo = (p: Parametro) => (p.unidad && p.nombre.startsWith(p.unidad) ? p.unidad : p.unidad && p.codigo !== "PH" ? `${p.nombre}, ${p.unidad}` : p.nombre);
+
 const mesCorto = (t: string) => (t.length === 7 ? `${MESES[Number(t.slice(5)) - 1].slice(0, 3)} ${t.slice(0, 4)}` : fechaTexto(t));
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-CO")} ${n === 1 ? uno : varios}`;
 
 export const PARAMETROS_AIRE_VISOR = ["PM25", "PM10", "O38H", "CO8H", "SO21H", "NO21H"];
 
+/** Punto con dato que el mapa no puede mostrar. */
+export type SinUbicar = { red: Red; nombre: string };
+type Opcion = { codigo: string; nombre: string };
 export type Visor = {
   periodo: Periodo;
   disponible: Rango;
   /** Último dato de cada red en lo que dibuja el visor. */
   ultimos: Partial<Record<Red, string>>;
   parametro: string;
-  parametros: { codigo: string; nombre: string }[];
+  parametros: Opcion[];
+  /** Dato que se dibuja de las corrientes y de las estaciones hidrometeorológicas, y los que se pueden elegir. */
+  agua: string;
+  aguas: Opcion[];
+  hidro: string;
+  hidros: Opcion[];
+  /** Último dato de cada punto en vez del resumen del periodo. */
+  ultimo: boolean;
+  red: Red | null;
+  /** Categorías oficiales de lo que se dibuja; sin ellas, los rangos salen de los puntos. */
+  escalas: Partial<Record<Red, readonly Categoria[]>>;
   puntos: PuntoVisor[];
   tramos: TramoRio[];
   limites: Limite[];
-  sinCoordenadas: number;
-  fuera: number;
+  sinCoordenadas: SinUbicar[];
+  fuera: SinUbicar[];
+  /** Puntos con este dato en otras fechas, pero no en el periodo. */
+  sinDato: Partial<Record<Red, number>>;
 };
 
 export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
@@ -101,39 +129,47 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
   const conSerie = (red: Red, parametro: string) => catalogo.filter((s) => s.parametro === parametro && s.estacionId.startsWith(`${red}:`));
   const parametros = PARAMETROS_AIRE_VISOR.filter((p) => tieneIca(p) && conSerie("AIRE", p).length > 0);
   const parametro = parametros.find((p) => p === uno("parametro")) ?? parametros[0] ?? "PM25";
-  const [aire, agua, lluvia] = [conSerie("AIRE", parametro), conSerie("MDC", "ICA7"), conSerie("RHC", "PRECIPITACION")];
-  const disponible = disponibilidad([...aire, ...agua, ...lluvia]);
+  const opciones = (red: Red) => PARAMETROS.filter((x) => x.red === red && conSerie(red, x.codigo).length > 0);
+  const [aguas, hidros] = [opciones("MDC"), opciones("RHC")];
+  const pAgua = aguas.find((x) => x.codigo === uno("agua")) ?? parametroDe("MDC", "ICA7")!;
+  const pHidro = hidros.find((x) => x.codigo === uno("hidro")) ?? parametroDe("RHC", "PRECIPITACION")!;
+  const verUltimo = uno("ver") === "ultimo";
+  const red = (["AIRE", "MDC", "RHC"] as const).find((r) => r === uno("red")) ?? null;
+  const [aire, agua, hidro] = [conSerie("AIRE", parametro), conSerie("MDC", pAgua.codigo), conSerie("RHC", pHidro.codigo)];
+  const disponible = disponibilidad([...aire, ...agua, ...hidro]);
   if (!disponible) return null;
   const periodo = leerPeriodo({ periodo: uno("periodo"), desde: uno("desde"), hasta: uno("hasta") }, disponible, "1");
   const total = diasEntre(periodo.desde, periodo.hasta);
   const ids = (xs: { estacionId: string }[]) => xs.map((s) => s.estacionId);
 
-  const [tAire, tAgua, tLluvia, sAire, sLluvia, sAgua] = await Promise.all([
+  const [tAire, tHidro, sAire, sHidro, sAgua] = await Promise.all([
     aire.length ? tableroAire(parametro, ids(aire), periodo) : null,
-    tableroAgua(ids(agua), periodo),
-    db.$queryRaw<{ estacionId: string; suma: number; dias: number; maximo: number; ultima: string }[]>`
-      SELECT "estacionId", sum("valor")::float8 AS suma, count(*)::int AS dias, max("valor")::float8 AS maximo, to_char(max("fecha"), 'YYYY-MM-DD') AS ultima FROM "MonitoreoDato"
-      WHERE "parametro" = 'PRECIPITACION' AND "estacionId" = ANY(${ids(lluvia)}::text[]) AND "fecha" BETWEEN ${periodo.desde}::date AND ${periodo.hasta}::date
+    db.$queryRaw<{ estacionId: string; suma: number; dias: number; minimo: number; maximo: number; ultima: string; ultimoValor: number }[]>`
+      SELECT "estacionId", sum("valor")::float8 AS suma, count(*)::int AS dias, min("valor")::float8 AS minimo, max("valor")::float8 AS maximo,
+        to_char(max("fecha"), 'YYYY-MM-DD') AS ultima, (array_agg("valor" ORDER BY "fecha" DESC))[1]::float8 AS "ultimoValor" FROM "MonitoreoDato"
+      WHERE "parametro" = ${pHidro.codigo} AND "estacionId" = ANY(${ids(hidro)}::text[]) AND "fecha" BETWEEN ${periodo.desde}::date AND ${periodo.hasta}::date
         AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS}) GROUP BY 1`,
     series(parametro, ids(aire), periodo, "media"),
-    series("PRECIPITACION", ids(lluvia), periodo, "suma"),
-    db.$queryRaw<FilaSerie[]>`
-      SELECT "estacionId", to_char("fecha", 'YYYY-MM-DD') AS tramo, "valor" FROM "MonitoreoDato"
-      WHERE "parametro" = 'ICA7' AND "estacionId" = ANY(${ids(agua)}::text[]) AND "fecha" BETWEEN ${periodo.desde}::date AND ${periodo.hasta}::date ORDER BY 1, 2`,
+    AFORO(pHidro) ? new Map<string, FilaSerie[]>() : series(pHidro.codigo, ids(hidro), periodo, pHidro.acumulado ? "suma" : "media"),
+    db.$queryRaw<(FilaSerie & { menorQue: boolean })[]>`
+      SELECT "estacionId", to_char("fecha", 'YYYY-MM-DD') AS tramo, "valor", "menorQue" FROM "MonitoreoDato"
+      WHERE "parametro" = ${pAgua.codigo} AND "estacionId" = ANY(${ids(agua)}::text[]) AND "fecha" BETWEEN ${periodo.desde}::date AND ${periodo.hasta}::date ORDER BY 1, 2`,
   ]);
   const p = parametroDe("AIRE", parametro)!;
   const porId = new Map(estaciones.map((e) => [e.id, e]));
-  let sinCoordenadas = 0;
-  let fuera = 0;
+  const sinCoordenadas: SinUbicar[] = [];
+  const fuera: SinUbicar[] = [];
   const lugar = (id: string) => {
     const e: EstacionRed | undefined = porId.get(id);
-    if (!e || e.latitud === null || e.longitud === null) {
-      sinCoordenadas++;
+    if (!e) return null;
+    const nombre = e.red === "MDC" ? [codigoPunto(e.codigo), e.nombre].filter((x, i) => i || !e.nombre.includes(x)).join(" ") : nombreCorto(e);
+    if (e.latitud === null || e.longitud === null) {
+      sinCoordenadas.push({ red: e.red, nombre });
       return null;
     }
     const municipio = municipioDe(e.latitud, e.longitud);
     if (!municipio) {
-      fuera++;
+      fuera.push({ red: e.red, nombre });
       return null;
     }
     return { id, red: e.red, codigo: e.red === "MDC" ? codigoPunto(e.codigo) : e.codigo, nombre: e.red === "MDC" ? e.nombre : nombreCorto(e), municipio, lat: e.latitud, lon: e.longitud };
@@ -150,6 +186,7 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
       ...l,
       valor: ica,
       texto: String(ica),
+      indicador: "ICA del aire",
       categoria: categoriaIca(ica),
       fecha: f.ultimo.fecha,
       incompleto: false,
@@ -164,62 +201,86 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
     });
   }
 
+  // Lo que requiere más atención va primero, en la lista y en el reporte.
+  puntos.sort((a, b) => b.valor - a.valor);
+
   const muestras = Map.groupBy(sAgua, (s) => s.estacionId);
-  for (const u of tAgua.puntos) {
-    const l = lugar(u.estacionId);
+  const oficial = OFICIALES[pAgua.codigo];
+  const cifra = (v: number) => (oficial && pAgua.codigo !== "FOSFOROTOTAL" ? textoIca7(v) : numero(v));
+  /** Bajo el límite del método el laboratorio reporta «menor que», no una cifra. */
+  const muestra = (m: { valor: number; menorQue: boolean }) => `${m.menorQue ? "< " : ""}${cifra(m.valor)}`;
+  const valoresAgua = new Map([...muestras].map(([id, ms]) => [id, verUltimo ? ms[ms.length - 1].valor : mediana(ms.map((m) => m.valor))]));
+  const deAgua = oficial?.de ?? escalaDe("MDC", [...valoresAgua.values()]);
+  for (const [id, valor] of [...valoresAgua].sort((a, b) => (pAgua.mejor === "mas" ? a[1] - b[1] : b[1] - a[1]))) {
+    const l = lugar(id);
     if (!l) continue;
-    const ms = muestras.get(u.estacionId) ?? [];
+    const ms = muestras.get(id)!;
     const valores = ms.map((m) => m.valor);
+    const ultima = ms[ms.length - 1];
     puntos.push({
       ...l,
-      valor: u.valor,
-      texto: textoIca7(u.valor),
-      categoria: CATEGORIAS_AGUA[categoriaAgua(u.valor)],
-      fecha: u.ultima,
+      valor,
+      texto: verUltimo ? muestra(ultima) : cifra(valor),
+      indicador: `${rotulo(pAgua)} (${verUltimo ? "último muestreo" : "mediana"})`,
+      categoria: deAgua(valor),
+      fecha: ultima.tramo,
       incompleto: false,
       detalle: [
-        ["Muestras", u.muestras.toLocaleString("es-CO")],
-        ["Rango", valores.length > 1 ? `${textoIca7(Math.min(...valores))} a ${textoIca7(Math.max(...valores))}` : textoIca7(u.valor)],
-        ["Último muestreo", fechaTexto(u.ultima)],
+        ["Muestras", ms.length.toLocaleString("es-CO")],
+        ["Rango", ms.length > 1 ? `${cifra(Math.min(...valores))} a ${cifra(Math.max(...valores))}` : cifra(valor)],
+        ["Último muestreo", `${fechaTexto(ultima.tramo)}, ${muestra(ultima)}`],
       ],
-      serie: ms.slice(-VALORES_SERIE).map((m) => ({ etiqueta: `${fechaTexto(m.tramo)}: ${textoIca7(m.valor)}`, valor: m.valor, color: CATEGORIAS_AGUA[categoriaAgua(m.valor)].fondo })),
-      tituloSerie: "ICA7 de cada muestra",
+      serie: ms.slice(-VALORES_SERIE).map((m) => ({ etiqueta: `${fechaTexto(m.tramo)}: ${muestra(m)}`, valor: m.valor, color: oficial ? oficial.de(m.valor).fondo : COLOR_SERIE.MDC })),
+      tituloSerie: `${rotulo(pAgua)}, cada muestra`,
     });
   }
 
+  const lluvia = !!pHidro.acumulado;
   // Con más de un año se compara la lluvia media de un año, no la suma de periodos de distinta duración.
-  const anual = total > 366;
-  for (const x of tLluvia) {
+  const anual = lluvia && total > 366 && !verUltimo;
+  const unidad = pHidro.unidad ?? "";
+  const valorHidro = (x: (typeof tHidro)[number]) => (verUltimo ? x.ultimoValor : !lluvia ? x.suma / x.dias : anual ? (x.suma / x.dias) * 365.25 : x.suma);
+  const deHidro = lluvia ? null : escalaDe("RHC", tHidro.map(valorHidro));
+  for (const x of tHidro.sort((a, b) => valorHidro(b) - valorHidro(a))) {
     const l = lugar(x.estacionId);
     if (!l) continue;
-    const mm = anual ? (x.suma / x.dias) * 365.25 : x.suma;
+    const valor = valorHidro(x);
     puntos.push({
       ...l,
-      valor: mm,
-      texto: `${Math.round(mm).toLocaleString("es-CO")} mm${anual ? " por año" : ""}`,
-      categoria: null,
+      valor,
+      texto: `${lluvia && !verUltimo ? Math.round(valor).toLocaleString("es-CO") : numero(valor)} ${unidad}${anual ? " por año" : ""}`.trim(),
+      indicador: `${pHidro.nombre} (${verUltimo ? "último día con dato" : lluvia ? (anual ? "media anual" : "total del periodo") : "media del periodo"})`,
+      categoria: deHidro?.(valor) ?? null,
       fecha: x.ultima,
-      incompleto: x.dias < Math.min(total, 365) * FRACCION_MES,
+      incompleto: !verUltimo && !AFORO(pHidro) && x.dias < Math.min(total, 365) * FRACCION_MES,
       detalle: [
-        ["Días con dato", `${x.dias.toLocaleString("es-CO")} de ${plural(total, "día", "días")}`],
-        ["Día de mayor lluvia", `${numero(x.maximo)} mm`],
-        ["Último dato", fechaTexto(x.ultima)],
+        AFORO(pHidro) ? ["Aforos", x.dias.toLocaleString("es-CO")] : ["Días con dato", `${x.dias.toLocaleString("es-CO")} de ${plural(total, "día", "días")}`],
+        lluvia ? ["Día de mayor lluvia", `${numero(x.maximo)} mm`] : ["Rango", `${numero(x.minimo)} a ${numero(x.maximo)} ${unidad}`.trim()],
+        ["Último dato", `${fechaTexto(x.ultima)}, ${numero(x.ultimoValor)} ${unidad}`.trim()],
       ],
-      serie: (sLluvia.get(x.estacionId) ?? []).slice(-VALORES_SERIE).map((s) => ({ etiqueta: `${mesCorto(s.tramo)}: ${numero(s.valor)} mm`, valor: s.valor, color: COLOR_LLUVIA })),
-      tituloSerie: total <= MAX_DIAS_DIARIO ? "Lluvia diaria, mm" : "Lluvia mensual, mm",
+      serie: (sHidro.get(x.estacionId) ?? []).slice(-VALORES_SERIE).map((s) => ({ etiqueta: `${mesCorto(s.tramo)}: ${numero(s.valor)} ${unidad}`.trim(), valor: s.valor, color: lluvia ? COLOR_LLUVIA : COLOR_SERIE.RHC })),
+      tituloSerie: `${lluvia ? "Lluvia" : pHidro.nombre}, ${total <= MAX_DIAS_DIARIO ? "dato diario" : lluvia ? "total mensual" : "media mensual"}${unidad && `, ${unidad}`}`,
     });
   }
 
   return {
     periodo,
     disponible,
-    ultimos: { AIRE: disponibilidad(aire)?.hasta, MDC: disponibilidad(agua)?.hasta, RHC: disponibilidad(lluvia)?.hasta },
+    ultimos: { AIRE: disponibilidad(aire)?.hasta, MDC: disponibilidad(agua)?.hasta, RHC: disponibilidad(hidro)?.hasta },
     parametro,
     parametros: parametros.map((codigo) => ({ codigo, nombre: parametroDe("AIRE", codigo)!.nombre })),
+    agua: pAgua.codigo,
+    aguas: aguas.map(({ codigo, nombre }) => ({ codigo, nombre })),
+    hidro: pHidro.codigo,
+    hidros: hidros.map(({ codigo, nombre }) => ({ codigo, nombre })),
+    ultimo: verUltimo,
+    red,
+    escalas: { AIRE: CATEGORIAS_ICA, ...(oficial && { MDC: oficial.categorias }) },
     puntos,
     tramos: tramosConPuntos(puntos),
     limites: geografia().limites,
     sinCoordenadas,
     fuera,
+    sinDato: { MDC: agua.length - muestras.size, RHC: hidro.length - tHidro.length },
   };
 }

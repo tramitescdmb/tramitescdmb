@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIAS_ICA } from "@/lib/red-monitoreo";
 import { ultimosDatos } from "@/lib/red-monitoreo-datos";
-import { csvVisor, filtrarVisor, geoJsonVisor, htmlReporteVisor, radioLluvia, tramosDeRio, type PuntoVisor } from "@/lib/red-monitoreo-visor";
+import { areaZona, circulo, csvVisor, enZona, escalaDe, filtrarVisor, geoJsonVisor, htmlReporteVisor, radioLluvia, tramosDeRio, type PuntoVisor } from "@/lib/red-monitoreo-visor";
 import { municipioDe } from "@/lib/red-monitoreo-visor-datos";
 
 const punto = (cambios: Partial<PuntoVisor>): PuntoVisor => ({
-  id: "AIRE:1", red: "AIRE", codigo: "1", nombre: "Ciudadela", municipio: "Bucaramanga", lat: 7.1, lon: -73.12, valor: 52, texto: "52", categoria: CATEGORIAS_ICA[1],
+  id: "AIRE:1", red: "AIRE", codigo: "1", nombre: "Ciudadela", municipio: "Bucaramanga", lat: 7.1, lon: -73.12, valor: 52, texto: "52", indicador: "ICA del aire", categoria: CATEGORIAS_ICA[1],
   fecha: "2026-10-31", incompleto: false, detalle: [["Días válidos", "300"]], serie: [], tituloSerie: "", ...cambios,
 });
 const periodo = { desde: "2025-11-01", hasta: "2026-10-31" };
@@ -41,8 +41,26 @@ describe("visor de la red de monitoreo", () => {
   it("las descargas nombran el índice y el último dato", () => {
     expect(csvVisor([punto({})], periodo)).toContain("ICA del aire;52");
     expect(csvVisor([punto({})], periodo)).toContain("2026-10-31");
-    const geo = JSON.parse(geoJsonVisor([punto({})], periodo, []));
+    const geo = JSON.parse(geoJsonVisor([punto({})], periodo));
     expect(geo.features[0].geometry.coordinates).toEqual([-73.12, 7.1]);
+  });
+
+  it("una zona descuenta los huecos y acepta varios polígonos", () => {
+    const cuadro = (o: number, l: number): [number, number][] => [[7 + o, -73 + o], [7 + o, -73 + o + l], [7 + o + l, -73 + o + l], [7 + o + l, -73 + o]];
+    const zona = { nombre: "Páramo", poligonos: [[cuadro(0, 0.1), cuadro(0.04, 0.02)], [cuadro(1, 0.1)]] };
+    expect(enZona(zona, [7.01, -72.99])).toBe(true);
+    expect(enZona(zona, [7.05, -72.95])).toBe(false);
+    expect(enZona(zona, [8.05, -71.95])).toBe(true);
+    expect(areaZona({ ...zona, poligonos: [zona.poligonos[0]] }) / areaZona({ nombre: null, poligonos: [[cuadro(0, 0.1)]] })).toBeCloseTo(0.96, 2);
+    expect(JSON.parse(geoJsonVisor([], periodo, zona)).features[0].geometry.coordinates).toHaveLength(2);
+    expect(areaZona({ nombre: null, poligonos: [[circulo([7.1, -73.1], 2000)]] }) / (Math.PI * 2000 ** 2)).toBeCloseTo(1, 1);
+  });
+
+  it("los datos sin categoría oficial se reparten en cinco rangos", () => {
+    const de = escalaDe("MDC", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(de(1).nombre).toBe("1 a 2");
+    expect(de(10).nombre).toBe("9 a 10");
+    expect(escalaDe("RHC", [5, 5])(5).nombre).toBe("5");
   });
 
   it("el reporte escapa los nombres", () => {
