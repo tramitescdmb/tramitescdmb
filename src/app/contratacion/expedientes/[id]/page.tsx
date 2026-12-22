@@ -6,7 +6,7 @@ import { RegistrarReciente } from "@/components/RegistrarReciente";
 import type { EtapaContratacion } from "@/generated/prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { Briefcase, FileStack, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download, Landmark, GraduationCap } from "lucide-react";
+import { CheckCircle2, Clock, XCircle, Briefcase, FileStack, QrCode, Wallet, CalendarDays, Building2, UserCog, UserCheck, User, IdCard, ShieldCheck, AlertTriangle, Lock, FileCheck2, Printer, Hash, ChevronDown, Info, ArrowRight, FolderTree, ClipboardList, FileSignature, FolderCheck, History, Settings2, Paperclip, PenLine, Workflow, Download, Landmark, GraduationCap } from "lucide-react";
 import { PanelGestionDocumental } from "@/components/gestion-documental/PanelGestionDocumental";
 import { mensajeFirmasPendientes } from "@/lib/archivo-central";
 import { firmasPendientesContrato } from "@/lib/contratacion-cierre";
@@ -73,6 +73,8 @@ import { puedeCargarSegunQuien, quienCargaEnTexto, quienCargaRequisito } from "@
 import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
 import { comoSeFirmaRequisito, soloSeValida, textoSoloSeValida } from "@/lib/gecon-firma-requisito";
 import { requisitoAdmiteVariosArchivos } from "@/lib/gecon-solicitud";
+import { agruparPorResponsable, seAgrupaPorResponsable } from "@/lib/gecon-grupos-documentos";
+import { AvanceExpediente } from "@/components/gecon/AvanceExpediente";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ProveedorUsuariosFirma } from "@/components/UsuariosFirmaContexto";
@@ -138,20 +140,32 @@ function EstadoFirmaDocumento({
 
 function EstadoDocumento({ estado, etapa }: { estado: string; etapa: EtapaContratacion }) {
   const conValidacion = etapa === "PRECONTRACTUAL" || estado !== "PENDIENTE";
+  const Icono = !conValidacion ? FileCheck2 : estado === "APROBADO" ? CheckCircle2 : estado === "RECHAZADO" ? XCircle : Clock;
   return (
     <span
-      className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${conValidacion ? CLASE_ESTADO_VALIDACION[estado] : "bg-stone-100 text-stone-600"}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
+        conValidacion ? CLASE_ESTADO_VALIDACION[estado] : "bg-stone-50 text-stone-600 ring-stone-200"
+      }`}
       title={conValidacion ? TITULO_ESTADO_VALIDACION[estado] : TITULO_SIN_VALIDACION}
     >
+      <Icono className="h-3 w-3 flex-none" aria-hidden />
       {conValidacion ? ETIQUETA_ESTADO_VALIDACION[estado] : "Cargado"}
     </span>
   );
 }
 const CLASE_ESTADO_VALIDACION: Record<string, string> = {
-  PENDIENTE: "bg-amber-50 text-amber-700",
-  APROBADO: "bg-emerald-50 text-emerald-700",
-  RECHAZADO: "bg-red-50 text-red-700",
+  PENDIENTE: "bg-amber-50 text-amber-800 ring-amber-200",
+  APROBADO: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  RECHAZADO: "bg-red-50 text-red-700 ring-red-200",
 };
+
+/** Borde izquierdo de cada fila del checklist según cómo va el documento. */
+function bordeEstado(item: ItemChecklist): string {
+  if (!item.documento) return item.obligatorio ? "border-l-stone-300" : "border-l-stone-100";
+  if (item.documento.estadoValidacion === "APROBADO") return "border-l-emerald-400";
+  if (item.documento.estadoValidacion === "RECHAZADO") return "border-l-red-400";
+  return "border-l-amber-300";
+}
 
 const ETIQUETA_ROL_FIRMANTE: Record<string, string> = {
   FIRMA: "firma",
@@ -1089,24 +1103,55 @@ export default async function DetalleExpedienteContractualPage({
                       </span>
                     </summary>
 
-                    <ul className="mb-3 divide-y divide-stone-100 rounded-lg border border-stone-100">
-                      {checklist.map((item) => {
+                    {estado === "actual" && !expediente.cerrado && (
+                      <AvanceExpediente
+                        expedienteId={id}
+                        documentos={expediente.documentos
+                          .filter((d) => d.etapa === etapa)
+                          .map((d) => ({
+                            id: d.id,
+                            nombre: d.nombre,
+                            solicitudes: d.solicitudesFirma.map((x) => ({ rol: x.rol, orden: x.orden, estado: x.estado, nombre: x.usuarioAsignado.nombre })),
+                          }))}
+                        porRevisar={
+                          etapa === "PRECONTRACTUAL"
+                            ? checklist.filter((c) => c.documento?.estadoValidacion === "PENDIENTE" && !esRequisitoPorPeriodos(c)).length
+                            : 0
+                        }
+                        revisores={expediente.asignados.map((a) => a.usuario.nombre)}
+                      />
+                    )}
+
+                    {(() => {
+                      // Una fila del checklist. En el CD-CPS precontractual las filas se agrupan por quién aporta el documento.
+                      const fila = (item: ItemChecklist) => {
                         const destacado = ITEMS_DESTACADOS.has(item.nombre);
+                        const leTocaItem =
+                          puedeSubir && !esRequisitoPorPeriodos(item) && puedeCargarItem(item) && (!item.documento || item.documento.estadoValidacion === "RECHAZADO");
                         return (
                         <li
                           key={item.id}
                           id={item.documento ? `documento-${item.documento.id}` : undefined}
-                          className={`flex flex-wrap items-center gap-2 rounded-md p-2.5 scroll-mt-4 target:bg-amber-50 target:ring-1 target:ring-amber-300 ${
-                            destacado ? "bg-cdmb-50/60 ring-1 ring-inset ring-cdmb-200" : ""
+                          className={`flex flex-wrap items-center gap-2 border-l-4 p-2.5 pl-3 scroll-mt-4 target:bg-amber-50 target:ring-1 target:ring-amber-300 ${bordeEstado(item)} ${
+                            destacado ? "bg-cdmb-50/60 ring-1 ring-inset ring-cdmb-200" : leTocaItem ? "bg-cdmb-50/30" : ""
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             <p className="flex flex-wrap items-center gap-1.5 text-sm text-stone-800">
                               {destacado && <ArrowRight className="h-3.5 w-3.5 flex-none text-cdmb-600" aria-hidden />}
                               {item.nombre}
-                              <span className={`rounded-sm px-1.5 py-0.5 text-[10px] font-medium ${item.obligatorio ? "bg-red-50 text-red-600" : "bg-stone-100 text-stone-500"}`}>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+                                  item.obligatorio ? "bg-white text-stone-800 ring-stone-300" : "bg-stone-50 text-stone-400 ring-stone-200"
+                                }`}
+                              >
                                 {item.obligatorio ? "Obligatorio" : "Opcional"}
                               </span>
+                              {leTocaItem && (
+                                <span className="rounded-full bg-cdmb-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                                  {item.documento ? "Debe cargar una versión corregida" : "Le toca cargarlo"}
+                                </span>
+                              )}
                               {item.gestionadoEnSecop && (
                                 <span className="rounded-sm bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">Se gestiona en SECOP II</span>
                               )}
@@ -1261,15 +1306,64 @@ export default async function DetalleExpedienteContractualPage({
                               requiereFirmaInicial={reglaFirma(item)?.modo === "SE_FIRMA"}
                             />
                           ) : puedeSubir ? (
-                            <span className="flex-none text-xs text-stone-400">Lo carga {quienCargaEnTexto(quienCarga(item) ?? [])}</span>
+                            <span className="flex-none rounded-md bg-stone-50 px-2 py-1 text-[11px] text-stone-500 ring-1 ring-inset ring-stone-200">
+                              Lo carga {quienCargaEnTexto(quienCarga(item) ?? [])}
+                            </span>
                           ) : (
                             <span className="flex-none text-xs text-stone-300">Sin subir</span>
                           )}
                           {esRequisitoPorPeriodos(item) && panelPorPeriodos(item, etapa, puedeSubir, puedeGestionarEtapaCerrada)}
                         </li>
                         );
-                      })}
-                    </ul>
+                      };
+                      if (!seAgrupaPorResponsable(expediente, etapa)) {
+                        return <ul className="mb-3 divide-y divide-stone-100 overflow-hidden rounded-lg border border-stone-100">{checklist.map(fila)}</ul>;
+                      }
+                      return (
+                        <div className="mb-3 space-y-3">
+                          {agruparPorResponsable(checklist).map(({ grupo, items }) => {
+                            const leToca = grupo.cargadores.some((c) => misCargadores.has(c));
+                            const cargados = items.filter((x) => x.documento).length;
+                            const aprobados = items.filter((x) => x.documento?.estadoValidacion === "APROBADO").length;
+                            const rechazados = items.filter((x) => x.documento?.estadoValidacion === "RECHAZADO").length;
+                            const faltanObligatorios = items.filter((x) => x.obligatorio && !x.documento).length;
+                            return (
+                              <section
+                                key={grupo.clave}
+                                className={`overflow-hidden rounded-xl border ${leToca ? "border-cdmb-200 shadow-sm" : "border-stone-200"}`}
+                              >
+                                <header className={`flex flex-wrap items-start justify-between gap-2 px-3 py-2 ${leToca ? "bg-cdmb-50/70" : "bg-stone-50"}`}>
+                                  <div className="min-w-0">
+                                    <h4 className="flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-700">
+                                      {grupo.titulo}
+                                      {leToca && (
+                                        <span className="rounded-full bg-cdmb-600 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-white">
+                                          Le corresponde a usted
+                                        </span>
+                                      )}
+                                    </h4>
+                                    <p className="text-[11px] text-stone-500">{grupo.descripcion}</p>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1 text-[10px] font-medium">
+                                    <span className="rounded-full bg-white px-2 py-0.5 text-stone-600 ring-1 ring-inset ring-stone-200">
+                                      {cargados}/{items.length} cargados
+                                    </span>
+                                    {aprobados > 0 && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700 ring-1 ring-inset ring-emerald-200">{aprobados} aprobados</span>}
+                                    {rechazados > 0 && <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700 ring-1 ring-inset ring-red-200">{rechazados} devueltos</span>}
+                                    {faltanObligatorios > 0 && (
+                                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 ring-1 ring-inset ring-amber-200">
+                                        {faltanObligatorios} obligatorio{faltanObligatorios === 1 ? "" : "s"} sin cargar
+                                      </span>
+                                    )}
+                                  </div>
+                                </header>
+                                <ul className="divide-y divide-stone-100 bg-white">{items.map(fila)}</ul>
+                              </section>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
 
                     {documentosLibres.length > 0 && (
                       <div className="mb-3">

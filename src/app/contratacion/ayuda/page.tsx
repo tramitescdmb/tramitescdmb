@@ -550,7 +550,10 @@ export default async function ContratacionAyudaPage() {
           del PAA y del CDP, el certificado del PAA, el análisis del sector, los estudios previos, la invitación, las verificaciones, el
           acta de idoneidad y el anexo complementario; la designación del supervisor, la Unidad Gestora o el jefe de la
           dependencia. En el expediente, el Servidor designado no valida documentos: su revisión es la del paso 8 en la solicitud. A los
-          demás GECON les muestra «Lo carga…» en lugar de «Subir». El Administrador o el Jefe de contratación puede
+          demás GECON les muestra «Lo carga…» en lugar de «Subir». En esa etapa el checklist se ve por responsable (Unidad Gestora,
+          Talento Humano, Banco de Proyectos, documentos del oferente, Oficina de Contratación, Presupuesto y legalización), con «Le
+          corresponde a usted» en lo suyo, y arriba el recuadro «En qué va»: el paso del flujo, de quién es el turno, las firmas pendientes y
+          lo que falta revisar. El Administrador o el Jefe de contratación puede
           cargar cualquiera para corregir, y si el expediente lo creó Contratación sin solicitud, Contratación también carga lo de los
           demás.
         </p>
