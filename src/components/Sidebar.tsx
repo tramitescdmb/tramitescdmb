@@ -16,6 +16,7 @@ export function Sidebar({
   mostrarContratacion,
   mostrarMemorandos = false,
   mostrarNegociosVerdes = false,
+  mostrarRedMonitoreo = false,
 }: {
   logoUrl: string | null;
   esAdmin: boolean;
@@ -26,6 +27,7 @@ export function Sidebar({
   mostrarContratacion: boolean;
   mostrarMemorandos?: boolean;
   mostrarNegociosVerdes?: boolean;
+  mostrarRedMonitoreo?: boolean;
 }) {
   const { expandido, setExpandido } = useMenuModulo();
   const colapsado = !expandido;
@@ -47,6 +49,7 @@ export function Sidebar({
         mostrarContratacion={mostrarContratacion}
         mostrarMemorandos={mostrarMemorandos}
         mostrarNegociosVerdes={mostrarNegociosVerdes}
+        mostrarRedMonitoreo={mostrarRedMonitoreo}
         colapsado={colapsado}
       />
 

@@ -1,0 +1,235 @@
+import proj4 from "proj4";
+
+export const REDES = {
+  AIRE: { nombre: "Calidad del aire", fuente: "Sistema de Vigilancia de Calidad del Aire (SVCA)" },
+  MDC: { nombre: "Corrientes hídricas", fuente: "Monitoreo de corrientes" },
+  RHC: { nombre: "Hidrometeorología", fuente: "Red hidrometeorológica" },
+} as const;
+export type Red = keyof typeof REDES;
+
+export function esRed(v: unknown): v is Red {
+  return typeof v === "string" && Object.hasOwn(REDES, v);
+}
+
+export type Parametro = {
+  codigo: string;
+  red: Red;
+  nombre: string;
+  /** null: la fuente no confirma la unidad; el parámetro solo se ve en la vista previa del administrador. */
+  unidad: string | null;
+  min: number;
+  max: number;
+  acumulado?: boolean;
+  limite?: { valor: number; texto: string };
+};
+
+const RES_2254 = "Nivel máximo permisible 24 horas (Resolución 2254 de 2017)";
+
+export const PARAMETROS: Parametro[] = [
+  { codigo: "PM25", red: "AIRE", nombre: "Material particulado PM2.5", unidad: "µg/m³", min: 0, max: 1000, limite: { valor: 37, texto: RES_2254 } },
+  { codigo: "PM10", red: "AIRE", nombre: "Material particulado PM10", unidad: "µg/m³", min: 0, max: 1500, limite: { valor: 75, texto: RES_2254 } },
+  { codigo: "O3", red: "AIRE", nombre: "Ozono", unidad: null, min: 0, max: 1000 },
+  { codigo: "NO2", red: "AIRE", nombre: "Dióxido de nitrógeno", unidad: null, min: 0, max: 5000 },
+  { codigo: "SO2", red: "AIRE", nombre: "Dióxido de azufre", unidad: null, min: 0, max: 5000 },
+  { codigo: "CO", red: "AIRE", nombre: "Monóxido de carbono", unidad: null, min: 0, max: 100000 },
+  { codigo: "TEMP", red: "AIRE", nombre: "Temperatura del aire", unidad: "°C", min: -10, max: 50 },
+  { codigo: "HUMR", red: "AIRE", nombre: "Humedad relativa", unidad: "%", min: 0, max: 100 },
+  { codigo: "PRECIP", red: "AIRE", nombre: "Precipitación", unidad: "mm", min: 0, max: 500, acumulado: true },
+  { codigo: "ICA", red: "MDC", nombre: "Índice de calidad del agua", unidad: "0 a 100", min: 0, max: 100 },
+  { codigo: "OD", red: "MDC", nombre: "Oxígeno disuelto", unidad: "mg O₂/L", min: 0, max: 30 },
+  { codigo: "DBO5", red: "MDC", nombre: "Demanda bioquímica de oxígeno (DBO5)", unidad: "mg O₂/L", min: 0, max: 100000 },
+  { codigo: "DQO", red: "MDC", nombre: "Demanda química de oxígeno (DQO)", unidad: "mg O₂/L", min: 0, max: 200000 },
+  { codigo: "PH", red: "MDC", nombre: "pH", unidad: "unidades", min: 0, max: 14 },
+  { codigo: "TURBIEDAD", red: "MDC", nombre: "Turbiedad", unidad: "NTU", min: 0, max: 1000000 },
+  { codigo: "SOLIDOSSUSPENDIDOS", red: "MDC", nombre: "Sólidos suspendidos", unidad: "mg/L", min: 0, max: 1000000 },
+  { codigo: "COLIFORMESFECALES", red: "MDC", nombre: "Coliformes fecales", unidad: "NMP/100 mL", min: 0, max: 1e12 },
+  { codigo: "NITRATOS", red: "MDC", nombre: "Nitratos", unidad: "mg N/L", min: 0, max: 10000 },
+  { codigo: "FOSFOROTOTAL", red: "MDC", nombre: "Fósforo total", unidad: "mg P/L", min: 0, max: 10000 },
+  { codigo: "PRECIPITACION", red: "RHC", nombre: "Precipitación", unidad: "mm", min: 0, max: 500, acumulado: true },
+  { codigo: "TEMPERATURA", red: "RHC", nombre: "Temperatura media del aire", unidad: "°C", min: -10, max: 50 },
+  { codigo: "HUMEDAD", red: "RHC", nombre: "Humedad relativa media", unidad: "%", min: 0, max: 100 },
+  { codigo: "CAUDAL", red: "RHC", nombre: "Caudal aforado", unidad: null, min: 0, max: 1e7 },
+  { codigo: "NIVEL", red: "RHC", nombre: "Nivel medio (limnímetro)", unidad: null, min: 0, max: 1e5 },
+];
+
+export function parametroDe(red: string, codigo: string): Parametro | undefined {
+  return PARAMETROS.find((p) => p.red === red && p.codigo === codigo);
+}
+
+/** «PM2.5SVCA» → «PM25», «O.D» → «OD», «Solidos Suspendidos» → «SOLIDOSSUSPENDIDOS». */
+export function normalizarSigla(sigla: string): string {
+  const s = sigla.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().replace(/SVCA$/, "");
+  return s === "OZONO" ? "O3" : s;
+}
+
+/** Advertencias que los reportes semanales del SVCA publican junto a la serie («estación|parámetro»). */
+export const NOTAS_SERIE: Record<string, string> = {
+  "AIRE:45|PM25": "Resultado por fuera del alcance de la acreditación.",
+};
+
+export const HORAS_MINIMAS = 18;
+
+/** Un promedio diario representa el día si tiene al menos 18 de 24 horas válidas (75 %). */
+export function diaRepresentativo(horas: number | null): boolean {
+  return horas === null || horas >= HORAS_MINIMAS;
+}
+
+/** Un mes se resume solo si tiene datos en al menos esta parte de sus días; si no, el total saldría bajo. */
+export const FRACCION_MES = 0.75;
+
+// ─── Índice de calidad del aire ─────────────────────────────────────────────
+
+export const CATEGORIAS_ICA = [
+  { max: 50, rango: "0 a 50", nombre: "Buena", fondo: "#00b050", texto: "#000000" },
+  { max: 100, rango: "51 a 100", nombre: "Aceptable", fondo: "#ffff00", texto: "#000000" },
+  { max: 150, rango: "101 a 150", nombre: "Dañina a la salud de grupos sensibles", fondo: "#ff6600", texto: "#000000" },
+  { max: 200, rango: "151 a 200", nombre: "Dañina para la salud", fondo: "#e60000", texto: "#ffffff" },
+  { max: 300, rango: "201 a 300", nombre: "Muy dañina para la salud", fondo: "#7030a0", texto: "#ffffff" },
+  { max: 500, rango: "301 a 500", nombre: "Peligrosa", fondo: "#843c0c", texto: "#ffffff" },
+] as const;
+
+const ESCALA_ICA = [
+  [0, 50],
+  [51, 100],
+  [101, 150],
+  [151, 200],
+  [201, 300],
+  [301, 500],
+] as const;
+
+const CORTES_ICA: Record<string, readonly (readonly [number, number])[]> = {
+  PM25: [[0, 12], [13, 37], [38, 55], [56, 150], [151, 250], [251, 500]],
+  PM10: [[0, 54], [55, 154], [155, 254], [255, 354], [355, 424], [425, 604]],
+};
+
+export function tieneIca(parametro: string): boolean {
+  return Object.hasOwn(CORTES_ICA, parametro);
+}
+
+/** ICA de 24 horas: la concentración se redondea al entero, como en los reportes semanales del SVCA. */
+export function calcularIca(parametro: string, concentracion: number): number | null {
+  const cortes = CORTES_ICA[parametro];
+  if (!cortes || !Number.isFinite(concentracion) || concentracion < 0) return null;
+  const c = Math.round(concentracion);
+  const i = cortes.findIndex(([, alto]) => c <= alto);
+  if (i < 0) return 500;
+  const [cb, ca] = cortes[i];
+  const [ib, ia] = ESCALA_ICA[i];
+  return Math.round(((ia - ib) / (ca - cb)) * (c - cb) + ib);
+}
+
+export function categoriaIca(ica: number) {
+  return CATEGORIAS_ICA.find((c) => ica <= c.max) ?? CATEGORIAS_ICA[CATEGORIAS_ICA.length - 1];
+}
+
+// ─── Estaciones ─────────────────────────────────────────────────────────────
+
+const MAGNA_BOGOTA =
+  "+proj=tmerc +lat_0=4.596200416666666 +lon_0=-74.07750791666666 +k=1 +x_0=1000000 +y_0=1000000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs";
+
+const MUNICIPIOS: Record<string, string> = {
+  "1": "Bucaramanga",
+  "132": "California",
+  "169": "Charta",
+  "255": "El Playón",
+  "276": "Floridablanca",
+  "307": "Girón",
+  "406": "Lebrija",
+  "444": "Matanza",
+  "547": "Piedecuesta",
+  "615": "Rionegro",
+  "780": "Suratá",
+  "820": "Tona",
+  "867": "Vetas",
+};
+
+const enZona = (lat: number, lon: number) => lat >= 6.5 && lat <= 8.2 && lon >= -73.9 && lon <= -72.4;
+
+function sexagesimal(texto: string): number | null {
+  const m = /^\D*(\d{1,3})\D+(\d{1,2})\D+(\d{1,2}(?:[.,]\d+)?)/.exec(texto);
+  return m ? Number(m[1]) + Number(m[2]) / 60 + Number(m[3].replace(",", ".")) / 3600 : null;
+}
+
+/**
+ * Oracle guarda la ubicación de tres formas: planas con origen Bogotá, grados decimales en las mismas
+ * columnas y grados, minutos y segundos en texto. Una ubicación fuera de la zona se descarta.
+ */
+export function ubicacion(x: string, y: string, lat: string, lon: string): { latitud: number; longitud: number } | null {
+  const nx = Number(x);
+  const ny = Number(y);
+  if (x && y && Number.isFinite(nx) && Number.isFinite(ny)) {
+    if (enZona(nx, ny)) return { latitud: nx, longitud: ny };
+    const [lo, la] = proj4(MAGNA_BOGOTA, "WGS84", [nx, ny]);
+    if (enZona(la, lo)) return { latitud: la, longitud: lo };
+  }
+  const la = sexagesimal(lat);
+  const lo = sexagesimal(lon);
+  if (la !== null && lo !== null && enZona(la, -lo)) return { latitud: la, longitud: -lo };
+  return null;
+}
+
+// ─── Lectura del archivo que envía el extractor ─────────────────────────────
+
+export type EstacionEntrada = { id: string; red: Red; codigo: string; nombre: string; tipo: string | null; municipio: string | null; latitud: number | null; longitud: number | null };
+export type DatoEntrada = { estacionId: string; parametro: string; fecha: string; valor: number; horas: number | null; menorQue: boolean };
+
+/**
+ * Líneas: «E|red|código|nombre|tipo|municipio|x|y|latitud|longitud» y
+ * «D|red|código|sigla|AAAA-MM-DD|valor|horas|menorQue». Lo que no cuadra se cuenta como rechazado.
+ */
+export function leerExtraccion(texto: string, hoy = new Date()): { estaciones: EstacionEntrada[]; datos: DatoEntrada[]; rechazados: number } {
+  const estaciones = new Map<string, EstacionEntrada>();
+  const datos = new Map<string, DatoEntrada>();
+  const limite = hoy.toISOString().slice(0, 10);
+  let rechazados = 0;
+  for (const cruda of texto.split("\n")) {
+    const linea = cruda.trim();
+    if (!linea) continue;
+    const c = linea.split("|").map((v) => v.trim());
+    const red = c[1];
+    if (!esRed(red) || !c[2]) {
+      rechazados++;
+      continue;
+    }
+    const id = `${red}:${c[2]}`;
+    if (c[0] === "E" && c.length === 10) {
+      const u = ubicacion(c[6], c[7], c[8], c[9]);
+      estaciones.set(id, { id, red, codigo: c[2], nombre: c[3] || `Estación ${c[2]}`, tipo: c[4] || null, municipio: MUNICIPIOS[c[5]] ?? null, latitud: u?.latitud ?? null, longitud: u?.longitud ?? null });
+      continue;
+    }
+    if (c[0] === "D" && c.length === 8) {
+      const p = parametroDe(red, normalizarSigla(c[3]));
+      const valor = c[5] === "" ? NaN : Number(c[5]);
+      const horas = c[6] === "" ? null : Number(c[6]);
+      const fechaOk = /^\d{4}-\d{2}-\d{2}$/.test(c[4]) && c[4] >= "1970-01-01" && c[4] <= limite && !Number.isNaN(Date.parse(c[4]));
+      if (p && fechaOk && Number.isFinite(valor) && valor >= p.min && valor <= p.max && (horas === null || Number.isInteger(horas))) {
+        datos.set(`${id}|${p.codigo}|${c[4]}`, { estacionId: id, parametro: p.codigo, fecha: c[4], valor, horas, menorQue: c[7] === "1" });
+        continue;
+      }
+    }
+    rechazados++;
+  }
+  return { estaciones: [...estaciones.values()], datos: [...datos.values()], rechazados };
+}
+
+// ─── Filtro de la consulta ──────────────────────────────────────────────────
+
+const DIA = 86_400_000;
+export const sumarDias = (fecha: string, dias: number) => new Date(Date.parse(fecha) + dias * DIA).toISOString().slice(0, 10);
+export const diasEntre = (desde: string, hasta: string) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA) + 1;
+
+export function fechaValida(v: string | null | undefined): string | null {
+  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v ? v : null;
+}
+
+/** Días que se muestran si no se elige un periodo: la semana del reporte, o un lapso mayor en redes de muestreo. */
+export function diasPorDefecto(red: Red): number {
+  return red === "AIRE" ? 7 : red === "MDC" ? 730 : 365;
+}
+
+/** Por encima de este lapso las estaciones automáticas se resumen por mes. */
+export const MAX_DIAS_DIARIO = 92;
+
+export function agrupaPorMes(red: Red, parametro: string, desde: string, hasta: string): boolean {
+  return red !== "MDC" && parametro !== "CAUDAL" && diasEntre(desde, hasta) > MAX_DIAS_DIARIO;
+}

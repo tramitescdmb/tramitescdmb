@@ -22,6 +22,7 @@ const VACIA = {
   memorandosVisibleFuncionarios: true,
   negociosVerdesVisibleFuncionarios: true,
   negociosVerdesSitioPublico: false,
+  redMonitoreoSitioPublico: false,
   selloTiempoTsaUrl: null,
   passwordLongitudMinima: 8,
   passwordLongitudMaxima: 72,
