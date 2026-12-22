@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { esJefeDe, esUnidadGestoraDe } from "@/lib/gecon-solicitud";
 import {
   actuaComoContratacion,
+  esSoloServidorDesignado,
   permisosEnExpediente,
   puedeEditarSinTrazaDocumentoContrato,
   tieneRolContratacion,
@@ -22,6 +23,7 @@ export function cargadoresDe(permisos: PermisosUsuario, expediente: ExpedienteCa
   const p = permisosEnExpediente(permisos, expediente);
   const suyos = new Set<Cargador>();
   if (actuaComoContratacion(p, expediente.id)) suyos.add("CONTRATACION");
+  if (esSoloServidorDesignado(p)) suyos.add("SERVIDOR_DESIGNADO");
   if (esUnidadGestoraDe(p, expediente.dependenciaSolicitanteId)) suyos.add("UNIDAD_GESTORA");
   if (esJefeDe(p, expediente.dependenciaSolicitanteId)) suyos.add("JEFE_DEPENDENCIA");
   if (tieneRolContratacion(p, "TALENTO_HUMANO")) suyos.add("TALENTO_HUMANO");

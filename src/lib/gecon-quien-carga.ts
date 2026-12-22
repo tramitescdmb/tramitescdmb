@@ -14,10 +14,18 @@
 import type { CausalContratacionDirecta, EtapaContratacion, ModalidadSeleccion } from "@/generated/prisma/client";
 import { esCausalCps, numeroFo80, type RequisitoOrdenableFo80 } from "@/lib/gecon-orden-fo80";
 
-export type Cargador = "CONTRATACION" | "UNIDAD_GESTORA" | "JEFE_DEPENDENCIA" | "TALENTO_HUMANO" | "BANCO_PROYECTOS" | "PRESUPUESTO";
+export type Cargador =
+  | "CONTRATACION"
+  | "SERVIDOR_DESIGNADO"
+  | "UNIDAD_GESTORA"
+  | "JEFE_DEPENDENCIA"
+  | "TALENTO_HUMANO"
+  | "BANCO_PROYECTOS"
+  | "PRESUPUESTO";
 
 export const ETIQUETA_CARGADOR: Record<Cargador, string> = {
-  CONTRATACION: "la Oficina de Contratación",
+  CONTRATACION: "la Oficina de Contratación (Profesional líder)",
+  SERVIDOR_DESIGNADO: "el Servidor designado de la Oficina de Contratación",
   UNIDAD_GESTORA: "la Unidad Gestora de la dependencia",
   JEFE_DEPENDENCIA: "el jefe de la dependencia",
   TALENTO_HUMANO: "Talento Humano",
@@ -29,8 +37,9 @@ const UG: readonly Cargador[] = ["UNIDAD_GESTORA"];
 const CONTRATACION: readonly Cargador[] = ["CONTRATACION"];
 
 /**
- * Quién carga cada n.º del A-BS-FO80 en la etapa precontractual. «Contratación» es el Profesional líder asignado, el
- * Servidor designado y el Jefe o Administrador de contratación.
+ * Quién carga cada n.º del A-BS-FO80 en la etapa precontractual. «Contratación» es el Profesional líder asignado y el
+ * Jefe o Administrador de contratación; el Servidor designado solo carga lo de la legalización que le asigna el
+ * A-BS-PR29 (registro presupuestal y acta de aprobación de garantías, 22-dic-2026).
  */
 export const CARGA_POR_FO80: Readonly<Record<number, readonly Cargador[]>> = {
   2: UG, // Requerimiento técnico A-BS-FO85 (A-BS-PR29, act. 4)
@@ -69,8 +78,8 @@ export const CARGA_POR_FO80: Readonly<Record<number, readonly Cargador[]>> = {
   31: UG,
   32: CONTRATACION, // Acta de verificación de idoneidad (act. 16)
   33: CONTRATACION, // Anexo complementario al contrato A-BS-FO100 (act. 17)
-  36: ["PRESUPUESTO", "CONTRATACION"], // Registro presupuestal (act. 24)
-  37: CONTRATACION, // Acta de aprobación de garantías A-BS-FO62 (act. 26)
+  36: ["PRESUPUESTO", "SERVIDOR_DESIGNADO"], // Registro presupuestal: lo pide el servidor encargado (act. 23 y 24)
+  37: ["SERVIDOR_DESIGNADO"], // Acta de aprobación de garantías A-BS-FO62: servidor encargado (act. 26)
   40: ["UNIDAD_GESTORA", "JEFE_DEPENDENCIA"], // Designación del supervisor A-BS-FO74: «Subdirector Ofic. Gestora»
   42: UG, // Certificación bancaria del oferente
 };
