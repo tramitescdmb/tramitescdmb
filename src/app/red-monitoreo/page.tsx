@@ -95,7 +95,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         <div>
           <h2 className="text-lg font-semibold text-stone-900">{c.parametro.nombre}</h2>
           <p className="text-sm text-stone-600">
-            {fechaLarga(c.desde)} a {fechaLarga(c.hasta)} · {medida} ({unidad}){c.porMes ? ", solo meses con datos en al menos el 75 % de los días" : ""}
+            {fechaLarga(c.desde)} a {fechaLarga(c.hasta)} · {medida} ({unidad})
           </p>
           <p className="text-xs text-stone-500">
             Fuente: {REDES[c.red].fuente}.{c.ultimoDato ? ` Último dato: ${fechaLarga(c.ultimoDato)}.` : ""}
@@ -108,7 +108,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
             className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
           >
             <Download className="h-4 w-4" aria-hidden />
-            Descargar datos (CSV para Excel)
+            Descargar CSV
           </a>
           <BotonImprimir />
         </div>
@@ -116,7 +116,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
 
       {graficas.length === 0 ? (
         <p className={`px-4 py-10 text-center text-sm text-stone-600 ${TARJETA}`}>
-          No hay datos en este periodo.{c.ultimoDato ? ` El más reciente es del ${fechaLarga(c.ultimoDato)}.` : ""}
+          Sin datos en el periodo.{c.ultimoDato ? ` Último dato: ${fechaLarga(c.ultimoDato)}.` : ""}
         </p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
@@ -140,7 +140,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
                   limite={limite?.valor}
                 />
                 {NOTAS_SERIE[`${e.id}|${c.parametro.codigo}`] && <p className="text-xs text-stone-500">{NOTAS_SERIE[`${e.id}|${c.parametro.codigo}`]}</p>}
-                {parciales > 0 && <p className="text-xs text-stone-500">{parciales === 1 ? "Un día tiene" : `${parciales} días tienen`} menos de 18 horas válidas.</p>}
+                {parciales > 0 && <p className="text-xs text-stone-500">Días con menos de 18 horas válidas: {parciales}</p>}
               </article>
             );
           })}
@@ -154,7 +154,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
       )}
       {conDatos.length > MAX_GRAFICAS && (
         <p className="text-sm text-stone-600">
-          Se muestran {MAX_GRAFICAS} de {conDatos.length} estaciones con datos. Las demás se consultan en el filtro o en el mapa.
+          {MAX_GRAFICAS} de {conDatos.length} estaciones con datos
         </p>
       )}
 
@@ -166,7 +166,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         <div>
           <h2 className="mb-2 text-base font-semibold text-stone-900">Ubicación</h2>
           <MapaEstaciones puntos={puntosMapa} />
-          {puntosMapa.length < consultadas.length && <p className="mt-1 text-xs text-stone-500">{consultadas.length - puntosMapa.length} sin ubicación registrada.</p>}
+          {puntosMapa.length < consultadas.length && <p className="mt-1 text-xs text-stone-500">Sin ubicación registrada: {consultadas.length - puntosMapa.length}</p>}
         </div>
         {c.estacion ? (
           <div>

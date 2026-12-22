@@ -5,6 +5,7 @@ import { accesoRedMonitoreo, catalogoRed, type EstacionRed, type SerieDisponible
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, esRed, FRACCION_MES, NOTAS_SERIE, parametroDe, sumarDias, type Red } from "@/lib/red-monitoreo";
 import { tableroAgua, tableroAire, tableroLluvia } from "@/lib/red-monitoreo-analisis";
 import { categoriaAgua, CATEGORIAS_AGUA, media, MESES } from "@/lib/red-monitoreo-estadistica";
+import { AyudaCampo } from "@/components/Field";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { BarrasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
@@ -24,7 +25,7 @@ const TARJETAS = "grid gap-4 lg:grid-cols-2";
 const INDICADORES = "grid grid-cols-2 gap-2 lg:grid-cols-4";
 
 function SinDatos() {
-  return <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Todavía no hay datos de esta red.</p>;
+  return <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos registrados.</p>;
 }
 
 async function Aire({ sp, estaciones, series }: Datos) {
@@ -80,7 +81,7 @@ async function Aire({ sp, estaciones, series }: Datos) {
       </div>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold text-stone-900">Así está el aire: último dato de cada estación</h2>
+        <h2 className="mb-2 text-lg font-semibold text-stone-900">Último dato por estación</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {ultimos.map((u) => {
             const ica = calcularIca(parametro, u.valor)!;
@@ -117,16 +118,21 @@ async function Aire({ sp, estaciones, series }: Datos) {
       ) : (
         <>
           <div className={INDICADORES}>
-            <Indicador icon={Wind} valor={porcentaje(buenos, dias.length)} etiqueta="Días con aire bueno" detalle="Suma de todas las estaciones" tono="verde" />
+            <Indicador icon={Wind} valor={porcentaje(buenos, dias.length)} etiqueta="Días en categoría Buena" tono="verde" />
             <Indicador icon={TriangleAlert} valor={sobre.length} etiqueta={`Días sobre el límite de ${p.limite!.valor} ${p.unidad}`} tono={sobre.length ? "rojo" : "neutro"} />
             <Indicador icon={Gauge} valor={ids.length} etiqueta="Estaciones con datos" tono="cielo" />
             <Indicador icon={CalendarDays} valor={fecha(ultimo)} etiqueta="Último dato" tono="neutro" />
           </div>
           <div className={TARJETAS}>
-            <TarjetaTablero icon={Wind} titulo="¿Cuántos días tuvo cada categoría?" descripcion={`Índice de calidad del aire por ${parametro === "PM25" ? "PM2.5" : "PM10"}`}>
+            <TarjetaTablero icon={Wind} titulo="Días por categoría del ICA" descripcion={parametro === "PM25" ? "PM2.5" : "PM10"}>
               <BarrasCategorias filas={filas} categorias={CATEGORIAS_ICA} unidad="días" />
             </TarjetaTablero>
-            <TarjetaTablero icon={Gauge} titulo="Promedio de cada estación" descripcion={`${p.unidad}, estaciones con datos en al menos el 75 % de los días`}>
+            <TarjetaTablero icon={Gauge} titulo={
+            <>
+              Promedio por estación
+              <AyudaCampo texto="Incluye las estaciones con datos en al menos el 75 % de los días del periodo." />
+            </>
+          } descripcion={p.unidad}>
               <Columnas
                 datos={completas.map((f) => ({ etiqueta: f.etiqueta.replace(/^ESTACION /, "").split(" - ")[0], titulo: f.etiqueta, valor: media(f.valores) }))}
                 unidad={p.unidad!}
@@ -175,16 +181,16 @@ async function Agua({ estaciones }: Datos) {
   return (
     <>
       <div className={INDICADORES}>
-        <Indicador icon={Droplets} valor={porcentaje(cuentas[3] + cuentas[4], ultimos.length)} etiqueta="Puntos con agua buena u óptima" tono="verde" />
-        <Indicador icon={TriangleAlert} valor={cuentas[0] + cuentas[1]} etiqueta="Puntos con agua inadecuada o pésima" tono="rojo" />
-        <Indicador icon={MapPin} valor={ultimos.length} etiqueta="Puntos medidos en los últimos dos años" tono="cielo" />
+        <Indicador icon={Droplets} valor={porcentaje(cuentas[3] + cuentas[4], ultimos.length)} etiqueta="Puntos en categoría Buena u Óptima" tono="verde" />
+        <Indicador icon={TriangleAlert} valor={cuentas[0] + cuentas[1]} etiqueta="Puntos en categoría Inadecuada o Pésima" tono="rojo" />
+        <Indicador icon={MapPin} valor={ultimos.length} etiqueta="Puntos con muestreo en los últimos dos años" tono="cielo" />
         <Indicador icon={CalendarDays} valor={fecha(ultimaFecha)} etiqueta="Último muestreo" tono="neutro" />
       </div>
       <div className={TARJETAS}>
-        <TarjetaTablero icon={Droplets} titulo="¿Cómo está el agua?" descripcion="Puntos según el último índice de calidad del agua (0 a 100, más es mejor)">
+        <TarjetaTablero icon={Droplets} titulo="Puntos por categoría" descripcion="Índice de calidad del agua, último muestreo">
           <Columnas datos={CATEGORIAS_AGUA.map((c, i) => ({ etiqueta: c.nombre, valor: cuentas[i], color: c.fondo }))} unidad="puntos" alto={300} />
         </TarjetaTablero>
-        <TarjetaTablero icon={CalendarDays} titulo="¿Cómo ha cambiado?" descripcion="Puntos por categoría cada año, según la mediana de sus muestras">
+        <TarjetaTablero icon={CalendarDays} titulo="Evolución anual" descripcion="Puntos por categoría">
           <BarrasCategorias
             filas={lista.map((a) => ({
               etiqueta: String(a),
@@ -196,10 +202,10 @@ async function Agua({ estaciones }: Datos) {
         </TarjetaTablero>
         {corte > 0 && (
           <>
-            <TarjetaTablero icon={TriangleAlert} tono="rojo" titulo="Puntos con el índice más bajo" sinRelleno>
+            <TarjetaTablero icon={TriangleAlert} tono="rojo" titulo="Índices más bajos" sinRelleno>
               <ListaPuntos puntos={ultimos.slice(0, corte)} estaciones={estaciones} />
             </TarjetaTablero>
-            <TarjetaTablero icon={Droplets} tono="verde" titulo="Puntos con el índice más alto" sinRelleno>
+            <TarjetaTablero icon={Droplets} tono="verde" titulo="Índices más altos" sinRelleno>
               <ListaPuntos puntos={ultimos.slice(-corte).reverse()} estaciones={estaciones} />
             </TarjetaTablero>
           </>
@@ -219,19 +225,24 @@ async function Lluvia({ estaciones, series }: Datos) {
   return (
     <>
       <div className={INDICADORES}>
-        <Indicador icon={CloudRain} valor={meses ? `${Math.round(meses.reduce((s, m) => s + m, 0)).toLocaleString("es-CO")} mm` : "Sin datos"} etiqueta="Lluvia de un año típico" tono="cielo" />
-        <Indicador icon={CalendarDays} valor={alto >= 0 ? MESES[alto] : "Sin datos"} etiqueta="Mes más lluvioso" tono="cdmb" />
-        <Indicador icon={MapPin} valor={propias.length} etiqueta="Estaciones de lluvia" tono="verde" />
-        <Indicador icon={CalendarDays} valor={`${desde.slice(0, 4)} a ${hasta.slice(0, 4)}`} etiqueta="Años con registro" tono="neutro" />
+        <Indicador icon={CloudRain} valor={meses ? `${Math.round(meses.reduce((s, m) => s + m, 0)).toLocaleString("es-CO")} mm` : "Sin datos"} etiqueta="Precipitación media anual" tono="cielo" />
+        <Indicador icon={CalendarDays} valor={alto >= 0 ? MESES[alto] : "Sin datos"} etiqueta="Mes de mayor precipitación" tono="cdmb" />
+        <Indicador icon={MapPin} valor={propias.length} etiqueta="Estaciones" tono="verde" />
+        <Indicador icon={CalendarDays} valor={`${desde.slice(0, 4)} a ${hasta.slice(0, 4)}`} etiqueta="Periodo de registro" tono="neutro" />
       </div>
       <div className={TARJETAS}>
-        <TarjetaTablero icon={CloudRain} titulo="¿Cuánto llueve cada mes?" descripcion="Milímetros en un mes típico, promedio de las estaciones">
+        <TarjetaTablero icon={CloudRain} titulo="Precipitación media mensual" descripcion="mm">
           <Columnas datos={(meses ?? []).map((v, i) => ({ etiqueta: MESES[i].slice(0, 3), titulo: MESES[i], valor: v }))} unidad="mm" destacar alto={300} />
         </TarjetaTablero>
-        <TarjetaTablero icon={MapPin} titulo="¿Dónde llueve más?" descripcion="Milímetros al año, estaciones con tres o más años completos">
+        <TarjetaTablero icon={MapPin} titulo={
+            <>
+              Precipitación media anual por estación
+              <AyudaCampo texto="Incluye las estaciones con tres o más años completos." />
+            </>
+          } descripcion="mm">
           <BarChartHorizontal
             data={porEstacion.slice(0, 10).map((e) => ({ label: estaciones.get(e.estacionId)?.nombre ?? e.estacionId, value: Math.round(e.valor) }))}
-            emptyMessage="No hay estaciones con tres años completos."
+            emptyMessage="Sin datos suficientes."
             formatValue={(n) => `${n.toLocaleString("es-CO")} mm`}
           />
         </TarjetaTablero>

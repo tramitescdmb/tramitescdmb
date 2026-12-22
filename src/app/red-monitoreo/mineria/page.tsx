@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, CloudRain, Lightbulb, MapPin, Sparkles, TrendingUp, TriangleAlert } from "lucide-react";
+import { CalendarDays, CloudRain, MapPin, TrendingUp, TriangleAlert } from "lucide-react";
 import { accesoRedMonitoreo, catalogoRed, leerConsulta } from "@/lib/red-monitoreo-datos";
 import { NOTAS_SERIE, sumarDias } from "@/lib/red-monitoreo";
 import { compararEstaciones, esContinua, minarEstacion } from "@/lib/red-monitoreo-analisis";
-import { ANIOS_TENDENCIA, DIAS_SEMANA, hallazgos, leerTendencia, MESES } from "@/lib/red-monitoreo-estadistica";
+import { DIAS_SEMANA, leerTendencia, MESES, resumen } from "@/lib/red-monitoreo-estadistica";
+import { AyudaCampo } from "@/components/Field";
 import { Chip, TarjetaTablero } from "@/components/tablero";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { EnPreparacion, MarcoRed } from "@/components/red-monitoreo/Marco";
@@ -58,7 +59,6 @@ function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (numb
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-stone-500">Más oscuro, valor más alto. En blanco, meses con datos en menos del 75 % de los días.</p>
     </div>
   );
 }
@@ -76,7 +76,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   if (!estacion) {
     return (
       <MarcoRed {...marco}>
-        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Todavía no hay datos de esta red.</p>
+        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos registrados.</p>
       </MarcoRed>
     );
   }
@@ -84,13 +84,14 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const [m, comparadas] = await Promise.all([minarEstacion(red, estacion.id, p.codigo), compararEstaciones(red, p.codigo)]);
   const unidad = p.unidad ?? "unidad por confirmar";
   const continua = esContinua(red, p.codigo);
-  const frases = hallazgos(p, m);
+  const datos = resumen(p, m);
+  const nota = NOTAS_SERIE[`${estacion.id}|${p.codigo}`];
   const lectura = leerTendencia(m.tendencia, p);
   const nombres = new Map(c.estaciones.map((e) => [e.id, e.nombre]));
   const enlace = (id: string) => `/red-monitoreo/mineria?${new URLSearchParams({ red, parametro: p.codigo, estacion: id })}`;
   const semana = (f: string) =>
     `/red-monitoreo?${new URLSearchParams({ red, parametro: p.codigo, estacion: estacion.id, desde: sumarDias(f, continua ? -3 : -365), hasta: sumarDias(f, continua ? 3 : 365) })}`;
-  const anual = !continua ? "Mediana de las muestras de cada año" : p.acumulado ? "Total de cada año" : "Promedio de cada año";
+  const anual = !continua ? "Mediana anual" : p.acumulado ? "Total anual" : "Promedio anual";
   const mayor = Math.max(...comparadas.map((e) => e.ultimo.valor), 0);
 
   return (
@@ -121,30 +122,33 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       </form>
 
       <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900">
-          <Lightbulb className="h-5 w-5 text-acento-600" aria-hidden />
-          Lo que muestran los datos
-        </h2>
+        <h2 className="text-lg font-semibold text-stone-900">{estacion.nombre}</h2>
         <p className="text-sm text-stone-600">
-          {p.nombre} en {estacion.nombre}
-          {m.desde && m.hasta ? `, ${m.dias.toLocaleString("es-CO")} ${continua ? "días" : "muestras"} entre ${m.desde.slice(0, 4)} y ${m.hasta.slice(0, 4)}` : ""}
+          {p.nombre}
+          {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? "días" : "muestras"} · ${m.desde.slice(0, 4)} a ${m.hasta.slice(0, 4)}` : ""}
         </p>
-        {NOTAS_SERIE[`${estacion.id}|${p.codigo}`] && <p className="text-xs text-stone-500">{NOTAS_SERIE[`${estacion.id}|${p.codigo}`]}</p>}
-        {frases.length > 0 ? (
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-stone-900">
-            {frases.map((f) => (
-              <li key={f}>{f}</li>
+        {nota && <p className="text-xs text-stone-500">{nota}</p>}
+        {datos.length > 0 && (
+          <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+            {datos.map((d) => (
+              <div key={d.etiqueta}>
+                <dt className="text-xs text-stone-500">{d.etiqueta}</dt>
+                <dd className="font-semibold text-stone-900">{d.valor}</dd>
+              </div>
             ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-sm text-stone-700">Todavía no hay datos suficientes para sacar conclusiones de esta estación.</p>
+          </dl>
         )}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <TarjetaTablero
           icon={TrendingUp}
-          titulo={p.mejor ? "¿Mejora o empeora con los años?" : "¿Cambia con los años?"}
+          titulo={
+            <>
+              Evolución anual
+              <AyudaCampo texto="Tendencia calculada con la prueba de Mann-Kendall (95 % de confianza) y la pendiente de Sen, con un mínimo de cinco años." />
+            </>
+          }
           descripcion={`${anual} (${unidad})`}
           accion={<Chip tono={lectura.tono}>{lectura.texto}</Chip>}
           className={m.mes || m.semana ? "" : "lg:col-span-2"}
@@ -159,17 +163,17 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
 
         {m.mes && (
-          <TarjetaTablero icon={CalendarDays} titulo="¿En qué mes es más alto?" descripcion={`${p.acumulado ? "Total" : "Promedio"} de un mes típico (${unidad})`}>
+          <TarjetaTablero icon={CalendarDays} titulo="Comportamiento mensual" descripcion={`${p.acumulado ? "Total" : "Promedio"} por mes (${unidad})`}>
             <Columnas datos={m.mes.map((v, i) => ({ etiqueta: MESES[i].slice(0, 3), titulo: MESES[i], valor: v }))} unidad={unidad} destacar />
           </TarjetaTablero>
         )}
         {m.semana && (
-          <TarjetaTablero icon={CalendarDays} titulo="¿Qué día de la semana es más alto?" descripcion={`Promedio (${unidad})`}>
+          <TarjetaTablero icon={CalendarDays} titulo="Comportamiento semanal" descripcion={`Promedio por día (${unidad})`}>
             <Columnas datos={m.semana.map((v, i) => ({ etiqueta: DIAS_SEMANA[i].slice(0, 3), titulo: DIAS_SEMANA[i], valor: v }))} unidad={unidad} destacar />
           </TarjetaTablero>
         )}
         {m.lluvia && (
-          <TarjetaTablero icon={CloudRain} titulo="¿Cambia cuando llueve?" descripcion={`Promedio (${unidad}). Con lluvia: 1 mm o más en el día`}>
+          <TarjetaTablero icon={CloudRain} titulo="Días con lluvia y sin lluvia" descripcion={`Promedio (${unidad}); lluvia desde 1 mm`}>
             <Columnas
               datos={[
                 { etiqueta: `Con lluvia (${m.lluvia.diasCon.toLocaleString("es-CO")} días)`, valor: m.lluvia.conLluvia, color: "#2a78d6" },
@@ -182,7 +186,12 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       </div>
 
       {m.meses.length > 0 && (
-        <TarjetaTablero icon={Sparkles} titulo="Mes a mes, todos los años" descripcion={unidad}>
+        <TarjetaTablero icon={CalendarDays} titulo={
+            <>
+              Histórico mensual
+              <AyudaCampo texto="Las celdas vacías corresponden a meses con datos en menos del 75 % de los días." />
+            </>
+          } descripcion={unidad}>
           <MesesPorAnio filas={m.meses} unidad={unidad} />
         </TarjetaTablero>
       )}
@@ -191,12 +200,21 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         <TarjetaTablero
           icon={TriangleAlert}
           tono="ambar"
-          titulo={p.acumulado ? "Los días más lluviosos" : continua ? "Días fuera de lo común" : "Muestras fuera de lo común"}
-          descripcion={p.acumulado ? "Milímetros en el día" : "Valores muy lejos de lo habitual en esta estación"}
+          titulo={
+            p.acumulado ? (
+              "Días de mayor precipitación"
+            ) : (
+              <>
+                Valores atípicos
+                <AyudaCampo texto="Valores alejados de la mediana de la estación (desviación absoluta mediana, |z| ≥ 3,5)." />
+              </>
+            )
+          }
+          descripcion={unidad}
           sinRelleno
         >
           {m.atipicos.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-stone-600">No se encontraron.</p>
+            <p className="px-5 py-6 text-sm text-stone-600">Sin registros.</p>
           ) : (
             <ul className="divide-y divide-stone-100">
               {m.atipicos.map((x) => (
@@ -205,7 +223,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
                     <span className="text-stone-800">{fecha(x.fecha)}</span>
                     <span className="text-right tabular-nums text-stone-700">
                       {numero(x.valor)} {unidad}
-                      {x.veces >= 1.5 && <span className="text-stone-500"> · {numero(x.veces)} veces lo habitual</span>}
+                      {x.veces >= 1.5 && <span className="text-stone-500"> · {numero(x.veces)} veces la mediana</span>}
                     </span>
                   </Link>
                 </li>
@@ -217,7 +235,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         <TarjetaTablero
           icon={MapPin}
           titulo="Comparación de estaciones"
-          descripcion={`Año más reciente con datos (${unidad}). El cambio requiere ${ANIOS_TENDENCIA} años o más`}
+          descripcion={`Último año con datos (${unidad})`}
           sinRelleno
         >
           <ul className="divide-y divide-stone-100">
@@ -242,10 +260,10 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
               );
             })}
           </ul>
-          {comparadas.length === 0 && <p className="px-5 py-6 text-sm text-stone-600">Ninguna estación tiene un año completo.</p>}
+          {comparadas.length === 0 && <p className="px-5 py-6 text-sm text-stone-600">Sin años completos.</p>}
           {comparadas.length > MAX_COMPARADAS && (
             <p className="border-t border-stone-100 px-5 py-2 text-xs text-stone-500">
-              Se muestran las {MAX_COMPARADAS} más altas de {comparadas.length}.
+              {MAX_COMPARADAS} de {comparadas.length} estaciones
             </p>
           )}
         </TarjetaTablero>

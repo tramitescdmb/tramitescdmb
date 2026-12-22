@@ -1,7 +1,6 @@
 type Categoria = { nombre: string; rango: string; fondo: string; texto: string };
 type Fila = { etiqueta: string; href?: string; cuentas: number[] };
 
-/** Una barra por fila repartida entre categorías; el número dentro de cada tramo es la cantidad. */
 export function BarrasCategorias({ filas, categorias, unidad }: { filas: Fila[]; categorias: readonly Categoria[]; unidad: string }) {
   const usadas = categorias.map((_, i) => filas.some((f) => f.cuentas[i] > 0));
   return (

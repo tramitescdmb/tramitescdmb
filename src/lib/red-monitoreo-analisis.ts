@@ -6,7 +6,6 @@ import { atipicos, efectoLluvia, mesTipico, porDiaSemana, porMesYAnio, resumirAn
 
 const opciones = { revalidate: 3600, tags: [ETIQUETA_CACHE] };
 
-/** Estaciones con dato diario; las demás son muestreos sueltos. */
 export const esContinua = (red: Red, parametro: string) => red !== "MDC" && parametro !== "CAUDAL";
 
 async function diasEstacion(estacionId: string, parametro: string): Promise<Dia[]> {
@@ -41,7 +40,6 @@ async function filasAnuales(red: Red, parametro: string): Promise<FilaAnual[]> {
 
 export type Comparada = { estacionId: string; ultimo: Anual; anios: number; tendencia: Tendencia | null };
 
-/** Cada estación con su año más reciente y su tendencia. Deja fuera las que llevan más de cinco años sin datos. */
 export const compararEstaciones = unstable_cache(
   async (red: Red, parametro: string): Promise<Comparada[]> => {
     const p = parametroDe(red, parametro)!;
@@ -54,7 +52,6 @@ export const compararEstaciones = unstable_cache(
   opciones,
 );
 
-/** Todo lo que la minería muestra de una estación y un parámetro. */
 export const minarEstacion = unstable_cache(
   async (red: Red, estacionId: string, parametro: string) => {
     const p = parametroDe(red, parametro)!;
@@ -94,11 +91,8 @@ export const minarEstacion = unstable_cache(
   opciones,
 );
 
-// ─── Tablero ────────────────────────────────────────────────────────────────
-
 export type DiaEstacion = { estacionId: string; fecha: string; valor: number };
 
-/** Días válidos de todas las estaciones de aire en el lapso, y el más reciente de cada una. */
 export const tableroAire = unstable_cache(
   async (parametro: "PM25" | "PM10", desde: string, hasta: string): Promise<{ dias: DiaEstacion[]; ultimos: DiaEstacion[] }> => {
     const [dias, ultimos] = await Promise.all([
@@ -118,7 +112,6 @@ export const tableroAire = unstable_cache(
   opciones,
 );
 
-/** Último ICA de cada punto (hasta dos años atrás del más reciente) y el ICA mediano de cada punto por año. */
 export const tableroAgua = unstable_cache(
   async (): Promise<{ ultimos: DiaEstacion[]; anios: { anio: number; valor: number }[] }> => {
     const [ultimos, filas] = await Promise.all([
@@ -137,7 +130,6 @@ export const tableroAgua = unstable_cache(
   opciones,
 );
 
-/** Lluvia de la red histórica: total anual medio de cada estación y lluvia típica de cada mes. */
 export const tableroLluvia = unstable_cache(
   async () => {
     const p = parametroDe("RHC", "PRECIPITACION")!;

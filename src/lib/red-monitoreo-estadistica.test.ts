@@ -5,12 +5,12 @@ import {
   CATEGORIAS_AGUA,
   categoriaAgua,
   efectoLluvia,
-  hallazgos,
   leerTendencia,
   masAltos,
   mesTipico,
   porDiaSemana,
   porMesYAnio,
+  resumen,
   resumirAnio,
   tendencia,
   type Dia,
@@ -65,7 +65,7 @@ describe("tendencia", () => {
     expect(leerTendencia(baja, PM25).texto).toBe("Mejora");
     expect(leerTendencia(baja, OD).texto).toBe("Empeora");
     expect(leerTendencia(baja, LLUVIA).texto).toBe("Disminuye");
-    expect(leerTendencia(null, PM25).texto).toBe("Faltan años");
+    expect(leerTendencia(null, PM25).texto).toBe("Sin serie suficiente");
   });
 });
 
@@ -84,19 +84,19 @@ describe("días fuera de lo común y lluvia", () => {
   });
 });
 
-describe("frases", () => {
-  it("resume los hallazgos y calla las diferencias pequeñas", () => {
-    const frases = hallazgos(PM25, {
-      anios: [],
+describe("resumen", () => {
+  it("lista los resultados y omite las diferencias pequeñas", () => {
+    const datos = resumen(PM25, {
       tendencia: tendencia(anios([20, 18, 16, 14, 12, 10])),
       mes: [10, 12, 20, 12, 11, 11, 11, 11, 11, 11, 11, 11],
       semana: [10, 10, 10, 10, 10, 10, 9.8],
       lluvia: { conLluvia: 9, sinLluvia: 12, diasCon: 40, diasSin: 40 },
     });
-    expect(frases).toEqual([
-      "Entre 2018 y 2023 mejora: baja cerca de 2 µg/m³ por año.",
-      "El mes más alto suele ser marzo; el mes más bajo suele ser enero. Entre el más alto y el más bajo hay 50 % de diferencia.",
-      "En los días con lluvia el valor es 25 % menor que en los días sin lluvia.",
+    expect(datos).toEqual([
+      { etiqueta: "Tendencia 2018-2023", valor: "Mejora (−2 µg/m³ por año)" },
+      { etiqueta: "Mes más alto", valor: "marzo" },
+      { etiqueta: "Mes más bajo", valor: "enero" },
+      { etiqueta: "Variación en días con lluvia", valor: "−25 %" },
     ]);
   });
 });
@@ -105,10 +105,7 @@ describe("empates", () => {
   it("nombra juntos los meses casi iguales y no destaca cuando son muchos", () => {
     expect(masAltos([19.1, 19, 18.9, 12, 12, 11])).toEqual([0, 1, 2]);
     expect(masAltos([10, 10, 10, 10, 10, 10, 8])).toEqual([]);
-    const base = { anios: [], tendencia: null, mes: null, lluvia: null };
-    expect(hallazgos(PM25, { ...base, semana: [10, 10, 10, 10, 10, 10, 8] })).toEqual([
-      "El día de la semana más bajo suele ser el domingo. Entre el más alto y el más bajo hay 20 % de diferencia.",
-    ]);
+    expect(resumen(PM25, { tendencia: null, mes: null, lluvia: null, semana: [10, 10, 10, 10, 10, 10, 8] })).toEqual([{ etiqueta: "Día más bajo", valor: "domingo" }]);
   });
 });
 

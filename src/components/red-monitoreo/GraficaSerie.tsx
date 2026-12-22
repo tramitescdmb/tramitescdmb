@@ -23,7 +23,6 @@ function escala(max: number): number[] {
   return Array.from({ length: Math.ceil(max / paso) + 1 }, (_, i) => i * paso);
 }
 
-/** Serie de una estación. `continua`: la línea se corta donde faltan días o meses. */
 export function GraficaSerie({
   puntos,
   titulo,

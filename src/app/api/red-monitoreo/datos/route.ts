@@ -24,7 +24,6 @@ const CAMPOS = [
 const seguro = (t: string) => (/^[=+\-@\t\r]/.test(t) ? `'${t}` : t);
 const decimal = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
 
-/** Descarga en CSV (abre en Excel) de lo que muestra la consulta, siempre con el dato diario. */
 export async function GET(req: NextRequest) {
   const { abierto, esAdmin } = await accesoRedMonitoreo();
   if (!abierto && !esAdmin) return NextResponse.json({ error: "La consulta todavía no está disponible." }, { status: 404 });

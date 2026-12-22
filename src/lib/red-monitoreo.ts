@@ -15,14 +15,12 @@ export type Parametro = {
   codigo: string;
   red: Red;
   nombre: string;
-  /** null: la fuente no confirma la unidad; el parámetro solo se ve en la vista previa del administrador. */
   unidad: string | null;
   min: number;
   max: number;
   acumulado?: boolean;
   limite?: { valor: number; texto: string };
   limiteAnual?: number;
-  /** Hacia dónde mejora. Sin valor: el cambio no es bueno ni malo por sí mismo. */
   mejor?: "menos" | "mas";
 };
 
@@ -59,28 +57,22 @@ export function parametroDe(red: string, codigo: string): Parametro | undefined 
   return PARAMETROS.find((p) => p.red === red && p.codigo === codigo);
 }
 
-/** «PM2.5SVCA» → «PM25», «O.D» → «OD», «Solidos Suspendidos» → «SOLIDOSSUSPENDIDOS». */
 export function normalizarSigla(sigla: string): string {
   const s = sigla.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().replace(/SVCA$/, "");
   return s === "OZONO" ? "O3" : s;
 }
 
-/** Advertencias que los reportes semanales del SVCA publican junto a la serie («estación|parámetro»). */
 export const NOTAS_SERIE: Record<string, string> = {
   "AIRE:45|PM25": "Resultado por fuera del alcance de la acreditación.",
 };
 
 export const HORAS_MINIMAS = 18;
 
-/** Un promedio diario representa el día si tiene al menos 18 de 24 horas válidas (75 %). */
 export function diaRepresentativo(horas: number | null): boolean {
   return horas === null || horas >= HORAS_MINIMAS;
 }
 
-/** Un mes se resume solo si tiene datos en al menos esta parte de sus días; si no, el total saldría bajo. */
 export const FRACCION_MES = 0.75;
-
-// ─── Índice de calidad del aire ─────────────────────────────────────────────
 
 export const CATEGORIAS_ICA = [
   { max: 50, rango: "0 a 50", nombre: "Buena", fondo: "#00b050", texto: "#000000" },
@@ -109,7 +101,6 @@ export function tieneIca(parametro: string): boolean {
   return Object.hasOwn(CORTES_ICA, parametro);
 }
 
-/** ICA de 24 horas: la concentración se redondea al entero, como en los reportes semanales del SVCA. */
 export function calcularIca(parametro: string, concentracion: number): number | null {
   const cortes = CORTES_ICA[parametro];
   if (!cortes || !Number.isFinite(concentracion) || concentracion < 0) return null;
@@ -124,8 +115,6 @@ export function calcularIca(parametro: string, concentracion: number): number | 
 export function categoriaIca(ica: number) {
   return CATEGORIAS_ICA.find((c) => ica <= c.max) ?? CATEGORIAS_ICA[CATEGORIAS_ICA.length - 1];
 }
-
-// ─── Estaciones ─────────────────────────────────────────────────────────────
 
 const MAGNA_BOGOTA =
   "+proj=tmerc +lat_0=4.596200416666666 +lon_0=-74.07750791666666 +k=1 +x_0=1000000 +y_0=1000000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs";
@@ -153,10 +142,6 @@ function sexagesimal(texto: string): number | null {
   return m ? Number(m[1]) + Number(m[2]) / 60 + Number(m[3].replace(",", ".")) / 3600 : null;
 }
 
-/**
- * Oracle guarda la ubicación de tres formas: planas con origen Bogotá, grados decimales en las mismas
- * columnas y grados, minutos y segundos en texto. Una ubicación fuera de la zona se descarta.
- */
 export function ubicacion(x: string, y: string, lat: string, lon: string): { latitud: number; longitud: number } | null {
   const nx = Number(x);
   const ny = Number(y);
@@ -171,15 +156,9 @@ export function ubicacion(x: string, y: string, lat: string, lon: string): { lat
   return null;
 }
 
-// ─── Lectura del archivo que envía el extractor ─────────────────────────────
-
 export type EstacionEntrada = { id: string; red: Red; codigo: string; nombre: string; tipo: string | null; municipio: string | null; latitud: number | null; longitud: number | null };
 export type DatoEntrada = { estacionId: string; parametro: string; fecha: string; valor: number; horas: number | null; menorQue: boolean };
 
-/**
- * Líneas: «E|red|código|nombre|tipo|municipio|x|y|latitud|longitud» y
- * «D|red|código|sigla|AAAA-MM-DD|valor|horas|menorQue». Lo que no cuadra se cuenta como rechazado.
- */
 export function leerExtraccion(texto: string, hoy = new Date()): { estaciones: EstacionEntrada[]; datos: DatoEntrada[]; rechazados: number } {
   const estaciones = new Map<string, EstacionEntrada>();
   const datos = new Map<string, DatoEntrada>();
@@ -215,8 +194,6 @@ export function leerExtraccion(texto: string, hoy = new Date()): { estaciones: E
   return { estaciones: [...estaciones.values()], datos: [...datos.values()], rechazados };
 }
 
-// ─── Filtro de la consulta ──────────────────────────────────────────────────
-
 const DIA = 86_400_000;
 export const sumarDias = (fecha: string, dias: number) => new Date(Date.parse(fecha) + dias * DIA).toISOString().slice(0, 10);
 export const diasEntre = (desde: string, hasta: string) => Math.round((Date.parse(hasta) - Date.parse(desde)) / DIA) + 1;
@@ -225,12 +202,10 @@ export function fechaValida(v: string | null | undefined): string | null {
   return v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v ? v : null;
 }
 
-/** Días que se muestran si no se elige un periodo: la semana del reporte, o un lapso mayor en redes de muestreo. */
 export function diasPorDefecto(red: Red): number {
   return red === "AIRE" ? 7 : red === "MDC" ? 730 : 365;
 }
 
-/** Por encima de este lapso las estaciones automáticas se resumen por mes. */
 export const MAX_DIAS_DIARIO = 92;
 
 export function agrupaPorMes(red: Red, parametro: string, desde: string, hasta: string): boolean {

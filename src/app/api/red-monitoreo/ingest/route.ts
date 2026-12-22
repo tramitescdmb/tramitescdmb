@@ -10,10 +10,6 @@ export const maxDuration = 60;
 
 const MAX_CARACTERES = 4_000_000;
 
-/**
- * Carga desde el servidor Oracle de la CDMB. Encabezado X-Accion: «abrir» (con X-Desde), «lote» o
- * «cerrar»; los dos últimos llevan X-Sync. Repetir un lote no duplica: el mismo día se reemplaza.
- */
 export async function POST(req: NextRequest) {
   if (!extractorAutorizado(req)) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   const accion = req.headers.get("x-accion");

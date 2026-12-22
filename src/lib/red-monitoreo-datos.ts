@@ -18,7 +18,6 @@ import {
 
 export const ETIQUETA_CACHE = "red-monitoreo";
 
-/** La consulta se abre con la casilla de Administración → Módulos; apagada, solo la ve el administrador. */
 export async function accesoRedMonitoreo(): Promise<{ abierto: boolean; esAdmin: boolean }> {
   const [config, sesion] = await Promise.all([getConfiguracionSitio(), verificarSesion()]);
   return { abierto: config.redMonitoreoSitioPublico === true, esAdmin: sesion?.rol === "ADMIN" };
@@ -67,7 +66,6 @@ export type Consulta = {
   parametro: Parametro;
   parametros: Parametro[];
   estacion: EstacionRed | null;
-  /** Estaciones de la red que tienen este parámetro. */
   estaciones: EstacionRed[];
   desde: string;
   hasta: string;
@@ -77,7 +75,6 @@ export type Consulta = {
 
 type Busqueda = Record<string, string | string[] | undefined>;
 
-/** Lee ?red=&parametro=&estacion=&desde=&hasta= y completa lo que falte con valores que sí tienen datos. */
 export async function leerConsulta(sp: Busqueda, esAdmin: boolean): Promise<Consulta> {
   const uno = (k: string) => {
     const v = sp[k];

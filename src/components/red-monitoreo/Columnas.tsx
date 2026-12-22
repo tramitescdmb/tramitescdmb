@@ -4,10 +4,9 @@ export type Columna = { etiqueta: string; valor: number | null; titulo?: string;
 
 const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
 
-/** Columnas con su valor a la vista. `destacar` pinta en naranja las más altas. */
 export function Columnas({ datos, unidad, limite, destacar, alto = 150 }: { datos: Columna[]; unidad: string; limite?: number; destacar?: boolean; alto?: number }) {
   const valores = datos.map((d) => d.valor).filter((v): v is number => v !== null);
-  if (valores.length === 0) return <p className="py-8 text-center text-sm text-stone-500">No hay datos suficientes.</p>;
+  if (valores.length === 0) return <p className="py-8 text-center text-sm text-stone-500">Sin datos suficientes.</p>;
   const mayor = Math.max(...valores);
   const tope = Math.max(mayor, limite ?? 0) * 1.05 || 1;
   const altas = destacar ? masAltos(datos.map((d) => d.valor ?? 0)) : [];

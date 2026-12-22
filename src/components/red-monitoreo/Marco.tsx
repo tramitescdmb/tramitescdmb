@@ -15,12 +15,11 @@ export function EnPreparacion() {
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
       <h1 className="text-2xl font-semibold text-stone-900">Consulta en preparación</h1>
-      <p className="mt-2 text-sm text-stone-600">Los datos de la red de monitoreo de la CDMB estarán disponibles aquí próximamente.</p>
+      <p className="mt-2 text-sm text-stone-600">Red de monitoreo de la CDMB.</p>
     </div>
   );
 }
 
-/** Encabezado común de las tres vistas: conserva la red elegida al cambiar de vista. */
 export function MarcoRed({ vista, red, abierto, esAdmin, children }: { vista: Vista; red: Red; abierto: boolean; esAdmin: boolean; children: ReactNode }) {
   return (
     <div className="space-y-5">
@@ -41,7 +40,7 @@ export function MarcoRed({ vista, red, abierto, esAdmin, children }: { vista: Vi
 
       {!abierto && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 print:hidden" role="status">
-          Vista previa: la consulta pública está apagada en Administración → Módulos.
+          Vista previa. Consulta pública desactivada.
         </p>
       )}
 

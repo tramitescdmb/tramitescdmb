@@ -19,6 +19,6 @@ pública» en Administración → Módulos.
 - Los límites de PM2.5 (37) y PM10 (75) son los de la Resolución 2254 de 2017 para 24 horas; la tabla de normas de
   Oracle trae otro valor para PM2.5.
 - Los parámetros con `unidad: null` en `src/lib/red-monitoreo.ts` solo los ve el administrador hasta confirmar la unidad.
-- Minería: la tendencia usa Mann-Kendall (95 %) y la pendiente de Sen, con cinco años o más. Los días fuera de lo común se marcan
+- Minería: la tendencia usa Mann-Kendall (95 %) y la pendiente de Sen, con cinco años o más. Los valores atípicos se marcan
   con mediana y MAD (|z| ≥ 3,5), igual que en la minería de SINCA 1.0.
 - Corrientes: solo puntos de la red de calidad y de ordenamiento (`CAL` y `ORD`).
