@@ -8,6 +8,8 @@ datos diarios de calidad del aire (`CAI_*`), corrientes (`MDC_*`) e hidrometeoro
   respuesta es sí una vez al día, desde las 5:00 a. m., y cuando alguien usa el botón de `/red-monitoreo/sincronizacion`. Si no hay
   nada pendiente, no consulta Oracle. Después de un error espera una hora y suspende los reintentos del día al tercer fallo.
 - `RED_CONF` señala un archivo de variables con permisos 600 en el servidor Oracle. No se sube al repositorio.
+- Oracle se busca en `192.168.7.40:1521`, donde escucha; en `127.0.0.1` no responde. Se cambia con `RED_ORACLE_HOST`.
+- En `martin` la tarea programada está en `/etc/cron.d/red-monitoreo` y la salida en `/root/red-monitoreo.log`.
 - `RED_SOLO_ARCHIVO=1` deja el resultado en un archivo para revisarlo sin enviar nada.
 - El uso está en el encabezado del programa. La clave de Oracle se escribe en el momento, no se guarda aquí.
 
