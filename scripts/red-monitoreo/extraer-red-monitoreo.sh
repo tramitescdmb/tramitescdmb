@@ -64,10 +64,10 @@ chmod 700 "$TMP"
 # La clave va por la entrada estándar (CONNECT), no en la línea de comandos: así no se ve con ps.
 consultar() {
   {
+    echo 'whenever sqlerror exit failure'
     printf 'connect %s/"%s"@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=%s)(PORT=%s))(CONNECT_DATA=(SID=%s)))\n' \
-      "$RED_ORACLE_USER" "$RED_ORACLE_PASSWORD" "${RED_ORACLE_HOST:-127.0.0.1}" "${RED_ORACLE_PORT:-1521}" "$SID"
+      "$RED_ORACLE_USER" "$RED_ORACLE_PASSWORD" "${RED_ORACLE_HOST:-192.168.7.40}" "${RED_ORACLE_PORT:-1521}" "$SID"
     cat <<'SQL'
-whenever sqlerror exit failure
 set pagesize 0 linesize 1000 trimspool on trimout on feedback off heading off verify off echo off tab off define off
 alter session set nls_numeric_characters='.,';
 set transaction read only;
@@ -105,6 +105,8 @@ fallar() {
   fi
   exit 1
 }
+
+errores() { grep -E '^(ORA|SP2)-' "$TMP/salida" | head -3 || true; }
 
 echo "Consultando Oracle desde $DESDE..."
 if ! consultar > "$TMP/salida" <<SQL
@@ -146,13 +148,13 @@ GROUP BY codigo_afo, TRUNC(fecha_afo);
 exit
 SQL
 then
-  fallar "Oracle respondió con un error: $(grep -E 'ORA-|SP2-' "$TMP/salida" | head -3)"
+  fallar "Oracle respondió con un error: $(errores)"
 fi
 
 grep -E '^E\|' "$TMP/salida" > "$TMP/estaciones" || true
 grep -E '^D\|' "$TMP/salida" > "$TMP/datos" || true
 echo "Estaciones: $(wc -l < "$TMP/estaciones"). Datos: $(wc -l < "$TMP/datos")."
-[ -s "$TMP/estaciones" ] || fallar "La consulta no devolvió estaciones."
+[ -s "$TMP/estaciones" ] || fallar "La consulta no devolvió estaciones. $(errores)"
 
 if [ "$SOLO_ARCHIVO" = 1 ]; then
   cat "$TMP/estaciones" "$TMP/datos" > red-monitoreo.txt
