@@ -9,6 +9,7 @@ const VISTAS = [
   ["/red-monitoreo", "Consulta de datos"],
   ["/red-monitoreo/mineria", "Minería de datos"],
   ["/red-monitoreo/informes", "Informes"],
+  ["/red-monitoreo/estado", "Estado de la red"],
   ["/red-monitoreo/sincronizacion", "Sincronización"],
 ] as const;
 
@@ -16,7 +17,7 @@ export function MenuRed({ mineria, informes, sincroniza }: { mineria: boolean; i
   const ruta = usePathname();
   const red = useSearchParams().get("red");
   const consulta = esRed(red) ? `?red=${red}` : "";
-  const oculta: Record<string, boolean> = { "/red-monitoreo/mineria": !mineria, "/red-monitoreo/informes": !informes, "/red-monitoreo/sincronizacion": !sincroniza };
+  const oculta: Record<string, boolean> = { "/red-monitoreo/mineria": !mineria, "/red-monitoreo/informes": !informes, "/red-monitoreo/estado": !informes, "/red-monitoreo/sincronizacion": !sincroniza };
   return (
     <nav className="-mx-1 flex flex-wrap gap-1 print:hidden" aria-label="Red de monitoreo">
       {VISTAS.filter(([href]) => !oculta[href]).map(([href, nombre]) => (
