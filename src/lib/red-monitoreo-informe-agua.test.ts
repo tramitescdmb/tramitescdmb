@@ -33,7 +33,11 @@ describe("informe de corrientes", () => {
   it("ubica cada punto en su corriente", () => {
     expect(corrienteDe("RO-01").nombre).toBe("Río de Oro");
     expect(corrienteDe("TAM-01").nombre).toBe("Afluentes del río Negro");
+    expect(corrienteDe("RL-10").nombre).toBe("Río Lebrija");
+    expect(corrienteDe("LB-01").nombre).toBe("Quebrada La Baja");
+    expect(corrienteDe("PES-01").nombre).toBe("Afluentes del río Jordán");
     expect(corrienteDe("XX-1").nombre).toBe("Otras corrientes");
+    expect(corrienteDe("XX-1").orden).toBeGreaterThan(corrienteDe("PES-01").orden);
   });
 
   it("ordena los puntos por corriente y omite los que no tienen muestras", () => {
@@ -66,5 +70,6 @@ describe("informe de corrientes", () => {
     for (const t of ["ICA7", "ICOMI", "ICOMO", "ICOSUS", "ICOTRO", "Hipereutrófico", "Río Frío &lt;abajo&gt;", "1 de 2"]) expect(xml).toContain(t);
     expect(Object.keys(zip.files).some((f) => /^word\/charts\/chart.*\.xml$/.test(f))).toBe(true);
     expect(xml).not.toMatch(/undefined|NaN/);
+    expect(xml).not.toContain("Municipio");
   });
 });

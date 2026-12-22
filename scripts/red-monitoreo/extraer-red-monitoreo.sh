@@ -44,6 +44,8 @@ esac
 SID="${RED_ORACLE_SID:-P}"
 ESQ="${RED_ORACLE_SCHEMA:-C}"
 LINEAS="${RED_LINEAS:-10000}"
+# Red de calidad (CAL) y de ordenamiento (ORD). LR-02B y RS-01 también son de la red, pero Oracle los clasifica como otros (OTR).
+PUNTOS="(p.codigo_tip IN ('CAL','ORD') OR p.codigo_pun IN ('LR-02B','RS-01'))"
 
 SQLPLUS="$(command -v sqlplus || true)"
 if [ -z "$SQLPLUS" ]; then
@@ -113,7 +115,7 @@ errores() { grep -E '^(ORA|SP2)-' "$TMP/salida" | head -3 || true; }
 # que pide el ICA7 del IDEAM; la plataforma calcula el ICA7 y los índices de contaminación (ICOMI, ICOMO, ICOSUS) al terminar la carga. No se usan ica_mue ni los ico*_mue.
 CAMPO="SELECT m.codigo_mue, m.codigo_pun, TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD') f, $(cifra d.valor_dca) t, $(cifra p.altitud_pun) alt
 FROM $ESQ.mdc_datoscampo d, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
-WHERE m.codigo_mue = d.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
+WHERE m.codigo_mue = d.codigo_mue AND p.codigo_pun = m.codigo_pun AND $PUNTOS AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
 AND d.sigla_sus = 'Temperatura agua'"
 
 # Contaminantes del SVCA por hora (hora00_dep a hora23_dep; -999 es «sin dato»). La Resolución 2254 de 2017 evalúa los gases en 1 y 8 horas:
@@ -151,7 +153,7 @@ if ! consultar > "$TMP/salida" <<SQL
 SELECT 'E|AIRE|'||codigo_est||'|'||$(limpio nombre_est)||'|'||$(limpio tipo_est)||'|'||munici_mun||'|'||coordx_est||'|'||coordy_est||'|'||$(limpio latitud_est)||'|'||$(limpio longitud_est)
 FROM $ESQ.cai_estaciones_v2;
 SELECT 'E|MDC|'||p.codigo_pun||'|'||$(limpio p.nombre_pun)||'|'||$(limpio t.nombre_tip)||'||'||p.coordx_pun||'|'||p.coordy_pun||'||'
-FROM $ESQ.mdc_puntos p, $ESQ.mdc_tipopunto t WHERE t.codigo_tip = p.codigo_tip AND p.codigo_tip IN ('CAL','ORD');
+FROM $ESQ.mdc_puntos p, $ESQ.mdc_tipopunto t WHERE t.codigo_tip = p.codigo_tip AND $PUNTOS;
 SELECT 'E|RHC|'||e.codigo_est||'|'||$(limpio e.nombre_est)||'|'||$(limpio t.descri_tip)||'|'||e.codmun_est||'|'||e.coorplax_est||'|'||e.coorplay_est||'|'||
 CASE WHEN e.latgrados_est IS NOT NULL THEN e.latgrados_est||' '||NVL(e.latmin_est,0)||' '||TO_CHAR(NVL(e.latseg_est,0),'FM90.000') END||'|'||
 CASE WHEN e.longrados_est IS NOT NULL THEN ABS(e.longrados_est)||' '||NVL(e.longmin_est,0)||' '||TO_CHAR(NVL(e.longseg_est,0),'FM90.000') END
@@ -182,7 +184,7 @@ ORDER BY codigo_est, sigla_sus, fecha_dep, porcentaje_dep, codigo_dep, codigo_mu
 SELECT 'D|MDC|'||m.codigo_pun||'|'||INITCAP(r.sigla_sus)||'|'||TO_CHAR(TRUNC(m.fechatoma_mue),'YYYY-MM-DD')||'|'||TO_CHAR(ROUND(AVG(r.valor_rem),4),'FM99999999999990.0000')||'||'||
 MAX(CASE WHEN r.tipvalor_rem LIKE '%<%' THEN 1 ELSE 0 END)
 FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
-WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD')
+WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND $PUNTOS
 AND r.valor_rem IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
 AND (r.sigla_sus IN ('O.D','DBO5','DQO','pH','Turbiedad','Coliformes Fecales','Coliformes Totales','Nitratos','Dureza','Alcalinidad','Conductividad','conductividad')
 OR r.sigla_sus LIKE 'S_lidos Suspendidos' OR r.sigla_sus LIKE 'F_sforo Total')
@@ -191,7 +193,7 @@ SELECT 'D|MDC|'||codigo_pun||'|NITROGENOTOTAL|'||f||'|'||TO_CHAR(ROUND(AVG(NVL(n
 FROM (SELECT m.codigo_mue, m.codigo_pun, TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD') f, MAX(CASE WHEN r.sigla_sus LIKE 'Nitr_geno Total' THEN r.valor_rem END) nt,
 MAX(CASE WHEN r.sigla_sus LIKE 'Nitr_geno Total K%' THEN r.valor_rem END) ntk, MAX(DECODE(r.sigla_sus,'Nitritos',r.valor_rem)) no2, MAX(DECODE(r.sigla_sus,'Nitratos',r.valor_rem)) no3
 FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
-WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
+WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND $PUNTOS AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
 GROUP BY m.codigo_mue, m.codigo_pun, TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD'))
 WHERE NVL(nt,ntk+no2+no3) IS NOT NULL GROUP BY codigo_pun, f;
 SELECT 'D|MDC|'||codigo_pun||'|TEMPERATURAAGUA|'||f||'|'||TO_CHAR(ROUND(AVG(t),2),'FM9999990.00')||'||0' FROM ($CAMPO) WHERE t IS NOT NULL GROUP BY codigo_pun, f;

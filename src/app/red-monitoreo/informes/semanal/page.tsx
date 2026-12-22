@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { fechaValida, sumarDias } from "@/lib/red-monitoreo";
+import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, type Busqueda } from "@/lib/red-monitoreo-datos";
+import { FICHA_SEMANAL } from "@/lib/red-monitoreo-fichas";
+import { intervalo } from "@/lib/red-monitoreo-lecturas";
+import { archivoSemana, armarSemana, contaminanteSemana, CONTAMINANTES_SEMANA, estacionesSemana, semanaDe, ultimaSemana } from "@/lib/red-monitoreo-semanal";
+import { DescargarReporte } from "@/components/red-monitoreo/DescargarReporte";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { PestanasInforme } from "@/components/red-monitoreo/PestanasInforme";
+import { ID_REPORTE, ReporteSemanal } from "@/components/red-monitoreo/ReporteSemanal";
+
+export const metadata: Metadata = { title: "Reporte semanal — Red de monitoreo — CDMB" };
+
+const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
+const PASO = "inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50";
+const AVISO = "rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600";
+
+export default async function ReporteSemanalPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
+  const { descarga } = await accesoRedMonitoreo();
+  if (!descarga) redirect("/red-monitoreo");
+  const [sp, { estaciones, series }, config] = await Promise.all([searchParams, catalogoRed(), getConfiguracionSitio()]);
+  const contaminante = contaminanteSemana([sp.contaminante].flat()[0]);
+  const disponible = disponibilidad(series.filter((s) => s.estacionId.startsWith("AIRE:") && s.parametro === contaminante.codigo));
+  const encabezado = (
+    <div className="space-y-5 print:hidden">
+      <TituloVista titulo="Informes" muestra={FICHA_SEMANAL} />
+      <PestanasInforme actual="SEMANAL" />
+    </div>
+  );
+  if (!disponible) {
+    return (
+      <div className="space-y-5">
+        {encabezado}
+        <p className={AVISO}>Sin datos registrados.</p>
+      </div>
+    );
+  }
+  const pedida = fechaValida([sp.semana].flat()[0]);
+  const rango = pedida ? semanaDe(pedida) : ultimaSemana(disponible.hasta);
+  const reporte = await armarSemana(contaminante, rango, estacionesSemana(estaciones, series, contaminante.codigo, rango));
+  const hay = reporte.estaciones.some((e) => e.dias.some((d) => d.valor !== null));
+  const enlace = (semana: string) => `/red-monitoreo/informes/semanal?${direccionRed({ contaminante: contaminante.codigo, semana })}`;
+  const [anterior, siguiente] = [sumarDias(rango.desde, -7), sumarDias(rango.desde, 7)];
+
+  return (
+    <div className="space-y-5">
+      <style>{`@media print { @page { size: letter landscape; margin: 8mm } body { background: #fff } header { display: none } }`}</style>
+      {encabezado}
+      <form key={`${contaminante.codigo}${rango.desde}`} action="/red-monitoreo/informes/semanal" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-3 print:hidden">
+        <label className="text-xs font-medium text-stone-600">
+          Contaminante
+          <select name="contaminante" defaultValue={contaminante.codigo} className={CAMPO}>
+            {CONTAMINANTES_SEMANA.map((c) => (
+              <option key={c.codigo} value={c.codigo}>
+                {c.sigla}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-medium text-stone-600">
+          Semana que contiene el día
+          <input type="date" name="semana" required defaultValue={rango.desde} className={CAMPO} />
+        </label>
+        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <div className="col-span-full flex flex-wrap items-center gap-2">
+          {anterior >= semanaDe(disponible.desde).desde && (
+            <Link prefetch={false} href={enlace(anterior)} className={PASO}>
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+              Semana anterior
+            </Link>
+          )}
+          {siguiente <= disponible.hasta && (
+            <Link prefetch={false} href={enlace(siguiente)} className={PASO}>
+              Semana siguiente
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </Link>
+          )}
+          <p className="text-xs text-stone-600 sm:ml-auto">Datos disponibles: {intervalo(disponible.desde, disponible.hasta)}</p>
+        </div>
+      </form>
+
+      <section className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div>
+          <h2 className="text-lg font-semibold text-stone-900">Reporte semanal de {contaminante.sigla}</h2>
+          <p className="text-sm text-stone-600">{reporte.periodo}</p>
+        </div>
+        {hay && <DescargarReporte id={ID_REPORTE} archivo={archivoSemana(contaminante, reporte.numero, rango)} />}
+      </section>
+      {hay ? <ReporteSemanal reporte={reporte} logoUrl={config.logoUrl} /> : <p className={AVISO}>Sin datos en la semana del {reporte.periodo}.</p>}
+    </div>
+  );
+}

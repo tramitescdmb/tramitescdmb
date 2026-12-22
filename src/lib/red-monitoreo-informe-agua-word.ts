@@ -66,6 +66,7 @@ export async function informeAguaWord(informe: InformeAgua): Promise<Buffer> {
   const pieFigura = numerador("Figura");
   const corrientes = new Set(puntos.map((p) => p.corriente.nombre)).size;
   const jornadas = puntos.reduce((s, p) => s + p.fechas.length, 0);
+  const conMunicipio = puntos.some((p) => p.municipio);
   const conIca7 = puntos.filter((p) => p.ica7);
   const conIco = puntos.filter((p) => p.fosforo || ICOS.some((i) => p.icos[i.codigo]));
   const evaluados = puntos.filter((p) => p.cumplimiento.some(Boolean));
@@ -84,9 +85,9 @@ export async function informeAguaWord(informe: InformeAgua): Promise<Buffer> {
     parrafo(`El informe comprende ${jornadas.toLocaleString("es-CO")} ${jornadas === 1 ? "muestreo" : "muestreos"} en ${puntos.length} ${puntos.length === 1 ? "punto" : "puntos"} de ${corrientes} ${corrientes === 1 ? "corriente o grupo" : "corrientes o grupos"} de afluentes.`),
     pieTabla("Puntos de monitoreo"),
     tabla(
-      [2.6, 1.1, 4, 1.6, 1.1],
-      ["Corriente", "Punto", "Nombre", "Municipio", "Muestreos"],
-      puntos.map((p) => [p.corriente.nombre, p.codigo, p.nombre, p.municipio ?? "Sin registro", String(p.fechas.length)]),
+      conMunicipio ? [2.6, 1.1, 4, 1.6, 1.1] : [2.6, 1.1, 4, 1.1],
+      ["Corriente", "Punto", "Nombre", ...(conMunicipio ? ["Municipio"] : []), "Muestreos"],
+      puntos.map((p) => [p.corriente.nombre, p.codigo, p.nombre, ...(conMunicipio ? [p.municipio ?? "Sin registro"] : []), String(p.fechas.length)]),
       { izquierda: 3, tamano: 16 },
     ),
 
