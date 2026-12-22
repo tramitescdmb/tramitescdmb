@@ -178,6 +178,8 @@ const PUNTOS: Record<string, readonly [number, number, ClaveUnidad?, string?]> =
   "AP-01": [5011054, 2366164, "surata", "6"],
   "LB-02": [5011037, 2373413, "surata", "6"],
   "QLB-01": [5006728, 2369928, "surata", "6"],
+  // QLB-01 en los informes; la base de origen lo registra como LB-01.
+  "LB-01": [5006728, 2369928, "surata", "6"],
   // surata, tramo 7
   "SA-01": [4984911, 2349456, "surata", "7"],
   // tona, tramo 2
@@ -228,6 +230,10 @@ const PUNTOS: Record<string, readonly [number, number, ClaveUnidad?, string?]> =
   // sucio
   "RS-03": [4964224, 2352125, "sucio", "2"],
   "RS-01": [4939806, 2349762, "sucio", "4"],
+  // Sin tramo con objetivos: coordenadas del Informe Anual de Calidad de Agua 2025
+  "RL-09": [4952648, 2377815],
+  "RL-10": [4938312, 2395513],
+  "PES-01": [5013145, 2352230],
   // Fuera de los informes de 2026: coordenadas del informe 2014-2019
   "QA-02": [5007990, 2345388],
   "QA-01": [5013567, 2351947],
@@ -240,7 +246,7 @@ export const CORRIENTES: { clave: string; nombre: string; puntos: string[]; unid
   { clave: "frio", nombre: "Río Frío", unidad: "frio", puntos: ["RF-07", "RF-06", "RF-03", "RF-02", "RF-SU", "RF-ZA", "RF-P", "RF-B", "RF-01", "RF-1A"] },
   { clave: "surata", nombre: "Río Suratá", unidad: "surata", puntos: ["SA-07", "SA-06", "SA-05", "SA-03", "SA-01"] },
   { clave: "tona", nombre: "Río Tona", unidad: "tona", puntos: ["RT-02", "RT-02A", "RT-01A", "RT-01B"] },
-  { clave: "lebrija", nombre: "Río Lebrija", unidad: "lebrija", puntos: ["RL-02", "RL-03", "RL-07", "RL-08"] },
+  { clave: "lebrija", nombre: "Río Lebrija", unidad: "lebrija", puntos: ["RL-02", "RL-03", "RL-07", "RL-08", "RL-09", "RL-10"] },
   { clave: "negro", nombre: "Río Negro", unidad: "negro", puntos: ["SC-01", "RN-01"] },
   { clave: "salamaga", nombre: "Río Salamaga", unidad: "salamaga", puntos: ["SL-05", "SL-04"] },
   { clave: "cachira", nombre: "Río Cachirí", unidad: "cachira", puntos: ["RC-03", "RC-02A", "RC-01"] },
@@ -251,7 +257,7 @@ export const CORRIENTES: { clave: string; nombre: string; puntos: string[]; unid
   { clave: "lato", nombre: "Río Lato", puntos: ["LT-02", "LT-01"] },
   { clave: "aburrido", nombre: "Quebrada El Aburrido", puntos: ["QABU-02", "QABU-01"] },
   { clave: "angula", nombre: "Quebrada La Angula", puntos: ["LA-04", "LA-03", "LA-01"] },
-  { clave: "baja", nombre: "Quebrada La Baja", puntos: ["LB-02", "QLB-01"] },
+  { clave: "baja", nombre: "Quebrada La Baja", puntos: ["LB-02", "QLB-01", "LB-01"] },
   { clave: "iglesia", nombre: "Quebrada La Iglesia", puntos: ["LI-03", "LI-01"] },
   { clave: "mensuli", nombre: "Quebrada Mensulí", puntos: ["MS-05", "AZ-07", "AZ-1A"] },
   { clave: "ruitoque", nombre: "Quebrada Ruitoque", puntos: ["LR-03", "LR-02C", "LR-02B", "LR-02A", "LR-02", "LR-O-01"] },
@@ -272,13 +278,22 @@ export function conCoordenadas<T extends { red: string; codigo: string; latitud:
 
 export const puntosDeUnidad = (unidad: ClaveUnidad) => Object.keys(PUNTOS).filter((k) => PUNTOS[k][2] === unidad);
 
+/** Puntos sueltos, sin recorrido ni tramo: la fuente que les asigna el Informe Anual de Calidad de Agua 2025. */
+const FUENTES = [
+  { nombre: "Río Umpalá", puntos: ["UP-01"] },
+  { nombre: "Río Jordán", puntos: ["RJ-01"] },
+  { nombre: "Afluentes del río Jordán", puntos: ["QA-01", "QA-02", "PES-01"] },
+];
+
 /** La corriente del punto y su lugar en el informe. Los afluentes sin recorrido propio van después de la corriente de su unidad. */
 export function corrienteDe(codigo: string): { nombre: string; orden: number } {
   const i = CORRIENTES.findIndex((c) => c.puntos.includes(codigo));
   if (i >= 0) return { nombre: CORRIENTES[i].nombre, orden: i + CORRIENTES[i].puntos.indexOf(codigo) / 100 };
   const unidad = PUNTOS[codigo]?.[2];
   const j = CORRIENTES.findIndex((c) => c.unidad && c.unidad === unidad);
-  return j >= 0 ? { nombre: `Afluentes del ${CORRIENTES[j].nombre.replace(/^R/, "r")}`, orden: j + 0.5 } : { nombre: "Otras corrientes", orden: CORRIENTES.length };
+  if (j >= 0) return { nombre: `Afluentes del ${CORRIENTES[j].nombre.replace(/^R/, "r")}`, orden: j + 0.5 };
+  const f = FUENTES.findIndex((x) => x.puntos.includes(codigo));
+  return f >= 0 ? { nombre: FUENTES[f].nombre, orden: CORRIENTES.length + f } : { nombre: "Otras corrientes", orden: CORRIENTES.length + FUENTES.length };
 }
 
 /** Tramo, uso y objetivos del punto. Null si el punto no tiene tramo asignado. */

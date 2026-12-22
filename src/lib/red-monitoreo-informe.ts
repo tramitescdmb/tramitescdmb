@@ -22,6 +22,7 @@ const ANIOS_COMPARADOS = 4;
 
 const finDeMes = (anio: number, mes: number) => new Date(Date.UTC(anio, mes, 0)).toISOString().slice(0, 10);
 const inicioDeMes = (anio: number, mes: number) => new Date(Date.UTC(anio, mes - 1, 1)).toISOString().slice(0, 10);
+export const finDeTrimestre = (fecha: string) => finDeMes(Number(fecha.slice(0, 4)), Math.ceil(Number(fecha.slice(5, 7)) / 3) * 3);
 const mayuscula = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 export type TipoInforme = "mensual" | "trimestral" | "anual" | null;

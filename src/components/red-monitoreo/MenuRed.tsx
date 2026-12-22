@@ -19,6 +19,7 @@ const VISTAS = [
 export function MenuRed({ mineria, informes, sincroniza }: { mineria: boolean; informes: boolean; sincroniza: boolean }) {
   const ruta = usePathname();
   const red = useSearchParams().get("red");
+  const activa = (href: string) => ruta === href || (href !== "/red-monitoreo" && ruta.startsWith(`${href}/`));
   const consulta = esRed(red) ? `?red=${red}` : "";
   const oculta: Record<string, boolean> = { "/red-monitoreo/mineria": !mineria, "/red-monitoreo/informes": !informes, "/red-monitoreo/niveles": !informes, "/red-monitoreo/estado": !informes, "/red-monitoreo/sincronizacion": !sincroniza };
   return (
@@ -28,8 +29,8 @@ export function MenuRed({ mineria, informes, sincroniza }: { mineria: boolean; i
           key={href}
           prefetch={false}
           href={`${href}${consulta}`}
-          aria-current={ruta === href ? "page" : undefined}
-          className={`rounded-md px-3 py-2 text-sm font-medium ${ruta === href ? "bg-stone-900 text-white" : "text-stone-700 hover:bg-stone-100"}`}
+          aria-current={activa(href) ? "page" : undefined}
+          className={`rounded-md px-3 py-2 text-sm font-medium ${activa(href) ? "bg-stone-900 text-white" : "text-stone-700 hover:bg-stone-100"}`}
         >
           {nombre}
         </Link>

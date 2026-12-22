@@ -106,6 +106,7 @@ export const FICHA_INFORMES: Record<"AIRE" | "MDC", string> = {
   AIRE: "Estadísticos de cada contaminante por estación y su comparación con los niveles máximos permisibles de la Resolución 2254 de 2017.",
   MDC: "Promedios del ICA7 y de los índices de contaminación por punto de monitoreo, y su cumplimiento de los objetivos de calidad.",
 };
+export const FICHA_SEMANAL = `Promedio de 24 horas e ICA del aire de cada estación en una semana, de lunes a domingo, frente al nivel máximo permisible de la Resolución 2254 de 2017. Se usan los ${DIA_VALIDO}.`;
 export const FICHAS_INFORMES = {
   contaminante: `Máxima y media del periodo, porcentaje de días sobre el nivel máximo permisible (excedencias) y porcentaje de días con dato válido (representatividad, mínimo ${COBERTURA}).`,
   ica7: "Media aritmética del ICA7 de las muestras de cada punto en el periodo y en el mismo periodo de años anteriores, y el valor mínimo registrado.",

@@ -15,7 +15,7 @@ export const GUIAS_RED: Guia[] = [
       "«Prevención y alerta»: episodios de contaminación del aire.",
       "«Ríos»: cada corriente, punto por punto, con sus objetivos de calidad.",
       "«Minería de datos»: tendencias y comportamiento de una estación.",
-      "«Informes»: informes de aire y de corrientes en Word.",
+      "«Informes»: informes de aire y de corrientes en Word, y el reporte semanal del aire.",
       "«Estado de la red»: días con dato válido y equipos que dejaron de reportar.",
       "«Sincronización»: actualización de los datos desde Oracle.",
     ],
@@ -114,6 +114,18 @@ export const GUIAS_RED: Guia[] = [
       { texto: "Informe de corrientes", href: "/red-monitoreo/informes?red=MDC" },
     ],
     relacionadas: ["red-descargar", "red-ica-aire", "red-indices-contaminacion"],
+    requiere: "RED_DESCARGA",
+  },
+  {
+    id: "red-reporte-semanal",
+    modulo: "RED_MONITOREO",
+    titulo: "Generar el reporte semanal del aire",
+    preguntas: ["cómo genero el reporte semanal", "reporte semanal de pm2.5", "reporte semanal del svca", "descargar el reporte de la semana en imagen", "ica de la semana"],
+    claves: ["reporte", "semanal", "semana", "pm2.5", "pm10", "svca", "imagen", "png"],
+    respuesta: "El reporte semanal muestra en una lámina la concentración diaria y el ICA del aire de cada estación, de lunes a domingo, con el mapa de las estaciones. Se descarga como imagen (PNG) o en PDF.",
+    pasos: ["Abra «Informes» y elija «Reporte semanal del aire».", "Elija el contaminante y cualquier día de la semana que necesita.", "Pulse «Consultar».", "Pulse «Descargar imagen (PNG)» o «Descargar PDF»."],
+    enlaces: [{ texto: "Reporte semanal", href: "/red-monitoreo/informes/semanal" }],
+    relacionadas: ["red-informes", "red-ica-aire", "red-sin-datos"],
     requiere: "RED_DESCARGA",
   },
   {
@@ -241,7 +253,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-rios", "red-mineria", "red-informes", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-rios", "red-mineria", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
   { titulo: "Índices y límites", guias: ["red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];
