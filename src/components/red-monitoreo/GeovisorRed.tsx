@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Camera, Check, Download, FileText, Layers, Minus, Plus, Ruler, Search, SlidersHorizontal, Undo2, X } from "lucide-react";
+import { Camera, Download, FileText, Layers, Minus, Plus, Ruler, Search, SlidersHorizontal, Undo2, X } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import type { Feature, FeatureCollection } from "geojson";
 import { abrirInformeHtml } from "@/lib/abrir-informe";
@@ -29,9 +29,9 @@ function descargar(nombre: string, contenido: string | Blob, tipo = "") {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-type Pestana = "filtrar" | "capas" | "medir";
+type Pestana = "buscar" | "capas" | "medir";
 const PESTANAS: [Pestana, typeof Ruler, string][] = [
-  ["filtrar", SlidersHorizontal, "Filtrar"],
+  ["buscar", Search, "Buscar"],
   ["capas", Layers, "Capas"],
   ["medir", Ruler, "Medir"],
 ];
@@ -47,20 +47,33 @@ function Casilla({ marcada, cambiar, children }: { marcada: boolean; cambiar: (v
   );
 }
 
-/** Con su red apagada no se ve, pero conserva lo elegido al consultar. */
-function Lista({ visible, rotulo, name, valor, opciones }: { visible: boolean; rotulo: string; name: string; valor: string; opciones: { codigo: string; nombre: string }[] }) {
-  if (!visible) return <input type="hidden" name={name} value={valor} />;
+/** Una red del mapa: encenderla o apagarla, el dato que se dibuja y qué representa cada punto. Al cambiar el dato se consulta de una vez. */
+function RedDelMapa({ red, activa, fija, cuantos, cambiar, name, rotulo, valor, opciones, punto, ultimo }: { red: Red; activa: boolean; fija: boolean; cuantos: number; cambiar: () => void; name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string; ultimo?: string }) {
   return (
-    <label className="text-xs font-medium text-stone-600">
-      {rotulo}
-      <select name={name} defaultValue={valor} className={CAMPO}>
-        {opciones.map((o) => (
-          <option key={o.codigo} value={o.codigo}>
-            {o.nombre}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className={`rounded-md border p-3 ${activa ? "border-cdmb-600 bg-cdmb-50/40" : "border-stone-200 bg-stone-50"}`}>
+      <label className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+        <input type="checkbox" checked={activa} disabled={fija} onChange={cambiar} className="h-4 w-4 flex-none accent-cdmb-600" />
+        {REDES[red].nombre}
+        <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? `${cuantos} ${cuantos === 1 ? "punto" : "puntos"}` : "No se muestra"}</span>
+      </label>
+      {activa ? (
+        <>
+          <select name={name} defaultValue={valor} aria-label={rotulo} onChange={(e) => e.currentTarget.form?.requestSubmit()} className={CAMPO}>
+            {opciones.map((o) => (
+              <option key={o.codigo} value={o.codigo}>
+                {o.nombre}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1.5 text-xs text-stone-600">
+            {punto}
+            {ultimo && ` Último dato: ${fechaTexto(ultimo)}.`}
+          </p>
+        </>
+      ) : (
+        <input type="hidden" name={name} value={valor} />
+      )}
+    </div>
   );
 }
 
@@ -169,7 +182,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
   const [listo, setListo] = useState(false);
   const [acercamiento, setAcercamiento] = useState(9);
   const [panel, setPanel] = useState(true);
-  const [pestana, setPestana] = useState<Pestana>("filtrar");
+  const [pestana, setPestana] = useState<Pestana>("buscar");
   const [filtro, setFiltro] = useState<FiltroVisor>({ redes: visor.redes, municipio: "", q: "" });
   const [activas, setActivas] = useState<string[]>(["areas", "paramos"]);
   const [verNombres, setVerNombres] = useState(true);
@@ -425,40 +438,70 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
   const nombresDe = (ps: PuntoSinUbicar[]) => ps.filter((p) => filtro.redes.includes(p.red)).map((p) => p.nombre);
   const sinDato = filtro.redes.reduce((n, r) => n + (visor.sinDato[r] ?? 0), 0);
   const cuenta = (r: Red) => filtrarVisor(puntos, { ...filtro, redes: [r] }).length;
+  const lluvia = visor.hidro === "PRECIPITACION";
+  const datoDe: Record<Red, { name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string }> = {
+    AIRE: {
+      name: "parametro",
+      rotulo: "Contaminante del aire",
+      valor: visor.parametro,
+      opciones: visor.parametros.map((p) => ({ ...p, nombre: p.nombre.replace(/^Material particulado (.+)$/, "$1, material particulado") })),
+      punto: "Cada círculo muestra el ICA del aire del último día válido.",
+    },
+    MDC: { name: "agua", rotulo: "Dato de las corrientes", valor: visor.agua, opciones: visor.aguas, punto: visor.ultimo ? "Cada punto muestra su último muestreo." : "Cada punto muestra la mediana de sus muestras del periodo." },
+    RHC: {
+      name: "hidro",
+      rotulo: "Dato hidrometeorológico",
+      valor: visor.hidro,
+      opciones: visor.hidros,
+      punto: visor.ultimo ? "Cada círculo muestra el último dato de la estación." : lluvia ? "Cada círculo muestra la lluvia del periodo o, si pasa de un año, la media anual." : "Cada círculo muestra la media del periodo.",
+    },
+  };
   const porMunicipio = limites.map((l) => ({ nombre: l.nombre, n: filtrarVisor(puntos, { ...filtro, municipio: l.nombre }).length })).filter((m) => m.n > 0 || m.nombre === filtro.municipio).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, "es"));
   const consultaDe = (p: PuntoVisor) => `/red-monitoreo?${new URLSearchParams({ red: p.red, parametro: p.red === "AIRE" ? visor.parametro : p.red === "MDC" ? visor.agua : visor.hidro, estacion: p.id, desde: periodo.desde, hasta: periodo.hasta })}`;
 
   return (
     <div className="space-y-4 xl:mx-[calc((100%-100vw)/2+2rem)]">
-      <form action="/red-monitoreo/visor" className="flex flex-wrap gap-3 rounded-md border border-stone-200 bg-white p-4 [&_fieldset>div]:basis-full [&_label]:min-w-0 [&_label]:flex-[1_1_11rem]">
-        <div className="flex basis-full flex-wrap items-center gap-2" role="group" aria-label="Redes en el mapa">
-          <span className="mr-1 text-xs font-medium text-stone-600">Redes en el mapa</span>
+      <form action="/red-monitoreo/visor" className="space-y-3 rounded-md border border-stone-200 bg-white p-4">
+        <div className="grid gap-3 md:grid-cols-3" role="group" aria-label="Redes en el mapa">
           {ORDEN.map((r) => {
             const activa = filtro.redes.includes(r);
-            const Marca = activa ? Check : Plus;
             return (
-              <button
+              <RedDelMapa
                 key={r}
-                type="button"
-                aria-pressed={activa}
-                disabled={activa && filtro.redes.length === 1}
-                onClick={() => setFiltro({ ...filtro, redes: ORDEN.filter((x) => (x === r ? !activa : filtro.redes.includes(x))) })}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium ${activa ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800" : "border-stone-300 bg-white text-stone-600 hover:bg-stone-50"}`}
-              >
-                <Marca className="h-4 w-4" aria-hidden />
-                {REDES[r].nombre}
-                <span className="tabular-nums opacity-70">{cuenta(r)}</span>
-              </button>
+                red={r}
+                activa={activa}
+                fija={activa && filtro.redes.length === 1}
+                cuantos={cuenta(r)}
+                cambiar={() => setFiltro({ ...filtro, redes: ORDEN.filter((x) => (x === r ? !activa : filtro.redes.includes(x))) })}
+                ultimo={visor.ultimos[r]}
+                {...datoDe[r]}
+              />
             );
           })}
         </div>
-        <Lista visible={filtro.redes.includes("AIRE")} rotulo="Contaminante del aire" name="parametro" valor={visor.parametro} opciones={visor.parametros.map((p) => ({ ...p, nombre: p.nombre.replace(/^Material particulado (.+)$/, "$1, material particulado") }))} />
-        <Lista visible={filtro.redes.includes("MDC")} rotulo="Dato de las corrientes" name="agua" valor={visor.agua} opciones={visor.aguas} />
-        <Lista visible={filtro.redes.includes("RHC")} rotulo="Dato hidrometeorológico" name="hidro" valor={visor.hidro} opciones={visor.hidros} />
-        <Lista visible={filtro.redes.some((r) => r !== "AIRE")} rotulo="Valor de cada punto" name="ver" valor={visor.ultimo ? "ultimo" : "resumen"} opciones={[{ codigo: "resumen", nombre: "Resumen del periodo" }, { codigo: "ultimo", nombre: "Último dato del periodo" }]} />
         {filtro.redes.length < ORDEN.length && <input type="hidden" name="red" value={filtro.redes.join(",")} />}
-        <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={visor.disponible} />
-        <button className="flex-[1_1_8rem] self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <div className="flex flex-wrap items-end gap-3 [&_fieldset>div]:basis-full [&_fieldset>label]:flex-[0_1_11rem]">
+          {filtro.redes.some((r) => r !== "AIRE") ? (
+            <fieldset className="text-xs font-medium text-stone-600">
+              <legend>Dato en el mapa</legend>
+              <div className="mt-1 flex overflow-hidden rounded-md border border-stone-300 text-sm">
+                {[
+                  { ver: "resumen", texto: "Resumen del periodo" },
+                  { ver: "ultimo", texto: "Último dato" },
+                ].map((o) => (
+                  <label key={o.ver} className="cursor-pointer px-3 py-2 font-normal text-stone-700 hover:bg-stone-50 has-[:checked]:bg-cdmb-600 has-[:checked]:font-medium has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-stone-900">
+                    <input type="radio" name="ver" value={o.ver} defaultChecked={visor.ultimo === (o.ver === "ultimo")} onChange={(e) => e.currentTarget.form?.requestSubmit()} className="sr-only" />
+                    {o.texto}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : (
+            <input type="hidden" name="ver" value={visor.ultimo ? "ultimo" : "resumen"} />
+          )}
+          <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={visor.disponible} />
+          <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Aplicar fechas</button>
+        </div>
       </form>
 
       <div className="relative isolate flex h-[calc(100dvh-8rem)] min-h-[560px] overflow-hidden rounded-md border border-stone-300 bg-white">
@@ -473,7 +516,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
               ))}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3">
-              {pestana === "filtrar" && (
+              {pestana === "buscar" && (
                 <>
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-stone-400" aria-hidden />
