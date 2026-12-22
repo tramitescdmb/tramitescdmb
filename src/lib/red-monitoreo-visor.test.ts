@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIAS_ICA } from "@/lib/red-monitoreo";
 import { ultimosDatos } from "@/lib/red-monitoreo-datos";
 import { areaZona, circulo, csvVisor, enZona, escalaDe, filtrarVisor, geoJsonVisor, htmlReporteVisor, radioLluvia, tramosDeRio, type PuntoVisor } from "@/lib/red-monitoreo-visor";
+import { CAPAS_CONTEXTO } from "@/lib/capas-contexto";
+import { cargarCapa, nombresDelPunto, relacionar } from "@/lib/red-monitoreo-visor-capas";
 import { municipioDe } from "@/lib/red-monitoreo-visor-datos";
 
 const punto = (cambios: Partial<PuntoVisor>): PuntoVisor => ({
@@ -61,6 +63,21 @@ describe("visor de la red de monitoreo", () => {
     expect(de(1).nombre).toBe("1 a 2");
     expect(de(10).nombre).toBe("9 a 10");
     expect(escalaDe("RHC", [5, 5])(5).nombre).toBe("5");
+  });
+
+  it("relaciona los puntos con las capas y dice dónde no hay", () => {
+    const cuadro = (nombre: string, lon: number) => ({ type: "Feature" as const, properties: { nombre, tipo: "Parque" }, geometry: { type: "Polygon" as const, coordinates: [[[lon, 7], [lon + 0.1, 7], [lon + 0.1, 7.2], [lon, 7.2], [lon, 7]]] } });
+    const areas = cargarCapa(CAPAS_CONTEXTO.find((c) => c.id === "areas")!, [cuadro("Con punto", -73.2), cuadro("Vecina", -73.1), cuadro("Lejana", -72)]);
+    const ps = [punto({}), punto({ id: "x", lat: 6 })];
+    expect(relacionar(areas, ps)).toMatchObject({ fuera: 1, sinPuntos: ["Lejana", "Vecina"], grupos: [{ nombre: "Con punto", tipo: "Parque", puntos: [{ id: "AIRE:1" }] }] });
+    // La vecina comparte el borde con la zona, pero no superficie.
+    expect(relacionar(areas, [ps[0]], { nombre: null, poligonos: [[[[7, -73.2], [7, -73.1], [7.2, -73.1], [7.2, -73.2]]]] }).sinPuntos).toEqual([]);
+    const rio = cargarCapa(CAPAS_CONTEXTO.find((c) => c.id === "hidro")!, [{ type: "Feature", properties: { nombre: "Río" }, geometry: { type: "LineString", coordinates: [[-73.121, 7], [-73.121, 7.2]] } }]);
+    expect(ps.map((p) => nombresDelPunto(rio, p))).toEqual(["Río", ""]);
+    expect(csvVisor(ps, periodo, [{ nombre: "areas_protegidas", de: (p) => nombresDelPunto(areas, p) }])).toContain("Con punto");
+    const html = htmlReporteVisor({ titulo: "R", periodo: "2026", filtros: [], puntos: ps, tramos: [], limites: [], capas: [relacionar(areas, ps)], generado: "hoy" });
+    expect(html).toContain("1 de 2 puntos están dentro de esta capa");
+    expect(html).toContain("Lejana; Vecina");
   });
 
   it("el reporte escapa los nombres", () => {

@@ -46,7 +46,7 @@ export const FICHAS_TABLERO = {
 };
 
 export const FICHA_VISOR =
-  "Ubicación de las tres redes en los 13 municipios de la jurisdicción. Aire: ICA del aire del último día válido. Corrientes: mediana del dato elegido en cada punto, y en cada tramo de río la del punto donde termina. Hidrometeorología: media del periodo; en la lluvia, total o media anual si pasa de un año. Ambas redes también pueden mostrar el último dato del periodo.";
+  "Ubicación de las redes elegidas en los 13 municipios de la jurisdicción. Aire: ICA del aire del último día válido. Corrientes: mediana del dato elegido en cada punto, y en cada tramo de río la del punto donde termina. Hidrometeorología: media del periodo; en la lluvia, total o media anual si pasa de un año. Ambas redes también pueden mostrar el último dato del periodo.";
 
 export const FICHA_CONSULTA: Record<Red, string> = {
   AIRE: "Series de tiempo de los contaminantes y variables meteorológicas de las estaciones del SVCA.",
