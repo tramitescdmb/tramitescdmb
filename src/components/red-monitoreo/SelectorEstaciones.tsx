@@ -5,7 +5,8 @@ import { ChevronDown } from "lucide-react";
 
 const plano = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-type Opcion = { id: string; nombre: string; municipio: string | null };
+/** `nota` va en gris después del nombre: los años con datos, por ejemplo. */
+type Opcion = { id: string; nombre: string; municipio: string | null; nota?: string };
 
 /** Una, varias o todas las estaciones. Sin marcas, o con todas, no se envía ninguna: la consulta las incluye todas. */
 export function SelectorEstaciones({ opciones, elegidas, titulo = "Estaciones", todos = "Todas" }: { opciones: Opcion[]; elegidas: string[]; titulo?: string; todos?: string }) {
@@ -13,6 +14,7 @@ export function SelectorEstaciones({ opciones, elegidas, titulo = "Estaciones", 
   const [texto, setTexto] = useState("");
   const [municipio, setMunicipio] = useState("");
   const municipios = [...new Set(opciones.flatMap((o) => o.municipio ?? []))].sort((a, b) => a.localeCompare(b, "es"));
+  const lugar = new Map(opciones.map((o, i) => [o.id, i + 1]));
   const visibles = opciones.filter((o) => plano(o.nombre).includes(plano(texto)) && (!municipio || o.municipio === municipio));
   const todas = marcadas.size === 0 || marcadas.size === opciones.length;
   const cambiar = (ids: string[], marcar: boolean) => {
@@ -56,7 +58,11 @@ export function SelectorEstaciones({ opciones, elegidas, titulo = "Estaciones", 
               <li key={o.id}>
                 <label className="flex cursor-pointer items-start gap-2 rounded px-1 py-1 hover:bg-stone-50">
                   <input type="checkbox" checked={marcadas.has(o.id)} onChange={(e) => cambiar([o.id], e.target.checked)} className="mt-0.5" />
-                  {o.nombre}
+                  <span className="w-6 flex-none text-right tabular-nums text-stone-500">{lugar.get(o.id)}</span>
+                  <span>
+                    {o.nombre}
+                    {o.nota && <span className="text-xs text-stone-500"> {o.nota}</span>}
+                  </span>
                 </label>
               </li>
             ))}

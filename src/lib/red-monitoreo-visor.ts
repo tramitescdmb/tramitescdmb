@@ -125,10 +125,13 @@ export function tramosDeRio(rio: string, lineas: Par[][], puntos: { id: string; 
 /** Radio del círculo de lluvia: el área, y no el radio, es proporcional a los milímetros. */
 export const radioLluvia = (mm: number, maximo: number) => 4 + 13 * Math.sqrt(maximo > 0 ? Math.max(0, mm) / maximo : 0);
 
+/** Una estación automática del aire también está en Hidrometeorología, con el código precedido de «A». */
+export const esAutomatica = (p: { id: string }) => p.id.startsWith("RHC:A");
+
 export type FiltroVisor = { redes: Red[]; municipio: string; q: string };
 const normal = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
-export function filtrarVisor(puntos: PuntoVisor[], f: FiltroVisor): PuntoVisor[] {
+export function filtrarVisor<T extends Pick<PuntoVisor, "red" | "municipio" | "codigo" | "nombre">>(puntos: T[], f: FiltroVisor): T[] {
   const q = normal(f.q);
   return puntos.filter((p) => f.redes.includes(p.red) && (!f.municipio || p.municipio === f.municipio) && (!q || normal(`${p.codigo} ${p.nombre}`).includes(q)));
 }

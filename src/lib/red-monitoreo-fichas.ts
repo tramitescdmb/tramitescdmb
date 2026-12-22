@@ -63,7 +63,7 @@ export const FICHAS_CONSULTA = {
   tablaIca: `ICA del aire de cada estación y día, por interpolación lineal entre los puntos de corte de la tabla 6 de la Resolución 2254 de 2017. Se calcula en los ${DIA_VALIDO}.`,
   ubicacion: "Coordenadas geográficas registradas de las estaciones consultadas.",
   ficha: "Datos de registro de la estación y parámetros que mide, con la fecha del primer y del último dato.",
-  estaciones: "Estaciones con datos del parámetro elegido.",
+  estaciones: "Estaciones con datos del parámetro elegido, con los años del primer y del último dato.",
 };
 
 export const FICHA_NIVELES =
