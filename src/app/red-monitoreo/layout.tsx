@@ -6,7 +6,7 @@ import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
 import { MenuRed } from "@/components/red-monitoreo/MenuRed";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
-  const [config, { puede, mineria, sincroniza, publico, conSesion }] = await Promise.all([getConfiguracionSitio(), accesoRedMonitoreo()]);
+  const [config, { puede, descarga, mineria, sincroniza, publico, conSesion }] = await Promise.all([getConfiguracionSitio(), accesoRedMonitoreo()]);
   const ancho = "mx-auto w-full max-w-6xl px-4 sm:px-6";
   return (
     <div className="flex flex-1 flex-col">
@@ -26,7 +26,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
               <span className="block truncate text-[11px] text-stone-500">CDMB</span>
             </span>
           </Link>
-          {puede && <MenuRed mineria={mineria} sincroniza={sincroniza} />}
+          {puede && <MenuRed mineria={mineria} informes={descarga} sincroniza={sincroniza} />}
           {conSesion && (
             <Link prefetch={false} href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-cdmb-700 hover:underline print:hidden">
               <ArrowLeft className="h-4 w-4" aria-hidden />
