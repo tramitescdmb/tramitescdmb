@@ -110,7 +110,7 @@ fallar() {
 errores() { grep -E '^(ORA|SP2)-' "$TMP/salida" | head -3 || true; }
 
 # Temperatura del agua medida en campo y altitud del punto. Con ellas y el oxígeno disuelto se calcula el porcentaje de saturación
-# que pide el ICA7 del IDEAM; la plataforma calcula el índice al terminar la carga. No se usa ica_mue, que es el índice anterior.
+# que pide el ICA7 del IDEAM; la plataforma calcula el ICA7 y los índices de contaminación (ICOMI, ICOMO, ICOSUS) al terminar la carga. No se usan ica_mue ni los ico*_mue.
 CAMPO="SELECT m.codigo_mue, m.codigo_pun, TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD') f, $(cifra d.valor_dca) t, $(cifra p.altitud_pun) alt
 FROM $ESQ.mdc_datoscampo d, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
 WHERE m.codigo_mue = d.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
@@ -148,7 +148,7 @@ MAX(CASE WHEN r.tipvalor_rem LIKE '%<%' THEN 1 ELSE 0 END)
 FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
 WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD')
 AND r.valor_rem IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
-AND (r.sigla_sus IN ('O.D','DBO5','DQO','pH','Turbiedad','Coliformes Fecales','Nitratos','Conductividad','conductividad')
+AND (r.sigla_sus IN ('O.D','DBO5','DQO','pH','Turbiedad','Coliformes Fecales','Coliformes Totales','Nitratos','Dureza','Alcalinidad','Conductividad','conductividad')
 OR r.sigla_sus LIKE 'S_lidos Suspendidos' OR r.sigla_sus LIKE 'F_sforo Total')
 GROUP BY m.codigo_pun, INITCAP(r.sigla_sus), TRUNC(m.fechatoma_mue);
 SELECT 'D|MDC|'||codigo_pun||'|NITROGENOTOTAL|'||f||'|'||TO_CHAR(ROUND(AVG(NVL(nt,ntk+no2+no3)),4),'FM99999999999990.0000')||'||0'

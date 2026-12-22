@@ -1,74 +1,14 @@
-import fs from "fs/promises";
-import path from "path";
-import { AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel, ImageRun, LevelFormat, Packer, PageNumber, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType } from "docx";
+import { AlignmentType, Paragraph, type Table } from "docx";
 import { ChartRun } from "docx/charts";
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, HORAS_MINIMAS, sumarDias } from "@/lib/red-monitoreo";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { cifra, lecturaContaminante, lecturaIca, MINIMO_CAJA, periodoEnFrase, porciento, representa, tituloInforme, type ContaminanteInforme, type Informe } from "@/lib/red-monitoreo-informe";
+import { corta, documentoWord, firmas, hex, nota, numerador, parrafo, portada, tabla, titulo, vineta, type Celda } from "@/lib/red-monitoreo-word";
 
-const VERDE = "026B4D";
-const GRIS = "57534E";
-/** Ancho útil de una hoja carta con márgenes de 2 cm, en veinteavos de punto. */
-const ANCHO = 9972;
-const LOGO = "public/negocios-verdes/iconografia/logo_cdmb.png";
 const COLORES = ["2A78D6", "FF8623", "038F67", "7B4FC9"];
 const MAX_DIAS_TABLA_ICA = 92;
 const MAX_FECHAS = 6;
-/** Una tabla corta no se parte entre dos páginas. */
-const MAX_FILAS_JUNTAS = 12;
-
-type Celda = string | { texto: string; fondo?: string; color?: string; negrita?: boolean };
-
-const hex = (c: string) => c.replace("#", "").toUpperCase();
-const parrafo = (texto: string) => new Paragraph({ children: [new TextRun(texto)], spacing: { after: 120 }, alignment: AlignmentType.JUSTIFIED });
-const vineta = (texto: string) => new Paragraph({ children: [new TextRun(texto)], numbering: { reference: "vinetas", level: 0 }, spacing: { after: 60 } });
-const titulo = (texto: string, nivel: 1 | 2) => new Paragraph({ text: texto, heading: nivel === 1 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2, keepNext: true });
-const nota = (texto: string) => new Paragraph({ children: [new TextRun({ text: texto, size: 16, color: GRIS })], spacing: { before: 60, after: 200 } });
-
-function tabla(anchos: number[], encabezado: string[], filas: Celda[][], { tamano = 17, izquierda = 1, margen = 70 } = {}): Table {
-  const suma = anchos.reduce((s, a) => s + a, 0);
-  const columnas = anchos.map((a) => Math.round((a / suma) * ANCHO));
-  const linea = { style: BorderStyle.SINGLE, size: 4, color: "D6D3D1" };
-  const junta = filas.length <= MAX_FILAS_JUNTAS;
-  const celda = (c: Celda, i: number, cabeza: boolean, sigue: boolean) => {
-    const { texto, fondo, color, negrita } = typeof c === "string" ? { texto: c, fondo: undefined, color: undefined, negrita: false } : c;
-    const relleno = cabeza ? VERDE : fondo;
-    return new TableCell({
-      width: { size: columnas[i], type: WidthType.DXA },
-      verticalAlign: VerticalAlign.CENTER,
-      margins: { top: 40, bottom: 40, left: margen, right: margen },
-      ...(relleno ? { shading: { type: ShadingType.CLEAR, color: "auto", fill: relleno } } : {}),
-      children: [
-        new Paragraph({
-          keepNext: sigue,
-          alignment: i < izquierda ? AlignmentType.LEFT : AlignmentType.CENTER,
-          children: [new TextRun({ text: texto, size: tamano, bold: cabeza || negrita, color: cabeza ? "FFFFFF" : color })],
-        }),
-      ],
-    });
-  };
-  return new Table({
-    width: { size: columnas.reduce((s, a) => s + a, 0), type: WidthType.DXA },
-    columnWidths: columnas,
-    layout: TableLayoutType.FIXED,
-    borders: { top: linea, bottom: linea, left: linea, right: linea, insideHorizontal: linea, insideVertical: linea },
-    rows: [
-      new TableRow({ tableHeader: true, cantSplit: true, children: encabezado.map((t, i) => celda(t, i, true, true)) }),
-      ...filas.map((f, j) => new TableRow({ cantSplit: true, children: f.map((c, i) => celda(c, i, false, junta && j < filas.length - 1)) })),
-    ],
-  });
-}
-
-function numerador(nombre: string) {
-  let n = 0;
-  return (texto: string) =>
-    new Paragraph({
-      keepNext: true,
-      spacing: { before: 200, after: 80 },
-      children: [new TextRun({ text: `${nombre} ${++n}. `, bold: true, size: 18 }), new TextRun({ text: texto, size: 18 })],
-    });
-}
 
 function grafica(c: ContaminanteInforme, desde: string, hasta: string, series: ContaminanteInforme["series"]): Paragraph {
   const fechas = Array.from({ length: diasEntre(desde, hasta) }, (_, i) => sumarDias(desde, i));
@@ -107,14 +47,11 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
   const nombre = (id: string) => nombres.get(id) ?? id;
   const pieTabla = numerador("Tabla");
   const pieFigura = numerador("Figura");
-  const logo = await fs.readFile(path.join(process.cwd(), LOGO)).catch(() => null);
   const mide = (id: string) => contaminantes.filter((c) => c.series.some((s) => s.estacion.id === id)).map((c) => c.sigla).join(" y ");
   const siglas = contaminantes.map((c) => c.sigla).join(" y ");
 
   const cuerpo: (Paragraph | Table)[] = [
-    new Paragraph({ children: [new TextRun({ text: tituloInforme(tipo), bold: true, size: 36, color: VERDE })], spacing: { after: 60 } }),
-    new Paragraph({ children: [new TextRun({ text: periodo, size: 26 })], spacing: { after: 60 } }),
-    new Paragraph({ children: [new TextRun({ text: "Sistema de Vigilancia de Calidad del Aire (SVCA)", color: GRIS })], spacing: { after: 280 } }),
+    ...portada(tituloInforme(tipo), periodo, "Sistema de Vigilancia de Calidad del Aire (SVCA)"),
 
     titulo("1. Objeto", 1),
     parrafo(
@@ -275,54 +212,9 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
       ),
     );
   }
-  cuerpo.push(
-    new Paragraph({ children: [], spacing: { before: 200 } }),
-    tabla([1, 1, 1], ["Elaboró", "Revisó", "Aprobó"], [["Nombre:", "Nombre:", "Nombre:"], ["Cargo:", "Cargo:", "Cargo:"], ["Fecha:", "Fecha:", "Fecha:"]], { izquierda: 3 }),
-  );
+  cuerpo.push(...firmas());
 
-  const documento = new Document({
-    title: `${tituloInforme(tipo)}, ${periodoEnFrase(periodo)}`,
-    creator: "CDMB",
-    styles: {
-      default: {
-        document: { run: { font: "Arial", size: 20 } },
-        heading1: { run: { font: "Arial", size: 26, bold: true, color: VERDE }, paragraph: { spacing: { before: 320, after: 120 } } },
-        heading2: { run: { font: "Arial", size: 22, bold: true, color: "1C1917" }, paragraph: { spacing: { before: 240, after: 100 } } },
-      },
-    },
-    numbering: { config: [{ reference: "vinetas", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 360, hanging: 240 } } } }] }] },
-    sections: [
-      {
-        properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1500, bottom: 1134, left: 1134, right: 1134, header: 500, footer: 500 } } },
-        headers: {
-          default: new Header({
-            children: [
-              new Paragraph({
-                border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: VERDE, space: 4 } },
-                children: [
-                  ...(logo ? [new ImageRun({ type: "png", data: logo, transformation: { width: 40, height: 41 }, altText: { name: "CDMB", description: "Logo de la CDMB", title: "CDMB" } })] : []),
-                  new TextRun({ text: `   Corporación Autónoma Regional para la Defensa de la Meseta de Bucaramanga`, size: 16, color: GRIS }),
-                ],
-              }),
-            ],
-          }),
-        },
-        footers: {
-          default: new Footer({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                children: [new TextRun({ size: 16, color: GRIS, children: [`${tituloInforme(tipo)}, ${periodoEnFrase(periodo)}. Página `, PageNumber.CURRENT, " de ", PageNumber.TOTAL_PAGES] })],
-              }),
-            ],
-          }),
-        },
-        children: cuerpo,
-      },
-    ],
-  });
-  return Packer.toBuffer(documento);
+  return documentoWord(`${tituloInforme(tipo)}, ${periodoEnFrase(periodo)}`, cuerpo);
 }
 
-const corta = (f: string) => f.split("-").reverse().join("/");
 const coordenada = (n: number) => n.toLocaleString("es-CO", { minimumFractionDigits: 5, maximumFractionDigits: 5 });
