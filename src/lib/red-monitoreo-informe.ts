@@ -110,13 +110,14 @@ export async function armarInforme(estaciones: EstacionRed[], rango: Rango) {
   const incluidas = estaciones.filter((e) => CONTAMINANTES.some((p) => serie(e.id, p).length > 0));
 
   const contaminantes = CONTAMINANTES.map((codigo) => {
-    const { limite, limiteAnual } = parametroDe("AIRE", codigo)!;
+    const { limite, limiteAnual, limiteAnual2030 } = parametroDe("AIRE", codigo)!;
     const series = incluidas.map((e) => ({ estacion: e, dias: serie(e.id, codigo) as Dia[] })).filter((s) => s.dias.length > 0);
     return {
       codigo,
       sigla: SIGLAS[codigo],
       limite: limite!.valor,
       limiteAnual: limiteAnual!,
+      limiteAnual2030: limiteAnual2030!,
       series,
       resumen: series.map((s) => resumirSerie(s.estacion.id, s.dias, limite!.valor, total)),
       ica: series.map((s) => {
@@ -177,6 +178,7 @@ export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): 
   const incompletas = c.resumen.filter((r) => !r.cumple);
   const completas = c.resumen.filter((r) => r.cumple);
   const sobreAnual = completas.filter((r) => r.media > c.limiteAnual);
+  const sobre2030 = completas.filter((r) => r.media > c.limiteAnual2030);
   return [
     c.resumen.length === 1
       ? `La media del periodo en ${nombre(c.resumen[0].estacionId)} fue de ${cifra(medias[0])} µg/m³.`
@@ -190,6 +192,9 @@ export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): 
           sobreAnual.length === 0
             ? `Las estaciones con representatividad suficiente cumplieron el nivel máximo permisible anual (${c.limiteAnual} µg/m³).`
             : `Superaron el nivel máximo permisible anual (${c.limiteAnual} µg/m³): ${lista(sobreAnual.map((r) => `${nombre(r.estacionId)} (${cifra(r.media)} µg/m³)`))}.`,
+          sobre2030.length === 0
+            ? `También cumplen el nivel anual exigible desde el 1 de enero de 2030 (${c.limiteAnual2030} µg/m³).`
+            : `Están por encima del nivel anual exigible desde el 1 de enero de 2030 (${c.limiteAnual2030} µg/m³): ${lista(sobre2030.map((r) => `${nombre(r.estacionId)} (${cifra(r.media)} µg/m³)`))}.`,
         ]
       : []),
     ...(incompletas.length > 0 ? [`No alcanzaron la representatividad mínima del 75 %: ${lista(incompletas.map((r) => `${nombre(r.estacionId)} (${representa(r.representatividad)})`))}.`] : []),

@@ -12,6 +12,7 @@ import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { BarrasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
+import { LimitesAnuales } from "@/components/red-monitoreo/LimitesAnuales";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
@@ -239,11 +240,9 @@ async function Aire({ c, estaciones }: Datos) {
             datos={completas.map((f) => ({ etiqueta: nombre(f.clave).replace(/^ESTACION /, "").split(" - ")[0], titulo: nombre(f.clave), valor: f.promedio }))}
             unidad={p.unidad!}
             limite={p.limiteAnual}
+            limite2030={p.limiteAnual2030}
           />
-          <p className="mt-3 flex items-center gap-2 text-xs text-stone-600">
-            <span className="h-0.5 w-6 flex-none bg-[#d03b3b] [print-color-adjust:exact]" aria-hidden />
-            Nivel máximo permisible anual (Resolución 2254 de 2017): {p.limiteAnual} {p.unidad}
-          </p>
+          <LimitesAnuales parametro={p} />
         </TarjetaTablero>
         {gases.length > 0 && <Gases datos={gases} c={c} nombre={nombre} lapso={lapso} />}
         {t.anios.length > 1 && (
