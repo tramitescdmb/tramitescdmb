@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Camera, Download, FileText, Layers, Minus, Plus, Ruler, Search, SlidersHorizontal, Undo2, X } from "lucide-react";
+import { Camera, Check, Download, FileText, Layers, Minus, Plus, Ruler, Search, SlidersHorizontal, Undo2, X } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import type { Feature, FeatureCollection } from "geojson";
 import { abrirInformeHtml } from "@/lib/abrir-informe";
@@ -11,6 +11,7 @@ import { distanciaM, formatoArea, formatoDistancia } from "@/lib/negocios-verdes
 import { REDES, type Red } from "@/lib/red-monitoreo";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
 import { areaZona, categoriasPresentes, circulo, COLOR_LLUVIA, csvVisor, enZona, filtrarVisor, geoJsonVisor, htmlReporteVisor, perimetroZona, poligonosDe, radioLluvia, type FiltroVisor, type PuntoVisor, type Zona } from "@/lib/red-monitoreo-visor";
+import { cargarCapa, columnaCapa, nombresDelPunto, relacionar, type CapaCargada } from "@/lib/red-monitoreo-visor-capas";
 import type { SinUbicar as PuntoSinUbicar, Visor } from "@/lib/red-monitoreo-visor-datos";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { PanelMedirRed, type CapaPoligonos, type ModoMedir } from "@/components/red-monitoreo/PanelMedirRed";
@@ -46,9 +47,11 @@ function Casilla({ marcada, cambiar, children }: { marcada: boolean; cambiar: (v
   );
 }
 
-function Lista({ rotulo, name, valor, opciones }: { rotulo: string; name: string; valor: string; opciones: { codigo: string; nombre: string }[] }) {
+/** Con su red apagada no se ve, pero conserva lo elegido al consultar. */
+function Lista({ visible, rotulo, name, valor, opciones }: { visible: boolean; rotulo: string; name: string; valor: string; opciones: { codigo: string; nombre: string }[] }) {
+  if (!visible) return <input type="hidden" name={name} value={valor} />;
   return (
-    <label className="min-w-0 text-xs font-medium text-stone-600">
+    <label className="text-xs font-medium text-stone-600">
       {rotulo}
       <select name={name} defaultValue={valor} className={CAMPO}>
         {opciones.map((o) => (
@@ -97,7 +100,7 @@ function Serie({ punto }: { punto: PuntoVisor }) {
   );
 }
 
-function Ficha({ punto: p, consulta, cerrar }: { punto: PuntoVisor; consulta: string; cerrar: () => void }) {
+function Ficha({ punto: p, capas, consulta, cerrar }: { punto: PuntoVisor; capas: CapaCargada[]; consulta: string; cerrar: () => void }) {
   return (
     <article className="absolute right-3 top-3 z-[1000] max-h-[calc(100%-3rem)] w-[300px] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-md border border-stone-300 bg-white shadow-lg" aria-label={titulo(p)}>
       <div className="flex items-start gap-2 px-4 pt-3">
@@ -129,6 +132,16 @@ function Ficha({ punto: p, consulta, cerrar }: { punto: PuntoVisor; consulta: st
             </div>
           ))}
         </dl>
+        {capas.length > 0 && (
+          <dl className="mt-2 space-y-1 border-t border-stone-200 pt-2 text-xs">
+            {capas.map((c) => (
+              <div key={c.capa.id}>
+                <dt className="text-stone-500">{c.capa.etiqueta}</dt>
+                <dd className="text-stone-900">{nombresDelPunto(c, p) || (c.capa.id === "hidro" ? "Ninguno a 500 m o menos" : "Fuera de esta capa")}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {p.incompleto && <p className="mt-2 text-xs text-stone-600">Dato en menos del 75 % de los días: la cifra no representa el periodo.</p>}
         <Serie punto={p} />
         <Link prefetch={false} href={consulta} className="mt-3 inline-block text-xs font-medium text-cdmb-700 hover:underline">
@@ -157,8 +170,8 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
   const [acercamiento, setAcercamiento] = useState(9);
   const [panel, setPanel] = useState(true);
   const [pestana, setPestana] = useState<Pestana>("filtrar");
-  const [filtro, setFiltro] = useState<FiltroVisor>({ redes: visor.red ? [visor.red] : ORDEN, municipio: "", q: "" });
-  const [activas, setActivas] = useState<string[]>([]);
+  const [filtro, setFiltro] = useState<FiltroVisor>({ redes: visor.redes, municipio: "", q: "" });
+  const [activas, setActivas] = useState<string[]>(["areas", "paramos"]);
   const [verNombres, setVerNombres] = useState(true);
   const [elegido, setElegido] = useState<string | null>(null);
   const [modo, setModo] = useState<ModoMedir>("zona");
@@ -180,6 +193,8 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     () => ({ type: "FeatureCollection", features: limites.map((l) => ({ type: "Feature", properties: { nombre: l.nombre }, geometry: { type: "MultiPolygon", coordinates: l.anillos.map((a) => [a.map(([lat, lon]) => [lon, lat])]) } })) }),
     [limites],
   );
+  /** Capas encendidas y ya descargadas: con ellas se relacionan los puntos en la ficha, el reporte y las descargas. */
+  const encendidas = useMemo(() => CAPAS_CONTEXTO.filter((c) => activas.includes(c.id) && geo[c.id]).map((c) => cargarCapa(c, geo[c.id])), [activas, geo]);
   /** Polígonos de la capa elegida, por nombre. */
   const poligonos = useMemo(() => {
     const fuente = CAPAS_CONTEXTO.find((c) => c.id === capaZona)?.fuente;
@@ -391,6 +406,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     setCentro(null);
     setPoligono(null);
   };
+  const columnas = () => encendidas.map((c) => ({ nombre: columnaCapa(c.capa), de: (p: PuntoVisor) => nombresDelPunto(c, p) }));
   const reporte = () => {
     const ids = new Set(salida.map((p) => p.id));
     const html = htmlReporteVisor({
@@ -400,6 +416,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
       puntos: salida,
       tramos: tramosVisibles.filter((t) => ids.has(t.hasta)),
       limites,
+      capas: encendidas.map((c) => relacionar(c, salida, deZona ? zona : null)),
       ...(deZona ? { zona, area: formatoArea(areaZona(zona)), perimetro: formatoDistancia(perimetroZona(zona)) } : {}),
       generado: new Date().toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Bogota" }),
     });
@@ -413,14 +430,35 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
 
   return (
     <div className="space-y-4 xl:mx-[calc((100%-100vw)/2+2rem)]">
-      <form action="/red-monitoreo/visor" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-[1.2fr_1.6fr_1.2fr_1.2fr_1fr_1fr_auto]">
-        <Lista rotulo="Contaminante del aire" name="parametro" valor={visor.parametro} opciones={visor.parametros} />
-        <Lista rotulo="Dato de las corrientes" name="agua" valor={visor.agua} opciones={visor.aguas} />
-        <Lista rotulo="Dato hidrometeorológico" name="hidro" valor={visor.hidro} opciones={visor.hidros} />
-        <Lista rotulo="Corrientes e hidrometeorología" name="ver" valor={visor.ultimo ? "ultimo" : "resumen"} opciones={[{ codigo: "resumen", nombre: "Resumen del periodo" }, { codigo: "ultimo", nombre: "Último dato del periodo" }]} />
-        {filtro.redes.length === 1 && <input type="hidden" name="red" value={filtro.redes[0]} />}
+      <form action="/red-monitoreo/visor" className="flex flex-wrap gap-3 rounded-md border border-stone-200 bg-white p-4 [&_fieldset>div]:basis-full [&_label]:min-w-0 [&_label]:flex-[1_1_11rem]">
+        <div className="flex basis-full flex-wrap items-center gap-2" role="group" aria-label="Redes en el mapa">
+          <span className="mr-1 text-xs font-medium text-stone-600">Redes en el mapa</span>
+          {ORDEN.map((r) => {
+            const activa = filtro.redes.includes(r);
+            const Marca = activa ? Check : Plus;
+            return (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={activa}
+                disabled={activa && filtro.redes.length === 1}
+                onClick={() => setFiltro({ ...filtro, redes: ORDEN.filter((x) => (x === r ? !activa : filtro.redes.includes(x))) })}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium ${activa ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800" : "border-stone-300 bg-white text-stone-600 hover:bg-stone-50"}`}
+              >
+                <Marca className="h-4 w-4" aria-hidden />
+                {REDES[r].nombre}
+                <span className="tabular-nums opacity-70">{cuenta(r)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <Lista visible={filtro.redes.includes("AIRE")} rotulo="Contaminante del aire" name="parametro" valor={visor.parametro} opciones={visor.parametros.map((p) => ({ ...p, nombre: p.nombre.replace(/^Material particulado (.+)$/, "$1, material particulado") }))} />
+        <Lista visible={filtro.redes.includes("MDC")} rotulo="Dato de las corrientes" name="agua" valor={visor.agua} opciones={visor.aguas} />
+        <Lista visible={filtro.redes.includes("RHC")} rotulo="Dato hidrometeorológico" name="hidro" valor={visor.hidro} opciones={visor.hidros} />
+        <Lista visible={filtro.redes.some((r) => r !== "AIRE")} rotulo="Valor de cada punto" name="ver" valor={visor.ultimo ? "ultimo" : "resumen"} opciones={[{ codigo: "resumen", nombre: "Resumen del periodo" }, { codigo: "ultimo", nombre: "Último dato del periodo" }]} />
+        {filtro.redes.length < ORDEN.length && <input type="hidden" name="red" value={filtro.redes.join(",")} />}
         <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={visor.disponible} />
-        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700 sm:col-span-2 2xl:col-span-1">Consultar</button>
+        <button className="flex-[1_1_8rem] self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
       </form>
 
       <div className="relative isolate flex h-[calc(100dvh-8rem)] min-h-[560px] overflow-hidden rounded-md border border-stone-300 bg-white">
@@ -453,16 +491,6 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                       {visibles.length === 0 && <li className="px-2.5 py-1.5 text-stone-500">Sin resultados.</li>}
                     </ul>
                   )}
-                  <Rotulo>Redes</Rotulo>
-                  {ORDEN.map((r) => (
-                    <Casilla key={r} marcada={filtro.redes.includes(r)} cambiar={(v) => setFiltro({ ...filtro, redes: v ? [...filtro.redes, r] : filtro.redes.filter((x) => x !== r) })}>
-                      <span className="flex-1">
-                        {REDES[r].nombre}
-                        {visor.ultimos[r] && <span className="block text-[11px] text-stone-500">Último dato: {fechaTexto(visor.ultimos[r])}</span>}
-                      </span>
-                      <span className="tabular-nums text-stone-500">{cuenta(r)}</span>
-                    </Casilla>
-                  ))}
                   <Rotulo>Municipio</Rotulo>
                   <ul>
                     {porMunicipio.map((m) => (
@@ -474,10 +502,10 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                       </li>
                     ))}
                   </ul>
-                  {(filtro.q || filtro.municipio || filtro.redes.length < ORDEN.length) && (
+                  {(filtro.q || filtro.municipio) && (
                     <button type="button" onClick={() => {
                         elegirMunicipio("");
-                        setFiltro({ redes: ORDEN, municipio: "", q: "" });
+                        setFiltro((f) => ({ ...f, municipio: "", q: "" }));
                       }} className={`${ACCION} mt-3`}>
                       <Undo2 className="h-3.5 w-3.5" aria-hidden />
                       Quitar filtros
@@ -486,7 +514,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                   {sinDato > 0 && (
                     <p className="mt-3 text-[11px] leading-snug text-stone-600">
                       {sinDato === 1 ? "1 punto tiene" : `${sinDato} puntos tienen`} datos en otras fechas.{" "}
-                      <Link prefetch={false} href={`/red-monitoreo/visor?${new URLSearchParams({ parametro: visor.parametro, agua: visor.agua, hidro: visor.hidro, ver: visor.ultimo ? "ultimo" : "resumen", periodo: "todo", ...(filtro.redes.length === 1 && { red: filtro.redes[0] }) })}`} className="font-medium text-cdmb-700 hover:underline">
+                      <Link prefetch={false} href={`/red-monitoreo/visor?${new URLSearchParams({ parametro: visor.parametro, agua: visor.agua, hidro: visor.hidro, ver: visor.ultimo ? "ultimo" : "resumen", periodo: "todo", ...(filtro.redes.length < ORDEN.length && { red: filtro.redes.join(",") }) })}`} className="font-medium text-cdmb-700 hover:underline">
                         Ver toda la serie
                       </Link>
                     </p>
@@ -557,6 +585,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
               <p className="mb-2 text-xs text-stone-600">
                 {deZona ? "En la zona" : "En el mapa"}: {salida.length} {salida.length === 1 ? "punto" : "puntos"}
               </p>
+              <p className="mb-2 text-[11px] leading-snug text-stone-600">{encendidas.length ? `Relacionados con: ${encendidas.map((c) => c.capa.etiqueta.toLowerCase().replace("aica", "AICA")).join(", ")}.` : "Encienda capas para relacionarlas en el reporte."}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={!salida.length} onClick={reporte} className={ACCION}>
                   <FileText className="h-3.5 w-3.5" aria-hidden />
@@ -564,11 +593,11 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                 </button>
                 {descarga && (
                   <>
-                    <button type="button" disabled={!salida.length} onClick={() => descargar(`${archivo}.csv`, csvVisor(salida, periodo), "text/csv;charset=utf-8")} className={ACCION}>
+                    <button type="button" disabled={!salida.length} onClick={() => descargar(`${archivo}.csv`, csvVisor(salida, periodo, columnas()), "text/csv;charset=utf-8")} className={ACCION}>
                       <Download className="h-3.5 w-3.5" aria-hidden />
                       CSV
                     </button>
-                    <button type="button" disabled={!salida.length} onClick={() => descargar(`${archivo}.geojson`, geoJsonVisor(salida, periodo, deZona ? zona : null), "application/geo+json")} className={ACCION}>
+                    <button type="button" disabled={!salida.length} onClick={() => descargar(`${archivo}.geojson`, geoJsonVisor(salida, periodo, deZona ? zona : null, columnas()), "application/geo+json")} className={ACCION}>
                       <Download className="h-3.5 w-3.5" aria-hidden />
                       GeoJSON
                     </button>
@@ -587,8 +616,8 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
             <Herramienta texto="Alejar" icono={Minus} accion={() => mapa.current?.zoomOut()} />
             <Herramienta texto="Descargar imagen del mapa" icono={Camera} accion={() => void imagen()} />
           </div>
-          <Leyenda puntos={visibles} aire={nombreAire} escalas={visor.escalas} />
-          {ficha && <Ficha punto={ficha} consulta={consultaDe(ficha)} cerrar={() => setElegido(null)} />}
+          <Leyenda puntos={visibles} aire={nombreAire} escalas={visor.escalas} ultimos={visor.ultimos} />
+          {ficha && <Ficha punto={ficha} capas={encendidas} consulta={consultaDe(ficha)} cerrar={() => setElegido(null)} />}
           {aviso && (
             <p role="status" className="absolute bottom-6 left-1/2 z-[1002] max-w-[90%] -translate-x-1/2 rounded-md bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">
               {aviso}
@@ -616,7 +645,7 @@ function SinUbicar({ titulo, nombres }: { titulo: string; nombres: string[] }) {
   );
 }
 
-function Leyenda({ puntos, aire, escalas }: { puntos: PuntoVisor[]; aire: string; escalas: Visor["escalas"] }) {
+function Leyenda({ puntos, aire, escalas, ultimos }: { puntos: PuntoVisor[]; aire: string; escalas: Visor["escalas"]; ultimos: Visor["ultimos"] }) {
   const redes = ORDEN.filter((r) => puntos.some((p) => p.red === r));
   if (redes.length === 0) return null;
   return (
@@ -628,6 +657,7 @@ function Leyenda({ puntos, aire, escalas }: { puntos: PuntoVisor[]; aire: string
         return (
           <div key={r} className="py-1">
             <p className="font-semibold text-stone-900">{r === "AIRE" ? `ICA del aire, ${aire.replace("Material particulado ", "")}` : ps[0].indicador}</p>
+            {ultimos[r] && <p className="text-stone-500">Último dato: {fechaTexto(ultimos[r])}</p>}
             <ul className="mt-1 space-y-0.5">
               {categorias.map((c) => (
                 <li key={c.nombre} className="flex items-center gap-1.5">

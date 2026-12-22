@@ -111,7 +111,8 @@ export type Visor = {
   hidros: Opcion[];
   /** Último dato de cada punto en vez del resumen del periodo. */
   ultimo: boolean;
-  red: Red | null;
+  /** Redes que se muestran al abrir. */
+  redes: Red[];
   /** Categorías oficiales de lo que se dibuja; sin ellas, los rangos salen de los puntos. */
   escalas: Partial<Record<Red, readonly Categoria[]>>;
   puntos: PuntoVisor[];
@@ -134,7 +135,8 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
   const pAgua = aguas.find((x) => x.codigo === uno("agua")) ?? parametroDe("MDC", "ICA7")!;
   const pHidro = hidros.find((x) => x.codigo === uno("hidro")) ?? parametroDe("RHC", "PRECIPITACION")!;
   const verUltimo = uno("ver") === "ultimo";
-  const red = (["AIRE", "MDC", "RHC"] as const).find((r) => r === uno("red")) ?? null;
+  const pedidas = (uno("red") ?? "").split(",");
+  const redes = (["AIRE", "MDC", "RHC"] as const).filter((r) => pedidas.includes(r));
   const [aire, agua, hidro] = [conSerie("AIRE", parametro), conSerie("MDC", pAgua.codigo), conSerie("RHC", pHidro.codigo)];
   const disponible = disponibilidad([...aire, ...agua, ...hidro]);
   if (!disponible) return null;
@@ -274,7 +276,7 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
     hidro: pHidro.codigo,
     hidros: hidros.map(({ codigo, nombre }) => ({ codigo, nombre })),
     ultimo: verUltimo,
-    red,
+    redes: redes.length ? redes : ["AIRE", "MDC", "RHC"],
     escalas: { AIRE: CATEGORIAS_ICA, ...(oficial && { MDC: oficial.categorias }) },
     puntos,
     tramos: tramosConPuntos(puntos),
