@@ -1,3 +1,4 @@
+import type { Capacidad } from "@/lib/asistente/guias";
 import { tienePermiso, type PermisosUsuario } from "@/lib/permisos";
 
 export function accedeRedMonitoreo(p: PermisosUsuario): boolean {
@@ -14,4 +15,9 @@ export function puedeMineriaRed(p: PermisosUsuario): boolean {
 
 export function puedeSincronizarRed(p: PermisosUsuario): boolean {
   return p.esAdmin || (accedeRedMonitoreo(p) && tienePermiso(p, "redMonitoreo.sincronizacion", "ACTUALIZAR"));
+}
+
+/** Lo que la persona puede hacer en el módulo, para que la ayuda muestre solo eso. */
+export function capacidadesAyudaRed({ descarga, mineria, sincroniza }: { descarga: boolean; mineria: boolean; sincroniza: boolean }): Capacidad[] {
+  return [...(descarga ? (["RED_DESCARGA"] as const) : []), ...(mineria ? (["RED_MINERIA"] as const) : []), ...(sincroniza ? (["RED_SINCRONIZAR"] as const) : [])];
 }

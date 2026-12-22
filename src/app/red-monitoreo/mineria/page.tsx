@@ -21,7 +21,6 @@ import {
   lecturaProporcion,
   lecturaSemanal,
 } from "@/lib/red-monitoreo-lecturas";
-import { AyudaCampo } from "@/components/Field";
 import { Chip, TarjetaTablero } from "@/components/tablero";
 import { Analisis } from "@/components/red-monitoreo/Analisis";
 import { ColumnasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
@@ -33,6 +32,7 @@ import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { Desviaciones } from "@/components/red-monitoreo/Desviaciones";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
+import { FICHA_MINERIA, FICHAS_MINERIA } from "@/lib/red-monitoreo-fichas";
 
 export const metadata: Metadata = { title: "Minería de datos de la red de monitoreo — CDMB" };
 
@@ -95,7 +95,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const propias = series.filter((s) => s.parametro === p.codigo && s.estacionId.startsWith(`${red}:`));
   const reciente = [...propias].sort((a, b) => b.hasta.slice(0, 4).localeCompare(a.hasta.slice(0, 4)) || b.registros - a.registros)[0];
   const estacion = c.estacion ?? c.estaciones.find((e) => e.id === reciente?.estacionId) ?? null;
-  const marco = { vista: "/red-monitoreo/mineria", red } as const;
+  const marco = { vista: "/red-monitoreo/mineria", red, muestra: FICHA_MINERIA[red] } as const;
   // El periodo se cuenta sobre la estación analizada, que puede ser la elegida por defecto.
   const disponible = disponibilidad(propias.filter((s) => s.estacionId === estacion?.id));
   if (!estacion || !disponible) {
@@ -180,7 +180,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         <TarjetaTablero
           icon={TrendingUp}
           titulo="Evolución anual"
-          descripcion={`${anual} (${unidad})${m.anios.length ? `, ${m.anios[0].anio} a ${m.anios[m.anios.length - 1].anio}` : ""}`}
+          descripcion={`${anual} (${unidad})${m.anios.length ? `, ${m.anios[0].anio} a ${m.anios[m.anios.length - 1].anio}` : ""}`} detalle={FICHAS_MINERIA.anual(p, continua)}
           accion={<Chip tono={lectura.tono}>{lectura.texto}</Chip>}
         >
           <Columnas datos={m.anios.map((a) => ({ etiqueta: String(a.anio), valor: a.valor }))} unidad={unidad} limite={p.limiteAnual} limite2030={p.limiteAnual2030} />
@@ -189,19 +189,19 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
 
         {m.mes && (
-          <TarjetaTablero icon={CalendarDays} titulo="Comportamiento mensual" descripcion={`${p.acumulado ? "Total" : "Promedio"} por mes (${unidad}), ${m.meses[0].anio} a ${m.meses[m.meses.length - 1].anio}`}>
+          <TarjetaTablero icon={CalendarDays} titulo="Comportamiento mensual" descripcion={`${p.acumulado ? "Total" : "Promedio"} por mes (${unidad}), ${m.meses[0].anio} a ${m.meses[m.meses.length - 1].anio}`} detalle={FICHAS_MINERIA.mensual(p)}>
             <Columnas datos={m.mes.map((v, i) => ({ etiqueta: MESES[i].slice(0, 3), titulo: MESES[i], valor: v }))} unidad={unidad} destacar />
             <Analisis lectura={lecturaMensual(m, p, unidad)} />
           </TarjetaTablero>
         )}
         {m.semana && (
-          <TarjetaTablero icon={CalendarDays} titulo="Comportamiento semanal" descripcion={`Promedio por día (${unidad}), ${m.desde!.slice(0, 4)} a ${m.hasta!.slice(0, 4)}`}>
+          <TarjetaTablero icon={CalendarDays} titulo="Comportamiento semanal" descripcion={`Promedio por día (${unidad}), ${m.desde!.slice(0, 4)} a ${m.hasta!.slice(0, 4)}`} detalle={FICHAS_MINERIA.semanal(p)}>
             <Columnas datos={m.semana.map((v, i) => ({ etiqueta: DIAS_SEMANA[i].slice(0, 3), titulo: DIAS_SEMANA[i], valor: v }))} unidad={unidad} destacar />
             <Analisis lectura={lecturaSemanal(m, unidad)} />
           </TarjetaTablero>
         )}
         {m.lluvia && (
-          <TarjetaTablero icon={CloudRain} titulo="Días con lluvia y sin lluvia" descripcion={`Promedio (${unidad}), ${intervalo(m.lluvia.desde, m.lluvia.hasta)}`}>
+          <TarjetaTablero icon={CloudRain} titulo="Días con lluvia y sin lluvia" descripcion={`Promedio (${unidad}), ${intervalo(m.lluvia.desde, m.lluvia.hasta)}`} detalle={FICHAS_MINERIA.lluvia}>
             <Columnas
               datos={[
                 { etiqueta: `Con lluvia (${m.lluvia.diasCon.toLocaleString("es-CO")} días)`, valor: m.lluvia.conLluvia, color: "#2a78d6" },
@@ -213,19 +213,19 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           </TarjetaTablero>
         )}
         {m.excedencias && m.excedencias.anios.length > 0 && (
-          <TarjetaTablero icon={Gauge} titulo="Días sobre el límite diario" descripcion={`Días por año, ${m.excedencias.anios[0].anio} a ${m.excedencias.anios[m.excedencias.anios.length - 1].anio}`}>
+          <TarjetaTablero icon={Gauge} titulo="Días sobre el límite diario" descripcion={`Días por año, ${m.excedencias.anios[0].anio} a ${m.excedencias.anios[m.excedencias.anios.length - 1].anio}`} detalle={FICHAS_MINERIA.excedencias(p)}>
             <Columnas datos={m.excedencias.anios.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio} (${a.validos} días medidos)`, valor: a.dias }))} unidad="días" />
             <Analisis lectura={lecturaExcedencias(m, p)} />
           </TarjetaTablero>
         )}
         {m.proporcion.length > 0 && (
-          <TarjetaTablero icon={Wind} titulo="Proporción de PM2.5 en el PM10" descripcion={`Porcentaje por año, ${m.proporcion[0].anio} a ${m.proporcion[m.proporcion.length - 1].anio}`}>
+          <TarjetaTablero icon={Wind} titulo="Proporción de PM2.5 en el PM10" descripcion={`Porcentaje por año, ${m.proporcion[0].anio} a ${m.proporcion[m.proporcion.length - 1].anio}`} detalle={FICHAS_MINERIA.proporcion}>
             <Columnas datos={m.proporcion.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio} (${a.n} días)`, valor: a.valor }))} unidad="%" />
             <Analisis lectura={lecturaProporcion(m)} />
           </TarjetaTablero>
         )}
         {m.desviaciones.length > 0 && (
-          <TarjetaTablero icon={CalendarDays} titulo="Últimos meses del periodo frente al promedio histórico" descripcion={unidad}>
+          <TarjetaTablero icon={CalendarDays} titulo="Últimos meses del periodo frente al promedio histórico" descripcion={unidad} detalle={FICHAS_MINERIA.desviaciones}>
             <Desviaciones datos={m.desviaciones} unidad={unidad} />
             <Analisis lectura={lecturaDesviaciones(m)} />
           </TarjetaTablero>
@@ -233,26 +233,21 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       </div>
 
       {m.categorias.length > 0 && (
-        <TarjetaTablero icon={Droplets} titulo="Muestras por categoría del ICA7" descripcion={`Muestras por año según el índice de calidad del agua ICA7 del IDEAM, ${m.categorias[0].anio} a ${m.categorias[m.categorias.length - 1].anio}`}>
+        <TarjetaTablero icon={Droplets} titulo="Muestras por categoría del ICA7" descripcion={`Muestras por año según el índice de calidad del agua ICA7 del IDEAM, ${m.categorias[0].anio} a ${m.categorias[m.categorias.length - 1].anio}`} detalle={FICHAS_MINERIA.categorias}>
           <ColumnasCategorias filas={m.categorias.map((a) => ({ etiqueta: String(a.anio), cuentas: a.cuentas }))} categorias={CATEGORIAS_AGUA} unidad="muestras" />
           <Analisis lectura={lecturaCategorias(m)} />
         </TarjetaTablero>
       )}
 
       {m.calendario.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo="Calendario del ICA del aire" descripcion={`Resolución 2254 de 2017. Últimos 12 meses del periodo, ${intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha)}`}>
+        <TarjetaTablero icon={CalendarDays} titulo="Calendario del ICA del aire" descripcion={`Resolución 2254 de 2017. Últimos 12 meses del periodo, ${intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha)}`} detalle={FICHAS_MINERIA.calendario}>
           <CalendarioIca dias={m.calendario} parametro={p.codigo} />
           <Analisis lectura={lecturaCalendario(m.calendario, p.codigo)} />
         </TarjetaTablero>
       )}
 
       {m.meses.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo={
-            <>
-              Histórico mensual
-              <AyudaCampo texto="Las celdas vacías corresponden a meses con datos en menos del 75 % de los días." />
-            </>
-          } descripcion={unidad}>
+        <TarjetaTablero icon={CalendarDays} titulo="Histórico mensual" descripcion={unidad} detalle={FICHAS_MINERIA.historico(p)}>
           <MesesPorAnio filas={m.meses} unidad={unidad} />
         </TarjetaTablero>
       )}
@@ -261,7 +256,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         icon={TriangleAlert}
         tono="ambar"
         titulo={p.acumulado ? "Días de mayor precipitación" : "Valores atípicos"}
-        descripcion={m.desde && m.hasta ? intervalo(m.desde, m.hasta) : unidad}
+        descripcion={m.desde && m.hasta ? intervalo(m.desde, m.hasta) : unidad} detalle={p.acumulado ? FICHAS_MINERIA.maximos : FICHAS_MINERIA.atipicos}
         sinRelleno
       >
         {m.atipicos.length === 0 ? (
@@ -287,7 +282,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       <TarjetaTablero
         icon={MapPin}
         titulo="Comparación de estaciones"
-        descripcion={`Último año ${continua ? "completo" : "con muestras"} del periodo (${unidad})`}
+        descripcion={`Último año ${continua ? "completo" : "con muestras"} del periodo (${unidad})`} detalle={FICHAS_MINERIA.comparacion(p, continua)}
         sinRelleno
       >
         <ul className="divide-y divide-stone-100 lg:columns-2 lg:gap-0 print:columns-2">

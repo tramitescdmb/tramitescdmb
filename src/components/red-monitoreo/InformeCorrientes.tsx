@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ClipboardCheck, Droplets, FlaskConical } from "lucide-react";
+import { FICHAS_INFORMES } from "@/lib/red-monitoreo-fichas";
 import { TarjetaTablero } from "@/components/tablero";
 import { categoriaAgua, CATEGORIAS_AGUA, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { estadoIcotro, gradoIco, GRADOS_ICO, textoFosforo } from "@/lib/red-monitoreo-ico";
@@ -85,7 +86,7 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
   const previos = anteriores.map((r) => nombrePeriodo(r).replace(/^Año /, ""));
   return (
     <>
-      <TarjetaTablero icon={Droplets} titulo="ICA7, índice de calidad del agua del IDEAM" descripcion="Promedio de las muestras de cada punto, de 0 a 1">
+      <TarjetaTablero icon={Droplets} titulo="ICA7, índice de calidad del agua del IDEAM" descripcion="De 0, muy mala, a 1, buena" detalle={FICHAS_INFORMES.ica7}>
         <Lecturas textos={lecturaIca7(informe)} />
         {conIca7.length > 0 && (
           <>
@@ -111,7 +112,7 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
         )}
       </TarjetaTablero>
 
-      <TarjetaTablero icon={FlaskConical} titulo="Índices de contaminación ICOMI, ICOMO, ICOSUS e ICOTRO" descripcion="Metodología de Ramírez, Restrepo y Viña (1997). De 0, ninguna contaminación, a 1, muy alta">
+      <TarjetaTablero icon={FlaskConical} titulo="Índices de contaminación ICOMI, ICOMO, ICOSUS e ICOTRO" descripcion="Metodología de Ramírez, Restrepo y Viña (1997). De 0, ninguna contaminación, a 1, muy alta" detalle={FICHAS_INFORMES.icos}>
         <Lecturas textos={lecturaIcos(informe)} />
         {conIco.length > 0 && (
           <>
@@ -145,7 +146,7 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
         <p className="mt-2 text-xs text-stone-600">ND: sin muestras con todas las variables del índice.</p>
       </TarjetaTablero>
 
-      <TarjetaTablero icon={ClipboardCheck} titulo="Objetivos de calidad" descripcion="Muestras que cumplen el objetivo del tramo">
+      <TarjetaTablero icon={ClipboardCheck} titulo="Objetivos de calidad" detalle={FICHAS_INFORMES.objetivos}>
         <Lecturas textos={lecturaObjetivos(informe)} />
         {evaluados.length > 0 && (
           <>

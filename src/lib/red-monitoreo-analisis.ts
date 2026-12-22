@@ -217,6 +217,7 @@ export async function tableroLluvia(ids: string[], rango: Rango) {
   return {
     estaciones: totales.length,
     aniosMinimos,
+    diasMinimosMes: minimo,
     porEstacion: [...completos]
       .filter(([, xs]) => xs.length >= aniosMinimos)
       .map(([estacionId, xs]) => ({ estacionId, valor: media(xs.map((a) => a.valor)) }))

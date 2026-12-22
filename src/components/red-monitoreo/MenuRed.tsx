@@ -13,6 +13,7 @@ const VISTAS = [
   ["/red-monitoreo/informes", "Informes"],
   ["/red-monitoreo/estado", "Estado de la red"],
   ["/red-monitoreo/sincronizacion", "Sincronización"],
+  ["/red-monitoreo/ayuda", "Ayuda"],
 ] as const;
 
 export function MenuRed({ mineria, informes, sincroniza }: { mineria: boolean; informes: boolean; sincroniza: boolean }) {

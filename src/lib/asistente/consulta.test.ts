@@ -15,6 +15,9 @@ describe("detectarConsulta", () => {
     expect(detectarConsulta("muéstrame los memorandos sobre vacaciones")).toMatchObject({ termino: "vacaciones", modulos: ["MEMORANDOS"], explicita: true });
     expect(detectarConsulta("qué trámites tiene Pedro Pérez")).toMatchObject({ termino: "Pedro Pérez", explicita: true });
   });
+  it("saca el nombre de una estación de monitoreo", () => {
+    expect(detectarConsulta("busca la estación Gaitán")).toMatchObject({ termino: "Gaitán", modulos: ["RED_MONITOREO"], explicita: true });
+  });
   it("una pregunta de cómo hacer algo no es explícita", () => {
     expect(detectarConsulta("cómo busco un expediente")?.explicita ?? false).toBe(false);
   });

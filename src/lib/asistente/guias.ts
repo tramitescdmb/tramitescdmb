@@ -13,6 +13,8 @@
  * - requiere: acción que solo hacen ciertos roles; sin ella, el asistente no muestra los pasos.
  */
 
+import { GUIAS_RED } from "@/lib/asistente/guias-red-monitoreo";
+
 export type ModuloAyuda =
   | "GENERAL"
   | "TRAMITES"
@@ -22,6 +24,7 @@ export type ModuloAyuda =
   | "GECON"
   | "MEMORANDOS"
   | "NEGOCIOS_VERDES"
+  | "RED_MONITOREO"
   | "ADMIN";
 
 /** Acciones que solo hacen ciertos roles (se calculan en el servidor con los permisos de la persona). */
@@ -36,7 +39,10 @@ export type Capacidad =
   | "GECON_TABLERO"
   | "GECON_CATALOGO"
   | "GECON_SOLICITUDES"
-  | "NV_CONFIGURAR";
+  | "NV_CONFIGURAR"
+  | "RED_DESCARGA"
+  | "RED_MINERIA"
+  | "RED_SINCRONIZAR";
 
 export type EnlaceGuia = { texto: string; href: string; modulo?: ModuloAyuda };
 
@@ -63,6 +69,7 @@ export const NOMBRE_MODULO: Record<ModuloAyuda, string> = {
   GECON: "GECON",
   MEMORANDOS: "Memorandos",
   NEGOCIOS_VERDES: "Negocios Verdes",
+  RED_MONITOREO: "Red de monitoreo",
   ADMIN: "Administración",
 };
 
@@ -247,11 +254,12 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["manual", "guia", "instructivo", "referencia", "documentacion", "ayuda"],
     respuesta:
-      "Además de este asistente, tres módulos tienen su guía de referencia completa (para leer o imprimir): Trámites ambientales 2.0, SGDEA y GECON. Le dejo los enlaces de los que usted tiene habilitados.",
+      "Además de este asistente, cuatro módulos tienen su guía de referencia completa (para leer o imprimir): Trámites ambientales 2.0, SGDEA, GECON y Red de monitoreo. Le dejo los enlaces de los que usted tiene habilitados.",
     enlaces: [
       { texto: "Guía de Trámites ambientales 2.0", href: "/tramites-ambientales/ayuda", modulo: "TRAMITES" },
       { texto: "Guía del SGDEA", href: "/correspondencia/ayuda", modulo: "SGDEA" },
       { texto: "Guía de GECON", href: "/contratacion/ayuda", modulo: "GECON" },
+      { texto: "Guía de la Red de monitoreo", href: "/red-monitoreo/ayuda", modulo: "RED_MONITOREO" },
     ],
   },
   {
@@ -2059,7 +2067,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["buscar", "datos", "cedula", "nit", "nombre", "chat", "asistente", "encontrar"],
     respuesta:
-      "Además de explicar, le busco datos del módulo donde está: en Trámites, expedientes y solicitantes; en GECON, contratos y contratistas; en SGDEA, radicados; en Memorandos, memorandos; en SINCA 1.0 y en VITAL, sus solicitudes. Entre al módulo y escríbame la cédula, el NIT, el número o el nombre, por ejemplo «1098765432» o «busca a María Gómez». Solo le muestro lo que su usuario tiene permiso de ver.",
+      "Además de explicar, le busco datos del módulo donde está: en Trámites, expedientes y solicitantes; en GECON, contratos y contratistas; en SGDEA, radicados; en Memorandos, memorandos; en SINCA 1.0 y en VITAL, sus solicitudes; en Red de monitoreo, estaciones y puntos. Entre al módulo y escríbame la cédula, el NIT, el número o el nombre, por ejemplo «1098765432» o «busca a María Gómez». Solo le muestro lo que su usuario tiene permiso de ver.",
     nota: "Los números de documento se muestran ocultos salvo los últimos 4 dígitos, y cada búsqueda queda en la auditoría.",
   },
   {
@@ -2075,7 +2083,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["sic", "plataforma", "modulos", "que es", "sirve", "general"],
     respuesta:
-      "El SIC CDMB reúne en un solo lugar la gestión de la Corporación: Trámites ambientales 2.0 (expedientes, visitas, conceptos y firmas), VITAL (solicitudes de la ventanilla del Ministerio), SINCA 1.0 (consulta del sistema anterior), SGDEA (correspondencia, expedientes documentales y TRD), Memorandos, GECON (contratación) y Negocios Verdes. En el menú lateral ve los módulos que tiene habilitados.",
+      "El SIC CDMB reúne en un solo lugar la gestión de la Corporación: Trámites ambientales 2.0 (expedientes, visitas, conceptos y firmas), VITAL (solicitudes de la ventanilla del Ministerio), SINCA 1.0 (consulta del sistema anterior), SGDEA (correspondencia, expedientes documentales y TRD), Memorandos, GECON (contratación), Negocios Verdes y Red de monitoreo (aire, corrientes e hidrometeorología). En el menú lateral ve los módulos que tiene habilitados.",
     relacionadas: ["pendientes-dashboard", "acceso-modulos", "buscar-datos-asistente"],
   },
   {
@@ -2790,6 +2798,7 @@ export const GUIAS: Guia[] = [
       { texto: "Procesos programados", href: "/admin/procesos" },
     ],
   },
+  ...GUIAS_RED,
 ];
 
 /** Sugerencias iniciales según el módulo donde está la persona. */
@@ -2802,6 +2811,7 @@ export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
   SGDEA: ["¿Cómo radico una carta que llegó?", "¿Cómo envío un oficio?", "¿Cómo abro un expediente documental?"],
   GECON: ["¿Cómo creo un contrato?", "¿Cómo hago el informe del mes?", "¿Cómo cargo mi propuesta?", "¿En qué paso va cada contrato?", "¿Cómo enlazo con SECOP?"],
   NEGOCIOS_VERDES: ["¿Cómo registro un negocio verde?", "¿Qué son las categorías de búsqueda?", "¿Cómo publico una noticia?"],
+  RED_MONITOREO: ["¿Cómo consulto los datos de una estación?", "¿Qué es el ICA del aire?", "¿Cómo genero el informe mensual del aire?", "¿Cómo veo un río?"],
   ADMIN: ["¿Cómo creo un usuario?", "¿Cómo oculto un módulo?", "¿Qué preguntan los usuarios?"],
 };
 
@@ -2815,6 +2825,7 @@ export const INICIO_MODULO: Record<ModuloAyuda, string> = {
   GECON: "/contratacion/panel",
   MEMORANDOS: "/memorandos",
   NEGOCIOS_VERDES: "/negocios-verdes/admin",
+  RED_MONITOREO: "/red-monitoreo/tablero",
   ADMIN: "/admin",
 };
 
@@ -2827,6 +2838,7 @@ export function moduloDeRuta(pathname: string): ModuloAyuda {
   if (p.startsWith("/historico")) return "SINCA";
   if (p.startsWith("/vital")) return "VITAL";
   if (p.startsWith("/negocios-verdes")) return "NEGOCIOS_VERDES";
+  if (p.startsWith("/red-monitoreo")) return "RED_MONITOREO";
   if (p.startsWith("/admin") || p.startsWith("/usuarios") || p.startsWith("/auditoria")) return "ADMIN";
   if (
     ["/tramites", "/tramites-ambientales", "/expedientes", "/expediente-electronico", "/planeador", "/firmas", "/solicitantes", "/visor-tramites"].some(

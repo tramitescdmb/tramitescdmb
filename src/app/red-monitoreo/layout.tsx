@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Activity, ArrowLeft } from "lucide-react";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
+import { capacidadesAyudaRed } from "@/lib/red-monitoreo-permisos";
+import { AsistenteAyuda } from "@/components/AsistenteAyuda";
 import { MenuRed } from "@/components/red-monitoreo/MenuRed";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
@@ -26,7 +28,11 @@ export default async function RedMonitoreoLayout({ children }: { children: React
               <span className="block truncate text-[11px] text-stone-500">CDMB</span>
             </span>
           </Link>
-          {puede && <MenuRed mineria={mineria} informes={descarga} sincroniza={sincroniza} />}
+          {puede && (
+            <div className="order-last w-full">
+              <MenuRed mineria={mineria} informes={descarga} sincroniza={sincroniza} />
+            </div>
+          )}
           {conSesion && (
             <Link prefetch={false} href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-cdmb-700 hover:underline print:hidden">
               <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -55,6 +61,8 @@ export default async function RedMonitoreoLayout({ children }: { children: React
           <p>© {new Date().getFullYear()} CDMB</p>
         </div>
       </footer>
+      {/* El módulo no usa el menú del SIC: el asistente se monta aquí, solo con las guías de la red y para quien tiene sesión. */}
+      {puede && conSesion && <AsistenteAyuda modulos={["RED_MONITOREO"]} capacidades={capacidadesAyudaRed({ descarga, mineria, sincroniza })} />}
     </div>
   );
 }

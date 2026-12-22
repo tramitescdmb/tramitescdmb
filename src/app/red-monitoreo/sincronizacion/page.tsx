@@ -8,6 +8,8 @@ import { resumenRechazos } from "@/lib/red-monitoreo-rechazos";
 import { corridasRecientes, enCurso, HORA_DIARIA } from "@/lib/red-monitoreo-sincronizacion";
 import { AyudaCampo } from "@/components/Field";
 import { Chip } from "@/components/tablero";
+import { FICHA_SINCRONIZACION, FICHAS_SINCRONIZACION } from "@/lib/red-monitoreo-fichas";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Sincronización de la red de monitoreo — CDMB" };
 
@@ -30,7 +32,7 @@ export default async function SincronizacionRedPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold text-stone-900">Sincronización</h1>
+      <TituloVista titulo="Sincronización" muestra={FICHA_SINCRONIZACION} />
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-stone-200 bg-white px-5 py-4">
         <dl className="flex flex-wrap gap-x-10 gap-y-3">
           <div>
@@ -59,7 +61,11 @@ export default async function SincronizacionRedPage() {
           </button>
         </form>
       </section>
-      <div className="overflow-x-auto rounded-md border border-stone-200 bg-white">
+      <section className="overflow-x-auto rounded-md border border-stone-200 bg-white">
+        <div className="border-b border-stone-200 px-5 py-3">
+          <h2 className="text-base font-semibold text-stone-900">Sincronizaciones</h2>
+          <p className="text-xs text-stone-600">{FICHAS_SINCRONIZACION.corridas}</p>
+        </div>
         <table className="w-full text-sm">
           <thead className="border-b border-stone-200 text-left text-xs text-stone-500">
             <tr>
@@ -91,16 +97,14 @@ export default async function SincronizacionRedPage() {
           </tbody>
         </table>
         {corridas.length === 0 && <p className="px-4 py-10 text-center text-sm text-stone-600">Sin registros.</p>}
-      </div>
+      </section>
 
       <section className="rounded-md border border-stone-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-5 py-3">
-          <div>
-            <h2 className="flex items-center gap-1 text-base font-semibold text-stone-900">
-              Datos rechazados
-              <AyudaCampo texto="Registros de Oracle que no se cargaron. No se modifican en Oracle. Si allá se corrigen, salen de esta lista en la siguiente sincronización que los incluya." />
-            </h2>
-            <p className="text-xs text-stone-500">{totalRechazos.toLocaleString("es-CO")} registros</p>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-semibold text-stone-900">Datos rechazados</h2>
+            <p className="text-xs text-stone-600">{FICHAS_SINCRONIZACION.rechazos}</p>
+            <p className="mt-1 text-xs text-stone-500">{totalRechazos.toLocaleString("es-CO")} registros</p>
           </div>
           {totalRechazos > 0 && (
             <a href="/api/red-monitoreo/rechazados" className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50">
