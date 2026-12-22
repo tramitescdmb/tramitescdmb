@@ -320,7 +320,7 @@ const enLista = (xs: string[]) => new Intl.ListFormat("es", { type: "conjunction
 /** Con menos decimales cuanto mayor es la cifra; los índices de 0 a 1 necesitan dos y sus cambios anuales, tres. */
 export const numero = (n: number) => {
   const x = Math.abs(n);
-  return n.toLocaleString("es-CO", { maximumFractionDigits: x >= 100 ? 0 : x > 1 ? 1 : x >= 0.1 ? 2 : 3 });
+  return n.toLocaleString("es-CO", x >= 0.1 && x < 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: x >= 100 ? 0 : x >= 1 ? 1 : 3 });
 };
 const porcentaje = (n: number) => `${Math.round(n * 100)} %`;
 

@@ -78,6 +78,7 @@ SQL
 
 DIA="DATE '$DESDE'"
 limpio() { printf "TRANSLATE(%s,'|'||CHR(10)||CHR(13),'   ')" "$1"; }
+cifra() { printf "CASE WHEN REGEXP_LIKE(%s,'^[0-9]*[.,]?[0-9]+\$') THEN TO_NUMBER(REPLACE(%s,',','.')) END" "$1" "$1"; }
 
 enviar() { # $1 acción, $2 carga, $3 archivo
   curl -sS --connect-timeout 20 --max-time 180 -X POST "$RED_URL" -H "Authorization: Bearer $RED_TOKEN" \
@@ -108,6 +109,13 @@ fallar() {
 
 errores() { grep -E '^(ORA|SP2)-' "$TMP/salida" | head -3 || true; }
 
+# Temperatura del agua medida en campo y altitud del punto. Con ellas y el oxígeno disuelto se calcula el porcentaje de saturación
+# que pide el ICA7 del IDEAM; la plataforma calcula el índice al terminar la carga. No se usa ica_mue, que es el índice anterior.
+CAMPO="SELECT m.codigo_mue, m.codigo_pun, TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD') f, $(cifra d.valor_dca) t, $(cifra p.altitud_pun) alt
+FROM $ESQ.mdc_datoscampo d, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
+WHERE m.codigo_mue = d.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
+AND d.sigla_sus = 'Temperatura agua'"
+
 # cai_depurar puede traer varias filas de la misma estación, sigla y día (la llave es codigo_dep, codigo_mud, sigla_sus). La
 # plataforma conserva la última que recibe: con este orden queda la de más horas válidas y, si empatan, la de mayor codigo_dep.
 echo "Consultando Oracle desde $DESDE..."
@@ -135,18 +143,27 @@ TO_CHAR(ROUND(CASE WHEN sigla_sus = 'PRECIP' THEN prom_dep * porcentaje_dep ELSE
 FROM $ESQ.cai_depurar
 WHERE fecha_dep BETWEEN $DIA AND SYSDATE AND prom_dep > -900 AND porcentaje_dep > 0 AND sigla_sus IN ('TEMP','HUMR','PRECIP')
 ORDER BY codigo_est, sigla_sus, fecha_dep, porcentaje_dep, codigo_dep, codigo_mud;
-SELECT 'D|MDC|'||m.codigo_pun||'|ICA|'||TO_CHAR(TRUNC(m.fechatoma_mue),'YYYY-MM-DD')||'|'||TO_CHAR(ROUND(AVG(m.ica_mue),2),'FM9999990.00')||'||0'
-FROM $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
-WHERE p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.ica_mue IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
-GROUP BY m.codigo_pun, TRUNC(m.fechatoma_mue);
-SELECT 'D|MDC|'||m.codigo_pun||'|'||r.sigla_sus||'|'||TO_CHAR(TRUNC(m.fechatoma_mue),'YYYY-MM-DD')||'|'||TO_CHAR(ROUND(AVG(r.valor_rem),4),'FM99999999999990.0000')||'||'||
+SELECT 'D|MDC|'||m.codigo_pun||'|'||INITCAP(r.sigla_sus)||'|'||TO_CHAR(TRUNC(m.fechatoma_mue),'YYYY-MM-DD')||'|'||TO_CHAR(ROUND(AVG(r.valor_rem),4),'FM99999999999990.0000')||'||'||
 MAX(CASE WHEN r.tipvalor_rem LIKE '%<%' THEN 1 ELSE 0 END)
 FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
 WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD')
 AND r.valor_rem IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
-AND (r.sigla_sus IN ('O.D','DBO5','DQO','pH','Turbiedad','Coliformes Fecales','Nitratos')
+AND (r.sigla_sus IN ('O.D','DBO5','DQO','pH','Turbiedad','Coliformes Fecales','Nitratos','Conductividad','conductividad')
 OR r.sigla_sus LIKE 'S_lidos Suspendidos' OR r.sigla_sus LIKE 'F_sforo Total')
-GROUP BY m.codigo_pun, r.sigla_sus, TRUNC(m.fechatoma_mue);
+GROUP BY m.codigo_pun, INITCAP(r.sigla_sus), TRUNC(m.fechatoma_mue);
+SELECT 'D|MDC|'||codigo_pun||'|NITROGENOTOTAL|'||f||'|'||TO_CHAR(ROUND(AVG(NVL(nt,ntk+no2+no3)),4),'FM99999999999990.0000')||'||0'
+FROM (SELECT m.codigo_mue, m.codigo_pun, TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD') f, MAX(CASE WHEN r.sigla_sus LIKE 'Nitr_geno Total' THEN r.valor_rem END) nt,
+MAX(CASE WHEN r.sigla_sus LIKE 'Nitr_geno Total K%' THEN r.valor_rem END) ntk, MAX(DECODE(r.sigla_sus,'Nitritos',r.valor_rem)) no2, MAX(DECODE(r.sigla_sus,'Nitratos',r.valor_rem)) no3
+FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
+WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
+GROUP BY m.codigo_mue, m.codigo_pun, TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD'))
+WHERE NVL(nt,ntk+no2+no3) IS NOT NULL GROUP BY codigo_pun, f;
+SELECT 'D|MDC|'||codigo_pun||'|TEMPERATURAAGUA|'||f||'|'||TO_CHAR(ROUND(AVG(t),2),'FM9999990.00')||'||0' FROM ($CAMPO) WHERE t IS NOT NULL GROUP BY codigo_pun, f;
+SELECT 'D|MDC|'||c.codigo_pun||'|SATURACION|'||c.f||'|'||
+TO_CHAR(ROUND(AVG(100*r.valor_rem/((14.652-0.41022*c.t+0.007991*c.t*c.t-0.000077774*c.t*c.t*c.t)*POWER(1-0.0000225577*c.alt,5.25588))),1),'FM9999990.0')||'||0'
+FROM ($CAMPO) c, $ESQ.mdc_resultmue r
+WHERE r.codigo_mue = c.codigo_mue AND r.sigla_sus = 'O.D' AND r.valor_rem BETWEEN 0 AND 30 AND c.t BETWEEN 1 AND 45 AND c.alt BETWEEN 1 AND 4500
+GROUP BY c.codigo_pun, c.f;
 SELECT 'D|RHC|'||codigo_pre||'|PRECIPITACION|'||TO_CHAR(fecha_pre,'YYYY-MM-DD')||'|'||TO_CHAR(lectur_pre,'FM9999990.000')||'||0'
 FROM $ESQ.rhc_precipit WHERE lectur_pre IS NOT NULL AND fecha_pre BETWEEN $DIA AND SYSDATE;
 SELECT 'D|RHC|'||codigo_cob||'|TEMPERATURA|'||TO_CHAR(fecha_cob,'YYYY-MM-DD')||'|'||TO_CHAR(mediats_cob,'FM9999990.000')||'||0'

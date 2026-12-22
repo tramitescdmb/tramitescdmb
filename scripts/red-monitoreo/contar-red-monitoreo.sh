@@ -62,10 +62,6 @@ FROM $ESQ.cai_depurar d, $ESQ.cai_estaciones_v2 e
 WHERE e.codigo_est(+) = d.codigo_est AND d.fecha_dep BETWEEN $DIA AND SYSDATE AND d.prom_dep > -900 AND d.porcentaje_dep > 0
 AND (d.sigla_sus IN ('TEMP','HUMR','PRECIP') OR REPLACE(d.sigla_sus,'SVCA','') IN ('PM2.5','PM10','O3','OZONO','NO2','SO2','CO')))
 GROUP BY s ORDER BY s;
-SELECT 'R|mdc_muestras|ICA|'||COUNT(*)||'|'||$MIN_MAX||'|'||NVL(SUM(CASE WHEN v < 0 OR v > 100 THEN 1 ELSE 0 END),0)||'|0'
-FROM (SELECT TRUNC(m.fechatoma_mue) f, AVG(m.ica_mue) v FROM $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
-WHERE p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.ica_mue IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
-GROUP BY m.codigo_pun, TRUNC(m.fechatoma_mue));
 SELECT 'R|mdc_resultmue|'||s||'|'||COUNT(*)||'|'||$MIN_MAX||'|'||
 SUM(CASE WHEN v < 0 OR v > DECODE(CASE WHEN s LIKE 'S_lidos%' THEN 'SOLIDOS' ELSE s END,'SOLIDOS',1000000,'O.D',30,'DBO5',100000,'DQO',200000,'pH',14,'Turbiedad',1000000,'Coliformes Fecales',1000000000000,10000) THEN 1 ELSE 0 END)||'|0'
 FROM (SELECT r.sigla_sus s, TRUNC(m.fechatoma_mue) f, AVG(r.valor_rem) v FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p

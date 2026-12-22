@@ -5,6 +5,7 @@ import { fechaValida, leerExtraccion, MOTIVO_SIN_ESTACION } from "@/lib/red-moni
 import { escribirCarpetaRed } from "@/lib/red-monitoreo-carpeta";
 import { ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
 import { revisarEstadoRed } from "@/lib/red-monitoreo-estado";
+import { calcularIca7Red } from "@/lib/red-monitoreo-ica7-carga";
 import { guardarRechazos } from "@/lib/red-monitoreo-rechazos";
 import { tomarTurno } from "@/lib/red-monitoreo-sincronizacion";
 import { extractorAutorizado } from "@/lib/red-monitoreo-token";
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   if (accion === "cerrar") {
+    await calcularIca7Red();
     const cerrada = await db.monitoreoSincronizacion.update({ where: { id: sync.id }, data: { terminadoEn: new Date() } });
     revalidateTag(ETIQUETA_CACHE, { expire: 0 });
     after(() => revisarEstadoRed().catch((e) => console.error("[red-monitoreo] No se pudo revisar el estado de la red:", e)));

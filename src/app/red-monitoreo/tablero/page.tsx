@@ -290,8 +290,8 @@ async function Agua({ c, estaciones }: Datos) {
   return (
     <>
       <div className={INDICADORES}>
-        <Indicador icon={Droplets} valor={porcentaje(cuentas[3] + cuentas[4], puntos.length)} etiqueta="Puntos con ICA7 Bueno o Aceptable" tono="verde" />
-        <Indicador icon={TriangleAlert} valor={cuentas[0] + cuentas[1]} etiqueta="Puntos con ICA7 Malo o Muy malo" tono="rojo" />
+        <Indicador icon={Droplets} valor={porcentaje(cuentas[3] + cuentas[4], puntos.length)} etiqueta="Puntos con ICA7 en categoría Buena o Aceptable" tono="verde" />
+        <Indicador icon={TriangleAlert} valor={cuentas[0] + cuentas[1]} etiqueta="Puntos con ICA7 en categoría Mala o Muy mala" tono="rojo" />
         <Indicador icon={MapPin} valor={puntos.length} etiqueta={`Puntos con muestreo (${muestras.toLocaleString("es-CO")} muestras)`} tono="cielo" />
         <Indicador icon={CalendarDays} valor={fecha(ultima)} etiqueta="Último muestreo del periodo" tono="neutro" />
       </div>
