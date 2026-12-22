@@ -16,8 +16,8 @@
 # RED_HORAS=1 revisa las horas de cai_depurar (hora00_dep a hora23_dep) de los contaminantes del SVCA: cómo vienen marcadas,
 # las cifras de abril a junio de 2026 para compararlas con el informe publicado y los máximos por ventana desde septiembre de 2022.
 #
-# RED_AGUA=1 revisa si las tablas de corrientes (MDC_) guardan el ICA de siete variables del IDEAM (ICA7) o los resultados
-# con que se calcula: oxígeno, sólidos suspendidos, DQO, conductividad, nitrógeno y fósforo totales, pH y coliformes fecales.
+# RED_AGUA=1 revisa los índices de calidad del agua en corrientes superficiales (ICACOSU) que guarda mdc_muestras: años, rango,
+# categorías y, en unas muestras recientes, las variables con que se calcula el de siete, para comprobarlo con la fórmula del IDEAM.
 
 set -eu
 
@@ -227,36 +227,32 @@ SQL
 }
 
 agua() {
-  local muestras="$ESQ.mdc_muestras m, $ESQ.mdc_puntos p WHERE p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD')"
+  local muestras="$ESQ.mdc_muestras m, $ESQ.mdc_puntos p WHERE p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.fechatoma_mue <= SYSDATE"
+  local ultimas="SELECT codigo_mue FROM (SELECT m.codigo_mue, ROW_NUMBER() OVER (PARTITION BY m.codigo_pun ORDER BY m.fechatoma_mue DESC, m.codigo_mue DESC) o
+FROM $muestras AND m.codigo_pun IN ('RO-01','RF-B','RF-P','SA-01') AND m.icacosu7gen_mue IS NOT NULL) WHERE o <= 2"
+  local c lab="" s
   cat <<SQL
-DECLARE
-  l VARCHAR2(4000);
-BEGIN
-  FOR t IN (SELECT table_name, num_rows FROM all_tables WHERE owner = UPPER('$ESQ') AND SUBSTR(table_name,1,4) = 'MDC_' ORDER BY table_name) LOOP
-    l := '';
-    FOR c IN (SELECT column_name FROM all_tab_columns WHERE owner = UPPER('$ESQ') AND table_name = t.table_name ORDER BY column_id) LOOP
-      IF LENGTH(l) IS NULL OR LENGTH(l) < 700 THEN l := l||' '||c.column_name; END IF;
-    END LOOP;
-    DBMS_OUTPUT.PUT_LINE('TABLA|'||t.table_name||'|'||t.num_rows||'|'||l);
-  END LOOP;
-END;
-/
-SELECT 'OBJETO ICA|'||owner||'|'||object_type||'|'||object_name FROM all_objects
-WHERE owner NOT IN ('SYS','SYSTEM','PUBLIC') AND REGEXP_LIKE(object_name,'(^|_)ICA') ORDER BY owner, object_name;
-SELECT 'PROGRAMA|'||owner||'|'||type||'|'||name||'|'||COUNT(*) FROM all_source
-WHERE owner NOT IN ('SYS','SYSTEM') AND REGEXP_LIKE(UPPER(text),'ICA_?7|ICA_MUE') GROUP BY owner, type, name ORDER BY owner, name;
-SELECT 'ICA_MUE|año|muestras|con ICA|menor|mediana|mayor' FROM dual;
-SELECT 'ICA_MUE|'||TO_CHAR(m.fechatoma_mue,'YYYY')||'|'||COUNT(*)||'|'||COUNT(m.ica_mue)||'|'||MIN(m.ica_mue)||'|'||ROUND(MEDIAN(m.ica_mue),2)||'|'||MAX(m.ica_mue)
-FROM $muestras AND m.fechatoma_mue BETWEEN DATE '2005-01-01' AND SYSDATE GROUP BY TO_CHAR(m.fechatoma_mue,'YYYY') ORDER BY TO_CHAR(m.fechatoma_mue,'YYYY');
-SELECT 'SIGLA|sigla|resultados|desde 2018|menor|mediana|mayor|primera|última' FROM dual;
-SELECT 'SIGLA|'||r.sigla_sus||'|'||COUNT(*)||'|'||SUM(CASE WHEN m.fechatoma_mue >= DATE '2018-01-01' THEN 1 ELSE 0 END)||'|'||
-MIN(r.valor_rem)||'|'||ROUND(MEDIAN(r.valor_rem),3)||'|'||MAX(r.valor_rem)||'|'||TO_CHAR(MIN(m.fechatoma_mue),'YYYY-MM-DD')||'|'||TO_CHAR(MAX(m.fechatoma_mue),'YYYY-MM-DD')
-FROM $ESQ.mdc_resultmue r, $muestras AND m.codigo_mue = r.codigo_mue AND r.valor_rem IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
-GROUP BY r.sigla_sus HAVING COUNT(*) >= 50 ORDER BY r.sigla_sus;
-SELECT 'EJEMPLO|'||m.codigo_pun||'|'||TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD')||'|ICA '||m.ica_mue||'|'||r.sigla_sus||'|'||r.tipvalor_rem||'|'||r.valor_rem
-FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m WHERE r.codigo_mue = m.codigo_mue AND m.codigo_mue IN
-(SELECT MAX(codigo_mue) FROM $ESQ.mdc_muestras WHERE codigo_pun IN ('RO-01','RF-B') AND ica_mue IS NOT NULL AND fechatoma_mue <= SYSDATE GROUP BY codigo_pun)
-ORDER BY m.codigo_pun, r.sigla_sus;
+SELECT 'INDICE|columna|año|muestras|con índice|menor|mediana|mayor' FROM dual;
+SQL
+  for c in icacosu7gen icacosu icacosu5gen icacosu5neto; do
+    cat <<SQL
+SELECT 'INDICE|$c|'||TO_CHAR(m.fechatoma_mue,'YYYY')||'|'||COUNT(*)||'|'||COUNT(m.${c}_mue)||'|'||MIN(m.${c}_mue)||'|'||ROUND(MEDIAN(m.${c}_mue),3)||'|'||MAX(m.${c}_mue)
+FROM $muestras AND m.fechatoma_mue >= DATE '1979-01-01' GROUP BY TO_CHAR(m.fechatoma_mue,'YYYY') HAVING COUNT(m.${c}_mue) > 0 ORDER BY TO_CHAR(m.fechatoma_mue,'YYYY');
+SELECT 'GRADO|$c|'||m.grado${c}_mue||'|'||COUNT(*)||'|'||MIN(m.${c}_mue)||'|'||MAX(m.${c}_mue)
+FROM $muestras AND m.${c}_mue IS NOT NULL GROUP BY m.grado${c}_mue ORDER BY MIN(m.${c}_mue);
+SQL
+  done
+  for s in "= 'O.D'" "LIKE 'S_lidos Suspendidos'" "= 'DQO'" "= 'Conductividad'" "= 'Nitr_geno Total'" "LIKE 'Nitr_geno Total K%'" "= 'Nitritos'" "= 'Nitratos'" "LIKE 'F_sforo Total'" "= 'pH'" "= 'Coliformes Fecales'"; do
+    case "$s" in "= 'Nitr_"*) s="LIKE${s#=}" ;; esac
+    lab="$lab||'|'||MAX(CASE WHEN r.sigla_sus $s THEN r.valor_rem END)"
+  done
+  cat <<SQL
+SELECT 'MUESTRA|código|punto|fecha|altitud|7gen|icacosu|5gen|5neto|OD|SST|DQO|conductividad|NT|NTK|nitritos|nitratos|PT|pH|coliformes' FROM dual;
+SELECT 'MUESTRA|'||m.codigo_mue||'|'||m.codigo_pun||'|'||TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD')||'|'||MAX(p.altitud_pun)||'|'||MAX(m.icacosu7gen_mue)||'|'||MAX(m.icacosu_mue)||'|'||MAX(m.icacosu5gen_mue)||'|'||MAX(m.icacosu5neto_mue)$lab
+FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
+WHERE r.codigo_mue = m.codigo_mue AND p.codigo_pun = m.codigo_pun AND m.codigo_mue IN ($ultimas)
+GROUP BY m.codigo_mue, m.codigo_pun, m.fechatoma_mue ORDER BY m.codigo_pun, m.codigo_mue;
+SELECT 'CAMPO|'||d.codigo_mue||'|'||d.sigla_sus||'|'||d.abrev_ume||'|'||d.valor_dca FROM $ESQ.mdc_datoscampo d WHERE d.codigo_mue IN ($ultimas) ORDER BY d.codigo_mue, d.sigla_sus;
 SQL
 }
 
