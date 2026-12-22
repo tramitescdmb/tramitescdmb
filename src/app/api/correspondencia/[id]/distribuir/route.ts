@@ -6,8 +6,8 @@ import { obtenerPermisosUsuario, puedeDistribuir, puedeSubdistribuirInternamente
 import { registrarAuditoriaDoc, datosPeticion, registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { contextoMemorandos } from "@/lib/memorandos";
 
-const ESTADOS_CERRADOS = ["RESPONDIDA", "ARCHIVADA", "ANULADA"];
-const ETIQUETA_ESTADO_MIN: Record<string, string> = { RESPONDIDA: "respondida", ARCHIVADA: "archivada", ANULADA: "anulada" };
+const ESTADOS_CERRADOS = ["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"];
+const ETIQUETA_ESTADO_MIN: Record<string, string> = { RESPONDIDA: "respondida", ARCHIVADA: "archivada", ANULADA: "anulada", TRASLADADA_TRAMITE: "trasladada a trámite ambiental" };
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

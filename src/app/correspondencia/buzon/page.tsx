@@ -31,7 +31,7 @@ export default async function BuzonCorrespondenciaPage() {
       <TituloSeccion icon={Inbox}>Buzón de firmas</TituloSeccion>
       <FirmasSubNav pendientes={resumirPendientesFirma(solicitudes)} rechazosPorAtender={rechazosPorAtender} rutas={RUTAS_FIRMAS_SGDEA} />
 
-      <AdvertenciaFirmasEnEspera usuarioId={session.userId} modulo="SGDEA" memorandos={false} />
+      <AdvertenciaFirmasEnEspera usuarioId={session.userId} modulo="SGDEA" />
 
       <ResumenBuzonFirmas solicitudes={solicitudes} />
 

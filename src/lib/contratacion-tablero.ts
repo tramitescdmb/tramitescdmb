@@ -6,6 +6,7 @@ import { ETIQUETA_TIPO_CONTRATO, type TipoContrato } from "@/lib/tipo-contrato";
 import { hoyColombia } from "@/lib/contratacion-panel";
 import { CODIGO_ACTA_LIQUIDACION, estadoLiquidacion } from "@/lib/liquidacion";
 import type { PermisosUsuario } from "@/lib/permisos";
+import { esContratoTerminado } from "@/lib/contrato-terminado";
 
 const MS_DIA = 24 * 60 * 60 * 1000;
 
@@ -159,7 +160,7 @@ export async function obtenerTableroContratos(permisos: PermisosUsuario, vigenci
       sumarPor(porContratista, e.contratista.nombreORazonSocial, valor);
     }
 
-    const terminado = e.cerrado || e.etapaActual === "POSTCONTRACTUAL" || (e.fechaFinEstimada !== null && e.fechaFinEstimada < hoy);
+    const terminado = esContratoTerminado(e, hoy);
     if (e.etapaActual === "PRECONTRACTUAL" && !e.cerrado) precontractual++;
     else if (terminado) terminados++;
     else enEjecucion++;

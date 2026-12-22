@@ -45,21 +45,6 @@
         },
         {
           "numero": 2,
-          "titulo": "CREAR LA SOLICITUD Y EXPEDIENTE EN EL SINCA",
-          "descripcion": "El funcionario y/o contratista del Grupo de Seguimiento y Control de la Subdirección de Evaluación y Control Ambiental asignado para la solicitud crea la solicitud y asigna el expediente en el Sistema de Información de Normatización y Calidad Ambiental SINCA. El expediente para este tipo de solicitudes se identificará con las siglas AG (Aceites - Generadores).",
-          "responsables": [
-            "Funcionario y/o contratista asignado para la solicitud"
-          ],
-          "documentos": [
-            "SINCA"
-          ],
-          "tiempo": null,
-          "tiempoDias": null,
-          "esDecision": false,
-          "opciones": null
-        },
-        {
-          "numero": 3,
           "titulo": "ENTREGAR LOS REPORTES ANUALES",
           "descripcion": "El generador de Aceites de Cocina Usados (ACU), de carácter industrial, comercial y de servicios, debe presentar dentro de los primeros quince (15) días del mes de enero de cada año, información sobre los kilogramos totales de ACU generados durante el periodo correspondiente y copia de las constancias expedidas por el gestor de ACU. Es una obligación periódica anual del generador ya inscrito, no un paso único del trámite de inscripción.",
           "responsables": [
@@ -76,15 +61,13 @@
           "opciones": null
         },
         {
-          "numero": 4,
+          "numero": 3,
           "titulo": "ANEXAR INFORMACIÓN AL EXPEDIENTE",
           "descripcion": "El funcionario y/o contratista del Grupo de Seguimiento y Control de la Subdirección de Evaluación y Control Ambiental asignado para la solicitud anexa la información en físico al expediente y diligencia los datos técnicos sobre la generación de Aceites de Cocina Usados (ACU) en el Sistema de Información de Normatización y Calidad Ambiental SINCA.",
           "responsables": [
             "Funcionario y/o contratista asignado para la solicitud"
           ],
-          "documentos": [
-            "SINCA"
-          ],
+          "documentos": [],
           "tiempo": null,
           "tiempoDias": null,
           "esDecision": false,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogIn, ShieldAlert, UserPlus, CheckCircle2, UserX, Palette, Circle, Lock, UserCog, Trash2, Download, Upload, type LucideIcon, ShieldCheck } from "lucide-react";
+import { LogIn, ShieldAlert, UserPlus, CheckCircle2, UserX, Palette, Circle, Lock, UserCog, Trash2, Download, Upload, type LucideIcon, ShieldCheck, BadgeCheck, Undo2 } from "lucide-react";
 import { TipoAuditoria } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { SectionHelp } from "@/components/Field";
@@ -18,16 +18,44 @@ const ETIQUETAS_TIPO: Record<TipoAuditoria, { icono: LucideIcon; clase: string; 
   CONTRATISTA_ELIMINADO: { icono: Trash2, clase: "text-stone-500", texto: "Contratista eliminado" },
   CONTRATISTA_IMPORTADO: { icono: Upload, clase: "text-cdmb-600", texto: "Contratistas importados" },
   EXPEDIENTES_EXPORTADOS: { icono: Download, clase: "text-cdmb-600", texto: "Expedientes exportados" },
+  CARGO_ASIGNADO: { icono: BadgeCheck, clase: "text-cdmb-600", texto: "Nombramiento o encargo" },
+  CARGO_DEVUELTO: { icono: Undo2, clase: "text-stone-500", texto: "Fin de encargo o anulación" },
 };
 
 const TIPOS_VALIDOS = new Set<string>(Object.values(TipoAuditoria));
 
-export async function AuditoriaCuentas({ tipo, basePath, incluirTramites }: { tipo?: string; basePath: string; incluirTramites: boolean }) {
-  const filtro = tipo && TIPOS_VALIDOS.has(tipo) ? (tipo as TipoAuditoria) : undefined;
+/** Eventos de cuentas, accesos y seguridad (sin los propios de otros módulos, como contratistas o expedientes). */
+export const TIPOS_CUENTA: TipoAuditoria[] = [
+  "LOGIN_EXITOSO",
+  "LOGIN_FALLIDO",
+  "USUARIO_CREADO",
+  "USUARIO_ACTIVADO",
+  "USUARIO_DESACTIVADO",
+  "USUARIO_BLOQUEADO",
+  "USUARIO_ACTUALIZADO",
+  "CARGO_ASIGNADO",
+  "CARGO_DEVUELTO",
+  "CONFIGURACION_ACTUALIZADA",
+];
+
+export async function AuditoriaCuentas({
+  tipo,
+  basePath,
+  incluirTramites,
+  tipos,
+}: {
+  tipo?: string;
+  basePath: string;
+  incluirTramites: boolean;
+  /** Limita los eventos y filtros a estos tipos. */
+  tipos?: TipoAuditoria[];
+}) {
+  const permitidos = new Set<string>(tipos ?? TIPOS_VALIDOS);
+  const filtro = tipo && TIPOS_VALIDOS.has(tipo) && permitidos.has(tipo) ? (tipo as TipoAuditoria) : undefined;
 
   const [registros, eventosExpedientes] = await Promise.all([
     db.registroAuditoria.findMany({
-      where: filtro ? { tipo: filtro } : undefined,
+      where: filtro ? { tipo: filtro } : tipos ? { tipo: { in: tipos } } : undefined,
       orderBy: { createdAt: "desc" },
       take: 100,
       include: { usuario: true },
@@ -54,7 +82,7 @@ export async function AuditoriaCuentas({ tipo, basePath, incluirTramites }: { ti
         <Link href={basePath} className={`rounded-sm px-3 py-1 text-xs font-medium ${!filtro ? "bg-stone-900 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:bg-stone-50 hover:text-stone-900"}`}>
           Todo
         </Link>
-        {Object.entries(ETIQUETAS_TIPO).map(([key, { texto }]) => (
+        {Object.entries(ETIQUETAS_TIPO).filter(([key]) => permitidos.has(key)).map(([key, { texto }]) => (
           <Link
             key={key}
             href={`${basePath}?tipo=${key}`}

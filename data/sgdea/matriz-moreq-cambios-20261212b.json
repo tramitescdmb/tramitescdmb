@@ -1,0 +1,20 @@
+[
+ {
+  "numero": "8.16",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Cada usuario personaliza desde el panel «Accesibilidad» y el menú: color del menú (6 temas), menú lateral contraído o expandido, tamaño del texto (100 a 150 %), modo de color (daltonismo rojo, verde o azul, escala de grises, colores invertidos), alto contraste, colores intensos, enlaces resaltados, texto espaciado, cursor grande, sin animaciones, lupa de lectura, lectura en voz alta y las letras de los atajos de teclado. Todo queda en su perfil (Usuario.preferencias) y se aplica en cualquier equipo donde ingrese (src/lib/preferencias-ui.ts, src/components/accesibilidad/Accesibilidad.tsx)."
+ },
+ {
+  "numero": "8.17",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Formularios, menús y pestañas operables por teclado, «Saltar al contenido», Esc cierra visores y diálogos, y atajos configurables con Alt + Mayús + letra (inicio, contenido, menú, accesibilidad, lectura en voz alta, lupa, tamaño del texto, contraste, Mi cuenta, volver); «?» muestra la lista y cada persona cambia las letras o apaga los atajos, guardado en su perfil."
+ },
+ {
+  "numero": "8.19",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Aplicación web: el tamaño y la posición de la ventana los maneja el navegador. La disposición de la pantalla que la persona escoge (menú contraído o expandido, color del menú, tamaño del texto, colores y demás opciones de accesibilidad, atajos) se guarda en su perfil del servidor y se restaura al ingresar desde cualquier equipo."
+ }
+]

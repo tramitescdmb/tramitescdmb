@@ -1,0 +1,20 @@
+[
+ {
+  "numero": "8.4",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Medido el 12-dic-2026 en el servidor de producción (prueba de carga automática, npm run prueba:carga): búsquedas sencillas (buscador general, radicados y expedientes por texto) con p95 de 0,77 a 0,81 s con 25 usuarios simultáneos, y búsquedas complejas (varios filtros en radicados, histórico y contratos) con p95 de 0,67 a 0,76 s; cero errores; límites exigidos: 3 s y 5 s. Queda Parcial porque la medición se hizo con el volumen de datos actual: «sin importar el volumen» solo se puede certificar repitiendo la prueba cuando el archivo crezca."
+ },
+ {
+  "numero": "8.5",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Prueba de carga del 12-dic-2026 en el servidor de producción: 16 funcionalidades principales (panel, bandeja, expedientes, matriz MoReq, bitácora, memorandos, contratación, histórico, mi cuenta y estado del servicio) medidas con 1, 10 y 25 usuarios simultáneos, 15 s por nivel y sin pausa; cero errores y todas por debajo de 5 s en el percentil 95. La más lenta, la matriz MoReq, tarda 1,64 s con 25 usuarios. El script (scripts/prueba-carga.ts) se puede repetir en cualquier momento."
+ },
+ {
+  "numero": "8.6",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Arquitectura web sin estado de sesión en el servidor (cookie firmada), base PostgreSQL y almacenamiento en NAS separables. La prueba bajo carga creciente del 12-dic-2026 (1, 10 y 25 usuarios simultáneos) no mostró errores y mantuvo todos los tiempos por debajo de 2 s, pero el tiempo crece en proporción a los usuarios porque el servicio corre en un solo servidor; certificar que escala sin degradarse requiere repetir la prueba al agregar capacidad o al crecer el volumen."
+ }
+]

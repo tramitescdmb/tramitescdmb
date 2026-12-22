@@ -1,0 +1,12 @@
+# Prueba mensual de restauración del último respaldo en una base temporal (no toca producción).
+# Si falla, systemd avisa por correo (OnFailure). Ver docs/RESPALDOS.md.
+[Unit]
+Description=Prueba de restauración del último respaldo
+After=postgresql.service
+OnFailure=tramites-falla@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tramites/bin/probar-restauracion.sh /var/backups/tramites/diario
+Nice=10
+TimeoutStartSec=2h

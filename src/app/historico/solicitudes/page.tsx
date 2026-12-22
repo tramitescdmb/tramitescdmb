@@ -58,7 +58,7 @@ export default async function HistoricoSolicitudesPage({
     return `/api/historico/exportar?${params.toString()}`;
   };
 
-  const hayFiltros = Boolean(filtros.q || rango || filtros.tipo || filtros.municipio || filtros.estado || filtros.coordenadas);
+  const hayFiltros = Boolean(filtros.q || rango || filtros.tipo || filtros.municipio || filtros.estado || filtros.coordenadas || filtros.visita);
 
   const clausulasFiltro: string[] = [];
   if (filtros.tipo) {
@@ -71,6 +71,8 @@ export default async function HistoricoSolicitudesPage({
   if (filtros.q) clausulasFiltro.push(`que coinciden con "${filtros.q}"`);
   if (filtros.coordenadas === "con") clausulasFiltro.push("con coordenadas");
   if (filtros.coordenadas === "sin") clausulasFiltro.push("sin coordenadas");
+  if (filtros.visita === "con") clausulasFiltro.push("con coordenadas de visita");
+  if (filtros.visita === "sin") clausulasFiltro.push("sin coordenadas de visita");
   const detalleFiltro = clausulasFiltro.join(" ");
 
   return (
@@ -138,11 +140,20 @@ export default async function HistoricoSolicitudesPage({
           </label>
 
           <label>
-            <span className="mb-1.5 block text-xs font-medium text-graphite-600">Coordenadas</span>
+            <span className="mb-1.5 block text-xs font-medium text-graphite-600" title="Punto registrado en la solicitud de SINCA (o tomado del texto del proyecto).">Coordenadas de la solicitud</span>
             <select name="coordenadas" defaultValue={filtros.coordenadas ?? ""} className="w-full rounded-xl border border-graphite-200 bg-white px-3.5 py-2.5 text-sm focus:border-vivo-500 focus:outline-none focus:ring-4 focus:ring-vivo-500/15">
               <option value="">Todas</option>
               <option value="con">Con coordenadas</option>
               <option value="sin">Sin coordenadas</option>
+            </select>
+          </label>
+
+          <label>
+            <span className="mb-1.5 block text-xs font-medium text-graphite-600" title="Punto tomado en la última visita técnica registrada en SINCA, cuando esa visita tiene coordenadas.">Coordenadas de visita</span>
+            <select name="visita" defaultValue={filtros.visita ?? ""} className="w-full rounded-xl border border-graphite-200 bg-white px-3.5 py-2.5 text-sm focus:border-vivo-500 focus:outline-none focus:ring-4 focus:ring-vivo-500/15">
+              <option value="">Todas</option>
+              <option value="con">Con coordenadas de visita</option>
+              <option value="sin">Sin coordenadas de visita</option>
             </select>
           </label>
 
@@ -175,6 +186,7 @@ export default async function HistoricoSolicitudesPage({
               municipio: r.municipio,
               estado: r.estado,
               nit: r.solicitanteNit,
+              conVisita: r.conVisita,
             }))}
             sinResultadosTexto="No hay resoluciones que coincidan con los filtros."
           />

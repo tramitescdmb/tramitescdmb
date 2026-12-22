@@ -1,0 +1,10 @@
+# Copia de seguridad propia del SGDEA (la hace la plataforma; ver docs/RESPALDOS.md, «Copias del SGDEA»).
+[Unit]
+Description=Copia de seguridad del SGDEA
+After=tramites.service
+OnFailure=tramites-falla@%n.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/tramites/app/.env
+ExecStart=/usr/bin/curl -fsS -m 3600 -H "Authorization: Bearer ${CRON_SECRET}" "http://127.0.0.1:3000/api/sgdea/respaldo"

@@ -8,6 +8,7 @@ const catalogo = {
   categorias: [{ id: UUID_CAT, nombre: "Bienes y servicios sostenibles" }],
   subcategorias: [{ id: UUID_SUB, nombre: "Agroecología" }],
   actividades: [],
+  categoriasBusqueda: [],
 };
 
 const negocio: NegocioParaCsv = {
@@ -34,6 +35,7 @@ const negocio: NegocioParaCsv = {
   categorias: ["Bienes y servicios sostenibles"],
   subcategorias: ["Agroecología"],
   actividades: [],
+  categoriasBusqueda: [],
 };
 
 describe("CSV de Negocios Verdes", () => {

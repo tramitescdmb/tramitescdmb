@@ -1,6 +1,6 @@
 type Item = { label: string; value: number };
 
-const BAR_COLOR = "#038f67";
+const BAR_COLOR = "rgb(var(--marca-600))";
 
 export function BarChartHorizontal({
   data,

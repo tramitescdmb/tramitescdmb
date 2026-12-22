@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatearNumeroTramite, maximoMemorandos, numeroFinal, validarSiguiente } from "@/lib/consecutivos";
+import { anioConsecutivoValido, formatearNumeroTramite, listaAniosConsecutivos, maximoMemorandos, numeroFinal, validarSiguiente } from "@/lib/consecutivos";
 
 describe("consecutivos", () => {
   it("lee el número de cada formato", () => {
@@ -28,5 +28,20 @@ describe("consecutivos de memorandos", () => {
     expect(maximoMemorandos([])).toEqual({ maximo: 0, registros: 0 });
     expect(maximoMemorandos([{ datosMemorando: null }, { datosMemorando: null }, guardado(3)])).toEqual({ maximo: 3, registros: 3 });
     expect(maximoMemorandos([{ datosMemorando: null }, guardado(54)])).toEqual({ maximo: 54, registros: 2 });
+  });
+});
+
+describe("vigencias de consecutivos", () => {
+  it("va del año anterior al siguiente si no hay datos", () => {
+    expect(listaAniosConsecutivos(2026, null, null)).toEqual([2027, 2026, 2025]);
+  });
+  it("incluye vigencias futuras ya guardadas y la pedida a mano", () => {
+    expect(listaAniosConsecutivos(2026, 2024, 2029)).toEqual([2029, 2028, 2027, 2026, 2025, 2024]);
+    expect(listaAniosConsecutivos(2026, 2025, 2027, 2030)).toEqual([2030, 2027, 2026, 2025]);
+  });
+  it("descarta años fuera de rango", () => {
+    expect(listaAniosConsecutivos(2026, null, null, 3000)).toEqual([2027, 2026, 2025]);
+    expect(anioConsecutivoValido(2101)).toBe(false);
+    expect(anioConsecutivoValido(2028)).toBe(true);
   });
 });

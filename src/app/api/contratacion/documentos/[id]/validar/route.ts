@@ -32,7 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ ok: true });
     }
     await validarDocumentoContrato(id, session.userId, {
-      sinTraza: puedeEditarSinTrazaDocumentoContrato(permisos),
+      sinTraza: puedeEditarSinTrazaDocumentoContrato(permisos, { id: doc.expedienteId }),
       ...datosPeticion(req.headers),
     });
     return NextResponse.json({ ok: true });

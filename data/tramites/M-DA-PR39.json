@@ -31,14 +31,14 @@
     {
       "orden": 3,
       "nombre": "Certificado de Existencia y Representación Legal (expedición no superior a 3 meses)",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Personas jurídicas: sociedades o corporaciones",
       "aplicaA": "JURIDICA"
     },
     {
       "orden": 4,
       "nombre": "Personería Jurídica y/o Certificación e Inscripción de Dignatarios (expedida por la Gobernación o Alcaldía)",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Juntas de Acción Comunal o Acueductos",
       "aplicaA": "JURIDICA"
     },
@@ -51,19 +51,19 @@
     {
       "orden": 6,
       "nombre": "Certificado de Libertad y Tradición del inmueble (expedición no superior a 3 meses)",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Cuando el solicitante es el propietario del predio"
     },
     {
       "orden": 7,
       "nombre": "Copia del documento que acredite la tenencia (contrato de arrendamiento, comodato, etc.) o autorización del propietario o poseedor",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Cuando el solicitante es tenedor del predio"
     },
     {
       "orden": 8,
       "nombre": "Manifestación escrita y firmada de la calidad de poseedor",
-      "obligatorio": true,
+      "obligatorio": false,
       "notas": "Cuando el solicitante es poseedor del predio"
     },
     {
@@ -152,7 +152,6 @@
             "Expediente",
             "Auto de admisión de la solicitud de trámite e inicio del trámite administrativo ambiental",
             "Liquidación de servicios de Evaluación",
-            "Registro en el SINCA",
             "Notificación"
           ],
           "tiempo": null,
@@ -188,8 +187,7 @@
           "documentos": [
             "Expediente",
             "Concepto Técnico",
-            "Concepto Técnico Complementario",
-            "Registro en el SINCA"
+            "Concepto Técnico Complementario"
           ],
           "tiempo": "Treinta (30) días hábiles",
           "tiempoDias": 30,
@@ -210,7 +208,6 @@
           ],
           "documentos": [
             "Expediente",
-            "SINCA",
             "Resolución de Ocupación de Cauce",
             "Auto de archivo"
           ],
@@ -227,6 +224,11 @@
               "respuesta": "Niega la ocupación de cauce",
               "siguientePaso": 7,
               "resultado": "NEGADO"
+            },
+            {
+              "respuesta": "Archiva el trámite (no requiere permiso)",
+              "siguientePaso": 7,
+              "resultado": "ARCHIVADO"
             }
           ]
         },
@@ -242,8 +244,7 @@
           "documentos": [
             "Resolución de ocupación de cauce",
             "Auto de archivo",
-            "Constancia de notificación (personal y/o edicto)",
-            "SINCA"
+            "Constancia de notificación (personal y/o edicto)"
           ],
           "tiempo": null,
           "tiempoDias": null,
@@ -259,7 +260,6 @@
             "Coordinación de Seguimiento para la Sostenibilidad"
           ],
           "documentos": [
-            "SINCA",
             "Expediente",
             "Memorando Seguimiento",
             "Informe tipo"

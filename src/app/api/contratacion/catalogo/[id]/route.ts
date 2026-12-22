@@ -4,6 +4,7 @@ import type { ModalidadSeleccion } from "@/generated/prisma/client";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAdministrarCatalogoContratacion } from "@/lib/permisos";
 import { actualizarRequisitoCatalogo, moverRequisitoCatalogo, eliminarRequisitoCatalogo, TAG_CATALOGO_REQUISITOS } from "@/lib/contratacion";
+import { esCausalContratacionDirecta } from "@/lib/compatibilidad-modalidad";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -34,6 +35,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (typeof body.gestionadoEnSecop === "boolean") datos.gestionadoEnSecop = body.gestionadoEnSecop;
     if (typeof body.activo === "boolean") datos.activo = body.activo;
     if (["TODOS", "SOLO_OBRA", "EXCEPTO_OBRA"].includes(body.aplicaTipoContrato)) datos.aplicaTipoContrato = body.aplicaTipoContrato;
+    if ("causalContratacionDirecta" in body) {
+      if (body.causalContratacionDirecta !== null && !esCausalContratacionDirecta(body.causalContratacionDirecta)) {
+        return NextResponse.json({ error: "La causal de contratación directa no es válida." }, { status: 400 });
+      }
+      datos.causalContratacionDirecta = body.causalContratacionDirecta;
+    }
 
     await actualizarRequisitoCatalogo(id, datos);
     revalidateTag(TAG_CATALOGO_REQUISITOS, { expire: 0 });

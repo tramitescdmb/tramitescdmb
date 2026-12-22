@@ -31,6 +31,15 @@ export function admiteEncargo(clave: string | null | undefined): boolean {
   return esClaveDenominacion(clave) && !DENOMINACIONES_SIN_ENCARGO.has(clave);
 }
 
+/**
+ * Cargo de planta: cualquier denominación de la ficha salvo Contratista, Judicante y Practicante.
+ * Quien tiene un cargo de planta no puede tener a la vez el rol Contratista de GECON (ver
+ * quitarRolContratistaSiEsDePlanta en perfiles-usuario.ts).
+ */
+export function esCargoDePlanta(clave: string | null | undefined): boolean {
+  return admiteEncargo(clave);
+}
+
 export const SEXOS = [
   { valor: "F", etiqueta: "Femenino" },
   { valor: "M", etiqueta: "Masculino" },

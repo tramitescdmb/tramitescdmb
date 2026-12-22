@@ -23,10 +23,10 @@ export function FlujoSimulador({
 }: {
   pasos: Paso[];
   transiciones: Trans[];
-  calendario?: { diasNoLaborables: string[]; diasSemana?: number[] };
+  calendario?: { diasNoLaborables: string[]; diasHabiles?: string[]; diasSemana?: number[] };
 }) {
   const cal: CalendarioLaboral = useMemo(
-    () => ({ diasNoLaborables: new Set(calendario?.diasNoLaborables ?? []), diasSemana: calendario?.diasSemana }),
+    () => ({ diasNoLaborables: new Set(calendario?.diasNoLaborables ?? []), diasHabiles: new Set(calendario?.diasHabiles ?? []), diasSemana: calendario?.diasSemana }),
     [calendario],
   );
   const [inicio, setInicio] = useState(hoyIso);

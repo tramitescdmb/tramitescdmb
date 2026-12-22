@@ -8,6 +8,7 @@ import { configuracionPublicaNV } from "@/lib/negocios-verdes-data";
 import { LOGO_CDMB_NV } from "@/lib/negocios-verdes-sitio";
 import { ShellAdminNV } from "@/components/negocios-verdes/admin/ShellAdminNV";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
+import { AsistenteAyuda } from "@/components/AsistenteAyuda";
 
 export const metadata: Metadata = { title: "Administración — Negocios Verdes CDMB" };
 
@@ -31,9 +32,14 @@ export default async function NegociosVerdesAdminLayout({ children }: { children
   }
 
   const nv = await configuracionPublicaNV().catch(() => ({ logoUrl: null }));
+  const configurar = puedeConfigurarNV(permisos);
   return (
-    <ShellAdminNV configurar={puedeConfigurarNV(permisos)} logoUrl={nv.logoUrl ?? LOGO_CDMB_NV}>
-      {children}
-    </ShellAdminNV>
+    <>
+      <ShellAdminNV configurar={configurar} logoUrl={nv.logoUrl ?? LOGO_CDMB_NV}>
+        {children}
+      </ShellAdminNV>
+      {/* El panel no usa el menú del SIC: el asistente de ayuda se monta aquí, solo con las guías de Negocios Verdes. */}
+      <AsistenteAyuda modulos={["NEGOCIOS_VERDES"]} capacidades={configurar ? ["NV_CONFIGURAR"] : []} />
+    </>
   );
 }

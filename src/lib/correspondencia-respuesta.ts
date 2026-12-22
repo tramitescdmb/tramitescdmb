@@ -20,7 +20,7 @@ export async function respuestasListasParaRadicar() {
     where: {
       tipo: "RECIBIDA",
       respuestaEn: { not: null },
-      estado: { notIn: ["RESPONDIDA", "ARCHIVADA", "ANULADA"] },
+      estado: { notIn: ["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"] },
       respuestas: { none: {} },
     },
     orderBy: { respuestaEn: "asc" },

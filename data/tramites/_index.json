@@ -81,7 +81,7 @@
     "flujos": [
       "certificacion"
     ],
-    "numPasos": 15,
+    "numPasos": 14,
     "numDocumentosRequeridos": 5
   },
   {
@@ -142,7 +142,7 @@
     "flujos": [
       "inicio"
     ],
-    "numPasos": 7,
+    "numPasos": 6,
     "numDocumentosRequeridos": 8
   },
   {
@@ -307,7 +307,7 @@
     "flujos": [
       "inicio"
     ],
-    "numPasos": 9,
+    "numPasos": 8,
     "numDocumentosRequeridos": 1
   },
   {
@@ -368,7 +368,7 @@
     "flujos": [
       "inscripcion"
     ],
-    "numPasos": 4,
+    "numPasos": 3,
     "numDocumentosRequeridos": 1
   },
   {
@@ -383,7 +383,7 @@
     "flujos": [
       "inscripcion"
     ],
-    "numPasos": 4,
+    "numPasos": 3,
     "numDocumentosRequeridos": 1
   },
   {

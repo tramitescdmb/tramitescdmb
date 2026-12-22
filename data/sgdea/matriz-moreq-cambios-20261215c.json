@@ -1,0 +1,8 @@
+[
+ {
+  "numero": "3.11",
+  "desde": "PENDIENTE",
+  "estado": "PARCIAL",
+  "nota": "Los metadatos de los expedientes de acceso público se publican con OAI-PMH 2.0 (Dublin Core, conjuntos por dependencia y paginación) y con CMIS 1.1 en el enlace Browser, en solo lectura. Faltan las operaciones de escritura de CMIS. Se ve en Administración → Interoperabilidad."
+ }
+]

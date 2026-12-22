@@ -1,0 +1,20 @@
+[
+ {
+  "numero": "8.1",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Medida continua de la disponibilidad desde el 12-dic-2026: un vigilante (tramites-disponibilidad.timer) consulta cada minuto el estado de la plataforma —directo a la aplicación y a través de nginx, comprobando base de datos y almacenamiento— y guarda cada medición; el resumen (deploy/bin/disponibilidad-resumen.sh) calcula el porcentaje, los minutos sin respuesta y la inactividad en horas frente al límite de 10 h por trimestre y 40 h al año. Soportes: servicio con reinicio automático (Restart=always), arranque automático de todos los servicios al encender, despliegue sin corte (compila aparte y vuelve atrás si falla) y aviso por correo tras 3 minutos sin respuesta."
+ },
+ {
+  "numero": "8.2",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Servicio 24/7 en el servidor, con reinicio y arranque automáticos, despliegues sin corte, respaldos y tareas programadas en horas de baja carga, alertas por correo de procesos caídos y medición continua de la disponibilidad real cada minuto (tramites-disponibilidad.timer; resumen con disponibilidad-resumen.sh)."
+ },
+ {
+  "numero": "8.4",
+  "desde": "PARCIAL",
+  "estado": "COMPLETO",
+  "nota": "Medido el 12-dic-2026 en el servidor de producción (prueba de carga automática, npm run prueba:carga): búsquedas sencillas (buscador general, radicados y expedientes por texto) con p95 de 0,77 a 0,81 s con 25 usuarios simultáneos y búsquedas complejas (varios filtros en radicados, histórico y contratos) con p95 de 0,67 a 0,76 s, con cero errores; los límites exigidos son 3 s y 5 s, un margen de más de 3 veces. Las búsquedas usan índices de la base; la prueba se puede repetir en cualquier momento para comprobar los tiempos cuando el volumen crezca."
+ }
+]

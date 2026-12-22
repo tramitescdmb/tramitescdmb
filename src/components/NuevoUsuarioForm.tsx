@@ -7,6 +7,7 @@ import { CamposPersona, CLASE_CAMPO_PERSONA } from "@/components/CamposPersona";
 import { EncabezadoPaso } from "@/components/sgdea/EncabezadoPaso";
 import { nombreCompletoPersona, personaVacia, TIPOS_IDENTIFICACION_USUARIO, type DatosPersona } from "@/lib/datos-persona";
 import { CLAVES_DENOMINACION_EMPLEO, DENOMINACIONES_EMPLEO, SEXOS, admiteEncargo, denominacionParaFirma } from "@/lib/denominacion-empleo";
+import { esCargoUnico } from "@/lib/cargos-unicos";
 import { textoIdentificacionFirma } from "@/lib/identificacion-firma";
 import { CampoActoAdministrativo } from "@/components/CampoActoAdministrativo";
 import { VistaPreviaSelloFirma } from "@/components/VistaPreviaSelloFirma";
@@ -336,8 +337,9 @@ export function NuevoUsuarioForm({
             >
               <option value="">Sin denominación</option>
               {CLAVES_DENOMINACION_EMPLEO.map((c) => (
-                <option key={c} value={c}>
+                <option key={c} value={c} disabled={esCargoUnico(c)}>
                   {sexo === "F" ? DENOMINACIONES_EMPLEO[c].f : DENOMINACIONES_EMPLEO[c].m}
+                  {esCargoUnico(c) ? " (se asigna en la ficha, con la dependencia y el acto)" : ""}
                 </option>
               ))}
             </select>

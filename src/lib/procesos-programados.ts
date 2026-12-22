@@ -10,10 +10,73 @@ export type ProcesoProgramado = {
 
 export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
   {
+    clave: "sgdea-respaldo",
+    nombre: "Copias de seguridad del SGDEA",
+    descripcion: "Copia propia del SGDEA: sus tablas y sus documentos, con huella SHA-256 de cada archivo. También se hace a mano desde SGDEA → Administración → Copias de seguridad.",
+    horario: "Todos los días, 1:30 a. m.",
+  },
+  {
+    clave: "respaldo-diario",
+    nombre: "Respaldo diario",
+    descripcion:
+      "Copia completa de la base de datos (verificada), configuración del servidor e inventario de los documentos del NAS, con huellas SHA-256, en la propia VM; copia externa cuando se configure. Lo ejecuta el servidor (deploy/bin/respaldo-diario.sh).",
+    horario: "Todos los días, 1:00 a. m.",
+  },
+  {
+    clave: "prueba-restauracion",
+    nombre: "Prueba de restauración",
+    descripcion:
+      "Restaura el último respaldo en una base temporal, compara tablas y filas con producción, mide el tiempo y la borra. No toca la base real. Si falla, avisa por correo.",
+    horario: "Día 1 de cada mes, 4:30 a. m.",
+  },
+  {
+    clave: "almacenamiento",
+    nombre: "Vigilancia del almacenamiento",
+    descripcion:
+      "Lee el espacio de las unidades configuradas en SGDEA → Administración → Almacenamiento (disco del servidor y almacenamiento de documentos) y avisa por correo al pasar los umbrales o si una unidad deja de responder. Lo ejecuta el servidor (tramites-almacenamiento.timer).",
+    horario: "Cada 15 minutos",
+  },
+  {
+    clave: "digitalizacion",
+    nombre: "Digitalización desde escáneres",
+    descripcion:
+      "Revisa las carpetas donde los escáneres de red dejan lo escaneado, guarda cada documento, lee el rótulo del radicado o la hoja de digitalización y lo asigna; lo demás queda en la bandeja de digitalización. Se configura en SGDEA → Administración → Escáneres; lo que no trae código queda en Ventanilla única → Bandeja de digitalización.",
+    horario: "Cada 10 minutos",
+  },
+  {
+    clave: "ocr",
+    nombre: "Reconocimiento de texto (OCR)",
+    descripcion:
+      "Reconoce el texto de los PDF escaneados y de las imágenes de radicados y expedientes para que la búsqueda por contenido los encuentre. Corre en el propio servidor, al cargar el documento y para los pendientes. Se gestiona en SGDEA → Administración → Reconocimiento de texto.",
+    horario: "Al cargar y cada 10 minutos",
+  },
+  {
+    clave: "disposicion-automatica",
+    nombre: "Disposición final automática",
+    descripcion:
+      "Ejecuta la disposición final vencida de las series que la tienen activada en SGDEA → Administración → Complementos. Las eliminaciones y selecciones quedan en un acta con el responsable definido en la serie; respeta aplazamientos, transferencias sin confirmar y documentos archivados en un expediente.",
+    horario: "Cada 10 minutos",
+  },
+  {
+    clave: "preservacion",
+    nombre: "Conversión a PDF/A",
+    descripcion:
+      "Genera la copia de preservación a largo plazo (PDF/A) de los PDF, imágenes y documentos de Word y Excel de radicados y expedientes, sin modificar el original. Corre en el propio servidor, al cargar el documento y para los pendientes. Se gestiona en SGDEA → Administración → Formatos de preservación.",
+    horario: "Al cargar y cada 10 minutos",
+  },
+  {
     clave: "sinca",
     nombre: "Sincronización con SINCA 1.0",
     descripcion: "Trae las resoluciones nuevas o modificadas del sistema anterior y actualiza las estadísticas por NIT.",
     horario: "Todos los días, 2:00 a. m.",
+  },
+  {
+    clave: "sinca-estudio",
+    nombre: "Solicitudes en estudio por migrar",
+    descripcion:
+      "Trámites ambientales: vuelve a leer de SINCA 1.0 las solicitudes en estado «Estudio» (solo metadatos, solo lectura) para el menú «En estudio por migrar». La última etapa sale de la última carga de Oracle.",
+    horario: "Todos los días, después de la sincronización con SINCA (2:00 a. m.)",
+    rutaManual: "/api/tramites/en-estudio/actualizar",
   },
   {
     clave: "vital",
@@ -24,16 +87,25 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
   {
     clave: "secop",
     nombre: "Sincronización con SECOP II",
-    descripcion: "Actualiza el espejo de solo lectura de los procesos y contratos de la CDMB en SECOP II.",
+    descripcion:
+      "GECON (aparte del SIC): actualiza el espejo de solo lectura de SECOP II, vincula contratistas y supervisores con su cuenta (por documento y por directorio activo), copia los datos de la ficha a sus contratistas y envía el resumen de alertas de GECON por correo.",
     horario: "Todos los días, 3:00 a. m.",
   },
   {
     clave: "directorio",
     nombre: "Sincronización con el directorio activo",
     descripcion:
-      "Consulta por cédula solo los contratistas de GECON sin usuario y las cuentas temporales: cuando ya tienen credenciales en el dominio, se crea o actualiza su usuario con los datos del directorio, se vincula al contratista y ambos quedan con su usuario de red.",
+      "Consulta por cédula las cuentas temporales del SIC: cuando ya tienen credenciales en el dominio, su usuario pasa al directorio activo con sus datos. Los contratistas de GECON se cruzan desde GECON.",
     horario: "Todos los días, 3:30 a. m.",
     rutaManual: "/api/usuarios/directorio/sincronizar",
+  },
+  {
+    clave: "cargos",
+    nombre: "Cargos y encargos",
+    descripcion:
+      "Aplica los nombramientos y encargos programados para hoy y, el día siguiente a la fecha de fin de un encargo, le devuelve el cargo al titular y al encargado su cargo anterior. Se registran en Usuarios → Cargos y encargos. Corre con la sincronización del directorio activo.",
+    horario: "Todos los días, 3:30 a. m.",
+    rutaManual: "/api/usuarios/cargos/procesar",
   },
   {
     clave: "flujos-vencimientos",
@@ -52,12 +124,33 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     rutaManual: "/api/correo/mantenimiento",
   },
   {
+    clave: "captura-correo",
+    nombre: "Captura de correo electrónico",
+    descripcion:
+      "Revisa la carpeta de radicación de cada buzón registrado en «Cuentas de correo» y registra como radicados solo los mensajes que se dejaron allí, cada uno como un solo documento y sin repetirlos; luego los mueve a la subcarpeta «Radicados». También se ejecuta a mano desde SGDEA → Administración → Cuentas de correo gestionadas.",
+    horario: "Cada 10 minutos",
+  },
+  {
+    clave: "pqrsd-portal",
+    nombre: "Importación de PQRSD del portal web",
+    descripcion:
+      "Radica como comunicaciones de entrada las PQRSD del libro descargado del administrador de PQRDS del portal web, con su adjunto y sin repetir las ya radicadas. Se ejecuta a mano desde SGDEA → Administración → PQRSD del portal web.",
+    horario: "A demanda",
+  },
+  {
     clave: "alertas-correo",
     nombre: "Alertas de vencimiento por correo",
     descripcion:
-      "Envía a cada persona un solo correo con sus alertas nuevas (PQRSD, memorandos, pasos de flujo, informes de contratos y firmas sin atender), según la matriz de notificaciones. Cada alerta se envía una vez por umbral.",
-    horario: "Todos los días, 7:30 a. m.",
+      "Envía a cada persona un solo correo con sus alertas nuevas (PQRSD, memorandos, pasos de flujo y firmas sin atender; GECON envía su propio resumen), según la matriz de notificaciones. Cada alerta se envía una vez por umbral.",
+    horario: "Todos los días, 7:30 a. m.; sale solo en días hábiles dentro de la jornada laboral (si no, al comenzar la siguiente jornada hábil)",
     rutaManual: "/api/correo/alertas",
+  },
+  {
+    clave: "alertas-correo-gecon",
+    nombre: "Alertas de GECON por correo",
+    descripcion:
+      "Resumen de alertas de GECON (informes, plazos, SECOP II, flujos y firmas de GECON), aparte del resumen del SIC. Se arma después de la sincronización con SECOP II y sale solo en días hábiles dentro de la jornada laboral.",
+    horario: "Todos los días, después de la sincronización con SECOP II; envío al comenzar la jornada hábil",
   },
 ];
 

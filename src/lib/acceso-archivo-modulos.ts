@@ -5,7 +5,7 @@ import { datosPeticion, registrarAuditoriaDoc } from "@/lib/auditoria-doc";
 
 export async function accesoDesdeArchivoSgdea(opciones: {
   permisos: PermisosUsuario;
-  origen: Exclude<OrigenExpedienteDocumental, "SGDEA">;
+  origen: Extract<OrigenExpedienteDocumental, "TRAMITES">;
   origenId: string;
   usuarioId: string;
   documento: string;

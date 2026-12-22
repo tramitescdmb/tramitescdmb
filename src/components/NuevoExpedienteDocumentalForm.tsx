@@ -51,7 +51,7 @@ export function NuevoExpedienteDocumentalForm({
     setError(null);
     setEnviando(true);
     try {
-      setProgreso("Abriendo el expediente…");
+      setProgreso("Creando el expediente…");
       const resp = await fetch("/api/correspondencia/expedientes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -108,7 +108,7 @@ export function NuevoExpedienteDocumentalForm({
         />
       )}
       <Field label="Asunto" required>
-        <input name="asunto" required value={asunto} onChange={(e) => setAsunto(e.target.value)} className={inputCls} placeholder='Ej. "Contrato de prestación de servicios No. 045-2026"' />
+        <input name="asunto" required value={asunto} onChange={(e) => setAsunto(e.target.value)} className={inputCls} placeholder='Ej. "Derechos de petición 2026"' />
       </Field>
       <Field label="Descripción">
         <textarea name="descripcion" rows={2} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} className={inputCls} />
@@ -173,7 +173,7 @@ export function NuevoExpedienteDocumentalForm({
         className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60"
       >
         {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-        {enviando ? (progreso ?? "Abriendo…") : "Abrir expediente"}
+        {enviando ? (progreso ?? "Creando…") : "Crear expediente"}
       </button>
     </form>
   );

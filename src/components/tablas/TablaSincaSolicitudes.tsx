@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Footprints } from "lucide-react";
 import { useAnchosColumna } from "@/lib/usar-anchos-columna";
 import { ManijaRedimension } from "@/components/ManijaRedimension";
 
@@ -18,6 +19,8 @@ export type FilaSinca = {
   municipio: string | null;
   estado: string | null;
   nit: string | null;
+  /** La última visita en SINCA tiene coordenadas. */
+  conVisita?: boolean;
 };
 
 export function TablaSincaSolicitudes({ filas, sinResultadosTexto }: { filas: FilaSinca[]; sinResultadosTexto: string }) {
@@ -50,6 +53,11 @@ export function TablaSincaSolicitudes({ filas, sinResultadosTexto }: { filas: Fi
                 <Link prefetch={false} href={`/historico/solicitudes/${f.nroSolicitud}`} className="font-medium text-cdmb-700 hover:underline">
                   {f.nroSolicitud}
                 </Link>
+                {f.conVisita && (
+                  <span title="Con coordenadas de visita" className="ml-1 inline-flex align-middle text-cdmb-600">
+                    <Footprints className="h-3.5 w-3.5" aria-label="Con coordenadas de visita" />
+                  </span>
+                )}
                 {f.expediente && <span className="block truncate text-xs text-graphite-400">Exp. {f.expediente}</span>}
               </td>
               <td className="truncate px-2.5 py-2 text-graphite-700">{f.numeroResolucion ?? "—"}</td>

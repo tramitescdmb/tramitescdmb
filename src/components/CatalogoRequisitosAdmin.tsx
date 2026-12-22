@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, ArrowDown, Pencil, Trash2, Plus, X } from "lucide-react";
 import type { EtapaContratacion, ModalidadSeleccion } from "@/generated/prisma/browser";
 import { ETAPAS_ORDEN, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, ORDEN_MODALIDADES } from "@/lib/contratacion-etiquetas";
+import { CAUSALES_CONTRATACION_DIRECTA, causalDe, type CausalContratacionDirecta } from "@/lib/compatibilidad-modalidad";
 
 export type RequisitoCatalogo = {
   id: string;
@@ -20,6 +21,7 @@ export type RequisitoCatalogo = {
   gestionadoEnSecop: boolean;
   activo: boolean;
   aplicaTipoContrato: AplicaTipoContrato;
+  causalContratacionDirecta: CausalContratacionDirecta | null;
 };
 
 const SIGUIENTE_APLICA: Record<AplicaTipoContrato, AplicaTipoContrato> = { TODOS: "SOLO_OBRA", SOLO_OBRA: "EXCEPTO_OBRA", EXCEPTO_OBRA: "TODOS" };
@@ -140,6 +142,32 @@ export function CatalogoRequisitosAdmin({ requisitos }: { requisitos: RequisitoC
                           >
                             {ETIQUETA_APLICA_TIPO[r.aplicaTipoContrato]}
                           </button>
+                          {r.modalidadSeleccion === "CONTRATACION_DIRECTA" && (
+                            <select
+                              value={r.causalContratacionDirecta ?? ""}
+                              title="Causal de contratación directa a la que aplica"
+                              onChange={(e) =>
+                                accion(() =>
+                                  fetch(`/api/contratacion/catalogo/${r.id}`, {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ causalContratacionDirecta: e.target.value || null }),
+                                  })
+                                )
+                              }
+                              className={`flex-none rounded-sm border-0 px-1.5 py-0.5 text-[11px] font-medium ${r.causalContratacionDirecta ? "bg-violet-100 text-violet-800" : "bg-stone-100 text-stone-500"}`}
+                            >
+                              <option value="">Todas las causales</option>
+                              {CAUSALES_CONTRATACION_DIRECTA.map((c) => (
+                                <option key={c.valor} value={c.valor}>
+                                  Solo {c.codigo}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {r.modalidadSeleccion !== "CONTRATACION_DIRECTA" && r.causalContratacionDirecta && (
+                            <span className="flex-none rounded-sm bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-800">Solo {causalDe(r.causalContratacionDirecta)?.codigo}</span>
+                          )}
                           <button
                             type="button"
                             onClick={() => alternar(r.id, "obligatorio", r.obligatorio)}

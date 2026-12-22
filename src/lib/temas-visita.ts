@@ -139,3 +139,39 @@ export function documentoCubiertoPorVisita(nombreDocumento: string, visita: { co
   if (/registro fotografico|fotografias/.test(n)) return visita.conFotos;
   return /(hoja|acta|cartera|registro) de (la )?visita|visita de inspeccion|hoja de visita|acta de visita|coordenadas/.test(n);
 }
+
+type PasoVisita = { numero: number; titulo: string; tipoActividad?: TipoActividadPaso | null };
+
+/**
+ * Paso en que se anota la hoja de visita al registrarla. Si el trámite todavía está en un paso previo
+ * (p. ej. «notificar y programar visita» o «publicar avisos»), la hoja queda en el siguiente paso de
+ * «realizar visita», que es donde el procedimiento la exige; así no queda anotada en otro paso.
+ */
+export function pasoDeRegistroVisita(pasos: PasoVisita[], pasoActualNumero: number): number {
+  const ordenados = [...pasos].sort((a, b) => a.numero - b.numero);
+  const actual = ordenados.find((p) => p.numero === pasoActualNumero);
+  if (!actual || esPasoDeRealizarVisita(actual)) return pasoActualNumero;
+  return ordenados.find((p) => p.numero > pasoActualNumero && esPasoDeRealizarVisita(p))?.numero ?? pasoActualNumero;
+}
+
+/**
+ * ¿Hay hoja de visita para el paso de «realizar visita» indicado? Cuenta la anotada en ese paso y,
+ * por compatibilidad, la anotada en los pasos previos desde el anterior paso de visita.
+ */
+export function visitaRegistradaParaPaso(pasos: PasoVisita[], visitas: { pasoNumero: number }[], numero: number): boolean {
+  const anterior = pasos.filter((p) => p.numero < numero && esPasoDeRealizarVisita(p)).reduce((m, p) => Math.max(m, p.numero), 0);
+  return visitas.some((v) => v.pasoNumero > anterior && v.pasoNumero <= numero);
+}
+
+/** El paso exige la hoja de visita para completarse: pasos de «realizar visita» que no son decisión. */
+export function faltaVisitaParaCompletar(
+  pasos: PasoVisita[],
+  paso: (PasoVisita & { esDecision?: boolean }) | null | undefined,
+  visitas: { pasoNumero: number }[]
+): boolean {
+  if (!paso || paso.esDecision || !esPasoDeRealizarVisita(paso)) return false;
+  return !visitaRegistradaParaPaso(pasos, visitas, paso.numero);
+}
+
+export const MENSAJE_FALTA_VISITA =
+  "Falta registrar la visita técnica de este paso. Registre la hoja de visita (o pida que se programe en el Planeador) antes de completar el paso.";

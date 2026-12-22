@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { memorandoAPdf, partirEnLineas, textoSeguro, anchosColumnas } from "@/lib/memorando-pdf";
+import type { DatosDocumentoMemorando } from "@/components/memorandos/DocumentoMemorando";
 
 const firma = {
   id: "cmabc123firma",
@@ -13,7 +14,7 @@ const firma = {
   sello: null,
 };
 
-const datos = {
+const datos: DatosDocumentoMemorando = {
   numero: "ADEI – 054 /2026",
   ciudad: "Bucaramanga",
   fecha: "5 de febrero de 2026",
@@ -29,13 +30,14 @@ const datos = {
     "|---|---|---|",
     ...Array.from({ length: 40 }, (_, i) => `| 192${i} | Concesión de aguas superficiales - Corporaciones ${i} | 13-05-2025 |`),
   ].join("\n"),
-  proyecto: { nombre: "Luis Alfonso Lozano Camacho", cargo: "Profesional Especializado" },
-  reviso: { nombre: "Ana Pérez", cargo: "Jefe ADEI" },
-  estadoReviso: "Pendiente de firma",
+  responsables: [
+    { etiqueta: "Proyectó", persona: { nombre: "Luis Alfonso Lozano Camacho", cargo: "Profesional Especializado" }, firma: { ...firma, id: "cmproy", nombre: "Luis Alfonso Lozano Camacho", calidad: "Proyectó" } },
+    { etiqueta: "Proyectó", persona: { nombre: "Contratista de apoyo", cargo: "Contratista" }, estado: "Pendiente de firma" },
+    { etiqueta: "Revisó", persona: { nombre: "Ana Pérez", cargo: "Jefe ADEI" }, estado: "Pendiente de firma" },
+    { etiqueta: "Revisó", persona: { nombre: "Pedro Gómez", cargo: "Profesional Universitario" }, estado: "Pendiente de firma" },
+  ],
   oficina: "Oficina ADEI",
   firma,
-  firmaProyecto: { ...firma, id: "cmproy", nombre: "Luis Alfonso Lozano Camacho", calidad: "Proyectó" },
-  firmaReviso: null,
   verificacion: { radicado: "CI-2026-000123", url: "https://192.168.7.61/verificar/CI-2026-000123", radicadoEn: "23 nov 2026" },
 };
 
@@ -51,8 +53,21 @@ describe("PDF vectorial del memorando", () => {
     expect(Buffer.from(bytes).toString("latin1")).not.toContain("/Subtype /Image");
   });
 
+  it("incrusta las imágenes del cuerpo y dibuja el subrayado; una imagen que no carga queda indicada", async () => {
+    const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"));
+    const img = "/api/memorandos/imagenes/2026-0f8fad5b-d9cb-469f-a165-70867728950e.png";
+    const pedidas: string[] = [];
+    const cuerpo = `Texto ++subrayado++ y **++ambos++**\n![imagen](${img})\n![imagen](${img.replace(".png", ".jpg")})`;
+    const bytes = await memorandoAPdf({ ...datos, cuerpo }, "x", async (src) => {
+      pedidas.push(src);
+      return src.endsWith(".png") ? png : null;
+    });
+    expect(pedidas).toEqual([img, img.replace(".png", ".jpg")]);
+    expect(Buffer.from(bytes).toString("latin1")).toContain("/Subtype /Image");
+  });
+
   it("sin firmas ni verificación (vista previa) también se genera", async () => {
-    const bytes = await memorandoAPdf({ ...datos, firma: null, firmaProyecto: null, verificacion: null, cuerpo: "" }, "x");
+    const bytes = await memorandoAPdf({ ...datos, firma: null, responsables: datos.responsables.map((r) => ({ ...r, firma: null })), verificacion: null, cuerpo: "" }, "x");
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
   });
 

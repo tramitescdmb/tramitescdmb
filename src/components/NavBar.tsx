@@ -1,13 +1,32 @@
-import { accedeMemorandos } from "@/lib/memorandos";
+import { accedeMemorandos, contextoMemorandos } from "@/lib/memorandos";
 import { accedePanelNV } from "@/lib/negocios-verdes-permisos";
+import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
 import Link from "next/link";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { sincaConfigurado } from "@/lib/sinca";
-import { enMenu, obtenerPermisosUsuario, puedeAccederSeccion, puedeAccederCorrespondencia, puedeAccederContratacion, terminosAceptados } from "@/lib/permisos";
+import {
+  enMenu,
+  obtenerPermisosUsuario,
+  puedeAccederSeccion,
+  puedeAccederCorrespondencia,
+  puedeAccederContratacion,
+  puedeAdministrarCatalogoContratacion,
+  puedeConvertirSolicitudVital,
+  puedeCrearExpedienteContractual,
+  puedeEditarFormatosVisita,
+  puedeGestionarArchivo,
+  puedePlanearVisitas,
+  puedeRadicar,
+  puedeVerTableroContratos,
+  terminosAceptados,
+  type ModuloMenu,
+} from "@/lib/permisos";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { AvisoTratamientoDatos } from "@/components/AvisoTratamientoDatos";
+import { AsistenteAyuda } from "@/components/AsistenteAyuda";
+import type { Capacidad, ModuloAyuda } from "@/lib/asistente/guias";
 import { BarraSuperior } from "@/components/BarraSuperior";
 import { db } from "@/lib/db";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
@@ -42,19 +61,51 @@ export async function NavBar() {
     terminosAceptados(session.userId),
   ]);
   const esAdmin = session.rol === "ADMIN";
-  const mostrarTramites = permisos.modulos.has("TRAMITES") && enMenu(permisos, "TRAMITES");
-  const mostrarVital = enMenu(permisos, "VITAL") && (puedeAccederSeccion(permisos, "VITAL_BASE") || puedeAccederSeccion(permisos, "VITAL_DASHBOARD"));
+  // Un módulo no disponible en Administración → Módulos no sale en el menú de nadie, tampoco del
+  // administrador (como estaba antes del PR #102); el administrador puede entrar por la dirección.
+  const visible = (m: ModuloMenu) => enMenu(permisos, m);
+  const mostrarTramites = permisos.modulos.has("TRAMITES") && visible("TRAMITES");
+  const mostrarVital = visible("VITAL") && (puedeAccederSeccion(permisos, "VITAL_BASE") || puedeAccederSeccion(permisos, "VITAL_DASHBOARD"));
   const mostrarSinca =
     sincaConfigurado() &&
-    enMenu(permisos, "SINCA") &&
+    visible("SINCA") &&
     (puedeAccederSeccion(permisos, "SINCA_BASE") ||
       puedeAccederSeccion(permisos, "SINCA_DASHBOARD") ||
       puedeAccederSeccion(permisos, "SINCA_MINERIA"));
-  const mostrarCorrespondencia = puedeAccederCorrespondencia(permisos) && enMenu(permisos, "SGDEA");
-  const mostrarContratacion = puedeAccederContratacion(permisos) && enMenu(permisos, "GECON");
-  const mostrarMemorandos = accedeMemorandos(permisos, config.memorandosVisibleFuncionarios !== false) && enMenu(permisos, "MEMORANDOS");
-  const mostrarNegociosVerdes = accedePanelNV(permisos) && enMenu(permisos, "NEGOCIOS_VERDES");
+  const mostrarCorrespondencia = puedeAccederCorrespondencia(permisos) && visible("SGDEA");
+  const mostrarContratacion = puedeAccederContratacion(permisos) && visible("GECON");
+  const mostrarMemorandos = accedeMemorandos(permisos, config.memorandosVisibleFuncionarios !== false) && visible("MEMORANDOS");
+  const mostrarNegociosVerdes = accedePanelNV(permisos) && visible("NEGOCIOS_VERDES");
   const subtitulo = await subtituloSesion(session);
+  // El asistente de ayuda solo muestra pasos y enlaces de los módulos que la persona tiene en su menú.
+  const modulosAyuda: ModuloAyuda[] = [
+    ...(mostrarTramites ? (["TRAMITES"] as const) : []),
+    ...(mostrarVital ? (["VITAL"] as const) : []),
+    ...(mostrarSinca ? (["SINCA"] as const) : []),
+    ...(mostrarCorrespondencia ? (["SGDEA"] as const) : []),
+    ...(mostrarContratacion ? (["GECON"] as const) : []),
+    ...(mostrarMemorandos ? (["MEMORANDOS"] as const) : []),
+    ...(mostrarNegociosVerdes ? (["NEGOCIOS_VERDES"] as const) : []),
+    ...(esAdmin ? (["ADMIN"] as const) : []),
+  ];
+  // Acciones de su rol: sin ellas, el asistente no le muestra los pasos de esas guías.
+  const firmaMemorandos = mostrarMemorandos && (await contextoMemorandos(session.userId, permisos)).firmante;
+  const capacidadesAyuda: Capacidad[] = (
+    [
+      ["TRAMITES_PLANEAR", mostrarTramites && puedePlanearVisitas(permisos)],
+      ["TRAMITES_FORMATOS_VISITA", mostrarTramites && puedeEditarFormatosVisita(permisos)],
+      ["VITAL_CONVERTIR", mostrarVital && puedeConvertirSolicitudVital(permisos)],
+      ["SGDEA_RADICAR", mostrarCorrespondencia && puedeRadicar(permisos)],
+      ["SGDEA_ARCHIVO", mostrarCorrespondencia && puedeGestionarArchivo(permisos)],
+      ["MEMORANDOS_ENVIAR", firmaMemorandos],
+      ["GECON_CREAR", mostrarContratacion && puedeCrearExpedienteContractual(permisos)],
+      ["GECON_TABLERO", mostrarContratacion && puedeVerTableroContratos(permisos)],
+      ["GECON_CATALOGO", mostrarContratacion && puedeAdministrarCatalogoContratacion(permisos)],
+      ["GECON_SOLICITUDES", mostrarContratacion && participaEnSolicitudes(permisos)],
+    ] as [Capacidad, boolean][]
+  )
+    .filter(([, si]) => si)
+    .map(([c]) => c);
 
   const marca = (
     <Link prefetch={false} href="/" className="flex min-w-0 items-center gap-2.5 font-semibold text-white">
@@ -73,6 +124,7 @@ export async function NavBar() {
   return (
     <>
       <AvisoTratamientoDatos abierto={!aceptoTerminos} />
+      <AsistenteAyuda modulos={modulosAyuda} capacidades={capacidadesAyuda} />
 
       <Sidebar
         logoUrl={config.logoUrl}

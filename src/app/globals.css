@@ -6,6 +6,354 @@
   color-scheme: light;
 }
 
+/* Colores de marca, neutros y acento como variables (tripletas RGB para la opacidad de Tailwind).
+   El SIC usa los de :root; el SGDEA, como producto aparte, usa su propia paleta (src/lib/tema-sgdea.ts). */
+:root {
+  --marca-50: 238 248 244;
+  --marca-100: 220 238 230;
+  --marca-200: 182 223 205;
+  --marca-300: 130 201 171;
+  --marca-400: 64 171 133;
+  --marca-500: 19 154 114;
+  --marca-600: 3 143 103;
+  --marca-700: 2 107 77;
+  --marca-800: 3 86 64;
+  --marca-900: 4 71 53;
+  --marca-950: 2 42 31;
+  --neutro-50: 246 248 247;
+  --neutro-100: 238 241 239;
+  --neutro-200: 225 229 223;
+  --neutro-300: 199 206 197;
+  --neutro-400: 154 165 157;
+  --neutro-500: 118 132 122;
+  --neutro-600: 91 107 96;
+  --neutro-700: 67 80 71;
+  --neutro-800: 45 58 49;
+  --neutro-900: 27 42 32;
+  --neutro-950: 17 26 20;
+  --acento-50: 255 244 235;
+  --acento-100: 255 229 207;
+  --acento-200: 255 201 156;
+  --acento-300: 255 168 99;
+  --acento-400: 255 148 64;
+  --acento-500: 255 134 35;
+  --acento-600: 204 107 28;
+  --acento-700: 163 86 22;
+  --acento-800: 122 64 17;
+  --acento-900: 82 43 11;
+  --acento-950: 58 30 8;
+  --vivo-100: 217 247 225;
+  --vivo-500: 1 189 50;
+  --vivo-600: 1 154 41;
+  --brillo-100: 238 247 214;
+  --brillo-500: 133 200 0;
+  --brillo-600: 110 165 0;
+  --fondo-pagina: 245 247 246;
+  --texto-base: 27 42 32;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="tinta"] {
+  --marca-50: 239 244 251;
+  --marca-100: 220 230 245;
+  --marca-200: 188 207 235;
+  --marca-300: 143 176 220;
+  --marca-400: 95 139 200;
+  --marca-500: 61 109 180;
+  --marca-600: 47 91 159;
+  --marca-700: 39 74 130;
+  --marca-800: 34 62 106;
+  --marca-900: 31 52 86;
+  --marca-950: 20 33 57;
+  --neutro-50: 246 247 249;
+  --neutro-100: 238 240 243;
+  --neutro-200: 226 229 234;
+  --neutro-300: 203 208 216;
+  --neutro-400: 154 162 176;
+  --neutro-500: 111 120 137;
+  --neutro-600: 85 94 110;
+  --neutro-700: 66 74 88;
+  --neutro-800: 44 51 64;
+  --neutro-900: 27 32 43;
+  --neutro-950: 16 20 28;
+  --acento-50: 253 247 236;
+  --acento-100: 250 235 207;
+  --acento-200: 243 212 156;
+  --acento-300: 234 184 101;
+  --acento-400: 224 159 62;
+  --acento-500: 208 138 38;
+  --acento-600: 176 113 28;
+  --acento-700: 140 88 24;
+  --acento-800: 107 68 22;
+  --acento-900: 74 47 16;
+  --acento-950: 46 29 10;
+  --vivo-100: 220 230 245;
+  --vivo-500: 61 109 180;
+  --vivo-600: 47 91 159;
+  --brillo-100: 220 230 245;
+  --brillo-500: 143 176 220;
+  --brillo-600: 95 139 200;
+  --fondo-pagina: 244 246 249;
+  --texto-base: 27 32 43;
+  --menu-fondo: 26 33 51;
+  --menu-oscuro: 19 25 39;
+  --menu-claro: 38 48 73;
+  --menu-acento: 143 176 220;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="petroleo"] {
+  --marca-50: 237 246 248;
+  --marca-100: 211 234 238;
+  --marca-200: 169 212 220;
+  --marca-300: 116 182 195;
+  --marca-400: 67 150 167;
+  --marca-500: 43 123 140;
+  --marca-600: 34 102 118;
+  --marca-700: 31 84 97;
+  --marca-800: 30 69 80;
+  --marca-900: 28 58 67;
+  --marca-950: 15 36 42;
+  --neutro-50: 247 247 248;
+  --neutro-100: 239 239 241;
+  --neutro-200: 227 228 231;
+  --neutro-300: 205 207 212;
+  --neutro-400: 158 162 170;
+  --neutro-500: 115 119 128;
+  --neutro-600: 89 93 102;
+  --neutro-700: 70 73 79;
+  --neutro-800: 47 49 53;
+  --neutro-900: 29 30 33;
+  --neutro-950: 18 19 21;
+  --acento-50: 253 243 239;
+  --acento-100: 250 226 216;
+  --acento-200: 243 195 176;
+  --acento-300: 233 160 131;
+  --acento-400: 222 127 91;
+  --acento-500: 207 106 69;
+  --acento-600: 176 85 54;
+  --acento-700: 140 67 44;
+  --acento-800: 106 52 36;
+  --acento-900: 73 36 26;
+  --acento-950: 45 22 16;
+  --vivo-100: 211 234 238;
+  --vivo-500: 43 123 140;
+  --vivo-600: 34 102 118;
+  --brillo-100: 211 234 238;
+  --brillo-500: 116 182 195;
+  --brillo-600: 67 150 167;
+  --fondo-pagina: 245 246 247;
+  --texto-base: 29 30 33;
+  --menu-fondo: 29 42 47;
+  --menu-oscuro: 21 31 35;
+  --menu-claro: 42 58 64;
+  --menu-acento: 116 198 207;
+}
+:root[data-producto="sgdea"][data-paleta-sgdea="cobre"] {
+  --marca-50: 251 244 240;
+  --marca-100: 245 229 220;
+  --marca-200: 235 200 182;
+  --marca-300: 221 164 138;
+  --marca-400: 204 128 98;
+  --marca-500: 185 103 70;
+  --marca-600: 159 83 55;
+  --marca-700: 130 67 46;
+  --marca-800: 103 55 41;
+  --marca-900: 76 42 32;
+  --marca-950: 46 25 18;
+  --neutro-50: 248 247 244;
+  --neutro-100: 241 239 235;
+  --neutro-200: 230 226 219;
+  --neutro-300: 210 204 194;
+  --neutro-400: 168 160 148;
+  --neutro-500: 125 118 107;
+  --neutro-600: 98 92 83;
+  --neutro-700: 76 71 65;
+  --neutro-800: 51 48 44;
+  --neutro-900: 33 31 28;
+  --neutro-950: 21 20 18;
+  --acento-50: 238 245 247;
+  --acento-100: 215 232 238;
+  --acento-200: 175 208 220;
+  --acento-300: 127 178 196;
+  --acento-400: 82 147 170;
+  --acento-500: 58 122 146;
+  --acento-600: 47 100 122;
+  --acento-700: 40 79 97;
+  --acento-800: 34 63 77;
+  --acento-900: 27 47 57;
+  --acento-950: 16 29 36;
+  --vivo-100: 245 229 220;
+  --vivo-500: 185 103 70;
+  --vivo-600: 159 83 55;
+  --brillo-100: 245 229 220;
+  --brillo-500: 221 164 138;
+  --brillo-600: 204 128 98;
+  --fondo-pagina: 247 245 241;
+  --texto-base: 33 31 28;
+  --menu-fondo: 38 34 31;
+  --menu-oscuro: 28 25 23;
+  --menu-claro: 54 48 43;
+  --menu-acento: 226 169 139;
+}
+
+/* Soft: como el tema Verde con los verdes cambiados por naranjas de EME Soft (pedido del usuario): marca
+   naranja (#B24C1C en botones para que el blanco se lea, #D3602B en iconos) y menú lateral blanco (reglas
+   --claro-* más abajo). Sin degradados. */
+:root:is([data-producto="sgdea"][data-paleta-sgdea="eme"], [data-producto="sic"][data-tema-menu="soft"]) {
+  --marca-50: 255 245 239;
+  --marca-100: 254 228 212;
+  --marca-200: 252 201 168;
+  --marca-300: 248 164 115;
+  --marca-400: 232 120 62;
+  --marca-500: 211 96 43;
+  --marca-600: 178 76 28;
+  --marca-700: 150 62 22;
+  --marca-800: 122 50 20;
+  --marca-900: 98 41 18;
+  --marca-950: 58 23 10;
+  --neutro-50: 247 247 248;
+  --neutro-100: 239 240 242;
+  --neutro-200: 227 229 233;
+  --neutro-300: 205 208 214;
+  --neutro-400: 158 163 172;
+  --neutro-500: 114 119 130;
+  --neutro-600: 88 93 104;
+  --neutro-700: 68 72 82;
+  --neutro-800: 46 49 57;
+  --neutro-900: 29 31 37;
+  --neutro-950: 18 19 23;
+  --acento-50: 255 244 237;
+  --acento-100: 254 228 212;
+  --acento-200: 252 201 168;
+  --acento-300: 248 164 115;
+  --acento-400: 240 128 70;
+  --acento-500: 230 106 44;
+  --acento-600: 211 96 43;
+  --acento-700: 173 75 32;
+  --acento-800: 138 60 28;
+  --acento-900: 105 47 23;
+  --acento-950: 62 26 12;
+  --vivo-100: 254 228 212;
+  --vivo-500: 211 96 43;
+  --vivo-600: 178 76 28;
+  --brillo-100: 254 228 212;
+  --brillo-500: 240 128 70;
+  --brillo-600: 211 96 43;
+  --fondo-pagina: 246 247 249;
+  --texto-base: 29 31 37;
+  --menu-fondo: 178 76 28;
+  --menu-oscuro: 156 64 22;
+  --menu-claro: 192 86 36;
+  --menu-acento: 211 96 43;
+}
+
+/* Verde: estilo del sitio de Negocios Verdes (tailwind.config.ts, colores nv): verde #038F67 como marca,
+   naranja #FF8623 como acento, lima #85C800 de realce, fondo crema #FAF8F3 y Work Sans. El menú lateral es blanco
+   como el encabezado de la página pública (reglas más abajo). */
+:root:is([data-producto="sgdea"][data-paleta-sgdea="verde"], [data-producto="sic"][data-tema-menu="verde-claro"]) {
+  --marca-50: 238 248 244;
+  --marca-100: 220 238 230;
+  --marca-200: 182 223 205;
+  --marca-300: 130 201 171;
+  --marca-400: 64 171 133;
+  --marca-500: 19 154 114;
+  --marca-600: 3 143 103;
+  --marca-700: 2 107 77;
+  --marca-800: 3 86 64;
+  --marca-900: 4 71 53;
+  --marca-950: 2 42 31;
+  --neutro-50: 250 248 243;
+  --neutro-100: 243 241 235;
+  --neutro-200: 225 229 223;
+  --neutro-300: 199 206 197;
+  --neutro-400: 154 165 157;
+  --neutro-500: 118 132 122;
+  --neutro-600: 91 107 96;
+  --neutro-700: 67 80 71;
+  --neutro-800: 45 58 49;
+  --neutro-900: 27 42 32;
+  --neutro-950: 17 26 20;
+  --acento-50: 255 244 235;
+  --acento-100: 255 229 207;
+  --acento-200: 255 201 156;
+  --acento-300: 255 168 99;
+  --acento-400: 255 148 64;
+  --acento-500: 255 134 35;
+  --acento-600: 204 107 28;
+  --acento-700: 163 86 22;
+  --acento-800: 122 64 17;
+  --acento-900: 82 43 11;
+  --acento-950: 58 30 8;
+  --vivo-100: 217 247 225;
+  --vivo-500: 1 189 50;
+  --vivo-600: 1 154 41;
+  --brillo-100: 238 247 214;
+  --brillo-500: 133 200 0;
+  --brillo-600: 110 165 0;
+  --fondo-pagina: 250 248 243;
+  --texto-base: 27 42 32;
+  --menu-fondo: 2 107 77;
+  --menu-oscuro: 3 86 64;
+  --menu-claro: 3 143 103;
+  --menu-acento: 133 200 0;
+  --font-sans: var(--font-nv);
+}
+
+/* Nube: como la nube de archivos de la entidad (captura del usuario): azul #196780 de la opción activa como
+   marca (no se cambia: decisión del usuario), verde #006E37 de la franja superior como acento, fondo blanco y
+   letra del sistema. Menú lateral claro (reglas --claro-* más abajo). */
+:root:is([data-producto="sgdea"][data-paleta-sgdea="nube"], [data-producto="sic"][data-tema-menu="nube"]) {
+  --marca-50: 237 245 248;
+  --marca-100: 212 232 239;
+  --marca-200: 170 208 222;
+  --marca-300: 118 175 197;
+  --marca-400: 64 136 163;
+  --marca-500: 37 117 145;
+  --marca-600: 25 103 128;
+  --marca-700: 21 85 106;
+  --marca-800: 19 70 87;
+  --marca-900: 17 57 71;
+  --marca-950: 9 35 44;
+  --neutro-50: 247 248 248;
+  --neutro-100: 240 241 241;
+  --neutro-200: 229 231 231;
+  --neutro-300: 209 212 212;
+  --neutro-400: 161 166 166;
+  --neutro-500: 117 122 122;
+  --neutro-600: 90 95 95;
+  --neutro-700: 70 74 74;
+  --neutro-800: 46 49 49;
+  --neutro-900: 34 34 34;
+  --neutro-950: 20 20 20;
+  --acento-50: 236 247 240;
+  --acento-100: 208 236 218;
+  --acento-200: 163 216 183;
+  --acento-300: 108 189 140;
+  --acento-400: 50 155 96;
+  --acento-500: 13 131 70;
+  --acento-600: 0 110 55;
+  --acento-700: 0 90 45;
+  --acento-800: 0 72 37;
+  --acento-900: 0 56 29;
+  --acento-950: 0 33 17;
+  --vivo-100: 212 232 239;
+  --vivo-500: 37 117 145;
+  --vivo-600: 25 103 128;
+  --brillo-100: 208 236 218;
+  --brillo-500: 13 131 70;
+  --brillo-600: 0 110 55;
+  --fondo-pagina: 255 255 255;
+  --texto-base: 34 34 34;
+  --menu-fondo: 0 110 55;
+  --menu-oscuro: 0 90 45;
+  --menu-claro: 13 131 70;
+  --menu-acento: 25 103 128;
+}
+
+/* Insignia de pendientes del menú lateral: toma el acento de la paleta (en vez de rojo) para que combine con
+   cada color de menú. Las paletas de menú claro (Verde, Nube, Soft) fijan --insignia-* más abajo. */
+.insignia-menu {
+  background-color: var(--insignia-fondo, rgb(var(--menu-acento)));
+  color: var(--insignia-texto, #111827);
+}
+
 /* Colores del menú lateral (src/lib/tema-menu.ts). Tripletas RGB para que Tailwind admita opacidad.
    fondo: barra; oscuro: encabezado y pie; claro: final del degradado; acento: opción activa. */
 :root,
@@ -47,41 +395,41 @@
 }
 
 body {
-  background-color: #f5f7f6;
-  color: #1b2a20;
+  background-color: rgb(var(--fondo-pagina));
+  color: rgb(var(--texto-base));
   font-feature-settings: "cv03", "cv04", "cv11";
 }
 
 ::selection {
-  background-color: #dceee6;
-  color: #026b4d;
+  background-color: rgb(var(--marca-100));
+  color: rgb(var(--marca-700));
 }
 
 @layer base {
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
   select,
   textarea {
-    border-color: #c7cec5;
+    border-color: rgb(var(--neutro-300));
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
   select:focus,
   textarea:focus {
-    border-color: #01bd32;
+    border-color: rgb(var(--vivo-500));
     outline: none;
-    box-shadow: 0 0 0 1px #01bd32;
+    box-shadow: 0 0 0 1px rgb(var(--vivo-500));
   }
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: #038f67;
+    accent-color: rgb(var(--marca-600));
   }
 }
 
 .tabla-listado > thead {
   background-color: #ffffff;
-  color: #435047;
-  border-bottom: 1px solid #c7cec5;
+  color: rgb(var(--neutro-700));
+  border-bottom: 1px solid rgb(var(--neutro-300));
 }
 
 .tabla-listado > thead th {
@@ -89,11 +437,11 @@ body {
 }
 
 .tabla-listado > tbody > tr:nth-child(even) {
-  background-color: #f1f4f2;
+  background-color: rgb(var(--neutro-50));
 }
 
 .tabla-listado > tbody > tr:hover {
-  background-color: #e3f1ea;
+  background-color: rgb(var(--marca-50));
 }
 
 .leaflet-interactive:focus {
@@ -155,4 +503,271 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
 }
 .leaflet-tooltip.nv-etiqueta-municipio::before {
   display: none;
+}
+
+/* ── Accesibilidad (panel «Accesibilidad», src/lib/preferencias-ui.ts) ───────────────────────────── */
+:root[data-a11y-texto="112"] { font-size: 112.5%; }
+:root[data-a11y-texto="125"] { font-size: 125%; }
+:root[data-a11y-texto="150"] { font-size: 150%; }
+/* Con los colores invertidos, las fotos, mapas y vistas de documentos se vuelven a invertir para verse bien. */
+:root[data-a11y-invertido] img,
+:root[data-a11y-invertido] video,
+:root[data-a11y-invertido] canvas,
+:root[data-a11y-invertido] iframe,
+:root[data-a11y-invertido] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg); }
+:root[data-a11y-enlaces] a { text-decoration: underline !important; text-underline-offset: 2px; }
+:root[data-a11y-enlaces] a:focus-visible,
+:root[data-a11y-enlaces] button:focus-visible { outline: 3px solid #f59e0b !important; outline-offset: 2px; }
+:root[data-a11y-legible] body { letter-spacing: 0.03em; word-spacing: 0.08em; line-height: 1.7; }
+:root[data-a11y-legible] p,
+:root[data-a11y-legible] li { max-width: 80ch; }
+:root[data-a11y-cursor],
+:root[data-a11y-cursor] * {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 24 24'><path d='M4 2l15 11-7 1 4 8-3 1-4-8-5 5z' fill='black' stroke='white' stroke-width='1.5'/></svg>") 4 2, auto !important;
+}
+:root[data-a11y-quieto] *,
+:root[data-a11y-quieto] *::before,
+:root[data-a11y-quieto] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Tipografía del SGDEA (IBM Plex Sans), distinta de la del SIC (Inter). */
+:root[data-producto="sgdea"] {
+  --font-sans: var(--font-sgdea);
+  --radio-base: 0.375rem;
+  --radio-amplio: 0.5rem;
+  --radio-mayor: 0.75rem;
+}
+
+/* Tema «Soft» con la letra de la página de EME Soft: texto en Open Sans y títulos en Metropolis. El menú
+   sigue siendo el lateral izquierdo (decisión del usuario: el horizontal no le gustó). */
+:root:is([data-producto="sgdea"][data-paleta-sgdea="eme"], [data-producto="sic"][data-tema-menu="soft"]) {
+  --font-sans: var(--font-soft);
+  --font-titulo: var(--font-eme);
+}
+:root:is([data-producto="sgdea"][data-paleta-sgdea="eme"], [data-producto="sic"][data-tema-menu="soft"]) main :is(h1, h2, h3) {
+  font-family: var(--font-eme), var(--font-soft), sans-serif;
+  letter-spacing: -0.01em;
+}
+
+
+/* Estas paletas («Soft», «Verde», «Nube») también se ofrecen en el SIC (selector «Color del menú», src/lib/tema-menu.ts,
+   ids soft, verde-claro y nube): cada bloque se aplica a las dos situaciones con :is().
+   Menú lateral CLARO de los temas «Soft», «Verde» y «Nube» (texto oscuro sobre fondo claro). Los componentes del menú
+   están hechos para fondo oscuro con texto blanco; estas reglas los repintan con las variables --claro-*.
+   Soft: igual que Verde con los verdes cambiados por naranjas (pedido del usuario): menú blanco, títulos de
+   grupo, iconos y franja en naranja y opción activa en naranja #B24C1C con texto blanco (contraste 5,9:1).
+   Verde: como el encabezado de la página pública de Negocios Verdes (EncabezadoNV): blanco, opción activa
+   en lima #85C800 con esquinas de 6 px, realce #DCEEE6 y franja lima bajo la marca.
+   Nube: como la nube de archivos de la entidad: franja superior verde #006E37 con texto blanco, menú verde
+   claro #CCE2D7 y opción activa en azul #196780 con texto blanco.
+   Solo tocan el menú del SIC (aside.menu-sic, src/components/Sidebar.tsx), el menú del celular y su encabezado:
+   otros <aside> (menú propio de Negocios Verdes, paneles del Planeador, etc.) conservan sus colores. */
+:root:is([data-producto="sgdea"][data-paleta-sgdea="eme"], [data-producto="sic"][data-tema-menu="soft"]) {
+  --claro-fondo: #fff;
+  --claro-texto: #1d1f25;
+  --claro-etiqueta: #b24c1c;
+  --claro-icono: #b24c1c;
+  --claro-borde: #e3e5e9;
+  --claro-realce: #fff1e8;
+  --claro-activo: #b24c1c;
+  --claro-activo-texto: #fff;
+  --claro-radio: 6px;
+  --claro-marca-fondo: #fff;
+  --claro-marca-texto: #1d1f25;
+  --claro-marca-sub: #b24c1c;
+  --insignia-fondo: #062862;
+  --insignia-texto: #fff;
+}
+:root:is([data-producto="sgdea"][data-paleta-sgdea="verde"], [data-producto="sic"][data-tema-menu="verde-claro"]) {
+  --claro-fondo: #fff;
+  --claro-texto: #1b2a20;
+  --claro-etiqueta: #038f67;
+  --claro-icono: #038f67;
+  --claro-borde: #e1e5df;
+  --claro-realce: #dceee6;
+  --claro-activo: #85c800;
+  --claro-activo-texto: #1b2a20;
+  --claro-radio: 6px;
+  --claro-marca-fondo: #fff;
+  --claro-marca-texto: #1b2a20;
+  --claro-marca-sub: #038f67;
+  --insignia-fondo: #026b4d;
+  --insignia-texto: #fff;
+  --radio-base: 0.5rem;
+  --radio-amplio: 0.75rem;
+  --radio-mayor: 1rem;
+}
+:root:is([data-producto="sgdea"][data-paleta-sgdea="nube"], [data-producto="sic"][data-tema-menu="nube"]) {
+  --claro-fondo: #cce2d7;
+  --claro-texto: #222;
+  --claro-etiqueta: #2f5d47;
+  --claro-icono: #222;
+  --claro-borde: #b5d1c3;
+  --claro-realce: #b9d6c8;
+  --claro-activo: #196780;
+  --claro-activo-texto: #fff;
+  --claro-radio: 8px;
+  --claro-marca-fondo: #006e37;
+  --claro-marca-texto: #fff;
+  --claro-marca-sub: rgb(255 255 255 / 0.85);
+  --insignia-fondo: #006e37;
+  --insignia-texto: #fff;
+  --radio-base: 0.5rem;
+  --radio-amplio: 0.625rem;
+  --radio-mayor: 0.75rem;
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden),
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-lateral, .bg-lateral-oscuro) {
+  background-color: var(--claro-fondo);
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) aside.menu-sic {
+  border-right: 1px solid var(--claro-borde);
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.text-white, .\!text-white, .text-white\/70, .text-white\/75, .text-white\/80, .text-white\/85) {
+  color: var(--claro-texto) !important;
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.text-white\/35, .text-white\/45, .text-white\/50, .text-white\/60) {
+  color: var(--claro-etiqueta);
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .text-white\/\[0\.08\] {
+  color: rgb(0 0 0 / 0.06);
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .text-lateral-acento {
+  color: var(--claro-icono);
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.border-white\/10, .border-white\/25) {
+  border-color: var(--claro-borde);
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) [class*="hover:bg-white"]:hover {
+  background-color: var(--claro-realce);
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]),
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]):hover {
+  background-color: var(--claro-activo);
+  box-shadow: none;
+  border-radius: var(--claro-radio);
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]),
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-white\/\[0\.12\], .bg-white\/\[0\.13\]) :is(.text-white, .text-lateral-acento) {
+  color: var(--claro-activo-texto) !important;
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-white\/20 {
+  background-color: var(--claro-realce);
+  color: var(--claro-texto);
+}
+/* Recuadro del submenú desplegado de un módulo (SIC): tono apenas más oscuro que el menú. */
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"]) .bg-black\/15 {
+  background-color: rgb(0 0 0 / 0.035);
+}
+/* Iconos de color de cada módulo (SIC): sobre fondo claro se oscurecen para que se lean (contraste de 3:1 o más). */
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"]) .text-\[rgb\(var\(--modulo\)\)\] {
+  color: color-mix(in srgb, rgb(var(--modulo)) 62%, black);
+}
+/* Franja de la marca (arriba del menú) y encabezado del celular. */
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2,
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) header.lg\:hidden.bg-lateral-oscuro {
+  background-color: var(--claro-marca-fondo);
+  border-bottom-width: 3px;
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2.text-white,
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 :is(.text-white, .text-white\/75),
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) header.lg\:hidden.bg-lateral-oscuro :is(a, button, span, .text-white):not([role="dialog"] *) {
+  color: var(--claro-marca-texto) !important;
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 .text-white\/75 {
+  color: var(--claro-marca-sub) !important;
+}
+:root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), [data-producto="sic"]:is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) .bg-lateral-oscuro.border-b-2 .text-lateral-acento {
+  color: var(--claro-marca-sub);
+}
+:root:is([data-producto="sgdea"][data-paleta-sgdea="nube"], [data-producto="sic"][data-tema-menu="nube"]) {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Oxygen-Sans, Cantarell, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Indicadores del tablero en el SGDEA: forma propia (icono en recuadro tenue a la izquierda, cifra grande
+   y etiqueta a la derecha, tarjeta clara), en lugar de los mosaicos de color lleno del SIC. */
+:root[data-producto="sgdea"] .mosaico {
+  --tono: var(--neutro-500);
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  min-height: 4.75rem;
+  background-color: #ffffff;
+  color: rgb(var(--neutro-900));
+  border: 1px solid rgb(var(--neutro-200));
+  border-radius: var(--radio-mayor);
+  box-shadow: 0 1px 2px rgb(var(--neutro-900) / 0.04);
+}
+:root[data-producto="sgdea"] .mosaico > svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.55rem;
+  border-radius: var(--radio-amplio);
+  color: rgb(var(--tono));
+  background-color: rgb(var(--tono) / 0.1);
+  opacity: 1;
+}
+:root[data-producto="sgdea"] .mosaico > span > span:first-child {
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+  letter-spacing: -0.01em;
+}
+:root[data-producto="sgdea"] .mosaico > span > span:nth-child(2) {
+  color: rgb(var(--neutro-600));
+  opacity: 1;
+}
+:root[data-producto="sgdea"] .mosaico:hover {
+  filter: none;
+  border-color: rgb(var(--tono) / 0.45);
+  box-shadow: 0 2px 8px -2px rgb(var(--neutro-900) / 0.1);
+}
+:root[data-producto="sgdea"] .mosaico-cdmb { --tono: var(--marca-600); }
+:root[data-producto="sgdea"] .mosaico-acento { --tono: var(--acento-600); }
+:root[data-producto="sgdea"] .mosaico-cielo { --tono: 2 132 199; }
+:root[data-producto="sgdea"] .mosaico-ambar { --tono: 217 119 6; }
+:root[data-producto="sgdea"] .mosaico-verde { --tono: 5 150 105; }
+:root[data-producto="sgdea"] .mosaico-violeta { --tono: 124 58 237; }
+:root[data-producto="sgdea"] .mosaico-rojo {
+  --tono: 220 38 38;
+  border-color: rgb(220 38 38 / 0.35);
+}
+
+/* Mosaicos de filtro (bandeja, expedientes…) en el SGDEA: cifra y etiqueta con punto del color del estado.
+   El color llega como estilo en línea; por eso se usa !important. */
+:root[data-producto="sgdea"] .mosaico-filtro {
+  background-color: #ffffff !important;
+  color: rgb(var(--neutro-900)) !important;
+  border: 1px solid rgb(var(--neutro-200));
+  border-radius: var(--radio-mayor);
+  padding: 0.625rem 0.875rem;
+}
+:root[data-producto="sgdea"] .mosaico-filtro > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: rgb(var(--neutro-600));
+}
+:root[data-producto="sgdea"] .mosaico-filtro > span:last-child::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--tono-filtro);
+}
+:root[data-producto="sgdea"] .mosaico-filtro:hover {
+  filter: none;
+  border-color: rgb(var(--neutro-300));
+}
+:root[data-producto="sgdea"] .mosaico-filtro[aria-current="true"] {
+  background-color: rgb(var(--marca-50)) !important;
+  border-color: rgb(var(--marca-400));
+  --tw-ring-color: transparent;
+  --tw-ring-offset-width: 0px;
 }

@@ -99,6 +99,12 @@ export default async function FichaNegocioVerde({ params }: Props) {
       <div className="mx-auto max-w-[900px] px-5 py-5">
         <div className="flex flex-wrap items-center gap-2">
           <Reconocimientos negocio={n} grande />
+          {n.categoriasBusqueda.map((c) => (
+            <Link key={c.id} prefetch={false} href={`/negocios-verdes/buscar?tipo=${encodeURIComponent(c.slug)}`} className={`${chip} font-semibold`}>
+              {c.icono ? `${c.icono} ` : ""}
+              {c.nombre}
+            </Link>
+          ))}
           {n.categorias.map((c) => (
             <Link key={c.id} prefetch={false} href={`/negocios-verdes/buscar?categoria=${encodeURIComponent(c.slug)}`} className={chip}>
               {c.icono ? `${c.icono} ` : ""}
@@ -248,7 +254,7 @@ export default async function FichaNegocioVerde({ params }: Props) {
                 <Navigation className="h-[18px] w-[18px]" aria-hidden /> Cómo llegar
               </a>
               <Link prefetch={false} href={`/negocios-verdes/geovisor?negocio=${encodeURIComponent(n.slug)}`} className={botonBorde}>
-                <MapaIcono className="h-[18px] w-[18px]" aria-hidden /> Ver en el geovisor
+                <MapaIcono className="h-[18px] w-[18px]" aria-hidden /> Ver en el Visor de Negocios Verdes
               </Link>
             </div>
           </section>

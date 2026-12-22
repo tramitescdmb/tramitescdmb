@@ -16,7 +16,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { db } from "@/lib/db";
-import { completarAnexosVital, nombreTramiteVital, urlVitalPublico } from "@/lib/vital";
+import { completarAnexosVital, completarDatosVital, nombreTramiteVital, urlVitalPublico } from "@/lib/vital";
 import { ETIQUETA_ORIGEN_COORDENADA, puntoDesdeCampos } from "@/lib/coordenadas-texto";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeConsultarVital, puedeConvertirSolicitudVital } from "@/lib/permisos";
@@ -217,7 +217,7 @@ function DatosInteresado({ i }: { i: Interesado }) {
 
 function CamposFormulario({ datos }: { datos: unknown }) {
   if (!datos || typeof datos !== "object") {
-    return <p className="text-sm text-stone-400">El trámite no trae campos de formulario.</p>;
+    return <p className="text-sm text-stone-400">VITAL no entregó los datos del formulario de esta solicitud.</p>;
   }
   const entradas = Object.entries(datos as Record<string, unknown>)
     .map(([k, v]) => {
@@ -241,6 +241,26 @@ function CamposFormulario({ datos }: { datos: unknown }) {
 type AnexoGuardado = { id: string; nombre: string };
 
 /**
+ * Acceso directo a la solicitud en el portal de VITAL, junto a la lista de anexos:
+ * allí se pueden ver y descargar los anexos aunque la descarga desde el SIC no
+ * esté disponible. Es la misma dirección del botón «Ver en VITAL» de la ficha.
+ */
+function BotonAnexosEnVital({ idVital }: { idVital: string }) {
+  return (
+    <a
+      href={urlVitalPublico(idVital)}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex flex-none items-center gap-1.5 rounded-md border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-stone-50"
+      title="Ver y descargar los anexos de esta solicitud en el portal de VITAL (minambiente.gov.co)"
+    >
+      <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+      Ver anexos en VITAL
+    </a>
+  );
+}
+
+/**
  * Lista de anexos. Va aparte (en <Suspense>) porque, si la solicitud aún no tiene
  * la lista guardada, se consulta VITAL en vivo y eso puede tardar: el resto de la
  * ficha se muestra de una vez.
@@ -249,7 +269,9 @@ async function AnexosVital({ solicitudId, idVital, reportados: reportadosGuardad
   let reportados = reportadosGuardados;
   let documentos = guardados;
   let fallo: string | null = null;
-  if ((reportados ?? 0) > documentos.length || reportados == null) {
+  // Siempre se pide la lista actual a VITAL: puede agregar anexos (acuse, paquete) después
+  // de la primera sincronización. Si no responde, se muestra lo guardado.
+  {
     // VITAL pasa por el puente y X-Road: obtener los tokens y la lista puede tardar.
     // La consulta sigue aunque se agote la espera y deja la lista guardada.
     const r = await Promise.race([
@@ -268,7 +290,11 @@ async function AnexosVital({ solicitudId, idVital, reportados: reportadosGuardad
   const faltan = Math.max(0, (reportados ?? 0) - documentos.length);
 
   return (
-    <Tarjeta icon={FileText} titulo={`Documentos adjuntos (${Math.max(documentos.length, reportados ?? 0)})`}>
+    <Tarjeta
+      icon={FileText}
+      titulo={`Documentos adjuntos (${Math.max(documentos.length, reportados ?? 0)})`}
+      extra={documentos.length > 0 || faltan > 0 || fallo ? <BotonAnexosEnVital idVital={idVital} /> : undefined}
+    >
       {fallo && documentos.length === 0 ? (
         <div className="rounded-lg border border-dashed border-amber-300 px-3 py-2 text-sm text-amber-800">
           <p>No se pudo mostrar la lista de anexos.</p>
@@ -340,6 +366,22 @@ export default async function VitalDetallePage({ params }: { params: Promise<{ i
     },
   });
   if (!solicitud) notFound();
+
+  // Si la solicitud quedó sin formulario, sin solicitante o sin fecha (VITAL falló al
+  // sincronizarla), se vuelven a pedir esos datos antes de mostrar la ficha.
+  if (solicitud.camposTramite == null || solicitud.solicitanteRaw == null || solicitud.fechaRadicacion == null) {
+    const r = await Promise.race([
+      completarDatosVital(solicitud.id).catch(() => ({ ok: false })),
+      new Promise<{ ok: false }>((res) => setTimeout(() => res({ ok: false }), 12_000)),
+    ]);
+    if (r.ok || solicitud.fechaRadicacion == null) {
+      const actual = await db.solicitudVital.findUnique({
+        where: { id },
+        select: { camposTramite: true, solicitanteRaw: true, solicitanteNombre: true, solicitanteIdentificacion: true, solicitanteCorreo: true, fechaRadicacion: true },
+      });
+      if (actual) Object.assign(solicitud, actual);
+    }
+  }
   const punto = puntoDesdeCampos(solicitud.camposTramite);
 
   const interesados: Interesado[] = dedupeInteresados(
@@ -350,7 +392,10 @@ export default async function VitalDetallePage({ params }: { params: Promise<{ i
         : []
   );
 
-  const fechaRad = solicitud.fechaRadicacion ? formatearFechaLarga(solicitud.fechaRadicacion) : null;
+  // VITAL no siempre entrega la fecha de radicación: en ese caso se muestra la de ingreso al SIC, rotulada.
+  const fechaRad = solicitud.fechaRadicacion
+    ? formatearFechaLarga(solicitud.fechaRadicacion)
+    : `${formatearFechaLarga(solicitud.createdAt)} (ingreso al SIC)`;
 
   // «Convertir en trámite»: solo administrador y Subdirector(a) SEYCA. Mismas entradas, grupos y
   // conteos que el catálogo de trámites (un trámite con varios procedimientos inscritos cada uno en
@@ -440,7 +485,9 @@ export default async function VitalDetallePage({ params }: { params: Promise<{ i
         icon={interesados.length > 0 && esPersonaJuridica(interesados[0]) ? Building2 : User}
         titulo={interesados.length > 1 ? `Solicitantes (${interesados.length})` : "Solicitante"}
       >
-        {interesados.length === 0 ? (
+        {interesados.length === 0 && !txt(solicitud.solicitanteNombre) && !txt(solicitud.solicitanteIdentificacion) && !txt(solicitud.solicitanteCorreo) ? (
+          <p className="text-sm text-stone-400">VITAL no entregó los datos del solicitante de esta solicitud.</p>
+        ) : interesados.length === 0 ? (
           <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-3">
             <Campo k="Nombre / razón social" v={txt(solicitud.solicitanteNombre)} />
             <Campo k="Identificación" v={txt(solicitud.solicitanteIdentificacion)} />
@@ -463,7 +510,11 @@ export default async function VitalDetallePage({ params }: { params: Promise<{ i
 
       <Suspense
         fallback={
-          <Tarjeta icon={FileText} titulo={`Documentos adjuntos (${Math.max(solicitud.documentos.length, solicitud.documentosReportados ?? 0)})`}>
+          <Tarjeta
+            icon={FileText}
+            titulo={`Documentos adjuntos (${Math.max(solicitud.documentos.length, solicitud.documentosReportados ?? 0)})`}
+            extra={<BotonAnexosEnVital idVital={solicitud.idVital} />}
+          >
             <p className="text-sm text-stone-400">Consultando la lista de anexos en VITAL…</p>
           </Tarjeta>
         }

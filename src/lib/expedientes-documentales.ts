@@ -7,8 +7,12 @@ import { puedeGestionarArchivo, type PermisosUsuario } from "@/lib/permisos";
 import type { CriterioOrdenExpediente, NivelAccesoInformacion, Prisma } from "@/generated/prisma/client";
 import { descargarDocumento } from "@/lib/storage";
 import { extraerTextoPdf } from "@/lib/texto-pdf";
+import { programarOcr } from "@/lib/ocr-documentos";
+import { programarPreservacion } from "@/lib/preservacion-pdfa";
 import { cancelarFlujosDeObjeto } from "@/lib/flujos";
 import { organizarTrasRegistro } from "@/lib/organizar-archivos";
+import { ORIGENES_ARCHIVO, SIN_GECON } from "@/lib/archivo-central";
+import { MENSAJE_MEMORANDO_FUERA_DEL_SGDEA, SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 
 const SERIE_EXPEDIENTE = "X";
 
@@ -106,6 +110,9 @@ export async function agregarDocumentoArchivo(datos: {
       console.error(`extraerTextoDocumentoArchivo falló para ${final.id}:`, e)
     );
   }
+  // PDF escaneados e imágenes: reconocimiento óptico en segundo plano.
+  programarOcr();
+  programarPreservacion();
   return final;
 }
 
@@ -191,15 +198,21 @@ export function ordenarDocumentosExpediente<T extends DocOrdenable>(documentos: 
 }
 
 export function calcularHashIndice(
-  documentos: { ordenIndice: number; nombre: string; hashSha256: string | null; retiradoEn?: Date | null }[]
+  documentos: { ordenIndice: number; nombre: string; hashSha256: string | null; retiradoEn?: Date | null }[],
+  fisicos: { orden: number; titulo: string; soporte: string; numeroFolios: number; retiradoEn?: Date | null }[] = []
 ): string {
-  const base = documentos
+  const electronicos = documentos
     .filter((d) => !d.retiradoEn)
     .slice()
     .sort((a, b) => a.ordenIndice - b.ordenIndice)
-    .map((d) => `${d.ordenIndice}|${d.nombre}|${d.hashSha256 ?? ""}`)
-    .join("\n");
-  return crypto.createHash("sha256").update(base).digest("hex");
+    .map((d) => `${d.ordenIndice}|${d.nombre}|${d.hashSha256 ?? ""}`);
+  // Los documentos físicos referenciados entran al índice firmado solo si existen: los expedientes sin ellos conservan su huella.
+  const referenciados = fisicos
+    .filter((d) => !d.retiradoEn)
+    .slice()
+    .sort((a, b) => a.orden - b.orden)
+    .map((d) => `F${d.orden}|${d.titulo}|${d.soporte}|${d.numeroFolios}`);
+  return crypto.createHash("sha256").update([...electronicos, ...referenciados].join("\n")).digest("hex");
 }
 
 export async function editarExpedienteDocumental(expedienteId: string, datos: { asunto: string; descripcion?: string | null }) {
@@ -217,15 +230,18 @@ export async function editarExpedienteDocumental(expedienteId: string, datos: { 
 export async function cerrarExpedienteDocumental(expedienteId: string, usuarioId: string) {
   const expediente = await db.expedienteDocumental.findUnique({
     where: { id: expedienteId },
-    include: { documentos: { select: { ordenIndice: true, nombre: true, hashSha256: true, retiradoEn: true } } },
+    include: {
+      documentos: { select: { ordenIndice: true, nombre: true, hashSha256: true, retiradoEn: true } },
+      fisicos: { select: { orden: true, titulo: true, soporte: true, numeroFolios: true, retiradoEn: true } },
+    },
   });
   if (!expediente) throw new Error("El expediente no existe.");
   if (expediente.estado === "CERRADO") throw new Error("Este expediente ya está cerrado.");
-  if (expediente.documentos.filter((d) => !d.retiradoEn).length === 0) {
+  if (expediente.documentos.filter((d) => !d.retiradoEn).length + expediente.fisicos.filter((d) => !d.retiradoEn).length === 0) {
     throw new Error("No se puede cerrar un expediente sin documentos en el índice.");
   }
 
-  const indiceHash = calcularHashIndice(expediente.documentos);
+  const indiceHash = calcularHashIndice(expediente.documentos, expediente.fisicos);
   const cerrado = await db.expedienteDocumental.update({
     where: { id: expedienteId },
     data: { estado: "CERRADO", fechaCierre: new Date(), cerradoPorId: usuarioId, indiceHash },
@@ -292,6 +308,8 @@ export async function devolverExpediente(prestamoId: string) {
 }
 
 export async function archivarComunicacionEnExpedienteDocumental(comunicacionId: string, expedienteId: string) {
+  const c = await db.comunicacion.findUnique({ where: { id: comunicacionId }, select: { tipo: true } });
+  if (c?.tipo === "INTERNA") throw new Error(MENSAJE_MEMORANDO_FUERA_DEL_SGDEA);
   const expediente = await db.expedienteDocumental.findUnique({ where: { id: expedienteId }, select: { estado: true } });
   if (!expediente) throw new Error("El expediente no existe.");
   if (expediente.estado === "CERRADO") throw new Error("Este expediente está cerrado: no se le pueden archivar más comunicaciones.");
@@ -304,6 +322,8 @@ export type FiltrosExpedienteDocumental = {
   dependenciaId?: string;
   serieId?: string;
   origen?: string;
+  /** «activo»: solo expedientes con un préstamo sin devolver. */
+  prestamo?: string;
   page?: string;
   vista?: string;
 };
@@ -313,24 +333,59 @@ function restringirPorNivelAcceso(permisos: PermisosUsuario): Prisma.ExpedienteD
   return { OR: [{ nivelAcceso: "PUBLICA" }, { dependenciaId: permisos.dependenciaId ?? "__sin_dependencia__" }] };
 }
 
+/** Expedientes y dependencias que contienen el texto, resueltos antes de armar el filtro (ver resolverBusquedaExpedientes). */
+export type BusquedaExpedientesResuelta = { expedientes: string[]; dependencias: string[] };
+
+const TOPE_EXPEDIENTES_POR_ADJUNTO = 20000;
+
+/**
+ * Resuelve de antemano, con los índices de los adjuntos y las dependencias, qué expedientes coinciden por esos caminos.
+ * El filtro final queda como una unión de condiciones indexadas: el tiempo no crece con el volumen de expedientes.
+ */
+export async function resolverBusquedaExpedientes(q: string | undefined): Promise<BusquedaExpedientesResuelta | undefined> {
+  const texto = q?.trim();
+  if (!texto) return undefined;
+  const [docs, deps] = await Promise.all([
+    db.documentoArchivo.findMany({
+      where: { OR: [{ nombre: { contains: texto, mode: "insensitive" } }, { contenidoTexto: { contains: texto, mode: "insensitive" } }] },
+      select: { expedienteDocumentalId: true },
+      distinct: ["expedienteDocumentalId"],
+      take: TOPE_EXPEDIENTES_POR_ADJUNTO,
+    }),
+    db.dependencia.findMany({ where: { nombre: { contains: texto, mode: "insensitive" } }, select: { id: true } }),
+  ]);
+  return { expedientes: docs.map((d) => d.expedienteDocumentalId), dependencias: deps.map((d) => d.id) };
+}
+
+export async function construirWhereExpedienteDocumentalRapido(f: FiltrosExpedienteDocumental, permisos: PermisosUsuario): Promise<Prisma.ExpedienteDocumentalWhereInput> {
+  return construirWhereExpedienteDocumental(f, permisos, await resolverBusquedaExpedientes(f.q));
+}
+
 export function construirWhereExpedienteDocumental(
   f: FiltrosExpedienteDocumental,
-  permisos: PermisosUsuario
+  permisos: PermisosUsuario,
+  resuelta?: BusquedaExpedientesResuelta
 ): Prisma.ExpedienteDocumentalWhereInput {
-  const and: Prisma.ExpedienteDocumentalWhereInput[] = [restringirPorNivelAcceso(permisos)];
+  const and: Prisma.ExpedienteDocumentalWhereInput[] = [SIN_GECON, restringirPorNivelAcceso(permisos)];
   if (f.estado === "ABIERTO" || f.estado === "CERRADO") and.push({ estado: f.estado });
   if (f.dependenciaId) and.push({ dependenciaId: f.dependenciaId });
   if (f.serieId) and.push({ serieId: f.serieId });
-  if (f.origen === "SGDEA" || f.origen === "TRAMITES" || f.origen === "GECON") and.push({ origen: f.origen });
+  const origen = ORIGENES_ARCHIVO.find((o) => o === f.origen);
+  if (origen) and.push({ origen });
+  if (f.prestamo === "activo") and.push({ prestamos: { some: { fechaDevolucionReal: null } } });
   if (f.q?.trim()) {
     const q = f.q.trim();
     and.push({
       OR: [
         { numero: { contains: q, mode: "insensitive" } },
         { asunto: { contains: q, mode: "insensitive" } },
-        { dependencia: { nombre: { contains: q, mode: "insensitive" } } },
-        { documentos: { some: { nombre: { contains: q, mode: "insensitive" } } } },
-        { documentos: { some: { contenidoTexto: { contains: q, mode: "insensitive" } } } },
+        ...(resuelta
+          ? [{ dependenciaId: { in: resuelta.dependencias } }, { id: { in: resuelta.expedientes } }]
+          : [
+              { dependencia: { nombre: { contains: q, mode: "insensitive" as const } } },
+              { documentos: { some: { nombre: { contains: q, mode: "insensitive" as const } } } },
+              { documentos: { some: { contenidoTexto: { contains: q, mode: "insensitive" as const } } } },
+            ]),
       ],
     });
   }
@@ -340,7 +395,7 @@ export function construirWhereExpedienteDocumental(
 export async function listarExpedientesDocumentales(filtro: FiltrosExpedienteDocumental | undefined, permisos: PermisosUsuario) {
   const page = Math.max(1, parseInt(filtro?.page ?? "1", 10) || 1);
   const { porPagina, vista } = parsePorPagina(filtro?.vista);
-  const where = construirWhereExpedienteDocumental(filtro ?? {}, permisos);
+  const where = await construirWhereExpedienteDocumentalRapido(filtro ?? {}, permisos);
   const q = filtro?.q?.trim();
 
   const [total, filas] = await Promise.all([
@@ -355,7 +410,7 @@ export async function listarExpedientesDocumentales(filtro: FiltrosExpedienteDoc
         serie: { select: { codigo: true, nombre: true } },
         subserie: { select: { codigo: true, nombre: true } },
         creadoPor: { select: { nombre: true } },
-        _count: { select: { documentos: { where: { retiradoEn: null } }, comunicaciones: true } },
+        _count: { select: { documentos: { where: { retiradoEn: null } }, comunicaciones: { where: SIN_MEMORANDOS } } },
         documentos: { where: q ? { nombre: { contains: q, mode: "insensitive" } } : { id: "" }, select: { nombre: true }, take: 3 },
       },
     }),

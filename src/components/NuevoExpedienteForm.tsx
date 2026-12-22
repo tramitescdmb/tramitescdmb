@@ -38,6 +38,16 @@ export type DesdeVital = {
   datos: PrellenadoVital;
 };
 
+/** Traslado de una comunicación recibida del SGDEA: datos prellenados y documentos que se copian al expediente. */
+export type DesdeCorrespondencia = {
+  comunicacionId: string;
+  radicado: string;
+  asunto: string;
+  fechaRadicacion: string;
+  documentos: { id: string; nombre: string }[];
+  datos: PrellenadoVital;
+};
+
 function numeroONulo(valor: string): number | null {
   const limpio = valor.trim();
   if (!limpio) return null;
@@ -71,6 +81,7 @@ export function NuevoExpedienteForm({
   flujoInicialId,
   mostrarDatosPredio,
   desdeVital,
+  desdeCorrespondencia,
   publico = false,
   cuentaCiudadana,
 }: {
@@ -82,6 +93,8 @@ export function NuevoExpedienteForm({
   mostrarDatosPredio: boolean;
   /** Radicación a partir de una solicitud de VITAL: datos prellenados y anexos enlazados. */
   desdeVital?: DesdeVital;
+  /** Traslado de una comunicación recibida del SGDEA a este trámite. */
+  desdeCorrespondencia?: DesdeCorrespondencia;
   /**
    * Vista pública «Solicitud ambiental»: la radica el propio solicitante, sin sesión. Sin búsqueda
    * de solicitantes registrados ni geocodificador (son internos), con campo trampa, declaración de
@@ -106,7 +119,8 @@ export function NuevoExpedienteForm({
     granContribuyente?: boolean;
   } | null;
 }) {
-  const v = desdeVital?.datos;
+  const v = desdeVital?.datos ?? desdeCorrespondencia?.datos;
+  const desdeOrigen = Boolean(desdeVital || desdeCorrespondencia);
   const router = useRouter();
   const expedienteIdRef = useRef<string>(crypto.randomUUID());
   const [submitting, setSubmitting] = useState(false);
@@ -219,7 +233,7 @@ export function NuevoExpedienteForm({
   }
 
   function documentoRequerido(doc: DocumentoRequerido) {
-    return !desdeVital && doc.obligatorio && aplicaAlTipoSolicitante(doc);
+    return !desdeOrigen && doc.obligatorio && aplicaAlTipoSolicitante(doc);
   }
 
   const documentosAplicables = documentosRequeridos.filter(aplicaAlTipoSolicitante);
@@ -349,6 +363,7 @@ export function NuevoExpedienteForm({
           },
           documentos,
           solicitudVitalId: desdeVital?.solicitudId ?? null,
+          comunicacionId: desdeCorrespondencia?.comunicacionId ?? null,
           ...(publico ? { sitioWeb, tsCarga, aceptaTratamiento } : {}),
         }),
       });
@@ -363,6 +378,11 @@ export function NuevoExpedienteForm({
         setRadicada({ numeroSolicitud: datos.numeroSolicitud, numero: datos.numero });
         setProgreso(null);
         window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      // El traslado vuelve a la comunicación (quien gestiona correspondencia puede no tener acceso a Trámites).
+      if (desdeCorrespondencia) {
+        router.push(`/correspondencia/${desdeCorrespondencia.comunicacionId}?ok=${encodeURIComponent(`Trasladada al trámite ambiental: expediente ${datos.numero}.`)}`);
         return;
       }
       router.push(`/expedientes/${datos.id}`);
@@ -441,6 +461,14 @@ export function NuevoExpedienteForm({
         <div className="rounded-xl border border-cdmb-200 bg-cdmb-50 px-4 py-3 text-sm text-cdmb-900">
           Se radica a partir de la solicitud <strong>VITAL {desdeVital.idVital}</strong> ({desdeVital.tramiteVital}). Los datos se
           tomaron de VITAL: verifíquelos y complete lo que falte. Al radicar, la solicitud queda marcada como convertida en trámite.
+        </div>
+      )}
+      {desdeCorrespondencia && (
+        <div className="rounded-xl border border-cdmb-200 bg-cdmb-50 px-4 py-3 text-sm text-cdmb-900">
+          Se radica por traslado de la comunicación recibida <strong>{desdeCorrespondencia.radicado}</strong> (radicada el{" "}
+          {desdeCorrespondencia.fechaRadicacion}): <span className="italic">{desdeCorrespondencia.asunto}</span>. Los datos del remitente se
+          tomaron de la radicación: verifíquelos y complete los del trámite. Al radicar, la comunicación queda en estado «Trasladada a
+          trámite» y sus términos de correspondencia dejan de correr.
         </div>
       )}
       <section className="space-y-4 rounded-2xl border border-stone-200 bg-white shadow-soft p-5">
@@ -911,6 +939,28 @@ export function NuevoExpedienteForm({
           </div>
         )}
 
+        {desdeCorrespondencia && (
+          <div className="rounded-md border border-cdmb-200 bg-cdmb-50/60 px-3 py-2 text-sm text-cdmb-900">
+            <p className="font-medium">Documentos de la comunicación {desdeCorrespondencia.radicado} ({desdeCorrespondencia.documentos.length})</p>
+            <p className="mt-0.5 text-xs text-cdmb-800">
+              Se copian al expediente al radicar, sin cambios (conservan su huella SHA-256). Por eso los requisitos no son obligatorios
+              aquí: suba solo lo que falte o haya llegado por otro medio.
+            </p>
+            {desdeCorrespondencia.documentos.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {desdeCorrespondencia.documentos.map((a) => (
+                  <li key={a.id} className="flex items-center gap-2 text-xs">
+                    <IconDocument className="h-3.5 w-3.5 flex-none text-cdmb-600" />
+                    <a href={`/api/correspondencia-documentos/${a.id}`} target="_blank" rel="noreferrer" className="truncate text-cdmb-700 hover:underline">
+                      {a.nombre}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
         {documentosAplicables.length === 0 && (
           <p className="rounded-md bg-stone-50 px-3 py-2 text-sm text-stone-500">
             Sin lista fija de documentos para este tipo de solicitante: use «Otros documentos».
@@ -1029,7 +1079,15 @@ export function NuevoExpedienteForm({
 
       <div className="flex items-center justify-end gap-3">
         <Link
-          href={publico ? "/solicitud-ambiental" : desdeVital ? `/vital/${desdeVital.solicitudId}` : `/tramites/${tramiteSlug}`}
+          href={
+            publico
+              ? "/solicitud-ambiental"
+              : desdeVital
+                ? `/vital/${desdeVital.solicitudId}`
+                : desdeCorrespondencia
+                  ? `/correspondencia/${desdeCorrespondencia.comunicacionId}`
+                  : `/tramites/${tramiteSlug}`
+          }
           className="text-sm text-stone-500 hover:text-stone-700"
         >
           Cancelar

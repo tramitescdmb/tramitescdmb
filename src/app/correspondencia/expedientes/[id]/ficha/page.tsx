@@ -40,7 +40,8 @@ export default async function FichaExpedientePage({ params }: { params: Promise<
     }),
     getConfiguracionSitio(),
   ]);
-  if (!expediente) notFound();
+  // GECON es una plataforma aparte: sus fichas antiguas no se muestran en el SGDEA.
+  if (!expediente || expediente.origen === "GECON") notFound();
   if (!puedeVerNivelAccesoExpediente(permisos, expediente)) redirect("/correspondencia/expedientes");
 
   const deModulo = expediente.origen !== "SGDEA";

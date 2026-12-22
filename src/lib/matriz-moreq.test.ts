@@ -23,10 +23,10 @@ describe("matriz de cumplimiento MoReq", () => {
 
   it("exporta el CSV con separador punto y coma y comillas escapadas", () => {
     const csv = csvMatrizMoreq([
-      { numero: "1.1", categoria: 1, titulo: 'Crear la "TRD"', estado: "PARCIAL", nota: "Nota; con separador", actualizadoEn: null, actualizadoPor: null },
+      { numero: "1.1", categoria: 1, titulo: 'Crear la "TRD"', estado: "PARCIAL", nota: "Nota; con separador" },
     ]);
     const [encabezado, fila] = csv.replace("﻿", "").split("\r\n");
-    expect(encabezado).toBe("numero;categoria;requisito;estado;nota;ultima_edicion;editado_por");
-    expect(fila).toBe('"1.1";"1. Clasificación y Organización Documental";"Crear la ""TRD""";"Parcial";"Nota; con separador";"";""');
+    expect(encabezado).toBe("numero;categoria;requisito;estado;nota");
+    expect(fila).toBe('"1.1";"1. Clasificación y Organización Documental";"Crear la ""TRD""";"Parcial";"Nota; con separador"');
   });
 });

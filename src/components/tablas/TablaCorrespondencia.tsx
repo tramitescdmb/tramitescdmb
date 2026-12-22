@@ -21,6 +21,8 @@ export type FilaCorrespondencia = {
   tipo: string;
   radicado: string;
   fecha: string;
+  /** Fecha en que el peticionario la presentó (portal web), solo si difiere de la de radicación. */
+  presentada?: string | null;
   tercero: string | null;
   asunto: string;
   estado: string;
@@ -88,7 +90,12 @@ export function TablaCorrespondencia({ filas, sinResultadosTexto }: { filas: Fil
                     </Link>
                   )}
                 </td>
-                <td className="truncate px-2.5 py-2 text-stone-500">{f.fecha}</td>
+                <td
+                  className="truncate px-2.5 py-2 text-stone-500"
+                  title={f.presentada ? `Presentada: ${f.presentada} · Radicada: ${f.fecha}` : f.fecha}
+                >
+                  {f.presentada ?? f.fecha}
+                </td>
                 <td className="truncate px-2.5 py-2 text-stone-700" title={f.tercero ?? undefined}>{f.tercero ?? "—"}</td>
                 <td className="px-2.5 py-2 text-stone-600">
                   <p className="truncate" title={f.asunto}>{f.asunto}</p>

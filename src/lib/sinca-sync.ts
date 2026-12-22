@@ -5,14 +5,14 @@ import { dentroDeZonaCdmb, puntoDesdeNorteEste, puntoDesdeTexto } from "@/lib/co
 
 const POR_PAGINA = 500;
 
-function parseTipo(tipo: string | null) {
+export function parseTipo(tipo: string | null) {
   if (!tipo) return { codigo: null as string | null, nombre: null as string | null };
   const m = tipo.match(/^\(([^)]+)\)\s*(.*)$/);
   if (!m) return { codigo: null, nombre: tipo.trim() || null };
   return { codigo: m[1].trim() || null, nombre: m[2].trim() || null };
 }
 
-function parseFecha(valor: string | null): Date | null {
+export function parseFecha(valor: string | null): Date | null {
   if (!valor) return null;
   const iso = valor.includes(" ") ? valor.replace(" ", "T") : valor;
   const d = new Date(iso);
@@ -22,7 +22,7 @@ function parseFecha(valor: string | null): Date | null {
   return d;
 }
 
-function parseEntero(valor: string | number | null | undefined): number {
+export function parseEntero(valor: string | number | null | undefined): number {
   if (valor === null || valor === undefined) return 0;
   const n = typeof valor === "number" ? valor : parseInt(valor, 10);
   return Number.isFinite(n) ? n : 0;
@@ -67,14 +67,14 @@ export function puntoDeSolicitud(row: SincaSolicitudApi): { lat: number; lon: nu
   return delTexto ? { lat: delTexto.lat, lon: delTexto.lon } : null;
 }
 
-async function paginaSolicitudes(
+export async function paginaSolicitudes(
   page: number,
   porPagina: number,
   order: "ASC" | "DESC"
-): Promise<{ filas: SincaSolicitudApi[]; ultima: number | null; omitidas: number }> {
+): Promise<{ filas: SincaSolicitudApi[]; ultima: number | null; omitidas: number; total?: number }> {
   try {
     const p = await listarSolicitudes({ perPage: porPagina, page, order });
-    return { filas: p.data, ultima: p.last_page, omitidas: 0 };
+    return { filas: p.data, ultima: p.last_page, omitidas: 0, total: p.total };
   } catch {
     if (porPagina <= 5) return { filas: [], ultima: null, omitidas: porPagina };
     const menor = porPagina > 50 ? 50 : 5;

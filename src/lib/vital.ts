@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { esSolicitudVitalReciente } from "@/lib/vital-conversion";
 import { urlDescargaVital } from "@/lib/vital-links";
+import { fechaDeFilaListado, fechaDeRespuestaVital, mejorFechaRadicacionVital } from "@/lib/vital-fecha";
 
 const API_URL = process.env.VITAL_API_URL?.trim().replace(/\/+$/, "");
 const XROAD_URL = process.env.VITAL_XROAD_URL?.trim();
@@ -372,14 +373,23 @@ export async function listarSolicitudes(opts: {
     idVital: String(r.idVital ?? r.id_vital ?? ""),
     idTramite: Number(r.idTramite ?? r.id_tramite ?? opts.idTramite),
     idTramiteAutoridad: r.idTramiteAutoridad != null ? Number(r.idTramiteAutoridad) : null,
-    FechaRadicacion: (r.fechaRadicacion ?? r.FechaRadicacion ?? null) as string | null,
+    // VITAL no siempre entrega la fecha en la lista; se acepta con cualquiera de sus nombres y formatos.
+    FechaRadicacion: fechaDeFilaListado(r)?.toISOString() ?? null,
     nombreActividad: (r.nombreActividad ?? null) as string | null,
   })).filter((r) => r.idVital);
 }
 
-async function consultarCamposSolicitud(idVital: string): Promise<unknown> {
-  const data = await vitalPostReintentando<{ campotramite?: unknown; campoTramite?: unknown; camposTramite?: unknown }>("/wsSolicitudes", { id_vital: idVital });
-  return data?.campotramite ?? data?.campoTramite ?? data?.camposTramite ?? data;
+async function consultarCamposSolicitud(idVital: string): Promise<{ campos: unknown; fechaCreacion: Date | null }> {
+  const data = await vitalPostReintentando<Record<string, unknown>>("/wsSolicitudes", { id_vital: idVital });
+  const campos = data?.campotramite ?? data?.campoTramite ?? data?.camposTramite ?? data;
+  // La «fecha de creación» puede venir junto al formulario (no dentro de él).
+  const resto = Object.fromEntries(Object.entries((data && typeof data === "object" ? data : {}) as Record<string, unknown>).filter(([k]) => !/^campos?tramite$/i.test(k)));
+  const fechaCreacion = fechaDeRespuestaVital(resto);
+  if (!fechaCreacion) {
+    // Para saber en qué campo la entrega VITAL cuando no se encuentra: solo los nombres, nunca los valores.
+    console.warn(`[VITAL] ${idVital}: wsSolicitudes sin fecha de creación; campos de la respuesta: ${Object.keys(resto).join(", ") || "(ninguno)"}`);
+  }
+  return { campos, fechaCreacion };
 }
 
 async function consultarSolicitante(idVital: string): Promise<Record<string, unknown>[] | null> {
@@ -389,11 +399,16 @@ async function consultarSolicitante(idVital: string): Promise<Record<string, unk
   return null;
 }
 
-export type DocumentoVital = { nombre_archivo: string; url_archivo: string };
+import { encontrarArchivosEnFormulario, resumirRespuestaVital } from "@/lib/vital-resumen";
+import { normalizarDocumentosVital, type DocumentoVital } from "@/lib/vital-documentos";
+export type { DocumentoVital };
 
 export async function consultarDocumentos(idVital: string): Promise<DocumentoVital[]> {
-  const data = await vitalPostReintentando<{ listaDocumentos?: DocumentoVital[]; lista_documentos?: DocumentoVital[] }>("/wsDocumentos", { id_vital: idVital });
-  return (data?.listaDocumentos ?? data?.lista_documentos ?? []).filter((d) => d?.url_archivo);
+  const data = await vitalPostReintentando<unknown>("/wsDocumentos", { id_vital: idVital });
+  const docs = normalizarDocumentosVital(data);
+  const sinUrl = docs.filter((d) => !d.url_archivo).length;
+  if (sinUrl > 0) console.warn(`[VITAL] ${idVital}: ${sinUrl} de ${docs.length} anexos llegan sin dirección de descarga.`);
+  return docs;
 }
 
 /**
@@ -472,7 +487,7 @@ async function guardarMetadatosAnexos(solicitudId: string, documentos: Documento
         data: { solicitudId, nombre: doc.nombre_archivo, storagePath: ruta, mimeType: "", tamanoBytes: 0 },
       });
       porNombre.set(doc.nombre_archivo, { id: "", nombre: doc.nombre_archivo, storagePath: ruta });
-    } else if (previo.storagePath !== ruta && previo.storagePath.startsWith(PREFIJO_ANEXO_VITAL)) {
+    } else if (doc.url_archivo && previo.storagePath !== ruta && previo.storagePath.startsWith(PREFIJO_ANEXO_VITAL)) {
       await db.solicitudVitalDocumento.update({ where: { id: previo.id }, data: { storagePath: ruta } });
     }
   }
@@ -511,6 +526,46 @@ export async function completarAnexosVital(solicitudId: string): Promise<{ ok: t
   return { ok: true, total: lista.length };
 }
 
+/**
+ * Para solicitudes que quedaron sin formulario o sin solicitante (VITAL falló al
+ * sincronizarlas): vuelve a pedir esos datos y los guarda. No pisa lo que ya había.
+ */
+export async function completarDatosVital(solicitudId: string): Promise<{ ok: boolean }> {
+  const s = await db.solicitudVital.findUnique({
+    where: { id: solicitudId },
+    select: { id: true, idVital: true, camposTramite: true, solicitanteRaw: true, fechaRadicacion: true },
+  });
+  if (!s) return { ok: false };
+  const faltaCampos = s.camposTramite == null;
+  const faltaSolicitante = s.solicitanteRaw == null;
+  if (!faltaCampos && !faltaSolicitante && s.fechaRadicacion) return { ok: true };
+
+  const [respCampos, solicitantes] = await Promise.all([
+    // La fecha también se pide cuando falta aunque el formulario ya esté guardado.
+    !s.fechaRadicacion || faltaCampos ? consultarCamposSolicitud(s.idVital).catch((err) => (console.error(`[VITAL] ${s.idVital}: wsSolicitudes:`, err instanceof Error ? err.message : err), null)) : Promise.resolve(null),
+    faltaSolicitante ? consultarSolicitante(s.idVital).catch((err) => (console.error(`[VITAL] ${s.idVital}: wsSolicitante:`, err instanceof Error ? err.message : err), null)) : Promise.resolve(null),
+  ]);
+  const campos = faltaCampos ? respCampos?.campos ?? null : s.camposTramite;
+  const principal = solicitantes?.[0] ?? null;
+  const fechaDeducida = s.fechaRadicacion
+    ? null
+    : mejorFechaRadicacionVital({ respuesta: respCampos?.fechaCreacion ?? fechaDeRespuestaVital(solicitantes) })?.fecha ?? null;
+  const data = {
+    ...(faltaCampos && campos ? { camposTramite: campos as object } : {}),
+    ...(faltaSolicitante && solicitantes
+      ? {
+          solicitanteRaw: solicitantes as unknown as object,
+          solicitanteNombre: principal ? nombreDe(principal) : null,
+          solicitanteIdentificacion: principal ? identificacionDe(principal) : null,
+          solicitanteCorreo: principal ? correoDe(principal) : null,
+        }
+      : {}),
+    ...(fechaDeducida ? { fechaRadicacion: fechaDeducida } : {}),
+  };
+  if (Object.keys(data).length > 0) await db.solicitudVital.update({ where: { id: s.id }, data });
+  return { ok: (!faltaCampos || campos != null) && (!faltaSolicitante || solicitantes != null) };
+}
+
 function nombreDe(info: Record<string, unknown>): string | null {
   const razon = info.razonSocial ?? info.razon_social;
   if (typeof razon === "string" && razon) return razon;
@@ -528,7 +583,7 @@ function correoDe(info: Record<string, unknown>): string | null {
 }
 
 export async function sincronizarSolicitud(resumen: SolicitudVitalResumen) {
-  const [campos, solicitantes, documentos] = await Promise.all([
+  const [respCampos, solicitantes, documentos] = await Promise.all([
     consultarCamposSolicitud(resumen.idVital).catch(() => null),
     consultarSolicitante(resumen.idVital).catch(() => null),
     // Si wsDocumentos falla, `null`: no se pisa el conteo que ya se tenía con un 0 falso.
@@ -538,11 +593,21 @@ export async function sincronizarSolicitud(resumen: SolicitudVitalResumen) {
     }),
   ]);
 
+  const campos = respCampos?.campos ?? null;
   const principal = solicitantes?.[0] ?? null;
-  const fechaRadicacion = resumen.FechaRadicacion ? new Date(resumen.FechaRadicacion) : null;
+  // Si la lista de VITAL no trae la fecha: la «fecha de creación» de wsSolicitudes/wsSolicitante,
+  // luego la del formulario y, por último, la del paquete radicado.
+  const fechaRadicacion =
+    mejorFechaRadicacionVital({
+      listado: resumen.FechaRadicacion ? new Date(resumen.FechaRadicacion) : null,
+      respuesta: respCampos?.fechaCreacion ?? fechaDeRespuestaVital(solicitantes),
+    })?.fecha ?? null;
   // Solo las que llegan por primera vez y son recientes cuentan como «nuevas»: una
   // sincronización del histórico no debe avisar por cada solicitud vieja.
-  const yaExistia = (await db.solicitudVital.count({ where: { idVital: resumen.idVital } })) > 0;
+  const previa = await db.solicitudVital.findUnique({ where: { idVital: resumen.idVital }, select: { fechaRadicacion: true } });
+  const yaExistia = previa != null;
+  // Una fecha deducida (formulario o paquete) no reemplaza una que ya se tenía; la de VITAL sí.
+  const fechaParaActualizar = resumen.FechaRadicacion || !previa?.fechaRadicacion ? fechaRadicacion : null;
   const esNueva = !yaExistia && esSolicitudVitalReciente(fechaRadicacion);
 
   const solicitud = await db.solicitudVital.upsert({
@@ -551,7 +616,7 @@ export async function sincronizarSolicitud(resumen: SolicitudVitalResumen) {
       idVital: resumen.idVital,
       idTramiteVital: resumen.idTramite,
       idTramiteAutoridad: resumen.idTramiteAutoridad,
-      fechaRadicacion: resumen.FechaRadicacion ? new Date(resumen.FechaRadicacion) : null,
+      fechaRadicacion,
       nombreActividad: resumen.nombreActividad,
       solicitanteNombre: principal ? nombreDe(principal) : null,
       solicitanteIdentificacion: principal ? identificacionDe(principal) : null,
@@ -563,7 +628,7 @@ export async function sincronizarSolicitud(resumen: SolicitudVitalResumen) {
     },
     update: {
       idTramiteAutoridad: resumen.idTramiteAutoridad ?? undefined,
-      fechaRadicacion: resumen.FechaRadicacion ? new Date(resumen.FechaRadicacion) : undefined,
+      fechaRadicacion: fechaParaActualizar ?? undefined,
       nombreActividad: resumen.nombreActividad,
       solicitanteNombre: principal ? nombreDe(principal) : undefined,
       solicitanteIdentificacion: principal ? identificacionDe(principal) : undefined,
@@ -624,4 +689,95 @@ export async function sincronizarTramite(opts: {
     if (pagina.length < tam) break;
   }
   return { total, errores };
+}
+
+
+/** Quita la parte variable de las direcciones (consulta y credenciales) para poder mostrarlas. */
+function sinConsulta(v: unknown, prof = 0): unknown {
+  if (prof > 6) return "…";
+  if (typeof v === "string") return /^https?:\/\//i.test(v) ? v.split("?")[0] : v;
+  if (Array.isArray(v)) return v.map((x) => sinConsulta(x, prof + 1));
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, sinConsulta(x, prof + 1)]));
+  return v;
+}
+
+/**
+ * Diagnóstico para el administrador: qué responde VITAL para una solicitud (anexos tal
+ * como llegan, nombres de los campos que acompañan al formulario y la fecha de creación
+ * que se encontraría). No devuelve el contenido del formulario ni del solicitante.
+ */
+export async function diagnosticarSolicitudVital(idVital: string) {
+  const [docs, sol, solicitante] = await Promise.all([
+    vitalPostReintentando<unknown>("/wsDocumentos", { id_vital: idVital }).then((r) => ({ ok: true as const, r }), (e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) })),
+    vitalPostReintentando<Record<string, unknown>>("/wsSolicitudes", { id_vital: idVital }).then((r) => ({ ok: true as const, r }), (e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) })),
+    vitalPostReintentando<unknown>("/wsSolicitante", { id_vital: idVital }).then((r) => ({ ok: true as const, r }), (e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) })),
+  ]);
+  const campos = sol.ok ? (sol.r?.campotramite ?? sol.r?.campoTramite ?? sol.r?.camposTramite ?? sol.r ?? {}) : {};
+  const urlsEnFormulario = encontrarArchivosEnFormulario(campos);
+  const listado = await sondearListadoVital(idVital);
+  const resto = sol.ok ? Object.fromEntries(Object.entries(sol.r ?? {}).filter(([k]) => !/^campos?tramite$/i.test(k))) : null;
+  const filasSolicitante = solicitante.ok ? (Array.isArray(solicitante.r) ? solicitante.r : [solicitante.r]) : null;
+  return {
+    idVital,
+    wsObtenerSolicitudes: listado,
+    urlsOArchivosEnElFormulario: urlsEnFormulario,
+    wsDocumentos: docs.ok ? { respuesta: sinConsulta(docs.r), interpretados: normalizarDocumentosVital(docs.r).map((d) => ({ nombre: d.nombre_archivo, conDireccion: Boolean(d.url_archivo) })) } : { error: docs.error },
+    wsSolicitudes: sol.ok
+      ? { camposFueraDelFormulario: resto ? Object.keys(resto) : [], fechaEncontrada: fechaDeRespuestaVital(resto)?.toISOString() ?? null, camposDelFormularioQueHablanDeFecha: Object.keys((sol.r?.campotramite ?? sol.r?.campoTramite ?? sol.r?.camposTramite ?? {}) as object).filter((k) => /fecha/i.test(k)) }
+      : { error: sol.error },
+    wsSolicitante: solicitante.ok ? { filas: filasSolicitante?.length ?? 0, camposDeFecha: Object.keys((filasSolicitante?.[0] ?? {}) as object).filter((k) => /fecha/i.test(k)), fechaEncontrada: fechaDeRespuestaVital(filasSolicitante)?.toISOString() ?? null } : { error: solicitante.error },
+  };
+}
+
+
+/**
+ * Pide a wsObtenerSolicitudes la solicitud tal como la lista VITAL (idVital, idTramite,
+ * FechaRadicacion, nombreActividad, status), igual que la sincronización: páginas de 50 y
+ * fecha final no posterior a ayer. Se prueba el día esperado y una ventana de dos semanas.
+ */
+export async function sondearListadoVital(idVital: string, dia = "2026-11-17") {
+  const solicitud = await db.solicitudVital.findUnique({ where: { idVital }, select: { idTramiteVital: true, fechaRadicacion: true } });
+  const idTramite = solicitud?.idTramiteVital ?? (Number(idVital.slice(0, 3)) || 0);
+  const ayer = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const mas = (f: string, d: number) => new Date(Date.parse(`${f}T00:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10);
+  const tope = (f: string) => (f > ayer ? ayer : f);
+  const ventanas: [string, string][] = [
+    [dia, tope(dia)],
+    [mas(dia, -7), tope(mas(dia, 7))],
+  ];
+  const salida: Record<string, unknown> = { idTramite, fechaGuardadaEnSic: solicitud?.fechaRadicacion?.toISOString() ?? null };
+  for (const [ini, fin] of ventanas) {
+    try {
+      let total = 0;
+      let fila: Record<string, unknown> | undefined;
+      let campos: string[] = [];
+      for (let indice = 0; indice < 500 && !fila; indice += 50) {
+        const pagina = await listarSolicitudesCrudas({ idTramite, fechaInicio: ini, fechaFin: fin, indiceRegistroInicial: indice });
+        if (pagina.length === 0) break;
+        total += pagina.length;
+        if (campos.length === 0) campos = Object.keys(pagina[0]);
+        fila = pagina.find((f) => String(f.idVital ?? f.id_vital) === idVital);
+        if (pagina.length < 50) break;
+      }
+      salida[`${ini} a ${fin}`] = { filasRevisadas: total, estaLaSolicitud: Boolean(fila), fila: fila ? resumirRespuestaVital(fila).valores : null, camposDeUnaFila: campos };
+    } catch (e) {
+      salida[`${ini} a ${fin}`] = { error: (e instanceof Error ? e.message : String(e)).slice(0, 300) };
+    }
+  }
+  return salida;
+}
+
+/** Filas de wsObtenerSolicitudes sin transformar (para ver todos los campos que VITAL entrega). */
+async function listarSolicitudesCrudas(opts: { idTramite: number; fechaInicio: string; fechaFin: string; indiceRegistroInicial: number }): Promise<Record<string, unknown>[]> {
+  const r = await vitalPostReintentando<unknown>("/wsObtenerSolicitudes", {
+    id_tramite: opts.idTramite,
+    fecha_inicio: opts.fechaInicio,
+    fecha_fin: opts.fechaFin,
+    indice_registro_inicial: opts.indiceRegistroInicial,
+    registros_peticion: 50,
+  }).catch((err) => {
+    if (err instanceof Error && SIN_DATOS_VITAL.test(err.message)) return [];
+    throw err;
+  });
+  return (Array.isArray(r) ? r : ((r as { solicitudes?: unknown[]; data?: unknown[] })?.solicitudes ?? (r as { data?: unknown[] })?.data ?? [])) as Record<string, unknown>[];
 }

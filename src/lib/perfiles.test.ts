@@ -27,7 +27,15 @@ describe("catálogo de funcionalidades", () => {
 describe("perfiles iniciales equivalentes a los roles actuales", () => {
   it("el administrador del sistema tiene todas las acciones del catálogo", () => {
     const m = semilla("ADMIN");
-    for (const f of FUNCIONALIDADES) expect(m[f.clave] ?? [], f.clave).toEqual([...f.acciones]);
+    // «Solo borradores» restringe (quita el envío): el administrador no lo lleva.
+    for (const f of FUNCIONALIDADES) {
+      if (f.clave === "memorandos.borradores") expect(m[f.clave], f.clave).toBeUndefined();
+      else expect(m[f.clave] ?? [], f.clave).toEqual([...f.acciones]);
+    }
+  });
+
+  it("«Memorandos — solo borradores» solo lleva el permiso de borradores", () => {
+    expect(semilla("MEMORANDOS:SOLO_BORRADORES")).toEqual({ "memorandos.borradores": ["CREAR"] });
   });
 
   it("la ventanilla radica y reparte, pero no administra el archivo", () => {

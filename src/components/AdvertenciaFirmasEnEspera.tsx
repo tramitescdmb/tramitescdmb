@@ -3,15 +3,16 @@ import { AlertTriangle } from "lucide-react";
 import { DIAS_ESPERA_AVISO, listarFirmasEnEspera } from "@/lib/firmas-en-espera";
 import { formatearFechaHora } from "@/lib/fecha";
 import { BotonRecordarFirma } from "@/components/BotonRecordarFirma";
-import type { ModuloFirma } from "@/lib/jerarquia-firma";
+import type { AreaFirma } from "@/lib/jerarquia-firma";
 
 /**
  * Advertencia en el buzón de firmas: documentos que la persona envió a firma o ya firmó y en los que
  * falta que otra persona (cuyo turno ya llegó) firme. Se muestra hasta que esa persona firme.
+ * Cada módulo muestra solo sus documentos: los memorandos solo en Memorandos, nunca en el SGDEA.
  */
-export async function AdvertenciaFirmasEnEspera({ usuarioId, modulo, memorandos }: { usuarioId: string; modulo: ModuloFirma; memorandos?: boolean }) {
-  const todas = await listarFirmasEnEspera(usuarioId).catch(() => []);
-  const lista = todas.filter((f) => f.modulo === modulo && (memorandos === undefined || f.ruta.startsWith("/memorandos/") === memorandos));
+export async function AdvertenciaFirmasEnEspera({ usuarioId, modulo }: { usuarioId: string; modulo: AreaFirma }) {
+  const todas = await listarFirmasEnEspera(usuarioId, { ambito: modulo === "GECON" ? "GECON" : "SIC" }).catch(() => []);
+  const lista = todas.filter((f) => f.modulo === modulo);
   if (lista.length === 0) return null;
   return (
     <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4">

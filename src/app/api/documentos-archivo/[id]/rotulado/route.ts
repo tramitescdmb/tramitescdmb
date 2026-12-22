@@ -12,6 +12,7 @@ import { cargoDelFirmante, nivelFirma } from "@/lib/jerarquia-firma";
 import { navegadorLegible, textoSelloTiempo } from "@/lib/evidencia-firma";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { basePublica } from "@/lib/base-publica";
+import { valorCongelado } from "@/lib/identidad-al-firmar";
 
 const USUARIO_SELLO = {
   nombre: true,
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         fechaHora: true,
         hashContenido: true,
         calidad: true,
-        cargoAlFirmar: true,
+        cargoAlFirmar: true, dependenciaAlFirmar: true,
         actoAdministrativoAlFirmar: true,
         ip: true,
         userAgent: true,
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     db.solicitudFirma.findMany({
       where: { documentoArchivoId: id, rol: "VISTO_BUENO", estado: "COMPLETADA" },
       orderBy: { completadoEn: "asc" },
-      select: { completadoEn: true, cargoAlFirmar: true, actoAdministrativoAlFirmar: true, ip: true, userAgent: true, usuarioAsignado: { select: USUARIO_SELLO } },
+      select: { completadoEn: true, cargoAlFirmar: true, dependenciaAlFirmar: true, actoAdministrativoAlFirmar: true, ip: true, userAgent: true, usuarioAsignado: { select: USUARIO_SELLO } },
     }),
   ]);
 
@@ -69,21 +70,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     baseUrl: base,
     metadatos: metadatosPdf({ tipo: "A", id, baseUrl: base, documento: doc.nombre, referencia: doc.expediente.numero, hashArchivo: doc.hashSha256 }),
   };
-  const aSello = (u: (typeof firmas)[number]["usuario"], cargoAlFirmar?: string | null, actoAdministrativo?: string | null) => ({
+  const aSello = (u: (typeof firmas)[number]["usuario"], cargoAlFirmar?: string | null, actoAdministrativo?: string | null, dependenciaAlFirmar?: string | null) => ({
     nombre: u.nombre,
     cedulaONit: u.cedulaONit,
     tipoIdentificacion: u.tipoIdentificacionFirma,
     denominacionEmpleo: u.denominacionEmpleo,
     denominacionComplemento: u.denominacionComplemento,
     sexo: u.sexo,
-    dependencia: u.dependencia?.nombre ?? null,
+    dependencia: valorCongelado(dependenciaAlFirmar, () => u.dependencia?.nombre ?? null),
     cargo: cargoAlFirmar ?? cargoDelFirmante(u, "SGDEA"),
     actoAdministrativo: actoAdministrativo ?? null,
     nivel: nivelFirma(u),
   });
   const firmantes = [
     ...firmas.map((f) => ({
-      ...aSello(f.usuario, f.cargoAlFirmar, f.actoAdministrativoAlFirmar),
+      ...aSello(f.usuario, f.cargoAlFirmar, f.actoAdministrativoAlFirmar, f.dependenciaAlFirmar),
       fechaHora: formatearFechaHoraLarga(f.fechaHora),
       hash: f.hashContenido,
       calidad: f.calidad,
@@ -92,7 +93,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       selloTiempo: textoSelloTiempo({ en: f.selloTiempoEn, fuente: f.selloTiempoFuente, token: f.selloTiempoToken }),
     })),
     ...vistos.map((v) => ({
-      ...aSello(v.usuarioAsignado, v.cargoAlFirmar, v.actoAdministrativoAlFirmar),
+      ...aSello(v.usuarioAsignado, v.cargoAlFirmar, v.actoAdministrativoAlFirmar, v.dependenciaAlFirmar),
       fechaHora: v.completadoEn ? formatearFechaHoraLarga(v.completadoEn) : "",
       hash: "",
       calidad: "VISTO_BUENO",

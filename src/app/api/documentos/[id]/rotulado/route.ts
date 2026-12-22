@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SELECT_CONTRATISTA_ENTIDAD, entidadFirmante } from "@/lib/entidad-firmante";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
@@ -15,6 +14,7 @@ import { navegadorLegible, textoSelloTiempo } from "@/lib/evidencia-firma";
 import { formatearFechaHoraLarga } from "@/lib/fecha";
 import { servirDerivado, huellaDerivado } from "@/lib/derivados";
 import { basePublica } from "@/lib/base-publica";
+import { valorCongelado } from "@/lib/identidad-al-firmar";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           fechaHora: true,
           hashContenido: true,
           calidad: true,
-          cargoAlFirmar: true,
+          cargoAlFirmar: true, dependenciaAlFirmar: true,
           actoAdministrativoAlFirmar: true,
           ip: true,
           userAgent: true,
@@ -63,7 +63,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               sexo: true,
               rolesContratacion: true,
               dependencia: { select: { nombre: true } },
-              contratista: { select: SELECT_CONTRATISTA_ENTIDAD },
             },
           },
         },
@@ -73,7 +72,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         orderBy: { completadoEn: "asc" },
         select: {
           completadoEn: true,
-          cargoAlFirmar: true,
+          cargoAlFirmar: true, dependenciaAlFirmar: true,
           actoAdministrativoAlFirmar: true,
           ip: true,
           userAgent: true,
@@ -87,7 +86,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               sexo: true,
               rolesContratacion: true,
               dependencia: { select: { nombre: true } },
-              contratista: { select: SELECT_CONTRATISTA_ENTIDAD },
             },
           },
         },
@@ -131,7 +129,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       denominacionEmpleo: f.usuario.denominacionEmpleo,
       denominacionComplemento: f.usuario.denominacionComplemento,
       sexo: f.usuario.sexo,
-      dependencia: f.usuario.dependencia?.nombre ?? null,
+      dependencia: valorCongelado(f.dependenciaAlFirmar, () => f.usuario.dependencia?.nombre ?? null),
       fechaHora: formatearFechaHoraLarga(f.fechaHora),
       hash: f.hashContenido,
       calidad: f.calidad,
@@ -141,7 +139,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       navegador: navegadorLegible(f.userAgent),
       selloTiempo: textoSelloTiempo({ en: f.selloTiempoEn, fuente: f.selloTiempoFuente, token: f.selloTiempoToken }),
       nivel: nivelFirma(f.usuario),
-      entidad: entidadFirmante(f.usuario),
     })),
     ...doc.solicitudesFirma.map((s) => ({
       nombre: s.usuarioAsignado.nombre,
@@ -150,12 +147,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       denominacionEmpleo: s.usuarioAsignado.denominacionEmpleo,
       denominacionComplemento: s.usuarioAsignado.denominacionComplemento,
       sexo: s.usuarioAsignado.sexo,
-      dependencia: s.usuarioAsignado.dependencia?.nombre ?? null,
+      dependencia: valorCongelado(s.dependenciaAlFirmar, () => s.usuarioAsignado.dependencia?.nombre ?? null),
       fechaHora: s.completadoEn ? formatearFechaHoraLarga(s.completadoEn) : "",
       hash: "",
       calidad: "VISTO_BUENO",
       cargo: s.cargoAlFirmar ?? cargoDelFirmante(s.usuarioAsignado, "TRAMITES"),
-      entidad: entidadFirmante(s.usuarioAsignado),
       actoAdministrativo: s.actoAdministrativoAlFirmar,
       ip: s.ip,
       navegador: navegadorLegible(s.userAgent),

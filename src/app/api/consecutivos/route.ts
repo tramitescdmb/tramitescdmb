@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { registrarAuditoria } from "@/lib/auditoria";
-import { fijarSiglaTramite, fijarSiguienteConsecutivo, reiniciarSeriesSinRegistros } from "@/lib/consecutivos";
+import { fijarSiglaOficina, fijarSiglaTramite, fijarSiguienteConsecutivo, reiniciarSeriesSinRegistros } from "@/lib/consecutivos";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -25,10 +25,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.redirect(volver, { status: 303 });
   }
 
+  if (form.get("accion") === "sigla_oficina") {
+    volver.searchParams.set("vista", "siglas");
+    volver.hash = "siglas-oficinas";
+    const dependenciaId = String(form.get("dependenciaId") ?? "");
+    try {
+      const { nombre, sigla } = await fijarSiglaOficina(dependenciaId, String(form.get("sigla") ?? ""));
+      await registrarAuditoria({
+        tipo: "CONFIGURACION_ACTUALIZADA",
+        descripcion: `${session.nombre} fijó la sigla de memorandos de «${nombre}» en ${sigla}.`,
+        usuarioId: session.userId,
+      });
+      volver.searchParams.set("ok", `${nombre}: los memorandos nuevos se numerarán ${sigla} – 000 /año. El consecutivo sigue igual.`);
+    } catch (e) {
+      volver.searchParams.set("error", e instanceof Error ? e.message : "No se pudo guardar la sigla.");
+    }
+    return NextResponse.redirect(volver, { status: 303 });
+  }
+
   if (form.get("accion") === "sigla") {
     const codigo = String(form.get("codigo") ?? "");
     const nombre = String(form.get("nombre") ?? codigo);
-    volver.hash = "siglas";
+    volver.searchParams.set("vista", "siglas");
+    volver.hash = "siglas-tramites";
     try {
       const sigla = await fijarSiglaTramite(codigo, String(form.get("sigla") ?? ""));
       await registrarAuditoria({

@@ -1,0 +1,140 @@
+[
+ {
+  "numero": "1.11",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada documento hereda de su expediente la dependencia, la serie, la subserie y el tipo documental de la TRD, que gobiernan su ciclo de vida. Además, el administrador define campos de metadatos propios (TRD y metadatos → Esquema de metadatos)."
+ },
+ {
+  "numero": "1.17",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Vocabulario controlado administrable (término, categoría y estado) en TRD y metadatos → Vocabulario controlado; al etiquetar una comunicación solo se admiten términos de esa lista y los valores externos se ignoran con aviso."
+ },
+ {
+  "numero": "1.18",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La pestaña «Archivo» del Panel de control presenta las series y subseries vigentes, los expedientes y los documentos del archivo."
+ },
+ {
+  "numero": "1.21",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Los expedientes híbridos llevan metadatos de ubicación: el lugar exacto del armario de archivo (sede, depósito, armario, estante, caja o carpeta) más un detalle libre. El armario es un árbol que se administra en Archivo físico → Estructura del archivo; el lugar se asigna en la pestaña «Documentos físicos» del expediente."
+ },
+ {
+  "numero": "1.44",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Archivo central → Disposición final muestra los expedientes vencidos y los que vencen próximamente según su tiempo de retención."
+ },
+ {
+  "numero": "1.58",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Archivo central → Disposición final lista los expedientes pendientes de transferir o eliminar, ordenados por fecha de vencimiento y con su ubicación."
+ },
+ {
+  "numero": "2.8",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Archivo central → Disposición final lista los expedientes pendientes, ordenados por fecha y agrupables por serie o subserie."
+ },
+ {
+  "numero": "2.10",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Semáforo visual y aviso en Archivo central → Disposición final con lo que entra en disposición final en los próximos 90 días, más un correo diario a los administradores de archivo con esas alertas."
+ },
+ {
+  "numero": "2.16",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Archivo central → Transferencias registra cada transferencia con fecha de transferencia, fecha de confirmación y quién confirmó, más una tarjeta de estado en la pestaña «Archivo» del Panel de control: registradas, con recepción confirmada y pendientes de confirmar."
+ },
+ {
+  "numero": "3.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Lista de extensiones permitidas configurable en Administración → Políticas de seguridad, exigida por el servidor en toda subida de archivos."
+ },
+ {
+  "numero": "3.15",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Al capturar uno o varios correos se elige la dependencia, la serie y subserie y, si se desea, el expediente abierto donde quedan archivados. Las cuentas gestionadas aplican por defecto la clasificación que se les haya definido. Pantalla: Ventanilla única → Radicación por correo."
+ },
+ {
+  "numero": "3.23",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Administración → Cuentas de correo lista los buzones desde los que se radica de forma automatizada, con su dependencia, clasificación, carpetas de radicación, cantidad de correos capturados, fecha y resultado de la última revisión e historial de revisiones."
+ },
+ {
+  "numero": "3.24",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada cuenta de correo gestionada se activa o desactiva con un botón desde Administración → Cuentas de correo, sin perder los radicados ya capturados. También se pueden ajustar sus carpetas, la dependencia y la clasificación, o quitarla de la lista; todo queda en la auditoría."
+ },
+ {
+  "numero": "3.31",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Opción «Plantillas» del menú del SGDEA: crear, editar asunto y cuerpo, categorizar, duplicar y activar o desactivar (restringido al administrador de archivo), con vista previa y contador de uso."
+ },
+ {
+  "numero": "6.12",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Configurable en Administración → Políticas de seguridad (intentos y minutos de espera)."
+ },
+ {
+  "numero": "6.13",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El número de intentos y la ventana de bloqueo se parametrizan en Administración → Políticas de seguridad; al excederlos se bloquea el ingreso de la cuenta, queda el registro USUARIO_BLOQUEADO en la bitácora y sale un aviso inmediato por correo a los administradores y al correo de alertas del sistema. Las cuentas de directorio activo se bloquean además en el directorio."
+ },
+ {
+  "numero": "6.14",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Bitácora filtrable por acción, tipo de registro y rango de fechas, con paginación (Administración → Bitácora de auditoría)."
+ },
+ {
+  "numero": "6.17",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Aviso inmediato por correo: (1) toda operación que falla a mitad de camino y se revierte avisa a los administradores del sistema, de archivo y al correo de alertas; (2) cualquier proceso programado que falla (respaldo, prueba de restauración, sincronizaciones, despliegue) envía correo. La pestaña «Sistema» del Panel de control destaca las fallas de las últimas 24 horas."
+ },
+ {
+  "numero": "6.25",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Roles ilimitados creados por el administrador, cada uno con permisos por funcionalidad y acción (bandeja, radicación, reparto, firma, expedientes, archivo y configuración, entre otros), que se asignan a cada persona desde Administración → Usuarios y roles. Los cuatro roles de correspondencia quedan como roles predeterminados."
+ },
+ {
+  "numero": "6.29",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Configurable en Administración → Políticas de seguridad."
+ },
+ {
+  "numero": "6.35",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Vigencia mínima y máxima configurables en Administración → Políticas de seguridad, con aviso en la ficha del usuario y en «Mi cuenta», y correo al titular cuando su contraseña está a 7 días o menos de vencer o ya venció. Cualquier usuario cambia su propia contraseña desde «Mi cuenta»."
+ },
+ {
+  "numero": "7.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Motor de flujos configurable: el administrador crea un flujo (pasos, transiciones y responsable por paso) desde Administración → Flujos de trabajo, lo activa y lo aplica a una comunicación o a un expediente desde su detalle, o lo deja con inicio automático. Se avanza paso a paso eligiendo la transición, con constancia de cada movimiento en la bitácora inalterable. El mismo motor atiende los módulos de contratación y trámites con flujos propios de cada uno."
+ },
+ {
+  "numero": "7.9",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La pestaña «Mi trabajo» del Panel de control muestra los expedientes y pasos pendientes; el detalle de cada comunicación calcula el paso siguiente del ciclo (repartir, redactar, radicar salida o despachar) con el rol responsable; la pestaña «Radicación» suma el tiempo promedio de respuesta, general y por dependencia, e identifica los cuellos de botella. «Mis tareas de flujo» ordena por urgencia y la pestaña «Uso e indicadores» de cada flujo mide en días hábiles el tiempo promedio y máximo por paso, las veces que superó el término y las aplicaciones en curso con su vencimiento."
+ }
+]

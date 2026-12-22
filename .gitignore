@@ -39,3 +39,6 @@ _tmp-*
 # Vercel CLI (vercel link)
 .vercel
 /src/generated/
+
+# Registro anónimo de preguntas sin respuesta del asistente de ayuda (se lee en /admin/asistente)
+/.asistente/

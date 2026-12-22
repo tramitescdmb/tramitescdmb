@@ -2,6 +2,13 @@ import { denominacionParaFirma, esClaveDenominacion, type DenominacionEmpleoClav
 
 export type ModuloFirma = "SGDEA" | "TRAMITES" | "GECON";
 
+/**
+ * Dónde se ven los avisos de una firma (campana, buzones, «Firmas en espera», correos). Memorandos es un
+ * módulo aparte del SGDEA: sus firmas siguen las reglas de firma de las comunicaciones, pero sus avisos
+ * nunca aparecen en el SGDEA.
+ */
+export type AreaFirma = ModuloFirma | "MEMORANDOS";
+
 export type PersonaFirmante = {
   denominacionEmpleo: string | null;
   denominacionComplemento?: string | null;

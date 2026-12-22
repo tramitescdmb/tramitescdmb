@@ -13,6 +13,7 @@ import { servirDerivado, huellaDerivado } from "@/lib/derivados";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { navegadorLegible, textoSelloTiempo } from "@/lib/evidencia-firma";
 import { basePublica } from "@/lib/base-publica";
+import { valorCongelado } from "@/lib/identidad-al-firmar";
 
 const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Recibida", ENVIADA: "Enviada", INTERNA: "Memorando" };
 
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             select: {
               fechaHora: true,
               hashContenido: true,
-              cargoAlFirmar: true,
+              cargoAlFirmar: true, dependenciaAlFirmar: true,
               actoAdministrativoAlFirmar: true,
               ip: true,
               userAgent: true,
@@ -102,7 +103,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     denominacionEmpleo: f.usuario.denominacionEmpleo,
     denominacionComplemento: f.usuario.denominacionComplemento,
     sexo: f.usuario.sexo,
-    dependencia: f.usuario.dependencia?.nombre ?? null,
+    dependencia: valorCongelado(f.dependenciaAlFirmar, () => f.usuario.dependencia?.nombre ?? null),
     fechaHora: formatearFechaHoraLarga(f.fechaHora),
     hash: f.hashContenido,
     cargo: f.cargoAlFirmar ?? cargoDelFirmante(f.usuario, "SGDEA"),

@@ -10,6 +10,7 @@ import { obtenerPermisosUsuario, puedeAccederSeccion } from "@/lib/permisos";
 import { formatearFechaLarga as fecha } from "@/lib/fecha";
 import { CabeceraTablero } from "@/components/tablero";
 import { conteoDocsVital } from "@/lib/vital-links";
+import { fechaEfectivaVital, ETIQUETA_FECHA_INGRESO_SIC } from "@/lib/vital-fecha";
 const cuandoLlego = (d: Date | null) => {
   if (!d) return "sin fecha";
   const dias = Math.floor((Date.now() - d.getTime()) / 86_400_000);
@@ -65,8 +66,11 @@ export default async function VitalRecientesPage() {
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden />
               </a>
               <Link prefetch={false} href={`/vital/${s.id}`} className="flex-none text-right">
-                <p className="text-sm font-medium text-stone-800">{fecha(s.fechaRadicacion)}</p>
-                <p className="text-xs text-cdmb-700">{cuandoLlego(s.fechaRadicacion)}</p>
+                <p className="text-sm font-medium text-stone-800">{fecha(fechaEfectivaVital(s).fecha)}</p>
+                <p className="text-xs text-cdmb-700">
+                  {cuandoLlego(fechaEfectivaVital(s).fecha)}
+                  {fechaEfectivaVital(s).deIngreso && <span className="text-stone-400"> · {ETIQUETA_FECHA_INGRESO_SIC.toLowerCase()}</span>}
+                </p>
               </Link>
             </li>
           ))}

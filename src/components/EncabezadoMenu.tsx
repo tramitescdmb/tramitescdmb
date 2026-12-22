@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
-import { IconLeaf } from "@tabler/icons-react";
+import { usePathname } from "next/navigation";
+import { IconArchive, IconLeaf } from "@tabler/icons-react";
+import { productoDeRuta } from "@/lib/tema-sgdea";
 
 /**
  * Franja de marca del menú lateral: color sólido (tono oscuro del color escogido) con la hoja,
@@ -16,9 +20,13 @@ export function EncabezadoMenu({
   enlace?: boolean;
   conHoja?: boolean;
 }) {
+  // El SGDEA se presenta como producto propio: su nombre y su icono, no los del SIC.
+  const sgdea = productoDeRuta(usePathname() ?? "") === "sgdea";
+  const Icono = sgdea ? IconArchive : IconLeaf;
+  const nombre = sgdea ? "SGDEA" : "SIC CDMB";
   const contenido = (
     <>
-      {!colapsado && conHoja && <IconLeaf className="pointer-events-none absolute right-3 top-1/2 h-11 w-11 -translate-y-1/2 text-white/[0.08]" stroke={1.5} aria-hidden />}
+      {!colapsado && conHoja && <Icono className="pointer-events-none absolute right-3 top-1/2 h-11 w-11 -translate-y-1/2 text-white/[0.08]" stroke={1.5} aria-hidden />}
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={logoUrl} alt="CDMB" className="relative h-9 w-auto max-w-[5.5rem] flex-none rounded-md bg-white p-1 shadow-sm" />
@@ -27,10 +35,10 @@ export function EncabezadoMenu({
       )}
       {!colapsado && (
         <span className="relative min-w-0 leading-tight">
-          <span className="block truncate text-[15px] font-bold tracking-tight">SIC CDMB</span>
+          <span className="block truncate text-[15px] font-bold tracking-tight">{nombre}</span>
           <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-white/75">
-            <IconLeaf className="h-3 w-3 flex-none text-lateral-acento" stroke={2} aria-hidden />
-            Gestión ambiental
+            <Icono className="h-3 w-3 flex-none text-lateral-acento" stroke={2} aria-hidden />
+            {sgdea ? "Gestión documental" : "Gestión ambiental"}
           </span>
         </span>
       )}
@@ -41,7 +49,7 @@ export function EncabezadoMenu({
   }`;
   if (!enlace) return <div className={clase}>{contenido}</div>;
   return (
-    <Link prefetch={false} href="/" className={`${clase} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white`} title={colapsado ? "SIC CDMB" : undefined}>
+    <Link prefetch={false} href={sgdea ? "/correspondencia/panel" : "/"} className={`${clase} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white`} title={colapsado ? nombre : undefined}>
       {contenido}
     </Link>
   );

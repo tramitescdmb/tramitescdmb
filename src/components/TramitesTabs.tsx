@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, LibraryBig, FolderOpen, Archive, Users, PenLine, Map, CalendarDays, HelpCircle } from "lucide-react";
+import { LayoutDashboard, LibraryBig, FolderOpen, Archive, Users, PenLine, Map, CalendarDays, HelpCircle, Hourglass } from "lucide-react";
 import { BarraModulo, type GrupoMenu } from "@/components/BarraModulo";
 import { SIN_PENDIENTES_FIRMA, textoPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
 
@@ -46,6 +46,7 @@ export function TramitesTabs({
     },
     { label: "Expediente electrónico", icon: Archive, href: "/expediente-electronico" },
     { label: "Visor de trámites", icon: Map, href: "/visor-tramites" },
+    { label: "En estudio por migrar", icon: Hourglass, href: "/tramites-ambientales/en-estudio" },
     {
       label: "Planeador",
       icon: CalendarDays,

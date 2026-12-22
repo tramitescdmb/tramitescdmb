@@ -143,7 +143,7 @@
       "pasos": [
         {
           "numero": 1,
-          "titulo": "RADICAR SOLICITUD Y REGISTRAR EN EL SIC Y SINCA",
+          "titulo": "RADICAR SOLICITUD Y REGISTRAR EN EL SIC",
           "descripcion": "El usuario presenta en la ventanilla de trámites la solicitud acompañada de la documentación completa, para su verificación con base en la lista de chequeo de requisitos (Formato Control de Procesos, código E-GE-FO02), y se radica en la Oficina de Correspondencia el oficio de solicitud del Permiso de Emisiones (o de manera virtual a través de VITAL – Ventanilla Integral de Trámites Ambientales en Línea). El servidor responsable de Correspondencia registra la solicitud en la Aplicación de Correspondencia del SIC, y el responsable de la ventanilla de trámite revisa que la documentación esté completa según la lista de chequeo. Si está incompleta, no se inicia el trámite y se devuelven los documentos al usuario. Si está completa, se genera y envía al usuario la liquidación para el pago de los servicios de evaluación; realizado el pago, se asigna número de solicitud SINCA y número de expediente en la carpeta donde se archivará físicamente la documentación. La lista de chequeo de requisitos corresponde al documento E-GE-FO02, relacionado en este procedimiento como Anexo.",
           "responsables": [
             "Funcionario responsable de Ventanilla trámites ambientales",
@@ -168,8 +168,7 @@
             "Coordinador de Evaluación para la Sostenibilidad"
           ],
           "documentos": [
-            "Solicitud y soportes",
-            "SINCA con soportes y trazabilidad"
+            "Solicitud y soportes"
           ],
           "tiempo": "Un (1) día",
           "tiempoDias": 1,
@@ -184,8 +183,7 @@
             "Profesional en derecho"
           ],
           "documentos": [
-            "Documentos Trámite",
-            "SINCA con soportes y trazabilidad"
+            "Documentos Trámite"
           ],
           "tiempo": "Dos (2) días hábiles",
           "tiempoDias": 2,
@@ -220,7 +218,6 @@
           ],
           "documentos": [
             "Auto de Inicio de Trámite",
-            "SINCA con soportes y trazabilidad",
             "Constancia de Notificación personal o edicto",
             "Registro del documento en la Web"
           ],
@@ -237,8 +234,7 @@
             "Servidor técnico responsable del trámite"
           ],
           "documentos": [
-            "Hoja de Visita Institucional",
-            "SINCA y Soportes de trazabilidad"
+            "Hoja de Visita Institucional"
           ],
           "tiempo": "Quince (15) días",
           "tiempoDias": 15,
@@ -257,8 +253,7 @@
             "Servidor de Correspondencia"
           ],
           "documentos": [
-            "Comunicación enviada a otras entidades o autoridades",
-            "SINCA con soportes y trazabilidad"
+            "Comunicación enviada a otras entidades o autoridades"
           ],
           "tiempo": "Cinco (5) días hábiles",
           "tiempoDias": 5,
@@ -274,8 +269,7 @@
             "Servidor responsable del área de Evaluación Ambiental"
           ],
           "documentos": [
-            "Concepto técnico",
-            "SINCA con soportes y trazabilidad"
+            "Concepto técnico"
           ],
           "tiempo": "Treinta (30) días",
           "tiempoDias": 30,
@@ -295,8 +289,7 @@
           "documentos": [
             "Resolución que otorga o niega el permiso de emisiones atmosféricas",
             "Constancia de Notificación personal o edicto",
-            "Página Web",
-            "SINCA con soportes y trazabilidad"
+            "Página Web"
           ],
           "tiempo": "Treinta (30) días",
           "tiempoDias": 30,

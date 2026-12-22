@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { filtroNivelAccesoComunicacion } from "@/lib/correspondencia-acceso";
 import { redirect } from "next/navigation";
-import { Search, PlusCircle, Send, FileEdit, ChevronDown, Inbox, Layers } from "lucide-react";
+import { Search, PlusCircle, Send, FileEdit, ChevronDown, Inbox, Layers, MessageSquareText } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeRadicar, puedeFirmar, puedeDespachar } from "@/lib/permisos";
 import { db } from "@/lib/db";
 import { MosaicosFiltro } from "@/components/MosaicosFiltro";
-import { construirWhereCorrespondencia, getCorrespondenciaListado, getCorrespondenciaOpcionesFiltro, contarComunicacionesVencidas, contarOficiosSinDespachar, ETIQUETA_ORDEN, type FiltrosCorrespondencia } from "@/lib/correspondencia-data";
+import { construirWhereCorrespondenciaRapido, getCorrespondenciaListado, getCorrespondenciaOpcionesFiltro, contarComunicacionesVencidas, contarOficiosSinDespachar, ETIQUETA_ORDEN, ESTADO_TODAS, type FiltrosCorrespondencia } from "@/lib/correspondencia-data";
 import { comunicacionesFirmablesPor } from "@/lib/correspondencia";
 import { respuestasListasParaRadicar } from "@/lib/correspondencia-respuesta";
 import { resolverPeriodo, type FiltrosPeriodo } from "@/lib/periodo-dashboard";
-import { estadoVencimiento } from "@/lib/pqrsd";
+import { estadoVencimiento, ETIQUETA_TIPO_PQRSD } from "@/lib/pqrsd";
+import { ETIQUETA_MEDIO } from "@/lib/sgdea-indicadores";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { Paginador } from "@/components/Paginador";
 import { BotonFirmarLote } from "@/components/BotonFirmarLote";
@@ -22,6 +23,7 @@ import { ResumenResultados } from "@/components/ResumenResultados";
 import { TablaCorrespondencia } from "@/components/tablas/TablaCorrespondencia";
 import { formatearFecha as fecha, formatearFechaHora } from "@/lib/fecha";
 import { CabeceraTablero } from "@/components/tablero";
+import { CabeceraLista } from "@/components/sgdea/CabeceraLista";
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   RADICADA: "Radicada",
@@ -32,15 +34,19 @@ const ETIQUETA_ESTADO: Record<string, string> = {
   RESPONDIDA: "Respondida",
   ARCHIVADA: "Archivada",
   ANULADA: "Anulada",
+  TRASLADADA_TRAMITE: "Trasladada a trámite",
+  abiertas: "En gestión",
 };
 const COLOR_ESTADO: Record<string, string> = {
-  RADICADA: "#2a78d6",
-  EN_REPARTO: "#4a3aa7",
-  ASIGNADA: "#0f8f8a",
-  EN_TRAMITE: "#d16f00",
+  RADICADA: "#8a9bbd",
+  EN_REPARTO: "#7c5cc4",
+  ASIGNADA: "#1f9e8f",
+  EN_TRAMITE: "#d08a26",
   INFORMACION_ADICIONAL_REQUERIDA: "#c2410c",
-  RESPONDIDA: "#038f67",
-  ARCHIVADA: "#76847a",
+  RESPONDIDA: "rgb(var(--marca-600))",
+  ARCHIVADA: "#9aa2b0",
+  TRASLADADA_TRAMITE: "#5f8f6b",
+  ANULADA: "#c4c8cf",
 };
 const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Recibida", ENVIADA: "Enviada", INTERNA: "Memorando", EXTERNA: "Recibida o enviada" };
 
@@ -56,7 +62,7 @@ function Semaforo({ color, children }: { color: string; children: React.ReactNod
 export default async function CorrespondenciaBandejaPage({
   searchParams,
 }: {
-  searchParams: Promise<FiltrosCorrespondencia & FiltrosPeriodo & { ok?: string; error?: string }>;
+  searchParams: Promise<FiltrosCorrespondencia & FiltrosPeriodo & { ok?: string; error?: string; panel?: string }>;
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
@@ -78,7 +84,7 @@ export default async function CorrespondenciaBandejaPage({
     getCalendarioLaboral(),
     puedeFirmarUsuario ? comunicacionesFirmablesPor(session.userId) : Promise.resolve([]),
     puedeRadicarUsuario ? respuestasListasParaRadicar() : Promise.resolve([]),
-    db.comunicacion.groupBy({ by: ["estado"], where: construirWhereCorrespondencia({ ...filtros, estado: undefined }, rango, acceso), _count: { _all: true } }),
+    construirWhereCorrespondenciaRapido({ ...filtros, estado: ESTADO_TODAS }, rango, acceso).then((where) => db.comunicacion.groupBy({ by: ["estado"], where, _count: { _all: true } })),
   ]);
   const hrefEstado = (estado?: string) => {
     const params = new URLSearchParams(Object.entries({ ...sp, estado: undefined, page: undefined }).filter((par): par is [string, string] => typeof par[1] === "string" && par[1] !== ""));
@@ -86,8 +92,8 @@ export default async function CorrespondenciaBandejaPage({
     return `?${params.toString()}`;
   };
 
-  const hayFiltros = Boolean(sp.q || sp.tipo || sp.asignadas || sp.pendiente || sp.estado || sp.dependencia || sp.serieId || sp.vencimiento || sp.despacho || rango);
-  const CAMPOS_FILTRO = ["q", "tipo", "estado", "dependencia", "serieId", "vencimiento", "despacho", "orden", "desde", "hasta"] as const;
+  const hayFiltros = Boolean(sp.q || sp.tipo || sp.asignadas || sp.pendiente || sp.estado || sp.dependencia || sp.serieId || sp.vencimiento || sp.despacho || sp.pqrsd || sp.tipoPqrsd || sp.medio || rango);
+  const CAMPOS_FILTRO = ["q", "tipo", "estado", "dependencia", "serieId", "vencimiento", "despacho", "pqrsd", "tipoPqrsd", "medio", "asignadas", "pendiente", "orden", "desde", "hasta"] as const;
 
   const clausulas: string[] = [];
   if (sp.asignadas === "mi") clausulas.push("asignadas a usted");
@@ -102,16 +108,45 @@ export default async function CorrespondenciaBandejaPage({
     const serie = opciones.serieSeleccionada;
     if (serie) clausulas.push(`clasificadas en "${serie.codigo} — ${serie.nombre}"`);
   }
+  if (sp.pqrsd === "si") clausulas.push("clasificadas como PQRSD");
   if (sp.despacho === "sin_despachar") clausulas.push("sin despachar");
   if (sp.despacho === "despachadas") clausulas.push("ya despachadas");
   if (rango) clausulas.push(`radicadas entre ${etiquetaPeriodo}`);
   if (sp.q) clausulas.push(`que coinciden con "${sp.q}"`);
+  if (sp.pqrsd === "no") clausulas.push("que no son PQRSD");
+  if (sp.vencimiento === "vencidas") clausulas.push("con el término de ley vencido");
+  if (sp.vencimiento === "por_vencer") clausulas.push("que vencen en 3 días o menos");
+  if (sp.vencimiento === "a_tiempo") clausulas.push("en gestión y a tiempo");
+  if (sp.vencimiento === "sin_termino") clausulas.push("en gestión sin término de ley");
+  if (sp.tipoPqrsd) clausulas.push(`de tipo PQRSD "${ETIQUETA_TIPO_PQRSD[sp.tipoPqrsd as keyof typeof ETIQUETA_TIPO_PQRSD] ?? sp.tipoPqrsd}"`);
+  if (sp.medio) clausulas.push(`llegadas por "${sp.medio === "sin_medio" ? "sin canal registrado" : (ETIQUETA_MEDIO[sp.medio as keyof typeof ETIQUETA_MEDIO] ?? sp.medio)}"`);
   const detalleFiltro = clausulas.join(" ");
+
+  // Abierta desde un indicador del Panel de control: solo la lista, sin el tablero de la bandeja.
+  const modoLista = sp.panel === "1";
+  const nombrePqrsd = sp.tipoPqrsd ? ETIQUETA_TIPO_PQRSD[sp.tipoPqrsd as keyof typeof ETIQUETA_TIPO_PQRSD] ?? sp.tipoPqrsd : null;
+  const tituloLista = (() => {
+    const mi = sp.asignadas === "mi";
+    if (sp.pendiente === "responder") return "Por responder";
+    if (sp.vencimiento === "vencidas") return mi ? "Vencidas" : "Vencidas en la entidad";
+    if (sp.vencimiento === "por_vencer") return mi ? "Por vencer (3 días)" : "Vencen en 3 días o menos";
+    if (sp.vencimiento === "a_tiempo") return "En gestión a tiempo";
+    if (sp.vencimiento === "sin_termino") return "En gestión sin término de ley";
+    if (mi) return "Asignados";
+    if (sp.despacho === "sin_despachar") return "Oficios sin despachar";
+    if (sp.estado) return ETIQUETA_ESTADO[sp.estado] ?? sp.estado;
+    if (sp.pqrsd === "si") return nombrePqrsd ? `PQRSD — ${nombrePqrsd}` : "PQRSD";
+    if (sp.tipo === "RECIBIDA") return "Recibidas";
+    if (sp.tipo === "ENVIADA") return "Enviadas";
+    if (sp.dependencia) return "Radicados de la dependencia";
+    return "Radicados totales";
+  })();
 
   const hrefPagina = (p: number) => {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) if ((CAMPOS_FILTRO as readonly string[]).includes(k) && v) params.set(k, String(v));
     if (sp.vista) params.set("vista", sp.vista);
+    if (modoLista) params.set("panel", "1");
     if (p > 1) params.set("page", String(p));
     const s = params.toString();
     return s ? `/correspondencia?${s}` : "/correspondencia";
@@ -128,8 +163,22 @@ export default async function CorrespondenciaBandejaPage({
       {sp.ok && <div className="print:hidden rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}
       {sp.error && <div className="print:hidden rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</div>}
 
+      {modoLista && (
+        <div className="print:hidden">
+          <CabeceraLista
+            titulo={tituloLista}
+            total={total}
+            detalle={detalleFiltro ? `Comunicaciones ${detalleFiltro}.` : undefined}
+            verTodoHref="/correspondencia"
+            verTodoTexto="Abrir la bandeja completa"
+          />
+        </div>
+      )}
+
+      {!modoLista && (
+      <>
       <div className="print:hidden">
-        <CabeceraTablero icon={Inbox} titulo="Bandeja de radicados" contador={total} descripcion="Comunicaciones recibidas, enviadas y memorandos; el semáforo de «Vence» sigue el término de ley de la PQRSD." />
+        <CabeceraTablero icon={Inbox} titulo="Bandeja de radicados" contador={total} descripcion="Comunicaciones recibidas y enviadas radicadas, sin anuladas (los memorandos van en su propio módulo). Las anuladas se consultan en su propio filtro; el semáforo de «Vence» sigue el término de ley de la PQRSD." />
       </div>
 
       <div className="print:hidden flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-soft">
@@ -138,11 +187,13 @@ export default async function CorrespondenciaBandejaPage({
             { valor: "", etiqueta: "Todas", Icono: Layers },
             { valor: "RECIBIDA", etiqueta: "Recibidas", Icono: Inbox },
             { valor: "ENVIADA", etiqueta: "Enviadas", Icono: Send },
-            { valor: "INTERNA", etiqueta: "Memorandos", Icono: FileEdit },
+            { valor: "PQRSD", etiqueta: "PQRSD", Icono: MessageSquareText },
           ] as const).map(({ valor, etiqueta, Icono }) => {
-            const activo = (sp.tipo ?? "") === valor;
+            const esPqrsd = valor === "PQRSD";
+            const activo = esPqrsd ? sp.pqrsd === "si" : (sp.tipo ?? "") === valor && sp.pqrsd !== "si";
             const params = new URLSearchParams();
-            if (valor) params.set("tipo", valor);
+            if (esPqrsd) params.set("pqrsd", "si");
+            else if (valor) params.set("tipo", valor);
             if (sp.estado) params.set("estado", sp.estado);
             const href = params.toString() ? `/correspondencia?${params.toString()}` : "/correspondencia";
             return (
@@ -225,16 +276,19 @@ export default async function CorrespondenciaBandejaPage({
         </details>
       )}
 
+      </>
+      )}
+
       <div className="hidden print:block">
-        <h1 className="text-lg font-semibold text-stone-900">Correspondencia — bandeja</h1>
+        <h1 className="text-lg font-semibold text-stone-900">{modoLista ? tituloLista : "Correspondencia — bandeja"}</h1>
         <p className="text-xs text-stone-500">Impreso el {formatearFechaHora(new Date())}</p>
       </div>
 
-      {firmables.length > 0 && (
+      {!modoLista && firmables.length > 0 && (
         <details className="print:hidden rounded-2xl border border-stone-200 bg-white shadow-soft">
           <summary className="flex cursor-pointer items-center gap-1.5 px-4 py-3 text-sm font-medium text-stone-700">
             <FileEdit className="h-4 w-4 text-stone-400" aria-hidden />
-            Firma en lote — {firmables.length} oficio(s)/memorando(s) sin su firma
+            Firma en lote — {firmables.length} oficio(s) sin su firma
           </summary>
           <form action="/api/correspondencia/firmar-lote" method="post" className="border-t border-stone-100 p-3">
             <p className="mb-2 text-xs text-stone-500">
@@ -258,6 +312,8 @@ export default async function CorrespondenciaBandejaPage({
         </details>
       )}
 
+      {!modoLista && (
+      <>
       <div className="print:hidden flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 text-xs text-stone-500">
         <span className="font-medium text-stone-600">Columna «Vence» — término de ley de la PQRSD</span>
         <Semaforo color="bg-emerald-500">A tiempo</Semaforo>
@@ -268,7 +324,7 @@ export default async function CorrespondenciaBandejaPage({
       <div className="print:hidden">
         <MosaicosFiltro
           mosaicos={[
-            { clave: "todos", etiqueta: "Comunicaciones", valor: porEstado.filter((e) => e.estado !== "ANULADA").reduce((t, e) => t + e._count._all, 0), href: hrefEstado(), color: "#d99a00", activo: !sp.estado },
+            { clave: "todos", etiqueta: "Radicados", valor: porEstado.filter((e) => e.estado !== "ANULADA").reduce((t, e) => t + e._count._all, 0), href: hrefEstado(), color: "#d99a00", activo: !sp.estado },
             ...Object.keys(COLOR_ESTADO).map((e) => ({
               clave: e,
               etiqueta: ETIQUETA_ESTADO[e]!,
@@ -276,12 +332,14 @@ export default async function CorrespondenciaBandejaPage({
               href: hrefEstado(e),
               color: COLOR_ESTADO[e]!,
               activo: sp.estado === e,
-            })),
+            })).filter((m) => m.clave !== "ANULADA" || m.valor > 0 || m.activo),
           ]}
         />
       </div>
+      </>
+      )}
 
-      <details open={hayFiltros} className="print:hidden group rounded-2xl border border-stone-200 bg-white shadow-soft">
+      <details open={hayFiltros && !modoLista} className="print:hidden group rounded-2xl border border-stone-200 bg-white shadow-soft">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-stone-700">
           <span className="flex items-center gap-1.5">
             <Search className="h-4 w-4 text-stone-400" aria-hidden />
@@ -293,11 +351,12 @@ export default async function CorrespondenciaBandejaPage({
         <form method="get" className="flex flex-wrap items-end gap-2 border-t border-stone-100 p-3">
           {sp.asignadas && <input type="hidden" name="asignadas" value={sp.asignadas} />}
           {sp.pendiente && <input type="hidden" name="pendiente" value={sp.pendiente} />}
+          {modoLista && <input type="hidden" name="panel" value="1" />}
           <label className="min-w-[220px] flex-1">
             <span className="mb-1 block text-xs font-medium text-stone-600">Buscar</span>
             <span className="flex items-center gap-2 rounded-md border border-stone-200 px-3 py-2 focus-within:border-vivo-500 focus-within:ring-1 focus-within:ring-vivo-500">
               <Search className="h-4 w-4 flex-none text-stone-400" aria-hidden />
-              <input type="text" name="q" defaultValue={sp.q ?? ""} placeholder='Ej. concesión aguas  ·  "aprovechamiento forestal"  ·  vertimientos -renovación' className="w-full text-sm outline-none" />
+              <input type="text" name="q" defaultValue={sp.q ?? ""} placeholder='Radicado, peticionario, cédula, correo, asunto o texto  ·  "frase exacta"  ·  -excluir' className="w-full text-sm outline-none" />
             </span>
           </label>
 
@@ -379,12 +438,14 @@ export default async function CorrespondenciaBandejaPage({
         </form>
       </details>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ResumenResultados total={total} detalle={detalleFiltro} />
-        <div className="flex flex-wrap gap-2 print:hidden">
-          <BotonImprimir variante="secundario" />
+      {!modoLista && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ResumenResultados total={total} detalle={detalleFiltro} />
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <BotonImprimir variante="secundario" />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-soft print:overflow-visible print:rounded-none print:border-none">
         <div className="overflow-x-auto">
@@ -395,6 +456,7 @@ export default async function CorrespondenciaBandejaPage({
               tipo: c.tipo,
               radicado: c.radicado,
               fecha: fecha(c.fechaRadicacion),
+              presentada: Math.abs(c.fechaPresentacion.getTime() - c.fechaRadicacion.getTime()) > 60_000 ? fecha(c.fechaPresentacion) : null,
               tercero: c.tipo === "INTERNA" ? [c.dependenciaOrigen?.nombre, c.dependenciaDestino?.nombre].filter(Boolean).join(" → ") : c.terceroNombre,
               asunto: c.asunto,
               estado: c.estado,

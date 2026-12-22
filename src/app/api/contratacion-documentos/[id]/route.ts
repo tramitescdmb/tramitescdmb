@@ -2,10 +2,10 @@ import { redirigirAlmacen } from "@/lib/almacen";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
-import { obtenerPermisosUsuario, puedeVerDocumentoContrato, esContratistaGecon, tieneSolicitudFirmaEnExpedienteContractual, tieneFirmaOSolicitudEnDocumentoContrato } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeVerDocumentoContrato, veComoContratista, tieneSolicitudFirmaEnExpedienteContractual, tieneFirmaOSolicitudEnDocumentoContrato } from "@/lib/permisos";
+import { puedeVerDocumentoComoOferente } from "@/lib/gecon-propuesta";
 import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { getSignedDownloadUrl } from "@/lib/storage";
-import { accesoDesdeArchivoSgdea } from "@/lib/acceso-archivo-modulos";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -25,19 +25,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!doc) return NextResponse.json({ error: "Documento no encontrado" }, { status: 404 });
   const permitido =
     !doc.expediente.eliminado &&
-    !(esContratistaGecon(permisos) && doc.etapa === "PRECONTRACTUAL") &&
+    !(veComoContratista(permisos, doc.expediente) && doc.etapa === "PRECONTRACTUAL") &&
     (puedeVerDocumentoContrato(permisos, doc.expediente, doc.etapa) ||
       (await tieneSolicitudFirmaEnExpedienteContractual(session.userId, doc.expediente.id)) ||
-      (await tieneFirmaOSolicitudEnDocumentoContrato(session.userId, id)) ||
-      (await accesoDesdeArchivoSgdea({
-        permisos,
-        origen: "GECON",
-        origenId: doc.expediente.id,
-        usuarioId: session.userId,
-        documento: doc.nombre,
-        headers: req.headers,
-      })));
-  if (!permitido) {
+      (await tieneFirmaOSolicitudEnDocumentoContrato(session.userId, id)));
+  // El oferente invitado (CD-CPS) ve la invitación, su propuesta, sus documentos y sus constancias (E5).
+  if (!permitido && (doc.expediente.eliminado || !(await puedeVerDocumentoComoOferente(session.userId, id)))) {
     await registrarAccesoDenegadoAccion("descargar un documento de contratación", id, session, req.headers);
     return NextResponse.json({ error: "No tiene acceso a este expediente." }, { status: 403 });
   }

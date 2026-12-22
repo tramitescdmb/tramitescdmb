@@ -1,4 +1,4 @@
-import type { NivelAccesoInformacion, OrigenExpedienteDocumental } from "@/generated/prisma/client";
+import type { NivelAccesoInformacion, OrigenExpedienteDocumental, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 
 export const ETIQUETA_ORIGEN_EXPEDIENTE: Record<OrigenExpedienteDocumental, string> = {
@@ -19,6 +19,16 @@ export const CLASE_ORIGEN_EXPEDIENTE: Record<OrigenExpedienteDocumental, string>
   GECON: "bg-sky-50 text-sky-800 ring-1 ring-inset ring-sky-200",
 };
 
+/**
+ * GECON es una plataforma aparte: sus expedientes no se publican ni se muestran en el archivo del
+ * SGDEA. Las fichas que GECON publicó antes se conservan en la base, pero quedan fuera de toda
+ * consulta del SGDEA con este filtro.
+ */
+export const SIN_GECON = { origen: { not: "GECON" } } satisfies Prisma.ExpedienteDocumentalWhereInput;
+
+/** Orígenes que el SGDEA muestra y permite filtrar. */
+export const ORIGENES_ARCHIVO = ["SGDEA", "TRAMITES"] as const satisfies readonly OrigenExpedienteDocumental[];
+
 export const MENSAJE_EXPEDIENTE_CERRADO =
   "El expediente está cerrado y archivado: para modificarlo, un usuario autorizado debe reabrirlo desde Administración.";
 
@@ -29,7 +39,6 @@ export function mensajeSoloEnModulo(origen: OrigenExpedienteDocumental): string 
 export function enlaceOrigen(origen: OrigenExpedienteDocumental, origenId: string | null): string | null {
   if (!origenId) return null;
   if (origen === "TRAMITES") return `/expedientes/${origenId}`;
-  if (origen === "GECON") return `/contratacion/expedientes/${origenId}`;
   return null;
 }
 
@@ -47,25 +56,9 @@ export async function tramiteCerradoPorDocumento(documentoId: string): Promise<b
   return Boolean(d?.expediente.archivado);
 }
 
-export async function contratoCerrado(expedienteId: string): Promise<boolean> {
-  const e = await db.expedienteContractual.findUnique({ where: { id: expedienteId }, select: { cerrado: true } });
-  return Boolean(e?.cerrado);
-}
-
-export async function contratoCerradoPorDocumento(documentoId: string): Promise<boolean> {
-  const d = await db.documentoContrato.findUnique({ where: { id: documentoId }, select: { expediente: { select: { cerrado: true } } } });
-  return Boolean(d?.expediente.cerrado);
-}
-
 export async function firmasPendientesTramite(expedienteId: string): Promise<number> {
   return db.solicitudFirma.count({
     where: { estado: "PENDIENTE", rol: { not: "LECTURA" }, documentoExpediente: { expedienteId } },
-  });
-}
-
-export async function firmasPendientesContrato(expedienteId: string): Promise<number> {
-  return db.solicitudFirma.count({
-    where: { estado: "PENDIENTE", rol: { not: "LECTURA" }, documentoContrato: { expedienteId } },
   });
 }
 
@@ -190,49 +183,5 @@ export async function sincronizarArchivoTramite(expedienteId: string) {
     nivelAcceso: e.nivelAcceso,
     fundamentoNivelAcceso: e.fundamentoNivelAcceso,
     documentos: e._count.documentos,
-  });
-}
-
-export async function sincronizarArchivoContrato(expedienteId: string) {
-  const c = await db.expedienteContractual.findUnique({
-    where: { id: expedienteId },
-    select: {
-      numero: true,
-      objeto: true,
-      numeroContrato: true,
-      codigoProceso: true,
-      cerrado: true,
-      fechaCierre: true,
-      eliminado: true,
-      createdAt: true,
-      creadoPorId: true,
-      nivelAcceso: true,
-      fundamentoNivelAcceso: true,
-      subserie: { select: { id: true, serieId: true, serie: { select: { dependenciaId: true } } } },
-      _count: { select: { documentos: true } },
-      eventos: { where: { tipo: "EXPEDIENTE_CERRADO" }, orderBy: { createdAt: "desc" }, take: 1, select: { usuarioId: true } },
-    },
-  });
-  if (!c) return;
-  if (c.eliminado) {
-    await db.expedienteDocumental.deleteMany({ where: { origenId: expedienteId, origen: "GECON" } });
-    return;
-  }
-  await publicarFicha({
-    origen: "GECON",
-    origenId: expedienteId,
-    archivado: c.cerrado,
-    numero: c.numero,
-    asunto: recortar(`${c.codigoProceso ? `${c.codigoProceso} · ` : ""}${c.numeroContrato ? `Contrato ${c.numeroContrato} — ` : ""}${c.objeto}`, 500),
-    dependenciaId: c.subserie?.serie.dependenciaId ?? null,
-    serieId: c.subserie?.serieId ?? null,
-    subserieId: c.subserie?.id ?? null,
-    creadoPorId: c.creadoPorId,
-    fechaApertura: c.createdAt,
-    fechaCierre: c.fechaCierre,
-    cerradoPorId: c.eventos[0]?.usuarioId ?? null,
-    nivelAcceso: c.nivelAcceso,
-    fundamentoNivelAcceso: c.fundamentoNivelAcceso,
-    documentos: c._count.documentos,
   });
 }

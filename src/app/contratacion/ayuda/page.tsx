@@ -13,6 +13,8 @@ import {
   Scale,
   LayoutDashboard,
   Settings2,
+  Send,
+  FileStack,
 } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederContratacion } from "@/lib/permisos";
@@ -120,7 +122,7 @@ export default async function ContratacionAyudaPage() {
           </tr>
           <tr>
             <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.JEFE_DEPENDENCIA}</strong></td>
-            <td className="px-2.5 py-1.5">Ver los expedientes de su dependencia y su tablero de contratos y recursos, validar los documentos de Precontractual, asignar firmantes y firmar lo que le asignen.</td>
+            <td className="px-2.5 py-1.5">Ver los expedientes de su dependencia, de sus grupos y de las dependencias a su cargo (Administración → Dependencias que aprueban) y su tablero de contratos y recursos, validar los documentos de Precontractual, asignar firmantes y firmar lo que le asignen.</td>
             <td className="px-2.5 py-1.5">Ver expedientes de otras dependencias, cargar documentos o gestionar etapas.</td>
           </tr>
           <tr>
@@ -138,7 +140,43 @@ export default async function ContratacionAyudaPage() {
               (lo hacen el supervisor o el personal de contratación).
             </td>
           </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.UNIDAD_GESTORA}</strong></td>
+            <td className="px-2.5 py-1.5">En los expedientes de su dependencia y sus grupos: ver todas las etapas, cargar documentos en Precontractual y Contractual y poner al jefe como firmante.</td>
+            <td className="px-2.5 py-1.5">Ver otras dependencias, validar, editar datos, firmar por el jefe o aprobar etapas.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.SERVIDOR_DESIGNADO}</strong></td>
+            <td className="px-2.5 py-1.5">Ver todos los expedientes, crear expedientes, editar datos (numerar el contrato), validar documentos de Precontractual, asignar el profesional líder y los firmantes, cargar documentos en cualquier etapa y registrar contratistas.</td>
+            <td className="px-2.5 py-1.5">Aprobar o retroceder etapas, editar sin registro en la bitácora, eliminar expedientes o administrar el catálogo.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5">
+              <strong>
+                {ETIQUETA_ROL_CONTRATACION.TALENTO_HUMANO}, {ETIQUETA_ROL_CONTRATACION.BANCO_PROYECTOS} y {ETIQUETA_ROL_CONTRATACION.PRESUPUESTO}
+              </strong>
+            </td>
+            <td className="px-2.5 py-1.5">Ver y cargar documentos solo en los expedientes donde tienen o tuvieron una tarea: certificación de personal idóneo, registro de proyecto, CDP y RP.</td>
+            <td className="px-2.5 py-1.5">Ver otros expedientes, validar, editar datos o asignar firmantes.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.TESORERIA}</strong></td>
+            <td className="px-2.5 py-1.5">
+              Recibir el aviso de cada cuenta del pago mensual que aprueba el Subdirector y verla en «Panel → Cuentas por pagar», con la cuenta de cobro, el
+              acta y la certificación bancaria del contratista; consultar esos contratos; marcar pagada una cuenta de un contrato sin enlace con SECOP II.
+            </td>
+            <td className="px-2.5 py-1.5">Cargar, firmar o modificar documentos, o ver contratos sin cuentas aprobadas.</td>
+          </tr>
+          <tr>
+            <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.CONSULTA}</strong></td>
+            <td className="px-2.5 py-1.5">Ver todos los expedientes, con sus etapas, y el tablero.</td>
+            <td className="px-2.5 py-1.5">Modificar cualquier cosa.</td>
+          </tr>
         </Tabla>
+        <p className="text-xs text-stone-400">
+          Una persona puede tener varios roles; el de Contratista también se combina con otros. En su propio contrato solo actúa como
+          contratista.
+        </p>
         <p className="text-xs text-stone-400">
           Para ingresar a GECON la persona necesita el módulo activo en su ficha de <em>Usuarios</em> y un rol de contratación.
           Quien queda registrado como contratista recibe ambos de forma automática.
@@ -177,6 +215,14 @@ export default async function ContratacionAyudaPage() {
           los días que faltan, y el inicio la lista en los pendientes hasta que se cargue el acta (A-BS-FO135). El acta de recibo
           definitivo y pago final es la A-BS-FO126, salvo en obra, que usa la A-BS-FO129.
         </p>
+        <p>
+          <strong>Paso a Postcontractual en prestación de servicios (CD-CPS).</strong> El Jefe de Contratación cierra Contractual cuando
+          todos los meses del contrato tienen el pago aprobado por el Subdirector y SECOP II los muestra pagados (antes de revisar,
+          GECON consulta SECOP II al momento). Los documentos de cada mes ya los exige su informe, así que no se revisan uno por uno. Si
+          el contrato no está enlazado con SECOP II, GECON no puede ver los pagos y pide un motivo, que queda en el historial. Al día
+          siguiente de vencer el plazo, GECON avisa una vez al supervisor, a la Unidad Gestora y al Jefe de Contratación con lo que
+          falta (aviso «Contrato con el plazo vencido» de la matriz de correos).
+        </p>
       </Seccion>
 
       <Seccion n={4} id="checklist" icono={FileCheck2} titulo="Checklist de documentos">
@@ -186,6 +232,11 @@ export default async function ContratacionAyudaPage() {
           supervisión para obra pública (A-BS-FO117) y el acta de mayores y menores cantidades; los demás, el informe de supervisión
           (A-BS-FO116). Los marcados <Chip tono="cdmb">Se gestiona en SECOP II</Chip> admiten cargar el soporte. También se
           pueden cargar documentos fuera del catálogo.
+        </p>
+        <p>
+          El registro presupuestal (RP) y la designación del supervisor (A-BS-FO74) son requisitos de ejecución del contrato (Manual
+          A-BS-MA01, num. 6.2.7.7): se cargan en Precontractual, antes del acta de inicio. En contratación directa CD-CPS el acta de inicio
+          es la de esos contratos, A-BS-FO112; en los demás, la A-BS-FO124.
         </p>
         <p>
           La Hoja de vida SIGEP, exigida en Precontractual, aparece resaltada. Solo los documentos de Precontractual se
@@ -208,6 +259,26 @@ export default async function ContratacionAyudaPage() {
           fechas, los periodos se recalculan y los informes de meses que desaparecen se conservan aparte.
         </p>
         <p>
+          <strong>Informe del mes (prestación de servicios, CD-CPS).</strong> GECON prepara y firma; SECOP II radica y paga. En la ficha,
+          «Pago mensual: informe de cada mes» abre una pantalla por mes. El contratista carga su informe de cumplimiento (A-BS-FO132, que
+          firma) y la planilla con su verificación, registra el número y la fecha de pago, y envía el informe al supervisor. El supervisor
+          verifica la planilla, firma el FO132, carga y firma su informe (A-BS-FO116), carga el control de procesos (E-GE-FO02) y lo marca
+          revisado, o lo devuelve con el motivo. La Unidad Gestora carga el documento equivalente (lo firma el contratista) y, con el
+          informe revisado, el acta de recibo y pago parcial (A-BS-FO127), que firman el supervisor, el contratista y, al final, el
+          Subdirector: con su firma queda aprobado el pago, o lo rechaza con el motivo y el informe vuelve al contratista. GECON pide
+          solo esas firmas y avisa por correo en cada paso. Con el pago aprobado, la sección «Para SECOP II» descarga dos PDF con los
+          documentos firmados: la cuenta de cobro (documento equivalente, informe de cumplimiento y planilla; n.º de factura = el
+          consecutivo del mes, p. ej. 002), que el contratista radica en SECOP II con las evidencias (que no se cargan en GECON), y la
+          aprobación del pago (acta e informe de supervisión), que la entidad adjunta allá al aprobarla. Lo enviado ya no se cambia
+          salvo que el supervisor lo devuelva o el Subdirector rechace el pago. Cada noche GECON consulta SECOP II y anota en el informe la
+          cuenta radicada y su pago (con el contrato enlazado, nadie lo marca a mano); cuando queda «Pagado», avisa al contratista y al supervisor. Tesorería recibe el aviso
+          de cada cuenta aprobada en el momento y la ve en «Panel → Cuentas por pagar» hasta que SECOP II la marca pagada (si el contrato no está
+          enlazado con SECOP II, Tesorería la marca pagada con el comprobante o la referencia del pago). En «Panel →
+          Seguimiento CD-CPS», «Pago mensual» muestra en qué mes va cada contrato y quién lo tiene. El último mes se paga con el acta de
+          recibo definitivo y pago final (A-BS-FO126) en lugar del FO127, con las mismas firmas; esa acta es también la de Postcontractual
+          y no se carga dos veces.
+        </p>
+        <p>
           Para situaciones fuera del calendario mensual (por ejemplo, una suspensión) se crea un <strong>espacio eventual</strong>{" "}
           con nombre propio. Lo crea quien gestiona el expediente; el contratista carga en él su documento.
         </p>
@@ -217,6 +288,14 @@ export default async function ContratacionAyudaPage() {
           adición cuando la hay, para su custodia y firma. El plazo, el valor y el contratista vigentes no se calculan en GECON: llegan de
           SECOP II, que también muestra cada modificación en el panel del expediente. Cargar el acta de terminación (A-BS-FO131) marca el
           contrato como terminado anticipadamente y vuelve obligatoria la liquidación.
+        </p>
+        <p>
+          <strong>Cierre en prestación de servicios (CD-CPS).</strong> En Postcontractual la ficha dice qué falta y quién lo hace. Sin
+          terminación anticipada no se requiere liquidación. Al cargar la evaluación del proveedor (A-BS-FO133), GECON pide la firma del
+          supervisor y la del contratista; al cargar el acta de cierre del expediente (A-BS-FO134), que prepara Contratación,
+          pide la firma del Jefe de Contratación. En prestación de servicios las garantías se piden solo si el estudio previo lo dice
+          (A-BS-PR29, act. 26), y para cerrar el expediente solo deben estar vencidas las de calidad, estabilidad y mantenimiento
+          (Manual A-BS-MA01, cap. 10). Si SECOP II muestra una póliza vigente, la ficha lo avisa para revisarla; no impide el cierre.
         </p>
         <p>
           <strong>Modalidad y tipo de contrato.</strong> El tipo de contrato se elige entre los que admite la modalidad: el concurso de
@@ -238,14 +317,18 @@ export default async function ContratacionAyudaPage() {
         <p>
           <strong>SECOP II.</strong> SECOP II es la fuente oficial de los datos del contrato. El expediente se crea en GECON desde la etapa
           precontractual; cada día GECON consulta los datos abiertos de SECOP II (datos.gov.co, NIT de la CDMB) y enlaza el expediente con su
-          contrato por el número de contrato o de proceso. Por el documento del contratista solo enlaza sin preguntar cuando hay un único
+          contrato por el número de proceso (CO1.BDOS…) o, si no, por el número de contrato. Por el documento del contratista solo enlaza sin preguntar cuando hay un único
           contrato firmado después de abrir el expediente; si hay varios, o son anteriores a la apertura, el expediente queda «Sin enlazar» y
           «Enlazar con SECOP II» lista los contratos del contratista con la CDMB (desde el año anterior) para elegir el que corresponde.
-          «Desvincular» retira un enlace equivocado (número, valor, fechas y panel; los documentos, el contratista y los supervisores se
-          conservan) y abre de nuevo la búsqueda; tras desvincular, la sincronización diaria ya no enlaza por documento. Una vez enlazado, el número
-          de contrato y de proceso, el objeto, la modalidad, la causal, el tipo, el valor, las fechas de firma, inicio y terminación y el
-          contratista se toman de SECOP II, se sobrescriben en cada sincronización y no se editan en GECON. Cuando SECOP II reporta el
-          contrato firmado, el expediente pasa solo de Precontractual a Contractual y queda anotado en la bitácora. El panel «SECOP II» muestra
+          «Desvincular» retira un enlace equivocado (número de proceso, valor, fechas y panel; el número de contrato de GECON, los documentos,
+          el contratista y los supervisores se conservan) y abre de nuevo la búsqueda; tras desvincular, la sincronización diaria ya no enlaza por documento. Una vez enlazado, el número
+          de proceso, el objeto, la modalidad, la causal, el tipo, el valor, las fechas de firma, inicio y terminación y el contratista se toman
+          de SECOP II, se sobrescriben en cada sincronización y no se editan en GECON. El número de contrato de GECON (act. 19) es otro campo:
+          SECOP II no lo reemplaza, y si la referencia del contrato en SECOP II no coincide, queda anotado en el historial. SECOP II no cambia
+          la etapa: Precontractual la cierra el Jefe de Contratación, y solo con el expediente enlazado (si el contrato aún no aparece en los
+          datos abiertos, que llegan con unos días de retraso, puede cerrarla escribiendo el motivo, que queda en el historial). En el flujo
+          CD-CPS, «Contrato aceptado y aprobado» pide el número de proceso de SECOP II; desde ese momento y mientras falte el enlace, el
+          expediente, el Panel (tarjeta e insignia), la pestaña «Seguimiento CD-CPS» y el correo diario lo recuerdan cada día. El panel «SECOP II» muestra
           además, en solo lectura, todo lo que publica la API: valores facturado y pagado, fuentes de recursos, personas, facturas,
           modificaciones, adiciones, suspensiones y garantías. Los documentos se consultan en SECOP II; GECON no los copia. En GECON se
           gestionan la dependencia, la clasificación TRD, el código de proceso, el personal asignado, el supervisor, los documentos, las
@@ -386,6 +469,19 @@ export default async function ContratacionAyudaPage() {
           dependencias y modalidades) y <strong>Sistema</strong> (volumen y actividad; Administrador o Jefe de Contratación).
         </p>
         <p>
+          <strong>Seguimiento CD-CPS</strong>: dónde va cada contrato de prestación de servicios (A-BS-PR29), quién tiene el paso y desde
+          cuándo, con un semáforo por el término del paso (verde en término, ámbar si vence hoy o el siguiente día hábil, rojo vencido, gris
+          sin término). Muestra también las solicitudes, los legalizados del mes, los rechazados por PAA o CDP, la duración promedio y los
+          tiempos por paso. Cada quien ve los contratos que ve en GECON; la carga por responsable solo la ven el Jefe y el Administrador de
+          Contratación, el Servidor designado y Consulta. Los pasos a su cargo suman en la insignia del Panel, que se pone roja si alguno
+          está vencido.
+        </p>
+        <p>
+          <strong>Cuentas por pagar</strong> (Tesorería): las cuentas del pago mensual que aprobó el Subdirector y que SECOP II aún no muestra
+          pagadas, la más antigua primero, con los días desde la aprobación, la certificación bancaria y los dos PDF para SECOP II. En un contrato
+          sin enlace con SECOP II, Tesorería usa «Marcar pagada» con el comprobante de egreso o la referencia del pago; queda en el historial del mes.
+        </p>
+        <p>
           <strong>Contratos y recursos</strong> (Administrador y Jefe de Contratación sobre todos los contratos; cada supervisor sobre los
           que supervisa): valor contratado, pagado, facturado y pendiente de pago según SECOP II, ejecución financiera, contratos en
           ejecución, en precontractual, terminados y por liquidar, número de contratistas, valor por modalidad, dependencia, tipo, origen de
@@ -420,12 +516,104 @@ export default async function ContratacionAyudaPage() {
     </>
   );
 
+  const grupoPrestacion = (
+    <>
+      <Seccion n={13} id="solicitud-cps" icono={Send} titulo="Solicitud de prestación de servicios">
+        <p>
+          La <strong>Unidad Gestora</strong> crea la solicitud en{" "}
+          <Link href="/contratacion/prestacion-servicios" className="font-medium text-cdmb-700 hover:underline">Prestación de servicios</Link>
+          : la modalidad, la causal CD-CPS y el tipo PS vienen fijos, y la dependencia sale de su ficha. Con «Buscar», el documento del oferente
+          trae su nombre y su correo desde GECON o SECOP II, sin reemplazar un correo ya escrito. Carga el RT (A-BS-FO85), el A-BS-FO86 y los
+          documentos del oferente del A-BS-FO80, entre ellos la certificación de la cuenta bancaria. Al cargar el RT en PDF, GECON lee el plazo de
+          «Condiciones del contrato»; si no lo entiende, se escribe a mano. La hoja de vida va en cuatro casillas: la hoja de vida firmada y con
+          foto, la educación formal (todos los diplomas o actas de grado, del título más alto al más bajo), la educación no formal y la
+          experiencia. Al cargar la educación formal en PDF digital, GECON lee los títulos y propone la profesión del oferente; la Unidad Gestora
+          la confirma o la corrige en los datos de la solicitud, y al aceptarla queda en la ficha del contratista. Un diploma escaneado no trae
+          texto: la profesión se escribe a mano.
+        </p>
+        <p>
+          Cada documento del oferente tiene un nombre de archivo fijo (01_HOJA_DE_VIDA_SIGEP.pdf, 03A_EDUCACION_FORMAL.pdf, 04_ANTECEDENTES_FISCALES.pdf…),
+          que se ve en su casilla. En «Instrucciones para el oferente» está el texto para copiar en el correo: el oferente envía un ZIP llamado
+          CC más su cédula, con un PDF por documento. Con «Cargar el ZIP del oferente», GECON abre el ZIP en el navegador, deja solo los PDF y
+          propone la casilla de cada uno por su nombre; la Unidad Gestora los ve uno a uno y, en cada uno, confirma, cambia la casilla o lo
+          descarta. Nada se carga sin su confirmación. Si el nombre no corresponde a ninguna casilla o el archivo está repetido, la elige ella; si el
+          ZIP es de otra cédula, GECON lo advierte. Los antecedentes fiscales, disciplinarios, judiciales y del RNMC, los de la profesión, la
+          consulta de inhabilidades por delitos sexuales contra menores (Ley 1918 de 2018) y la libreta militar tienen casilla propia y quedan en
+          el requisito de verificación de la Oficina de Contratación. Los antecedentes de la profesión y la consulta de inhabilidades son
+          obligatorios: los entrega el oferente y los carga la Unidad Gestora.
+        </p>
+        <p>
+          Ya en el expediente, cada documento precontractual del A-BS-FO80 lo carga quien le corresponde (A-BS-PR29): la Unidad Gestora, el
+          RT, el A-BS-FO86 y los documentos del oferente; Talento Humano, la certificación de personal; el Banco de Programas y Proyectos,
+          la de registro del proyecto; Presupuesto o la Oficina de Contratación, el CDP y el RP; la Oficina de Contratación, la solicitud
+          del PAA y del CDP, el certificado del PAA, el análisis del sector, los estudios previos, la invitación, las verificaciones, el
+          acta de idoneidad, el anexo complementario y las garantías; la designación del supervisor, la Unidad Gestora o el jefe de la
+          dependencia. A los demás GECON les muestra «Lo carga…» en lugar de «Subir». El Administrador o el Jefe de contratación puede
+          cargar cualquiera para corregir, y si el expediente lo creó Contratación sin solicitud, Contratación también carga lo de los
+          demás.
+        </p>
+        <p>
+          En esa misma etapa solo van a firma en GECON los documentos que se elaboran para el contrato (Manual A-BS-MA01, 2.7.1 y 2.7.2;
+          A-BS-PR29): la solicitud del PAA y del CDP (la proyecta el Profesional líder y la firma el Director General), el certificado del
+          PAA, el análisis del sector, los estudios previos, la invitación y el acta de idoneidad (el Jefe de la Oficina de Contratación),
+          el acta de aprobación de garantías (el servidor encargado de Contratación) y la designación del supervisor (el jefe de la
+          dependencia). Lo que ya viene firmado de la
+          solicitud (RT, A-BS-FO86 y certificación de Talento Humano), los documentos del oferente, las consultas en línea, el CDP, el RP y
+          el anexo complementario al contrato, que no lleva firma (A-BS-PR29, act. 18), solo se revisan y se aprueban: no muestran
+          «Requiere firma» ni «Asignar firmantes».
+        </p>
+        <p>
+          El RT y el A-BS-FO86 los firma el jefe de la dependencia que aprueba (la propia o la indicada en «Dependencias que aprueban»). Cuando
+          aprueba otra dependencia (la SAF aprueba, suscribe y remite el RT de la Dirección General, ADEI, OCI y CDI: Manual A-BS-MA01, num. 2.7.2),
+          se firma en orden: Proyectó, quien lo carga; Revisó, el jefe de la oficina; y por último el jefe que aprueba. La certificación de
+          Talento Humano la firma el Coordinador del Grupo; si la carga otra persona del grupo, ella firma antes como Proyectó. Talento
+          Humano carga y firma su certificación y Banco de Proyectos la suya si es proyecto de inversión; cada uno carga sin esperar a los demás.
+          En las casillas con firma cuenta la última versión. «Radicar a Contratación» se habilita cuando no falta nada; para radicar se exigen
+          nombre, documento, correo personal y profesión del oferente, y un plazo legible.
+        </p>
+        <p>
+          El <strong>Servidor designado</strong> acepta la solicitud (el expediente recibe su número, su código CD-CPS y el profesional líder) o
+          la devuelve con el motivo. La solicitud no aparece en listados ni tableros hasta que se acepta.
+        </p>
+      </Seccion>
+      <Seccion n={14} id="flujo-cps" icono={FileCheck2} titulo="Pasos del A-BS-PR29 y propuesta del oferente">
+        <p>
+          Al aceptar la solicitud arranca el flujo «Contratación directa CD-CPS (A-BS-PR29)» en la pestaña «Flujo de trabajo» del expediente:
+          PAA y CDP (con salida de rechazo), análisis del sector, estudio previo e invitación con revisión del Jefe, propuesta del oferente,
+          asignación del abogado de la propuesta (Servidor designado), verificación de la propuesta, idoneidad, número y fecha del contrato
+          (profesional líder), contrato electrónico, RP, garantías y envío a la dependencia. Cada paso le corresponde a una persona o a un rol de
+          GECON, que recibe el aviso; los pasos a cargo de cada quien suman en la insignia del Panel.
+        </p>
+        <p>
+          <strong>Cuenta de dominio.</strong> Al completar el paso «Invitación publicada», GECON pide a la Mesa de Ayuda la cuenta de dominio
+          del oferente (o su reactivación hasta la fecha de fin del contrato) y le avisa la invitación a su correo personal. El expediente
+          muestra si la cuenta se pidió; si no se pudo, ofrece «Pedir cuenta de dominio a la Mesa de Ayuda». La CDMB no envía ni pide
+          contraseñas por correo.
+        </p>
+        <p>
+          <strong>Mi propuesta.</strong> El oferente entra desde el correo o el Panel, ve la invitación y solo sus documentos, carga y firma su
+          propuesta en PDF (carta de presentación, A-BS-FO80 n.º 12), acepta uno por uno los documentos cargados a su nombre, con observación
+          opcional que llega a quien los cargó, y envía. GECON genera la constancia en PDF y completa el paso a nombre del oferente. El abogado
+          elige «Propuesta válida» o «Devolver al oferente»; tras una devolución, el oferente debe cargar y firmar una versión nueva.
+        </p>
+      </Seccion>
+      <Seccion n={15} id="pdf-unico" icono={FileStack} titulo="PDF único del expediente">
+        <p>
+          El botón «PDF único» del expediente arma un solo archivo para SECOP II con portada, índice y folio en cada página («folio X de N»),
+          con los documentos que la persona puede ver, en el orden del checklist de cada etapa y al final los que no están en el catálogo. Los
+          firmados van con su rótulo de firma; lo que no es PDF ni imagen queda con una página de aviso. La descarga queda en la auditoría.
+        </p>
+      </Seccion>
+    </>
+  );
+
   const grupos = [
     { id: "general", label: "Alcance y roles", contenido: grupoGeneral },
     { id: "expediente", label: "Expediente y documentos", contenido: grupoExpediente },
     { id: "firma", label: "Firma y verificación", contenido: grupoFirma },
     { id: "datos", label: "Contratistas y filtros", contenido: grupoDatos },
     { id: "administracion", label: "Tablero y administración", contenido: grupoAdministracion },
+    { id: "prestacion", label: "Prestación de servicios", contenido: grupoPrestacion },
   ];
 
   return (
