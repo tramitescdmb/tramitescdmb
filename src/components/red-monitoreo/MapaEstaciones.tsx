@@ -3,11 +3,11 @@
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
 
-export type PuntoEstacion = { id: string; nombre: string; detalle: string; lat: number; lon: number; href: string; elegida: boolean };
+export type PuntoEstacion = { id: string; nombre: string; detalle: string; lat: number; lon: number; href: string; elegida: boolean; color?: string };
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function MapaEstaciones({ puntos }: { puntos: PuntoEstacion[] }) {
+export function MapaEstaciones({ puntos, alto = "h-80" }: { puntos: PuntoEstacion[]; alto?: string }) {
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let mapa: import("leaflet").Map | null = null;
@@ -24,7 +24,7 @@ export function MapaEstaciones({ puntos }: { puntos: PuntoEstacion[] }) {
       else m.setView([7.12, -73.1], 10);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap", maxZoom: 19 }).addTo(m);
       for (const p of puntos) {
-        L.circleMarker([p.lat, p.lon], { radius: p.elegida ? 10 : 7, color: "#ffffff", weight: 2, fillColor: p.elegida ? "#ff8623" : "#038f67", fillOpacity: 1 })
+        L.circleMarker([p.lat, p.lon], { radius: p.elegida ? 10 : 7, color: p.color ? "#44403c" : "#ffffff", weight: p.color ? 1 : 2, fillColor: p.color ?? (p.elegida ? "#ff8623" : "#038f67"), fillOpacity: 1 })
           .bindPopup(`<strong>${esc(p.nombre)}</strong><br>${esc(p.detalle)}<br><a href="${esc(p.href)}">Ver esta estación</a>`)
           .bindTooltip(esc(p.nombre))
           .addTo(m);
@@ -39,5 +39,5 @@ export function MapaEstaciones({ puntos }: { puntos: PuntoEstacion[] }) {
       mapa?.remove();
     };
   }, [puntos]);
-  return <div ref={caja} role="region" aria-label="Mapa de estaciones" className="z-0 h-80 overflow-hidden rounded-lg border border-stone-200" />;
+  return <div ref={caja} role="region" aria-label="Mapa de estaciones" className={`z-0 ${alto} overflow-hidden rounded-lg border border-stone-200`} />;
 }

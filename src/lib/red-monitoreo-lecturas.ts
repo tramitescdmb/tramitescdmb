@@ -30,7 +30,12 @@ export function lecturaAnual(m: Mineria, p: Parametro, unidad: string, continua:
   const t = m.tendencia;
   const base = continua ? "años con datos en al menos el 75 % de los días" : "años con muestras";
   const sobre = p.limiteAnual === undefined ? [] : m.anios.filter((a) => a.valor > p.limiteAnual!);
-  const limite = p.limiteAnual === undefined || m.anios.length === 0 ? "" : ` Años sobre el límite anual: ${sobre.length} de ${m.anios.length}.`;
+  const ultimo = m.anios.at(-1);
+  const meta =
+    p.limiteAnual2030 === undefined || !ultimo
+      ? ""
+      : ` Frente al nivel exigible desde 2030 (${p.limiteAnual2030} ${unidad}), ${ultimo.anio} ${ultimo.valor > p.limiteAnual2030 ? `lo supera en ${numero(ultimo.valor - p.limiteAnual2030)} ${unidad}` : "lo cumple"}.`;
+  const limite = p.limiteAnual === undefined || !ultimo ? "" : ` Años sobre el límite anual: ${sobre.length} de ${m.anios.length}.${meta}`;
   const comun = {
     ...TECNICAS.mannKendall,
     metodo: `La primera indica si existe una tendencia, con 95 % de confianza; la segunda mide cuánto cambia el valor cada año. Requiere ${ANIOS_TENDENCIA} ${base}.`,

@@ -65,6 +65,7 @@ describe("Word", () => {
     sigla: "PM2.5",
     limite: 37,
     limiteAnual: 25,
+    limiteAnual2030: 15,
     series,
     resumen: series.map((s) => resumirSerie(s.estacion.id, s.dias, 37, 31)),
     ica: series.map((s) => ({ estacionId: s.estacion.id, cuentas: [0, s.dias.length, 0, 0, 0, 0] })),
@@ -77,6 +78,13 @@ describe("Word", () => {
     const t = lecturaContaminante(contaminante, "mensual").join(" ");
     expect(t).toContain("Superaron el nivel máximo permisible de 24 horas (37 µg/m³): Club <Unión> & Co (6 días).");
     expect(t).toContain("No alcanzaron la representatividad mínima del 75 %: Gaitán (48,3 %).");
+  });
+
+  it("el informe anual compara con el límite vigente y con el de 2030", () => {
+    const anual = (media: number) => lecturaContaminante({ ...contaminante, resumen: [{ ...contaminante.resumen[0], media, cumple: true }] }, "anual").join(" ");
+    expect(anual(20)).toContain("cumplieron el nivel máximo permisible anual (25 µg/m³). Están por encima del nivel anual exigible desde el 1 de enero de 2030 (15 µg/m³): Club <Unión> & Co (20,0 µg/m³).");
+    expect(anual(15)).toContain("También cumplen el nivel anual exigible desde el 1 de enero de 2030 (15 µg/m³).");
+    expect(lecturaContaminante(contaminante, "mensual").join(" ")).not.toContain("2030");
   });
 
   it("genera un documento con texto, tablas y gráfica nativa", async () => {

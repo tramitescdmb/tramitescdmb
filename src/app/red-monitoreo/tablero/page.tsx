@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { CalendarDays, CloudRain, Droplets, Gauge, MapPin, TriangleAlert, Wind } from "lucide-react";
+import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, type Busqueda, type Consulta, type EstacionRed } from "@/lib/red-monitoreo-datos";
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, esRed, NOTAS_SERIE, parametroDe, sumarDias, type ClavePeriodo, type Red } from "@/lib/red-monitoreo";
 import { GASES, resumenGases, tableroAgua, tableroAire, tableroLluvia, type PuntoAgua, type ResumenGas } from "@/lib/red-monitoreo-analisis";
@@ -11,6 +12,7 @@ import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { BarrasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
+import { LimitesAnuales } from "@/components/red-monitoreo/LimitesAnuales";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
@@ -60,6 +62,34 @@ function Filtros({ c }: { c: Consulta }) {
       <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible!} />
       <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
     </form>
+  );
+}
+
+type Categoria = { nombre: string; rango: string; fondo: string };
+
+function MapaCategorias({ titulo, descripcion, puntos, categorias, c, estaciones }: { titulo: ReactNode; descripcion: string; puntos: { id: string; valor: number; categoria: Categoria }[]; categorias: readonly Categoria[]; c: Consulta; estaciones: Map<string, EstacionRed> }) {
+  const ubicados = puntos.flatMap(({ id, valor, categoria }) => {
+    const e = estaciones.get(id);
+    if (e?.latitud == null || e.longitud == null) return [];
+    return [{ id, nombre: e.nombre, detalle: `${Math.round(valor)} · ${categoria.nombre}`, lat: e.latitud, lon: e.longitud, href: `/red-monitoreo?${direccionRed({ ...filtrosDe(c), estacion: id })}`, elegida: false, color: categoria.fondo }];
+  });
+  if (ubicados.length === 0) return null;
+  const sinCoordenadas = puntos.length - ubicados.length;
+  return (
+    <TarjetaTablero icon={MapPin} titulo={titulo} descripcion={descripcion} className="lg:col-span-2 print:hidden">
+      <MapaEstaciones puntos={ubicados} alto="h-[28rem]" />
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
+        {categorias
+          .filter((x) => puntos.some((p) => p.categoria.nombre === x.nombre))
+          .map((x) => (
+            <li key={x.nombre} className="flex items-center gap-1.5">
+              <span className="h-3 w-3 flex-none rounded-full border border-stone-600" style={{ backgroundColor: x.fondo }} aria-hidden />
+              {x.nombre} ({x.rango})
+            </li>
+          ))}
+        {sinCoordenadas > 0 && <li>Sin coordenadas: {sinCoordenadas}</li>}
+      </ul>
+    </TarjetaTablero>
   );
 }
 
@@ -182,6 +212,17 @@ async function Aire({ c, estaciones }: Datos) {
       </section>
 
       <div className={TARJETAS}>
+        <MapaCategorias
+          titulo="Mapa por categoría del ICA"
+          descripcion="Último dato del periodo por estación"
+          puntos={recientes.map(({ ultimo: u }) => {
+            const ica = calcularIca(parametro, u.valor)!;
+            return { id: u.estacionId, valor: ica, categoria: categoriaIca(ica) };
+          })}
+          categorias={CATEGORIAS_ICA}
+          c={c}
+          estaciones={estaciones}
+        />
         <TarjetaTablero icon={Wind} titulo="Días por categoría del ICA" descripcion={lapso}>
           <BarrasCategorias filas={filas.map((f) => ({ etiqueta: nombre(f.clave), cuentas: f.cuentas }))} categorias={CATEGORIAS_ICA} unidad="días" />
         </TarjetaTablero>
@@ -199,11 +240,9 @@ async function Aire({ c, estaciones }: Datos) {
             datos={completas.map((f) => ({ etiqueta: nombre(f.clave).replace(/^ESTACION /, "").split(" - ")[0], titulo: nombre(f.clave), valor: f.promedio }))}
             unidad={p.unidad!}
             limite={p.limiteAnual}
+            limite2030={p.limiteAnual2030}
           />
-          <p className="mt-3 flex items-center gap-2 text-xs text-stone-600">
-            <span className="h-0.5 w-6 flex-none bg-[#d03b3b] [print-color-adjust:exact]" aria-hidden />
-            Nivel máximo permisible anual (Resolución 2254 de 2017): {p.limiteAnual} {p.unidad}
-          </p>
+          <LimitesAnuales parametro={p} />
         </TarjetaTablero>
         {gases.length > 0 && <Gases datos={gases} c={c} nombre={nombre} lapso={lapso} />}
         {t.anios.length > 1 && (
@@ -240,7 +279,7 @@ function ListaPuntos({ puntos, c }: { puntos: PuntoAgua[]; c: Consulta }) {
   );
 }
 
-async function Agua({ c }: Datos) {
+async function Agua({ c, estaciones }: Datos) {
   const { puntos, anios, muestras } = await tableroAgua(c.elegidas.map((e) => e.id), c);
   if (puntos.length === 0) return <SinDatos>Sin datos en el periodo.</SinDatos>;
   const cuentas = CATEGORIAS_AGUA.map((_, i) => puntos.filter((u) => categoriaAgua(u.valor) === i).length);
@@ -256,6 +295,19 @@ async function Agua({ c }: Datos) {
         <Indicador icon={CalendarDays} valor={fecha(ultima)} etiqueta="Último muestreo del periodo" tono="neutro" />
       </div>
       <div className={TARJETAS}>
+        <MapaCategorias
+          titulo={
+            <>
+              Mapa por categoría
+              <AyudaCampo texto="Cada punto toma el color de la mediana de sus muestras en el periodo." />
+            </>
+          }
+          descripcion={`Índice de calidad del agua, ${lapso}`}
+          puntos={puntos.map((u) => ({ id: u.estacionId, valor: u.valor, categoria: CATEGORIAS_AGUA[categoriaAgua(u.valor)] }))}
+          categorias={CATEGORIAS_AGUA}
+          c={c}
+          estaciones={estaciones}
+        />
         <TarjetaTablero
           icon={Droplets}
           titulo={

@@ -27,6 +27,7 @@ import { Analisis } from "@/components/red-monitoreo/Analisis";
 import { ColumnasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
 import { CalendarioIca } from "@/components/red-monitoreo/CalendarioIca";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
+import { LimitesAnuales } from "@/components/red-monitoreo/LimitesAnuales";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { Desviaciones } from "@/components/red-monitoreo/Desviaciones";
@@ -183,13 +184,8 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           descripcion={`${anual} (${unidad})${m.anios.length ? `, ${m.anios[0].anio} a ${m.anios[m.anios.length - 1].anio}` : ""}`}
           accion={<Chip tono={lectura.tono}>{lectura.texto}</Chip>}
         >
-          <Columnas datos={m.anios.map((a) => ({ etiqueta: String(a.anio), valor: a.valor }))} unidad={unidad} limite={p.limiteAnual} />
-          {p.limiteAnual && m.anios.length > 0 && (
-            <p className="mt-3 flex items-center gap-2 text-xs text-stone-600">
-              <span className="h-0.5 w-6 flex-none bg-[#d03b3b] [print-color-adjust:exact]" aria-hidden />
-              Nivel máximo permisible anual (Resolución 2254 de 2017): {p.limiteAnual} {unidad}
-            </p>
-          )}
+          <Columnas datos={m.anios.map((a) => ({ etiqueta: String(a.anio), valor: a.valor }))} unidad={unidad} limite={p.limiteAnual} limite2030={p.limiteAnual2030} />
+          {m.anios.length > 0 && <LimitesAnuales parametro={p} />}
           <Analisis lectura={lecturaAnual(m, p, unidad, continua)} />
         </TarjetaTablero>
 

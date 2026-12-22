@@ -4,16 +4,17 @@ export type Columna = { etiqueta: string; valor: number | null; titulo?: string;
 
 const numero = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
 
-export function Columnas({ datos, unidad, limite, destacar, alto = 150 }: { datos: Columna[]; unidad: string; limite?: number; destacar?: boolean; alto?: number }) {
+export function Columnas({ datos, unidad, limite, limite2030, destacar, alto = 150 }: { datos: Columna[]; unidad: string; limite?: number; limite2030?: number; destacar?: boolean; alto?: number }) {
   const valores = datos.map((d) => d.valor).filter((v): v is number => v !== null);
   if (valores.length === 0) return <p className="py-8 text-center text-sm text-stone-500">Sin datos suficientes.</p>;
   const mayor = Math.max(...valores);
-  const tope = Math.max(mayor, limite ?? 0) * 1.05 || 1;
+  const tope = Math.max(mayor, limite ?? 0, limite2030 ?? 0) * 1.05 || 1;
   const altas = destacar ? masAltos(datos.map((d) => d.valor ?? 0)) : [];
   const salto = Math.ceil(datos.length / 14);
   return (
     <div className="relative">
       {limite !== undefined && <span className="absolute inset-x-0 z-10 border-t-2 border-[#d03b3b] [print-color-adjust:exact]" style={{ top: 18 + alto - (limite / tope) * alto }} aria-hidden />}
+      {limite2030 !== undefined && <span className="absolute inset-x-0 z-10 border-t-2 border-dashed border-[#6b21a8] [print-color-adjust:exact]" style={{ top: 18 + alto - (limite2030 / tope) * alto }} aria-hidden />}
       <ul className="flex gap-1 sm:gap-2">
         {datos.map((d, i) => (
           <li key={d.etiqueta} className="flex min-w-0 flex-1 flex-col items-center" title={`${d.titulo ?? d.etiqueta}: ${d.valor === null ? "sin datos" : `${numero(d.valor)} ${unidad}`}`}>
