@@ -26,6 +26,10 @@ import {
   secuenciaFirmasCoordinadorTh,
   secuenciaFirmasJefe,
   veTodasLasSolicitudes,
+  faltanParaAceptar,
+  motivoDeDevolucion,
+  revisionDelServidor,
+  RANURAS_REVISION_SERVIDOR,
   vistaDeSolicitud,
   type DocumentoDeRanura,
   type SolicitudParaPermisos,
@@ -344,5 +348,44 @@ describe("GECON · las solicitudes sin aceptar no son expedientes", () => {
 
   it("número provisional legible", () => {
     expect(numeroProvisionalSolicitud(2026, "9f1c-2ab4-77")).toBe("SOL-2026-9F1C2AB4");
+  });
+});
+
+describe("GECON · paso 8: verificación del Servidor designado", () => {
+  const doc = (id: string, ranura: string, estadoValidacion: "PENDIENTE" | "APROBADO" | "RECHAZADO" = "PENDIENTE", comentarioValidacion: string | null = null) => ({
+    id,
+    ranura,
+    estadoValidacion,
+    comentarioValidacion,
+  });
+
+  it("verifica 1 RT, 2 A-BS-FO86, 3 certificación de Talento Humano y 4.1 hoja de vida SIGEP II", () => {
+    expect([...RANURAS_REVISION_SERVIDOR]).toEqual(["rt", "fo86", "cert_personal", "sigep"]);
+    expect(revisionDelServidor([]).map((r) => r.estado)).toEqual(["SIN_DOCUMENTO", "SIN_DOCUMENTO", "SIN_DOCUMENTO", "SIN_DOCUMENTO"]);
+  });
+
+  it("cuenta la última versión de cada casilla y deja aceptar solo si las cuatro cumplen", () => {
+    const docs = [
+      doc("rt1", "rt", "RECHAZADO", "Falta la firma"),
+      doc("rt2", "rt", "APROBADO"),
+      doc("fo86", "fo86", "APROBADO"),
+      doc("cert", "cert_personal", "APROBADO"),
+      doc("sigep", "sigep"),
+      doc("rut", "rut", "RECHAZADO", "no es de aquí"),
+    ];
+    const rev = revisionDelServidor(docs);
+    expect(rev.find((r) => r.clave === "rt")).toMatchObject({ documentoId: "rt2", estado: "CUMPLE" });
+    expect(faltanParaAceptar(rev)).toEqual([rev.find((r) => r.clave === "sigep")!.nombre]);
+    expect(faltanParaAceptar(revisionDelServidor([...docs.slice(0, 4), doc("sigep", "sigep", "APROBADO")]))).toEqual([]);
+  });
+
+  it("la devolución lleva las observaciones de lo que no cumple y el comentario general", () => {
+    const rev = revisionDelServidor([doc("rt", "rt", "RECHAZADO", "Falta la firma del jefe"), doc("sigep", "sigep", "RECHAZADO", "Está desactualizada.")]);
+    const nombreRt = rev[0]!.nombre;
+    const nombreSigep = rev[3]!.nombre;
+    expect(motivoDeDevolucion(rev, "")).toBe(`No cumple: ${nombreRt}: Falta la firma del jefe. ${nombreSigep}: Está desactualizada.`);
+    expect(motivoDeDevolucion(rev, "Revisar antes de radicar")).toMatch(/Está desactualizada\. Revisar antes de radicar$/);
+    expect(motivoDeDevolucion(revisionDelServidor([]), "ok")).toBeNull();
+    expect(motivoDeDevolucion(revisionDelServidor([]), "Falta el RUT actualizado")).toBe("Falta el RUT actualizado");
   });
 });

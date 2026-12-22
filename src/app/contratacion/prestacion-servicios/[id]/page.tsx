@@ -27,6 +27,9 @@ import {
   puedeGestionarSolicitud,
   puedeQuitarDocumentoSolicitud,
   puedeRecibirSolicitud,
+  esRanuraDeRevisionServidor,
+  faltanParaAceptar,
+  revisionDelServidor,
   ranuraVisibleEnParcial,
   ranurasQueAplican,
   vistaDeSolicitud,
@@ -39,6 +42,7 @@ import {
   QuitarDocumentoSolicitud,
   RadicarSolicitudBoton,
   RecibirSolicitud,
+  RevisarDocumentoSolicitud,
 } from "@/components/gecon/SolicitudContratoAcciones";
 import { CargarZipOferente, InstruccionesOferente } from "@/components/gecon/ZipOferente";
 import { archivoDeRanura } from "@/lib/gecon-archivos-oferente";
@@ -97,6 +101,9 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
       : [],
   ]);
   const faltan = [...faltantesDeDatos(solicitud), ...faltantesParaRadicar(solicitud, paraFaltantes(docs))];
+  // Paso 8: el Servidor designado verifica 1 RT, 2 A-BS-FO86, 3 certificación de Talento Humano y 4.1 hoja de vida SIGEP II.
+  const revision = revisionDelServidor(docs);
+  const revisionDe = (clave: string) => revision.find((x) => x.clave === clave);
   const porRanura = (clave: string) => docs.filter((d) => d.ranura === clave);
   const sinRanura = vista === "COMPLETA" ? docs.filter((d) => d.ranura === null) : [];
 
@@ -132,6 +139,21 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
                   />
                 ))}
               </ul>
+            )}
+            {esRanuraDeRevisionServidor(r.clave) && revisionDe(r.clave)?.estado === "CUMPLE" && (
+              <p className="mt-1 text-xs text-emerald-700">Verificado por la Oficina de Contratación: cumple.</p>
+            )}
+            {esRanuraDeRevisionServidor(r.clave) && revisionDe(r.clave)?.estado === "NO_CUMPLE" && (
+              <p className="mt-1 rounded-md bg-red-50 px-2 py-1 text-xs text-red-700">
+                No cumple (Oficina de Contratación): {revisionDe(r.clave)?.observacion ?? "sin observación"}
+              </p>
+            )}
+            {recibe && esRanuraDeRevisionServidor(r.clave) && revisionDe(r.clave)?.documentoId && (
+              <RevisarDocumentoSolicitud
+                expedienteId={id}
+                documentoId={revisionDe(r.clave)!.documentoId!}
+                estado={revisionDe(r.clave)!.estado as "PENDIENTE" | "CUMPLE" | "NO_CUMPLE"}
+              />
             )}
           </div>
         </div>
@@ -326,7 +348,16 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
         <Panel>
           <TituloSeccion variante="seccion">Recibir en la Oficina de Contratación</TituloSeccion>
           <div className="mt-3">
-            <RecibirSolicitud expedienteId={id} profesionales={profesionales} />
+            <p className="mb-3 text-xs text-stone-600">
+              Paso 8: verifique 1 el RT, 2 la solicitud de personal idóneo, 3 la certificación de Talento Humano y 4.1 la hoja de vida SIGEP II.
+              Si todo cumple, acéptela y asígnela al Profesional líder; si algo no cumple, devuélvala a la Oficina Gestora con las observaciones.
+            </p>
+            <RecibirSolicitud
+              expedienteId={id}
+              profesionales={profesionales}
+              faltanRevision={faltanParaAceptar(revision)}
+              noCumplen={revision.filter((x) => x.estado === "NO_CUMPLE").length}
+            />
           </div>
         </Panel>
       )}
