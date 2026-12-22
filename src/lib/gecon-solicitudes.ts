@@ -46,6 +46,10 @@ import {
   puedeGestionarSolicitud,
   puedeQuitarDocumentoSolicitud,
   puedeRecibirSolicitud,
+  esRanuraDeRevisionServidor,
+  faltanParaAceptar,
+  motivoDeDevolucion,
+  revisionDelServidor,
   ranuraDeDocumento,
   secuenciaFirmasCoordinadorTh,
   secuenciaFirmasJefe,
@@ -174,6 +178,7 @@ export async function documentosDeSolicitud(expedienteId: string) {
       tamanoBytes: true,
       createdAt: true,
       estadoValidacion: true,
+      comentarioValidacion: true,
       subidoPorId: true,
       subidoPor: { select: { nombre: true } },
       requisito: { select: { codigoFormato: true, nombre: true } },
@@ -543,8 +548,9 @@ export async function devolverSolicitud(expedienteId: string, motivo: string, pe
   const s = await obtenerSolicitud(expedienteId);
   if (!s) throw new Error("La solicitud no existe.");
   if (!puedeRecibirSolicitud(permisos, paraPermisos(s))) throw new Error("Solo el Servidor designado de la Oficina de Contratación devuelve solicitudes radicadas.");
-  const razon = motivo.trim().slice(0, 2000);
-  if (razon.length < 5) throw new Error("Escriba el motivo de la devolución.");
+  // Paso 8: la devolución lleva las observaciones de lo que marcó «No cumple», más el comentario general.
+  const razon = motivoDeDevolucion(revisionDelServidor(await documentosDeSolicitud(expedienteId)), motivo);
+  if (!razon) throw new Error("Marque «No cumple» en el documento que debe corregirse, con su observación, o escriba el motivo de la devolución.");
   const { count } = await db.solicitudContrato.updateMany({
     where: { expedienteId, estado: "RADICADA" },
     data: { estado: "DEVUELTA", devueltaEn: new Date(), motivoDevolucion: razon, vecesDevuelta: { increment: 1 } },
@@ -552,6 +558,42 @@ export async function devolverSolicitud(expedienteId: string, motivo: string, pe
   if (count === 0) throw new Error("La solicitud cambió de estado mientras tanto. Recargue la página.");
   await registrarEventoContratacion(expedienteId, "SOLICITUD_DEVUELTA", `Devuelta a la Unidad Gestora: ${razon}`, usuarioId);
   avisarSolicitudDevuelta({ ...datosAviso(s), vecesDevuelta: s.vecesDevuelta + 1, motivo: razon }, usuarioId);
+}
+
+/**
+ * Paso 8 (A-BS-PR29, act. 5): el Servidor designado marca «Cumple» o «No cumple» (con su observación) en la última
+ * versión del RT, del A-BS-FO86, de la certificación de Talento Humano o de la hoja de vida SIGEP II. Queda en la
+ * validación del documento, que sigue al expediente cuando se acepta.
+ */
+export async function revisarDocumentoSolicitud(
+  expedienteId: string,
+  documentoId: string,
+  cumple: boolean,
+  observacion: string,
+  permisos: PermisosUsuario,
+  usuarioId: string
+) {
+  const s = await obtenerSolicitud(expedienteId);
+  if (!s) throw new Error("La solicitud no existe.");
+  if (!puedeRecibirSolicitud(permisos, paraPermisos(s))) throw new Error("Solo el Servidor designado verifica los documentos de una solicitud radicada.");
+  const docs = await documentosDeSolicitud(expedienteId);
+  const item = revisionDelServidor(docs).find((r) => r.documentoId === documentoId);
+  const doc = docs.find((d) => d.id === documentoId);
+  if (!item || !doc || !esRanuraDeRevisionServidor(doc.ranura)) {
+    throw new Error("Aquí se verifica la última versión del RT, de la solicitud de personal idóneo, de la certificación de Talento Humano y de la hoja de vida SIGEP II.");
+  }
+  const obs = observacion.trim().slice(0, 1000);
+  if (!cumple && obs.length < 5) throw new Error("Escriba qué debe corregir la Unidad Gestora.");
+  await db.documentoContrato.update({
+    where: { id: documentoId },
+    data: { estadoValidacion: cumple ? "APROBADO" : "RECHAZADO", validadoPorId: usuarioId, validadoEn: new Date(), comentarioValidacion: obs || null },
+  });
+  await registrarEventoContratacion(
+    expedienteId,
+    "SOLICITUD_DOCUMENTO_REVISADO",
+    `Paso 8 · ${item.nombre}: ${cumple ? "cumple" : "no cumple"}${obs ? ` (${obs})` : ""}.`,
+    usuarioId
+  );
 }
 
 /**
@@ -603,6 +645,9 @@ export async function aceptarSolicitud(expedienteId: string, profesionalLiderId:
   const s = await obtenerSolicitud(expedienteId);
   if (!s) throw new Error("La solicitud no existe.");
   if (!puedeRecibirSolicitud(permisos, paraPermisos(s))) throw new Error("Solo el Servidor designado de la Oficina de Contratación acepta solicitudes radicadas.");
+  // Paso 8: antes de repartir, el RT, el A-BS-FO86, la certificación de Talento Humano y la hoja de vida SIGEP deben cumplir.
+  const faltanRevision = faltanParaAceptar(revisionDelServidor(await documentosDeSolicitud(expedienteId)));
+  if (faltanRevision.length > 0) throw new Error(`Antes de aceptar, verifique y marque «Cumple» en: ${faltanRevision.join("; ")}.`);
   const lider = await db.usuario.findFirst({
     where: { id: profesionalLiderId, activo: true, rolesContratacion: { has: "FUNCIONARIO_CONTRATACION" } },
     select: { id: true, nombre: true },

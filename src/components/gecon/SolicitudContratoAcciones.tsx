@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Search, Send, Trash2, UploadCloud, Undo2 } from "lucide-react";
+import { CheckCircle2, Search, Send, Trash2, UploadCloud, Undo2, XCircle } from "lucide-react";
 import { comprimirParaContratacion } from "@/lib/compresion-cliente";
 import { subirAUrlFirmada } from "@/lib/almacen-cliente";
 import { sha256Hex } from "@/lib/uploads-client";
@@ -427,7 +427,89 @@ export function RadicarSolicitudBoton({ expedienteId, faltan }: { expedienteId: 
   );
 }
 
-export function RecibirSolicitud({ expedienteId, profesionales }: { expedienteId: string; profesionales: { id: string; nombre: string }[] }) {
+/** Paso 8: «Cumple» o «No cumple» (con observación) en un documento que verifica el Servidor designado. */
+export function RevisarDocumentoSolicitud({
+  expedienteId,
+  documentoId,
+  estado,
+}: {
+  expedienteId: string;
+  documentoId: string;
+  estado: "PENDIENTE" | "CUMPLE" | "NO_CUMPLE";
+}) {
+  const router = useRouter();
+  const [abierto, setAbierto] = useState(false);
+  const [observacion, setObservacion] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function guardar(cumple: boolean) {
+    setError(null);
+    if (!cumple && observacion.trim().length < 5) return setError("Escriba qué debe corregir la Unidad Gestora.");
+    setEnviando(true);
+    try {
+      await enviar(`/api/contratacion/solicitudes/${expedienteId}/revision`, "POST", { documentoId, cumple, observacion });
+      setAbierto(false);
+      setObservacion("");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo guardar.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-2">
+      <p className="text-[11px] font-semibold text-stone-600">Verificación del Servidor designado (paso 8)</p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => guardar(true)}
+          disabled={enviando || estado === "CUMPLE"}
+          className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}
+        >
+          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+          Cumple
+        </button>
+        <button type="button" onClick={() => setAbierto((v) => !v)} disabled={enviando} className={`${boton} border border-amber-300 bg-white text-amber-800 hover:bg-amber-50`}>
+          <XCircle className="h-3.5 w-3.5" aria-hidden />
+          No cumple
+        </button>
+      </div>
+      {abierto && (
+        <div className="space-y-2">
+          <textarea
+            value={observacion}
+            onChange={(e) => setObservacion(e.target.value)}
+            rows={2}
+            maxLength={1000}
+            placeholder="Qué debe corregir la Unidad Gestora"
+            className={campo}
+          />
+          <button type="button" onClick={() => guardar(false)} disabled={enviando} className={`${boton} bg-amber-600 text-white hover:bg-amber-700`}>
+            {enviando ? "Guardando…" : "Guardar «No cumple»"}
+          </button>
+        </div>
+      )}
+      <MensajeError texto={error} />
+    </div>
+  );
+}
+
+export function RecibirSolicitud({
+  expedienteId,
+  profesionales,
+  faltanRevision = [],
+  noCumplen = 0,
+}: {
+  expedienteId: string;
+  profesionales: { id: string; nombre: string }[];
+  /** Paso 8: lo que todavía no está marcado «Cumple»; mientras haya algo, no se puede aceptar. */
+  faltanRevision?: string[];
+  /** Documentos marcados «No cumple»: sus observaciones van en la devolución. */
+  noCumplen?: number;
+}) {
   const router = useRouter();
   const [liderId, setLiderId] = useState("");
   const [motivo, setMotivo] = useState("");
@@ -437,7 +519,10 @@ export function RecibirSolicitud({ expedienteId, profesionales }: { expedienteId
   async function accion(que: "aceptar" | "devolver") {
     setError(null);
     if (que === "aceptar" && !liderId) return setError("Elija el profesional líder al que se reparte.");
-    if (que === "devolver" && motivo.trim().length < 5) return setError("Escriba el motivo de la devolución.");
+    if (que === "aceptar" && faltanRevision.length > 0) return setError(`Antes de aceptar, marque «Cumple» en: ${faltanRevision.join("; ")}.`);
+    if (que === "devolver" && noCumplen === 0 && motivo.trim().length < 5) {
+      return setError("Marque «No cumple» en el documento que debe corregirse, con su observación, o escriba el motivo de la devolución.");
+    }
     setEnviando(que);
     try {
       if (que === "aceptar") {
@@ -459,6 +544,9 @@ export function RecibirSolicitud({ expedienteId, profesionales }: { expedienteId
       <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">
         <p className="text-sm font-semibold text-emerald-800">Aceptar y repartir</p>
         <p className="text-xs text-stone-600">Se asignan el número del expediente y el código de proceso, y pasa al profesional líder.</p>
+        {faltanRevision.length > 0 && (
+          <p className="text-xs text-amber-700">Antes de aceptar, marque «Cumple» en: {faltanRevision.join("; ")}.</p>
+        )}
         {profesionales.length === 0 ? (
           <p className="text-xs text-amber-700">Nadie tiene el rol Profesional líder: pida que lo asignen.</p>
         ) : (
@@ -471,14 +559,31 @@ export function RecibirSolicitud({ expedienteId, profesionales }: { expedienteId
             ))}
           </select>
         )}
-        <button type="button" onClick={() => accion("aceptar")} disabled={Boolean(enviando) || profesionales.length === 0} className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}>
+        <button
+          type="button"
+          onClick={() => accion("aceptar")}
+          disabled={Boolean(enviando) || profesionales.length === 0 || faltanRevision.length > 0}
+          className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}
+        >
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
           {enviando === "aceptar" ? "Aceptando…" : "Aceptar"}
         </button>
       </div>
       <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/50 p-3">
         <p className="text-sm font-semibold text-amber-800">Devolver a la Unidad Gestora</p>
-        <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={2000} placeholder="Qué debe corregir o completar" className={campo} />
+        {noCumplen > 0 && (
+          <p className="text-xs text-stone-600">
+            Van las observaciones de {noCumplen === 1 ? "el documento marcado" : `los ${noCumplen} documentos marcados`} «No cumple». Puede agregar un comentario general.
+          </p>
+        )}
+        <textarea
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          rows={3}
+          maxLength={2000}
+          placeholder={noCumplen > 0 ? "Comentario general (opcional)" : "Qué debe corregir o completar"}
+          className={campo}
+        />
         <button type="button" onClick={() => accion("devolver")} disabled={Boolean(enviando)} className={`${boton} bg-amber-600 text-white hover:bg-amber-700`}>
           <Undo2 className="h-3.5 w-3.5" aria-hidden />
           {enviando === "devolver" ? "Devolviendo…" : "Devolver"}

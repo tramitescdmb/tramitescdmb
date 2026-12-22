@@ -572,8 +572,11 @@ export default async function ContratacionAyudaPage() {
           nombre, documento, correo personal y profesión del oferente, y un plazo legible.
         </p>
         <p>
-          El <strong>Servidor designado</strong> acepta la solicitud (el expediente recibe su número, su código CD-CPS y el profesional líder) o
-          la devuelve con el motivo. La solicitud no aparece en listados ni tableros hasta que se acepta.
+          El <strong>Servidor designado</strong> verifica primero (paso 8) 1 el RT, 2 la solicitud de personal idóneo, 3 la certificación de
+          Talento Humano y 4.1 la hoja de vida SIGEP II: marca «Cumple» o «No cumple» con la observación. Si las cuatro cumplen, acepta la
+          solicitud (el expediente recibe su número, su código CD-CPS y el profesional líder); si algo no cumple, la devuelve a la Oficina
+          Gestora y la devolución lleva esas observaciones. No carga documentos: el resto lo revisa el Profesional líder en el expediente.
+          La solicitud no aparece en listados ni tableros hasta que se acepta.
         </p>
       </Seccion>
       <Seccion n={14} id="flujo-cps" icono={FileCheck2} titulo="Pasos del A-BS-PR29 y propuesta del oferente">

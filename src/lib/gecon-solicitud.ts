@@ -418,6 +418,71 @@ export function puedeGestionarSolicitud(p: PermisosUsuario, s: SolicitudParaPerm
   return solicitudEditable(s.estado) && (p.esAdmin || esUnidadGestoraDe(p, s.dependenciaId));
 }
 
+// ───────────── Paso 8: verificación del Servidor designado (22-dic-2026) ─────────────
+
+/**
+ * Lo que el Servidor designado verifica antes de aceptar y repartir (A-BS-PR29, act. 5): 1 el RT, 2 la solicitud de
+ * personal idóneo (A-BS-FO86), 3 la certificación de Talento Humano y 4.1 la hoja de vida del SIGEP II. El resto lo
+ * revisa el Profesional líder ya en el expediente.
+ */
+export const RANURAS_REVISION_SERVIDOR = ["rt", "fo86", "cert_personal", "sigep"] as const;
+
+export type DocParaRevision = {
+  id: string;
+  ranura: string | null;
+  estadoValidacion: "PENDIENTE" | "APROBADO" | "RECHAZADO";
+  comentarioValidacion?: string | null;
+};
+
+export type EstadoRevisionServidor = {
+  clave: string;
+  nombre: string;
+  /** La última versión cargada en la casilla, o null si no hay. */
+  documentoId: string | null;
+  estado: "SIN_DOCUMENTO" | "PENDIENTE" | "CUMPLE" | "NO_CUMPLE";
+  observacion: string | null;
+};
+
+export function esRanuraDeRevisionServidor(clave: string | null | undefined): boolean {
+  return Boolean(clave) && (RANURAS_REVISION_SERVIDOR as readonly string[]).includes(clave!);
+}
+
+/** Cómo va la verificación del paso 8, sobre la última versión de cada casilla (los documentos vienen en orden de carga). */
+export function revisionDelServidor(docs: readonly DocParaRevision[]): EstadoRevisionServidor[] {
+  return RANURAS_REVISION_SERVIDOR.map((clave) => {
+    const ultimo = docs.filter((d) => d.ranura === clave).at(-1) ?? null;
+    const estado: EstadoRevisionServidor["estado"] = !ultimo
+      ? "SIN_DOCUMENTO"
+      : ultimo.estadoValidacion === "APROBADO"
+        ? "CUMPLE"
+        : ultimo.estadoValidacion === "RECHAZADO"
+          ? "NO_CUMPLE"
+          : "PENDIENTE";
+    return { clave, nombre: ranuraPorClave(clave)!.nombre, documentoId: ultimo?.id ?? null, estado, observacion: ultimo?.comentarioValidacion?.trim() || null };
+  });
+}
+
+/** Lo que falta marcar «Cumple» antes de aceptar. */
+export function faltanParaAceptar(revision: readonly EstadoRevisionServidor[]): string[] {
+  return revision.filter((r) => r.estado !== "CUMPLE").map((r) => r.nombre);
+}
+
+/** «Requerimiento técnico: falta la firma del jefe. Hoja de vida…: está desactualizada.» */
+export function observacionesNoCumple(revision: readonly EstadoRevisionServidor[]): string {
+  return revision
+    .filter((r) => r.estado === "NO_CUMPLE")
+    .map((r) => `${r.nombre}: ${r.observacion ?? "no cumple"}`.replace(/\.?$/, "."))
+    .join(" ");
+}
+
+/** El motivo de la devolución: las observaciones de lo que no cumple y el comentario general, si lo hay. */
+export function motivoDeDevolucion(revision: readonly EstadoRevisionServidor[], comentario: string): string | null {
+  const observaciones = observacionesNoCumple(revision);
+  const general = comentario.trim();
+  if (!observaciones && general.length < 5) return null;
+  return [observaciones ? `No cumple: ${observaciones}` : "", general].filter(Boolean).join(" ").slice(0, 2000);
+}
+
 /** El Servidor designado de la Oficina de Contratación acepta o devuelve lo radicado. */
 export function puedeRecibirSolicitud(p: PermisosUsuario, s: SolicitudParaPermisos): boolean {
   return s.estado === "RADICADA" && esServidorDesignado(p);
