@@ -14,7 +14,8 @@ datos diarios de calidad del aire (`CAI_*`), corrientes (`MDC_*`) e hidrometeoro
 - `RED_SOLO_ARCHIVO=1` deja el resultado en un archivo para revisarlo sin enviar nada.
 - El uso está en el encabezado del programa. La clave de Oracle se escribe en el momento, no se guarda aquí.
 
-El tablero queda en `/red-monitoreo/tablero`, la consulta en `/red-monitoreo`, la minería en `/red-monitoreo/mineria`, los informes del SVCA en Word en `/red-monitoreo/informes` y el estado de la red (días con dato válido y mediciones que dejaron de reportar, con aviso por correo al administrador al cerrar la sincronización) en `/red-monitoreo/estado`. En Administración → Módulos
+El tablero queda en `/red-monitoreo/tablero`, la consulta en `/red-monitoreo`, la minería en `/red-monitoreo/mineria`, los informes del SVCA en Word en `/red-monitoreo/informes` y el estado de la red (días con dato válido y mediciones que dejaron de reportar, con aviso por correo al administrador al cerrar la sincronización) en `/red-monitoreo/estado`. El recorrido de cada río, con el cumplimiento de los objetivos de calidad por tramo, queda en `/red-monitoreo/rios`; los tramos, los objetivos y las coordenadas
+de los puntos salen de los informes de la CDMB y están en `src/lib/red-monitoreo-rios.ts`. En Administración → Módulos
 hay dos casillas: «Red de monitoreo» lo habilita para los funcionarios que tengan un rol del módulo (Consulta o Analista) y «Red de monitoreo — Consulta pública» lo abre a la
 ciudadanía. Ambas empiezan desmarcadas; los administradores siempre pueden entrar por la dirección.
 
