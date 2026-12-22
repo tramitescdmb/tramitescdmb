@@ -94,3 +94,22 @@ describe("periodo", () => {
     expect(leerPeriodo({ desde: "0000-01-01", hasta: "x" }, serie, "1").clave).toBe("1");
   });
 });
+
+describe("extracción", () => {
+  it("lleva a hidrometeorología las estaciones automáticas y las que solo aparecen en los niveles", () => {
+    const { estaciones, datos, rechazados } = leerExtraccion(
+      [
+        "E|RHC|2319757|||||||",
+        "E|RHC|A10|BETANIA|Meteorológica Automática|1|||7 7 0|73 7 0",
+        "D|RHC|A10|PRECIPITACION|2024-05-01|12.500|24|0",
+        "D|RHC|A10|TEMPERATURA|2024-05-01|22.100|24|0",
+        "D|MDC|7|Fósforo Total|2024-05-01|0.2000||0",
+        "D|MDC|7|Sólidos Suspendidos|2024-05-01|15.0000||0",
+      ].join("\n"),
+      new Date("2026-12-22"),
+    );
+    expect(estaciones.map((e) => [e.id, e.nombre])).toEqual([["RHC:2319757", "Estación 2319757"], ["RHC:A10", "BETANIA"]]);
+    expect(datos.map((d) => d.parametro)).toEqual(["PRECIPITACION", "TEMPERATURA", "FOSFOROTOTAL", "SOLIDOSSUSPENDIDOS"]);
+    expect(rechazados).toBe(0);
+  });
+});

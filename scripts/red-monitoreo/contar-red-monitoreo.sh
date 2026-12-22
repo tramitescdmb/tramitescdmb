@@ -58,11 +58,12 @@ FROM (SELECT TRUNC(m.fechatoma_mue) f, AVG(m.ica_mue) v FROM $ESQ.mdc_muestras m
 WHERE p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.ica_mue IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
 GROUP BY m.codigo_pun, TRUNC(m.fechatoma_mue));
 SELECT 'R|mdc_resultmue|'||s||'|'||COUNT(*)||'|'||$MIN_MAX||'|'||
-SUM(CASE WHEN v < 0 OR v > DECODE(s,'O.D',30,'DBO5',100000,'DQO',200000,'pH',14,'Turbiedad',1000000,'Solidos Suspendidos',1000000,'Coliformes Fecales',1000000000000,10000) THEN 1 ELSE 0 END)||'|0'
+SUM(CASE WHEN v < 0 OR v > DECODE(CASE WHEN s LIKE 'S_lidos%' THEN 'SOLIDOS' ELSE s END,'SOLIDOS',1000000,'O.D',30,'DBO5',100000,'DQO',200000,'pH',14,'Turbiedad',1000000,'Coliformes Fecales',1000000000000,10000) THEN 1 ELSE 0 END)||'|0'
 FROM (SELECT r.sigla_sus s, TRUNC(m.fechatoma_mue) f, AVG(r.valor_rem) v FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
 WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD')
 AND r.valor_rem IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
-AND r.sigla_sus IN ('O.D','DBO5','DQO','pH','Turbiedad','Solidos Suspendidos','Coliformes Fecales','Nitratos','Fosforo Total')
+AND (r.sigla_sus IN ('O.D','DBO5','DQO','pH','Turbiedad','Coliformes Fecales','Nitratos')
+OR r.sigla_sus LIKE 'S_lidos Suspendidos' OR r.sigla_sus LIKE 'F_sforo Total')
 GROUP BY m.codigo_pun, r.sigla_sus, TRUNC(m.fechatoma_mue))
 GROUP BY s ORDER BY s;
 $(rhc PRECIPITACION rhc_precipit codigo_pre fecha_pre lectur_pre 0 500)
@@ -114,6 +115,8 @@ GROUP BY d.codigo_est, e.nombre_est, e.tipo_est, d.sigla_sus ORDER BY d.codigo_e
 SELECT 'NIVEL SIN ESTACION|'||d.codigo_lim||'|'||COUNT(*)||'|'||TO_CHAR(MIN(d.fecha_lim),'YYYY-MM-DD')||'|'||TO_CHAR(MAX(d.fecha_lim),'YYYY-MM-DD')
 FROM $ESQ.rhc_limnimet d WHERE d.media_lim IS NOT NULL AND NOT EXISTS (SELECT 1 FROM $ESQ.rhc_estacion e WHERE e.codigo_est = d.codigo_lim)
 GROUP BY d.codigo_lim ORDER BY d.codigo_lim;
+SELECT 'LLUVIA ANTIGUA|sin lectura: '||SUM(CASE WHEN lectur_pre IS NULL THEN 1 ELSE 0 END)||'|en cero: '||SUM(CASE WHEN lectur_pre = 0 THEN 1 ELSE 0 END)||'|mayor que cero: '||SUM(CASE WHEN lectur_pre > 0 THEN 1 ELSE 0 END)
+FROM $ESQ.rhc_precipit WHERE fecha_pre BETWEEN $DIA AND SYSDATE;
 SELECT 'AFOROS|'||TO_CHAR(fecha_afo,'YYYY')||'|'||COUNT(*)||'|estaciones: '||COUNT(DISTINCT codigo_afo)
 FROM $ESQ.rhc_aforo WHERE caudal_afo IS NOT NULL AND fecha_afo BETWEEN DATE '2008-01-01' AND SYSDATE
 GROUP BY TO_CHAR(fecha_afo,'YYYY') ORDER BY TO_CHAR(fecha_afo,'YYYY');

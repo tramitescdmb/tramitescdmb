@@ -118,11 +118,19 @@ SELECT 'E|RHC|'||e.codigo_est||'|'||$(limpio e.nombre_est)||'|'||$(limpio t.desc
 CASE WHEN e.latgrados_est IS NOT NULL THEN e.latgrados_est||' '||NVL(e.latmin_est,0)||' '||TO_CHAR(NVL(e.latseg_est,0),'FM90.000') END||'|'||
 CASE WHEN e.longrados_est IS NOT NULL THEN ABS(e.longrados_est)||' '||NVL(e.longmin_est,0)||' '||TO_CHAR(NVL(e.longseg_est,0),'FM90.000') END
 FROM $ESQ.rhc_estacion e, $ESQ.rhc_tipoest t WHERE t.tipo_tip(+) = e.tipo_est;
+SELECT DISTINCT 'E|RHC|'||l.codigo_lim||'|||||||' FROM $ESQ.rhc_limnimet l
+WHERE l.media_lim IS NOT NULL AND NOT EXISTS (SELECT 1 FROM $ESQ.rhc_estacion e WHERE e.codigo_est = l.codigo_lim);
+SELECT 'E|RHC|A'||e.codigo_est||'|'||$(limpio e.nombre_est)||'|'||$(limpio e.tipo_est)||'|'||e.munici_mun||'|'||e.coordx_est||'|'||e.coordy_est||'|'||$(limpio e.latitud_est)||'|'||$(limpio e.longitud_est)
+FROM $ESQ.cai_estaciones_v2 e WHERE EXISTS (SELECT 1 FROM $ESQ.cai_depurar d WHERE d.codigo_est = e.codigo_est AND d.sigla_sus IN ('TEMP','HUMR','PRECIP'));
 SELECT 'D|AIRE|'||codigo_est||'|'||sigla_sus||'|'||TO_CHAR(fecha_dep,'YYYY-MM-DD')||'|'||
 TO_CHAR(ROUND(CASE WHEN sigla_sus = 'PRECIP' THEN prom_dep * porcentaje_dep ELSE prom_dep END,3),'FM999999990.000')||'|'||porcentaje_dep||'|0'
 FROM $ESQ.cai_depurar
 WHERE fecha_dep BETWEEN $DIA AND SYSDATE AND prom_dep > -900 AND porcentaje_dep > 0
 AND (sigla_sus IN ('TEMP','HUMR','PRECIP') OR REPLACE(sigla_sus,'SVCA','') IN ('PM2.5','PM10','O3','OZONO','NO2','SO2','CO'));
+SELECT 'D|RHC|A'||codigo_est||'|'||DECODE(sigla_sus,'PRECIP','PRECIPITACION','TEMP','TEMPERATURA','HUMEDAD')||'|'||TO_CHAR(fecha_dep,'YYYY-MM-DD')||'|'||
+TO_CHAR(ROUND(CASE WHEN sigla_sus = 'PRECIP' THEN prom_dep * porcentaje_dep ELSE prom_dep END,3),'FM999999990.000')||'|'||porcentaje_dep||'|0'
+FROM $ESQ.cai_depurar
+WHERE fecha_dep BETWEEN $DIA AND SYSDATE AND prom_dep > -900 AND porcentaje_dep > 0 AND sigla_sus IN ('TEMP','HUMR','PRECIP');
 SELECT 'D|MDC|'||m.codigo_pun||'|ICA|'||TO_CHAR(TRUNC(m.fechatoma_mue),'YYYY-MM-DD')||'|'||TO_CHAR(ROUND(AVG(m.ica_mue),2),'FM9999990.00')||'||0'
 FROM $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
 WHERE p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD') AND m.ica_mue IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
@@ -132,7 +140,8 @@ MAX(CASE WHEN r.tipvalor_rem LIKE '%<%' THEN 1 ELSE 0 END)
 FROM $ESQ.mdc_resultmue r, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
 WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND p.codigo_tip IN ('CAL','ORD')
 AND r.valor_rem IS NOT NULL AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
-AND r.sigla_sus IN ('O.D','DBO5','DQO','pH','Turbiedad','Solidos Suspendidos','Coliformes Fecales','Nitratos','Fosforo Total')
+AND (r.sigla_sus IN ('O.D','DBO5','DQO','pH','Turbiedad','Coliformes Fecales','Nitratos')
+OR r.sigla_sus LIKE 'S_lidos Suspendidos' OR r.sigla_sus LIKE 'F_sforo Total')
 GROUP BY m.codigo_pun, r.sigla_sus, TRUNC(m.fechatoma_mue);
 SELECT 'D|RHC|'||codigo_pre||'|PRECIPITACION|'||TO_CHAR(fecha_pre,'YYYY-MM-DD')||'|'||TO_CHAR(lectur_pre,'FM9999990.000')||'||0'
 FROM $ESQ.rhc_precipit WHERE lectur_pre IS NOT NULL AND fecha_pre BETWEEN $DIA AND SYSDATE;

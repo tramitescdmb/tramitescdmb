@@ -3,7 +3,7 @@ import proj4 from "proj4";
 export const REDES = {
   AIRE: { nombre: "Calidad del aire", fuente: "Sistema de Vigilancia de Calidad del Aire (SVCA)" },
   MDC: { nombre: "Corrientes hídricas", fuente: "Monitoreo de corrientes" },
-  RHC: { nombre: "Hidrometeorología", fuente: "Red hidrometeorológica" },
+  RHC: { nombre: "Hidrometeorología", fuente: "Red hidrometeorológica y estaciones meteorológicas automáticas" },
 } as const;
 export type Red = keyof typeof REDES;
 

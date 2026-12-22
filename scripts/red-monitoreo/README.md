@@ -34,4 +34,7 @@ ciudadanía. Ambas empiezan desmarcadas; los administradores siempre pueden entr
   Tendencia: Mann-Kendall (95 %) y pendiente de Sen, con cinco años o más. Mes: Kruskal-Wallis. Día de la semana: Friedman por
   semanas completas. Lluvia: Mann-Whitney. Atípicos: mediana y MAD (|z| ≥ 3,5), igual que en la minería de SINCA 1.0.
   Comparación de estaciones: k-medias con tres grupos; si los valores difieren más de 100 veces, sobre el logaritmo.
+- Hidrometeorología: las tablas `RHC_*` tienen lluvia hasta enero de 2011 y temperatura y humedad hasta junio de 2003. Desde 2010
+  esos datos los registran las estaciones automáticas, que Oracle guarda en `CAI_DEPURAR`. Se cargan también en esta red con el
+  código de la estación precedido de «A» (`RHC:A10`), y siguen en calidad del aire para el análisis de lluvia y partículas.
 - Corrientes: solo puntos de la red de calidad y de ordenamiento (`CAL` y `ORD`).

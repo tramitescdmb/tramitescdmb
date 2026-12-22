@@ -185,13 +185,13 @@ export async function tableroLluvia(ids: string[], rango: Rango) {
       SELECT mes, avg(diario)::float8 AS diario FROM (
         SELECT "estacionId", extract(month FROM "fecha")::int AS mes, avg("valor") AS diario
         FROM "MonitoreoDato" WHERE "parametro" = 'PRECIPITACION' AND "estacionId" LIKE 'RHC:%' AND "estacionId" = ANY(${ids}::text[])
-          AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date
+          AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})
         GROUP BY 1, 2 HAVING count(*) >= ${minimo}
       ) t GROUP BY mes ORDER BY mes`,
     db.$queryRaw<{ estacionId: string; total: number; dias: number }[]>`
       SELECT "estacionId", sum("valor")::float8 AS total, count(*)::int AS dias FROM "MonitoreoDato"
       WHERE "parametro" = 'PRECIPITACION' AND "estacionId" LIKE 'RHC:%' AND "estacionId" = ANY(${ids}::text[])
-        AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date
+        AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})
       GROUP BY 1`,
   ]);
   const completos = anuales(filas, p, true);
