@@ -76,6 +76,16 @@ Comprobación: abrir `https://sic.cdmb.gov.co` desde un celular con datos móvil
   no cuenta para los límites de producción. `emitir` se corre solo después de una `prueba` correcta.
 - Las renovaciones que siguen la información ARI de Let's Encrypt quedan exentas de los límites.
 
+## Acceso desde internet (solo lo público)
+
+Decisión del 15-dic-2026: desde internet solo abren Negocios Verdes (sin su panel), PQRSD, Solicitud ambiental
+(radicación, ingreso ciudadano y «Mis solicitudes»), validar firma, verificar radicado, `/api/salud` y los archivos
+con enlace firmado (`/api/almacen/`). El inicio de sesión de funcionarios, los módulos y las demás API responden
+«Este servicio solo está disponible desde la red interna» (403). La raíz `/` lleva a `/solicitud-ambiental`.
+Se reconoce la red interna por la IP de origen (`geo $red_interna`: 10/8, 172.16/12, 192.168/16 y la propia VM);
+requiere que el cortafuegos entregue la IP real del visitante (DNAT sin SNAT). Para trabajar desde fuera: VPN de la
+entidad. `/api/oai` y `/api/cmis` quedan internos; si un sistema externo los necesita, se agrega su IP al `geo`.
+
 ## HSTS
 
 Se deja comentado en `deploy/nginx/tramites`. Se activa cuando el certificado lleve al menos dos semanas
