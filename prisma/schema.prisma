@@ -4009,11 +4009,16 @@ model MonitoreoDato {
 }
 
 model MonitoreoSincronizacion {
-  id          String    @id @default(cuid())
-  iniciadoEn  DateTime  @default(now())
-  terminadoEn DateTime?
-  desde       DateTime? @db.Date
-  estaciones  Int       @default(0)
-  datos       Int       @default(0)
-  rechazados  Int       @default(0)
+  id            String    @id @default(cuid())
+  solicitadoEn  DateTime  @default(now())
+  solicitadoPor String?
+  iniciadoEn    DateTime?
+  terminadoEn   DateTime?
+  desde         DateTime? @db.Date
+  estaciones    Int       @default(0)
+  datos         Int       @default(0)
+  rechazados    Int       @default(0)
+  error         String?
+
+  @@index([solicitadoEn])
 }

@@ -35,7 +35,7 @@ import {
   type PermisosUsuario,
 } from "@/lib/permisos";
 import { accedePanelNV, puedeConfigurarNV, puedeGestionarNV } from "@/lib/negocios-verdes-permisos";
-import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed } from "@/lib/red-monitoreo-permisos";
+import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed, puedeSincronizarRed } from "@/lib/red-monitoreo-permisos";
 import type { Accion, Matriz, ModuloPerfil } from "@/lib/perfiles-catalogo";
 
 const USUARIO = "usuario-referencia";
@@ -243,6 +243,7 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
 
     "redMonitoreo.consulta": { LEER: accedeRedMonitoreo(p), CREAR: puedeDescargarRed(p) },
     "redMonitoreo.mineria": { LEER: puedeMineriaRed(p) },
+    "redMonitoreo.sincronizacion": { ACTUALIZAR: puedeSincronizarRed(p) },
 
     // Memorandos y Firmas nacen como roles (antes iban por cargo y por la casilla de la ficha).
     "memorandos.enviar": { CREAR: p.esAdmin || concede("memorandos.enviar", "CREAR") },
