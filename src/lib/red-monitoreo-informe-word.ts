@@ -1,6 +1,6 @@
 import { AlignmentType, Paragraph, type Table } from "docx";
 import { ChartRun } from "docx/charts";
-import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, HORAS_MINIMAS, sumarDias } from "@/lib/red-monitoreo";
+import { categoriaIca, CATEGORIAS_ICA, diasEntre, HORAS_MINIMAS, sumarDias } from "@/lib/red-monitoreo";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { cifra, lecturaContaminante, lecturaIca, MINIMO_CAJA, periodoEnFrase, porciento, representa, tituloInforme, type ContaminanteInforme, type Informe } from "@/lib/red-monitoreo-informe";
@@ -25,15 +25,17 @@ function grafica(c: ContaminanteInforme, desde: string, hasta: string, series: C
             const porFecha = new Map(s.dias.map((d) => [d.fecha, d.valor]));
             return { name: s.estacion.nombre, values: fechas.map((f) => porFecha.get(f) ?? null), color: COLORES[i], line: { width: 1.75 } };
           }),
-          { name: `Nivel máximo permisible, 24 horas (${c.limite} µg/m³)`, values: fechas.map(() => c.limite), color: "D03B3B", line: { width: 1.5, dash: "dash" as const } },
+          { name: `Nivel máximo permisible, ${c.tiempo} (${c.limite.toLocaleString("es-CO")} µg/m³)`, values: fechas.map(() => c.limite), color: "D03B3B", line: { width: 1.5, dash: "dash" as const } },
         ],
         valueAxis: { minimum: 0, title: `${c.sigla} (µg/m³)` },
         chartArea: { border: "none" },
-        altText: { name: `Concentración diaria de ${c.sigla}`, description: `Concentración promedio de 24 horas de ${c.sigla} por estación, ${intervalo(desde, hasta)}.` },
+        altText: { name: `Concentración diaria de ${c.sigla}`, description: `Concentración de ${c.sigla}, ${c.tiempo}, por estación, ${intervalo(desde, hasta)}.` },
       }),
     ],
   });
 }
+
+const lista = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`);
 
 function mesesDe(desde: string, hasta: string): string[] {
   const salida: string[] = [];
@@ -42,13 +44,15 @@ function mesesDe(desde: string, hasta: string): string[] {
 }
 
 export async function informeWord(informe: Informe): Promise<Buffer> {
-  const { rango, total, tipo, periodo, estaciones, contaminantes, clima } = informe;
+  const { rango, total, tipo, periodo, estaciones, contaminantes, icaDiario, clima } = informe;
   const nombres = new Map(estaciones.map((e) => [e.id, e.nombre]));
   const nombre = (id: string) => nombres.get(id) ?? id;
   const pieTabla = numerador("Tabla");
   const pieFigura = numerador("Figura");
-  const mide = (id: string) => contaminantes.filter((c) => c.series.some((s) => s.estacion.id === id)).map((c) => c.sigla).join(" y ");
-  const siglas = contaminantes.map((c) => c.sigla).join(" y ");
+  const mide = (id: string) => [...new Set(contaminantes.filter((c) => c.series.some((s) => s.estacion.id === id)).map((c) => c.sigla))].join(", ");
+  const siglas = lista([...new Set(contaminantes.map((c) => c.sigla))]);
+  const conIca = contaminantes.filter((c) => c.ica.length > 0);
+  const cortos = contaminantes.some((c) => c.tiempo !== "24 horas");
 
   const cuerpo: (Paragraph | Table)[] = [
     ...portada(tituloInforme(tipo), periodo, "Sistema de Vigilancia de Calidad del Aire (SVCA)"),
@@ -68,7 +72,13 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
     ),
 
     titulo("3. Metodología", 1),
-    vineta(`Los datos provienen de la base de datos institucional del SVCA. Cada valor es el promedio de 24 horas de una estación.`),
+    vineta(`Los datos provienen de la base de datos institucional del SVCA. ${cortos ? "Los valores de 24 horas son el promedio del día." : "Cada valor es el promedio de 24 horas de una estación."}`),
+    ...(cortos
+      ? [
+          vineta("Los valores de 8 horas son el mayor promedio móvil de 8 horas de cada día, con 6 horas válidas o más. Los de 1 hora son el mayor valor horario del día."),
+          vineta("En los contaminantes de 1 y 8 horas, la media corresponde a los promedios diarios."),
+        ]
+      : []),
     vineta(`Un día es válido cuando tiene ${HORAS_MINIMAS} horas o más con dato.`),
     vineta(`La representatividad es el porcentaje de días válidos del periodo. El mínimo es 75 %.`),
     vineta(`El porcentaje de excedencias se calcula sobre los días válidos.`),
@@ -79,10 +89,10 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
   ];
 
   contaminantes.forEach((c, k) => {
-    cuerpo.push(titulo(`4.${k + 1}. Material particulado ${c.sigla}`, 2));
+    cuerpo.push(titulo(`4.${k + 1}. ${c.nombre}, ${c.tiempo}`, 2));
     for (const t of lecturaContaminante(c, tipo)) cuerpo.push(vineta(t));
     cuerpo.push(
-      pieTabla(`Resumen de ${c.sigla}, promedio de 24 horas (µg/m³)`),
+      pieTabla(`Resumen de ${c.sigla}, ${c.tiempo} (µg/m³)`),
       tabla(
         [2.7, 1.1, 1.5, 0.95, 0.95, 1.35, 1.6, 2],
         ["Estación", "Máxima", "Fecha de la máxima", "Media", "Días válidos", "Días sobre el límite", "Excedencias", "Representatividad"],
@@ -98,12 +108,13 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
         ]),
         { tamano: 16 },
       ),
-      nota(`Nivel máximo permisible: ${c.limite} µg/m³ en 24 horas y ${c.limiteAnual} µg/m³ anual (Resolución 2254 de 2017). En rojo, la representatividad menor del 75 %.`),
+      nota(`Nivel máximo permisible: ${c.limite.toLocaleString("es-CO")} µg/m³ en ${c.tiempo}${c.limiteAnual === undefined ? "" : ` y ${c.limiteAnual} µg/m³ anual`} (Resolución 2254 de 2017). En rojo, la representatividad menor del 75 %.`),
     );
     for (let i = 0; i < c.series.length; i += COLORES.length) {
-      cuerpo.push(pieFigura(`Concentración diaria de ${c.sigla}, ${intervalo(rango.desde, rango.hasta)}`), grafica(c, rango.desde, rango.hasta, c.series.slice(i, i + COLORES.length)));
+      cuerpo.push(pieFigura(`${c.tiempo === "24 horas" ? "Concentración diaria" : `Máximo diario de ${c.tiempo}`} de ${c.sigla}, ${intervalo(rango.desde, rango.hasta)}`), grafica(c, rango.desde, rango.hasta, c.series.slice(i, i + COLORES.length)));
     }
-    if (c.anteriores.length > 0) {
+    // La media de un gas es la misma en sus dos tiempos de exposición: se compara una sola vez.
+    if (c.anteriores.length > 0 && contaminantes.findIndex((x) => x.sigla === c.sigla) === k) {
       const anio = (f: string) => (tipo === null && rango.desde.slice(0, 4) !== rango.hasta.slice(0, 4) ? `${f.slice(0, 4)}-${String(Number(f.slice(0, 4)) + 1).slice(2)}` : f.slice(0, 4));
       cuerpo.push(
         pieTabla(`Media de ${c.sigla} en el mismo periodo de años anteriores (µg/m³)`),
@@ -119,44 +130,38 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
 
   let seccion = contaminantes.length + 1;
   cuerpo.push(titulo(`4.${seccion++}. Índice de Calidad del Aire (ICA, Resolución 2254 de 2017)`, 2));
-  for (const c of contaminantes) cuerpo.push(vineta(lecturaIca(c)));
+  for (const c of conIca) cuerpo.push(vineta(lecturaIca(c)));
   cuerpo.push(
     pieTabla("Días por categoría del ICA del aire"),
     tabla(
       [2.4, 1.25, ...CATEGORIAS_ICA.map(() => 1.15)],
       ["Estación", "Contaminante", ...CATEGORIAS_ICA.map((k) => `${k.nombre} (${k.rango})`)],
-      contaminantes.flatMap((c) => c.ica.map((e) => [nombre(e.estacionId), c.sigla, ...e.cuentas.map((n, i) => (n === 0 ? "0" : { texto: String(n), fondo: hex(CATEGORIAS_ICA[i].fondo), color: hex(CATEGORIAS_ICA[i].texto), negrita: true }))])),
+      conIca.flatMap((c) => c.ica.map((e) => [nombre(e.estacionId), `${c.sigla}, ${c.tiempo}`, ...e.cuentas.map((n, i) => (n === 0 ? "0" : { texto: String(n), fondo: hex(CATEGORIAS_ICA[i].fondo), color: hex(CATEGORIAS_ICA[i].texto), negrita: true }))])),
       { tamano: 15, izquierda: 1, margen: 40 },
     ),
   );
   if (total <= MAX_DIAS_TABLA_ICA) {
-    for (const c of contaminantes) {
-      for (const mes of mesesDe(rango.desde, rango.hasta)) {
-        const dias = Array.from({ length: 31 }, (_, i) => `${mes}-${String(i + 1).padStart(2, "0")}`);
-        cuerpo.push(
-          pieTabla(`ICA del aire, diario, por ${c.sigla}, ${MESES[Number(mes.slice(5)) - 1]} de ${mes.slice(0, 4)}`),
-          tabla(
-            [5.4, ...dias.map(() => 1)],
-            ["Estación", ...dias.map((d) => String(Number(d.slice(8))))],
-            c.series.map((s) => {
-              const porFecha = new Map(s.dias.map((d) => [d.fecha, d.valor]));
-              return [
-                s.estacion.nombre,
-                ...dias.map((d): Celda => {
-                  const v = porFecha.get(d);
-                  if (v === undefined) return { texto: "", fondo: "E7E5E4" };
-                  const ica = calcularIca(c.codigo, v)!;
-                  const k = categoriaIca(ica);
-                  return { texto: String(ica), fondo: hex(k.fondo), color: hex(k.texto) };
-                }),
-              ];
+    for (const mes of mesesDe(rango.desde, rango.hasta)) {
+      const dias = Array.from({ length: 31 }, (_, i) => `${mes}-${String(i + 1).padStart(2, "0")}`);
+      cuerpo.push(
+        pieTabla(`ICA del aire diario por estación, ${MESES[Number(mes.slice(5)) - 1]} de ${mes.slice(0, 4)}`),
+        tabla(
+          [5.4, ...dias.map(() => 1)],
+          ["Estación", ...dias.map((d) => String(Number(d.slice(8))))],
+          icaDiario.map((e) => [
+            e.estacion.nombre,
+            ...dias.map((d): Celda => {
+              const v = e.dias.get(d);
+              if (!v) return { texto: "", fondo: "E7E5E4" };
+              const k = categoriaIca(v.ica);
+              return { texto: String(v.ica), fondo: hex(k.fondo), color: hex(k.texto) };
             }),
-            { tamano: 11, margen: 0 },
-          ),
-        );
-      }
+          ]),
+          { tamano: 11, margen: 0 },
+        ),
+      );
     }
-    cuerpo.push(nota("En gris, los días sin dato válido o por fuera del periodo."));
+    cuerpo.push(nota("Cada día lleva el mayor ICA entre los contaminantes medidos en la estación. En gris, los días sin dato válido o por fuera del periodo."));
   }
 
   cuerpo.push(
@@ -168,7 +173,7 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
       contaminantes.flatMap((c) =>
         c.atipicos.map(({ estacionId, datos, caja }) => [
           nombre(estacionId),
-          c.sigla,
+          `${c.sigla}, ${c.tiempo}`,
           String(datos),
           caja ? `${cifra(caja.bajo)} a ${cifra(caja.alto)}` : "Datos insuficientes",
           caja ? String(caja.fuera.length) : "ND",
@@ -208,7 +213,7 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
     const suficientes = c.resumen.filter((r) => r.cumple).length;
     cuerpo.push(
       vineta(
-        `${c.sigla}: ${excede === 0 ? `las concentraciones diarias cumplieron el nivel máximo permisible de ${c.limite} µg/m³` : `se registraron ${excede} ${excede === 1 ? "excedencia" : "excedencias"} del nivel máximo permisible de ${c.limite} µg/m³`}. ${suficientes} de ${c.resumen.length} estaciones alcanzaron la representatividad mínima del 75 %.`,
+        `${c.sigla}, ${c.tiempo}: ${excede === 0 ? `las concentraciones cumplieron el nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³` : `se registraron ${excede} ${excede === 1 ? "excedencia" : "excedencias"} del nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³`}. ${suficientes} de ${c.resumen.length} estaciones alcanzaron la representatividad mínima del 75 %.`,
       ),
     );
   }

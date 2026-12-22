@@ -1,12 +1,21 @@
 import { db } from "@/lib/db";
-import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, FRACCION_MES, HORAS_MINIMAS, parametroDe, restarAnios, sumarDias, type Rango } from "@/lib/red-monitoreo";
+import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, FRACCION_MES, HORAS_MINIMAS, parametroDe, restarAnios, sumarDias, tieneIca, type Rango } from "@/lib/red-monitoreo";
 import type { EstacionRed } from "@/lib/red-monitoreo-datos";
 import { media, MESES, type Dia } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-lecturas";
 
-export const CONTAMINANTES = ["PM10", "PM25"] as const;
-export type Contaminante = (typeof CONTAMINANTES)[number];
-export const SIGLAS: Record<Contaminante, string> = { PM10: "PM10", PM25: "PM2.5" };
+/** `base`: el promedio diario del mismo contaminante, de donde sale la media cuando cada día guarda un máximo de 1 u 8 horas. */
+export const CONTAMINANTES: { codigo: string; sigla: string; nombre: string; tiempo: string; base: string }[] = [
+  { codigo: "PM10", sigla: "PM10", nombre: "Material particulado PM10", tiempo: "24 horas", base: "PM10" },
+  { codigo: "PM25", sigla: "PM2.5", nombre: "Material particulado PM2.5", tiempo: "24 horas", base: "PM25" },
+  { codigo: "O38H", sigla: "O₃", nombre: "Ozono (O₃)", tiempo: "8 horas", base: "O3" },
+  { codigo: "NO21H", sigla: "NO₂", nombre: "Dióxido de nitrógeno (NO₂)", tiempo: "1 hora", base: "NO2" },
+  { codigo: "SO2", sigla: "SO₂", nombre: "Dióxido de azufre (SO₂)", tiempo: "24 horas", base: "SO2" },
+  { codigo: "SO21H", sigla: "SO₂", nombre: "Dióxido de azufre (SO₂)", tiempo: "1 hora", base: "SO2" },
+  { codigo: "CO8H", sigla: "CO", nombre: "Monóxido de carbono (CO)", tiempo: "8 horas", base: "CO" },
+  { codigo: "CO1H", sigla: "CO", nombre: "Monóxido de carbono (CO)", tiempo: "1 hora", base: "CO" },
+];
+const CODIGOS = [...new Set(CONTAMINANTES.flatMap((c) => [c.codigo, c.base]))];
 const CLIMA = ["TEMP", "HUMR", "PRECIP"] as const;
 
 const ANIOS_COMPARADOS = 4;
@@ -85,9 +94,25 @@ export function atipicosCaja(dias: Dia[]): { bajo: number; alto: number; fuera: 
 type Fila = { estacionId: string; parametro: string; fecha: string; valor: number };
 type FilaPrevia = { estacionId: string; parametro: string; promedio: number; n: number };
 
+/** ICA del aire de cada estación y día: el mayor entre sus contaminantes (artículo 20, parágrafo 1, de la Resolución 2254 de 2017). */
+export function icaDiario(contaminantes: { codigo: string; sigla: string; series: { estacion: EstacionRed; dias: Dia[] }[] }[]) {
+  const estaciones = new Map<string, { estacion: EstacionRed; dias: Map<string, { ica: number; sigla: string }> }>();
+  for (const c of contaminantes.filter((x) => tieneIca(x.codigo))) {
+    for (const s of c.series) {
+      const e = estaciones.get(s.estacion.id) ?? { estacion: s.estacion, dias: new Map() };
+      for (const d of s.dias) {
+        const ica = calcularIca(c.codigo, d.valor)!;
+        if (ica > (e.dias.get(d.fecha)?.ica ?? -1)) e.dias.set(d.fecha, { ica, sigla: c.sigla });
+      }
+      estaciones.set(s.estacion.id, e);
+    }
+  }
+  return [...estaciones.values()];
+}
+
 export type Informe = Awaited<ReturnType<typeof armarInforme>>;
 
-/** `estaciones`: las de calidad del aire que pueden entrar en el informe. Solo quedan las que midieron PM10 o PM2.5 en el periodo. */
+/** `estaciones`: las de calidad del aire que pueden entrar en el informe. Solo quedan las que midieron algún contaminante de la norma en el periodo. */
 export async function armarInforme(estaciones: EstacionRed[], rango: Rango) {
   const total = diasEntre(rango.desde, rango.hasta);
   const previos = total > 366 ? [] : Array.from({ length: ANIOS_COMPARADOS }, (_, i) => mismoPeriodo(rango, i + 1));
@@ -95,32 +120,39 @@ export async function armarInforme(estaciones: EstacionRed[], rango: Rango) {
   const [filas, ...antes] = await Promise.all([
     db.$queryRaw<Fila[]>`
       SELECT "estacionId", "parametro", to_char("fecha", 'YYYY-MM-DD') AS fecha, "valor" FROM "MonitoreoDato"
-      WHERE "estacionId" = ANY(${ids}::text[]) AND "parametro" = ANY(${[...CONTAMINANTES, ...CLIMA]}::text[])
+      WHERE "estacionId" = ANY(${ids}::text[]) AND "parametro" = ANY(${[...CODIGOS, ...CLIMA]}::text[])
         AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})
       ORDER BY "fecha"`,
     ...previos.map(
       (r) => db.$queryRaw<FilaPrevia[]>`
         SELECT "estacionId", "parametro", avg("valor")::float8 AS promedio, count(*)::int AS n FROM "MonitoreoDato"
-        WHERE "estacionId" = ANY(${ids}::text[]) AND "parametro" = ANY(${[...CONTAMINANTES]}::text[])
+        WHERE "estacionId" = ANY(${ids}::text[]) AND "parametro" = ANY(${CODIGOS}::text[])
           AND "fecha" BETWEEN ${r.desde}::date AND ${r.hasta}::date AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})
         GROUP BY 1, 2`,
     ),
   ]);
   const serie = (id: string, parametro: string) => filas.filter((f) => f.estacionId === id && f.parametro === parametro);
-  const incluidas = estaciones.filter((e) => CONTAMINANTES.some((p) => serie(e.id, p).length > 0));
+  const incluidas = estaciones.filter((e) => CONTAMINANTES.some((c) => serie(e.id, c.codigo).length > 0));
 
-  const contaminantes = CONTAMINANTES.map((codigo) => {
-    const { limite, limiteAnual, limiteAnual2030 } = parametroDe("AIRE", codigo)!;
+  const contaminantes = CONTAMINANTES.map(({ codigo, sigla, nombre, tiempo, base }) => {
+    const { limite } = parametroDe("AIRE", codigo)!;
+    const { limiteAnual, limiteAnual2030 } = parametroDe("AIRE", base)!;
     const series = incluidas.map((e) => ({ estacion: e, dias: serie(e.id, codigo) as Dia[] })).filter((s) => s.dias.length > 0);
     return {
       codigo,
-      sigla: SIGLAS[codigo],
+      sigla,
+      nombre,
+      tiempo,
       limite: limite!.valor,
-      limiteAnual: limiteAnual!,
-      limiteAnual2030: limiteAnual2030!,
+      limiteAnual,
+      limiteAnual2030,
       series,
-      resumen: series.map((s) => resumirSerie(s.estacion.id, s.dias, limite!.valor, total)),
-      ica: series.map((s) => {
+      resumen: series.map((s) => {
+        const r = resumirSerie(s.estacion.id, s.dias, limite!.valor, total);
+        const diarios = base === codigo ? [] : serie(s.estacion.id, base);
+        return diarios.length ? { ...r, media: media(diarios.map((d) => d.valor)) } : r;
+      }),
+      ica: (tieneIca(codigo) ? series : []).map((s) => {
         const cuentas = CATEGORIAS_ICA.map(() => 0);
         for (const d of s.dias) cuentas[CATEGORIAS_ICA.indexOf(categoriaIca(calcularIca(codigo, d.valor)!))]++;
         return { estacionId: s.estacion.id, cuentas };
@@ -131,7 +163,7 @@ export async function armarInforme(estaciones: EstacionRed[], rango: Rango) {
         .map((r, i) => ({
           rango: r,
           medias: series.map((s) => {
-            const f = antes[i].find((x) => x.estacionId === s.estacion.id && x.parametro === codigo);
+            const f = antes[i].find((x) => x.estacionId === s.estacion.id && x.parametro === base);
             return f && f.n >= diasEntre(r.desde, r.hasta) * FRACCION_MES ? f.promedio : null;
           }),
         }))
@@ -153,7 +185,7 @@ export async function armarInforme(estaciones: EstacionRed[], rango: Rango) {
     })
     .filter((c) => c.temperatura || c.humedad || c.lluvia);
 
-  return { rango, total, tipo: tipoInforme(rango), periodo: nombrePeriodo(rango), estaciones: incluidas, contaminantes, clima };
+  return { rango, total, tipo: tipoInforme(rango), periodo: nombrePeriodo(rango), estaciones: incluidas, contaminantes, icaDiario: icaDiario(contaminantes), clima };
 }
 
 export type ContaminanteInforme = Informe["contaminantes"][number];
@@ -177,24 +209,25 @@ export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): 
   const excedidas = c.resumen.filter((r) => r.excedencias > 0);
   const incompletas = c.resumen.filter((r) => !r.cumple);
   const completas = c.resumen.filter((r) => r.cumple);
-  const sobreAnual = completas.filter((r) => r.media > c.limiteAnual);
-  const sobre2030 = completas.filter((r) => r.media > c.limiteAnual2030);
+  const { limiteAnual, limiteAnual2030 } = c;
+  const sobreAnual = completas.filter((r) => limiteAnual !== undefined && r.media > limiteAnual);
+  const sobre2030 = completas.filter((r) => limiteAnual2030 !== undefined && r.media > limiteAnual2030);
   return [
     c.resumen.length === 1
       ? `La media del periodo en ${nombre(c.resumen[0].estacionId)} fue de ${cifra(medias[0])} µg/m³.`
       : `La media del periodo estuvo entre ${cifra(Math.min(...medias))} y ${cifra(Math.max(...medias))} µg/m³.`,
-    `La concentración máxima de 24 horas fue de ${cifra(mayor.maxima.valor)} µg/m³, en ${nombre(mayor.estacionId)}, el ${fechaTexto(mayor.maxima.fecha)}.`,
+    `La concentración máxima de ${c.tiempo} fue de ${cifra(mayor.maxima.valor)} µg/m³, en ${nombre(mayor.estacionId)}, el ${fechaTexto(mayor.maxima.fecha)}.`,
     excedidas.length === 0
-      ? `Ninguna estación superó el nivel máximo permisible de 24 horas (${c.limite} µg/m³).`
-      : `Superaron el nivel máximo permisible de 24 horas (${c.limite} µg/m³): ${lista(excedidas.map((r) => `${nombre(r.estacionId)} (${r.excedencias} ${r.excedencias === 1 ? "día" : "días"})`))}.`,
-    ...(tipo === "anual" && completas.length > 0
+      ? `Ninguna estación superó el nivel máximo permisible de ${c.tiempo} (${c.limite.toLocaleString("es-CO")} µg/m³).`
+      : `Superaron el nivel máximo permisible de ${c.tiempo} (${c.limite.toLocaleString("es-CO")} µg/m³): ${lista(excedidas.map((r) => `${nombre(r.estacionId)} (${r.excedencias} ${r.excedencias === 1 ? "día" : "días"})`))}.`,
+    ...(tipo === "anual" && limiteAnual !== undefined && completas.length > 0
       ? [
           sobreAnual.length === 0
-            ? `Las estaciones con representatividad suficiente cumplieron el nivel máximo permisible anual (${c.limiteAnual} µg/m³).`
-            : `Superaron el nivel máximo permisible anual (${c.limiteAnual} µg/m³): ${lista(sobreAnual.map((r) => `${nombre(r.estacionId)} (${cifra(r.media)} µg/m³)`))}.`,
+            ? `Las estaciones con representatividad suficiente cumplieron el nivel máximo permisible anual (${limiteAnual} µg/m³).`
+            : `Superaron el nivel máximo permisible anual (${limiteAnual} µg/m³): ${lista(sobreAnual.map((r) => `${nombre(r.estacionId)} (${cifra(r.media)} µg/m³)`))}.`,
           sobre2030.length === 0
-            ? `También cumplen el nivel anual exigible desde el 1 de enero de 2030 (${c.limiteAnual2030} µg/m³).`
-            : `Están por encima del nivel anual exigible desde el 1 de enero de 2030 (${c.limiteAnual2030} µg/m³): ${lista(sobre2030.map((r) => `${nombre(r.estacionId)} (${cifra(r.media)} µg/m³)`))}.`,
+            ? `También cumplen el nivel anual exigible desde el 1 de enero de 2030 (${limiteAnual2030} µg/m³).`
+            : `Están por encima del nivel anual exigible desde el 1 de enero de 2030 (${limiteAnual2030} µg/m³): ${lista(sobre2030.map((r) => `${nombre(r.estacionId)} (${cifra(r.media)} µg/m³)`))}.`,
         ]
       : []),
     ...(incompletas.length > 0 ? [`No alcanzaron la representatividad mínima del 75 %: ${lista(incompletas.map((r) => `${nombre(r.estacionId)} (${representa(r.representatividad)})`))}.`] : []),
@@ -205,5 +238,5 @@ export function lecturaIca(c: ContaminanteInforme): string {
   const sumas = CATEGORIAS_ICA.map((_, i) => c.ica.reduce((s, e) => s + e.cuentas[i], 0));
   const dias = sumas.reduce((s, n) => s + n, 0);
   const presentes = CATEGORIAS_ICA.flatMap((k, i) => (sumas[i] > 0 ? [{ nombre: k.nombre, dias: sumas[i] }] : [])).sort((a, b) => b.dias - a.dias);
-  return `${c.sigla}: ${lista(presentes.map((p) => `${p.nombre} (${porciento(p.dias / dias)})`))}, sobre ${dias.toLocaleString("es-CO")} registros diarios.`;
+  return `${c.sigla}, ${c.tiempo}: ${lista(presentes.map((p) => `${p.nombre} (${porciento(p.dias / dias)})`))}, sobre ${dias.toLocaleString("es-CO")} registros diarios.`;
 }

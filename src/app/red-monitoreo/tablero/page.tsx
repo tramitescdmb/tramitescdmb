@@ -28,8 +28,8 @@ const TARJETAS = "grid gap-4 lg:grid-cols-2 print:grid-cols-2";
 const INDICADORES = "grid grid-cols-2 gap-2 lg:grid-cols-4 print:grid-cols-4";
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 
-/** Cada tablero gira en torno a un solo parámetro; el del aire permite elegir entre los dos que tienen ICA. */
-const PARAMETROS_TABLERO: Record<Red, [string, ...string[]]> = { AIRE: ["PM25", "PM10"], MDC: ["ICA7"], RHC: ["PRECIPITACION"] };
+/** Cada tablero gira en torno a un solo parámetro; el del aire permite elegir entre los que tienen ICA. */
+const PARAMETROS_TABLERO: Record<Red, [string, ...string[]]> = { AIRE: ["PM25", "PM10", "O38H", "CO8H", "SO21H", "NO21H"], MDC: ["ICA7"], RHC: ["PRECIPITACION"] };
 const PERIODO_INICIAL: Record<Red, ClavePeriodo> = { AIRE: "1", MDC: "2", RHC: "todo" };
 
 type Datos = { c: Consulta; estaciones: Map<string, EstacionRed> };
@@ -159,7 +159,7 @@ function Gases({ datos, c, nombre, lapso }: { datos: ResumenGas[]; c: Consulta; 
 }
 
 async function Aire({ c, estaciones }: Datos) {
-  const parametro = c.parametro.codigo === "PM10" ? "PM10" : "PM25";
+  const parametro = c.parametro.codigo;
   const p = c.parametro;
   const ids = c.elegidas.map((e) => e.id);
   const [t, gases] = await Promise.all([tableroAire(parametro, ids, c), resumenGases(ids, c)]);
@@ -175,7 +175,7 @@ async function Aire({ c, estaciones }: Datos) {
     <>
       <div className={INDICADORES}>
         <Indicador icon={Wind} valor={porcentaje(t.buenos, t.dias)} etiqueta="Días con ICA del aire en categoría Buena" tono="verde" />
-        <Indicador icon={TriangleAlert} valor={t.sobre} etiqueta={`Días sobre el límite de ${p.limite!.valor} ${p.unidad}`} tono={t.sobre ? "rojo" : "neutro"} />
+        <Indicador icon={TriangleAlert} valor={t.sobre} etiqueta={`Días sobre el límite de ${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad}`} tono={t.sobre ? "rojo" : "neutro"} />
         <Indicador icon={Gauge} valor={filas.length} etiqueta="Estaciones con datos" tono="cielo" />
         <Indicador icon={CalendarDays} valor={fecha(ultimo)} etiqueta="Último dato del periodo" tono="neutro" />
       </div>
@@ -231,7 +231,7 @@ async function Aire({ c, estaciones }: Datos) {
           icon={Gauge}
           titulo={
             <>
-              Promedio por estación
+              {p.exposicion ? `Promedio de los máximos de ${p.exposicion} por estación` : "Promedio por estación"}
               <AyudaCampo texto="Incluye las estaciones con datos en al menos el 75 % de los días del periodo. Si el periodo pasa de un año, basta con el 75 % de los días de un año." />
             </>
           }

@@ -36,13 +36,13 @@ export const TECNICAS = {
     tarea: "Detección de eventos",
     algoritmo: "Conteo por umbral y búsqueda secuencial de la racha más larga",
     formulas: [formula`E = \sum_{d=1}^{n} \mathbf{1}(C_d > L)`, formula`r_d = \begin{cases} r_{d-1} + 1 & \text{si } C_d > L \\ 0 & \text{en otro caso} \end{cases}`],
-    donde: "C: promedio de 24 horas del día d; L: límite de la norma; E: días sobre el límite; r: días seguidos sobre el límite. La racha más larga es el mayor valor de r.",
+    donde: "C: promedio de 24 horas del día d o, en los gases, su máximo de 1 u 8 horas; L: límite de la norma; E: días sobre el límite; r: días seguidos sobre el límite. La racha más larga es el mayor valor de r.",
   },
   indiceAire: {
     tarea: "Clasificación",
     algoritmo: "Interpolación lineal por tramos y clasificación por umbrales",
     formulas: [formula`ICA_{aire} = \frac{I_{alto} - I_{bajo}}{C_{alto} - C_{bajo}}\,(C - C_{bajo}) + I_{bajo}`],
-    donde: "C: promedio de 24 horas; C bajo y C alto: límites del tramo de concentración; I bajo e I alto: límites del índice para ese tramo.",
+    donde: "C: concentración en el tiempo de exposición de la norma; C bajo y C alto: límites del tramo de concentración; I bajo e I alto: límites del índice para ese tramo.",
   },
   anomalia: {
     tarea: "Detección de desviaciones",
