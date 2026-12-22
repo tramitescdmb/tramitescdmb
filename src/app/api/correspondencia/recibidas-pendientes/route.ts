@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const recibidas = await db.comunicacion.findMany({
     where: {
       tipo: "RECIBIDA",
-      estado: { notIn: ["RESPONDIDA", "ARCHIVADA", "ANULADA"] },
+      estado: { notIn: ["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"] },
       OR: [
         { radicado: { contains: q, mode: "insensitive" } },
         { asunto: { contains: q, mode: "insensitive" } },

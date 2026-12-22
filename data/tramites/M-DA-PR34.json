@@ -130,8 +130,6 @@
           ],
           "documentos": [
             "Solicitud del usuario",
-            "Expediente creado en el SINCA",
-            "Registrar documentos en el SINCA",
             "Oficio solicitando información adicional"
           ],
           "tiempo": "Hasta 1 mes si se solicita información adicional (la Corporación cuenta con 10 días para solicitarla, por única vez)",
@@ -150,7 +148,6 @@
           ],
           "documentos": [
             "Auto de Inicio de trámite administrativo ambiental",
-            "Aplicativo SINCA",
             "Auto de inicio del trámite"
           ],
           "tiempo": null,
@@ -217,8 +214,7 @@
           "documentos": [
             "Resolución de concesión de aguas",
             "Constancia de notificación (Personal y/o Edicto)",
-            "Memorando interno",
-            "Aplicativo SINCA"
+            "Memorando interno"
           ],
           "tiempo": "10 días hábiles (recursos); 5 días hábiles (aviso si no comparece); 2 meses (resolver recurso de reposición)",
           "tiempoDias": null,

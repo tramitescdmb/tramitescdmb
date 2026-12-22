@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
-import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAdministrarGecon } from "@/lib/permisos";
+import { verificarSesion as getSession, obtenerPermisosUsuario, puedeAdministrarArchivo, puedeAdministrarGecon } from "@/lib/permisos";
 import { registrarAuditoria } from "@/lib/auditoria";
 
-const RUTAS_DE_RETORNO = ["/admin/seguridad", "/contratacion/seguridad"];
+const RUTAS_DE_RETORNO = ["/admin/seguridad", "/contratacion/seguridad", "/correspondencia/seguridad"];
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
   const form = await req.formData();
   const destino = String(form.get("volver") || "");
   const volver = new URL(RUTAS_DE_RETORNO.includes(destino) ? destino : "/admin/seguridad", req.url);
-  const permitido = session ? puedeAdministrarGecon(await obtenerPermisosUsuario(session.userId)) : false;
+  const permisos = session ? await obtenerPermisosUsuario(session.userId) : null;
+  // Cada módulo administra la seguridad desde su propio menú con su propio permiso de administración.
+  const permitido = permisos ? (destino === "/correspondencia/seguridad" ? puedeAdministrarArchivo(permisos) : puedeAdministrarGecon(permisos)) : false;
   if (!session || !permitido) {
     volver.searchParams.set("error", "Solo un administrador puede cambiar esto.");
     return NextResponse.redirect(volver, { status: 303 });

@@ -79,11 +79,11 @@ function campoCsv(v: string): string {
 }
 
 export function csvMatrizMoreq(
-  filas: { numero: string; categoria: number; titulo: string; estado: EstadoRequisitoMoreq; nota: string; actualizadoEn: Date | null; actualizadoPor: string | null }[]
+  filas: { numero: string; categoria: number; titulo: string; estado: EstadoRequisitoMoreq; nota: string }[]
 ): string {
   const tituloCategoria = new Map<number, string>(CATEGORIAS_MOREQ.map((c) => [c.n, c.titulo]));
   const lineas = [
-    ["numero", "categoria", "requisito", "estado", "nota", "ultima_edicion", "editado_por"].join(";"),
+    ["numero", "categoria", "requisito", "estado", "nota"].join(";"),
     ...filas.map((f) =>
       [
         campoCsv(f.numero),
@@ -91,8 +91,6 @@ export function csvMatrizMoreq(
         campoCsv(f.titulo),
         campoCsv(ETIQUETA_ESTADO_MOREQ[f.estado]),
         campoCsv(f.nota),
-        campoCsv(f.actualizadoEn ? f.actualizadoEn.toISOString().slice(0, 10) : ""),
-        campoCsv(f.actualizadoPor ?? ""),
       ].join(";")
     ),
   ];

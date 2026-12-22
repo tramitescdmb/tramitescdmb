@@ -54,7 +54,7 @@
       "pasos": [
         {
           "numero": 1,
-          "titulo": "RADICAR SOLICITUD Y REGISTRAR EN EL SIC Y SINCA",
+          "titulo": "RADICAR SOLICITUD Y REGISTRAR EN EL SIC",
           "descripcion": "Se reciben los documentos en la ventanilla de radicación y/o cualquier canal de atención, junto con toda la documentación, para su verificación con base en la lista de chequeo correspondiente (Formato Control de Procesos E-GE-FO02). Se revisa el orden e identidad de los documentos (solicitud, poder si aplica, plan de desintegración, planos y descripción técnica, constancia de pago). Si los requisitos están completos: el funcionario de ventanilla liquida la evaluación ambiental, el usuario paga en tesorería (o canal virtual) y entrega la documentación para que se asigne número de solicitud en el SINCA, número de expediente y profesional/técnico responsable de la Coordinación de Evaluación para la Sostenibilidad. Si no están completos: se devuelve inmediatamente la documentación. Nota 1: si al realizar la visita el profesional/técnico identifica que es necesario, se procede a ajustar los servicios cobrados al usuario. El servidor responsable actualiza la etapa en el SINCA.",
           "responsables": [
             "Servidor responsable de Ventanilla trámites ambientales",
@@ -94,8 +94,7 @@
             "Profesionales Técnicos y jurídicos Subdirección de Evaluación y Control Ambiental"
           ],
           "documentos": [
-            "Auto de Inicio firmado y numerado",
-            "SINCA con soporte y trazabilidad"
+            "Auto de Inicio firmado y numerado"
           ],
           "tiempo": "Diez (20) días",
           "tiempoDias": 20,
@@ -114,8 +113,7 @@
           ],
           "documentos": [
             "Constancia de Notificación personal o edicto",
-            "Registro del documento en la Web",
-            "SINCA con soportes y trazabilidad"
+            "Registro del documento en la Web"
           ],
           "tiempo": "Tres (3) días",
           "tiempoDias": 3,
@@ -132,7 +130,6 @@
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Comunicación enviada",
             "Informe técnico"
           ],
@@ -149,9 +146,7 @@
             "Servidor técnico responsable del trámite",
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
-          "documentos": [
-            "SINCA con soporte y trazabilidad"
-          ],
+          "documentos": [],
           "tiempo": "Tres (3) días",
           "tiempoDias": 3,
           "esDecision": false,
@@ -166,8 +161,7 @@
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Informe Técnico",
-            "SINCA con soportes y trazabilidad"
+            "Informe Técnico"
           ],
           "tiempo": null,
           "tiempoDias": null,
@@ -193,7 +187,6 @@
             "Coordinador de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Concepto Técnico",
             "Memorando Interno"
           ],
@@ -242,7 +235,6 @@
           ],
           "documentos": [
             "Constancia de Notificación personal",
-            "SINCA con soporte y trazabilidad",
             "Página web"
           ],
           "tiempo": "tres (3) días",

@@ -16,7 +16,13 @@
     "db:studio": "prisma studio",
     "sinca:sync": "tsx scripts/sinca-sync.ts",
     "sinca:enrich": "tsx scripts/sinca-enrich.ts",
-    "sinca:coordenadas": "tsx scripts/sinca-coordenadas.ts"
+    "sinca:coordenadas": "tsx scripts/sinca-coordenadas.ts",
+    "sinca:visitas": "tsx scripts/sinca-visitas.ts",
+    "sinca:estudio": "tsx scripts/sinca-estudio.ts",
+    "nv:migrar": "tsx scripts/negocios-verdes-migrar.ts",
+    "nv:correo-secundario": "tsx scripts/negocios-verdes-correo-secundario.ts",
+    "moreq:aplicar": "tsx scripts/moreq-aplicar.ts",
+    "prueba:carga": "tsx scripts/prueba-carga.ts"
   },
   "dependencies": {
     "@peculiar/asn1-schema": "^2.9.4",
@@ -46,7 +52,9 @@
     "oracledb": "^7.0.1",
     "papaparse": "^5.7.0",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "5.7.284",
     "pg": "^8.23.0",
+    "postal-mime": "^4.2.1",
     "proj4": "^2.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

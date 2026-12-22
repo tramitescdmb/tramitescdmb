@@ -1,0 +1,12 @@
+# Cargos y encargos (Usuarios → Cargos y encargos): aplica los programados y devuelve los encargos vencidos.
+# También corre con la sincronización nocturna del directorio; este temporizador es opcional y no duplica cambios
+# (cada asignación se aplica o se termina una sola vez).
+[Unit]
+Description=Cargos y encargos del SIC
+After=tramites.service
+OnFailure=tramites-falla@%n.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/tramites/app/.env
+ExecStart=/usr/bin/curl -fsS -m 120 -H "Authorization: Bearer ${CRON_SECRET}" "http://127.0.0.1:3000/api/usuarios/cargos/procesar"

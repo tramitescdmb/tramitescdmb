@@ -2,6 +2,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { ETIQUETA_MODALIDAD } from "@/lib/contratacion-etiquetas";
 import type { PermisosUsuario } from "@/lib/permisos";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
+import { conCachePanel } from "@/lib/cache-panel";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
@@ -58,20 +60,16 @@ export async function tableroTramites(permisos: PermisosUsuario) {
   };
 }
 
-export async function tableroContratos() {
-  const porEtapa = await db.expedienteContractual.groupBy({
-    by: ["etapaActual"],
-    where: { eliminado: false },
-    _count: { _all: true },
-  });
-  return porEtapa.map((e) => ({ clave: e.etapaActual as string, valor: e._count._all }));
+export async function tableroCorrespondencia() {
+  return conCachePanel("tablero-sgdea", calcularTableroCorrespondencia);
 }
 
-export async function tableroCorrespondencia() {
+async function calcularTableroCorrespondencia() {
   const meses = ultimosMeses(12);
   const hoy = new Date();
   const desde = new Date(hoy.getFullYear(), hoy.getMonth() - 11, 1);
-  const vigentes = { estado: { not: "ANULADA" as const } };
+  // Los memorandos tienen su propio módulo: el tablero del SGDEA no los cuenta.
+  const vigentes = { ...SIN_MEMORANDOS, estado: { not: "ANULADA" as const } };
   const [porEstado, porTipo, porDependencia, recientes] = await Promise.all([
     db.comunicacion.groupBy({ by: ["estado"], where: { ...vigentes, tipo: { in: ["RECIBIDA", "ENVIADA"] } }, _count: { _all: true } }),
     db.comunicacion.groupBy({ by: ["tipo"], where: vigentes, _count: { _all: true } }),
@@ -82,7 +80,13 @@ export async function tableroCorrespondencia() {
       orderBy: { _count: { dependenciaDestinoId: "desc" } },
       take: 8,
     }),
-    db.comunicacion.findMany({ where: { ...vigentes, fechaRadicacion: { gte: desde } }, select: { fechaRadicacion: true } }),
+    // El conteo por mes lo hace la base (una fila por mes); no se traen los radicados a la aplicación.
+    db.$queryRaw<{ anio: number; mes: number; total: bigint }[]>`
+      SELECT EXTRACT(YEAR FROM "fechaRadicacion")::int AS anio, EXTRACT(MONTH FROM "fechaRadicacion")::int AS mes, COUNT(*)::bigint AS total
+      FROM "Comunicacion"
+      WHERE tipo <> 'INTERNA' AND estado <> 'ANULADA' AND "fechaRadicacion" >= ${desde}
+      GROUP BY 1, 2
+    `,
   ]);
   const dependencias = await db.dependencia.findMany({
     where: { id: { in: porDependencia.map((d) => d.dependenciaDestinoId!) } },
@@ -90,12 +94,12 @@ export async function tableroCorrespondencia() {
   });
   const nombreDependencia = new Map(dependencias.map((d) => [d.id, d.nombre]));
   const conteo = new Map<string, number>();
-  for (const c of recientes) conteo.set(claveMes(c.fechaRadicacion), (conteo.get(claveMes(c.fechaRadicacion)) ?? 0) + 1);
+  for (const c of recientes) conteo.set(`${c.anio}-${c.mes - 1}`, Number(c.total));
   const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Recibidas", ENVIADA: "Enviadas", INTERNA: "Memorandos" };
   return {
     porEstado: porEstado.map((e) => ({ clave: e.estado as string, valor: e._count._all })).sort((a, b) => b.valor - a.valor),
     porTipo: porTipo.map((t) => ({ label: ETIQUETA_TIPO[t.tipo] ?? t.tipo, value: t._count._all })).sort((a, b) => b.value - a.value),
-    porDependencia: porDependencia.map((d) => ({ label: nombreDependencia.get(d.dependenciaDestinoId!) ?? "—", value: d._count._all })),
+    porDependencia: porDependencia.map((d) => ({ id: d.dependenciaDestinoId!, label: nombreDependencia.get(d.dependenciaDestinoId!) ?? "—", value: d._count._all })),
     mensual: meses.map((m) => ({ label: m.etiqueta, value: conteo.get(m.clave) ?? 0 })),
   };
 }

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { puedeVerComunicacion } from "@/lib/correspondencia-acceso";
 import { RegistrarReciente } from "@/components/RegistrarReciente";
 import { whereAccesoSgdea } from "@/lib/sgdea-usuarios";
-import { contextoMemorandos, marcarMemorandoLeido, memorandoPendienteDe } from "@/lib/memorandos";
 import { EstadoComunicacionBadge } from "@/components/EstadoBadge";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -21,7 +20,6 @@ import {
   puedeAsignarFirmantesComunicacion,
   puedeFirmarComunicacionDirecto,
   puedeSubdistribuirInternamente,
-  puedeGestionarArchivo,
 } from "@/lib/permisos";
 import { puedeActuarSolicitud } from "@/lib/solicitudes-firma";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
@@ -52,22 +50,25 @@ import { after } from "next/server";
 import { DetallesPerezosos } from "@/components/trd/CatalogoTrd";
 import { ReclasificarTrdForm } from "@/components/trd/ReclasificarTrdForm";
 import { BandaTablero } from "@/components/tablero";
+import { TrasladarATramite } from "@/components/sgdea/TrasladarATramite";
+import { motivoNoTrasladable, puedeTrasladarATramite } from "@/lib/correspondencia-traslado";
+import { entradasCatalogo } from "@/lib/opciones-catalogo";
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   RADICADA: "Radicada", EN_REPARTO: "En reparto", ASIGNADA: "Asignada", EN_TRAMITE: "En trámite",
   INFORMACION_ADICIONAL_REQUERIDA: "Información adicional requerida", RESPONDIDA: "Respondida",
-  ARCHIVADA: "Archivada", ANULADA: "Anulada",
+  ARCHIVADA: "Archivada", ANULADA: "Anulada", TRASLADADA_TRAMITE: "Trasladada a trámite ambiental",
 };
 const ETIQUETA_ACCION: Record<string, string> = {
   CREA: "Radicación", LEE: "Consulta", MODIFICA: "Modificación", EXPORTA: "Exportación",
   ELIMINA: "Eliminación", DISTRIBUYE: "Distribución", FIRMA: "Firma", CLASIFICA: "Clasificación",
-  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término",
+  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término", TRASLADA_TRAMITE: "Traslado a trámite ambiental",
   TRANSFIERE: "Transferencia a archivo central", DISPONE: "Disposición final",
   RESPONDE: "Respuesta del funcionario", DESPACHA: "Despacho efectivo", FLUJO: "Flujo de trabajo",
   DEVUELVE_REPARTO: "Devolución del reparto",
 };
 const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Comunicación recibida", ENVIADA: "Comunicación enviada", INTERNA: "Memorando interno" };
-const ESTADOS_CERRADOS = ["RESPONDIDA", "ARCHIVADA", "ANULADA"];
+const ESTADOS_CERRADOS = ["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"];
 
 type ProximoPaso = { texto: string; accionHref?: string; accionTexto?: string; cerrado?: boolean };
 
@@ -81,9 +82,6 @@ function proximoPaso(c: {
   despachadaEn: Date | string | null;
   devuelta: boolean;
 }, permisos: { puedeDistribuir: boolean; puedeResponder: boolean; puedeRadicar: boolean; puedeDespachar: boolean }): ProximoPaso {
-  if (c.tipo === "INTERNA") {
-    return { texto: "Memorando firmado y radicado.", cerrado: true };
-  }
   if (c.tipo === "ENVIADA") {
     if (c.estado === "ANULADA") return { texto: "Anulado.", cerrado: true };
     if (c.despachadaEn) return { texto: "Firmado, radicado y despachado.", cerrado: true };
@@ -100,6 +98,7 @@ function proximoPaso(c: {
   }
   if (c.estado === "ANULADA") return { texto: "Anulada.", cerrado: true };
   if (c.estado === "ARCHIVADA") return { texto: "Archivada.", cerrado: true };
+  if (c.estado === "TRASLADADA_TRAMITE") return { texto: "Trasladada a trámite ambiental. Se gestiona en el expediente del trámite.", cerrado: true };
   if (c.estado === "RESPONDIDA") {
     const despachada = c.respuestas.some((r) => r.despachadaEn);
     if (despachada) return { texto: "Respondida y despachada.", cerrado: true };
@@ -174,6 +173,7 @@ export default async function CorrespondenciaDetallePage({
     where: { id },
     include: {
       documentos: { orderBy: { createdAt: "asc" } },
+      correoCapturado: true,
       dependenciaOrigen: { select: { nombre: true } },
       dependenciaDestino: { select: { nombre: true } },
       serie: { select: { codigo: true, nombre: true } },
@@ -184,6 +184,7 @@ export default async function CorrespondenciaDetallePage({
       respondeA: { select: { id: true, radicado: true, asunto: true, distribuciones: { where: { activa: true }, select: { usuarioId: true } } } },
       respuestas: { select: { id: true, radicado: true, asunto: true, despachadaEn: true } },
       respuestaPor: { select: { nombre: true } },
+      clasificacionesAdicionales: { orderBy: { createdAt: "asc" }, select: { id: true, motivo: true, subserie: { select: { codigo: true, nombre: true, serie: { select: { codigo: true } } } } } },
       despachadaPor: { select: { nombre: true } },
       firmas: {
         orderBy: { fechaHora: "asc" },
@@ -200,15 +201,10 @@ export default async function CorrespondenciaDetallePage({
     },
   });
   if (!c) notFound();
-  // Los memorandos se trabajan en su propio módulo; aquí solo queda el registro de archivo para gestión documental.
-  if (c.tipo === "INTERNA" && !permisos.esAdmin && !puedeGestionarArchivo(permisos)) redirect(`/memorandos/${c.id}`);
+  // Los memorandos se trabajan y se archivan en su propio módulo (Memorandos › Expedientes), no en el SGDEA.
+  if (c.tipo === "INTERNA") redirect(`/memorandos/${c.id}`);
   if (!(await puedeVerComunicacion(permisos, session.userId, c.id))) notFound();
 
-  const ctxMemo = c.tipo === "INTERNA" ? await contextoMemorandos(session.userId, permisos) : null;
-  const memorandoPorResponder = ctxMemo ? await memorandoPendienteDe(c.id, ctxMemo) : null;
-  if (c.tipo === "INTERNA") await marcarMemorandoLeido(c.id, session.userId);
-  const firmaMemorandos = ctxMemo?.firmante ?? false;
-  const memoEnPlazo = c.tipo === "INTERNA" && Boolean(c.fechaVencimiento) && !["RESPONDIDA", "ANULADA", "ARCHIVADA"].includes(c.estado);
 
   const { ip, userAgent } = datosPeticion(await headers());
 
@@ -230,10 +226,7 @@ export default async function CorrespondenciaDetallePage({
   const usuarioFlujoActual = await usuarioFlujo(session.userId, permisos);
   const distribucionesVigentes = c.distribuciones.filter((d) => d.activa);
   const puedeSubdistribuirUsuario =
-    puedeSubdistribuirInternamente(permisos, session.userId, c, distribucionesVigentes) ||
-    (c.tipo === "INTERNA" && firmaMemorandos && Boolean(ctxMemo?.dependenciaId) && c.dependenciaDestinoId === ctxMemo?.dependenciaId);
-  const proyectaMemorando =
-    memoEnPlazo && !firmaMemorandos && c.respuestas.length === 0 && puedeResponderComoAsignado(permisos, session.userId, distribucionesVigentes);
+    puedeSubdistribuirInternamente(permisos, session.userId, c, distribucionesVigentes);
   const puedeResponder = c.tipo === "RECIBIDA" && puedeResponderComoAsignado(permisos, session.userId, distribucionesVigentes);
   const devolucionesPrevias = c.distribuciones.filter((d) => d.devueltaEn);
   const documentosOriginales = c.documentos.filter((d) => !d.esRespuesta);
@@ -285,7 +278,7 @@ export default async function CorrespondenciaDetallePage({
         })
       : Promise.resolve([]),
     getCalendarioLaboral(),
-    puedeResponder || proyectaMemorando ? listarPlantillas("RESPUESTA") : Promise.resolve([]),
+    puedeResponder ? listarPlantillas("RESPUESTA") : Promise.resolve([]),
     puedeDistribuirUsuario && c.estado !== "ANULADA" ? listarTerminos() : Promise.resolve([]),
     puedeDistribuirUsuario
       ? Promise.all([
@@ -301,13 +294,12 @@ export default async function CorrespondenciaDetallePage({
   const usuariosOpciones = usuariosOpcionesCrudo.map((u) => ({ id: u.id, nombre: u.nombre, dependenciaNombre: u.dependencia?.nombre ?? null }));
   const puedeDevolverUsuario =
     c.tipo === "RECIBIDA" &&
-    !["RESPONDIDA", "ARCHIVADA", "ANULADA"].includes(c.estado) &&
+    !["RESPONDIDA", "ARCHIVADA", "ANULADA", "TRASLADADA_TRAMITE"].includes(c.estado) &&
     puedeDevolverReparto(permisos, session.userId, distribucionesVigentes);
   const devolucionATiempo = devolucionDeReparoPermitida(c.fechaVencimiento, calendario);
 
-  const tieneTercero = c.tipo !== "INTERNA";
   const vencimiento = estadoVencimiento(c.fechaVencimiento, undefined, calendario);
-  const siguientePasoBase = proximoPaso(
+  const siguientePaso: ProximoPaso = proximoPaso(
     { ...c, devuelta: devolucionesPrevias.length > 0 && distribucionesVigentes.length === 0, respuestaFirmada: bloqueoRespuesta === null },
     {
       puedeDistribuir: puedeDistribuirUsuario,
@@ -316,34 +308,25 @@ export default async function CorrespondenciaDetallePage({
       puedeDespachar: puedeDespacharUsuario,
     },
   );
-  const plazoMemo = c.fechaVencimiento ? ` a más tardar el ${fechaHora(c.fechaVencimiento)}` : "";
-  const siguientePaso: ProximoPaso = memorandoPorResponder && firmaMemorandos
-    ? {
-        texto: c.respuestaTexto
-          ? `Respuesta proyectada por ${c.respuestaPor?.nombre ?? "un colaborador"}. Pendiente de firma${plazoMemo}.`
-          : `Requiere respuesta${plazoMemo}.`,
-        accionHref: `/memorandos/nuevo?respondeAId=${c.id}`,
-        accionTexto: "Firmar y enviar respuesta",
-      }
-    : proyectaMemorando
-      ? {
-          texto: c.respuestaTexto ? "Respuesta proyectada. Pendiente de firma del jefe de la oficina." : `Proyectar respuesta${plazoMemo}.`,
-          accionHref: "#proyectar",
-          accionTexto: c.respuestaTexto ? "Corregir la respuesta proyectada" : "Proyectar respuesta",
-        }
-    : memoEnPlazo
-      ? { texto: `Esperando respuesta hasta el ${fechaHora(c.fechaVencimiento!)}.` }
-      : c.tipo === "INTERNA" && c.estado === "RESPONDIDA"
-        ? { texto: "Respondido.", cerrado: true }
-        : siguientePasoBase;
+
+  // Traslado a Trámites 2.0: solo el administrador y quien gestiona la correspondencia o el archivo.
+  const puedeTrasladarUsuario = puedeTrasladarATramite(permisos) && motivoNoTrasladable(c) === null;
+  const opcionesTraslado = puedeTrasladarUsuario
+    ? (await entradasCatalogo((slug, flujo) => `/correspondencia/${c.id}/trasladar?tramite=${slug}${flujo ? `&flujo=${flujo}` : ""}`)).map((e) => ({
+        clave: e.clave, href: e.href, nombre: e.nombre, codigo: e.codigo, suits: e.suits, enSuit: e.enSuit, radicable: e.radicable,
+      }))
+    : [];
+  const trasladadaPor =
+    c.estado === "TRASLADADA_TRAMITE" && c.trasladadaPorId
+      ? (await db.usuario.findUnique({ where: { id: c.trasladadaPorId }, select: { nombre: true } }))?.nombre ?? null
+      : null;
 
   const botoneraRepartir =
     c.tipo === "RECIBIDA" && !ESTADOS_CERRADOS.includes(c.estado) && (puedeDistribuirUsuario || puedeSubdistribuirUsuario);
   const botoneraResponder = puedeResponder && c.estado !== "ANULADA" && c.respuestas.length === 0;
   const botoneraRadicar = c.tipo === "RECIBIDA" && puedeRadicarUsuario && Boolean(c.respuestaTexto) && c.respuestas.length === 0 && !bloqueoRespuesta;
-  const botoneraRepartirMemo = c.tipo === "INTERNA" && memoEnPlazo && puedeSubdistribuirUsuario;
   const hayBotonera =
-    botoneraRepartir || botoneraRepartirMemo || puedeDevolverUsuario || botoneraResponder || botoneraRadicar || (Boolean(memorandoPorResponder) && firmaMemorandos) || proyectaMemorando;
+    botoneraRepartir || puedeDevolverUsuario || botoneraResponder || botoneraRadicar;
 
   return (
     <div className="space-y-4">
@@ -396,6 +379,15 @@ export default async function CorrespondenciaDetallePage({
               <Printer className="h-3.5 w-3.5" aria-hidden />
               Rótulo con código de barras
             </Link>
+            {c.estado !== "ANULADA" && (
+              <Link
+                href={`/correspondencia/digitalizacion/hoja?numero=${encodeURIComponent(c.radicado)}`}
+                className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+              >
+                <Printer className="h-3.5 w-3.5" aria-hidden />
+                Hoja de digitalización
+              </Link>
+            )}
           </div>
         </div>
         <div className="mt-3 max-w-md">
@@ -435,6 +427,9 @@ export default async function CorrespondenciaDetallePage({
           </div>
         )}
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
+          {Math.abs(c.fechaPresentacion.getTime() - c.fechaRadicacion.getTime()) > 60_000 && (
+            <Campo k={c.origen === "WEB_PQRSD" || c.medio === "WEB" ? "Fecha de presentación (portal)" : "Fecha de presentación"} v={fechaHora(c.fechaPresentacion)} />
+          )}
           <Campo k="Fecha de radicación" v={fechaHora(c.fechaRadicacion)} />
           <Campo k="Medio" v={c.medio} />
           <Campo k="Folios" v={c.folios} />
@@ -443,11 +438,21 @@ export default async function CorrespondenciaDetallePage({
           <Campo k="Dependencia origen" v={c.dependenciaOrigen?.nombre} />
           <Campo k="Dependencia destino" v={c.dependenciaDestino?.nombre} />
           <Campo k="Término de ley" v={c.terminoDiasHabiles ? `${c.terminoDiasHabiles} días hábiles` : null} />
-          <Campo k={c.tipo === "INTERNA" ? "Responder antes de" : "Vence"} v={c.fechaVencimiento ? fechaHora(c.fechaVencimiento) : null} />
+          <Campo k="Vence" v={c.fechaVencimiento ? fechaHora(c.fechaVencimiento) : null} />
           <Campo k="Serie (TRD)" v={c.serie ? `${c.serie.codigo} — ${c.serie.nombre}` : null} />
           <Campo k="Subserie" v={c.subserie ? `${c.subserie.codigo} — ${c.subserie.nombre}` : null} />
           <Campo k="Nivel de acceso (Ley 1712/2014)" v={ETIQUETA_NIVEL_ACCESO[c.nivelAcceso]} />
           {c.fundamentoNivelAcceso && <Campo k="Fundamento" v={c.fundamentoNivelAcceso} />}
+          {c.correoCapturado && (
+            <>
+              <Campo k="Correo · remitente" v={c.correoCapturado.remitente} />
+              <Campo k="Correo · destinatarios" v={c.correoCapturado.destinatarios} />
+              <Campo k="Correo · con copia" v={c.correoCapturado.copia} />
+              <Campo k="Correo · fecha del mensaje" v={c.correoCapturado.fechaCorreo ? fechaHora(c.correoCapturado.fechaCorreo) : null} />
+              <Campo k="Correo · asunto original" v={c.correoCapturado.asuntoOriginal} />
+              <Campo k="Correo · identificador" v={<span className="break-all text-xs">{c.correoCapturado.idMensaje}</span>} />
+            </>
+          )}
           <Campo
             k="Archivada en expediente"
             v={c.expediente ? <Link href={`/expedientes/${c.expediente.id}`} className="text-cdmb-700 hover:underline">{c.expediente.numero}</Link> : null}
@@ -470,27 +475,25 @@ export default async function CorrespondenciaDetallePage({
         )}
       </BandaTablero>
 
-      {tieneTercero && (
-        <Tarjeta titulo={c.tipo === "ENVIADA" ? "Destinatario" : "Remitente"} icono={<User className="h-3.5 w-3.5" aria-hidden />}>
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 flex-none items-center justify-center text-cdmb-700">
-              {c.terceroTipo === "JURIDICA" ? <Building2 className="h-4 w-4" aria-hidden /> : <User className="h-4 w-4" aria-hidden />}
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-stone-900">{c.terceroNombre ?? "—"}</p>
-              <p className="text-xs text-stone-400">
-                {[c.terceroTipoIdentificacion, c.terceroIdentificacion].filter(Boolean).join(" ")}
-                {c.terceroMunicipio ? ` · ${c.terceroMunicipio}` : ""}
-              </p>
-            </div>
+      <Tarjeta titulo={c.tipo === "ENVIADA" ? "Destinatario" : "Remitente"} icono={<User className="h-3.5 w-3.5" aria-hidden />}>
+        <div className="flex items-center gap-2">
+          <span className="flex h-9 w-9 flex-none items-center justify-center text-cdmb-700">
+            {c.terceroTipo === "JURIDICA" ? <Building2 className="h-4 w-4" aria-hidden /> : <User className="h-4 w-4" aria-hidden />}
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-stone-900">{c.terceroNombre ?? "—"}</p>
+            <p className="text-xs text-stone-400">
+              {[c.terceroTipoIdentificacion, c.terceroIdentificacion].filter(Boolean).join(" ")}
+              {c.terceroMunicipio ? ` · ${c.terceroMunicipio}` : ""}
+            </p>
           </div>
-          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-            <Campo k="Correo" v={c.terceroEmail} />
-            <Campo k="Teléfono" v={c.terceroTelefono} />
-            <Campo k="Dirección" v={c.terceroDireccion} />
-          </dl>
-        </Tarjeta>
-      )}
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+          <Campo k="Correo" v={c.terceroEmail} />
+          <Campo k="Teléfono" v={c.terceroTelefono} />
+          <Campo k="Dirección" v={c.terceroDireccion} />
+        </dl>
+      </Tarjeta>
 
       <PestanasDetalle
         grupos={[
@@ -577,37 +580,6 @@ export default async function CorrespondenciaDetallePage({
                       </p>
                     )}
                   </div>
-                )}
-              </Tarjeta>
-            )}
-
-            {c.tipo === "INTERNA" && c.fechaVencimiento && (c.respuestaTexto || proyectaMemorando) && (
-              <Tarjeta id="proyectar" titulo="Respuesta proyectada" icono={<Reply className="h-3.5 w-3.5" aria-hidden />}>
-                <SectionHelp>
-                  El colaborador asignado proyecta la respuesta; quien dirige la oficina la revisa, la firma y la envía como un memorando nuevo
-                  dirigido a quien envió este.
-                </SectionHelp>
-                {c.respuestaTexto && (
-                  <div className="mb-3 rounded border border-stone-200 bg-stone-50 p-3">
-                    <p className="whitespace-pre-wrap text-sm text-stone-700">{c.respuestaTexto}</p>
-                    <p className="mt-2 text-xs text-stone-400">
-                      Proyectó: {c.respuestaPor?.nombre ?? "—"} · {fechaHora(c.respuestaEn)}
-                    </p>
-                  </div>
-                )}
-                {proyectaMemorando && (
-                  <RespuestaFuncionarioForm
-                    comunicacionId={id}
-                    textoInicial={c.respuestaTexto ?? ""}
-                    plantillas={plantillasRespuesta}
-                    contexto={{
-                      RADICADO: c.radicado,
-                      ASUNTO: c.asunto,
-                      DESTINATARIO: c.dependenciaOrigen?.nombre ?? "",
-                      REMITENTE: c.dependenciaOrigen?.nombre ?? "",
-                      FUNCIONARIO: session.nombre,
-                    }}
-                  />
                 )}
               </Tarjeta>
             )}
@@ -850,7 +822,30 @@ export default async function CorrespondenciaDetallePage({
               </Tarjeta>
             )}
 
-            {puedeDistribuirUsuario && c.tipo === "RECIBIDA" && !["ANULADA", "ARCHIVADA", "RESPONDIDA"].includes(c.estado) && (
+            {c.estado === "TRASLADADA_TRAMITE" && (
+              <Tarjeta id="traslado" titulo="Trasladada a trámite ambiental" icono={<Workflow className="h-3.5 w-3.5" aria-hidden />}>
+                <p className="text-sm text-stone-700">
+                  Se gestiona en el expediente{" "}
+                  {c.expediente ? (
+                    <Link href={`/expedientes/${c.expediente.id}`} className="font-medium text-cdmb-700 hover:underline">{c.expediente.numero}</Link>
+                  ) : "—"}
+                  {c.trasladadaEn ? `, desde el ${fechaHora(c.trasladadaEn)}` : ""}
+                  {trasladadaPor ? ` (${trasladadaPor})` : ""}. Los términos de correspondencia ya no corren.
+                </p>
+              </Tarjeta>
+            )}
+
+            {puedeTrasladarUsuario && (
+              <Tarjeta id="traslado" titulo="Trasladar a trámite ambiental" icono={<Workflow className="h-3.5 w-3.5" aria-hidden />}>
+                <SectionHelp>
+                  Si la comunicación es una solicitud de trámite ambiental, se radica como expediente del trámite con sus datos y
+                  documentos. Desde el traslado los términos de correspondencia dejan de correr y la comunicación sale del reparto.
+                </SectionHelp>
+                <TrasladarATramite tramites={opcionesTraslado} />
+              </Tarjeta>
+            )}
+
+            {puedeDistribuirUsuario && c.tipo === "RECIBIDA" && !["ANULADA", "ARCHIVADA", "RESPONDIDA", "TRASLADADA_TRAMITE"].includes(c.estado) && (
               <Tarjeta titulo={c.fechaVencimiento ? "Término de ley y estado del trámite" : "Estado del trámite"} icono={<Clock className="h-3.5 w-3.5" aria-hidden />}>
                 <SectionHelp>
                   {c.fechaVencimiento
@@ -970,7 +965,7 @@ export default async function CorrespondenciaDetallePage({
               <Tarjeta titulo="Expediente de trámite (Trámites 2.0)" icono={<Archive className="h-3.5 w-3.5" aria-hidden />}>
                 {c.expediente ? (
                   <p className="text-sm text-stone-600">
-                    Ya está archivada en el expediente{" "}
+                    {c.estado === "TRASLADADA_TRAMITE" ? "Se trasladó al expediente" : "Ya está archivada en el expediente"}{" "}
                     <Link href={`/expedientes/${c.expediente.id}`} className="font-medium text-cdmb-700 hover:underline">{c.expediente.numero}</Link>.
                   </p>
                 ) : (
@@ -1033,6 +1028,40 @@ export default async function CorrespondenciaDetallePage({
                 <DetallesPerezosos className="text-sm" resumen="Reclasificar este radicado">
                   <ReclasificarTrdForm action={`/api/correspondencia/${id}/reclasificar`} ayudaMotivo="Por qué se reclasifica este radicado." />
                 </DetallesPerezosos>
+              </Tarjeta>
+            )}
+
+            {(puedeAdministrarArchivoUsuario || c.clasificacionesAdicionales.length > 0) && (
+              <Tarjeta titulo="Clasificaciones adicionales" icono={<FolderTree className="h-3.5 w-3.5" aria-hidden />}>
+                <SectionHelp>
+                  Referencia esta comunicación en otras subseries sin copiar el documento. La clasificación principal
+                  sigue rigiendo la retención y la disposición final.
+                </SectionHelp>
+                {c.clasificacionesAdicionales.length > 0 && (
+                  <ul className="mb-3 divide-y divide-stone-100 text-sm">
+                    {c.clasificacionesAdicionales.map((k) => (
+                      <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                        <span>
+                          <span className="font-medium text-stone-900">{k.subserie.serie.codigo}-{k.subserie.codigo}</span>{" "}
+                          <span className="text-stone-700">{k.subserie.nombre}</span>
+                          <span className="block text-xs text-stone-500">{k.motivo}</span>
+                        </span>
+                        {puedeAdministrarArchivoUsuario && (
+                          <form action={`/api/correspondencia/${id}/clasificaciones`} method="post">
+                            <input type="hidden" name="accion" value="quitar" />
+                            <input type="hidden" name="clasificacionId" value={k.id} />
+                            <button className="rounded-md border border-stone-200 bg-white px-2 py-1 text-xs text-stone-700 hover:bg-stone-50">Quitar</button>
+                          </form>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {puedeAdministrarArchivoUsuario && c.estado !== "ANULADA" && (
+                  <DetallesPerezosos className="text-sm" resumen="Agregar clasificación adicional">
+                    <ReclasificarTrdForm action={`/api/correspondencia/${id}/clasificaciones`} ayudaMotivo="Por qué se referencia también en esa subserie." textoBoton="Agregar" campoExtra={{ name: "accion", value: "agregar" }} />
+                  </DetallesPerezosos>
+                )}
               </Tarjeta>
             )}
 
@@ -1159,12 +1188,6 @@ export default async function CorrespondenciaDetallePage({
       {hayBotonera && (
         <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-2 rounded-md border border-stone-200 bg-white px-4 py-2.5 shadow-soft-lg print:hidden">
           <div className="flex flex-wrap items-center gap-2">
-            {botoneraRepartirMemo && (
-              <a href="#repartir" className="inline-flex items-center gap-1.5 rounded border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50">
-                <Share2 className="h-4 w-4" aria-hidden />
-                Asignar a un colaborador
-              </a>
-            )}
             {botoneraRepartir && (
               <a href="#repartir" className="inline-flex items-center gap-1.5 rounded border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50">
                 <Share2 className="h-4 w-4" aria-hidden />
@@ -1184,21 +1207,6 @@ export default async function CorrespondenciaDetallePage({
                 <MessageSquareReply className="h-4 w-4" aria-hidden />
                 Responder
               </a>
-            )}
-            {proyectaMemorando && (
-              <a href="#proyectar" className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-4 py-2 text-sm font-semibold text-white hover:bg-acento-600">
-                <MessageSquareReply className="h-4 w-4" aria-hidden />
-                {c.respuestaTexto ? "Corregir respuesta proyectada" : "Proyectar respuesta"}
-              </a>
-            )}
-            {memorandoPorResponder && firmaMemorandos && (
-              <Link
-                href={`/memorandos/nuevo?respondeAId=${id}`}
-                className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-4 py-2 text-sm font-semibold text-white hover:bg-acento-600"
-              >
-                <MessageSquareReply className="h-4 w-4" aria-hidden />
-                Firmar y enviar respuesta
-              </Link>
             )}
             {botoneraRadicar && (
               <Link

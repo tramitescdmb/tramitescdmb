@@ -1,0 +1,1256 @@
+[
+ {
+  "numero": "1.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Importador de la TRD desde archivos CSV o XML con control de versiones: al importar una TRD vigente se cierra la anterior y nunca se borra."
+ },
+ {
+  "numero": "1.2",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada serie y subserie tiene descripción o justificación (editable al crear o por importación), versión, fecha de última actualización e identificador único."
+ },
+ {
+  "numero": "1.3",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada comunicación queda ligada a la subserie exacta con la que se clasificó, por lo que conserva los tiempos y la disposición de su versión de la TRD."
+ },
+ {
+  "numero": "1.4",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El cuadro de clasificación organiza la información en Dependencia → Serie → Subserie → Tipo documental."
+ },
+ {
+  "numero": "1.5",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El esquema admite el organigrama jerárquico de dependencias más los tres niveles documentales (serie, subserie y tipo documental)."
+ },
+ {
+  "numero": "1.6",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El importador valida las columnas obligatorias y detecta duplicados similares dentro del propio archivo (mismo código con nombre distinto, típico error de digitación); los avisos se muestran en pantalla antes de confirmar."
+ },
+ {
+  "numero": "1.7",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La TRD completa se descarga en el mismo formato CSV o XML con el que se importa, desde el explorador de la TRD."
+ },
+ {
+  "numero": "1.8",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada importación y exportación de la TRD queda registrada en la bitácora inalterable, con usuario, fecha y detalle."
+ },
+ {
+  "numero": "1.9",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada serie puede tener varias versiones vigentes en paralelo, cada una con su propia retención y disposición."
+ },
+ {
+  "numero": "1.10",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Integración con el correo institucional mediante Microsoft Graph: el sistema envía desde un buzón configurable, con cuentas y claves administradas en Administración → Correo institucional, botón «Probar conexión» y aviso de claves por vencer. Registro de envíos con estados (en curso, en cola, enviado, fallido, rebotado, omitido), cola de reintentos, lista de supresión y lectura de los rebotes del buzón remitente."
+ },
+ {
+  "numero": "1.11",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada documento hereda de su expediente la dependencia, la serie, la subserie y el tipo documental de la TRD, que gobiernan su ciclo de vida. Además, el administrador define campos de metadatos propios (Administración → Campos de metadato)."
+ },
+ {
+  "numero": "1.12",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Exporta a CSV todo lo clasificado bajo una serie (comunicaciones y expedientes de cualquiera de sus subseries) desde un botón del explorador de la TRD."
+ },
+ {
+  "numero": "1.13",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El cierre manual del expediente está restringido al administrador de archivo: firma el índice electrónico con huella SHA-256 y el expediente deja de admitir documentos. Los expedientes de los módulos funcionales (trámites, contratación) se cierran al terminar su proceso y quedan archivados en el SGDEA; en todos los casos el cierre exige clasificación por TRD y que no haya firmas ni vistos buenos pendientes."
+ },
+ {
+  "numero": "1.14",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Un expediente cerrado rechaza subir, editar o retirar documentos y editar su asunto o descripción; mientras está abierto se corrige la metadata de un archivo y se retira del índice uno subido por error (con motivo, auditado; el archivo queda como constancia fuera del índice y del hash). Reabrir exige el mismo rol, motivo obligatorio y deja constancia; al cerrarlo de nuevo se firma un índice nuevo. La misma regla rige en los módulos de trámites y contratación, cuyas fichas son de solo lectura en el SGDEA."
+ },
+ {
+  "numero": "1.15",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Acceso denegado por defecto en todo el módulo: solo entra quien tiene un perfil con permisos asignados."
+ },
+ {
+  "numero": "1.16",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La disposición final nunca borra automáticamente: solo un administrador de archivo la ejecuta, con motivo y constancia en la bitácora."
+ },
+ {
+  "numero": "1.17",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Vocabulario controlado administrable (término, categoría y estado) en Administración → Vocabulario controlado; al etiquetar una comunicación solo se admiten términos de esa lista y los valores externos se ignoran con aviso."
+ },
+ {
+  "numero": "1.18",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La pestaña Reportes presenta las series y subseries vigentes, los expedientes y los documentos del archivo."
+ },
+ {
+  "numero": "1.19",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Índice electrónico firmado con sus metadatos y foliación real: quien sube un documento declara su número de hojas (por defecto 1) y el índice calcula y muestra el rango acumulado de cada uno («Folio N» o «Folios N-M») sobre el orden que respalda la huella."
+ },
+ {
+  "numero": "1.20",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La vinculación se hace mediante la subserie asociada a cada comunicación o expediente."
+ },
+ {
+  "numero": "1.21",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No existe el concepto de expediente híbrido (físico y electrónico con un solo identificador)."
+ },
+ {
+  "numero": "1.22",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada expediente conserva su historia: la bitácora inalterable del SGDEA más la historia propia de cada módulo funcional."
+ },
+ {
+  "numero": "1.23",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La bitácora se exporta a CSV (abre en hoja de cálculo) y a XML con los filtros de la pantalla, y tiene vista de impresión con encabezado, filtros y sin controles, que el navegador guarda como PDF."
+ },
+ {
+  "numero": "1.24",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El importador y exportador de la TRD acepta CSV y XML con las mismas columnas; el formato se detecta por la extensión del archivo."
+ },
+ {
+  "numero": "1.25",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Al cerrar un expediente se calcula y guarda la huella SHA-256 del índice (orden, nombre y huella de cada documento) junto con quién y cuándo lo cerró, como firma electrónica con huella conforme a la Ley 527 de 1999 y al Acuerdo 001 de 2024 del AGN."
+ },
+ {
+  "numero": "1.26",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Huella SHA-256 por documento y verificación consolidada: al ver un expediente cerrado se recalcula la huella del índice contra las filas actuales y se compara con la firmada al cerrar, con alerta si no coincide."
+ },
+ {
+  "numero": "1.27",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Se conserva como fecha de creación del documento la que declara quien lo incorpora."
+ },
+ {
+  "numero": "1.28",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La bitácora es una cadena de huellas: cada registro incluye la huella del anterior, por lo que cualquier alteración se detecta."
+ },
+ {
+  "numero": "1.29",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Restringido al permiso de administrar archivo."
+ },
+ {
+  "numero": "1.30",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La reclasificación se hace desde el detalle de la comunicación y está restringida al administrador de archivo."
+ },
+ {
+  "numero": "1.31",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La bitácora inalterable registra la acción de clasificar con la clasificación anterior y la nueva."
+ },
+ {
+  "numero": "1.32",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La reclasificación exige un motivo obligatorio, que queda en la bitácora."
+ },
+ {
+  "numero": "1.33",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Una comunicación puede quedar archivada a la vez en un expediente de trámites y en un expediente documental, como referencia sin copiar el archivo. Los expedientes cerrados de los módulos de trámites y contratación aparecen en el archivo del SGDEA como fichas que enlazan a sus documentos sin duplicarlos. La multiubicación no es ilimitada: no admite varias subseries a la vez."
+ },
+ {
+  "numero": "1.34",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Aviso en Administración con las comunicaciones sin serie o sin subserie y enlace directo a cada una para reclasificarla. En los módulos funcionales la TRD se asigna sola (en trámites se hereda del tipo de trámite; en contratación, de la modalidad), se puede cambiar en cualquier etapa y es obligatoria para cerrar el expediente."
+ },
+ {
+  "numero": "1.35",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Nivel de acceso por expediente y comunicación (pública, clasificada o reservada, conforme a la Ley 1712 de 2014): una clasificada o reservada se oculta del listado y del FUID, y bloquea el detalle con auditoría, para quien no pertenece a esa dependencia. Los módulos de trámites y contratación asignan el mismo nivel desde su pestaña Administración; rige también la descarga de documentos y cada consulta queda en la bitácora."
+ },
+ {
+  "numero": "1.36",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada documento tiene identificador propio y huella SHA-256."
+ },
+ {
+  "numero": "1.37",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Co-firma: varios funcionarios pueden firmar el mismo oficio o memorando ya radicado; cada firma es electrónica con huella SHA-256 sobre el mismo contenido, con su propio sello de tiempo, y todas se listan en el detalle."
+ },
+ {
+  "numero": "1.38",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No hay conversión automática a un formato de preservación a largo plazo (PDF/A)."
+ },
+ {
+  "numero": "1.39",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Selección múltiple de subseries, incluso de distintas series o dependencias, con edición en lote de la retención y la disposición."
+ },
+ {
+  "numero": "1.40",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No implementado."
+ },
+ {
+  "numero": "1.41",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El modelo de datos no impone límites artificiales al número de series, subseries, expedientes ni documentos."
+ },
+ {
+  "numero": "1.42",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Serie, subserie y expediente se heredan del expediente al capturar; el tipo documental (entre los definidos en la TRD para esa subserie) se elige, de forma opcional, al subir cada documento y se valida contra la subserie del expediente."
+ },
+ {
+  "numero": "1.43",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Cada serie tiene un «máximo de folios por tomo» configurable; el FUID calcula y muestra el número de tomos de cada expediente (folios divididos por el máximo, redondeado hacia arriba). El índice electrónico no se parte físicamente en tomos numerados firmados por separado."
+ },
+ {
+  "numero": "1.44",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Panel de disposición final con lo que está vencido y lo que vence próximamente."
+ },
+ {
+  "numero": "1.45",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada documento tiene su fecha propia, distinta de la de carga si hace falta, y el índice se ordena por ella de forma ascendente."
+ },
+ {
+  "numero": "1.46",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Criterio de orden por serie (fecha del documento, orden de incorporación o nombre), editable desde el detalle del expediente por un administrador de archivo y auditado; el número de índice que respalda la huella firmada no cambia, solo el orden visual."
+ },
+ {
+  "numero": "1.47",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El índice electrónico se exporta a CSV (hoja de cálculo) y a XML, con orden, nombre, tamaño, huella y quién lo subió."
+ },
+ {
+  "numero": "1.48",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada documento queda con su posición en el índice (orden) desde el momento en que se agrega."
+ },
+ {
+  "numero": "1.49",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El expediente documental muestra su índice desde que se abre, aunque esté vacío."
+ },
+ {
+  "numero": "1.50",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Al cerrar el expediente se calcula y guarda la huella del índice, conforme al artículo 4.3.2.4 del Acuerdo 001 de 2024 del AGN."
+ },
+ {
+  "numero": "1.51",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Exportación dedicada con las columnas del formato oficial (Acuerdo 042 de 2002 del AGN, Anexo 3); la columna Folios suma el número real declarado por documento. Incluye los expedientes archivados desde los módulos de trámites y contratación, con una columna Origen y filtro por origen."
+ },
+ {
+  "numero": "1.52",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Botón de descarga en Expedientes, bajo demanda y con los mismos filtros de la pantalla."
+ },
+ {
+  "numero": "1.53",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La huella SHA-256 es visible en el detalle de cada documento."
+ },
+ {
+  "numero": "1.54",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No implementado."
+ },
+ {
+  "numero": "1.55",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No implementado."
+ },
+ {
+  "numero": "1.56",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No implementado."
+ },
+ {
+  "numero": "1.57",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Además del panel de Disposición final, un resumen diario por correo avisa a los administradores de archivo los documentos físicos y electrónicos que entran en disposición final en los próximos 90 días, los que ya cumplieron su retención y los que deben transferirse al archivo central."
+ },
+ {
+  "numero": "1.58",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Panel de pendientes de disposición final, ordenado por fecha de vencimiento."
+ },
+ {
+  "numero": "1.59",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Formulario explícito con motivo obligatorio para cada acción sobre la disposición final."
+ },
+ {
+  "numero": "1.60",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "El sistema genera e imprime el rótulo de radicación con código de barras Code 128 y un QR, derivados del número de radicado, para adherir al documento físico; el QR lleva a una página pública de verificación. La lectura óptica de un código impreso (cámara o escáner) al recibir un documento no está disponible."
+ },
+ {
+  "numero": "2.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Restringido al permiso de administrar archivo."
+ },
+ {
+  "numero": "2.2",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Crear o editar una serie o subserie, incluida la edición en lote, queda en la bitácora con cadena de huellas además del registro de la cuenta."
+ },
+ {
+  "numero": "2.3",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La clasificación es una referencia, no una copia: el cambio aplica de inmediato a todo lo que la usa."
+ },
+ {
+  "numero": "2.4",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Cubre conservación total, eliminación, selección, microfilmación y transferencia; ninguna eliminación es automática, todas piden confirmación humana."
+ },
+ {
+  "numero": "2.5",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El modelo no impone un tope superior al número de series, subseries o reglas de disposición."
+ },
+ {
+  "numero": "2.6",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La retención se configura por serie: cuenta desde la radicación de cada documento (por defecto) o desde el cierre del expediente que lo contiene; con la segunda opción, una comunicación no entra a disposición final hasta que su expediente se cierra, y el cálculo usa la fecha de cierre real."
+ },
+ {
+  "numero": "2.7",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Importar una TRD vigente cierra la anterior; nunca la borra."
+ },
+ {
+  "numero": "2.8",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Panel de pendientes ordenado por fecha y agrupable por serie o subserie."
+ },
+ {
+  "numero": "2.9",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Selección múltiple con motivación compartida; las que exigen acta quedan bajo una sola acta."
+ },
+ {
+  "numero": "2.10",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Semáforo visual y aviso en la pestaña Disposición final con lo que entra en disposición final en los próximos 90 días, más un correo diario a los administradores de archivo con esas alertas."
+ },
+ {
+  "numero": "2.11",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Un administrador de archivo puede aplazar la disposición final de una comunicación vencida a una fecha futura, con motivo obligatorio y constancia en la bitácora inalterable."
+ },
+ {
+  "numero": "2.12",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No implementado."
+ },
+ {
+  "numero": "2.13",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La disposición final por lote omite, con motivo explícito, las comunicaciones cuya disposición exige acta mientras sigan archivadas en un expediente."
+ },
+ {
+  "numero": "2.14",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Huella SHA-256 por documento y huella de verificación del índice completo (orden, nombre y huella de cada documento); la exportación CSV y XML del índice la incluye siempre, no solo con el expediente cerrado, para que el sistema que recibe el archivo pueda cotejar su integridad."
+ },
+ {
+  "numero": "2.15",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No implementado."
+ },
+ {
+  "numero": "2.16",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Sección «Transferencias a archivo central» en Disposición final, con fecha de transferencia, fecha de confirmación y quién confirmó, más una tarjeta de estado en Reportes: registradas, con recepción confirmada y pendientes de confirmar."
+ },
+ {
+  "numero": "2.17",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Una transferencia registrada se conserva hasta que un administrador de archivo confirma la recepción en el archivo central; mientras no se confirme, la comunicación no avanza a disposición final aunque haya cumplido su retención."
+ },
+ {
+  "numero": "3.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Lista de extensiones permitidas configurable en Administración → Seguridad, exigida por el servidor en toda subida de archivos."
+ },
+ {
+  "numero": "3.2",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cualquier formato incluido en la lista permitida se sube igual."
+ },
+ {
+  "numero": "3.3",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Toda comunicación puede clasificarse con serie y subserie."
+ },
+ {
+  "numero": "3.4",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El modelo de datos no impone límites artificiales al número de documentos."
+ },
+ {
+  "numero": "3.5",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Hasta 10 archivos por comunicación (máximo configurable por archivo, validado en el navegador y en el servidor), gestionados como el conjunto de adjuntos de ese radicado. La lista de formatos permitidos excluye los comprimidos (.zip, .rar y similares) y el servidor la exige siempre."
+ },
+ {
+  "numero": "3.6",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada documento queda ligado a su comunicación."
+ },
+ {
+  "numero": "3.7",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Las validaciones de tamaño y formato se hacen en el navegador y en el servidor."
+ },
+ {
+  "numero": "3.8",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Matriz de notificaciones por módulo (SGDEA, contratación, trámites y administración) en Administración → Correo institucional: cada notificación se enciende o apaga y se prueba con su plantilla real. Avisos inmediatos (firmas, flujos, asignaciones) con hasta 4 intentos en 3 días y resumen diario de alertas (vencimientos, firmas sin atender, memorandos por vencer). Cada notificación tiene plantilla editable en Correo institucional → Plantillas (asunto, título, cuerpo y botón, con editor visual o HTML, imágenes, enlaces y recuadros), con palabras reservadas como [RADICADO], [NOMBRE] o [LISTA_ALERTAS] que se reemplazan por los datos reales al enviar, diseño general con encabezado y pie comunes, vista previa, envío de prueba y restauración de la plantilla predeterminada."
+ },
+ {
+  "numero": "3.9",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Al subir un documento se puede indicar que reemplaza a otro del mismo expediente; ninguna versión se borra y el índice muestra la cadena completa («Versión de» y «Reemplazado por»)."
+ },
+ {
+  "numero": "3.10",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Validación de campos obligatorios en cada formulario."
+ },
+ {
+  "numero": "3.11",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No implementado."
+ },
+ {
+  "numero": "3.12",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No existe una cola de ingesta de documentos."
+ },
+ {
+  "numero": "3.13",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Se genera código de barras Code 128 y QR del radicado y se estampan sobre el PDF adjunto. No hay integración con equipos o servicios de escaneo ni con reconocimiento óptico (OCR, ICR, OMR)."
+ },
+ {
+  "numero": "3.14",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No hay integración con correo para captura de mensajes."
+ },
+ {
+  "numero": "3.15",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No hay integración con correo para captura de mensajes."
+ },
+ {
+  "numero": "3.16",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No hay integración con correo para captura de mensajes."
+ },
+ {
+  "numero": "3.17",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Firma individual automática al radicar, co-firma de varios funcionarios sobre la misma comunicación y firma en lote desde la bandeja: se marcan varios oficios o memorandos sin la firma del usuario y se firman en una sola acción (omite los que no aplican sin abortar el lote), cada uno con su huella y su registro en la bitácora."
+ },
+ {
+  "numero": "3.18",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Los tres mecanismos están integrados: (1) firma electrónica con huella SHA-256 (Ley 527 de 1999, Decreto 1074 de 2015) y una abstracción de proveedor de firma con punto de conexión para una entidad de certificación digital acreditada; (2) estampado cronológico mediante un cliente RFC 3161 que pide un token verificable a una autoridad de sellado configurable, más un sello interno por la bitácora encadenada por huella cuando no hay autoridad configurada; (3) cifrado de documentos y base de datos en reposo (AES-256) y de todo el tráfico con TLS."
+ },
+ {
+  "numero": "3.19",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "El oficio de salida tiene un paso de despacho efectivo que registra el medio (correo electrónico, físico, mensajería o correo certificado, entrega personal), el destino y la fecha, con el número de guía en la observación y constancia en la bitácora; ese paso, y no la radicación, cierra el ciclo de la comunicación recibida. No hay integración con la API de empresas de mensajería para traer el estado del envío."
+ },
+ {
+  "numero": "3.20",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "El modelo de datos de la firma y la abstracción de proveedor contemplan los formatos PAdES y CAdES (campo de formato); producirlos exige conectar una entidad de certificación digital acreditada. XAdES no está contemplado."
+ },
+ {
+  "numero": "3.21",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Visor propio en ventana modal para PDF e imágenes; los otros tipos se descargan para abrirse con su aplicación."
+ },
+ {
+  "numero": "3.22",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El borrador de respuesta de una comunicación recibida se guarda, se reabre precargado y se reedita hasta que se radica como oficio de salida (desde ahí queda bloqueado). En un expediente abierto se corrige la metadata de cada archivo (nombre, tipo documental, folios, fecha) y se retira del índice un archivo subido por error, mientras no se cierre el expediente, momento en que se firma el índice."
+ },
+ {
+  "numero": "3.23",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No hay integración con correo para captura de mensajes."
+ },
+ {
+  "numero": "3.24",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No hay integración con correo para captura de mensajes."
+ },
+ {
+  "numero": "3.25",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No hay integración con correo para captura de mensajes."
+ },
+ {
+  "numero": "3.26",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "No hay integración con correo para captura de mensajes."
+ },
+ {
+  "numero": "3.27",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Puntos de intercambio XML en las piezas clave del SGDEA: la TRD se importa y exporta en XML, y se exportan en XML el organigrama de dependencias, el vocabulario controlado, el índice electrónico de cada expediente y la bitácora de auditoría, todos con esquema propio y estable."
+ },
+ {
+  "numero": "3.28",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La edición de subseries (individual o en lote) queda en la bitácora con cadena de huellas, independiente del registro de auditoría de cuentas."
+ },
+ {
+  "numero": "3.29",
+  "desde": "PENDIENTE",
+  "estado": "PENDIENTE",
+  "nota": "Depende de la conversión a formato de preservación (PDF/A), no implementada."
+ },
+ {
+  "numero": "3.30",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Plantillas administrables de asunto y cuerpo, con marcadores que se rellenan solos al cargar ([FECHA], [DESTINATARIO], [RADICADO] y otros), organizadas por categoría; se cargan al redactar un oficio, un memorando, una respuesta o la descripción de un expediente y quedan editables antes de radicar y firmar."
+ },
+ {
+  "numero": "3.31",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Pestaña «Plantillas» del módulo: crear, editar asunto y cuerpo, categorizar, duplicar y activar o desactivar (restringido al administrador de archivo), con vista previa y contador de uso."
+ },
+ {
+  "numero": "4.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Búsqueda por campos y permisos, más el contenido de los adjuntos en PDF: al cargarlos se extrae su texto en segundo plano y el buscador de la bandeja y de los expedientes lo indexa junto con radicado, asunto, remitente y nombre de archivo."
+ },
+ {
+  "numero": "4.2",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La búsqueda de la bandeja combina varias palabras con Y (todas deben aparecer), admite «frase exacta» entre comillas, -palabra para excluir y * como comodín. El rango de tiempo tiene su propio control de período."
+ },
+ {
+  "numero": "4.3",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Listado de resultados, documentos de un resultado, expedientes de una serie (enlace directo), miniatura de cada imagen adjunta y una vista de «carpetas» que agrupa los expedientes en cajones por dependencia, con sus datos de ubicación, incluidos los de los módulos de trámites y contratación con etiqueta y filtro de origen. La vista de audio y video no aplica a este tipo de documentos."
+ },
+ {
+  "numero": "4.4",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Pestaña Reportes: volumen, tendencia mensual, distribución por dependencia, tipo y estado, y bitácora filtrable."
+ },
+ {
+  "numero": "4.5",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Gráfico de tendencia mensual, barras por dependencia, tipo y estado, y tabla de bitácora."
+ },
+ {
+  "numero": "4.6",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Muestra los intentos fallidos de acceso y los cargues de documentos rechazados de los últimos 30 días (acción CARGA_FALLIDA de la bitácora inalterable, con tarjeta dedicada en Reportes)."
+ },
+ {
+  "numero": "4.7",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Filtro por dependencia en la bandeja y buscador de serie documental por código, nombre o dependencia, con sugerencias."
+ },
+ {
+  "numero": "4.8",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Constancia imprimible por comunicación, ficha imprimible por expediente (metadatos e índice con huella), rótulo de radicación y «PDF consolidado» del expediente: un solo documento con portada, índice y cada pieza foliada (respuestas con rótulo y sello de firma, luego solicitudes con adjuntos), armado al momento sin tocar los originales."
+ },
+ {
+  "numero": "4.9",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Botón dedicado en la bandeja y en los expedientes: oculta navegación, filtros y botones, y deja solo un encabezado de contexto y la tabla de resultados."
+ },
+ {
+  "numero": "4.10",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Vista previa incrustada de PDF e imágenes en una ventana modal, sin salir de la página."
+ },
+ {
+  "numero": "4.11",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Un mismo cuadro busca por metadatos (radicado, asunto, tercero, nombre de adjunto) y por contenido: el cuerpo firmado de una comunicación enviada o memorando, el borrador de respuesta de una recibida y el texto extraído de los PDF adjuntos (ver 4.1)."
+ },
+ {
+  "numero": "4.12",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Acceso denegado por defecto en todo el módulo."
+ },
+ {
+  "numero": "4.13",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Selector de orden en la bandeja: más reciente, más antiguo, asunto o remitente y destinatario (A-Z)."
+ },
+ {
+  "numero": "4.14",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El modelo de permisos se aplica de forma uniforme a todas las vistas y exportaciones."
+ },
+ {
+  "numero": "4.15",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El botón «Vista previa» abre el PDF o la imagen en una ventana modal; para otros tipos ofrece «Abrir» y descargar."
+ },
+ {
+  "numero": "5.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El administrador de archivo define campos de metadatos adicionales desde la interfaz (texto, número, fecha, lista de opciones, sí o no), con ámbito (comunicación, expediente o ambos) y, opcionalmente, ligados a una serie."
+ },
+ {
+  "numero": "5.2",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Pantalla de administración de campos de metadato: crear, editar (nombre, ayuda, opciones, obligatoriedad, ámbito, serie, valor por defecto), activar o desactivar y eliminar; desactivar o borrar no afecta los valores ya guardados."
+ },
+ {
+  "numero": "5.3",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La clasificación (dependencia, serie, subserie y tipo documental) se hereda del expediente, y un campo de metadato ligado a una serie aporta su valor por defecto como valor inicial de toda comunicación de esa serie."
+ },
+ {
+  "numero": "5.4",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El detalle de la comunicación muestra todos sus metadatos."
+ },
+ {
+  "numero": "5.5",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Palabras clave del vocabulario controlado en cada comunicación, editables desde el detalle por quien distribuye; se muestran como etiquetas y entran a la búsqueda de texto libre."
+ },
+ {
+  "numero": "5.6",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La ficha de una comunicación incluye, además de las palabras clave, los campos de metadato adicionales definidos por el administrador; se llenan y modifican en cualquier momento desde el detalle, con validación por tipo y obligatoriedad, y quedan en la bitácora."
+ },
+ {
+  "numero": "5.7",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Validación de campos requeridos en cada formulario."
+ },
+ {
+  "numero": "5.8",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Al capturar un documento se extraen automáticamente su huella SHA-256 (calculada en el navegador), el tamaño y el tipo (MIME)."
+ },
+ {
+  "numero": "6.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Autenticación y control de acceso de la plataforma, aplicados al SGDEA."
+ },
+ {
+  "numero": "6.2",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El acceso se retira quitando el rol o desactivando la cuenta; surte efecto en la siguiente solicitud."
+ },
+ {
+  "numero": "6.3",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Vigencia opcional del rol de correspondencia: pasada la fecha se pierde el acceso automáticamente en cada solicitud, sin proceso programado ni intervención de un administrador."
+ },
+ {
+  "numero": "6.4",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Acceso denegado por defecto."
+ },
+ {
+  "numero": "6.5",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Autenticación con directorio activo institucional o con cuenta propia de la plataforma."
+ },
+ {
+  "numero": "6.6",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La bitácora es una cadena de huellas SHA-256."
+ },
+ {
+  "numero": "6.7",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada registro incluye acción, usuario, fecha y hora, IP, navegador y dispositivo (interpretados del agente de usuario y visibles como columna «Origen» en la bitácora y en su exportación)."
+ },
+ {
+  "numero": "6.8",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Los registros de la bitácora no se eliminan."
+ },
+ {
+  "numero": "6.9",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Queda en la bitácora inalterable el intento de entrar sin rol al módulo, a una sección administrativa sin permiso o a un expediente clasificado o reservado, y también el intento de ejecutar una acción sensible sin permiso (transferir, anular, disponer, reclasificar, suspender o reactivar términos, distribuir, catalogar, cerrar, reabrir o editar expedientes, cambiar el nivel de acceso o el criterio de orden)."
+ },
+ {
+  "numero": "6.10",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La bitácora no tiene opción para apagarse."
+ },
+ {
+  "numero": "6.11",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Las acciones archivísticas que modifican el estado (disposición por lote, transferencia, confirmación, anulación, aplazamiento, reclasificación) dejan constancia en la bitácora inalterable si fallan a mitad de camino (acción ERROR_EJECUCION), con tarjeta dedicada en Reportes."
+ },
+ {
+  "numero": "6.12",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Configurable en Administración → Seguridad (intentos y minutos de espera)."
+ },
+ {
+  "numero": "6.13",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El número de intentos y la ventana de bloqueo se parametrizan en Administración → Seguridad; al excederlos se bloquea el ingreso de la cuenta, queda el registro USUARIO_BLOQUEADO en la bitácora y sale un aviso inmediato por correo a los administradores y al correo de alertas del sistema. Las cuentas de directorio activo se bloquean además en el directorio."
+ },
+ {
+  "numero": "6.14",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Bitácora filtrable por acción, tipo de registro y rango de fechas, con paginación (pestaña Reportes)."
+ },
+ {
+  "numero": "6.15",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Dos niveles: (1) en el SGDEA, Administración → Copias de seguridad: copia diaria programada y botón «Hacer copia ahora» de sus tablas y documentos, con historial, verificación por huella SHA-256 y reposición de documentos faltantes; (2) respaldo general diario de la plataforma (base completa verificada, configuración e inventario del almacenamiento) con prueba mensual automática de restauración. Todo queda en la bitácora y en Procesos programados."
+ },
+ {
+  "numero": "6.16",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Copias parametrizables: carpeta y días de retención de las copias del SGDEA (visibles en Administración → Copias de seguridad) y del respaldo general (retención, copia de documentos y copia externa). Cada copia del SGDEA lleva sus metadatos: manifiesto con fecha, origen, tablas y filas, documentos y la huella SHA-256 de cada archivo; los metadatos de cada documento viajan en sus tablas."
+ },
+ {
+  "numero": "6.17",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Aviso inmediato por correo: (1) toda operación que falla a mitad de camino y se revierte avisa a los administradores del sistema, de archivo y al correo de alertas; (2) cualquier proceso programado que falla (respaldo, prueba de restauración, sincronizaciones, despliegue) envía correo. El panel «Sistema» del tablero destaca las fallas de las últimas 24 horas."
+ },
+ {
+  "numero": "6.18",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Niveles de acceso pública, clasificada y reservada (Ley 1712 de 2014), con fundamento obligatorio al restringir."
+ },
+ {
+  "numero": "6.19",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La cadena de huellas de la bitácora detecta cualquier alteración."
+ },
+ {
+  "numero": "6.20",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Tres vías: el usuario cambia su propia contraseña desde «Mi cuenta»; un administrador restablece la de una cuenta local (con la política de contraseñas y el histórico aplicados); y las cuentas de directorio activo se recuperan en el directorio institucional."
+ },
+ {
+  "numero": "6.21",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Sesión deslizante: se cierra tras 30 minutos sin actividad, con un tope absoluto de 7 días."
+ },
+ {
+  "numero": "6.22",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Las acciones críticas se ejecutan en transacciones de base de datos: se completan por entero o no se aplican."
+ },
+ {
+  "numero": "6.23",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Huella SHA-256 para firma e integridad y contraseñas con bcrypt."
+ },
+ {
+  "numero": "6.24",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "HTTPS y autenticación en todo el módulo, salvo la ventanilla pública declarada."
+ },
+ {
+  "numero": "6.25",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Perfiles ilimitados creados por el administrador en Administración → Perfiles, cada uno con permisos por funcionalidad y acción (bandeja, radicación, reparto, firma, expedientes, archivo y configuración, entre otros). Los cuatro roles de correspondencia quedan como perfiles predeterminados."
+ },
+ {
+  "numero": "6.26",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Autenticación de la plataforma, aplicada al SGDEA."
+ },
+ {
+  "numero": "6.27",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La bitácora es una cadena de huellas: cada registro incluye la huella del anterior."
+ },
+ {
+  "numero": "6.28",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La huella SHA-256 es visible en el detalle, en el listado de expedientes y como columna en las exportaciones CSV y XML."
+ },
+ {
+  "numero": "6.29",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Configurable en Administración → Seguridad."
+ },
+ {
+  "numero": "6.30",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cantidad de contraseñas recordadas configurable; se rechaza reutilizar una contraseña ya usada al restablecerla."
+ },
+ {
+  "numero": "6.31",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Lista de contraseñas débiles de uso común, rechazada siempre sin importar la configuración."
+ },
+ {
+  "numero": "6.32",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Exigencia de mayúscula, número y carácter especial, cada uno activable por separado."
+ },
+ {
+  "numero": "6.33",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Contraseñas con bcrypt, más robusto que el MD5 o SHA mínimo exigido."
+ },
+ {
+  "numero": "6.34",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El servidor renueva la sesión en cada solicitud activa; sin actividad, la siguiente solicitud exige volver a iniciar sesión."
+ },
+ {
+  "numero": "6.35",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Vigencia mínima y máxima configurables en Administración → Seguridad, con aviso en la ficha del usuario y en «Mi cuenta», y correo al titular cuando su contraseña está a 7 días o menos de vencer o ya venció. Cualquier usuario cambia su propia contraseña desde «Mi cuenta»."
+ },
+ {
+  "numero": "6.36",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Los cuatro estados de cuenta existen, se muestran y se editan desde Usuarios; «bloqueada» la fija el propio sistema al exceder los intentos fallidos de inicio de sesión."
+ },
+ {
+  "numero": "6.37",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La bitácora se registra sola en cada acción, sin intervención del usuario."
+ },
+ {
+  "numero": "6.38",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Copias automáticas diarias de todos los elementos: el SGDEA copia sus tablas (TRD, comunicaciones, expedientes, documentos, firmas, bitácora) y sus documentos (Administración → Copias de seguridad), y el respaldo general copia la base completa, la configuración del servidor y el inventario del almacenamiento. La copia externa queda preparada por parámetro."
+ },
+ {
+  "numero": "6.39",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La prueba mensual de restauración restaura el último respaldo en una base temporal, compara tablas y filas con producción y mide el tiempo; si falla, envía correo al correo de alertas y a los administradores. El resultado y el tiempo se ven en Administración → Indicadores de servicio y en Procesos programados."
+ },
+ {
+  "numero": "7.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Motor de flujos configurable: el administrador crea un flujo (pasos, transiciones y responsable por paso) desde Configuración → Flujos de trabajo, lo activa y lo aplica a una comunicación o a un expediente desde su detalle, o lo deja con inicio automático. Se avanza paso a paso eligiendo la transición, con constancia de cada movimiento en la bitácora inalterable. El mismo motor atiende los módulos de contratación y trámites con flujos propios de cada uno."
+ },
+ {
+  "numero": "7.2",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Editor visual de lienzo: se arrastran los pasos para colocarlos, se tira desde un paso hasta otro para crear la transición y un panel lateral renombra, cambia el tipo, edita la etiqueta de la conexión o borra. Los pasos tienen forma según su tipo (tarea, revisión, decisión, fin). Validación estructural (paso sin salida, inalcanzable, cierre no alcanzable). Cuando el flujo corre sobre una comunicación se muestra además como flujograma con el paso actual y los completados resaltados."
+ },
+ {
+  "numero": "7.3",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada tarea, revisión o decisión del procedimiento es un nodo del lienzo con su forma propia; las transiciones nombradas, arrastrables, conectan los nodos. La posición de cada paso se guarda; el término sugerido, el responsable y las instrucciones se editan en el detalle del paso."
+ },
+ {
+  "numero": "7.4",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada paso del flujo tiene un término sugerido en días hábiles, editable por el administrador. El término de ley de una PQRSD es fijo a propósito (Ley 1755 de 2015: 15, 10 o 30 días según el tipo), para que no pueda configurarse por debajo de la norma; el plazo por paso es la política interna, que sí se parametriza."
+ },
+ {
+  "numero": "7.5",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "El editor tiene un simulador que recorre el flujo desde el paso inicial eligiendo la salida en cada bifurcación y muestra el camino resultante, sin tocar ninguna comunicación real. No simula con datos de entrada ni tiempos."
+ },
+ {
+  "numero": "7.6",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Los pasos del flujo (que son sus estados) y la regla de asignación del responsable de cada uno (dependencia de la comunicación, dependencia fija, cargo, quien radicó, responsable del paso anterior o manual) los define el administrador desde la interfaz."
+ },
+ {
+  "numero": "7.7",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Procesos por lote: firma en lote, disposición final por lote y edición masiva de retención y disposición en la TRD. No hay procesos automáticos de flujo programados por horario sin intervención humana."
+ },
+ {
+  "numero": "7.8",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada flujo puede restringirse a una o varias dependencias: solo un funcionario de ellas, más el administrador de archivo, puede iniciarlo o avanzarlo. Sin dependencias marcadas lo opera cualquiera con permiso de distribución."
+ },
+ {
+  "numero": "7.9",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El panel muestra los expedientes y pasos pendientes; el detalle de cada comunicación calcula el paso siguiente del ciclo (repartir, redactar, radicar salida o despachar) con el rol responsable; Reportes suma el tiempo promedio de respuesta, general y por dependencia, e identifica los cuellos de botella. «Pasos de flujo a mi cargo» ordena por urgencia y la pestaña «Uso e indicadores» de cada flujo mide en días hábiles el tiempo promedio y máximo por paso, las veces que superó el término y las aplicaciones en curso con su vencimiento."
+ },
+ {
+  "numero": "7.10",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Barra de progreso por etapas en trámites y correspondencia; el flujograma de cada flujo en curso marca los pasos hechos y el paso actual, y la lista de flujos muestra cuántos hay en curso, vencidos y completados."
+ },
+ {
+  "numero": "7.11",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Un flujo admite cualquier número de pasos y transiciones, incluidos ciclos (devolver a un paso anterior); el modelo no impone tope."
+ },
+ {
+  "numero": "7.12",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "«Duplicar» crea una copia inactiva y editable del flujo (pasos, transiciones y posiciones) para trabajar una versión nueva sin tocar la que está en uso. No hay historial formal de versiones con selección de la vigente."
+ },
+ {
+  "numero": "7.13",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "«Descargar BPMN» genera un XML BPMN 2.0 válido del flujo (evento de inicio, tarea de usuario por paso, evento de fin, flujos de secuencia con nombre y diagrama con las posiciones del lienzo) que abre en cualquier herramienta BPMN."
+ },
+ {
+  "numero": "7.14",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El radicado (consecutivo atómico con formato PREFIJO-{R|E|I}-AAAA-NNNNNN) identifica de forma única el ciclo completo de cada comunicación; no existe una entidad de flujo separada de la comunicación, por lo que su propio identificador cumple el requisito."
+ },
+ {
+  "numero": "7.15",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Bitácora de expediente y de comunicación."
+ },
+ {
+  "numero": "7.16",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "La definición de flujos está restringida al administrador de archivo; la ejecución sobre una comunicación, a quien tiene permiso de distribución."
+ },
+ {
+  "numero": "7.17",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Plantillas precargadas por módulo, que se cargan con un botón y quedan como flujos normales, editables y activables: 12 del SGDEA (PQRSD, derecho de petición, acceso a información, traslado por competencia, ente de control, oficios, notificación, memorandos, transferencia documental), 8 de contratación (contratación directa, mínima cuantía, estudios previos, informe y pago, modificación, suspensión, incumplimiento, liquidación) y 8 de trámites ambientales (auto de inicio, información adicional, concepto técnico, resolución, notificación, reposición, cobro, seguimiento)."
+ },
+ {
+  "numero": "7.18",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cualquier comunicación recibida en trámite se puede detener con motivo obligatorio y reanudar después. Si es una PQRSD, además suspende y reanuda el término de ley por los días hábiles que faltaban (artículo 17 del CPACA); si no, es una pausa administrativa. Las enviadas y los memorandos quedan definitivos al radicarse. Un flujo en curso se cancela con motivo obligatorio y termina al cerrar el expediente o anular la comunicación, con el paso en que estaba en la bitácora."
+ },
+ {
+  "numero": "7.19",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Aviso en la bandeja con las comunicaciones cuyo término de ley venció o vence en 3 días, filtro «Término de ley» y correo diario a los responsables con las PQRSD, memorandos y pasos de flujo por vencer o vencidos."
+ },
+ {
+  "numero": "7.20",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Colores gris, ámbar y rojo según la cercanía al vencimiento."
+ },
+ {
+  "numero": "8.1",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Disponibilidad medida de forma continua: un vigilante del servidor consulta cada minuto el estado de la plataforma (directo a la aplicación y a través del servidor web, con comprobación de base de datos y almacenamiento) y guarda cada medición. Administración → Indicadores de servicio muestra la disponibilidad, los minutos sin respuesta y las horas de inactividad no prevista del trimestre y del año frente a los límites de 10 h por trimestre y 40 h por año. Soportes: reinicio automático de la aplicación, arranque automático de los servicios al encender, despliegues sin corte con vuelta atrás automática y aviso por correo tras 3 minutos sin respuesta."
+ },
+ {
+  "numero": "8.2",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Servicio continuo 24 horas, 7 días a la semana: aplicación con reinicio automático, arranque automático de todos los servicios, despliegues sin corte, respaldos y tareas programadas en horas de baja carga, alertas por correo de procesos caídos y medición de la disponibilidad real cada minuto (Administración → Indicadores de servicio)."
+ },
+ {
+  "numero": "8.3",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "La prueba mensual automática restaura el respaldo más reciente en una base temporal, compara el resultado y mide el tiempo; el tiempo y la fecha se ven en Administración → Indicadores de servicio. Los documentos se guardan en un almacenamiento independiente del servidor, por lo que no se restauran. El procedimiento de recuperación de un servidor nuevo está documentado; falta un simulacro completo con medición del tiempo total."
+ },
+ {
+  "numero": "8.4",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Medido en producción con la prueba de carga: búsquedas sencillas con percentil 95 de 0,77 a 0,81 s y búsquedas complejas de 0,67 a 0,76 s con 25 usuarios simultáneos y cero errores, frente a límites de 3 s y 5 s. La búsqueda por texto usa índices de trigramas sobre radicados, asuntos, terceros, contenidos y adjuntos; con 1 000 000 de radicados de prueba, una búsqueda selectiva responde en menos de 0,5 s. Administración → Indicadores de servicio repite la medición con un botón y conserva el historial."
+ },
+ {
+  "numero": "8.5",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Prueba de carga del 12 de diciembre de 2026 en producción: 16 funcionalidades principales (panel, bandeja, expedientes, matriz MoReq, bitácora, memorandos, contratación, histórico, mi cuenta y estado del servicio) medidas con 1, 10 y 25 usuarios simultáneos, 15 s por nivel y sin pausa; cero errores y todas por debajo de 5 s en el percentil 95. La más lenta, la matriz MoReq, tarda 1,64 s con 25 usuarios. La medición se repite desde Administración → Indicadores de servicio."
+ },
+ {
+  "numero": "8.6",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Arquitectura web sin estado de sesión en el servidor (la sesión viaja firmada en el navegador), con base de datos PostgreSQL y almacenamiento de documentos separables y ampliables de forma independiente; la capacidad crece agregando recursos al servidor o servidores de aplicación detrás de un balanceador. Medido en producción con 1, 10 y 25 usuarios simultáneos: sin errores y por debajo de 2 s. Con 1 000 000 de radicados de prueba las búsquedas por texto se mantienen por índices; las pantallas con conteos globales (panel) crecen en proporción al volumen y tardan cerca de 1,2 s para un usuario con esa cantidad. Administración → Indicadores de servicio muestra el volumen actual y repite la medición con los datos reales."
+ },
+ {
+  "numero": "8.7",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Aplicación web: funciona en el navegador y no requiere cliente de escritorio."
+ },
+ {
+  "numero": "8.8",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El almacén de documentos es una ruta de sistema de archivos parametrizable: sirve igual un almacenamiento en red (NFS), un disco directo (DAS) o un volumen de una red de almacenamiento (SAN) montado en esa ruta, sin cambiar código. El estado y el espacio libre se ven en Administración → Indicadores de servicio y en Copias de seguridad."
+ },
+ {
+  "numero": "8.9",
+  "desde": "PARCIAL",
+  "estado": "PARCIAL",
+  "nota": "Los desarrollos propios se despliegan solos desde la rama principal cada 5 minutos, con copia previa de la base y vuelta atrás automática, y los módulos se activan o desactivan en Administración → Módulos. No hay un sistema de complementos (plugins) de terceros."
+ },
+ {
+  "numero": "8.10",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "El administrador funcional define, sin tocar código, campos de metadatos propios con tipo texto, número, fecha, lista o sí/no, obligatoriedad, valor por defecto y ámbito (comunicación, expediente o serie) en Administración → Campos de metadato, además de TRD, flujos, perfiles, plantillas y vocabulario controlado."
+ },
+ {
+  "numero": "8.11",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Interfaz gráfica web para toda la operación y administración funcional, e interfaz por comandos para la administración en el servidor (despliegue, respaldo, prueba de restauración, actualización de la matriz y cargas de datos)."
+ },
+ {
+  "numero": "8.12",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada campo y cada proceso se explican en pantalla con ayuda contextual y en el manual."
+ },
+ {
+  "numero": "8.13",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Manual en Ayuda del SGDEA con índice, el ciclo completo de cada tipo de radicado y de expediente, y secciones de administración (TRD, dependencias, roles) y disposición final para quien administra el archivo."
+ },
+ {
+  "numero": "8.14",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Ayuda contextual por pantalla y una guía centralizada (Ayuda, enlazada desde el encabezado de toda pantalla) con el ciclo completo explicado; cada comunicación tiene una caja «qué sigue» con enlace directo a la acción pendiente."
+ },
+ {
+  "numero": "8.15",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Interfaz web basada en Tailwind CSS, con componentes comunes en todos los módulos."
+ },
+ {
+  "numero": "8.16",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Cada usuario personaliza desde el panel «Accesibilidad» y el menú: color del menú (6 temas), menú lateral contraído o expandido, tamaño del texto (100 a 150 %), modo de color (daltonismo rojo, verde o azul, escala de grises, colores invertidos), alto contraste, colores intensos, enlaces resaltados, texto espaciado, cursor grande, sin animaciones, lupa de lectura, lectura en voz alta y las letras de los atajos de teclado. Todo queda en su perfil y se aplica en cualquier equipo donde ingrese."
+ },
+ {
+  "numero": "8.17",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Formularios, menús y pestañas operables por teclado, «Saltar al contenido», Esc cierra visores y diálogos, y atajos configurables con Alt + Mayús + letra (inicio, contenido, menú, accesibilidad, lectura en voz alta, lupa, tamaño del texto, contraste, Mi cuenta, volver); «?» muestra la lista y cada persona cambia las letras o apaga los atajos, con la configuración guardada en su perfil."
+ },
+ {
+  "numero": "8.18",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Barra de navegación con el usuario conectado."
+ },
+ {
+  "numero": "8.19",
+  "desde": "COMPLETO",
+  "estado": "COMPLETO",
+  "nota": "Aplicación web: el tamaño y la posición de la ventana los maneja el navegador. La disposición de pantalla que la persona escoge (menú contraído o expandido, color del menú, tamaño del texto, colores y demás opciones de accesibilidad, atajos) se guarda en su perfil del servidor y se restaura al ingresar desde cualquier equipo."
+ }
+]

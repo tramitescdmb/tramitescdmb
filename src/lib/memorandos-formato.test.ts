@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bloquesCuerpo, fechaLargaMemorando, formatearNumeroMemorando, leerDatosMemorando, siglaDependencia, trdSugeridaMemorando } from "@/lib/memorandos-formato";
+import { bloquesCuerpo, fechaLargaMemorando, formatearNumeroMemorando, leerDatosMemorando, normalizarSiglaOficina, siglaDependencia, trdSugeridaMemorando } from "@/lib/memorandos-formato";
 
 describe("número del memorando", () => {
   it("toma la sigla del nombre de la dependencia", () => {
@@ -7,6 +7,26 @@ describe("número del memorando", () => {
     expect(siglaDependencia("Subdirección de Evaluación y Control Ambiental - SEYCA - Grupo Evaluación para la Sostenibilidad", "710")).toBe("SEYCA");
     expect(siglaDependencia("Dirección General", "100")).toBe("DG");
     expect(siglaDependencia("Oficina sin sigla", "130")).toBe("130");
+  });
+
+  it("la sigla guardada por el administrador tiene prioridad sobre la del nombre", () => {
+    const nombre = "Subdirección de Evaluación y Control Ambiental - SEYCA - Grupo Evaluación para la Sostenibilidad";
+    expect(siglaDependencia(nombre, "710", "SEYCA-GES")).toBe("SEYCA-GES");
+    expect(siglaDependencia(nombre, "710", "  ges ")).toBe("GES");
+    expect(siglaDependencia(nombre, "710", null)).toBe("SEYCA");
+    expect(siglaDependencia(nombre, "710", "x")).toBe("SEYCA");
+  });
+
+  it("normaliza la sigla de la oficina: mayúsculas, sin tildes ni espacios, de 2 a 12 caracteres", () => {
+    expect(normalizarSiglaOficina("adei")).toBe("ADEI");
+    expect(normalizarSiglaOficina("Seyca - Ges")).toBe("SEYCA-GES");
+    expect(normalizarSiglaOficina("Planeación")).toBe("PLANEACION");
+    expect(normalizarSiglaOficina("Ñapa")).toBe("ÑAPA");
+    expect(normalizarSiglaOficina("A")).toBeNull();
+    expect(normalizarSiglaOficina("1ADEI")).toBeNull();
+    expect(normalizarSiglaOficina("ADEI/2026")).toBeNull();
+    expect(normalizarSiglaOficina("ABCDEFGHIJKLM")).toBeNull();
+    expect(normalizarSiglaOficina("")).toBeNull();
   });
 
   it("sigue el formato del modelo ADEI – 054 /2026", () => {
@@ -35,9 +55,28 @@ describe("datos guardados", () => {
     });
     expect(d?.numero).toBe("ADEI – 054 /2026");
     expect(d?.ciudad).toBe("Bucaramanga");
-    expect(d?.proyecto).toBeNull();
+    expect(d?.proyectos).toEqual([]);
+    expect(d?.revisores).toEqual([]);
     expect(leerDatosMemorando(null)).toBeNull();
     expect(leerDatosMemorando({ numero: "x" })).toBeNull();
+    expect(d?.masivo).toBeNull();
+  });
+
+  it("lee varios proyectó / revisó y también el formato viejo de una sola persona", () => {
+    const base = { numero: "ADEI – 1 /2026", para: { nombre: "A", cargo: "B" }, de: { nombre: "C", cargo: "D" } };
+    const viejo = leerDatosMemorando({ ...base, proyecto: { nombre: "P", cargo: "x" }, reviso: { nombre: "R", cargo: "y" } });
+    expect(viejo?.proyectos).toEqual([{ nombre: "P", cargo: "x" }]);
+    expect(viejo?.revisores).toEqual([{ nombre: "R", cargo: "y" }]);
+    const nuevo = leerDatosMemorando({ ...base, proyectos: [{ id: "u1", nombre: "P1", cargo: "x" }, { id: "u2", nombre: "P2", cargo: "x" }, { nombre: "" }], revisores: [] });
+    expect(nuevo?.proyectos).toEqual([{ id: "u1", nombre: "P1", cargo: "x" }, { id: "u2", nombre: "P2", cargo: "x" }]);
+    expect(nuevo?.revisores).toEqual([]);
+  });
+
+  it("lee el grupo de un envío masivo y descarta grupos desconocidos", () => {
+    const base = { numero: "ADEI – 001 /2026", para: { nombre: "FUNCIONARIOS DE PLANTA DE LA CDMB", cargo: "" }, de: { nombre: "Oscar", cargo: "Jefe" } };
+    expect(leerDatosMemorando({ ...base, masivo: { grupo: "PLANTA", total: 312 } })?.masivo).toEqual({ grupo: "PLANTA", total: 312 });
+    expect(leerDatosMemorando({ ...base, masivo: { grupo: "OTRO", total: 3 } })?.masivo).toBeNull();
+    expect(leerDatosMemorando(base)?.para.cargo).toBe("");
   });
 });
 
@@ -74,6 +113,13 @@ describe("TRD sugerida para memorandos", () => {
   });
   it("si no hay memorandos, usa comunicaciones internas de esa oficina, nunca las de otra", () => {
     expect(trdSugeridaMemorando(series, "A")).toEqual({ serieId: "s1", subserieId: "a2" });
+  });
+  it("sin memorandos ni comunicaciones internas no preselecciona nada (ni planes ni circulares)", () => {
+    const otras = [
+      { id: "d1", nombre: "PLANES", dependenciaId: "D", subseries: [{ id: "x1", nombre: "Plan de acción" }] },
+      { id: "d2", nombre: "CIRCULARES", dependenciaId: "D", subseries: [{ id: "x2", nombre: "Circulares informativas" }] },
+    ];
+    expect(trdSugeridaMemorando(otras, "D")).toBeNull();
   });
   it("sin TRD aplicable no sugiere nada", () => {
     expect(trdSugeridaMemorando(series, "C")).toBeNull();

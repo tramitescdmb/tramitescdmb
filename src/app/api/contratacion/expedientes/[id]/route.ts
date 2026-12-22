@@ -11,6 +11,8 @@ import {
   puedeAsignarPersonalContrato,
   puedeEliminarExpedienteContractual,
   puedeEditarDatosContrato,
+  esSuPropioContrato,
+  MENSAJE_PROPIO_CONTRATO,
 } from "@/lib/permisos";
 import {
   asegurarContratistaDeUsuario,
@@ -27,7 +29,8 @@ import {
 import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { anioColombia } from "@/lib/fecha";
 import { subserieDeModalidad } from "@/lib/trd-clasificacion";
-import { MENSAJE_EXPEDIENTE_CERRADO, contratoCerrado, sincronizarArchivoContrato } from "@/lib/archivo-central";
+import { MENSAJE_EXPEDIENTE_CERRADO } from "@/lib/archivo-central";
+import { contratoCerrado } from "@/lib/contratacion-cierre";
 
 const MODALIDADES_VALIDAS = new Set(Object.keys(ETIQUETA_MODALIDAD));
 
@@ -36,6 +39,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   const permisos = await obtenerPermisosUsuario(session.userId);
+  if (esSuPropioContrato(permisos, { id })) {
+    await registrarAccesoDenegadoAccion("modificar su propio contrato", id, session, req.headers);
+    return NextResponse.json({ error: MENSAJE_PROPIO_CONTRATO }, { status: 403 });
+  }
 
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
@@ -142,7 +149,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       await registrarAccesoDenegadoAccion("editar los datos generales de un expediente", id, session, req.headers);
       return NextResponse.json({ error: "No tiene permiso para editar los datos generales de este expediente." }, { status: 403 });
     }
-    const CAMPOS_SECOP = ["numeroContrato", "numeroProcesoSecop", "fechaSuscripcion", "fechaInicio", "fechaFinEstimada", "modalidadSeleccion", "tipoContrato", "causalContratacionDirecta", "valor"];
+    // El N.º de contrato es de GECON (act. 19), no de SECOP II: se puede editar aunque esté enlazado (decisión del 6-dic-2026).
+    const CAMPOS_SECOP = ["numeroProcesoSecop", "fechaSuscripcion", "fechaInicio", "fechaFinEstimada", "modalidadSeleccion", "tipoContrato", "causalContratacionDirecta", "valor"];
     if (CAMPOS_SECOP.some((k) => k in body)) {
       const enlace = await db.expedienteContractual.findUnique({ where: { id }, select: { idContratoSecop: true } });
       if (enlace?.idContratoSecop) {
@@ -264,7 +272,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (codigoNuevo && codigoNuevo !== codigoAnterior) {
       await registrarEventoContratacion(id, "DATOS_CONTRATO_ACTUALIZADOS", `Código de proceso: ${codigoAnterior ?? "sin código"} → ${codigoNuevo}.`, session.userId);
     }
-    await sincronizarArchivoContrato(id);
     return NextResponse.json({ ok: true });
   }
 
@@ -356,6 +363,10 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   const permisos = await obtenerPermisosUsuario(session.userId);
+  if (esSuPropioContrato(permisos, { id })) {
+    await registrarAccesoDenegadoAccion("eliminar su propio contrato", id, session, req.headers);
+    return NextResponse.json({ error: MENSAJE_PROPIO_CONTRATO }, { status: 403 });
+  }
   if (!puedeEliminarExpedienteContractual(permisos)) {
     await registrarAccesoDenegadoAccion("eliminar un expediente", id, session, req.headers);
     return NextResponse.json({ error: "Solo el administrador o el jefe de contratación pueden eliminar un expediente." }, { status: 403 });

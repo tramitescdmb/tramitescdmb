@@ -5,7 +5,7 @@ import { BuscadorSubserieTRD } from "@/components/BuscadorSubserieTRD";
 import { Field } from "@/components/Field";
 import { useCatalogoTrd } from "@/components/trd/CatalogoTrd";
 
-export function ReclasificarTrdForm({ action, ayudaMotivo }: { action: string; ayudaMotivo?: string }) {
+export function ReclasificarTrdForm({ action, ayudaMotivo, textoBoton = "Reclasificar", campoExtra }: { action: string; ayudaMotivo?: string; textoBoton?: string; campoExtra?: { name: string; value: string } }) {
   const { series, cargando, error } = useCatalogoTrd();
   if (cargando) {
     return (
@@ -17,6 +17,7 @@ export function ReclasificarTrdForm({ action, ayudaMotivo }: { action: string; a
   if (error) return <p className="text-xs text-red-700">{error}</p>;
   return (
     <form action={action} method="post" className="space-y-3">
+      {campoExtra && <input type="hidden" name={campoExtra.name} value={campoExtra.value} />}
       <BuscadorSubserieTRD series={series} nameSubserie="subserieId" requerido />
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[260px] flex-1">
@@ -26,7 +27,7 @@ export function ReclasificarTrdForm({ action, ayudaMotivo }: { action: string; a
         </div>
         <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
           <FolderTree className="h-3.5 w-3.5" aria-hidden />
-          Reclasificar
+          {textoBoton}
         </button>
       </div>
     </form>

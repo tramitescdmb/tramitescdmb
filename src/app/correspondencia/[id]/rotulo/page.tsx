@@ -34,6 +34,7 @@ export default async function RotuloPage({ params }: { params: Promise<{ id: str
     headers(),
   ]);
   if (!c) notFound();
+  if (c.tipo === "INTERNA") redirect(`/memorandos/${c.id}`);
   if (!(await puedeVerComunicacion(permisos, session.userId, c.id))) notFound();
 
   const proto = h.get("x-forwarded-proto") ?? "https";

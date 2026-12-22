@@ -1,9 +1,12 @@
 import type { EstadoComunicacion, TipoComunicacion } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 import type { PermisosUsuario } from "@/lib/permisos";
 import { puedeDistribuir, puedeAdministrarArchivo, puedeDespachar } from "@/lib/permisos";
 import { contarPasosFlujoVencidos } from "@/lib/flujos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
+import { SIN_GECON } from "@/lib/archivo-central";
+import { conCachePanel } from "@/lib/cache-panel";
 
 const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
@@ -24,6 +27,7 @@ export const ETIQUETA_ESTADO_PANEL: Record<EstadoComunicacion, string> = {
   RESPONDIDA: "Respondida",
   ARCHIVADA: "Archivada",
   ANULADA: "Anulada",
+  TRASLADADA_TRAMITE: "Trasladada a trámite",
 };
 
 function inicioDeMesUTC(offset = 0): Date {
@@ -32,21 +36,36 @@ function inicioDeMesUTC(offset = 0): Date {
 }
 const claveMes = (d: Date) => d.toISOString().slice(0, 7);
 
+/** Conteos de toda la entidad del panel «Mi trabajo»: se calculan una vez por intervalo para todos los usuarios. */
+async function contadoresGlobalesPanel() {
+  return conCachePanel("panel-contadores-globales", async () => {
+    const ahora = new Date();
+    const en3DiasHabiles = new Date(ahora.getTime() + 3 * 24 * 60 * 60 * 1000);
+    const [pendientesProcesoRecibidas, devueltasEsperandoReparto, oficiosSinDespachar, vencidasGlobal, porVencerGlobal, flujosPasoVencido] = await Promise.all([
+      db.comunicacion.count({
+        where: { tipo: "RECIBIDA", estado: { in: ["RADICADA", "EN_REPARTO"] }, distribuciones: { none: { activa: true } } },
+      }),
+      db.comunicacion.count({
+        where: { tipo: "RECIBIDA", estado: "EN_REPARTO", distribuciones: { some: { devueltaEn: { not: null } } } },
+      }),
+      db.comunicacion.count({
+        where: { tipo: "ENVIADA", estado: { notIn: ["ANULADA"] }, despachadaEn: null, firmas: { some: {} } },
+      }),
+      db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { lt: ahora } } }),
+      db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { gte: ahora, lt: en3DiasHabiles } } }),
+      getCalendarioLaboral().then((cal) => contarPasosFlujoVencidos(cal)),
+    ]);
+    return { pendientesProcesoRecibidas, devueltasEsperandoReparto, oficiosSinDespachar, vencidasGlobal, porVencerGlobal, flujosPasoVencido };
+  });
+}
+
 export async function obtenerPanelMiTrabajo(userId: string, permisos: PermisosUsuario) {
   const ahora = new Date();
   const en3DiasHabiles = new Date(ahora.getTime() + 3 * 24 * 60 * 60 * 1000);
 
-  const [
-    misDistribuciones,
-    pendientesProcesoRecibidas,
-    devueltasEsperandoReparto,
-    oficiosSinDespachar,
-    vencidasGlobal,
-    porVencerGlobal,
-    flujosPasoVencido,
-  ] = await Promise.all([
+  const [misDistribuciones, globales] = await Promise.all([
     db.distribucion.findMany({
-      where: { usuarioId: userId, activa: true, comunicacion: { estado: { in: ESTADOS_ACTIVOS } } },
+      where: { usuarioId: userId, activa: true, comunicacion: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS } } },
       select: {
         fechaAsignacion: true,
         comunicacion: {
@@ -55,19 +74,9 @@ export async function obtenerPanelMiTrabajo(userId: string, permisos: PermisosUs
       },
       orderBy: { fechaAsignacion: "desc" },
     }),
-    db.comunicacion.count({
-      where: { tipo: "RECIBIDA", estado: { in: ["RADICADA", "EN_REPARTO"] }, distribuciones: { none: { activa: true } } },
-    }),
-    db.comunicacion.count({
-      where: { tipo: "RECIBIDA", estado: "EN_REPARTO", distribuciones: { some: { devueltaEn: { not: null } } } },
-    }),
-    db.comunicacion.count({
-      where: { tipo: "ENVIADA", estado: { notIn: ["ANULADA"] }, despachadaEn: null, firmas: { some: {} } },
-    }),
-    db.comunicacion.count({ where: { estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { lt: ahora } } }),
-    db.comunicacion.count({ where: { estado: { in: ESTADOS_ACTIVOS }, fechaVencimiento: { gte: ahora, lt: en3DiasHabiles } } }),
-    getCalendarioLaboral().then((cal) => contarPasosFlujoVencidos(cal)),
+    contadoresGlobalesPanel(),
   ]);
+  const { pendientesProcesoRecibidas, devueltasEsperandoReparto, oficiosSinDespachar, vencidasGlobal, porVencerGlobal, flujosPasoVencido } = globales;
 
   const vistas = new Set<string>();
   const misPendientes: {
@@ -107,6 +116,10 @@ export async function obtenerPanelMiTrabajo(userId: string, permisos: PermisosUs
 
 export async function obtenerPanelCorrespondenciaVista(permisos: PermisosUsuario) {
   const esAdmin = puedeAdministrarArchivo(permisos);
+  return conCachePanel(`panel-correspondencia-${esAdmin}`, () => calcularPanelCorrespondenciaVista(esAdmin));
+}
+
+async function calcularPanelCorrespondenciaVista(esAdmin: boolean) {
   const desde6Meses = inicioDeMesUTC(-5);
   const inicioMes = inicioDeMesUTC(0);
 
@@ -118,30 +131,28 @@ export async function obtenerPanelCorrespondenciaVista(permisos: PermisosUsuario
     evolucionRaw,
     recibidasMes,
     enviadasMes,
-    internasMes,
     pqrsdMes,
     topDependenciasRaw,
     tiempoRespuestaRaw,
   ] = await Promise.all([
-    db.comunicacion.count(),
-    db.comunicacion.groupBy({ by: ["estado"], _count: { _all: true }, where: { estado: { in: ESTADOS_ACTIVOS } } }),
-    db.comunicacion.groupBy({ by: ["tipo"], _count: { _all: true }, where: { estado: { in: ESTADOS_ACTIVOS } } }),
-    db.comunicacion.count({ where: { estado: { not: "ANULADA" }, OR: [{ serieId: null }, { subserieId: null }] } }),
+    db.comunicacion.count({ where: SIN_MEMORANDOS }),
+    db.comunicacion.groupBy({ by: ["estado"], _count: { _all: true }, where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS } } }),
+    db.comunicacion.groupBy({ by: ["tipo"], _count: { _all: true }, where: { ...SIN_MEMORANDOS, estado: { in: ESTADOS_ACTIVOS } } }),
+    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, estado: { not: "ANULADA" }, OR: [{ serieId: null }, { subserieId: null }] } }),
     db.$queryRaw<{ mes: Date; tipo: string; total: bigint }[]>`
       SELECT date_trunc('month', "fechaRadicacion") AS mes, tipo, COUNT(*)::bigint AS total
       FROM "Comunicacion"
-      WHERE "fechaRadicacion" >= ${desde6Meses} AND estado = ANY(${ESTADOS_ACTIVOS}::"EstadoComunicacion"[])
+      WHERE "fechaRadicacion" >= ${desde6Meses} AND tipo <> 'INTERNA' AND estado = ANY(${ESTADOS_ACTIVOS}::"EstadoComunicacion"[])
       GROUP BY 1, 2
     `,
     db.comunicacion.count({ where: { tipo: "RECIBIDA", tipoPqrsd: null, fechaRadicacion: { gte: inicioMes } } }),
     db.comunicacion.count({ where: { tipo: "ENVIADA", fechaRadicacion: { gte: inicioMes } } }),
-    db.comunicacion.count({ where: { tipo: "INTERNA", fechaRadicacion: { gte: inicioMes } } }),
     db.comunicacion.count({ where: { tipo: "RECIBIDA", tipoPqrsd: { not: null }, fechaRadicacion: { gte: inicioMes } } }),
     esAdmin
       ? db.comunicacion.groupBy({
           by: ["dependenciaDestinoId"],
           _count: { _all: true },
-          where: { dependenciaDestinoId: { not: null } },
+          where: { ...SIN_MEMORANDOS, dependenciaDestinoId: { not: null } },
           orderBy: { _count: { dependenciaDestinoId: "desc" } },
           take: 8,
         })
@@ -205,7 +216,7 @@ export async function obtenerPanelCorrespondenciaVista(permisos: PermisosUsuario
   return {
     esAdmin,
     totalHistorico: totalComunicaciones,
-    mes: { recibidas: recibidasMes, enviadas: enviadasMes, internas: internasMes, pqrsd: pqrsdMes },
+    mes: { recibidas: recibidasMes, enviadas: enviadasMes, pqrsd: pqrsdMes },
     activos: { total: totalActivos, porEstado, porTipo: porTipoActivo },
     sinClasificar,
     evolucion,
@@ -216,6 +227,10 @@ export async function obtenerPanelCorrespondenciaVista(permisos: PermisosUsuario
 
 export async function obtenerPanelArchivoVista(permisos: PermisosUsuario) {
   const esAdmin = puedeAdministrarArchivo(permisos);
+  return conCachePanel(`panel-archivo-${esAdmin}`, () => calcularPanelArchivoVista(esAdmin));
+}
+
+async function calcularPanelArchivoVista(esAdmin: boolean) {
 
   const [
     expedientesAbiertos,
@@ -227,14 +242,14 @@ export async function obtenerPanelArchivoVista(permisos: PermisosUsuario) {
     transferenciasTotal,
     transferenciasConfirmadas,
   ] = await Promise.all([
-    db.expedienteDocumental.count({ where: { estado: "ABIERTO" } }),
-    db.expedienteDocumental.count(),
+    db.expedienteDocumental.count({ where: { estado: "ABIERTO", ...SIN_GECON } }),
+    db.expedienteDocumental.count({ where: SIN_GECON }),
     db.documentoArchivo.count({ where: { retiradoEn: null } }),
     db.prestamoExpediente.count({ where: { fechaDevolucionReal: null } }),
     db.serieDocumental.count({ where: { vigenteHasta: null } }),
     db.subserieDocumental.count({ where: { activo: true } }),
-    db.comunicacion.count({ where: { transferidaCentralEn: { not: null } } }),
-    db.comunicacion.count({ where: { transferenciaConfirmadaEn: { not: null } } }),
+    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, transferidaCentralEn: { not: null } } }),
+    db.comunicacion.count({ where: { ...SIN_MEMORANDOS, transferenciaConfirmadaEn: { not: null } } }),
   ]);
 
   return {
@@ -254,6 +269,10 @@ export async function obtenerPanelArchivoVista(permisos: PermisosUsuario) {
 }
 
 export async function obtenerPanelSistemaVista() {
+  return conCachePanel("panel-sistema", calcularPanelSistemaVista, 30_000);
+}
+
+async function calcularPanelSistemaVista() {
   const hace30Dias = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const hace24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
 

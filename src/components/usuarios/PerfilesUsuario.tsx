@@ -20,19 +20,26 @@ type PerfilOpcion = { id: string; nombre: string; modulo: string; descripcion: s
 
 const clave = (funcionalidad: string, tipo: Excepcion["tipo"]) => `${funcionalidad}|${tipo}`;
 
-const MODULOS = MODULOS_PERFIL.filter((m) => m !== "GENERAL");
+const MODULOS_VISIBLES = MODULOS_PERFIL.filter((m) => m !== "GENERAL");
 
 export function PerfilesUsuario({
   usuarioId,
   perfiles,
   asignadosIniciales,
   excepcionesIniciales,
+  modulos,
+  endpoint,
 }: {
   usuarioId: string;
   perfiles: PerfilOpcion[];
   asignadosIniciales: string[];
   excepcionesIniciales: Excepcion[];
+  /** Limita las pestañas a estos módulos (p. ej. la administración propia del SGDEA). */
+  modulos?: ModuloPerfil[];
+  /** Ruta que guarda; por defecto la administración general de usuarios. */
+  endpoint?: string;
 }) {
+  const MODULOS = modulos?.length ? MODULOS_VISIBLES.filter((m) => modulos.includes(m)) : MODULOS_VISIBLES;
   const router = useRouter();
   const [asignados, setAsignados] = useState(() => new Set(asignadosIniciales));
   const [excepciones, setExcepciones] = useState<Map<string, Excepcion>>(
@@ -40,7 +47,7 @@ export function PerfilesUsuario({
   );
   const [modulo, setModulo] = useState<ModuloPerfil>(() => {
     const conAlgo = MODULOS.find((m) => perfiles.some((p) => p.modulo === m && asignadosIniciales.includes(p.id)));
-    return conAlgo ?? "TRAMITES";
+    return conAlgo ?? MODULOS[0] ?? "TRAMITES";
   });
   const [estado, setEstado] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -106,7 +113,7 @@ export function PerfilesUsuario({
     setGuardando(true);
     setEstado(null);
     try {
-      const res = await fetch(`/api/usuarios/${usuarioId}/perfiles`, {
+      const res = await fetch(endpoint ?? `/api/usuarios/${usuarioId}/perfiles`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ perfilIds: [...asignados], excepciones: listaExcepciones }),

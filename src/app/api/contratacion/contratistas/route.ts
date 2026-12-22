@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeRegistrarContratistaMinimo } from "@/lib/permisos";
 import { crearContratistaMinimo, ContratistaDuplicadoError } from "@/lib/contratacion";
-import { sincronizarContratistaConDominio } from "@/lib/directorio-usuarios";
+import { sincronizarContratistaConDominio } from "@/lib/contratistas-directorio";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();

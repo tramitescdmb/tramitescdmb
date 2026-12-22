@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { refreshSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { esSitioPublicoNV } from "@/lib/negocios-verdes";
 
 const PUBLIC_PATHS = [
   "/login",
@@ -8,13 +9,22 @@ const PUBLIC_PATHS = [
   "/api/admin/vital/sincronizar",
   "/api/contratacion/secop/sincronizar",
   "/api/usuarios/directorio/sincronizar",
+  "/api/usuarios/cargos/procesar",
   "/api/flujos/vencimientos",
   "/api/correo/alertas",
   "/api/correo/mantenimiento",
+  "/api/sgdea/respaldo",
+  "/api/sgdea/captura-correo",
+  // Conector del portal de PQRSD: el GET entrega el programa y el POST verifica la sesión por sí mismo (la consulta previa CORS llega sin cookie).
+  "/api/sgdea/pqrsd-portal/conector",
+  "/api/sgdea/almacenamiento",
+  "/api/sgdea/almacenamiento/medicion",
+  "/api/sgdea/escaneres/red",
   "/api/sistema/aviso-falla",
   "/api/salud",
+  "/robots.txt",
 ];
-const PUBLIC_PREFIXES = ["/pqrsd", "/api/pqrsd", "/solicitud-ambiental", "/api/solicitud-ambiental", "/verificar", "/validar-firma", "/api/validar-firma", "/api/fondo-historico", "/api/almacen"];
+const PUBLIC_PREFIXES = ["/pqrsd", "/api/pqrsd", "/solicitud-ambiental", "/api/solicitud-ambiental", "/verificar", "/validar-firma", "/api/validar-firma", "/api/fondo-historico", "/api/almacen", "/api/oai", "/api/cmis", "/geo"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -26,6 +36,7 @@ export async function proxy(req: NextRequest) {
   if (
     PUBLIC_PATHS.includes(pathname) ||
     PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
+    esSitioPublicoNV(pathname) ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon")
   ) {

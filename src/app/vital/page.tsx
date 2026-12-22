@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fechaEfectivaVital } from "@/lib/vital-fecha";
 import { redirect } from "next/navigation";
 import { Search, RefreshCw, Inbox } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
@@ -101,7 +102,7 @@ export default async function VitalSolicitudesPage({
           href="/vital?gestion=nuevas"
           className="block rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 hover:bg-amber-100"
         >
-          {nuevas === 1 ? "Tiene 1 nueva solicitud de VITAL" : `Tiene ${nuevas} nuevas solicitudes de VITAL`} por convertir en trámite. <span className="font-medium underline">Verlas</span>
+          {nuevas === 1 ? "Tiene 1 nueva solicitud de VITAL" : `Tiene ${nuevas} nuevas solicitudes de VITAL`}. Revise si es procedente {nuevas === 1 ? "convertirla" : "convertirlas"} en trámite. <span className="font-medium underline">Verlas</span>
         </Link>
       )}
 
@@ -170,7 +171,8 @@ export default async function VitalSolicitudesPage({
               tramite: nombreTramiteVital(s.idTramiteVital),
               solicitante: s.solicitanteNombre,
               identificacion: s.solicitanteIdentificacion,
-              radicacion: fecha(s.fechaRadicacion),
+              radicacion: fecha(fechaEfectivaVital(s).fecha),
+              radicacionEsIngreso: fechaEfectivaVital(s).deIngreso,
               actividad: s.nombreActividad,
               docs: conteoDocsVital(s._count.documentos, s.documentosReportados).total,
               docsEnVital: conteoDocsVital(s._count.documentos, s.documentosReportados).enVital,

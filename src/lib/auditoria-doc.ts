@@ -165,4 +165,11 @@ export async function registrarErrorEjecucion(
     userAgent,
     detalle: `Falló "${operacion}": ${mensaje}`.slice(0, 500),
   }).catch((err) => console.error(`No se pudo registrar en la bitácora el error de ejecución de "${operacion}":`, err));
+  // MoReq 6.17: aviso inmediato por correo al encargado (se enciende en la matriz de notificaciones).
+  try {
+    const { avisarFallaCritica } = await import("@/lib/avisos-sistema");
+    avisarFallaCritica({ operacion, entidad, entidadId, mensaje });
+  } catch (err) {
+    console.error(`No se pudo programar el aviso de la falla de "${operacion}":`, err);
+  }
 }

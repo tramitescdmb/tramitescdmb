@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Info, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronRight, type LucideIcon } from "lucide-react";
+import { AyudaCampo } from "@/components/Field";
 
 const TONOS = {
   cdmb: "text-cdmb-600",
@@ -68,7 +69,9 @@ export function Indicador({
       <Icon className="h-6 w-6 flex-none opacity-80" aria-hidden />
     </>
   );
-  const clase = `flex min-h-[4.25rem] min-w-[9.5rem] items-start justify-between gap-3 rounded px-3 py-2.5 ${MOSAICOS[alerta ? "rojo" : tono]}`;
+  // «mosaico mosaico-<tono>»: el SGDEA los pinta a su manera (tarjeta clara con franja de color, globals.css).
+  const tonoFinal = alerta ? "rojo" : tono;
+  const clase = `mosaico mosaico-${tonoFinal} flex min-h-[4.25rem] min-w-[9.5rem] items-start justify-between gap-3 rounded px-3 py-2.5 ${MOSAICOS[tonoFinal]}`;
   return href ? (
     <Link href={href} title={titulo} className={`${clase} transition hover:brightness-95`}>
       {contenido}
@@ -91,11 +94,7 @@ function esLarga(descripcion: ReactNode): descripcion is string {
 }
 
 function IconoAyuda({ texto }: { texto: string }) {
-  return (
-    <span title={texto} aria-label={texto} className="inline-flex cursor-help text-stone-400 hover:text-cdmb-600">
-      <Info className="h-4 w-4" aria-hidden />
-    </span>
-  );
+  return <AyudaCampo texto={texto} />;
 }
 
 export function BandaTablero({ children, className = "" }: { children: ReactNode; className?: string }) {

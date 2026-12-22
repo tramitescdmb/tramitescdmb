@@ -5,21 +5,26 @@ import { db } from "@/lib/db";
 import { correoConfigurado, prepararEnvio, type ResultadoEnvio } from "@/lib/correo-microsoft";
 import type { ClavePlantilla, Valores } from "@/lib/plantillas-correo-base";
 import { cargarPlantillas, prepararCorreo, SIN_PERSONALIZAR, type PlantillasVigentes } from "@/lib/plantillas-correo";
+import { getCalendarioLaboral } from "@/lib/calendario-laboral";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { aplazarHasta, type JornadaAvisos } from "@/lib/jornada-avisos";
 
-export type ModuloAviso = "TRAMITES" | "GECON" | "SGDEA" | "PLATAFORMA";
+export type ModuloAviso = "TRAMITES" | "GECON" | "SGDEA" | "MEMORANDOS" | "PLATAFORMA";
 
 export const MODULOS_AVISO: Record<ModuloAviso, string> = {
   TRAMITES: "Trámites ambientales",
   GECON: "GECON",
   SGDEA: "SGDEA",
+  MEMORANDOS: "Memorandos",
   PLATAFORMA: "Administración de la plataforma",
 };
 
-export type CategoriaAviso = "FIRMAS" | "EXPEDIENTES" | "VISITAS" | "CONCEPTOS" | "VENCIMIENTOS" | "EXTERNOS" | "ADMINISTRACION";
+export type CategoriaAviso = "FIRMAS" | "EXPEDIENTES" | "SOLICITUDES" | "VISITAS" | "CONCEPTOS" | "VENCIMIENTOS" | "EXTERNOS" | "ADMINISTRACION";
 
 export const CATEGORIAS_AVISO: Record<CategoriaAviso, string> = {
   FIRMAS: "Firmas y vistos buenos",
   EXPEDIENTES: "Asignación de expedientes",
+  SOLICITUDES: "Solicitudes de contratación",
   VISITAS: "Visitas técnicas",
   CONCEPTOS: "Conceptos técnicos",
   VENCIMIENTOS: "Alertas de vencimiento",
@@ -27,7 +32,7 @@ export const CATEGORIAS_AVISO: Record<CategoriaAviso, string> = {
   ADMINISTRACION: "Correo institucional",
 };
 
-export const HORA_ALERTAS = "7:30 a. m.";
+export const HORA_ALERTAS = "al iniciar la jornada hábil";
 export const HORA_MANTENIMIENTO = "7:00 a. m.";
 
 type DefinicionAviso = {
@@ -40,25 +45,27 @@ type DefinicionAviso = {
 };
 
 const MODULOS_FIRMA = ["TRAMITES", "GECON", "SGDEA"] as const;
+/** Firmas con aviso propio: Memorandos es un módulo aparte del SGDEA (sus avisos no se mezclan). */
+const MODULOS_AVISO_FIRMA = [...MODULOS_FIRMA, "MEMORANDOS"] as const;
 
 export const EVENTOS_AVISO = {
   FIRMA_SOLICITADA: {
     categoria: "FIRMAS",
-    modulos: MODULOS_FIRMA,
+    modulos: MODULOS_AVISO_FIRMA,
     evento: "Se solicita firmar o dar visto bueno a un documento",
     destinatarios: "Persona asignada",
     plataforma: "Buzón de firmas",
   },
   FIRMA_RECORDADA: {
     categoria: "FIRMAS",
-    modulos: MODULOS_FIRMA,
+    modulos: MODULOS_AVISO_FIRMA,
     evento: "Un firmante posterior recuerda una firma pendiente",
     destinatarios: "Firmante con turno anterior",
     plataforma: "Buzón de firmas · campana",
   },
   FIRMA_RECHAZADA: {
     categoria: "FIRMAS",
-    modulos: MODULOS_FIRMA,
+    modulos: MODULOS_AVISO_FIRMA,
     evento: "Se rechaza una firma o un visto bueno",
     destinatarios: "Quien cargó o proyectó el documento",
     plataforma: "Avisos de rechazo",
@@ -69,6 +76,111 @@ export const EVENTOS_AVISO = {
     evento: "Se asigna un expediente de trámite a una persona",
     destinatarios: "Persona asignada",
     plataforma: "Campana · Mis pendientes",
+  },
+  SOLICITUD_RADICADA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "La Unidad Gestora radica una solicitud de prestación de servicios, o la radica de nuevo tras una devolución",
+    destinatarios: "Servidores designados de la Oficina de Contratación",
+    plataforma: "Prestación de servicios · insignia del menú",
+  },
+  SOLICITUD_DEVUELTA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "La Oficina de Contratación devuelve una solicitud a la Unidad Gestora",
+    destinatarios: "Quien creó la solicitud",
+    plataforma: "Prestación de servicios · insignia del menú",
+  },
+  SOLICITUD_ACEPTADA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "La Oficina de Contratación acepta una solicitud, la numera y la reparte",
+    destinatarios: "Quien creó la solicitud y el profesional líder asignado",
+    plataforma: "Expedientes · A mi cargo",
+  },
+  INVITACION_OFERENTE: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "Al publicarse la invitación a presentar propuesta (CD-CPS), se avisa al oferente y se le dice que TI le entregará su cuenta",
+    destinatarios: "Oferente (correo personal de la solicitud)",
+    plataforma: "Historial del expediente",
+  },
+  FLUJO_PASO_ASIGNADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "Un paso del flujo de un expediente contractual llega a alguien (Paso 4)",
+    destinatarios: "Responsables del paso: personal asignado, supervisor, persona asignada a mano o, si es de un rol de GECON, quienes tienen ese rol",
+    plataforma: "Pasos de flujo a su cargo",
+  },
+  PROPUESTA_ENVIADA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "El oferente envía su propuesta firmada y la aceptación de sus documentos (pasos 14 y 15)",
+    destinatarios: "Servidores designados de la Oficina de Contratación",
+    plataforma: "Pasos de flujo a su cargo",
+  },
+  PROPUESTA_DEVUELTA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "El abogado devuelve la propuesta al oferente con observaciones (paso 16)",
+    destinatarios: "Oferente (correo personal) y quien creó la solicitud (Unidad Gestora)",
+    plataforma: "Portal del oferente · Historial del expediente",
+  },
+  INFORME_MES_ENVIADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El contratista envía el informe del mes de un contrato de prestación de servicios (pago mensual)",
+    destinatarios: "Supervisor del contrato",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
+  INFORME_MES_DEVUELTO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El supervisor devuelve el informe del mes al contratista, con el motivo",
+    destinatarios: "Contratista",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
+  INFORME_MES_REVISADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El supervisor revisa el informe del mes: sigue la Unidad Gestora con el acta de pago parcial y el documento equivalente",
+    destinatarios: "Unidad Gestora de la dependencia y contratista",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
+  INFORME_MES_APROBADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El Subdirector aprueba el pago del mes al firmar el acta de recibo y pago parcial: sigue SECOP II",
+    destinatarios: "Contratista, supervisor del contrato y Unidad Gestora de la dependencia",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
+  INFORME_MES_RECHAZADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El Subdirector rechaza el pago del mes, con el motivo: el informe vuelve al contratista",
+    destinatarios: "Contratista y supervisor del contrato",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
+  INFORME_MES_PAGADO: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "La cuenta de cobro del mes queda pagada: SECOP II la marca pagada (GECON lo ve al sincronizar, cada noche) o Tesorería la marca en GECON si el contrato no está enlazado",
+    destinatarios: "Contratista y supervisor del contrato",
+    plataforma: "Informe del mes · Historial del expediente",
+  },
+  INFORME_MES_POR_PAGAR: {
+    categoria: "EXPEDIENTES",
+    modulos: ["GECON"],
+    evento: "El Subdirector aprueba el pago del mes: la cuenta entra a «Cuentas por pagar» de Tesorería",
+    destinatarios: "Personas con el rol Tesorería de GECON",
+    plataforma: "Panel → Cuentas por pagar · Informe del mes",
+  },
+  CUENTA_DOMINIO_SOLICITADA: {
+    categoria: "SOLICITUDES",
+    modulos: ["GECON"],
+    evento: "Al publicarse la invitación, el SIC pide a la Mesa de Ayuda la cuenta de dominio del oferente (solo si GLPI no responde)",
+    destinatarios: "Correo de la Mesa de Ayuda (MESA_AYUDA_CORREO en la VM)",
+    plataforma: "Historial del expediente",
   },
   VISITA_SIN_PROGRAMAR: {
     categoria: "VISITAS",
@@ -150,7 +262,7 @@ export const EVENTOS_AVISO = {
   },
   MEMORANDO_POR_VENCER: {
     categoria: "VENCIMIENTOS",
-    modulos: ["SGDEA"],
+    modulos: ["MEMORANDOS"],
     evento: "Memorando a 1 día hábil o menos de su plazo, o vencido",
     destinatarios: "Destinatarios del memorando",
     plataforma: "Memorandos · inicio",
@@ -160,7 +272,7 @@ export const EVENTOS_AVISO = {
     categoria: "VENCIMIENTOS",
     modulos: MODULOS_FIRMA,
     evento: "Paso de flujo a 1 día hábil o menos de su término, o vencido",
-    destinatarios: "Responsable personal del paso (no dependencias ni cargos)",
+    destinatarios: "Responsable personal del paso y, en GECON, las personas con el rol del paso (no dependencias ni cargos del SGDEA)",
     plataforma: "Tareas del flujo",
     diario: HORA_ALERTAS,
   },
@@ -172,11 +284,27 @@ export const EVENTOS_AVISO = {
     plataforma: "Panel GECON · inicio",
     diario: HORA_ALERTAS,
   },
+  PLAZO_VENCIDO: {
+    categoria: "VENCIMIENTOS",
+    modulos: ["GECON"],
+    evento: "Se venció el plazo de un contrato de prestación de servicios (CD-CPS): una vez, al día siguiente, con lo que falta para pasar a Postcontractual",
+    destinatarios: "Supervisores, Unidad Gestora de la dependencia y Jefe de Contratación",
+    plataforma: "Ficha del expediente",
+    diario: HORA_ALERTAS,
+  },
+  SECOP_SIN_ENLACE: {
+    categoria: "VENCIMIENTOS",
+    modulos: ["GECON"],
+    evento: "Contrato sin enlace con SECOP II: cada día, desde «Contrato aceptado y aprobado» hasta que GECON tenga el número del contrato en SECOP II",
+    destinatarios: "Personal asignado del expediente y Servidores designados",
+    plataforma: "Panel GECON · Pendientes",
+    diario: HORA_ALERTAS,
+  },
   FIRMA_SIN_ATENDER: {
     categoria: "VENCIMIENTOS",
-    modulos: MODULOS_FIRMA,
-    evento: "Firma o visto bueno sin atender a los 3 y a los 10 días, cuando ya es su turno",
-    destinatarios: "Persona asignada",
+    modulos: MODULOS_AVISO_FIRMA,
+    evento: "Firma o visto bueno sin atender a los 3 y a los 10 días de llegarle el turno",
+    destinatarios: "Persona asignada; también quien solicitó la firma y quienes ya firmaron el documento",
     plataforma: "Buzón de firmas",
     diario: HORA_ALERTAS,
   },
@@ -201,6 +329,37 @@ export const EVENTOS_AVISO = {
     destinatarios: "Solicitante, si tiene correo",
     plataforma: "—",
   },
+  DISPOSICION_POR_CUMPLIRSE: {
+    categoria: "VENCIMIENTOS",
+    modulos: ["SGDEA"],
+    evento:
+      "Documentos que cumplen su tiempo de retención: entran en disposición final en los próximos 90 días, ya están listos para disposición o deben transferirse al archivo central (físicos y electrónicos)",
+    destinatarios: "Administradores de archivo",
+    plataforma: "Disposición final",
+    diario: HORA_ALERTAS,
+  },
+  CONTRASENA_POR_VENCER: {
+    categoria: "VENCIMIENTOS",
+    modulos: ["PLATAFORMA"],
+    evento: "Contraseña de una cuenta local a 7 días o menos de vencer, o vencida (según la vigencia de Administración → Seguridad)",
+    destinatarios: "Titular de la cuenta",
+    plataforma: "Mi cuenta · ficha del usuario",
+    diario: HORA_ALERTAS,
+  },
+  FALLA_CRITICA: {
+    categoria: "ADMINISTRACION",
+    modulos: ["PLATAFORMA"],
+    evento: "Falla crítica: una operación del sistema falla a mitad de camino y se revierte (queda en la bitácora como error de ejecución)",
+    destinatarios: "Administradores del sistema, administradores de archivo y el correo de alertas del sistema",
+    plataforma: "Tablero · panel Sistema · bitácora",
+  },
+  CUENTA_BLOQUEADA: {
+    categoria: "ADMINISTRACION",
+    modulos: ["PLATAFORMA"],
+    evento: "Una cuenta queda bloqueada por exceder los intentos fallidos de inicio de sesión",
+    destinatarios: "Administradores del sistema y el correo de alertas del sistema",
+    plataforma: "Usuarios · bitácora de seguridad",
+  },
   ADMIN_CORREO: {
     categoria: "ADMINISTRACION",
     modulos: ["PLATAFORMA"],
@@ -212,6 +371,31 @@ export const EVENTOS_AVISO = {
 } satisfies Record<string, DefinicionAviso>;
 
 export type EventoAviso = keyof typeof EVENTOS_AVISO;
+
+/** Categorías que salen siempre: avisos al administrador y correos a ciudadanos y solicitantes. */
+const CATEGORIAS_SIN_JORNADA: readonly CategoriaAviso[] = ["ADMINISTRACION", "EXTERNOS"];
+
+/** Los demás avisos (a funcionarios y contratistas) salen solo en días hábiles y dentro de la jornada laboral. */
+export function respetaJornada(evento: string): boolean {
+  const def = (EVENTOS_AVISO as Record<string, DefinicionAviso | undefined>)[evento];
+  return !def || !CATEGORIAS_SIN_JORNADA.includes(def.categoria);
+}
+
+export const EVENTOS_CON_JORNADA = (Object.keys(EVENTOS_AVISO) as EventoAviso[]).filter(respetaJornada);
+
+/** Nota que queda en el registro de un correo que espera la siguiente jornada hábil. */
+export const AVISO_APLAZADO = "En espera: se envía al comenzar la siguiente jornada hábil.";
+
+/** Calendario laboral y jornada de Administración → Calendario laboral (la misma fuente de los términos). */
+export async function cargarJornadaAvisos(): Promise<JornadaAvisos> {
+  const [cal, config] = await Promise.all([getCalendarioLaboral(), getConfiguracionSitio()]);
+  return { cal, inicio: config.jornadaHoraInicio, fin: config.jornadaHoraFin, inicioTarde: config.jornadaHoraInicioTarde, finTarde: config.jornadaHoraFinTarde };
+}
+
+/** null si ya es jornada hábil; si no, cuándo comienza la siguiente. */
+export async function esperaJornada(ahora = new Date()): Promise<Date | null> {
+  return aplazarHasta(ahora, await cargarJornadaAvisos());
+}
 
 export function esEventoAviso(valor: string): valor is EventoAviso {
   return valor in EVENTOS_AVISO;
@@ -261,15 +445,34 @@ export function escaparHtml(texto: string): string {
   return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/**
+ * Marca que se guarda con la matriz cuando el administrador ya decidió la columna de Memorandos. Antes de
+ * separar Memorandos del SGDEA sus avisos iban en la columna del SGDEA: mientras no exista la marca, la
+ * columna de Memorandos hereda lo que esté encendido en el SGDEA para esos mismos eventos.
+ */
+export const MARCA_MATRIZ_MEMORANDOS = "MEMORANDOS.CONFIGURADA";
+
+export function activosConMemorandos(guardados: readonly string[]): Set<ClaveMatriz> {
+  const activos = new Set<ClaveMatriz>(guardados.filter(esClaveMatriz));
+  if (guardados.includes(MARCA_MATRIZ_MEMORANDOS) || guardados.some((c) => c.startsWith("MEMORANDOS.") && esClaveMatriz(c))) return activos;
+  for (const clave of CLAVES_MATRIZ) {
+    const { modulo, evento } = partirClave(clave);
+    if (modulo === "MEMORANDOS" && guardados.includes(`SGDEA.${evento}`)) activos.add(clave);
+  }
+  return activos;
+}
+
 export async function parametros() {
   const c = await db.configuracionSitio.findUnique({
     where: { id: "singleton" },
-    select: { avisosCorreoActivos: true, urlPlataforma: true, correoPruebaAvisos: true },
+    select: { avisosCorreoActivos: true, urlPlataforma: true, correoPruebaAvisos: true, alertasSistemaCorreo: true, nombrePlataforma: true },
   });
   return {
-    activos: new Set<ClaveMatriz>((c?.avisosCorreoActivos ?? []).filter(esClaveMatriz)),
+    activos: activosConMemorandos(c?.avisosCorreoActivos ?? []),
     urlPlataforma: c?.urlPlataforma ?? null,
     correoPrueba: c?.correoPruebaAvisos ?? null,
+    alertasSistemaCorreo: c?.alertasSistemaCorreo ?? null,
+    nombrePlataforma: c?.nombrePlataforma?.trim() || null,
   };
 }
 
@@ -359,7 +562,7 @@ export function estadoTrasEnvio(r: ResultadoEnvio, intentos: number) {
   };
 }
 
-async function reservarEnvio(aviso: Aviso, destinatario: string, asunto: string, html: string): Promise<{ id: string; envio: string } | null> {
+async function reservarEnvio(aviso: Aviso, destinatario: string, asunto: string, html: string, aplazadoHasta: Date | null = null): Promise<{ id: string; envio: string } | null> {
   const envio = randomUUID();
   const datos = {
     destinatario,
@@ -368,11 +571,12 @@ async function reservarEnvio(aviso: Aviso, destinatario: string, asunto: string,
     asunto: asunto.slice(0, 300),
     html,
     envio,
-    estado: "EN_CURSO" as EstadoCorreo,
-    intentos: 1,
-    intentadoEn: new Date(),
-    error: null,
-    proximoIntento: null,
+    // Fuera de la jornada hábil el correo queda en la cola (sin intentos) y sale al comenzar la siguiente jornada.
+    estado: (aplazadoHasta ? "REINTENTO" : "EN_CURSO") as EstadoCorreo,
+    intentos: aplazadoHasta ? 0 : 1,
+    intentadoEn: aplazadoHasta ? null : new Date(),
+    error: aplazadoHasta ? AVISO_APLAZADO : null,
+    proximoIntento: aplazadoHasta,
   };
   const nuevo = await db.correoEnviado.create({ data: { clave: aviso.clave, ...datos }, select: { id: true } }).catch(() => null);
   if (nuevo) return { id: nuevo.id, envio };
@@ -407,13 +611,15 @@ export async function enviarAvisos(avisos: Aviso[]): Promise<number> {
   if (lista.length === 0) return 0;
   const [envio, suprimidas, vigentes] = await Promise.all([prepararEnvio(), direccionesSuprimidas(lista.flatMap((x) => x.destinatarios)), cargarPlantillas()]);
   const base = urlBasePlataforma(urlPlataforma);
+  const espera = lista.some((x) => respetaJornada(x.aviso.evento)) ? await esperaJornada() : null;
   let enviados = 0;
   for (const { aviso, destinatarios } of lista) {
     const { asunto, html } = renderizarMensaje(aviso, base, vigentes);
+    const aplazadoHasta = respetaJornada(aviso.evento) ? espera : null;
     for (const destinatario of destinatarios) {
       try {
-        const fila = await reservarEnvio(aviso, destinatario, asunto, html);
-        if (!fila) continue;
+        const fila = await reservarEnvio(aviso, destinatario, asunto, html, aplazadoHasta);
+        if (!fila || aplazadoHasta) continue;
         if (suprimidas.has(destinatario)) {
           await db.correoEnviado.update({ where: { id: fila.id }, data: { estado: "OMITIDO", error: MOTIVO_SUPRIMIDA, html: null } });
           continue;
@@ -426,7 +632,7 @@ export async function enviarAvisos(avisos: Aviso[]): Promise<number> {
       }
     }
   }
-  if (envio) {
+  if (envio && !espera) {
     const enCola = await db.correoEnviado.count({ where: { estado: "REINTENTO", proximoIntento: { lte: new Date() } } });
     if (enCola > 0) await procesarColaCorreo({ limite: 5, presupuestoMs: 30_000 });
   }
@@ -450,7 +656,7 @@ export function avisarEnSegundoPlano(aviso: Aviso) {
   programarAvisos([claveMatriz(aviso.modulo, aviso.evento)], async () => aviso);
 }
 
-export type ResultadoCola = { liberados: number; caducados: number; procesados: number; enviados: number; reprogramados: number; fallidos: number; omitidos: number; motivo?: string };
+export type ResultadoCola = { aplazados?: number; liberados: number; caducados: number; procesados: number; enviados: number; reprogramados: number; fallidos: number; omitidos: number; motivo?: string };
 
 export async function procesarColaCorreo(opciones: { limite?: number; presupuestoMs?: number } = {}): Promise<ResultadoCola> {
   const inicio = Date.now();
@@ -470,6 +676,15 @@ export async function procesarColaCorreo(opciones: { limite?: number; presupuest
     data: { estado: "FALLIDO", error: "Caducó en la cola sin poder enviarse.", proximoIntento: null },
   });
   const r: ResultadoCola = { liberados: liberados.count + sinCuerpo.count, caducados: caducados.count, procesados: 0, enviados: 0, reprogramados: 0, fallidos: 0, omitidos: 0 };
+  // Fuera de la jornada hábil, los avisos a funcionarios y contratistas esperan a la siguiente jornada.
+  const espera = await esperaJornada(ahora);
+  if (espera) {
+    const aplazados = await db.correoEnviado.updateMany({
+      where: { estado: "REINTENTO", proximoIntento: { lte: ahora }, categoria: { in: EVENTOS_CON_JORNADA } },
+      data: { proximoIntento: espera },
+    });
+    r.aplazados = aplazados.count;
+  }
   const pendientes = await db.correoEnviado.findMany({
     where: { estado: "REINTENTO", proximoIntento: { lte: ahora } },
     orderBy: { proximoIntento: "asc" },

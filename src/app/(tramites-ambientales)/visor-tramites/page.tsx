@@ -8,7 +8,7 @@ import { resolverPeriodo, type FiltrosPeriodo } from "@/lib/periodo-dashboard";
 import { SelectorPeriodo } from "@/components/SelectorPeriodo";
 import { GeovisorTramites } from "@/components/GeovisorTramites";
 import type { CapaExterna } from "@/lib/geovisor-capas-externas";
-import { puntosSincaCacheado, puntosVitalCacheado } from "@/lib/visor-puntos-externos";
+import { puntosSincaCacheado, puntosSincaVisitasCacheado, puntosVitalCacheado } from "@/lib/visor-puntos-externos";
 
 export default async function GeovisorPage({ searchParams }: { searchParams: Promise<FiltrosPeriodo> }) {
   const sp = await searchParams;
@@ -29,10 +29,15 @@ export default async function GeovisorPage({ searchParams }: { searchParams: Pro
 
   const veSinca = sincaConfigurado() && (permisos ? puedeAccederSeccion(permisos, "SINCA_BASE") : false);
   const veVital = permisos ? puedeAccederSeccion(permisos, "VITAL_BASE") : false;
-  const [sinca, vital] = await Promise.all([veSinca ? puntosSincaCacheado() : null, veVital ? puntosVitalCacheado() : null]);
+  const [sinca, sincaVisitas, vital] = await Promise.all([
+    veSinca ? puntosSincaCacheado() : null,
+    veSinca ? puntosSincaVisitasCacheado() : null,
+    veVital ? puntosVitalCacheado() : null,
+  ]);
 
   const capasExternas: CapaExterna[] = [];
   if (sinca) capasExternas.push({ id: "sinca", nombre: "SINCA 1.0", descripcion: "", ...sinca });
+  if (sincaVisitas) capasExternas.push({ id: "sinca-visitas", nombre: "SINCA — coordenadas de visita", descripcion: "", ...sincaVisitas });
   if (vital) capasExternas.push({ id: "vital", nombre: "VITAL", descripcion: "", ...vital });
 
   const expedientes = await db.expediente.findMany({

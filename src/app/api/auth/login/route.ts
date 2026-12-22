@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { createSessionCookie } from "@/lib/auth";
 import { verifyPassword } from "@/lib/password";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { avisarCuentaBloqueada } from "@/lib/avisos-sistema";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import {
   autenticarDirectorioActivo,
@@ -11,7 +12,6 @@ import {
   guardarTokenDirectorioActivo,
   type PerfilDirectorio,
 } from "@/lib/directorio-activo";
-import { sincronizarContratistaDeUsuario, vincularContratistaPorDocumento, vincularContratistaPorUsuarioRed, vincularSupervisionesDeUsuario } from "@/lib/contratacion";
 import { nombreInicialDesdeUsuarioRed } from "@/lib/nombre-usuario-red";
 import { destinoTrasIngreso } from "@/lib/destino-login";
 import { mismoDocumento } from "@/lib/datos-persona";
@@ -74,7 +74,6 @@ async function completarDesdeDirectorio(usuario: UsuarioConCargos, perfil: Perfi
     data: { ...datos, ...(dependenciaId ? { dependenciaId } : {}) },
     include: { cargoAsignaciones: { include: { cargo: true } } },
   });
-  await sincronizarContratistaDeUsuario(usuario.id).catch(() => {});
   return actualizado;
 }
 
@@ -191,6 +190,8 @@ export async function POST(req: NextRequest) {
         usuarioId: usuario.id,
         emailIntento: identidad,
       });
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || null;
+      avisarCuentaBloqueada({ cuenta: identidad, intentos: intentosFallidosRecientes + 1, minutos: ventanaMinutos, ip });
     }
     return fail("Credenciales inválidas.");
   }
@@ -266,7 +267,6 @@ async function ingresarPorDirectorioActivo(
         usuarioId: usuario.id,
         emailIntento: usuarioRed,
       });
-      await sincronizarContratistaDeUsuario(usuario.id).catch(() => {});
     }
   }
   if (!usuario) {
@@ -293,18 +293,8 @@ async function ingresarPorDirectorioActivo(
   }
 
   usuario = await completarDesdeDirectorio(usuario, perfil);
-  await vincularContratistaPorUsuarioRed(usuario.id, usuarioRed).catch(() => {});
-  const vinculadoPorDocumento = await vincularContratistaPorDocumento(usuario.id, perfil.documento).catch(() => null);
-  if (vinculadoPorDocumento) {
-    await sincronizarContratistaDeUsuario(usuario.id).catch(() => {});
-    await registrarAuditoria({
-      tipo: "USUARIO_ACTUALIZADO",
-      descripcion: `El contratista ${vinculadoPorDocumento.nombre} (C.C. ${vinculadoPorDocumento.identificacion}) quedó vinculado a su cuenta del dominio ${usuarioRed} al ingresar por directorio activo.`,
-      usuarioId: usuario.id,
-      emailIntento: usuarioRed,
-    });
-  }
-  await vincularSupervisionesDeUsuario(usuario.id).catch(() => {});
+  // GECON es una plataforma aparte: el ingreso no toca sus contratistas ni supervisores. GECON
+  // vincula a las personas con su registro en su sincronización diaria (sincronizarSecopTodos).
   usuario = (await db.usuario.findUnique({ where: { id: usuario.id }, include: { cargoAsignaciones: { include: { cargo: true } } } })) ?? usuario;
 
   await createSessionCookie({

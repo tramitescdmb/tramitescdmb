@@ -71,7 +71,7 @@ export default async function VitalDashboardPage({ searchParams }: { searchParam
       </RejillaIndicadores>
 
       <RejillaTarjetas>
-        <TarjetaTablero className="lg:col-span-8" icon={TrendingUp} tono="acento" titulo="Solicitudes radicadas por mes" descripcion={`${rango ? etiqueta : "Últimos 24 meses"}, por fecha de radicación en VITAL.`}>
+        <TarjetaTablero className="lg:col-span-8" icon={TrendingUp} tono="acento" titulo="Solicitudes radicadas por mes" descripcion={`${rango ? etiqueta : "Últimos 24 meses"}, por fecha de radicación en VITAL o, si VITAL no la entregó, de ingreso al SIC.`}>
           <AreaTrendChart data={d.serieMensual} emptyMessage="Sin datos mensuales." />
         </TarjetaTablero>
         <TarjetaTablero className="lg:col-span-4" icon={PieChart} tono="cielo" titulo="Por año" contador={d.total} descripcion="Según la fecha que reporta VITAL.">

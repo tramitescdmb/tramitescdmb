@@ -5,7 +5,7 @@ import type { EstadoCuenta, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { NuevoUsuarioForm } from "@/components/NuevoUsuarioForm";
-import { UserPlus, Pencil, ChevronDown, Search, AlertTriangle, Power, X, type LucideIcon, Users } from "lucide-react";
+import { UserPlus, Pencil, ChevronDown, Search, AlertTriangle, Power, X, type LucideIcon, Users, BadgeCheck } from "lucide-react";
 import { MODULOS_USUARIO } from "@/lib/modulos-usuario";
 import { ICONOS_MODULO } from "@/lib/modulos-usuario-iconos";
 import { getCatalogoTramites } from "@/lib/tramites-data";
@@ -153,6 +153,13 @@ export default async function UsuariosPage({
         acciones={
           <>
             <DescargarCsvBoton href="/api/usuarios/exportar" />
+            <Link
+              href="/usuarios/cargos"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-sm font-medium text-stone-700 shadow-sm hover:bg-stone-50"
+            >
+              <BadgeCheck className="h-4 w-4" aria-hidden />
+              Cargos y encargos
+            </Link>
             <Link
               href={`${href({ nuevo: "1" })}#nuevo-usuario`}
               className="inline-flex items-center gap-1.5 rounded-lg bg-acento-500 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-acento-600"

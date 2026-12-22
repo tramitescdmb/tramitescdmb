@@ -6,6 +6,8 @@ import { contarMemorandos, contextoMemorandos, listarMemorandos, numerosDeMemora
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { estadoVencimiento } from "@/lib/pqrsd";
 import { formatearFecha } from "@/lib/fecha";
+import { GRUPOS_MASIVOS_MEMORANDO, leerDatosMemorando } from "@/lib/memorandos-formato";
+import { AdvertenciaFirmasEnEspera } from "@/components/AdvertenciaFirmasEnEspera";
 import { CabeceraTablero } from "@/components/tablero";
 import { EstadoComunicacionBadge } from "@/components/EstadoBadge";
 
@@ -22,6 +24,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
 
 const VACIO: Record<VistaMemorandos, string> = {
   "por-firmar": "No tiene memorandos pendientes de su firma.",
+  "mis-firmas": "Aún no ha firmado memorandos.",
   "por-responder": "No tiene memorandos pendientes de respuesta.",
   "sin-leer": "No tiene memorandos sin leer.",
   recibidos: "Aún no ha recibido memorandos.",
@@ -55,17 +58,17 @@ export default async function MemorandosPage({ searchParams }: { searchParams: P
         titulo="Bandeja de memorandos"
         descripcion="Los que debe responder, los que no ha leído y los que esperan respuesta de otras oficinas."
         acciones={
-          ctx.firmante ? (
-            <Link
-              href="/memorandos/nuevo"
-              className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-3 py-2 text-sm font-semibold text-white hover:bg-acento-600"
-            >
-              <FileEdit className="h-4 w-4" aria-hidden />
-              Nuevo memorando
-            </Link>
-          ) : undefined
+          <Link
+            href="/memorandos/nuevo"
+            className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-3 py-2 text-sm font-semibold text-white hover:bg-acento-600"
+          >
+            <FileEdit className="h-4 w-4" aria-hidden />
+            {ctx.firmante ? "Nuevo memorando" : "Nuevo borrador"}
+          </Link>
         }
       />
+
+      <AdvertenciaFirmasEnEspera usuarioId={session.userId} modulo="MEMORANDOS" />
 
       <div className="overflow-hidden rounded-md border border-stone-200 bg-white">
         <nav className="flex flex-wrap border-b border-stone-200" aria-label="Vistas de memorandos">
@@ -115,8 +118,14 @@ export default async function MemorandosPage({ searchParams }: { searchParams: P
                 const miDistribucion = m.distribuciones.find((d) => d.usuarioId === session.userId);
                 const sinLeer = !enviados && miDistribucion && !miDistribucion.fechaAcuse;
                 const pendiente = m.fechaVencimiento && !["RESPONDIDA", "ANULADA", "ARCHIVADA"].includes(m.estado);
+                // Retenido: espera firmas de proyectó / revisó (o alguna se rechazó); aún no se entrega.
+                const enFirma = m.estado !== "ANULADA" && m.solicitudesFirma.length > 0;
+                const firmaRechazada = m.solicitudesFirma.some((x) => x.estado === "RECHAZADA");
                 const v = pendiente ? estadoVencimiento(m.fechaVencimiento, undefined, calendario) : null;
-                const destinatario = m.distribuciones.map((d) => d.usuario?.nombre).filter(Boolean).join(", ");
+                const masivo = leerDatosMemorando(m.datosMemorando)?.masivo ?? null;
+                const destinatario = masivo
+                  ? `${m._count.distribuciones} personas`
+                  : m.distribuciones.map((d) => d.usuario?.nombre).filter(Boolean).join(", ") + (m._count.distribuciones > m.distribuciones.length ? ` y ${m._count.distribuciones - m.distribuciones.length} más` : "");
                 return (
                   <tr key={m.id}>
                     <td className="whitespace-nowrap px-4 py-2 align-top">
@@ -143,7 +152,7 @@ export default async function MemorandosPage({ searchParams }: { searchParams: P
                     <td className="max-w-[16rem] px-3 py-2 align-top text-xs text-stone-600">
                       {enviados ? (
                         <>
-                          <span className="block">{m.dependenciaDestino?.nombre ?? "—"}</span>
+                          <span className="block">{masivo ? GRUPOS_MASIVOS_MEMORANDO[masivo.grupo].etiqueta : m.dependenciaDestino?.nombre ?? "—"}</span>
                           {destinatario && <span className="block text-stone-400">{destinatario}</span>}
                         </>
                       ) : (
@@ -161,11 +170,12 @@ export default async function MemorandosPage({ searchParams }: { searchParams: P
                           {v && <span className={`rounded-sm px-1.5 py-0.5 text-[11px] font-medium ${v.clase}`}>{v.texto}</span>}
                         </>
                       ) : (
-                        <span className="text-stone-400">Informativo</span>
+                        <span className="text-stone-400">{masivo || !m.dependenciaDestino ? "Informativo" : "Sin plazo fijo"}</span>
                       )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-2 align-top">
-                      <EstadoComunicacionBadge estado={m.estado} etiqueta={ETIQUETA_ESTADO[m.estado] ?? m.estado} />
+                      <EstadoComunicacionBadge estado={enFirma ? "EN_REPARTO" : m.estado} etiqueta={enFirma ? (firmaRechazada ? "Firma rechazada" : "En firma") : ETIQUETA_ESTADO[m.estado] ?? m.estado} />
+                      {enFirma && enviados && <span className="block text-[11px] text-amber-700">Se entrega con la última firma</span>}
                       {m.respuestas[0] && (
                         <Link href={`/memorandos/${m.respuestas[0].id}`} className="block text-[11px] text-cdmb-700 hover:underline">
                           Respuesta {m.respuestas[0].radicado}

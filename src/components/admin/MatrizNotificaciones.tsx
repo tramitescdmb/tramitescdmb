@@ -41,6 +41,8 @@ export function MatrizNotificaciones({
   cuentas,
   urlPlataforma,
   urlEfectiva,
+  alertasSistemaCorreo,
+  nombrePlataforma,
 }: {
   secciones: SeccionMatriz[];
   activosIniciales: string[];
@@ -48,6 +50,8 @@ export function MatrizNotificaciones({
   cuentas: { id: string; etiqueta: string; predeterminada: boolean }[];
   urlPlataforma: string;
   urlEfectiva: string | null;
+  alertasSistemaCorreo: string;
+  nombrePlataforma: string;
 }) {
   const [activos, setActivos] = useState(() => new Set(activosIniciales));
   const [correo, setCorreo] = useState(correoPrueba);
@@ -257,6 +261,16 @@ export function MatrizNotificaciones({
           <input name="urlPlataforma" defaultValue={urlPlataforma} placeholder={urlEfectiva ?? "https://tramites.cdmb.gov.co"} className={CAMPO} />
         </label>
         <span className="pb-2 text-xs text-stone-500">{urlEfectiva ? `En uso: ${urlEfectiva}` : "Sin dirección: los correos salen sin enlace."}</span>
+      </div>
+      <div className="flex flex-wrap items-end gap-2 border-t border-stone-100 px-4 py-3">
+        <label className="min-w-72 flex-1 text-sm">
+          <span className="mb-1 block text-xs text-stone-500">Correo de alertas del sistema (fallas críticas, cuentas bloqueadas, procesos programados que fallan); varias direcciones separadas por coma</span>
+          <input name="alertasSistemaCorreo" defaultValue={alertasSistemaCorreo} placeholder="soporte@entidad.gov.co" className={CAMPO} />
+        </label>
+        <label className="min-w-56 text-sm">
+          <span className="mb-1 block text-xs text-stone-500">Nombre de la plataforma en esos avisos</span>
+          <input name="nombrePlataforma" defaultValue={nombrePlataforma} maxLength={60} className={CAMPO} />
+        </label>
       </div>
     </form>
   );

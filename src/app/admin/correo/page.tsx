@@ -20,6 +20,8 @@ import {
   MODULOS_AVISO,
   parametros,
   partirClave,
+  respetaJornada,
+  AVISO_APLAZADO,
   urlBasePlataforma,
   type ModuloAviso,
 } from "@/lib/avisos-correo";
@@ -151,7 +153,7 @@ export default async function CorreoInstitucionalPage({ searchParams }: { search
   const [cuentas, ajustes, enCola, fallidos, suprimidas] = await Promise.all([
     db.cuentaCorreo.findMany({ orderBy: [{ predeterminada: "desc" }, { createdAt: "asc" }], include: { claves: { orderBy: { createdAt: "desc" } } } }),
     parametros(),
-    db.correoEnviado.count({ where: { estado: { in: ["REINTENTO", "EN_CURSO"] } } }),
+    db.correoEnviado.count({ where: { estado: { in: ["REINTENTO", "EN_CURSO"] }, NOT: { intentos: 0, error: AVISO_APLAZADO } } }),
     db.correoEnviado.count({ where: { estado: "FALLIDO", createdAt: { gte: new Date(Date.now() - 7 * DIA) } } }),
     db.correoSuprimido.count(),
   ]);
@@ -235,7 +237,7 @@ async function PestanaNotificaciones({
         categoria: CATEGORIAS_AVISO[def.categoria],
         destinatarios: def.destinatarios,
         plataforma: def.plataforma,
-        envio: def.diario ? `Diario, ${def.diario}` : "Inmediato",
+        envio: def.diario ? `Diario, ${def.diario}` : respetaJornada(partirClave(clave).evento) ? "Inmediato, en jornada hábil" : "Inmediato, siempre",
         plantilla: `/admin/correo/plantillas/${plantillaDeEvento(partirClave(clave).evento, partirClave(clave).modulo).toLowerCase()}`,
       };
     }),
@@ -265,6 +267,8 @@ async function PestanaNotificaciones({
         cuentas={cuentas.filter((c) => c.activa).map((c) => ({ id: c.id, etiqueta: `${c.nombre} · ${c.remitente}`, predeterminada: c.predeterminada }))}
         urlPlataforma={ajustes.urlPlataforma ?? ""}
         urlEfectiva={urlEfectiva}
+        alertasSistemaCorreo={ajustes.alertasSistemaCorreo ?? ""}
+        nombrePlataforma={ajustes.nombrePlataforma ?? ""}
       />
     </>
   );

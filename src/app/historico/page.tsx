@@ -3,13 +3,14 @@ import { Dona } from "@/components/charts/Dona";
 import { PALETA_TIPOS } from "@/lib/geovisor-capas-externas";
 import { hrefLista } from "@/lib/tableros";
 import { MarcoDashboard, RejillaIndicadores, RejillaTarjetas } from "@/components/inicio/BarraDashboard";
-import { FileCheck2, Stamp, CalendarClock, RefreshCw, Timer, Scale, Hash, BarChart3, Layers, MapPin, ScrollText, PieChart } from "lucide-react";
+import { FileCheck2, Stamp, CalendarClock, RefreshCw, Timer, Scale, Hash, BarChart3, ChartColumnStacked, Hourglass, Layers, MapPin, ScrollText, PieChart } from "lucide-react";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederSeccion } from "@/lib/permisos";
 import { sincaConfigurado } from "@/lib/sinca";
 import { getHistoricoDashboard, getHistoricoOpcionesFiltro } from "@/lib/sinca-data";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { AreaAnual } from "@/components/charts/AreaAnual";
+import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
 import { resolverPeriodo, type FiltrosPeriodo } from "@/lib/periodo-dashboard";
 import { SelectorPeriodo } from "@/components/SelectorPeriodo";
 import { SelectorTramites } from "@/components/SelectorTramites";
@@ -17,6 +18,13 @@ import { formatearFecha as fecha, formatearFechaHora as fechaHora } from "@/lib/
 import { EnlaceTablero, FilaTablero, Indicador, ListaTablero, PieTablero, TarjetaTablero } from "@/components/tablero";
 
 const num = (v: number) => v.toLocaleString("es-CO");
+
+const COLOR_RESULTADO: Record<string, string> = {
+  Aprobada: "#038f67",
+  Negada: "#e34948",
+  Desistimiento: "#eda100",
+  Otros: "#2a78d6",
+};
 
 const COLOR_ESTADO_SINCA: Record<string, string> = {
   aprobada: "#038f67",
@@ -136,6 +144,23 @@ export default async function HistoricoPanelPage({
                   color: COLOR_ESTADO_SINCA[e.label.toLowerCase()] ?? PALETA_TIPOS[i % PALETA_TIPOS.length]!,
                   href: e.label === "Sin estado" ? undefined : hrefSinca({ estado: e.label }),
                 }))}
+              />
+            </TarjetaTablero>
+            <TarjetaTablero className="lg:col-span-8" icon={ChartColumnStacked} tono="verde" titulo="Resultado por año">
+              <ColumnasApiladas
+                datos={d.resultadoPorAnio}
+                series={d.gruposResultado.map((g) => ({ nombre: g, color: COLOR_RESULTADO[g] }))}
+                vacio="Sin datos por año."
+              />
+            </TarjetaTablero>
+            <TarjetaTablero className="lg:col-span-4" icon={Hourglass} tono="ambar" titulo="Tiempo mediano por año">
+              <ColumnasApiladas
+                datos={d.diasPorAnio.map((a) => ({ etiqueta: String(a.anio), valores: [a.dias] }))}
+                series={[{ nombre: "Días", color: "rgb(var(--marca-600))" }]}
+                sufijo=" d"
+                ancho={380}
+                alto={250}
+                vacio="Sin datos de tiempo."
               />
             </TarjetaTablero>
             <TarjetaTablero className="lg:col-span-4" icon={Layers} titulo="Por tipo de trámite" descripcion="Los 10 tipos con más resoluciones.">

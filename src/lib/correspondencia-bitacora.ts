@@ -11,7 +11,7 @@ export const ACCIONES_BITACORA: AccionAuditoriaDoc[] = [
 export const ETIQUETA_ACCION_BITACORA: Record<string, string> = {
   CREA: "Creación", LEE: "Consulta", MODIFICA: "Modificación", EXPORTA: "Exportación",
   ELIMINA: "Eliminación", DISTRIBUYE: "Distribución", FIRMA: "Firma", CLASIFICA: "Clasificación",
-  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término",
+  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término", TRASLADA_TRAMITE: "Traslado a trámite ambiental",
   TRANSFIERE: "Transferencia a archivo central", DISPONE: "Disposición final", ACCESO_DENEGADO: "Acceso denegado",
   APLAZA: "Aplazamiento de disposición", RESPONDE: "Respuesta de funcionario", DESPACHA: "Despacho de salida",
   DEVUELVE_REPARTO: "Devolución del reparto", RETIRA_DOCUMENTO: "Retiro de archivo del índice",

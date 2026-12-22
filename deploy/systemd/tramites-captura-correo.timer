@@ -1,0 +1,10 @@
+[Unit]
+Description=Revisar las cuentas de correo gestionadas cada 10 minutos
+
+[Timer]
+OnCalendar=*-*-* *:00/10:00
+AccuracySec=10s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

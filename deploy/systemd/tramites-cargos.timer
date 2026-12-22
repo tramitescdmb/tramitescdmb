@@ -1,0 +1,9 @@
+[Unit]
+Description=Cargos y encargos del SIC (12:10 a. m. hora de Bogotá)
+
+[Timer]
+OnCalendar=*-*-* 00:10:00 America/Bogota
+Persistent=true
+
+[Install]
+WantedBy=timers.target

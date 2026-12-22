@@ -2,17 +2,41 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { Mail, ShieldCheck, ExternalLink, HelpCircle, ListChecks, BookOpen } from "lucide-react";
+import { Mail, HelpCircle } from "lucide-react";
 import { CorrespondenciaTabs } from "@/components/CorrespondenciaTabs";
 import { MigaSgdea } from "@/components/sgdea/Miga";
 import { AccesosRapidosExpediente } from "@/components/AccesosRapidosExpediente";
 import { accesosExpediente } from "@/lib/accesos-expediente";
 import { verificarSesion as getSession } from "@/lib/permisos";
-import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeRadicar, puedeDistribuir, puedeAdministrarArchivo } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeRadicar, puedeDistribuir, puedeAdministrarArchivo, puedeGestionarArchivo } from "@/lib/permisos";
 import { fondoHistoricoConfigurado } from "@/lib/fondo-historico";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { contarPendientesBuzonSgdea } from "@/lib/firmas-sgdea";
 import { pasosFlujoACargo, usuarioFlujo } from "@/lib/flujos";
+
+/** Pantallas de la Administración del SGDEA: allí no se trabaja con expedientes, así que no llevan sus accesos rápidos. */
+const RUTAS_ADMINISTRACION = [
+  "/correspondencia/admin",
+  "/correspondencia/matriz-moreq",
+  "/correspondencia/manual-demostracion",
+  "/correspondencia/ayuda",
+  "/correspondencia/bitacora",
+  "/correspondencia/copias-seguridad",
+  "/correspondencia/almacenamiento",
+  "/correspondencia/reconocimiento-texto",
+  "/correspondencia/formatos-preservacion",
+  "/correspondencia/interoperabilidad",
+  "/correspondencia/complementos",
+  "/correspondencia/exportacion",
+  "/correspondencia/escaneres",
+  "/correspondencia/indicadores-servicio",
+  "/correspondencia/cuentas-correo",
+  "/correspondencia/ubicaciones",
+  "/correspondencia/archivo-fisico",
+  "/correspondencia/usuarios",
+  "/correspondencia/auditoria",
+  "/correspondencia/seguridad",
+];
 
 export default async function CorrespondenciaLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -40,6 +64,7 @@ export default async function CorrespondenciaLayout({ children }: { children: Re
     admin: puedeAdministrarArchivo(permisos),
     administradorSistema: permisos.esAdmin,
     fondoHistorico: fondoHistoricoConfigurado(),
+    archivo: puedeGestionarArchivo(permisos),
   };
   const [pendientesFirma, pasosFlujo] = await Promise.all([
     contarPendientesBuzonSgdea(session.userId),
@@ -59,15 +84,12 @@ export default async function CorrespondenciaLayout({ children }: { children: Re
         <div className="flex flex-wrap items-center gap-2">
           <Mail className="h-6 w-6 flex-none text-cdmb-600" aria-hidden />
           <h1 className="text-xl font-semibold text-stone-900">SGDEA — Correspondencia y Archivo</h1>
-          <span className="flex items-center gap-1 rounded-sm bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
-            <ShieldCheck className="h-3 w-3" aria-hidden />
-            Radicado inalterable
-          </span>
           <div className="ml-auto">
             <AccesosRapidosExpediente
               nuevos={accesos.nuevos}
               listados={accesos.listados}
               propio={accesos.propio}
+              ocultarEn={RUTAS_ADMINISTRACION}
             />
           </div>
           <Link
@@ -78,35 +100,6 @@ export default async function CorrespondenciaLayout({ children }: { children: Re
             <HelpCircle className="h-3.5 w-3.5" aria-hidden />
             Ayuda
           </Link>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          <a
-            href="/pqrsd"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-cdmb-700 hover:underline"
-          >
-            <ExternalLink className="h-3 w-3" aria-hidden />
-            Ver formulario público de PQRSD
-          </a>
-          <Link
-            prefetch={false}
-            href="/correspondencia/matriz-moreq"
-            className="inline-flex items-center gap-1 text-xs font-medium text-cdmb-700 hover:underline"
-          >
-            <ListChecks className="h-3 w-3" aria-hidden />
-            Matriz de cumplimiento MoReq
-          </Link>
-          {permisos.esAdmin && (
-            <Link
-              prefetch={false}
-              href="/correspondencia/manual-demostracion"
-              className="inline-flex items-center gap-1 text-xs font-medium text-cdmb-700 hover:underline"
-            >
-              <BookOpen className="h-3 w-3" aria-hidden />
-              Manual de demostración
-            </Link>
-          )}
         </div>
       </div>
 

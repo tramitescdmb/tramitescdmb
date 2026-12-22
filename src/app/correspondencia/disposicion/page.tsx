@@ -49,8 +49,8 @@ export default async function DisposicionFinalPage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-6">
-      <TituloSeccion icon={Archive} descripcion="Transferencias a archivo central, disposición final y actas de eliminación.">
-        Disposición final
+      <TituloSeccion icon={Archive} descripcion="Transferencias documentales al archivo central, disposición final y actas de eliminación.">
+        Archivo central
       </TituloSeccion>
       {sp.ok && <div className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}
       {sp.error && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</div>}
@@ -80,7 +80,7 @@ export default async function DisposicionFinalPage({ searchParams }: { searchPar
         según la TRD de cada subserie. Solo se listan comunicaciones con retención configurada.
       </SectionHelp>
 
-      <section className="space-y-3">
+      <section id="transferencias" className="scroll-mt-24 space-y-3">
         <TituloSeccion variante="seccion" icon={ArrowRightCircle} contador={pendientesTransferencia.length}>
           Pendientes de transferir a archivo central
         </TituloSeccion>
@@ -143,7 +143,7 @@ export default async function DisposicionFinalPage({ searchParams }: { searchPar
         )}
       </section>
 
-      <section className="space-y-3">
+      <section id="disposicion-final" className="scroll-mt-24 space-y-3">
         <TituloSeccion variante="seccion" icon={FileWarning} contador={pendientesDisposicion.length}>
           Pendientes de disposición final
         </TituloSeccion>
@@ -259,7 +259,7 @@ export default async function DisposicionFinalPage({ searchParams }: { searchPar
         )}
       </section>
 
-      <section className="space-y-3">
+      <section id="actas" className="scroll-mt-24 space-y-3">
         <TituloSeccion variante="seccion" contador={actas.length}>Actas de eliminación</TituloSeccion>
         <SectionHelp>Historial de eliminaciones y selecciones ejecutadas, con responsable y fecha.</SectionHelp>
         {actas.length === 0 ? (

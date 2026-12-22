@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { FileSignature, ShieldCheck, Eye } from "lucide-react";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
-import { obtenerPermisosUsuario, puedeVerExpedienteContractual, tieneFirmaOSolicitudEnDocumentoContrato, esContratistaGecon } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeVerExpedienteContractual, tieneFirmaOSolicitudEnDocumentoContrato, filtroDocumentosVisiblesContrato } from "@/lib/permisos";
 import Link from "next/link";
 import { etiquetaFormatoFirma } from "@/lib/firma-proveedor";
 import { identidadFirmante } from "@/lib/contratacion";
@@ -24,6 +24,7 @@ export default async function FichaFirmaExpedienteContractualPage({
   const session = await getSession();
   if (!session) redirect(`/login?next=/contratacion/expedientes/${id}/ficha-firma`);
   const permisos = await obtenerPermisosUsuario(session.userId);
+  const documentosVisibles = filtroDocumentosVisiblesContrato(permisos);
 
   const expediente = await db.expedienteContractual.findUnique({
     where: { id },
@@ -39,7 +40,7 @@ export default async function FichaFirmaExpedienteContractualPage({
           AND: [
             { OR: [{ firmas: { some: {} } }, { solicitudesFirma: { some: { rol: "VISTO_BUENO", estado: "COMPLETADA" } } }] },
             ...(documentoId ? [{ id: documentoId }] : []),
-            ...(esContratistaGecon(permisos) ? [{ etapa: { not: "PRECONTRACTUAL" as const } }] : []),
+            ...(documentosVisibles ? [documentosVisibles] : []),
           ],
         },
         orderBy: { createdAt: "asc" },
@@ -155,7 +156,7 @@ export default async function FichaFirmaExpedienteContractualPage({
                       <p className="flex items-center gap-1.5 font-medium text-stone-900">
                         <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden />
                         {f.usuario.nombre}
-                        <span className="font-normal text-stone-500"> — {f.cargoAlFirmar ?? cargoDelFirmante(f.usuario, "GECON")}</span>
+                        {(f.cargoAlFirmar ?? cargoDelFirmante(f.usuario, "GECON")) && <span className="font-normal text-stone-500"> — {f.cargoAlFirmar ?? cargoDelFirmante(f.usuario, "GECON")}</span>}
                         {rotuloCalidadFirma(f.calidad) && (
                           <span className="rounded-sm bg-cdmb-50 px-1.5 py-0.5 text-[10px] font-medium text-cdmb-700">{rotuloCalidadFirma(f.calidad)}</span>
                         )}
@@ -185,7 +186,7 @@ export default async function FichaFirmaExpedienteContractualPage({
                       <p className="flex items-center gap-1.5 font-medium text-stone-900">
                         <Eye className="h-3.5 w-3.5 text-sky-600" aria-hidden />
                         {s.usuarioAsignado.nombre}
-                        <span className="font-normal text-stone-500"> — {s.cargoAlFirmar ?? cargoDelFirmante(s.usuarioAsignado, "GECON")}</span>
+                        {(s.cargoAlFirmar ?? cargoDelFirmante(s.usuarioAsignado, "GECON")) && <span className="font-normal text-stone-500"> — {s.cargoAlFirmar ?? cargoDelFirmante(s.usuarioAsignado, "GECON")}</span>}
                         <span className="rounded-sm bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">Visto bueno</span>
                       </p>
                       <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">

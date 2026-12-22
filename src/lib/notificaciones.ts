@@ -1,8 +1,9 @@
 import type { TipoActividadPaso, TipoNotificacion } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { CARGOS_PLANEADOR } from "@/lib/permisos";
+import { CARGOS_PLANEADOR, obtenerPermisosUsuario, puedePlanearVisitas } from "@/lib/permisos";
+import { cargosEnTexto } from "@/lib/cargos";
 import { expedienteEnEjecucion } from "@/lib/planeador";
-import { pasoPermiteVisita, tipoActividadEfectivo } from "@/lib/temas-visita";
+import { esPasoDeRealizarVisita, pasoPermiteVisita, tipoActividadEfectivo } from "@/lib/temas-visita";
 import { rangoTexto } from "@/lib/planeador-db";
 import { avisarEnSegundoPlano, esEventoAviso, type EventoAviso, type Mensaje } from "@/lib/avisos-correo";
 import { componerMensaje, plantillaDeEvento } from "@/lib/plantillas-correo-base";
@@ -70,14 +71,62 @@ export async function resolverNotificaciones(where: { clave?: string; claveEmpie
   });
 }
 
+/**
+ * Quienes programan las visitas de un tipo de trámite: administradores activos y, con acceso a ese
+ * tipo, el Coordinador(a) de Evaluación, el Subdirector(a) SEYCA y quien tenga por perfil o por
+ * excepción el permiso «tramites.planeador» con ACTUALIZAR (misma regla que puedePlanearVisitas).
+ */
 export async function planificadoresConAcceso(tramiteTipoId: string): Promise<string[]> {
+  const conPermisoPlaneador = { funcionalidad: "tramites.planeador", acciones: { has: "ACTUALIZAR" } };
   const usuarios = await db.usuario.findMany({
     where: {
       activo: true,
       OR: [
         { rol: "ADMIN" },
-        { cargoAsignaciones: { some: { cargo: { nombre: { in: CARGOS_PLANEADOR } } } }, tramitesAcceso: { some: { tramiteTipoId } } },
+        {
+          tramitesAcceso: { some: { tramiteTipoId } },
+          OR: [
+            { cargoAsignaciones: { some: { cargo: { nombre: { in: CARGOS_PLANEADOR } } } } },
+            { perfiles: { some: { perfil: { activo: true, permisos: { some: conPermisoPlaneador } } } } },
+            { excepcionesPermiso: { some: { ...conPermisoPlaneador, tipo: "CONCEDER" } } },
+          ],
+        },
       ],
+    },
+    select: { id: true, rol: true, cargoAsignaciones: { where: { cargo: { nombre: { in: CARGOS_PLANEADOR } } }, select: { id: true } } },
+  });
+  const ids: string[] = [];
+  for (const u of usuarios) {
+    if (u.rol === "ADMIN" || u.cargoAsignaciones.length > 0) {
+      ids.push(u.id);
+      continue;
+    }
+    try {
+      if (puedePlanearVisitas(await obtenerPermisosUsuario(u.id))) ids.push(u.id);
+    } catch (error) {
+      console.error("[avisos] No se pudieron leer los permisos del planificador", u.id, error);
+    }
+  }
+  return ids;
+}
+
+/**
+ * Personas que trabajan el paso de visita: las asignadas al expediente; si no hay nadie asignado,
+ * quienes tienen el cargo del paso (según sus responsables) y acceso al tipo de trámite.
+ */
+export async function equipoDelPasoVisita(
+  e: { tramiteTipoId: string; usuariosAsignados: { id: string }[] },
+  responsables: string[]
+): Promise<string[]> {
+  if (e.usuariosAsignados.length > 0) return e.usuariosAsignados.map((u) => u.id);
+  const cargos = cargosEnTexto(responsables.join(" | "));
+  if (cargos.length === 0) return [];
+  const usuarios = await db.usuario.findMany({
+    where: {
+      activo: true,
+      rol: { not: "ADMIN" },
+      tramitesAcceso: { some: { tramiteTipoId: e.tramiteTipoId } },
+      cargoAsignaciones: { some: { cargo: { nombre: { in: cargos } } } },
     },
     select: { id: true },
   });
@@ -95,7 +144,7 @@ export async function sincronizarAvisoVisita(expedienteId: string): Promise<void
       pasoActualNumero: true,
       tramiteTipoId: true,
       tramiteTipo: { select: { nombre: true } },
-      flujo: { select: { pasos: { select: { numero: true, titulo: true, descripcion: true, esDecision: true, tipoActividad: true } } } },
+      flujo: { select: { pasos: { select: { numero: true, titulo: true, descripcion: true, esDecision: true, tipoActividad: true, responsables: true } } } },
       visitasProgramadas: { select: { estado: true, fechaHora: true }, orderBy: { fechaHora: "desc" } },
       visitasTecnicas: { select: { pasoNumero: true } },
       usuariosAsignados: { select: { id: true } },
@@ -121,14 +170,34 @@ export async function sincronizarAvisoVisita(expedienteId: string): Promise<void
 
   await resolverNotificaciones({ claveEmpiezaPor: prefijo, excepto: clave });
   const noRealizada = e.visitasProgramadas[0]?.estado === "NO_REALIZADA";
-  await notificar(await planificadoresConAcceso(e.tramiteTipoId), {
+  const realizar = esPasoDeRealizarVisita(paso);
+  const pasoTexto = `paso ${paso.numero} (${paso.titulo.toLowerCase()})`;
+  const planificadores = await planificadoresConAcceso(e.tramiteTipoId);
+  const equipo = (await equipoDelPasoVisita(e, paso.responsables)).filter((id) => !planificadores.includes(id));
+  await db.notificacion.updateMany({
+    where: { clave, resueltaEn: null, usuarioId: { notIn: [...planificadores, ...equipo] } },
+    data: { resueltaEn: new Date() },
+  });
+  await notificar(planificadores, {
     tipo: noRealizada ? "VISITA_NO_REALIZADA" : "VISITA_SIN_PROGRAMAR",
     clave,
     titulo: noRealizada ? `Reprogramar visita · ${e.numero}` : `Programar visita técnica · ${e.numero}`,
     mensaje: noRealizada
-      ? `La última visita del trámite ${e.tramiteTipo.nombre} no se pudo realizar y está en el paso ${paso.numero} (${paso.titulo.toLowerCase()}). Debe reprogramarse.`
-      : `El trámite ${e.tramiteTipo.nombre} llegó al paso ${paso.numero} (${paso.titulo.toLowerCase()}) y requiere visita técnica. Asigne el personal y programe la visita.`,
+      ? `La última visita del trámite ${e.tramiteTipo.nombre} no se pudo realizar y está en el ${pasoTexto}. Debe reprogramarse.`
+      : `El trámite ${e.tramiteTipo.nombre} llegó al ${pasoTexto} y requiere visita técnica. Asigne el personal y programe la visita.`,
     enlace: `/expedientes/${e.id}#planeador`,
+    expedienteId: e.id,
+  });
+  await notificar(equipo, {
+    tipo: noRealizada ? "VISITA_NO_REALIZADA" : "VISITA_SIN_PROGRAMAR",
+    clave,
+    titulo: `Visita técnica pendiente · ${e.numero}`,
+    mensaje: noRealizada
+      ? `La última visita del trámite ${e.tramiteTipo.nombre} no se pudo realizar y está en el ${pasoTexto}. La coordinación debe reprogramarla.`
+      : `El trámite ${e.tramiteTipo.nombre} llegó al ${pasoTexto} y requiere visita técnica. ${
+          realizar ? "Registre la hoja de visita antes de completar el paso." : "La coordinación debe programarla en el Planeador."
+        }`,
+    enlace: realizar ? `/expedientes/${e.id}#aviso-visita` : `/expedientes/${e.id}`,
     expedienteId: e.id,
   });
 }
@@ -221,8 +290,14 @@ export async function avisarProfesionalVisita(
   });
 }
 
+/**
+ * Tipos de aviso que NO van al «Buzón de visitas» del planeador: tienen su propio lugar
+ * (la solicitud de VITAL se gestiona en /vital y sale aparte en la campana).
+ */
+export const TIPOS_FUERA_DEL_BUZON: TipoNotificacion[] = ["VITAL_NUEVA"];
+
 export async function contarNoLeidas(usuarioId: string): Promise<number> {
-  return db.notificacion.count({ where: { usuarioId, leidaEn: null, resueltaEn: null } });
+  return db.notificacion.count({ where: { usuarioId, leidaEn: null, resueltaEn: null, tipo: { notIn: TIPOS_FUERA_DEL_BUZON } } });
 }
 
 export async function avisarConceptoVisita(solicitudId: string, actorId: string, rechazo?: string): Promise<void> {

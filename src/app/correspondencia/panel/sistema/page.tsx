@@ -2,6 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { ShieldAlert, FileWarning, AlertTriangle, History } from "lucide-react";
+import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
+import { graficasSistemaSgdea, SERIES_INCIDENCIAS } from "@/lib/sgdea-graficas";
+import { COLOR_INCIDENCIA } from "@/lib/sgdea-colores-graficas";
+import { TarjetaTablero } from "@/components/tablero";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAdministrarArchivo } from "@/lib/permisos";
 import { obtenerPanelSistemaVista } from "@/lib/correspondencia-panel";
@@ -17,11 +21,11 @@ export default async function PanelSistemaVistaPage() {
     redirect("/correspondencia/panel");
   }
 
-  const s = await obtenerPanelSistemaVista();
+  const [s, g] = await Promise.all([obtenerPanelSistemaVista(), graficasSistemaSgdea()]);
 
   return (
     <section className="space-y-4">
-      <CabeceraTablero antetitulo="Últimos 30 días" titulo="Sistema" descripcion="Incidencias registradas en la bitácora del SGDEA.">
+      <CabeceraTablero antetitulo="Últimos 30 días" titulo="Estado del sistema" descripcion="Incidencias registradas en la bitácora del SGDEA.">
         <Indicador icon={ShieldAlert} valor={s.accesosFallidos30} etiqueta="Accesos fallidos" tono={s.accesosFallidos30 > 0 ? "rojo" : "neutro"} />
         <Indicador icon={FileWarning} valor={s.carguesFallidos30} etiqueta="Cargues fallidos" tono={s.carguesFallidos30 > 0 ? "ambar" : "neutro"} />
         <Indicador icon={AlertTriangle} valor={s.erroresEjecucion30} etiqueta="Errores de ejecución" tono={s.erroresEjecucion30 > 0 ? "ambar" : "neutro"} />
@@ -36,6 +40,16 @@ export default async function PanelSistemaVistaPage() {
           Revíselas en la Bitácora.
         </div>
       )}
+
+      <TarjetaTablero icon={AlertTriangle} tono="rojo" titulo="Incidencias por día">
+        <ColumnasApiladas
+          datos={g.incidenciasPorDia}
+          series={SERIES_INCIDENCIAS.map((nombre, i) => ({ nombre, color: COLOR_INCIDENCIA[i] }))}
+          ancho={960}
+          alto={180}
+          vacio="Sin incidencias en los últimos 30 días."
+        />
+      </TarjetaTablero>
 
       <p className="text-xs text-stone-400">
         <History className="mr-1 inline h-3 w-3" aria-hidden />

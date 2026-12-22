@@ -1,9 +1,10 @@
 import type { ModuloAplicativo, NivelAccesoTramite, RolContratacion, RolCorrespondencia, SeccionSoloLectura } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { sincronizarContratistaDeUsuario, vincularSupervisionesDeUsuario } from "@/lib/contratacion";
 import { asegurarPerfilesIniciales, matrizDePerfil } from "@/lib/perfiles";
 import { normalizarMatriz } from "@/lib/perfiles-catalogo";
+import { IDS_MODULOS_USUARIO } from "@/lib/modulos-usuario";
 import type { Excepcion } from "@/lib/perfiles-efectivos";
+import { denominacionParaFirma, esCargoDePlanta } from "@/lib/denominacion-empleo";
 
 export type { Excepcion };
 
@@ -36,6 +37,10 @@ const SELECT_ROLES = {
 
 export async function obtenerPerfilesDeUsuario(usuarioId: string) {
   await asegurarPerfilesIniciales();
+  // Quien firma por la casilla de su ficha (p. ej. una cuenta creada después del rol «Firmas») debe verse
+  // con ese rol asignado; si no, al guardar sus roles se le quitaría la firma.
+  const ficha = await db.usuario.findUnique({ where: { id: usuarioId }, select: { accesoFirma: true } });
+  if (ficha?.accesoFirma && !(await rolConcedeFirma(usuarioId))) await sincronizarRolFirmas(usuarioId, true);
   const [usuario, perfiles, asignados, excepciones] = await Promise.all([
     db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_ROLES }),
     db.perfil.findMany({ where: { activo: true }, include: { permisos: true }, orderBy: { nombre: "asc" } }),
@@ -66,8 +71,14 @@ export async function obtenerPerfilesDeUsuario(usuarioId: string) {
 export async function guardarPerfilesDeUsuario(usuarioId: string, perfilIds: string[], excepciones: Excepcion[]) {
   const elegidos = await db.perfil.findMany({ where: { id: { in: perfilIds } }, select: { id: true, claveOrigen: true } });
   const geconBase = elegidos.filter((p) => p.claveOrigen?.startsWith("GECON:")).map((p) => p.claveOrigen);
-  if (geconBase.includes("GECON:CONTRATISTA") && geconBase.length > 1) {
-    throw new Error("El rol Contratista de GECON no se combina con otros roles de GECON.");
+  // El rol Contratista se combina con otros roles de GECON; en su propio contrato solo actúa como contratista (permisos.ts).
+  if (geconBase.includes("GECON:CONTRATISTA")) {
+    const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true } });
+    if (esCargoDePlanta(u?.denominacionEmpleo)) {
+      throw new Error(
+        `El rol Contratista de GECON no se puede dar a quien tiene el cargo de planta ${denominacionParaFirma(u?.denominacionEmpleo, null)} en su ficha. Si es contratista, cambie primero el cargo en la ficha.`
+      );
+    }
   }
   const validos = new Set(elegidos.map((p) => p.id));
   const limpias = excepciones
@@ -86,7 +97,7 @@ export async function guardarPerfilesDeUsuario(usuarioId: string, perfilIds: str
   return { perfiles: validos.size, excepciones: unicas.size };
 }
 
-const MODULO_DE_FUNCIONALIDAD: Record<string, string> = { tramites: "TRAMITES", sgdea: "SGDEA", gecon: "GECON", vital: "VITAL", sinca: "SINCA" };
+const MODULO_DE_FUNCIONALIDAD: Record<string, string> = { tramites: "TRAMITES", sgdea: "SGDEA", gecon: "GECON", vital: "VITAL", sinca: "SINCA", negociosVerdes: "NEGOCIOS_VERDES" };
 const ORDEN_SGDEA = ["ADMIN_ARCHIVO", "OPERADOR_VENTANILLA", "JEFE_DEPENDENCIA", "FUNCIONARIO_DEPENDENCIA"] as const;
 
 async function derivarCamposDesdeRoles(usuarioId: string) {
@@ -103,14 +114,77 @@ async function derivarCamposDesdeRoles(usuarioId: string) {
   const rolSgdea = ORDEN_SGDEA.find((r) => claves.has(`SGDEA:${r}`)) ?? (modulos.has("SGDEA") ? "FUNCIONARIO_DEPENDENCIA" : null);
   const rolesGecon = [...claves].filter((c) => c.startsWith("GECON:")).map((c) => c.slice(6)) as RolContratacion[];
   const secciones = [...claves].filter((c) => c.startsWith("SECCION:")).map((c) => c.slice(8)) as SeccionSoloLectura[];
+  const accesoFirma = await rolConcedeFirma(usuarioId);
   await db.$transaction([
     db.usuario.update({
       where: { id: usuarioId },
-      data: { modulosAcceso: [...modulos] as ModuloAplicativo[], rolCorrespondencia: rolSgdea, rolesContratacion: rolesGecon },
+      // Memorandos y Firmas no son módulos de la ficha (ModuloAplicativo): no se agregan a modulosAcceso.
+      data: {
+        modulosAcceso: [...modulos].filter((m) => (IDS_MODULOS_USUARIO as readonly string[]).includes(m)) as ModuloAplicativo[],
+        rolCorrespondencia: rolSgdea,
+        rolesContratacion: rolesGecon,
+        accesoFirma,
+      },
     }),
     db.usuarioSeccionAcceso.deleteMany({ where: { usuarioId } }),
     db.usuarioSeccionAcceso.createMany({ data: secciones.map((seccion) => ({ usuarioId, seccion })) }),
   ]);
-  await sincronizarContratistaDeUsuario(usuarioId);
-  await vincularSupervisionesDeUsuario(usuarioId);
+}
+
+/**
+ * Un funcionario de planta no es contratista. Si la ficha tiene un cargo de planta (Jefe de Oficina,
+ * Profesional, etc.) y la cuenta conserva el rol Contratista de GECON (p. ej. porque antes fue
+ * contratista), se le quita ese rol y su perfil: si no, sigue contando como contratista en los
+ * memorandos masivos, no puede ser destinatario (PARA) ni enviar memorandos. El vínculo con su
+ * registro de contratista y sus contratos anteriores no se tocan. Devuelve true si quitó el rol.
+ */
+export async function quitarRolContratistaSiEsDePlanta(usuarioId: string): Promise<boolean> {
+  const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, rolesContratacion: true } });
+  if (!u || !esCargoDePlanta(u.denominacionEmpleo) || !u.rolesContratacion.includes("CONTRATISTA")) return false;
+  await db.$transaction([
+    db.usuarioPerfil.deleteMany({ where: { usuarioId, perfil: { claveOrigen: "GECON:CONTRATISTA" } } }),
+    db.usuario.update({ where: { id: usuarioId }, data: { rolesContratacion: u.rolesContratacion.filter((r) => r !== "CONTRATISTA") } }),
+  ]);
+  return true;
+}
+
+const FIRMAR = { funcionalidad: "firmas.firmar", accion: "ACTUALIZAR" } as const;
+
+/** El rol «Firmas» (un perfil con «Firmar» o una excepción que lo concede, sin excepción que lo quite). */
+export async function rolConcedeFirma(usuarioId: string): Promise<boolean> {
+  const [porPerfil, concedida, quitada] = await Promise.all([
+    db.usuarioPerfil.count({ where: { usuarioId, perfil: { activo: true, permisos: { some: { funcionalidad: FIRMAR.funcionalidad, acciones: { has: FIRMAR.accion } } } } } }),
+    db.excepcionPermisoUsuario.count({ where: { usuarioId, tipo: "CONCEDER", funcionalidad: FIRMAR.funcionalidad, acciones: { has: FIRMAR.accion } } }),
+    db.excepcionPermisoUsuario.count({ where: { usuarioId, tipo: "QUITAR", funcionalidad: FIRMAR.funcionalidad, acciones: { has: FIRMAR.accion } } }),
+  ]);
+  return (porPerfil > 0 || concedida > 0) && quitada === 0;
+}
+
+/**
+ * La casilla «Acceso a firma» de la ficha y el rol «Firmas» son lo mismo: al activar la casilla se asigna
+ * el rol (y se borra una excepción que quitara la firma); al desactivarla se quita el rol y cualquier
+ * perfil o excepción que la conceda deja de contar (se agrega una excepción que la quita si otro
+ * perfil propio la da).
+ */
+export async function sincronizarRolFirmas(usuarioId: string, acceso: boolean): Promise<void> {
+  await asegurarPerfilesIniciales();
+  const perfil = await db.perfil.findFirst({ where: { claveOrigen: "FIRMAS:FIRMAR" }, select: { id: true } });
+  if (acceso) {
+    await db.$transaction([
+      db.excepcionPermisoUsuario.deleteMany({ where: { usuarioId, tipo: "QUITAR", funcionalidad: FIRMAR.funcionalidad } }),
+      ...(perfil ? [db.usuarioPerfil.createMany({ data: [{ usuarioId, perfilId: perfil.id }], skipDuplicates: true })] : []),
+    ]);
+    return;
+  }
+  await db.$transaction([
+    ...(perfil ? [db.usuarioPerfil.deleteMany({ where: { usuarioId, perfilId: perfil.id } })] : []),
+    db.excepcionPermisoUsuario.deleteMany({ where: { usuarioId, tipo: "CONCEDER", funcionalidad: FIRMAR.funcionalidad } }),
+  ]);
+  if (await rolConcedeFirma(usuarioId)) {
+    await db.excepcionPermisoUsuario.upsert({
+      where: { usuarioId_funcionalidad_tipo: { usuarioId, funcionalidad: FIRMAR.funcionalidad, tipo: "QUITAR" } },
+      create: { usuarioId, funcionalidad: FIRMAR.funcionalidad, tipo: "QUITAR", acciones: [FIRMAR.accion], motivo: "Firma desactivada en la ficha del usuario" },
+      update: { acciones: [FIRMAR.accion], motivo: "Firma desactivada en la ficha del usuario" },
+    });
+  }
 }

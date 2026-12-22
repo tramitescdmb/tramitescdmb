@@ -167,8 +167,7 @@
             "Secretaria del despacho de la Secretaría General"
           ],
           "documentos": [
-            "Auto de Inicio firmado y numerado",
-            "SINCA con soporte y trazabilidad"
+            "Auto de Inicio firmado y numerado"
           ],
           "tiempo": "20 días",
           "tiempoDias": 20,
@@ -187,8 +186,7 @@
           ],
           "documentos": [
             "Constancia de Notificación personal o edicto",
-            "Registro del documento en la Web",
-            "SINCA con soportes y trazabilidad"
+            "Registro del documento en la Web"
           ],
           "tiempo": "3 días",
           "tiempoDias": 3,
@@ -205,7 +203,6 @@
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Comunicación enviada"
           ],
           "tiempo": "30 días (40 días si es Junta de Acción Comunal)",
@@ -221,9 +218,7 @@
             "Servidor técnico responsable del trámite",
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
-          "documentos": [
-            "SINCA con soporte y trazabilidad"
-          ],
+          "documentos": [],
           "tiempo": "3 días",
           "tiempoDias": 3,
           "esDecision": false,
@@ -238,8 +233,7 @@
             "Responsable de la coordinación de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Informe Técnico",
-            "SINCA con soportes y trazabilidad"
+            "Informe Técnico"
           ],
           "tiempo": null,
           "tiempoDias": null,
@@ -265,7 +259,6 @@
             "Coordinador de Evaluación para la sostenibilidad"
           ],
           "documentos": [
-            "Aplicativo SINCA",
             "Concepto Técnico",
             "Memorando Interno"
           ],
@@ -286,7 +279,6 @@
             "Servidor responsable de enumerar las resoluciones"
           ],
           "documentos": [
-            "SINCA con soportes y trazabilidad",
             "Resolución firmada y numerada que otorga/niega el permiso de uso de agua residual tratada"
           ],
           "tiempo": "20 días",
@@ -315,7 +307,6 @@
           ],
           "documentos": [
             "Constancia de notificación personal o edicto",
-            "SINCA con soporte y trazabilidad",
             "Página web"
           ],
           "tiempo": "3 días",

@@ -86,9 +86,7 @@
           ],
           "documentos": [
             "Solicitud del usuario",
-            "Liquidación del servicio de evaluación",
-            "Expediente creado en el SINCA y en físico",
-            "Registro de documentos en el SINCA y expediente físico"
+            "Liquidación del servicio de evaluación"
           ],
           "tiempo": null,
           "tiempoDias": null,
@@ -105,7 +103,6 @@
           ],
           "documentos": [
             "Oficio de solicitud de información adicional",
-            "Registro de documentos requeridos en el SINCA y en el expediente físico",
             "Acto administrativo de desistimiento tácito (cuando aplique)"
           ],
           "tiempo": "Diez (10) días",
@@ -123,8 +120,7 @@
             "Secretaría General"
           ],
           "documentos": [
-            "Auto de inicio del trámite administrativo ambiental",
-            "Aplicativo SINCA y expediente físico"
+            "Auto de inicio del trámite administrativo ambiental"
           ],
           "tiempo": null,
           "tiempoDias": null,
@@ -138,9 +134,7 @@
           "responsables": [
             "Profesional de la Subdirección de Evaluación y Control Ambiental"
           ],
-          "documentos": [
-            "Aplicativo SINCA"
-          ],
+          "documentos": [],
           "tiempo": null,
           "tiempoDias": null,
           "esDecision": false,
@@ -155,8 +149,7 @@
           ],
           "documentos": [
             "Oficio de requerimientos (si aplica)",
-            "Concepto técnico",
-            "Aplicativo SINCA"
+            "Concepto técnico"
           ],
           "tiempo": null,
           "tiempoDias": null,

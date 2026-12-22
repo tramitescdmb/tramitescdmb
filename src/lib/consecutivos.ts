@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { formatearRadicado, generarConsecutivo } from "@/lib/radicado";
 import { claveConcepto, SERIE_CONCEPTO } from "@/lib/concepto-tecnico";
 import { formatearCodigoProceso } from "@/lib/codigo-proceso";
-import { formatearNumeroMemorando, leerDatosMemorando, serieConsecutivoMemorando, siglaDependencia } from "@/lib/memorandos-formato";
+import { formatearNumeroMemorando, leerDatosMemorando, normalizarSiglaOficina, serieConsecutivoMemorando, siglaDependencia } from "@/lib/memorandos-formato";
 import { formatearNumeroSigla, normalizarSigla, serieSigla, SIGLA_POR_PROCEDIMIENTO, siglaDeTramite } from "@/lib/siglas-tramite";
 
 export type ModuloConsecutivo = "TRAMITES" | "PLANEADOR" | "GECON" | "SGDEA" | "MEMORANDOS";
@@ -181,7 +181,7 @@ export function maximoMemorandos(filas: { datosMemorando: unknown }[]): Usados {
 }
 
 async function definicionesMemorandos(anio: number): Promise<Definicion[]> {
-  const deps = await db.dependencia.findMany({ where: { activo: true }, select: { id: true, nombre: true, codigo: true }, orderBy: { nombre: "asc" } });
+  const deps = await db.dependencia.findMany({ where: { activo: true }, select: { id: true, nombre: true, codigo: true, sigla: true }, orderBy: { nombre: "asc" } });
   let porDependencia: Promise<Map<string, { datosMemorando: unknown }[]>> | null = null;
   const memorandosDelAnio = () =>
     (porDependencia ??= db.comunicacion
@@ -199,7 +199,7 @@ async function definicionesMemorandos(anio: number): Promise<Definicion[]> {
     serie: serieConsecutivoMemorando(d.codigo),
     modulo: "MEMORANDOS" as const,
     nombre: d.nombre,
-    ejemplo: (n: number) => formatearNumeroMemorando(siglaDependencia(d.nombre, d.codigo), n, anio),
+    ejemplo: (n: number) => formatearNumeroMemorando(siglaDependencia(d.nombre, d.codigo, d.sigla), n, anio),
     usados: async () => maximoMemorandos((await memorandosDelAnio()).get(d.id) ?? []),
   }));
 }
@@ -332,4 +332,79 @@ export async function fijarSiglaTramite(codigo: string, texto: string): Promise<
   if (!tipo) throw new Error("El trámite indicado no existe.");
   await db.tramiteTipo.update({ where: { id: tipo.id }, data: { sigla } });
   return sigla ?? SIGLA_POR_PROCEDIMIENTO[codigo] ?? null;
+}
+
+export type SiglaOficina = {
+  id: string;
+  codigo: string;
+  nombre: string;
+  /** La que se usa hoy: la guardada o, si no hay, la que sale del nombre. */
+  sigla: string;
+  siglaGuardada: string | null;
+  siglaPorDefecto: string;
+  /** Otra oficina activa numera con la misma sigla. */
+  repetida: boolean;
+};
+
+/** Siglas con que cada oficina activa numera sus memorandos. */
+export async function listarSiglasOficina(): Promise<SiglaOficina[]> {
+  const deps = await db.dependencia.findMany({ where: { activo: true }, select: { id: true, codigo: true, nombre: true, sigla: true }, orderBy: { nombre: "asc" } });
+  const filas = deps.map((d) => ({
+    id: d.id,
+    codigo: d.codigo,
+    nombre: d.nombre,
+    sigla: siglaDependencia(d.nombre, d.codigo, d.sigla),
+    siglaGuardada: normalizarSiglaOficina(d.sigla),
+    siglaPorDefecto: siglaDependencia(d.nombre, d.codigo),
+  }));
+  const cuenta = new Map<string, number>();
+  for (const f of filas) cuenta.set(f.sigla, (cuenta.get(f.sigla) ?? 0) + 1);
+  return filas.map((f) => ({ ...f, repetida: (cuenta.get(f.sigla) ?? 0) > 1 }));
+}
+
+/**
+ * Guarda la sigla de memorandos de una oficina; vacía vuelve a la que sale del nombre. No cambia el consecutivo
+ * (la serie es por código de la oficina) ni los memorandos ya numerados. Devuelve la sigla que queda en uso.
+ */
+export async function fijarSiglaOficina(dependenciaId: string, texto: string): Promise<{ nombre: string; sigla: string }> {
+  const dep = await db.dependencia.findUnique({ where: { id: dependenciaId }, select: { id: true, nombre: true, codigo: true } });
+  if (!dep) throw new Error("La oficina no existe.");
+  const limpio = texto.trim();
+  const sigla = limpio ? normalizarSiglaOficina(limpio) : null;
+  if (limpio && !sigla) throw new Error("La sigla debe tener de 2 a 12 caracteres: letras, números o guion, y empezar por letra.");
+  if (sigla) {
+    // Solo choca con otra sigla guardada: si coincide con la que otra oficina toma de su nombre, se permite y la
+    // pantalla la marca como repetida, para que el administrador le asigne a esa otra oficina su propia sigla.
+    const otras = await db.dependencia.findMany({ where: { activo: true, id: { not: dep.id }, sigla: { not: null } }, select: { nombre: true, sigla: true } });
+    const choca = otras.find((o) => normalizarSiglaOficina(o.sigla) === sigla);
+    if (choca) throw new Error(`La sigla ${sigla} ya la usa «${choca.nombre}».`);
+  }
+  await db.dependencia.update({ where: { id: dep.id }, data: { sigla } });
+  return { nombre: dep.nombre, sigla: siglaDependencia(dep.nombre, dep.codigo, sigla) };
+}
+
+/** Vigencias que se pueden consultar: desde la primera con consecutivos guardados (o el año anterior) hasta el siguiente. */
+export const ANIO_MIN_CONSECUTIVO = 2000;
+export const ANIO_MAX_CONSECUTIVO = 2100;
+
+export function anioConsecutivoValido(anio: number): boolean {
+  return Number.isInteger(anio) && anio >= ANIO_MIN_CONSECUTIVO && anio <= ANIO_MAX_CONSECUTIVO;
+}
+
+/**
+ * Vigencias del selector: desde la primera con datos (o el año anterior) hasta el año siguiente al actual,
+ * más cualquier vigencia posterior que ya tenga consecutivos guardados y la que se pidió a mano.
+ */
+export function listaAniosConsecutivos(actual: number, minimo: number | null, maximo: number | null, pedido?: number | null): number[] {
+  const desde = Math.max(ANIO_MIN_CONSECUTIVO, Math.min(minimo ?? actual - 1, actual - 1));
+  const hasta = Math.min(ANIO_MAX_CONSECUTIVO, Math.max(maximo ?? actual + 1, actual + 1));
+  const anios = new Set<number>();
+  for (let a = hasta; a >= desde; a--) anios.add(a);
+  if (pedido != null && anioConsecutivoValido(pedido)) anios.add(pedido);
+  return [...anios].sort((a, b) => b - a);
+}
+
+export async function aniosConsecutivos(actual: number, pedido?: number | null): Promise<number[]> {
+  const r = await db.consecutivoRadicado.aggregate({ _min: { anio: true }, _max: { anio: true } });
+  return listaAniosConsecutivos(actual, r._min.anio, r._max.anio, pedido);
 }

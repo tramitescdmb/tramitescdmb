@@ -3,8 +3,10 @@ import { constants as fsConst } from "fs";
 import fs from "fs/promises";
 import path from "path";
 
-export const BUCKETS_PUBLICOS = new Set(["branding"]);
-const BUCKETS_VALIDOS = new Set(["documentos", "branding"]);
+// «negocios-verdes»: imágenes del sitio público de Negocios Verdes (portadas, galería, productos,
+// banners e íconos). Son públicas por naturaleza; ningún documento de usuario va en este almacén.
+export const BUCKETS_PUBLICOS = new Set(["branding", "negocios-verdes"]);
+const BUCKETS_VALIDOS = new Set(["documentos", "branding", "negocios-verdes"]);
 
 /** Los archivos viven siempre en el NAS (ALMACEN_LOCAL_DIR). */
 export function almacenLocal(): string | null {
@@ -137,8 +139,17 @@ export function redirigirAlmacen(url: string, status = 307): Response {
   return new Response(null, { status, headers: { Location: url, "Cache-Control": "private, no-store" } });
 }
 
+/** URL absoluta (para correos, que se abren fuera de la plataforma). */
 export function urlPublica(bucket: string, ruta: string): string {
-  return `${urlBase()}/api/almacen/${bucket}/${codificar(ruta)}`;
+  return `${urlBase()}${rutaPublica(bucket, ruta)}`;
+}
+
+/**
+ * Ruta relativa de un archivo público (logos y sellos). Las páginas usan esta y no la absoluta:
+ * así la imagen carga por la misma dirección por la que se entró (IP o dominio), aunque cambie.
+ */
+export function rutaPublica(bucket: string, ruta: string): string {
+  return `/api/almacen/${bucket}/${codificar(ruta)}`;
 }
 
 export async function descargar(bucket: string, ruta: string): Promise<Buffer> {

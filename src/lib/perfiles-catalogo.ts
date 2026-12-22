@@ -8,16 +8,19 @@ export const ETIQUETA_ACCION: Record<Accion, string> = {
   ELIMINAR: "Eliminar",
 };
 
-export const MODULOS_PERFIL = ["GENERAL", "TRAMITES", "SGDEA", "GECON", "VITAL", "SINCA"] as const;
+export const MODULOS_PERFIL = ["GENERAL", "TRAMITES", "SGDEA", "MEMORANDOS", "FIRMAS", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES"] as const;
 export type ModuloPerfil = (typeof MODULOS_PERFIL)[number];
 
 export const ETIQUETA_MODULO_PERFIL: Record<ModuloPerfil, string> = {
   GENERAL: "Administración",
   TRAMITES: "Trámites ambientales 2.0",
-  SGDEA: "SGDEA CDMB",
+  SGDEA: "SGDEA",
+  MEMORANDOS: "Memorandos",
+  FIRMAS: "Firmas",
   GECON: "GECON",
   VITAL: "VITAL",
   SINCA: "SINCA 1.0",
+  NEGOCIOS_VERDES: "Negocios Verdes",
 };
 
 export type Funcionalidad = {
@@ -101,7 +104,7 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     nombre: "Memorandos",
     acciones: ["LEER", "CREAR"],
     etiquetas: { CREAR: "Firmar y enviar" },
-    porCargo: "Ya no habilita el envío: los memorandos están en su propio módulo y solo los envían quienes tienen cargo de Director(a) General, Secretario(a) General, Subdirector(a), Jefe(a) de Oficina o Coordinador(a) de Grupo (y el administrador del sistema).",
+    porCargo: "Ya no habilita el envío: los memorandos están en su propio módulo (permisos en el rol «Memorandos»).",
   },
   {
     clave: "sgdea.expedientes",
@@ -129,13 +132,36 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     modulo: "GECON",
     nombre: "Alcance: todos los expedientes contractuales",
     acciones: ["LEER"],
-    alcance: "Sin esta casilla, solo los expedientes asignados, supervisados, propios o de su dependencia.",
+    alcance: "Sin esta casilla, solo los expedientes asignados, supervisados, propios, de su dependencia o donde tiene una tarea. En su propio contrato solo actúa como contratista.",
   },
   {
     clave: "gecon.dependencia",
     modulo: "GECON",
-    nombre: "Alcance: expedientes de su dependencia",
+    nombre: "Alcance: expedientes de su dependencia, sus grupos y las dependencias a su cargo",
     acciones: ["LEER"],
+    alcance: "Para el Jefe de dependencia. Las dependencias a cargo se definen en GECON → Dependencias que aprueban (p. ej. la SAF aprueba los de la Dirección General, Control Interno, ADEI y Control Disciplinario).",
+  },
+  {
+    clave: "gecon.unidadGestora",
+    modulo: "GECON",
+    nombre: "Alcance: expedientes de su dependencia y sus grupos",
+    acciones: ["LEER"],
+    alcance: "Para la Unidad Gestora. Sale de la dependencia de su ficha: sin dependencia no ve nada.",
+  },
+  {
+    clave: "gecon.tareas",
+    modulo: "GECON",
+    nombre: "Alcance: expedientes donde tiene o tuvo una tarea",
+    acciones: ["LEER"],
+    alcance: "Para Talento Humano, Banco de Programas y Proyectos y Presupuesto: una firma pedida o hecha, un documento que cargó o un paso del flujo.",
+  },
+  {
+    clave: "gecon.tesoreria",
+    modulo: "GECON",
+    nombre: "Cuentas por pagar (Tesorería)",
+    acciones: ["LEER"],
+    alcance:
+      "Para Tesorería: la bandeja de cuentas del pago mensual aprobadas por el Subdirector y aún sin pago en SECOP II, con la certificación bancaria del contratista, y el aviso de cada cuenta aprobada. Con «Alcance: expedientes donde tiene o tuvo una tarea», ve los contratos con cuentas aprobadas.",
   },
   {
     clave: "gecon.expedientes",
@@ -179,6 +205,56 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
   { clave: "sinca.solicitudes", modulo: "SINCA", nombre: "Solicitudes y NIT de SINCA 1.0", acciones: ["LEER"] },
   { clave: "sinca.tablero", modulo: "SINCA", nombre: "Tablero de SINCA 1.0", acciones: ["LEER"] },
   { clave: "sinca.mineria", modulo: "SINCA", nombre: "Minería de datos", acciones: ["LEER"] },
+
+  {
+    clave: "memorandos.enviar",
+    modulo: "MEMORANDOS",
+    nombre: "Firmar y enviar memorandos desde su oficina",
+    acciones: ["CREAR"],
+    etiquetas: { CREAR: "Enviar" },
+    alcance: "Siempre desde la oficina asignada en su ficha. Los contratistas no envían memorandos aunque tengan el permiso.",
+    porCargo: "Sin este permiso también envían, por su cargo en la ficha: Director(a) General, Secretario(a) General, Subdirector(a), Jefe(a) de Oficina, Revisor(a) Fiscal y Coordinador(a) de Grupo.",
+  },
+  {
+    clave: "memorandos.destinatario",
+    modulo: "MEMORANDOS",
+    nombre: "Recibir memorandos como destinatario (PARA)",
+    acciones: ["LEER"],
+    etiquetas: { LEER: "Recibir" },
+    alcance: "Aparece en la lista «Destinatario (PARA)» de su oficina. Los masivos y lo que le asigne su jefe le llegan igual sin este permiso.",
+    porCargo: "Sin este permiso también reciben, por su cargo en la ficha, los mismos cargos que envían.",
+  },
+  {
+    clave: "memorandos.borradores",
+    modulo: "MEMORANDOS",
+    nombre: "Solo proyectar borradores (no envía)",
+    acciones: ["CREAR"],
+    etiquetas: { CREAR: "Solo borradores" },
+    alcance: "Proyecta borradores y los pasa a revisión de quien firma en su oficina; ve su bandeja. No firma ni envía memorandos, aunque su cargo o otro rol se lo permita.",
+  },
+
+  {
+    clave: "firmas.firmar",
+    modulo: "FIRMAS",
+    nombre: "Firma electrónica",
+    acciones: ["ACTUALIZAR"],
+    etiquetas: { ACTUALIZAR: "Firmar" },
+    alcance: "Es la casilla «Acceso a firma» de la ficha: asignar o quitar este permiso la activa o la desactiva. Qué documentos firma lo decide cada módulo.",
+  },
+
+  {
+    clave: "negociosVerdes.gestion",
+    modulo: "NEGOCIOS_VERDES",
+    nombre: "Negocios, personas, productos, puntajes e importación",
+    acciones: ["LEER", "CREAR", "ACTUALIZAR", "ELIMINAR"],
+    alcance: "Ver da entrada al panel interno /negocios-verdes/admin (solo desde la red de la CDMB).",
+  },
+  {
+    clave: "negociosVerdes.configuracion",
+    modulo: "NEGOCIOS_VERDES",
+    nombre: "Categorías, subcategorías, actividades productivas y apariencia del sitio",
+    acciones: ["ACTUALIZAR"],
+  },
 ];
 
 export const FUNCIONALIDAD_POR_CLAVE = new Map(FUNCIONALIDADES.map((f) => [f.clave, f]));

@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconChevronDown, IconSettings } from "@tabler/icons-react";
+import { IconArrowLeft, IconChevronDown, IconSettings } from "@tabler/icons-react";
 import { useMenuModulo } from "@/components/MenuModulo";
 import { SubmenuModulo } from "@/components/SubmenuModulo";
 import { EVENTO_AVISOS, ultimosAvisos } from "@/components/CampanaAvisos";
@@ -23,8 +23,11 @@ import {
   IconLayoutGrid,
   IconNumbers,
   IconCalendarTime,
+  IconCalendar,
   IconMail,
+  IconHelpCircle,
   IconFileText,
+  IconLeaf,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
 
@@ -46,8 +49,9 @@ export const ITEM_TRAMITES: Item = {
 };
 export const ITEM_VITAL: Item = { href: "/vital", label: "VITAL", icon: IconPlugConnected, prefijo: "/vital", color: "249 168 212" };
 export const ITEM_HISTORICO: Item = { href: "/historico/solicitudes", label: "SINCA 1.0", icon: IconArchive, prefijo: "/historico", color: "203 213 225" };
-export const ITEM_CORRESPONDENCIA: Item = { href: "/correspondencia/panel", label: "SGDEA CDMB", icon: IconInbox, prefijo: "/correspondencia", color: "125 211 252" };
+export const ITEM_CORRESPONDENCIA: Item = { href: "/correspondencia/panel", label: "SGDEA", icon: IconInbox, prefijo: "/correspondencia", color: "125 211 252" };
 export const ITEM_MEMORANDOS: Item = { href: "/memorandos", label: "Memorandos", icon: IconFileText, prefijo: "/memorandos", color: "196 181 253" };
+export const ITEM_NEGOCIOS_VERDES: Item = { href: "/negocios-verdes/admin", label: "Negocios Verdes", icon: IconLeaf, prefijo: "/negocios-verdes/admin", color: "190 242 100" };
 export const ITEM_CONTRATACION: Item = { href: "/contratacion/panel", label: "GECON", icon: IconBriefcase, prefijo: "/contratacion", color: "253 186 116" };
 
 export const ITEMS_ADMIN: Item[] = [
@@ -58,8 +62,10 @@ export const ITEMS_ADMIN: Item[] = [
   { href: "/admin/seguridad", label: "Seguridad", icon: IconLock },
   { href: "/admin/modulos", label: "Módulos", icon: IconLayoutGrid },
   { href: "/admin/consecutivos", label: "Consecutivos", icon: IconNumbers },
+  { href: "/admin/calendario-laboral", label: "Calendario laboral", icon: IconCalendar },
   { href: "/admin/procesos", label: "Procesos programados", icon: IconCalendarTime },
   { href: "/admin/correo", label: "Correo institucional", icon: IconMail },
+  { href: "/admin/asistente", label: "Asistente de ayuda", icon: IconHelpCircle },
 ];
 
 export function SidebarNav({
@@ -70,6 +76,7 @@ export function SidebarNav({
   mostrarCorrespondencia = false,
   mostrarContratacion = false,
   mostrarMemorandos = false,
+  mostrarNegociosVerdes = false,
   colapsado = false,
 }: {
   esAdmin: boolean;
@@ -79,6 +86,7 @@ export function SidebarNav({
   mostrarCorrespondencia?: boolean;
   mostrarContratacion?: boolean;
   mostrarMemorandos?: boolean;
+  mostrarNegociosVerdes?: boolean;
   colapsado?: boolean;
 }) {
   const pathname = usePathname();
@@ -102,6 +110,11 @@ export function SidebarNav({
   }, []);
   const activo = (item: Item) => itemActivo(item, pathname ?? "/");
 
+  // El SGDEA se abre como un sistema aparte: su menú ocupa todo el lateral, con un enlace para volver al SIC.
+  if (mostrarCorrespondencia && esRutaSgdea(pathname ?? "")) {
+    return <NavSistemaSgdea colapsado={colapsado} menu={menu} pendiente={pendientes[MODULO_DE_ITEM[ITEM_CORRESPONDENCIA.href]!]} />;
+  }
+
   const principal = [
     ITEM_DASHBOARD,
     ...(mostrarTramites ? [ITEM_TRAMITES] : []),
@@ -110,10 +123,11 @@ export function SidebarNav({
     ...(mostrarContratacion ? [ITEM_CONTRATACION] : []),
     ...(mostrarVital ? [ITEM_VITAL] : []),
     ...(mostrarSinca ? [ITEM_HISTORICO] : []),
+    ...(mostrarNegociosVerdes ? [ITEM_NEGOCIOS_VERDES] : []),
   ];
 
   return (
-    <nav className="scroll-menu flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación">
+    <nav className="scroll-menu relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación">
       <Grupo titulo="Menú principal" items={principal} activo={activo} colapsado={colapsado} pendientes={pendientes} submenu={!colapsado && menu ? <SubmenuModulo menu={menu} /> : null} />
       {esAdmin && colapsado && <hr className="mx-3 border-white/10" aria-hidden />}
       {esAdmin && <GrupoAdministracion activo={activo} colapsado={colapsado} />}
@@ -297,11 +311,36 @@ function EnlaceNav({
         <span
           title={pendiente.detalle}
           aria-label={pendiente.detalle}
-          className={colapsado ? "absolute ml-5 -mt-5 h-2 w-2 rounded-full bg-red-600" : "flex-none rounded-sm bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white"}
+          className={colapsado ? "insignia-menu absolute ml-5 -mt-5 h-2 w-2 rounded-full" : "insignia-menu flex-none rounded-sm px-1.5 py-0.5 text-[10px] font-semibold leading-none"}
         >
           {colapsado ? null : pendiente.total}
         </span>
       )}
     </Link>
+  );
+}
+
+export function esRutaSgdea(pathname: string) {
+  return pathname === "/correspondencia" || pathname.startsWith("/correspondencia/");
+}
+
+const ITEM_VOLVER_SIC: Item = { href: "/", label: "Volver al SIC", icon: IconArrowLeft };
+
+function NavSistemaSgdea({
+  colapsado,
+  menu,
+  pendiente,
+}: {
+  colapsado: boolean;
+  menu: ReturnType<typeof useMenuModulo>["menu"];
+  pendiente?: { total: number; detalle: string };
+}) {
+  return (
+    <nav className="scroll-menu relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación del SGDEA">
+      <EnlaceNav item={ITEM_VOLVER_SIC} activo={false} colapsado={colapsado} />
+      <hr className="mx-3 border-white/10" aria-hidden />
+      <EnlaceNav item={ITEM_CORRESPONDENCIA} activo colapsado={colapsado} pendiente={pendiente} />
+      {!colapsado && menu && <SubmenuModulo menu={menu} completo />}
+    </nav>
   );
 }

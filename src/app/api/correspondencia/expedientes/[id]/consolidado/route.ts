@@ -12,6 +12,8 @@ import { ETIQUETA_NIVEL_ACCESO } from "@/lib/nivel-acceso";
 import { servirDerivado, huellaDerivado } from "@/lib/derivados";
 import { mensajeSoloEnModulo } from "@/lib/archivo-central";
 import { basePublica } from "@/lib/base-publica";
+import { valorCongelado } from "@/lib/identidad-al-firmar";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 
 const ETIQUETA_PIEZA: Record<string, string> = {
   ENVIADA: "Oficio de salida",
@@ -38,6 +40,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         include: { tipoDocumental: { select: { nombre: true } } },
       },
       comunicaciones: {
+        where: SIN_MEMORANDOS,
         orderBy: { fechaRadicacion: "asc" },
         select: {
           id: true, radicado: true, tipo: true, asunto: true, contenido: true, folios: true, fechaRadicacion: true,
@@ -45,7 +48,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           firmas: {
             orderBy: { fechaHora: "asc" },
             select: {
-              fechaHora: true, hashContenido: true, cargoAlFirmar: true, actoAdministrativoAlFirmar: true,
+              fechaHora: true, hashContenido: true, cargoAlFirmar: true, dependenciaAlFirmar: true, actoAdministrativoAlFirmar: true,
               usuario: { select: { nombre: true, denominacionEmpleo: true, denominacionComplemento: true, sexo: true, dependencia: { select: { nombre: true } } } },
             },
           },
@@ -100,7 +103,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         denominacionEmpleo: f.usuario.denominacionEmpleo,
         denominacionComplemento: f.usuario.denominacionComplemento,
         sexo: f.usuario.sexo,
-        dependencia: f.usuario.dependencia?.nombre ?? null,
+        dependencia: valorCongelado(f.dependenciaAlFirmar, () => f.usuario.dependencia?.nombre ?? null),
         fechaHora: formatearFechaHoraLarga(f.fechaHora),
         hash: f.hashContenido,
         cargoAlFirmar: f.cargoAlFirmar,

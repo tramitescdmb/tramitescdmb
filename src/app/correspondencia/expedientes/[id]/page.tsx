@@ -1,15 +1,17 @@
 import Link from "next/link";
+import { conformarTomos, etiquetaTomo } from "@/lib/tomos";
 import { RegistrarReciente } from "@/components/RegistrarReciente";
 import { whereAccesoSgdea } from "@/lib/sgdea-usuarios";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, FileText, Download, ShieldCheck, Building2, FolderOpen, Lock, Pencil, Handshake, Undo2, Printer, RotateCcw, Mail, Settings2, History, Upload, FolderTree, Workflow } from "lucide-react";
+import { ArrowLeft, FileText, Download, ShieldCheck, Building2, FolderOpen, Lock, Pencil, Handshake, Undo2, Printer, RotateCcw, Mail, Settings2, History, Upload, FolderTree, Workflow, Archive } from "lucide-react";
 import { FlujoTrabajoPanel } from "@/components/FlujoTrabajoPanel";
 import { puedeOperarFlujos, usuarioFlujo } from "@/lib/flujos";
 import { ReclasificarTrdForm } from "@/components/trd/ReclasificarTrdForm";
 import { PestanasDetalle } from "@/components/sgdea/PestanasDetalle";
+import { PanelFisicos } from "@/components/sgdea/PanelFisicos";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
-import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarExpedienteDeDependencia, puedeCerrarExpediente, puedeAdministrarArchivo, puedeVerNivelAccesoExpediente, puedeAccederTramite, puedeVerExpedienteContractual } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeAccederCorrespondencia, puedeGestionarExpedienteDeDependencia, puedeCerrarExpediente, puedeAdministrarArchivo, puedeGestionarArchivo, puedeVerNivelAccesoExpediente, puedeAccederTramite } from "@/lib/permisos";
 import { ExpedienteDeModulo } from "@/components/sgdea/ExpedienteDeModulo";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
 import { calcularHashIndice, ordenarDocumentosExpediente, ETIQUETA_CRITERIO_ORDEN, CRITERIOS_ORDEN } from "@/lib/expedientes-documentales";
@@ -29,11 +31,12 @@ import { BotonFirmarDirecto } from "@/components/BotonFirmarDirecto";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ProveedorUsuariosFirma } from "@/components/UsuariosFirmaContexto";
 import { ConfirmarFirmaModal } from "@/components/ConfirmarFirmaModal";
+import { SIN_MEMORANDOS } from "@/lib/correspondencia-alcance";
 
 const ETIQUETA_ACCION: Record<string, string> = {
   CREA: "Creación", LEE: "Consulta", MODIFICA: "Modificación", EXPORTA: "Exportación",
   ELIMINA: "Eliminación", DISTRIBUYE: "Distribución", FIRMA: "Firma", CLASIFICA: "Clasificación",
-  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término",
+  ARCHIVA: "Archivo", ANULA: "Anulación", SUSPENDE: "Suspensión de término", REACTIVA: "Reactivación de término", TRASLADA_TRAMITE: "Traslado a trámite ambiental",
   TRANSFIERE: "Transferencia a archivo central", DISPONE: "Disposición final",
   PRESTA: "Préstamo", DEVUELVE: "Devolución", REABRE: "Reapertura", CARGA_FALLIDA: "Cargue rechazado",
   RETIRA_DOCUMENTO: "Retiro de archivo del índice",
@@ -45,7 +48,7 @@ export default async function ExpedienteDetallePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string; bp?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; bp?: string; pestana?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -62,6 +65,11 @@ export default async function ExpedienteDetallePage({
       subserie: { select: { codigo: true, nombre: true, tiposDocumentales: { select: { id: true, nombre: true }, orderBy: { nombre: "asc" } } } },
       creadoPor: { select: { nombre: true } },
       cerradoPor: { select: { nombre: true } },
+      ubicacion: { select: { id: true, ruta: true } },
+      fisicos: {
+        orderBy: { orden: "asc" },
+        include: { ubicacion: { select: { id: true, ruta: true } }, digitalizado: { select: { nombre: true, ordenIndice: true } } },
+      },
       documentos: {
         orderBy: { ordenIndice: "asc" },
         include: {
@@ -74,10 +82,11 @@ export default async function ExpedienteDetallePage({
           solicitudesFirma: { orderBy: { orden: "asc" }, include: { usuarioAsignado: { select: { id: true, nombre: true, denominacionEmpleo: true, denominacionComplemento: true, sexo: true, rolesContratacion: true } } } },
         },
       },
-      comunicaciones: { orderBy: { fechaRadicacion: "desc" }, select: { id: true, radicado: true, asunto: true } },
+      comunicaciones: { where: SIN_MEMORANDOS, orderBy: { fechaRadicacion: "desc" }, select: { id: true, radicado: true, asunto: true } },
     },
   });
-  if (!expediente) notFound();
+  // GECON es una plataforma aparte: sus fichas antiguas no se muestran en el SGDEA.
+  if (!expediente || expediente.origen === "GECON") notFound();
 
   const { ip, userAgent } = datosPeticion(await headers());
 
@@ -102,12 +111,6 @@ export default async function ExpedienteDetallePage({
     if (expediente.origenId && expediente.origen === "TRAMITES") {
       const tramite = await db.expediente.findUnique({ where: { id: expediente.origenId }, select: { tramiteTipoId: true } });
       puedeAbrirModulo = Boolean(tramite && puedeAccederTramite(permisos, tramite.tramiteTipoId));
-    } else if (expediente.origenId && expediente.origen === "GECON") {
-      const contrato = await db.expedienteContractual.findUnique({
-        where: { id: expediente.origenId },
-        select: { id: true, contratistaId: true, dependenciaSolicitanteId: true, etapaActual: true, eliminado: true },
-      });
-      puedeAbrirModulo = Boolean(contrato && puedeVerExpedienteContractual(permisos, contrato));
     }
     return <ExpedienteDeModulo expediente={expediente} puedeAbrirModulo={puedeAbrirModulo} ok={sp.ok} error={sp.error} />;
   }
@@ -164,15 +167,20 @@ export default async function ExpedienteDetallePage({
     rangoFolios.set(doc.id, { desde, hasta: folioAcumulado });
   }
   const totalFolios = folioAcumulado;
+  const { porDocumento: tomoDe, tomos } = conformarTomos(porOrdenIndice, expediente.serie?.maxFoliosPorTomo);
 
-  const hashRecalculado = expediente.estado === "CERRADO" ? calcularHashIndice(expediente.documentos) : null;
+  const hashRecalculado = expediente.estado === "CERRADO" ? calcularHashIndice(expediente.documentos, expediente.fisicos) : null;
   const indiceIntegro = hashRecalculado !== null && hashRecalculado === expediente.indiceHash;
 
   const abierto = expediente.estado === "ABIERTO";
   const usuarioFlujoActual = await usuarioFlujo(session.userId, permisos);
   const puedeSubir = abierto && puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId);
   const puedeEditar = abierto && puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId);
-  const puedeCerrarEste = abierto && puedeCerrarExpediente(permisos) && documentosActivos.length > 0;
+  const fisicosActivos = expediente.fisicos.filter((f) => !f.retiradoEn);
+  const puedeCerrarEste = abierto && puedeCerrarExpediente(permisos) && documentosActivos.length + fisicosActivos.length > 0;
+  const darDeBajaHecha = Boolean(expediente.bajaFisicaEn);
+  const esHibrido = !darDeBajaHecha && (fisicosActivos.length > 0 || Boolean(expediente.ubicacionId) || expediente.origenFisico);
+  const soloFisico = esHibrido && expediente.origenFisico && documentosActivos.length === 0;
   const puedeReabrirEste = !abierto && puedeCerrarExpediente(permisos);
   const puedePrestar = puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId);
 
@@ -185,6 +193,14 @@ export default async function ExpedienteDetallePage({
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Volver a expedientes
         </Link>
+        <div className="flex flex-wrap gap-2">
+        <Link
+          href={`/correspondencia/digitalizacion/hoja?numero=${encodeURIComponent(expediente.numero)}`}
+          className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+        >
+          <Printer className="h-3.5 w-3.5" aria-hidden />
+          Hoja de digitalización
+        </Link>
         <Link
           href={`/correspondencia/expedientes/${id}/ficha`}
           className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
@@ -192,6 +208,7 @@ export default async function ExpedienteDetallePage({
           <Printer className="h-3.5 w-3.5" aria-hidden />
           Ficha imprimible
         </Link>
+        </div>
       </div>
 
       {sp.ok && <div className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}
@@ -232,6 +249,24 @@ export default async function ExpedienteDetallePage({
           {expediente.comunicaciones.length > 0 && ` · ${expediente.comunicaciones.length} comunicación${expediente.comunicaciones.length === 1 ? "" : "es"}`}
           {expediente.documentos.length > 0 && ` · ${totalFolios} folio${totalFolios === 1 ? "" : "s"}`}
         </p>
+        {(puedeAdministrarArchivo(permisos) || puedeGestionarArchivo(permisos) || puedeGestionarExpedienteDeDependencia(permisos, expediente.dependenciaId)) && (
+          <p className="mt-2">
+            <a href={`/api/sgdea/exportar-expediente?id=${expediente.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-cdmb-700 hover:underline">
+              <Archive className="h-3 w-3" aria-hidden /> Exportar paquete completo (ZIP)
+            </a>
+          </p>
+        )}
+        {esHibrido && (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800">
+            <Archive className="h-3 w-3" aria-hidden /> {soloFisico ? "Expediente físico" : "Expediente híbrido"}
+            {expediente.ubicacion ? <> · <Link href={`/correspondencia/archivo-fisico/lugar/${expediente.ubicacion.id}`} className="underline">{expediente.ubicacion.ruta}</Link></> : " · sin lugar asignado"}
+          </p>
+        )}
+        {darDeBajaHecha && expediente.bajaFisicaEn && (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+            <Archive className="h-3 w-3" aria-hidden /> Digitalizado · parte física dada de baja el {formatearFecha(expediente.bajaFisicaEn)}
+          </p>
+        )}
         {expediente.nivelAcceso !== "PUBLICA" && (
           <span className={`mt-2 inline-flex items-center gap-1 rounded-sm px-2.5 py-0.5 text-xs font-medium ${CLASE_NIVEL_ACCESO[expediente.nivelAcceso]}`}>
             {ETIQUETA_NIVEL_ACCESO[expediente.nivelAcceso]}
@@ -303,7 +338,7 @@ export default async function ExpedienteDetallePage({
       </div>
 
       <PestanasDetalle
-        inicial={sp.bp ? "historial" : undefined}
+        inicial={sp.bp ? "historial" : sp.pestana === "fisicos" ? "fisicos" : undefined}
         grupos={[
           {
             id: "documentos",
@@ -359,6 +394,12 @@ export default async function ExpedienteDetallePage({
                   />
                 </div>
               )}
+              {tomos.length > 1 && (
+                <p className="mb-2 text-xs text-stone-600">
+                  <span className="font-medium">{tomos.length} tomos</span> por el máximo de {expediente.serie?.maxFoliosPorTomo} folios de la serie:{" "}
+                  {tomos.map((t) => `tomo ${t.tomo} (folios ${t.folioDesde}-${t.folioHasta}, ${t.documentos} documento${t.documentos === 1 ? "" : "s"})`).join(" · ")}.
+                </p>
+              )}
               {documentosActivos.length === 0 ? (
                 <p className="text-sm text-stone-400">Todavía no se ha agregado ningún archivo.</p>
               ) : (
@@ -378,6 +419,9 @@ export default async function ExpedienteDetallePage({
                           </span>
                           <span className="flex flex-wrap items-center gap-1 text-[10px] text-stone-400">
                             {doc.subidoPor.nombre} · {doc.fechaDocumento ? <>{formatearFecha(doc.fechaDocumento)} (doc.) · subido {fechaHora(doc.createdAt)}</> : fechaHora(doc.createdAt)}
+                            {tomos.length > 1 && tomoDe.get(doc.id) && (
+                              <span className="rounded-sm bg-stone-100 px-1.5 py-0.5 font-medium text-stone-600">{etiquetaTomo(tomoDe.get(doc.id)!.tomo, tomos.length)}</span>
+                            )}
                             {(() => {
                               const r = rangoFolios.get(doc.id);
                               if (!r) return null;
@@ -582,6 +626,26 @@ export default async function ExpedienteDetallePage({
             </section>
 
               </>
+            ),
+          },
+          {
+            id: "fisicos",
+            label: "Documentos físicos",
+            icono: <Archive className="h-4 w-4" aria-hidden />,
+            contador: fisicosActivos.length,
+            oculta: !esHibrido && !puedeEditar && !darDeBajaHecha,
+            contenido: (
+              <PanelFisicos
+                expedienteId={expediente.id}
+                puedeEditar={puedeEditar}
+                ubicacion={expediente.ubicacion}
+                ubicacionDetalle={expediente.ubicacionDetalle}
+                fisicos={expediente.fisicos}
+                electronicos={documentosActivos.map((d) => ({ id: d.id, nombre: d.nombre, ordenIndice: d.ordenIndice }))}
+                baja={expediente.bajaFisicaEn ? { en: expediente.bajaFisicaEn, detalle: expediente.bajaFisicaDetalle } : null}
+                puedeDarDeBaja={puedeGestionarArchivo(permisos) && documentosActivos.length > 0}
+                tieneParteFisica={esHibrido}
+              />
             ),
           },
           {

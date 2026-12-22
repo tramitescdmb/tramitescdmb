@@ -65,7 +65,7 @@ const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Comunicación recibid
 const ETIQUETA_ESTADO: Record<string, string> = {
   RADICADA: "Radicada", EN_REPARTO: "En reparto", ASIGNADA: "Asignada", EN_TRAMITE: "En trámite",
   INFORMACION_ADICIONAL_REQUERIDA: "Información adicional requerida", RESPONDIDA: "Respondida",
-  ARCHIVADA: "Archivada", ANULADA: "Anulada",
+  ARCHIVADA: "Archivada", ANULADA: "Anulada", TRASLADADA_TRAMITE: "Trasladada a trámite ambiental",
 };
 
 export default async function VerificarRadicadoPage({ params }: { params: Promise<{ radicado: string }> }) {

@@ -5,30 +5,23 @@ import { Prisma, type RolFirmante, type EstadoSolicitudFirma, type CalidadFirma 
 import crypto from "crypto";
 import { estadoPorFirmas } from "@/lib/estado-firmas";
 import { resumirPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
-import { cargoDelFirmante, esContratista, nivelFirma, puedeSerFirmantePrincipal, puedeSolicitarFirmas, type ModuloFirma } from "@/lib/jerarquia-firma";
+import { esContratista, nivelFirma, puedeSerFirmantePrincipal, puedeSolicitarFirmas, type AreaFirma, type ModuloFirma } from "@/lib/jerarquia-firma";
 import { registrarAuditoriaDoc } from "@/lib/auditoria-doc";
+import { liberarMemorandoSiFirmado } from "@/lib/memorandos-envio";
 import { hashFirmaComunicacion, validarComunicacionFirmable, verificarHuellasAdjuntos, SELECT_COMUNICACION_FIRMABLE } from "@/lib/firma-comunicacion";
 import { supervisoresDelExpediente } from "@/lib/firmantes-gecon";
+import { calcularIdentidadAlFirmar, identidadAlFirmar, SELECT_IDENTIDAD_AL_FIRMAR, type IdentidadAlFirmar } from "@/lib/identidad-al-firmar";
 import { claveMatriz, programarAvisos, type Mensaje } from "@/lib/avisos-correo";
 import { componerMensaje, plantillaDeEvento } from "@/lib/plantillas-correo-base";
-
-const SELECT_FIRMANTE_CARGO = {
-  denominacionEmpleo: true,
-  denominacionComplemento: true,
-  denominacionEncargo: true,
-  sexo: true,
-  rolesContratacion: true,
-  actoAdministrativoCargo: true,
-} as const;
+import { esFirmaDePropuestaPropia, esProyectoPropioEnSolicitud } from "@/lib/gecon-propuesta-firma";
 
 async function cargoActualDelFirmante(
   usuarioId: string,
   modulo: ModuloFirma,
   supervisaElExpediente = false,
-): Promise<{ cargoAlFirmar: string; actoAdministrativoAlFirmar: string | null }> {
-  const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_FIRMANTE_CARGO });
-  if (!u) return { cargoAlFirmar: "Funcionario", actoAdministrativoAlFirmar: null };
-  return { cargoAlFirmar: cargoDelFirmante({ ...u, supervisaElExpediente }, modulo), actoAdministrativoAlFirmar: u.actoAdministrativoCargo?.trim() || null };
+  expedienteContractualId: string | null = null,
+): Promise<IdentidadAlFirmar> {
+  return identidadAlFirmar(usuarioId, modulo, { supervisaElExpediente, expedienteContractualId });
 }
 
 export type ObjetivoSolicitud =
@@ -62,39 +55,53 @@ export function moduloDeObjetivo(tipo: TipoObjetivo): ModuloFirma {
   return "SGDEA";
 }
 
-export const BUZON_POR_MODULO: Record<ModuloFirma, string> = {
+/** Área de avisos de una firma: los memorandos (comunicación INTERNA) son de Memorandos, nunca del SGDEA. */
+export function areaDeFirma(tipo: TipoObjetivo, tipoComunicacion?: string | null): AreaFirma {
+  if (tipo === "comunicacion" && tipoComunicacion === "INTERNA") return "MEMORANDOS";
+  return moduloDeObjetivo(tipo);
+}
+
+export async function areaDeObjetivo(objetivo: ObjetivoSolicitud): Promise<AreaFirma> {
+  if (objetivo.tipo !== "comunicacion") return moduloDeObjetivo(objetivo.tipo);
+  const c = await db.comunicacion.findUnique({ where: { id: objetivo.id }, select: { tipo: true } });
+  return areaDeFirma(objetivo.tipo, c?.tipo);
+}
+
+export const BUZON_POR_MODULO: Record<AreaFirma, string> = {
   TRAMITES: "/firmas/buzon",
   GECON: "/contratacion/buzon",
   SGDEA: "/correspondencia/buzon",
+  MEMORANDOS: "/memorandos?vista=por-firmar",
 };
 
-export function rutaDeFirma(solicitudId: string, modulo: ModuloFirma, rutaDocumento: string): string {
+export function rutaDeFirma(solicitudId: string, modulo: AreaFirma, rutaDocumento: string): string {
   if (modulo === "TRAMITES") return `/firmas/firmar/${solicitudId}`;
   if (modulo === "GECON") return `/contratacion/firmar/${solicitudId}`;
   return rutaDocumento;
 }
 
-export async function describirObjetivo(objetivo: ObjetivoSolicitud): Promise<{ nombre: string; referencia: string; ruta: string }> {
+export async function describirObjetivo(objetivo: ObjetivoSolicitud): Promise<{ nombre: string; referencia: string; ruta: string; area: AreaFirma }> {
   if (objetivo.tipo === "comunicacion") {
     const c = await db.comunicacion.findUnique({ where: { id: objetivo.id }, select: { radicado: true, asunto: true, tipo: true } });
-    const ruta = c?.tipo === "INTERNA" ? `/memorandos/${objetivo.id}` : `/correspondencia/${objetivo.id}`;
-    return { nombre: c?.asunto.slice(0, 120) ?? "Comunicación", referencia: c?.radicado ?? "SGDEA", ruta };
+    const memorando = c?.tipo === "INTERNA";
+    const ruta = memorando ? `/memorandos/${objetivo.id}` : `/correspondencia/${objetivo.id}`;
+    return { nombre: c?.asunto.slice(0, 120) ?? "Comunicación", referencia: c?.radicado ?? (memorando ? "Memorando" : "SGDEA"), ruta, area: memorando ? "MEMORANDOS" : "SGDEA" };
   }
   if (objetivo.tipo === "documentoContrato") {
     const d = await db.documentoContrato.findUnique({ where: { id: objetivo.id }, select: { nombre: true, expedienteId: true, expediente: { select: { numero: true } } } });
-    return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "GECON", ruta: d ? `/contratacion/expedientes/${d.expedienteId}#documento-${objetivo.id}` : BUZON_POR_MODULO.GECON };
+    return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "GECON", ruta: d ? `/contratacion/expedientes/${d.expedienteId}#documento-${objetivo.id}` : BUZON_POR_MODULO.GECON, area: "GECON" };
   }
   if (objetivo.tipo === "documentoArchivo") {
     const d = await db.documentoArchivo.findUnique({ where: { id: objetivo.id }, select: { nombre: true, expedienteDocumentalId: true, expediente: { select: { numero: true } } } });
-    return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "SGDEA", ruta: d ? `/correspondencia/expedientes/${d.expedienteDocumentalId}` : BUZON_POR_MODULO.SGDEA };
+    return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "SGDEA", ruta: d ? `/correspondencia/expedientes/${d.expedienteDocumentalId}` : BUZON_POR_MODULO.SGDEA, area: "SGDEA" };
   }
   const d = await db.expedienteDocumento.findUnique({ where: { id: objetivo.id }, select: { nombre: true, expedienteId: true, expediente: { select: { numero: true } } } });
-  return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "Trámite", ruta: d ? `/expedientes/${d.expedienteId}` : BUZON_POR_MODULO.TRAMITES };
+  return { nombre: d?.nombre ?? "Documento", referencia: d?.expediente.numero ?? "Trámite", ruta: d ? `/expedientes/${d.expedienteId}` : BUZON_POR_MODULO.TRAMITES, area: "TRAMITES" };
 }
 
 type DocumentoAviso = { nombre: string; referencia: string; ruta: string };
 
-export function mensajeFirmaSolicitada(d: { modulo: ModuloFirma; firma: boolean; asignador: string; doc: DocumentoAviso; ruta: string }): Mensaje {
+export function mensajeFirmaSolicitada(d: { modulo: AreaFirma; firma: boolean; asignador: string; doc: DocumentoAviso; ruta: string }): Mensaje {
   return componerMensaje(
     plantillaDeEvento("FIRMA_SOLICITADA", d.modulo),
     {
@@ -111,11 +118,11 @@ export function mensajeFirmaSolicitada(d: { modulo: ModuloFirma; firma: boolean;
   );
 }
 
-export function mensajeFirmaRecordada(d: { modulo: ModuloFirma; quien: string; doc: DocumentoAviso; ruta: string }): Mensaje {
+export function mensajeFirmaRecordada(d: { modulo: AreaFirma; quien: string; doc: DocumentoAviso; ruta: string }): Mensaje {
   return componerMensaje(plantillaDeEvento("FIRMA_RECORDADA", d.modulo), { QUIEN: d.quien, DOCUMENTO: d.doc.nombre, REFERENCIA: d.doc.referencia }, d.ruta);
 }
 
-export function mensajeFirmaRechazada(d: { modulo: ModuloFirma; visto: boolean; quien: string; doc: DocumentoAviso; motivo: string }): Mensaje {
+export function mensajeFirmaRechazada(d: { modulo: AreaFirma; visto: boolean; quien: string; doc: DocumentoAviso; motivo: string }): Mensaje {
   return componerMensaje(
     plantillaDeEvento("FIRMA_RECHAZADA", d.modulo),
     {
@@ -178,7 +185,14 @@ export async function asignarFirmantes(
   asignadoPorId: string,
   firmantes: { usuarioId: string; rol: RolFirmante; orden?: number; calidad?: CalidadFirma | null }[],
   ip: string | null = null,
-  userAgent: string | null = null
+  userAgent: string | null = null,
+  /**
+   * La firma la exige el trámite, no la escoge quien carga: el RT de una solicitud de prestación de servicios lo firma el
+   * jefe aunque lo cargue una Unidad Gestora que es contratista (A-BS-PR29). Solo lo usa GECON.
+   * Con `ordenDelTramite`, el turno de firma es el `orden` que da el trámite y no la jerarquía (el acta de pago parcial
+   * la firman supervisor, contratista y, al final, el Subdirector, que con su firma aprueba el pago).
+   */
+  opciones: { exigidaPorElTramite?: boolean; ordenDelTramite?: boolean } = {}
 ) {
   if (firmantes.length === 0) throw new Error("Debe indicar al menos una persona.");
   await validarObjetivoAbierto(objetivo);
@@ -187,7 +201,8 @@ export async function asignarFirmantes(
   const selectPersona = { id: true, nombre: true, activo: true, denominacionEmpleo: true, rolesContratacion: true } as const;
   const asignador = await db.usuario.findUnique({ where: { id: asignadoPorId }, select: selectPersona });
   if (!asignador) throw new Error("El usuario que asigna no existe.");
-  if (!puedeSolicitarFirmas(asignador) && firmantes.some((f) => f.usuarioId !== asignadoPorId)) {
+  const exigida = opciones.exigidaPorElTramite === true && objetivo.tipo === "documentoContrato";
+  if (!exigida && !puedeSolicitarFirmas(asignador) && firmantes.some((f) => f.usuarioId !== asignadoPorId)) {
     throw new Error("Un contratista no puede solicitar a otra persona que firme o dé visto bueno.");
   }
   const personas = new Map(
@@ -257,7 +272,7 @@ export async function asignarFirmantes(
     ...whereObjetivo(objetivo),
     usuarioAsignadoId: f.usuarioId,
     rol: f.rol,
-    orden: nivelFirma(personas.get(f.usuarioId)!),
+    orden: exigida && opciones.ordenDelTramite && f.orden != null ? f.orden : nivelFirma(personas.get(f.usuarioId)!),
     calidad: f.rol === "FIRMA" ? (f.calidad ?? "PRINCIPAL") : null,
     asignadoPorId,
     estado: (f.rol === "LECTURA" ? "COMPLETADA" : "PENDIENTE") as EstadoSolicitudFirma,
@@ -287,7 +302,8 @@ export async function asignarFirmantes(
   const porAvisar = firmantes.filter((f) => f.rol !== "LECTURA" && f.usuarioId !== asignadoPorId);
   if (porAvisar.length > 0) {
     const marca = Date.now();
-    programarAvisos([claveMatriz(modulo, "FIRMA_SOLICITADA")], async () => {
+    const area = await areaDeObjetivo(objetivo);
+    programarAvisos([claveMatriz(area, "FIRMA_SOLICITADA")], async () => {
       const [doc, creadas] = await Promise.all([
         describirObjetivo(objetivo),
         db.solicitudFirma.findMany({
@@ -299,10 +315,10 @@ export async function asignarFirmantes(
         const solicitud = creadas.find((s) => s.usuarioAsignadoId === f.usuarioId);
         return {
           evento: "FIRMA_SOLICITADA" as const,
-          modulo,
+          modulo: area,
           clave: `firma-solicitada:${objetivo.id}:${f.usuarioId}:${f.rol}:${marca}`,
           usuarioIds: [f.usuarioId],
-          ...mensajeFirmaSolicitada({ modulo, firma: f.rol === "FIRMA", asignador: asignador.nombre, doc, ruta: solicitud ? rutaDeFirma(solicitud.id, modulo, doc.ruta) : BUZON_POR_MODULO[modulo] }),
+          ...mensajeFirmaSolicitada({ modulo: area, firma: f.rol === "FIRMA", asignador: asignador.nombre, doc, ruta: solicitud ? rutaDeFirma(solicitud.id, area, doc.ruta) : BUZON_POR_MODULO[area] }),
         };
       });
     });
@@ -455,7 +471,14 @@ async function completarSolicitudFirmaReservada(
   // Regla de GECON, aplicada aquí para que valga por cualquier ruta (no solo la de contratación).
   if (solicitud.documentoContrato?.etapa === "PRECONTRACTUAL") {
     const firmante = await db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, rolesContratacion: true } });
-    if (firmante && esContratista(firmante)) {
+    // Excepciones: en CD-CPS el oferente firma su propia propuesta (especificación, paso 14), y la Unidad Gestora contratista
+    // firma como Proyectó el RT o el FO86 que cargó en la solicitud.
+    if (
+      firmante &&
+      esContratista(firmante) &&
+      !(await esFirmaDePropuestaPropia(solicitud.documentoContratoId, usuarioId)) &&
+      !(await esProyectoPropioEnSolicitud(solicitud.id, usuarioId))
+    ) {
       throw new Error("El contratista no firma ni da visto bueno a documentos de la etapa Precontractual: solo puede consultarlos.");
     }
   }
@@ -477,7 +500,7 @@ async function completarSolicitudFirmaReservada(
     const supervisaVistoBueno = solicitud.documentoContrato
       ? (await supervisoresDelExpediente(solicitud.documentoContrato.expedienteId)).has(usuarioId)
       : false;
-    const cargo = await cargoActualDelFirmante(usuarioId, moduloDeObjetivo(objetivoDeSolicitud(solicitud).tipo), supervisaVistoBueno);
+    const cargo = await cargoActualDelFirmante(usuarioId, moduloDeObjetivo(objetivoDeSolicitud(solicitud).tipo), supervisaVistoBueno, solicitud.documentoContrato?.expedienteId ?? null);
     await cerrarSolicitudReservada(db, solicitudId, { ...cargo, ip, userAgent });
     const sgdea = solicitud.comunicacion
       ? { entidad: "Comunicacion" as const, entidadId: solicitud.comunicacion.id, ref: solicitud.comunicacion.radicado }
@@ -524,7 +547,7 @@ async function completarSolicitudFirmaReservada(
     const hashContenido = hashContenidoFirmaDocumento({ documentoId: doc.id, nombre: doc.nombre, hashSha256: huella, fechaIso });
     const resuelto = await resolverFirma(hashContenido);
     const supervisaDocContrato = (await supervisoresDelExpediente(doc.expedienteId)).has(usuarioId);
-    const cargo = await cargoActualDelFirmante(usuarioId, "GECON", supervisaDocContrato);
+    const cargo = await cargoActualDelFirmante(usuarioId, "GECON", supervisaDocContrato, doc.expedienteId);
     await db.$transaction(async (tx) => {
       await exigirMismoArchivo(() => tx.documentoContrato.updateMany({ where: { id: doc.id, storagePath: doc.storagePath }, data: { hashSha256: huella } }));
       const f = await tx.firmaDocumentoContrato.create({
@@ -643,6 +666,10 @@ async function completarSolicitudFirmaReservada(
       userAgent,
       detalle: `Firmó "${c.radicado}" (solicitud asignada)`,
     }).catch((e) => console.error("registrarAuditoriaDoc (completarSolicitudFirma comunicacion) falló:", e));
+    // Memorando retenido por firmas de proyectó / revisó: con la última firma se entrega a sus destinatarios.
+    if (c.tipo === "INTERNA") {
+      await liberarMemorandoSiFirmado(c.id, usuarioId).catch((e) => console.error("liberarMemorandoSiFirmado falló:", e));
+    }
   } else if (solicitud.documentoArchivo) {
     const doc = solicitud.documentoArchivo;
     await validarDocumentoArchivoFirmable(doc.id);
@@ -690,6 +717,7 @@ async function cerrarSolicitudReservada(
     firmaId?: string;
     cargoAlFirmar?: string;
     actoAdministrativoAlFirmar?: string | null;
+    dependenciaAlFirmar?: string;
     ip: string | null;
     userAgent: string | null;
   }
@@ -709,7 +737,7 @@ async function prepararFirmaDocumentoArchivo(
   doc: { id: string; nombre: string; hashSha256: string | null; storagePath: string },
   usuarioId: string,
   calidad: CalidadFirma | null,
-  cargo: { cargoAlFirmar: string; actoAdministrativoAlFirmar: string | null },
+  cargo: IdentidadAlFirmar,
   ip: string | null,
   userAgent: string | null,
 ): Promise<Prisma.FirmaUncheckedCreateInput> {
@@ -758,7 +786,7 @@ export async function firmarDocumentoArchivoDirecto(documentoArchivoId: string, 
     await completarSolicitudFirma(propia.id, usuarioId, ip, userAgent);
     return;
   }
-  const usuario = await db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_FIRMANTE_CARGO });
+  const usuario = await db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_IDENTIDAD_AL_FIRMAR });
   if (!usuario) throw new Error("El usuario no existe.");
   if (!puedeActuarSolicitud(solicitudes, { rol: "FIRMA", orden: nivelFirma(usuario) })) {
     throw new Error("Hay firmas pendientes de un cargo superior: deben firmar primero.");
@@ -767,7 +795,7 @@ export async function firmarDocumentoArchivoDirecto(documentoArchivoId: string, 
     doc,
     usuarioId,
     puedeSerFirmantePrincipal(usuario, "SGDEA") ? "PRINCIPAL" : "PROYECTO",
-    { cargoAlFirmar: cargoDelFirmante(usuario, "SGDEA"), actoAdministrativoAlFirmar: usuario.actoAdministrativoCargo?.trim() || null },
+    await calcularIdentidadAlFirmar(usuario, "SGDEA"),
     ip,
     userAgent,
   );
@@ -899,7 +927,7 @@ export async function rechazarSolicitudFirma(
   if (avisar && avisar !== usuarioId) {
     const objetivo = objetivoDeSolicitud(solicitud);
     const visto = solicitud.rol === "VISTO_BUENO";
-    const modulo = moduloDeObjetivo(objetivo.tipo);
+    const modulo = areaDeFirma(objetivo.tipo, c?.tipo);
     programarAvisos([claveMatriz(modulo, "FIRMA_RECHAZADA")], async () => {
       const [doc, quien] = await Promise.all([describirObjetivo(objetivo), db.usuario.findUnique({ where: { id: usuarioId }, select: { nombre: true } })]);
       return {
@@ -1012,7 +1040,8 @@ export async function contarPendientesBuzonTramite(usuarioId: string): Promise<R
 export async function listarBuzon(usuarioId: string, tipo: TipoObjetivo) {
   const filtroTipo =
     tipo === "comunicacion"
-      ? { comunicacionId: { not: null } }
+      ? // Buzón del SGDEA: las firmas de memorandos se atienden en su módulo («Por firmar»).
+        { comunicacionId: { not: null }, comunicacion: { tipo: { not: "INTERNA" as const } } }
       : tipo === "documentoContrato"
         ? { documentoContratoId: { not: null } }
         : tipo === "documentoArchivo"
@@ -1133,7 +1162,7 @@ export async function recordarFirmantesAnteriores(solicitudId: string, usuarioId
     await db.solicitudFirma.updateMany({ where: { id: { in: porAvisar.map((a) => a.id) } }, data: { recordadoEn: new Date(), recordadoPorId: usuarioId } });
     const objetivo = objetivoDeSolicitud(solicitud);
     const marca = Date.now();
-    const modulo = moduloDeObjetivo(objetivo.tipo);
+    const modulo = await areaDeObjetivo(objetivo);
     programarAvisos([claveMatriz(modulo, "FIRMA_RECORDADA")], async () => {
       const [doc, quien] = await Promise.all([describirObjetivo(objetivo), db.usuario.findUnique({ where: { id: usuarioId }, select: { nombre: true } })]);
       return porAvisar.map((a) => ({

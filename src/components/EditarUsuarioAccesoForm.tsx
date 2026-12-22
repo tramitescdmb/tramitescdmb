@@ -4,12 +4,14 @@ import { textoIdentificacionFirma } from "@/lib/identificacion-firma";
 import { CampoActoAdministrativo } from "@/components/CampoActoAdministrativo";
 import { VistaPreviaSelloFirma } from "@/components/VistaPreviaSelloFirma";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, Briefcase, Layers, Eye, EyeOff, UserRound, KeyRound, Copy, Check, RefreshCw, UserCog, PenLine, FileBadge, ChevronDown, CalendarDays, type LucideIcon } from "lucide-react";
 import { CamposPersona } from "@/components/CamposPersona";
 import { nombreCompletoPersona, TIPOS_IDENTIFICACION_USUARIO, type DatosPersona } from "@/lib/datos-persona";
 import { CLAVES_DENOMINACION_EMPLEO, DENOMINACIONES_EMPLEO, SEXOS, admiteEncargo, denominacionParaFirma } from "@/lib/denominacion-empleo";
 import { cargoParaSexo } from "@/lib/cargos";
+import { esCargoUnico } from "@/lib/cargos-unicos";
 import { MODULOS_USUARIO, type ModuloUsuario, type PestanaFichaUsuario } from "@/lib/modulos-usuario";
 
 type Opcion = { id: string; nombre: string };
@@ -25,7 +27,14 @@ type RolContratacion =
   | "FUNCIONARIO_CONTRATACION"
   | "JEFE_DEPENDENCIA"
   | "SUPERVISOR_INTERVENTOR"
-  | "CONTRATISTA";
+  | "CONTRATISTA"
+  | "UNIDAD_GESTORA"
+  | "SERVIDOR_DESIGNADO"
+  | "TALENTO_HUMANO"
+  | "BANCO_PROYECTOS"
+  | "PRESUPUESTO"
+  | "CONSULTA"
+  | "TESORERIA";
 
 const ESTADOS_CUENTA: { valor: EstadoCuenta; etiqueta: string; ayuda: string; clase: string }[] = [
   { valor: "HABILITADA", etiqueta: "Habilitada", ayuda: "Puede iniciar sesión con normalidad.", clase: "border-cdmb-600 bg-cdmb-50 text-cdmb-800" },
@@ -163,6 +172,10 @@ export function EditarUsuarioAccesoForm({
   const [persona, setPersona] = useState<DatosPersona>(personaActual);
   const [sexo, setSexo] = useState(sexoActual ?? "");
   const [denominacionEmpleo, setDenominacionEmpleo] = useState(denominacionEmpleoActual ?? "");
+  // Cargos únicos (Director General, Secretario General, Subdirector, Jefe de Oficina, Coordinador de Grupo): aquí se
+  // asignan si nadie más tiene ese cargo en la dependencia, con el acto escrito; si ya lo tiene otra persona, el servidor lo
+  // rechaza y el cambio va por Usuarios → Cargos y encargos.
+  const pideActo = esCargoUnico(denominacionEmpleo) && denominacionEmpleo !== denominacionEmpleoActual;
   const [denominacionComplemento, setDenominacionComplemento] = useState(denominacionComplementoActual ?? "");
   const [denominacionEncargo, setDenominacionEncargo] = useState(denominacionEncargoActual ?? false);
   const [actoAdministrativoCargo, setActoAdministrativoCargo] = useState<string | null>(actoAdministrativoCargoActual ?? null);
@@ -424,6 +437,14 @@ export function EditarUsuarioAccesoForm({
                   </option>
                 ))}
               </select>
+              <span className={`mt-0.5 block text-[11px] font-normal ${pideActo ? "text-amber-700" : "text-stone-400"}`}>
+                Director General y Secretario General (uno en la entidad), Subdirector, Jefe de Oficina y Coordinador de Grupo (uno por
+                dependencia): aquí se asignan si nadie más lo tiene, con el acto administrativo del cargo. Si ya lo tiene otra persona, use{" "}
+                <Link href="/usuarios/cargos" className="text-vivo-700 underline">
+                  Cargos y encargos
+                </Link>
+                .
+              </span>
             </label>
             <label className="text-xs font-medium text-stone-600 sm:col-span-2">
               Complemento <span className="font-normal text-stone-400">(opcional)</span>
@@ -449,7 +470,7 @@ export function EditarUsuarioAccesoForm({
               <select
                 value={dependenciaId}
                 onChange={(e) => setDependenciaId(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500"
+                className="mt-1 block w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500 disabled:bg-stone-50 disabled:text-stone-500"
               >
                 <option value="">— Sin dependencia —</option>
                 {(dependencias ?? []).map((d) => (

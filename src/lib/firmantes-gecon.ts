@@ -7,6 +7,7 @@ import { navegadorLegible, textoSelloTiempo } from "@/lib/evidencia-firma";
 import { metadatosPdf } from "@/lib/metadatos-pdf";
 import type { DatosFirmaGecon, FirmaRotuloPdf } from "@/lib/pdf-rotulado";
 import { SELECT_CONTRATISTA_ENTIDAD, entidadFirmante } from "@/lib/entidad-firmante";
+import { valorCongelado } from "@/lib/identidad-al-firmar";
 
 const SELECT_FIRMANTE = {
   id: true,
@@ -28,7 +29,7 @@ export const SELECT_FIRMAS_DOCUMENTO_GECON = {
       fechaHora: true,
       hashContenido: true,
       calidad: true,
-      cargoAlFirmar: true,
+      cargoAlFirmar: true, dependenciaAlFirmar: true,
       actoAdministrativoAlFirmar: true,
       ip: true,
       userAgent: true,
@@ -41,7 +42,7 @@ export const SELECT_FIRMAS_DOCUMENTO_GECON = {
   solicitudesFirma: {
     where: { rol: "VISTO_BUENO", estado: "COMPLETADA" },
     orderBy: { completadoEn: "asc" },
-    select: { completadoEn: true, cargoAlFirmar: true, actoAdministrativoAlFirmar: true, ip: true, userAgent: true, usuarioAsignado: { select: SELECT_FIRMANTE } },
+    select: { completadoEn: true, cargoAlFirmar: true, dependenciaAlFirmar: true, actoAdministrativoAlFirmar: true, ip: true, userAgent: true, usuarioAsignado: { select: SELECT_FIRMANTE } },
   },
 } satisfies Prisma.DocumentoContratoSelect;
 
@@ -53,7 +54,7 @@ export async function supervisoresDelExpediente(expedienteId: string): Promise<S
   return new Set(filas.map((f) => f.usuarioId));
 }
 
-function persona(u: Firmante, supervisores: Set<string>, cargoAlFirmar?: string | null, actoAdministrativo?: string | null) {
+function persona(u: Firmante, supervisores: Set<string>, cargoAlFirmar?: string | null, actoAdministrativo?: string | null, dependenciaAlFirmar?: string | null) {
   const identidad = identidadFirmante(u);
   const conContexto = { ...u, supervisaElExpediente: supervisores.has(u.id) };
   return {
@@ -63,7 +64,7 @@ function persona(u: Firmante, supervisores: Set<string>, cargoAlFirmar?: string 
     denominacionEmpleo: u.denominacionEmpleo,
     denominacionComplemento: u.denominacionComplemento,
     sexo: u.sexo,
-    dependencia: u.dependencia?.nombre ?? null,
+    dependencia: valorCongelado(dependenciaAlFirmar, () => u.dependencia?.nombre ?? null),
     // Preferimos el cargo congelado al momento de firmar; solo si la firma es anterior a este
     // campo (null) recurrimos al cargo actual del usuario como antes.
     cargo: cargoAlFirmar ?? cargoDelFirmante(conContexto, "GECON"),
@@ -76,7 +77,7 @@ function persona(u: Firmante, supervisores: Set<string>, cargoAlFirmar?: string 
 export function firmantesDocumentoGecon(doc: DocumentoConFirmas, supervisores: Set<string>): FirmaRotuloPdf[] {
   return [
     ...doc.firmas.map((f) => ({
-      ...persona(f.usuario, supervisores, f.cargoAlFirmar, f.actoAdministrativoAlFirmar),
+      ...persona(f.usuario, supervisores, f.cargoAlFirmar, f.actoAdministrativoAlFirmar, f.dependenciaAlFirmar),
       fechaHora: formatearFechaHoraLarga(f.fechaHora),
       hash: f.hashContenido,
       calidad: f.calidad,
@@ -85,7 +86,7 @@ export function firmantesDocumentoGecon(doc: DocumentoConFirmas, supervisores: S
       selloTiempo: textoSelloTiempo({ en: f.selloTiempoEn, fuente: f.selloTiempoFuente, token: f.selloTiempoToken }),
     })),
     ...doc.solicitudesFirma.map((s) => ({
-      ...persona(s.usuarioAsignado, supervisores, s.cargoAlFirmar, s.actoAdministrativoAlFirmar),
+      ...persona(s.usuarioAsignado, supervisores, s.cargoAlFirmar, s.actoAdministrativoAlFirmar, s.dependenciaAlFirmar),
       fechaHora: s.completadoEn ? formatearFechaHoraLarga(s.completadoEn) : "",
       hash: "",
       calidad: "VISTO_BUENO",

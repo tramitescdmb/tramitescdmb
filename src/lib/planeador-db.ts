@@ -62,7 +62,6 @@ export async function personasParaEquipo(asignados: string[]) {
     select: {
       id: true,
       nombre: true,
-      contratista: { select: { id: true } },
       denominacionEmpleo: true,
       rolesContratacion: true,
       cargoAsignaciones: { select: { encargo: true, cargo: { select: { nombre: true } } } },
@@ -71,7 +70,7 @@ export async function personasParaEquipo(asignados: string[]) {
   });
   const enTramite = new Set(asignados);
   return usuarios.map((u) => {
-    const contratista = Boolean(u.contratista) || esContratista(u);
+    const contratista = esContratista(u);
     const cargos = u.cargoAsignaciones.map((c) => (c.encargo ? `${c.cargo.nombre} (E)` : c.cargo.nombre)).join(", ");
     return {
       id: u.id,
