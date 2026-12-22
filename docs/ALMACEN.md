@@ -13,6 +13,7 @@ Los archivos de los usuarios viven en el NAS (`ALMACEN_LOCAL_DIR`, en la VM mont
 | `Correspondencia/<año>/<recibidas\|enviadas\|internas>/<radicado>/` | Radicados de ventanilla, PQRSD, oficios de salida y memorandos. La respuesta del funcionario va en `respuesta/`. |
 | `SGDEA/<año de apertura>/<código-dependencia>/<número del expediente>/` | Documentos de los expedientes documentales del SGDEA. |
 | `Vital/<año>/<id VITAL>/` | Sin uso: los anexos de VITAL **no** se guardan en el NAS. SIC guarda solo sus metadatos (nombre y dirección en VITAL) y los pide a VITAL al abrirlos. |
+| `RedMonitoreo/<CalidadDelAire\|CorrientesHidricas\|Hidrometeorologia>/` | Copia de los datos de la red de monitoreo. Dentro: `LEAME.txt` (fuente, fecha y contenido), `metadatos/` (`estaciones.csv`, `parametros.csv`, `rechazados.csv`) y `datos/<parámetro>.csv`. La plataforma lee de la base, no de aquí; se reemplaza al terminar cada sincronización. |
 | `_subidas/<identificador>/` | Llegada temporal: el navegador sube aquí y, al registrar el documento, el sistema lo mueve a su carpeta. Si queda algo, es una subida que no se terminó de registrar. |
 | `derivados/` | Caché de PDF con el sello de firma/rótulo. Se regenera solo; se puede borrar. |
 

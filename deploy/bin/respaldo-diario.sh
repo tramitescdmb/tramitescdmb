@@ -83,7 +83,8 @@ fi
 mkdir -p "$TEMPORAL"
 
 # 2. Base de datos.
-if sudo -u postgres pg_dump -Fc -d "$RESPALDO_BASE" > "$TEMPORAL/base.dump" && pg_restore --list "$TEMPORAL/base.dump" >/dev/null; then
+# «| cat»: en el NAS debe escribir root; postgres no tiene permiso sobre la carpeta y falla con «Stale file handle».
+if sudo -u postgres pg_dump -Fc -d "$RESPALDO_BASE" | cat > "$TEMPORAL/base.dump" && pg_restore --list "$TEMPORAL/base.dump" >/dev/null; then
   echo "Base: $(du -h "$TEMPORAL/base.dump" | cut -f1)"; BASE_OK=1
 else
   ERRORES+=("copia de la base")

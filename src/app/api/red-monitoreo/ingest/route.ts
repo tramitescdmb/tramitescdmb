@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { fechaValida, leerExtraccion, MOTIVO_SIN_ESTACION } from "@/lib/red-monitoreo";
+import { escribirCarpetaRed } from "@/lib/red-monitoreo-carpeta";
 import { ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
 import { guardarRechazos } from "@/lib/red-monitoreo-rechazos";
 import { tomarTurno } from "@/lib/red-monitoreo-sincronizacion";
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
   if (accion === "cerrar") {
     const cerrada = await db.monitoreoSincronizacion.update({ where: { id: sync.id }, data: { terminadoEn: new Date() } });
     revalidateTag(ETIQUETA_CACHE, { expire: 0 });
+    after(() => escribirCarpetaRed().catch((e) => console.error("[red-monitoreo] No se pudo actualizar la carpeta del NAS:", e)));
     return NextResponse.json({ ok: true, estaciones: cerrada.estaciones, datos: cerrada.datos, rechazados: cerrada.rechazados });
   }
   if (accion !== "lote") return NextResponse.json({ error: "Acción desconocida." }, { status: 400 });

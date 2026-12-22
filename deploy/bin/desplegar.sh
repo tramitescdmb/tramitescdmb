@@ -34,7 +34,8 @@ git_app fetch origin "$RAMA"
 DESPUES=$(git_app rev-parse FETCH_HEAD)
 # Cualquier fallo a partir de aquí (copia de la base, npm ci...) anota el commit para que el automático
 # no lo reintente cada 5 minutos. Una interrupción (Ctrl+C, kill: código >= 128) NO se anota: se reintenta.
-trap 'rc=$?; if [ "$rc" -ne 0 ] && [ "$rc" -lt 128 ]; then echo "$DESPUES" > "$ESTADO/.despliegue-fallido"; fi' EXIT
+TEMPORAL=""
+trap 'rc=$?; [ -z "$TEMPORAL" ] || rm -rf "$TEMPORAL"; if [ "$rc" -ne 0 ] && [ "$rc" -lt 128 ]; then echo "$DESPUES" > "$ESTADO/.despliegue-fallido"; fi' EXIT
 
 CAMBIA_ESQUEMA=0
 if ! git_app diff --quiet "$ANTES" "$DESPUES" -- prisma/schema.prisma; then CAMBIA_ESQUEMA=1; fi
@@ -88,8 +89,26 @@ echo "Código: ${ANTES:0:8} -> ${DESPUES:0:8} ($RAMA)"
 
 F=$(date -u +%Y%m%d-%H%M)
 mkdir -p "$RESPALDOS" "$REGISTROS"
-sudo -u postgres pg_dump -Fc -d tramites > "$RESPALDOS/antes-desplegar-$F.dump" || volver_atras "ERROR al copiar la base de datos. Se vuelve a la versión anterior."
-chmod 600 "$RESPALDOS/antes-desplegar-$F.dump"
+# La copia se genera y se verifica en el disco local y luego root la pasa al NAS, con reintentos. Si pg_dump escribe
+# directo en el NAS falla con «Stale file handle» cuando tarda más de unos segundos: postgres no tiene permiso
+# sobre esa carpeta. La copia local se borra siempre al terminar.
+copiar_base() {
+  local destino="$RESPALDOS/antes-desplegar-$F.dump" intento
+  TEMPORAL=$(mktemp -d /var/tmp/tramites-desplegar.XXXXXX) || return 1
+  sudo -u postgres pg_dump -Fc -d tramites > "$TEMPORAL/base.dump" || return 1
+  sudo -u postgres pg_restore -f /dev/null < "$TEMPORAL/base.dump" || return 1
+  for intento in 1 2 3 4 5; do
+    if cp "$TEMPORAL/base.dump" "$destino" && chmod 600 "$destino" && cmp -s "$TEMPORAL/base.dump" "$destino"; then
+      rm -rf "$TEMPORAL"; TEMPORAL=""
+      return 0
+    fi
+    echo "La copia en $RESPALDOS falló (intento $intento de 5)."
+    rm -f "$destino" || true
+    sleep 15
+  done
+  return 1
+}
+copiar_base || volver_atras "ERROR al copiar la base de datos. Se vuelve a la versión anterior."
 
 instalar_dependencias || volver_atras "ERROR al instalar las dependencias. Se vuelve a la versión anterior."
 

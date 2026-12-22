@@ -72,7 +72,7 @@ if [ "$CONF" != "BORRAR DATOS DE PRUEBA" ]; then echo "Cancelado, no se borró n
 F=$(date -u +%Y%m%d-%H%M)
 mkdir -p /var/backups/tramites
 COPIA="/var/backups/tramites/antes-limpieza-$F.dump"
-sudo -u postgres pg_dump -Fc -d tramites > "$COPIA"
+sudo -u postgres pg_dump -Fc -d tramites | cat > "$COPIA"
 chmod 600 "$COPIA"
 echo "Copia previa guardada en $COPIA ($(du -h "$COPIA" | cut -f1))"
 
