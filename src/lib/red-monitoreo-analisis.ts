@@ -10,6 +10,7 @@ import {
   excedencias,
   friedman,
   kruskalWallis,
+  lluviaReciente,
   mediana,
   media,
   mesTipico,
@@ -22,6 +23,7 @@ import {
   tendencia,
   type Anual,
   type Dia,
+  type LluviaMes,
   type Tendencia,
 } from "@/lib/red-monitoreo-estadistica";
 
@@ -192,7 +194,7 @@ const DIAS_MES = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 export async function tableroLluvia(ids: string[], rango: Rango) {
   const p = parametroDe("RHC", "PRECIPITACION")!;
   const minimo = Math.min(60, 21 * Math.ceil(diasEntre(rango.desde, rango.hasta) / 366));
-  const [filas, meses, totales] = await Promise.all([
+  const [filas, meses, totales, mensuales, ultimas] = await Promise.all([
     filasAnuales("RHC", "PRECIPITACION", rango, ids),
     db.$queryRaw<{ mes: number; diario: number }[]>`
       SELECT mes, avg(diario)::float8 AS diario FROM (
@@ -206,6 +208,17 @@ export async function tableroLluvia(ids: string[], rango: Rango) {
       WHERE "parametro" = 'PRECIPITACION' AND "estacionId" LIKE 'RHC:%' AND "estacionId" = ANY(${ids}::text[])
         AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})
       GROUP BY 1`,
+    // Desde el inicio de la serie, no del periodo: es el promedio histórico con el que se comparan los últimos meses.
+    db.$queryRaw<LluviaMes[]>`
+      SELECT "estacionId", to_char(mes, 'YYYY-MM') AS mes, (diario * extract(day FROM mes + interval '1 month' - interval '1 day'))::float8 AS valor FROM (
+        SELECT "estacionId", date_trunc('month', "fecha"::timestamp) AS mes, avg("valor") AS diario, count(*) AS dias
+        FROM "MonitoreoDato" WHERE "parametro" = 'PRECIPITACION' AND "estacionId" LIKE 'RHC:%' AND "estacionId" = ANY(${ids}::text[])
+          AND "fecha" <= ${rango.hasta}::date AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})
+        GROUP BY 1, 2
+      ) t WHERE dias >= ${FRACCION_MES}::float8 * extract(day FROM mes + interval '1 month' - interval '1 day')`,
+    db.$queryRaw<{ estacionId: string; fecha: string }[]>`
+      SELECT "estacionId", to_char(max("fecha"), 'YYYY-MM-DD') AS fecha FROM "MonitoreoDato"
+      WHERE "parametro" = 'PRECIPITACION' AND "estacionId" = ANY(${ids}::text[]) AND "fecha" <= ${rango.hasta}::date GROUP BY 1`,
   ]);
   const completos = anuales(filas, p, true);
   const aniosMinimos = Math.min(3, Math.max(0, ...[...completos.values()].map((xs) => xs.length)));
@@ -229,5 +242,7 @@ export async function tableroLluvia(ids: string[], rango: Rango) {
       .sort((a, b) => b.valor - a.valor),
     anios: [...porAnio].sort((a, b) => a[0] - b[0]).map(([anio, xs]) => ({ anio, valor: media(xs), estaciones: xs.length })),
     meses: porMes.some((v) => v !== null) ? porMes : null,
+    reciente: lluviaReciente(mensuales, rango.desde),
+    ultimaFecha: new Map(ultimas.map((u) => [u.estacionId, u.fecha])),
   };
 }

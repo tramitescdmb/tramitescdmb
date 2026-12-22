@@ -288,6 +288,50 @@ export function desviaciones(meses: Map<number, (number | null)[]>, cuantos = 12
   return salida.filter((d) => orden(d) > ultimo - cuantos);
 }
 
+export type LluviaMes = { estacionId: string; mes: string; valor: number };
+export type LluviaReciente = {
+  /** Último mes con dato: lluvia media y cuántas estaciones la midieron. */
+  ultimo: { anio: number; mes: number; valor: number; estaciones: number };
+  /** Cada mes frente al promedio del mismo mes en años anteriores, con las mismas estaciones en los dos lados. */
+  meses: (Desviacion & { estaciones: number })[];
+  /** Estaciones con algún mes en la ventana. `valor` es null si no midió el último mes. */
+  estaciones: { estacionId: string; valor: number | null; historico: number | null }[];
+};
+
+/** Lluvia de los últimos meses de una red en la que las estaciones cambian con los años: por eso se compara cada estación consigo misma. */
+export function lluviaReciente(filas: LluviaMes[], desde: string, cuantos = 12): LluviaReciente | null {
+  if (filas.length === 0) return null;
+  const orden = (mes: string) => Number(mes.slice(0, 4)) * 12 + Number(mes.slice(5)) - 1;
+  const final = Math.max(...filas.map((f) => orden(f.mes)));
+  const inicio = Math.max(final - cuantos + 1, orden(desde.slice(0, 7)));
+  if (final < inicio) return null;
+  const porEstacion = new Map<string, Map<number, number>>();
+  for (const f of filas) porEstacion.set(f.estacionId, (porEstacion.get(f.estacionId) ?? new Map()).set(orden(f.mes), f.valor));
+  const historico = (valores: Map<number, number>, m: number) => {
+    const previos = [...valores].flatMap(([k, v]) => (k < m && k % 12 === m % 12 ? [v] : []));
+    return previos.length >= ANIOS_HISTORICO ? media(previos) : null;
+  };
+  const meses: LluviaReciente["meses"] = [];
+  for (let m = inicio; m <= final; m++) {
+    const pares = [...porEstacion.values()].flatMap((v) => {
+      const [actual, previo] = [v.get(m), historico(v, m)];
+      return actual === undefined || previo === null ? [] : [{ actual, previo }];
+    });
+    if (pares.length === 0) continue;
+    const [valor, h] = [media(pares.map((p) => p.actual)), media(pares.map((p) => p.previo))];
+    if (h > 0) meses.push({ anio: Math.floor(m / 12), mes: m % 12, valor, historico: h, cambio: valor / h - 1, estaciones: pares.length });
+  }
+  const delUltimo = [...porEstacion.values()].flatMap((v) => v.get(final) ?? []);
+  return {
+    ultimo: { anio: Math.floor(final / 12), mes: final % 12, valor: media(delUltimo), estaciones: delUltimo.length },
+    meses,
+    estaciones: [...porEstacion]
+      .filter(([, v]) => [...v.keys()].some((m) => m >= inicio))
+      .map(([estacionId, v]) => ({ estacionId, valor: v.get(final) ?? null, historico: historico(v, final) }))
+      .sort((a, b) => (b.valor ?? -1) - (a.valor ?? -1)),
+  };
+}
+
 export type Proporcion = { anio: number; valor: number; n: number };
 
 export function proporcionFina(pm25: Dia[], pm10: Dia[]): Proporcion[] {

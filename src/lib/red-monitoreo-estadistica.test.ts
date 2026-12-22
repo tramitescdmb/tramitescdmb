@@ -11,6 +11,7 @@ import {
   excedencias,
   friedman,
   kruskalWallis,
+  lluviaReciente,
   leerTendencia,
   mannWhitney,
   masAltos,
@@ -200,5 +201,24 @@ describe("agrupamiento de estaciones", () => {
 
   it("usa el logaritmo cuando los valores difieren en órdenes de magnitud", () => {
     expect(agruparNiveles([1, 2, 100, 200, 10000, 20000])).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+});
+
+describe("lluvia reciente", () => {
+  const octubres = (estacionId: string, valores: Record<number, number>) => Object.entries(valores).map(([anio, valor]) => ({ estacionId, mes: `${anio}-10`, valor }));
+
+  it("compara cada estación con su propio promedio y deja por fuera las que no tienen historia", () => {
+    const r = lluviaReciente([...octubres("A", { 2023: 100, 2024: 100, 2025: 100, 2026: 150 }), ...octubres("NUEVA", { 2026: 900 }), ...octubres("RETIRADA", { 2001: 50, 2002: 50, 2003: 50 })], "1979-01-01")!;
+    expect(r.ultimo).toEqual({ anio: 2026, mes: 9, valor: 525, estaciones: 2 });
+    expect(r.meses).toEqual([{ anio: 2026, mes: 9, valor: 150, historico: 100, cambio: 0.5, estaciones: 1 }]);
+    expect(r.estaciones).toEqual([
+      { estacionId: "NUEVA", valor: 900, historico: null },
+      { estacionId: "A", valor: 150, historico: 100 },
+    ]);
+  });
+
+  it("no muestra meses anteriores al periodo", () => {
+    expect(lluviaReciente(octubres("A", { 2023: 100 }), "2026-01-01")).toBeNull();
+    expect(lluviaReciente([], "2026-01-01")).toBeNull();
   });
 });

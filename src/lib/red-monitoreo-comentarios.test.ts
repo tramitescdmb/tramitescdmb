@@ -100,6 +100,15 @@ describe("comentario técnico", () => {
     expect(t).toContain("En 2026, 1 de 2 puntos quedaron en Mala o Muy mala (50 %); en 2025 fueron 2 de 2 (100 %).");
   });
 
+  it("dice cuánto llovió el último mes frente a su promedio histórico", () => {
+    const base = { meses: null, anios: [], porEstacion: [], totales: [], nombre };
+    const mes = { anio: 2026, mes: 9, valor: 90, historico: 120, cambio: -0.25, estaciones: 30 };
+    expect(comentarioTableroLluvia({ ...base, reciente: { ultimo: { anio: 2026, mes: 9, valor: 90, estaciones: 30 }, meses: [mes], estaciones: [] } })).toEqual([
+      "En octubre de 2026, último mes con datos, la precipitación media fue de 90 mm en 30 estaciones. Es 25 % menor que el promedio histórico del mes (120 mm).",
+    ]);
+    expect(comentarioTableroLluvia({ ...base, reciente: { ultimo: { anio: 2026, mes: 9, valor: 95, estaciones: 33 }, meses: [mes], estaciones: [] } })[0]).toContain("En las 30 que tienen historia suficiente fue de 90 mm, 25 % menor que el promedio histórico");
+  });
+
   it("resume lluvia, niveles y ríos sin inventar cuando no hay datos", () => {
     expect(comentarioTableroLluvia({ meses: null, anios: [], porEstacion: [], totales: [], nombre })).toEqual([]);
     expect(comentarioNiveles({ lista: [], rango: MES, nombre })[0]).toMatch(/^Del 1 al 31 de octubre de 2026, ninguna media móvil/);

@@ -7,7 +7,7 @@ import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, type Busqueda, type Consulta, type EstacionRed } from "@/lib/red-monitoreo-datos";
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, esRed, NOTAS_SERIE, parametroDe, sumarDias, type ClavePeriodo, type Red } from "@/lib/red-monitoreo";
 import { GASES, resumenGases, tableroAgua, tableroAire, tableroLluvia, type PuntoAgua, type ResumenGas } from "@/lib/red-monitoreo-analisis";
-import { categoriaAgua, CATEGORIAS_AGUA, MESES, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
+import { categoriaAgua, CATEGORIAS_AGUA, MESES, numero, textoIca7, type LluviaReciente } from "@/lib/red-monitoreo-estadistica";
 import { comentarioTableroAgua, comentarioTableroAire, comentarioTableroLluvia, nombreCorto } from "@/lib/red-monitoreo-comentarios";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
@@ -16,6 +16,7 @@ import { Comentario } from "@/components/red-monitoreo/Comentario";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { LimitesAnuales } from "@/components/red-monitoreo/LimitesAnuales";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
+import { Desviaciones } from "@/components/red-monitoreo/Desviaciones";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
@@ -336,6 +337,41 @@ async function Agua({ c, estaciones }: Datos) {
 
 const MAX_ESTACIONES_LLUVIA = 15;
 
+function LluviaUltimoMes({ filas, nombre, ultimaFecha }: { filas: LluviaReciente["estaciones"]; nombre: (id: string) => string; ultimaFecha: Map<string, string> }) {
+  const mm = (v: number | null, vacio: string) => (v === null ? <span className="text-stone-500">{vacio}</span> : `${numero(v)} mm`);
+  return (
+    <div className="max-h-[32rem] overflow-auto print:max-h-none">
+      <table className="w-full text-sm">
+        <thead className="sticky top-0 border-b border-stone-200 bg-white text-xs text-stone-500">
+          <tr>
+            {["Estación", "Lluvia del mes", "Promedio histórico", "Diferencia", "Último dato"].map((t, i) => (
+              <th key={t} scope="col" className={`py-2 font-medium ${i === 0 ? "pr-3 text-left" : "px-3 text-right"}`}>
+                {t}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-100">
+          {filas.map((f) => {
+            const cambio = f.valor !== null && f.historico ? Math.round((f.valor / f.historico - 1) * 100) : null;
+            return (
+              <tr key={f.estacionId}>
+                <th scope="row" className="py-2 pr-3 text-left font-normal text-stone-800">
+                  {nombre(f.estacionId)}
+                </th>
+                <td className="px-3 py-2 text-right tabular-nums">{mm(f.valor, "Sin mes válido")}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{mm(f.historico, "Sin historia suficiente")}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{cambio !== null && `${cambio > 0 ? "+" : cambio < 0 ? "−" : ""}${Math.abs(cambio)} %`}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{ultimaFecha.has(f.estacionId) && fecha(ultimaFecha.get(f.estacionId)!)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 async function Lluvia({ c, estaciones }: Datos) {
   const t = await tableroLluvia(c.elegidas.map((e) => e.id), c);
   if (t.estaciones === 0) return <SinDatos>Sin datos en el periodo.</SinDatos>;
@@ -347,16 +383,28 @@ async function Lluvia({ c, estaciones }: Datos) {
   const porAnio = t.porEstacion.length > 0;
   const comparables = porAnio ? t.porEstacion : t.totales;
   const lista = comparables.slice(0, MAX_ESTACIONES_LLUVIA);
+  const { reciente } = t;
+  const ultimoMes = reciente ? `${MESES[reciente.ultimo.mes]} de ${reciente.ultimo.anio}` : "";
   return (
     <>
       <div className={INDICADORES}>
+        {reciente && <Indicador icon={CloudRain} valor={`${Math.round(reciente.ultimo.valor).toLocaleString("es-CO")} mm`} etiqueta={`Lluvia media de ${ultimoMes}, último mes con datos`} tono="verde" />}
         <Indicador icon={CloudRain} valor={anual === null ? "Sin año completo" : `${Math.round(anual).toLocaleString("es-CO")} mm`} etiqueta="Precipitación media anual" tono="cielo" />
         <Indicador icon={CalendarDays} valor={alto ? MESES[alto.i] : "Sin datos"} etiqueta="Mes de mayor precipitación" tono="cdmb" />
-        <Indicador icon={MapPin} valor={t.estaciones} etiqueta="Estaciones con datos" tono="verde" />
-        <Indicador icon={CalendarDays} valor={t.anios.length} etiqueta="Años con al menos una estación completa" tono="neutro" />
+        <Indicador icon={MapPin} valor={t.estaciones} etiqueta="Estaciones con datos en el periodo" tono="neutro" />
       </div>
       <Comentario parrafos={comentarioTableroLluvia({ ...t, nombre: corto(estaciones) })} />
-      <div className={TARJETAS}>
+      <div className="space-y-4">
+        {reciente && reciente.meses.length > 0 && (
+          <TarjetaTablero icon={CalendarDays} titulo="Últimos meses frente al promedio histórico" descripcion={`mm por mes, hasta ${ultimoMes}`} detalle={FICHAS_TABLERO.lluviaUltimosMeses}>
+            <Desviaciones datos={reciente.meses} unidad="mm" />
+          </TarjetaTablero>
+        )}
+        {reciente && (
+          <TarjetaTablero icon={MapPin} titulo={`Lluvia de ${ultimoMes} por estación`} descripcion="mm en el mes" detalle={FICHAS_TABLERO.lluviaUltimoMes}>
+            <LluviaUltimoMes filas={reciente.estaciones} nombre={corto(estaciones)} ultimaFecha={t.ultimaFecha} />
+          </TarjetaTablero>
+        )}
         <TarjetaTablero icon={CloudRain} titulo="Precipitación media mensual" descripcion={`mm por mes, ${lapso}`} detalle={FICHAS_TABLERO.lluviaMensual(t.diasMinimosMes)}>
           <Columnas datos={(t.meses ?? []).map((v, i) => ({ etiqueta: MESES[i].slice(0, 3), titulo: MESES[i], valor: v }))} unidad="mm" destacar alto={260} />
         </TarjetaTablero>
@@ -383,7 +431,6 @@ async function Lluvia({ c, estaciones }: Datos) {
             titulo="Precipitación por año"
             descripcion={`mm por año, ${lapso}`}
             detalle={FICHAS_TABLERO.lluviaAnio}
-            className="lg:col-span-2 print:col-span-2"
           >
             <Columnas datos={t.anios.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio} (${a.estaciones} estaciones)`, valor: a.valor }))} unidad="mm" />
           </TarjetaTablero>

@@ -5,7 +5,7 @@ import { consultarVisor } from "@/lib/red-monitoreo-visor-datos";
 import { GeovisorRed } from "@/components/red-monitoreo/GeovisorRed";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 
-export const metadata: Metadata = { title: "Visor de la red de monitoreo — CDMB" };
+export const metadata: Metadata = { title: "Visor de la Red de Monitoreo — CDMB" };
 
 export default async function VisorRedPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { puede, descarga } = await accesoRedMonitoreo();
@@ -13,7 +13,7 @@ export default async function VisorRedPage({ searchParams }: { searchParams: Pro
   const visor = await consultarVisor(await searchParams);
   return (
     <div className="space-y-4">
-      <TituloVista titulo="Visor de la jurisdicción" muestra={FICHA_VISOR} />
+      <TituloVista titulo="Visor de la Red de Monitoreo" muestra={FICHA_VISOR} />
       {visor ? <GeovisorRed key={`${visor.parametro}|${visor.periodo.desde}|${visor.periodo.hasta}`} visor={visor} descarga={descarga} /> : <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos registrados.</p>}
     </div>
   );
