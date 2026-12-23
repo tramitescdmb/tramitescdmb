@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Pencil, X } from "lucide-react";
 import {
@@ -15,6 +15,116 @@ import {
 } from "@/lib/gecon-registros-hv";
 
 type Campos = Record<string, string | boolean>;
+
+type Opcion = { codigo: string; nombre: string; detalle: string };
+
+/**
+ * Campo con sugerencias del catálogo del MEN (colegios, instituciones y programas, de datos.gov.co). Se puede elegir una
+ * sugerencia o escribir el nombre a mano (título del exterior, institución cerrada…): en ese caso queda sin código.
+ */
+function Autocompletar({
+  etiqueta,
+  valor,
+  onCambio,
+  consulta,
+  minimo,
+  placeholder,
+}: {
+  etiqueta: string;
+  valor: string;
+  onCambio: (nombre: string, codigo: string | null) => void;
+  /** Parámetros de /api/contratacion/catalogo-educacion para lo escrito; null si aún no se puede buscar. */
+  consulta: (q: string) => URLSearchParams | null;
+  /** Letras mínimas para buscar (0: sugiere al entrar al campo). */
+  minimo: number;
+  placeholder?: string;
+}) {
+  const [opciones, setOpciones] = useState<Opcion[]>([]);
+  const [abierto, setAbierto] = useState(false);
+  const [activa, setActiva] = useState(-1);
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const idLista = useId();
+
+  function buscar(q: string) {
+    if (temporizador.current) clearTimeout(temporizador.current);
+    const params = q.trim().length >= minimo ? consulta(q) : null;
+    if (!params) {
+      setOpciones([]);
+      return;
+    }
+    temporizador.current = setTimeout(async () => {
+      const res = await fetch(`/api/contratacion/catalogo-educacion?${params}`).catch(() => null);
+      const body = res?.ok ? ((await res.json().catch(() => null)) as { opciones?: Opcion[] } | null) : null;
+      setOpciones(body?.opciones ?? []);
+      setActiva(-1);
+    }, 250);
+  }
+  useEffect(() => () => {
+    if (temporizador.current) clearTimeout(temporizador.current);
+  }, []);
+
+  const elegir = (o: Opcion) => {
+    onCambio(o.nombre, o.codigo);
+    setAbierto(false);
+  };
+
+  return (
+    <label className="relative block text-[11px] text-stone-600">
+      {etiqueta}
+      <input
+        className={ENTRADA}
+        value={valor}
+        placeholder={placeholder}
+        autoComplete="off"
+        role="combobox"
+        aria-controls={idLista}
+        aria-expanded={abierto && opciones.length > 0}
+        onFocus={() => {
+          setAbierto(true);
+          buscar(valor);
+        }}
+        onBlur={() => setTimeout(() => setAbierto(false), 150)}
+        onChange={(e) => {
+          onCambio(e.target.value, null);
+          setAbierto(true);
+          buscar(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (!abierto || opciones.length === 0) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActiva((i) => Math.min(i + 1, opciones.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActiva((i) => Math.max(i - 1, 0));
+          } else if (e.key === "Enter" && activa >= 0) {
+            e.preventDefault();
+            elegir(opciones[activa]!);
+          } else if (e.key === "Escape") setAbierto(false);
+        }}
+      />
+      {abierto && opciones.length > 0 && (
+        <ul id={idLista} role="listbox" className="absolute z-20 mt-0.5 max-h-56 w-full overflow-auto rounded-md border border-stone-200 bg-white py-1 shadow-lg">
+          {opciones.map((o, i) => (
+            <li
+              key={`${o.codigo}-${o.nombre}`}
+              role="option"
+              aria-selected={i === activa}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                elegir(o);
+              }}
+              className={`cursor-pointer px-2 py-1 ${i === activa ? "bg-cdmb-50" : "hover:bg-stone-50"}`}
+            >
+              <span className="block text-xs text-stone-800">{o.nombre}</span>
+              <span className="block text-[10px] text-stone-400">{o.detalle}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </label>
+  );
+}
 
 function camposIniciales(ranura: RanuraConRegistro, d: DatosRegistro | null): Campos {
   if (!d) return { tipo: TIPOS_POR_RANURA[ranura].length === 1 ? TIPOS_POR_RANURA[ranura][0]! : "" };
@@ -135,8 +245,37 @@ export function RegistroHojaDeVida({
             {tipo === "FORMAL" && (
               <>
                 {lista("nivel", "Nivel de formación", NIVELES_FORMAL.map((n) => [n, ETIQUETA_NIVEL[n]] as const))}
-                {texto("institucion", "Institución")}
-                {texto("titulo", "Título obtenido o a obtener")}
+                {valor("nivel") ? (
+                  <>
+                    <Autocompletar
+                      etiqueta={valor("nivel") === "BACHILLER" ? "Colegio (catálogo del MEN)" : "Institución (catálogo del MEN · SNIES)"}
+                      valor={valor("institucion")}
+                      minimo={3}
+                      placeholder="Escriba al menos 3 letras"
+                      consulta={(q) => new URLSearchParams({ tipo: "institucion", nivel: valor("nivel"), q })}
+                      onCambio={(nombre, codigo) =>
+                        setCampos((c) => ({ ...c, institucion: nombre, codigoInstitucion: codigo ?? "", ...(codigo !== String(c.codigoInstitucion ?? "") ? { codigoPrograma: "" } : {}) }))
+                      }
+                    />
+                    {valor("nivel") === "BACHILLER" ? (
+                      texto("titulo", "Título obtenido", { placeholder: "Bachiller académico, técnico…" })
+                    ) : (
+                      <Autocompletar
+                        etiqueta={valor("codigoInstitucion") ? "Programa o título (de esa institución)" : "Programa o título"}
+                        valor={valor("titulo")}
+                        minimo={0}
+                        placeholder={valor("codigoInstitucion") ? "Elija o escriba" : "Elija primero la institución, o escriba"}
+                        consulta={(q) => (valor("codigoInstitucion") ? new URLSearchParams({ tipo: "programa", nivel: valor("nivel"), institucion: valor("codigoInstitucion"), q }) : null)}
+                        onCambio={(nombre, codigo) => setCampos((c) => ({ ...c, titulo: nombre, codigoPrograma: codigo ?? "" }))}
+                      />
+                    )}
+                    <p className="text-[10px] text-stone-400 sm:col-span-2">
+                      Si no aparece (título del exterior o institución cerrada), escríbalo tal como dice el diploma.
+                    </p>
+                  </>
+                ) : (
+                  <p className="self-end pb-1 text-[11px] text-stone-400">Elija el nivel para buscar la institución.</p>
+                )}
                 {fecha("fechaGrado", "Fecha de grado", marcado("enCurso"))}
                 {marca("enCurso", "En curso")}
               </>

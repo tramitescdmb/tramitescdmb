@@ -573,7 +573,9 @@ export default async function ContratacionAyudaPage() {
           documentación de la Unidad Gestora»: no avanza mientras quede algo de ella sin validar o devuelto sin corregir. Cada
           paso de «En qué va» lleva a su lugar en el Flujo de trabajo. Los soportes de educación, idiomas y experiencia del oferente funcionan como en el SIGEP II: cada
           archivo es un registro con sus datos (institución, título o cargo y fechas). La Unidad Gestora los completa con «Completar
-          datos» antes de radicar, el Profesional líder valida cada registro y la casilla de experiencia muestra el tiempo total. El Administrador o el Jefe de contratación puede
+          datos» antes de radicar, el Profesional líder valida cada registro y la casilla de experiencia muestra el tiempo total. En la educación formal, la institución
+          (colegio para bachiller; universidad o institución del SNIES para los demás niveles) y el programa se buscan en el
+          catálogo del Ministerio de Educación, que se actualiza cada mes desde datos.gov.co; si no aparece, se escribe a mano. El Administrador o el Jefe de contratación puede
           cargar cualquiera para corregir, y si el expediente lo creó Contratación sin solicitud, Contratación también carga lo de los
           demás.
         </p>
