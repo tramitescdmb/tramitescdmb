@@ -126,9 +126,20 @@ export function efectoEnso(tablas: MesesPorAnio[], enso: Enso): EfectoEnso | nul
 }
 
 export type VariableIca7 = keyof typeof PESOS_ICA7;
-/** `perdida` es lo que la variable le resta al índice en promedio; `limitante`, las muestras en que fue el subíndice más bajo. */
-export type AporteIca7 = { variable: VariableIca7; perdida: number; parte: number; subindice: number; limitante: number };
+/**
+ * `perdida` es lo que la variable le resta al índice en promedio; `limitante`, las muestras en que fue el subíndice más bajo;
+ * `medido`, la mediana del valor medido; `criticas`, las muestras con la peor calificación (ver `CRITICA`).
+ */
+export type AporteIca7 = { variable: VariableIca7; perdida: number; parte: number; subindice: number; limitante: number; medido: number; criticas: number };
 export type AportesIca7 = { muestras: number; ica7: number; variables: AporteIca7[] };
+
+/** Lo que se mide de cada variable: la saturación para el oxígeno y la razón entre nitrógeno y fósforo para los nutrientes. */
+const MEDIDO: Record<VariableIca7, (v: VariablesIca7) => number> = {
+  oxigeno: (v) => v.saturacion, sst: (v) => v.sst, dqo: (v) => v.dqo, conductividad: (v) => v.conductividad,
+  nitrogenoFosforo: (v) => (v.fosforo > 0 ? v.nitrogeno / v.fosforo : NaN), ph: (v) => v.ph, coliformes: (v) => v.coliformes,
+};
+/** Muestra en la peor calificación: la mínima de la tabla del IDEAM donde la hay, o 0,25 de 1 en las variables continuas. */
+const CRITICA: Partial<Record<VariableIca7, (v: VariablesIca7) => boolean>> = { coliformes: (v) => v.coliformes >= 1600, dqo: (v) => v.dqo > 80 };
 
 /** Descompone la distancia entre el ICA7 y 1 en lo que resta cada variable. */
 export function aportesIca7(muestras: VariablesIca7[]): AportesIca7 | null {
@@ -138,7 +149,11 @@ export function aportesIca7(muestras: VariablesIca7[]): AportesIca7 | null {
   const limitantes = subindices.map((s) => claves.reduce((x, k) => (s[k] < s[x] ? k : x)));
   const filas = claves.map((variable) => {
     const subindice = media(subindices.map((s) => s[variable]));
-    return { variable, subindice, perdida: PESOS_ICA7[variable] * (1 - subindice), limitante: limitantes.filter((l) => l === variable).length };
+    const critica = CRITICA[variable];
+    return {
+      variable, subindice, perdida: PESOS_ICA7[variable] * (1 - subindice), limitante: limitantes.filter((l) => l === variable).length,
+      medido: mediana(muestras.map(MEDIDO[variable]).filter(Number.isFinite)), criticas: muestras.filter((v, i) => (critica ? critica(v) : subindices[i][variable] <= 0.25)).length,
+    };
   });
   const total = filas.reduce((s, f) => s + f.perdida, 0);
   return { muestras: muestras.length, ica7: 1 - total, variables: filas.map((f) => ({ ...f, parte: total > 0 ? f.perdida / total : 0 })).sort((a, b) => b.perdida - a.perdida) };

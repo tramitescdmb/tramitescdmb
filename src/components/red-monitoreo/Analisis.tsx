@@ -5,6 +5,7 @@ import { Formula } from "@/components/red-monitoreo/Formula";
 import { Destacado } from "@/components/red-monitoreo/Destacado";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
+import { pulirIndices } from "@/lib/red-monitoreo-formato";
 
 function Parte({ titulo, entera = true, children }: { titulo: string; entera?: boolean; children: ReactNode }) {
   return (
@@ -80,15 +81,16 @@ const Sustento = ({ lectura }: { lectura: Lectura }) => (
  * indicadores estadísticos quedan plegados; impresos salen siempre.
  */
 export function Analisis({ lectura, className = "", children }: { lectura: Lectura; className?: string; children?: ReactNode }) {
+  const interpretacion = pulirIndices(lectura.interpretacion);
   return (
     <div className={`${className} ${children ? "" : "mt-4 border-t border-stone-200 pt-4"}`}>
-      <div className={children || lectura.interpretacion ? "grid items-start gap-x-10 gap-y-4 lg:grid-cols-2 print:grid-cols-2 print:gap-x-6" : ""}>
+      <div className={children || interpretacion ? "grid items-start gap-x-10 gap-y-4 lg:grid-cols-2 print:grid-cols-2 print:gap-x-6" : ""}>
         {children && <div className="min-w-0 break-inside-avoid">{children}</div>}
-        {!children && lectura.interpretacion && <Destacado rotulo="Conclusión">{lectura.interpretacion}</Destacado>}
+        {!children && interpretacion && <Destacado rotulo="Conclusión">{interpretacion}</Destacado>}
         <div className="min-w-0">
-          {children && lectura.interpretacion && (
+          {children && interpretacion && (
             <Destacado rotulo="Conclusión" className="mb-3">
-              {lectura.interpretacion}
+              {interpretacion}
             </Destacado>
           )}
           <dl className={LISTA}>

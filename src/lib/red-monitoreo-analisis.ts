@@ -136,6 +136,8 @@ export type Mineria = {
   ultimaMuestra: MuestraIca7 | null;
   /** Qué le resta cada variable al ICA7. */
   aportes: AportesIca7 | null;
+  /** Lo mismo año por año: muestra qué variable explica un cambio en la calidad. */
+  aportesAnio: (AportesIca7 & { anio: number })[];
   asociaciones: Asociacion[];
   enso: Enso;
   efectoEnso: EfectoEnso | null;
@@ -147,6 +149,8 @@ export type Mineria = {
 };
 
 const MAX_REGISTROS = 8;
+const aportesPorAnio = (muestras: MuestraIca7[]): Mineria["aportesAnio"] =>
+  [...new Set(muestras.map((x) => x.fecha.slice(0, 4)))].sort().map((anio) => ({ anio: Number(anio), ...aportesIca7(muestras.filter((x) => x.fecha.startsWith(anio)).map((x) => x.variables))! }));
 const VARIABLES_ICA7: Record<string, keyof VariablesIca7> = {
   SATURACION: "saturacion",
   SOLIDOSSUSPENDIDOS: "sst",
@@ -270,6 +274,7 @@ export async function minarEstacion(red: Red, estacionId: string, parametro: str
     categorias: parametro === "ICA7" ? categoriasPorAnio(dias) : [],
     ultimaMuestra: muestras[muestras.length - 1] ?? null,
     aportes: aportesIca7(muestras.map((x) => x.variables)),
+    aportesAnio: aportesPorAnio(muestras),
     asociaciones: asociadas,
     enso,
     efectoEnso: efectoEnso([meses], enso),
@@ -416,6 +421,7 @@ export async function minarRed(red: Red, parametro: string, rango: Rango, porEst
     categorias: parametro === "ICA7" ? categoriasPorAnio(dias) : [],
     ultimaMuestra: muestras[muestras.length - 1] ?? null,
     aportes: aportesIca7(muestras.map((x) => x.variables)),
+    aportesAnio: aportesPorAnio(muestras),
     asociaciones: asociadas,
     enso,
     efectoEnso: efectoEnso(tablasDelPeriodo, enso),

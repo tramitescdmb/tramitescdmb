@@ -34,21 +34,28 @@ const Sustento = ({ f }: { f: InferenciaDe }) => (
         ))}
       </dl>
     )}
+    <p>Procedimiento: {f.calculo.replace(/^Se /, "se ")}</p>
     <p>{unida(f.alcance)}</p>
     {f.fuentes && <p>Fuentes: {f.fuentes.join("; ")}.</p>}
   </div>
 );
 
-/** Franja con las cifras que sustentan una conclusión. */
-export const Cifras = ({ cifras }: { cifras: { nombre: string; valor: string }[] }) => (
-  <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-stone-200 bg-stone-200 sm:flex print:flex">
-    {cifras.map((x) => (
-      <div key={x.nombre} className="flex-1 bg-stone-50 px-3 py-2 last:odd:col-span-2 [print-color-adjust:exact]">
-        <dt className="text-xs leading-tight text-stone-500">{x.nombre}</dt>
-        <dd className="mt-0.5 text-sm font-semibold leading-snug tabular-nums text-stone-900">{unida(x.valor)}</dd>
-      </div>
-    ))}
-  </dl>
+/** Los hechos medidos que sustentan la conclusión, numerados. */
+const Evidencia = ({ hechos }: { hechos: string[] }) => (
+  <div>
+    <h4 className="flex items-center gap-1.5 text-xs font-semibold text-cdmb-700">
+      <Icono de="Evidencia" className="h-3.5 w-3.5" />
+      Evidencia
+    </h4>
+    <ol className="mt-1.5 space-y-2">
+      {hechos.map((h, i) => (
+        <li key={h} className="flex gap-2.5 text-sm leading-relaxed text-stone-800">
+          <span className="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-cdmb-100 text-xs font-semibold text-cdmb-800 [print-color-adjust:exact]" aria-hidden>{i + 1}</span>
+          <span>{unida(h)}</span>
+        </li>
+      ))}
+    </ol>
+  </div>
 );
 
 /** Ancla de un resultado: el mismo título la tiene en el análisis estadístico y en la inferencia técnica. */
@@ -75,7 +82,7 @@ export function Cruces({ filas }: { filas: InferenciaDe[] }) {
               <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-cdmb-600 text-white [print-color-adjust:exact]">
                 <Icono de={f.titulo} className="h-[1.125rem] w-[1.125rem]" />
               </span>
-              <span className="min-w-0 text-xs font-semibold leading-tight text-cdmb-700">{f.titulo}</span>
+              <span className="min-w-0 text-[13px] font-semibold leading-tight text-cdmb-700">{f.enunciado}</span>
             </span>
             <span className="text-[15px] font-semibold leading-snug text-stone-900">{unida(f.sintesis)}</span>
             <span className="mt-auto flex flex-wrap items-center gap-1 text-[11px] leading-4 text-stone-600">
@@ -103,31 +110,29 @@ export function Inferencias({ filas, enTarjeta = false, analisis }: { filas: Inf
     <ul className="divide-y divide-stone-200">
       {filas.map((f) => (
         <li key={f.titulo} id={ancla(f.titulo)} className="scroll-mt-4 break-inside-avoid space-y-4 py-6 first:pt-0 last:pb-0 print:space-y-2 print:py-3">
-          <div className="flex items-start gap-3">
+          <div className="flex flex-wrap items-start gap-3">
             <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-cdmb-600 text-white [print-color-adjust:exact]">
               <Icono de={f.titulo} className="h-5 w-5" />
             </span>
-            <div className="min-w-0 flex-1">
-              {!enTarjeta && <h3 className="text-xs font-medium text-cdmb-700">{f.titulo}</h3>}
-              {!enTarjeta && <p className="text-sm leading-snug text-stone-600">{unida(f.calculo)}</p>}
-              <p className={`text-lg font-semibold italic leading-snug text-stone-900 ${enTarjeta ? "pt-1.5" : "mt-1"}`}>{unida(f.sintesis)}</p>
+            <div className="min-w-[13rem] flex-1">
+              {!enTarjeta && <p className="text-xs font-medium text-cdmb-700">{f.titulo}</p>}
+              <h3 className="text-lg font-semibold leading-snug text-stone-900">{unida(f.enunciado)}</h3>
             </div>
             {analisis?.(f.titulo) && <EnlaceVista href={analisis(f.titulo)!} nombre="Análisis estadístico" />}
           </div>
-          {f.cifras.length > 0 && <Cifras cifras={f.cifras} />}
-          <div className={f.grafica ? "gap-x-10 md:grid md:grid-cols-2 print:grid print:grid-cols-2 print:gap-x-6" : ""}>
-            <div className={f.grafica ? "space-y-3" : "space-y-3 md:grid md:grid-cols-2 md:gap-x-10 md:space-y-0"}>
-              <Parte titulo="Interpretación técnica">{f.texto}</Parte>
-              <Plegado titulo="Sustento técnico" className="self-start">
-                <Sustento f={f} />
-              </Plegado>
-            </div>
+          <p className="rounded-r-md border-l-4 border-cdmb-600 bg-cdmb-50 px-3 py-2 text-base font-medium leading-snug text-stone-900 [print-color-adjust:exact]">{unida(f.sintesis)}</p>
+          <div className="gap-x-10 space-y-4 md:grid md:grid-cols-2 md:space-y-0 print:grid print:grid-cols-2 print:gap-x-6">
+            <Evidencia hechos={f.evidencia} />
             {f.grafica && (
-              <div className="mt-3 md:mt-0 print:mt-0">
+              <div>
                 <GraficaInferencia grafica={f.grafica} />
               </div>
             )}
           </div>
+          <Parte titulo="Razonamiento">{f.texto}</Parte>
+          <Plegado titulo="Sustento técnico" className="self-start">
+            <Sustento f={f} />
+          </Plegado>
         </li>
       ))}
     </ul>

@@ -157,14 +157,10 @@ export function desviaciones(m: Mineria): Grafica {
 export function categorias(m: Mineria): Grafica {
   return {
     tipo: "barras",
-    titulo: "Muestras en categoría Buena o Aceptable",
-    unidad: "%",
-    series: una("Buena o Aceptable"),
-    barras: m.categorias.map((a) => {
-      const total = a.cuentas.reduce((s, x) => s + x, 0);
-      const buenas = a.cuentas[3] + a.cuentas[4];
-      return { etiqueta: String(a.anio), titulo: `${a.anio}: ${buenas} de ${total} muestras`, partes: [{ serie: "valor", valor: (100 * buenas) / total }] };
-    }),
+    titulo: "ICA7 medio de cada año",
+    unidad: "de 0 a 1",
+    series: una("ICA7 medio"),
+    barras: m.aportesAnio.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio}: ICA7 medio de ${decimales(a.ica7)} en ${a.muestras} ${a.muestras === 1 ? "muestra" : "muestras"}`, partes: [{ serie: "valor", valor: a.ica7 }] })),
   };
 }
 

@@ -1,7 +1,7 @@
 import { categoriaIca, calcularIca, CATEGORIAS_ICA, parametroDe, type Parametro } from "@/lib/red-monitoreo";
 import type { Comparada, Mineria } from "@/lib/red-monitoreo-analisis";
 import { ANIOS_HISTORICO, ANIOS_TENDENCIA, CATEGORIAS_AGUA, GRUPOS_ESTACIONES, leerTendencia, losDias, MESES, MINIMO_AGRUPAR, numero, type Dia } from "@/lib/red-monitoreo-estadistica";
-import { decimales, enEstacion, fechaTexto, lista, mayuscula, plural, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
+import { decimales, deNombre, enEstacion, fechaTexto, lista, mayuscula, plural, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
 import * as indicadores from "@/lib/red-monitoreo-indicadores";
 import { TECNICAS, type Tecnica } from "@/lib/red-monitoreo-tecnicas";
 
@@ -22,7 +22,7 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
   const base = continua ? "años con datos en al menos el 75 % de los días" : "años con muestras";
   const primero = m.anios[0];
   const ultimo = m.anios.at(-1);
-  const anual = !continua ? "la mediana anual" : p.acumulado ? "el total anual" : "el promedio anual";
+  const anual = p.acumulado ? "la lluvia anual" : `${continua ? "el promedio anual" : "la mediana anual"} de ${deNombre(p)}`;
   const estaciones = k && m.anios.length ? m.anios.map((a) => a.n) : [];
   const alto = m.anios.reduce((x, a) => (a.valor > x.valor ? a : x), primero);
   const bajo = m.anios.reduce((x, a) => (a.valor < x.valor ? a : x), primero);
@@ -77,7 +77,7 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
   const contrario = k && (ultimo!.valor - primero.valor) * t.porAnio < 0 ? " Las barras no muestran ese cambio porque cada año promedian un grupo distinto de estaciones. La tendencia compara cada estación consigo misma." : "";
   return {
     ...comun,
-    interpretacion: `${sube ? "Aumento" : "Disminución"} sostenid${sube ? "o" : "a"} de ${numero(Math.abs(t.porAnio))} ${unidad} por año entre ${t.desde} y ${t.hasta}${k ? " en el conjunto de estaciones" : ""}.${
+    interpretacion: `${mayuscula(anual)} ${sube ? "aumentó" : "disminuyó"} de forma sostenida entre ${t.desde} y ${t.hasta}${k ? " en el conjunto de estaciones" : ""}: ${numero(Math.abs(t.porAnio))} ${unidad} por año.${
       texto === "Mejora" ? " En este parámetro es una mejora de la condición ambiental." : texto === "Empeora" ? " En este parámetro es un deterioro de la condición ambiental." : ""
     }${contrario} El cálculo no identifica la causa.`,
   };
@@ -85,6 +85,7 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
 
 export function lecturaMensual(m: Mineria, { p, unidad }: Contexto): Lectura {
   const xs = m.mes!;
+  const de = p.acumulado ? "de lluvia" : `de ${deNombre(p)}`;
   const total = xs.reduce((s, x) => s + x, 0);
   const altos = MESES.filter((_, i) => xs[i] > total / 12);
   const parte = xs.filter((x) => x > total / 12).reduce((s, x) => s + x, 0) / total;
@@ -100,15 +101,16 @@ export function lecturaMensual(m: Mineria, { p, unidad }: Contexto): Lectura {
     resultado: p.acumulado ? `Meses por encima del promedio: ${lista(altos)}. Reúnen el ${porcentaje(parte)} de la lluvia del año.` : `Meses por encima del promedio del año: ${lista(altos)}.`,
     interpretacion:
       m.pMes === null
-        ? `El mes más alto es ${alto} y el más bajo, ${bajo}. Aún no hay tres años de cada mes para confirmar que se repite.`
+        ? `El mes más alto ${de} es ${alto} y el más bajo, ${bajo}. Aún no hay tres años de cada mes para confirmar que se repite.`
         : claro
-          ? `Se repite cada año: el mes más alto es ${alto} y el más bajo, ${bajo}.${p.acumulado ? " Los meses por encima del promedio son la época de lluvias, y los demás, la época seca." : ""}`
-          : `No hay una temporada definida. En promedio el mes más alto es ${alto} y el más bajo, ${bajo}, pero el orden de los meses cambia de un año a otro.`,
+          ? `El ciclo anual ${de} se repite: el mes más alto es ${alto} y el más bajo, ${bajo}.${p.acumulado ? " Los meses por encima del promedio son la época de lluvias, y los demás, la época seca." : ""}`
+          : `No hay una temporada definida ${de}. En promedio el mes más alto es ${alto} y el más bajo, ${bajo}, pero el orden de los meses cambia de un año a otro.`,
   };
 }
 
-export function lecturaSemanal(m: Mineria, { unidad }: Contexto): Lectura {
+export function lecturaSemanal(m: Mineria, { p, unidad }: Contexto): Lectura {
   const xs = m.semana!;
+  const de = p.acumulado ? "de lluvia" : `de ${deNombre(p)}`;
   const claro = m.pSemana !== null && m.pSemana.p < ALFA;
   const [mayor, menor] = [Math.max(...xs), Math.min(...xs)];
   const [iMayor, iMenor] = [xs.indexOf(mayor), xs.indexOf(menor)];
@@ -124,12 +126,12 @@ export function lecturaSemanal(m: Mineria, { unidad }: Contexto): Lectura {
     resultado: `Promedio de lunes a viernes: ${numero(habiles)} ${unidad}. Sábado y domingo: ${numero(descanso)} ${unidad}.`,
     interpretacion:
       m.pSemana === null
-        ? `Los promedios van ${rango}. Faltan semanas completas para confirmar que se repite.`
+        ? `Los promedios ${de} por día van ${rango}. Faltan semanas completas para confirmar que se repite.`
         : !claro
-          ? `No hay un patrón semanal: los promedios van ${rango}, pero el orden de los días cambia de una semana a otra.`
+          ? `No hay un patrón semanal ${de}: los promedios van ${rango}, pero el orden de los días cambia de una semana a otra.`
           : !relevante
-            ? `Los siete días son prácticamente iguales: van ${rango}, una diferencia menor del 5 %.`
-            : `Se repite cada semana: los promedios van ${rango}.${finDeSemana ? " El valor más bajo cae en fin de semana, lo que coincide con menos tránsito y menos actividad laboral." : ""}`,
+            ? `Los promedios ${de} son casi iguales los siete días: van ${rango}, una diferencia menor del 5 %.`
+            : `El ciclo semanal ${de} se repite: los promedios van ${rango}.${finDeSemana ? " El valor más bajo cae en fin de semana, lo que coincide con menos tránsito y menos actividad laboral." : ""}`,
   };
 }
 
@@ -150,17 +152,17 @@ export function lecturaLluvia(m: Mineria, c: Contexto): Lectura {
     resultado: k ? `En los días con lluvia la concentración es menor en ${plural(k.baja, "estación", "estaciones")}, mayor en ${k.sube} y similar en ${k.igual}.` : "",
     interpretacion: k
       ? k.baja > k.sube + k.igual
-        ? `La lluvia reduce la concentración en la mayoría de las estaciones: ${cifras}. ${esperado}`
+        ? `La lluvia reduce la concentración de ${deNombre(c.p)} en la mayoría de las estaciones: ${cifras}. ${esperado}`
         : k.sube > k.baja + k.igual
-          ? `En la mayoría de las estaciones la concentración es mayor con lluvia: ${cifras}. Lo esperado es lo contrario, por lo que en esos días influyen otras condiciones.`
+          ? `En la mayoría de las estaciones la concentración de ${deNombre(c.p)} es mayor con lluvia: ${cifras}. Lo esperado es lo contrario, por lo que en esos días influyen otras condiciones.`
           : k.igual > k.baja + k.sube
-            ? `La lluvia no cambia la concentración en la mayoría de las estaciones: ${cifras}.`
-            : `El efecto de la lluvia cambia de una estación a otra: ${cifras} en promedio.`
+            ? `La lluvia no cambia la concentración de ${deNombre(c.p)} en la mayoría de las estaciones: ${cifras}.`
+            : `El efecto de la lluvia sobre ${deNombre(c.p)} cambia de una estación a otra: ${cifras} en promedio.`
       : l.p >= ALFA || leve
-        ? `La lluvia no cambia la concentración en esta estación: ${cifras}.`
+        ? `La lluvia no cambia la concentración de ${deNombre(c.p)} en esta estación: ${cifras}.`
         : cambio < 0
-          ? `La concentración es ${porcentaje(cambio)} menor con lluvia: ${cifras}. ${esperado}`
-          : `La concentración es ${porcentaje(cambio)} mayor con lluvia: ${cifras}. Lo esperado es lo contrario, por lo que en esos días influyen otras condiciones.`,
+          ? `La concentración de ${deNombre(c.p)} es ${porcentaje(cambio)} menor con lluvia: ${cifras}. ${esperado}`
+          : `La concentración de ${deNombre(c.p)} es ${porcentaje(cambio)} mayor con lluvia: ${cifras}. Lo esperado es lo contrario, por lo que en esos días influyen otras condiciones.`,
   };
 }
 
@@ -208,8 +210,9 @@ export function lecturaCalendario(dias: Dia[], parametro: string): Lectura {
   };
 }
 
-export function lecturaDesviaciones(m: Mineria, { unidad }: Contexto): Lectura {
+export function lecturaDesviaciones(m: Mineria, { p, unidad }: Contexto): Lectura {
   const ds = m.desviaciones;
+  const valoresDe = p.acumulado ? "los totales de lluvia" : `los valores de ${deNombre(p)}`;
   const encima = ds.filter((d) => d.cambio > 0).length;
   const mayor = ds.reduce((x, d) => (Math.abs(d.cambio) > Math.abs(x.cambio) ? d : x), ds[0]);
   const ultimo = ds[ds.length - 1];
@@ -224,10 +227,10 @@ export function lecturaDesviaciones(m: Mineria, { unidad }: Contexto): Lectura {
     resultado: `Mayor diferencia: ${MESES[mayor.mes]} de ${mayor.anio} (${contra(mayor)}).`,
     interpretacion:
       encima >= ds.length * 0.75
-        ? `${tramo}, los valores estuvieron por encima de lo usual: ${balance}.`
+        ? `${tramo}, ${valoresDe} estuvieron por encima de lo usual: ${balance}.`
         : encima <= ds.length * 0.25
-          ? `${tramo}, los valores estuvieron por debajo de lo usual: ${ds.length - encima} de ${ds.length} meses con dato quedaron por debajo.`
-          : `${tramo} no hubo un cambio general: ${balance} y ${ds.length - encima} por debajo.`,
+          ? `${tramo}, ${valoresDe} estuvieron por debajo de lo usual: ${ds.length - encima} de ${ds.length} meses con dato quedaron por debajo.`
+          : `${tramo} no hubo un cambio general en ${valoresDe}: ${balance} y ${ds.length - encima} por debajo.`,
   };
 }
 
@@ -264,7 +267,7 @@ export function lecturaCategorias(m: Mineria, c: Contexto): Lectura {
   };
 }
 
-export function lecturaHistorico(m: Mineria, { unidad }: Contexto): Lectura {
+export function lecturaHistorico(m: Mineria, { p, unidad }: Contexto): Lectura {
   const celdas = m.meses.flatMap((f) => f.valores.flatMap((valor, mes) => (valor === null ? [] : [{ anio: f.anio, mes, valor }])));
   const alto = celdas.reduce((x, d) => (d.valor > x.valor ? d : x));
   const bajo = celdas.reduce((x, d) => (d.valor < x.valor ? d : x));
@@ -279,7 +282,7 @@ export function lecturaHistorico(m: Mineria, { unidad }: Contexto): Lectura {
     metodo: `${COBERTURA} La celda vacía no tiene datos suficientes.${m.conjunto ? " El valor es el promedio de las estaciones con dato ese mes." : ""}`,
     indicadores: indicadores.deHistorico(m),
     resultado: `${plural(celdas.length, "mes", "meses")} con datos suficientes entre ${m.meses[0].anio} y ${m.meses[m.meses.length - 1].anio}.`,
-    interpretacion: `El valor más alto fue el de ${mes(alto)} (${numero(alto.valor)} ${unidad}) y el más bajo, el de ${mes(bajo)} (${numero(bajo.valor)} ${unidad}).${picos.length > 1 && comun > 1 ? ` ${mayuscula(MESES[veces.indexOf(comun)])} fue el mes más alto del año en ${comun} de ${picos.length} años.` : ""}`,
+    interpretacion: `El valor más alto de ${deNombre(p)} fue el de ${mes(alto)} (${numero(alto.valor)} ${unidad}) y el más bajo, el de ${mes(bajo)} (${numero(bajo.valor)} ${unidad}).${picos.length > 1 && comun > 1 ? ` ${mayuscula(MESES[veces.indexOf(comun)])} fue el mes más alto del año en ${comun} de ${picos.length} años.` : ""}`,
   };
 }
 
@@ -305,8 +308,8 @@ export function lecturaAtipicos(m: Mineria, c: Contexto): Lectura {
     resultado: m.totalAtipicos > m.atipicos.length ? `Se listan los ${m.atipicos.length} más alejados.` : "",
     interpretacion:
       m.totalAtipicos === 0
-        ? `Ninguno de los ${plural(m.dias, "registro", "registros")} se aparta de lo usual.`
-        : `${plural(m.totalAtipicos, "registro", "registros")} de ${m.dias.toLocaleString("es-CO")} (${decimales((100 * m.totalAtipicos) / m.dias, 1)} %) se ${m.totalAtipicos === 1 ? "aparta" : "apartan"} mucho de lo usual.${primero ? ` El más alejado es de ${numero(primero.valor)} ${unidad}, el ${fechaTexto(primero.fecha)}.` : ""} Pueden ser un evento real o ${c.continua ? "una falla del equipo" : "un error de muestreo o de laboratorio"}: el cálculo no los distingue.${m.totalAtipicos / m.dias > 0.05 ? " Son más del 5 % de los registros: en este parámetro los valores altos son frecuentes y no indican datos errados." : ""}`,
+        ? `Ninguno de los ${plural(m.dias, "registro", "registros")} de ${deNombre(p)} se aparta de lo usual.`
+        : `${plural(m.totalAtipicos, "registro", "registros")} de ${m.dias.toLocaleString("es-CO")} de ${deNombre(p)} (${decimales((100 * m.totalAtipicos) / m.dias, 1)} %) se ${m.totalAtipicos === 1 ? "aparta" : "apartan"} mucho de lo usual.${primero ? ` El más alejado es de ${numero(primero.valor)} ${unidad}, el ${fechaTexto(primero.fecha)}.` : ""} Pueden ser un evento real o ${c.continua ? "una falla del equipo" : "un error de muestreo o de laboratorio"}: el cálculo no los distingue.${m.totalAtipicos / m.dias > 0.05 ? " Son más del 5 % de los registros: en este parámetro los valores altos son frecuentes y no indican datos errados." : ""}`,
   };
 }
 
@@ -346,8 +349,8 @@ export function lecturaAsociaciones(m: Mineria, c: Contexto, nombre: (codigo: st
     indicadores: indicadores.deAsociaciones(as, c.continua, nombre),
     resultado: `${plural(claras.length, "relación comprobada", "relaciones comprobadas")} de ${as.length}. La más fuerte es con ${nombre(a.parametro)} (ρ = ${signo(a.rho, decimales(Math.abs(a.rho)))}).`,
     interpretacion: claras.length
-      ? `${[suben.length ? `Varía en el mismo sentido que ${lista(suben.map((x) => nombre(x.parametro)))}.` : "", bajan.length ? `Varía en sentido contrario a ${lista(bajan.map((x) => nombre(x.parametro)))}.` : ""].filter(Boolean).join(" ")}`
-      : "Sus variaciones no coinciden con las de los demás parámetros.",
+      ? `${[suben.length ? `${mayuscula(deNombre(c.p))} varía en el mismo sentido que ${lista(suben.map((x) => nombre(x.parametro)))}.` : "", bajan.length ? `${suben.length ? "Varía" : `${mayuscula(deNombre(c.p))} varía`} en sentido contrario a ${lista(bajan.map((x) => nombre(x.parametro)))}.` : ""].filter(Boolean).join(" ")}`
+      : `Las variaciones de ${deNombre(c.p)} no coinciden con las de los demás parámetros.`,
   };
 }
 
