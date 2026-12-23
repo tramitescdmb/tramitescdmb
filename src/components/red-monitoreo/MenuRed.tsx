@@ -8,7 +8,7 @@ const VISTAS = [
   ["/red-monitoreo/tablero", "Tablero"],
   ["/red-monitoreo/visor", "Visor"],
   ["/red-monitoreo", "Consulta de datos"],
-  ["/red-monitoreo/niveles", "Histórico de alertas del aire"],
+  ["/red-monitoreo/niveles", "Episodios de contaminación"],
   ["/red-monitoreo/rios", "Ríos"],
   ["/red-monitoreo/mineria", "Minería de datos"],
   ["/red-monitoreo/avanzado", "Análisis avanzado"],
