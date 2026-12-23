@@ -23,6 +23,26 @@ export function TituloVista({ titulo, muestra }: { titulo: string; muestra: stri
   );
 }
 
+/** Abre una pantalla con su nombre, su objeto y, en prosa, qué evalúa y hasta dónde llega. */
+export function Presentacion({ titulo, objeto, descripcion, accion, children }: { titulo: string; objeto: string; descripcion: string[]; accion?: ReactNode; children?: ReactNode }) {
+  return (
+    <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <TituloVista titulo={titulo} muestra={objeto} />
+        </div>
+        {accion && <div className="flex-none print:hidden">{accion}</div>}
+      </div>
+      <div className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-sm leading-relaxed text-stone-700">
+        {descripcion.map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+        {children}
+      </div>
+    </section>
+  );
+}
+
 /** Una vista por red: el cuadro de cada una dice hasta qué fecha tiene datos. */
 export async function MarcoRed({ vista, red, muestra, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; children: ReactNode }) {
   const ultimos = new Map(ultimosDatos((await catalogoRed()).series).map((u) => [u.red, u]));
