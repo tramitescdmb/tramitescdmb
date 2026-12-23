@@ -6,7 +6,7 @@ export type Metodo = {
   nombre: string;
   ruta: string;
   objeto: string;
-  /** Qué hace, de dónde sale y qué no hace, en prosa: abre la pantalla de la función. */
+  /** Qué calcula, de dónde sale y qué no hace, en prosa: abre la pantalla y empieza por el nombre de la función. */
   descripcion: string[];
   fuentes: Fuente[];
   calculo: string[];
@@ -44,7 +44,7 @@ export const METODOS: Metodo[] = [
     ruta: "/red-monitoreo/avanzado/pronostico",
     objeto: "Estima el ICA del aire de cada estación para hoy y los cuatro días siguientes, a partir de los incendios que detecta el satélite en la región.",
     descripcion: [
-      "El humo de los incendios de vegetación viaja cientos de kilómetros y tarda varios días en dispersarse. Por eso los incendios de hoy anuncian parte del material particulado de los próximos días. El SIC lee cada tres horas los puntos de calor que detecta un satélite de la NASA a 300 km o menos de Bucaramanga, los compara con lo que han medido las estaciones de la CDMB desde 2022 y estima la concentración de cada una.",
+      "El pronóstico del aire se basa en los incendios de la región. El humo de la vegetación quemada viaja cientos de kilómetros y tarda varios días en dispersarse. Por eso los incendios de hoy anuncian parte del material particulado de los próximos días. El SIC lee cada tres horas los puntos de calor que detecta un satélite de la NASA a 300 km o menos de Bucaramanga, los compara con lo que han medido las estaciones de la CDMB desde 2022 y estima la concentración de cada una.",
       "Antes de publicar, el SIC mide cuánto se equivoca con días que ya ocurrieron. Si los incendios no reducen el error 10 % o más frente a usar solo la temporada del año, ese día o esa estación quedan sin pronóstico. El margen de error de cada estación está en la pantalla.",
       "Las mediciones provienen del SVCA, guardado en Oracle, y los incendios del sistema FIRMS de la NASA, de acceso abierto. Se probó también el modelo mundial de Copernicus y se descartó: con los datos de la CDMB de 2022 a 2026 solo reducía el error entre 2 y 5 %.",
     ],
@@ -83,7 +83,7 @@ export const METODOS: Metodo[] = [
     ruta: "/red-monitoreo/avanzado/incendios",
     objeto: "Muestra los incendios de vegetación a 300 km de Bucaramanga y en qué días altos de material particulado pudieron influir.",
     descripcion: [
-      "Un satélite de la NASA pasa sobre la región dos veces al día y registra los puntos de calor de los incendios. El SIC los cuenta alrededor de Bucaramanga y los compara con el PM2.5 o el PM10 que midieron las estaciones de la CDMB esos mismos días.",
+      "Incendios por satélite usa los puntos de calor que un satélite de la NASA registra dos veces al día sobre la región. El SIC los cuenta alrededor de Bucaramanga y los compara con el PM2.5 o el PM10 que midieron las estaciones de la CDMB esos mismos días.",
       "Para cada periodo en que el aire estuvo muy por encima de lo habitual de su mes, la pantalla dice cuántas estaciones subieron a la vez, cuántos incendios hubo en los cinco días anteriores y si ese número fue alto para la época. Si subió toda la red y hubo muchos incendios, el caso es compatible con humo de la región. Si no los hubo, la causa hay que buscarla en otra parte.",
       "La coincidencia no prueba la causa. El tiempo seco favorece los incendios y también dificulta que el aire se limpie, por lo que cada caso debe confirmarse con el análisis del SVCA.",
     ],
@@ -116,7 +116,7 @@ export const METODOS: Metodo[] = [
     ruta: "/red-monitoreo/avanzado/simulador",
     objeto: "Calcula cómo cambiaría la calidad del agua de una corriente si se redujera la contaminación en uno de sus puntos.",
     descripcion: [
-      "El simulador no reproduce el caudal ni el movimiento del agua. Toma las muestras que la CDMB ya midió en los puntos de una corriente y calcula de nuevo el índice de calidad del agua de siete variables (ICA7) como si la contaminación hubiera sido menor. Usted elige el punto intervenido y el porcentaje que se reduce de cada variable: DQO, coliformes fecales, sólidos suspendidos, conductividad, nutrientes o déficit de oxígeno.",
+      "El simulador del ICA7 toma las muestras que la CDMB ya midió en los puntos de una corriente y calcula de nuevo el índice de calidad del agua de siete variables (ICA7) como si la contaminación hubiera sido menor. Usted elige el punto intervenido y el porcentaje que se reduce de cada variable: DQO, coliformes fecales, sólidos suspendidos, conductividad, nutrientes o déficit de oxígeno. No reproduce el caudal ni el movimiento del agua.",
       "Con esa reducción, el SIC muestra el ICA7 medido y el simulado de cada punto, la categoría a la que llegaría, el efecto en los puntos aguas abajo, la reducción mínima para subir de categoría y qué concentraciones quedarían dentro del objetivo de calidad del tramo.",
       "Las muestras provienen de la red de corrientes hídricas de la CDMB, guardada en Oracle. La fórmula del ICA7 es la del IDEAM y los objetivos de calidad son los adoptados por la CDMB para cada tramo. El resultado es un escenario de referencia: no indica qué obra se necesita ni en cuánto tiempo se lograría.",
     ],
@@ -166,7 +166,7 @@ export const METODOS: Metodo[] = [
     ruta: "/red-monitoreo/avanzado/hallazgos",
     objeto: "Reúne lo más relevante de las tres redes en un mes: excedencias, récords, cambios de categoría, anomalías y falta de datos.",
     descripcion: [
-      "Cada mes el SIC compara los datos de las tres redes con la norma y con la historia de cada estación, y reúne en una sola lista lo que se sale de lo usual: días sobre el límite, valores récord, meses muy distintos de su promedio, cambios de categoría del ICA7 y estaciones con pocos datos.",
+      "Los hallazgos del mes comparan los datos de las tres redes con la norma y con la historia de cada estación, y reúnen en una sola lista lo que se sale de lo usual: días sobre el límite, valores récord, meses muy distintos de su promedio, cambios de categoría del ICA7 y estaciones con pocos datos.",
       "La información proviene de las bases de la CDMB en Oracle y no usa fuentes externas. Las reglas son fijas y se publican más abajo. Indican qué es inusual, no su causa.",
     ],
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],

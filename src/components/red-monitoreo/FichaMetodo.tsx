@@ -23,26 +23,25 @@ const Lista = ({ textos }: { textos: string[] }) => (
   </ul>
 );
 
-/** Título de la función y explicación completa de qué hace, de dónde sale la información y hasta dónde llega. */
+/** Abre la pantalla con el nombre de la función, qué calcula, de dónde sale la información y hasta dónde llega. */
 export function PresentacionMetodo({ metodo: m }: { metodo: Metodo }) {
   return (
-    <>
+    <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <TituloVista titulo={m.nombre} muestra={m.objeto} />
         <div className="print:hidden">
           <BotonImprimir />
         </div>
       </div>
-      <section className="space-y-2 rounded-md border border-stone-200 bg-white px-5 py-4 text-sm leading-relaxed text-stone-700">
-        <h2 className="font-semibold text-stone-900">Qué hace</h2>
+      <div className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-sm leading-relaxed text-stone-700">
         {m.descripcion.map((t) => (
           <p key={t}>{t}</p>
         ))}
         <a href={`#${m.clave}`} className="inline-block font-medium text-cdmb-700 hover:underline print:hidden">
           Ver fuentes, cálculo, margen de error y limitaciones
         </a>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
 

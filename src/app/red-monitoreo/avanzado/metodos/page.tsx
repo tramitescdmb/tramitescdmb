@@ -20,7 +20,7 @@ export default async function MetodosPage() {
         <table className="w-full min-w-[42rem] text-sm">
           <thead className="border-b border-stone-200 bg-stone-50 text-left text-xs text-stone-600">
             <tr>
-              {["Función", "Qué hace", "Fuentes"].map((t) => (
+              {["Función", "Objeto", "Fuentes"].map((t) => (
                 <th key={t} scope="col" className="px-4 py-2 font-medium">
                   {t}
                 </th>
