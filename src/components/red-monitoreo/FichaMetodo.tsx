@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BookOpenCheck } from "lucide-react";
+import { BookOpenCheck, Satellite } from "lucide-react";
 import type { Metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
@@ -29,14 +29,37 @@ const Lista = ({ textos }: { textos: string[] }) => (
   </ul>
 );
 
+/** Las funciones que usan los puntos de incendio dicen arriba de dónde salen. Sin el logo de la NASA, que está protegido por ley. */
+const FuenteSatelital = () => (
+  <div>
+    <p className="inline-flex items-center gap-3 rounded-lg bg-sky-950 py-2 pl-2.5 pr-5 text-white [print-color-adjust:exact]">
+      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-md bg-white/10">
+        <Satellite className="h-6 w-6 text-sky-300" strokeWidth={1.5} aria-hidden />
+      </span>
+      <span className="min-w-0 leading-tight">
+        <span className="block text-sm font-semibold">
+          Datos satelitales:{" "}
+          <a href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener noreferrer" className="underline decoration-sky-400 underline-offset-2">
+            NASA FIRMS
+          </a>
+        </span>
+        <span className="block text-xs text-sky-200">Satélite NOAA-20 · sensor VIIRS de 375 m</span>
+      </span>
+    </p>
+  </div>
+);
+
 /** Abre la pantalla con el nombre de la función y su objeto, en una frase. Lo demás va al final, para que el resultado se vea primero. */
 export const PresentacionMetodo = ({ metodo: m }: { metodo: Metodo }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="min-w-0 flex-1 basis-72">
-      <TituloVista apilado titulo={m.nombre} muestra={m.objeto} />
+  <>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1 basis-72">
+        <TituloVista apilado titulo={m.nombre} muestra={m.objeto} />
+      </div>
+      <BotonImprimir />
     </div>
-    <BotonImprimir />
-  </div>
+    {(m.clave === "incendios" || m.clave === "pronostico") && <FuenteSatelital />}
+  </>
 );
 
 /** Al final de cada análisis, plegada. */
