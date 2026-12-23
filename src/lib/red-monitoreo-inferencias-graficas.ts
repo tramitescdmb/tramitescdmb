@@ -20,10 +20,11 @@ export type GraficaPuntos = {
 export type Grafica = GraficaBarras | GraficaPuntos;
 
 /** Marcas del eje en números redondos que cubren de `min` a `max`. */
-export function marcasDe(min: number, max: number): number[] {
+export function marcasDe(min: number, max: number, enteros = false): number[] {
   const rango = max - min || 1;
   const base = 10 ** Math.floor(Math.log10(rango / 3));
-  const paso = [1, 2, 5, 10].map((k) => k * base).find((p) => rango / p <= 4)!;
+  const redondo = [1, 2, 5, 10].map((k) => k * base).find((p) => rango / p <= 4)!;
+  const paso = enteros ? Math.max(1, redondo) : redondo;
   const [primera, ultima] = [Math.floor(min / paso + 1e-9), Math.ceil(max / paso - 1e-9)];
   return Array.from({ length: ultima - primera + 1 }, (_, i) => (primera + i) * paso);
 }
@@ -64,11 +65,13 @@ export function mensual(m: Mineria, c: Contexto, quemas: boolean): Grafica {
   const xs = m.mes!;
   const promedio = media(xs);
   const alta = (i: number) => (quemas ? i >= 1 && i <= 3 : xs[i] > promedio);
+  // En lluvia y caudal, el azul es más agua y el naranja menos.
+  const agua = c.p.acumulado || c.p.codigo === "CAUDAL" || c.p.codigo === "NIVEL";
   return {
     tipo: "barras",
     titulo: quemas ? "Promedio de cada mes y temporada de quemas" : `${c.p.acumulado ? "Total" : "Promedio"} mensual frente a la media de los meses`,
     unidad: c.unidad,
-    series: { alta: { nombre: quemas ? "Febrero a abril" : "Sobre la media", color: NARANJA }, resto: { nombre: quemas ? "Resto del año" : "Bajo la media", color: VERDE } },
+    series: { alta: { nombre: quemas ? "Febrero a abril" : "Sobre la media", color: agua ? AZUL : NARANJA }, resto: { nombre: quemas ? "Resto del año" : "Bajo la media", color: agua ? NARANJA : VERDE } },
     barras: xs.map((valor, i) => ({ etiqueta: breve(i), titulo: `${MESES[i]}: ${numero(valor)} ${c.unidad}`, partes: [{ serie: alta(i) ? "alta" : "resto", valor }] })),
   };
 }
@@ -252,6 +255,8 @@ export function maximos(m: Mineria, c: Contexto): Grafica | undefined {
 
 export function comparacion(comparadas: Comparada[], c: Contexto, conFondo: boolean): Grafica {
   const fondo = Math.min(...comparadas.map((e) => e.ultimo.valor));
+  // Cuando no todas tienen el mismo último año, cada barra dice cuál es.
+  const variosAnios = new Set(comparadas.map((e) => e.ultimo.anio)).size > 1;
   return {
     tipo: "barras",
     titulo: conFondo ? "Fondo común y aporte local de cada estación" : "Estaciones, de mayor a menor valor",
@@ -260,7 +265,7 @@ export function comparacion(comparadas: Comparada[], c: Contexto, conFondo: bool
     barras: comparadas.map((e) => {
       const nombre = c.nombre(e.estacionId);
       return {
-        etiqueta: comparadas.length <= 8 ? nombre : "",
+        etiqueta: comparadas.length <= 8 ? `${nombre}${variosAnios ? ` (${e.ultimo.anio})` : ""}` : "",
         titulo: `${nombre}: ${numero(e.ultimo.valor)} ${c.unidad}${conFondo ? `, ${numero(e.ultimo.valor - fondo)} sobre el fondo` : ""}`,
         partes: conFondo ? [{ serie: "fondo", valor: fondo }, ...(e.ultimo.valor > fondo ? [{ serie: "local", valor: e.ultimo.valor - fondo }] : [])] : [{ serie: "valor", valor: e.ultimo.valor }],
       };

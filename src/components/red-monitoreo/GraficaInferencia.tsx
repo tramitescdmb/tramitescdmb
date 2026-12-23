@@ -5,9 +5,11 @@ import { marcasDe, type Grafica, type GraficaBarras, type GraficaPuntos } from "
 const ALTO = 150;
 const EXACTO = "[print-color-adjust:exact]";
 const TINTA = "#292524";
+const CONTEOS = new Set(["días", "estaciones", "muestras"]);
 
 function Marco({ g, valores, cero, linea, etiquetas, pie, children }: { g: Grafica; valores: number[]; cero: boolean; linea?: { nombre: string; puntos: { x: number; y: number }[] }; etiquetas: ReactNode; pie?: string; children: (y: (v: number) => number) => ReactNode }) {
-  const marcas = marcasDe(Math.min(...valores, ...(cero ? [0] : [])), Math.max(...valores, ...(cero ? [0] : [])));
+  // Los conteos no tienen medios: el eje va en números enteros.
+  const marcas = marcasDe(Math.min(...valores, ...(cero ? [0] : [])), Math.max(...valores, ...(cero ? [0] : [])), CONTEOS.has(g.unidad));
   const [abajo, arriba] = [marcas[0], marcas[marcas.length - 1]];
   /** Distancia al borde superior, en porcentaje. */
   const y = (v: number) => (100 * (arriba - v)) / (arriba - abajo);
@@ -110,7 +112,7 @@ function Barras({ g }: { g: GraficaBarras }) {
                 return (
                   <span
                     key={p.serie}
-                    className={`absolute inset-x-0 mx-auto max-w-9 ${EXACTO} ${punta} ${k > 0 ? "border-b-2 border-white" : ""}`}
+                    className={`rm-crece absolute inset-x-0 mx-auto max-w-9 ${p.valor < 0 ? "rm-desde-arriba" : ""} ${EXACTO} ${punta} ${k > 0 ? "border-b-2 border-white" : ""}`}
                     style={{ top: `${y(alto)}%`, height: `${y(bajo) - y(alto)}%`, width: n > 40 ? "calc(100% + 0.5px)" : "72%", backgroundColor: g.series[p.serie].color }}
                   />
                 );

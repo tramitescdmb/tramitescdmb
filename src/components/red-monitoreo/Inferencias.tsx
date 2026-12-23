@@ -1,3 +1,6 @@
+import { Fragment } from "react";
+import Link from "next/link";
+import { X } from "lucide-react";
 import { GraficaInferencia } from "@/components/red-monitoreo/GraficaInferencia";
 import type { InferenciaDe } from "@/lib/red-monitoreo-inferencias";
 import { Icono } from "@/components/red-monitoreo/iconos";
@@ -48,42 +51,54 @@ export const Cifras = ({ cifras }: { cifras: { nombre: string; valor: string }[]
   </dl>
 );
 
-/** Ancla de la inferencia dentro de la pantalla. */
-const ancla = (titulo: string) => `inferencia-${titulo.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`;
+/** Ancla de un resultado: el mismo título la tiene en el análisis estadístico y en la inferencia técnica. */
+export const ancla = (titulo: string, vista: "inferencia" | "analisis" = "inferencia") => `${vista}-${titulo.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`;
 
-/** Resumen de lo que se infiere y con qué datos; cada fila lleva a su gráfica y explicación. */
+/** Salto de un resultado a su otra lectura: la inferencia o la gráfica del análisis. */
+export function EnlaceVista({ href, nombre }: { href: string; nombre: "Análisis estadístico" | "Inferencia técnica" }) {
+  return (
+    <Link prefetch={false} href={href} className="inline-flex flex-none items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-medium text-cdmb-700 hover:border-cdmb-600 hover:bg-cdmb-50 print:hidden">
+      <Icono de={nombre} className="h-3.5 w-3.5" />
+      {nombre === "Inferencia técnica" ? "Ver inferencia" : "Ver análisis"}
+    </Link>
+  );
+}
+
+/** Un cuadro por inferencia: los datos que se cruzan y lo que resulta; cada uno lleva a su gráfica y explicación. */
 export function Cruces({ filas }: { filas: InferenciaDe[] }) {
   return (
-    <table className="w-full text-sm">
-      <thead className="hidden text-left text-xs text-stone-500 sm:table-header-group print:table-header-group">
-        <tr className="border-b border-stone-200">
-          <th scope="col" className="w-2/5 py-2 pr-4 font-medium">Datos que se cruzan</th>
-          <th scope="col" className="py-2 font-medium">Inferencia</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-stone-200">
-        {filas.map((f) => (
-          <tr key={f.titulo} className="block break-inside-avoid py-2 sm:table-row sm:py-0 print:table-row">
-            <th scope="row" className="block text-left align-top font-normal sm:table-cell sm:py-2.5 sm:pr-4 print:table-cell">
-              <a href={`#${ancla(f.titulo)}`} className="flex items-start gap-2 text-cdmb-700 hover:underline">
-                <Icono de={f.titulo} className="mt-0.5 h-4 w-4 flex-none" />
-                <span>{unida(f.cruce)}</span>
-              </a>
-            </th>
-            <td className="mt-1 block pl-6 font-semibold text-stone-900 sm:mt-0 sm:table-cell sm:py-2.5 sm:pl-0 print:table-cell">{unida(f.sintesis)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 print:grid-cols-2">
+      {filas.map((f, i) => (
+        <li key={f.titulo} className="rm-entra break-inside-avoid" style={{ animationDelay: `${i * 45}ms` }}>
+          <a href={`#${ancla(f.titulo)}`} className="flex h-full flex-col gap-2.5 rounded-lg border border-stone-200 bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-cdmb-600 hover:shadow-md">
+            <span className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-cdmb-600 text-white [print-color-adjust:exact]">
+                <Icono de={f.titulo} className="h-[1.125rem] w-[1.125rem]" />
+              </span>
+              <span className="min-w-0 text-xs font-semibold leading-tight text-cdmb-700">{f.titulo}</span>
+            </span>
+            <span className="text-[15px] font-semibold leading-snug text-stone-900">{unida(f.sintesis)}</span>
+            <span className="mt-auto flex flex-wrap items-center gap-1 text-[11px] leading-4 text-stone-600">
+              {f.cruce.split(" × ").map((parte, k) => (
+                <Fragment key={parte}>
+                  {k > 0 && <X className="h-3 w-3 flex-none text-cdmb-600" aria-label="cruzado con" />}
+                  <span className="rounded bg-stone-100 px-1.5 py-0.5 [print-color-adjust:exact]">{parte}</span>
+                </Fragment>
+              ))}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /**
  * Una fila por resultado: la conclusión, las cifras que la sustentan y la explicación junto a la gráfica. Las pruebas
  * estadísticas, el alcance y las fuentes quedan plegados; impresos salen siempre. `enTarjeta` omite el título, que ya lo
- * tiene la tarjeta.
+ * tiene la tarjeta. `analisis` da la dirección de la gráfica estadística del mismo resultado, cuando la tiene.
  */
-export function Inferencias({ filas, enTarjeta = false }: { filas: InferenciaDe[]; enTarjeta?: boolean }) {
+export function Inferencias({ filas, enTarjeta = false, analisis }: { filas: InferenciaDe[]; enTarjeta?: boolean; analisis?: (titulo: string) => string | undefined }) {
   return (
     <ul className="divide-y divide-stone-200">
       {filas.map((f) => (
@@ -92,11 +107,12 @@ export function Inferencias({ filas, enTarjeta = false }: { filas: InferenciaDe[
             <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-cdmb-600 text-white [print-color-adjust:exact]">
               <Icono de={f.titulo} className="h-5 w-5" />
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               {!enTarjeta && <h3 className="text-xs font-medium text-cdmb-700">{f.titulo}</h3>}
               {!enTarjeta && <p className="text-sm leading-snug text-stone-600">{unida(f.calculo)}</p>}
               <p className={`text-lg font-semibold italic leading-snug text-stone-900 ${enTarjeta ? "pt-1.5" : "mt-1"}`}>{unida(f.sintesis)}</p>
             </div>
+            {analisis?.(f.titulo) && <EnlaceVista href={analisis(f.titulo)!} nombre="Análisis estadístico" />}
           </div>
           {f.cifras.length > 0 && <Cifras cifras={f.cifras} />}
           <div className={f.grafica ? "gap-x-10 md:grid md:grid-cols-2 print:grid print:grid-cols-2 print:gap-x-6" : ""}>

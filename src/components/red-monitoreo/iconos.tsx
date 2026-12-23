@@ -112,6 +112,7 @@ const ICONOS: Record<string, LucideIcon> = {
   "Episodios de contaminación del aire": Siren,
   "Objetivos de calidad del recurso hídrico": Target,
   "Marco normativo": Landmark,
+  Análisis: ChartScatter,
   "Análisis estadístico": ChartColumn,
   "Inferencia técnica": Microscope,
   "Pronóstico del aire": CalendarClock,

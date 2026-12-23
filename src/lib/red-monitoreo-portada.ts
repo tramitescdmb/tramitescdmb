@@ -3,6 +3,7 @@ import { calcularIca, categoriaIca, sumarDias, type Red } from "@/lib/red-monito
 import { tableroAgua, tableroAire, tableroLluvia } from "@/lib/red-monitoreo-analisis";
 import { catalogoRed, ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
 import { CATEGORIAS_AGUA, categoriaAgua, MESES, textoIca7 } from "@/lib/red-monitoreo-estadistica";
+import { CODIGOS_INDICE } from "@/lib/red-monitoreo-indices-carga";
 
 export type CifraRed = { valor: string; categoria: string; rotulo: string; fondo: string; texto: string };
 
@@ -41,3 +42,19 @@ export const cifrasRedes = unstable_cache(
   ["red-monitoreo-cifras-redes-1"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
+
+/** Tamaño de lo que el SIC tiene cargado de la red, sin los índices que calcula: abre la minería de datos. */
+export async function totalesRed() {
+  const { series } = await catalogoRed();
+  const medidas = series.filter((s) => !CODIGOS_INDICE.includes(s.parametro));
+  if (medidas.length === 0) return null;
+  const desde = Number(medidas.reduce((m, s) => (s.desde < m ? s.desde : m), medidas[0].desde).slice(0, 4));
+  const hasta = Number(medidas.reduce((m, s) => (s.hasta > m ? s.hasta : m), "").slice(0, 4));
+  return {
+    registros: medidas.reduce((t, s) => t + s.registros, 0),
+    estaciones: new Set(medidas.map((s) => s.estacionId)).size,
+    parametros: new Set(medidas.map((s) => s.parametro)).size,
+    desde,
+    hasta,
+  };
+}
