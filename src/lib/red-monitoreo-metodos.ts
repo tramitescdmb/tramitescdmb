@@ -28,6 +28,48 @@ const RED_LLUVIA: Fuente = { nombre: "Red hidrometeorológica y estaciones autom
 
 export const METODOS: Metodo[] = [
   {
+    clave: "pronostico",
+    nombre: "Pronóstico del aire",
+    ruta: "/red-monitoreo/avanzado/pronostico",
+    objeto: "Estima la concentración diaria y el ICA del aire de cada estación, desde el último dato medido y hasta cinco días adelante.",
+    fuentes: [
+      RED_AIRE,
+      {
+        nombre: "CAMS, modelo global de composición de la atmósfera",
+        entidad: "Servicio de Vigilancia Atmosférica de Copernicus, Unión Europea",
+        lee: "Concentración horaria de PM2.5, PM10 y ozono desde agosto de 2022 y su pronóstico a cinco días, en la celda que cubre Bucaramanga y su área metropolitana.",
+        actualiza: "Copernicus lo publica cada 12 horas. El SIC lo consulta cada 6.",
+        condiciones: "Se obtiene por la interfaz pública de Open-Meteo, gratuita para uso no comercial, con licencia CC BY 4.0.",
+        enlace: "https://open-meteo.com/en/docs/air-quality-api",
+      },
+      { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." },
+    ],
+    calculo: [
+      "Las horas del modelo se resumen como en la norma: promedio de 24 horas en PM10 y PM2.5, y mayor media de 8 horas en ozono.",
+      "En cada estación se ajusta una regresión entre lo que midió y lo que decía el modelo esos mismos días, con el ciclo anual. Así se corrige la diferencia entre la celda del modelo y el sitio de la estación.",
+      "El ajuste se comprueba mes a mes: cada mes se estima solo con los días anteriores a él y se compara con lo medido.",
+      "La estación se publica si el modelo reduce el error 10 % o más frente a usar solo la temporada del año (el mismo ajuste sin el modelo). Si no lo logra, no se muestra pronóstico.",
+      "El intervalo y la probabilidad de superar el límite salen de los errores de esa comprobación.",
+    ],
+    formulas: [
+      { latex: String.raw`\ln C_e = a + b\,\ln C_m + c\,\sin\!\left(\tfrac{2\pi d}{365{,}25}\right) + e\,\cos\!\left(\tfrac{2\pi d}{365{,}25}\right)`, explica: "Cₑ: concentración estimada en la estación; Cₘ: concentración del modelo; d: día del año; a, b, c, e: coeficientes de la estación, por mínimos cuadrados." },
+      { latex: String.raw`\text{Reducción del error}=1-\frac{\sum|C_e-C|}{\sum|C_t-C|}`, explica: "C: concentración medida; Cₜ: concentración con solo la temporada. Cero indica que el modelo no aporta y uno, que no hay error." },
+    ],
+    grafica: "La línea negra es lo medido y la azul, lo estimado. La franja azul es el intervalo que contuvo 8 de cada 10 días comprobados. La línea roja es el nivel máximo permisible y la vertical, el día de hoy.",
+    error: [
+      "La tabla «Margen de error medido» da el error medio de cada estación, calculado con días que ya se midieron. Se actualiza con cada sincronización.",
+      "El archivo histórico del modelo reúne sus primeras horas de pronóstico. El error a cuatro o cinco días es mayor que el de la tabla, y no se puede medir con esta fuente.",
+      "Incertidumbre expandida de los equipos, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5 y ±1,78 en ozono.",
+    ],
+    limitaciones: [
+      "Es una estimación. No reemplaza las mediciones ni el ICA oficial, y no sirve para declarar prevención, alerta o emergencia.",
+      "Cada celda del modelo mide unos 45 km. No distingue barrios ni fuentes cercanas a la estación, como el tráfico o una obra.",
+      "Los días extremos se subestiman con más frecuencia que los normales, porque hay pocos episodios con los cuales ajustar.",
+      "El aire se carga en Oracle por meses. Entre el último dato y hoy, la estimación no se puede comparar todavía con lo medido.",
+      "Depende de una fuente externa. Si no responde, la pantalla lo indica y no muestra valores anteriores como si fueran actuales.",
+    ],
+  },
+  {
     clave: "simulador",
     nombre: "Simulador de ríos",
     ruta: "/red-monitoreo/avanzado/simulador",

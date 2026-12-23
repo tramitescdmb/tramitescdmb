@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sumarDias } from "@/lib/red-monitoreo";
+import { diario, maximo8h } from "@/lib/red-monitoreo-cams";
 import { ajustar, comprobar, emparejar, esConfiable, estimar, type Par } from "@/lib/red-monitoreo-pronostico";
 
 /** Generador fijo: las pruebas dan siempre lo mismo. */
@@ -29,8 +30,8 @@ describe("pronóstico del aire", () => {
   it("recupera la relación entre el modelo y la estación", () => {
     const a = ajustar(serie(800, (m) => 2 * m ** 0.7));
     expect(a?.coeficientes[0]).toBeCloseTo(Math.log(2), 6);
-    expect(a?.coeficientes[1]).toBeCloseTo(0.7, 6);
-    expect(a?.coeficientes[2]).toBeCloseTo(0, 6);
+    expect(a?.coeficientes[3]).toBeCloseTo(0.7, 6);
+    expect(a?.coeficientes[1]).toBeCloseTo(0, 6);
   });
 
   it("no ajusta con menos de un año de días ni con un modelo constante", () => {
@@ -38,7 +39,7 @@ describe("pronóstico del aire", () => {
     expect(ajustar(serie(800, () => 10).map((p) => ({ ...p, modelo: 12 })))).toBeNull();
   });
 
-  it("supera al promedio histórico cuando el modelo informa, y el intervalo cubre cerca del 80 %", () => {
+  it("supera al ciclo anual cuando el modelo informa, y el intervalo cubre cerca del 80 %", () => {
     const c = comprobar(serie(1400, (m, r) => 2 * m ** 0.7 * Math.exp(0.15 * r)));
     expect(c!.mejora).toBeGreaterThan(0.4);
     expect(c!.cobertura).toBeGreaterThan(0.74);
@@ -55,11 +56,11 @@ describe("pronóstico del aire", () => {
     for (const r of antes.residuos) expect(alterado.residuos).toContain(r);
   });
 
-  it("no se muestra si el modelo no aporta: el promedio histórico no se supera", () => {
+  it("no se muestra si el modelo no aporta, aunque la temporada se repita bien", () => {
     const n = azar(99);
-    const pares = serie(1400, () => 0).map((p) => ({ ...p, medido: (p.fecha.slice(5, 7) === "03" ? 40 : 10) * Math.exp(0.05 * n()) }));
+    const pares = serie(1400, () => 0).map((p) => ({ ...p, medido: (20 + 10 * Math.sin((2 * Math.PI * Date.parse(p.fecha)) / 86_400_000 / 365.25)) * Math.exp(0.1 * n()) }));
     const c = comprobar(pares);
-    expect(c!.mejora).toBeLessThan(0);
+    expect(c!.mejora).toBeLessThan(0.02);
     expect(esConfiable(c)).toBe(false);
     expect(comprobar(serie(200, (m) => m))).toBeNull();
   });
@@ -71,5 +72,18 @@ describe("pronóstico del aire", () => {
     expect(e.valor / (2 * 15 ** 0.7)).toBeCloseTo(1, 1);
     expect(e.bajo).toBeLessThan(e.valor);
     expect(e.alto).toBeGreaterThan(e.valor);
+    expect(e.riesgo).toBeNull();
+    const [x] = estimar(ajustar(pares)!, comprobar(pares)!, [{ fecha: "2026-12-23", valor: 15 }], e.valor);
+    expect(x.riesgo).toBeCloseTo(0.5, 2);
+  });
+
+  it("resume las horas del modelo: promedio con 18 horas o más y mayor media de 8 horas", () => {
+    const horas = (dia: string, n: number) => Array.from({ length: n }, (_, h) => `${dia}T${String(h).padStart(2, "0")}:00`);
+    const time = [...horas("2026-01-01", 24), ...horas("2026-01-02", 17)];
+    const valores = time.map((_, i) => (i < 24 ? i : 5));
+    expect(diario(time, valores)).toEqual([{ fecha: "2026-01-01", valor: 11.5 }]);
+    expect(diario(time, valores.map((v, i) => (i < 7 ? null : v)))).toEqual([]);
+    // Horas 16 a 23: media 19,5.
+    expect(maximo8h(time, valores)).toEqual([{ fecha: "2026-01-01", valor: 19.5 }]);
   });
 });
