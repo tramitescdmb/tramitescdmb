@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { refreshSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { refreshSessionToken, SESSION_COOKIE_NAME, type ResultadoRefrescoSesion } from "@/lib/auth";
 import { esSitioPublicoNV } from "@/lib/negocios-verdes";
 
 const PUBLIC_PATHS = [
@@ -24,6 +24,8 @@ const PUBLIC_PATHS = [
   "/api/salud",
   "/robots.txt",
 ];
+/** Páginas públicas que también usan los funcionarios con sesión: trabajar en ellas cuenta como actividad. */
+const PUBLICAS_CON_SESION = ["/red-monitoreo", "/api/red-monitoreo"];
 const PUBLIC_PREFIXES = ["/pqrsd", "/api/pqrsd", "/solicitud-ambiental", "/api/solicitud-ambiental", "/verificar", "/validar-firma", "/api/validar-firma", "/api/fondo-historico", "/red-monitoreo", "/api/red-monitoreo", "/api/almacen", "/api/oai", "/api/cmis", "/geo", "/acceso-oferente", "/api/acceso-oferente"];
 
 export async function proxy(req: NextRequest) {
@@ -32,6 +34,17 @@ export async function proxy(req: NextRequest) {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-pathname", pathname);
   const next = () => NextResponse.next({ request: { headers: requestHeaders } });
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const conSesion = ({ nuevoToken, maxAge }: ResultadoRefrescoSesion) => {
+    const res = next();
+    res.cookies.set(SESSION_COOKIE_NAME, nuevoToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge });
+    return res;
+  };
+
+  if (token && PUBLICAS_CON_SESION.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    const vigente = await refreshSessionToken(token);
+    return vigente ? conSesion(vigente) : next();
+  }
 
   if (
     PUBLIC_PATHS.includes(pathname) ||
@@ -43,7 +56,6 @@ export async function proxy(req: NextRequest) {
     return next();
   }
 
-  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const resultado = token ? await refreshSessionToken(token) : null;
 
   if (!resultado) {
@@ -55,15 +67,7 @@ export async function proxy(req: NextRequest) {
     return res;
   }
 
-  const res = next();
-  res.cookies.set(SESSION_COOKIE_NAME, resultado.nuevoToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: resultado.maxAge,
-  });
-  return res;
+  return conSesion(resultado);
 }
 
 export const config = {

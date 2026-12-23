@@ -13,7 +13,8 @@ export const metadata: Metadata = { title: "Mis informes â€” Red de monitoreo â€
 
 export default async function MisInformesPage() {
   const [sesion, { construye }] = await Promise.all([verificarSesion(), accesoRedMonitoreo()]);
-  if (!sesion || !construye) redirect("/red-monitoreo/tablero");
+  if (!sesion) redirect("/login?next=/red-monitoreo/mis-informes");
+  if (!construye) redirect("/red-monitoreo/tablero");
   const informes = await db.monitoreoInforme.findMany({ where: { usuarioId: sesion.userId }, orderBy: { actualizadoEn: "desc" }, select: { id: true, nombre: true, consulta: true, actualizadoEn: true } });
   return (
     <div className="space-y-5">

@@ -7,7 +7,7 @@ import { verificarSesion } from "@/lib/permisos";
 import { FRACCION_MES, nombreConUnidad, REDES } from "@/lib/red-monitoreo";
 import { AGRUPACIONES, claveTexto, enConjunto, GRAFICAS, nombreCalculo, porEstacion, type Valor } from "@/lib/red-monitoreo-constructor";
 import { consultarDefinicion, leerDefinicion, type Dato, type Definicion, type Resultado } from "@/lib/red-monitoreo-constructor-datos";
-import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
+import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
 import { deNombre, decimales, fechaTexto, intervalo, lista, mayuscula, plural, pulirIndices } from "@/lib/red-monitoreo-formato";
 import { marcasDe } from "@/lib/red-monitoreo-inferencias-graficas";
@@ -258,8 +258,11 @@ function metodo(d: Definicion, r: Resultado): string[] {
 
 export default async function ConstructorPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const [sesion, { construye }] = await Promise.all([verificarSesion(), accesoRedMonitoreo()]);
-  if (!sesion || !construye) redirect("/red-monitoreo/tablero");
-  const { informe: pedido, ...sp } = await searchParams;
+  const busqueda = await searchParams;
+  // Con la sesión vencida, al ingresar se vuelve a lo que estaba armado.
+  if (!sesion) redirect(`/login?${new URLSearchParams({ next: `/red-monitoreo/mis-informes/constructor?${direccionRed(busqueda)}` })}`);
+  if (!construye) redirect("/red-monitoreo/tablero");
+  const { informe: pedido, ...sp } = busqueda;
   const informe = typeof pedido === "string" ? await db.monitoreoInforme.findFirst({ where: { id: pedido, usuarioId: sesion.userId }, select: { id: true, nombre: true, consulta: true } }) : null;
   if (pedido && !informe) redirect("/red-monitoreo/mis-informes");
   // Al abrir uno guardado, la dirección trae solo su número; al cambiarlo, también lo que está en pantalla.
