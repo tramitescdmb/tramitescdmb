@@ -19,6 +19,10 @@ de los puntos salen de los informes de la CDMB y están en `src/lib/red-monitore
 hay dos casillas: «Red de monitoreo» lo habilita para los funcionarios que tengan un rol del módulo (Consulta o Analista) y «Red de monitoreo — Consulta pública» lo abre a la
 ciudadanía. Ambas empiezan desmarcadas; los administradores siempre pueden entrar por la dirección.
 
+`incendios-historicos.mjs` arma el archivo de incendios por satélite (NASA FIRMS, NOAA-20) que usan «Pronóstico del aire» e
+«Incendios por satélite». Se corre una vez al año, cuando la NASA publica el año anterior:
+`node scripts/red-monitoreo/incendios-historicos.mjs 2022 2026`.
+
 ## Criterios
 
 - Aire: se usa `CAI_DEPURAR` (un registro por día con sus 24 horas). Un día con menos de 18 horas válidas se
