@@ -21,7 +21,7 @@ export function AvisoConsultas({ conSecop = false }: { /** La búsqueda trae ade
           ))}
         </ul>
         <p>
-          <span className="font-semibold">No se consultan en línea</span> y se verifican con el certificado:{" "}
+          <span className="font-semibold">No se consultan en línea</span> y quedan sin verificar hasta que usted las confirme en el sitio oficial:{" "}
           {ENTIDADES_CERTIFICADO.filter((e) => e.clave !== "antecedentes_disciplinarios").map((e) => e.tema).join(", ")}.
         </p>
         <p>Cada consulta queda en la auditoría con su nombre, la fecha y el documento consultado.</p>
