@@ -22,6 +22,7 @@ export const ARCHIVOS_OFERENTE: readonly ArchivoOferente[] = [
   { codigo: "03A", archivo: "03A_EDUCACION_FORMAL", ranura: "educacion_formal", descripcion: "Diplomas o actas de grado (pregrado y posgrados)" },
   { codigo: "03B", archivo: "03B_EDUCACION_NO_FORMAL", ranura: "educacion_no_formal", descripcion: "Cursos, diplomados y seminarios" },
   { codigo: "03C", archivo: "03C_EXPERIENCIA", ranura: "experiencia", descripcion: "Certificaciones laborales y docentes" },
+  { codigo: "03D", archivo: "03D_IDIOMAS", ranura: "idiomas", descripcion: "Certificados de idiomas, si los tiene" },
   { codigo: "04", archivo: "04_ANTECEDENTES_FISCALES", ranura: "antecedentes_fiscales", descripcion: "Antecedentes fiscales (Contraloría)" },
   { codigo: "05", archivo: "05_ANTECEDENTES_DISCIPLINARIOS", ranura: "antecedentes_disciplinarios", descripcion: "Antecedentes disciplinarios (Procuraduría)" },
   { codigo: "06", archivo: "06_ANTECEDENTES_JUDICIALES", ranura: "antecedentes_judiciales", descripcion: "Antecedentes judiciales (Policía Nacional)" },
@@ -69,7 +70,7 @@ export function normalizarNombreArchivo(nombre: string): string {
  */
 export function archivoOferentePorNombre(nombre: string): ArchivoOferente | null {
   const n = normalizarNombreArchivo(nombre);
-  const conCodigo = /^0?(\d{1,2})([ABC])?(?:_|$)/.exec(n);
+  const conCodigo = /^0?(\d{1,2})([A-D])?(?:_|$)/.exec(n);
   if (conCodigo) {
     const codigo = conCodigo[1]!.padStart(2, "0") + (conCodigo[2] ?? "");
     return POR_CODIGO.get(codigo) ?? null;

@@ -36,6 +36,7 @@ describe("tipoDeSoporte", () => {
     ["educacion_no_formal", null, "NO_FORMAL_POR_IDENTIFICAR"],
     ["experiencia", "Alcaldía de Girón", "EXPERIENCIA"],
     ["experiencia", "Docente UIS", "EXPERIENCIA"],
+    ["idiomas", "Certificado TOEFL", "IDIOMAS"],
     ["rut", "Curso", null],
   ])("%s · %s", (clave, nombre, tipo) => expect(tipoDeSoporte(clave, nombre)).toBe(tipo));
 });

@@ -55,6 +55,7 @@ const BASE_CPS: (Omit<RequisitoCps, "orden" | "etapa" | "codigoFormato"> & { cod
   // Los soportes del n.º 15 van aparte (decisión del usuario, 13-dic-2026).
   { numeroFo80: 15, nombre: nombreDeRanura("educacion_formal"), obligatorio: true, quien: "Oferente" },
   { numeroFo80: 15, nombre: nombreDeRanura("educacion_no_formal"), obligatorio: false, quien: "Oferente" },
+  { numeroFo80: 15, nombre: nombreDeRanura("idiomas"), obligatorio: false, quien: "Oferente" },
   { numeroFo80: 15, nombre: nombreDeRanura("experiencia"), obligatorio: false, quien: "Oferente" },
   { numeroFo80: 16, nombre: nombreDeRanura("informe"), obligatorio: false, quien: "Oferente" },
   { numeroFo80: 17, nombre: "Verificación de antecedentes fiscales (Contraloría General de la República)", obligatorio: true, quien: "Contratación" },

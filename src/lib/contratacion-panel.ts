@@ -49,6 +49,7 @@ export type DocumentoPorGestionar = {
   nombre: string;
   createdAt: Date;
   storagePath: string;
+  categoria: string | null;
   requisito: RequisitoOrdenableFo80 | null;
   subidoPor: string;
   expediente: { id: string; numero: string; numeroContrato: string | null; codigoProceso: string | null; contratista: string | null };
@@ -94,6 +95,7 @@ const SELECT_DOCUMENTO_POR_GESTIONAR = {
   nombre: true,
   createdAt: true,
   storagePath: true,
+  categoria: true,
   requisito: { select: { nombre: true, codigoFormato: true, orden: true, etapa: true, causalContratacionDirecta: true } },
   subidoPor: { select: { nombre: true } },
   expediente: { select: { id: true, numero: true, numeroContrato: true, codigoProceso: true, contratista: { select: { nombreORazonSocial: true } } } },
@@ -105,6 +107,7 @@ function aDocumentoPorGestionar(d: Prisma.DocumentoContratoGetPayload<{ select: 
     nombre: d.nombre,
     createdAt: d.createdAt,
     storagePath: d.storagePath,
+    categoria: d.categoria,
     requisito: d.requisito,
     subidoPor: d.subidoPor.nombre,
     expediente: { ...d.expediente, contratista: d.expediente.contratista?.nombreORazonSocial ?? null },

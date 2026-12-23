@@ -11,11 +11,11 @@ import { ordenarComoFo80, type RequisitoOrdenableFo80 } from "@/lib/gecon-orden-
 import { nombreSinSello } from "@/lib/carpetas-almacen";
 import { RANURAS_SOLICITUD, ranuraDeDocumento } from "@/lib/gecon-solicitud";
 
-export type TipoSoporte = "FORMAL" | "ETDH" | "INFORMAL" | "NO_FORMAL_POR_IDENTIFICAR" | "EXPERIENCIA";
+export type TipoSoporte = "FORMAL" | "ETDH" | "INFORMAL" | "IDIOMAS" | "NO_FORMAL_POR_IDENTIFICAR" | "EXPERIENCIA";
 
 /**
- * La educación, como la clasifica Función Pública en el SIGEP II; la experiencia, en un solo grupo al final. Los idiomas y
- * la docencia no van aparte: para revisar un CPS no hacen falta (decisión del usuario, 23-dic-2026).
+ * La educación, como la clasifica Función Pública en el SIGEP II; la experiencia, en un solo grupo al final. Los idiomas
+ * solo salen si se cargó algo en su casilla, que es opcional (decisión del usuario, 23-dic-2026).
  */
 export const TIPOS_SOPORTE: readonly { tipo: TipoSoporte; titulo: string; ayuda: string }[] = [
   { tipo: "FORMAL", titulo: "Educación formal", ayuda: "Formación académica: bachillerato, pregrado y posgrado." },
@@ -26,6 +26,7 @@ export const TIPOS_SOPORTE: readonly { tipo: TipoSoporte; titulo: string; ayuda:
     titulo: "Educación no formal por identificar",
     ayuda: "El nombre del archivo no dice si es un curso, un diplomado o un programa de educación para el trabajo.",
   },
+  { tipo: "IDIOMAS", titulo: "Idiomas", ayuda: "Certificados de idiomas." },
   { tipo: "EXPERIENCIA", titulo: "Experiencia", ayuda: "Certificaciones laborales y docentes." },
 ];
 
@@ -34,6 +35,8 @@ export type DocumentoConArchivo = {
   nombre: string;
   storagePath: string;
   createdAt: Date;
+  /** Casilla de la solicitud, cuando su requisito todavía no está en el catálogo. */
+  categoria?: string | null;
   requisito: { nombre: string; codigoFormato: string | null } | null;
 };
 
@@ -94,7 +97,7 @@ export function nombreDelArchivo(storagePath: string): string | null {
   const fijo = archivoOferentePorNombre(archivo);
   let resto = archivo;
   if (fijo) {
-    resto = archivo.replace(/^0?\d{1,2}[a-c]?(?=[_\s-]|$)[_\s-]*/i, "");
+    resto = archivo.replace(/^0?\d{1,2}[a-d]?(?=[_\s-]|$)[_\s-]*/i, "");
     const texto = fijo.archivo.slice(fijo.codigo.length + 1);
     if (resto.toUpperCase().startsWith(texto)) resto = resto.slice(texto.length);
   }
@@ -118,6 +121,7 @@ export function tipoDeSoporte(clave: string | null | undefined, nombre: string |
   const n = normal(nombre ?? "");
   if (clave === "educacion_formal") return ETDH.test(n) ? "ETDH" : "FORMAL";
   if (clave === "experiencia") return "EXPERIENCIA";
+  if (clave === "idiomas") return "IDIOMAS";
   if (clave !== "educacion_no_formal") return null;
   if (ETDH.test(n)) return "ETDH";
   if (INFORMAL.test(n)) return "INFORMAL";
@@ -135,7 +139,7 @@ function nivel(nombre: string | null): number {
   return i < 0 ? NIVELES.length : i;
 }
 
-const claveDe = (d: DocumentoConArchivo) => (d.requisito ? ranuraDeDocumento({ categoria: null, requisito: d.requisito })?.clave ?? null : null);
+const claveDe = (d: DocumentoConArchivo) => ranuraDeDocumento({ categoria: d.categoria ?? null, requisito: d.requisito })?.clave ?? null;
 
 function nombrar<T extends DocumentoConArchivo>(docs: readonly T[]): DocumentoNombrado<T>[] {
   return docs.map((doc, i) => {
