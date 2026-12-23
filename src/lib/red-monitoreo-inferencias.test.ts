@@ -138,7 +138,15 @@ describe("inferencias de la minería de datos", () => {
     for (const { grafica } of filas) if (grafica?.tipo === "barras") for (const b of grafica.barras) for (const p of b.partes) expect(grafica.series).toHaveProperty(p.serie);
   });
 
+  it("el calendario no compara un mes con pocos días medidos", () => {
+    const dias = (mes: string, n: number, valor: number) => Array.from({ length: n }, (_, i) => ({ fecha: `${mes}-${String(i + 1).padStart(2, "0")}`, valor }));
+    const calendario = [...dias("2026-03", 31, 20), ...dias("2026-04", 30, 12), ...dias("2026-07", 11, 90)];
+    expect(inferir.deCalendario({ ...vacia, calendario }, contexto("AIRE", "PM25")).sintesis).toBe("El mes más desfavorable de los últimos doce fue marzo de 2026.");
+  });
+
   it("el eje cubre los datos con números redondos", () => {
+    // Un conteo no tiene medios.
+    expect(marcasDe(0, 2, true)).toEqual([0, 1, 2]);
     expect(marcasDe(0, 27)).toEqual([0, 10, 20, 30]);
     expect(marcasDe(-16, 3)).toEqual([-20, -15, -10, -5, 0, 5]);
     expect(marcasDe(5, 5)[0]).toBeLessThanOrEqual(5);

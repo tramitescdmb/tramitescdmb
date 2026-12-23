@@ -2,7 +2,8 @@ import { masAltos, numero } from "@/lib/red-monitoreo-estadistica";
 
 export type Columna = { etiqueta: string; valor: number | null; titulo?: string; color?: string };
 
-export function Columnas({ datos, unidad, limite, limite2030, destacar, alto = 150 }: { datos: Columna[]; unidad: string; limite?: number; limite2030?: number; destacar?: boolean; alto?: number }) {
+/** `colorAlto` es el de las columnas destacadas: en lluvia es azul (más agua). */
+export function Columnas({ datos, unidad, limite, limite2030, destacar, colorAlto = "#ff8623", alto = 150 }: { datos: Columna[]; unidad: string; limite?: number; limite2030?: number; destacar?: boolean; colorAlto?: string; alto?: number }) {
   const valores = datos.map((d) => d.valor).filter((v): v is number => v !== null);
   if (valores.length === 0) return <p className="py-8 text-center text-sm text-stone-500">Sin datos suficientes.</p>;
   const mayor = Math.max(...valores);
@@ -20,8 +21,8 @@ export function Columnas({ datos, unidad, limite, limite2030, destacar, alto = 1
               {i % salto === 0 && d.valor !== null && <span className="relative z-20 bg-white/80 text-[11px] leading-[18px] whitespace-nowrap tabular-nums text-stone-700">{numero(d.valor)}</span>}
               {d.valor !== null && (
                 <span
-                  className="w-full max-w-10 rounded-t [print-color-adjust:exact]"
-                  style={{ height: Math.max((d.valor / tope) * alto, 2), backgroundColor: d.color ?? (altas.includes(i) ? "#ff8623" : "#038f67") }}
+                  className="rm-crece w-full max-w-10 rounded-t [print-color-adjust:exact]"
+                  style={{ height: Math.max((d.valor / tope) * alto, 2), backgroundColor: d.color ?? (altas.includes(i) ? colorAlto : "#038f67"), animationDelay: `${Math.min(i, 30) * 25}ms` }}
                 />
               )}
             </span>

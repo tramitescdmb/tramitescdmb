@@ -1,4 +1,4 @@
-import { calcularIca, type Parametro } from "@/lib/red-monitoreo";
+import { FRACCION_MES, calcularIca, type Parametro } from "@/lib/red-monitoreo";
 import { sustancia, type Comparada, type Mineria } from "@/lib/red-monitoreo-analisis";
 import { concentracion, temporadas, type Asociacion, type VariableIca7 } from "@/lib/red-monitoreo-asociacion";
 import { categoriaAgua, CATEGORIAS_AGUA, losDias, media, MESES, numero } from "@/lib/red-monitoreo-estadistica";
@@ -483,16 +483,17 @@ export function deProporcion(m: Mineria): Inferencia {
   };
 }
 
-/** Promedio de los meses del calendario que tienen diez días medidos o más. */
+/** Promedio de los meses del calendario con dato en el 75 % de sus días o más, como en el resto de los cálculos. */
 function mesesDelCalendario(m: Mineria) {
   const meses = new Map<string, number[]>();
   for (const d of m.calendario) meses.set(d.fecha.slice(0, 7), [...(meses.get(d.fecha.slice(0, 7)) ?? []), d.valor]);
-  return [...meses].filter(([, xs]) => xs.length >= 10).map(([k, xs]) => ({ anio: Number(k.slice(0, 4)), mes: Number(k.slice(5)) - 1, valor: media(xs) }));
+  const diasDe = (k: string) => new Date(Date.UTC(Number(k.slice(0, 4)), Number(k.slice(5)), 0)).getUTCDate();
+  return [...meses].filter(([k, xs]) => xs.length >= diasDe(k) * FRACCION_MES).map(([k, xs]) => ({ anio: Number(k.slice(0, 4)), mes: Number(k.slice(5)) - 1, valor: media(xs) }));
 }
 
 export function deCalendario(m: Mineria, c: Contexto): Inferencia {
   const filas = mesesDelCalendario(m);
-  const alcance = `Meses con diez días válidos o más de los últimos doce del periodo${m.conjunto ? ", con la estación más alta de cada día" : ""}.`;
+  const alcance = `Meses con dato en el 75 % de sus días o más, de los últimos doce del periodo${m.conjunto ? ", con la estación más alta de cada día" : ""}.`;
   if (filas.length < 2) return { sintesis: "Serie reciente sin meses suficientes para comparar.", cifras: [], texto: "Con menos de dos meses válidos no se distingue un episodio de la condición habitual.", alcance };
   const [alto, bajo] = [filas.reduce((x, f) => (f.valor > x.valor ? f : x)), filas.reduce((x, f) => (f.valor < x.valor ? f : x))];
   const veces = alto.valor / bajo.valor;
@@ -687,7 +688,7 @@ export function deComparacion(comparadas: Comparada[], c: Contexto): Inferencia 
   const comun = {
     cifras: cifras(["Estaciones comparadas", String(comparadas.length)], ["Valor más alto", de(alta)], ["Valor más bajo", de(baja)]),
     pruebas: cifras(razon < 100 && ["Razón entre ambos", numero(razon)], ["Coeficiente de variación espacial", porcentaje(desviacion(xs) / media(xs))]),
-    alcance: `Se compara el último año ${c.continua ? "completo" : "con muestras"} de cada estación.${anios.size > 1 ? " No es el mismo año en todas: una parte de la diferencia puede deberse a eso." : ""}`,
+    alcance: `Se compara el último año ${c.continua ? "con datos suficientes" : "con muestras"} de cada estación.${anios.size > 1 ? " No es el mismo año en todas: una parte de la diferencia puede deberse a eso." : ""}`,
   };
   if (CON_FONDO.has(f)) {
     const fondo = baja.ultimo.valor / alta.ultimo.valor;
