@@ -11,21 +11,22 @@ import { ordenarComoFo80, type RequisitoOrdenableFo80 } from "@/lib/gecon-orden-
 import { nombreSinSello } from "@/lib/carpetas-almacen";
 import { RANURAS_SOLICITUD, ranuraDeDocumento } from "@/lib/gecon-solicitud";
 
-export type TipoSoporte = "FORMAL" | "ETDH" | "INFORMAL" | "IDIOMAS" | "NO_FORMAL_POR_IDENTIFICAR" | "EXPERIENCIA" | "DOCENTE";
+export type TipoSoporte = "FORMAL" | "ETDH" | "INFORMAL" | "NO_FORMAL_POR_IDENTIFICAR" | "EXPERIENCIA";
 
-/** En el orden del SIGEP II: formación académica, educación para el trabajo, idiomas, experiencia laboral y docente. */
+/**
+ * La educación, como la clasifica Función Pública en el SIGEP II; la experiencia, en un solo grupo al final. Los idiomas y
+ * la docencia no van aparte: para revisar un CPS no hacen falta (decisión del usuario, 23-dic-2026).
+ */
 export const TIPOS_SOPORTE: readonly { tipo: TipoSoporte; titulo: string; ayuda: string }[] = [
   { tipo: "FORMAL", titulo: "Educación formal", ayuda: "Formación académica: bachillerato, pregrado y posgrado." },
   { tipo: "ETDH", titulo: "Educación para el trabajo y el desarrollo humano", ayuda: "Programas de mínimo 160 horas, como los técnicos laborales." },
   { tipo: "INFORMAL", titulo: "Educación informal: cursos, diplomados y seminarios", ayuda: "Cursos, diplomados, seminarios y talleres." },
-  { tipo: "IDIOMAS", titulo: "Idiomas", ayuda: "Certificados de idiomas." },
   {
     tipo: "NO_FORMAL_POR_IDENTIFICAR",
     titulo: "Educación no formal por identificar",
     ayuda: "El nombre del archivo no dice si es un curso, un diplomado o un programa de educación para el trabajo.",
   },
-  { tipo: "EXPERIENCIA", titulo: "Experiencia laboral", ayuda: "Certificaciones laborales y de contratos." },
-  { tipo: "DOCENTE", titulo: "Experiencia laboral docente", ayuda: "Certificaciones de docencia." },
+  { tipo: "EXPERIENCIA", titulo: "Experiencia", ayuda: "Certificaciones laborales y docentes." },
 ];
 
 export type DocumentoConArchivo = {
@@ -110,18 +111,15 @@ export function nombrePropio(d: Pick<DocumentoConArchivo, "nombre" | "storagePat
 }
 
 const ETDH = /\b(tecnic[oa]s? laboral(es)?|tecnic[oa]s? por competencias|conocimientos academicos|aptitud ocupacional|etdh|educacion para el trabajo)\b/;
-const INFORMAL = /\b(cursos?|diplomados?|seminarios?|talleres|taller|congresos?|simposios?|foros?|webinar|capacitacion(es)?|jornadas?|encuentros?)\b/;
-const IDIOMAS = /\b(idiomas?|ingles|frances|aleman|portugues|italiano|toefl|ielts|toeic|mcer)\b/;
-const DOCENTE = /\b(docentes?|docencia|catedra|catedratic[oa]|profesor(a)?)\b/;
+const INFORMAL = /\b(cursos?|diplomados?|seminarios?|talleres|taller|congresos?|simposios?|foros?|webinar|capacitacion(es)?|jornadas?|encuentros?|idiomas?|ingles|toefl|ielts|toeic)\b/;
 
 /** Tipo del soporte según su casilla y su nombre; null si no es un soporte de educación o experiencia. */
 export function tipoDeSoporte(clave: string | null | undefined, nombre: string | null): TipoSoporte | null {
   const n = normal(nombre ?? "");
   if (clave === "educacion_formal") return ETDH.test(n) ? "ETDH" : "FORMAL";
-  if (clave === "experiencia") return DOCENTE.test(n) ? "DOCENTE" : "EXPERIENCIA";
+  if (clave === "experiencia") return "EXPERIENCIA";
   if (clave !== "educacion_no_formal") return null;
   if (ETDH.test(n)) return "ETDH";
-  if (IDIOMAS.test(n)) return "IDIOMAS";
   if (INFORMAL.test(n)) return "INFORMAL";
   if (/\bauxiliar\b/.test(n)) return "ETDH";
   return "NO_FORMAL_POR_IDENTIFICAR";

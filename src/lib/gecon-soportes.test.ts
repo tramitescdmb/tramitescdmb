@@ -31,11 +31,11 @@ describe("tipoDeSoporte", () => {
     ["educacion_formal", "Técnico laboral en sistemas", "ETDH"],
     ["educacion_no_formal", "Diplomado en contratación", "INFORMAL"],
     ["educacion_no_formal", "Técnico laboral en sistemas", "ETDH"],
-    ["educacion_no_formal", "Curso de inglés", "IDIOMAS"],
+    ["educacion_no_formal", "Certificado TOEFL", "INFORMAL"],
     ["educacion_no_formal", "Excel", "NO_FORMAL_POR_IDENTIFICAR"],
     ["educacion_no_formal", null, "NO_FORMAL_POR_IDENTIFICAR"],
     ["experiencia", "Alcaldía de Girón", "EXPERIENCIA"],
-    ["experiencia", "Docente UIS", "DOCENTE"],
+    ["experiencia", "Docente UIS", "EXPERIENCIA"],
     ["rut", "Curso", null],
   ])("%s · %s", (clave, nombre, tipo) => expect(tipoDeSoporte(clave, nombre)).toBe(tipo));
 });
