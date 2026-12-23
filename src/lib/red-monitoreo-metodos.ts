@@ -6,8 +6,8 @@ export type Metodo = {
   nombre: string;
   ruta: string;
   objeto: string;
-  /** Lo que hay que saber para leer el resultado, en prosa: abre la pantalla. No repite las fuentes, el cálculo ni las limitaciones, que van al final. */
-  descripcion: string[];
+  /** Abre la pantalla: qué toma, qué hace, qué entrega y para qué le sirve a la autoridad ambiental. El detalle va al final. */
+  esquema: { entrada: string; calculo: string; resultado: string; aplicacion: string };
   fuentes: Fuente[];
   calculo: string[];
   formulas?: { latex: string; explica: string }[];
@@ -44,9 +44,12 @@ export const METODOS: Metodo[] = [
     nombre: "Pronóstico del aire",
     ruta: "/red-monitoreo/avanzado/pronostico",
     objeto: "Estima el ICA del aire de cada estación para hoy y los cuatro días siguientes, a partir de los incendios que detecta el satélite NOAA-20 (sensor VIIRS, sistema FIRMS de la NASA) en la jurisdicción de la CDMB y su entorno.",
-    descripcion: [
-      "El aerosol de quema de biomasa se transporta cientos de kilómetros y permanece varios días en la atmósfera, por lo que las detecciones recientes son un predictor del material particulado de los días siguientes. El SIC compara los que hubo desde 2022 con lo que midieron las estaciones del SVCA esos mismos días, y con esa relación estima los días siguientes.",
-    ],
+    esquema: {
+      entrada: "Promedio diario de PM2.5, PM10 u ozono que midió el SVCA desde 2022, e incendios que detectó el satélite hasta ayer.",
+      calculo: "Regresión en cada estación entre la concentración, los incendios de los cinco días anteriores y la época del año.",
+      resultado: "ICA del aire estimado para hoy y los cuatro días siguientes, con su intervalo y la probabilidad de superar la norma.",
+      aplicacion: "Anticipar días de concentración alta por humo de incendios. No reemplaza la medición ni declara niveles de alerta.",
+    },
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
       "Se suman las detecciones de cinco días en dos zonas: la jurisdicción con los 100 km que la rodean, y la franja entre 100 y 300 km de su límite.",
@@ -81,15 +84,18 @@ export const METODOS: Metodo[] = [
     nombre: "Incendios por satélite",
     ruta: "/red-monitoreo/avanzado/incendios",
     objeto: "Muestra los incendios de vegetación que detecta el satélite NOAA-20 (sensor VIIRS, sistema FIRMS de la NASA) en los 13 municipios de la jurisdicción y en su entorno, y en qué días altos de material particulado pudieron influir.",
-    descripcion: [
-      "Cuando toda la red mide más de lo habitual del mes y hubo muchos incendios en los cinco días anteriores, el caso es compatible con humo de la región. Sin detecciones, el aumento corresponde a otra causa.",
-      "La coincidencia no establece causalidad: el tiempo seco favorece los incendios y también reduce la remoción del material particulado. La atribución de cada caso requiere el análisis del SVCA.",
-    ],
+    esquema: {
+      entrada: "Puntos de calor del satélite NOAA-20 y material particulado que midió el SVCA en las mismas fechas.",
+      calculo: "Se cuentan los incendios de los cinco días previos a cada día de material particulado alto y se comparan con los de otros días del mismo mes.",
+      resultado: "Mapa, conteo por municipio y clasificación de cada periodo alto: compatible con incendios, no concluyente o sin señal.",
+      aplicacion: "Sustentar si un aumento del material particulado pudo deberse a humo de la región. La coincidencia no prueba la causa.",
+    },
     fuentes: [RED_AIRE, INCENDIOS, LIMITES],
     calculo: [
       "Lo habitual es la mediana de la estación en ese mes del año, con todos los años de la serie.",
       "Un día es alto si la red supera lo habitual en 50 % o más, en promedio de las estaciones que midieron, con dos estaciones o más.",
       "Cada detección se asigna al municipio donde cae. La distancia de las demás se mide en línea recta desde el límite de la jurisdicción.",
+      "El mapa, los municipios, la comparación con el material particulado y la lista de días altos corresponden al periodo consultado. La comparación requiere un año o más con archivo de incendios.",
       "Los incendios de cada día son las detecciones de ese día y de los cuatro anteriores, en la jurisdicción y hasta 300 km. Se comparan con los demás días del mismo mes calendario.",
       "Compatible con incendios: detecciones por encima del percentil 80 del mes. Sin señal: por debajo de la mediana. Entre ambos, no concluyente.",
       "La relación de toda la serie se mide con la correlación de Spearman, después de descontar la temporada.",
@@ -113,10 +119,13 @@ export const METODOS: Metodo[] = [
     clave: "simulador",
     nombre: "Simulador del ICA7",
     ruta: "/red-monitoreo/avanzado/simulador",
-    objeto: "Estima la variación del ICA7 de una corriente de la jurisdicción ante la reducción de la carga contaminante en uno de sus puntos de monitoreo.",
-    descripcion: [
-      "Se parte de las concentraciones que midió la CDMB. Al cambiarlas en un punto se obtienen el ICA7 y la categoría que tendrían ese punto y los que siguen aguas abajo, la reducción mínima para subir de categoría y las variables que quedarían dentro del objetivo de calidad del tramo.",
-    ],
+    objeto: "Calcula cuánto cambia el ICA7 de una corriente si se reduce la contaminación en uno de sus puntos de monitoreo.",
+    esquema: {
+      entrada: "Concentraciones que midió la CDMB en los puntos de una corriente durante el periodo elegido.",
+      calculo: "Se reduce la concentración de uno o varios contaminantes en un punto y se calcula de nuevo el ICA7 de ese punto y de los de aguas abajo.",
+      resultado: "ICA7 y categoría que tendría cada punto con esa reducción, frente a los medidos.",
+      aplicacion: "Dimensionar la reducción que requiere un tramo para subir de categoría o cumplir su objetivo de calidad.",
+    },
     fuentes: [
       RED_AGUA("DQO, DBO5, coliformes fecales, sólidos suspendidos, conductividad, nitrógeno y fósforo totales, pH y saturación de oxígeno de cada muestra."),
       {
@@ -162,9 +171,12 @@ export const METODOS: Metodo[] = [
     nombre: "Hallazgos del mes",
     ruta: "/red-monitoreo/avanzado/hallazgos",
     objeto: "Reúne lo más relevante de las tres redes de la jurisdicción en un mes: excedencias, récords, cambios de categoría, anomalías y falta de datos.",
-    descripcion: [
-      "Cada mes se compara con la norma y con la historia de la misma estación. Las reglas son fijas e indican qué es inusual, no su causa.",
-    ],
+    esquema: {
+      entrada: "Datos de las tres redes en un mes y serie de los años anteriores de cada estación.",
+      calculo: "Cinco reglas fijas: excedencia de la norma, récord, anomalía de 25 % o más, cambio de categoría y falta de datos.",
+      resultado: "Estaciones que se apartan de lo usual, ordenadas por importancia, y diferencia de cada una con su promedio histórico.",
+      aplicacion: "Priorizar la revisión técnica de datos y estaciones, y sustentar el informe mensual.",
+    },
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],
     calculo: [
       "Excedencia: uno o más días sobre el nivel máximo permisible de la Resolución 2254 de 2017.",
