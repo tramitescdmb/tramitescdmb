@@ -33,14 +33,14 @@ export function PestanasMineria() {
   const activa = (href: string) => (href.startsWith(MINERIA) ? ruta === MINERIA && href.includes("?vista=") === inferencia : ruta === href);
 
   return (
-    <nav className="flex flex-wrap justify-between border-b border-stone-200 print:hidden" aria-label="Minería de datos">
+    <nav className="grid grid-cols-2 border-b border-stone-200 sm:flex sm:flex-wrap sm:justify-between print:hidden" aria-label="Minería de datos">
       {VISTAS.map(([href, nombre]) => (
         <Link
           key={href}
           prefetch={false}
           href={destino(href)}
           aria-current={activa(href) ? "page" : undefined}
-          className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-1.5 py-2.5 text-[13px] font-medium ${activa(href) ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
+          className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-1.5 py-2.5 text-[13px] font-medium sm:whitespace-nowrap ${activa(href) ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
         >
           <Icono de={nombre} />
           {nombre}
