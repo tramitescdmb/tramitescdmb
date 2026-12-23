@@ -27,7 +27,9 @@ export const PIEZAS = {
   columnas: "Columnas",
   barras: "Barras",
   apiladas: "100 % por categoría",
+  torta: "Torta por categoría",
   matriz: "Matriz de colores",
+  tabla: "Tabla",
   mapa: "Mapa",
   dispersion: "Dispersión",
   texto: "Texto",
@@ -46,6 +48,8 @@ export const REPARTOS: Record<TipoPieza, Dimension[]> = {
   columnas: ["anio", "mes", "temporada"],
   barras: ["estacion", "municipio"],
   apiladas: ["anio", "temporada", "municipio", "estacion"],
+  torta: [],
+  tabla: ["mes", "anio", "temporada", "estacion", "municipio"],
   matriz: ["temporada", "estacion", "municipio"],
   mapa: ["estacion", "municipio"],
   dispersion: [],
@@ -61,14 +65,14 @@ export const nombreMedida = (m: Medida, p: Pick<Parametro, "acumulado">) =>
 /** Las medidas que tienen sentido para la pieza y el parámetro. */
 export function medidasPara(tipo: TipoPieza, por: Dimension | undefined, p: Pick<Parametro, "limite" | "acumulado">, continua: boolean): Medida[] {
   if (tipo === "medidor") return ["usual"];
-  if (tipo === "apiladas" || tipo === "texto") return [];
+  if (tipo === "apiladas" || tipo === "torta" || tipo === "texto") return [];
   if (tipo === "dispersion") return ["usual", "maximo", "minimo"];
   return [
     "usual",
     "maximo",
     "minimo",
     ...(p.limite && continua ? (["sobre"] as const) : []),
-    ...((tipo === "columnas" || tipo === "barras") && por !== "temporada" ? (["cambio"] as const) : []),
+    ...((tipo === "columnas" || tipo === "barras" || tipo === "tabla") && por !== "temporada" && por !== "mes" ? (["cambio"] as const) : []),
     ...((tipo === "lineas" || tipo === "areas") && por === "mes" && continua && !p.acumulado ? (["movil"] as const) : []),
   ];
 }
@@ -95,6 +99,10 @@ const pieza = z.object({
   meta: z.number().positive().max(1e9).optional(),
   ancho: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   pagina: corto.optional(),
+  /** Las que entran en esta gráfica; sin ellas, todas las que tienen datos. */
+  estaciones: z.array(corto).max(300).optional(),
+  /** En líneas: una por estación en vez de todas en conjunto. */
+  separar: z.literal(true).optional(),
 });
 const panel = z.object({
   tipo: z.literal("tablero"),
@@ -130,7 +138,7 @@ export function leerPanel(consulta: string): Panel | null {
 
 export function describirPanel(consulta: string): string | null {
   const p = leerPanel(consulta);
-  return p && `Tablero · ${p.piezas.length} ${p.piezas.length === 1 ? "pieza" : "piezas"}${p.paginas && p.paginas.length > 1 ? ` en ${p.paginas.length} páginas` : ""}`;
+  return p && `Informe · ${p.piezas.length} ${p.piezas.length === 1 ? "elemento" : "elementos"}${p.paginas && p.paginas.length > 1 ? ` en ${p.paginas.length} páginas` : ""}`;
 }
 
 // ── Datos ───────────────────────────────────────────────────────────────────
@@ -157,6 +165,19 @@ export function filtrar(c: Conjunto, f: Filtros, rango: Rango): Fila[] {
   const [desde, hasta] = [rango.desde.slice(0, 7), rango.hasta.slice(0, 7)];
   const pasa = c.estaciones.map((e) => deLugar(e, f));
   return c.filas.filter((x) => pasa[x.e] && x.clave.slice(0, 7) >= desde && x.clave.slice(0, 7) <= hasta && deTiempo(x.clave, f));
+}
+
+/** El mismo conjunto con solo las filas de las estaciones elegidas. */
+export function soloEstaciones(c: Conjunto, ids: string[] | undefined): Conjunto {
+  if (!ids?.length) return c;
+  const pasa = c.estaciones.map((e) => ids.includes(sitioDe(e.id)));
+  return { ...c, filas: c.filas.filter((f) => pasa[f.e]) };
+}
+
+/** Datos en cada categoría oficial durante todo el periodo, para la torta. */
+export function repartirCategorias(c: Conjunto, f: Filtros, rango: Rango): { etiqueta: string; color: string; valor: number }[] {
+  const filas = filtrar(c, f, rango);
+  return (c.categorias ?? []).map((k, i) => ({ etiqueta: k.nombre, color: k.fondo, valor: filas.reduce((s, x) => s + (x.cuentas?.[i] ?? 0), 0) }));
 }
 
 const diasMes = (clave: string) => new Date(Date.UTC(Number(clave.slice(0, 4)), Number(clave.slice(5, 7)), 0)).getUTCDate();
@@ -282,8 +303,9 @@ export type ParPanel = { clave: string; etiqueta: string; x: number; y: number }
 
 /** Los dos parámetros, mes a mes, en la misma estación o, si no comparten ninguna, en el mismo municipio. */
 export function cruzar(a: Conjunto, b: Conjunto, rango: Rango, oa: Opciones, ob: Opciones): { lugar: "estación" | "municipio"; pares: ParPanel[] } {
-  const deB = new Set(b.estaciones.map((e) => sitioDe(e.id)));
-  const lugar = a.estaciones.some((e) => deB.has(sitioDe(e.id))) ? "estación" : "municipio";
+  const conDatos = (c: Conjunto) => c.filas.map((f) => sitioDe(c.estaciones[f.e].id));
+  const deB = new Set(conDatos(b));
+  const lugar = conDatos(a).some((x) => deB.has(x)) ? "estación" : "municipio";
   const valores = (c: Conjunto, o: Opciones) => {
     const por = grupoDe(lugar === "estación" ? "estacion" : "municipio", c);
     return new Map([...Map.groupBy(filtrar(c, o.filtros, rango), (f) => `${por(f)}|${f.clave}`)].flatMap(([k, g]) => {

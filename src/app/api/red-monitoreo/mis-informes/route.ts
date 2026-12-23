@@ -52,8 +52,8 @@ export async function POST(req: NextRequest) {
   let consulta: string;
   if (esPanel(cuerpo.consulta)) {
     const panel = leerPanel(cuerpo.consulta);
-    if (!panel) return error("El tablero no se pudo leer. Recargue la página.", 400);
-    if (panel.piezas.length === 0) return error("Agregue al menos una pieza antes de guardar.", 400);
+    if (!panel) return error("El informe no se pudo leer. Recargue la página.", 400);
+    if (panel.piezas.length === 0) return error("Agregue una gráfica o un texto antes de guardar.", 400);
     consulta = JSON.stringify(panel);
   } else {
     const d = await leerDefinicion(consultaDe(new URLSearchParams(cuerpo.consulta)));

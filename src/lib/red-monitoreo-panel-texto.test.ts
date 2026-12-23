@@ -37,6 +37,11 @@ describe("bloques de texto", () => {
     expect(nada.resumen).toMatch(/^No hay datos suficientes/);
   });
 
+  it("dice qué estaciones se eligieron", () => {
+    expect(calcularMarcas({ ...c, filas: c.filas.filter((f) => f.e === 0) }, p, RANGO, {}, true).lugar).toBe("la estación Uno");
+    expect(calcularMarcas(c, p, RANGO, {}, true).lugar).toBe("las estaciones Uno y Dos");
+  });
+
   it("los índices no repiten su nombre como unidad", () => {
     const m = calcularMarcas(c, { nombre: "ICA7, índice de calidad del agua", unidad: "ICA7", max: 1, continua: false }, RANGO, {});
     expect(m.promedio).toMatch(/^[\d,]+$/);

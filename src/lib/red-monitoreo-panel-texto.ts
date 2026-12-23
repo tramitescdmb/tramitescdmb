@@ -1,6 +1,6 @@
 import type { Parametro, Rango } from "@/lib/red-monitoreo";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
-import { deNombre, intervalo, plural, pulirIndices } from "@/lib/red-monitoreo-formato";
+import { deNombre, intervalo, lista, plural, pulirIndices } from "@/lib/red-monitoreo-formato";
 import { cambio, completa, filtrar, medir, repartir, valorDe, type Conjunto, type Filtros, type Pieza, type Renglon } from "@/lib/red-monitoreo-panel";
 
 /** Bloques de texto de un tablero. Sus marcas se cambian por el dato del periodo y los filtros puestos. */
@@ -40,7 +40,8 @@ function periodoDe(f: Filtros, rango: Rango): string {
   return f.temporada ? `${MESES[Number(f.temporada) - 1].toLowerCase()}, ${base}` : base;
 }
 
-export function calcularMarcas(c: Conjunto, p: P, rango: Rango, f: Filtros): Record<Marca, string> {
+/** `restringido`: el bloque usa solo algunas estaciones, y el texto lo dice. */
+export function calcularMarcas(c: Conjunto, p: P, rango: Rango, f: Filtros, restringido = false): Record<Marca, string> {
   const o = { p, continua: p.continua, medida: "usual" as const, filtros: f };
   const filas = filtrar(c, f, rango);
   const utiles = filas.filter((x) => completa(x, p.continua));
@@ -48,8 +49,9 @@ export function calcularMarcas(c: Conjunto, p: P, rango: Rango, f: Filtros): Rec
   const con = (v: number) => `${numero(v).replace("-", "−")}${p.unidad ? ` ${p.unidad}` : ""}`;
   const estacion = (e: number) => c.estaciones[e].nombre;
   const nombre = deNombre(p);
-  const elegida = f.estacion && filas[0] ? estacion(filas[0].e) : undefined;
-  const lugar = elegida ? `la estación ${elegida}` : (f.municipio ?? "todas las estaciones");
+  const usadas = [...new Set(filas.map((x) => x.e))];
+  const elegida = (f.estacion || restringido) && usadas.length === 1 ? estacion(usadas[0]) : undefined;
+  const lugar = elegida ? `la estación ${elegida}` : (f.municipio ?? (!restringido ? "todas las estaciones" : usadas.length > 1 && usadas.length <= 4 ? `las estaciones ${lista(usadas.map(estacion))}` : "las estaciones elegidas"));
   const periodo = periodoDe(f, rango);
 
   const v = valorDe(filas, o);

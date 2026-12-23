@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { diasEntre, HORAS_MINIMAS, PARAMETROS, parametroDe, type Parametro, type Rango, type Red } from "@/lib/red-monitoreo";
 import { esContinua } from "@/lib/red-monitoreo-analisis";
 import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
+import { sitioDe } from "@/lib/red-monitoreo-constructor";
 import { categoriasDe } from "@/lib/red-monitoreo-constructor-datos";
 import { catalogoRed, disponibilidad, ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
 import type { Conjunto, Fila } from "@/lib/red-monitoreo-panel";
@@ -12,15 +13,21 @@ import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
 export const MAX_DIAS_DETALLE = 31;
 
 /** Lo que la pantalla necesita de un parámetro para armar una pieza. */
-export type ParametroPanel = Pick<Parametro, "codigo" | "red" | "nombre" | "unidad" | "acumulado" | "limite" | "limiteAnual" | "max" | "mejor"> & { continua: boolean; categorias: boolean; disponible: Rango };
+export type ParametroPanel = Pick<Parametro, "codigo" | "red" | "nombre" | "unidad" | "acumulado" | "limite" | "limiteAnual" | "max" | "mejor"> & { continua: boolean; categorias: boolean; disponible: Rango; /** Todas las que alguna vez lo midieron. */ estaciones: { id: string; nombre: string; municipio: string | null }[] };
 
 /** Los parámetros con la unidad por confirmar o sin datos no se ofrecen. */
 export async function catalogoPanel(): Promise<{ parametros: ParametroPanel[]; limites: Rango | null; meses: string[] }> {
-  const { series, meses } = await catalogoRed();
+  const { estaciones, series, meses } = await catalogoRed();
+  const porId = new Map(estaciones.map((e) => [e.id, e]));
   const parametros = PARAMETROS.flatMap((p): ParametroPanel[] => {
-    const disponible = p.unidad === null ? null : disponibilidad(series.filter((s) => s.parametro === p.codigo && s.estacionId.startsWith(`${p.red}:`)));
+    const suyas = series.filter((s) => s.parametro === p.codigo && s.estacionId.startsWith(`${p.red}:`));
+    const disponible = p.unidad === null ? null : disponibilidad(suyas);
+    const sitios = new Map(suyas.flatMap((s) => {
+      const e = porId.get(s.estacionId);
+      return e ? [[sitioDe(e.id), { id: sitioDe(e.id), nombre: nombreCorto(e), municipio: municipioEstacion(e) ?? e.municipio }] as const] : [];
+    }));
     const { codigo, red, nombre, unidad, acumulado, limite, limiteAnual, max, mejor } = p;
-    return disponible ? [{ codigo, red, nombre, unidad, acumulado, limite, limiteAnual, max, mejor, continua: esContinua(red, codigo), categorias: categoriasDe(p) !== null, disponible }] : [];
+    return disponible ? [{ codigo, red, nombre, unidad, acumulado, limite, limiteAnual, max, mejor, continua: esContinua(red, codigo), categorias: categoriasDe(p) !== null, disponible, estaciones: [...sitios.values()] }] : [];
   });
   const total = parametros.map((p) => p.disponible);
   return {

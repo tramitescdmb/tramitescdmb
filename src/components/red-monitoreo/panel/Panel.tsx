@@ -110,7 +110,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
     setAbierta(null);
   };
   const quitarPagina = () => {
-    if (pagina.piezas.length && !window.confirm(`¿Quitar «${pagina.nombre}» y sus ${pagina.piezas.length} piezas?`)) return;
+    if (pagina.piezas.length && !window.confirm(`¿Quitar «${pagina.nombre}» y todo su contenido?`)) return;
     const quitadas = new Set(pagina.piezas.map((z) => z.id));
     cambiar({ paginas: conPaginas(paginas.filter((x) => x.id !== pagina.id)), piezas: d.piezas.filter((z) => !quitadas.has(z.id)) });
     setEnPagina(null);
@@ -124,7 +124,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
         const t = tablas.current.get(z.id);
         return t?.tabla ? [{ nombre: t.titulo, ...t.tabla }] : [];
       }));
-      await descargarExcel(nombre || "Tablero", [["Tablero", nombre || "Sin nombre"], ["Periodo", intervalo(rango.desde, rango.hasta)], ...activos.map((k): [string, string] => [NOMBRE_FILTRO[k], textoFiltro(k) ?? ""]), ["Fuente", "Red de monitoreo, CDMB"]], hojas);
+      await descargarExcel(nombre || "Informe", [["Informe", nombre || "Sin nombre"], ["Periodo", intervalo(rango.desde, rango.hasta)], ...activos.map((k): [string, string] => [NOMBRE_FILTRO[k], textoFiltro(k) ?? ""]), ["Fuente", "Red de monitoreo, CDMB"]], hojas);
       setSalida(null);
     } else {
       window.addEventListener("afterprint", () => setSalida(null), { once: true });
@@ -204,7 +204,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
   const cerrarEditor = useCallback(() => setAbierta(null), []);
 
   async function guardar(id?: string) {
-    if (!nombre.trim()) return setEstado({ tipo: "error", texto: "Escriba un nombre para el tablero." });
+    if (!nombre.trim()) return setEstado({ tipo: "error", texto: "Escriba un nombre para el informe." });
     setEstado({ tipo: "guardando" });
     const consulta = JSON.stringify({ ...d, filtros, ...(d.paginas && { paginas: conPaginas(paginas).map((x, i) => ({ ...x, nombre: x.nombre.trim() || `Página ${i + 1}` })) }) });
     const res = await fetch("/api/red-monitoreo/mis-informes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, nombre, consulta }) }).catch(() => null);
@@ -235,7 +235,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
           ))}
           <button type="button" onClick={agregar} className="rounded-md border border-dashed border-stone-400 bg-white p-4 text-left hover:border-cdmb-600">
             <span className="block font-semibold text-stone-900">En blanco</span>
-            <span className="mt-1 block text-sm text-stone-600">Agregue las piezas una por una.</span>
+            <span className="mt-1 block text-sm text-stone-600">Agregue gráficas y texto uno por uno.</span>
           </button>
         </div>
       </section>
@@ -245,7 +245,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
   return (
     <div className="space-y-4">
       <div className="hidden print:block">
-        <h1 className="text-xl font-semibold">{nombre || "Tablero"}</h1>
+        <h1 className="text-xl font-semibold">{nombre || "Informe"}</h1>
         <p className="text-sm">
           Red de monitoreo, CDMB. Periodo: {intervalo(rango.desde, rango.hasta)}.{activos.map((k) => ` ${NOMBRE_FILTRO[k]}: ${textoFiltro(k)}.`)}
         </p>
@@ -350,12 +350,12 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <p className="text-sm text-stone-600">{edicion ? "Arrastre las piezas para ordenarlas, o edítelas con el lápiz." : "Haga clic en una barra, un punto o un año para filtrar las demás piezas."}</p>
+        <p className="text-sm text-stone-600">{edicion ? "Arrastre para ordenar, o edite con el lápiz." : "Haga clic en una barra, un punto o un año para filtrar las demás gráficas."}</p>
         <div className="flex flex-wrap gap-2">
           {edicion && (
             <button type="button" onClick={agregar} disabled={d.piezas.length >= MAX_PIEZAS} className={SECUNDARIO}>
               <Plus className="h-4 w-4" aria-hidden />
-              Agregar pieza
+              Agregar gráfica
             </button>
           )}
           {edicion && (
@@ -425,7 +425,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
       {(salida ? paginas : [pagina]).map((x, k) => (
         <section key={x.id} aria-label={x.nombre} className={k ? "print:break-before-page" : ""}>
           {paginas.length > 1 && <h2 className="mb-3 hidden text-base font-semibold print:block">{x.nombre}</h2>}
-          {x.piezas.length === 0 && <p className="rounded-md border border-dashed border-stone-300 px-4 py-10 text-center text-sm text-stone-600">Esta página no tiene piezas.{edicion ? " Pulse «Agregar pieza»." : ""}</p>}
+          {x.piezas.length === 0 && <p className="rounded-md border border-dashed border-stone-300 px-4 py-10 text-center text-sm text-stone-600">Esta página está vacía.{edicion ? " Pulse «Agregar gráfica» o «Agregar texto»." : ""}</p>}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 print:grid-cols-3">
             {x.piezas.map((z, i) => (
               <PiezaPanel
@@ -478,7 +478,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
         className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden"
       >
         <label className={`min-w-0 flex-1 basis-64 ${ROTULO}`}>
-          Nombre del tablero
+          Nombre del informe
           <input
             value={nombre}
             maxLength={MAX_NOMBRE}
