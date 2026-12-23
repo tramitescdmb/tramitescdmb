@@ -105,6 +105,8 @@ export type EstacionSinDato = Pick<PuntoVisor, "id" | "red" | "codigo" | "nombre
 export type Visor = {
   periodo: Periodo;
   disponible: Rango;
+  /** Meses con datos de alguna red, «AAAA-MM». */
+  meses: string[];
   /** Último dato de cada red en lo que dibuja el visor. */
   ultimos: Partial<Record<Red, string>>;
   parametro: string;
@@ -132,7 +134,7 @@ export type Visor = {
 
 export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
   const uno = (k: string) => [sp[k]].flat()[0]?.trim() || undefined;
-  const { estaciones, series: catalogo } = await catalogoRed();
+  const { estaciones, series: catalogo, meses } = await catalogoRed();
   const conSerie = (red: Red, parametro: string) => catalogo.filter((s) => s.parametro === parametro && s.estacionId.startsWith(`${red}:`));
   const parametros = PARAMETROS_AIRE_VISOR.filter((p) => tieneIca(p) && conSerie("AIRE", p).length > 0);
   const parametro = parametros.find((p) => p === uno("parametro")) ?? parametros[0] ?? "PM25";
@@ -282,6 +284,7 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
   return {
     periodo,
     disponible,
+    meses: [...new Set(Object.values(meses).flat())].sort(),
     ultimos: { AIRE: disponibilidad(aire)?.hasta, MDC: disponibilidad(agua)?.hasta, RHC: disponibilidad(hidro)?.hasta },
     parametro,
     parametros: parametros.map((codigo) => ({ codigo, nombre: parametroDe("AIRE", codigo)!.nombre })),

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, ListChecks, MapPin, Search, TriangleAlert } from "lucide-react";
+import { CalendarDays, ListChecks, MapPin, TriangleAlert } from "lucide-react";
 import { CONTAMINANTES_NIVEL, REDES, sumarDias, umbralesNivel } from "@/lib/red-monitoreo";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { comentarioNiveles } from "@/lib/red-monitoreo-comentarios";
@@ -11,6 +11,8 @@ import { diasPorAnio, NIVELES } from "@/lib/red-monitoreo-niveles";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
 import { TarjetaTablero } from "@/components/tablero";
 import { Comentario } from "@/components/red-monitoreo/Comentario";
+import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
+import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
@@ -18,12 +20,11 @@ import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstacione
 import { FICHAS_NIVELES } from "@/lib/red-monitoreo-fichas";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
-import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Episodios de contaminación del aire — CDMB" };
 
 const ORDEN = ["Primer nivel", "Segundo nivel", "Tercer nivel, el más grave"];
-const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const cifra = (n: number, decimales = 0) => n.toLocaleString("es-CO", { maximumFractionDigits: decimales });
 
 function Nivel({ n }: { n: number }) {
@@ -51,7 +52,10 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const { contaminantes, elegido, estaciones, marcadas, disponible, periodo, lista, miden, nombre, corto } = r;
+  const { contaminantes, elegido, estaciones, estacionesRed, limites, meses, marcadas, disponible, periodo, lista, miden, nombre, corto } = r;
+  const consultado = periodo.clave === "todo" ? limites : { desde: periodo.desde, hasta: periodo.hasta };
+  const cubiertas = await coberturaRed("AIRE", consultado);
+  const picos = (xs: { codigo: string }[]) => xs.map((x) => `PICO${x.codigo}`);
   const filas = marcadas.length ? marcadas : estaciones;
   const columnas = elegido ? [elegido] : contaminantes;
   const nombreContaminante = elegido?.nombre ?? "Todos los contaminantes";
@@ -60,22 +64,14 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
   return (
     <div className={HOJA}>
       <EncabezadoCumplimiento vista="niveles" episodios />
-      <form key={direccionRed({ contaminante: elegido?.codigo, estacion: seleccion, desde: periodo.desde, hasta: periodo.hasta })} action="/red-monitoreo/niveles" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Contaminante</Rotulo>
-          <select name="contaminante" defaultValue={elegido?.codigo ?? ""} className={CAMPO}>
-            <option value="">Todos</option>
-            {contaminantes.map((c) => (
-              <option key={c.codigo} value={c.codigo}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <SelectorEstaciones opciones={estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={seleccion} />
-        <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} />
-        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
-      </form>
+      <CoberturaPeriodo key={direccionRed({ contaminante: elegido?.codigo, estacion: seleccion, desde: periodo.desde, hasta: periodo.hasta })} red="AIRE" inicial={cubiertas} periodo={consultado} parametros={picos(columnas)}>
+        <form action="/red-monitoreo/niveles" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
+          <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} limites={limites} meses={meses} />
+          <SelectorConDatos name="contaminante" rotulo="Contaminante" defecto={elegido?.codigo ?? ""} opciones={[{ valor: "", nombre: "Todos", parametros: picos(contaminantes) }, ...contaminantes.map((c) => ({ valor: c.codigo, nombre: c.nombre, parametros: picos([c]) }))]} />
+          <SelectorEstaciones opciones={estacionesRed.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={seleccion} />
+          <BotonConsultar />
+        </form>
+      </CoberturaPeriodo>
 
       <EncabezadoImpreso
         filas={[

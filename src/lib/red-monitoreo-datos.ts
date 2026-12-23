@@ -55,13 +55,14 @@ export type EstacionRed = {
 export type SerieDisponible = { estacionId: string; parametro: string; desde: string; hasta: string; registros: number };
 
 export const catalogoRed = unstable_cache(
-  async (): Promise<{ estaciones: EstacionRed[]; series: SerieDisponible[]; actualizado: string | null }> => {
-    const [estaciones, series, sync] = await Promise.all([
+  async (): Promise<{ estaciones: EstacionRed[]; series: SerieDisponible[]; meses: Record<Red, string[]>; actualizado: string | null }> => {
+    const [estaciones, series, meses, sync] = await Promise.all([
       db.monitoreoEstacion.findMany({
         select: { id: true, red: true, codigo: true, nombre: true, tipo: true, municipio: true, latitud: true, longitud: true },
         orderBy: { nombre: "asc" },
       }),
       db.monitoreoDato.groupBy({ by: ["estacionId", "parametro"], _min: { fecha: true }, _max: { fecha: true }, _count: { _all: true } }),
+      db.$queryRaw<{ red: string; mes: string }[]>`SELECT split_part("estacionId", ':', 1) AS red, to_char("fecha", 'YYYY-MM') AS mes FROM "MonitoreoDato" GROUP BY 1, 2 ORDER BY 1, 2`,
       db.monitoreoSincronizacion.findFirst({ where: { terminadoEn: { not: null }, error: null }, orderBy: { terminadoEn: "desc" }, select: { terminadoEn: true } }),
     ]);
     return {
@@ -73,10 +74,11 @@ export const catalogoRed = unstable_cache(
         hasta: s._max.fecha!.toISOString().slice(0, 10),
         registros: s._count._all,
       })),
+      meses: Object.fromEntries((Object.keys(REDES) as Red[]).map((r) => [r, meses.filter((m) => m.red === r).map((m) => m.mes)])) as Record<Red, string[]>,
       actualizado: sync?.terminadoEn?.toISOString() ?? null,
     };
   },
-  ["red-monitoreo-catalogo-2"],
+  ["red-monitoreo-catalogo-3"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 
@@ -94,6 +96,12 @@ export type Consulta = {
   hasta: string;
   clave: ClavePeriodo | null;
   disponible: Rango | null;
+  /** Primer y último día con datos de cualquier parámetro de la red: fuera de ahí no se puede escoger. */
+  limites: Rango;
+  /** Meses de la red con algún dato, «AAAA-MM»: el calendario solo deja escoger esos. */
+  meses: string[];
+  /** Las que tienen datos de algún parámetro. La lista las muestra todas y deja en gris las que no sirven. */
+  estacionesRed: EstacionRed[];
   porMes: boolean;
 };
 
@@ -142,7 +150,7 @@ export async function leerConsulta(sp: Busqueda, esAdmin: boolean, defecto?: Cla
     const v = sp[k];
     return (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
   };
-  const { estaciones, series } = await catalogoRed();
+  const { estaciones, series, meses } = await catalogoRed();
   const pedida = uno("red");
   const red: Red = esRed(pedida) ? pedida : "AIRE";
   const deLaRed = series.filter((s) => s.estacionId.startsWith(`${red}:`));
@@ -158,6 +166,8 @@ export async function leerConsulta(sp: Busqueda, esAdmin: boolean, defecto?: Cla
   const elegidas = marcadas.length ? marcadas : conParametro;
   const enConsulta = new Set(elegidas.map((e) => e.id));
   const disponible = disponibilidad(propias.filter((s) => enConsulta.has(s.estacionId)));
+  const deVisibles = deLaRed.filter((s) => parametros.some((p) => p.codigo === s.parametro));
+  const conAlgo = new Set(deVisibles.map((s) => s.estacionId));
   const hoy = new Date().toISOString().slice(0, 10);
   const pedido = { periodo: uno("periodo"), desde: uno("desde"), hasta: uno("hasta") };
   const cubre = disponible ?? { desde: hoy, hasta: hoy };
@@ -176,6 +186,9 @@ export async function leerConsulta(sp: Busqueda, esAdmin: boolean, defecto?: Cla
     hasta,
     clave,
     disponible,
+    limites: disponibilidad(deVisibles) ?? cubre,
+    meses: meses[red],
+    estacionesRed: estaciones.filter((e) => conAlgo.has(e.id)),
     porMes: agrupaPorMes(red, parametro.codigo, desde, hasta),
   };
 }

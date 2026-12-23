@@ -585,7 +585,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
           ) : (
             <input type="hidden" name="ver" value={visor.ultimo ? "ultimo" : "resumen"} />
           )}
-          <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={visor.disponible} />
+          <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={visor.disponible} meses={visor.meses} />
           <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Aplicar fechas</button>
         </div>
       </form>

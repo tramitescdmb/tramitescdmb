@@ -3,7 +3,7 @@ import { catalogoRed, disponibilidad, type Busqueda, type EstacionRed, type Seri
 import { finDeTrimestre, periodosInforme, tipoInforme } from "@/lib/red-monitoreo-informe";
 
 export type RedInforme = "AIRE" | "MDC";
-export type ConsultaInforme = { red: RedInforme; estaciones: EstacionRed[]; elegidas: EstacionRed[]; rango: Rango; disponible: Rango; rapidos: Rango[] };
+export type ConsultaInforme = { red: RedInforme; estaciones: EstacionRed[]; elegidas: EstacionRed[]; rango: Rango; disponible: Rango; meses: string[]; rapidos: Rango[] };
 
 export const redInforme = (v: Busqueda[string]): RedInforme => ([v].flat()[0] === "MDC" ? "MDC" : "AIRE");
 
@@ -28,7 +28,7 @@ export function periodosConsulta(red: RedInforme, ultimo: string, hoy: string): 
 /** Los filtros del informe. Sin fechas válidas toma el último periodo completo: el mes en aire, el año en corrientes. Null si la red no tiene datos. */
 export async function leerConsultaInforme(sp: Busqueda): Promise<ConsultaInforme | null> {
   const red = redInforme(sp.red);
-  const { estaciones: todas, series } = await catalogoRed();
+  const { estaciones: todas, series, meses } = await catalogoRed();
   const propias = series.filter(ENTRA[red]);
   const disponible = disponibilidad(propias);
   if (!disponible) return null;
@@ -39,5 +39,5 @@ export async function leerConsultaInforme(sp: Busqueda): Promise<ConsultaInforme
   const rapidos = periodosConsulta(red, disponible.hasta, new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" })).filter((r) => r.hasta >= disponible.desde);
   const [desde, hasta] = [sp.desde, sp.hasta].map((v) => fechaValida(Array.isArray(v) ? v[0] : v));
   const rango = desde && hasta ? (desde <= hasta ? { desde, hasta } : { desde: hasta, hasta: desde }) : (rapidos.find((r) => tipoInforme(r)) ?? disponible);
-  return { red, estaciones, elegidas: marcadas.length ? marcadas : estaciones, rango, disponible, rapidos };
+  return { red, estaciones, elegidas: marcadas.length ? marcadas : estaciones, rango, disponible, meses: meses[red], rapidos };
 }

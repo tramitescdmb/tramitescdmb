@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Download, LoaderCircle, Satellite, Search } 
 import { mesCorto, nombreMes, SECTORES, rosa, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
-import { Rotulo } from "@/components/red-monitoreo/iconos";
+import { CampoFecha } from "@/components/red-monitoreo/SelectorFecha";
 
 /** Nombre de la pantalla, qué muestra y la descarga del mes consultado. */
 export function CabeceraSatelite({ titulo, muestra, csv }: { titulo: string; muestra: string; csv?: string }) {
@@ -65,10 +65,7 @@ export function PeriodoMes({ ruta, mes, primero, ultimo }: { ruta: string; mes: 
     );
   return (
     <form key={mes} action={ruta} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
-      <label className="text-xs font-medium text-stone-600">
-        <Rotulo>Mes</Rotulo>
-        <input type="month" name="mes" defaultValue={mes} min={primero} max={ultimo} className="mt-1 block rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900" />
-      </label>
+      <CampoFecha name="mes" rotulo="Mes" inicial={mes} limites={{ desde: `${primero}-01`, hasta: `${ultimo}-28` }} soloMes />
       <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
         <Search className="h-4 w-4" aria-hidden />
         Consultar

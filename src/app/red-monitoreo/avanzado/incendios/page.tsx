@@ -78,6 +78,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
       <PresentacionMetodo metodo={m} />
 
       <form key={`${p.codigo}|${periodo.desde}|${periodo.hasta}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+        <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} />
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Contaminante</Rotulo>
           <select name="parametro" defaultValue={p.codigo} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
@@ -88,7 +89,6 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
             ))}
           </select>
         </label>
-        <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} />
         <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
       </form>
 

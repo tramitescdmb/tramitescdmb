@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, CloudRain, Droplets, Gauge, MapPin, Search, TriangleAlert, Wind } from "lucide-react";
+import { CalendarDays, CloudRain, Droplets, Gauge, MapPin, TriangleAlert, Wind } from "lucide-react";
 import { EscalaIca7 } from "@/components/red-monitoreo/EscalaIca7";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
-import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, type Busqueda, type Consulta, type EstacionRed } from "@/lib/red-monitoreo-datos";
+import { accesoRedMonitoreo, catalogoRed, disponibilidad, direccionRed, filtrosDe, leerConsulta, type Busqueda, type Consulta, type EstacionRed } from "@/lib/red-monitoreo-datos";
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, esRed, NOTAS_SERIE, parametroDe, sumarDias, type ClavePeriodo, type Red } from "@/lib/red-monitoreo";
 import { GASES, resumenGases, tableroAgua, tableroAire, tableroLluvia, type PuntoAgua, type ResumenGas } from "@/lib/red-monitoreo-analisis";
 import { categoriaAgua, CATEGORIAS_AGUA, MESES, numero, textoIca7, type LluviaReciente } from "@/lib/red-monitoreo-estadistica";
@@ -13,6 +13,8 @@ import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { BarrasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
 import { Comentario } from "@/components/red-monitoreo/Comentario";
+import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
+import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { LimitesAnuales } from "@/components/red-monitoreo/LimitesAnuales";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
@@ -23,7 +25,7 @@ import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme"
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_TABLERO, FICHAS_TABLERO } from "@/lib/red-monitoreo-fichas";
-import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Icono } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { plural } from "@/lib/red-monitoreo-formato";
 import { partir } from "@/components/red-monitoreo/Destacado";
@@ -37,7 +39,6 @@ const TARJETAS = "grid gap-4 lg:grid-cols-2 print:grid-cols-2";
 const MAPA_Y_COLOR = "grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] print:block";
 const FICHA_ICA = partir(FICHAS_TABLERO.ultimoIca);
 const INDICADORES = "grid grid-cols-2 gap-2 lg:grid-cols-4 print:grid-cols-4";
-const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 
 /** Cada tablero gira en torno a un solo parámetro; el del aire permite elegir entre los que tienen ICA. */
 const PARAMETROS_TABLERO: Record<Red, [string, ...string[]]> = { AIRE: ["PM25", "PM10", "O38H", "CO8H", "SO21H", "NO21H"], MDC: ["ICA7"], RHC: ["PRECIPITACION"] };
@@ -51,32 +52,26 @@ function SinDatos({ children = "Sin datos registrados." }: { children?: ReactNod
   return <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">{children}</p>;
 }
 
-function Filtros({ c }: { c: Consulta }) {
+async function Filtros({ c }: { c: Consulta }) {
   const parametros = c.parametros.filter((p) => PARAMETROS_TABLERO[c.red].includes(p.codigo));
+  const { series } = await catalogoRed();
+  const limites = disponibilidad(series.filter((s) => s.estacionId.startsWith(`${c.red}:`) && PARAMETROS_TABLERO[c.red].includes(s.parametro))) ?? c.limites;
+  const periodo = c.clave === "todo" ? limites : { desde: c.desde, hasta: c.hasta };
+  const cubiertas = await coberturaRed(c.red, periodo);
   return (
-    <form
-      key={direccionRed(filtrosDe(c))}
-      action="/red-monitoreo/tablero"
-      className={`grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 print:hidden ${parametros.length > 1 ? "lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)]" : "lg:grid-cols-4"}`}
-    >
-      <input type="hidden" name="red" value={c.red} />
-      {parametros.length > 1 && (
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Parámetro</Rotulo>
-          <select name="parametro" defaultValue={c.parametro.codigo} className={CAMPO}>
-            {parametros.map((p) => (
-              <option key={p.codigo} value={p.codigo}>
-                {p.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <SelectorEstaciones opciones={c.estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={filtrosDe(c).estacion} />
-      <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible!} />
-      <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
-      <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
-    </form>
+    <CoberturaPeriodo key={direccionRed(filtrosDe(c))} red={c.red} inicial={cubiertas} periodo={periodo} parametros={[c.parametro.codigo]}>
+      <form
+        action="/red-monitoreo/tablero"
+        className={`grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 print:hidden ${parametros.length > 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)]" : "lg:grid-cols-4"}`}
+      >
+        <input type="hidden" name="red" value={c.red} />
+        <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible!} limites={limites} meses={c.meses} />
+        {parametros.length > 1 && <SelectorConDatos name="parametro" rotulo="Parámetro" defecto={c.parametro.codigo} opciones={parametros.map((p) => ({ valor: p.codigo, nombre: p.nombre, parametros: [p.codigo] }))} />}
+        <SelectorEstaciones opciones={c.estacionesRed.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={filtrosDe(c).estacion} />
+        <BotonConsultar />
+        <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
+      </form>
+    </CoberturaPeriodo>
   );
 }
 

@@ -31,7 +31,7 @@ export async function consultarEstado(sp: Busqueda, esAdmin: boolean) {
 /** Datos de «Niveles de prevención, alerta y emergencia», para la pantalla y su descarga. */
 export async function consultarNiveles(sp: Busqueda) {
   const uno = (k: string) => [sp[k]].flat()[0]?.trim() || undefined;
-  const { estaciones: todas, series } = await catalogoRed();
+  const { estaciones: todas, series, meses } = await catalogoRed();
   const picos = series.filter((s) => s.estacionId.startsWith("AIRE:") && s.parametro.startsWith("PICO"));
   const contaminantes = CONTAMINANTES_NIVEL.filter((c) => picos.some((s) => s.parametro === `PICO${c.codigo}`));
   const elegido = contaminantes.find((c) => c.codigo === uno("contaminante"));
@@ -57,6 +57,10 @@ export async function consultarNiveles(sp: Busqueda) {
     contaminantes,
     elegido,
     estaciones,
+    /** Las que tienen datos por hora de algún contaminante, y el primer y último día que cubren. */
+    estacionesRed: todas.filter((e) => picos.some((s) => s.estacionId === e.id)),
+    limites: disponibilidad(picos)!,
+    meses: meses.AIRE,
     marcadas,
     disponible,
     periodo,
