@@ -1,6 +1,7 @@
 import { Wind } from "lucide-react";
 import { TarjetaTablero } from "@/components/tablero";
 import { cifra, lecturaContaminante, periodoEnFrase, porciento, representa, type Informe } from "@/lib/red-monitoreo-informe";
+import { Lecturas } from "@/components/red-monitoreo/Destacado";
 import { FICHAS_INFORMES } from "@/lib/red-monitoreo-fichas";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
 
@@ -43,11 +44,7 @@ export function InformeAire({ informe }: { informe: Informe }) {
               </tbody>
             </table>
           </div>
-          <ul className="mt-4 list-disc space-y-1 border-t border-stone-200 pt-3 pl-5 text-sm text-stone-800">
-            {lecturaContaminante(k, informe.tipo).map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
+          <Lecturas textos={lecturaContaminante(k, informe.tipo)} />
         </TarjetaTablero>
       ))}
     </>

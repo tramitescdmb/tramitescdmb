@@ -62,7 +62,7 @@ export function episodios(filas: FilaNivel[]): Episodio[] {
   return salida.sort((a, b) => b.desde.localeCompare(a.desde) || b.nivel - a.nivel || a.estacionId.localeCompare(b.estacionId));
 }
 
-/** Días en cada nivel por año: el día cuenta una vez por estación y contaminante, en el nivel más alto que alcanzó. */
+/** Distribución de días por nivel por año: el día cuenta una vez por estación y contaminante, en el nivel más alto que alcanzó. */
 export function diasPorAnio(lista: Episodio[], { desde, hasta }: Rango): { anio: string; dias: [number, number, number] }[] {
   const [a, b] = [desde, hasta].map((f) => Number(f.slice(0, 4)));
   const salida = Array.from({ length: b - a + 1 }, (_, i) => ({ anio: String(a + i), dias: [0, 0, 0] as [number, number, number] }));

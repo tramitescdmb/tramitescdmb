@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CloudRain, Sparkles, Waves, Wind } from "lucide-react";
+import { CloudRain, Search, Sparkles, Waves, Wind } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { parametroDe, REDES, type Red } from "@/lib/red-monitoreo";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
@@ -13,6 +13,8 @@ import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
 import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
 
 export const metadata: Metadata = { title: "Hallazgos del mes — Red de monitoreo — CDMB" };
 
@@ -47,10 +49,10 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
       <PresentacionMetodo metodo={m} />
       <form key={mes} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
         <label className="text-xs font-medium text-stone-600">
-          Mes
+          <Rotulo>Mes</Rotulo>
           <input type="month" name="mes" defaultValue={mes ?? ""} max={ultimo} className="mt-1 block rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900" />
         </label>
-        <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <button className="inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
         {mes && (
           <Link prefetch={false} href="/red-monitoreo/avanzado/hallazgos" className="py-2 text-sm font-medium text-cdmb-700 hover:underline">
             Último mes con datos
@@ -73,22 +75,24 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
           {hallazgos.length === 0 ? (
             <p className="px-5 py-6 text-sm text-stone-600">{n ? `Sin hallazgos en ${deRed[red]} con las reglas publicadas.` : "Sin datos en el mes."}</p>
           ) : (
-            <ul className="max-h-[32rem] divide-y divide-stone-100 overflow-y-auto print:max-h-none">
+            <Extenso total={plural(hallazgos.length, "hallazgo", "hallazgos")}>
+            <ul className="divide-y divide-stone-100">
               {hallazgos.map((h) => (
                 <li key={`${h.tipo}|${h.estacionId}|${h.parametro}|${h.texto}`} className="px-5 py-3">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                    <span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs font-medium text-stone-700 [print-color-adjust:exact]">{TIPOS[h.tipo]}</span>
+                    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium [print-color-adjust:exact] ${h.tipo === "excedencia" ? "bg-red-600 text-white" : "bg-stone-100 text-stone-700"}`}><Icono de={TIPOS[h.tipo]} className="h-3.5 w-3.5" />{TIPOS[h.tipo]}</span>
                     <Link prefetch={false} href={enlace(h, del)} className="font-medium text-stone-900 hover:underline">
                       {nombre(h.estacionId)}
                     </Link>
                     {municipios.get(h.estacionId) && <span className="text-stone-500">{municipios.get(h.estacionId)}</span>}
                     {h.tipo !== "datos" || !h.texto.startsWith("Menos") ? <span className="text-stone-600">{parametroDe(red, h.parametro)!.nombre}</span> : null}
-                    {h.sentido && <span className={`rounded px-1.5 py-0.5 text-xs font-medium [print-color-adjust:exact] ${SENTIDO[h.sentido][1]}`}>{SENTIDO[h.sentido][0]}</span>}
+                    {h.sentido && <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium [print-color-adjust:exact] ${SENTIDO[h.sentido][1]}`}><Icono de={SENTIDO[h.sentido][0]} className="h-3.5 w-3.5" />{SENTIDO[h.sentido][0]}</span>}
                   </p>
-                  <p className="mt-1 text-sm text-stone-700">{h.texto}</p>
+                  <p className="mt-1 text-sm italic text-stone-800">{h.texto}</p>
                 </li>
               ))}
             </ul>
+            </Extenso>
           )}
         </TarjetaTablero>
       ))}

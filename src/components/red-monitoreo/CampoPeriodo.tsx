@@ -4,6 +4,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { Alcance } from "@/components/red-monitoreo/UltimoDato";
 import { PERIODOS, rangoDe, type ClavePeriodo, type Rango } from "@/lib/red-monitoreo";
+import { Rotulo } from "@/components/red-monitoreo/iconos";
 
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 
@@ -18,11 +19,11 @@ export function CampoPeriodo({ desde, hasta, clave, disponible }: { desde: strin
   return (
     <fieldset className="contents">
       <label className="text-xs font-medium text-stone-600">
-        Desde
+        <Rotulo>Desde</Rotulo>
         <input type="date" name={fechas ? "desde" : undefined} value={valor.desde} onChange={(e) => setValor({ ...valor, clave: null, desde: e.target.value })} className={CAMPO} />
       </label>
       <label className="text-xs font-medium text-stone-600">
-        Hasta
+        <Rotulo>Hasta</Rotulo>
         <input type="date" name={fechas ? "hasta" : undefined} value={valor.hasta} onChange={(e) => setValor({ ...valor, clave: null, hasta: e.target.value })} className={CAMPO} />
       </label>
       {valor.clave && <input type="hidden" name="periodo" value={valor.clave} />}

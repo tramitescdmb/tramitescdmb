@@ -27,7 +27,7 @@ const RED_AIRE: Fuente = {
   actualiza: DIARIA,
 };
 const RED_AGUA = (lee: string): Fuente => ({ nombre: "Red de monitoreo de corrientes hídricas", entidad: BASE_CDMB, lee, actualiza: "El SIC la consulta una vez al día. Los puntos se muestrean por campañas, por lo general dos al año." });
-const RED_LLUVIA: Fuente = { nombre: "Red hidrometeorológica y estaciones automáticas", entidad: BASE_CDMB, lee: "Precipitación total de cada día.", actualiza: DIARIA };
+const RED_LLUVIA: Fuente = { nombre: "Red hidrometeorológica y estaciones de calidad del aire", entidad: BASE_CDMB, lee: "Precipitación total de cada día.", actualiza: DIARIA };
 
 const INCENDIOS: Fuente = {
   nombre: "FIRMS, incendios activos por satélite",
@@ -64,7 +64,7 @@ export const METODOS: Metodo[] = [
     ],
     grafica: "La línea negra es lo medido y la azul, lo que se habría pronosticado la víspera. Entre más juntas, mejor es el pronóstico. La línea roja es el nivel máximo permisible.",
     error: [
-      "La tabla «Margen de error medido» da el error medio de cada estación y crece con la anticipación. Se actualiza con cada sincronización.",
+      "La tabla «Error de estimación según la anticipación» da el error medio de cada estación y crece con la anticipación. Se actualiza con cada sincronización.",
       "En PM2.5, con los datos de septiembre de 2022 a diciembre de 2025, el error del mismo día fue de ±2,6 a ±3,3 µg/m³ y a cuatro días, de ±3,3 a ±4,0.",
       "El intervalo publicado contiene cerca de 3 de cada 4 días comprobados, algo menos que los 8 de cada 10 que busca.",
       "Incertidumbre expandida de los equipos, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5 y ±1,78 en ozono.",

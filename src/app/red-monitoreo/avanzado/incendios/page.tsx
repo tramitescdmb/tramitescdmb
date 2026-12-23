@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChartColumn, Flame, ListChecks, MapPinned } from "lucide-react";
+import { ChartColumn, Flame, ListChecks, MapPinned, Search } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { leerPeriodo, sumarDias } from "@/lib/red-monitoreo";
 import { numero } from "@/lib/red-monitoreo-estadistica";
@@ -15,6 +15,9 @@ import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { MapaMunicipios } from "@/components/red-monitoreo/MapaMunicipios";
 import { MapaIncendios } from "@/components/red-monitoreo/MapaIncendios";
+import { Rotulo } from "@/components/red-monitoreo/iconos";
+import { Destacado } from "@/components/red-monitoreo/Destacado";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
 
 export const metadata: Metadata = { title: "Incendios por satélite — Red de monitoreo — CDMB" };
 
@@ -67,7 +70,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
         descripcion={intervalo(sumarDias(fin, 1 - DIAS_INCENDIOS), fin)}
         detalle={`Detecciones del satélite NOAA-20 en ${DIAS_INCENDIOS} días, por celdas de unos 55 km. El área de cada círculo es proporcional al número de detecciones. El área verde son los 13 municipios de la jurisdicción de la CDMB y los puntos verdes, las estaciones del aire. Las líneas punteadas están a ${RADIO_CERCA} y a ${RADIO} km del límite de la jurisdicción.`}
       >
-        <p className="mb-3 text-sm text-stone-700">
+        <Destacado className="mb-4">
           {enMapa ? (
             <>
               {enJurisdiccion ? `${plural(enJurisdiccion, "detección", "detecciones")} en la jurisdicción: ${lista(municipiosMapa.map((x) => `${x.municipio} (${x.n})`))}.` : "Ninguna detección en los 13 municipios de la jurisdicción."} Por fuera, {(enMapa[0] - enJurisdiccion).toLocaleString("es-CO")} a menos de {RADIO_CERCA} km de su límite y{" "}
@@ -83,7 +86,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
               Ver los últimos días
             </Link>
           )}
-        </p>
+        </Destacado>
         <MapaIncendios celdas={celdas(incendios, fin)} contornos={contornos()} municipios={Object.fromEntries(municipiosMapa.map((x) => [x.municipio, x.n]))} estaciones={series.flatMap(({ estacion: e }) => (e.latitud !== null && e.longitud !== null ? [{ id: e.id, nombre: e.nombre, parametro: p.codigo, href: `/red-monitoreo?${direccionRed({ red: e.red, parametro: p.codigo, estacion: e.id })}`, lat: e.latitud, lon: e.longitud }] : []))} />
       </TarjetaTablero>
 
@@ -100,16 +103,16 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
               descripcion={`${intervalo(disponible!.desde, disponible!.hasta < ARCHIVO.hasta ? disponible!.hasta : ARCHIVO.hasta)}, ${plural(prueba.dias, "día", "días")}`}
               detalle="Los días de cada mes calendario se ordenan de menos a más incendios y se dividen en cinco grupos iguales. Cada barra es la diferencia entre lo medido y lo habitual del mes."
             >
-              <p className="mb-3 text-sm text-stone-700">
+              <Destacado className="mb-4">
                 Descontada la temporada, la relación es {FUERZA(prueba.rho.seca)} de enero a abril (ρ = {decimales(prueba.rho.seca)}) y {FUERZA(prueba.rho.resto)} de mayo a diciembre (ρ = {decimales(prueba.rho.resto)}). El {porcentaje(prueba.altos.conIncendios)} de los días altos tuvo muchos incendios en la jurisdicción o su entorno; en los demás días, el {porcentaje(prueba.demas.conIncendios)}.
-              </p>
+              </Destacado>
               <BarrasDivergentes etiquetas="w-32 sm:w-44" datos={prueba.quintos.map((q, i) => ({ clave: QUINTOS[i], etiqueta: QUINTOS[i], valor: q.cambio, texto: signo(q.cambio, porcentaje(q.cambio)), nota: plural(q.dias, "día", "días") }))} />
             </TarjetaTablero>
           )}
 
           <form key={`${p.codigo}|${periodo.desde}|${periodo.hasta}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
             <label className="text-xs font-medium text-stone-600">
-              Contaminante
+              <Rotulo>Contaminante</Rotulo>
               <select name="parametro" defaultValue={p.codigo} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
                 {PARTICULAS.map((x) => (
                   <option key={x.codigo} value={x.codigo}>
@@ -119,12 +122,12 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
               </select>
             </label>
             <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible!} />
-            <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+            <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
           </form>
 
           <TarjetaTablero
             icon={ListChecks}
-            titulo="Días altos y su relación con los incendios"
+            titulo="Periodos de concentración alta e incendios asociados"
             descripcion={`${p.nombre}, ${intervalo(periodo.desde, periodo.hasta)}`}
             detalle={`Días seguidos en los que la red superó en ${Math.round((FACTOR_ALTO - 1) * 100)} % o más lo habitual del mes. No implica superar la norma. Al elegir la fecha, el mapa muestra los incendios de los ${DIAS_INCENDIOS} días hasta el valor más alto.`}
             sinRelleno
@@ -186,9 +189,9 @@ function TarjetaMunicipios({ incendios }: { incendios: Incendios }) {
       descripcion={`Detecciones por año, ${intervalo(ARCHIVO.desde, ARCHIVO.hasta)}`}
       detalle="Puntos de calor en vegetación dentro del límite de cada municipio. Un incendio que dura varios días o cubre un área grande suma varias detecciones, por lo que el número no equivale a incendios atendidos."
     >
-      <p className="mb-3 text-sm text-stone-700">
+      <Destacado className="mb-4">
         El satélite registró {plural(suma, "detección", "detecciones")} en la jurisdicción. {lista(mayores.map((x) => x.municipio))} reúnen el {porcentaje(mayores.reduce((s, x) => s + x.n, 0) / suma)}, y el {porcentaje(primerTrimestre / suma)} ocurrió de enero a marzo.
-      </p>
+      </Destacado>
       <div className="grid gap-5 lg:grid-cols-2">
         <div>
           <MapaMunicipios valores={Object.fromEntries(filas.map((f) => [f.municipio, f.n]))} unidad={DETECCION} escala={ESCALA_MUNICIPIOS} />
@@ -245,7 +248,7 @@ function TarjetaMunicipios({ incendios }: { incendios: Incendios }) {
 
 function TablaDias({ casos, elegido, consulta, unidad }: { casos: EpisodioHumo[]; elegido?: EpisodioHumo; consulta?: (dia: string) => string; unidad: string }) {
   return (
-    <div className="max-h-[34rem] overflow-auto print:max-h-none">
+    <Extenso total={plural(casos.length, "caso", "casos")}>
       <table className="w-full min-w-[46rem] text-sm">
         <thead className="sticky top-0 border-b border-stone-200 bg-white text-left text-xs text-stone-600">
           <tr>
@@ -294,6 +297,6 @@ function TablaDias({ casos, elegido, consulta, unidad }: { casos: EpisodioHumo[]
           ))}
         </tbody>
       </table>
-    </div>
+    </Extenso>
   );
 }

@@ -23,6 +23,10 @@ import {
 } from "@/lib/red-monitoreo-simulador";
 import type { SubindicesIca7 } from "@/lib/red-monitoreo-ica7";
 import { TarjetaTablero } from "@/components/tablero";
+import { Destacado } from "@/components/red-monitoreo/Destacado";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
+import { plural } from "@/lib/red-monitoreo-formato";
 
 /** `objetivos` son los límites máximos del tramo para los parámetros que se simulan. */
 export type PuntoRio = PuntoSimulado & { objetivos: { parametro: string; nombre: string; unidad: string; max: number }[] };
@@ -72,35 +76,41 @@ function Escala({ antes, despues, titulo }: { antes: Resumen; despues: Resumen; 
   );
 }
 
-/** Un control y, debajo, lo que logra: la concentración que queda y su aporte al ICA7, o por qué no lo cambia. */
-function Control({ nombre, clave, valor, cambiar, efecto, unidad }: { nombre: string; clave: Reducible; valor: number; cambiar: (v: number) => void; efecto?: Efecto; unidad: string }) {
+/**
+ * Un control: muestra la concentración, empieza en la medida y al moverlo hacia la izquierda la baja. El oxígeno es al
+ * contrario: sube hacia la derecha. Debajo, cuánto cambia el ICA7 o por qué no lo cambia.
+ */
+function Control({ nombre, clave, parametro, valor, cambiar, efecto, unidad }: { nombre: string; clave: Reducible; parametro: string; valor: number; cambiar: (v: number) => void; efecto?: Efecto; unidad: string }) {
   const pasos = pasosDe(clave);
+  const sube = clave === "deficit";
+  const paso = (i: number) => (sube ? i : pasos.length - 1 - i);
+  const cifra = efecto ? `${numero(efecto.despues)} ${unidad}` : `−${pct(valor)}`;
+  const cambio = sube ? `déficit ${pct(valor)} menor` : `${pct(valor)} menos`;
   return (
     <div className="border-t border-stone-200 pt-2 text-sm text-stone-800">
       <label className="block">
         <span className="flex justify-between gap-2">
-          {nombre}
-          <span className="whitespace-nowrap font-semibold tabular-nums">{valor > 0 ? `−${pct(valor)}` : "0 %"}</span>
+          <span className="flex items-center gap-1.5">
+            <Icono de={parametro} className="h-4 w-4 text-cdmb-600" />
+            {nombre}
+          </span>
+          <span className="whitespace-nowrap font-semibold tabular-nums">{cifra}</span>
         </span>
         <input
           type="range"
           min={0}
           max={pasos.length - 1}
           step={1}
-          value={pasos.indexOf(valor)}
-          aria-valuetext={`Reducción del ${pct(valor)}`}
-          onChange={(e) => cambiar(pasos[Number(e.target.value)])}
+          value={paso(pasos.indexOf(valor))}
+          aria-valuetext={valor > 0 ? `${cifra}, ${cambio}` : `${cifra}, valor medido`}
+          onChange={(e) => cambiar(pasos[paso(Number(e.target.value))])}
           className="mt-1 w-full accent-cdmb-600 print:hidden"
         />
       </label>
       {efecto && (
-        <div className="mt-1 text-xs leading-snug text-stone-600">
+        <div className="mt-0.5 text-xs leading-snug text-stone-600">
           <div className="flex flex-wrap justify-between gap-x-3 tabular-nums">
-            <span>
-              {efecto.parametro === "SATURACION" ? "Saturación: " : efecto.parametro === "DQO" ? "DQO: " : ""}
-              {numero(efecto.antes)}
-              {valor > 0 && ` → ${numero(efecto.despues)}`} {unidad}
-            </span>
+            <span>{valor > 0 ? `Medido: ${numero(efecto.antes)}, ${cambio}` : "Valor medido"}</span>
             {valor > 0 && <span className={efecto.cambio > 0 ? "font-semibold text-green-800" : efecto.cambio < 0 ? "font-semibold text-red-700" : ""}>{efecto.cambio === 0 ? "No cambia el ICA7" : `ICA7 ${conSigno(efecto.cambio, 3)}`}</span>}
           </div>
           {efecto.razon && <p className="mt-0.5">{efecto.razon}</p>}
@@ -186,9 +196,9 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
     <>
       <TarjetaTablero
         icon={SlidersHorizontal}
-        titulo="Escenario y resultado"
+        titulo="Escenario de reducción y respuesta del ICA7"
         descripcion={`${rio}, ${lapso}`}
-        detalle="Al mover un control cambian el ICA7 simulado y la gráfica. El valor de cada punto es la mediana de sus muestras del periodo, sin cambios y con las reducciones elegidas. «Llevar a los objetivos» pone la reducción que exige el objetivo de calidad del tramo."
+        detalle="Cada control empieza en la concentración medida. Hacia la izquierda la contaminación baja; el oxígeno sube hacia la derecha. El ICA7 y la gráfica cambian en ese momento. El valor de cada punto es la mediana de sus muestras del periodo. «Llevar a los objetivos» pone la concentración que exige el objetivo de calidad del tramo."
         className="!overflow-clip print:!break-inside-auto"
       >
         <input type="hidden" name="punto" form={formulario} value={elegido.codigo} />
@@ -200,7 +210,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
           </div>
           <div className="space-y-2.5 print:grid print:grid-cols-4 print:gap-x-6 print:gap-y-3 print:space-y-0">
             <label className="block text-sm text-stone-800 print:col-span-4">
-              Punto intervenido
+              <Rotulo>Punto intervenido</Rotulo>
               <select value={inicio} onChange={(e) => setInicio(Number(e.target.value))} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
                 {puntos.map((p, i) => (
                   <option key={p.codigo} value={i}>
@@ -214,11 +224,11 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
                 {cumpleObjetivos ? "Cumple los objetivos" : "Llevar a los objetivos"}
               </button>
               <button type="button" className={BOTON} disabled={activas.length === 0} onClick={() => setPedida(SIN_REDUCCION)}>
-                Poner en cero
+                Restablecer
               </button>
             </div>
             {REDUCIBLES.map((r) => (
-              <Control key={r.clave} clave={r.clave} nombre={r.nombre} valor={pedida[r.clave] ?? 0} cambiar={(v) => setPedida({ ...pedida, [r.clave]: v })} efecto={efectos[r.clave]} unidad={unidades[r.parametros[0]] ?? ""} />
+              <Control key={r.clave} clave={r.clave} parametro={r.parametros[0]} nombre={r.clave === "deficit" ? "Oxígeno (saturación)" : r.clave === "materia" ? "Materia orgánica (DQO)" : r.nombre} valor={pedida[r.clave] ?? 0} cambiar={(v) => setPedida({ ...pedida, [r.clave]: v })} efecto={efectos[r.clave]} unidad={unidades[r.parametros[0]] ?? ""} />
             ))}
           </div>
           <div className="lg:border-l lg:border-stone-200 lg:pl-8">
@@ -226,19 +236,19 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
               <div className="mb-4 hidden lg:block print:block" aria-live="polite">
                 <Cifras antes={mediaInicio?.antes.mediana} despues={mediaInicio?.despues.mediana} />
               </div>
-              <div className="space-y-1.5 text-sm leading-relaxed text-stone-700">
+              <Destacado tono={mejoran.length ? "bien" : "dato"}>
                 {activas.length === 0 ? (
-                  <p>Sin reducciones elegidas, los dos valores son iguales.</p>
+                  "Las concentraciones son las medidas: el ICA7 simulado es igual al medido."
                 ) : (
-                  <p>
+                  <>
                     {mediaInicio
                       ? `En ${elegido.codigo}, el ICA7 pasa de ${textoIca7(mediaInicio.antes.mediana)} (${CATEGORIAS_AGUA[categoria].nombre.toLowerCase()}) a ${textoIca7(mediaInicio.despues.mediana)} (${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre.toLowerCase()}). `
                       : `${elegido.codigo} no tiene muestras con las siete variables del ICA7. `}
                     {mejoran.length ? `Suben de categoría ${mejoran.length} de ${filas.length} puntos: ${mejoran.map((f) => f.p.codigo).join(", ")}. ` : "Ningún punto sube de categoría. "}
                     {bajan.length > 0 && `Baja en ${bajan.map((f) => f.p.codigo).join(", ")}, porque cambia la relación entre nitrógeno y fósforo.`}
-                  </p>
+                  </>
                 )}
-              </div>
+              </Destacado>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-stone-600">
@@ -298,7 +308,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
         </div>
       </TarjetaTablero>
 
-      <TarjetaTablero icon={ClipboardCheck} titulo={`Qué cambia en ${elegido.codigo}`} descripcion={elegido.nombre} detalle="Subíndice de cada variable, de 0 a 1, y reducción mínima con la que el punto sube de categoría.">
+      <TarjetaTablero icon={ClipboardCheck} titulo={`Subíndices del ICA7 en ${elegido.codigo}`} descripcion={elegido.nombre} detalle="Subíndice de cada variable, de 0 a 1, y reducción mínima con la que el punto sube de categoría.">
         <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
           {subAntes && subDespues && (
             <table className="w-full self-start text-sm">
@@ -359,7 +369,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
       </TarjetaTablero>
 
       {activas.length > 0 && (
-        <TarjetaTablero icon={ClipboardCheck} titulo="Efecto aguas abajo y objetivos de calidad" detalle="Hasta qué punto llega cada reducción y qué concentraciones medianas quedan dentro del objetivo de calidad del tramo.">
+        <TarjetaTablero icon={ClipboardCheck} titulo="Propagación aguas abajo y cumplimiento de objetivos" detalle="Hasta qué punto llega cada reducción y qué concentraciones medianas quedan dentro del objetivo de calidad del tramo.">
           <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
             <table className="w-full self-start text-sm">
               <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
@@ -401,7 +411,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
                 <p className="text-sm text-stone-700">
                   {alcanzan.length ? `Con el escenario, ${alcanzan.length} de ${cumplimientos.filter((c) => c.antes > c.o.max).length} concentraciones que superan el objetivo quedan dentro de él.` : "Con el escenario, ninguna concentración que supera el objetivo queda dentro de él."}
                 </p>
-                <div className="mt-2 max-h-80 overflow-auto print:max-h-none">
+                <Extenso total={plural(cumplimientos.length, "concentración", "concentraciones")}>
                   <table className="w-full text-sm">
                     <thead className="sticky top-0 border-b border-stone-200 bg-white text-left text-xs text-stone-600">
                       <tr>
@@ -428,7 +438,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </Extenso>
               </div>
             )}
           </div>

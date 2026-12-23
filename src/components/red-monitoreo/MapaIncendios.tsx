@@ -41,7 +41,7 @@ export function MapaIncendios({ celdas, contornos, municipios, estaciones }: { c
   }, [celdas, contornos, municipios, estaciones, unir]);
   return (
     <>
-      <div ref={caja} role="region" aria-label="Mapa de incendios" className="z-0 h-[26rem] overflow-hidden rounded-lg border border-stone-200" />
+      <div ref={caja} role="region" aria-label="Mapa de incendios" className="z-0 h-[30rem] overflow-hidden rounded-lg border border-stone-200" />
       {ficha}
     </>
   );

@@ -10,6 +10,7 @@ import { TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Marco normativo — Red de monitoreo — CDMB" };
 
@@ -25,7 +26,7 @@ function Normas({ normas, descarga }: { normas: Norma[]; descarga: boolean }) {
       {normas.map((n) => (
         <section key={n.nombre} className="px-5 py-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h3 className="font-semibold text-stone-900">{n.nombre}</h3>
+            <h3 className="flex items-center gap-2 font-semibold text-stone-900"><Icono de="Norma" className="h-5 w-5 text-cdmb-600" />{n.nombre}</h3>
             <a href={n.enlace.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-cdmb-700 hover:underline print:hidden">
               {n.enlace.texto}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
@@ -35,7 +36,7 @@ function Normas({ normas, descarga }: { normas: Norma[]; descarga: boolean }) {
           <p className="mt-1 text-sm text-stone-800">{n.objeto}</p>
           <div className={`mt-3 hidden border-b border-stone-200 pb-2 text-xs font-medium text-stone-500 ${FILA}`}>
             <span>Disposición</span>
-            <span>Qué establece</span>
+            <span>Disposición</span>
             <span>Uso en el SIC</span>
           </div>
           <ul className="divide-y divide-stone-100 text-sm text-stone-800">

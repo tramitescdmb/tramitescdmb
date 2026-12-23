@@ -6,8 +6,10 @@ import { categoriaAgua, CATEGORIAS_AGUA, textoIca7 } from "@/lib/red-monitoreo-e
 import { estadoIcotro, gradoIco, GRADOS_ICO, textoFosforo } from "@/lib/red-monitoreo-ico";
 import { nombrePeriodo } from "@/lib/red-monitoreo-informe";
 import { ICOS, lecturaIca7, lecturaIcos, lecturaObjetivos, type InformeAgua, type PuntoInforme } from "@/lib/red-monitoreo-informe-agua";
-import { fechaTexto } from "@/lib/red-monitoreo-formato";
+import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
 import { claseCumplimiento, CUMPLE, NO_CUMPLE, PARCIAL } from "@/lib/red-monitoreo-rios";
+import { Lecturas } from "@/components/red-monitoreo/Destacado";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
 
 type Clase = { fondo: string; texto: string };
 
@@ -25,7 +27,7 @@ function CeldaIca7({ valor }: { valor: number | null }) {
 
 function Tabla({ columnas, puntos, fila }: { columnas: string[]; puntos: PuntoInforme[]; fila: (p: PuntoInforme) => ReactNode }) {
   return (
-    <div className="max-h-[32rem] overflow-auto print:max-h-none">
+    <Extenso total={plural(puntos.length, "punto", "puntos")}>
       <table className="w-full border-separate border-spacing-0.5 text-sm">
         <thead className="sticky top-0 bg-white text-xs text-stone-600">
           <tr>
@@ -54,17 +56,9 @@ function Tabla({ columnas, puntos, fila }: { columnas: string[]; puntos: PuntoIn
           ))}
         </tbody>
       </table>
-    </div>
+    </Extenso>
   );
 }
-
-const Lecturas = ({ textos }: { textos: string[] }) => (
-  <ul className="mb-4 list-disc space-y-1 pl-5 text-sm text-stone-800">
-    {textos.map((t) => (
-      <li key={t}>{t}</li>
-    ))}
-  </ul>
-);
 
 const Leyenda = ({ clases }: { clases: { nombre: string; rango?: string; fondo: string }[] }) => (
   <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">

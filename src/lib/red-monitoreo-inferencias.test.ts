@@ -85,7 +85,7 @@ describe("inferencias de la minería de datos", () => {
     const m: Mineria = { ...vacia, dias: 10, excedencias: { anios: [{ anio: 2025, dias: 9, validos: 300 }], racha: null, porMes: [1, 5, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0], repite: { dias: 0, de: 0 } }, asociaciones: [asociacion("PM10", 0.6)] };
     const filas = inferir.inferenciasDe(m, comparadas, c, (k) => nombreCorto("AIRE", k));
     const de = (titulo: string) => filas.find((f) => f.titulo === titulo)!.grafica as GraficaBarras;
-    expect(de("Días sobre el límite diario").barras.map((b) => b.partes[0].serie).slice(0, 4)).toEqual(["alta", "alta", "alta", "resto"]);
+    expect(de("Excedencias del límite diario").barras.map((b) => b.partes[0].serie).slice(0, 4)).toEqual(["alta", "alta", "alta", "resto"]);
     // El fondo es la estación más baja y las partes suman el valor de cada una.
     expect(de("Comparación de estaciones").barras.map((b) => b.partes.map((p) => p.valor))).toEqual([[20, 20], [20, 10], [20]]);
     expect(de("Asociación con otros parámetros").barras.map((b) => Math.round(b.partes[0].valor))).toEqual([-20, -10, 0, 10, 20]);

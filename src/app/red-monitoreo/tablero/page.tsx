@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, CloudRain, Droplets, Gauge, MapPin, TriangleAlert, Wind } from "lucide-react";
+import { CalendarDays, CloudRain, Droplets, Gauge, MapPin, Search, TriangleAlert, Wind } from "lucide-react";
 import { EscalaIca7 } from "@/components/red-monitoreo/EscalaIca7";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, type Busqueda, type Consulta, type EstacionRed } from "@/lib/red-monitoreo-datos";
@@ -23,6 +23,9 @@ import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme"
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_TABLERO, FICHAS_TABLERO } from "@/lib/red-monitoreo-fichas";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
+import { plural } from "@/lib/red-monitoreo-formato";
 
 export const metadata: Metadata = { title: "Tablero de la red de monitoreo — CDMB" };
 
@@ -55,7 +58,7 @@ function Filtros({ c }: { c: Consulta }) {
       <input type="hidden" name="red" value={c.red} />
       {parametros.length > 1 && (
         <label className="text-xs font-medium text-stone-600">
-          Parámetro
+          <Rotulo>Parámetro</Rotulo>
           <select name="parametro" defaultValue={c.parametro.codigo} className={CAMPO}>
             {parametros.map((p) => (
               <option key={p.codigo} value={p.codigo}>
@@ -67,7 +70,7 @@ function Filtros({ c }: { c: Consulta }) {
       )}
       <SelectorEstaciones opciones={c.estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={filtrosDe(c).estacion} />
       <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible!} />
-      <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+      <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
       <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
     </form>
   );
@@ -85,7 +88,7 @@ function MapaCategorias({ titulo, descripcion, detalle, rotulo, puntos, categori
   const sinCoordenadas = puntos.length - ubicados.length;
   return (
     <TarjetaTablero icon={MapPin} titulo={titulo} descripcion={descripcion} detalle={detalle} className="lg:col-span-2 print:hidden">
-      <MapaEstaciones puntos={ubicados} alto="h-[28rem]" jurisdiccion />
+      <MapaEstaciones puntos={ubicados} alto="h-[30rem]" jurisdiccion />
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
         {categorias
           .filter((x) => puntos.some((p) => p.categoria.nombre === x.nombre))
@@ -186,7 +189,7 @@ async function Aire({ c, estaciones }: Datos) {
       <Comentario apartados={comentarioTableroAire({ p, rango: c, dias: t.dias, sobre: t.sobre, estaciones: filas, ultimo: mayorIca, nombre: corto(estaciones) })} />
 
       <section>
-        <h2 className="text-lg font-semibold text-stone-900">ICA del aire, último dato del periodo por estación</h2>
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Calidad del aire" className="h-5 w-5 text-cdmb-600" />ICA del aire, último dato del periodo por estación</h2>
         <p className="mb-3 text-xs leading-relaxed text-stone-600">{FICHAS_TABLERO.ultimoIca}</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
           {recientes.map(({ ultimo: u }) => {
@@ -232,7 +235,7 @@ async function Aire({ c, estaciones }: Datos) {
           c={c}
           estaciones={estaciones}
         />
-        <TarjetaTablero icon={Wind} titulo="Días por categoría del ICA del aire" descripcion={lapso} detalle={FICHAS_TABLERO.diasCategoria}>
+        <TarjetaTablero icon={Wind} titulo="Distribución de días por categoría del ICA del aire" descripcion={lapso} detalle={FICHAS_TABLERO.diasCategoria}>
           <BarrasCategorias filas={filas.map((f) => ({ etiqueta: nombre(f.clave), cuentas: f.cuentas }))} categorias={CATEGORIAS_ICA} unidad="días" />
         </TarjetaTablero>
         <TarjetaTablero
@@ -251,7 +254,7 @@ async function Aire({ c, estaciones }: Datos) {
         </TarjetaTablero>
         {gases.length > 0 && <Gases datos={gases} c={c} nombre={nombre} lapso={lapso} />}
         {t.anios.length > 1 && (
-          <TarjetaTablero icon={CalendarDays} titulo="Días por categoría del ICA del aire en cada año" descripcion={lapso} detalle={FICHAS_TABLERO.diasCategoriaAnio} className="lg:col-span-2 print:col-span-2">
+          <TarjetaTablero icon={CalendarDays} titulo="Distribución anual de días por categoría del ICA del aire" descripcion={lapso} detalle={FICHAS_TABLERO.diasCategoriaAnio} className="lg:col-span-2 print:col-span-2">
             <BarrasCategorias filas={[...t.anios].reverse().map((a) => ({ etiqueta: a.clave, cuentas: a.cuentas }))} categorias={CATEGORIAS_ICA} unidad="días" compacta />
           </TarjetaTablero>
         )}
@@ -292,7 +295,7 @@ const MuestraIca7 = ({ valor }: { valor: number }) => {
 
 function UltimosMuestreos({ puntos, nombre }: { puntos: PuntoAgua[]; nombre: (id: string) => string }) {
   return (
-    <div className="max-h-[32rem] overflow-auto print:max-h-none">
+    <Extenso total={plural(puntos.length, "punto", "puntos")}>
       <table className="w-full text-sm">
         <thead className="sticky top-0 border-b border-stone-200 bg-white text-xs text-stone-500">
           <tr>
@@ -324,7 +327,7 @@ function UltimosMuestreos({ puntos, nombre }: { puntos: PuntoAgua[]; nombre: (id
             })}
         </tbody>
       </table>
-    </div>
+    </Extenso>
   );
 }
 
@@ -344,7 +347,7 @@ async function Agua({ c, estaciones }: Datos) {
       </div>
       <Comentario apartados={comentarioTableroAgua({ puntos, anios, ultimoMes, nombre: corto(estaciones) })} />
       <div className={TARJETAS}>
-        <TarjetaTablero icon={MapPin} titulo="Último muestreo de cada punto" descripcion={`ICA7, ${lapso}`} detalle={FICHAS_TABLERO.aguaUltimo} className="lg:col-span-2 print:col-span-2">
+        <TarjetaTablero icon={MapPin} titulo="Último muestreo por punto" descripcion={`ICA7, ${lapso}`} detalle={FICHAS_TABLERO.aguaUltimo} className="lg:col-span-2 print:col-span-2">
           <UltimosMuestreos puntos={puntos} nombre={(id) => estaciones.get(id)?.nombre ?? id} />
         </TarjetaTablero>
         <TarjetaTablero icon={Droplets} titulo="Escala del ICA7" descripcion="Índice de calidad del agua del IDEAM con siete variables" detalle={FICHAS_TABLERO.escalaIca7} className="lg:col-span-2 print:col-span-2">
@@ -368,15 +371,15 @@ async function Agua({ c, estaciones }: Datos) {
         >
           <Columnas datos={CATEGORIAS_AGUA.map((x, i) => ({ etiqueta: x.nombre, valor: cuentas[i], color: x.fondo }))} unidad="puntos" alto={260} />
         </TarjetaTablero>
-        <TarjetaTablero icon={CalendarDays} titulo="Puntos por categoría del ICA7 en cada año" descripcion={lapso} detalle={FICHAS_TABLERO.puntosCategoriaAnio}>
+        <TarjetaTablero icon={CalendarDays} titulo="Distribución anual de puntos por categoría del ICA7" descripcion={lapso} detalle={FICHAS_TABLERO.puntosCategoriaAnio}>
           <BarrasCategorias filas={[...anios].reverse().map((a) => ({ etiqueta: a.anio, cuentas: a.cuentas }))} categorias={CATEGORIAS_AGUA} unidad="puntos" compacta />
         </TarjetaTablero>
         {corte > 0 && (
           <>
-            <TarjetaTablero icon={TriangleAlert} tono="rojo" titulo="ICA7 más bajos" descripcion={lapso} detalle={FICHAS_TABLERO.masBajos} sinRelleno>
+            <TarjetaTablero icon={TriangleAlert} tono="rojo" titulo="Puntos con menor ICA7" descripcion={lapso} detalle={FICHAS_TABLERO.masBajos} sinRelleno>
               <ListaPuntos puntos={puntos.slice(0, corte)} c={c} />
             </TarjetaTablero>
-            <TarjetaTablero icon={Droplets} tono="verde" titulo="ICA7 más altos" descripcion={lapso} detalle={FICHAS_TABLERO.masAltos} sinRelleno>
+            <TarjetaTablero icon={Droplets} tono="verde" titulo="Puntos con mayor ICA7" descripcion={lapso} detalle={FICHAS_TABLERO.masAltos} sinRelleno>
               <ListaPuntos puntos={puntos.slice(-corte).reverse()} c={c} />
             </TarjetaTablero>
           </>
@@ -391,7 +394,7 @@ const MAX_ESTACIONES_LLUVIA = 15;
 function LluviaUltimoMes({ filas, nombre, ultimaFecha }: { filas: LluviaReciente["estaciones"]; nombre: (id: string) => string; ultimaFecha: Map<string, string> }) {
   const mm = (v: number | null, vacio: string) => (v === null ? <span className="text-stone-500">{vacio}</span> : `${numero(v)} mm`);
   return (
-    <div className="max-h-[32rem] overflow-auto print:max-h-none">
+    <Extenso total={plural(filas.length, "estación", "estaciones")}>
       <table className="w-full text-sm">
         <thead className="sticky top-0 border-b border-stone-200 bg-white text-xs text-stone-500">
           <tr>
@@ -419,7 +422,7 @@ function LluviaUltimoMes({ filas, nombre, ultimaFecha }: { filas: LluviaReciente
           })}
         </tbody>
       </table>
-    </div>
+    </Extenso>
   );
 }
 
@@ -447,7 +450,7 @@ async function Lluvia({ c, estaciones }: Datos) {
       <Comentario apartados={comentarioTableroLluvia({ ...t, nombre: corto(estaciones) })} />
       <div className="space-y-4">
         {reciente && reciente.meses.length > 0 && (
-          <TarjetaTablero icon={CalendarDays} titulo="Últimos meses frente al promedio histórico" descripcion={`mm por mes, hasta ${ultimoMes}`} detalle={FICHAS_TABLERO.lluviaUltimosMeses}>
+          <TarjetaTablero icon={CalendarDays} titulo="Anomalía mensual frente al promedio histórico" descripcion={`mm por mes, hasta ${ultimoMes}`} detalle={FICHAS_TABLERO.lluviaUltimosMeses}>
             <Desviaciones datos={reciente.meses} unidad="mm" />
           </TarjetaTablero>
         )}
@@ -512,7 +515,7 @@ export default async function TableroRedPage({ searchParams }: { searchParams: P
           <EncabezadoInforme consulta={c} />
           <section className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-stone-900">{c.parametro.nombre}</h2>
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={c.parametro.codigo} className="h-5 w-5 text-cdmb-600" />{c.parametro.nombre}</h2>
               <p className="text-sm text-stone-600">
                 {fecha(c.desde)} a {fecha(c.hasta)}
               </p>

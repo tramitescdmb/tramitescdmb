@@ -3,6 +3,8 @@ import Link from "next/link";
 import { REDES, type Red } from "@/lib/red-monitoreo";
 import { catalogoRed, direccionRed, ultimosDatos } from "@/lib/red-monitoreo-datos";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
+import { Cita, Parrafo } from "@/components/red-monitoreo/Destacado";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 /** Separación de las secciones y, al imprimir, escala para que quepan en hoja carta sin partirse. */
 export const HOJA = "space-y-5 print:[zoom:0.75] print:[&_section]:break-inside-avoid";
@@ -17,8 +19,11 @@ const TITULOS = {
 export function TituloVista({ titulo, muestra }: { titulo: string; muestra: string }) {
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-stone-900">{titulo}</h1>
-      <p className="mt-1 text-sm text-stone-600">{muestra}</p>
+      <h1 className="flex items-center gap-2.5 text-2xl font-semibold text-stone-900">
+        <Icono de={titulo} className="h-7 w-7 text-cdmb-600" />
+        {titulo}
+      </h1>
+      <Cita>{muestra}</Cita>
     </div>
   );
 }
@@ -33,10 +38,13 @@ export function Presentacion({ titulo, objeto, descripcion, accion, children }: 
         </div>
         {accion && <div className="flex-none print:hidden">{accion}</div>}
       </div>
-      <div className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-sm leading-relaxed text-stone-700">
-        {descripcion.map((t) => (
-          <p key={t}>{t}</p>
-        ))}
+      <div className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-sm leading-relaxed text-stone-600">
+        {/* En columnas: renglones más cortos, menos alto y los hallazgos quedan más cerca. */}
+        <div className="space-y-2 lg:columns-2 lg:gap-10">
+          {descripcion.map((t) => (
+            <Parrafo key={t}>{t}</Parrafo>
+          ))}
+        </div>
         {children}
       </div>
     </section>
@@ -60,7 +68,10 @@ export async function MarcoRed({ vista, red, muestra, filtros, children }: { vis
               aria-current={r === red ? "page" : undefined}
               className={`rounded-md border bg-white px-4 py-3 ${r === red ? "border-cdmb-600 ring-1 ring-cdmb-600" : "border-stone-200 hover:border-stone-400"}`}
             >
-              <span className={`block text-sm font-semibold ${r === red ? "text-cdmb-700" : "text-stone-900"}`}>{REDES[r].nombre}</span>
+              <span className={`flex items-center gap-2 text-sm font-semibold ${r === red ? "text-cdmb-700" : "text-stone-900"}`}>
+                <Icono de={REDES[r].nombre} className="h-5 w-5 text-cdmb-600" />
+                {REDES[r].nombre}
+              </span>
               <span className="mt-0.5 block text-xs text-stone-600">
                 {u ? `Último dato: ${fechaTexto(u.fecha)}` : "Sin datos"}
                 {u?.parametro && `, ${u.parametro.replace(/^Material particulado /, "")}`}

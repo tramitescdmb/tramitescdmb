@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { parametroDe, type Red } from "@/lib/red-monitoreo";
 import { explicarParametro } from "@/lib/red-monitoreo-parametros";
+import { Parrafo } from "@/components/red-monitoreo/Destacado";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 /** Va dentro del formulario de filtros: explica el parámetro elegido en la lista y cambia al elegir otro, antes de consultar. */
 export function ExplicacionParametro({ red, parametro }: { red: Red; parametro: string }) {
@@ -19,8 +21,14 @@ export function ExplicacionParametro({ red, parametro }: { red: Red; parametro: 
   const texto = explicarParametro(red, codigo);
   if (!texto) return null;
   return (
-    <div ref={caja} aria-live="polite" className="col-span-full border-t border-stone-200 pt-3 text-sm leading-relaxed text-stone-700">
-      <strong className="font-semibold text-stone-900">{parametroDe(red, codigo)?.nombre}.</strong> {texto}
+    <div ref={caja} aria-live="polite" className="col-span-full flex gap-3 border-t border-stone-200 pt-3 text-sm leading-relaxed text-stone-600">
+      <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-cdmb-50 text-cdmb-700">
+        <Icono de={codigo} className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="font-semibold text-stone-900">{parametroDe(red, codigo)?.nombre}</p>
+        <Parrafo>{texto}</Parrafo>
+      </div>
     </div>
   );
 }

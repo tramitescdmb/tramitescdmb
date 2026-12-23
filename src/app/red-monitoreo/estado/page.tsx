@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, CalendarDays, Gauge, TriangleAlert } from "lucide-react";
+import { Activity, CalendarDays, Gauge, Search, TriangleAlert } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, filtrosDe, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
 import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
@@ -19,6 +19,7 @@ import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_ESTADO, FICHAS_ESTADO } from "@/lib/red-monitoreo-fichas";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Estado de la red de monitoreo — CDMB" };
 
@@ -50,7 +51,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
 
       <form key={direccionRed(filtrosDe(c))} action="/red-monitoreo/estado" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <label className="text-xs font-medium text-stone-600">
-          Parámetro
+          <Rotulo>Parámetro</Rotulo>
           <select name="parametro" defaultValue={c.parametro.codigo} className={CAMPO}>
             {c.parametros.map((p) => (
               <option key={p.codigo} value={p.codigo}>
@@ -61,14 +62,14 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
         </label>
         <SelectorEstaciones opciones={c.estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={filtrosDe(c).estacion} />
         <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible} />
-        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
         <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
       </form>
 
       <EncabezadoInforme consulta={c} />
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-stone-900">{c.parametro.nombre}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={c.parametro.codigo} className="h-5 w-5 text-cdmb-600" />{c.parametro.nombre}</h2>
           <p className="text-sm text-stone-600">{intervalo(c.desde, c.hasta)}</p>
         </div>
         <BotonesDescarga csv={`/api/red-monitoreo/estado?${direccionRed(filtrosDe(c))}`} />
@@ -95,14 +96,14 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
                   <th scope="col" className="px-2 font-medium">
                     Periodo
                   </th>
-                  <th scope="col" className="min-w-20 px-2 font-medium print:min-w-0">
+                  <th scope="col" className="px-1.5 font-medium">
                     Mayor interrupción
                   </th>
-                  <th scope="col" className="min-w-16 px-2 font-medium print:min-w-0">
-                    Días con menos de 18 h
+                  <th scope="col" className="px-1.5 font-medium" title="Días con menos de 18 horas de medición">
+                    Días &lt; 18 h
                   </th>
                   {tramos.map((t) => (
-                    <th key={t.desde} scope="col" className="min-w-12 font-medium print:min-w-0">
+                    <th key={t.desde} scope="col" className="min-w-6 font-medium leading-tight print:min-w-0">
                       {t.etiqueta}
                     </th>
                   ))}
@@ -111,9 +112,9 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
               <tbody>
                 {filas.map((f) => (
                   <tr key={f.estacionId}>
-                    <th scope="row" className="whitespace-nowrap pr-3 text-left text-sm font-normal text-stone-800 print:whitespace-normal print:text-[10px]">
+                    <th scope="row" title={nombre(f.estacionId)} className="whitespace-nowrap pr-2 text-left text-sm font-normal text-stone-800 print:whitespace-normal print:text-[10px]">
                       <Link prefetch={false} href={`/red-monitoreo?${direccionRed({ ...filtrosDe(c), estacion: f.estacionId })}`} className="hover:underline">
-                        {nombre(f.estacionId)}
+                        {corto(f.estacionId)}
                       </Link>
                     </th>
                     <td className="px-2 py-1.5 text-center font-semibold tabular-nums text-stone-900">{representa(f.total)}</td>
@@ -150,7 +151,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
       <TarjetaTablero
         icon={TriangleAlert}
         tono="ambar"
-        titulo="Dejaron de reportar"
+        titulo="Estaciones con reporte interrumpido"
         descripcion="Todos los parámetros"
         detalle={FICHAS_ESTADO.detenidas(DIAS_SIN_REPORTE)}
         sinRelleno
