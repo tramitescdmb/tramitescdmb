@@ -18,9 +18,9 @@ import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstacione
 import { FICHA_NIVELES, FICHAS_NIVELES } from "@/lib/red-monitoreo-fichas";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
 
-export const metadata: Metadata = { title: "Episodios de contaminación del aire — CDMB" };
+export const metadata: Metadata = { title: "Histórico de alertas del aire — CDMB" };
 
-const TITULO = "Episodios de contaminación del aire";
+const TITULO = "Histórico de alertas del aire";
 const ORDEN = ["Primer nivel", "Segundo nivel", "Tercer nivel, el más grave"];
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const cifra = (n: number, decimales = 0) => n.toLocaleString("es-CO", { maximumFractionDigits: decimales });
