@@ -8,6 +8,16 @@ import { media, MESES } from "@/lib/red-monitoreo-estadistica";
 export const MAX_PIEZAS = 40;
 export const MAX_PAGINAS = 8;
 export const MAX_VISTAS = 12;
+export const MAX_TEXTO = 6000;
+
+/** Un renglón de un bloque de texto. `dato` es una marca que se cambia por su valor al mostrarla. */
+export const RENGLONES = ["parrafo", "titulo", "subtitulo", "vineta", "numero", "imagen"] as const;
+export const ANCHOS_IMAGEN = ["33", "50", "100"] as const;
+const marcado = z.literal(true).optional();
+const trozo = z.object({ texto: z.string().max(MAX_TEXTO).optional(), dato: z.string().max(80).optional(), negrita: marcado, cursiva: marcado, subrayado: marcado });
+const renglon = z.object({ tipo: z.enum(RENGLONES), trozos: z.array(trozo).max(300), imagen: z.string().max(50).optional(), ancho: z.enum(ANCHOS_IMAGEN).optional(), pie: z.string().max(200).optional() });
+export type Trozo = z.infer<typeof trozo>;
+export type Renglon = z.infer<typeof renglon>;
 
 export const PIEZAS = {
   cifra: "Cifra",
@@ -74,13 +84,15 @@ const pieza = z.object({
   id: corto,
   tipo: z.enum(Object.keys(PIEZAS) as [TipoPieza, ...TipoPieza[]]),
   titulo: z.string().max(120).optional(),
-  texto: z.string().max(1500).optional(),
+  texto: z.string().max(MAX_TEXTO).optional(),
+  renglones: z.array(renglon).max(400).optional(),
   red: z.enum(["AIRE", "MDC", "RHC"]),
   parametro: corto,
   red2: z.enum(["AIRE", "MDC", "RHC"]).optional(),
   parametro2: corto.optional(),
   por: z.enum(Object.keys(DIMENSIONES) as [Dimension, ...Dimension[]]).optional(),
   medida: z.enum(MEDIDAS),
+  meta: z.number().positive().max(1e9).optional(),
   ancho: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   pagina: corto.optional(),
 });
@@ -148,7 +160,7 @@ export function filtrar(c: Conjunto, f: Filtros, rango: Rango): Fila[] {
 }
 
 const diasMes = (clave: string) => new Date(Date.UTC(Number(clave.slice(0, 4)), Number(clave.slice(5, 7)), 0)).getUTCDate();
-const completa = (f: Fila, continua: boolean) => !continua || f.clave.length === 10 || f.n >= diasMes(f.clave) * FRACCION_MES;
+export const completa = (f: Fila, continua: boolean) => !continua || f.clave.length === 10 || f.n >= diasMes(f.clave) * FRACCION_MES;
 
 /** Los días que debería tener el año, o solo los del mes que esté filtrado. */
 function diasEsperados(anio: string, f: Filtros) {
@@ -311,12 +323,13 @@ export function relacionar(a: Conjunto, b: Conjunto): { estaciones: number; muni
 /**
  * Lo que compara un medidor. Con límite anual en la norma, el promedio del último año con el 75 % de sus días frente a ese
  * límite; un promedio de varios años no se puede comparar con él. En los índices, el promedio en su escala de 0 a 1.
+ * Con `meta`, el promedio del periodo frente al valor que escribió la persona.
  */
-export function medir(c: Conjunto, p: Pick<Parametro, "acumulado" | "max" | "limiteAnual">, continua: boolean, rango: Rango, f: Filtros): { valor: number; tope: number; anio: string | null; estaciones: number } | null {
+export function medir(c: Conjunto, p: Pick<Parametro, "acumulado" | "max" | "limiteAnual">, continua: boolean, rango: Rango, f: Filtros, meta?: number): { valor: number; tope: number; anio: string | null; estaciones: number } | null {
   const o: Opciones = { p, continua, medida: "usual", filtros: f };
-  if (p.limiteAnual === undefined) {
-    const v = p.max === 1 ? valorDe(filtrar(c, f, rango), o) : null;
-    return v && { ...v, tope: 1, anio: null };
+  if (meta !== undefined || p.limiteAnual === undefined) {
+    const v = meta !== undefined || p.max === 1 ? valorDe(filtrar(c, f, rango), o) : null;
+    return v && { ...v, tope: meta ?? 1, anio: null };
   }
   // Un solo mes tampoco se compara con el límite de un año.
   const ultimo = repartir(c, "anio", rango, { ...o, filtros: { ...f, mes: undefined, temporada: undefined } }).at(-1);
@@ -340,6 +353,21 @@ export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; 
     detalle: "ICA7 y oxígeno disuelto por año, municipio y punto.",
     periodo: "5",
     piezas: [ica7("cifra", 1), od("cifra", 1), ica7("cifra", 1, { medida: "minimo" }), ica7("apiladas", 2), ica7("mapa", 1), ica7("barras", 1, { por: "municipio" }), ica7("matriz", 2, { por: "municipio" })],
+  },
+  {
+    nombre: "Informe del aire",
+    detalle: "Texto con cifras que se actualizan solas, gráficas y comparación con la norma.",
+    periodo: "2",
+    piezas: [
+      pm25("texto", 3, { texto: "# Material particulado PM2.5\n[resumen]\n\n[extremos]" }),
+      pm25("lineas", 2),
+      pm25("barras", 1),
+      pm25("texto", 3, { texto: "# Comparación\n- [comparación]\n- [norma]" }),
+      pm10("texto", 3, { texto: "# Material particulado PM10\n[resumen]\n\n[norma]" }),
+      pm10("lineas", 2),
+      pm10("barras", 1),
+      pm25("texto", 3, { texto: "# Conclusiones\nEscriba aquí las conclusiones." }),
+    ],
   },
   {
     nombre: "Lluvia",

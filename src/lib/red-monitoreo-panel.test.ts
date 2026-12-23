@@ -96,6 +96,7 @@ describe("medidor y páginas", () => {
     const indice = conjunto(anio(0, 2025, 0.5));
     expect(medir(indice, { max: 1 }, false, RANGO, {})).toMatchObject({ valor: 0.5, tope: 1, anio: null });
     expect(medir(indice, { max: 500 }, false, RANGO, {})).toBeNull();
+    expect(medir(indice, { max: 500 }, false, RANGO, {}, 2)).toMatchObject({ valor: 0.5, tope: 2, anio: null });
   });
 
   it("una pieza sin página, o de una que ya no existe, queda en la primera", () => {

@@ -16,7 +16,7 @@ export const MAX_LINEAS = 6;
 export const MAX_COLUMNAS = 60;
 export const MAX_INFORMES = 100;
 export const MAX_NOMBRE = 120;
-export const MAX_CONSULTA = 20_000;
+export const MAX_CONSULTA = 100_000;
 
 export const nombreCalculo = (c: Calculo, p: Pick<Parametro, "acumulado">) => (c === "maximo" ? "Valor más alto" : c === "minimo" ? "Valor más bajo" : p.acumulado ? "Total" : "Promedio");
 

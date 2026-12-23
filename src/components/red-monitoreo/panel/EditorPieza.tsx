@@ -68,24 +68,25 @@ export function EditorPieza({ z, paginas, parametros, rango, cambiar, cerrar }: 
         <div role="radiogroup" aria-label="Tipo de pieza" className="grid grid-cols-3 gap-2">
           {(Object.keys(PIEZAS) as TipoPieza[]).map((tipo) => {
             const Icono = ICONO[tipo];
-            const no = tipo === "apiladas" ? !p?.categorias : tipo === "medidor" && p?.limiteAnual === undefined && p?.max !== 1;
+            const no = tipo === "apiladas" && !p?.categorias;
             return (
-              <button key={tipo} type="button" role="radio" aria-checked={z.tipo === tipo} disabled={no} title={no ? (tipo === "medidor" ? "Necesita un índice de 0 a 1 o un parámetro con límite anual, como PM2.5" : "Necesita un parámetro con categorías oficiales, como PM2.5 o ICA7") : undefined} onClick={() => poner({ tipo })} className={`flex flex-col items-center gap-1 rounded-md border px-1 py-2 text-center text-xs font-medium disabled:cursor-not-allowed disabled:text-stone-300 ${z.tipo === tipo ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800 ring-1 ring-cdmb-600" : "border-stone-200 text-stone-700 enabled:hover:border-stone-400"}`}>
+              <button key={tipo} type="button" role="radio" aria-checked={z.tipo === tipo} disabled={no} title={no ? "Necesita un parámetro con categorías oficiales, como PM2.5 o ICA7" : undefined} onClick={() => poner({ tipo, ...(tipo === "texto" && z.tipo !== "texto" && { ancho: 3 as const }) })} className={`flex flex-col items-center gap-1 rounded-md border px-1 py-2 text-center text-xs font-medium disabled:cursor-not-allowed disabled:text-stone-300 ${z.tipo === tipo ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800 ring-1 ring-cdmb-600" : "border-stone-200 text-stone-700 enabled:hover:border-stone-400"}`}>
                 <Icono className="h-5 w-5" aria-hidden />
                 {PIEZAS[tipo]}
               </button>
             );
           })}
         </div>
-        {z.tipo === "texto" ? (
-          <label className={ROTULO}>
-            Texto
-            <textarea value={z.texto ?? ""} maxLength={1500} rows={7} onChange={(e) => poner({ texto: e.target.value })} className={CAMPO} />
-          </label>
-        ) : (
-          <SelectorParametro rotulo={z.tipo === "dispersion" ? "Parámetro horizontal" : "Parámetro"} valor={`${z.red}|${z.parametro}`} parametros={parametros} rango={rango} cambiar={(n) => poner({ red: n.red, parametro: n.codigo, ...(z.tipo === "apiladas" && !n.categorias && { tipo: "columnas" as const }) })} />
-        )}
+        <SelectorParametro rotulo={z.tipo === "dispersion" ? "Parámetro horizontal" : z.tipo === "texto" ? "Parámetro de los datos automáticos" : "Parámetro"} valor={`${z.red}|${z.parametro}`} parametros={parametros} rango={rango} cambiar={(n) => poner({ red: n.red, parametro: n.codigo, meta: undefined, ...(z.tipo === "apiladas" && !n.categorias && { tipo: "columnas" as const }) })} />
+        {z.tipo === "texto" && <p className="text-xs text-stone-600">El texto se escribe en el mismo bloque, dentro del tablero.</p>}
         {z.tipo === "dispersion" && <SelectorParametro rotulo="Parámetro vertical" valor={`${z.red2}|${z.parametro2}`} parametros={parametros} rango={rango} cambiar={(n) => poner({ red2: n.red, parametro2: n.codigo })} />}
+        {z.tipo === "medidor" && (
+          <label className={ROTULO}>
+            Valor de referencia{p?.unidad ? ` (${p.unidad}${p.acumulado ? " al mes" : ""})` : ""}
+            <input type="number" min="0" step="any" value={z.meta ?? ""} placeholder={p?.limiteAnual !== undefined ? `Límite anual: ${p.limiteAnual}` : p?.max === 1 ? "Escala de 0 a 1" : "Escriba un valor"} onChange={(e) => poner({ meta: e.target.valueAsNumber > 0 ? e.target.valueAsNumber : undefined })} className={CAMPO} />
+            <span className="mt-1 block font-normal">{p?.limiteAnual !== undefined ? "Vacío, compara el último año con el límite anual de la norma." : p?.max === 1 ? "Vacío, usa la escala del índice." : "El promedio del periodo se compara con este valor."}</span>
+          </label>
+        )}
         {REPARTOS[z.tipo].length > 0 && (
           <label className={ROTULO}>
             Repartir por
@@ -113,7 +114,7 @@ export function EditorPieza({ z, paginas, parametros, rango, cambiar, cerrar }: 
         )}
         <label className={ROTULO}>
           Título
-          <input value={z.titulo ?? ""} maxLength={120} placeholder={tituloPieza({ ...z, titulo: undefined }, p, p2)} onChange={(e) => poner({ titulo: e.target.value || undefined })} className={CAMPO} />
+          <input value={z.titulo ?? ""} maxLength={120} placeholder={z.tipo === "texto" ? "Sin título" : tituloPieza({ ...z, titulo: undefined }, p, p2)} onChange={(e) => poner({ titulo: e.target.value || undefined })} className={CAMPO} />
         </label>
         {paginas.length > 1 && (
           <label className={ROTULO}>

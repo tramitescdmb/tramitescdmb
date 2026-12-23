@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Download, ExternalLink, GripVertical, Pencil, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Download, ExternalLink, GripVertical, Pencil, Plus, Trash2, type LucideIcon } from "lucide-react";
 import Papa from "papaparse";
 import { ApiladasPanel, BarrasPanel, Cartesiana, DispersionPanel, MatrizPanel, MedidorPanel, Minigrafico } from "@/components/red-monitoreo/panel/Graficos";
 import { consultaDe, useConjuntos } from "@/components/red-monitoreo/panel/conjuntos";
+import { EditorTexto, TextoPanel } from "@/components/red-monitoreo/panel/TextoPanel";
 import { MapaPanel, type PuntoMapa } from "@/components/red-monitoreo/panel/MapaPanel";
 import { diasEntre, nombreConUnidad, type Rango } from "@/lib/red-monitoreo";
 import { claveTexto, sitioDe } from "@/lib/red-monitoreo-constructor";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
 import { deNombre, fechaTexto } from "@/lib/red-monitoreo-formato";
-import { apilar, cambio, conUnAnioMas, cruzar, DIMENSIONES, filtrar, matriz, medir, mesesEnteros, nombreMedida, repartir, unidadMedida, valorDe, type Dimension, type Filtros, type Pieza } from "@/lib/red-monitoreo-panel";
+import { apilar, cambio, conUnAnioMas, cruzar, DIMENSIONES, filtrar, matriz, medir, mesesEnteros, nombreMedida, repartir, unidadMedida, valorDe, type Dimension, type Filtros, type Pieza, type Renglon } from "@/lib/red-monitoreo-panel";
+import { calcularMarcas, hayTexto, renglonesDe, textoPlano, usaDatos } from "@/lib/red-monitoreo-panel-texto";
 import type { ParametroPanel } from "@/lib/red-monitoreo-panel-datos";
 
 export type Tabla = { columnas: string[]; filas: (string | number | null)[][] };
@@ -21,9 +23,10 @@ const PASAR: Partial<Record<Dimension, keyof Filtros>> = { anio: "anio", mes: "m
 
 export function tituloPieza(z: Pieza, p?: ParametroPanel, p2?: ParametroPanel): string {
   if (z.titulo) return z.titulo;
+  if (z.tipo === "texto") return "Texto";
   if (!p) return "Pieza";
   if (z.tipo === "dispersion") return `${p.nombre} y ${p2?.nombre ?? "otro parámetro"}`;
-  if (z.tipo === "medidor") return `${p.nombre}${p.limiteAnual === undefined ? "" : " frente al límite anual"}`;
+  if (z.tipo === "medidor") return `${p.nombre}${z.meta !== undefined ? " frente al valor de referencia" : p.limiteAnual === undefined ? "" : " frente al límite anual"}`;
   if (z.tipo === "apiladas") return `Categorías de ${deNombre(p)} por ${DIMENSIONES[z.por ?? "anio"].toLowerCase()}`;
   const por = z.por ? `, ${z.por === "mes" ? "mes a mes" : `por ${DIMENSIONES[z.por].toLowerCase()}`}` : "";
   return `${nombreMedida(z.medida, p)} de ${deNombre(p)}${por}`;
@@ -53,11 +56,11 @@ function Herramienta({ icono: Icono, texto, ...resto }: { icono: LucideIcon; tex
   );
 }
 
-const ANCHOS = { 1: "lg:col-span-1", 2: "lg:col-span-2", 3: "lg:col-span-3" } as const;
+const ANCHOS = { 1: "lg:col-span-1 print:col-span-1", 2: "lg:col-span-2 print:col-span-2", 3: "lg:col-span-3 print:col-span-3" } as const;
 
 export type AccionPieza = "editar" | "duplicar" | "quitar" | "antes" | "despues";
 
-export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, elegir, edicion, arrastre, accion, orden, alCalcular }: { z: Pieza; parametros: Map<string, ParametroPanel>; rango: Rango; /** Los que le llegan de las demás piezas y de la barra. */ filtros: Filtros; /** Los que puso esta pieza. */ propios: Filtros; elegir: (campo: keyof Filtros, valor: string) => void; edicion: boolean; arrastre: { activa: boolean; destino: boolean; empezar: () => void; pasar: () => void; soltar: () => void; terminar: () => void }; accion: (a: AccionPieza) => void; orden: { primera: boolean; ultima: boolean }; /** Entrega el título y los datos que muestra, para la descarga del tablero. */ alCalcular: (id: string, titulo: string, tabla: Tabla | null) => void }) {
+export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, elegir, edicion, arrastre, accion, orden, alCalcular, escribir, textoAntes }: { z: Pieza; /** Guarda lo escrito en un bloque de texto. */ escribir: (renglones: Renglon[]) => void; /** Agrega un bloque de texto antes de esta pieza. */ textoAntes?: () => void; parametros: Map<string, ParametroPanel>; rango: Rango; /** Los que le llegan de las demás piezas y de la barra. */ filtros: Filtros; /** Los que puso esta pieza. */ propios: Filtros; elegir: (campo: keyof Filtros, valor: string) => void; edicion: boolean; arrastre: { activa: boolean; destino: boolean; empezar: () => void; pasar: () => void; soltar: () => void; terminar: () => void }; accion: (a: AccionPieza) => void; orden: { primera: boolean; ultima: boolean }; /** Entrega el título y los datos que muestra, para la descarga del tablero. */ alCalcular: (id: string, titulo: string, tabla: Tabla | null) => void }) {
   const p = parametros.get(`${z.red}|${z.parametro}`);
   const p2 = z.parametro2 ? parametros.get(`${z.red2}|${z.parametro2}`) : undefined;
   const [bajadas, setBajadas] = useState<Bajada[]>([]);
@@ -74,16 +77,26 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
   }
 
   const dias = mesDias ? mesesEnteros({ desde: `${mesDias}-01`, hasta: `${mesDias}-01` }) : undefined;
-  const [c, c2] = useConjuntos([p && z.tipo !== "texto" ? consultaDe(p, dias ?? conUnAnioMas(rango), { categorias: z.tipo === "apiladas", porDia: dias !== undefined }) : null, p2 ? consultaDe(p2, conUnAnioMas(rango)) : null]);
+  const [c, c2] = useConjuntos([p && (z.tipo !== "texto" || usaDatos(z)) ? consultaDe(p, dias ?? conUnAnioMas(rango), { categorias: z.tipo === "apiladas", porDia: dias !== undefined }) : null, p2 ? consultaDe(p2, conUnAnioMas(rango)) : null]);
 
   // Los filtros llegan en objetos nuevos cada vez: se comparan por su contenido para no recalcular sin necesidad.
   const claveFiltros = JSON.stringify({ ...filtros, ...nivel?.filtro });
   const f = useMemo(() => JSON.parse(claveFiltros) as Filtros, [claveFiltros]);
   const clavePropios = JSON.stringify(puestos);
   const propios = useMemo(() => JSON.parse(clavePropios) as Filtros, [clavePropios]);
+  const marcas = useMemo(() => (z.tipo === "texto" && p && c ? calcularMarcas(c, p, rango, f) : null), [z.tipo, p, c, rango, f]);
   const cuerpo = useMemo((): { dibujo: ReactNode; tabla: Tabla | null } => {
     const aviso = (t: string) => ({ dibujo: <p className={ESTADO}>{t}</p>, tabla: null });
-    if (z.tipo === "texto") return { dibujo: <p className="whitespace-pre-line text-sm leading-relaxed text-stone-800">{z.texto || "Escriba aquí una nota o una conclusión."}</p>, tabla: null };
+    if (z.tipo === "texto") {
+      const renglones = renglonesDe(z);
+      if (!hayTexto(renglones)) return aviso("Este bloque no tiene texto.");
+      if (marcas === null && usaDatos(z)) {
+        if (!p) return aviso("Este parámetro ya no tiene datos en el SIC.");
+        if (c === undefined) return { dibujo: <div role="status" aria-label="Cargando" className="h-20 animate-pulse rounded bg-stone-100" />, tabla: null };
+        return aviso("No se pudieron leer los datos. Cambie el periodo o recargue la página.");
+      }
+      return { dibujo: <TextoPanel renglones={renglones} marcas={marcas} />, tabla: { columnas: ["Texto"], filas: textoPlano(renglones, marcas).filter(Boolean).map((t) => [t]) } };
+    }
     if (!p) return aviso("Este parámetro ya no tiene datos en el SIC.");
     if (c === undefined || (p2 && c2 === undefined)) return { dibujo: <div role="status" aria-label="Cargando" className="h-40 animate-pulse rounded bg-stone-100" />, tabla: null };
     if (c === null || (p2 && c2 === null)) return aviso("No se pudieron leer los datos. Cambie el periodo o recargue la página.");
@@ -118,11 +131,15 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
       };
     }
     if (z.tipo === "medidor") {
-      const m = medir(c, p, p.continua, rango, f);
-      if (!m) return p.limiteAnual === undefined && p.max !== 1 ? aviso("El medidor necesita un índice de 0 a 1 o un parámetro con límite anual, como PM2.5, PM10 o dióxido de nitrógeno.") : insuficiente();
+      const m = medir(c, p, p.continua, rango, f, z.meta);
+      if (!m) return z.meta === undefined && p.limiteAnual === undefined && p.max !== 1 ? aviso("Escriba con el lápiz el valor de referencia con el que se compara.") : insuficiente();
       const lugares = `${m.estaciones} ${m.estaciones === 1 ? "estación" : "estaciones"}`;
-      const detalle = m.anio ? `Promedio de ${m.anio} en ${lugares}: ${numero((100 * m.valor) / m.tope)} % del límite anual (Resolución 2254 de 2017).` : `Promedio del periodo en ${lugares}. ${p.mejor === "mas" ? "Más cerca de 1 es mejor." : "Más cerca de 0 es mejor."}`;
-      return { dibujo: <MedidorPanel valor={m.valor} tope={m.tope} unidad={unidad} conLimite={m.anio !== null} detalle={detalle} />, tabla: { columnas: ["Año", `Promedio (${unidad})`, m.anio ? "Límite anual" : "Máximo de la escala"], filas: [[m.anio ?? "Periodo", m.valor, m.tope]] } };
+      const parte = `${numero((100 * m.valor) / m.tope)} %`;
+      const [marca, malo, detalle] =
+        z.meta !== undefined ? (["Referencia", p.mejor === "mas" ? "debajo" : p.mejor === "menos" ? "encima" : undefined, `Promedio del periodo en ${lugares}: ${parte} del valor de referencia.`] as const)
+        : m.anio ? (["Límite", "encima", `Promedio de ${m.anio} en ${lugares}: ${parte} del límite anual (Resolución 2254 de 2017).`] as const)
+        : ([null, undefined, `Promedio del periodo en ${lugares}. ${p.mejor === "mas" ? "Más cerca de 1 es mejor." : "Más cerca de 0 es mejor."}`] as const);
+      return { dibujo: <MedidorPanel valor={m.valor} tope={m.tope} unidad={unidad} marca={marca} malo={malo} detalle={detalle} />, tabla: { columnas: ["Año", `Promedio (${unidad})`, marca ?? "Máximo de la escala"], filas: [[m.anio ?? "Periodo", m.valor, m.tope]] } };
     }
     if (z.tipo === "dispersion") {
       if (!p2 || !c2) return aviso("Elija el segundo parámetro.");
@@ -177,7 +194,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
       };
     }
     return { dibujo: <Cartesiana tipo={z.tipo} puntos={puntos} unidad={unidad} cortar={p.continua && reparto !== "temporada"} elegida={elegida} alElegir={alElegir} />, tabla };
-  }, [z, p, p2, c, c2, f, rango, por, mesDias, propios, elegir]);
+  }, [z, p, p2, c, c2, f, rango, por, mesDias, propios, elegir, marcas]);
 
   // Bajar un nivel usa lo que está elegido en la misma pieza.
   const temporal = z.tipo === "lineas" || z.tipo === "areas" || z.tipo === "columnas";
@@ -188,6 +205,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
     : null;
 
   const titulo = tituloPieza(z, p, p2);
+  const sinTitulo = z.tipo === "texto" && !z.titulo;
   const { tabla } = cuerpo;
   useEffect(() => alCalcular(z.id, titulo, tabla), [alCalcular, z.id, titulo, tabla]);
   const detalle = () => {
@@ -205,7 +223,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
   return (
     <article
       id={`pieza-${z.id}`}
-      className={`flex min-w-0 flex-col rounded-md border bg-white p-4 print:break-inside-avoid ${ANCHOS[z.ancho]} ${arrastre.activa ? "border-stone-200 opacity-50" : arrastre.destino ? "border-cdmb-600 ring-2 ring-cdmb-600" : "border-stone-200"}`}
+      className={`group relative flex min-w-0 flex-col rounded-md border bg-white p-4 print:break-inside-avoid ${ANCHOS[z.ancho]} ${arrastre.activa ? "border-stone-200 opacity-50" : arrastre.destino ? "border-cdmb-600 ring-2 ring-cdmb-600" : "border-stone-200"}`}
       onDragOver={(e) => {
         if (!edicion) return;
         e.preventDefault();
@@ -216,7 +234,13 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
         arrastre.soltar();
       }}
     >
-      <header className="mb-3 flex items-start justify-between gap-2">
+      {edicion && textoAntes && (
+        <button type="button" onClick={textoAntes} aria-label={`Agregar texto antes de: ${titulo}`} className="absolute -top-3.5 left-3 z-10 inline-flex items-center gap-1 rounded-full border border-cdmb-600 bg-white px-2 py-0.5 text-xs font-medium text-cdmb-700 opacity-0 hover:bg-cdmb-50 focus:opacity-100 group-hover:opacity-100 print:hidden [@media(hover:none)]:opacity-100">
+          <Plus className="h-3 w-3" aria-hidden />
+          Texto aquí
+        </button>
+      )}
+      <header className={`mb-3 flex items-start justify-between gap-2 ${sinTitulo ? (edicion ? "print:hidden" : "hidden") : ""}`}>
         <h2 className="min-w-0 text-sm font-semibold leading-snug text-stone-900">{titulo}</h2>
         <div className="flex flex-none items-center print:hidden">
           {edicion && (
@@ -241,7 +265,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
               <Herramienta icono={Pencil} texto={`Editar: ${titulo}`} onClick={() => accion("editar")} />
             </>
           )}
-          {!edicion && cuerpo.tabla && <Herramienta icono={Download} texto={`Descargar CSV: ${titulo}`} onClick={() => descargar(titulo, cuerpo.tabla!)} />}
+          {!edicion && cuerpo.tabla && z.tipo !== "texto" && <Herramienta icono={Download} texto={`Descargar CSV: ${titulo}`} onClick={() => descargar(titulo, cuerpo.tabla!)} />}
           {!edicion && p && z.tipo !== "texto" && (
             <a href={detalle()} target="_blank" rel="noreferrer" title="Ver el detalle en el constructor" aria-label={`Ver el detalle: ${titulo}`} className="rounded p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900">
               <ExternalLink className="h-4 w-4" aria-hidden />
@@ -266,7 +290,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
         </div>
       )}
       {nivel && <p className="mb-1 text-xs font-medium text-stone-700">{nivel.filtro.municipio ?? (nivel.filtro.mes ? `${MESES[Number(nivel.filtro.mes.slice(5)) - 1]} de ${nivel.filtro.mes.slice(0, 4)}` : nivel.filtro.anio)}</p>}
-      <div className="min-w-0 flex-1">{cuerpo.dibujo}</div>
+      <div className="min-w-0 flex-1">{z.tipo === "texto" && edicion ? <EditorTexto renglones={renglonesDe(z)} marcas={marcas} p={p} cambiar={escribir} /> : cuerpo.dibujo}</div>
     </article>
   );
 }

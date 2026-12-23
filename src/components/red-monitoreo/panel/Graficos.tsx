@@ -132,9 +132,12 @@ export function Minigrafico({ puntos }: { puntos: Punto[] }) {
 }
 
 /** Barra de 0 al tope. Con límite, la marca lo señala y el color cambia si se pasa. */
-export function MedidorPanel({ valor, tope, unidad, conLimite, detalle }: { valor: number; tope: number; unidad: string; conLimite: boolean; detalle: string }) {
-  const escala = conLimite ? Math.max(tope * 1.25, valor * 1.05) : tope;
-  const pasa = conLimite && valor > tope;
+export function MedidorPanel({ valor, tope, unidad, marca, malo, detalle }: { valor: number; tope: number; unidad: string; /** Cómo se llama el tope; sin nombre, es el final de la escala. */ marca: string | null; /** De qué lado del tope se pinta en naranja. */ malo?: "encima" | "debajo"; detalle: string }) {
+  const escala = marca ? Math.max(tope * 1.25, valor * 1.05) : tope;
+  // El rótulo de una marca cercana a un extremo no se sale de la pieza.
+  const en = (100 * tope) / escala;
+  const conLimite = marca !== null;
+  const pasa = conLimite && (malo === "encima" ? valor > tope : malo === "debajo" && valor < tope);
   return (
     <div>
       <p className="text-3xl font-semibold tracking-tight text-stone-900">
@@ -145,9 +148,9 @@ export function MedidorPanel({ valor, tope, unidad, conLimite, detalle }: { valo
         {conLimite && <span className={`absolute -inset-y-1 w-0.5 bg-stone-900 ${EXACTO}`} style={{ left: `${(100 * tope) / escala}%` }} aria-hidden />}
       </div>
       <div className="relative mt-1.5 h-4 text-xs tabular-nums text-stone-600">
-        <span className="absolute left-0">0</span>
-        <span className={`absolute ${conLimite ? "-translate-x-1/2" : "right-0"} whitespace-nowrap`} style={conLimite ? { left: `${(100 * tope) / escala}%` } : undefined}>
-          {conLimite ? `Límite ${cifra(tope)}` : cifra(tope)}
+        {(!conLimite || en > 20) && <span className="absolute left-0">0</span>}
+        <span className={`absolute ${!conLimite ? "right-0" : en < 20 ? "" : en > 80 ? "-translate-x-full" : "-translate-x-1/2"} whitespace-nowrap`} style={conLimite ? { left: `${en}%` } : undefined}>
+          {conLimite ? `${marca} ${cifra(tope)}` : cifra(tope)}
         </span>
       </div>
       <p className="mt-2 text-sm text-stone-800">{detalle}</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Eye, FileSpreadsheet, Pencil, Plus, Printer, Save, X } from "lucide-react";
+import { Bookmark, Eye, FileSpreadsheet, Type, Pencil, Plus, Printer, Save, X } from "lucide-react";
 import { SelectorFecha } from "@/components/red-monitoreo/SelectorFecha";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { consultaDe, esperarConjuntos, useConjuntos } from "@/components/red-monitoreo/panel/conjuntos";
@@ -13,6 +13,7 @@ import { claveTexto, MAX_NOMBRE, sitioDe } from "@/lib/red-monitoreo-constructor
 import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { intervalo } from "@/lib/red-monitoreo-formato";
 import { conUnAnioMas, filtrar, filtrosDePieza, MAX_PAGINAS, MAX_PIEZAS, MAX_VISTAS, mesesEnteros, PLANTILLAS, porPaginas, relacionar, type Filtros, type Origen, type Panel as Definicion, type Pieza } from "@/lib/red-monitoreo-panel";
+import { usaDatos } from "@/lib/red-monitoreo-panel-texto";
 import type { ParametroPanel } from "@/lib/red-monitoreo-panel-datos";
 
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm font-normal text-stone-900";
@@ -48,7 +49,12 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
     setCambios(true);
     setEstado({ tipo: "listo" });
   };
-  const conPiezas = (f: (zs: Pieza[]) => Pieza[]) => cambiar({ piezas: f(d.piezas) });
+  // Sobre lo más reciente: una imagen puede terminar de subir después de otros cambios.
+  const conPiezas = (f: (zs: Pieza[]) => Pieza[]) => {
+    setD((x) => ({ ...x, piezas: f(x.piezas) }));
+    setCambios(true);
+    setEstado({ tipo: "listo" });
+  };
 
   useEffect(() => {
     if (!cambios) return;
@@ -77,7 +83,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
   const activos = (Object.keys(NOMBRE_FILTRO) as (keyof Filtros)[]).filter((k) => filtros[k]);
 
   // ── Datos para las listas de municipios y estaciones, y para decir cómo se relacionan ──
-  const usados = [...new Set(d.piezas.flatMap((z) => (z.tipo === "texto" ? [] : [`${z.red}|${z.parametro}`, ...(z.tipo === "dispersion" && z.parametro2 ? [`${z.red2}|${z.parametro2}`] : [])])))].flatMap((k) => parametros.get(k) ?? []);
+  const usados = [...new Set(d.piezas.flatMap((z) => (z.tipo === "texto" && !usaDatos(z) ? [] : [`${z.red}|${z.parametro}`, ...(z.tipo === "dispersion" && z.parametro2 ? [`${z.red2}|${z.parametro2}`] : [])])))].flatMap((k) => parametros.get(k) ?? []);
   const leidos = useConjuntos(usados.map((p) => consultaDe(p, conUnAnioMas(rango))));
   const lugares = new Map<string, { nombre: string; municipio: string | null; conDatos: boolean }>();
   for (const c of leidos) {
@@ -134,6 +140,8 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
     let vigente = true;
     void esperarConjuntos()
       .then(() => new Promise((r) => setTimeout(r, 800)))
+      // Las imágenes de los textos también deben estar antes de imprimir; una que no llegue no lo detiene.
+      .then(() => Promise.race([Promise.allSettled([...document.querySelectorAll<HTMLImageElement>("[data-imagen] img")].map((i) => i.decode())), new Promise((r) => setTimeout(r, 10_000))]))
       .then(() => (vigente ? ejecutar.current(salida) : undefined))
       .catch(() => {
         setSalida(null);
@@ -143,6 +151,14 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
   }, [salida]);
 
   // ── Piezas ──
+  const agregarTexto = (antesDe?: string) => {
+    const base = parametros.get(`${pagina.piezas[0]?.red}|${pagina.piezas[0]?.parametro}`) ?? lista[0];
+    const z: Pieza = { id: nuevoId(), tipo: "texto", red: base.red, parametro: base.codigo, medida: "usual", ancho: 3, pagina: pagina.id, renglones: [] };
+    ordenar((zs) => zs.toSpliced(antesDe ? zs.findIndex((x) => x.id === antesDe) : zs.length, 0, z));
+    setAbierta(null);
+    // El cursor queda en el bloque nuevo.
+    setTimeout(() => document.querySelector<HTMLElement>(`#pieza-${CSS.escape(z.id)} [contenteditable]`)?.focus(), 50);
+  };
   const agregar = () => {
     const ultima = d.piezas[d.piezas.length - 1];
     const base = parametros.get(`${ultima?.red}|${ultima?.parametro}`) ?? lista[0];
@@ -342,6 +358,12 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
               Agregar pieza
             </button>
           )}
+          {edicion && (
+            <button type="button" onClick={() => agregarTexto()} disabled={d.piezas.length >= MAX_PIEZAS} className={SECUNDARIO}>
+              <Type className="h-4 w-4" aria-hidden />
+              Agregar texto
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -418,6 +440,8 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
                 arrastre={{ activa: arrastrada === z.id, destino: arrastrada !== null && arrastrada !== z.id && destino === z.id, empezar: () => setArrastrada(z.id), pasar: () => arrastrada && setDestino(z.id), soltar: () => soltar(z.id), terminar }}
                 orden={{ primera: i === 0, ultima: i === x.piezas.length - 1 }}
                 alCalcular={alCalcular}
+                escribir={(renglones) => conPiezas((zs) => zs.map((y) => (y.id === z.id ? { ...y, renglones, texto: undefined } : y)))}
+                textoAntes={d.piezas.length < MAX_PIEZAS ? () => agregarTexto(z.id) : undefined}
               />
             ))}
           </div>

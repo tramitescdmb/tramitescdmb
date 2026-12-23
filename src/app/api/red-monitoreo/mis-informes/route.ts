@@ -6,6 +6,8 @@ import { consultarDefinicion, leerDefinicion } from "@/lib/red-monitoreo-constru
 import { decimal, respuestaCsv, seguro } from "@/lib/red-monitoreo-csv";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
 import { esPanel, leerPanel } from "@/lib/red-monitoreo-panel";
+import { imagenesSinUso, rutaImagen } from "@/lib/red-monitoreo-panel-imagenes";
+import { deleteDocumento } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -71,6 +73,14 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const usuarioId = await autor();
   if (!usuarioId) return error("No autorizado.", 403);
-  const { count } = await db.monitoreoInforme.deleteMany({ where: { id: req.nextUrl.searchParams.get("id") ?? "", usuarioId } });
+  const id = req.nextUrl.searchParams.get("id") ?? "";
+  const informe = await db.monitoreoInforme.findFirst({ where: { id, usuarioId }, select: { consulta: true } });
+  const { count } = await db.monitoreoInforme.deleteMany({ where: { id, usuarioId } });
+  if (informe && count) {
+    const quedan = await db.monitoreoInforme.findMany({ where: { usuarioId }, select: { consulta: true } });
+    const sobran = imagenesSinUso(informe.consulta, quedan.map((x) => x.consulta)).flatMap((n) => rutaImagen(usuarioId, n) ?? []);
+    // El informe ya se eliminó: si el almacenamiento falla, solo queda un archivo sin uso.
+    await Promise.allSettled(sobran.map((r) => deleteDocumento(r)));
+  }
   return count ? NextResponse.json({ ok: true }) : error("El informe ya no existe.", 404);
 }
