@@ -45,36 +45,38 @@ export async function AvanceExpediente({
           </p>
           <ol className="flex flex-wrap gap-1">
             {pasos.map((p, i) => (
-              <li
-                key={p.id}
-                title={p.nombre}
-                className={`inline-flex max-w-[15rem] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 ring-inset ${
-                  p.estado === "ACTUAL"
-                    ? "bg-cdmb-600 font-semibold text-white ring-cdmb-600"
-                    : p.estado === "HECHO"
-                      ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                      : "bg-white text-stone-400 ring-stone-200"
-                }`}
-              >
-                {p.estado === "HECHO" ? (
-                  <CheckCircle2 className="h-3 w-3 flex-none" aria-hidden />
-                ) : p.estado === "ACTUAL" ? (
-                  <CircleDot className="h-3 w-3 flex-none" aria-hidden />
-                ) : (
-                  <Circle className="h-3 w-3 flex-none" aria-hidden />
-                )}
-                <span className="truncate">
-                  {i + 1}. {p.nombre}
-                </span>
+              <li key={p.id}>
+                <a
+                  href={p.estado === "ACTUAL" ? "#flujo-trabajo-paso-actual" : p.estado === "HECHO" ? `#flujo-trabajo-paso-${p.id}` : "#flujo-trabajo"}
+                  title={`${p.nombre}: ${p.estado === "ACTUAL" ? "ir al paso en curso" : p.estado === "HECHO" ? "ver cuándo se hizo" : "ver el flujo de trabajo"}`}
+                  className={`inline-flex max-w-[15rem] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 ring-inset hover:underline ${
+                    p.estado === "ACTUAL"
+                      ? "bg-cdmb-600 font-semibold text-white ring-cdmb-600"
+                      : p.estado === "HECHO"
+                        ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                        : "bg-white text-stone-400 ring-stone-200"
+                  }`}
+                >
+                  {p.estado === "HECHO" ? (
+                    <CheckCircle2 className="h-3 w-3 flex-none" aria-hidden />
+                  ) : p.estado === "ACTUAL" ? (
+                    <CircleDot className="h-3 w-3 flex-none" aria-hidden />
+                  ) : (
+                    <Circle className="h-3 w-3 flex-none" aria-hidden />
+                  )}
+                  <span className="truncate">
+                    {i + 1}. {p.nombre}
+                  </span>
+                </a>
               </li>
             ))}
           </ol>
           {enCurso.pasoActual && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-inset ring-cdmb-100">
-              <span className="flex items-center gap-1.5 text-stone-800">
+              <a href="#flujo-trabajo-paso-actual" className="flex items-center gap-1.5 text-stone-800 hover:underline">
                 <User className="h-3.5 w-3.5 flex-none text-cdmb-600" aria-hidden />
                 Turno de <strong>{responsable ?? "—"}</strong>: {enCurso.pasoActual.nombre}
-              </span>
+              </a>
               {enCurso.pasoActualDesde && <span className="text-stone-500">desde el {formatearFechaHora(enCurso.pasoActualDesde)}</span>}
               {termino && (
                 <span className={`flex items-center gap-1 font-medium ${termino.vencido ? "text-red-600" : termino.diasHabiles <= 1 ? "text-amber-700" : "text-stone-500"}`}>

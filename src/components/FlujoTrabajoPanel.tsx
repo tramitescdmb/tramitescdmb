@@ -112,7 +112,7 @@ export async function FlujoTrabajoPanel({
           />
 
           {enCurso.pasoActual && (
-            <div className="rounded-md border border-stone-200 bg-stone-50/70 px-3 py-2 text-xs">
+            <div id={`${ancla}-paso-actual`} className="scroll-mt-20 rounded-md border border-stone-200 bg-stone-50/70 px-3 py-2 text-xs target:ring-2 target:ring-cdmb-300">
               <p className="flex flex-wrap items-center gap-1.5">
                 <CircleDot className="h-3.5 w-3.5 flex-none text-cdmb-600" aria-hidden />
                 <strong className="text-stone-900">{enCurso.pasoActual.nombre}</strong>
@@ -156,8 +156,13 @@ export async function FlujoTrabajoPanel({
 
           {enCurso.ejecuciones.length > 0 && (
             <ol className="space-y-1.5 border-t border-stone-100 pt-3">
-              {enCurso.ejecuciones.map((e) => (
-                <li key={e.id} className="flex items-start gap-2 text-xs">
+              {enCurso.ejecuciones.map((e, i) => (
+                <li
+                  key={e.id}
+                  // El ancla queda en la última vez que se hizo cada paso («En qué va» enlaza aquí).
+                  id={enCurso.ejecuciones.slice(i + 1).some((x) => x.paso.id === e.paso.id) ? undefined : `${ancla}-paso-${e.paso.id}`}
+                  className="flex scroll-mt-20 items-start gap-2 rounded-sm text-xs target:bg-amber-50 target:ring-1 target:ring-amber-300"
+                >
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 flex-none text-emerald-600" aria-hidden />
                   <span>
                     <strong className="text-stone-700">{e.paso.nombre}</strong>
