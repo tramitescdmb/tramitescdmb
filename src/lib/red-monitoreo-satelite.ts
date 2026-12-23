@@ -173,11 +173,11 @@ export async function vientoMedido(mes: string) {
 
 // ── Temperatura y viento de la NASA (modelo MERRA-2) ────────────────────────
 
-/** Cuánto se aparta el mes del promedio 2001-2020 del mismo mes, sobre la jurisdicción. */
+/** Cuánto se aparta el mes de lo normal (promedio 1991-2020 del mismo mes, el periodo de las normales del IDEAM), sobre la jurisdicción. */
 export function temperaturaSatelite(mes: string) {
   return intentar("la NASA", async () => {
-    const meses = mesesEntre(PRIMER_MES, mes);
-    const series = await leerCeldas(MERRA_MES, "T2M", base.merra.map((c): Celda => [c.i, c.j]), indice(PRIMER_MES, 1981), indice(mes, 1981));
+    const meses = mesesEntre("1991-01", mes);
+    const series = await leerCeldas(MERRA_MES, "T2M", base.merra.map((c): Celda => [c.i, c.j]), indice("1991-01", 1981), indice(mes, 1981));
     const t2m = meses.map((_, t) => ponderado(series.map((s, k) => [s[t] > -90 ? s[t] : NaN, base.merra[k].peso])));
     const normal = Array.from({ length: 12 }, (_, m) => media(meses.flatMap((x, t) => (numeroMes(x) === m && anio(x) <= 2020 ? [t2m[t]] : []))));
     const anomalia = meses.map((x, t) => t2m[t] - normal[numeroMes(x)]);
@@ -185,7 +185,7 @@ export function temperaturaSatelite(mes: string) {
     return {
       mes,
       anomalia: anomalia[meses.length - 1],
-      puesto: puesto(meses.flatMap((x, t) => (numeroMes(x) === numeroMes(mes) ? [{ anio: anio(x), valor: t2m[t] }] : [])), anio(mes)),
+      puesto: puesto(meses.flatMap((x, t) => (numeroMes(x) === numeroMes(mes) && anio(x) >= anio(PRIMER_MES) ? [{ anio: anio(x), valor: t2m[t] }] : [])), anio(mes)),
       serie: meses.slice(-24).map((x) => ({ mes: x, anomalia: anomalia[meses.indexOf(x)] })),
     };
   });

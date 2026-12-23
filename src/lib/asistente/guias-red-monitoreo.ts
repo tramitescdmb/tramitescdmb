@@ -136,7 +136,7 @@ export const GUIAS_RED: Guia[] = [
     titulo: "Consultar lluvia, temperatura, viento y polvo de la jurisdicción",
     preguntas: ["cuánto llovió en la jurisdicción", "lluvia por satélite", "hubo déficit de lluvia", "temperatura frente a lo normal", "de dónde viene el viento", "polvo del sahara", "datos de la nasa", "datos del ideam", "está lloviendo menos que lo normal"],
     claves: ["satelite", "satelitales", "nasa", "ideam", "lluvia", "precipitacion", "sequia", "temperatura", "viento", "polvo", "sahara", "aerosoles", "clima"],
-    respuesta: "«Datos satelitales» muestra, por mes, la lluvia estimada en los 13 municipios frente a lo normal, cuánto se apartó la temperatura, el viento medido en las estaciones y el polvo mineral. Junto a los datos de satélite y de modelos salen los que midieron las estaciones del IDEAM, con el margen de error de cada uno.",
+    respuesta: "«Datos satelitales» muestra, por mes, la lluvia estimada en los 13 municipios frente a lo normal, la temperatura frente a lo normal, el viento medido en las estaciones y el polvo mineral. Junto a los datos de satélite y de modelos salen los que midieron las estaciones del IDEAM, con el margen de error de cada uno.",
     pasos: ["Abra «Datos satelitales» y elija la pestaña: lluvia, temperatura, viento o polvo y aerosoles.", "Elija el mes, arriba, y pulse «Consultar».", "Lea la conclusión y su margen de error.", "Para un informe, use «Informe (PDF)» o «Descargar CSV»."],
     nota: "Son meses terminados. El satélite y los modelos son estimaciones: no reemplazan la medición de una estación ni sirven para alertas.",
     enlaces: [{ texto: "Datos satelitales", href: "/red-monitoreo/satelite" }],

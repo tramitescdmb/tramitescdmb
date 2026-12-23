@@ -11,7 +11,7 @@ const TONOS: Record<Tono, { icono: typeof Lightbulb; caja: string; sello: string
 /** `**cifra**` sale en negrilla. La cifra y su unidad no se separan al cambiar de línea. */
 export const Texto = ({ children }: { children: string }) =>
   children
-    .replace(/(\d) (?=%|µg|mg|mm)/g, "$1\u00a0")
+    .replace(/(\d) (?=%|°C|µg|mg|mm)/g, "$1\u00a0")
     .split("**")
     .map((t, i) => (i % 2 ? <strong key={i} className="font-bold text-stone-900">{t}</strong> : t));
 
