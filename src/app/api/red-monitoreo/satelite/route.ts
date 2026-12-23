@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     for (const e of medida ?? []) filas.push(fila(`Estación (${e.entidad}), datos del IDEAM`, e.nombre, e.municipio ?? "", "lluvia", "mm", redondo(e.mm), redondo(e.lluviaNormal?.[m]), e.dias));
   } else if (dato === "temperatura") {
     const [satelite, medida] = await Promise.all([s.temperaturaSatelite(mes), s.temperaturaMedida(mes)]);
-    if (satelite) filas.push(fila("NASA MERRA-2", "Jurisdicción", "", "diferencia frente al promedio 2001-2020", "°C", redondo(satelite.anomalia, 2)));
+    if (satelite) filas.push(fila("NASA MERRA-2", "Jurisdicción", "", "diferencia frente a lo normal 1991-2020", "°C", redondo(satelite.anomalia, 2)));
     for (const e of medida ?? []) {
       const fuente = `Estación (${e.entidad}), datos del IDEAM`;
       filas.push(fila(fuente, e.nombre, e.municipio ?? "", "temperatura media", "°C", redondo(e.media), redondo(e.temperaturaNormal?.[m]), e.dias));

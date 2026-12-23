@@ -72,7 +72,7 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
       {aerosoles ? (
         <TarjetaTablero icon={Globe} titulo="Aerosoles en toda la columna de aire (NASA)" descripcion="Espesor óptico a 550 nm. La raya negra es el promedio 2001-2020 de cada mes.">
           <p className="mb-3 text-sm text-stone-700">
-            En {nombreMes(aerosoles.mes)} fue de <strong>{n(aerosoles.valor, 2)}</strong>, frente a {n(aerosoles.normal, 2)} en promedio. Cuenta polvo, humo y sal a cualquier altura, no solo lo que se respira.
+            En {nombreMes(aerosoles.mes)} fue de <strong>{n(aerosoles.valor, 2)}</strong>, frente a {n(aerosoles.normal, 2)}, el promedio de {soloMes(aerosoles.mes)} de 2001 a 2020. Cuenta polvo, humo y sal a cualquier altura, no solo lo que se respira.
             {aerosoles.mes !== mes && ` La NASA todavía no publica ${nombreMes(mes)}.`}
           </p>
           <BarrasMensuales datos={aerosoles.serie.map((x) => ({ mes: x.mes, valor: x.valor, referencia: x.normal }))} unidad="" color="#7c6f9b" decimales={2} />
