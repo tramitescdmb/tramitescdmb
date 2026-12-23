@@ -12,6 +12,7 @@ import { alPublicarInvitacion } from "@/lib/gecon-cuenta-dominio";
 import { avisarSiPropuestaDevuelta } from "@/lib/gecon-propuesta-avisos";
 import { avisarPasoAsignado } from "@/lib/flujos-avisos";
 import { alAsignarAbogadoDePropuesta, esTransicionDeEnvio, MENSAJE_ENVIO_SOLO_OFERENTE } from "@/lib/gecon-propuesta";
+import { esEtiquetaDocumentacionValidada, mensajeFaltaValidar, sinValidarDeLaUnidadGestora } from "@/lib/gecon-validar-documentacion";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -41,6 +42,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   let contratoEnSecop = false;
   if (form.get("accion") === "avanzar") {
     const t = await db.transicionPaso.findUnique({ where: { id: String(form.get("transicionId") || "") }, select: { etiqueta: true } });
+    // Primer paso del Profesional líder: no avanza con documentos de la Unidad Gestora sin validar (23-dic-2026).
+    if (esEtiquetaDocumentacionValidada(t?.etiqueta)) {
+      const faltan = await sinValidarDeLaUnidadGestora(id);
+      if (faltan.length > 0) {
+        volver.searchParams.set("error", mensajeFaltaValidar(faltan));
+        return NextResponse.redirect(volver, { status: 303 });
+      }
+    }
     contratoEnSecop = esTransicionContratoEnSecop(t?.etiqueta);
     if (contratoEnSecop) {
       const e = await db.expedienteContractual.findUnique({ where: { id }, select: { numeroProcesoSecop: true } });
