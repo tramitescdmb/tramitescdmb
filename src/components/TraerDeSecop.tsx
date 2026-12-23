@@ -10,6 +10,7 @@ import type { DatosPersona } from "@/lib/datos-persona";
 import type { ContratistaElegido } from "@/components/BuscadorContratistaUsuario";
 import { RegistrarContratistaForm } from "@/components/RegistrarContratistaForm";
 import { AyudaCampo } from "@/components/Field";
+import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
 import { opcionesInicioProceso } from "@/lib/opciones-inicio-proceso";
 
 export type ContratoSecopRespuesta = ContratoSecop & {
@@ -298,6 +299,8 @@ export function TraerDeSecop({
           }
         />
       ))}
+
+      {ficha && <AlertasDocumento key={ficha.documento} documento={ficha.documento} automatico />}
 
       {ficha && !aplicado && !elegidoVisible && !registro && (() => {
         const op = opcionesInicioProceso(ficha);

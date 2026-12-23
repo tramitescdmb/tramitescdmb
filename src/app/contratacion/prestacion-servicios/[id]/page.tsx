@@ -45,6 +45,8 @@ import {
   RevisarDocumentoSolicitud,
 } from "@/components/gecon/SolicitudContratoAcciones";
 import { CargarZipOferente, InstruccionesOferente } from "@/components/gecon/ZipOferente";
+import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
+import { puedeConsultarAlertas } from "@/lib/gecon-alertas-permiso";
 import { archivoDeRanura } from "@/lib/gecon-archivos-oferente";
 
 const ESTADO_RANURA: Record<EstadoRanura, { texto: string; icono: typeof CheckCircle2; clase: string }> = {
@@ -269,6 +271,11 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
             </dd>
           </div>
         </dl>
+        {vista === "COMPLETA" && solicitud.oferenteDocumento && puedeConsultarAlertas(permisos) && (
+          <div className="mt-3 border-t border-stone-100 pt-3">
+            <AlertasDocumento documento={solicitud.oferenteDocumento} />
+          </div>
+        )}
         {gestiona && (
           <details className="mt-3 border-t border-stone-100 pt-3">
             <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-cdmb-700">

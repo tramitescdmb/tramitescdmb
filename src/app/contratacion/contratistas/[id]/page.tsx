@@ -12,6 +12,8 @@ import { formatearPesosCO } from "@/lib/moneda";
 import { personaVacia } from "@/lib/datos-persona";
 import { BandaTablero } from "@/components/tablero";
 import { CrearUsuarioContratistaBoton } from "@/components/CrearUsuarioContratistaBoton";
+import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
+import { puedeConsultarAlertas } from "@/lib/gecon-alertas-permiso";
 import { SincronizarContratistaBoton } from "@/components/SincronizarContratistaBoton";
 
 function fechaCorta(d: Date): string {
@@ -197,6 +199,12 @@ export default async function ContratistaDetallePage({ params }: { params: Promi
                 <dd className="break-words text-stone-800">{contratista.representanteLegal.direccion ?? "—"}</dd>
               </div>
             </dl>
+          </div>
+        )}
+
+        {puedeConsultarAlertas(permisos) && (
+          <div className="mt-4 border-t border-stone-100 pt-3">
+            <AlertasDocumento documento={contratista.identificacion} />
           </div>
         )}
 
