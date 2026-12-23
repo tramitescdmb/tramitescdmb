@@ -11,7 +11,8 @@ import type { NivelFormal } from "@/lib/gecon-registros-hv";
 export type Colegio = { c: string; n: string; m: string; d: string };
 /** a: 1 si está activa en el SNIES (las que ya cerraron siguen en la lista: hay quienes se graduaron allí). */
 export type Institucion = { c: string; n: string; m: string; a: 0 | 1 };
-export type Programa = { i: string; n: string; v: Exclude<NivelFormal, "BACHILLER">; a: 0 | 1; c: string };
+/** Programa del SNIES por el título que otorga (n) y su núcleo básico de conocimiento (b). */
+export type Programa = { i: string; n: string; v: Exclude<NivelFormal, "BACHILLER">; a: 0 | 1; b: string };
 
 export type Opcion = { codigo: string; nombre: string; detalle: string };
 
@@ -65,12 +66,13 @@ export function buscarInstituciones(nivel: NivelFormal, q: string): Opcion[] {
   return buscarEn(lista, q, (i) => `${i.n} ${i.m}`, 20, (i) => 1 - i.a).map((i) => ({ codigo: i.c, nombre: i.n, detalle: `${i.m}${i.a ? "" : " · ya no está activa"}` }));
 }
 
-/** Los programas de esa institución y nivel (activos primero); con `q`, los que lo contienen. */
+/** Los títulos que otorga esa institución en ese nivel (activos primero); con `q`, los que lo contienen. */
 export function buscarProgramas(nivel: NivelFormal, codigoInstitucion: string, q: string): Opcion[] {
   if (nivel === "BACHILLER" || !codigoInstitucion) return [];
   const lista = leer<Programa>("programas.json").filter((p) => p.i === codigoInstitucion && p.v === nivel);
   const encontrados = q.trim() ? buscarEn(lista, q, (p) => p.n, 30, (p) => 1 - p.a) : [...lista].sort((a, b) => b.a - a.a || a.n.localeCompare(b.n, "es")).slice(0, 30);
-  return encontrados.map((p) => ({ codigo: p.c, nombre: p.n, detalle: p.a ? "Programa activo" : "Programa inactivo en el SNIES" }));
+  // El SNIES no publica un código de programa confiable: queda el título como lo escribe el MEN, sin código.
+  return encontrados.map((p) => ({ codigo: "", nombre: p.n, detalle: `${p.b ? `${p.b} · ` : ""}${p.a ? "programa activo" : "programa inactivo en el SNIES"}` }));
 }
 
 export function fechaDelCatalogo(): string | null {

@@ -3,7 +3,9 @@
  * Actualiza la copia del SIC de los listados oficiales del Ministerio de Educación Nacional (datos.gov.co) que usa GECON
  * para buscar la institución y el programa de la educación formal del oferente (23-dic-2026):
  *
- *   - MEN_PROGRAMAS_DE_EDUCACIÓN_SUPERIOR (SNIES, upr9-nkiz): instituciones y programas, activos e inactivos.
+ *   - MEN_PROGRAMAS_DE_EDUCACIÓN_SUPERIOR (SNIES, upr9-nkiz): instituciones y programas, activos e inactivos. Del
+ *     programa se toma el título que otorga (nombretituloobtenido) y su núcleo básico de conocimiento: en la versión
+ *     publicada (14-ene-2025) la columna nombreprograma trae el departamento, no el nombre del programa.
  *   - MEN_INSTITUCIONES EDUCACIÓN SUPERIOR (SNIES, n5yy-8nav): municipio y carácter de las instituciones activas.
  *   - MEN_ESTABLECIMIENTOS_EDUCATIVOS_PREESCOLAR_BÁSICA_Y_MEDIA (DUE, cfw5-qzt5): colegios de todos los años.
  *
@@ -63,7 +65,7 @@ const NIVEL = {
 async function main() {
   const [programas, ies, anios] = await Promise.all([
     consulta("upr9-nkiz", {
-      $select: "codigoinstitucion,nombreinstitucion,nombremunicipioinstitucion,codigoprograma,nombreprograma,nombrenivelformacion,nombreestadoprograma",
+      $select: "codigoinstitucion,nombreinstitucion,nombremunicipioinstitucion,nombretituloobtenido,nombrenbc,nombrenivelformacion,nombreestadoprograma",
     }),
     consulta("n5yy-8nav", { $select: "c_digo_instituci_n,nombre_instituci_n,municipio_domicilio" }),
     consulta("cfw5-qzt5", { $select: "a_o", $group: "a_o" }),
@@ -92,18 +94,18 @@ async function main() {
     if (codigo && !instituciones.has(codigo)) instituciones.set(codigo, { c: codigo, n: limpio(p.nombreinstitucion), m: titulo(p.nombremunicipioinstitucion), a: 0 });
   }
 
-  // Programas: uno por institución, nombre y nivel (el SNIES repite el programa por municipio de oferta).
+  // Programas: uno por institución, título y nivel (el SNIES repite el programa por municipio y metodología de oferta).
   const vistos = new Map();
   for (const p of programas) {
     const nivel = NIVEL[limpio(p.nombrenivelformacion).toLowerCase()];
-    const nombre = limpio(p.nombreprograma);
+    const nombre = limpio(p.nombretituloobtenido);
     const institucion = limpio(p.codigoinstitucion);
-    if (!nivel || !nombre || !institucion) continue;
+    if (!nivel || !nombre || nombre === "NA" || !institucion) continue;
     const clave = `${institucion}|${nivel}|${nombre.toUpperCase()}`;
     const activo = limpio(p.nombreestadoprograma).toLowerCase() === "activo" ? 1 : 0;
     const previo = vistos.get(clave);
-    if (!previo) vistos.set(clave, { i: institucion, n: nombre, v: nivel, a: activo, c: limpio(p.codigoprograma) });
-    else if (activo && !previo.a) Object.assign(previo, { a: 1, c: limpio(p.codigoprograma) });
+    if (!previo) vistos.set(clave, { i: institucion, n: nombre, v: nivel, a: activo, b: limpio(p.nombrenbc) });
+    else if (activo && !previo.a) previo.a = 1;
   }
 
   // Colegios: uno por código DANE, con el nombre más reciente.
