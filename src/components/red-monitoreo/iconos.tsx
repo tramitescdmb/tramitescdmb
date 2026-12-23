@@ -108,7 +108,7 @@ const ICONOS: Record<string, LucideIcon> = {
   "Análisis estadístico": ChartColumn,
   "Inferencia técnica": Microscope,
   "Pronóstico del aire": CalendarClock,
-  "Detección de incendios": Satellite,
+  "Incendios y calidad del aire": Satellite,
   "Simulador del ICA7": SlidersHorizontal,
   "Hallazgos del mes": Telescope,
   Procesamiento: Cpu,

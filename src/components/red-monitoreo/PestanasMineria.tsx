@@ -11,7 +11,7 @@ const VISTAS = [
   [MINERIA, "Análisis estadístico"],
   [`${MINERIA}?vista=inferencia`, "Inferencia técnica"],
   ["/red-monitoreo/avanzado/hallazgos", "Hallazgos del mes"],
-  ["/red-monitoreo/avanzado/incendios", "Detección de incendios"],
+  ["/red-monitoreo/avanzado/incendios", "Incendios y calidad del aire"],
   ["/red-monitoreo/avanzado/pronostico", "Pronóstico del aire"],
   ["/red-monitoreo/avanzado/simulador", "Simulador del ICA7"],
   ["/red-monitoreo/avanzado/procesamiento", "Procesamiento"],

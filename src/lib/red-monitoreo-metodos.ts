@@ -66,9 +66,9 @@ export const METODOS: Metodo[] = [
   },
   {
     clave: "incendios",
-    nombre: "Detección de incendios",
+    nombre: "Incendios y calidad del aire",
     ruta: "/red-monitoreo/avanzado/incendios",
-    objeto: "Cruza los incendios que detecta el satélite con el material particulado que mide el SVCA, para establecer si los días de aire más contaminado coincidieron con quemas. El mapa y las tablas cubren los 13 municipios de la jurisdicción.",
+    objeto: "Cruza los posibles incendios que registró un satélite de la NASA con el material particulado que mide el SVCA, para establecer si los días de aire más contaminado coincidieron con quemas. No es una alerta: el SIC no detecta incendios en tiempo real, muestra días ya terminados. El mapa y las tablas cubren los 13 municipios de la jurisdicción.",
     fuentes: [RED_AIRE, INCENDIOS, LIMITES],
     calculo: [
       "Lo habitual es la mediana de la estación en ese mes del año, con todos los años de la serie.",
