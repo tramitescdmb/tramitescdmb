@@ -10,6 +10,7 @@ import { archivoOferentePorNombre } from "@/lib/gecon-archivos-oferente";
 import { ordenarComoFo80, type RequisitoOrdenableFo80 } from "@/lib/gecon-orden-fo80";
 import { nombreSinSello } from "@/lib/carpetas-almacen";
 import { RANURAS_SOLICITUD, ranuraDeDocumento } from "@/lib/gecon-solicitud";
+import { datosDelRegistro, esRanuraConRegistro, ordenNivel, resumenRegistro, type DatosRegistro, type TipoRegistro } from "@/lib/gecon-registros-hv";
 
 export type TipoSoporte = "FORMAL" | "ETDH" | "INFORMAL" | "IDIOMAS" | "NO_FORMAL_POR_IDENTIFICAR" | "EXPERIENCIA";
 
@@ -38,6 +39,8 @@ export type DocumentoConArchivo = {
   /** Casilla de la solicitud, cuando su requisito todavía no está en el catálogo. */
   categoria?: string | null;
   requisito: { nombre: string; codigoFormato: string | null } | null;
+  /** Datos del registro (educación, idiomas o experiencia), si ya se diligenciaron. */
+  datosSoporte?: unknown;
 };
 
 export type DocumentoNombrado<T> = { doc: T; nombre: string; /** El archivo no traía un nombre que lo identifique. */ sinNombre: boolean };
@@ -141,8 +144,26 @@ function nivel(nombre: string | null): number {
 
 const claveDe = (d: DocumentoConArchivo) => ranuraDeDocumento({ categoria: d.categoria ?? null, requisito: d.requisito })?.clave ?? null;
 
+/** Los datos del registro del documento, si es de una casilla con registro y ya se diligenciaron. */
+export function registroDe(d: DocumentoConArchivo): DatosRegistro | null {
+  const clave = claveDe(d);
+  return esRanuraConRegistro(clave) ? datosDelRegistro(clave, d.datosSoporte) : null;
+}
+
+const TIPO_SOPORTE_DE_REGISTRO: Record<TipoRegistro, TipoSoporte> = {
+  FORMAL: "FORMAL",
+  ETDH: "ETDH",
+  INFORMAL: "INFORMAL",
+  IDIOMA: "IDIOMAS",
+  LABORAL: "EXPERIENCIA",
+  DOCENTE: "EXPERIENCIA",
+};
+
 function nombrar<T extends DocumentoConArchivo>(docs: readonly T[]): DocumentoNombrado<T>[] {
   return docs.map((doc, i) => {
+    // Con los datos del registro, la fila dice lo que dice el SIGEP II (título, institución, fechas).
+    const registro = registroDe(doc);
+    if (registro) return { doc, nombre: resumenRegistro(registro), sinNombre: false };
     const propio = nombrePropio(doc);
     return { doc, nombre: propio ?? `Archivo ${i + 1} (sin nombre)`, sinNombre: propio === null };
   });
@@ -151,11 +172,18 @@ function nombrar<T extends DocumentoConArchivo>(docs: readonly T[]): DocumentoNo
 /** Los soportes de educación y experiencia por tipo, en el orden del SIGEP II y sin grupos vacíos. */
 export function agruparSoportes<T extends DocumentoConArchivo>(docs: readonly T[]): GrupoSoportes<T>[] {
   const clasificados = docs.map((d) => {
+    const registro = registroDe(d);
     const nombre = nombrePropio(d);
-    return { d, tipo: tipoDeSoporte(claveDe(d), nombre), nivel: nivel(nombre) };
+    // El tipo y el nivel los dicen los datos del registro; sin ellos, el nombre del archivo.
+    const fecha = registro && (registro.tipo === "LABORAL" || registro.tipo === "DOCENTE") ? registro.fechaIngreso : null;
+    return { d, tipo: registro ? TIPO_SOPORTE_DE_REGISTRO[registro.tipo] : tipoDeSoporte(claveDe(d), nombre), nivel: registro ? ordenNivel(registro) - 1 : nivel(nombre), fecha };
   });
   return TIPOS_SOPORTE.map(({ tipo, titulo, ayuda }) => {
-    const propios = clasificados.filter((c) => c.tipo === tipo).sort((a, b) => (tipo === "FORMAL" ? a.nivel - b.nivel : 0) || a.d.createdAt.getTime() - b.d.createdAt.getTime());
+    // La experiencia, de la más reciente a la más antigua, como en la casilla; lo demás por orden de carga.
+    const porFecha = (a: { fecha: string | null }, b: { fecha: string | null }) => (tipo === "EXPERIENCIA" && a.fecha && b.fecha ? b.fecha.localeCompare(a.fecha) : 0);
+    const propios = clasificados
+      .filter((c) => c.tipo === tipo)
+      .sort((a, b) => (tipo === "FORMAL" ? a.nivel - b.nivel : 0) || porFecha(a, b) || a.d.createdAt.getTime() - b.d.createdAt.getTime());
     return { clave: tipo, titulo, ayuda, documentos: nombrar(propios.map((c) => c.d)) };
   }).filter((g) => g.documentos.length > 0);
 }

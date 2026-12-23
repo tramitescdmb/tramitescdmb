@@ -1,4 +1,6 @@
 import { MOTIVO_MINIMO_SIN_ENLACE, SinEnlaceSecopError } from "@/lib/gecon-secop-enlace";
+import { MENSAJE_REGISTRO_SIN_DATOS } from "@/lib/gecon-registros-hv";
+import { registrosSinDatos } from "@/lib/gecon-registros-hv-casillas";
 import { unstable_cache } from "next/cache";
 import {
   rigePorPerfil,
@@ -888,10 +890,15 @@ export async function validarDocumentoContrato(
       etapa: true,
       storagePath: true,
       verificacionRecepcionEn: true,
+      categoria: true,
+      datosSoporte: true,
+      requisito: { select: { nombre: true, codigoFormato: true } },
       solicitudesFirma: { where: { rol: "FIRMA", estado: "PENDIENTE" }, select: { id: true } },
     },
   });
   if (!doc) throw new Error("El documento no existe.");
+  // Los registros de educación, idiomas y experiencia se validan con sus datos (como en el SIGEP II, 23-dic-2026).
+  if (registrosSinDatos([doc]).length > 0 && doc.estadoValidacion !== "RECHAZADO") throw new Error(MENSAJE_REGISTRO_SIN_DATOS);
   if (doc.etapa !== "PRECONTRACTUAL") throw new Error("Solo se validan documentos de la etapa Precontractual.");
   if (doc.estadoValidacion === "APROBADO") throw new Error("Este documento ya está validado.");
   if (doc.solicitudesFirma.length > 0) throw new Error("Este documento tiene firmas pendientes: se valida cuando terminen de firmar.");

@@ -6,6 +6,7 @@
 // hasta que el Servidor designado la acepta: entonces recibe su número y su código de proceso, y se reparte.
 
 import { randomUUID } from "crypto";
+import { registrosSinDatos } from "@/lib/gecon-registros-hv-casillas";
 import type { EstadoSolicitudContrato, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { anioColombia } from "@/lib/fecha";
@@ -180,6 +181,7 @@ export async function documentosDeSolicitud(expedienteId: string) {
       createdAt: true,
       estadoValidacion: true,
       comentarioValidacion: true,
+      datosSoporte: true,
       subidoPorId: true,
       subidoPor: { select: { nombre: true } },
       requisito: { select: { codigoFormato: true, nombre: true } },
@@ -199,6 +201,12 @@ export async function documentosDeSolicitud(expedienteId: string) {
 }
 
 export type DocumentoSolicitud = Awaited<ReturnType<typeof documentosDeSolicitud>>[number];
+
+/** Registros de educación, idiomas o experiencia sin sus datos: la Unidad Gestora los diligencia antes de radicar (23-dic-2026). */
+export function faltantesDeRegistros(docs: readonly DocumentoSolicitud[]): string[] {
+  const sin = registrosSinDatos(docs);
+  return sin.length === 0 ? [] : [`Complete los datos de ${sin.length === 1 ? "1 registro" : `${sin.length} registros`} de la hoja de vida (educación, idiomas o experiencia).`];
+}
 
 export function paraFaltantes(docs: DocumentoSolicitud[]): DocumentoDeRanura[] {
   return docs
@@ -529,7 +537,8 @@ export async function radicarSolicitud(expedienteId: string, permisos: PermisosU
   const s = await obtenerSolicitud(expedienteId);
   if (!s) throw new Error("La solicitud no existe.");
   if (!puedeGestionarSolicitud(permisos, paraPermisos(s))) throw new Error("Solo la Unidad Gestora radica, mientras la solicitud está en preparación o devuelta.");
-  const faltan = [...faltantesDeDatos(s), ...faltantesParaRadicar(s, paraFaltantes(await documentosDeSolicitud(expedienteId)))];
+  const docs = await documentosDeSolicitud(expedienteId);
+  const faltan = [...faltantesDeDatos(s), ...faltantesParaRadicar(s, paraFaltantes(docs)), ...faltantesDeRegistros(docs)];
   if (faltan.length > 0) throw new Error(`Todavía no se puede radicar. ${faltan.join(" ")}`);
   const { count } = await db.solicitudContrato.updateMany({
     where: { expedienteId, estado: { in: ["BORRADOR", "DEVUELTA"] } },

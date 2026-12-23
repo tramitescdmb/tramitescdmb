@@ -1,0 +1,186 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, Pencil, X } from "lucide-react";
+import {
+  ETIQUETA_NIVEL,
+  ETIQUETA_TIPO_REGISTRO,
+  NIVELES_FORMAL,
+  NIVELES_IDIOMA,
+  TIPOS_POR_RANURA,
+  type DatosRegistro,
+  type RanuraConRegistro,
+  type TipoRegistro,
+} from "@/lib/gecon-registros-hv";
+
+type Campos = Record<string, string | boolean>;
+
+function camposIniciales(ranura: RanuraConRegistro, d: DatosRegistro | null): Campos {
+  if (!d) return { tipo: TIPOS_POR_RANURA[ranura].length === 1 ? TIPOS_POR_RANURA[ranura][0]! : "" };
+  const c: Campos = {};
+  for (const [k, v] of Object.entries(d)) c[k] = typeof v === "boolean" ? v : v === null ? "" : String(v);
+  return c;
+}
+
+const ENTRADA = "w-full rounded-md border border-stone-300 bg-white px-2 py-1 text-xs focus:border-cdmb-500 focus:outline-none";
+
+/**
+ * Datos de un registro de la hoja de vida (educación, idiomas o experiencia), como en el SIGEP II: muestra si faltan y
+ * abre el formulario para diligenciarlos o corregirlos (23-dic-2026).
+ */
+export function RegistroHojaDeVida({
+  documentoId,
+  ranura,
+  datos,
+  puedeEditar,
+}: {
+  documentoId: string;
+  ranura: RanuraConRegistro;
+  datos: DatosRegistro | null;
+  puedeEditar: boolean;
+}) {
+  const router = useRouter();
+  const [abierto, setAbierto] = useState(false);
+  const [campos, setCampos] = useState<Campos>(() => camposIniciales(ranura, datos));
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const tipos = TIPOS_POR_RANURA[ranura];
+  const tipo = String(campos.tipo ?? "") as TipoRegistro;
+  const valor = (k: string) => String(campos[k] ?? "");
+  const poner = (k: string, v: string | boolean) => setCampos((c) => ({ ...c, [k]: v }));
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    setGuardando(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/contratacion/documentos/${documentoId}/registro`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(campos),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || "No se pudieron guardar los datos.");
+      setAbierto(false);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error inesperado.");
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  const texto = (k: string, etiqueta: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <label className="block text-[11px] text-stone-600">
+      {etiqueta}
+      <input className={ENTRADA} value={valor(k)} onChange={(e) => poner(k, e.target.value)} {...props} />
+    </label>
+  );
+  const fecha = (k: string, etiqueta: string, deshabilitado = false) => texto(k, etiqueta, { type: "date", disabled: deshabilitado });
+  const marca = (k: string, etiqueta: string) => (
+    <label className="flex items-center gap-1.5 self-end pb-1 text-[11px] text-stone-600">
+      <input type="checkbox" checked={campos[k] === true || campos[k] === "true"} onChange={(e) => poner(k, e.target.checked)} />
+      {etiqueta}
+    </label>
+  );
+  const lista = (k: string, etiqueta: string, opciones: readonly (readonly [string, string])[]) => (
+    <label className="block text-[11px] text-stone-600">
+      {etiqueta}
+      <select className={ENTRADA} value={valor(k)} onChange={(e) => poner(k, e.target.value)}>
+        <option value="">Elija…</option>
+        {opciones.map(([v, t]) => (
+          <option key={v} value={v}>
+            {t}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const marcado = (k: string) => campos[k] === true || campos[k] === "true";
+
+  return (
+    <div className="mt-1">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {datos ? (
+          <span className="rounded-full bg-cdmb-50 px-2 py-0.5 text-[10px] font-medium text-cdmb-700 ring-1 ring-inset ring-cdmb-100">{ETIQUETA_TIPO_REGISTRO[datos.tipo]}</span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+            <AlertTriangle className="h-3 w-3" aria-hidden />
+            Faltan los datos del registro
+          </span>
+        )}
+        {puedeEditar && !abierto && (
+          <button
+            type="button"
+            onClick={() => setAbierto(true)}
+            className="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 hover:bg-stone-50"
+          >
+            <Pencil className="h-3 w-3" aria-hidden />
+            {datos ? "Editar datos" : "Completar datos"}
+          </button>
+        )}
+      </div>
+
+      {abierto && (
+        <form onSubmit={guardar} className="mt-1.5 space-y-2 rounded-md border border-stone-200 bg-stone-50 p-2.5">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold text-stone-700">Datos del registro (como en el SIGEP II)</p>
+            <button type="button" onClick={() => setAbierto(false)} className="text-stone-400 hover:text-stone-600" aria-label="Cerrar">
+              <X className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </div>
+          {tipos.length > 1 && lista("tipo", "Tipo", tipos.map((t) => [t, ETIQUETA_TIPO_REGISTRO[t]] as const))}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {tipo === "FORMAL" && (
+              <>
+                {lista("nivel", "Nivel de formación", NIVELES_FORMAL.map((n) => [n, ETIQUETA_NIVEL[n]] as const))}
+                {texto("institucion", "Institución")}
+                {texto("titulo", "Título obtenido o a obtener")}
+                {fecha("fechaGrado", "Fecha de grado", marcado("enCurso"))}
+                {marca("enCurso", "En curso")}
+              </>
+            )}
+            {(tipo === "ETDH" || tipo === "INFORMAL") && (
+              <>
+                {texto("titulo", "Nombre del curso o programa")}
+                {texto("institucion", "Institución")}
+                {texto("horas", tipo === "ETDH" ? "Número de horas" : "Número de horas (si lo dice)", { inputMode: "numeric" })}
+                {fecha("fechaFin", "Fecha de finalización")}
+              </>
+            )}
+            {tipo === "IDIOMA" && (
+              <>
+                {texto("idioma", "Idioma")}
+                {lista("nivel", "Nivel", NIVELES_IDIOMA.map((n) => [n, n === "NATIVO" ? "Lengua nativa" : n] as const))}
+                {texto("institucion", "Institución que certifica (opcional)")}
+              </>
+            )}
+            {(tipo === "LABORAL" || tipo === "DOCENTE") && (
+              <>
+                {texto("entidad", tipo === "DOCENTE" ? "Institución educativa" : "Entidad o empresa")}
+                {texto("cargo", tipo === "DOCENTE" ? "Materia impartida o cargo" : "Cargo")}
+                {fecha("fechaIngreso", "Fecha de ingreso")}
+                {fecha("fechaRetiro", "Fecha de retiro", marcado("trabajoActual"))}
+                {marca("trabajoActual", "Trabajo actual")}
+              </>
+            )}
+          </div>
+          {error && <p className="text-[11px] text-red-700">{error}</p>}
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={guardando || !tipo}
+              className="rounded-md bg-cdmb-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-cdmb-700 disabled:opacity-50"
+            >
+              {guardando ? "Guardando…" : "Guardar datos"}
+            </button>
+            <button type="button" onClick={() => setAbierto(false)} className="rounded-md border border-stone-200 bg-white px-3 py-1 text-[11px] text-stone-600">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
