@@ -88,7 +88,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
             )}
             {recientes && (
               <>
-                El satélite registró {plural(recientes[0], "detección de incendio", "detecciones de incendio")} a menos de 100 km y {recientes[1].toLocaleString("es-CO")} entre 100 y 300 km en los últimos {DIAS_INCENDIOS} días completos.{" "}
+                El satélite registró {plural(recientes[0], "detección de incendio", "detecciones de incendio")} en la jurisdicción de la CDMB y a menos de 100 km de su límite, y {recientes[1].toLocaleString("es-CO")} entre 100 y 300 km, en los últimos {DIAS_INCENDIOS} días completos.{" "}
                 <Link prefetch={false} href="/red-monitoreo/avanzado/incendios" className="font-medium text-cdmb-700 hover:underline print:hidden">
                   Ver el mapa
                 </Link>

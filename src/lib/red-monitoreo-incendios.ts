@@ -1,13 +1,14 @@
 import { unstable_cache } from "next/cache";
+import { contornoJurisdiccion, kilometrosAJurisdiccion, municipioEnJurisdiccion } from "@/lib/jurisdiccion-cdmb-servidor";
 import { sumarDias } from "@/lib/red-monitoreo";
 import historico from "@/lib/red-monitoreo-incendios-historico.json";
 
 /**
- * Incendios que detecta el satélite NOAA-20 (sensor VIIRS) a 300 km o menos de Bucaramanga, contados por día y por celdas de
- * medio grado. El archivo histórico lo arma scripts/red-monitoreo/incendios-historicos.mjs; los últimos siete días se leen de
+ * Incendios que detecta el satélite NOAA-20 (sensor VIIRS) a 300 km o menos de la jurisdicción de la CDMB, contados por día y
+ * por celdas de medio grado, y por municipio los que caen dentro de ella. El archivo histórico lo arma scripts/red-monitoreo/incendios-historicos.mjs; los últimos siete días se leen de
  * la NASA. La consulta no lleva ningún dato de la CDMB.
  */
-export const CENTRO = { latitud: 7.12, longitud: -73.12 };
+/** Kilómetros desde el límite de la jurisdicción. */
 export const RADIO = 300;
 export const RADIO_CERCA = 100;
 /** Días que se suman: el humo de un incendio sigue en la región después de apagado. */
@@ -15,8 +16,8 @@ export const DIAS_INCENDIOS = 5;
 export const ARCHIVO = { desde: historico.desde, hasta: historico.hasta };
 const FUENTE = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_South_America_7d.csv";
 
-/** Detecciones de un día por celda: «latitud,longitud» de la esquina, en medios grados. */
-export type DiaIncendios = Record<string, number>;
+/** Detecciones de un día: por celda («latitud,longitud» de la esquina, en medios grados) y por municipio de la jurisdicción. */
+export type DiaIncendios = { celdas: Record<string, number>; municipios: Record<string, number> };
 export type Incendios = {
   dias: Map<string, DiaIncendios>;
   /** Días completos de la lectura reciente; null si la NASA no respondió. */
@@ -24,26 +25,26 @@ export type Incendios = {
   consultado: string | null;
 };
 
-const kilometros = (la: number, lo: number) => 111.32 * Math.hypot(la - CENTRO.latitud, (lo - CENTRO.longitud) * Math.cos((CENTRO.latitud * Math.PI) / 180));
 export const centroCelda = (celda: string): [number, number] => {
   const [a, b] = celda.split(",").map(Number);
   return [a / 2 + 0.25, b / 2 + 0.25];
 };
-const DISTANCIAS = new Map(historico.celdas.map((c) => [c, kilometros(...centroCelda(c))]));
+const DISTANCIAS = new Map(historico.celdas.map((c) => [c, kilometrosAJurisdiccion(...centroCelda(c))]));
 const FIJAS = new Set(historico.fijas);
+export const MUNICIPIOS = historico.municipios;
+let lineas: [number, number][][] | null = null;
+/** Las líneas a 100 y a 300 km del límite, para el mapa. */
+export const contornos = () => (lineas ??= [contornoJurisdiccion(RADIO_CERCA), contornoJurisdiccion(RADIO)]);
 
-const delArchivo = () =>
-  new Map<string, DiaIncendios>(
-    Object.entries(historico.dias).map(([dia, texto]) => [
-      dia,
-      Object.fromEntries(
-        texto.split(" ").map((t) => {
-          const [i, n] = t.split(":").map(Number);
-          return [historico.celdas[i], n];
-        }),
-      ),
-    ]),
+const contar = (texto: string | undefined, nombres: string[]): Record<string, number> =>
+  Object.fromEntries(
+    (texto ?? "").split(" ").filter(Boolean).map((t) => {
+      const [i, n] = t.split(":").map(Number);
+      return [nombres[i], n];
+    }),
   );
+const delArchivo = () =>
+  new Map<string, DiaIncendios>(Object.entries(historico.dias).map(([dia, texto]) => [dia, { celdas: contar(texto, historico.celdas), municipios: contar((historico.enMunicipios as Record<string, string>)[dia], historico.municipios) }]));
 
 /** Lee el archivo de siete días de la NASA con las mismas reglas del histórico: sin confianza baja y sin fuentes fijas. */
 export function leerRecientes(csv: string): Record<string, DiaIncendios> {
@@ -56,10 +57,12 @@ export function leerRecientes(csv: string): Record<string, DiaIncendios> {
     const v = fila.split(",");
     const [x, y] = [Number(v[la]), Number(v[lo])];
     if (!/^\d{4}-\d\d-\d\d$/.test(v[dia] ?? "")) continue;
-    const delDia = (salida[v[dia]] ??= {});
+    const delDia = (salida[v[dia]] ??= { celdas: {}, municipios: {} });
     const celda = `${Math.floor(x * 2)},${Math.floor(y * 2)}`;
     if (v[confianza].startsWith("l") || !DISTANCIAS.has(celda) || FIJAS.has(`${Math.round(x * 50)},${Math.round(y * 50)}`)) continue;
-    delDia[celda] = (delDia[celda] ?? 0) + 1;
+    delDia.celdas[celda] = (delDia.celdas[celda] ?? 0) + 1;
+    const municipio = DISTANCIAS.get(celda)! < RADIO_CERCA ? municipioEnJurisdiccion(x, y) : null;
+    if (municipio) delDia.municipios[municipio] = (delDia.municipios[municipio] ?? 0) + 1;
   }
   return salida;
 }
@@ -70,7 +73,7 @@ const consultar = unstable_cache(
     if (!r.ok) throw new Error(`La NASA respondió ${r.status}`);
     return { dias: leerRecientes(await r.text()), consultado: new Date().toISOString() };
   },
-  ["red-monitoreo-incendios-1"],
+  ["red-monitoreo-incendios-2"],
   { revalidate: 3 * 3600 },
 );
 
@@ -90,13 +93,13 @@ export async function incendiosHasta(hoy: string): Promise<Incendios> {
 
 export const cubierto = (i: Incendios, dia: string) => (dia >= ARCHIVO.desde && dia <= ARCHIVO.hasta) || (i.reciente !== null && dia >= i.reciente.desde && dia <= i.reciente.hasta);
 
-/** Detecciones de los cinco días que terminan en `hasta`, a menos de 100 km y entre 100 y 300 km. Null si falta un día en las fuentes. */
+/** Detecciones de los cinco días que terminan en `hasta`, en la jurisdicción y a menos de 100 km de ella, y entre 100 y 300 km. Null si falta un día en las fuentes. */
 export function conteo(i: Incendios, hasta: string): [number, number] | null {
   const suma: [number, number] = [0, 0];
   for (let k = 0; k < DIAS_INCENDIOS; k++) {
     const dia = sumarDias(hasta, -k);
     if (!cubierto(i, dia)) return null;
-    for (const [celda, n] of Object.entries(i.dias.get(dia) ?? {})) suma[DISTANCIAS.get(celda)! < RADIO_CERCA ? 0 : 1] += n;
+    for (const [celda, n] of Object.entries(i.dias.get(dia)?.celdas ?? {})) suma[DISTANCIAS.get(celda)! < RADIO_CERCA ? 0 : 1] += n;
   }
   return suma;
 }
@@ -104,6 +107,13 @@ export function conteo(i: Incendios, hasta: string): [number, number] | null {
 /** Las celdas de los cinco días que terminan en `hasta`, para el mapa. */
 export function celdas(i: Incendios, hasta: string): { latitud: number; longitud: number; n: number }[] {
   const suma = new Map<string, number>();
-  for (let k = 0; k < DIAS_INCENDIOS; k++) for (const [celda, n] of Object.entries(i.dias.get(sumarDias(hasta, -k)) ?? {})) suma.set(celda, (suma.get(celda) ?? 0) + n);
+  for (let k = 0; k < DIAS_INCENDIOS; k++) for (const [celda, n] of Object.entries(i.dias.get(sumarDias(hasta, -k))?.celdas ?? {})) suma.set(celda, (suma.get(celda) ?? 0) + n);
   return [...suma].map(([celda, n]) => ({ latitud: centroCelda(celda)[0], longitud: centroCelda(celda)[1], n })).sort((a, b) => b.n - a.n);
+}
+
+/** Detecciones dentro de la jurisdicción entre dos fechas, de los 13 municipios, de mayor a menor. */
+export function porMunicipio(i: Incendios, desde: string, hasta: string): { municipio: string; n: number }[] {
+  const suma = new Map(MUNICIPIOS.map((m) => [m, 0]));
+  for (const [dia, { municipios }] of i.dias) if (dia >= desde && dia <= hasta) for (const [m, n] of Object.entries(municipios)) suma.set(m, suma.get(m)! + n);
+  return [...suma].map(([municipio, n]) => ({ municipio, n })).sort((a, b) => b.n - a.n || a.municipio.localeCompare(b.municipio, "es"));
 }

@@ -19,6 +19,7 @@ export type Metodo = {
 const ORACLE = "Base de datos Oracle de la CDMB, copiada al SIC";
 const DIARIA = "El SIC la consulta una vez al día. El aire se carga en Oracle por meses.";
 
+const LIMITES: Fuente = { nombre: "Límites de los 13 municipios", entidad: "OpenStreetMap, los mismos del Visor de la Red de Monitoreo", lee: "Contorno de cada municipio de la jurisdicción.", actualiza: "Sin actualización periódica." };
 const RED_AIRE: Fuente = {
   nombre: "Sistema de Vigilancia de Calidad del Aire (SVCA)",
   entidad: ORACLE,
@@ -31,7 +32,7 @@ const RED_LLUVIA: Fuente = { nombre: "Red hidrometeorológica y estaciones autom
 const INCENDIOS: Fuente = {
   nombre: "FIRMS, incendios activos por satélite",
   entidad: "NASA, satélite NOAA-20, sensor VIIRS de 375 m",
-  lee: "Fecha, hora, coordenadas, confianza y tipo de cada punto de calor en Colombia y Venezuela. Se cuentan los de vegetación a 300 km o menos de Bucaramanga, sin los de confianza baja.",
+  lee: "Fecha, hora, coordenadas, confianza y tipo de cada punto de calor en Colombia y Venezuela. Se cuentan los de vegetación en los 13 municipios de la jurisdicción de la CDMB y hasta 300 km de su límite, sin los de confianza baja.",
   actualiza: "Archivo definitivo de 2022 a 2025, que la NASA amplía cada año. Los últimos siete días se consultan cada tres horas.",
   condiciones: "Datos abiertos, de uso libre con mención de la fuente.",
   enlace: "https://firms.modaps.eosdis.nasa.gov/",
@@ -42,22 +43,22 @@ export const METODOS: Metodo[] = [
     clave: "pronostico",
     nombre: "Pronóstico del aire",
     ruta: "/red-monitoreo/avanzado/pronostico",
-    objeto: "Estima el ICA del aire de cada estación para hoy y los cuatro días siguientes, a partir de los incendios que detecta el satélite en la región.",
+    objeto: "Estima el ICA del aire de cada estación para hoy y los cuatro días siguientes, a partir de los incendios que detecta el satélite en la jurisdicción de la CDMB y su entorno.",
     descripcion: [
-      "El pronóstico del aire se basa en los incendios de la región. El humo de la vegetación quemada viaja cientos de kilómetros y tarda varios días en dispersarse. Por eso los incendios de hoy anuncian parte del material particulado de los próximos días. El SIC lee cada tres horas los puntos de calor que detecta un satélite de la NASA a 300 km o menos de Bucaramanga, los compara con lo que han medido las estaciones de la CDMB desde 2022 y estima la concentración de cada una.",
+      "El pronóstico del aire se basa en los incendios de los 13 municipios de la jurisdicción de la CDMB y de su entorno. El humo de la vegetación quemada viaja cientos de kilómetros y tarda varios días en dispersarse. Por eso los incendios de hoy anuncian parte del material particulado de los próximos días. El SIC lee cada tres horas los puntos de calor que detecta un satélite de la NASA en la jurisdicción y hasta 300 km de su límite, los compara con lo que han medido las estaciones de la CDMB desde 2022 y estima la concentración de cada una.",
       "Antes de publicar, el SIC mide cuánto se equivoca con días que ya ocurrieron. Si los incendios no reducen el error 10 % o más frente a usar solo la temporada del año, ese día o esa estación quedan sin pronóstico. El margen de error de cada estación está en la pantalla.",
       "Las mediciones provienen del SVCA, guardado en Oracle, y los incendios del sistema FIRMS de la NASA, de acceso abierto. Se probó también el modelo mundial de Copernicus y se descartó: con los datos de la CDMB de 2022 a 2026 solo reducía el error entre 2 y 5 %.",
     ],
-    fuentes: [RED_AIRE, INCENDIOS, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
+    fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
-      "Se suman las detecciones de cinco días en dos zonas: a menos de 100 km y entre 100 y 300 km.",
+      "Se suman las detecciones de cinco días en dos zonas: la jurisdicción con los 100 km que la rodean, y la franja entre 100 y 300 km de su límite.",
       "En cada estación se ajusta una regresión entre la concentración diaria, esos dos conteos y el ciclo anual. Hay un ajuste para cada día de anticipación, que usa solo los incendios conocidos hasta la víspera.",
       "El ajuste se comprueba mes a mes: cada mes se estima solo con los meses anteriores a él y se compara con lo medido.",
       "Se publica el día en que los incendios reducen el error 10 % o más frente al mismo ajuste sin ellos.",
       "El intervalo y la probabilidad de superar el límite salen de los errores de esa comprobación.",
     ],
     formulas: [
-      { latex: String.raw`\ln C = T_d + e\,\ln(1+F_{100}) + f\,\ln(1+F_{300})`, explica: "C: concentración estimada; T: ciclo anual; F₁₀₀ y F₃₀₀: detecciones de cinco días a menos de 100 km y entre 100 y 300 km; e, f: coeficientes de la estación, por mínimos cuadrados." },
+      { latex: String.raw`\ln C = T_d + e\,\ln(1+F_{100}) + f\,\ln(1+F_{300})`, explica: "C: concentración estimada; T: ciclo anual; F₁₀₀ y F₃₀₀: detecciones de cinco días hasta 100 km del límite de la jurisdicción, incluida ella, y entre 100 y 300 km; e, f: coeficientes de la estación, por mínimos cuadrados." },
       { latex: String.raw`T_d = a + b\,\sin\!\left(\tfrac{2\pi d}{365{,}25}\right) + c\,\cos\!\left(\tfrac{2\pi d}{365{,}25}\right)`, explica: "d: día del año; a, b, c: coeficientes de la estación, ajustados junto con los anteriores." },
       { latex: String.raw`\text{Reducción del error}=1-\frac{\sum|C_e-C|}{\sum|C_t-C|}`, explica: "C: concentración medida; Cₑ: estimada; Cₜ: estimada con solo la temporada. Cero indica que los incendios no aportan." },
     ],
@@ -81,28 +82,30 @@ export const METODOS: Metodo[] = [
     clave: "incendios",
     nombre: "Incendios por satélite",
     ruta: "/red-monitoreo/avanzado/incendios",
-    objeto: "Muestra los incendios de vegetación a 300 km de Bucaramanga y en qué días altos de material particulado pudieron influir.",
+    objeto: "Muestra los incendios de vegetación en los 13 municipios de la jurisdicción y en su entorno, y en qué días altos de material particulado pudieron influir.",
     descripcion: [
-      "Incendios por satélite usa los puntos de calor que un satélite de la NASA registra dos veces al día sobre la región. El SIC los cuenta alrededor de Bucaramanga y los compara con el PM2.5 o el PM10 que midieron las estaciones de la CDMB esos mismos días.",
+      "Incendios por satélite usa los puntos de calor que un satélite de la NASA registra dos veces al día. El SIC cuenta los que caen en cada uno de los 13 municipios donde la CDMB es autoridad ambiental y los que ocurren hasta 300 km del límite de la jurisdicción, porque su humo también llega. Luego los compara con el PM2.5 o el PM10 que midieron las estaciones de la CDMB esos mismos días.",
       "Para cada periodo en que el aire estuvo muy por encima de lo habitual de su mes, la pantalla dice cuántas estaciones subieron a la vez, cuántos incendios hubo en los cinco días anteriores y si ese número fue alto para la época. Si subió toda la red y hubo muchos incendios, el caso es compatible con humo de la región. Si no los hubo, la causa hay que buscarla en otra parte.",
       "La coincidencia no prueba la causa. El tiempo seco favorece los incendios y también dificulta que el aire se limpie, por lo que cada caso debe confirmarse con el análisis del SVCA.",
     ],
-    fuentes: [RED_AIRE, INCENDIOS],
+    fuentes: [RED_AIRE, INCENDIOS, LIMITES],
     calculo: [
       "Lo habitual es la mediana de la estación en ese mes del año, con todos los años de la serie.",
       "Un día es alto si la red supera lo habitual en 50 % o más, en promedio de las estaciones que midieron, con dos estaciones o más.",
-      "Los incendios de cada día son las detecciones de ese día y de los cuatro anteriores. Se comparan con los demás días del mismo mes calendario.",
+      "Cada detección se asigna al municipio donde cae. La distancia de las demás se mide en línea recta desde el límite de la jurisdicción.",
+      "Los incendios de cada día son las detecciones de ese día y de los cuatro anteriores, en la jurisdicción y hasta 300 km. Se comparan con los demás días del mismo mes calendario.",
       "Compatible con incendios: más detecciones que en 8 de cada 10 días del mes. Sin señal: menos que en la mitad de los días. Entre los dos, no concluyente.",
       "La relación de toda la serie se mide con la correlación de Spearman, después de descontar la temporada.",
     ],
     formulas: [{ latex: String.raw`v_t=\exp\!\left(\frac{1}{n}\sum_{i=1}^{n}\ln\frac{C_{i,t}}{\tilde{C}_{i,m}}\right)`, explica: "v: veces lo habitual; C: concentración de la estación i en el día t; C̃: mediana de esa estación en el mes m; n: estaciones que midieron ese día." }],
     grafica: "En las barras, hacia la derecha el aire estuvo peor que lo habitual y hacia la izquierda, mejor. Si los incendios no influyeran, las cinco barras serían parecidas.",
     error: [
-      "Con el PM2.5 de la CDMB de 2022 a 2025, la correlación sin la temporada fue de 0,77 de enero a abril y de 0,51 de mayo a diciembre. El valor vigente está en la pantalla.",
-      "Descontadas también la lluvia y la humedad del modelo ERA5, la correlación de todo el año bajó de 0,58 a 0,43: una parte se debe al tiempo seco y otra no.",
+      "Con el PM2.5 de la CDMB de 2022 a 2025, la correlación sin la temporada fue de 0,74 de enero a abril y de 0,49 de mayo a diciembre. El valor vigente está en la pantalla.",
+      "Descontadas también la lluvia y la humedad del modelo ERA5, la correlación de todo el año bajó de 0,56 a 0,42: una parte se debe al tiempo seco y otra no.",
       "El sensor distingue áreas de unos 375 m. Las nubes y el humo denso ocultan incendios, por lo que el conteo es un mínimo.",
     ],
     limitaciones: [
+      "Una detección cerca del límite entre dos municipios puede quedar asignada al vecino: el contorno está simplificado a unos 200 m y el sensor distingue áreas de unos 375 m.",
       "Muestra coincidencia, no causa. No mide el humo ni la composición de las partículas.",
       "Una detección es un punto de calor en un paso del satélite. Un incendio grande suma muchas y uno pequeño o breve puede no aparecer.",
       "No usa la dirección del viento. En las pruebas, seguir la trayectoria del aire no mejoró el resultado frente a contar los incendios por distancia.",
@@ -114,9 +117,9 @@ export const METODOS: Metodo[] = [
     clave: "simulador",
     nombre: "Simulador del ICA7",
     ruta: "/red-monitoreo/avanzado/simulador",
-    objeto: "Calcula cómo cambiaría la calidad del agua de una corriente si se redujera la contaminación en uno de sus puntos.",
+    objeto: "Calcula cómo cambiaría la calidad del agua de una corriente de la jurisdicción si se redujera la contaminación en uno de sus puntos.",
     descripcion: [
-      "El simulador del ICA7 toma las muestras que la CDMB ya midió en los puntos de una corriente y calcula de nuevo el índice de calidad del agua de siete variables (ICA7) como si la contaminación hubiera sido menor. Usted elige el punto intervenido y el porcentaje que se reduce de cada variable: DQO, coliformes fecales, sólidos suspendidos, conductividad, nutrientes o déficit de oxígeno. No reproduce el caudal ni el movimiento del agua.",
+      "El simulador del ICA7 toma las muestras que la CDMB ya midió en las corrientes de los 13 municipios de su jurisdicción y calcula de nuevo el índice de calidad del agua de siete variables (ICA7) como si la contaminación hubiera sido menor. Usted elige el punto intervenido y el porcentaje que se reduce de cada variable: DQO, coliformes fecales, sólidos suspendidos, conductividad, nutrientes o déficit de oxígeno. No reproduce el caudal ni el movimiento del agua.",
       "Con esa reducción, el SIC muestra el ICA7 medido y el simulado de cada punto, la categoría a la que llegaría, el efecto en los puntos aguas abajo, la reducción mínima para subir de categoría y qué concentraciones quedarían dentro del objetivo de calidad del tramo.",
       "Las muestras provienen de la red de corrientes hídricas de la CDMB, guardada en Oracle. La fórmula del ICA7 es la del IDEAM y los objetivos de calidad son los adoptados por la CDMB para cada tramo. El resultado es un escenario de referencia: no indica qué obra se necesita ni en cuánto tiempo se lograría.",
     ],
@@ -164,9 +167,9 @@ export const METODOS: Metodo[] = [
     clave: "hallazgos",
     nombre: "Hallazgos del mes",
     ruta: "/red-monitoreo/avanzado/hallazgos",
-    objeto: "Reúne lo más relevante de las tres redes en un mes: excedencias, récords, cambios de categoría, anomalías y falta de datos.",
+    objeto: "Reúne lo más relevante de las tres redes de la jurisdicción en un mes: excedencias, récords, cambios de categoría, anomalías y falta de datos.",
     descripcion: [
-      "Los hallazgos del mes comparan los datos de las tres redes con la norma y con la historia de cada estación, y reúnen en una sola lista lo que se sale de lo usual: días sobre el límite, valores récord, meses muy distintos de su promedio, cambios de categoría del ICA7 y estaciones con pocos datos.",
+      "Los hallazgos del mes comparan los datos de las tres redes de monitoreo, en los 13 municipios de la jurisdicción de la CDMB, con la norma y con la historia de cada estación, y reúnen en una sola lista lo que se sale de lo usual: días sobre el límite, valores récord, meses muy distintos de su promedio, cambios de categoría del ICA7 y estaciones con pocos datos.",
       "La información proviene de las bases de la CDMB en Oracle y no usa fuentes externas. Las reglas son fijas y se publican más abajo. Indican qué es inusual, no su causa.",
     ],
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],

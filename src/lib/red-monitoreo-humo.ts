@@ -19,7 +19,7 @@ export type DiaRed = {
   valor: number;
   afectadas: number;
   miden: number;
-  /** Incendios de los días anteriores en 300 km; null si no hay archivo. */
+  /** Incendios de los días anteriores en la jurisdicción y hasta 300 km; null si no hay archivo. */
   incendios: number | null;
   /** Parte de los días del mismo mes calendario con menos incendios. */
   percentil: number | null;

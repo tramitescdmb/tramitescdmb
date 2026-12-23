@@ -4,6 +4,7 @@ import { leerPeriodo, parametroDe } from "@/lib/red-monitoreo";
 import { intervalo } from "@/lib/red-monitoreo-formato";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { codigoPunto, CORRIENTES, tramoDe } from "@/lib/red-monitoreo-rios";
+import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
 import { REDUCIBLES } from "@/lib/red-monitoreo-simulador";
 import { datosSimulador } from "@/lib/red-monitoreo-simulador-datos";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
@@ -39,7 +40,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
           {
             id: estacion.id,
             codigo,
-            nombre: estacion.nombre.replace(estacion.codigo, "").replace(codigo, "").trim(),
+            nombre: [estacion.nombre.replace(estacion.codigo, "").replace(codigo, "").trim(), municipioEstacion(estacion)].filter(Boolean).join(", "),
             muestras: propias,
             objetivos: CON_OBJETIVO.flatMap((p) => {
               const max = objetivos[p]?.max;

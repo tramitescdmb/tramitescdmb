@@ -28,8 +28,10 @@ export function PresentacionMetodo({ metodo: m }: { metodo: Metodo }) {
   return (
     <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <TituloVista titulo={m.nombre} muestra={m.objeto} />
-        <div className="print:hidden">
+        <div className="min-w-0 flex-1 basis-72">
+          <TituloVista titulo={m.nombre} muestra={m.objeto} />
+        </div>
+        <div className="flex-none print:hidden">
           <BotonImprimir />
         </div>
       </div>
