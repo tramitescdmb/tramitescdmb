@@ -34,7 +34,8 @@ type RolContratacion =
   | "BANCO_PROYECTOS"
   | "PRESUPUESTO"
   | "CONSULTA"
-  | "TESORERIA";
+  | "TESORERIA"
+  | "OFERENTE";
 
 const ESTADOS_CUENTA: { valor: EstadoCuenta; etiqueta: string; ayuda: string; clase: string }[] = [
   { valor: "HABILITADA", etiqueta: "Habilitada", ayuda: "Puede iniciar sesión con normalidad.", clase: "border-cdmb-600 bg-cdmb-50 text-cdmb-800" },

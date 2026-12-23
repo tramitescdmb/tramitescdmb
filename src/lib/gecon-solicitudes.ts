@@ -129,6 +129,7 @@ const SELECT_SOLICITUD = {
   motivoDevolucion: true,
   vecesDevuelta: true,
   aceptadaEn: true,
+  oferenteAccesoHasta: true,
   creadaPor: { select: { nombre: true } },
   expediente: {
     select: {
@@ -146,8 +147,13 @@ const SELECT_SOLICITUD = {
 
 export type SolicitudCompleta = Prisma.SolicitudContratoGetPayload<{ select: typeof SELECT_SOLICITUD }>;
 
-export function paraPermisos(s: { estado: EstadoSolicitudContrato; aplicaBancoProyectos: boolean; expediente: { dependenciaSolicitanteId: string } }): SolicitudParaPermisos {
-  return { estado: s.estado, aplicaBancoProyectos: s.aplicaBancoProyectos, dependenciaId: s.expediente.dependenciaSolicitanteId };
+export function paraPermisos(s: {
+  expedienteId?: string;
+  estado: EstadoSolicitudContrato;
+  aplicaBancoProyectos: boolean;
+  expediente: { dependenciaSolicitanteId: string };
+}): SolicitudParaPermisos {
+  return { estado: s.estado, aplicaBancoProyectos: s.aplicaBancoProyectos, dependenciaId: s.expediente.dependenciaSolicitanteId, expedienteId: s.expedienteId };
 }
 
 function datosAviso(s: SolicitudCompleta) {

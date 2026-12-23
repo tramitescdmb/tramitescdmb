@@ -17,12 +17,14 @@ const inputCls =
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string; modo?: string }>;
+  searchParams: Promise<{ error?: string; next?: string; modo?: string; aviso?: string }>;
 }) {
   const params = await searchParams;
   const error = params.error ? ERRORES[params.error] ?? params.error : null;
   const next = destinoTrasIngreso(params.next);
-  const modo = params.modo === "institucional" ? "institucional" : "directorio-activo";
+  // El oferente invitado entra con su correo personal (23-dic-2026); llega aquí desde el enlace de su invitación.
+  const modo = params.modo === "institucional" ? "institucional" : params.modo === "oferente" || params.next?.startsWith("/contratacion/mis-documentos") ? "oferente" : "directorio-activo";
+  const aviso = params.aviso ? String(params.aviso).slice(0, 200) : null;
   const config = await getConfiguracionSitio();
   const conPqrsd = await pqrsdPublicoVisible();
   const hayDirectorioActivo = directorioActivoConfigurado();
@@ -44,6 +46,7 @@ export default async function LoginPage({
         </div>
 
         {error && <div className="mb-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</div>}
+        {aviso && !error && <div className="mb-4 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">{aviso}</div>}
 
         <form action="/api/auth/login" method="post" className="space-y-4">
           <input type="hidden" name="next" value={next} />
@@ -79,18 +82,17 @@ export default async function LoginPage({
             />
           </div>
 
-          {hayDirectorioActivo && (
-            <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-stone-700">
-                <IconShieldCheck className="h-4 w-4 text-cdmb-600" aria-hidden />
-                Tipo de conexión
-              </label>
-              <select name="modo" defaultValue={modo} className={inputCls}>
-                <option value="directorio-activo">Directorio activo CDMB</option>
-                <option value="institucional">Administrador (correo)</option>
-              </select>
-            </div>
-          )}
+          <div>
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-stone-700">
+              <IconShieldCheck className="h-4 w-4 text-cdmb-600" aria-hidden />
+              Tipo de conexión
+            </label>
+            <select name="modo" defaultValue={!hayDirectorioActivo && modo === "directorio-activo" ? "institucional" : modo} className={inputCls}>
+              {hayDirectorioActivo && <option value="directorio-activo">Directorio activo CDMB</option>}
+              <option value="oferente">Oferente invitado (correo personal)</option>
+              <option value="institucional">Administrador (correo)</option>
+            </select>
+          </div>
 
           <button
             type="submit"

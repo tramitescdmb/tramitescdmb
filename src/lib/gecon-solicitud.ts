@@ -359,7 +359,18 @@ export function faltantesParaRadicar(s: { aplicaBancoProyectos: boolean }, docum
 
 // ───────────────────────── Quién ve y quién hace qué ─────────────────────────
 
-export type SolicitudParaPermisos = { dependenciaId: string; estado: EstadoSolicitudContrato; aplicaBancoProyectos: boolean };
+export type SolicitudParaPermisos = {
+  dependenciaId: string;
+  estado: EstadoSolicitudContrato;
+  aplicaBancoProyectos: boolean;
+  /** Para saber si quien consulta es el oferente invitado a esta solicitud. */
+  expedienteId?: string;
+};
+
+/** El oferente invitado por la Unidad Gestora a esta solicitud, con el acceso vigente (23-dic-2026). */
+export function esOferenteDe(p: PermisosUsuario, s: SolicitudParaPermisos): boolean {
+  return Boolean(s.expedienteId && p.oferenteDeSolicitudes?.has(s.expedienteId));
+}
 
 export function solicitudEditable(estado: EstadoSolicitudContrato): boolean {
   return estado === "BORRADOR" || estado === "DEVUELTA";
@@ -412,14 +423,21 @@ export function puedeCrearSolicitudContrato(p: PermisosUsuario): boolean {
  * PARCIAL: Talento Humano y Banco de Proyectos, mientras no la acepten; ven los datos, el RT (Talento Humano, también el FO86) y lo que les toca cargar,
  * no los documentos personales del oferente.
  */
-export function vistaDeSolicitud(p: PermisosUsuario, s: SolicitudParaPermisos): "COMPLETA" | "PARCIAL" | null {
+export function vistaDeSolicitud(p: PermisosUsuario, s: SolicitudParaPermisos): "COMPLETA" | "PARCIAL" | "OFERENTE" | null {
   if (veTodasLasSolicitudes(p) || esUnidadGestoraDe(p, s.dependenciaId) || esJefeDe(p, s.dependenciaId)) return "COMPLETA";
   // El Servidor designado la recibe radicada y la sigue consultando mientras está devuelta (solo lectura).
   if ((s.estado === "RADICADA" || s.estado === "DEVUELTA") && esServidorDesignado(p)) return "COMPLETA";
   if (s.estado === "ACEPTADA") return null;
   if (esTalentoHumano(p)) return "PARCIAL";
   if (esBancoProyectos(p) && s.aplicaBancoProyectos) return "PARCIAL";
+  // El oferente invitado ve solo sus propias casillas (ranuraVisibleParaOferente).
+  if (esOferenteDe(p, s)) return "OFERENTE";
   return null;
+}
+
+/** Las casillas que ve el oferente invitado: las suyas (A-BS-FO80, «Lo aporta: Oferente»). */
+export function ranuraVisibleParaOferente(ranura: Ranura): boolean {
+  return ranura.delOferente === true;
 }
 
 /** Ranuras que esta persona ve en vista parcial: el RT, las que le toca cargar y, Talento Humano, el FO86 que le dirigen. */
@@ -430,7 +448,11 @@ export function ranuraVisibleEnParcial(p: PermisosUsuario, ranura: Ranura): bool
 }
 
 export function puedeCargarEnRanura(p: PermisosUsuario, s: SolicitudParaPermisos, ranura: Ranura): boolean {
-  if (!solicitudEditable(s.estado) || !geconPuedeCargarDocumentos(p)) return false;
+  if (!solicitudEditable(s.estado)) return false;
+  // El oferente invitado carga sus propios documentos (lo decide la invitación, no la matriz de su perfil); la Unidad
+  // Gestora puede seguir cargándolos por él.
+  if (ranura.delOferente && esOferenteDe(p, s)) return true;
+  if (!geconPuedeCargarDocumentos(p)) return false;
   if (ranura.obligatoria === "banco" && !s.aplicaBancoProyectos) return false;
   if (p.esAdmin) return true;
   if (ranura.responsable === "UNIDAD_GESTORA") return esUnidadGestoraDe(p, s.dependenciaId);

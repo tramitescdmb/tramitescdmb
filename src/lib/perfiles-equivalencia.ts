@@ -56,7 +56,7 @@ export type RolLegado =
   // Roles de GECON que nacen con la matriz (3-dic-2026): sin regla anterior de la que derivarla.
   | { tipo: "GECON_PROPIO"; rol: RolGeconPropio };
 
-export type RolGeconPropio = "UNIDAD_GESTORA" | "SERVIDOR_DESIGNADO" | "TALENTO_HUMANO" | "BANCO_PROYECTOS" | "PRESUPUESTO" | "CONSULTA" | "TESORERIA";
+export type RolGeconPropio = "UNIDAD_GESTORA" | "SERVIDOR_DESIGNADO" | "TALENTO_HUMANO" | "BANCO_PROYECTOS" | "PRESUPUESTO" | "CONSULTA" | "TESORERIA" | "OFERENTE";
 
 const POR_TAREA: Matriz = {
   "gecon.acceso": ["LEER"],
@@ -101,6 +101,11 @@ export const MATRIZ_GECON_PROPIA: Record<RolGeconPropio, Matriz> = {
     "gecon.expedientes": ["LEER"],
     "gecon.precontractual": ["LEER"],
     "gecon.tesoreria": ["LEER"],
+  },
+  // Oferente por contratar (23-dic-2026): solo carga sus documentos en la solicitud que lo invitó, mientras dure el
+  // acceso. No ve expedientes ni otros módulos; lo que puede tocar lo decide la invitación (permisos.oferenteDeSolicitudes).
+  OFERENTE: {
+    "gecon.acceso": ["LEER"],
   },
   // Dirección General y Control Interno: ven todo, sin modificar nada.
   CONSULTA: {
@@ -358,6 +363,14 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
     descripcion:
       "Grupo Tesorería y Cartera de la SAF: recibe el aviso de cada cuenta aprobada para pago y la ve en «Cuentas por pagar», con la cuenta de cobro, el acta y la certificación bancaria del contratista. Solo consulta; GECON cierra la cuenta cuando SECOP II la marca pagada.",
     rol: { tipo: "GECON_PROPIO", rol: "TESORERIA" },
+  },
+  {
+    claveOrigen: "GECON:OFERENTE",
+    nombre: "GECON — Oferente (por contratar)",
+    modulo: "GECON",
+    descripcion:
+      "Cuenta temporal del oferente invitado por la Unidad Gestora: carga sus propios documentos (hoja de vida, educación, experiencia, antecedentes…) en la solicitud que lo invitó, mientras está en preparación o devuelta y por 15 días. No ve nada más. Al contratarse pasa a Contratista.",
+    rol: { tipo: "GECON_PROPIO", rol: "OFERENTE" },
   },
   {
     claveOrigen: "GECON:CONSULTA",

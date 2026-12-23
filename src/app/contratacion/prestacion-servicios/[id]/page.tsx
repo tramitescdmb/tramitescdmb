@@ -32,6 +32,7 @@ import {
   faltanParaAceptar,
   revisionDelServidor,
   ranuraVisibleEnParcial,
+  ranuraVisibleParaOferente,
   ranurasQueAplican,
   vistaDeSolicitud,
   type EstadoRanura,
@@ -51,6 +52,8 @@ import { puedeConsultarAlertas } from "@/lib/gecon-alertas-permiso";
 import { archivoDeRanura } from "@/lib/gecon-archivos-oferente";
 import { archivosDeCasilla, registroDe } from "@/lib/gecon-soportes";
 import { RegistroHojaDeVida } from "@/components/gecon/RegistroHojaDeVida";
+import { InvitarOferente } from "@/components/gecon/InvitarOferente";
+import { estadoInvitacion } from "@/lib/gecon-oferente-acceso";
 import { esRanuraConRegistro, textoTiempo, tiempoDeExperiencia, type DatosRegistro, type RanuraConRegistro } from "@/lib/gecon-registros-hv";
 import { hoyBogota } from "@/lib/gecon-registros-hv-servidor";
 
@@ -86,13 +89,17 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
   const vista = vistaDeSolicitud(permisos, sp);
   if (!vista) return <SinAccesoSolicitud estado={ETIQUETA_ESTADO_SOLICITUD[solicitud.estado]} />;
 
-  const ranuras = ranurasQueAplican(solicitud).filter((r) => vista === "COMPLETA" || ranuraVisibleEnParcial(permisos, r));
+  const ranuras = ranurasQueAplican(solicitud).filter((r) =>
+    vista === "COMPLETA" ? true : vista === "OFERENTE" ? ranuraVisibleParaOferente(r) : ranuraVisibleEnParcial(permisos, r)
+  );
+  const esOferente = vista === "OFERENTE";
   const cargaRt = ranuras.some((r) => r.firma === "JEFE" && puedeCargarEnRanura(permisos, sp, r));
   const cargaCertTh = ranuras.some((r) => r.firma === "COORDINADOR_TH" && puedeCargarEnRanura(permisos, sp, r));
   const recibe = puedeRecibirSolicitud(permisos, sp);
   const gestiona = puedeGestionarSolicitud(permisos, sp);
   // El Administrador o el Jefe de contratación puede eliminarla (queda oculta y en la auditoría), salvo si es la suya.
   const puedeEliminar = puedeEliminarExpedienteContractual(permisos) && !esSuPropioContrato(permisos, { id });
+  const invitacion = puedeGestionarSolicitud(permisos, sp) ? await estadoInvitacion(id) : null;
   const [docs, rt, coordinadoresTh, profesionales, eventos] = await Promise.all([
     documentosDeSolicitud(id),
     cargaRt ? jefesQueFirmanRt(sp.dependenciaId) : null,
@@ -223,7 +230,11 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
         accion={
           <span className="flex flex-wrap items-center gap-3">
             {puedeEliminar && <EliminarExpedienteBoton expedienteId={id} numero={solicitud.expediente.numero} esSolicitud />}
-            <Link href="/contratacion/prestacion-servicios" className="text-cdmb-700 hover:underline">Volver a Prestación de servicios</Link>
+            {esOferente ? (
+              <Link href="/contratacion/mis-documentos" className="text-cdmb-700 hover:underline">Volver a Mis documentos</Link>
+            ) : (
+              <Link href="/contratacion/prestacion-servicios" className="text-cdmb-700 hover:underline">Volver a Prestación de servicios</Link>
+            )}
           </span>
         }
       >
@@ -248,6 +259,21 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
         </div>
       )}
 
+      {esOferente && (
+        <Panel>
+          <p className="text-sm text-stone-700">
+            <span className="text-xs text-stone-500">Objeto: </span>
+            {solicitud.expediente.objeto}
+          </p>
+          <p className="mt-2 text-xs text-stone-600">
+            Cargue en PDF cada documento en su casilla y complete los datos de cada estudio y experiencia (como en el SIGEP II).
+            {solicitud.oferenteAccesoHasta ? ` Puede cargar hasta el ${formatearFechaHora(solicitud.oferenteAccesoHasta)}.` : ""} La Unidad Gestora los revisa
+            antes de radicar y la Oficina de Contratación los valida.
+          </p>
+        </Panel>
+      )}
+
+      {!esOferente && (
       <Panel>
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -323,16 +349,24 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
           </details>
         )}
       </Panel>
+      )}
 
-      <Panel>
-        <TituloSeccion variante="seccion">Documentos de la dependencia y de otras áreas</TituloSeccion>
-        <ul className="mt-2">{deAreas.map(fila)}</ul>
-      </Panel>
+      {!esOferente && (
+        <Panel>
+          <TituloSeccion variante="seccion">Documentos de la dependencia y de otras áreas</TituloSeccion>
+          <ul className="mt-2">{deAreas.map(fila)}</ul>
+        </Panel>
+      )}
 
       {delOferente.length > 0 && (
         <Panel>
           <TituloSeccion variante="seccion">Documentos del oferente (A-BS-FO80)</TituloSeccion>
-          <p className="mt-1 text-xs text-stone-500">Los carga la Unidad Gestora. La Oficina de Contratación los valida después de recibir la solicitud.</p>
+          <p className="mt-1 text-xs text-stone-500">
+            {esOferente
+              ? "Cárguelos usted (o la Unidad Gestora por usted). La Oficina de Contratación los valida después de recibir la solicitud."
+              : "Los carga la Unidad Gestora o el oferente invitado. La Oficina de Contratación los valida después de recibir la solicitud."}
+          </p>
+          {gestiona && <InvitarOferente expedienteId={id} correo={solicitud.oferenteCorreo} estado={invitacion} />}
           {casillasZip.length > 0 && (
             <div className="mt-3 space-y-3 rounded-lg border border-cdmb-100 bg-cdmb-50 p-3">
               <InstruccionesOferente />

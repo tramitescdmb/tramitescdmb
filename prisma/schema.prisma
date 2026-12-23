@@ -194,6 +194,8 @@ model Usuario {
   notificaciones             Notificacion[]             @relation("NotificacionUsuario")
   borradoresMemorando        BorradorMemorando[]        @relation("BorradorMemorandoAutor")
   historialPasswords         HistorialPassword[]
+  solicitudesComoOferente    SolicitudContrato[]        @relation("SolicitudContratoOferente")
+  enlacesAccesoOferente      EnlaceAccesoOferente[]     @relation("EnlaceAccesoOferenteUsuario")
   historialCargos            HistorialCargo[]           @relation("HistorialCargoUsuario")
   perfiles                   UsuarioPerfil[]            @relation("UsuarioPerfilUsuario")
   excepcionesPermiso         ExcepcionPermisoUsuario[]  @relation("ExcepcionPermisoUsuario")
@@ -2458,6 +2460,8 @@ enum RolContratacion {
   // Grupo Tesorería y Cartera de la SAF (pago mensual del CD-CPS, decisión del usuario del 9-dic-2026): recibe las cuentas
   // aprobadas para pago y consulta lo necesario para girar (certificación bancaria, cuenta de cobro y acta).
   TESORERIA
+  // Oferente por contratar (23-dic-2026): cuenta temporal que solo carga sus documentos en la solicitud que lo invitó.
+  OFERENTE
 }
 
 /// GECON: dependencia cuyo jefe aprueba los contratos de otra. Por el Manual, la Subdirección Administrativa
@@ -2675,12 +2679,34 @@ model SolicitudContrato {
   motivoDevolucion       String?                 @db.Text
   vecesDevuelta          Int                     @default(0)
   aceptadaEn             DateTime?
+  /// Oferente invitado por la Unidad Gestora a cargar sus propios documentos (23-dic-2026), hasta oferenteAccesoHasta.
+  oferenteUsuarioId      String?
+  oferenteInvitadoEn     DateTime?
+  oferenteAccesoHasta    DateTime?
 
-  expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
-  creadaPor  Usuario               @relation("SolicitudContratoCreadaPor", fields: [creadaPorId], references: [id])
+  expediente      ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  creadaPor       Usuario               @relation("SolicitudContratoCreadaPor", fields: [creadaPorId], references: [id])
+  oferenteUsuario Usuario?              @relation("SolicitudContratoOferente", fields: [oferenteUsuarioId], references: [id], onDelete: SetNull)
 
   @@index([estado])
   @@index([creadaPorId])
+  @@index([oferenteUsuarioId])
+}
+
+/// Enlace de un solo uso para que el oferente invitado defina su contraseña (23-dic-2026). Se guarda solo el hash del
+/// token; vence a las 72 horas.
+model EnlaceAccesoOferente {
+  id          String    @id @default(cuid())
+  usuarioId   String
+  tokenHash   String    @unique
+  expiraEn    DateTime
+  usadoEn     DateTime?
+  creadoPorId String
+  createdAt   DateTime  @default(now())
+
+  usuario Usuario @relation("EnlaceAccesoOferenteUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
 }
 
 /// GECON · Fase contractual (decisiones del usuario del 6-dic-2026): el informe de cada mes de un contrato CD-CPS.

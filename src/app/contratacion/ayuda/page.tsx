@@ -566,7 +566,11 @@ export default async function ContratacionAyudaPage() {
           archivo es un registro con sus datos (institución, título o cargo y fechas). La Unidad Gestora los completa con «Completar
           datos» antes de radicar, el Profesional líder valida cada registro y la casilla de experiencia muestra el tiempo total. En la educación formal, la institución
           (colegio para bachiller; universidad o institución del SNIES para los demás niveles) y el programa se buscan en el
-          catálogo del Ministerio de Educación, que se actualiza cada mes desde datos.gov.co; si no aparece, se escribe a mano. El Administrador o el Jefe de contratación puede
+          catálogo del Ministerio de Educación, que se actualiza cada mes desde datos.gov.co; si no aparece, se escribe a mano. La Unidad Gestora puede invitar al oferente a cargar él mismo
+          sus documentos («Invitar al oferente a cargar sus documentos»): GECON le crea una cuenta temporal y le envía al correo un
+          enlace de un solo uso (72 horas) para definir su contraseña; entra con «Oferente invitado (correo personal)», solo ve «Mis
+          documentos» y sus casillas, y puede cargar durante 15 días mientras la solicitud está en preparación o devuelta. La Unidad
+          Gestora puede reenviar el enlace, quitarle el acceso y seguir cargando por él. El Administrador o el Jefe de contratación puede
           cargar cualquiera para corregir, y si el expediente lo creó Contratación sin solicitud, Contratación también carga lo de los
           demás.
         </p>
