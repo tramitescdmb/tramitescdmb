@@ -1,24 +1,28 @@
 import { calcularIca, categoriaIca, type Parametro } from "@/lib/red-monitoreo";
 import { pearson } from "@/lib/red-monitoreo-asociacion";
-import { nombreCorto, type Tono } from "@/lib/red-monitoreo-comentarios";
+import { enFrase, lapso, nombreCorto, type Tono } from "@/lib/red-monitoreo-comentarios";
 import { media, MESES, numero, rangos } from "@/lib/red-monitoreo-estadistica";
-import { decimales, fechaTexto, lista, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
+import { decimales, fechaTexto, lista, plural, porcentaje } from "@/lib/red-monitoreo-formato";
 import { esConfiable, MEJORA_MINIMA, MESES_COMPROBADOS, type Comprobacion } from "@/lib/red-monitoreo-pronostico";
 import type { EstacionPronostico } from "@/lib/red-monitoreo-pronostico-datos";
 
 /** Conclusión de un resultado del pronóstico: reglas fijas sobre las cifras de la misma pantalla. */
 export type Conclusion = { tono: Tono; sintesis: string; apoyo: string };
-export type ConclusionEstacion = Conclusion & { cifras: { nombre: string; valor: string }[] };
 
 const diaMes = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", timeZone: "UTC" });
 const mesAnio = (mes: string) => `${MESES[Number(mes.slice(5)) - 1]} de ${mes.slice(0, 4)}`;
+const mesDe = (f: string) => MESES[Number(f.slice(5, 7)) - 1];
 const categoria = (p: Parametro, valor: number) => categoriaIca(calcularIca(p.codigo, valor)!).nombre;
+/** «PM2.5», «ozono». */
+const contaminante = (p: Parametro) => enFrase(p).split(",")[0];
 /** «26 a 31 %», o una sola cifra si las dos se ven iguales. */
 const tramo = (xs: number[], texto: (n: number) => string) => {
   const [a, b] = [texto(Math.min(...xs)), texto(Math.max(...xs))];
   return a === b ? a : `${a.replace(/ %$/, "")} a ${b}`;
 };
-const probabilidad = (r: number) => (r < 0.01 ? "menor del 1 %" : porcentaje(r));
+export const probabilidad = (r: number) => (r < 0.01 ? "menor del 1 %" : porcentaje(r));
+/** Una diferencia menor con lo usual del mes no se señala. */
+const SIMILAR = 0.05;
 
 /** Categorías de menor a mayor concentración: «Aceptable», o «entre Buena y Aceptable». */
 function categorias(p: Parametro, valores: number[]): string {
@@ -26,61 +30,103 @@ function categorias(p: Parametro, valores: number[]): string {
   return a === b ? a : `entre ${a} y ${b}`;
 }
 
-/** Lo que resulta para toda la red. */
+const diasDe = (estaciones: EstacionPronostico[]) => estaciones.flatMap((e) => e.estimados.map((d) => ({ ...d, estacion: nombreCorto(e.estacion) })));
+const mayorDe = (estaciones: EstacionPronostico[]) => diasDe(estaciones).reduce((x, d) => (d.valor > x.valor ? d : x));
+
+/** El resultado principal: si en los días publicados se supera la norma en alguna estación. */
 export function conclusionRed(estaciones: EstacionPronostico[], p: Parametro): Conclusion {
-  const dias = estaciones.flatMap((e) => e.estimados.map((d) => ({ ...d, estacion: nombreCorto(e.estacion) })));
-  const mayor = dias.reduce((x, d) => (d.valor > x.valor ? d : x));
-  const limite = p.limite?.valor;
-  const sobre = limite === undefined ? [] : dias.filter((d) => d.valor > limite);
-  const lugar = estaciones.length === 1 ? nombreCorto(estaciones[0].estacion) : `las ${estaciones.length} estaciones`;
-  return {
-    tono: sobre.length ? "alerta" : "dato",
-    sintesis: sobre.length
-      ? `Se estima superación del nivel de ${numero(limite!)} ${p.unidad} en ${lista([...new Set(sobre.map((d) => d.estacion))])}.`
-      : `Categoría ${categorias(p, dias.map((d) => d.valor))} en ${lugar}${limite === undefined ? "" : `, sin superar el nivel de ${numero(limite)} ${p.unidad}`}.`,
-    apoyo: `El valor más alto se estima en ${mayor.estacion} el ${diaMes(mayor.fecha)}: ${numero(mayor.valor)} ${p.unidad}, con intervalo de ${numero(mayor.bajo)} a ${numero(mayor.alto)}.`,
-  };
+  const dias = diasDe(estaciones);
+  const fechas = dias.map((d) => d.fecha).sort();
+  const limite = p.limite!.valor;
+  const sobre = dias.filter((d) => d.valor > limite);
+  const cuando = fechas[0] === fechas[fechas.length - 1] ? `El ${diaMes(fechas[0])}` : `Del ${lapso({ desde: fechas[0], hasta: fechas[fechas.length - 1] })}`;
+  const ica = `El ICA del aire estimado es ${categorias(p, dias.map((d) => d.valor))}`;
+  return sobre.length
+    ? { tono: "alerta", sintesis: `${cuando}, el ${contaminante(p)} superaría el nivel máximo permisible de ${numero(limite)} ${p.unidad} en ${lista([...new Set(sobre.map((d) => d.estacion))])}.`, apoyo: `${ica}.` }
+    : { tono: "bien", sintesis: `${cuando}, el ${contaminante(p)} no superaría el nivel máximo permisible de ${numero(limite)} ${p.unidad} en ninguna estación.`, apoyo: `${ica} en ${estaciones.length === 1 ? nombreCorto(estaciones[0].estacion) : `las ${estaciones.length} estaciones`}.` };
 }
 
-/** Lo que resulta para una estación: categoría, cambio en los días publicados, diferencia con lo habitual y peso de los incendios. */
-export function conclusionEstacion(e: EstacionPronostico, p: Parametro, hoy: string): ConclusionEstacion {
+export type Eslabon = { titulo: string; cifra: string; texto: string };
+
+/** De dónde sale la conclusión, en orden: incendios recientes, su efecto en la concentración y la comparación con la norma. */
+export function razones(estaciones: EstacionPronostico[], p: Parametro, hoy: string, recientes: [number, number] | null, delMes: number | null): Eslabon[] {
+  const mes = mesDe(hoy);
+  const total = recientes ? recientes[0] + recientes[1] : null;
+  const veces = total !== null && delMes ? total / delMes : null;
+  const diferencias = estaciones.flatMap((e) => (e.habitual && e.estimados[0].fecha === hoy ? [e.estimados[0].valor / e.habitual.mediana - 1] : []));
+  const [menor, mayor] = [Math.min(...diferencias), Math.max(...diferencias)];
+  const alto = mayorDe(estaciones);
+  const limite = p.limite!.valor;
+  return [
+    ...(total === null
+      ? []
+      : [
+          {
+            titulo: "Incendios en la región",
+            cifra: `${total.toLocaleString("es-CO")} en cinco días`,
+            texto: `Los detectó el satélite a 300 km o menos de la jurisdicción${veces === null ? "" : `. En ${mes} lo usual son ${numero(Math.round(delMes!))}: ${veces >= 1.2 ? `hay ${decimales(veces, 1)} veces esa cantidad` : veces <= 0.8 ? "hay menos de lo usual" : "la cantidad es similar"}`}.`,
+          },
+        ]),
+    ...(diferencias.length === 0
+      ? []
+      : [
+          {
+            titulo: `${contaminante(p).replace(/^o/, "O")} estimado para hoy`,
+            cifra: menor > SIMILAR ? `${tramo(diferencias, porcentaje)} más que lo usual` : mayor < -SIMILAR ? `${tramo(diferencias.map(Math.abs), porcentaje)} menos que lo usual` : "Similar a lo usual",
+            texto: `Frente a un día de ${mes} en ${diferencias.length === 1 ? "la misma estación" : "cada estación"}.${veces !== null && veces >= 1.2 && menor > SIMILAR ? " Con más incendios en la región, la concentración estimada sube." : ""}`,
+          },
+        ]),
+    { titulo: "Valor más alto y norma", cifra: `${numero(alto.valor)} de ${numero(limite)} ${p.unidad}`, texto: `Es el ${porcentaje(alto.valor / limite)} del nivel máximo permisible. Se estima en ${alto.estacion} el ${diaMes(alto.fecha)}.` },
+  ];
+}
+
+/** Lo que resulta para una estación: si supera la norma, su categoría, el valor de hoy frente a lo usual y si cambia en los días siguientes. */
+export function conclusionEstacion(e: EstacionPronostico, p: Parametro, hoy: string): Conclusion {
   const [primero, ultimo] = [e.estimados[0], e.estimados[e.estimados.length - 1]];
-  const limite = p.limite?.valor;
-  const sobre = limite === undefined ? [] : e.estimados.filter((d) => d.valor > limite);
+  const sobre = e.estimados.filter((d) => d.valor > p.limite!.valor);
   const n = e.estimados.length;
   const cambio = ultimo.valor - primero.valor;
-  const error = Math.max(...e.comprobaciones.filter(esConfiable).map((c) => c.error));
-  const definido = Math.abs(cambio) > error;
-  const movimiento = n < 2 ? "" : definido ? `, con ${cambio > 0 ? "ascenso" : "descenso"} de la concentración` : ", sin cambio definido";
-  const mes = MESES[Number(hoy.slice(5, 7)) - 1];
+  // Un cambio menor que el error del modelo no se presenta como tendencia.
+  const cambia = Math.abs(cambio) > Math.max(...e.comprobaciones.filter(esConfiable).map((c) => c.error));
   const h = primero.fecha === hoy ? e.habitual : null;
   const diferencia = h ? primero.valor / h.mediana - 1 : 0;
-  const riesgo = Math.max(...e.estimados.map((d) => d.riesgo ?? 0));
-
   return {
-    tono: sobre.length ? "alerta" : "dato",
-    sintesis: sobre.length
-      ? `Superación estimada del nivel de ${numero(limite!)} ${p.unidad} el ${lista(sobre.map((d) => diaMes(d.fecha)))}.`
-      : `Categoría ${categorias(p, e.estimados.map((d) => d.valor))} ${n === 1 ? `el ${diaMes(primero.fecha)}` : `en los ${n} días`}${movimiento}.`,
-    apoyo: !h
-      ? ""
-      : Math.abs(diferencia) < 0.05
-        ? `La concentración de hoy es similar a la mediana de ${mes} (${numero(h.mediana)} ${p.unidad}).`
-        : `La concentración de hoy queda ${porcentaje(diferencia)} por ${diferencia > 0 ? "encima" : "debajo"} de la mediana de ${mes} (${numero(h.mediana)} ${p.unidad}).`,
-    cifras: [
-      ...(h ? [{ nombre: "Efecto de los incendios", valor: signo(h.incendios, porcentaje(h.incendios)) }] : []),
-      ...(n > 1 ? [{ nombre: `Cambio al ${diaMes(ultimo.fecha)}`, valor: `${signo(cambio, decimales(Math.abs(cambio), 1))} ${p.unidad} (error ±${decimales(error, 1)})` }] : []),
-      ...(limite === undefined ? [] : [{ nombre: `Probabilidad de superar ${numero(limite)} ${p.unidad}`, valor: probabilidad(riesgo) }]),
-    ],
+    tono: sobre.length ? "alerta" : "bien",
+    sintesis: sobre.length ? `Superaría el nivel máximo permisible el ${lista(sobre.map((d) => diaMes(d.fecha)))}.` : `Categoría ${categorias(p, e.estimados.map((d) => d.valor))} ${n === 1 ? `el ${diaMes(primero.fecha)}` : `los ${n} días`}, sin superar la norma.`,
+    apoyo: [
+      !h ? "" : Math.abs(diferencia) < SIMILAR ? `Hoy, similar a un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).` : `Hoy, ${porcentaje(diferencia)} ${diferencia > 0 ? "más" : "menos"} que un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).`,
+      cambia ? `La concentración ${cambio > 0 ? "sube" : "baja"} hacia el ${diaMes(ultimo.fecha)}.` : "",
+    ].filter(Boolean).join(" "),
   };
 }
 
-type Punto = { fecha: string; medido: number; estimado: number };
+type Mes = { mes: string; medido: number; estimado: number };
 /** Diferencia media de lo estimado frente a lo medido, como proporción. */
 const desvio = (xs: { medido: number; estimado: number }[]) => media(xs.map((x) => x.estimado)) / media(xs.map((x) => x.medido)) - 1;
 const masLejano = <T extends { medido: number; estimado: number }>(xs: T[]) => xs.reduce((x, d) => (Math.abs(d.medido - d.estimado) > Math.abs(x.medido - x.estimado) ? d : x));
 const DESVIO_CLARO = 0.1;
 
+/** Cuánto se equivoca el pronóstico, si ese error cambia la conclusión y dónde falla más. */
+export function conclusionConfiabilidad(estaciones: EstacionPronostico[], meses: Mes[], p: Parametro): Conclusion | null {
+  const publicadas = estaciones.flatMap((e) => e.comprobaciones.flatMap((c, k) => (esConfiable(c) ? [{ k, error: c.error }] : [])));
+  if (!publicadas.length) return null;
+  const error = (x: number) => tramo(publicadas.filter((c) => c.k === x).map((c) => c.error), (n) => decimales(n, 1));
+  const [antes, despues] = [Math.min(...publicadas.map((c) => c.k)), Math.max(...publicadas.map((c) => c.k))];
+  const margen = p.limite!.valor - mayorDe(estaciones.filter((e) => e.estimados.length)).valor;
+  const mayorError = Math.max(...publicadas.map((c) => c.error));
+  const altos = [...meses].sort((a, b) => b.medido - a.medido).slice(0, Math.round(meses.length / 4));
+  const peor = meses.length >= 8 && Math.abs(desvio(altos)) >= DESVIO_CLARO ? masLejano(altos) : null;
+  return {
+    tono: "dato",
+    sintesis: `En promedio, lo estimado se aparta de lo medido ${error(antes)} ${p.unidad} ${PLAZO[antes]}${despues > antes ? ` y ${error(despues)} ${PLAZO[despues]}` : ""}.`,
+    apoyo: [
+      margen > mayorError ? `Ese error no cambia la conclusión: el valor más alto estimado queda ${decimales(margen, 1)} ${p.unidad} por debajo del nivel máximo permisible.` : margen > 0 ? "El valor más alto estimado está tan cerca del nivel máximo permisible que, con ese error, podría superarlo." : "",
+      peor ? `En los meses de mayor contaminación, el cálculo da ${peor.estimado < peor.medido ? "menos" : "más"} que lo medido: en ${mesAnio(peor.mes)} estimó ${numero(peor.estimado)} y se midieron ${numero(peor.medido)} ${p.unidad}.` : "",
+    ].filter(Boolean).join(" "),
+  };
+}
+
+type Punto = { fecha: string; medido: number; estimado: number };
 /** Qué tan bien sigue el modelo la variación de un día a otro. */
 export function conclusionDiaria(puntos: Punto[], p: Parametro): Conclusion | null {
   if (puntos.length < 30) return null;
@@ -99,20 +145,6 @@ export function conclusionDiaria(puntos: Punto[], p: Parametro): Conclusion | nu
       `La mayor diferencia fue el ${fechaTexto(peor.fecha)}: ${numero(peor.medido)} medido y ${numero(peor.estimado)} estimado.`,
       ...(superados.length ? [`El nivel de ${numero(limite!)} ${p.unidad} se superó ${plural(superados.length, "día", "días")}, y el modelo lo estimó en ${superados.filter((x) => x.estimado > limite!).length}.`] : []),
     ].join(" "),
-  };
-}
-
-/** Qué tan bien reproduce el modelo el nivel de cada mes. */
-export function conclusionMensual(meses: { mes: string; medido: number; estimado: number }[], p: Parametro): Conclusion | null {
-  if (meses.length < 8) return null;
-  const orden = [...meses].sort((a, b) => b.medido - a.medido);
-  const altos = orden.slice(0, Math.round(meses.length / 4));
-  const demas = orden.slice(altos.length);
-  const [sesgo, peor] = [desvio(altos), masLejano(meses)];
-  return {
-    tono: "dato",
-    sintesis: Math.abs(sesgo) < DESVIO_CLARO ? "El modelo reproduce el nivel de los meses altos y de los bajos." : `El modelo ${sesgo < 0 ? "subestima" : "sobrestima"} los meses de mayor concentración en ${porcentaje(sesgo)}.`,
-    apoyo: `Se comparan los ${altos.length} meses más altos de ${meses.length}. En los demás, la diferencia media es de ±${decimales(media(demas.map((x) => Math.abs(x.medido - x.estimado))), 1)} ${p.unidad}. La mayor diferencia fue en ${mesAnio(peor.mes)}: ${numero(peor.medido)} medido y ${numero(peor.estimado)} estimado.`,
   };
 }
 

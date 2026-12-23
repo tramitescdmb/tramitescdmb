@@ -11,7 +11,7 @@ import { Progreso } from "@/components/red-monitoreo/Progreso";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
   const [config, { puede, descarga, mineria, sincroniza, publico, conSesion }] = await Promise.all([getConfiguracionSitio(), accesoRedMonitoreo()]);
-  // Adelanta la consulta a la NASA para que «Análisis avanzado» no la espere.
+  // Adelanta la consulta a la NASA para que los incendios y el pronóstico no la esperen.
   if (mineria) after(async () => void (await import("@/lib/red-monitoreo-incendios")).prepararIncendios());
   const ancho = "mx-auto w-full max-w-6xl px-4 sm:px-6";
   return (

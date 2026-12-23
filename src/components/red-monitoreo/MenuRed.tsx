@@ -11,7 +11,6 @@ const VISTAS = [
   ["/red-monitoreo", "Consulta de datos"],
   ["/red-monitoreo/limites", "Cumplimiento normativo"],
   ["/red-monitoreo/mineria", "Minería de datos"],
-  ["/red-monitoreo/avanzado", "Análisis avanzado"],
   ["/red-monitoreo/informes", "Informes"],
   ["/red-monitoreo/estado", "Estado de la red"],
 ] as const;
@@ -23,9 +22,9 @@ const CUMPLIMIENTO = ["/red-monitoreo/niveles", "/red-monitoreo/rios", "/red-mon
 export function MenuRed({ mineria, informes }: { mineria: boolean; informes: boolean }) {
   const ruta = usePathname();
   const red = useSearchParams().get("red");
-  const activa = (href: string) => (href === "/red-monitoreo/limites" && CUMPLIMIENTO.includes(ruta)) || ruta === href || (href !== "/red-monitoreo" && ruta.startsWith(`${href}/`));
+  const activa = (href: string) => (href === "/red-monitoreo/limites" && CUMPLIMIENTO.includes(ruta)) || (href === "/red-monitoreo/mineria" && ruta.startsWith("/red-monitoreo/avanzado")) || ruta === href || (href !== "/red-monitoreo" && ruta.startsWith(`${href}/`));
   const consulta = esRed(red) ? `?red=${red}` : "";
-  const oculta: Record<string, boolean> = { "/red-monitoreo/mineria": !mineria, "/red-monitoreo/avanzado": !mineria, "/red-monitoreo/informes": !informes, "/red-monitoreo/estado": !informes };
+  const oculta: Record<string, boolean> = { "/red-monitoreo/mineria": !mineria, "/red-monitoreo/informes": !informes, "/red-monitoreo/estado": !informes };
   return (
     // Una sola fila cuando el encabezado llega a su ancho completo. Por debajo, dos filas de cuatro columnas iguales: ninguna opción queda suelta.
     <nav className="-mx-1.5 grid grid-cols-4 gap-1 min-[1152px]:flex min-[1152px]:justify-between min-[1152px]:gap-0.5 print:hidden" aria-label="Red de monitoreo">

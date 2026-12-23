@@ -48,7 +48,7 @@ describe("lecturas de la minería de datos", () => {
     const anios = [20, 30.5, 29.5, 28.5, 27.5, 26.5].map((valor, i) => ({ anio: 2020 + i, valor, n: i ? 2 : 1 }));
     const l = lecturaAnual({ ...vacia, anios, tendencia: tendenciaRegional([a, b]), conjunto }, contexto);
     expect(l.algoritmo).toContain("regional de Kendall");
-    expect(l.resultado).toContain("Disminución de 1 µg/m³ por año");
+    expect(l.interpretacion).toContain("Disminución sostenida de 1 µg/m³ por año");
     expect(l.resultado).toContain("1 de 2 estaciones");
     expect(l.interpretacion).toContain("grupo distinto de estaciones");
   });

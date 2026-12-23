@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { BookOpenCheck } from "lucide-react";
 import type { Metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { Formula } from "@/components/red-monitoreo/Formula";
-import { Presentacion } from "@/components/red-monitoreo/Marco";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -27,39 +29,35 @@ const Lista = ({ textos }: { textos: string[] }) => (
   </ul>
 );
 
-const ESQUEMA = [
-  ["entrada", "Datos de entrada"],
-  ["calculo", "Cálculo"],
-  ["resultado", "Resultado"],
-  ["aplicacion", "Aplicación"],
-] as const;
+/** Abre la pantalla con el nombre de la función y su objeto, en una frase. Lo demás va al final, para que el resultado se vea primero. */
+export const PresentacionMetodo = ({ metodo: m }: { metodo: Metodo }) => (
+  <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="min-w-0 flex-1 basis-72">
+      <TituloVista apilado titulo={m.nombre} muestra={m.objeto} />
+    </div>
+    <BotonImprimir />
+  </div>
+);
 
-/** Abre la pantalla con el objeto de la función y, en orden, qué toma, qué calcula, qué entrega y en qué se aplica. */
-export function PresentacionMetodo({ metodo: m }: { metodo: Metodo }) {
-  return (
-    <Presentacion titulo={m.nombre} objeto={m.objeto} accion={<BotonImprimir />}>
-      <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 print:gap-x-4">
-        {ESQUEMA.map(([clave, titulo]) => (
-          <div key={clave} className="break-inside-avoid">
-            <dt className="flex items-center gap-1.5 text-sm font-semibold text-stone-900">
-              <Icono de={titulo} className="h-4 w-4 text-cdmb-600" />
-              {titulo}
-            </dt>
-            <dd className="mt-1">{m.esquema[clave]}</dd>
-          </div>
-        ))}
-      </dl>
-      <a href={`#${m.clave}`} className="inline-block font-medium text-cdmb-700 hover:underline print:hidden">
-        Ver fuentes, cálculo, margen de error y limitaciones
-      </a>
-    </Presentacion>
-  );
-}
+/** Al final de cada análisis, plegada. */
+export const FichaPlegada = ({ metodo }: { metodo: Metodo }) => (
+  <Plegado opcional id={metodo.clave} titulo="Sustento técnico: fuentes, método de cálculo, margen de error y limitaciones">
+    <Ficha metodo={metodo} />
+    <Link prefetch={false} href="/red-monitoreo/avanzado/metodos" className="mt-4 inline-block text-sm font-medium text-cdmb-700 hover:underline print:hidden">
+      Ver las fuentes y métodos de todos los análisis
+    </Link>
+  </Plegado>
+);
 
-/** Fuentes, cálculo, margen de error y limitaciones de una función. `comprobacion` es el error medido con los datos de la consulta. */
-export function FichaMetodo({ metodo: m, titulo = "Fuentes, margen de error y limitaciones", comprobacion }: { metodo: Metodo; titulo?: string; comprobacion?: ReactNode }) {
+/** La misma ficha, abierta, en «Fuentes y métodos». */
+export const FichaMetodo = ({ metodo }: { metodo: Metodo }) => (
+  <TarjetaTablero id={metodo.clave} icon={BookOpenCheck} titulo={metodo.nombre} className="print:break-inside-auto!">
+    <Ficha metodo={metodo} />
+  </TarjetaTablero>
+);
+
+function Ficha({ metodo: m }: { metodo: Metodo }) {
   return (
-    <TarjetaTablero id={m.clave} icon={BookOpenCheck} titulo={titulo} className="print:break-inside-auto!">
       <div className="space-y-5">
         <div className="overflow-x-auto rounded-md border border-stone-200">
           <table className="w-full min-w-[42rem] text-sm">
@@ -108,7 +106,6 @@ export function FichaMetodo({ metodo: m, titulo = "Fuentes, margen de error y li
           <div className="space-y-5">
             <Bloque titulo="Lectura de la gráfica">{m.grafica}</Bloque>
             <Bloque titulo="Margen de error">
-              {comprobacion}
               <Lista textos={m.error} />
             </Bloque>
             <Bloque titulo="Limitaciones">
@@ -117,6 +114,5 @@ export function FichaMetodo({ metodo: m, titulo = "Fuentes, margen de error y li
           </div>
         </div>
       </div>
-    </TarjetaTablero>
   );
 }

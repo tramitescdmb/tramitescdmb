@@ -13,7 +13,7 @@ export default async function MetodosPage() {
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <TituloVista titulo="Fuentes y métodos" muestra="Origen de la información de cada función de «Análisis avanzado», cálculo, margen de error y limitaciones." />
+        <TituloVista titulo="Fuentes y métodos" muestra="Origen de la información de los hallazgos, los incendios, el pronóstico y el simulador, con su cálculo, margen de error y limitaciones." />
         <BotonImprimir texto="Guardar en PDF" />
       </div>
       <div className="overflow-x-auto rounded-md border border-stone-200 bg-white">
@@ -43,7 +43,7 @@ export default async function MetodosPage() {
         </table>
       </div>
       {METODOS.map((m) => (
-        <FichaMetodo key={m.clave} metodo={m} titulo={m.nombre} />
+        <FichaMetodo key={m.clave} metodo={m} />
       ))}
     </>
   );

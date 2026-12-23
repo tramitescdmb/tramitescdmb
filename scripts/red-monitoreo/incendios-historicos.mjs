@@ -12,7 +12,7 @@ if (!desde || !hasta) throw new Error("Uso: incendios-historicos.mjs <primer añ
 /** Kilómetros desde el límite de la jurisdicción de la CDMB. */
 const RADIO = 300;
 const jurisdiccion = JSON.parse(await readFile(new URL("../../public/geo/municipios_cdmb.geojson", import.meta.url), "utf8"));
-const municipios = jurisdiccion.features.map((f) => f.properties.nombre);
+const veredas = JSON.parse(await readFile(new URL("../../public/geo/veredas_cdmb.geojson", import.meta.url), "utf8"));
 const dentro = new Map();
 const enRadio = (a, b) => {
   const celda = `${a},${b}`;
@@ -22,11 +22,7 @@ const enRadio = (a, b) => {
 
 const fijas = new Set();
 const dias = new Map();
-const enMunicipios = new Map();
-const sumar = (mapa, dia, clave) => {
-  if (!mapa.has(dia)) mapa.set(dia, new Map());
-  mapa.get(dia).set(clave, (mapa.get(dia).get(clave) ?? 0) + 1);
-};
+const puntos = [];
 for (let anio = desde; anio <= hasta; anio++) {
   for (const pais of ["Colombia", "Venezuela"]) {
     const texto = carpeta
@@ -50,28 +46,28 @@ for (let anio = desde; anio <= hasta; anio++) {
       }
       if (v[columna.confidence] === "l") continue;
       const dia = v[columna.acq_date];
-      sumar(dias, dia, `${a},${b}`);
-      const m = jurisdiccion.features.findIndex((f) => puntoEnGeometria(la, lo, f.geometry));
-      if (m >= 0) sumar(enMunicipios, dia, m);
+      if (!dias.has(dia)) dias.set(dia, new Map());
+      dias.get(dia).set(`${a},${b}`, (dias.get(dia).get(`${a},${b}`) ?? 0) + 1);
+      const municipio = jurisdiccion.features.find((f) => puntoEnGeometria(la, lo, f.geometry))?.properties.nombre;
+      if (!municipio) continue;
+      const vereda = veredas.features.find((f) => f.properties.municipio === municipio && puntoEnGeometria(la, lo, f.geometry))?.properties.nombre ?? null;
+      puntos.push([dia, v[columna.acq_time].padStart(4, "0"), Number(la.toFixed(4)), Number(lo.toFixed(4)), municipio, vereda]);
     }
   }
 }
 
 const celdas = [...new Set([...dias.values()].flatMap((d) => [...d.keys()]))].sort();
 const indice = new Map(celdas.map((c, i) => [c, i]));
-const porDia = (mapa, posicion) =>
-  Object.fromEntries([...mapa].sort(([a], [b]) => a.localeCompare(b)).map(([dia, m]) => [dia, [...m].map(([c, n]) => [posicion(c), n]).sort((x, y) => x[0] - y[0]).map(([i, n]) => `${i}:${n}`).join(" ")]));
 const salida = {
   desde: `${desde}-01-01`,
   hasta: `${hasta}-12-31`,
   celdas,
   fijas: [...fijas].sort(),
   // Por día: índice de la celda y número de detecciones.
-  dias: porDia(dias, (c) => indice.get(c)),
-  // Las que caen dentro de la jurisdicción: índice del municipio y número de detecciones.
-  municipios,
-  enMunicipios: porDia(enMunicipios, (m) => m),
+  dias: Object.fromEntries([...dias].sort(([a], [b]) => a.localeCompare(b)).map(([dia, m]) => [dia, [...m].map(([c, n]) => [indice.get(c), n]).sort((x, y) => x[0] - y[0]).map(([i, n]) => `${i}:${n}`).join(" ")])),
+  // Las que caen dentro de la jurisdicción, una por una: día y hora UTC, coordenadas, municipio y vereda.
+  puntos: puntos.sort((a, b) => `${a[0]}${a[1]}`.localeCompare(`${b[0]}${b[1]}`)),
 };
 const destino = new URL("../../src/lib/red-monitoreo-incendios-historico.json", import.meta.url);
 await writeFile(destino, `${JSON.stringify(salida)}\n`);
-console.log(`${Object.keys(salida.dias).length} días, ${celdas.length} celdas, ${salida.fijas.length} fuentes fijas, ${Object.keys(salida.enMunicipios).length} días con incendios en la jurisdicción`);
+console.log(`${Object.keys(salida.dias).length} días, ${celdas.length} celdas, ${salida.fijas.length} fuentes fijas, ${puntos.length} detecciones en la jurisdicción`);

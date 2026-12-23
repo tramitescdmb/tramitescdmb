@@ -8,7 +8,7 @@ import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
 import { leerReducciones, REDUCIBLES } from "@/lib/red-monitoreo-simulador";
 import { datosSimulador } from "@/lib/red-monitoreo-simulador-datos";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
-import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
+import { FichaPlegada, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { Simulador } from "@/components/red-monitoreo/Simulador";
 import { Rotulo } from "@/components/red-monitoreo/iconos";
 import { Search } from "lucide-react";
@@ -81,7 +81,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
       ) : (
         <Simulador key={`simulador|${rio.clave}|${periodo.desde}|${periodo.hasta}`} puntos={puntos} enlaces={enlazarTodos(puntos.map((p) => p.id))} rio={rio.nombre} lapso={intervalo(periodo.desde, periodo.hasta)} unidades={UNIDADES} formulario="consulta-simulador" punto={uno("punto")} escenario={mismaCorriente ? leerReducciones(uno("escenario")) : null} resuelto={RESUELTOS.find((x) => x === uno("escenario"))} />
       )}
-      <FichaMetodo metodo={m} />
+      <FichaPlegada metodo={m} />
     </>
   );
 }

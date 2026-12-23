@@ -93,7 +93,7 @@ export function Analisis({ lectura, className = "", children }: { lectura: Lectu
           )}
           <dl className={LISTA}>
             {lectura.resultado && <Parte titulo="Resultado">{lectura.resultado}</Parte>}
-            <Parte titulo="Lectura de la gráfica">{lectura.grafica}</Parte>
+            {lectura.grafica && <Parte titulo="Lectura de la gráfica">{lectura.grafica}</Parte>}
           </dl>
         </div>
       </div>

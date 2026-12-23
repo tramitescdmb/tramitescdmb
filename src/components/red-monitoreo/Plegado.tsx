@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
-/** Detalle que se abre al tocar el título. Impreso sale siempre completo. */
-export function Plegado({ titulo, className = "", children }: { titulo: string; className?: string; children: ReactNode }) {
+/** Detalle que se abre al tocar el título. Impreso sale siempre completo o, con `opcional`, solo si está abierto. */
+export function Plegado({ titulo, id, opcional = false, className = "", children }: { titulo: string; id?: string; opcional?: boolean; className?: string; children: ReactNode }) {
   return (
     <>
-      <details className={`group rounded-md border border-stone-200 print:hidden ${className}`}>
+      <details id={id} className={`group scroll-mt-20 rounded-md border border-stone-200 bg-white ${opcional ? "print:[&:not([open])]:hidden" : "print:hidden"} ${className}`}>
         <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
           <Icono de="Sustento técnico" className="h-3.5 w-3.5" />
           {titulo}
@@ -14,7 +14,7 @@ export function Plegado({ titulo, className = "", children }: { titulo: string; 
         </summary>
         <div className="border-t border-stone-200 px-3 py-2.5">{children}</div>
       </details>
-      <div className="mt-3 hidden print:block">{children}</div>
+      {!opcional && <div className="mt-3 hidden print:block">{children}</div>}
     </>
   );
 }

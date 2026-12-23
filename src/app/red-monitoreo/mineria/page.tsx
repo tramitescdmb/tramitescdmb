@@ -40,9 +40,8 @@ import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { Desviaciones } from "@/components/red-monitoreo/Desviaciones";
 import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
-import { Inferencias } from "@/components/red-monitoreo/Inferencias";
+import { Cruces, Inferencias } from "@/components/red-monitoreo/Inferencias";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
-import { Pestanas } from "@/components/red-monitoreo/Pestanas";
 import { FICHA_INFERENCIA, FICHA_MINERIA, FICHAS_MINERIA, FICHAS_MINERIA_TODAS } from "@/lib/red-monitoreo-fichas";
 import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 
@@ -145,10 +144,6 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const fichas = todas ? { ...FICHAS_MINERIA, ...FICHAS_MINERIA_TODAS } : FICHAS_MINERIA;
   const enlace = (id: string, aVista = vista) => `/red-monitoreo/mineria?${direccionRed({ ...filtros, estacion: id, vista: aVista })}`;
   const actual = estacion?.id ?? TODAS;
-  const pestanas = [
-    { ruta: enlace(actual, ""), nombre: "Análisis estadístico", activa: !inferencia },
-    { ruta: enlace(actual, INFERENCIA), nombre: "Inferencia técnica", activa: inferencia },
-  ];
   const semana = (f: string, id: string) =>
     `/red-monitoreo?${new URLSearchParams({ red, parametro: p.codigo, estacion: id, desde: sumarDias(f, continua ? -3 : -365), hasta: sumarDias(f, continua ? 3 : 365) })}`;
   const anual = !continua ? "Mediana anual" : p.acumulado ? "Total anual" : "Promedio anual";
@@ -162,7 +157,6 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
     <MarcoRed {...marco}>
       {/* En el PDF las tarjetas son más largas que una página: se parten entre un apartado y otro, sin separar la gráfica de su título. */}
       <div className="space-y-5 print:[&_section]:!block print:[&_section]:!break-inside-auto print:[&_section>:not(:last-child)]:break-after-avoid print:[&_section>:last-child>:first-child:not(:only-child)]:break-inside-avoid">
-      <Pestanas grupo="Minería de datos" vistas={pestanas} />
       <form key={enlace(actual)} action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <input type="hidden" name="red" value={red} />
         {vista && <input type="hidden" name="vista" value={vista} />}
@@ -203,7 +197,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? (todas ? "días de medición, contados por estación" : "días") : "muestras"} · ${intervalo(m.desde, m.hasta)}` : " · Sin datos en el periodo"}
         </p>
         {nota && <p className="text-xs text-stone-500">{nota}</p>}
-        {datos.length > 0 && (
+        {!inferencia && datos.length > 0 && (
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:justify-between">
             {datos.map((d) => (
               <div key={d.etiqueta}>
@@ -288,12 +282,12 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       {m.calendario.length > 0 && (
         <TarjetaTablero icon={CalendarDays} titulo="Calendario del ICA del aire" descripcion={`Resolución 2254 de 2017. ${todas ? "Estación con el valor más alto de cada día. " : ""}Últimos 12 meses del periodo, ${intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha)}`} detalle={fichas.calendario}>
           <CalendarioIca dias={m.calendario} parametro={p.codigo} />
-          <Analisis lectura={lecturaCalendario(m.calendario, p.codigo, todas)} />
+          <Analisis lectura={lecturaCalendario(m.calendario, p.codigo)} />
         </TarjetaTablero>
       )}
 
       {m.meses.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo="Histórico mensual" descripcion={unidad} detalle={fichas.historico(p)}>
+        <TarjetaTablero icon={CalendarDays} titulo="Serie mensual" descripcion={unidad} detalle={fichas.historico(p)}>
           <MesesPorAnio filas={m.meses} unidad={unidad} />
           <Analisis lectura={lecturaHistorico(m, contexto)} />
         </TarjetaTablero>
@@ -375,7 +369,11 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
 
       {inferencia && (
         <>
-      <TarjetaTablero icon={Microscope} titulo="Explicación de los resultados" descripcion={`${p.nombre}${m.desde && m.hasta ? `, ${intervalo(m.desde, m.hasta)}` : ""}`} detalle={fichas.inferencias}>
+      <TarjetaTablero icon={GitCompare} titulo="Inferencias y datos que se cruzan">
+        {/* En el mismo orden en que aparecen abajo. */}
+        <Cruces filas={[...filas.filter((f) => !CON_TARJETA.has(f.titulo)), ...[...CON_TARJETA].flatMap((t) => filas.filter((f) => f.titulo === t))]} />
+      </TarjetaTablero>
+      <TarjetaTablero icon={Microscope} titulo="Soporte de cada inferencia" descripcion={`${p.nombre}${m.desde && m.hasta ? `, ${intervalo(m.desde, m.hasta)}` : ""}`} detalle={fichas.inferencias}>
         <Inferencias filas={filas.filter((f) => !CON_TARJETA.has(f.titulo))} />
       </TarjetaTablero>
       {m.asociaciones.length > 0 && (

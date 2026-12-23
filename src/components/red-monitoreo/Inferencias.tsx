@@ -48,6 +48,36 @@ export const Cifras = ({ cifras }: { cifras: { nombre: string; valor: string }[]
   </dl>
 );
 
+/** Ancla de la inferencia dentro de la pantalla. */
+const ancla = (titulo: string) => `inferencia-${titulo.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`;
+
+/** Resumen de lo que se infiere y con qué datos; cada fila lleva a su gráfica y explicación. */
+export function Cruces({ filas }: { filas: InferenciaDe[] }) {
+  return (
+    <table className="w-full text-sm">
+      <thead className="hidden text-left text-xs text-stone-500 sm:table-header-group print:table-header-group">
+        <tr className="border-b border-stone-200">
+          <th scope="col" className="w-2/5 py-2 pr-4 font-medium">Datos que se cruzan</th>
+          <th scope="col" className="py-2 font-medium">Inferencia</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-stone-200">
+        {filas.map((f) => (
+          <tr key={f.titulo} className="block break-inside-avoid py-2 sm:table-row sm:py-0 print:table-row">
+            <th scope="row" className="block text-left align-top font-normal sm:table-cell sm:py-2.5 sm:pr-4 print:table-cell">
+              <a href={`#${ancla(f.titulo)}`} className="flex items-start gap-2 text-cdmb-700 hover:underline">
+                <Icono de={f.titulo} className="mt-0.5 h-4 w-4 flex-none" />
+                <span>{unida(f.cruce)}</span>
+              </a>
+            </th>
+            <td className="mt-1 block pl-6 font-semibold text-stone-900 sm:mt-0 sm:table-cell sm:py-2.5 sm:pl-0 print:table-cell">{unida(f.sintesis)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /**
  * Una fila por resultado: la conclusión, las cifras que la sustentan y la explicación junto a la gráfica. Las pruebas
  * estadísticas, el alcance y las fuentes quedan plegados; impresos salen siempre. `enTarjeta` omite el título, que ya lo
@@ -57,20 +87,21 @@ export function Inferencias({ filas, enTarjeta = false }: { filas: InferenciaDe[
   return (
     <ul className="divide-y divide-stone-200">
       {filas.map((f) => (
-        <li key={f.titulo} className="break-inside-avoid space-y-4 py-6 first:pt-0 last:pb-0 print:space-y-2 print:py-3">
+        <li key={f.titulo} id={ancla(f.titulo)} className="scroll-mt-4 break-inside-avoid space-y-4 py-6 first:pt-0 last:pb-0 print:space-y-2 print:py-3">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-cdmb-600 text-white [print-color-adjust:exact]">
               <Icono de={f.titulo} className="h-5 w-5" />
             </span>
             <div className="min-w-0">
               {!enTarjeta && <h3 className="text-xs font-medium text-cdmb-700">{f.titulo}</h3>}
-              <p className={`text-lg font-semibold italic leading-snug text-stone-900 ${enTarjeta ? "pt-1.5" : ""}`}>{unida(f.sintesis)}</p>
+              {!enTarjeta && <p className="text-sm leading-snug text-stone-600">{unida(f.calculo)}</p>}
+              <p className={`text-lg font-semibold italic leading-snug text-stone-900 ${enTarjeta ? "pt-1.5" : "mt-1"}`}>{unida(f.sintesis)}</p>
             </div>
           </div>
           {f.cifras.length > 0 && <Cifras cifras={f.cifras} />}
           <div className={f.grafica ? "gap-x-10 md:grid md:grid-cols-2 print:grid print:grid-cols-2 print:gap-x-6" : ""}>
             <div className={f.grafica ? "space-y-3" : "space-y-3 md:grid md:grid-cols-2 md:gap-x-10 md:space-y-0"}>
-              <Parte titulo="Explicación">{f.texto}</Parte>
+              <Parte titulo="Interpretación técnica">{f.texto}</Parte>
               <Plegado titulo="Sustento técnico" className="self-start">
                 <Sustento f={f} />
               </Plegado>

@@ -25,7 +25,7 @@ describe("inferencias de la minería de datos", () => {
     };
     expect(con([30, 28, 26, 24, 22, 20]).texto).toContain("hacia 2028");
     expect(con([20, 22, 24, 26, 28, 30]).texto).not.toContain("2030");
-    expect(con([20, 25, 19, 26, 20, 24]).sintesis).toBe("La serie anual no tiene un cambio sostenido.");
+    expect(con([20, 25, 19, 26, 20, 24]).sintesis).toBe("Entre 2020 y 2025 no hay un aumento ni una disminución sostenidos.");
   });
 
   it("reconoce el régimen bimodal y no habla de temporada si la prueba no la comprueba", () => {
@@ -33,7 +33,7 @@ describe("inferencias de la minería de datos", () => {
     const c = contexto("RHC", "PRECIPITACION");
     expect(inferir.deMeses({ ...vacia, mes, pMes: prueba(0.001) }, c)!.sintesis).toBe("Dos temporadas de lluvia al año (régimen bimodal), con máximo en mayo y octubre.");
     const sin = inferir.deMeses({ ...vacia, mes, pMes: prueba(0.4) }, c)!;
-    expect(sin.sintesis).toBe("No se comprueba una temporada definida.");
+    expect(sin.sintesis).toBe("No hay una temporada que se repita cada año.");
     expect(sin.texto).not.toContain("emisión");
   });
 
@@ -41,6 +41,7 @@ describe("inferencias de la minería de datos", () => {
     const mes = [15, 24, 28, 22, 14, 13, 13, 12, 13, 12, 12, 14];
     const { texto } = inferir.deMeses({ ...vacia, mes, pMes: prueba(0.001) }, contexto("AIRE", "PM25"))!;
     expect(texto).toContain("hacia la jurisdicción de la CDMB");
+    expect(texto).toMatch(/cae el 6\d % de los incendios que detectó el satélite a 300 km o menos, de 2022 a 2025/);
     expect(texto).not.toContain("Bucaramanga");
   });
 
@@ -48,15 +49,15 @@ describe("inferencias de la minería de datos", () => {
     const de = (codigo: string, domingo: number) => inferir.deSemana({ ...vacia, semana: [20, 20, 20, 20, 20, 19, domingo], pSemana: prueba(0.001) }, contexto("AIRE", codigo)).sintesis;
     expect(de("O38H", 24)).toContain("El ozono sube 20 %");
     expect(de("PM10", 16)).toContain("baja 20 %");
-    expect(de("PM10", 20)).toBe("Los siete días de la semana tienen valores similares.");
+    expect(de("PM10", 20)).toBe("Los siete días son similares: el nivel no depende de la actividad laboral.");
   });
 
   it("dice qué días compara y de qué periodo son", () => {
     const c = contexto("AIRE", "PM25");
     const m: Mineria = { ...vacia, desde: "2022-09-03", hasta: "2026-10-31" };
     const semana = inferir.deSemana({ ...m, semana: [17, 18, 19, 19.5, 20, 19, 18.4], pSemana: prueba(0.001) }, c);
-    expect(semana.sintesis).toBe("El promedio más alto es el de los viernes y el más bajo, el de los lunes. Los domingos no bajan.");
-    expect(semana.texto).toContain("De 2022 a 2026, el promedio de los viernes es 18 % más alto que el de los lunes. El de los domingos se aparta solo 2 % del promedio de lunes a viernes");
+    expect(semana.sintesis).toBe("Los domingos no bajan: el nivel no depende de la actividad laboral.");
+    expect(semana.texto).toContain("De 2022 a 2026, el promedio de los viernes es 18 % más alto que el de los lunes.");
     const lluvia = inferir.deLluvia({ ...m, lluvia: { conLluvia: 8.1, sinLluvia: 10, diasCon: 300, diasSin: 1100, desde: "2022-09-03", hasta: "2026-10-31", p: 0.001, u: 1, z: 3, superioridad: 0.4 } }, c);
     expect(lluvia.sintesis).toBe("De 2022 a 2026, el PM2.5 es 19 % menor los días con 1 mm de lluvia o más.");
     expect(lluvia.cifras.slice(0, 2)).toEqual([
@@ -64,15 +65,15 @@ describe("inferencias de la minería de datos", () => {
       { nombre: "Días con menos de 1 mm", valor: "10 u (1.100 días)" },
     ]);
     const porMes = [2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0];
-    expect(inferir.deExcedencias({ ...m, excedencias: { anios: [{ anio: 2025, dias: 4, validos: 1300 }], racha: null, porMes, repite: { dias: 0, de: 4 } } }, c)!.sintesis).toBe("El PM2.5 superó el límite diario 4 días de 2022 a 2026: en enero, marzo y agosto.");
+    expect(inferir.deExcedencias({ ...m, excedencias: { anios: [{ anio: 2025, dias: 4, validos: 1300 }], racha: null, porMes, repite: { dias: 0, de: 4 } } }, c)!.sintesis).toBe("El PM2.5 superó el límite diario 4 días de 2022 a 2026, en enero, marzo y agosto: son eventos puntuales.");
   });
 
   it("compara la anomalía reciente con el signo que se espera bajo El Niño", () => {
     const meses = (cambio: (i: number) => number) => [5, 6, 7, 8, 9].map((mes, i) => ({ anio: 2023, mes, valor: 1, historico: 1, cambio: cambio(i) }));
     const de = (cambio: (i: number) => number) => inferir.deDesviaciones({ ...vacia, desviaciones: meses(cambio) }, contexto("RHC", "PRECIPITACION")).sintesis;
-    expect(de(() => -0.3)).toBe("Los últimos meses están en promedio 30 % por debajo de lo habitual, como se espera con El Niño.");
-    expect(de(() => 0.3)).toBe("Los últimos meses están en promedio 30 % por encima de lo habitual, al contrario de lo que se espera con El Niño.");
-    expect(de((i) => (i % 2 ? -0.6 : 0.8))).toContain("sin un sentido definido");
+    expect(de(() => -0.3)).toBe("De junio de 2023 a octubre de 2023, el valor estuvo en promedio 30 % por debajo de lo habitual, como se espera con El Niño.");
+    expect(de(() => 0.3)).toBe("De junio de 2023 a octubre de 2023, el valor estuvo en promedio 30 % por encima de lo habitual, al contrario de lo que se espera con El Niño.");
+    expect(de((i) => (i % 2 ? -0.6 : 0.8))).toContain("con meses muy distintos entre sí");
   });
 
   it("fecha los episodios de El Niño y de La Niña y nombra los meses más altos", () => {
@@ -83,7 +84,7 @@ describe("inferencias de la minería de datos", () => {
     const m: Mineria = { ...vacia, meses: [2023, 2024, 2025].map((anio) => ({ anio, valores: valores.map((v, i) => (anio === 2024 ? v + 20 : v + i / 100)) })) as Mineria["meses"] };
     const { sintesis, texto, cifras } = inferir.deHistorico(m, contexto("AIRE", "PM25"));
     expect(sintesis).toBe("Los meses más altos coinciden en su mayoría con El Niño.");
-    expect(texto).toContain("Los 4 meses más altos de la serie son marzo de 2024, febrero de 2024, abril de 2024 y enero de 2024.");
+    expect(texto).toContain("Los meses más altos son marzo de 2024, febrero de 2024, abril de 2024 y enero de 2024.");
     expect(cifras).toContainEqual({ nombre: "El Niño en la serie", valor: "mayo de 2023 a abril de 2024" });
   });
 
@@ -100,7 +101,7 @@ describe("inferencias de la minería de datos", () => {
     const r = de([asociacion("NO2", -0.6), asociacion("PRECIP", -0.1, false)]);
     expect(r.texto).toContain("titulación");
     expect(r.texto).not.toContain("precipitación");
-    expect(de([asociacion("NO2", 0.1, false)]).sintesis).toBe("Sin relación comprobada con otros parámetros.");
+    expect(de([asociacion("NO2", 0.1, false)]).sintesis).toBe("No varía junto con ningún otro parámetro medido.");
   });
 
   it("identifica la huella de las aguas residuales", () => {
