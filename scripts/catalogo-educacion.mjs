@@ -49,6 +49,9 @@ const titulo = (t) =>
     .replace(/\b(De|Del|La|Las|Los|El|Y|E|En|Para|Por|A)\b/g, (p) => p.toLowerCase())
     .replace(/^./, (c) => c.toUpperCase());
 
+const sinTildes = (t) => t.normalize("NFD").replace(/\p{M}/gu, "");
+const tildes = (t) => t.normalize("NFD").length - sinTildes(t).length;
+
 /** Nivel del SNIES → nivel de GECON (gecon-registros-hv.ts). */
 const NIVEL = {
   "formación técnica profesional": "TECNICO",
@@ -101,11 +104,15 @@ async function main() {
     const nombre = limpio(p.nombretituloobtenido);
     const institucion = limpio(p.codigoinstitucion);
     if (!nivel || !nombre || nombre === "NA" || !institucion) continue;
-    const clave = `${institucion}|${nivel}|${nombre.toUpperCase()}`;
+    // El mismo título aparece con y sin tildes («ADMINISTRACION» / «ADMINISTRACIÓN»): uno solo, el que tiene tildes.
+    const clave = `${institucion}|${nivel}|${sinTildes(nombre).toUpperCase()}`;
     const activo = limpio(p.nombreestadoprograma).toLowerCase() === "activo" ? 1 : 0;
     const previo = vistos.get(clave);
     if (!previo) vistos.set(clave, { i: institucion, n: nombre, v: nivel, a: activo, b: limpio(p.nombrenbc) });
-    else if (activo && !previo.a) previo.a = 1;
+    else {
+      if (activo) previo.a = 1;
+      if (tildes(nombre) > tildes(previo.n)) previo.n = nombre;
+    }
   }
 
   // Colegios: uno por código DANE, con el nombre más reciente.
