@@ -15,7 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const fileName = body?.fileName ? String(body.fileName) : "";
   if (!fileName) return NextResponse.json({ error: "Falta fileName." }, { status: 400 });
   try {
-    await ranuraParaCargar(id, String(body?.ranura ?? ""), permisos);
+    await ranuraParaCargar(id, String(body?.ranura ?? ""), permisos, session.userId);
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "No puede cargar este documento." }, { status: 403 });
   }

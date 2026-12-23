@@ -367,6 +367,9 @@ export type SolicitudParaPermisos = {
   expedienteId?: string;
 };
 
+/** Evento con que el oferente autoriza la consulta de antecedentes y el tratamiento de datos (23-dic-2026). */
+export const EVENTO_AUTORIZACION_OFERENTE = "OFERENTE_AUTORIZACION";
+
 /** El oferente invitado por la Unidad Gestora a esta solicitud, con el acceso vigente (23-dic-2026). */
 export function esOferenteDe(p: PermisosUsuario, s: SolicitudParaPermisos): boolean {
   return Boolean(s.expedienteId && p.oferenteDeSolicitudes?.has(s.expedienteId));

@@ -1,4 +1,5 @@
 import { accedeMemorandos, contextoMemorandos } from "@/lib/memorandos";
+import { solicitudesSinAutorizacion, TEXTO_AUTORIZACION_ANTECEDENTES, TEXTO_AUTORIZACION_DATOS } from "@/lib/gecon-oferente-acceso";
 import { accedePanelNV } from "@/lib/negocios-verdes-permisos";
 import { accedeRedMonitoreo } from "@/lib/red-monitoreo-permisos";
 import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
@@ -56,10 +57,12 @@ export async function NavBar() {
   const session = await getSession();
   if (!session) return null;
 
-  const [config, permisos, aceptoTerminos] = await Promise.all([
+  const [config, permisos, aceptoTerminos, oferentePendiente] = await Promise.all([
     getConfiguracionSitio(),
     obtenerPermisosUsuario(session.userId),
     terminosAceptados(session.userId),
+    // El oferente invitado autoriza la consulta de antecedentes y el tratamiento de datos al primer ingreso (23-dic-2026).
+    solicitudesSinAutorizacion(session.userId).then((l) => l.length > 0).catch(() => false),
   ]);
   const esAdmin = session.rol === "ADMIN";
   // Un módulo no disponible en Administración → Módulos no sale en el menú de nadie, tampoco del
@@ -126,7 +129,10 @@ export async function NavBar() {
 
   return (
     <>
-      <AvisoTratamientoDatos abierto={!aceptoTerminos} />
+      <AvisoTratamientoDatos
+        abierto={!aceptoTerminos || oferentePendiente}
+        oferente={oferentePendiente ? { antecedentes: TEXTO_AUTORIZACION_ANTECEDENTES, datos: TEXTO_AUTORIZACION_DATOS } : undefined}
+      />
       <AsistenteAyuda modulos={modulosAyuda} capacidades={capacidadesAyuda} />
 
       <Sidebar
