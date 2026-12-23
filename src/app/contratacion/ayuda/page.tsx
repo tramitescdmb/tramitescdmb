@@ -315,13 +315,14 @@ export default async function ContratacionAyudaPage() {
           La validación aplica al valor escrito en GECON antes del enlace; una vez enlazado, rige el de SECOP II.
         </p>
         <p>
-          <strong>Sanciones, PEP y registro mercantil.</strong> Al consultar una cédula o NIT en «Nuevo expediente» o en la solicitud de
-          prestación de servicios, GECON muestra las sanciones publicadas por la Procuraduría (SIRI), si la persona figura como Persona
-          Expuesta Políticamente en el SIGEP y su registro mercantil. Con un NIT revisa también al representante legal. En la ficha del
-          contratista y en la solicitud ya creada se consulta con el botón «Consultar». Arriba sale el resultado: verde si no hay sanciones ni
-          inhabilidades publicadas, rojo si las hay y amarillo si la consulta quedó incompleta. Son datos abiertos que orientan la revisión: no
-          reemplazan los certificados ni aprueban o rechazan al oferente. Si una fuente no responde, GECON lo dice. Cada consulta queda en la
-          auditoría.
+          <strong>Antecedentes, sanciones y registro mercantil.</strong> Junto al campo de cédula o NIT, GECON dice qué va a consultar. En línea
+          consulta las sanciones publicadas por la Procuraduría (SIRI), las multas y sanciones de contratos de SECOP I y II, si la persona figura
+          como Persona Expuesta Políticamente en el SIGEP y su registro mercantil; con un NIT revisa también al representante legal en la
+          Procuraduría. Para cada entidad dice «Registra», «No registra» o «Sin verificar», con el efecto legal. La Contraloría, la Policía
+          Nacional y el REDAM no permiten esa consulta desde otro sistema: en la solicitud y en el expediente, GECON lee los certificados
+          cargados en PDF y dice «No registra» solo si traen la frase oficial de la entidad y el documento de la persona. Si el certificado es un
+          escaneado, es de otra persona o no trae esa frase, queda «Sin verificar» y hay que abrirlo. Estos resultados orientan la revisión: no
+          reemplazan los certificados ni aprueban o rechazan al oferente. Cada consulta queda en la auditoría.
         </p>
         <p>
           <strong>SECOP II.</strong> SECOP II es la fuente oficial de los datos del contrato. El expediente se crea en GECON desde la etapa

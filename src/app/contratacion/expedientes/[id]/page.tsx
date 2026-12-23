@@ -79,6 +79,8 @@ import { textoTiempo, tiempoDeExperiencia, type DatosRegistro } from "@/lib/geco
 import { ranuraConRegistroDe } from "@/lib/gecon-registros-hv-casillas";
 import { hoyBogota } from "@/lib/gecon-registros-hv-servidor";
 import { agruparPorResponsable, seAgrupaPorResponsable } from "@/lib/gecon-grupos-documentos";
+import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
+import { puedeConsultarAlertas } from "@/lib/gecon-alertas-permiso";
 import { AvanceExpediente } from "@/components/gecon/AvanceExpediente";
 import { numeroFo80 } from "@/lib/gecon-orden-fo80";
 import { QuitarValidacionBoton } from "@/components/gecon/QuitarValidacionBoton";
@@ -853,6 +855,12 @@ export default async function DetalleExpedienteContractualPage({
               <PedirCuentaDominioBoton expedienteId={id} reintento={Boolean(cuentaDominio.ultimoFallo)} />
             </div>
           ))}
+
+        {expediente.contratista && !ocultaPrecontractualParaMi && puedeConsultarAlertas(permisos) && (
+          <div className="mt-3 border-t border-stone-100 pt-3">
+            <AlertasDocumento documento={expediente.contratista.identificacion} expedienteId={id} />
+          </div>
+        )}
 
         {!faltaContratista && puedeEditarDatosGenerales && !expediente.idContratoSecop && (
           <details className="group mt-3 text-xs" open={!expediente.contratista}>
