@@ -7,7 +7,7 @@ const punto = (codigo: string, valores: Valores, fecha = "2026-02-10"): PuntoSim
 const si = { rho: 0.8, n: 20, p: 0.001, comprobada: true };
 const no = { rho: 0.1, n: 20, p: 0.6, comprobada: false };
 
-describe("simulador de ríos", () => {
+describe("simulador del ICA7", () => {
   it("sin reducción devuelve la misma muestra y el mismo ICA7", () => {
     expect(aplicar(base, {})).toEqual(base);
     expect(ica7Con(punto("A", base), {})!.mediana).toBe(ica7DeMuestra(base));

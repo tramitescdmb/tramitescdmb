@@ -61,6 +61,8 @@ export async function consultarNiveles(sp: Busqueda) {
     disponible,
     periodo,
     lista: episodios(filas.map((f) => ({ ...f, fecha: f.fecha.toISOString().slice(0, 10) }))),
+    /** Lo que mide cada estación: `estación|contaminante`. */
+    miden: new Set(picos.map((s) => `${s.estacionId}|${s.parametro.slice(4)}`)),
     nombre: (id: string) => nombres.get(id) ?? id,
     corto: (id: string) => cortos.get(id) ?? id,
   };

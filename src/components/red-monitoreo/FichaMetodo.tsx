@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { BookOpenCheck } from "lucide-react";
 import type { Metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
+import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { Formula } from "@/components/red-monitoreo/Formula";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
 
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -20,6 +22,29 @@ const Lista = ({ textos }: { textos: string[] }) => (
     ))}
   </ul>
 );
+
+/** Título de la función y explicación completa de qué hace, de dónde sale la información y hasta dónde llega. */
+export function PresentacionMetodo({ metodo: m }: { metodo: Metodo }) {
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <TituloVista titulo={m.nombre} muestra={m.objeto} />
+        <div className="print:hidden">
+          <BotonImprimir />
+        </div>
+      </div>
+      <section className="space-y-2 rounded-md border border-stone-200 bg-white px-5 py-4 text-sm leading-relaxed text-stone-700">
+        <h2 className="font-semibold text-stone-900">Qué hace</h2>
+        {m.descripcion.map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+        <a href={`#${m.clave}`} className="inline-block font-medium text-cdmb-700 hover:underline print:hidden">
+          Ver fuentes, cálculo, margen de error y limitaciones
+        </a>
+      </section>
+    </>
+  );
+}
 
 /** Fuentes, cálculo, margen de error y limitaciones de una función. `comprobacion` es el error medido con los datos de la consulta. */
 export function FichaMetodo({ metodo: m, titulo = "Fuentes, margen de error y limitaciones", comprobacion }: { metodo: Metodo; titulo?: string; comprobacion?: ReactNode }) {

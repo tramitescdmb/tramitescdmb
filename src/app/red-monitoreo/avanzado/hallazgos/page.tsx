@@ -11,9 +11,7 @@ import { hallazgosDelMes } from "@/lib/red-monitoreo-hallazgos-datos";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
-import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
-import { FichaMetodo } from "@/components/red-monitoreo/FichaMetodo";
-import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 
 export const metadata: Metadata = { title: "Hallazgos del mes — Red de monitoreo — CDMB" };
 
@@ -44,12 +42,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <TituloVista titulo={m.nombre} muestra={m.objeto} />
-        <div className="print:hidden">
-          <BotonImprimir />
-        </div>
-      </div>
+      <PresentacionMetodo metodo={m} />
       <form key={mes} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
         <label className="text-xs font-medium text-stone-600">
           Mes
