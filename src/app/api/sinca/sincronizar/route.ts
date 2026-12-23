@@ -6,7 +6,7 @@ import { sincronizarResoluciones } from "@/lib/sinca-sync";
 import { sincaConfigurado } from "@/lib/sinca";
 import { refrescarSnapshotNit } from "@/lib/sinca-nit-stats";
 import { registrarEjecucion } from "@/lib/procesos-programados";
-import { cargarSolicitudesEstudio } from "@/lib/sinca-estudio";
+import { cargarEstudioYCoordenadas } from "@/lib/sinca-estudio";
 
 export const maxDuration = 300;
 
@@ -33,8 +33,8 @@ export async function GET(req: NextRequest) {
     return { ...resultado, nit };
   });
 
-  // «En estudio por migrar» (Trámites): se recarga a diario después de responder, como proceso aparte.
-  after(() => registrarEjecucion("sinca-estudio", "programado", null, () => cargarSolicitudesEstudio()).catch(() => {}));
+  // «En estudio por migrar» (Trámites) y coordenadas de las resoluciones: después de responder, como proceso aparte.
+  after(() => registrarEjecucion("sinca-estudio", "programado", null, cargarEstudioYCoordenadas).catch(() => {}));
 
   return NextResponse.json(respuesta, { status: respuesta.ok ? 200 : 500 });
 }
@@ -54,7 +54,10 @@ export async function POST(req: NextRequest) {
   }
 
   const resultado = await sincronizarResoluciones(`manual:${session.email}`);
-  if (resultado.ok) revalidateTag("sinca-analitica", { expire: 0 });
+  if (resultado.ok) {
+    revalidateTag("sinca-analitica", { expire: 0 });
+    after(() => registrarEjecucion("sinca-estudio", "manual", session.userId, cargarEstudioYCoordenadas).catch(() => {}));
+  }
 
   await registrarAuditoria({
     tipo: "CONFIGURACION_ACTUALIZADA",
