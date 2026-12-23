@@ -13,9 +13,10 @@ export type Cifra = { nombre: string; valor: string };
 /**
  * Explicación técnica más probable de un resultado, elegida con las cifras del análisis y no con una regla fija por
  * parámetro. Es una hipótesis: por eso se redacta como compatibilidad y se citan las fuentes. `sintesis` es la conclusión;
- * `cifras`, los estadísticos que la sustentan; `texto`, el mecanismo; `alcance`, hasta dónde permiten llegar los datos.
+ * `cifras`, los valores que la sustentan, legibles sin estadística; `texto`, la explicación en lenguaje directo; `pruebas`,
+ * los estadísticos; `alcance`, hasta dónde permiten llegar los datos. Las dos últimas se muestran plegadas.
  */
-export type Inferencia = { sintesis: string; cifras: Cifra[]; texto: string; alcance: string; fuentes?: string[] };
+export type Inferencia = { sintesis: string; cifras: Cifra[]; pruebas?: Cifra[]; texto: string; alcance: string; fuentes?: string[] };
 
 /** Los pares que aplican, en orden. */
 const cifras = (...xs: ([string, string] | false | null | undefined)[]): Cifra[] => xs.flatMap((x) => (x ? [{ nombre: x[0], valor: x[1] }] : []));
@@ -66,28 +67,28 @@ const FAMILIAS: Record<string, Familia> = {
 };
 const familia = (p: Parametro): Familia => FAMILIAS[sustancia(p.codigo)];
 
-/** Mecanismos que explican un aumento o una disminución sostenidos. */
+/** Causas que explican un aumento o una disminución sostenidos. */
 const TENDENCIA: Record<Familia, { sube: string; baja: string }> = {
   particulas: {
-    sube: "un aumento de la emisión primaria (parque automotor, obras, industria) o de la formación de aerosol secundario a partir de NO₂, SO₂ y compuestos orgánicos volátiles",
-    baja: "una menor emisión de combustión (renovación del parque automotor, combustibles con menos azufre, control de fuentes fijas) o años con mejor ventilación y más lluvia",
+    sube: "más emisión de vehículos, obras e industrias, o más partículas formadas en el aire a partir de gases",
+    baja: "menos emisión de combustión (vehículos más nuevos, combustibles con menos azufre, control de industrias) o años más lluviosos y ventilados",
   },
-  gas: { sube: "una mayor actividad de fuentes de combustión cercanas a la estación", baja: "menores factores de emisión de los vehículos y de las fuentes fijas cercanas" },
+  gas: { sube: "más actividad de vehículos o industrias cerca de la estación", baja: "menos emisión de los vehículos y de las industrias cercanas" },
   ozono: {
-    sube: "una menor titulación por NO cuando bajan los óxidos de nitrógeno en un régimen limitado por compuestos orgánicos volátiles, o años con más radiación",
-    baja: "una menor disponibilidad de precursores o años con más nubosidad",
+    sube: "años con más radiación solar, o menos óxido nítrico del tránsito, el gas que consume ozono en las vías",
+    baja: "menos gases que lo forman (óxidos de nitrógeno y compuestos orgánicos volátiles) o años más nublados",
   },
-  lluvia: { sube: "la variabilidad climática de varios años, dominada por las fases de El Niño y La Niña", baja: "la variabilidad climática de varios años, dominada por las fases de El Niño y La Niña" },
-  temperatura: { sube: "el calentamiento regional sumado al efecto de isla de calor urbana, si el entorno de la estación se urbanizó", baja: "un cambio en el entorno o en el instrumento, porque el calentamiento regional actúa en sentido contrario" },
-  humedad: { sube: "años más lluviosos", baja: "el aumento de la temperatura, que reduce la humedad relativa aunque el vapor de agua no cambie, o años más secos" },
-  organica: { sube: "un aumento de la carga de aguas residuales sin tratamiento o una menor dilución por caudales más bajos", baja: "una menor carga vertida (interceptores, tratamiento) o una mayor dilución por caudales más altos" },
-  solidos: { sube: "mayor erosión de la cuenca, movimiento de tierras, extracción de material o minería aguas arriba", baja: "menor arrastre de sedimentos por caudales más bajos o por control de la erosión" },
-  sales: { sube: "menor dilución de los aportes del suelo y del subsuelo, o vertimientos con sales disueltas", baja: "mayor dilución por escorrentía superficial" },
-  oxigeno: { sube: "una menor demanda de oxígeno por materia orgánica o una mayor reaireación", baja: "una mayor demanda de oxígeno por materia orgánica o agua más cálida, que retiene menos oxígeno" },
-  indiceAgua: { sube: "la reducción de cargas contaminantes o una mayor dilución", baja: "el aumento de cargas contaminantes o una menor dilución" },
-  ph: { sube: "mayor actividad fotosintética, que consume CO₂, o aportes alcalinos", baja: "descomposición de materia orgánica, que libera CO₂, o drenaje ácido" },
-  temperaturaAgua: { sube: "aire más cálido, pérdida de cobertura en la ribera o caudales más bajos", baja: "mayor caudal o muestreos a horas más frescas" },
-  caudal: { sube: "años más lluviosos", baja: "años más secos o mayor captación aguas arriba" },
+  lluvia: { sube: "la variabilidad climática de varios años, en la que pesan El Niño y La Niña", baja: "la variabilidad climática de varios años, en la que pesan El Niño y La Niña" },
+  temperatura: { sube: "el calentamiento de la región, sumado al de las superficies construidas si el entorno de la estación se urbanizó", baja: "un cambio en el entorno o en el instrumento, porque el calentamiento de la región actúa en sentido contrario" },
+  humedad: { sube: "años más lluviosos", baja: "años más secos o más cálidos: con la misma cantidad de vapor de agua, el aire caliente tiene menos humedad relativa" },
+  organica: { sube: "más aguas residuales sin tratamiento o caudales más bajos, que las diluyen menos", baja: "menos vertimientos (interceptores, tratamiento) o caudales más altos, que los diluyen más" },
+  solidos: { sube: "más erosión, movimiento de tierras, extracción de material o minería aguas arriba", baja: "caudales más bajos, que arrastran menos sedimento, o control de la erosión" },
+  sales: { sube: "caudales más bajos, que diluyen menos las sales del suelo, o vertimientos con sales disueltas", baja: "más lluvia, que diluye las sales" },
+  oxigeno: { sube: "menos materia orgánica en el agua o una corriente con más turbulencia, que toma oxígeno del aire", baja: "más materia orgánica, que consume oxígeno, o agua más cálida, que retiene menos" },
+  indiceAgua: { sube: "menos carga contaminante o caudales más altos, que la diluyen", baja: "más carga contaminante o caudales más bajos, que la diluyen menos" },
+  ph: { sube: "crecimiento de algas o aportes alcalinos", baja: "descomposición de materia orgánica o drenaje ácido" },
+  temperaturaAgua: { sube: "aire más cálido, menos sombra en la ribera o caudales más bajos", baja: "caudales más altos o muestreos a horas más frescas" },
+  caudal: { sube: "años más lluviosos", baja: "años más secos o más captación de agua aguas arriba" },
 };
 
 /** Familias en las que el valor depende de una emisión o de un vertimiento, y no solo del clima. */
@@ -102,7 +103,35 @@ const nombreMes = (x: { anio: number; mes: number }) => `${MESES[x.mes]} de ${x.
 const minuscula = (t: string) => (/^[A-ZÁÉÍÓÚ]([a-záéíóú]|$| )/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 const mesCorto = (x: { anio: number; mes: number }) => `${MESES[x.mes].slice(0, 3)}. ${x.anio}`;
 const faseDe = (enso: Enso, x: { anio: number; mes: number }) => enso.get(claveMes(x.anio, x.mes));
-const enFase: Record<FaseEnso, string> = { nino: "bajo El Niño", nina: "bajo La Niña", neutro: "en fase neutra" };
+const FENOMENO = { nino: "El Niño", nina: "La Niña" };
+/** «16 % por encima», «3 % por debajo». */
+const respectoA = (n: number) => `${porcentaje(n)} por ${n < 0 ? "debajo" : "encima"}`;
+
+/** Criterio con que la NOAA fecha los episodios. */
+const CRITERIO_ONI = "El Niño y La Niña son el calentamiento y el enfriamiento del océano Pacífico ecuatorial. La NOAA los fecha con el índice ONI: hay El Niño con 0,5 °C o más por encima de lo normal durante cinco trimestres móviles seguidos, y La Niña con 0,5 °C o más por debajo.";
+
+/** Fechas de los episodios de El Niño o de La Niña dentro de los meses de la serie: «mayo de 2023 a abril de 2024». */
+export function episodios(enso: Enso, fase: "nino" | "nina", desde: number, hasta: number): string[] {
+  const salida: [number, number][] = [];
+  for (let k = desde; k <= hasta; k++) {
+    if (enso.get(k)?.fase !== fase) continue;
+    const ultimo = salida[salida.length - 1];
+    if (ultimo?.[1] === k - 1) ultimo[1] = k;
+    else salida.push([k, k]);
+  }
+  const mes = (k: number) => nombreMes({ anio: Math.floor(k / 12), mes: k % 12 });
+  const mismoAnio = (a: number, b: number) => Math.floor(a / 12) === Math.floor(b / 12);
+  return salida.map(([a, b]) => (a === b ? mes(a) : `${mismoAnio(a, b) ? MESES[a % 12] : mes(a)} a ${mes(b)}`));
+}
+
+/** Las fechas de cada fenómeno en la serie. Con muchos episodios se nombra el último. */
+function fechasEnso(m: Mineria, meses: { anio: number; mes: number }[]): [string, string][] {
+  const claves = meses.map((x) => claveMes(x.anio, x.mes));
+  return (["nino", "nina"] as const).map((fase) => {
+    const xs = episodios(m.enso, fase, Math.min(...claves), Math.max(...claves));
+    return [`${FENOMENO[fase]} en la serie`, xs.length === 0 ? "ningún episodio" : xs.length <= 2 ? xs.join("; ") : `${xs.length} episodios; el último, ${xs[xs.length - 1]}`];
+  });
+}
 
 export function deTendencia(m: Mineria, c: Contexto): Inferencia | undefined {
   const t = m.tendencia;
@@ -116,16 +145,18 @@ export function deTendencia(m: Mineria, c: Contexto): Inferencia | undefined {
   const [ninos, ninas] = [dominados("nino"), dominados("nina")];
   const clima =
     c.continua && ninos.length + ninas.length > 0 && m.anios.length <= 12
-      ? `La serie incluye ${[ninos.length ? `años con predominio de El Niño (${lista(ninos.map(String))})` : "", ninas.length ? `años con predominio de La Niña (${lista(ninas.map(String))})` : ""].filter(Boolean).join(" y ")}, de modo que una parte de la diferencia entre años puede ser climática${FUENTE_HUMANA.has(familia(c.p)) ? " y no de la emisión" : ""}.`
+      ? `La serie incluye ${[ninos.length ? `años en que predominó El Niño (${lista(ninos.map(String))})` : "", ninas.length ? `años en que predominó La Niña (${lista(ninas.map(String))})` : ""].filter(Boolean).join(" y ")}: una parte de la diferencia entre años puede ser del clima${FUENTE_HUMANA.has(familia(c.p)) ? " y no de la emisión" : ""}.`
       : "";
   const comun = {
     cifras: cifras(
-      ["Pendiente de Sen", `${cambio(t.porAnio)} ${c.unidad} por año`],
-      ["Intervalo de confianza del 95 %", `${cambio(t.entre[0])} a ${cambio(t.entre[1])}`],
-      [m.conjunto ? "Kendall regional" : "Mann-Kendall", `Z = ${conSigno(t.z)}; ${valorP(t.p)}`],
+      ["Cambio promedio por año", `${cambio(t.porAnio)} ${c.unidad}`],
+      ["Promedio de la serie", `${numero(nivel)} ${c.unidad}`],
       ["Años evaluados", `${t.anios} (${t.desde} a ${t.hasta})`],
-      ["Media de la serie", `${numero(nivel)} ${c.unidad}`],
       !m.conjunto && c.p.limiteAnual !== undefined && [`Año ${ultimo.anio} y límite anual`, `${numero(ultimo.valor)} y ${c.p.limiteAnual} ${c.unidad}`],
+    ),
+    pruebas: cifras(
+      ["Pendiente de Sen, intervalo de confianza del 95 %", `${cambio(t.entre[0])} a ${cambio(t.entre[1])} ${c.unidad} por año`],
+      [m.conjunto ? "Kendall regional" : "Mann-Kendall", `Z = ${conSigno(t.z)}; ${valorP(t.p)}`],
     ),
     fuentes: clima ? [FUENTES.oni] : undefined,
   };
@@ -133,8 +164,8 @@ export function deTendencia(m: Mineria, c: Contexto): Inferencia | undefined {
     return {
       ...comun,
       sintesis: "La serie anual no tiene un cambio sostenido.",
-      texto: unir(`El intervalo de confianza de la pendiente contiene el cero: el sentido del cambio no está definido. La variación entre años, con un coeficiente de ${porcentaje(desviacion(valores) / nivel)}, pesa más que cualquier cambio de fondo.`, clima),
-      alcance: t.anios < 10 ? `Con ${t.anios} valores anuales, la prueba solo detecta cambios grandes. La ausencia de tendencia significativa no equivale a estabilidad demostrada.` : `Con ${t.anios} valores anuales, un cambio sostenido mayor que el intervalo de confianza habría sido detectado.`,
+      texto: unir(`Unos años suben y otros bajan, sin una dirección que se mantenga. La variación entre un año y otro, de ${porcentaje(desviacion(valores) / nivel)}, pesa más que cualquier cambio de fondo.`, clima),
+      alcance: t.anios < 10 ? `Con ${t.anios} valores anuales, la prueba solo detecta cambios grandes: no demuestra que la serie sea estable.` : `Con ${t.anios} valores anuales, un cambio sostenido mayor que el intervalo de confianza habría sido detectado.`,
     };
   const sube = t.sentido === "sube";
   const meta = c.p.limiteAnual2030;
@@ -142,8 +173,8 @@ export function deTendencia(m: Mineria, c: Contexto): Inferencia | undefined {
   return {
     ...comun,
     sintesis: `${sube ? "Aumento" : "Disminución"} sostenid${sube ? "o" : "a"} de ${relativo} anual.`,
-    texto: unir(`El intervalo de confianza de la pendiente excluye el cero. El cambio es compatible con ${TENDENCIA[familia(c.p)][sube ? "sube" : "baja"]}.`, clima, falta !== null && `Con esa pendiente, el promedio alcanzaría ${meta} ${c.unidad}, nivel máximo permisible desde 2030, hacia ${ultimo.anio + falta}.`),
-    alcance: unir("La prueba establece el cambio y su magnitud, no la causa.", falta !== null && "La fecha es una extrapolación lineal y supone que se mantienen las condiciones del periodo.", FUENTE_HUMANA.has(familia(c.p)) && "La atribución a una fuente exige contrastar la serie con el inventario de emisiones y con la meteorología."),
+    texto: unir(`El cambio se mantiene a lo largo de la serie y no se explica por la variación normal entre un año y otro. Es compatible con ${TENDENCIA[familia(c.p)][sube ? "sube" : "baja"]}.`, clima, falta !== null && `Con ese ritmo, el promedio llegaría hacia ${ultimo.anio + falta} a ${meta} ${c.unidad}, nivel máximo permisible desde 2030.`),
+    alcance: unir("La prueba establece el cambio y su magnitud, no la causa.", falta !== null && "La fecha supone que se mantienen el ritmo y las condiciones del periodo.", FUENTE_HUMANA.has(familia(c.p)) && "Para atribuirlo a una fuente se requiere el inventario de emisiones y la meteorología."),
   };
 }
 
@@ -160,23 +191,25 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
     cifras: cifras(
       ["Mes con el promedio más alto", `${MESES[alto]}, ${numero(xs[alto])} ${c.unidad}`],
       ["Mes con el promedio más bajo", `${MESES[bajo]}, ${numero(xs[bajo])} ${c.unidad}`],
-      pci !== null ? ["Total anual medio", `${numero(total)} ${c.unidad}`] : razon !== null && razon < 100 && ["Razón entre ambos", numero(razon)],
+      pci !== null ? ["Total anual medio", `${numero(total)} ${c.unidad}`] : razon !== null && razon < 100 && ["El más alto frente al más bajo", `${numero(razon)} veces`],
+    ),
+    pruebas: cifras(
       m.pMes && ["Kruskal-Wallis", `H = ${decimales(m.pMes.valor, 1)}; ${valorP(m.pMes.p)}`],
       epsilon !== null && ["Variación debida al mes (ε²)", porcentaje(epsilon)],
       pci !== null && ["Índice de concentración de Oliver", decimales(pci, 1)],
     ),
-    alcance: unir(`El perfil promedia ${plural(anios, "año", "años")}, con los meses que tienen dato válido en el 75 % de los días o más.`, anios < 5 ? NOTA_SERIE_CORTA : epsilon !== null && `El ${porcentaje(1 - epsilon)} de la variación corresponde a diferencias entre un año y otro.`),
+    alcance: unir(`Cada mes es el promedio de ${plural(anios, "año", "años")}, con los meses que tienen dato válido en el 75 % de los días o más.`, anios < 5 ? NOTA_SERIE_CORTA : epsilon !== null && `El ${porcentaje(1 - epsilon)} de la variación corresponde a diferencias entre un año y otro.`),
   };
   if (!m.pMes || m.pMes.p >= 0.05)
-    return { ...comun, sintesis: "No se comprueba una temporada definida.", texto: `La diferencia entre los meses no se separa de la variación entre años. El valor responde a eventos de cada año${FUENTE_HUMANA.has(f) ? " y a la emisión local" : ""} más que a la época climática.` };
+    return { ...comun, sintesis: "No se comprueba una temporada definida.", texto: `La diferencia entre los meses no supera la que hay entre un año y otro. Los valores altos responden a eventos de cada año${FUENTE_HUMANA.has(f) ? " y a la emisión local" : ""}, más que a la época.` };
   const picos = temporadas(xs);
   if (pci !== null) {
-    const reparto = pci <= 10 ? "una distribución uniforme" : pci <= 15 ? "una concentración moderada" : pci <= 20 ? "una distribución irregular" : "una concentración fuerte en pocos meses";
+    const reparto = pci <= 10 ? "La lluvia se reparte de manera uniforme en el año." : pci <= 15 ? "La lluvia se concentra de forma moderada en esos meses." : pci <= 20 ? "La lluvia se reparte de manera irregular en el año." : "La mayor parte de la lluvia cae en pocos meses.";
     const bimodalAndino = picos.length === 2 && picos[0] >= 2 && picos[0] <= 5 && picos[1] >= 8 && picos[1] <= 10;
     return {
       ...comun,
-      sintesis: `Régimen de lluvias ${picos.length === 2 ? "bimodal" : picos.length === 1 ? "de un solo máximo" : "sin máximos definidos"}${picos.length ? `, con máximo en ${lista(picos.map((i) => MESES[i]))}` : ""}.`,
-      texto: `${bimodalAndino ? "Los dos máximos corresponden al doble paso de la Zona de Confluencia Intertropical (ZCIT) sobre la región Andina: hacia el norte en el primer semestre y hacia el sur en el segundo. Los mínimos coinciden con su posición extrema." : "El doble paso de la Zona de Confluencia Intertropical (ZCIT) produce en la región Andina dos máximos, de marzo a junio y de septiembre a noviembre. La serie no reproduce ese patrón, lo que es compatible con un control orográfico local: altitud, exposición de la ladera y vientos de valle."} El índice de Oliver indica ${reparto} a lo largo del año.`,
+      sintesis: `${picos.length === 2 ? "Dos temporadas de lluvia al año (régimen bimodal)" : picos.length === 1 ? "Una temporada de lluvia al año" : "Lluvia sin temporadas definidas"}${picos.length ? `, con máximo en ${lista(picos.map((i) => MESES[i]))}` : ""}.`,
+      texto: `${bimodalAndino ? "Las dos temporadas corresponden al paso de la Zona de Confluencia Intertropical (ZCIT), la franja de nubes y lluvia que cruza la región Andina dos veces al año: hacia el norte en el primer semestre y hacia el sur en el segundo. Los meses secos son aquellos en que está más lejos." : "En la región Andina lo usual son dos temporadas de lluvia, de marzo a junio y de septiembre a noviembre. Esta serie no las reproduce, lo que es compatible con un efecto del relieve: altitud, orientación de la ladera y vientos del valle."} ${reparto}`,
       fuentes: [FUENTES.oliver],
     };
   }
@@ -185,22 +218,22 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
     const temporada = media(xs.slice(1, 4)) / media(xs.filter((_, i) => i < 1 || i > 3)) - 1;
     return {
       ...comun,
-      sintesis: `Máximo estacional en ${MESES[alto]}${primeros ? ", en la temporada de mayor estabilidad atmosférica y de quemas" : ""}.`,
+      sintesis: `Máximo en ${MESES[alto]}${primeros ? ", en la temporada de quemas y de menor ventilación" : ""}.`,
       texto: primeros
-        ? `${desdeElPeriodo(m, `El promedio de febrero a abril es ${porcentaje(temporada)} ${temporada > 0 ? "mayor" : "menor"} que el del resto del año.`)} Coinciden dos mecanismos: la inversión térmica y una capa de mezcla de menor espesor, que acumulan la emisión local, y el transporte de aerosol de quema de biomasa desde la Orinoquía hacia la jurisdicción de la CDMB. El aumento puede presentarse sin que crezca la emisión de las fuentes locales.`
-        : `El máximo queda fuera de febrero a abril, temporada regional de estabilidad atmosférica y quema de biomasa. Es compatible con un control local: actividad de fuentes próximas a la estación, resuspensión en meses secos${alto >= 5 && alto <= 7 ? " o transporte de polvo del Sahara, frecuente a mitad de año" : ""}.`,
-      alcance: unir(comun.alcance, primeros && "La serie de concentración no separa el aporte local del transportado: esa asignación requiere retrotrayectorias de masas de aire o trazadores de quema como el levoglucosano."),
+        ? `${desdeElPeriodo(m, `El promedio de febrero a abril es ${porcentaje(temporada)} ${temporada > 0 ? "mayor" : "menor"} que el del resto del año.`)} Coinciden dos causas. Una capa de aire cálido retiene debajo el aire frío (inversión térmica), y la contaminación local se dispersa menos. Al mismo tiempo, el viento lleva humo de las quemas de la Orinoquía hacia la jurisdicción de la CDMB. Por eso la concentración puede subir aunque los vehículos y las industrias emitan lo mismo.`
+        : `El máximo no ocurre entre febrero y abril, la temporada de quemas y de menor ventilación en la región. Es compatible con una causa local: fuentes cercanas a la estación o polvo que se levanta en los meses secos${alto >= 5 && alto <= 7 ? ". También con polvo del Sahara, frecuente a mitad de año" : ""}.`,
+      alcance: unir(comun.alcance, primeros && "La medición no separa el humo que llega de otras zonas de la emisión local. Para separarlos se requiere la trayectoria de las masas de aire o la composición química de las partículas."),
       fuentes: primeros ? [FUENTES.quemas, FUENTES.transporte, FUENTES.eca] : [FUENTES.transporte],
     };
   }
   const explicacion: Partial<Record<Familia, string>> = {
-    ozono: "El ozono troposférico es un contaminante secundario: se forma por fotólisis del NO₂ y oxidación de compuestos orgánicos volátiles. El máximo corresponde a los meses de mayor radiación ultravioleta y menor nubosidad; el mínimo, a los de mayor cobertura nubosa y lluvia, que limitan la fotólisis.",
-    gas: "La emisión vehicular varía poco a lo largo del año, de modo que el ciclo es compatible con el espesor de la capa de mezcla: a igual emisión, una capa de menor altura produce concentraciones más altas.",
-    temperatura: "En latitud ecuatorial la radiación en el tope de la atmósfera varía poco durante el año. El ciclo responde a la nubosidad y a la evaporación: los meses secos son los más cálidos.",
-    humedad: "El ciclo sigue al régimen de lluvias y es inverso al de la temperatura, que fija la presión de vapor de saturación.",
-    caudal: "El ciclo sigue al régimen de lluvias con el retardo de la cuenca, por el almacenamiento en el suelo y el flujo base del acuífero.",
+    ozono: "El ozono no sale directamente de una fuente: se forma en el aire cuando la radiación solar actúa sobre los gases de vehículos e industrias. Es más alto en los meses con más sol y más bajo en los nublados y lluviosos.",
+    gas: "Los vehículos emiten una cantidad similar durante todo el año. La diferencia entre meses es compatible con la ventilación: cuando el aire se mezcla en una capa de menor altura, la misma emisión produce una concentración más alta.",
+    temperatura: "Cerca del ecuador la radiación solar cambia poco durante el año. La diferencia depende de las nubes y la lluvia: los meses secos son los más cálidos.",
+    humedad: "La humedad sube en los meses de lluvia y baja en los más cálidos.",
+    caudal: "El caudal sigue a la temporada de lluvias con un retraso, porque una parte del agua se infiltra en el suelo y llega después al cauce.",
   };
-  return { ...comun, sintesis: `Ciclo anual definido, con máximo en ${MESES[alto]}.`, texto: explicacion[f] ?? "El ciclo se repite cada año y responde a la época climática." };
+  return { ...comun, sintesis: `Temporada definida, con máximo en ${MESES[alto]}.`, texto: explicacion[f] ?? "El comportamiento se repite cada año y responde a la época climática." };
 }
 
 export function deSemana(m: Mineria, c: Contexto): Inferencia {
@@ -210,6 +243,7 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
   const domingo = xs[6] / habiles - 1;
   const significativa = m.pSemana !== null && m.pSemana.p < 0.05;
   const claro = significativa && Math.abs(domingo) >= 0.03;
+  const casiIgual = Math.abs(domingo) < 0.005 ? "es igual al" : `se aparta solo ${porcentaje(domingo)} del`;
   const meteorologica = f === "temperatura" || f === "humedad";
   const semanas = m.pSemana?.n;
   const comun = {
@@ -217,39 +251,41 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
       ["Promedio de lunes a viernes", `${numero(habiles)} ${c.unidad}`],
       ["Promedio de los sábados", `${numero(xs[5])} ${c.unidad} (${enPorcentaje(xs[5] / habiles - 1)})`],
       ["Promedio de los domingos", `${numero(xs[6])} ${c.unidad} (${enPorcentaje(domingo)})`],
+    ),
+    pruebas: cifras(
       m.pSemana && ["Friedman", `Q = ${decimales(m.pSemana.valor, 1)}; ${valorP(m.pSemana.p)}`],
       semanas !== undefined && ["Semanas completas", semanas.toLocaleString("es-CO")],
     ),
-    alcance: semanas === undefined ? "La serie no reúne semanas completas suficientes para la prueba de Friedman: el perfil es descriptivo." : `Cada semana se compara consigo misma, con los siete días medidos, de modo que la temporada no interviene en el contraste.${m.pSemana!.valor / (semanas * 6) < 0.1 && claro ? " La concordancia entre semanas es baja: el ciclo existe en el promedio y muchas semanas no lo siguen." : ""}`,
+    alcance: semanas === undefined ? "La serie no reúne semanas completas suficientes para la prueba de Friedman: el resultado es descriptivo." : `Se comparan los siete días de una misma semana, de modo que la época del año no influye.${m.pSemana!.valor / (semanas * 6) < 0.1 && claro ? " El ciclo existe en el promedio y muchas semanas no lo siguen." : ""}`,
   };
   const [alto, bajo] = [xs.indexOf(Math.max(...xs)), xs.indexOf(Math.min(...xs))];
   if (!claro && significativa && !meteorologica && (xs[alto] - xs[bajo]) / habiles >= 0.1)
     return {
       ...comun,
-      sintesis: `Ciclo semanal sin reducción los domingos: el promedio más alto es el de los ${losDias(alto)} y el más bajo, el de los ${losDias(bajo)}.`,
-      texto: `${desdeElPeriodo(m, `El promedio de los ${losDias(alto)} es ${porcentaje(xs[alto] / xs[bajo] - 1)} más alto que el de los ${losDias(bajo)}.`)} El de los domingos se aparta solo ${porcentaje(domingo)} del promedio de lunes a viernes, sin la reducción propia de una emisión dominada por el tránsito y la industria. Es compatible con la acumulación de varios días y con fuentes que no siguen la jornada laboral.`,
+      sintesis: `El promedio más alto es el de los ${losDias(alto)} y el más bajo, el de los ${losDias(bajo)}. Los domingos no bajan.`,
+      texto: `${desdeElPeriodo(m, `El promedio de los ${losDias(alto)} es ${porcentaje(xs[alto] / xs[bajo] - 1)} más alto que el de los ${losDias(bajo)}.`)} El de los domingos ${casiIgual} promedio de lunes a viernes: si el tránsito y la industria fueran la fuente principal, bajaría más. Es compatible con contaminación que se acumula durante varios días y con fuentes que no siguen la jornada laboral.`,
     };
   if (!claro)
     return {
       ...comun,
-      sintesis: "Sin ciclo semanal apreciable.",
+      sintesis: "Los siete días de la semana tienen valores similares.",
       texto: meteorologica
-        ? "Es el resultado esperado de una variable atmosférica, que no depende del calendario de actividades."
-        : `${significativa ? `La prueba distingue algún día de los demás, pero el promedio de los domingos se aparta solo ${porcentaje(domingo)} del de lunes a viernes, sin la reducción propia del tránsito y la industria.` : "La diferencia entre los días no se separa de la variación entre semanas."} Predomina un aporte independiente de la actividad semanal: fondo regional, transporte desde otras zonas o fuentes de operación continua.`,
+        ? "Es el resultado esperado: el estado del tiempo no depende del calendario de actividades."
+        : `${significativa ? `El promedio de los domingos ${casiIgual} de lunes a viernes. ` : ""}Si el tránsito y la industria fueran la fuente principal, los domingos bajarían. Predomina un aporte que no depende de la actividad semanal: contaminación que llega de otras zonas o fuentes que operan todos los días.`,
     };
   if (f === "ozono")
     return domingo > 0
-      ? { ...comun, sintesis: `Efecto fin de semana: el ozono sube ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "La menor emisión vehicular de NO reduce la titulación del ozono. El aumento con menos óxidos de nitrógeno es propio de un régimen fotoquímico limitado por compuestos orgánicos volátiles (COV): en ese régimen, una reducción solo de NOₓ puede elevar el ozono en este sitio.", fuentes: [FUENTES.aerosol] }
-      : { ...comun, sintesis: `El ozono baja ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "La disminución simultánea del ozono y de sus precursores es propia de un régimen fotoquímico limitado por óxidos de nitrógeno (NOₓ): la producción de ozono responde a la emisión de NOₓ.", fuentes: [FUENTES.aerosol] };
-  if (meteorologica) return { ...comun, sintesis: "Ciclo semanal sin causa atmosférica conocida.", texto: "Una variable atmosférica no depende del calendario de actividades. La diferencia es compatible con calor antropogénico o con una condición del instrumento o de su emplazamiento." };
+      ? { ...comun, sintesis: `El ozono sube ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "Los domingos circulan menos vehículos y hay menos óxido nítrico, el gas que consume ozono en las vías. Por eso el ozono sube aunque el tránsito baje. En estas condiciones, reducir solo los óxidos de nitrógeno puede aumentar el ozono en este sitio: también se deben reducir los compuestos orgánicos volátiles.", fuentes: [FUENTES.aerosol] }
+      : { ...comun, sintesis: `El ozono baja ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "Los domingos hay menos gases del tránsito, que son los que forman el ozono. En estas condiciones, reducir los óxidos de nitrógeno también reduce el ozono.", fuentes: [FUENTES.aerosol] };
+  if (meteorologica) return { ...comun, sintesis: "Diferencia entre días sin causa atmosférica conocida.", texto: "El estado del tiempo no depende del calendario. La diferencia es compatible con el calor que generan las actividades cercanas o con una condición del instrumento o del sitio." };
   return domingo < 0
     ? {
         ...comun,
         sintesis: `${elParametro(c.p)} baja ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`,
-        texto: `La meteorología media es igual en los siete días, por lo que la diferencia de ${numero(habiles - xs[6])} ${c.unidad} se atribuye a la emisión local. Es una cota inferior del aporte de tránsito, industria y obras, porque los domingos esa actividad se reduce sin cesar. El remanente combina la emisión continua y el fondo regional.`,
+        texto: `El clima es en promedio igual los siete días, así que la diferencia de ${numero(habiles - xs[6])} ${c.unidad} se atribuye al tránsito, la industria y las obras. El aporte de esas fuentes es mayor que esa diferencia, porque los domingos disminuyen sin detenerse. El resto corresponde a fuentes que operan todos los días y a contaminación que llega de otras zonas.`,
         fuentes: f === "particulas" ? [FUENTES.eca] : undefined,
       }
-    : { ...comun, sintesis: `${elParametro(c.p)} sube ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "El perfil es contrario al del tránsito y la industria. Es compatible con fuentes de fin de semana próximas a la estación, como cocción a la brasa, quemas a cielo abierto o eventos." };
+    : { ...comun, sintesis: `${elParametro(c.p)} sube ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "Es lo contrario de lo que producen el tránsito y la industria. Es compatible con fuentes de fin de semana cercanas a la estación, como asados, quemas a cielo abierto o eventos." };
 }
 
 export function deLluvia(m: Mineria, c: Contexto): Inferencia {
@@ -263,24 +299,24 @@ export function deLluvia(m: Mineria, c: Contexto): Inferencia {
       ["Días con 1 mm o más", k ? `${numero(l.conLluvia)} ${c.unidad}` : `${numero(l.conLluvia)} ${c.unidad} (${plural(l.diasCon, "día", "días")})`],
       ["Días con menos de 1 mm", k ? `${numero(l.sinLluvia)} ${c.unidad}` : `${numero(l.sinLluvia)} ${c.unidad} (${plural(l.diasSin, "día", "días")})`],
       ["Diferencia", `${signo(l.conLluvia - l.sinLluvia, numero(Math.abs(l.conLluvia - l.sinLluvia)))} ${c.unidad} (${enPorcentaje(cambio)})`],
-      k ? ["Estaciones donde baja, sube o no cambia", `${k.baja}, ${k.sube} y ${k.igual}`] : ["Mann-Whitney", valorP(l.p)],
-      !k && ["Probabilidad de superioridad", decimales(l.superioridad)],
+      k && ["Estaciones donde baja, sube o no cambia", `${k.baja}, ${k.sube} y ${k.igual}`],
     ),
+    pruebas: cifras(!k && ["Mann-Whitney", valorP(l.p)], !k && ["Probabilidad de superioridad", decimales(l.superioridad)]),
     fuentes: [FUENTES.aerosol],
-    alcance: `La concentración y la lluvia son de la misma estación y de la misma fecha. El promedio de 24 horas reúne horas con lluvia y sin ella, lo que atenúa la diferencia${nulo ? "" : ", y la comparación no descuenta la temporada"}.`,
+    alcance: `La concentración y la lluvia son de la misma estación y de la misma fecha. El promedio de 24 horas reúne horas con lluvia y sin ella, lo que atenúa la diferencia${nulo ? "" : ", y la comparación no descuenta la época del año"}.`,
   };
   if (nulo)
     return {
       ...comun,
       sintesis: desdeElPeriodo(m, `${elParametro(c.p)} no baja de forma apreciable los días con 1 mm de lluvia o más.`),
       texto: fina
-        ? "El resultado es coherente con la física de la deposición húmeda: las partículas de 0,1 a 1 µm, intervalo que concentra la masa del PM2.5, tienen la menor eficiencia de captura por las gotas. La emisión del mismo día repone además la fracción removida."
-        : "La deposición húmeda es eficiente en la fracción gruesa, pero la emisión y la resuspensión se restablecen al secarse las vías, dentro del mismo día.",
+        ? "La lluvia limpia poco las partículas más pequeñas: son tan livianas que el aire las desvía alrededor de las gotas. La emisión del mismo día repone además las que se retiran."
+        : "La lluvia sí arrastra las partículas gruesas, pero el polvo vuelve a levantarse cuando se secan las vías, dentro del mismo día.",
     };
   const sintesis = desdeElPeriodo(m, `${elParametro(c.p)} es ${porcentaje(cambio)} ${cambio < 0 ? "menor" : "mayor"} los días con 1 mm de lluvia o más.`);
   return cambio < 0
-    ? { ...comun, sintesis, texto: `Actúan de forma simultánea la deposición húmeda, la supresión de la resuspensión en vías mojadas y la mezcla vertical de la convección. ${fina ? "En la fracción fina la captura por gotas es poco eficiente, de modo que la mezcla vertical explica la mayor parte de la reducción." : "En la fracción gruesa domina la supresión de la resuspensión."}` }
-    : { ...comun, sintesis, texto: "Es compatible con humedad relativa alta y ventilación reducida: las partículas higroscópicas absorben agua y aumentan de masa, y la capa de mezcla es de menor altura bajo cielo cubierto. También puede deberse a que la lluvia y las concentraciones altas comparten temporada." };
+    ? { ...comun, sintesis, texto: `Con lluvia, las vías mojadas no levantan polvo, las gotas arrastran partículas y el aire se mezcla mejor. ${fina ? "En el PM2.5 pesa más la mezcla del aire, porque las gotas capturan poco las partículas pequeñas." : "En las partículas gruesas pesa más que las vías mojadas no levanten polvo."}` }
+    : { ...comun, sintesis, texto: "Es compatible con días húmedos y de poca ventilación: las partículas absorben agua y aumentan de masa, y el aire se mezcla menos bajo el cielo cubierto. También puede deberse a que la lluvia y las concentraciones altas coinciden en la misma época." };
 }
 
 export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
@@ -296,27 +332,26 @@ export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
       ["Nivel máximo permisible", `${limite.valor.toLocaleString("es-CO")} ${c.unidad} en ${c.p.exposicion ?? "24 horas"}`],
       ["Días sobre el límite", `${dias.toLocaleString("es-CO")} de ${validos.toLocaleString("es-CO")} (${decimales(base * 100, 1)} %)`],
       dias > 0 && ["Por año", conDias.length <= 4 ? conDias.map((a) => `${a.anio}: ${a.dias}`).join(" · ") : `máximo ${Math.max(...anios.map((a) => a.dias))} en ${conDias.reduce((x, a) => (a.dias > x.dias ? a : x)).anio}`],
-      racha && racha.dias > 1 && ["Racha más larga", `${racha.dias} días, desde el ${fechaTexto(racha.desde)}`],
-      dias >= 5 && repite.de >= 5 && ["Persistencia al día siguiente", porcentaje(sigue)],
+      racha && racha.dias > 1 && ["Días seguidos sobre el límite", `${racha.dias}, desde el ${fechaTexto(racha.desde)}`],
     ),
     alcance: `${m.conjunto ? "Un día cuenta una sola vez, cuando al menos una estación supera el límite. " : ""}Se comparan días con 18 horas válidas o más. El límite aplica a cada punto de medición (Resolución 2254 de 2017, artículo 2).`,
   };
-  if (dias === 0) return { ...comun, sintesis: `Ningún día superó el límite diario${enPeriodo(m)}.`, texto: "Las condiciones de acumulación del periodo no bastaron para superar el nivel máximo permisible, incluida la temporada desfavorable." };
+  if (dias === 0) return { ...comun, sintesis: `Ningún día superó el límite diario${enPeriodo(m)}.`, texto: "En ninguna época del año con datos la acumulación de contaminantes alcanzó el nivel máximo permisible." };
   const trimestre = MESES.map((_, i) => porMes[i] + porMes[(i + 1) % 12] + porMes[(i + 2) % 12]);
   const i = trimestre.indexOf(Math.max(...trimestre));
   const parte = trimestre[i] / dias;
-  const agrupadas = dias >= 5 && sigue > base * 1.5;
+  const agrupadas = dias >= 10 && sigue > base * 1.5;
   const estacional = parte >= 0.5 && dias >= 10;
   return {
     ...comun,
     sintesis: estacional ? `De los ${dias.toLocaleString("es-CO")} días sobre el límite${enPeriodo(m)}, el ${porcentaje(parte)} ocurrió entre ${MESES[i]} y ${MESES[(i + 2) % 12]}.` : `${elParametro(c.p)} superó el límite diario ${plural(dias, "día", "días")}${enPeriodo(m)}: en ${lista(MESES.filter((_, j) => porMes[j] > 0))}.`,
     texto: unir(
       estacional
-        ? `La emisión local es similar durante el año, por lo que la concentración en un trimestre señala a la meteorología y al transporte regional como factores determinantes.${i <= 2 ? " El trimestre coincide con la temporada de quema de biomasa y de mayor estabilidad atmosférica." : ""}`
+        ? `Las fuentes locales emiten una cantidad similar durante el año. Que los días sobre el límite se concentren en un trimestre indica que pesan más el clima y la contaminación que llega de otras zonas.${i <= 2 ? " Es la temporada de quemas y de menor ventilación." : ""}`
         : dias < 10
-          ? "El número de días no permite establecer una temporada: es compatible con eventos puntuales de emisión o de acumulación."
-          : "Ningún trimestre reúne la mitad de los días, lo que es compatible con eventos de origen local más que con una temporada.",
-      agrupadas && `Tras un día sobre el límite, la frecuencia de otro es de ${porcentaje(sigue)}, frente a ${porcentaje(base)} en general. Esa persistencia es propia de episodios de varios días con capa de mezcla baja y escasa renovación del aire.`,
+          ? "Son pocos días para establecer una temporada. Es compatible con eventos puntuales."
+          : "Los días se reparten durante el año, lo que es compatible con causas locales más que con una temporada.",
+      agrupadas && `Los días sobre el límite tienden a venir seguidos: después de uno, la probabilidad de otro es de ${porcentaje(sigue)}, frente a ${decimales(base * 100, 1)} % en general. Es propio de periodos de varios días en que el aire se renueva poco.`,
     ),
     fuentes: estacional && i <= 2 ? [FUENTES.quemas, FUENTES.eca] : undefined,
   };
@@ -327,18 +362,18 @@ function clima(m: Mineria, meses: { anio: number; mes: number }[]) {
   const fases = meses.flatMap((x) => faseDe(m.enso, x) ?? []);
   const de = (fase: FaseEnso) => fases.filter((f) => f.fase === fase);
   const fase = (["nino", "nina"] as const).find((f) => de(f).length >= meses.length / 2);
-  return fase ? { fase, n: de(fase).length, oni: media(de(fase).map((f) => f.oni)) } : null;
+  return fase ? { fase, n: de(fase).length } : null;
 }
 
 /** Signo esperado de la anomalía durante El Niño en la región Andina de Colombia. */
 const CON_EL_NINO: Partial<Record<Familia, 1 | -1>> = { lluvia: -1, humedad: -1, caudal: -1, temperatura: 1, particulas: 1, ozono: 1 };
 const PORQUE_EL_NINO: Partial<Record<Familia, string>> = {
-  lluvia: "El Niño reduce la lluvia en la región Andina, porque desplaza la convección hacia el Pacífico; La Niña la aumenta",
-  humedad: "El Niño trae menos lluvia y aire más cálido, y con ellos menor humedad relativa; La Niña, lo contrario",
-  caudal: "El Niño reduce los caudales con un retraso de tres a cuatro meses; La Niña los aumenta",
-  temperatura: "El Niño aumenta la temperatura por menor nubosidad y menor evaporación; La Niña la reduce",
-  particulas: "El Niño favorece la acumulación de partículas: menos lluvia, suelo más seco, más incendios y mayor estabilidad; La Niña, lo contrario",
-  ozono: "El Niño favorece el ozono por mayor radiación y más humo de incendios; La Niña, lo contrario",
+  lluvia: "En la región Andina, El Niño reduce la lluvia y La Niña la aumenta",
+  humedad: "El Niño trae menos lluvia y aire más cálido y seco; La Niña, lo contrario",
+  caudal: "El Niño reduce los caudales, con un retraso de tres a cuatro meses; La Niña los aumenta",
+  temperatura: "El Niño aumenta la temperatura porque hay menos nubes y menos lluvia; La Niña la reduce",
+  particulas: "El Niño favorece las partículas en el aire: llueve menos, el suelo está más seco, hay más incendios y el aire se renueva menos. La Niña hace lo contrario",
+  ozono: "El Niño favorece el ozono porque hay más sol y más humo de incendios; La Niña, lo contrario",
 };
 
 export function deDesviaciones(m: Mineria, c: Contexto): Inferencia {
@@ -348,35 +383,34 @@ export function deDesviaciones(m: Mineria, c: Contexto): Inferencia {
   const f = familia(c.p);
   const e = clima(m, ds);
   const esperado = CON_EL_NINO[f];
-  const nivel = `${enPorcentaje(promedio)} en promedio`;
   const extremo = ds.reduce((x, d) => (Math.abs(d.cambio) > Math.abs(x.cambio) ? d : x));
   const oni = ds.flatMap((d) => faseDe(m.enso, d)?.oni ?? []);
   const comun = {
     cifras: cifras(
       ["Meses comparados", `${ds.length} (${mesCorto(ds[0])} a ${mesCorto(ds[ds.length - 1])})`],
-      ["Anomalía media", enPorcentaje(promedio)],
       ["Meses por encima de lo habitual", `${ds.filter((d) => d.cambio > 0).length} de ${ds.length}`],
-      ["Mayor anomalía", `${nombreMes(extremo)}, ${enPorcentaje(extremo.cambio)}`],
+      ["Mayor diferencia", `${nombreMes(extremo)}, ${enPorcentaje(extremo.cambio)}`],
+      e && esperado !== undefined && [`Meses con ${FENOMENO[e.fase]}`, `${e.n} de ${ds.length}: ${episodios(m.enso, e.fase, claveMes(ds[0].anio, ds[0].mes), claveMes(ds[ds.length - 1].anio, ds[ds.length - 1].mes)).join("; ")}`],
+    ),
+    pruebas: cifras(
+      ["Anomalía media", enPorcentaje(promedio)],
       ["Desviación entre meses", `${numero(Math.round(dispersion * 100))} puntos`],
       oni.length > 0 && ["ONI medio", `${conSigno(media(oni), 1)} °C`],
     ),
-    alcance: "Cada mes se compara con el promedio del mismo mes en los años anteriores de la serie, con tres años como mínimo. La referencia no es la normal climatológica de 30 años.",
+    alcance: unir("Lo habitual es el promedio del mismo mes en los años anteriores de la serie, con tres años como mínimo. No es la normal climatológica de 30 años.", e && esperado !== undefined && CRITERIO_ONI),
   };
-  if (Math.abs(promedio) < 0.05) return { ...comun, sintesis: "Los últimos meses están en su nivel habitual.", texto: "Las anomalías positivas y negativas se compensan. No hay evidencia de un cambio reciente en las fuentes ni en la condición climática." };
-  if (!e || !esperado) {
-    const mecanismo = TENDENCIA[f][promedio > 0 ? "sube" : "baja"];
-    return { ...comun, sintesis: `Los últimos meses están ${promedio > 0 ? "por encima" : "por debajo"} de lo habitual (${nivel}).`, texto: `${esperado ? "Menos de la mitad de los meses transcurrió bajo El Niño o La Niña, de modo que el fenómeno no explica el desvío. " : ""}La anomalía es compatible con ${mecanismo}.` };
-  }
-  const fenomeno = e.fase === "nino" ? "El Niño" : "La Niña";
-  const contexto = `${e.n} de los ${ds.length} meses transcurrieron bajo ${fenomeno}, con un ONI medio de ${conSigno(e.oni, 1)} °C. ${PORQUE_EL_NINO[f]}.`;
+  if (Math.abs(promedio) < 0.05) return { ...comun, sintesis: "Los últimos meses están en su nivel habitual.", texto: "Las diferencias hacia arriba y hacia abajo se compensan. No hay señal de un cambio reciente en las fuentes ni en el clima." };
+  const sintesis = `Los últimos meses están en promedio ${respectoA(promedio)} de lo habitual`;
+  if (!e || !esperado) return { ...comun, sintesis: `${sintesis}.`, texto: `${esperado ? "Menos de la mitad de los meses transcurrió bajo El Niño o La Niña, de modo que el fenómeno no explica la diferencia. " : ""}Es compatible con ${TENDENCIA[f][promedio > 0 ? "sube" : "baja"]}.` };
+  const fenomeno = FENOMENO[e.fase];
   const fuentes = [FUENTES.oni, ...(f === "lluvia" || f === "caudal" ? [FUENTES.poveda] : [])];
-  if (Math.abs(promedio) <= dispersion) return { ...comun, sintesis: `Desvío de ${nivel}, sin un sentido definido.`, texto: `${contexto} La desviación entre meses supera la anomalía media, por lo que el efecto del fenómeno no se distingue en este periodo.`, fuentes };
+  if (Math.abs(promedio) <= dispersion) return { ...comun, sintesis: `${sintesis}, sin un sentido definido.`, texto: `${PORQUE_EL_NINO[f]}. En este periodo los meses difieren mucho entre sí, por lo que el efecto del fenómeno no se distingue.`, fuentes };
   const concuerda = Math.sign(promedio) === esperado * (e.fase === "nino" ? 1 : -1);
   return {
     ...comun,
-    sintesis: `Desvío de ${nivel}, ${concuerda ? "concordante con" : "contrario al esperado para"} ${fenomeno}.`,
-    texto: `${contexto} ${
-      concuerda ? "La anomalía tiene el signo esperado: la condición climática explica al menos una parte." : `La anomalía tiene el signo opuesto: otro factor pesa más que el fenómeno. ${f === "particulas" || f === "ozono" ? "Es compatible con una reducción de la emisión o con mejor ventilación local." : f === "caudal" ? "Puede corresponder al retardo de la cuenca." : "Es compatible con la variabilidad local, que en montaña cambia de una ladera a otra."}`
+    sintesis: `${sintesis}, ${concuerda ? "como se espera con" : "al contrario de lo que se espera con"} ${fenomeno}.`,
+    texto: `${PORQUE_EL_NINO[f]}. ${
+      concuerda ? "La diferencia va en el sentido esperado: el clima explica al menos una parte." : `La diferencia va en sentido contrario: otro factor pesa más que el fenómeno. ${f === "particulas" || f === "ozono" ? "Es compatible con una menor emisión o con mejor ventilación local." : f === "caudal" ? "Puede deberse al retraso con que responde la cuenca." : "Es compatible con la variabilidad local, que en montaña cambia de una ladera a otra."}`
     }`,
     fuentes,
   };
@@ -390,19 +424,20 @@ export function deEnso(m: Mineria, c: Contexto): Inferencia {
   const claro = e.prueba !== null && e.prueba.p < 0.05;
   const esperado = CON_EL_NINO[f];
   const concuerda = esperado !== undefined && Math.sign(nino - nina) === esperado;
+  const [primero, ultimo] = [m.meses[0], m.meses[m.meses.length - 1]];
   return {
-    sintesis: !claro ? "El Niño y La Niña no producen un cambio comprobado." : `Con El Niño el valor cambia ${enPorcentaje(nino)}; con La Niña, ${enPorcentaje(nina)}.`,
+    sintesis: !claro ? "El Niño y La Niña no producen un cambio comprobado." : `Con El Niño el valor está ${respectoA(nino)} de lo habitual; con La Niña, ${respectoA(nina)}.`,
     cifras: cifras(
-      ["Anomalía bajo El Niño", `${enPorcentaje(nino)} (${plural(fNino.n, "mes", "meses")})`],
-      ["Anomalía bajo La Niña", `${enPorcentaje(nina)} (${plural(fNina.n, "mes", "meses")})`],
-      e.prueba && ["Kruskal-Wallis", `H = ${decimales(e.prueba.valor, 1)}; ${valorP(e.prueba.p)}`],
-      ["Correlación con el ONI (ρ)", conSigno(e.rho)],
+      ["Diferencia con El Niño", `${enPorcentaje(nino)} (${plural(fNino.n, "mes", "meses")})`],
+      ["Diferencia con La Niña", `${enPorcentaje(nina)} (${plural(fNina.n, "mes", "meses")})`],
+      ...(primero ? fechasEnso(m, [{ anio: primero.anio, mes: 0 }, { anio: ultimo.anio, mes: 11 }]) : []),
     ),
+    pruebas: cifras(e.prueba && ["Kruskal-Wallis", `H = ${decimales(e.prueba.valor, 1)}; ${valorP(e.prueba.p)}`], ["Correlación con el ONI (ρ)", conSigno(e.rho)]),
     texto: unir(
       PORQUE_EL_NINO[f] && `${PORQUE_EL_NINO[f]}.`,
-      !claro ? "En la serie, la diferencia entre fases no se separa de la variación normal entre meses." : esperado === undefined ? "En la serie, las fases difieren de forma significativa." : concuerda ? "La serie reproduce ese sentido, de modo que la fase del fenómeno es un predictor de la condición de los meses siguientes." : "La serie muestra el sentido contrario: otro factor coincidió con los episodios.",
+      !claro ? "En esta serie, la diferencia entre uno y otro no supera la variación normal entre meses." : esperado === undefined ? "En esta serie, el valor cambia de forma comprobada entre uno y otro." : concuerda ? "Esta serie sigue ese comportamiento, de modo que el fenómeno ayuda a anticipar los meses siguientes." : "Esta serie muestra lo contrario: otro factor coincidió con los episodios.",
     ),
-    alcance: unir("Las anomalías descuentan el promedio de cada mes, de modo que la temporada no interviene.", m.meses.length < 15 && `La serie de ${m.meses.length} años contiene uno o dos episodios de cada fase: el contraste puede confundirse con la tendencia${FUENTE_HUMANA.has(f) ? " o con cambios de la emisión" : ""}.`),
+    alcance: unir("Cada mes se compara con el promedio del mismo mes, de modo que la época del año no influye.", m.meses.length < 15 && `La serie de ${m.meses.length} años contiene pocos episodios: el efecto puede confundirse con la tendencia${FUENTE_HUMANA.has(f) ? " o con cambios de la emisión" : ""}.`, CRITERIO_ONI),
     fuentes: [FUENTES.oni, ...(f === "lluvia" || f === "caudal" ? [FUENTES.poveda] : f === "particulas" ? [FUENTES.quemas] : [])],
   };
 }
@@ -412,23 +447,22 @@ export function deProporcion(m: Mineria): Inferencia {
   const [primero, ultimo] = [filas[0], filas[filas.length - 1]];
   const cambio = ultimo.valor - primero.valor;
   return {
-    sintesis: ultimo.valor >= 60 ? "Predominan las partículas de combustión y secundarias." : ultimo.valor <= 40 ? "Predomina el material particulado de origen mecánico." : "Mezcla de aerosol de combustión y polvo resuspendido.",
+    sintesis: ultimo.valor >= 60 ? "Predominan las partículas finas, propias de la combustión." : ultimo.valor <= 40 ? "Predominan las partículas gruesas, propias del polvo." : "Mezcla de partículas de combustión y polvo de vías.",
     cifras: cifras(
-      [`Razón PM2.5/PM10 en ${ultimo.anio}`, `${decimales(ultimo.valor, 1)} %`],
-      ["Fracción fina", `${decimales(ultimo.fina, 1)} µg/m³`],
-      ["Fracción gruesa", `${decimales(ultimo.total - ultimo.fina, 1)} µg/m³`],
+      [`Parte fina en ${ultimo.anio} (PM2.5 en el PM10)`, `${decimales(ultimo.valor, 1)} %`],
+      ["Partículas finas", `${decimales(ultimo.fina, 1)} µg/m³`],
+      ["Partículas gruesas", `${decimales(ultimo.total - ultimo.fina, 1)} µg/m³`],
       filas.length > 1 && [`Cambio desde ${primero.anio}`, `${conSigno(cambio, 1)} puntos`],
-      ["Días con ambas mediciones", ultimo.n.toLocaleString("es-CO")],
     ),
     texto: unir(
       ultimo.valor >= 60
-        ? "La fracción fina procede del escape vehicular, de la quema de biomasa y de la conversión de gases en sulfatos, nitratos y aerosol orgánico secundario. Su tiempo de residencia es de días, por lo que incluye un aporte regional."
+        ? "Las partículas finas salen de los motores y de las quemas, o se forman en el aire a partir de gases. Permanecen varios días en el aire, por lo que una parte llega de otras zonas."
         : ultimo.valor <= 40
-          ? "La fracción gruesa se genera por abrasión y resuspensión: vías, frenos, llantas, obras y suelo descubierto. Su velocidad de sedimentación es mayor y se deposita cerca de la fuente, lo que indica un origen predominantemente local."
-          : "Ninguna fracción domina, condición propia de un sitio con emisión vehicular y resuspensión de polvo de vías.",
-      filas.length > 1 && Math.abs(cambio) >= 5 && `La fracción ${cambio > 0 ? "fina" : "gruesa"} aumentó su participación desde ${primero.anio}: cambió la mezcla de fuentes y no solo la magnitud.`,
+          ? "Las partículas gruesas son polvo de vías, frenos, llantas, obras y suelo descubierto. Se depositan cerca de donde se levantan, lo que indica un origen sobre todo local."
+          : "Ni las finas ni las gruesas dominan, condición propia de un sitio con tránsito y polvo de vías.",
+      filas.length > 1 && Math.abs(cambio) >= 5 && `Desde ${primero.anio} aumentó la parte ${cambio > 0 ? "fina" : "gruesa"}: cambió la mezcla de fuentes y no solo la cantidad.`,
     ),
-    alcance: "La razón se calcula con los días que tienen PM2.5 y PM10 válidos y con años de 90 días comunes o más. Identifica el proceso de formación, no la fuente: la asignación requiere caracterización química del filtro.",
+    alcance: `Se calcula con los ${ultimo.n.toLocaleString("es-CO")} días de ${ultimo.anio} que tienen PM2.5 y PM10 válidos, y con años de 90 días comunes o más. Indica cómo se formaron las partículas, no qué fuente las emitió: para eso se requiere el análisis químico del filtro.`,
     fuentes: [FUENTES.aerosol, FUENTES.eca],
   };
 }
@@ -453,24 +487,26 @@ export function deCalendario(m: Mineria, c: Contexto): Inferencia {
     cifras: cifras(
       ["Mes más alto", `${nombreMes(alto)}, ${numero(alto.valor)} ${c.unidad}`],
       ["Mes más bajo", `${nombreMes(bajo)}, ${numero(bajo.valor)} ${c.unidad}`],
-      ["Razón entre ambos", numero(veces)],
       ["Días en categoría Buena", `${buenos} de ${indices.length} (${porcentaje(buenos / indices.length)})`],
       ["ICA del aire máximo", numero(Math.max(...indices))],
     ),
-    texto: veces >= 1.5 ? "Con una emisión local similar entre meses, una razón de esta magnitud indica que la dispersión atmosférica y el transporte regional modulan la concentración más que la variación de las fuentes." : "La diferencia entre meses es moderada, condición compatible con una emisión local estable y sin episodios regionales prolongados.",
+    texto: veces >= 1.5 ? `Ese mes tuvo ${numero(veces)} veces la concentración del más bajo. Las fuentes locales no cambian tanto de un mes a otro, así que la diferencia depende sobre todo de la ventilación y de la contaminación que llega de otras zonas.` : "La diferencia entre meses es moderada, lo que es compatible con fuentes locales estables y sin episodios largos de contaminación.",
     alcance,
   };
 }
 
 const ORIGEN: Record<VariableIca7, string> = {
-  oxigeno: "consumo de oxígeno por materia orgánica o poca reaireación, propio de tramos lentos con vertimientos",
+  oxigeno: "consumo de oxígeno por materia orgánica o poca turbulencia, propio de tramos lentos con vertimientos",
   sst: "erosión, movimiento de tierras, extracción de material o minería",
-  dqo: "vertimientos domésticos e industriales con materia oxidable",
+  dqo: "vertimientos domésticos e industriales",
   conductividad: "sales disueltas del suelo, de vertimientos o de drenaje minero",
-  nitrogenoFosforo: "desbalance de nutrientes por detergentes, excretas o fertilizantes",
-  ph: "drenaje ácido, vertimientos industriales o exceso de actividad fotosintética",
+  nitrogenoFosforo: "exceso de nutrientes por detergentes, excretas o fertilizantes",
+  ph: "drenaje ácido, vertimientos industriales o crecimiento de algas",
   coliformes: "aguas residuales domésticas sin desinfección o residuos de ganadería",
 };
+
+/** «la DQO», «los coliformes fecales». */
+const conArticulo = (v: VariableIca7) => `${({ oxigeno: "el", ph: "el", sst: "los", coliformes: "los", dqo: "la", conductividad: "la", nitrogenoFosforo: "la" } satisfies Record<VariableIca7, string>)[v]} ${VARIABLES[v]}`;
 
 const categoriaDe = (ica7: number) => CATEGORIAS_AGUA[categoriaAgua(ica7)].nombre;
 
@@ -485,7 +521,7 @@ export function deCategorias(m: Mineria): Inferencia | undefined {
   const criticas = m.categorias.reduce((s, f) => s + f.cuentas[0] + f.cuentas[1], 0);
   const u = m.ultimaMuestra;
   return {
-    sintesis: `La calidad del agua está limitada por ${VARIABLES[v.variable]}.`,
+    sintesis: `${mayuscula(conArticulo(v.variable))} ${v.variable === "sst" || v.variable === "coliformes" ? "son" : "es"} lo que más reduce la calidad del agua.`,
     cifras: cifras(
       ["ICA7 medio", `${decimales(a.ica7)} (${categoriaDe(a.ica7)})`],
       ["Muestras en Mala o Muy mala", `${criticas.toLocaleString("es-CO")} de ${muestras.toLocaleString("es-CO")} (${porcentaje(criticas / muestras)})`],
@@ -494,10 +530,10 @@ export function deCategorias(m: Mineria): Inferencia | undefined {
       u && !m.conjunto && ["Última muestra", `${decimales(u.valor)} (${categoriaDe(u.valor)}), ${fechaTexto(u.fecha)}`],
     ),
     texto: unir(
-      `La variable de mayor aporte a la pérdida del índice se asocia con ${ORIGEN[v.variable]}.`,
-      primero.anio !== ultimo.anio && `Entre ${primero.anio} y ${ultimo.anio}, ${Math.abs(cambio) < 0.05 ? "la proporción de muestras en condición favorable se mantiene, y con ella la presión sobre la corriente." : `la proporción de muestras en condición favorable ${cambio > 0 ? "aumentó" : "disminuyó"} ${numero(Math.round(Math.abs(cambio) * 100))} puntos: ${cambio > 0 ? "menor carga contaminante o mayor dilución." : "mayor carga contaminante o menor dilución."}`}`,
+      `Se asocia con ${ORIGEN[v.variable]}.`,
+      primero.anio !== ultimo.anio && `Entre ${primero.anio} y ${ultimo.anio}, ${Math.abs(cambio) < 0.05 ? "la proporción de muestras en Buena o Aceptable se mantiene, y con ella la presión sobre la corriente." : `las muestras en Buena o Aceptable ${cambio > 0 ? "aumentaron" : "disminuyeron"} ${numero(Math.round(Math.abs(cambio) * 100))} puntos: ${cambio > 0 ? "menos contaminación o más caudal que la diluye." : "más contaminación o menos caudal que la diluya."}`}`,
     ),
-    alcance: `El ICA7 se calcula con las siete variables medidas en la misma muestra. Cada muestra es puntual y representa la condición del momento del muestreo${m.conjunto ? "; los puntos muestreados cambian de un año a otro" : ""}.`,
+    alcance: `El ICA7 se calcula con siete variables medidas en la misma muestra. Cada muestra representa la condición del momento en que se tomó${m.conjunto ? "; los puntos muestreados cambian de un año a otro" : ""}.`,
     fuentes: [FUENTES.ica7],
   };
 }
@@ -508,20 +544,24 @@ export function deAportes(m: Mineria): Inferencia {
   const claves = new Set([a, b, c].map((v) => v.variable));
   const domestica = (["dqo", "coliformes", "nitrogenoFosforo", "oxigeno"] as const).filter((v) => claves.has(v));
   return {
-    sintesis: `El ${porcentaje(a.parte + b.parte + c.parte)} de la pérdida de calidad se debe a ${lista([a, b, c].map((v) => VARIABLES[v.variable]))}.`,
+    sintesis: `El ${porcentaje(a.parte + b.parte + c.parte)} de la pérdida de calidad se debe a ${lista([a, b, c].map((v) => conArticulo(v.variable)))}.`,
     cifras: cifras(
-      ...[a, b, c].map((v): [string, string] => [mayuscula(VARIABLES[v.variable]), `resta ${decimales(v.perdida)}; subíndice ${decimales(v.subindice)}`]),
+      ["ICA7 medio, de 0 a 1", `${decimales(ica7)} (${categoriaDe(ica7)})`],
+      ...[a, b, c].map((v): [string, string] => [mayuscula(VARIABLES[v.variable]), `le resta ${decimales(v.perdida)}`]),
+    ),
+    pruebas: cifras(
       ["Pérdida total (1 − ICA7)", decimales(1 - ica7)],
+      ...[a, b, c].map((v): [string, string] => [`Subíndice de ${VARIABLES[v.variable]}`, decimales(v.subindice)]),
       ["Muestras evaluadas", muestras.toLocaleString("es-CO")],
     ),
     texto: `${
       domestica.length >= 2
-        ? `${mayuscula(lista(domestica.map((v) => VARIABLES[v])))} son en conjunto la huella de las aguas residuales domésticas, que aportan materia orgánica, bacterias de origen fecal y nutrientes.`
+        ? `${mayuscula(lista(domestica.map((v) => VARIABLES[v])))} son en conjunto la huella de las aguas residuales domésticas.`
         : claves.has("sst") && claves.has("conductividad")
           ? "La combinación de sólidos y sales disueltas es propia de un aporte del suelo: erosión, extracción de material o minería."
           : `Las variables señalan orígenes distintos: ${lista([a, b].map((v) => ORIGEN[v.variable]))}.`
-    } Con ${VARIABLES[a.variable]} en su condición óptima, y las demás sin cambio, el ICA7 medio pasaría de ${decimales(ica7)} a ${decimales(ica7 + a.perdida)}.`,
-    alcance: "El índice es una suma ponderada, de modo que el aporte de cada variable es exacto. La asignación a un tipo de vertimiento es una hipótesis y requiere el inventario de usuarios y vertimientos del tramo.",
+    } Con ${conArticulo(a.variable)} en su mejor condición, y lo demás igual, el ICA7 medio pasaría de ${decimales(ica7)} a ${decimales(ica7 + a.perdida)}.`,
+    alcance: "El aporte de cada variable es exacto, porque el índice es una suma ponderada. El origen es una hipótesis: para confirmarlo se requiere el inventario de usuarios y vertimientos del tramo.",
     fuentes: [FUENTES.ica7],
   };
 }
@@ -529,29 +569,30 @@ export function deAportes(m: Mineria): Inferencia {
 export function deHistorico(m: Mineria, c: Contexto): Inferencia {
   const celdas = m.meses.flatMap((f) => f.valores.flatMap((valor, mes) => (valor === null ? [] : [{ anio: f.anio, mes, valor }]))).sort((a, b) => b.valor - a.valor);
   const n = Math.min(celdas.length, Math.max(3, Math.round(celdas.length * 0.1)));
-  const contar = (xs: typeof celdas, fase: FaseEnso) => xs.filter((x) => faseDe(m.enso, x)?.fase === fase).length / xs.length;
+  const contar = (xs: typeof celdas, fase: FaseEnso) => xs.filter((x) => faseDe(m.enso, x)?.fase === fase).length;
   const extremos = celdas.slice(0, n);
-  const fase = (["nino", "nina"] as const).find((f) => contar(extremos, f) >= 0.5 && contar(extremos, f) * n >= 3 && contar(extremos, f) > 1.3 * contar(celdas, f));
+  const parte = (xs: typeof celdas, f: FaseEnso) => contar(xs, f) / xs.length;
+  const fase = (["nino", "nina"] as const).find((f) => parte(extremos, f) >= 0.5 && contar(extremos, f) >= 3 && parte(extremos, f) > 1.3 * parte(celdas, f));
   const [alto, bajo] = [celdas[0], celdas[celdas.length - 1]];
-  const [f1, meses] = [faseDe(m.enso, alto), [...new Set(extremos.map((x) => x.mes))].sort((a, b) => a - b)];
+  const f1 = faseDe(m.enso, alto);
+  const meses = [...new Set(extremos.map((x) => x.mes))].sort((a, b) => a - b);
   const valores = celdas.map((x) => x.valor);
+  const cuales = n <= 6 ? `Los ${n} meses más altos de la serie son ${lista(extremos.map(nombreMes))}.` : `Los ${n} meses más altos de la serie (el 10 %) superan ${numero(extremos[n - 1].valor)} ${c.unidad}${meses.length <= 4 ? ` y ocurren solo en ${lista(meses.map((x) => MESES[x]))}` : ""}.`;
   return {
-    sintesis: fase ? `Los meses más altos se concentran ${enFase[fase]}.` : `Los meses más altos no dependen de El Niño ni de La Niña.`,
-    cifras: cifras(
+    sintesis: fase ? `Los meses más altos coinciden en su mayoría con ${FENOMENO[fase]}.` : "Los meses más altos no dependen de El Niño ni de La Niña.",
+    cifras: cifras(["Mes más alto", `${nombreMes(alto)}, ${numero(alto.valor)} ${c.unidad}`], ["Mes más bajo", `${nombreMes(bajo)}, ${numero(bajo.valor)} ${c.unidad}`], ...fechasEnso(m, celdas)),
+    pruebas: cifras(
       ["Meses con dato válido", celdas.length.toLocaleString("es-CO")],
-      ["Máximo", `${nombreMes(alto)}, ${numero(alto.valor)} ${c.unidad}`],
-      ["Mínimo", `${nombreMes(bajo)}, ${numero(bajo.valor)} ${c.unidad}`],
-      [`Decil superior (${n} meses)`, `desde ${numero(extremos[n - 1].valor)} ${c.unidad}`],
       ["Coeficiente de variación", porcentaje(desviacion(valores) / media(valores))],
-      f1 && ["ONI en el máximo", `${conSigno(f1.oni, 1)} °C`],
+      f1 && ["ONI en el mes más alto", `${conSigno(f1.oni, 1)} °C`],
     ),
     texto: unir(
-      meses.length <= 4 && `El decil superior de la serie ocurre solo en ${lista(meses.map((x) => MESES[x]))}.`,
+      cuales,
       fase
-        ? `El ${porcentaje(contar(extremos, fase))} de esos meses transcurrió ${enFase[fase]}, frente al ${porcentaje(contar(celdas, fase))} del total de la serie. ${CON_EL_NINO[familia(c.p)] === (fase === "nino" ? 1 : -1) ? "Es el sentido esperado para esta variable." : "No es el sentido esperado para esta variable, lo que señala otra causa coincidente."}`
-        : `${meses.length <= 4 ? "Su" : "En el decil superior de la serie, el"} reparto entre las fases es similar al de todos los meses: los extremos responden a la temporada y a eventos de cada año.`,
+        ? `De ellos, ${contar(extremos, fase)} ocurrieron durante ${FENOMENO[fase]} (${porcentaje(parte(extremos, fase))}); en toda la serie, ${contar(celdas, fase)} de ${celdas.length} meses (${porcentaje(parte(celdas, fase))}). ${CON_EL_NINO[familia(c.p)] === (fase === "nino" ? 1 : -1) ? `${PORQUE_EL_NINO[familia(c.p)]}.` : "No es lo que se espera para esta variable: apunta a otra causa que coincidió."}`
+        : "La proporción con El Niño o con La Niña es similar a la de toda la serie: los valores altos responden a la época del año y a eventos de cada año.",
     ),
-    alcance: `Solo se incluyen los meses con dato válido en el 75 % de los días o más. ${n < 10 ? `El decil superior son ${n} meses: la proporción por fase es indicativa.` : "La fase de cada mes sigue el criterio de la NOAA: cinco trimestres móviles seguidos con ONI de ±0,5 °C o más."}`,
+    alcance: unir("Solo se incluyen los meses con dato válido en el 75 % de los días o más.", n < 10 && `Con ${n} meses, la proporción es indicativa.`, CRITERIO_ONI),
     fuentes: [FUENTES.oni],
   };
 }
@@ -559,26 +600,25 @@ export function deHistorico(m: Mineria, c: Contexto): Inferencia {
 export function deAtipicos(m: Mineria, c: Contexto): Inferencia | undefined {
   if (c.p.acumulado) {
     const r = m.retorno;
-    const convectiva = "Los máximos diarios en la región Andina proceden de convección local de corta duración: afectan áreas reducidas y difieren entre estaciones próximas. Son los que activan crecientes súbitas y movimientos en masa.";
+    const convectiva = "Las lluvias más fuertes caen en poco tiempo y sobre áreas pequeñas, por lo que cambian entre estaciones cercanas. Son las que pueden causar crecientes súbitas y deslizamientos.";
     const [mayor, octavo] = [m.atipicos[0], m.atipicos[7]];
     if (!r)
       return {
         sintesis: "Lluvias extremas de corta duración.",
-        cifras: cifras(mayor && ["Máximo diario", `${numero(mayor.valor)} ${c.unidad}, ${fechaTexto(mayor.fecha)}`], mayor && m.conjunto && ["Estación", c.nombre(mayor.estacionId)], octavo && ["Octavo máximo", `${numero(octavo.valor)} ${c.unidad}, ${fechaTexto(octavo.fecha)}`], mayor && m.anios.length > 0 && ["Máximo frente al total anual medio", `${decimales((100 * mayor.valor) / media(m.anios.map((a) => a.valor)), 1)} %`]),
+        cifras: cifras(mayor && ["Día más lluvioso", `${numero(mayor.valor)} ${c.unidad}, ${fechaTexto(mayor.fecha)}`], mayor && m.conjunto && ["Estación", c.nombre(mayor.estacionId)], octavo && ["Octavo día más lluvioso", `${numero(octavo.valor)} ${c.unidad}, ${fechaTexto(octavo.fecha)}`], mayor && m.anios.length > 0 && ["Ese día frente a la lluvia de un año", `${decimales((100 * mayor.valor) / media(m.anios.map((a) => a.valor)), 1)} %`]),
         texto: convectiva,
-        alcance: `El periodo de retorno se calcula por estación, con diez años completos o más${m.conjunto ? "; con todas las estaciones reunidas no aplica" : ""}.`,
+        alcance: `La frecuencia con que se repite una lluvia (periodo de retorno) se calcula por estación, con diez años completos o más${m.conjunto ? "; con todas las estaciones reunidas no aplica" : ""}.`,
       };
     return {
-      sintesis: `La lluvia máxima diaria tiene un periodo de retorno de ${numero(Math.round(r.periodo))} años.`,
+      sintesis: `Una lluvia como la máxima registrada se espera una vez cada ${numero(Math.round(r.periodo))} años en promedio.`,
       cifras: cifras(
-        ["Máximo diario", `${numero(r.maximo)} ${c.unidad}${mayor ? `, ${fechaTexto(mayor.fecha)}` : ""}`],
-        ["Media de los máximos anuales", `${numero(r.media)} ${c.unidad} (s = ${numero(r.desviacion)})`],
-        ["Probabilidad anual de excedencia", `${decimales(100 / r.periodo, 1)} %`],
-        ["Lluvia de 10 años", `${numero(r.diez)} ${c.unidad}`],
-        ["Lluvia de 25 años", `${numero(r.veinticinco)} ${c.unidad}`],
-        ["Años completos", String(r.anios)],
+        ["Día más lluvioso", `${numero(r.maximo)} ${c.unidad}${mayor ? `, ${fechaTexto(mayor.fecha)}` : ""}`],
+        ["Probabilidad de superarla en un año", `${decimales(100 / r.periodo, 1)} %`],
+        ["Lluvia esperada una vez cada 10 años", `${numero(r.diez)} ${c.unidad}`],
+        ["Lluvia esperada una vez cada 25 años", `${numero(r.veinticinco)} ${c.unidad}`],
       ),
-      texto: `${r.periodo > r.anios * 1.5 ? "El evento mayor es poco frecuente para la longitud de la serie: corresponde a un evento excepcional o a un registro por verificar." : "El evento mayor corresponde a lo esperado para la longitud de la serie."} ${convectiva}`,
+      pruebas: cifras(["Media de los máximos anuales", `${numero(r.media)} ${c.unidad} (s = ${numero(r.desviacion)})`], ["Años completos", String(r.anios)]),
+      texto: `${r.periodo > r.anios * 1.5 ? `Es poco frecuente para una serie de ${r.anios} años: corresponde a un evento excepcional o a un registro por verificar.` : `Es lo esperado para una serie de ${r.anios} años.`} ${convectiva}`,
       alcance: `Ajuste de la distribución de Gumbel por el método de los momentos a los máximos anuales.${r.periodo > 2 * r.anios ? " El periodo de retorno supera el doble de la serie: es una extrapolación." : ""} Corresponde a lluvia acumulada en un día, no a intensidades de menor duración.`,
     };
   }
@@ -588,23 +628,23 @@ export function deAtipicos(m: Mineria, c: Contexto): Inferencia | undefined {
   const comun = {
     cifras: cifras(
       ["Registros atípicos", `${m.totalAtipicos.toLocaleString("es-CO")} de ${m.dias.toLocaleString("es-CO")} (${decimales((100 * m.totalAtipicos) / m.dias, 1)} %)`],
-      l && ["Registro más alejado", `${numero(l.valor)} ${c.unidad}, ${fechaTexto(l.fecha)}${enEstacion(m, l.estacionId, c)}`],
-      l && ["z modificado (umbral 3,5)", decimales(l.z, 1)],
-      l && [m.conjunto ? "Mediana y MAD de esa estación" : "Mediana y MAD", `${numero(l.mediana)} y ${numero(l.mad)} ${c.unidad}`],
+      l && ["Registro más alejado de lo usual", `${numero(l.valor)} ${c.unidad}, ${fechaTexto(l.fecha)}${enEstacion(m, l.estacionId, c)}`],
+      l && [m.conjunto ? "Valor usual en esa estación" : "Valor usual", `${numero(l.mediana)} ${c.unidad}`],
       m.conjunto && total > 0 && ["Días en dos estaciones o más", `${simultaneos.toLocaleString("es-CO")} de ${total.toLocaleString("es-CO")}`],
     ),
-    alcance: `El criterio es estadístico: un registro atípico no es un dato inválido. Los valores ya superaron la validación de rango${c.continua ? " y de horas mínimas de medición" : ""}.`,
+    pruebas: cifras(l && ["z modificado (umbral 3,5)", decimales(l.z, 1)], l && ["Desviación absoluta mediana (MAD)", `${numero(l.mad)} ${c.unidad}`]),
+    alcance: `Un registro es atípico cuando se aleja mucho de la mediana, el valor central de la serie. No es un dato inválido: ya superó la validación de rango${c.continua ? " y de horas mínimas de medición" : ""}.`,
   };
-  if (total === 0) return { ...comun, sintesis: "Sin registros atípicos.", texto: "Ningún registro se aparta de la dispersión habitual de la serie: no hay indicios de fallas del instrumento ni de eventos excepcionales." };
-  const sesgo = !ASIMETRICA.has(familia(c.p)) ? "" : "Las concentraciones ambientales siguen una distribución asimétrica, próxima a la lognormal, en la que son esperables valores altos sin que correspondan a errores. ";
+  if (total === 0) return { ...comun, sintesis: "Sin registros atípicos.", texto: "Todos los registros están dentro de la variación usual de la serie: no hay señal de fallas del instrumento ni de eventos excepcionales." };
+  const sesgo = !ASIMETRICA.has(familia(c.p)) ? "" : "En esta variable es normal que haya unos pocos valores muy altos, sin que correspondan a errores. ";
   if (!m.conjunto) {
     const porMes = m.diasAtipicos.porMes.map((x) => x.una + x.varias);
     const altos = MESES.map((mes, i) => ({ mes, n: porMes[i] })).sort((a, b) => b.n - a.n);
     return {
       ...comun,
       sintesis: `${plural(m.totalAtipicos, "registro atípico", "registros atípicos")}${enPeriodo(m)}${total >= 5 && altos[0].n / total >= 0.4 ? `, el ${porcentaje(altos[0].n / total)} en ${altos[0].mes}` : ""}.`,
-      texto: `${sesgo}${total >= 5 && altos[0].n / total >= 0.4 ? "La concentración en un mes es propia de episodios estacionales y no de fallas aleatorias del instrumento." : "Su distribución entre meses no señala una temporada: es compatible con eventos puntuales."}`,
-      alcance: `${comun.alcance} La simultaneidad con otras estaciones se evalúa con la opción «Todas las estaciones».`,
+      texto: `${sesgo}${total >= 5 && altos[0].n / total >= 0.4 ? "Que se concentren en un mes es propio de una temporada y no de una falla del instrumento." : "Se reparten entre los meses, lo que es compatible con eventos puntuales."}`,
+      alcance: `${comun.alcance} Para saber si ocurrieron a la vez en otras estaciones se usa la opción «Todas las estaciones».`,
     };
   }
   return {
@@ -612,8 +652,8 @@ export function deAtipicos(m: Mineria, c: Contexto): Inferencia | undefined {
     sintesis: parte >= 0.3 ? `El ${porcentaje(parte)} de los días atípicos afectó dos estaciones o más.` : "La mayoría de los atípicos ocurre en una sola estación.",
     texto: `${sesgo}${
       parte >= 0.3
-        ? "La simultaneidad señala una causa regional (episodio de transporte, estabilidad atmosférica o creciente) y descarta la falla de un instrumento."
-        : "Un valor extremo aislado señala una causa local: una fuente o un vertimiento próximo, o una condición de la medición."
+        ? "Cuando varias estaciones se apartan el mismo día, la causa es común (humo, poca ventilación o una creciente) y no la falla de un instrumento."
+        : "Un valor extremo en una sola estación indica una causa local: una fuente o un vertimiento cercano, o una condición de la medición."
     }`,
   };
 }
@@ -627,14 +667,9 @@ export function deComparacion(comparadas: Comparada[], c: Contexto): Inferencia 
   const razon = Math.max(...xs) / Math.max(Math.min(...xs), 1e-9);
   const anios = new Set(comparadas.map((e) => e.ultimo.anio));
   const comun = {
-    cifras: cifras(
-      ["Estaciones comparadas", String(comparadas.length)],
-      ["Valor más alto", de(alta)],
-      ["Valor más bajo", de(baja)],
-      razon < 100 && ["Razón entre ambos", numero(razon)],
-      ["Coeficiente de variación espacial", porcentaje(desviacion(xs) / media(xs))],
-    ),
-    alcance: `Se compara el último año ${c.continua ? "completo" : "con muestras"} de cada estación.${anios.size > 1 ? " No es el mismo año en todas: una parte del contraste puede ser temporal." : ""}`,
+    cifras: cifras(["Estaciones comparadas", String(comparadas.length)], ["Valor más alto", de(alta)], ["Valor más bajo", de(baja)]),
+    pruebas: cifras(razon < 100 && ["Razón entre ambos", numero(razon)], ["Coeficiente de variación espacial", porcentaje(desviacion(xs) / media(xs))]),
+    alcance: `Se compara el último año ${c.continua ? "completo" : "con muestras"} de cada estación.${anios.size > 1 ? " No es el mismo año en todas: una parte de la diferencia puede deberse a eso." : ""}`,
   };
   if (CON_FONDO.has(f)) {
     const fondo = baja.ultimo.valor / alta.ultimo.valor;
@@ -642,86 +677,86 @@ export function deComparacion(comparadas: Comparada[], c: Contexto): Inferencia 
       ...comun,
       sintesis: `Al menos el ${porcentaje(1 - fondo)} de la concentración en ${c.nombre(alta.estacionId)} es de origen local.`,
       cifras: [...comun.cifras, ...cifras(["Aporte local estimado", `${numero(alta.ultimo.valor - baja.ultimo.valor)} ${c.unidad}`])],
-      texto: `El método de Lenschow toma la estación de menor concentración como estimación del fondo común y atribuye el exceso a fuentes próximas. ${fondo >= 0.6 ? `El fondo representa el ${porcentaje(fondo)} de la concentración más alta: la condición responde a emisiones comunes a los municipios medidos de la jurisdicción y a transporte regional, más que a fuentes de un solo sector.` : "El aporte local supera el 40 %: la condición de la estación más alta responde a las fuentes de su entorno."}`,
-      alcance: `${comun.alcance} El aporte local es una cota inferior, porque ninguna de las estaciones está libre de la influencia de fuentes de emisión.`,
+      texto: `La estación más baja sirve de referencia para la contaminación común a todas. Lo que las demás tienen por encima se atribuye a fuentes cercanas (método de Lenschow). ${fondo >= 0.6 ? `La parte común es el ${porcentaje(fondo)} del valor más alto: pesan más las emisiones repartidas entre los municipios medidos de la jurisdicción, y lo que llega de otras zonas, que una sola fuente.` : "En la estación más alta, el aporte local supera el 40 %: pesan las fuentes de su entorno."}`,
+      alcance: `${comun.alcance} El aporte local real puede ser mayor, porque ninguna de las estaciones está libre de fuentes cercanas.`,
       fuentes: [FUENTES.lenschow],
     };
   }
   const texto: Partial<Record<Familia, string>> = {
-    ozono: "El ozono es menor junto a vías de tránsito intenso, donde el NO emitido lo consume por titulación, y mayor a sotavento y en zonas periféricas. El contraste clasifica las estaciones según su distancia a la emisión de NOₓ.",
-    lluvia: "En relieve de montaña la lluvia varía en pocos kilómetros por la altitud y por la exposición de las laderas a los vientos húmedos. El contraste es de origen orográfico.",
-    temperatura: "El gradiente térmico vertical es cercano a 6 °C por cada 1.000 m. La diferencia entre estaciones corresponde principalmente a su altitud.",
-    organica: "Las corrientes de cabecera conservan valores bajos y los tramos receptores de alcantarillado concentran la carga. El contraste localiza el ingreso de materia orgánica en la red hídrica.",
-    solidos: "El contraste localiza las subcuencas con mayor producción de sedimento, por erosión, extracción de material o minería.",
-    sales: "La litología de cada subcuenca fija un nivel de base. Los puntos muy por encima de sus vecinos señalan vertimientos o drenaje minero.",
-    oxigeno: "Los tramos de alta pendiente se reairean por turbulencia. Los valores bajos corresponden a tramos lénticos o con demanda de oxígeno por materia orgánica.",
-    indiceAgua: "El contraste entre cabeceras y tramos urbanos corresponde a la carga que recibe cada corriente en su recorrido.",
+    ozono: "El ozono es menor junto a vías de mucho tránsito, porque el óxido nítrico de los vehículos lo consume, y mayor en los sitios alejados de ellas.",
+    lluvia: "En la montaña la lluvia cambia en pocos kilómetros, según la altitud y la orientación de la ladera frente a los vientos húmedos.",
+    temperatura: "El aire es cerca de 6 °C más frío por cada 1.000 m de altitud. La diferencia entre estaciones corresponde sobre todo a su altura.",
+    organica: "Cerca del nacimiento el agua tiene poca materia orgánica; después recibe alcantarillado y la carga sube. La diferencia muestra en qué tramos ingresa.",
+    solidos: "La diferencia muestra las cuencas que producen más sedimento, por erosión, extracción de material o minería.",
+    sales: "El tipo de roca de cada cuenca fija un valor natural. Los puntos muy por encima de sus vecinos indican vertimientos o drenaje minero.",
+    oxigeno: "El agua toma oxígeno del aire en los tramos con pendiente y turbulencia. Los valores bajos corresponden a tramos lentos o con mucha materia orgánica.",
+    indiceAgua: "La diferencia corresponde a la contaminación que recibe cada corriente en su recorrido: menor cerca del nacimiento y mayor después de los centros poblados.",
   };
-  return { ...comun, sintesis: razon < 100 ? `El valor más alto es ${numero(razon)} veces el más bajo.` : "Los valores difieren en más de dos órdenes de magnitud entre estaciones.", texto: texto[f] ?? "El contraste corresponde a las condiciones de cada sitio." };
+  return { ...comun, sintesis: razon < 100 ? `El valor más alto es ${numero(razon)} veces el más bajo.` : "El valor más alto es más de cien veces el más bajo.", texto: texto[f] ?? "La diferencia corresponde a las condiciones de cada sitio." };
 }
 
 /** Qué fenómeno explica que dos parámetros varíen juntos (`directa`) o en sentido contrario (`inversa`). La clave va en orden alfabético. */
 const PAREJAS: Record<string, { directa?: string; inversa?: string }> = {
-  "PM10|PM25": { directa: "El PM2.5 forma parte del PM10 y comparten la dispersión: una parte de la relación es aritmética." },
-  "CO|PM25": { directa: "El CO es trazador de combustión incompleta: el PM2.5 tiene un componente primario del tránsito." },
-  "CO|PM10": { directa: "El CO es trazador de combustión incompleta: el tránsito aporta partículas por el escape y por la resuspensión." },
-  "NO2|PM25": { directa: "El NO₂ es trazador del tránsito y precursor de nitratos: apunta a emisión vehicular directa y a aerosol secundario." },
-  "NO2|PM10": { directa: "El NO₂ es trazador del tránsito: apunta a emisión vehicular y resuspensión de polvo de vías." },
+  "PM10|PM25": { directa: "El PM2.5 forma parte del PM10, por lo que suben a la vez." },
+  "CO|PM25": { directa: "El CO sale de la combustión incompleta: una parte del PM2.5 procede del tránsito." },
+  "CO|PM10": { directa: "El CO sale de la combustión incompleta: el tránsito aporta partículas por el escape y por el polvo que levanta." },
+  "NO2|PM25": { directa: "El NO₂ sale de los vehículos y forma partículas en el aire: apunta al tránsito." },
+  "NO2|PM10": { directa: "El NO₂ sale de los vehículos: apunta al escape y al polvo que levanta el tránsito." },
   "PM25|SO2": { directa: "El SO₂ proviene de combustibles con azufre y forma sulfatos: apunta a diésel, carbón o industria." },
   "PM10|SO2": { directa: "El SO₂ proviene de combustibles con azufre: apunta a diésel, carbón o industria." },
-  "O3|PM25": { directa: "Los dos crecen en masas de aire envejecidas y con alta radiación: apunta a formación fotoquímica secundaria o a humo de quemas.", inversa: "El ozono crece con la radiación, cuando la capa de mezcla es más alta y diluye las partículas." },
-  "O3|PM10": { directa: "Los días secos y con radiación favorecen a la vez el ozono y la resuspensión.", inversa: "El ozono crece con la radiación, cuando la capa de mezcla es más alta y diluye las partículas." },
-  "NO2|O3": { directa: "Comparten las condiciones de estabilidad que acumulan contaminantes.", inversa: "Titulación: el NO de los vehículos consume ozono y produce NO₂." },
-  "CO|O3": { directa: "El CO es precursor del ozono en aire envejecido: apunta a transporte y no a tránsito cercano.", inversa: "Cerca del tránsito, el NO emitido junto con el CO consume el ozono." },
+  "O3|PM25": { directa: "Los dos crecen con mucho sol y aire que se renueva poco: apunta a contaminantes que se forman en el aire o a humo de quemas.", inversa: "El ozono crece con el sol, cuando el aire se mezcla en una capa más alta y las partículas se diluyen." },
+  "O3|PM10": { directa: "Los días secos y con sol favorecen a la vez el ozono y el polvo.", inversa: "El ozono crece con el sol, cuando el aire se mezcla en una capa más alta y las partículas se diluyen." },
+  "NO2|O3": { directa: "Los dos se acumulan cuando el aire se renueva poco.", inversa: "El óxido nítrico de los vehículos consume ozono y produce NO₂ (titulación)." },
+  "CO|O3": { directa: "El CO ayuda a formar ozono en aire que lleva varios días en circulación: apunta a contaminación que llega de otras zonas.", inversa: "Los vehículos emiten CO y también óxido nítrico, que consume el ozono." },
   "CO|NO2": { directa: "Comparten la fuente: motores de combustión." },
   "CO|SO2": { directa: "Comparten procesos de combustión." },
   "NO2|SO2": { directa: "Comparten fuentes de combustión con azufre, como el diésel." },
-  "O3|TEMP": { directa: "Fotoquímica: la radiación que calienta el aire también forma ozono." },
-  "HUMR|O3": { inversa: "La humedad alta acompaña a la nubosidad, que reduce la radiación y la formación de ozono." },
-  "O3|PRECIP": { inversa: "La nubosidad de los días de lluvia reduce la radiación y la formación de ozono." },
-  "PM25|PRECIP": { inversa: "Deposición húmeda y mayor mezcla vertical en los días de lluvia." },
-  "PM10|PRECIP": { inversa: "Deposición húmeda y supresión de la resuspensión en vías mojadas." },
-  "PM25|TEMP": { directa: "Los días cálidos y secos favorecen la formación secundaria y las quemas.", inversa: "El calentamiento del suelo eleva la capa de mezcla y diluye las partículas." },
-  "PM10|TEMP": { directa: "Los días cálidos y secos favorecen la resuspensión.", inversa: "El calentamiento del suelo eleva la capa de mezcla y diluye las partículas." },
-  "HUMR|PM25": { directa: "Las partículas higroscópicas absorben agua, y el aire húmedo acompaña a una capa de mezcla baja.", inversa: "Los días secos favorecen las quemas y la resuspensión." },
-  "HUMR|PM10": { directa: "El aire húmedo acompaña a una capa de mezcla baja.", inversa: "El suelo seco libera más polvo." },
+  "O3|TEMP": { directa: "El sol que calienta el aire también forma ozono." },
+  "HUMR|O3": { inversa: "La humedad alta viene con nubes, que reducen el sol y la formación de ozono." },
+  "O3|PRECIP": { inversa: "Las nubes de los días de lluvia reducen el sol y la formación de ozono." },
+  "PM25|PRECIP": { inversa: "La lluvia arrastra partículas y el aire se mezcla mejor." },
+  "PM10|PRECIP": { inversa: "La lluvia arrastra partículas y las vías mojadas no levantan polvo." },
+  "PM25|TEMP": { directa: "Los días cálidos y secos favorecen las quemas y la formación de partículas en el aire.", inversa: "Con el calor el aire se mezcla en una capa más alta y las partículas se diluyen." },
+  "PM10|TEMP": { directa: "Los días cálidos y secos levantan más polvo.", inversa: "Con el calor el aire se mezcla en una capa más alta y las partículas se diluyen." },
+  "HUMR|PM25": { directa: "Las partículas absorben agua y aumentan de masa, y el aire húmedo se renueva menos.", inversa: "Los días secos favorecen las quemas y el polvo." },
+  "HUMR|PM10": { directa: "El aire húmedo se renueva menos.", inversa: "El suelo seco libera más polvo." },
   "HUMR|TEMP": { inversa: "Con el mismo vapor de agua, el aire más cálido tiene menor humedad relativa." },
   "HUMR|PRECIP": { directa: "La lluvia humedece el aire por evaporación." },
   "PRECIP|TEMP": { inversa: "La nubosidad y la evaporación enfrían el aire en los días de lluvia." },
   "HUMEDAD|TEMPERATURA": { inversa: "Con el mismo vapor de agua, el aire más cálido tiene menor humedad relativa." },
   "HUMEDAD|PRECIPITACION": { directa: "La lluvia humedece el aire por evaporación." },
   "PRECIPITACION|TEMPERATURA": { inversa: "La nubosidad y la evaporación enfrían el aire en los días de lluvia." },
-  "NIVEL|PRECIPITACION": { directa: "Respuesta de la cuenca: la lluvia del día llega al cauce por escorrentía." },
-  "CAUDAL|PRECIPITACION": { directa: "Respuesta de la cuenca: la lluvia del día llega al cauce por escorrentía." },
-  "CAUDAL|NIVEL": { directa: "Es la curva de gasto: el caudal crece con la altura de la lámina de agua." },
-  "DBO5|DQO": { directa: "Las dos miden materia oxidable: crecen juntas con las aguas residuales." },
+  "NIVEL|PRECIPITACION": { directa: "La lluvia del día escurre por la cuenca y llega al cauce." },
+  "CAUDAL|PRECIPITACION": { directa: "La lluvia del día escurre por la cuenca y llega al cauce." },
+  "CAUDAL|NIVEL": { directa: "El caudal crece con la altura del agua en el cauce." },
+  "DBO5|DQO": { directa: "Las dos miden materia orgánica: crecen juntas con las aguas residuales." },
   "COLIFORMESFECALES|DBO5": { directa: "Materia orgánica y bacterias fecales juntas identifican aguas residuales domésticas." },
   "COLIFORMESFECALES|DQO": { directa: "Materia oxidable y bacterias fecales juntas identifican aguas residuales domésticas." },
-  "COLIFORMESFECALES|COLIFORMESTOTALES": { directa: "Los fecales forman parte de los totales: una parte de la relación es aritmética." },
+  "COLIFORMESFECALES|COLIFORMESTOTALES": { directa: "Los fecales forman parte de los totales, por lo que suben a la vez." },
   "COLIFORMESTOTALES|DBO5": { directa: "Apunta a aguas residuales domésticas." },
   "DBO5|FOSFOROTOTAL": { directa: "El fósforo de excretas y detergentes llega con la materia orgánica: aguas residuales domésticas." },
   "DBO5|NITROGENOTOTAL": { directa: "El nitrógeno orgánico y amoniacal llega con la materia orgánica: aguas residuales domésticas." },
   "DQO|FOSFOROTOTAL": { directa: "El fósforo llega con la materia oxidable: aguas residuales." },
   "DQO|NITROGENOTOTAL": { directa: "El nitrógeno llega con la materia oxidable: aguas residuales." },
   "FOSFOROTOTAL|NITROGENOTOTAL": { directa: "Los nutrientes comparten origen: aguas residuales o escorrentía agropecuaria." },
-  "DBO5|OD": { inversa: "Los microorganismos consumen oxígeno al degradar la materia orgánica." },
-  "DBO5|SATURACION": { inversa: "Los microorganismos consumen oxígeno al degradar la materia orgánica." },
-  "DQO|OD": { inversa: "La oxidación de la carga vertida consume el oxígeno disuelto." },
-  "DQO|SATURACION": { inversa: "La oxidación de la carga vertida consume el oxígeno disuelto." },
+  "DBO5|OD": { inversa: "Las bacterias consumen oxígeno al degradar la materia orgánica." },
+  "DBO5|SATURACION": { inversa: "Las bacterias consumen oxígeno al degradar la materia orgánica." },
+  "DQO|OD": { inversa: "La descomposición de lo vertido consume el oxígeno del agua." },
+  "DQO|SATURACION": { inversa: "La descomposición de lo vertido consume el oxígeno del agua." },
   "COLIFORMESFECALES|OD": { inversa: "El oxígeno baja donde llegan aguas residuales." },
   "COLIFORMESFECALES|SATURACION": { inversa: "El oxígeno baja donde llegan aguas residuales." },
-  "OD|TEMPERATURAAGUA": { inversa: "La solubilidad del oxígeno disminuye con la temperatura del agua." },
-  "PH|SATURACION": { directa: "La fotosíntesis produce oxígeno y consume CO₂, lo que eleva el pH." },
-  "OD|PH": { directa: "La fotosíntesis produce oxígeno y consume CO₂, lo que eleva el pH." },
+  "OD|TEMPERATURAAGUA": { inversa: "El agua cálida retiene menos oxígeno." },
+  "PH|SATURACION": { directa: "Las algas producen oxígeno y consumen CO₂, lo que eleva el pH." },
+  "OD|PH": { directa: "Las algas producen oxígeno y consumen CO₂, lo que eleva el pH." },
   "SOLIDOSSUSPENDIDOS|TURBIEDAD": { directa: "Las dos miden partículas en suspensión: la turbiedad puede servir para estimar los sólidos." },
   "FOSFOROTOTAL|SOLIDOSSUSPENDIDOS": { directa: "El fósforo viaja adherido al sedimento: apunta a erosión del suelo." },
   "FOSFOROTOTAL|TURBIEDAD": { directa: "El fósforo viaja adherido al sedimento: apunta a erosión del suelo." },
   "COLIFORMESFECALES|SOLIDOSSUSPENDIDOS": { directa: "La escorrentía arrastra sedimento y bacterias, o las crecientes remueven el lecho." },
   "COLIFORMESFECALES|TURBIEDAD": { directa: "La escorrentía arrastra sedimento y bacterias, o las crecientes remueven el lecho." },
   "DQO|SOLIDOSSUSPENDIDOS": { directa: "Una parte de la materia oxidable viaja en partículas." },
-  "CONDUCTIVIDAD|DUREZA": { directa: "El calcio y el magnesio dominan las sales disueltas: mineralización de origen geológico." },
-  "ALCALINIDAD|CONDUCTIVIDAD": { directa: "Los bicarbonatos dominan las sales disueltas: disolución de rocas carbonatadas o aporte subterráneo." },
-  "ALCALINIDAD|DUREZA": { directa: "Bicarbonatos de calcio y magnesio: mineralización de origen geológico." },
+  "CONDUCTIVIDAD|DUREZA": { directa: "La mayor parte de las sales disueltas son de calcio y magnesio, que aporta la roca." },
+  "ALCALINIDAD|CONDUCTIVIDAD": { directa: "La mayor parte de las sales disueltas son bicarbonatos, que aportan las rocas calizas o el agua subterránea." },
+  "ALCALINIDAD|DUREZA": { directa: "Las dos dependen del calcio y el magnesio que aporta la roca." },
   "CONDUCTIVIDAD|SOLIDOSSUSPENDIDOS": { directa: "Sales y sedimento llegan juntos: apunta a vertimientos o a minería.", inversa: "En aguas altas la escorrentía diluye las sales y arrastra sedimento." },
   "CONDUCTIVIDAD|TURBIEDAD": { directa: "Sales y sedimento llegan juntos: apunta a vertimientos o a minería.", inversa: "En aguas altas la escorrentía diluye las sales y arrastra sedimento." },
   "CONDUCTIVIDAD|DBO5": { directa: "Las aguas residuales aportan sales además de materia orgánica." },
@@ -729,7 +764,7 @@ const PAREJAS: Record<string, { directa?: string; inversa?: string }> = {
   "COLIFORMESFECALES|CONDUCTIVIDAD": { directa: "Las aguas residuales aportan sales además de bacterias." },
   "CONDUCTIVIDAD|NITROGENOTOTAL": { directa: "El amonio y los nitratos de las aguas residuales aumentan la conductividad." },
   "DBO5|NITRATOS": { inversa: "Con mucha materia orgánica y poco oxígeno, el nitrógeno permanece como amonio y no pasa a nitrato." },
-  "NITRATOS|OD": { directa: "La nitrificación requiere oxígeno: el nitrato aparece donde el agua se recupera.", inversa: "El nitrato llega con vertimientos que también consumen oxígeno." },
+  "NITRATOS|OD": { directa: "El nitrato se forma con oxígeno: aparece donde el agua se recupera.", inversa: "El nitrato llega con vertimientos que también consumen oxígeno." },
 };
 
 const INDICES = new Set(["ICA7", "ICOMI", "ICOMO", "ICOSUS"]);
@@ -738,29 +773,30 @@ export function deAsociaciones(as: Asociacion[], c: Contexto, nombre: (codigo: s
   const propio = sustancia(c.p.codigo);
   const claras = as.filter((a) => a.clara);
   const [primera] = as;
+  const fuerza = (rho: number) => (Math.abs(rho) >= 0.7 ? "fuerte" : Math.abs(rho) >= 0.4 ? "moderada" : "débil");
+  const sentido = (rho: number) => (rho > 0 ? "suben y bajan juntos" : "cuando uno sube, el otro baja");
   const comun = {
     cifras: cifras(
-      ["Asociaciones significativas", `${claras.length} de ${as.length}`],
-      claras.length === 0 && ["Más alta", `${nombre(primera.parametro)}, ρ = ${conSigno(primera.rho)}`],
-      ...claras.slice(0, 4).map((a): [string, string] => [mayuscula(nombre(a.parametro)), `ρ = ${conSigno(a.rho)}; n = ${a.n.toLocaleString("es-CO")}`]),
+      ["Parámetros con relación comprobada", `${claras.length} de ${as.length}`],
+      ...claras.slice(0, 4).map((a): [string, string] => [mayuscula(nombre(a.parametro)), `Relación ${fuerza(a.rho)}: ${sentido(a.rho)}`]),
     ),
-    alcance: "Una asociación es significativa con ρ de ±0,20 o más y p menor de 0,05 tras la corrección de Bonferroni. La correlación establece variación conjunta, no causalidad.",
+    pruebas: cifras(...(claras.length ? claras.slice(0, 4) : [primera]).map((a): [string, string] => [`Spearman, ${nombre(a.parametro)}`, `ρ = ${conSigno(a.rho)}; n = ${a.n.toLocaleString("es-CO")}`])),
+    alcance: "Una relación se da por comprobada con ρ de ±0,20 o más y p menor de 0,05 tras la corrección de Bonferroni. Que dos parámetros cambien juntos no prueba que uno cause el otro.",
   };
-  if (claras.length === 0) return { ...comun, sintesis: "Sin asociación comprobada con otros parámetros.", texto: "La variación no coincide con la de los demás parámetros medidos en la estación. Es compatible con varias fuentes de peso similar, con un control local o con una muestra insuficiente para comprobar la relación." };
-  const de = (a: Asociacion) => `${nombre(a.parametro)} (ρ = ${conSigno(a.rho)})`;
+  if (claras.length === 0) return { ...comun, sintesis: "Sin relación comprobada con otros parámetros.", texto: "Sus cambios no coinciden con los de los demás parámetros de la estación. Es compatible con varias fuentes de peso similar, con una causa local o con pocos datos para comprobar la relación." };
   if (INDICES.has(propio))
     return {
       ...comun,
-      sintesis: `El índice varía sobre todo con ${lista(claras.slice(0, 2).map((a) => nombre(a.parametro)))}.`,
-      texto: "El índice se calcula con varias de estas variables, de modo que una parte de la correlación es aritmética. Las de mayor ρ son las que gobiernan sus cambios de una muestra a otra.",
+      sintesis: `El índice cambia sobre todo con ${lista(claras.slice(0, 2).map((a) => nombre(a.parametro)))}.`,
+      texto: "El índice se calcula con varias de estas variables, de modo que una parte de la relación es propia de la fórmula. Las de relación más fuerte son las que explican sus cambios de una muestra a otra.",
       fuentes: undefined,
     };
   const frases = claras.slice(0, 4).map((a) => {
     const causa = PAREJAS[[propio, a.parametro].sort().join("|")]?.[a.rho > 0 ? "directa" : "inversa"];
-    return `${mayuscula(nombre(a.parametro))}: ${causa ? minuscula(causa) : (a.rho > 0 ? "varía en el mismo sentido, por una fuente o una condición común." : "varía en sentido contrario, relación no usual entre estos parámetros.")}`;
+    return `${mayuscula(nombre(a.parametro))}: ${causa ? minuscula(causa) : (a.rho > 0 ? "cambia en el mismo sentido, por una fuente o una condición común." : "cambia en sentido contrario, relación no usual entre estos parámetros.")}`;
   });
   const oxigeno = familia(c.p) === "organica" || familia(c.p) === "oxigeno";
-  return { ...comun, sintesis: `La asociación más fuerte es con ${de(claras[0])}.`, texto: frases.join(" "), fuentes: c.p.red === "AIRE" ? [FUENTES.aerosol] : oxigeno ? [FUENTES.metcalf, FUENTES.streeter] : undefined };
+  return { ...comun, sintesis: `La relación más fuerte es con ${nombre(claras[0].parametro)}: ${sentido(claras[0].rho)}.`, texto: frases.join(" "), fuentes: c.p.red === "AIRE" ? [FUENTES.aerosol] : oxigeno ? [FUENTES.metcalf, FUENTES.streeter] : undefined };
 }
 
 export type InferenciaDe = Inferencia & { titulo: string; grafica?: Grafica };
@@ -771,7 +807,7 @@ export function inferenciasDe(m: Mineria, comparadas: Comparada[], c: Contexto, 
     ["Evolución anual", deTendencia(m, c), () => graficas.anual(m, c)],
     ["Comportamiento mensual", m.mes && deMeses(m, c), () => graficas.mensual(m, c, familia(c.p) === "particulas")],
     ["Comportamiento semanal", m.semana && deSemana(m, c), () => graficas.semanal(m)],
-    ["Contraste entre días con y sin precipitación", m.lluvia && deLluvia(m, c), () => graficas.lluvia(m)],
+    ["Contraste entre días con y sin precipitación", m.lluvia && deLluvia(m, c), () => graficas.lluvia(m, c)],
     ["Excedencias del límite diario", m.excedencias !== null && m.excedencias.anios.length > 0 && deExcedencias(m, c), () => graficas.excedencias(m)],
     ["Proporción de PM2.5 en el PM10", m.proporcion.length > 0 && deProporcion(m), () => graficas.proporcion(m)],
     ["Anomalía mensual frente al promedio histórico", m.desviaciones.length > 0 && deDesviaciones(m, c), () => graficas.desviaciones(m)],

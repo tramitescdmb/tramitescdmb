@@ -31,7 +31,7 @@ export function marcasDe(min: number, max: number): number[] {
 const [VERDE, NARANJA, AZUL, GRIS] = ["#038f67", "#ff8623", "#2a78d6", "#a8a29e"];
 const FASES: Record<FaseEnso, Serie> = {
   nino: { nombre: FASES_ENSO.nino, color: NARANJA },
-  neutro: { nombre: "Fase neutra", color: GRIS },
+  neutro: { nombre: "Ninguno de los dos", color: GRIS },
   nina: { nombre: FASES_ENSO.nina, color: AZUL },
 };
 const una = (nombre: string): Record<string, Serie> => ({ valor: { nombre, color: VERDE } });
@@ -48,7 +48,7 @@ export function anual(m: Mineria, c: Contexto): Grafica | undefined {
   const origen = t && !m.conjunto ? mediana(m.anios.map((a) => a.valor - t.porAnio * a.anio)) : null;
   return {
     tipo: "barras",
-    titulo: c.continua ? "Valor de cada año y fase predominante" : `Valor de cada año${origen === null ? "" : " y tendencia"}`,
+    titulo: c.continua ? "Valor de cada año, con El Niño y La Niña" : `Valor de cada año${origen === null ? "" : " y tendencia"}`,
     unidad: c.unidad,
     series: c.continua ? FASES : una("Valor anual"),
     barras: m.anios.map((a) => ({
@@ -56,7 +56,7 @@ export function anual(m: Mineria, c: Contexto): Grafica | undefined {
       titulo: `${a.anio}: ${numero(a.valor)} ${c.unidad}${c.continua ? ` (${FASES[dominante(a.anio)].nombre})` : ""}`,
       partes: [{ serie: c.continua ? dominante(a.anio) : "valor", valor: a.valor }],
     })),
-    linea: origen === null ? undefined : { nombre: "Pendiente de Sen", valores: m.anios.map((a) => origen + t!.porAnio * a.anio) },
+    linea: origen === null ? undefined : { nombre: "Tendencia", valores: m.anios.map((a) => origen + t!.porAnio * a.anio) },
   };
 }
 
@@ -66,7 +66,7 @@ export function mensual(m: Mineria, c: Contexto, quemas: boolean): Grafica {
   const alta = (i: number) => (quemas ? i >= 1 && i <= 3 : xs[i] > promedio);
   return {
     tipo: "barras",
-    titulo: quemas ? "Promedio mensual y temporada de estabilidad y quemas" : `${c.p.acumulado ? "Total" : "Promedio"} mensual frente a la media de los meses`,
+    titulo: quemas ? "Promedio de cada mes y temporada de quemas" : `${c.p.acumulado ? "Total" : "Promedio"} mensual frente a la media de los meses`,
     unidad: c.unidad,
     series: { alta: { nombre: quemas ? "Febrero a abril" : "Sobre la media", color: NARANJA }, resto: { nombre: quemas ? "Resto del año" : "Bajo la media", color: VERDE } },
     barras: xs.map((valor, i) => ({ etiqueta: breve(i), titulo: `${MESES[i]}: ${numero(valor)} ${c.unidad}`, partes: [{ serie: alta(i) ? "alta" : "resto", valor }] })),
@@ -85,7 +85,7 @@ export function semanal(m: Mineria): Grafica {
   };
 }
 
-export function lluvia(m: Mineria): Grafica {
+export function lluvia(m: Mineria, c: Contexto): Grafica {
   const k = m.conjunto?.lluvia;
   if (k)
     return {
@@ -95,14 +95,13 @@ export function lluvia(m: Mineria): Grafica {
       series: una("Estaciones"),
       barras: ([["La concentración baja", k.baja], ["No cambia", k.igual], ["La concentración sube", k.sube]] as const).map(([etiqueta, valor]) => ({ etiqueta, titulo: `${etiqueta}: ${plural(valor, "estación", "estaciones")}`, partes: [{ serie: "valor", valor }] })),
     };
-  const p = m.lluvia!.superioridad;
+  const { conLluvia, sinLluvia, diasCon, diasSin } = m.lluvia!;
   return {
     tipo: "barras",
-    titulo: "Parejas de días en que cada grupo tuvo la concentración más alta",
-    unidad: "%",
-    series: { con: { nombre: "Con lluvia", color: AZUL }, sin: { nombre: "Sin lluvia", color: NARANJA } },
-    barras: ([["Con lluvia", "con", p], ["Sin lluvia", "sin", 1 - p]] as const).map(([etiqueta, serie, x]) => ({ etiqueta, titulo: `${etiqueta}: ${porcentaje(x)}`, partes: [{ serie, valor: 100 * x }] })),
-    linea: { nombre: "Sin efecto de la lluvia", valores: [50, 50] },
+    titulo: "Concentración promedio de cada grupo de días",
+    unidad: c.unidad,
+    series: { con: { nombre: "Días con 1 mm o más", color: AZUL }, sin: { nombre: "Días con menos de 1 mm", color: NARANJA } },
+    barras: ([["Con lluvia", "con", conLluvia, diasCon], ["Sin lluvia", "sin", sinLluvia, diasSin]] as const).map(([etiqueta, serie, valor, dias]) => ({ etiqueta, titulo: `${etiqueta}: ${numero(valor)} ${c.unidad} en ${plural(dias, "día", "días")}`, partes: [{ serie, valor }] })),
   };
 }
 
@@ -138,7 +137,7 @@ export function proporcion(m: Mineria): Grafica {
 export function desviaciones(m: Mineria): Grafica {
   return {
     tipo: "barras",
-    titulo: "Anomalía de cada mes y fase de El Niño y La Niña",
+    titulo: "Diferencia de cada mes frente a lo habitual, con El Niño y La Niña",
     unidad: "%",
     series: FASES,
     barras: m.desviaciones.map((d) => {
@@ -195,7 +194,7 @@ export function calendario(meses: { anio: number; mes: number; valor: number }[]
 export function historico(m: Mineria, c: Contexto): Grafica {
   return {
     tipo: "barras",
-    titulo: "Todos los meses de la serie y fase de El Niño y La Niña",
+    titulo: "Todos los meses de la serie, con El Niño y La Niña",
     unidad: c.unidad,
     series: FASES,
     barras: m.meses.flatMap((f) =>
@@ -242,9 +241,9 @@ export function maximos(m: Mineria, c: Contexto): Grafica | undefined {
   const observado = (i: number) => (r.anios + 0.12) / (i + 1 - 0.44);
   return {
     tipo: "puntos",
-    titulo: "Lluvia máxima diaria según su periodo de retorno",
+    titulo: "Lluvia máxima diaria y cada cuántos años se espera",
     unidad: c.unidad,
-    ejeX: { nombre: "Periodo de retorno (años)", marcas: RETORNOS, logaritmica: true },
+    ejeX: { nombre: "Una vez cada (años)", marcas: RETORNOS, logaritmica: true },
     series: una("Máximo de cada año"),
     puntos: r.maximos.map((y, i) => ({ x: observado(i), y, serie: "valor", titulo: `${numero(y)} ${c.unidad}, una vez cada ${numero(observado(i))} años` })),
     curva: { nombre: "Ajuste de Gumbel", puntos: Array.from({ length: 40 }, (_, i) => 1.05 * (100 / 1.05) ** (i / 39)).map((x) => ({ x, y: lluviaDe(x) })) },
@@ -285,7 +284,7 @@ export function asociacion(m: Mineria, nombre: (codigo: string) => string): Graf
 export function enso(m: Mineria): Grafica {
   return {
     tipo: "puntos",
-    titulo: "Anomalía de cada mes según el ONI",
+    titulo: "Diferencia de cada mes según la temperatura del Pacífico (índice ONI)",
     unidad: "%",
     ejeX: { nombre: "ONI (°C)", marcas: [-2, -1, 0, 1, 2] },
     series: FASES,
