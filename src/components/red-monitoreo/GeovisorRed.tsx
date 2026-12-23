@@ -531,7 +531,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
       opciones: visor.parametros.map((p) => ({ ...p, nombre: p.nombre.replace(/^Material particulado (.+)$/, "$1, material particulado") })),
       punto: "Cada círculo muestra el ICA del aire del último día válido.",
     },
-    MDC: { name: "agua", rotulo: "Dato de las corrientes", valor: visor.agua, opciones: visor.aguas, punto: visor.ultimo ? "Cada punto muestra su último muestreo." : "Cada punto muestra la mediana de sus muestras del periodo." },
+    MDC: { name: "agua", rotulo: "Dato de las corrientes", valor: visor.agua, opciones: visor.aguas, punto: `${visor.ultimo ? "Cada punto muestra su último muestreo." : "Cada punto muestra la mediana de sus muestras del periodo."} El tramo de corriente entre dos puntos toma el valor del punto aguas abajo.` },
     RHC: {
       name: "hidro",
       rotulo: "Dato hidrometeorológico",

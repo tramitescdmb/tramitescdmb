@@ -101,22 +101,25 @@ export const ensoDeRespaldo = () => fasesEnso(respaldo());
 
 const FUENTE = "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt";
 const UN_DIA = 86_400_000;
+const UNA_HORA = 3_600_000;
 /** Una sola copia por proceso: cada pantalla carga su propio módulo. */
 const memoria = globalThis as unknown as { oniNoaa?: { enso: Enso; proxima: number } };
 
-async function consultar(guardado: { enso: Enso }): Promise<void> {
+async function consultar(guardado: { enso: Enso; proxima: number }): Promise<void> {
   try {
     const r = await fetch(FUENTE, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
-    if (!r.ok) return;
+    if (!r.ok) throw new Error(`La NOAA respondió ${r.status}`);
     const valores = respaldo();
     for (const [k, v] of leerOni(await r.text())) valores.set(k, v);
     guardado.enso = fasesEnso(valores);
-  } catch {
-    // Sin salida a internet se conserva lo último que se leyó.
+  } catch (e) {
+    // Se conserva lo último que se leyó.
+    guardado.proxima = Date.now() + UNA_HORA;
+    console.error("Índice ONI: sin respuesta de la NOAA", e);
   }
 }
 
-/** El índice se publica una vez al mes: se consulta una vez al día, haya respondido la NOAA o no. Ninguna pantalla espera la respuesta. */
+/** El índice se publica una vez al mes: se consulta una vez al día, y si la NOAA no responde, una hora después. Ninguna pantalla espera la respuesta. */
 export function oniVigente(): Enso {
   const guardado = (memoria.oniNoaa ??= { enso: ensoDeRespaldo(), proxima: 0 });
   if (guardado.proxima < Date.now()) {

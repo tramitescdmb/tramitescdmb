@@ -69,7 +69,7 @@ export function leerRecientes(csv: string): Record<string, DiaIncendios> {
 type Lectura = { dias: Record<string, DiaIncendios>; consultado: string };
 const VIGENCIA = 3 * 3_600_000;
 /** Si la NASA no responde, no se vuelve a intentar antes de este tiempo. */
-const REINTENTO = 10 * 60_000;
+const REINTENTO = 2 * 60_000;
 /** Lo que una pantalla espera la primera lectura. Después abre sin ella, y la consulta sigue por su cuenta. */
 const ESPERA = 4000;
 // En `globalThis`: el servidor puede cargar este módulo una vez por cada pantalla.

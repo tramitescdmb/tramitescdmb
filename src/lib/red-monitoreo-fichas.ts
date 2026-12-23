@@ -44,7 +44,7 @@ export const FICHAS_TABLERO = {
 };
 
 export const FICHA_VISOR =
-  "Estaciones y puntos de monitoreo en los 13 municipios de la jurisdicción. Cada tramo de río toma el valor del punto donde termina.";
+  "Calidad del aire, calidad del agua de las corrientes hídricas e hidrometeorología en los 13 municipios de la jurisdicción de la CDMB.";
 
 export const FICHA_CONSULTA: Record<Red, string> = {
   AIRE: "Detalle de un parámetro: serie de tiempo de cada estación del SVCA, para contaminantes y variables meteorológicas, con descarga de los datos. El resumen de la red está en Tablero.",
@@ -76,7 +76,7 @@ export const FICHA_CUMPLIMIENTO = {
     objeto: "Fechas en las que una estación alcanzó los niveles de prevención, alerta o emergencia de la Resolución 2254 de 2017 (artículos 9 a 11 y tabla 4).",
     descripcion: [
       "El promedio de cada contaminante se compara con los rangos de los tres niveles, y los días seguidos en ese estado forman un episodio.",
-      "Los datos no se cargan en tiempo real: el SVCA los valida y los carga por meses. La consulta no constituye una alerta en tiempo real ni un pronóstico.",
+      "Evaluación con datos validados, de cargue mensual. No es una alerta ni un pronóstico.",
     ],
   },
   rios: {
