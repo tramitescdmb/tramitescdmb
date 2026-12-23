@@ -320,12 +320,13 @@ export async function hacerCopiaSgdea(origen: "programado" | "manual"): Promise<
     const manifiesto: Manifiesto = { version: 1, modulo: "SGDEA", fecha: new Date().toISOString(), origen, tablas, documentos, bytesDocumentos, enlazados, bytesNuevos, archivos };
     await fs.writeFile(path.join(temporal, "manifiesto.json"), JSON.stringify(manifiesto, null, 1), { mode: 0o600 });
     await fs.rename(temporal, destino);
-    await aplicarRetencion(base);
+    // La copia ya quedó completa: si una vencida no se puede borrar, se informa, pero la copia no cuenta como fallida.
+    const sinBorrar = await aplicarRetencion(base).catch((err) => [err instanceof Error ? err.message : String(err)]);
     const filas = tablas.reduce((s, t) => s + t.filas, 0);
     return {
       ok: true,
       nombre,
-      mensaje: `Copia ${nombre}: ${tablas.length} tablas (${filas} filas) y ${documentos} documentos (${(bytesDocumentos / 1048576).toFixed(1)} MB; ${enlazados} sin cambios desde la copia anterior).`,
+      mensaje: `Copia ${nombre}: ${tablas.length} tablas (${filas} filas) y ${documentos} documentos (${(bytesDocumentos / 1048576).toFixed(1)} MB; ${enlazados} sin cambios desde la copia anterior).${sinBorrar.length ? ` No se pudieron borrar ${sinBorrar.length} copia(s) vencida(s), revise los permisos de su carpeta: ${sinBorrar.join(", ")}.` : ""}`,
     };
   } catch (err) {
     await fs.rm(temporal, { recursive: true, force: true }).catch(() => {});
@@ -335,13 +336,17 @@ export async function hacerCopiaSgdea(origen: "programado" | "manual"): Promise<
   }
 }
 
-async function aplicarRetencion(base: string) {
+/** Borra las copias vencidas y devuelve las que no se pudieron borrar. */
+export async function aplicarRetencion(base: string): Promise<string[]> {
+  const sinBorrar: string[] = [];
   const copias = (await fs.readdir(base)).filter((n) => NOMBRE_COPIA.test(n)).sort().reverse();
   const limite = Date.now() - retencionDias() * 86_400_000;
   for (const n of copias.slice(MINIMO_COPIAS)) {
     const st = await fs.stat(path.join(base, n)).catch(() => null);
-    if (st && st.mtimeMs < limite) await fs.rm(path.join(base, n), { recursive: true, force: true });
+    if (!st || st.mtimeMs >= limite) continue;
+    await fs.rm(path.join(base, n), { recursive: true, force: true }).catch(() => sinBorrar.push(n));
   }
+  return sinBorrar;
 }
 
 export type ResultadoVerificacion = { ok: boolean; revisados: number; danados: string[]; faltantes: string[] };
