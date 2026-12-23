@@ -17,6 +17,18 @@ function Parte({ titulo, children }: { titulo: string; children: string }) {
   );
 }
 
+/** Franja con las cifras que sustentan una conclusión. */
+export const Cifras = ({ cifras }: { cifras: { nombre: string; valor: string }[] }) => (
+  <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-stone-200 bg-stone-200 sm:flex print:flex">
+    {cifras.map((x) => (
+      <div key={x.nombre} className="flex-1 bg-stone-50 px-3 py-2 last:odd:col-span-2 [print-color-adjust:exact]">
+        <dt className="text-xs leading-tight text-stone-500">{x.nombre}</dt>
+        <dd className="mt-0.5 text-sm font-semibold leading-snug tabular-nums text-stone-900">{unida(x.valor)}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
 /**
  * Una fila por resultado: a la izquierda, la conclusión, el mecanismo que la explica y su alcance; a la derecha, la gráfica
  * que la respalda; entre ambas, las cifras que la sustentan. `enTarjeta` omite el título, que ya lo tiene la tarjeta.
@@ -35,16 +47,7 @@ export function Inferencias({ filas, enTarjeta = false }: { filas: InferenciaDe[
               <p className={`text-lg font-semibold italic leading-snug text-stone-900 ${enTarjeta ? "pt-1.5" : ""}`}>{unida(f.sintesis)}</p>
             </div>
           </div>
-          {f.cifras.length > 0 && (
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-stone-200 bg-stone-200 sm:flex print:flex">
-              {f.cifras.map((x) => (
-                <div key={x.nombre} className="flex-1 bg-stone-50 px-3 py-2 last:odd:col-span-2 [print-color-adjust:exact]">
-                  <dt className="text-xs leading-tight text-stone-500">{x.nombre}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold leading-snug tabular-nums text-stone-900">{unida(x.valor)}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          {f.cifras.length > 0 && <Cifras cifras={f.cifras} />}
           <div className={f.grafica ? "gap-x-10 md:grid md:grid-cols-2 print:grid print:grid-cols-2 print:gap-x-6" : ""}>
             <div className={f.grafica ? "space-y-3" : "space-y-3 md:grid md:grid-cols-2 md:gap-x-10 md:space-y-0"}>
               <Parte titulo="Mecanismo">{f.texto}</Parte>

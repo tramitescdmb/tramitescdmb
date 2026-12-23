@@ -32,7 +32,7 @@ export function TituloVista({ titulo, muestra, apilado = false }: { titulo: stri
 }
 
 /** Abre una pantalla con su nombre, su objeto y, en prosa, qué evalúa y hasta dónde llega. */
-export function Presentacion({ titulo, objeto, descripcion, accion, children }: { titulo: string; objeto: string; descripcion: string[]; accion?: ReactNode; children?: ReactNode }) {
+export function Presentacion({ titulo, objeto, descripcion = [], accion, children }: { titulo: string; objeto: string; descripcion?: string[]; accion?: ReactNode; children?: ReactNode }) {
   return (
     <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -43,11 +43,13 @@ export function Presentacion({ titulo, objeto, descripcion, accion, children }: 
       </div>
       <div className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-sm leading-relaxed text-stone-600">
         {/* En columnas: renglones más cortos. */}
-        <div className={`space-y-2 ${descripcion.length > 1 ? "lg:columns-2 lg:gap-10" : ""}`}>
-          {descripcion.map((t) => (
-            <Parrafo key={t}>{t}</Parrafo>
-          ))}
-        </div>
+        {descripcion.length > 0 && (
+          <div className={`space-y-2 ${descripcion.length > 1 ? "lg:columns-2 lg:gap-10" : ""}`}>
+            {descripcion.map((t) => (
+              <Parrafo key={t}>{t}</Parrafo>
+            ))}
+          </div>
+        )}
         {children}
       </div>
     </section>

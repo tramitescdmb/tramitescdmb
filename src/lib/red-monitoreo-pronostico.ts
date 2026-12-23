@@ -155,6 +155,10 @@ export function comprobar(pares: Par[]): Comprobacion | null {
 /** Solo se muestra un pronóstico que, comprobado con días ya medidos, reduce el error 10 % o más frente al ciclo anual de la estación. */
 export const esConfiable = (c: Comprobacion | null): c is Comprobacion => c !== null && c.meses >= MESES_COMPROBADOS && c.mejora >= MEJORA_MINIMA;
 
+/** Cambio de la estimación por tener los incendios de `x`, y no la media de los que hubo en los días de `referencia`. Como proporción: 0,06 es 6 % más. */
+export const efectoIncendios = (a: Ajuste, x: number[], referencia: Par[]): number =>
+  Math.exp(x.reduce((s, v, j) => s + a.coeficientes[3 + j] * (Math.log1p(v) - media(referencia.map((p) => p.x[j]))), 0)) - 1;
+
 /** Valor más probable (mediana) de un día, con el intervalo que dejan los errores ya observados. */
 export function estimar(a: Ajuste, c: Comprobacion, fecha: string, incendios: number[], limite?: number): Estimado {
   const [bajo, alto] = extremos(c.residuos);

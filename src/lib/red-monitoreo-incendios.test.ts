@@ -4,7 +4,7 @@ import { MUNICIPIOS_JURISDICCION_CDMB } from "@/lib/municipios";
 import { sumarDias } from "@/lib/red-monitoreo";
 import type { Dia } from "@/lib/red-monitoreo-estadistica";
 import { diasDeRed, episodiosDeRed, evidencia, leer } from "@/lib/red-monitoreo-humo";
-import { ARCHIVO, celdas, conteo, contornos, cubierto, incendiosHasta, leerRecientes, porMunicipio } from "@/lib/red-monitoreo-incendios";
+import { ARCHIVO, conteo, contornos, cubierto, detecciones, incendiosHasta, leerRecientes, porMunicipio, sinArchivo } from "@/lib/red-monitoreo-incendios";
 
 const CABEZA = "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,confidence,version,bright_ti5,frp,daynight";
 const fila = (la: number, lo: number, dia: string, confianza = "nominal") => `${la},${lo},330,0.4,0.4,${dia},1800,N20,${confianza},2.0NRT,290,5,D`;
@@ -29,7 +29,11 @@ describe("incendios por satélite", () => {
     expect(conteo(i, "2026-12-21")).toEqual([5, 5]);
     expect(conteo(i, "2026-12-19")).toBeNull();
     expect(cubierto(i, "2026-06-01")).toBe(false);
-    expect(celdas(i, "2026-12-21").map((c) => c.n)).toEqual([5, 5]);
+    const { cerca, lejos, celdas } = detecciones(i, "2026-12-17", "2026-12-21");
+    expect([cerca, lejos, celdas.map((c) => c.n)]).toEqual([5, 5, [5, 5]]);
+    expect(sinArchivo(i, "2025-06-01", "2026-12-21")).toEqual({ desde: "2026-01-01", hasta: "2026-12-15" });
+    expect(sinArchivo(i, "2023-01-01", "2025-12-31")).toBeNull();
+    expect(sinArchivo(i, "2026-12-17", "2026-12-21")).toBeNull();
     expect(porMunicipio(i, "2026-12-17", "2026-12-21").filter((x) => x.n)).toEqual([{ municipio: municipioEnJurisdiccion(7.2, -73.2), n: 5 }]);
   });
 

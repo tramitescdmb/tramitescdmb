@@ -27,10 +27,28 @@ const Lista = ({ textos }: { textos: string[] }) => (
   </ul>
 );
 
-/** Abre la pantalla con el nombre de la función, qué calcula, de dónde sale la información y hasta dónde llega. */
+const ESQUEMA = [
+  ["entrada", "Datos de entrada"],
+  ["calculo", "Cálculo"],
+  ["resultado", "Resultado"],
+  ["aplicacion", "Aplicación"],
+] as const;
+
+/** Abre la pantalla con el objeto de la función y, en orden, qué toma, qué calcula, qué entrega y en qué se aplica. */
 export function PresentacionMetodo({ metodo: m }: { metodo: Metodo }) {
   return (
-    <Presentacion titulo={m.nombre} objeto={m.objeto} descripcion={m.descripcion} accion={<BotonImprimir />}>
+    <Presentacion titulo={m.nombre} objeto={m.objeto} accion={<BotonImprimir />}>
+      <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 print:gap-x-4">
+        {ESQUEMA.map(([clave, titulo]) => (
+          <div key={clave} className="break-inside-avoid">
+            <dt className="flex items-center gap-1.5 text-sm font-semibold text-stone-900">
+              <Icono de={titulo} className="h-4 w-4 text-cdmb-600" />
+              {titulo}
+            </dt>
+            <dd className="mt-1">{m.esquema[clave]}</dd>
+          </div>
+        ))}
+      </dl>
       <a href={`#${m.clave}`} className="inline-block font-medium text-cdmb-700 hover:underline print:hidden">
         Ver fuentes, cálculo, margen de error y limitaciones
       </a>

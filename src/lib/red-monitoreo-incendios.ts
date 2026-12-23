@@ -130,11 +130,25 @@ export function conteo(i: Incendios, hasta: string): [number, number] | null {
   return suma;
 }
 
-/** Las celdas de los cinco días que terminan en `hasta`, para el mapa. */
-export function celdas(i: Incendios, hasta: string): { latitud: number; longitud: number; n: number }[] {
+export type Celda = { latitud: number; longitud: number; n: number };
+
+/** Detecciones entre dos fechas, para el mapa: por celda y en cada distancia. Los días sin archivo no suman. */
+export function detecciones(i: Incendios, desde: string, hasta: string): { cerca: number; lejos: number; celdas: Celda[] } {
   const suma = new Map<string, number>();
-  for (let k = 0; k < DIAS_INCENDIOS; k++) for (const [celda, n] of Object.entries(i.dias.get(sumarDias(hasta, -k))?.celdas ?? {})) suma.set(celda, (suma.get(celda) ?? 0) + n);
-  return [...suma].map(([celda, n]) => ({ latitud: centroCelda(celda)[0], longitud: centroCelda(celda)[1], n })).sort((a, b) => b.n - a.n);
+  for (const [dia, { celdas }] of i.dias) if (dia >= desde && dia <= hasta) for (const [celda, n] of Object.entries(celdas)) suma.set(celda, (suma.get(celda) ?? 0) + n);
+  const total = (dentro: boolean) => [...suma].reduce((s, [celda, n]) => (DISTANCIAS.get(celda)! < RADIO_CERCA === dentro ? s + n : s), 0);
+  return {
+    cerca: total(true),
+    lejos: total(false),
+    celdas: [...suma].map(([celda, n]) => ({ latitud: centroCelda(celda)[0], longitud: centroCelda(celda)[1], n })).sort((a, b) => b.n - a.n),
+  };
+}
+
+/** Los días de un periodo que la NASA todavía no publica: entre el archivo anual y la lectura reciente. */
+export function sinArchivo(i: Incendios, desde: string, hasta: string): { desde: string; hasta: string } | null {
+  const [a, b] = [sumarDias(ARCHIVO.hasta, 1), i.reciente ? sumarDias(i.reciente.desde, -1) : hasta];
+  const hueco = { desde: a > desde ? a : desde, hasta: b < hasta ? b : hasta };
+  return hueco.desde <= hueco.hasta ? hueco : null;
 }
 
 /** Detecciones dentro de la jurisdicción entre dos fechas, de los 13 municipios, de mayor a menor. */

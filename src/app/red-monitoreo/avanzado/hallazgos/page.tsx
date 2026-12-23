@@ -12,6 +12,7 @@ import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
+import { Destacado } from "@/components/red-monitoreo/Destacado";
 import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
@@ -30,6 +31,18 @@ function conteo(hallazgos: Hallazgo[]): string {
     return n ? [`${TIPOS[t]}: ${n}`] : [];
   });
   return partes.join(" · ");
+}
+
+/** Balance del mes en una red: cuántas estaciones se apartan de lo usual y en qué sentido. */
+function conclusionMes(hallazgos: Hallazgo[], red: Red): string {
+  const estaciones = (xs: Hallazgo[]) => new Set(xs.map((h) => h.estacionId)).size;
+  const lugares = (n: number) => plural(n, red === "MDC" ? "punto" : "estación", red === "MDC" ? "puntos" : "estaciones");
+  const sobre = estaciones(hallazgos.filter((h) => h.tipo === "excedencia"));
+  const [peor, mejor] = [hallazgos.filter((h) => h.sentido === "desmejora"), hallazgos.filter((h) => h.sentido === "mejora")].map(estaciones);
+  return [
+    red === "AIRE" ? (sobre ? `${lugares(sobre)} ${sobre === 1 ? "superó" : "superaron"} el nivel máximo permisible.` : "Las estaciones con datos no superaron el nivel máximo permisible.") : `${lugares(estaciones(hallazgos))} con valores fuera de lo usual o falta de datos.`,
+    ...(peor || mejor ? [`Con desmejora: ${peor}. Con mejora: ${mejor}.`] : []),
+  ].join(" ");
 }
 
 export default async function HallazgosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
@@ -72,6 +85,11 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
           sinRelleno
           className="print:break-inside-auto!"
         >
+          {hallazgos.length > 0 && (
+            <Destacado rotulo="Conclusión" tono={hallazgos.some((h) => h.tipo === "excedencia") ? "alerta" : "dato"} className="mx-5 mt-4">
+              {conclusionMes(hallazgos, red)}
+            </Destacado>
+          )}
           {hallazgos.length === 0 ? (
             <p className="px-5 py-6 text-sm text-stone-600">{n ? `Sin hallazgos en ${deRed[red]} con las reglas publicadas.` : "Sin datos en el mes."}</p>
           ) : (

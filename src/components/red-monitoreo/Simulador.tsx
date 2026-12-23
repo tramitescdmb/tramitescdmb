@@ -24,9 +24,9 @@ import {
 import type { SubindicesIca7 } from "@/lib/red-monitoreo-ica7";
 import { TarjetaTablero } from "@/components/tablero";
 import { Destacado } from "@/components/red-monitoreo/Destacado";
-import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Icono } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
-import { plural } from "@/lib/red-monitoreo-formato";
+import { lista, plural } from "@/lib/red-monitoreo-formato";
 
 /** `objetivos` son los límites máximos del tramo para los parámetros que se simulan. */
 export type PuntoRio = PuntoSimulado & { objetivos: { parametro: string; nombre: string; unidad: string; max: number }[] };
@@ -157,13 +157,45 @@ function Cifras({ antes, despues }: { antes?: number; despues?: number }) {
   );
 }
 
+/** «una reducción de 30 % en todas las variables», o la lista de las que se reducen. */
+function enPalabras(r: Reducciones): string {
+  const activas = REDUCIBLES.filter((x) => (r[x.clave] ?? 0) > 0);
+  if (activas.length === TODAS.length && new Set(activas.map((x) => r[x.clave])).size === 1) return `una reducción de ${pct(r.materia!)} en todas las variables`;
+  return `una reducción de ${lista(activas.map((x) => `${pct(r[x.clave]!)} en ${x.corto.replace(/^(?!DQO)./, (l) => l.toLowerCase())}`))}`;
+}
+
+/** Los escenarios ya resueltos. Al mover un control, el escenario pasa a ser propio. */
+type Resuelto = "categoria" | "objetivos" | "medido";
+type Escenario = Resuelto | "propio";
+function resolver(tipo: Resuelto, p: PuntoRio): Reducciones | null {
+  if (tipo === "medido") return SIN_REDUCCION;
+  if (tipo === "categoria") return paraSubir(p);
+  const r = reduccionesParaObjetivos(p, p.objetivos);
+  return TODAS.every((k) => r[k] === 0) ? null : r;
+}
+/** Reducción igual en todas las variables con la que el punto sube de categoría. Null si ya está en la más alta o si ninguna lo logra. */
+function paraSubir(p: PuntoRio): Reducciones | null {
+  const medido = ica7Con(p, {});
+  const c = medido ? categoriaAgua(medido.mediana) : CATEGORIAS_AGUA.length - 1;
+  const r = c < CATEGORIAS_AGUA.length - 1 ? reduccionPara(p, TODAS, CATEGORIAS_AGUA[c].max) : null;
+  return r === null ? null : (Object.fromEntries(TODAS.map((k) => [k, r])) as Reducciones);
+}
+
 const SIN_REDUCCION = Object.fromEntries(TODAS.map((k) => [k, 0])) as Reducciones;
-const BOTON = "flex-1 whitespace-nowrap rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:cursor-not-allowed disabled:text-stone-400";
+
+const Paso = ({ n, children }: { n: number; children: string }) => (
+  <h3 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+    <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-cdmb-600 text-xs text-white [print-color-adjust:exact]">{n}</span>
+    {children}
+  </h3>
+);
 
 /** `formulario`: id del formulario de la consulta, que lleva el escenario para que no se pierda al cambiar el periodo. */
-export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, punto, escenario }: { puntos: PuntoRio[]; enlaces: Enlaces; rio: string; lapso: string; unidades: Record<string, string>; formulario: string; punto?: string; escenario: Reducciones | null }) {
+export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, punto, escenario, resuelto = "categoria" }: { puntos: PuntoRio[]; enlaces: Enlaces; rio: string; lapso: string; unidades: Record<string, string>; formulario: string; punto?: string; escenario: Reducciones | null; resuelto?: Resuelto }) {
   const [inicio, setInicio] = useState(() => Math.max(0, punto && puntos.some((p) => p.codigo === punto) ? puntos.findIndex((p) => p.codigo === punto) : masBajo(puntos)));
-  const [pedida, setPedida] = useState<Reducciones>(escenario ?? SIN_REDUCCION);
+  // Sin un escenario en la dirección, abre con la reducción mínima para subir de categoría: el resultado se ve desde el comienzo.
+  const [pedida, setPedida] = useState<Reducciones>(() => escenario ?? resolver(resuelto, puntos[inicio]) ?? SIN_REDUCCION);
+  const [tipo, setTipo] = useState<Escenario>(() => (escenario ? "propio" : resolver(resuelto, puntos[inicio]) ? resuelto : "medido"));
   const reducciones = trasladar(puntos, enlaces, inicio, pedida);
   const filas = puntos.flatMap((p, i) => {
     const [antes, despues] = [ica7Con(p, {}), ica7Con(p, reducciones[i])];
@@ -175,8 +207,19 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
   const categoria = mediaInicio ? categoriaAgua(mediaInicio.antes.mediana) : CATEGORIAS_AGUA.length - 1;
   const siguiente = CATEGORIAS_AGUA[categoria + 1];
   const efectos = efectosEn(elegido, reducciones[inicio]);
-  const paraObjetivos = reduccionesParaObjetivos(elegido, elegido.objetivos);
-  const cumpleObjetivos = TODAS.every((k) => paraObjetivos[k] === 0);
+  const [subir, paraObjetivos] = [resolver("categoria", elegido), resolver("objetivos", elegido)];
+  const escenarios = [
+    { tipo: "categoria" as const, nombre: siguiente ? `Subir a categoría ${siguiente.nombre}` : "Subir de categoría", nota: !siguiente ? "Está en la categoría más alta" : subir ? `${pct(subir.materia!)} menos en todas las variables` : "Ninguna reducción lo logra", valores: subir },
+    { tipo: "objetivos" as const, nombre: "Cumplir los objetivos de calidad", nota: elegido.objetivos.length === 0 ? "El tramo no tiene objetivos fijados" : paraObjetivos ? "Reduce solo lo que supera el objetivo del tramo" : "Las medianas ya los cumplen", valores: paraObjetivos },
+    { tipo: "medido" as const, nombre: "Sin reducción", nota: "Concentraciones medidas", valores: SIN_REDUCCION },
+  ];
+  const elegir = (i: number) => {
+    setInicio(i);
+    if (tipo === "propio") return;
+    const nuevas = resolver(tipo, puntos[i]);
+    setPedida(nuevas ?? SIN_REDUCCION);
+    if (!nuevas) setTipo("medido");
+  };
   const activas = TODAS.filter((k) => (pedida[k] ?? 0) > 0);
   const cumplimientos = puntos.flatMap((p, i) =>
     p.objetivos.flatMap((o) => {
@@ -187,6 +230,16 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
   const mejoran = filas.filter((f) => categoriaAgua(f.despues.mediana) > categoriaAgua(f.antes.mediana));
   const bajan = filas.filter((f) => Math.round(f.despues.mediana * 100) < Math.round(f.antes.mediana * 100));
   const alcanzan = cumplimientos.filter((c) => c.antes > c.o.max && c.despues <= c.o.max);
+  const cambian = filas.filter((f) => f.i > inicio && Math.round(f.despues.mediana * 100) !== Math.round(f.antes.mediana * 100));
+  const otros = mejoran.filter((f) => f.i > inicio).map((f) => f.p.codigo);
+  const aguasAbajo = [
+    inicio === puntos.length - 1
+      ? "Es el último punto de la corriente."
+      : cambian.length === 0
+        ? "Aguas abajo, el ICA7 no cambia."
+        : `Aguas abajo cambia el ICA7 de ${plural(cambian.length, "punto", "puntos")}${otros.length ? ` y ${otros.length === 1 ? "sube" : "suben"} de categoría ${lista(otros)}` : ", sin cambio de categoría"}.`,
+    ...(bajan.length ? [`Baja en ${lista(bajan.map((f) => f.p.codigo))}, porque cambia la relación entre nitrógeno y fósforo.`] : []),
+  ].join(" ");
   const detenidas = REDUCIBLES.filter((r) => activas.includes(r.clave)).map((r) => {
     const ultimo = reducciones.findLastIndex((x) => (x[r.clave] ?? 0) > 0);
     return { ...r, ultimo };
@@ -196,22 +249,22 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
     <>
       <TarjetaTablero
         icon={SlidersHorizontal}
-        titulo="Escenario de reducción y respuesta del ICA7"
+        titulo="Reducción de contaminantes y respuesta del ICA7"
         descripcion={`${rio}, ${lapso}`}
-        detalle="Cada control empieza en la concentración medida. Hacia la izquierda la contaminación baja; el oxígeno sube hacia la derecha. El ICA7 y la gráfica cambian en ese momento. El valor de cada punto es la mediana de sus muestras del periodo. «Llevar a los objetivos» pone la concentración que exige el objetivo de calidad del tramo."
+        detalle="El ICA7 va de 0, la peor calidad, a 1, la mejor. El valor de cada punto es la mediana de sus muestras del periodo."
         className="!overflow-clip print:!break-inside-auto"
       >
         <input type="hidden" name="punto" form={formulario} value={elegido.codigo} />
-        <input type="hidden" name="escenario" form={formulario} value={escribirReducciones(pedida)} />
+        <input type="hidden" name="escenario" form={formulario} value={tipo === "propio" ? escribirReducciones(pedida) : tipo} />
         <div className="grid gap-x-8 gap-y-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-[19rem_minmax(0,1fr)]">
           {/* En el teléfono, el resultado queda fijo arriba mientras se mueven los controles. */}
           <div className="sticky top-0 z-10 -mx-5 border-b border-stone-200 bg-white px-5 py-3 lg:hidden print:hidden">
             <Cifras antes={mediaInicio?.antes.mediana} despues={mediaInicio?.despues.mediana} />
           </div>
-          <div className="space-y-2.5 print:grid print:grid-cols-4 print:gap-x-6 print:gap-y-3 print:space-y-0">
+          <div className="space-y-3 print:grid print:grid-cols-4 print:gap-x-6 print:gap-y-3 print:space-y-0">
             <label className="block text-sm text-stone-800 print:col-span-4">
-              <Rotulo>Punto intervenido</Rotulo>
-              <select value={inicio} onChange={(e) => setInicio(Number(e.target.value))} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
+              <Paso n={1}>Punto donde se reduce la contaminación</Paso>
+              <select value={inicio} onChange={(e) => elegir(Number(e.target.value))} className="mt-1.5 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
                 {puntos.map((p, i) => (
                   <option key={p.codigo} value={i}>
                     {p.codigo} {p.nombre}
@@ -219,16 +272,38 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
                 ))}
               </select>
             </label>
-            <div className="flex flex-wrap gap-2 print:hidden">
-              <button type="button" className={BOTON} disabled={cumpleObjetivos} onClick={() => setPedida({ ...paraObjetivos })}>
-                {cumpleObjetivos ? "Cumple los objetivos" : "Llevar a los objetivos"}
-              </button>
-              <button type="button" className={BOTON} disabled={activas.length === 0} onClick={() => setPedida(SIN_REDUCCION)}>
-                Restablecer
-              </button>
+            <fieldset className="print:hidden">
+              <legend>
+                <Paso n={2}>Escenario</Paso>
+              </legend>
+              <div className="mt-1.5 space-y-1.5">
+                {escenarios.map((e) => (
+                  <button
+                    key={e.tipo}
+                    type="button"
+                    aria-pressed={tipo === e.tipo}
+                    disabled={!e.valores}
+                    onClick={() => {
+                      setTipo(e.tipo);
+                      setPedida({ ...e.valores! });
+                    }}
+                    className={`block w-full rounded-md border px-3 py-1.5 text-left text-sm font-medium disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-500 ${tipo === e.tipo ? "border-cdmb-600 bg-cdmb-600 text-white" : "border-stone-300 bg-white text-stone-800 hover:bg-stone-50"}`}
+                  >
+                    {e.nombre}
+                    <span className={`block text-xs font-normal ${tipo === e.tipo ? "text-white" : "text-stone-600"}`}>{e.nota}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <div className="print:col-span-4">
+              <Paso n={3}>Concentraciones simuladas</Paso>
+              <p className="mt-1 text-xs text-stone-600 print:hidden">Cada control se puede mover. Hacia la izquierda la contaminación baja; el oxígeno sube hacia la derecha.</p>
             </div>
             {REDUCIBLES.map((r) => (
-              <Control key={r.clave} clave={r.clave} parametro={r.parametros[0]} nombre={r.clave === "deficit" ? "Oxígeno (saturación)" : r.clave === "materia" ? "Materia orgánica (DQO)" : r.nombre} valor={pedida[r.clave] ?? 0} cambiar={(v) => setPedida({ ...pedida, [r.clave]: v })} efecto={efectos[r.clave]} unidad={unidades[r.parametros[0]] ?? ""} />
+              <Control key={r.clave} clave={r.clave} parametro={r.parametros[0]} nombre={r.clave === "deficit" ? "Oxígeno (saturación)" : r.clave === "materia" ? "Materia orgánica (DQO)" : r.nombre} valor={pedida[r.clave] ?? 0} cambiar={(v) => {
+                  setTipo("propio");
+                  setPedida({ ...pedida, [r.clave]: v });
+                }} efecto={efectos[r.clave]} unidad={unidades[r.parametros[0]] ?? ""} />
             ))}
           </div>
           <div className="lg:border-l lg:border-stone-200 lg:pl-8">
@@ -236,18 +311,12 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
               <div className="mb-4 hidden lg:block print:block" aria-live="polite">
                 <Cifras antes={mediaInicio?.antes.mediana} despues={mediaInicio?.despues.mediana} />
               </div>
-              <Destacado tono={mejoran.length ? "bien" : "dato"}>
-                {activas.length === 0 ? (
-                  "Las concentraciones son las medidas y el ICA7 simulado es igual al medido. El ICA7 cambia al mover un control."
-                ) : (
-                  <>
-                    {mediaInicio
-                      ? `En ${elegido.codigo}, el ICA7 pasa de ${textoIca7(mediaInicio.antes.mediana)} (${CATEGORIAS_AGUA[categoria].nombre.toLowerCase()}) a ${textoIca7(mediaInicio.despues.mediana)} (${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre.toLowerCase()}). `
-                      : `${elegido.codigo} no tiene muestras con las siete variables del ICA7. `}
-                    {mejoran.length ? `Suben de categoría ${mejoran.length} de ${filas.length} puntos: ${mejoran.map((f) => f.p.codigo).join(", ")}. ` : "Ningún punto sube de categoría. "}
-                    {bajan.length > 0 && `Baja en ${bajan.map((f) => f.p.codigo).join(", ")}, porque cambia la relación entre nitrógeno y fósforo.`}
-                  </>
-                )}
+              <Destacado tono={mejoran.length ? "bien" : "dato"} rotulo="Conclusión" apoyo={activas.length > 0 && aguasAbajo}>
+                {!mediaInicio
+                  ? `${elegido.codigo} no tiene muestras con las siete variables del ICA7.`
+                  : activas.length === 0
+                    ? `${elegido.codigo} tiene un ICA7 de ${textoIca7(mediaInicio.antes.mediana)}, categoría ${CATEGORIAS_AGUA[categoria].nombre}. Sin reducción, el simulado es igual al medido.`
+                    : `Con ${enPalabras(pedida)}, ${elegido.codigo} ${categoriaAgua(mediaInicio.despues.mediana) > categoria ? `sube de categoría ${CATEGORIAS_AGUA[categoria].nombre} a ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}` : `${categoriaAgua(mediaInicio.despues.mediana) < categoria ? "baja a" : "sigue en"} categoría ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}`}.`}
               </Destacado>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-sm">

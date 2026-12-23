@@ -15,6 +15,7 @@ import { Search } from "lucide-react";
 
 export const metadata: Metadata = { title: "Simulador del ICA7 — Red de monitoreo — CDMB" };
 
+const RESUELTOS = ["categoria", "objetivos", "medido"] as const;
 const CON_OBJETIVO = REDUCIBLES.flatMap((r) => r.parametros as readonly string[]).filter((p) => p !== "SATURACION");
 
 const UNIDADES = Object.fromEntries(REDUCIBLES.map((r) => [r.parametros[0], parametroDe("MDC", r.parametros[0])?.unidad ?? ""]));
@@ -55,6 +56,9 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
         ];
   });
 
+  // Las reducciones propias son del punto en que se eligieron: en otra corriente no aplican.
+  const mismaCorriente = puntos.some((p) => p.codigo === uno("punto"));
+
   return (
     <>
       <PresentacionMetodo metodo={m} />
@@ -75,7 +79,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
       {puntos.length === 0 ? (
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin muestras en el periodo.</p>
       ) : (
-        <Simulador key={`simulador|${rio.clave}|${periodo.desde}|${periodo.hasta}`} puntos={puntos} enlaces={enlazarTodos(puntos.map((p) => p.id))} rio={rio.nombre} lapso={intervalo(periodo.desde, periodo.hasta)} unidades={UNIDADES} formulario="consulta-simulador" punto={uno("punto")} escenario={leerReducciones(uno("escenario"))} />
+        <Simulador key={`simulador|${rio.clave}|${periodo.desde}|${periodo.hasta}`} puntos={puntos} enlaces={enlazarTodos(puntos.map((p) => p.id))} rio={rio.nombre} lapso={intervalo(periodo.desde, periodo.hasta)} unidades={UNIDADES} formulario="consulta-simulador" punto={uno("punto")} escenario={mismaCorriente ? leerReducciones(uno("escenario")) : null} resuelto={RESUELTOS.find((x) => x === uno("escenario"))} />
       )}
       <FichaMetodo metodo={m} />
     </>
