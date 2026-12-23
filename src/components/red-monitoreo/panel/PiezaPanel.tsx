@@ -114,7 +114,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios, elegir, edi
     if (z.tipo === "dispersion") {
       if (!p2 || !c2) return aviso("Elija el segundo parámetro.");
       const r = cruzar(c, c2, rango, o, { p: p2, continua: p2.continua, medida: z.medida, filtros: f });
-      if (r.pares.length < 3) return aviso("Los dos parámetros no coinciden en estaciones ni en municipios en los mismos meses.");
+      if (r.pares.length < 3) return aviso("Se necesitan tres meses o más en que los dos parámetros coincidan en la misma estación o municipio.");
       const donde = r.lugar === "estación" ? ("estacion" as const) : ("municipio" as const);
       const eje = (q: ParametroPanel) => ({ nombre: q.nombre, unidad: unidadDe({ ...z, tipo: "lineas" }, q, "mes") });
       return {
