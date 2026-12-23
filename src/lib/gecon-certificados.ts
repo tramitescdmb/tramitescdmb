@@ -1,8 +1,8 @@
 /**
- * GECON · Qué dicen los certificados de antecedentes que ya se cargan al expediente, y qué se puede consultar en línea.
+ * GECON · Qué se puede consultar en línea con la cédula o el NIT, y qué dicen los certificados cargados al expediente.
  *
  * Solo la Procuraduría publica datos por cédula. Contraloría, Policía Nacional y REDAM solo responden en su página, con
- * verificación humana: para ellas se lee el PDF del certificado. «Sin registros» exige la frase oficial de la entidad y el
+ * verificación humana: para ellas solo se lee el PDF del certificado, que no equivale a verificarlo. «Sin registros» exige la frase oficial de la entidad y el
  * documento de la persona, y «registra», la frase contraria; cualquier otra cosa queda sin verificar, nunca se supone. Sin
  * dependencias del servidor.
  */
@@ -156,6 +156,7 @@ export type FilaAntecedente = {
   conclusion: string | null;
   /** De dónde sale la conclusión. */
   soporte: string;
+  /** Fecha del PDF leído. */
   fecha: string | null;
   efecto: string;
   sitio: string | null;
@@ -163,48 +164,48 @@ export type FilaAntecedente = {
 };
 
 const SOPORTE: Record<EstadoCertificado, string> = {
-  SIN_REGISTROS: "Según el certificado cargado",
-  CON_REGISTROS: "Según el certificado cargado",
-  REVISAR: "Abra el certificado: no trae la frase con que la entidad certifica que no hay registros",
-  OTRO_DOCUMENTO: "El certificado cargado no menciona este número de documento",
-  SIN_TEXTO: "El certificado es una imagen o un escaneado: GECON no lo puede leer, ábralo",
-  FALTA: "Falta cargar el certificado",
+  SIN_REGISTROS: "GECON solo leyó el PDF cargado, no lo confirmó con la entidad",
+  CON_REGISTROS: "GECON solo leyó el PDF cargado, no lo confirmó con la entidad",
+  REVISAR: "El PDF cargado no trae la frase con que la entidad certifica que no hay registros. Ábralo",
+  OTRO_DOCUMENTO: "El PDF cargado no menciona este número de documento. Ábralo",
+  SIN_TEXTO: "El PDF cargado es una imagen o un escaneado y GECON no lo puede leer",
+  FALTA: "Falta cargar el certificado. GECON no puede consultar esta entidad en línea",
 };
 
 /**
- * Una fila por antecedente: registra, no registra o sin verificar. `certificados` es null fuera de un expediente. La
- * Procuraduría y SECOP se responden en línea; un certificado con registros o que no se entiende pesa más que los datos abiertos.
+ * Una fila por antecedente. «Registra» y «No registra» son solo para lo consultado en la fuente oficial (Procuraduría y
+ * SECOP). Leer un PDF no es verificar, porque puede estar alterado: lo que dice se muestra como dato y la fila sigue «sin
+ * verificar» (decisión del usuario, 23-dic-2026). `certificados` es null fuera de un expediente.
  */
 export function filasAntecedentes(a: AlertasDocumento, certificados: readonly CertificadoExpediente[] | null): FilaAntecedente[] {
   const filas = ENTIDADES_CERTIFICADO.map((e): FilaAntecedente => {
     const c = certificados?.find((x) => x.clave === e.clave);
+    const dice = c?.estado === "CON_REGISTROS" ? e.siRegistra : c?.estado === "SIN_REGISTROS" ? e.siNoRegistra : null;
     const fila: FilaAntecedente = {
       clave: e.clave,
       titulo: `${e.entidad}: ${e.tema}`,
       resultado: "SIN_VERIFICAR",
-      conclusion: null,
-      soporte: c ? SOPORTE[c.estado] : "No se puede consultar en línea desde GECON: se verifica con el certificado",
+      conclusion: dice && `El PDF cargado dice: «${dice}»`,
+      soporte: c ? SOPORTE[c.estado] : "GECON no puede consultar esta entidad en línea",
       fecha: c?.fecha ?? null,
       efecto: e.efecto,
       sitio: e.sitio,
       documentoId: c?.documentoId ?? null,
     };
-    if (c?.estado === "CON_REGISTROS") return { ...fila, resultado: "REGISTRA", conclusion: e.siRegistra };
-    if (c?.estado === "SIN_REGISTROS" && e.clave !== "antecedentes_disciplinarios") return { ...fila, resultado: "NO_REGISTRA", conclusion: e.siNoRegistra };
     if (e.clave !== "antecedentes_disciplinarios") return fila;
 
     const enLinea = resumenAlertas(a).tono;
     if (enLinea === "alerta") {
-      return { ...fila, resultado: "REGISTRA", conclusion: e.siRegistra, soporte: "Según las sanciones publicadas por la Procuraduría (SIRI). Confirme en el certificado si siguen vigentes", fecha: null };
+      return { ...fila, resultado: "REGISTRA", conclusion: e.siRegistra, soporte: "Consultado en los datos publicados por la Procuraduría (SIRI). Confirme en el sitio oficial si la sanción sigue vigente", fecha: null };
     }
-    if (c?.estado === "SIN_REGISTROS") return { ...fila, resultado: "NO_REGISTRA", conclusion: e.siNoRegistra };
-    if (enLinea === "incompleto") return { ...fila, soporte: c && c.estado !== "FALTA" ? fila.soporte : "La consulta en línea quedó incompleta" };
-    if (c && (c.estado === "REVISAR" || c.estado === "OTRO_DOCUMENTO")) return fila;
+    if (enLinea === "incompleto") return { ...fila, soporte: "La consulta en línea quedó incompleta" };
+    // El PDF contradice los datos publicados: no se afirma nada hasta que alguien lo confirme.
+    if (c?.estado === "CON_REGISTROS") return fila;
     return {
       ...fila,
       resultado: "NO_REGISTRA",
       conclusion: "No registra sanciones ni inhabilidades publicadas",
-      soporte: `Según los datos publicados por la Procuraduría (SIRI)${c?.estado === "FALTA" ? "; falta cargar el certificado" : ""}`,
+      soporte: "Consultado en los datos publicados por la Procuraduría (SIRI)",
       fecha: null,
     };
   });
@@ -214,7 +215,7 @@ export function filasAntecedentes(a: AlertasDocumento, certificados: readonly Ce
     titulo: "SECOP I y II: multas y sanciones de contratos",
     resultado: !multas.ok ? "SIN_VERIFICAR" : multas.datos.length > 0 ? "REGISTRA" : "NO_REGISTRA",
     conclusion: !multas.ok ? null : multas.datos.length > 0 ? "Registra multas o sanciones contractuales" : "No registra multas ni sanciones contractuales publicadas",
-    soporte: multas.ok ? "Según los datos publicados por Colombia Compra Eficiente" : "SECOP no respondió: consulte de nuevo en unos minutos",
+    soporte: multas.ok ? "Consultado en los datos publicados por Colombia Compra Eficiente" : "SECOP no respondió: consulte de nuevo en unos minutos",
     fecha: null,
     efecto: "Una multa no inhabilita por sí sola; el incumplimiento reiterado sí (Ley 1474 de 2011, art. 90).",
     sitio: null,
@@ -223,22 +224,18 @@ export function filasAntecedentes(a: AlertasDocumento, certificados: readonly Ce
   return filas;
 }
 
-/**
- * El resultado en una frase. Dentro de un expediente cuentan todas las entidades: solo es «bien» si ninguna registra y no
- * falta ninguna por verificar. Fuera de él responde lo que se consulta en línea.
- */
+const NO_EN_LINEA = "Contraloría, Policía Nacional y REDAM no se consultan en línea: siguen sin verificar.";
+
+/** El resultado de lo consultado en línea, siempre con lo que falta por verificar. Un PDF que reporta antecedentes también alerta. */
 export function resumenAntecedentes(a: AlertasDocumento, certificados: readonly CertificadoExpediente[] | null): ResumenAlertas {
-  if (!certificados) return resumenAlertas(a);
-  const filas = filasAntecedentes(a, certificados);
-  const registran = filas.filter((f) => f.resultado === "REGISTRA" && f.clave !== "multas_secop");
-  const faltan = filas.filter((f) => f.resultado === "SIN_VERIFICAR");
-  const porVerificar = faltan.length > 0 ? `Sin verificar: ${faltan.map((f) => f.titulo).join("; ")}.` : null;
-  if (registran.length > 0) {
-    return { tono: "alerta", titulo: `Registra antecedentes en: ${registran.map((f) => f.titulo).join("; ")}`, detalle: ["Revise el efecto legal antes de contratar.", porVerificar].filter(Boolean).join(" ") };
+  const enLinea = resumenAlertas(a);
+  const reportan = ENTIDADES_CERTIFICADO.filter((e) => certificados?.some((c) => c.clave === e.clave && c.estado === "CON_REGISTROS"));
+  if (enLinea.tono !== "alerta" && reportan.length > 0) {
+    return {
+      tono: "alerta",
+      titulo: `Un PDF cargado reporta antecedentes: ${reportan.map((e) => `${e.entidad}, ${e.tema}`).join("; ")}`,
+      detalle: `Confírmelo en el sitio oficial antes de contratar. ${NO_EN_LINEA}`,
+    };
   }
-  if (a.multas.ok && a.multas.datos.length > 0) return { tono: "aviso", titulo: "Registra multas o sanciones de contratos en SECOP", detalle: porVerificar };
-  if (faltan.length > 0) {
-    return { tono: "incompleto", titulo: `No registra antecedentes en lo verificado; ${faltan.length === 1 ? "falta 1 consulta" : `faltan ${faltan.length} consultas`} por verificar`, detalle: porVerificar };
-  }
-  return { tono: "bien", titulo: "No registra antecedentes en ninguna de las entidades verificadas", detalle: "Procuraduría, Contraloría, Policía Nacional, REDAM y SECOP." };
+  return { ...enLinea, detalle: [enLinea.detalle, NO_EN_LINEA].filter(Boolean).join(" ") };
 }

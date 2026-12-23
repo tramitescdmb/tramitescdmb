@@ -147,11 +147,11 @@ function Antecedentes({ filas }: { filas: FilaAntecedente[] }) {
                 <p className="text-stone-500">{f.titulo}</p>
                 {f.conclusion && <p className="font-semibold text-stone-900">{f.conclusion}</p>}
                 <p>
-                  {f.soporte}
-                  {f.fecha && ` (${formatearFechaCalendario(f.fecha)})`}.{" "}
+                  {f.fecha && `PDF del ${formatearFechaCalendario(f.fecha)}. `}
+                  {f.soporte}.{" "}
                   {f.sitio && (
                     <a href={f.sitio} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-cdmb-700 hover:underline">
-                      Sitio oficial <ExternalLink className="h-3 w-3" aria-hidden />
+                      Verificar en el sitio oficial <ExternalLink className="h-3 w-3" aria-hidden />
                     </a>
                   )}
                 </p>

@@ -318,10 +318,10 @@ export default async function ContratacionAyudaPage() {
           <strong>Antecedentes, sanciones y registro mercantil.</strong> Junto al campo de cédula o NIT, GECON dice qué va a consultar. En línea
           consulta las sanciones publicadas por la Procuraduría (SIRI), las multas y sanciones de contratos de SECOP I y II, si la persona figura
           como Persona Expuesta Políticamente en el SIGEP y su registro mercantil; con un NIT revisa también al representante legal en la
-          Procuraduría. Para cada entidad dice «Registra», «No registra» o «Sin verificar», con el efecto legal. La Contraloría, la Policía
-          Nacional y el REDAM no permiten esa consulta desde otro sistema: en la solicitud y en el expediente, GECON lee los certificados
-          cargados en PDF y dice «No registra» solo si traen la frase oficial de la entidad y el documento de la persona. Si el certificado es un
-          escaneado, es de otra persona o no trae esa frase, queda «Sin verificar» y hay que abrirlo. Estos resultados orientan la revisión: no
+          Procuraduría. «Registra» y «No registra» salen solo para lo consultado en esas fuentes oficiales. La
+          Contraloría, la Policía Nacional y el REDAM no permiten la consulta desde otro sistema: quedan siempre «Sin verificar» hasta que una
+          persona las confirme en el sitio oficial, con el enlace que muestra GECON. En la solicitud y en el expediente, GECON lee además los
+          certificados cargados en PDF y muestra lo que dicen como dato informativo: leer el PDF no comprueba que sea auténtico. Estos resultados orientan la revisión: no
           reemplazan los certificados ni aprueban o rechazan al oferente. Cada consulta queda en la auditoría.
         </p>
         <p>

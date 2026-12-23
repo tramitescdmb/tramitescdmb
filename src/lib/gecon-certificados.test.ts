@@ -55,30 +55,28 @@ describe("resultado por entidad", () => {
     expect(filas.filter((f) => f.resultado === "NO_REGISTRA").map((f) => f.clave)).toEqual(["antecedentes_disciplinarios", "multas_secop"]);
     expect(filas.filter((f) => f.resultado === "SIN_VERIFICAR")).toHaveLength(5);
   });
-  it("con el certificado dice registra o no registra", () => {
-    expect(de(base, [cert("redam", "SIN_REGISTROS")], "redam").resultado).toBe("NO_REGISTRA");
-    expect(de(base, [cert("redam", "CON_REGISTROS")], "redam")).toMatchObject({ resultado: "REGISTRA", conclusion: "Tiene inscripción en el registro de deudores alimentarios morosos" });
-    for (const e of ["REVISAR", "OTRO_DOCUMENTO", "SIN_TEXTO", "FALTA"] as const) expect(de(base, [cert("redam", e)], "redam").resultado).toBe("SIN_VERIFICAR");
+  it("leer un PDF nunca verifica, diga lo que diga", () => {
+    for (const e of ["SIN_REGISTROS", "CON_REGISTROS", "REVISAR", "OTRO_DOCUMENTO", "SIN_TEXTO", "FALTA"] as const) {
+      const filas = filasAntecedentes(base, claves.map((c) => cert(c, e))).filter((f) => f.clave !== "antecedentes_disciplinarios" && f.clave !== "multas_secop");
+      expect(filas.every((f) => f.resultado === "SIN_VERIFICAR")).toBe(true);
+    }
+    expect(de(base, [cert("redam", "SIN_REGISTROS")], "redam").conclusion).toMatch(/^El PDF cargado dice: «No tiene/);
   });
-  it("en la Procuraduría pesan más las sanciones y el certificado que no se entiende", () => {
+  it("en la Procuraduría manda la consulta en línea; un PDF limpio no la reemplaza", () => {
     const sancionado: AlertasDocumento = { ...base, sanciones: { ok: true, datos: [{ numeroSiri: "1", sanciones: [], fechaEfectos: null, autoridad: null, cargo: null, entidad: null }] } };
     const clave = "antecedentes_disciplinarios";
     expect(de(sancionado, [cert(clave, "SIN_REGISTROS")], clave).resultado).toBe("REGISTRA");
-    expect(de(base, [cert(clave, "REVISAR")], clave).resultado).toBe("SIN_VERIFICAR");
-    expect(de({ ...base, sanciones: { ok: false } }, null, clave).resultado).toBe("SIN_VERIFICAR");
-    expect(de({ ...base, sanciones: { ok: false } }, [cert(clave, "SIN_REGISTROS")], clave).resultado).toBe("NO_REGISTRA");
+    expect(de(base, [cert(clave, "FALTA")], clave).resultado).toBe("NO_REGISTRA");
+    expect(de(base, [cert(clave, "CON_REGISTROS")], clave).resultado).toBe("SIN_VERIFICAR");
+    expect(de({ ...base, sanciones: { ok: false } }, [cert(clave, "SIN_REGISTROS")], clave).resultado).toBe("SIN_VERIFICAR");
   });
   it("si SECOP no responde queda sin verificar", () => {
     expect(de({ ...base, multas: { ok: false } }, null, "multas_secop").resultado).toBe("SIN_VERIFICAR");
   });
-  it("el resumen del expediente cuenta todas las entidades", () => {
-    const todos = claves.map((c) => cert(c, "SIN_REGISTROS"));
-    const con = (clave: ClaveCertificado, estado: CertificadoExpediente["estado"]) => todos.map((c) => (c.clave === clave ? { ...c, estado } : c));
-    expect(resumenAntecedentes(base, todos).tono).toBe("bien");
-    expect(resumenAntecedentes(base, con("redam", "CON_REGISTROS")).tono).toBe("alerta");
-    expect(resumenAntecedentes(base, con("rnmc", "FALTA")).tono).toBe("incompleto");
-    const multa = { plataforma: "SECOP I" as const, entidad: null, tipo: "Multa", acto: null, contrato: null, valor: null, fecha: null };
-    expect(resumenAntecedentes({ ...base, multas: { ok: true, datos: [multa] } }, todos).tono).toBe("aviso");
-    expect(resumenAntecedentes(base, null).tono).toBe("bien");
+  it("el resumen siempre dice qué falta y alerta si un PDF reporta antecedentes", () => {
+    for (const c of [null, claves.map((x) => cert(x, "SIN_REGISTROS"))]) {
+      expect(resumenAntecedentes(base, c)).toMatchObject({ tono: "bien", detalle: expect.stringContaining("REDAM no se consultan en línea: siguen sin verificar") });
+    }
+    expect(resumenAntecedentes(base, [cert("redam", "CON_REGISTROS")])).toMatchObject({ tono: "alerta", titulo: expect.stringContaining("Un PDF cargado reporta") });
   });
 });
