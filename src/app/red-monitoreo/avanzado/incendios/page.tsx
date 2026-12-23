@@ -231,9 +231,14 @@ function Cobertura({ incendios, periodo, hoy }: { incendios: Incendios; periodo:
   const [archivo, reciente, hueco] = [parte(ARCHIVO), parte(incendios.reciente), sinArchivo(incendios, periodo.desde, periodo.hasta)];
   // Con datos en todo el periodo no hay nada que aclarar.
   if (!hueco) return null;
+  const porque = {
+    clave: `la NASA abre al público los años terminados y los últimos siete días${incendios.reciente ? "" : ", que hoy no respondieron"}. Lo que falta de ${hueco.hasta.slice(0, 4)} se completa al terminar el año.`,
+    cargando: "el SIC los está consultando en la NASA. Aparecen al abrir de nuevo la pantalla en un par de minutos.",
+    nasa: "la NASA no los entregó. El SIC los vuelve a pedir en media hora.",
+  };
   const tramos = [
     archivo && { con: true, fechas: archivo, nota: "Con datos: archivos anuales de la NASA." },
-    hueco && { con: false, fechas: hueco, nota: `Sin datos: la NASA abre al público los años terminados y los últimos siete días${incendios.reciente ? "" : ", que hoy no respondieron"}. Lo que falta de ${hueco.hasta.slice(0, 4)} se completa al terminar el año.` },
+    hueco && { con: false, fechas: hueco, nota: `Sin datos: ${porque[incendios.falta ?? "nasa"]}` },
     reciente && { con: true, fechas: reciente, nota: `Con datos: últimos días completos. Hoy, ${fechaTexto(hoy).replace(/ de \d{4}$/, "")}, se suma cuando termine el día.` },
   ].filter((x) => !!x);
   return (

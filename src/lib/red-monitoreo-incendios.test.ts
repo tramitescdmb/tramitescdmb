@@ -4,7 +4,7 @@ import { MUNICIPIOS_JURISDICCION_CDMB } from "@/lib/municipios";
 import { sumarDias } from "@/lib/red-monitoreo";
 import type { Dia } from "@/lib/red-monitoreo-estadistica";
 import { diasDeRed, episodiosDeRed, evidencia, leer } from "@/lib/red-monitoreo-humo";
-import { ARCHIVO, conteo, cubierto, enJurisdiccion, enRegion, incendiosHasta, leerRecientes, sinArchivo } from "@/lib/red-monitoreo-incendios";
+import { ARCHIVO, conteo, cubierto, enJurisdiccion, enRegion, incendiosHasta, leerRecientes, planPedidos, sinArchivo } from "@/lib/red-monitoreo-incendios";
 
 const CABEZA = "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,confidence,version,bright_ti5,frp,daynight";
 const fila = (la: number, lo: number, dia: string, confianza = "nominal") => `${la},${lo},330,0.4,0.4,${dia},1800,N20,${confianza},2.0NRT,290,5,D`;
@@ -13,6 +13,7 @@ const responder = (r: unknown) => vi.stubGlobal("fetch", vi.fn(async () => r));
 
 beforeEach(() => {
   delete (globalThis as { incendiosNasa?: unknown }).incendiosNasa;
+  vi.stubEnv("FIRMS_MAP_KEY", "");
 });
 
 describe("incendios por satélite", () => {
@@ -83,6 +84,72 @@ describe("incendios por satélite", () => {
     // El 13 de abril de 2024, durante el periodo más alto del PM2.5, hubo muchos incendios en la región.
     expect(conteo(i, "2024-04-13")![1]).toBeGreaterThan(1000);
     expect(ARCHIVO).toEqual({ desde: "2022-01-01", hasta: "2025-12-31" });
+  });
+});
+
+describe("año en curso con la clave de la NASA", () => {
+  const LLAVE = "abc123";
+  const DISPONIBLES = "data_id,min_date,max_date\nVIIRS_NOAA20_NRT,2026-09-01,2026-12-23\nVIIRS_NOAA20_SP,2018-04-01,2026-08-31\n";
+  const texto = (cuerpo: string) => ({ ok: true, text: async () => cuerpo });
+  /** La NASA simulada: una detección en la jurisdicción el primer día de cada pedido. */
+  const nasa = (fallaEn?: string) =>
+    vi.fn(async (url: string) => {
+      if (url.includes("data_availability")) return texto(DISPONIBLES);
+      if (!url.includes("/area/")) return texto([CABEZA, ...DIAS.map((d) => fila(7.2, -73.2, d))].join("\n"));
+      const inicio = url.split("/").at(-1)!;
+      return fallaEn === inicio ? { ok: false, status: 500 } : texto([CABEZA, fila(7.2, -73.2, inicio)].join("\n"));
+    });
+  const conClave = (pedir: ReturnType<typeof nasa>) => {
+    vi.useFakeTimers({ now: new Date("2026-12-23T12:00:00Z"), toFake: ["Date"] });
+    vi.stubEnv("FIRMS_MAP_KEY", LLAVE);
+    vi.stubGlobal("fetch", pedir);
+  };
+  /** La primera lectura abre la consulta; la segunda ya la encuentra terminada. */
+  const leerDosVeces = async () => {
+    await incendiosHasta("2026-12-23");
+    await (globalThis as { incendiosNasa?: { completando: Promise<void> | null } }).incendiosNasa!.completando;
+    return incendiosHasta("2026-12-23");
+  };
+
+  it("pide de a cinco días, primero la versión procesada, y no cuenta el último día de la reciente", () => {
+    const plan = planPedidos(DISPONIBLES, "2026-08-25", "2026-09-07");
+    expect(plan).toEqual([
+      { fuente: "VIIRS_NOAA20_SP", desde: "2026-08-25", dias: 5 },
+      { fuente: "VIIRS_NOAA20_SP", desde: "2026-08-30", dias: 2 },
+      { fuente: "VIIRS_NOAA20_NRT", desde: "2026-09-01", dias: 5 },
+      { fuente: "VIIRS_NOAA20_NRT", desde: "2026-09-06", dias: 2 },
+    ]);
+    expect(planPedidos(DISPONIBLES, "2026-12-22", "2026-12-30")).toEqual([{ fuente: "VIIRS_NOAA20_NRT", desde: "2026-12-22", dias: 1 }]);
+    // Con un hueco entre las dos versiones solo vale lo más reciente.
+    expect(planPedidos(DISPONIBLES.replace("2026-08-31", "2026-03-31"), "2026-01-01", "2026-09-02")).toEqual([{ fuente: "VIIRS_NOAA20_NRT", desde: "2026-09-01", dias: 2 }]);
+  });
+
+  it("cubre todo el año y cuenta los días sin filas como días sin detecciones", async () => {
+    conClave(nasa());
+    const i = await leerDosVeces();
+    expect(i.reciente).toEqual({ desde: "2026-01-01", hasta: "2026-12-22" });
+    expect(i.falta).toBeNull();
+    expect(sinArchivo(i, "2025-06-01", "2026-12-22")).toBeNull();
+    expect(cubierto(i, "2026-06-15")).toBe(true);
+    expect(enJurisdiccion(i, "2026-01-01", "2026-01-05")).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
+  it("si un pedido falla no publica un año a medias ni escribe la clave en el registro", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    conClave(nasa("2026-01-06"));
+    const i = await leerDosVeces();
+    expect(i.reciente).toEqual({ desde: "2026-12-16", hasta: "2026-12-22" });
+    expect(i.falta).toBe("nasa");
+    expect(registro.mock.calls.flat().join(" ")).not.toContain(LLAVE);
+    vi.useRealTimers();
+  });
+
+  it("sin clave dice que falta y no pide nada más que el archivo abierto", async () => {
+    const pedir = nasa();
+    vi.stubGlobal("fetch", pedir);
+    expect((await incendiosHasta("2026-12-23")).falta).toBe("clave");
+    expect(pedir).toHaveBeenCalledTimes(1);
   });
 });
 
