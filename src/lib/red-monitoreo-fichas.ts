@@ -106,10 +106,13 @@ export const FICHAS_RIOS = {
 };
 
 export const FICHA_MINERIA: Record<Red, string> = {
-  AIRE: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad, excedencias y valores atípicos, con la fórmula y los indicadores de cada uno. Al final, la inferencia técnica de los resultados.",
-  MDC: "Análisis estadístico de un parámetro en un punto de monitoreo o en todos: tendencia de las medianas anuales, clasificación y valores atípicos, con la fórmula y los indicadores de cada uno. Al final, la inferencia técnica de los resultados.",
-  RHC: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad y valores extremos, con la fórmula y los indicadores de cada uno. Al final, la inferencia técnica de los resultados.",
+  AIRE: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad, excedencias y valores atípicos, con la fórmula y los indicadores de cada uno.",
+  MDC: "Análisis estadístico de un parámetro en un punto de monitoreo o en todos: tendencia de las medianas anuales, clasificación y valores atípicos, con la fórmula y los indicadores de cada uno.",
+  RHC: "Análisis estadístico de un parámetro en una estación o en todas: tendencia, estacionalidad y valores extremos, con la fórmula y los indicadores de cada uno.",
 };
+/** Segunda pestaña de «Minería de datos», igual en las tres redes. */
+export const FICHA_INFERENCIA =
+  "Fenómenos físicos, químicos o climáticos que explican los resultados del análisis estadístico y relaciones del parámetro con otras variables. Son hipótesis técnicas compatibles con los datos, no una prueba de la causa.";
 export const FICHAS_MINERIA = {
   anual: (p: Parametro, continua: boolean) =>
     `${!continua ? "Mediana de las muestras de cada año" : `${p.acumulado ? "Total de cada año, a partir del" : "Media anual del"} ${datoDiario(p)}, en años con dato en el ${COBERTURA} de los días o más`}. La tendencia se evalúa con ${ANIOS_TENDENCIA} años o más.`,
