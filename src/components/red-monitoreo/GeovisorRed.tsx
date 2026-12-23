@@ -11,10 +11,13 @@ import { CAPAS_CONTEXTO } from "@/lib/capas-contexto";
 import { distanciaM, formatoArea, formatoDistancia } from "@/lib/negocios-verdes-medir";
 import { parametroDe, REDES, type Red } from "@/lib/red-monitoreo";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
+import { definicionParametro } from "@/lib/red-monitoreo-parametros";
 import { areaZona, categoriasPresentes, circulo, COLOR_LLUVIA, csvVisor, enZona, filtrarVisor, geoJsonVisor, htmlReporteVisor, perimetroZona, poligonosDe, radioLluvia, type FiltroVisor, type PuntoVisor, type Zona } from "@/lib/red-monitoreo-visor";
 import { cargarCapa, columnaCapa, nombresDelPunto, relacionar, type CapaCargada } from "@/lib/red-monitoreo-visor-capas";
-import type { SinUbicar as PuntoSinUbicar, Visor } from "@/lib/red-monitoreo-visor-datos";
+import type { EstacionSinDato, SinUbicar as PuntoSinUbicar, Visor } from "@/lib/red-monitoreo-visor-datos";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
+import { DatosEstacion } from "@/components/red-monitoreo/FichaEstacion";
+import { SerieMini } from "@/components/red-monitoreo/SerieMini";
 import { PanelMedirRed, type CapaPoligonos, type ModoMedir } from "@/components/red-monitoreo/PanelMedirRed";
 
 const ORDEN: Red[] = ["AIRE", "MDC", "RHC"];
@@ -74,7 +77,7 @@ function RedDelMapa({ red, activa, fija, cuentas, cambiar, name, rotulo, valor, 
             ))}
           </select>
           <p className="mt-1.5 text-xs text-stone-600">
-            {punto}
+            {definicionParametro(red, valor)} {punto}
             {ultimo && ` Último dato: ${fechaTexto(ultimo)}.`}
           </p>
         </>
@@ -93,35 +96,8 @@ function Herramienta({ texto, icono: Icono, accion }: { texto: string; icono: ty
   );
 }
 
-/** Barras de los últimos valores de un punto. */
-function Serie({ punto }: { punto: PuntoVisor }) {
-  const { serie } = punto;
-  if (serie.length < 2) return null;
-  const maximo = Math.max(...serie.map((s) => s.valor), punto.red === "MDC" ? 1 : 0);
-  const paso = 264 / serie.length;
-  return (
-    <figure className="mt-3">
-      <figcaption className="text-xs text-stone-500">{punto.tituloSerie}</figcaption>
-      <svg viewBox="0 0 264 70" className="mt-1 w-full" role="img" aria-label={`${punto.tituloSerie}: ${serie.map((s) => s.etiqueta).join("; ")}`}>
-        {serie.map((s, i) => {
-          const alto = maximo > 0 ? Math.max(1, (s.valor / maximo) * 66) : 1;
-          return (
-            <rect key={s.etiqueta} x={i * paso + 1} y={69 - alto} width={Math.min(paso - 2, 26)} height={alto} fill={s.color} stroke="#57534e" strokeWidth=".4">
-              <title>{s.etiqueta}</title>
-            </rect>
-          );
-        })}
-        <line x1="0" x2="264" y1="69.5" y2="69.5" stroke="#a8a29e" />
-      </svg>
-      <p className="flex justify-between text-[11px] text-stone-500">
-        <span>{serie[0].etiqueta.split(":")[0]}</span>
-        <span>{serie[serie.length - 1].etiqueta.split(":")[0]}</span>
-      </p>
-    </figure>
-  );
-}
-
-function Ficha({ punto: p, capas, consulta, cerrar }: { punto: PuntoVisor; capas: CapaCargada[]; consulta: string; cerrar: () => void }) {
+/** De una estación sin datos en el periodo se muestra lo que midió antes. */
+function Ficha({ punto: p, parametro, capas, consulta, cerrar }: { punto: PuntoVisor | EstacionSinDato; parametro: string; capas: CapaCargada[]; consulta: string; cerrar: () => void }) {
   return (
     <article className="absolute right-3 top-3 z-[1000] max-h-[calc(100%-3rem)] w-[300px] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-md border border-stone-300 bg-white shadow-lg" aria-label={titulo(p)}>
       <div className="flex items-start gap-2 px-4 pt-3">
@@ -136,6 +112,8 @@ function Ficha({ punto: p, capas, consulta, cerrar }: { punto: PuntoVisor; capas
         </button>
       </div>
       <div className="px-4 pb-4 pt-2">
+        {"texto" in p ? (
+          <>
         <p className="flex flex-wrap items-center gap-2">
           <span className="text-2xl font-semibold tabular-nums text-stone-900">{p.texto}</span>
           {p.categoria && (
@@ -153,6 +131,15 @@ function Ficha({ punto: p, capas, consulta, cerrar }: { punto: PuntoVisor; capas
             </div>
           ))}
         </dl>
+        {p.incompleto && <p className="mt-2 text-xs text-stone-600">Dato en menos del 75 % de los días: la cifra no representa el periodo.</p>}
+        <SerieMini serie={p.serie} titulo={p.tituloSerie} techo={p.red === "MDC" ? 1 : 0} />
+          </>
+        ) : (
+          <p className="text-xs text-stone-600">
+            Sin datos en el periodo. Tiene datos del {fechaTexto(p.desde)} al {fechaTexto(p.hasta)}.
+          </p>
+        )}
+        <DatosEstacion id={p.id} parametro={parametro} grafica={!("texto" in p)} />
         {capas.length > 0 && (
           <dl className="mt-2 space-y-1 border-t border-stone-200 pt-2 text-xs">
             {capas.map((c) => (
@@ -163,8 +150,6 @@ function Ficha({ punto: p, capas, consulta, cerrar }: { punto: PuntoVisor; capas
             ))}
           </dl>
         )}
-        {p.incompleto && <p className="mt-2 text-xs text-stone-600">Dato en menos del 75 % de los días: la cifra no representa el periodo.</p>}
-        <Serie punto={p} />
         <Link prefetch={false} href={consulta} className="mt-3 inline-block text-xs font-medium text-cdmb-700 hover:underline">
           Abrir en Consulta de datos
         </Link>
@@ -190,6 +175,10 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
   const [listo, setListo] = useState(false);
   const [acercamiento, setAcercamiento] = useState(9);
   const [panel, setPanel] = useState(true);
+  // En el teléfono el panel tapa el mapa, y con él la ficha de la estación.
+  const ocultarPanelEnTelefono = useCallback(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) setPanel(false);
+  }, []);
   const [pestana, setPestana] = useState<Pestana>("buscar");
   const [filtro, setFiltro] = useState<FiltroVisor>({ redes: visor.redes, municipio: "", q: "" });
   const [activas, setActivas] = useState<string[]>(["areas", "paramos"]);
@@ -250,7 +239,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     },
     [modo, poligonos],
   );
-  const ficha = visibles.find((p) => p.id === elegido);
+  const ficha = visibles.find((p) => p.id === elegido) ?? grises.find((p) => p.id === elegido);
   const nombreAire = visor.parametros.find((p) => p.codigo === visor.parametro)?.nombre ?? "";
   const avisar = (t: string) => {
     setAviso(t);
@@ -313,9 +302,13 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     const color = new Map(visibles.map((p) => [p.id, p.categoria?.fondo]));
     const elegir = (id: string) => (e: import("leaflet").LeafletMouseEvent) => {
       Lm.DomEvent.stopPropagation(e);
+      e.target.closeTooltip?.();
       // Mientras se mide, un clic sobre un símbolo cuenta como un clic en el mapa.
       if (midiendo) marcar([e.latlng.lat, e.latlng.lng]);
-      else setElegido(id);
+      else {
+        setElegido(id);
+        ocultarPanelEnTelefono();
+      }
     };
     // Las estaciones que se tapan se reúnen en un número por red, que al tocarlo las separa.
     // El recuadro lleva el color de la condición más desfavorable de las que reúne: `visibles` viene en ese orden.
@@ -349,11 +342,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     for (const p of grises) {
       Lm.circleMarker([p.lat, p.lon], { pane: "lluvia", radius: grande ? 6 : 4, color: "#57534e", weight: 1.2, fillColor: "#e7e5e4", fillOpacity: 0.9 })
         .bindTooltip(`<strong>${esc(titulo(p))}</strong><br>${REDES[p.red].nombre}<br>Sin datos en el periodo. Tiene datos del ${fechaTexto(p.desde)} al ${fechaTexto(p.hasta)}.`)
-        .on("click", (e) => {
-          if (!midiendo) return;
-          Lm.DomEvent.stopPropagation(e);
-          marcar([e.latlng.lat, e.latlng.lng]);
-        })
+        .on("click", elegir(p.id))
         .addTo(grupoDe("gris"));
     }
     for (const t of tramosVisibles) {
@@ -382,7 +371,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
       capa.bindTooltip(rotulo).on("click", elegir(p.id)).addTo(grupoDe(p.red));
     }
     for (const g of grupos.values()) g.addTo(grupo);
-  }, [listo, visibles, grises, tramosVisibles, grande, midiendo, marcar, visor.agua]);
+  }, [listo, visibles, grises, tramosVisibles, grande, midiendo, marcar, ocultarPanelEnTelefono, visor.agua]);
 
   // El punto elegido lleva un aro aparte: así no se vuelven a juntar las estaciones que se acaban de separar.
   useEffect(() => {
@@ -450,6 +439,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
 
   const irA = (p: Pick<PuntoVisor, "id" | "lat" | "lon">) => {
     setElegido(p.id);
+    ocultarPanelEnTelefono();
     mapa.current?.setView([p.lat, p.lon], Math.max(mapa.current.getZoom(), 12));
   };
   const elegirMunicipio = (nombre: string) => {
@@ -516,7 +506,8 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     },
   };
   const porMunicipio = limites.map((l) => ({ nombre: l.nombre, n: filtrarVisor(puntos, { ...filtro, municipio: l.nombre }).length })).filter((m) => m.n > 0 || m.nombre === filtro.municipio).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, "es"));
-  const consultaDe = (p: PuntoVisor) => `/red-monitoreo?${new URLSearchParams({ red: p.red, parametro: p.red === "AIRE" ? visor.parametro : p.red === "MDC" ? visor.agua : visor.hidro, estacion: p.id, desde: periodo.desde, hasta: periodo.hasta })}`;
+  const parametroRed: Record<Red, string> = { AIRE: visor.parametro, MDC: visor.agua, RHC: visor.hidro };
+  const consultaDe = (p: PuntoVisor | EstacionSinDato) => `/red-monitoreo?${new URLSearchParams({ red: p.red, parametro: parametroRed[p.red], estacion: p.id, ...("texto" in p ? { desde: periodo.desde, hasta: periodo.hasta } : { periodo: "todo" }) })}`;
 
   return (
     <div className="space-y-4 xl:mx-[calc((100%-100vw)/2+2rem)]">
@@ -724,7 +715,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
             <Herramienta texto="Descargar imagen del mapa" icono={Camera} accion={() => void imagen()} />
           </div>
           <Leyenda puntos={visibles} grises={grises.length} aire={nombreAire} escalas={visor.escalas} ultimos={visor.ultimos} />
-          {ficha && <Ficha punto={ficha} capas={encendidas} consulta={consultaDe(ficha)} cerrar={() => setElegido(null)} />}
+          {ficha && <Ficha punto={ficha} parametro={parametroRed[ficha.red]} capas={encendidas} consulta={consultaDe(ficha)} cerrar={() => setElegido(null)} />}
           {aviso && (
             <p role="status" className="absolute bottom-6 left-1/2 z-[1002] max-w-[90%] -translate-x-1/2 rounded-md bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">
               {aviso}

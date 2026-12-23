@@ -1,15 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardCheck, SlidersHorizontal, Waves } from "lucide-react";
+import { ClipboardCheck, SlidersHorizontal } from "lucide-react";
 import { CATEGORIAS_AGUA, categoriaAgua, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import {
+  efectosEn,
+  escribirReducciones,
   ica7Con,
+  pasosDe,
+  reduccionesParaObjetivos,
   REDUCIBLES,
   reduccionPara,
   subindicesCon,
   trasladar,
   valorCon,
+  type Efecto,
   type Enlaces,
   type PuntoSimulado,
   type Reducciones,
@@ -24,7 +29,8 @@ export type PuntoRio = PuntoSimulado & { objetivos: { parametro: string; nombre:
 
 /** Con un decimal: el navegador recorta los largos y no coincidirían con los del servidor. */
 const lugar = (x: number) => `${Math.round(x * 1000) / 10}%`;
-const pct = (x: number) => `${Math.round(x * 100)} %`;
+const pct = (x: number) => `${(Math.round(x * 1e4) / 100).toLocaleString("es-CO", { maximumFractionDigits: x > 0.99 ? 2 : 0 })} %`;
+const conSigno = (x: number, decimales: number) => x.toLocaleString("es-CO", { minimumFractionDigits: decimales, maximumFractionDigits: decimales, signDisplay: "exceptZero" });
 const TODAS = REDUCIBLES.map((r) => r.clave);
 const SUBINDICES: [keyof SubindicesIca7, string][] = [
   ["oxigeno", "Saturación de oxígeno"],
@@ -53,34 +59,101 @@ function Categoria({ valor }: { valor: number }) {
 
 function Escala({ antes, despues, titulo }: { antes: Resumen; despues: Resumen; titulo: string }) {
   return (
-    <div className="relative h-7 w-full min-w-40" title={titulo}>
+    <div className="relative h-7 w-full" title={titulo}>
       <div className="absolute inset-y-1 flex w-full overflow-hidden rounded opacity-30 [print-color-adjust:exact]" aria-hidden>
         {CATEGORIAS_AGUA.map((c, i) => (
           <span key={c.nombre} style={{ width: lugar(c.max - (CATEGORIAS_AGUA[i - 1]?.max ?? 0)), backgroundColor: c.fondo }} />
         ))}
       </div>
-      <span className="absolute top-1/2 h-px bg-stone-900 [print-color-adjust:exact]" style={{ left: lugar(despues.min), width: lugar(despues.max - despues.min) }} aria-hidden />
+      <span className="absolute top-1/2 h-px bg-stone-900 transition-[left,width] duration-300 motion-reduce:transition-none [print-color-adjust:exact]" style={{ left: lugar(despues.min), width: lugar(despues.max - despues.min) }} aria-hidden />
       <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-stone-900 bg-white [print-color-adjust:exact]" style={{ left: lugar(antes.mediana) }} aria-hidden />
-      <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-stone-900 ring-2 ring-white [print-color-adjust:exact]" style={{ left: lugar(despues.mediana) }} aria-hidden />
+      <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-stone-900 ring-2 ring-white transition-[left] duration-300 motion-reduce:transition-none [print-color-adjust:exact]" style={{ left: lugar(despues.mediana) }} aria-hidden />
     </div>
   );
 }
 
-function Control({ nombre, valor, cambiar }: { nombre: string; valor: number; cambiar: (v: number) => void }) {
+/** Un control y, debajo, lo que logra: la concentración que queda y su aporte al ICA7, o por qué no lo cambia. */
+function Control({ nombre, clave, valor, cambiar, efecto, unidad }: { nombre: string; clave: Reducible; valor: number; cambiar: (v: number) => void; efecto?: Efecto; unidad: string }) {
+  const pasos = pasosDe(clave);
   return (
-    <label className="block text-sm text-stone-800">
-      <span className="flex justify-between gap-2">
-        {nombre}
-        <span className="whitespace-nowrap font-semibold tabular-nums">{pct(valor)}</span>
-      </span>
-      <input type="range" min={0} max={95} step={5} value={Math.round(valor * 100)} onChange={(e) => cambiar(Number(e.target.value) / 100)} className="mt-1 w-full accent-cdmb-600 print:hidden" />
-    </label>
+    <div className="border-t border-stone-200 pt-2 text-sm text-stone-800">
+      <label className="block">
+        <span className="flex justify-between gap-2">
+          {nombre}
+          <span className="whitespace-nowrap font-semibold tabular-nums">{valor > 0 ? `−${pct(valor)}` : "0 %"}</span>
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={pasos.length - 1}
+          step={1}
+          value={pasos.indexOf(valor)}
+          aria-valuetext={`Reducción del ${pct(valor)}`}
+          onChange={(e) => cambiar(pasos[Number(e.target.value)])}
+          className="mt-1 w-full accent-cdmb-600 print:hidden"
+        />
+      </label>
+      {efecto && (
+        <div className="mt-1 text-xs leading-snug text-stone-600">
+          <div className="flex flex-wrap justify-between gap-x-3 tabular-nums">
+            <span>
+              {efecto.parametro === "SATURACION" ? "Saturación: " : efecto.parametro === "DQO" ? "DQO: " : ""}
+              {numero(efecto.antes)}
+              {valor > 0 && ` → ${numero(efecto.despues)}`} {unidad}
+            </span>
+            {valor > 0 && <span className={efecto.cambio > 0 ? "font-semibold text-green-800" : efecto.cambio < 0 ? "font-semibold text-red-700" : ""}>{efecto.cambio === 0 ? "No cambia el ICA7" : `ICA7 ${conSigno(efecto.cambio, 3)}`}</span>}
+          </div>
+          {efecto.razon && <p className="mt-0.5">{efecto.razon}</p>}
+        </div>
+      )}
+    </div>
   );
 }
 
-export function Simulador({ puntos, enlaces, rio, lapso }: { puntos: PuntoRio[]; enlaces: Enlaces; rio: string; lapso: string }) {
-  const [inicio, setInicio] = useState(() => masBajo(puntos));
-  const [pedida, setPedida] = useState<Reducciones>({ materia: 0.5, coliformes: 0.5, solidos: 0.5 });
+function Valor({ valor, resaltado = false }: { valor: number; resaltado?: boolean }) {
+  return (
+    <td className="py-1 pr-3 align-bottom tabular-nums last:pr-0">
+      <span className="flex flex-col items-start gap-0.5 pb-1 sm:flex-row sm:items-center sm:gap-1.5">
+        <span className={resaltado ? "font-semibold" : ""}>{textoIca7(valor)}</span>
+        <Categoria valor={valor} />
+      </span>
+    </td>
+  );
+}
+
+function Cifra({ rotulo, valor }: { rotulo: string; valor: number }) {
+  return (
+    <div>
+      <div className="text-xs text-stone-600">{rotulo}</div>
+      <div className="mt-0.5 flex items-center gap-1.5">
+        <span className="text-xl sm:text-2xl font-semibold tabular-nums text-stone-900">{textoIca7(valor)}</span>
+        <Categoria valor={valor} />
+      </div>
+    </div>
+  );
+}
+
+function Cifras({ antes, despues }: { antes?: number; despues?: number }) {
+  if (antes === undefined || despues === undefined) return <p className="text-sm text-stone-600">El punto no tiene muestras con las siete variables del ICA7.</p>;
+  return (
+    <div className="flex flex-wrap gap-x-6 gap-y-2 sm:gap-x-10">
+      <Cifra rotulo="ICA7 medido" valor={antes} />
+      <Cifra rotulo="ICA7 simulado" valor={despues} />
+      <div>
+        <div className="text-xs text-stone-600">Diferencia</div>
+        <div className="mt-0.5 text-xl font-semibold tabular-nums text-stone-900 sm:text-2xl">{conSigno(despues - antes, 3)}</div>
+      </div>
+    </div>
+  );
+}
+
+const SIN_REDUCCION = Object.fromEntries(TODAS.map((k) => [k, 0])) as Reducciones;
+const BOTON = "flex-1 whitespace-nowrap rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:cursor-not-allowed disabled:text-stone-400";
+
+/** `formulario`: id del formulario de la consulta, que lleva el escenario para que no se pierda al cambiar el periodo. */
+export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, punto, escenario }: { puntos: PuntoRio[]; enlaces: Enlaces; rio: string; lapso: string; unidades: Record<string, string>; formulario: string; punto?: string; escenario: Reducciones | null }) {
+  const [inicio, setInicio] = useState(() => Math.max(0, punto && puntos.some((p) => p.codigo === punto) ? puntos.findIndex((p) => p.codigo === punto) : masBajo(puntos)));
+  const [pedida, setPedida] = useState<Reducciones>(escenario ?? { ...SIN_REDUCCION, materia: 0.5, coliformes: 0.5, solidos: 0.5 });
   const reducciones = trasladar(puntos, enlaces, inicio, pedida);
   const filas = puntos.flatMap((p, i) => {
     const [antes, despues] = [ica7Con(p, {}), ica7Con(p, reducciones[i])];
@@ -91,6 +164,9 @@ export function Simulador({ puntos, enlaces, rio, lapso }: { puntos: PuntoRio[];
   const mediaInicio = filas.find((f) => f.i === inicio);
   const categoria = mediaInicio ? categoriaAgua(mediaInicio.antes.mediana) : CATEGORIAS_AGUA.length - 1;
   const siguiente = CATEGORIAS_AGUA[categoria + 1];
+  const efectos = efectosEn(elegido, reducciones[inicio]);
+  const paraObjetivos = reduccionesParaObjetivos(elegido, elegido.objetivos);
+  const cumpleObjetivos = TODAS.every((k) => paraObjetivos[k] === 0);
   const activas = TODAS.filter((k) => (pedida[k] ?? 0) > 0);
   const cumplimientos = puntos.flatMap((p, i) =>
     p.objetivos.flatMap((o) => {
@@ -108,100 +184,118 @@ export function Simulador({ puntos, enlaces, rio, lapso }: { puntos: PuntoRio[];
 
   return (
     <>
-      <TarjetaTablero icon={SlidersHorizontal} titulo="Escenario" descripcion={`${rio}, ${lapso}`} detalle="Punto de la corriente donde se interviene y porcentaje en que se reduce cada variable. El resultado cambia al mover cada control.">
-        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="text-sm text-stone-800">
-            Punto intervenido
-            <select value={inicio} onChange={(e) => setInicio(Number(e.target.value))} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
-              {puntos.map((p, i) => (
-                <option key={p.codigo} value={i}>
-                  {p.codigo} {p.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-          {REDUCIBLES.map((r) => (
-            <Control key={r.clave} nombre={r.nombre} valor={pedida[r.clave] ?? 0} cambiar={(v) => setPedida({ ...pedida, [r.clave]: v })} />
-          ))}
+      <TarjetaTablero
+        icon={SlidersHorizontal}
+        titulo="Escenario y resultado"
+        descripcion={`${rio}, ${lapso}`}
+        detalle="Al mover un control cambian el ICA7 simulado y la gráfica. El valor de cada punto es la mediana de sus muestras del periodo, sin cambios y con las reducciones elegidas. «Llevar a los objetivos» pone la reducción que exige el objetivo de calidad del tramo."
+        className="!overflow-clip print:!break-inside-auto"
+      >
+        <input type="hidden" name="punto" form={formulario} value={elegido.codigo} />
+        <input type="hidden" name="escenario" form={formulario} value={escribirReducciones(pedida)} />
+        <div className="grid gap-x-8 gap-y-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-[19rem_minmax(0,1fr)]">
+          {/* En el teléfono, el resultado queda fijo arriba mientras se mueven los controles. */}
+          <div className="sticky top-0 z-10 -mx-5 border-b border-stone-200 bg-white px-5 py-3 lg:hidden print:hidden">
+            <Cifras antes={mediaInicio?.antes.mediana} despues={mediaInicio?.despues.mediana} />
+          </div>
+          <div className="space-y-2.5 print:grid print:grid-cols-4 print:gap-x-6 print:gap-y-3 print:space-y-0">
+            <label className="block text-sm text-stone-800 print:col-span-4">
+              Punto intervenido
+              <select value={inicio} onChange={(e) => setInicio(Number(e.target.value))} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
+                {puntos.map((p, i) => (
+                  <option key={p.codigo} value={i}>
+                    {p.codigo} {p.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex flex-wrap gap-2 print:hidden">
+              <button type="button" className={BOTON} disabled={cumpleObjetivos} onClick={() => setPedida({ ...paraObjetivos })}>
+                {cumpleObjetivos ? "Cumple los objetivos" : "Llevar a los objetivos"}
+              </button>
+              <button type="button" className={BOTON} disabled={activas.length === 0} onClick={() => setPedida(SIN_REDUCCION)}>
+                Poner en cero
+              </button>
+            </div>
+            {REDUCIBLES.map((r) => (
+              <Control key={r.clave} clave={r.clave} nombre={r.nombre} valor={pedida[r.clave] ?? 0} cambiar={(v) => setPedida({ ...pedida, [r.clave]: v })} efecto={efectos[r.clave]} unidad={unidades[r.parametros[0]] ?? ""} />
+            ))}
+          </div>
+          <div className="lg:border-l lg:border-stone-200 lg:pl-8">
+            <div className="lg:sticky lg:top-4">
+              <div className="mb-4 hidden lg:block print:block" aria-live="polite">
+                <Cifras antes={mediaInicio?.antes.mediana} despues={mediaInicio?.despues.mediana} />
+              </div>
+              <div className="space-y-1.5 text-sm leading-relaxed text-stone-700">
+                {activas.length === 0 ? (
+                  <p>Sin reducciones elegidas, los dos valores son iguales.</p>
+                ) : (
+                  <p>
+                    {mediaInicio
+                      ? `En ${elegido.codigo}, el ICA7 pasa de ${textoIca7(mediaInicio.antes.mediana)} (${CATEGORIAS_AGUA[categoria].nombre.toLowerCase()}) a ${textoIca7(mediaInicio.despues.mediana)} (${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre.toLowerCase()}). `
+                      : `${elegido.codigo} no tiene muestras con las siete variables del ICA7. `}
+                    {mejoran.length ? `Suben de categoría ${mejoran.length} de ${filas.length} puntos: ${mejoran.map((f) => f.p.codigo).join(", ")}. ` : "Ningún punto sube de categoría. "}
+                    {bajan.length > 0 && `Baja en ${bajan.map((f) => f.p.codigo).join(", ")}, porque cambia la relación entre nitrógeno y fósforo.`}
+                  </p>
+                )}
+              </div>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="text-left text-xs text-stone-600">
+                    <tr>
+                      <th scope="col" className="w-full pb-2 pr-3 font-medium">
+                        <span className="flex justify-between tabular-nums">
+                          <span>0</span>
+                          <span>ICA7 de cada punto, de aguas arriba a aguas abajo</span>
+                          <span>1</span>
+                        </span>
+                      </th>
+                      <th scope="col" className="pb-2 pr-3 font-medium">
+                        Medido
+                      </th>
+                      <th scope="col" className="pb-2 font-medium">
+                        Simulado
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {filas.map(({ p, i, antes, despues }) => (
+                      <tr key={p.codigo} className={i === inicio ? "bg-stone-50 [print-color-adjust:exact]" : undefined}>
+                        <th scope="row" className="py-1 pr-3 text-left font-normal text-stone-800">
+                          <span className="flex justify-between gap-3 text-xs">
+                            <span className="min-w-0">
+                              <span className="font-semibold">{p.codigo}</span> {p.nombre}
+                            </span>
+                            <span className="flex-none whitespace-nowrap text-stone-500">{antes.n === 1 ? "1 muestra" : `${antes.n} muestras`}</span>
+                          </span>
+                          <Escala antes={antes} despues={despues} titulo={`Medido ${textoIca7(antes.mediana)}; simulado ${textoIca7(despues.mediana)}, entre ${textoIca7(despues.min)} y ${textoIca7(despues.max)}`} />
+                        </th>
+                        <Valor valor={antes.mediana} />
+                        <Valor valor={despues.mediana} resaltado />
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
+                <li className="flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-full border-2 border-stone-900 bg-white [print-color-adjust:exact]" aria-hidden /> Medido
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-full bg-stone-900 [print-color-adjust:exact]" aria-hidden /> Simulado
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span className="h-px w-5 bg-stone-900 [print-color-adjust:exact]" aria-hidden /> Variación entre campañas
+                </li>
+                {CATEGORIAS_AGUA.map((c) => (
+                  <li key={c.nombre} className="flex items-center gap-1.5">
+                    <span className="h-3 w-3 rounded-sm opacity-40 [print-color-adjust:exact]" style={{ backgroundColor: c.fondo }} aria-hidden /> {c.nombre} ({c.rango})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
-      </TarjetaTablero>
-
-      <TarjetaTablero icon={Waves} titulo="ICA7 medido y simulado" descripcion="De aguas arriba a aguas abajo" detalle="Mediana del ICA7 de las muestras del periodo, sin cambios y con el escenario elegido.">
-        <div className="space-y-1.5 text-sm leading-relaxed text-stone-700" aria-live="polite">
-          {activas.length === 0 ? (
-            <p>Sin reducciones elegidas, los dos valores son iguales.</p>
-          ) : (
-            <p>
-              {mediaInicio
-                ? `En ${elegido.codigo}, el ICA7 pasa de ${textoIca7(mediaInicio.antes.mediana)} (${CATEGORIAS_AGUA[categoria].nombre.toLowerCase()}) a ${textoIca7(mediaInicio.despues.mediana)} (${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre.toLowerCase()}). `
-                : `${elegido.codigo} no tiene muestras con las siete variables del ICA7. `}
-              {mejoran.length ? `Suben de categoría ${mejoran.length} de ${filas.length} puntos: ${mejoran.map((f) => f.p.codigo).join(", ")}. ` : "Ningún punto sube de categoría. "}
-              {bajan.length > 0 && `Baja en ${bajan.map((f) => f.p.codigo).join(", ")}, porque cambia la relación entre nitrógeno y fósforo.`}
-            </p>
-          )}
-        </div>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-stone-600">
-              <tr>
-                <th scope="col" className="pb-2 pr-3 font-medium">
-                  Punto
-                </th>
-                <th scope="col" className="w-1/2 pb-2 pr-3 font-medium">
-                  <span className="flex justify-between tabular-nums">
-                    <span>0</span>
-                    <span>ICA7</span>
-                    <span>1</span>
-                  </span>
-                </th>
-                <th scope="col" className="pb-2 pr-3 font-medium">
-                  Medido
-                </th>
-                <th scope="col" className="pb-2 pr-3 font-medium">
-                  Simulado
-                </th>
-                <th scope="col" className="pb-2 text-right font-medium">
-                  Muestras
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {filas.map(({ p, i, antes, despues }) => (
-                <tr key={p.codigo} className={i === inicio ? "bg-stone-50 [print-color-adjust:exact]" : undefined}>
-                  <th scope="row" className="py-1.5 pr-3 text-left font-normal text-stone-800">
-                    <span className="font-medium">{p.codigo}</span> {p.nombre}
-                  </th>
-                  <td className="py-1.5 pr-3">
-                    <Escala antes={antes} despues={despues} titulo={`Medido ${textoIca7(antes.mediana)}; simulado ${textoIca7(despues.mediana)}, entre ${textoIca7(despues.min)} y ${textoIca7(despues.max)}`} />
-                  </td>
-                  <td className="whitespace-nowrap py-1.5 pr-3 tabular-nums">
-                    {textoIca7(antes.mediana)} <Categoria valor={antes.mediana} />
-                  </td>
-                  <td className="whitespace-nowrap py-1.5 pr-3 tabular-nums">
-                    <span className="font-semibold">{textoIca7(despues.mediana)}</span> <Categoria valor={despues.mediana} />
-                  </td>
-                  <td className="py-1.5 text-right tabular-nums text-stone-600">{antes.n}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
-          <li className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-full border-2 border-stone-900 bg-white [print-color-adjust:exact]" aria-hidden /> Medido
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-stone-900 [print-color-adjust:exact]" aria-hidden /> Simulado
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="h-px w-5 bg-stone-900 [print-color-adjust:exact]" aria-hidden /> Variación entre campañas
-          </li>
-          {CATEGORIAS_AGUA.map((c) => (
-            <li key={c.nombre} className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm opacity-40 [print-color-adjust:exact]" style={{ backgroundColor: c.fondo }} aria-hidden /> {c.nombre} ({c.rango})
-            </li>
-          ))}
-        </ul>
       </TarjetaTablero>
 
       <TarjetaTablero icon={ClipboardCheck} titulo={`Qué cambia en ${elegido.codigo}`} descripcion={elegido.nombre} detalle="Subíndice de cada variable, de 0 a 1, y reducción mínima con la que el punto sube de categoría.">

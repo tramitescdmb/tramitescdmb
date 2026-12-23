@@ -67,7 +67,7 @@ const VALORES_SERIE = 24;
 type FilaSerie = { estacionId: string; tramo: string; valor: number };
 
 /** Últimos valores de cada estación: por día en periodos cortos y por mes en los largos, solo con meses que tengan el 75 % de los días. */
-async function series(parametro: string, ids: string[], { desde, hasta }: Rango, modo: "media" | "suma"): Promise<Map<string, FilaSerie[]>> {
+export async function series(parametro: string, ids: string[], { desde, hasta }: Rango, modo: "media" | "suma"): Promise<Map<string, FilaSerie[]>> {
   const diario = diasEntre(desde, hasta) <= MAX_DIAS_DIARIO;
   // No hace falta leer cuarenta años para dibujar los últimos 24 valores.
   const corte = sumarDias(hasta, diario ? -VALORES_SERIE : -Math.round((VALORES_SERIE + 1) * 30.5));
@@ -81,7 +81,7 @@ async function series(parametro: string, ids: string[], { desde, hasta }: Rango,
 }
 
 /** Categoría oficial de un dato del agua; null si no la tiene. */
-const OFICIALES: Record<string, { categorias: readonly Categoria[]; de: (v: number) => Categoria }> = {
+export const OFICIALES: Record<string, { categorias: readonly Categoria[]; de: (v: number) => Categoria }> = {
   ICA7: { categorias: CATEGORIAS_AGUA, de: (v) => CATEGORIAS_AGUA[categoriaAgua(v)] },
   ...Object.fromEntries(["ICOMI", "ICOMO", "ICOSUS"].map((c) => [c, { categorias: GRADOS_ICO, de: gradoIco }])),
   FOSFOROTOTAL: { categorias: ESTADOS_ICOTRO.map((e) => ({ ...e, nombre: `${e.nombre} (ICOTRO)` })), de: (v) => ({ ...estadoIcotro(v), nombre: `${estadoIcotro(v).nombre} (ICOTRO)` }) },
@@ -92,7 +92,7 @@ const AFORO = (p: Parametro) => p.codigo === "CAUDAL";
 /** «pH», «Oxígeno disuelto, mg O₂/L»; de los índices, solo la sigla. */
 const rotulo = (p: Parametro) => (p.unidad && p.nombre.startsWith(p.unidad) ? p.unidad : p.unidad && p.codigo !== "PH" ? `${p.nombre}, ${p.unidad}` : p.nombre);
 
-const mesCorto = (t: string) => (t.length === 7 ? `${MESES[Number(t.slice(5)) - 1].slice(0, 3)} ${t.slice(0, 4)}` : fechaTexto(t));
+export const mesCorto = (t: string) => (t.length === 7 ? `${MESES[Number(t.slice(5)) - 1].slice(0, 3)} ${t.slice(0, 4)}` : fechaTexto(t));
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-CO")} ${n === 1 ? uno : varios}`;
 
 export const PARAMETROS_AIRE_VISOR = ["PM25", "PM10", "O38H", "CO8H", "SO21H", "NO21H"];

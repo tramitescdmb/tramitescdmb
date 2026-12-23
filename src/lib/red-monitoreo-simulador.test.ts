@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicar, ica7Con, ica7DeMuestra, mismaCampania, reduccionPara, subindicesCon, trasladar, type Enlaces, type Muestra, type PuntoSimulado, type Valores } from "@/lib/red-monitoreo-simulador";
+import { aplicar, efectosEn, escribirReducciones, ica7Con, ica7DeMuestra, leerReducciones, mismaCampania, reduccionesParaObjetivos, reduccionPara, subindicesCon, trasladar, type Enlaces, type Muestra, type PuntoSimulado, type Valores } from "@/lib/red-monitoreo-simulador";
 import { enlazar } from "@/lib/red-monitoreo-simulador-datos";
 
 const base: Valores = { SATURACION: 60, SOLIDOSSUSPENDIDOS: 100, DQO: 60, DBO5: 30, CONDUCTIVIDAD: 400, NITROGENOTOTAL: 12, FOSFOROTOTAL: 1, PH: 7.5, COLIFORMESFECALES: 2000 };
@@ -53,6 +53,36 @@ describe("simulador del ICA7", () => {
     const r = reduccionPara(p, ["materia", "coliformes", "solidos", "conductividad", "deficit"], 0.5)!;
     expect(ica7Con(p, { materia: r, coliformes: r, solidos: r, conductividad: r, deficit: r })!.mediana).toBeGreaterThan(0.504);
     expect(reduccionPara(p, ["coliformes"], 0.9)).toBeNull();
+  });
+
+  it("cada control dice cuánto aporta al ICA7 o por qué no lo cambia", () => {
+    const p = punto("A", { ...base, COLIFORMESFECALES: 60000 });
+    const poco = efectosEn(p, { materia: 0.3, coliformes: 0.95, solidos: 0.5 });
+    expect(poco.materia).toMatchObject({ antes: 60, despues: 42, cambio: 0 });
+    expect(poco.materia!.razon).toContain("entre 40 y 80 mg/L");
+    expect(poco.coliformes!.razon).toContain("por encima de 1.600");
+    expect(poco.solidos!.cambio).toBeCloseTo(0.14 * 0.15, 10);
+    expect([poco.solidos!.razon, poco.deficit!.razon]).toEqual([null, null]);
+    expect(efectosEn(p, { coliformes: 0.99 }).coliformes!.cambio).toBeGreaterThan(0.05);
+    const juntos = efectosEn(p, { nitrogeno: 0.5, fosforo: 0.5 });
+    expect(juntos.nitrogeno!.razon).toContain("entre 10 y 15");
+    // Una sola muestra: la suma de los aportes es el cambio del ICA7.
+    const r = { materia: 0.7, solidos: 0.4, deficit: 0.5, conductividad: 0.3 };
+    const suma = Object.entries(efectosEn(p, r)).reduce((s, [k, e]) => s + (k === "fosforo" ? 0 : e.cambio), 0);
+    expect(suma).toBeCloseTo(ica7Con(p, r)!.mediana - ica7Con(p, {})!.mediana, 3);
+  });
+
+  it("los objetivos del tramo fijan la primera reducción que los cumple", () => {
+    const p = punto("A", { ...base, COLIFORMESFECALES: 60000 });
+    const r = reduccionesParaObjetivos(p, [{ parametro: "DBO5", max: 20 }, { parametro: "COLIFORMESFECALES", max: 1000 }, { parametro: "SOLIDOSSUSPENDIDOS", max: 150 }]);
+    expect(r).toMatchObject({ materia: 0.35, coliformes: 0.99, solidos: 0, fosforo: 0 });
+  });
+
+  it("el escenario viaja en la dirección y se descarta si no es válido", () => {
+    const r = { materia: 0.55, coliformes: 0.9999, solidos: 0, conductividad: 0, nitrogeno: 0, fosforo: 0, deficit: 0.3 };
+    expect(escribirReducciones(r)).toBe("55-99.99-0-0-0-0-30");
+    expect(leerReducciones(escribirReducciones(r))).toEqual(r);
+    for (const mala of [undefined, "", "50-50", "50-50-50-0-0-0-x", "100-0-0-0-0-0-0"]) expect(leerReducciones(mala)).toBeNull();
   });
 
   it("una muestra incompleta no tiene ICA7 ni subíndices", () => {

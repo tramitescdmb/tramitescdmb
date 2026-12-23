@@ -117,7 +117,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
         })}
       </ul>
 
-      <Comentario parrafos={comentarioNiveles({ lista, rango: periodo, nombre: corto })} />
+      <Comentario apartados={comentarioNiveles({ lista, rango: periodo, nombre: corto })} />
 
       <TarjetaTablero icon={MapPin} titulo="Nivel más alto en cada estación" descripcion={intervalo(periodo.desde, periodo.hasta)} detalle={FICHAS_NIVELES.estaciones} sinRelleno>
         <div className="overflow-x-auto">

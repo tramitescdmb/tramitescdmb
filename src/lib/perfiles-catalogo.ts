@@ -266,7 +266,7 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     alcance: "Ver da entrada al módulo.",
   },
   { clave: "redMonitoreo.mineria", modulo: "RED_MONITOREO", nombre: "Minería de datos", acciones: ["LEER"] },
-  { clave: "redMonitoreo.sincronizacion", modulo: "RED_MONITOREO", nombre: "Sincronización con Oracle", acciones: ["ACTUALIZAR"], etiquetas: { ACTUALIZAR: "Sincronizar" } },
+  { clave: "redMonitoreo.sincronizacion", modulo: "RED_MONITOREO", nombre: "Sincronización de datos", acciones: ["ACTUALIZAR"], etiquetas: { ACTUALIZAR: "Sincronizar" } },
 ];
 
 export const FUNCIONALIDAD_POR_CLAVE = new Map(FUNCIONALIDADES.map((f) => [f.clave, f]));

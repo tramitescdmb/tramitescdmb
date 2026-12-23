@@ -16,18 +16,18 @@ export type Metodo = {
   limitaciones: string[];
 };
 
-const ORACLE = "Base de datos Oracle de la CDMB, copiada al SIC";
-const DIARIA = "El SIC la consulta una vez al día. El aire se carga en Oracle por meses.";
+const BASE_CDMB = "Base de datos institucional de la CDMB, copiada al SIC";
+const DIARIA = "El SIC la consulta una vez al día. Los datos del aire se validan y se cargan por meses.";
 
 const LIMITES: Fuente = { nombre: "Límites de los 13 municipios", entidad: "OpenStreetMap, los mismos del Visor de la Red de Monitoreo", lee: "Contorno de cada municipio de la jurisdicción.", actualiza: "Sin actualización periódica." };
 const RED_AIRE: Fuente = {
   nombre: "Sistema de Vigilancia de Calidad del Aire (SVCA)",
-  entidad: ORACLE,
+  entidad: BASE_CDMB,
   lee: "Promedio diario de PM2.5 y PM10, máximos diarios de 8 horas y de 1 hora de los gases, y número de horas válidas de cada día.",
   actualiza: DIARIA,
 };
-const RED_AGUA = (lee: string): Fuente => ({ nombre: "Red de monitoreo de corrientes hídricas", entidad: ORACLE, lee, actualiza: "El SIC la consulta una vez al día. Los puntos se muestrean por campañas, por lo general dos al año." });
-const RED_LLUVIA: Fuente = { nombre: "Red hidrometeorológica y estaciones automáticas", entidad: ORACLE, lee: "Precipitación total de cada día.", actualiza: DIARIA };
+const RED_AGUA = (lee: string): Fuente => ({ nombre: "Red de monitoreo de corrientes hídricas", entidad: BASE_CDMB, lee, actualiza: "El SIC la consulta una vez al día. Los puntos se muestrean por campañas, por lo general dos al año." });
+const RED_LLUVIA: Fuente = { nombre: "Red hidrometeorológica y estaciones automáticas", entidad: BASE_CDMB, lee: "Precipitación total de cada día.", actualiza: DIARIA };
 
 const INCENDIOS: Fuente = {
   nombre: "FIRMS, incendios activos por satélite",
@@ -47,7 +47,7 @@ export const METODOS: Metodo[] = [
     descripcion: [
       "El pronóstico del aire se basa en los incendios de los 13 municipios de la jurisdicción de la CDMB y de su entorno. El humo de la vegetación quemada viaja cientos de kilómetros y tarda varios días en dispersarse. Por eso los incendios de hoy anuncian parte del material particulado de los próximos días. El SIC lee cada tres horas los puntos de calor que detecta un satélite de la NASA en la jurisdicción y hasta 300 km de su límite, los compara con lo que han medido las estaciones de la CDMB desde 2022 y estima la concentración de cada una.",
       "Antes de publicar, el SIC mide cuánto se equivoca con días que ya ocurrieron. Si los incendios no reducen el error 10 % o más frente a usar solo la temporada del año, ese día o esa estación quedan sin pronóstico. El margen de error de cada estación está en la pantalla.",
-      "Las mediciones provienen del SVCA, guardado en Oracle, y los incendios del sistema FIRMS de la NASA, de acceso abierto. Se probó también el modelo mundial de Copernicus y se descartó: con los datos de la CDMB de 2022 a 2026 solo reducía el error entre 2 y 5 %.",
+      "Las mediciones provienen del SVCA, y los incendios del sistema FIRMS de la NASA, de acceso abierto. Se probó también el modelo mundial de Copernicus y se descartó: con los datos de la CDMB de 2022 a 2026 solo reducía el error entre 2 y 5 %.",
     ],
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
@@ -121,7 +121,7 @@ export const METODOS: Metodo[] = [
     descripcion: [
       "El simulador del ICA7 toma las muestras que la CDMB ya midió en las corrientes de los 13 municipios de su jurisdicción y calcula de nuevo el índice de calidad del agua de siete variables (ICA7) como si la contaminación hubiera sido menor. Usted elige el punto intervenido y el porcentaje que se reduce de cada variable: DQO, coliformes fecales, sólidos suspendidos, conductividad, nutrientes o déficit de oxígeno. No reproduce el caudal ni el movimiento del agua.",
       "Con esa reducción, el SIC muestra el ICA7 medido y el simulado de cada punto, la categoría a la que llegaría, el efecto en los puntos aguas abajo, la reducción mínima para subir de categoría y qué concentraciones quedarían dentro del objetivo de calidad del tramo.",
-      "Las muestras provienen de la red de corrientes hídricas de la CDMB, guardada en Oracle. La fórmula del ICA7 es la del IDEAM y los objetivos de calidad son los adoptados por la CDMB para cada tramo. El resultado es un escenario de referencia: no indica qué obra se necesita ni en cuánto tiempo se lograría.",
+      "Las muestras provienen de la red de corrientes hídricas de la CDMB. La fórmula del ICA7 es la del IDEAM y los objetivos de calidad son los adoptados por la CDMB para cada tramo. El resultado es un escenario de referencia: no indica qué obra se necesita ni en cuánto tiempo se lograría.",
     ],
     fuentes: [
       RED_AGUA("DQO, DBO5, coliformes fecales, sólidos suspendidos, conductividad, nitrógeno y fósforo totales, pH y saturación de oxígeno de cada muestra."),
@@ -158,7 +158,7 @@ export const METODOS: Metodo[] = [
       "Es un escenario, no un pronóstico. Muestra el resultado de una reducción supuesta, sin indicar cómo lograrla ni cuánto tardaría.",
       "No usa caudales, porque la red no los registra en las mismas muestras. Por eso no calcula cargas en kilogramos por día ni la dilución de cada afluente.",
       "Reducir la DQO no aumenta el oxígeno en la simulación. Los dos se mueven por separado.",
-      "El subíndice de la DQO cambia por escalones, en 20, 25, 40 y 80 mg/L. Una reducción que no cruza un escalón no modifica el ICA7.",
+      "El subíndice de la DQO cambia por escalones, en 20, 25, 40 y 80 mg/L. Una reducción que no cruza un escalón no modifica el ICA7. Los coliformes fecales por encima de 1.600 NMP/100 mL y la conductividad por encima de 271 µS/cm tampoco lo modifican. Debajo de cada control se indica cuando esto ocurre.",
       "El subíndice de nutrientes depende de la relación entre nitrógeno y fósforo. Reducir uno solo puede bajar el ICA7.",
       "Los valores por debajo del límite de detección se toman iguales a ese límite.",
     ],
@@ -170,7 +170,7 @@ export const METODOS: Metodo[] = [
     objeto: "Reúne lo más relevante de las tres redes de la jurisdicción en un mes: excedencias, récords, cambios de categoría, anomalías y falta de datos.",
     descripcion: [
       "Los hallazgos del mes comparan los datos de las tres redes de monitoreo, en los 13 municipios de la jurisdicción de la CDMB, con la norma y con la historia de cada estación, y reúnen en una sola lista lo que se sale de lo usual: días sobre el límite, valores récord, meses muy distintos de su promedio, cambios de categoría del ICA7 y estaciones con pocos datos.",
-      "La información proviene de las bases de la CDMB en Oracle y no usa fuentes externas. Las reglas son fijas y se publican más abajo. Indican qué es inusual, no su causa.",
+      "La información proviene de las bases de datos de la CDMB y no usa fuentes externas. Las reglas son fijas y se publican más abajo. Indican qué es inusual, no su causa.",
     ],
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],
     calculo: [

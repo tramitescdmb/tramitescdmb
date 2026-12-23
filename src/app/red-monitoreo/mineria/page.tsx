@@ -37,6 +37,7 @@ import { LimitesAnuales } from "@/components/red-monitoreo/LimitesAnuales";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { Desviaciones } from "@/components/red-monitoreo/Desviaciones";
+import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { Inferencias } from "@/components/red-monitoreo/Inferencias";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
@@ -181,6 +182,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </label>
         <CampoPeriodo desde={desde} hasta={hasta} clave={clave} disponible={disponible} />
         <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Analizar</button>
+        <ExplicacionParametro red={red} parametro={p.codigo} />
       </form>
 
       <EncabezadoInforme consulta={consulta} estaciones={estacion ? [estacion.nombre] : undefined} />
@@ -194,7 +196,6 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? (todas ? "días de medición, contados por estación" : "días") : "muestras"} · ${intervalo(m.desde, m.hasta)}` : " · Sin datos en el periodo"}
         </p>
         {nota && <p className="text-xs text-stone-500">{nota}</p>}
-        {p.nota && <p className="text-xs text-stone-500">{p.nota}</p>}
         {datos.length > 0 && (
           <dl className="mt-3 grid gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:justify-between">
             {datos.map((d) => (

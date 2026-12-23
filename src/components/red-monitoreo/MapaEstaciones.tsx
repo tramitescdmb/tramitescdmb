@@ -3,12 +3,14 @@
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
 import { dibujarMunicipios, escapar as esc } from "@/components/red-monitoreo/capa-municipios";
+import { useFichaEstacion, type PuntoFicha } from "@/components/red-monitoreo/FichaEstacion";
 
-export type PuntoEstacion = { id: string; nombre: string; detalle: string; lat: number; lon: number; href: string; elegida: boolean; color?: string };
+export type PuntoEstacion = PuntoFicha & { lat: number; lon: number; elegida: boolean };
 
 /** Estaciones o puntos sobre los 13 municipios. Con `jurisdiccion` el mapa los encuadra a todos, salvo que haya una estación elegida. */
 export function MapaEstaciones({ puntos, alto = "h-80", jurisdiccion = false }: { puntos: PuntoEstacion[]; alto?: string; jurisdiccion?: boolean }) {
   const caja = useRef<HTMLDivElement>(null);
+  const { unir, ficha } = useFichaEstacion();
   useEffect(() => {
     let mapa: import("leaflet").Map | null = null;
     let cancelado = false;
@@ -24,10 +26,11 @@ export function MapaEstaciones({ puntos, alto = "h-80", jurisdiccion = false }: 
       else m.setView([7.12, -73.1], 10);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap", maxZoom: 19 }).addTo(m);
       for (const p of puntos) {
-        L.circleMarker([p.lat, p.lon], { radius: p.elegida ? 10 : 7, color: p.color ? "#44403c" : "#ffffff", weight: p.color ? 1 : 2, fillColor: p.color ?? (p.elegida ? "#ff8623" : "#038f67"), fillOpacity: 1 })
-          .bindPopup(`<strong>${esc(p.nombre)}</strong><br>${esc(p.detalle)}<br><a href="${esc(p.href)}">Ver esta estación</a>`)
+        const color = p.cifra?.categoria?.fondo;
+        const simbolo = L.circleMarker([p.lat, p.lon], { radius: p.elegida ? 10 : 7, color: color ? "#44403c" : "#ffffff", weight: color ? 1 : 2, fillColor: color ?? (p.elegida ? "#ff8623" : "#038f67"), fillOpacity: 1 })
           .bindTooltip(esc(p.nombre))
           .addTo(m);
+        unir(simbolo, p, caja.current.clientWidth);
       }
       await dibujarMunicipios(L, m, () => !cancelado, { destacar: true, encuadrar: jurisdiccion && !elegida });
     })();
@@ -35,6 +38,11 @@ export function MapaEstaciones({ puntos, alto = "h-80", jurisdiccion = false }: 
       cancelado = true;
       mapa?.remove();
     };
-  }, [puntos, jurisdiccion]);
-  return <div ref={caja} role="region" aria-label="Mapa de estaciones" className={`z-0 ${alto} overflow-hidden rounded-lg border border-stone-200`} />;
+  }, [puntos, jurisdiccion, unir]);
+  return (
+    <>
+      <div ref={caja} role="region" aria-label="Mapa de estaciones" className={`z-0 ${alto} overflow-hidden rounded-lg border border-stone-200`} />
+      {ficha}
+    </>
+  );
 }

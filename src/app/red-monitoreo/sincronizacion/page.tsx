@@ -42,7 +42,7 @@ export default async function SincronizacionRedPage() {
           <div>
             <dt className="flex items-center gap-1 text-xs text-stone-500">
               Programación
-              <AyudaCampo texto="Copia de Oracle las estaciones y los datos de los últimos 120 días. Las solicitudes manuales inician en un plazo de diez minutos." />
+              <AyudaCampo texto="Copia de la base institucional las estaciones y los datos de los últimos 120 días. Las solicitudes manuales inician en un plazo de diez minutos." />
             </dt>
             <dd className="font-semibold text-stone-900">Diaria, {HORA_DIARIA}:00 a. m.</dd>
           </div>
@@ -83,7 +83,7 @@ export default async function SincronizacionRedPage() {
               return (
                 <tr key={c.id}>
                   <td className="whitespace-nowrap px-4 py-2 text-stone-800">{momento(c.iniciadoEn ?? c.solicitadoEn)}</td>
-                  <td className="px-4 py-2 text-stone-700">{c.solicitadoPor ?? "Servidor de Oracle"}</td>
+                  <td className="px-4 py-2 text-stone-700">{c.solicitadoPor ?? "Servidor de datos"}</td>
                   <td className="px-4 py-2">
                     <Chip tono={e.tono}>{e.texto}</Chip>
                     {c.error && <span className="mt-1 block max-w-md text-xs text-stone-600">{c.error}</span>}

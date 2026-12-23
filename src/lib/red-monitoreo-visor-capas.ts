@@ -89,4 +89,4 @@ export function relacionar(cargada: CapaCargada, puntos: PuntoVisor[], zona: Zon
 
 /** Columna de cada capa en las descargas: el nombre de su archivo sin el sufijo. */
 export const columnaCapa = (capa: CapaContexto) => capa.archivo.replace(/^.*\/|_cdmb\.geojson$/g, "");
-export const nombresDelPunto = (cargada: CapaCargada, p: PuntoVisor) => [...new Set(formasDelPunto(cargada, p).map((f) => f.nombre))].join("; ");
+export const nombresDelPunto = (cargada: CapaCargada, p: Pick<PuntoVisor, "lat" | "lon">) => [...new Set(formasDelPunto(cargada, p).map((f) => f.nombre))].join("; ");

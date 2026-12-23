@@ -5,7 +5,8 @@ import { BookOpen, Database, Gauge } from "lucide-react";
 import { guiaPermitida } from "@/lib/asistente/buscador";
 import type { Guia } from "@/lib/asistente/guias";
 import { GUIAS_RED, TEMAS_RED } from "@/lib/asistente/guias-red-monitoreo";
-import { CATEGORIAS_ICA, CONTAMINANTES_NIVEL, cortesIca, PARAMETROS, umbralesNivel } from "@/lib/red-monitoreo";
+import { CATEGORIAS_ICA, CONTAMINANTES_NIVEL, cortesIca, PARAMETROS, REDES, umbralesNivel, type Red } from "@/lib/red-monitoreo";
+import { explicarParametro } from "@/lib/red-monitoreo-parametros";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
 import { FICHA_AYUDA } from "@/lib/red-monitoreo-fichas";
 import { ESTADOS_ICOTRO, EXPLICACION_ICO, GRADOS_ICO } from "@/lib/red-monitoreo-ico";
@@ -156,7 +157,24 @@ function Icos() {
   );
 }
 
+function Definiciones() {
+  return (Object.keys(REDES) as Red[]).map((red) => (
+    <section key={red} className="mt-3">
+      <h4 className="text-sm font-semibold text-stone-900">{REDES[red].nombre}</h4>
+      <dl className="mt-1 divide-y divide-stone-100 text-sm">
+        {PARAMETROS.filter((p) => p.red === red).map((p) => (
+          <div key={p.codigo} className="break-inside-avoid gap-x-6 py-2 md:grid md:grid-cols-[1fr_3fr] print:grid print:grid-cols-[1fr_3fr]">
+            <dt className="font-medium text-stone-900">{p.nombre}</dt>
+            <dd className="text-stone-700">{explicarParametro(red, p.codigo)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  ));
+}
+
 const REFERENCIA: Record<string, () => ReactNode> = {
+  "red-parametros": Definiciones,
   "red-ica-aire": CategoriasAire,
   "red-limites-aire": LimitesAire,
   "red-niveles": RangosNiveles,
