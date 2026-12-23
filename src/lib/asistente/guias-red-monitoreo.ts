@@ -15,7 +15,7 @@ export const GUIAS_RED: Guia[] = [
       "«Episodios de contaminación»: fechas en prevención, alerta o emergencia.",
       "«Ríos»: cada corriente, punto por punto, con sus objetivos de calidad.",
       "«Minería de datos»: tendencias y comportamiento de una estación.",
-      "«Análisis avanzado»: pronóstico del aire, simulador del ICA7 y hallazgos del mes, con sus fuentes, margen de error y limitaciones.",
+      "«Análisis avanzado»: pronóstico del aire, incendios por satélite, simulador del ICA7 y hallazgos del mes, con sus fuentes, margen de error y limitaciones.",
       "«Informes»: informes de aire y de corrientes en Word, y el reporte semanal del aire.",
       "«Estado de la red»: días con dato válido y equipos que dejaron de reportar.",
       "«Sincronización»: actualización de los datos desde Oracle.",
@@ -107,12 +107,25 @@ export const GUIAS_RED: Guia[] = [
     modulo: "RED_MONITOREO",
     titulo: "Consultar el pronóstico del aire",
     preguntas: ["cómo va a estar el aire mañana", "pronóstico de calidad del aire", "pronóstico del PM2.5", "calidad del aire de los próximos días", "qué tan confiable es el pronóstico", "por qué una estación no tiene pronóstico"],
-    claves: ["pronostico", "manana", "proximos dias", "estimado", "copernicus", "modelo", "prediccion", "margen de error"],
-    respuesta: "«Pronóstico del aire» estima el ICA y la concentración diaria de cada estación hasta cinco días adelante. Usa el modelo global de Copernicus, ajustado con las mediciones de la CDMB, y muestra el margen de error de cada estación.",
-    pasos: ["Abra «Análisis avanzado» y elija «Pronóstico del aire».", "Elija el contaminante y la estación de la gráfica, y pulse «Consultar».", "Revise «Margen de error medido»: dice qué estaciones se publican y con qué error."],
+    claves: ["pronostico", "manana", "proximos dias", "estimado", "prediccion", "margen de error"],
+    respuesta: "«Pronóstico del aire» estima el ICA y la concentración de cada estación para hoy y los cuatro días siguientes. Usa los incendios que detecta un satélite de la NASA a 300 km de Bucaramanga y las mediciones de la CDMB, y muestra el margen de error de cada estación.",
+    pasos: ["Abra «Análisis avanzado» y elija «Pronóstico del aire».", "Elija el contaminante y la estación de las gráficas, y pulse «Consultar».", "Revise «Margen de error medido»: dice cuánto se equivoca el pronóstico según los días de anticipación."],
     nota: "Es una estimación. No reemplaza las mediciones ni sirve para declarar prevención, alerta o emergencia.",
     enlaces: [{ texto: "Pronóstico del aire", href: "/red-monitoreo/avanzado/pronostico" }],
-    relacionadas: ["red-ica-aire", "red-hallazgos"],
+    relacionadas: ["red-incendios", "red-ica-aire"],
+    requiere: "RED_MINERIA",
+  },
+  {
+    id: "red-incendios",
+    modulo: "RED_MONITOREO",
+    titulo: "Ver los incendios por satélite y su relación con el aire",
+    preguntas: ["hay incendios cerca de Bucaramanga", "los incendios afectan la calidad del aire", "por qué subió el PM2.5", "de dónde salen los datos de incendios", "mapa de incendios", "origen de un episodio de contaminación"],
+    claves: ["incendio", "incendios", "satelite", "nasa", "humo", "quemas", "origen", "firms"],
+    respuesta: "«Incendios por satélite» muestra en un mapa los incendios de vegetación de los últimos días a 300 km de Bucaramanga. También lista los días en que el PM2.5 o el PM10 estuvo muy por encima de lo habitual y dice si hubo muchos incendios en los cinco días anteriores.",
+    pasos: ["Abra «Análisis avanzado» y elija «Incendios por satélite».", "Vea el mapa de los últimos días.", "En «Días altos y su relación con los incendios», toque una fecha para ver el mapa de esos días."],
+    nota: "La coincidencia con incendios no prueba la causa. Cada caso debe confirmarse con el análisis del SVCA.",
+    enlaces: [{ texto: "Incendios por satélite", href: "/red-monitoreo/avanzado/incendios" }],
+    relacionadas: ["red-pronostico", "red-niveles"],
     requiere: "RED_MINERIA",
   },
   {
@@ -141,7 +154,7 @@ export const GUIAS_RED: Guia[] = [
       { texto: "Hallazgos del mes", href: "/red-monitoreo/avanzado/hallazgos" },
       { texto: "Fuentes y métodos", href: "/red-monitoreo/avanzado/metodos" },
     ],
-    relacionadas: ["red-mineria", "red-pronostico", "red-simulador"],
+    relacionadas: ["red-mineria", "red-pronostico", "red-incendios", "red-simulador"],
     requiere: "RED_MINERIA",
   },
   {
@@ -308,7 +321,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-simulador", "red-hallazgos", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-simulador", "red-hallazgos", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
   { titulo: "Índices y límites", guias: ["red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];
