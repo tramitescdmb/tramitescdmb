@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BookOpenCheck, Satellite } from "lucide-react";
+import { BookOpenCheck } from "lucide-react";
 import type { Metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { Formula } from "@/components/red-monitoreo/Formula";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
+import { Enlace, FranjaFuente } from "@/components/red-monitoreo/Satelite";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -29,24 +30,9 @@ const Lista = ({ textos }: { textos: string[] }) => (
   </ul>
 );
 
-/** Las funciones que usan los puntos de incendio dicen arriba de dónde salen. Sin el logo de la NASA, que está protegido por ley. */
+/** Las funciones que usan los puntos de incendio dicen arriba de dónde salen. */
 const FuenteSatelital = () => (
-  <div>
-    <p className="inline-flex items-center gap-3 rounded-lg bg-sky-950 py-2 pl-2.5 pr-5 text-white [print-color-adjust:exact]">
-      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-md bg-white/10">
-        <Satellite className="h-6 w-6 text-sky-300" strokeWidth={1.5} aria-hidden />
-      </span>
-      <span className="min-w-0 leading-tight">
-        <span className="block text-sm font-semibold">
-          Datos satelitales:{" "}
-          <a href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener noreferrer" className="underline decoration-sky-400 underline-offset-2">
-            NASA FIRMS
-          </a>
-        </span>
-        <span className="block text-xs text-sky-200">Satélite NOAA-20 · sensor VIIRS de 375 m</span>
-      </span>
-    </p>
-  </div>
+  <FranjaFuente titulo={<>Datos satelitales: <Enlace href="https://firms.modaps.eosdis.nasa.gov/map/">NASA FIRMS</Enlace></>} detalle="Satélite NOAA-20 · sensor VIIRS de 375 m" />
 );
 
 /** Abre la pantalla con el nombre de la función y su objeto, en una frase. Lo demás va al final, para que el resultado se vea primero. */
@@ -63,12 +49,14 @@ export const PresentacionMetodo = ({ metodo: m }: { metodo: Metodo }) => (
 );
 
 /** Al final de cada análisis, plegada. */
-export const FichaPlegada = ({ metodo }: { metodo: Metodo }) => (
+export const FichaPlegada = ({ metodo, enlace = true }: { metodo: Metodo; enlace?: boolean }) => (
   <Plegado opcional id={metodo.clave} titulo="Sustento técnico: fuentes, método de cálculo, margen de error y limitaciones">
     <Ficha metodo={metodo} />
-    <Link prefetch={false} href="/red-monitoreo/avanzado/metodos" className="mt-4 inline-block text-sm font-medium text-cdmb-700 hover:underline print:hidden">
-      Ver las fuentes y métodos de todos los análisis
-    </Link>
+    {enlace && (
+      <Link prefetch={false} href="/red-monitoreo/avanzado/metodos" className="mt-4 inline-block text-sm font-medium text-cdmb-700 hover:underline print:hidden">
+        Ver las fuentes y métodos de todos los análisis
+      </Link>
+    )}
   </Plegado>
 );
 

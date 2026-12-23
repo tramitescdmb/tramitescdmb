@@ -177,4 +177,66 @@ export const METODOS: Metodo[] = [
   },
 ];
 
+const POWER: Fuente = { nombre: "NASA POWER", entidad: "NASA, Centro de Investigación Langley", lee: "Archivos abiertos en la nube, sin clave. La consulta no lleva datos de la CDMB.", actualiza: "Un mes queda completo en los primeros días del mes siguiente. Se consulta al abrir la pantalla y se guarda seis horas.", condiciones: "Datos abiertos, de uso libre con mención de la fuente.", enlace: "https://power.larc.nasa.gov/" };
+const ESTACIONES_IDEAM = (conjunto: string, lee: string): Fuente => ({ nombre: "Estaciones automáticas, datos abiertos", entidad: "IDEAM, en datos.gov.co. Incluye estaciones de la CDMB y de otras entidades que le transmiten", lee, actualiza: "Cada pocos días. Son datos sin validar por el IDEAM.", condiciones: "Datos abiertos.", enlace: `https://www.datos.gov.co/d/${conjunto}` });
+const NORMALES: Fuente = { nombre: "Normales climatológicas 1991-2020", entidad: "IDEAM, en datos.gov.co", lee: "Promedio de cada mes en las estaciones de la jurisdicción.", actualiza: "Cada diez años.", enlace: "https://www.datos.gov.co/d/nsz2-kzcq" };
+
+METODOS.push(
+  {
+    clave: "sat-lluvia",
+    nombre: "Lluvia por satélite",
+    ruta: "/red-monitoreo/satelite",
+    objeto: "Estima la lluvia de cada mes en los 13 municipios con el satélite, ajustada con las normales del IDEAM, y la compara con lo normal y con lo que midieron las estaciones. No sirve como dato de una estación ni para alertas.",
+    fuentes: [{ ...POWER, nombre: "IMERG, vía NASA POWER", lee: "Lluvia media diaria de cada mes en celdas de 0,1° (unos 11 km), desde 2001." }, NORMALES, ESTACIONES_IDEAM("s54a-sgyg", "Suma de la lluvia del mes y días con registro de cada estación."), LIMITES],
+    calculo: [
+      "El satélite sobrestima la lluvia en la jurisdicción. Cada celda se multiplica por un factor por mes: la normal del IDEAM dividida por el promedio 2001-2020 del satélite en las 23 estaciones con normal, dando más peso a las cercanas.",
+      "La lluvia de un municipio es el promedio de sus celdas, según la parte de cada una que cae en él.",
+      "La diferencia frente a lo normal es la lluvia estimada dividida por la normal del mes.",
+    ],
+    grafica: "Cada barra es la lluvia de un mes en la jurisdicción y la raya negra, lo normal de ese mes.",
+    error: [
+      "Total mensual de la jurisdicción, valor central de la diferencia: 22 % frente a 26 pluviómetros de la CDMB (2021, 2024 y 2025) y 31 % frente a las estaciones automáticas del IDEAM (35 meses de 2018 a 2025). Sin el ajuste era 48 % y 107 %.",
+      "Un punto en un mes: 36 %.",
+      "Más seco o más lluvioso que lo normal, frente al aeropuerto Palonegro (89 meses): coincide en 7 de cada 10 meses y en 8 de cada 10 cuando el satélite se aparta más de 30 %.",
+    ],
+    limitaciones: ["Una celda de 11 km promedia laderas y valles: un aguacero local puede no aparecer.", "Las estaciones del IDEAM con días sin registro suman menos de lo que llovió."],
+  },
+  {
+    clave: "sat-temperatura",
+    nombre: "Temperatura del aire",
+    ruta: "/red-monitoreo/satelite/temperatura",
+    objeto: "Muestra cuánto se apartó la temperatura de cada mes del promedio 2001-2020 en la jurisdicción, y lo que midieron las estaciones. No entrega la temperatura de un sitio a partir del modelo.",
+    fuentes: [{ ...POWER, nombre: "MERRA-2, vía NASA POWER", lee: "Temperatura del aire a 2 m de cada mes, desde 2001, en las cuatro celdas que cubren la jurisdicción." }, ESTACIONES_IDEAM("sbwg-7ju4", "Media, mínima y máxima del mes y días con registro."), NORMALES],
+    calculo: ["La diferencia del modelo es la temperatura del mes menos el promedio del mismo mes de 2001 a 2020.", "En las estaciones con normal publicada, la diferencia es la media medida menos la normal 1991-2020."],
+    grafica: "Cada barra es la diferencia de un mes frente a su promedio: en rojo por encima y en azul por debajo.",
+    error: ["Frente al aeropuerto Palonegro (281 meses, 2001 a 2025): signo acertado en 75 % de los meses y en 92 % cuando la diferencia superó 0,5 °C. Error medio 0,46 °C."],
+    limitaciones: ["El valor en grados del modelo no corresponde a ningún municipio, porque promedia alturas muy distintas; por eso solo se muestra la diferencia."],
+  },
+  {
+    clave: "sat-viento",
+    nombre: "Viento",
+    ruta: "/red-monitoreo/satelite/viento",
+    objeto: "Muestra de dónde vino el viento y con qué velocidad en las estaciones de la jurisdicción cada mes, y aparte el viento regional del modelo de la NASA.",
+    fuentes: [ESTACIONES_IDEAM("sgfv-3yp8", "Velocidad y dirección del viento del mes en cada estación."), { ...POWER, nombre: "MERRA-2, vía NASA POWER", lee: "Dirección y velocidad del viento a 10 m, hora por hora, en una celda de 0,5° por 0,625°." }],
+    calculo: ["La dirección se agrupa en ocho sectores de 45° y se cuenta el porcentaje de registros de cada uno.", "La velocidad es el promedio y el máximo de los registros del mes."],
+    grafica: "Rosa de los vientos: cada gajo apunta a donde viene el viento y su largo es el porcentaje del tiempo.",
+    error: ["Modelo de la NASA frente a los anemómetros del SVCA (2024 y 2025): la dirección difirió entre 41° y 76° (valor central) y la velocidad fue cerca de la mitad."],
+    limitaciones: ["Los registros del IDEAM se publican sin validar.", "La frecuencia por sector incluye los momentos de calma."],
+  },
+  {
+    clave: "sat-polvo",
+    nombre: "Polvo y aerosoles",
+    ruta: "/red-monitoreo/satelite/polvo",
+    objeto: "Muestra el polvo mineral que estima un modelo sobre la jurisdicción y los aerosoles totales que mide la NASA. Es un contexto regional: no es una medición de la calidad del aire.",
+    fuentes: [
+      { nombre: "CAMS, composición de la atmósfera", entidad: "Copernicus (Unión Europea), servido por Open-Meteo", lee: "Concentración de polvo mineral cerca del suelo, hora por hora, desde agosto de 2022, en el centro de la jurisdicción. La consulta solo lleva esas coordenadas.", actualiza: "Diaria.", condiciones: "Uso no comercial con mención de la fuente.", enlace: "https://open-meteo.com/en/docs/air-quality-api" },
+      { ...POWER, nombre: "CERES, vía NASA POWER", lee: "Espesor óptico de aerosoles a 550 nm de cada mes, desde 2001, en celdas de 1°." },
+    ],
+    calculo: ["El polvo de un día es el promedio de sus horas y el del mes, el promedio de sus días.", "Los aerosoles de un mes se comparan con el promedio del mismo mes de 2001 a 2020."],
+    grafica: "Barras de cada día y de cada mes. En aerosoles, la raya negra es el promedio del mes.",
+    error: ["No hay medición de polvo mineral en la jurisdicción, así que su error no se conoce.", "Frente al PM10 medido en 2024 y 2025 no se halló relación: los días de más polvo no tuvieron más PM10."],
+    limitaciones: ["El espesor óptico suma polvo, humo y sal a cualquier altura y no equivale a una concentración que se respire.", "Los aerosoles de la NASA llegan con unos tres meses de retraso."],
+  },
+);
+
 export const metodo = (clave: string) => METODOS.find((m) => m.clave === clave)!;

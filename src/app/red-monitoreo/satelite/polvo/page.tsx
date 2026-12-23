@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import { CalendarDays, ChartColumn, Globe } from "lucide-react";
+import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
+import { aerosolesSatelite, polvoModelo, PRIMER_MES_POLVO, ultimosMeses } from "@/lib/red-monitoreo-satelite";
+import { elegirMes, nombreMes, soloMes } from "@/lib/red-monitoreo-satelite-calculos";
+import { metodo } from "@/lib/red-monitoreo-metodos";
+import { TarjetaTablero } from "@/components/tablero";
+import { Columnas } from "@/components/red-monitoreo/Columnas";
+import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
+import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
+import { BarrasMensuales, CabeceraSatelite, Enlace, FranjaFuente, PeriodoMes, SinFuente } from "@/components/red-monitoreo/Satelite";
+
+export const metadata: Metadata = { title: "Polvo y aerosoles — Red de monitoreo — CDMB" };
+
+const n = (v: number, d = 1) => v.toLocaleString("es-CO", { maximumFractionDigits: d, minimumFractionDigits: d });
+
+export default async function PolvoPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
+  const acceso = await accesoRedMonitoreo();
+  if (!acceso.puede) return null;
+  const ultimos = await ultimosMeses();
+  const mes = elegirMes((await searchParams).mes, PRIMER_MES_POLVO, ultimos.polvo);
+  const mesAerosoles = mes > ultimos.aerosoles ? ultimos.aerosoles : mes;
+  const [polvo, aerosoles] = await Promise.all([polvoModelo(mes), aerosolesSatelite(mesAerosoles)]);
+  const maximo = polvo?.dias.reduce((a, b) => (b.valor > a.valor ? b : a));
+  // Por debajo de 1 µg/m³ no hay nada que graficar día por día.
+  const sinPolvo = maximo !== undefined && maximo.valor < 1;
+
+  return (
+    <>
+      <CabeceraSatelite
+        titulo="Polvo y aerosoles"
+        muestra="Polvo mineral, como el que llega del Sahara, según el modelo europeo CAMS, y aerosoles totales que mide la NASA sobre la jurisdicción. No hay medición de polvo en tierra para comprobarlo."
+        csv={acceso.descarga ? `/api/red-monitoreo/satelite?dato=polvo&mes=${mes}` : undefined}
+      />
+      <FranjaFuente
+        titulo={<>Modelo <Enlace href="https://atmosphere.copernicus.eu/">CAMS de Copernicus</Enlace> y satélites de la <Enlace href="https://ceres.larc.nasa.gov/">NASA</Enlace></>}
+        detalle="Polvo: modelo europeo, celdas de unos 40 km (vía Open-Meteo) · Aerosoles: CERES, celdas de unos 110 km"
+      />
+      <PeriodoMes ruta="/red-monitoreo/satelite/polvo" mes={mes} primero={PRIMER_MES_POLVO} ultimo={ultimos.polvo} />
+
+      {!polvo || !maximo ? (
+        <SinFuente>El modelo de polvo no respondió. Vuelva a consultar en unos minutos.</SinFuente>
+      ) : (
+        <>
+          <Destacado
+            grande
+            rotulo="Conclusión"
+            apoyo={
+              <>
+                {polvo.anteriores && <p>El promedio de {soloMes(mes)} de los otros {polvo.anteriores.anios === 1 ? "años fue" : `${polvo.anteriores.anios} años fue`} de {n(polvo.anteriores.media)} µg/m³.</p>}
+                <p>Referencia: el nivel máximo diario de PM10 de la Resolución 2254 de 2017 es de 75 µg/m³. Es una estimación de modelo; en las pruebas con el PM10 medido, los días de más polvo no coincidieron con más PM10.</p>
+              </>
+            }
+          >
+            <Texto>
+              {sinPolvo
+                ? `En ${nombreMes(mes)} el modelo **no estimó polvo mineral apreciable** en la jurisdicción: ningún día llegó a 1 µg/m³.`
+                : `En ${nombreMes(mes)} el polvo mineral estimado en superficie promedió **${n(polvo.valor)} µg/m³**, con un máximo diario de ${n(maximo.valor)} µg/m³ el día ${Number(maximo.fecha.slice(8))}.`}
+            </Texto>
+          </Destacado>
+          {!sinPolvo && (
+            <TarjetaTablero icon={CalendarDays} titulo="Polvo estimado cada día" descripcion={`${nombreMes(mes)}, µg/m³`}>
+              <Columnas datos={polvo.dias.map((d) => ({ etiqueta: String(Number(d.fecha.slice(8))), valor: Math.round(d.valor * 10) / 10, color: "#b08d57" }))} unidad="µg/m³" />
+            </TarjetaTablero>
+          )}
+          <TarjetaTablero icon={ChartColumn} titulo="Polvo estimado, promedio de cada mes" descripcion="Últimos 24 meses, µg/m³">
+            <BarrasMensuales datos={polvo.serie.map((x) => ({ mes: x.mes, valor: x.valor }))} unidad="µg/m³" color="#b08d57" decimales={1} />
+          </TarjetaTablero>
+        </>
+      )}
+
+      {aerosoles ? (
+        <TarjetaTablero icon={Globe} titulo="Aerosoles en toda la columna de aire (NASA)" descripcion="Espesor óptico a 550 nm. La raya negra es el promedio 2001-2020 de cada mes.">
+          <p className="mb-3 text-sm text-stone-700">
+            En {nombreMes(aerosoles.mes)} fue de <strong>{n(aerosoles.valor, 2)}</strong>, frente a {n(aerosoles.normal, 2)} en promedio. Cuenta polvo, humo y sal a cualquier altura, no solo lo que se respira.
+            {aerosoles.mes !== mes && ` La NASA todavía no publica ${nombreMes(mes)}.`}
+          </p>
+          <BarrasMensuales datos={aerosoles.serie.map((x) => ({ mes: x.mes, valor: x.valor, referencia: x.normal }))} unidad="" color="#7c6f9b" decimales={2} />
+        </TarjetaTablero>
+      ) : (
+        <SinFuente>La NASA no entregó los aerosoles. Vuelva a consultar en unos minutos.</SinFuente>
+      )}
+      <FichaPlegada metodo={metodo("sat-polvo")} enlace={acceso.mineria} />
+    </>
+  );
+}

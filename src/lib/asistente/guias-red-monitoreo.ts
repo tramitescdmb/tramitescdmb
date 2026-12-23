@@ -14,6 +14,7 @@ export const GUIAS_RED: Guia[] = [
       "«Consulta de datos»: gráficas de cualquier parámetro, estación y periodo.",
       "«Cumplimiento normativo»: lo medido frente a la norma, con el artículo que aplica. Reúne los niveles máximos permisibles del aire, los episodios de contaminación, los objetivos de calidad del recurso hídrico y el marco normativo.",
       "«Minería de datos»: en una sola fila de pestañas, análisis estadístico, inferencia técnica, hallazgos del mes, incendios y calidad del aire, pronóstico del aire, simulador del ICA7 y procesamiento de datos.",
+      "«Datos satelitales»: lluvia, temperatura, viento, polvo y aerosoles de cada mes en la jurisdicción, con datos de la NASA, del IDEAM y de Copernicus.",
       "«Informes»: informes de aire y de corrientes en Word, y el reporte semanal del aire.",
       "«Estado de la red»: días con dato válido y equipos que dejaron de reportar.",
       "«Sincronización»: actualización de los datos desde la base institucional.",
@@ -128,6 +129,18 @@ export const GUIAS_RED: Guia[] = [
     enlaces: [{ texto: "Incendios y calidad del aire", href: "/red-monitoreo/avanzado/incendios" }],
     relacionadas: ["red-pronostico", "red-niveles"],
     requiere: "RED_MINERIA",
+  },
+  {
+    id: "red-satelitales",
+    modulo: "RED_MONITOREO",
+    titulo: "Consultar lluvia, temperatura, viento y polvo de la jurisdicción",
+    preguntas: ["cuánto llovió en la jurisdicción", "lluvia por satélite", "hubo déficit de lluvia", "temperatura frente a lo normal", "de dónde viene el viento", "polvo del sahara", "datos de la nasa", "datos del ideam", "está lloviendo menos que lo normal"],
+    claves: ["satelite", "satelitales", "nasa", "ideam", "lluvia", "precipitacion", "sequia", "temperatura", "viento", "polvo", "sahara", "aerosoles", "clima"],
+    respuesta: "«Datos satelitales» muestra, por mes, la lluvia estimada en los 13 municipios frente a lo normal, cuánto se apartó la temperatura, el viento medido en las estaciones y el polvo mineral. Junto a los datos de satélite y de modelos salen los que midieron las estaciones del IDEAM, con el margen de error de cada uno.",
+    pasos: ["Abra «Datos satelitales» y elija la pestaña: lluvia, temperatura, viento o polvo y aerosoles.", "Elija el mes, arriba, y pulse «Consultar».", "Lea la conclusión y su margen de error.", "Para un informe, use «Informe (PDF)» o «Descargar CSV»."],
+    nota: "Son meses terminados. El satélite y los modelos son estimaciones: no reemplazan la medición de una estación ni sirven para alertas.",
+    enlaces: [{ texto: "Datos satelitales", href: "/red-monitoreo/satelite" }],
+    relacionadas: ["red-consultar", "red-incendios"],
   },
   {
     id: "red-procesamiento",
@@ -368,7 +381,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
   { titulo: "Parámetros, índices y límites", guias: ["red-parametros", "red-normativa", "red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];
