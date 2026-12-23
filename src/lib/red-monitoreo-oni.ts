@@ -101,21 +101,27 @@ export const ensoDeRespaldo = () => fasesEnso(respaldo());
 
 const FUENTE = "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt";
 const UN_DIA = 86_400_000;
-let guardado: { hasta: number; enso: Promise<Enso> } | undefined;
+/** Una sola copia por proceso: cada pantalla carga su propio módulo. */
+const memoria = globalThis as unknown as { oniNoaa?: { enso: Enso; proxima: number } };
 
-async function consultar(): Promise<Enso> {
-  const valores = respaldo();
+async function consultar(guardado: { enso: Enso }): Promise<void> {
   try {
-    const r = await fetch(FUENTE, { cache: "no-store", signal: AbortSignal.timeout(4000) });
-    if (r.ok) for (const [k, v] of leerOni(await r.text())) valores.set(k, v);
+    const r = await fetch(FUENTE, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+    if (!r.ok) return;
+    const valores = respaldo();
+    for (const [k, v] of leerOni(await r.text())) valores.set(k, v);
+    guardado.enso = fasesEnso(valores);
   } catch {
-    // Sin salida a internet quedan los valores de respaldo.
+    // Sin salida a internet se conserva lo último que se leyó.
   }
-  return fasesEnso(valores);
 }
 
-/** El índice se publica una vez al mes: se consulta una vez al día, haya respondido la NOAA o no. */
-export function oniVigente(): Promise<Enso> {
-  if (!guardado || guardado.hasta < Date.now()) guardado = { hasta: Date.now() + UN_DIA, enso: consultar() };
+/** El índice se publica una vez al mes: se consulta una vez al día, haya respondido la NOAA o no. Ninguna pantalla espera la respuesta. */
+export function oniVigente(): Enso {
+  const guardado = (memoria.oniNoaa ??= { enso: ensoDeRespaldo(), proxima: 0 });
+  if (guardado.proxima < Date.now()) {
+    guardado.proxima = Date.now() + UN_DIA;
+    void consultar(guardado);
+  }
   return guardado.enso;
 }

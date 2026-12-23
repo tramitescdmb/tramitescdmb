@@ -76,7 +76,7 @@ export const FICHA_CUMPLIMIENTO = {
     objeto: "Fechas en las que una estación alcanzó los niveles de prevención, alerta o emergencia de la Resolución 2254 de 2017 (artículos 9 a 11 y tabla 4).",
     descripcion: [
       "El promedio de cada contaminante se compara con los rangos de los tres niveles, y los días seguidos en ese estado forman un episodio.",
-      "Los datos no se cargan en tiempo real: el SVCA los valida y los carga por meses. Por eso la consulta no sirve como aviso inmediato ni estima días futuros.",
+      "Los datos no se cargan en tiempo real: el SVCA los valida y los carga por meses. La consulta no constituye una alerta en tiempo real ni un pronóstico.",
     ],
   },
   rios: {
@@ -97,7 +97,7 @@ export const FICHA_CUMPLIMIENTO = {
   },
 };
 export const FICHAS_LIMITES = {
-  estaciones: `1, 8 y 24 horas: días sobre el límite y días medidos en el año. Anual: media de los promedios diarios. Un solo día por encima supera el límite. El cumplimiento exige dato válido en el ${COBERTURA} de los días del año.`,
+  estaciones: `1, 8 y 24 horas: días sobre el límite y días medidos en el año. Anual: media de los promedios diarios. Un día en excedencia basta para superar el límite. El cumplimiento exige dato válido en el ${COBERTURA} de los días del año.`,
   desde2030: "Lo medido en el año elegido, comparado con los niveles que serán obligatorios desde el 1 de enero de 2030. Los límites que no están en la tabla 2 no cambian.",
   anios: "Estaciones que cumplen cada límite, sobre las evaluadas en el año. No se cuentan las que tienen datos insuficientes.",
   dias: "Días sobre los límites de 1, 8 y 24 horas, sumados entre estaciones. El total de un año depende de cuántas estaciones midieron.",
@@ -114,7 +114,7 @@ export const FICHAS_NIVELES = {
   episodios:
     "El artículo 11 ordena declarar el nivel cuando las medias móviles siguen en su rango más del 75 % de las 48 horas siguientes. El SIC cuenta también las horas en un nivel mayor. La última columna indica si el episodio duró ese tiempo. Declarar el nivel corresponde a la autoridad ambiental. Al elegir la fecha se abren sus datos.",
   dias: "Número de días en cada nivel por año. Cada día se cuenta por estación y contaminante, en el nivel más alto que alcanzó.",
-  rangos: "Concentración promedio con la que empieza y termina cada nivel. El tiempo es el número de horas que se promedian en cada contaminante.",
+  rangos: "Concentración promedio con la que empieza y termina cada nivel. El tiempo es el periodo de la media móvil de cada contaminante.",
 };
 
 export const FICHAS_RIOS = {

@@ -48,8 +48,11 @@ describe("inferencias de la minería de datos", () => {
     const c = contexto("AIRE", "PM25");
     const m: Mineria = { ...vacia, desde: "2022-09-03", hasta: "2026-10-31" };
     const lluvia = inferir.deLluvia({ ...m, lluvia: { conLluvia: 8.1, sinLluvia: 10, diasCon: 300, diasSin: 1100, desde: "2022-09-03", hasta: "2026-10-31", p: 0.001, u: 1, z: 3, superioridad: 0.4 } }, c);
-    expect(lluvia.sintesis).toBe("El PM2.5 es 19 % menor los días con 1 mm de lluvia o más.");
-    expect(lluvia.texto).toMatch(/^De 2022 a 2026, el promedio fue de 8,1 u en 300 días con lluvia y de 10 en los otros 1\.100\./);
+    expect(lluvia.sintesis).toBe("De 2022 a 2026, el PM2.5 es 19 % menor los días con 1 mm de lluvia o más.");
+    expect(lluvia.cifras.slice(0, 2)).toEqual([
+      { nombre: "Días con 1 mm o más", valor: "8,1 u (300 días)" },
+      { nombre: "Días con menos de 1 mm", valor: "10 u (1.100 días)" },
+    ]);
     const porMes = [2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0];
     expect(inferir.deExcedencias({ ...m, excedencias: { anios: [{ anio: 2025, dias: 4, validos: 1300 }], racha: null, porMes, repite: { dias: 0, de: 4 } } }, c)!.sintesis).toBe("El PM2.5 superó el límite diario 4 días de 2022 a 2026: en enero, marzo y agosto.");
   });
@@ -65,7 +68,7 @@ describe("inferencias de la minería de datos", () => {
   it("explica solo las asociaciones significativas y según su signo", () => {
     const de = (as: Asociacion[]) => inferir.deAsociaciones(as, contexto("AIRE", "O38H"), (k) => nombreCorto("AIRE", k));
     const r = de([asociacion("NO2", -0.6), asociacion("PRECIP", -0.1, false)]);
-    expect(r.texto).toContain("Titulación");
+    expect(r.texto).toContain("titulación");
     expect(r.texto).not.toContain("precipitación");
     expect(de([asociacion("NO2", 0.1, false)]).sintesis).toBe("Sin asociación comprobada con otros parámetros.");
   });
@@ -94,6 +97,8 @@ describe("inferencias de la minería de datos", () => {
     const comparadas = [40, 30, 20].map((valor, i) => ({ estacionId: String(i), anios: 1, ultimo: { anio: 2025, valor, n: 365 }, tendencia: null, grupo: null }));
     const m: Mineria = { ...vacia, dias: 10, excedencias: { anios: [{ anio: 2025, dias: 9, validos: 300 }], racha: null, porMes: [1, 5, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0], repite: { dias: 0, de: 0 } }, asociaciones: [asociacion("PM10", 0.6)] };
     const filas = inferir.inferenciasDe(m, comparadas, c, (k) => nombreCorto("AIRE", k));
+    // Toda conclusión lleva las cifras que la sustentan y el alcance de los datos.
+    for (const f of filas) expect([f.titulo, f.cifras.length > 0, f.alcance.length > 0]).toEqual([f.titulo, true, true]);
     const de = (titulo: string) => filas.find((f) => f.titulo === titulo)!.grafica as GraficaBarras;
     expect(de("Excedencias del límite diario").barras.map((b) => b.partes[0].serie).slice(0, 4)).toEqual(["alta", "alta", "alta", "resto"]);
     // El fondo es la estación más baja y las partes suman el valor de cada una.

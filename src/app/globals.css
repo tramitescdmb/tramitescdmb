@@ -774,3 +774,13 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --tw-ring-color: transparent;
   --tw-ring-offset-width: 0px;
 }
+
+/* Barra de consulta en curso de la Red de monitoreo (Progreso.tsx). */
+@keyframes progreso {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

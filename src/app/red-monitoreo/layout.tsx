@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { after } from "next/server";
 import { Activity, ArrowLeft, CircleQuestionMark, RefreshCw } from "lucide-react";
@@ -7,6 +7,7 @@ import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
 import { capacidadesAyudaRed } from "@/lib/red-monitoreo-permisos";
 import { AsistenteAyuda } from "@/components/AsistenteAyuda";
 import { MenuRed } from "@/components/red-monitoreo/MenuRed";
+import { Progreso } from "@/components/red-monitoreo/Progreso";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
   const [config, { puede, descarga, mineria, sincroniza, publico, conSesion }] = await Promise.all([getConfiguracionSitio(), accesoRedMonitoreo()]);
@@ -15,6 +16,9 @@ export default async function RedMonitoreoLayout({ children }: { children: React
   const ancho = "mx-auto w-full max-w-6xl px-4 sm:px-6";
   return (
     <div className="flex flex-1 flex-col">
+      <Suspense>
+        <Progreso />
+      </Suspense>
       <header className="border-b-[3px] border-cdmb-600 bg-white">
         <div className={`${ancho} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3`}>
           <Link prefetch={false} href="/red-monitoreo/tablero" className="flex min-w-0 items-center gap-2.5">

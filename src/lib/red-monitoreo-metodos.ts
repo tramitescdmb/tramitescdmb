@@ -45,7 +45,7 @@ export const METODOS: Metodo[] = [
     ruta: "/red-monitoreo/avanzado/pronostico",
     objeto: "Estima el ICA del aire de cada estación para hoy y los cuatro días siguientes, a partir de los incendios que detecta el satélite NOAA-20 (sensor VIIRS, sistema FIRMS de la NASA) en la jurisdicción de la CDMB y su entorno.",
     descripcion: [
-      "El humo de la vegetación quemada viaja cientos de kilómetros y tarda varios días en dispersarse. Por eso los incendios de hoy anuncian parte del material particulado de los próximos días. El SIC compara los que hubo desde 2022 con lo que midieron las estaciones del SVCA esos mismos días, y con esa relación estima los días siguientes.",
+      "El aerosol de quema de biomasa se transporta cientos de kilómetros y permanece varios días en la atmósfera, por lo que las detecciones recientes son un predictor del material particulado de los días siguientes. El SIC compara los que hubo desde 2022 con lo que midieron las estaciones del SVCA esos mismos días, y con esa relación estima los días siguientes.",
     ],
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
@@ -60,18 +60,18 @@ export const METODOS: Metodo[] = [
       { latex: String.raw`T_d = a + b\,\sin\!\left(\tfrac{2\pi d}{365{,}25}\right) + c\,\cos\!\left(\tfrac{2\pi d}{365{,}25}\right)`, explica: "d: día del año; a, b, c: coeficientes de la estación, ajustados junto con los anteriores." },
       { latex: String.raw`\text{Reducción del error}=1-\frac{\sum|C_e-C|}{\sum|C_t-C|}`, explica: "C: concentración medida; Cₑ: estimada; Cₜ: estimada con solo la temporada. Cero indica que los incendios no aportan." },
     ],
-    grafica: "La línea negra es lo medido y la azul, lo que se habría pronosticado la víspera. Entre más juntas, mejor es el pronóstico. La línea roja es el nivel máximo permisible.",
+    grafica: "Línea negra: concentración medida. Línea azul: pronóstico emitido la víspera. Línea roja: nivel máximo permisible.",
     error: [
       "El error crece con la anticipación y se vuelve a medir con cada sincronización.",
       "En PM2.5, con los datos de septiembre de 2022 a diciembre de 2025, el error del mismo día fue de ±2,6 a ±3,3 µg/m³ y a cuatro días, de ±3,3 a ±4,0.",
-      "El intervalo publicado contiene cerca de 3 de cada 4 días comprobados, algo menos que los 8 de cada 10 que busca.",
+      "El intervalo publicado contiene cerca del 75 % de los días comprobados, por debajo de su cobertura nominal de 80 %.",
       "Incertidumbre expandida de los equipos, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5 y ±1,78 en ozono.",
     ],
     limitaciones: [
       "No sirve para declarar prevención, alerta o emergencia.",
-      "Supone que los incendios siguen parecidos. No prevé los que aún no empiezan, ni usa imágenes satelitales ni pronóstico de lluvia o de viento.",
-      "No distingue el tráfico, la industria ni las obras cercanas a cada estación. Un aumento por esas causas no se anticipa.",
-      "Los valores extremos se quedan cortos: en marzo de 2024 el promedio medido fue mayor que el estimado.",
+      "Supone persistencia de la actividad de incendios. No prevé focos nuevos, ni usa imágenes satelitales ni pronóstico de lluvia o de viento.",
+      "No incluye la emisión local de tránsito, industria y obras, por lo que no anticipa aumentos por esas fuentes.",
+      "El modelo subestima los valores extremos: en marzo de 2024 el promedio medido fue mayor que el estimado.",
       "Se probó también el modelo mundial de Copernicus y se descartó: con los datos de la CDMB de 2022 a 2026 solo reducía el error entre 2 y 5 %.",
       "Si la NASA no responde, la pantalla lo indica y no publica pronóstico.",
     ],
@@ -82,8 +82,8 @@ export const METODOS: Metodo[] = [
     ruta: "/red-monitoreo/avanzado/incendios",
     objeto: "Muestra los incendios de vegetación que detecta el satélite NOAA-20 (sensor VIIRS, sistema FIRMS de la NASA) en los 13 municipios de la jurisdicción y en su entorno, y en qué días altos de material particulado pudieron influir.",
     descripcion: [
-      "Cuando toda la red mide más de lo habitual del mes y hubo muchos incendios en los cinco días anteriores, el caso es compatible con humo de la región. Si no los hubo, la causa hay que buscarla en otra parte.",
-      "La coincidencia no prueba la causa. El tiempo seco favorece los incendios y también dificulta que el aire se limpie, por lo que cada caso debe confirmarse con el análisis del SVCA.",
+      "Cuando toda la red mide más de lo habitual del mes y hubo muchos incendios en los cinco días anteriores, el caso es compatible con humo de la región. Sin detecciones, el aumento corresponde a otra causa.",
+      "La coincidencia no establece causalidad: el tiempo seco favorece los incendios y también reduce la remoción del material particulado. La atribución de cada caso requiere el análisis del SVCA.",
     ],
     fuentes: [RED_AIRE, INCENDIOS, LIMITES],
     calculo: [
@@ -91,14 +91,14 @@ export const METODOS: Metodo[] = [
       "Un día es alto si la red supera lo habitual en 50 % o más, en promedio de las estaciones que midieron, con dos estaciones o más.",
       "Cada detección se asigna al municipio donde cae. La distancia de las demás se mide en línea recta desde el límite de la jurisdicción.",
       "Los incendios de cada día son las detecciones de ese día y de los cuatro anteriores, en la jurisdicción y hasta 300 km. Se comparan con los demás días del mismo mes calendario.",
-      "Compatible con incendios: más detecciones que en 8 de cada 10 días del mes. Sin señal: menos que en la mitad de los días. Entre los dos, no concluyente.",
+      "Compatible con incendios: detecciones por encima del percentil 80 del mes. Sin señal: por debajo de la mediana. Entre ambos, no concluyente.",
       "La relación de toda la serie se mide con la correlación de Spearman, después de descontar la temporada.",
     ],
     formulas: [{ latex: String.raw`v_t=\exp\!\left(\frac{1}{n}\sum_{i=1}^{n}\ln\frac{C_{i,t}}{\tilde{C}_{i,m}}\right)`, explica: "v: veces lo habitual; C: concentración de la estación i en el día t; C̃: mediana de esa estación en el mes m; n: estaciones que midieron ese día." }],
-    grafica: "En las barras, hacia la derecha el aire estuvo peor que lo habitual y hacia la izquierda, mejor. Si los incendios no influyeran, las cinco barras serían parecidas.",
+    grafica: "Las barras a la derecha corresponden a concentraciones por encima de lo habitual y a la izquierda, por debajo. Sin relación con los incendios, los cinco grupos tendrían anomalías similares.",
     error: [
       "Con el PM2.5 de la CDMB de 2022 a 2025, la correlación sin la temporada fue de 0,74 de enero a abril y de 0,49 de mayo a diciembre. El valor vigente está en la pantalla.",
-      "Descontadas también la lluvia y la humedad del modelo ERA5, la correlación de todo el año bajó de 0,56 a 0,42: una parte se debe al tiempo seco y otra no.",
+      "Descontadas también la lluvia y la humedad del modelo ERA5, la correlación de todo el año bajó de 0,56 a 0,42: una parte de la asociación corresponde al tiempo seco.",
       "Las nubes y el humo denso ocultan incendios, por lo que el conteo es un mínimo.",
     ],
     limitaciones: [
@@ -113,7 +113,7 @@ export const METODOS: Metodo[] = [
     clave: "simulador",
     nombre: "Simulador del ICA7",
     ruta: "/red-monitoreo/avanzado/simulador",
-    objeto: "Calcula cómo cambiaría la calidad del agua de una corriente de la jurisdicción si se redujera la contaminación en uno de sus puntos.",
+    objeto: "Estima la variación del ICA7 de una corriente de la jurisdicción ante la reducción de la carga contaminante en uno de sus puntos de monitoreo.",
     descripcion: [
       "Se parte de las concentraciones que midió la CDMB. Al cambiarlas en un punto se obtienen el ICA7 y la categoría que tendrían ese punto y los que siguen aguas abajo, la reducción mínima para subir de categoría y las variables que quedarían dentro del objetivo de calidad del tramo.",
     ],
@@ -135,7 +135,7 @@ export const METODOS: Metodo[] = [
     calculo: [
       "A cada muestra del periodo se le aplica la reducción elegida y se calcula de nuevo su ICA7. El resultado del punto es la mediana de sus muestras.",
       "La cantidad que se reduce en un punto se resta también en los siguientes, aguas abajo. Si allí la concentración es mayor, la diferencia proviene de otras descargas y se deja igual, por lo que el efecto se atenúa.",
-      "El efecto pasa de un punto al siguiente solo si las campañas de los dos suben y bajan juntas: correlación de Spearman de 0,3 o más, significativa (p < 0,05) y con ocho campañas o más. De lo contrario, se detiene en ese punto.",
+      "El efecto se traslada de un punto al siguiente solo si las series de campañas de los dos están correlacionadas: ρ de Spearman de 0,3 o más, significativa (p < 0,05) y con ocho campañas o más. De lo contrario, se detiene en ese punto.",
       "En el oxígeno se reduce el déficit, es decir, lo que le falta a la saturación para llegar al 100 %.",
     ],
     formulas: [
@@ -144,12 +144,12 @@ export const METODOS: Metodo[] = [
     ],
     grafica: "Cada fila es un punto de monitoreo, de aguas arriba a aguas abajo. El círculo blanco es el ICA7 medido y el círculo lleno, el simulado. La línea delgada une el valor más bajo y el más alto de las muestras simuladas. Las franjas de fondo son las categorías del ICA7.",
     error: [
-      "La línea delgada de cada punto muestra cuánto varía el resultado entre campañas. Con dos o tres muestras, esa variación está poco representada.",
+      "La línea delgada de cada punto es el intervalo entre campañas. Con dos o tres muestras, la variabilidad está subestimada.",
       "El cálculo del ICA7 se comparó con el Informe Anual de Calidad de Agua 2025 de la CDMB: 200 de 218 resultados son iguales con dos decimales.",
-      "La correlación entre cada punto y el siguiente se publica en la tabla de traslado. Entre más cerca de 1, más confiable es el efecto aguas abajo.",
+      "La correlación entre cada punto y el siguiente se publica en la tabla de traslado. Un valor próximo a 1 respalda el efecto aguas abajo.",
     ],
     limitaciones: [
-      "Es un escenario, no un pronóstico: no indica qué obra se necesita ni en cuánto tiempo se lograría.",
+      "Es un escenario y no un pronóstico: no define la medida de intervención ni su plazo.",
       "No usa caudales, porque la red no los registra en las mismas muestras. Por eso no calcula cargas en kilogramos por día ni la dilución de cada afluente.",
       "Reducir la DQO no aumenta el oxígeno en la simulación. Los dos se mueven por separado.",
       "El subíndice de la DQO cambia por escalones, en 20, 25, 40 y 80 mg/L. Una reducción que no cruza un escalón no modifica el ICA7. Los coliformes fecales por encima de 1.600 NMP/100 mL y la conductividad por encima de 271 µS/cm tampoco lo modifican. Debajo de cada control se indica cuando esto ocurre.",
