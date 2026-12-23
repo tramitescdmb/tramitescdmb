@@ -154,7 +154,7 @@ export const FICHAS_MINERIA = {
   atipicos: "Registros muy alejados de lo usual. Cada uno se compara con el valor central (mediana) de la serie y se listan los ocho más alejados.",
   comparacion: (p: Parametro, continua: boolean) =>
     `Estaciones ordenadas por el ${!continua ? "valor central (mediana)" : p.acumulado ? "total" : "promedio"} de su último año ${continua ? "completo" : "con muestras"}. Se clasifican en alto, medio o bajo y se indica su tendencia.`,
-  inferencias: "Cada inferencia con lo que se calculó, sus cifras y su gráfica. Las pruebas estadísticas y las fuentes están en «Sustento técnico».",
+  inferencias: "Cada inferencia con su conclusión, la evidencia en cifras, la gráfica y el razonamiento. El cálculo, las pruebas estadísticas y las fuentes están en «Sustento técnico».",
   asociaciones: (continua: boolean) => `Relación del parámetro con los demás que se miden ${continua ? "el mismo día" : "en la misma muestra"} en la estación. +1: suben juntos; −1: uno sube cuando el otro baja.`,
   enso: "Meses de El Niño, de La Niña y neutros frente a lo usual de cada mes. Cada mes se clasifica con el índice ONI (temperatura del océano Pacífico ecuatorial), que publica el Centro de Predicción Climática de la NOAA (cpc.ncep.noaa.gov) y el SIC consulta una vez al día.",
   aportes: "Cuánto baja el ICA7 cada variable. Se calcula lo que le falta a cada una para su valor óptimo, según su peso en el índice.",

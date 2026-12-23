@@ -25,3 +25,14 @@ export function nombreCorto(red: Red, codigo: string): string {
   const sigla = nombre.match(/PM[\d.]+|DBO5|DQO|^pH/)?.[0];
   return sigla ?? nombre[0].toLowerCase() + nombre.slice(1);
 }
+
+/** El nombre corto que va después de «de» en una frase: «PM2.5», «ozono», «DBO5», «coliformes fecales», «ICA7». */
+export const deNombre = (p: { nombre: string }) => {
+  const sigla = p.nombre.match(/\(([A-Z0-9]+)\)$/)?.[1];
+  if (sigla) return sigla;
+  const n = p.nombre.replace(/^Material particulado /, "").replace(/,.*$/, "");
+  return /^([A-Z]{2}|pH)/.test(n) ? n : n[0].toLowerCase() + n.slice(1);
+};
+/** Los índices y el pH llevan artículo («del ICA7») y sus valores no llevan unidad («0,70», no «0,70 ICA7»). */
+export const pulirIndices = (texto: string) =>
+  texto.replace(/(\d) (ICA7|ICOMI|ICOMO|ICOSUS)\b/g, "$1").replace(/\bde (ICA7|ICOMI|ICOMO|ICOSUS|pH)\b/g, "del $1").replace(/\bentre (ICA7|ICOMI|ICOMO|ICOSUS)\b/g, "entre el $1");
