@@ -3,27 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText, Loader2, ScrollText } from "lucide-react";
 import { memorandoAPdf } from "@/lib/memorando-pdf";
+import { cargarPdfJs } from "@/lib/pdfjs-cliente";
 import { DocumentoMemorando, type DatosDocumentoMemorando } from "@/components/memorandos/DocumentoMemorando";
+import { ImprimirMemorando } from "@/components/memorandos/ImprimirMemorando";
 
 /** Espera tras la última tecla antes de volver a armar las páginas (no se genera el PDF en cada letra). */
 const ESPERA_MS = 700;
-
-type PdfJs = typeof import("pdfjs-dist");
-let pdfjsCargado: Promise<PdfJs> | null = null;
-
-function cargarPdfJs(): Promise<PdfJs> {
-  pdfjsCargado ??= import("pdfjs-dist").then((m) => {
-    m.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-    return m;
-  });
-  return pdfjsCargado;
-}
 
 /**
  * Vista previa del memorando por páginas: arma el mismo PDF que se descarga (memorando-pdf.ts, hoja
  * carta, mismos márgenes y cortes) y dibuja cada hoja, con su «Página X de N». Así lo que se ve al
  * escribir es exactamente lo que saldrá. Mientras se arma la primera vez, o si el navegador no puede
- * dibujar el PDF, se muestra el documento continuo.
+ * dibujar el PDF, se muestra el documento continuo. «Imprimir» manda ese mismo PDF en hoja carta.
  */
 export function VistaPaginasMemorando({ datos }: { datos: DatosDocumentoMemorando }) {
   const [modo, setModo] = useState<"paginas" | "continuo">("paginas");
@@ -84,15 +75,18 @@ export function VistaPaginasMemorando({ datos }: { datos: DatosDocumentoMemorand
           )}
           {modo === "paginas" && armando && <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin text-stone-400" aria-label="Actualizando" />}
         </p>
-        <div className="inline-flex rounded-lg bg-stone-200/70 p-0.5" role="group" aria-label="Visor">
-          <button type="button" onClick={() => setModo("paginas")} aria-pressed={modo === "paginas"} className={boton(modo === "paginas")}>
-            <FileText className="h-3.5 w-3.5" aria-hidden />
-            Por página
-          </button>
-          <button type="button" onClick={() => setModo("continuo")} aria-pressed={modo === "continuo"} className={boton(modo === "continuo")}>
-            <ScrollText className="h-3.5 w-3.5" aria-hidden />
-            Continuo
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ImprimirMemorando datos={datos} titulo="Vista previa del memorando" compacto />
+          <div className="inline-flex rounded-lg bg-stone-200/70 p-0.5" role="group" aria-label="Visor">
+            <button type="button" onClick={() => setModo("paginas")} aria-pressed={modo === "paginas"} className={boton(modo === "paginas")}>
+              <FileText className="h-3.5 w-3.5" aria-hidden />
+              Por página
+            </button>
+            <button type="button" onClick={() => setModo("continuo")} aria-pressed={modo === "continuo"} className={boton(modo === "continuo")}>
+              <ScrollText className="h-3.5 w-3.5" aria-hidden />
+              Continuo
+            </button>
+          </div>
         </div>
       </div>
       <div className="max-h-[85vh] overflow-auto rounded-2xl border border-stone-200 bg-stone-100 p-3 shadow-soft">
