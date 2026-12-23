@@ -2,6 +2,7 @@
 
 // GECON · Solicitud de prestación de servicios: formulario de datos, cargue por ranura, radicar y recibir.
 
+import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Search, Send, Trash2, UploadCloud, Undo2, XCircle } from "lucide-react";
@@ -71,10 +72,12 @@ export function FormularioSolicitudContrato({
   // Como el bloque «Contratista» de «Nuevo expediente»: trae nombre y correo de GECON o de SECOP II.
   const [buscando, setBuscando] = useState(false);
   const [encontrado, setEncontrado] = useState<string | null>(null);
+  const [docAlertas, setDocAlertas] = useState<string | null>(null);
   async function buscarOferente() {
     setBuscando(true);
     setError(null);
     setEncontrado(null);
+    setDocAlertas(datos.oferenteDocumento);
     try {
       const r = (await enviar(`/api/contratacion/solicitudes/oferente?doc=${encodeURIComponent(datos.oferenteDocumento.replace(/\D/g, ""))}`, "GET")) as {
         nombre: string | null;
@@ -168,6 +171,11 @@ export function FormularioSolicitudContrato({
           </div>
           {encontrado && <span className="mt-0.5 block font-normal text-stone-500">{encontrado}</span>}
         </div>
+        {docAlertas && docAlertas === datos.oferenteDocumento && (
+          <div className="sm:col-span-2">
+            <AlertasDocumento key={docAlertas} documento={docAlertas} automatico />
+          </div>
+        )}
         <label className="block text-xs font-medium text-stone-600 sm:col-span-2">
           Correo personal del oferente
           <input type="email" value={datos.oferenteCorreo} onChange={(e) => cambiar("oferenteCorreo", e.target.value)} maxLength={200} placeholder="nombre@gmail.com" className={campo} />
