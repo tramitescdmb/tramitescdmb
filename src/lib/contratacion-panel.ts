@@ -22,6 +22,7 @@ import { listarBuzon } from "@/lib/solicitudes-firma";
 import { CODIGOS_FORMATO_POR_PERIODOS, calcularPeriodosInforme, etiquetaRangoPeriodo, periodosPorRadicar } from "@/lib/periodos-informe";
 import { fechaArchivoColombia } from "@/lib/fecha";
 import { puedeCargarSegunQuien, quienCargaRequisito } from "@/lib/gecon-quien-carga";
+import type { RequisitoOrdenableFo80 } from "@/lib/gecon-orden-fo80";
 import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
 
 export function hoyColombia(): Date {
@@ -46,7 +47,9 @@ export type InformePorRadicar = {
 export type DocumentoPorGestionar = {
   id: string;
   nombre: string;
-  creado: Date;
+  createdAt: Date;
+  storagePath: string;
+  requisito: RequisitoOrdenableFo80 | null;
   subidoPor: string;
   expediente: { id: string; numero: string; numeroContrato: string | null; codigoProceso: string | null; contratista: string | null };
 };
@@ -90,6 +93,8 @@ const SELECT_DOCUMENTO_POR_GESTIONAR = {
   id: true,
   nombre: true,
   createdAt: true,
+  storagePath: true,
+  requisito: { select: { nombre: true, codigoFormato: true, orden: true, etapa: true, causalContratacionDirecta: true } },
   subidoPor: { select: { nombre: true } },
   expediente: { select: { id: true, numero: true, numeroContrato: true, codigoProceso: true, contratista: { select: { nombreORazonSocial: true } } } },
 } satisfies Prisma.DocumentoContratoSelect;
@@ -98,7 +103,9 @@ function aDocumentoPorGestionar(d: Prisma.DocumentoContratoGetPayload<{ select: 
   return {
     id: d.id,
     nombre: d.nombre,
-    creado: d.createdAt,
+    createdAt: d.createdAt,
+    storagePath: d.storagePath,
+    requisito: d.requisito,
     subidoPor: d.subidoPor.nombre,
     expediente: { ...d.expediente, contratista: d.expediente.contratista?.nombreORazonSocial ?? null },
   };

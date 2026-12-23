@@ -541,6 +541,13 @@ export default async function ContratacionAyudaPage() {
           texto: la profesión se escribe a mano.
         </p>
         <p>
+          <strong>Educación y experiencia por tipo.</strong> En la solicitud, en el expediente y en el Panel, estos soportes van en el orden de la
+          hoja de vida del SIGEP II: educación formal (del título más alto al más bajo), educación para el trabajo y el desarrollo humano
+          (programas de mínimo 160 horas), educación informal (cursos, diplomados y seminarios), idiomas, experiencia laboral y experiencia
+          docente. Cada documento se ve con el nombre de su archivo, y de ese nombre sale el tipo. Si el archivo no dice qué es, queda «por
+          identificar»: con el lápiz del expediente se le pone el nombre («Curso de Excel», «Técnico laboral en sistemas») y pasa a su grupo.
+        </p>
+        <p>
           Cada documento del oferente tiene un nombre de archivo fijo (01_HOJA_DE_VIDA_SIGEP.pdf, 03A_EDUCACION_FORMAL.pdf, 04_ANTECEDENTES_FISCALES.pdf…),
           que se ve en su casilla. En «Instrucciones para el oferente» está el texto para copiar en el correo: el oferente envía un ZIP llamado
           CC más su cédula, con un PDF por documento. Con «Cargar el ZIP del oferente», GECON abre el ZIP en el navegador, deja solo los PDF y

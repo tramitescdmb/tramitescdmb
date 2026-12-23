@@ -97,7 +97,7 @@ export function instruccionesParaOferente(): string {
     ...ARCHIVOS_OFERENTE.map((a) => `${a.archivo}.pdf — ${a.descripcion}`),
     "",
     "Si un documento no le aplica, no lo incluya.",
-    "Si tiene varios diplomas o certificaciones, puede unirlos en un solo PDF o numerarlos: 03A_EDUCACION_FORMAL_1.pdf, 03A_EDUCACION_FORMAL_2.pdf.",
+    "Si tiene varios diplomas, cursos o certificaciones, envíe un PDF por cada uno y agregue al nombre de qué es: 03A_EDUCACION_FORMAL_Ingenieria_ambiental.pdf, 03B_EDUCACION_NO_FORMAL_Curso_Excel.pdf, 03C_EXPERIENCIA_Alcaldia_de_Giron.pdf.",
     "Su usuario de SECOP II no es un archivo: escríbalo en el correo.",
     "Procure que cada PDF pese menos de 2 MB.",
   ].join("\n");

@@ -48,6 +48,7 @@ import { CargarZipOferente, InstruccionesOferente } from "@/components/gecon/Zip
 import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
 import { puedeConsultarAlertas } from "@/lib/gecon-alertas-permiso";
 import { archivoDeRanura } from "@/lib/gecon-archivos-oferente";
+import { archivosDeCasilla } from "@/lib/gecon-soportes";
 
 const ESTADO_RANURA: Record<EstadoRanura, { texto: string; icono: typeof CheckCircle2; clase: string }> = {
   FALTA: { texto: "Falta", icono: XCircle, clase: "text-red-600" },
@@ -128,20 +129,24 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
                 Nombre del archivo: <span className="font-mono">{archivoDeRanura(r.clave)}</span>
               </p>
             )}
-            {propios.length > 0 && (
-              <ul className="mt-1.5 space-y-1">
-                {propios.map((d, i) => (
-                  <ArchivoSolicitud
-                    key={d.id}
-                    expedienteId={id}
-                    doc={d}
-                    usuarioId={session.userId}
-                    puedeQuitar={puedeQuitarDocumentoSolicitud(permisos, session.userId, sp, { subidoPorId: d.subidoPorId, firmas: d.firmas.length })}
-                    versionAnterior={Boolean(r.firma) && i < propios.length - 1}
-                  />
-                ))}
-              </ul>
-            )}
+            {/* Lo que se firma va por versiones; lo del oferente, por tipo de soporte y con el nombre de cada archivo. */}
+            {(r.firma ? [{ clave: r.clave, titulo: "", documentos: propios.map((doc) => ({ doc, nombre: doc.nombre })) }] : archivosDeCasilla(propios)).map((g) => (
+              <div key={g.clave} className="mt-1.5">
+                {!r.firma && g.clave !== "CASILLA" && <p className="text-xs font-semibold text-stone-600">{g.titulo}</p>}
+                <ul className="space-y-1">
+                  {g.documentos.map(({ doc: d, nombre }, i) => (
+                    <ArchivoSolicitud
+                      key={d.id}
+                      expedienteId={id}
+                      doc={{ ...d, nombre }}
+                      usuarioId={session.userId}
+                      puedeQuitar={puedeQuitarDocumentoSolicitud(permisos, session.userId, sp, { subidoPorId: d.subidoPorId, firmas: d.firmas.length })}
+                      versionAnterior={Boolean(r.firma) && i < propios.length - 1}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
             {esRanuraDeRevisionServidor(r.clave) && revisionDe(r.clave)?.estado === "CUMPLE" && (
               <p className="mt-1 text-xs text-emerald-700">Verificado por la Oficina de Contratación: cumple.</p>
             )}

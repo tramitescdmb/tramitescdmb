@@ -31,6 +31,7 @@ import { textoEsperaA, textoRecordatorio } from "@/components/EsperaTurnoFirma";
 import { contarPendientesSolicitudes, contarSolicitudesEnTramite } from "@/lib/gecon-solicitudes";
 import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
 import { invitacionesPendientes } from "@/lib/gecon-propuesta";
+import { organizarDocumentos } from "@/lib/gecon-soportes";
 import { sinEnlaceSecopDe } from "@/lib/gecon-seguimiento";
 
 const COLOR_ETAPA: Record<string, string> = { PRECONTRACTUAL: "#2a78d6", CONTRACTUAL: "#d16f00", POSTCONTRACTUAL: "#4a3aa7" };
@@ -57,15 +58,43 @@ function GrupoContrato({
   );
 }
 
-function EnlaceDocumento({ d }: { d: DocumentoPorGestionar }) {
+function EnlaceDocumento({ d, nombre = d.nombre }: { d: DocumentoPorGestionar; nombre?: string }) {
   return (
     <Link
       href={`/contratacion/expedientes/${d.expediente.id}#documento-${d.id}`}
       title={`Subido por ${d.subidoPor}`}
-      className="rounded-md border border-stone-200 bg-white px-2 py-0.5 text-xs text-stone-700 hover:border-cdmb-300 hover:bg-cdmb-50"
+      className="max-w-full break-words rounded-md border border-stone-200 bg-white px-2 py-0.5 text-xs text-stone-700 hover:border-cdmb-300 hover:bg-cdmb-50"
     >
-      {d.nombre}
+      {nombre}
     </Link>
+  );
+}
+
+/** Los documentos de un contrato: los únicos en su casilla y, debajo, los soportes por tipo con el nombre de cada archivo. */
+function DocumentosDelContrato({ docs }: { docs: DocumentoPorGestionar[] }) {
+  const { sueltos, grupos } = organizarDocumentos(docs);
+  return (
+    <>
+      {sueltos.length > 0 && (
+        <div className="flex w-full flex-wrap gap-1.5">
+          {sueltos.map((d) => (
+            <EnlaceDocumento key={d.id} d={d} />
+          ))}
+        </div>
+      )}
+      {grupos.map((g) => (
+        <div key={g.clave} className="w-full">
+          <p className="mb-1 text-xs font-semibold text-stone-600" title={g.ayuda ?? undefined}>
+            {g.titulo} <span className="font-normal text-stone-400">({g.documentos.length})</span>
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {g.documentos.map(({ doc, nombre }) => (
+              <EnlaceDocumento key={doc.id} d={doc} nombre={nombre} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -87,9 +116,7 @@ function TarjetaDocumentos({ id, titulo, icon, tono, descripcion, total, docs, v
         <ListaTablero>
           {agruparPorExpediente(docs).map((g) => (
             <GrupoContrato key={g.expediente.id} expediente={g.expediente} contratista={g.expediente.contratista}>
-              {g.documentos.map((d) => (
-                <EnlaceDocumento key={d.id} d={d} />
-              ))}
+              <DocumentosDelContrato docs={g.documentos} />
             </GrupoContrato>
           ))}
         </ListaTablero>
