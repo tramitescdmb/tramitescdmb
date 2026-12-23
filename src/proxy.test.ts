@@ -30,4 +30,13 @@ describe("sesión en la red de monitoreo, que también es pública", () => {
       expect(res.cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
     }
   });
+
+  it("«Mis informes» pide ingresar y vuelve a lo que estaba armado", async () => {
+    const ruta = "/red-monitoreo/mis-informes/constructor?red=AIRE&estacion=AIRE%3A1";
+    for (const cookie of [undefined, await token(-10)]) {
+      const destino = new URL((await pedir(ruta, cookie)).headers.get("location")!);
+      expect(destino.pathname).toBe("/login");
+      expect(destino.searchParams.get("next")).toBe(ruta);
+    }
+  });
 });

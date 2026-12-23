@@ -26,6 +26,8 @@ const PUBLIC_PATHS = [
 ];
 /** Páginas públicas que también usan los funcionarios con sesión: trabajar en ellas cuenta como actividad. */
 const PUBLICAS_CON_SESION = ["/red-monitoreo", "/api/red-monitoreo"];
+/** Dentro de lo público, lo que es de cada persona: sin sesión pide ingresar y luego vuelve a la misma dirección, con lo elegido. */
+const MIS_INFORMES = "/red-monitoreo/mis-informes";
 const PUBLIC_PREFIXES = ["/pqrsd", "/api/pqrsd", "/solicitud-ambiental", "/api/solicitud-ambiental", "/verificar", "/validar-firma", "/api/validar-firma", "/api/fondo-historico", "/red-monitoreo", "/api/red-monitoreo", "/api/almacen", "/api/oai", "/api/cmis", "/geo", "/acceso-oferente", "/api/acceso-oferente"];
 
 export async function proxy(req: NextRequest) {
@@ -43,15 +45,17 @@ export async function proxy(req: NextRequest) {
 
   if (token && PUBLICAS_CON_SESION.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const vigente = await refreshSessionToken(token);
-    return vigente ? conSesion(vigente) : next();
+    if (vigente) return conSesion(vigente);
   }
+  const esMisInformes = pathname === MIS_INFORMES || pathname.startsWith(`${MIS_INFORMES}/`);
 
   if (
-    PUBLIC_PATHS.includes(pathname) ||
-    PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
-    esSitioPublicoNV(pathname) ||
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon")
+    !esMisInformes &&
+    (PUBLIC_PATHS.includes(pathname) ||
+      PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
+      esSitioPublicoNV(pathname) ||
+      pathname.startsWith("/_next") ||
+      pathname.startsWith("/favicon"))
   ) {
     return next();
   }
@@ -61,7 +65,7 @@ export async function proxy(req: NextRequest) {
   if (!resultado) {
     const loginUrl = new URL("/login", req.url);
     const esLectura = req.method === "GET" || req.method === "HEAD";
-    if (esLectura && pathname !== "/") loginUrl.searchParams.set("next", pathname);
+    if (esLectura && pathname !== "/") loginUrl.searchParams.set("next", esMisInformes ? pathname + req.nextUrl.search : pathname);
     const res = NextResponse.redirect(loginUrl, esLectura ? 307 : 303);
     if (token) res.cookies.delete(SESSION_COOKIE_NAME);
     return res;
