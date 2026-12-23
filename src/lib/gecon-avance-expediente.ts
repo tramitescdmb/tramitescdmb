@@ -38,3 +38,40 @@ export function turnosDeFirma(docs: readonly DocumentoParaTurno[]): TurnoDeFirma
     return [{ documentoId: d.id, documento: d.nombre, turno, despues }];
   });
 }
+
+/**
+ * A qué parte del expediente lleva cada paso del flujo del CD-CPS en «En qué va» (23-dic-2026): al documento del
+ * A-BS-FO80 que se trabaja en ese paso o al grupo de documentos; null si el paso no tiene documento propio (se va al flujo).
+ */
+const DESTINO_POR_PASO: readonly [RegExp, { fo80: number } | { grupo: string }][] = [
+  [/^validar la documentacion/, { grupo: "UNIDAD_GESTORA" }],
+  [/^solicitar certificado del paa/, { fo80: 7 }],
+  [/^certificar existencia en el paa/, { fo80: 8 }],
+  [/^expedir el cdp/, { fo80: 9 }],
+  [/^elaborar el analisis del sector/, { fo80: 4 }],
+  [/^elaborar estudio previo/, { fo80: 10 }],
+  [/^revisar y aprobar analisis/, { fo80: 4 }],
+  [/^publicar la invitacion/, { fo80: 11 }],
+  [/^propuesta y aceptacion/, { grupo: "OFERENTE" }],
+  [/^verificar la propuesta/, { grupo: "OFERENTE" }],
+  [/^evaluar idoneidad/, { fo80: 32 }],
+  [/^revisar acta de idoneidad/, { fo80: 32 }],
+  [/^expedir el registro presupuestal/, { fo80: 36 }],
+  [/^aprobar garantias/, { fo80: 37 }],
+];
+
+const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+export function destinoDelPaso(nombre: string): { fo80: number } | { grupo: string } | null {
+  const n = sinTildes(nombre);
+  return DESTINO_POR_PASO.find(([r]) => r.test(n))?.[1] ?? null;
+}
+
+export type AnclasDelChecklist = { porFo80: Readonly<Record<number, string>>; porGrupo: Readonly<Record<string, string>> };
+
+/** El ancla del documento o grupo del paso, si está en el checklist que se ve; si no, null. */
+export function anclaDelPaso(nombre: string, anclas: AnclasDelChecklist): string | null {
+  const d = destinoDelPaso(nombre);
+  if (!d) return null;
+  return "fo80" in d ? (anclas.porFo80[d.fo80] ?? null) : (anclas.porGrupo[d.grupo] ?? null);
+}

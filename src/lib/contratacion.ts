@@ -933,6 +933,57 @@ export async function validarDocumentoContrato(
 }
 
 /**
+ * Quita la validación de un documento de Precontractual aprobado por error (pedido del usuario, 23-dic-2026): vuelve a
+ * «Pendiente de revisión» para validarlo o devolverlo otra vez. Solo mientras el expediente sigue en Precontractual y si
+ * el documento no tiene firmas; queda el motivo en el historial y en la auditoría.
+ */
+export async function quitarValidacionDocumentoContrato(
+  documentoId: string,
+  usuarioId: string,
+  motivo: string,
+  opts: { ip?: string | null; userAgent?: string | null } = {}
+): Promise<void> {
+  const texto = motivo.trim().slice(0, 1000);
+  if (texto.length < 5) throw new Error("Escriba por qué se quita la validación.");
+  const doc = await db.documentoContrato.findUnique({
+    where: { id: documentoId },
+    select: {
+      nombre: true,
+      expedienteId: true,
+      estadoValidacion: true,
+      etapa: true,
+      storagePath: true,
+      expediente: { select: { etapaActual: true, cerrado: true } },
+      _count: { select: { firmas: true } },
+    },
+  });
+  if (!doc) throw new Error("El documento no existe.");
+  if (doc.etapa !== "PRECONTRACTUAL") throw new Error("Solo se quita la validación de documentos de la etapa Precontractual.");
+  if (doc.expediente.cerrado || doc.expediente.etapaActual !== "PRECONTRACTUAL") {
+    throw new Error("La etapa Precontractual ya se aprobó: su validación ya no se cambia.");
+  }
+  if (doc.estadoValidacion !== "APROBADO") throw new Error("Este documento no está validado.");
+  if (doc._count.firmas > 0) throw new Error(MENSAJE_DOCUMENTO_YA_FIRMADO);
+
+  const { count } = await db.documentoContrato.updateMany({
+    where: { id: documentoId, estadoValidacion: "APROBADO", storagePath: doc.storagePath },
+    data: { estadoValidacion: "PENDIENTE", validadoPorId: null, validadoEn: null },
+  });
+  if (count === 0) throw new Error(MENSAJE_DOCUMENTO_CAMBIO_VALIDACION);
+  const detalle = `Quitó la validación de "${doc.nombre}": ${texto}`;
+  await registrarEventoContratacion(doc.expedienteId, "DOCUMENTO_VALIDACION_QUITADA", detalle, usuarioId);
+  await registrarAuditoriaDoc({
+    entidad: "DocumentoContrato",
+    entidadId: documentoId,
+    accion: "MODIFICA",
+    usuarioId,
+    ip: opts.ip ?? null,
+    userAgent: opts.userAgent ?? null,
+    detalle,
+  });
+}
+
+/**
  * Devuelve un documento de Precontractual (p. ej. la hoja de vida) con observaciones: queda rechazado,
  * quien lo subió recibe el aviso y debe cargar una versión corregida, que es la que cuenta en la lista.
  */

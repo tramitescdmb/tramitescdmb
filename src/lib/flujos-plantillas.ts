@@ -804,6 +804,18 @@ export const PLANTILLAS_FLUJO: PlantillaFlujo[] = [
     causalContratacionDirecta: "SERVICIOS_PROFESIONALES_APOYO",
     pasos: [
       {
+        // Lo primero del Profesional líder es validar (o devolver) lo que cargó la Unidad Gestora: GECON no deja dar
+        // «Documentación validada» mientras quede algo sin validar (pedido del usuario, 23-dic-2026).
+        clave: "validar_documentacion",
+        nombre: "Validar la documentación de la Unidad Gestora",
+        tipo: "TAREA",
+        asignacion: "PERSONAL_ASIGNADO",
+        slaDiasHabiles: 1,
+        instrucciones:
+          "Profesional líder: revise en Precontractual cada documento que cargó la Unidad Gestora (los de la dependencia, Talento Humano y los del oferente). Valide lo que cumple y devuelva con observaciones lo que deba corregirse. Con todo validado, marque «Documentación validada».",
+        transiciones: [{ etiqueta: "Documentación validada", hacia: "solicitud_paa_cdp" }],
+      },
+      {
         clave: "solicitud_paa_cdp",
         nombre: "Solicitar certificado del PAA y CDP",
         tipo: "TAREA",

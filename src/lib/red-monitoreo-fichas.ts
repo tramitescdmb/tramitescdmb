@@ -133,7 +133,7 @@ export const FICHA_MINERIA: Record<Red, string> = {
 };
 /** Segunda pestaña de «Minería de datos», igual en las tres redes. */
 export const FICHA_INFERENCIA =
-  "Inferencia es la causa más probable de cada resultado. Se obtiene al cruzar las mediciones con la época del año, la lluvia, otros parámetros, las demás estaciones y la norma. El cruce muestra una coincidencia y no prueba la causa.";
+  "Inferencia es la explicación técnica más probable de cada resultado. Se obtiene al cruzar las mediciones con la época del año, la lluvia, otros parámetros, las demás estaciones y la norma. El cruce muestra una coincidencia y no prueba la causa.";
 export const FICHAS_MINERIA = {
   anual: (p: Parametro, continua: boolean) =>
     !continua
@@ -186,7 +186,7 @@ export const FICHAS_INFORMES = {
   objetivos: "Número de muestras del periodo que cumplen el objetivo de calidad del tramo, frente al total evaluado.",
 };
 
-export const FICHA_ESTADO = "Indica si las estaciones de calidad del aire están midiendo: días con dato válido y mediciones que dejaron de llegar. Una medición es un parámetro en una estación.";
+export const FICHA_ESTADO = "Indica hasta dónde llegan los datos cargados de las estaciones de calidad del aire: días con dato válido y mediciones que dejaron de llegar. No muestra si los equipos están funcionando en este momento. Una medición es un parámetro en una estación.";
 export const FICHAS_ESTADO = {
   captura: `Porcentaje de ${DIA_VALIDO}, sobre los días transcurridos desde el primer dato de cada estación. La mayor interrupción es la secuencia más larga de días seguidos sin dato válido.`,
   detenidas: (dias: number) => `Mediciones con más de ${dias} días de atraso frente al último dato de la red. Después de un año sin datos salen de la lista.`,

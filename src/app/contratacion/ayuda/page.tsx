@@ -570,7 +570,10 @@ export default async function ContratacionAyudaPage() {
           demás GECON les muestra «Lo carga…» en lugar de «Subir». En esa etapa el checklist se ve por responsable (Unidad Gestora,
           Talento Humano, Banco de Proyectos, documentos del oferente, Oficina de Contratación, Presupuesto y legalización), con «Le
           corresponde a usted» en lo suyo, y arriba el recuadro «En qué va»: el paso del flujo, de quién es el turno, las firmas pendientes y
-          lo que falta revisar. El Administrador o el Jefe de contratación puede
+          lo que falta revisar. Un documento validado por error se vuelve a «Pendiente de revisión» con «Quitar validación» (con el motivo),
+          mientras la etapa siga abierta y el documento no tenga firmas. En el flujo del CD-CPS con propuesta, el primer paso del Profesional líder es «Validar la
+          documentación de la Unidad Gestora»: no avanza mientras quede algo de ella sin validar o devuelto sin corregir. Cada
+          paso de «En qué va» lleva a su lugar en el Flujo de trabajo. El Administrador o el Jefe de contratación puede
           cargar cualquiera para corregir, y si el expediente lo creó Contratación sin solicitud, Contratación también carga lo de los
           demás.
         </p>
