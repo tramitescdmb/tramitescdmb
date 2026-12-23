@@ -40,7 +40,7 @@ export type DocumentoConArchivo = {
   requisito: { nombre: string; codigoFormato: string | null } | null;
 };
 
-export type DocumentoNombrado<T> = { doc: T; nombre: string; /** El archivo no traía un nombre que lo identifique. */ sinNombre: boolean };
+export type DocumentoNombrado<T> = { doc: T; nombre: string; /** El archivo no traía un nombre que lo identifique. */ sinNombre: boolean; /** Soporte de educación al que hay que ponerle nombre antes de radicar o validar. */ faltaNombre: boolean };
 export type GrupoSoportes<T> = { clave: string; titulo: string; ayuda: string | null; documentos: DocumentoNombrado<T>[] };
 
 const normal = (t: string) =>
@@ -51,9 +51,9 @@ const normal = (t: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/** Nombres que ponen el escáner, el teléfono o el sistema: no dicen qué documento es. */
+/** Nombres que ponen el escáner, el teléfono o el sistema, o tan generales («diploma», «curso») que no dicen qué documento es. */
 const SIN_SIGNIFICADO =
-  /^(?:scan|scanned|escaneo|escaneado|escanear|escaner|camscanner|adobe|img|image|imagen|foto|doc|docs|document|documento|documentos|archivo|file|pdf|nuevo|new|copia|copy|de|wa|whatsapp|at|am|pm|sin|titulo|untitled|merged|compressed|comprimido)\d*$|^(?:[a-z]?\d+[a-z]?|[0-9a-f]{8,})$/;
+  /^(?:scan|scanned|escaneo|escaneado|escanear|escaner|camscanner|adobe|img|image|imagen|foto|doc|docs|document|documento|documentos|archivo|file|pdf|nuevo|new|copia|copy|de|wa|whatsapp|at|am|pm|sin|titulo|untitled|merged|diplomas?|actas?|grado|certificad[oa]s?|constancias?|cursos?|diplomados?|seminarios?|soportes?|estudios?|educacion|formal|no|y|compressed|comprimido)\d*$|^(?:[a-z]?\d+[a-z]?|[0-9a-f]{8,})$/;
 
 const TILDES: Record<string, string> = {
   tecnico: "técnico",
@@ -110,7 +110,9 @@ const NOMBRES_DE_CASILLA = new Set(RANURAS_SOLICITUD.flatMap((r) => [r.nombre, r
 /** El nombre propio del documento: el que le puso una persona o, si es el genérico de la casilla, el del archivo. */
 export function nombrePropio(d: Pick<DocumentoConArchivo, "nombre" | "storagePath" | "requisito">): string | null {
   const generico = d.requisito !== null && (d.nombre === d.requisito.nombre || NOMBRES_DE_CASILLA.has(d.nombre));
-  return generico ? nombreDelArchivo(d.storagePath) : d.nombre;
+  if (generico) return nombreDelArchivo(d.storagePath);
+  // Una casilla que aún no está en el catálogo guarda el nombre del archivo tal como se cargó, con su extensión.
+  return d.requisito === null && /\.[a-z0-9]{2,5}$/i.test(d.nombre) ? nombreDelArchivo(d.nombre) : d.nombre;
 }
 
 const ETDH = /\b(tecnic[oa]s? laboral(es)?|tecnic[oa]s? por competencias|conocimientos academicos|aptitud ocupacional|etdh|educacion para el trabajo)\b/;
@@ -139,12 +141,56 @@ function nivel(nombre: string | null): number {
   return i < 0 ? NIVELES.length : i;
 }
 
-const claveDe = (d: DocumentoConArchivo) => ranuraDeDocumento({ categoria: d.categoria ?? null, requisito: d.requisito })?.clave ?? null;
+const claveDe = (d: Pick<DocumentoConArchivo, "requisito" | "categoria">) => ranuraDeDocumento({ categoria: d.categoria ?? null, requisito: d.requisito })?.clave ?? null;
+
+// ───────────────────────── Nombre obligatorio de los soportes de educación (decisión del usuario, 23-dic-2026) ─────────────────────────
+
+export type ClaveEducacion = "educacion_formal" | "educacion_no_formal";
+
+/** Qué es el soporte: lo elige quien pone el nombre cuando GECON no lo identifica. */
+export const CLASES_EDUCACION: Record<ClaveEducacion, readonly string[]> = {
+  educacion_formal: ["Doctorado", "Maestría", "Especialización", "Profesional", "Tecnólogo", "Técnico profesional", "Bachiller"],
+  educacion_no_formal: ["Curso", "Diplomado", "Seminario", "Taller", "Técnico laboral", "Conocimientos académicos"],
+};
+
+/** Casilla de educación del documento, o null si es de otra. */
+export function claveEducacion(d: Pick<DocumentoConArchivo, "requisito" | "categoria">): ClaveEducacion | null {
+  const clave = claveDe(d);
+  return clave === "educacion_formal" || clave === "educacion_no_formal" ? clave : null;
+}
+
+/** El soporte de educación no dice qué título, curso o diplomado es: hay que ponerle nombre. */
+export function faltaNombre(d: Pick<DocumentoConArchivo, "nombre" | "storagePath" | "requisito" | "categoria">): boolean {
+  const clave = claveEducacion(d);
+  if (!clave) return false;
+  const nombre = nombrePropio(d);
+  return nombre === null || tipoDeSoporte(clave, nombre) === "NO_FORMAL_POR_IDENTIFICAR";
+}
+
+export const MENSAJE_FALTA_NOMBRE = "Falta decir qué título, curso o diplomado es: póngale el nombre al documento antes de continuar.";
+
+/** «Curso: Excel avanzado». Lanza el error que ve la persona si la clase no es de la casilla o el nombre no dice nada. */
+export function componerNombreSoporte(clave: ClaveEducacion, clase: string, titulo: string): string {
+  if (!CLASES_EDUCACION[clave].includes(clase)) throw new Error("Elija qué es el documento.");
+  const limpio = titulo.replace(/\s+/g, " ").trim();
+  if (limpio.length > 150) throw new Error("El nombre es muy largo: use máximo 150 caracteres.");
+  if (limpio.length < 3 || normal(limpio).split(" ").every((p) => p === "" || SIN_SIGNIFICADO.test(p))) {
+    throw new Error("Escriba el nombre completo del título, curso o diplomado, como aparece en el documento.");
+  }
+  return ` ${normal(limpio)} `.startsWith(` ${normal(clase)} `) ? limpio : `${clase}: ${limpio}`;
+}
+
+/** Lo que falta por nombrar en la solicitud, para no dejarla radicar así. */
+export function faltantesDeNombre(docs: readonly Pick<DocumentoConArchivo, "nombre" | "storagePath" | "requisito" | "categoria">[]): string[] {
+  const n = docs.filter(faltaNombre).length;
+  if (n === 0) return [];
+  return [`Educación: ${n === 1 ? "falta el nombre de 1 archivo" : `falta el nombre de ${n} archivos`} (diga qué título, curso o diplomado es).`];
+}
 
 function nombrar<T extends DocumentoConArchivo>(docs: readonly T[]): DocumentoNombrado<T>[] {
   return docs.map((doc, i) => {
     const propio = nombrePropio(doc);
-    return { doc, nombre: propio ?? `Archivo ${i + 1} (sin nombre)`, sinNombre: propio === null };
+    return { doc, nombre: propio ?? `Archivo ${i + 1} (sin nombre)`, sinNombre: propio === null, faltaNombre: faltaNombre(doc) };
   });
 }
 

@@ -73,7 +73,8 @@ import { puedeCargarSegunQuien, quienCargaEnTexto, quienCargaRequisito } from "@
 import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
 import { comoSeFirmaRequisito, soloSeValida, textoSoloSeValida } from "@/lib/gecon-firma-requisito";
 import { requisitoAdmiteVariosArchivos } from "@/lib/gecon-solicitud";
-import { archivosDeCasilla } from "@/lib/gecon-soportes";
+import { CLASES_EDUCACION, archivosDeCasilla, claveEducacion } from "@/lib/gecon-soportes";
+import { NombreSoporte } from "@/components/gecon/NombreSoporte";
 import { agruparPorResponsable, seAgrupaPorResponsable } from "@/lib/gecon-grupos-documentos";
 import { AvanceExpediente } from "@/components/gecon/AvanceExpediente";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
@@ -1314,7 +1315,7 @@ export default async function DetalleExpedienteContractualPage({
                                     </p>
                                   )}
                                   <ul className="divide-y divide-stone-100">
-                                    {g.documentos.map(({ doc, nombre, sinNombre }) => (
+                                    {g.documentos.map(({ doc, nombre, sinNombre, faltaNombre }) => (
                                       <li
                                         key={doc.id}
                                         id={`documento-${doc.id}`}
@@ -1332,8 +1333,19 @@ export default async function DetalleExpedienteContractualPage({
                                           <div className="flex flex-wrap items-center gap-1.5">
                                             <EstadoDocumento estado={doc.estadoValidacion} etapa={etapa} />
                                             <VistaPreviaDocumento url={`/api/contratacion-documentos/${doc.id}`} nombre={nombre} mimeType={doc.mimeType} />
+                                            {faltaNombre &&
+                                              (!expediente.cerrado && (puedeValidarEn(etapa) || puedeSubir) ? (
+                                                <NombreSoporte documentoId={doc.id} clave={claveEducacion(doc)!} clases={CLASES_EDUCACION[claveEducacion(doc)!]} falta />
+                                              ) : (
+                                                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800">Falta el nombre</span>
+                                              ))}
                                             {puedeValidarEn(etapa) && doc.estadoValidacion !== "APROBADO" && (
-                                              <ValidarDocumentoBoton documentoId={doc.id} nombre={nombre} permitirDevolver={doc.estadoValidacion === "PENDIENTE"} />
+                                              <ValidarDocumentoBoton
+                                                documentoId={doc.id}
+                                                nombre={nombre}
+                                                permitirDevolver={doc.estadoValidacion === "PENDIENTE"}
+                                                soloDevolver={faltaNombre}
+                                              />
                                             )}
                                             {puedeGestionarEtapaCerrada &&
                                               (puedeEditarSinTrazaDocumentoContrato(permisos, expediente) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (

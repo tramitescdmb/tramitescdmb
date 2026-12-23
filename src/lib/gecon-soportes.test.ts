@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { archivosDeCasilla, agruparSoportes, nombreDelArchivo, nombrePropio, organizarDocumentos, tipoDeSoporte } from "./gecon-soportes";
+import { archivosDeCasilla, agruparSoportes, componerNombreSoporte, faltaNombre, faltantesDeNombre, nombreDelArchivo, nombrePropio, organizarDocumentos, tipoDeSoporte } from "./gecon-soportes";
 import { ranuraPorClave, requisitoCatalogoDe } from "./gecon-solicitud";
 
 const NO_FORMAL = ranuraPorClave("educacion_no_formal")!.nombre;
@@ -77,5 +77,38 @@ describe("agrupación de los documentos", () => {
     expect(g).toHaveLength(1);
     expect(g[0]!.documentos.map((d) => d.nombre)).toEqual(["EPS Sanitas", "Archivo 2 (sin nombre)"]);
     expect(archivosDeCasilla([])).toEqual([]);
+  });
+});
+
+describe("nombre obligatorio de los soportes de educación", () => {
+  it.each([
+    ["educacion_formal", "scan1.pdf", true],
+    ["educacion_formal", "Diploma.pdf", true],
+    ["educacion_formal", "Ingeniero_civil.pdf", false],
+    ["educacion_no_formal", "Curso.pdf", true],
+    ["educacion_no_formal", "Excel.pdf", true],
+    ["educacion_no_formal", "Curso_Excel.pdf", false],
+    ["experiencia", "scan1.pdf", false],
+    ["rut", "scan1.pdf", false],
+  ])("%s · %s", (clave, archivo, falta) => expect(faltaNombre(doc(clave, archivo))).toBe(falta));
+
+  it("el nombre compuesto deja el documento identificado y en su grupo", () => {
+    for (const [clase, tipo] of [["Curso", "INFORMAL"], ["Diplomado", "INFORMAL"], ["Seminario", "INFORMAL"], ["Taller", "INFORMAL"], ["Técnico laboral", "ETDH"], ["Conocimientos académicos", "ETDH"]] as const) {
+      const d = doc("educacion_no_formal", "scan1.pdf", componerNombreSoporte("educacion_no_formal", clase, "Sistemas"));
+      expect(faltaNombre(d), clase).toBe(false);
+      expect(agruparSoportes([d])[0]!.clave, clase).toBe(tipo);
+    }
+    expect(componerNombreSoporte("educacion_no_formal", "Curso", " Curso  de Excel ")).toBe("Curso de Excel");
+    expect(componerNombreSoporte("educacion_formal", "Profesional", "Ingeniería civil")).toBe("Profesional: Ingeniería civil");
+  });
+
+  it("no acepta un nombre que no dice nada ni una clase de otra casilla", () => {
+    for (const malo of ["", "ab", "curso", "documento 2", "1234", "a".repeat(151)]) expect(() => componerNombreSoporte("educacion_no_formal", "Curso", malo), malo).toThrow();
+    expect(() => componerNombreSoporte("educacion_formal", "Curso", "Excel")).toThrow();
+  });
+
+  it("la solicitud dice cuántos faltan por nombrar", () => {
+    expect(faltantesDeNombre([doc("educacion_formal", "Abogada.pdf")])).toEqual([]);
+    expect(faltantesDeNombre([doc("educacion_formal", "1.pdf"), doc("educacion_no_formal", "2.pdf")])[0]).toContain("2 archivos");
   });
 });

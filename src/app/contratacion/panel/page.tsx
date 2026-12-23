@@ -58,14 +58,15 @@ function GrupoContrato({
   );
 }
 
-function EnlaceDocumento({ d, nombre = d.nombre }: { d: DocumentoPorGestionar; nombre?: string }) {
+function EnlaceDocumento({ d, nombre = d.nombre, faltaNombre = false }: { d: DocumentoPorGestionar; nombre?: string; faltaNombre?: boolean }) {
   return (
     <Link
       href={`/contratacion/expedientes/${d.expediente.id}#documento-${d.id}`}
       title={`Subido por ${d.subidoPor}`}
-      className="max-w-full break-words rounded-md border border-stone-200 bg-white px-2 py-0.5 text-xs text-stone-700 hover:border-cdmb-300 hover:bg-cdmb-50"
+      className={`max-w-full break-words rounded-md border px-2 py-0.5 text-xs hover:border-cdmb-300 hover:bg-cdmb-50 ${faltaNombre ? "border-amber-200 bg-amber-50 text-amber-800" : "border-stone-200 bg-white text-stone-700"}`}
     >
       {nombre}
+      {faltaNombre && " · póngale nombre"}
     </Link>
   );
 }
@@ -88,8 +89,8 @@ function DocumentosDelContrato({ docs }: { docs: DocumentoPorGestionar[] }) {
             {g.titulo} <span className="font-normal text-stone-400">({g.documentos.length})</span>
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {g.documentos.map(({ doc, nombre }) => (
-              <EnlaceDocumento key={doc.id} d={doc} nombre={nombre} />
+            {g.documentos.map(({ doc, nombre, faltaNombre }) => (
+              <EnlaceDocumento key={doc.id} d={doc} nombre={nombre} faltaNombre={faltaNombre} />
             ))}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { MENSAJE_FALTA_NOMBRE, faltaNombre } from "@/lib/gecon-soportes";
 import { MOTIVO_MINIMO_SIN_ENLACE, SinEnlaceSecopError } from "@/lib/gecon-secop-enlace";
 import { unstable_cache } from "next/cache";
 import {
@@ -888,12 +889,15 @@ export async function validarDocumentoContrato(
       etapa: true,
       storagePath: true,
       verificacionRecepcionEn: true,
+      categoria: true,
+      requisito: { select: { nombre: true, codigoFormato: true } },
       solicitudesFirma: { where: { rol: "FIRMA", estado: "PENDIENTE" }, select: { id: true } },
     },
   });
   if (!doc) throw new Error("El documento no existe.");
   if (doc.etapa !== "PRECONTRACTUAL") throw new Error("Solo se validan documentos de la etapa Precontractual.");
   if (doc.estadoValidacion === "APROBADO") throw new Error("Este documento ya está validado.");
+  if (faltaNombre(doc)) throw new Error(MENSAJE_FALTA_NOMBRE);
   if (doc.solicitudesFirma.length > 0) throw new Error("Este documento tiene firmas pendientes: se valida cuando terminen de firmar.");
   if (doc.estadoValidacion === "RECHAZADO") {
     throw new Error(

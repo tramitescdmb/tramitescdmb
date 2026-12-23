@@ -48,7 +48,8 @@ import { CargarZipOferente, InstruccionesOferente } from "@/components/gecon/Zip
 import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
 import { puedeConsultarAlertas } from "@/lib/gecon-alertas-permiso";
 import { archivoDeRanura } from "@/lib/gecon-archivos-oferente";
-import { archivosDeCasilla } from "@/lib/gecon-soportes";
+import { CLASES_EDUCACION, archivosDeCasilla, claveEducacion, faltantesDeNombre, type ClaveEducacion } from "@/lib/gecon-soportes";
+import { NombreSoporte } from "@/components/gecon/NombreSoporte";
 
 const ESTADO_RANURA: Record<EstadoRanura, { texto: string; icono: typeof CheckCircle2; clase: string }> = {
   FALTA: { texto: "Falta", icono: XCircle, clase: "text-red-600" },
@@ -103,7 +104,7 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
         })
       : [],
   ]);
-  const faltan = [...faltantesDeDatos(solicitud), ...faltantesParaRadicar(solicitud, paraFaltantes(docs))];
+  const faltan = [...faltantesDeDatos(solicitud), ...faltantesParaRadicar(solicitud, paraFaltantes(docs)), ...faltantesDeNombre(docs)];
   // Paso 8: el Servidor designado verifica 1 RT, 2 A-BS-FO86, 3 certificación de Talento Humano y 4.1 hoja de vida SIGEP II.
   const revision = revisionDelServidor(docs);
   const revisionDe = (clave: string) => revision.find((x) => x.clave === clave);
@@ -130,11 +131,11 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
               </p>
             )}
             {/* Lo que se firma va por versiones; lo del oferente, por tipo de soporte y con el nombre de cada archivo. */}
-            {(r.firma ? [{ clave: r.clave, titulo: "", documentos: propios.map((doc) => ({ doc, nombre: doc.nombre })) }] : archivosDeCasilla(propios)).map((g) => (
+            {(r.firma ? [{ clave: r.clave, titulo: "", documentos: propios.map((doc) => ({ doc, nombre: doc.nombre, faltaNombre: false })) }] : archivosDeCasilla(propios)).map((g) => (
               <div key={g.clave} className="mt-1.5">
                 {!r.firma && g.clave !== "CASILLA" && <p className="text-xs font-semibold text-stone-600">{g.titulo}</p>}
                 <ul className="space-y-1">
-                  {g.documentos.map(({ doc: d, nombre }, i) => (
+                  {g.documentos.map(({ doc: d, nombre, faltaNombre }, i) => (
                     <ArchivoSolicitud
                       key={d.id}
                       expedienteId={id}
@@ -142,6 +143,8 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
                       usuarioId={session.userId}
                       puedeQuitar={puedeQuitarDocumentoSolicitud(permisos, session.userId, sp, { subidoPorId: d.subidoPorId, firmas: d.firmas.length })}
                       versionAnterior={Boolean(r.firma) && i < propios.length - 1}
+                      ponerNombre={claveEducacion(d) && puedeCargarEnRanura(permisos, sp, r) ? { clave: claveEducacion(d)!, falta: faltaNombre } : null}
+                      faltaNombre={faltaNombre}
                     />
                   ))}
                 </ul>
@@ -417,6 +420,8 @@ function ArchivoSolicitud({
   usuarioId,
   puedeQuitar,
   versionAnterior = false,
+  ponerNombre = null,
+  faltaNombre = false,
 }: {
   expedienteId: string;
   doc: DocumentoSolicitud;
@@ -424,6 +429,9 @@ function ArchivoSolicitud({
   puedeQuitar: boolean;
   /** En lo que se firma (RT, FO86 y certificación) cuenta la última versión cargada. */
   versionAnterior?: boolean;
+  /** Soporte de educación que esta persona puede nombrar. */
+  ponerNombre?: { clave: ClaveEducacion; falta: boolean } | null;
+  faltaNombre?: boolean;
 }) {
   const pendienteMia = doc.solicitudesFirma.find((s) => s.estado === "PENDIENTE" && s.usuarioAsignadoId === usuarioId);
   const pendientes = doc.solicitudesFirma.filter((s) => s.estado === "PENDIENTE");
@@ -469,6 +477,11 @@ function ArchivoSolicitud({
       )}
       {pendienteMia && antesDeMi.length > 0 && (
         <span className="text-stone-500">Usted firma después de {antesDeMi.map((s) => s.usuarioAsignado.nombre).join(" y ")}.</span>
+      )}
+      {ponerNombre ? (
+        <NombreSoporte documentoId={doc.id} clave={ponerNombre.clave} clases={CLASES_EDUCACION[ponerNombre.clave]} falta={ponerNombre.falta} />
+      ) : (
+        faltaNombre && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">Falta el nombre</span>
       )}
       {puedeQuitar && <QuitarDocumentoSolicitud expedienteId={expedienteId} documentoId={doc.id} nombre={doc.nombre} />}
     </li>

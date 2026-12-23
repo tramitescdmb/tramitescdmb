@@ -9,12 +9,15 @@ export function ValidarDocumentoBoton({
   nombre,
   endpoint = `/api/contratacion/documentos/${documentoId}/validar`,
   permitirDevolver = false,
+  soloDevolver = false,
 }: {
   documentoId: string;
   nombre: string;
   endpoint?: string;
   /** Muestra "Devolver" para rechazar con observaciones (GECON, Precontractual). */
   permitirDevolver?: boolean;
+  /** Todavía no se puede validar (p. ej. un soporte sin nombre): solo queda devolverlo. */
+  soloDevolver?: boolean;
 }) {
   const router = useRouter();
   const [validando, setValidando] = useState(false);
@@ -61,7 +64,7 @@ export function ValidarDocumentoBoton({
 
   return (
     <span className="inline-flex items-center gap-1">
-      <button
+      {!soloDevolver && <button
         type="button"
         onClick={validar}
         disabled={validando}
@@ -70,7 +73,7 @@ export function ValidarDocumentoBoton({
       >
         <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
         {validando ? "Validando…" : "Validar"}
-      </button>
+      </button>}
       {permitirDevolver && (
         <button
           type="button"

@@ -5,6 +5,7 @@
 // para reutilizar el cargue, las firmas y el visor de documentos de GECON. No sale en listados ni tableros
 // hasta que el Servidor designado la acepta: entonces recibe su número y su código de proceso, y se reparte.
 
+import { faltantesDeNombre } from "@/lib/gecon-soportes";
 import { randomUUID } from "crypto";
 import type { EstadoSolicitudContrato, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -529,7 +530,8 @@ export async function radicarSolicitud(expedienteId: string, permisos: PermisosU
   const s = await obtenerSolicitud(expedienteId);
   if (!s) throw new Error("La solicitud no existe.");
   if (!puedeGestionarSolicitud(permisos, paraPermisos(s))) throw new Error("Solo la Unidad Gestora radica, mientras la solicitud está en preparación o devuelta.");
-  const faltan = [...faltantesDeDatos(s), ...faltantesParaRadicar(s, paraFaltantes(await documentosDeSolicitud(expedienteId)))];
+  const docs = await documentosDeSolicitud(expedienteId);
+  const faltan = [...faltantesDeDatos(s), ...faltantesParaRadicar(s, paraFaltantes(docs)), ...faltantesDeNombre(docs)];
   if (faltan.length > 0) throw new Error(`Todavía no se puede radicar. ${faltan.join(" ")}`);
   const { count } = await db.solicitudContrato.updateMany({
     where: { expedienteId, estado: { in: ["BORRADOR", "DEVUELTA"] } },
