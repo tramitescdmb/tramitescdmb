@@ -159,7 +159,7 @@ export async function FlujoTrabajoPanel({
               {enCurso.ejecuciones.map((e, i) => (
                 <li
                   key={e.id}
-                  // El ancla queda en la última vez que se hizo cada paso («En qué va» enlaza aquí).
+                  // El ancla queda en la última vez que se hizo cada paso («Paso actual» enlaza aquí).
                   id={enCurso.ejecuciones.slice(i + 1).some((x) => x.paso.id === e.paso.id) ? undefined : `${ancla}-paso-${e.paso.id}`}
                   className="flex scroll-mt-20 items-start gap-2 rounded-sm text-xs target:bg-amber-50 target:ring-1 target:ring-amber-300"
                 >

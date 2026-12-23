@@ -1,5 +1,5 @@
 /**
- * GECON · En qué va el expediente: los pasos del flujo (hechos, el actual y los que faltan) y de quién es el turno en
+ * GECON · Paso actual del expediente: los pasos del flujo (hechos, el actual y los que faltan) y de quién es el turno en
  * las firmas pendientes (22-dic-2026). Funciones puras; la vista está en components/gecon/AvanceExpediente.tsx.
  */
 
@@ -40,7 +40,7 @@ export function turnosDeFirma(docs: readonly DocumentoParaTurno[]): TurnoDeFirma
 }
 
 /**
- * A qué parte del expediente lleva cada paso del flujo del CD-CPS en «En qué va» (23-dic-2026): al documento del
+ * A qué parte del expediente lleva cada paso del flujo del CD-CPS en «Paso actual» (23-dic-2026): al documento del
  * A-BS-FO80 que se trabaja en ese paso o al grupo de documentos; null si el paso no tiene documento propio (se va al flujo).
  */
 const DESTINO_POR_PASO: readonly [RegExp, { fo80: number } | { grupo: string }][] = [

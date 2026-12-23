@@ -1185,7 +1185,7 @@ export default async function DetalleExpedienteContractualPage({
                           key={item.id}
                           id={anclaFila(item, totalArchivos)}
                           className={`flex flex-wrap items-center gap-2 border-l-4 p-2.5 pl-3 scroll-mt-4 target:bg-amber-50 target:ring-1 target:ring-amber-300 ${bordeEstado(item)} ${
-                            destacado ? "bg-cdmb-50/60 ring-1 ring-inset ring-cdmb-200" : leTocaItem ? "bg-cdmb-50/30" : ""
+                            destacado ? "bg-cdmb-50/60 ring-1 ring-inset ring-cdmb-200" : leTocaItem && (item.obligatorio || item.documento) ? "bg-cdmb-50/30" : ""
                           }`}
                         >
                           <div className="min-w-0 flex-1">
@@ -1199,11 +1199,21 @@ export default async function DetalleExpedienteContractualPage({
                               >
                                 {item.obligatorio ? "Obligatorio" : "Opcional"}
                               </span>
-                              {leTocaItem && (
-                                <span className="rounded-full bg-cdmb-600 px-2 py-0.5 text-[10px] font-semibold text-white">
-                                  {item.documento ? "Debe cargar una versión corregida" : "Le toca cargarlo"}
-                                </span>
-                              )}
+                              {leTocaItem &&
+                                // Lo obligatorio, en el color de la entidad; lo opcional, con borde punteado y gris, para que no
+                                // parezca obligatorio (pedido del usuario, 23-dic-2026). Lo devuelto siempre se corrige.
+                                (item.documento || item.obligatorio ? (
+                                  <span className="rounded-full bg-cdmb-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                                    {item.documento ? "Debe cargar una versión corregida" : "Cargar documento"}
+                                  </span>
+                                ) : (
+                                  <span
+                                    title="Este documento es opcional: cárguelo solo si aplica."
+                                    className="rounded-full border border-dashed border-stone-300 bg-white px-2 py-0.5 text-[10px] font-medium text-stone-500"
+                                  >
+                                    Cargar documento si aplica
+                                  </span>
+                                ))}
                               {item.gestionadoEnSecop && (
                                 <span className="rounded-sm bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">Se gestiona en SECOP II</span>
                               )}

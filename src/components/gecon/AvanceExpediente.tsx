@@ -6,7 +6,7 @@ import { anclaDelPaso, pasosDelFlujo, turnosDeFirma, type AnclasDelChecklist, ty
 import { EnlaceAncla } from "@/components/EnlaceAncla";
 
 /**
- * «En qué va»: arriba de la etapa en curso, el paso del flujo en el que va el expediente y de quién es el turno, las
+ * «Paso actual» (antes «En qué va»): arriba de la etapa en curso, el paso del flujo en el que va el expediente y de quién es el turno, las
  * firmas que esperan a alguien y lo que falta revisar (22-dic-2026).
  */
 export async function AvanceExpediente({
@@ -37,11 +37,11 @@ export async function AvanceExpediente({
   if (!enCurso && turnos.length === 0 && porRevisar === 0) return null;
 
   return (
-    <section className="mb-4 space-y-3 rounded-xl border border-cdmb-100 bg-cdmb-50/40 p-3" aria-label="En qué va el expediente">
+    <section className="mb-4 space-y-3 rounded-xl border border-cdmb-100 bg-cdmb-50/40 p-3" aria-label="Paso actual del expediente">
       {enCurso && (
         <div className="space-y-2">
           <p className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-stone-600">
-            <span className="font-semibold uppercase tracking-wide text-stone-700">En qué va</span>
+            <span className="font-semibold uppercase tracking-wide text-stone-700">Paso actual</span>
             <span>
               {enCurso.flujo.nombre}
               {indiceActual >= 0 && ` · paso ${indiceActual + 1} de ${pasos.length}`}
