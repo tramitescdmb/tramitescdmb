@@ -444,10 +444,8 @@ body {
   background-color: rgb(var(--marca-50));
 }
 
-/* En el teléfono la ficha de una estación ocupa el ancho del mapa: los botones de acercar no la tapan. */
-@media (max-width: 640px) {
-  .leaflet-container:has(.leaflet-popup) .leaflet-control-zoom { visibility: hidden; }
-}
+/* La ficha de una estación ocupa casi todo el mapa: mientras está abierta, los botones de acercar no la tapan. */
+.leaflet-container:has(.leaflet-popup) .leaflet-control-zoom { visibility: hidden; }
 
 .leaflet-interactive:focus {
   outline: none;

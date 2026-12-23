@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { parametroDe, type Red } from "@/lib/red-monitoreo";
 import { explicarParametro } from "@/lib/red-monitoreo-parametros";
-import { Parrafo } from "@/components/red-monitoreo/Destacado";
+import { partir } from "@/components/red-monitoreo/Destacado";
 import { Icono } from "@/components/red-monitoreo/iconos";
+import { LeerMas } from "@/components/red-monitoreo/LeerMas";
 
 /** Va dentro del formulario de filtros: explica el parámetro elegido en la lista y cambia al elegir otro, antes de consultar. */
 export function ExplicacionParametro({ red, parametro }: { red: Red; parametro: string }) {
@@ -20,15 +21,16 @@ export function ExplicacionParametro({ red, parametro }: { red: Red; parametro: 
   }, []);
   const texto = explicarParametro(red, codigo);
   if (!texto) return null;
+  const [frase, resto] = partir(texto);
   return (
-    <div ref={caja} aria-live="polite" className="col-span-full flex gap-3 border-t border-stone-200 pt-3 text-sm leading-relaxed text-stone-600">
-      <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-cdmb-50 text-cdmb-700">
-        <Icono de={codigo} className="h-5 w-5" />
+    <div ref={caja} aria-live="polite" className="col-span-full flex gap-2.5 border-t border-stone-200 pt-3 text-sm leading-relaxed text-stone-600">
+      <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-cdmb-50 text-cdmb-700">
+        <Icono de={codigo} className="h-4 w-4" />
       </span>
-      <div className="min-w-0">
-        <p className="font-semibold text-stone-900">{parametroDe(red, codigo)?.nombre}</p>
-        <Parrafo>{texto}</Parrafo>
-      </div>
+      <p className="min-w-0">
+        <strong className="font-semibold text-stone-900">{parametroDe(red, codigo)?.nombre}.</strong> <span className="italic text-stone-800">{frase}</span>{" "}
+        {resto && <LeerMas>{resto}</LeerMas>}
+      </p>
     </div>
   );
 }

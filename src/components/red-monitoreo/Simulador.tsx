@@ -163,7 +163,7 @@ const BOTON = "flex-1 whitespace-nowrap rounded-md border border-stone-300 bg-wh
 /** `formulario`: id del formulario de la consulta, que lleva el escenario para que no se pierda al cambiar el periodo. */
 export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, punto, escenario }: { puntos: PuntoRio[]; enlaces: Enlaces; rio: string; lapso: string; unidades: Record<string, string>; formulario: string; punto?: string; escenario: Reducciones | null }) {
   const [inicio, setInicio] = useState(() => Math.max(0, punto && puntos.some((p) => p.codigo === punto) ? puntos.findIndex((p) => p.codigo === punto) : masBajo(puntos)));
-  const [pedida, setPedida] = useState<Reducciones>(escenario ?? { ...SIN_REDUCCION, materia: 0.5, coliformes: 0.5, solidos: 0.5 });
+  const [pedida, setPedida] = useState<Reducciones>(escenario ?? SIN_REDUCCION);
   const reducciones = trasladar(puntos, enlaces, inicio, pedida);
   const filas = puntos.flatMap((p, i) => {
     const [antes, despues] = [ica7Con(p, {}), ica7Con(p, reducciones[i])];
@@ -238,7 +238,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
               </div>
               <Destacado tono={mejoran.length ? "bien" : "dato"}>
                 {activas.length === 0 ? (
-                  "Las concentraciones son las medidas: el ICA7 simulado es igual al medido."
+                  "Las concentraciones son las medidas y el ICA7 simulado es igual al medido. El ICA7 cambia al mover un control."
                 ) : (
                   <>
                     {mediaInicio

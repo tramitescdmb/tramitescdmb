@@ -26,12 +26,17 @@ import { FICHA_TABLERO, FICHAS_TABLERO } from "@/lib/red-monitoreo-fichas";
 import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { plural } from "@/lib/red-monitoreo-formato";
+import { partir } from "@/components/red-monitoreo/Destacado";
+import { LeerMas } from "@/components/red-monitoreo/LeerMas";
 
 export const metadata: Metadata = { title: "Tablero de la red de monitoreo — CDMB" };
 
 const fecha = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const porcentaje = (parte: number, total: number) => (total ? `${Math.round((parte / total) * 100)} %` : "Sin datos");
 const TARJETAS = "grid gap-4 lg:grid-cols-2 print:grid-cols-2";
+/** Lo primero después de las cifras: el mapa y, a su lado, el color de cada estación o categoría. */
+const MAPA_Y_COLOR = "grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] print:block";
+const FICHA_ICA = partir(FICHAS_TABLERO.ultimoIca);
 const INDICADORES = "grid grid-cols-2 gap-2 lg:grid-cols-4 print:grid-cols-4";
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 
@@ -87,8 +92,8 @@ function MapaCategorias({ titulo, descripcion, detalle, rotulo, puntos, categori
   if (ubicados.length === 0) return null;
   const sinCoordenadas = puntos.length - ubicados.length;
   return (
-    <TarjetaTablero icon={MapPin} titulo={titulo} descripcion={descripcion} detalle={detalle} className="lg:col-span-2 print:hidden">
-      <MapaEstaciones puntos={ubicados} alto="h-[30rem]" jurisdiccion />
+    <TarjetaTablero icon={MapPin} titulo={titulo} descripcion={descripcion} detalle={detalle} className="print:hidden">
+      <MapaEstaciones puntos={ubicados} alto="h-[34rem]" jurisdiccion />
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
         {categorias
           .filter((x) => puntos.some((p) => p.categoria.nombre === x.nombre))
@@ -186,42 +191,9 @@ async function Aire({ c, estaciones }: Datos) {
         <Indicador icon={TriangleAlert} valor={t.sobre} etiqueta={`Días sobre el límite de ${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad}`} tono={t.sobre ? "rojo" : "neutro"} />
         <Indicador icon={Gauge} valor={filas.length} etiqueta="Estaciones con datos" tono="cielo" />
       </div>
-      <Comentario apartados={comentarioTableroAire({ p, rango: c, dias: t.dias, sobre: t.sobre, estaciones: filas, ultimo: mayorIca, nombre: corto(estaciones) })} />
 
-      <section>
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Calidad del aire" className="h-5 w-5 text-cdmb-600" />ICA del aire, último dato del periodo por estación</h2>
-        <p className="mb-3 text-xs leading-relaxed text-stone-600">{FICHAS_TABLERO.ultimoIca}</p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
-          {recientes.map(({ ultimo: u }) => {
-            const ica = calcularIca(parametro, u.valor)!;
-            const cat = categoriaIca(ica);
-            const nota = NOTAS_SERIE[`${u.estacionId}|${parametro}`];
-            return (
-              <Link
-                key={u.estacionId}
-                prefetch={false}
-                href={`/red-monitoreo?${direccionRed({ ...filtrosDe(c), estacion: u.estacionId })}`}
-                className="flex break-inside-avoid flex-col overflow-hidden rounded-md border border-stone-200 bg-white hover:border-stone-400"
-              >
-                <span className="px-4 py-3 [print-color-adjust:exact]" style={{ backgroundColor: cat.fondo, color: cat.texto }}>
-                  <span className="block text-3xl font-semibold leading-none">{ica}</span>
-                  <span className="mt-1 block text-sm font-medium">{cat.nombre}</span>
-                </span>
-                <span className="px-4 py-3 text-sm">
-                  <span className="block font-semibold text-stone-900">{nombre(u.estacionId)}</span>
-                  <span className="block text-stone-600">
-                    {u.valor.toLocaleString("es-CO", { maximumFractionDigits: 1 })} {p.unidad}
-                  </span>
-                  <span className="block text-xs text-stone-500">{fecha(u.fecha)}</span>
-                  {nota && <span className="mt-1 block text-xs text-stone-500">{nota}</span>}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
 
-      <div className={TARJETAS}>
+      <div className={MAPA_Y_COLOR}>
         <MapaCategorias
           titulo="Mapa por categoría del ICA del aire"
           descripcion="Último dato del periodo por estación"
@@ -235,6 +207,43 @@ async function Aire({ c, estaciones }: Datos) {
           c={c}
           estaciones={estaciones}
         />
+        <section className="flex flex-col">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Calidad del aire" className="h-5 w-5 text-cdmb-600" />ICA del aire por estación, último dato</h2>
+          <p className="mb-3 mt-1 text-xs leading-relaxed text-stone-600">
+              {FICHA_ICA[0]} <LeerMas>{FICHA_ICA[1]}</LeerMas>
+            </p>
+          <div className="grid flex-1 auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-1 print:grid-cols-2">
+            {recientes.map(({ ultimo: u }) => {
+              const ica = calcularIca(parametro, u.valor)!;
+              const cat = categoriaIca(ica);
+              const nota = NOTAS_SERIE[`${u.estacionId}|${parametro}`];
+              return (
+                <Link
+                  key={u.estacionId}
+                  prefetch={false}
+                  href={`/red-monitoreo?${direccionRed({ ...filtrosDe(c), estacion: u.estacionId })}`}
+                  className="flex break-inside-avoid overflow-hidden rounded-md border border-stone-200 bg-white hover:border-stone-400"
+                >
+                  <span className="flex w-28 flex-none flex-col justify-center px-4 py-3 [print-color-adjust:exact]" style={{ backgroundColor: cat.fondo, color: cat.texto }}>
+                    <span className="block text-3xl font-semibold leading-none">{ica}</span>
+                    <span className="mt-1 block text-sm font-medium">{cat.nombre}</span>
+                  </span>
+                  <span className="min-w-0 self-center px-4 py-2 text-sm">
+                    <span className="block font-semibold text-stone-900">{nombre(u.estacionId)}</span>
+                    <span className="block text-stone-600">
+                      {u.valor.toLocaleString("es-CO", { maximumFractionDigits: 1 })} {p.unidad}
+                    </span>
+                    <span className="block text-xs text-stone-500">{fecha(u.fecha)}</span>
+                    {nota && <span className="mt-1 block text-xs text-stone-500">{nota}</span>}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+      <Comentario apartados={comentarioTableroAire({ p, rango: c, dias: t.dias, sobre: t.sobre, estaciones: filas, ultimo: mayorIca, nombre: corto(estaciones) })} />
+      <div className={TARJETAS}>
         <TarjetaTablero icon={Wind} titulo="Distribución de días por categoría del ICA del aire" descripcion={lapso} detalle={FICHAS_TABLERO.diasCategoria}>
           <BarrasCategorias filas={filas.map((f) => ({ etiqueta: nombre(f.clave), cuentas: f.cuentas }))} categorias={CATEGORIAS_ICA} unidad="días" />
         </TarjetaTablero>
@@ -345,14 +354,7 @@ async function Agua({ c, estaciones }: Datos) {
         <Indicador icon={TriangleAlert} valor={cuentas[0] + cuentas[1]} etiqueta="Puntos con ICA7 en categoría Mala o Muy mala" tono="rojo" />
         <Indicador icon={MapPin} valor={puntos.length} etiqueta={`Puntos con muestreo (${muestras.toLocaleString("es-CO")} muestras)`} tono="cielo" />
       </div>
-      <Comentario apartados={comentarioTableroAgua({ puntos, anios, ultimoMes, nombre: corto(estaciones) })} />
-      <div className={TARJETAS}>
-        <TarjetaTablero icon={MapPin} titulo="Último muestreo por punto" descripcion={`ICA7, ${lapso}`} detalle={FICHAS_TABLERO.aguaUltimo} className="lg:col-span-2 print:col-span-2">
-          <UltimosMuestreos puntos={puntos} nombre={(id) => estaciones.get(id)?.nombre ?? id} />
-        </TarjetaTablero>
-        <TarjetaTablero icon={Droplets} titulo="Escala del ICA7" descripcion="Índice de calidad del agua del IDEAM con siete variables" detalle={FICHAS_TABLERO.escalaIca7} className="lg:col-span-2 print:col-span-2">
-          <EscalaIca7 />
-        </TarjetaTablero>
+      <div className={MAPA_Y_COLOR}>
         <MapaCategorias
           titulo="Mapa por categoría del ICA7"
           descripcion={`Índice de calidad del agua del IDEAM, ${lapso}`}
@@ -369,9 +371,18 @@ async function Agua({ c, estaciones }: Datos) {
           descripcion={`Índice de calidad del agua del IDEAM, ${lapso}`}
           detalle={FICHAS_TABLERO.puntosCategoria}
         >
-          <Columnas datos={CATEGORIAS_AGUA.map((x, i) => ({ etiqueta: x.nombre, valor: cuentas[i], color: x.fondo }))} unidad="puntos" alto={260} />
+          <Columnas datos={CATEGORIAS_AGUA.map((x, i) => ({ etiqueta: x.nombre, valor: cuentas[i], color: x.fondo }))} unidad="puntos" alto={400} />
         </TarjetaTablero>
-        <TarjetaTablero icon={CalendarDays} titulo="Distribución anual de puntos por categoría del ICA7" descripcion={lapso} detalle={FICHAS_TABLERO.puntosCategoriaAnio}>
+      </div>
+      <Comentario apartados={comentarioTableroAgua({ puntos, anios, ultimoMes, nombre: corto(estaciones) })} />
+      <div className={TARJETAS}>
+        <TarjetaTablero icon={MapPin} titulo="Último muestreo por punto" descripcion={`ICA7, ${lapso}`} detalle={FICHAS_TABLERO.aguaUltimo} className="lg:col-span-2 print:col-span-2">
+          <UltimosMuestreos puntos={puntos} nombre={(id) => estaciones.get(id)?.nombre ?? id} />
+        </TarjetaTablero>
+        <TarjetaTablero icon={Droplets} titulo="Escala del ICA7" descripcion="Índice de calidad del agua del IDEAM con siete variables" detalle={FICHAS_TABLERO.escalaIca7} className="lg:col-span-2 print:col-span-2">
+          <EscalaIca7 />
+        </TarjetaTablero>
+        <TarjetaTablero icon={CalendarDays} titulo="Distribución anual de puntos por categoría del ICA7" descripcion={lapso} detalle={FICHAS_TABLERO.puntosCategoriaAnio} className="lg:col-span-2 print:col-span-2">
           <BarrasCategorias filas={[...anios].reverse().map((a) => ({ etiqueta: a.anio, cuentas: a.cuentas }))} categorias={CATEGORIAS_AGUA} unidad="puntos" compacta />
         </TarjetaTablero>
         {corte > 0 && (
@@ -447,13 +458,13 @@ async function Lluvia({ c, estaciones }: Datos) {
         <Indicador icon={CalendarDays} valor={alto ? MESES[alto.i] : "Sin datos"} etiqueta="Mes de mayor precipitación" tono="cdmb" />
         <Indicador icon={MapPin} valor={t.estaciones} etiqueta="Estaciones con datos en el periodo" tono="neutro" />
       </div>
-      <Comentario apartados={comentarioTableroLluvia({ ...t, nombre: corto(estaciones) })} />
       <div className="space-y-4">
         {reciente && reciente.meses.length > 0 && (
           <TarjetaTablero icon={CalendarDays} titulo="Anomalía mensual frente al promedio histórico" descripcion={`mm por mes, hasta ${ultimoMes}`} detalle={FICHAS_TABLERO.lluviaUltimosMeses}>
             <Desviaciones datos={reciente.meses} unidad="mm" />
           </TarjetaTablero>
         )}
+        <Comentario apartados={comentarioTableroLluvia({ ...t, nombre: corto(estaciones) })} />
         {reciente && (
           <TarjetaTablero icon={MapPin} titulo={`Lluvia de ${ultimoMes} por estación`} descripcion="mm en el mes" detalle={FICHAS_TABLERO.lluviaUltimoMes}>
             <LluviaUltimoMes filas={reciente.estaciones} nombre={corto(estaciones)} ultimaFecha={t.ultimaFecha} />

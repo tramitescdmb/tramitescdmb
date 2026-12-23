@@ -52,7 +52,7 @@ export function DatosEstacion({ id, parametro, grafica, alCargar, children }: { 
       {f.fecha && (
         <>
           <h4 className="mb-1.5 mt-2.5 border-t border-stone-200 pt-2 text-xs font-medium text-stone-900">Último dato, {fechaTexto(f.fecha)}</h4>
-          <dl className="m-0 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1.5">
+          <dl className="m-0 grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-1.5">
             {f.filas.map((x) => (
               <div key={x.codigo} className="flex flex-col rounded border border-l-4 border-stone-200 px-2 py-1" style={x.categoria ? { borderLeftColor: x.categoria.fondo } : undefined}>
                 <dt className="flex items-start gap-1 text-[11px] leading-tight text-stone-600">
@@ -119,7 +119,7 @@ export function useFichaEstacion() {
   const unir = useCallback((capa: Layer, punto: PuntoFicha, ancho: number) => {
     const nodo = document.createElement("div");
     const completa = ancho >= ANCHO_COLUMNAS;
-    const lado = Math.min(completa ? 900 : 260, ancho - 70);
+    const lado = Math.min(completa ? 900 : 260, ancho - 60);
     capa
       .bindPopup(nodo, { minWidth: lado, maxWidth: lado, autoPanPadding: [12, 12] })
       .on("popupopen", (e: { popup: Popup }) => {
