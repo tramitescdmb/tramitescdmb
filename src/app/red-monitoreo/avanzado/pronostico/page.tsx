@@ -10,10 +10,8 @@ import { DIAS_PRONOSTICO } from "@/lib/red-monitoreo-cams";
 import { esConfiable, MEJORA_MINIMA, MESES_COMPROBADOS } from "@/lib/red-monitoreo-pronostico";
 import { pronosticoAire, PRONOSTICABLES } from "@/lib/red-monitoreo-pronostico-datos";
 import { TarjetaTablero } from "@/components/tablero";
-import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
-import { FichaMetodo } from "@/components/red-monitoreo/FichaMetodo";
+import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { GraficaEstimada, type PuntoEstimado } from "@/components/red-monitoreo/GraficaEstimada";
-import { TituloVista } from "@/components/red-monitoreo/Marco";
 
 export const metadata: Metadata = { title: "Pronóstico del aire — Red de monitoreo — CDMB" };
 
@@ -51,12 +49,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <TituloVista titulo={m.nombre} muestra={m.objeto} />
-        <div className="print:hidden">
-          <BotonImprimir />
-        </div>
-      </div>
+      <PresentacionMetodo metodo={m} />
       <form key={`${p.codigo}|${elegida?.estacion.id}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-3 print:hidden">
         <label className="text-xs font-medium text-stone-600">
           Contaminante

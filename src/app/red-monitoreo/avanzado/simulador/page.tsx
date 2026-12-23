@@ -6,13 +6,11 @@ import { metodo } from "@/lib/red-monitoreo-metodos";
 import { codigoPunto, CORRIENTES, tramoDe } from "@/lib/red-monitoreo-rios";
 import { REDUCIBLES } from "@/lib/red-monitoreo-simulador";
 import { datosSimulador } from "@/lib/red-monitoreo-simulador-datos";
-import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
-import { FichaMetodo } from "@/components/red-monitoreo/FichaMetodo";
-import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { Simulador } from "@/components/red-monitoreo/Simulador";
 
-export const metadata: Metadata = { title: "Simulador de ríos — Red de monitoreo — CDMB" };
+export const metadata: Metadata = { title: "Simulador del ICA7 — Red de monitoreo — CDMB" };
 
 const CON_OBJETIVO = REDUCIBLES.flatMap((r) => r.parametros as readonly string[]).filter((p) => p !== "SATURACION");
 
@@ -54,12 +52,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <TituloVista titulo={m.nombre} muestra={m.objeto} />
-        <div className="print:hidden">
-          <BotonImprimir />
-        </div>
-      </div>
+      <PresentacionMetodo metodo={m} />
       <form key={`${rio.clave}|${periodo.desde}|${periodo.hasta}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
         <label className="text-xs font-medium text-stone-600">
           Corriente

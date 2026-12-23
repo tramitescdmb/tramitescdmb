@@ -6,6 +6,8 @@ export type Metodo = {
   nombre: string;
   ruta: string;
   objeto: string;
+  /** Qué hace, de dónde sale y qué no hace, en prosa: abre la pantalla de la función. */
+  descripcion: string[];
   fuentes: Fuente[];
   calculo: string[];
   formulas?: { latex: string; explica: string }[];
@@ -32,6 +34,10 @@ export const METODOS: Metodo[] = [
     nombre: "Pronóstico del aire",
     ruta: "/red-monitoreo/avanzado/pronostico",
     objeto: "Estima la concentración diaria y el ICA del aire de cada estación, desde el último dato medido y hasta cinco días adelante.",
+    descripcion: [
+      "El pronóstico parte de lo que ya midió cada estación del SVCA y de un modelo mundial de la atmósfera, CAMS, que Copernicus publica dos veces al día. El SIC compara los dos durante los años en común, aprende la diferencia entre el modelo y cada estación, y con esa corrección estima el PM2.5, el PM10 o el ozono de los próximos días.",
+      "Antes de publicar una estación, el SIC mide el error con días que ya ocurrieron. Si el modelo no reduce el error 10 % o más frente a usar solo la temporada del año, la estación queda sin pronóstico.",
+    ],
     fuentes: [
       RED_AIRE,
       {
@@ -71,9 +77,14 @@ export const METODOS: Metodo[] = [
   },
   {
     clave: "simulador",
-    nombre: "Simulador de ríos",
+    nombre: "Simulador del ICA7",
     ruta: "/red-monitoreo/avanzado/simulador",
-    objeto: "Estima cómo cambiarían el ICA7 y el cumplimiento de los objetivos de calidad si se redujera la contaminación en un punto de la corriente.",
+    objeto: "Calcula cómo cambiaría la calidad del agua de una corriente si se redujera la contaminación en uno de sus puntos.",
+    descripcion: [
+      "El simulador no reproduce el caudal ni el movimiento del agua. Toma las muestras que la CDMB ya midió en los puntos de una corriente y calcula de nuevo el índice de calidad del agua de siete variables (ICA7) como si la contaminación hubiera sido menor. Usted elige el punto intervenido y el porcentaje que se reduce de cada variable: DQO, coliformes fecales, sólidos suspendidos, conductividad, nutrientes o déficit de oxígeno.",
+      "Con esa reducción, el SIC muestra el ICA7 medido y el simulado de cada punto, la categoría a la que llegaría, el efecto en los puntos aguas abajo, la reducción mínima para subir de categoría y qué concentraciones quedarían dentro del objetivo de calidad del tramo.",
+      "Las muestras provienen de la red de corrientes hídricas de la CDMB, guardada en Oracle. La fórmula del ICA7 es la del IDEAM y los objetivos de calidad son los adoptados por la CDMB para cada tramo. El resultado es un escenario de referencia: no indica qué obra se necesita ni en cuánto tiempo se lograría.",
+    ],
     fuentes: [
       RED_AGUA("DQO, DBO5, coliformes fecales, sólidos suspendidos, conductividad, nitrógeno y fósforo totales, pH y saturación de oxígeno de cada muestra."),
       {
@@ -119,6 +130,10 @@ export const METODOS: Metodo[] = [
     nombre: "Hallazgos del mes",
     ruta: "/red-monitoreo/avanzado/hallazgos",
     objeto: "Reúne lo más relevante de las tres redes en un mes: excedencias, récords, cambios de categoría, anomalías y falta de datos.",
+    descripcion: [
+      "Cada mes el SIC compara los datos de las tres redes con la norma y con la historia de cada estación, y reúne en una sola lista lo que se sale de lo usual: días sobre el límite, valores récord, meses muy distintos de su promedio, cambios de categoría del ICA7 y estaciones con pocos datos.",
+      "La información proviene de las bases de la CDMB en Oracle y no usa fuentes externas. Las reglas son fijas y se publican más abajo. Indican qué es inusual, no su causa.",
+    ],
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],
     calculo: [
       "Excedencia: uno o más días sobre el nivel máximo permisible de la Resolución 2254 de 2017.",

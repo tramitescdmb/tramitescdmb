@@ -1,7 +1,7 @@
 import { mediana } from "@/lib/red-monitoreo-estadistica";
 import { ica7, subindicesIca7, type SubindicesIca7 } from "@/lib/red-monitoreo-ica7";
 
-/** Cuentas del simulador de ríos. Sin base de datos: las corren la página y el navegador. */
+/** Cuentas del simulador del ICA7. Sin base de datos: las corren la página y el navegador. */
 
 /** Variables que se pueden reducir. `parametros` son las siglas de la red a las que se aplica la misma reducción. */
 export const REDUCIBLES = [

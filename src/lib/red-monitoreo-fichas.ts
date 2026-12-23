@@ -67,12 +67,13 @@ export const FICHAS_CONSULTA = {
 };
 
 export const FICHA_NIVELES =
-  "Comparación de las medias móviles de cada contaminante, hora por hora, con los rangos de prevención, alerta y emergencia de la Resolución 2254 de 2017. Son datos históricos validados, no en tiempo real.";
+  "Fechas en las que el aire de una estación llegó a prevención, alerta o emergencia, los tres niveles de la Resolución 2254 de 2017. Un episodio son los días seguidos en ese estado. Son datos históricos ya validados, que se cargan por meses: la vista no avisa en tiempo real.";
 export const FICHAS_NIVELES = {
-  dias: "Número de días en cada nivel por año. Cada día se cuenta por estación y contaminante, en el nivel más alto que alcanzó.",
+  estaciones: "Nivel más alto que alcanzó cada contaminante en cada estación durante el periodo, y número de episodios.",
   episodios:
-    "Un episodio reúne los días seguidos de una estación y un contaminante con al menos una hora en prevención o más. La condición de declaratoria se cumple si, después de una hora en el nivel, más del 75 % de las 48 horas siguientes sigue en él o en uno mayor (artículo 11). Declarar el nivel corresponde a la autoridad ambiental.",
-  rangos: "Concentraciones que delimitan cada nivel, según el tiempo de exposición de cada contaminante.",
+    "La norma permite declarar un nivel cuando el aire sigue en él, o en uno mayor, más del 75 % de las 48 horas siguientes (artículo 11). La última columna indica si el episodio duró ese tiempo. Declarar el nivel corresponde a la autoridad ambiental. Al elegir la fecha se abren sus datos.",
+  dias: "Número de días en cada nivel por año. Cada día se cuenta por estación y contaminante, en el nivel más alto que alcanzó.",
+  rangos: "Concentración promedio con la que empieza y termina cada nivel. El tiempo es el número de horas que se promedian en cada contaminante.",
 };
 
 export const FICHA_RIOS = "Perfil longitudinal de cada corriente: el parámetro elegido en los puntos de monitoreo, de aguas arriba a aguas abajo, y su cumplimiento de los objetivos de calidad.";
