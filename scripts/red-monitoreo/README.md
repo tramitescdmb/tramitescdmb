@@ -20,7 +20,7 @@ hay dos casillas: «Red de monitoreo» lo habilita para los funcionarios que ten
 ciudadanía. Ambas empiezan desmarcadas; los administradores siempre pueden entrar por la dirección.
 
 `incendios-historicos.mjs` arma el archivo de incendios detectados por satélite (NASA FIRMS, NOAA-20) que usan «Pronóstico del aire» e
-«Detección satelital de incendios». Se corre una vez al año, cuando la NASA publica el año anterior:
+«Detección de incendios». Se corre una vez al año, cuando la NASA publica el año anterior:
 `node scripts/red-monitoreo/incendios-historicos.mjs 2022 2026`.
 Cuenta los de los 13 municipios de la jurisdicción y los que ocurren hasta 300 km de su límite. Requiere Node 22.18 o posterior.
 

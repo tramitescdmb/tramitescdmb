@@ -20,7 +20,7 @@ import { Destacado } from "@/components/red-monitoreo/Destacado";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 
-export const metadata: Metadata = { title: "Detección satelital de incendios — Red de monitoreo — CDMB" };
+export const metadata: Metadata = { title: "Detección de incendios — Red de monitoreo — CDMB" };
 
 const PARTICULAS = PRONOSTICABLES.filter((p) => p.codigo.startsWith("PM"));
 const LECTURAS: Record<Lectura, [string, string]> = {

@@ -66,7 +66,7 @@ export const METODOS: Metodo[] = [
   },
   {
     clave: "incendios",
-    nombre: "Detección satelital de incendios",
+    nombre: "Detección de incendios",
     ruta: "/red-monitoreo/avanzado/incendios",
     objeto: "Cruza los incendios que detecta el satélite con el material particulado que mide el SVCA, para establecer si los días de aire más contaminado coincidieron con quemas. El mapa y las tablas cubren los 13 municipios de la jurisdicción.",
     fuentes: [RED_AIRE, INCENDIOS, LIMITES],
