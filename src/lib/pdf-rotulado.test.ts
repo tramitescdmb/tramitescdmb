@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { estamparFirmaGecon, type FirmaRotuloPdf } from "./pdf-rotulado";
 import { metadatosPdf } from "./metadatos-pdf";
@@ -35,6 +35,10 @@ async function textoSellado(firmas: FirmaRotuloPdf[]): Promise<string> {
   };
   return (await extraerTextoPdf(await estamparFirmaGecon(await pdfEnBlanco(), datos, firmas))) ?? "";
 }
+
+beforeAll(() => {
+  process.env.SESSION_SECRET ||= "secreto-de-prueba";
+});
 
 describe("sello de firma GECON", () => {
   it("el documento no lleva bloque de firmas: la información está en la diligencia", async () => {

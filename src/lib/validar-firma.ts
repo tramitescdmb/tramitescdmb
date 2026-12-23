@@ -166,6 +166,25 @@ export async function documentoFirmadoPorCodigo(csv: string): Promise<DocumentoF
   return p ? buscarDocumentos(p) : [];
 }
 
+/** Documentos firmados cuyo original tiene esa huella SHA-256 (quien valida tiene el archivo, no el código). */
+export async function documentosFirmadosPorHuella(huella: string): Promise<DocumentoFirmadoPublico[]> {
+  const firmados = { hashSha256: huella, firmas: { some: {} } };
+  const consulta = { select: { id: true }, take: 5 } as const;
+  const [t, g, a, c] = await Promise.all([
+    db.expedienteDocumento.findMany({ where: firmados, ...consulta }),
+    db.documentoContrato.findMany({ where: firmados, ...consulta }),
+    db.documentoArchivo.findMany({ where: firmados, ...consulta }),
+    db.comunicacionDocumento.findMany({ where: { hashSha256: huella, comunicacion: { firmas: { some: {} } } }, ...consulta }),
+  ]);
+  const filtros = [
+    ...t.map(({ id }) => ({ tipo: "T" as const, id })),
+    ...g.map(({ id }) => ({ tipo: "G" as const, id })),
+    ...a.map(({ id }) => ({ tipo: "A" as const, id })),
+    ...c.map(({ id }) => ({ tipo: "C" as const, id })),
+  ];
+  return (await Promise.all(filtros.map(buscarDocumentos))).flat();
+}
+
 export async function firmasDeComunicacion(comunicacionId: string): Promise<FirmaPublica[]> {
   const c = await db.comunicacion.findUnique({
     where: { id: comunicacionId },

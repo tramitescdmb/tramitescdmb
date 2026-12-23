@@ -222,7 +222,7 @@ export const GUIAS: Guia[] = [
       "Todo documento firmado en el SIC lleva un sello con un código y un QR. Cualquier persona, incluso fuera de la CDMB, puede comprobarlo en el Validador de firmas.",
     pasos: [
       "Abra el Validador de firmas.",
-      "Escriba el código del sello o escanee el QR del documento.",
+      "Elija el PDF firmado tal como lo descargó, escriba el código del sello o escanee el QR del documento.",
       "El validador le confirma quién firmó, cuándo y si el documento coincide con el original.",
     ],
     enlaces: [{ texto: "Abrir el Validador de firmas", href: "/validar-firma" }],

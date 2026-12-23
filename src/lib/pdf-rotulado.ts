@@ -4,6 +4,7 @@ import { denominacionParaFirma } from "@/lib/denominacion-empleo";
 import { ordenarPorCalidad, nivelSello, etiquetaCalidadCompleta } from "@/lib/calidad-firma";
 import { textoIdentificacionFirma } from "@/lib/identificacion-firma";
 import { limpiarCadenasPdf } from "@/lib/caracteres-pdf";
+import { sellarCopia } from "@/lib/sello-copia-servidor";
 
 const VERDE = rgb(0.012, 0.561, 0.404);
 const GRIS = rgb(0.35, 0.35, 0.35);
@@ -334,7 +335,8 @@ export async function estamparRotulo(
   page.drawText(pie.slice(0, 66), { x: x + 8, y: y + 8, size: 5.5, font, color: GRIS_CLARO });
 
   await completarMetadatos(pdf, font, fontBold, datos.metadatos, firmas);
-  return pdf.save();
+  const copia = await pdf.save();
+  return datos.metadatos && firmas.length > 0 ? sellarCopia(copia, datos.metadatos.csv) : copia;
 }
 
 export type DatosFirmaGecon = {
@@ -361,7 +363,8 @@ async function estamparFirmasExpediente(
   if (pdf.getPageCount() === 0) return pdf.save();
 
   await completarMetadatos(pdf, font, fontBold, datos.metadatos, firmas);
-  return pdf.save();
+  const copia = await pdf.save();
+  return datos.metadatos && firmas.length > 0 ? sellarCopia(copia, datos.metadatos.csv) : copia;
 }
 
 export function estamparFirmaGecon(pdfBytes: Buffer | Uint8Array, datos: DatosFirmaGecon, firmas: FirmaRotuloPdf[]): Promise<Uint8Array> {

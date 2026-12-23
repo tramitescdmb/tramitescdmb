@@ -9,6 +9,7 @@ import { descargarDocumento } from "@/lib/storage";
 import { estamparFirmaGecon } from "@/lib/pdf-rotulado";
 import { servirDerivado, huellaDerivado } from "@/lib/derivados";
 import { SELECT_FIRMAS_DOCUMENTO_GECON, datosRotuloGecon, firmantesDocumentoGecon, supervisoresDelExpediente } from "@/lib/firmantes-gecon";
+import { carpetaCopiaFirmada, esCopiaSinSello } from "@/lib/sello-copia-servidor";
 import { basePublica } from "@/lib/base-publica";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -62,7 +63,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const slug = doc.nombre.replace(/[^A-Za-z0-9-]/g, "_").slice(0, 60);
   try {
     return await servirDerivado({
-      carpeta: `gecon/${id}`,
+      carpeta: carpetaCopiaFirmada("G", id),
+      conservar: esCopiaSinSello,
       huella: huellaDerivado(doc.storagePath, datos, firmantes),
       nombreArchivo: `${slug}-firmado.pdf`,
       contentType: "application/pdf",
