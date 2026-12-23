@@ -89,7 +89,7 @@ const TENDENCIA: Record<Familia, { sube: string; baja: string }> = {
 
 /** Familias en las que el valor depende de una emisión o de un vertimiento, y no solo del clima. */
 const FUENTE_HUMANA = new Set<Familia>(["particulas", "gas", "ozono"]);
-/** Contaminantes que se reparten entre el fondo común de la ciudad y el aporte de cada sitio. */
+/** Contaminantes que se reparten entre el fondo común de la jurisdicción y el aporte de cada sitio. */
 const CON_FONDO = new Set<Familia>(["particulas", "gas"]);
 /** Concentraciones: su distribución tiene una cola hacia los valores altos. */
 const ASIMETRICA = new Set<Familia>(["particulas", "gas", "ozono", "organica", "solidos", "sales", "caudal"]);
@@ -184,7 +184,7 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
       ...comun,
       sintesis: `Máximo estacional en ${MESES[alto]}${primeros ? ", en la temporada de mayor estabilidad atmosférica y de quemas" : ""}.`,
       texto: primeros
-        ? `El promedio de febrero a abril es ${porcentaje(temporada)} ${temporada > 0 ? "mayor" : "menor"} que el del resto del año. Coinciden dos mecanismos: la inversión térmica y una capa de mezcla de menor espesor, que acumulan la emisión local, y el transporte de aerosol de quema de biomasa desde la Orinoquía, documentado para Bucaramanga. El aumento puede presentarse sin que crezca la emisión de las fuentes locales.`
+        ? `El promedio de febrero a abril es ${porcentaje(temporada)} ${temporada > 0 ? "mayor" : "menor"} que el del resto del año. Coinciden dos mecanismos: la inversión térmica y una capa de mezcla de menor espesor, que acumulan la emisión local, y el transporte de aerosol de quema de biomasa desde la Orinoquía hacia la jurisdicción de la CDMB. El aumento puede presentarse sin que crezca la emisión de las fuentes locales.`
         : `El máximo queda fuera de febrero a abril, temporada regional de estabilidad atmosférica y quema de biomasa. Es compatible con un control local: actividad de fuentes próximas a la estación, resuspensión en meses secos${alto >= 5 && alto <= 7 ? " o transporte de polvo del Sahara, frecuente a mitad de año" : ""}.`,
       alcance: unir(comun.alcance, primeros && "La serie de concentración no separa el aporte local del transportado: esa asignación requiere retrotrayectorias de masas de aire o trazadores de quema como el levoglucosano."),
       fuentes: primeros ? [FUENTES.quemas, FUENTES.transporte, FUENTES.eca] : [FUENTES.transporte],
@@ -238,7 +238,7 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
     return domingo > 0
       ? { ...comun, sintesis: `Efecto fin de semana: el ozono sube ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "La menor emisión vehicular de NO reduce la titulación del ozono. El aumento con menos óxidos de nitrógeno es propio de un régimen fotoquímico limitado por compuestos orgánicos volátiles (COV): en ese régimen, una reducción solo de NOₓ puede elevar el ozono en este sitio.", fuentes: [FUENTES.aerosol] }
       : { ...comun, sintesis: `El ozono baja ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "La disminución simultánea del ozono y de sus precursores es propia de un régimen fotoquímico limitado por óxidos de nitrógeno (NOₓ): la producción de ozono responde a la emisión de NOₓ.", fuentes: [FUENTES.aerosol] };
-  if (meteorologica) return { ...comun, sintesis: "Ciclo semanal sin causa atmosférica conocida.", texto: "Una variable atmosférica no depende del calendario de actividades. La diferencia es compatible con calor antropogénico urbano o con una condición del instrumento o de su emplazamiento." };
+  if (meteorologica) return { ...comun, sintesis: "Ciclo semanal sin causa atmosférica conocida.", texto: "Una variable atmosférica no depende del calendario de actividades. La diferencia es compatible con calor antropogénico o con una condición del instrumento o de su emplazamiento." };
   return domingo < 0
     ? {
         ...comun,
@@ -309,7 +309,7 @@ export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
     sintesis: estacional ? `De los ${dias.toLocaleString("es-CO")} días sobre el límite${enPeriodo(m)}, el ${porcentaje(parte)} ocurrió entre ${MESES[i]} y ${MESES[(i + 2) % 12]}.` : `${elParametro(c.p)} superó el límite diario ${plural(dias, "día", "días")}${enPeriodo(m)}: en ${lista(MESES.filter((_, j) => porMes[j] > 0))}.`,
     texto: unir(
       estacional
-        ? `La emisión urbana es similar durante el año, por lo que la concentración en un trimestre señala a la meteorología y al transporte regional como factores determinantes.${i <= 2 ? " El trimestre coincide con la temporada de quema de biomasa y de mayor estabilidad atmosférica." : ""}`
+        ? `La emisión local es similar durante el año, por lo que la concentración en un trimestre señala a la meteorología y al transporte regional como factores determinantes.${i <= 2 ? " El trimestre coincide con la temporada de quema de biomasa y de mayor estabilidad atmosférica." : ""}`
         : dias < 10
           ? "El número de días no permite establecer una temporada: es compatible con eventos puntuales de emisión o de acumulación."
           : "Ningún trimestre reúne la mitad de los días, lo que es compatible con eventos de origen local más que con una temporada.",
@@ -422,7 +422,7 @@ export function deProporcion(m: Mineria): Inferencia {
         ? "La fracción fina procede del escape vehicular, de la quema de biomasa y de la conversión de gases en sulfatos, nitratos y aerosol orgánico secundario. Su tiempo de residencia es de días, por lo que incluye un aporte regional."
         : ultimo.valor <= 40
           ? "La fracción gruesa se genera por abrasión y resuspensión: vías, frenos, llantas, obras y suelo descubierto. Su velocidad de sedimentación es mayor y se deposita cerca de la fuente, lo que indica un origen predominantemente local."
-          : "Ninguna fracción domina, condición propia de una estación urbana con emisión vehicular y resuspensión de polvo de vías.",
+          : "Ninguna fracción domina, condición propia de un sitio con emisión vehicular y resuspensión de polvo de vías.",
       filas.length > 1 && Math.abs(cambio) >= 5 && `La fracción ${cambio > 0 ? "fina" : "gruesa"} aumentó su participación desde ${primero.anio}: cambió la mezcla de fuentes y no solo la magnitud.`,
     ),
     alcance: "La razón se calcula con los días que tienen PM2.5 y PM10 válidos y con años de 90 días comunes o más. Identifica el proceso de formación, no la fuente: la asignación requiere caracterización química del filtro.",
@@ -454,7 +454,7 @@ export function deCalendario(m: Mineria, c: Contexto): Inferencia {
       ["Días en categoría Buena", `${buenos} de ${indices.length} (${porcentaje(buenos / indices.length)})`],
       ["ICA del aire máximo", numero(Math.max(...indices))],
     ),
-    texto: veces >= 1.5 ? "Con una emisión urbana similar entre meses, una razón de esta magnitud indica que la dispersión atmosférica y el transporte regional modulan la concentración más que la variación de las fuentes." : "La diferencia entre meses es moderada, condición compatible con una emisión local estable y sin episodios regionales prolongados.",
+    texto: veces >= 1.5 ? "Con una emisión local similar entre meses, una razón de esta magnitud indica que la dispersión atmosférica y el transporte regional modulan la concentración más que la variación de las fuentes." : "La diferencia entre meses es moderada, condición compatible con una emisión local estable y sin episodios regionales prolongados.",
     alcance,
   };
 }
@@ -639,8 +639,8 @@ export function deComparacion(comparadas: Comparada[], c: Contexto): Inferencia 
       ...comun,
       sintesis: `Al menos el ${porcentaje(1 - fondo)} de la concentración en ${c.nombre(alta.estacionId)} es de origen local.`,
       cifras: [...comun.cifras, ...cifras(["Aporte local estimado", `${numero(alta.ultimo.valor - baja.ultimo.valor)} ${c.unidad}`])],
-      texto: `El método de Lenschow toma la estación de menor concentración como estimación del fondo común y atribuye el exceso a fuentes próximas. ${fondo >= 0.6 ? `El fondo representa el ${porcentaje(fondo)} de la concentración más alta: la condición responde a emisiones del conjunto del área y a transporte regional, más que a fuentes de un solo sector.` : "El aporte local supera el 40 %: la condición de la estación más alta responde a las fuentes de su entorno."}`,
-      alcance: `${comun.alcance} El aporte local es una cota inferior, porque ninguna de las estaciones está libre de influencia urbana.`,
+      texto: `El método de Lenschow toma la estación de menor concentración como estimación del fondo común y atribuye el exceso a fuentes próximas. ${fondo >= 0.6 ? `El fondo representa el ${porcentaje(fondo)} de la concentración más alta: la condición responde a emisiones comunes a los municipios medidos de la jurisdicción y a transporte regional, más que a fuentes de un solo sector.` : "El aporte local supera el 40 %: la condición de la estación más alta responde a las fuentes de su entorno."}`,
+      alcance: `${comun.alcance} El aporte local es una cota inferior, porque ninguna de las estaciones está libre de la influencia de fuentes de emisión.`,
       fuentes: [FUENTES.lenschow],
     };
   }

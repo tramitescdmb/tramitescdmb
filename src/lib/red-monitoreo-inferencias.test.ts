@@ -37,6 +37,13 @@ describe("inferencias de la minería de datos", () => {
     expect(sin.texto).not.toContain("emisión");
   });
 
+  it("la temporada del material particulado se refiere a la jurisdicción y no solo a Bucaramanga", () => {
+    const mes = [15, 24, 28, 22, 14, 13, 13, 12, 13, 12, 12, 14];
+    const { texto } = inferir.deMeses({ ...vacia, mes, pMes: prueba(0.001) }, contexto("AIRE", "PM25"))!;
+    expect(texto).toContain("hacia la jurisdicción de la CDMB");
+    expect(texto).not.toContain("Bucaramanga");
+  });
+
   it("distingue el efecto de fin de semana del ozono y del material particulado", () => {
     const de = (codigo: string, domingo: number) => inferir.deSemana({ ...vacia, semana: [20, 20, 20, 20, 20, 19, domingo], pSemana: prueba(0.001) }, contexto("AIRE", codigo)).sintesis;
     expect(de("O38H", 24)).toContain("el ozono sube 20 %");

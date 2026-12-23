@@ -195,7 +195,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       <EncabezadoInforme consulta={consulta} estaciones={estacion ? [estacion.nombre] : undefined} />
       <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Estación" className="h-5 w-5 flex-none text-cdmb-600" />{estacion?.nombre ?? `Todas las estaciones (${m.conjunto?.estaciones.toLocaleString("es-CO")} con datos en el periodo)`}</h2>
+          <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Estación" className="h-5 w-5 flex-none text-cdmb-600" />{estacion?.nombre ?? `Todas las estaciones de la jurisdicción (${m.conjunto?.estaciones.toLocaleString("es-CO")} con datos en el periodo)`}</h2>
           <Descargas consulta={consulta} estacion={estacion?.id} descarga={descarga} />
         </div>
         <p className="mt-2 text-sm text-stone-600">
