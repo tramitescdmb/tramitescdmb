@@ -101,11 +101,11 @@ export const TECNICAS = {
   },
   anomalia: {
     tarea: "Detección de desviaciones",
-    algoritmo: "Anomalía porcentual frente al promedio histórico mensual",
+    algoritmo: "Anomalía porcentual frente al promedio de los años anteriores mensual",
     formulas: [
       {
         latex: formula`A = \frac{x - \bar{x}_m}{\bar{x}_m} \times 100`,
-        explica: "Diferencia entre el valor del mes y su promedio histórico, como porcentaje de este. Descuenta la estacionalidad.",
+        explica: "Diferencia entre el valor del mes y el promedio de los años anteriores, como porcentaje de este. Descuenta la estacionalidad.",
       },
     ],
     donde: "A: anomalía; x: valor del mes; x̄: promedio del mismo mes en los años anteriores.",

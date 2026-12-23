@@ -454,7 +454,7 @@ async function Lluvia({ c, estaciones }: Datos) {
       </div>
       <div className="space-y-4">
         {reciente && reciente.meses.length > 0 && (
-          <TarjetaTablero icon={CalendarDays} titulo="Anomalía mensual frente al promedio histórico" descripcion="mm por mes" detalle={FICHAS_TABLERO.lluviaUltimosMeses}>
+          <TarjetaTablero icon={CalendarDays} titulo="Anomalía mensual frente a los años anteriores" descripcion="mm por mes" detalle={FICHAS_TABLERO.lluviaUltimosMeses}>
             <Desviaciones datos={reciente.meses} unidad="mm" />
           </TarjetaTablero>
         )}

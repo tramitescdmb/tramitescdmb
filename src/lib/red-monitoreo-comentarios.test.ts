@@ -42,25 +42,25 @@ describe("comentario técnico", () => {
     const t = consulta([serie("A", { sobre: 1, maximo: 37.04 }), serie("B", { media: 10 })]);
     expect(t).toContain("superó el límite de 37 µg/m³ en 1 de 62 días válidos, sumadas las estaciones (2 %): A (1)");
     expect(t).toContain("37,04 µg/m³, en A, el 20 de octubre de 2026");
-    expect(t).toContain("La media más alta se presentó en A, con 15 µg/m³, y la más baja en B, con 10 µg/m³.");
+    expect(t).toContain("El promedio más alto se presentó en A, con 15 µg/m³, y el más bajo en B, con 10 µg/m³.");
   });
 
   it("deja fuera de la comparación a las estaciones con menos del 75 % de los días", () => {
     const t = consulta([serie("A"), serie("B", { media: 12 }), serie("C", { media: 50, n: 10 })]);
-    expect(t).toContain("La media más alta se presentó en A");
+    expect(t).toContain("El promedio más alto se presentó en A");
     expect(t).toContain("C (10 días) no alcanza el 75 % de los días y no entra en la comparación.");
     expect(consulta([serie("A", { n: 5 }), serie("B", { n: 6 })])).toContain("Ninguna de las 2 estaciones tiene dato válido en el 75 % de los días");
   });
 
   it("compara con el mismo periodo del año anterior", () => {
-    expect(consulta([serie("A")], { cambios: [{ estacionId: "A", antes: 20, ahora: 15 }] })).toContain("la media en A disminuyó de 20 a 15 µg/m³ (−25 %).");
+    expect(consulta([serie("A")], { cambios: [{ estacionId: "A", antes: 20, ahora: 15 }] })).toContain("el promedio en A disminuyó de 20 a 15 µg/m³ (−25 %).");
     expect(consulta([serie("A"), serie("B")], { cambios: [{ estacionId: "A", antes: 10, ahora: 15 }, { estacionId: "B", antes: 15, ahora: 15 }] })).toContain("aumentó en 1 y varió menos del 5 % en 1 de las 2 estaciones comparables. El mayor cambio fue el de A, de 10 a 15 µg/m³ (+50 %).");
   });
 
   it("en el agua usa la mediana, su categoría y los resultados bajo el límite de detección", () => {
     const ICA7 = parametroDe("MDC", "ICA7")!;
     const t = consulta([serie("RO-01", { n: 2, mediana: 0.34, minimo: 0.3, maximo: 0.38, menorQue: 1 })], { p: ICA7, muestreo: true });
-    expect(t).toContain("una mediana de 0,34, categoría Mala.");
+    expect(t).toContain("una mediana (valor central) de 0,34, categoría Mala.");
     expect(t).toContain("Hay 1 resultado por debajo del límite de detección (50 %)");
     expect(t).toContain("Con menos de tres muestras");
   });
@@ -98,22 +98,22 @@ describe("comentario técnico", () => {
 
   it("resume el ICA7 de los puntos y compara los dos últimos años", () => {
     const t = textoDe(comentarioTableroAgua({ puntos: [{ estacionId: "A", valor: 0.3, muestras: 2 }, { estacionId: "B", valor: 0.8, muestras: 1 }], anios: [{ anio: "2025", cuentas: [0, 2, 0, 0, 0] }, { anio: "2026", cuentas: [0, 1, 0, 1, 0] }], nombre }));
-    expect(t).toContain("La mediana más baja es la de A (0,30) y la más alta la de B (0,80).");
+    expect(t).toContain("El punto con el ICA7 más bajo es A (0,30, Mala) y el más alto, B (0,80, Aceptable).");
     expect(t).toContain("En 2026, 1 de 2 puntos quedaron en Mala o Muy mala (50 %); en 2025 fueron 2 de 2 (100 %).");
   });
 
-  it("dice cuánto llovió el último mes frente a su promedio histórico", () => {
+  it("dice cuánto llovió el último mes frente a los años anteriores", () => {
     const base = { meses: null, anios: [], porEstacion: [], totales: [], nombre };
     const mes = { anio: 2026, mes: 9, valor: 90, historico: 120, cambio: -0.25, estaciones: 30 };
     expect(textoDe(comentarioTableroLluvia({ ...base, reciente: { ultimo: { anio: 2026, mes: 9, valor: 90, estaciones: 30 }, meses: [mes], estaciones: [] } }))).toBe(
-      "La lluvia de octubre de 2026 es 25 % menor que el promedio histórico del mes (120 mm).",
+      "La lluvia de octubre de 2026 es 25 % menor que el promedio de ese mes en los años anteriores (120 mm).",
     );
-    expect(textoDe(comentarioTableroLluvia({ ...base, reciente: { ultimo: { anio: 2026, mes: 9, valor: 95, estaciones: 33 }, meses: [mes], estaciones: [] } }))).toContain("en las 30 estaciones con historia suficiente (90 mm), es 25 % menor que el promedio histórico");
+    expect(textoDe(comentarioTableroLluvia({ ...base, reciente: { ultimo: { anio: 2026, mes: 9, valor: 95, estaciones: 33 }, meses: [mes], estaciones: [] } }))).toContain("en las 30 estaciones con historia suficiente (90 mm), es 25 % menor que el promedio de ese mes en los años anteriores");
   });
 
   it("resume lluvia, niveles y ríos sin inventar cuando no hay datos", () => {
     expect(comentarioTableroLluvia({ meses: null, anios: [], porEstacion: [], totales: [], nombre })).toEqual([]);
-    expect(textoDe(comentarioNiveles({ lista: [], rango: MES, nombre }))).toMatch(/^Del 1 al 31 de octubre de 2026, ninguna media móvil/);
+    expect(textoDe(comentarioNiveles({ lista: [], rango: MES, nombre }))).toMatch(/^Del 1 al 31 de octubre de 2026, ninguna estación/);
     expect(comentarioRios({ p: parametroDe("MDC", "OD")!, puntos: [], cambio: null, parametros: [], filas: [] })).toEqual([]);
     const rio = comentarioRios({ p: parametroDe("MDC", "OD")!, puntos: [], cambio: null, parametros: [{ nombre: "Oxígeno disuelto" }], filas: [{ codigo: "RO-01", celdas: [{ cumplen: 0, total: 4 }] }, { codigo: "RO-02", celdas: [{ cumplen: 2, total: 4 }] }] });
     expect(textoDe(rio)).toBe("El objetivo de calidad que menos se cumple es el de oxígeno disuelto, con 2 de 8 muestras (25 %); en RO-01 no lo cumple ninguna.");

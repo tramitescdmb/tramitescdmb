@@ -18,8 +18,8 @@ function significancia(p: number, sinEfecto: string): Indicador {
   return {
     nombre: "Valor p",
     valor: p < 0.001 ? "< 0,001" : decimales(p, 3),
-    mide: `Probabilidad del resultado, o de uno más extremo, bajo la hipótesis nula de que ${sinEfecto}. Nivel de significancia: 0,05.`,
-    lectura: p < 0.05 ? "Se rechaza la hipótesis nula: el resultado es estadísticamente significativo." : "No se rechaza la hipótesis nula: el resultado no es significativo.",
+    mide: `Probabilidad de obtener este resultado por azar si ${sinEfecto}. Límite usado: 0,05.`,
+    lectura: p < 0.05 ? "Menor de 0,05: el resultado no se explica por azar (es estadísticamente significativo)." : "0,05 o más: el resultado puede deberse al azar (no es significativo).",
   };
 }
 
@@ -49,7 +49,7 @@ export function deTendencia(m: Mineria, { unidad }: Contexto): Indicador[] {
       mide: "S estandarizado. Región crítica al 95 % de confianza: |Z| ≥ 1,96.",
       lectura: Math.abs(t.z) >= 1.96 ? `Queda fuera del intervalo: hay tendencia ${t.z > 0 ? "al aumento" : "a la disminución"}.` : "Queda dentro del intervalo: no hay tendencia significativa.",
     },
-    significancia(t.p, "no hay tendencia"),
+    significancia(t.p, "no hubiera tendencia"),
     {
       nombre: "Pendiente de Sen (b)",
       valor: `${cambio(t.porAnio)} ${unidad} por año`,
@@ -71,7 +71,7 @@ export function deMeses(m: Mineria): Indicador[] {
   const epsilon = h / (n - 1);
   return [
     { nombre: "H de Kruskal-Wallis", valor: decimales(h, 1), mide: "Separación de los rangos medios entre meses. Valor crítico con 11 grados de libertad: 19,68.", lectura: h > 19.68 ? `Es ${numero(h / 19.68)} veces el valor crítico: al menos un mes difiere de los demás.` : "No alcanza el valor crítico: los meses no se distinguen entre sí." },
-    significancia(p, "los doce meses tienen la misma distribución"),
+    significancia(p, "los doce meses fueran iguales"),
     { nombre: "Épsilon cuadrado (ε²)", valor: decimales(epsilon), mide: "Tamaño del efecto: fracción de la varianza de los rangos explicada por el mes, de 0 a 1. Efecto grande desde 0,26.", lectura: `El mes explica el ${porcentaje(epsilon)} de la variación; el resto corresponde a diferencias entre años. ${p < 0.05 ? `Efecto ${grado(epsilon, [[0.08, "pequeño"], [0.26, "medio"]], "grande")}.` : "La prueba no es significativa."}` },
     forma,
   ];
@@ -84,7 +84,7 @@ export function deSemana(m: Mineria): Indicador[] {
   const w = q / (n * 6);
   return [
     { nombre: "Q de Friedman", valor: decimales(q, 1), mide: "Separación de los rangos medios entre días, con la semana como bloque. Valor crítico con 6 grados de libertad: 12,59.", lectura: q > 12.59 ? `Es ${numero(q / 12.59)} veces el valor crítico: al menos un día difiere de los demás.` : "No alcanza el valor crítico: los días no se distinguen entre sí." },
-    significancia(p, "los siete días tienen la misma distribución"),
+    significancia(p, "los siete días fueran iguales"),
     { nombre: "W de Kendall", valor: decimales(w), mide: "Tamaño del efecto: concordancia del orden de los días entre semanas, de 0 a 1.", lectura: `Concordancia ${grado(w, [[0.1, "muy baja"], [0.3, "baja"], [0.5, "moderada"]], "alta")}.${p < 0.05 && w < 0.3 ? " El ciclo existe en el promedio, pero muchas semanas no lo siguen." : ""}` },
     forma,
   ];
@@ -96,7 +96,7 @@ export function deLluvia(m: Mineria, c: Contexto): Indicador[] {
   return [
     { nombre: "Probabilidad de superioridad (U / n₁n₂)", valor: decimales(l.superioridad), mide: `Tamaño del efecto: probabilidad de que un día con lluvia supere en concentración a uno sin lluvia. Sin efecto: 0,50.${donde}`, lectura: `Efecto ${grado(Math.abs(l.superioridad - 0.5), [[0.06, "despreciable"], [0.14, "pequeño"], [0.21, "medio"]], "grande")}.` },
     { nombre: "z", valor: decimales(Math.abs(l.z)), mide: "U estandarizado. Región crítica al 95 % de confianza: z ≥ 1,96.", lectura: Math.abs(l.z) >= 1.96 ? "Los dos grupos de días difieren." : "Los dos grupos de días no difieren." },
-    significancia(l.p, "la lluvia no modifica la concentración"),
+    significancia(l.p, "la lluvia no cambiara la concentración"),
   ];
 }
 
@@ -246,7 +246,7 @@ export function deAsociaciones(as: Asociacion[], diaria: boolean, nombre: (codig
   return [
     { nombre: "Rho de Spearman (ρ) más alto", valor: conSigno(a.rho), mide: `Asociación monótona entre los rangos, de −1 a +1. Corresponde a ${nombre(a.parametro)}.`, lectura: `Relación ${a.rho > 0 ? "directa" : "inversa"} ${fuerza(a.rho)}: comparten el ${porcentaje(a.rho ** 2)} de la varianza de los rangos.` },
     ...(diaria ? [{ nombre: "Datos independientes (n*)", valor: numero(a.efectivos), mide: `Tamaño efectivo de los ${a.n.toLocaleString("es-CO")} pares medidos, corregido por autocorrelación temporal y por correlación entre estaciones.`, lectura: a.efectivos < a.n * 0.5 ? "La autocorrelación reduce la información a menos de la mitad." : "La autocorrelación es baja." }] : []),
-    significancia(a.p, "los dos parámetros no están asociados"),
+    significancia(a.p, "los dos parámetros no tuvieran relación"),
     { nombre: "Asociaciones significativas", valor: `${as.filter((x) => x.clara).length} de ${as.length}`, mide: "Parámetros con ρ de 0,20 o más, en cualquier sentido, y valor p menor de 0,05 tras la corrección de Bonferroni.", lectura: "La interpretación se limita a estas asociaciones." },
   ];
 }
@@ -259,7 +259,7 @@ export function deEnso(e: EfectoEnso): Indicador[] {
     ...(e.prueba
       ? [
           { nombre: "H de Kruskal-Wallis", valor: decimales(e.prueba.valor, 1), mide: `Separación de los rangos medios entre fases. Valor crítico: ${decimales(critico)}.`, lectura: e.prueba.valor > critico ? "Las fases difieren." : "Las fases no difieren." },
-          significancia(e.prueba.p, "las fases tienen la misma distribución"),
+          significancia(e.prueba.p, "las fases fueran iguales"),
         ]
       : []),
     { nombre: "Rho con el ONI (ρ)", valor: conSigno(e.rho), mide: "Relación entre la intensidad del fenómeno y la anomalía de cada mes, de −1 a +1.", lectura: `Relación ${e.rho > 0 ? "directa" : "inversa"} ${fuerza(e.rho)}.` },

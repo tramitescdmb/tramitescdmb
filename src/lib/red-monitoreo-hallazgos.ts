@@ -65,7 +65,7 @@ export function hallazgosDiarios(p: Parametro, filas: MesEstacion[], mes: string
   const c = compararMes(filas, mes, p.acumulado === true);
   if (c) {
     const que = p.acumulado ? "El total" : "El promedio";
-    const frente = `${que} del mes es ${numero(c.valor)} ${unidad}, ${porcentaje(c.cambio)} ${c.cambio > 0 ? "más" : "menos"} que el promedio histórico de ${numero(c.historico)} ${unidad}`;
+    const frente = `${que} del mes es ${numero(c.valor)} ${unidad}, ${porcentaje(c.cambio)} ${c.cambio > 0 ? "más" : "menos"} que el promedio de los años anteriores de ${numero(c.historico)} ${unidad}`;
     if (c.record) salida.push({ ...base, tipo: "record", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Es el más ${c.record} de ese mes en ${plural(c.anios + 1, "año", "años")} con datos.` });
     else if (Math.abs(c.cambio) >= CAMBIO_ANOMALO) salida.push({ ...base, tipo: "anomalia", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente} (${plural(c.anios, "año anterior", "años anteriores")}).` });
   }

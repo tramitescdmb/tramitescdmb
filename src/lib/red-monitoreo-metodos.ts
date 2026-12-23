@@ -174,7 +174,7 @@ export const METODOS: Metodo[] = [
     esquema: {
       entrada: "Datos de las tres redes en un mes y serie de los años anteriores de cada estación.",
       calculo: "Cinco reglas fijas: excedencia de la norma, récord, anomalía de 25 % o más, cambio de categoría y falta de datos.",
-      resultado: "Estaciones que se apartan de lo usual, ordenadas por importancia, y diferencia de cada una con su promedio histórico.",
+      resultado: "Estaciones que se apartan de lo usual, ordenadas por importancia, y diferencia de cada una con el promedio de los años anteriores.",
       aplicacion: "Priorizar la revisión técnica de datos y estaciones, y sustentar el informe mensual.",
     },
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],
@@ -186,11 +186,11 @@ export const METODOS: Metodo[] = [
       "Falta de datos: la estación midió en el mes o en los tres anteriores, y tiene dato válido en menos del 75 % de los días del mes.",
       "Los hallazgos se ordenan en ese orden y, dentro de cada tipo, por la magnitud del cambio.",
     ],
-    grafica: "Cada barra es la diferencia porcentual entre el mes y su promedio histórico en una estación. Hacia la derecha el valor es mayor que el promedio y hacia la izquierda, menor. En gris, las diferencias menores de 25 %.",
+    grafica: "Cada barra es la diferencia porcentual entre el mes y el promedio de los años anteriores en una estación. Hacia la derecha el valor es mayor que el promedio y hacia la izquierda, menor. En gris, las diferencias menores de 25 %.",
     error: [
       "Incertidumbre expandida de los equipos del aire, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5; ±1,78 en ozono; ±2,64 en NO2; ±1,80 en SO2 y ±96 en CO. Una excedencia por un margen menor no es concluyente.",
       "Un mes con dato en el 75 % de los días puede diferir del promedio real por los días que faltan.",
-      "El promedio histórico del PM2.5 se apoya en pocos años, porque la serie empieza en septiembre de 2022.",
+      "El promedio de los años anteriores del PM2.5 se apoya en pocos años, porque la serie empieza en septiembre de 2022.",
     ],
     limitaciones: [
       "Las reglas son las mismas para todas las estaciones.",

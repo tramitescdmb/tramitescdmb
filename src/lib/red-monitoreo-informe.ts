@@ -215,8 +215,8 @@ export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): 
   const sobre2030 = completas.filter((r) => limiteAnual2030 !== undefined && r.media > limiteAnual2030);
   return [
     c.resumen.length === 1
-      ? `La media del periodo en ${nombre(c.resumen[0].estacionId)} fue de ${cifra(medias[0])} µg/m³.`
-      : `La media del periodo estuvo entre ${cifra(Math.min(...medias))} y ${cifra(Math.max(...medias))} µg/m³.`,
+      ? `El promedio del periodo en ${nombre(c.resumen[0].estacionId)} fue de ${cifra(medias[0])} µg/m³.`
+      : `El promedio del periodo de cada estación estuvo entre ${cifra(Math.min(...medias))} y ${cifra(Math.max(...medias))} µg/m³.`,
     `La concentración máxima de ${c.tiempo} fue de ${cifra(mayor.maxima.valor)} µg/m³, en ${nombre(mayor.estacionId)}, el ${fechaTexto(mayor.maxima.fecha)}.`,
     excedidas.length === 0
       ? `Ninguna estación superó el nivel máximo permisible de ${c.tiempo} (${c.limite.toLocaleString("es-CO")} µg/m³).`

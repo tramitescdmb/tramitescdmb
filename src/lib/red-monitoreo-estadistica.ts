@@ -2,6 +2,8 @@ import { FRACCION_MES, sumarDias, type Parametro } from "@/lib/red-monitoreo";
 
 export const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 export const DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+/** «lunes», «sábados»: el día en plural, para hablar de su promedio. */
+export const losDias = (i: number) => (i < 5 ? DIAS_SEMANA[i] : `${DIAS_SEMANA[i]}s`);
 
 export type Dia = { fecha: string; valor: number };
 export type Anual = { anio: number; valor: number; n: number };

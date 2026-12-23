@@ -44,7 +44,7 @@ export function Presentacion({ titulo, objeto, descripcion = [], accion, childre
       <div className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-sm leading-relaxed text-stone-600">
         {/* En columnas: renglones más cortos. */}
         {descripcion.length > 0 && (
-          <div className={`space-y-2 ${descripcion.length > 1 ? "lg:columns-2 lg:gap-10" : ""}`}>
+          <div className={`space-y-2 ${descripcion.length > 2 ? "lg:columns-3 lg:gap-10" : descripcion.length > 1 ? "lg:columns-2 lg:gap-10" : ""}`}>
             {descripcion.map((t) => (
               <Parrafo key={t}>{t}</Parrafo>
             ))}
