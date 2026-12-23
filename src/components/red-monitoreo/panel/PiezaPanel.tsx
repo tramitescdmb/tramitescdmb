@@ -1,0 +1,257 @@
+"use client";
+
+import { useMemo, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Download, ExternalLink, GripVertical, Pencil, Trash2, type LucideIcon } from "lucide-react";
+import Papa from "papaparse";
+import { ApiladasPanel, BarrasPanel, Cartesiana, DispersionPanel, MatrizPanel } from "@/components/red-monitoreo/panel/Graficos";
+import { consultaDe, useConjuntos } from "@/components/red-monitoreo/panel/conjuntos";
+import { MapaPanel, type PuntoMapa } from "@/components/red-monitoreo/panel/MapaPanel";
+import { diasEntre, nombreConUnidad, type Rango } from "@/lib/red-monitoreo";
+import { claveTexto, sitioDe } from "@/lib/red-monitoreo-constructor";
+import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
+import { deNombre, fechaTexto } from "@/lib/red-monitoreo-formato";
+import { apilar, cambio, conUnAnioMas, cruzar, DIMENSIONES, filtrar, matriz, mesesEnteros, nombreMedida, repartir, unidadMedida, valorDe, type Dimension, type Filtros, type Pieza } from "@/lib/red-monitoreo-panel";
+import type { ParametroPanel } from "@/lib/red-monitoreo-panel-datos";
+
+type Tabla = { columnas: string[]; filas: (string | number | null)[][] };
+type Bajada = { por: Dimension | "dia"; filtro: Filtros; texto: string };
+
+const ESTADO = "flex min-h-40 items-center justify-center px-4 py-8 text-center text-sm text-stone-600";
+const PASAR: Partial<Record<Dimension, keyof Filtros>> = { anio: "anio", mes: "mes", temporada: "temporada", municipio: "municipio", estacion: "estacion" };
+
+export function tituloPieza(z: Pieza, p?: ParametroPanel, p2?: ParametroPanel): string {
+  if (z.titulo) return z.titulo;
+  if (!p) return "Pieza";
+  if (z.tipo === "dispersion") return `${p.nombre} y ${p2?.nombre ?? "otro parámetro"}`;
+  if (z.tipo === "apiladas") return `Categorías de ${deNombre(p)} por ${DIMENSIONES[z.por ?? "anio"].toLowerCase()}`;
+  const por = z.por ? `, ${z.por === "mes" ? "mes a mes" : `por ${DIMENSIONES[z.por].toLowerCase()}`}` : "";
+  return `${nombreMedida(z.medida, p)} de ${deNombre(p)}${por}`;
+}
+
+/** La lluvia se suma: la unidad dice en cuánto tiempo. */
+function unidadDe(z: Pieza, p: ParametroPanel, por: Dimension | "dia" | undefined) {
+  const u = unidadMedida(z.medida, p);
+  if (!p.acumulado || (z.medida !== "usual" && z.medida !== "cambio")) return u;
+  return z.medida === "usual" && (por === "anio" || (z.tipo === "matriz" && por !== "temporada")) ? `${u} al año` : por === "dia" ? u : `${u} al mes`;
+}
+
+function descargar(nombre: string, { columnas, filas }: Tabla) {
+  const celda = (v: string | number | null) => (typeof v === "number" ? String(v).replace(".", ",") : v === null ? "" : /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+  const texto = "\uFEFF" + Papa.unparse({ fields: columnas, data: filas.map((f) => f.map(celda)) }, { delimiter: ";" });
+  const url = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `${nombre.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60)}.csv` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function Herramienta({ icono: Icono, texto, ...resto }: { icono: LucideIcon; texto: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" title={texto} aria-label={texto} className="rounded p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30" {...resto}>
+      <Icono className="h-4 w-4" aria-hidden />
+    </button>
+  );
+}
+
+const ANCHOS = { 1: "lg:col-span-1", 2: "lg:col-span-2", 3: "lg:col-span-3" } as const;
+
+export type AccionPieza = "editar" | "duplicar" | "quitar" | "antes" | "despues";
+
+export function PiezaPanel({ z, parametros, rango, filtros, propios, elegir, edicion, arrastre, accion, orden }: { z: Pieza; parametros: Map<string, ParametroPanel>; rango: Rango; /** Los que le llegan de las demás piezas y de la barra. */ filtros: Filtros; /** Los que puso esta pieza. */ propios: Filtros; elegir: (campo: keyof Filtros, valor: string) => void; edicion: boolean; arrastre: { activa: boolean; destino: boolean; empezar: () => void; pasar: () => void; soltar: () => void; terminar: () => void }; accion: (a: AccionPieza) => void; orden: { primera: boolean; ultima: boolean } }) {
+  const p = parametros.get(`${z.red}|${z.parametro}`);
+  const p2 = z.parametro2 ? parametros.get(`${z.red2}|${z.parametro2}`) : undefined;
+  const [bajadas, setBajadas] = useState<Bajada[]>([]);
+  const nivel = bajadas[bajadas.length - 1];
+  const por = nivel?.por ?? z.por;
+  const mesDias = nivel?.por === "dia" ? nivel.filtro.mes! : null;
+
+  // Al cambiar lo que muestra la pieza se vuelve al primer nivel.
+  const forma = `${z.tipo}|${z.red}|${z.parametro}|${z.por}`;
+  const [formaVista, setFormaVista] = useState(forma);
+  if (forma !== formaVista) {
+    setFormaVista(forma);
+    setBajadas([]);
+  }
+
+  const dias = mesDias ? mesesEnteros({ desde: `${mesDias}-01`, hasta: `${mesDias}-01` }) : undefined;
+  const [c, c2] = useConjuntos([p && z.tipo !== "texto" ? consultaDe(p, dias ?? conUnAnioMas(rango), { categorias: z.tipo === "apiladas", porDia: dias !== undefined }) : null, p2 ? consultaDe(p2, conUnAnioMas(rango)) : null]);
+
+  const f: Filtros = useMemo(() => ({ ...filtros, ...nivel?.filtro }), [filtros, nivel]);
+  const cuerpo = useMemo((): { dibujo: ReactNode; tabla: Tabla | null } => {
+    const aviso = (t: string) => ({ dibujo: <p className={ESTADO}>{t}</p>, tabla: null });
+    if (z.tipo === "texto") return { dibujo: <p className="whitespace-pre-line text-sm leading-relaxed text-stone-800">{z.texto || "Escriba aquí una nota o una conclusión."}</p>, tabla: null };
+    if (!p) return aviso("Este parámetro ya no tiene datos en el SIC.");
+    if (c === undefined || (p2 && c2 === undefined)) return { dibujo: <div role="status" aria-label="Cargando" className="h-40 animate-pulse rounded bg-stone-100" />, tabla: null };
+    if (c === null || (p2 && c2 === null)) return aviso("No se pudieron leer los datos. Cambie el periodo o recargue la página.");
+    const o = { p, continua: p.continua, medida: mesDias && z.medida !== "maximo" && z.medida !== "minimo" ? ("usual" as const) : z.medida, filtros: f };
+    const unidad = unidadDe(z, p, por);
+    const filas = filtrar(c, f, rango);
+    if (filas.length === 0) return aviso(filtrar(c, {}, rango).length ? "Sin datos en lo que está seleccionado." : `Sin datos en el periodo. Los de este parámetro van del ${fechaTexto(p.disponible.desde)} al ${fechaTexto(p.disponible.hasta)}.`);
+    const insuficiente = () => aviso(z.medida === "cambio" ? "No hay meses que se puedan comparar con los del año anterior." : "No hay datos suficientes. Un mes o un año entra con el 75 % de sus días o más.");
+    const campo = por && por !== "dia" ? PASAR[por] : undefined;
+    const alElegir = campo ? (k: string) => elegir(campo, k) : undefined;
+    const elegida = campo && propios[campo];
+
+    if (z.tipo === "cifra") {
+      const v = z.medida === "cambio" ? cambio(c, filas, o) : valorDe(filas, o);
+      if (!v) return insuficiente();
+      const d = z.medida === "usual" ? cambio(c, filas, o) : null;
+      const texto = numero(v.valor).replace("-", "−");
+      return {
+        dibujo: (
+          <div>
+            <p className="text-3xl font-semibold tracking-tight text-stone-900">
+              {texto} <span className="text-base font-normal text-stone-600">{unidad}</span>
+            </p>
+            <p className="mt-1 text-sm text-stone-600">
+              {v.estaciones} {v.estaciones === 1 ? "estación" : "estaciones"}
+            </p>
+            {d && <p className="mt-1 text-sm text-stone-800">{Math.abs(d.valor) < Math.abs(v.valor) / 100 ? "Casi igual que en los mismos meses del año anterior" : `${numero(Math.abs(d.valor))} ${unidad} ${d.valor > 0 ? "más" : "menos"} que en los mismos meses del año anterior`}</p>}
+          </div>
+        ),
+        tabla: { columnas: ["Medida", unidad], filas: [[nombreMedida(z.medida, p), v.valor]] },
+      };
+    }
+    if (z.tipo === "dispersion") {
+      if (!p2 || !c2) return aviso("Elija el segundo parámetro.");
+      const r = cruzar(c, c2, rango, o, { p: p2, continua: p2.continua, medida: z.medida, filtros: f });
+      if (r.pares.length < 3) return aviso("Los dos parámetros no coinciden en estaciones ni en municipios en los mismos meses.");
+      const donde = r.lugar === "estación" ? ("estacion" as const) : ("municipio" as const);
+      const eje = (q: ParametroPanel) => ({ nombre: q.nombre, unidad: unidadDe({ ...z, tipo: "lineas" }, q, "mes") });
+      return {
+        dibujo: (
+          <>
+            <DispersionPanel pares={r.pares} x={eje(p)} y={eje(p2)} elegida={propios[donde]} alElegir={(k) => elegir(donde, k)} />
+            <p className="mt-1 text-xs text-stone-600">
+              Cada punto es un mes en {r.lugar === "estación" ? "una estación" : "un municipio"}. Que cambien juntos no prueba que uno cause el otro.
+            </p>
+          </>
+        ),
+        tabla: { columnas: ["Lugar y mes", nombreConUnidad(p), nombreConUnidad(p2)], filas: r.pares.map((x) => [x.etiqueta, x.x, x.y]) },
+      };
+    }
+    if (z.tipo === "apiladas") {
+      const barras = apilar(c, (por as Dimension) ?? "anio", rango, f);
+      if (!c.categorias || barras.length === 0) return aviso("Este parámetro no tiene categorías oficiales.");
+      return { dibujo: <ApiladasPanel barras={barras} categorias={c.categorias} unidad={p.continua ? "días" : "muestras"} elegida={elegida} alElegir={alElegir} />, tabla: { columnas: [DIMENSIONES[(por as Dimension) ?? "anio"], ...c.categorias.map((k) => `${k.nombre} (%)`), "Datos"], filas: barras.map((b) => [b.etiqueta, ...b.partes, b.total]) } };
+    }
+    if (z.tipo === "matriz") {
+      const de = (por as Dimension) ?? "temporada";
+      const m = matriz(c, de, rango, o);
+      if (m.filas.length === 0) return insuficiente();
+      const resumen = z.medida === "maximo" ? "Máximo" : z.medida === "minimo" ? "Mínimo" : "Promedio";
+      return {
+        dibujo: <MatrizPanel rotulo={DIMENSIONES[de]} {...m} resumen={resumen} unidad={unidad} elegida={elegida} alElegir={alElegir} anioElegido={propios.anio} alElegirAnio={(a) => elegir("anio", a)} />,
+        tabla: { columnas: [DIMENSIONES[de], ...m.anios, resumen], filas: m.filas.map((x) => [x.etiqueta, ...x.celdas, x.total]) },
+      };
+    }
+    const reparto: Dimension = por === "dia" ? "mes" : (por ?? "mes");
+    const puntos = repartir(c, reparto, rango, o);
+    if (puntos.length === 0) return insuficiente();
+    const tabla: Tabla = { columnas: [por === "dia" ? "Día" : DIMENSIONES[reparto], `${nombreMedida(o.medida, p)} (${unidad})`, "Estaciones"], filas: puntos.map((x) => [x.etiqueta, x.valor, x.estaciones]) };
+    if (z.tipo === "barras") return { dibujo: <BarrasPanel puntos={puntos} unidad={unidad} elegida={elegida} alElegir={alElegir} />, tabla };
+    if (z.tipo === "mapa") {
+      const lugar = new Map(c.estaciones.map((e) => [sitioDe(e.id), e]));
+      const ubicados = reparto === "municipio" ? [] : puntos.flatMap((x): PuntoMapa[] => (lugar.get(x.clave)?.lat != null && lugar.get(x.clave)?.lon != null ? [{ ...x, lat: lugar.get(x.clave)!.lat!, lon: lugar.get(x.clave)!.lon! }] : []));
+      const faltan = reparto === "municipio" ? 0 : puntos.length - ubicados.length;
+      return {
+        dibujo: (
+          <>
+            <MapaPanel puntos={ubicados} municipios={reparto === "municipio" ? puntos : null} unidad={unidad} elegida={elegida} alElegir={alElegir} />
+            {faltan > 0 && <p className="text-xs text-stone-600">{faltan === 1 ? "Una estación no tiene coordenadas" : `${faltan} estaciones no tienen coordenadas`} y no {faltan === 1 ? "sale" : "salen"} en el mapa.</p>}
+          </>
+        ),
+        tabla,
+      };
+    }
+    return { dibujo: <Cartesiana tipo={z.tipo} puntos={puntos} unidad={unidad} cortar={p.continua && reparto !== "temporada"} elegida={elegida} alElegir={alElegir} />, tabla };
+  }, [z, p, p2, c, c2, f, rango, por, mesDias, propios, elegir]);
+
+  // Bajar un nivel usa lo que está elegido en la misma pieza.
+  const temporal = z.tipo === "lineas" || z.tipo === "areas" || z.tipo === "columnas";
+  const bajar: Bajada | null =
+    temporal && por === "anio" && propios.anio ? { por: "mes", filtro: { anio: propios.anio }, texto: `Ver los meses de ${propios.anio}` }
+    : temporal && por === "mes" && propios.mes && p?.continua ? { por: "dia", filtro: { mes: propios.mes }, texto: `Ver los días de ${claveTexto(propios.mes)}` }
+    : z.tipo === "barras" && por === "municipio" && propios.municipio ? { por: "estacion", filtro: { municipio: propios.municipio }, texto: `Ver las estaciones de ${propios.municipio}` }
+    : null;
+
+  const titulo = tituloPieza(z, p, p2);
+  const detalle = () => {
+    const q = new URLSearchParams({ red: z.red, parametro: z.parametro });
+    const mes = f.mes;
+    const { desde, hasta } = mes ? mesesEnteros({ desde: `${mes}-01`, hasta: `${mes}-01` }) : f.anio ? { desde: `${f.anio}-01-01`, hasta: `${f.anio}-12-31` } : rango;
+    q.set("desde", desde);
+    q.set("hasta", hasta);
+    if (diasEntre(desde, hasta) <= 366) q.set("agrupar", "dia");
+    if (c && (f.estacion || f.municipio)) for (const e of c.estaciones) if ((!f.estacion || sitioDe(e.id) === f.estacion) && (!f.municipio || e.municipio === f.municipio)) q.append("estacion", e.id);
+    if (p2) for (const [k, v] of [["red2", p2.red], ["parametro2", p2.codigo], ["agrupar", "mes"]]) q.set(k, v);
+    return `/red-monitoreo/mis-informes/constructor?${q}`;
+  };
+
+  return (
+    <article
+      id={`pieza-${z.id}`}
+      className={`flex min-w-0 flex-col rounded-md border bg-white p-4 print:break-inside-avoid ${ANCHOS[z.ancho]} ${arrastre.activa ? "border-stone-200 opacity-50" : arrastre.destino ? "border-cdmb-600 ring-2 ring-cdmb-600" : "border-stone-200"}`}
+      onDragOver={(e) => {
+        if (!edicion) return;
+        e.preventDefault();
+        arrastre.pasar();
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        arrastre.soltar();
+      }}
+    >
+      <header className="mb-3 flex items-start justify-between gap-2">
+        <h2 className="min-w-0 text-sm font-semibold leading-snug text-stone-900">{titulo}</h2>
+        <div className="flex flex-none items-center print:hidden">
+          {edicion && (
+            <>
+              <span
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", z.id);
+                  arrastre.empezar();
+                }}
+                onDragEnd={arrastre.terminar}
+                title="Arrastre para mover"
+                className="hidden cursor-grab p-1 text-stone-500 hover:text-stone-900 lg:block"
+              >
+                <GripVertical className="h-4 w-4" aria-hidden />
+              </span>
+              <Herramienta icono={ArrowLeft} texto={`Mover antes: ${titulo}`} disabled={orden.primera} onClick={() => accion("antes")} />
+              <Herramienta icono={ArrowRight} texto={`Mover después: ${titulo}`} disabled={orden.ultima} onClick={() => accion("despues")} />
+              <Herramienta icono={Copy} texto={`Duplicar: ${titulo}`} onClick={() => accion("duplicar")} />
+              <Herramienta icono={Trash2} texto={`Quitar: ${titulo}`} onClick={() => accion("quitar")} />
+              <Herramienta icono={Pencil} texto={`Editar: ${titulo}`} onClick={() => accion("editar")} />
+            </>
+          )}
+          {!edicion && cuerpo.tabla && <Herramienta icono={Download} texto={`Descargar CSV: ${titulo}`} onClick={() => descargar(titulo, cuerpo.tabla!)} />}
+          {!edicion && p && z.tipo !== "texto" && (
+            <a href={detalle()} target="_blank" rel="noreferrer" title="Ver el detalle en el constructor" aria-label={`Ver el detalle: ${titulo}`} className="rounded p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900">
+              <ExternalLink className="h-4 w-4" aria-hidden />
+            </a>
+          )}
+        </div>
+      </header>
+      {(nivel || bajar) && (
+        <div className="mb-2 flex flex-wrap gap-2 text-xs font-medium text-cdmb-700 print:hidden">
+          {nivel && (
+            <button type="button" onClick={() => setBajadas(bajadas.slice(0, -1))} className="inline-flex items-center gap-1 hover:underline">
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden />
+              Subir un nivel
+            </button>
+          )}
+          {bajar && (
+            <button type="button" onClick={() => setBajadas([...bajadas, bajar])} className="inline-flex items-center gap-1 hover:underline">
+              <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+              {bajar.texto}
+            </button>
+          )}
+        </div>
+      )}
+      {nivel && <p className="mb-1 text-xs font-medium text-stone-700">{nivel.filtro.municipio ?? (nivel.filtro.mes ? `${MESES[Number(nivel.filtro.mes.slice(5)) - 1]} de ${nivel.filtro.mes.slice(0, 4)}` : nivel.filtro.anio)}</p>}
+      <div className="min-w-0 flex-1">{cuerpo.dibujo}</div>
+    </article>
+  );
+}

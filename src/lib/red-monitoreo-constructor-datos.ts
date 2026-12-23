@@ -172,7 +172,7 @@ async function valores(d: Dato, ids: string[], { rango, calculo }: Definicion, a
   return resumir(filas, d.p, esContinua(d.red, d.p.codigo), calculo);
 }
 
-function categoriasDe(p: Parametro): { categorias: readonly Categoria[]; de: (v: number) => string | null } | null {
+export function categoriasDe(p: Parametro): { categorias: readonly Categoria[]; de: (v: number) => string | null } | null {
   if (tieneIca(p.codigo)) {
     return {
       categorias: CATEGORIAS_ICA,
