@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { refreshSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { refreshSessionToken, SESSION_COOKIE_NAME, type ResultadoRefrescoSesion } from "@/lib/auth";
 import { esSitioPublicoNV } from "@/lib/negocios-verdes";
 
 const PUBLIC_PATHS = [
@@ -24,6 +24,10 @@ const PUBLIC_PATHS = [
   "/api/salud",
   "/robots.txt",
 ];
+/** Páginas públicas que también usan los funcionarios con sesión: trabajar en ellas cuenta como actividad. */
+const PUBLICAS_CON_SESION = ["/red-monitoreo", "/api/red-monitoreo"];
+/** Dentro de lo público, lo que es de cada persona: sin sesión pide ingresar y luego vuelve a la misma dirección, con lo elegido. */
+const MIS_INFORMES = "/red-monitoreo/mis-informes";
 const PUBLIC_PREFIXES = ["/pqrsd", "/api/pqrsd", "/solicitud-ambiental", "/api/solicitud-ambiental", "/verificar", "/validar-firma", "/api/validar-firma", "/api/fondo-historico", "/red-monitoreo", "/api/red-monitoreo", "/api/almacen", "/api/oai", "/api/cmis", "/geo", "/acceso-oferente", "/api/acceso-oferente"];
 
 export async function proxy(req: NextRequest) {
@@ -32,38 +36,42 @@ export async function proxy(req: NextRequest) {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-pathname", pathname);
   const next = () => NextResponse.next({ request: { headers: requestHeaders } });
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const conSesion = ({ nuevoToken, maxAge }: ResultadoRefrescoSesion) => {
+    const res = next();
+    res.cookies.set(SESSION_COOKIE_NAME, nuevoToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge });
+    return res;
+  };
+
+  if (token && PUBLICAS_CON_SESION.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    const vigente = await refreshSessionToken(token);
+    if (vigente) return conSesion(vigente);
+  }
+  const esMisInformes = pathname === MIS_INFORMES || pathname.startsWith(`${MIS_INFORMES}/`);
 
   if (
-    PUBLIC_PATHS.includes(pathname) ||
-    PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
-    esSitioPublicoNV(pathname) ||
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon")
+    !esMisInformes &&
+    (PUBLIC_PATHS.includes(pathname) ||
+      PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
+      esSitioPublicoNV(pathname) ||
+      pathname.startsWith("/_next") ||
+      pathname.startsWith("/favicon"))
   ) {
     return next();
   }
 
-  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const resultado = token ? await refreshSessionToken(token) : null;
 
   if (!resultado) {
     const loginUrl = new URL("/login", req.url);
     const esLectura = req.method === "GET" || req.method === "HEAD";
-    if (esLectura && pathname !== "/") loginUrl.searchParams.set("next", pathname);
+    if (esLectura && pathname !== "/") loginUrl.searchParams.set("next", esMisInformes ? pathname + req.nextUrl.search : pathname);
     const res = NextResponse.redirect(loginUrl, esLectura ? 307 : 303);
     if (token) res.cookies.delete(SESSION_COOKIE_NAME);
     return res;
   }
 
-  const res = next();
-  res.cookies.set(SESSION_COOKIE_NAME, resultado.nuevoToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: resultado.maxAge,
-  });
-  return res;
+  return conSesion(resultado);
 }
 
 export const config = {

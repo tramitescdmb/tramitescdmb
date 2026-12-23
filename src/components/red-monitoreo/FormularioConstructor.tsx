@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChartColumn, ChartLine, ChartPie, ChartScatter, ChevronDown, Grid3x3, ListOrdered, Plus, Table, X, type LucideIcon } from "lucide-react";
 import { AGRUPACIONES, GRAFICAS, MAX_DIAS_POR_DIA, MAX_LINEAS, type Agrupacion, type Calculo, type OpcionGrafica, type TipoGrafica } from "@/lib/red-monitoreo-constructor";
 import type { Dato, OpcionEstacion } from "@/lib/red-monitoreo-constructor-datos";
+import { SelectorFecha } from "@/components/red-monitoreo/SelectorFecha";
 import { diasEntre, PERIODOS, type ClavePeriodo, type Rango } from "@/lib/red-monitoreo";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
 
@@ -146,7 +147,7 @@ function CamposDato({ d, red, parametro, cambiarRed, cambiarParametro, cambiarEs
   );
 }
 
-export function FormularioConstructor({ informe, limites, rango, clave, a, b, continua, agrupar, calculo, usual, separar, grafica, graficas, ajuste }: { informe: string | null; limites: Rango; rango: Rango; clave: ClavePeriodo | null; a: DatoFormulario; b: DatoFormulario | null; continua: boolean; agrupar: Agrupacion; calculo: Calculo; usual: string; separar: boolean; grafica: TipoGrafica; graficas: OpcionGrafica[]; ajuste: boolean }) {
+export function FormularioConstructor({ informe, limites, meses, rango, clave, a, b, continua, agrupar, calculo, usual, separar, grafica, graficas, ajuste }: { informe: string | null; limites: Rango; /** Meses con datos en alguna red, «AAAA-MM». */ meses: string[]; rango: Rango; clave: ClavePeriodo | null; a: DatoFormulario; b: DatoFormulario | null; continua: boolean; agrupar: Agrupacion; calculo: Calculo; usual: string; separar: boolean; grafica: TipoGrafica; graficas: OpcionGrafica[]; ajuste: boolean }) {
   const router = useRouter();
   const [cargando, iniciar] = useTransition();
   const [v, setV] = useOptimistic<Valores>({
@@ -163,13 +164,6 @@ export function FormularioConstructor({ informe, limites, rango, clave, a, b, co
     series: separar ? "estaciones" : "conjunto",
     grafica,
   });
-  const [fechas, setFechas] = useState<Rango>(rango);
-  const [rangoVisto, setRangoVisto] = useState(rango);
-  if (rangoVisto.desde !== rango.desde || rangoVisto.hasta !== rango.hasta) {
-    setRangoVisto(rango);
-    setFechas(rango);
-  }
-
   const cambiar = (parte: Partial<Valores>) =>
     iniciar(() => {
       const n = { ...v, ...parte };
@@ -181,18 +175,12 @@ export function FormularioConstructor({ informe, limites, rango, clave, a, b, co
       router.push(`${RUTA}?${q}`, { scroll: false });
     });
 
-  // Al escribir la fecha se espera a que termine; una fecha fuera de los datos no se consulta.
-  const valida = (f: string) => f >= limites.desde && f <= limites.hasta;
-  const fechasListas = valida(fechas.desde) && valida(fechas.hasta) && fechas.desde <= fechas.hasta;
-  const enviar = useRef(cambiar);
-  useEffect(() => {
-    enviar.current = cambiar;
-  });
-  useEffect(() => {
-    if (!fechasListas || (fechas.desde === rango.desde && fechas.hasta === rango.hasta)) return;
-    const t = setTimeout(() => enviar.current({ periodo: null, ...fechas }), 800);
-    return () => clearTimeout(t);
-  }, [fechas, fechasListas, rango.desde, rango.hasta]);
+  /** Si el inicio queda después del final, el otro extremo se abre hasta el límite. */
+  const escogerFecha = (k: "desde" | "hasta", f: string) => {
+    const n = { desde: v.desde, hasta: v.hasta, [k]: f };
+    if (n.desde > n.hasta) n[k === "desde" ? "hasta" : "desde"] = k === "desde" ? limites.hasta : limites.desde;
+    cambiar({ periodo: null, ...n });
+  };
 
   const boton = (activo: boolean) => `rounded-full px-3 py-1 text-xs font-medium ${activo ? "bg-stone-900 text-white" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`;
   const puedeSeparar = !b && a.estaciones.some((e) => e.conDatos) && (a.marcadas.length || a.estaciones.filter((e) => e.conDatos).length) <= MAX_LINEAS;
@@ -202,10 +190,7 @@ export function FormularioConstructor({ informe, limites, rango, clave, a, b, co
       <Paso numero={1} titulo="Periodo">
         <div className="grid gap-3 sm:grid-cols-[repeat(2,minmax(0,12rem))_1fr]">
           {(["desde", "hasta"] as const).map((k) => (
-            <label key={k} className={ROTULO}>
-              {k === "desde" ? "Desde" : "Hasta"}
-              <input type="date" required min={limites.desde} max={limites.hasta} value={fechas[k]} onChange={(e) => setFechas({ ...fechas, [k]: e.target.value })} aria-invalid={!valida(fechas[k])} className={`${CAMPO} aria-invalid:border-red-600`} />
-            </label>
+            <SelectorFecha key={k} rotulo={k === "desde" ? "Desde" : "Hasta"} valor={v[k]} limites={limites} meses={meses} extremo={k} onChange={(f) => escogerFecha(k, f)} />
           ))}
           <div className="flex flex-wrap items-end gap-2">
             {PERIODOS.map((p) => (
@@ -215,8 +200,8 @@ export function FormularioConstructor({ informe, limites, rango, clave, a, b, co
             ))}
           </div>
         </div>
-        <p role="status" className={`mt-2 text-xs ${fechasListas ? "text-stone-500" : "text-red-700"}`}>
-          {!fechasListas && fechas.desde > fechas.hasta && valida(fechas.desde) && valida(fechas.hasta) ? "La fecha inicial es posterior a la final." : `Hay datos del ${fechaTexto(limites.desde)} al ${fechaTexto(limites.hasta)}.`}
+        <p className="mt-2 text-xs text-stone-500">
+          Hay datos del {fechaTexto(limites.desde)} al {fechaTexto(limites.hasta)}.
         </p>
       </Paso>
 

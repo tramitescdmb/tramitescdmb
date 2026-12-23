@@ -292,7 +292,7 @@ export default async function ConstructorPage({ searchParams }: { searchParams: 
   return (
     <div className="space-y-5">
       {encabezado}
-      <FormularioConstructor informe={informe?.id ?? null} limites={d.limites} rango={d.rango} clave={d.clave} a={paraFormulario(d.a)} b={d.b && paraFormulario(d.b)} continua={d.continua} agrupar={d.agrupar} calculo={d.calculo} usual={d.b && d.b.p.acumulado !== d.a.p.acumulado ? "Promedio (la lluvia, total)" : nombreCalculo("usual", d.a.p)} separar={d.separar} grafica={d.grafica} graficas={d.graficas} ajuste={d.cruce?.nivel === "ajuste"} />
+      <FormularioConstructor informe={informe?.id ?? null} limites={d.limites} meses={d.meses} rango={d.rango} clave={d.clave} a={paraFormulario(d.a)} b={d.b && paraFormulario(d.b)} continua={d.continua} agrupar={d.agrupar} calculo={d.calculo} usual={d.b && d.b.p.acumulado !== d.a.p.acumulado ? "Promedio (la lluvia, total)" : nombreCalculo("usual", d.a.p)} separar={d.separar} grafica={d.grafica} graficas={d.graficas} ajuste={d.cruce?.nivel === "ajuste"} />
       <EncabezadoImpreso
         filas={[
           ["Informe", informe?.nombre ?? titulo],
