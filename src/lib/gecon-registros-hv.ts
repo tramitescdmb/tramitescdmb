@@ -25,7 +25,7 @@ export const TIPOS_POR_RANURA: Record<RanuraConRegistro, readonly TipoRegistro[]
 export const ETIQUETA_TIPO_REGISTRO: Record<TipoRegistro, string> = {
   FORMAL: "Educación formal",
   ETDH: "Educación para el trabajo y el desarrollo humano",
-  INFORMAL: "Educación informal (curso, diplomado, seminario)",
+  INFORMAL: "Educación no formal (curso, diplomado, seminario)",
   IDIOMA: "Idioma",
   LABORAL: "Experiencia laboral",
   DOCENTE: "Experiencia docente",
