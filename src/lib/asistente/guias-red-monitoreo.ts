@@ -308,7 +308,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-simulador", "red-hallazgos", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-simulador", "red-hallazgos", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
   { titulo: "Índices y límites", guias: ["red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];
