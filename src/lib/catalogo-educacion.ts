@@ -59,7 +59,17 @@ export function buscarEn<T extends { n: string }>(lista: readonly T[], q: string
 /** Bachiller: colegios por nombre o municipio. Superior: instituciones del SNIES que tienen programas de ese nivel. */
 export function buscarInstituciones(nivel: NivelFormal, q: string): Opcion[] {
   if (nivel === "BACHILLER") {
-    return buscarEn(leer<Colegio>("colegios.json"), q, (c) => `${c.n} ${c.m} ${c.d}`).map((c) => ({ codigo: c.c, nombre: c.n, detalle: `${c.m}, ${c.d}` }));
+    // El DUE trae colegios con el mismo nombre en el mismo municipio (sedes, cambios de código): se muestra uno.
+    const vistos = new Set<string>();
+    return buscarEn(leer<Colegio>("colegios.json"), q, (c) => `${c.n} ${c.m} ${c.d}`, 60)
+      .filter((c) => {
+        const clave = `${normal(c.n)}|${normal(c.m)}`;
+        if (vistos.has(clave)) return false;
+        vistos.add(clave);
+        return true;
+      })
+      .slice(0, 20)
+      .map((c) => ({ codigo: c.c, nombre: c.n, detalle: `${c.m}, ${c.d}` }));
   }
   const conNivel = new Set(leer<Programa>("programas.json").filter((p) => p.v === nivel).map((p) => p.i));
   const lista = leer<Institucion>("instituciones.json").filter((i) => conNivel.has(i.c));
