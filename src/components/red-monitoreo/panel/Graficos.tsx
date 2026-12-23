@@ -118,6 +118,43 @@ export function Cartesiana({ tipo, puntos, unidad, cortar, elegida, alElegir }: 
   );
 }
 
+/** La forma de la serie, sin ejes, debajo de una cifra. */
+export function Minigrafico({ puntos }: { puntos: Punto[] }) {
+  if (puntos.length < 3) return null;
+  const vs = puntos.map((p) => p.valor);
+  const [min, max] = [Math.min(...vs), Math.max(...vs)];
+  const trazo = puntos.map((p, i) => `${i ? "L" : "M"}${((200 * i) / (puntos.length - 1)).toFixed(1)} ${(34 - (30 * (p.valor - min)) / (max - min || 1)).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox="0 0 200 38" preserveAspectRatio="none" className="mt-3 h-10 w-full" role="img" aria-label={`Mes a mes, de ${puntos[0].etiqueta} a ${puntos[puntos.length - 1].etiqueta}, entre ${cifra(min)} y ${cifra(max)}`}>
+      <path d={trazo} fill="none" stroke={VERDE} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/** Barra de 0 al tope. Con límite, la marca lo señala y el color cambia si se pasa. */
+export function MedidorPanel({ valor, tope, unidad, conLimite, detalle }: { valor: number; tope: number; unidad: string; conLimite: boolean; detalle: string }) {
+  const escala = conLimite ? Math.max(tope * 1.25, valor * 1.05) : tope;
+  const pasa = conLimite && valor > tope;
+  return (
+    <div>
+      <p className="text-3xl font-semibold tracking-tight text-stone-900">
+        {cifra(valor)} <span className="text-base font-normal text-stone-600">{unidad}</span>
+      </p>
+      <div className="relative mt-3 h-4 rounded bg-stone-100 [print-color-adjust:exact]">
+        <div className={`h-full rounded ${EXACTO}`} style={{ width: `${Math.max(1, (100 * valor) / escala)}%`, backgroundColor: pasa ? NARANJA : VERDE }} />
+        {conLimite && <span className={`absolute -inset-y-1 w-0.5 bg-stone-900 ${EXACTO}`} style={{ left: `${(100 * tope) / escala}%` }} aria-hidden />}
+      </div>
+      <div className="relative mt-1.5 h-4 text-xs tabular-nums text-stone-600">
+        <span className="absolute left-0">0</span>
+        <span className={`absolute ${conLimite ? "-translate-x-1/2" : "right-0"} whitespace-nowrap`} style={conLimite ? { left: `${(100 * tope) / escala}%` } : undefined}>
+          {conLimite ? `Límite ${cifra(tope)}` : cifra(tope)}
+        </span>
+      </div>
+      <p className="mt-2 text-sm text-stone-800">{detalle}</p>
+    </div>
+  );
+}
+
 const MAX_BARRAS = 30;
 
 export function BarrasPanel({ puntos, unidad, elegida, alElegir }: { puntos: Punto[]; unidad: string } & Eleccion) {

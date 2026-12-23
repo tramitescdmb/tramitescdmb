@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apilar, cambio, cruzar, filtrosDePieza, leerPanel, matriz, mesesEnteros, PLANTILLAS, repartir, valorDe, type Conjunto, type Fila } from "@/lib/red-monitoreo-panel";
+import { apilar, cambio, cruzar, filtrosDePieza, leerPanel, matriz, medir, mesesEnteros, PLANTILLAS, porPaginas, repartir, valorDe, type Conjunto, type Fila } from "@/lib/red-monitoreo-panel";
 
 const RANGO = { desde: "2024-01-01", hasta: "2025-12-31" };
 const mm = (m: number) => String(m).padStart(2, "0");
@@ -81,6 +81,27 @@ describe("otras piezas", () => {
     expect(cruzar(datos, datos, RANGO, op("usual"), op("usual")).lugar).toBe("estación");
     const r = cruzar(datos, agua, RANGO, op("usual"), op("usual"));
     expect([r.lugar, r.pares.length, r.pares[0].x, r.pares[0].y]).toEqual(["municipio", 12, 20, 3]);
+  });
+});
+
+describe("medidor y páginas", () => {
+  it("compara con el límite anual solo un año completo, aunque haya un mes elegido", () => {
+    const p = { max: 1000, limiteAnual: 25 };
+    expect(medir(datos, p, true, RANGO, {})).toEqual({ valor: 30, tope: 25, anio: "2025", estaciones: 2 });
+    expect(medir(datos, p, true, RANGO, { mes: "2024-03" })?.anio).toBe("2025");
+    expect(medir(conjunto(anio(0, 2025, 10).slice(0, 5)), p, true, RANGO, {})).toBeNull();
+  });
+
+  it("los índices van de 0 a 1 y lo demás no se mide", () => {
+    const indice = conjunto(anio(0, 2025, 0.5));
+    expect(medir(indice, { max: 1 }, false, RANGO, {})).toMatchObject({ valor: 0.5, tope: 1, anio: null });
+    expect(medir(indice, { max: 500 }, false, RANGO, {})).toBeNull();
+  });
+
+  it("una pieza sin página, o de una que ya no existe, queda en la primera", () => {
+    const piezas = PLANTILLAS[0].piezas.slice(0, 3).map((z, i) => ({ ...z, id: String(i), pagina: [undefined, "b", "x"][i] }));
+    expect(porPaginas({ piezas, paginas: [{ id: "a", nombre: "A" }, { id: "b", nombre: "B" }] }).map((x) => x.piezas.map((z) => z.id))).toEqual([["0", "2"], ["1"]]);
+    expect(porPaginas({ piezas })[0].piezas).toHaveLength(3);
   });
 });
 

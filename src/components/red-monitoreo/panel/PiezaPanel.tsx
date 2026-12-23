@@ -1,19 +1,19 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Download, ExternalLink, GripVertical, Pencil, Trash2, type LucideIcon } from "lucide-react";
 import Papa from "papaparse";
-import { ApiladasPanel, BarrasPanel, Cartesiana, DispersionPanel, MatrizPanel } from "@/components/red-monitoreo/panel/Graficos";
+import { ApiladasPanel, BarrasPanel, Cartesiana, DispersionPanel, MatrizPanel, MedidorPanel, Minigrafico } from "@/components/red-monitoreo/panel/Graficos";
 import { consultaDe, useConjuntos } from "@/components/red-monitoreo/panel/conjuntos";
 import { MapaPanel, type PuntoMapa } from "@/components/red-monitoreo/panel/MapaPanel";
 import { diasEntre, nombreConUnidad, type Rango } from "@/lib/red-monitoreo";
 import { claveTexto, sitioDe } from "@/lib/red-monitoreo-constructor";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
 import { deNombre, fechaTexto } from "@/lib/red-monitoreo-formato";
-import { apilar, cambio, conUnAnioMas, cruzar, DIMENSIONES, filtrar, matriz, mesesEnteros, nombreMedida, repartir, unidadMedida, valorDe, type Dimension, type Filtros, type Pieza } from "@/lib/red-monitoreo-panel";
+import { apilar, cambio, conUnAnioMas, cruzar, DIMENSIONES, filtrar, matriz, medir, mesesEnteros, nombreMedida, repartir, unidadMedida, valorDe, type Dimension, type Filtros, type Pieza } from "@/lib/red-monitoreo-panel";
 import type { ParametroPanel } from "@/lib/red-monitoreo-panel-datos";
 
-type Tabla = { columnas: string[]; filas: (string | number | null)[][] };
+export type Tabla = { columnas: string[]; filas: (string | number | null)[][] };
 type Bajada = { por: Dimension | "dia"; filtro: Filtros; texto: string };
 
 const ESTADO = "flex min-h-40 items-center justify-center px-4 py-8 text-center text-sm text-stone-600";
@@ -23,6 +23,7 @@ export function tituloPieza(z: Pieza, p?: ParametroPanel, p2?: ParametroPanel): 
   if (z.titulo) return z.titulo;
   if (!p) return "Pieza";
   if (z.tipo === "dispersion") return `${p.nombre} y ${p2?.nombre ?? "otro parámetro"}`;
+  if (z.tipo === "medidor") return `${p.nombre}${p.limiteAnual === undefined ? "" : " frente al límite anual"}`;
   if (z.tipo === "apiladas") return `Categorías de ${deNombre(p)} por ${DIMENSIONES[z.por ?? "anio"].toLowerCase()}`;
   const por = z.por ? `, ${z.por === "mes" ? "mes a mes" : `por ${DIMENSIONES[z.por].toLowerCase()}`}` : "";
   return `${nombreMedida(z.medida, p)} de ${deNombre(p)}${por}`;
@@ -56,7 +57,7 @@ const ANCHOS = { 1: "lg:col-span-1", 2: "lg:col-span-2", 3: "lg:col-span-3" } as
 
 export type AccionPieza = "editar" | "duplicar" | "quitar" | "antes" | "despues";
 
-export function PiezaPanel({ z, parametros, rango, filtros, propios, elegir, edicion, arrastre, accion, orden }: { z: Pieza; parametros: Map<string, ParametroPanel>; rango: Rango; /** Los que le llegan de las demás piezas y de la barra. */ filtros: Filtros; /** Los que puso esta pieza. */ propios: Filtros; elegir: (campo: keyof Filtros, valor: string) => void; edicion: boolean; arrastre: { activa: boolean; destino: boolean; empezar: () => void; pasar: () => void; soltar: () => void; terminar: () => void }; accion: (a: AccionPieza) => void; orden: { primera: boolean; ultima: boolean } }) {
+export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, elegir, edicion, arrastre, accion, orden, alCalcular }: { z: Pieza; parametros: Map<string, ParametroPanel>; rango: Rango; /** Los que le llegan de las demás piezas y de la barra. */ filtros: Filtros; /** Los que puso esta pieza. */ propios: Filtros; elegir: (campo: keyof Filtros, valor: string) => void; edicion: boolean; arrastre: { activa: boolean; destino: boolean; empezar: () => void; pasar: () => void; soltar: () => void; terminar: () => void }; accion: (a: AccionPieza) => void; orden: { primera: boolean; ultima: boolean }; /** Entrega el título y los datos que muestra, para la descarga del tablero. */ alCalcular: (id: string, titulo: string, tabla: Tabla | null) => void }) {
   const p = parametros.get(`${z.red}|${z.parametro}`);
   const p2 = z.parametro2 ? parametros.get(`${z.red2}|${z.parametro2}`) : undefined;
   const [bajadas, setBajadas] = useState<Bajada[]>([]);
@@ -75,7 +76,11 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios, elegir, edi
   const dias = mesDias ? mesesEnteros({ desde: `${mesDias}-01`, hasta: `${mesDias}-01` }) : undefined;
   const [c, c2] = useConjuntos([p && z.tipo !== "texto" ? consultaDe(p, dias ?? conUnAnioMas(rango), { categorias: z.tipo === "apiladas", porDia: dias !== undefined }) : null, p2 ? consultaDe(p2, conUnAnioMas(rango)) : null]);
 
-  const f: Filtros = useMemo(() => ({ ...filtros, ...nivel?.filtro }), [filtros, nivel]);
+  // Los filtros llegan en objetos nuevos cada vez: se comparan por su contenido para no recalcular sin necesidad.
+  const claveFiltros = JSON.stringify({ ...filtros, ...nivel?.filtro });
+  const f = useMemo(() => JSON.parse(claveFiltros) as Filtros, [claveFiltros]);
+  const clavePropios = JSON.stringify(puestos);
+  const propios = useMemo(() => JSON.parse(clavePropios) as Filtros, [clavePropios]);
   const cuerpo = useMemo((): { dibujo: ReactNode; tabla: Tabla | null } => {
     const aviso = (t: string) => ({ dibujo: <p className={ESTADO}>{t}</p>, tabla: null });
     if (z.tipo === "texto") return { dibujo: <p className="whitespace-pre-line text-sm leading-relaxed text-stone-800">{z.texto || "Escriba aquí una nota o una conclusión."}</p>, tabla: null };
@@ -106,10 +111,18 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios, elegir, edi
               {v.estaciones} {v.estaciones === 1 ? "estación" : "estaciones"}
             </p>
             {d && <p className="mt-1 text-sm text-stone-800">{Math.abs(d.valor) < Math.abs(v.valor) / 100 ? "Casi igual que en los mismos meses del año anterior" : `${numero(Math.abs(d.valor))} ${unidad} ${d.valor > 0 ? "más" : "menos"} que en los mismos meses del año anterior`}</p>}
+            {z.medida === "usual" && <Minigrafico puntos={repartir(c, "mes", rango, o)} />}
           </div>
         ),
         tabla: { columnas: ["Medida", unidad], filas: [[nombreMedida(z.medida, p), v.valor]] },
       };
+    }
+    if (z.tipo === "medidor") {
+      const m = medir(c, p, p.continua, rango, f);
+      if (!m) return p.limiteAnual === undefined && p.max !== 1 ? aviso("El medidor necesita un índice de 0 a 1 o un parámetro con límite anual, como PM2.5, PM10 o dióxido de nitrógeno.") : insuficiente();
+      const lugares = `${m.estaciones} ${m.estaciones === 1 ? "estación" : "estaciones"}`;
+      const detalle = m.anio ? `Promedio de ${m.anio} en ${lugares}: ${numero((100 * m.valor) / m.tope)} % del límite anual (Resolución 2254 de 2017).` : `Promedio del periodo en ${lugares}. ${p.mejor === "mas" ? "Más cerca de 1 es mejor." : "Más cerca de 0 es mejor."}`;
+      return { dibujo: <MedidorPanel valor={m.valor} tope={m.tope} unidad={unidad} conLimite={m.anio !== null} detalle={detalle} />, tabla: { columnas: ["Año", `Promedio (${unidad})`, m.anio ? "Límite anual" : "Máximo de la escala"], filas: [[m.anio ?? "Periodo", m.valor, m.tope]] } };
     }
     if (z.tipo === "dispersion") {
       if (!p2 || !c2) return aviso("Elija el segundo parámetro.");
@@ -175,6 +188,8 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios, elegir, edi
     : null;
 
   const titulo = tituloPieza(z, p, p2);
+  const { tabla } = cuerpo;
+  useEffect(() => alCalcular(z.id, titulo, tabla), [alCalcular, z.id, titulo, tabla]);
   const detalle = () => {
     const q = new URLSearchParams({ red: z.red, parametro: z.parametro });
     const mes = f.mes;

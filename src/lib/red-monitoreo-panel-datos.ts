@@ -12,15 +12,15 @@ import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
 export const MAX_DIAS_DETALLE = 31;
 
 /** Lo que la pantalla necesita de un parámetro para armar una pieza. */
-export type ParametroPanel = Pick<Parametro, "codigo" | "red" | "nombre" | "unidad" | "acumulado" | "limite" | "mejor"> & { continua: boolean; categorias: boolean; disponible: Rango };
+export type ParametroPanel = Pick<Parametro, "codigo" | "red" | "nombre" | "unidad" | "acumulado" | "limite" | "limiteAnual" | "max" | "mejor"> & { continua: boolean; categorias: boolean; disponible: Rango };
 
 /** Los parámetros con la unidad por confirmar o sin datos no se ofrecen. */
 export async function catalogoPanel(): Promise<{ parametros: ParametroPanel[]; limites: Rango | null; meses: string[] }> {
   const { series, meses } = await catalogoRed();
   const parametros = PARAMETROS.flatMap((p): ParametroPanel[] => {
     const disponible = p.unidad === null ? null : disponibilidad(series.filter((s) => s.parametro === p.codigo && s.estacionId.startsWith(`${p.red}:`)));
-    const { codigo, red, nombre, unidad, acumulado, limite, mejor } = p;
-    return disponible ? [{ codigo, red, nombre, unidad, acumulado, limite, mejor, continua: esContinua(red, codigo), categorias: categoriasDe(p) !== null, disponible }] : [];
+    const { codigo, red, nombre, unidad, acumulado, limite, limiteAnual, max, mejor } = p;
+    return disponible ? [{ codigo, red, nombre, unidad, acumulado, limite, limiteAnual, max, mejor, continua: esContinua(red, codigo), categorias: categoriasDe(p) !== null, disponible }] : [];
   });
   const total = parametros.map((p) => p.disponible);
   return {
