@@ -558,11 +558,11 @@ export default async function ContratacionAyudaPage() {
           dependencia. En el expediente, el Servidor designado no valida documentos: su revisión es la del paso 8 en la solicitud. A los
           demás GECON les muestra «Lo carga…» en lugar de «Subir». En esa etapa el checklist se ve por responsable (Unidad Gestora,
           Talento Humano, Banco de Proyectos, documentos del oferente, Oficina de Contratación, Presupuesto y legalización), con «Le
-          corresponde a usted» en lo suyo, y arriba el recuadro «En qué va»: el paso del flujo, de quién es el turno, las firmas pendientes y
+          corresponde a usted» en lo suyo, y arriba el recuadro «Paso actual»: el paso del flujo, de quién es el turno, las firmas pendientes y
           lo que falta revisar. Un documento validado por error se vuelve a «Pendiente de revisión» con «Quitar validación» (con el motivo),
           mientras la etapa siga abierta y el documento no tenga firmas. En el flujo del CD-CPS con propuesta, el primer paso del Profesional líder es «Validar la
           documentación de la Unidad Gestora»: no avanza mientras quede algo de ella sin validar o devuelto sin corregir. Cada
-          paso de «En qué va» lleva a su lugar en el Flujo de trabajo. Los soportes de educación, idiomas y experiencia del oferente funcionan como en el SIGEP II: cada
+          paso de «Paso actual» lleva a su lugar en el Flujo de trabajo. Los soportes de educación, idiomas y experiencia del oferente funcionan como en el SIGEP II: cada
           archivo es un registro con sus datos (institución, título o cargo y fechas). La Unidad Gestora los completa con «Completar
           datos» antes de radicar, el Profesional líder valida cada registro y la casilla de experiencia muestra el tiempo total. En la educación formal, la institución
           (colegio para bachiller; universidad o institución del SNIES para los demás niveles) y el programa se buscan en el
