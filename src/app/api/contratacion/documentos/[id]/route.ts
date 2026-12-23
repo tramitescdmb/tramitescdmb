@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { pedirFirmasPrecontractuales } from "@/lib/gecon-firmas-precontractual";
 import { db } from "@/lib/db";
 import type { EtapaContratacion } from "@/generated/prisma/client";
 import { verificarSesion as getSession } from "@/lib/permisos";
@@ -88,6 +89,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (archivo) {
       const { ip, userAgent } = datosPeticion(req.headers);
       await pedirFirmasDelMes(id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasDelMes falló:", e));
+      await pedirFirmasPrecontractuales(id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasPrecontractuales falló:", e));
     }
     await organizarTrasRegistro({ tipo: "contrato", id: doc.expedienteId });
     return NextResponse.json({ ok: true });
