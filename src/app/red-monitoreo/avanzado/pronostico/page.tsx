@@ -132,7 +132,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                   </th>
                   {fechas.map((f) => (
                     <th key={f} scope="col" className="font-medium">
-                      {f === hoy ? `hoy, ${diaTexto(f)}` : diaTexto(f)}
+                      {f === hoy ? `hoy, ${diaTexto(f).replace(/^\S+ /, "")}` : diaTexto(f)}
                     </th>
                   ))}
                 </tr>

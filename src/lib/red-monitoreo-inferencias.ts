@@ -120,7 +120,8 @@ export function episodios(enso: Enso, fase: "nino" | "nina", desde: number, hast
     else salida.push([k, k]);
   }
   const mes = (k: number) => nombreMes({ anio: Math.floor(k / 12), mes: k % 12 });
-  return salida.map(([a, b]) => (a === b ? mes(a) : `${mes(a)} a ${mes(b)}`));
+  const mismoAnio = (a: number, b: number) => Math.floor(a / 12) === Math.floor(b / 12);
+  return salida.map(([a, b]) => (a === b ? mes(a) : `${mismoAnio(a, b) ? MESES[a % 12] : mes(a)} a ${mes(b)}`));
 }
 
 /** Las fechas de cada fenómeno en la serie. Con muchos episodios se nombra el último. */
@@ -242,6 +243,7 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
   const domingo = xs[6] / habiles - 1;
   const significativa = m.pSemana !== null && m.pSemana.p < 0.05;
   const claro = significativa && Math.abs(domingo) >= 0.03;
+  const casiIgual = Math.abs(domingo) < 0.005 ? "es igual al" : `se aparta solo ${porcentaje(domingo)} del`;
   const meteorologica = f === "temperatura" || f === "humedad";
   const semanas = m.pSemana?.n;
   const comun = {
@@ -261,7 +263,7 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
     return {
       ...comun,
       sintesis: `El promedio más alto es el de los ${losDias(alto)} y el más bajo, el de los ${losDias(bajo)}. Los domingos no bajan.`,
-      texto: `${desdeElPeriodo(m, `El promedio de los ${losDias(alto)} es ${porcentaje(xs[alto] / xs[bajo] - 1)} más alto que el de los ${losDias(bajo)}.`)} El de los domingos se aparta solo ${porcentaje(domingo)} del promedio de lunes a viernes: si el tránsito y la industria fueran la fuente principal, bajaría más. Es compatible con contaminación que se acumula durante varios días y con fuentes que no siguen la jornada laboral.`,
+      texto: `${desdeElPeriodo(m, `El promedio de los ${losDias(alto)} es ${porcentaje(xs[alto] / xs[bajo] - 1)} más alto que el de los ${losDias(bajo)}.`)} El de los domingos ${casiIgual} promedio de lunes a viernes: si el tránsito y la industria fueran la fuente principal, bajaría más. Es compatible con contaminación que se acumula durante varios días y con fuentes que no siguen la jornada laboral.`,
     };
   if (!claro)
     return {
@@ -269,7 +271,7 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
       sintesis: "Los siete días de la semana tienen valores similares.",
       texto: meteorologica
         ? "Es el resultado esperado: el estado del tiempo no depende del calendario de actividades."
-        : `${significativa ? `El promedio de los domingos se aparta solo ${porcentaje(domingo)} del de lunes a viernes. ` : ""}Si el tránsito y la industria fueran la fuente principal, los domingos bajarían. Predomina un aporte que no depende de la actividad semanal: contaminación que llega de otras zonas o fuentes que operan todos los días.`,
+        : `${significativa ? `El promedio de los domingos ${casiIgual} de lunes a viernes. ` : ""}Si el tránsito y la industria fueran la fuente principal, los domingos bajarían. Predomina un aporte que no depende de la actividad semanal: contaminación que llega de otras zonas o fuentes que operan todos los días.`,
     };
   if (f === "ozono")
     return domingo > 0
@@ -338,7 +340,7 @@ export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
   const trimestre = MESES.map((_, i) => porMes[i] + porMes[(i + 1) % 12] + porMes[(i + 2) % 12]);
   const i = trimestre.indexOf(Math.max(...trimestre));
   const parte = trimestre[i] / dias;
-  const agrupadas = dias >= 5 && sigue > base * 1.5;
+  const agrupadas = dias >= 10 && sigue > base * 1.5;
   const estacional = parte >= 0.5 && dias >= 10;
   return {
     ...comun,
@@ -349,7 +351,7 @@ export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
         : dias < 10
           ? "Son pocos días para establecer una temporada. Es compatible con eventos puntuales."
           : "Los días se reparten durante el año, lo que es compatible con causas locales más que con una temporada.",
-      agrupadas && `Los días sobre el límite tienden a venir seguidos: después de uno, la probabilidad de otro es de ${porcentaje(sigue)}, frente a ${porcentaje(base)} en general. Es propio de periodos de varios días en que el aire se renueva poco.`,
+      agrupadas && `Los días sobre el límite tienden a venir seguidos: después de uno, la probabilidad de otro es de ${porcentaje(sigue)}, frente a ${decimales(base * 100, 1)} % en general. Es propio de periodos de varios días en que el aire se renueva poco.`,
     ),
     fuentes: estacional && i <= 2 ? [FUENTES.quemas, FUENTES.eca] : undefined,
   };
@@ -503,6 +505,9 @@ const ORIGEN: Record<VariableIca7, string> = {
   coliformes: "aguas residuales domésticas sin desinfección o residuos de ganadería",
 };
 
+/** «la DQO», «los coliformes fecales». */
+const conArticulo = (v: VariableIca7) => `${({ oxigeno: "el", ph: "el", sst: "los", coliformes: "los", dqo: "la", conductividad: "la", nitrogenoFosforo: "la" } satisfies Record<VariableIca7, string>)[v]} ${VARIABLES[v]}`;
+
 const categoriaDe = (ica7: number) => CATEGORIAS_AGUA[categoriaAgua(ica7)].nombre;
 
 export function deCategorias(m: Mineria): Inferencia | undefined {
@@ -516,7 +521,7 @@ export function deCategorias(m: Mineria): Inferencia | undefined {
   const criticas = m.categorias.reduce((s, f) => s + f.cuentas[0] + f.cuentas[1], 0);
   const u = m.ultimaMuestra;
   return {
-    sintesis: `Lo que más reduce la calidad del agua es ${VARIABLES[v.variable]}.`,
+    sintesis: `${mayuscula(conArticulo(v.variable))} ${v.variable === "sst" || v.variable === "coliformes" ? "son" : "es"} lo que más reduce la calidad del agua.`,
     cifras: cifras(
       ["ICA7 medio", `${decimales(a.ica7)} (${categoriaDe(a.ica7)})`],
       ["Muestras en Mala o Muy mala", `${criticas.toLocaleString("es-CO")} de ${muestras.toLocaleString("es-CO")} (${porcentaje(criticas / muestras)})`],
@@ -539,7 +544,7 @@ export function deAportes(m: Mineria): Inferencia {
   const claves = new Set([a, b, c].map((v) => v.variable));
   const domestica = (["dqo", "coliformes", "nitrogenoFosforo", "oxigeno"] as const).filter((v) => claves.has(v));
   return {
-    sintesis: `El ${porcentaje(a.parte + b.parte + c.parte)} de la pérdida de calidad se debe a ${lista([a, b, c].map((v) => VARIABLES[v.variable]))}.`,
+    sintesis: `El ${porcentaje(a.parte + b.parte + c.parte)} de la pérdida de calidad se debe a ${lista([a, b, c].map((v) => conArticulo(v.variable)))}.`,
     cifras: cifras(
       ["ICA7 medio, de 0 a 1", `${decimales(ica7)} (${categoriaDe(ica7)})`],
       ...[a, b, c].map((v): [string, string] => [mayuscula(VARIABLES[v.variable]), `le resta ${decimales(v.perdida)}`]),
@@ -555,7 +560,7 @@ export function deAportes(m: Mineria): Inferencia {
         : claves.has("sst") && claves.has("conductividad")
           ? "La combinación de sólidos y sales disueltas es propia de un aporte del suelo: erosión, extracción de material o minería."
           : `Las variables señalan orígenes distintos: ${lista([a, b].map((v) => ORIGEN[v.variable]))}.`
-    } Si ${VARIABLES[a.variable]} estuviera en su mejor condición, y lo demás igual, el ICA7 medio pasaría de ${decimales(ica7)} a ${decimales(ica7 + a.perdida)}.`,
+    } Con ${conArticulo(a.variable)} en su mejor condición, y lo demás igual, el ICA7 medio pasaría de ${decimales(ica7)} a ${decimales(ica7 + a.perdida)}.`,
     alcance: "El aporte de cada variable es exacto, porque el índice es una suma ponderada. El origen es una hipótesis: para confirmarlo se requiere el inventario de usuarios y vertimientos del tramo.",
     fuentes: [FUENTES.ica7],
   };
@@ -584,7 +589,7 @@ export function deHistorico(m: Mineria, c: Contexto): Inferencia {
     texto: unir(
       cuales,
       fase
-        ? `De ellos, ${contar(extremos, fase)} ocurrieron durante ${FENOMENO[fase]} (${porcentaje(parte(extremos, fase))}); en toda la serie, ${contar(celdas, fase)} de ${celdas.length} (${porcentaje(parte(celdas, fase))}). ${CON_EL_NINO[familia(c.p)] === (fase === "nino" ? 1 : -1) ? `${PORQUE_EL_NINO[familia(c.p)]}.` : "No es lo que se espera para esta variable: apunta a otra causa que coincidió."}`
+        ? `De ellos, ${contar(extremos, fase)} ocurrieron durante ${FENOMENO[fase]} (${porcentaje(parte(extremos, fase))}); en toda la serie, ${contar(celdas, fase)} de ${celdas.length} meses (${porcentaje(parte(celdas, fase))}). ${CON_EL_NINO[familia(c.p)] === (fase === "nino" ? 1 : -1) ? `${PORQUE_EL_NINO[familia(c.p)]}.` : "No es lo que se espera para esta variable: apunta a otra causa que coincidió."}`
         : "La proporción con El Niño o con La Niña es similar a la de toda la serie: los valores altos responden a la época del año y a eventos de cada año.",
     ),
     alcance: unir("Solo se incluyen los meses con dato válido en el 75 % de los días o más.", n < 10 && `Con ${n} meses, la proporción es indicativa.`, CRITERIO_ONI),
@@ -802,7 +807,7 @@ export function inferenciasDe(m: Mineria, comparadas: Comparada[], c: Contexto, 
     ["Evolución anual", deTendencia(m, c), () => graficas.anual(m, c)],
     ["Comportamiento mensual", m.mes && deMeses(m, c), () => graficas.mensual(m, c, familia(c.p) === "particulas")],
     ["Comportamiento semanal", m.semana && deSemana(m, c), () => graficas.semanal(m)],
-    ["Contraste entre días con y sin precipitación", m.lluvia && deLluvia(m, c), () => graficas.lluvia(m)],
+    ["Contraste entre días con y sin precipitación", m.lluvia && deLluvia(m, c), () => graficas.lluvia(m, c)],
     ["Excedencias del límite diario", m.excedencias !== null && m.excedencias.anios.length > 0 && deExcedencias(m, c), () => graficas.excedencias(m)],
     ["Proporción de PM2.5 en el PM10", m.proporcion.length > 0 && deProporcion(m), () => graficas.proporcion(m)],
     ["Anomalía mensual frente al promedio histórico", m.desviaciones.length > 0 && deDesviaciones(m, c), () => graficas.desviaciones(m)],

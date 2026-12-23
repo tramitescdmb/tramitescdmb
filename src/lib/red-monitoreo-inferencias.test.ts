@@ -77,7 +77,7 @@ describe("inferencias de la minería de datos", () => {
 
   it("fecha los episodios de El Niño y de La Niña y nombra los meses más altos", () => {
     const enso = ensoDeRespaldo();
-    expect(inferir.episodios(enso, "nino", claveMes(2022, 8), claveMes(2026, 9))).toEqual(["mayo de 2023 a abril de 2024", "abril de 2026 a octubre de 2026"]);
+    expect(inferir.episodios(enso, "nino", claveMes(2022, 8), claveMes(2026, 9))).toEqual(["mayo de 2023 a abril de 2024", "abril a octubre de 2026"]);
     expect(inferir.episodios(enso, "nina", claveMes(2022, 8), claveMes(2026, 9))).toEqual(["septiembre de 2022 a enero de 2023"]);
     const valores = [18, 25, 30, 22, 12, 11, 11, 11, 11, 11, 11, 12];
     const m: Mineria = { ...vacia, meses: [2023, 2024, 2025].map((anio) => ({ anio, valores: valores.map((v, i) => (anio === 2024 ? v + 20 : v + i / 100)) })) as Mineria["meses"] };

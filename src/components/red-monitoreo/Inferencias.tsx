@@ -71,7 +71,7 @@ export function Inferencias({ filas, enTarjeta = false }: { filas: InferenciaDe[
           <div className={f.grafica ? "gap-x-10 md:grid md:grid-cols-2 print:grid print:grid-cols-2 print:gap-x-6" : ""}>
             <div className={f.grafica ? "space-y-3" : "space-y-3 md:grid md:grid-cols-2 md:gap-x-10 md:space-y-0"}>
               <Parte titulo="Explicación">{f.texto}</Parte>
-              <details className="group rounded-md border border-stone-200 print:hidden">
+              <details className="group self-start rounded-md border border-stone-200 print:hidden">
                 <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
                   <Icono de="Sustento técnico" className="h-3.5 w-3.5" />
                   Sustento técnico
