@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { obtenerPermisosUsuario, verificarSesion } from "@/lib/permisos";
-import { accedeRedMonitoreo, puedeDescargarRed, puedeMineriaRed, puedeSincronizarRed } from "@/lib/red-monitoreo-permisos";
+import { accedeRedMonitoreo, puedeConstruirRed, puedeDescargarRed, puedeMineriaRed, puedeSincronizarRed } from "@/lib/red-monitoreo-permisos";
 import { conCoordenadas } from "@/lib/red-monitoreo-rios";
 import {
   agrupaPorMes,
@@ -24,7 +24,7 @@ import {
 
 export const ETIQUETA_CACHE = "red-monitoreo";
 
-export type AccesoRed = { puede: boolean; descarga: boolean; mineria: boolean; sincroniza: boolean; publico: boolean; conSesion: boolean; esAdmin: boolean };
+export type AccesoRed = { puede: boolean; descarga: boolean; mineria: boolean; construye: boolean; sincroniza: boolean; publico: boolean; conSesion: boolean; esAdmin: boolean };
 
 export const accesoRedMonitoreo = cache(async (): Promise<AccesoRed> => {
   const [config, sesion] = await Promise.all([getConfiguracionSitio(), verificarSesion()]);
@@ -34,6 +34,7 @@ export const accesoRedMonitoreo = cache(async (): Promise<AccesoRed> => {
     puede: publico || (permisos !== null && accedeRedMonitoreo(permisos)),
     descarga: publico || (permisos !== null && puedeDescargarRed(permisos)),
     mineria: publico || (permisos !== null && puedeMineriaRed(permisos)),
+    construye: permisos !== null && puedeConstruirRed(permisos),
     sincroniza: permisos !== null && puedeSincronizarRed(permisos),
     publico,
     conSesion: sesion !== null,

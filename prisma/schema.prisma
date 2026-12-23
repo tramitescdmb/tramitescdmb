@@ -260,6 +260,7 @@ model Usuario {
   solicitudesFirmaRecordadas         SolicitudFirma[]          @relation("SolicitudFirmaRecordadaPor")
   requerimientosCorreccionCreados    RequerimientoCorreccion[] @relation("RequerimientoCorreccionCreadoPor")
   requerimientosCorreccionCancelados RequerimientoCorreccion[] @relation("RequerimientoCorreccionCanceladoPor")
+  informesMonitoreo                  MonitoreoInforme[]
 
   @@index([dependenciaId])
 }
@@ -4066,4 +4067,27 @@ model MonitoreoSincronizacion {
   error         String?
 
   @@index([solicitadoEn])
+}
+
+enum VisibilidadInforme {
+  PRIVADO
+  ROL
+  TODOS
+}
+
+/// Informe que una persona arma y guarda en «Mis informes» de la Red de monitoreo. Los datos se leen de nuevo cada vez que se abre.
+model MonitoreoInforme {
+  id            String             @id @default(cuid())
+  usuarioId     String
+  nombre        String
+  /// Filtros y tipo de gráfica, como la parte de consulta de una dirección.
+  consulta      String             @db.Text
+  /// Por ahora todos son PRIVADO y solo los ve su dueño.
+  visibilidad   VisibilidadInforme @default(PRIVADO)
+  creadoEn      DateTime           @default(now())
+  actualizadoEn DateTime           @updatedAt
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, actualizadoEn])
 }

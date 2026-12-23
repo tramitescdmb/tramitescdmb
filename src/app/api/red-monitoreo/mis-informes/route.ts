@@ -1,0 +1,66 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { verificarSesion } from "@/lib/permisos";
+import { AGRUPACIONES, MAX_CONSULTA, MAX_INFORMES, MAX_NOMBRE, nombreCalculo } from "@/lib/red-monitoreo-constructor";
+import { consultarDefinicion, leerDefinicion } from "@/lib/red-monitoreo-constructor-datos";
+import { decimal, respuestaCsv, seguro } from "@/lib/red-monitoreo-csv";
+import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
+
+export const runtime = "nodejs";
+
+const consultaDe = (q: URLSearchParams) => Object.fromEntries([...new Set(q.keys())].map((k) => [k, q.getAll(k)]));
+const error = (mensaje: string, status: number) => NextResponse.json({ error: mensaje }, { status });
+
+async function autor() {
+  const [sesion, { construye }] = await Promise.all([verificarSesion(), accesoRedMonitoreo()]);
+  return sesion && construye ? sesion.userId : null;
+}
+
+/** Los datos de la gráfica en pantalla, en CSV. */
+export async function GET(req: NextRequest) {
+  if (!(await autor())) return error("No autorizado.", 403);
+  const d = await leerDefinicion(consultaDe(req.nextUrl.searchParams));
+  if (!d) return error("Sin datos registrados.", 404);
+  const r = await consultarDefinicion(d);
+  if (r.tipo === "sin-cruce") return error(r.motivo, 400);
+  const unidad = (p: { nombre: string; unidad: string | null }) => `${p.nombre} (${p.unidad})`;
+  const grupo = AGRUPACIONES[d.grafica === "calor" ? "mes" : d.agrupar];
+  const archivo = `informe-${d.a.p.codigo.toLowerCase()}-${d.rango.desde}-a-${d.rango.hasta}`;
+  if (r.tipo === "torta") return respuestaCsv(archivo, ["Categoría", "Datos"], r.porciones.map((p) => [p.etiqueta, p.valor]));
+  if (r.tipo === "cruce") return respuestaCsv(archivo, [d.cruce?.nivel === "si" ? "Estación" : "Municipio", grupo, unidad(d.a.p), unidad(d.b!.p)], r.pares.map((p) => [seguro(p.sitio), p.clave, decimal(p.x), decimal(p.y)]));
+  const nombres = new Map(d.a.elegidas.map((e) => [e.id, e]));
+  return respuestaCsv(
+    archivo,
+    ["Estación", "Municipio", grupo, `${nombreCalculo(d.calculo, d.a.p)}, ${unidad(d.a.p)}`],
+    r.valores.map((v) => [seguro(nombres.get(v.estacionId)!.nombre), nombres.get(v.estacionId)!.municipio ?? "", v.clave, decimal(v.valor)]),
+  );
+}
+
+/** Guarda un informe nuevo o, con `id`, cambia uno propio. */
+export async function POST(req: NextRequest) {
+  const usuarioId = await autor();
+  if (!usuarioId) return error("No autorizado.", 403);
+  const cuerpo = (await req.json().catch(() => null)) as { id?: unknown; nombre?: unknown; consulta?: unknown } | null;
+  const nombre = typeof cuerpo?.nombre === "string" ? cuerpo.nombre.replace(/\s+/g, " ").trim() : "";
+  if (!nombre) return error("Escriba un nombre para el informe.", 400);
+  if (nombre.length > MAX_NOMBRE) return error(`El nombre admite hasta ${MAX_NOMBRE} letras.`, 400);
+  if (typeof cuerpo?.consulta !== "string" || cuerpo.consulta.length > MAX_CONSULTA) return error("El informe no se pudo leer. Recargue la página.", 400);
+  // Se guarda la definición ya revisada, no lo que mande el navegador.
+  const d = await leerDefinicion(consultaDe(new URLSearchParams(cuerpo.consulta)));
+  if (!d) return error("Sin datos registrados.", 400);
+
+  if (typeof cuerpo.id === "string") {
+    const { count } = await db.monitoreoInforme.updateMany({ where: { id: cuerpo.id, usuarioId }, data: { nombre, consulta: d.consulta } });
+    return count ? NextResponse.json({ id: cuerpo.id }) : error("El informe ya no existe.", 404);
+  }
+  if ((await db.monitoreoInforme.count({ where: { usuarioId } })) >= MAX_INFORMES) return error(`Tiene ${MAX_INFORMES} informes guardados, que es el máximo. Elimine alguno.`, 400);
+  const { id } = await db.monitoreoInforme.create({ data: { usuarioId, nombre, consulta: d.consulta }, select: { id: true } });
+  return NextResponse.json({ id });
+}
+
+export async function DELETE(req: NextRequest) {
+  const usuarioId = await autor();
+  if (!usuarioId) return error("No autorizado.", 403);
+  const { count } = await db.monitoreoInforme.deleteMany({ where: { id: req.nextUrl.searchParams.get("id") ?? "", usuarioId } });
+  return count ? NextResponse.json({ ok: true }) : error("El informe ya no existe.", 404);
+}
