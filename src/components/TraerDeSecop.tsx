@@ -12,6 +12,7 @@ import { RegistrarContratistaForm } from "@/components/RegistrarContratistaForm"
 import { AyudaCampo } from "@/components/Field";
 import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
 import { AvisoConsultas } from "@/components/gecon/AvisoConsultas";
+import { CONSULTAS_ANTECEDENTES_ACTIVAS } from "@/lib/gecon-alertas-externas";
 import { opcionesInicioProceso } from "@/lib/opciones-inicio-proceso";
 
 export type ContratoSecopRespuesta = ContratoSecop & {
@@ -284,7 +285,7 @@ export function TraerDeSecop({
             <Info className="mt-0.5 h-3 w-3 flex-none" aria-hidden />
             Con la cédula o NIT podrá usar los datos del contratista o crearlo si es nuevo. SECOP II solo se consulta: revise lo que traiga.
           </p>
-          <AvisoConsultas conSecop />
+          {CONSULTAS_ANTECEDENTES_ACTIVAS && <AvisoConsultas conSecop />}
         </>
       )}
       {error && <p className="text-xs text-amber-800">{error}</p>}
@@ -304,7 +305,7 @@ export function TraerDeSecop({
         />
       ))}
 
-      {ficha && <AlertasDocumento key={ficha.documento} documento={ficha.documento} automatico />}
+      {CONSULTAS_ANTECEDENTES_ACTIVAS && ficha && <AlertasDocumento key={ficha.documento} documento={ficha.documento} automatico />}
 
       {ficha && !aplicado && !elegidoVisible && !registro && (() => {
         const op = opcionesInicioProceso(ficha);

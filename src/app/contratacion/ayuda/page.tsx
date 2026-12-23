@@ -315,16 +315,6 @@ export default async function ContratacionAyudaPage() {
           La validación aplica al valor escrito en GECON antes del enlace; una vez enlazado, rige el de SECOP II.
         </p>
         <p>
-          <strong>Antecedentes, sanciones y registro mercantil.</strong> Junto al campo de cédula o NIT, GECON dice qué va a consultar. En línea
-          consulta las sanciones publicadas por la Procuraduría (SIRI), las multas y sanciones de contratos de SECOP I y II, si la persona figura
-          como Persona Expuesta Políticamente en el SIGEP y su registro mercantil; con un NIT revisa también al representante legal en la
-          Procuraduría. «Registra» y «No registra» salen solo para lo consultado en esas fuentes oficiales. La
-          Contraloría, la Policía Nacional y el REDAM no permiten la consulta desde otro sistema: quedan siempre «Sin verificar» hasta que una
-          persona las confirme en el sitio oficial, con el enlace que muestra GECON. En la solicitud y en el expediente, GECON lee además los
-          certificados cargados en PDF y muestra lo que dicen como dato informativo: leer el PDF no comprueba que sea auténtico. Estos resultados orientan la revisión: no
-          reemplazan los certificados ni aprueban o rechazan al oferente. Cada consulta queda en la auditoría.
-        </p>
-        <p>
           <strong>SECOP II.</strong> SECOP II es la fuente oficial de los datos del contrato. El expediente se crea en GECON desde la etapa
           precontractual; cada día GECON consulta los datos abiertos de SECOP II (datos.gov.co, NIT de la CDMB) y enlaza el expediente con su
           contrato por el número de proceso (CO1.BDOS…) o, si no, por el número de contrato. Por el documento del contratista solo enlaza sin preguntar cuando hay un único
