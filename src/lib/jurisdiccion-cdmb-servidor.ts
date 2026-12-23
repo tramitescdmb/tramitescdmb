@@ -20,23 +20,12 @@ export function puntoEnJurisdiccionCdmb(lat: number, lon: number): boolean {
 /** Municipio de la jurisdicción donde cae el punto, sin tolerancia; null si está por fuera. */
 export const municipioEnJurisdiccion = (lat: number, lon: number): string | null => cargarJurisdiccionCdmbServidor().features.find((f) => puntoEnGeometria(lat, lon, f.geometry))?.properties.nombre ?? null;
 
+let veredas: { features: (ColeccionPoligonos["features"][number] & { properties: { nombre: string; municipio: string } })[] } | null = null;
+/** Vereda del DANE donde cae un punto del municipio; null en los cascos urbanos y donde la capa no tiene vereda. */
+export function veredaEnJurisdiccion(lat: number, lon: number, municipio: string): string | null {
+  veredas ??= JSON.parse(readFileSync(path.join(process.cwd(), "public", "geo", "veredas_cdmb.geojson"), "utf8"));
+  return veredas!.features.find((f) => f.properties.municipio === municipio && puntoEnGeometria(lat, lon, f.geometry))?.properties.nombre ?? null;
+}
+
 /** Kilómetros desde el límite de la jurisdicción; 0 adentro. */
 export const kilometrosAJurisdiccion = (lat: number, lon: number) => distanciaAJurisdiccion(lat, lon, cargarJurisdiccionCdmbServidor());
-
-/** Línea a `km` del límite de la jurisdicción, en [latitud, longitud], para dibujarla en un mapa. */
-export function contornoJurisdiccion(km: number): [number, number][] {
-  const vertices = cargarJurisdiccionCdmbServidor().features.flatMap((f) => (f.geometry.type === "Polygon" ? f.geometry.coordinates : f.geometry.coordinates.flat()).flat());
-  const medio = (k: 0 | 1) => (Math.min(...vertices.map((v) => v[k])) + Math.max(...vertices.map((v) => v[k]))) / 2;
-  const [lon, lat] = [medio(0), medio(1)];
-  return Array.from({ length: 73 }, (_, i) => {
-    const angulo = (i * 5 * Math.PI) / 180;
-    const a = (g: number): [number, number] => [lat + g * Math.sin(angulo), lon + g * Math.cos(angulo)];
-    let [cerca, lejos] = [0, km / 111.32 + 2];
-    for (let k = 0; k < 14; k++) {
-      const g = (cerca + lejos) / 2;
-      if (kilometrosAJurisdiccion(...a(g)) < km) cerca = g;
-      else lejos = g;
-    }
-    return a(cerca);
-  });
-}

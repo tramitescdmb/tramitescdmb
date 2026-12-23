@@ -4,7 +4,7 @@ import { MUNICIPIOS_JURISDICCION_CDMB } from "@/lib/municipios";
 import { sumarDias } from "@/lib/red-monitoreo";
 import type { Dia } from "@/lib/red-monitoreo-estadistica";
 import { diasDeRed, episodiosDeRed, evidencia, leer } from "@/lib/red-monitoreo-humo";
-import { ARCHIVO, conteo, contornos, cubierto, detecciones, incendiosHasta, leerRecientes, porMunicipio, sinArchivo } from "@/lib/red-monitoreo-incendios";
+import { ARCHIVO, conteo, cubierto, enJurisdiccion, enRegion, incendiosHasta, leerRecientes, sinArchivo } from "@/lib/red-monitoreo-incendios";
 
 const CABEZA = "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,confidence,version,bright_ti5,frp,daynight";
 const fila = (la: number, lo: number, dia: string, confianza = "nominal") => `${la},${lo},330,0.4,0.4,${dia},1800,N20,${confianza},2.0NRT,290,5,D`;
@@ -18,7 +18,9 @@ beforeEach(() => {
 describe("incendios por satélite", () => {
   it("lee el archivo reciente: región, sin confianza baja y por celda de medio grado", () => {
     const dias = leerRecientes([CABEZA, fila(7.6, -72.6, "2026-12-20"), fila(7.7, -72.7, "2026-12-20", "high"), fila(7.6, -72.6, "2026-12-20", "low"), fila(-20, -60, "2026-12-20"), fila(-20, -60, "2026-12-21")].join("\n"));
-    expect(dias).toEqual({ "2026-12-20": { celdas: { "15,-146": 2 }, municipios: {} }, "2026-12-21": { celdas: {}, municipios: {} } });
+    expect(dias).toEqual({ "2026-12-20": { celdas: { "15,-146": 2 }, puntos: [] }, "2026-12-21": { celdas: {}, puntos: [] } });
+    // Dentro de la jurisdicción se guarda cada detección, con la hora de Colombia.
+    expect(leerRecientes([CABEZA, fila(7.2, -73.2, "2026-12-20")].join("\n"))["2026-12-20"].puntos).toMatchObject([{ fecha: "2026-12-20", hora: "13:00", municipio: municipioEnJurisdiccion(7.2, -73.2) }]);
     expect(() => leerRecientes("<html>error</html>")).toThrow();
   });
 
@@ -29,12 +31,12 @@ describe("incendios por satélite", () => {
     expect(conteo(i, "2026-12-21")).toEqual([5, 5]);
     expect(conteo(i, "2026-12-19")).toBeNull();
     expect(cubierto(i, "2026-06-01")).toBe(false);
-    const { cerca, lejos, celdas } = detecciones(i, "2026-12-17", "2026-12-21");
-    expect([cerca, lejos, celdas.map((c) => c.n)]).toEqual([5, 5, [5, 5]]);
+    expect(enRegion(i, "2026-12-17", "2026-12-21")).toBe(10);
     expect(sinArchivo(i, "2025-06-01", "2026-12-21")).toEqual({ desde: "2026-01-01", hasta: "2026-12-15" });
     expect(sinArchivo(i, "2023-01-01", "2025-12-31")).toBeNull();
     expect(sinArchivo(i, "2026-12-17", "2026-12-21")).toBeNull();
-    expect(porMunicipio(i, "2026-12-17", "2026-12-21").filter((x) => x.n)).toEqual([{ municipio: municipioEnJurisdiccion(7.2, -73.2), n: 5 }]);
+    const propios = enJurisdiccion(i, "2026-12-17", "2026-12-21");
+    expect(propios.map((x) => [x.fecha, x.municipio])).toEqual(["21", "20", "19", "18", "17"].map((d) => [`2026-12-${d}`, municipioEnJurisdiccion(7.2, -73.2)]));
   });
 
   it("mide la distancia desde el límite de los 13 municipios, no desde un punto", () => {
@@ -44,16 +46,15 @@ describe("incendios por satélite", () => {
     expect(kilometrosAJurisdiccion(7.894, -72.503)).toBeGreaterThan(40);
     expect(kilometrosAJurisdiccion(7.894, -72.503)).toBeLessThan(75);
     expect(municipioEnJurisdiccion(7.894, -72.503)).toBeNull();
-    for (const [i, km] of [100, 300].entries()) for (const [la, lo] of contornos()[i]) expect(kilometrosAJurisdiccion(la, lo)).toBeCloseTo(km, 0);
   });
 
   it("el archivo cuenta los 13 municipios", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     responder({ ok: false, status: 503 });
-    const xs = porMunicipio(await incendiosHasta("2026-12-22"), ARCHIVO.desde, ARCHIVO.hasta);
-    expect(xs.map((x) => x.municipio).sort()).toEqual([...MUNICIPIOS_JURISDICCION_CDMB].sort());
-    expect(xs[0].municipio).toBe("Rionegro");
-    expect(xs.reduce((s, x) => s + x.n, 0)).toBe(536);
+    const xs = enJurisdiccion(await incendiosHasta("2026-12-22"), ARCHIVO.desde, ARCHIVO.hasta);
+    expect(xs).toHaveLength(536);
+    expect(xs.every((x) => (MUNICIPIOS_JURISDICCION_CDMB as readonly string[]).includes(x.municipio))).toBe(true);
+    expect(xs.filter((x) => x.municipio === "Rionegro")).toHaveLength(163);
   });
 
   it("si la NASA no contesta, la pantalla abre a los 4 segundos y no se vuelve a consultar en cada visita", async () => {

@@ -4,7 +4,7 @@ import { CloudRain, Search, Sparkles, Waves, Wind } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { parametroDe, REDES, type Red } from "@/lib/red-monitoreo";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
-import { plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
+import { lista, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
 import { CAMBIO_ANOMALO, diasDelMes, TIPOS, type Hallazgo } from "@/lib/red-monitoreo-hallazgos";
 import { hallazgosDelMes } from "@/lib/red-monitoreo-hallazgos-datos";
@@ -13,7 +13,7 @@ import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
 import { Destacado } from "@/components/red-monitoreo/Destacado";
-import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
+import { FichaPlegada, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 
@@ -33,17 +33,23 @@ function conteo(hallazgos: Hallazgo[]): string {
   return partes.join(" · ");
 }
 
-/** Balance del mes en una red: cuántas estaciones se apartan de lo usual y en qué sentido. */
-function conclusionMes(hallazgos: Hallazgo[], red: Red): string {
-  const estaciones = (xs: Hallazgo[]) => new Set(xs.map((h) => h.estacionId)).size;
+/** Balance del mes en una red: cuáles estaciones se apartan de lo usual, en qué sentido y cuáles no tienen datos completos. */
+function conclusionMes(hallazgos: Hallazgo[], red: Red, nombre: (id: string) => string): string {
+  const estaciones = (tipos: Hallazgo["tipo"][], sentido?: Hallazgo["sentido"]) => [...new Set(hallazgos.filter((h) => tipos.includes(h.tipo) && (sentido === undefined || h.sentido === sentido)).map((h) => h.estacionId))];
   const lugares = (n: number) => plural(n, red === "MDC" ? "punto" : "estación", red === "MDC" ? "puntos" : "estaciones");
-  const sobre = estaciones(hallazgos.filter((h) => h.tipo === "excedencia"));
-  const [peor, mejor] = (["desmejora", "mejora"] as const).map((s) => estaciones(hallazgos.filter((h) => h.sentido === s && h.tipo !== "excedencia")));
-  const hayCambio = peor + mejor > 0;
+  // Con pocas estaciones se nombran; con muchas, la lista de abajo las muestra una por una.
+  const cuales = (ids: string[]) => (ids.length > 4 ? "" : ` (${lista(ids.map(nombre))})`);
+  const sobre = estaciones(["excedencia"]);
+  const cambios: Hallazgo["tipo"][] = ["record", "anomalia", "categoria"];
+  const [peor, mejor] = [estaciones(cambios, "desmejora"), estaciones(cambios, "mejora")];
+  const otros = estaciones(cambios, null);
+  const faltan = estaciones(["datos"]);
   return [
-    red === "AIRE" ? (sobre ? `${lugares(sobre)} ${sobre === 1 ? "superó" : "superaron"} el nivel máximo permisible.` : "Ninguna estación con datos superó el nivel máximo permisible.") : hayCambio ? "" : `${lugares(estaciones(hallazgos))} con valores fuera de lo usual o falta de datos.`,
-    hayCambio ? `Frente a los datos anteriores, la calidad desmejoró en ${lugares(peor)} y mejoró en ${mejor}.` : "",
-  ].filter(Boolean).join(" ");
+    red !== "AIRE" ? "" : sobre.length ? `${lugares(sobre.length)}${cuales(sobre)} ${sobre.length === 1 ? "superó" : "superaron"} el nivel máximo permisible.` : "Ninguna estación con datos superó el nivel máximo permisible.",
+    peor.length + mejor.length ? `Frente a los datos anteriores, la calidad desmejoró en ${lugares(peor.length)}${cuales(peor)} y mejoró en ${lugares(mejor.length)}${cuales(mejor)}.` : "",
+    otros.length ? `${lugares(otros.length)}${cuales(otros)} con valores fuera de lo usual.` : "",
+    faltan.length ? `${lugares(faltan.length)} sin datos completos en el mes.` : "",
+  ].filter(Boolean).join(" ") || "Nada se apartó de lo usual.";
 }
 
 export default async function HallazgosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
@@ -88,7 +94,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
         >
           {hallazgos.length > 0 && (
             <Destacado rotulo="Conclusión" tono={hallazgos.some((h) => h.tipo === "excedencia") ? "alerta" : "dato"} className="mx-5 mt-4">
-              {conclusionMes(hallazgos, red)}
+              {conclusionMes(hallazgos, red, (id) => (estaciones.has(id) ? nombreCorto(estaciones.get(id)!) : id))}
             </Destacado>
           )}
           {hallazgos.length === 0 ? (
@@ -118,6 +124,8 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
 
       {comparaciones.map(({ p, mes: del, filas }) => {
         const visibles = [...filas].sort((a, b) => Math.abs(b.cambio) - Math.abs(a.cambio)).slice(0, MAX_BARRAS).sort((a, b) => b.cambio - a.cambio);
+        const apartadas = filas.filter((f) => Math.abs(f.cambio) >= CAMBIO_ANOMALO).length;
+        const rango = [Math.min(...filas.map((f) => f.cambio)), Math.max(...filas.map((f) => f.cambio))].map((x) => signo(x, porcentaje(x)));
         return (
           <TarjetaTablero
             key={p.codigo}
@@ -126,6 +134,11 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
             descripcion={`${mesTexto(del)}${filas.length > MAX_BARRAS ? `, ${MAX_BARRAS} de ${filas.length} estaciones con mayor diferencia` : ""}`}
             detalle={`${p.acumulado ? "Total" : "Promedio"} del mes en cada estación frente al promedio del mismo mes en los años anteriores. En gris, las diferencias menores de ${CAMBIO_ANOMALO * 100} %.`}
           >
+            <Destacado rotulo="Conclusión" className="mb-4">
+              {apartadas
+                ? `${apartadas} de ${plural(filas.length, "estación", "estaciones")} se ${apartadas === 1 ? "apartó" : "apartaron"} ${CAMBIO_ANOMALO * 100} % o más de lo usual de ${mesTexto(del).split(" ")[0]}.`
+                : `Ninguna estación se apartó ${CAMBIO_ANOMALO * 100} % o más de lo usual: las diferencias van de ${rango[0]} a ${rango[1]}.`}
+            </Destacado>
             <BarrasDivergentes
               etiquetas="w-36 sm:w-56"
               datos={visibles.map((f) => ({
@@ -141,7 +154,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
           </TarjetaTablero>
         );
       })}
-      <FichaMetodo metodo={m} />
+      <FichaPlegada metodo={m} />
     </>
   );
 }

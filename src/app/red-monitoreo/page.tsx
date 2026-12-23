@@ -119,7 +119,6 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
       ) : (
         <>
         <Comentario apartados={comentario} />
-        {c.porMes && <p className="text-xs text-stone-600">{FICHAS_CONSULTA.porMes}</p>}
         <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
           {graficas.map((e) => {
             const puntos = series.get(e.id)!;
@@ -128,7 +127,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
               <article key={e.id} className={`break-inside-avoid p-4 ${TARJETA} ${graficas.length === 1 ? "md:col-span-2" : ""}`}>
                 <h3 className="flex items-center gap-1.5 text-sm font-semibold text-stone-900"><Icono de="Estación" className="h-4 w-4 text-cdmb-600" />{e.nombre}</h3>
                 <p className="mb-1 text-xs text-stone-500">
-                  {nombreConUnidad(c.parametro)}
+                  {nombreConUnidad(c.parametro)}. {muestreo ? "Cada punto es el resultado de una muestra." : `Cada punto es el ${medida}.`} {c.porMes ? FICHAS_CONSULTA.porMes : ""}
                 </p>
                 <GraficaSerie
                   puntos={puntos}

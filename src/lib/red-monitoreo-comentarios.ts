@@ -41,7 +41,8 @@ export function nombreCorto(e: { red: string; codigo: string; nombre: string }):
     .join(" ");
 }
 
-const parametro = (p: Pick<Parametro, "nombre">) => p.nombre.replace("Material particulado ", "").replace(/^[A-ZÁÉÍÓÚ](?=[a-záéíóú])/, (c) => c.toLowerCase());
+/** «PM2.5», «ozono, máximo de 8 horas»: el parámetro dentro de una frase. */
+export const enFrase = (p: Pick<Parametro, "nombre">) => p.nombre.replace("Material particulado ", "").replace(/^[A-ZÁÉÍÓÚ](?=[a-záéíóú])/, (c) => c.toLowerCase());
 /** Con dos decimales: 37,04 no debe leerse como 37 cuando el límite es 37. */
 const concentracion = (p: Pick<Parametro, "unidad">, v: number) => `${v.toLocaleString("es-CO", { maximumFractionDigits: 2 })} ${p.unidad}`;
 
@@ -220,10 +221,10 @@ export function comentarioEstado({
   const exigido = `${FRACCION_MES * 100} %`;
   const general =
     bajas.length === 0
-      ? `${filas.length === 1 ? `${nombre(filas[0].estacionId)} tiene` : `Las ${filas.length} estaciones tienen`} dato válido de ${parametro(p)} en el ${exigido} de los días o más, por lo que ${filas.length === 1 ? "su promedio representa" : "sus promedios representan"} el periodo.`
+      ? `${filas.length === 1 ? `${nombre(filas[0].estacionId)} tiene` : `Las ${filas.length} estaciones tienen`} dato válido de ${enFrase(p)} en el ${exigido} de los días o más, por lo que ${filas.length === 1 ? "su promedio representa" : "sus promedios representan"} el periodo.`
       : filas.length === 1
-        ? `${nombre(peor.estacionId)} tiene dato válido de ${parametro(p)} en el ${k(cobertura(peor.total))} de los días. No alcanza el ${exigido}, por lo que su promedio no representa el periodo.`
-        : `${k(`${filas.length - bajas.length} de ${filas.length}`)} estaciones tienen dato válido de ${parametro(p)} en el ${exigido} de los días o más. ${nombrar(bajas.map((f) => `${nombre(f.estacionId)} (${cobertura(f.total)})`))} ${bajas.length === 1 ? "no lo alcanza y su promedio no representa" : "no lo alcanzan y sus promedios no representan"} el periodo.`;
+        ? `${nombre(peor.estacionId)} tiene dato válido de ${enFrase(p)} en el ${k(cobertura(peor.total))} de los días. No alcanza el ${exigido}, por lo que su promedio no representa el periodo.`
+        : `${k(`${filas.length - bajas.length} de ${filas.length}`)} estaciones tienen dato válido de ${enFrase(p)} en el ${exigido} de los días o más. ${nombrar(bajas.map((f) => `${nombre(f.estacionId)} (${cobertura(f.total)})`))} ${bajas.length === 1 ? "no lo alcanza y su promedio no representa" : "no lo alcanzan y sus promedios no representan"} el periodo.`;
 
   const larga = filas.filter((c) => c.interrupcion).sort((a, b) => b.interrupcion!.dias - a.interrupcion!.dias)[0];
   const i = larga?.interrupcion;
@@ -344,7 +345,7 @@ export function comentarioTableroLluvia({
 
 export function comentarioNiveles({ lista: eps, rango, nombre }: { lista: Episodio[]; rango: Rango; nombre: Nombre }): Apartado[] {
   if (eps.length === 0) return [{ titulo: "Episodios del periodo", texto: `Del ${lapso(rango)}, ${k("ninguna")} estación llegó al nivel de prevención con los contaminantes consultados.`, tono: "bien" }];
-  const contaminante = (codigo: string) => parametro(CONTAMINANTES_NIVEL.find((c) => c.codigo === codigo)!);
+  const contaminante = (codigo: string) => enFrase(CONTAMINANTES_NIVEL.find((c) => c.codigo === codigo)!);
   const agrupar = (clave: (e: Episodio) => string) => [...Map.groupBy(eps, clave)].map(([k, xs]) => ({ k, n: xs.length })).sort((a, b) => b.n - a.n);
   const porContaminante = agrupar((e) => e.contaminante);
   const porEstacion = agrupar((e) => e.estacionId);
@@ -435,7 +436,7 @@ export function comentarioRios({
     recorrido = `Solo ${puntos[0].codigo} tiene muestras en el periodo, con una mediana de ${k(medida(p, puntos[0].valor))}${categoria(puntos[0].valor)}.`;
   }
   const porParametro = parametros
-    .map((x, i) => ({ nombre: parametro(x), celdas: filas.flatMap((f) => (f.celdas[i] ? [{ codigo: f.codigo, ...f.celdas[i]! }] : [])) }))
+    .map((x, i) => ({ nombre: enFrase(x), celdas: filas.flatMap((f) => (f.celdas[i] ? [{ codigo: f.codigo, ...f.celdas[i]! }] : [])) }))
     .filter((x) => x.celdas.length > 0)
     .map((x) => ({ ...x, cumplen: x.celdas.reduce((s, c) => s + c.cumplen, 0), total: x.celdas.reduce((s, c) => s + c.total, 0) }));
   if (porParametro.length > 0) {
