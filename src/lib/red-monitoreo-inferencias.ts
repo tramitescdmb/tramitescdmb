@@ -52,6 +52,9 @@ const enPeriodo = (m: Mineria) => {
 /** «De 2022 a 2026, el PM2.5…». */
 const desdeElPeriodo = (m: Mineria, frase: string) => (enPeriodo(m) ? `${mayuscula(enPeriodo(m).trim())}, ${frase[0].toLowerCase()}${frase.slice(1)}` : frase);
 
+/** «viernes», «sábados»: cada valor semanal es el promedio de todos esos días del periodo. */
+const losDias = (i: number) => (i < 5 ? DIAS_SEMANA[i] : `${DIAS_SEMANA[i]}s`);
+
 type Familia = "particulas" | "gas" | "ozono" | "lluvia" | "temperatura" | "humedad" | "organica" | "solidos" | "sales" | "oxigeno" | "indiceAgua" | "ph" | "temperaturaAgua" | "caudal";
 
 const FAMILIAS: Record<string, Familia> = {
@@ -155,8 +158,8 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
   const total = xs.reduce((s, x) => s + x, 0);
   const comun = {
     cifras: cifras(
-      ["Mes más alto", `${MESES[alto]}, ${numero(xs[alto])} ${c.unidad}`],
-      ["Mes más bajo", `${MESES[bajo]}, ${numero(xs[bajo])} ${c.unidad}`],
+      ["Mes con el promedio más alto", `${MESES[alto]}, ${numero(xs[alto])} ${c.unidad}`],
+      ["Mes con el promedio más bajo", `${MESES[bajo]}, ${numero(xs[bajo])} ${c.unidad}`],
       pci !== null ? ["Total anual medio", `${numero(total)} ${c.unidad}`] : razon !== null && razon < 100 && ["Razón entre ambos", numero(razon)],
       m.pMes && ["Kruskal-Wallis", `H = ${decimales(m.pMes.valor, 1)}; ${valorP(m.pMes.p)}`],
       epsilon !== null && ["Variación debida al mes (ε²)", porcentaje(epsilon)],
@@ -184,7 +187,7 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
       ...comun,
       sintesis: `Máximo estacional en ${MESES[alto]}${primeros ? ", en la temporada de mayor estabilidad atmosférica y de quemas" : ""}.`,
       texto: primeros
-        ? `El promedio de febrero a abril es ${porcentaje(temporada)} ${temporada > 0 ? "mayor" : "menor"} que el del resto del año. Coinciden dos mecanismos: la inversión térmica y una capa de mezcla de menor espesor, que acumulan la emisión local, y el transporte de aerosol de quema de biomasa desde la Orinoquía hacia la jurisdicción de la CDMB. El aumento puede presentarse sin que crezca la emisión de las fuentes locales.`
+        ? `${desdeElPeriodo(m, `El promedio de febrero a abril es ${porcentaje(temporada)} ${temporada > 0 ? "mayor" : "menor"} que el del resto del año.`)} Coinciden dos mecanismos: la inversión térmica y una capa de mezcla de menor espesor, que acumulan la emisión local, y el transporte de aerosol de quema de biomasa desde la Orinoquía hacia la jurisdicción de la CDMB. El aumento puede presentarse sin que crezca la emisión de las fuentes locales.`
         : `El máximo queda fuera de febrero a abril, temporada regional de estabilidad atmosférica y quema de biomasa. Es compatible con un control local: actividad de fuentes próximas a la estación, resuspensión en meses secos${alto >= 5 && alto <= 7 ? " o transporte de polvo del Sahara, frecuente a mitad de año" : ""}.`,
       alcance: unir(comun.alcance, primeros && "La serie de concentración no separa el aporte local del transportado: esa asignación requiere retrotrayectorias de masas de aire o trazadores de quema como el levoglucosano."),
       fuentes: primeros ? [FUENTES.quemas, FUENTES.transporte, FUENTES.eca] : [FUENTES.transporte],
@@ -211,9 +214,9 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
   const semanas = m.pSemana?.n;
   const comun = {
     cifras: cifras(
-      ["Lunes a viernes", `${numero(habiles)} ${c.unidad}`],
-      ["Sábado", `${numero(xs[5])} ${c.unidad} (${enPorcentaje(xs[5] / habiles - 1)})`],
-      ["Domingo", `${numero(xs[6])} ${c.unidad} (${enPorcentaje(domingo)})`],
+      ["Promedio de lunes a viernes", `${numero(habiles)} ${c.unidad}`],
+      ["Promedio de los sábados", `${numero(xs[5])} ${c.unidad} (${enPorcentaje(xs[5] / habiles - 1)})`],
+      ["Promedio de los domingos", `${numero(xs[6])} ${c.unidad} (${enPorcentaje(domingo)})`],
       m.pSemana && ["Friedman", `Q = ${decimales(m.pSemana.valor, 1)}; ${valorP(m.pSemana.p)}`],
       semanas !== undefined && ["Semanas completas", semanas.toLocaleString("es-CO")],
     ),
@@ -223,8 +226,8 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
   if (!claro && significativa && !meteorologica && (xs[alto] - xs[bajo]) / habiles >= 0.1)
     return {
       ...comun,
-      sintesis: `Ciclo semanal sin reducción los domingos: máximo el ${DIAS_SEMANA[alto]} y mínimo el ${DIAS_SEMANA[bajo]}.`,
-      texto: `El ${DIAS_SEMANA[alto]} es ${porcentaje(xs[alto] / xs[bajo] - 1)} más alto que el ${DIAS_SEMANA[bajo]}. El domingo se aparta solo ${porcentaje(domingo)} del promedio laboral, sin la reducción propia de una emisión dominada por el tránsito y la industria. Es compatible con la acumulación de varios días y con fuentes que no siguen la jornada laboral.`,
+      sintesis: `Ciclo semanal sin reducción los domingos: el promedio más alto es el de los ${losDias(alto)} y el más bajo, el de los ${losDias(bajo)}.`,
+      texto: `${desdeElPeriodo(m, `El promedio de los ${losDias(alto)} es ${porcentaje(xs[alto] / xs[bajo] - 1)} más alto que el de los ${losDias(bajo)}.`)} El de los domingos se aparta solo ${porcentaje(domingo)} del promedio de lunes a viernes, sin la reducción propia de una emisión dominada por el tránsito y la industria. Es compatible con la acumulación de varios días y con fuentes que no siguen la jornada laboral.`,
     };
   if (!claro)
     return {
@@ -232,7 +235,7 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
       sintesis: "Sin ciclo semanal apreciable.",
       texto: meteorologica
         ? "Es el resultado esperado de una variable atmosférica, que no depende del calendario de actividades."
-        : `${significativa ? `La prueba distingue algún día de los demás, pero el domingo se aparta solo ${porcentaje(domingo)} del promedio laboral, sin la reducción propia del tránsito y la industria.` : "La diferencia entre los días no se separa de la variación entre semanas."} Predomina un aporte independiente de la actividad semanal: fondo regional, transporte desde otras zonas o fuentes de operación continua.`,
+        : `${significativa ? `La prueba distingue algún día de los demás, pero el promedio de los domingos se aparta solo ${porcentaje(domingo)} del de lunes a viernes, sin la reducción propia del tránsito y la industria.` : "La diferencia entre los días no se separa de la variación entre semanas."} Predomina un aporte independiente de la actividad semanal: fondo regional, transporte desde otras zonas o fuentes de operación continua.`,
     };
   if (f === "ozono")
     return domingo > 0
