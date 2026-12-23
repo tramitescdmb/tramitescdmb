@@ -45,7 +45,7 @@ const limpio = (t) => String(t ?? "").replace(/\s+/g, " ").trim();
 const titulo = (t) =>
   limpio(t)
     .toLowerCase()
-    .replace(/(^|[\s(/-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
+    .replace(/(^|[\s(/.-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
     .replace(/\b(De|Del|La|Las|Los|El|Y|E|En|Para|Por|A)\b/g, (p) => p.toLowerCase())
     .replace(/^./, (c) => c.toUpperCase());
 
