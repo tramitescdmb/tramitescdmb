@@ -23,6 +23,9 @@ function pedir(consulta: string): Promise<Conjunto> {
   return nuevo;
 }
 
+/** Termina cuando llega todo lo pedido, para imprimir o descargar completo. */
+export const esperarConjuntos = () => Promise.allSettled(pedidos.values());
+
 export function useConjuntos(consultas: (string | null)[]): Leido[] {
   const [leidos, setLeidos] = useState<Record<string, Conjunto | null>>({});
   const clave = consultas.filter((c) => c !== null).join(" ");

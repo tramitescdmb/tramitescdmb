@@ -5,11 +5,13 @@ import { media, MESES } from "@/lib/red-monitoreo-estadistica";
 
 /** Tableros propios: varias piezas que comparten periodo y filtros. Sin acceso a la base ni a la pantalla. */
 
-export const MAX_PIEZAS = 16;
+export const MAX_PIEZAS = 40;
+export const MAX_PAGINAS = 8;
 export const MAX_VISTAS = 12;
 
 export const PIEZAS = {
   cifra: "Cifra",
+  medidor: "Medidor",
   lineas: "Líneas",
   areas: "Áreas",
   columnas: "Columnas",
@@ -28,6 +30,7 @@ export type Dimension = keyof typeof DIMENSIONES;
 /** Por qué se puede repartir cada pieza. La primera es la usual. */
 export const REPARTOS: Record<TipoPieza, Dimension[]> = {
   cifra: [],
+  medidor: [],
   lineas: ["mes", "anio", "temporada"],
   areas: ["mes", "anio"],
   columnas: ["anio", "mes", "temporada"],
@@ -47,6 +50,7 @@ export const nombreMedida = (m: Medida, p: Pick<Parametro, "acumulado">) =>
 
 /** Las medidas que tienen sentido para la pieza y el parámetro. */
 export function medidasPara(tipo: TipoPieza, por: Dimension | undefined, p: Pick<Parametro, "limite" | "acumulado">, continua: boolean): Medida[] {
+  if (tipo === "medidor") return ["usual"];
   if (tipo === "apiladas" || tipo === "texto") return [];
   if (tipo === "dispersion") return ["usual", "maximo", "minimo"];
   return [
@@ -78,18 +82,27 @@ const pieza = z.object({
   por: z.enum(Object.keys(DIMENSIONES) as [Dimension, ...Dimension[]]).optional(),
   medida: z.enum(MEDIDAS),
   ancho: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  pagina: corto.optional(),
 });
 const panel = z.object({
   tipo: z.literal("tablero"),
   periodo: z.union([z.object({ clave: z.enum(["1", "2", "5", "10", "todo"]) }), z.object({ desde: fecha, hasta: fecha })]),
   filtros,
   piezas: z.array(pieza).max(MAX_PIEZAS),
+  paginas: z.array(z.object({ id: corto, nombre: z.string().min(1).max(60) })).max(MAX_PAGINAS).optional(),
   vistas: z.array(z.object({ nombre: z.string().min(1).max(60), filtros })).max(MAX_VISTAS),
 });
 
 export type Filtros = z.infer<typeof filtros>;
 export type Pieza = z.infer<typeof pieza>;
 export type Panel = z.infer<typeof panel>;
+
+/** Las páginas del tablero con sus piezas. Una pieza sin página, o de una que ya no existe, va en la primera. */
+export function porPaginas(d: Pick<Panel, "paginas" | "piezas">): { id: string; nombre: string; piezas: Pieza[] }[] {
+  const paginas = d.paginas?.length ? d.paginas : [{ id: "1", nombre: "Página 1" }];
+  const ids = new Set(paginas.map((p) => p.id));
+  return paginas.map((p, i) => ({ ...p, piezas: d.piezas.filter((z) => (z.pagina && ids.has(z.pagina) ? z.pagina === p.id : i === 0)) }));
+}
 
 /** Los tableros se guardan como JSON en el mismo campo de los informes, que guardan una dirección. */
 export const esPanel = (consulta: string) => consulta.startsWith("{");
@@ -105,7 +118,7 @@ export function leerPanel(consulta: string): Panel | null {
 
 export function describirPanel(consulta: string): string | null {
   const p = leerPanel(consulta);
-  return p && `Tablero · ${p.piezas.length} ${p.piezas.length === 1 ? "pieza" : "piezas"}`;
+  return p && `Tablero · ${p.piezas.length} ${p.piezas.length === 1 ? "pieza" : "piezas"}${p.paginas && p.paginas.length > 1 ? ` en ${p.paginas.length} páginas` : ""}`;
 }
 
 // ── Datos ───────────────────────────────────────────────────────────────────
@@ -295,6 +308,21 @@ export function relacionar(a: Conjunto, b: Conjunto): { estaciones: number; muni
   return { estaciones: comunes((c) => c.estaciones.map((e) => sitioDe(e.id))), municipios: comunes((c) => c.estaciones.map((e) => e.municipio)) };
 }
 
+/**
+ * Lo que compara un medidor. Con límite anual en la norma, el promedio del último año con el 75 % de sus días frente a ese
+ * límite; un promedio de varios años no se puede comparar con él. En los índices, el promedio en su escala de 0 a 1.
+ */
+export function medir(c: Conjunto, p: Pick<Parametro, "acumulado" | "max" | "limiteAnual">, continua: boolean, rango: Rango, f: Filtros): { valor: number; tope: number; anio: string | null; estaciones: number } | null {
+  const o: Opciones = { p, continua, medida: "usual", filtros: f };
+  if (p.limiteAnual === undefined) {
+    const v = p.max === 1 ? valorDe(filtrar(c, f, rango), o) : null;
+    return v && { ...v, tope: 1, anio: null };
+  }
+  // Un solo mes tampoco se compara con el límite de un año.
+  const ultimo = repartir(c, "anio", rango, { ...o, filtros: { ...f, mes: undefined, temporada: undefined } }).at(-1);
+  return ultimo ? { valor: ultimo.valor, tope: p.limiteAnual, anio: ultimo.clave, estaciones: ultimo.estaciones } : null;
+}
+
 // ── Plantillas ──────────────────────────────────────────────────────────────
 
 const de = (red: Pieza["red"], parametro: string) => (tipo: TipoPieza, ancho: 1 | 2 | 3, mas: Partial<Pieza> = {}): Pieza => ({ id: "", tipo, red, parametro, medida: "usual", ancho, por: REPARTOS[tipo][0], ...mas });
@@ -305,7 +333,7 @@ export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; 
     nombre: "Calidad del aire",
     detalle: "PM2.5 y PM10: cifras, evolución, estaciones, categorías y mapa.",
     periodo: "5",
-    piezas: [pm25("cifra", 1), pm10("cifra", 1), pm25("cifra", 1, { medida: "sobre" }), pm25("lineas", 2), pm25("barras", 1), pm25("apiladas", 1), pm25("matriz", 2), pm25("mapa", 1), pm25("dispersion", 2, { red2: "AIRE", parametro2: "PRECIP" })],
+    piezas: [pm25("cifra", 1), pm10("cifra", 1), pm25("medidor", 1), pm25("lineas", 2), pm25("barras", 1), pm25("apiladas", 1), pm25("matriz", 2), pm25("mapa", 1), pm25("dispersion", 2, { red2: "AIRE", parametro2: "PRECIP" })],
   },
   {
     nombre: "Corrientes hídricas",

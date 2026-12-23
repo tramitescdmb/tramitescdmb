@@ -1,17 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bookmark, Eye, Pencil, Plus, Printer, Save, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bookmark, Eye, FileSpreadsheet, Pencil, Plus, Printer, Save, X } from "lucide-react";
 import { SelectorFecha } from "@/components/red-monitoreo/SelectorFecha";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
-import { consultaDe, useConjuntos } from "@/components/red-monitoreo/panel/conjuntos";
+import { consultaDe, esperarConjuntos, useConjuntos } from "@/components/red-monitoreo/panel/conjuntos";
 import { ajustar, EditorPieza } from "@/components/red-monitoreo/panel/EditorPieza";
-import { PiezaPanel, type AccionPieza } from "@/components/red-monitoreo/panel/PiezaPanel";
+import { descargarExcel } from "@/components/red-monitoreo/panel/excel";
+import { PiezaPanel, type AccionPieza, type Tabla } from "@/components/red-monitoreo/panel/PiezaPanel";
 import { PERIODOS, rangoDe, type Rango } from "@/lib/red-monitoreo";
 import { claveTexto, MAX_NOMBRE, sitioDe } from "@/lib/red-monitoreo-constructor";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { intervalo } from "@/lib/red-monitoreo-formato";
-import { conUnAnioMas, filtrar, filtrosDePieza, MAX_PIEZAS, MAX_VISTAS, mesesEnteros, PLANTILLAS, relacionar, type Filtros, type Origen, type Panel as Definicion, type Pieza } from "@/lib/red-monitoreo-panel";
+import { conUnAnioMas, filtrar, filtrosDePieza, MAX_PAGINAS, MAX_PIEZAS, MAX_VISTAS, mesesEnteros, PLANTILLAS, porPaginas, relacionar, type Filtros, type Origen, type Panel as Definicion, type Pieza } from "@/lib/red-monitoreo-panel";
 import type { ParametroPanel } from "@/lib/red-monitoreo-panel-datos";
 
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm font-normal text-stone-900";
@@ -36,6 +37,10 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
   const [nombreVista, setNombreVista] = useState<string | null>(null);
   const [estado, setEstado] = useState<{ tipo: "listo" | "guardando" | "error" | "guardado"; texto?: string }>({ tipo: "listo" });
   const [cambios, setCambios] = useState(false);
+  const [enPagina, setEnPagina] = useState<string | null>(null);
+  const [salida, setSalida] = useState<"pdf" | "excel" | null>(null);
+  const tablas = useRef(new Map<string, { titulo: string; tabla: Tabla | null }>());
+  const alCalcular = useCallback((id: string, titulo: string, tabla: Tabla | null) => void tablas.current.set(id, { titulo, tabla }), []);
 
   const rango = useMemo(() => mesesEnteros("clave" in d.periodo ? rangoDe(d.periodo.clave, limites) : d.periodo), [d.periodo, limites]);
   const cambiar = (parte: Partial<Definicion>) => {
@@ -87,22 +92,74 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
   const municipios = [...Map.groupBy([...lugares.values()].filter((l) => l.municipio), (l) => l.municipio!)].map(([m, ls]) => ({ nombre: m, conDatos: ls.some((l) => l.conDatos) })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   const textoFiltro = (k: keyof Filtros) => (k === "mes" ? claveTexto(filtros.mes!) : k === "temporada" ? MESES[Number(filtros.temporada) - 1] : k === "estacion" ? (lugares.get(filtros.estacion!)?.nombre ?? filtros.estacion) : filtros[k]);
 
+  // ── Páginas ──
+  const paginas = porPaginas(d);
+  const pagina = paginas.find((x) => x.id === enPagina) ?? paginas[0];
+  const conPaginas = (ps: { id: string; nombre: string }[]) => ps.map(({ id, nombre }) => ({ id, nombre }));
+  const agregarPagina = () => {
+    const id = nuevoId();
+    // Lo que había sin página queda en la primera.
+    cambiar({ paginas: [...conPaginas(paginas), { id, nombre: `Página ${paginas.length + 1}` }], piezas: d.piezas.map((z) => ({ ...z, pagina: paginas.find((x) => x.piezas.includes(z))!.id })) });
+    setEnPagina(id);
+    setAbierta(null);
+  };
+  const quitarPagina = () => {
+    if (pagina.piezas.length && !window.confirm(`¿Quitar «${pagina.nombre}» y sus ${pagina.piezas.length} piezas?`)) return;
+    const quitadas = new Set(pagina.piezas.map((z) => z.id));
+    cambiar({ paginas: conPaginas(paginas.filter((x) => x.id !== pagina.id)), piezas: d.piezas.filter((z) => !quitadas.has(z.id)) });
+    setEnPagina(null);
+    setAbierta(null);
+  };
+
+  // Para el PDF y el Excel se dibujan todas las páginas y se espera a que lleguen sus datos.
+  const descargar = async (tipo: "pdf" | "excel") => {
+    if (tipo === "excel") {
+      const hojas = paginas.flatMap((x) => x.piezas.flatMap((z) => {
+        const t = tablas.current.get(z.id);
+        return t?.tabla ? [{ nombre: t.titulo, ...t.tabla }] : [];
+      }));
+      await descargarExcel(nombre || "Tablero", [["Tablero", nombre || "Sin nombre"], ["Periodo", intervalo(rango.desde, rango.hasta)], ...activos.map((k): [string, string] => [NOMBRE_FILTRO[k], textoFiltro(k) ?? ""]), ["Fuente", "Red de monitoreo, CDMB"]], hojas);
+      setSalida(null);
+    } else {
+      window.addEventListener("afterprint", () => setSalida(null), { once: true });
+      window.print();
+    }
+  };
+  const ejecutar = useRef(descargar);
+  useEffect(() => {
+    ejecutar.current = descargar;
+  });
+  useEffect(() => {
+    if (!salida) return;
+    let vigente = true;
+    void esperarConjuntos()
+      .then(() => new Promise((r) => setTimeout(r, 800)))
+      .then(() => (vigente ? ejecutar.current(salida) : undefined))
+      .catch(() => {
+        setSalida(null);
+        setEstado({ tipo: "error", texto: "No se pudo descargar. Inténtelo de nuevo." });
+      });
+    return () => void (vigente = false);
+  }, [salida]);
+
   // ── Piezas ──
   const agregar = () => {
     const ultima = d.piezas[d.piezas.length - 1];
     const base = parametros.get(`${ultima?.red}|${ultima?.parametro}`) ?? lista[0];
-    const z = ajustar({ id: nuevoId(), tipo: "columnas", red: base.red, parametro: base.codigo, medida: "usual", ancho: 1 }, parametros);
+    const z = ajustar({ id: nuevoId(), tipo: "columnas", red: base.red, parametro: base.codigo, medida: "usual", ancho: 1, pagina: pagina.id }, parametros);
     conPiezas((zs) => [...zs, z]);
     setEdicion(true);
     setAbierta(z.id);
   };
+  /** Ordena las de esta página; las demás quedan donde estaban. */
+  const ordenar = (f: (zs: Pieza[]) => Pieza[]) => conPiezas((zs) => [...zs.filter((z) => !pagina.piezas.includes(z)), ...f(pagina.piezas)]);
   const accion = (z: Pieza, a: AccionPieza) => {
     if (a === "editar") return setAbierta(z.id);
     if (a === "quitar") {
       if (abierta === z.id) setAbierta(null);
       return conPiezas((zs) => zs.filter((x) => x.id !== z.id));
     }
-    conPiezas((zs) => {
+    ordenar((zs) => {
       const i = zs.findIndex((x) => x.id === z.id);
       if (a === "duplicar") return [...zs.slice(0, i + 1), conId(z), ...zs.slice(i + 1)];
       const otras = zs.filter((x) => x.id !== z.id);
@@ -111,9 +168,9 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
   };
   /** Se mueve al soltar: si se moviera al pasar, las piezas de distinto tamaño saltarían bajo el cursor. */
   const soltar = (en: string) => {
-    const [de, a] = [arrastrada, en].map((x) => d.piezas.findIndex((z) => z.id === x));
+    const [de, a] = [arrastrada, en].map((x) => pagina.piezas.findIndex((z) => z.id === x));
     if (de >= 0 && a >= 0 && de !== a)
-      conPiezas((zs) => {
+      ordenar((zs) => {
         const otras = zs.filter((_, k) => k !== de);
         return [...otras.slice(0, a), zs[de], ...otras.slice(a)];
       });
@@ -133,7 +190,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
   async function guardar(id?: string) {
     if (!nombre.trim()) return setEstado({ tipo: "error", texto: "Escriba un nombre para el tablero." });
     setEstado({ tipo: "guardando" });
-    const consulta = JSON.stringify({ ...d, filtros });
+    const consulta = JSON.stringify({ ...d, filtros, ...(d.paginas && { paginas: conPaginas(paginas).map((x, i) => ({ ...x, nombre: x.nombre.trim() || `Página ${i + 1}` })) }) });
     const res = await fetch("/api/red-monitoreo/mis-informes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, nombre, consulta }) }).catch(() => null);
     const r = (await res?.json().catch(() => null)) as { id?: string; error?: string } | null;
     if (!res?.ok || !r?.id) return setEstado({ tipo: "error", texto: r?.error ?? "No se pudo guardar. Si la sesión venció, ingrese en otra pestaña y vuelva a pulsar «Guardar»." });
@@ -296,29 +353,76 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
             {edicion ? <Eye className="h-4 w-4" aria-hidden /> : <Pencil className="h-4 w-4" aria-hidden />}
             {edicion ? "Ver sin editar" : "Editar"}
           </button>
-          <button type="button" onClick={() => window.print()} className={SECUNDARIO}>
+          <button type="button" disabled={salida !== null} onClick={() => setSalida("excel")} className={SECUNDARIO}>
+            <FileSpreadsheet className="h-4 w-4" aria-hidden />
+            Excel
+          </button>
+          <button type="button" disabled={salida !== null} onClick={() => setSalida("pdf")} className={SECUNDARIO}>
             <Printer className="h-4 w-4" aria-hidden />
             PDF
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 print:grid-cols-3">
-        {d.piezas.map((z, i) => (
-          <PiezaPanel
-            key={z.id}
-            z={z}
-            parametros={parametros}
-            rango={rango}
-            {...repartirFiltros(filtros, origen, z.id)}
-            elegir={elegirDe.get(z.id)!}
-            edicion={edicion}
-            accion={(a) => accion(z, a)}
-            arrastre={{ activa: arrastrada === z.id, destino: arrastrada !== null && arrastrada !== z.id && destino === z.id, empezar: () => setArrastrada(z.id), pasar: () => arrastrada && setDestino(z.id), soltar: () => soltar(z.id), terminar }}
-            orden={{ primera: i === 0, ultima: i === d.piezas.length - 1 }}
-          />
-        ))}
-      </div>
+      {(paginas.length > 1 || edicion) && (
+        <nav aria-label="Páginas" className="flex flex-wrap items-center gap-1 border-b border-stone-300 print:hidden">
+          {paginas.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              aria-current={x.id === pagina.id ? "page" : undefined}
+              onClick={() => {
+                setEnPagina(x.id);
+                setAbierta(null);
+              }}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${x.id === pagina.id ? "border-cdmb-600 text-stone-900" : "border-transparent text-stone-600 hover:text-stone-900"}`}
+            >
+              {x.nombre}
+            </button>
+          ))}
+          {edicion && paginas.length < MAX_PAGINAS && (
+            <button type="button" onClick={agregarPagina} className="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-cdmb-700 hover:underline">
+              <Plus className="h-4 w-4" aria-hidden />
+              Página
+            </button>
+          )}
+        </nav>
+      )}
+      {edicion && paginas.length > 1 && (
+        <div className="flex flex-wrap items-end gap-3 print:hidden">
+          <label className={ROTULO}>
+            Nombre de la página
+            <input value={pagina.nombre} maxLength={60} onChange={(e) => cambiar({ paginas: conPaginas(paginas).map((x) => (x.id === pagina.id ? { ...x, nombre: e.target.value } : x)) })} className={CAMPO} />
+          </label>
+          <button type="button" onClick={quitarPagina} className="py-2 text-sm font-medium text-red-700 hover:underline">
+            Quitar página
+          </button>
+        </div>
+      )}
+
+      {(salida ? paginas : [pagina]).map((x, k) => (
+        <section key={x.id} aria-label={x.nombre} className={k ? "print:break-before-page" : ""}>
+          {paginas.length > 1 && <h2 className="mb-3 hidden text-base font-semibold print:block">{x.nombre}</h2>}
+          {x.piezas.length === 0 && <p className="rounded-md border border-dashed border-stone-300 px-4 py-10 text-center text-sm text-stone-600">Esta página no tiene piezas.{edicion ? " Pulse «Agregar pieza»." : ""}</p>}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 print:grid-cols-3">
+            {x.piezas.map((z, i) => (
+              <PiezaPanel
+                key={z.id}
+                z={z}
+                parametros={parametros}
+                rango={rango}
+                {...repartirFiltros(filtros, origen, z.id)}
+                elegir={elegirDe.get(z.id)!}
+                edicion={edicion}
+                accion={(a) => accion(z, a)}
+                arrastre={{ activa: arrastrada === z.id, destino: arrastrada !== null && arrastrada !== z.id && destino === z.id, empezar: () => setArrastrada(z.id), pasar: () => arrastrada && setDestino(z.id), soltar: () => soltar(z.id), terminar }}
+                orden={{ primera: i === 0, ultima: i === x.piezas.length - 1 }}
+                alCalcular={alCalcular}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
 
       {usados.length > 1 && (
         <Plegado titulo="Cómo se relacionan los datos">
@@ -375,7 +479,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
           {estado.texto ?? (cambios ? "Hay cambios sin guardar." : "Solo usted lo ve. Los datos se leen de nuevo cada vez que lo abra.")}
         </p>
       </form>
-      {editada && <EditorPieza z={editada} parametros={parametros} rango={rango} cambiar={(z) => conPiezas((zs) => zs.map((x) => (x.id === z.id ? z : x)))} cerrar={cerrarEditor} />}
+      {editada && <EditorPieza z={editada} paginas={paginas} parametros={parametros} rango={rango} cambiar={(z) => conPiezas((zs) => zs.map((x) => (x.id === z.id ? z : x)))} cerrar={cerrarEditor} />}
     </div>
   );
 }
