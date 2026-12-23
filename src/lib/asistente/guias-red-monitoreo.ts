@@ -367,6 +367,19 @@ export const GUIAS_RED: Guia[] = [
     requiere: "RED_SINCRONIZAR",
   },
   {
+    id: "red-constructor",
+    modulo: "RED_MONITOREO",
+    titulo: "Armar y guardar mis propios informes",
+    preguntas: ["cómo hago mi propia gráfica", "cómo armo un informe personalizado", "dónde están mis informes", "puedo cruzar dos parámetros", "por qué no se pueden cruzar dos datos", "quién ve mis informes"],
+    claves: ["constructor", "mis informes", "personalizado", "personalizada", "cruzar", "cruce", "guardar informe", "dispersion"],
+    respuesta: "«Mis informes» permite armar gráficas con los datos de las tres redes y guardarlas. Al cruzar dos parámetros, la pantalla dice si se puede: sí, cuando se midieron en la misma estación y en las mismas fechas; con ajuste, cuando solo coinciden en el municipio y se comparan por mes; o no, y el motivo. Cada informe guardado solo lo ve quien lo creó, y sus datos se leen de nuevo cada vez que se abre.",
+    pasos: ["Abra «Mis informes», en la parte de arriba, y pulse «Nuevo informe».", "Elija el periodo. Las redes, los parámetros y las estaciones sin datos en esas fechas salen en gris.", "Elija la red, el parámetro y las estaciones. Si quiere, agregue otro parámetro para cruzarlo.", "Elija el tipo de gráfica, escriba un nombre y pulse «Guardar»."],
+    nota: "Que dos parámetros cambien juntos no prueba que uno cause el otro.",
+    enlaces: [{ texto: "Mis informes", href: "/red-monitoreo/mis-informes" }],
+    relacionadas: ["red-consultar", "red-informes"],
+    requiere: "RED_CONSTRUCTOR",
+  },
+  {
     id: "red-rechazados",
     modulo: "RED_MONITOREO",
     titulo: "Ver los datos rechazados",
@@ -382,7 +395,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-constructor", "red-sin-datos"] },
   { titulo: "Parámetros, índices y límites", guias: ["red-parametros", "red-normativa", "red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];

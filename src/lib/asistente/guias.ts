@@ -42,6 +42,7 @@ export type Capacidad =
   | "NV_CONFIGURAR"
   | "RED_DESCARGA"
   | "RED_MINERIA"
+  | "RED_CONSTRUCTOR"
   | "RED_SINCRONIZAR";
 
 export type EnlaceGuia = { texto: string; href: string; modulo?: ModuloAyuda };

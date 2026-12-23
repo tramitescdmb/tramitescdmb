@@ -266,6 +266,7 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     alcance: "Ver da entrada al módulo.",
   },
   { clave: "redMonitoreo.mineria", modulo: "RED_MONITOREO", nombre: "Minería de datos", acciones: ["LEER"] },
+  { clave: "redMonitoreo.constructor", modulo: "RED_MONITOREO", nombre: "Constructor de informes («Mis informes»)", acciones: ["LEER"], etiquetas: { LEER: "Usar" } },
   { clave: "redMonitoreo.sincronizacion", modulo: "RED_MONITOREO", nombre: "Sincronización de datos", acciones: ["ACTUALIZAR"], etiquetas: { ACTUALIZAR: "Sincronizar" } },
 ];
 

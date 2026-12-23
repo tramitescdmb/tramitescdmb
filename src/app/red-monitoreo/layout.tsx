@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { after } from "next/server";
-import { Activity, ArrowLeft, CircleQuestionMark, RefreshCw } from "lucide-react";
+import { Activity, ArrowLeft, ChartColumnBig, CircleQuestionMark, RefreshCw } from "lucide-react";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
 import { capacidadesAyudaRed } from "@/lib/red-monitoreo-permisos";
@@ -10,7 +10,7 @@ import { MenuRed } from "@/components/red-monitoreo/MenuRed";
 import { Progreso } from "@/components/red-monitoreo/Progreso";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
-  const [config, { puede, descarga, mineria, sincroniza, publico, conSesion }] = await Promise.all([getConfiguracionSitio(), accesoRedMonitoreo()]);
+  const [config, { puede, descarga, mineria, construye, sincroniza, publico, conSesion }] = await Promise.all([getConfiguracionSitio(), accesoRedMonitoreo()]);
   // Adelanta la consulta a la NASA para que los incendios y el pronóstico no la esperen.
   if (mineria) after(async () => void (await import("@/lib/red-monitoreo-incendios")).prepararIncendios());
   const ancho = "mx-auto w-full max-w-6xl px-4 sm:px-6";
@@ -41,6 +41,12 @@ export default async function RedMonitoreoLayout({ children }: { children: React
             </div>
           )}
           <div className="flex items-center gap-4 text-sm font-medium text-cdmb-700 print:hidden">
+            {puede && construye && (
+              <Link prefetch={false} href="/red-monitoreo/mis-informes" title="Mis informes" className="inline-flex items-center gap-1.5 hover:underline">
+                <ChartColumnBig className="h-4 w-4" aria-hidden />
+                <span className="sr-only sm:not-sr-only">Mis informes</span>
+              </Link>
+            )}
             {puede && sincroniza && (
               <Link prefetch={false} href="/red-monitoreo/sincronizacion" title="Sincronización" className="inline-flex items-center gap-1.5 hover:underline">
                 <RefreshCw className="h-4 w-4" aria-hidden />
@@ -82,7 +88,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
         </div>
       </footer>
       {/* El módulo no usa el menú del SIC: el asistente se monta aquí, solo con las guías de la red y para quien tiene sesión. */}
-      {puede && conSesion && <AsistenteAyuda modulos={["RED_MONITOREO"]} capacidades={capacidadesAyudaRed({ descarga, mineria, sincroniza })} />}
+      {puede && conSesion && <AsistenteAyuda modulos={["RED_MONITOREO"]} capacidades={capacidadesAyudaRed({ descarga, mineria, construye, sincroniza })} />}
     </div>
   );
 }
