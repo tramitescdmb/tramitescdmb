@@ -5,6 +5,8 @@ import { FRACCION_MES, HORAS_MINIMAS, type Parametro, type Red } from "@/lib/red
 
 const COBERTURA = `${FRACCION_MES * 100} %`;
 const DIA_VALIDO = `días con ${HORAS_MINIMAS} horas o más de medición`;
+/** En la lluvia los colores van al revés: el azul es más agua. */
+const colores = (lluvia: boolean) => (lluvia ? "azul es por encima y naranja, por debajo" : "naranja es por encima y azul, por debajo");
 
 /** Qué es el dato de un día según el parámetro. */
 export function datoDiario(p: Pick<Parametro, "exposicion" | "acumulado">): string {
@@ -38,7 +40,7 @@ export const FICHAS_TABLERO = {
     `Lluvia normal de cada mes, promediada entre estaciones. Se incluyen las estaciones con ${diasMinimos} días o más de dato en ese mes.`,
   lluviaAnualEstacion: (anios: number) => `Lluvia promedio de un año en cada estación. Se incluyen las estaciones con ${anios === 1 ? "un año completo" : `${anios} o más años completos`} en el periodo.`,
   lluviaPeriodoEstacion: `Lluvia total del periodo, que no tiene años completos. Se incluyen las estaciones con dato en el ${COBERTURA} de los días o más.`,
-  lluviaUltimosMeses: `Lluvia de cada mes frente al promedio de ese mismo mes en los años anteriores. Se comparan las mismas estaciones, con ${ANIOS_HISTORICO} años anteriores o más. Naranja: por encima; azul: por debajo.`,
+  lluviaUltimosMeses: `Lluvia de cada mes frente al promedio de ese mismo mes en los años anteriores. Se comparan las mismas estaciones, con ${ANIOS_HISTORICO} años anteriores o más. Azul: por encima; naranja: por debajo.`,
   lluviaUltimoMes: `Se listan las estaciones con datos en los últimos 12 meses.`,
   lluviaAnio: "Promedio de las estaciones con el año completo. El número de estaciones cambia de un año a otro y se muestra al pasar el cursor.",
 };
@@ -144,7 +146,7 @@ export const FICHAS_MINERIA = {
   lluvia: "Concentración en días con lluvia (1 mm o más) y sin lluvia. Se separan los días según la lluvia medida en la misma estación.",
   excedencias: (p: Parametro) => `Días de cada año sobre el nivel máximo permisible (${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad} en ${p.exposicion ?? "24 horas"}). Se cuenta cada día cuyo ${datoDiario(p)} lo supera.`,
   proporcion: "Parte del PM10 que es PM2.5 en cada año. Se divide uno entre otro con los días que tienen las dos mediciones.",
-  desviaciones: "Cada mes frente a lo usual de ese mes. Se compara con el promedio del mismo mes en años anteriores: naranja es por encima y azul, por debajo.",
+  desviaciones: (lluvia: boolean) => `Cada mes frente a lo usual de ese mes. Se compara con el promedio del mismo mes en años anteriores: ${colores(lluvia)}.`,
   categorias: "Muestras de cada año según su categoría del ICA7 del IDEAM. El índice se calcula con las siete variables de cada muestra.",
   calendario: "Categoría del ICA del aire de cada día en los últimos 12 meses del periodo, según la tabla de la Resolución 2254.",
   historico: (p: Parametro) => `${p.acumulado ? "Suma" : "Promedio"} de cada mes de cada año. El color más oscuro es el valor más alto; la celda vacía es un mes con dato en menos del ${COBERTURA} de los días.`,
@@ -166,7 +168,7 @@ export const FICHAS_MINERIA_TODAS = {
   lluvia: "Concentración en días con lluvia (1 mm o más) y sin lluvia. Se calcula en cada estación y después se promedia.",
   excedencias: (p: Parametro) => `Días de cada año con al menos una estación sobre el nivel máximo permisible (${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad} en ${p.exposicion ?? "24 horas"}). Se revisa el ${datoDiario(p)} de cada una.`,
   proporcion: "Parte del PM10 que es PM2.5 en cada año, con los días de todas las estaciones que tienen las dos mediciones.",
-  desviaciones: `Cada mes frente a lo usual de ese mes, con las estaciones que tienen ${ANIOS_HISTORICO} años anteriores o más: naranja es por encima y azul, por debajo.`,
+  desviaciones: (lluvia: boolean) => `Cada mes frente a lo usual de ese mes, con las estaciones que tienen ${ANIOS_HISTORICO} años anteriores o más: ${colores(lluvia)}.`,
   categorias: "Muestras de todos los puntos en cada categoría del ICA7 del IDEAM, por año.",
   calendario: "Categoría del ICA del aire de cada día, en la estación con el valor más alto, en los últimos 12 meses del periodo.",
   historico: (p: Parametro) => `${p.acumulado ? "Suma" : "Promedio"} de cada mes de cada año, entre las estaciones con dato en el ${COBERTURA} de los días o más. El color más oscuro es el valor más alto.`,

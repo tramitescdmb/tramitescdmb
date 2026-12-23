@@ -49,14 +49,14 @@ describe("inferencias de la minería de datos", () => {
     const de = (codigo: string, domingo: number) => inferir.deSemana({ ...vacia, semana: [20, 20, 20, 20, 20, 19, domingo], pSemana: prueba(0.001) }, contexto("AIRE", codigo)).sintesis;
     expect(de("O38H", 24)).toContain("El ozono sube 20 %");
     expect(de("PM10", 16)).toContain("baja 20 %");
-    expect(de("PM10", 20)).toBe("Los siete días son similares: el nivel no depende de la actividad laboral.");
+    expect(de("PM10", 20)).toBe("Los siete días son similares: no se observa el efecto de los días hábiles.");
   });
 
   it("dice qué días compara y de qué periodo son", () => {
     const c = contexto("AIRE", "PM25");
     const m: Mineria = { ...vacia, desde: "2022-09-03", hasta: "2026-10-31" };
     const semana = inferir.deSemana({ ...m, semana: [17, 18, 19, 19.5, 20, 19, 18.4], pSemana: prueba(0.001) }, c);
-    expect(semana.sintesis).toBe("Los domingos no bajan: el nivel no depende de la actividad laboral.");
+    expect(semana.sintesis).toBe("Los domingos no bajan: no se observa el efecto de los días hábiles.");
     expect(semana.texto).toContain("De 2022 a 2026, el promedio de los viernes es 18 % más alto que el de los lunes.");
     const lluvia = inferir.deLluvia({ ...m, lluvia: { conLluvia: 8.1, sinLluvia: 10, diasCon: 300, diasSin: 1100, desde: "2022-09-03", hasta: "2026-10-31", p: 0.001, u: 1, z: 3, superioridad: 0.4 } }, c);
     expect(lluvia.sintesis).toBe("De 2022 a 2026, el PM2.5 es 19 % menor los días con 1 mm de lluvia o más.");

@@ -97,6 +97,15 @@ export const Consultando = ({ children }: { children: string }) => (
 
 export type Barra = { mes: string; valor: number; referencia?: number };
 
+/** Cotas redondas (1, 2 o 5 por una potencia de diez) entre el mínimo y el máximo, para leer la altura de las barras. */
+function cotas(minimo: number, maximo: number): number[] {
+  const bruto = (maximo - minimo || 1) / 4;
+  const base = 10 ** Math.floor(Math.log10(bruto));
+  const paso = [1, 2, 5, 10].map((k) => k * base).find((p) => p >= bruto) ?? 10 * base;
+  const primera = Math.ceil(minimo / paso);
+  return Array.from({ length: Math.floor(maximo / paso) - primera + 1 }, (_, i) => Number(((primera + i) * paso).toFixed(6)));
+}
+
 /** Una barra por mes; la raya negra es lo normal de ese mes. Con valores negativos, las barras bajan desde el cero. */
 export function BarrasMensuales({ datos, unidad, color, colorBajo = color, decimales = 0 }: { datos: Barra[]; unidad: string; color: string; colorBajo?: string; decimales?: number }) {
   const valores = datos.flatMap((d) => [d.valor, d.referencia ?? 0]).filter(Number.isFinite);
@@ -105,27 +114,45 @@ export function BarrasMensuales({ datos, unidad, color, colorBajo = color, decim
   const ALTO = 170;
   const y = (v: number) => ((maximo - v) / rango) * ALTO;
   const texto = (v: number) => v.toLocaleString("es-CO", { maximumFractionDigits: decimales });
+  const escala = cotas(minimo, maximo);
   return (
-    <ul className="flex gap-0.5 sm:gap-1.5">
-      {datos.map((d, i) => {
-        const rotulo = (datos.length - 1 - i) % 3 === 0;
-        return (
-          <li key={d.mes} className="min-w-0 flex-1" title={`${nombreMes(d.mes)}: ${Number.isFinite(d.valor) ? `${texto(d.valor)} ${unidad}` : "sin dato"}${d.referencia !== undefined ? `; normal ${texto(d.referencia)} ${unidad}` : ""}`}>
-            <div className="relative" style={{ height: ALTO }}>
-              <span className="absolute inset-x-0 border-t border-stone-300" style={{ top: y(0) }} aria-hidden />
-              {Number.isFinite(d.valor) && (
-                <span
-                  className="absolute inset-x-0 mx-auto max-w-7 rounded-sm [print-color-adjust:exact]"
-                  style={{ top: y(Math.max(d.valor, 0)), height: Math.max((Math.abs(d.valor) / rango) * ALTO, 1), backgroundColor: d.valor < 0 ? colorBajo : color }}
-                />
-              )}
-              {d.referencia !== undefined && <span className="absolute inset-x-0 mx-auto max-w-9 border-t-2 border-stone-900 [print-color-adjust:exact]" style={{ top: y(d.referencia) }} aria-hidden />}
-            </div>
-            <p className={`flex h-6 pt-1 text-[10px] leading-4 whitespace-nowrap text-stone-600 sm:text-[11px] ${i === datos.length - 1 ? "justify-end" : "justify-center"}`}>{rotulo && <span className={(datos.length - 1 - i) % 6 ? "hidden sm:inline" : ""}>{mesCorto(d.mes)}</span>}</p>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="flex gap-1.5 pt-2">
+      <div className="w-8 flex-none text-right text-[10px] leading-4 tabular-nums text-stone-600">
+        <div className="relative" style={{ height: ALTO }}>
+          {escala.map((v) => (
+            <span key={v} className="absolute right-0" style={{ top: y(v) - 8 }}>
+              {texto(v)}
+            </span>
+          ))}
+        </div>
+        <p className="pt-1 whitespace-nowrap">{unidad}</p>
+      </div>
+      <div className="relative min-w-0 flex-1">
+        {escala.map((v) => (
+          <span key={v} className="absolute inset-x-0 border-t border-stone-100" style={{ top: y(v) }} aria-hidden />
+        ))}
+        <ul className="relative flex gap-0.5 sm:gap-1.5">
+          {datos.map((d, i) => {
+            const rotulo = (datos.length - 1 - i) % 3 === 0;
+            return (
+              <li key={d.mes} className="min-w-0 flex-1" title={`${nombreMes(d.mes)}: ${Number.isFinite(d.valor) ? `${texto(d.valor)} ${unidad}` : "sin dato"}${d.referencia !== undefined ? `; normal ${texto(d.referencia)} ${unidad}` : ""}`}>
+                <div className="relative" style={{ height: ALTO }}>
+                  <span className="absolute inset-x-0 border-t border-stone-300" style={{ top: y(0) }} aria-hidden />
+                  {Number.isFinite(d.valor) && (
+                    <span
+                      className="absolute inset-x-0 mx-auto max-w-7 rounded-sm [print-color-adjust:exact]"
+                      style={{ top: y(Math.max(d.valor, 0)), height: Math.max((Math.abs(d.valor) / rango) * ALTO, 1), backgroundColor: d.valor < 0 ? colorBajo : color }}
+                    />
+                  )}
+                  {d.referencia !== undefined && <span className="absolute inset-x-0 mx-auto max-w-9 border-t-2 border-stone-900 [print-color-adjust:exact]" style={{ top: y(d.referencia) }} aria-hidden />}
+                </div>
+                <p className={`flex h-6 pt-1 text-[10px] leading-4 whitespace-nowrap text-stone-600 sm:text-[11px] ${i === datos.length - 1 ? "justify-end" : "justify-center"}`}>{rotulo && <span className={(datos.length - 1 - i) % 6 ? "hidden sm:inline" : ""}>{mesCorto(d.mes)}</span>}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }
 

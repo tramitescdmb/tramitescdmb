@@ -73,7 +73,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
 
   return (
     <MarcoRed vista="/red-monitoreo" red={c.red} muestra={FICHA_CONSULTA[c.red]}>
-      <form key={direccionRed(filtros)} action="/red-monitoreo" className={`grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden ${TARJETA}`}>
+      <form key={direccionRed(filtros)} action="/red-monitoreo" className={`grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] print:hidden ${TARJETA}`}>
         <input type="hidden" name="red" value={c.red} />
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Parámetro</Rotulo>

@@ -111,6 +111,19 @@ describe("comentario técnico", () => {
     expect(textoDe(comentarioTableroLluvia({ ...base, reciente: { ultimo: { anio: 2026, mes: 9, valor: 95, estaciones: 33 }, meses: [mes], estaciones: [] } }))).toContain("en las 30 estaciones con historia suficiente (90 mm), es 25 % menor que el promedio de ese mes en los años anteriores");
   });
 
+  it("no compara como año extremo uno medido por muy pocas estaciones", () => {
+    const anios = [
+      { anio: 2010, valor: 2500, estaciones: 3 },
+      { anio: 2023, valor: 900, estaciones: 30 },
+      { anio: 2024, valor: 1400, estaciones: 36 },
+      { anio: 2025, valor: 1100, estaciones: 36 },
+    ];
+    const t = textoDe(comentarioTableroLluvia({ meses: null, anios, porEstacion: [], totales: [], nombre }));
+    expect(t).toContain("Entre los años medidos por 18 estaciones o más, el más lluvioso fue 2024");
+    expect(t).not.toContain("2010");
+    expect(textoDe(comentarioTableroLluvia({ meses: null, anios: anios.slice(0, 3), porEstacion: [], totales: [], nombre }))).not.toContain("lluvioso");
+  });
+
   it("resume lluvia, niveles y ríos sin inventar cuando no hay datos", () => {
     expect(comentarioTableroLluvia({ meses: null, anios: [], porEstacion: [], totales: [], nombre })).toEqual([]);
     expect(textoDe(comentarioNiveles({ lista: [], rango: MES, nombre }))).toMatch(/^Del 1 al 31 de octubre de 2026, ninguna estación/);

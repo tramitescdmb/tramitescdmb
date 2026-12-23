@@ -8,6 +8,7 @@ import { lista, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
 import { CAMBIO_ANOMALO, diasDelMes, TIPOS, type Hallazgo } from "@/lib/red-monitoreo-hallazgos";
 import { hallazgosDelMes } from "@/lib/red-monitoreo-hallazgos-datos";
+import { sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
@@ -22,6 +23,8 @@ export const metadata: Metadata = { title: "Hallazgos del mes — Red de monitor
 const ICONOS: Record<Red, typeof Wind> = { AIRE: Wind, MDC: Waves, RHC: CloudRain };
 const SENTIDO = { desmejora: ["Desmejora", "bg-red-50 text-red-800"], mejora: ["Mejora", "bg-green-50 text-green-800"] } as const;
 const MAX_BARRAS = 16;
+/** Cuántos meses hacia atrás se ofrecen para revisar. */
+const MESES_A_ELEGIR = 60;
 const mesTexto = (mes: string) => `${MESES[Number(mes.slice(5)) - 1]} de ${mes.slice(0, 4)}`;
 const deRed: Record<Red, string> = { AIRE: "la calidad del aire", MDC: "las corrientes hídricas", RHC: "la hidrometeorología" };
 
@@ -56,13 +59,14 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
   if (!(await accesoRedMonitoreo()).mineria) return null;
   const pedido = [(await searchParams).mes].flat()[0];
   const mes = pedido && /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(pedido) ? pedido : null;
-  const { estaciones, resumenes, comparaciones } = await hallazgosDelMes(mes);
+  const { estaciones, resumenes, comparaciones, ultimoDisponible } = await hallazgosDelMes(mes);
   const m = metodo("hallazgos");
   const nombre = (id: string) => estaciones.get(id)?.nombre ?? id;
   const municipios = new Map([...estaciones.values()].map((e) => [e.id, municipioEstacion(e)]));
   const enlace = (h: Pick<Hallazgo, "red" | "parametro" | "estacionId">, del: string) =>
     `/red-monitoreo?${direccionRed({ red: h.red, parametro: h.parametro, estacion: h.estacionId, ...(h.red === "MDC" ? { periodo: "5" } : { desde: `${del}-01`, hasta: `${del}-${diasDelMes(del)}` }) })}`;
-  const ultimo = resumenes.reduce((x, r) => (r.mes > x ? r.mes : x), "");
+  const meses = ultimoDisponible ? Array.from({ length: MESES_A_ELEGIR }, (_, i) => sumarMeses(ultimoDisponible, -i)) : [];
+  if (mes && !meses.includes(mes)) meses.push(mes);
 
   return (
     <>
@@ -70,7 +74,14 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
       <form key={mes} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Mes</Rotulo>
-          <input type="month" name="mes" defaultValue={mes ?? ""} max={ultimo} className="mt-1 block rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900" />
+          <select name="mes" defaultValue={mes ?? ""} className="mt-1 block rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
+            <option value="">Último mes con datos de cada red</option>
+            {meses.map((x) => (
+              <option key={x} value={x}>
+                {mesTexto(x)}
+              </option>
+            ))}
+          </select>
         </label>
         <button className="inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
         {mes && (
@@ -141,6 +152,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
             </Destacado>
             <BarrasDivergentes
               etiquetas="w-36 sm:w-56"
+              lluvia={p.acumulado}
               datos={visibles.map((f) => ({
                 clave: f.estacionId,
                 etiqueta: estaciones.has(f.estacionId) ? nombreCorto(estaciones.get(f.estacionId)!) : f.estacionId,

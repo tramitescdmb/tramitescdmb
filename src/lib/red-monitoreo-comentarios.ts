@@ -327,11 +327,14 @@ export function comentarioTableroLluvia({
     xs.length === 1
       ? `${que} en ${nombre(xs[0].estacionId)} es de ${mm(xs[0].valor)}.`
       : xs.length > 1 && `${que} va de ${mm(menor(xs, (e) => e.valor).valor)} en ${nombre(menor(xs, (e) => e.valor).estacionId)} a ${mm(mayor(xs, (e) => e.valor).valor)} en ${nombre(mayor(xs, (e) => e.valor).estacionId)}.`;
-  const humedo = anios.length > 2 ? mayor(anios, (a) => a.valor) : null;
-  const seco = anios.length > 2 ? menor(anios, (a) => a.valor) : null;
+  // Solo se comparan años medidos por al menos la mitad de las estaciones: con menos, la diferencia es de la red y no de la lluvia.
+  const masEstaciones = Math.max(0, ...anios.map((a) => a.estaciones));
+  const parejos = anios.filter((a) => a.estaciones >= masEstaciones / 2);
+  const humedo = parejos.length > 2 ? mayor(parejos, (a) => a.valor) : null;
+  const seco = parejos.length > 2 ? menor(parejos, (a) => a.valor) : null;
   const deEstaciones = (n: number) => plural(n, "estación", "estaciones");
   const extremos =
-    humedo && seco && `El año más lluvioso fue ${k(humedo.anio)}, con ${mm(humedo.valor)} en promedio de ${deEstaciones(humedo.estaciones)}, y el más seco ${k(seco.anio)}, con ${mm(seco.valor)} en ${deEstaciones(seco.estaciones)}.${humedo.estaciones !== seco.estaciones ? " Parte de la diferencia puede venir de las estaciones que midieron cada año." : ""}`;
+    humedo && seco && `${parejos.length < anios.length ? `Entre los años medidos por ${deEstaciones(Math.ceil(masEstaciones / 2))} o más, el` : "El año"} más lluvioso fue ${k(humedo.anio)}, con ${mm(humedo.valor)} en promedio de ${deEstaciones(humedo.estaciones)}, y el más seco ${k(seco.anio)}, con ${mm(seco.valor)} en ${deEstaciones(seco.estaciones)}.${humedo.estaciones !== seco.estaciones ? " Parte de la diferencia puede venir de las estaciones que midieron cada año." : ""}`;
   const u = reciente?.ultimo;
   const comparado = u && reciente.meses.find((m) => m.anio === u.anio && m.mes === u.mes);
   const encima = reciente?.meses.filter((m) => m.cambio > 0).length ?? 0;
@@ -340,7 +343,7 @@ export function comentarioTableroLluvia({
       `La lluvia de ${MESES[u.mes]} de ${u.anio}${comparado.estaciones === u.estaciones ? "" : `, en las ${entero(comparado.estaciones)} estaciones con historia suficiente (${mm(comparado.valor)}),`} es ${Math.round(comparado.cambio * 100) === 0 ? "igual al" : `${k(`${Math.round(Math.abs(comparado.cambio) * 100)} %`)} ${comparado.cambio > 0 ? "mayor" : "menor"} que el`} promedio de ese mes en los años anteriores (${mm(comparado.historico)}).`,
     reciente.meses.length > 2 && `De los últimos ${reciente.meses.length} meses comparados, ${encima === 0 ? "ninguno superó" : encima === 1 ? "uno superó" : `${encima} superaron`} el promedio de los años anteriores.`,
   ];
-  return destacar(apartados(["Último mes con datos", actualidad || []], ["Régimen de lluvias", [ciclo]], ["Por estación", [estaciones]], ["Años extremos", [extremos]]), "Último mes con datos", "dato");
+  return destacar(apartados(["Último mes con datos", actualidad || []], ["Régimen de lluvias", [ciclo]], ["Por estación", [estaciones]], ["Años extremos", extremos ? [extremos] : []]), "Último mes con datos", "dato");
 }
 
 export function comentarioNiveles({ lista: eps, rango, nombre }: { lista: Episodio[]; rango: Rango; nombre: Nombre }): Apartado[] {

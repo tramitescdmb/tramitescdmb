@@ -274,16 +274,16 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
   if (!claro && significativa && !meteorologica && (xs[alto] - xs[bajo]) / habiles >= 0.1)
     return {
       ...comun,
-      sintesis: "Los domingos no bajan: el nivel no depende de la actividad laboral.",
+      sintesis: "Los domingos no bajan: no se observa el efecto de los días hábiles.",
       texto: `${desdeElPeriodo(m, `El promedio de los ${losDias(alto)} es ${porcentaje(xs[alto] / xs[bajo] - 1)} más alto que el de los ${losDias(bajo)}.`)} Es compatible con contaminación que se acumula varios días y con fuentes que no siguen la jornada laboral.`,
     };
   if (!claro)
     return {
       ...comun,
-      sintesis: meteorologica ? "Los siete días son similares, como se espera en una variable del clima." : "Los siete días son similares: el nivel no depende de la actividad laboral.",
+      sintesis: meteorologica ? "Los siete días son similares, como se espera en una variable del clima." : "Los siete días son similares: no se observa el efecto de los días hábiles.",
       texto: meteorologica
         ? "El estado del tiempo no depende del calendario de actividades."
-        : `${significativa ? `El promedio de los domingos ${casiIgual} de lunes a viernes. ` : ""}Pesa más la contaminación que llega de otras zonas, o de fuentes que operan todos los días, que la del tránsito y la industria de los días hábiles.`,
+        : `${significativa ? `El promedio de los domingos ${casiIgual} de lunes a viernes. ` : ""}Es compatible con que pese más la contaminación que llega de otras zonas, o de fuentes que operan todos los días, que la de los días hábiles.`,
     };
   if (f === "ozono")
     return domingo > 0
@@ -651,7 +651,7 @@ export function deAtipicos(m: Mineria, c: Contexto): Inferencia | undefined {
     pruebas: cifras(l && ["z modificado (umbral 3,5)", decimales(l.z, 1)], l && ["Desviación absoluta mediana (MAD)", `${numero(l.mad)} ${c.unidad}`]),
     alcance: `Un registro es atípico cuando se aleja mucho de la mediana, el valor central de la serie. No es un dato inválido: ya superó la validación de rango${c.continua ? " y de horas mínimas de medición" : ""}.`,
   };
-  if (total === 0) return { ...comun, sintesis: "Sin registros atípicos.", texto: "Todos los registros están dentro de la variación usual de la serie: no hay señal de fallas del instrumento ni de eventos excepcionales." };
+  if (total === 0) return { ...comun, sintesis: "Sin registros atípicos.", texto: "Todos los registros están dentro de la variación usual de la serie." };
   const sesgo = !ASIMETRICA.has(familia(c.p)) ? "" : "En esta variable es normal que haya unos pocos valores muy altos, sin que correspondan a errores. ";
   if (!m.conjunto) {
     const porMes = m.diasAtipicos.porMes.map((x) => x.una + x.varias);
@@ -659,9 +659,9 @@ export function deAtipicos(m: Mineria, c: Contexto): Inferencia | undefined {
     return {
       ...comun,
       sintesis: total >= 5 && altos[0].n / total >= 0.4
-        ? `El ${porcentaje(altos[0].n / total)} de los días atípicos${enPeriodo(m)} cae en ${altos[0].mes}: son de temporada y no fallas del equipo.`
+        ? `El ${porcentaje(altos[0].n / total)} de los días atípicos${enPeriodo(m)} cae en ${altos[0].mes}: apunta más a una condición de esa época que a fallas del equipo.`
         : `${plural(m.totalAtipicos, "registro atípico", "registros atípicos")}${enPeriodo(m)}, repartidos en el año: son eventos puntuales.`,
-      texto: `${sesgo}${total >= 5 && altos[0].n / total >= 0.4 ? "Cuando se concentran en un mes, responden a una condición que se repite en esa época." : "No se concentran en ninguna época."}`,
+      texto: `${sesgo}${total >= 5 && altos[0].n / total >= 0.4 ? "Cuando se concentran en un mes, suelen responder a una condición que se repite en esa época." : "No se concentran en ninguna época."}`,
       alcance: `${comun.alcance} Para saber si ocurrieron a la vez en otras estaciones se usa la opción «Todas las estaciones».`,
     };
   }
@@ -670,8 +670,8 @@ export function deAtipicos(m: Mineria, c: Contexto): Inferencia | undefined {
     sintesis: parte >= 0.3 ? `El ${porcentaje(parte)} de los días atípicos afectó dos estaciones o más.` : "La mayoría de los atípicos ocurre en una sola estación.",
     texto: `${sesgo}${
       parte >= 0.3
-        ? "Cuando varias estaciones se apartan el mismo día, la causa es común (humo, poca ventilación o una creciente) y no la falla de un instrumento."
-        : "Un valor extremo en una sola estación indica una causa local: una fuente o un vertimiento cercano, o una condición de la medición."
+        ? "Cuando varias estaciones se apartan el mismo día, lo más probable es una causa común (humo, poca ventilación o una creciente) y no la falla de un instrumento."
+        : "Un valor extremo en una sola estación apunta a una causa local: una fuente o un vertimiento cercano, o una condición de la medición."
     }`,
   };
 }
@@ -693,7 +693,7 @@ export function deComparacion(comparadas: Comparada[], c: Contexto): Inferencia 
     const fondo = baja.ultimo.valor / alta.ultimo.valor;
     return {
       ...comun,
-      sintesis: `Al menos el ${porcentaje(1 - fondo)} de la concentración en ${c.nombre(alta.estacionId)} es de origen local.`,
+      sintesis: `En ${c.nombre(alta.estacionId)}, el ${porcentaje(1 - fondo)} de la concentración excede la de la estación más baja: se atribuye a su entorno.`,
       cifras: [...comun.cifras, ...cifras(["Aporte local estimado", `${numero(alta.ultimo.valor - baja.ultimo.valor)} ${c.unidad}`])],
       texto: `${fondo >= 0.6 ? `La parte común a todas es el ${porcentaje(fondo)} del valor más alto: pesan más las emisiones repartidas en la jurisdicción y lo que llega de fuera que una fuente cercana.` : "En la estación más alta, el aporte local supera el 40 %: pesan las fuentes de su entorno."} Método de Lenschow.`,
       alcance: `${comun.alcance} El aporte local real puede ser mayor, porque ninguna de las estaciones está libre de fuentes cercanas.`,

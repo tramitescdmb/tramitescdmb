@@ -157,7 +157,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
     <MarcoRed {...marco}>
       {/* En el PDF las tarjetas son más largas que una página: se parten entre un apartado y otro, sin separar la gráfica de su título. */}
       <div className="space-y-5 print:[&_section]:!block print:[&_section]:!break-inside-auto print:[&_section>:not(:last-child)]:break-after-avoid print:[&_section>:last-child>:first-child:not(:only-child)]:break-inside-avoid">
-      <form key={enlace(actual)} action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
+      <form key={enlace(actual)} action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] print:hidden">
         <input type="hidden" name="red" value={red} />
         {vista && <input type="hidden" name="vista" value={vista} />}
         <label className="text-xs font-medium text-stone-600">
@@ -265,9 +265,9 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
       )}
       {m.desviaciones.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo="Anomalía mensual frente a los años anteriores" descripcion={unidad} detalle={fichas.desviaciones}>
+        <TarjetaTablero icon={CalendarDays} titulo="Anomalía mensual frente a los años anteriores" descripcion={unidad} detalle={fichas.desviaciones(p.acumulado === true)}>
           <Analisis lectura={lecturaDesviaciones(m, contexto)}>
-            <Desviaciones datos={m.desviaciones} unidad={unidad} />
+            <Desviaciones datos={m.desviaciones} unidad={unidad} lluvia={p.acumulado} />
           </Analisis>
         </TarjetaTablero>
       )}

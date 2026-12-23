@@ -141,7 +141,7 @@ export default async function ProcesamientoPage() {
         <ul className="divide-y divide-stone-100 text-sm">
           <li className="hidden grid-cols-[2fr_2.4fr_1.2fr] gap-4 px-5 py-2 text-xs font-medium text-stone-600 md:grid" aria-hidden>
             <span>Técnica</span>
-            <span>Qué establece</span>
+            <span>Resultado</span>
             <span>Pantalla</span>
           </li>
           {TECNICAS.map(([tecnica, establece, pantalla, href]) => (
