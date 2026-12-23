@@ -20,6 +20,7 @@ const EVENTOS: Record<string, { icono: LucideIcon; clase: string; texto: string 
   DOCUMENTO_EDITADO: { icono: FilePen, clase: "text-stone-500", texto: "Documento editado" },
   DOCUMENTO_VALIDADO: { icono: CheckCircle2, clase: "text-emerald-600", texto: "Documento validado" },
   DOCUMENTO_VALIDACION_QUITADA: { icono: Undo2, clase: "text-amber-600", texto: "Validación quitada" },
+  DOCUMENTO_REGISTRO_DATOS: { icono: FilePen, clase: "text-cdmb-600", texto: "Datos de registro de la hoja de vida" },
   VERIFICACION_RECEPCION: { icono: ClipboardCheck, clase: "text-cdmb-600", texto: "Verificación de recepción" },
   CARGADO_EN_SECOP: { icono: UploadCloud, clase: "text-emerald-600", texto: "Cargado en SECOP" },
   DOCUMENTO_ELIMINADO: { icono: Trash2, clase: "text-stone-500", texto: "Documento eliminado" },

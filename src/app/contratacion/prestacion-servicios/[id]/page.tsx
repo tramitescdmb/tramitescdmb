@@ -12,6 +12,7 @@ import {
   jefesQueFirmanRt,
   obtenerSolicitud,
   paraFaltantes,
+  faltantesDeRegistros,
   paraPermisos,
   profesionalesLider,
   type DocumentoSolicitud,
@@ -48,7 +49,10 @@ import { CargarZipOferente, InstruccionesOferente } from "@/components/gecon/Zip
 import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
 import { puedeConsultarAlertas } from "@/lib/gecon-alertas-permiso";
 import { archivoDeRanura } from "@/lib/gecon-archivos-oferente";
-import { archivosDeCasilla } from "@/lib/gecon-soportes";
+import { archivosDeCasilla, registroDe } from "@/lib/gecon-soportes";
+import { RegistroHojaDeVida } from "@/components/gecon/RegistroHojaDeVida";
+import { esRanuraConRegistro, textoTiempo, tiempoDeExperiencia, type DatosRegistro, type RanuraConRegistro } from "@/lib/gecon-registros-hv";
+import { hoyBogota } from "@/lib/gecon-registros-hv-servidor";
 
 const ESTADO_RANURA: Record<EstadoRanura, { texto: string; icono: typeof CheckCircle2; clase: string }> = {
   FALTA: { texto: "Falta", icono: XCircle, clase: "text-red-600" },
@@ -103,7 +107,7 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
         })
       : [],
   ]);
-  const faltan = [...faltantesDeDatos(solicitud), ...faltantesParaRadicar(solicitud, paraFaltantes(docs))];
+  const faltan = [...faltantesDeDatos(solicitud), ...faltantesParaRadicar(solicitud, paraFaltantes(docs)), ...faltantesDeRegistros(docs)];
   // Paso 8: el Servidor designado verifica 1 RT, 2 A-BS-FO86, 3 certificación de Talento Humano y 4.1 hoja de vida SIGEP II.
   const revision = revisionDelServidor(docs);
   const revisionDe = (clave: string) => revision.find((x) => x.clave === clave);
@@ -142,11 +146,23 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
                       usuarioId={session.userId}
                       puedeQuitar={puedeQuitarDocumentoSolicitud(permisos, session.userId, sp, { subidoPorId: d.subidoPorId, firmas: d.firmas.length })}
                       versionAnterior={Boolean(r.firma) && i < propios.length - 1}
+                      registro={
+                        esRanuraConRegistro(r.clave) && d.estadoValidacion !== "RECHAZADO"
+                          ? { ranura: r.clave, datos: registroDe(d), puedeEditar: puedeCargarEnRanura(permisos, sp, r) && d.estadoValidacion !== "APROBADO" }
+                          : undefined
+                      }
                     />
                   ))}
                 </ul>
               </div>
             ))}
+            {r.clave === "experiencia" && propios.some((d) => registroDe(d)) && (
+              <p className="mt-1 text-xs text-stone-600">
+                Tiempo total de experiencia:{" "}
+                <strong>{textoTiempo(tiempoDeExperiencia(propios.flatMap((d) => (d.estadoValidacion === "RECHAZADO" ? [] : [registroDe(d)].filter((x): x is DatosRegistro => x !== null))), hoyBogota()))}</strong>
+                <span className="text-stone-400"> (sin contar dos veces los periodos que se cruzan)</span>
+              </p>
+            )}
             {esRanuraDeRevisionServidor(r.clave) && revisionDe(r.clave)?.estado === "CUMPLE" && (
               <p className="mt-1 text-xs text-emerald-700">Verificado por la Oficina de Contratación: cumple.</p>
             )}
@@ -417,11 +433,14 @@ function ArchivoSolicitud({
   usuarioId,
   puedeQuitar,
   versionAnterior = false,
+  registro,
 }: {
   expedienteId: string;
   doc: DocumentoSolicitud;
   usuarioId: string;
   puedeQuitar: boolean;
+  /** Educación, idiomas o experiencia: los datos del registro, como en el SIGEP II. */
+  registro?: { ranura: RanuraConRegistro; datos: DatosRegistro | null; puedeEditar: boolean };
   /** En lo que se firma (RT, FO86 y certificación) cuenta la última versión cargada. */
   versionAnterior?: boolean;
 }) {
@@ -471,6 +490,11 @@ function ArchivoSolicitud({
         <span className="text-stone-500">Usted firma después de {antesDeMi.map((s) => s.usuarioAsignado.nombre).join(" y ")}.</span>
       )}
       {puedeQuitar && <QuitarDocumentoSolicitud expedienteId={expedienteId} documentoId={doc.id} nombre={doc.nombre} />}
+      {registro && (
+        <div className="basis-full">
+          <RegistroHojaDeVida documentoId={doc.id} ranura={registro.ranura} datos={registro.datos} puedeEditar={registro.puedeEditar} />
+        </div>
+      )}
     </li>
   );
 }

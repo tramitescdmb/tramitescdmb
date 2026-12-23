@@ -571,7 +571,9 @@ export default async function ContratacionAyudaPage() {
           lo que falta revisar. Un documento validado por error se vuelve a «Pendiente de revisión» con «Quitar validación» (con el motivo),
           mientras la etapa siga abierta y el documento no tenga firmas. En el flujo del CD-CPS con propuesta, el primer paso del Profesional líder es «Validar la
           documentación de la Unidad Gestora»: no avanza mientras quede algo de ella sin validar o devuelto sin corregir. Cada
-          paso de «En qué va» lleva a su lugar en el Flujo de trabajo. El Administrador o el Jefe de contratación puede
+          paso de «En qué va» lleva a su lugar en el Flujo de trabajo. Los soportes de educación, idiomas y experiencia del oferente funcionan como en el SIGEP II: cada
+          archivo es un registro con sus datos (institución, título o cargo y fechas). La Unidad Gestora los completa con «Completar
+          datos» antes de radicar, el Profesional líder valida cada registro y la casilla de experiencia muestra el tiempo total. El Administrador o el Jefe de contratación puede
           cargar cualquiera para corregir, y si el expediente lo creó Contratación sin solicitud, Contratación también carga lo de los
           demás.
         </p>

@@ -73,7 +73,11 @@ import { puedeCargarSegunQuien, quienCargaEnTexto, quienCargaRequisito } from "@
 import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
 import { comoSeFirmaRequisito, soloSeValida, textoSoloSeValida } from "@/lib/gecon-firma-requisito";
 import { requisitoAdmiteVariosArchivos } from "@/lib/gecon-solicitud";
-import { archivosDeCasilla } from "@/lib/gecon-soportes";
+import { archivosDeCasilla, registroDe } from "@/lib/gecon-soportes";
+import { RegistroHojaDeVida } from "@/components/gecon/RegistroHojaDeVida";
+import { textoTiempo, tiempoDeExperiencia, type DatosRegistro } from "@/lib/gecon-registros-hv";
+import { ranuraConRegistroDe } from "@/lib/gecon-registros-hv-casillas";
+import { hoyBogota } from "@/lib/gecon-registros-hv-servidor";
 import { agruparPorResponsable, seAgrupaPorResponsable } from "@/lib/gecon-grupos-documentos";
 import { AvanceExpediente } from "@/components/gecon/AvanceExpediente";
 import { QuitarValidacionBoton } from "@/components/gecon/QuitarValidacionBoton";
@@ -1146,6 +1150,11 @@ export default async function DetalleExpedienteContractualPage({
                           puedeSubir && !esRequisitoPorPeriodos(item) && puedeCargarItem(item) && (!item.documento || item.documento.estadoValidacion === "RECHAZADO");
                         const archivos = listaDeArchivos(item, etapa);
                         const totalArchivos = archivos.reduce((n, g) => n + g.documentos.length, 0);
+                        // Educación, idiomas y experiencia: cada archivo es un registro con sus datos, como en el SIGEP II.
+                        const ranuraRegistro = ranuraConRegistroDe({ categoria: null, requisito: { nombre: item.nombre, codigoFormato: item.codigoFormato } });
+                        const editaRegistros =
+                          !expediente.cerrado && expediente.etapaActual === etapa && ((puedeSubir && puedeCargarItem(item)) || puedeValidarEn(etapa));
+                        const registros = archivos.flatMap((g) => g.documentos.map((x) => x.doc)).filter((d) => d.estadoValidacion !== "RECHAZADO");
                         return (
                         <li
                           key={item.id}
@@ -1313,6 +1322,15 @@ export default async function DetalleExpedienteContractualPage({
                           )}
                           {totalArchivos > 0 && (
                             <div className="basis-full space-y-2 pt-1">
+                              {ranuraRegistro === "experiencia" && registros.some((d) => registroDe(d)) && (
+                                <p className="text-xs text-stone-600">
+                                  Tiempo total de experiencia:{" "}
+                                  <strong>
+                                    {textoTiempo(tiempoDeExperiencia(registros.flatMap((d) => [registroDe(d)].filter((x): x is DatosRegistro => x !== null)), hoyBogota()))}
+                                  </strong>
+                                  <span className="text-stone-400"> (sin contar dos veces los periodos que se cruzan)</span>
+                                </p>
+                              )}
                               {archivos.map((g) => (
                                 <div key={g.clave} className="overflow-hidden rounded-md border border-stone-200 bg-white">
                                   {g.clave !== "CASILLA" && (
@@ -1332,6 +1350,14 @@ export default async function DetalleExpedienteContractualPage({
                                           <p className="text-[11px] text-stone-500">
                                             Subido por {doc.subidoPor.nombre} el {formatearFechaHora(doc.createdAt)}
                                           </p>
+                                          {ranuraRegistro && doc.estadoValidacion !== "RECHAZADO" && (
+                                            <RegistroHojaDeVida
+                                              documentoId={doc.id}
+                                              ranura={ranuraRegistro}
+                                              datos={registroDe(doc)}
+                                              puedeEditar={editaRegistros && doc.estadoValidacion !== "APROBADO"}
+                                            />
+                                          )}
                                         </div>
                                         {doc.requiereFirma || doc.firmas.length > 0 || doc.solicitudesFirma.length > 0 ? (
                                           controlesDocumento(doc, etapa, puedeGestionarEtapaCerrada)

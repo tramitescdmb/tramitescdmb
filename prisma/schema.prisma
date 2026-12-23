@@ -2840,6 +2840,10 @@ model DocumentoContrato {
   validadoPorId        String?
   validadoEn           DateTime?
   comentarioValidacion String?                           @db.Text
+  /// Datos del registro de la hoja de vida del oferente (educación, idiomas o experiencia), como en el SIGEP II:
+  /// institución, título o cargo y fechas (src/lib/gecon-registros-hv.ts). Vacío en los demás documentos y en los
+  /// archivos cargados antes del 23-dic-2026, que quedan por completar.
+  datosSoporte         Json?
 
   verificacionRecepcionEn            DateTime?
   verificacionRecepcionPorId         String?
