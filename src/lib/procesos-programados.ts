@@ -74,7 +74,7 @@ export const PROCESOS_PROGRAMADOS: ProcesoProgramado[] = [
     clave: "sinca-estudio",
     nombre: "Solicitudes en estudio por migrar",
     descripcion:
-      "Trámites ambientales: vuelve a leer de SINCA 1.0 las solicitudes en estado «Estudio» (solo metadatos, solo lectura) para el menú «En estudio por migrar». La última etapa sale de la última carga de Oracle.",
+      "Trámites ambientales: vuelve a leer de SINCA 1.0 las solicitudes en estado «Estudio» (solo metadatos, solo lectura) para el menú «En estudio por migrar» y, con la misma lectura, completa las coordenadas de las resoluciones que no las tienen. La última etapa sale de la última carga de Oracle.",
     horario: "Todos los días, después de la sincronización con SINCA (2:00 a. m.)",
     rutaManual: "/api/tramites/en-estudio/actualizar",
   },

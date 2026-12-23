@@ -4,6 +4,8 @@ import { listarResoluciones, listarSolicitudes, obtenerResolucionDetalle, type S
 import { dentroDeZonaCdmb, puntoDesdeNorteEste, puntoDesdeTexto } from "@/lib/coordenadas-texto";
 
 const POR_PAGINA = 500;
+/** Tope del detalle de resoluciones dentro de la sincronización: con SINCA lento, 150 consultas pueden pasar de 25 minutos. */
+const LIMITE_ENRIQUECER_MS = 4 * 60_000;
 
 export function parseTipo(tipo: string | null) {
   if (!tipo) return { codigo: null as string | null, nombre: null as string | null };
@@ -90,22 +92,49 @@ export async function paginaSolicitudes(
   }
 }
 
-export async function completarCoordenadasDesdeSolicitudes(
-  opts: { soloNros?: number[] } = {}
-): Promise<{ actualizados: number; omitidas: number }> {
+/**
+ * Junta, de las páginas de solicitudes que se le pasan, el punto de las resoluciones que no tienen coordenadas.
+ * Así la lectura completa que ya hace «sinca-estudio» sirve también para completar coordenadas, sin recorrer SINCA dos veces.
+ */
+export async function recolectorCoordenadas() {
   const sinPunto = new Set(
-    (
-      await db.sincaResolucion.findMany({
-        where: { OR: [{ lat: null }, { lon: null }], ...(opts.soloNros ? { nroSolicitud: { in: opts.soloNros } } : {}) },
-        select: { nroSolicitud: true },
-      })
-    ).map((r) => r.nroSolicitud)
+    (await db.sincaResolucion.findMany({ where: { OR: [{ lat: null }, { lon: null }] }, select: { nroSolicitud: true } })).map((r) => r.nroSolicitud)
   );
+  const puntos = new Map<number, { lat: number; lon: number }>();
+  return {
+    sinPunto,
+    agregar(filas: SincaSolicitudApi[]) {
+      for (const row of filas) {
+        const nro = Number(row.nrosolicitud_sol);
+        if (!sinPunto.has(nro) || puntos.has(nro)) continue;
+        const punto = puntoDeSolicitud(row);
+        if (punto) puntos.set(nro, punto);
+      }
+    },
+    /** updateMany: la resolución pudo retirarse o recibir coordenadas mientras se leía SINCA. */
+    async guardar(): Promise<number> {
+      const cambios = [...puntos.entries()];
+      let actualizados = 0;
+      for (let i = 0; i < cambios.length; i += 200) {
+        const r = await db.$transaction(
+          cambios.slice(i, i + 200).map(([nroSolicitud, p]) =>
+            db.sincaResolucion.updateMany({ where: { nroSolicitud, OR: [{ lat: null }, { lon: null }] }, data: { lat: p.lat, lon: p.lon } })
+          )
+        );
+        actualizados += r.reduce((s, x) => s + x.count, 0);
+      }
+      return actualizados;
+    },
+  };
+}
+
+export async function completarCoordenadasDesdeSolicitudes(): Promise<{ actualizados: number; omitidas: number }> {
+  const recolector = await recolectorCoordenadas();
+  const { sinPunto } = recolector;
   if (sinPunto.size === 0) return { actualizados: 0, omitidas: 0 };
 
   const POR_PAGINA_SOLICITUDES = 500;
   const menor = Math.min(...sinPunto);
-  const puntos = new Map<number, { lat: number; lon: number }>();
   let omitidas = 0;
   let page = 1;
   let ultima = 1;
@@ -119,21 +148,13 @@ export async function completarCoordenadasDesdeSolicitudes(
     for (const row of p.filas) {
       const nro = Number(row.nrosolicitud_sol);
       if (Number.isFinite(nro)) minimoPagina = Math.min(minimoPagina, nro);
-      if (!sinPunto.has(nro) || puntos.has(nro)) continue;
-      const punto = puntoDeSolicitud(row);
-      if (punto) puntos.set(nro, punto);
     }
+    recolector.agregar(p.filas);
     if (minimoPagina < menor) break;
     page++;
   } while (page <= ultima);
 
-  const cambios = [...puntos.entries()];
-  for (let i = 0; i < cambios.length; i += 200) {
-    await db.$transaction(
-      cambios.slice(i, i + 200).map(([nroSolicitud, p]) => db.sincaResolucion.update({ where: { nroSolicitud }, data: { lat: p.lat, lon: p.lon } }))
-    );
-  }
-  return { actualizados: cambios.length, omitidas };
+  return { actualizados: await recolector.guardar(), omitidas };
 }
 
 function aFila(row: SincaResolucionApi): Prisma.SincaResolucionCreateManyInput {
@@ -176,7 +197,6 @@ export type ResultadoSincronizacion = {
   actualizados: number;
   eliminados: number;
   enriquecidos?: number;
-  coordenadasCompletadas?: number;
   duracionMs: number;
   error?: string;
 };
@@ -187,7 +207,8 @@ function diffDias(desde: Date | null, hasta: Date | null): number | null {
   return d >= 0 && d <= 4000 ? d : null;
 }
 
-export async function enriquecerResoluciones(opts: { limite?: number; concurrencia?: number } = {}): Promise<number> {
+export async function enriquecerResoluciones(opts: { limite?: number; concurrencia?: number; limiteMs?: number } = {}): Promise<number> {
+  const hasta = opts.limiteMs ? Date.now() + opts.limiteMs : Number.POSITIVE_INFINITY;
   const concurrencia = opts.concurrencia ?? 4;
   const pendientes = await db.sincaResolucion.findMany({
     where: { enriquecidoEn: null },
@@ -198,6 +219,7 @@ export async function enriquecerResoluciones(opts: { limite?: number; concurrenc
 
   let hechos = 0;
   for (let i = 0; i < pendientes.length; i += concurrencia) {
+    if (Date.now() >= hasta) break; // lo que falte queda pendiente para la siguiente sincronización
     const lote = pendientes.slice(i, i + concurrencia);
     await Promise.all(
       lote.map(async ({ nroSolicitud, fechaResolucion }) => {
@@ -296,13 +318,9 @@ export async function sincronizarResoluciones(disparadoPor: string): Promise<Res
     const eliminados = [...idsExistentes].filter((id) => !filasPorId.has(id)).length;
     const actualizados = filas.length - creados;
 
-    let coordenadasCompletadas = 0;
-    try {
-      const nuevos = filas.filter((f) => !idsExistentes.has(f.nroSolicitud)).map((f) => f.nroSolicitud);
-      if (nuevos.length > 0) coordenadasCompletadas = (await completarCoordenadasDesdeSolicitudes({ soloNros: nuevos })).actualizados;
-    } catch {}
-
-    const enriquecidos = await enriquecerResoluciones({ limite: 150 });
+    // Las coordenadas de las resoluciones nuevas se completan aparte, con la lectura de «sinca-estudio»: recorrer
+    // las solicitudes de SINCA toma varios minutos y agotaba la espera del temporizador (15 minutos).
+    const enriquecidos = await enriquecerResoluciones({ limite: 150, limiteMs: LIMITE_ENRIQUECER_MS });
 
     const resultado: ResultadoSincronizacion = {
       ok: true,
@@ -311,7 +329,6 @@ export async function sincronizarResoluciones(disparadoPor: string): Promise<Res
       actualizados,
       eliminados,
       enriquecidos,
-      coordenadasCompletadas,
       duracionMs: Date.now() - inicio,
     };
     await db.sincaSincronizacion.update({

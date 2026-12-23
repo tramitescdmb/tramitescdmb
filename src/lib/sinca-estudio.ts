@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import type { SincaSolicitudApi } from "@/lib/sinca";
-import { paginaSolicitudes, parseEntero, parseFecha, parseTipo, puntoDeSolicitud } from "@/lib/sinca-sync";
+import { paginaSolicitudes, parseEntero, parseFecha, parseTipo, puntoDeSolicitud, recolectorCoordenadas } from "@/lib/sinca-sync";
 import { parsePorPagina } from "@/lib/vista-lista";
 
 /**
@@ -139,7 +139,8 @@ export interface ResultadoCargaEstudio {
  * reemplaza la tabla en una sola transacción. Si la lectura queda incompleta no toca nada.
  */
 export async function cargarSolicitudesEstudio(
-  progreso: (pagina: number, ultima: number) => void = () => {}
+  progreso: (pagina: number, ultima: number) => void = () => {},
+  alLeer: (filas: SincaSolicitudApi[]) => void = () => {}
 ): Promise<ResultadoCargaEstudio> {
   const POR_PAGINA = 500;
   const porNro = new Map<number, SincaSolicitudApi>();
@@ -153,6 +154,7 @@ export async function cargarSolicitudesEstudio(
     if (p.total !== undefined) totalApi = p.total;
     omitidas += p.omitidas;
     leidas += p.filas.length;
+    alLeer(p.filas);
     for (const r of p.filas) if (esEstudio(r)) porNro.set(Number(r.nrosolicitud_sol), r);
     progreso(page, ultima);
   }
@@ -194,6 +196,29 @@ export async function cargarSolicitudesEstudio(
   }
   await db.$transaction(operaciones);
   return { ...base, ok: true };
+}
+
+let cargaEnCurso: Promise<ResultadoCargaEstudio & { coordenadasCompletadas: number }> | null = null;
+
+/**
+ * Lo que sigue a la sincronización de resoluciones, en segundo plano: recarga las solicitudes en Estudio y, con la misma
+ * lectura, completa las coordenadas de las resoluciones que no las tienen (aunque la lectura quede a medias).
+ */
+export function cargarEstudioYCoordenadas(): Promise<ResultadoCargaEstudio & { coordenadasCompletadas: number }> {
+  cargaEnCurso ??= (async () => {
+    const recolector = await recolectorCoordenadas();
+    let coordenadasCompletadas = 0;
+    let carga: ResultadoCargaEstudio;
+    try {
+      carga = await cargarSolicitudesEstudio(undefined, recolector.agregar);
+    } finally {
+      coordenadasCompletadas = await recolector.guardar();
+    }
+    return { ...carga, coordenadasCompletadas };
+  })().finally(() => {
+    cargaEnCurso = null;
+  });
+  return cargaEnCurso;
 }
 
 // ---------------------------------------------------------------- consultas
