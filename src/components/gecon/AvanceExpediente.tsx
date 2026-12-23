@@ -2,7 +2,8 @@ import { CheckCircle2, CircleDot, Circle, Clock, AlertTriangle, PenLine, Search,
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { formatearFechaHora, formatearFechaLarga } from "@/lib/fecha";
 import { describirResponsablePaso, estadoTerminoPaso, obtenerInstanciasDeObjeto } from "@/lib/flujos";
-import { pasosDelFlujo, turnosDeFirma, type DocumentoParaTurno } from "@/lib/gecon-avance-expediente";
+import { anclaDelPaso, pasosDelFlujo, turnosDeFirma, type AnclasDelChecklist, type DocumentoParaTurno } from "@/lib/gecon-avance-expediente";
+import { EnlaceAncla } from "@/components/EnlaceAncla";
 
 /**
  * «En qué va»: arriba de la etapa en curso, el paso del flujo en el que va el expediente y de quién es el turno, las
@@ -13,6 +14,7 @@ export async function AvanceExpediente({
   documentos,
   porRevisar,
   revisores,
+  anclas,
 }: {
   expedienteId: string;
   /** Documentos de la etapa con sus solicitudes de firma. */
@@ -21,6 +23,8 @@ export async function AvanceExpediente({
   porRevisar: number;
   /** Quién los revisa (el Profesional líder asignado). */
   revisores: string[];
+  /** Dónde está en el checklist cada documento del A-BS-FO80 y cada grupo, para que los pasos lleven allí. */
+  anclas: AnclasDelChecklist;
 }) {
   const [{ comunicacion, instancias }, calendario] = await Promise.all([obtenerInstanciasDeObjeto("CONTRATO", expedienteId), getCalendarioLaboral()]);
   const enCurso = instancias.find((i) => i.estado === "EN_CURSO");
@@ -46,9 +50,13 @@ export async function AvanceExpediente({
           <ol className="flex flex-wrap gap-1">
             {pasos.map((p, i) => (
               <li key={p.id}>
-                <a
-                  href={p.estado === "ACTUAL" ? "#flujo-trabajo-paso-actual" : p.estado === "HECHO" ? `#flujo-trabajo-paso-${p.id}` : "#flujo-trabajo"}
-                  title={`${p.nombre}: ${p.estado === "ACTUAL" ? "ir al paso en curso" : p.estado === "HECHO" ? "ver cuándo se hizo" : "ver el flujo de trabajo"}`}
+                <EnlaceAncla
+                  // Primero el documento o grupo que se trabaja en el paso; si no tiene, el flujo de trabajo.
+                  ancla={
+                    anclaDelPaso(p.nombre, anclas) ??
+                    (p.estado === "ACTUAL" ? "flujo-trabajo-paso-actual" : p.estado === "HECHO" ? `flujo-trabajo-paso-${p.id}` : "flujo-trabajo")
+                  }
+                  title={`${p.nombre}: ${anclaDelPaso(p.nombre, anclas) ? "ir al documento de este paso" : p.estado === "ACTUAL" ? "ir al paso en curso" : p.estado === "HECHO" ? "ver cuándo se hizo" : "ver el flujo de trabajo"}`}
                   className={`inline-flex max-w-[15rem] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 ring-inset hover:underline ${
                     p.estado === "ACTUAL"
                       ? "bg-cdmb-600 font-semibold text-white ring-cdmb-600"
@@ -67,16 +75,19 @@ export async function AvanceExpediente({
                   <span className="truncate">
                     {i + 1}. {p.nombre}
                   </span>
-                </a>
+                </EnlaceAncla>
               </li>
             ))}
           </ol>
           {enCurso.pasoActual && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-inset ring-cdmb-100">
-              <a href="#flujo-trabajo-paso-actual" className="flex items-center gap-1.5 text-stone-800 hover:underline">
+              <span className="flex items-center gap-1.5 text-stone-800">
                 <User className="h-3.5 w-3.5 flex-none text-cdmb-600" aria-hidden />
                 Turno de <strong>{responsable ?? "—"}</strong>: {enCurso.pasoActual.nombre}
-              </a>
+              </span>
+              <EnlaceAncla ancla="flujo-trabajo-paso-actual" className="font-medium text-cdmb-700 hover:underline">
+                Completar el paso en Flujo de trabajo →
+              </EnlaceAncla>
               {enCurso.pasoActualDesde && <span className="text-stone-500">desde el {formatearFechaHora(enCurso.pasoActualDesde)}</span>}
               {termino && (
                 <span className={`flex items-center gap-1 font-medium ${termino.vencido ? "text-red-600" : termino.diasHabiles <= 1 ? "text-amber-700" : "text-stone-500"}`}>
@@ -98,9 +109,9 @@ export async function AvanceExpediente({
           <ul className="space-y-0.5 text-xs text-stone-600">
             {turnos.slice(0, 8).map((t) => (
               <li key={t.documentoId}>
-                <a href={`#documento-${t.documentoId}`} className="font-medium text-stone-800 hover:underline">
+                <EnlaceAncla ancla={`documento-${t.documentoId}`} className="font-medium text-stone-800 hover:underline">
                   {t.documento}
-                </a>
+                </EnlaceAncla>
                 {" — turno de "}
                 <strong>{t.turno.map((x) => `${x.nombre}${x.rol === "VISTO_BUENO" ? " (visto bueno)" : ""}`).join(", ")}</strong>
                 {t.despues.length > 0 && <span className="text-stone-400"> · luego {t.despues.join(", ")}</span>}
