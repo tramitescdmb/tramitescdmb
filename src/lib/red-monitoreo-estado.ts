@@ -128,7 +128,7 @@ async function avisar(ultimo: string, redDetenida: boolean, detenidas: Detenida[
   const filas = detenidas.map((d) => `<li>${escaparHtml(nombres.get(d.estacionId) ?? d.estacionId)}: ${escaparHtml(parametroDe("AIRE", d.parametro)?.nombre ?? d.parametro)}, último dato el ${fechaTexto(d.ultimo)}.</li>`).join("");
   const cuerpo = [
     redDetenida ? `<p>La red de calidad del aire no recibe datos nuevos desde el ${fechaTexto(ultimo)}.</p>` : "",
-    filas ? `<p>Dejaron de reportar, frente al último dato de la red (${fechaTexto(ultimo)}):</p><ul>${filas}</ul>` : "",
+    filas ? `<p>Estaciones con reporte interrumpido, frente al último dato de la red (${fechaTexto(ultimo)}):</p><ul>${filas}</ul>` : "",
   ].join("");
   const base = urlBasePlataforma(p.urlPlataforma);
   const r = await enviarCorreo({

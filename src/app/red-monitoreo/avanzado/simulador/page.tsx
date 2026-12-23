@@ -10,6 +10,8 @@ import { datosSimulador } from "@/lib/red-monitoreo-simulador-datos";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { Simulador } from "@/components/red-monitoreo/Simulador";
+import { Rotulo } from "@/components/red-monitoreo/iconos";
+import { Search } from "lucide-react";
 
 export const metadata: Metadata = { title: "Simulador del ICA7 — Red de monitoreo — CDMB" };
 
@@ -58,7 +60,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
       <PresentacionMetodo metodo={m} />
       <form id="consulta-simulador" key={`${rio.clave}|${periodo.desde}|${periodo.hasta}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
         <label className="text-xs font-medium text-stone-600">
-          Corriente
+          <Rotulo>Corriente</Rotulo>
           <select name="rio" defaultValue={rio.clave} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
             {rios.map((r) => (
               <option key={r.clave} value={r.clave}>
@@ -68,7 +70,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
           </select>
         </label>
         <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} />
-        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
       </form>
       {puntos.length === 0 ? (
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin muestras en el periodo.</p>

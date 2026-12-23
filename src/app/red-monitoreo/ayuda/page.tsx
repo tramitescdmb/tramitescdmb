@@ -18,6 +18,7 @@ import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { EscalaIca7 } from "@/components/red-monitoreo/EscalaIca7";
 import { Formula } from "@/components/red-monitoreo/Formula";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Ayuda — Red de monitoreo — CDMB" };
 
@@ -190,7 +191,7 @@ function Articulo({ guia }: { guia: Guia }) {
   const Lista = guia.id === "red-vistas" ? "ul" : "ol";
   return (
     <article id={guia.id} className={`scroll-mt-20 py-4 ${Referencia ? "" : "break-inside-avoid"}`}>
-      <h3 className="font-semibold text-stone-900">{guia.titulo}</h3>
+      <h3 className="flex items-center gap-2 font-semibold text-stone-900"><Icono de={guia.id} className="h-5 w-5 text-cdmb-600" />{guia.titulo}</h3>
       <p className="mt-1 text-sm text-stone-800">{guia.respuesta}</p>
       {pasos.length > 0 && (
         <Lista className={`mt-2 space-y-1 pl-5 text-sm text-stone-800 ${Lista === "ul" ? "list-disc" : "list-decimal"}`}>
@@ -235,7 +236,8 @@ export default async function AyudaRedPage() {
             <ul className="mt-1 space-y-1 text-sm">
               {t.guias.map((g) => (
                 <li key={g.id}>
-                  <a href={`#${g.id}`} className="text-cdmb-700 hover:underline">
+                  <a href={`#${g.id}`} className="flex items-start gap-1.5 text-cdmb-700 hover:underline">
+                    <Icono de={g.id} className="mt-0.5 h-4 w-4" />
                     {g.titulo}
                   </a>
                 </li>

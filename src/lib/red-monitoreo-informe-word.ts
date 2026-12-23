@@ -132,7 +132,7 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
   cuerpo.push(titulo(`4.${seccion++}. Índice de Calidad del Aire (ICA, Resolución 2254 de 2017)`, 2));
   for (const c of conIca) cuerpo.push(vineta(lecturaIca(c)));
   cuerpo.push(
-    pieTabla("Días por categoría del ICA del aire"),
+    pieTabla("Distribución de días por categoría del ICA del aire"),
     tabla(
       [2.4, 1.25, ...CATEGORIAS_ICA.map(() => 1.15)],
       ["Estación", "Contaminante", ...CATEGORIAS_ICA.map((k) => `${k.nombre} (${k.rango})`)],

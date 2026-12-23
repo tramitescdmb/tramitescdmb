@@ -1,16 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { Layer, Popup } from "leaflet";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import type { FichaEstacion } from "@/lib/red-monitoreo-ficha-estacion";
+import { Icono } from "@/components/red-monitoreo/iconos";
 import { SerieMini } from "@/components/red-monitoreo/SerieMini";
 
 /** La cifra que el mapa dibuja en el punto: qué es, cuánto y su categoría. */
 export type CifraMapa = { rotulo: string; texto: string; categoria?: { nombre: string; fondo: string; texto: string } };
 export type PuntoFicha = { id: string; nombre: string; href: string; parametro?: string; cifra?: CifraMapa };
+
+/** Desde este ancho la ficha del mapa cabe completa, en columnas. En un mapa más angosto los datos van debajo de él. */
+const ANCHO_COLUMNAS = 600;
 
 const pedidas = new Map<string, Promise<FichaEstacion>>();
 
@@ -25,8 +29,8 @@ function pedir(id: string, parametro?: string): Promise<FichaEstacion> {
   return nueva;
 }
 
-/** Último dato de cada parámetro, ubicación y registro de una estación. Con `grafica`, también sus últimos valores. */
-export function DatosEstacion({ id, parametro, grafica = false, alCargar }: { id: string; parametro?: string; grafica?: boolean; alCargar?: () => void }) {
+/** Último dato de cada parámetro, gráfica, ubicación y registro de una estación, en columnas para que se vean sin desplazamiento. `grafica` reemplaza a la de los últimos valores. */
+export function DatosEstacion({ id, parametro, grafica, alCargar, children }: { id: string; parametro?: string; grafica?: ReactNode; alCargar?: () => void; children?: ReactNode }) {
   const [estado, setEstado] = useState<{ id: string; ficha: FichaEstacion | null } | null>(null);
   useEffect(() => {
     let vigente = true;
@@ -46,76 +50,95 @@ export function DatosEstacion({ id, parametro, grafica = false, alCargar }: { id
   return (
     <>
       {f.fecha && (
-        <table className="!m-0 !mt-2 w-full border-t border-stone-200 text-xs">
-          <caption className="pb-1 pt-2 text-left font-medium text-stone-900">Último dato, {fechaTexto(f.fecha)}</caption>
-          <tbody>
+        <>
+          <h4 className="mb-1.5 mt-2.5 border-t border-stone-200 pt-2 text-xs font-medium text-stone-900">Último dato, {fechaTexto(f.fecha)}</h4>
+          <dl className="m-0 grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-1.5">
             {f.filas.map((x) => (
-              <tr key={x.codigo} className="border-t border-stone-100">
-                <th scope="row" className="w-full py-1 pr-2 text-left font-normal text-stone-800">
+              <div key={x.codigo} className="flex flex-col rounded border border-l-4 border-stone-200 px-2 py-1" style={x.categoria ? { borderLeftColor: x.categoria.fondo } : undefined}>
+                <dt className="flex items-start gap-1 text-[11px] leading-tight text-stone-600">
+                  <Icono de={x.codigo} className="h-3 w-3 text-cdmb-600" />
                   {x.nombre}
+                </dt>
+                <dd className="ml-0 pt-0.5">
+                  <span className="block text-sm font-semibold tabular-nums leading-tight text-stone-900">{x.valor}</span>
                   {(x.nota || x.fecha !== f.fecha) && <span className="block text-[11px] leading-tight text-stone-500">{[x.nota, x.fecha !== f.fecha && fechaTexto(x.fecha)].filter(Boolean).join(". ")}</span>}
-                </th>
-                <td className="whitespace-nowrap py-1 text-right align-top tabular-nums text-stone-900">
-                  <span className={x.categoria ? "inline-block rounded px-1.5 py-0.5 font-medium" : "font-medium"} style={x.categoria ? { backgroundColor: x.categoria.fondo, color: x.categoria.texto } : undefined}>
-                    {x.valor}
-                  </span>
-                </td>
-              </tr>
+                </dd>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </dl>
+        </>
       )}
-      {grafica && <SerieMini serie={f.serie} titulo={f.tituloSerie} techo={parametro === "ICA7" || (!parametro && f.filas[0]?.codigo === "ICA7") ? 1 : 0} />}
-      <dl className="mb-0 mt-2 space-y-0.5 border-t border-stone-200 pt-2 text-xs">
-        {[...f.lugar, ["Registro", f.registro] as const].map(([k, v]) => (
-          <div key={k}>
-            <dt className="inline text-stone-500">{k}: </dt>
-            <dd className="ml-0 inline text-stone-900">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] items-start gap-x-5 border-t border-stone-200">
+        {grafica ?? (f.serie.length > 1 && <SerieMini serie={f.serie} titulo={f.tituloSerie} techo={parametro === "ICA7" || (!parametro && f.filas[0]?.codigo === "ICA7") ? 1 : 0} />)}
+        <dl className="mb-0 mt-3 space-y-0.5 text-xs">
+          {[...f.lugar, ["Registro", f.registro] as const].map(([k, v]) => (
+            <div key={k}>
+              <dt className="inline text-stone-500">{k}: </dt>
+              <dd className="ml-0 inline text-stone-900">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {children}
+      </div>
     </>
   );
 }
 
-function FichaEmergente({ punto: p, ajustar }: { punto: PuntoFicha; ajustar: () => void }) {
+const EnlaceConsulta = ({ href }: { href: string }) => (
+  <Link prefetch={false} href={href} className="whitespace-nowrap text-xs font-medium !text-cdmb-700 hover:underline">
+    Abrir en Consulta de datos
+  </Link>
+);
+
+function FichaEmergente({ punto: p, completa, ajustar }: { punto: PuntoFicha; completa: boolean; ajustar: () => void }) {
   return (
     <article aria-label={p.nombre} className="font-sans text-xs leading-snug">
-      <h3 className="pr-4 text-sm font-semibold text-stone-900">{p.nombre}</h3>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 pr-4">
+        <h3 className="text-sm font-semibold text-stone-900">{p.nombre}</h3>
+        {completa && <EnlaceConsulta href={p.href} />}
+      </div>
       {p.cifra && (
-        <>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <span className="text-xl font-semibold leading-none tabular-nums text-stone-900">{p.cifra.texto}</span>
-            {p.cifra.categoria && (
-              <span className="rounded px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: p.cifra.categoria.fondo, color: p.cifra.categoria.texto }}>
-                {p.cifra.categoria.nombre}
-              </span>
-            )}
-          </div>
-          <div className="mt-1 text-xs text-stone-500">{p.cifra.rotulo}</div>
-        </>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <span className="text-xl font-semibold leading-none tabular-nums text-stone-900">{p.cifra.texto}</span>
+          {p.cifra.categoria && (
+            <span className="rounded px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: p.cifra.categoria.fondo, color: p.cifra.categoria.texto }}>
+              {p.cifra.categoria.nombre}
+            </span>
+          )}
+          <span className="text-xs text-stone-500">{p.cifra.rotulo}</span>
+        </div>
       )}
-      <DatosEstacion id={p.id} parametro={p.parametro} grafica alCargar={ajustar} />
-      <Link prefetch={false} href={p.href} className="mt-2 inline-block font-medium !text-cdmb-700 hover:underline">
-        Abrir en Consulta de datos
-      </Link>
+      {completa ? <DatosEstacion id={p.id} parametro={p.parametro} alCargar={ajustar} /> : <div className="mt-1.5 text-xs text-stone-600">Los datos de la estación están debajo del mapa.</div>}
     </article>
   );
 }
 
-/** Ficha que se abre al tocar una estación en un mapa. `unir` la asocia al símbolo; `ficha` va en el componente del mapa. */
+/** Ficha que se abre al tocar una estación en un mapa. `unir` la asocia al símbolo; `ficha` va en el componente del mapa, después de él. */
 export function useFichaEstacion() {
-  const [abierta, setAbierta] = useState<{ punto: PuntoFicha; nodo: HTMLElement; ajustar: () => void } | null>(null);
+  const [abierta, setAbierta] = useState<{ punto: PuntoFicha; nodo: HTMLElement; completa: boolean; ajustar: () => void } | null>(null);
   const unir = useCallback((capa: Layer, punto: PuntoFicha, ancho: number) => {
     const nodo = document.createElement("div");
-    const lado = Math.min(340, ancho - 70);
+    const completa = ancho >= ANCHO_COLUMNAS;
+    const lado = Math.min(completa ? 900 : 260, ancho - 60);
     capa
-      .bindPopup(nodo, { minWidth: lado, maxWidth: lado, maxHeight: 350, autoPanPadding: [12, 12] })
+      .bindPopup(nodo, { minWidth: lado, maxWidth: lado, autoPanPadding: [12, 12] })
       .on("popupopen", (e: { popup: Popup }) => {
         capa.closeTooltip();
-        setAbierta({ punto, nodo, ajustar: () => e.popup.update() });
+        setAbierta({ punto, nodo, completa, ajustar: () => e.popup.update() });
       })
       .on("popupclose", () => setAbierta((a) => (a?.nodo === nodo ? null : a)));
   }, []);
-  return { unir, ficha: abierta && createPortal(<FichaEmergente punto={abierta.punto} ajustar={abierta.ajustar} />, abierta.nodo) };
+  const ficha = abierta && (
+    <>
+      {createPortal(<FichaEmergente punto={abierta.punto} completa={abierta.completa} ajustar={abierta.ajustar} />, abierta.nodo)}
+      {!abierta.completa && (
+        <section aria-label={`Datos de ${abierta.punto.nombre}`} className="mt-3 rounded-lg border border-stone-200 bg-white p-3">
+          <h3 className="text-sm font-semibold text-stone-900">{abierta.punto.nombre}</h3>
+          <EnlaceConsulta href={abierta.punto.href} />
+          <DatosEstacion id={abierta.punto.id} parametro={abierta.punto.parametro} />
+        </section>
+      )}
+    </>
+  );
+  return { unir, ficha };
 }

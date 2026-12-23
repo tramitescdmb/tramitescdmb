@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { REDES } from "@/lib/red-monitoreo";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 const PESTANAS = [
   { clave: "AIRE", nombre: REDES.AIRE.nombre, href: "/red-monitoreo/informes?red=AIRE" },
@@ -16,8 +17,9 @@ export function PestanasInforme({ actual }: { actual: (typeof PESTANAS)[number][
           prefetch={false}
           href={p.href}
           aria-current={p.clave === actual ? "true" : undefined}
-          className={`rounded-md px-4 py-2 text-sm font-medium ${p.clave === actual ? "bg-cdmb-600 text-white" : "bg-white text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}
+          className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium ${p.clave === actual ? "bg-cdmb-600 text-white" : "bg-white text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}
         >
+          <Icono de={p.nombre} />
           {p.nombre}
         </Link>
       ))}

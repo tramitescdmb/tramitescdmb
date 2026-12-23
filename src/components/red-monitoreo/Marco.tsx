@@ -3,6 +3,10 @@ import Link from "next/link";
 import { REDES, type Red } from "@/lib/red-monitoreo";
 import { catalogoRed, direccionRed, ultimosDatos } from "@/lib/red-monitoreo-datos";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
+import { Cita, Parrafo } from "@/components/red-monitoreo/Destacado";
+import { Icono } from "@/components/red-monitoreo/iconos";
+import { LeerMas } from "@/components/red-monitoreo/LeerMas";
+import { cifrasRedes } from "@/lib/red-monitoreo-portada";
 
 /** Separación de las secciones y, al imprimir, escala para que quepan en hoja carta sin partirse. */
 export const HOJA = "space-y-5 print:[zoom:0.75] print:[&_section]:break-inside-avoid";
@@ -13,12 +17,17 @@ const TITULOS = {
   "/red-monitoreo/mineria": "Minería de datos",
 } as const;
 
-/** Título de una vista y, debajo, qué muestra en términos técnicos. */
-export function TituloVista({ titulo, muestra }: { titulo: string; muestra: string }) {
+/** Título de una vista y qué muestra en términos técnicos: en pantallas anchas, uno al lado del otro. */
+export function TituloVista({ titulo, muestra, apilado = false }: { titulo: string; muestra: string; apilado?: boolean }) {
   return (
-    <div>
-      <h1 className="text-2xl font-semibold text-stone-900">{titulo}</h1>
-      <p className="mt-1 text-sm text-stone-600">{muestra}</p>
+    <div className={`space-y-2 ${apilado ? "" : "lg:flex lg:items-center lg:gap-5 lg:space-y-0 print:block print:space-y-2"}`}>
+      <h1 className="flex flex-none items-center gap-2.5 text-2xl font-semibold text-stone-900">
+        <Icono de={titulo} className="h-7 w-7 text-cdmb-600" />
+        {titulo}
+      </h1>
+      <div className={apilado ? "" : "lg:border-l lg:border-stone-300 lg:pl-5 print:border-0 print:pl-0"}>
+        <Cita>{muestra}</Cita>
+      </div>
     </div>
   );
 }
@@ -29,14 +38,19 @@ export function Presentacion({ titulo, objeto, descripcion, accion, children }: 
     <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
-          <TituloVista titulo={titulo} muestra={objeto} />
+          <TituloVista apilado titulo={titulo} muestra={objeto} />
         </div>
         {accion && <div className="flex-none print:hidden">{accion}</div>}
       </div>
-      <div className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-sm leading-relaxed text-stone-700">
-        {descripcion.map((t) => (
-          <p key={t}>{t}</p>
-        ))}
+      <div className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-sm leading-relaxed text-stone-600">
+        <LeerMas bloque>
+          {/* En columnas: renglones más cortos. */}
+          <div className="mb-2 space-y-2 lg:columns-2 lg:gap-10">
+            {descripcion.map((t) => (
+              <Parrafo key={t}>{t}</Parrafo>
+            ))}
+          </div>
+        </LeerMas>
         {children}
       </div>
     </section>
@@ -45,26 +59,40 @@ export function Presentacion({ titulo, objeto, descripcion, accion, children }: 
 
 /** Una vista por red: el cuadro de cada una dice hasta qué fecha tiene datos. `filtros` son los que se conservan al cambiar de red. */
 export async function MarcoRed({ vista, red, muestra, filtros, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; filtros?: Record<string, string | undefined>; children: ReactNode }) {
-  const ultimos = new Map(ultimosDatos((await catalogoRed()).series).map((u) => [u.red, u]));
+  const [{ series }, cifras] = await Promise.all([catalogoRed(), cifrasRedes()]);
+  const ultimos = new Map(ultimosDatos(series).map((u) => [u.red, u]));
   return (
     <div className={HOJA}>
       <TituloVista titulo={TITULOS[vista]} muestra={muestra} />
       <nav className="grid gap-2 sm:grid-cols-3 sm:gap-3 print:hidden" aria-label="Redes">
         {(Object.keys(REDES) as Red[]).map((r) => {
           const u = ultimos.get(r);
+          const x = cifras[r];
           return (
             <Link
               key={r}
               prefetch={false}
               href={`${vista}?${direccionRed({ red: r, ...filtros })}`}
               aria-current={r === red ? "page" : undefined}
-              className={`rounded-md border bg-white px-4 py-3 ${r === red ? "border-cdmb-600 ring-1 ring-cdmb-600" : "border-stone-200 hover:border-stone-400"}`}
+              className={`flex items-stretch justify-between overflow-hidden rounded-md border bg-white ${r === red ? "border-cdmb-600 ring-1 ring-cdmb-600" : "border-stone-200 hover:border-stone-400"}`}
             >
-              <span className={`block text-sm font-semibold ${r === red ? "text-cdmb-700" : "text-stone-900"}`}>{REDES[r].nombre}</span>
+              <span className="min-w-0 px-4 py-2.5">
+              <span className={`flex items-center gap-2 text-sm font-semibold ${r === red ? "text-cdmb-700" : "text-stone-900"}`}>
+                <Icono de={REDES[r].nombre} className="h-5 w-5 text-cdmb-600" />
+                {REDES[r].nombre}
+              </span>
               <span className="mt-0.5 block text-xs text-stone-600">
                 {u ? `Último dato: ${fechaTexto(u.fecha)}` : "Sin datos"}
                 {u?.parametro && `, ${u.parametro.replace(/^Material particulado /, "")}`}
               </span>
+              </span>
+              {x && (
+                <span className="flex w-36 flex-none flex-col justify-center px-3 py-2 text-right" style={{ backgroundColor: x.fondo, color: x.texto }}>
+                  <span className="text-xl font-semibold leading-none tabular-nums">{x.valor}</span>
+                  <span className="mt-1 text-xs font-semibold leading-tight">{x.categoria}</span>
+                  <span className="text-[11px] leading-tight">{x.rotulo}</span>
+                </span>
+              )}
             </Link>
           );
         })}

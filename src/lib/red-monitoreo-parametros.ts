@@ -5,7 +5,7 @@ import { PESOS_ICA7 } from "@/lib/red-monitoreo-ica7";
 type Explicacion = { es: string; dato: string; lectura: string };
 
 const n = (x: number) => x.toLocaleString("es-CO");
-const PROMEDIO = "El dato es el promedio de las horas válidas del día, medidas en estaciones automáticas.";
+const PROMEDIO = "El dato es el promedio de las horas válidas del día, que los equipos de la estación registran de forma continua.";
 const MOVIL = "El dato es el mayor promedio móvil de 8 horas del día. Cada promedio exige 6 horas válidas o más.";
 const HORARIO = "El dato es el mayor promedio de 1 hora del día.";
 const MUESTRA = "El dato es el resultado de cada muestra tomada en la corriente.";
@@ -24,9 +24,9 @@ const EXPLICACIONES: Record<Red, Record<string, Explicacion>> = {
     CO: { es: "Gas sin color ni olor que se produce en la combustión incompleta, sobre todo en vehículos de gasolina.", dato: PROMEDIO, lectura: "Los límites de la Resolución 2254 de 2017 son de 1 y 8 horas: se evalúan con «Monóxido de carbono, máximo de 1 hora» y «máximo de 8 horas»." },
     CO8H: { es: "Gas sin color ni olor que se produce en la combustión incompleta, sobre todo en vehículos de gasolina.", dato: MOVIL, lectura: "Reduce la capacidad de la sangre para transportar oxígeno. Este tiempo de exposición también se usa en el ICA del aire." },
     CO1H: { es: "Gas sin color ni olor que se produce en la combustión incompleta, sobre todo en vehículos de gasolina.", dato: HORARIO, lectura: "Muestra los picos de corta duración, asociados con el tráfico cercano a la estación." },
-    TEMP: { es: "Temperatura del aire en la estación automática.", dato: PROMEDIO, lectura: "Ayuda a interpretar los contaminantes: el calor y la radiación favorecen la formación de ozono." },
+    TEMP: { es: "Temperatura del aire ambiente, medida por el sensor meteorológico de cada estación de calidad del aire.", dato: PROMEDIO, lectura: "Ayuda a interpretar los contaminantes: el calor y la radiación favorecen la formación de ozono." },
     HUMR: { es: "Vapor de agua que contiene el aire, como porcentaje del máximo que admite a esa temperatura.", dato: PROMEDIO, lectura: "Cerca de 100 % el aire está saturado. La humedad alta hace crecer las partículas y puede influir en su medición." },
-    PRECIP: { es: "Lluvia registrada en la estación automática. Un milímetro equivale a un litro de agua por metro cuadrado.", dato: "El dato es la suma de la lluvia del día.", lectura: "La lluvia arrastra partículas del aire, por lo que el material particulado suele bajar en los días lluviosos." },
+    PRECIP: { es: "Lluvia que registra el pluviómetro de cada estación de calidad del aire. Un milímetro equivale a un litro de agua por metro cuadrado.", dato: "El dato es la suma de la lluvia del día.", lectura: "La lluvia arrastra partículas del aire, por lo que el material particulado suele bajar en los días lluviosos." },
   },
   MDC: {
     ICA7: {

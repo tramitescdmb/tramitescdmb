@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { fechaValida, sumarDias } from "@/lib/red-monitoreo";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, type Busqueda } from "@/lib/red-monitoreo-datos";
@@ -12,6 +12,7 @@ import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Alcance } from "@/components/red-monitoreo/UltimoDato";
 import { PestanasInforme } from "@/components/red-monitoreo/PestanasInforme";
 import { ID_REPORTE, ReporteSemanal } from "@/components/red-monitoreo/ReporteSemanal";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Reporte semanal — Red de monitoreo — CDMB" };
 
@@ -52,7 +53,7 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
       {encabezado}
       <form key={`${contaminante.codigo}${rango.desde}`} action="/red-monitoreo/informes/semanal" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-3 print:hidden">
         <label className="text-xs font-medium text-stone-600">
-          Contaminante
+          <Rotulo>Contaminante</Rotulo>
           <select name="contaminante" defaultValue={contaminante.codigo} className={CAMPO}>
             {CONTAMINANTES_SEMANA.map((c) => (
               <option key={c.codigo} value={c.codigo}>
@@ -62,10 +63,10 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
           </select>
         </label>
         <label className="text-xs font-medium text-stone-600">
-          Semana que contiene el día
+          <Rotulo>Semana que contiene el día</Rotulo>
           <input type="date" name="semana" required defaultValue={rango.desde} className={CAMPO} />
         </label>
-        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
         <div className="col-span-full flex flex-wrap items-center gap-2">
           {anterior >= semanaDe(disponible.desde).desde && (
             <Link prefetch={false} href={enlace(anterior)} className={PASO}>
@@ -85,7 +86,7 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
 
       <section className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
-          <h2 className="text-lg font-semibold text-stone-900">Reporte semanal de {contaminante.sigla}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Reporte semanal del aire" className="h-5 w-5 text-cdmb-600" />Reporte semanal de {contaminante.sigla}</h2>
           <p className="text-sm text-stone-600">{reporte.periodo}</p>
         </div>
         {hay && <DescargarReporte id={ID_REPORTE} archivo={archivoSemana(contaminante, reporte.numero, rango)} />}

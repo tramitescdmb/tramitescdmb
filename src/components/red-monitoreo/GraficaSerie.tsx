@@ -68,7 +68,9 @@ export function GraficaSerie({
   const rotulosFecha = new Set<number>();
   let ultimaX = -Infinity;
   puntos.forEach((p, i) => {
-    if (x(p.fecha) - ultimaX >= (porMes ? 90 : conAnio ? 124 : 60)) {
+    // Junto al borde derecho el rótulo termina en el punto y ocupa más hacia la izquierda.
+    const borde = x(p.fecha) > ANCHO - 60 ? (porMes ? 30 : conAnio ? 45 : 24) : 0;
+    if (x(p.fecha) - ultimaX >= (porMes ? 90 : conAnio ? 124 : 60) + borde) {
       rotulosFecha.add(i);
       ultimaX = x(p.fecha);
     }

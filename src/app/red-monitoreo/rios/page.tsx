@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
-import { ArrowRight, CalendarDays, ClipboardCheck, MapPin, TrendingDown, Waves } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardCheck, MapPin, Search, TrendingDown, Waves } from "lucide-react";
 import { db } from "@/lib/db";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, serieConsulta, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
@@ -21,6 +21,7 @@ import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Objetivos de calidad del recurso hídrico — Red de monitoreo — CDMB" };
 
@@ -177,7 +178,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
       <EncabezadoCumplimiento vista="rios" episodios={descarga} />
       <form key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <label className="text-xs font-medium text-stone-600">
-          Corriente
+          <Rotulo>Corriente</Rotulo>
           <select name="rio" defaultValue={rio.clave} className={CAMPO}>
             {rios.map((r) => (
               <option key={r.clave} value={r.clave}>
@@ -187,7 +188,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
           </select>
         </label>
         <label className="text-xs font-medium text-stone-600">
-          Parámetro
+          <Rotulo>Parámetro</Rotulo>
           <select name="parametro" defaultValue={c.parametro.codigo} className={CAMPO}>
             {c.parametros.map((p) => (
               <option key={p.codigo} value={p.codigo}>
@@ -197,14 +198,14 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
           </select>
         </label>
         <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} />
-        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
         <ExplicacionParametro red="MDC" parametro={c.parametro.codigo} />
       </form>
 
       <EncabezadoInforme consulta={c} estaciones={puntos.map((p) => `${p.codigo} ${p.nombre}`)} />
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-stone-900">{rio.nombre}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Corrientes hídricas" className="h-5 w-5 text-cdmb-600" />{rio.nombre}</h2>
           <p className="text-sm text-stone-600">
             {c.parametro.nombre}, {lapso}
           </p>
@@ -254,7 +255,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
 
           {ubicados.length > 0 && (
             <TarjetaTablero icon={MapPin} titulo="Ubicación de los puntos" descripcion={rio.nombre} detalle={FICHAS_RIOS.ubicacion} className="print:hidden">
-              <MapaEstaciones puntos={ubicados} alto="h-[26rem]" />
+              <MapaEstaciones puntos={ubicados} alto="h-[30rem]" />
             </TarjetaTablero>
           )}
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { esRed } from "@/lib/red-monitoreo";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 const VISTAS = [
   ["/red-monitoreo/tablero", "Tablero"],
@@ -33,8 +34,9 @@ export function MenuRed({ mineria, informes }: { mineria: boolean; informes: boo
           prefetch={false}
           href={`${href}${consulta}`}
           aria-current={activa(href) ? "page" : undefined}
-          className={`rounded-md px-3 py-2 text-sm font-medium ${activa(href) ? "bg-cdmb-600 text-white" : "text-stone-700 hover:bg-stone-100"}`}
+          className={`rounded-md inline-flex items-center gap-1.5 px-2 py-2 text-sm font-medium ${activa(href) ? "bg-cdmb-600 text-white" : "text-stone-700 hover:bg-stone-100"}`}
         >
+          <Icono de={nombre} />
           {nombre}
         </Link>
       ))}

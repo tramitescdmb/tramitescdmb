@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, ListChecks, MapPin, TriangleAlert } from "lucide-react";
+import { CalendarDays, ListChecks, MapPin, Search, TriangleAlert } from "lucide-react";
 import { CONTAMINANTES_NIVEL, REDES, sumarDias, umbralesNivel } from "@/lib/red-monitoreo";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { comentarioNiveles } from "@/lib/red-monitoreo-comentarios";
@@ -18,6 +18,7 @@ import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstacione
 import { FICHAS_NIVELES } from "@/lib/red-monitoreo-fichas";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Episodios de contaminación del aire — CDMB" };
 
@@ -62,7 +63,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
       <EncabezadoCumplimiento vista="niveles" episodios />
       <form key={direccionRed({ contaminante: elegido?.codigo, estacion: seleccion, desde: periodo.desde, hasta: periodo.hasta })} action="/red-monitoreo/niveles" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <label className="text-xs font-medium text-stone-600">
-          Contaminante
+          <Rotulo>Contaminante</Rotulo>
           <select name="contaminante" defaultValue={elegido?.codigo ?? ""} className={CAMPO}>
             <option value="">Todos</option>
             {contaminantes.map((c) => (
@@ -74,7 +75,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
         </label>
         <SelectorEstaciones opciones={estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={seleccion} />
         <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} />
-        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
       </form>
 
       <EncabezadoImpreso
@@ -88,7 +89,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
       />
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-stone-900">{lista.length ? plural(lista.length, "episodio", "episodios") : "Sin episodios"}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Episodios del periodo" className="h-5 w-5 text-cdmb-600" />{lista.length ? plural(lista.length, "episodio", "episodios") : "Sin episodios"}</h2>
           <p className="text-sm text-stone-600">
             {nombreContaminante}, {intervalo(periodo.desde, periodo.hasta)}
           </p>
@@ -119,7 +120,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
 
       <Comentario apartados={comentarioNiveles({ lista, rango: periodo, nombre: corto })} />
 
-      <TarjetaTablero icon={MapPin} titulo="Nivel más alto en cada estación" descripcion={intervalo(periodo.desde, periodo.hasta)} detalle={FICHAS_NIVELES.estaciones} sinRelleno>
+      <TarjetaTablero icon={MapPin} titulo="Nivel máximo alcanzado por estación" descripcion={intervalo(periodo.desde, periodo.hasta)} detalle={FICHAS_NIVELES.estaciones} sinRelleno>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-stone-200 text-left text-xs text-stone-500">
@@ -167,7 +168,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
       <TarjetaTablero
         icon={TriangleAlert}
         tono="ambar"
-        titulo="Lista de episodios"
+        titulo="Registro de episodios"
         descripcion={`Datos hasta el ${fechaTexto(disponible.hasta)}`}
         detalle={FICHAS_NIVELES.episodios}
         sinRelleno
@@ -230,7 +231,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
           </div>
         )}
       </TarjetaTablero>
-      <TarjetaTablero icon={CalendarDays} titulo="Días en cada nivel" descripcion={`${nombreContaminante}, ${intervalo(periodo.desde, periodo.hasta)}`} detalle={FICHAS_NIVELES.dias}>
+      <TarjetaTablero icon={CalendarDays} titulo="Distribución de días por nivel" descripcion={`${nombreContaminante}, ${intervalo(periodo.desde, periodo.hasta)}`} detalle={FICHAS_NIVELES.dias}>
         <ColumnasApiladas
           ancho={1100}
           alto={220}
@@ -247,7 +248,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
 
 function Rangos() {
   return (
-    <TarjetaTablero icon={ListChecks} titulo="Concentraciones de cada nivel" descripcion="Resolución 2254 de 2017, artículo 10 y tabla 4, en µg/m³" detalle={FICHAS_NIVELES.rangos} sinRelleno>
+    <TarjetaTablero icon={ListChecks} titulo="Rangos de concentración por nivel" descripcion="Resolución 2254 de 2017, artículo 10 y tabla 4, en µg/m³" detalle={FICHAS_NIVELES.rangos} sinRelleno>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-stone-200 text-left text-xs text-stone-500">

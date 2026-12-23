@@ -10,6 +10,9 @@ import { AyudaCampo } from "@/components/Field";
 import { Chip } from "@/components/tablero";
 import { FICHA_SINCRONIZACION, FICHAS_SINCRONIZACION } from "@/lib/red-monitoreo-fichas";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { Icono } from "@/components/red-monitoreo/iconos";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
+import { plural } from "@/lib/red-monitoreo-formato";
 
 export const metadata: Metadata = { title: "Sincronización de la red de monitoreo — CDMB" };
 
@@ -63,7 +66,7 @@ export default async function SincronizacionRedPage() {
       </section>
       <section className="overflow-x-auto rounded-md border border-stone-200 bg-white">
         <div className="border-b border-stone-200 px-5 py-3">
-          <h2 className="text-base font-semibold text-stone-900">Sincronizaciones</h2>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de="Sincronizaciones" className="h-5 w-5 text-cdmb-600" />Sincronizaciones</h2>
           <p className="text-xs text-stone-600">{FICHAS_SINCRONIZACION.corridas}</p>
         </div>
         <table className="w-full text-sm">
@@ -102,7 +105,7 @@ export default async function SincronizacionRedPage() {
       <section className="rounded-md border border-stone-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-5 py-3">
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-stone-900">Datos rechazados</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de="Datos rechazados" className="h-5 w-5 text-cdmb-600" />Datos rechazados</h2>
             <p className="text-xs text-stone-600">{FICHAS_SINCRONIZACION.rechazos}</p>
             <p className="mt-1 text-xs text-stone-500">{totalRechazos.toLocaleString("es-CO")} registros</p>
           </div>
@@ -116,7 +119,7 @@ export default async function SincronizacionRedPage() {
         {rechazos.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-stone-600">Sin datos rechazados.</p>
         ) : (
-          <div className="max-h-[32rem] overflow-auto">
+          <Extenso total={plural(rechazos.length, "grupo", "grupos")}>
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-white text-left text-xs text-stone-500">
                 <tr>
@@ -149,7 +152,7 @@ export default async function SincronizacionRedPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </Extenso>
         )}
       </section>
     </div>

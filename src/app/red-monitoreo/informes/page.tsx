@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FileText } from "lucide-react";
+import { FileText, Search } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
+import { REDES } from "@/lib/red-monitoreo";
 import { armarInforme, nombrePeriodo, tituloInforme } from "@/lib/red-monitoreo-informe";
 import { armarInformeAgua, tituloInformeAgua } from "@/lib/red-monitoreo-informe-agua";
 import { leerConsultaInforme, redInforme } from "@/lib/red-monitoreo-informe-consulta";
@@ -13,6 +14,7 @@ import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstacione
 import { FICHA_INFORMES } from "@/lib/red-monitoreo-fichas";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Alcance } from "@/components/red-monitoreo/UltimoDato";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Informes — Red de monitoreo — CDMB" };
 
@@ -56,14 +58,14 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
           elegidas={estacion}
         />
         <label className="text-xs font-medium text-stone-600">
-          Desde
+          <Rotulo>Desde</Rotulo>
           <input type="date" name="desde" required defaultValue={c.rango.desde} className={CAMPO} />
         </label>
         <label className="text-xs font-medium text-stone-600">
-          Hasta
+          <Rotulo>Hasta</Rotulo>
           <input type="date" name="hasta" required defaultValue={c.rango.hasta} className={CAMPO} />
         </label>
-        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
         <div className="col-span-full flex flex-wrap items-center gap-2">
           {c.rapidos.map((r) => {
             const actual = r.desde === c.rango.desde && r.hasta === c.rango.hasta;
@@ -85,7 +87,7 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
 
       <section className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-stone-900">{aire ? tituloInforme(aire.tipo) : tituloInformeAgua(agua!.tipo)}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={REDES[red].nombre} className="h-5 w-5 text-cdmb-600" />{aire ? tituloInforme(aire.tipo) : tituloInformeAgua(agua!.tipo)}</h2>
           <p className="text-sm text-stone-600">{nombrePeriodo(c.rango)}</p>
         </div>
         {hay && (

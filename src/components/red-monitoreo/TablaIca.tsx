@@ -1,6 +1,7 @@
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, diaRepresentativo, diasEntre, parametroDe, sumarDias } from "@/lib/red-monitoreo";
 import { FICHAS_CONSULTA } from "@/lib/red-monitoreo-fichas";
 import type { EstacionRed, Punto } from "@/lib/red-monitoreo-datos";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 const LETRAS = ["D", "L", "M", "M", "J", "V", "S"];
 
@@ -20,7 +21,10 @@ export function TablaIca({
   const fechas = Array.from({ length: diasEntre(desde, hasta) }, (_, i) => sumarDias(desde, i));
   return (
     <section className="break-inside-avoid rounded-2xl border border-stone-200 bg-white p-4 shadow-soft">
-      <h2 className="text-base font-semibold text-stone-900">Índice de calidad del aire (ICA, Resolución 2254 de 2017), {parametroDe("AIRE", parametro)?.exposicion ?? "24 horas"}</h2>
+      <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900">
+        <Icono de="Índice de calidad del aire" className="h-5 w-5 text-cdmb-600" />
+        Índice de calidad del aire (ICA, Resolución 2254 de 2017), {parametroDe("AIRE", parametro)?.exposicion ?? "24 horas"}
+      </h2>
       <p className="mt-1 text-xs text-stone-600">{FICHAS_CONSULTA.tablaIca}</p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full border-separate border-spacing-0.5 text-sm">

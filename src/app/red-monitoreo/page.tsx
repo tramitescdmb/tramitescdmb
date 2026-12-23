@@ -15,6 +15,10 @@ import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Search } from "lucide-react";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
+import { plural } from "@/lib/red-monitoreo-formato";
 
 export const metadata: Metadata = {
   title: "Red de monitoreo — CDMB",
@@ -72,7 +76,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
       <form key={direccionRed(filtros)} action="/red-monitoreo" className={`grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden ${TARJETA}`}>
         <input type="hidden" name="red" value={c.red} />
         <label className="text-xs font-medium text-stone-600">
-          Parámetro
+          <Rotulo>Parámetro</Rotulo>
           <select name="parametro" defaultValue={c.parametro.codigo} className={CAMPO}>
             {c.parametros.map((p) => (
               <option key={p.codigo} value={p.codigo}>
@@ -83,7 +87,8 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         </label>
         <SelectorEstaciones opciones={c.estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio, nota: anios(id) }))} elegidas={filtros.estacion} />
         <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} />
-        <button type="submit" className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
+        <button type="submit" className="inline-flex items-center justify-center gap-1.5 self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
+          <Search className="h-4 w-4" aria-hidden />
           Consultar
         </button>
         <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
@@ -92,7 +97,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
       <EncabezadoInforme consulta={c} />
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 flex-1 basis-80">
-          <h2 className="text-lg font-semibold text-stone-900">{c.parametro.nombre}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={c.parametro.codigo} className="h-5 w-5 text-cdmb-600" />{c.parametro.nombre}</h2>
           <p className="text-sm text-stone-600">
             {fechaLarga(c.desde)} a {fechaLarga(c.hasta)} · {medida} ({unidad})
           </p>
@@ -121,7 +126,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
             const parciales = puntos.filter((p) => !diaRepresentativo(p.horas)).length;
             return (
               <article key={e.id} className={`break-inside-avoid p-4 ${TARJETA} ${graficas.length === 1 ? "md:col-span-2" : ""}`}>
-                <h3 className="text-sm font-semibold text-stone-900">{e.nombre}</h3>
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-stone-900"><Icono de="Estación" className="h-4 w-4 text-cdmb-600" />{e.nombre}</h3>
                 <p className="mb-1 text-xs text-stone-500">
                   {nombreConUnidad(c.parametro)}
                 </p>
@@ -159,16 +164,16 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         <TablaIca parametro={c.parametro.codigo} estaciones={conDatos} series={series} desde={c.desde} hasta={c.hasta} />
       )}
 
-      <section className="grid gap-4 lg:grid-cols-2 print:hidden">
+      <section className="space-y-4 print:hidden">
         <div>
-          <h2 className="text-base font-semibold text-stone-900">Ubicación</h2>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de="Ubicación" className="h-5 w-5 text-cdmb-600" />Ubicación</h2>
           <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.ubicacion}</p>
-          <MapaEstaciones puntos={puntosMapa} alto="h-[28rem]" jurisdiccion />
+          <MapaEstaciones puntos={puntosMapa} alto="h-[30rem]" jurisdiccion />
           {puntosMapa.length < consultadas.length && <p className="mt-1 text-xs text-stone-500">Sin ubicación registrada: {consultadas.length - puntosMapa.length}</p>}
         </div>
         {c.estacion ? (
           <div>
-            <h2 className="text-base font-semibold text-stone-900">Ficha de la estación</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de="Ficha de la estación" className="h-5 w-5 text-cdmb-600" />Ficha de la estación</h2>
             <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.ficha}</p>
             <div className={`p-4 text-sm ${TARJETA}`}>
               <p className="font-semibold text-stone-900">{c.estacion.nombre}</p>
@@ -214,12 +219,13 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           </div>
         ) : (
           <div>
-            <h2 className="text-base font-semibold text-stone-900">Estaciones ({c.estaciones.length.toLocaleString("es-CO")})</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de="Estaciones" className="h-5 w-5 text-cdmb-600" />Estaciones ({c.estaciones.length.toLocaleString("es-CO")})</h2>
             <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.estaciones}</p>
-            <ul className={`max-h-80 divide-y divide-stone-100 overflow-y-auto text-sm ${TARJETA}`}>
+            <Extenso className={`overflow-hidden ${TARJETA}`} total={plural(c.estaciones.length, "estación", "estaciones")}>
+            <ul className="grid text-sm md:grid-cols-2">
               {c.estaciones.map((e, i) => (
                 <li key={e.id}>
-                  <Link prefetch={false} href={`/red-monitoreo?${direccionRed({ ...filtros, estacion: e.id })}`} className="flex justify-between gap-3 px-4 py-2 hover:bg-stone-50">
+                  <Link prefetch={false} href={`/red-monitoreo?${direccionRed({ ...filtros, estacion: e.id })}`} className="flex h-full justify-between gap-3 border-b border-stone-100 px-4 py-2 hover:bg-stone-50">
                     <span className="flex gap-2 font-medium text-stone-900">
                       <span className="w-7 flex-none text-right font-normal tabular-nums text-stone-500">{i + 1}</span>
                       {e.nombre}
@@ -232,6 +238,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
                 </li>
               ))}
             </ul>
+            </Extenso>
           </div>
         )}
       </section>

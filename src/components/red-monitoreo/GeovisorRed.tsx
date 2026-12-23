@@ -19,6 +19,7 @@ import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { DatosEstacion } from "@/components/red-monitoreo/FichaEstacion";
 import { SerieMini } from "@/components/red-monitoreo/SerieMini";
 import { PanelMedirRed, type CapaPoligonos, type ModoMedir } from "@/components/red-monitoreo/PanelMedirRed";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 const ORDEN: Red[] = ["AIRE", "MDC", "RHC"];
 const CENTRO: [number, number] = [7.12, -73.1];
@@ -60,12 +61,14 @@ function Casilla({ marcada, cambiar, children }: { marcada: boolean; cambiar: (v
 
 /** Una red del mapa: encenderla o apagarla, el dato que se dibuja y qué representa cada punto. Al cambiar el dato se consulta de una vez. */
 function RedDelMapa({ red, activa, fija, cuentas, cambiar, name, rotulo, valor, opciones, punto, ultimo }: { red: Red; activa: boolean; fija: boolean; cuentas: { total: number; conDato: number }; cambiar: () => void; name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string; ultimo?: string }) {
+  const otras = cuentas.total - cuentas.conDato;
   return (
     <div className={`rounded-md border p-3 ${activa ? "border-cdmb-600 bg-cdmb-50/40" : "border-stone-200 bg-stone-50"}`}>
       <label className="flex items-center gap-2 text-sm font-semibold text-stone-900">
         <input type="checkbox" checked={activa} disabled={fija} onChange={cambiar} className="h-4 w-4 flex-none accent-cdmb-600" />
+        <Icono de={REDES[red].nombre} className="h-4 w-4 text-cdmb-600" />
         {REDES[red].nombre}
-        <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? `${cuentas.conDato.toLocaleString("es-CO")} de ${cuentas.total.toLocaleString("es-CO")} ${red === "MDC" ? "puntos" : "estaciones"} con datos` : "No se muestra"}</span>
+        <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? `${cuentas.conDato.toLocaleString("es-CO")} ${red === "MDC" ? (cuentas.conDato === 1 ? "punto" : "puntos") : cuentas.conDato === 1 ? "estación" : "estaciones"}` : "No se muestra"}</span>
       </label>
       {activa ? (
         <>
@@ -80,6 +83,12 @@ function RedDelMapa({ red, activa, fija, cuentas, cambiar, name, rotulo, valor, 
             {definicionParametro(red, valor)} {punto}
             {ultimo && ` Último dato: ${fechaTexto(ultimo)}.`}
           </p>
+          {otras > 0 && (
+            <p className="mt-1.5 flex gap-1.5 text-xs text-stone-600">
+              <span className="mt-0.5 h-3 w-3 flex-none rounded-full border border-stone-600 bg-stone-200" aria-hidden />
+              En gris, {otras.toLocaleString("es-CO")} {red === "MDC" ? (otras === 1 ? "punto" : "puntos") : otras === 1 ? "estación" : "estaciones"} sin datos en el periodo y con datos en otras fechas.
+            </p>
+          )}
         </>
       ) : (
         <input type="hidden" name={name} value={valor} />
@@ -97,63 +106,66 @@ function Herramienta({ texto, icono: Icono, accion }: { texto: string; icono: ty
 }
 
 /** De una estación sin datos en el periodo se muestra lo que midió antes. */
-function Ficha({ punto: p, parametro, capas, consulta, cerrar }: { punto: PuntoVisor | EstacionSinDato; parametro: string; capas: CapaCargada[]; consulta: string; cerrar: () => void }) {
+function Ficha({ punto: p, parametro, capas, consulta, cerrar, alCargar, className }: { punto: PuntoVisor | EstacionSinDato; parametro: string; capas: CapaCargada[]; consulta: string; cerrar: () => void; alCargar?: () => void; className: string }) {
+  const conDato = "texto" in p ? p : null;
   return (
-    <article className="absolute right-3 top-3 z-[1000] max-h-[calc(100%-3rem)] w-[300px] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-md border border-stone-300 bg-white shadow-lg" aria-label={titulo(p)}>
-      <div className="flex items-start gap-2 px-4 pt-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-stone-900">{titulo(p)}</h2>
-          <p className="text-xs text-stone-500">
-            {REDES[p.red].nombre}, {p.municipio}
-          </p>
+    <article className={`rounded-md border border-stone-300 bg-white px-4 pb-3 pt-2.5 ${className}`} aria-label={titulo(p)}>
+      <div className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-1">
+          <div>
+            <h2 className="text-sm font-semibold text-stone-900">{titulo(p)}</h2>
+            <p className="text-xs text-stone-500">
+              {REDES[p.red].nombre}, {p.municipio}
+            </p>
+          </div>
+          {conDato ? (
+            <>
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="text-2xl font-semibold tabular-nums leading-none text-stone-900">{conDato.texto}</span>
+                {conDato.categoria && (
+                  <span className="rounded px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: conDato.categoria.fondo, color: conDato.categoria.texto }}>
+                    {conDato.categoria.nombre}
+                  </span>
+                )}
+                <span className="text-xs text-stone-500">{conDato.indicador}</span>
+              </p>
+              <dl className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+                {conDato.detalle.map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="inline text-stone-500">{k}: </dt>
+                    <dd className="inline tabular-nums text-stone-900">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          ) : (
+            "desde" in p && (
+              <p className="text-xs text-stone-600">
+                Sin datos en el periodo. Tiene datos del {fechaTexto(p.desde)} al {fechaTexto(p.hasta)}.
+              </p>
+            )
+          )}
+          <Link prefetch={false} href={consulta} className="text-xs font-medium text-cdmb-700 hover:underline">
+            Abrir en Consulta de datos
+          </Link>
         </div>
         <button type="button" onClick={cerrar} aria-label="Cerrar la ficha" className="rounded p-0.5 text-stone-500 hover:bg-stone-100">
           <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
-      <div className="px-4 pb-4 pt-2">
-        {"texto" in p ? (
-          <>
-        <p className="flex flex-wrap items-center gap-2">
-          <span className="text-2xl font-semibold tabular-nums text-stone-900">{p.texto}</span>
-          {p.categoria && (
-            <span className="rounded px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: p.categoria.fondo, color: p.categoria.texto }}>
-              {p.categoria.nombre}
-            </span>
-          )}
-        </p>
-        <p className="text-xs text-stone-500">{p.indicador}</p>
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
-          {p.detalle.map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-stone-500">{k}</dt>
-              <dd className="text-right tabular-nums text-stone-900">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        {p.incompleto && <p className="mt-2 text-xs text-stone-600">Dato en menos del 75 % de los días: la cifra no representa el periodo.</p>}
-        <SerieMini serie={p.serie} titulo={p.tituloSerie} techo={p.red === "MDC" ? 1 : 0} />
-          </>
-        ) : (
-          <p className="text-xs text-stone-600">
-            Sin datos en el periodo. Tiene datos del {fechaTexto(p.desde)} al {fechaTexto(p.hasta)}.
-          </p>
-        )}
-        <DatosEstacion id={p.id} parametro={parametro} grafica={!("texto" in p)} />
+      {conDato?.incompleto && <p className="mt-1 text-xs text-stone-600">Dato en menos del 75 % de los días: la cifra no representa el periodo.</p>}
+      <DatosEstacion id={p.id} parametro={parametro} alCargar={alCargar} grafica={conDato && conDato.serie.length > 1 ? <SerieMini serie={conDato.serie} titulo={conDato.tituloSerie} techo={p.red === "MDC" ? 1 : 0} /> : undefined}>
         {capas.length > 0 && (
-          <dl className="mt-2 space-y-1 border-t border-stone-200 pt-2 text-xs">
+          <dl className="mt-3 space-y-0.5 text-xs">
             {capas.map((c) => (
               <div key={c.capa.id}>
-                <dt className="text-stone-500">{c.capa.etiqueta}</dt>
-                <dd className="text-stone-900">{nombresDelPunto(c, p) || (c.capa.id === "hidro" ? "Ninguno a 500 m o menos" : "Fuera de esta capa")}</dd>
+                <dt className="inline text-stone-500">{c.capa.etiqueta}: </dt>
+                <dd className="inline text-stone-900">{nombresDelPunto(c, p) || (c.capa.id === "hidro" ? "ninguno a 500 m o menos" : "fuera de esta capa")}</dd>
               </div>
             ))}
           </dl>
         )}
-        <Link prefetch={false} href={consulta} className="mt-3 inline-block text-xs font-medium text-cdmb-700 hover:underline">
-          Abrir en Consulta de datos
-        </Link>
-      </div>
+      </DatosEstacion>
     </article>
   );
 }
@@ -240,6 +252,21 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     [modo, poligonos],
   );
   const ficha = visibles.find((p) => p.id === elegido) ?? grises.find((p) => p.id === elegido);
+  const cuadro = useRef<HTMLDivElement>(null);
+  const debajo = useRef<HTMLDivElement>(null);
+  const [lat, lon] = [ficha?.lat, ficha?.lon];
+  /** Corre el mapa cuando la ficha tapa el punto elegido. */
+  const despejar = useCallback(() => {
+    const m = mapa.current;
+    const tapado = cuadro.current?.offsetHeight ?? 0;
+    if (!m || !tapado || lat === undefined || lon === undefined) return;
+    const { y } = m.latLngToContainerPoint([lat, lon]);
+    if (y < tapado + 40) m.panBy([0, y - (tapado + m.getSize().y) / 2]);
+    cuadro.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [lat, lon]);
+  const bajar = useCallback(() => {
+    if (debajo.current?.offsetHeight) debajo.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, []);
   const nombreAire = visor.parametros.find((p) => p.codigo === visor.parametro)?.nombre ?? "";
   const avisar = (t: string) => {
     setAviso(t);
@@ -607,9 +634,8 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                   )}
                   {sinDato > 0 && (
                     <p className="mt-3 text-[11px] leading-snug text-stone-600">
-                      {sinDato === 1 ? "1 estación o punto tiene" : `${sinDato} estaciones o puntos tienen`} datos en otras fechas.{" "}
                       <Link prefetch={false} href={`/red-monitoreo/visor?${new URLSearchParams({ parametro: visor.parametro, agua: visor.agua, hidro: visor.hidro, ver: visor.ultimo ? "ultimo" : "resumen", periodo: "todo", ...(filtro.redes.length < ORDEN.length && { red: filtro.redes.join(",") }) })}`} className="font-medium text-cdmb-700 hover:underline">
-                        Ver toda la serie
+                        Ver todas las fechas
                       </Link>
                     </p>
                   )}
@@ -715,7 +741,11 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
             <Herramienta texto="Descargar imagen del mapa" icono={Camera} accion={() => void imagen()} />
           </div>
           <Leyenda puntos={visibles} grises={grises.length} aire={nombreAire} escalas={visor.escalas} ultimos={visor.ultimos} />
-          {ficha && <Ficha punto={ficha} parametro={parametroRed[ficha.red]} capas={encendidas} consulta={consultaDe(ficha)} cerrar={() => setElegido(null)} />}
+          {ficha && (
+            <div ref={cuadro} className="absolute left-16 right-3 top-3 z-[1000] hidden md:block">
+              <Ficha punto={ficha} parametro={parametroRed[ficha.red]} capas={encendidas} consulta={consultaDe(ficha)} cerrar={() => setElegido(null)} alCargar={despejar} className="shadow-lg" />
+            </div>
+          )}
           {aviso && (
             <p role="status" className="absolute bottom-6 left-1/2 z-[1002] max-w-[90%] -translate-x-1/2 rounded-md bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">
               {aviso}
@@ -723,6 +753,12 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
           )}
         </div>
       </div>
+      {/* En el teléfono la ficha no cabe sobre el mapa: va debajo. */}
+      {ficha && (
+        <div ref={debajo} className="mt-3 md:hidden">
+          <Ficha punto={ficha} parametro={parametroRed[ficha.red]} capas={encendidas} consulta={consultaDe(ficha)} cerrar={() => setElegido(null)} alCargar={bajar} className="" />
+        </div>
+      )}
     </div>
   );
 }

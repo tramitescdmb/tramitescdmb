@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, CloudRain, Droplets, FlaskConical, Gauge, GitCompare, MapPin, Microscope, ThermometerSun, TrendingUp, TriangleAlert, Wind } from "lucide-react";
+import { CalendarDays, CloudRain, Droplets, FlaskConical, Gauge, GitCompare, MapPin, Microscope, Search, ThermometerSun, TrendingUp, TriangleAlert, Wind } from "lucide-react";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, leerConsulta, type Busqueda, type Consulta } from "@/lib/red-monitoreo-datos";
 import { leerPeriodo, NOTAS_SERIE, sumarDias } from "@/lib/red-monitoreo";
 import { aniosPorEstacion, compararEstaciones, esContinua, minarEstacion, minarRed } from "@/lib/red-monitoreo-analisis";
@@ -43,6 +43,7 @@ import { Inferencias } from "@/components/red-monitoreo/Inferencias";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { Pestanas } from "@/components/red-monitoreo/Pestanas";
 import { FICHA_INFERENCIA, FICHA_MINERIA, FICHAS_MINERIA, FICHAS_MINERIA_TODAS } from "@/lib/red-monitoreo-fichas";
+import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Minería de datos de la red de monitoreo — CDMB" };
 
@@ -160,7 +161,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         <input type="hidden" name="red" value={red} />
         {vista && <input type="hidden" name="vista" value={vista} />}
         <label className="text-xs font-medium text-stone-600">
-          Parámetro
+          <Rotulo>Parámetro</Rotulo>
           <select name="parametro" defaultValue={p.codigo} className={CAMPO}>
             {c.parametros.map((x) => (
               <option key={x.codigo} value={x.codigo}>
@@ -170,7 +171,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           </select>
         </label>
         <label className="text-xs font-medium text-stone-600">
-          Estación
+          <Rotulo>Estación</Rotulo>
           <select name="estacion" defaultValue={actual} className={CAMPO}>
             {c.estaciones.length > 1 && <option value={TODAS}>Todas las estaciones ({c.estaciones.length.toLocaleString("es-CO")})</option>}
             {c.estaciones.map((e) => (
@@ -181,7 +182,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           </select>
         </label>
         <CampoPeriodo desde={desde} hasta={hasta} clave={clave} disponible={disponible} />
-        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Analizar</button>
+        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Analizar</button>
         <ExplicacionParametro red={red} parametro={p.codigo} />
       </form>
 
@@ -190,7 +191,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         <div className="float-right ml-4">
           <Descargas consulta={consulta} estacion={estacion?.id} descarga={descarga} />
         </div>
-        <h2 className="text-lg font-semibold text-stone-900">{estacion?.nombre ?? `Todas las estaciones (${m.conjunto?.estaciones.toLocaleString("es-CO")} con datos en el periodo)`}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Estación" className="h-5 w-5 text-cdmb-600" />{estacion?.nombre ?? `Todas las estaciones (${m.conjunto?.estaciones.toLocaleString("es-CO")} con datos en el periodo)`}</h2>
         <p className="text-sm text-stone-600">
           {p.nombre}
           {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? (todas ? "días de medición, contados por estación" : "días") : "muestras"} · ${intervalo(m.desde, m.hasta)}` : " · Sin datos en el periodo"}
@@ -237,7 +238,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
       )}
       {m.lluvia && (
-        <TarjetaTablero icon={CloudRain} titulo="Días con lluvia y sin lluvia" descripcion={`Promedio (${unidad}), ${intervalo(m.lluvia.desde, m.lluvia.hasta)}`} detalle={fichas.lluvia}>
+        <TarjetaTablero icon={CloudRain} titulo="Contraste entre días con y sin precipitación" descripcion={`Promedio (${unidad}), ${intervalo(m.lluvia.desde, m.lluvia.hasta)}`} detalle={fichas.lluvia}>
           <Analisis lectura={lecturaLluvia(m, contexto)}>
             <Columnas
               datos={[
@@ -250,7 +251,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
       )}
       {m.excedencias && m.excedencias.anios.length > 0 && (
-        <TarjetaTablero icon={Gauge} titulo="Días sobre el límite diario" descripcion={`${todas ? "Días por año con al menos una estación sobre el límite" : "Días por año"}, ${m.excedencias.anios[0].anio} a ${m.excedencias.anios[m.excedencias.anios.length - 1].anio}`} detalle={fichas.excedencias(p)}>
+        <TarjetaTablero icon={Gauge} titulo="Excedencias del límite diario" descripcion={`${todas ? "Días por año con al menos una estación sobre el límite" : "Días por año"}, ${m.excedencias.anios[0].anio} a ${m.excedencias.anios[m.excedencias.anios.length - 1].anio}`} detalle={fichas.excedencias(p)}>
           <Analisis lectura={lecturaExcedencias(m, contexto)}>
             <Columnas datos={m.excedencias.anios.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio} (${a.validos} días medidos)`, valor: a.dias }))} unidad="días" />
           </Analisis>
@@ -264,7 +265,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
       )}
       {m.desviaciones.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo="Últimos meses del periodo frente al promedio histórico" descripcion={unidad} detalle={fichas.desviaciones}>
+        <TarjetaTablero icon={CalendarDays} titulo="Anomalía mensual frente al promedio histórico" descripcion={unidad} detalle={fichas.desviaciones}>
           <Analisis lectura={lecturaDesviaciones(m, contexto)}>
             <Desviaciones datos={m.desviaciones} unidad={unidad} />
           </Analisis>
@@ -390,7 +391,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
       )}
       {m.efectoEnso && (
-        <TarjetaTablero icon={ThermometerSun} titulo="Efecto de El Niño y La Niña" descripcion="Diferencia media frente al promedio de cada mes" detalle={fichas.enso}>
+        <TarjetaTablero icon={ThermometerSun} titulo="Asociación con El Niño y La Niña (ENSO)" descripcion="Diferencia media frente al promedio de cada mes" detalle={fichas.enso}>
           <Analisis lectura={lecturaEnso(m)}>
             <BarrasDivergentes
               datos={m.efectoEnso.fases.map((f) => ({ clave: f.fase, etiqueta: FASES_ENSO[f.fase], valor: f.cambio, texto: signo(f.cambio, porcentaje(f.cambio)), nota: `${f.n} meses` }))}

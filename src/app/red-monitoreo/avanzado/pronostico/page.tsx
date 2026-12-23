@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, ChartLine, ShieldCheck } from "lucide-react";
+import { CalendarClock, ChartLine, Search, ShieldCheck } from "lucide-react";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { calcularIca, categoriaIca, sumarDias } from "@/lib/red-monitoreo";
 import { numero } from "@/lib/red-monitoreo-estadistica";
@@ -13,6 +13,8 @@ import { DIAS_PRONOSTICO, pronosticoAire, PRONOSTICABLES } from "@/lib/red-monit
 import { TarjetaTablero } from "@/components/tablero";
 import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { GraficaEstimada } from "@/components/red-monitoreo/GraficaEstimada";
+import { Rotulo } from "@/components/red-monitoreo/iconos";
+import { Destacado } from "@/components/red-monitoreo/Destacado";
 
 export const metadata: Metadata = { title: "Pronóstico del aire — Red de monitoreo — CDMB" };
 
@@ -46,7 +48,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
       <PresentacionMetodo metodo={m} />
       <form key={`${p.codigo}|${elegida?.estacion.id}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-3 print:hidden">
         <label className="text-xs font-medium text-stone-600">
-          Contaminante
+          <Rotulo>Contaminante</Rotulo>
           <select name="parametro" defaultValue={p.codigo} className={CAMPO}>
             {PRONOSTICABLES.map((x) => (
               <option key={x.codigo} value={x.codigo}>
@@ -56,7 +58,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
           </select>
         </label>
         <label className="text-xs font-medium text-stone-600">
-          Estación de las gráficas
+          <Rotulo>Estación de las gráficas</Rotulo>
           <select name="estacion" defaultValue={elegida?.estacion.id} className={CAMPO}>
             {conDatos.map((e) => (
               <option key={e.estacion.id} value={e.estacion.id}>
@@ -65,7 +67,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
             ))}
           </select>
         </label>
-        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
       </form>
 
       {confiables.length === 0 ? (
@@ -77,9 +79,9 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
           icon={CalendarClock}
           titulo="ICA del aire estimado por estación"
           descripcion={`${p.nombre}, ${fechaTexto(fechas[0])} a ${fechaTexto(fechas[fechas.length - 1])}`}
-          detalle="Valor estimado de cada día y, debajo, la concentración y su intervalo. La tabla «Margen de error medido» dice qué parte de los días comprobados quedó dentro del intervalo. No es una medición y no reemplaza el ICA oficial del SVCA."
+          detalle="Valor estimado de cada día y, debajo, la concentración y su intervalo. La tabla «Error de estimación según la anticipación» dice qué parte de los días comprobados quedó dentro del intervalo. No es una medición y no reemplaza el ICA oficial del SVCA."
         >
-          <p className="mb-3 text-sm text-stone-700">
+          <Destacado tono={mayor && p.limite && mayor.d.valor > p.limite.valor ? "alerta" : "dato"} className="mb-4">
             {mayor && (
               <>
                 El valor más alto se estima en {mayor.e.estacion.nombre}, el {fechaTexto(mayor.d.fecha)}: {numero(mayor.d.valor)} {unidad}, entre {numero(mayor.d.bajo)} y {numero(mayor.d.alto)}.
@@ -94,7 +96,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                 </Link>
               </>
             )}
-          </p>
+          </Destacado>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-sm">
               <thead className="text-xs text-stone-600">
@@ -149,21 +151,21 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
         <>
           <TarjetaTablero
             icon={ChartLine}
-            titulo="Lo que se habría pronosticado y lo que se midió"
+            titulo="Contraste diario entre concentración estimada y medida"
             descripcion={`${elegida.estacion.nombre}, ${p.nombre} (${unidad})`}
             detalle={`Último año comprobado, día por día. Cada mes se estimó con el ajuste hecho solo con los meses anteriores y con los incendios conocidos la víspera. El archivo de incendios de la NASA llega hasta el ${fechaTexto(ARCHIVO.hasta)}.`}
           >
             <GraficaEstimada puntos={comprobada.porDia.slice(-DIAS_GRAFICA)} unidad={unidad} titulo={`${p.nombre} medido y estimado en ${elegida.estacion.nombre}`} limite={p.limite?.valor} />
           </TarjetaTablero>
-          <TarjetaTablero icon={ChartLine} titulo="Comprobación mes a mes" descripcion={`${elegida.estacion.nombre}, ${p.nombre} (${unidad})`} detalle="Promedio de los días comprobados de cada mes, medido y estimado.">
-            <GraficaEstimada porMes puntos={comprobada.porMes.filter((x) => x.dias >= DIAS_MES).map((x) => ({ fecha: `${x.mes}-01`, medido: x.medido, estimado: x.estimado }))} unidad={unidad} titulo="Promedio mensual medido y estimado" />
+          <TarjetaTablero icon={ChartLine} titulo="Validación mensual del modelo" descripcion={`${elegida.estacion.nombre}, ${p.nombre} (${unidad})`} detalle="Promedio de los días comprobados de cada mes, medido y estimado.">
+            <GraficaEstimada porMes puntos={comprobada.porMes.filter((x) => x.dias >= DIAS_MES).map((x) => ({ fecha: `${x.mes}-01`, medido: x.medido, estimado: x.estimado }))} unidad={unidad} titulo="Promedio mensual, medido y estimado" />
           </TarjetaTablero>
         </>
       )}
 
       <TarjetaTablero
         icon={ShieldCheck}
-        titulo="Margen de error medido"
+        titulo="Error de estimación según la anticipación"
         descripcion={`${p.nombre} (${unidad})`}
         detalle={`Error medio del pronóstico en días que ya se midieron, según la anticipación. Entre paréntesis, cuánto reduce el error frente a usar solo la temporada del año. Se publica el día con ${MESES_COMPROBADOS} meses comprobados o más y una reducción de ${MEJORA_MINIMA * 100} % o más.`}
       >

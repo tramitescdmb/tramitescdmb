@@ -5,11 +5,15 @@ import { TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { Formula } from "@/components/red-monitoreo/Formula";
 import { Presentacion } from "@/components/red-monitoreo/Marco";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div className="break-inside-avoid">
-      <h3 className="text-sm font-semibold text-stone-900">{titulo}</h3>
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+        <Icono de={titulo} className="h-4 w-4 text-cdmb-600" />
+        {titulo}
+      </h3>
       <div className="mt-1.5 text-sm leading-relaxed text-stone-700">{children}</div>
     </div>
   );
@@ -43,7 +47,7 @@ export function FichaMetodo({ metodo: m, titulo = "Fuentes, margen de error y li
           <table className="w-full min-w-[42rem] text-sm">
             <thead className="border-b border-stone-200 bg-stone-50 text-left text-xs text-stone-600">
               <tr>
-                {["Fuente", "Qué información se lee", "Actualización"].map((t) => (
+                {["Fuente", "Información consultada", "Actualización"].map((t) => (
                   <th key={t} scope="col" className="px-3 py-2 font-medium">
                     {t}
                   </th>
@@ -72,7 +76,7 @@ export function FichaMetodo({ metodo: m, titulo = "Fuentes, margen de error y li
           </table>
         </div>
         <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
-          <Bloque titulo="Cómo se calcula">
+          <Bloque titulo="Método de cálculo">
             <Lista textos={m.calculo} />
             {m.formulas?.map((f) => (
               <div key={f.latex} className="mt-2">

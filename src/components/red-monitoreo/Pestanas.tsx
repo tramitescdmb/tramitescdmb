@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 /** Pestañas de un grupo. La activa es la de la dirección actual, salvo que la vista la indique porque comparte dirección con las demás. */
 export function Pestanas({ grupo, vistas }: { grupo: string; vistas: { ruta: string; nombre: string; activa?: boolean }[] }) {
@@ -14,8 +15,9 @@ export function Pestanas({ grupo, vistas }: { grupo: string; vistas: { ruta: str
           prefetch={false}
           href={v.ruta}
           aria-current={v.activa ? "page" : undefined}
-          className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${v.activa ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
+          className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium ${v.activa ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
         >
+          <Icono de={v.nombre} />
           {v.nombre}
         </Link>
       ))}

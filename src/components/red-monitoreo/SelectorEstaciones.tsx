@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { Rotulo } from "@/components/red-monitoreo/iconos";
 
 const plano = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -28,7 +29,7 @@ export function SelectorEstaciones({ opciones, elegidas, titulo = "Estaciones", 
   const campo = "w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900";
   return (
     <div className="relative text-xs font-medium text-stone-600">
-      {titulo}
+      <Rotulo>{titulo}</Rotulo>
       {!todas && [...marcadas].map((id) => <input key={id} type="hidden" name="estacion" value={id} />)}
       <details className="group mt-1">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm font-normal text-stone-900 [&::-webkit-details-marker]:hidden">
