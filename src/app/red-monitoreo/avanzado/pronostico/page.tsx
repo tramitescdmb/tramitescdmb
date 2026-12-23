@@ -158,7 +158,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
             })}
           </ul>
           <p className="border-t border-stone-200 pt-3 text-xs leading-relaxed text-stone-600">
-            En cada día: ICA del aire, categoría y concentración estimada. Lo usual es el valor central de los días medidos en {mes}, de {ARCHIVO.desde.slice(0, 4)} a {ARCHIVO.hasta.slice(0, 4)}. Los incendios se cuentan hasta ayer, {diaMes(sumarDias(hoy, -1))}, porque el día de hoy no ha terminado.
+            En cada día: ICA del aire, categoría y concentración estimada. Lo usual es el valor central de los días medidos en {mes} desde {ARCHIVO.desde.slice(0, 4)}. Los incendios se cuentan hasta ayer, {diaMes(sumarDias(hoy, -1))}, porque el día de hoy no ha terminado.
             {ultimaMedicion && ` La última medición del SVCA cargada en el SIC es del ${fechaTexto(ultimaMedicion)}.`}
           </p>
         </TarjetaTablero>
