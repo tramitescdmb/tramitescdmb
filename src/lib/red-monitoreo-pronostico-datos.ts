@@ -66,11 +66,12 @@ export async function pronosticoAire(p: Parametro, hoy: string) {
     });
     return { estacion, comprobaciones, estimados, habitual };
   });
+  const ultimaMedicion = series.flatMap((s) => s.dias.at(-1)?.fecha ?? []).sort().at(-1) ?? null;
   // Mediana de las detecciones de cinco días en ese mes calendario, para saber si las recientes son muchas o pocas.
   const totales: number[] = [];
   for (let dia = ARCHIVO.desde; dia <= ARCHIVO.hasta; dia = sumarDias(dia, 1)) {
     const n = dia.slice(5, 7) === hoy.slice(5, 7) ? hasta(dia) : null;
     if (n) totales.push(n[0] + n[1]);
   }
-  return { consultado: incendios.consultado, recientes: hasta(sumarDias(hoy, -1)), incendiosDelMes: totales.length ? mediana(totales) : null, estaciones };
+  return { consultado: incendios.consultado, recientes: hasta(sumarDias(hoy, -1)), incendiosDelMes: totales.length ? mediana(totales) : null, ultimaMedicion, estaciones };
 }

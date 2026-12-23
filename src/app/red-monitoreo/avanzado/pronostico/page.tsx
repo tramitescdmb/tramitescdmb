@@ -42,7 +42,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
   const m = metodo("pronostico");
   const p = PRONOSTICABLES.find((x) => x.codigo === uno("parametro")) ?? PRONOSTICABLES[0];
   const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
-  const { consultado, recientes, incendiosDelMes, estaciones } = await pronosticoAire(p, hoy);
+  const { consultado, recientes, incendiosDelMes, ultimaMedicion, estaciones } = await pronosticoAire(p, hoy);
   const unidad = p.unidad!;
   const conDatos = estaciones.filter((e) => e.comprobaciones[0]);
   const confiables = estaciones.filter((e) => e.estimados.length > 0);
@@ -89,7 +89,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
           icon={CalendarClock}
           titulo="ICA del aire estimado por estación"
           descripcion={`${p.nombre}, ${fechaTexto(fechas[0])} a ${fechaTexto(fechas[fechas.length - 1])}`}
-          detalle="Valor estimado de cada día y, debajo, la concentración y su intervalo. No es una medición y no reemplaza el ICA oficial del SVCA."
+          detalle="Los valores son estimados, no medidos: ICA del aire de cada día y, debajo, la concentración y su intervalo. No reemplazan el ICA oficial del SVCA."
         >
           {general && (
             <Destacado
@@ -114,6 +114,15 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
               <Texto>{general.sintesis}</Texto>
             </Destacado>
           )}
+          <div className="mb-4">
+            <Cifras
+              cifras={[
+                { nombre: "Incendios del satélite, casi en tiempo real", valor: `hasta el ${fechaTexto(sumarDias(hoy, -1))}` },
+                { nombre: "Mediciones del SVCA con que se ajusta el cálculo", valor: `${ARCHIVO.desde.slice(0, 4)} a ${ARCHIVO.hasta.slice(0, 4)}` },
+                ...(ultimaMedicion ? [{ nombre: "Última medición del SVCA cargada", valor: fechaTexto(ultimaMedicion) }] : []),
+              ]}
+            />
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-sm">
               <thead className="text-xs text-stone-600">
@@ -123,7 +132,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                   </th>
                   {fechas.map((f) => (
                     <th key={f} scope="col" className="font-medium">
-                      {f === hoy ? "hoy" : diaTexto(f)}
+                      {f === hoy ? `hoy, ${diaTexto(f)}` : diaTexto(f)}
                     </th>
                   ))}
                 </tr>

@@ -43,10 +43,10 @@ export const METODOS: Metodo[] = [
     clave: "pronostico",
     nombre: "Pronóstico del aire",
     ruta: "/red-monitoreo/avanzado/pronostico",
-    objeto: "Estima el ICA del aire de cada estación para hoy y los cuatro días siguientes, a partir de los incendios que detecta el satélite NOAA-20 (sensor VIIRS, sistema FIRMS de la NASA) en la jurisdicción de la CDMB y su entorno.",
+    objeto: "Estima cómo puede estar el aire en cada estación hoy y los cuatro días siguientes. No es una medición: el SVCA carga sus datos por meses. El cálculo parte de los incendios que el satélite NOAA-20 detectó hasta ayer en la jurisdicción de la CDMB y su entorno (sensor VIIRS, sistema FIRMS de la NASA).",
     esquema: {
-      entrada: "Promedio diario de PM2.5, PM10 u ozono que midió el SVCA desde 2022, e incendios que detectó el satélite hasta ayer.",
-      calculo: "Regresión en cada estación entre la concentración, los incendios de los cinco días anteriores y la época del año.",
+      entrada: "Incendios que detectó el satélite hasta ayer, y promedios diarios de PM2.5, PM10 u ozono que midió el SVCA de 2022 a 2025.",
+      calculo: "Con los años medidos se establece cuánto cambia cada estación según los incendios de los cinco días anteriores y la época del año (regresión). Esa relación se aplica a los incendios recientes.",
       resultado: "ICA del aire estimado para hoy y los cuatro días siguientes, con su intervalo y la probabilidad de superar la norma.",
       aplicacion: "Anticipar días de concentración alta por humo de incendios. No reemplaza la medición ni declara niveles de alerta.",
     },

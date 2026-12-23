@@ -150,7 +150,7 @@ export const FICHAS_MINERIA = {
   atipicos: "Hasta ocho registros con puntaje z modificado de 3,5 o más, ordenados por su distancia a la mediana del periodo.",
   comparacion: (p: Parametro, continua: boolean) =>
     `${!continua ? "Mediana" : p.acumulado ? "Total" : "Media"} del último año ${continua ? "completo" : "con muestras"} de cada estación, el grupo al que pertenece (K-medias) y su tendencia (Mann-Kendall).`,
-  inferencias: "Mecanismo físico, químico o climático más compatible con cada resultado, según las cifras de todo el periodo consultado, y la gráfica que lo respalda.",
+  inferencias: "Causa más compatible con cada resultado, según las cifras de todo el periodo consultado, y la gráfica que la respalda. Las pruebas estadísticas y las fuentes están en «Sustento técnico».",
   asociaciones: (continua: boolean) => `Correlación del parámetro con los demás que se miden ${continua ? "el mismo día" : "en la misma muestra"} y en la misma estación.`,
   enso: "Anomalía media de los meses en cada fase, según el Índice Oceánico de El Niño (ONI): anomalía de la temperatura del mar en la región Niño 3.4, promedio de tres meses. Lo publica cada mes el Centro de Predicción Climática de la NOAA (cpc.ncep.noaa.gov) y el SIC lo consulta una vez al día.",
   aportes: "Descomposición de la distancia entre el ICA7 medio y su valor óptimo, según el peso y el subíndice de cada variable.",

@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { GraficaInferencia } from "@/components/red-monitoreo/GraficaInferencia";
 import type { InferenciaDe } from "@/lib/red-monitoreo-inferencias";
 import { Icono } from "@/components/red-monitoreo/iconos";
@@ -17,6 +18,24 @@ function Parte({ titulo, children }: { titulo: string; children: string }) {
   );
 }
 
+/** Pruebas estadísticas, alcance de los datos y fuentes de una conclusión. */
+const Sustento = ({ f }: { f: InferenciaDe }) => (
+  <div className="space-y-2 text-xs leading-relaxed text-stone-600">
+    {f.pruebas && f.pruebas.length > 0 && (
+      <dl className="space-y-0.5">
+        {f.pruebas.map((x) => (
+          <div key={x.nombre} className="flex justify-between gap-4">
+            <dt>{x.nombre}</dt>
+            <dd className="text-right font-medium tabular-nums text-stone-800">{unida(x.valor)}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
+    <p>{unida(f.alcance)}</p>
+    {f.fuentes && <p>Fuentes: {f.fuentes.join("; ")}.</p>}
+  </div>
+);
+
 /** Franja con las cifras que sustentan una conclusión. */
 export const Cifras = ({ cifras }: { cifras: { nombre: string; valor: string }[] }) => (
   <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-stone-200 bg-stone-200 sm:flex print:flex">
@@ -30,8 +49,9 @@ export const Cifras = ({ cifras }: { cifras: { nombre: string; valor: string }[]
 );
 
 /**
- * Una fila por resultado: a la izquierda, la conclusión, el mecanismo que la explica y su alcance; a la derecha, la gráfica
- * que la respalda; entre ambas, las cifras que la sustentan. `enTarjeta` omite el título, que ya lo tiene la tarjeta.
+ * Una fila por resultado: la conclusión, las cifras que la sustentan y la explicación junto a la gráfica. Las pruebas
+ * estadísticas, el alcance y las fuentes quedan plegados; impresos salen siempre. `enTarjeta` omite el título, que ya lo
+ * tiene la tarjeta.
  */
 export function Inferencias({ filas, enTarjeta = false }: { filas: InferenciaDe[]; enTarjeta?: boolean }) {
   return (
@@ -50,9 +70,20 @@ export function Inferencias({ filas, enTarjeta = false }: { filas: InferenciaDe[
           {f.cifras.length > 0 && <Cifras cifras={f.cifras} />}
           <div className={f.grafica ? "gap-x-10 md:grid md:grid-cols-2 print:grid print:grid-cols-2 print:gap-x-6" : ""}>
             <div className={f.grafica ? "space-y-3" : "space-y-3 md:grid md:grid-cols-2 md:gap-x-10 md:space-y-0"}>
-              <Parte titulo="Mecanismo">{f.texto}</Parte>
-              <Parte titulo="Alcance">{f.alcance}</Parte>
-              {f.fuentes && <p className="text-xs text-stone-500 md:col-span-2">Fuentes: {f.fuentes.join("; ")}.</p>}
+              <Parte titulo="Explicación">{f.texto}</Parte>
+              <details className="group rounded-md border border-stone-200 print:hidden">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
+                  <Icono de="Sustento técnico" className="h-3.5 w-3.5" />
+                  Sustento técnico
+                  <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="border-t border-stone-200 px-3 py-2.5">
+                  <Sustento f={f} />
+                </div>
+              </details>
+              <div className="hidden print:block">
+                <Sustento f={f} />
+              </div>
             </div>
             {f.grafica && (
               <div className="mt-3 md:mt-0 print:mt-0">

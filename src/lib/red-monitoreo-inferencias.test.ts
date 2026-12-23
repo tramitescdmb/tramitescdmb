@@ -6,7 +6,7 @@ import { tendencia } from "./red-monitoreo-estadistica";
 import { nombreCorto } from "./red-monitoreo-formato";
 import * as inferir from "./red-monitoreo-inferencias";
 import { marcasDe, type GraficaBarras } from "./red-monitoreo-inferencias-graficas";
-import { ensoDeRespaldo } from "./red-monitoreo-oni";
+import { claveMes, ensoDeRespaldo } from "./red-monitoreo-oni";
 
 const vacia: Mineria = {
   dias: 0, desde: null, hasta: null, anios: [], tendencia: null, meses: [], mes: null, pMes: null, semana: null, pSemana: null, atipicos: [], totalAtipicos: 0,
@@ -31,7 +31,7 @@ describe("inferencias de la minería de datos", () => {
   it("reconoce el régimen bimodal y no habla de temporada si la prueba no la comprueba", () => {
     const mes = [20, 40, 80, 150, 160, 80, 60, 70, 110, 170, 140, 50];
     const c = contexto("RHC", "PRECIPITACION");
-    expect(inferir.deMeses({ ...vacia, mes, pMes: prueba(0.001) }, c)!.sintesis).toBe("Régimen de lluvias bimodal, con máximo en mayo y octubre.");
+    expect(inferir.deMeses({ ...vacia, mes, pMes: prueba(0.001) }, c)!.sintesis).toBe("Dos temporadas de lluvia al año (régimen bimodal), con máximo en mayo y octubre.");
     const sin = inferir.deMeses({ ...vacia, mes, pMes: prueba(0.4) }, c)!;
     expect(sin.sintesis).toBe("No se comprueba una temporada definida.");
     expect(sin.texto).not.toContain("emisión");
@@ -46,16 +46,16 @@ describe("inferencias de la minería de datos", () => {
 
   it("distingue el efecto de fin de semana del ozono y del material particulado", () => {
     const de = (codigo: string, domingo: number) => inferir.deSemana({ ...vacia, semana: [20, 20, 20, 20, 20, 19, domingo], pSemana: prueba(0.001) }, contexto("AIRE", codigo)).sintesis;
-    expect(de("O38H", 24)).toContain("el ozono sube 20 %");
+    expect(de("O38H", 24)).toContain("El ozono sube 20 %");
     expect(de("PM10", 16)).toContain("baja 20 %");
-    expect(de("PM10", 20)).toBe("Sin ciclo semanal apreciable.");
+    expect(de("PM10", 20)).toBe("Los siete días de la semana tienen valores similares.");
   });
 
   it("dice qué días compara y de qué periodo son", () => {
     const c = contexto("AIRE", "PM25");
     const m: Mineria = { ...vacia, desde: "2022-09-03", hasta: "2026-10-31" };
     const semana = inferir.deSemana({ ...m, semana: [17, 18, 19, 19.5, 20, 19, 18.4], pSemana: prueba(0.001) }, c);
-    expect(semana.sintesis).toBe("Ciclo semanal sin reducción los domingos: el promedio más alto es el de los viernes y el más bajo, el de los lunes.");
+    expect(semana.sintesis).toBe("El promedio más alto es el de los viernes y el más bajo, el de los lunes. Los domingos no bajan.");
     expect(semana.texto).toContain("De 2022 a 2026, el promedio de los viernes es 18 % más alto que el de los lunes. El de los domingos se aparta solo 2 % del promedio de lunes a viernes");
     const lluvia = inferir.deLluvia({ ...m, lluvia: { conLluvia: 8.1, sinLluvia: 10, diasCon: 300, diasSin: 1100, desde: "2022-09-03", hasta: "2026-10-31", p: 0.001, u: 1, z: 3, superioridad: 0.4 } }, c);
     expect(lluvia.sintesis).toBe("De 2022 a 2026, el PM2.5 es 19 % menor los días con 1 mm de lluvia o más.");
@@ -70,9 +70,29 @@ describe("inferencias de la minería de datos", () => {
   it("compara la anomalía reciente con el signo que se espera bajo El Niño", () => {
     const meses = (cambio: (i: number) => number) => [5, 6, 7, 8, 9].map((mes, i) => ({ anio: 2023, mes, valor: 1, historico: 1, cambio: cambio(i) }));
     const de = (cambio: (i: number) => number) => inferir.deDesviaciones({ ...vacia, desviaciones: meses(cambio) }, contexto("RHC", "PRECIPITACION")).sintesis;
-    expect(de(() => -0.3)).toBe("Desvío de −30 % en promedio, concordante con El Niño.");
-    expect(de(() => 0.3)).toBe("Desvío de +30 % en promedio, contrario al esperado para El Niño.");
+    expect(de(() => -0.3)).toBe("Los últimos meses están en promedio 30 % por debajo de lo habitual, como se espera con El Niño.");
+    expect(de(() => 0.3)).toBe("Los últimos meses están en promedio 30 % por encima de lo habitual, al contrario de lo que se espera con El Niño.");
     expect(de((i) => (i % 2 ? -0.6 : 0.8))).toContain("sin un sentido definido");
+  });
+
+  it("fecha los episodios de El Niño y de La Niña y nombra los meses más altos", () => {
+    const enso = ensoDeRespaldo();
+    expect(inferir.episodios(enso, "nino", claveMes(2022, 8), claveMes(2026, 9))).toEqual(["mayo de 2023 a abril de 2024", "abril de 2026 a octubre de 2026"]);
+    expect(inferir.episodios(enso, "nina", claveMes(2022, 8), claveMes(2026, 9))).toEqual(["septiembre de 2022 a enero de 2023"]);
+    const valores = [18, 25, 30, 22, 12, 11, 11, 11, 11, 11, 11, 12];
+    const m: Mineria = { ...vacia, meses: [2023, 2024, 2025].map((anio) => ({ anio, valores: valores.map((v, i) => (anio === 2024 ? v + 20 : v + i / 100)) })) as Mineria["meses"] };
+    const { sintesis, texto, cifras } = inferir.deHistorico(m, contexto("AIRE", "PM25"));
+    expect(sintesis).toBe("Los meses más altos coinciden en su mayoría con El Niño.");
+    expect(texto).toContain("Los 4 meses más altos de la serie son marzo de 2024, febrero de 2024, abril de 2024 y enero de 2024.");
+    expect(cifras).toContainEqual({ nombre: "El Niño en la serie", valor: "mayo de 2023 a abril de 2024" });
+  });
+
+  it("el texto visible no usa pruebas ni símbolos estadísticos", () => {
+    const m: Mineria = { ...vacia, desde: "2022-09-03", hasta: "2026-10-31", semana: [20, 20, 20, 20, 20, 19, 16], pSemana: prueba(0.001), mes: [15, 24, 28, 22, 14, 13, 13, 12, 13, 12, 12, 14], pMes: prueba(0.001), asociaciones: [asociacion("NO2", 0.6)] };
+    for (const f of inferir.inferenciasDe(m, [], contexto("AIRE", "PM25"), (k) => nombreCorto("AIRE", k))) {
+      expect([f.sintesis, f.texto, ...f.cifras.flatMap((x) => [x.nombre, x.valor])].join(" ")).not.toMatch(/Kruskal|Friedman|Spearman|Mann|p [<=]|ρ|ε/);
+      expect(f.pruebas!.length).toBeGreaterThan(0);
+    }
   });
 
   it("explica solo las asociaciones significativas y según su signo", () => {
@@ -80,7 +100,7 @@ describe("inferencias de la minería de datos", () => {
     const r = de([asociacion("NO2", -0.6), asociacion("PRECIP", -0.1, false)]);
     expect(r.texto).toContain("titulación");
     expect(r.texto).not.toContain("precipitación");
-    expect(de([asociacion("NO2", 0.1, false)]).sintesis).toBe("Sin asociación comprobada con otros parámetros.");
+    expect(de([asociacion("NO2", 0.1, false)]).sintesis).toBe("Sin relación comprobada con otros parámetros.");
   });
 
   it("identifica la huella de las aguas residuales", () => {
