@@ -568,7 +568,8 @@ export default async function ContratacionAyudaPage() {
           demás GECON les muestra «Lo carga…» en lugar de «Subir». En esa etapa el checklist se ve por responsable (Unidad Gestora,
           Talento Humano, Banco de Proyectos, documentos del oferente, Oficina de Contratación, Presupuesto y legalización), con «Le
           corresponde a usted» en lo suyo, y arriba el recuadro «En qué va»: el paso del flujo, de quién es el turno, las firmas pendientes y
-          lo que falta revisar. El Administrador o el Jefe de contratación puede
+          lo que falta revisar. Un documento validado por error se vuelve a «Pendiente de revisión» con «Quitar validación» (con el motivo),
+          mientras la etapa siga abierta y el documento no tenga firmas. El Administrador o el Jefe de contratación puede
           cargar cualquiera para corregir, y si el expediente lo creó Contratación sin solicitud, Contratación también carga lo de los
           demás.
         </p>

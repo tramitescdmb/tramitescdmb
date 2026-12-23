@@ -9,6 +9,7 @@ const EVENTOS: Record<string, { icono: LucideIcon; etiqueta: string; clase: stri
   DOCUMENTO_ELIMINADO: { icono: Trash2, etiqueta: "Documento eliminado", clase: "bg-red-100 text-red-700" },
   DOCUMENTO_FIRMADO: { icono: FileSignature, etiqueta: "Documento firmado", clase: "bg-emerald-100 text-emerald-700" },
   DOCUMENTO_VALIDADO: { icono: CheckCircle2, etiqueta: "Documento validado", clase: "bg-emerald-100 text-emerald-700" },
+  DOCUMENTO_VALIDACION_QUITADA: { icono: Undo2, etiqueta: "Validación quitada", clase: "bg-amber-100 text-amber-800" },
   DOCUMENTO_RECHAZADO: { icono: FileX2, etiqueta: "Documento rechazado", clase: "bg-red-100 text-red-700" },
   FIRMA_SOLICITADA: { icono: Send, etiqueta: "Firma o visto bueno solicitado", clase: "bg-cdmb-100 text-cdmb-700" },
   VISTO_BUENO_DADO: { icono: ThumbsUp, etiqueta: "Visto bueno dado", clase: "bg-emerald-100 text-emerald-700" },

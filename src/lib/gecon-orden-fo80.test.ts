@@ -77,6 +77,14 @@ describe("orden del A-BS-FO80 en CD-CPS", () => {
     expect(nombres).not.toContain("Designación de supervisor");
   });
 
+  it("dentro del n.º 15 va la hoja de vida, luego la educación formal y luego la no formal, venga como venga de la base", () => {
+    const del15 = checklistCps("PRECONTRACTUAL").filter((r) => numeroFo80(r) === 15);
+    for (const entrada of [del15, [...del15].reverse()]) {
+      const nombres = ordenarComoFo80(entrada).filter((r) => numeroFo80(r) === 15).map((r) => r.nombre.split(" ")[0] + " " + r.nombre.split(" ")[1]);
+      expect(nombres.slice(0, 3)).toEqual(["Hoja de", "Educación formal:", "Educación no"]);
+    }
+  });
+
   it("deja igual el orden de lo que no figura en el FO80", () => {
     const sinFo80 = checklistCps("POSTCONTRACTUAL").filter((r) => numeroFo80(r) === null);
     expect(ordenarComoFo80(sinFo80)).toEqual(sinFo80);

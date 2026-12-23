@@ -76,6 +76,7 @@ import { requisitoAdmiteVariosArchivos } from "@/lib/gecon-solicitud";
 import { archivosDeCasilla } from "@/lib/gecon-soportes";
 import { agruparPorResponsable, seAgrupaPorResponsable } from "@/lib/gecon-grupos-documentos";
 import { AvanceExpediente } from "@/components/gecon/AvanceExpediente";
+import { QuitarValidacionBoton } from "@/components/gecon/QuitarValidacionBoton";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ProveedorUsuariosFirma } from "@/components/UsuariosFirmaContexto";
@@ -363,6 +364,14 @@ export default async function DetalleExpedienteContractualPage({
   const puedeAprobar = puedeAprobarEtapaContratacion(permisos);
   const puedeAsignarFirmantes = !cerrado && puedeAsignarFirmantesDocumentoContrato(permisos, expediente);
   const puedeValidarEn = (etapa: EtapaContratacion) => !cerrado && puedeValidarDocumentoContrato(permisos, expediente, etapa);
+  // Validar o devolver lo pendiente; lo validado por error se puede volver a «Pendiente de revisión» mientras la etapa
+  // Precontractual siga abierta y el documento no tenga firmas (23-dic-2026).
+  const accionValidacion = (doc: { id: string; estadoValidacion: string }, nombre: string, totalFirmas: number, etapa: EtapaContratacion) =>
+    !puedeValidarEn(etapa) ? null : doc.estadoValidacion !== "APROBADO" ? (
+      <ValidarDocumentoBoton documentoId={doc.id} nombre={nombre} permitirDevolver={doc.estadoValidacion === "PENDIENTE"} />
+    ) : totalFirmas === 0 && expediente.etapaActual === etapa ? (
+      <QuitarValidacionBoton documentoId={doc.id} nombre={nombre} />
+    ) : null;
   const puedeMarcarFirmaEn = (etapa: EtapaContratacion) => !cerrado && puedeSubirDocumentoContrato(permisos, expediente, etapa);
   const marcaFirma = (
     doc: { id: string; requiereFirma: boolean; cargadoEnSecop: boolean; solicitudesFirma: { rol: string; estado: string }[] },
@@ -452,7 +461,7 @@ export default async function DetalleExpedienteContractualPage({
         <EstadoFirmaDocumento requiereFirma={doc.requiereFirma} cargadoEnSecop={doc.cargadoEnSecop} solicitudes={solicitudes} totalFirmas={doc.firmas.length} />
         {marcaFirma(doc, doc.firmas.length, etapa)}
         <VistaPreviaDocumento url={`/api/contratacion-documentos/${doc.id}${firmado ? "/rotulado" : ""}`} nombre={doc.nombre} mimeType={doc.mimeType} />
-        {puedeValidarEn(etapa) && doc.estadoValidacion !== "APROBADO" && <ValidarDocumentoBoton documentoId={doc.id} nombre={doc.nombre} permitirDevolver={doc.estadoValidacion === "PENDIENTE"} />}
+        {accionValidacion(doc, doc.nombre, doc.firmas.length, etapa)}
         {firmado && (
           <a
             href={`/api/contratacion-documentos/${doc.id}/rotulado`}
@@ -1228,9 +1237,7 @@ export default async function DetalleExpedienteContractualPage({
                                 nombre={item.documento.nombre}
                                 mimeType={item.documento.mimeType}
                               />
-                              {puedeValidarEn(etapa) && item.documento.estadoValidacion !== "APROBADO" && (
-                                <ValidarDocumentoBoton documentoId={item.documento.id} nombre={item.documento.nombre} permitirDevolver={item.documento.estadoValidacion === "PENDIENTE"} />
-                              )}
+                              {accionValidacion(item.documento, item.documento.nombre, item.documento.totalFirmas, etapa)}
                               {item.documento.mimeType === "application/pdf" && (item.documento.totalFirmas > 0 || item.documento.solicitudesFirma.some((s) => s.rol === "VISTO_BUENO" && s.estado === "COMPLETADA")) && (
                                 <a
                                   href={`/api/contratacion-documentos/${item.documento.id}/rotulado`}
@@ -1332,9 +1339,7 @@ export default async function DetalleExpedienteContractualPage({
                                           <div className="flex flex-wrap items-center gap-1.5">
                                             <EstadoDocumento estado={doc.estadoValidacion} etapa={etapa} />
                                             <VistaPreviaDocumento url={`/api/contratacion-documentos/${doc.id}`} nombre={nombre} mimeType={doc.mimeType} />
-                                            {puedeValidarEn(etapa) && doc.estadoValidacion !== "APROBADO" && (
-                                              <ValidarDocumentoBoton documentoId={doc.id} nombre={nombre} permitirDevolver={doc.estadoValidacion === "PENDIENTE"} />
-                                            )}
+                                            {accionValidacion(doc, nombre, doc.firmas.length, etapa)}
                                             {puedeGestionarEtapaCerrada &&
                                               (puedeEditarSinTrazaDocumentoContrato(permisos, expediente) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
                                                 <EditarEliminarDocumentoContrato
@@ -1449,7 +1454,7 @@ export default async function DetalleExpedienteContractualPage({
                                   nombre={doc.nombre}
                                   mimeType={doc.mimeType}
                                 />
-                                {puedeValidarEn(etapa) && doc.estadoValidacion !== "APROBADO" && <ValidarDocumentoBoton documentoId={doc.id} nombre={doc.nombre} permitirDevolver={doc.estadoValidacion === "PENDIENTE"} />}
+                                {accionValidacion(doc, doc.nombre, doc.firmas.length, etapa)}
                                 {doc.mimeType === "application/pdf" && (doc.firmas.length > 0 || doc.solicitudesFirma.some((s) => s.rol === "VISTO_BUENO" && s.estado === "COMPLETADA")) && (
                                   <a
                                     href={`/api/contratacion-documentos/${doc.id}/rotulado`}

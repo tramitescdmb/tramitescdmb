@@ -67,11 +67,28 @@ export function numeroFo80(r: RequisitoOrdenableFo80): number | null {
   return null;
 }
 
+/**
+ * Dentro del n.º 15 (hoja de vida y soportes) el orden es fijo: hoja de vida, educación formal, educación no formal y
+ * luego idiomas y experiencia (pedido del usuario, 23-dic-2026). Sin esto el orden dependía de la base, porque las
+ * cinco casillas comparten n.º.
+ */
+const ORDEN_DENTRO_DEL_15 = ["hoja de vida", "educacion formal", "educacion no formal", "idiomas", "experiencia"];
+
+function ordenDentroDelNumero(r: RequisitoOrdenableFo80, n: number): number {
+  if (n !== 15) return 0;
+  const nombre = normalizar(r.nombre);
+  const i = ORDEN_DENTRO_DEL_15.findIndex((prefijo) => nombre.startsWith(prefijo));
+  return i === -1 ? ORDEN_DENTRO_DEL_15.length : i;
+}
+
 /** Los requisitos en el orden del FO80: primero los que figuran en él, por su n.º; luego los demás, en el orden que traían. */
 export function ordenarComoFo80<T extends RequisitoOrdenableFo80>(lista: readonly T[]): T[] {
   const fuera = Number.MAX_SAFE_INTEGER;
   return lista
-    .map((r, i) => ({ r, i, n: numeroFo80(r) ?? fuera }))
-    .sort((a, b) => a.n - b.n || a.i - b.i)
+    .map((r, i) => {
+      const n = numeroFo80(r) ?? fuera;
+      return { r, i, n, sub: ordenDentroDelNumero(r, n) };
+    })
+    .sort((a, b) => a.n - b.n || a.sub - b.sub || a.i - b.i)
     .map((x) => x.r);
 }
