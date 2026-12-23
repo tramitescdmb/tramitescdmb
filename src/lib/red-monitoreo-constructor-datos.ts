@@ -59,6 +59,8 @@ export type Dato = {
 };
 export type Definicion = {
   limites: Rango;
+  /** Meses con datos en alguna de las redes, «AAAA-MM». */
+  meses: string[];
   rango: Rango;
   clave: ClavePeriodo | null;
   a: Dato;
@@ -78,7 +80,7 @@ const uno = (sp: Busqueda, k: string) => [sp[k]].flat()[0]?.trim() || undefined;
 
 /** Lee lo elegido y corrige lo que no exista o no tenga sentido. Null si la red no tiene datos cargados. */
 export async function leerDefinicion(sp: Busqueda): Promise<Definicion | null> {
-  const { estaciones, series } = await catalogoRed();
+  const { estaciones, series, meses } = await catalogoRed();
   // Los parámetros con la unidad por confirmar no se ofrecen.
   const publicos = PARAMETROS.filter((p) => p.unidad !== null);
   const visibles = new Set(publicos.map((p) => `${p.red}|${p.codigo}`));
@@ -131,6 +133,7 @@ export async function leerDefinicion(sp: Busqueda): Promise<Definicion | null> {
   const grafica = sirve(uno(sp, "grafica")) ?? (b ? "dispersion" : "lineas");
   return {
     limites,
+    meses: [...new Set(Object.values(meses).flat())].sort(),
     rango,
     clave,
     a,
