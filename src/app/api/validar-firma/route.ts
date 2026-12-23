@@ -1,7 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { documentoFirmadoPorCodigo } from "@/lib/validar-firma";
+import { validarDocumento } from "@/lib/sello-copia-servidor";
+import type { HuellasCopia } from "@/lib/sello-copia";
 import { verificarLimiteEnvio } from "@/lib/anti-abuso";
 import { datosPeticion } from "@/lib/auditoria-doc";
+
+const HUELLA = /^[0-9a-f]{64}$/;
+
+function leerCopia(valor: unknown): HuellasCopia | null {
+  const c = valor as { huella?: unknown; sello?: { huellaCuerpo?: unknown; codigo?: unknown } } | null | undefined;
+  if (typeof c?.huella !== "string" || !HUELLA.test(c.huella)) return null;
+  const { huellaCuerpo, codigo } = c.sello ?? {};
+  const sello = typeof huellaCuerpo === "string" && HUELLA.test(huellaCuerpo) && typeof codigo === "string" ? { huellaCuerpo, codigo } : undefined;
+  return { huella: c.huella, sello };
+}
 
 export async function POST(req: NextRequest) {
   const { ip } = datosPeticion(req.headers);
@@ -9,8 +20,9 @@ export async function POST(req: NextRequest) {
   if (!limite.permitido) return NextResponse.json({ error: limite.motivo }, { status: 429 });
   const body = await req.json().catch(() => null);
   const csv = typeof body?.csv === "string" ? body.csv.trim() : "";
-  if (!csv) return NextResponse.json({ error: "Indique el código seguro de verificación (CSV)." }, { status: 400 });
-  const documentos = await documentoFirmadoPorCodigo(csv);
+  const copia = leerCopia(body?.copia);
+  if (!csv && !copia) return NextResponse.json({ error: "Indique el código seguro de verificación (CSV) o elija el archivo." }, { status: 400 });
+  const documentos = await validarDocumento(csv, copia);
   return NextResponse.json(
     {
       documentos: documentos.map((d) => ({

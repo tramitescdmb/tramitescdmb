@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ShieldCheck, ShieldX, Loader2, Hash, KeyRound, FileText, Building2, FileSearch, FolderOpen } from "lucide-react";
+import { leerArchivoFirmado, type ArchivoLeido } from "@/lib/leer-pdf-firmado";
+import type { EstadoCopia, HuellasCopia } from "@/lib/sello-copia";
+import { ShieldAlert, ShieldCheck, ShieldX, Loader2, Hash, KeyRound, FileText, Building2, FileSearch, FolderOpen } from "lucide-react";
 
 type Firma = {
   id: string;
@@ -20,6 +22,7 @@ type Documento = {
   referencia: string;
   documento: string;
   hashArchivo: string | null;
+  copia: EstadoCopia | null;
   registro?: { etiqueta: string; valor: string }[];
   firmas: Firma[];
 };
@@ -43,17 +46,16 @@ export function ValidadorFirmas({ csvInicial = "" }: { csvInicial?: string }) {
   const [documentos, setDocumentos] = useState<Documento[] | null>(null);
   const [validando, setValidando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [archivo, setArchivo] = useState<ArchivoLeido | null>(null);
   const resultado = useRef<HTMLDivElement>(null);
 
-  async function consultar(codigo: string) {
+  async function consultar(codigo: string, leido: ArchivoLeido | null = null) {
     setValidando(true);
     setError(null);
     setDocumentos(null);
+    setArchivo(leido);
     try {
-      const res = await fetch("/api/validar-firma", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv: codigo }) });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || "No se pudo validar el documento.");
-      setDocumentos(body.documentos ?? []);
+      setDocumentos(await pedirValidacion(codigo, leido?.copia));
       requestAnimationFrame(() => resultado.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo validar el documento.");
@@ -62,18 +64,58 @@ export function ValidadorFirmas({ csvInicial = "" }: { csvInicial?: string }) {
     }
   }
 
+  async function validarArchivo(elegido: File | undefined) {
+    if (!elegido) return;
+    setValidando(true);
+    setError(null);
+    setDocumentos(null);
+    setArchivo(null);
+    let leido: ArchivoLeido;
+    try {
+      leido = await leerArchivoFirmado(elegido);
+    } catch {
+      setValidando(false);
+      setError("No se pudo leer el archivo en este navegador.");
+      return;
+    }
+    if (leido.csvs.length > 1) {
+      // PDF que une varios documentos firmados: cada uno se valida con su código.
+      setArchivo(leido);
+      setValidando(false);
+      return;
+    }
+    await consultar(leido.csvs[0] ?? "", leido);
+  }
+
   useEffect(() => {
     if (csvInicial) consultar(csvInicial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const conFirmas = documentos?.filter((d) => d.firmas.length > 0) ?? [];
+  const alterado = documentos?.some((d) => d.copia === "NO_COINCIDE") ?? false;
+  const estado = alterado ? "alerta" : conFirmas.length > 0 ? "valido" : "invalido";
 
   return (
     <div className="space-y-4">
-      <div>
+      <div className="space-y-4">
         <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-soft">
-          <Paso n={1} icono={<KeyRound className="h-4 w-4" aria-hidden />} titulo="Validar por código seguro de verificación (CSV)" />
+          <Paso n={1} icono={<FileSearch className="h-4 w-4" aria-hidden />} titulo="Validar con el archivo firmado" />
+          <p className="mt-2 text-xs text-stone-500">
+            Elija el PDF tal como lo descargó. El archivo se lee en este navegador y no se envía: solo se consultan su código y su huella SHA-256.
+          </p>
+          <input
+            type="file"
+            aria-label="Archivo firmado"
+            onChange={(e) => {
+              validarArchivo(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+            className="mt-3 w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-acento-500 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-acento-600"
+          />
+        </section>
+        <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-soft">
+          <Paso n={2} icono={<KeyRound className="h-4 w-4" aria-hidden />} titulo="Validar por código seguro de verificación (CSV)" />
           <p className="mt-2 text-xs text-stone-500">
             El código aparece en el margen de cada página del documento firmado y en su hoja de metadatos. También puede leer el código QR.
           </p>
@@ -123,20 +165,54 @@ export function ValidadorFirmas({ csvInicial = "" }: { csvInicial?: string }) {
       )}
       {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
+      {archivo && archivo.csvs.length > 1 && !validando && !documentos && (
+        <div className="rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-700">
+          <p>«{archivo.nombre}» reúne varios documentos firmados. Valide cada uno con su código:</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {archivo.csvs.map((c) => (
+              <li key={c}>
+                <button type="button" onClick={() => consultar(c)} className="rounded-md border border-stone-200 px-2.5 py-1.5 font-mono text-xs hover:bg-stone-50">
+                  {c}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {documentos && !validando && (
         <div ref={resultado} className="space-y-3">
           <div
-            className={`flex items-start gap-3 rounded-xl border p-4 ${conFirmas.length > 0 ? "border-emerald-200 bg-emerald-50/60" : "border-red-200 bg-red-50/60"}`}
+            className={`flex items-start gap-3 rounded-xl border p-4 ${{ valido: "border-emerald-200 bg-emerald-50/60", alerta: "border-amber-300 bg-amber-50", invalido: "border-red-200 bg-red-50/60" }[estado]}`}
           >
-            {conFirmas.length > 0 ? <ShieldCheck className="h-7 w-7 flex-none text-emerald-600" aria-hidden /> : <ShieldX className="h-7 w-7 flex-none text-red-600" aria-hidden />}
+            {estado === "valido" ? (
+              <ShieldCheck className="h-7 w-7 flex-none text-emerald-600" aria-hidden />
+            ) : estado === "alerta" ? (
+              <ShieldAlert className="h-7 w-7 flex-none text-amber-600" aria-hidden />
+            ) : (
+              <ShieldX className="h-7 w-7 flex-none text-red-600" aria-hidden />
+            )}
             <div>
               <p className="text-base font-semibold text-stone-900">
-                {conFirmas.length > 0
-                  ? "Documento auténtico, firmado electrónicamente"
-                  : documentos.length > 0
-                    ? "Documento registrado, sin firmas electrónicas"
-                    : "El código no corresponde a ningún documento"}
+                {alterado
+                  ? "El código existe, pero el archivo no coincide con el documento firmado"
+                  : conFirmas.length > 0
+                    ? "Documento auténtico, firmado electrónicamente"
+                    : documentos.length > 0
+                      ? "Documento registrado, sin firmas electrónicas"
+                      : archivo && archivo.csvs.length === 0
+                        ? "El archivo no corresponde a ningún documento firmado"
+                        : "El código no corresponde a ningún documento"}
               </p>
+              {archivo && documentos.map((d) => d.copia && <p key={d.codigo} className="mt-1 text-sm text-stone-700">«{archivo.nombre}» {TEXTO_COPIA[d.copia]}</p>)}
+              {archivo && documentos.length === 0 && archivo.radicado && (
+                <p className="mt-1 text-sm text-stone-700">
+                  El archivo menciona el radicado {archivo.radicado}.{" "}
+                  <a href={`/verificar/${encodeURIComponent(archivo.radicado)}`} className="font-medium text-cdmb-700 hover:underline">
+                    Consultar el radicado
+                  </a>
+                </p>
+              )}
             </div>
           </div>
 
@@ -166,7 +242,7 @@ export function ValidadorFirmas({ csvInicial = "" }: { csvInicial?: string }) {
                 {d.hashArchivo && (
                   <div className="sm:col-span-2 lg:col-span-4">
                     <Dato icono={<Hash className="h-3.5 w-3.5" />} k="SHA-256 del documento original" v={d.hashArchivo} mono />
-                    <ComparadorHuella esperada={d.hashArchivo} />
+                    <ComparadorCopia codigo={d.codigo} />
                   </div>
                 )}
               </div>
@@ -201,13 +277,22 @@ export function ValidadorFirmas({ csvInicial = "" }: { csvInicial?: string }) {
   );
 }
 
-async function sha256Archivo(archivo: File): Promise<string> {
-  const huella = await crypto.subtle.digest("SHA-256", await archivo.arrayBuffer());
-  return Array.from(new Uint8Array(huella), (b) => b.toString(16).padStart(2, "0")).join("");
+const TEXTO_COPIA: Record<EstadoCopia, string> = {
+  ORIGINAL: "es idéntico al documento original que se firmó.",
+  COPIA_OFICIAL: "es la copia firmada que entrega el SIC y no ha sido modificada.",
+  NO_COINCIDE:
+    "no es idéntico al original ni a una copia firmada reconocida. Pudo modificarse, guardarse de nuevo o imprimirse a PDF. Descárguelo otra vez y valide ese archivo sin abrirlo en un editor.",
+};
+
+async function pedirValidacion(csv: string, copia?: HuellasCopia): Promise<Documento[]> {
+  const res = await fetch("/api/validar-firma", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv, copia }) });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || "No se pudo validar el documento.");
+  return body.documentos ?? [];
 }
 
-function ComparadorHuella({ esperada }: { esperada: string }) {
-  const [estado, setEstado] = useState<{ nombre: string; huella: string } | "calculando" | null>(null);
+function ComparadorCopia({ codigo }: { codigo: string }) {
+  const [estado, setEstado] = useState<{ nombre: string; copia: EstadoCopia } | "calculando" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function comparar(archivo: File | undefined) {
@@ -215,29 +300,26 @@ function ComparadorHuella({ esperada }: { esperada: string }) {
     setError(null);
     setEstado("calculando");
     try {
-      setEstado({ nombre: archivo.name, huella: await sha256Archivo(archivo) });
-    } catch {
+      const [doc] = await pedirValidacion(codigo, (await leerArchivoFirmado(archivo)).copia);
+      setEstado({ nombre: archivo.name, copia: doc?.copia ?? "NO_COINCIDE" });
+    } catch (err) {
       setEstado(null);
-      setError("No se pudo leer el archivo en este navegador.");
+      setError(err instanceof Error ? err.message : "No se pudo leer el archivo en este navegador.");
     }
   }
-
-  const coincide = estado && estado !== "calculando" ? estado.huella === esperada.toLowerCase() : null;
 
   return (
     <div className="mt-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-600">
       <label className="flex flex-wrap items-center gap-2">
         <FileSearch className="h-3.5 w-3.5 flex-none text-cdmb-600" aria-hidden />
-        <span>Comparar con un archivo: la huella se calcula en este navegador, el archivo no se envía.</span>
+        <span>Comparar con un archivo (el original o la copia firmada): la huella se calcula en este navegador, el archivo no se envía.</span>
         <input type="file" onChange={(e) => comparar(e.target.files?.[0])} className="text-xs file:mr-2 file:rounded-md file:border file:border-stone-200 file:bg-stone-50 file:px-2 file:py-1 file:text-xs" />
       </label>
       {estado === "calculando" && <p className="mt-1.5 text-stone-500">Calculando la huella…</p>}
       {error && <p className="mt-1.5 text-red-700">{error}</p>}
       {estado && estado !== "calculando" && (
-        <p className={`mt-1.5 font-medium ${coincide ? "text-emerald-700" : "text-red-700"}`}>
-          {coincide
-            ? `«${estado.nombre}» es idéntico al documento original firmado.`
-            : `«${estado.nombre}» no coincide con el original (huella ${estado.huella.slice(0, 16)}…). La copia con sello y diligencia es otro archivo: compare el archivo original, sin sello.`}
+        <p className={`mt-1.5 font-medium ${estado.copia === "NO_COINCIDE" ? "text-red-700" : "text-emerald-700"}`}>
+          «{estado.nombre}» {TEXTO_COPIA[estado.copia]}
         </p>
       )}
     </div>

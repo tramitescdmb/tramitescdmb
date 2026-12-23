@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { eliminar, listar, redirigirAlmacen, subir, urlFirmada } from "@/lib/almacen";
+import { descargar, eliminar, listar, redirigirAlmacen, subir, urlFirmada } from "@/lib/almacen";
 
 const BUCKET = "documentos";
 const VIGENCIA_URL_SEGUNDOS = 600;
@@ -20,6 +20,8 @@ export async function servirDerivado(opciones: {
   contentType: string;
   descargar?: boolean;
   comoJson?: boolean;
+  /** Versiones anteriores que no se borran al generar una nueva (por defecto se borran todas). */
+  conservar?: (contenido: Buffer) => boolean;
   generar: () => Promise<Uint8Array>;
 }): Promise<Response> {
   const carpeta = `derivados/${opciones.carpeta}`;
@@ -41,7 +43,12 @@ export async function servirDerivado(opciones: {
         },
       });
     }
-    const viejos = existentes.filter((f) => f !== archivo).map((f) => `${carpeta}/${f}`);
+    const viejos: string[] = [];
+    for (const f of existentes.filter((n) => n !== archivo)) {
+      const rutaVieja = `${carpeta}/${f}`;
+      const contenidoViejo = opciones.conservar ? await descargar(BUCKET, rutaVieja).catch(() => null) : null;
+      if (!contenidoViejo || !opciones.conservar?.(contenidoViejo)) viejos.push(rutaVieja);
+    }
     if (viejos.length > 0) await eliminar(BUCKET, viejos);
   }
 

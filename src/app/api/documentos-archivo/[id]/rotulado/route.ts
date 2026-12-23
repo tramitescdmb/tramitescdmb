@@ -11,6 +11,7 @@ import { servirDerivado, huellaDerivado } from "@/lib/derivados";
 import { cargoDelFirmante, nivelFirma } from "@/lib/jerarquia-firma";
 import { navegadorLegible, textoSelloTiempo } from "@/lib/evidencia-firma";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
+import { carpetaCopiaFirmada, esCopiaSinSello } from "@/lib/sello-copia-servidor";
 import { basePublica } from "@/lib/base-publica";
 import { valorCongelado } from "@/lib/identidad-al-firmar";
 
@@ -116,7 +117,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const slug = doc.nombre.replace(/[^A-Za-z0-9-]/g, "_").slice(0, 60);
   try {
     return await servirDerivado({
-      carpeta: `sgdea-archivo/${id}`,
+      carpeta: carpetaCopiaFirmada("A", id),
+      conservar: esCopiaSinSello,
       huella: huellaDerivado(doc.storagePath, datos, firmantes),
       nombreArchivo: `${slug}-firmado.pdf`,
       contentType: "application/pdf",

@@ -12,6 +12,7 @@ import { formatearFechaHoraLarga } from "@/lib/fecha";
 import { servirDerivado, huellaDerivado } from "@/lib/derivados";
 import { cargoDelFirmante } from "@/lib/jerarquia-firma";
 import { navegadorLegible, textoSelloTiempo } from "@/lib/evidencia-firma";
+import { carpetaCopiaFirmada, esCopiaSinSello } from "@/lib/sello-copia-servidor";
 import { basePublica } from "@/lib/base-publica";
 import { valorCongelado } from "@/lib/identidad-al-firmar";
 
@@ -118,7 +119,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   let respuesta: Response;
   try {
     respuesta = await servirDerivado({
-      carpeta: `sgdea/${id}`,
+      carpeta: carpetaCopiaFirmada("C", id),
+      conservar: esCopiaSinSello,
       huella: huellaDerivado(doc.storagePath, datos, firmantes),
       nombreArchivo: `${slug}-rotulado.pdf`,
       contentType: "application/pdf",
