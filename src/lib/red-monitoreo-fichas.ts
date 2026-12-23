@@ -14,9 +14,9 @@ export function datoDiario(p: Pick<Parametro, "exposicion" | "acumulado">): stri
 }
 
 export const FICHA_TABLERO: Record<Red, (p: Parametro) => string> = {
-  AIRE: (p) => `Resumen estadístico de las estaciones y el periodo elegidos. El dato es el ${datoDiario(p)}. Se usan los ${DIA_VALIDO}, y cada día se cuenta por estación.`,
-  MDC: () => "Resumen del ICA7 en los puntos y el periodo elegidos. El dato es el resultado de cada muestreo, y cada punto se representa con la mediana de sus muestras.",
-  RHC: () => `Resumen de la precipitación en las estaciones y el periodo elegidos. El dato es el total diario, en milímetros. Un año está completo si tiene dato en el ${COBERTURA} de los días o más.`,
+  AIRE: (p) => `Resumen de la red: categoría del ICA del aire, días sobre el límite, comparación entre estaciones y mapa. El detalle de cada parámetro está en Consulta de datos. El dato es el ${datoDiario(p)}. Se usan los ${DIA_VALIDO}, y cada día se cuenta por estación.`,
+  MDC: () => "Resumen de la red: categoría del ICA7, evolución por año, comparación entre puntos y mapa. El detalle de cada parámetro está en Consulta de datos. El dato es el resultado de cada muestreo, y cada punto se representa con la mediana de sus muestras.",
+  RHC: () => `Resumen de la red: precipitación por mes y por año, comparación entre estaciones y mapa. El detalle de cada parámetro está en Consulta de datos. El dato es el total diario, en milímetros. Un año está completo si tiene dato en el ${COBERTURA} de los días o más.`,
 };
 
 export const FICHAS_TABLERO = {
@@ -49,9 +49,9 @@ export const FICHA_VISOR =
   "Estaciones y puntos de monitoreo en los 13 municipios de la jurisdicción. Cada tramo de río toma el valor del punto donde termina.";
 
 export const FICHA_CONSULTA: Record<Red, string> = {
-  AIRE: "Series de tiempo de los contaminantes y variables meteorológicas de las estaciones del SVCA.",
-  MDC: "Series de resultados de laboratorio y de campo, e índices calculados con ellos, en los puntos de monitoreo de corrientes.",
-  RHC: "Series de tiempo de precipitación, temperatura, humedad, nivel y caudal de las estaciones hidrometeorológicas.",
+  AIRE: "Detalle de un parámetro: serie de tiempo de cada estación del SVCA, para contaminantes y variables meteorológicas, con descarga de los datos. El resumen de la red está en Tablero.",
+  MDC: "Detalle de un parámetro: resultados de laboratorio y de campo de cada punto, e índices calculados con ellos, con descarga de los datos. El resumen de la red está en Tablero.",
+  RHC: "Detalle de un parámetro: serie de tiempo de precipitación, temperatura, humedad, nivel o caudal de cada estación, con descarga de los datos. El resumen de la red está en Tablero.",
 };
 
 export const FICHAS_CONSULTA = {
@@ -83,7 +83,7 @@ export const FICHA_CUMPLIMIENTO = {
     objeto: "Fechas en las que una estación alcanzó los niveles de prevención, alerta o emergencia de la Resolución 2254 de 2017 (artículos 9 a 11 y tabla 4).",
     descripcion: [
       "Los episodios de contaminación del aire se identifican con las mediciones ya validadas del SVCA. El promedio de cada contaminante se compara con los rangos de los tres niveles, y los días seguidos en ese estado forman un episodio.",
-      "La consulta es una evaluación de lo ocurrido. No avisa en tiempo real, porque los datos del aire se cargan en Oracle por meses, y no estima días futuros.",
+      "Es una evaluación de lo ya medido. Los datos no se cargan en tiempo real: el SVCA los valida y los carga por meses. Por eso la consulta no sirve como aviso inmediato ni estima días futuros.",
     ],
   },
   rios: {
@@ -197,10 +197,10 @@ export const FICHAS_ESTADO = {
   detenidas: (dias: number) => `Mediciones con más de ${dias} días de atraso frente al último dato de la red. Después de un año sin datos se consideran históricas y salen de la lista.`,
 };
 
-export const FICHA_SINCRONIZACION = "Copia de los datos validados desde Oracle, en modo de solo lectura, con control de estaciones, rangos y duplicados.";
+export const FICHA_SINCRONIZACION = "Copia de los datos validados desde la base institucional, en modo de solo lectura, con control de estaciones, rangos y duplicados.";
 export const FICHAS_SINCRONIZACION = {
   corridas: "Registro de cada copia: estaciones y datos recibidos, y registros que no pasaron la validación.",
-  rechazos: "Registros de Oracle que no se cargaron, con el motivo. No se modifican en Oracle. Si allá se corrigen, salen de esta lista en la siguiente sincronización que los incluya.",
+  rechazos: "Registros de la base institucional que no se cargaron, con el motivo. El SIC no los modifica. Si se corrigen en su origen, salen de esta lista en la siguiente sincronización que los incluya.",
 };
 
 export const FICHA_AYUDA = "Uso de cada vista y definición de los índices, límites y rangos que emplea el módulo, con sus fórmulas y normas.";

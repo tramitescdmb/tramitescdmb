@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { ArrowRight, CalendarDays, ClipboardCheck, MapPin, TrendingDown, Waves } from "lucide-react";
 import { db } from "@/lib/db";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, serieConsulta, type Busqueda } from "@/lib/red-monitoreo-datos";
-import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero } from "@/lib/red-monitoreo-estadistica";
+import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { nombreConUnidad, PARAMETROS } from "@/lib/red-monitoreo";
 import { intervalo } from "@/lib/red-monitoreo-formato";
 import { claseCumplimiento, codigoPunto, CORRIENTES, cumple, CUMPLE, cumplimiento, mayorDeterioro, medianasAnuales, NO_CUMPLE, PARCIAL, puntosDeUnidad, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
@@ -15,6 +15,7 @@ import { Comentario } from "@/components/red-monitoreo/Comentario";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
+import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
@@ -92,7 +93,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
     const e = agua.get(p.codigo)!;
     if (e.latitud === null || e.longitud === null) return [];
     const cat = clase(p.codigo, p.valor);
-    return [{ id: p.id, nombre: `${p.codigo} · ${p.nombre}`, detalle: `${numero(p.valor)} ${unidad}${cat ? ` · ${cat.nombre}` : ""}`, lat: e.latitud, lon: e.longitud, href: enlace(p.id), elegida: false, color: cat?.fondo }];
+    return [{ id: p.id, nombre: p.nombre.includes(p.codigo) ? p.nombre : `${p.codigo} · ${p.nombre}`, parametro: c.parametro.codigo, cifra: { rotulo: `${nombreConUnidad(c.parametro)}, mediana del ${lapso.replace(" a ", " al ")}`, texto: esIca ? textoIca7(p.valor) : numero(p.valor), categoria: cat ?? undefined }, lat: e.latitud, lon: e.longitud, href: enlace(p.id), elegida: false }];
   });
 
   const tarjetaCumplimiento = filas.length > 0 && (
@@ -197,6 +198,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
         </label>
         <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} />
         <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <ExplicacionParametro red="MDC" parametro={c.parametro.codigo} />
       </form>
 
       <EncabezadoInforme consulta={c} estaciones={puntos.map((p) => `${p.codigo} ${p.nombre}`)} />
@@ -223,7 +225,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
             <Indicador icon={Waves} valor={`${numero(puntos[0].valor)} a ${numero(puntos[puntos.length - 1].valor)}`} etiqueta={`Del primer punto al último, ${puntos[0].codigo} a ${puntos[puntos.length - 1].codigo} (${unidad})`} tono="neutro" />
             {cambio && <Indicador icon={TrendingDown} valor={`${cambio.de.codigo} a ${cambio.a.codigo}`} etiqueta={`Tramo que más desmejora (${cambio.cambio > 0 ? "+" : "−"}${numero(Math.abs(cambio.cambio))} ${unidad})`} tono="rojo" />}
           </div>
-          <Comentario parrafos={comentarioRios({ p: c.parametro, puntos, cambio, parametros: evaluables, filas })} />
+          <Comentario apartados={comentarioRios({ p: c.parametro, puntos, cambio, parametros: evaluables, filas })} />
           {tarjetaCumplimiento}
 
           <TarjetaTablero

@@ -7,6 +7,7 @@ import { cambioAnual, resumirPeriodo } from "@/lib/red-monitoreo-resumen";
 import { diaRepresentativo, diasEntre, nombreConUnidad, NOTAS_SERIE, REDES, tieneIca } from "@/lib/red-monitoreo";
 import { Comentario } from "@/components/red-monitoreo/Comentario";
 import { GraficaSerie } from "@/components/red-monitoreo/GraficaSerie";
+import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { TablaIca } from "@/components/red-monitoreo/TablaIca";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
@@ -59,7 +60,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
     .map((e) => ({
       id: e.id,
       nombre: e.nombre,
-      detalle: [e.tipo, e.municipio].filter(Boolean).join(" · "),
+      parametro: c.parametro.codigo,
       lat: e.latitud!,
       lon: e.longitud!,
       href: `/red-monitoreo?${direccionRed({ ...filtros, estacion: e.id })}`,
@@ -85,6 +86,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         <button type="submit" className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
           Consultar
         </button>
+        <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
       </form>
 
       <EncabezadoInforme consulta={c} />
@@ -111,7 +113,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         </p>
       ) : (
         <>
-        <Comentario parrafos={comentario} />
+        <Comentario apartados={comentario} />
         <p className="text-xs text-stone-600">{FICHAS_CONSULTA.serie(c.parametro, { porMes: c.porMes, muestreo })}</p>
         <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
           {graficas.map((e) => {
@@ -147,7 +149,6 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           {limite.texto}: {limite.valor.toLocaleString("es-CO")} {unidad}
         </p>
       )}
-      {c.parametro.nota && graficas.length > 0 && <p className="text-xs text-stone-600">{c.parametro.nota}</p>}
       {conDatos.length > MAX_GRAFICAS && (
         <p className="text-sm text-stone-600">
           {MAX_GRAFICAS} de {conDatos.length} estaciones con datos

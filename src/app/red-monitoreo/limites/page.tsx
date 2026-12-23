@@ -152,7 +152,7 @@ export default async function LimitesPage({ searchParams }: { searchParams: Prom
         ]}
       />
 
-      <Comentario parrafos={comentarioLimites({ comparaciones: delAnio, anio, parcial, nombre: (id) => cortos.get(id) ?? id })} />
+      <Comentario apartados={comentarioLimites({ comparaciones: delAnio, anio, parcial, nombre: (id) => cortos.get(id) ?? id })} />
 
       <TarjetaTablero icon={ClipboardCheck} titulo="Cumplimiento por estación" descripcion={`Resolución 2254 de 2017, artículo 2 y tabla 1. Año ${anio}`} detalle={FICHAS_LIMITES.estaciones}>
         <Tabla limites={LIMITES.filter((l) => delAnio.some((c) => c.limite === l))} estaciones={estaciones} comparaciones={delAnio} anio={anio} />

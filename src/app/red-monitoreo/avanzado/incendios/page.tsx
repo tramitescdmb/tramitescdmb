@@ -84,7 +84,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
             </Link>
           )}
         </p>
-        <MapaIncendios celdas={celdas(incendios, fin)} contornos={contornos()} municipios={Object.fromEntries(municipiosMapa.map((x) => [x.municipio, x.n]))} estaciones={series.flatMap(({ estacion: e }) => (e.latitud !== null && e.longitud !== null ? [{ nombre: e.nombre, lat: e.latitud, lon: e.longitud }] : []))} />
+        <MapaIncendios celdas={celdas(incendios, fin)} contornos={contornos()} municipios={Object.fromEntries(municipiosMapa.map((x) => [x.municipio, x.n]))} estaciones={series.flatMap(({ estacion: e }) => (e.latitud !== null && e.longitud !== null ? [{ id: e.id, nombre: e.nombre, parametro: p.codigo, href: `/red-monitoreo?${direccionRed({ red: e.red, parametro: p.codigo, estacion: e.id })}`, lat: e.latitud, lon: e.longitud }] : []))} />
       </TarjetaTablero>
 
       <TarjetaMunicipios incendios={incendios} />

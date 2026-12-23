@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Activity, CalendarDays, Gauge, TriangleAlert } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, filtrosDe, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
+import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { FRACCION_MES, parametroDe } from "@/lib/red-monitoreo";
 import { DIAS_SIN_REPORTE } from "@/lib/red-monitoreo-estado";
@@ -61,6 +62,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
         <SelectorEstaciones opciones={c.estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={filtrosDe(c).estacion} />
         <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible} />
         <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
       </form>
 
       <EncabezadoInforme consulta={c} />
@@ -72,7 +74,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
         <BotonesDescarga csv={`/api/red-monitoreo/estado?${direccionRed(filtrosDe(c))}`} />
       </section>
 
-      <Comentario parrafos={comentarioEstado({ p: c.parametro, rango: c, tramos, filas, detenidas, nombre: corto })} />
+      <Comentario apartados={comentarioEstado({ p: c.parametro, rango: c, tramos, filas, detenidas, nombre: corto })} />
 
       <TarjetaTablero
         icon={Gauge}

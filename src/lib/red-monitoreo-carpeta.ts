@@ -34,7 +34,7 @@ function leame(red: Red, cuando: Date, estaciones: number, datos: number, rechaz
   return [
     `RED DE MONITOREO: ${nombre.toUpperCase()}`,
     "",
-    `Fuente: ${fuente}, base de datos Oracle institucional.`,
+    `Fuente: ${fuente}, base de datos institucional de la CDMB.`,
     `Actualización: ${cuando.toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Bogota" })}`,
     `Estaciones: ${estaciones.toLocaleString("es-CO")}`,
     `Datos: ${datos.toLocaleString("es-CO")}`,
@@ -43,7 +43,7 @@ function leame(red: Red, cuando: Date, estaciones: number, datos: number, rechaz
     "CONTENIDO",
     "metadatos/estaciones.csv   Código, nombre, tipo, municipio y coordenadas (WGS84) de cada estación.",
     "metadatos/parametros.csv   Unidad, rango admitido, límite de referencia, cantidad de datos y periodo de cada parámetro.",
-    "metadatos/rechazados.csv   Registros de Oracle que no se cargaron, con el motivo.",
+    "metadatos/rechazados.csv   Registros de la base institucional que no se cargaron, con el motivo.",
     "datos/<parámetro>.csv      Un valor por estación y día.",
     "",
     "COLUMNAS DE LOS DATOS",
