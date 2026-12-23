@@ -33,7 +33,7 @@ async function consulta(id, soql) {
     }
     if (!res.ok) throw new Error(`${id}: HTTP ${res.status} ${await res.text().catch(() => "")}`);
     const lote = await res.json();
-    filas.push(...lote);
+    for (const f of lote) filas.push(f); // sin «...»: 50.000 argumentos desbordan la pila
     if (lote.length < LIMITE) return filas;
   }
 }
@@ -78,7 +78,7 @@ async function main() {
       $group: "codigo_dane,nombre_establecimiento,municipio,departamento",
       $where: `a_o = '${String(a_o).replace(/[^0-9]/g, "")}'`,
     });
-    colegios.push(...filas.map((f) => ({ ...f, anio: a_o })));
+    for (const f of filas) colegios.push({ ...f, anio: a_o });
   }
 
   // Instituciones: las del listado de activas y las que aparecen en los programas (también las que ya cerraron).
