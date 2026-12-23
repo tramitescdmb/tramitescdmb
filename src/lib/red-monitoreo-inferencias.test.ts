@@ -44,6 +44,16 @@ describe("inferencias de la minería de datos", () => {
     expect(de("PM10", 20)).toBe("Sin ciclo semanal apreciable.");
   });
 
+  it("dice qué días compara y de qué periodo son", () => {
+    const c = contexto("AIRE", "PM25");
+    const m: Mineria = { ...vacia, desde: "2022-09-03", hasta: "2026-10-31" };
+    const lluvia = inferir.deLluvia({ ...m, lluvia: { conLluvia: 8.1, sinLluvia: 10, diasCon: 300, diasSin: 1100, desde: "2022-09-03", hasta: "2026-10-31", p: 0.001, u: 1, z: 3, superioridad: 0.4 } }, c);
+    expect(lluvia.sintesis).toBe("El PM2.5 es 19 % menor los días con 1 mm de lluvia o más.");
+    expect(lluvia.texto).toMatch(/^De 2022 a 2026, el promedio fue de 8,1 u en 300 días con lluvia y de 10 en los otros 1\.100\./);
+    const porMes = [2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0];
+    expect(inferir.deExcedencias({ ...m, excedencias: { anios: [{ anio: 2025, dias: 4, validos: 1300 }], racha: null, porMes, repite: { dias: 0, de: 4 } } }, c)!.sintesis).toBe("El PM2.5 superó el límite diario 4 días de 2022 a 2026: en enero, marzo y agosto.");
+  });
+
   it("compara la anomalía reciente con el signo que se espera bajo El Niño", () => {
     const meses = (cambio: (i: number) => number) => [5, 6, 7, 8, 9].map((mes, i) => ({ anio: 2023, mes, valor: 1, historico: 1, cambio: cambio(i) }));
     const de = (cambio: (i: number) => number) => inferir.deDesviaciones({ ...vacia, desviaciones: meses(cambio) }, contexto("RHC", "PRECIPITACION")).sintesis;

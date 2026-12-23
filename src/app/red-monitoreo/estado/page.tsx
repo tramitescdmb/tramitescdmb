@@ -75,7 +75,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
         <BotonesDescarga csv={`/api/red-monitoreo/estado?${direccionRed(filtrosDe(c))}`} />
       </section>
 
-      <Comentario apartados={comentarioEstado({ p: c.parametro, rango: c, tramos, filas, detenidas, nombre: corto })} />
+      <Comentario apartados={comentarioEstado({ p: c.parametro, rango: c, tramos, filas, nombre: corto })} />
 
       <TarjetaTablero
         icon={Gauge}

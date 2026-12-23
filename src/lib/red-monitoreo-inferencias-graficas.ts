@@ -114,7 +114,7 @@ export function excedencias(m: Mineria): Grafica | undefined {
   const inicio = trimestres.indexOf(Math.max(...trimestres));
   return {
     tipo: "barras",
-    titulo: "Días sobre el límite en cada mes del año",
+    titulo: "Días sobre el límite según el mes, sumados todos los años del periodo",
     unidad: "días",
     series: { alta: { nombre: "Trimestre con más días", color: NARANJA }, resto: { nombre: "Otros meses", color: VERDE } },
     barras: xs.map((valor, i) => ({ etiqueta: breve(i), titulo: `${MESES[i]}: ${plural(valor, "día", "días")}`, partes: [{ serie: (i - inicio + 12) % 12 < 3 ? "alta" : "resto", valor }] })),

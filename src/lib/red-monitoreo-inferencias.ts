@@ -27,6 +27,17 @@ const FUENTES = {
   streeter: "Streeter y Phelps (1925), modelo de oxígeno disuelto",
 };
 
+/** «El PM2.5», «El dióxido de nitrógeno». */
+const elParametro = (p: Parametro) => {
+  const nombre = p.nombre.replace(/^Material particulado /, "").replace(/,.*$/, "");
+  return `El ${/^PM/.test(nombre) ? nombre : nombre[0].toLowerCase() + nombre.slice(1)}`;
+};
+/** Los años que cubre el análisis: «de 2022 a 2026» o «en 2026». */
+const enPeriodo = (m: Mineria) => {
+  const [a, b] = [m.desde?.slice(0, 4), m.hasta?.slice(0, 4)];
+  return !a || !b ? "" : a === b ? ` en ${a}` : ` de ${a} a ${b}`;
+};
+
 type Familia = "particulas" | "gas" | "ozono" | "lluvia" | "temperatura" | "humedad" | "organica" | "solidos" | "sales" | "oxigeno" | "indiceAgua" | "ph" | "temperaturaAgua" | "caudal";
 
 const FAMILIAS: Record<string, Familia> = {
@@ -156,16 +167,16 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
     };
   if (f === "ozono")
     return domingo > 0
-      ? { sintesis: `Efecto fin de semana: el ozono sube ${porcentaje(domingo)} los domingos.`, texto: "Con menos tránsito hay menos NO que consuma el ozono. Que suba cuando bajan los óxidos de nitrógeno es propio de un régimen limitado por compuestos orgánicos volátiles: reducir solo los NOₓ podría aumentar el ozono en este sitio.", fuentes: [FUENTES.aerosol] }
-      : { sintesis: `El ozono baja ${porcentaje(domingo)} los domingos.`, texto: "Que el ozono baje junto con sus precursores es propio de un régimen limitado por óxidos de nitrógeno: reducir los NOₓ reduciría el ozono en este sitio.", fuentes: [FUENTES.aerosol] };
+      ? { sintesis: `Efecto fin de semana: el ozono sube ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "Con menos tránsito hay menos NO que consuma el ozono. Que suba cuando bajan los óxidos de nitrógeno es propio de un régimen limitado por compuestos orgánicos volátiles: reducir solo los NOₓ podría aumentar el ozono en este sitio.", fuentes: [FUENTES.aerosol] }
+      : { sintesis: `El ozono baja ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "Que el ozono baje junto con sus precursores es propio de un régimen limitado por óxidos de nitrógeno: reducir los NOₓ reduciría el ozono en este sitio.", fuentes: [FUENTES.aerosol] };
   if (meteorologica) return { sintesis: "Ciclo semanal sin causa atmosférica conocida.", texto: "La atmósfera no distingue los días de la semana. Una diferencia de este tipo sugiere calor de origen urbano o una condición del instrumento, y conviene verificarla." };
   return domingo < 0
     ? {
-        sintesis: `Los domingos baja ${porcentaje(domingo)}: aporte local ligado a la actividad.`,
-        texto: `La meteorología es igual en promedio todos los días, de modo que la diferencia se atribuye a la emisión. El ${porcentaje(domingo)} es una cota inferior del aporte de tránsito, industria y obras: los domingos ese aporte se reduce, no desaparece. El resto combina la emisión que no para y el fondo regional.`,
+        sintesis: `${elParametro(c.p)} baja ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`,
+        texto: `La meteorología es igual en promedio todos los días, de modo que la diferencia se atribuye a la emisión local. El ${porcentaje(domingo)} es una cota inferior del aporte de tránsito, industria y obras: los domingos ese aporte se reduce, no desaparece. El resto combina la emisión que no para y el fondo regional.`,
         fuentes: f === "particulas" ? [FUENTES.eca] : undefined,
       }
-    : { sintesis: `Los domingos sube ${porcentaje(domingo)}.`, texto: "No es el patrón del tránsito ni de la industria. Es compatible con fuentes de fin de semana cercanas a la estación, como asaderos, quemas o eventos." };
+    : { sintesis: `${elParametro(c.p)} sube ${porcentaje(domingo)} los domingos frente al promedio de lunes a viernes.`, texto: "No es el patrón del tránsito ni de la industria. Es compatible con fuentes de fin de semana cercanas a la estación, como asaderos, quemas o eventos." };
 }
 
 export function deLluvia(m: Mineria, c: Contexto): Inferencia {
@@ -176,34 +187,39 @@ export function deLluvia(m: Mineria, c: Contexto): Inferencia {
   const nulo = k ? k.igual >= k.baja + k.sube : l.p >= 0.05 || Math.abs(cambio) < 0.05;
   if (nulo)
     return {
-      sintesis: "La lluvia no reduce la concentración de forma apreciable.",
+      sintesis: `${elParametro(c.p)} no baja de forma apreciable los días con 1 mm de lluvia o más.`,
       texto: fina
         ? "Es compatible con la física del lavado: las partículas de 0,1 a 1 µm, donde se concentra la masa del PM2.5, son las que las gotas capturan con menor eficiencia. Además, la emisión se repone el mismo día, y el promedio de 24 horas mezcla las horas de lluvia con las secas."
         : "La lluvia captura bien las partículas gruesas, pero la emisión y la resuspensión se reponen al secarse las vías, y el promedio de 24 horas mezcla las horas de lluvia con las secas.",
       fuentes: [FUENTES.aerosol],
     };
+  const sintesis = `${elParametro(c.p)} es ${porcentaje(cambio)} ${cambio < 0 ? "menor" : "mayor"} los días con 1 mm de lluvia o más.`;
+  const promedios = `${mayuscula(`${enPeriodo(m).trim()}, el promedio fue`.replace(/^, /, ""))} de ${numero(l.conLluvia)} ${c.unidad} en ${k ? "los días con lluvia" : plural(l.diasCon, "día con lluvia", "días con lluvia")} y de ${numero(l.sinLluvia)} en ${k ? "los demás" : `los otros ${l.diasSin.toLocaleString("es-CO")}`}.`;
   return cambio < 0
-    ? { sintesis: `Los días con lluvia tienen ${porcentaje(cambio)} menos concentración.`, texto: `Actúan a la vez el lavado por las gotas, la supresión de la resuspensión en vías húmedas y la mayor mezcla vertical durante la convección.${fina ? " En la fracción fina el lavado es poco eficiente, de modo que la mezcla vertical explica buena parte de la reducción." : " En la fracción gruesa domina la supresión de la resuspensión."}`, fuentes: [FUENTES.aerosol] }
-    : { sintesis: `Los días con lluvia tienen ${porcentaje(cambio)} más concentración.`, texto: "Es compatible con humedad alta y poca ventilación: las partículas higroscópicas absorben agua y aumentan de masa, y la capa de mezcla es más delgada bajo cielo cubierto. También puede ocurrir que la lluvia y las concentraciones altas compartan temporada.", fuentes: [FUENTES.aerosol] };
+    ? { sintesis, texto: `${promedios} Actúan a la vez el lavado por las gotas, la supresión de la resuspensión en vías húmedas y la mayor mezcla vertical durante la convección.${fina ? " En la fracción fina el lavado es poco eficiente, de modo que la mezcla vertical explica buena parte de la reducción." : " En la fracción gruesa domina la supresión de la resuspensión."}`, fuentes: [FUENTES.aerosol] }
+    : { sintesis, texto: `${promedios} Es compatible con humedad alta y poca ventilación: las partículas higroscópicas absorben agua y aumentan de masa, y la capa de mezcla es más delgada bajo cielo cubierto. También puede ocurrir que la lluvia y las concentraciones altas compartan temporada.`, fuentes: [FUENTES.aerosol] };
 }
 
-export function deExcedencias(m: Mineria): Inferencia | undefined {
+export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
   const { anios, porMes, repite } = m.excedencias!;
   const dias = anios.reduce((s, a) => s + a.dias, 0);
-  if (dias === 0) return { sintesis: "Sin días sobre el límite diario.", texto: "Las condiciones de acumulación del periodo no alcanzaron para superar el límite, incluso en la temporada desfavorable." };
+  if (dias === 0) return { sintesis: `Ningún día superó el límite diario${enPeriodo(m)}.`, texto: "Las condiciones de acumulación del periodo no alcanzaron para superar el límite, incluso en la temporada desfavorable." };
   const trimestre = MESES.map((_, i) => porMes[i] + porMes[(i + 1) % 12] + porMes[(i + 2) % 12]);
   const i = trimestre.indexOf(Math.max(...trimestre));
   const parte = trimestre[i] / dias;
   const base = dias / anios.reduce((s, a) => s + a.validos, 0);
   const sigue = repite.de >= 5 ? repite.dias / repite.de : 0;
   const agrupadas = dias >= 5 && sigue > base * 1.5;
+  const conDias = MESES.filter((_, j) => porMes[j] > 0);
   const rango = `${MESES[i]} y ${MESES[(i + 2) % 12]}`;
   return {
-    sintesis: parte >= 0.5 && dias >= 10 ? `El ${porcentaje(parte)} de las excedencias ocurre entre ${rango}.` : `${plural(dias, "excedencia", "excedencias")}, repartidas en el año.`,
+    sintesis: parte >= 0.5 && dias >= 10 ? `De los ${dias.toLocaleString("es-CO")} días sobre el límite${enPeriodo(m)}, el ${porcentaje(parte)} ocurrió entre ${rango}.` : `${elParametro(c.p)} superó el límite diario ${plural(dias, "día", "días")}${enPeriodo(m)}: en ${lista(conDias)}.`,
     texto: `${
       parte >= 0.5 && dias >= 10
         ? `Una concentración así en tres meses, cuando la emisión urbana es parecida todo el año, apunta a la meteorología y al transporte regional como disparadores.${i <= 2 ? " El trimestre coincide con la temporada de quemas y de mayor estabilidad atmosférica." : ""}`
-        : "La falta de un trimestre dominante apunta a eventos locales más que a una temporada."
+        : dias < 10
+          ? "Son pocos días para reconocer una temporada: es compatible con eventos puntuales."
+          : "Se suman los días de todos los años según su mes. Ningún trimestre reúne la mitad, lo que apunta a eventos locales más que a una temporada."
     }${agrupadas ? ` Después de un día sobre el límite, la probabilidad de otro es de ${porcentaje(sigue)}, frente a ${porcentaje(base)} en general. Esa persistencia es propia de episodios de varios días en los que la capa de mezcla baja impide renovar el aire.` : ""}`,
     fuentes: parte >= 0.5 && dias >= 10 && i <= 2 ? [FUENTES.quemas, FUENTES.eca] : undefined,
   };
@@ -522,7 +538,7 @@ export function inferenciasDe(m: Mineria, comparadas: Comparada[], c: Contexto, 
     ["Comportamiento mensual", m.mes && deMeses(m, c), () => graficas.mensual(m, c, familia(c.p) === "particulas")],
     ["Comportamiento semanal", m.semana && deSemana(m, c), () => graficas.semanal(m)],
     ["Contraste entre días con y sin precipitación", m.lluvia && deLluvia(m, c), () => graficas.lluvia(m)],
-    ["Excedencias del límite diario", m.excedencias !== null && m.excedencias.anios.length > 0 && deExcedencias(m), () => graficas.excedencias(m)],
+    ["Excedencias del límite diario", m.excedencias !== null && m.excedencias.anios.length > 0 && deExcedencias(m, c), () => graficas.excedencias(m)],
     ["Proporción de PM2.5 en el PM10", m.proporcion.length > 0 && deProporcion(m), () => graficas.proporcion(m)],
     ["Anomalía mensual frente al promedio histórico", m.desviaciones.length > 0 && deDesviaciones(m, c), () => graficas.desviaciones(m)],
     ["Muestras por categoría del ICA7", m.categorias.length > 0 && deCategorias(m), () => graficas.categorias(m)],

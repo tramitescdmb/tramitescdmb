@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { after } from "next/server";
 import { Activity, ArrowLeft, CircleQuestionMark, RefreshCw } from "lucide-react";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
@@ -9,6 +10,8 @@ import { MenuRed } from "@/components/red-monitoreo/MenuRed";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
   const [config, { puede, descarga, mineria, sincroniza, publico, conSesion }] = await Promise.all([getConfiguracionSitio(), accesoRedMonitoreo()]);
+  // Adelanta la consulta a la NASA para que «Análisis avanzado» no la espere.
+  if (mineria) after(async () => void (await import("@/lib/red-monitoreo-incendios")).prepararIncendios());
   const ancho = "mx-auto w-full max-w-6xl px-4 sm:px-6";
   return (
     <div className="flex flex-1 flex-col">
