@@ -17,6 +17,7 @@ import { plural } from "@/lib/red-monitoreo-formato";
 export const metadata: Metadata = { title: "Sincronización de la red de monitoreo — CDMB" };
 
 const momento = (d: Date) => d.toLocaleString("es-CO", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
+const dia = (f: string) => new Date(`${f}T00:00:00Z`).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export default async function SincronizacionRedPage() {
   const { sincroniza } = await accesoRedMonitoreo();
@@ -144,8 +145,8 @@ export default async function SincronizacionRedPage() {
                       <td className="px-4 py-2 text-stone-700">{parametroDe(red, r.parametro)?.nombre ?? r.parametro}</td>
                       <td className="px-4 py-2 text-stone-700">{r.motivo}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{r.cuantos.toLocaleString("es-CO")}</td>
-                      <td className="whitespace-nowrap px-4 py-2 tabular-nums">{r.desde}</td>
-                      <td className="whitespace-nowrap px-4 py-2 tabular-nums">{r.hasta}</td>
+                      <td className="whitespace-nowrap px-4 py-2 tabular-nums">{dia(r.desde)}</td>
+                      <td className="whitespace-nowrap px-4 py-2 tabular-nums">{dia(r.hasta)}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{r.ejemplo ? r.ejemplo.replace(".", ",") : "Vacío"}</td>
                     </tr>
                   );

@@ -17,12 +17,15 @@ export async function hallazgosDelMes(pedido: string | null) {
   const { estaciones, series } = await catalogoRed();
   const parametros = [...DIARIOS, PARAMETROS.find((p) => p.codigo === "ICA7")!];
   const usadas = series.filter((s) => parametros.some((p) => p.codigo === s.parametro && s.estacionId.startsWith(`${p.red}:`)));
-  const mesDe = Object.fromEntries(
+  const porDefecto = Object.fromEntries(
     (Object.keys(REDES) as Red[]).map((red) => {
       const hasta = usadas.filter((s) => s.estacionId.startsWith(`${red}:`)).reduce((m, s) => (s.hasta > m ? s.hasta : m), "");
-      return [red, pedido ?? (hasta && red !== "MDC" ? ultimoMes(hasta) : hasta.slice(0, 7))];
+      return [red, hasta && red !== "MDC" ? ultimoMes(hasta) : hasta.slice(0, 7)];
     }),
   ) as Record<Red, string>;
+  const mesDe = Object.fromEntries(Object.entries(porDefecto).map(([red, mes]) => [red, pedido ?? mes])) as Record<Red, string>;
+  // El mes más reciente que se puede elegir, sin importar cuál se esté viendo.
+  const ultimoDisponible = Object.values(porDefecto).reduce((m, x) => (x > m ? x : m), "");
 
   const [mensuales, agua] = await Promise.all([
     Promise.all(
@@ -62,5 +65,5 @@ export async function hallazgosDelMes(pedido: string | null) {
     const filas = revisados.flatMap((r) => (r.p === p && r.comparacion ? [r.comparacion] : [])).sort((a, b) => b.cambio - a.cambio);
     return filas.length ? [{ p, mes: mesDe[p.red], filas }] : [];
   });
-  return { estaciones: new Map(estaciones.map((e) => [e.id, e])), resumenes, comparaciones };
+  return { estaciones: new Map(estaciones.map((e) => [e.id, e])), resumenes, comparaciones, ultimoDisponible };
 }

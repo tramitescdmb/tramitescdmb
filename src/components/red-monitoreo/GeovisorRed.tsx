@@ -61,8 +61,8 @@ function Casilla({ marcada, cambiar, children }: { marcada: boolean; cambiar: (v
 }
 
 /** Una red del mapa: encenderla o apagarla, el dato que se dibuja y qué representa cada punto. Al cambiar el dato se consulta de una vez. */
-function RedDelMapa({ red, activa, fija, cuentas, cambiar, name, rotulo, valor, opciones, punto, ultimo }: { red: Red; activa: boolean; fija: boolean; cuentas: { total: number; conDato: number }; cambiar: () => void; name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string; ultimo?: string }) {
-  const otras = cuentas.total - cuentas.conDato;
+function RedDelMapa({ red, activa, fija, cuentas, grises, cambiar, name, rotulo, valor, opciones, punto, ultimo }: { red: Red; activa: boolean; fija: boolean; cuentas: { total: number; conDato: number }; /** Las que se pueden dibujar en gris: las que no tienen coordenadas van aparte. */ grises: number; cambiar: () => void; name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string; ultimo?: string }) {
+  const otras = grises;
   const cantidad = (n: number) => `${n.toLocaleString("es-CO")} ${red === "MDC" ? (n === 1 ? "punto" : "puntos") : n === 1 ? "estación" : "estaciones"}`;
   return (
     <div className={`rounded-md border p-3 ${activa ? "border-cdmb-600 bg-cdmb-50/40" : "border-stone-200 bg-stone-50"}`}>
@@ -557,6 +557,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                 activa={activa}
                 fija={activa && filtro.redes.length === 1}
                 cuentas={visor.cuentas[r]}
+                grises={visor.sinDato.filter((e) => e.red === r).length}
                 cambiar={() => setFiltro({ ...filtro, redes: ORDEN.filter((x) => (x === r ? !activa : filtro.redes.includes(x))) })}
                 ultimo={visor.ultimos[r]}
                 {...datoDe[r]}

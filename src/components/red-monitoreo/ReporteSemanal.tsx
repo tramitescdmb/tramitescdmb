@@ -134,6 +134,11 @@ function GraficaEstacion({ estacion: e, reporte, x, y, w, h }: { estacion: Estac
   );
 }
 
+/** En la tabla y en la leyenda del mapa el nombre va sin «Estación», que ya se entiende, para que no se monte sobre las casillas. */
+const sinPrefijo = (nombre: string) => nombre.replace(/^estaci[oó]n\s+/i, "");
+/** Si aun así no cabe en `ancho`, el nombre se comprime; el ancho de una letra es una estimación. */
+const ajustado = (texto: string, ancho: number, cuerpo: number) => (texto.length * cuerpo * 0.64 > ancho ? { textLength: ancho, lengthAdjust: "spacingAndGlyphs" as const } : {});
+
 /** Pone el nombre de cada cabecera donde no tape una estación ni otro nombre: a la derecha, a la izquierda, debajo o encima. */
 function rotulos(m: MapaSemana) {
   const ocupado = [...m.puntos.values()].map(([x, y]) => ({ x: x - 16, y: y - 16, w: 32, h: 32 }));
@@ -173,17 +178,21 @@ function Mapa({ estaciones, x, y, w, h }: { estaciones: EstacionSemana[]; x: num
             {m.este.map((g) => (
               <g key={g.valor}>
                 <line x1={g.x} x2={g.x} y1={0} y2={mh} stroke="#d6d3d1" strokeWidth={0.7} />
-                <text x={g.x + 3} y={mh - 5} fontSize={10} fill={GRIS}>
-                  {g.valor}
-                </text>
+                {g.x < mw - 46 && (
+                  <text x={g.x + 3} y={mh - 5} fontSize={10} fill={GRIS}>
+                    {g.valor}
+                  </text>
+                )}
               </g>
             ))}
             {m.norte.map((g) => (
               <g key={g.valor}>
                 <line x1={0} x2={mw} y1={g.y} y2={g.y} stroke="#d6d3d1" strokeWidth={0.7} />
-                <text x={4} y={g.y - 3} fontSize={10} fill={GRIS}>
-                  {g.valor}
-                </text>
+                {g.y > 14 && (
+                  <text x={4} y={g.y - 3} fontSize={10} fill={GRIS}>
+                    {g.valor}
+                  </text>
+                )}
               </g>
             ))}
             <path d={m.rios} fill="none" stroke="#7cb8dd" strokeWidth={1.8} />
@@ -214,8 +223,8 @@ function Mapa({ estaciones, x, y, w, h }: { estaciones: EstacionSemana[]; x: num
         return (
           <g key={e.id}>
             <Numero x={cx} y={cy - 4} n={e.numero} r={10} />
-            <text x={cx + 17} y={cy + 1} fontSize={13} fill={TINTA}>
-              {e.nombre}
+            <text x={cx + 17} y={cy + 1} fontSize={13} fill={TINTA} {...ajustado(sinPrefijo(e.nombre), (w - 32) / 2 - 34, 13)}>
+              {sinPrefijo(e.nombre)}
             </text>
           </g>
         );
@@ -241,8 +250,8 @@ function TablaIca({ reporte, x, y, w, h }: { reporte: ReporteSemana; x: number; 
         const cy = y + 66 + fila * j;
         return (
           <g key={e.id}>
-            <text x={x + 16} y={cy + fila / 2 + 4} fontSize={14} fill={TINTA}>
-              {`${e.numero}. ${e.nombre}`}
+            <text x={x + 16} y={cy + fila / 2 + 4} fontSize={14} fill={TINTA} {...ajustado(`${e.numero}. ${sinPrefijo(e.nombre)}`, inicio - x - 22, 14)}>
+              {`${e.numero}. ${sinPrefijo(e.nombre)}`}
             </text>
             {e.dias.map((d, i) => (
               <g key={d.fecha}>

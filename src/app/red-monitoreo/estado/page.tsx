@@ -49,7 +49,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
         <Indicador icon={Gauge} valor={`${suficientes} de ${filas.length}`} etiqueta={`Estaciones con 75 % o más de ${c.parametro.nombre}`} tono="cielo" />
       </div>
 
-      <form key={direccionRed(filtrosDe(c))} action="/red-monitoreo/estado" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
+      <form key={direccionRed(filtrosDe(c))} action="/red-monitoreo/estado" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] print:hidden">
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Parámetro</Rotulo>
           <select name="parametro" defaultValue={c.parametro.codigo} className={CAMPO}>

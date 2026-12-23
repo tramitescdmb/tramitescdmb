@@ -11,6 +11,7 @@ export const GUIAS_RED: Guia[] = [
     respuesta: "El módulo reúne los datos de calidad del aire, corrientes hídricas e hidrometeorología. El menú superior muestra solo las vistas que su usuario tiene habilitadas.",
     pasos: [
       "«Tablero»: resumen de cada red, con mapa por categoría.",
+      "«Visor»: las tres redes en un mapa de los 13 municipios, con capas, medición y descargas.",
       "«Consulta de datos»: gráficas de cualquier parámetro, estación y periodo.",
       "«Cumplimiento normativo»: lo medido frente a la norma, con el artículo que aplica. Reúne los niveles máximos permisibles del aire, los episodios de contaminación, los objetivos de calidad del recurso hídrico y el marco normativo.",
       "«Minería de datos»: en una sola fila de pestañas, análisis estadístico, inferencia técnica, hallazgos del mes, incendios y calidad del aire, pronóstico del aire, simulador del ICA7 y procesamiento de datos.",

@@ -176,7 +176,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
   return (
     <div className={HOJA}>
       <EncabezadoCumplimiento vista="rios" episodios={descarga} />
-      <form key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
+      <form key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] print:hidden">
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Corriente</Rotulo>
           <select name="rio" defaultValue={rio.clave} className={CAMPO}>

@@ -57,7 +57,7 @@ function Filtros({ c }: { c: Consulta }) {
     <form
       key={direccionRed(filtrosDe(c))}
       action="/red-monitoreo/tablero"
-      className={`grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 print:hidden ${parametros.length > 1 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
+      className={`grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 print:hidden ${parametros.length > 1 ? "lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)]" : "lg:grid-cols-4"}`}
     >
       <input type="hidden" name="red" value={c.red} />
       {parametros.length > 1 && (
@@ -404,7 +404,7 @@ function LluviaUltimoMes({ filas, nombre, ultimaFecha }: { filas: LluviaReciente
       <table className="w-full text-sm">
         <thead className="sticky top-0 border-b border-stone-200 bg-white text-xs text-stone-500">
           <tr>
-            {["Estación", "Lluvia del mes", "Promedio histórico", "Diferencia", "Último dato"].map((t, i) => (
+            {["Estación", "Lluvia del mes", "Promedio de años anteriores", "Diferencia", "Último dato"].map((t, i) => (
               <th key={t} scope="col" className={`py-2 font-medium ${i === 0 ? "pr-3 text-left" : "px-3 text-right"}`}>
                 {t}
               </th>
@@ -444,6 +444,9 @@ async function Lluvia({ c, estaciones }: Datos) {
   const lista = comparables.slice(0, MAX_ESTACIONES_LLUVIA);
   const { reciente } = t;
   const ultimoMes = reciente ? `${MESES[reciente.ultimo.mes]} de ${reciente.ultimo.anio}` : "";
+  // Los años sin datos dejan su casilla vacía: si no, 2010 queda al lado de 2024 como si fueran seguidos.
+  const porAnios = new Map(t.anios.map((a) => [a.anio, a]));
+  const seguidos = t.anios.length > 1 ? Array.from({ length: t.anios[t.anios.length - 1].anio - t.anios[0].anio + 1 }, (_, i) => t.anios[0].anio + i) : [];
   return (
     <>
       <div className={INDICADORES}>
@@ -455,7 +458,7 @@ async function Lluvia({ c, estaciones }: Datos) {
       <div className="space-y-4">
         {reciente && reciente.meses.length > 0 && (
           <TarjetaTablero icon={CalendarDays} titulo="Anomalía mensual frente a los años anteriores" descripcion="mm por mes" detalle={FICHAS_TABLERO.lluviaUltimosMeses}>
-            <Desviaciones datos={reciente.meses} unidad="mm" />
+            <Desviaciones datos={reciente.meses} unidad="mm" lluvia />
           </TarjetaTablero>
         )}
         <Comentario apartados={comentarioTableroLluvia({ ...t, nombre: corto(estaciones) })} />
@@ -491,7 +494,13 @@ async function Lluvia({ c, estaciones }: Datos) {
             descripcion="mm por año"
             detalle={FICHAS_TABLERO.lluviaAnio}
           >
-            <Columnas datos={t.anios.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio} (${a.estaciones} estaciones)`, valor: a.valor }))} unidad="mm" />
+            <Columnas
+              datos={seguidos.map((anio) => {
+                const a = porAnios.get(anio);
+                return { etiqueta: String(anio), titulo: a ? `${anio} (${plural(a.estaciones, "estación", "estaciones")})` : String(anio), valor: a?.valor ?? null };
+              })}
+              unidad="mm"
+            />
           </TarjetaTablero>
         )}
       </div>

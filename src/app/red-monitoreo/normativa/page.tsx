@@ -35,7 +35,7 @@ function Normas({ normas, descarga }: { normas: Norma[]; descarga: boolean }) {
           <p className="text-xs text-stone-600">{n.fecha}</p>
           <p className="mt-1 text-sm text-stone-800">{n.objeto}</p>
           <div className={`mt-3 hidden border-b border-stone-200 pb-2 text-xs font-medium text-stone-500 ${FILA}`}>
-            <span>Disposición</span>
+            <span>Referencia</span>
             <span>Disposición</span>
             <span>Uso en el SIC</span>
           </div>
