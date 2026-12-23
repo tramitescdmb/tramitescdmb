@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, CalendarDays, Gauge, Search, TriangleAlert } from "lucide-react";
+import { Activity, CalendarDays, Gauge, TriangleAlert } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, filtrosDe, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
 import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
@@ -15,15 +15,16 @@ import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { Comentario } from "@/components/red-monitoreo/Comentario";
+import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
+import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_ESTADO, FICHAS_ESTADO } from "@/lib/red-monitoreo-fichas";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
-import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Estado de la red de monitoreo — CDMB" };
 
-const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const color = (x: number) => (x >= FRACCION_MES ? "#b7e4cf" : x > 0 ? "#fde3a7" : "#f5bcbc");
 const fechaCorta = (f: string) => `${Number(f.slice(8))} ${MESES[Number(f.slice(5, 7)) - 1].slice(0, 3)} ${f.slice(0, 4)}`;
 const LEYENDA = [
@@ -38,6 +39,8 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
   const { c, nombre, corto, tramos, filas, ultimo, activas, detenidas } = await consultarEstado(await searchParams, esAdmin);
   if (!c.disponible) return <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos registrados.</p>;
   const suficientes = filas.filter((f) => f.total >= FRACCION_MES).length;
+  const periodo = c.clave === "todo" ? c.limites : { desde: c.desde, hasta: c.hasta };
+  const cubiertas = await coberturaRed(c.red, periodo);
 
   return (
     <div className={HOJA}>
@@ -49,22 +52,15 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
         <Indicador icon={Gauge} valor={`${suficientes} de ${filas.length}`} etiqueta={`Estaciones con 75 % o más de ${c.parametro.nombre}`} tono="cielo" />
       </div>
 
-      <form key={direccionRed(filtrosDe(c))} action="/red-monitoreo/estado" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] print:hidden">
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Parámetro</Rotulo>
-          <select name="parametro" defaultValue={c.parametro.codigo} className={CAMPO}>
-            {c.parametros.map((p) => (
-              <option key={p.codigo} value={p.codigo}>
-                {p.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <SelectorEstaciones opciones={c.estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={filtrosDe(c).estacion} />
-        <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible} />
-        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
-        <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
-      </form>
+      <CoberturaPeriodo key={direccionRed(filtrosDe(c))} red={c.red} inicial={cubiertas} periodo={periodo} parametros={[c.parametro.codigo]}>
+        <form action="/red-monitoreo/estado" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)] print:hidden">
+          <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible} limites={c.limites} meses={c.meses} />
+          <SelectorConDatos name="parametro" rotulo="Parámetro" defecto={c.parametro.codigo} opciones={c.parametros.map((p) => ({ valor: p.codigo, nombre: p.nombre, parametros: [p.codigo] }))} />
+          <SelectorEstaciones opciones={c.estacionesRed.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={filtrosDe(c).estacion} />
+          <BotonConsultar />
+          <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
+        </form>
+      </CoberturaPeriodo>
 
       <EncabezadoInforme consulta={c} />
       <section className="flex flex-wrap items-end justify-between gap-3">

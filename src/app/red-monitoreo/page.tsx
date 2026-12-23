@@ -11,12 +11,13 @@ import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionPara
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { TablaIca } from "@/components/red-monitoreo/TablaIca";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
+import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
+import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
-import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
-import { Search } from "lucide-react";
+import { Icono } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { plural } from "@/lib/red-monitoreo-formato";
 
@@ -27,7 +28,6 @@ export const metadata: Metadata = {
 
 const MAX_GRAFICAS = 12;
 const MAX_DIAS_ICA = 31;
-const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const TARJETA = "rounded-2xl border border-stone-200 bg-white shadow-soft";
 
 const fechaLarga = (f: string, timeZone = "UTC") => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone });
@@ -39,6 +39,8 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
   const c = await leerConsulta(await searchParams, esAdmin);
   const [{ series: disponibles, actualizado }, series, resumen] = await Promise.all([catalogoRed(), serieConsulta(c), resumirPeriodo(c)]);
   const cambios = await cambioAnual(c, resumen);
+  const periodo = c.clave === "todo" ? c.limites : { desde: c.desde, hasta: c.hasta };
+  const cubiertas = await coberturaRed(c.red, periodo);
   const unidad = c.parametro.unidad ?? "unidad por confirmar";
   const consultadas = c.elegidas;
   const conDatos = consultadas.filter((e) => series.has(e.id));
@@ -73,26 +75,16 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
 
   return (
     <MarcoRed vista="/red-monitoreo" red={c.red} muestra={FICHA_CONSULTA[c.red]}>
-      <form key={direccionRed(filtros)} action="/red-monitoreo" className={`grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] print:hidden ${TARJETA}`}>
-        <input type="hidden" name="red" value={c.red} />
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Parámetro</Rotulo>
-          <select name="parametro" defaultValue={c.parametro.codigo} className={CAMPO}>
-            {c.parametros.map((p) => (
-              <option key={p.codigo} value={p.codigo}>
-                {p.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <SelectorEstaciones opciones={c.estaciones.map(({ id, nombre, municipio }) => ({ id, nombre, municipio, nota: anios(id) }))} elegidas={filtros.estacion} />
-        <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} />
-        <button type="submit" className="inline-flex items-center justify-center gap-1.5 self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
-          <Search className="h-4 w-4" aria-hidden />
-          Consultar
-        </button>
-        <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
-      </form>
+      <CoberturaPeriodo key={direccionRed(filtros)} red={c.red} inicial={cubiertas} periodo={periodo} parametros={[c.parametro.codigo]}>
+        <form action="/red-monitoreo" className={`grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)] print:hidden ${TARJETA}`}>
+          <input type="hidden" name="red" value={c.red} />
+          <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} limites={c.limites} meses={c.meses} />
+          <SelectorConDatos name="parametro" rotulo="Parámetro" defecto={c.parametro.codigo} opciones={c.parametros.map((p) => ({ valor: p.codigo, nombre: p.nombre, parametros: [p.codigo] }))} />
+          <SelectorEstaciones opciones={c.estacionesRed.map(({ id, nombre, municipio }) => ({ id, nombre, municipio, nota: anios(id) }))} elegidas={filtros.estacion} />
+          <BotonConsultar />
+          <ExplicacionParametro red={c.red} parametro={c.parametro.codigo} />
+        </form>
+      </CoberturaPeriodo>
 
       <EncabezadoInforme consulta={c} />
       <section className="flex flex-wrap items-end justify-between gap-3">

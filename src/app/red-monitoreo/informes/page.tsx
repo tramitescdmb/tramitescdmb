@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FileText, Search } from "lucide-react";
+import { FileText } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
-import { REDES } from "@/lib/red-monitoreo";
+import { PARAMETROS, REDES, tieneIca } from "@/lib/red-monitoreo";
 import { armarInforme, nombrePeriodo, tituloInforme } from "@/lib/red-monitoreo-informe";
 import { armarInformeAgua, tituloInformeAgua } from "@/lib/red-monitoreo-informe-agua";
 import { leerConsultaInforme, redInforme } from "@/lib/red-monitoreo-informe-consulta";
 import { InformeAire } from "@/components/red-monitoreo/InformeAire";
 import { InformeCorrientes } from "@/components/red-monitoreo/InformeCorrientes";
+import { BotonConsultar, CoberturaPeriodo } from "@/components/red-monitoreo/Cobertura";
+import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
+import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { PestanasInforme } from "@/components/red-monitoreo/PestanasInforme";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_INFORMES } from "@/lib/red-monitoreo-fichas";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Alcance } from "@/components/red-monitoreo/UltimoDato";
-import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Informes — Red de monitoreo — CDMB" };
 
-const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 
 export default async function InformesRedPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { descarga } = await accesoRedMonitoreo();
@@ -46,26 +48,24 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
   const hay = aire ? aire.contaminantes.length > 0 : agua!.puntos.length > 0;
   const estacion = c.elegidas.length < c.estaciones.length ? c.elegidas.map((e) => e.id) : [];
   const filtros = direccionRed({ red, ...c.rango, estacion });
+  // Un trimestre puede cerrar después del último muestreo: esos periodos también se pueden escoger.
+  const limites = [c.disponible, ...c.rapidos].reduce((a, r) => ({ desde: r.desde < a.desde ? r.desde : a.desde, hasta: r.hasta > a.hasta ? r.hasta : a.hasta }));
+  const cubiertas = await coberturaRed(red, c.rango);
+  const meses = c.meses;
 
   return (
     <div className="space-y-5">
       {encabezado}
-      <form key={filtros} action="/red-monitoreo/informes" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <CoberturaPeriodo key={filtros} red={red} inicial={cubiertas} periodo={c.rango} parametros={red === "AIRE" ? PARAMETROS.filter((p) => p.red === "AIRE" && tieneIca(p.codigo)).map((p) => p.codigo) : null}>
+      <form action="/red-monitoreo/informes" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
         <input type="hidden" name="red" value={red} />
+        <CampoPeriodo desde={c.rango.desde} hasta={c.rango.hasta} clave={null} disponible={c.disponible} limites={limites} meses={meses} conRapidos={false} />
         <SelectorEstaciones
           {...(red === "MDC" && { titulo: "Puntos de monitoreo", todos: "Todos" })}
           opciones={c.estaciones.map(({ id, codigo, nombre, municipio }) => ({ id, nombre: red === "MDC" ? `${codigo} · ${nombre}` : nombre, municipio }))}
           elegidas={estacion}
         />
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Desde</Rotulo>
-          <input type="date" name="desde" required defaultValue={c.rango.desde} className={CAMPO} />
-        </label>
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Hasta</Rotulo>
-          <input type="date" name="hasta" required defaultValue={c.rango.hasta} className={CAMPO} />
-        </label>
-        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
+        <BotonConsultar />
         <div className="col-span-full flex flex-wrap items-center gap-2">
           {c.rapidos.map((r) => {
             const actual = r.desde === c.rango.desde && r.hasta === c.rango.hasta;
@@ -84,6 +84,7 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
           <Alcance disponible={c.disponible} />
         </div>
       </form>
+      </CoberturaPeriodo>
 
       <section className="flex flex-wrap items-center justify-between gap-3">
         <div>

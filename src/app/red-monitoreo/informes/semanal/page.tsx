@@ -10,6 +10,7 @@ import { archivoSemana, armarSemana, contaminanteSemana, CONTAMINANTES_SEMANA, e
 import { DescargarReporte } from "@/components/red-monitoreo/DescargarReporte";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Alcance } from "@/components/red-monitoreo/UltimoDato";
+import { CampoFecha } from "@/components/red-monitoreo/SelectorFecha";
 import { PestanasInforme } from "@/components/red-monitoreo/PestanasInforme";
 import { ID_REPORTE, ReporteSemanal } from "@/components/red-monitoreo/ReporteSemanal";
 import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
@@ -23,7 +24,7 @@ const AVISO = "rounded-md border border-stone-200 bg-white px-4 py-10 text-cente
 export default async function ReporteSemanalPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { descarga } = await accesoRedMonitoreo();
   if (!descarga) redirect("/red-monitoreo");
-  const [sp, { estaciones, series }, config] = await Promise.all([searchParams, catalogoRed(), getConfiguracionSitio()]);
+  const [sp, { estaciones, series, meses }, config] = await Promise.all([searchParams, catalogoRed(), getConfiguracionSitio()]);
   const contaminante = contaminanteSemana([sp.contaminante].flat()[0]);
   const disponible = disponibilidad(series.filter((s) => s.estacionId.startsWith("AIRE:") && s.parametro === contaminante.codigo));
   const encabezado = (
@@ -52,6 +53,7 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
       <style>{`@media print { @page { size: letter landscape; margin: 8mm } body { background: #fff } header { display: none } }`}</style>
       {encabezado}
       <form key={`${contaminante.codigo}${rango.desde}`} action="/red-monitoreo/informes/semanal" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-3 print:hidden">
+        <CampoFecha name="semana" rotulo="Semana que contiene el día" inicial={pedida ?? disponible.hasta} limites={disponible} meses={meses.AIRE} />
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Contaminante</Rotulo>
           <select name="contaminante" defaultValue={contaminante.codigo} className={CAMPO}>
@@ -61,10 +63,6 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
               </option>
             ))}
           </select>
-        </label>
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Semana que contiene el día</Rotulo>
-          <input type="date" name="semana" required defaultValue={rango.desde} className={CAMPO} />
         </label>
         <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
         <div className="col-span-full flex flex-wrap items-center gap-2">

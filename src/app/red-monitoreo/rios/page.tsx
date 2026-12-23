@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
-import { ArrowRight, CalendarDays, ClipboardCheck, MapPin, Search, TrendingDown, Waves } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardCheck, MapPin, TrendingDown, Waves } from "lucide-react";
 import { db } from "@/lib/db";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, serieConsulta, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
@@ -12,6 +12,8 @@ import { citaActo } from "@/lib/red-monitoreo-normas";
 import { comentarioRios } from "@/lib/red-monitoreo-comentarios";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { Comentario } from "@/components/red-monitoreo/Comentario";
+import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
+import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
@@ -21,11 +23,10 @@ import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
-import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Objetivos de calidad del recurso hídrico — Red de monitoreo — CDMB" };
 
-const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const MAX_ANIOS = 12;
 
 export default async function RiosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
@@ -41,6 +42,8 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
   const ids = new Map(rio.puntos.flatMap((codigo) => (agua.has(codigo) ? [[agua.get(codigo)!.id, codigo] as const] : [])));
   const c = await leerConsulta({ ...sp, red: "MDC", estacion: [...ids.keys()] }, esAdmin, "2");
   const hay = c.elegidas.some((e) => ids.has(e.id));
+  const consultado = c.clave === "todo" ? c.limites : { desde: c.desde, hasta: c.hasta };
+  const cubiertas = await coberturaRed("MDC", consultado);
   const series = hay ? await serieConsulta(c) : new Map<string, never[]>();
   const puntos = [...ids].flatMap(([id, codigo]) => {
     const s = series.get(id);
@@ -176,31 +179,15 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
   return (
     <div className={HOJA}>
       <EncabezadoCumplimiento vista="rios" episodios={descarga} />
-      <form key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] print:hidden">
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Corriente</Rotulo>
-          <select name="rio" defaultValue={rio.clave} className={CAMPO}>
-            {rios.map((r) => (
-              <option key={r.clave} value={r.clave}>
-                {r.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Parámetro</Rotulo>
-          <select name="parametro" defaultValue={c.parametro.codigo} className={CAMPO}>
-            {c.parametros.map((p) => (
-              <option key={p.codigo} value={p.codigo}>
-                {p.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} />
-        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
-        <ExplicacionParametro red="MDC" parametro={c.parametro.codigo} />
-      </form>
+      <CoberturaPeriodo key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} red="MDC" inicial={cubiertas} periodo={consultado} parametros={[c.parametro.codigo]}>
+        <form action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,0.8fr)] print:hidden">
+          <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} limites={c.limites} meses={c.meses} />
+          <SelectorConDatos name="rio" rotulo="Corriente" defecto={rio.clave} opciones={rios.map((r) => ({ valor: r.clave, nombre: r.nombre, estaciones: r.puntos.flatMap((codigo) => agua.get(codigo)?.id ?? []) }))} />
+          <SelectorConDatos name="parametro" rotulo="Parámetro" defecto={c.parametro.codigo} opciones={c.parametros.map((p) => ({ valor: p.codigo, nombre: p.nombre, parametros: [p.codigo] }))} />
+          <BotonConsultar />
+          <ExplicacionParametro red="MDC" parametro={c.parametro.codigo} />
+        </form>
+      </CoberturaPeriodo>
 
       <EncabezadoInforme consulta={c} estaciones={puntos.map((p) => `${p.codigo} ${p.nombre}`)} />
       <section className="flex flex-wrap items-end justify-between gap-3">

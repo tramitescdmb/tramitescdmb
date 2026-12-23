@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowDown, ArrowUp, CalendarDays, CloudRain, Droplets, FlaskConical, Gauge, GitCompare, MapPin, Microscope, Search, ThermometerSun, TrendingUp, TriangleAlert, Wind } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, CloudRain, Droplets, FlaskConical, Gauge, GitCompare, MapPin, Microscope, ThermometerSun, TrendingUp, TriangleAlert, Wind } from "lucide-react";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, leerConsulta, type Busqueda, type Consulta } from "@/lib/red-monitoreo-datos";
 import { leerPeriodo, NOTAS_SERIE, sumarDias } from "@/lib/red-monitoreo";
 import { aniosPorEstacion, compararEstaciones, esContinua, minarEstacion, minarRed } from "@/lib/red-monitoreo-analisis";
@@ -33,6 +33,8 @@ import { Analisis } from "@/components/red-monitoreo/Analisis";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
 import { ColumnasCategorias } from "@/components/red-monitoreo/BarrasCategorias";
 import { CalendarioIca } from "@/components/red-monitoreo/CalendarioIca";
+import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
+import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { LimitesAnuales } from "@/components/red-monitoreo/LimitesAnuales";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
@@ -45,7 +47,7 @@ import { PortadaAnalisis } from "@/components/red-monitoreo/PortadaAnalisis";
 import { totalesRed } from "@/lib/red-monitoreo-portada";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { FICHA_INFERENCIA, FICHA_MINERIA, FICHAS_MINERIA, FICHAS_MINERIA_TODAS } from "@/lib/red-monitoreo-fichas";
-import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Minería de datos de la red de monitoreo — CDMB" };
 
@@ -54,7 +56,6 @@ const MAX_COMPARADAS = 12;
 const TODAS = "todas";
 const INFERENCIA = "inferencia";
 const CON_TARJETA = new Set(["Asociación con otros parámetros", "El Niño y La Niña", "Variables que determinan el ICA7"]);
-const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 
 /** Ícono y color de un indicador del periodo. En lluvia, el azul es más agua y el naranja menos; en lo demás, el naranja es lo más alto. */
 function indicador(etiqueta: string, lluvia: boolean) {
@@ -147,6 +148,8 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const consulta: Consulta = { ...c, ...periodo, disponible, estacion, elegidas: estacion ? [estacion] : c.estaciones };
   const filtros = { red, parametro: p.codigo, ...(clave ? { periodo: clave } : { desde, hasta }) };
   const ids = c.estaciones.map((e) => e.id);
+  const consultado = clave === "todo" ? c.limites : { desde, hasta };
+  const cubiertas = await coberturaRed(red, consultado);
   const anios = await aniosPorEstacion(red, p.codigo, periodo, ids);
   const comparadas = compararEstaciones(anios);
   const m = await (estacion ? minarEstacion(red, estacion.id, p.codigo, periodo, anios) : minarRed(red, p.codigo, periodo, anios, ids));
@@ -179,34 +182,25 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
     <MarcoRed {...marco({ ...filtros, estacion: actual })}>
       {/* En el PDF las tarjetas son más largas que una página: se parten entre un apartado y otro, sin separar la gráfica de su título. */}
       <div className="space-y-5 print:[&_section]:!block print:[&_section]:!break-inside-auto print:[&_section>:not(:last-child)]:break-after-avoid print:[&_section>:last-child>:first-child:not(:only-child)]:break-inside-avoid">
-      <form key={enlace(actual)} action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)] print:hidden">
-        <input type="hidden" name="red" value={red} />
-        {vista && <input type="hidden" name="vista" value={vista} />}
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Parámetro</Rotulo>
-          <select name="parametro" defaultValue={p.codigo} className={CAMPO}>
-            {c.parametros.map((x) => (
-              <option key={x.codigo} value={x.codigo}>
-                {x.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs font-medium text-stone-600">
-          <Rotulo>Estación</Rotulo>
-          <select name="estacion" defaultValue={actual} className={CAMPO}>
-            {c.estaciones.length > 1 && <option value={TODAS}>Todas las estaciones ({c.estaciones.length.toLocaleString("es-CO")})</option>}
-            {c.estaciones.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <CampoPeriodo desde={desde} hasta={hasta} clave={clave} disponible={disponible} />
-        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Analizar</button>
-        <ExplicacionParametro red={red} parametro={p.codigo} />
-      </form>
+      <CoberturaPeriodo key={enlace(actual)} red={red} inicial={cubiertas} periodo={consultado} parametros={[p.codigo]}>
+        <form action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)] print:hidden">
+          <input type="hidden" name="red" value={red} />
+          {vista && <input type="hidden" name="vista" value={vista} />}
+          <CampoPeriodo desde={desde} hasta={hasta} clave={clave} disponible={disponible} limites={c.limites} meses={c.meses} />
+          <SelectorConDatos name="parametro" rotulo="Parámetro" defecto={p.codigo} opciones={c.parametros.map((x) => ({ valor: x.codigo, nombre: x.nombre, parametros: [x.codigo] }))} />
+          <SelectorConDatos
+            name="estacion"
+            rotulo="Estación"
+            defecto={actual}
+            opciones={[
+              ...(c.estacionesRed.length > 1 ? [{ valor: TODAS, nombre: "Todas las estaciones", estaciones: c.estacionesRed.map((e) => e.id), contar: true }] : []),
+              ...c.estacionesRed.map((e) => ({ valor: e.id, nombre: e.nombre, estaciones: [e.id] })),
+            ]}
+          />
+          <BotonConsultar>Analizar</BotonConsultar>
+          <ExplicacionParametro red={red} parametro={p.codigo} />
+        </form>
+      </CoberturaPeriodo>
 
       <EncabezadoInforme consulta={consulta} estaciones={estacion ? [estacion.nombre] : undefined} />
       <section className="rounded-md border border-stone-200 bg-white px-5 py-4">

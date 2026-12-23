@@ -3,13 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { parametroDe, type Red } from "@/lib/red-monitoreo";
 import { explicarParametro } from "@/lib/red-monitoreo-parametros";
+import { useCobertura } from "@/components/red-monitoreo/Cobertura";
 import { partir } from "@/components/red-monitoreo/Destacado";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
 /** Va dentro del formulario de filtros: explica el parámetro elegido en la lista y cambia al elegir otro, antes de consultar. */
 export function ExplicacionParametro({ red, parametro }: { red: Red; parametro: string }) {
   const caja = useRef<HTMLDivElement>(null);
-  const [codigo, setCodigo] = useState(parametro);
+  const [leido, setCodigo] = useState(parametro);
+  // Si el parámetro elegido se quedó sin datos en el periodo, la lista pasa a otro sin que haya un cambio a mano.
+  const elegidos = useCobertura()?.elegidos;
+  const codigo = elegidos?.length === 1 ? elegidos[0] : leido;
   useEffect(() => {
     const formulario = caja.current?.closest("form");
     const alCambiar = (e: Event) => {
