@@ -70,7 +70,7 @@ function CategoriasAire() {
           celdas: [k.rango, ...cortes.map(({ tramos }) => (tramos[i][0] === tramos[i][1] ? `${n(tramos[i][0])} o más` : `${n(tramos[i][0])} a ${n(tramos[i][1])}`))],
         }))}
       />
-      <p className="mt-1 text-xs text-stone-500">Tabla 6 de la Resolución 2254 de 2017. Concentraciones en µg/m³.</p>
+      <p className="mt-1 text-xs text-stone-500">Resolución 2254 de 2017, artículo 20 y tabla 6. Concentraciones en µg/m³.</p>
       <div className="mt-3 rounded-md bg-stone-50 px-3 py-1 [print-color-adjust:exact]">
         {TECNICAS.indiceAire.formulas.map((f) => (
           <Formula key={f.latex} latex={f.latex} />
@@ -85,18 +85,22 @@ function CategoriasAire() {
 function LimitesAire() {
   const filas = PARAMETROS.filter((p) => p.red === "AIRE" && (p.limite || p.limiteAnual));
   return (
+    <>
     <Tabla
-      columnas={["Contaminante", "Tiempo de exposición", "Límite", "Límite anual", "Límite anual desde 2030"]}
+      columnas={["Contaminante", "Tiempo de exposición", "Límite", "Límite anual", "Desde el 1 de enero de 2030"]}
       filas={filas.map((p) => ({
         clave: p.nombre,
-        celdas: [p.limite ? (p.exposicion ?? "24 horas") : "Anual", p.limite && `${n(p.limite.valor)} µg/m³`, p.limiteAnual && `${n(p.limiteAnual)} µg/m³`, p.limiteAnual2030 && `${n(p.limiteAnual2030)} µg/m³`],
+        celdas: [p.limite ? (p.exposicion ?? "24 horas") : "Anual", p.limite && `${n(p.limite.valor)} µg/m³`, p.limiteAnual && `${n(p.limiteAnual)} µg/m³`, p.limiteAnual2030 ? `${n(p.limiteAnual2030)} µg/m³ anual` : p.limite2030 && `${n(p.limite2030)} µg/m³ en 24 horas`],
       }))}
     />
+    <p className="mt-1 text-xs text-stone-500">Resolución 2254 de 2017: artículo 2, tabla 1 y parágrafo 1; artículo 3, tabla 2.</p>
+    </>
   );
 }
 
 function RangosNiveles() {
   return (
+    <>
     <Tabla
       columnas={["Contaminante", "Tiempo de exposición", ...NIVELES.map((k) => k.nombre)]}
       filas={CONTAMINANTES_NIVEL.map((c) => {
@@ -104,6 +108,8 @@ function RangosNiveles() {
         return { clave: c.nombre, celdas: [c.tiempo, `${n(p)} a ${n(a - 1)}`, `${n(a)} a ${n(e - 1)}`, `${n(e)} o más`] };
       })}
     />
+    <p className="mt-1 text-xs text-stone-500">Resolución 2254 de 2017, artículo 10 y tabla 4. Concentraciones en µg/m³.</p>
+    </>
   );
 }
 

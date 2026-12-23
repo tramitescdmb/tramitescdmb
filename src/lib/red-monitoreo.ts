@@ -20,6 +20,8 @@ export type Parametro = {
   max: number;
   acumulado?: boolean;
   limite?: { valor: number; texto: string };
+  /** Nivel de 24 horas que la Resolución 2254 de 2017 exige desde el 1 de enero de 2030. Solo cambia el del SO₂. */
+  limite2030?: number;
   limiteAnual?: number;
   /** Nivel anual que la Resolución 2254 de 2017 exige desde el 1 de enero de 2030. */
   limiteAnual2030?: number;
@@ -29,7 +31,7 @@ export type Parametro = {
   mejor?: "menos" | "mas";
 };
 
-const res2254 = (tiempo: string) => `Nivel máximo permisible ${tiempo} (Resolución 2254 de 2017)`;
+const res2254 = (tiempo: string) => `Nivel máximo permisible ${tiempo} (Resolución 2254 de 2017, artículo 2)`;
 const RES_2254 = res2254("24 horas");
 const MAXIMO_8H = "Cada valor es el mayor promedio móvil de 8 horas del día. Cada promedio exige 6 horas válidas o más.";
 const MAXIMO_1H = "Cada valor es el mayor promedio de 1 hora del día.";
@@ -39,7 +41,7 @@ export const PARAMETROS: Parametro[] = [
   { codigo: "PM10", red: "AIRE", nombre: "Material particulado PM10", unidad: "µg/m³", min: 0, max: 1500, limite: { valor: 75, texto: RES_2254 }, limiteAnual: 50, limiteAnual2030: 30, mejor: "menos" },
   { codigo: "O3", red: "AIRE", nombre: "Ozono", unidad: "µg/m³", min: 0, max: 1000, nota: "El límite de la Resolución 2254 de 2017 es de 8 horas: se evalúa con «Ozono, máximo de 8 horas».", mejor: "menos" },
   { codigo: "NO2", red: "AIRE", nombre: "Dióxido de nitrógeno", unidad: "µg/m³", min: 0, max: 5000, limiteAnual: 60, limiteAnual2030: 40, nota: "El límite anual de la Resolución 2254 de 2017 es de 60 µg/m³. El de 1 hora se evalúa con «Dióxido de nitrógeno, máximo de 1 hora».", mejor: "menos" },
-  { codigo: "SO2", red: "AIRE", nombre: "Dióxido de azufre", unidad: "µg/m³", min: 0, max: 5000, limite: { valor: 50, texto: RES_2254 }, mejor: "menos" },
+  { codigo: "SO2", red: "AIRE", nombre: "Dióxido de azufre", unidad: "µg/m³", min: 0, max: 5000, limite: { valor: 50, texto: RES_2254 }, limite2030: 20, mejor: "menos" },
   { codigo: "CO", red: "AIRE", nombre: "Monóxido de carbono", unidad: "µg/m³", min: 0, max: 100000, nota: "Los límites de la Resolución 2254 de 2017 son de 1 y 8 horas: se evalúan con «Monóxido de carbono, máximo de 1 hora» y «máximo de 8 horas».", mejor: "menos" },
   { codigo: "O38H", red: "AIRE", nombre: "Ozono, máximo de 8 horas", unidad: "µg/m³", min: 0, max: 1000, exposicion: "8 horas", limite: { valor: 100, texto: res2254("8 horas") }, nota: MAXIMO_8H, mejor: "menos" },
   { codigo: "CO8H", red: "AIRE", nombre: "Monóxido de carbono, máximo de 8 horas", unidad: "µg/m³", min: 0, max: 100000, exposicion: "8 horas", limite: { valor: 5000, texto: res2254("8 horas") }, nota: MAXIMO_8H, mejor: "menos" },

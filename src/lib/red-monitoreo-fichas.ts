@@ -66,12 +66,21 @@ export const FICHAS_CONSULTA = {
   estaciones: "Estaciones con datos del parámetro elegido, con los años del primer y del último dato.",
 };
 
-/** «Cumplimiento normativo»: las dos vistas que comparan lo ya medido con la norma. */
+/** «Cumplimiento normativo»: las vistas que comparan lo ya medido con la norma, y las normas. */
 export const FICHA_CUMPLIMIENTO = {
+  limites: {
+    ruta: "/red-monitoreo/limites",
+    titulo: "Niveles máximos permisibles del aire",
+    objeto: "Cumplimiento, por estación y año, de los niveles de la tabla 1 de la Resolución 2254 de 2017 y de los que rigen desde el 1 de enero de 2030 (tabla 2).",
+    descripcion: [
+      "El artículo 2 fija la concentración máxima de seis contaminantes en 1, 8 y 24 horas y en el año. En los tiempos cortos se cuentan los días sobre el límite, y en el anual se compara el promedio del año.",
+      "Cada estación se evalúa por separado, porque la norma no acepta el promedio entre estaciones (artículo 2, parágrafo 2).",
+    ],
+  },
   niveles: {
     ruta: "/red-monitoreo/niveles",
     titulo: "Episodios de contaminación del aire",
-    objeto: "Fechas en las que una estación alcanzó los niveles de prevención, alerta o emergencia de la Resolución 2254 de 2017.",
+    objeto: "Fechas en las que una estación alcanzó los niveles de prevención, alerta o emergencia de la Resolución 2254 de 2017 (artículos 9 a 11 y tabla 4).",
     descripcion: [
       "Los episodios de contaminación del aire se identifican con las mediciones ya validadas del SVCA. El promedio de cada contaminante se compara con los rangos de los tres niveles, y los días seguidos en ese estado forman un episodio.",
       "La consulta es una evaluación de lo ocurrido. No avisa en tiempo real, porque los datos del aire se cargan en Oracle por meses, y no estima días futuros.",
@@ -80,18 +89,37 @@ export const FICHA_CUMPLIMIENTO = {
   rios: {
     ruta: "/red-monitoreo/rios",
     titulo: "Objetivos de calidad del recurso hídrico",
-    objeto: "Cumplimiento de los objetivos de calidad en las corrientes de la jurisdicción, ríos y quebradas, en cada punto de monitoreo.",
+    objeto: "Cumplimiento, en cada punto de monitoreo, de los objetivos de calidad que la CDMB fijó para ríos y quebradas según el Decreto 1076 de 2015 (artículo 2.2.3.3.1.4).",
     descripcion: [
-      "Los objetivos de calidad del recurso hídrico son los valores que la CDMB fijó por acto administrativo para cada tramo, según el uso del agua. El SIC los compara con las muestras del periodo y calcula qué porcentaje cumple en cada punto.",
+      "Los objetivos de calidad del recurso hídrico son los valores que la CDMB fijó por acuerdo o resolución para cada tramo, según el uso del agua. La tarjeta de cumplimiento cita el acto y el artículo que aplica a la corriente elegida. El SIC los compara con las muestras del periodo y calcula qué porcentaje cumple en cada punto.",
       "El perfil longitudinal ordena los puntos de aguas arriba a aguas abajo e identifica el tramo donde más desmejora el parámetro elegido.",
       "La consulta es una evaluación de muestras ya tomadas. No es una alerta ni una proyección.",
     ],
   },
+  normativa: {
+    ruta: "/red-monitoreo/normativa",
+    titulo: "Marco normativo",
+    objeto: "Normas con las que se evalúan los datos de la red: artículo, tabla, fecha y uso en el SIC.",
+    descripcion: ["Cada fila indica qué dispone el artículo y en qué vista se aplica. Al final están los objetivos de calidad vigentes de cada tramo y los índices técnicos que no fijan un límite de cumplimiento."],
+  },
+};
+export const FICHAS_LIMITES = {
+  estaciones: `1, 8 y 24 horas: días sobre el límite y días medidos en el año. Anual: media de los promedios diarios. Un solo día por encima supera el límite. El cumplimiento exige dato válido en el ${COBERTURA} de los días del año.`,
+  desde2030: "Lo medido en el año elegido, comparado con los niveles que serán obligatorios desde el 1 de enero de 2030. Los límites que no están en la tabla 2 no cambian.",
+  anios: "Estaciones que cumplen cada límite, sobre las evaluadas en el año. No se cuentan las que tienen datos insuficientes.",
+  dias: "Días sobre los límites de 1, 8 y 24 horas, sumados entre estaciones. El total de un año depende de cuántas estaciones midieron.",
+};
+export const FICHAS_NORMATIVA = {
+  aire: "Normas nacionales que aplica el SIC a los datos de las estaciones de calidad del aire.",
+  agua: "Normas nacionales en las que se basan los objetivos de calidad de las corrientes.",
+  objetivos:
+    "Valores que debe cumplir cada muestra. Los del río de Oro salen del texto del Acuerdo 1368, y los del Acuerdo 1075, de su anexo. Los de las resoluciones salen de la evaluación de cumplimiento 2020-2025 de la CDMB. El artículo sexto de la Resolución 1688 de 2025 ordena evaluar el cumplimiento con los datos de la red de monitoreo de la CDMB.",
+  metodos: "Clasifican la calidad o la contaminación del agua. Se usan para describir los resultados, no para declarar un incumplimiento.",
 };
 export const FICHAS_NIVELES = {
   estaciones: "Nivel más alto que alcanzó cada contaminante en cada estación durante el periodo, y número de episodios.",
   episodios:
-    "La norma permite declarar un nivel cuando el aire sigue en él, o en uno mayor, más del 75 % de las 48 horas siguientes (artículo 11). La última columna indica si el episodio duró ese tiempo. Declarar el nivel corresponde a la autoridad ambiental. Al elegir la fecha se abren sus datos.",
+    "El artículo 11 ordena declarar el nivel cuando las medias móviles siguen en su rango más del 75 % de las 48 horas siguientes. El SIC cuenta también las horas en un nivel mayor. La última columna indica si el episodio duró ese tiempo. Declarar el nivel corresponde a la autoridad ambiental. Al elegir la fecha se abren sus datos.",
   dias: "Número de días en cada nivel por año. Cada día se cuenta por estación y contaminante, en el nivel más alto que alcanzó.",
   rangos: "Concentración promedio con la que empieza y termina cada nivel. El tiempo es el número de horas que se promedian en cada contaminante.",
 };
