@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { CircleCheck, Lightbulb, Quote, TriangleAlert } from "lucide-react";
 import type { Tono } from "@/lib/red-monitoreo-comentarios";
-import { LeerMas } from "@/components/red-monitoreo/LeerMas";
 
 const TONOS: Record<Tono, { icono: typeof Lightbulb; caja: string; sello: string; rotulo: string }> = {
   alerta: { icono: TriangleAlert, caja: "border-red-600 bg-red-50", sello: "bg-red-600", rotulo: "text-red-800" },
@@ -22,19 +21,14 @@ export function partir(texto: string): [string, string] {
   return corte < 0 ? [texto, ""] : [texto.slice(0, corte + 1), texto.slice(corte + 1).trim()];
 }
 
-/** Descripción de una pantalla, como una cita: la frase principal en cursiva y el detalle a pedido. */
+/** Descripción de una pantalla, como una cita: la frase principal en cursiva y el detalle a continuación. */
 export function Cita({ children }: { children: string }) {
   const [frase, resto] = partir(children);
   return (
     <div className="flex gap-2.5">
       <Quote className="mt-0.5 h-5 w-5 flex-none rotate-180 fill-cdmb-100 text-cdmb-600" strokeWidth={1.5} aria-hidden />
       <p className="min-w-0 text-base leading-relaxed text-stone-600">
-        <span className="italic text-stone-800">{frase}</span>{" "}
-        {resto && (
-          <LeerMas>
-            <span className="text-sm">{resto}</span>
-          </LeerMas>
-        )}
+        <span className="italic text-stone-800">{frase}</span> {resto && <span className="text-sm">{resto}</span>}
       </p>
     </div>
   );

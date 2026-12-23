@@ -105,7 +105,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
             {consultadas.length === 1 ? consultadas[0].nombre : `${conDatos.length.toLocaleString("es-CO")} de ${consultadas.length.toLocaleString("es-CO")} estaciones tienen datos en el periodo`}
           </p>
           <p className="text-xs text-stone-500">
-            Fuente: {REDES[c.red].fuente}.{c.disponible ? ` Datos del ${fechaLarga(c.disponible.desde)} al ${fechaLarga(c.disponible.hasta)}.` : ""}
+            Fuente: {REDES[c.red].fuente}.{c.disponible && <span className="hidden print:inline">{` Datos del ${fechaLarga(c.disponible.desde)} al ${fechaLarga(c.disponible.hasta)}.`}</span>}
             {actualizado ? ` Actualizado: ${fechaLarga(actualizado, "America/Bogota")}.` : ""}
           </p>
         </div>
@@ -119,7 +119,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
       ) : (
         <>
         <Comentario apartados={comentario} />
-        <p className="text-xs text-stone-600">{FICHAS_CONSULTA.serie(c.parametro, { porMes: c.porMes, muestreo })}</p>
+        {c.porMes && <p className="text-xs text-stone-600">{FICHAS_CONSULTA.porMes}</p>}
         <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
           {graficas.map((e) => {
             const puntos = series.get(e.id)!;

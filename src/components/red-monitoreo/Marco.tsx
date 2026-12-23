@@ -5,7 +5,6 @@ import { catalogoRed, direccionRed, ultimosDatos } from "@/lib/red-monitoreo-dat
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import { Cita, Parrafo } from "@/components/red-monitoreo/Destacado";
 import { Icono } from "@/components/red-monitoreo/iconos";
-import { LeerMas } from "@/components/red-monitoreo/LeerMas";
 import { cifrasRedes } from "@/lib/red-monitoreo-portada";
 
 /** Separación de las secciones y, al imprimir, escala para que quepan en hoja carta sin partirse. */
@@ -43,14 +42,12 @@ export function Presentacion({ titulo, objeto, descripcion, accion, children }: 
         {accion && <div className="flex-none print:hidden">{accion}</div>}
       </div>
       <div className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-sm leading-relaxed text-stone-600">
-        <LeerMas bloque>
-          {/* En columnas: renglones más cortos. */}
-          <div className="mb-2 space-y-2 lg:columns-2 lg:gap-10">
-            {descripcion.map((t) => (
-              <Parrafo key={t}>{t}</Parrafo>
-            ))}
-          </div>
-        </LeerMas>
+        {/* En columnas: renglones más cortos. */}
+        <div className={`space-y-2 ${descripcion.length > 1 ? "lg:columns-2 lg:gap-10" : ""}`}>
+          {descripcion.map((t) => (
+            <Parrafo key={t}>{t}</Parrafo>
+          ))}
+        </div>
         {children}
       </div>
     </section>

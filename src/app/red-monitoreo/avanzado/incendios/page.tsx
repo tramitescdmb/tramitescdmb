@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChartColumn, Flame, ListChecks, MapPinned, Search } from "lucide-react";
+import { ChartColumn, CloudOff, Flame, ListChecks, MapPinned, Search } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { leerPeriodo, sumarDias } from "@/lib/red-monitoreo";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { decimales, fechaTexto, intervalo, lista, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
+import { lapso } from "@/lib/red-monitoreo-comentarios";
 import { diasDeRed, episodiosDeRed, evidencia, FACTOR_ALTO, FACTOR_ESTACION, type EpisodioHumo, type Lectura } from "@/lib/red-monitoreo-humo";
 import { ARCHIVO, celdas, conteo, contornos, DIAS_INCENDIOS, incendiosHasta, porMunicipio, RADIO, RADIO_CERCA, type Incendios } from "@/lib/red-monitoreo-incendios";
 import { metodo } from "@/lib/red-monitoreo-metodos";
@@ -66,17 +67,21 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
       <TarjetaTablero
         id="mapa"
         icon={Flame}
-        titulo={elegido ? `Incendios antes del ${fechaTexto(fin)}` : "Incendios de los últimos días"}
+        titulo={elegido ? `Incendios antes del ${fechaTexto(fin)}` : incendios.reciente ? "Incendios de los últimos cinco días" : `Incendios hasta el ${fechaTexto(fin)}`}
         descripcion={intervalo(sumarDias(fin, 1 - DIAS_INCENDIOS), fin)}
-        detalle={`Detecciones del satélite NOAA-20 en ${DIAS_INCENDIOS} días, por celdas de unos 55 km. El área de cada círculo es proporcional al número de detecciones. El área verde son los 13 municipios de la jurisdicción de la CDMB y los puntos verdes, las estaciones del aire. Las líneas punteadas están a ${RADIO_CERCA} y a ${RADIO} km del límite de la jurisdicción.`}
+        detalle={`Detecciones del satélite NOAA-20 en ${DIAS_INCENDIOS} días, por celdas de unos 55 km. Un punto de calor es un sitio con vegetación en llamas al paso del satélite. El área de cada círculo es proporcional a su número. El área verde son los 13 municipios de la jurisdicción de la CDMB y los puntos verdes, las estaciones del aire. Las líneas punteadas están a ${RADIO_CERCA} y a ${RADIO} km del límite de la jurisdicción.`}
       >
+        {!incendios.reciente && !elegido && (
+          <p className="mb-4 flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <CloudOff className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
+            El mapa no está al día. El SIC no pudo consultar los incendios de los últimos días en el servidor de la NASA, y muestra los últimos cinco días de la copia guardada.
+          </p>
+        )}
         <Destacado className="mb-4">
           {enMapa ? (
             <>
-              {enJurisdiccion ? `${plural(enJurisdiccion, "detección", "detecciones")} en la jurisdicción: ${lista(municipiosMapa.map((x) => `${x.municipio} (${x.n})`))}.` : "Ninguna detección en los 13 municipios de la jurisdicción."} Por fuera, {(enMapa[0] - enJurisdiccion).toLocaleString("es-CO")} a menos de {RADIO_CERCA} km de su límite y{" "}
-              {enMapa[1].toLocaleString("es-CO")} entre {RADIO_CERCA} y {RADIO} km.
-              {elegido && ` El ${p.nombre.replace(/^Material particulado /, "")} llegó a ${numero(elegido.pico.valor)} ${p.unidad}, ${decimales(elegido.pico.veces, 1)} veces lo habitual del mes, y hubo más incendios que en el ${porcentaje(elegido.pico.percentil!)} de los días del mismo mes.`}
-              {!incendios.reciente && !elegido && " La NASA no ha entregado los últimos días: el mapa muestra el final del archivo."}{" "}
+              {`Del ${lapso({ desde: sumarDias(fin, 1 - DIAS_INCENDIOS), hasta: fin })}, el satélite ${enJurisdiccion ? `detectó ${plural(enJurisdiccion, "punto de calor", "puntos de calor")} dentro de los 13 municipios: ${lista(municipiosMapa.map((x) => `${x.municipio} (${x.n})`))}` : "no detectó puntos de calor dentro de los 13 municipios"}. Fuera de ellos detectó ${(enMapa[0] - enJurisdiccion).toLocaleString("es-CO")} a menos de ${RADIO_CERCA} km y ${enMapa[1].toLocaleString("es-CO")} entre ${RADIO_CERCA} y ${RADIO} km.`}
+              {elegido && ` El ${p.nombre.replace(/^Material particulado /, "")} llegó a ${numero(elegido.pico.valor)} ${p.unidad}, ${decimales(elegido.pico.veces, 1)} veces lo habitual del mes, y hubo más incendios que en el ${porcentaje(elegido.pico.percentil!)} de los días del mismo mes.`}{" "}
             </>
           ) : (
             "Sin datos de incendios para esos días. "
@@ -127,7 +132,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
 
           <TarjetaTablero
             icon={ListChecks}
-            titulo="Periodos de concentración alta e incendios asociados"
+            titulo="Periodos de material particulado alto e incendios de los cinco días previos"
             descripcion={`${p.nombre}, ${intervalo(periodo.desde, periodo.hasta)}`}
             detalle={`Días seguidos en los que la red superó en ${Math.round((FACTOR_ALTO - 1) * 100)} % o más lo habitual del mes. No implica superar la norma. Al elegir la fecha, el mapa muestra los incendios de los ${DIAS_INCENDIOS} días hasta el valor más alto.`}
             sinRelleno
@@ -187,7 +192,7 @@ function TarjetaMunicipios({ incendios }: { incendios: Incendios }) {
       icon={MapPinned}
       titulo="Incendios en los 13 municipios de la jurisdicción"
       descripcion={`Detecciones por año, ${intervalo(ARCHIVO.desde, ARCHIVO.hasta)}`}
-      detalle="Puntos de calor en vegetación dentro del límite de cada municipio. Un incendio que dura varios días o cubre un área grande suma varias detecciones, por lo que el número no equivale a incendios atendidos."
+      detalle="Un incendio que dura varios días o cubre un área grande suma varias detecciones, por lo que el número no equivale a incendios atendidos."
     >
       <Destacado className="mb-4">
         El satélite registró {plural(suma, "detección", "detecciones")} en la jurisdicción. {lista(mayores.map((x) => x.municipio))} reúnen el {porcentaje(mayores.reduce((s, x) => s + x.n, 0) / suma)}, y el {porcentaje(primerTrimestre / suma)} ocurrió de enero a marzo.

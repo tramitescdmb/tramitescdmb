@@ -5,7 +5,6 @@ import { parametroDe, type Red } from "@/lib/red-monitoreo";
 import { explicarParametro } from "@/lib/red-monitoreo-parametros";
 import { partir } from "@/components/red-monitoreo/Destacado";
 import { Icono } from "@/components/red-monitoreo/iconos";
-import { LeerMas } from "@/components/red-monitoreo/LeerMas";
 
 /** Va dentro del formulario de filtros: explica el parámetro elegido en la lista y cambia al elegir otro, antes de consultar. */
 export function ExplicacionParametro({ red, parametro }: { red: Red; parametro: string }) {
@@ -28,8 +27,7 @@ export function ExplicacionParametro({ red, parametro }: { red: Red; parametro: 
         <Icono de={codigo} className="h-4 w-4" />
       </span>
       <p className="min-w-0">
-        <strong className="font-semibold text-stone-900">{parametroDe(red, codigo)?.nombre}.</strong> <span className="italic text-stone-800">{frase}</span>{" "}
-        {resto && <LeerMas>{resto}</LeerMas>}
+        <strong className="font-semibold text-stone-900">{parametroDe(red, codigo)?.nombre}.</strong> <span className="italic text-stone-800">{frase}</span> {resto}
       </p>
     </div>
   );

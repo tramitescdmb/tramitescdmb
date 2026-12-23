@@ -1,4 +1,3 @@
-import { unstable_cache } from "next/cache";
 import { contornoJurisdiccion, kilometrosAJurisdiccion, municipioEnJurisdiccion } from "@/lib/jurisdiccion-cdmb-servidor";
 import { sumarDias } from "@/lib/red-monitoreo";
 import historico from "@/lib/red-monitoreo-incendios-historico.json";
@@ -20,7 +19,7 @@ const FUENTE = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-vi
 export type DiaIncendios = { celdas: Record<string, number>; municipios: Record<string, number> };
 export type Incendios = {
   dias: Map<string, DiaIncendios>;
-  /** Días completos de la lectura reciente; null si la NASA no respondió. */
+  /** Días completos de la lectura reciente; null si la NASA no ha respondido. */
   reciente: { desde: string; hasta: string } | null;
   consultado: string | null;
 };
@@ -67,28 +66,55 @@ export function leerRecientes(csv: string): Record<string, DiaIncendios> {
   return salida;
 }
 
-const consultar = unstable_cache(
-  async () => {
-    const r = await fetch(FUENTE, { cache: "no-store", signal: AbortSignal.timeout(25_000) });
-    if (!r.ok) throw new Error(`La NASA respondió ${r.status}`);
-    return { dias: leerRecientes(await r.text()), consultado: new Date().toISOString() };
-  },
-  ["red-monitoreo-incendios-2"],
-  { revalidate: 3 * 3600 },
-);
+type Lectura = { dias: Record<string, DiaIncendios>; consultado: string };
+const VIGENCIA = 3 * 3_600_000;
+/** Si la NASA no responde, no se vuelve a intentar antes de este tiempo. */
+const REINTENTO = 10 * 60_000;
+/** Lo que una pantalla espera la primera lectura. Después abre sin ella, y la consulta sigue por su cuenta. */
+const ESPERA = 4000;
+// En `globalThis`: el servidor puede cargar este módulo una vez por cada pantalla.
+const memoria = globalThis as typeof globalThis & { incendiosNasa?: { lectura: Lectura | null; proxima: number; enCurso: Promise<void> | null } };
+
+async function consultar(): Promise<Lectura> {
+  const r = await fetch(FUENTE, { cache: "no-store", signal: AbortSignal.timeout(25_000) });
+  if (!r.ok) throw new Error(`La NASA respondió ${r.status}`);
+  return { dias: leerRecientes(await r.text()), consultado: new Date().toISOString() };
+}
+
+/** Pide la lectura reciente si ya venció, sin esperarla. Mientras llega la nueva se usa la anterior. */
+export function prepararIncendios() {
+  const m = (memoria.incendiosNasa ??= { lectura: null, proxima: 0, enCurso: null });
+  if (!m.enCurso && Date.now() >= m.proxima) {
+    m.enCurso = consultar()
+      .then((lectura) => {
+        m.lectura = lectura;
+        m.proxima = Date.now() + VIGENCIA;
+      })
+      .catch((e) => {
+        m.proxima = Date.now() + REINTENTO;
+        console.error("Incendios: sin respuesta de la NASA", e);
+      })
+      .finally(() => {
+        m.enCurso = null;
+      });
+  }
+  return m;
+}
 
 /** El primer día y el último del archivo reciente están incompletos: solo cuentan los del medio, anteriores a hoy. */
 export async function incendiosHasta(hoy: string): Promise<Incendios> {
   const dias = delArchivo();
-  try {
-    const { dias: ultimos, consultado } = await consultar();
-    const completos = Object.keys(ultimos).sort().slice(1).filter((d) => d < hoy);
-    for (const d of completos) dias.set(d, ultimos[d]);
-    return { dias, reciente: completos.length ? { desde: completos[0], hasta: completos[completos.length - 1] } : null, consultado };
-  } catch (e) {
-    console.error("Incendios: sin respuesta de la NASA", e);
-    return { dias, reciente: null, consultado: null };
+  const m = prepararIncendios();
+  if (!m.lectura && m.enCurso) {
+    let reloj: NodeJS.Timeout;
+    await Promise.race([m.enCurso, new Promise((r) => (reloj = setTimeout(r, ESPERA)))]).finally(() => clearTimeout(reloj));
   }
+  // Una lectura de hace más de un día ya no cubre los últimos días.
+  if (!m.lectura || Date.now() - Date.parse(m.lectura.consultado) > 86_400_000) return { dias, reciente: null, consultado: null };
+  const { dias: ultimos, consultado } = m.lectura;
+  const completos = Object.keys(ultimos).sort().slice(1).filter((d) => d < hoy);
+  for (const d of completos) dias.set(d, ultimos[d]);
+  return { dias, reciente: completos.length ? { desde: completos[0], hasta: completos[completos.length - 1] } : null, consultado };
 }
 
 export const cubierto = (i: Incendios, dia: string) => (dia >= ARCHIVO.desde && dia <= ARCHIVO.hasta) || (i.reciente !== null && dia >= i.reciente.desde && dia <= i.reciente.hasta);

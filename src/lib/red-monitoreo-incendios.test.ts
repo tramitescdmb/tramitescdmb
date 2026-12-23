@@ -1,5 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-vi.mock("next/cache", () => ({ unstable_cache: (f: unknown) => f }));
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { kilometrosAJurisdiccion, municipioEnJurisdiccion } from "@/lib/jurisdiccion-cdmb-servidor";
 import { MUNICIPIOS_JURISDICCION_CDMB } from "@/lib/municipios";
 import { sumarDias } from "@/lib/red-monitoreo";
@@ -11,6 +10,10 @@ const CABEZA = "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satel
 const fila = (la: number, lo: number, dia: string, confianza = "nominal") => `${la},${lo},330,0.4,0.4,${dia},1800,N20,${confianza},2.0NRT,290,5,D`;
 const DIAS = ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"];
 const responder = (r: unknown) => vi.stubGlobal("fetch", vi.fn(async () => r));
+
+beforeEach(() => {
+  delete (globalThis as { incendiosNasa?: unknown }).incendiosNasa;
+});
 
 describe("incendios por satélite", () => {
   it("lee el archivo reciente: región, sin confianza baja y por celda de medio grado", () => {
@@ -47,6 +50,23 @@ describe("incendios por satélite", () => {
     expect(xs.map((x) => x.municipio).sort()).toEqual([...MUNICIPIOS_JURISDICCION_CDMB].sort());
     expect(xs[0].municipio).toBe("Rionegro");
     expect(xs.reduce((s, x) => s + x.n, 0)).toBe(536);
+  });
+
+  it("si la NASA no contesta, la pantalla abre a los 4 segundos y no se vuelve a consultar en cada visita", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-22T12:00:00Z") });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const pedir = vi.fn(() => new Promise((_, rechazar) => setTimeout(() => rechazar(new Error("sin salida")), 25_000)));
+    vi.stubGlobal("fetch", pedir);
+    const primera = incendiosHasta("2026-12-22");
+    await vi.advanceTimersByTimeAsync(4000);
+    expect((await primera).reciente).toBeNull();
+    await vi.advanceTimersByTimeAsync(21_000);
+    expect((await incendiosHasta("2026-12-22")).reciente).toBeNull();
+    expect(pedir).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(new Date("2026-12-22T12:11:00Z"));
+    responder({ ok: true, text: async () => [CABEZA, ...DIAS.map((d) => fila(7.2, -73.2, d))].join("\n") });
+    expect((await incendiosHasta("2026-12-22")).reciente).toEqual({ desde: "2026-12-16", hasta: "2026-12-21" });
+    vi.useRealTimers();
   });
 
   it("sin respuesta de la NASA queda el archivo", async () => {

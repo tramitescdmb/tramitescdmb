@@ -369,7 +369,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
 
       {inferencia && (
         <>
-      <TarjetaTablero icon={Microscope} titulo="Explicación de los resultados" descripcion={p.nombre} detalle={fichas.inferencias}>
+      <TarjetaTablero icon={Microscope} titulo="Explicación de los resultados" descripcion={`${p.nombre}${m.desde && m.hasta ? `, ${intervalo(m.desde, m.hasta)}` : ""}`} detalle={fichas.inferencias}>
         <Inferencias filas={inferenciasDe(m, comparadas, contexto, corto)} />
       </TarjetaTablero>
       {m.asociaciones.length > 0 && (

@@ -52,7 +52,6 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
   }
 
   const { contaminantes, elegido, estaciones, marcadas, disponible, periodo, lista, miden, nombre, corto } = r;
-  const ejemplo = elegido ?? contaminantes.find((c) => c.codigo === "PM25") ?? contaminantes[0];
   const filas = marcadas.length ? marcadas : estaciones;
   const columnas = elegido ? [elegido] : contaminantes;
   const nombreContaminante = elegido?.nombre ?? "Todos los contaminantes";
@@ -110,7 +109,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
                   {cifra(total)} <span className="text-sm font-normal text-stone-600">{total === 1 ? "episodio" : "episodios"}</span>
                 </p>
                 <p className="mt-1 text-sm text-stone-600">
-                  {ORDEN[i]}. En {ejemplo.nombre} empieza en {cifra(umbralesNivel(ejemplo.ica)[i])} µg/m³, promedio de {ejemplo.tiempo}.
+                  {ORDEN[i]}
                 </p>
               </div>
             </li>

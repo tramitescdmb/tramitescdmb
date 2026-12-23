@@ -8,7 +8,7 @@ import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
 import { decimales, fechaTexto, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { ARCHIVO, DIAS_INCENDIOS } from "@/lib/red-monitoreo-incendios";
 import { metodo } from "@/lib/red-monitoreo-metodos";
-import { esConfiable, MEJORA_MINIMA, MESES_COMPROBADOS } from "@/lib/red-monitoreo-pronostico";
+import { esConfiable } from "@/lib/red-monitoreo-pronostico";
 import { DIAS_PRONOSTICO, pronosticoAire, PRONOSTICABLES } from "@/lib/red-monitoreo-pronostico-datos";
 import { TarjetaTablero } from "@/components/tablero";
 import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
@@ -72,14 +72,14 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
 
       {confiables.length === 0 ? (
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">
-          {recientes ? `Ninguna estación pasa la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "La NASA no ha entregado los incendios de los últimos días. El pronóstico se publica cuando estén disponibles."}
+          {recientes ? `Ninguna estación pasa la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "El SIC no pudo consultar los incendios de los últimos días en el servidor de la NASA. El pronóstico se publica cuando los reciba."}
         </p>
       ) : (
         <TarjetaTablero
           icon={CalendarClock}
           titulo="ICA del aire estimado por estación"
           descripcion={`${p.nombre}, ${fechaTexto(fechas[0])} a ${fechaTexto(fechas[fechas.length - 1])}`}
-          detalle="Valor estimado de cada día y, debajo, la concentración y su intervalo. La tabla «Error de estimación según la anticipación» dice qué parte de los días comprobados quedó dentro del intervalo. No es una medición y no reemplaza el ICA oficial del SVCA."
+          detalle="Valor estimado de cada día y, debajo, la concentración y su intervalo. No es una medición y no reemplaza el ICA oficial del SVCA."
         >
           <Destacado tono={mayor && p.limite && mayor.d.valor > p.limite.valor ? "alerta" : "dato"} className="mb-4">
             {mayor && (
@@ -153,7 +153,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
             icon={ChartLine}
             titulo="Contraste diario entre concentración estimada y medida"
             descripcion={`${elegida.estacion.nombre}, ${p.nombre} (${unidad})`}
-            detalle={`Último año comprobado, día por día. Cada mes se estimó con el ajuste hecho solo con los meses anteriores y con los incendios conocidos la víspera. El archivo de incendios de la NASA llega hasta el ${fechaTexto(ARCHIVO.hasta)}.`}
+            detalle={`Último año comprobado, día por día. El archivo de incendios de la NASA llega hasta el ${fechaTexto(ARCHIVO.hasta)}.`}
           >
             <GraficaEstimada puntos={comprobada.porDia.slice(-DIAS_GRAFICA)} unidad={unidad} titulo={`${p.nombre} medido y estimado en ${elegida.estacion.nombre}`} limite={p.limite?.valor} />
           </TarjetaTablero>
@@ -167,7 +167,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
         icon={ShieldCheck}
         titulo="Error de estimación según la anticipación"
         descripcion={`${p.nombre} (${unidad})`}
-        detalle={`Error medio del pronóstico en días que ya se midieron, según la anticipación. Entre paréntesis, cuánto reduce el error frente a usar solo la temporada del año. Se publica el día con ${MESES_COMPROBADOS} meses comprobados o más y una reducción de ${MEJORA_MINIMA * 100} % o más.`}
+        detalle={`Error medio en días que ya se midieron. Entre paréntesis, cuánto reduce el error frente a usar solo la temporada del año.`}
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[48rem] text-sm">
@@ -217,7 +217,6 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
         </div>
         <p className="mt-3 text-xs text-stone-600">
           {consultado ? `Incendios consultados el ${new Date(consultado).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "long", timeStyle: "short", hour12: false })}. ` : ""}
-          Datos del sistema FIRMS de la NASA, satélite NOAA-20.
         </p>
       </TarjetaTablero>
       <FichaMetodo metodo={m} />

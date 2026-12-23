@@ -6,7 +6,7 @@ export type Metodo = {
   nombre: string;
   ruta: string;
   objeto: string;
-  /** Qué calcula, de dónde sale y qué no hace, en prosa: abre la pantalla y empieza por el nombre de la función. */
+  /** Lo que hay que saber para leer el resultado, en prosa: abre la pantalla. No repite las fuentes, el cálculo ni las limitaciones, que van al final. */
   descripcion: string[];
   fuentes: Fuente[];
   calculo: string[];
@@ -31,9 +31,9 @@ const RED_LLUVIA: Fuente = { nombre: "Red hidrometeorológica y estaciones de ca
 
 const INCENDIOS: Fuente = {
   nombre: "FIRMS, incendios activos por satélite",
-  entidad: "NASA, satélite NOAA-20, sensor VIIRS de 375 m",
+  entidad: "NASA. Satélite NOAA-20, operado por la NOAA. Sensor VIIRS de 375 m, colección 2",
   lee: "Fecha, hora, coordenadas, confianza y tipo de cada punto de calor en Colombia y Venezuela. Se cuentan los de vegetación en los 13 municipios de la jurisdicción de la CDMB y hasta 300 km de su límite, sin los de confianza baja.",
-  actualiza: "Archivo definitivo de 2022 a 2025, que la NASA amplía cada año. Los últimos siete días se consultan cada tres horas.",
+  actualiza: "Últimos siete días: archivo de Suramérica (J1_VIIRS_C2_South_America_7d.csv), consultado cada tres horas. De 2022 a 2025: archivos anuales de Colombia y Venezuela, que la NASA amplía al terminar cada año.",
   condiciones: "Datos abiertos, de uso libre con mención de la fuente.",
   enlace: "https://firms.modaps.eosdis.nasa.gov/",
 };
@@ -43,18 +43,16 @@ export const METODOS: Metodo[] = [
     clave: "pronostico",
     nombre: "Pronóstico del aire",
     ruta: "/red-monitoreo/avanzado/pronostico",
-    objeto: "Estima el ICA del aire de cada estación para hoy y los cuatro días siguientes, a partir de los incendios que detecta el satélite en la jurisdicción de la CDMB y su entorno.",
+    objeto: "Estima el ICA del aire de cada estación para hoy y los cuatro días siguientes, a partir de los incendios que detecta el satélite NOAA-20 (sensor VIIRS, sistema FIRMS de la NASA) en la jurisdicción de la CDMB y su entorno.",
     descripcion: [
-      "El pronóstico del aire se basa en los incendios de los 13 municipios de la jurisdicción de la CDMB y de su entorno. El humo de la vegetación quemada viaja cientos de kilómetros y tarda varios días en dispersarse. Por eso los incendios de hoy anuncian parte del material particulado de los próximos días. El SIC lee cada tres horas los puntos de calor que detecta un satélite de la NASA en la jurisdicción y hasta 300 km de su límite, los compara con lo que han medido las estaciones de la CDMB desde 2022 y estima la concentración de cada una.",
-      "Antes de publicar, el SIC mide cuánto se equivoca con días que ya ocurrieron. Si los incendios no reducen el error 10 % o más frente a usar solo la temporada del año, ese día o esa estación quedan sin pronóstico. El margen de error de cada estación está en la pantalla.",
-      "Las mediciones provienen del SVCA, y los incendios del sistema FIRMS de la NASA, de acceso abierto. Se probó también el modelo mundial de Copernicus y se descartó: con los datos de la CDMB de 2022 a 2026 solo reducía el error entre 2 y 5 %.",
+      "El humo de la vegetación quemada viaja cientos de kilómetros y tarda varios días en dispersarse. Por eso los incendios de hoy anuncian parte del material particulado de los próximos días. El SIC compara los que hubo desde 2022 con lo que midieron las estaciones del SVCA esos mismos días, y con esa relación estima los días siguientes.",
     ],
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
       "Se suman las detecciones de cinco días en dos zonas: la jurisdicción con los 100 km que la rodean, y la franja entre 100 y 300 km de su límite.",
       "En cada estación se ajusta una regresión entre la concentración diaria, esos dos conteos y el ciclo anual. Hay un ajuste para cada día de anticipación, que usa solo los incendios conocidos hasta la víspera.",
       "El ajuste se comprueba mes a mes: cada mes se estima solo con los meses anteriores a él y se compara con lo medido.",
-      "Se publica el día en que los incendios reducen el error 10 % o más frente al mismo ajuste sin ellos.",
+      "Se publica el día con seis meses comprobados o más en que los incendios reducen el error 10 % o más frente al mismo ajuste sin ellos.",
       "El intervalo y la probabilidad de superar el límite salen de los errores de esa comprobación.",
     ],
     formulas: [
@@ -64,17 +62,17 @@ export const METODOS: Metodo[] = [
     ],
     grafica: "La línea negra es lo medido y la azul, lo que se habría pronosticado la víspera. Entre más juntas, mejor es el pronóstico. La línea roja es el nivel máximo permisible.",
     error: [
-      "La tabla «Error de estimación según la anticipación» da el error medio de cada estación y crece con la anticipación. Se actualiza con cada sincronización.",
+      "El error crece con la anticipación y se vuelve a medir con cada sincronización.",
       "En PM2.5, con los datos de septiembre de 2022 a diciembre de 2025, el error del mismo día fue de ±2,6 a ±3,3 µg/m³ y a cuatro días, de ±3,3 a ±4,0.",
       "El intervalo publicado contiene cerca de 3 de cada 4 días comprobados, algo menos que los 8 de cada 10 que busca.",
       "Incertidumbre expandida de los equipos, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5 y ±1,78 en ozono.",
     ],
     limitaciones: [
-      "Es una estimación. No reemplaza las mediciones ni el ICA oficial, y no sirve para declarar prevención, alerta o emergencia.",
-      "Supone que los incendios siguen parecidos. No prevé los que aún no empiezan ni usa pronóstico de lluvia o de viento.",
+      "No sirve para declarar prevención, alerta o emergencia.",
+      "Supone que los incendios siguen parecidos. No prevé los que aún no empiezan, ni usa imágenes satelitales ni pronóstico de lluvia o de viento.",
       "No distingue el tráfico, la industria ni las obras cercanas a cada estación. Un aumento por esas causas no se anticipa.",
       "Los valores extremos se quedan cortos: en marzo de 2024 el promedio medido fue mayor que el estimado.",
-      "La comprobación llega hasta el último año que publicó la NASA. Con 2026 se repetirá cuando salga ese archivo.",
+      "Se probó también el modelo mundial de Copernicus y se descartó: con los datos de la CDMB de 2022 a 2026 solo reducía el error entre 2 y 5 %.",
       "Si la NASA no responde, la pantalla lo indica y no publica pronóstico.",
     ],
   },
@@ -82,10 +80,9 @@ export const METODOS: Metodo[] = [
     clave: "incendios",
     nombre: "Incendios por satélite",
     ruta: "/red-monitoreo/avanzado/incendios",
-    objeto: "Muestra los incendios de vegetación en los 13 municipios de la jurisdicción y en su entorno, y en qué días altos de material particulado pudieron influir.",
+    objeto: "Muestra los incendios de vegetación que detecta el satélite NOAA-20 (sensor VIIRS, sistema FIRMS de la NASA) en los 13 municipios de la jurisdicción y en su entorno, y en qué días altos de material particulado pudieron influir.",
     descripcion: [
-      "Incendios por satélite usa los puntos de calor que un satélite de la NASA registra dos veces al día. El SIC cuenta los que caen en cada uno de los 13 municipios donde la CDMB es autoridad ambiental y los que ocurren hasta 300 km del límite de la jurisdicción, porque su humo también llega. Luego los compara con el PM2.5 o el PM10 que midieron las estaciones de la CDMB esos mismos días.",
-      "Para cada periodo en que el aire estuvo muy por encima de lo habitual de su mes, la pantalla dice cuántas estaciones subieron a la vez, cuántos incendios hubo en los cinco días anteriores y si ese número fue alto para la época. Si subió toda la red y hubo muchos incendios, el caso es compatible con humo de la región. Si no los hubo, la causa hay que buscarla en otra parte.",
+      "Cuando toda la red mide más de lo habitual del mes y hubo muchos incendios en los cinco días anteriores, el caso es compatible con humo de la región. Si no los hubo, la causa hay que buscarla en otra parte.",
       "La coincidencia no prueba la causa. El tiempo seco favorece los incendios y también dificulta que el aire se limpie, por lo que cada caso debe confirmarse con el análisis del SVCA.",
     ],
     fuentes: [RED_AIRE, INCENDIOS, LIMITES],
@@ -102,14 +99,13 @@ export const METODOS: Metodo[] = [
     error: [
       "Con el PM2.5 de la CDMB de 2022 a 2025, la correlación sin la temporada fue de 0,74 de enero a abril y de 0,49 de mayo a diciembre. El valor vigente está en la pantalla.",
       "Descontadas también la lluvia y la humedad del modelo ERA5, la correlación de todo el año bajó de 0,56 a 0,42: una parte se debe al tiempo seco y otra no.",
-      "El sensor distingue áreas de unos 375 m. Las nubes y el humo denso ocultan incendios, por lo que el conteo es un mínimo.",
+      "Las nubes y el humo denso ocultan incendios, por lo que el conteo es un mínimo.",
     ],
     limitaciones: [
       "Una detección cerca del límite entre dos municipios puede quedar asignada al vecino: el contorno está simplificado a unos 200 m y el sensor distingue áreas de unos 375 m.",
-      "Muestra coincidencia, no causa. No mide el humo ni la composición de las partículas.",
-      "Una detección es un punto de calor en un paso del satélite. Un incendio grande suma muchas y uno pequeño o breve puede no aparecer.",
+      "No mide el humo ni la composición de las partículas.",
+      "El satélite pasa dos veces al día. Un incendio pequeño o breve puede no aparecer.",
       "No usa la dirección del viento. En las pruebas, seguir la trayectoria del aire no mejoró el resultado frente a contar los incendios por distancia.",
-      "El archivo de 2026 aún no está publicado. Los días altos de ese año quedan sin lectura hasta que la NASA lo entregue.",
       "Las teas de gas, la industria y otras fuentes fijas de calor se excluyen según la clasificación de la NASA.",
     ],
   },
@@ -119,9 +115,7 @@ export const METODOS: Metodo[] = [
     ruta: "/red-monitoreo/avanzado/simulador",
     objeto: "Calcula cómo cambiaría la calidad del agua de una corriente de la jurisdicción si se redujera la contaminación en uno de sus puntos.",
     descripcion: [
-      "El simulador del ICA7 toma las muestras que la CDMB ya midió en las corrientes de los 13 municipios de su jurisdicción y calcula de nuevo el índice de calidad del agua de siete variables (ICA7) como si la contaminación hubiera sido menor. Usted elige el punto intervenido y el porcentaje que se reduce de cada variable: DQO, coliformes fecales, sólidos suspendidos, conductividad, nutrientes o déficit de oxígeno. No reproduce el caudal ni el movimiento del agua.",
-      "Con esa reducción, el SIC muestra el ICA7 medido y el simulado de cada punto, la categoría a la que llegaría, el efecto en los puntos aguas abajo, la reducción mínima para subir de categoría y qué concentraciones quedarían dentro del objetivo de calidad del tramo.",
-      "Las muestras provienen de la red de corrientes hídricas de la CDMB. La fórmula del ICA7 es la del IDEAM y los objetivos de calidad son los adoptados por la CDMB para cada tramo. El resultado es un escenario de referencia: no indica qué obra se necesita ni en cuánto tiempo se lograría.",
+      "Se parte de las concentraciones que midió la CDMB. Al cambiarlas en un punto se obtienen el ICA7 y la categoría que tendrían ese punto y los que siguen aguas abajo, la reducción mínima para subir de categoría y las variables que quedarían dentro del objetivo de calidad del tramo.",
     ],
     fuentes: [
       RED_AGUA("DQO, DBO5, coliformes fecales, sólidos suspendidos, conductividad, nitrógeno y fósforo totales, pH y saturación de oxígeno de cada muestra."),
@@ -155,7 +149,7 @@ export const METODOS: Metodo[] = [
       "La correlación entre cada punto y el siguiente se publica en la tabla de traslado. Entre más cerca de 1, más confiable es el efecto aguas abajo.",
     ],
     limitaciones: [
-      "Es un escenario, no un pronóstico. Muestra el resultado de una reducción supuesta, sin indicar cómo lograrla ni cuánto tardaría.",
+      "Es un escenario, no un pronóstico: no indica qué obra se necesita ni en cuánto tiempo se lograría.",
       "No usa caudales, porque la red no los registra en las mismas muestras. Por eso no calcula cargas en kilogramos por día ni la dilución de cada afluente.",
       "Reducir la DQO no aumenta el oxígeno en la simulación. Los dos se mueven por separado.",
       "El subíndice de la DQO cambia por escalones, en 20, 25, 40 y 80 mg/L. Una reducción que no cruza un escalón no modifica el ICA7. Los coliformes fecales por encima de 1.600 NMP/100 mL y la conductividad por encima de 271 µS/cm tampoco lo modifican. Debajo de cada control se indica cuando esto ocurre.",
@@ -169,8 +163,7 @@ export const METODOS: Metodo[] = [
     ruta: "/red-monitoreo/avanzado/hallazgos",
     objeto: "Reúne lo más relevante de las tres redes de la jurisdicción en un mes: excedencias, récords, cambios de categoría, anomalías y falta de datos.",
     descripcion: [
-      "Los hallazgos del mes comparan los datos de las tres redes de monitoreo, en los 13 municipios de la jurisdicción de la CDMB, con la norma y con la historia de cada estación, y reúnen en una sola lista lo que se sale de lo usual: días sobre el límite, valores récord, meses muy distintos de su promedio, cambios de categoría del ICA7 y estaciones con pocos datos.",
-      "La información proviene de las bases de datos de la CDMB y no usa fuentes externas. Las reglas son fijas y se publican más abajo. Indican qué es inusual, no su causa.",
+      "Cada mes se compara con la norma y con la historia de la misma estación. Las reglas son fijas e indican qué es inusual, no su causa.",
     ],
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],
     calculo: [
@@ -188,7 +181,7 @@ export const METODOS: Metodo[] = [
       "El promedio histórico del PM2.5 se apoya en pocos años, porque la serie empieza en septiembre de 2022.",
     ],
     limitaciones: [
-      "Las reglas son fijas y las mismas para todas las estaciones. Indican qué es inusual, no su causa.",
+      "Las reglas son las mismas para todas las estaciones.",
       "Sin un mes elegido, cada red usa su último mes completo, que puede ser distinto. El mes analizado se indica en cada una.",
       "En corrientes, una sola muestra representa el día en que se tomó, no todo el mes.",
     ],

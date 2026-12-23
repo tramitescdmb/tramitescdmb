@@ -78,7 +78,6 @@ describe("comentario técnico", () => {
         { estacionId: "A", total: 1, tramos: [1, 1], parciales: 0, interrupcion: null },
         { estacionId: "B", total: 0.4918, tramos: [1, 0], parciales: 4, interrupcion: { desde: "2026-10-01", hasta: "2026-10-31", dias: 31 } },
       ],
-      detenidas: [],
       nombre,
     }));
     expect(t).toContain("1 de 2 estaciones tienen dato válido de PM2.5");
@@ -92,7 +91,7 @@ describe("comentario técnico", () => {
     const estaciones = [{ clave: "A", cuentas: [300, 50, 0, 0, 0, 0], n: 350, promedio: 16, completa: true, sobre: 0, maximo: { valor: 36, fecha: "2026-02-01" } }];
     const datos = { p: PM25, dias: 350, sobre: 0, estaciones, nombre };
     const anual = textoDe(comentarioTableroAire({ ...datos, rango: { desde: "2025-11-01", hasta: "2026-10-31" } }));
-    expect(anual).toContain("ICA del aire por PM2.5 estuvo en categoría Buena en 300 de 350 días válidos (86 %); en Aceptable, 50 días.");
+    expect(anual).toContain("La concentración más alta fue 36 µg/m³, en A, el 1 de febrero de 2026, por debajo del límite de 37 µg/m³.");
     expect(anual).toContain("exigible desde 2030");
     expect(textoDe(comentarioTableroAire({ ...datos, rango: MES }))).not.toContain("límite anual");
   });
@@ -107,9 +106,9 @@ describe("comentario técnico", () => {
     const base = { meses: null, anios: [], porEstacion: [], totales: [], nombre };
     const mes = { anio: 2026, mes: 9, valor: 90, historico: 120, cambio: -0.25, estaciones: 30 };
     expect(textoDe(comentarioTableroLluvia({ ...base, reciente: { ultimo: { anio: 2026, mes: 9, valor: 90, estaciones: 30 }, meses: [mes], estaciones: [] } }))).toBe(
-      "En octubre de 2026, último mes con datos, la precipitación media fue de 90 mm en 30 estaciones. Es 25 % menor que el promedio histórico del mes (120 mm).",
+      "La lluvia de octubre de 2026 es 25 % menor que el promedio histórico del mes (120 mm).",
     );
-    expect(textoDe(comentarioTableroLluvia({ ...base, reciente: { ultimo: { anio: 2026, mes: 9, valor: 95, estaciones: 33 }, meses: [mes], estaciones: [] } }))).toContain("En las 30 que tienen historia suficiente fue de 90 mm, 25 % menor que el promedio histórico");
+    expect(textoDe(comentarioTableroLluvia({ ...base, reciente: { ultimo: { anio: 2026, mes: 9, valor: 95, estaciones: 33 }, meses: [mes], estaciones: [] } }))).toContain("en las 30 estaciones con historia suficiente (90 mm), es 25 % menor que el promedio histórico");
   });
 
   it("resume lluvia, niveles y ríos sin inventar cuando no hay datos", () => {

@@ -15,6 +15,7 @@ import { definicionParametro } from "@/lib/red-monitoreo-parametros";
 import { areaZona, categoriasPresentes, circulo, COLOR_LLUVIA, csvVisor, enZona, filtrarVisor, geoJsonVisor, htmlReporteVisor, perimetroZona, poligonosDe, radioLluvia, type FiltroVisor, type PuntoVisor, type Zona } from "@/lib/red-monitoreo-visor";
 import { cargarCapa, columnaCapa, nombresDelPunto, relacionar, type CapaCargada } from "@/lib/red-monitoreo-visor-capas";
 import type { EstacionSinDato, SinUbicar as PuntoSinUbicar, Visor } from "@/lib/red-monitoreo-visor-datos";
+import { Ayuda } from "@/components/red-monitoreo/Ayuda";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { DatosEstacion } from "@/components/red-monitoreo/FichaEstacion";
 import { SerieMini } from "@/components/red-monitoreo/SerieMini";
@@ -62,33 +63,40 @@ function Casilla({ marcada, cambiar, children }: { marcada: boolean; cambiar: (v
 /** Una red del mapa: encenderla o apagarla, el dato que se dibuja y qué representa cada punto. Al cambiar el dato se consulta de una vez. */
 function RedDelMapa({ red, activa, fija, cuentas, cambiar, name, rotulo, valor, opciones, punto, ultimo }: { red: Red; activa: boolean; fija: boolean; cuentas: { total: number; conDato: number }; cambiar: () => void; name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string; ultimo?: string }) {
   const otras = cuentas.total - cuentas.conDato;
+  const cantidad = (n: number) => `${n.toLocaleString("es-CO")} ${red === "MDC" ? (n === 1 ? "punto" : "puntos") : n === 1 ? "estación" : "estaciones"}`;
   return (
     <div className={`rounded-md border p-3 ${activa ? "border-cdmb-600 bg-cdmb-50/40" : "border-stone-200 bg-stone-50"}`}>
       <label className="flex items-center gap-2 text-sm font-semibold text-stone-900">
         <input type="checkbox" checked={activa} disabled={fija} onChange={cambiar} className="h-4 w-4 flex-none accent-cdmb-600" />
         <Icono de={REDES[red].nombre} className="h-4 w-4 text-cdmb-600" />
         {REDES[red].nombre}
-        <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? `${cuentas.conDato.toLocaleString("es-CO")} ${red === "MDC" ? (cuentas.conDato === 1 ? "punto" : "puntos") : cuentas.conDato === 1 ? "estación" : "estaciones"}` : "No se muestra"}</span>
+        <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? cantidad(cuentas.conDato) : "No se muestra"}</span>
       </label>
       {activa ? (
         <>
-          <select name={name} defaultValue={valor} aria-label={rotulo} onChange={(e) => e.currentTarget.form?.requestSubmit()} className={CAMPO}>
-            {opciones.map((o) => (
-              <option key={o.codigo} value={o.codigo}>
-                {o.nombre}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1.5 text-xs text-stone-600">
-            {definicionParametro(red, valor)} {punto}
-            {ultimo && ` Último dato: ${fechaTexto(ultimo)}.`}
+          <div className="relative mt-1.5 flex gap-2">
+            <select name={name} defaultValue={valor} aria-label={rotulo} onChange={(e) => e.currentTarget.form?.requestSubmit()} className={`${CAMPO} !mt-0 min-w-0 flex-1`}>
+              {opciones.map((o) => (
+                <option key={o.codigo} value={o.codigo}>
+                  {o.nombre}
+                </option>
+              ))}
+            </select>
+            <Ayuda titulo={opciones.find((o) => o.codigo === valor)?.nombre ?? rotulo}>
+              <p>{definicionParametro(red, valor)}</p>
+              <p>{punto}</p>
+              {otras > 0 && <p>En gris, {cantidad(otras)} sin datos en el periodo y con datos en otras fechas.</p>}
+            </Ayuda>
+          </div>
+          <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-stone-600">
+            {ultimo && <span>Último dato: {fechaTexto(ultimo)}</span>}
+            {otras > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 flex-none rounded-full border border-stone-600 bg-stone-200" aria-hidden />
+                {otras.toLocaleString("es-CO")} sin datos en el periodo
+              </span>
+            )}
           </p>
-          {otras > 0 && (
-            <p className="mt-1.5 flex gap-1.5 text-xs text-stone-600">
-              <span className="mt-0.5 h-3 w-3 flex-none rounded-full border border-stone-600 bg-stone-200" aria-hidden />
-              En gris, {otras.toLocaleString("es-CO")} {red === "MDC" ? (otras === 1 ? "punto" : "puntos") : otras === 1 ? "estación" : "estaciones"} sin datos en el periodo y con datos en otras fechas.
-            </p>
-          )}
         </>
       ) : (
         <input type="hidden" name={name} value={valor} />
