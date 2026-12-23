@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDot, Circle, Clock, AlertTriangle, PenLine, Search, User } from "lucide-react";
+import { CheckCircle2, ChevronDown, CircleDot, Circle, Clock, AlertTriangle, PenLine, Search, User } from "lucide-react";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { formatearFechaHora, formatearFechaLarga } from "@/lib/fecha";
 import { describirResponsablePaso, estadoTerminoPaso, obtenerInstanciasDeObjeto } from "@/lib/flujos";
@@ -47,44 +47,21 @@ export async function AvanceExpediente({
               {indiceActual >= 0 && ` · paso ${indiceActual + 1} de ${pasos.length}`}
             </span>
           </p>
-          <ol className="flex flex-wrap gap-1">
-            {pasos.map((p, i) => (
-              <li key={p.id}>
-                <EnlaceAncla
-                  // Primero el documento o grupo que se trabaja en el paso; si no tiene, el flujo de trabajo.
-                  ancla={
-                    anclaDelPaso(p.nombre, anclas) ??
-                    (p.estado === "ACTUAL" ? "flujo-trabajo-paso-actual" : p.estado === "HECHO" ? `flujo-trabajo-paso-${p.id}` : "flujo-trabajo")
-                  }
-                  title={`${p.nombre}: ${anclaDelPaso(p.nombre, anclas) ? "ir al documento de este paso" : p.estado === "ACTUAL" ? "ir al paso en curso" : p.estado === "HECHO" ? "ver cuándo se hizo" : "ver el flujo de trabajo"}`}
-                  className={`inline-flex max-w-[15rem] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 ring-inset hover:underline ${
-                    p.estado === "ACTUAL"
-                      ? "bg-cdmb-600 font-semibold text-white ring-cdmb-600"
-                      : p.estado === "HECHO"
-                        ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                        : "bg-white text-stone-400 ring-stone-200"
-                  }`}
-                >
-                  {p.estado === "HECHO" ? (
-                    <CheckCircle2 className="h-3 w-3 flex-none" aria-hidden />
-                  ) : p.estado === "ACTUAL" ? (
-                    <CircleDot className="h-3 w-3 flex-none" aria-hidden />
-                  ) : (
-                    <Circle className="h-3 w-3 flex-none" aria-hidden />
-                  )}
-                  <span className="truncate">
-                    {i + 1}. {p.nombre}
-                  </span>
-                </EnlaceAncla>
-              </li>
-            ))}
-          </ol>
+          {/* Avance: cuántos pasos van hechos. */}
+          <div className="h-1.5 overflow-hidden rounded-full bg-white ring-1 ring-inset ring-cdmb-100" aria-hidden>
+            <div className="h-full rounded-full bg-cdmb-600" style={{ width: `${pasos.length ? Math.round((pasos.filter((p) => p.estado === "HECHO").length / pasos.length) * 100) : 0}%` }} />
+          </div>
           {enCurso.pasoActual && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-inset ring-cdmb-100">
               <span className="flex items-center gap-1.5 text-stone-800">
                 <User className="h-3.5 w-3.5 flex-none text-cdmb-600" aria-hidden />
                 Turno de <strong>{responsable ?? "—"}</strong>: {enCurso.pasoActual.nombre}
               </span>
+              {enCurso.pasoActual && anclaDelPaso(enCurso.pasoActual.nombre, anclas) && (
+                <EnlaceAncla ancla={anclaDelPaso(enCurso.pasoActual.nombre, anclas)!} className="font-medium text-cdmb-700 hover:underline">
+                  Ir al documento →
+                </EnlaceAncla>
+              )}
               <EnlaceAncla ancla="flujo-trabajo-paso-actual" className="font-medium text-cdmb-700 hover:underline">
                 Completar el paso en Flujo de trabajo →
               </EnlaceAncla>
@@ -97,6 +74,82 @@ export async function AvanceExpediente({
               )}
             </div>
           )}
+          {/* El proceso completo en acordeón: un paso abierto a la vez (el actual, al entrar) (23-dic-2026). */}
+          <details className="group/proceso rounded-lg bg-white ring-1 ring-inset ring-cdmb-100">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-cdmb-700 [&::-webkit-details-marker]:hidden">
+              <span>
+                Ver el proceso completo · {pasos.filter((p) => p.estado === "HECHO").length} de {pasos.length} pasos hechos
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 flex-none transition-transform group-open/proceso:rotate-180" aria-hidden />
+            </summary>
+            <ol className="divide-y divide-stone-100 border-t border-stone-100">
+              {pasos.map((p, i) => {
+                const hechas = enCurso.ejecuciones.filter((e) => e.paso.id === p.id);
+                const ultima = hechas[hechas.length - 1];
+                const ancla = anclaDelPaso(p.nombre, anclas);
+                return (
+                  <li key={p.id}>
+                    <details name={`proceso-${expedienteId}`} open={p.estado === "ACTUAL"} className="group/paso">
+                      <summary
+                        className={`flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 text-xs [&::-webkit-details-marker]:hidden ${
+                          p.estado === "ACTUAL" ? "bg-cdmb-50 font-semibold text-cdmb-800" : p.estado === "HECHO" ? "text-stone-700" : "text-stone-400"
+                        }`}
+                      >
+                        {p.estado === "HECHO" ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 flex-none text-emerald-600" aria-hidden />
+                        ) : p.estado === "ACTUAL" ? (
+                          <CircleDot className="h-3.5 w-3.5 flex-none text-cdmb-600" aria-hidden />
+                        ) : (
+                          <Circle className="h-3.5 w-3.5 flex-none" aria-hidden />
+                        )}
+                        <span className="min-w-0 flex-1 truncate">
+                          {i + 1}. {p.nombre}
+                        </span>
+                        <span
+                          className={`flex-none rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                            p.estado === "ACTUAL" ? "bg-cdmb-600 text-white" : p.estado === "HECHO" ? "bg-emerald-50 text-emerald-700" : "bg-stone-50 text-stone-400"
+                          }`}
+                        >
+                          {p.estado === "ACTUAL" ? "En curso" : p.estado === "HECHO" ? "Hecho" : "Pendiente"}
+                        </span>
+                        <ChevronDown className="h-3 w-3 flex-none text-stone-400 transition-transform group-open/paso:rotate-180" aria-hidden />
+                      </summary>
+                      <div className="space-y-1 px-3 pb-2 pl-8 text-[11px] text-stone-600">
+                        {p.estado === "HECHO" && ultima && (
+                          <p>
+                            Hecho por <strong>{ultima.responsable?.nombre ?? "—"}</strong> el {formatearFechaHora(ultima.completadoEn)}
+                            {ultima.resultado ? <> · {ultima.resultado}</> : null}
+                            {hechas.length > 1 ? ` (${hechas.length} veces)` : ""}
+                          </p>
+                        )}
+                        {p.estado === "ACTUAL" && (
+                          <p>
+                            Turno de <strong>{responsable ?? "—"}</strong>
+                            {enCurso.pasoActualDesde ? ` desde el ${formatearFechaHora(enCurso.pasoActualDesde)}` : ""}
+                            {termino ? ` · ${termino.vencido ? "vencido desde" : "vence"} el ${formatearFechaLarga(termino.limite)}` : ""}
+                          </p>
+                        )}
+                        {p.estado === "PENDIENTE" && <p>El expediente todavía no llega a este paso.</p>}
+                        <p className="flex flex-wrap gap-x-3">
+                          {ancla && (
+                            <EnlaceAncla ancla={ancla} className="font-medium text-cdmb-700 hover:underline">
+                              Ir al documento de este paso
+                            </EnlaceAncla>
+                          )}
+                          <EnlaceAncla
+                            ancla={p.estado === "ACTUAL" ? "flujo-trabajo-paso-actual" : p.estado === "HECHO" ? `flujo-trabajo-paso-${p.id}` : "flujo-trabajo"}
+                            className="text-cdmb-700 hover:underline"
+                          >
+                            {p.estado === "ACTUAL" ? "Completar en Flujo de trabajo" : "Ver en Flujo de trabajo"}
+                          </EnlaceAncla>
+                        </p>
+                      </div>
+                    </details>
+                  </li>
+                );
+              })}
+            </ol>
+          </details>
         </div>
       )}
 
