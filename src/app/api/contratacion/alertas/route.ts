@@ -5,7 +5,7 @@ import { consultarAlertas } from "@/lib/gecon-alertas-externas";
 import { puedeConsultarAlertas } from "@/lib/gecon-alertas-permiso";
 import { documentoValido } from "@/lib/secop-contratista";
 
-/** Sanciones, PEP y registro mercantil de una cédula o NIT (datos abiertos). Solo lectura; cada consulta queda en la auditoría. */
+/** Sanciones, multas de SECOP, PEP y registro mercantil de una cédula o NIT (datos abiertos). Solo lectura; cada consulta queda en la auditoría. */
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     usuarioId: session.userId,
     ip,
     userAgent,
-    detalle: `GECON: consultó sanciones, PEP y registro mercantil del documento ${documento} en datos abiertos`,
+    detalle: `GECON: consultó sanciones, multas de SECOP, PEP y registro mercantil del documento ${documento} en datos abiertos`,
   });
   return NextResponse.json(await consultarAlertas(documento), { headers: { "Cache-Control": "no-store" } });
 }

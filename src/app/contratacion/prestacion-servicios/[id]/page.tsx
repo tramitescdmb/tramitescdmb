@@ -294,7 +294,7 @@ export default async function SolicitudContratoPage({ params }: { params: Promis
         </dl>
         {vista === "COMPLETA" && solicitud.oferenteDocumento && puedeConsultarAlertas(permisos) && (
           <div className="mt-3 border-t border-stone-100 pt-3">
-            <AlertasDocumento documento={solicitud.oferenteDocumento} />
+            <AlertasDocumento documento={solicitud.oferenteDocumento} expedienteId={id} />
           </div>
         )}
         {gestiona && (

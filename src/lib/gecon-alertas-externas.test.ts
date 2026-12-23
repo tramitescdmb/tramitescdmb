@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { consultarAlertas, duracionSiri, fechaSiri, matriculasDesdeFilas, pepDesdeFilas, resumenAlertas, sancionesDesdeSiri, type AlertasDocumento } from "@/lib/gecon-alertas-externas";
+import { consultarAlertas, digitoVerificacion, mismoDocumento, multasSecopII, duracionSiri, fechaSiri, matriculasDesdeFilas, pepDesdeFilas, resumenAlertas, sancionesDesdeSiri, type AlertasDocumento } from "@/lib/gecon-alertas-externas";
 
 describe("sanciones de SIRI", () => {
   const base = { numero_siri: "100", fecha_efectos_juridicos: "26/05/2017", cargo: "JUEZ", entidad_sancionado: "JUZGADO 1" };
@@ -85,13 +85,13 @@ describe("consulta completa", () => {
 describe("resumen", () => {
   const nada = { ok: true as const, datos: [] };
   const sancion = { ok: true as const, datos: sancionesDesdeSiri([{ numero_siri: "1", sanciones: "MULTA" }]) };
-  const base: AlertasDocumento = { documento: "91500000", sanciones: nada, pep: nada, mercantil: nada, representante: null };
+  const base: AlertasDocumento = { documento: "91500000", sanciones: nada, pep: nada, multas: nada, mercantil: nada, representante: null };
   const rl = { documento: "91500000", nombre: "ANA", sanciones: nada, pep: nada };
   it("avisa que no tiene sanciones solo cuando la Procuraduría respondió", () => {
     expect(resumenAlertas(base).tono).toBe("bien");
     expect(resumenAlertas({ ...base, sanciones: { ok: false } }).tono).toBe("incompleto");
     expect(resumenAlertas({ ...base, sanciones: sancion }).tono).toBe("alerta");
-    expect(resumenAlertas({ ...base, pep: { ok: false } })).toMatchObject({ tono: "bien", detalle: null });
+    expect(resumenAlertas({ ...base, pep: { ok: false } })).toMatchObject({ tono: "bien", detalle: "Sin multas ni sanciones de contratos publicadas en SECOP." });
   });
   it("con un NIT depende del representante legal", () => {
     const empresa = { ...base, documento: "890200110" };
@@ -99,5 +99,41 @@ describe("resumen", () => {
     expect(resumenAlertas({ ...empresa, representante: rl }).tono).toBe("bien");
     expect(resumenAlertas({ ...empresa, representante: { ...rl, sanciones: sancion } }).tono).toBe("alerta");
     expect(resumenAlertas({ ...empresa, representante: { ...rl, sanciones: { ok: false } } }).tono).toBe("incompleto");
+  });
+});
+
+describe("multas y sanciones de contratos en SECOP", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("reconoce el documento como lo escribió cada entidad", () => {
+    expect(digitoVerificacion("890201573")).toBe(0);
+    for (const v of ["890201573", "890.201.573-0", "8902015730", "890201573 - 0"]) expect(mismoDocumento(v, "890201573")).toBe(true);
+    expect(mismoDocumento("8902015731", "890201573")).toBe(false);
+    expect(mismoDocumento("1890201573", "890201573")).toBe(false);
+    expect(mismoDocumento("76.263.450", "76263450")).toBe(true);
+    expect(mismoDocumento("762634501", "76263450")).toBe(false);
+  });
+  it("describe la sanción de SECOP II", () => {
+    expect(multasSecopII([{ tipo_de_sancion: "Otro", descripcion_otro_tipo_de: "CADUCIDAD", valor: "0.000000", fecha_evento: "2022-07-28T00:00:00.000" }])[0]).toMatchObject({ tipo: "CADUCIDAD", valor: null, fecha: "2022-07-28" });
+  });
+  const responder = (falla?: string) => async (u: string) => {
+    const url = new URL(u);
+    if (falla && url.pathname.includes(falla)) return new Response("{}", { status: 503 });
+    if (url.pathname.includes("it5q-hg94")) return Response.json([{ id_contrato: "CO1.PCCNTR.1", tipo_de_sancion: "Multa" }, { id_contrato: "CO1.PCCNTR.2", tipo_de_sancion: "Multa" }]);
+    if (url.pathname.includes("jbjy-vk9h")) return Response.json([{ id_contrato: "CO1.PCCNTR.2" }]);
+    return Response.json([]);
+  };
+  it("cruza las de SECOP II por contrato y avisa sin confundirlas con una inhabilidad", async () => {
+    vi.stubGlobal("fetch", responder());
+    const r = await consultarAlertas("91500000");
+    expect(r.multas).toMatchObject({ ok: true, datos: [{ plataforma: "SECOP II" }] });
+    expect(r.multas.ok && r.multas.datos).toHaveLength(1);
+    expect(resumenAlertas(r).tono).toBe("aviso");
+  });
+  it("con una fuente caída no dice que no hay multas", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", responder("jbjy-vk9h"));
+    const r = await consultarAlertas("91500000");
+    expect(r.multas).toEqual({ ok: false });
+    expect(resumenAlertas(r).detalle).toContain("No se pudo revisar");
   });
 });
