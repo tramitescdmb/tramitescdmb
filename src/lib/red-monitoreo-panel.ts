@@ -8,6 +8,16 @@ import { media, MESES } from "@/lib/red-monitoreo-estadistica";
 export const MAX_PIEZAS = 40;
 export const MAX_PAGINAS = 8;
 export const MAX_VISTAS = 12;
+export const MAX_TEXTO = 6000;
+
+/** Un renglón de un bloque de texto. `dato` es una marca que se cambia por su valor al mostrarla. */
+export const RENGLONES = ["parrafo", "titulo", "subtitulo", "vineta", "numero", "imagen"] as const;
+export const ANCHOS_IMAGEN = ["33", "50", "100"] as const;
+const marcado = z.literal(true).optional();
+const trozo = z.object({ texto: z.string().max(MAX_TEXTO).optional(), dato: z.string().max(80).optional(), negrita: marcado, cursiva: marcado, subrayado: marcado });
+const renglon = z.object({ tipo: z.enum(RENGLONES), trozos: z.array(trozo).max(300), imagen: z.string().max(50).optional(), ancho: z.enum(ANCHOS_IMAGEN).optional(), pie: z.string().max(200).optional() });
+export type Trozo = z.infer<typeof trozo>;
+export type Renglon = z.infer<typeof renglon>;
 
 export const PIEZAS = {
   cifra: "Cifra",
@@ -17,7 +27,9 @@ export const PIEZAS = {
   columnas: "Columnas",
   barras: "Barras",
   apiladas: "100 % por categoría",
+  torta: "Torta por categoría",
   matriz: "Matriz de colores",
+  tabla: "Tabla",
   mapa: "Mapa",
   dispersion: "Dispersión",
   texto: "Texto",
@@ -36,6 +48,8 @@ export const REPARTOS: Record<TipoPieza, Dimension[]> = {
   columnas: ["anio", "mes", "temporada"],
   barras: ["estacion", "municipio"],
   apiladas: ["anio", "temporada", "municipio", "estacion"],
+  torta: [],
+  tabla: ["mes", "anio", "temporada", "estacion", "municipio"],
   matriz: ["temporada", "estacion", "municipio"],
   mapa: ["estacion", "municipio"],
   dispersion: [],
@@ -51,14 +65,14 @@ export const nombreMedida = (m: Medida, p: Pick<Parametro, "acumulado">) =>
 /** Las medidas que tienen sentido para la pieza y el parámetro. */
 export function medidasPara(tipo: TipoPieza, por: Dimension | undefined, p: Pick<Parametro, "limite" | "acumulado">, continua: boolean): Medida[] {
   if (tipo === "medidor") return ["usual"];
-  if (tipo === "apiladas" || tipo === "texto") return [];
+  if (tipo === "apiladas" || tipo === "torta" || tipo === "texto") return [];
   if (tipo === "dispersion") return ["usual", "maximo", "minimo"];
   return [
     "usual",
     "maximo",
     "minimo",
     ...(p.limite && continua ? (["sobre"] as const) : []),
-    ...((tipo === "columnas" || tipo === "barras") && por !== "temporada" ? (["cambio"] as const) : []),
+    ...((tipo === "columnas" || tipo === "barras" || tipo === "tabla") && por !== "temporada" && por !== "mes" ? (["cambio"] as const) : []),
     ...((tipo === "lineas" || tipo === "areas") && por === "mes" && continua && !p.acumulado ? (["movil"] as const) : []),
   ];
 }
@@ -74,15 +88,21 @@ const pieza = z.object({
   id: corto,
   tipo: z.enum(Object.keys(PIEZAS) as [TipoPieza, ...TipoPieza[]]),
   titulo: z.string().max(120).optional(),
-  texto: z.string().max(1500).optional(),
+  texto: z.string().max(MAX_TEXTO).optional(),
+  renglones: z.array(renglon).max(400).optional(),
   red: z.enum(["AIRE", "MDC", "RHC"]),
   parametro: corto,
   red2: z.enum(["AIRE", "MDC", "RHC"]).optional(),
   parametro2: corto.optional(),
   por: z.enum(Object.keys(DIMENSIONES) as [Dimension, ...Dimension[]]).optional(),
   medida: z.enum(MEDIDAS),
+  meta: z.number().positive().max(1e9).optional(),
   ancho: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   pagina: corto.optional(),
+  /** Las que entran en esta gráfica; sin ellas, todas las que tienen datos. */
+  estaciones: z.array(corto).max(300).optional(),
+  /** En líneas: una por estación en vez de todas en conjunto. */
+  separar: z.literal(true).optional(),
 });
 const panel = z.object({
   tipo: z.literal("tablero"),
@@ -118,7 +138,7 @@ export function leerPanel(consulta: string): Panel | null {
 
 export function describirPanel(consulta: string): string | null {
   const p = leerPanel(consulta);
-  return p && `Tablero · ${p.piezas.length} ${p.piezas.length === 1 ? "pieza" : "piezas"}${p.paginas && p.paginas.length > 1 ? ` en ${p.paginas.length} páginas` : ""}`;
+  return p && `Informe · ${p.piezas.length} ${p.piezas.length === 1 ? "elemento" : "elementos"}${p.paginas && p.paginas.length > 1 ? ` en ${p.paginas.length} páginas` : ""}`;
 }
 
 // ── Datos ───────────────────────────────────────────────────────────────────
@@ -147,8 +167,21 @@ export function filtrar(c: Conjunto, f: Filtros, rango: Rango): Fila[] {
   return c.filas.filter((x) => pasa[x.e] && x.clave.slice(0, 7) >= desde && x.clave.slice(0, 7) <= hasta && deTiempo(x.clave, f));
 }
 
+/** El mismo conjunto con solo las filas de las estaciones elegidas. */
+export function soloEstaciones(c: Conjunto, ids: string[] | undefined): Conjunto {
+  if (!ids?.length) return c;
+  const pasa = c.estaciones.map((e) => ids.includes(sitioDe(e.id)));
+  return { ...c, filas: c.filas.filter((f) => pasa[f.e]) };
+}
+
+/** Datos en cada categoría oficial durante todo el periodo, para la torta. */
+export function repartirCategorias(c: Conjunto, f: Filtros, rango: Rango): { etiqueta: string; color: string; valor: number }[] {
+  const filas = filtrar(c, f, rango);
+  return (c.categorias ?? []).map((k, i) => ({ etiqueta: k.nombre, color: k.fondo, valor: filas.reduce((s, x) => s + (x.cuentas?.[i] ?? 0), 0) }));
+}
+
 const diasMes = (clave: string) => new Date(Date.UTC(Number(clave.slice(0, 4)), Number(clave.slice(5, 7)), 0)).getUTCDate();
-const completa = (f: Fila, continua: boolean) => !continua || f.clave.length === 10 || f.n >= diasMes(f.clave) * FRACCION_MES;
+export const completa = (f: Fila, continua: boolean) => !continua || f.clave.length === 10 || f.n >= diasMes(f.clave) * FRACCION_MES;
 
 /** Los días que debería tener el año, o solo los del mes que esté filtrado. */
 function diasEsperados(anio: string, f: Filtros) {
@@ -270,8 +303,9 @@ export type ParPanel = { clave: string; etiqueta: string; x: number; y: number }
 
 /** Los dos parámetros, mes a mes, en la misma estación o, si no comparten ninguna, en el mismo municipio. */
 export function cruzar(a: Conjunto, b: Conjunto, rango: Rango, oa: Opciones, ob: Opciones): { lugar: "estación" | "municipio"; pares: ParPanel[] } {
-  const deB = new Set(b.estaciones.map((e) => sitioDe(e.id)));
-  const lugar = a.estaciones.some((e) => deB.has(sitioDe(e.id))) ? "estación" : "municipio";
+  const conDatos = (c: Conjunto) => c.filas.map((f) => sitioDe(c.estaciones[f.e].id));
+  const deB = new Set(conDatos(b));
+  const lugar = conDatos(a).some((x) => deB.has(x)) ? "estación" : "municipio";
   const valores = (c: Conjunto, o: Opciones) => {
     const por = grupoDe(lugar === "estación" ? "estacion" : "municipio", c);
     return new Map([...Map.groupBy(filtrar(c, o.filtros, rango), (f) => `${por(f)}|${f.clave}`)].flatMap(([k, g]) => {
@@ -311,12 +345,13 @@ export function relacionar(a: Conjunto, b: Conjunto): { estaciones: number; muni
 /**
  * Lo que compara un medidor. Con límite anual en la norma, el promedio del último año con el 75 % de sus días frente a ese
  * límite; un promedio de varios años no se puede comparar con él. En los índices, el promedio en su escala de 0 a 1.
+ * Con `meta`, el promedio del periodo frente al valor que escribió la persona.
  */
-export function medir(c: Conjunto, p: Pick<Parametro, "acumulado" | "max" | "limiteAnual">, continua: boolean, rango: Rango, f: Filtros): { valor: number; tope: number; anio: string | null; estaciones: number } | null {
+export function medir(c: Conjunto, p: Pick<Parametro, "acumulado" | "max" | "limiteAnual">, continua: boolean, rango: Rango, f: Filtros, meta?: number): { valor: number; tope: number; anio: string | null; estaciones: number } | null {
   const o: Opciones = { p, continua, medida: "usual", filtros: f };
-  if (p.limiteAnual === undefined) {
-    const v = p.max === 1 ? valorDe(filtrar(c, f, rango), o) : null;
-    return v && { ...v, tope: 1, anio: null };
+  if (meta !== undefined || p.limiteAnual === undefined) {
+    const v = meta !== undefined || p.max === 1 ? valorDe(filtrar(c, f, rango), o) : null;
+    return v && { ...v, tope: meta ?? 1, anio: null };
   }
   // Un solo mes tampoco se compara con el límite de un año.
   const ultimo = repartir(c, "anio", rango, { ...o, filtros: { ...f, mes: undefined, temporada: undefined } }).at(-1);
@@ -340,6 +375,21 @@ export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; 
     detalle: "ICA7 y oxígeno disuelto por año, municipio y punto.",
     periodo: "5",
     piezas: [ica7("cifra", 1), od("cifra", 1), ica7("cifra", 1, { medida: "minimo" }), ica7("apiladas", 2), ica7("mapa", 1), ica7("barras", 1, { por: "municipio" }), ica7("matriz", 2, { por: "municipio" })],
+  },
+  {
+    nombre: "Informe del aire",
+    detalle: "Texto con cifras que se actualizan solas, gráficas y comparación con la norma.",
+    periodo: "2",
+    piezas: [
+      pm25("texto", 3, { texto: "# Material particulado PM2.5\n[resumen]\n\n[extremos]" }),
+      pm25("lineas", 2),
+      pm25("barras", 1),
+      pm25("texto", 3, { texto: "# Comparación\n- [comparación]\n- [norma]" }),
+      pm10("texto", 3, { texto: "# Material particulado PM10\n[resumen]\n\n[norma]" }),
+      pm10("lineas", 2),
+      pm10("barras", 1),
+      pm25("texto", 3, { texto: "# Conclusiones\nEscriba aquí las conclusiones." }),
+    ],
   },
   {
     nombre: "Lluvia",

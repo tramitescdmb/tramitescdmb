@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LayoutDashboard, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { db } from "@/lib/db";
 import { verificarSesion } from "@/lib/permisos";
 import { describirConsulta } from "@/lib/red-monitoreo-constructor-datos";
@@ -19,17 +19,11 @@ export default async function MisInformesPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <TituloVista titulo="Mis informes" muestra="Gráficas y tableros que usted armó con los datos de la red. Solo usted las ve." />
-        <div className="flex flex-wrap gap-2">
-          <Link prefetch={false} href="/red-monitoreo/mis-informes/constructor" className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50">
-            <Plus className="h-4 w-4" aria-hidden />
-            Nuevo informe de una gráfica
-          </Link>
-          <Link prefetch={false} href="/red-monitoreo/mis-informes/tablero" className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
-            <LayoutDashboard className="h-4 w-4" aria-hidden />
-            Nuevo tablero
-          </Link>
-        </div>
+        <TituloVista titulo="Mis informes" muestra="Informes que usted armó con los datos de la red: gráficas, texto e imágenes. Solo usted los ve." />
+        <Link prefetch={false} href="/red-monitoreo/mis-informes/tablero" className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
+          <Plus className="h-4 w-4" aria-hidden />
+          Nuevo informe
+        </Link>
       </div>
       {informes.length === 0 ? (
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Todavía no tiene informes guardados.</p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apilar, cambio, cruzar, filtrosDePieza, leerPanel, matriz, medir, mesesEnteros, PLANTILLAS, porPaginas, repartir, valorDe, type Conjunto, type Fila } from "@/lib/red-monitoreo-panel";
+import { apilar, cambio, cruzar, filtrosDePieza, leerPanel, matriz, medir, mesesEnteros, PLANTILLAS, porPaginas, repartir, repartirCategorias, soloEstaciones, valorDe, type Conjunto, type Fila } from "@/lib/red-monitoreo-panel";
 
 const RANGO = { desde: "2024-01-01", hasta: "2025-12-31" };
 const mm = (m: number) => String(m).padStart(2, "0");
@@ -96,12 +96,31 @@ describe("medidor y páginas", () => {
     const indice = conjunto(anio(0, 2025, 0.5));
     expect(medir(indice, { max: 1 }, false, RANGO, {})).toMatchObject({ valor: 0.5, tope: 1, anio: null });
     expect(medir(indice, { max: 500 }, false, RANGO, {})).toBeNull();
+    expect(medir(indice, { max: 500 }, false, RANGO, {}, 2)).toMatchObject({ valor: 0.5, tope: 2, anio: null });
   });
 
   it("una pieza sin página, o de una que ya no existe, queda en la primera", () => {
     const piezas = PLANTILLAS[0].piezas.slice(0, 3).map((z, i) => ({ ...z, id: String(i), pagina: [undefined, "b", "x"][i] }));
     expect(porPaginas({ piezas, paginas: [{ id: "a", nombre: "A" }, { id: "b", nombre: "B" }] }).map((x) => x.piezas.map((z) => z.id))).toEqual([["0", "2"], ["1"]]);
     expect(porPaginas({ piezas })[0].piezas).toHaveLength(3);
+  });
+});
+
+describe("estaciones de una gráfica", () => {
+  it("solo entran las elegidas; sin elegir, todas", () => {
+    expect(soloEstaciones(datos, undefined)).toBe(datos);
+    expect(repartir(soloEstaciones(datos, ["AIRE:2"]), "anio", RANGO, op("usual")).map((p) => p.valor)).toEqual([40]);
+  });
+
+  it("la torta suma las categorías de todo el periodo", () => {
+    expect(repartirCategorias(datos, {}, RANGO).map((x) => [x.etiqueta, x.valor])).toEqual([["Buena", 731], ["Mala", 365]]);
+  });
+
+  it("el cruce es por municipio cuando la estación elegida no la comparte", () => {
+    const otro = conjunto(anio(0, 2025, 5), "AIRE");
+    const o = op("usual");
+    expect(cruzar(datos, otro, RANGO, o, o).lugar).toBe("estación");
+    expect(cruzar(soloEstaciones(datos, ["AIRE:2"]), otro, RANGO, o, o).lugar).toBe("municipio");
   });
 });
 

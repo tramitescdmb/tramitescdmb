@@ -10,7 +10,7 @@ import { catalogoPanel } from "@/lib/red-monitoreo-panel-datos";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Panel } from "@/components/red-monitoreo/panel/Panel";
 
-export const metadata: Metadata = { title: "Constructor de tableros — Red de monitoreo — CDMB" };
+export const metadata: Metadata = { title: "Constructor de informes — Red de monitoreo — CDMB" };
 
 export default async function TableroPropioPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const [sesion, { construye }] = await Promise.all([verificarSesion(), accesoRedMonitoreo()]);
@@ -27,7 +27,7 @@ export default async function TableroPropioPage({ searchParams }: { searchParams
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Mis informes
         </Link>
-        <TituloVista titulo="Constructor de tableros" muestra="Varias gráficas y cifras en un tablero. Al hacer clic en una, las demás se filtran." />
+        <TituloVista titulo="Constructor de informes" muestra="Gráficas, texto e imágenes en un mismo informe. Al hacer clic en una gráfica, las demás se filtran." />
       </div>
       {limites ? (
         <Panel key={informe?.id ?? "nuevo"} inicial={definicion} informe={informe && { id: informe.id, nombre: informe.nombre }} parametros={parametros} limites={limites} meses={meses} />

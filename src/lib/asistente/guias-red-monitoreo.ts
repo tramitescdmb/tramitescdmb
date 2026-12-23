@@ -369,27 +369,14 @@ export const GUIAS_RED: Guia[] = [
   {
     id: "red-constructor",
     modulo: "RED_MONITOREO",
-    titulo: "Armar y guardar mis propios informes",
-    preguntas: ["cómo hago mi propia gráfica", "cómo armo un informe personalizado", "dónde están mis informes", "puedo cruzar dos parámetros", "por qué no se pueden cruzar dos datos", "quién ve mis informes"],
-    claves: ["constructor", "mis informes", "personalizado", "personalizada", "cruzar", "cruce", "guardar informe", "dispersion"],
-    respuesta: "«Mis informes» permite armar gráficas con los datos de las tres redes y guardarlas. Al cruzar dos parámetros, la pantalla dice si se puede: sí, cuando se midieron en la misma estación y en las mismas fechas; con ajuste, cuando solo coinciden en el municipio y se comparan por mes; o no, y el motivo. Cada informe guardado solo lo ve quien lo creó, y sus datos se leen de nuevo cada vez que se abre.",
-    pasos: ["Abra «Mis informes», en la parte de arriba, y pulse «Nuevo informe».", "Elija el periodo. Las redes, los parámetros y las estaciones sin datos en esas fechas salen en gris.", "Elija la red, el parámetro y las estaciones. Si quiere, agregue otro parámetro para cruzarlo.", "Elija el tipo de gráfica, escriba un nombre y pulse «Guardar»."],
-    nota: "Que dos parámetros cambien juntos no prueba que uno cause el otro.",
+    titulo: "Armar un informe en el Constructor de informes",
+    preguntas: ["cómo hago mi propia gráfica", "cómo armo un informe personalizado", "dónde están mis informes", "puedo cruzar dos parámetros", "por qué no se pueden cruzar dos datos", "quién ve mis informes", "cómo agrego un bloque de texto al informe", "el texto puede leer los datos solo", "cómo pongo fotos en el informe", "puedo poner varias gráficas en una página", "cómo filtro todas las gráficas con un clic", "cómo paso el informe a PDF", "cómo descargo el informe en Excel", "cómo elijo las estaciones de una gráfica"],
+    claves: ["constructor", "mis informes", "personalizado", "personalizada", "cruzar", "cruce", "guardar informe", "dispersion", "bloque de texto", "power bi", "varias graficas", "filtro cruzado", "vista guardada", "matriz", "dashboard"],
+    respuesta: "El Constructor de informes reúne en una o varias páginas gráficas, texto e imágenes con un mismo periodo: cifras, medidores, líneas, columnas, barras, torta y otros porcentajes por categoría, matriz de colores, tabla, mapa y dispersión. Cada gráfica escoge sus estaciones; las que no tienen datos en el periodo salen en gris. Al cruzar dos parámetros en una dispersión, la gráfica dice si se puede: en la misma estación, con un ajuste por municipio, o no. Al hacer clic en una estación, un municipio, un año o un mes, las demás gráficas se filtran. Los bloques de texto admiten títulos, listas, negrita, cursiva, subrayado e imágenes PNG o JPG de hasta 2 MB cada una, y pueden insertar frases y datos que cambian con el periodo y los filtros. «Excel» descarga una hoja por elemento y «PDF», todas las páginas. Cada informe solo lo ve quien lo creó, y sus datos se leen de nuevo cada vez que se abre.",
+    pasos: ["Abra «Mis informes», en la parte de arriba, y pulse «Nuevo informe». Elija una plantilla o empiece en blanco.", "Elija el periodo. Pulse «Agregar gráfica» y escoja el tipo, el parámetro, las estaciones y el cálculo. Con el lápiz se edita y arrastrándola se mueve.", "Con «Agregar texto», o con «Texto aquí» al pasar sobre una gráfica, se agrega un bloque: escriba en él y use «Insertar dato» para los datos automáticos o «Imágenes» para subir fotos.", "Con «+ Página» se agregan páginas. Escriba el nombre del informe y pulse «Guardar»."],
+    nota: "El periodo se cuenta por meses completos. Que dos parámetros cambien juntos no prueba que uno cause el otro.",
     enlaces: [{ texto: "Mis informes", href: "/red-monitoreo/mis-informes" }],
-    relacionadas: ["red-tableros", "red-consultar", "red-informes"],
-    requiere: "RED_CONSTRUCTOR",
-  },
-  {
-    id: "red-tableros",
-    modulo: "RED_MONITOREO",
-    titulo: "Armar un tablero con varias gráficas",
-    preguntas: ["cómo hago un tablero", "puedo poner varias gráficas en una página", "cómo filtro todas las gráficas con un clic", "cómo guardo una vista del tablero", "se puede ver por días", "cómo paso el tablero a PDF", "cómo descargo el tablero en Excel"],
-    claves: ["tablero propio", "power bi", "varias graficas", "filtro cruzado", "vista guardada", "pieza", "matriz", "dashboard"],
-    respuesta: "Un tablero reúne varias piezas con el mismo periodo, en una o varias páginas: cifras, medidores, líneas, áreas, columnas, barras, porcentajes por categoría, matriz de colores, mapa, dispersión y texto. Al hacer clic en una estación, un municipio, un año o un mes, las demás piezas se filtran; otro clic quita el filtro. «Días sobre el límite» usa el límite de la norma y «Cambio frente al año anterior» compara los mismos meses en la misma estación. «Excel» descarga una hoja por pieza y «PDF», todas las páginas.",
-    pasos: ["Abra «Mis informes» y pulse «Nuevo tablero». Elija una plantilla o empiece en blanco.", "Pulse «Agregar pieza» y escoja el tipo, el parámetro y el cálculo. Con el lápiz se edita y arrastrándola se mueve. Con «+ Página» se agregan páginas.", "Pulse «Ver sin editar» y haga clic en las gráficas para filtrar. Con un año o un mes elegido aparece la opción de ver sus meses o sus días.", "Con «Guardar como vista» los filtros quedan en un botón. Escriba el nombre del tablero y pulse «Guardar»."],
-    nota: "El periodo del tablero se cuenta por meses completos. Solo lo ve quien lo creó.",
-    enlaces: [{ texto: "Mis informes", href: "/red-monitoreo/mis-informes" }],
-    relacionadas: ["red-constructor", "red-descargar"],
+    relacionadas: ["red-descargar", "red-consultar", "red-informes"],
     requiere: "RED_CONSTRUCTOR",
   },
   {
@@ -408,7 +395,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-constructor", "red-tableros", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-constructor", "red-sin-datos"] },
   { titulo: "Parámetros, índices y límites", guias: ["red-parametros", "red-normativa", "red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];

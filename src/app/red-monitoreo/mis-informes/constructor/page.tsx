@@ -24,7 +24,7 @@ import { LineasConstructor } from "@/components/red-monitoreo/LineasConstructor"
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 
-export const metadata: Metadata = { title: "Constructor de informes — Red de monitoreo — CDMB" };
+export const metadata: Metadata = { title: "Detalle de la gráfica — Red de monitoreo — CDMB" };
 
 const COLORES = ["#038f67", "#e06c0c", "#2a78d6", "#7c3aed", "#be185d", "#78716c"];
 const MAX_FILAS = 300;
@@ -263,6 +263,8 @@ export default async function ConstructorPage({ searchParams }: { searchParams: 
   const { informe: pedido, ...sp } = await searchParams;
   const informe = typeof pedido === "string" ? await db.monitoreoInforme.findFirst({ where: { id: pedido, usuarioId: sesion.userId }, select: { id: true, nombre: true, consulta: true } }) : null;
   if (pedido && !informe) redirect("/red-monitoreo/mis-informes");
+  // Sin una gráfica que mostrar, se va al constructor.
+  if (!pedido && Object.keys(sp).length === 0) redirect("/red-monitoreo/mis-informes/tablero");
   if (informe && esPanel(informe.consulta)) redirect(`/red-monitoreo/mis-informes/tablero?informe=${informe.id}`);
   // Al abrir uno guardado, la dirección trae solo su número; al cambiarlo, también lo que está en pantalla.
   if (informe && Object.keys(sp).length === 0) redirect(`/red-monitoreo/mis-informes/constructor?informe=${informe.id}&${informe.consulta}`);
@@ -275,7 +277,7 @@ export default async function ConstructorPage({ searchParams }: { searchParams: 
         Mis informes
       </Link>
       <div className="print:hidden">
-        <TituloVista titulo="Constructor de informes" muestra="Elija el periodo, los datos y la gráfica. El resultado aparece debajo y se puede guardar." />
+        <TituloVista titulo="Detalle de la gráfica" muestra="Una sola gráfica con todos sus filtros y sus datos. El informe se arma en el Constructor de informes." />
       </div>
     </div>
   );
@@ -328,7 +330,8 @@ export default async function ConstructorPage({ searchParams }: { searchParams: 
           )}
         </section>
       )}
-      {hay && <GuardarInforme key={informe?.id ?? "nuevo"} consulta={d.consulta} informe={informe} />}
+      {/* Solo se guarda lo que ya estaba guardado así; lo nuevo se arma en el constructor. */}
+      {hay && informe && <GuardarInforme key={informe.id} consulta={d.consulta} informe={informe} />}
     </div>
   );
 }
