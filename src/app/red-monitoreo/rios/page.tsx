@@ -16,10 +16,11 @@ import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
-import { FICHA_RIOS, FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
-import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
+import { FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
+import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
+import { HOJA } from "@/components/red-monitoreo/Marco";
 
-export const metadata: Metadata = { title: "Ríos — Red de monitoreo — CDMB" };
+export const metadata: Metadata = { title: "Objetivos de calidad del recurso hídrico — Red de monitoreo — CDMB" };
 
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const MAX_ANIOS = 12;
@@ -81,6 +82,8 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
     .filter((f) => f.celdas.some(Boolean));
   const normas = [...new Set(filas.map((f) => f.tramo.norma))].join(", ");
 
+  const [cumplen, evaluadas] = filas.flatMap((f) => f.celdas).reduce(([a, b], x) => (x ? [a + x.cumplen, b + x.total] : [a, b]), [0, 0]);
+
   const anios = [...new Set(puntos.flatMap((p) => [...p.anuales.keys()]))].sort((a, b) => a - b).slice(-MAX_ANIOS);
   const lapso = intervalo(c.desde, c.hasta);
   const enlace = (id: string) => `/red-monitoreo?${direccionRed({ ...filtrosDe(c), estacion: id })}`;
@@ -91,9 +94,85 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
     return [{ id: p.id, nombre: `${p.codigo} · ${p.nombre}`, detalle: `${numero(p.valor)} ${unidad}${cat ? ` · ${cat.nombre}` : ""}`, lat: e.latitud, lon: e.longitud, href: enlace(p.id), elegida: false, color: cat?.fondo }];
   });
 
+  const tarjetaCumplimiento = filas.length > 0 && (
+    <TarjetaTablero
+      icon={ClipboardCheck}
+      titulo="Cumplimiento de los objetivos de calidad"
+      descripcion={`${normas}, ${lapso}`}
+      detalle={FICHAS_RIOS.cumplimiento}
+    >
+      <div className="overflow-x-auto">
+        <table className="w-full border-separate border-spacing-0.5 text-xs">
+          <thead className="text-stone-500">
+            <tr>
+              <th scope="col" className="pr-3 text-left font-medium">
+                Punto
+              </th>
+              <th scope="col" className="pr-3 text-left font-medium">
+                Tramo y uso
+              </th>
+              {evaluables.map((p) => (
+                <th key={p.codigo} scope="col" className="min-w-20 px-1 align-bottom font-medium">
+                  {p.nombre.replace(/^Demanda .*\((.+)\)$/, "$1")}
+                  {p.unidad && <span className="block font-normal">{p.unidad}</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((f, i) => (
+              <Fragment key={f.id}>
+                {f.afluente && !filas[i - 1]?.afluente && (
+                  <tr>
+                    <th colSpan={2 + evaluables.length} scope="colgroup" className="pt-3 pb-1 text-left text-xs font-semibold text-stone-600">
+                      Afluentes
+                    </th>
+                  </tr>
+                )}
+                <tr>
+                  <th scope="row" className="whitespace-nowrap pr-3 text-left text-sm font-normal text-stone-800">
+                    <span className="font-medium">{f.codigo}</span> {f.nombre.replace(f.codigo, "").trim()}
+                  </th>
+                  <td className="pr-3 text-stone-600">
+                    {f.tramo.clave}, {f.tramo.uso.toLowerCase()}
+                  </td>
+                  {f.celdas.map((x, j) => {
+                    const k = x && claseCumplimiento(x.cumplen, x.total);
+                    return (
+                      <td key={evaluables[j].codigo} title={x ? `Objetivo ${x.objetivo}. ${x.cumplen} de ${x.total} muestras cumplen.` : undefined} className="rounded bg-stone-50 px-1 py-1 text-center tabular-nums text-stone-900 [print-color-adjust:exact]" style={k ? { backgroundColor: k.fondo, color: k.texto } : undefined}>
+                        {x && (
+                          <>
+                            <span className="font-semibold">{Math.floor((x.cumplen / x.total) * 100)} %</span>
+                            <span className="block text-[11px]">{x.objetivo}</span>
+                          </>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
+        {[
+          [CUMPLE, "Todas las muestras cumplen"],
+          [PARCIAL, "Cumple la mitad o más"],
+          [NO_CUMPLE, "Cumple menos de la mitad"],
+        ].map(([k, texto]) => (
+          <li key={texto as string} className="flex items-center gap-1.5">
+            <span className="h-3 w-3 flex-none rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: (k as typeof CUMPLE).fondo }} aria-hidden />
+            {texto as string}
+          </li>
+        ))}
+      </ul>
+    </TarjetaTablero>
+  );
+
   return (
     <div className={HOJA}>
-      <TituloVista titulo="Ríos" muestra={FICHA_RIOS} />
+      <EncabezadoCumplimiento vista="rios" episodios={descarga} />
       <form key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <label className="text-xs font-medium text-stone-600">
           Corriente
@@ -131,20 +210,24 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
       </section>
 
       {puntos.length === 0 ? (
-        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos en el periodo.</p>
+        <>
+          <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos en el periodo.</p>
+          {tarjetaCumplimiento}
+        </>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 print:grid-cols-4">
             <Indicador icon={MapPin} valor={puntos.length} etiqueta="Puntos con muestras" tono="cielo" />
-            <Indicador icon={Waves} valor={`${numero(puntos[0].valor)}`} etiqueta={`Primer punto, ${puntos[0].codigo} (${unidad})`} tono="neutro" />
-            <Indicador icon={Waves} valor={`${numero(puntos[puntos.length - 1].valor)}`} etiqueta={`Último punto, ${puntos[puntos.length - 1].codigo} (${unidad})`} tono="neutro" />
+            {evaluadas > 0 && <Indicador icon={ClipboardCheck} valor={`${Math.floor((cumplen / evaluadas) * 100)} %`} etiqueta={`Resultados que cumplen su objetivo, con todos los parámetros y afluentes (${cumplen.toLocaleString("es-CO")} de ${evaluadas.toLocaleString("es-CO")})`} tono="cdmb" />}
+            <Indicador icon={Waves} valor={`${numero(puntos[0].valor)} a ${numero(puntos[puntos.length - 1].valor)}`} etiqueta={`Del primer punto al último, ${puntos[0].codigo} a ${puntos[puntos.length - 1].codigo} (${unidad})`} tono="neutro" />
             {cambio && <Indicador icon={TrendingDown} valor={`${cambio.de.codigo} a ${cambio.a.codigo}`} etiqueta={`Tramo que más desmejora (${cambio.cambio > 0 ? "+" : "−"}${numero(Math.abs(cambio.cambio))} ${unidad})`} tono="rojo" />}
           </div>
           <Comentario parrafos={comentarioRios({ p: c.parametro, puntos, cambio, parametros: evaluables, filas })} />
+          {tarjetaCumplimiento}
 
           <TarjetaTablero
             icon={Waves}
-            titulo="Recorrido"
+            titulo="Perfil longitudinal"
             descripcion={nombreConUnidad(c.parametro)}
             detalle={FICHAS_RIOS.recorrido(esIca, conObjetivo)}
           >
@@ -219,81 +302,6 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
         </>
       )}
 
-      {filas.length > 0 && (
-        <TarjetaTablero
-          icon={ClipboardCheck}
-          titulo="Cumplimiento de los objetivos de calidad"
-          descripcion={`${normas}, ${lapso}`}
-          detalle={FICHAS_RIOS.cumplimiento}
-        >
-          <div className="overflow-x-auto">
-            <table className="w-full border-separate border-spacing-0.5 text-xs">
-              <thead className="text-stone-500">
-                <tr>
-                  <th scope="col" className="pr-3 text-left font-medium">
-                    Punto
-                  </th>
-                  <th scope="col" className="pr-3 text-left font-medium">
-                    Tramo y uso
-                  </th>
-                  {evaluables.map((p) => (
-                    <th key={p.codigo} scope="col" className="min-w-20 px-1 align-bottom font-medium">
-                      {p.nombre.replace(/^Demanda .*\((.+)\)$/, "$1")}
-                      {p.unidad && <span className="block font-normal">{p.unidad}</span>}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filas.map((f, i) => (
-                  <Fragment key={f.id}>
-                    {f.afluente && !filas[i - 1]?.afluente && (
-                      <tr>
-                        <th colSpan={2 + evaluables.length} scope="colgroup" className="pt-3 pb-1 text-left text-xs font-semibold text-stone-600">
-                          Afluentes
-                        </th>
-                      </tr>
-                    )}
-                    <tr>
-                      <th scope="row" className="whitespace-nowrap pr-3 text-left text-sm font-normal text-stone-800">
-                        <span className="font-medium">{f.codigo}</span> {f.nombre.replace(f.codigo, "").trim()}
-                      </th>
-                      <td className="pr-3 text-stone-600">
-                        {f.tramo.clave}, {f.tramo.uso.toLowerCase()}
-                      </td>
-                      {f.celdas.map((x, j) => {
-                        const k = x && claseCumplimiento(x.cumplen, x.total);
-                        return (
-                          <td key={evaluables[j].codigo} title={x ? `Objetivo ${x.objetivo}. ${x.cumplen} de ${x.total} muestras cumplen.` : undefined} className="rounded bg-stone-50 px-1 py-1 text-center tabular-nums text-stone-900 [print-color-adjust:exact]" style={k ? { backgroundColor: k.fondo, color: k.texto } : undefined}>
-                            {x && (
-                              <>
-                                <span className="font-semibold">{Math.floor((x.cumplen / x.total) * 100)} %</span>
-                                <span className="block text-[11px]">{x.objetivo}</span>
-                              </>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
-            {[
-              [CUMPLE, "Todas las muestras cumplen"],
-              [PARCIAL, "Cumple la mitad o más"],
-              [NO_CUMPLE, "Cumple menos de la mitad"],
-            ].map(([k, texto]) => (
-              <li key={texto as string} className="flex items-center gap-1.5">
-                <span className="h-3 w-3 flex-none rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: (k as typeof CUMPLE).fondo }} aria-hidden />
-                {texto as string}
-              </li>
-            ))}
-          </ul>
-        </TarjetaTablero>
-      )}
     </div>
   );
 }

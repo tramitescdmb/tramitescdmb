@@ -66,8 +66,28 @@ export const FICHAS_CONSULTA = {
   estaciones: "Estaciones con datos del parámetro elegido, con los años del primer y del último dato.",
 };
 
-export const FICHA_NIVELES =
-  "Fechas en las que el aire de una estación llegó a prevención, alerta o emergencia, los tres niveles de la Resolución 2254 de 2017. Un episodio son los días seguidos en ese estado. Son datos históricos ya validados, que se cargan por meses: la vista no avisa en tiempo real.";
+/** «Cumplimiento normativo»: las dos vistas que comparan lo ya medido con la norma. */
+export const FICHA_CUMPLIMIENTO = {
+  niveles: {
+    ruta: "/red-monitoreo/niveles",
+    titulo: "Episodios de contaminación del aire",
+    objeto: "Fechas en las que una estación alcanzó los niveles de prevención, alerta o emergencia de la Resolución 2254 de 2017.",
+    descripcion: [
+      "Los episodios de contaminación del aire se identifican con las mediciones ya validadas del SVCA. El promedio de cada contaminante se compara con los rangos de los tres niveles, y los días seguidos en ese estado forman un episodio.",
+      "La consulta es una evaluación de lo ocurrido. No avisa en tiempo real, porque los datos del aire se cargan en Oracle por meses, y no estima días futuros.",
+    ],
+  },
+  rios: {
+    ruta: "/red-monitoreo/rios",
+    titulo: "Objetivos de calidad del recurso hídrico",
+    objeto: "Cumplimiento de los objetivos de calidad en las corrientes de la jurisdicción, ríos y quebradas, en cada punto de monitoreo.",
+    descripcion: [
+      "Los objetivos de calidad del recurso hídrico son los valores que la CDMB fijó por acto administrativo para cada tramo, según el uso del agua. El SIC los compara con las muestras del periodo y calcula qué porcentaje cumple en cada punto.",
+      "El perfil longitudinal ordena los puntos de aguas arriba a aguas abajo e identifica el tramo donde más desmejora el parámetro elegido.",
+      "La consulta es una evaluación de muestras ya tomadas. No es una alerta ni una proyección.",
+    ],
+  },
+};
 export const FICHAS_NIVELES = {
   estaciones: "Nivel más alto que alcanzó cada contaminante en cada estación durante el periodo, y número de episodios.",
   episodios:
@@ -76,11 +96,10 @@ export const FICHAS_NIVELES = {
   rangos: "Concentración promedio con la que empieza y termina cada nivel. El tiempo es el número de horas que se promedian en cada contaminante.",
 };
 
-export const FICHA_RIOS = "Perfil longitudinal de cada corriente: el parámetro elegido en los puntos de monitoreo, de aguas arriba a aguas abajo, y su cumplimiento de los objetivos de calidad.";
 export const FICHAS_RIOS = {
   recorrido: (esIca7: boolean, conObjetivo: boolean) =>
     `Mediana de las muestras del periodo en cada punto.${esIca7 ? " El color es la categoría del ICA7." : conObjetivo ? " El color indica si la mediana cumple el objetivo de calidad del tramo." : ""}`,
-  ubicacion: "Coordenadas de los puntos con muestras en el periodo. El color es el mismo del recorrido.",
+  ubicacion: "Coordenadas de los puntos con muestras en el periodo. El color es el mismo del perfil longitudinal.",
   anual: "Mediana de las muestras de cada año y punto. La celda vacía corresponde a un año sin muestras.",
   cumplimiento:
     "Porcentaje de muestras del periodo que cumplen el objetivo de calidad del tramo. Los objetivos son los vigentes y se aplican a todo el periodo. No se cuentan las muestras por debajo del límite de detección cuando ese límite supera el objetivo.",

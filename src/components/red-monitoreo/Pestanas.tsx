@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function PestanasAvanzado({ vistas }: { vistas: { ruta: string; nombre: string }[] }) {
+/** Pestañas de un grupo del menú. */
+export function Pestanas({ grupo, vistas }: { grupo: string; vistas: { ruta: string; nombre: string }[] }) {
   const ruta = usePathname();
   return (
-    <nav className="flex flex-wrap gap-1 border-b border-stone-200 print:hidden" aria-label="Análisis avanzado">
+    <nav className="flex flex-wrap gap-1 border-b border-stone-200 print:hidden" aria-label={grupo}>
       {vistas.map((v) => (
         <Link
           key={v.ruta}
