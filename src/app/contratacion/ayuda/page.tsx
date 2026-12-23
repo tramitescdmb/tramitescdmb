@@ -318,7 +318,8 @@ export default async function ContratacionAyudaPage() {
           <strong>Sanciones, PEP y registro mercantil.</strong> Al consultar una cédula o NIT en «Nuevo expediente» o en la solicitud de
           prestación de servicios, GECON muestra las sanciones publicadas por la Procuraduría (SIRI), si la persona figura como Persona
           Expuesta Políticamente en el SIGEP y su registro mercantil. Con un NIT revisa también al representante legal. En la ficha del
-          contratista y en la solicitud ya creada se consulta con el botón «Consultar». Son datos abiertos que orientan la revisión: no
+          contratista y en la solicitud ya creada se consulta con el botón «Consultar». Arriba sale el resultado: verde si no hay sanciones ni
+          inhabilidades publicadas, rojo si las hay y amarillo si la consulta quedó incompleta. Son datos abiertos que orientan la revisión: no
           reemplazan los certificados ni aprueban o rechazan al oferente. Si una fuente no responde, GECON lo dice. Cada consulta queda en la
           auditoría.
         </p>
