@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ExternalLink, ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
-import type { AlertasDocumento as Alertas, AlertasPersona, Consulta } from "@/lib/gecon-alertas-externas";
+import { resumenAlertas, type AlertasDocumento as Alertas, type AlertasPersona, type Consulta, type ResumenAlertas } from "@/lib/gecon-alertas-externas";
 import { formatearFechaCalendario } from "@/lib/fecha";
 import { documentoValido } from "@/lib/secop-contratista";
 
@@ -25,6 +25,26 @@ function Tarjeta({ titulo, tono, children }: { titulo: string; tono: Tono; child
         {titulo}
       </p>
       <div className="mt-1 space-y-1">{children}</div>
+    </div>
+  );
+}
+
+const RESUMEN: Record<ResumenAlertas["tono"], { clase: string; Icono: typeof ShieldCheck }> = {
+  alerta: { clase: "border-red-300 bg-red-100 text-red-900", Icono: ShieldAlert },
+  bien: { clase: "border-emerald-300 bg-emerald-50 text-emerald-900", Icono: ShieldCheck },
+  incompleto: { clase: "border-amber-300 bg-amber-50 text-amber-900", Icono: ShieldQuestion },
+};
+
+function Resumen({ alertas }: { alertas: Alertas }) {
+  const r = resumenAlertas(alertas);
+  const { clase, Icono } = RESUMEN[r.tono];
+  return (
+    <div className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${clase}`}>
+      <Icono className="mt-0.5 h-5 w-5 flex-none" aria-hidden />
+      <div>
+        <p className="text-sm font-semibold">{r.titulo}</p>
+        {r.detalle && <p className="text-xs">{r.detalle}</p>}
+      </div>
     </div>
   );
 }
@@ -151,6 +171,7 @@ export function AlertasDocumento({ documento, automatico = false }: { documento:
       {actual?.error && <p className="rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-900">{actual.error}</p>}
       {a && (
         <>
+          <Resumen alertas={a} />
           <div className="grid gap-2 sm:grid-cols-2">
             <Sanciones c={a.sanciones} de="" />
             <Pep c={a.pep} de="" />

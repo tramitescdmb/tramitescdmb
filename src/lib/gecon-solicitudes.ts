@@ -173,6 +173,7 @@ export async function documentosDeSolicitud(expedienteId: string) {
     select: {
       id: true,
       nombre: true,
+      storagePath: true,
       categoria: true,
       mimeType: true,
       tamanoBytes: true,

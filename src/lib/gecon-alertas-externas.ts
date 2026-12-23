@@ -184,3 +184,34 @@ export async function consultarAlertas(documento: string): Promise<AlertasDocume
   const representante = rl?.documento ? { ...(await alertasDePersona(rl.documento)), nombre: rl.nombre } : null;
   return { documento, sanciones: persona.sanciones, pep: persona.pep, mercantil, representante };
 }
+
+export type ResumenAlertas = { tono: "alerta" | "bien" | "incompleto"; titulo: string; detalle: string | null };
+
+/**
+ * Resultado en una frase. Solo es «bien» si la Procuraduría respondió por todas las personas que había que revisar;
+ * SIRI publica personas, no empresas: con un NIT cuenta el representante legal.
+ */
+export function resumenAlertas(a: AlertasDocumento): ResumenAlertas {
+  const esEmpresa = /^[89]\d{8}$/.test(a.documento);
+  const personas: AlertasPersona[] = [a, ...(a.representante ? [a.representante] : [])];
+  if (personas.some((p) => p.sanciones.ok && p.sanciones.datos.length > 0)) {
+    return { tono: "alerta", titulo: "Tiene sanciones publicadas en la Procuraduría", detalle: "Revise el detalle y el certificado antes de continuar." };
+  }
+  if (personas.some((p) => !p.sanciones.ok)) {
+    return { tono: "incompleto", titulo: "Consulta incompleta: la Procuraduría no respondió", detalle: "No se puede afirmar que no tenga sanciones. Consulte de nuevo en unos minutos." };
+  }
+  if (esEmpresa && !a.representante) {
+    return {
+      tono: "incompleto",
+      titulo: "Consulta incompleta: no se pudo revisar al representante legal",
+      detalle: "La Procuraduría publica sanciones de personas, no de empresas. Consulte la cédula del representante legal.",
+    };
+  }
+  const pep = personas.some((p) => p.pep.ok && p.pep.datos.some((c) => c.vigente));
+  const sinPep = personas.every((p) => p.pep.ok);
+  return {
+    tono: "bien",
+    titulo: esEmpresa ? "El representante legal no tiene sanciones ni inhabilidades publicadas en la Procuraduría" : "No tiene sanciones ni inhabilidades publicadas en la Procuraduría",
+    detalle: pep ? "Figura como Persona Expuesta Políticamente: no es una sanción." : sinPep ? "Tampoco figura como Persona Expuesta Políticamente vigente." : null,
+  };
+}

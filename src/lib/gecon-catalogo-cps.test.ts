@@ -13,7 +13,7 @@ const base = (r: Partial<RequisitoExistente> & { nombre: string }): RequisitoExi
 });
 
 describe("catálogo CD-CPS (A-BS-FO80)", () => {
-  it("con el catálogo de hoy agrega los 29 documentos que faltan (27 del FO80, con la certificación bancaria y los soportes de la hoja de vida, y 2 del pago mensual) y deja FO86 y FO100 solo para CD-CPS", () => {
+  it("con el catálogo de hoy agrega los 30 documentos que faltan (28 del FO80, con la certificación bancaria y los soportes de la hoja de vida, y 2 del pago mensual) y deja FO86 y FO100 solo para CD-CPS", () => {
     const hoy = [
       base({ nombre: "Hoja de vida SIGEP", modalidadSeleccion: null }),
       base({ nombre: "Solicitud de personal idóneo para desarrollar el objeto contractual", codigoFormato: "A-BS-FO86" }),
@@ -22,9 +22,9 @@ describe("catálogo CD-CPS (A-BS-FO80)", () => {
     ];
     const plan = planCatalogoCps(hoy);
     expect(plan.crear).toHaveLength(REQUISITOS_CPS.length);
-    expect(REQUISITOS_CPS).toHaveLength(29);
+    expect(REQUISITOS_CPS).toHaveLength(30);
     expect(REQUISITOS_CPS.find((r) => r.numeroFo80 === 42)).toMatchObject({ codigoFormato: "CERT-BANCARIA", obligatorio: true, quien: "Oferente" });
-    expect(REQUISITOS_CPS.filter((r) => r.etapa === "PRECONTRACTUAL")).toHaveLength(27);
+    expect(REQUISITOS_CPS.filter((r) => r.etapa === "PRECONTRACTUAL")).toHaveLength(28);
     expect(REQUISITOS_CPS.find((r) => r.numeroFo80 === 6)).toMatchObject({ nombre: "Certificación de personal insuficiente", quien: "Talento Humano", obligatorio: true });
     expect(plan.marcar.map((m) => m.codigoFormato).sort()).toEqual(["A-BS-FO100", "A-BS-FO86"]);
   });
@@ -69,17 +69,18 @@ describe("catálogo CD-CPS (A-BS-FO80)", () => {
   });
 });
 
-describe("hoja de vida en cuatro casillas (decisión del usuario, 13-dic-2026)", () => {
-  it("la hoja de vida conserva su requisito y los soportes del n.º 15 van en tres requisitos nuevos", () => {
+describe("hoja de vida y soportes por casillas (decisión del usuario, 13-dic-2026)", () => {
+  it("la hoja de vida conserva su requisito y los soportes del n.º 15 van en requisitos aparte", () => {
     const n15 = REQUISITOS_CPS.filter((r) => r.numeroFo80 === 15);
     expect(n15.map((r) => [r.nombre, r.obligatorio])).toEqual([
       ["Hoja de vida con soportes de estudios y experiencia", true],
       ["Educación formal: diplomas o actas de grado", true],
       ["Educación no formal: cursos, diplomados y seminarios", false],
+      ["Idiomas: certificados", false],
       ["Experiencia: certificaciones laborales y docentes", false],
     ]);
     expect(n15.every((r) => r.orden === 115 && r.etapa === "PRECONTRACTUAL" && r.quien === "Oferente")).toBe(true);
-    // Un catálogo que ya tenía la hoja de vida solo agrega los tres nuevos.
+    // Un catálogo que ya tenía la hoja de vida solo agrega los demás.
     const conHojaDeVida = [base({ nombre: "Hoja de vida con soportes de estudios y experiencia", causalContratacionDirecta: CAUSAL_CPS })];
     expect(planCatalogoCps(conHojaDeVida).crear.filter((r) => r.numeroFo80 === 15).map((r) => r.nombre)).toEqual(n15.slice(1).map((r) => r.nombre));
   });

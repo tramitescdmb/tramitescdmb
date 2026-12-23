@@ -155,10 +155,11 @@ describe("GECON · solicitud de prestación de servicios: qué se carga", () => 
     expect(ranuraDeDocumento({ categoria: "Otra cosa", requisito: null })).toBeUndefined();
   });
 
-  it("la hoja de vida va en cuatro casillas y la de la hoja de vida sigue en su requisito (13-dic-2026)", () => {
+  it("la hoja de vida y sus soportes van en casillas y la de la hoja de vida sigue en su requisito (13-dic-2026)", () => {
     const claves = RANURAS_SOLICITUD.map((x) => x.clave);
-    expect(claves.slice(claves.indexOf("soportes"), claves.indexOf("soportes") + 4)).toEqual(["soportes", "educacion_formal", "educacion_no_formal", "experiencia"]);
+    expect(claves.slice(claves.indexOf("soportes"), claves.indexOf("soportes") + 5)).toEqual(["soportes", "educacion_formal", "educacion_no_formal", "idiomas", "experiencia"]);
     expect([r("educacion_formal").obligatoria, r("educacion_no_formal").obligatoria, r("experiencia").obligatoria]).toEqual(["siempre", "si-aplica", "si-aplica"]);
+    expect(r("idiomas").obligatoria).toBe("si-aplica");
     expect(r("soportes").nombre).toBe("Hoja de vida personal, actualizada, firmada y con foto");
     const viejo = "Hoja de vida con soportes de estudios y experiencia";
     expect(ranuraDeDocumento({ categoria: null, requisito: { codigoFormato: null, nombre: viejo } })?.clave).toBe("soportes");
@@ -411,7 +412,7 @@ describe("GECON · el Servidor designado en el expediente (A-BS-PR29)", () => {
 
 describe("GECON · casillas del oferente con varios archivos", () => {
   it("la hoja de vida, los diplomas, los cursos y la experiencia admiten varios archivos; lo que se firma, no", () => {
-    for (const clave of ["soportes", "educacion_formal", "educacion_no_formal", "experiencia"]) {
+    for (const clave of ["soportes", "educacion_formal", "educacion_no_formal", "idiomas", "experiencia"]) {
       const r = ranuraPorClave(clave)!;
       expect(requisitoAdmiteVariosArchivos({ nombre: r.requisitoCatalogo?.nombre ?? r.nombre, codigoFormato: r.requisitoCatalogo?.codigoFormato ?? null }), clave).toBe(true);
     }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { consultarAlertas, duracionSiri, fechaSiri, matriculasDesdeFilas, pepDesdeFilas, sancionesDesdeSiri } from "@/lib/gecon-alertas-externas";
+import { consultarAlertas, duracionSiri, fechaSiri, matriculasDesdeFilas, pepDesdeFilas, resumenAlertas, sancionesDesdeSiri, type AlertasDocumento } from "@/lib/gecon-alertas-externas";
 
 describe("sanciones de SIRI", () => {
   const base = { numero_siri: "100", fecha_efectos_juridicos: "26/05/2017", cargo: "JUEZ", entidad_sancionado: "JUZGADO 1" };
@@ -79,5 +79,25 @@ describe("consulta completa", () => {
   });
   it("rechaza lo que no sea un documento", async () => {
     await expect(consultarAlertas("1' OR '1'='1")).rejects.toThrow();
+  });
+});
+
+describe("resumen", () => {
+  const nada = { ok: true as const, datos: [] };
+  const sancion = { ok: true as const, datos: sancionesDesdeSiri([{ numero_siri: "1", sanciones: "MULTA" }]) };
+  const base: AlertasDocumento = { documento: "91500000", sanciones: nada, pep: nada, mercantil: nada, representante: null };
+  const rl = { documento: "91500000", nombre: "ANA", sanciones: nada, pep: nada };
+  it("avisa que no tiene sanciones solo cuando la Procuraduría respondió", () => {
+    expect(resumenAlertas(base).tono).toBe("bien");
+    expect(resumenAlertas({ ...base, sanciones: { ok: false } }).tono).toBe("incompleto");
+    expect(resumenAlertas({ ...base, sanciones: sancion }).tono).toBe("alerta");
+    expect(resumenAlertas({ ...base, pep: { ok: false } })).toMatchObject({ tono: "bien", detalle: null });
+  });
+  it("con un NIT depende del representante legal", () => {
+    const empresa = { ...base, documento: "890200110" };
+    expect(resumenAlertas(empresa).tono).toBe("incompleto");
+    expect(resumenAlertas({ ...empresa, representante: rl }).tono).toBe("bien");
+    expect(resumenAlertas({ ...empresa, representante: { ...rl, sanciones: sancion } }).tono).toBe("alerta");
+    expect(resumenAlertas({ ...empresa, representante: { ...rl, sanciones: { ok: false } } }).tono).toBe("incompleto");
   });
 });

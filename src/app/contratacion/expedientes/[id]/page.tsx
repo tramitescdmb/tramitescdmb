@@ -73,6 +73,7 @@ import { puedeCargarSegunQuien, quienCargaEnTexto, quienCargaRequisito } from "@
 import { cargadoresDe } from "@/lib/gecon-quien-carga-servidor";
 import { comoSeFirmaRequisito, soloSeValida, textoSoloSeValida } from "@/lib/gecon-firma-requisito";
 import { requisitoAdmiteVariosArchivos } from "@/lib/gecon-solicitud";
+import { archivosDeCasilla } from "@/lib/gecon-soportes";
 import { agruparPorResponsable, seAgrupaPorResponsable } from "@/lib/gecon-grupos-documentos";
 import { AvanceExpediente } from "@/components/gecon/AvanceExpediente";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
@@ -391,10 +392,16 @@ export default async function DetalleExpedienteContractualPage({
   const reglaFirma = (item: ItemChecklist) => comoSeFirmaRequisito(item, expediente);
   // Casillas del oferente con varios archivos (hoja de vida, diplomas, cursos, experiencia…): todos cuentan, no solo el
   // último, así que se muestran los demás con su vista previa y su validación.
-  const otrosArchivos = (item: ItemChecklist, etapa: string) =>
-    item.documento && requisitoAdmiteVariosArchivos(item)
-      ? expediente.documentos.filter((d) => d.requisitoId === item.id && d.etapa === etapa && d.id !== item.documento!.id)
-      : [];
+  // Una casilla del oferente con varios archivos, y siempre las de educación y experiencia, se muestra como una lista:
+  // un renglón por archivo, con su nombre y sus botones, por tipo como en el SIGEP II.
+  const listaDeArchivos = (item: ItemChecklist, etapa: string) => {
+    if (!item.documento || !requisitoAdmiteVariosArchivos(item)) return [];
+    const docs = expediente.documentos
+      .filter((d) => d.requisitoId === item.id && d.etapa === etapa)
+      .map((d) => ({ ...d, requisito: { nombre: item.nombre, codigoFormato: item.codigoFormato } }));
+    const grupos = archivosDeCasilla(docs);
+    return docs.length > 1 || grupos.some((g) => g.clave !== "CASILLA") ? grupos : [];
+  };
   const puedeAprobarDesdeBotonera = !expediente.cerrado && puedeAprobar && !faltaContratista && Boolean(siguienteEtapa);
   const motivoEtapaOculta = expediente.cerrado
     ? null
@@ -1128,10 +1135,12 @@ export default async function DetalleExpedienteContractualPage({
                         const destacado = ITEMS_DESTACADOS.has(item.nombre);
                         const leTocaItem =
                           puedeSubir && !esRequisitoPorPeriodos(item) && puedeCargarItem(item) && (!item.documento || item.documento.estadoValidacion === "RECHAZADO");
+                        const archivos = listaDeArchivos(item, etapa);
+                        const totalArchivos = archivos.reduce((n, g) => n + g.documentos.length, 0);
                         return (
                         <li
                           key={item.id}
-                          id={item.documento ? `documento-${item.documento.id}` : undefined}
+                          id={item.documento && totalArchivos === 0 ? `documento-${item.documento.id}` : undefined}
                           className={`flex flex-wrap items-center gap-2 border-l-4 p-2.5 pl-3 scroll-mt-4 target:bg-amber-50 target:ring-1 target:ring-amber-300 ${bordeEstado(item)} ${
                             destacado ? "bg-cdmb-50/60 ring-1 ring-inset ring-cdmb-200" : leTocaItem ? "bg-cdmb-50/30" : ""
                           }`}
@@ -1155,7 +1164,7 @@ export default async function DetalleExpedienteContractualPage({
                               {item.gestionadoEnSecop && (
                                 <span className="rounded-sm bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">Se gestiona en SECOP II</span>
                               )}
-                              {!esRequisitoPorPeriodos(item) && item.documento && (
+                              {!esRequisitoPorPeriodos(item) && item.documento && totalArchivos === 0 && (
                                 <>
                                   <EstadoFirmaDocumento
                                     requiereFirma={item.documento.requiereFirma}
@@ -1184,14 +1193,14 @@ export default async function DetalleExpedienteContractualPage({
                                 </span>
                               )}
                             </p>
-                            {item.documento && !esRequisitoPorPeriodos(item) && (
+                            {item.documento && !esRequisitoPorPeriodos(item) && totalArchivos === 0 && (
                               <p className="text-[11px] text-stone-400">
                                 Subido por {item.documento.subidoPorNombre} el {formatearFechaHora(item.documento.createdAt)}
                                 {item.documento.firmaFechaHora &&
                                   ` · Firmado el ${formatearFechaHora(item.documento.firmaFechaHora)} (${etiquetaFormatoFirma(item.documento.firmaFormato ?? "hash-sha256")}${item.documento.totalFirmas > 1 ? `, ${item.documento.totalFirmas} firmantes` : ""})`}
                               </p>
                             )}
-                            {item.documento && !esRequisitoPorPeriodos(item) && item.documento.solicitudesFirma.some((s) => s.estado !== "RECHAZADA") && (
+                            {item.documento && !esRequisitoPorPeriodos(item) && totalArchivos === 0 && item.documento.solicitudesFirma.some((s) => s.estado !== "RECHAZADA") && (
                               <div className="mt-1 flex flex-wrap gap-1">
                                 {item.documento.solicitudesFirma
                                   .filter((s) => s.estado !== "RECHAZADA")
@@ -1202,31 +1211,14 @@ export default async function DetalleExpedienteContractualPage({
                                   ))}
                               </div>
                             )}
-                            {otrosArchivos(item, etapa).length > 0 && (
-                              <div className="mt-2 space-y-1.5 rounded-md border border-stone-200 bg-stone-50 p-2">
-                                <p className="text-[11px] font-semibold text-stone-600">
-                                  Esta casilla tiene {otrosArchivos(item, etapa).length + 1} archivos; arriba, el último cargado. Los demás:
-                                </p>
-                                {otrosArchivos(item, etapa).map((d) => (
-                                  <div key={d.id} className="flex flex-wrap items-center justify-between gap-1.5">
-                                    <span className="min-w-0 truncate text-[11px] text-stone-600">
-                                      {d.nombre} · {d.subidoPor.nombre} · {formatearFechaHora(d.createdAt)}
-                                    </span>
-                                    <span className="flex flex-none items-center gap-1.5">
-                                      <EstadoDocumento estado={d.estadoValidacion} etapa={etapa} />
-                                      <VistaPreviaDocumento url={`/api/contratacion-documentos/${d.id}`} nombre={d.nombre} mimeType={d.mimeType} />
-                                      {puedeValidarEn(etapa) && d.estadoValidacion !== "APROBADO" && (
-                                        <ValidarDocumentoBoton documentoId={d.id} nombre={d.nombre} permitirDevolver={d.estadoValidacion === "PENDIENTE"} />
-                                      )}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
                           </div>
                           {esRequisitoPorPeriodos(item) ? (
                             <span className="flex-none text-xs text-stone-400">
                               {expediente.documentos.filter((d) => d.requisitoId === item.id).length} informe(s) cargado(s)
+                            </span>
+                          ) : totalArchivos > 0 ? (
+                            <span className="flex-none text-xs text-stone-500">
+                              {totalArchivos === 1 ? "1 archivo" : `${totalArchivos} archivos`} · {archivos.flatMap((g) => g.documentos).filter((x) => x.doc.estadoValidacion === "APROBADO").length} aprobado(s)
                             </span>
                           ) : item.documento ? (
                             <div className="flex flex-none flex-wrap items-center justify-end gap-1.5">
@@ -1311,6 +1303,56 @@ export default async function DetalleExpedienteContractualPage({
                             </span>
                           ) : (
                             <span className="flex-none text-xs text-stone-300">Sin subir</span>
+                          )}
+                          {totalArchivos > 0 && (
+                            <div className="basis-full space-y-2 pt-1">
+                              {archivos.map((g) => (
+                                <div key={g.clave} className="overflow-hidden rounded-md border border-stone-200 bg-white">
+                                  {g.clave !== "CASILLA" && (
+                                    <p className="bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700" title={g.ayuda ?? undefined}>
+                                      {g.titulo} <span className="font-normal text-stone-500">({g.documentos.length})</span>
+                                    </p>
+                                  )}
+                                  <ul className="divide-y divide-stone-100">
+                                    {g.documentos.map(({ doc, nombre, sinNombre }) => (
+                                      <li
+                                        key={doc.id}
+                                        id={`documento-${doc.id}`}
+                                        className="flex scroll-mt-4 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2 target:bg-amber-50"
+                                      >
+                                        <div className="min-w-0 flex-1 basis-64">
+                                          <p className={`break-words text-sm ${sinNombre ? "text-stone-500" : "text-stone-800"}`}>{nombre}</p>
+                                          <p className="text-[11px] text-stone-500">
+                                            Subido por {doc.subidoPor.nombre} el {formatearFechaHora(doc.createdAt)}
+                                          </p>
+                                        </div>
+                                        {doc.requiereFirma || doc.firmas.length > 0 || doc.solicitudesFirma.length > 0 ? (
+                                          controlesDocumento(doc, etapa, puedeGestionarEtapaCerrada)
+                                        ) : (
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            <EstadoDocumento estado={doc.estadoValidacion} etapa={etapa} />
+                                            <VistaPreviaDocumento url={`/api/contratacion-documentos/${doc.id}`} nombre={nombre} mimeType={doc.mimeType} />
+                                            {puedeValidarEn(etapa) && doc.estadoValidacion !== "APROBADO" && (
+                                              <ValidarDocumentoBoton documentoId={doc.id} nombre={nombre} permitirDevolver={doc.estadoValidacion === "PENDIENTE"} />
+                                            )}
+                                            {puedeGestionarEtapaCerrada &&
+                                              (puedeEditarSinTrazaDocumentoContrato(permisos, expediente) || puedeEditarConTrazaDocumentoContrato(permisos, expediente, etapa)) && (
+                                                <EditarEliminarDocumentoContrato
+                                                  documentoId={doc.id}
+                                                  expedienteId={id}
+                                                  nombreActual={sinNombre ? doc.nombre : nombre}
+                                                  requiereFirmaActual={doc.requiereFirma}
+                                                  sinTraza={puedeEditarSinTrazaDocumentoContrato(permisos, expediente)}
+                                                />
+                                              )}
+                                          </div>
+                                        )}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ))}
+                            </div>
                           )}
                           {esRequisitoPorPeriodos(item) && panelPorPeriodos(item, etapa, puedeSubir, puedeGestionarEtapaCerrada)}
                         </li>

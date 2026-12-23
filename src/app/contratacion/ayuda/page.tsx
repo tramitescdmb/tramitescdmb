@@ -318,7 +318,8 @@ export default async function ContratacionAyudaPage() {
           <strong>Sanciones, PEP y registro mercantil.</strong> Al consultar una cédula o NIT en «Nuevo expediente» o en la solicitud de
           prestación de servicios, GECON muestra las sanciones publicadas por la Procuraduría (SIRI), si la persona figura como Persona
           Expuesta Políticamente en el SIGEP y su registro mercantil. Con un NIT revisa también al representante legal. En la ficha del
-          contratista y en la solicitud ya creada se consulta con el botón «Consultar». Son datos abiertos que orientan la revisión: no
+          contratista y en la solicitud ya creada se consulta con el botón «Consultar». Arriba sale el resultado: verde si no hay sanciones ni
+          inhabilidades publicadas, rojo si las hay y amarillo si la consulta quedó incompleta. Son datos abiertos que orientan la revisión: no
           reemplazan los certificados ni aprueban o rechazan al oferente. Si una fuente no responde, GECON lo dice. Cada consulta queda en la
           auditoría.
         </p>
@@ -533,11 +534,17 @@ export default async function ContratacionAyudaPage() {
           : la modalidad, la causal CD-CPS y el tipo PS vienen fijos, y la dependencia sale de su ficha. Con «Buscar», el documento del oferente
           trae su nombre y su correo desde GECON o SECOP II, sin reemplazar un correo ya escrito. Carga el RT (A-BS-FO85), el A-BS-FO86 y los
           documentos del oferente del A-BS-FO80, entre ellos la certificación de la cuenta bancaria. Al cargar el RT en PDF, GECON lee el plazo de
-          «Condiciones del contrato»; si no lo entiende, se escribe a mano. La hoja de vida va en cuatro casillas: la hoja de vida firmada y con
-          foto, la educación formal (todos los diplomas o actas de grado, del título más alto al más bajo), la educación no formal y la
-          experiencia. Al cargar la educación formal en PDF digital, GECON lee los títulos y propone la profesión del oferente; la Unidad Gestora
+          «Condiciones del contrato»; si no lo entiende, se escribe a mano. La hoja de vida y sus soportes van en cinco casillas: la hoja de vida firmada y con
+          foto, la educación formal (todos los diplomas o actas de grado, del título más alto al más bajo), la educación no formal, los
+          idiomas (opcional) y la experiencia. Al cargar la educación formal en PDF digital, GECON lee los títulos y propone la profesión del oferente; la Unidad Gestora
           la confirma o la corrige en los datos de la solicitud, y al aceptarla queda en la ficha del contratista. Un diploma escaneado no trae
           texto: la profesión se escribe a mano.
+        </p>
+        <p>
+          <strong>Educación y experiencia por tipo.</strong> En la solicitud, en el expediente y en el Panel, estos soportes van en el orden de la
+          hoja de vida del SIGEP II: educación formal (del título más alto al más bajo), educación para el trabajo y el desarrollo humano
+          (programas de mínimo 160 horas), educación informal (cursos, diplomados y seminarios), idiomas si se cargó alguno y, al final, la experiencia. Cada documento se ve con el nombre de su archivo, y de ese nombre sale el tipo. Si el archivo no dice qué es, queda «por
+          identificar»: con el lápiz del expediente se le pone el nombre («Curso de Excel», «Técnico laboral en sistemas») y pasa a su grupo.
         </p>
         <p>
           Cada documento del oferente tiene un nombre de archivo fijo (01_HOJA_DE_VIDA_SIGEP.pdf, 03A_EDUCACION_FORMAL.pdf, 04_ANTECEDENTES_FISCALES.pdf…),

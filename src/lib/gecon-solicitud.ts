@@ -121,6 +121,15 @@ export const RANURAS_SOLICITUD: readonly Ranura[] = [
     delOferente: true,
     ayuda: "Si los tiene. En uno o varios PDF.",
   },
+  // Opcional: no bloquea la radicación ni cuenta como faltante (decisión del usuario, 23-dic-2026).
+  {
+    clave: "idiomas",
+    nombre: "Idiomas: certificados",
+    responsable: "UNIDAD_GESTORA",
+    obligatoria: "si-aplica",
+    delOferente: true,
+    ayuda: "Si los tiene. En uno o varios PDF.",
+  },
   {
     clave: "experiencia",
     nombre: "Experiencia: certificaciones laborales y docentes",

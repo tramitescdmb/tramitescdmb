@@ -21,7 +21,7 @@ describe("GECON · nombres fijos de los archivos del oferente", () => {
 
   it("sigue la numeración de la lista DOCUMENTOS CPS (el 16 es el usuario de SECOP II, no un archivo)", () => {
     expect(ARCHIVOS_OFERENTE.map((a) => a.codigo)).toEqual([
-      "01", "02", "03", "03A", "03B", "03C", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "17", "18", "19", "20",
+      "01", "02", "03", "03A", "03B", "03C", "03D", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "17", "18", "19", "20",
     ]);
     expect(archivoDeRanura("educacion_formal")).toBe("03A_EDUCACION_FORMAL.pdf");
     expect(archivoDeRanura("rt")).toBeNull();
@@ -57,7 +57,7 @@ describe("GECON · nombres fijos de los archivos del oferente", () => {
     expect(archivoOferentePorNombre("redam_2.pdf")?.ranura).toBe("redam");
     expect(archivoOferentePorNombre("certificacion bancaria.pdf")?.ranura).toBe("bancaria");
     expect(archivoOferentePorNombre("16_USUARIO_SECOP.pdf")).toBeNull();
-    expect(archivoOferentePorNombre("03D_OTRO.pdf")).toBeNull();
+    expect(archivoOferentePorNombre("03E_OTRO.pdf")).toBeNull();
     expect(archivoOferentePorNombre("2023_diploma.pdf")).toBeNull();
     expect(archivoOferentePorNombre("escaneado001.pdf")).toBeNull();
   });
