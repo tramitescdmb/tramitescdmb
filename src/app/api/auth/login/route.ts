@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { accesosVigentesDeOferente, buscarCuentaDeOferente, RUTA_MIS_DOCUMENTOS } from "@/lib/gecon-oferente-acceso";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { createSessionCookie } from "@/lib/auth";
@@ -89,9 +90,8 @@ export async function POST(req: NextRequest) {
   const identidad = String(form.get("email") || "").trim().toLowerCase();
   const password = String(form.get("password") || "");
   const next = destinoTrasIngreso(String(form.get("next") || "/"));
-  const modo = String(form.get("modo") || "institucional") === "directorio-activo"
-    ? "directorio-activo"
-    : "institucional";
+  const modoEscrito = String(form.get("modo") || "institucional");
+  const modo = modoEscrito === "directorio-activo" ? "directorio-activo" : modoEscrito === "oferente" ? "oferente" : "institucional";
 
   const fail = (message: string) => {
     const url = new URL("/login", req.url);
@@ -127,6 +127,9 @@ export async function POST(req: NextRequest) {
 
   if (modo === "directorio-activo") {
     return ingresarPorDirectorioActivo(req, identidad, password, redirectTo, fail);
+  }
+  if (modo === "oferente") {
+    return ingresarComoOferente(req, identidad, password, { ventanaMinutos, maxIntentosFallidos, intentosFallidosRecientes }, fail);
   }
 
   const usuario = await db.usuario.findUnique({ where: { email: identidad }, include: { cargoAsignaciones: { include: { cargo: true } } } });
@@ -213,6 +216,55 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.redirect(new URL(redirectTo, req.url), { status: 303 });
+}
+
+/**
+ * Oferente invitado por la Unidad Gestora (23-dic-2026): entra con su correo personal (o su número de documento) y la
+ * contraseña que definió con el enlace, solo mientras tenga el acceso vigente, y va directo a «Mis documentos».
+ */
+const SIN_CONTRASENA = "directorio-activo:sin-contrasena-local";
+
+async function ingresarComoOferente(
+  req: NextRequest,
+  identidad: string,
+  password: string,
+  limite: { ventanaMinutos: number; maxIntentosFallidos: number; intentosFallidosRecientes: number },
+  fail: (mensaje: string) => NextResponse
+) {
+  const usuario = await buscarCuentaDeOferente(identidad);
+  const vigentes = usuario?.activo ? await accesosVigentesDeOferente(usuario.id) : [];
+  const valido = usuario?.activo && usuario.passwordHash !== SIN_CONTRASENA ? await verifyPassword(password, usuario.passwordHash) : false;
+  if (!usuario || !valido) {
+    await registrarAuditoria({
+      tipo: "LOGIN_FALLIDO",
+      descripcion: `Ingreso de oferente fallido con "${identidad}"${usuario ? " (contraseña incorrecta o sin definir)" : " (no hay invitación)"}.`,
+      usuarioId: usuario?.id,
+      emailIntento: identidad,
+    });
+    if (usuario && limite.intentosFallidosRecientes + 1 >= limite.maxIntentosFallidos) {
+      await registrarAuditoria({
+        tipo: "USUARIO_BLOQUEADO",
+        descripcion: `Ingreso del oferente "${identidad}" bloqueado ${limite.ventanaMinutos} minutos tras ${limite.intentosFallidosRecientes + 1} intentos fallidos.`,
+        usuarioId: usuario.id,
+        emailIntento: identidad,
+      });
+    }
+    return fail("Credenciales inválidas. Si aún no definió su contraseña, use el enlace del correo de invitación.");
+  }
+  if (vigentes.length === 0) {
+    await registrarAuditoria({ tipo: "LOGIN_FALLIDO", descripcion: `El oferente "${identidad}" intentó entrar con el acceso vencido.`, usuarioId: usuario.id, emailIntento: identidad });
+    return fail("Su acceso para cargar documentos venció o se cerró. Si lo necesita, pida a la Unidad Gestora que lo invite de nuevo.");
+  }
+  await createSessionCookie({
+    userId: usuario.id,
+    email: usuario.email,
+    nombre: usuario.nombre,
+    rol: usuario.rol,
+    cargos: nombresCargos(usuario),
+    cargosEncargo: nombresCargosEncargo(usuario),
+  });
+  await registrarAuditoria({ tipo: "LOGIN_EXITOSO", descripcion: `${usuario.nombre} (oferente) inició sesión.`, usuarioId: usuario.id, emailIntento: identidad });
+  return NextResponse.redirect(new URL(RUTA_MIS_DOCUMENTOS, req.url), { status: 303 });
 }
 
 async function ingresarPorDirectorioActivo(

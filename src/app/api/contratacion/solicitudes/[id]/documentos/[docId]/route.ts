@@ -5,7 +5,7 @@ import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/per
 import { datosPeticion, registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { getSignedDownloadUrl } from "@/lib/storage";
 import { obtenerSolicitud, paraPermisos, quitarDocumentoSolicitud } from "@/lib/gecon-solicitudes";
-import { ranuraDeDocumento, ranuraVisibleEnParcial, vistaDeSolicitud } from "@/lib/gecon-solicitud";
+import { ranuraDeDocumento, ranuraVisibleEnParcial, ranuraVisibleParaOferente, vistaDeSolicitud } from "@/lib/gecon-solicitud";
 
 /** Abre un documento de la solicitud. Talento Humano y Banco de Proyectos solo ven el RT, lo que ellos cargan y (Talento Humano) el FO86. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string; docId: string }> }) {
@@ -24,7 +24,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const vista = vistaDeSolicitud(permisos, paraPermisos(solicitud));
   const ranura = ranuraDeDocumento(doc);
   const permitido =
-    vista === "COMPLETA" || doc.subidoPorId === session.userId || (vista === "PARCIAL" && Boolean(ranura && ranuraVisibleEnParcial(permisos, ranura)));
+    vista === "COMPLETA" ||
+    doc.subidoPorId === session.userId ||
+    (vista === "PARCIAL" && Boolean(ranura && ranuraVisibleEnParcial(permisos, ranura))) ||
+    // El oferente invitado abre lo de sus propias casillas, también lo que cargó por él la Unidad Gestora.
+    (vista === "OFERENTE" && Boolean(ranura && ranuraVisibleParaOferente(ranura)));
   if (!permitido) {
     await registrarAccesoDenegadoAccion("abrir un documento de una solicitud de contrato", docId, session, req.headers);
     return NextResponse.json({ error: "No tiene acceso a este documento." }, { status: 403 });

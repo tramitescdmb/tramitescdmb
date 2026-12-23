@@ -34,6 +34,11 @@ export type PermisosUsuario = {
   matrizComoContratista?: Map<string, Set<string>>;
   /** GECON: marca interna de los permisos reducidos con los que se evalúa su propio contrato. */
   actuaComoContratista?: boolean;
+  /**
+   * GECON, oferente invitado (23-dic-2026): solicitudes (expedienteId) en las que puede cargar sus propios documentos,
+   * con el acceso vigente y la solicitud sin eliminar.
+   */
+  oferenteDeSolicitudes?: Set<string>;
   /** GECON, Unidad Gestora: su dependencia y sus grupos. */
   geconDependenciasUnidad?: Set<string>;
   /** GECON, Jefe de dependencia: su dependencia, sus grupos y las dependencias a su cargo. */
@@ -70,6 +75,7 @@ type UsuarioFresco = {
   modulosAcceso: ModuloAplicativo[];
   contratistaId: string | null;
   propiosExpedientes: string[];
+  oferenteDeSolicitudes: string[];
   supervisaExpedientes: string[];
   asignadoExpedientes: string[];
   expedientesTramite: string[];
@@ -97,6 +103,7 @@ const obtenerUsuarioFresco = cache(async (userId: string): Promise<UsuarioFresco
       rolContratacionVigenteHasta: true,
       modulosAcceso: true,
       contratista: { select: { id: true, expedientes: { select: { id: true } } } },
+      solicitudesComoOferente: { where: { oferenteAccesoHasta: { gt: new Date() }, expediente: { eliminado: false } }, select: { expedienteId: true } },
       supervisionesContrato: { select: { expedienteId: true } },
       asignacionesContrato: { select: { expedienteId: true } },
       expedientesAsignacion: { select: { id: true } },
@@ -124,6 +131,7 @@ const obtenerUsuarioFresco = cache(async (userId: string): Promise<UsuarioFresco
     modulosAcceso: usuario.modulosAcceso,
     contratistaId: usuario.contratista?.id ?? null,
     propiosExpedientes: usuario.contratista?.expedientes.map((e) => e.id) ?? [],
+    oferenteDeSolicitudes: usuario.solicitudesComoOferente.map((x) => x.expedienteId),
     supervisaExpedientes: usuario.supervisionesContrato.map((s) => s.expedienteId),
     asignadoExpedientes: usuario.asignacionesContrato.map((a) => a.expedienteId),
     expedientesTramite: [
@@ -336,6 +344,7 @@ export const obtenerPermisosUsuario = cache(async (userId: string): Promise<Perm
     rolesContratacion: new Set(usuario?.activo && !rolContratacionVencido && !geconOculto ? usuario.rolesContratacion : []),
     contratistaId: usuario?.activo && !geconOculto ? usuario.contratistaId : null,
     propiosExpedientes: new Set(usuario?.activo && !geconOculto ? usuario.propiosExpedientes : []),
+    oferenteDeSolicitudes: new Set(usuario?.activo && !geconOculto ? usuario.oferenteDeSolicitudes : []),
     matrizComoContratista:
       usuario?.activo && !geconOculto && usuario.contratistaId
         ? construirMatriz(usuario.permisosPerfilContratista ?? MATRIZ_PROPIO_CONTRATO_SIN_ROL, usuario.excepciones)
@@ -1112,4 +1121,12 @@ export function puedeEditarContratistaMinimo(permisos: PermisosUsuario, contrati
 export function puedeEditarManualDemostracion(permisos: PermisosUsuario, modulo: "SGDEA" | "GECON" | "TRAMITES"): boolean {
   if (modulo === "TRAMITES") return puedeEditarFormatosVisita(permisos);
   return modulo === "GECON" ? puedeGestionarContratistas(permisos) : puedeAdministrarArchivo(permisos);
+}
+
+/**
+ * Oferente por contratar (23-dic-2026): su único rol en GECON es OFERENTE. Solo entra a «Mis documentos» y a sus
+ * solicitudes; no ve el resto de GECON ni los demás módulos.
+ */
+export function esSoloOferente(p: PermisosUsuario): boolean {
+  return !p.esAdmin && p.rolesContratacion.has("OFERENTE") && p.rolesContratacion.size === 1;
 }

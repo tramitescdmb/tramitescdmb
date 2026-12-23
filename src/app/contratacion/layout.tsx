@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Briefcase, ShieldCheck, HelpCircle } from "lucide-react";
 import { ContratacionTabs } from "@/components/ContratacionTabs";
 import { MigaGecon } from "@/components/MigaGecon";
 import { AccesosRapidosExpediente } from "@/components/AccesosRapidosExpediente";
 import { accesosExpediente } from "@/lib/accesos-expediente";
-import { verificarSesion as getSession } from "@/lib/permisos";
+import { esSoloOferente, verificarSesion as getSession } from "@/lib/permisos";
 import { contarPendientesBuzonContratacion, contarRechazosPorAtender } from "@/lib/solicitudes-firma";
 import { contarInformesPorRadicarPropios } from "@/lib/contratacion-panel";
 import { obtenerPermisosUsuario, tieneRolContratacion, veCuentasPorPagar, puedeAccederContratacion, puedeGestionarContratistas, puedeVerRegistroContratistas, puedeAdministrarContratacion, puedeAdministrarGecon, puedeAdministrarCatalogoContratacion, puedeCrearExpedienteContractual, puedeVerTableroContratos } from "@/lib/permisos";
@@ -22,6 +23,24 @@ export default async function ContratacionLayout({ children }: { children: React
   if (!session) redirect("/login");
   const permisos = await obtenerPermisosUsuario(session.userId);
   if (!puedeAccederContratacion(permisos)) redirect("/");
+  // El oferente invitado solo ve «Mis documentos» y sus solicitudes, sin las pestañas de GECON (23-dic-2026).
+  if (esSoloOferente(permisos)) {
+    const ruta = (await headers()).get("x-pathname") ?? "";
+    const suya = /^\/contratacion\/prestacion-servicios\/([^/]+)$/.exec(ruta)?.[1];
+    if (!ruta.startsWith("/contratacion/mis-documentos") && !(suya && permisos.oferenteDeSolicitudes?.has(suya))) redirect("/contratacion/mis-documentos");
+    return (
+      <div className="space-y-4">
+        <div className="encabezado-modulo">
+          <div className="flex flex-wrap items-center gap-2">
+            <Briefcase className="h-6 w-6 flex-none text-cdmb-600" aria-hidden />
+            <h1 className="text-xl font-semibold text-stone-900">Mis documentos</h1>
+            <span className="text-xs text-stone-500">Oferente · CDMB</span>
+          </div>
+        </div>
+        {children}
+      </div>
+    );
+  }
   const accesos = accesosExpediente(permisos, "GECON");
   const prestacionServicios = participaEnSolicitudes(permisos);
   const esTesoreria = tieneRolContratacion(permisos, "TESORERIA");

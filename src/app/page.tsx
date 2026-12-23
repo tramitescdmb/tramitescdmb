@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Archive, CalendarCheck, CalendarDays, CircleCheck, FileBadge, FolderOpen, Inbox, LayoutGrid, LibraryBig, Link2, Mail, MessageSquareWarning, PieChart, TrendingUp } from "lucide-react";
-import { verificarSesion as getSession, enMenu, obtenerPermisosUsuario, puedePlanearVisitas } from "@/lib/permisos";
+import { verificarSesion as getSession, enMenu, esSoloOferente, obtenerPermisosUsuario, puedePlanearVisitas } from "@/lib/permisos";
 import { tableroTramites } from "@/lib/tablero-general";
 import { estiloEstado } from "@/lib/estados-expediente-estilo";
 import { LineasMensuales } from "@/components/charts/LineasMensuales";
@@ -38,6 +38,8 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
   const session = await getSession();
   if (!session) redirect("/login");
 
+  // El oferente invitado no tiene inicio: va directo a sus documentos (23-dic-2026).
+  if (esSoloOferente(await obtenerPermisosUsuario(session.userId))) redirect("/contratacion/mis-documentos");
   const [secciones, permisos] = await Promise.all([obtenerSeccionesAlertas(session), obtenerPermisosUsuario(session.userId)]);
   const conTramites = secciones.some((s) => s.modulo === "TRAMITES");
   const planificador = puedePlanearVisitas(permisos);
