@@ -11,6 +11,7 @@ const VISTAS = [
   ["/red-monitoreo", "Consulta de datos"],
   ["/red-monitoreo/limites", "Cumplimiento normativo"],
   ["/red-monitoreo/mineria", "Minería de datos"],
+  ["/red-monitoreo/satelite", "Datos satelitales"],
   ["/red-monitoreo/informes", "Informes"],
   ["/red-monitoreo/estado", "Estado de la red"],
 ] as const;
