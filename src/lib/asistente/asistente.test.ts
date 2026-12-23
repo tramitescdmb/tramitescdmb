@@ -272,6 +272,10 @@ describe("Red de monitoreo", () => {
     ["como veo el rio de oro", "red-rios"],
     ["donde esta el visor del mapa", "red-visor"],
     ["como saco el reporte de una zona", "red-visor"],
+    ["con que norma se evalua el agua", "red-normativa"],
+    ["que articulo aplica", "red-normativa"],
+    ["que resolucion aplica al rio frio", "red-normativa"],
+    ["que estaciones cumplen la norma", "red-limites-aire"],
   ])("«%s» → %s", (pregunta, id) => {
     expect(guiaDe(pregunta, todo, "RED_MONITOREO")).toBe(id);
   });
