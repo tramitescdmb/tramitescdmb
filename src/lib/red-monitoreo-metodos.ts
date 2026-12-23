@@ -32,7 +32,7 @@ const INCENDIOS: Fuente = {
   nombre: "FIRMS, incendios activos por satélite",
   entidad: "NASA. Satélite NOAA-20, operado por la NOAA. Sensor VIIRS de 375 m, colección 2",
   lee: "Fecha, hora, coordenadas, confianza y tipo de cada punto de calor en Colombia y Venezuela. Se cuentan los de vegetación en los 13 municipios de la jurisdicción de la CDMB y hasta 300 km de su límite, sin los de confianza baja.",
-  actualiza: "Últimos siete días: archivo de Suramérica (J1_VIIRS_C2_South_America_7d.csv), consultado cada tres horas. De 2022 a 2025: archivos anuales de Colombia y Venezuela, que la NASA amplía al terminar cada año.",
+  actualiza: "Año en curso: se consulta a la NASA cada tres horas (todo el año con la clave gratuita de FIRMS; sin ella, solo los últimos siete días). De 2022 a 2025: archivos anuales de Colombia y Venezuela, que la NASA amplía al terminar cada año.",
   condiciones: "Datos abiertos, de uso libre con mención de la fuente.",
   enlace: "https://firms.modaps.eosdis.nasa.gov/",
 };
@@ -101,8 +101,8 @@ export const METODOS: Metodo[] = [
     objeto: "Cruza el material particulado medido con los incendios que detecta el satélite, para estimar si el aire superará la norma en los próximos cinco días. Es una estimación y no reemplaza las mediciones del SVCA.",
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
-      "Se usan dos grupos de datos. Las mediciones del SVCA de 2022 a 2025 sirven para establecer cuánto cambia cada estación cuando hay muchos o pocos incendios. Los incendios de los últimos cinco días completos, hasta la víspera, sirven para estimar el día de hoy y los cuatro siguientes.",
-      "Las mediciones se usan hasta 2025 porque los archivos anuales de incendios de la NASA llegan hasta ese año.",
+      "Se usan dos grupos de datos. Las mediciones del SVCA desde 2022 sirven para establecer cuánto cambia cada estación cuando hay muchos o pocos incendios. Los incendios de los últimos cinco días completos, hasta la víspera, sirven para estimar el día de hoy y los cuatro siguientes.",
+      "Solo se usan las mediciones de los días que tienen datos de incendios.",
       "Se suman las detecciones de cinco días en dos zonas: la jurisdicción con los 100 km que la rodean, y la franja entre 100 y 300 km de su límite.",
       "En cada estación se ajusta una regresión entre la concentración diaria, esos dos conteos y el ciclo anual. Hay un ajuste para cada día de anticipación, que usa solo los incendios conocidos hasta la víspera.",
       "El ajuste se comprueba mes a mes: cada mes se estima solo con los meses anteriores a él y se compara con lo medido.",

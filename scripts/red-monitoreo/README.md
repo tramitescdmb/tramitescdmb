@@ -24,6 +24,9 @@ ciudadanía. Ambas empiezan desmarcadas; los administradores siempre pueden entr
 `node scripts/red-monitoreo/incendios-historicos.mjs 2022 2026`.
 Cuenta los de los 13 municipios de la jurisdicción y los que ocurren hasta 300 km de su límite. Requiere Node 22.18 o posterior.
 
+El año en curso lo lee la aplicación: sin clave, solo los últimos siete días; con `FIRMS_MAP_KEY` en el `.env` (gratuita, en
+https://firms.modaps.eosdis.nasa.gov/api/map_key/), todo lo que va del año.
+
 ## Criterios
 
 - Aire: se usa `CAI_DEPURAR` (un registro por día con sus 24 horas). Un día con menos de 18 horas válidas se
