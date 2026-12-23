@@ -76,6 +76,7 @@ import { requisitoAdmiteVariosArchivos } from "@/lib/gecon-solicitud";
 import { archivosDeCasilla } from "@/lib/gecon-soportes";
 import { agruparPorResponsable, seAgrupaPorResponsable } from "@/lib/gecon-grupos-documentos";
 import { AvanceExpediente } from "@/components/gecon/AvanceExpediente";
+import { numeroFo80 } from "@/lib/gecon-orden-fo80";
 import { QuitarValidacionBoton } from "@/components/gecon/QuitarValidacionBoton";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
 import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
@@ -411,6 +412,9 @@ export default async function DetalleExpedienteContractualPage({
     const grupos = archivosDeCasilla(docs);
     return docs.length > 1 || grupos.some((g) => g.clave !== "CASILLA") ? grupos : [];
   };
+  // El id de cada fila del checklist: el del documento cuando la fila lo muestra solo; si no, el del requisito.
+  const anclaFila = (item: ItemChecklist, totalArchivos: number) =>
+    item.documento && totalArchivos === 0 ? `documento-${item.documento.id}` : `requisito-${item.id}`;
   const puedeAprobarDesdeBotonera = !expediente.cerrado && puedeAprobar && !faltaContratista && Boolean(siguienteEtapa);
   const motivoEtapaOculta = expediente.cerrado
     ? null
@@ -1135,6 +1139,19 @@ export default async function DetalleExpedienteContractualPage({
                             : 0
                         }
                         revisores={expediente.asignados.map((a) => a.usuario.nombre)}
+                        anclas={{
+                          porFo80: Object.fromEntries(
+                            [...checklist]
+                              .reverse()
+                              .flatMap((c) => {
+                                const n = numeroFo80(c);
+                                return n === null ? [] : [[n, anclaFila(c, listaDeArchivos(c, etapa).reduce((t, g) => t + g.documentos.length, 0))!] as const];
+                              })
+                          ),
+                          porGrupo: seAgrupaPorResponsable(expediente, etapa)
+                            ? Object.fromEntries(agruparPorResponsable(checklist).map(({ grupo }) => [grupo.clave, `grupo-${grupo.clave}`]))
+                            : {},
+                        }}
                       />
                     )}
 
@@ -1149,7 +1166,7 @@ export default async function DetalleExpedienteContractualPage({
                         return (
                         <li
                           key={item.id}
-                          id={item.documento && totalArchivos === 0 ? `documento-${item.documento.id}` : undefined}
+                          id={anclaFila(item, totalArchivos)}
                           className={`flex flex-wrap items-center gap-2 border-l-4 p-2.5 pl-3 scroll-mt-4 target:bg-amber-50 target:ring-1 target:ring-amber-300 ${bordeEstado(item)} ${
                             destacado ? "bg-cdmb-50/60 ring-1 ring-inset ring-cdmb-200" : leTocaItem ? "bg-cdmb-50/30" : ""
                           }`}
@@ -1377,7 +1394,8 @@ export default async function DetalleExpedienteContractualPage({
                             return (
                               <section
                                 key={grupo.clave}
-                                className={`overflow-hidden rounded-xl border ${leToca ? "border-cdmb-200 shadow-sm" : "border-stone-200"}`}
+                                id={`grupo-${grupo.clave}`}
+                                className={`scroll-mt-20 overflow-hidden rounded-xl border target:ring-2 target:ring-amber-300 ${leToca ? "border-cdmb-200 shadow-sm" : "border-stone-200"}`}
                               >
                                 <header className={`flex flex-wrap items-start justify-between gap-2 px-3 py-2 ${leToca ? "bg-cdmb-50/70" : "bg-stone-50"}`}>
                                   <div className="min-w-0">

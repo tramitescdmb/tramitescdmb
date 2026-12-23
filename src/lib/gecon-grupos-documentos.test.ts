@@ -4,7 +4,8 @@ import { CAUSAL_CPS } from "@/lib/gecon-catalogo-cps";
 import type { RequisitoOrdenableFo80 } from "@/lib/gecon-orden-fo80";
 import { CARGA_POR_FO80 } from "@/lib/gecon-quien-carga";
 import { GRUPOS, GRUPO_POR_FO80, agruparPorResponsable, grupoDeRequisito, seAgrupaPorResponsable } from "@/lib/gecon-grupos-documentos";
-import { pasosDelFlujo, turnosDeFirma } from "@/lib/gecon-avance-expediente";
+import { anclaDelPaso, destinoDelPaso, pasosDelFlujo, turnosDeFirma } from "@/lib/gecon-avance-expediente";
+import { PLANTILLAS_FLUJO } from "@/lib/flujos-plantillas";
 
 type Fila = RequisitoOrdenableFo80 & { modalidadSeleccion: string | null; aplicaTipoContrato?: string };
 const precontractualCps = (requisitosJson as Partial<Fila>[])
@@ -72,5 +73,18 @@ describe("en qué va el expediente", () => {
       { id: "d2", nombre: "Sin firmas", solicitudes: [] },
     ]);
     expect(t).toEqual([{ documentoId: "d1", documento: "RT", turno: [{ nombre: "Jefe", rol: "FIRMA" }], despues: ["Subdirectora"] }]);
+  });
+
+  it("cada paso lleva a su documento o grupo; los que no tienen documento van al flujo", () => {
+    expect(destinoDelPaso("Solicitar certificado del PAA y CDP")).toEqual({ fo80: 7 });
+    expect(destinoDelPaso("Validar la documentación de la Unidad Gestora")).toEqual({ grupo: "UNIDAD_GESTORA" });
+    expect(destinoDelPaso("Asignar número y fecha del contrato")).toBeNull();
+    const anclas = { porFo80: { 7: "requisito-r7" }, porGrupo: { UNIDAD_GESTORA: "grupo-UNIDAD_GESTORA" } };
+    expect(anclaDelPaso("Solicitar certificado del PAA y CDP", anclas)).toBe("requisito-r7");
+    expect(anclaDelPaso("Expedir el CDP", anclas)).toBeNull();
+    // Todos los pasos de la plantilla CD-CPS con propuesta que llevan un documento lo reconocen por su nombre.
+    const t = PLANTILLAS_FLUJO.find((x) => x.nombre === "Contratación directa CD-CPS con propuesta en GECON (A-BS-PR29)")!;
+    const conDestino = t.pasos.filter((x) => destinoDelPaso(x.nombre)).map((x) => x.clave);
+    expect(conDestino).toEqual(["validar_documentacion", "solicitud_paa_cdp", "paa", "cdp", "sector", "estudios", "revision_estudios", "invitacion", "propuesta", "verificar_propuesta", "idoneidad", "revision_acta", "rp", "garantias"]);
   });
 });
