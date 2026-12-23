@@ -9,7 +9,7 @@ export const MEJORA_MINIMA = 0.1;
 /** Parte de los días que debe caer dentro del intervalo. */
 export const COBERTURA = 0.8;
 
-/** `x` son los incendios de los días anteriores, en logaritmo: a menos de 100 km y entre 100 y 300 km. */
+/** `x` son los incendios de los días anteriores, en logaritmo: hasta 100 km de la jurisdicción, incluida ella, y entre 100 y 300 km. */
 export type Par = { fecha: string; medido: number; x: number[] };
 /** Con `x` vacío, el ajuste es solo el ciclo anual: la referencia que hay que superar. */
 export type Ajuste = { coeficientes: number[]; dias: number };

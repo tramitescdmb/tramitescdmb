@@ -8,6 +8,7 @@ import { plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
 import { CAMBIO_ANOMALO, diasDelMes, TIPOS, type Hallazgo } from "@/lib/red-monitoreo-hallazgos";
 import { hallazgosDelMes } from "@/lib/red-monitoreo-hallazgos-datos";
+import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
@@ -36,6 +37,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
   const { estaciones, resumenes, comparaciones } = await hallazgosDelMes(mes);
   const m = metodo("hallazgos");
   const nombre = (id: string) => estaciones.get(id)?.nombre ?? id;
+  const municipios = new Map([...estaciones.values()].map((e) => [e.id, municipioEstacion(e)]));
   const enlace = (h: Pick<Hallazgo, "red" | "parametro" | "estacionId">, del: string) =>
     `/red-monitoreo?${direccionRed({ red: h.red, parametro: h.parametro, estacion: h.estacionId, ...(h.red === "MDC" ? { periodo: "5" } : { desde: `${del}-01`, hasta: `${del}-${diasDelMes(del)}` }) })}`;
   const ultimo = resumenes.reduce((x, r) => (r.mes > x ? r.mes : x), "");
@@ -79,6 +81,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
                     <Link prefetch={false} href={enlace(h, del)} className="font-medium text-stone-900 hover:underline">
                       {nombre(h.estacionId)}
                     </Link>
+                    {municipios.get(h.estacionId) && <span className="text-stone-500">{municipios.get(h.estacionId)}</span>}
                     {h.tipo !== "datos" || !h.texto.startsWith("Menos") ? <span className="text-stone-600">{parametroDe(red, h.parametro)!.nombre}</span> : null}
                     {h.sentido && <span className={`rounded px-1.5 py-0.5 text-xs font-medium [print-color-adjust:exact] ${SENTIDO[h.sentido][1]}`}>{SENTIDO[h.sentido][0]}</span>}
                   </p>

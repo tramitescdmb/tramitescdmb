@@ -83,7 +83,7 @@ function MapaCategorias({ titulo, descripcion, detalle, puntos, categorias, c, e
   const sinCoordenadas = puntos.length - ubicados.length;
   return (
     <TarjetaTablero icon={MapPin} titulo={titulo} descripcion={descripcion} detalle={detalle} className="lg:col-span-2 print:hidden">
-      <MapaEstaciones puntos={ubicados} alto="h-[28rem]" />
+      <MapaEstaciones puntos={ubicados} alto="h-[28rem]" jurisdiccion />
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
         {categorias
           .filter((x) => puntos.some((p) => p.categoria.nombre === x.nombre))

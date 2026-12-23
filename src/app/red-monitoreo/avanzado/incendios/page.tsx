@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChartColumn, Flame, ListChecks } from "lucide-react";
+import { ChartColumn, Flame, ListChecks, MapPinned } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { leerPeriodo, sumarDias } from "@/lib/red-monitoreo";
 import { numero } from "@/lib/red-monitoreo-estadistica";
-import { decimales, fechaTexto, intervalo, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
+import { decimales, fechaTexto, intervalo, lista, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { diasDeRed, episodiosDeRed, evidencia, FACTOR_ALTO, FACTOR_ESTACION, type EpisodioHumo, type Lectura } from "@/lib/red-monitoreo-humo";
-import { ARCHIVO, CENTRO, celdas, conteo, DIAS_INCENDIOS, incendiosHasta, RADIO } from "@/lib/red-monitoreo-incendios";
+import { ARCHIVO, celdas, conteo, contornos, DIAS_INCENDIOS, incendiosHasta, porMunicipio, RADIO, RADIO_CERCA, type Incendios } from "@/lib/red-monitoreo-incendios";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { PRONOSTICABLES, serieAire } from "@/lib/red-monitoreo-pronostico-datos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { FichaMetodo, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
+import { MapaMunicipios } from "@/components/red-monitoreo/MapaMunicipios";
 import { MapaIncendios } from "@/components/red-monitoreo/MapaIncendios";
 
 export const metadata: Metadata = { title: "Incendios por satélite — Red de monitoreo — CDMB" };
@@ -51,6 +52,8 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
   const ultimo = incendios.reciente?.hasta ?? ARCHIVO.hasta;
   const fin = elegido?.pico.fecha ?? ultimo;
   const enMapa = conteo(incendios, fin);
+  const municipiosMapa = porMunicipio(incendios, sumarDias(fin, 1 - DIAS_INCENDIOS), fin).filter((x) => x.n > 0);
+  const enJurisdiccion = municipiosMapa.reduce((s, x) => s + x.n, 0);
   const consulta = (dia: string) => `/red-monitoreo/avanzado/incendios?${direccionRed({ parametro: p.codigo, desde: periodo!.desde, hasta: periodo!.hasta, dia })}#mapa`;
 
   return (
@@ -62,12 +65,13 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
         icon={Flame}
         titulo={elegido ? `Incendios antes del ${fechaTexto(fin)}` : "Incendios de los últimos días"}
         descripcion={intervalo(sumarDias(fin, 1 - DIAS_INCENDIOS), fin)}
-        detalle={`Detecciones del satélite NOAA-20 en ${DIAS_INCENDIOS} días, por celdas de unos 55 km. El área de cada círculo es proporcional al número de detecciones. Los anillos marcan 100 y ${RADIO} km, el contorno verde es la jurisdicción de la CDMB y los puntos verdes, las estaciones del aire.`}
+        detalle={`Detecciones del satélite NOAA-20 en ${DIAS_INCENDIOS} días, por celdas de unos 55 km. El área de cada círculo es proporcional al número de detecciones. El área verde son los 13 municipios de la jurisdicción de la CDMB y los puntos verdes, las estaciones del aire. Las líneas punteadas están a ${RADIO_CERCA} y a ${RADIO} km del límite de la jurisdicción.`}
       >
         <p className="mb-3 text-sm text-stone-700">
           {enMapa ? (
             <>
-              {plural(enMapa[0], "detección", "detecciones")} a menos de 100 km y {enMapa[1].toLocaleString("es-CO")} entre 100 y {RADIO} km.
+              {enJurisdiccion ? `${plural(enJurisdiccion, "detección", "detecciones")} en la jurisdicción: ${lista(municipiosMapa.map((x) => `${x.municipio} (${x.n})`))}.` : "Ninguna detección en los 13 municipios de la jurisdicción."} Por fuera, {(enMapa[0] - enJurisdiccion).toLocaleString("es-CO")} a menos de {RADIO_CERCA} km de su límite y{" "}
+              {enMapa[1].toLocaleString("es-CO")} entre {RADIO_CERCA} y {RADIO} km.
               {elegido && ` El ${p.nombre.replace(/^Material particulado /, "")} llegó a ${numero(elegido.pico.valor)} ${p.unidad}, ${decimales(elegido.pico.veces, 1)} veces lo habitual del mes, y hubo más incendios que en el ${porcentaje(elegido.pico.percentil!)} de los días del mismo mes.`}
               {!incendios.reciente && !elegido && " La NASA no ha entregado los últimos días: el mapa muestra el final del archivo."}{" "}
             </>
@@ -80,8 +84,10 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
             </Link>
           )}
         </p>
-        <MapaIncendios celdas={celdas(incendios, fin)} centro={CENTRO} estaciones={series.flatMap(({ estacion: e }) => (e.latitud !== null && e.longitud !== null ? [{ nombre: e.nombre, lat: e.latitud, lon: e.longitud }] : []))} />
+        <MapaIncendios celdas={celdas(incendios, fin)} contornos={contornos()} municipios={Object.fromEntries(municipiosMapa.map((x) => [x.municipio, x.n]))} estaciones={series.flatMap(({ estacion: e }) => (e.latitud !== null && e.longitud !== null ? [{ nombre: e.nombre, lat: e.latitud, lon: e.longitud }] : []))} />
       </TarjetaTablero>
+
+      <TarjetaMunicipios incendios={incendios} />
 
       {!periodo ? (
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin días con dos estaciones o más.</p>
@@ -90,12 +96,12 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
           {prueba && (
             <TarjetaTablero
               icon={ChartColumn}
-              titulo={`${p.nombre} según los incendios de la región`}
+              titulo={`${p.nombre} según los incendios de la jurisdicción y su entorno`}
               descripcion={`${intervalo(disponible!.desde, disponible!.hasta < ARCHIVO.hasta ? disponible!.hasta : ARCHIVO.hasta)}, ${plural(prueba.dias, "día", "días")}`}
               detalle="Los días de cada mes calendario se ordenan de menos a más incendios y se dividen en cinco grupos iguales. Cada barra es la diferencia entre lo medido y lo habitual del mes."
             >
               <p className="mb-3 text-sm text-stone-700">
-                Descontada la temporada, la relación es {FUERZA(prueba.rho.seca)} de enero a abril (ρ = {decimales(prueba.rho.seca)}) y {FUERZA(prueba.rho.resto)} de mayo a diciembre (ρ = {decimales(prueba.rho.resto)}). El {porcentaje(prueba.altos.conIncendios)} de los días altos tuvo muchos incendios en la región; en los demás días, el {porcentaje(prueba.demas.conIncendios)}.
+                Descontada la temporada, la relación es {FUERZA(prueba.rho.seca)} de enero a abril (ρ = {decimales(prueba.rho.seca)}) y {FUERZA(prueba.rho.resto)} de mayo a diciembre (ρ = {decimales(prueba.rho.resto)}). El {porcentaje(prueba.altos.conIncendios)} de los días altos tuvo muchos incendios en la jurisdicción o su entorno; en los demás días, el {porcentaje(prueba.demas.conIncendios)}.
               </p>
               <BarrasDivergentes etiquetas="w-32 sm:w-44" datos={prueba.quintos.map((q, i) => ({ clave: QUINTOS[i], etiqueta: QUINTOS[i], valor: q.cambio, texto: signo(q.cambio, porcentaje(q.cambio)), nota: plural(q.dias, "día", "días") }))} />
             </TarjetaTablero>
@@ -130,7 +136,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
               <>
                 {conArchivo.length > 0 && (
                   <p className="px-5 pt-4 text-sm text-stone-700">
-                    {compatibles} de {plural(conArchivo.length, "caso", "casos")} con archivo de incendios {compatibles === 1 ? "es compatible" : "son compatibles"} con incendios en la región.
+                    {compatibles} de {plural(conArchivo.length, "caso", "casos")} con archivo de incendios {compatibles === 1 ? "es compatible" : "son compatibles"} con incendios en la jurisdicción o su entorno.
                   </p>
                 )}
                 {conArchivo.length > 0 && <TablaDias casos={conArchivo} elegido={elegido} consulta={consulta} unidad={p.unidad!} />}
@@ -151,6 +157,89 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
       )}
       <FichaMetodo metodo={m} />
     </>
+  );
+}
+
+const ESCALA_MUNICIPIOS = [
+  { desde: 1, color: "#fee3c8" },
+  { desde: 20, color: "#fdba74" },
+  { desde: 60, color: "#f97316" },
+  { desde: 120, color: "#c2410c" },
+];
+const DETECCION: [string, string] = ["detección", "detecciones"];
+
+/** Detecciones de cada año en los 13 municipios. */
+function TarjetaMunicipios({ incendios }: { incendios: Incendios }) {
+  const primero = Number(ARCHIVO.desde.slice(0, 4));
+  const anios = Array.from({ length: Number(ARCHIVO.hasta.slice(0, 4)) - primero + 1 }, (_, i) => {
+    const n = primero + i;
+    return { n, por: new Map(porMunicipio(incendios, `${n}-01-01`, `${n}-12-31`).map((x) => [x.municipio, x.n])) };
+  });
+  const filas = porMunicipio(incendios, ARCHIVO.desde, ARCHIVO.hasta);
+  const suma = filas.reduce((s, x) => s + x.n, 0);
+  const primerTrimestre = anios.reduce((s, { n }) => s + porMunicipio(incendios, `${n}-01-01`, `${n}-03-31`).reduce((t, x) => t + x.n, 0), 0);
+  const mayores = filas.slice(0, 3);
+  return (
+    <TarjetaTablero
+      icon={MapPinned}
+      titulo="Incendios en los 13 municipios de la jurisdicción"
+      descripcion={`Detecciones por año, ${intervalo(ARCHIVO.desde, ARCHIVO.hasta)}`}
+      detalle="Puntos de calor en vegetación dentro del límite de cada municipio. Un incendio que dura varios días o cubre un área grande suma varias detecciones, por lo que el número no equivale a incendios atendidos."
+    >
+      <p className="mb-3 text-sm text-stone-700">
+        El satélite registró {plural(suma, "detección", "detecciones")} en la jurisdicción. {lista(mayores.map((x) => x.municipio))} reúnen el {porcentaje(mayores.reduce((s, x) => s + x.n, 0) / suma)}, y el {porcentaje(primerTrimestre / suma)} ocurrió de enero a marzo.
+      </p>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div>
+          <MapaMunicipios valores={Object.fromEntries(filas.map((f) => [f.municipio, f.n]))} unidad={DETECCION} escala={ESCALA_MUNICIPIOS} />
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600" aria-label="Detecciones">
+            {[{ desde: 0, color: "#ffffff" }, ...ESCALA_MUNICIPIOS].map((e, i) => (
+              <li key={e.desde} className="flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-sm border border-stone-400 [print-color-adjust:exact]" style={{ backgroundColor: e.color }} aria-hidden />
+                {i === 0 ? "Ninguna" : ESCALA_MUNICIPIOS[i] ? `${e.desde} a ${ESCALA_MUNICIPIOS[i].desde - 1}` : `${e.desde} o más`}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="border-b border-stone-200 text-xs text-stone-600">
+              <tr>
+                <th scope="col" className="py-1.5 pr-2 text-left font-medium">
+                  Municipio
+                </th>
+                {anios.map(({ n }) => (
+                  <th key={n} scope="col" className="px-1.5 py-1.5 text-right font-medium sm:px-2">
+                    {n}
+                  </th>
+                ))}
+                <th scope="col" colSpan={2} className="py-1.5 pl-2 text-left font-medium">
+                  Total
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100 tabular-nums text-stone-800">
+              {filas.map((f) => (
+                <tr key={f.municipio}>
+                  <th scope="row" className="py-1.5 pr-2 text-left font-normal">
+                    {f.municipio}
+                  </th>
+                  {anios.map(({ n, por }) => (
+                    <td key={n} className="px-1.5 text-right sm:px-2">
+                      {por.get(f.municipio)}
+                    </td>
+                  ))}
+                  <td className="w-10 pl-2 text-right font-medium">{f.n}</td>
+                  <td className="hidden w-1/4 pl-2 sm:table-cell">
+                    <span className="block h-3 rounded-r bg-orange-600 [print-color-adjust:exact]" style={{ width: `${(f.n / filas[0].n) * 100}%` }} aria-hidden />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </TarjetaTablero>
   );
 }
 

@@ -22,6 +22,7 @@ ciudadanía. Ambas empiezan desmarcadas; los administradores siempre pueden entr
 `incendios-historicos.mjs` arma el archivo de incendios por satélite (NASA FIRMS, NOAA-20) que usan «Pronóstico del aire» e
 «Incendios por satélite». Se corre una vez al año, cuando la NASA publica el año anterior:
 `node scripts/red-monitoreo/incendios-historicos.mjs 2022 2026`.
+Cuenta los de los 13 municipios de la jurisdicción y los que ocurren hasta 300 km de su límite. Requiere Node 22.18 o posterior.
 
 ## Criterios
 

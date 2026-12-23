@@ -98,7 +98,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
             {consultadas.length === 1 ? consultadas[0].nombre : `${conDatos.length.toLocaleString("es-CO")} de ${consultadas.length.toLocaleString("es-CO")} estaciones tienen datos en el periodo`}
           </p>
           <p className="text-xs text-stone-500">
-            Fuente: {REDES[c.red].fuente}.{c.disponible ? ` Datos desde el ${fechaLarga(c.disponible.desde)}. Último dato: ${fechaLarga(c.disponible.hasta)}.` : ""}
+            Fuente: {REDES[c.red].fuente}.{c.disponible ? ` Datos del ${fechaLarga(c.disponible.desde)} al ${fechaLarga(c.disponible.hasta)}.` : ""}
             {actualizado ? ` Actualizado: ${fechaLarga(actualizado, "America/Bogota")}.` : ""}
           </p>
         </div>
@@ -162,7 +162,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         <div>
           <h2 className="text-base font-semibold text-stone-900">Ubicación</h2>
           <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.ubicacion}</p>
-          <MapaEstaciones puntos={puntosMapa} />
+          <MapaEstaciones puntos={puntosMapa} alto="h-[28rem]" jurisdiccion />
           {puntosMapa.length < consultadas.length && <p className="mt-1 text-xs text-stone-500">Sin ubicación registrada: {consultadas.length - puntosMapa.length}</p>}
         </div>
         {c.estacion ? (

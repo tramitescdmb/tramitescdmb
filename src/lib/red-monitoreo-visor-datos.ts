@@ -47,6 +47,9 @@ export function municipioDe(lat: number, lon: number): string | null {
   return cercano.d <= TOLERANCIA ? cercano.nombre : null;
 }
 
+/** Municipio de la estación por sus coordenadas; vacío sin coordenadas o por fuera de la jurisdicción. */
+export const municipioEstacion = (e: EstacionRed) => (e.latitud === null || e.longitud === null ? null : municipioDe(e.latitud, e.longitud));
+
 /** El trazo del IDEAM llama «Río Playón» al Playonero. */
 const EN_HIDROGRAFIA: Record<string, string> = { "rio playonero": "rio playon" };
 

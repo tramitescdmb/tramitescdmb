@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
+import { dibujarMunicipios, escapar as esc } from "@/components/red-monitoreo/capa-municipios";
 
 export type PuntoEstacion = { id: string; nombre: string; detalle: string; lat: number; lon: number; href: string; elegida: boolean; color?: string };
 
-const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-
-export function MapaEstaciones({ puntos, alto = "h-80" }: { puntos: PuntoEstacion[]; alto?: string }) {
+/** Estaciones o puntos sobre los 13 municipios. Con `jurisdiccion` el mapa los encuadra a todos, salvo que haya una estación elegida. */
+export function MapaEstaciones({ puntos, alto = "h-80", jurisdiccion = false }: { puntos: PuntoEstacion[]; alto?: string; jurisdiccion?: boolean }) {
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let mapa: import("leaflet").Map | null = null;
@@ -16,7 +16,7 @@ export function MapaEstaciones({ puntos, alto = "h-80" }: { puntos: PuntoEstacio
       const mod = await import("leaflet");
       const L = (mod as unknown as { default?: typeof mod }).default ?? mod;
       if (cancelado || !caja.current) return;
-      const m = L.map(caja.current, { scrollWheelZoom: false });
+      const m = L.map(caja.current, { scrollWheelZoom: false, zoomSnap: 0.25 });
       mapa = m;
       const elegida = puntos.find((p) => p.elegida);
       if (elegida) m.setView([elegida.lat, elegida.lon], 13);
@@ -29,15 +29,12 @@ export function MapaEstaciones({ puntos, alto = "h-80" }: { puntos: PuntoEstacio
           .bindTooltip(esc(p.nombre))
           .addTo(m);
       }
-      const res = await fetch("/geo/municipios_cdmb.geojson").catch(() => null);
-      if (!res?.ok) return;
-      const geo = await res.json();
-      if (!cancelado) L.geoJSON(geo, { style: { color: "#026b4d", weight: 1.2, opacity: 0.7, fillOpacity: 0 }, interactive: false }).addTo(m).bringToBack();
+      await dibujarMunicipios(L, m, () => !cancelado, { destacar: true, encuadrar: jurisdiccion && !elegida });
     })();
     return () => {
       cancelado = true;
       mapa?.remove();
     };
-  }, [puntos]);
+  }, [puntos, jurisdiccion]);
   return <div ref={caja} role="region" aria-label="Mapa de estaciones" className={`z-0 ${alto} overflow-hidden rounded-lg border border-stone-200`} />;
 }

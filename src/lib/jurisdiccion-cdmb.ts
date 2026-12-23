@@ -33,6 +33,26 @@ export function puntoDentroDeFeatures(lat: number, lon: number, coleccion: Colec
   return coleccion.features.some((f) => puntoEnGeometria(lat, lon, f.geometry));
 }
 
+const KM_GRADO = 111.32;
+
+/** Kilómetros en línea recta hasta el límite de la jurisdicción; 0 si el punto está adentro. */
+export function distanciaAJurisdiccion(lat: number, lon: number, coleccion: ColeccionPoligonos): number {
+  if (puntoDentroDeFeatures(lat, lon, coleccion)) return 0;
+  const ancho = KM_GRADO * Math.cos((lat * Math.PI) / 180);
+  let menor = Infinity;
+  for (const { geometry: g } of coleccion.features) {
+    for (const anillo of g.type === "Polygon" ? g.coordinates : g.coordinates.flat()) {
+      for (let i = 1; i < anillo.length; i++) {
+        const [ax, ay] = [(anillo[i - 1]![0] - lon) * ancho, (anillo[i - 1]![1] - lat) * KM_GRADO];
+        const [dx, dy] = [(anillo[i]![0] - lon) * ancho - ax, (anillo[i]![1] - lat) * KM_GRADO - ay];
+        const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+        menor = Math.min(menor, Math.hypot(ax + t * dx, ay + t * dy));
+      }
+    }
+  }
+  return menor;
+}
+
 let cacheGeojson: Promise<ColeccionPoligonos> | null = null;
 
 export function cargarJurisdiccionCdmb(): Promise<ColeccionPoligonos> {

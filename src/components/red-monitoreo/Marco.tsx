@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { REDES, type Red } from "@/lib/red-monitoreo";
+import { catalogoRed, ultimosDatos } from "@/lib/red-monitoreo-datos";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 
 /** Separación de las secciones y, al imprimir, escala para que quepan en hoja carta sin partirse. */
 export const HOJA = "space-y-5 print:[zoom:0.75] print:[&_section]:break-inside-avoid";
@@ -21,22 +23,31 @@ export function TituloVista({ titulo, muestra }: { titulo: string; muestra: stri
   );
 }
 
-export function MarcoRed({ vista, red, muestra, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; children: ReactNode }) {
+/** Una vista por red: el cuadro de cada una dice hasta qué fecha tiene datos. */
+export async function MarcoRed({ vista, red, muestra, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; children: ReactNode }) {
+  const ultimos = new Map(ultimosDatos((await catalogoRed()).series).map((u) => [u.red, u]));
   return (
     <div className={HOJA}>
       <TituloVista titulo={TITULOS[vista]} muestra={muestra} />
-      <nav className="flex flex-wrap gap-1 border-b border-stone-200 print:hidden" aria-label="Redes">
-        {(Object.keys(REDES) as Red[]).map((r) => (
-          <Link
-            key={r}
-            prefetch={false}
-            href={`${vista}?red=${r}`}
-            aria-current={r === red ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${r === red ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
-          >
-            {REDES[r].nombre}
-          </Link>
-        ))}
+      <nav className="grid gap-2 sm:grid-cols-3 sm:gap-3 print:hidden" aria-label="Redes">
+        {(Object.keys(REDES) as Red[]).map((r) => {
+          const u = ultimos.get(r);
+          return (
+            <Link
+              key={r}
+              prefetch={false}
+              href={`${vista}?red=${r}`}
+              aria-current={r === red ? "page" : undefined}
+              className={`rounded-md border bg-white px-4 py-3 ${r === red ? "border-cdmb-600 ring-1 ring-cdmb-600" : "border-stone-200 hover:border-stone-400"}`}
+            >
+              <span className={`block text-sm font-semibold ${r === red ? "text-cdmb-700" : "text-stone-900"}`}>{REDES[r].nombre}</span>
+              <span className="mt-0.5 block text-xs text-stone-600">
+                {u ? `Último dato: ${fechaTexto(u.fecha)}` : "Sin datos"}
+                {u?.parametro && `, ${u.parametro.replace(/^Material particulado /, "")}`}
+              </span>
+            </Link>
+          );
+        })}
       </nav>
       {children}
     </div>
