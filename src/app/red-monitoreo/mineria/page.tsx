@@ -40,13 +40,15 @@ import { Desviaciones } from "@/components/red-monitoreo/Desviaciones";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { Inferencias } from "@/components/red-monitoreo/Inferencias";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
-import { FICHA_MINERIA, FICHAS_MINERIA, FICHAS_MINERIA_TODAS } from "@/lib/red-monitoreo-fichas";
+import { Pestanas } from "@/components/red-monitoreo/Pestanas";
+import { FICHA_INFERENCIA, FICHA_MINERIA, FICHAS_MINERIA, FICHAS_MINERIA_TODAS } from "@/lib/red-monitoreo-fichas";
 
 export const metadata: Metadata = { title: "Minería de datos de la red de monitoreo — CDMB" };
 
 const MAX_COMPARADAS = 12;
 /** Valor del selector que analiza todas las estaciones a la vez. */
 const TODAS = "todas";
+const INFERENCIA = "inferencia";
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 
 function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (number | null)[] }[]; unidad: string }) {
@@ -107,7 +109,9 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const todas = uno(sp.estacion) === TODAS && c.estaciones.length > 1;
   const estacion = todas ? null : (c.estacion ?? c.estaciones.find((e) => e.id === reciente?.estacionId) ?? null);
-  const marco = { vista: "/red-monitoreo/mineria", red, muestra: FICHA_MINERIA[red] } as const;
+  const inferencia = uno(sp.vista) === INFERENCIA;
+  const vista = inferencia ? INFERENCIA : undefined;
+  const marco = { vista: "/red-monitoreo/mineria", red, muestra: inferencia ? FICHA_INFERENCIA : FICHA_MINERIA[red], filtros: { vista } } as const;
   // El periodo se cuenta sobre la estación analizada, que puede ser la elegida por defecto.
   const disponible = disponibilidad(propias.filter((s) => todas || s.estacionId === estacion?.id));
   if ((!estacion && !todas) || !disponible) {
@@ -134,7 +138,12 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const nombres = new Map(c.estaciones.map((e) => [e.id, e.nombre]));
   const contexto: Contexto = { p, unidad: p.unidad ?? "unidades", continua, nombre: (id) => nombres.get(id) ?? id };
   const fichas = todas ? { ...FICHAS_MINERIA, ...FICHAS_MINERIA_TODAS } : FICHAS_MINERIA;
-  const enlace = (id: string) => `/red-monitoreo/mineria?${direccionRed({ ...filtros, estacion: id })}`;
+  const enlace = (id: string, aVista = vista) => `/red-monitoreo/mineria?${direccionRed({ ...filtros, estacion: id, vista: aVista })}`;
+  const actual = estacion?.id ?? TODAS;
+  const pestanas = [
+    { ruta: enlace(actual, ""), nombre: "Análisis estadístico", activa: !inferencia },
+    { ruta: enlace(actual, INFERENCIA), nombre: "Inferencia técnica", activa: inferencia },
+  ];
   const semana = (f: string, id: string) =>
     `/red-monitoreo?${new URLSearchParams({ red, parametro: p.codigo, estacion: id, desde: sumarDias(f, continua ? -3 : -365), hasta: sumarDias(f, continua ? 3 : 365) })}`;
   const anual = !continua ? "Mediana anual" : p.acumulado ? "Total anual" : "Promedio anual";
@@ -145,8 +154,10 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
     <MarcoRed {...marco}>
       {/* En el PDF las tarjetas son más largas que una página: se parten entre un apartado y otro, sin separar la gráfica de su título. */}
       <div className="space-y-5 print:[&_section]:!block print:[&_section]:!break-inside-auto print:[&_section>:not(:last-child)]:break-after-avoid print:[&_section>:last-child>:first-child:not(:only-child)]:break-inside-avoid">
-      <form key={enlace(estacion?.id ?? TODAS)} action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
+      <Pestanas grupo="Minería de datos" vistas={pestanas} />
+      <form key={enlace(actual)} action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <input type="hidden" name="red" value={red} />
+        {vista && <input type="hidden" name="vista" value={vista} />}
         <label className="text-xs font-medium text-stone-600">
           Parámetro
           <select name="parametro" defaultValue={p.codigo} className={CAMPO}>
@@ -159,7 +170,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </label>
         <label className="text-xs font-medium text-stone-600">
           Estación
-          <select name="estacion" defaultValue={estacion?.id ?? TODAS} className={CAMPO}>
+          <select name="estacion" defaultValue={actual} className={CAMPO}>
             {c.estaciones.length > 1 && <option value={TODAS}>Todas las estaciones ({c.estaciones.length.toLocaleString("es-CO")})</option>}
             {c.estaciones.map((e) => (
               <option key={e.id} value={e.id}>
@@ -182,9 +193,6 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           {p.nombre}
           {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? (todas ? "días de medición, contados por estación" : "días") : "muestras"} · ${intervalo(m.desde, m.hasta)}` : " · Sin datos en el periodo"}
         </p>
-        <a href="#inferencia" className="text-sm font-medium text-cdmb-700 hover:underline print:hidden">
-          Ir a la inferencia técnica
-        </a>
         {nota && <p className="text-xs text-stone-500">{nota}</p>}
         {p.nota && <p className="text-xs text-stone-500">{p.nota}</p>}
         {datos.length > 0 && (
@@ -199,6 +207,8 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         )}
       </section>
 
+      {!inferencia && (
+        <>
       <TarjetaTablero
         icon={TrendingUp}
         titulo="Evolución anual"
@@ -352,10 +362,11 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         {comparadas.length > 0 && <Analisis lectura={lecturaComparacion(comparadas, estacion?.id ?? null, contexto)} className="mx-5 mb-4" />}
       </TarjetaTablero>
 
-      <div id="inferencia" className="scroll-mt-20 border-t border-stone-300 pt-5 print:break-before-page">
-        <h2 className="text-lg font-semibold text-stone-900">Inferencia técnica</h2>
-        <p className="text-sm text-stone-600">Fenómenos que explican los resultados anteriores y relaciones del parámetro con otras variables. Son hipótesis técnicas compatibles con los datos, no una prueba de la causa.</p>
-      </div>
+        </>
+      )}
+
+      {inferencia && (
+        <>
       <TarjetaTablero icon={Microscope} titulo="Explicación de los resultados" descripcion={p.nombre} detalle={fichas.inferencias}>
         <Inferencias filas={inferenciasDe(m, comparadas, contexto, corto)} />
       </TarjetaTablero>
@@ -402,6 +413,8 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
             </ul>
           </Analisis>
         </TarjetaTablero>
+      )}
+        </>
       )}
       </div>
     </MarcoRed>

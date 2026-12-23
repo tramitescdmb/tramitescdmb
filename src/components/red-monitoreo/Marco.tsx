@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { REDES, type Red } from "@/lib/red-monitoreo";
-import { catalogoRed, ultimosDatos } from "@/lib/red-monitoreo-datos";
+import { catalogoRed, direccionRed, ultimosDatos } from "@/lib/red-monitoreo-datos";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
 
 /** Separación de las secciones y, al imprimir, escala para que quepan en hoja carta sin partirse. */
@@ -43,8 +43,8 @@ export function Presentacion({ titulo, objeto, descripcion, accion, children }: 
   );
 }
 
-/** Una vista por red: el cuadro de cada una dice hasta qué fecha tiene datos. */
-export async function MarcoRed({ vista, red, muestra, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; children: ReactNode }) {
+/** Una vista por red: el cuadro de cada una dice hasta qué fecha tiene datos. `filtros` son los que se conservan al cambiar de red. */
+export async function MarcoRed({ vista, red, muestra, filtros, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; filtros?: Record<string, string | undefined>; children: ReactNode }) {
   const ultimos = new Map(ultimosDatos((await catalogoRed()).series).map((u) => [u.red, u]));
   return (
     <div className={HOJA}>
@@ -56,7 +56,7 @@ export async function MarcoRed({ vista, red, muestra, children }: { vista: keyof
             <Link
               key={r}
               prefetch={false}
-              href={`${vista}?red=${r}`}
+              href={`${vista}?${direccionRed({ red: r, ...filtros })}`}
               aria-current={r === red ? "page" : undefined}
               className={`rounded-md border bg-white px-4 py-3 ${r === red ? "border-cdmb-600 ring-1 ring-cdmb-600" : "border-stone-200 hover:border-stone-400"}`}
             >
