@@ -1,0 +1,163 @@
+import { media, type Dia } from "@/lib/red-monitoreo-estadistica";
+
+/** Menos días en común con el modelo no cubren un año completo de estaciones secas y lluviosas. */
+export const DIAS_AJUSTE = 365;
+/** Meses comprobados fuera de muestra que se exigen antes de mostrar un pronóstico. */
+export const MESES_COMPROBADOS = 6;
+/** Reducción del error, frente a usar solo el ciclo anual, desde la que se considera que el modelo aporta. */
+export const MEJORA_MINIMA = 0.1;
+/** Parte de los días que debe caer dentro del intervalo. */
+export const COBERTURA = 0.8;
+
+export type Par = { fecha: string; medido: number; modelo: number };
+/** Sin `modelo`, el ajuste es solo el ciclo anual: la referencia que hay que superar. */
+export type Ajuste = { coeficientes: number[]; dias: number; modelo: boolean };
+export type Comprobacion = {
+  dias: number;
+  meses: number;
+  /** Error absoluto medio, en la unidad del parámetro. */
+  error: number;
+  /** El mismo error si se usara el ciclo anual de la estación, sin el modelo. */
+  errorCiclo: number;
+  /** Reducción del error frente al ciclo anual: 0 es ninguna, 1 es error nulo. */
+  mejora: number;
+  sesgo: number;
+  /** Parte de los días dentro del intervalo; null si no hubo días con qué formarlo antes. */
+  cobertura: number | null;
+  /** Residuos fuera de muestra, en logaritmo y ordenados: de ahí sale el intervalo. */
+  residuos: number[];
+  /** Promedio medido y estimado de cada mes comprobado. */
+  porMes: { mes: string; medido: number; estimado: number; dias: number }[];
+};
+/** `riesgo` es la probabilidad de superar el límite de la norma, si el parámetro lo tiene. */
+export type Estimado = { fecha: string; valor: number; bajo: number; alto: number; riesgo: number | null };
+
+const positivo = (x: number) => Number.isFinite(x) && x > 0;
+
+/** Días con medición y con modelo. El ajuste es en logaritmos: los ceros no entran. */
+export function emparejar(medidos: Dia[], modelo: Dia[]): Par[] {
+  const porFecha = new Map(modelo.map((d) => [d.fecha, d.valor]));
+  return medidos
+    .flatMap((d) => {
+      const m = porFecha.get(d.fecha);
+      return m !== undefined && positivo(m) && positivo(d.valor) ? [{ fecha: d.fecha, medido: d.valor, modelo: m }] : [];
+    })
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+function variables(fecha: string, modelo: number, conModelo: boolean): number[] {
+  const inicio = Date.UTC(Number(fecha.slice(0, 4)), 0, 1);
+  const angulo = (2 * Math.PI * (Date.parse(fecha) - inicio)) / 86_400_000 / 365.25;
+  return [1, Math.sin(angulo), Math.cos(angulo), ...(conModelo ? [Math.log(modelo)] : [])];
+}
+
+/** Eliminación de Gauss con pivote. Null si el sistema no tiene solución única. */
+function resolver(a: number[][], b: number[]): number[] | null {
+  const m = a.map((fila, i) => [...fila, b[i]]);
+  const n = b.length;
+  for (let c = 0; c < n; c++) {
+    let mayor = c;
+    for (let f = c + 1; f < n; f++) if (Math.abs(m[f][c]) > Math.abs(m[mayor][c])) mayor = f;
+    if (Math.abs(m[mayor][c]) < 1e-9) return null;
+    [m[c], m[mayor]] = [m[mayor], m[c]];
+    for (let f = 0; f < n; f++) {
+      if (f === c) continue;
+      const k = m[f][c] / m[c][c];
+      for (let j = c; j <= n; j++) m[f][j] -= k * m[c][j];
+    }
+  }
+  return m.map((fila, i) => fila[n] / fila[i]);
+}
+
+/** Mínimos cuadrados: ln(medido) = a + b·ln(modelo) + ciclo anual. */
+export function ajustar(pares: Par[], conModelo = true): Ajuste | null {
+  if (pares.length < DIAS_AJUSTE) return null;
+  const k = conModelo ? 4 : 3;
+  const xtx = Array.from({ length: k }, () => Array<number>(k).fill(0));
+  const xty = Array<number>(k).fill(0);
+  for (const p of pares) {
+    const x = variables(p.fecha, p.modelo, conModelo);
+    const y = Math.log(p.medido);
+    for (let i = 0; i < k; i++) {
+      xty[i] += x[i] * y;
+      for (let j = 0; j < k; j++) xtx[i][j] += x[i] * x[j];
+    }
+  }
+  const coeficientes = resolver(xtx, xty);
+  return coeficientes && { coeficientes, dias: pares.length, modelo: conModelo };
+}
+
+const enLogaritmo = (a: Ajuste, fecha: string, modelo: number) => variables(fecha, modelo, a.modelo).reduce((s, x, i) => s + x * a.coeficientes[i], 0);
+
+function cuantil(ordenados: number[], q: number): number {
+  const i = (ordenados.length - 1) * q;
+  const bajo = Math.floor(i);
+  const alto = Math.ceil(i);
+  return ordenados[bajo] + (ordenados[alto] - ordenados[bajo]) * (i - bajo);
+}
+
+const extremos = (residuos: number[]) => [cuantil(residuos, (1 - COBERTURA) / 2), cuantil(residuos, (1 + COBERTURA) / 2)];
+
+/**
+ * Cada mes se estima solo con los días anteriores a ese mes, como ocurriría en la práctica.
+ * El ciclo anual de la estación, ajustado con esos mismos días, es la referencia que hay que superar: si el modelo no la
+ * supera, solo estaría repitiendo la temporada.
+ */
+export function comprobar(pares: Par[]): Comprobacion | null {
+  const porMes = new Map<string, Par[]>();
+  for (const p of pares) porMes.set(p.fecha.slice(0, 7), [...(porMes.get(p.fecha.slice(0, 7)) ?? []), p]);
+  const errores: number[] = [];
+  const ciclos: number[] = [];
+  const dentro: number[] = [];
+  let residuos: number[] = [];
+  let anteriores: Par[] = [];
+  const mensuales: Comprobacion["porMes"] = [];
+  for (const [mes, dias] of [...porMes].sort(([a], [b]) => a.localeCompare(b))) {
+    const a = ajustar(anteriores);
+    const ciclo = ajustar(anteriores, false);
+    if (a && ciclo) {
+      const rango = residuos.length >= 30 ? extremos(residuos) : null;
+      const nuevos = dias.map((d) => {
+        const e = enLogaritmo(a, d.fecha, d.modelo);
+        const r = Math.log(d.medido) - e;
+        errores.push(Math.exp(e) - d.medido);
+        ciclos.push(Math.abs(Math.exp(enLogaritmo(ciclo, d.fecha, d.modelo)) - d.medido));
+        if (rango) dentro.push(r >= rango[0] && r <= rango[1] ? 1 : 0);
+        return r;
+      });
+      residuos = [...residuos, ...nuevos].sort((x, y) => x - y);
+      const estimados = dias.map((d) => Math.exp(enLogaritmo(a, d.fecha, d.modelo)));
+      mensuales.push({ mes, medido: media(dias.map((d) => d.medido)), estimado: media(estimados), dias: dias.length });
+    }
+    anteriores = [...anteriores, ...dias];
+  }
+  if (!errores.length) return null;
+  const error = media(errores.map(Math.abs));
+  const errorCiclo = media(ciclos);
+  return {
+    dias: errores.length,
+    meses: mensuales.length,
+    error,
+    errorCiclo,
+    mejora: errorCiclo > 0 ? 1 - error / errorCiclo : 0,
+    sesgo: media(errores),
+    cobertura: dentro.length ? media(dentro) : null,
+    residuos,
+    porMes: mensuales,
+  };
+}
+
+/** Solo se muestra un pronóstico que, comprobado con días ya medidos, reduce el error 10 % o más frente al ciclo anual de la estación. */
+export const esConfiable = (c: Comprobacion | null): c is Comprobacion => c !== null && c.meses >= MESES_COMPROBADOS && c.mejora >= MEJORA_MINIMA;
+
+/** Valor más probable (mediana) de cada día, con el intervalo que dejan los errores ya observados. */
+export function estimar(a: Ajuste, c: Comprobacion, modelo: Dia[], limite?: number): Estimado[] {
+  const [bajo, alto] = extremos(c.residuos);
+  const centro = cuantil(c.residuos, 0.5);
+  return modelo
+    .filter((d) => positivo(d.valor))
+    .map((d) => {
+      const e = enLogaritmo(a, d.fecha, d.valor);
+      return { fecha: d.fecha, valor: Math.exp(e + centro), bajo: Math.exp(e + bajo), alto: Math.exp(e + alto), riesgo: limite === undefined ? null : media(c.residuos.map((r) => (Math.exp(e + r) > limite ? 1 : 0))) };
+    });
+}
