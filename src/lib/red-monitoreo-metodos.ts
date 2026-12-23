@@ -42,7 +42,7 @@ export const METODOS: Metodo[] = [
     clave: "hallazgos",
     nombre: "Hallazgos del mes",
     ruta: "/red-monitoreo/avanzado/hallazgos",
-    objeto: "Cruza el último mes de cada estación con sus meses anteriores y con la norma, y señala las que se apartaron de lo usual en las tres redes. Sustenta el informe mensual y la revisión técnica de los datos.",
+    objeto: "Cruza el último mes completo con datos de cada estación con sus meses anteriores y con la norma, y señala las que se apartaron de lo usual en las tres redes. No es un seguimiento en tiempo real: sirve de insumo para el informe mensual y la revisión de los datos.",
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],
     calculo: [
       "Excedencia: uno o más días sobre el nivel máximo permisible de la Resolución 2254 de 2017.",
@@ -98,7 +98,7 @@ export const METODOS: Metodo[] = [
     clave: "pronostico",
     nombre: "Pronóstico del aire",
     ruta: "/red-monitoreo/avanzado/pronostico",
-    objeto: "Cruza el material particulado medido con los incendios que detecta el satélite, para estimar si el aire superará la norma en los próximos cinco días. Es una estimación y no reemplaza las mediciones del SVCA.",
+    objeto: "Cruza el material particulado medido con los incendios que detecta el satélite, para estimar si el aire superará la norma hoy y en los cuatro días siguientes. Es una estimación: no usa mediciones de hoy ni pronóstico del tiempo, y no reemplaza las mediciones del SVCA.",
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
       "Se usan dos grupos de datos. Las mediciones del SVCA desde 2022 sirven para establecer cuánto cambia cada estación cuando hay muchos o pocos incendios. Los incendios de los últimos cinco días completos, hasta la víspera, sirven para estimar el día de hoy y los cuatro siguientes.",
@@ -134,7 +134,7 @@ export const METODOS: Metodo[] = [
     clave: "simulador",
     nombre: "Simulador del ICA7",
     ruta: "/red-monitoreo/avanzado/simulador",
-    objeto: "Aplica la fórmula del ICA7 a una muestra medida y calcula cuánto habría que reducir la contaminación para que el tramo suba de categoría o cumpla su objetivo de calidad.",
+    objeto: "Aplica la fórmula del ICA7 a una muestra medida y calcula cuánto habría que reducir la contaminación para que el tramo suba de categoría o cumpla su objetivo de calidad. Es un cálculo sobre esa muestra: no modela el recorrido del agua ni las descargas.",
     fuentes: [
       RED_AGUA("DQO, DBO5, coliformes fecales, sólidos suspendidos, conductividad, nitrógeno y fósforo totales, pH y saturación de oxígeno de cada muestra."),
       {
