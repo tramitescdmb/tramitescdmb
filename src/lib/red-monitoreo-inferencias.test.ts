@@ -37,6 +37,13 @@ describe("inferencias de la minería de datos", () => {
     expect(sin.texto).not.toContain("emisión");
   });
 
+  it("la temporada del material particulado se refiere a la jurisdicción y no solo a Bucaramanga", () => {
+    const mes = [15, 24, 28, 22, 14, 13, 13, 12, 13, 12, 12, 14];
+    const { texto } = inferir.deMeses({ ...vacia, mes, pMes: prueba(0.001) }, contexto("AIRE", "PM25"))!;
+    expect(texto).toContain("hacia la jurisdicción de la CDMB");
+    expect(texto).not.toContain("Bucaramanga");
+  });
+
   it("distingue el efecto de fin de semana del ozono y del material particulado", () => {
     const de = (codigo: string, domingo: number) => inferir.deSemana({ ...vacia, semana: [20, 20, 20, 20, 20, 19, domingo], pSemana: prueba(0.001) }, contexto("AIRE", codigo)).sintesis;
     expect(de("O38H", 24)).toContain("el ozono sube 20 %");
@@ -47,6 +54,9 @@ describe("inferencias de la minería de datos", () => {
   it("dice qué días compara y de qué periodo son", () => {
     const c = contexto("AIRE", "PM25");
     const m: Mineria = { ...vacia, desde: "2022-09-03", hasta: "2026-10-31" };
+    const semana = inferir.deSemana({ ...m, semana: [17, 18, 19, 19.5, 20, 19, 18.4], pSemana: prueba(0.001) }, c);
+    expect(semana.sintesis).toBe("Ciclo semanal sin reducción los domingos: el promedio más alto es el de los viernes y el más bajo, el de los lunes.");
+    expect(semana.texto).toContain("De 2022 a 2026, el promedio de los viernes es 18 % más alto que el de los lunes. El de los domingos se aparta solo 2 % del promedio de lunes a viernes");
     const lluvia = inferir.deLluvia({ ...m, lluvia: { conLluvia: 8.1, sinLluvia: 10, diasCon: 300, diasSin: 1100, desde: "2022-09-03", hasta: "2026-10-31", p: 0.001, u: 1, z: 3, superioridad: 0.4 } }, c);
     expect(lluvia.sintesis).toBe("De 2022 a 2026, el PM2.5 es 19 % menor los días con 1 mm de lluvia o más.");
     expect(lluvia.cifras.slice(0, 2)).toEqual([
