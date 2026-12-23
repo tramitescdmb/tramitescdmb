@@ -2,30 +2,61 @@ import { GraficaInferencia } from "@/components/red-monitoreo/GraficaInferencia"
 import type { InferenciaDe } from "@/lib/red-monitoreo-inferencias";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
-/** Una fila por resultado: a la izquierda, la conclusión, el fenómeno que la explica y sus fuentes; a la derecha, la gráfica que la respalda. */
-export function Inferencias({ filas }: { filas: InferenciaDe[] }) {
+/** La cifra y su unidad quedan en el mismo renglón. */
+const unida = (t: string) => t.replace(/(\d) (?=%|µg|mg|mm|°C)/g, "$1\u00a0");
+
+function Parte({ titulo, children }: { titulo: string; children: string }) {
+  return (
+    <div>
+      <h4 className="flex items-center gap-1.5 text-xs font-semibold text-cdmb-700">
+        <Icono de={titulo} className="h-3.5 w-3.5" />
+        {titulo}
+      </h4>
+      <p className="mt-0.5 text-sm leading-relaxed text-stone-700">{unida(children)}</p>
+    </div>
+  );
+}
+
+/**
+ * Una fila por resultado: a la izquierda, la conclusión, el mecanismo que la explica y su alcance; a la derecha, la gráfica
+ * que la respalda; entre ambas, las cifras que la sustentan. `enTarjeta` omite el título, que ya lo tiene la tarjeta.
+ */
+export function Inferencias({ filas, enTarjeta = false }: { filas: InferenciaDe[]; enTarjeta?: boolean }) {
   return (
     <ul className="divide-y divide-stone-200">
       {filas.map((f) => (
-        <li key={f.titulo} className={`break-inside-avoid gap-x-10 py-4 first:pt-0 last:pb-0 ${f.grafica ? "md:grid md:grid-cols-2 print:grid print:grid-cols-2 print:gap-x-6" : ""}`}>
-          <div>
-            <div className="flex gap-3">
-              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-cdmb-600 text-white [print-color-adjust:exact]">
-                <Icono de={f.titulo} className="h-5 w-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-cdmb-700">{f.titulo}</p>
-                <p className="text-lg font-semibold italic leading-snug text-stone-900">{f.sintesis}</p>
-              </div>
+        <li key={f.titulo} className="break-inside-avoid space-y-4 py-6 first:pt-0 last:pb-0 print:space-y-2 print:py-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-cdmb-600 text-white [print-color-adjust:exact]">
+              <Icono de={f.titulo} className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              {!enTarjeta && <h3 className="text-xs font-medium text-cdmb-700">{f.titulo}</h3>}
+              <p className={`text-lg font-semibold italic leading-snug text-stone-900 ${enTarjeta ? "pt-1.5" : ""}`}>{unida(f.sintesis)}</p>
             </div>
-            <p className="mt-2 text-sm leading-relaxed text-stone-700">{f.texto}</p>
-            {f.fuentes && <p className="mt-1 text-xs text-stone-500">Fuentes: {f.fuentes.join("; ")}.</p>}
           </div>
-          {f.grafica && (
-            <div className="mt-3 md:mt-0 print:mt-0">
-              <GraficaInferencia grafica={f.grafica} />
-            </div>
+          {f.cifras.length > 0 && (
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-stone-200 bg-stone-200 sm:flex print:flex">
+              {f.cifras.map((x) => (
+                <div key={x.nombre} className="flex-1 bg-stone-50 px-3 py-2 last:odd:col-span-2 [print-color-adjust:exact]">
+                  <dt className="text-xs leading-tight text-stone-500">{x.nombre}</dt>
+                  <dd className="mt-0.5 text-sm font-semibold leading-snug tabular-nums text-stone-900">{unida(x.valor)}</dd>
+                </div>
+              ))}
+            </dl>
           )}
+          <div className={f.grafica ? "gap-x-10 md:grid md:grid-cols-2 print:grid print:grid-cols-2 print:gap-x-6" : ""}>
+            <div className={f.grafica ? "space-y-3" : "space-y-3 md:grid md:grid-cols-2 md:gap-x-10 md:space-y-0"}>
+              <Parte titulo="Mecanismo">{f.texto}</Parte>
+              <Parte titulo="Alcance">{f.alcance}</Parte>
+              {f.fuentes && <p className="text-xs text-stone-500 md:col-span-2">Fuentes: {f.fuentes.join("; ")}.</p>}
+            </div>
+            {f.grafica && (
+              <div className="mt-3 md:mt-0 print:mt-0">
+                <GraficaInferencia grafica={f.grafica} />
+              </div>
+            )}
+          </div>
         </li>
       ))}
     </ul>

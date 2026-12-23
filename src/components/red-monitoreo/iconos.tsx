@@ -211,6 +211,8 @@ const ICONOS: Record<string, LucideIcon> = {
   "Lectura de la gráfica": ChartColumn,
   Resultado: ListChecks,
   Interpretación: Lightbulb,
+  Mecanismo: Cog,
+  Alcance: Ruler,
   Algoritmo: Cog,
   Fórmula: Sigma,
   Fórmulas: Sigma,

@@ -24,45 +24,6 @@ function extremos(xs: number[], nombres: string[], unidad: string): string {
   return `Valor más alto: ${nombres[xs.indexOf(mayor)]} (${numero(mayor)} ${unidad}). Valor más bajo: ${nombres[xs.indexOf(menor)]} (${numero(menor)} ${unidad}).${diferencia}`;
 }
 
-/** Qué significa que el valor sea más alto, para no dejar la gráfica en una cifra. */
-const MAS_ALTO: Record<string, string> = {
-  PM25: "más partículas finas en el aire, que provienen sobre todo de la combustión y llegan a los pulmones",
-  PM10: "más partículas en el aire, como polvo de vías, obras y suelo, además de la fracción fina",
-  O3: "más ozono, que se forma con la radiación solar a partir de óxidos de nitrógeno y compuestos orgánicos volátiles",
-  NO2: "más dióxido de nitrógeno, asociado con la combustión, en especial la de vehículos",
-  SO2: "más dióxido de azufre, asociado con combustibles y procesos que contienen azufre",
-  CO: "más monóxido de carbono, producto de la combustión incompleta",
-  TEMP: "aire más cálido",
-  HUMR: "aire más húmedo",
-  PRECIP: "más lluvia",
-  ICA7: "mejor calidad del agua",
-  ICOMI: "más contaminación por sales disueltas, medida con la conductividad, la dureza y la alcalinidad",
-  ICOMO: "más contaminación por materia orgánica, medida con la DBO5, los coliformes totales y la saturación de oxígeno",
-  ICOSUS: "más contaminación por sólidos suspendidos, asociada con erosión, extracción de material o vertimientos",
-  OD: "más oxígeno disponible para la vida acuática",
-  SATURACION: "agua mejor oxigenada; por encima del 100 % hay sobresaturación",
-  DBO5: "más materia orgánica biodegradable, propia de las aguas residuales domésticas",
-  DQO: "más materia oxidable, biodegradable o no, de origen doméstico o industrial",
-  PH: "agua más alcalina; por debajo de 7 el agua es ácida",
-  CONDUCTIVIDAD: "más sales disueltas en el agua",
-  TEMPERATURAAGUA: "agua más cálida, que retiene menos oxígeno",
-  TURBIEDAD: "agua menos transparente, con más partículas en suspensión",
-  SOLIDOSSUSPENDIDOS: "más sedimentos arrastrados o vertidos",
-  COLIFORMESFECALES: "más contaminación fecal, de origen humano o animal",
-  COLIFORMESTOTALES: "más bacterias del grupo coliforme, de origen fecal o del suelo",
-  DUREZA: "más calcio y magnesio disueltos",
-  ALCALINIDAD: "mayor capacidad del agua para neutralizar ácidos",
-  NITRATOS: "más nitrógeno oxidado, asociado con fertilizantes y con aguas residuales ya descompuestas",
-  NITROGENOTOTAL: "más nitrógeno, nutriente presente en aguas residuales y fertilizantes",
-  FOSFOROTOTAL: "más fósforo, nutriente que favorece el crecimiento excesivo de algas",
-  PRECIPITACION: "más lluvia",
-  TEMPERATURA: "aire más cálido",
-  HUMEDAD: "aire más húmedo",
-  CAUDAL: "más agua en la corriente",
-  NIVEL: "una lámina de agua más alta",
-};
-const significado = (p: Parametro) => MAS_ALTO[p.codigo] ?? MAS_ALTO[p.codigo.replace(/[18]H$/, "")];
-
 export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
   const { p, unidad, continua } = c;
   const t = m.tendencia;
@@ -95,37 +56,36 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
     : p.limiteAnual === undefined || !ultimo
       ? ""
       : ` Años sobre el límite anual: ${sobre.length} de ${m.anios.length}.${meta}`;
-  const alcance = significado(p) ? ` Un valor más alto indica ${significado(p)}.` : "";
   const comun = {
     ...(k ? TECNICAS.kendallRegional : TECNICAS.mannKendall),
     grafica,
     metodo: k
       ? `Usa las estaciones con ${ANIOS_TENDENCIA} o más ${base}. Cada una se compara solo consigo misma.`
-      : `La prueba indica si hay tendencia, con 95 % de confianza; la pendiente mide cuánto cambia el valor cada año. Requiere ${ANIOS_TENDENCIA} o más ${base}.`,
+      : `Contraste bilateral con 95 % de confianza. Requiere ${ANIOS_TENDENCIA} o más ${base}.`,
     indicadores: indicadores.deTendencia(m, c),
   };
   if (!t)
     return {
       ...comun,
       resultado: `${k ? `Ninguna estación tiene ${ANIOS_TENDENCIA} años con datos suficientes` : `El periodo tiene ${plural(m.anios.length, "año con datos suficientes", "años con datos suficientes")}`}; no se calcula tendencia.${limite}`,
-      interpretacion: `Con esta cantidad de años no es posible distinguir una tendencia de la variación normal entre un año y otro. Un periodo más amplio puede permitirlo.${alcance}`,
+      interpretacion: `El número de años no permite separar una tendencia de la variación interanual.`,
     };
   if (t.sentido === "estable")
     return {
       ...comun,
       resultado: `Sin tendencia estadísticamente significativa entre ${t.desde} y ${t.hasta} (${valorP(t.p)}).${limite}`,
-      interpretacion: `Los cambios entre años corresponden a la variación propia de la serie. No hay evidencia de un aumento ni de una disminución sostenidos.${alcance}`,
+      interpretacion: `La variación entre años es la propia de la serie, sin evidencia de aumento ni de disminución sostenidos.`,
     };
   const sube = t.sentido === "sube";
   const { texto } = leerTendencia(t, p);
   // Las barras promedian estaciones distintas cada año: pueden ir en sentido contrario a la tendencia.
-  const contrario = k && (ultimo!.valor - primero.valor) * t.porAnio < 0 ? " Las barras no muestran ese cambio porque cada año promedian un grupo distinto de estaciones; la prueba compara cada estación consigo misma." : "";
+  const contrario = k && (ultimo!.valor - primero.valor) * t.porAnio < 0 ? " Las barras no reproducen ese cambio porque cada año promedian un grupo distinto de estaciones; la prueba evalúa cada estación por separado." : "";
   return {
     ...comun,
     resultado: `${sube ? "Aumento" : "Disminución"} de ${numero(Math.abs(t.porAnio))} ${unidad} por año entre ${t.desde} y ${t.hasta} (${valorP(t.p)}).${limite}`,
-    interpretacion: `El ${sube ? "aumento" : "descenso"} es sostenido${k ? " en el conjunto de estaciones" : ""} y difícilmente se explica por azar.${
+    interpretacion: `El ${sube ? "aumento" : "descenso"} es sostenido${k ? " en el conjunto de estaciones" : ""} y estadísticamente significativo.${
       texto === "Mejora" ? " Para este parámetro representa una mejora de la condición ambiental." : texto === "Empeora" ? " Para este parámetro representa un deterioro de la condición ambiental." : ""
-    }${contrario}${alcance} La prueba no identifica la causa del cambio.`,
+    }${contrario} La prueba no identifica la causa del cambio.`,
   };
 }
 
@@ -144,10 +104,10 @@ export function lecturaMensual(m: Mineria, { p, unidad }: Contexto): Lectura {
     resultado: `Meses por encima del promedio: ${lista(altos)}.${p.acumulado ? ` Reúnen el ${porcentaje(parte)} de la lluvia del año.` : ""}${m.pMes === null ? "" : ` Prueba: ${valorP(m.pMes.p)}.`}`,
     interpretacion:
       m.pMes === null
-        ? "El perfil es descriptivo: faltan años para comprobar si el comportamiento se repite."
+        ? "El perfil es descriptivo: la serie no reúne los años que exige la prueba."
         : claro
-          ? `El valor depende de la época del año. El patrón se repite entre años, con los niveles más altos en ${MESES[xs.indexOf(Math.max(...xs))]} y los más bajos en ${MESES[xs.indexOf(Math.min(...xs))]}.${p.acumulado ? " Los meses por encima del promedio corresponden a la época de lluvias, y los demás, a la época seca." : ""}`
-          : "Las diferencias entre meses no se repiten de forma consistente de un año a otro, por lo que no se puede afirmar que exista una temporada definida.",
+          ? `Estacionalidad significativa, con máximo en ${MESES[xs.indexOf(Math.max(...xs))]} y mínimo en ${MESES[xs.indexOf(Math.min(...xs))]}.${p.acumulado ? " Los meses por encima del promedio corresponden a la época de lluvias, y los demás, a la época seca." : ""}`
+          : "Las diferencias entre meses no son consistentes entre años: no hay estacionalidad significativa.",
   };
 }
 
@@ -159,18 +119,18 @@ export function lecturaSemanal(m: Mineria, { unidad }: Contexto): Lectura {
   const [habiles, descanso] = [xs.slice(0, 5).reduce((s, x) => s + x, 0) / 5, (xs[5] + xs[6]) / 2];
   return {
     ...TECNICAS.friedman,
-    grafica: `Cada barra promedia todos los lunes, martes y demás días entre el ${fechaTexto(m.desde!)} y el ${fechaTexto(m.hasta!)}${m.conjunto ? ", con el promedio diario de las estaciones" : ""}. ${extremos(xs, DIAS_SEMANA, unidad)}`,
+    grafica: `Cada barra es el promedio de ese día de la semana entre el ${fechaTexto(m.desde!)} y el ${fechaTexto(m.hasta!)}${m.conjunto ? ", con el promedio diario de las estaciones" : ""}. ${extremos(xs, DIAS_SEMANA, unidad)}`,
     metodo: "La prueba compara los siete días dentro de cada semana completa y requiere diez semanas.",
     indicadores: indicadores.deSemana(m),
     resultado: `Promedio de lunes a viernes: ${numero(habiles)} ${unidad}. Sábado y domingo: ${numero(descanso)} ${unidad}.${m.pSemana === null ? "" : ` Prueba: ${valorP(m.pSemana.p)}.`}`,
     interpretacion:
       m.pSemana === null
-        ? "El perfil es descriptivo: faltan semanas completas para comprobar si el comportamiento se repite."
+        ? "El perfil es descriptivo: la serie no reúne las semanas completas que exige la prueba."
         : !claro
-          ? "Las diferencias entre los días no son consistentes; no se identifica un ciclo semanal."
+          ? "Las diferencias entre los días no son consistentes entre semanas: no hay ciclo semanal significativo."
           : !relevante
-            ? "El ciclo semanal existe, pero la diferencia entre los días es pequeña y tiene poco efecto práctico."
-            : `Hay un ciclo semanal definido.${finDeSemana ? " El valor más bajo se presenta en fin de semana, lo que es compatible con una influencia de la actividad laboral y del tránsito." : ""}`,
+            ? "El ciclo semanal es estadísticamente significativo, con una amplitud menor del 5 % y sin relevancia práctica."
+            : `Ciclo semanal significativo.${finDeSemana ? " El mínimo ocurre en fin de semana, resultado compatible con una emisión asociada a la actividad laboral y al tránsito." : ""}`,
   };
 }
 
@@ -182,7 +142,7 @@ export function lecturaLluvia(m: Mineria, c: Contexto): Lectura {
   const diferencia = leve ? "La diferencia entre días con lluvia y sin lluvia es menor del 5 %" : `El promedio de los días con lluvia es ${porcentaje(cambio)} ${cambio < 0 ? "menor" : "mayor"} que el de los días sin lluvia`;
   return {
     ...TECNICAS.mannWhitney,
-    grafica: `La barra azul es el promedio de los días con lluvia y la naranja, el de los días sin lluvia${k ? ", promediados entre estaciones" : ""}: ${numero(l.conLluvia)} y ${numero(l.sinLluvia)} ${c.unidad}.`,
+    grafica: `Concentración media de los días con lluvia (azul) y sin lluvia (naranja)${k ? ", promediada entre estaciones" : ""}: ${numero(l.conLluvia)} y ${numero(l.sinLluvia)} ${c.unidad}.`,
     metodo: `Un día con lluvia registra 1 mm o más en la misma estación; solo se usan los días con ambas mediciones.${k ? " La prueba se hace en cada estación por separado." : ""}`,
     indicadores: indicadores.deLluvia(m, c),
     resultado: k
@@ -190,17 +150,17 @@ export function lecturaLluvia(m: Mineria, c: Contexto): Lectura {
       : `${diferencia} (${valorP(l.p)}).`,
     interpretacion: k
       ? k.baja > k.sube + k.igual
-        ? "En la mayoría de las estaciones la concentración es menor cuando llueve, lo que es compatible con el lavado de las partículas por la lluvia."
+        ? "En la mayoría de las estaciones la concentración es menor en días con lluvia, resultado compatible con la deposición húmeda."
         : k.sube > k.baja + k.igual
-          ? "En la mayoría de las estaciones la concentración es mayor cuando llueve. No es el efecto esperado de la lluvia y puede deberse a otras condiciones de esos días."
+          ? "En la mayoría de las estaciones la concentración es mayor en días con lluvia, contrario al efecto de la deposición húmeda: intervienen otras condiciones de esos días."
           : k.igual > k.baja + k.sube
-            ? "En la mayoría de las estaciones la lluvia no muestra un efecto apreciable sobre la concentración."
+            ? "En la mayoría de las estaciones la lluvia no tiene un efecto apreciable sobre la concentración."
             : "El efecto de la lluvia no es el mismo en todas las estaciones: depende del sitio."
       : l.p >= ALFA || leve
-        ? "La lluvia no muestra un efecto apreciable sobre la concentración en esta estación."
+        ? "La lluvia no tiene un efecto apreciable sobre la concentración en esta estación."
         : cambio < 0
-          ? "La concentración es menor cuando llueve, lo que es compatible con el lavado de las partículas por la lluvia."
-          : "La concentración es mayor cuando llueve. No es el efecto esperado de la lluvia y puede deberse a otras condiciones de esos días.",
+          ? "La concentración es menor en días con lluvia, resultado compatible con la deposición húmeda."
+          : "La concentración es mayor en días con lluvia, contrario al efecto de la deposición húmeda: intervienen otras condiciones de esos días.",
   };
 }
 
@@ -217,8 +177,8 @@ export function lecturaExcedencias(m: Mineria, c: Contexto): Lectura {
   const proporcion = decimales((100 * dias) / validos, 1);
   return {
     ...TECNICAS.rachas,
-    grafica: `Cada barra es el número de días del año con ${mas ? "al menos una estación" : `${medidaDiaria(p)}`} por encima de ${limite}. ${dias === 0 ? "Todas están en cero." : `El año con más días es ${maximo.anio}, con ${maximo.dias} de ${maximo.validos} medidos.`}${mas ? " Un año con más estaciones tiene más posibilidades de superar el límite." : ""}`,
-    metodo: `Compara el ${medidaDiaria(p)} con el nivel máximo permisible de la Resolución 2254 de 2017 y busca la secuencia más larga de días seguidos. Solo días con 18 horas válidas o más.`,
+    grafica: `Cada barra es el número de días del año con ${mas ? "al menos una estación" : `${medidaDiaria(p)}`} por encima de ${limite}. ${dias === 0 ? "Todas están en cero." : `El año con más días es ${maximo.anio}, con ${maximo.dias} de ${maximo.validos} medidos.`}${mas ? " El número de estaciones cambia entre años e incide en el conteo." : ""}`,
+    metodo: `Compara el ${medidaDiaria(p)} con el nivel máximo permisible de la Resolución 2254 de 2017. Solo días con 18 horas válidas o más.`,
     indicadores: indicadores.deExcedencias(m),
     resultado:
       dias === 0 || !racha
@@ -228,7 +188,7 @@ export function lecturaExcedencias(m: Mineria, c: Contexto): Lectura {
       dias === 0 || !racha
         ? `${mas ? "Las estaciones cumplieron" : "La estación cumplió"} el límite diario en todos los días medidos del periodo.`
         : `${mas ? `En el ${proporcion} % de los días medidos, al menos una estación superó el límite.` : `El límite se superó en el ${proporcion} % de los días medidos.`} ${
-            racha.dias >= 3 ? "Hubo días seguidos sobre el límite, lo que corresponde a un episodio y no a un hecho aislado." : "Las excedencias fueron aisladas, sin episodios de tres o más días seguidos."
+            racha.dias >= 3 ? "Se presentó al menos un episodio de tres días consecutivos o más." : "Las excedencias fueron puntuales, sin episodios de tres días consecutivos o más."
           }`,
   };
 }
@@ -241,12 +201,12 @@ export function lecturaCalendario(dias: Dia[], parametro: string, conjunto = fal
   const mayor = dias.reduce((x, d) => (d.valor > x.valor ? d : x), dias[0]);
   return {
     ...TECNICAS.indiceAire,
-    grafica: `Cada fila es un mes y cada celda, un día con su ICA del aire${conjunto ? " en la estación con el valor más alto" : ""}. El color es la categoría y el gris, un día sin dato válido. El día más alto fue el ${fechaTexto(mayor.fecha)}, con ICA del aire de ${calcularIca(parametro, mayor.valor)}.`,
-    metodo: `Ubica el ${medidaDiaria(parametroDe("AIRE", parametro)!)} en su tramo de concentración, calcula el índice y le asigna la categoría de ese tramo, según la Resolución 2254 de 2017.`,
+    grafica: `Filas: meses. Celdas: ICA del aire de cada día${conjunto ? " en la estación con el valor más alto" : ""}. Color: categoría; gris: sin dato válido. El máximo fue el ${fechaTexto(mayor.fecha)}, con ICA del aire de ${calcularIca(parametro, mayor.valor)}.`,
+    metodo: `Calculado con el ${medidaDiaria(parametroDe("AIRE", parametro)!)} y los puntos de corte de la Resolución 2254 de 2017.`,
     indicadores: indicadores.deCalendario(dias, parametro),
     resultado: `${conteo.map((c) => `${c.nombre}: ${plural(c.n, "día", "días")}`).join(". ")}.`,
     interpretacion: `La condición más frecuente fue ${frecuente.nombre} (${porcentaje(frecuente.n / dias.length)} de los días). ${
-      daninos ? `En ${plural(daninos, "día", "días")} el aire pudo afectar la salud, al menos de los grupos sensibles.` : "Ningún día alcanzó una categoría dañina para la salud."
+      daninos ? `${plural(daninos, "día", "días")} en categoría Dañina a la salud de grupos sensibles o superior.` : "Sin días en categoría dañina para la salud."
     }`,
   };
 }
@@ -259,16 +219,16 @@ export function lecturaDesviaciones(m: Mineria, { unidad }: Contexto): Lectura {
   const contra = (d: (typeof ds)[number]) => `${signo(d.cambio, porcentaje(d.cambio))}`;
   return {
     ...TECNICAS.anomalia,
-    grafica: `Cada barra compara un mes con su promedio histórico. Hacia la derecha, en naranja, el mes estuvo por encima; hacia la izquierda, en azul, por debajo. El último, ${MESES[ultimo.mes]} de ${ultimo.anio}, fue de ${numero(ultimo.valor)} ${unidad} (${contra(ultimo)}).`,
+    grafica: `Anomalía de cada mes frente a su promedio histórico: naranja, positiva; azul, negativa. El último, ${MESES[ultimo.mes]} de ${ultimo.anio}, fue de ${numero(ultimo.valor)} ${unidad} (${contra(ultimo)}).`,
     metodo: `Compara cada mes con el promedio del mismo mes en los años anteriores, incluidos los previos al periodo, con un mínimo de ${ANIOS_HISTORICO} años.${m.conjunto ? " En los dos lados están las mismas estaciones." : ""} ${COBERTURA}`,
     indicadores: indicadores.deDesviaciones(m),
     resultado: `Meses por encima del promedio histórico: ${encima} de ${ds.length}. Mayor desviación: ${MESES[mayor.mes]} de ${mayor.anio} (${contra(mayor)}).`,
     interpretacion:
       encima >= ds.length * 0.75
-        ? "La mayoría de los meses estuvo por encima de lo habitual para su época."
+        ? "Tres de cada cuatro meses o más superaron su promedio histórico."
         : encima <= ds.length * 0.25
-          ? "La mayoría de los meses estuvo por debajo de lo habitual para su época."
-          : "Los meses se reparten por encima y por debajo de lo habitual, sin un cambio general de nivel.",
+          ? "Tres de cada cuatro meses o más estuvieron por debajo de su promedio histórico."
+          : "Anomalías de ambos signos, sin un cambio general de nivel.",
   };
 }
 
@@ -283,7 +243,7 @@ export function lecturaProporcion(m: Mineria): Lectura {
     resultado: `En ${ultimo.anio}, el PM2.5 representó el ${numero(Math.round(ultimo.valor))} % del PM10.`,
     interpretacion: `${
       ultimo.valor >= 60 ? "Predomina la fracción fina, asociada con procesos de combustión." : ultimo.valor <= 40 ? "Predomina la fracción gruesa, asociada con polvo y resuspensión." : "Las fracciones fina y gruesa tienen un peso similar."
-    } La proporción orienta sobre el tipo de fuente, pero no la identifica.`,
+    } La razón caracteriza el proceso de formación, no la fuente.`,
   };
 }
 
@@ -296,8 +256,8 @@ export function lecturaCategorias(m: Mineria, c: Contexto): Lectura {
   const lugar = m.conjunto ? "El conjunto de puntos" : "El punto";
   return {
     ...TECNICAS.categoriasAgua,
-    grafica: `El alto de cada columna es el número de muestras del año, y cada color, las que quedaron en esa categoría. En ${ultimo.anio}, ${lista(CATEGORIAS_AGUA.flatMap((k, i) => (ultimo.cuentas[i] ? [`${ultimo.cuentas[i]} en ${k.nombre}`] : [])))}.`,
-    metodo: "Calcula el ICA7 de cada muestra con siete variables medidas el mismo día y le asigna la categoría de la escala del IDEAM. Sin las siete variables no se calcula.",
+    grafica: `Muestras de cada año por categoría. En ${ultimo.anio}, ${lista(CATEGORIAS_AGUA.flatMap((k, i) => (ultimo.cuentas[i] ? [`${ultimo.cuentas[i]} en ${k.nombre}`] : [])))}.`,
+    metodo: "Se calcula solo en las muestras con las siete variables medidas el mismo día.",
     indicadores: indicadores.deCategorias(m, c),
     resultado: `${plural(buenas, "muestra", "muestras")} de ${total.toLocaleString("es-CO")} con ICA7 en categoría Buena o Aceptable y ${malas.toLocaleString("es-CO")} en Mala o Muy mala.`,
     interpretacion:
@@ -320,11 +280,11 @@ export function lecturaHistorico(m: Mineria, { unidad }: Contexto): Lectura {
   const comun = Math.max(...veces);
   return {
     ...TECNICAS.escalaColor,
-    grafica: `Cada fila es un año y cada columna, un mes. Cuanto más oscuro el color, más alto el valor. El más alto fue ${mes(alto)} (${numero(alto.valor)} ${unidad}) y el más bajo, ${mes(bajo)} (${numero(bajo.valor)} ${unidad}).`,
+    grafica: `Filas: años. Columnas: meses. Un color más oscuro corresponde a un valor mayor. El máximo fue ${mes(alto)} (${numero(alto.valor)} ${unidad}) y el mínimo, ${mes(bajo)} (${numero(bajo.valor)} ${unidad}).`,
     metodo: `${COBERTURA} La celda vacía no tiene datos suficientes.${m.conjunto ? " El valor es el promedio de las estaciones con dato ese mes." : ""}`,
     indicadores: indicadores.deHistorico(m),
     resultado: `${plural(celdas.length, "mes", "meses")} con datos suficientes entre ${m.meses[0].anio} y ${m.meses[m.meses.length - 1].anio}.${picos.length > 1 && comun > 1 ? ` ${mayuscula(MESES[veces.indexOf(comun)])} fue el mes más alto del año en ${comun} de ${picos.length} años.` : ""}`,
-    interpretacion: "Una columna oscura en casi todos los años señala una temporada que se repite. Una fila más oscura que las demás señala un año con valores altos, y una celda aislada, un evento puntual.",
+    interpretacion: "Columnas oscuras en años sucesivos corresponden a estacionalidad; una fila oscura, a un año anómalo; una celda aislada, a un evento puntual.",
   };
 }
 
@@ -335,19 +295,19 @@ export function lecturaAtipicos(m: Mineria, c: Contexto): Lectura {
     const anual = m.anios.length ? m.anios.reduce((s, a) => s + a.valor, 0) / m.anios.length : 0;
     return {
       ...(m.retorno ? TECNICAS.gumbel : TECNICAS.maximos),
-      grafica: `La lista va del día más lluvioso al menos lluvioso de los ocho primeros. Al tocar uno se abre la consulta de esos días.`,
+      grafica: `Ocho días de mayor precipitación, en orden descendente. Cada registro abre la consulta de esas fechas.`,
       metodo: `Toma el total diario de ${m.conjunto ? "todas las estaciones" : "la estación"}, en ${unidad}.`,
       indicadores: indicadores.deMaximos(m, c),
       resultado: primero ? `Máximo del periodo: ${numero(primero.valor)} ${unidad} el ${fechaTexto(primero.fecha)}${enEstacion(m, primero.estacionId, c)}.` : "",
-      interpretacion: primero ? `Son los eventos de lluvia más intensos del periodo en un solo día.${anual > 0 ? ` El mayor equivale al ${porcentaje(primero.valor / anual)} de la lluvia media de un año.` : ""}` : "",
+      interpretacion: primero ? `Corresponden a los máximos de lluvia acumulada en un día del periodo.${anual > 0 ? ` El mayor equivale al ${porcentaje(primero.valor / anual)} de la lluvia media de un año.` : ""}` : "",
     };
   }
   return {
     ...TECNICAS.puntajeZ,
     grafica: primero
-      ? `La lista ordena los registros por su distancia a la mediana${m.conjunto ? " de su estación" : ""} y dice cuántas veces la superan. Al tocar uno se abre la consulta de esas fechas.`
-      : "La lista está vacía porque ningún registro llega al umbral de 3,5.",
-    metodo: `Mide qué tan lejos está cada registro de la mediana${m.conjunto ? " de su propia estación" : ""}. Se marca como atípico cuando z es 3,5 o más.`,
+      ? `Registros en orden de distancia a la mediana${m.conjunto ? " de su estación" : ""}, con su razón frente a ella. Cada registro abre la consulta de esas fechas.`
+      : "Ningún registro alcanza el umbral de 3,5.",
+    metodo: `Distancia de cada registro a la mediana${m.conjunto ? " de su propia estación" : ""}, con umbral de z ≥ 3,5.`,
     indicadores: indicadores.deAtipicos(m, c),
     resultado:
       m.totalAtipicos === 0
@@ -356,7 +316,7 @@ export function lecturaAtipicos(m: Mineria, c: Contexto): Lectura {
     interpretacion:
       m.totalAtipicos === 0
         ? "Los registros se mantienen dentro del comportamiento habitual del periodo."
-        : `Un valor atípico puede ser un evento real o una falla de medición; la prueba no distingue entre los dos.${m.totalAtipicos / m.dias > 0.05 ? " Aquí son más del 5 % de los registros, propio de un parámetro con picos frecuentes y no de datos errados." : ""}`,
+        : `La prueba no distingue entre un evento real y una falla de medición.${m.totalAtipicos / m.dias > 0.05 ? " Representan más del 5 % de los registros, condición propia de una distribución de cola pesada y no de datos errados." : ""}`,
   };
 }
 
@@ -370,7 +330,7 @@ export function lecturaComparacion(comparadas: Comparada[], estacionId: string |
   const relativo = "El nivel es relativo a las demás estaciones y no indica cumplimiento de la norma.";
   return {
     ...TECNICAS.kMedias,
-    grafica: `Cada barra es una estación, de mayor a menor. La etiqueta Alto, Medio o Bajo es su grupo y la otra, su tendencia. La más alta es ${c.nombre(alta.estacionId)} (${numero(alta.ultimo.valor)} ${c.unidad})${comparadas.length > 1 ? ` y la más baja, ${c.nombre(baja.estacionId)} (${numero(baja.ultimo.valor)} ${c.unidad})` : ""}.`,
+    grafica: `Estaciones en orden descendente, con su grupo (Alto, Medio o Bajo) y su tendencia. La más alta es ${c.nombre(alta.estacionId)} (${numero(alta.ultimo.valor)} ${c.unidad})${comparadas.length > 1 ? ` y la más baja, ${c.nombre(baja.estacionId)} (${numero(baja.ultimo.valor)} ${c.unidad})` : ""}.`,
     metodo: `Usa el último año de cada estación en el periodo y omite las que dejaron de medir más de cinco años antes que la más reciente. Si los valores difieren en más de 100 veces, agrupa su logaritmo. Requiere ${MINIMO_AGRUPAR} estaciones.`,
     indicadores: indicadores.deComparacion(comparadas, c),
     resultado: `${
@@ -393,8 +353,8 @@ export function lecturaAsociaciones(m: Mineria, c: Contexto, nombre: (codigo: st
   const [suben, bajan] = [claras.filter((x) => x.rho > 0), claras.filter((x) => x.rho < 0)];
   return {
     ...TECNICAS.spearman,
-    grafica: `Cada barra es la correlación con otro parámetro medido ${c.continua ? "el mismo día" : "en la misma muestra"} y en ${m.conjunto ? "la misma estación" : "esta estación"}. Hacia la derecha, en naranja, los dos suben juntos; hacia la izquierda, en azul, uno sube cuando el otro baja. El gris no es significativo.`,
-    metodo: `Compara los puestos y no los valores, de modo que los extremos no dominan.${c.continua ? " Antes resta el promedio de cada mes, para que dos parámetros no se asocien solo por compartir temporada." : ""}${m.conjunto ? " Se calcula en cada estación y después se reúne." : ""}`,
+    grafica: `Cada barra es la correlación con otro parámetro medido ${c.continua ? "el mismo día" : "en la misma muestra"} y en ${m.conjunto ? "la misma estación" : "esta estación"}. Naranja: relación directa; azul: inversa; gris: no significativa.`,
+    metodo: `Correlación sobre rangos.${c.continua ? " Las series se desestacionalizan con el promedio de cada mes." : ""}${m.conjunto ? " Se calcula por estación y se combinan los resultados." : ""}`,
     indicadores: indicadores.deAsociaciones(as, c.continua, nombre),
     resultado: `${plural(claras.length, "asociación significativa", "asociaciones significativas")} de ${as.length}. La más alta en valor absoluto es con ${nombre(a.parametro)} (ρ = ${signo(a.rho, decimales(Math.abs(a.rho)))}).`,
     interpretacion: claras.length
@@ -422,8 +382,8 @@ export function lecturaAportes(m: Mineria): Lectura {
   const [a, b] = variables;
   return {
     ...TECNICAS.aportesIca7,
-    grafica: `Cada barra es la parte de la pérdida que corresponde a una variable. Las siete suman 100 %.`,
-    metodo: "Toma los subíndices de todas las muestras del periodo y mide cuánto le resta cada variable al valor óptimo del índice, que es 1.",
+    grafica: `Participación de cada variable en la pérdida total. Las siete suman 100 %.`,
+    metodo: "Subíndices medios de todas las muestras del periodo, frente al valor óptimo del índice (1).",
     indicadores: indicadores.deAportes(m.aportes!),
     resultado: `ICA7 medio de ${decimales(ica7)} en ${plural(muestras, "muestra", "muestras")}. ${mayuscula(indicadores.VARIABLES[a.variable])} y ${indicadores.VARIABLES[b.variable]} suman el ${porcentaje(a.parte + b.parte)} de la pérdida.`,
     interpretacion: "Las variables con más pérdida son las que determinan la categoría. Una variable con pérdida cercana a cero está en condición favorable y mejorarla no cambia el índice.",

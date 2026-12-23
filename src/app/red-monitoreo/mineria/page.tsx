@@ -24,6 +24,7 @@ import {
   lecturaSemanal,
 } from "@/lib/red-monitoreo-lecturas";
 import { decimales, fechaTexto, intervalo, mayuscula, nombreCorto, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
+import { nombreCorto as nombreEstacion } from "@/lib/red-monitoreo-comentarios";
 import { VARIABLES } from "@/lib/red-monitoreo-indicadores";
 import { inferenciasDe } from "@/lib/red-monitoreo-inferencias";
 import { FASES_ENSO } from "@/lib/red-monitoreo-oni";
@@ -51,6 +52,7 @@ const MAX_COMPARADAS = 12;
 /** Valor del selector que analiza todas las estaciones a la vez. */
 const TODAS = "todas";
 const INFERENCIA = "inferencia";
+const CON_TARJETA = new Set(["Asociación con otros parámetros", "El Niño y La Niña", "Variables que determinan el ICA7"]);
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 
 function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (number | null)[] }[]; unidad: string }) {
@@ -138,6 +140,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const nota = estacion && NOTAS_SERIE[`${estacion.id}|${p.codigo}`];
   const lectura = leerTendencia(m.tendencia, p);
   const nombres = new Map(c.estaciones.map((e) => [e.id, e.nombre]));
+  const cortos = new Map(c.estaciones.map((e) => [e.id, nombreEstacion(e)]));
   const contexto: Contexto = { p, unidad: p.unidad ?? "unidades", continua, nombre: (id) => nombres.get(id) ?? id };
   const fichas = todas ? { ...FICHAS_MINERIA, ...FICHAS_MINERIA_TODAS } : FICHAS_MINERIA;
   const enlace = (id: string, aVista = vista) => `/red-monitoreo/mineria?${direccionRed({ ...filtros, estacion: id, vista: aVista })}`;
@@ -150,6 +153,9 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
     `/red-monitoreo?${new URLSearchParams({ red, parametro: p.codigo, estacion: id, desde: sumarDias(f, continua ? -3 : -365), hasta: sumarDias(f, continua ? 3 : 365) })}`;
   const anual = !continua ? "Mediana anual" : p.acumulado ? "Total anual" : "Promedio anual";
   const corto = (codigo: string) => nombreCorto(red, codigo);
+  const filas = inferencia ? inferenciasDe(m, comparadas, { ...contexto, nombre: (id) => cortos.get(id) ?? id }, corto) : [];
+  /** La inferencia de un resultado que tiene su propia tarjeta va dentro de ella. */
+  const suya = (titulo: string) => <Inferencias enTarjeta filas={filas.filter((f) => f.titulo === titulo)} />;
   const mayor = Math.max(...comparadas.map((e) => e.ultimo.valor), 0);
 
   return (
@@ -188,17 +194,17 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
 
       <EncabezadoInforme consulta={consulta} estaciones={estacion ? [estacion.nombre] : undefined} />
       <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
-        <div className="float-right ml-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Estación" className="h-5 w-5 flex-none text-cdmb-600" />{estacion?.nombre ?? `Todas las estaciones (${m.conjunto?.estaciones.toLocaleString("es-CO")} con datos en el periodo)`}</h2>
           <Descargas consulta={consulta} estacion={estacion?.id} descarga={descarga} />
         </div>
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Estación" className="h-5 w-5 text-cdmb-600" />{estacion?.nombre ?? `Todas las estaciones (${m.conjunto?.estaciones.toLocaleString("es-CO")} con datos en el periodo)`}</h2>
-        <p className="text-sm text-stone-600">
+        <p className="mt-2 text-sm text-stone-600">
           {p.nombre}
           {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? (todas ? "días de medición, contados por estación" : "días") : "muestras"} · ${intervalo(m.desde, m.hasta)}` : " · Sin datos en el periodo"}
         </p>
         {nota && <p className="text-xs text-stone-500">{nota}</p>}
         {datos.length > 0 && (
-          <dl className="mt-3 grid gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:justify-between">
+          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:justify-between">
             {datos.map((d) => (
               <div key={d.etiqueta}>
                 <dt className="text-xs text-stone-500">{d.etiqueta}</dt>
@@ -370,11 +376,12 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       {inferencia && (
         <>
       <TarjetaTablero icon={Microscope} titulo="Explicación de los resultados" descripcion={`${p.nombre}${m.desde && m.hasta ? `, ${intervalo(m.desde, m.hasta)}` : ""}`} detalle={fichas.inferencias}>
-        <Inferencias filas={inferenciasDe(m, comparadas, contexto, corto)} />
+        <Inferencias filas={filas.filter((f) => !CON_TARJETA.has(f.titulo))} />
       </TarjetaTablero>
       {m.asociaciones.length > 0 && (
         <TarjetaTablero icon={GitCompare} titulo="Asociación con otros parámetros" descripcion="Correlación de Spearman (ρ), de −1 a +1" detalle={fichas.asociaciones(continua)}>
-          <Analisis lectura={lecturaAsociaciones(m, contexto, corto)}>
+          {suya("Asociación con otros parámetros")}
+          <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaAsociaciones(m, contexto, corto), interpretacion: "" }}>
             <BarrasDivergentes
               tope={1}
               etiquetas="w-32"
@@ -392,7 +399,8 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       )}
       {m.efectoEnso && (
         <TarjetaTablero icon={ThermometerSun} titulo="Asociación con El Niño y La Niña (ENSO)" descripcion="Diferencia media frente al promedio de cada mes" detalle={fichas.enso}>
-          <Analisis lectura={lecturaEnso(m)}>
+          {suya("El Niño y La Niña")}
+          <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaEnso(m), interpretacion: "" }}>
             <BarrasDivergentes
               datos={m.efectoEnso.fases.map((f) => ({ clave: f.fase, etiqueta: FASES_ENSO[f.fase], valor: f.cambio, texto: signo(f.cambio, porcentaje(f.cambio)), nota: `${f.n} meses` }))}
             />
@@ -401,7 +409,8 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       )}
       {m.aportes && (
         <TarjetaTablero icon={FlaskConical} titulo="Variables que determinan el ICA7" descripcion="Parte de la pérdida de calidad que corresponde a cada variable" detalle={fichas.aportes}>
-          <Analisis lectura={lecturaAportes(m)}>
+          {suya("Variables que determinan el ICA7")}
+          <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaAportes(m), interpretacion: "" }}>
             <ul className="space-y-1.5 text-xs">
               {m.aportes.variables.map((v) => (
                 <li key={v.variable} className="flex items-center gap-2" title={`Subíndice medio: ${decimales(v.subindice)}`}>
