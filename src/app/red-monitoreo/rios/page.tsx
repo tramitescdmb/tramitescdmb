@@ -8,6 +8,7 @@ import { CATEGORIAS_AGUA, categoriaAgua, mediana, numero } from "@/lib/red-monit
 import { nombreConUnidad, PARAMETROS } from "@/lib/red-monitoreo";
 import { intervalo } from "@/lib/red-monitoreo-formato";
 import { claseCumplimiento, codigoPunto, CORRIENTES, cumple, CUMPLE, cumplimiento, mayorDeterioro, medianasAnuales, NO_CUMPLE, PARCIAL, puntosDeUnidad, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
+import { citaActo } from "@/lib/red-monitoreo-normas";
 import { comentarioRios } from "@/lib/red-monitoreo-comentarios";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { Comentario } from "@/components/red-monitoreo/Comentario";
@@ -80,7 +81,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
       }),
     }))
     .filter((f) => f.celdas.some(Boolean));
-  const normas = [...new Set(filas.map((f) => f.tramo.norma))].join(", ");
+  const normas = [...new Set(filas.map((f) => citaActo(f.tramo.norma)))].join("; ");
 
   const [cumplen, evaluadas] = filas.flatMap((f) => f.celdas).reduce(([a, b], x) => (x ? [a + x.cumplen, b + x.total] : [a, b]), [0, 0]);
 
@@ -98,7 +99,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
     <TarjetaTablero
       icon={ClipboardCheck}
       titulo="Cumplimiento de los objetivos de calidad"
-      descripcion={`${normas}, ${lapso}`}
+      descripcion={`${normas}. ${lapso}`}
       detalle={FICHAS_RIOS.cumplimiento}
     >
       <div className="overflow-x-auto">

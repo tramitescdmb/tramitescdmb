@@ -7,12 +7,12 @@ export function LimitesAnuales({ parametro: p }: { parametro: Parametro }) {
     <ul className="mt-3 space-y-1 text-xs text-stone-600">
       <li className="flex items-center gap-2">
         <span className="w-6 flex-none border-t-2 border-[#d03b3b] [print-color-adjust:exact]" aria-hidden />
-        Nivel máximo permisible anual (Resolución 2254 de 2017): {p.limiteAnual} {p.unidad}
+        Nivel máximo permisible anual (Resolución 2254 de 2017, artículo 2): {p.limiteAnual} {p.unidad}
       </li>
       {p.limiteAnual2030 !== undefined && (
         <li className="flex items-center gap-2">
           <span className="w-6 flex-none border-t-2 border-dashed border-[#6b21a8] [print-color-adjust:exact]" aria-hidden />
-          Nivel anual exigible desde 2030: {p.limiteAnual2030} {p.unidad}
+          Nivel anual exigible desde 2030 (artículo 3): {p.limiteAnual2030} {p.unidad}
         </li>
       )}
     </ul>

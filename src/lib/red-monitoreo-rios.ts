@@ -2,7 +2,7 @@ import { desdePlanas } from "@/lib/coordenadas";
 import type { Parametro } from "@/lib/red-monitoreo";
 import { mediana } from "@/lib/red-monitoreo-estadistica";
 
-type Objetivo = { min?: number; max?: number };
+export type Objetivo = { min?: number; max?: number };
 type Unidad = { nombre: string; norma: string; tramos: Record<string, { uso: string; objetivos: Record<string, Objetivo> }> };
 
 const tramo = (uso: string, dbo5: number, sst: number, od: number, mas: { ph?: number; dqo?: number; nitratos?: number; coliformes?: number } = {}) => ({

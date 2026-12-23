@@ -12,7 +12,7 @@ export const GUIAS_RED: Guia[] = [
     pasos: [
       "«Tablero»: resumen de cada red, con mapa por categoría.",
       "«Consulta de datos»: gráficas de cualquier parámetro, estación y periodo.",
-      "«Cumplimiento normativo»: lo medido frente a la norma. Reúne los episodios de contaminación del aire y los objetivos de calidad del recurso hídrico.",
+      "«Cumplimiento normativo»: lo medido frente a la norma, con el artículo que aplica. Reúne los niveles máximos permisibles del aire, los episodios de contaminación, los objetivos de calidad del recurso hídrico y el marco normativo.",
       "«Minería de datos»: análisis estadístico e inferencia técnica de cada red, en dos pestañas.",
       "«Análisis avanzado»: pronóstico del aire, incendios por satélite, simulador del ICA7 y hallazgos del mes, con sus fuentes, margen de error y limitaciones.",
       "«Informes»: informes de aire y de corrientes en Word, y el reporte semanal del aire.",
@@ -83,10 +83,10 @@ export const GUIAS_RED: Guia[] = [
     titulo: "Ver una corriente y sus objetivos de calidad",
     preguntas: ["cómo veo un río", "dónde quedó Ríos", "calidad del recurso hídrico", "cómo está el río de Oro", "cumplimiento de los objetivos de calidad", "qué tramo del río está peor", "puntos de monitoreo de una corriente", "calidad del agua de una quebrada"],
     claves: ["rio", "rios", "corriente", "quebrada", "tramo", "objetivos de calidad", "aguas arriba", "aguas abajo", "cumplimiento"],
-    respuesta: "«Objetivos de calidad del recurso hídrico» compara las muestras de cada corriente, río o quebrada, con los valores que la CDMB fijó para el tramo. Muestra el porcentaje que cumple, el perfil de aguas arriba a aguas abajo, el tramo que más desmejora y la mediana por año.",
+    respuesta: "«Objetivos de calidad del recurso hídrico» compara las muestras de cada corriente, río o quebrada, con los valores que la CDMB fijó para el tramo por acuerdo o resolución. La tarjeta de cumplimiento cita el acto y el artículo, por ejemplo el artículo tercero del Acuerdo 1368 de 2018 en el río de Oro. Muestra el porcentaje que cumple, el perfil de aguas arriba a aguas abajo, el tramo que más desmejora y la mediana por año.",
     pasos: ["Abra «Cumplimiento normativo», elija «Objetivos de calidad del recurso hídrico» y la corriente.", "Elija el parámetro, por ejemplo ICA7 u oxígeno disuelto.", "Elija el periodo y pulse «Consultar».", "Toque un punto de la tabla para ver todas sus muestras."],
     enlaces: [{ texto: "Objetivos de calidad del recurso hídrico", href: "/red-monitoreo/rios" }],
-    relacionadas: ["red-ica7", "red-indices-contaminacion"],
+    relacionadas: ["red-normativa", "red-ica7", "red-indices-contaminacion"],
   },
   {
     id: "red-mineria",
@@ -192,7 +192,7 @@ export const GUIAS_RED: Guia[] = [
     titulo: "ICA del aire",
     preguntas: ["qué es el ICA del aire", "qué significa la categoría dañina a la salud de grupos sensibles", "cómo se calcula el índice de calidad del aire", "qué contaminantes tienen ICA", "cada cuánto se calcula el ICA del aire"],
     claves: ["ica del aire", "indice de calidad del aire", "categoria", "buena", "aceptable", "dañina", "peligrosa", "resolucion 2254"],
-    respuesta: "El ICA del aire lleva la concentración de un contaminante a una escala de 0 a 500, según la Resolución 2254 de 2017. A mayor valor, mayor riesgo para la salud. PM10 y PM2.5 se evalúan en 24 horas, ozono y monóxido de carbono en 8 horas, y dióxido de azufre y dióxido de nitrógeno en 1 hora.",
+    respuesta: "El ICA del aire lleva la concentración de un contaminante a una escala de 0 a 500, según los artículos 18 a 21 de la Resolución 2254 de 2017. A mayor valor, mayor riesgo para la salud. PM10 y PM2.5 se evalúan en 24 horas, ozono y monóxido de carbono en 8 horas, y dióxido de azufre y dióxido de nitrógeno en 1 hora.",
     nota: "Si una estación mide varios contaminantes, el informe destaca el ICA más alto. El ICA del aire no se usa en agua: allí se usa el ICA7.",
     enlaces: [
       { texto: "Categorías y fórmula", href: "/red-monitoreo/ayuda#red-ica-aire" },
@@ -203,12 +203,33 @@ export const GUIAS_RED: Guia[] = [
   {
     id: "red-limites-aire",
     modulo: "RED_MONITOREO",
-    titulo: "Límites de la norma de calidad del aire",
-    preguntas: ["cuál es el límite de PM2.5", "cuánto es el máximo permitido de PM10", "límites de la resolución 2254", "qué cambia en 2030", "qué es la línea roja de la gráfica", "días sobre el límite"],
+    titulo: "Niveles máximos permisibles del aire",
+    preguntas: ["cuál es el límite de PM2.5", "cuánto es el máximo permitido de PM10", "límites de la resolución 2254", "qué cambia en 2030", "qué es la línea roja de la gráfica", "días sobre el límite", "qué estaciones cumplen la norma", "el aire cumple la norma"],
     claves: ["limite", "maximo permisible", "norma", "resolucion 2254", "2030", "linea roja", "excedencia"],
-    respuesta: "La Resolución 2254 de 2017 fija un nivel máximo para cada contaminante y tiempo de exposición. La línea roja de las gráficas marca ese límite. Desde el 1 de enero de 2030 bajan los límites anuales de PM2.5, PM10 y dióxido de nitrógeno.",
-    enlaces: [{ texto: "Tabla de límites", href: "/red-monitoreo/ayuda#red-limites-aire" }],
-    relacionadas: ["red-ica-aire", "red-niveles"],
+    respuesta: "El artículo 2 de la Resolución 2254 de 2017 fija un nivel máximo para cada contaminante y tiempo de exposición. La línea roja de las gráficas marca ese límite. Desde el 1 de enero de 2030 bajan los límites anuales de PM2.5, PM10 y dióxido de nitrógeno, y el de 24 horas de dióxido de azufre (artículo 3). La vista «Niveles máximos permisibles del aire» dice qué estaciones cumplen en cada año.",
+    pasos: ["Abra «Cumplimiento normativo»: la primera pestaña es «Niveles máximos permisibles del aire».", "Elija el año y pulse «Consultar».", "Toque una celda para ver los datos de esa estación en el año."],
+    nota: "Un solo día por encima supera el límite de 1, 8 o 24 horas. Para decir que se cumple, y para el promedio anual, se exige dato válido en el 75 % de los días del año. El promedio entre estaciones no sirve para evaluar el cumplimiento (artículo 2, parágrafo 2).",
+    enlaces: [
+      { texto: "Cumplimiento por estación", href: "/red-monitoreo/limites" },
+      { texto: "Tabla de límites", href: "/red-monitoreo/ayuda#red-limites-aire" },
+    ],
+    relacionadas: ["red-normativa", "red-ica-aire", "red-niveles"],
+  },
+  {
+    id: "red-normativa",
+    modulo: "RED_MONITOREO",
+    titulo: "Con qué norma se evalúan los datos",
+    preguntas: ["con qué norma se mide el aire", "con qué norma se evalúa el agua", "qué norma aplica", "qué artículo aplica", "marco normativo de la red de monitoreo", "qué acuerdo fija los objetivos de calidad", "qué resolución aplica al río Frío", "el ICA7 es obligatorio por norma", "dónde leo la resolución 2254"],
+    claves: ["norma", "normativa", "marco normativo", "ley", "decreto", "acuerdo", "resolucion", "articulo", "legal", "1076", "1075", "1368", "protocolo"],
+    respuesta: "El aire se evalúa con la Resolución 2254 de 2017 del Ministerio de Ambiente: límites (artículos 2 y 3), prevención, alerta y emergencia (artículos 9 a 11) e ICA del aire (artículos 18 a 21). El agua se evalúa con los objetivos de calidad que fijó la CDMB según el Decreto 1076 de 2015. Cada corriente tiene su acuerdo o resolución.",
+    pasos: [
+      "Abra «Cumplimiento normativo» y elija «Marco normativo».",
+      "Busque la norma: cada fila dice qué establece el artículo y en qué vista se usa.",
+      "En «Objetivos de calidad por tramo» consulte los valores de cada corriente y el acto que los fijó.",
+    ],
+    nota: "El ICA7, el ICOMI, el ICOMO, el ICOSUS y el ICOTRO son índices técnicos: clasifican el agua, pero no fijan un límite de cumplimiento.",
+    enlaces: [{ texto: "Marco normativo", href: "/red-monitoreo/normativa" }],
+    relacionadas: ["red-limites-aire", "red-niveles", "red-rios"],
   },
   {
     id: "red-niveles",
@@ -216,7 +237,7 @@ export const GUIAS_RED: Guia[] = [
     titulo: "Niveles de prevención, alerta y emergencia",
     preguntas: ["qué es el nivel de prevención", "cuándo se declara alerta por contaminación", "dónde quedó prevención y alerta", "qué episodios de contaminación ha habido", "qué es la condición de declaratoria", "ver las emergencias del aire"],
     claves: ["prevencion", "alerta", "emergencia", "episodio", "declaratoria", "48 horas", "contaminacion"],
-    respuesta: "Son los rangos de la tabla 4 de la Resolución 2254 de 2017. La vista agrupa en un episodio los días seguidos en que una estación llegó a prevención o más. La norma permite declarar el nivel si, en las 48 horas siguientes, el aire sigue en él o en uno mayor más del 75 % del tiempo.",
+    respuesta: "Son los rangos del artículo 10 y la tabla 4 de la Resolución 2254 de 2017. La vista agrupa en un episodio los días seguidos en que una estación llegó a prevención o más. El artículo 11 ordena declarar el nivel si, en las 48 horas siguientes, las medias móviles siguen en su rango más del 75 % del tiempo.",
     pasos: ["Abra «Cumplimiento normativo» y elija «Episodios de contaminación del aire».", "Elija el contaminante, las estaciones y el periodo.", "Toque las fechas de un episodio para ver sus datos."],
     nota: "Muestra episodios pasados: los datos del aire llegan por mes y no son en tiempo real. Declarar un nivel corresponde a la autoridad ambiental.",
     enlaces: [{ texto: "Episodios de contaminación del aire", href: "/red-monitoreo/niveles" }],
@@ -324,6 +345,6 @@ export const GUIAS_RED: Guia[] = [
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
   { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-simulador", "red-hallazgos", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
-  { titulo: "Índices y límites", guias: ["red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
+  { titulo: "Índices y límites", guias: ["red-normativa", "red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];

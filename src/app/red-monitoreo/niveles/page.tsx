@@ -247,7 +247,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
 
 function Rangos() {
   return (
-    <TarjetaTablero icon={ListChecks} titulo="Concentraciones de cada nivel" descripcion="Tabla 4 de la Resolución 2254 de 2017, en µg/m³" detalle={FICHAS_NIVELES.rangos} sinRelleno>
+    <TarjetaTablero icon={ListChecks} titulo="Concentraciones de cada nivel" descripcion="Resolución 2254 de 2017, artículo 10 y tabla 4, en µg/m³" detalle={FICHAS_NIVELES.rangos} sinRelleno>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-stone-200 text-left text-xs text-stone-500">

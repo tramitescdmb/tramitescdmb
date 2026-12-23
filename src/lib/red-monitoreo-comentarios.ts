@@ -4,6 +4,7 @@ import { CATEGORIAS_AGUA, categoriaAgua, MESES, numero, textoIca7, type LluviaRe
 import type { Detenida, FilaEstado, Tramo } from "@/lib/red-monitoreo-estado";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import { codigoPunto } from "@/lib/red-monitoreo-rios";
+import type { Comparacion } from "@/lib/red-monitoreo-limites";
 import { NIVELES, type Episodio } from "@/lib/red-monitoreo-niveles";
 import type { CambioAnual, Continuidad, ResumenSerie } from "@/lib/red-monitoreo-resumen";
 import { datoDiario } from "@/lib/red-monitoreo-fichas";
@@ -338,6 +339,38 @@ export function comentarioNiveles({ lista: eps, rango, nombre }: { lista: Episod
         : `El tiempo que exige el artículo 11 de la Resolución 2254 de 2017 para declarar el nivel se cumplió en ${plural(conCondicion.length, "episodio", "episodios")}.`,
     ]),
   ];
+}
+
+export function comentarioLimites({ comparaciones, anio, parcial, nombre }: { comparaciones: Comparacion[]; anio: number; parcial: string | null; nombre: Nombre }): string[] {
+  const de = (r: Comparacion["resultado"]) => comparaciones.filter((c) => c.resultado === r);
+  const [cumplen, superan, faltan] = [de("cumple"), de("supera"), de("insuficiente")];
+  const evaluadas = cumplen.length + superan.length;
+  const limite = ({ limite: l }: Comparacion) => `${l.contaminante === "Ozono" ? "ozono" : l.contaminante} ${l.anual ? "anual" : `en ${l.tiempo}`}`;
+  /** «PM2.5 en 24 horas: Club Unión (5 días)», un grupo por límite. */
+  const agrupar = (xs: Comparacion[], valor: (c: Comparacion) => string, orden: (c: Comparacion) => number) =>
+    [...Map.groupBy(xs, limite)].map(([k, ys]) => `${k}, ${nombrar([...ys].sort((a, b) => orden(b) - orden(a)).map((c) => `${nombre(c.dato.estacionId)} (${valor(c)})`))}`).join("; ");
+  const media = (c: Comparacion) => `${c.dato.media.toLocaleString("es-CO", { maximumFractionDigits: 2 })} µg/m³`;
+  const cortos = superan.filter((c) => !c.limite.anual);
+  const anuales = superan.filter((c) => c.limite.anual);
+  const medias = comparaciones.filter((c) => c.limite.anual && c.resultado !== "insuficiente");
+  const en2030 = comparaciones.filter((c) => c.resultado2030 === "supera");
+  return [
+    evaluadas === 0
+      ? `Ninguna estación tiene datos suficientes en ${anio} para evaluar los límites.`
+      : unir([
+          `En ${anio}${parcial ? `, con datos hasta el ${fechaTexto(parcial)},` : ""} se evaluaron ${plural(evaluadas, "combinación", "combinaciones")} de estación y límite: ${entero(cumplen.length)} ${cumplen.length === 1 ? "cumple" : "cumplen"} y ${entero(superan.length)} ${superan.length === 1 ? "supera" : "superan"} el límite.`,
+          faltan.length > 0 && `En ${entero(faltan.length)} más no hay datos suficientes para concluir.`,
+        ]),
+    unir([
+      cortos.length > 0 && `Días sobre el límite: ${agrupar(cortos, (c) => plural(c.dato.sobre, "día", "días"), (c) => c.dato.sobre)}.`,
+      medias.length > 0 && (anuales.length === 0 ? "Todos los promedios anuales evaluados están dentro del límite." : `Promedio anual sobre el límite: ${agrupar(anuales, media, (c) => c.dato.media)}.`),
+    ]),
+    evaluadas === 0
+      ? ""
+      : en2030.length === 0
+        ? "Con los niveles que rigen desde 2030, ninguna estación superaría el límite."
+        : `Con los niveles que rigen desde 2030 superarían el límite: ${agrupar(en2030, (c) => (c.limite.anual ? media(c) : plural(c.dato.sobre2030, "día", "días")), (c) => (c.limite.anual ? c.dato.media : c.dato.sobre2030))}.`,
+  ].filter(Boolean);
 }
 
 type PuntoRio = { codigo: string; valor: number; muestras: number };
