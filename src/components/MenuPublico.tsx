@@ -120,11 +120,12 @@ function MenuGrupo({ grupo, pathname }: { grupo: Grupo; pathname: string }) {
   );
 }
 
-export function MenuPublico() {
+export function MenuPublico({ conPqrsd }: { conPqrsd: boolean }) {
   const pathname = usePathname() ?? "";
+  const opciones = conPqrsd ? OPCIONES : OPCIONES.filter((o) => o.label !== "PQRSD");
   return (
     <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Servicios en línea">
-      {OPCIONES.map((o) => {
+      {opciones.map((o) => {
         if ("opciones" in o) return <MenuGrupo key={o.label} grupo={o} pathname={pathname} />;
         const activo = o.activo(pathname);
         const Icono = o.icono;

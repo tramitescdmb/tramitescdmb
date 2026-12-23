@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { pqrsdPublicoVisible } from "@/lib/pqrsd-publico";
 import { MenuPublico } from "@/components/MenuPublico";
 
 export async function PublicShellHeader() {
   const config = await getConfiguracionSitio();
+  const conPqrsd = await pqrsdPublicoVisible();
 
   return (
     <header className="border-b-[3px] border-menu-500 bg-white">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link prefetch={false} href="/pqrsd" className="flex min-w-0 items-center gap-2.5">
+        <Link prefetch={false} href={conPqrsd ? "/pqrsd" : "/solicitud-ambiental"} className="flex min-w-0 items-center gap-2.5">
           {config.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={config.logoUrl} alt="CDMB" className="h-9 w-auto flex-none" />
@@ -22,7 +24,7 @@ export async function PublicShellHeader() {
             <span className="block truncate text-[11px] text-stone-500">Ventanilla de atención al ciudadano</span>
           </span>
         </Link>
-        <MenuPublico />
+        <MenuPublico conPqrsd={conPqrsd} />
       </div>
     </header>
   );

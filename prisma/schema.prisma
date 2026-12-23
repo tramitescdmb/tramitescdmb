@@ -39,6 +39,8 @@ model ConfiguracionSitio {
   redMonitoreoVisibleFuncionarios   Boolean @default(false)
   /// Consulta pública /red-monitoreo (calidad del aire, corrientes e hidrometeorología). Apagada hasta aprobarla.
   redMonitoreoSitioPublico          Boolean @default(false)
+  /// Formulario público /pqrsd y sus enlaces. No afecta la consulta de estado ni las PQRSD del SGDEA.
+  pqrsdSitioPublico                 Boolean @default(true)
   /// Publicación de metadatos por OAI-PMH y CMIS (solo lectura). Se apaga desde Administración › Complementos.
   interoperabilidadActiva           Boolean @default(true)
 

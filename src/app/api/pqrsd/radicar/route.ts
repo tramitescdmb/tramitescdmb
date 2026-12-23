@@ -7,6 +7,7 @@ import { entradaTerceroDesdePersona, radicarRecibida, type EntradaDocumento } fr
 import { leerDatosPersona } from "@/lib/datos-persona";
 import { validarLoteDocumentosSGDEA, MAX_ARCHIVOS_LOTE } from "@/lib/uploads-sgdea";
 import { registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
+import { accesoRadicarPqrsd, MENSAJE_PQRSD_CERRADO } from "@/lib/pqrsd-publico";
 import { verificarLimiteEnvio, llenadoDemasiadoRapido } from "@/lib/anti-abuso";
 import { TERMINO_DIAS_HABILES } from "@/lib/pqrsd";
 
@@ -20,6 +21,9 @@ function generarCodigoSeguimiento() {
 }
 
 export async function POST(req: NextRequest) {
+  const acceso = await accesoRadicarPqrsd();
+  if (!acceso.abierto && !acceso.vistaPrevia) return NextResponse.json({ error: MENSAJE_PQRSD_CERRADO }, { status: 403 });
+
   const { ip, userAgent } = datosPeticion(req.headers);
   const limite = await verificarLimiteEnvio(ip, "pqrsd:radicar");
   if (!limite.permitido) return NextResponse.json({ error: limite.motivo }, { status: 429 });

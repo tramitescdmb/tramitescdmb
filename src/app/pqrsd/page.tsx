@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ShieldCheck, MessageSquareText } from "lucide-react";
 import { PqrsdPublicoForm } from "@/components/PqrsdPublicoForm";
 import { CabeceraTablero } from "@/components/tablero";
+import { accesoRadicarPqrsd, MENSAJE_PQRSD_CERRADO } from "@/lib/pqrsd-publico";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +12,30 @@ export const metadata: Metadata = {
   description: "Radique peticiones, quejas, reclamos, sugerencias y denuncias ante la CDMB.",
 };
 
-export default function PqrsdPublicoPage() {
+export default async function PqrsdPublicoPage() {
+  const { abierto, vistaPrevia } = await accesoRadicarPqrsd();
+  if (!abierto && !vistaPrevia) {
+    return (
+      <CabeceraTablero
+        icon={MessageSquareText}
+        titulo="PQRSD"
+        descripcion={
+          <>
+            {MENSAJE_PQRSD_CERRADO} Si ya tiene un radicado, puede{" "}
+            <Link href="/pqrsd/consultar" className="text-cdmb-700 underline hover:no-underline">consultar su estado</Link>.
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">
+      {vistaPrevia && (
+        <p className="rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-800" role="status">
+          Vista previa: el formulario está apagado en Administración → Módulos. La ciudadanía no puede radicar aquí.
+        </p>
+      )}
       <CabeceraTablero
         icon={MessageSquareText}
         titulo="Peticiones, quejas, reclamos, sugerencias y denuncias"
