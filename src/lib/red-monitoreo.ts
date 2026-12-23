@@ -106,7 +106,7 @@ export function parametroDe(red: string, codigo: string): Parametro | undefined 
 }
 
 /** El nombre con su unidad, sin repetirla cuando ya hace parte del nombre (ICA7). */
-export function nombreConUnidad(p: Parametro): string {
+export function nombreConUnidad(p: Pick<Parametro, "codigo" | "nombre" | "unidad">): string {
   return p.unidad && !p.nombre.includes(p.unidad) ? `${p.nombre} (${p.unidad})` : p.nombre;
 }
 

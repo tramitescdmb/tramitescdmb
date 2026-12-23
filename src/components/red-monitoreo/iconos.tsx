@@ -107,6 +107,7 @@ const ICONOS: Record<string, LucideIcon> = {
   Informes: FileText,
   "Mis informes": ChartColumn,
   "Constructor de informes": SlidersHorizontal,
+  "Constructor de tableros": LayoutDashboard,
   "Estado de la red": Activity,
   Sincronización: RefreshCw,
   Ayuda: CircleQuestionMark,

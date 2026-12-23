@@ -376,7 +376,20 @@ export const GUIAS_RED: Guia[] = [
     pasos: ["Abra «Mis informes», en la parte de arriba, y pulse «Nuevo informe».", "Elija el periodo. Las redes, los parámetros y las estaciones sin datos en esas fechas salen en gris.", "Elija la red, el parámetro y las estaciones. Si quiere, agregue otro parámetro para cruzarlo.", "Elija el tipo de gráfica, escriba un nombre y pulse «Guardar»."],
     nota: "Que dos parámetros cambien juntos no prueba que uno cause el otro.",
     enlaces: [{ texto: "Mis informes", href: "/red-monitoreo/mis-informes" }],
-    relacionadas: ["red-consultar", "red-informes"],
+    relacionadas: ["red-tableros", "red-consultar", "red-informes"],
+    requiere: "RED_CONSTRUCTOR",
+  },
+  {
+    id: "red-tableros",
+    modulo: "RED_MONITOREO",
+    titulo: "Armar un tablero con varias gráficas",
+    preguntas: ["cómo hago un tablero", "puedo poner varias gráficas en una página", "cómo filtro todas las gráficas con un clic", "cómo guardo una vista del tablero", "se puede ver por días", "cómo paso el tablero a PDF"],
+    claves: ["tablero propio", "power bi", "varias graficas", "filtro cruzado", "vista guardada", "pieza", "matriz", "dashboard"],
+    respuesta: "Un tablero reúne varias piezas con el mismo periodo: cifras, líneas, áreas, columnas, barras, porcentajes por categoría, matriz de colores, mapa, dispersión y texto. Al hacer clic en una estación, un municipio, un año o un mes, las demás piezas se filtran; otro clic quita el filtro. «Días sobre el límite» usa el límite de la norma y «Cambio frente al año anterior» compara los mismos meses en la misma estación.",
+    pasos: ["Abra «Mis informes» y pulse «Nuevo tablero». Elija una plantilla o empiece en blanco.", "Pulse «Agregar pieza» y escoja el tipo, el parámetro y el cálculo. Con el lápiz se edita y arrastrándola se mueve.", "Pulse «Ver sin editar» y haga clic en las gráficas para filtrar. Con un año o un mes elegido aparece la opción de ver sus meses o sus días.", "Con «Guardar como vista» los filtros quedan en un botón. Escriba el nombre del tablero y pulse «Guardar»."],
+    nota: "El periodo del tablero se cuenta por meses completos. Solo lo ve quien lo creó.",
+    enlaces: [{ texto: "Mis informes", href: "/red-monitoreo/mis-informes" }],
+    relacionadas: ["red-constructor", "red-descargar"],
     requiere: "RED_CONSTRUCTOR",
   },
   {
@@ -395,7 +408,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-constructor", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-constructor", "red-tableros", "red-sin-datos"] },
   { titulo: "Parámetros, índices y límites", guias: ["red-parametros", "red-normativa", "red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];

@@ -1,0 +1,385 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Bookmark, Eye, Pencil, Plus, Printer, Save, X } from "lucide-react";
+import { SelectorFecha } from "@/components/red-monitoreo/SelectorFecha";
+import { Plegado } from "@/components/red-monitoreo/Plegado";
+import { consultaDe, useConjuntos } from "@/components/red-monitoreo/panel/conjuntos";
+import { ajustar, EditorPieza } from "@/components/red-monitoreo/panel/EditorPieza";
+import { PiezaPanel, type AccionPieza } from "@/components/red-monitoreo/panel/PiezaPanel";
+import { PERIODOS, rangoDe, type Rango } from "@/lib/red-monitoreo";
+import { claveTexto, MAX_NOMBRE, sitioDe } from "@/lib/red-monitoreo-constructor";
+import { MESES } from "@/lib/red-monitoreo-estadistica";
+import { intervalo } from "@/lib/red-monitoreo-formato";
+import { conUnAnioMas, filtrar, filtrosDePieza, MAX_PIEZAS, MAX_VISTAS, mesesEnteros, PLANTILLAS, relacionar, type Filtros, type Origen, type Panel as Definicion, type Pieza } from "@/lib/red-monitoreo-panel";
+import type { ParametroPanel } from "@/lib/red-monitoreo-panel-datos";
+
+const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm font-normal text-stone-900";
+const ROTULO = "text-xs font-medium text-stone-600";
+const SECUNDARIO = "inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50";
+const VACIO: Definicion = { tipo: "tablero", periodo: { clave: "5" }, filtros: {}, piezas: [], vistas: [] };
+const nuevoId = () => Math.random().toString(36).slice(2, 10);
+const conId = (z: Pieza) => ({ ...z, id: nuevoId() });
+const NOMBRE_FILTRO: Record<keyof Filtros, string> = { anio: "Año", mes: "Mes", temporada: "Mes del año", municipio: "Municipio", estacion: "Estación" };
+
+export function Panel({ inicial, informe, parametros: lista, limites, meses }: { inicial: Definicion | null; informe: { id: string; nombre: string } | null; parametros: ParametroPanel[]; limites: Rango; meses: string[] }) {
+  const parametros = useMemo(() => new Map(lista.map((p) => [`${p.red}|${p.codigo}`, p])), [lista]);
+  const [d, setD] = useState<Definicion>(() => (inicial ? { ...inicial, piezas: inicial.piezas.map((z) => (z.id ? z : conId(z))) } : VACIO));
+  const [filtros, setFiltros] = useState<Filtros>(d.filtros);
+  const [origen, setOrigen] = useState<Origen>({});
+  const [edicion, setEdicion] = useState(!informe);
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [arrastrada, setArrastrada] = useState<string | null>(null);
+  const [destino, setDestino] = useState<string | null>(null);
+  const [guardado, setGuardado] = useState(informe);
+  const [nombre, setNombre] = useState(informe?.nombre ?? "");
+  const [nombreVista, setNombreVista] = useState<string | null>(null);
+  const [estado, setEstado] = useState<{ tipo: "listo" | "guardando" | "error" | "guardado"; texto?: string }>({ tipo: "listo" });
+  const [cambios, setCambios] = useState(false);
+
+  const rango = useMemo(() => mesesEnteros("clave" in d.periodo ? rangoDe(d.periodo.clave, limites) : d.periodo), [d.periodo, limites]);
+  const cambiar = (parte: Partial<Definicion>) => {
+    setD((x) => ({ ...x, ...parte }));
+    setCambios(true);
+    setEstado({ tipo: "listo" });
+  };
+  const conPiezas = (f: (zs: Pieza[]) => Pieza[]) => cambiar({ piezas: f(d.piezas) });
+
+  useEffect(() => {
+    if (!cambios) return;
+    const avisar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [cambios]);
+
+  // ── Filtros ──
+  /** Un segundo clic en lo mismo quita el filtro. Un año y un mes suelto se reemplazan entre sí. */
+  const elegir = useCallback((pieza: string | null, campo: keyof Filtros, valor: string) => {
+    const quitar = (f: Record<string, string | undefined>) => {
+      const n = { ...f, [campo]: undefined };
+      if (campo === "mes") n.anio = n.temporada = undefined;
+      if (campo === "anio" || campo === "temporada") n.mes = undefined;
+      return n;
+    };
+    setFiltros((f) => ({ ...quitar(f), [campo]: valor && f[campo] !== valor ? valor : undefined }));
+    setOrigen((o) => ({ ...quitar(o), [campo]: pieza ?? undefined }));
+  }, []);
+  const elegirDe = useMemo(() => new Map(d.piezas.map((z) => [z.id, (campo: keyof Filtros, valor: string) => elegir(z.id, campo, valor)])), [d.piezas, elegir]);
+  const limpiar = () => {
+    setFiltros({});
+    setOrigen({});
+  };
+  const activos = (Object.keys(NOMBRE_FILTRO) as (keyof Filtros)[]).filter((k) => filtros[k]);
+
+  // ── Datos para las listas de municipios y estaciones, y para decir cómo se relacionan ──
+  const usados = [...new Set(d.piezas.flatMap((z) => (z.tipo === "texto" ? [] : [`${z.red}|${z.parametro}`, ...(z.tipo === "dispersion" && z.parametro2 ? [`${z.red2}|${z.parametro2}`] : [])])))].flatMap((k) => parametros.get(k) ?? []);
+  const leidos = useConjuntos(usados.map((p) => consultaDe(p, conUnAnioMas(rango))));
+  const lugares = new Map<string, { nombre: string; municipio: string | null; conDatos: boolean }>();
+  for (const c of leidos) {
+    if (!c) continue;
+    const con = new Set(filtrar(c, {}, rango).map((f) => f.e));
+    c.estaciones.forEach((e, i) => {
+      const previo = lugares.get(sitioDe(e.id));
+      lugares.set(sitioDe(e.id), { nombre: e.nombre, municipio: e.municipio, conDatos: con.has(i) || previo?.conDatos === true });
+    });
+  }
+  const estaciones = [...lugares].sort((a, b) => Number(b[1].conDatos) - Number(a[1].conDatos) || a[1].nombre.localeCompare(b[1].nombre, "es"));
+  const municipios = [...Map.groupBy([...lugares.values()].filter((l) => l.municipio), (l) => l.municipio!)].map(([m, ls]) => ({ nombre: m, conDatos: ls.some((l) => l.conDatos) })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const textoFiltro = (k: keyof Filtros) => (k === "mes" ? claveTexto(filtros.mes!) : k === "temporada" ? MESES[Number(filtros.temporada) - 1] : k === "estacion" ? (lugares.get(filtros.estacion!)?.nombre ?? filtros.estacion) : filtros[k]);
+
+  // ── Piezas ──
+  const agregar = () => {
+    const ultima = d.piezas[d.piezas.length - 1];
+    const base = parametros.get(`${ultima?.red}|${ultima?.parametro}`) ?? lista[0];
+    const z = ajustar({ id: nuevoId(), tipo: "columnas", red: base.red, parametro: base.codigo, medida: "usual", ancho: 1 }, parametros);
+    conPiezas((zs) => [...zs, z]);
+    setEdicion(true);
+    setAbierta(z.id);
+  };
+  const accion = (z: Pieza, a: AccionPieza) => {
+    if (a === "editar") return setAbierta(z.id);
+    if (a === "quitar") {
+      if (abierta === z.id) setAbierta(null);
+      return conPiezas((zs) => zs.filter((x) => x.id !== z.id));
+    }
+    conPiezas((zs) => {
+      const i = zs.findIndex((x) => x.id === z.id);
+      if (a === "duplicar") return [...zs.slice(0, i + 1), conId(z), ...zs.slice(i + 1)];
+      const otras = zs.filter((x) => x.id !== z.id);
+      return [...otras.slice(0, a === "antes" ? i - 1 : i + 1), z, ...otras.slice(a === "antes" ? i - 1 : i + 1)];
+    });
+  };
+  /** Se mueve al soltar: si se moviera al pasar, las piezas de distinto tamaño saltarían bajo el cursor. */
+  const soltar = (en: string) => {
+    const [de, a] = [arrastrada, en].map((x) => d.piezas.findIndex((z) => z.id === x));
+    if (de >= 0 && a >= 0 && de !== a)
+      conPiezas((zs) => {
+        const otras = zs.filter((_, k) => k !== de);
+        return [...otras.slice(0, a), zs[de], ...otras.slice(a)];
+      });
+    terminar();
+  };
+  const terminar = () => {
+    setArrastrada(null);
+    setDestino(null);
+  };
+  const editada = d.piezas.find((z) => z.id === abierta);
+  // La pieza que se edita queda a la vista para notar cada cambio.
+  useEffect(() => {
+    if (abierta) document.getElementById(`pieza-${abierta}`)?.scrollIntoView({ block: "center" });
+  }, [abierta]);
+  const cerrarEditor = useCallback(() => setAbierta(null), []);
+
+  async function guardar(id?: string) {
+    if (!nombre.trim()) return setEstado({ tipo: "error", texto: "Escriba un nombre para el tablero." });
+    setEstado({ tipo: "guardando" });
+    const consulta = JSON.stringify({ ...d, filtros });
+    const res = await fetch("/api/red-monitoreo/mis-informes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, nombre, consulta }) }).catch(() => null);
+    const r = (await res?.json().catch(() => null)) as { id?: string; error?: string } | null;
+    if (!res?.ok || !r?.id) return setEstado({ tipo: "error", texto: r?.error ?? "No se pudo guardar. Si la sesión venció, ingrese en otra pestaña y vuelva a pulsar «Guardar»." });
+    setGuardado({ id: r.id, nombre: nombre.trim() });
+    setCambios(false);
+    setEstado({ tipo: "guardado", texto: "Guardado en «Mis informes»." });
+    window.history.replaceState(null, "", `/red-monitoreo/mis-informes/tablero?informe=${r.id}`);
+  }
+
+  const escogerMes = (k: "desde" | "hasta", mes: string) => {
+    const n = { desde: rango.desde.slice(0, 7), hasta: rango.hasta.slice(0, 7), [k]: mes };
+    if (n.desde > n.hasta) n[k === "desde" ? "hasta" : "desde"] = (k === "desde" ? limites.hasta : limites.desde).slice(0, 7);
+    cambiar({ periodo: mesesEnteros({ desde: `${n.desde}-01`, hasta: `${n.hasta}-01` }) });
+  };
+
+  if (d.piezas.length === 0 && !cambios) {
+    return (
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold text-stone-900">Elija cómo empezar</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {PLANTILLAS.map((t) => (
+            <button key={t.nombre} type="button" onClick={() => cambiar({ periodo: { clave: t.periodo }, piezas: t.piezas.filter((z) => parametros.has(`${z.red}|${z.parametro}`)).map((z) => conId(ajustar(z, parametros))) })} className="rounded-md border border-stone-200 bg-white p-4 text-left hover:border-cdmb-600">
+              <span className="block font-semibold text-stone-900">{t.nombre}</span>
+              <span className="mt-1 block text-sm text-stone-600">{t.detalle}</span>
+            </button>
+          ))}
+          <button type="button" onClick={agregar} className="rounded-md border border-dashed border-stone-400 bg-white p-4 text-left hover:border-cdmb-600">
+            <span className="block font-semibold text-stone-900">En blanco</span>
+            <span className="mt-1 block text-sm text-stone-600">Agregue las piezas una por una.</span>
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="hidden print:block">
+        <h1 className="text-xl font-semibold">{nombre || "Tablero"}</h1>
+        <p className="text-sm">
+          Red de monitoreo, CDMB. Periodo: {intervalo(rango.desde, rango.hasta)}.{activos.map((k) => ` ${NOMBRE_FILTRO[k]}: ${textoFiltro(k)}.`)}
+        </p>
+      </div>
+
+      {guardado && <h2 className="text-lg font-semibold text-stone-900 print:hidden">{nombre || guardado.nombre}</h2>}
+      <section aria-label="Periodo y filtros" className="space-y-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SelectorFecha rotulo="Desde" valor={rango.desde.slice(0, 7)} limites={limites} meses={meses} soloMes onChange={(m) => escogerMes("desde", m)} />
+          <SelectorFecha rotulo="Hasta" valor={rango.hasta.slice(0, 7)} limites={limites} meses={meses} extremo="hasta" soloMes onChange={(m) => escogerMes("hasta", m)} />
+          <label className={ROTULO}>
+            Municipio
+            <select value={filtros.municipio ?? ""} onChange={(e) => elegir(null, "municipio", e.target.value)} className={CAMPO}>
+              <option value="">Todos</option>
+              {municipios.map((m) => (
+                <option key={m.nombre} value={m.nombre} disabled={!m.conDatos}>
+                  {m.nombre}
+                  {m.conDatos ? "" : " (sin datos en el periodo)"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={ROTULO}>
+            Estación
+            <select value={filtros.estacion ?? ""} onChange={(e) => elegir(null, "estacion", e.target.value)} className={CAMPO}>
+              <option value="">Todas</option>
+              {estaciones.map(([id, e]) => (
+                <option key={id} value={id} disabled={!e.conDatos}>
+                  {e.nombre}
+                  {e.municipio ? `, ${e.municipio}` : ""}
+                  {e.conDatos ? "" : " (sin datos en el periodo)"}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {PERIODOS.map((x) => {
+            const activo = "clave" in d.periodo && d.periodo.clave === x.clave;
+            return (
+              <button key={x.clave} type="button" aria-pressed={activo} onClick={() => cambiar({ periodo: { clave: x.clave } })} className={`rounded-full px-3 py-1 text-xs font-medium ${activo ? "bg-stone-900 text-white" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}>
+                {x.nombre}
+              </button>
+            );
+          })}
+        </div>
+        {(d.vistas.length > 0 || activos.length > 0) && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3 text-sm">
+            {d.vistas.map((v, i) => (
+              <span key={`${v.nombre}${i}`} className="inline-flex items-center rounded-md border border-stone-300">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFiltros(v.filtros);
+                    setOrigen({});
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 font-medium text-stone-800 hover:bg-stone-50"
+                >
+                  <Bookmark className="h-3.5 w-3.5" aria-hidden />
+                  {v.nombre}
+                </button>
+                {edicion && (
+                  <button type="button" aria-label={`Quitar la vista ${v.nombre}`} onClick={() => cambiar({ vistas: d.vistas.filter((_, k) => k !== i) })} className="px-1.5 py-1 text-stone-500 hover:text-stone-900">
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                )}
+              </span>
+            ))}
+            {activos.map((k) => (
+              <button key={k} type="button" onClick={() => elegir(null, k, "")} className="inline-flex items-center gap-1.5 rounded-full bg-cdmb-50 px-3 py-1 text-xs font-medium text-cdmb-800 ring-1 ring-cdmb-600 hover:bg-white">
+                {NOMBRE_FILTRO[k]}: {textoFiltro(k)}
+                <X className="h-3.5 w-3.5" aria-label="Quitar" />
+              </button>
+            ))}
+            {activos.length > 0 && (
+              <button type="button" onClick={limpiar} className="text-xs font-medium text-cdmb-700 hover:underline">
+                Quitar filtros
+              </button>
+            )}
+            {activos.length > 0 && d.vistas.length < MAX_VISTAS && nombreVista === null && (
+              <button type="button" onClick={() => setNombreVista("")} className="text-xs font-medium text-cdmb-700 hover:underline">
+                Guardar como vista
+              </button>
+            )}
+            {nombreVista !== null && (
+              <form
+                className="flex items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (nombreVista.trim()) cambiar({ vistas: [...d.vistas, { nombre: nombreVista.trim(), filtros: JSON.parse(JSON.stringify(filtros)) }] });
+                  setNombreVista(null);
+                }}
+              >
+                <input autoFocus value={nombreVista} maxLength={60} onChange={(e) => setNombreVista(e.target.value)} aria-label="Nombre de la vista" placeholder="Nombre de la vista" className="rounded-md border border-stone-300 px-2 py-1 text-sm" />
+                <button type="submit" className="text-xs font-medium text-cdmb-700 hover:underline">
+                  Agregar
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <p className="text-sm text-stone-600">{edicion ? "Arrastre las piezas para ordenarlas, o edítelas con el lápiz." : "Haga clic en una barra, un punto o un año para filtrar las demás piezas."}</p>
+        <div className="flex flex-wrap gap-2">
+          {edicion && (
+            <button type="button" onClick={agregar} disabled={d.piezas.length >= MAX_PIEZAS} className={SECUNDARIO}>
+              <Plus className="h-4 w-4" aria-hidden />
+              Agregar pieza
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setEdicion(!edicion);
+              setAbierta(null);
+            }}
+            className={SECUNDARIO}
+          >
+            {edicion ? <Eye className="h-4 w-4" aria-hidden /> : <Pencil className="h-4 w-4" aria-hidden />}
+            {edicion ? "Ver sin editar" : "Editar"}
+          </button>
+          <button type="button" onClick={() => window.print()} className={SECUNDARIO}>
+            <Printer className="h-4 w-4" aria-hidden />
+            PDF
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 print:grid-cols-3">
+        {d.piezas.map((z, i) => (
+          <PiezaPanel
+            key={z.id}
+            z={z}
+            parametros={parametros}
+            rango={rango}
+            {...repartirFiltros(filtros, origen, z.id)}
+            elegir={elegirDe.get(z.id)!}
+            edicion={edicion}
+            accion={(a) => accion(z, a)}
+            arrastre={{ activa: arrastrada === z.id, destino: arrastrada !== null && arrastrada !== z.id && destino === z.id, empezar: () => setArrastrada(z.id), pasar: () => arrastrada && setDestino(z.id), soltar: () => soltar(z.id), terminar }}
+            orden={{ primera: i === 0, ultima: i === d.piezas.length - 1 }}
+          />
+        ))}
+      </div>
+
+      {usados.length > 1 && (
+        <Plegado titulo="Cómo se relacionan los datos">
+          <ul className="space-y-1.5 text-sm text-stone-700">
+            {usados.flatMap((a, i) =>
+              usados.slice(i + 1).map((b, j) => {
+                const [x, y] = [leidos[i], leidos[i + 1 + j]];
+                if (!x || !y) return null;
+                const r = relacionar(x, y);
+                return (
+                  <li key={`${a.red}${a.codigo}${b.red}${b.codigo}`}>
+                    <span className="font-medium text-stone-900">
+                      {a.nombre} y {b.nombre}:
+                    </span>{" "}
+                    {r.estaciones ? `se unen por ${r.estaciones === 1 ? "1 estación" : `${r.estaciones} estaciones`} y por fecha.` : r.municipios ? `no comparten estaciones; se unen por ${r.municipios === 1 ? "1 municipio" : `${r.municipios} municipios`} y por fecha.` : "no comparten estaciones ni municipios; solo se unen por fecha."}
+                  </li>
+                );
+              }),
+            )}
+          </ul>
+        </Plegado>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void guardar(guardado?.id);
+        }}
+        className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden"
+      >
+        <label className={`min-w-0 flex-1 basis-64 ${ROTULO}`}>
+          Nombre del tablero
+          <input
+            value={nombre}
+            maxLength={MAX_NOMBRE}
+            required
+            onChange={(e) => {
+              setNombre(e.target.value);
+              setCambios(true);
+            }}
+            className={CAMPO}
+          />
+        </label>
+        <button type="submit" disabled={estado.tipo === "guardando" || d.piezas.length === 0} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-60">
+          <Save className="h-4 w-4" aria-hidden />
+          {guardado ? "Guardar cambios" : "Guardar"}
+        </button>
+        {guardado && (
+          <button type="button" disabled={estado.tipo === "guardando"} onClick={() => guardar()} className={SECUNDARIO}>
+            Guardar como nuevo
+          </button>
+        )}
+        <p role="status" className={`basis-full text-xs ${estado.tipo === "error" ? "text-red-700" : "text-stone-600"}`}>
+          {estado.texto ?? (cambios ? "Hay cambios sin guardar." : "Solo usted lo ve. Los datos se leen de nuevo cada vez que lo abra.")}
+        </p>
+      </form>
+      {editada && <EditorPieza z={editada} parametros={parametros} rango={rango} cambiar={(z) => conPiezas((zs) => zs.map((x) => (x.id === z.id ? z : x)))} cerrar={cerrarEditor} />}
+    </div>
+  );
+}
+
+function repartirFiltros(f: Filtros, origen: Origen, id: string): { filtros: Filtros; propios: Filtros } {
+  return { filtros: filtrosDePieza(f, origen, id), propios: Object.fromEntries((Object.keys(f) as (keyof Filtros)[]).flatMap((k) => (f[k] && origen[k] === id ? [[k, f[k]]] : []))) };
+}

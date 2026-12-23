@@ -5,6 +5,7 @@ import { AGRUPACIONES, MAX_CONSULTA, MAX_INFORMES, MAX_NOMBRE, nombreCalculo } f
 import { consultarDefinicion, leerDefinicion } from "@/lib/red-monitoreo-constructor-datos";
 import { decimal, respuestaCsv, seguro } from "@/lib/red-monitoreo-csv";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
+import { esPanel, leerPanel } from "@/lib/red-monitoreo-panel";
 
 export const runtime = "nodejs";
 
@@ -46,15 +47,24 @@ export async function POST(req: NextRequest) {
   if (nombre.length > MAX_NOMBRE) return error(`El nombre admite hasta ${MAX_NOMBRE} letras.`, 400);
   if (typeof cuerpo?.consulta !== "string" || cuerpo.consulta.length > MAX_CONSULTA) return error("El informe no se pudo leer. Recargue la página.", 400);
   // Se guarda la definición ya revisada, no lo que mande el navegador.
-  const d = await leerDefinicion(consultaDe(new URLSearchParams(cuerpo.consulta)));
-  if (!d) return error("Sin datos registrados.", 400);
+  let consulta: string;
+  if (esPanel(cuerpo.consulta)) {
+    const panel = leerPanel(cuerpo.consulta);
+    if (!panel) return error("El tablero no se pudo leer. Recargue la página.", 400);
+    if (panel.piezas.length === 0) return error("Agregue al menos una pieza antes de guardar.", 400);
+    consulta = JSON.stringify(panel);
+  } else {
+    const d = await leerDefinicion(consultaDe(new URLSearchParams(cuerpo.consulta)));
+    if (!d) return error("Sin datos registrados.", 400);
+    consulta = d.consulta;
+  }
 
   if (typeof cuerpo.id === "string") {
-    const { count } = await db.monitoreoInforme.updateMany({ where: { id: cuerpo.id, usuarioId }, data: { nombre, consulta: d.consulta } });
+    const { count } = await db.monitoreoInforme.updateMany({ where: { id: cuerpo.id, usuarioId }, data: { nombre, consulta } });
     return count ? NextResponse.json({ id: cuerpo.id }) : error("El informe ya no existe.", 404);
   }
   if ((await db.monitoreoInforme.count({ where: { usuarioId } })) >= MAX_INFORMES) return error(`Tiene ${MAX_INFORMES} informes guardados, que es el máximo. Elimine alguno.`, 400);
-  const { id } = await db.monitoreoInforme.create({ data: { usuarioId, nombre, consulta: d.consulta }, select: { id: true } });
+  const { id } = await db.monitoreoInforme.create({ data: { usuarioId, nombre, consulta }, select: { id: true } });
   return NextResponse.json({ id });
 }
 
