@@ -27,14 +27,15 @@ export function MenuRed({ mineria, informes }: { mineria: boolean; informes: boo
   const consulta = esRed(red) ? `?red=${red}` : "";
   const oculta: Record<string, boolean> = { "/red-monitoreo/mineria": !mineria, "/red-monitoreo/avanzado": !mineria, "/red-monitoreo/informes": !informes, "/red-monitoreo/estado": !informes };
   return (
-    <nav className="-mx-1 flex flex-wrap gap-1 print:hidden" aria-label="Red de monitoreo">
+    // Una sola fila cuando el encabezado llega a su ancho completo. Por debajo, dos filas de cuatro columnas iguales: ninguna opción queda suelta.
+    <nav className="-mx-1.5 grid grid-cols-4 gap-1 min-[1152px]:flex min-[1152px]:justify-between min-[1152px]:gap-0.5 print:hidden" aria-label="Red de monitoreo">
       {VISTAS.filter(([href]) => !oculta[href]).map(([href, nombre]) => (
         <Link
           key={href}
           prefetch={false}
           href={`${href}${consulta}`}
           aria-current={activa(href) ? "page" : undefined}
-          className={`rounded-md inline-flex items-center gap-1.5 px-2 py-2 text-sm font-medium ${activa(href) ? "bg-cdmb-600 text-white" : "text-stone-700 hover:bg-stone-100"}`}
+          className={`flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-xs font-medium leading-tight sm:flex-row sm:justify-center sm:gap-1.5 sm:px-1.5 min-[1152px]:whitespace-nowrap min-[1152px]:text-sm ${activa(href) ? "bg-cdmb-600 text-white" : "text-stone-700 hover:bg-stone-100"}`}
         >
           <Icono de={nombre} />
           {nombre}
