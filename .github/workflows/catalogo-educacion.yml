@@ -1,0 +1,71 @@
+name: Catálogo de educación (MEN)
+
+# Tarea automática (23-dic-2026): cada mes descarga de datos.gov.co los listados del Ministerio de Educación
+# (instituciones y programas del SNIES, colegios del DUE) que usa GECON en la educación formal del oferente.
+# Si cambiaron, abre un PR en borrador «sin esquema» con la copia nueva en data/educacion: la fusión la decide una
+# persona. Al subir cambios al propio script en una rama, la copia se regenera y se agrega a esa misma rama.
+
+on:
+  schedule:
+    - cron: "17 11 3 * *" # el día 3 de cada mes, 6:17 a. m. en Bogotá
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/catalogo-educacion.mjs
+      - .github/workflows/catalogo-educacion.yml
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: catalogo-educacion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Descargar los listados del MEN
+        run: node scripts/catalogo-educacion.mjs
+
+      - name: ¿Cambió algo?
+        id: cambios
+        run: |
+          if git status --porcelain -- data/educacion | grep -q .; then echo "hay=si" >> "$GITHUB_OUTPUT"; else echo "hay=no" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Agregar la copia a la rama del cambio
+        if: steps.cambios.outputs.hay == 'si' && github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/educacion
+          git commit -m "GECON: copia del catálogo de educación del MEN (datos.gov.co)"
+          git push
+
+      - name: Abrir el PR con la copia nueva
+        if: steps.cambios.outputs.hay == 'si' && github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rama="catalogo-educacion-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$rama"
+          git add data/educacion
+          git commit -m "GECON: catálogo de educación del MEN actualizado ($(date -u +%Y-%m-%d))"
+          git push -u origin "$rama"
+          totales=$(node -e 'const f=require("./data/educacion/fuente.json");const t=f.totales;console.log(`${t.instituciones} instituciones, ${t.programas} programas y ${t.colegios} colegios`)')
+          gh pr create --draft --base main --head "$rama" --label "sin esquema" \
+            --title "GECON: catálogo de educación del MEN actualizado ($(date -u +%Y-%m-%d))" \
+            --body "Tarea automática mensual: copia nueva de los listados del Ministerio de Educación en datos.gov.co (SNIES y DUE) que usa GECON en la educación formal del oferente: ${totales}. Solo cambia data/educacion. Sin cambio de esquema.
+
+          Los PR que abre esta tarea no corren el CI por sí solos (regla de GitHub): para verlo, cierre y reabra el PR o suba un commit."

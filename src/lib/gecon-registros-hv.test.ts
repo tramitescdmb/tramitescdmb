@@ -16,7 +16,10 @@ describe("registros de la hoja de vida como en el SIGEP II", () => {
       error: "La fecha de grado no puede ser posterior a hoy.",
     });
     const d = ok(normalizarDatosRegistro("educacion_formal", { tipo: "FORMAL", nivel: "MAESTRIA", institucion: "  Universidad  X ", titulo: "Magíster", enCurso: true, fechaGrado: "2020-01-01" }, HOY));
-    expect(d).toEqual({ tipo: "FORMAL", nivel: "MAESTRIA", institucion: "Universidad X", titulo: "Magíster", enCurso: true, fechaGrado: null });
+    expect(d).toEqual({ tipo: "FORMAL", nivel: "MAESTRIA", institucion: "Universidad X", titulo: "Magíster", enCurso: true, fechaGrado: null, codigoInstitucion: null, codigoPrograma: null });
+    // Elegido del catálogo del MEN: quedan los códigos; un código que no es número no se guarda.
+    const del = ok(normalizarDatosRegistro("educacion_formal", { tipo: "FORMAL", nivel: "PROFESIONAL", institucion: "UIS", titulo: "Ingeniería", fechaGrado: "2007-11-25", codigoInstitucion: "1204", codigoPrograma: "x1" }, HOY));
+    expect(del).toMatchObject({ codigoInstitucion: "1204", codigoPrograma: null });
     expect(resumenRegistro(d)).toBe("Magíster · Universidad X · en curso");
   });
 

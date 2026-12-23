@@ -49,7 +49,18 @@ export type NivelIdioma = (typeof NIVELES_IDIOMA)[number];
 
 /** Los datos de un registro. Las fechas van como AAAA-MM-DD. */
 export type DatosRegistro =
-  | { tipo: "FORMAL"; nivel: NivelFormal; institucion: string; titulo: string; enCurso: boolean; fechaGrado: string | null }
+  | {
+      tipo: "FORMAL";
+      nivel: NivelFormal;
+      institucion: string;
+      titulo: string;
+      enCurso: boolean;
+      fechaGrado: string | null;
+      /** Código DANE del colegio o código SNIES de la institución, si se eligió del catálogo del MEN. */
+      codigoInstitucion?: string | null;
+      /** Código SNIES del programa, si se eligió del catálogo del MEN. */
+      codigoPrograma?: string | null;
+    }
   | { tipo: "ETDH" | "INFORMAL"; institucion: string; titulo: string; horas: number | null; fechaFin: string }
   | { tipo: "IDIOMA"; idioma: string; nivel: NivelIdioma; institucion: string | null }
   | { tipo: "LABORAL" | "DOCENTE"; entidad: string; cargo: string; fechaIngreso: string; trabajoActual: boolean; fechaRetiro: string | null };
@@ -85,7 +96,9 @@ export function normalizarDatosRegistro(ranura: RanuraConRegistro, entrada: unkn
     const fechaGrado = enCurso ? null : fecha(e.fechaGrado);
     if (!enCurso && !fechaGrado) return { error: "Escriba la fecha de grado o marque «En curso»." };
     if (futura(fechaGrado)) return { error: "La fecha de grado no puede ser posterior a hoy." };
-    return { datos: { tipo, nivel, institucion, titulo, enCurso, fechaGrado } };
+    // Los códigos del catálogo del MEN son solo números; lo escrito a mano queda sin código.
+    const codigo = (v: unknown) => (/^\d{1,15}$/.test(texto(v, 15)) ? texto(v, 15) : null);
+    return { datos: { tipo, nivel, institucion, titulo, enCurso, fechaGrado, codigoInstitucion: codigo(e.codigoInstitucion), codigoPrograma: nivel === "BACHILLER" ? null : codigo(e.codigoPrograma) } };
   }
   if (tipo === "ETDH" || tipo === "INFORMAL") {
     const institucion = texto(e.institucion);
