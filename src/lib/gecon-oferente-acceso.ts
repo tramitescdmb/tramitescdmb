@@ -22,7 +22,8 @@ import { hashPassword } from "@/lib/password";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { validarPoliticaPassword } from "@/lib/password-policy";
 import { obtenerSolicitud, paraPermisos } from "@/lib/gecon-solicitudes";
-import { esUnidadGestoraDe, puedeGestionarSolicitud } from "@/lib/gecon-solicitud";
+import { EVENTO_AUTORIZACION_OFERENTE, esUnidadGestoraDe, puedeGestionarSolicitud } from "@/lib/gecon-solicitud";
+export { EVENTO_AUTORIZACION_OFERENTE };
 import type { PermisosUsuario } from "@/lib/permisos";
 
 export const DIAS_ACCESO_OFERENTE = 15;
@@ -142,10 +143,12 @@ async function enviarInvitacion(a: {
 <strong>${escaparHtml(a.numeroSolicitud)}</strong> (${escaparHtml(a.objeto.slice(0, 180))}).</p>
 ${
   a.enlace
-    ? `<p>Con el botón defina su contraseña. El enlace sirve una sola vez y vence en ${HORAS_ENLACE_OFERENTE} horas. Luego entre al SIC con su correo (${escaparHtml(a.para)}) y esa contraseña.</p>`
-    : `<p>Entre al SIC con su usuario de red de la CDMB (${escaparHtml(a.usuarioRed ?? "")}), con «Directorio activo CDMB».</p>`
+    ? `<p><strong>1.</strong> Con el botón de abajo defina su contraseña. El enlace sirve una sola vez y vence en ${HORAS_ENLACE_OFERENTE} horas. Por seguridad, la CDMB no le envía ninguna contraseña: usted la define.</p>
+<p><strong>2.</strong> Entre al SIC en <a href="${escaparHtml(a.base)}/login">${escaparHtml(a.base)}/login</a>: en «Tipo de conexión» elija <strong>«Oferente invitado (correo personal)»</strong>; su usuario es este correo (${escaparHtml(a.para)}) o su número de documento, y la contraseña es la que definió.</p>`
+    : `<p><strong>1.</strong> Entre al SIC en <a href="${escaparHtml(a.base)}/login">${escaparHtml(a.base)}/login</a> con su usuario de red de la CDMB (${escaparHtml(a.usuarioRed ?? "")}) y su contraseña, eligiendo «Directorio activo CDMB».</p>`
 }
-<p>Su acceso para cargar estará abierto hasta el <strong>${escaparHtml(formatearFechaLarga(a.accesoHasta))}</strong>. Cargue cada documento en PDF, en la casilla que le corresponde, y complete los datos de cada estudio y experiencia como en el SIGEP II.</p>
+<p><strong>${a.enlace ? "3" : "2"}.</strong> La primera vez que entre se le pedirá autorizar la consulta de sus antecedentes y el tratamiento de sus datos personales (Ley 1581 de 2012). Luego, en «Mis documentos», abra la solicitud y cargue cada documento en su casilla.</p>
+<p>Su acceso para cargar estará abierto hasta el <strong>${escaparHtml(formatearFechaLarga(a.accesoHasta))}</strong>. Cargue cada documento en PDF (máximo 2 MB por archivo) y complete los datos de cada estudio y experiencia como en el SIGEP II. Si tiene dudas, comuníquese con la dependencia que lo invitó.</p>
 <p>Si no esperaba este correo, ignórelo.</p>`;
   return enviarCorreo({
     para: [a.para],
@@ -262,3 +265,37 @@ export async function buscarCuentaDeOferente(identidad: string) {
     include: { cargoAsignaciones: { include: { cargo: true } } },
   });
 }
+
+// ───────────── Autorización del oferente al primer ingreso (23-dic-2026) ─────────────
+
+/** Versión del texto: si cambia, el historial deja ver qué texto autorizó cada oferente. */
+export const VERSION_AUTORIZACION_OFERENTE = "2026-12-23";
+export const TEXTO_AUTORIZACION_ANTECEDENTES =
+  "Autorizo a la CDMB a consultar, para este proceso de contratación, mis antecedentes disciplinarios (Procuraduría General de la Nación y consejo profesional), fiscales (Contraloría General de la República), judiciales (Policía Nacional), el Registro Nacional de Medidas Correctivas, el Registro de Deudores Alimentarios Morosos (REDAM) y las inhabilidades por delitos sexuales contra menores de 18 años (Ley 1918 de 2018), y a verificar la información y los soportes de mi hoja de vida.";
+export const TEXTO_AUTORIZACION_DATOS =
+  "Autorizo a la CDMB a recolectar, almacenar, usar y tratar mis datos personales y los documentos que cargue, con la finalidad de adelantar el proceso de contratación y, si se celebra, la ejecución del contrato, conforme a la Ley 1581 de 2012 y a su política de tratamiento de datos personales. Sé que puedo conocer, actualizar, rectificar y suprimir mis datos y revocar esta autorización.";
+
+/** Solicitudes vigentes de este oferente en las que aún no ha dado la autorización. */
+export async function solicitudesSinAutorizacion(usuarioId: string): Promise<string[]> {
+  const vigentes = await accesosVigentesDeOferente(usuarioId);
+  if (vigentes.length === 0) return [];
+  const autorizadas = await db.eventoContratacion.findMany({
+    where: { tipo: EVENTO_AUTORIZACION_OFERENTE, usuarioId, expedienteId: { in: vigentes.map((v) => v.expedienteId) } },
+    select: { expedienteId: true },
+  });
+  const ya = new Set(autorizadas.map((a) => a.expedienteId));
+  return vigentes.map((v) => v.expedienteId).filter((id) => !ya.has(id));
+}
+
+/** Registra la autorización (antecedentes y datos personales) en cada solicitud pendiente, con la fecha y la IP. */
+export async function registrarAutorizacionOferente(usuarioId: string, peticion: { ip: string | null; userAgent: string | null }) {
+  const pendientes = await solicitudesSinAutorizacion(usuarioId);
+  const detalle = `El oferente autorizó la consulta de sus antecedentes y el tratamiento de sus datos personales (texto ${VERSION_AUTORIZACION_OFERENTE}${peticion.ip ? `, IP ${peticion.ip}` : ""}).`;
+  for (const expedienteId of pendientes) await registrarEventoContratacion(expedienteId, EVENTO_AUTORIZACION_OFERENTE, detalle, usuarioId);
+  if (pendientes.length > 0) {
+    await registrarAuditoria({ tipo: "USUARIO_ACTUALIZADO", descripcion: `${detalle} ${TEXTO_AUTORIZACION_ANTECEDENTES} ${TEXTO_AUTORIZACION_DATOS}`, usuarioId });
+  }
+  return pendientes.length;
+}
+
+export const MENSAJE_FALTA_AUTORIZACION = "Antes de cargar, autorice la consulta de sus antecedentes y el tratamiento de sus datos personales (recargue la página).";

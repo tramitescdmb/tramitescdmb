@@ -21,7 +21,7 @@ export type TipoSoporte = "FORMAL" | "ETDH" | "INFORMAL" | "IDIOMAS" | "NO_FORMA
 export const TIPOS_SOPORTE: readonly { tipo: TipoSoporte; titulo: string; ayuda: string }[] = [
   { tipo: "FORMAL", titulo: "Educación formal", ayuda: "Formación académica: bachillerato, pregrado y posgrado." },
   { tipo: "ETDH", titulo: "Educación para el trabajo y el desarrollo humano", ayuda: "Programas de mínimo 160 horas, como los técnicos laborales." },
-  { tipo: "INFORMAL", titulo: "Educación informal: cursos, diplomados y seminarios", ayuda: "Cursos, diplomados, seminarios y talleres." },
+  { tipo: "INFORMAL", titulo: "Educación no formal: cursos, diplomados y seminarios", ayuda: "Cursos, diplomados, seminarios y talleres." },
   {
     tipo: "NO_FORMAL_POR_IDENTIFICAR",
     titulo: "Educación no formal por identificar",

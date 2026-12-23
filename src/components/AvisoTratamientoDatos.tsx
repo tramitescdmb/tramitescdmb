@@ -4,11 +4,18 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 
-export function AvisoTratamientoDatos({ abierto }: { abierto: boolean }) {
+/**
+ * Aviso de tratamiento de datos al primer ingreso. Al oferente invitado (23-dic-2026) además le pide autorizar,
+ * marcando cada casilla, la consulta de sus antecedentes y el tratamiento de sus datos para el proceso de contratación.
+ */
+export function AvisoTratamientoDatos({ abierto, oferente }: { abierto: boolean; oferente?: { antecedentes: string; datos: string } }) {
   const router = useRouter();
   const [visible, setVisible] = useState(abierto);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [autorizaAntecedentes, setAutorizaAntecedentes] = useState(false);
+  const [autorizaDatos, setAutorizaDatos] = useState(false);
+  const faltaMarcar = Boolean(oferente) && !(autorizaAntecedentes && autorizaDatos);
 
   if (!visible) return null;
 
@@ -16,8 +23,12 @@ export function AvisoTratamientoDatos({ abierto }: { abierto: boolean }) {
     setGuardando(true);
     setError(null);
     try {
-      const res = await fetch("/api/mi-cuenta/aceptar-terminos", { method: "POST" });
-      if (!res.ok) throw new Error("No se pudo registrar la aceptación. Intente de nuevo.");
+      const res = await fetch("/api/mi-cuenta/aceptar-terminos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ autorizaOferente: Boolean(oferente) && autorizaAntecedentes && autorizaDatos }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "No se pudo registrar la aceptación. Intente de nuevo.");
       setVisible(false);
       router.refresh();
     } catch (err) {
@@ -49,6 +60,20 @@ export function AvisoTratamientoDatos({ abierto }: { abierto: boolean }) {
           <p className="text-xs text-graphite-500">
             La CDMB es responsable del tratamiento de esta información como operadora de esta plataforma.
           </p>
+          {oferente && (
+            <div className="space-y-2 rounded-lg border border-cdmb-100 bg-cdmb-50/50 p-3">
+              <p className="text-xs font-semibold text-graphite-800">Como oferente de un proceso de contratación de la CDMB:</p>
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" className="mt-0.5" checked={autorizaAntecedentes} onChange={(e) => setAutorizaAntecedentes(e.target.checked)} />
+                <span>{oferente.antecedentes}</span>
+              </label>
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" className="mt-0.5" checked={autorizaDatos} onChange={(e) => setAutorizaDatos(e.target.checked)} />
+                <span>{oferente.datos}</span>
+              </label>
+              <p className="text-[11px] text-graphite-500">Queda registrado con la fecha, la hora y desde dónde lo autorizó.</p>
+            </div>
+          )}
         </div>
 
         {error && <p className="mt-3 text-xs text-red-700">{error}</p>}
@@ -62,7 +87,7 @@ export function AvisoTratamientoDatos({ abierto }: { abierto: boolean }) {
           <button
             type="button"
             onClick={aceptar}
-            disabled={guardando}
+            disabled={guardando || faltaMarcar}
             className="rounded-lg bg-acento-500 px-5 py-2 text-sm font-medium text-white transition hover:bg-acento-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {guardando ? "Guardando…" : "Autorizar y aceptar"}

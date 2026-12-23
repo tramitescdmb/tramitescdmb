@@ -58,6 +58,9 @@ import {
   requisitoCatalogoDe,
   type DocumentoDeRanura,
   type SolicitudParaPermisos,
+  EVENTO_AUTORIZACION_OFERENTE,
+  esOferenteDe,
+  esUnidadGestoraDe,
 } from "@/lib/gecon-solicitud";
 
 const MODALIDAD = "CONTRATACION_DIRECTA" as const;
@@ -336,13 +339,24 @@ export async function editarDatosSolicitud(expedienteId: string, datos: DatosSol
 }
 
 /** Ranura en la que se va a cargar, si esta persona puede cargar ahí. */
-export async function ranuraParaCargar(expedienteId: string, clave: string, permisos: PermisosUsuario) {
+export async function ranuraParaCargar(expedienteId: string, clave: string, permisos: PermisosUsuario, usuarioId?: string) {
   const s = await obtenerSolicitud(expedienteId);
   if (!s) throw new Error("La solicitud no existe.");
   const ranura = ranuraPorClave(clave);
   if (!ranura) throw new Error("Documento no reconocido.");
   if (!puedeCargarEnRanura(permisos, paraPermisos(s), ranura)) throw new Error("No puede cargar este documento en esta solicitud.");
+  if (usuarioId) await exigirAutorizacionDelOferente(permisos, paraPermisos(s), usuarioId);
   return { solicitud: s, ranura };
+}
+
+/**
+ * Si carga como oferente invitado (no como Unidad Gestora), antes debe autorizar la consulta de antecedentes y el
+ * tratamiento de datos (al primer ingreso, 23-dic-2026).
+ */
+export async function exigirAutorizacionDelOferente(permisos: PermisosUsuario, sp: SolicitudParaPermisos, usuarioId: string) {
+  if (!esOferenteDe(permisos, sp) || permisos.esAdmin || esUnidadGestoraDe(permisos, sp.dependenciaId)) return;
+  const ya = await db.eventoContratacion.findFirst({ where: { expedienteId: sp.expedienteId, tipo: EVENTO_AUTORIZACION_OFERENTE, usuarioId }, select: { id: true } });
+  if (!ya) throw new Error("Antes de cargar, autorice la consulta de sus antecedentes y el tratamiento de sus datos personales (recargue la página).");
 }
 
 async function requisitoDeRanura(clave: string): Promise<string | null> {
@@ -382,7 +396,7 @@ export async function registrarDocumentoSolicitud(
   usuarioId: string,
   peticion: { ip: string | null; userAgent: string | null }
 ): Promise<string> {
-  const { solicitud, ranura } = await ranuraParaCargar(datos.expedienteId, datos.ranura, permisos);
+  const { solicitud, ranura } = await ranuraParaCargar(datos.expedienteId, datos.ranura, permisos, usuarioId);
 
   let firmas: { usuarioId: string; calidad: "PROYECTO" | "REVISO" | "PRINCIPAL"; orden: number }[] = [];
   if (ranura.firma === "JEFE") {

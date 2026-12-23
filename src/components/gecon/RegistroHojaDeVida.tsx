@@ -44,6 +44,7 @@ function Autocompletar({
   const [activa, setActiva] = useState(-1);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idLista = useId();
+  const contenedor = useRef<HTMLLabelElement | null>(null);
 
   function buscar(q: string) {
     if (temporizador.current) clearTimeout(temporizador.current);
@@ -69,7 +70,7 @@ function Autocompletar({
   };
 
   return (
-    <label className="relative block text-[11px] text-stone-600">
+    <label ref={contenedor} className="relative block text-[11px] text-stone-600">
       {etiqueta}
       <input
         className={ENTRADA}
@@ -83,7 +84,12 @@ function Autocompletar({
           setAbierto(true);
           buscar(valor);
         }}
-        onBlur={() => setTimeout(() => setAbierto(false), 150)}
+        onBlur={() =>
+          setTimeout(() => {
+            // Solo se cierra si el foco salió del campo y de su lista (en pantallas táctiles el desplazamiento puede quitarlo).
+            if (!contenedor.current?.contains(document.activeElement)) setAbierto(false);
+          }, 150)
+        }
         onChange={(e) => {
           onCambio(e.target.value, null);
           setAbierto(true);
@@ -104,7 +110,14 @@ function Autocompletar({
         }}
       />
       {abierto && opciones.length > 0 && (
-        <ul id={idLista} role="listbox" className="absolute z-20 mt-0.5 max-h-56 w-full overflow-auto rounded-md border border-stone-200 bg-white py-1 shadow-lg">
+        <ul
+          id={idLista}
+          role="listbox"
+          // Al tocar la lista (también su barra de desplazamiento) el campo no pierde el foco, así la lista no se cierra
+          // mientras se baja buscando (23-dic-2026).
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-20 mt-0.5 max-h-56 w-full overflow-auto overscroll-contain rounded-md border border-stone-200 bg-white py-1 shadow-lg"
+        >
           {opciones.map((o, i) => (
             <li
               key={`${o.codigo}-${o.nombre}`}
@@ -120,6 +133,7 @@ function Autocompletar({
               <span className="block text-[10px] text-stone-400">{o.detalle}</span>
             </li>
           ))}
+          {opciones.length >= 20 && <li className="px-2 py-1 text-[10px] text-stone-400">Hay más resultados: escriba más palabras (por ejemplo, el municipio) para afinar.</li>}
         </ul>
       )}
     </label>
