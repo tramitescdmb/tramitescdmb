@@ -584,7 +584,10 @@ export function deCategorias(m: Mineria): Inferencia | undefined {
   const principal = cambios.find((x) => Math.sign(x.puntos) === Math.sign(delta) && Math.abs(x.puntos) >= 0.01);
   const muestras = m.categorias.reduce((s, f) => s + total(f), 0);
   const criticas = m.categorias.reduce((s, f) => s + f.cuentas[0] + f.cuentas[1], 0);
-  const anio = (f: Mineria["categorias"][number], x: AportesIca7 | undefined) => `En ${f.anio}, ${favorables(f)} de ${plural(total(f), "muestra", "muestras")} (${porcentaje(favorable(f))}) ${favorables(f) === 1 ? "quedó" : "quedaron"} en Buena o Aceptable${x ? `, con un ICA7 medio de ${decimales(x.ica7)} (${categoriaDe(x.ica7)})` : ""}.`;
+  const anio = (f: Mineria["categorias"][number], x: AportesIca7 | undefined) => {
+    const enBuena = `${favorables(f)} de ${plural(total(f), "muestra", "muestras")} (${porcentaje(favorable(f))}) ${favorables(f) === 1 ? "quedó" : "quedaron"} en Buena o Aceptable`;
+    return x ? `En ${f.anio}, el ICA7 medio fue de ${decimales(x.ica7)} (${categoriaDe(x.ica7)}); ${enBuena}.` : `En ${f.anio}, ${enBuena}.`;
+  };
   return {
     sintesis: !varios || !antes || !despues
       ? `En ${ultimo.anio}, el ${porcentaje(favorable(ultimo))} de las muestras de agua quedó en categoría Buena o Aceptable.`
@@ -592,7 +595,7 @@ export function deCategorias(m: Mineria): Inferencia | undefined {
     evidencia: hechos(
       varios && anio(primero, antes),
       anio(ultimo, despues),
-      principal && `La calificación de ${conArticulo(principal.variable)} pasó de ${decimales(principal.antes)} a ${decimales(principal.despues)}, de 1,00. Ese cambio equivale a ${decimales(Math.abs(principal.puntos))} de los ${decimales(Math.abs(delta))} puntos que ${delta < 0 ? "bajó" : "subió"} el ICA7.`,
+      principal && `La calificación de ${conArticulo(principal.variable)}, en una escala de 0 a 1, pasó de ${decimales(principal.antes)} a ${decimales(principal.despues)}. Ese cambio equivale a ${decimales(Math.abs(principal.puntos))} de los ${decimales(Math.abs(delta))} puntos que ${delta < 0 ? "bajó" : "subió"} el ICA7.`,
       criticas === 0
         ? `En todo el periodo, ninguna de las ${muestras.toLocaleString("es-CO")} muestras quedó en Mala o Muy mala.`
         : `En todo el periodo, ${criticas.toLocaleString("es-CO")} de ${muestras.toLocaleString("es-CO")} muestras (${porcentaje(criticas / muestras)}) quedaron en Mala o Muy mala.`,
@@ -615,8 +618,9 @@ export function deAportes(m: Mineria): Inferencia {
   const domestica = (["dqo", "coliformes", "nitrogenoFosforo", "oxigeno"] as const).filter((v) => claves.has(v));
   const de = (n: number) => `${n.toLocaleString("es-CO")} de ${muestras.toLocaleString("es-CO")} muestras (${porcentaje(n / muestras)})`;
   const resta = (v: typeof a) => `${conArticulo(v.variable)} (resta ${decimales(v.perdida)}; calificación ${decimales(v.subindice)})`;
+  // En la conclusión se suman los porcentajes ya redondeados, para que coincidan con los de las barras.
   return {
-    sintesis: `${mayuscula(conArticulo(a.variable))} ${PLURAL.has(a.variable) ? "son" : "es"} la variable que más reduce la calidad del agua; con ${conArticulo(b.variable)} y ${conArticulo(c.variable)} suma el ${porcentaje(a.parte + b.parte + c.parte)} de la pérdida.`,
+    sintesis: `${mayuscula(conArticulo(a.variable))} ${PLURAL.has(a.variable) ? "son" : "es"} la variable que más reduce la calidad del agua; con ${conArticulo(b.variable)} y ${conArticulo(c.variable)} suma el ${porcentaje([a, b, c].reduce((s, v) => s + Math.round(v.parte * 100), 0) / 100)} de la pérdida.`,
     evidencia: hechos(
       `En ${plural(muestras, "muestra", "muestras")}, el ICA7 promedió ${decimales(ica7)} (${categoriaDe(ica7)}): se perdieron ${decimales(1 - ica7)} puntos del máximo de 1,00.`,
       `${mayuscula(conArticulo(a.variable))} ${PLURAL.has(a.variable) ? "restan" : "resta"} ${decimales(a.perdida)} puntos, el ${porcentaje(a.parte)} de la pérdida. Su calificación media es ${decimales(a.subindice)} de 1,00 y fue la más baja de las siete en ${de(a.limitante)}.`,
@@ -632,7 +636,7 @@ export function deAportes(m: Mineria): Inferencia {
       MECANISMO[a.variable],
       "Como el ICA7 pondera las siete variables casi por igual, la de peor calificación es la que más resta: por eso limita la categoría del agua.",
       domestica.length >= 2
-        ? `${mayuscula(lista(domestica.map((v) => VARIABLES[v])))} son en conjunto la huella de las aguas residuales domésticas.`
+        ? `${mayuscula(lista(domestica.map((v) => VARIABLES[v])))} en conjunto apuntan a aguas residuales domésticas como origen probable.`
         : claves.has("sst") && claves.has("conductividad") && "La combinación de sólidos y sales disueltas es propia de un aporte del suelo: erosión, extracción de material o minería.",
       `Con ${conArticulo(a.variable)} en su mejor condición, y lo demás igual, el ICA7 medio pasaría de ${decimales(ica7)} a ${decimales(ica7 + a.perdida)}.`,
     ),
@@ -779,7 +783,7 @@ export function deComparacion(comparadas: Comparada[], c: Contexto): Inferencia 
     solidos: "La diferencia muestra las cuencas que producen más sedimento, por erosión, extracción de material o minería.",
     sales: "El tipo de roca de cada cuenca fija un valor natural. Los puntos muy por encima de sus vecinos indican vertimientos o drenaje minero.",
     oxigeno: "El agua toma oxígeno del aire en los tramos con pendiente y turbulencia. Los valores bajos corresponden a tramos lentos o con mucha materia orgánica.",
-    indiceAgua: "La diferencia corresponde a la contaminación que recibe cada corriente en su recorrido: menor cerca del nacimiento y mayor después de los centros poblados.",
+    indiceAgua: "La diferencia es compatible con la carga que recibe cada corriente en su recorrido, que suele ser menor cerca del nacimiento y mayor aguas abajo de los centros poblados.",
   };
   const sintesis = razon < 1.3
     ? `Las estaciones miden valores parecidos de ${deNombre(c.p)}: el más alto es ${numero(razon)} veces el más bajo.`

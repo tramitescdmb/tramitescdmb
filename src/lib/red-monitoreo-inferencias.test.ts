@@ -108,7 +108,7 @@ describe("inferencias de la minería de datos", () => {
     const { sintesis, texto, evidencia } = inferir.deAportes({ ...vacia, aportes: { muestras: 7, ica7: 0.5, variables } });
     expect(sintesis).toBe("Los coliformes fecales son la variable que más reduce la calidad del agua; con la DQO y el oxígeno disuelto suma el 78 % de la pérdida.");
     expect(evidencia[2]).toBe("La mitad de las muestras tiene 24.000 NMP/100 mL de coliformes fecales o más. En 5 de 7 muestras (71 %) hubo 1.600 NMP/100 mL o más, nivel en el que el índice asigna la calificación mínima.");
-    expect(texto).toContain("DQO, coliformes fecales y oxígeno disuelto son en conjunto la huella");
+    expect(texto).toContain("DQO, coliformes fecales y oxígeno disuelto en conjunto apuntan a aguas residuales domésticas");
     expect(texto).toContain("de 0,50 a 0,62");
   });
 
@@ -161,7 +161,7 @@ describe("inferencias de la minería de datos", () => {
     const anio = (a: number, coliformes: number, ica7: number) => ({ anio: a, muestras: 10, ica7, variables: variables(coliformes) });
     const r = inferir.deCategorias({ ...vacia, categorias: [{ anio: 2001, cuentas: [0, 0, 2, 4, 4] }, { anio: 2026, cuentas: [2, 4, 3, 1, 0] }], aportes: anio(2026, 0.2, 0.5), aportesAnio: [anio(2001, 0.9, 0.8), anio(2026, 0.2, 0.7)] })!;
     expect(r.sintesis).toBe("La calidad del agua en 2026 fue peor que en 2001: el ICA7 medio fue de 0,70, frente a 0,80.");
-    expect(r.evidencia[2]).toBe("La calificación de los coliformes fecales pasó de 0,90 a 0,20, de 1,00. Ese cambio equivale a 0,10 de los 0,10 puntos que bajó el ICA7.");
+    expect(r.evidencia[2]).toBe("La calificación de los coliformes fecales, en una escala de 0 a 1, pasó de 0,90 a 0,20. Ese cambio equivale a 0,10 de los 0,10 puntos que bajó el ICA7.");
     expect(r.texto).toContain("provienen del intestino");
   });
 });

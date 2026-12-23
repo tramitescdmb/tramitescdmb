@@ -414,7 +414,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       {m.asociaciones.length > 0 && (
         <TarjetaTablero icon={GitCompare} titulo="Asociación con otros parámetros" descripcion="Correlación de Spearman (ρ), de −1 a +1" detalle={fichas.asociaciones(continua)}>
           {suya("Asociación con otros parámetros")}
-          <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaAsociaciones(m, contexto, corto), interpretacion: "" }}>
+          <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaAsociaciones(m, contexto, corto), interpretacion: "", resultado: "" }}>
             <BarrasDivergentes
               tope={1}
               etiquetas="w-32"
@@ -433,7 +433,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       {m.efectoEnso && (
         <TarjetaTablero icon={ThermometerSun} titulo="Asociación con El Niño y La Niña (ENSO)" descripcion="Diferencia media frente al promedio de cada mes" detalle={fichas.enso}>
           {suya("El Niño y La Niña")}
-          <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaEnso(m), interpretacion: "" }}>
+          <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaEnso(m), interpretacion: "", resultado: "" }}>
             <BarrasDivergentes
               datos={m.efectoEnso.fases.map((f) => ({ clave: f.fase, etiqueta: FASES_ENSO[f.fase], valor: f.cambio, texto: signo(f.cambio, porcentaje(f.cambio)), nota: `${f.n} meses` }))}
             />
@@ -443,7 +443,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       {m.aportes && (
         <TarjetaTablero icon={FlaskConical} titulo="Variables que determinan el ICA7" descripcion="Parte de la pérdida de calidad que corresponde a cada variable" detalle={fichas.aportes}>
           {suya("Variables que determinan el ICA7")}
-          <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaAportes(m), interpretacion: "" }}>
+          <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaAportes(m), interpretacion: "", resultado: "" }}>
             <ul className="space-y-1.5 text-xs">
               {m.aportes.variables.map((v) => (
                 <li key={v.variable} className="flex items-center gap-2" title={`Subíndice medio: ${decimales(v.subindice)}`}>
