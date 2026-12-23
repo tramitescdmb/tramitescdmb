@@ -1,0 +1,160 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { unstable_cache } from "next/cache";
+import { Blend, Calculator, Clock, Database, FileOutput, FolderTree, Satellite, ShieldAlert, ShieldCheck, Sigma } from "lucide-react";
+import { db } from "@/lib/db";
+import { accesoRedMonitoreo, catalogoRed, disponibilidad, ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
+import { REDES, type Red } from "@/lib/red-monitoreo";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
+import { ARCHIVO, totalesArchivo } from "@/lib/red-monitoreo-incendios";
+import { CODIGOS_INDICE } from "@/lib/red-monitoreo-indices-carga";
+import { Indicador, TarjetaTablero } from "@/components/tablero";
+import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
+
+export const metadata: Metadata = { title: "Procesamiento de datos — Red de monitoreo — CDMB" };
+
+const cifra = (n: number) => n.toLocaleString("es-CO");
+
+const cargado = unstable_cache(
+  async () => {
+    const [horas, rechazos] = await Promise.all([db.monitoreoDato.aggregate({ _sum: { horas: true } }), db.monitoreoRechazo.groupBy({ by: ["motivo"], _count: { _all: true } })]);
+    const motivos = new Map<string, number>();
+    // El rango posible cambia con cada parámetro: se cuentan como un solo motivo.
+    for (const r of rechazos) {
+      const motivo = r.motivo.startsWith("Valor fuera del rango") ? "Valor fuera del rango posible" : r.motivo;
+      motivos.set(motivo, (motivos.get(motivo) ?? 0) + r._count._all);
+    }
+    return { horas: horas._sum.horas ?? 0, motivos: [...motivos].sort((a, b) => b[1] - a[1]) };
+  },
+  ["red-monitoreo-procesamiento"],
+  { revalidate: 3600, tags: [ETIQUETA_CACHE] },
+);
+
+const TECNICAS: [string, string, string, string][] = [
+  ["Prueba de Mann-Kendall regional y pendiente de Sen", "Si un parámetro sube o baja entre años, comparando cada estación consigo misma.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Correlación de Spearman", "Qué parámetros suben y bajan juntos.", "Inferencia técnica", "/red-monitoreo/mineria?vista=inferencia"],
+  ["Índice oceánico de El Niño (ONI, NOAA)", "Diferencia de las mediciones entre fases de El Niño y La Niña.", "Inferencia técnica", "/red-monitoreo/mineria?vista=inferencia"],
+  ["Distribución de Gumbel", "Cada cuántos años se repite una lluvia diaria extrema.", "Inferencia técnica", "/red-monitoreo/mineria?red=RHC&vista=inferencia"],
+  ["Comparación con la mediana de la estación", "Meses y días que se apartan de lo usual.", "Hallazgos del mes", "/red-monitoreo/avanzado/hallazgos"],
+  ["Cruce de concentraciones con incendios", "Si los días de aire más contaminado coincidieron con quemas.", "Detección satelital de incendios", "/red-monitoreo/avanzado/incendios"],
+  ["Regresión con incendios, comprobada con datos no usados en el ajuste", "ICA del aire estimado a cuatro días y su margen de error.", "Pronóstico del aire", "/red-monitoreo/avanzado/pronostico"],
+  ["Índice de calidad del aire (Resolución 2254 de 2017)", "Categoría de cada día, desde Buena hasta Peligrosa.", "Tablero", "/red-monitoreo/tablero"],
+  ["Índice de calidad del agua ICA7", "Categoría de cada muestra y efecto de reducir la carga contaminante.", "Simulador del ICA7", "/red-monitoreo/avanzado/simulador"],
+];
+
+export default async function ProcesamientoPage() {
+  if (!(await accesoRedMonitoreo()).mineria) return null;
+  const [{ series, actualizado }, { horas, motivos }] = await Promise.all([catalogoRed(), cargado()]);
+  const medidas = series.filter((s) => !CODIGOS_INDICE.includes(s.parametro));
+  const suma = (lista: typeof series) => lista.reduce((t, s) => t + s.registros, 0);
+  const redes = (Object.keys(REDES) as Red[]).flatMap((red) => {
+    const propias = medidas.filter((s) => s.estacionId.startsWith(`${red}:`));
+    const rango = disponibilidad(propias);
+    return rango ? [{ red, rango, registros: suma(propias), estaciones: new Set(propias.map((s) => s.estacionId)).size, parametros: new Set(propias.map((s) => s.parametro)).size }] : [];
+  });
+  const rechazados = motivos.reduce((t, [, n]) => t + n, 0);
+  const incendios = totalesArchivo();
+  const calculados = suma(series) - suma(medidas);
+
+  const etapas = [
+    { icono: Database, titulo: "Carga", texto: "El SIC consulta una vez al día la base institucional de la CDMB. Las mediciones no se cargan en tiempo real." },
+    { icono: ShieldCheck, titulo: "Control de calidad", texto: "No entra lo que no tiene estación, fecha válida o un valor posible; cada rechazo queda con su motivo. Un día con menos de 18 horas válidas no entra al ICA del aire." },
+    { icono: FolderTree, titulo: "Organización", texto: `Queda un registro por estación, parámetro y día. Con las muestras de corrientes se calculan ${cifra(calculados)} valores de índices (ICA7, ICOMI, ICOMO e ICOSUS) y se guarda una copia en CSV con sus metadatos.` },
+    { icono: Blend, titulo: "Integración de fuentes", texto: "Las mediciones se cruzan con los incendios que detecta el satélite NOAA-20 (NASA FIRMS), el índice de El Niño de la NOAA y los límites de cada norma." },
+    { icono: Calculator, titulo: "Cálculo", texto: "Las comparaciones, inferencias y pronósticos se calculan al hacer cada consulta, sobre el periodo que se elija." },
+    { icono: FileOutput, titulo: "Entrega", texto: "Resultados en pantalla y en mapa, informes en Word o PDF y descarga de datos en CSV." },
+  ];
+
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <TituloVista apilado titulo="Procesamiento de datos" muestra="Recorrido de la información de la red, desde la estación o el satélite hasta cada resultado. Las cifras son las de lo que el SIC tiene cargado." />
+        </div>
+        <BotonImprimir />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Indicador icon={Database} valor={cifra(suma(medidas))} etiqueta="Registros diarios medidos" />
+        <Indicador icon={Clock} valor={cifra(horas)} etiqueta="Datos horarios válidos de las estaciones automáticas" tono="cielo" />
+        <Indicador icon={Satellite} valor={cifra(incendios.region)} etiqueta={`Puntos de incendio de la región, ${ARCHIVO.desde.slice(0, 4)} a ${ARCHIVO.hasta.slice(0, 4)}`} tono="ambar" />
+        <Indicador icon={ShieldAlert} valor={cifra(rechazados)} etiqueta="Registros rechazados en el control de calidad" tono="neutro" />
+      </div>
+
+      <TarjetaTablero icon={Database} titulo="Datos cargados por red" descripcion={actualizado ? `Última carga: ${fechaTexto(new Date(actualizado).toLocaleDateString("en-CA", { timeZone: "America/Bogota" }))}` : undefined} sinRelleno>
+        <ul className="divide-y divide-stone-100 text-sm">
+          <li className="hidden grid-cols-[2fr_1fr_1fr_1fr_3fr] gap-3 px-5 py-2 text-xs font-medium text-stone-600 md:grid" aria-hidden>
+            <span>Red</span>
+            <span className="text-right">Estaciones y puntos</span>
+            <span className="text-right">Parámetros</span>
+            <span className="text-right">Registros</span>
+            <span>Periodo</span>
+          </li>
+          {redes.map((r) => (
+            <li key={r.red} className="grid grid-cols-3 gap-x-3 gap-y-1 px-5 py-2.5 tabular-nums text-stone-700 md:grid-cols-[2fr_1fr_1fr_1fr_3fr]">
+              <span className="col-span-3 font-medium text-stone-900 md:col-span-1">{REDES[r.red].nombre}</span>
+              <span className="md:text-right">
+                {cifra(r.estaciones)} <span className="text-xs text-stone-500 md:sr-only">estaciones</span>
+              </span>
+              <span className="md:text-right">
+                {cifra(r.parametros)} <span className="text-xs text-stone-500 md:sr-only">parámetros</span>
+              </span>
+              <span className="md:text-right">
+                {cifra(r.registros)} <span className="text-xs text-stone-500 md:sr-only">registros</span>
+              </span>
+              <span className="col-span-3 text-xs text-stone-600 md:col-span-1 md:text-sm md:text-stone-700">{intervalo(r.rango.desde, r.rango.hasta)}</span>
+            </li>
+          ))}
+        </ul>
+      </TarjetaTablero>
+
+      <TarjetaTablero icon={FolderTree} titulo="Etapas del procesamiento">
+        <ol className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+          {etapas.map((e, i) => (
+            <li key={e.titulo} className="flex gap-3">
+              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-cdmb-50 text-cdmb-700 [print-color-adjust:exact]">
+                <e.icono className="h-5 w-5" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-stone-900">
+                  {i + 1}. {e.titulo}
+                </h3>
+                <p className="mt-0.5 text-sm leading-relaxed text-stone-700">{e.texto}</p>
+                {e.titulo === "Control de calidad" && motivos.length > 0 && (
+                  <ul className="mt-1.5 divide-y divide-stone-100 text-xs text-stone-600">
+                    {motivos.slice(0, 5).map(([motivo, n]) => (
+                      <li key={motivo} className="flex justify-between gap-3 py-1">
+                        <span>{motivo}</span>
+                        <span className="font-semibold tabular-nums text-stone-900">{cifra(n)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </TarjetaTablero>
+
+      <TarjetaTablero icon={Sigma} titulo="Técnicas de análisis aplicadas" sinRelleno className="print:break-inside-auto!">
+        <ul className="divide-y divide-stone-100 text-sm">
+          <li className="hidden grid-cols-[2fr_2.4fr_1.2fr] gap-4 px-5 py-2 text-xs font-medium text-stone-600 md:grid" aria-hidden>
+            <span>Técnica</span>
+            <span>Qué establece</span>
+            <span>Pantalla</span>
+          </li>
+          {TECNICAS.map(([tecnica, establece, pantalla, href]) => (
+            <li key={tecnica} className="grid break-inside-avoid gap-x-4 gap-y-0.5 px-5 py-2.5 text-stone-700 md:grid-cols-[2fr_2.4fr_1.2fr]">
+              <span className="font-medium text-stone-900">{tecnica}</span>
+              <span>{establece}</span>
+              <Link prefetch={false} href={href} className="font-medium text-cdmb-700 hover:underline">
+                {pantalla}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </TarjetaTablero>
+    </>
+  );
+}

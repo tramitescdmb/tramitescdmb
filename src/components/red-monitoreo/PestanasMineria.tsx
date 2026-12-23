@@ -11,9 +11,10 @@ const VISTAS = [
   [MINERIA, "Análisis estadístico"],
   [`${MINERIA}?vista=inferencia`, "Inferencia técnica"],
   ["/red-monitoreo/avanzado/hallazgos", "Hallazgos del mes"],
-  ["/red-monitoreo/avanzado/incendios", "Incendios por satélite"],
+  ["/red-monitoreo/avanzado/incendios", "Detección de incendios"],
   ["/red-monitoreo/avanzado/pronostico", "Pronóstico del aire"],
   ["/red-monitoreo/avanzado/simulador", "Simulador del ICA7"],
+  ["/red-monitoreo/avanzado/procesamiento", "Procesamiento"],
 ];
 
 export function PestanasMineria() {
@@ -39,7 +40,7 @@ export function PestanasMineria() {
           prefetch={false}
           href={destino(href)}
           aria-current={activa(href) ? "page" : undefined}
-          className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2.5 text-sm font-medium ${activa(href) ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
+          className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-1.5 py-2.5 text-[13px] font-medium ${activa(href) ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
         >
           <Icono de={nombre} />
           {nombre}

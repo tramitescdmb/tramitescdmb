@@ -14,6 +14,11 @@ export const RADIO_CERCA = 100;
 /** Días que se suman: el humo de un incendio sigue en la región después de apagado. */
 export const DIAS_INCENDIOS = 5;
 export const ARCHIVO = { desde: historico.desde, hasta: historico.hasta };
+/** Detecciones que reúne el archivo: en toda la región consultada y dentro de los 13 municipios. */
+export const totalesArchivo = () => ({
+  region: Object.values(historico.dias).reduce((t, dia) => t + dia.split(" ").reduce((n, x) => n + Number(x.split(":")[1]), 0), 0),
+  jurisdiccion: historico.puntos.length,
+});
 const FUENTE = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_South_America_7d.csv";
 const API = "https://firms.modaps.eosdis.nasa.gov/api";
 /** Oeste, sur, este y norte: la jurisdicción y 300 km alrededor. */

@@ -20,6 +20,8 @@ const INDICES: Record<string, (m: Muestra) => number | null> = {
   ICOMO: (m) => icomo(m.DBO5 ?? null, m.COLIFORMESTOTALES ?? null, m.SATURACION ?? null),
   ICOSUS: (m) => icosus(m.SOLIDOSSUSPENDIDOS ?? null),
 };
+/** Los parámetros que el SIC calcula y guarda junto a los medidos. */
+export const CODIGOS_INDICE = Object.keys(INDICES);
 const VARIABLES = ["SATURACION", "SOLIDOSSUSPENDIDOS", "DQO", "DBO5", "CONDUCTIVIDAD", "NITROGENOTOTAL", "FOSFOROTOTAL", "PH", "COLIFORMESFECALES", "COLIFORMESTOTALES", "DUREZA", "ALCALINIDAD"];
 
 /** Calcula de nuevo los índices de todas las muestras de corrientes. Cada índice queda solo en los días con todas sus variables. */
