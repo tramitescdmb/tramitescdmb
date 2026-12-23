@@ -88,7 +88,7 @@ type DatosConsulta = {
 function comparacion({ p, cambios, nombre }: Pick<DatosConsulta, "p" | "cambios" | "nombre">): string | null {
   const con = cambios.filter((c) => c.antes > 0).map((c) => ({ ...c, cambio: c.ahora / c.antes - 1 }));
   if (con.length === 0) return null;
-  const que = p.acumulado ? "el total" : "la media";
+  const que = p.acumulado ? "el total" : "el promedio";
   const signo = (x: number) => `${x < 0 ? "−" : "+"}${numero(Math.abs(x) * 100)} %`;
   const detalle = (c: (typeof con)[number]) => `de ${numero(c.antes)} a ${medida(p, c.ahora)} (${k(signo(c.cambio))})`;
   if (con.length === 1) {
@@ -116,8 +116,8 @@ function comentarioMuestreo({ p, resumen, nombre }: DatosConsulta): Apartado[] {
   const categoria = (v: number) => (p.codigo === "ICA7" ? `, categoría ${CATEGORIAS_AGUA[categoriaAgua(v)].nombre}` : "");
   const primero = unir([
     resumen.length === 1
-      ? `${nombre(alta.estacionId)} tiene ${plural(n, ...muestra)} en el periodo, con una mediana de ${k(medida(p, alta.mediana))}${categoria(alta.mediana)}.`
-      : `El periodo reúne ${k(plural(n, ...muestra))} de ${resumen.length} puntos. La mediana más alta es la de ${nombre(alta.estacionId)}, con ${k(medida(p, alta.mediana))}${categoria(alta.mediana)}, y la más baja la de ${nombre(baja.estacionId)}, con ${k(medida(p, baja.mediana))}${categoria(baja.mediana)}.`,
+      ? `${nombre(alta.estacionId)} tiene ${plural(n, ...muestra)} en el periodo, con una mediana (valor central) de ${k(medida(p, alta.mediana))}${categoria(alta.mediana)}.`
+      : `El periodo reúne ${k(plural(n, ...muestra))} de ${resumen.length} puntos. La mediana (valor central) más alta es la de ${nombre(alta.estacionId)}, con ${k(medida(p, alta.mediana))}${categoria(alta.mediana)}, y la más baja la de ${nombre(baja.estacionId)}, con ${k(medida(p, baja.mediana))}${categoria(baja.mediana)}.`,
   ]);
   const rango = unir([
     n > 1 && maxima.maximo > minima.minimo && `Los resultados van de ${medida(p, minima.minimo)}${resumen.length > 1 ? ` en ${nombre(minima.estacionId)}` : ""} (${fechaTexto(minima.fechaMinimo)}) a ${medida(p, maxima.maximo)}${resumen.length > 1 ? ` en ${nombre(maxima.estacionId)}` : ""} (${fechaTexto(maxima.fechaMaximo)}).`,
@@ -146,20 +146,19 @@ export function comentarioConsulta(d: DatosConsulta): Apartado[] {
   const completas = captura.filter((r) => r.captura >= FRACCION_MES);
   const comparables = completas.length ? completas : una ? captura : [];
   const valor = (r: ResumenSerie) => (p.acumulado ? r.suma : r.media);
-  const que = p.acumulado ? "total" : "media";
-  const articulo = p.acumulado ? "El" : "La";
+  const que = p.acumulado ? "total" : "promedio";
   const pico = mayor(resumen, (r) => r.maximo);
   const minimo = menor(resumen, (r) => r.minimo);
 
   const alta = comparables.length ? mayor(comparables, valor) : null;
   const baja = comparables.length ? menor(comparables, valor) : null;
   const nivel = !alta || !baja
-    ? `Ninguna de las ${resumen.length} estaciones tiene dato válido en el ${exigido}, por lo que no se comparan sus ${p.acumulado ? "totales" : "medias"}.`
+    ? `Ninguna de las ${resumen.length} estaciones tiene dato válido en el ${exigido}, por lo que no se comparan sus ${p.acumulado ? "totales" : "promedios"}.`
     : una
-    ? `${nombre(alta.estacionId)} registró ${p.acumulado ? "un total" : "una media"} de ${k(medida(p, valor(alta)))} en ${plural(alta.n, "día válido", "días válidos")}.`
+    ? `${nombre(alta.estacionId)} registró ${p.acumulado ? "un total" : "un promedio"} de ${k(medida(p, valor(alta)))} en ${plural(alta.n, "día válido", "días válidos")}.`
     : comparables.length === 1
       ? `Solo ${nombre(alta.estacionId)} tiene dato válido en el ${exigido} o más; su ${que} es de ${k(medida(p, valor(alta)))}.`
-      : `${articulo} ${que} más ${p.acumulado ? "alto" : "alta"} se presentó en ${nombre(alta.estacionId)}, con ${k(medida(p, valor(alta)))}, y ${p.acumulado ? "el más bajo" : "la más baja"} en ${nombre(baja.estacionId)}, con ${k(medida(p, valor(baja)))}.`;
+      : `El ${que} más alto se presentó en ${nombre(alta.estacionId)}, con ${k(medida(p, valor(alta)))}, y el más bajo en ${nombre(baja.estacionId)}, con ${k(medida(p, valor(baja)))}.`;
   const extremos = p.acumulado
     ? `El día de mayor registro fue el ${fechaTexto(pico.fechaMaximo)}${una ? "" : `, en ${nombre(pico.estacionId)}`}, con ${medida(p, pico.maximo)}.${una && pico.conLluvia > 0 ? ` Hubo ${plural(pico.conLluvia, "día", "días")} con 1 mm o más.` : ""}`
     : p.limite
@@ -181,11 +180,11 @@ export function comentarioConsulta(d: DatosConsulta): Apartado[] {
     incompletas.length === 0 || (completas.length === 0 && !una)
       ? null
       : una
-        ? `La serie tiene ${plural(incompletas[0].n, "día válido", "días válidos")}, menos del ${exigido}, por lo que ${p.acumulado ? "el total" : "la media"} no representa el periodo.`
+        ? `La serie tiene ${plural(incompletas[0].n, "día válido", "días válidos")}, menos del ${exigido}, por lo que ${p.acumulado ? "el total" : "el promedio"} no representa el periodo.`
         : `${nombrar(incompletas.map((r) => `${nombre(r.estacionId)} (${plural(r.n, "día", "días")})`))} ${incompletas.length === 1 ? "no alcanza" : "no alcanzan"} el ${exigido} y no ${incompletas.length === 1 ? "entra" : "entran"} en la comparación.`;
   return destacar(
     apartados(
-      [p.acumulado ? "Total del periodo" : "Media del periodo", [nivel, extremos]],
+      [p.acumulado ? "Total del periodo" : "Promedio del periodo", [nivel, extremos]],
       ["Frente al límite", [norma]],
       ["Frente al año anterior", [comparacion(d)]],
       ["Días con dato", [cobertura]],
@@ -273,13 +272,13 @@ export function comentarioTableroAire({ p, rango, dias, sobre, estaciones, nombr
     const sobre2030 = p.limiteAnual2030 === undefined ? [] : completas.filter((e) => e.promedio > p.limiteAnual2030!);
     const alta = mayor(completas, (e) => e.promedio);
     medias = unir([
-      `La media más alta de los doce meses es la de ${nombre(alta.clave)}, con ${k(medida(p, alta.promedio))}.`,
+      `El promedio más alto de los doce meses es el de ${nombre(alta.clave)}, con ${k(medida(p, alta.promedio))}.`,
       altas.length === 0 ? `Ninguna de las ${completas.length} estaciones con datos suficientes supera el límite anual de ${p.limiteAnual} ${p.unidad}` : `${nombrar(altas.map((e) => nombre(e.clave)))} ${altas.length === 1 ? "supera" : "superan"} el límite anual de ${p.limiteAnual} ${p.unidad}`,
     ]);
     medias += p.limiteAnual2030 === undefined ? "." : `; ${sobre2030.length === 0 ? "tampoco el" : sobre2030.length === completas.length && completas.length > 1 ? `las ${completas.length} superan el` : `${plural(sobre2030.length, "estación supera", "estaciones superan")} el`} de ${p.limiteAnual2030} ${p.unidad} exigible desde 2030.`;
   }
   const incompletas = estaciones.length - completas.length;
-  return destacar(apartados(["Frente al límite", [norma]], ["Media por estación", [medias, incompletas > 0 && `No se compara la media de ${plural(incompletas, "estación", "estaciones")}, por falta de días válidos.`]]), "Frente al límite", sobre > 0 ? "alerta" : "bien");
+  return destacar(apartados(["Frente al límite", [norma]], ["Promedio por estación", [medias, incompletas > 0 && `No se compara el promedio de ${plural(incompletas, "estación", "estaciones")}, por falta de días válidos.`]]), "Frente al límite", sobre > 0 ? "alerta" : "bien");
 }
 
 export function comentarioTableroAgua({ puntos, anios, nombre }: { puntos: { estacionId: string; valor: number; muestras: number }[]; anios: { anio: string; cuentas: number[] }[]; nombre: Nombre }): Apartado[] {
@@ -289,7 +288,7 @@ export function comentarioTableroAgua({ puntos, anios, nombre }: { puntos: { est
     `${nombre(puntos[0].estacionId)} tiene una mediana del ICA7 de ${k(textoIca7(puntos[0].valor))}, categoría ${CATEGORIAS_AGUA[categoriaAgua(puntos[0].valor)].nombre}, con ${plural(puntos[0].muestras, "muestra", "muestras")}.`;
   const baja = menor(puntos, (x) => x.valor);
   const alta = mayor(puntos, (x) => x.valor);
-  const extremos = puntos.length > 1 && `La mediana más baja es la de ${nombre(baja.estacionId)} (${k(textoIca7(baja.valor))}) y la más alta la de ${nombre(alta.estacionId)} (${k(textoIca7(alta.valor))}).`;
+  const extremos = puntos.length > 1 && `El punto con el ICA7 más bajo es ${nombre(baja.estacionId)} (${k(textoIca7(baja.valor))}, ${CATEGORIAS_AGUA[categoriaAgua(baja.valor)].nombre}) y el más alto, ${nombre(alta.estacionId)} (${k(textoIca7(alta.valor))}, ${CATEGORIAS_AGUA[categoriaAgua(alta.valor)].nombre}).`;
   const total = (a: { cuentas: number[] }) => a.cuentas.reduce((s, n) => s + n, 0);
   const malas = (a: { cuentas: number[] }) => a.cuentas[0] + a.cuentas[1];
   const [previo, ultimo] = anios.slice(-2);
@@ -331,20 +330,20 @@ export function comentarioTableroLluvia({
   const seco = anios.length > 2 ? menor(anios, (a) => a.valor) : null;
   const deEstaciones = (n: number) => plural(n, "estación", "estaciones");
   const extremos =
-    humedo && seco && `El año más lluvioso fue ${k(humedo.anio)}, con ${mm(humedo.valor)} de media en ${deEstaciones(humedo.estaciones)}, y el más seco ${k(seco.anio)}, con ${mm(seco.valor)} en ${deEstaciones(seco.estaciones)}.${humedo.estaciones !== seco.estaciones ? " Parte de la diferencia puede venir de las estaciones que midieron cada año." : ""}`;
+    humedo && seco && `El año más lluvioso fue ${k(humedo.anio)}, con ${mm(humedo.valor)} en promedio de ${deEstaciones(humedo.estaciones)}, y el más seco ${k(seco.anio)}, con ${mm(seco.valor)} en ${deEstaciones(seco.estaciones)}.${humedo.estaciones !== seco.estaciones ? " Parte de la diferencia puede venir de las estaciones que midieron cada año." : ""}`;
   const u = reciente?.ultimo;
   const comparado = u && reciente.meses.find((m) => m.anio === u.anio && m.mes === u.mes);
   const encima = reciente?.meses.filter((m) => m.cambio > 0).length ?? 0;
   const actualidad = u && [
     comparado &&
-      `La lluvia de ${MESES[u.mes]} de ${u.anio}${comparado.estaciones === u.estaciones ? "" : `, en las ${entero(comparado.estaciones)} estaciones con historia suficiente (${mm(comparado.valor)}),`} es ${Math.round(comparado.cambio * 100) === 0 ? "igual al" : `${k(`${Math.round(Math.abs(comparado.cambio) * 100)} %`)} ${comparado.cambio > 0 ? "mayor" : "menor"} que el`} promedio histórico del mes (${mm(comparado.historico)}).`,
-    reciente.meses.length > 2 && `De los últimos ${reciente.meses.length} meses comparados, ${encima === 0 ? "ninguno superó" : encima === 1 ? "uno superó" : `${encima} superaron`} su promedio histórico.`,
+      `La lluvia de ${MESES[u.mes]} de ${u.anio}${comparado.estaciones === u.estaciones ? "" : `, en las ${entero(comparado.estaciones)} estaciones con historia suficiente (${mm(comparado.valor)}),`} es ${Math.round(comparado.cambio * 100) === 0 ? "igual al" : `${k(`${Math.round(Math.abs(comparado.cambio) * 100)} %`)} ${comparado.cambio > 0 ? "mayor" : "menor"} que el`} promedio de ese mes en los años anteriores (${mm(comparado.historico)}).`,
+    reciente.meses.length > 2 && `De los últimos ${reciente.meses.length} meses comparados, ${encima === 0 ? "ninguno superó" : encima === 1 ? "uno superó" : `${encima} superaron`} el promedio de los años anteriores.`,
   ];
   return destacar(apartados(["Último mes con datos", actualidad || []], ["Régimen de lluvias", [ciclo]], ["Por estación", [estaciones]], ["Años extremos", [extremos]]), "Último mes con datos", "dato");
 }
 
 export function comentarioNiveles({ lista: eps, rango, nombre }: { lista: Episodio[]; rango: Rango; nombre: Nombre }): Apartado[] {
-  if (eps.length === 0) return [{ titulo: "Episodios del periodo", texto: `Del ${lapso(rango)}, ${k("ninguna")} media móvil llegó al nivel de prevención en las estaciones y contaminantes consultados.`, tono: "bien" }];
+  if (eps.length === 0) return [{ titulo: "Episodios del periodo", texto: `Del ${lapso(rango)}, ${k("ninguna")} estación llegó al nivel de prevención con los contaminantes consultados.`, tono: "bien" }];
   const contaminante = (codigo: string) => parametro(CONTAMINANTES_NIVEL.find((c) => c.codigo === codigo)!);
   const agrupar = (clave: (e: Episodio) => string) => [...Map.groupBy(eps, clave)].map(([k, xs]) => ({ k, n: xs.length })).sort((a, b) => b.n - a.n);
   const porContaminante = agrupar((e) => e.contaminante);

@@ -11,7 +11,7 @@ export function Desviaciones({ datos, unidad }: { datos: Desviacion[]; unidad: s
         valor: d.cambio,
         texto: numero(d.valor),
         nota: signo(d.cambio, porcentaje(d.cambio)),
-        titulo: `${MESES[d.mes]} de ${d.anio}: ${numero(d.valor)} ${unidad}; promedio histórico: ${numero(d.historico)} ${unidad}`,
+        titulo: `${MESES[d.mes]} de ${d.anio}: ${numero(d.valor)} ${unidad}; promedio de los años anteriores: ${numero(d.historico)} ${unidad}`,
       }))}
     />
   );

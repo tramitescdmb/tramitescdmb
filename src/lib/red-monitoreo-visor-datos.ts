@@ -200,7 +200,7 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
       incompleto: false,
       detalle: [
         ["Último día válido", `${fechaTexto(f.ultimo.fecha)}, ${numero(f.ultimo.valor)} ${p.unidad}`],
-        ["Media del periodo", `${numero(f.promedio)} ${p.unidad}`],
+        ["Promedio del periodo", `${numero(f.promedio)} ${p.unidad}`],
         ["Días válidos", f.n.toLocaleString("es-CO")],
         [`Días sobre ${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad}`, f.sobre.toLocaleString("es-CO")],
       ],

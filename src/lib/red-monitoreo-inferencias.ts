@@ -1,7 +1,7 @@
 import { calcularIca, type Parametro } from "@/lib/red-monitoreo";
 import { sustancia, type Comparada, type Mineria } from "@/lib/red-monitoreo-analisis";
 import { concentracion, temporadas, type Asociacion, type VariableIca7 } from "@/lib/red-monitoreo-asociacion";
-import { categoriaAgua, CATEGORIAS_AGUA, DIAS_SEMANA, media, MESES, numero } from "@/lib/red-monitoreo-estadistica";
+import { categoriaAgua, CATEGORIAS_AGUA, losDias, media, MESES, numero } from "@/lib/red-monitoreo-estadistica";
 import { decimales, enEstacion, fechaTexto, lista, mayuscula, plural, porcentaje, signo, valorP, type Contexto } from "@/lib/red-monitoreo-formato";
 import * as graficas from "@/lib/red-monitoreo-inferencias-graficas";
 import { desviacion, VARIABLES } from "@/lib/red-monitoreo-indicadores";
@@ -54,7 +54,6 @@ const enPeriodo = (m: Mineria) => {
 const desdeElPeriodo = (m: Mineria, frase: string) => (enPeriodo(m) ? `${mayuscula(enPeriodo(m).trim())}, ${frase[0].toLowerCase()}${frase.slice(1)}` : frase);
 
 /** «viernes», «sábados»: cada valor semanal es el promedio de todos esos días del periodo. */
-const losDias = (i: number) => (i < 5 ? DIAS_SEMANA[i] : `${DIAS_SEMANA[i]}s`);
 
 type Familia = "particulas" | "gas" | "ozono" | "lluvia" | "temperatura" | "humedad" | "organica" | "solidos" | "sales" | "oxigeno" | "indiceAgua" | "ph" | "temperaturaAgua" | "caudal";
 
@@ -810,7 +809,7 @@ export function inferenciasDe(m: Mineria, comparadas: Comparada[], c: Contexto, 
     ["Contraste entre días con y sin precipitación", m.lluvia && deLluvia(m, c), () => graficas.lluvia(m, c)],
     ["Excedencias del límite diario", m.excedencias !== null && m.excedencias.anios.length > 0 && deExcedencias(m, c), () => graficas.excedencias(m)],
     ["Proporción de PM2.5 en el PM10", m.proporcion.length > 0 && deProporcion(m), () => graficas.proporcion(m)],
-    ["Anomalía mensual frente al promedio histórico", m.desviaciones.length > 0 && deDesviaciones(m, c), () => graficas.desviaciones(m)],
+    ["Anomalía mensual frente a los años anteriores", m.desviaciones.length > 0 && deDesviaciones(m, c), () => graficas.desviaciones(m)],
     ["Muestras por categoría del ICA7", m.categorias.length > 0 && deCategorias(m), () => graficas.categorias(m)],
     ["Variables que determinan el ICA7", m.aportes && deAportes(m), () => graficas.aportes(m)],
     ["Calendario del ICA del aire", m.calendario.length > 0 && deCalendario(m, c), () => graficas.calendario(mesesDelCalendario(m), c)],

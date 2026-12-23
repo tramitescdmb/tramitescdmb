@@ -1,7 +1,7 @@
-import { ChevronDown } from "lucide-react";
 import { GraficaInferencia } from "@/components/red-monitoreo/GraficaInferencia";
 import type { InferenciaDe } from "@/lib/red-monitoreo-inferencias";
 import { Icono } from "@/components/red-monitoreo/iconos";
+import { Plegado } from "@/components/red-monitoreo/Plegado";
 
 /** La cifra y su unidad quedan en el mismo renglón. */
 const unida = (t: string) => t.replace(/(\d) (?=%|µg|mg|mm|°C)/g, "$1\u00a0");
@@ -71,19 +71,9 @@ export function Inferencias({ filas, enTarjeta = false }: { filas: InferenciaDe[
           <div className={f.grafica ? "gap-x-10 md:grid md:grid-cols-2 print:grid print:grid-cols-2 print:gap-x-6" : ""}>
             <div className={f.grafica ? "space-y-3" : "space-y-3 md:grid md:grid-cols-2 md:gap-x-10 md:space-y-0"}>
               <Parte titulo="Explicación">{f.texto}</Parte>
-              <details className="group self-start rounded-md border border-stone-200 print:hidden">
-                <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
-                  <Icono de="Sustento técnico" className="h-3.5 w-3.5" />
-                  Sustento técnico
-                  <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <div className="border-t border-stone-200 px-3 py-2.5">
-                  <Sustento f={f} />
-                </div>
-              </details>
-              <div className="hidden print:block">
+              <Plegado titulo="Sustento técnico" className="self-start">
                 <Sustento f={f} />
-              </div>
+              </Plegado>
             </div>
             {f.grafica && (
               <div className="mt-3 md:mt-0 print:mt-0">

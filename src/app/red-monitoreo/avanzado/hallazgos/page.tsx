@@ -38,11 +38,12 @@ function conclusionMes(hallazgos: Hallazgo[], red: Red): string {
   const estaciones = (xs: Hallazgo[]) => new Set(xs.map((h) => h.estacionId)).size;
   const lugares = (n: number) => plural(n, red === "MDC" ? "punto" : "estación", red === "MDC" ? "puntos" : "estaciones");
   const sobre = estaciones(hallazgos.filter((h) => h.tipo === "excedencia"));
-  const [peor, mejor] = [hallazgos.filter((h) => h.sentido === "desmejora"), hallazgos.filter((h) => h.sentido === "mejora")].map(estaciones);
+  const [peor, mejor] = (["desmejora", "mejora"] as const).map((s) => estaciones(hallazgos.filter((h) => h.sentido === s && h.tipo !== "excedencia")));
+  const hayCambio = peor + mejor > 0;
   return [
-    red === "AIRE" ? (sobre ? `${lugares(sobre)} ${sobre === 1 ? "superó" : "superaron"} el nivel máximo permisible.` : "Las estaciones con datos no superaron el nivel máximo permisible.") : `${lugares(estaciones(hallazgos))} con valores fuera de lo usual o falta de datos.`,
-    ...(peor || mejor ? [`Con desmejora: ${peor}. Con mejora: ${mejor}.`] : []),
-  ].join(" ");
+    red === "AIRE" ? (sobre ? `${lugares(sobre)} ${sobre === 1 ? "superó" : "superaron"} el nivel máximo permisible.` : "Ninguna estación con datos superó el nivel máximo permisible.") : hayCambio ? "" : `${lugares(estaciones(hallazgos))} con valores fuera de lo usual o falta de datos.`,
+    hayCambio ? `Frente a los datos anteriores, la calidad desmejoró en ${lugares(peor)} y mejoró en ${mejor}.` : "",
+  ].filter(Boolean).join(" ");
 }
 
 export default async function HallazgosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
@@ -121,7 +122,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
           <TarjetaTablero
             key={p.codigo}
             icon={Sparkles}
-            titulo={`${p.nombre} frente al promedio histórico`}
+            titulo={`${p.nombre} frente al promedio de los años anteriores`}
             descripcion={`${mesTexto(del)}${filas.length > MAX_BARRAS ? `, ${MAX_BARRAS} de ${filas.length} estaciones con mayor diferencia` : ""}`}
             detalle={`${p.acumulado ? "Total" : "Promedio"} del mes en cada estación frente al promedio del mismo mes en los años anteriores. En gris, las diferencias menores de ${CAMBIO_ANOMALO * 100} %.`}
           >
@@ -133,7 +134,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
                 valor: f.cambio,
                 texto: signo(f.cambio, porcentaje(f.cambio)),
                 nota: plural(f.anios, "año", "años"),
-                titulo: `${nombre(f.estacionId)}: ${numero(f.valor)} ${p.unidad} en el mes; promedio histórico ${numero(f.historico)} ${p.unidad}`,
+                titulo: `${nombre(f.estacionId)}: ${numero(f.valor)} ${p.unidad} en el mes; promedio de los años anteriores ${numero(f.historico)} ${p.unidad}`,
                 apagada: Math.abs(f.cambio) < CAMBIO_ANOMALO,
               }))}
             />

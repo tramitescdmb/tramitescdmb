@@ -6,7 +6,7 @@ import { agruparFaltas, hallazgosDiarios, hallazgosIca7, ordenar, ultimoMes, typ
 
 /** Parámetros diarios que se revisan: los del aire con límite de la norma y la lluvia. */
 const DIARIOS = PARAMETROS.filter((p) => (p.red === "AIRE" && p.limite) || p.codigo === "PRECIPITACION");
-/** Los que se comparan en la gráfica con su promedio histórico. */
+/** Los que se comparan en la gráfica con el promedio de los años anteriores. */
 const COMPARADOS = ["PM25", "PM10", "PRECIPITACION"];
 
 export type ResumenRed = { red: Red; mes: string; hallazgos: Hallazgo[]; estaciones: number };

@@ -532,7 +532,7 @@ export async function tableroLluvia(ids: string[], rango: Rango) {
       WHERE "parametro" = 'PRECIPITACION' AND "estacionId" LIKE 'RHC:%' AND "estacionId" = ANY(${ids}::text[])
         AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})
       GROUP BY 1`,
-    // Desde el inicio de la serie, no del periodo: es el promedio histórico con el que se comparan los últimos meses.
+    // Desde el inicio de la serie, no del periodo: es el promedio de los años anteriores con el que se comparan los últimos meses.
     db.$queryRaw<LluviaMes[]>`
       SELECT "estacionId", to_char(mes, 'YYYY-MM') AS mes, (diario * extract(day FROM mes + interval '1 month' - interval '1 day'))::float8 AS valor FROM (
         SELECT "estacionId", date_trunc('month', "fecha"::timestamp) AS mes, avg("valor") AS diario, count(*) AS dias
