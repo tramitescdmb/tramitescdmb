@@ -1,0 +1,103 @@
+/** Documentación de «Análisis avanzado»: de dónde sale la información de cada función, cómo se calcula, su margen de error y sus límites. */
+
+export type Fuente = { nombre: string; entidad: string; lee: string; actualiza: string; condiciones?: string; enlace?: string };
+export type Metodo = {
+  clave: string;
+  nombre: string;
+  ruta: string;
+  objeto: string;
+  fuentes: Fuente[];
+  calculo: string[];
+  formulas?: { latex: string; explica: string }[];
+  grafica: string;
+  error: string[];
+  limitaciones: string[];
+};
+
+const ORACLE = "Base de datos Oracle de la CDMB, copiada al SIC";
+const DIARIA = "El SIC la consulta una vez al día. El aire se carga en Oracle por meses.";
+
+const RED_AIRE: Fuente = {
+  nombre: "Sistema de Vigilancia de Calidad del Aire (SVCA)",
+  entidad: ORACLE,
+  lee: "Promedio diario de PM2.5 y PM10, máximos diarios de 8 horas y de 1 hora de los gases, y número de horas válidas de cada día.",
+  actualiza: DIARIA,
+};
+const RED_AGUA = (lee: string): Fuente => ({ nombre: "Red de monitoreo de corrientes hídricas", entidad: ORACLE, lee, actualiza: "El SIC la consulta una vez al día. Los puntos se muestrean por campañas, por lo general dos al año." });
+const RED_LLUVIA: Fuente = { nombre: "Red hidrometeorológica y estaciones automáticas", entidad: ORACLE, lee: "Precipitación total de cada día.", actualiza: DIARIA };
+
+export const METODOS: Metodo[] = [
+  {
+    clave: "simulador",
+    nombre: "Simulador de ríos",
+    ruta: "/red-monitoreo/avanzado/simulador",
+    objeto: "Estima cómo cambiarían el ICA7 y el cumplimiento de los objetivos de calidad si se redujera la contaminación en un punto de la corriente.",
+    fuentes: [
+      RED_AGUA("DQO, DBO5, coliformes fecales, sólidos suspendidos, conductividad, nitrógeno y fósforo totales, pH y saturación de oxígeno de cada muestra."),
+      {
+        nombre: "Índice de calidad del agua en corrientes superficiales (ICA)",
+        entidad: "IDEAM, hoja metodológica",
+        lee: "Pesos, subíndices y categorías del ICA de siete variables (ICA7).",
+        actualiza: "Documento técnico, sin actualización periódica.",
+      },
+      {
+        nombre: "Objetivos de calidad por tramo",
+        entidad: "CDMB, acuerdos y resoluciones de cada corriente",
+        lee: "Valor máximo o mínimo de cada parámetro y uso del agua del tramo.",
+        actualiza: "Cuando se expide una norma nueva.",
+      },
+    ],
+    calculo: [
+      "A cada muestra del periodo se le aplica la reducción elegida y se calcula de nuevo su ICA7. El resultado del punto es la mediana de sus muestras.",
+      "La cantidad que se reduce en un punto se resta también en los siguientes, aguas abajo. Si allí la concentración es mayor, la diferencia proviene de otras descargas y se deja igual, por lo que el efecto se atenúa.",
+      "El efecto pasa de un punto al siguiente solo si las campañas de los dos suben y bajan juntas: correlación de Spearman de 0,3 o más, significativa (p < 0,05) y con ocho campañas o más. De lo contrario, se detiene en ese punto.",
+      "En el oxígeno se reduce el déficit, es decir, lo que le falta a la saturación para llegar al 100 %.",
+    ],
+    formulas: [
+      { latex: String.raw`r_{i+1}=r_i\cdot\min\!\left(1,\ \frac{C_i}{C_{i+1}}\right)`, explica: "r: reducción en cada punto; C: mediana de la concentración; i: punto, contado hacia aguas abajo." },
+      { latex: String.raw`\mathrm{ICA7}=\sum_{j=1}^{7} w_j\, I_j\big(C_j\,(1-r_j)\big)`, explica: "w: peso de la variable; I: su subíndice; C: valor medido en la muestra." },
+    ],
+    grafica: "Cada fila es un punto de monitoreo, de aguas arriba a aguas abajo. El círculo blanco es el ICA7 medido y el círculo lleno, el simulado. La línea delgada une el valor más bajo y el más alto de las muestras simuladas. Las franjas de fondo son las categorías del ICA7.",
+    error: [
+      "La línea delgada de cada punto muestra cuánto varía el resultado entre campañas. Con dos o tres muestras, esa variación está poco representada.",
+      "El cálculo del ICA7 se comparó con el Informe Anual de Calidad de Agua 2025 de la CDMB: 200 de 218 resultados son iguales con dos decimales.",
+      "La correlación entre cada punto y el siguiente se publica en la tabla de traslado. Entre más cerca de 1, más confiable es el efecto aguas abajo.",
+    ],
+    limitaciones: [
+      "Es un escenario, no un pronóstico. Muestra el resultado de una reducción supuesta, sin indicar cómo lograrla ni cuánto tardaría.",
+      "No usa caudales, porque la red no los registra en las mismas muestras. Por eso no calcula cargas en kilogramos por día ni la dilución de cada afluente.",
+      "Reducir la DQO no aumenta el oxígeno en la simulación. Los dos se mueven por separado.",
+      "El subíndice de la DQO cambia por escalones, en 20, 25, 40 y 80 mg/L. Una reducción que no cruza un escalón no modifica el ICA7.",
+      "El subíndice de nutrientes depende de la relación entre nitrógeno y fósforo. Reducir uno solo puede bajar el ICA7.",
+      "Los valores por debajo del límite de detección se toman iguales a ese límite.",
+    ],
+  },
+  {
+    clave: "hallazgos",
+    nombre: "Hallazgos del mes",
+    ruta: "/red-monitoreo/avanzado/hallazgos",
+    objeto: "Reúne lo más relevante de las tres redes en un mes: excedencias, récords, cambios de categoría, anomalías y falta de datos.",
+    fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],
+    calculo: [
+      "Excedencia: uno o más días sobre el nivel máximo permisible de la Resolución 2254 de 2017.",
+      "Récord: el promedio o el total del mes es el más alto o el más bajo de ese mismo mes en la estación, con cinco años anteriores o más.",
+      "Anomalía: el mes se aparta 25 % o más del promedio del mismo mes en los años anteriores, con tres años o más.",
+      "Cambio de categoría: el ICA7 de la muestra queda en una categoría distinta a la de la mediana de las muestras anteriores del punto, con cuatro muestras anteriores o más.",
+      "Falta de datos: la estación midió en el mes o en los tres anteriores, y tiene dato válido en menos del 75 % de los días del mes.",
+      "Los hallazgos se ordenan en ese orden y, dentro de cada tipo, por la magnitud del cambio.",
+    ],
+    grafica: "Cada barra es la diferencia porcentual entre el mes y su promedio histórico en una estación. Hacia la derecha el valor es mayor que el promedio y hacia la izquierda, menor. En gris, las diferencias menores de 25 %.",
+    error: [
+      "Incertidumbre expandida de los equipos del aire, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5; ±1,78 en ozono; ±2,64 en NO2; ±1,80 en SO2 y ±96 en CO. Una excedencia por un margen menor no es concluyente.",
+      "Un mes con dato en el 75 % de los días puede diferir del promedio real por los días que faltan.",
+      "El promedio histórico del PM2.5 se apoya en pocos años, porque la serie empieza en septiembre de 2022.",
+    ],
+    limitaciones: [
+      "Las reglas son fijas y las mismas para todas las estaciones. Indican qué es inusual, no su causa.",
+      "Sin un mes elegido, cada red usa su último mes completo, que puede ser distinto. El mes analizado se indica en cada una.",
+      "En corrientes, una sola muestra representa el día en que se tomó, no todo el mes.",
+    ],
+  },
+];
+
+export const metodo = (clave: string) => METODOS.find((m) => m.clave === clave)!;

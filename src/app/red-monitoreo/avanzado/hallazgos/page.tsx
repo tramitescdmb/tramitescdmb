@@ -1,0 +1,128 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CloudRain, Sparkles, Waves, Wind } from "lucide-react";
+import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
+import { parametroDe, REDES, type Red } from "@/lib/red-monitoreo";
+import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
+import { plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
+import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
+import { CAMBIO_ANOMALO, diasDelMes, TIPOS, type Hallazgo } from "@/lib/red-monitoreo-hallazgos";
+import { hallazgosDelMes } from "@/lib/red-monitoreo-hallazgos-datos";
+import { metodo } from "@/lib/red-monitoreo-metodos";
+import { TarjetaTablero } from "@/components/tablero";
+import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
+import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
+import { FichaMetodo } from "@/components/red-monitoreo/FichaMetodo";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
+
+export const metadata: Metadata = { title: "Hallazgos del mes — Red de monitoreo — CDMB" };
+
+const ICONOS: Record<Red, typeof Wind> = { AIRE: Wind, MDC: Waves, RHC: CloudRain };
+const SENTIDO = { desmejora: ["Desmejora", "bg-red-50 text-red-800"], mejora: ["Mejora", "bg-green-50 text-green-800"] } as const;
+const MAX_BARRAS = 16;
+const mesTexto = (mes: string) => `${MESES[Number(mes.slice(5)) - 1]} de ${mes.slice(0, 4)}`;
+const deRed: Record<Red, string> = { AIRE: "la calidad del aire", MDC: "las corrientes hídricas", RHC: "la hidrometeorología" };
+
+function conteo(hallazgos: Hallazgo[]): string {
+  const partes = (Object.keys(TIPOS) as (keyof typeof TIPOS)[]).flatMap((t) => {
+    const n = hallazgos.filter((h) => h.tipo === t).length;
+    return n ? [`${TIPOS[t]}: ${n}`] : [];
+  });
+  return partes.join(" · ");
+}
+
+export default async function HallazgosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
+  if (!(await accesoRedMonitoreo()).mineria) return null;
+  const pedido = [(await searchParams).mes].flat()[0];
+  const mes = pedido && /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(pedido) ? pedido : null;
+  const { estaciones, resumenes, comparaciones } = await hallazgosDelMes(mes);
+  const m = metodo("hallazgos");
+  const nombre = (id: string) => estaciones.get(id)?.nombre ?? id;
+  const enlace = (h: Pick<Hallazgo, "red" | "parametro" | "estacionId">, del: string) =>
+    `/red-monitoreo?${direccionRed({ red: h.red, parametro: h.parametro, estacion: h.estacionId, ...(h.red === "MDC" ? { periodo: "5" } : { desde: `${del}-01`, hasta: `${del}-${diasDelMes(del)}` }) })}`;
+  const ultimo = resumenes.reduce((x, r) => (r.mes > x ? r.mes : x), "");
+
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <TituloVista titulo={m.nombre} muestra={m.objeto} />
+        <div className="print:hidden">
+          <BotonImprimir />
+        </div>
+      </div>
+      <form key={mes} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
+        <label className="text-xs font-medium text-stone-600">
+          Mes
+          <input type="month" name="mes" defaultValue={mes ?? ""} max={ultimo} className="mt-1 block rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900" />
+        </label>
+        <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+        {mes && (
+          <Link prefetch={false} href="/red-monitoreo/avanzado/hallazgos" className="py-2 text-sm font-medium text-cdmb-700 hover:underline">
+            Último mes con datos
+          </Link>
+        )}
+        <p className="w-full text-xs text-stone-600">
+          {resumenes.map((r) => `${REDES[r.red].nombre}: ${mesTexto(r.mes)}`).join(" · ")}
+        </p>
+      </form>
+
+      {resumenes.map(({ red, mes: del, hallazgos, estaciones: n }) => (
+        <TarjetaTablero
+          key={red}
+          icon={ICONOS[red]}
+          titulo={`${REDES[red].nombre}, ${mesTexto(del)}`}
+          descripcion={[plural(n, red === "MDC" ? "punto con muestra" : "estación con datos", red === "MDC" ? "puntos con muestra" : "estaciones con datos"), conteo(hallazgos)].filter(Boolean).join(" · ")}
+          sinRelleno
+          className="print:break-inside-auto!"
+        >
+          {hallazgos.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-stone-600">{n ? `Sin hallazgos en ${deRed[red]} con las reglas publicadas.` : "Sin datos en el mes."}</p>
+          ) : (
+            <ul className="max-h-[32rem] divide-y divide-stone-100 overflow-y-auto print:max-h-none">
+              {hallazgos.map((h) => (
+                <li key={`${h.tipo}|${h.estacionId}|${h.parametro}|${h.texto}`} className="px-5 py-3">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    <span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs font-medium text-stone-700 [print-color-adjust:exact]">{TIPOS[h.tipo]}</span>
+                    <Link prefetch={false} href={enlace(h, del)} className="font-medium text-stone-900 hover:underline">
+                      {nombre(h.estacionId)}
+                    </Link>
+                    {h.tipo !== "datos" || !h.texto.startsWith("Menos") ? <span className="text-stone-600">{parametroDe(red, h.parametro)!.nombre}</span> : null}
+                    {h.sentido && <span className={`rounded px-1.5 py-0.5 text-xs font-medium [print-color-adjust:exact] ${SENTIDO[h.sentido][1]}`}>{SENTIDO[h.sentido][0]}</span>}
+                  </p>
+                  <p className="mt-1 text-sm text-stone-700">{h.texto}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </TarjetaTablero>
+      ))}
+
+      {comparaciones.map(({ p, mes: del, filas }) => {
+        const visibles = [...filas].sort((a, b) => Math.abs(b.cambio) - Math.abs(a.cambio)).slice(0, MAX_BARRAS).sort((a, b) => b.cambio - a.cambio);
+        return (
+          <TarjetaTablero
+            key={p.codigo}
+            icon={Sparkles}
+            titulo={`${p.nombre} frente al promedio histórico`}
+            descripcion={`${mesTexto(del)}${filas.length > MAX_BARRAS ? `, ${MAX_BARRAS} de ${filas.length} estaciones con mayor diferencia` : ""}`}
+            detalle={`${p.acumulado ? "Total" : "Promedio"} del mes en cada estación frente al promedio del mismo mes en los años anteriores. En gris, las diferencias menores de ${CAMBIO_ANOMALO * 100} %.`}
+          >
+            <BarrasDivergentes
+              etiquetas="w-36 sm:w-56"
+              datos={visibles.map((f) => ({
+                clave: f.estacionId,
+                etiqueta: estaciones.has(f.estacionId) ? nombreCorto(estaciones.get(f.estacionId)!) : f.estacionId,
+                valor: f.cambio,
+                texto: signo(f.cambio, porcentaje(f.cambio)),
+                nota: plural(f.anios, "año", "años"),
+                titulo: `${nombre(f.estacionId)}: ${numero(f.valor)} ${p.unidad} en el mes; promedio histórico ${numero(f.historico)} ${p.unidad}`,
+                apagada: Math.abs(f.cambio) < CAMBIO_ANOMALO,
+              }))}
+            />
+          </TarjetaTablero>
+        );
+      })}
+      <FichaMetodo metodo={m} />
+    </>
+  );
+}

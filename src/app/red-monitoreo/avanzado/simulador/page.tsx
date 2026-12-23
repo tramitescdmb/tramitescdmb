@@ -1,0 +1,85 @@
+import type { Metadata } from "next";
+import { accesoRedMonitoreo, catalogoRed, disponibilidad, type Busqueda } from "@/lib/red-monitoreo-datos";
+import { leerPeriodo, parametroDe } from "@/lib/red-monitoreo";
+import { intervalo } from "@/lib/red-monitoreo-formato";
+import { metodo } from "@/lib/red-monitoreo-metodos";
+import { codigoPunto, CORRIENTES, tramoDe } from "@/lib/red-monitoreo-rios";
+import { REDUCIBLES } from "@/lib/red-monitoreo-simulador";
+import { datosSimulador } from "@/lib/red-monitoreo-simulador-datos";
+import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
+import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
+import { FichaMetodo } from "@/components/red-monitoreo/FichaMetodo";
+import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { Simulador } from "@/components/red-monitoreo/Simulador";
+
+export const metadata: Metadata = { title: "Simulador de ríos — Red de monitoreo — CDMB" };
+
+const CON_OBJETIVO = REDUCIBLES.flatMap((r) => r.parametros as readonly string[]).filter((p) => p !== "SATURACION");
+
+export default async function SimuladorPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
+  if (!(await accesoRedMonitoreo()).mineria) return null;
+  const sp = await searchParams;
+  const uno = (k: string) => [sp[k]].flat()[0]?.trim() || undefined;
+  const { estaciones, series } = await catalogoRed();
+  const conIca = new Set(series.filter((s) => s.parametro === "ICA7").map((s) => s.estacionId));
+  const agua = new Map(estaciones.filter((e) => conIca.has(e.id)).map((e) => [codigoPunto(e.codigo), e]));
+  const rios = CORRIENTES.filter((r) => r.puntos.filter((p) => agua.has(p)).length > 1);
+  const rio = rios.find((r) => r.clave === uno("rio")) ?? rios[0];
+  const m = metodo("simulador");
+  const disponible = rio && disponibilidad(series.filter((s) => s.parametro === "ICA7" && rio.puntos.some((p) => agua.get(p)?.id === s.estacionId)));
+  if (!rio || !disponible) return <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin muestras con ICA7.</p>;
+
+  const periodo = leerPeriodo({ periodo: uno("periodo"), desde: uno("desde"), hasta: uno("hasta") }, disponible, "2");
+  const delRio = rio.puntos.flatMap((codigo) => (agua.has(codigo) ? [{ codigo, estacion: agua.get(codigo)! }] : []));
+  const { muestras, enlazarTodos } = await datosSimulador(delRio.map((p) => p.estacion.id));
+  const puntos = delRio.flatMap(({ codigo, estacion }) => {
+    const propias = (muestras.get(estacion.id) ?? []).filter((x) => x.fecha >= periodo.desde && x.fecha <= periodo.hasta).map(({ fecha, valores }) => ({ fecha, valores }));
+    const objetivos = tramoDe(codigo)?.objetivos ?? {};
+    return propias.length === 0
+      ? []
+      : [
+          {
+            id: estacion.id,
+            codigo,
+            nombre: estacion.nombre.replace(estacion.codigo, "").replace(codigo, "").trim(),
+            muestras: propias,
+            objetivos: CON_OBJETIVO.flatMap((p) => {
+              const max = objetivos[p]?.max;
+              const definicion = parametroDe("MDC", p)!;
+              return max === undefined ? [] : [{ parametro: p, nombre: definicion.nombre.replace(/^Demanda .*\((.+)\)$/, "$1"), unidad: definicion.unidad ?? "", max }];
+            }),
+          },
+        ];
+  });
+
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <TituloVista titulo={m.nombre} muestra={m.objeto} />
+        <div className="print:hidden">
+          <BotonImprimir />
+        </div>
+      </div>
+      <form key={`${rio.clave}|${periodo.desde}|${periodo.hasta}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+        <label className="text-xs font-medium text-stone-600">
+          Corriente
+          <select name="rio" defaultValue={rio.clave} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
+            {rios.map((r) => (
+              <option key={r.clave} value={r.clave}>
+                {r.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} />
+        <button className="self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Consultar</button>
+      </form>
+      {puntos.length === 0 ? (
+        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin muestras en el periodo.</p>
+      ) : (
+        <Simulador key={`simulador|${rio.clave}|${periodo.desde}|${periodo.hasta}`} puntos={puntos} enlaces={enlazarTodos(puntos.map((p) => p.id))} rio={rio.nombre} lapso={intervalo(periodo.desde, periodo.hasta)} />
+      )}
+      <FichaMetodo metodo={m} />
+    </>
+  );
+}

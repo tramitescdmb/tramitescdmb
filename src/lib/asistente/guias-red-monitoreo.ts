@@ -15,6 +15,7 @@ export const GUIAS_RED: Guia[] = [
       "«Prevención y alerta»: episodios de contaminación del aire.",
       "«Ríos»: cada corriente, punto por punto, con sus objetivos de calidad.",
       "«Minería de datos»: tendencias y comportamiento de una estación.",
+      "«Análisis avanzado»: simulador de ríos y hallazgos del mes, con sus fuentes, margen de error y limitaciones.",
       "«Informes»: informes de aire y de corrientes en Word, y el reporte semanal del aire.",
       "«Estado de la red»: días con dato válido y equipos que dejaron de reportar.",
       "«Sincronización»: actualización de los datos desde Oracle.",
@@ -99,6 +100,35 @@ export const GUIAS_RED: Guia[] = [
     nota: "La tendencia necesita cinco años o más con datos suficientes. En el conjunto, cada estación se compara solo consigo misma, porque no todas midieron los mismos años.",
     enlaces: [{ texto: "Minería de datos", href: "/red-monitoreo/mineria" }],
     relacionadas: ["red-consultar", "red-limites-aire"],
+    requiere: "RED_MINERIA",
+  },
+  {
+    id: "red-simulador",
+    modulo: "RED_MONITOREO",
+    titulo: "Simular la reducción de la contaminación en un río",
+    preguntas: ["qué pasa si se reduce la contaminación de un río", "simular el ICA7", "simulador de ríos", "cuánto hay que reducir para mejorar la categoría", "escenario de reducción de coliformes", "cuánto debe bajar la DQO"],
+    claves: ["simulador", "simular", "escenario", "reducir", "reduccion", "carga", "mejorar", "ica7"],
+    respuesta: "«Simulador de ríos» calcula de nuevo el ICA7 de las muestras de una corriente con la reducción que usted elija. También indica la reducción mínima para subir de categoría y qué concentraciones quedan dentro del objetivo de calidad.",
+    pasos: ["Abra «Análisis avanzado» y elija «Simulador de ríos».", "Elija la corriente y el periodo, y pulse «Consultar».", "Elija el punto intervenido y mueva el control de cada variable.", "Lea la tabla de efecto aguas abajo: dice hasta qué punto llega cada reducción."],
+    nota: "Es un escenario, no un pronóstico. No usa caudales y el efecto aguas abajo se aplica solo entre puntos con relación comprobada.",
+    enlaces: [{ texto: "Simulador de ríos", href: "/red-monitoreo/avanzado/simulador" }],
+    relacionadas: ["red-ica7", "red-rios"],
+    requiere: "RED_MINERIA",
+  },
+  {
+    id: "red-hallazgos",
+    modulo: "RED_MONITOREO",
+    titulo: "Ver lo más relevante del mes",
+    preguntas: ["qué fue lo más importante del mes", "hallazgos del mes", "qué cambió este mes en la red", "hubo récords de lluvia o de contaminación", "de dónde sale la información del análisis avanzado", "cuál es el margen de error", "qué limitaciones tiene"],
+    claves: ["hallazgos", "relevante", "importante", "mes", "record", "anomalia", "fuentes", "margen de error", "limitaciones"],
+    respuesta: "«Hallazgos del mes» revisa las tres redes con reglas fijas y lista excedencias, récords, cambios de categoría del ICA7, anomalías y falta de datos. «Fuentes y métodos» documenta de dónde sale la información, el margen de error y las limitaciones de cada función.",
+    pasos: ["Abra «Análisis avanzado» y elija «Hallazgos del mes».", "Para ver otro mes, elíjalo y pulse «Consultar».", "Toque el nombre de la estación para abrir sus datos."],
+    nota: "Sin un mes elegido, cada red usa su último mes completo.",
+    enlaces: [
+      { texto: "Hallazgos del mes", href: "/red-monitoreo/avanzado/hallazgos" },
+      { texto: "Fuentes y métodos", href: "/red-monitoreo/avanzado/metodos" },
+    ],
+    relacionadas: ["red-mineria", "red-simulador"],
     requiere: "RED_MINERIA",
   },
   {
@@ -265,7 +295,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-mineria", "red-simulador", "red-hallazgos", "red-informes", "red-reporte-semanal", "red-sin-datos"] },
   { titulo: "Índices y límites", guias: ["red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },
 ];
