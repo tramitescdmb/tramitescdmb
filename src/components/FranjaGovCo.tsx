@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LayoutGrid, MessageSquareText, ShieldCheck, Leaf } from "lucide-react";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { pqrsdPublicoVisible } from "@/lib/pqrsd-publico";
 
 // Barra superior: un acceso por servicio; las opciones de cada uno (radicar o consultar) están en el menú principal.
 const ACCESOS = [
@@ -12,6 +13,7 @@ const ACCESOS = [
 
 export async function FranjaGovCo() {
   const config = await getConfiguracionSitio();
+  const accesos = (await pqrsdPublicoVisible()) ? ACCESOS : ACCESOS.filter((a) => a.href !== "/pqrsd");
 
   return (
     <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-[#3366CC] px-4 py-1.5">
@@ -22,7 +24,7 @@ export async function FranjaGovCo() {
         <span />
       )}
       <nav aria-label="Servicios al ciudadano" className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        {ACCESOS.map((a) => {
+        {accesos.map((a) => {
           const Icono = a.icono;
           return (
             <Link

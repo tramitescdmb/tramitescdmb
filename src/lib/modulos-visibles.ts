@@ -8,7 +8,8 @@ export type CampoVisibilidadModulo =
   | "negociosVerdesVisibleFuncionarios"
   | "negociosVerdesSitioPublico"
   | "redMonitoreoVisibleFuncionarios"
-  | "redMonitoreoSitioPublico";
+  | "redMonitoreoSitioPublico"
+  | "pqrsdSitioPublico";
 
 export const MODULOS_CONFIGURABLES: { campo: CampoVisibilidadModulo; nombre: string; efecto: string }[] = [
   {
@@ -69,5 +70,11 @@ export const MODULOS_CONFIGURABLES: { campo: CampoVisibilidadModulo; nombre: str
     nombre: "Red de monitoreo — Consulta pública",
     efecto:
       "Marcado: cualquier persona puede consultar y descargar en /red-monitoreo, sin iniciar sesión, los datos de calidad del aire, corrientes e hidrometeorología. Desmarcado: la ciudadanía ve «Consulta en preparación».",
+  },
+  {
+    campo: "pqrsdSitioPublico",
+    nombre: "PQRSD — Formulario público",
+    efecto:
+      "Desmarcado: «PQRSD» desaparece de la franja superior, del menú de las páginas públicas y de la pantalla de ingreso, y la ciudadanía no puede radicar en /pqrsd. No afecta las PQRSD que llegan al SGDEA desde el portal web ni la consulta del estado de las ya radicadas.",
   },
 ];

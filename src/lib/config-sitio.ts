@@ -24,6 +24,7 @@ const VACIA = {
   negociosVerdesSitioPublico: false,
   redMonitoreoVisibleFuncionarios: false,
   redMonitoreoSitioPublico: false,
+  pqrsdSitioPublico: true,
   selloTiempoTsaUrl: null,
   passwordLongitudMinima: 8,
   passwordLongitudMaxima: 72,
