@@ -24,7 +24,7 @@ describe("catálogo CD-CPS (A-BS-FO80)", () => {
     expect(plan.crear).toHaveLength(REQUISITOS_CPS.length);
     expect(REQUISITOS_CPS).toHaveLength(30);
     expect(REQUISITOS_CPS.find((r) => r.numeroFo80 === 42)).toMatchObject({ codigoFormato: "CERT-BANCARIA", obligatorio: true, quien: "Oferente" });
-    expect(REQUISITOS_CPS.filter((r) => r.etapa === "PRECONTRACTUAL")).toHaveLength(27);
+    expect(REQUISITOS_CPS.filter((r) => r.etapa === "PRECONTRACTUAL")).toHaveLength(28);
     expect(REQUISITOS_CPS.find((r) => r.numeroFo80 === 6)).toMatchObject({ nombre: "Certificación de personal insuficiente", quien: "Talento Humano", obligatorio: true });
     expect(plan.marcar.map((m) => m.codigoFormato).sort()).toEqual(["A-BS-FO100", "A-BS-FO86"]);
   });
