@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, CalendarRange, Database, FlaskConical, MapPin, Quote } from "lucide-react";
+import { ArrowRight, CalendarRange, Database, FlaskConical, MapPin } from "lucide-react";
 import { Icono } from "@/components/red-monitoreo/iconos";
-import { partir } from "@/components/red-monitoreo/Destacado";
+import { Cita } from "@/components/red-monitoreo/Destacado";
 import type { totalesRed } from "@/lib/red-monitoreo-portada";
 
 const FUENTES = [
@@ -18,7 +18,6 @@ const cifra = (n: number) => n.toLocaleString("es-CO");
  * la misma consulta que el análisis estadístico, por eso son dos opciones de una sola pantalla.
  */
 export function PortadaAnalisis({ muestra, totales, inferencia, estadistico, tecnica }: { muestra: string; totales: Awaited<ReturnType<typeof totalesRed>>; inferencia: boolean; estadistico: string; tecnica: string }) {
-  const [frase, resto] = partir(muestra);
   const cifras = totales && [
     { icono: Database, valor: cifra(totales.registros), rotulo: "registros diarios medidos" },
     { icono: MapPin, valor: cifra(totales.estaciones), rotulo: "estaciones y puntos" },
@@ -30,39 +29,36 @@ export function PortadaAnalisis({ muestra, totales, inferencia, estadistico, tec
     { href: tecnica, activa: inferencia, nombre: "Inferencia técnica", texto: "Explicación probable de cada resultado" },
   ];
   return (
-    <section className="overflow-hidden rounded-xl border border-cdmb-900 bg-cdmb-900 print:hidden">
+    <section className="overflow-hidden rounded-xl border border-cdmb-200 bg-cdmb-100 print:hidden">
       <div className="grid items-center gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:px-6">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2.5 text-2xl font-semibold text-white">
-            <Icono de="Minería de datos" className="h-7 w-7 text-cdmb-300" />
+        <div className="min-w-0 space-y-2">
+          <h1 className="flex items-center gap-2.5 text-2xl font-semibold text-stone-900">
+            <Icono de="Minería de datos" className="h-7 w-7 text-cdmb-600" />
             Minería de datos
           </h1>
-          <div className="mt-2 flex gap-2.5">
-            <Quote className="mt-0.5 h-4 w-4 flex-none rotate-180 text-cdmb-300" strokeWidth={1.5} aria-hidden />
-            <p className="min-w-0 text-sm leading-relaxed text-white/80">
-              <span className="italic text-white">{frase}</span> {resto}
-            </p>
-          </div>
+          <Cita>{muestra}</Cita>
         </div>
         {cifras && (
           <dl className="grid grid-cols-2 gap-2.5">
             {cifras.map((x, i) => (
-              <div key={x.rotulo} className="rm-entra flex items-center gap-3 rounded-lg bg-white/10 px-3 py-2.5" style={{ animationDelay: `${i * 90}ms` }}>
-                <x.icono className="hidden h-6 w-6 flex-none text-cdmb-300 sm:block" aria-hidden />
+              <div key={x.rotulo} className="rm-entra flex items-center gap-3 rounded-lg bg-white/70 px-3 py-2.5" style={{ animationDelay: `${i * 90}ms` }}>
+                <span className="hidden h-10 w-10 flex-none items-center justify-center rounded-full bg-cdmb-100 text-cdmb-700 sm:flex">
+                  <x.icono className="h-5 w-5" aria-hidden />
+                </span>
                 <div className="flex min-w-0 flex-col-reverse">
-                  <dt className="text-xs leading-tight text-white/75">{x.rotulo}</dt>
-                  <dd className="text-2xl font-semibold leading-tight tabular-nums text-white">{x.valor}</dd>
+                  <dt className="text-xs leading-tight text-stone-600">{x.rotulo}</dt>
+                  <dd className="text-2xl font-semibold leading-tight tabular-nums text-stone-900">{x.valor}</dd>
                 </div>
               </div>
             ))}
           </dl>
         )}
       </div>
-      <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/10 px-5 py-2.5 text-xs text-white/80 lg:px-6" aria-label="Fuentes y normas que se cruzan">
-        <li className="font-semibold text-white">Se cruzan</li>
+      <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-cdmb-200 bg-cdmb-50 px-5 py-2.5 text-xs text-stone-700 lg:px-6" aria-label="Fuentes y normas que se cruzan">
+        <li className="font-semibold text-stone-900">Se cruzan</li>
         {FUENTES.map(([icono, nombre]) => (
           <li key={nombre} className="flex items-center gap-1.5">
-            <Icono de={icono} className="h-3.5 w-3.5 text-cdmb-300" />
+            <Icono de={icono} className="h-3.5 w-3.5 text-cdmb-600" />
             {nombre}
           </li>
         ))}
