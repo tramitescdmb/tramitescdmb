@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { pedirFirmasPrecontractuales } from "@/lib/gecon-firmas-precontractual";
 import type { EtapaContratacion } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
@@ -105,6 +106,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await pedirFirmasDelMes(documento.id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasDelMes falló:", e));
     // CD-CPS: las firmas de la evaluación del proveedor y del acta de cierre (Postcontractual) también las pide GECON solo.
     await pedirFirmasDelCierre(documento.id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasDelCierre falló:", e));
+    // CD-CPS, Precontractual: lo que se firma en GECON (análisis del sector, estudios previos, idoneidad…) pide sus firmas
+    // solo, en orden: Proyectó quien carga y firma quien corresponde (23-dic-2026).
+    await pedirFirmasPrecontractuales(documento.id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasPrecontractuales falló:", e));
     await organizarTrasRegistro({ tipo: "contrato", id });
     return NextResponse.json({ id: documento.id }, { status: 201 });
   } catch (err) {
