@@ -4,6 +4,7 @@
 
 import { AlertasDocumento } from "@/components/gecon/AlertasDocumento";
 import { AvisoConsultas } from "@/components/gecon/AvisoConsultas";
+import { CONSULTAS_ANTECEDENTES_ACTIVAS } from "@/lib/gecon-alertas-externas";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Search, Send, Trash2, UploadCloud, Undo2, XCircle } from "lucide-react";
@@ -172,13 +173,15 @@ export function FormularioSolicitudContrato({
           </div>
           {encontrado && <span className="mt-0.5 block font-normal text-stone-500">{encontrado}</span>}
         </div>
-        <div className="sm:col-span-2">
-          {docAlertas && docAlertas === datos.oferenteDocumento ? (
-            <AlertasDocumento key={docAlertas} documento={docAlertas} automatico expedienteId={expedienteId && docAlertas === inicial?.oferenteDocumento ? expedienteId : undefined} />
-          ) : (
-            <AvisoConsultas conSecop />
-          )}
-        </div>
+        {CONSULTAS_ANTECEDENTES_ACTIVAS && (
+          <div className="sm:col-span-2">
+            {docAlertas && docAlertas === datos.oferenteDocumento ? (
+              <AlertasDocumento key={docAlertas} documento={docAlertas} automatico expedienteId={expedienteId && docAlertas === inicial?.oferenteDocumento ? expedienteId : undefined} />
+            ) : (
+              <AvisoConsultas conSecop />
+            )}
+          </div>
+        )}
         <label className="block text-xs font-medium text-stone-600 sm:col-span-2">
           Correo personal del oferente
           <input type="email" value={datos.oferenteCorreo} onChange={(e) => cambiar("oferenteCorreo", e.target.value)} maxLength={200} placeholder="nombre@gmail.com" className={campo} />

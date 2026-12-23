@@ -8,6 +8,12 @@
  * Solo lectura. Orientan la revisión: no reemplazan los certificados y no aprueban ni rechazan a nadie.
  */
 
+/**
+ * En pausa por decisión del usuario (23-dic-2026): GECON solo busca en SECOP II los datos del contratista. Con `false` no se
+ * muestran ni se consultan los antecedentes, las alertas ni el aviso de lo que se consulta. Para reactivarlos, `true`.
+ */
+export const CONSULTAS_ANTECEDENTES_ACTIVAS: boolean = false;
+
 const URL_BASE = "https://www.datos.gov.co/resource";
 const SIRI = "iaeu-rcn6";
 const PEP = "3qxn-uc22";
