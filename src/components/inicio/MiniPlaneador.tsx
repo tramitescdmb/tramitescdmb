@@ -16,7 +16,7 @@ const PUNTO_ESTADO: Record<string, string> = {
 };
 
 const ETIQUETA: Record<string, string> = { ...ETIQUETA_ESTADO_VISITA, POR_REGISTRAR: "Por registrar" };
-const CLASE: Record<string, string> = { ...CLASE_ESTADO_VISITA, POR_REGISTRAR: "bg-acento-50 text-acento-700" };
+const CLASE: Record<string, string> = { ...CLASE_ESTADO_VISITA, POR_REGISTRAR: "bg-amber-50 text-amber-800" };
 
 function hora12(hora: string) {
   const h = Number(hora.slice(0, 2));

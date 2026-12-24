@@ -47,16 +47,23 @@ export async function asegurarPerfilesIniciales(): Promise<void> {
   }
   for (const s of PERFILES_SEMILLA) {
     if (existentes.has(s.claveOrigen)) continue;
-    const creado = await db.perfil.create({
-      data: {
-        nombre: s.nombre,
-        descripcion: s.descripcion,
-        modulo: s.modulo,
-        claveOrigen: s.claveOrigen,
-        permisos: { create: filasPermisos(matrizSemilla(s)) },
-      },
-      select: { id: true },
-    });
+    const creado = await db.perfil
+      .create({
+        data: {
+          nombre: s.nombre,
+          descripcion: s.descripcion,
+          modulo: s.modulo,
+          claveOrigen: s.claveOrigen,
+          permisos: { create: filasPermisos(matrizSemilla(s)) },
+        },
+        select: { id: true },
+      })
+      .catch((error: unknown) => {
+        // Otra visita lo creó en ese mismo instante.
+        if ((error as { code?: string }).code === "P2002") return null;
+        throw error;
+      });
+    if (!creado) continue;
     if (s.rol.tipo === "FIRMAS") {
       // Al nacer el rol «Firmas», lo reciben todos los que hoy tienen la casilla de firma activa: nadie pierde acceso.
       const firman = await db.usuario.findMany({ where: { accesoFirma: true }, select: { id: true } });

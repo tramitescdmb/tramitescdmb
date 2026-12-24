@@ -33,7 +33,7 @@ function LineaInformes({ periodos }: { periodos: PeriodoLanding[] }) {
       {periodos.map((p, i) => {
         const punto = {
           radicado: "bg-emerald-500 text-white",
-          pendiente: "bg-white text-acento-600 ring-2 ring-acento-400",
+          pendiente: "bg-white text-amber-600 ring-2 ring-amber-400",
           "en-curso": "bg-white text-sky-600 ring-2 ring-sky-300",
           futuro: "bg-stone-200 text-stone-400",
         }[p.estado];
@@ -53,7 +53,7 @@ function LineaInformes({ periodos }: { periodos: PeriodoLanding[] }) {
               <span className={`h-0.5 flex-1 ${i === periodos.length - 1 ? "bg-transparent" : periodos[i + 1]!.estado === "futuro" ? "bg-stone-200" : "bg-emerald-300"}`} />
             </span>
             <span className={`mt-0.5 text-[11px] font-semibold capitalize ${p.estado === "futuro" ? "text-stone-400" : "text-stone-800"}`}>{p.mes}</span>
-            <span className={`text-[10px] ${p.estado === "pendiente" ? "font-medium text-acento-700" : "text-stone-400"}`}>{texto}</span>
+            <span className={`text-[10px] ${p.estado === "pendiente" ? "font-medium text-amber-700" : "text-stone-400"}`}>{texto}</span>
           </>
         );
         return (
@@ -347,7 +347,7 @@ export function SeguimientoContratos({ datos }: { datos: DatosSeguimiento }) {
         </h2>
         <div className="flex flex-wrap gap-1.5 text-[11px]">
           <span className="rounded-sm bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700">{enEjecucion} en ejecución</span>
-          <span className="rounded-sm bg-acento-50 px-2.5 py-1 font-medium text-acento-700">{informes} informe(s) por radicar</span>
+          <span className="rounded-sm bg-amber-50 px-2.5 py-1 font-medium text-amber-800">{informes} informe(s) por radicar</span>
           <span className="rounded-sm bg-red-50 px-2.5 py-1 font-medium text-red-700">{firmas} firma(s) pendiente(s)</span>
           <span className="rounded-sm bg-sky-50 px-2.5 py-1 font-medium text-sky-700">{porTerminar} por terminar en 15 días</span>
         </div>
@@ -398,7 +398,7 @@ export function SeguimientoContratos({ datos }: { datos: DatosSeguimiento }) {
                 <td className="md:px-3 md:py-1.5">
                   <span className="flex flex-wrap gap-1 text-[11px]">
                     {f.informesPorRadicar > 0 && (
-                      <span className="rounded-sm bg-acento-50 px-2 py-0.5 font-medium text-acento-700">
+                      <span className="rounded-sm bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
                         {f.informesPorRadicar} informe(s){f.maxRetraso > 0 ? ` · ${f.maxRetraso} d` : ""}
                       </span>
                     )}

@@ -90,7 +90,7 @@ export function NoticiasNV({ noticias, puedeCrear, puedeEditar, puedeEliminar }:
           <p className="text-[13px] text-nv-texto2">Se muestran en la sección «Noticias» del inicio del sitio público, de la más reciente a la más antigua. Las ocultas o con fecha futura no se ven todavía.</p>
         </div>
         {puedeCrear && !editando && (
-          <button type="button" onClick={() => abrir(null)} className="inline-flex items-center gap-2 rounded-[8px] bg-nv-acento px-5 py-1.5 text-[15px] font-semibold text-white hover:bg-nv-acento-oscuro">
+          <button type="button" onClick={() => abrir(null)} className="inline-flex items-center gap-2 rounded-[8px] bg-cdmb-600 px-5 py-1.5 text-[15px] font-semibold text-white hover:bg-cdmb-700">
             <Plus className="h-4 w-4" aria-hidden /> Nueva noticia
           </button>
         )}
@@ -155,7 +155,7 @@ export function NoticiasNV({ noticias, puedeCrear, puedeEditar, puedeEliminar }:
             {editando.publicada ? "Publicada en el sitio" : "Oculta (borrador)"}
           </div>
           <div className="flex gap-3">
-            <button type="submit" disabled={ocupado} className="rounded-[8px] bg-nv-acento px-5 py-2 text-sm font-semibold text-white hover:bg-nv-acento-oscuro disabled:opacity-60">
+            <button type="submit" disabled={ocupado} className="rounded-[8px] bg-cdmb-600 px-5 py-2 text-sm font-semibold text-white hover:bg-cdmb-700 disabled:opacity-60">
               {ocupado ? "Guardando…" : "Guardar"}
             </button>
             <button type="button" onClick={() => setEditando(null)} className="rounded-[8px] border border-nv-borde px-5 py-2 text-sm">

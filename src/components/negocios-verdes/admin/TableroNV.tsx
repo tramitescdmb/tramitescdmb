@@ -209,7 +209,7 @@ export function TableroNV({ filas, puedeCrear }: { filas: FilaTableroNV[]; puede
           <p className="text-[13px] text-nv-texto2">{filas.length.toLocaleString("es-CO")} negocios registrados en total</p>
         </div>
         {puedeCrear && (
-          <Link prefetch={false} href="/negocios-verdes/admin/negocios/nuevo" className="inline-flex items-center gap-2 rounded-[8px] bg-nv-acento px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-nv-acento-oscuro">
+          <Link prefetch={false} href="/negocios-verdes/admin/negocios/nuevo" className="inline-flex items-center gap-2 rounded-[8px] bg-cdmb-600 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-cdmb-700">
             <Plus className="h-4 w-4" aria-hidden /> Nuevo negocio
           </Link>
         )}
