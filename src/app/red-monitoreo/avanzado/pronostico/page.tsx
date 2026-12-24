@@ -95,7 +95,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
           {recientes ? `Ninguna estación pasa la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "El SIC no pudo consultar los incendios de los últimos días en el servidor de la NASA. El pronóstico se publica cuando los reciba."}
         </p>
       ) : (
-        <TarjetaTablero icon={CalendarClock} titulo="ICA del aire estimado, hoy y los cuatro días siguientes" descripcion={`${p.nombre}. Valores estimados, no medidos.`}>
+        <TarjetaTablero icon={CalendarClock} titulo={fechas.length === DIAS_PRONOSTICO ? "ICA del aire estimado, hoy y los cuatro días siguientes" : "ICA del aire estimado para los próximos días"} descripcion={`${p.nombre}. Valores estimados, no medidos.`} detalle={fechas.length < DIAS_PRONOSTICO ? "Solo salen los días en que el método pasa la comprobación con lo medido." : undefined}>
           <Destacado grande tono={general!.tono} rotulo="Conclusión" className="mb-4" apoyo={<Texto>{general!.apoyo}</Texto>}>
             <Texto>{general!.sintesis}</Texto>
           </Destacado>

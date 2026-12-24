@@ -4,10 +4,11 @@ import { unstable_cache } from "next/cache";
 import { Blend, Calculator, Clock, Database, FileOutput, FolderTree, Satellite, ShieldAlert, ShieldCheck, Sigma } from "lucide-react";
 import { db } from "@/lib/db";
 import { accesoRedMonitoreo, catalogoRed, disponibilidad, ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
-import { REDES, type Red } from "@/lib/red-monitoreo";
+import { PARAMETROS, REDES, type Red } from "@/lib/red-monitoreo";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { ARCHIVO, totalesArchivo } from "@/lib/red-monitoreo-incendios";
 import { CODIGOS_INDICE } from "@/lib/red-monitoreo-indices-carga";
+import { seriesMedidas, sinRepetidas } from "@/lib/red-monitoreo-portada";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
@@ -18,7 +19,11 @@ const cifra = (n: number) => n.toLocaleString("es-CO");
 
 const cargado = unstable_cache(
   async () => {
-    const [horas, rechazos] = await Promise.all([db.monitoreoDato.aggregate({ _sum: { horas: true } }), db.monitoreoRechazo.groupBy({ by: ["motivo"], _count: { _all: true } })]);
+    const [horas, rechazos] = await Promise.all([
+      // Las horas se cuentan una vez: en el aire y sin los máximos ni niveles que salen de ellas.
+      db.monitoreoDato.aggregate({ _sum: { horas: true }, where: { estacionId: { startsWith: "AIRE:" }, parametro: { in: PARAMETROS.filter((p) => p.red === "AIRE" && !p.exposicion).map((p) => p.codigo) } } }),
+      db.monitoreoRechazo.groupBy({ by: ["motivo"], _count: { _all: true } }),
+    ]);
     const motivos = new Map<string, number>();
     // El rango posible cambia con cada parámetro: se cuentan como un solo motivo.
     for (const r of rechazos) {
@@ -27,7 +32,7 @@ const cargado = unstable_cache(
     }
     return { horas: horas._sum.horas ?? 0, motivos: [...motivos].sort((a, b) => b[1] - a[1]) };
   },
-  ["red-monitoreo-procesamiento"],
+  ["red-monitoreo-procesamiento-2"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 
@@ -46,7 +51,7 @@ const TECNICAS: [string, string, string, string][] = [
 export default async function ProcesamientoPage() {
   if (!(await accesoRedMonitoreo()).mineria) return null;
   const [{ series, actualizado }, { horas, motivos }] = await Promise.all([catalogoRed(), cargado()]);
-  const medidas = series.filter((s) => !CODIGOS_INDICE.includes(s.parametro));
+  const medidas = seriesMedidas(series);
   const suma = (lista: typeof series) => lista.reduce((t, s) => t + s.registros, 0);
   const redes = (Object.keys(REDES) as Red[]).flatMap((red) => {
     const propias = medidas.filter((s) => s.estacionId.startsWith(`${red}:`));
@@ -55,12 +60,12 @@ export default async function ProcesamientoPage() {
   });
   const rechazados = motivos.reduce((t, [, n]) => t + n, 0);
   const incendios = totalesArchivo();
-  const calculados = suma(series) - suma(medidas);
+  const calculados = suma(series.filter((s) => CODIGOS_INDICE.includes(s.parametro)));
 
   const etapas = [
     { icono: Database, titulo: "Carga", texto: "El SIC consulta una vez al día la base institucional de la CDMB. Las mediciones no se cargan en tiempo real." },
     { icono: ShieldCheck, titulo: "Control de calidad", texto: "No entra lo que no tiene estación, fecha válida o un valor posible; cada rechazo queda con su motivo. Un día con menos de 18 horas válidas no entra al ICA del aire." },
-    { icono: FolderTree, titulo: "Organización", texto: `Queda un registro por estación, parámetro y día. Con las muestras de corrientes se calculan ${cifra(calculados)} valores de índices (ICA7, ICOMI, ICOMO e ICOSUS) y se guarda una copia en CSV con sus metadatos.` },
+    { icono: FolderTree, titulo: "Organización", texto: `Queda un registro por estación, parámetro y día. Con las muestras de corrientes se calculan ${cifra(calculados)} valores de índices (ICA7, ICOMI, ICOMO e ICOSUS); con los datos por hora del aire, los máximos de 1 y 8 horas y los niveles de prevención, alerta y emergencia. Se guarda una copia en CSV con sus metadatos.` },
     { icono: Blend, titulo: "Integración de fuentes", texto: "Las mediciones se cruzan con los incendios que detecta el satélite NOAA-20 (NASA FIRMS), el índice de El Niño de la NOAA y los límites de cada norma." },
     { icono: Calculator, titulo: "Cálculo", texto: "Las comparaciones, inferencias y pronósticos se calculan al hacer cada consulta, sobre el periodo que se elija." },
     { icono: FileOutput, titulo: "Entrega", texto: "Resultados en pantalla y en mapa, informes en Word o PDF y descarga de datos en CSV." },
@@ -76,7 +81,7 @@ export default async function ProcesamientoPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador icon={Database} valor={cifra(suma(medidas))} etiqueta="Registros diarios medidos" />
+        <Indicador icon={Database} valor={cifra(suma(sinRepetidas(medidas)))} etiqueta="Registros diarios medidos" />
         <Indicador icon={Clock} valor={cifra(horas)} etiqueta="Datos horarios válidos de las estaciones automáticas" tono="cielo" />
         <Indicador icon={Satellite} valor={cifra(incendios.region)} etiqueta={`Puntos de incendio de la región, ${ARCHIVO.desde.slice(0, 4)} a ${ARCHIVO.hasta.slice(0, 4)}`} tono="ambar" />
         <Indicador icon={ShieldAlert} valor={cifra(rechazados)} etiqueta="Registros rechazados en el control de calidad" tono="neutro" />
@@ -107,6 +112,9 @@ export default async function ProcesamientoPage() {
             </li>
           ))}
         </ul>
+        {medidas.length > sinRepetidas(medidas).length && (
+          <p className="border-t border-stone-100 px-5 py-2 text-xs text-stone-600">Las estaciones automáticas del aire aparecen también en Hidrometeorología con su lluvia, temperatura y humedad; en los totales se cuentan una vez.</p>
+        )}
       </TarjetaTablero>
 
       <TarjetaTablero icon={FolderTree} titulo="Etapas del procesamiento">

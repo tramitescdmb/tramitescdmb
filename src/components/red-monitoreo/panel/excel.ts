@@ -1,5 +1,8 @@
 import type { Tabla } from "@/components/red-monitoreo/panel/PiezaPanel";
 
+/** Cuatro decimales, los de la base de origen: los promedios no salen con quince. */
+export const redondo = (n: number) => Math.round(n * 1e4) / 1e4;
+
 /** Excel no admite más de 31 letras, estos signos ni dos hojas con el mismo nombre. */
 export function nombresDeHojas(titulos: string[]): string[] {
   const usados = new Set(["resumen"]);
@@ -30,7 +33,7 @@ export async function descargarExcel(titulo: string, resumen: [string, string][]
   hojas.forEach((h, i) => {
     const hoja = libro.addWorksheet(nombres[i], { views: [{ state: "frozen", ySplit: 1 }] });
     hoja.addRow(h.columnas).font = { bold: true };
-    hoja.addRows(h.filas);
+    hoja.addRows(h.filas.map((f) => f.map((v) => (typeof v === "number" ? redondo(v) : v))));
     h.columnas.forEach((c, k) => {
       hoja.getColumn(k + 1).width = Math.min(45, Math.max(12, c.length + 2, ...h.filas.slice(0, 200).map((f) => (typeof f[k] === "string" ? f[k].length + 2 : 0))));
     });

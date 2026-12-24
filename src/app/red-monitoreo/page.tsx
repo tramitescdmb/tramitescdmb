@@ -147,7 +147,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
       )}
       {conDatos.length > MAX_GRAFICAS && (
         <p className="text-sm text-stone-600">
-          {MAX_GRAFICAS} de {conDatos.length} estaciones con datos
+          Gráficas de {MAX_GRAFICAS} de {conDatos.length} estaciones con datos. Para ver otra, elíjala en «Estaciones»{descarga ? "; el CSV las trae todas" : ""}.
         </p>
       )}
 

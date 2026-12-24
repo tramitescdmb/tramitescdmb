@@ -139,7 +139,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
     if (!salida) return;
     let vigente = true;
     void esperarConjuntos()
-      .then(() => new Promise((r) => setTimeout(r, 800)))
+      .then(() => new Promise((r) => setTimeout(r, 1500)))
       // Las imágenes de los textos también deben estar antes de imprimir; una que no llegue no lo detiene.
       .then(() => Promise.race([Promise.allSettled([...document.querySelectorAll<HTMLImageElement>("[data-imagen] img")].map((i) => i.decode())), new Promise((r) => setTimeout(r, 10_000))]))
       .then(() => (vigente ? ejecutar.current(salida) : undefined))
@@ -440,6 +440,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
                 arrastre={{ activa: arrastrada === z.id, destino: arrastrada !== null && arrastrada !== z.id && destino === z.id, empezar: () => setArrastrada(z.id), pasar: () => arrastrada && setDestino(z.id), soltar: () => soltar(z.id), terminar }}
                 orden={{ primera: i === 0, ultima: i === x.piezas.length - 1 }}
                 alCalcular={alCalcular}
+                imprimir={salida === "pdf"}
                 escribir={(renglones) => conPiezas((zs) => zs.map((y) => (y.id === z.id ? { ...y, renglones, texto: undefined } : y)))}
                 textoAntes={d.piezas.length < MAX_PIEZAS ? () => agregarTexto(z.id) : undefined}
               />

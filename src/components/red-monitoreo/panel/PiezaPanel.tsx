@@ -7,12 +7,14 @@ import { Torta } from "@/components/charts/Torta";
 import { LineasConstructor } from "@/components/red-monitoreo/LineasConstructor";
 import { ApiladasPanel, BarrasPanel, Cartesiana, DispersionPanel, MatrizPanel, MedidorPanel, Minigrafico } from "@/components/red-monitoreo/panel/Graficos";
 import { consultaDe, useConjuntos } from "@/components/red-monitoreo/panel/conjuntos";
+import { redondo } from "@/components/red-monitoreo/panel/excel";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { EditorTexto, TextoPanel } from "@/components/red-monitoreo/panel/TextoPanel";
 import { MapaPanel, type PuntoMapa } from "@/components/red-monitoreo/panel/MapaPanel";
 import { diasEntre, nombreConUnidad, type Rango } from "@/lib/red-monitoreo";
 import { claveTexto, MAX_LINEAS, sitioDe } from "@/lib/red-monitoreo-constructor";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
-import { deNombre, fechaTexto } from "@/lib/red-monitoreo-formato";
+import { deNombre, fechaTexto, plural } from "@/lib/red-monitoreo-formato";
 import { apilar, cambio, conUnAnioMas, cruzar, DIMENSIONES, filtrar, matriz, medir, mesesEnteros, nombreMedida, repartir, repartirCategorias, soloEstaciones, unidadMedida, valorDe, type Dimension, type Filtros, type Pieza, type Renglon } from "@/lib/red-monitoreo-panel";
 import { calcularMarcas, hayTexto, renglonesDe, textoPlano, usaDatos } from "@/lib/red-monitoreo-panel-texto";
 import type { ParametroPanel } from "@/lib/red-monitoreo-panel-datos";
@@ -46,9 +48,9 @@ const COLORES = ["#038f67", "#e06c0c", "#2a78d6", "#7c3aed", "#be185d", "#78716c
 
 function TablaPanel({ columnas, filas }: Tabla) {
   return (
-    <div className="max-h-80 overflow-auto print:max-h-none">
+    <Extenso total={plural(filas.length, "fila", "filas")}>
       <table className="w-full text-sm">
-        <thead className="sticky top-0 bg-stone-50 text-left text-xs text-stone-600">
+        <thead className="bg-stone-50 text-left text-xs text-stone-600">
           <tr>
             {columnas.map((c, i) => (
               <th key={i} scope="col" className="px-2 py-1.5 font-medium">
@@ -69,12 +71,12 @@ function TablaPanel({ columnas, filas }: Tabla) {
           ))}
         </tbody>
       </table>
-    </div>
+    </Extenso>
   );
 }
 
 function descargar(nombre: string, { columnas, filas }: Tabla) {
-  const celda = (v: string | number | null) => (typeof v === "number" ? String(v).replace(".", ",") : v === null ? "" : /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+  const celda = (v: string | number | null) => (typeof v === "number" ? String(redondo(v)).replace(".", ",") : v === null ? "" : /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
   const texto = "\uFEFF" + Papa.unparse({ fields: columnas, data: filas.map((f) => f.map(celda)) }, { delimiter: ";" });
   const url = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: `${nombre.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60)}.csv` });
@@ -94,7 +96,7 @@ const ANCHOS = { 1: "lg:col-span-1 print:col-span-1", 2: "lg:col-span-2 print:co
 
 export type AccionPieza = "editar" | "duplicar" | "quitar" | "antes" | "despues";
 
-export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, elegir, edicion, arrastre, accion, orden, alCalcular, escribir, textoAntes }: { z: Pieza; /** Guarda lo escrito en un bloque de texto. */ escribir: (renglones: Renglon[]) => void; /** Agrega un bloque de texto antes de esta pieza. */ textoAntes?: () => void; parametros: Map<string, ParametroPanel>; rango: Rango; /** Los que le llegan de las demás piezas y de la barra. */ filtros: Filtros; /** Los que puso esta pieza. */ propios: Filtros; elegir: (campo: keyof Filtros, valor: string) => void; edicion: boolean; arrastre: { activa: boolean; destino: boolean; empezar: () => void; pasar: () => void; soltar: () => void; terminar: () => void }; accion: (a: AccionPieza) => void; orden: { primera: boolean; ultima: boolean }; /** Entrega el título y los datos que muestra, para la descarga del tablero. */ alCalcular: (id: string, titulo: string, tabla: Tabla | null) => void }) {
+export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, elegir, edicion, arrastre, accion, orden, alCalcular, escribir, textoAntes, imprimir }: { z: Pieza; /** Se está preparando el PDF. */ imprimir?: boolean; /** Guarda lo escrito en un bloque de texto. */ escribir: (renglones: Renglon[]) => void; /** Agrega un bloque de texto antes de esta pieza. */ textoAntes?: () => void; parametros: Map<string, ParametroPanel>; rango: Rango; /** Los que le llegan de las demás piezas y de la barra. */ filtros: Filtros; /** Los que puso esta pieza. */ propios: Filtros; elegir: (campo: keyof Filtros, valor: string) => void; edicion: boolean; arrastre: { activa: boolean; destino: boolean; empezar: () => void; pasar: () => void; soltar: () => void; terminar: () => void }; accion: (a: AccionPieza) => void; orden: { primera: boolean; ultima: boolean }; /** Entrega el título y los datos que muestra, para la descarga del tablero. */ alCalcular: (id: string, titulo: string, tabla: Tabla | null) => void }) {
   const p = parametros.get(`${z.red}|${z.parametro}`);
   const p2 = z.parametro2 ? parametros.get(`${z.red2}|${z.parametro2}`) : undefined;
   const [bajadas, setBajadas] = useState<Bajada[]>([]);
@@ -212,7 +214,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
       if (m.filas.length === 0) return insuficiente();
       const resumen = z.medida === "maximo" ? "Máximo" : z.medida === "minimo" ? "Mínimo" : "Promedio";
       return {
-        dibujo: <MatrizPanel rotulo={DIMENSIONES[de]} {...m} resumen={resumen} unidad={unidad} elegida={elegida} alElegir={alElegir} anioElegido={propios.anio} alElegirAnio={(a) => elegir("anio", a)} />,
+        dibujo: <MatrizPanel rotulo={DIMENSIONES[de]} {...m} resumen={resumen} pie={p.acumulado && de === "temporada" && z.medida === "usual" ? "Total del año" : resumen} unidad={unidad} elegida={elegida} alElegir={alElegir} anioElegido={propios.anio} alElegirAnio={(a) => elegir("anio", a)} />,
         tabla: { columnas: [DIMENSIONES[de], ...m.anios, resumen], filas: m.filas.map((x) => [x.etiqueta, ...x.celdas, x.total]) },
       };
     }
@@ -244,7 +246,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
       return {
         dibujo: (
           <>
-            <MapaPanel puntos={ubicados} municipios={reparto === "municipio" ? puntos : null} unidad={unidad} elegida={elegida} alElegir={alElegir} />
+            <MapaPanel puntos={ubicados} municipios={reparto === "municipio" ? puntos : null} unidad={unidad} elegida={elegida} alElegir={alElegir} ancho={z.ancho} imprimir={imprimir} />
             {faltan > 0 && <p className="text-xs text-stone-600">{faltan === 1 ? "Una estación no tiene coordenadas" : `${faltan} estaciones no tienen coordenadas`} y no {faltan === 1 ? "sale" : "salen"} en el mapa.</p>}
           </>
         ),
@@ -252,7 +254,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
       };
     }
     return { dibujo: <Cartesiana tipo={z.tipo} puntos={puntos} unidad={unidad} cortar={p.continua && reparto !== "temporada"} elegida={elegida} alElegir={alElegir} />, tabla };
-  }, [z, p, p2, c, c2, entero, f, rango, por, mesDias, propios, elegir, marcas]);
+  }, [z, p, p2, c, c2, entero, f, rango, por, mesDias, propios, elegir, marcas, imprimir]);
 
   // Bajar un nivel usa lo que está elegido en la misma pieza.
   const temporal = z.tipo === "lineas" || z.tipo === "areas" || z.tipo === "columnas";

@@ -13,7 +13,7 @@ export function InformeAire({ informe }: { informe: Informe }) {
     <>
       <p className="text-sm text-stone-600">{FICHAS_INFORMES.aire}</p>
       {informe.contaminantes.map((k) => (
-        <TarjetaTablero key={k.codigo} icon={Wind} titulo={`${k.nombre}, ${k.tiempo}`} descripcion={`${k.tiempo === "24 horas" ? "Promedio de 24 horas" : `Máximo diario de ${k.tiempo}`} (µg/m³), ${periodoEnFrase(informe.periodo)}`}>
+        <TarjetaTablero key={k.codigo} icon={Wind} titulo={`${k.nombre}, ${k.tiempo}`} descripcion={`${k.tiempo === "24 horas" ? "Promedio de 24 horas" : `Máximo diario de ${k.tiempo}`} (µg/m³), ${periodoEnFrase(informe.periodo)}`} detalle={k.tiempo === "24 horas" ? undefined : "La media es la de los promedios diarios."}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">

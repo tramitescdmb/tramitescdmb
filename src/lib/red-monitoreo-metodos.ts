@@ -98,7 +98,7 @@ export const METODOS: Metodo[] = [
     clave: "pronostico",
     nombre: "Pronóstico del aire",
     ruta: "/red-monitoreo/avanzado/pronostico",
-    objeto: "Cruza el material particulado medido con los posibles incendios que registra el satélite, para estimar si el aire superará la norma hoy y en los cuatro días siguientes. Es una estimación: no usa mediciones de hoy ni pronóstico del tiempo, y no reemplaza las mediciones del SVCA.",
+    objeto: "Cruza el material particulado medido con los posibles incendios que registra el satélite, para estimar si el aire superará la norma hoy y hasta en los cuatro días siguientes. Es una estimación: no usa mediciones de hoy ni pronóstico del tiempo, y no reemplaza las mediciones del SVCA.",
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
       "Se usan dos grupos de datos. Las mediciones del SVCA desde 2022 sirven para establecer cuánto cambia cada estación cuando hay muchos o pocos incendios. Los incendios de los últimos cinco días completos, hasta la víspera, sirven para estimar el día de hoy y los cuatro siguientes.",
