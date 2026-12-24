@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { db } from "@/lib/db";
 import { calcularIca, CATEGORIAS_ICA, categoriaIca, diasEntre, FRACCION_MES, HORAS_MINIMAS, leerPeriodo, MAX_DIAS_DIARIO, parametroDe, PARAMETROS, sumarDias, tieneIca, type Parametro, type Periodo, type Rango, type Red } from "@/lib/red-monitoreo";
 import { tableroAire } from "@/lib/red-monitoreo-analisis";
@@ -10,45 +8,9 @@ import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import { codigoPunto, CORRIENTES } from "@/lib/red-monitoreo-rios";
 import { ESTADOS_ICOTRO, estadoIcotro, gradoIco, GRADOS_ICO } from "@/lib/red-monitoreo-ico";
 import { esAutomatica, COLOR_LLUVIA, COLOR_SERIE, escalaDe, tramosDeRio, type Categoria, type Limite, type PuntoVisor, type TramoRio } from "@/lib/red-monitoreo-visor";
-import { distanciaM, puntoEnPoligono } from "@/lib/negocios-verdes-medir";
+import { geografia, municipioDe, municipioEstacion, normal } from "@/lib/red-monitoreo-municipios";
 
-type Par = [number, number];
-type Geo = { features: { properties: { nombre?: string }; geometry: { type: string; coordinates: unknown } }[] };
-const leer = (archivo: string): Geo => JSON.parse(readFileSync(path.join(process.cwd(), "public", "geo", archivo), "utf8"));
-const latLon = (linea: unknown) => (linea as Par[]).map(([lon, lat]): Par => [lat, lon]);
-const normal = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
-let base: { limites: Limite[]; rios: Map<string, Par[][]> } | null = null;
-
-function geografia() {
-  if (base) return base;
-  const limites = leer("municipios_cdmb.geojson").features.map((f) => ({
-    nombre: f.properties.nombre!,
-    anillos: f.geometry.type === "MultiPolygon" ? (f.geometry.coordinates as unknown[][]).map((p) => latLon(p[0])) : [latLon((f.geometry.coordinates as unknown[])[0])],
-  }));
-  const rios = new Map<string, Par[][]>();
-  for (const f of leer("hidrografia_cdmb.geojson").features) {
-    if (f.geometry.type !== "LineString" || !f.properties.nombre) continue;
-    const clave = normal(f.properties.nombre);
-    rios.set(clave, [...(rios.get(clave) ?? []), latLon(f.geometry.coordinates)]);
-  }
-  return (base = { limites, rios });
-}
-
-/** Un punto sobre un río que sirve de límite puede quedar unos metros por fuera del polígono. */
-const TOLERANCIA = 2000;
-
-/** Municipio de la jurisdicción donde está el punto; null si queda por fuera de los 13. */
-export function municipioDe(lat: number, lon: number): string | null {
-  const { limites } = geografia();
-  const dentro = limites.find((l) => l.anillos.some((a) => puntoEnPoligono([lat, lon], a)));
-  if (dentro) return dentro.nombre;
-  const cercano = limites.map((l) => ({ nombre: l.nombre, d: Math.min(...l.anillos.flat().map((v) => distanciaM(v, [lat, lon]))) })).sort((a, b) => a.d - b.d)[0];
-  return cercano.d <= TOLERANCIA ? cercano.nombre : null;
-}
-
-/** Municipio de la estación por sus coordenadas; vacío sin coordenadas o por fuera de la jurisdicción. */
-export const municipioEstacion = (e: EstacionRed) => (e.latitud === null || e.longitud === null ? null : municipioDe(e.latitud, e.longitud));
+export { municipioDe, municipioEstacion };
 
 /** El trazo del IDEAM llama «Río Playón» al Playonero. */
 const EN_HIDROGRAFIA: Record<string, string> = { "rio playonero": "rio playon" };

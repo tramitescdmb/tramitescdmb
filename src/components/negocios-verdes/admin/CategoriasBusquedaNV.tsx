@@ -71,7 +71,7 @@ export function CategoriasBusquedaNV({ datos }: { datos: CategoriasBusquedaAdmin
           Propone las categorías de cada negocio según su producto principal (por ejemplo «CHOCOLATE DE MESA» → Chocolate y derivados), luego según su nombre y, si no, según su actividad productiva oficial. Lo que no encaje en ninguna queda en «Otros negocios verdes», para que todo negocio tenga al menos una; se puede cambiar a mano en la ficha del negocio.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={ocupado} onClick={() => clasificar(false)} className={`${accion} bg-nv-acento text-white hover:bg-nv-acento-oscuro`}>
+          <button type="button" disabled={ocupado} onClick={() => clasificar(false)} className={`${accion} bg-cdmb-600 text-white hover:bg-cdmb-700`}>
             Clasificar los que no tienen categoría
           </button>
           <button type="button" disabled={ocupado} onClick={() => clasificar(true)} className={`${accion} border border-nv-borde text-nv-texto hover:bg-nv-claro`}>
@@ -140,7 +140,7 @@ export function CategoriasBusquedaNV({ datos }: { datos: CategoriasBusquedaAdmin
             {ed.activo ? "Activa (se ofrece en el sitio)" : "Inactiva (no se ofrece en el sitio)"}
           </div>
           <div className="flex gap-3">
-            <button type="submit" disabled={ocupado} className={`${accion} bg-nv-acento text-white hover:bg-nv-acento-oscuro`}>
+            <button type="submit" disabled={ocupado} className={`${accion} bg-cdmb-600 text-white hover:bg-cdmb-700`}>
               {ocupado ? "Guardando…" : "Guardar"}
             </button>
             <button type="button" onClick={() => setEd(null)} className={`${accion} border border-nv-borde`}>

@@ -69,7 +69,7 @@ function Subgrupo({ grupo, activo, itemActivo, sangrias }: { grupo: GrupoMenu; a
             const act = itemActivo(it);
             return (
               <li key={it.href}>
-                <Link prefetch={false} href={it.href} aria-current={act ? "page" : undefined} className={`${claseFila(act)} ${sangrias.item}`}>
+                <Link prefetch={false} href={it.href} target={it.externo ? "_blank" : undefined} aria-current={act ? "page" : undefined} className={`${claseFila(act)} ${sangrias.item}`}>
                   <span className="min-w-0 flex-1 truncate">{it.label}</span>
                   {it.insignia && <Contador insignia={it.insignia} />}
                   {it.externo && <IconExternalLink className="h-3.5 w-3.5 flex-none opacity-60" stroke={1.75} aria-hidden />}

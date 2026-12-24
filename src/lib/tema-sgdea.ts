@@ -8,6 +8,8 @@ export type Producto = "sic" | "sgdea";
 
 /** muestra y acento: colores de la muestra del selector «Colores del SGDEA» (menú lateral). */
 export const PALETAS_SGDEA = [
+  // Predeterminada: la misma del resto del SIC (la de la Red de monitoreo).
+  { id: "sic", nombre: "Verde institucional", muestra: "#038f67", acento: "#ffffff" },
   { id: "tinta", nombre: "Azul tinta", muestra: "#1a2133", acento: "#8fb0dc" },
   { id: "petroleo", nombre: "Petróleo", muestra: "#1d2a2f", acento: "#74c6cf" },
   { id: "cobre", nombre: "Cobre y papel", muestra: "#26221f", acento: "#e2a98b" },
@@ -21,7 +23,7 @@ export const PALETAS_SGDEA = [
 
 export type PaletaSgdea = (typeof PALETAS_SGDEA)[number]["id"];
 
-export const PALETA_SGDEA_PREDETERMINADA: PaletaSgdea = "tinta";
+export const PALETA_SGDEA_PREDETERMINADA: PaletaSgdea = "sic";
 
 export function productoDeRuta(pathname: string): Producto {
   return pathname === "/correspondencia" || pathname.startsWith("/correspondencia/") ? "sgdea" : "sic";

@@ -230,6 +230,7 @@ function MenuGrupo({ grupo, activo, itemActivo }: { grupo: GrupoMenu; activo: bo
                 {divisor}
                 <Link prefetch={false}
                   href={it.href}
+                  target={it.externo ? "_blank" : undefined}
                   role="menuitem"
                   aria-current={act ? "page" : undefined}
                   className={`flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm transition-colors ${

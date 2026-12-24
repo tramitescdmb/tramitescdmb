@@ -97,7 +97,7 @@ export function AparienciaNV({ logos, banners }: { logos: LogoNV[]; banners: Ban
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-[17px] font-medium">Banners del inicio</h3>
-          <label className={`inline-flex cursor-pointer items-center gap-2 rounded-[8px] bg-nv-acento px-5 py-1.5 text-[15px] font-semibold text-white hover:bg-nv-acento-oscuro ${ocupado ? "pointer-events-none opacity-60" : ""}`}>
+          <label className={`inline-flex cursor-pointer items-center gap-2 rounded-[8px] bg-cdmb-600 px-5 py-1.5 text-[15px] font-semibold text-white hover:bg-cdmb-700 ${ocupado ? "pointer-events-none opacity-60" : ""}`}>
             <Plus className="h-4 w-4" aria-hidden /> Agregar banner
             <input type="file" accept={TIPOS} className="sr-only" onChange={(e) => { subir("banner", "nuevo", e.target.files?.[0]); e.target.value = ""; }} />
           </label>

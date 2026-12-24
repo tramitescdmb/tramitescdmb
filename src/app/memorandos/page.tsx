@@ -134,7 +134,7 @@ export default async function MemorandosPage({ searchParams }: { searchParams: P
                       </Link>
                       <span className="block text-[11px] text-stone-400">{m.radicado}</span>
                       {sinLeer && (
-                        <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-sm bg-acento-100 px-1 text-[10px] font-semibold text-acento-800">
+                        <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-sm bg-amber-100 px-1 text-[10px] font-semibold text-amber-900">
                           <MailOpen className="h-3 w-3" aria-hidden />
                           Nuevo
                         </span>
@@ -187,7 +187,7 @@ export default async function MemorandosPage({ searchParams }: { searchParams: P
                       {vista === "por-responder" && (
                         <Link
                           href={ctx.firmante ? `/memorandos/nuevo?respondeAId=${m.id}` : `/memorandos/${m.id}#proyectar`}
-                          className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-acento-700 hover:underline"
+                          className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-amber-700 hover:underline"
                         >
                           <Reply className="h-3 w-3" aria-hidden />
                           {ctx.firmante ? "Firmar y enviar respuesta" : "Proyectar respuesta"}

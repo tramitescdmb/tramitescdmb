@@ -70,6 +70,18 @@ export const ITEMS_ADMIN: Item[] = [
   { href: "/admin/asistente", label: "Asistente de ayuda", icon: IconHelpCircle },
 ];
 
+const ITEM_VOLVER_SIC: Item = { href: "/", label: "Volver al SIC", icon: IconArrowLeft };
+
+export const ITEM_ADMINISTRACION: Item = { href: "/usuarios", label: "Administración", icon: IconSettings, prefijo: ["/usuarios", "/admin", "/auditoria"] };
+
+/**
+ * Módulos que se abren solos: dentro de cada uno el menú lateral muestra únicamente lo suyo y «Volver al SIC».
+ * La Red de monitoreo y Negocios Verdes traen su propio menú.
+ */
+const MODULOS = [ITEM_TRAMITES, ITEM_CORRESPONDENCIA, ITEM_MEMORANDOS, ITEM_CONTRATACION, ITEM_VITAL, ITEM_HISTORICO, ITEM_ADMINISTRACION];
+
+export const moduloDeRuta = (pathname: string): Item | null => MODULOS.find((m) => itemActivo(m, pathname)) ?? null;
+
 export function SidebarNav({
   esAdmin,
   mostrarTramites = true,
@@ -114,9 +126,21 @@ export function SidebarNav({
   }, []);
   const activo = (item: Item) => itemActivo(item, pathname ?? "/");
 
-  // El SGDEA se abre como un sistema aparte: su menú ocupa todo el lateral, con un enlace para volver al SIC.
-  if (mostrarCorrespondencia && esRutaSgdea(pathname ?? "")) {
-    return <NavSistemaSgdea colapsado={colapsado} menu={menu} pendiente={pendientes[MODULO_DE_ITEM[ITEM_CORRESPONDENCIA.href]!]} />;
+  const modulo = moduloDeRuta(pathname ?? "");
+  if (modulo && (modulo !== ITEM_ADMINISTRACION || esAdmin)) {
+    return (
+      <nav className="scroll-menu relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label={`Navegación de ${modulo.label}`}>
+        <EnlaceNav item={ITEM_VOLVER_SIC} activo={false} colapsado={colapsado} />
+        <hr className="mx-3 border-white/10" aria-hidden />
+        {modulo === ITEM_ADMINISTRACION ? (
+          <Grupo items={ITEMS_ADMIN} activo={activo} colapsado={colapsado} />
+        ) : colapsado || !menu ? (
+          <EnlaceNav item={modulo} activo colapsado={colapsado} pendiente={pendientes[MODULO_DE_ITEM[modulo.href]!]} />
+        ) : (
+          <SubmenuModulo menu={menu} completo />
+        )}
+      </nav>
+    );
   }
 
   const principal = [
@@ -322,30 +346,5 @@ function EnlaceNav({
         </span>
       )}
     </Link>
-  );
-}
-
-export function esRutaSgdea(pathname: string) {
-  return pathname === "/correspondencia" || pathname.startsWith("/correspondencia/");
-}
-
-const ITEM_VOLVER_SIC: Item = { href: "/", label: "Volver al SIC", icon: IconArrowLeft };
-
-function NavSistemaSgdea({
-  colapsado,
-  menu,
-  pendiente,
-}: {
-  colapsado: boolean;
-  menu: ReturnType<typeof useMenuModulo>["menu"];
-  pendiente?: { total: number; detalle: string };
-}) {
-  return (
-    <nav className="scroll-menu relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-3" aria-label="Navegación del SGDEA">
-      <EnlaceNav item={ITEM_VOLVER_SIC} activo={false} colapsado={colapsado} />
-      <hr className="mx-3 border-white/10" aria-hidden />
-      <EnlaceNav item={ITEM_CORRESPONDENCIA} activo colapsado={colapsado} pendiente={pendiente} />
-      {!colapsado && menu && <SubmenuModulo menu={menu} completo />}
-    </nav>
   );
 }

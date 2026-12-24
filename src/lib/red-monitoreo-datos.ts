@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { obtenerPermisosUsuario, verificarSesion } from "@/lib/permisos";
 import { accedeRedMonitoreo, puedeConstruirRed, puedeDescargarRed, puedeMineriaRed, puedeSincronizarRed } from "@/lib/red-monitoreo-permisos";
+import { municipioEstacion } from "@/lib/red-monitoreo-municipios";
 import { conCoordenadas } from "@/lib/red-monitoreo-rios";
 import {
   agrupaPorMes,
@@ -66,7 +67,8 @@ export const catalogoRed = unstable_cache(
       db.monitoreoSincronizacion.findFirst({ where: { terminadoEn: { not: null }, error: null }, orderBy: { terminadoEn: "desc" }, select: { terminadoEn: true } }),
     ]);
     return {
-      estaciones: estaciones.filter((e): e is typeof e & { red: Red } => esRed(e.red)).map(conCoordenadas),
+      // El municipio sale de las coordenadas (el origen no lo trae para los puntos de agua): así dicen lo mismo todas las pantallas.
+      estaciones: estaciones.filter((e): e is typeof e & { red: Red } => esRed(e.red)).map(conCoordenadas).map((e) => ({ ...e, municipio: municipioEstacion(e) ?? e.municipio })),
       series: series.map((s) => ({
         estacionId: s.estacionId,
         parametro: s.parametro,
@@ -78,7 +80,7 @@ export const catalogoRed = unstable_cache(
       actualizado: sync?.terminadoEn?.toISOString() ?? null,
     };
   },
-  ["red-monitoreo-catalogo-3"],
+  ["red-monitoreo-catalogo-4"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 

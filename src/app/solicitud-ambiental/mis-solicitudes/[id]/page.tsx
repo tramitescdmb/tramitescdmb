@@ -137,7 +137,7 @@ export default async function DetalleMiSolicitudPage({ params }: { params: Promi
               const Icono = hecho ? CheckCircle2 : actual ? CircleDot : Circle;
               return (
                 <li key={p.numero} aria-current={actual ? "step" : undefined} className="flex items-start gap-2 text-sm">
-                  <Icono className={`mt-0.5 h-4 w-4 flex-none ${hecho ? "text-cdmb-600" : actual ? "text-acento-500" : "text-stone-300"}`} aria-hidden />
+                  <Icono className={`mt-0.5 h-4 w-4 flex-none ${hecho ? "text-cdmb-600" : actual ? "text-amber-500" : "text-stone-300"}`} aria-hidden />
                   <span className={actual ? "font-semibold text-stone-900" : hecho ? "text-stone-600" : "text-stone-400"}>{p.titulo}</span>
                 </li>
               );

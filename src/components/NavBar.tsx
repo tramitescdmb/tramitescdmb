@@ -3,7 +3,6 @@ import { solicitudesSinAutorizacion, TEXTO_AUTORIZACION_ANTECEDENTES, TEXTO_AUTO
 import { accedePanelNV } from "@/lib/negocios-verdes-permisos";
 import { accedeRedMonitoreo } from "@/lib/red-monitoreo-permisos";
 import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
-import Link from "next/link";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { sincaConfigurado } from "@/lib/sinca";
@@ -26,6 +25,7 @@ import {
 } from "@/lib/permisos";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileNav } from "@/components/MobileNav";
+import { MarcaMovil } from "@/components/MarcaMovil";
 import { AvisoTratamientoDatos } from "@/components/AvisoTratamientoDatos";
 import { AsistenteAyuda } from "@/components/AsistenteAyuda";
 import type { Capacidad, ModuloAyuda } from "@/lib/asistente/guias";
@@ -113,20 +113,6 @@ export async function NavBar() {
     .filter(([, si]) => si)
     .map(([c]) => c);
 
-  const marca = (
-    <Link prefetch={false} href="/" className="flex min-w-0 items-center gap-2.5 font-semibold text-white">
-      {config.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={config.logoUrl} alt="CDMB" className="h-8 w-auto flex-none rounded bg-white p-0.5" />
-      ) : (
-        <span className="flex h-8 w-8 flex-none items-center justify-center rounded bg-white text-sm font-bold text-cdmb-700">
-          C
-        </span>
-      )}
-      <span className="truncate">SIC CDMB</span>
-    </Link>
-  );
-
   return (
     <>
       <AvisoTratamientoDatos
@@ -150,7 +136,7 @@ export async function NavBar() {
 
       <header className="border-b-2 border-lateral-acento/80 bg-lateral-oscuro lg:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          {marca}
+          <MarcaMovil logoUrl={config.logoUrl} />
           <MobileNav
             esAdmin={esAdmin}
             mostrarTramites={mostrarTramites}

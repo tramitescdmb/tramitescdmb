@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconArchive, IconLeaf } from "@tabler/icons-react";
 import { productoDeRuta } from "@/lib/tema-sgdea";
+import { moduloDeRuta } from "@/components/SidebarNav";
 
 /**
  * Franja de marca del menú lateral: color sólido (tono oscuro del color escogido) con la hoja,
@@ -20,10 +21,14 @@ export function EncabezadoMenu({
   enlace?: boolean;
   conHoja?: boolean;
 }) {
+  // Dentro de un módulo la franja lleva su nombre y su icono: se abre solo, como una aplicación.
+  const pathname = usePathname() ?? "";
+  const modulo = moduloDeRuta(pathname);
   // El SGDEA se presenta como producto propio: su nombre y su icono, no los del SIC.
-  const sgdea = productoDeRuta(usePathname() ?? "") === "sgdea";
-  const Icono = sgdea ? IconArchive : IconLeaf;
-  const nombre = sgdea ? "SGDEA" : "SIC CDMB";
+  const sgdea = productoDeRuta(pathname) === "sgdea";
+  const Icono = sgdea ? IconArchive : modulo?.icon ?? IconLeaf;
+  const nombre = sgdea ? "SGDEA" : modulo?.label ?? "SIC CDMB";
+  const detalle = sgdea ? "Gestión documental" : modulo ? "SIC CDMB" : "Gestión ambiental";
   const contenido = (
     <>
       {!colapsado && conHoja && <Icono className="pointer-events-none absolute right-3 top-1/2 h-11 w-11 -translate-y-1/2 text-white/[0.08]" stroke={1.5} aria-hidden />}
@@ -35,10 +40,10 @@ export function EncabezadoMenu({
       )}
       {!colapsado && (
         <span className="relative min-w-0 leading-tight">
-          <span className="block truncate text-[15px] font-bold tracking-tight">{nombre}</span>
+          <span className="line-clamp-2 block text-[15px] font-bold tracking-tight">{nombre}</span>
           <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-white/75">
             <Icono className="h-3 w-3 flex-none text-lateral-acento" stroke={2} aria-hidden />
-            {sgdea ? "Gestión documental" : "Gestión ambiental"}
+            {detalle}
           </span>
         </span>
       )}
@@ -49,7 +54,7 @@ export function EncabezadoMenu({
   }`;
   if (!enlace) return <div className={clase}>{contenido}</div>;
   return (
-    <Link prefetch={false} href={sgdea ? "/correspondencia/panel" : "/"} className={`${clase} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white`} title={colapsado ? nombre : undefined}>
+    <Link prefetch={false} href={modulo?.href ?? "/"} className={`${clase} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white`} title={colapsado ? nombre : undefined}>
       {contenido}
     </Link>
   );

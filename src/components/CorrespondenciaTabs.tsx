@@ -173,7 +173,7 @@ export function CorrespondenciaTabs({
         paraAdmin(permitido, { href: "/correspondencia/seguridad", label: "Políticas de seguridad", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/auditoria", label: "Auditoría de cuentas", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/admin/flujos", label: "Flujos de trabajo", prefijo: true }),
-        paraAdmin(permitido, { href: "/admin/calendario-laboral", label: "Calendario laboral", prefijo: true }),
+        paraAdmin(permitido, { href: "/admin/calendario-laboral", label: "Calendario laboral", prefijo: true, externo: true }),
         paraAdmin(permitido, { href: "/correspondencia/cuentas-correo", label: "Cuentas de correo", prefijo: true }),
         paraAdmin(permitido, { href: "/correspondencia/pqrsd-portal", label: "PQRSD del portal web" }),
         paraAdmin(permitido, { href: "/correspondencia/escaneres", label: "Escáneres" }),
