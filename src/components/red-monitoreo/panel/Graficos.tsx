@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { marcasDe } from "@/lib/red-monitoreo-inferencias-graficas";
 import type { FilaMatriz, ParPanel, Punto } from "@/lib/red-monitoreo-panel";
+import { plural } from "@/lib/red-monitoreo-formato";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
 
 const VERDE = "#038f67";
 const NARANJA = "#e06c0c";
@@ -164,7 +166,8 @@ export function BarrasPanel({ puntos, unidad, elegida, alElegir }: { puntos: Pun
   const tope = Math.max(...puntos.map((p) => Math.abs(p.valor))) || 1;
   return (
     <>
-      <ul className="max-h-64 space-y-1 overflow-y-auto pr-1 print:max-h-none">
+      <Extenso total={plural(Math.min(puntos.length, MAX_BARRAS), "barra", "barras")}>
+      <ul className="space-y-1">
         {puntos.slice(0, MAX_BARRAS).map((p) => (
           <li key={p.clave}>
             <button type="button" disabled={!alElegir} aria-pressed={elegida === p.clave} onClick={() => alElegir?.(p.clave)} title={`${p.etiqueta}: ${cifra(p.valor)} ${unidad}`} className={`block w-full rounded px-1.5 py-1 text-left enabled:hover:bg-stone-50 ${elegida && elegida !== p.clave ? "opacity-40" : ""}`}>
@@ -177,6 +180,7 @@ export function BarrasPanel({ puntos, unidad, elegida, alElegir }: { puntos: Pun
           </li>
         ))}
       </ul>
+      </Extenso>
       {puntos.length > MAX_BARRAS && <p className="mt-1 text-xs text-stone-600">Se muestran {MAX_BARRAS} de {puntos.length}. El CSV las trae todas.</p>}
     </>
   );
@@ -186,7 +190,8 @@ export function ApiladasPanel({ barras, categorias, unidad, elegida, alElegir }:
   const usadas = categorias.map((_, i) => barras.some((b) => b.partes[i] > 0));
   return (
     <div>
-      <ul className="max-h-64 space-y-1 overflow-y-auto pr-1 print:max-h-none">
+      <Extenso total={plural(barras.length, "barra", "barras")}>
+      <ul className="space-y-1">
         {barras.map((b) => (
           <li key={b.clave}>
             <button type="button" disabled={!alElegir} aria-pressed={elegida === b.clave} onClick={() => alElegir?.(b.clave)} className={`grid w-full grid-cols-[6.5rem_1fr] items-center gap-2 rounded px-1 py-0.5 text-left enabled:hover:bg-stone-50 ${elegida && elegida !== b.clave ? "opacity-40" : ""}`}>
@@ -200,6 +205,7 @@ export function ApiladasPanel({ barras, categorias, unidad, elegida, alElegir }:
           </li>
         ))}
       </ul>
+      </Extenso>
       <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-700">
         {categorias.map((c, i) => usadas[i] && (
           <li key={c.nombre} className="inline-flex items-center gap-1.5">
@@ -218,15 +224,15 @@ export function tono(v: number, min: number, max: number) {
   return { fondo: `rgb(3 143 103 / ${(0.08 + 0.92 * f).toFixed(3)})`, texto: f > 0.6 ? "#ffffff" : "#1c1917" };
 }
 
-export function MatrizPanel({ rotulo, anios, filas, totales, resumen, unidad, elegida, alElegir, anioElegido, alElegirAnio }: { rotulo: string; anios: string[]; filas: FilaMatriz[]; totales: (number | null)[]; resumen: string; unidad: string; anioElegido?: string; alElegirAnio?: (anio: string) => void } & Eleccion) {
+export function MatrizPanel({ rotulo, anios, filas, totales, resumen, pie = resumen, unidad, elegida, alElegir, anioElegido, alElegirAnio }: { rotulo: string; anios: string[]; filas: FilaMatriz[]; totales: (number | null)[]; resumen: string; /** Rótulo de la última fila, si no es el mismo de la última columna. */ pie?: string; unidad: string; anioElegido?: string; alElegirAnio?: (anio: string) => void } & Eleccion) {
   const vs = filas.flatMap((f) => f.celdas.filter((x) => x !== null));
   const [min, max] = [Math.min(...vs), Math.max(...vs)];
   const boton = (activo: boolean) => `rounded px-1 font-medium enabled:hover:underline ${activo ? "bg-stone-900 text-white" : "text-stone-700"}`;
   const vacia = <span className="text-stone-400">–</span>;
   return (
-    <div className="max-h-[28rem] overflow-auto print:max-h-none">
+    <Extenso total={plural(filas.length, "fila", "filas")}>
       <table className="w-full border-separate border-spacing-0.5 text-center text-xs tabular-nums">
-        <thead className="sticky top-0 z-10 bg-white">
+        <thead className="bg-white">
           <tr>
             <th scope="col" className="text-left font-medium text-stone-500">{rotulo}</th>
             {anios.map((a) => (
@@ -261,7 +267,7 @@ export function MatrizPanel({ rotulo, anios, filas, totales, resumen, unidad, el
         </tbody>
         <tfoot>
           <tr className="font-semibold text-stone-900">
-            <th scope="row" className="text-left">{resumen}</th>
+            <th scope="row" className="text-left">{pie}</th>
             {totales.map((v, i) => (
               <td key={anios[i]} className="border-t border-stone-300 pt-1">{v === null ? vacia : cifra(v)}</td>
             ))}
@@ -269,7 +275,7 @@ export function MatrizPanel({ rotulo, anios, filas, totales, resumen, unidad, el
           </tr>
         </tfoot>
       </table>
-    </div>
+    </Extenso>
   );
 }
 

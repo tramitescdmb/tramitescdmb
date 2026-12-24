@@ -1,9 +1,11 @@
 import { unstable_cache } from "next/cache";
-import { calcularIca, categoriaIca, sumarDias, type Red } from "@/lib/red-monitoreo";
+import { calcularIca, categoriaIca, esDerivada, sumarDias, type Red } from "@/lib/red-monitoreo";
 import { tableroAgua, tableroAire, tableroLluvia } from "@/lib/red-monitoreo-analisis";
+import { sitioDe } from "@/lib/red-monitoreo-constructor";
 import { catalogoRed, ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
 import { CATEGORIAS_AGUA, categoriaAgua, MESES, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { CODIGOS_INDICE } from "@/lib/red-monitoreo-indices-carga";
+import { esAutomatica } from "@/lib/red-monitoreo-visor";
 
 export type CifraRed = { valor: string; categoria: string; rotulo: string; fondo: string; texto: string };
 
@@ -43,17 +45,24 @@ export const cifrasRedes = unstable_cache(
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 
-/** Tamaño de lo que el SIC tiene cargado de la red, sin los índices que calcula: abre la minería de datos. */
+/** Lo que se midió: sin los índices que calcula el SIC ni los máximos y niveles que salen de los datos por hora. */
+export const seriesMedidas = <T extends { estacionId: string; parametro: string }>(series: T[]) =>
+  series.filter((s) => !CODIGOS_INDICE.includes(s.parametro) && !esDerivada(s.estacionId.split(":")[0], s.parametro));
+
+/** La lluvia, temperatura y humedad de las estaciones automáticas están en el aire y en hidrometeorología: en los totales van una vez. */
+export const sinRepetidas = <T extends { estacionId: string }>(series: T[]) => series.filter((s) => !esAutomatica({ id: s.estacionId }));
+
+/** Tamaño de lo que el SIC tiene cargado de la red: abre la minería de datos. */
 export async function totalesRed() {
   const { series } = await catalogoRed();
-  const medidas = series.filter((s) => !CODIGOS_INDICE.includes(s.parametro));
+  const medidas = seriesMedidas(series);
   if (medidas.length === 0) return null;
   const desde = Number(medidas.reduce((m, s) => (s.desde < m ? s.desde : m), medidas[0].desde).slice(0, 4));
   const hasta = Number(medidas.reduce((m, s) => (s.hasta > m ? s.hasta : m), "").slice(0, 4));
   return {
-    registros: medidas.reduce((t, s) => t + s.registros, 0),
-    estaciones: new Set(medidas.map((s) => s.estacionId)).size,
-    parametros: new Set(medidas.map((s) => s.parametro)).size,
+    registros: sinRepetidas(medidas).reduce((t, s) => t + s.registros, 0),
+    estaciones: new Set(medidas.map((s) => sitioDe(s.estacionId))).size,
+    parametros: new Set(medidas.map((s) => `${s.estacionId.split(":")[0]}|${s.parametro}`)).size,
     desde,
     hasta,
   };

@@ -566,7 +566,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
           })}
         </div>
         {filtro.redes.length < ORDEN.length && <input type="hidden" name="red" value={filtro.redes.join(",")} />}
-        <div className="flex flex-wrap items-end gap-3 [&_fieldset>div]:basis-full [&_fieldset>label]:flex-[0_1_11rem]">
+        <div className="flex flex-wrap items-end gap-3 [&_fieldset>div.relative]:flex-[0_1_11rem]">
           {filtro.redes.some((r) => r !== "AIRE") ? (
             <fieldset className="text-xs font-medium text-stone-600">
               <legend>Dato en el mapa</legend>

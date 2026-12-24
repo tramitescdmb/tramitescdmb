@@ -105,6 +105,9 @@ export function parametroDe(red: string, codigo: string): Parametro | undefined 
   return PARAMETROS.find((p) => p.red === red && p.codigo === codigo);
 }
 
+/** Series que salen de otra: el máximo de 1 u 8 horas y el apoyo de los niveles. No son mediciones aparte. */
+export const esDerivada = (red: string, parametro: string) => esApoyoNivel(parametro) || Boolean(parametroDe(red, parametro)?.exposicion);
+
 /** El nombre con su unidad, sin repetirla cuando ya hace parte del nombre (ICA7). */
 export function nombreConUnidad(p: Pick<Parametro, "codigo" | "nombre" | "unidad">): string {
   return p.unidad && !p.nombre.includes(p.unidad) ? `${p.nombre} (${p.unidad})` : p.nombre;

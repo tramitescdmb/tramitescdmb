@@ -10,7 +10,10 @@ import type { Punto } from "@/lib/red-monitoreo-panel";
 export type PuntoMapa = Punto & { lat: number; lon: number };
 
 /** Estaciones como puntos, o municipios coloreados. El verde es más oscuro cuanto mayor es el valor. */
-export function MapaPanel({ puntos, municipios, unidad, elegida, alElegir }: { puntos: PuntoMapa[]; municipios: Punto[] | null; unidad: string; elegida?: string; alElegir?: (clave: string) => void }) {
+/** Ancho del mapa al imprimir, por columnas de la pieza: el de la hoja carta o A4, más angosta que la pantalla. */
+const EN_PAPEL = { 1: 190, 2: 420, 3: 660 };
+
+export function MapaPanel({ puntos, municipios, unidad, elegida, alElegir, ancho, imprimir }: { puntos: PuntoMapa[]; municipios: Punto[] | null; unidad: string; elegida?: string; alElegir?: (clave: string) => void; ancho: 1 | 2 | 3; imprimir?: boolean }) {
   const caja = useRef<HTMLDivElement>(null);
   const elegir = useRef(alElegir);
   useEffect(() => {
@@ -50,10 +53,11 @@ export function MapaPanel({ puntos, municipios, unidad, elegida, alElegir }: { p
       vigente = false;
       mapa?.remove();
     };
-  }, [datos, unidad, elegida]);
+    // Con otro ancho se dibuja de nuevo, para que quede encuadrado.
+  }, [datos, unidad, elegida, ancho, imprimir]);
   return (
     <>
-      <div ref={caja} role="region" aria-label="Mapa" className="z-0 h-64 overflow-hidden rounded-md border border-stone-200" />
+      <div ref={caja} role="region" aria-label="Mapa" className="z-0 mx-auto h-64 overflow-hidden rounded-md border border-stone-200" style={imprimir ? { width: EN_PAPEL[ancho] } : undefined} />
       <p className="mt-1 text-xs text-stone-600">Más oscuro es un valor mayor, en {unidad}.</p>
     </>
   );
