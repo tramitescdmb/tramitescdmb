@@ -472,7 +472,7 @@ async function completarSolicitudFirmaReservada(
   if (solicitud.documentoContrato?.etapa === "PRECONTRACTUAL") {
     const firmante = await db.usuario.findUnique({ where: { id: usuarioId }, select: { denominacionEmpleo: true, rolesContratacion: true } });
     // Excepciones: en CD-CPS el oferente firma su propia propuesta (especificación, paso 14), y la Unidad Gestora contratista
-    // firma como Proyectó el RT o el FO86 que cargó en la solicitud.
+    // firma como Proyectó lo que cargó en Precontractual (RT y FO86 en la solicitud; lo que proyecta el Profesional líder).
     if (
       firmante &&
       esContratista(firmante) &&
