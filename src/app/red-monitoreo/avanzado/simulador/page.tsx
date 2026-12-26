@@ -12,6 +12,7 @@ import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { FichaPlegada, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { Simulador } from "@/components/red-monitoreo/Simulador";
+import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 export const metadata: Metadata = { title: "Simulador del ICA7 — Red de monitoreo — CDMB" };
 
@@ -66,6 +67,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PresentacionMetodo metodo={m} />
+      <Presentacion item={{ algoritmo: m.algoritmo! }} />
       <CoberturaPeriodo key={`${rio.clave}|${periodo.desde}|${periodo.hasta}`} red="MDC" inicial={cubiertas} periodo={consultado} parametros={["ICA7"]}>
         <form id="consulta-simulador" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
           <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} limites={limites} meses={meses.MDC} />

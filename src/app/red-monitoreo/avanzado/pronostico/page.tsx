@@ -19,6 +19,7 @@ import { Rotulo } from "@/components/red-monitoreo/iconos";
 import { Eslabones } from "@/components/red-monitoreo/Eslabones";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
+import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 export const metadata: Metadata = { title: "Pronóstico del aire — Red de monitoreo — CDMB" };
 
@@ -95,7 +96,15 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
           {recientes ? `Ninguna estación pasa la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "El SIC no pudo consultar los incendios de los últimos días en el servidor de la NASA. El pronóstico se publica cuando los reciba."}
         </p>
       ) : (
-        <TarjetaTablero icon={CalendarClock} titulo={fechas.length === DIAS_PRONOSTICO ? "ICA del aire estimado, hoy y los cuatro días siguientes" : "ICA del aire estimado para los próximos días"} descripcion={`${p.nombre}. Valores estimados, no medidos.`} detalle={fechas.length < DIAS_PRONOSTICO ? "Solo salen los días en que el método pasa la comprobación con lo medido." : undefined}>
+        <TarjetaTablero icon={CalendarClock} titulo={fechas.length === DIAS_PRONOSTICO ? "ICA del aire estimado, hoy y los cuatro días siguientes" : "ICA del aire estimado para los próximos días"} descripcion={`${p.nombre}. Valores estimados, no medidos.`} detalle={
+          <Presentacion
+            item={{
+              algoritmo: "Regresión por mínimos cuadrados con los incendios de los últimos cinco días y el ciclo anual",
+              mide: `ICA del aire estimado en cada estación a partir de los incendios que detectó el satélite.${fechas.length < DIAS_PRONOSTICO ? " Solo salen los días en que el método pasa la comprobación con lo medido." : ""}`,
+              objetivo: "Estimar si el aire superaría el nivel máximo permisible y con qué probabilidad.",
+            }}
+          />
+        }>
           <Destacado grande tono={general!.tono} rotulo="Conclusión" className="mb-4" apoyo={<Texto>{general!.apoyo}</Texto>}>
             <Texto>{general!.sintesis}</Texto>
           </Destacado>
@@ -165,9 +174,22 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
       )}
 
       {elegida && comprobada && (
-        <TarjetaTablero icon={ShieldCheck} titulo="Confiabilidad del pronóstico" descripcion={`${nombreCorto(elegida.estacion)}, promedio mensual de ${p.nombre.replace(/^Material/, "material")} (${unidad})`}>
+        <TarjetaTablero
+          icon={ShieldCheck}
+          titulo="Confiabilidad del pronóstico"
+          descripcion={`${nombreCorto(elegida.estacion)}, promedio mensual de ${p.nombre.replace(/^Material/, "material")} (${unidad})`}
+          detalle={
+            <Presentacion
+              item={{
+                algoritmo: "Validación mes a mes: cada mes se estima solo con los meses anteriores y se compara con lo medido",
+                mide: "Diferencia entre lo estimado y lo medido en los meses ya cerrados.",
+                objetivo: "Mostrar cuánto se equivoca el pronóstico antes de usarlo.",
+              }}
+            />
+          }
+        >
           <Cierre conclusion={conclusionConfiabilidad(estaciones, mensuales, p)} />
-          <p className="mb-2 mt-4 text-sm text-stone-700">Para comprobar el cálculo, cada mes ya medido se estimó sin usar sus datos y se comparó con la medición. Cuanto más juntas las dos líneas, menor es el error.</p>
+          <p className="mb-2 mt-4 text-sm text-stone-700">Cuanto más juntas las dos líneas, menor es el error.</p>
           <GraficaEstimada porMes puntos={mensuales.map((x) => ({ fecha: `${x.mes}-01`, medido: x.medido, estimado: x.estimado }))} unidad={unidad} titulo="Promedio mensual, medido y estimado" />
           <Plegado opcional titulo="Sustento técnico: comparación día por día, error por estación e intervalos" className="mt-4">
             <div className="space-y-6 py-1">

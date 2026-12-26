@@ -5,6 +5,8 @@ export type Metodo = {
   clave: string;
   nombre: string;
   ruta: string;
+  /** El algoritmo o los algoritmos que usa la función. Lo tienen las de minería de datos. */
+  algoritmo?: string;
   /** Abre la pantalla: qué responde la función y, enseguida, para qué le sirve a la autoridad ambiental. */
   objeto: string;
   fuentes: Fuente[];
@@ -42,6 +44,7 @@ export const METODOS: Metodo[] = [
     clave: "hallazgos",
     nombre: "Hallazgos del mes",
     ruta: "/red-monitoreo/avanzado/hallazgos",
+    algoritmo: "Reglas de comparación: norma, récord del mes, anomalía porcentual, categoría del ICA7 y cobertura de datos",
     objeto: "Cruza el último mes completo con datos de cada estación con sus meses anteriores y con la norma, y señala las que se apartaron de lo usual en las tres redes. No es un seguimiento en tiempo real: sirve de insumo para el informe mensual y la revisión de los datos.",
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],
     calculo: [
@@ -68,6 +71,7 @@ export const METODOS: Metodo[] = [
     clave: "incendios",
     nombre: "Incendios y calidad del aire",
     ruta: "/red-monitoreo/avanzado/incendios",
+    algoritmo: "Cruce espacial de detecciones satelitales, comparación con la mediana del mes y correlación de Spearman",
     objeto: "Cruza los posibles incendios que registró el satélite con el material particulado que mide el SVCA, para establecer si los días de aire más contaminado coincidieron con quemas. No es una alerta: el SIC no detecta incendios en tiempo real, muestra días ya terminados. El mapa y las tablas cubren los 13 municipios de la jurisdicción.",
     fuentes: [RED_AIRE, INCENDIOS, LIMITES],
     calculo: [
@@ -98,6 +102,7 @@ export const METODOS: Metodo[] = [
     clave: "pronostico",
     nombre: "Pronóstico del aire",
     ruta: "/red-monitoreo/avanzado/pronostico",
+    algoritmo: "Regresión por mínimos cuadrados con incendios y ciclo anual, comprobada mes a mes",
     objeto: "Cruza el material particulado medido con los posibles incendios que registra el satélite, para estimar si el aire superará la norma hoy y hasta en los cuatro días siguientes. Es una estimación: no usa mediciones de hoy ni pronóstico del tiempo, y no reemplaza las mediciones del SVCA.",
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
@@ -134,6 +139,7 @@ export const METODOS: Metodo[] = [
     clave: "simulador",
     nombre: "Simulador del ICA7",
     ruta: "/red-monitoreo/avanzado/simulador",
+    algoritmo: "Recálculo del ICA7 del IDEAM con la carga reducida, y mediana de las muestras de cada punto",
     objeto: "Aplica la fórmula del ICA7 a una muestra medida y calcula cuánto habría que reducir la contaminación para que el tramo suba de categoría o cumpla su objetivo de calidad. Es un cálculo sobre esa muestra: no modela el recorrido del agua ni las descargas.",
     fuentes: [
       RED_AGUA("DQO, DBO5, coliformes fecales, sólidos suspendidos, conductividad, nitrógeno y fósforo totales, pH y saturación de oxígeno de cada muestra."),

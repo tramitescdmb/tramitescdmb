@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BookOpen, Database, Gauge } from "lucide-react";
+import { BookOpen, Database, Gauge, Pickaxe } from "lucide-react";
 import { guiaPermitida } from "@/lib/asistente/buscador";
 import type { Guia } from "@/lib/asistente/guias";
 import { GUIAS_RED, TEMAS_RED } from "@/lib/asistente/guias-red-monitoreo";
@@ -22,8 +22,9 @@ import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Ayuda — Red de monitoreo — CDMB" };
 
-const ICONOS = [BookOpen, Gauge, Database];
-const INDICES = 1;
+const ICONOS = [BookOpen, Pickaxe, Gauge, Database];
+/** El tema de parámetros e índices, con tablas y fórmulas, va en una sola columna. */
+const INDICES = 2;
 const n = (x: number) => x.toLocaleString("es-CO");
 
 type Color = { fondo: string; texto: string };
@@ -188,7 +189,7 @@ function Articulo({ guia }: { guia: Guia }) {
   // En los índices, la referencia ya trae lo que la guía del asistente resume en pasos.
   const pasos = guia.id === "red-indices-contaminacion" ? [] : (guia.pasos ?? []);
   const enlaces = guia.enlaces?.filter((e) => !e.href.startsWith("/red-monitoreo/ayuda")) ?? [];
-  const Lista = guia.id === "red-vistas" ? "ul" : "ol";
+  const Lista = guia.sinOrden || guia.id === "red-vistas" ? "ul" : "ol";
   return (
     <article id={guia.id} className={`scroll-mt-20 py-4 ${Referencia ? "" : "break-inside-avoid"}`}>
       <h3 className="flex items-center gap-2 font-semibold text-stone-900"><Icono de={guia.id} className="h-5 w-5 text-cdmb-600" />{guia.titulo}</h3>
@@ -229,7 +230,7 @@ export default async function AyudaRedPage() {
           <BotonImprimir texto="Guardar en PDF" />
         </div>
       </div>
-      <nav aria-label="Temas" className="grid gap-x-8 gap-y-4 rounded-md border border-stone-200 bg-white px-5 py-4 md:grid-cols-3 print:hidden">
+      <nav aria-label="Temas" className="grid gap-x-8 gap-y-4 rounded-md border border-stone-200 bg-white px-5 py-4 md:grid-cols-2 lg:grid-cols-4 print:hidden">
         {temas.map((t) => (
           <div key={t.titulo}>
             <p className="text-xs font-medium text-stone-500">{t.titulo}</p>

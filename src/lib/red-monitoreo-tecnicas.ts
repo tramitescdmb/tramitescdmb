@@ -90,7 +90,7 @@ export const TECNICAS = {
   },
   indiceAire: {
     tarea: "Clasificación",
-    algoritmo: "Interpolación lineal por tramos y clasificación por umbrales",
+    algoritmo: "ICA del aire: interpolación lineal por tramos y clasificación por umbrales",
     formulas: [
       {
         latex: formula`ICA_{aire} = \frac{I_{alto} - I_{bajo}}{C_{alto} - C_{bajo}}\,(C - C_{bajo}) + I_{bajo}`,
@@ -101,7 +101,7 @@ export const TECNICAS = {
   },
   anomalia: {
     tarea: "Detección de desviaciones",
-    algoritmo: "Anomalía porcentual frente al promedio de los años anteriores mensual",
+    algoritmo: "Anomalía porcentual frente al promedio del mismo mes en los años anteriores",
     formulas: [
       {
         latex: formula`A = \frac{x - \bar{x}_m}{\bar{x}_m} \times 100`,
@@ -139,7 +139,7 @@ export const TECNICAS = {
   },
   escalaColor: {
     tarea: "Análisis visual de la serie",
-    algoritmo: "Promedio mensual y escala de color lineal",
+    algoritmo: "Promedio mensual en mapa de calor (escala de color lineal)",
     formulas: [
       {
         latex: formula`t = \frac{x - x_{min}}{x_{max} - x_{min}}`,
@@ -150,7 +150,7 @@ export const TECNICAS = {
   },
   maximos: {
     tarea: "Detección de eventos",
-    algoritmo: "Ordenamiento descendente",
+    algoritmo: "Ordenamiento de mayor a menor",
     formulas: [
       {
         latex: formula`x_{(1)} \ge x_{(2)} \ge \dots \ge x_{(8)}`,
@@ -240,7 +240,7 @@ export const TECNICAS = {
   },
   aportesIca7: {
     tarea: "Descomposición de un índice",
-    algoritmo: "Pérdida ponderada por variable",
+    algoritmo: "Pérdida ponderada por variable del ICA7",
     formulas: [
       {
         latex: formula`1 - ICA7 = \sum_{i=1}^{7} w_i\,(1 - I_i)`,

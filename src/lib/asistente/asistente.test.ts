@@ -278,6 +278,22 @@ describe("Red de monitoreo", () => {
     ["que articulo aplica", "red-normativa"],
     ["que resolucion aplica al rio frio", "red-normativa"],
     ["que estaciones cumplen la norma", "red-limites-aire"],
+    ["que algoritmos usa la mineria de datos", "red-algoritmos"],
+    ["que algoritmo usa el comportamiento semanal", "red-alg-semanal"],
+    ["comportamiento semanal de que", "red-alg-semanal"],
+    ["que mide el calendario del ica del aire", "red-alg-calendario"],
+    ["que demuestra la evolucion anual", "red-alg-anual"],
+    ["que algoritmo usa el comportamiento mensual", "red-alg-mensual"],
+    ["que es la prueba de mann-whitney", "red-alg-lluvia"],
+    ["que mide las excedencias del limite", "red-alg-excedencias"],
+    ["que mide la proporcion de pm2.5 en el pm10", "red-alg-proporcion"],
+    ["que es un valor atipico", "red-alg-atipicos"],
+    ["que es la correlacion de spearman", "red-alg-asociacion"],
+    ["que es k-medias", "red-alg-comparacion"],
+    ["que efecto tiene el fenomeno de el nino", "red-alg-enso"],
+    ["como veo la grafica de un parametro", "red-consultar"],
+    ["como armo un informe personalizado", "red-constructor"],
+    ["como cambio las fechas", "red-periodo"],
   ])("«%s» → %s", (pregunta, id) => {
     expect(guiaDe(pregunta, todo, "RED_MONITOREO")).toBe(id);
   });

@@ -7,6 +7,7 @@ import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { Formula } from "@/components/red-monitoreo/Formula";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
+import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { Enlace, FranjaFuente } from "@/components/red-monitoreo/Satelite";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
@@ -70,6 +71,7 @@ export const FichaMetodo = ({ metodo }: { metodo: Metodo }) => (
 function Ficha({ metodo: m }: { metodo: Metodo }) {
   return (
       <div className="space-y-5">
+        {m.algoritmo && <Presentacion item={{ algoritmo: m.algoritmo }} />}
         <div className="overflow-x-auto rounded-md border border-stone-200">
           <table className="w-full min-w-[42rem] text-sm">
             <thead className="border-b border-stone-200 bg-stone-50 text-left text-xs text-stone-600">

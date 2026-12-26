@@ -162,7 +162,7 @@ export function TarjetaTablero({
   titulo: ReactNode;
   descripcion?: ReactNode;
   /** Qué muestra la tarjeta. Siempre visible, debajo del título. */
-  detalle?: string;
+  detalle?: ReactNode;
   contador?: number;
   accion?: ReactNode;
   sinRelleno?: boolean;
@@ -188,7 +188,12 @@ export function TarjetaTablero({
         </div>
         {accion && <div className="flex-none text-xs">{accion}</div>}
       </div>
-      {detalle && <p className={`px-5 pt-3 text-xs leading-relaxed text-stone-600 ${sinRelleno ? "pb-3" : ""}`}>{detalle}</p>}
+      {detalle &&
+        (typeof detalle === "string" ? (
+          <p className={`px-5 pt-3 text-xs leading-relaxed text-stone-600 ${sinRelleno ? "pb-3" : ""}`}>{detalle}</p>
+        ) : (
+          <div className={`px-5 pt-3 ${sinRelleno ? "pb-3" : ""}`}>{detalle}</div>
+        ))}
       <div className={sinRelleno ? "flex-1" : "flex-1 px-5 py-4"}>{children}</div>
     </section>
   );

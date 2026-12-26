@@ -19,6 +19,7 @@ import { Rotulo } from "@/components/red-monitoreo/iconos";
 import { Destacado } from "@/components/red-monitoreo/Destacado";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
+import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 export const metadata: Metadata = { title: "Incendios y calidad del aire — Red de monitoreo — CDMB" };
 
@@ -96,6 +97,15 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
         id="mapa"
         icon={Flame}
         titulo="Incendios en los 13 municipios de la jurisdicción"
+        detalle={
+          <Presentacion
+            item={{
+              algoritmo: "Cruce espacial de cada detección con el contorno de los municipios y conteo",
+              mide: "Puntos de calor de vegetación que detectó el sensor VIIRS del satélite NOAA-20 en las fechas elegidas.",
+              objetivo: "Establecer dónde y cuándo se presentaron incendios en la jurisdicción, con vereda, fecha y hora.",
+            }}
+          />
+        }
         descripcion={elegido ? `Cinco días hasta el aumento del ${contaminante}: ${intervalo(mapa.desde, mapa.hasta)}` : intervalo(mapa.desde, mapa.hasta)}
         accion={
           elegido && (
@@ -150,13 +160,25 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
       ) : (
         <>
           {prueba && (
-            <TarjetaTablero icon={ChartColumn} titulo={`${contaminante} según la cantidad de incendios en la región`} descripcion={`${intervalo(comparados[0].fecha, comparados[comparados.length - 1].fecha)}, ${plural(prueba.dias, "día", "días")}`}>
+            <TarjetaTablero
+              icon={ChartColumn}
+              titulo={`${contaminante} según la cantidad de incendios en la región`}
+              descripcion={`${intervalo(comparados[0].fecha, comparados[comparados.length - 1].fecha)}, ${plural(prueba.dias, "día", "días")}`}
+              detalle={
+                <Presentacion
+                  item={{
+                    algoritmo: "Quintiles de días según los incendios, anomalía frente a la mediana del mes y correlación de Spearman",
+                    mide: `Diferencia del ${contaminante} medido frente a lo usual de su mes, en cinco grupos iguales de días, de menos a más incendios en la región.`,
+                    objetivo: `Establecer si los días con más incendios en la región tuvieron más ${contaminante}.`,
+                  }}
+                />
+              }
+            >
               <Destacado rotulo="Conclusión" className="mb-4" apoyo={`El ${porcentaje(prueba.altos.conIncendios)} de los días con ${contaminante} alto tuvo muchos incendios en la región; en los demás días, el ${porcentaje(prueba.demas.conIncendios)}. La relación no prueba que el humo sea la causa.`}>
                 {diferencia > 0.1
                   ? `Con más incendios en la región hay más ${contaminante}: ${signo(alza, porcentaje(alza))} frente a lo usual en los días con más incendios y ${signo(baja, porcentaje(baja))} en los días con menos.`
                   : `El ${contaminante} no cambia de forma apreciable con la cantidad de incendios en la región.`}
               </Destacado>
-              <p className="mb-3 text-sm text-stone-700">Los días se dividen en cinco grupos iguales, de menos a más incendios. Cada barra es la diferencia entre el {contaminante} medido y lo usual del mes.</p>
               <BarrasDivergentes etiquetas="w-32 sm:w-44" datos={prueba.quintos.map((q, i) => ({ clave: QUINTOS[i], etiqueta: QUINTOS[i], valor: q.cambio, texto: signo(q.cambio, porcentaje(q.cambio)), nota: plural(q.dias, "día", "días") }))} />
               <Plegado opcional titulo="Sustento técnico: correlación" className="mt-4">
                 <p className="text-sm text-stone-700">
@@ -166,7 +188,22 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
             </TarjetaTablero>
           )}
 
-          <TarjetaTablero icon={ListChecks} titulo={`Aumentos del ${contaminante} y cantidad de incendios en los cinco días previos`} descripcion={intervalo(periodo.desde, periodo.hasta)} sinRelleno className="print:break-inside-auto!">
+          <TarjetaTablero
+            icon={ListChecks}
+            titulo={`Aumentos del ${contaminante} y cantidad de incendios en los cinco días previos`}
+            descripcion={intervalo(periodo.desde, periodo.hasta)}
+            detalle={
+              <Presentacion
+                item={{
+                  algoritmo: `Detección por umbral (${Math.round((FACTOR_ALTO - 1) * 100)} % o más sobre la mediana del mes) y percentil 80 de incendios`,
+                  mide: `Días en que la red superó lo usual del mes, y los incendios de ese día y de los ${DIAS_INCENDIOS - 1} anteriores.`,
+                  objetivo: "Establecer en cuántos de esos aumentos hubo más incendios de lo usual, para orientar su origen probable.",
+                }}
+              />
+            }
+            sinRelleno
+            className="print:break-inside-auto!"
+          >
             {altos.length === 0 ? (
               <p className="px-5 py-6 text-sm text-stone-600">Ninguno en el periodo.</p>
             ) : (
@@ -174,7 +211,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
                 <Destacado
                   rotulo="Conclusión"
                   className="mx-5 my-4"
-                  apoyo={`Se listan los días en que la red superó en ${Math.round((FACTOR_ALTO - 1) * 100)} % o más lo usual del mes, lo que no implica superar la norma. Al tocar la fecha, el mapa muestra los incendios de los ${DIAS_INCENDIOS} días previos.`}
+                  apoyo={`Un aumento no implica superar la norma. Al tocar la fecha, el mapa muestra los incendios de los ${DIAS_INCENDIOS} días previos.`}
                 >
                   {conArchivo.length
                     ? `${de("compatible")} de ${plural(conArchivo.length, "aumento", "aumentos")} del ${contaminante} ${de("compatible") === 1 ? "coincidió" : "coincidieron"} con más incendios de lo usual en la región. En ${de("sin-senal")} hubo menos de lo usual, por lo que el humo no los explica, y en ${de("dudosa")} la cantidad fue la usual.`

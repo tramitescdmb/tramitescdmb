@@ -37,11 +37,18 @@ const cargado = unstable_cache(
 );
 
 const TECNICAS: [string, string, string, string][] = [
-  ["Prueba de Mann-Kendall regional y pendiente de Sen", "Si un parámetro sube o baja entre años, comparando cada estación consigo misma.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Prueba de Mann-Kendall (regional con varias estaciones) y pendiente de Sen", "Si un parámetro sube o baja entre años, comparando cada estación consigo misma.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Prueba de Kruskal-Wallis", "Si hay meses que cada año son más altos o temporadas de lluvia.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Prueba de Friedman", "Si el valor cambia según el día de la semana.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Prueba U de Mann-Whitney", "Si la concentración cambia entre días con y sin lluvia.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Conteo por umbral y racha más larga", "Días sobre el límite de la Resolución 2254 y cuántos se presentaron seguidos.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Puntaje z modificado", "Registros muy alejados del valor central de la serie.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["K-medias en una dimensión", "Estaciones o puntos con nivel alto, medio o bajo.", "Análisis estadístico", "/red-monitoreo/mineria"],
   ["Correlación de Spearman", "Qué parámetros suben y bajan juntos.", "Inferencia técnica", "/red-monitoreo/mineria?vista=inferencia"],
-  ["Índice oceánico de El Niño (ONI, NOAA)", "Diferencia de las mediciones entre fases de El Niño y La Niña.", "Inferencia técnica", "/red-monitoreo/mineria?vista=inferencia"],
+  ["Índice oceánico de El Niño (ONI, NOAA) y prueba de Kruskal-Wallis", "Diferencia de las mediciones entre fases de El Niño y La Niña.", "Inferencia técnica", "/red-monitoreo/mineria?vista=inferencia"],
   ["Distribución de Gumbel", "Cada cuántos años se repite una lluvia diaria extrema.", "Inferencia técnica", "/red-monitoreo/mineria?red=RHC&vista=inferencia"],
-  ["Comparación con la mediana de la estación", "Meses y días que se apartan de lo usual.", "Hallazgos del mes", "/red-monitoreo/avanzado/hallazgos"],
+  ["Pérdida ponderada del ICA7", "Qué variable reduce más la calidad del agua.", "Inferencia técnica", "/red-monitoreo/mineria?red=MDC&parametro=ICA7&vista=inferencia"],
+  ["Reglas de comparación con la norma y los meses anteriores", "Meses, estaciones y puntos que se apartan de lo usual.", "Hallazgos del mes", "/red-monitoreo/avanzado/hallazgos"],
   ["Cruce de concentraciones con incendios", "Si los días de aire más contaminado coincidieron con quemas.", "Incendios y calidad del aire", "/red-monitoreo/avanzado/incendios"],
   ["Regresión con incendios, comprobada con datos no usados en el ajuste", "ICA del aire estimado a cuatro días y su margen de error.", "Pronóstico del aire", "/red-monitoreo/avanzado/pronostico"],
   ["Índice de calidad del aire (Resolución 2254 de 2017)", "Categoría de cada día, desde Buena hasta Peligrosa.", "Tablero", "/red-monitoreo/tablero"],

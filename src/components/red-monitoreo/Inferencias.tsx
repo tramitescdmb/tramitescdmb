@@ -3,6 +3,8 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { GraficaInferencia } from "@/components/red-monitoreo/GraficaInferencia";
 import type { InferenciaDe } from "@/lib/red-monitoreo-inferencias";
+import type { Item } from "@/lib/red-monitoreo-items";
+import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 
@@ -71,8 +73,8 @@ export function EnlaceVista({ href, nombre }: { href: string; nombre: "Análisis
   );
 }
 
-/** Un cuadro por inferencia: los datos que se cruzan y lo que resulta; cada uno lleva a su gráfica y explicación. */
-export function Cruces({ filas }: { filas: InferenciaDe[] }) {
+/** Un cuadro por inferencia: el algoritmo, los datos que se cruzan y lo que resulta; cada uno lleva a su gráfica y explicación. */
+export function Cruces({ filas, items }: { filas: InferenciaDe[]; items: Record<string, Item> }) {
   return (
     <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 print:grid-cols-2">
       {filas.map((f, i) => (
@@ -83,6 +85,9 @@ export function Cruces({ filas }: { filas: InferenciaDe[] }) {
                 <Icono de={f.titulo} className="h-[1.125rem] w-[1.125rem]" />
               </span>
               <span className="min-w-0 text-[13px] font-semibold leading-tight text-cdmb-700">{f.enunciado}</span>
+            </span>
+            <span className="text-[11px] leading-4 text-stone-600">
+              Algoritmo: <span className="font-semibold text-stone-800">{items[f.titulo].algoritmo}</span>
             </span>
             <span className="text-[15px] font-semibold leading-snug text-stone-900">{unida(f.sintesis)}</span>
             <span className="mt-auto flex flex-wrap items-center gap-1 text-[11px] leading-4 text-stone-600">
@@ -101,11 +106,12 @@ export function Cruces({ filas }: { filas: InferenciaDe[] }) {
 }
 
 /**
- * Una fila por resultado: la conclusión, las cifras que la sustentan y la explicación junto a la gráfica. Las pruebas
- * estadísticas, el alcance y las fuentes quedan plegados; impresos salen siempre. `enTarjeta` omite el título, que ya lo
- * tiene la tarjeta. `analisis` da la dirección de la gráfica estadística del mismo resultado, cuando la tiene.
+ * Una fila por resultado: el algoritmo y el objetivo, la inferencia obtenida, las cifras que la sustentan y la explicación
+ * junto a la gráfica. Las pruebas estadísticas, el alcance y las fuentes quedan plegados; impresos salen siempre.
+ * `enTarjeta` omite el título y la presentación, que ya los tiene la tarjeta. `analisis` da la dirección de la gráfica
+ * estadística del mismo resultado, cuando la tiene.
  */
-export function Inferencias({ filas, enTarjeta = false, analisis }: { filas: InferenciaDe[]; enTarjeta?: boolean; analisis?: (titulo: string) => string | undefined }) {
+export function Inferencias({ filas, items, enTarjeta = false, analisis }: { filas: InferenciaDe[]; items: Record<string, Item>; enTarjeta?: boolean; analisis?: (titulo: string) => string | undefined }) {
   return (
     <ul className="divide-y divide-stone-200">
       {filas.map((f) => (
@@ -115,12 +121,19 @@ export function Inferencias({ filas, enTarjeta = false, analisis }: { filas: Inf
               <Icono de={f.titulo} className="h-5 w-5" />
             </span>
             <div className="min-w-[13rem] flex-1">
-              {!enTarjeta && <p className="text-xs font-medium text-cdmb-700">{f.titulo}</p>}
+              {!enTarjeta && <p className="text-xs font-medium text-cdmb-700">{[items[f.titulo].titulo, items[f.titulo].donde].join(" · ")}</p>}
               <h3 className="text-lg font-semibold leading-snug text-stone-900">{unida(f.enunciado)}</h3>
             </div>
             {analisis?.(f.titulo) && <EnlaceVista href={analisis(f.titulo)!} nombre="Análisis estadístico" />}
           </div>
-          <p className="rounded-r-md border-l-4 border-cdmb-600 bg-cdmb-50 px-3 py-2 text-base font-medium leading-snug text-stone-900 [print-color-adjust:exact]">{unida(f.sintesis)}</p>
+          {!enTarjeta && <Presentacion item={items[f.titulo]} />}
+          <div className="rounded-r-md border-l-4 border-cdmb-600 bg-cdmb-50 px-3 py-2 [print-color-adjust:exact]">
+            <h4 className="flex items-center gap-1.5 text-xs font-semibold text-cdmb-700">
+              <Icono de="Inferencia" className="h-3.5 w-3.5" />
+              Inferencia
+            </h4>
+            <p className="mt-0.5 text-base font-medium leading-snug text-stone-900">{unida(f.sintesis)}</p>
+          </div>
           <div className="gap-x-10 space-y-4 md:grid md:grid-cols-2 md:space-y-0 print:grid print:grid-cols-2 print:gap-x-6">
             <Evidencia hechos={f.evidencia} />
             {f.grafica && (

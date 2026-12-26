@@ -67,7 +67,7 @@ const FAMILIAS: Record<string, Familia> = {
   SOLIDOSSUSPENDIDOS: "solidos", TURBIEDAD: "solidos", ICOSUS: "solidos", CONDUCTIVIDAD: "sales", DUREZA: "sales", ALCALINIDAD: "sales", ICOMI: "sales",
   OD: "oxigeno", SATURACION: "oxigeno", ICA7: "indiceAgua", PH: "ph", TEMPERATURAAGUA: "temperaturaAgua",
 };
-const familia = (p: Parametro): Familia => FAMILIAS[sustancia(p.codigo)];
+export const familia = (p: Parametro): Familia => FAMILIAS[sustancia(p.codigo)];
 
 /** Causas que explican un aumento o una disminución sostenidos. */
 const TENDENCIA: Record<Familia, { sube: string; baja: string }> = {
@@ -106,9 +106,9 @@ const QUEMAS = (() => {
   return temporada / total;
 })();
 
-const FUENTE_HUMANA = new Set<Familia>(["particulas", "gas", "ozono"]);
+export const FUENTE_HUMANA = new Set<Familia>(["particulas", "gas", "ozono"]);
 /** Contaminantes que se reparten entre el fondo común de la jurisdicción y el aporte de cada sitio. */
-const CON_FONDO = new Set<Familia>(["particulas", "gas"]);
+export const CON_FONDO = new Set<Familia>(["particulas", "gas"]);
 /** Concentraciones: su distribución tiene una cola hacia los valores altos. */
 const ASIMETRICA = new Set<Familia>(["particulas", "gas", "ozono", "organica", "solidos", "sales", "caudal"]);
 
