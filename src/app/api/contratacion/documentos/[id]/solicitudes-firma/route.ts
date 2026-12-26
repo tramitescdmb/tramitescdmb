@@ -18,7 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const doc = await db.documentoContrato.findUnique({
     where: { id },
-    select: { expedienteId: true, etapa: true, expediente: { select: { dependenciaSolicitanteId: true } } },
+    select: { expedienteId: true, etapa: true, subidoPorId: true, expediente: { select: { dependenciaSolicitanteId: true } } },
   });
   if (!doc) return NextResponse.json({ error: "El documento no existe." }, { status: 404 });
   if (!puedeAsignarFirmantesDocumentoContrato(permisos, { id: doc.expedienteId, dependenciaSolicitanteId: doc.expediente.dependenciaSolicitanteId })) {
@@ -55,7 +55,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (doc.etapa === "PRECONTRACTUAL") {
     const contratistas = await db.usuario.count({
       where: {
-        id: { in: firmantes.filter((f) => f.rol !== "LECTURA").map((f) => f.usuarioId) },
+        // Un contratista sí firma como Proyectó lo que él mismo cargó (el Profesional líder, la Unidad Gestora): la misma
+        // excepción que al firmar (26-dic-2026).
+        id: {
+          in: firmantes
+            .filter((f) => f.rol !== "LECTURA" && !(f.rol === "FIRMA" && f.calidad === "PROYECTO" && f.usuarioId === doc.subidoPorId))
+            .map((f) => f.usuarioId),
+        },
         // Mismo criterio que la jerarquía de firma: por rol de GECON o por denominación de empleo.
         OR: [await whereDesignacionGecon("CONTRATISTA"), { denominacionEmpleo: "CONTRATISTA" }],
       },
