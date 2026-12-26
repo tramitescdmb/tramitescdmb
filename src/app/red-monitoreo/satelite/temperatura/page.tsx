@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { ChartColumn, Gauge } from "lucide-react";
+import { ChartColumn, Gauge, Mountain } from "lucide-react";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
-import { MUNICIPIOS, PRIMER_MES, temperaturaMedida, temperaturaSatelite, ultimosMeses } from "@/lib/red-monitoreo-satelite";
+import { MUNICIPIOS, PRIMER_MES, temperaturaMedida, temperaturaPorMunicipio, temperaturaSatelite, ultimosMeses } from "@/lib/red-monitoreo-satelite";
 import { diasDelMes, elegirMes, elegirMunicipio, extremo, nombreMes, soloMes } from "@/lib/red-monitoreo-satelite-calculos";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { metodo } from "@/lib/red-monitoreo-metodos";
@@ -33,17 +33,17 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
     <>
       <CabeceraSatelite
         titulo="Temperatura del aire"
-        muestra="Temperatura de cada mes en la jurisdicción frente a lo normal, que es el promedio de ese mismo mes de 1991 a 2020, según el modelo de la NASA. Junto a ella, los grados que midieron las estaciones del IDEAM. Son meses terminados, no datos en tiempo real."
+        muestra="Temperatura de cada mes en la jurisdicción frente a lo normal, que es el promedio de ese mismo mes de 1991 a 2020, según el modelo de la NASA. Junto a ella, los grados estimados en cada municipio y los que midieron las estaciones del IDEAM. Son meses terminados, no datos en tiempo real."
         csv={acceso.descarga ? `/api/red-monitoreo/satelite?dato=temperatura&mes=${mes}${municipio ? `&municipio=${encodeURIComponent(municipio)}` : ""}` : undefined}
       />
       <FranjaFuente
         titulo={<>Datos satelitales: <Enlace href="https://power.larc.nasa.gov/">NASA POWER</Enlace></>}
         detalle="Modelo MERRA-2, que asimila observaciones de satélite · un valor por cada zona de unos 55 por 70 km"
       />
-      <PeriodoConEstaciones ruta="/red-monitoreo/satelite/temperatura" mes={mes} primero={PRIMER_MES} ultimo={ultimo} municipio={municipio} medir={temperaturaMedida} />
+      <PeriodoConEstaciones ruta="/red-monitoreo/satelite/temperatura" mes={mes} primero={PRIMER_MES} ultimo={ultimo} municipio={municipio} medir={conTemperatura} />
 
       {municipio && (
-        <Suspense key={`c${mes}${municipio}`} fallback={<Consultando>{`Consultando las estaciones de ${municipio}…`}</Consultando>}>
+        <Suspense key={`c${mes}${municipio}`} fallback={<Consultando>{`Calculando la temperatura de ${municipio}…`}</Consultando>}>
           <DelMunicipio mes={mes} municipio={municipio} />
         </Suspense>
       )}
@@ -77,6 +77,10 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
         </>
       )}
 
+      <Suspense key={`p${mes}${municipio ?? ""}`} fallback={<Consultando>Calculando la temperatura de cada municipio…</Consultando>}>
+        <PorMunicipio mes={mes} municipio={municipio} />
+      </Suspense>
+
       <Suspense key={`${mes}${municipio ?? ""}`} fallback={<Consultando>Consultando las estaciones del IDEAM…</Consultando>}>
         <Estaciones mes={mes} municipio={municipio} />
       </Suspense>
@@ -99,25 +103,70 @@ async function Medicion({ mes }: { mes: string }) {
   );
 }
 
-/** La conclusión del municipio: solo lo que midieron sus estaciones. Con varias, un rango, porque están a alturas distintas. */
+const NOTA_ERROR = "Frente a cada estación dejada por fuera, el cálculo se equivocó 0,3 °C (valor central, 2024 a 2026).";
+
+/** Qué municipios se pueden escoger: todos si el mes permite estimar; si no, los que tienen estaciones. */
+const conTemperatura = async (mes: string) => (await temperaturaPorMunicipio(mes))?.municipios ?? temperaturaMedida(mes);
+
+/** La conclusión del municipio: la estimación según la altura y, debajo, lo que midieron sus estaciones. */
 async function DelMunicipio({ mes, municipio }: { mes: string; municipio: string }) {
-  const filas = (await temperaturaMedida(mes))?.filter((e) => e.municipio === municipio);
-  if (!filas) return null;
-  if (!filas.length) return <SinFuente>El IDEAM no publica registros de temperatura de estaciones de {municipio} en {nombreMes(mes)}.</SinFuente>;
-  const completas = filas.filter((e) => e.completo);
-  if (!completas.length) return <SinFuente>Las estaciones de {municipio} tienen pocos días con registro en {nombreMes(mes)}: su promedio no se compara.</SinFuente>;
-  const [e] = completas;
-  const normal = e.temperaturaNormal?.[Number(mes.slice(5)) - 1];
-  const medias = completas.map((x) => x.media);
-  const frente = completas.length === 1 && typeof normal === "number" ? redondeada(e.media) - normal : null;
+  const [estimada, filas] = await Promise.all([temperaturaPorMunicipio(mes), temperaturaMedida(mes)]);
+  const propias = (filas ?? []).filter((e) => e.municipio === municipio && e.completo);
+  const medido = propias.length > 0 && <p>Medido allí: {propias.map((e) => `${grados(e.media)} °C en ${e.nombre}`).join("; ")}.</p>;
+  const x = estimada?.municipios.find((m) => m.municipio === municipio);
+  if (!estimada || !x) {
+    return (
+      <SinFuente>
+        En {nombreMes(mes)} no hay estaciones suficientes para estimar la temperatura de {municipio}.
+        {propias.length > 0 && ` Medido allí: ${propias.map((e) => `${grados(e.media)} °C en ${e.nombre}`).join("; ")}.`}
+      </SinFuente>
+    );
+  }
   return (
-    <Destacado grande rotulo={`Conclusión para ${municipio}`} apoyo={completas.length > 1 && <p>Las estaciones están a alturas distintas; por eso se da el rango y no un promedio.</p>}>
-      <Texto>
-        {completas.length === 1
-          ? `En ${nombreMes(mes)}, la estación ${e.nombre} midió en ${municipio} una temperatura media de **${grados(e.media)} °C**, con mínima de ${grados(e.minima)} °C y máxima de ${grados(e.maxima)} °C.${frente === null ? "" : ` Son ${grados(Math.abs(frente))} °C ${frente >= 0 ? "más" : "menos"} que lo normal de ${soloMes(mes)} allí.`}`
-          : `En ${nombreMes(mes)}, las ${numero(completas.length)} estaciones de ${municipio} midieron temperaturas medias entre **${grados(Math.min(...medias))} y ${grados(Math.max(...medias))} °C**.`}
-      </Texto>
+    <Destacado
+      grande
+      rotulo={`Conclusión para ${municipio}`}
+      apoyo={
+        <>
+          <p>En la mayor parte del municipio, según la altura, entre {grados(x.fria)} y {grados(x.calida)} °C.{x.cabecera > x.calida && " La cabecera está más baja que casi todo el municipio; por eso allí hace más calor."}</p>
+          {medido}
+          <p>Es una estimación con {numero(estimada.estaciones)} estaciones del IDEAM y la altura del terreno. {NOTA_ERROR}</p>
+        </>
+      }
+    >
+      <Texto>{`En ${nombreMes(mes)} la temperatura media en la cabecera de ${municipio}, a ${numero(x.altura)} m de altura, fue de cerca de **${grados(x.cabecera)} °C**.`}</Texto>
     </Destacado>
+  );
+}
+
+async function PorMunicipio({ mes, municipio }: { mes: string; municipio?: string }) {
+  const d = await temperaturaPorMunicipio(mes);
+  if (!d) return municipio ? null : <SinFuente>En {nombreMes(mes)} no hay estaciones suficientes para estimar la temperatura de cada municipio.</SinFuente>;
+  const enLoBajo = d.municipios.filter((x) => x.cabecera > x.calida).map((x) => x.municipio);
+  return (
+    <TarjetaTablero icon={Mountain} titulo="Temperatura estimada en cada municipio" descripcion={`${nombreMes(mes)}. Algoritmo: gradiente altitudinal sobre las estaciones del IDEAM`}>
+      <table className="w-full text-sm">
+        <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
+          <tr>
+            <th scope="col" className="py-1.5 font-medium">Municipio</th>
+            <th scope="col" className="hidden py-1.5 pl-2 text-right font-medium sm:table-cell">Altura de la cabecera</th>
+            <th scope="col" className="py-1.5 pl-2 text-right font-medium">En la cabecera</th>
+            <th scope="col" className="py-1.5 pl-2 text-right font-medium">En la mayor parte del municipio</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-100 tabular-nums text-stone-700">
+          {d.municipios.toSorted((a, b) => b.cabecera - a.cabecera).map((x) => (
+            <tr key={x.municipio} className={x.municipio === municipio ? "bg-cdmb-50 [print-color-adjust:exact]" : ""} aria-current={x.municipio === municipio ? "true" : undefined}>
+              <th scope="row" className="py-1.5 text-left font-medium text-stone-900">{x.municipio}</th>
+              <td className="hidden py-1.5 pl-2 text-right sm:table-cell">{numero(x.altura)} m</td>
+              <td className="py-1.5 pl-2 text-right font-medium">{grados(x.cabecera)} °C</td>
+              <td className="py-1.5 pl-2 text-right">{grados(x.fria)} a {grados(x.calida)} °C</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-stone-500">Temperatura media del mes. Es una estimación, no una medición en cada municipio: la temperatura baja 5,8 °C por cada 1.000 m de altura y el nivel del mes lo fijan {numero(d.estaciones)} estaciones. {NOTA_ERROR}{enLoBajo.length > 0 && ` Cuando la cabecera está más baja que casi todo su municipio (${enLoBajo.join(", ")}), su cifra queda por encima del rango.`}</p>
+    </TarjetaTablero>
   );
 }
 

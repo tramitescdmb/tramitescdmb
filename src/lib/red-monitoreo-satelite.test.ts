@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import base from "@/lib/red-monitoreo-satelite-base.json";
+import alturas from "@/lib/red-monitoreo-alturas.json";
 import { descomprimirBlosc } from "@/lib/red-monitoreo-zarr";
-import { elegirMes, elegirMunicipio, extremo, factorEn, frenteALoNormal, mesesEntre, ponderado, puesto, rosa, sectorDe, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
+import { elegirMes, elegirMunicipio, extremo, factorEn, frenteALoNormal, mesesEntre, ponderado, puesto, rectaPorAltura, rosa, sectorDe, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 
 const reales = (b: Buffer) => Array.from({ length: b.length / 4 }, (_, i) => b.readFloatLE(i * 4));
 
@@ -29,6 +30,13 @@ describe("cálculos de los datos satelitales", () => {
     expect(elegirMes("2026-03", "2001-01", "2026-11")).toBe("2026-03");
     expect(elegirMes("2027-01", "2001-01", "2026-11")).toBe("2026-11");
     expect(elegirMes("x", "2001-01", "2026-11")).toBe("2026-11");
+  });
+
+  it("estima la temperatura según la altura y no se deja mover por un sensor malo", () => {
+    const estaciones = [500, 1000, 1500, 2000, 3000].map((altura) => ({ altura, media: 29 - 0.0058 * altura }));
+    expect(rectaPorAltura(estaciones)!(690)).toBeCloseTo(24.998, 3);
+    expect(rectaPorAltura([...estaciones, { altura: 900, media: 5 }])!(690)).toBeCloseTo(24.998, 3);
+    expect(rectaPorAltura(estaciones.slice(0, 4))).toBeNull();
   });
 
   it("acepta solo un municipio de la jurisdicción", () => {
@@ -72,6 +80,12 @@ describe("cálculos de los datos satelitales", () => {
 });
 
 describe("base de la jurisdicción", () => {
+  it("tiene la altura de los 13 municipios y de cada estación", () => {
+    expect(Object.keys(alturas.municipios).sort()).toEqual([...base.municipios].sort());
+    for (const m of Object.values(alturas.municipios)) expect(m.baja).toBeLessThan(m.alta);
+    for (const e of base.estaciones) expect((alturas.estaciones as Record<string, number | null>)[e.codigo]).not.toBeNull();
+  });
+
   it("cubre los 13 municipios y trae doce meses de cada celda", () => {
     expect(base.municipios).toHaveLength(13);
     for (const m of base.municipios) expect(base.lluvia.some((c) => ((c.municipios as Record<string, number | undefined>)[m] ?? 0) > 0)).toBe(true);

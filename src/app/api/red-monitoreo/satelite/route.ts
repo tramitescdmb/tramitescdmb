@@ -33,8 +33,14 @@ export async function GET(req: NextRequest) {
     }
     for (const e of delMunicipio(medida)) filas.push(fila(`Estación (${e.entidad}), datos del IDEAM`, e.nombre, e.municipio ?? "", "lluvia", "mm", redondo(e.mm), redondo(e.lluviaNormal?.[m]), e.dias));
   } else if (dato === "temperatura") {
-    const [satelite, medida] = await Promise.all([s.temperaturaSatelite(mes), s.temperaturaMedida(mes)]);
+    const [satelite, medida, estimada] = await Promise.all([s.temperaturaSatelite(mes), s.temperaturaMedida(mes), s.temperaturaPorMunicipio(mes)]);
     if (satelite) filas.push(fila("NASA MERRA-2", "Jurisdicción", "", "diferencia frente a lo normal 1991-2020", "°C", redondo(satelite.anomalia, 2)));
+    for (const x of delMunicipio(estimada?.municipios ?? null)) {
+      const fuente = "Estimado por altura con estaciones del IDEAM";
+      filas.push(fila(fuente, `Cabecera (${x.altura} m)`, x.municipio, "temperatura media estimada", "°C", redondo(x.cabecera)));
+      filas.push(fila(fuente, "Partes altas del municipio", x.municipio, "temperatura media estimada", "°C", redondo(x.fria)));
+      filas.push(fila(fuente, "Partes bajas del municipio", x.municipio, "temperatura media estimada", "°C", redondo(x.calida)));
+    }
     for (const e of delMunicipio(medida)) {
       const fuente = `Estación (${e.entidad}), datos del IDEAM`;
       filas.push(fila(fuente, e.nombre, e.municipio ?? "", "temperatura media", "°C", redondo(e.media), redondo(e.temperaturaNormal?.[m]), e.dias));
