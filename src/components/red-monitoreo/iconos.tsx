@@ -172,6 +172,7 @@ const ICONOS: Record<string, LucideIcon> = {
   Corriente: Waves,
   Año: CalendarDays,
   Mes: CalendarDays,
+  Municipio: MapPin,
   Desde: CalendarDays,
   Hasta: CalendarCheck,
   "Punto intervenido": Crosshair,

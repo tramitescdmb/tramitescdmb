@@ -2,13 +2,14 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Globe, Wind } from "lucide-react";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
-import { PRIMER_MES, ultimosMeses, vientoMedido, vientoSatelite } from "@/lib/red-monitoreo-satelite";
-import { diasDelMes, elegirMes, nombreMes, rosa, SECTORES } from "@/lib/red-monitoreo-satelite-calculos";
+import { MUNICIPIOS, PRIMER_MES, ultimosMeses, vientoMedido, vientoSatelite } from "@/lib/red-monitoreo-satelite";
+import { diasDelMes, elegirMes, elegirMunicipio, nombreMes, rosa, SECTORES } from "@/lib/red-monitoreo-satelite-calculos";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
-import { CabeceraSatelite, Consultando, Enlace, FranjaFuente, PeriodoMes, RosaViento, SinFuente } from "@/components/red-monitoreo/Satelite";
+import { CabeceraSatelite, Consultando, Enlace, FranjaFuente, RosaViento, SinFuente } from "@/components/red-monitoreo/Satelite";
+import { PeriodoConEstaciones } from "@/components/red-monitoreo/PeriodoConEstaciones";
 
 export const metadata: Metadata = { title: "Viento — Red de monitoreo — CDMB" };
 
@@ -19,22 +20,24 @@ export default async function VientoPage({ searchParams }: { searchParams: Promi
   const acceso = await accesoRedMonitoreo();
   if (!acceso.puede) return null;
   const { viento: ultimo } = await ultimosMeses();
-  const mes = elegirMes((await searchParams).mes, PRIMER_MES, ultimo);
+  const pedido = await searchParams;
+  const mes = elegirMes(pedido.mes, PRIMER_MES, ultimo);
+  const municipio = elegirMunicipio(pedido.municipio, MUNICIPIOS);
 
   return (
     <>
       <CabeceraSatelite
         titulo="Viento"
         muestra="Dirección y velocidad del viento de cada mes en las estaciones automáticas de la jurisdicción, junto al viento regional que calcula el modelo de la NASA. Son meses terminados, no datos en tiempo real."
-        csv={acceso.descarga ? `/api/red-monitoreo/satelite?dato=viento&mes=${mes}` : undefined}
+        csv={acceso.descarga ? `/api/red-monitoreo/satelite?dato=viento&mes=${mes}${municipio ? `&municipio=${encodeURIComponent(municipio)}` : ""}` : undefined}
       />
       <FranjaFuente
         titulo={<>Estaciones del <Enlace href="https://www.datos.gov.co/d/sgfv-3yp8">IDEAM</Enlace> y modelo de la <Enlace href="https://power.larc.nasa.gov/">NASA</Enlace></>}
         detalle="El viento de los municipios es el medido; el de la NASA es regional"
       />
-      <PeriodoMes ruta="/red-monitoreo/satelite/viento" mes={mes} primero={PRIMER_MES} ultimo={ultimo} />
-      <Suspense key={`m${mes}`} fallback={<Consultando>Consultando las estaciones del IDEAM…</Consultando>}>
-        <Medido mes={mes} />
+      <PeriodoConEstaciones ruta="/red-monitoreo/satelite/viento" mes={mes} primero={PRIMER_MES} ultimo={ultimo} municipio={municipio} medir={vientoMedido} />
+      <Suspense key={`m${mes}${municipio ?? ""}`} fallback={<Consultando>Consultando las estaciones del IDEAM…</Consultando>}>
+        <Medido mes={mes} municipio={municipio} />
       </Suspense>
       <Suspense key={`n${mes}`} fallback={<Consultando>Consultando el modelo de la NASA…</Consultando>}>
         <Regional mes={mes} />
@@ -49,10 +52,11 @@ const predominio = (sectores: number[]) => {
   return { sector: SECTORES[r.dominante], porcentaje: Math.round(r.porcentajes[r.dominante]) };
 };
 
-async function Medido({ mes }: { mes: string }) {
-  const estaciones = await vientoMedido(mes);
-  if (!estaciones) return <SinFuente>El portal de datos del IDEAM no respondió. Vuelva a consultar en unos minutos.</SinFuente>;
-  if (!estaciones.length) return <SinFuente>El IDEAM no publica registros de viento de las estaciones de la jurisdicción en {nombreMes(mes)}.</SinFuente>;
+async function Medido({ mes, municipio }: { mes: string; municipio?: string }) {
+  const todas = await vientoMedido(mes);
+  if (!todas) return <SinFuente>El portal de datos del IDEAM no respondió. Vuelva a consultar en unos minutos.</SinFuente>;
+  const estaciones = todas.filter((e) => !municipio || e.municipio === municipio);
+  if (!estaciones.length) return <SinFuente>El IDEAM no publica registros de viento de estaciones de {municipio ?? "la jurisdicción"} en {nombreMes(mes)}.</SinFuente>;
   const principal = estaciones.find((e) => e.codigo === PALONEGRO && e.completo) ?? estaciones.toSorted((a, b) => b.dias - a.dias)[0];
   const p = predominio(principal.sectores);
   return (

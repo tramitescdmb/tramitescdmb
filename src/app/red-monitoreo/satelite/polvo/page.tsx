@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { CalendarDays, ChartColumn, Globe } from "lucide-react";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
-import { aerosolesSatelite, polvoModelo, PRIMER_MES_POLVO, ultimosMeses } from "@/lib/red-monitoreo-satelite";
-import { elegirMes, nombreMes, soloMes } from "@/lib/red-monitoreo-satelite-calculos";
+import { aerosolesSatelite, MUNICIPIOS, polvoModelo, PRIMER_MES_POLVO, ultimosMeses } from "@/lib/red-monitoreo-satelite";
+import { elegirMes, elegirMunicipio, nombreMes, soloMes } from "@/lib/red-monitoreo-satelite-calculos";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
@@ -18,7 +18,9 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
   const acceso = await accesoRedMonitoreo();
   if (!acceso.puede) return null;
   const ultimos = await ultimosMeses();
-  const mes = elegirMes((await searchParams).mes, PRIMER_MES_POLVO, ultimos.polvo);
+  const pedido = await searchParams;
+  const mes = elegirMes(pedido.mes, PRIMER_MES_POLVO, ultimos.polvo);
+  const municipio = elegirMunicipio(pedido.municipio, MUNICIPIOS);
   const mesAerosoles = mes > ultimos.aerosoles ? ultimos.aerosoles : mes;
   const [polvo, aerosoles] = await Promise.all([polvoModelo(mes), aerosolesSatelite(mesAerosoles)]);
   const maximo = polvo?.dias.reduce((a, b) => (b.valor > a.valor ? b : a));
@@ -36,7 +38,10 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
         titulo={<>Modelo <Enlace href="https://atmosphere.copernicus.eu/">CAMS de Copernicus</Enlace> y satélites de la <Enlace href="https://ceres.larc.nasa.gov/">NASA</Enlace></>}
         detalle="Polvo: modelo europeo, celdas de unos 40 km (vía Open-Meteo) · Aerosoles: CERES, celdas de unos 110 km"
       />
-      <PeriodoMes ruta="/red-monitoreo/satelite/polvo" mes={mes} primero={PRIMER_MES_POLVO} ultimo={ultimos.polvo} />
+      <PeriodoMes ruta="/red-monitoreo/satelite/polvo" mes={mes} primero={PRIMER_MES_POLVO} ultimo={ultimos.polvo} municipio={municipio} />
+      <p className="text-sm text-stone-600">
+        Estas cifras son de toda la jurisdicción: las celdas de las fuentes miden 40 km o más y no permiten separar {municipio ? `a ${municipio} de los demás municipios` : "un municipio de otro"}.
+      </p>
 
       {!polvo || !maximo ? (
         <SinFuente>El modelo de polvo no respondió. Vuelva a consultar en unos minutos.</SinFuente>

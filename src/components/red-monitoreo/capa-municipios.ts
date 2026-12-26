@@ -16,10 +16,12 @@ type Opciones = {
   destacar?: boolean;
   /** Encuadra el mapa en la jurisdicción. */
   encuadrar?: boolean;
+  /** Municipio escogido: se dibuja con el borde grueso. */
+  resaltado?: string;
 };
 
 /** Dibuja en un mapa los 13 municipios de la jurisdicción de la CDMB con sus nombres. `vigente` dice si el mapa sigue en pantalla. */
-export async function dibujarMunicipios(L: typeof Leaflet, m: Leaflet.Map, vigente: () => boolean, { relleno, detalle, destacar, encuadrar }: Opciones = {}): Promise<void> {
+export async function dibujarMunicipios(L: typeof Leaflet, m: Leaflet.Map, vigente: () => boolean, { relleno, detalle, destacar, encuadrar, resaltado }: Opciones = {}): Promise<void> {
   const geo = (await cargarJurisdiccionCdmb().catch(() => null)) as unknown as GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon, { nombre: string }> | null;
   if (!geo?.features || !vigente()) return;
   if (!m.getPane("municipios")) {
@@ -33,12 +35,17 @@ export async function dibujarMunicipios(L: typeof Leaflet, m: Leaflet.Map, vigen
   const capa = L.geoJSON(geo, {
     pane: "municipios",
     interactive: Boolean(detalle),
-    style: (f) => ({ color: VERDE, weight: 1.5, opacity: 0.9, fillColor: relleno ? relleno(f!.properties.nombre) : VERDE, fillOpacity: relleno ? 0.9 : 0.06 }),
+    style: (f) => ({ color: VERDE, weight: 1.5, opacity: 0.9, fillColor: relleno ? relleno(f!.properties.nombre) : VERDE, fillOpacity: relleno ? 0.9 : 0.06, ...(f!.properties.nombre === resaltado && { color: "#1c1917", weight: 4, opacity: 1 }) }),
     onEachFeature: (f, c) => {
       if (detalle) c.bindTooltip(escapar(detalle(f.properties.nombre)), { sticky: true });
     },
   }).addTo(m);
   if (encuadrar) m.fitBounds(capa.getBounds(), { padding: [10, 10] });
+  // Encima de los vecinos, para que su borde se vea completo.
+  capa.eachLayer((c) => {
+    const l = c as Leaflet.Polygon & { feature: GeoJSON.Feature<GeoJSON.Polygon, { nombre: string }> };
+    if (l.feature.properties.nombre === resaltado) l.bringToFront();
+  });
 
   const nombres = L.layerGroup();
   capa.eachLayer((c) => {

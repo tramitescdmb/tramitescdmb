@@ -13,7 +13,7 @@ const ESCALA = [
   { desde: 40, color: "#2166ac", texto: "40 % o más por encima" },
 ];
 
-export function MapaLluvia({ municipios }: { municipios: { municipio: string; mm: number; normal: number }[] }) {
+export function MapaLluvia({ municipios, resaltado }: { municipios: { municipio: string; mm: number; normal: number }[]; resaltado?: string }) {
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let mapa: import("leaflet").Map | null = null;
@@ -33,6 +33,7 @@ export function MapaLluvia({ municipios }: { municipios: { municipio: string; mm
       await dibujarMunicipios(L, m, () => !cancelado, {
         destacar: true,
         encuadrar: true,
+        resaltado,
         relleno: (nombre) => ESCALA.findLast((e) => dif(nombre) >= e.desde)!.color,
         detalle: (nombre) => {
           const x = de.get(nombre);
@@ -44,7 +45,7 @@ export function MapaLluvia({ municipios }: { municipios: { municipio: string; mm
       cancelado = true;
       mapa?.remove();
     };
-  }, [municipios]);
+  }, [municipios, resaltado]);
   return (
     <>
       <div ref={caja} role="region" aria-label="Mapa de la lluvia del mes frente a lo normal en los 13 municipios" className="z-0 h-[28rem] overflow-hidden rounded-lg border border-stone-200" />

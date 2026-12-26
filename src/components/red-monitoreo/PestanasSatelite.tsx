@@ -10,10 +10,11 @@ const VISTAS = [
   ["/red-monitoreo/satelite/polvo", "Polvo y aerosoles"],
 ];
 
-/** Al cambiar de pestaña se conserva el mes consultado. */
+/** Al cambiar de pestaña se conservan el mes y el municipio consultados. */
 export function PestanasSatelite() {
   const ruta = usePathname();
-  const mes = useSearchParams().get("mes");
-  const consulta = mes ? `?mes=${encodeURIComponent(mes)}` : "";
+  const actual = useSearchParams();
+  const conservar = new URLSearchParams(["mes", "municipio"].flatMap((c) => (actual.get(c) ? [[c, actual.get(c)!]] : [])));
+  const consulta = conservar.size ? `?${conservar}` : "";
   return <Pestanas grupo="Datos satelitales" vistas={VISTAS.map(([href, nombre]) => ({ ruta: `${href}${consulta}`, nombre, activa: ruta === href }))} />;
 }
