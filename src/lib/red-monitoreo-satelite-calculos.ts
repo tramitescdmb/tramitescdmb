@@ -73,6 +73,22 @@ export function elegirMes(pedido: string | string[] | undefined, primero: string
   return esMes(mes) && mes >= primero && mes <= ultimo ? mes : ultimo;
 }
 
+/** La temperatura del aire baja 5,8 °C por cada 1.000 m de altura en las estaciones de la jurisdicción (2024-2026). */
+export const GRADIENTE = -0.0058;
+/** Con menos estaciones en el mes no se estima. */
+export const MINIMO_ESTACIONES = 5;
+
+/**
+ * Temperatura según la altura, a partir de las estaciones de un mes: cada una se lleva al nivel del mar y se toma el valor
+ * central, que no se mueve por un sensor malo. null si son muy pocas.
+ */
+export function rectaPorAltura(estaciones: { altura: number; media: number }[]): ((altura: number) => number) | null {
+  if (estaciones.length < MINIMO_ESTACIONES) return null;
+  const v = estaciones.map((e) => e.media - GRADIENTE * e.altura).sort((a, b) => a - b);
+  const nivelDelMar = (v[Math.floor((v.length - 1) / 2)] + v[Math.ceil((v.length - 1) / 2)]) / 2;
+  return (altura) => nivelDelMar + GRADIENTE * altura;
+}
+
 /** El municipio pedido en la dirección, si es de la jurisdicción. */
 export function elegirMunicipio(pedido: string | string[] | undefined, municipios: string[]): string | undefined {
   const m = [pedido].flat()[0];

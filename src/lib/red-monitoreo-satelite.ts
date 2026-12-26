@@ -5,8 +5,9 @@
  * Si una fuente no responde, la función devuelve null y la pantalla lo dice.
  */
 import base from "@/lib/red-monitoreo-satelite-base.json";
+import alturas from "@/lib/red-monitoreo-alturas.json";
 import { disponibleHasta, leerCeldas, type Celda } from "@/lib/red-monitoreo-zarr";
-import { diasDelMes, factorEn, media, mesesEntre, ponderado, puesto, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
+import { diasDelMes, factorEn, media, mesesEntre, ponderado, puesto, rectaPorAltura, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 
 const IMERG = "imerg/temporal/power_imerg_monthly_temporal_utc.zarr";
 const MERRA_MES = "merra2/temporal/power_merra2_monthly_temporal_utc.zarr";
@@ -156,6 +157,30 @@ export async function lluviaMedida(mes: string) {
 export async function temperaturaMedida(mes: string) {
   const filas = await ideam("sbwg-7ju4", `codigoestacion,avg(valorobservado) as media,min(valorobservado) as minima,max(valorobservado) as maxima,${DIAS}`, "codigoestacion", mes);
   return filas && porEstacion(filas, (f) => ({ media: Number(f.media), minima: Number(f.minima), maxima: Number(f.maxima), dias: Number(f.dias), completo: completo(Number(f.dias), mes) }));
+}
+
+/**
+ * Temperatura media del mes estimada en cada municipio con las estaciones de la jurisdicción y la altura del terreno: en la
+ * cabecera y en las alturas que encierran la mayor parte del municipio. Cuenta las estaciones con la mitad del mes o más.
+ */
+export async function temperaturaPorMunicipio(mes: string) {
+  const filas = await temperaturaMedida(mes);
+  if (!filas) return null;
+  const deEstacion = alturas.estaciones as Record<string, number | null>;
+  const usadas = filas.flatMap((e) => {
+    const altura = deEstacion[e.codigo];
+    return altura != null && e.dias >= diasDelMes(mes) / 2 && e.media > 0 && e.media < 40 ? [{ altura, media: e.media }] : [];
+  });
+  const en = rectaPorAltura(usadas);
+  if (!en) return null;
+  const deMunicipio = alturas.municipios as Record<string, { cabecera: number; baja: number; alta: number }>;
+  return {
+    estaciones: usadas.length,
+    municipios: base.municipios.map((municipio) => {
+      const a = deMunicipio[municipio];
+      return { municipio, altura: a.cabecera, cabecera: en(a.cabecera), fria: en(a.alta), calida: en(a.baja) };
+    }),
+  };
 }
 
 /** Frecuencia de la dirección por sector de 45° y velocidad media y máxima de cada estación. */
