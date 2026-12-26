@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { completarPasoPorDocumento } from "@/lib/gecon-paso-por-documento";
 import { pedirFirmasPrecontractuales } from "@/lib/gecon-firmas-precontractual";
 import type { EtapaContratacion } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -109,6 +110,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     // CD-CPS, Precontractual: lo que se firma en GECON (análisis del sector, estudios previos, idoneidad…) pide sus firmas
     // solo, en orden: Proyectó quien carga y firma quien corresponde (23-dic-2026).
     await pedirFirmasPrecontractuales(documento.id, session.userId, ip, userAgent).catch((e) => console.error("pedirFirmasPrecontractuales falló:", e));
+    // Si con esto queda listo el documento del paso actual (p. ej. el CDP), su responsable completa el paso (26-dic-2026).
+    await completarPasoPorDocumento(documento.id, session.userId, ip).catch((e) => console.error("completarPasoPorDocumento falló:", e));
     await organizarTrasRegistro({ tipo: "contrato", id });
     return NextResponse.json({ id: documento.id }, { status: 201 });
   } catch (err) {

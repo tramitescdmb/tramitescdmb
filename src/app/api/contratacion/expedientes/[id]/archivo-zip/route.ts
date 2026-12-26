@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SELECT_REQUISITO_FO80 } from "@/lib/gecon-vista-por-tarea";
 import JSZip from "jszip";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeVerExpedienteContractual, puedeVerDocumentoContrato } from "@/lib/permisos";
@@ -43,6 +44,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           mimeType: true,
           hashSha256: true,
           createdAt: true,
+          subidoPorId: true,
+          requisito: { select: SELECT_REQUISITO_FO80 },
           subidoPor: { select: { nombre: true } },
           firmas: { select: { usuario: { select: { nombre: true } } } },
         },
@@ -55,7 +58,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "No tiene acceso a este expediente." }, { status: 403 });
   }
 
-  const visibles = exp.documentos.filter((d) => puedeVerDocumentoContrato(permisos, exp, d.etapa));
+  const visibles = exp.documentos.filter((d) =>
+    puedeVerDocumentoContrato(permisos, exp, d.etapa, { subidoPorId: d.subidoPorId, requisito: d.requisito, usuarioId: session.userId })
+  );
   if (visibles.length === 0) return NextResponse.json({ error: "El expediente no tiene documentos que usted pueda descargar." }, { status: 404 });
 
   const zip = new JSZip();

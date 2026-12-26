@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { completarPasoPorDocumento } from "@/lib/gecon-paso-por-documento";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { completarSolicitudFirma } from "@/lib/solicitudes-firma";
 import { db } from "@/lib/db";
@@ -32,6 +33,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     // Informe del mes (CD-CPS): con la última firma del acta y del documento equivalente, el pago queda aprobado.
     if (solicitud?.documentoContratoId) {
       await trasFirmarDocumentoDelMes(solicitud.documentoContratoId).catch((e) => console.error("trasFirmarDocumentoDelMes falló:", e));
+      // Con la última firma (p. ej. el certificado del PAA), su responsable completa el paso del flujo (26-dic-2026).
+      await completarPasoPorDocumento(solicitud.documentoContratoId, session.userId, ip).catch((e) => console.error("completarPasoPorDocumento falló:", e));
     }
     return NextResponse.json({ ok: true });
   } catch (err) {
