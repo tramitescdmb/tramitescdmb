@@ -54,7 +54,7 @@ const LISTA = "space-y-2 text-sm text-stone-800";
 const Sustento = ({ lectura }: { lectura: Lectura }) => (
   <div className="grid gap-x-10 gap-y-3 lg:grid-cols-2 print:block print:space-y-2">
     <dl className={LISTA}>
-      <Parte titulo={`Algoritmo · ${lectura.tarea}`}>
+      <Parte titulo={`Método · ${lectura.tarea}`}>
         <p className="font-semibold text-stone-900">{lectura.algoritmo}</p>
         <p className="text-xs text-stone-600">{lectura.metodo}</p>
       </Parte>
@@ -77,7 +77,7 @@ const Sustento = ({ lectura }: { lectura: Lectura }) => (
 );
 
 /**
- * La conclusión, las cifras y cómo se lee la gráfica, que va al lado cuando cabe. El algoritmo, las fórmulas y los
+ * La conclusión, las cifras y cómo se lee la gráfica, que va al lado cuando cabe. El método, las fórmulas y los
  * indicadores estadísticos quedan plegados; impresos salen siempre.
  */
 export function Analisis({ lectura, className = "", children }: { lectura: Lectura; className?: string; children?: ReactNode }) {
@@ -99,7 +99,7 @@ export function Analisis({ lectura, className = "", children }: { lectura: Lectu
           </dl>
         </div>
       </div>
-      <Plegado titulo="Sustento técnico: algoritmo, fórmulas e indicadores" className="mt-4">
+      <Plegado titulo="Sustento técnico: método, fórmulas e indicadores" className="mt-4">
         <Sustento lectura={lectura} />
       </Plegado>
     </div>

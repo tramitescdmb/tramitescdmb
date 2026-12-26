@@ -429,7 +429,7 @@ function ContenidoRespuesta({
         {entradaPara(guia)} {guia.respuesta}
       </p>
       {guia.pasos && guia.pasos.length > 0 && (
-        <ol className="mt-2 list-decimal space-y-1 pl-5">
+        <ol className={`mt-2 space-y-1 pl-5 ${guia.sinOrden ? "list-disc" : "list-decimal"}`}>
           {guia.pasos.map((p) => (
             <li key={p}>{p}</li>
           ))}

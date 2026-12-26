@@ -27,6 +27,8 @@ import { decimales, fechaTexto, intervalo, mayuscula, nombreCorto, porcentaje, s
 import { nombreCorto as nombreEstacion } from "@/lib/red-monitoreo-comentarios";
 import { VARIABLES } from "@/lib/red-monitoreo-indicadores";
 import { inferenciasDe } from "@/lib/red-monitoreo-inferencias";
+import { itemsMineria } from "@/lib/red-monitoreo-items";
+import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { FASES_ENSO } from "@/lib/red-monitoreo-oni";
 import { Chip, TarjetaTablero } from "@/components/tablero";
 import { Analisis } from "@/components/red-monitoreo/Analisis";
@@ -46,7 +48,7 @@ import { ancla, Cruces, EnlaceVista, Inferencias } from "@/components/red-monito
 import { PortadaAnalisis } from "@/components/red-monitoreo/PortadaAnalisis";
 import { totalesRed } from "@/lib/red-monitoreo-portada";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
-import { FICHA_INFERENCIA, FICHA_MINERIA, FICHAS_MINERIA, FICHAS_MINERIA_TODAS } from "@/lib/red-monitoreo-fichas";
+import { FICHA_INFERENCIA, FICHA_INFERENCIAS_SOPORTE, FICHA_MINERIA } from "@/lib/red-monitoreo-fichas";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Minería de datos de la red de monitoreo — CDMB" };
@@ -161,21 +163,22 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const nombres = new Map(c.estaciones.map((e) => [e.id, e.nombre]));
   const cortos = new Map(c.estaciones.map((e) => [e.id, nombreEstacion(e)]));
   const contexto: Contexto = { p, unidad: p.unidad ?? "unidades", continua, nombre: (id) => nombres.get(id) ?? id };
-  const fichas = todas ? { ...FICHAS_MINERIA, ...FICHAS_MINERIA_TODAS } : FICHAS_MINERIA;
   const enlace = (id: string, aVista = vista) => `/red-monitoreo/mineria?${direccionRed({ ...filtros, estacion: id, vista: aVista })}`;
   const actual = estacion?.id ?? TODAS;
   const semana = (f: string, id: string) =>
     `/red-monitoreo?${new URLSearchParams({ red, parametro: p.codigo, estacion: id, desde: sumarDias(f, continua ? -3 : -365), hasta: sumarDias(f, continua ? 3 : 365) })}`;
-  const anual = !continua ? "Mediana anual" : p.acumulado ? "Total anual" : "Promedio anual";
   const corto = (codigo: string) => nombreCorto(red, codigo);
   // Se calculan también en el análisis estadístico: cada tarjeta enlaza con la inferencia del mismo resultado.
   const filas = inferenciasDe(m, comparadas, { ...contexto, nombre: (id) => cortos.get(id) ?? id }, corto);
   const conInferencia = new Set(filas.map((f) => f.titulo));
+  const items = itemsMineria(m, comparadas, contexto, red, estacion ? cortos.get(estacion.id)! : null);
+  /** El encabezado de una tarjeta: título con la variable, estación y periodo, algoritmo, medición y objetivo. */
+  const presentar = (titulo: string) => ({ titulo: items[titulo].titulo, descripcion: items[titulo].donde, detalle: <Presentacion item={items[titulo]} /> });
   const aInferencia = (titulo: string) => conInferencia.has(titulo) && <EnlaceVista href={`${enlace(actual, INFERENCIA)}#${ancla(titulo)}`} nombre="Inferencia técnica" />;
   /** La gráfica estadística de una inferencia; las tres que tienen tarjeta propia no la tienen en el otro lado. */
   const aAnalisis = (titulo: string) => (CON_TARJETA.has(titulo) ? undefined : `/red-monitoreo/mineria?${direccionRed({ ...filtros, estacion: actual })}#${ancla(titulo, "analisis")}`);
   /** La inferencia de un resultado que tiene su propia tarjeta va dentro de ella. */
-  const suya = (titulo: string) => <Inferencias enTarjeta filas={filas.filter((f) => f.titulo === titulo)} />;
+  const suya = (titulo: string) => <Inferencias enTarjeta items={items} filas={filas.filter((f) => f.titulo === titulo)} />;
   const mayor = Math.max(...comparadas.map((e) => e.ultimo.valor), 0);
 
   return (
@@ -237,8 +240,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         <>
       <TarjetaTablero
         icon={TrendingUp}
-        titulo="Evolución anual"
-        descripcion={`${anual} (${unidad})${m.anios.length ? `, ${m.anios[0].anio} a ${m.anios[m.anios.length - 1].anio}` : ""}`} detalle={fichas.anual(p, continua)}
+        {...presentar("Evolución anual")}
         id={ancla("Evolución anual", "analisis")}
         accion={<div className="flex flex-none items-center gap-2"><Chip tono={lectura.tono}>{lectura.texto}</Chip>{aInferencia("Evolución anual")}</div>}
       >
@@ -249,21 +251,21 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       </TarjetaTablero>
 
       {m.mes && (
-        <TarjetaTablero icon={CalendarDays} titulo="Comportamiento mensual" id={ancla("Comportamiento mensual", "analisis")} accion={aInferencia("Comportamiento mensual")} descripcion={`${p.acumulado ? "Total" : "Promedio"} por mes (${unidad}), ${m.meses[0].anio} a ${m.meses[m.meses.length - 1].anio}`} detalle={fichas.mensual(p)}>
+        <TarjetaTablero icon={CalendarDays} {...presentar("Comportamiento mensual")} id={ancla("Comportamiento mensual", "analisis")} accion={aInferencia("Comportamiento mensual")}>
           <Analisis lectura={lecturaMensual(m, contexto)}>
             <Columnas datos={m.mes.map((v, i) => ({ etiqueta: MESES[i].slice(0, 3), titulo: MESES[i], valor: v }))} unidad={unidad} destacar colorAlto={p.acumulado ? "#2a78d6" : undefined} />
           </Analisis>
         </TarjetaTablero>
       )}
       {m.semana && (
-        <TarjetaTablero icon={CalendarDays} titulo="Comportamiento semanal" id={ancla("Comportamiento semanal", "analisis")} accion={aInferencia("Comportamiento semanal")} descripcion={`Promedio por día (${unidad}), ${m.desde!.slice(0, 4)} a ${m.hasta!.slice(0, 4)}`} detalle={fichas.semanal(p)}>
+        <TarjetaTablero icon={CalendarDays} {...presentar("Comportamiento semanal")} id={ancla("Comportamiento semanal", "analisis")} accion={aInferencia("Comportamiento semanal")}>
           <Analisis lectura={lecturaSemanal(m, contexto)}>
             <Columnas datos={m.semana.map((v, i) => ({ etiqueta: DIAS_SEMANA[i].slice(0, 3), titulo: DIAS_SEMANA[i], valor: v }))} unidad={unidad} destacar />
           </Analisis>
         </TarjetaTablero>
       )}
       {m.lluvia && (
-        <TarjetaTablero icon={CloudRain} titulo="Contraste entre días con y sin precipitación" id={ancla("Contraste entre días con y sin precipitación", "analisis")} accion={aInferencia("Contraste entre días con y sin precipitación")} descripcion={`Promedio (${unidad}), ${intervalo(m.lluvia.desde, m.lluvia.hasta)}`} detalle={fichas.lluvia}>
+        <TarjetaTablero icon={CloudRain} {...presentar("Contraste entre días con y sin precipitación")} id={ancla("Contraste entre días con y sin precipitación", "analisis")} accion={aInferencia("Contraste entre días con y sin precipitación")}>
           <Analisis lectura={lecturaLluvia(m, contexto)}>
             <Columnas
               datos={[
@@ -276,21 +278,21 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
       )}
       {m.excedencias && m.excedencias.anios.length > 0 && (
-        <TarjetaTablero icon={Gauge} titulo="Excedencias del límite diario" id={ancla("Excedencias del límite diario", "analisis")} accion={aInferencia("Excedencias del límite diario")} descripcion={`${todas ? "Días por año con al menos una estación sobre el límite" : "Días por año"}, ${m.excedencias.anios[0].anio} a ${m.excedencias.anios[m.excedencias.anios.length - 1].anio}`} detalle={fichas.excedencias(p)}>
+        <TarjetaTablero icon={Gauge} {...presentar("Excedencias del límite diario")} id={ancla("Excedencias del límite diario", "analisis")} accion={aInferencia("Excedencias del límite diario")}>
           <Analisis lectura={lecturaExcedencias(m, contexto)}>
             <Columnas datos={m.excedencias.anios.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio} (${a.validos} días medidos)`, valor: a.dias }))} unidad="días" />
           </Analisis>
         </TarjetaTablero>
       )}
       {m.proporcion.length > 0 && (
-        <TarjetaTablero icon={Wind} titulo="Proporción de PM2.5 en el PM10" id={ancla("Proporción de PM2.5 en el PM10", "analisis")} accion={aInferencia("Proporción de PM2.5 en el PM10")} descripcion={`Porcentaje por año, ${m.proporcion[0].anio} a ${m.proporcion[m.proporcion.length - 1].anio}`} detalle={fichas.proporcion}>
+        <TarjetaTablero icon={Wind} {...presentar("Proporción de PM2.5 en el PM10")} id={ancla("Proporción de PM2.5 en el PM10", "analisis")} accion={aInferencia("Proporción de PM2.5 en el PM10")}>
           <Analisis lectura={lecturaProporcion(m)}>
             <Columnas datos={m.proporcion.map((a) => ({ etiqueta: String(a.anio), titulo: `${a.anio} (${a.n} días)`, valor: a.valor }))} unidad="%" />
           </Analisis>
         </TarjetaTablero>
       )}
       {m.desviaciones.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo="Anomalía mensual frente a los años anteriores" id={ancla("Anomalía mensual frente a los años anteriores", "analisis")} accion={aInferencia("Anomalía mensual frente a los años anteriores")} descripcion={unidad} detalle={fichas.desviaciones(p.acumulado === true)}>
+        <TarjetaTablero icon={CalendarDays} {...presentar("Anomalía mensual frente a los años anteriores")} id={ancla("Anomalía mensual frente a los años anteriores", "analisis")} accion={aInferencia("Anomalía mensual frente a los años anteriores")}>
           <Analisis lectura={lecturaDesviaciones(m, contexto)}>
             <Desviaciones datos={m.desviaciones} unidad={unidad} lluvia={p.acumulado} />
           </Analisis>
@@ -298,21 +300,21 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       )}
 
       {m.categorias.length > 0 && (
-        <TarjetaTablero icon={Droplets} titulo="Muestras por categoría del ICA7" id={ancla("Muestras por categoría del ICA7", "analisis")} accion={aInferencia("Muestras por categoría del ICA7")} descripcion={`Muestras por año según el índice de calidad del agua ICA7 del IDEAM, ${m.categorias[0].anio} a ${m.categorias[m.categorias.length - 1].anio}`} detalle={fichas.categorias}>
+        <TarjetaTablero icon={Droplets} {...presentar("Muestras por categoría del ICA7")} id={ancla("Muestras por categoría del ICA7", "analisis")} accion={aInferencia("Muestras por categoría del ICA7")}>
           <ColumnasCategorias filas={m.categorias.map((a) => ({ etiqueta: String(a.anio), cuentas: a.cuentas }))} categorias={CATEGORIAS_AGUA} unidad="muestras" />
           <Analisis lectura={lecturaCategorias(m, contexto)} />
         </TarjetaTablero>
       )}
 
       {m.calendario.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo="Calendario del ICA del aire" id={ancla("Calendario del ICA del aire", "analisis")} accion={aInferencia("Calendario del ICA del aire")} descripcion={`Resolución 2254 de 2017. ${todas ? "Estación con el valor más alto de cada día. " : ""}Últimos 12 meses del periodo, ${intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha)}`} detalle={fichas.calendario}>
+        <TarjetaTablero icon={CalendarDays} {...presentar("Calendario del ICA del aire")} id={ancla("Calendario del ICA del aire", "analisis")} accion={aInferencia("Calendario del ICA del aire")}>
           <CalendarioIca dias={m.calendario} parametro={p.codigo} />
           <Analisis lectura={lecturaCalendario(m.calendario, p.codigo)} />
         </TarjetaTablero>
       )}
 
       {m.meses.length > 0 && (
-        <TarjetaTablero icon={CalendarDays} titulo="Serie mensual" id={ancla("Serie mensual", "analisis")} accion={aInferencia("Serie mensual")} descripcion={unidad} detalle={fichas.historico(p)}>
+        <TarjetaTablero icon={CalendarDays} {...presentar("Serie mensual")} id={ancla("Serie mensual", "analisis")} accion={aInferencia("Serie mensual")}>
           <MesesPorAnio filas={m.meses} unidad={unidad} />
           <Analisis lectura={lecturaHistorico(m, contexto)} />
         </TarjetaTablero>
@@ -321,10 +323,9 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       <TarjetaTablero
         icon={TriangleAlert}
         tono="ambar"
-        titulo={p.acumulado ? "Días de mayor precipitación" : "Valores atípicos"}
+        {...presentar(p.acumulado ? "Días de mayor precipitación" : "Valores atípicos")}
         id={ancla(p.acumulado ? "Días de mayor precipitación" : "Valores atípicos", "analisis")}
         accion={aInferencia(p.acumulado ? "Días de mayor precipitación" : "Valores atípicos")}
-        descripcion={m.desde && m.hasta ? intervalo(m.desde, m.hasta) : unidad} detalle={p.acumulado ? fichas.maximos : fichas.atipicos}
         sinRelleno
       >
         {m.atipicos.length === 0 ? (
@@ -352,10 +353,9 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
 
       <TarjetaTablero
         icon={MapPin}
-        titulo="Comparación de estaciones"
+        {...presentar("Comparación de estaciones")}
         id={ancla("Comparación de estaciones", "analisis")}
         accion={aInferencia("Comparación de estaciones")}
-        descripcion={`Último año ${continua ? "con datos suficientes" : "con muestras"} del periodo (${unidad})`} detalle={fichas.comparacion(p, continua)}
         sinRelleno
       >
         <ul className="divide-y divide-stone-100 lg:columns-2 lg:gap-0 print:columns-2">
@@ -400,13 +400,13 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         <>
       <TarjetaTablero icon={GitCompare} titulo="Inferencias y datos que se cruzan">
         {/* En el mismo orden en que aparecen abajo. */}
-        <Cruces filas={[...filas.filter((f) => !CON_TARJETA.has(f.titulo)), ...[...CON_TARJETA].flatMap((t) => filas.filter((f) => f.titulo === t))]} />
+        <Cruces items={items} filas={[...filas.filter((f) => !CON_TARJETA.has(f.titulo)), ...[...CON_TARJETA].flatMap((t) => filas.filter((f) => f.titulo === t))]} />
       </TarjetaTablero>
-      <TarjetaTablero icon={Microscope} titulo="Soporte de cada inferencia" descripcion={`${p.nombre}${m.desde && m.hasta ? `, ${intervalo(m.desde, m.hasta)}` : ""}`} detalle={fichas.inferencias}>
-        <Inferencias filas={filas.filter((f) => !CON_TARJETA.has(f.titulo))} analisis={aAnalisis} />
+      <TarjetaTablero icon={Microscope} titulo="Soporte de cada inferencia" descripcion={`${p.nombre}${m.desde && m.hasta ? `, ${intervalo(m.desde, m.hasta)}` : ""}`} detalle={FICHA_INFERENCIAS_SOPORTE}>
+        <Inferencias items={items} filas={filas.filter((f) => !CON_TARJETA.has(f.titulo))} analisis={aAnalisis} />
       </TarjetaTablero>
       {m.asociaciones.length > 0 && (
-        <TarjetaTablero icon={GitCompare} titulo="Asociación con otros parámetros" descripcion="Correlación de Spearman (ρ), de −1 a +1" detalle={fichas.asociaciones(continua)}>
+        <TarjetaTablero icon={GitCompare} {...presentar("Asociación con otros parámetros")}>
           {suya("Asociación con otros parámetros")}
           <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaAsociaciones(m, contexto, corto), interpretacion: "", resultado: "" }}>
             <BarrasDivergentes
@@ -425,7 +425,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
       )}
       {m.efectoEnso && (
-        <TarjetaTablero icon={ThermometerSun} titulo="Asociación con El Niño y La Niña (ENSO)" descripcion="Diferencia media frente al promedio de cada mes" detalle={fichas.enso}>
+        <TarjetaTablero icon={ThermometerSun} {...presentar("El Niño y La Niña")}>
           {suya("El Niño y La Niña")}
           <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaEnso(m), interpretacion: "", resultado: "" }}>
             <BarrasDivergentes
@@ -435,7 +435,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         </TarjetaTablero>
       )}
       {m.aportes && (
-        <TarjetaTablero icon={FlaskConical} titulo="Variables que determinan el ICA7" descripcion="Parte de la pérdida de calidad que corresponde a cada variable" detalle={fichas.aportes}>
+        <TarjetaTablero icon={FlaskConical} {...presentar("Variables que determinan el ICA7")}>
           {suya("Variables que determinan el ICA7")}
           <Analisis className="mt-5 border-t border-stone-200 pt-5" lectura={{ ...lecturaAportes(m), interpretacion: "", resultado: "" }}>
             <ul className="space-y-1.5 text-xs">

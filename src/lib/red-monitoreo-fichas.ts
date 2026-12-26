@@ -5,8 +5,6 @@ import { FRACCION_MES, HORAS_MINIMAS, type Parametro, type Red } from "@/lib/red
 
 const COBERTURA = `${FRACCION_MES * 100} %`;
 const DIA_VALIDO = `días con ${HORAS_MINIMAS} horas o más de medición`;
-/** En la lluvia los colores van al revés: el azul es más agua. */
-const colores = (lluvia: boolean) => (lluvia ? "azul es por encima y naranja, por debajo" : "naranja es por encima y azul, por debajo");
 
 /** Qué es el dato de un día según el parámetro. */
 export function datoDiario(p: Pick<Parametro, "exposicion" | "acumulado">): string {
@@ -136,45 +134,9 @@ export const FICHA_MINERIA: Record<Red, string> = {
 /** Segunda pestaña de «Minería de datos», igual en las tres redes. */
 export const FICHA_INFERENCIA =
   "Inferencia es la explicación técnica más probable de cada resultado. Se obtiene al cruzar las mediciones con la época del año, la lluvia, otros parámetros, las demás estaciones y la norma. El cruce muestra una coincidencia y no prueba la causa.";
-export const FICHAS_MINERIA = {
-  anual: (p: Parametro, continua: boolean) =>
-    !continua
-      ? "Valor central (mediana) de las muestras de cada año. Se revisa si sube o baja de forma sostenida."
-      : `${p.acumulado ? "Total" : "Promedio"} de cada año, a partir del ${datoDiario(p)}. Se revisa si sube o baja de forma sostenida.`,
-  mensual: (p: Parametro) => `${p.acumulado ? "Total usual" : "Promedio"} de cada mes del año. Se juntan los datos de ese mes de todos los años y se comparan los doce meses.`,
-  semanal: (p: Parametro) => `Promedio de cada día de la semana. Se juntan todos los lunes, todos los martes y así cada día, con el ${datoDiario(p)}.`,
-  lluvia: "Concentración en días con lluvia (1 mm o más) y sin lluvia. Se separan los días según la lluvia medida en la misma estación.",
-  excedencias: (p: Parametro) => `Días de cada año sobre el nivel máximo permisible (${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad} en ${p.exposicion ?? "24 horas"}). Se cuenta cada día cuyo ${datoDiario(p)} lo supera.`,
-  proporcion: "Parte del PM10 que es PM2.5 en cada año. Se divide uno entre otro con los días que tienen las dos mediciones.",
-  desviaciones: (lluvia: boolean) => `Cada mes frente a lo usual de ese mes. Se compara con el promedio del mismo mes en años anteriores: ${colores(lluvia)}.`,
-  categorias: "Muestras de cada año según su categoría del ICA7 del IDEAM. El índice se calcula con las siete variables de cada muestra.",
-  calendario: "Categoría del ICA del aire de cada día en los últimos 12 meses del periodo, según la tabla de la Resolución 2254.",
-  historico: (p: Parametro) => `${p.acumulado ? "Suma" : "Promedio"} de cada mes de cada año. El color más oscuro es el valor más alto; la celda vacía es un mes con dato en menos del ${COBERTURA} de los días.`,
-  maximos: "Los ocho días más lluviosos del periodo, de mayor a menor.",
-  atipicos: "Registros muy alejados de lo usual. Cada uno se compara con el valor central (mediana) de la serie y se listan los ocho más alejados.",
-  comparacion: (p: Parametro, continua: boolean) =>
-    `Estaciones ordenadas por el ${!continua ? "valor central (mediana)" : p.acumulado ? "total" : "promedio"} de su último año ${continua ? "completo" : "con muestras"}. Se clasifican en alto, medio o bajo y se indica su tendencia.`,
-  inferencias: "Cada inferencia con su conclusión, la evidencia en cifras, la gráfica y el razonamiento. El cálculo, las pruebas estadísticas y las fuentes están en «Sustento técnico».",
-  asociaciones: (continua: boolean) => `Relación del parámetro con los demás que se miden ${continua ? "el mismo día" : "en la misma muestra"} en la estación. +1: suben juntos; −1: uno sube cuando el otro baja.`,
-  enso: "Meses de El Niño, de La Niña y neutros frente a lo usual de cada mes. Cada mes se clasifica con el índice ONI (temperatura del océano Pacífico ecuatorial), que publica el Centro de Predicción Climática de la NOAA (cpc.ncep.noaa.gov) y el SIC consulta una vez al día.",
-  aportes: "Cuánto baja el ICA7 cada variable. Se calcula lo que le falta a cada una para su valor óptimo, según su peso en el índice.",
-};
-/** Lo que cambia cuando se analizan todas las estaciones a la vez. */
-export const FICHAS_MINERIA_TODAS = {
-  anual: (p: Parametro, continua: boolean) =>
-    `${!continua ? "Valor central (mediana) de las muestras de todos los puntos en cada año" : `Promedio de las estaciones en cada año, con las que tienen dato en el ${COBERTURA} de los días o más`}. La tendencia compara cada ${continua ? "estación consigo misma" : "punto consigo mismo"}.`,
-  mensual: (p: Parametro) => `${p.acumulado ? "Total usual" : "Promedio"} de cada mes del año entre las estaciones. Se juntan los datos de ese mes de todos los años y se comparan los doce meses.`,
-  semanal: (p: Parametro) => `Promedio de cada día de la semana entre las estaciones. Se juntan todos los lunes, todos los martes y así cada día, con el ${datoDiario(p)}.`,
-  lluvia: "Concentración en días con lluvia (1 mm o más) y sin lluvia. Se calcula en cada estación y después se promedia.",
-  excedencias: (p: Parametro) => `Días de cada año con al menos una estación sobre el nivel máximo permisible (${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad} en ${p.exposicion ?? "24 horas"}). Se revisa el ${datoDiario(p)} de cada una.`,
-  proporcion: "Parte del PM10 que es PM2.5 en cada año, con los días de todas las estaciones que tienen las dos mediciones.",
-  desviaciones: (lluvia: boolean) => `Cada mes frente a lo usual de ese mes, con las estaciones que tienen ${ANIOS_HISTORICO} años anteriores o más: ${colores(lluvia)}.`,
-  categorias: "Muestras de todos los puntos en cada categoría del ICA7 del IDEAM, por año.",
-  calendario: "Categoría del ICA del aire de cada día, en la estación con el valor más alto, en los últimos 12 meses del periodo.",
-  historico: (p: Parametro) => `${p.acumulado ? "Suma" : "Promedio"} de cada mes de cada año, entre las estaciones con dato en el ${COBERTURA} de los días o más. El color más oscuro es el valor más alto.`,
-  maximos: "Los ocho días más lluviosos del periodo entre todas las estaciones.",
-  atipicos: "Registros muy alejados de lo usual en su propia estación. Se listan los ocho más alejados.",
-};
+/** Encabeza el detalle de las inferencias. Cada resultado trae su presentación en red-monitoreo-items.ts. */
+export const FICHA_INFERENCIAS_SOPORTE =
+  "Cada resultado empieza con su algoritmo, lo que mide y lo que busca demostrar. Sigue la inferencia obtenida, la evidencia en cifras, la gráfica y el razonamiento. El cálculo, las pruebas estadísticas y las fuentes están en «Sustento técnico».";
 
 export const FICHA_INFORMES: Record<"AIRE" | "MDC", string> = {
   AIRE: "Máximo, promedio y días sobre el límite de cada contaminante por estación, según la Resolución 2254 de 2017.",

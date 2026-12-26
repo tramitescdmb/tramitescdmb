@@ -55,6 +55,8 @@ export type Guia = {
   claves: string[];
   respuesta: string;
   pasos?: string[];
+  /** Los pasos son puntos sueltos y no una secuencia: se muestran sin numerar. */
+  sinOrden?: boolean;
   nota?: string;
   enlaces?: EnlaceGuia[];
   relacionadas?: string[];

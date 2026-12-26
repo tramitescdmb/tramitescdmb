@@ -17,6 +17,8 @@ import { Destacado } from "@/components/red-monitoreo/Destacado";
 import { FichaPlegada, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
+import { Presentacion } from "@/components/red-monitoreo/Presentacion";
+import { TECNICAS } from "@/lib/red-monitoreo-tecnicas";
 
 export const metadata: Metadata = { title: "Hallazgos del mes — Red de monitoreo — CDMB" };
 
@@ -100,6 +102,15 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
           icon={ICONOS[red]}
           titulo={`${REDES[red].nombre}, ${mesTexto(del)}`}
           descripcion={[plural(n, red === "MDC" ? "punto con muestra" : "estación con datos", red === "MDC" ? "puntos con muestra" : "estaciones con datos"), conteo(hallazgos)].filter(Boolean).join(" · ")}
+          detalle={
+            <Presentacion
+              item={{
+                algoritmo: red === "MDC" ? "Reglas de comparación: récord del mes, cambio de categoría del ICA7 y cobertura" : "Reglas de comparación: norma, récord del mes, anomalía porcentual y cobertura",
+                mide: `Lo que en el mes se salió de la norma o de lo usual en ${red === "MDC" ? "cada punto de monitoreo" : "cada estación"}.`,
+                objetivo: `Señalar ${red === "MDC" ? "qué puntos" : "qué estaciones"} revisar primero y qué datos faltan.`,
+              }}
+            />
+          }
           sinRelleno
           className="print:break-inside-auto!"
         >
@@ -143,7 +154,15 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
             icon={Sparkles}
             titulo={`${p.nombre} frente al promedio de los años anteriores`}
             descripcion={`${mesTexto(del)}${filas.length > MAX_BARRAS ? `, ${MAX_BARRAS} de ${filas.length} estaciones con mayor diferencia` : ""}`}
-            detalle={`${p.acumulado ? "Total" : "Promedio"} del mes en cada estación frente al promedio del mismo mes en los años anteriores. En gris, las diferencias menores de ${CAMBIO_ANOMALO * 100} %.`}
+            detalle={
+              <Presentacion
+                item={{
+                  algoritmo: TECNICAS.anomalia.algoritmo,
+                  mide: `${p.acumulado ? "Total" : "Promedio"} del mes en cada estación frente al promedio del mismo mes en los años anteriores. En gris, las diferencias menores de ${CAMBIO_ANOMALO * 100} %.`,
+                  objetivo: "Identificar qué estaciones estuvieron por encima o por debajo de lo usual ese mes.",
+                }}
+              />
+            }
           >
             <Destacado rotulo="Conclusión" className="mb-4">
               {apartadas

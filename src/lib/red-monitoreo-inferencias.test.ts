@@ -5,6 +5,7 @@ import type { Asociacion } from "./red-monitoreo-asociacion";
 import { tendencia } from "./red-monitoreo-estadistica";
 import { nombreCorto } from "./red-monitoreo-formato";
 import * as inferir from "./red-monitoreo-inferencias";
+import { itemsMineria } from "@/lib/red-monitoreo-items";
 import { marcasDe, type GraficaBarras } from "./red-monitoreo-inferencias-graficas";
 import { claveMes, ensoDeRespaldo } from "./red-monitoreo-oni";
 
@@ -129,6 +130,9 @@ describe("inferencias de la minería de datos", () => {
     const comparadas = [40, 30, 20].map((valor, i) => ({ estacionId: String(i), anios: 1, ultimo: { anio: 2025, valor, n: 365 }, tendencia: null, grupo: null }));
     const m: Mineria = { ...vacia, dias: 10, excedencias: { anios: [{ anio: 2025, dias: 9, validos: 300 }], racha: null, porMes: [1, 5, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0], repite: { dias: 0, de: 0 } }, asociaciones: [asociacion("PM10", 0.6)] };
     const filas = inferir.inferenciasDe(m, comparadas, c, (k) => nombreCorto("AIRE", k));
+    // Cada resultado se presenta con su título, algoritmo, medición y objetivo, que nombran la variable.
+    const items = itemsMineria(m, comparadas, c, "AIRE", "Colegio Gaitán");
+    for (const f of filas) expect([f.titulo, items[f.titulo].titulo.includes("PM2.5"), items[f.titulo].algoritmo.length > 0, items[f.titulo].mide.includes("PM"), items[f.titulo].objetivo.length > 0]).toEqual([f.titulo, true, true, true, true]);
     // Cada inferencia se titula con lo que estima o compara y nombra la variable en la conclusión.
     for (const f of filas) expect(f.enunciado).toMatch(/^(Estimación|Comparación|Contraste|Correlación|Identificación|Asociación) .*PM2\.5/);
     for (const f of filas) expect([f.titulo, f.sintesis.includes("PM2.5")]).toEqual([f.titulo, true]);
