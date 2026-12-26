@@ -44,7 +44,11 @@ import {
   permisosEnExpediente,
   supervisaElExpediente,
   puedeAdministrarGecon,
+  veExpedienteSoloPorTarea,
+  esDocumentoDeSuParte,
+  rolesPorTareaDe,
 } from "@/lib/permisos";
+import { SELECT_REQUISITO_FO80, TEXTO_VISTA_POR_TAREA, esFo80DeSusRoles } from "@/lib/gecon-vista-por-tarea";
 import { FlujoTrabajoPanel } from "@/components/FlujoTrabajoPanel";
 import { usuarioFlujo } from "@/lib/flujos";
 import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
@@ -270,6 +274,26 @@ export default async function DetalleExpedienteContractualPage({
     await registrarAccesoDenegadoAccion("ver el detalle de un expediente de contratación", id, session, await headers());
     redirect("/contratacion");
   }
+  // Talento Humano, Banco de Proyectos, Presupuesto y Tesorería (sin otro papel en el expediente): vista reducida, con los
+  // datos básicos, su paso y, en Precontractual, solo los documentos de su parte y los suyos (26-dic-2026).
+  const soloPorTarea = veExpedienteSoloPorTarea(permisosUsuario, expediente);
+  if (soloPorTarea) {
+    const idsRequisitos = [...new Set(expediente.documentos.flatMap((d) => (d.requisitoId ? [d.requisitoId] : [])))];
+    const requisitosDocs = new Map(
+      (await db.requisitoDocumentoContratacion.findMany({ where: { id: { in: idsRequisitos } }, select: { id: true, ...SELECT_REQUISITO_FO80 } })).map((r) => [r.id, r])
+    );
+    expediente.documentos = expediente.documentos.filter(
+      (d) =>
+        d.firmas.some((f) => f.usuarioId === session.userId) ||
+        d.solicitudesFirma.some((sf) => sf.usuarioAsignadoId === session.userId) ||
+        esDocumentoDeSuParte(
+          permisosUsuario,
+          expediente,
+          { etapa: d.etapa, subidoPorId: d.subidoPorId, requisito: d.requisitoId ? (requisitosDocs.get(d.requisitoId) ?? null) : null },
+          session.userId
+        )
+    );
+  }
   // En su propio contrato solo actúa como contratista, aunque tenga otros roles de GECON.
   const permisos = permisosEnExpediente(permisosUsuario, expediente);
   const rolesInforme = rolesEnInforme(permisosUsuario, expediente, session.userId);
@@ -282,7 +306,7 @@ export default async function DetalleExpedienteContractualPage({
     : Promise.resolve(null);
 
   // Sin enlace con SECOP II después de «Contrato aceptado y aprobado»: aviso permanente (decisión del 6-dic-2026).
-  const faltaEnlaceP = !veComoContratista(permisos, expediente) && !expediente.idContratoSecop ? faltaEnlaceSecop(id).catch(() => null) : Promise.resolve(null);
+  const faltaEnlaceP = !veComoContratista(permisos, expediente) && !soloPorTarea && !expediente.idContratoSecop ? faltaEnlaceSecop(id).catch(() => null) : Promise.resolve(null);
 
   // CD-CPS: el informe de cada mes (pago mensual, fase contractual).
   const informesMesP =
@@ -444,9 +468,15 @@ export default async function DetalleExpedienteContractualPage({
   });
   const plazosLiq = expediente.fechaFinEstimada ? plazosLiquidacion(expediente.fechaFinEstimada) : null;
   const checklistsPorEtapa = new Map<string, ItemChecklist[]>();
+  const rolesDeLaParte = soloPorTarea ? rolesPorTareaDe(permisosUsuario) : [];
   ETAPAS_ORDEN.forEach((etapa, i) => {
     const docs = expediente.documentos.filter((d) => d.etapa === etapa);
-    checklistsPorEtapa.set(etapa, cruzarChecklist(requisitosPorEtapa[i]!, docs));
+    const items = cruzarChecklist(requisitosPorEtapa[i]!, docs);
+    // Vista reducida: en Precontractual, solo las casillas de su parte o con un documento que puede ver.
+    checklistsPorEtapa.set(
+      etapa,
+      soloPorTarea && etapa === "PRECONTRACTUAL" ? items.filter((c) => c.documento || esFo80DeSusRoles(rolesDeLaParte, c)) : items
+    );
   });
 
   type DocumentoExpediente = (typeof expediente.documentos)[number];
@@ -872,6 +902,10 @@ export default async function DetalleExpedienteContractualPage({
             </p>
             <VincularContratistaForm expedienteId={id} contratistaActual={expediente.contratista} />
           </details>
+        )}
+
+        {soloPorTarea && (
+          <p className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">{TEXTO_VISTA_POR_TAREA}</p>
         )}
 
         {faltaEnlace && (
@@ -1595,7 +1629,7 @@ export default async function DetalleExpedienteContractualPage({
             id: "trazabilidad",
             label: "Trazabilidad",
             icono: <History className="h-4 w-4" aria-hidden />,
-            oculta: trazabilidad.length === 0,
+            oculta: trazabilidad.length === 0 || soloPorTarea,
             contenido: (
                 <details open className="group rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
                   <summary className="mb-2 flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
@@ -1633,7 +1667,7 @@ export default async function DetalleExpedienteContractualPage({
             id: "administracion",
             label: "Administración",
             icono: <Settings2 className="h-4 w-4" aria-hidden />,
-            oculta: ocultaPrecontractualParaMi,
+            oculta: ocultaPrecontractualParaMi || soloPorTarea,
             contenido: (
               <PanelGestionDocumental
                 accion={`/api/contratacion/expedientes/${id}/gestion-documental`}

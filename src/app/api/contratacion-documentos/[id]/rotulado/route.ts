@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SELECT_REQUISITO_FO80 } from "@/lib/gecon-vista-por-tarea";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession } from "@/lib/permisos";
-import { obtenerPermisosUsuario, puedeVerDocumentoContrato, veComoContratista, tieneSolicitudFirmaEnExpedienteContractual, tieneFirmaOSolicitudEnDocumentoContrato } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeVerDocumentoContrato, veExpedienteSoloPorTarea, veComoContratista, tieneSolicitudFirmaEnExpedienteContractual, tieneFirmaOSolicitudEnDocumentoContrato } from "@/lib/permisos";
 import { puedeVerDocumentoComoOferente } from "@/lib/gecon-propuesta";
 import { registrarAccesoDenegadoAccion } from "@/lib/auditoria-doc";
 import { descargarDocumento } from "@/lib/storage";
@@ -25,6 +26,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       nombre: true,
       mimeType: true,
       etapa: true,
+      subidoPorId: true,
+      requisito: { select: SELECT_REQUISITO_FO80 },
       expediente: {
         select: {
           id: true,
@@ -42,8 +45,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const permitido =
     !doc.expediente.eliminado &&
     !(veComoContratista(permisos, doc.expediente) && doc.etapa === "PRECONTRACTUAL") &&
-    (puedeVerDocumentoContrato(permisos, doc.expediente, doc.etapa) ||
-      (await tieneSolicitudFirmaEnExpedienteContractual(session.userId, doc.expediente.id)) ||
+    (puedeVerDocumentoContrato(permisos, doc.expediente, doc.etapa, { subidoPorId: doc.subidoPorId, requisito: doc.requisito, usuarioId: session.userId }) ||
+      // Quien ve solo por tarea no abre los demás documentos por tener una firma en el expediente: solo el que firma.
+      (!veExpedienteSoloPorTarea(permisos, doc.expediente) && (await tieneSolicitudFirmaEnExpedienteContractual(session.userId, doc.expediente.id))) ||
       (await tieneFirmaOSolicitudEnDocumentoContrato(session.userId, id)));
   // El oferente invitado (CD-CPS) ve la invitación, su propuesta, sus documentos y sus constancias (E5).
   if (!permitido && (doc.expediente.eliminado || !(await puedeVerDocumentoComoOferente(session.userId, id)))) {

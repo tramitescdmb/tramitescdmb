@@ -562,7 +562,11 @@ export default async function ContratacionAyudaPage() {
           lo que falta revisar. Un documento validado por error se vuelve a «Pendiente de revisión» con «Quitar validación» (con el motivo),
           mientras la etapa siga abierta y el documento no tenga firmas. En el flujo del CD-CPS con propuesta, el primer paso del Profesional líder es «Validar la
           documentación de la Unidad Gestora»: no avanza mientras quede algo de ella sin validar o devuelto sin corregir. Cada
-          paso de «Paso actual» lleva a su lugar en el Flujo de trabajo. Los soportes de educación, idiomas y experiencia del oferente funcionan como en el SIGEP II: cada
+          paso de «Paso actual» lleva a su lugar en el Flujo de trabajo. Cuando el responsable de un paso deja listo su documento
+          (lo carga, si no lleva firmas, como el CDP o el RP; o queda firmado por todos, como el certificado del PAA), el paso se completa
+          solo con la salida normal; para rechazar o devolver se usa el Flujo de trabajo. Talento Humano, Banco de Proyectos,
+          Presupuesto y Tesorería, cuando solo tienen una tarea en el expediente, ven los datos básicos, su paso y, en la etapa
+          precontractual, solo los documentos de su parte (no los del oferente). Los soportes de educación, idiomas y experiencia del oferente funcionan como en el SIGEP II: cada
           archivo es un registro con sus datos (institución, título o cargo y fechas). La Unidad Gestora los completa con «Completar
           datos» antes de radicar, el Profesional líder valida cada registro y la casilla de experiencia muestra el tiempo total. En la educación formal, la institución
           (colegio para bachiller; universidad o institución del SNIES para los demás niveles) y el programa se buscan en el

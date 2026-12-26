@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SELECT_REQUISITO_FO80 } from "@/lib/gecon-vista-por-tarea";
 import { db } from "@/lib/db";
 import { verificarSesion as getSession, obtenerPermisosUsuario, puedeVerExpedienteContractual, puedeVerDocumentoContrato } from "@/lib/permisos";
 import { registrarAccesoDenegadoAccion, registrarAuditoriaDoc, datosPeticion } from "@/lib/auditoria-doc";
@@ -54,7 +55,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           createdAt: true,
           requisitoId: true,
           estadoValidacion: true,
-          requisito: { select: { nombre: true } },
+          requisito: { select: SELECT_REQUISITO_FO80 },
+          subidoPorId: true,
           subidoPor: { select: { nombre: true } },
           ...SELECT_FIRMAS_DOCUMENTO_GECON,
         },
@@ -76,7 +78,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   });
   const enOrden = esCausalCps(exp.causalContratacionDirecta) ? ordenarComoFo80(requisitos) : requisitos;
   const ordenRequisitos = new Map(enOrden.map((r, i) => [r.id, i]));
-  const visibles = exp.documentos.filter((d) => puedeVerDocumentoContrato(permisos, exp, d.etapa));
+  const visibles = exp.documentos.filter((d) =>
+    puedeVerDocumentoContrato(permisos, exp, d.etapa, { subidoPorId: d.subidoPorId, requisito: d.requisito, usuarioId: session.userId })
+  );
   const ordenados = ordenarParaPdfUnico(visibles, ETAPAS_ORDEN, ordenRequisitos);
   if (ordenados.length === 0) return NextResponse.json({ error: "El expediente no tiene documentos que usted pueda descargar." }, { status: 404 });
 

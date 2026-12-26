@@ -1,4 +1,6 @@
 import { cache } from "react";
+import { esFo80DeSusRoles } from "@/lib/gecon-vista-por-tarea";
+import type { RequisitoOrdenableFo80 } from "@/lib/gecon-orden-fo80";
 import { db } from "@/lib/db";
 import type { NivelAccesoTramite, SeccionSoloLectura, RolCorrespondencia, RolContratacion, EtapaContratacion, ModuloAplicativo, Prisma } from "@/generated/prisma/client";
 import { getSession, type SessionPayload } from "@/lib/auth";
@@ -782,6 +784,42 @@ function esContratistaDelExpediente(permisos: PermisosUsuario, expediente: { id?
 
 type ExpedienteAlcance = { id: string; contratistaId: string | null; dependenciaSolicitanteId: string };
 
+/**
+ * Ve el expediente solo porque tiene una tarea en él (Talento Humano, Banco de Proyectos, Presupuesto, Tesorería), sin
+ * otro papel que se lo muestre: le toca la vista reducida, con los datos básicos, su paso y solo los documentos de su
+ * parte (decisión del usuario, 26-dic-2026). Contratación, el administrador, Consulta, la Unidad Gestora, el jefe de la
+ * dependencia, el supervisor y el contratista siguen viendo el expediente como antes.
+ */
+export function veExpedienteSoloPorTarea(permisos: PermisosUsuario, expediente: ExpedienteAlcance): boolean {
+  permisos = enSuContrato(permisos, expediente);
+  if (permisos.esAdmin || veTodosLosContratos(permisos) || !tieneTareaEn(permisos, expediente.id)) return false;
+  return !(
+    gestionaComoPersonal(permisos, expediente.id) ||
+    gestionaComoSupervisor(permisos, expediente.id) ||
+    esContratistaDelExpediente(permisos, expediente) ||
+    esJefeDeLaDependencia(permisos, expediente.dependenciaSolicitanteId) ||
+    esDeSuUnidad(permisos, expediente.dependenciaSolicitanteId)
+  );
+}
+
+export type DocumentoDeLaParte = { etapa?: EtapaContratacion; subidoPorId: string; requisito: RequisitoOrdenableFo80 | null };
+
+/**
+ * Para quien ve el expediente solo por tarea: en Precontractual, solo lo que cargó y los documentos de su parte del
+ * A-BS-FO80 (gecon-vista-por-tarea.ts). Las firmas que le pidieron las sigue viendo por su solicitud de firma. Las demás
+ * etapas y las demás personas no cambian.
+ */
+export function esDocumentoDeSuParte(permisos: PermisosUsuario, expediente: ExpedienteAlcance, documento: DocumentoDeLaParte, usuarioId: string): boolean {
+  if (documento.etapa && documento.etapa !== "PRECONTRACTUAL") return true;
+  if (!veExpedienteSoloPorTarea(permisos, expediente)) return true;
+  return documento.subidoPorId === usuarioId || esFo80DeSusRoles(rolesPorTareaDe(permisos), documento.requisito);
+}
+
+/** Los roles por tarea que tiene la persona (para saber qué documentos son de su parte). */
+export function rolesPorTareaDe(permisos: PermisosUsuario): RolContratacion[] {
+  return ROLES_GECON_POR_TAREA.filter((r) => tieneRolContratacion(permisos, r));
+}
+
 function enAlcance(permisos: PermisosUsuario, expediente: ExpedienteAlcance, etapa?: EtapaContratacion): boolean {
   if (veTodosLosContratos(permisos)) return true;
   const relacionado =
@@ -980,8 +1018,11 @@ export function puedeVerExpedienteContractual(
 export function puedeVerDocumentoContrato(
   permisos: PermisosUsuario,
   expediente: { id: string; contratistaId: string | null; dependenciaSolicitanteId: string; etapaActual: EtapaContratacion; eliminado: boolean },
-  documentoEtapa: EtapaContratacion
+  documentoEtapa: EtapaContratacion,
+  /** El documento y quién pregunta: con ellos, quien ve solo por tarea ve solo lo de su parte en Precontractual. */
+  documento?: DocumentoDeLaParte & { usuarioId: string }
 ): boolean {
+  if (documento && !esDocumentoDeSuParte(permisos, expediente, { ...documento, etapa: documentoEtapa }, documento.usuarioId)) return false;
   permisos = enSuContrato(permisos, expediente);
   if (geconPorPerfil(permisos)) {
     if (documentoEtapa === "PRECONTRACTUAL" && !geconPermite(permisos, "gecon.precontractual", "LEER")) return false;
