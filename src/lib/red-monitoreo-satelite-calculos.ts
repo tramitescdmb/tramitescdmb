@@ -73,6 +73,12 @@ export function elegirMes(pedido: string | string[] | undefined, primero: string
   return esMes(mes) && mes >= primero && mes <= ultimo ? mes : ultimo;
 }
 
+/** El municipio pedido en la dirección, si es de la jurisdicción. */
+export function elegirMunicipio(pedido: string | string[] | undefined, municipios: string[]): string | undefined {
+  const m = [pedido].flat()[0];
+  return m && municipios.includes(m) ? m : undefined;
+}
+
 /** «cerca de lo normal», «38 % menos que lo normal» o «20 % más que lo normal». */
 export function frenteALoNormal(valor: number, normal: number): string {
   const d = Math.round((valor / normal - 1) * 100);

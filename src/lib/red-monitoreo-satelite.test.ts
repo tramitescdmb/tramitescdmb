@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import base from "@/lib/red-monitoreo-satelite-base.json";
 import { descomprimirBlosc } from "@/lib/red-monitoreo-zarr";
-import { elegirMes, extremo, factorEn, frenteALoNormal, mesesEntre, ponderado, puesto, rosa, sectorDe, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
+import { elegirMes, elegirMunicipio, extremo, factorEn, frenteALoNormal, mesesEntre, ponderado, puesto, rosa, sectorDe, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 
 const reales = (b: Buffer) => Array.from({ length: b.length / 4 }, (_, i) => b.readFloatLE(i * 4));
 
@@ -29,6 +29,18 @@ describe("cálculos de los datos satelitales", () => {
     expect(elegirMes("2026-03", "2001-01", "2026-11")).toBe("2026-03");
     expect(elegirMes("2027-01", "2001-01", "2026-11")).toBe("2026-11");
     expect(elegirMes("x", "2001-01", "2026-11")).toBe("2026-11");
+  });
+
+  it("acepta solo un municipio de la jurisdicción", () => {
+    expect(elegirMunicipio("Girón", base.municipios)).toBe("Girón");
+    expect(elegirMunicipio(["Vetas", "Tona"], base.municipios)).toBe("Vetas");
+    expect(elegirMunicipio("Cúcuta", base.municipios)).toBeUndefined();
+    expect(elegirMunicipio("", base.municipios)).toBeUndefined();
+  });
+
+  it("los municipios más pequeños que una celda del satélite son los que dice la ficha", () => {
+    const celdas = (m: string) => base.lluvia.reduce((t, c) => t + ((c.municipios as Record<string, number | undefined>)[m] ?? 0), 0);
+    expect(base.municipios.filter((m) => celdas(m) < 1)).toEqual(["California", "Floridablanca", "Vetas"]);
   });
 
   it("promedia sin los datos que faltan", () => {

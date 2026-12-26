@@ -205,7 +205,7 @@ METODOS.push(
       "Un punto en un mes: 36 %.",
       "Más seco o más lluvioso que lo normal, frente al aeropuerto Palonegro (89 meses): coincide en 7 de cada 10 meses y en 8 de cada 10 cuando el satélite se aparta más de 30 %.",
     ],
-    limitaciones: ["Una celda de 11 km promedia laderas y valles: un aguacero local puede no aparecer.", "Las estaciones del IDEAM con días sin registro suman menos de lo que llovió."],
+    limitaciones: ["Una celda de 11 km promedia laderas y valles: un aguacero local puede no aparecer.", "California, Floridablanca y Vetas son más pequeños que una celda: su cifra incluye parte del entorno. El margen de error no se ha medido por municipio.", "Las estaciones del IDEAM con días sin registro suman menos de lo que llovió."],
   },
   {
     clave: "sat-temperatura",
@@ -216,7 +216,7 @@ METODOS.push(
     calculo: ["La diferencia del modelo es la temperatura del mes menos el promedio del mismo mes de 1991 a 2020.", "En las estaciones con normal publicada, la diferencia es la media medida menos la normal 1991-2020 del IDEAM."],
     grafica: "Cada barra es la diferencia de un mes frente a lo normal: en rojo por encima y en azul por debajo.",
     error: ["Frente al aeropuerto Palonegro (281 meses, 2001 a 2025): signo acertado en 76 % de los meses y en 89 % cuando la diferencia superó 0,5 °C. Error medio 0,47 °C."],
-    limitaciones: ["El valor en grados del modelo no corresponde a ningún municipio, porque promedia alturas muy distintas; por eso solo se muestra la diferencia."],
+    limitaciones: ["El valor en grados del modelo no corresponde a ningún municipio, porque promedia alturas muy distintas; por eso solo se muestra la diferencia.", "Por municipio solo se muestra lo que midieron sus estaciones: las celdas del modelo miden unos 55 por 70 km."],
   },
   {
     clave: "sat-viento",
@@ -227,7 +227,7 @@ METODOS.push(
     calculo: ["La dirección se agrupa en ocho sectores de 45° y se cuenta el porcentaje de registros de cada uno.", "La velocidad es el promedio y el máximo de los registros del mes."],
     grafica: "Rosa de los vientos: cada gajo apunta a donde viene el viento y su largo es el porcentaje del tiempo.",
     error: ["Modelo de la NASA frente a los anemómetros del SVCA (2024 y 2025): la dirección difirió entre 41° y 76° (valor central) y la velocidad fue cerca de la mitad."],
-    limitaciones: ["Los registros del IDEAM se publican sin validar.", "La frecuencia por sector incluye los momentos de calma."],
+    limitaciones: ["Los registros del IDEAM se publican sin validar.", "La frecuencia por sector incluye los momentos de calma.", "Por municipio solo hay viento donde una estación publicó registro en el mes; el modelo de la NASA es regional."],
   },
   {
     clave: "sat-polvo",
@@ -241,7 +241,7 @@ METODOS.push(
     calculo: ["El polvo de un día es el promedio de sus horas y el del mes, el promedio de sus días.", "Los aerosoles de un mes se comparan con el promedio del mismo mes de 2001 a 2020."],
     grafica: "Barras de cada día y de cada mes. En aerosoles, la raya negra es el promedio del mes.",
     error: ["No hay medición de polvo mineral en la jurisdicción, así que su error no se conoce.", "Frente al PM10 medido en 2024 y 2025 no se halló relación: los días de más polvo no tuvieron más PM10."],
-    limitaciones: ["El espesor óptico suma polvo, humo y sal a cualquier altura y no equivale a una concentración que se respire.", "Los aerosoles de la NASA llegan con unos tres meses de retraso."],
+    limitaciones: ["No se separa por municipio: las celdas miden 40 km o más.", "El espesor óptico suma polvo, humo y sal a cualquier altura y no equivale a una concentración que se respire.", "Los aerosoles de la NASA llegan con unos tres meses de retraso."],
   },
 );
 

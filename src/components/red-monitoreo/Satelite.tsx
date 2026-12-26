@@ -5,6 +5,7 @@ import { mesCorto, nombreMes, SECTORES, rosa, sumarMeses } from "@/lib/red-monit
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { CampoFecha } from "@/components/red-monitoreo/SelectorFecha";
+import { Rotulo } from "@/components/red-monitoreo/iconos";
 
 /** Nombre de la pantalla, qué muestra y la descarga del mes consultado. */
 export function CabeceraSatelite({ titulo, muestra, csv }: { titulo: string; muestra: string; csv?: string }) {
@@ -51,11 +52,17 @@ export const Enlace = ({ href, children }: { href: string; children: ReactNode }
 
 const BOTON = "inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50";
 
-/** El periodo, arriba: un mes, con el anterior y el siguiente a un toque. */
-export function PeriodoMes({ ruta, mes, primero, ultimo }: { ruta: string; mes: string; primero: string; ultimo: string }) {
+export type OpcionMunicipio = { nombre: string; sinDatos?: boolean };
+
+/**
+ * El periodo, arriba: un mes, con el anterior y el siguiente a un toque. Con `municipios` se puede escoger uno; los que no
+ * tienen dato en el mes van en gris. Sin ellos, el municipio escogido se conserva para las demás pestañas.
+ */
+export function PeriodoMes({ ruta, mes, primero, ultimo, municipio, municipios }: { ruta: string; mes: string; primero: string; ultimo: string; municipio?: string; municipios?: OpcionMunicipio[] }) {
+  const otros = municipio ? `&municipio=${encodeURIComponent(municipio)}` : "";
   const paso = (destino: string, texto: string, contenido: ReactNode) =>
     destino >= primero && destino <= ultimo ? (
-      <Link prefetch={false} href={`${ruta}?mes=${destino}`} className={BOTON} aria-label={texto}>
+      <Link prefetch={false} href={`${ruta}?mes=${destino}${otros}`} className={BOTON} aria-label={texto}>
         {contenido}
       </Link>
     ) : (
@@ -64,8 +71,24 @@ export function PeriodoMes({ ruta, mes, primero, ultimo }: { ruta: string; mes: 
       </span>
     );
   return (
-    <form key={mes} action={ruta} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
+    <form key={`${mes}${otros}`} action={ruta} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
       <CampoFecha name="mes" rotulo="Mes" inicial={mes} limites={{ desde: `${primero}-01`, hasta: `${ultimo}-28` }} soloMes />
+      {municipios ? (
+        <label className="text-xs font-medium text-stone-600">
+          <Rotulo>Municipio</Rotulo>
+          <select name="municipio" defaultValue={municipio ?? ""} className="mt-1 block w-full min-w-52 rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm font-normal text-stone-900">
+            <option value="">Toda la jurisdicción</option>
+            {municipios.map((m) => (
+              <option key={m.nombre} value={m.nombre} disabled={m.sinDatos && m.nombre !== municipio}>
+                {m.nombre}
+                {m.sinDatos ? " (sin registro en el mes)" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        municipio && <input type="hidden" name="municipio" value={municipio} />
+      )}
       <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
         <Search className="h-4 w-4" aria-hidden />
         Consultar

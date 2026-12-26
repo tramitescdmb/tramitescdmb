@@ -56,8 +56,11 @@ export async function ultimosMeses() {
 type Fraccion = Record<string, number | undefined>;
 const pesoDe = (c: { municipios: Fraccion }) => Object.values(c.municipios).reduce<number>((t, v) => t + (v ?? 0), 0);
 
-/** Lluvia estimada del mes: satélite IMERG ajustado con las normales 1991-2020 del IDEAM. */
-export function lluviaSatelite(mes: string) {
+/**
+ * Lluvia estimada del mes: satélite IMERG ajustado con las normales 1991-2020 del IDEAM. El total, el puesto y la serie
+ * son del municipio si se pide uno y de la jurisdicción si no.
+ */
+export function lluviaSatelite(mes: string, municipio?: string) {
   return intentar("la NASA", async () => {
     const meses = mesesEntre(PRIMER_MES, mes);
     const celdas = base.lluvia;
@@ -70,20 +73,23 @@ export function lluviaSatelite(mes: string) {
         normal: (m: number) => ponderado(celdas.map((c, k) => [c.normal[m], pesos[k]])),
       };
     };
-    const jurisdiccion = zona(pesoDe);
+    const parteDe = (nombre: string) => (c: (typeof celdas)[number]) => (c.municipios as Fraccion)[nombre] ?? 0;
+    const elegida = zona(municipio ? parteDe(municipio) : pesoDe);
     const ultimo = meses.length - 1;
-    if (!Number.isFinite(jurisdiccion.mm(ultimo))) return null;
+    if (!Number.isFinite(elegida.mm(ultimo))) return null;
     const m = numeroMes(mes);
-    const iguales = meses.flatMap((x, t) => (numeroMes(x) === m ? [{ anio: anio(x), valor: jurisdiccion.mm(t) }] : []));
+    const iguales = meses.flatMap((x, t) => (numeroMes(x) === m ? [{ anio: anio(x), valor: elegida.mm(t) }] : []));
     return {
       mes,
-      total: { mm: jurisdiccion.mm(ultimo), normal: jurisdiccion.normal(m) },
+      total: { mm: elegida.mm(ultimo), normal: elegida.normal(m) },
       puesto: puesto(iguales, anio(mes)),
-      municipios: base.municipios.map((municipio) => {
-        const z = zona((c) => (c.municipios as Fraccion)[municipio] ?? 0);
-        return { municipio, mm: z.mm(ultimo), normal: z.normal(m) };
+      /** Cuántas celdas del satélite suma el municipio; menos de 1 es un municipio más pequeño que una celda. */
+      celdas: municipio ? celdas.reduce((t, c) => t + parteDe(municipio)(c), 0) : undefined,
+      municipios: base.municipios.map((nombre) => {
+        const z = zona(parteDe(nombre));
+        return { municipio: nombre, mm: z.mm(ultimo), normal: z.normal(m) };
       }),
-      serie: meses.slice(-24).map((x) => ({ mes: x, mm: jurisdiccion.mm(meses.indexOf(x)), normal: jurisdiccion.normal(numeroMes(x)) })),
+      serie: meses.slice(-24).map((x) => ({ mes: x, mm: elegida.mm(meses.indexOf(x)), normal: elegida.normal(numeroMes(x)) })),
     };
   });
 }
