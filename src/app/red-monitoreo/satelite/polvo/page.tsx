@@ -36,11 +36,11 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
       />
       <FranjaFuente
         titulo={<>Modelo <Enlace href="https://atmosphere.copernicus.eu/">CAMS de Copernicus</Enlace> y satélites de la <Enlace href="https://ceres.larc.nasa.gov/">NASA</Enlace></>}
-        detalle="Polvo: modelo europeo, celdas de unos 40 km (vía Open-Meteo) · Aerosoles: CERES, celdas de unos 110 km"
+        detalle="Polvo: modelo europeo, un valor por cada zona de unos 40 km (vía Open-Meteo) · Aerosoles: CERES, uno por cada zona de unos 110 km"
       />
       <PeriodoMes ruta="/red-monitoreo/satelite/polvo" mes={mes} primero={PRIMER_MES_POLVO} ultimo={ultimos.polvo} municipio={municipio} />
       <p className="text-sm text-stone-600">
-        Estas cifras son de toda la jurisdicción: las celdas de las fuentes miden 40 km o más y no permiten separar {municipio ? `a ${municipio} de los demás municipios` : "un municipio de otro"}.
+        Estas cifras son de toda la jurisdicción: las fuentes dan un solo valor para zonas de 40 km o más, donde caben varios municipios{municipio ? `, así que no hay una cifra propia de ${municipio}` : ""}.
       </p>
 
       {!polvo || !maximo ? (

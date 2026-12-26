@@ -37,7 +37,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
       />
       <FranjaFuente
         titulo={<>Datos satelitales: <Enlace href="https://gpm.nasa.gov/data/imerg">NASA IMERG</Enlace></>}
-        detalle="Misión GPM · celdas de unos 11 km · ajustado con las normales 1991-2020 del IDEAM"
+        detalle="Misión GPM · un valor por cada zona de unos 11 por 11 km · ajustado con las normales 1991-2020 del IDEAM"
       />
       <PeriodoMes ruta="/red-monitoreo/satelite" mes={mes} primero={PRIMER_MES} ultimo={ultimo} municipio={municipio} municipios={MUNICIPIOS.map((nombre) => ({ nombre }))} />
 
@@ -53,7 +53,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
                 {lugar && <p>Según el satélite, es {lugar} desde 2001.</p>}
                 {municipio ? (
                   <>
-                    {d.celdas !== undefined && d.celdas < 1 && <p>{municipio} es más pequeño que una celda del satélite (unos 11 km de lado): la cifra incluye parte de su entorno.</p>}
+                    {d.celdas !== undefined && d.celdas < 1 && <p>El satélite da un solo valor por cada zona de unos 11 por 11 km, más grande que {municipio}: la cifra incluye parte de su entorno.</p>}
                     <p>Margen medido: el total mensual de la jurisdicción difirió entre 22 y 31 % (valor central) de lo que midieron pluviómetros de la CDMB y del IDEAM, y el de un punto, 36 %. No se ha medido por municipio.</p>
                   </>
                 ) : (

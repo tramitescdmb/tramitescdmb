@@ -38,7 +38,7 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
       />
       <FranjaFuente
         titulo={<>Datos satelitales: <Enlace href="https://power.larc.nasa.gov/">NASA POWER</Enlace></>}
-        detalle="Modelo MERRA-2, que asimila observaciones de satélite · celdas de unos 55 por 70 km"
+        detalle="Modelo MERRA-2, que asimila observaciones de satélite · un valor por cada zona de unos 55 por 70 km"
       />
       <PeriodoConEstaciones ruta="/red-monitoreo/satelite/temperatura" mes={mes} primero={PRIMER_MES} ultimo={ultimo} municipio={municipio} medir={temperaturaMedida} />
 
@@ -58,7 +58,7 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
             apoyo={
               <>
                 {municipio ? (
-                  <p>El modelo no separa municipios: sus celdas miden unos 55 por 70 km.</p>
+                  <p>El modelo de la NASA da un solo valor para una zona donde caben varios municipios; por eso esta cifra es de toda la jurisdicción.</p>
                 ) : (
                   <Suspense key={mes} fallback={<p>Consultando la medición del IDEAM…</p>}>
                     <Medicion mes={mes} />

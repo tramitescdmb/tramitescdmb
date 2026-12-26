@@ -93,7 +93,7 @@ async function Regional({ mes }: { mes: string }) {
   if (!r) return <SinFuente>La NASA no respondió o todavía no publica este mes.</SinFuente>;
   const p = predominio(r.sectores);
   return (
-    <TarjetaTablero icon={Globe} titulo="Viento regional según el modelo de la NASA" descripcion={`${nombreMes(mes)}, celda de unos 55 por 70 km`}>
+    <TarjetaTablero icon={Globe} titulo="Viento regional según el modelo de la NASA" descripcion={`${nombreMes(mes)}, un solo valor para una zona de unos 55 por 70 km`}>
       <div className="flex flex-wrap items-center gap-5">
         <RosaViento sectores={r.sectores} titulo="Modelo de la NASA" />
         <div className="min-w-0 flex-1 basis-72 space-y-2 text-sm text-stone-700">
