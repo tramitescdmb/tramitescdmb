@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import base from "@/lib/red-monitoreo-satelite-base.json";
 import alturas from "@/lib/red-monitoreo-alturas.json";
 import { descomprimirBlosc } from "@/lib/red-monitoreo-zarr";
-import { elegirMes, elegirMunicipio, extremo, factorEn, frenteALoNormal, mesesEntre, ponderado, puesto, rectaPorAltura, rosa, sectorDe, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
+import { apartamiento, elegirMes, elegirMunicipio, extremo, factorEn, frenteALoNormal, mesesEntre, ponderado, puesto, rectaPorAltura, rosa, sectorDe, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 
 const reales = (b: Buffer) => Array.from({ length: b.length / 4 }, (_, i) => b.readFloatLE(i * 4));
 
@@ -37,6 +37,13 @@ describe("cálculos de los datos satelitales", () => {
     expect(rectaPorAltura(estaciones)!(690)).toBeCloseTo(24.998, 3);
     expect(rectaPorAltura([...estaciones, { altura: 900, media: 5 }])!(690)).toBeCloseTo(24.998, 3);
     expect(rectaPorAltura(estaciones.slice(0, 4))).toBeNull();
+  });
+
+  it("resume la diferencia frente a lo normal como un rango de las fuentes", () => {
+    expect(apartamiento([2.13, 1.8, 0.8])).toEqual({ tono: "más cálido de lo normal", cuanto: "entre 0,8 y 2,1 °C por encima" });
+    expect(apartamiento([-1.18, -0.7, -1.2])).toEqual({ tono: "más frío de lo normal", cuanto: "entre 0,7 y 1,2 °C por debajo" });
+    expect(apartamiento([2.3])).toEqual({ tono: "más cálido de lo normal", cuanto: "cerca de 2,3 °C por encima" });
+    expect(apartamiento([0.4, -0.3])).toEqual({ tono: "cercano a lo normal", cuanto: "entre −0,3 y +0,4 °C, según la fuente" });
   });
 
   it("acepta solo un municipio de la jurisdicción", () => {

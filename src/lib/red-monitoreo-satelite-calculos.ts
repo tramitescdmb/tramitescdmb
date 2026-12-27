@@ -89,6 +89,25 @@ export function rectaPorAltura(estaciones: { altura: number; media: number }[]):
   return (altura) => nivelDelMar + GRADIENTE * altura;
 }
 
+const unDecimal = (v: number) => v.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * Cuánto se apartó el mes de lo normal cuando hay varias fuentes (el modelo y las estaciones con normal): se dice el rango,
+ * no una sola cifra. Si no coinciden en el sentido, no se afirma que fue más cálido ni más frío.
+ */
+export function apartamiento(valores: number[]): { tono: string; cuanto: string } {
+  const v = valores.map((x) => Math.round(x * 10) / 10);
+  const [menor, mayor] = [Math.min(...v), Math.max(...v)];
+  if (menor > 0 || mayor < 0) {
+    const calido = menor > 0;
+    const [a, b] = calido ? [menor, mayor] : [-mayor, -menor];
+    const cifras = a === b ? `cerca de ${unDecimal(a)}` : `entre ${unDecimal(a)} y ${unDecimal(b)}`;
+    return { tono: `más ${calido ? "cálido" : "frío"} de lo normal`, cuanto: `${cifras} °C por ${calido ? "encima" : "debajo"}` };
+  }
+  const conSigno = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${unDecimal(Math.abs(x))}`;
+  return { tono: "cercano a lo normal", cuanto: menor === mayor ? "sin diferencia" : `entre ${conSigno(menor)} y ${conSigno(mayor)} °C, según la fuente` };
+}
+
 /** El municipio pedido en la dirección, si es de la jurisdicción. */
 export function elegirMunicipio(pedido: string | string[] | undefined, municipios: string[]): string | undefined {
   const m = [pedido].flat()[0];
