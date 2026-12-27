@@ -269,7 +269,8 @@ export async function ListadoExpedientes({ sp, soloArchivados = false }: { sp: P
             etiqueta: estiloEstado(e).etiqueta,
             valor: porEstado.find((x) => x.estado === e)?._count._all ?? 0,
             href: conFiltro({ estado: e }),
-            color: estiloEstado(e).color,
+            // El verde de «Aprobado» es oscuro para una tarjeta llena: en el mosaico va suave (el mapa no cambia).
+            color: e === "APROBADO" ? "#b6dfcd" : estiloEstado(e).color,
             activo: estado === e,
           })),
           {

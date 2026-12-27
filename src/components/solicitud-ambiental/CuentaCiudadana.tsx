@@ -344,7 +344,7 @@ export function BotonSalirCiudadano({ className = "" }: { className?: string }) 
         router.replace("/solicitud-ambiental");
         router.refresh();
       }}
-      className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-semibold transition bg-white/15 text-white ring-1 ring-white/40 hover:bg-white/25 ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-semibold transition bg-white text-cdmb-800 ring-1 ring-cdmb-300 hover:bg-cdmb-50 ${className}`}
     >
       <LogOut className="h-4 w-4" aria-hidden /> Salir
     </button>

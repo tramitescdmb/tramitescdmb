@@ -327,7 +327,7 @@ export function MarcarPagadaBoton({ expedienteId, periodo, numeroCuenta }: { exp
         <input className={campo} value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={300} required autoFocus />
       </label>
       <span className="flex gap-1.5">
-        <button type="submit" disabled={ocupado || referencia.trim().length < 3} className={`${boton} bg-emerald-700 text-white hover:bg-emerald-800`}>
+        <button type="submit" disabled={ocupado || referencia.trim().length < 3} className={`${boton} bg-cdmb-600 text-white hover:bg-cdmb-700`}>
           {ocupado ? "Guardando…" : "Confirmar pago"}
         </button>
         <button type="button" disabled={ocupado} onClick={() => setAbierto(false)} className={`${boton} border border-stone-200 bg-white text-stone-600 hover:bg-stone-50`}>

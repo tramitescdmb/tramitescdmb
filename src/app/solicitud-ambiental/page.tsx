@@ -66,7 +66,7 @@ export default async function SolicitudAmbientalPage() {
           </div>
           <Link
             href="/solicitud-ambiental/ingresar?siguiente=/solicitud-ambiental"
-            className="inline-flex flex-none items-center justify-center gap-1.5 rounded-md bg-cdmb-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cdmb-800"
+            className="inline-flex flex-none items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cdmb-700"
           >
             <UserRound className="h-4 w-4" aria-hidden /> Ingresar o registrarse
           </Link>

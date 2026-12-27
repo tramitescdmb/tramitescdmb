@@ -204,13 +204,13 @@ export function AsistenteAyuda({ modulos, capacidades = [] }: { modulos: ModuloA
           aria-label="Asistente de ayuda del SIC"
           className="fixed inset-x-2 bottom-[7.5rem] z-[60] flex max-h-[75vh] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xl sm:inset-x-auto sm:right-5 sm:w-[24rem]"
         >
-          <header className="flex items-center gap-3 bg-lateral-oscuro px-4 py-3 text-white">
+          <header className="flex items-center gap-3 border-b border-cdmb-200 bg-cdmb-100 px-4 py-3 text-stone-900">
             <IconHelpCircle className="h-6 w-6 flex-none" stroke={1.75} aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-tight">Asistente del SIC</p>
-              <p className="text-[11.5px] leading-tight text-white/70">Le explico procedimientos y le busco datos</p>
+              <p className="text-[11.5px] leading-tight text-stone-600">Le explico procedimientos y le busco datos</p>
             </div>
-            <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar el asistente" className="rounded p-1 hover:bg-white/15">
+            <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar el asistente" className="rounded p-1 hover:bg-cdmb-200">
               <IconX className="h-5 w-5" stroke={1.75} aria-hidden />
             </button>
           </header>
@@ -239,7 +239,7 @@ export function AsistenteAyuda({ modulos, capacidades = [] }: { modulos: ModuloA
                 </Burbuja>
               ) : m.de === "persona" ? (
                 <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[85%] rounded-2xl rounded-br-sm bg-cdmb-700 px-3 py-2 text-white">{m.texto}</p>
+                  <p className="max-w-[85%] rounded-2xl rounded-br-sm bg-cdmb-100 px-3 py-2 text-stone-900">{m.texto}</p>
                 </div>
               ) : (
                 <Burbuja key={m.id} ultima={i === mensajes.length - 1}>
@@ -306,7 +306,7 @@ export function AsistenteAyuda({ modulos, capacidades = [] }: { modulos: ModuloA
         aria-expanded={abierto}
         aria-label={abierto ? "Cerrar el asistente de ayuda" : "Abrir el asistente de ayuda"}
         title="¿Necesita ayuda?"
-        className="fixed bottom-5 right-5 z-[60] flex h-12 items-center gap-2 rounded-full bg-lateral-oscuro px-4 text-sm font-semibold text-white shadow-lg ring-2 ring-white/70 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-lateral-acento"
+        className="fixed bottom-5 right-5 z-[60] flex h-12 items-center gap-2 rounded-full bg-cdmb-600 px-4 text-sm font-semibold text-white shadow-lg ring-2 ring-white/70 transition hover:bg-cdmb-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-cdmb-300"
       >
         {abierto ? <IconX className="h-5 w-5" stroke={2} aria-hidden /> : <IconHelpCircle className="h-5 w-5" stroke={2} aria-hidden />}
         <span className="hidden sm:inline">{abierto ? "Cerrar" : "Ayuda"}</span>

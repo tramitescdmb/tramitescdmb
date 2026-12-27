@@ -65,7 +65,7 @@ export function PanelFisicos({
             <input type="hidden" name="expedienteId" value={expedienteId} />
             <input type="hidden" name="volver" value={`/correspondencia/expedientes/${expedienteId}?pestana=fisicos`} />
             <label className="flex items-center gap-2 text-sm text-stone-700"><input type="checkbox" name="confirmo" value="1" required /> Confirmo que todo el contenido físico quedó digitalizado.</label>
-            <button className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">Dar de baja el físico</button>
+            <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Dar de baja el físico</button>
           </form>
         </section>
       )}

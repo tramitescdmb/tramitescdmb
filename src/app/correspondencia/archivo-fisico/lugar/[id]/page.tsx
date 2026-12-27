@@ -184,7 +184,7 @@ export default async function LugarPage({ params, searchParams }: { params: Prom
                                 <input type="hidden" name="accion" value="baja-fisico" /><input type="hidden" name="expedienteId" value={e.id} /><input type="hidden" name="volver" value={volver} />
                                 <p>El expediente sigue completo en digital. Su parte física deja de tener lugar en el archivo y queda registrado quién la dio de baja y de dónde salió.</p>
                                 <label className="mt-2 flex items-start gap-2"><input type="checkbox" name="confirmo" value="1" className="mt-0.5" required /> Confirmo que todo el contenido físico quedó digitalizado.</label>
-                                <button className="mt-2 rounded-md bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800">Dar de baja el físico</button>
+                                <button className="mt-2 rounded-md bg-cdmb-600 px-3 py-1.5 font-medium text-white hover:bg-cdmb-700">Dar de baja el físico</button>
                               </form>
                             </details>
                           )}
@@ -223,7 +223,7 @@ export default async function LugarPage({ params, searchParams }: { params: Prom
           <p className="mt-1 text-xs text-stone-700">Si el contenido ya quedó digitalizado y la unidad física se retiró, désela de baja: desaparece del armario y queda registrada la fecha.</p>
           <form action={API} method="post" className="mt-2">
             <input type="hidden" name="accion" value="baja-unidad" /><input type="hidden" name="id" value={id} /><input type="hidden" name="padreId" value={lugar.parentId ?? ""} /><input type="hidden" name="volver" value={volver} />
-            <button className="rounded-md bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800">Dar de baja {lugar.tipo === "CAJA" ? "la caja" : "la carpeta"}</button>
+            <button className="rounded-md bg-cdmb-600 px-3 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Dar de baja {lugar.tipo === "CAJA" ? "la caja" : "la carpeta"}</button>
           </form>
         </Panel>
       )}
