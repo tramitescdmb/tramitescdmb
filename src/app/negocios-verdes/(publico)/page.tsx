@@ -43,7 +43,7 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
   const diapositivas: DiapositivaNV[] = banners.length
     ? banners
     : [
-        { tipo: "texto", titulo: "Negocios Verdes CDMB", subtitulo: `${todos.length} negocios verdes en los 13 municipios de la jurisdicción CDMB`, fondo: "#b6dfcd", oscuro: true },
+        { tipo: "texto", titulo: "Negocios Verdes CDMB", subtitulo: `${todos.length} negocios verdes en los 13 municipios de la jurisdicción CDMB`, fondo: "#dceee6", oscuro: true },
         { tipo: "texto", titulo: "¿Qué son los Negocios Verdes?", subtitulo: "Conoce los requisitos y beneficios de hacer parte del programa de la CDMB.", fondo: "#ff8623", oscuro: true, boton: "Conocer más", destino: "/negocios-verdes#que-son" },
         { tipo: "texto", titulo: "Encuentra por categoría", subtitulo: "Agrosistemas, turismo sostenible, biocomercio, tecnologías verdes y más.", fondo: "#dceee6", oscuro: true, boton: "Ver categorías", destino: "/negocios-verdes#categorias" },
         { tipo: "texto", titulo: "13 municipios, un solo directorio", subtitulo: "Bucaramanga, Floridablanca, Girón, Piedecuesta y 9 municipios más de la jurisdicción CDMB.", fondo: "#20272a", oscuro: false, boton: "Buscar por municipio", destino: "/negocios-verdes/buscar" },
@@ -82,8 +82,8 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
       <SeccionNoticiasNV noticias={noticias.slice(0, 3)} total={noticias.length} />
 
       <div className="mt-6">
-        <Onda fondo="#faf8f3" onda="#b6dfcd" />
-        <section className="bg-nv-menu px-5 py-7">
+        <Onda fondo="#faf8f3" onda="#dceee6" />
+        <section className="bg-nv-claro px-5 py-7">
           <div className="mx-auto max-w-[820px] text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/negocios-verdes/iconografia/oso_anteojos_1.png" alt="" className="mx-auto h-16 w-auto" />
@@ -98,7 +98,7 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
             </dl>
           </div>
         </section>
-        <Onda fondo="#b6dfcd" onda="#dceee6" />
+        <Onda fondo="#dceee6" onda="#dceee6" />
       </div>
 
       <InformacionNV categorias={categorias} />
