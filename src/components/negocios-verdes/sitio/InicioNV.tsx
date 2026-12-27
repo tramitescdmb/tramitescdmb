@@ -39,7 +39,7 @@ export function CarruselNV({ diapositivas }: { diapositivas: DiapositivaNV[] }) 
   const boton = "rounded-full bg-black/25 p-1.5 text-white hover:bg-black/40";
 
   return (
-    <section aria-roledescription="carrusel" aria-label="Destacados" className={`relative w-full overflow-hidden ${soloImagenes ? "bg-nv-fondo" : "h-[min(300px,25vw)] min-h-[180px] bg-nv-franja"}`}>
+    <section aria-roledescription="carrusel" aria-label="Destacados" className={`relative w-full overflow-hidden ${soloImagenes ? "bg-nv-fondo" : "h-[min(300px,25vw)] min-h-[180px] bg-nv-menu"}`}>
       <div className="flex h-full transition-transform duration-500 ease-in-out" style={{ transform: `translateX(-${i * 100}%)` }}>
         {diapositivas.map((d, k) => (
           <div key={k} className="h-full w-full flex-none" aria-hidden={k !== i}>
