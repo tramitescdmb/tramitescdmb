@@ -56,8 +56,12 @@ for (const f of jurisdiccion.features) {
   alturas.sort((a, b) => a - b);
   const cabecera = cabeceras.find((c) => sinTildes(c.nom_mpio) === sinTildes(nombre));
   if (!cabecera || !alturas.length) throw new Error(`Faltan datos de ${nombre}`);
+  const [lat, lon] = [numero(cabecera.latitud), numero(cabecera.longitud)];
   municipios[nombre] = {
-    cabecera: await altura(numero(cabecera.latitud), numero(cabecera.longitud)),
+    // Dónde está la cabecera: dice en qué zona del modelo de la NASA cae.
+    lat: Number(lat.toFixed(4)),
+    lon: Number(lon.toFixed(4)),
+    cabecera: await altura(lat, lon),
     // Las alturas que dejan por debajo el 10 % y el 90 % del territorio.
     baja: alturas[Math.floor(alturas.length * 0.1)],
     alta: alturas[Math.floor(alturas.length * 0.9)],

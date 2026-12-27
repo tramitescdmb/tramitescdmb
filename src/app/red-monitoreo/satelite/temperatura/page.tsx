@@ -33,7 +33,7 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
     <>
       <CabeceraSatelite
         titulo="Temperatura del aire"
-        muestra="Temperatura de cada mes en la jurisdicción frente a lo normal, que es el promedio de ese mismo mes de 1991 a 2020, según el modelo de la NASA. Junto a ella, los grados estimados en cada municipio y los que midieron las estaciones del IDEAM. Son meses terminados, no datos en tiempo real."
+        muestra="Temperatura de cada mes en la jurisdicción frente a lo normal, que es el promedio de ese mismo mes de 1991 a 2020, según el modelo de la NASA. Junto a ella, los grados estimados en cada municipio, su diferencia con lo normal y lo que midieron las estaciones del IDEAM. Son meses terminados, no datos en tiempo real."
         csv={acceso.descarga ? `/api/red-monitoreo/satelite?dato=temperatura&mes=${mes}${municipio ? `&municipio=${encodeURIComponent(municipio)}` : ""}` : undefined}
       />
       <FranjaFuente
@@ -44,7 +44,7 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
 
       {municipio && (
         <Suspense key={`c${mes}${municipio}`} fallback={<Consultando>{`Calculando la temperatura de ${municipio}…`}</Consultando>}>
-          <DelMunicipio mes={mes} municipio={municipio} />
+          <DelMunicipio mes={mes} municipio={municipio} anomalia={d?.municipios[municipio]} />
         </Suspense>
       )}
 
@@ -58,7 +58,7 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
             apoyo={
               <>
                 {municipio ? (
-                  <p>El modelo de la NASA da un solo valor para una zona donde caben varios municipios; por eso esta cifra es de toda la jurisdicción.</p>
+                  <p>Es el promedio de las zonas del modelo de la NASA que cubren los 13 municipios.</p>
                 ) : (
                   <Suspense key={mes} fallback={<p>Consultando la medición del IDEAM…</p>}>
                     <Medicion mes={mes} />
@@ -78,7 +78,7 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
       )}
 
       <Suspense key={`p${mes}${municipio ?? ""}`} fallback={<Consultando>Calculando la temperatura de cada municipio…</Consultando>}>
-        <PorMunicipio mes={mes} municipio={municipio} />
+        <PorMunicipio mes={mes} municipio={municipio} anomalias={d?.municipios} />
       </Suspense>
 
       <Suspense key={`${mes}${municipio ?? ""}`} fallback={<Consultando>Consultando las estaciones del IDEAM…</Consultando>}>
@@ -103,22 +103,42 @@ async function Medicion({ mes }: { mes: string }) {
   );
 }
 
+/** «2,1 °C por encima de lo normal». */
+const frente = (d: number) => (redondeada(d) === 0 ? "igual a lo normal" : `${grados(Math.abs(d))} °C ${d > 0 ? "por encima" : "por debajo"} de lo normal`);
+
 const NOTA_ERROR = "Frente a cada estación dejada por fuera, el cálculo se equivocó 0,3 °C (valor central, 2024 a 2026).";
 
 /** Qué municipios se pueden escoger: todos si el mes permite estimar; si no, los que tienen estaciones. */
 const conTemperatura = async (mes: string) => (await temperaturaPorMunicipio(mes))?.municipios ?? temperaturaMedida(mes);
 
-/** La conclusión del municipio: la estimación según la altura y, debajo, lo que midieron sus estaciones. */
-async function DelMunicipio({ mes, municipio }: { mes: string; municipio: string }) {
+/**
+ * La conclusión del municipio: los grados estimados según la altura y cuánto se apartan de lo normal según la NASA. Debajo,
+ * las dos estaciones con normal publicada, para que se vean las dos fuentes.
+ */
+async function DelMunicipio({ mes, municipio, anomalia }: { mes: string; municipio: string; anomalia?: number }) {
   const [estimada, filas] = await Promise.all([temperaturaPorMunicipio(mes), temperaturaMedida(mes)]);
   const propias = (filas ?? []).filter((e) => e.municipio === municipio && e.completo);
   const medido = propias.length > 0 && <p>Medido allí: {propias.map((e) => `${grados(e.media)} °C en ${e.nombre}`).join("; ")}.</p>;
   const x = estimada?.municipios.find((m) => m.municipio === municipio);
+  const conNormal = (filas ?? []).flatMap((e) => {
+    const normal = e.temperaturaNormal?.[Number(mes.slice(5)) - 1];
+    if (!e.completo || typeof normal !== "number") return [];
+    const d = redondeada(redondeada(e.media) - normal);
+    return [`${d === 0 ? "igual a lo normal" : `${grados(Math.abs(d))} °C ${d > 0 ? "por encima" : "por debajo"}`} en ${e.nombre} (${e.municipio})`];
+  });
+  const hayAnomalia = typeof anomalia === "number" && Number.isFinite(anomalia);
+  const normales = hayAnomalia && (
+    <>
+      <p>{conNormal.length > 0 ? `Medido en las estaciones con normal publicada: ${conNormal.join(" y ")}.` : "Este mes ninguna estación con normal publicada tiene registro suficiente para comprobarlo."}</p>
+      <p>La diferencia de la NASA es la de la zona del municipio y casi no cambia de un municipio a otro. Error medio frente a esas dos estaciones: de 0,5 a 0,7 °C.{Math.abs(anomalia) < 0.5 && " Con diferencias menores de 0,5 °C el modelo acierta menos si fue más caliente o más frío."}</p>
+    </>
+  );
   if (!estimada || !x) {
     return (
       <SinFuente>
         En {nombreMes(mes)} no hay estaciones suficientes para estimar la temperatura de {municipio}.
         {propias.length > 0 && ` Medido allí: ${propias.map((e) => `${grados(e.media)} °C en ${e.nombre}`).join("; ")}.`}
+        {hayAnomalia && ` Según la NASA, el mes estuvo ${frente(anomalia)} en su zona.`}
       </SinFuente>
     );
   }
@@ -128,18 +148,19 @@ async function DelMunicipio({ mes, municipio }: { mes: string; municipio: string
       rotulo={`Conclusión para ${municipio}`}
       apoyo={
         <>
+          {normales}
           <p>En la mayor parte del municipio, según la altura, entre {grados(x.fria)} y {grados(x.calida)} °C.{x.cabecera > x.calida && " La cabecera está más baja que casi todo el municipio; por eso allí hace más calor."}</p>
           {medido}
           <p>Es una estimación con {numero(estimada.estaciones)} estaciones del IDEAM y la altura del terreno. {NOTA_ERROR}</p>
         </>
       }
     >
-      <Texto>{`En ${nombreMes(mes)} la temperatura media en la cabecera de ${municipio}, a ${numero(x.altura)} m de altura, fue de cerca de **${grados(x.cabecera)} °C**.`}</Texto>
+      <Texto>{`En ${nombreMes(mes)} la temperatura media en la cabecera de ${municipio}, a ${numero(x.altura)} m de altura, fue de cerca de **${grados(x.cabecera)} °C**${hayAnomalia ? `, **${frente(anomalia)}** de ${soloMes(mes)} según la NASA` : ""}.`}</Texto>
     </Destacado>
   );
 }
 
-async function PorMunicipio({ mes, municipio }: { mes: string; municipio?: string }) {
+async function PorMunicipio({ mes, municipio, anomalias }: { mes: string; municipio?: string; anomalias?: Record<string, number> }) {
   const d = await temperaturaPorMunicipio(mes);
   if (!d) return municipio ? null : <SinFuente>En {nombreMes(mes)} no hay estaciones suficientes para estimar la temperatura de cada municipio.</SinFuente>;
   const enLoBajo = d.municipios.filter((x) => x.cabecera > x.calida).map((x) => x.municipio);
@@ -151,6 +172,7 @@ async function PorMunicipio({ mes, municipio }: { mes: string; municipio?: strin
             <th scope="col" className="py-1.5 font-medium">Municipio</th>
             <th scope="col" className="hidden py-1.5 pl-2 text-right font-medium sm:table-cell">Altura de la cabecera</th>
             <th scope="col" className="py-1.5 pl-2 text-right font-medium">En la cabecera</th>
+            {anomalias && <th scope="col" className="py-1.5 pl-2 text-right font-medium">Frente a lo normal</th>}
             <th scope="col" className="py-1.5 pl-2 text-right font-medium">En la mayor parte del municipio</th>
           </tr>
         </thead>
@@ -160,12 +182,13 @@ async function PorMunicipio({ mes, municipio }: { mes: string; municipio?: strin
               <th scope="row" className="py-1.5 text-left font-medium text-stone-900">{x.municipio}</th>
               <td className="hidden py-1.5 pl-2 text-right sm:table-cell">{numero(x.altura)} m</td>
               <td className="py-1.5 pl-2 text-right font-medium">{grados(x.cabecera)} °C</td>
+              {anomalias && <td className="py-1.5 pl-2 text-right">{conSigno(anomalias[x.municipio])}</td>}
               <td className="py-1.5 pl-2 text-right">{grados(x.fria)} a {grados(x.calida)} °C</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-stone-500">Temperatura media del mes. Es una estimación, no una medición en cada municipio: la temperatura baja 5,8 °C por cada 1.000 m de altura y el nivel del mes lo fijan {numero(d.estaciones)} estaciones. {NOTA_ERROR}{enLoBajo.length > 0 && ` Cuando la cabecera está más baja que casi todo su municipio (${enLoBajo.join(", ")}), su cifra queda por encima del rango.`}</p>
+      <p className="mt-2 text-xs text-stone-500">Temperatura media del mes. Es una estimación, no una medición en cada municipio: la temperatura baja 5,8 °C por cada 1.000 m de altura y el nivel del mes lo fijan {numero(d.estaciones)} estaciones. {NOTA_ERROR}{anomalias && " «Frente a lo normal» es la diferencia con el promedio de ese mes de 1991 a 2020 que da el modelo de la NASA para la zona de cada cabecera (error medio de 0,5 a 0,7 °C)."}{enLoBajo.length > 0 && ` Cuando la cabecera está más baja que casi todo su municipio (${enLoBajo.join(", ")}), su cifra queda por encima del rango.`}</p>
     </TarjetaTablero>
   );
 }

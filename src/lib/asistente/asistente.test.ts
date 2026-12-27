@@ -298,6 +298,7 @@ describe("Red de monitoreo", () => {
     ["filtrar los datos satelitales por municipio", "red-satelitales"],
     ["cuanto llovio en giron", "red-satelitales"],
     ["que temperatura hubo en vetas", "red-satelitales"],
+    ["bucaramanga estuvo mas caliente de lo normal", "red-satelitales"],
   ])("«%s» → %s", (pregunta, id) => {
     expect(guiaDe(pregunta, todo, "RED_MONITOREO")).toBe(id);
   });
