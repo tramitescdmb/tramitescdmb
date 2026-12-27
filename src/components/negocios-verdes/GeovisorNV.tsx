@@ -577,7 +577,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                     <span className="h-3 w-3 rounded-full border-2 border-white bg-nv-vivo shadow" aria-hidden /> Negocio verde
                   </li>
                   <li className="flex items-center gap-2">
-                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-nv-oscuro text-[8px] font-bold text-white" aria-hidden>
+                    <span className="flex h-4 w-4 items-center justify-center rounded-full border border-cdmb-600 bg-cdmb-200 text-[8px] font-bold text-cdmb-950" aria-hidden>
                       3
                     </span>
                     Grupo de negocios (acérquese para verlos)

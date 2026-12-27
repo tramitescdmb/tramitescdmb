@@ -24,11 +24,11 @@ export function SelectorAnios({
             href={href(o.valor)}
             aria-current={activo ? "true" : undefined}
             className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-medium tabular-nums transition ${
-              activo ? "border-cdmb-600 bg-cdmb-600 text-white" : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
+              activo ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
             }`}
           >
             {o.etiqueta}
-            <span className={activo ? "text-white/80" : "text-stone-400"}>{o.total.toLocaleString("es-CO")}</span>
+            <span className={activo ? "text-cdmb-900" : "text-stone-400"}>{o.total.toLocaleString("es-CO")}</span>
           </Link>
         );
       })}

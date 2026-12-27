@@ -107,7 +107,7 @@ export async function AvanceExpediente({
                         </span>
                         <span
                           className={`flex-none rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                            p.estado === "ACTUAL" ? "bg-cdmb-600 text-white" : p.estado === "HECHO" ? "bg-emerald-50 text-emerald-700" : "bg-stone-50 text-stone-400"
+                            p.estado === "ACTUAL" ? "bg-cdmb-200 text-cdmb-950" : p.estado === "HECHO" ? "bg-emerald-50 text-emerald-700" : "bg-stone-50 text-stone-400"
                           }`}
                         >
                           {p.estado === "ACTUAL" ? "En curso" : p.estado === "HECHO" ? "Hecho" : "Pendiente"}

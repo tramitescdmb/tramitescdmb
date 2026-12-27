@@ -191,7 +191,7 @@ export function htmlInformeNV(opts: {
   ul{margin:6px 0 0 18px}
   .pie{color:#888;font-size:11px;margin-top:28px;border-top:1px solid #ddd;padding-top:8px}
   .mapa{width:100%;height:360px;border:1px solid #ddd;border-radius:8px;margin-top:8px}
-  .btn{display:inline-block;margin:8px 0;padding:8px 16px;background:#0b7a2a;color:#fff;border:0;border-radius:6px;font:inherit;cursor:pointer}
+  .btn{display:inline-block;margin:8px 0;padding:8px 16px;background:#038F67;color:#fff;border:0;border-radius:6px;font:inherit;cursor:pointer}
   @media print{a{color:inherit;text-decoration:none} .btn{display:none} .mapa{height:300px}}
 </style></head><body>
 <h1>${escHtml(titulo)}</h1>

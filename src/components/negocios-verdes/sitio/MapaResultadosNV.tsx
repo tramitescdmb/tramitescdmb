@@ -22,7 +22,7 @@ export function htmlPinNV(fotoUrl: string | null, tamano = 36) {
 /** Grupo de pines: círculo verde oscuro con el número, como en la plataforma anterior. */
 export function htmlGrupoNV(n: number) {
   const t = n < 10 ? 34 : n < 100 ? 40 : 46;
-  return `<span style="display:flex;align-items:center;justify-content:center;width:${t}px;height:${t}px;border-radius:9999px;background:#026b4d;color:#fff;font-weight:700;font-size:14px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${n}</span>`;
+  return `<span style="display:flex;align-items:center;justify-content:center;width:${t}px;height:${t}px;border-radius:9999px;background:#b6dfcd;color:#042f1f;font-weight:700;font-size:14px;border:2px solid #038f67;box-shadow:0 2px 6px rgba(0,0,0,.3)">${n}</span>`;
 }
 
 export function htmlAvisoNV(p: PuntoMapaNV, destino = "_self") {

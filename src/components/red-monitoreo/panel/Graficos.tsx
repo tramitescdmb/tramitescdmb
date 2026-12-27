@@ -227,7 +227,7 @@ export function tono(v: number, min: number, max: number) {
 export function MatrizPanel({ rotulo, anios, filas, totales, resumen, pie = resumen, unidad, elegida, alElegir, anioElegido, alElegirAnio }: { rotulo: string; anios: string[]; filas: FilaMatriz[]; totales: (number | null)[]; resumen: string; /** Rótulo de la última fila, si no es el mismo de la última columna. */ pie?: string; unidad: string; anioElegido?: string; alElegirAnio?: (anio: string) => void } & Eleccion) {
   const vs = filas.flatMap((f) => f.celdas.filter((x) => x !== null));
   const [min, max] = [Math.min(...vs), Math.max(...vs)];
-  const boton = (activo: boolean) => `rounded px-1 font-medium enabled:hover:underline ${activo ? "bg-stone-900 text-white" : "text-stone-700"}`;
+  const boton = (activo: boolean) => `rounded px-1 font-medium enabled:hover:underline ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700"}`;
   const vacia = <span className="text-stone-400">–</span>;
   return (
     <Extenso total={plural(filas.length, "fila", "filas")}>

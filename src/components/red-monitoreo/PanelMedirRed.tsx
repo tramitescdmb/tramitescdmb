@@ -28,7 +28,7 @@ const AYUDA: Record<ModoMedir, string> = {
 const RADIOS = [1000, 2000, 5000, 10000];
 const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
 const BOTON = "inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-40";
-const opcion = (activa: boolean) => `rounded-md border px-2 py-1.5 text-xs font-medium ${activa ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`;
+const opcion = (activa: boolean) => `rounded-md border px-2 py-1.5 text-xs font-medium ${activa ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`;
 
 export function PanelMedirRed({
   modo,

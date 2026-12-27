@@ -15,7 +15,7 @@ export async function PublicShellHeader() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={config.logoUrl} alt="CDMB" className="h-9 w-auto flex-none" />
           ) : (
-            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-cdmb-600 text-sm font-bold text-white">
+            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-cdmb-100 text-sm font-bold text-cdmb-800">
               C
             </span>
           )}

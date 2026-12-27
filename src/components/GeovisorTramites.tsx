@@ -570,7 +570,7 @@ export function GeovisorTramites({
           iconCreateFunction: (c) =>
             L.divIcon({
               className: "",
-              html: `<div title="${c.getChildCount()} trámites en este sitio: haga clic para separarlos" style="display:flex;align-items:center;justify-content:center;gap:2px;width:34px;height:34px;border-radius:9999px;background:#1b2a20;border:2px solid #ffffff;color:#ffffff;font:700 11px/1 Inter,Arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.5)"><span style="font-size:9px;opacity:.75">${letra}</span>${c.getChildCount()}</div>`,
+              html: `<div title="${c.getChildCount()} trámites en este sitio: haga clic para separarlos" style="display:flex;align-items:center;justify-content:center;gap:2px;width:34px;height:34px;border-radius:9999px;background:#b6dfcd;border:2px solid #038f67;color:#042f1f;font:700 11px/1 Inter,Arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.5)"><span style="font-size:9px;opacity:.75">${letra}</span>${c.getChildCount()}</div>`,
               iconSize: [34, 34],
               iconAnchor: [17, 17],
             }),
@@ -1510,7 +1510,7 @@ function PanelCapas({
     <div className="space-y-3">
       <label className="flex items-center gap-2 text-sm text-stone-700">
         <input type="checkbox" checked={capaTramites} onChange={(e) => onCapaTramites(e.target.checked)} />
-        <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-graphite-900 text-[10px] font-bold text-white" aria-hidden>
+        <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full border-2 border-cdmb-600 bg-cdmb-200 text-[10px] font-bold text-cdmb-950" aria-hidden>
           T
         </span>
         Trámites ambientales 2.0 ({totalTramites})

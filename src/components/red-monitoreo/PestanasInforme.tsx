@@ -17,7 +17,7 @@ export function PestanasInforme({ actual }: { actual: (typeof PESTANAS)[number][
           prefetch={false}
           href={p.href}
           aria-current={p.clave === actual ? "true" : undefined}
-          className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium ${p.clave === actual ? "bg-cdmb-600 text-white" : "bg-white text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}
+          className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium ${p.clave === actual ? "bg-cdmb-200 text-cdmb-950" : "bg-white text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}
         >
           <Icono de={p.nombre} />
           {p.nombre}

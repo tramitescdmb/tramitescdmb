@@ -67,7 +67,7 @@ export default async function ExpedientesFisicosPage({ searchParams }: { searchP
 
       <div className="flex flex-wrap items-center gap-2">
         {(Object.keys(VISTAS) as (keyof typeof VISTAS)[]).map((k) => (
-          <Link key={k} href={enlace({ ver: k })} className={`rounded-full border px-3 py-1 text-xs font-medium ${k === ver ? "border-cdmb-600 bg-cdmb-600 text-white" : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"}`}>{VISTAS[k].etiqueta}</Link>
+          <Link key={k} href={enlace({ ver: k })} className={`rounded-full border px-3 py-1 text-xs font-medium ${k === ver ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"}`}>{VISTAS[k].etiqueta}</Link>
         ))}
         <form className="ml-auto flex gap-2">
           <input type="hidden" name="ver" value={ver} />

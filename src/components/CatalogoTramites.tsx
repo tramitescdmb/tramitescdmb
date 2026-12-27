@@ -96,7 +96,7 @@ export function CatalogoTramites({
           <BotonCategoria
             activo={filtro === null}
             onClick={() => setFiltro(null)}
-            clasesIcono="bg-graphite-800 text-white"
+            clasesIcono="bg-cdmb-200 text-cdmb-900"
             borde="border-graphite-800"
             icono={<LayoutGrid className="h-5 w-5" />}
             etiqueta="Todas"

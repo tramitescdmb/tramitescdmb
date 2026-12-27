@@ -71,14 +71,14 @@ export function PortadaAnalisis({ muestra, totales, inferencia, estadistico, tec
               prefetch={false}
               href={o.href}
               aria-current={o.activa ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-lg border-2 px-4 py-3 transition-colors ${o.activa ? "border-cdmb-600 bg-cdmb-600 text-white" : "border-stone-200 bg-white text-stone-900 hover:border-cdmb-600 hover:bg-cdmb-50"}`}
+              className={`flex items-center gap-3 rounded-lg border-2 px-4 py-3 transition-colors ${o.activa ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-200 bg-white text-stone-900 hover:border-cdmb-600 hover:bg-cdmb-50"}`}
             >
               <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-full ${o.activa ? "bg-white text-cdmb-700" : "bg-cdmb-50 text-cdmb-700"}`}>
                 <Icono de={o.nombre} className="h-5 w-5" />
               </span>
               <span className="min-w-0">
                 <span className="block text-base font-semibold leading-tight">{o.nombre}</span>
-                <span className={`block text-xs ${o.activa ? "text-white/85" : "text-stone-600"}`}>{o.texto}</span>
+                <span className={`block text-xs ${o.activa ? "text-cdmb-900" : "text-stone-600"}`}>{o.texto}</span>
               </span>
             </Link>
           </div>

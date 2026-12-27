@@ -37,7 +37,7 @@ export default async function LoginPage({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={config.logoUrl} alt="CDMB" className="mx-auto mb-3 h-10 w-auto" />
           ) : (
-            <span className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-cdmb-600 text-lg font-bold text-white">
+            <span className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-cdmb-100 text-lg font-bold text-cdmb-800">
               C
             </span>
           )}

@@ -86,10 +86,10 @@ export default function PlanNacionalNV() {
             {METAS.map(([n, t]) => (
               <div
                 key={t}
-                className="rounded-[12px] bg-nv-oscuro p-5 text-white"
+                className="rounded-[12px] border border-cdmb-200 bg-nv-claro p-5 text-nv-texto"
               >
                 <dt className="text-3xl font-bold">{n}</dt>
-                <dd className="text-sm text-white/90">{t}</dd>
+                <dd className="text-sm">{t}</dd>
               </div>
             ))}
           </dl>

@@ -145,7 +145,7 @@ export function GestionSolicitudVital({
               type="button"
               disabled={enviando || !motivo.trim()}
               onClick={() => enviar("descartar")}
-              className="rounded-md bg-stone-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800 disabled:opacity-60"
+              className="rounded-md bg-cdmb-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700 disabled:opacity-60"
             >
               No convertir
             </button>

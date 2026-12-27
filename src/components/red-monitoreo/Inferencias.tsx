@@ -81,7 +81,7 @@ export function Cruces({ filas, items }: { filas: InferenciaDe[]; items: Record<
         <li key={f.titulo} className="rm-entra break-inside-avoid" style={{ animationDelay: `${i * 45}ms` }}>
           <a href={`#${ancla(f.titulo)}`} className="flex h-full flex-col gap-2.5 rounded-lg border border-stone-200 bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-cdmb-600 hover:shadow-md">
             <span className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-cdmb-600 text-white [print-color-adjust:exact]">
+              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-cdmb-200 text-cdmb-950 [print-color-adjust:exact]">
                 <Icono de={f.titulo} className="h-[1.125rem] w-[1.125rem]" />
               </span>
               <span className="min-w-0 text-[13px] font-semibold leading-tight text-cdmb-700">{f.enunciado}</span>
@@ -117,7 +117,7 @@ export function Inferencias({ filas, items, enTarjeta = false, analisis }: { fil
       {filas.map((f) => (
         <li key={f.titulo} id={ancla(f.titulo)} className="scroll-mt-4 break-inside-avoid space-y-4 py-6 first:pt-0 last:pb-0 print:space-y-2 print:py-3">
           <div className="flex flex-wrap items-start gap-3">
-            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-cdmb-600 text-white [print-color-adjust:exact]">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-cdmb-200 text-cdmb-950 [print-color-adjust:exact]">
               <Icono de={f.titulo} className="h-5 w-5" />
             </span>
             <div className="min-w-[13rem] flex-1">

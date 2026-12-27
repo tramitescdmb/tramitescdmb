@@ -221,7 +221,7 @@ export const MapaUbicacion = forwardRef<MapaUbicacionHandle, { municipio: string
     const avisoRango = punto ? avisoFueraDeSantander(punto.lat, punto.lon) : null;
 
     const tabClase = (activa: boolean) =>
-      `rounded-md px-2.5 py-1 text-xs font-medium ${activa ? "bg-stone-900 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:bg-stone-50 hover:text-stone-900"}`;
+      `rounded-md px-2.5 py-1 text-xs font-medium ${activa ? "bg-cdmb-200 text-cdmb-950" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:bg-stone-50 hover:text-stone-900"}`;
 
     return (
       <div className="space-y-3">

@@ -94,9 +94,9 @@ export async function xlsxContratos(filas: FilaExportContrato[], filtrosTexto: s
   COLUMNAS.forEach((c, i) => {
     filaEncabezado.getCell(i + 1).value = c.header;
   });
-  filaEncabezado.font = { bold: true, color: { argb: "FFFFFFFF" } };
+  filaEncabezado.font = { bold: true, color: { argb: "FF042F1F" } };
   filaEncabezado.eachCell((cell) => {
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF038F67" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDCEEE6" } };
   });
 
   for (const f of filas) {

@@ -560,7 +560,7 @@ export default async function ExpedienteDetallePage({
           {cerrado && (
             <a
               href="#gestion-documental"
-              className="inline-flex items-center gap-1 rounded-sm bg-stone-800 px-2 py-0.5 text-xs font-medium text-white hover:bg-stone-700"
+              className="inline-flex items-center gap-1 rounded-sm bg-cdmb-200 px-2 py-0.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300"
             >
               <Lock className="h-3 w-3" aria-hidden />
               Cerrado y archivado

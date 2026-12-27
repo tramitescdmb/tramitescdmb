@@ -173,12 +173,12 @@ export function InformacionNV({ categorias }: { categorias: CategoriaPublicaNV[]
 
       {/* Plan Nacional */}
       <section aria-label="Plan Nacional de Negocios Verdes" className="px-5 pb-12">
-        <div className="mx-auto flex max-w-[1000px] flex-col gap-5 rounded-[20px] bg-nv-oscuro p-6 text-white md:flex-row md:items-center">
+        <div className="mx-auto flex max-w-[1000px] flex-col gap-5 rounded-[20px] border border-cdmb-200 bg-nv-claro p-6 text-nv-texto md:flex-row md:items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/negocios-verdes/iconografia/frailejon_2.png" alt="" className="h-24 w-24 flex-none object-contain" />
           <div className="flex-1">
             <h2 className="text-lg font-semibold">Meta nacional a 2030: 12.630 negocios verdes verificados</h2>
-            <p className="mt-1 text-sm text-white/90">Este directorio es la implementación local de la CDMB del Plan Nacional de Negocios Verdes 2022-2030.</p>
+            <p className="mt-1 text-sm">Este directorio es la implementación local de la CDMB del Plan Nacional de Negocios Verdes 2022-2030.</p>
           </div>
           <Link prefetch={false} href="/negocios-verdes/plan-nacional" className="rounded-[8px] bg-white px-4 py-2 text-sm font-semibold text-nv-oscuro hover:bg-nv-claro">
             Conocer el Plan Nacional →

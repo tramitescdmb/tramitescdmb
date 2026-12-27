@@ -23,7 +23,7 @@ export function LineaEstadoConcepto({
             <li key={e.clave} className="flex items-center gap-1">
               <span
                 className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 font-medium ${
-                  enCurso ? (etapa === "DEVUELTO" ? "bg-amber-100 text-amber-900" : "bg-cdmb-600 text-white") : hecho ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-400"
+                  enCurso ? (etapa === "DEVUELTO" ? "bg-amber-100 text-amber-900" : "bg-cdmb-200 text-cdmb-950") : hecho ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-400"
                 }`}
               >
                 {hecho && <Check className="h-3 w-3" aria-hidden />}

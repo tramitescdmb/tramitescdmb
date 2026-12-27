@@ -91,7 +91,7 @@ export function MobileNav({
 
             <div className="border-t border-white/10 bg-lateral-oscuro p-3">
               <Link prefetch={false} href="/mi-cuenta" className="flex items-center gap-2.5 rounded-xl px-2 py-2 hover:bg-white/10">
-                <span className="flex h-8 w-8 flex-none items-center justify-center rounded bg-acento-500 text-xs font-semibold text-white">
+                <span className="flex h-8 w-8 flex-none items-center justify-center rounded bg-cdmb-100 text-xs font-semibold text-cdmb-800">
                   {iniciales}
                 </span>
                 <div className="min-w-0 flex-1">

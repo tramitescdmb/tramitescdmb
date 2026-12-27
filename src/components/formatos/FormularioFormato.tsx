@@ -191,7 +191,7 @@ function CampoFormato({
                 disabled={soloLectura}
                 onClick={() => onCambio(campo.id, str === o ? "" : o)}
                 aria-pressed={str === o}
-                className={`min-w-16 rounded-md border px-3 py-1.5 text-sm ${str === o ? "border-cdmb-600 bg-cdmb-600 text-white" : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"}${borde}`}
+                className={`min-w-16 rounded-md border px-3 py-1.5 text-sm ${str === o ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"}${borde}`}
               >
                 {o}
               </button>

@@ -82,10 +82,10 @@ export default async function FondoHistoricoPage({ searchParams }: { searchParam
               href={`/correspondencia/fondo?fondo=${primero.id}`}
               aria-current={activo ? "page" : undefined}
               className={`flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors ${
-                activo ? "bg-stone-900 text-white" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+                activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
               }`}
             >
-              <Archive className={`h-4 w-4 ${activo ? "text-white" : "text-stone-400"}`} aria-hidden />
+              <Archive className={`h-4 w-4 ${activo ? "text-cdmb-950" : "text-stone-400"}`} aria-hidden />
               {g.label}
             </Link>
           );

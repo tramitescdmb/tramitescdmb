@@ -82,12 +82,12 @@ export function BandejaPendientes({ secciones }: { secciones: SeccionAlertasModu
               type="button"
               onClick={() => setActivo(p.id)}
               className={`inline-flex flex-none items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-medium transition ${
-                activo === p.id ? "bg-stone-900 text-white" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+                activo === p.id ? "bg-cdmb-200 text-cdmb-950" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
               }`}
             >
               {p.etiqueta}
               {p.total > 0 && (
-                <span className={`rounded-sm px-1.5 text-[10px] ${activo === p.id ? "bg-white/20" : "bg-amber-100 text-amber-800"}`}>{p.total}</span>
+                <span className={`rounded-sm px-1.5 text-[10px] ${activo === p.id ? "bg-white/70" : "bg-amber-100 text-amber-800"}`}>{p.total}</span>
               )}
             </button>
           ))}

@@ -45,7 +45,7 @@ export function DocumentosParaRadicar({
               onClick={() => setFiltro(f.id)}
               aria-pressed={filtro === f.id}
               className={`rounded-sm px-3 py-1 text-xs font-medium transition ${
-                filtro === f.id ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+                filtro === f.id ? "bg-cdmb-200 text-cdmb-950" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
               }`}
             >
               {f.etiqueta}

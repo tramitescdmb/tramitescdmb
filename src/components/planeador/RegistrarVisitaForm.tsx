@@ -377,7 +377,7 @@ export function RegistrarVisitaForm({
         onClick={() => alternarTema(t.id)}
         aria-pressed={activo}
         className={`inline-flex items-center gap-1 rounded-sm border px-2.5 py-1 text-left text-xs ${
-          activo ? "border-cdmb-600 bg-cdmb-600 text-white" : "border-stone-200 bg-white text-stone-700 hover:border-cdmb-300 hover:bg-cdmb-50"
+          activo ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-200 bg-white text-stone-700 hover:border-cdmb-300 hover:bg-cdmb-50"
         }`}
       >
         {activo && <Check className="h-3 w-3 flex-none" aria-hidden />}
