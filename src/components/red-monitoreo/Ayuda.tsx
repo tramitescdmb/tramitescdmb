@@ -16,7 +16,7 @@ export function Ayuda({ titulo, children }: { titulo: string; children: ReactNod
         aria-controls={id}
         onPointerEnter={(e) => e.pointerType === "mouse" && setAbierta(true)}
         onClick={(e) => setAbierta((e.nativeEvent as PointerEvent).pointerType === "mouse" || !abierta)}
-        className={`flex h-9 w-9 items-center justify-center rounded-md border ${abierta ? "border-cdmb-600 bg-cdmb-600 text-white" : "border-stone-300 bg-white text-cdmb-700"}`}
+        className={`flex h-9 w-9 items-center justify-center rounded-md border ${abierta ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-300 bg-white text-cdmb-700"}`}
       >
         <Info className="h-[18px] w-[18px]" aria-hidden />
       </button>

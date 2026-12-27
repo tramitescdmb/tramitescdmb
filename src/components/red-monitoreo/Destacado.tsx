@@ -4,7 +4,7 @@ import type { Tono } from "@/lib/red-monitoreo-comentarios";
 
 const TONOS: Record<Tono, { icono: typeof Lightbulb; caja: string; sello: string; rotulo: string }> = {
   alerta: { icono: TriangleAlert, caja: "border-red-600 bg-red-50", sello: "bg-red-600", rotulo: "text-red-800" },
-  bien: { icono: CircleCheck, caja: "border-cdmb-600 bg-cdmb-50", sello: "bg-cdmb-600", rotulo: "text-cdmb-800" },
+  bien: { icono: CircleCheck, caja: "border-cdmb-600 bg-cdmb-50", sello: "bg-cdmb-200 !text-cdmb-950", rotulo: "text-cdmb-800" },
   dato: { icono: Lightbulb, caja: "border-sky-600 bg-sky-50", sello: "bg-sky-600", rotulo: "text-sky-900" },
 };
 

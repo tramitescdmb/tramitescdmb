@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 export function EncabezadoPaso({ numero, icono, titulo, descripcion }: { numero: number; icono: ReactNode; titulo: string; descripcion?: ReactNode }) {
   return (
     <div className="mb-3 flex items-start gap-3">
-      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-cdmb-600 text-sm font-semibold text-white" aria-hidden>
+      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-cdmb-200 text-sm font-semibold text-cdmb-950" aria-hidden>
         {numero}
       </span>
       <div className="min-w-0">

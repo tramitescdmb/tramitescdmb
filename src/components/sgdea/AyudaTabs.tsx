@@ -26,7 +26,7 @@ export function AyudaTabs({
               aria-selected={sel}
               onClick={() => setActivo(g.id)}
               className={`flex-1 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors ${
-                sel ? "bg-stone-900 text-white" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+                sel ? "bg-cdmb-200 text-cdmb-950" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
               }`}
             >
               {g.label}

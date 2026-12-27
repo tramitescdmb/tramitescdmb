@@ -26,7 +26,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
               // eslint-disable-next-line @next/next/no-img-element
               <img src={config.logoUrl} alt="CDMB" className="h-9 w-auto flex-none" />
             ) : (
-              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-cdmb-600 text-white">
+              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-cdmb-100 text-cdmb-800">
                 <Activity className="h-5 w-5" aria-hidden />
               </span>
             )}

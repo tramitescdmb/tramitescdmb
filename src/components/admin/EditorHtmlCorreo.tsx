@@ -216,7 +216,7 @@ export const EditorHtmlCorreo = forwardRef<EditorHtmlHandle, Props>(function Edi
                 setVentana(null);
                 setModo(m);
               }}
-              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-stone-600 aria-pressed:bg-stone-800 aria-pressed:text-white"
+              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-stone-600 aria-pressed:bg-cdmb-200 aria-pressed:text-cdmb-950"
             >
               {m === "visual" ? <Eye className="h-3 w-3" aria-hidden /> : <Code2 className="h-3 w-3" aria-hidden />}
               {m === "visual" ? "Visual" : "HTML"}

@@ -56,7 +56,7 @@ export function CampoPeriodo({ desde, hasta, clave, disponible, limites = dispon
               flushSync(() => poner({ clave: p.clave, ...rangoDe(p.clave, disponible) }));
               formulario?.requestSubmit();
             }}
-            className={`rounded-full px-3 py-1 text-xs font-medium ${valor.clave === p.clave ? "bg-stone-900 text-white" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${valor.clave === p.clave ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}
           >
             {p.nombre}
           </button>

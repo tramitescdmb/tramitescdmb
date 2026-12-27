@@ -185,7 +185,7 @@ const SIN_REDUCCION = Object.fromEntries(TODAS.map((k) => [k, 0])) as Reduccione
 
 const Paso = ({ n, children }: { n: number; children: string }) => (
   <h3 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-    <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-cdmb-600 text-xs text-white [print-color-adjust:exact]">{n}</span>
+    <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-cdmb-200 text-xs text-cdmb-950 [print-color-adjust:exact]">{n}</span>
     {children}
   </h3>
 );
@@ -287,10 +287,10 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
                       setTipo(e.tipo);
                       setPedida({ ...e.valores! });
                     }}
-                    className={`block w-full rounded-md border px-3 py-1.5 text-left text-sm font-medium disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-500 ${tipo === e.tipo ? "border-cdmb-600 bg-cdmb-600 text-white" : "border-stone-300 bg-white text-stone-800 hover:bg-stone-50"}`}
+                    className={`block w-full rounded-md border px-3 py-1.5 text-left text-sm font-medium disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-500 ${tipo === e.tipo ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-300 bg-white text-stone-800 hover:bg-stone-50"}`}
                   >
                     {e.nombre}
-                    <span className={`block text-xs font-normal ${tipo === e.tipo ? "text-white" : "text-stone-600"}`}>{e.nota}</span>
+                    <span className={`block text-xs font-normal ${tipo === e.tipo ? "text-cdmb-900" : "text-stone-600"}`}>{e.nota}</span>
                   </button>
                 ))}
               </div>

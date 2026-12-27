@@ -30,7 +30,7 @@ const formato = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle:
 function Paso({ n, icono, titulo }: { n: number; icono: React.ReactNode; titulo: string }) {
   return (
     <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-      <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-cdmb-600 text-xs font-semibold text-white">{n}</span>
+      <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-cdmb-200 text-xs font-semibold text-cdmb-950">{n}</span>
       <span className="text-cdmb-600">{icono}</span>
       {titulo}
     </h2>

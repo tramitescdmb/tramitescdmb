@@ -102,7 +102,7 @@ export function MiniPlaneador({ agenda, planificador, titulo = "Mis visitas" }: 
               <span className={`text-[11px] ${esHoy ? "font-semibold text-cdmb-700" : "text-stone-400"}`}>{SEMANA[i]}</span>
               <span
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
-                  esHoy ? "bg-cdmb-600 text-white" : d < hoy ? "text-stone-400" : "text-stone-800"
+                  esHoy ? "bg-cdmb-200 text-cdmb-950" : d < hoy ? "text-stone-400" : "text-stone-800"
                 }`}
               >
                 {Number(d.slice(8))}

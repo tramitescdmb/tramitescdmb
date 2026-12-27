@@ -184,7 +184,7 @@ export async function ListadoExpedientes({ sp, soloArchivados = false }: { sp: P
                 key={anio}
                 href={conFiltro({ desde: `${anio}-01-01`, hasta: `${anio}-12-31` })}
                 className={`rounded-sm px-3 py-1 text-xs font-medium ${
-                  activa ? "bg-stone-900 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:bg-stone-50 hover:text-stone-900"
+                  activa ? "bg-cdmb-200 text-cdmb-950" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:bg-stone-50 hover:text-stone-900"
                 }`}
               >
                 {anio}

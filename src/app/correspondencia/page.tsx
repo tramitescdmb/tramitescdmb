@@ -201,7 +201,7 @@ export default async function CorrespondenciaBandejaPage({
                 key={etiqueta}
                 href={href}
                 className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors ${
-                  activo ? "bg-stone-900 text-white" : "text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+                  activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-600 hover:bg-stone-100 hover:text-stone-900"
                 }`}
               >
                 <Icono className="h-4 w-4" aria-hidden />

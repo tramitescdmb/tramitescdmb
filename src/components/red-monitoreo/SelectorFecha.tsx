@@ -12,7 +12,7 @@ const DIAS = ["lu", "ma", "mi", "ju", "vi", "sá", "do"];
 const dos = (n: number) => String(n).padStart(2, "0");
 
 const CELDA = "rounded-md py-1.5 text-center text-sm tabular-nums";
-const activa = (elegida: boolean) => (elegida ? "bg-cdmb-600 font-semibold text-white" : "text-stone-800 hover:bg-cdmb-50");
+const activa = (elegida: boolean) => (elegida ? "bg-cdmb-200 font-semibold text-cdmb-950" : "text-stone-800 hover:bg-cdmb-50");
 const APAGADA = "disabled:cursor-not-allowed disabled:bg-transparent disabled:text-stone-300";
 
 /**

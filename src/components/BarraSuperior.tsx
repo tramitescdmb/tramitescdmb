@@ -74,7 +74,7 @@ export function BarraSuperior({ nombre, subtitulo, iniciales }: { nombre: string
               {subtitulo}
             </p>
           </div>
-          <span className="flex h-9 w-9 flex-none items-center justify-center rounded bg-acento-500 text-sm font-semibold text-white">
+          <span className="flex h-9 w-9 flex-none items-center justify-center rounded bg-cdmb-100 text-sm font-semibold text-cdmb-800">
             {iniciales}
           </span>
         </Link>

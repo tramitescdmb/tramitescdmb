@@ -3,6 +3,7 @@ import path from "path";
 import { AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel, ImageRun, LevelFormat, Packer, PageNumber, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType } from "docx";
 
 const VERDE = "026B4D";
+const VERDE_CLARO = "DCEEE6";
 const GRIS = "57534E";
 /** Ancho útil de una hoja carta con márgenes de 2 cm, en veinteavos de punto. */
 const ANCHO = 9972;
@@ -25,7 +26,7 @@ export function tabla(anchos: number[], encabezado: string[], filas: Celda[][], 
   const junta = filas.length <= MAX_FILAS_JUNTAS;
   const celda = (c: Celda, i: number, cabeza: boolean, sigue: boolean) => {
     const { texto, fondo, color, negrita } = typeof c === "string" ? { texto: c, fondo: undefined, color: undefined, negrita: false } : c;
-    const relleno = cabeza ? VERDE : fondo;
+    const relleno = cabeza ? VERDE_CLARO : fondo;
     return new TableCell({
       width: { size: columnas[i], type: WidthType.DXA },
       verticalAlign: VerticalAlign.CENTER,
@@ -35,7 +36,7 @@ export function tabla(anchos: number[], encabezado: string[], filas: Celda[][], 
         new Paragraph({
           keepNext: sigue,
           alignment: i < izquierda ? AlignmentType.LEFT : AlignmentType.CENTER,
-          children: [new TextRun({ text: texto, size: tamano, bold: cabeza || negrita, color: cabeza ? "FFFFFF" : color })],
+          children: [new TextRun({ text: texto, size: tamano, bold: cabeza || negrita, color: cabeza ? "042F1F" : color })],
         }),
       ],
     });

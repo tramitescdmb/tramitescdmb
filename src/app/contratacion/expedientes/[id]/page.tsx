@@ -940,7 +940,7 @@ export default async function DetalleExpedienteContractualPage({
               </span>
             );
           })}
-          {expediente.cerrado && <span className="rounded-sm bg-stone-800 px-3 py-1 text-xs font-medium text-white">Cerrado</span>}
+          {expediente.cerrado && <span className="rounded-sm bg-cdmb-200 px-3 py-1 text-xs font-medium text-cdmb-950">Cerrado</span>}
           <a
             href={`/api/contratacion/expedientes/${id}/pdf-unico`}
             className="inline-flex items-center gap-1 rounded-sm border border-stone-200 px-2.5 py-1 text-xs font-medium text-cdmb-700 hover:bg-cdmb-50"
@@ -1237,7 +1237,7 @@ export default async function DetalleExpedienteContractualPage({
                                 // Lo obligatorio, en el color de la entidad; lo opcional, con borde punteado y gris, para que no
                                 // parezca obligatorio (pedido del usuario, 23-dic-2026). Lo devuelto siempre se corrige.
                                 (item.documento || item.obligatorio ? (
-                                  <span className="rounded-full bg-cdmb-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                                  <span className="rounded-full bg-cdmb-200 px-2 py-0.5 text-[10px] font-semibold text-cdmb-950">
                                     {item.documento ? "Debe cargar una versión corregida" : "Cargar documento"}
                                   </span>
                                 ) : (
@@ -1480,7 +1480,7 @@ export default async function DetalleExpedienteContractualPage({
                                     <h4 className="flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-700">
                                       {grupo.titulo}
                                       {leToca && (
-                                        <span className="rounded-full bg-cdmb-600 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-white">
+                                        <span className="rounded-full bg-cdmb-200 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-cdmb-950">
                                           Le corresponde a usted
                                         </span>
                                       )}

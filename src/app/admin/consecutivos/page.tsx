@@ -46,7 +46,7 @@ export default async function ConsecutivosPage({
     <Link
       href={`/admin/consecutivos?vista=${v}&anio=${anio}`}
       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${
-        v === vista ? "bg-stone-900 text-white" : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
+        v === vista ? "bg-cdmb-200 text-cdmb-950" : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
       }`}
     >
       <Icono className="h-3.5 w-3.5" aria-hidden /> {etiqueta}
@@ -114,7 +114,7 @@ async function VistaNumeracion({ anio, anios }: { anio: number; anios: number[] 
               ))}
             </select>
           </label>
-          <button type="submit" className="rounded-md bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800">
+          <button type="submit" className="rounded-md bg-cdmb-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700">
             Ver
           </button>
         </form>

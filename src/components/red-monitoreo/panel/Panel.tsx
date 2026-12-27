@@ -286,7 +286,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
           {PERIODOS.map((x) => {
             const activo = "clave" in d.periodo && d.periodo.clave === x.clave;
             return (
-              <button key={x.clave} type="button" aria-pressed={activo} onClick={() => cambiar({ periodo: { clave: x.clave } })} className={`rounded-full px-3 py-1 text-xs font-medium ${activo ? "bg-stone-900 text-white" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}>
+              <button key={x.clave} type="button" aria-pressed={activo} onClick={() => cambiar({ periodo: { clave: x.clave } })} className={`rounded-full px-3 py-1 text-xs font-medium ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}>
                 {x.nombre}
               </button>
             );

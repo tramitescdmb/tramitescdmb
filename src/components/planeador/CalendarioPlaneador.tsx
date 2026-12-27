@@ -397,7 +397,7 @@ function MiniCalendario({ fecha, hoy, vista, diasVisibles }: { fecha: string; ho
               href={enlace(vista, d)}
               className={`mx-auto my-px flex h-6 w-6 items-center justify-center rounded-full text-[11px] ${
                 esHoy
-                  ? "bg-cdmb-600 font-semibold text-white"
+                  ? "bg-cdmb-200 font-semibold text-cdmb-950"
                   : resaltados.has(d)
                     ? "bg-cdmb-100 font-medium text-cdmb-800"
                     : fuera
@@ -494,7 +494,7 @@ function VistaHoras({
               <Link
                 href={enlace("dia", d)}
                 className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-lg leading-none ${
-                  esHoy ? "bg-cdmb-600 font-semibold text-white" : "text-stone-800 hover:bg-stone-100"
+                  esHoy ? "bg-cdmb-200 font-semibold text-cdmb-950" : "text-stone-800 hover:bg-stone-100"
                 }`}
               >
                 {Number(d.slice(8))}
@@ -606,7 +606,7 @@ function VistaMes({
                 href={enlace("dia", d)}
                 onClick={(e) => e.stopPropagation()}
                 className={`mb-0.5 inline-flex h-6 min-w-6 items-center justify-center self-start rounded-full px-1 text-xs ${
-                  esHoy ? "bg-cdmb-600 font-semibold text-white" : fuera ? "text-stone-400 hover:bg-stone-100" : "text-stone-700 hover:bg-stone-100"
+                  esHoy ? "bg-cdmb-200 font-semibold text-cdmb-950" : fuera ? "text-stone-400 hover:bg-stone-100" : "text-stone-700 hover:bg-stone-100"
                 }`}
               >
                 {Number(d.slice(8)) === 1 ? formato(d, { day: "numeric", month: "short" }) : Number(d.slice(8))}

@@ -575,7 +575,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                   { ver: "resumen", texto: "Resumen del periodo" },
                   { ver: "ultimo", texto: "Último dato" },
                 ].map((o) => (
-                  <label key={o.ver} className="cursor-pointer px-3 py-2 font-normal text-stone-700 hover:bg-stone-50 has-[:checked]:bg-cdmb-600 has-[:checked]:font-medium has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-stone-900">
+                  <label key={o.ver} className="cursor-pointer px-3 py-2 font-normal text-stone-700 hover:bg-stone-50 has-[:checked]:bg-cdmb-200 has-[:checked]:font-medium has-[:checked]:text-cdmb-950 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-stone-900">
                     <input type="radio" name="ver" value={o.ver} defaultChecked={visor.ultimo === (o.ver === "ultimo")} onChange={(e) => e.currentTarget.form?.requestSubmit()} className="sr-only" />
                     {o.texto}
                   </label>
@@ -625,7 +625,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                   <ul>
                     {porMunicipio.map((m) => (
                       <li key={m.nombre}>
-                        <button type="button" aria-pressed={m.nombre === filtro.municipio} onClick={() => elegirMunicipio(m.nombre === filtro.municipio ? "" : m.nombre)} className={`flex w-full justify-between rounded px-2 py-1 text-left text-[13px] ${m.nombre === filtro.municipio ? "bg-stone-900 text-white" : "text-stone-800 hover:bg-stone-50"}`}>
+                        <button type="button" aria-pressed={m.nombre === filtro.municipio} onClick={() => elegirMunicipio(m.nombre === filtro.municipio ? "" : m.nombre)} className={`flex w-full justify-between rounded px-2 py-1 text-left text-[13px] ${m.nombre === filtro.municipio ? "bg-cdmb-200 text-cdmb-950" : "text-stone-800 hover:bg-stone-50"}`}>
                           {m.nombre}
                           <span className="tabular-nums opacity-70">{m.n}</span>
                         </button>
@@ -756,7 +756,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
             </div>
           )}
           {aviso && (
-            <p role="status" className="absolute bottom-6 left-1/2 z-[1002] max-w-[90%] -translate-x-1/2 rounded-md bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">
+            <p role="status" className="absolute bottom-6 left-1/2 z-[1002] max-w-[90%] -translate-x-1/2 rounded-md bg-white px-4 py-2 text-sm text-stone-900 shadow-lg ring-1 ring-cdmb-300">
               {aviso}
             </p>
           )}

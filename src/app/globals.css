@@ -635,14 +635,14 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   --claro-icono: rgb(var(--marca-600));
   --claro-borde: rgb(var(--neutro-200));
   --claro-realce: rgb(var(--marca-50));
-  --claro-activo: rgb(var(--marca-600));
-  --claro-activo-texto: #fff;
+  --claro-activo: rgb(var(--marca-100));
+  --claro-activo-texto: rgb(var(--marca-900));
   --claro-radio: 0.25rem;
   --claro-marca-fondo: #fff;
   --claro-marca-texto: rgb(var(--neutro-900));
   --claro-marca-sub: rgb(var(--marca-700));
-  --insignia-fondo: rgb(var(--marca-700));
-  --insignia-texto: #fff;
+  --insignia-fondo: rgb(var(--marca-300));
+  --insignia-texto: rgb(var(--marca-950));
 }
 :root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), :is([data-producto="sic"], [data-paleta-sgdea="sic"]):is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"], [data-tema-menu="verde"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden),
 :root:is([data-producto="sgdea"]:is([data-paleta-sgdea="eme"], [data-paleta-sgdea="verde"], [data-paleta-sgdea="nube"]), :is([data-producto="sic"], [data-paleta-sgdea="sic"]):is([data-tema-menu="soft"], [data-tema-menu="verde-claro"], [data-tema-menu="nube"], [data-tema-menu="verde"])) :is(aside.menu-sic, [role="dialog"][aria-label="Menú"], header.lg\:hidden) :is(.bg-lateral, .bg-lateral-oscuro) {

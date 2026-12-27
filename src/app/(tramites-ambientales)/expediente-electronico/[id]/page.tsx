@@ -87,7 +87,7 @@ export default async function ExpedienteElectronicoDetallePage({ params }: { par
           <Archive className="h-5 w-5 text-stone-400" aria-hidden />
           <h1 className="font-mono text-xl font-semibold text-stone-800">{e.numero}</h1>
           <EstadoBadge estado={e.estado} />
-          <span className="inline-flex items-center gap-1 rounded-sm bg-stone-800 px-2 py-0.5 text-xs font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-sm bg-cdmb-200 px-2 py-0.5 text-xs font-medium text-cdmb-950">
             <Lock className="h-3 w-3" aria-hidden />
             Archivado · solo consulta
           </span>

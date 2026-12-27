@@ -76,7 +76,7 @@ export function ShellAdminNV({ configurar, logoUrl, children }: { configurar: bo
             const a = activa(href);
             return (
               <li key={href} className="group relative">
-                <Link prefetch={false} href={href} onClick={() => setAbierto(false)} aria-current={a ? "page" : undefined} className={`${item} pr-10 ${a ? "bg-cdmb-600 text-white" : "text-stone-700 hover:bg-cdmb-50"}`}>
+                <Link prefetch={false} href={href} onClick={() => setAbierto(false)} aria-current={a ? "page" : undefined} className={`${item} pr-10 ${a ? "bg-cdmb-200 font-semibold text-cdmb-950" : "text-stone-700 hover:bg-cdmb-50"}`}>
                   <Icono className="h-5 w-5 flex-none" aria-hidden />
                   {texto}
                 </Link>

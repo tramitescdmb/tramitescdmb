@@ -194,11 +194,11 @@ export default async function UsuariosPage({
                   key={f.id}
                   href={href({ estado: f.id === "todos" ? undefined : f.id, page: undefined })}
                   className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-medium transition ${
-                    activo ? "bg-stone-900 text-white" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+                    activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
                   }`}
                 >
                   {f.etiqueta}
-                  <span className={`rounded-sm px-1.5 text-[10px] ${activo ? "bg-white/20" : "bg-stone-100 text-stone-500"}`}>{conteos[i]}</span>
+                  <span className={`rounded-sm px-1.5 text-[10px] ${activo ? "bg-white/70" : "bg-stone-100 text-stone-500"}`}>{conteos[i]}</span>
                 </Link>
               );
             })}

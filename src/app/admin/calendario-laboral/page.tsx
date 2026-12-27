@@ -180,7 +180,7 @@ export default async function CalendarioLaboralPage({ searchParams }: { searchPa
               <Link
                 key={a}
                 href={`/admin/calendario-laboral?anio=${a}#festivos`}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${a === anio ? "bg-stone-900 text-white" : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-50"}`}
+                className={`rounded-full px-3 py-1 text-xs font-medium ${a === anio ? "bg-cdmb-200 text-cdmb-950" : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-50"}`}
               >
                 {a}
               </Link>

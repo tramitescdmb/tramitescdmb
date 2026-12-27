@@ -62,7 +62,7 @@ export function PasosSolicitud({ actual }: { actual?: 1 | 2 | 3 }) {
           >
             <span
               className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-xs font-bold ${
-                esActual || hecho ? "bg-cdmb-600 text-white" : "bg-stone-100 text-stone-600"
+                esActual || hecho ? "bg-cdmb-200 text-cdmb-950" : "bg-stone-100 text-stone-600"
               }`}
             >
               {p.n}

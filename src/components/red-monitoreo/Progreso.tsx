@@ -67,7 +67,7 @@ export function Progreso() {
       <div className="h-1 overflow-hidden bg-cdmb-100">
         <div className="h-full w-1/3 bg-cdmb-600 motion-safe:animate-[progreso_1.1s_ease-in-out_infinite]" />
       </div>
-      <p className="mx-auto mt-3 flex w-fit items-center gap-2 rounded-full bg-cdmb-600 px-4 py-2 text-sm font-medium text-white shadow-lg">
+      <p className="mx-auto mt-3 flex w-fit items-center gap-2 rounded-full border border-cdmb-300 bg-cdmb-100 px-4 py-2 text-sm font-medium text-cdmb-950 shadow-lg">
         <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
         Consultando los datos
       </p>

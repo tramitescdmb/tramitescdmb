@@ -325,7 +325,7 @@ export default async function HistoricoDetallePage({ params }: { params: Promise
       {esAdmin && d && (
         <details className="rounded-2xl border border-stone-200 bg-white shadow-soft p-3 text-sm">
           <summary className="cursor-pointer text-xs font-medium text-stone-500">Datos técnicos (solo administradores)</summary>
-          <pre className="mt-2 max-h-96 overflow-auto rounded-md bg-stone-900 p-3 text-xs text-stone-100">{JSON.stringify(d, null, 2)}</pre>
+          <pre className="mt-2 max-h-96 overflow-auto rounded-md bg-cdmb-50 p-3 text-xs text-stone-800 ring-1 ring-cdmb-200">{JSON.stringify(d, null, 2)}</pre>
         </details>
       )}
     </div>

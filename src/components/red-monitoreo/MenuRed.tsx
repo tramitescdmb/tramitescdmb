@@ -35,7 +35,7 @@ export function MenuRed({ mineria, informes }: { mineria: boolean; informes: boo
           prefetch={false}
           href={`${href}${consulta}`}
           aria-current={activa(href) ? "page" : undefined}
-          className={`flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-xs font-medium leading-tight sm:flex-row sm:justify-center sm:gap-1.5 sm:px-1.5 min-[1152px]:whitespace-nowrap min-[1152px]:text-sm ${activa(href) ? "bg-cdmb-600 text-white" : "text-stone-700 hover:bg-stone-100"}`}
+          className={`flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-xs font-medium leading-tight sm:flex-row sm:justify-center sm:gap-1.5 sm:px-1.5 min-[1152px]:whitespace-nowrap min-[1152px]:text-sm ${activa(href) ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}
         >
           <Icono de={nombre} />
           {nombre}

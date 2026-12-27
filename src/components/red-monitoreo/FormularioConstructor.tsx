@@ -37,7 +37,7 @@ function Paso({ numero, titulo, children }: { numero: number; titulo: string; ch
   return (
     <fieldset className="border-t border-stone-200 pt-4 first:border-0 first:pt-0">
       <legend className="float-left mb-3 flex w-full items-center gap-2 text-sm font-semibold text-stone-900">
-        <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-cdmb-600 text-xs text-white">{numero}</span>
+        <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-cdmb-200 text-xs text-cdmb-950">{numero}</span>
         {titulo}
       </legend>
       <div className="clear-both">{children}</div>
@@ -182,7 +182,7 @@ export function FormularioConstructor({ informe, limites, meses, rango, clave, a
     cambiar({ periodo: null, ...n });
   };
 
-  const boton = (activo: boolean) => `rounded-full px-3 py-1 text-xs font-medium ${activo ? "bg-stone-900 text-white" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`;
+  const boton = (activo: boolean) => `rounded-full px-3 py-1 text-xs font-medium ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`;
   const puedeSeparar = !b && a.estaciones.some((e) => e.conDatos) && (a.marcadas.length || a.estaciones.filter((e) => e.conDatos).length) <= MAX_LINEAS;
 
   return (

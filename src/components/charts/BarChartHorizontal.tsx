@@ -35,7 +35,7 @@ export function BarChartHorizontal({
             </div>
             <div
               role="tooltip"
-              className="pointer-events-none absolute -top-7 left-0 z-10 hidden whitespace-nowrap rounded-md bg-stone-900 px-2 py-1 text-xs text-white group-hover:block group-focus-visible:block"
+              className="pointer-events-none absolute -top-7 left-0 z-10 hidden whitespace-nowrap rounded-md bg-white px-2 py-1 text-xs text-stone-900 shadow ring-1 ring-cdmb-300 group-hover:block group-focus-visible:block"
             >
               <span className="font-semibold">{formatValue(item.value)}</span> — {item.label}
             </div>

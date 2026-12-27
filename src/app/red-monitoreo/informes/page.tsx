@@ -75,7 +75,7 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
                 prefetch={false}
                 href={`/red-monitoreo/informes?${direccionRed({ red, ...r, estacion })}`}
                 aria-current={actual ? "true" : undefined}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${actual ? "bg-stone-900 text-white" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}
+                className={`rounded-full px-3 py-1 text-xs font-medium ${actual ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"}`}
               >
                 {nombrePeriodo(r)}
               </Link>

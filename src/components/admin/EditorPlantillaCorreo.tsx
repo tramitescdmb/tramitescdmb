@@ -62,10 +62,10 @@ function VistaPrevia({ asunto, html }: { asunto: string; html: string }) {
         <p className="text-sm font-semibold text-stone-900">Vista previa</p>
         <span className="text-[11px] text-stone-500">con datos de ejemplo</span>
         <div role="group" aria-label="Ancho de la vista previa" className="ml-auto inline-flex rounded-md border border-stone-200 p-0.5">
-          <button type="button" aria-pressed={ancho === "pc"} onClick={() => setAncho("pc")} title="Computador" className="rounded px-1.5 py-0.5 text-stone-500 aria-pressed:bg-stone-800 aria-pressed:text-white">
+          <button type="button" aria-pressed={ancho === "pc"} onClick={() => setAncho("pc")} title="Computador" className="rounded px-1.5 py-0.5 text-stone-500 aria-pressed:bg-cdmb-200 aria-pressed:text-cdmb-950">
             <Monitor className="h-3.5 w-3.5" aria-label="Computador" />
           </button>
-          <button type="button" aria-pressed={ancho === "cel"} onClick={() => setAncho("cel")} title="Celular" className="rounded px-1.5 py-0.5 text-stone-500 aria-pressed:bg-stone-800 aria-pressed:text-white">
+          <button type="button" aria-pressed={ancho === "cel"} onClick={() => setAncho("cel")} title="Celular" className="rounded px-1.5 py-0.5 text-stone-500 aria-pressed:bg-cdmb-200 aria-pressed:text-cdmb-950">
             <Smartphone className="h-3.5 w-3.5" aria-label="Celular" />
           </button>
         </div>
