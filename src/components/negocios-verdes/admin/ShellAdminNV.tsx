@@ -51,11 +51,11 @@ export function ShellAdminNV({ configurar, logoUrl, children }: { configurar: bo
     { href: "/negocios-verdes/admin/cuenta", texto: "Mi cuenta", icono: CircleUser, ver: true },
   ];
   const activa = (href: string) => (href === "/negocios-verdes/admin" ? ruta === href : ruta === href || ruta.startsWith(`${href}/`));
-  const item = "flex min-h-[44px] items-center gap-3 rounded-[12px] px-3.5 py-2 text-[13.5px] tracking-[0.01em]";
+  const item = "flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-2.5 py-1 text-[13px] leading-tight lg:min-h-[32px]";
 
   const menu = (
     <nav aria-label="Administrador de Negocios Verdes" className="flex h-full flex-col">
-      <Link prefetch={false} href="/negocios-verdes/admin" className="flex items-center gap-2.5 px-5 pb-4 pt-6">
+      <Link prefetch={false} href="/negocios-verdes/admin" className="flex items-center gap-2.5 px-4 pb-3 pt-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logoUrl} alt="" className="h-8 w-auto" />
         <span className="text-[15px] font-bold leading-tight text-stone-900">
@@ -64,38 +64,38 @@ export function ShellAdminNV({ configurar, logoUrl, children }: { configurar: bo
           CDMB
         </span>
       </Link>
-      <div className="mb-2 border-b border-stone-200 px-3 pb-2">
+      <div className="mb-1 border-b border-stone-200 px-2 pb-1">
         <Link prefetch={false} href="/" className={`${item} font-medium text-cdmb-700 hover:bg-cdmb-50`}>
-          <ArrowLeft className="h-5 w-5" aria-hidden /> Volver al SIC
+          <ArrowLeft className="h-[18px] w-[18px]" aria-hidden /> Volver al SIC
         </Link>
       </div>
-      <ul className="flex-1 space-y-0.5 overflow-y-auto px-3">
+      <ul className="flex-1 overflow-y-auto px-2">
         {opciones
           .filter((o) => o.ver)
           .map(({ href, texto, icono: Icono }) => {
             const a = activa(href);
             return (
               <li key={href} className="group relative">
-                <Link prefetch={false} href={href} onClick={() => setAbierto(false)} aria-current={a ? "page" : undefined} className={`${item} pr-10 ${a ? "bg-cdmb-200 font-semibold text-cdmb-950" : "text-stone-700 hover:bg-cdmb-50"}`}>
-                  <Icono className="h-5 w-5 flex-none" aria-hidden />
+                <Link prefetch={false} href={href} onClick={() => setAbierto(false)} aria-current={a ? "page" : undefined} className={`${item} pr-7 ${a ? "bg-cdmb-200 font-semibold text-cdmb-950" : "text-stone-700 hover:bg-cdmb-50"}`}>
+                  <Icono className="h-[18px] w-[18px] flex-none" aria-hidden />
                   {texto}
                 </Link>
                 {!a && (
-                  <a href={href} target="_blank" rel="noopener" title={`Abrir «${texto}» en otra pestaña`} aria-label={`Abrir ${texto} en otra pestaña`} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-stone-400 hover:text-cdmb-700">
-                    <ExternalLink className="h-4 w-4" aria-hidden />
+                  <a href={href} target="_blank" rel="noopener" title={`Abrir «${texto}» en otra pestaña`} aria-label={`Abrir ${texto} en otra pestaña`} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-stone-400 hover:text-cdmb-700">
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden />
                   </a>
                 )}
               </li>
             );
           })}
       </ul>
-      <div className="space-y-0.5 border-t border-stone-200 px-3 py-3">
+      <div className="border-t border-stone-200 px-2 py-1.5">
         <a href="/negocios-verdes" target="_blank" rel="noopener" className={`${item} text-stone-700 hover:bg-cdmb-50`}>
-          <Globe className="h-5 w-5" aria-hidden /> <span className="flex-1">Ver sitio público</span> <ExternalLink className="h-4 w-4 text-stone-400" aria-hidden />
+          <Globe className="h-[18px] w-[18px]" aria-hidden /> <span className="flex-1">Ver sitio público</span> <ExternalLink className="h-4 w-4 text-stone-400" aria-hidden />
         </a>
         <form action="/api/auth/logout" method="post">
           <button type="submit" className={`${item} w-full text-stone-700 hover:bg-cdmb-50`}>
-            <LogOut className="h-5 w-5" aria-hidden /> Cerrar sesión
+            <LogOut className="h-[18px] w-[18px]" aria-hidden /> Cerrar sesión
           </button>
         </form>
       </div>
