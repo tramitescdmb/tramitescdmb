@@ -213,9 +213,17 @@ export function temperaturaSatelite(mes: string) {
     const normal = Array.from({ length: 12 }, (_, m) => media(meses.flatMap((x, t) => (numeroMes(x) === m && anio(x) <= 2020 ? [t2m[t]] : []))));
     const anomalia = meses.map((x, t) => t2m[t] - normal[numeroMes(x)]);
     if (!Number.isFinite(anomalia[meses.length - 1])) return null;
+    // A cada municipio le toca la zona del modelo donde está su cabecera.
+    const zonas = series.map((s) => {
+      const v = s.map((x) => (x > -90 ? x : NaN));
+      return v[meses.length - 1] - media(meses.flatMap((x, t) => (numeroMes(x) === numeroMes(mes) && anio(x) <= 2020 ? [v[t]] : [])));
+    });
+    const deMunicipio = alturas.municipios as Record<string, { lat: number; lon: number }>;
+    const lejos = (k: number, m: string) => Math.hypot(base.merra[k].lat - deMunicipio[m].lat, base.merra[k].lon - deMunicipio[m].lon);
     return {
       mes,
       anomalia: anomalia[meses.length - 1],
+      municipios: Object.fromEntries(base.municipios.map((m) => [m, zonas[base.merra.reduce((a, _, k) => (lejos(k, m) < lejos(a, m) ? k : a), 0)]])),
       puesto: puesto(meses.flatMap((x, t) => (numeroMes(x) === numeroMes(mes) && anio(x) >= anio(PRIMER_MES) ? [{ anio: anio(x), valor: t2m[t] }] : [])), anio(mes)),
       serie: meses.slice(-24).map((x) => ({ mes: x, anomalia: anomalia[meses.indexOf(x)] })),
     };
