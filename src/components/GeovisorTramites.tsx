@@ -2092,10 +2092,10 @@ function PanelAyuda({ onCerrar }: { onCerrar: () => void }) {
     <div className="absolute inset-0 z-[600] flex justify-end">
       <button type="button" onClick={onCerrar} aria-label="Cerrar ayuda" className="absolute inset-0 bg-stone-900/30" />
       <div className="relative flex h-full w-full max-w-sm flex-col bg-white shadow-xl">
-        <div className="flex items-center gap-2 bg-cdmb-700 px-4 py-3">
-          <HelpCircle className="h-4 w-4 text-white" aria-hidden />
-          <h4 className="flex-1 text-sm font-semibold text-white">Cómo usar el visor de trámites</h4>
-          <button type="button" onClick={onCerrar} className="rounded-md p-1 text-white/80 hover:bg-white/10 hover:text-white">
+        <div className="flex items-center gap-2 border-b border-cdmb-200 bg-cdmb-100 px-4 py-3">
+          <HelpCircle className="h-4 w-4 text-cdmb-700" aria-hidden />
+          <h4 className="flex-1 text-sm font-semibold text-stone-900">Cómo usar el visor de trámites</h4>
+          <button type="button" onClick={onCerrar} className="rounded-md p-1 text-stone-600 hover:bg-cdmb-200 hover:text-stone-900">
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>

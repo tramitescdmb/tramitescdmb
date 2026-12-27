@@ -15,7 +15,7 @@ const TONOS = {
 } as const;
 
 const MOSAICOS = {
-  cdmb: "bg-cdmb-500 text-white",
+  cdmb: "bg-cdmb-200 text-cdmb-950",
   acento: "bg-emerald-300 text-emerald-950",
   ambar: "bg-amber-300 text-stone-900",
   cielo: "bg-sky-200 text-sky-950",
