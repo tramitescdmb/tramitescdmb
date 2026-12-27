@@ -67,13 +67,13 @@ export function ProgresoExpediente({
 
   const paleta = fin
     ? verde
-      ? { lleno: "bg-emerald-500", actual: "bg-emerald-500", texto: "text-emerald-700", etiqueta: `Trámite finalizado · ${nombreEstado}` }
+      ? { lleno: "bg-cdmb-300", actual: "bg-cdmb-300", texto: "text-emerald-700", etiqueta: `Trámite finalizado · ${nombreEstado}` }
       : rojo
         ? { lleno: "bg-red-400", actual: "bg-red-400", texto: "text-red-700", etiqueta: `Trámite finalizado · ${nombreEstado}` }
         : { lleno: "bg-stone-400", actual: "bg-stone-400", texto: "text-stone-600", etiqueta: `Trámite finalizado · ${nombreEstado}` }
     : terminal
       ? verde
-        ? { lleno: "bg-emerald-500", actual: "bg-emerald-600 ring-2 ring-emerald-200", texto: "text-emerald-700", etiqueta: `${nombreEstado} · por finalizar (paso ${pasoActual} de ${totalPasos})` }
+        ? { lleno: "bg-cdmb-300", actual: "bg-cdmb-400 ring-2 ring-cdmb-200", texto: "text-emerald-700", etiqueta: `${nombreEstado} · por finalizar (paso ${pasoActual} de ${totalPasos})` }
         : rojo
           ? { lleno: "bg-red-400", actual: "bg-red-500 ring-2 ring-red-200", texto: "text-red-700", etiqueta: `${nombreEstado} · por finalizar (paso ${pasoActual} de ${totalPasos})` }
           : { lleno: "bg-stone-400", actual: "bg-stone-500 ring-2 ring-stone-200", texto: "text-stone-600", etiqueta: `${nombreEstado} · por finalizar (paso ${pasoActual} de ${totalPasos})` }
@@ -81,7 +81,7 @@ export function ProgresoExpediente({
         ? estado === "SUSPENDIDO"
           ? { lleno: "bg-amber-400", actual: "bg-amber-500 ring-2 ring-amber-200", texto: "text-amber-700", etiqueta: "Suspendido" }
           : { lleno: "bg-orange-400", actual: "bg-orange-500 ring-2 ring-orange-200", texto: "text-orange-700", etiqueta: "Esperando información del solicitante" }
-        : { lleno: "bg-cdmb-500", actual: "bg-cdmb-600 ring-2 ring-cdmb-200", texto: "text-stone-700", etiqueta: `Paso ${pasoActual} de ${totalPasos}` };
+        : { lleno: "bg-cdmb-300", actual: "bg-cdmb-400 ring-2 ring-cdmb-200", texto: "text-stone-700", etiqueta: `Paso ${pasoActual} de ${totalPasos}` };
 
   const alto = tamaño === "grande" ? "h-2.5" : "h-2";
   const textoTamaño = tamaño === "grande" ? "text-xs" : "text-[11px]";

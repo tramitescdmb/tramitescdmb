@@ -89,7 +89,7 @@ export function PeriodoMes({ ruta, mes, primero, ultimo, municipio, municipios }
       ) : (
         municipio && <input type="hidden" name="municipio" value={municipio} />
       )}
-      <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
+      <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
         <Search className="h-4 w-4" aria-hidden />
         Consultar
       </button>
@@ -192,7 +192,7 @@ export function RosaViento({ sectores, titulo }: { sectores: number[]; titulo: s
       ))}
       {porcentajes.map((p, i) => {
         const r = (p / mayor) * R;
-        return <path key={i} d={`M70 70 L${punto(i * 45 - 19, r)} A${r} ${r} 0 0 1 ${punto(i * 45 + 19, r)} Z`} className={`${i === dominante ? "fill-cdmb-600" : "fill-cdmb-300"} [print-color-adjust:exact]`}>
+        return <path key={i} d={`M70 70 L${punto(i * 45 - 19, r)} A${r} ${r} 0 0 1 ${punto(i * 45 + 19, r)} Z`} className={`${i === dominante ? "fill-cdmb-400" : "fill-cdmb-200"} [print-color-adjust:exact]`}>
           <title>{`Del ${SECTORES[i]}: ${p.toLocaleString("es-CO", { maximumFractionDigits: 0 })} %`}</title>
         </path>;
       })}

@@ -1,6 +1,6 @@
 type Punto = { anio: number; valor: number };
 
-const COLOR = "rgb(var(--marca-600))";
+const COLOR = "rgb(var(--marca-400))";
 const W = 960;
 const H = 300;
 const PADL = 30;

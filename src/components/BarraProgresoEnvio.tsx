@@ -6,7 +6,7 @@ export function BarraProgresoEnvio({ pct, texto }: { pct: number; texto: string 
         <span className="flex-none font-semibold text-cdmb-700">{pct}%</span>
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-cdmb-100">
-        <div className="h-full rounded-full bg-cdmb-600 transition-all duration-300" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-cdmb-300 transition-all duration-300" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

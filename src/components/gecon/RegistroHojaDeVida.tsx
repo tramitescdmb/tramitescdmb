@@ -324,7 +324,7 @@ export function RegistroHojaDeVida({
             <button
               type="submit"
               disabled={guardando || !tipo}
-              className="rounded-md bg-cdmb-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-cdmb-700 disabled:opacity-50"
+              className="rounded-md bg-cdmb-200 px-3 py-1 text-[11px] font-semibold text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
             >
               {guardando ? "Guardando…" : "Guardar datos"}
             </button>

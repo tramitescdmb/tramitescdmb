@@ -29,7 +29,7 @@ const ACCION = "inline-flex items-center gap-1.5 rounded-md border border-stone-
 /** Color del número que reúne estaciones juntas y distancia, en píxeles, a la que se juntan. El aire solo se junta si se tapan. */
 const GRUPO: Record<Red | "gris", { color: string; radio: number; que: string }> = {
   AIRE: { color: "#1c1917", radio: 16, que: "estaciones de calidad del aire" },
-  MDC: { color: "#115e59", radio: 10, que: "puntos de corrientes hídricas" },
+  MDC: { color: "#2ba59a", radio: 10, que: "puntos de corrientes hídricas" },
   RHC: { color: "#1e5a96", radio: 40, que: "estaciones de hidrometeorología" },
   gris: { color: "#78716c", radio: 40, que: "estaciones sin datos en el periodo" },
 };
@@ -54,7 +54,7 @@ const Rotulo = ({ children }: { children: ReactNode }) => <p className="mb-1.5 m
 function Casilla({ marcada, cambiar, children }: { marcada: boolean; cambiar: (v: boolean) => void; children: ReactNode }) {
   return (
     <label className="flex items-center gap-2 py-1 text-[13px] text-stone-800">
-      <input type="checkbox" checked={marcada} onChange={(e) => cambiar(e.target.checked)} className="h-4 w-4 flex-none accent-cdmb-600" />
+      <input type="checkbox" checked={marcada} onChange={(e) => cambiar(e.target.checked)} className="h-4 w-4 flex-none accent-cdmb-400" />
       {children}
     </label>
   );
@@ -67,7 +67,7 @@ function RedDelMapa({ red, activa, fija, cuentas, grises, cambiar, name, rotulo,
   return (
     <div className={`rounded-md border p-3 ${activa ? "border-cdmb-600 bg-cdmb-50/40" : "border-stone-200 bg-stone-50"}`}>
       <label className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-        <input type="checkbox" checked={activa} disabled={fija} onChange={cambiar} className="h-4 w-4 flex-none accent-cdmb-600" />
+        <input type="checkbox" checked={activa} disabled={fija} onChange={cambiar} className="h-4 w-4 flex-none accent-cdmb-400" />
         <Icono de={REDES[red].nombre} className="h-4 w-4 text-cdmb-600" />
         {REDES[red].nombre}
         <span className="ml-auto text-xs font-normal tabular-nums text-stone-600">{activa ? cantidad(cuentas.conDato) : "No se muestra"}</span>
@@ -324,7 +324,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     grupo.clearLayers();
     for (const l of limites) {
       const sel = l.nombre === filtro.municipio;
-      Lm.polygon(l.anillos, { pane: "limites", color: sel ? "#d9660b" : "#026b4d", weight: sel ? 3 : 1.4, fillColor: sel ? "#ff8623" : "#038f67", fillOpacity: sel ? 0.08 : 0.04, interactive: false }).addTo(grupo);
+      Lm.polygon(l.anillos, { pane: "limites", color: sel ? "#d9660b" : "#40ab85", weight: sel ? 3 : 1.4, fillColor: sel ? "#ff8623" : "#82c9ab", fillOpacity: sel ? 0.08 : 0.04, interactive: false }).addTo(grupo);
       if (verNombres) Lm.tooltip({ pane: "nombres", permanent: true, direction: "center", className: "nv-etiqueta-municipio", interactive: false }).setLatLng(Lm.polygon(l.anillos).getBounds().getCenter()).setContent(esc(l.nombre)).addTo(grupo);
     }
   }, [listo, limites, filtro.municipio, verNombres]);
@@ -586,7 +586,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
             <input type="hidden" name="ver" value={visor.ultimo ? "ultimo" : "resumen"} />
           )}
           <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={visor.disponible} meses={visor.meses} />
-          <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Aplicar fechas</button>
+          <button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Aplicar fechas</button>
         </div>
       </form>
 

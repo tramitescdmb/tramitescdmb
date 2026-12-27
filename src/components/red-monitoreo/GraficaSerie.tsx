@@ -103,10 +103,10 @@ export function GraficaSerie({
         </g>
       ))}
       {limite !== undefined && <line x1={IZQ} x2={ANCHO - DER} y1={y(limite)} y2={y(limite)} stroke="#d03b3b" strokeWidth={2} />}
-      <path d={trazo} fill="none" className="stroke-cdmb-600" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={trazo} fill="none" className="stroke-cdmb-400" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       {puntos.map((p, i) => (
         <g key={p.fecha}>
-          {(puntos.length <= 40 || i === activo) && <circle cx={x(p.fecha)} cy={y(p.valor)} r={i === activo ? 5 : 4} className="fill-cdmb-600 stroke-white" strokeWidth={2} />}
+          {(puntos.length <= 40 || i === activo) && <circle cx={x(p.fecha)} cy={y(p.valor)} r={i === activo ? 5 : 4} className="fill-cdmb-400 stroke-white" strokeWidth={2} />}
           {rotulos && (
             <text x={x(p.fecha)} y={y(p.valor) - 10} textAnchor="middle" fontSize="12" className="fill-stone-700">
               {p.menorQue ? "<" : ""}
@@ -124,8 +124,8 @@ export function GraficaSerie({
         <g className="pointer-events-none print:hidden">
           <line x1={x(elegido.fecha)} x2={x(elegido.fecha)} y1={SUP} y2={ALTO - INF} className="stroke-stone-400" />
           <g transform={`translate(${Math.min(Math.max(x(elegido.fecha), IZQ + 90), ANCHO - 94)}, 2)`}>
-            <rect x={-90} width={180} height={22} rx={4} className="fill-stone-900" />
-            <text y={15} textAnchor="middle" fontSize="12" fill="#ffffff">
+            <rect x={-90} width={180} height={22} rx={4} className="fill-white stroke-cdmb-300" />
+            <text y={15} textAnchor="middle" fontSize="12" fill="#1c1917">
               {fechaCorta(elegido.fecha, porMes, true)}: {elegido.menorQue ? "<" : ""}
               {numero(elegido.valor)}
             </text>

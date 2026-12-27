@@ -151,7 +151,7 @@ export default async function VitalSolicitudesPage({
           </label>
 
           <div className="flex items-end gap-2">
-            <button type="submit" className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">Filtrar</button>
+            <button type="submit" className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">Filtrar</button>
             {hayFiltros && (
               <Link href="/vital" className="rounded-md border border-stone-200 px-4 py-2 text-sm text-stone-600 hover:bg-stone-50">Limpiar</Link>
             )}
@@ -210,7 +210,7 @@ export default async function VitalSolicitudesPage({
               <label className="mb-1 block text-xs font-medium text-stone-600">Hasta</label>
               <input name="fechaFin" type="date" required defaultValue={AYER} className="rounded-md border border-stone-200 px-2 py-1.5 text-sm" />
             </div>
-            <button type="submit" className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
+            <button type="submit" className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
               Sincronizar
             </button>
           </form>

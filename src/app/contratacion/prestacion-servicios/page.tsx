@@ -72,7 +72,7 @@ export default async function PrestacionServiciosPage() {
         descripcion="Contratación directa de prestación de servicios profesionales y de apoyo a la gestión (CD-CPS, A-BS-PR29)."
         accion={
           crea ? (
-            <Link href="/contratacion/prestacion-servicios/nueva" className="inline-flex items-center gap-1.5 rounded-lg bg-cdmb-600 px-3 py-1.5 font-semibold text-white hover:bg-cdmb-700">
+            <Link href="/contratacion/prestacion-servicios/nueva" className="inline-flex items-center gap-1.5 rounded-lg bg-cdmb-200 px-3 py-1.5 font-semibold text-cdmb-950 hover:bg-cdmb-300">
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Nueva solicitud
             </Link>

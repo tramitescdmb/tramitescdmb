@@ -148,7 +148,7 @@ export function CalendarioPlaneador({
         <button
           type="button"
           onClick={() => abrirNueva(vista === "mes" || vista === "agenda" ? (fecha < hoy ? hoy : fecha) : dias.includes(hoy) ? hoy : dias[0]!, "08:00")}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-acento-500 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-acento-600"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-acento-200 px-3 py-2 text-sm font-medium text-acento-950 shadow-sm hover:bg-acento-300"
         >
           <CalendarPlus className="h-4 w-4" aria-hidden />
           Nueva visita
@@ -790,7 +790,7 @@ function DetalleVisita({
           <Link
             href={`/expedientes/${v.expediente.id}/visitas/${v.id}`}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium ${
-              v.tieneHoja ? "border border-stone-200 bg-white text-cdmb-700 hover:bg-stone-50" : "bg-acento-500 text-white hover:bg-acento-600"
+              v.tieneHoja ? "border border-stone-200 bg-white text-cdmb-700 hover:bg-stone-50" : "bg-acento-200 text-acento-950 hover:bg-acento-300"
             }`}
           >
             <ClipboardCheck className="h-3 w-3" aria-hidden />

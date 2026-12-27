@@ -90,7 +90,7 @@ export function ValidadorFirmas({ csvInicial = "" }: { csvInicial?: string }) {
               placeholder="Ej. G-CMUE2-RYCS0-003KZ-04ZE4-7IUHB"
               className="min-w-0 flex-1 rounded-md border border-stone-200 px-3 py-2 font-mono text-sm uppercase"
             />
-            <button type="submit" className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
+            <button type="submit" className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
               Validar
             </button>
           </form>

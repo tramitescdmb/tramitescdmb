@@ -18,7 +18,7 @@ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:c
 main{max-width:460px;background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 h1{font-size:16px;margin:0 0 8px}p{font-size:14px;line-height:1.5;color:#57534e;margin:0 0 12px}
 .nota{background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:8px;padding:10px 12px;font-size:13px}
-button{margin-top:4px;background:#038F67;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-size:13px;cursor:pointer}
+button{margin-top:4px;background:#b6dfcd;color:#042f1f;border:0;border-radius:6px;padding:8px 14px;font-size:13px;cursor:pointer}
 </style></head><body><main>
 <h1>${escapar(titulo)}</h1>
 <p>${escapar(detalle)}</p>

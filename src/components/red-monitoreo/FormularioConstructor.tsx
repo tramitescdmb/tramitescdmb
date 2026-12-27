@@ -101,7 +101,7 @@ function Estaciones({ opciones, marcadas, aplicar }: { opciones: OpcionEstacion[
                 caja.current?.removeAttribute("open");
                 aplicar([...elegidas]);
               }}
-              className="rounded-md bg-cdmb-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-cdmb-700"
+              className="rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300"
             >
               Aplicar
             </button>

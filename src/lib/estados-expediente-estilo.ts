@@ -24,7 +24,7 @@ export const ESTILO_ESTADO_EXPEDIENTE: Record<string, EstiloEstado> = {
     glifo: `${CIRCULO}<path d="M10 15V9"/><path d="M14 15V9"/>`,
   },
   APROBADO: {
-    color: "#008300",
+    color: "#4caf50",
     etiqueta: "Aprobado",
     glifo: '<path d="M20 6 9 17l-5-5"/>',
   },
@@ -34,7 +34,7 @@ export const ESTILO_ESTADO_EXPEDIENTE: Record<string, EstiloEstado> = {
     glifo: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   },
   DESISTIDO: {
-    color: "#1baf7a",
+    color: "#4cc99b",
     etiqueta: "Desistido",
     glifo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   },

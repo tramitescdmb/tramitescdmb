@@ -260,7 +260,7 @@ export function Accesibilidad({ inicial, conSesion }: Props) {
 
   const interruptor = (clave: keyof Preferencias, etiqueta: string, ayuda?: string) => (
     <label className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 hover:bg-stone-50">
-      <input type="checkbox" checked={Boolean(prefs[clave])} onChange={(e) => cambiar({ [clave]: e.target.checked } as Partial<Preferencias>)} className="mt-0.5 h-4 w-4 accent-emerald-700" />
+      <input type="checkbox" checked={Boolean(prefs[clave])} onChange={(e) => cambiar({ [clave]: e.target.checked } as Partial<Preferencias>)} className="mt-0.5 h-4 w-4 accent-cdmb-400" />
       <span className="text-sm leading-tight text-stone-800">
         {etiqueta}
         {ayuda && <span className="block text-xs text-stone-500">{ayuda}</span>}
@@ -401,7 +401,7 @@ export function Accesibilidad({ inicial, conSesion }: Props) {
               <kbd className="rounded border px-1">?</kbd> muestra esta lista y <kbd className="rounded border px-1">Esc</kbd> detiene la lectura.
             </p>
             <label className="mb-3 flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={prefs.atajosActivos} onChange={(e) => cambiar({ atajosActivos: e.target.checked })} className="h-4 w-4 accent-emerald-700" />
+              <input type="checkbox" checked={prefs.atajosActivos} onChange={(e) => cambiar({ atajosActivos: e.target.checked })} className="h-4 w-4 accent-cdmb-400" />
               Atajos de teclado activos
             </label>
             <table className="w-full text-sm">

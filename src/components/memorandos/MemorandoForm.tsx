@@ -331,7 +331,7 @@ export function MemorandoForm({
   }
 
   const inputCls = "w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500";
-  const botonPrincipal = "inline-flex items-center gap-2 rounded-md bg-acento-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60";
+  const botonPrincipal = "inline-flex items-center gap-2 rounded-md bg-acento-200 px-5 py-2.5 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-60";
   const botonSecundario = "inline-flex items-center gap-2 rounded-md border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-60";
   const tarjeta = "rounded-2xl border border-stone-200 bg-white p-4 shadow-soft";
 
@@ -640,7 +640,7 @@ export function MemorandoForm({
             type="button"
             onClick={firmarYEnviar}
             disabled={enviando}
-            className="inline-flex items-center gap-2 rounded-md bg-acento-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-md bg-acento-200 px-5 py-2.5 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-60"
           >
             {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShieldCheck className="h-4 w-4" aria-hidden />}
             {enviando ? "Firmando y enviando…" : "Firmar y enviar"}

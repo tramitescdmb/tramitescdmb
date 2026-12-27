@@ -119,7 +119,7 @@ export default async function BuscarNV({ searchParams }: Props) {
               opciones={[{ valor: "", texto: "Todos los reconocimientos" }, ...reconocimientos.map(([v, t]) => ({ valor: v, texto: `${t} (${rec[v]})` }))]}
             />
             <div className="flex gap-2">
-              <button type="submit" className="h-11 rounded-[10px] bg-nv-vivo px-5 text-sm font-semibold text-white hover:opacity-90">
+              <button type="submit" className="h-11 rounded-[10px] bg-cdmb-200 px-5 text-sm font-semibold text-cdmb-950 hover:bg-cdmb-300">
                 Buscar
               </button>
               {hayFiltro && (

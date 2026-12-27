@@ -44,7 +44,7 @@ export default async function UbicacionesPage({ searchParams }: { searchParams: 
         icon={Archive}
         contador={total}
         descripcion="Estructura del archivo físico: sedes, depósitos, armarios, estantes, cajas y carpetas. Aquí se renombra, se desactiva o se quita lo que no tiene contenido; el trabajo diario con las cajas se hace en el menú «Archivo físico»."
-        accion={<Link href="/correspondencia/archivo-fisico" className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Ir al archivo físico</Link>}
+        accion={<Link href="/correspondencia/archivo-fisico" className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Ir al archivo físico</Link>}
       >
         Estructura del archivo físico
       </TituloSeccion>
@@ -79,7 +79,7 @@ export default async function UbicacionesPage({ searchParams }: { searchParams: 
             </Field>
           </div>
           <div className="sm:col-span-4">
-            <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Agregar lugar</button>
+            <button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Agregar lugar</button>
             <p className="mt-2 text-xs text-stone-500">
               Dentro de un lugar solo caben niveles más internos: {tiposPermitidos("SEDE").map((t) => ETIQUETA_UBICACION[t].toLowerCase()).join(" → ")}. Para varias cajas seguidas use «Agregar» dentro del armario o del estante, en el menú «Archivo físico».
             </p>
@@ -144,7 +144,7 @@ export default async function UbicacionesPage({ searchParams }: { searchParams: 
                       <input name="nombre" defaultValue={l.nombre} required aria-label="Nombre" className={CAMPO} />
                       <input name="codigo" defaultValue={l.codigo ?? ""} placeholder="Código" aria-label="Código" className={CAMPO} />
                       <input name="observaciones" defaultValue={l.observaciones ?? ""} placeholder="Observaciones" aria-label="Observaciones" className={`${CAMPO} sm:col-span-1`} />
-                      <button className="rounded-md bg-cdmb-600 px-3 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Guardar</button>
+                      <button className="rounded-md bg-cdmb-200 px-3 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Guardar</button>
                     </form>
                   </details>
                 </li>

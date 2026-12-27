@@ -292,7 +292,7 @@ export function AsistenteAyuda({ modulos, capacidades = [] }: { modulos: ModuloA
               type="submit"
               disabled={!texto.trim()}
               aria-label="Enviar pregunta"
-              className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-cdmb-700 text-white hover:bg-cdmb-800 disabled:opacity-40"
+              className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-40"
             >
               <IconSend className="h-5 w-5" stroke={1.75} aria-hidden />
             </button>
@@ -306,7 +306,7 @@ export function AsistenteAyuda({ modulos, capacidades = [] }: { modulos: ModuloA
         aria-expanded={abierto}
         aria-label={abierto ? "Cerrar el asistente de ayuda" : "Abrir el asistente de ayuda"}
         title="¿Necesita ayuda?"
-        className="fixed bottom-5 right-5 z-[60] flex h-12 items-center gap-2 rounded-full bg-cdmb-600 px-4 text-sm font-semibold text-white shadow-lg ring-2 ring-white/70 transition hover:bg-cdmb-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-cdmb-300"
+        className="fixed bottom-5 right-5 z-[60] flex h-12 items-center gap-2 rounded-full bg-cdmb-200 px-4 text-sm font-semibold text-cdmb-950 shadow-lg ring-2 ring-white/70 transition hover:bg-cdmb-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-cdmb-300"
       >
         {abierto ? <IconX className="h-5 w-5" stroke={2} aria-hidden /> : <IconHelpCircle className="h-5 w-5" stroke={2} aria-hidden />}
         <span className="hidden sm:inline">{abierto ? "Cerrar" : "Ayuda"}</span>
@@ -392,7 +392,7 @@ function ContenidoRespuesta({
           prefetch={false}
           href={INICIO_MODULO[respuesta.modulo]}
           onClick={onNavegar}
-          className="mt-2 inline-flex items-center gap-1 rounded-md bg-cdmb-700 px-2.5 py-1 text-[12.5px] font-medium text-white hover:bg-cdmb-800"
+          className="mt-2 inline-flex items-center gap-1 rounded-md bg-cdmb-200 px-2.5 py-1 text-[12.5px] font-medium text-cdmb-950 hover:bg-cdmb-300"
         >
           Ir a {NOMBRE_MODULO[respuesta.modulo]}
           <IconArrowRight className="h-3.5 w-3.5" stroke={2} aria-hidden />
@@ -444,7 +444,7 @@ function ContenidoRespuesta({
               prefetch={false}
               href={e.href}
               onClick={onNavegar}
-              className="inline-flex items-center gap-1 rounded-md bg-cdmb-700 px-2.5 py-1 text-[12.5px] font-medium text-white hover:bg-cdmb-800"
+              className="inline-flex items-center gap-1 rounded-md bg-cdmb-200 px-2.5 py-1 text-[12.5px] font-medium text-cdmb-950 hover:bg-cdmb-300"
             >
               {e.texto}
               <IconArrowRight className="h-3.5 w-3.5" stroke={2} aria-hidden />

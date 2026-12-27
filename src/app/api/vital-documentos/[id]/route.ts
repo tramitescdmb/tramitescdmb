@@ -75,7 +75,7 @@ function pagina(nombre: string, idVital: string) {
       `<body style="font-family:system-ui,sans-serif;padding:2rem 1rem;max-width:40rem;margin:auto;color:#1c1917">` +
       `<p>No se pudo abrir el anexo «${esc(nombre)}» desde el SIC.</p>` +
       `<p>Puede verlo y descargarlo en el portal de VITAL, solicitud ${esc(idVital)}.</p>` +
-      `<p><a href="${enVital}" target="_blank" rel="noreferrer" style="${boton};background:#038F67;color:#fff">Ver anexos en VITAL</a></p></body>`,
+      `<p><a href="${enVital}" target="_blank" rel="noreferrer" style="${boton};background:#b6dfcd;color:#042f1f">Ver anexos en VITAL</a></p></body>`,
     { status: 502, headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 }

@@ -17,7 +17,7 @@ export function BotonFirmarLote() {
           if (n > 0 && !(await confirmarIdentidad({ detalle: `${n} comunicación(es) seleccionada(s) para firma en lote.` }))) return;
           form.requestSubmit();
         }}
-        className="mt-3 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600"
+        className="mt-3 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300"
       >
         Firmar seleccionadas
       </button>

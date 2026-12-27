@@ -72,7 +72,7 @@ export function NuevoPerfilForm({ modulos, perfiles }: { modulos: { valor: strin
       <button
         type="submit"
         disabled={enviando}
-        className="mt-3 inline-flex items-center gap-1.5 rounded bg-acento-500 px-4 py-2 text-sm font-semibold text-white hover:bg-acento-600 disabled:opacity-60"
+        className="mt-3 inline-flex items-center gap-1.5 rounded bg-acento-200 px-4 py-2 text-sm font-semibold text-acento-950 hover:bg-acento-300 disabled:opacity-60"
       >
         <Plus className="h-4 w-4" aria-hidden />
         Crear rol

@@ -66,7 +66,7 @@ export function AprobarEtapaContratoBoton({
         onClick={aprobar}
         disabled={cargando}
         title={`Cierra ${etiquetaActual} y aprueba los documentos subidos de esa etapa`}
-        className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-acento-600 disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 transition hover:bg-acento-300 disabled:opacity-60"
       >
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
         {cargando ? "Aprobando…" : `Cerrar ${etiquetaActual} → ${etiquetaSiguiente}`}

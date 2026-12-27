@@ -64,7 +64,7 @@ export function ElegirTramite({ tramites }: { tramites: Tramite[] }) {
           {elegido ? (
             <Link
               href={elegido.href}
-              className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-acento-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento-300"
+              className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-semibold text-acento-950 shadow-sm transition hover:bg-acento-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento-300"
             >
               Iniciar solicitud
               <ArrowRight className="h-4 w-4" aria-hidden />

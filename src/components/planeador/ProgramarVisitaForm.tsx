@@ -185,7 +185,7 @@ export function ModalVisita({
           <button
             type="submit"
             disabled={guardando || !destino}
-            className="flex-1 rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600 disabled:opacity-50"
+            className="flex-1 rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-50"
           >
             {guardando ? "Guardando…" : "Guardar"}
           </button>
@@ -226,7 +226,7 @@ export function ProgramarVisitaForm({
         <button
           type="button"
           onClick={() => setAbierto(true)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600"
+          className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300"
         >
           <CalendarPlus className="h-3.5 w-3.5" aria-hidden />
           Programar visita

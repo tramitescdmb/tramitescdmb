@@ -60,7 +60,7 @@ export default async function MemorandosPage({ searchParams }: { searchParams: P
         acciones={
           <Link
             href="/memorandos/nuevo"
-            className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-3 py-2 text-sm font-semibold text-white hover:bg-acento-600"
+            className="inline-flex items-center gap-1.5 rounded bg-acento-200 px-3 py-2 text-sm font-semibold text-acento-950 hover:bg-acento-300"
           >
             <FileEdit className="h-4 w-4" aria-hidden />
             {ctx.firmante ? "Nuevo memorando" : "Nuevo borrador"}

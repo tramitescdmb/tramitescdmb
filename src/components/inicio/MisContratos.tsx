@@ -32,7 +32,7 @@ function LineaInformes({ periodos }: { periodos: PeriodoLanding[] }) {
     <ol className="flex">
       {periodos.map((p, i) => {
         const punto = {
-          radicado: "bg-emerald-500 text-white",
+          radicado: "bg-cdmb-200 text-cdmb-950",
           pendiente: "bg-white text-amber-600 ring-2 ring-amber-400",
           "en-curso": "bg-white text-sky-600 ring-2 ring-sky-300",
           futuro: "bg-stone-200 text-stone-400",
@@ -126,7 +126,7 @@ function TarjetaContrato({ c }: { c: ContratoLanding }) {
               </span>
             </div>
             <div className="mt-1 h-1 overflow-hidden rounded-full bg-stone-100">
-              <div className="h-full rounded-full bg-cdmb-500" style={{ width: `${c.ejecucion}%` }} />
+              <div className="h-full rounded-full bg-cdmb-300" style={{ width: `${c.ejecucion}%` }} />
             </div>
           </div>
         )}
@@ -153,7 +153,7 @@ function TarjetaContrato({ c }: { c: ContratoLanding }) {
           href={c.siguiente.link}
           className="group relative mt-auto flex items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-4 py-2 hover:bg-stone-100"
         >
-          <span className="absolute inset-y-0 left-0 w-[3px] bg-acento-500" aria-hidden />
+          <span className="absolute inset-y-0 left-0 w-[3px] bg-acento-300" aria-hidden />
           <span className="min-w-0 text-xs">
             <span className="text-stone-500">Siguiente paso: </span>
             <span className="font-semibold text-stone-800">{c.siguiente.texto}</span>
@@ -183,8 +183,8 @@ function ChipsInformes({ periodos }: { periodos: PeriodoLanding[] }) {
     <span className="flex flex-wrap items-center gap-0.5">
       {periodos.map((p) => {
         const clase = {
-          radicado: "bg-emerald-500 text-white",
-          pendiente: "bg-acento-500 text-white",
+          radicado: "bg-cdmb-200 text-cdmb-950",
+          pendiente: "bg-acento-200 text-acento-950",
           "en-curso": "bg-white text-sky-600 ring-1 ring-sky-300",
           futuro: "bg-stone-100 text-stone-400",
         }[p.estado];
@@ -243,7 +243,7 @@ function TablaContratos({ contratos }: { contratos: ContratoLanding[] }) {
                   {c.ejecucion !== null && (
                     <>
                       <span className="mt-1 block h-1 overflow-hidden rounded-full bg-stone-200">
-                        <span className="block h-full bg-cdmb-500" style={{ width: `${c.ejecucion}%` }} />
+                        <span className="block h-full bg-cdmb-300" style={{ width: `${c.ejecucion}%` }} />
                       </span>
                       <span className={`text-[10px] ${c.diasParaTerminar !== null && c.diasParaTerminar < 0 ? "font-medium text-red-600" : "text-stone-400"}`}>
                         {c.ejecucion}% ·{" "}

@@ -30,7 +30,7 @@ export default async function CuentaNegociosVerdes() {
           {u.directorioActivo ? "Su cuenta ingresa con el directorio activo de la CDMB: la contraseña es la del correo institucional." : "Entra con la misma cuenta del SIC. La contraseña y los datos de la cuenta se cambian en «Mi cuenta» del SIC."}
         </p>
         {!u.directorioActivo && (
-          <Link prefetch={false} href="/mi-cuenta" className="mt-3 inline-flex items-center gap-2 rounded-[8px] bg-nv-primario px-5 py-2 text-sm font-semibold text-white hover:bg-nv-oscuro">
+          <Link prefetch={false} href="/mi-cuenta" className="mt-3 inline-flex items-center gap-2 rounded-[8px] bg-cdmb-200 px-5 py-2 text-sm font-semibold text-cdmb-950 hover:bg-cdmb-300">
             <KeyRound className="h-4 w-4" aria-hidden /> Cambiar contraseña
           </Link>
         )}

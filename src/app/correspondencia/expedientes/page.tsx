@@ -157,7 +157,7 @@ export default async function ExpedientesPage({ searchParams }: { searchParams: 
         </select>
         {sp.prestamo === "activo" && <input type="hidden" name="prestamo" value="activo" />}
         {modoLista && <input type="hidden" name="panel" value="1" />}
-        <button type="submit" className="flex-none rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600">Filtrar</button>
+        <button type="submit" className="flex-none rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300">Filtrar</button>
         {hayFiltros && (
           <Link prefetch={false} href="/correspondencia/expedientes" className="flex-none rounded-md border border-stone-200 px-3 py-1.5 text-sm text-stone-600 hover:bg-stone-50">Limpiar</Link>
         )}
@@ -188,7 +188,7 @@ export default async function ExpedientesPage({ searchParams }: { searchParams: 
           <DescargarCsvBoton href={hrefFuid()} label="FUID (CSV)" />
           <Link prefetch={false}
             href="/correspondencia/expedientes/nuevo"
-            className="inline-flex flex-none items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600"
+            className="inline-flex flex-none items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />
             Nuevo expediente

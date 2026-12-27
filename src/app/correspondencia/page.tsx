@@ -40,12 +40,12 @@ const ETIQUETA_ESTADO: Record<string, string> = {
 const COLOR_ESTADO: Record<string, string> = {
   RADICADA: "#8a9bbd",
   EN_REPARTO: "#7c5cc4",
-  ASIGNADA: "#1f9e8f",
+  ASIGNADA: "#5fc2b4",
   EN_TRAMITE: "#d08a26",
   INFORMACION_ADICIONAL_REQUERIDA: "#c2410c",
-  RESPONDIDA: "rgb(var(--marca-600))",
+  RESPONDIDA: "rgb(var(--marca-300))",
   ARCHIVADA: "#9aa2b0",
-  TRASLADADA_TRAMITE: "#5f8f6b",
+  TRASLADADA_TRAMITE: "#9cc3a5",
   ANULADA: "#c4c8cf",
 };
 const ETIQUETA_TIPO: Record<string, string> = { RECIBIDA: "Recibida", ENVIADA: "Enviada", INTERNA: "Memorando", EXTERNA: "Recibida o enviada" };
@@ -212,7 +212,7 @@ export default async function CorrespondenciaBandejaPage({
         </nav>
         {puedeRadicarUsuario && (
           <div className="flex flex-wrap gap-2">
-            <Link href="/correspondencia/nueva" className="inline-flex flex-none items-center gap-1.5 rounded-md bg-acento-500 px-3 py-2 text-sm font-medium text-white hover:bg-acento-600">
+            <Link href="/correspondencia/nueva" className="inline-flex flex-none items-center gap-1.5 rounded-md bg-acento-200 px-3 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
               <PlusCircle className="h-4 w-4" aria-hidden />
               Radicar recibida
             </Link>
@@ -265,7 +265,7 @@ export default async function CorrespondenciaBandejaPage({
                   </span>
                   <Link
                     href={`/correspondencia/nueva/enviada?respondeAId=${c.id}`}
-                    className="inline-flex flex-none items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600"
+                    className="inline-flex flex-none items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300"
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden /> Radicar salida
                   </Link>
@@ -316,7 +316,7 @@ export default async function CorrespondenciaBandejaPage({
       <>
       <div className="print:hidden flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 text-xs text-stone-500">
         <span className="font-medium text-stone-600">Columna «Vence» — término de ley de la PQRSD</span>
-        <Semaforo color="bg-emerald-500">A tiempo</Semaforo>
+        <Semaforo color="bg-emerald-400">A tiempo</Semaforo>
         <Semaforo color="bg-amber-400">Vence en 3 días hábiles o menos</Semaforo>
         <Semaforo color="bg-red-500">Término vencido</Semaforo>
       </div>
@@ -430,7 +430,7 @@ export default async function CorrespondenciaBandejaPage({
             </select>
           </label>
 
-          <button type="submit" className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">Filtrar</button>
+          <button type="submit" className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">Filtrar</button>
           {hayFiltros && (
             <Link href="/correspondencia" className="rounded-md border border-stone-200 px-4 py-2 text-sm text-stone-600 hover:bg-stone-50">Limpiar</Link>
           )}

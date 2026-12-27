@@ -97,7 +97,7 @@ export function AparienciaNV({ logos, banners }: { logos: LogoNV[]; banners: Ban
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-[17px] font-medium">Banners del inicio</h3>
-          <label className={`inline-flex cursor-pointer items-center gap-2 rounded-[8px] bg-cdmb-600 px-5 py-1.5 text-[15px] font-semibold text-white hover:bg-cdmb-700 ${ocupado ? "pointer-events-none opacity-60" : ""}`}>
+          <label className={`inline-flex cursor-pointer items-center gap-2 rounded-[8px] bg-cdmb-200 px-5 py-1.5 text-[15px] font-semibold text-cdmb-950 hover:bg-cdmb-300 ${ocupado ? "pointer-events-none opacity-60" : ""}`}>
             <Plus className="h-4 w-4" aria-hidden /> Agregar banner
             <input type="file" accept={TIPOS} className="sr-only" onChange={(e) => { subir("banner", "nuevo", e.target.files?.[0]); e.target.value = ""; }} />
           </label>
@@ -168,16 +168,16 @@ export function AparienciaNV({ logos, banners }: { logos: LogoNV[]; banners: Ban
               <input value={editando.urlDestino} onChange={(e) => setEditando({ ...editando, urlDestino: e.target.value })} placeholder="https://… o /negocios-verdes/…" className={entrada} />
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={editando.abrirEnPestanaNueva} onChange={(e) => setEditando({ ...editando, abrirEnPestanaNueva: e.target.checked })} className="accent-nv-primario" /> Abrir en otra pestaña
+              <input type="checkbox" checked={editando.abrirEnPestanaNueva} onChange={(e) => setEditando({ ...editando, abrirEnPestanaNueva: e.target.checked })} className="accent-cdmb-400" /> Abrir en otra pestaña
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={editando.activo} onChange={(e) => setEditando({ ...editando, activo: e.target.checked })} className="accent-nv-primario" /> Visible en el inicio
+              <input type="checkbox" checked={editando.activo} onChange={(e) => setEditando({ ...editando, activo: e.target.checked })} className="accent-cdmb-400" /> Visible en el inicio
             </label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setEditando(null)} className="rounded-[8px] px-4 py-2 text-sm font-semibold text-nv-primario hover:bg-nv-claro">
                 Cancelar
               </button>
-              <button disabled={ocupado} className="rounded-[8px] bg-nv-primario px-5 py-2 text-sm font-semibold text-white hover:bg-nv-oscuro disabled:opacity-60">
+              <button disabled={ocupado} className="rounded-[8px] bg-cdmb-200 px-5 py-2 text-sm font-semibold text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60">
                 Guardar
               </button>
             </div>

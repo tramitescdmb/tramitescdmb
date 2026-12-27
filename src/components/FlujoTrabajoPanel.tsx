@@ -211,7 +211,7 @@ export async function FlujoTrabajoPanel({
                 className="block w-full rounded-md border border-stone-200 px-2 py-1.5 text-sm"
               />
               <div className="flex flex-wrap items-center gap-2">
-                <button className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600">
+                <button className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300">
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden /> Completar paso
                 </button>
               </div>
@@ -258,7 +258,7 @@ export async function FlujoTrabajoPanel({
                   ))}
                 </select>
               </label>
-              <button className="rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600">Iniciar</button>
+              <button className="rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300">Iniciar</button>
             </form>
           ) : (
             <p className="text-xs text-stone-400">

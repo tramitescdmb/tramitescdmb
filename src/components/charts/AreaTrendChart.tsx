@@ -1,6 +1,6 @@
 type Point = { label: string; value: number };
 
-const LINE_COLOR = "rgb(var(--marca-600))";
+const LINE_COLOR = "rgb(var(--marca-400))";
 
 const WIDTH = 900;
 const HEIGHT = 170;
@@ -69,8 +69,8 @@ export function AreaTrendChart({ data, emptyMessage }: { data: Point[]; emptyMes
               className="pointer-events-none transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
               transform={`translate(${Math.min(Math.max(p.x, 42), WIDTH - 42)}, ${Math.max(p.y - 14, 12)})`}
             >
-              <rect x={-38} y={-16} width={76} height={20} rx={4} fill="#0b0b0b" />
-              <text x={0} y={-2} textAnchor="middle" fontSize="10" fill="#ffffff">
+              <rect x={-38} y={-16} width={76} height={20} rx={4} fill="#ffffff" stroke="#b6dfcd" />
+              <text x={0} y={-2} textAnchor="middle" fontSize="10" fill="#1c1917">
                 <tspan fontWeight="600">{p.value.toLocaleString("es-CO")}</tspan> · {p.label}
               </text>
             </g>

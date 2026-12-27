@@ -809,7 +809,7 @@ export default async function CorrespondenciaDetallePage({
                         </span>
                       </label>
                     )}
-                    <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
+                    <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
                       <MailCheck className="h-3.5 w-3.5" aria-hidden />
                       Registrar despacho
                     </button>
@@ -867,7 +867,7 @@ export default async function CorrespondenciaDetallePage({
                       {c.fechaVencimiento ? " Al reanudarlo, el término se reanuda por los días hábiles que faltaban (Art. 17 CPACA)." : ""}
                     </p>
                     <form action={`/api/correspondencia/${id}/reactivar`} method="post" className="mt-3">
-                      <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
+                      <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
                         <PlayCircle className="h-3.5 w-3.5" aria-hidden />
                         Reanudar el trámite
                       </button>
@@ -1203,7 +1203,7 @@ export default async function CorrespondenciaDetallePage({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {botoneraResponder && (
-              <a href="#responder" className={`inline-flex items-center gap-1.5 rounded px-4 py-2 text-sm font-semibold ${botoneraRadicar ? "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50" : "bg-acento-500 text-white hover:bg-acento-600"}`}>
+              <a href="#responder" className={`inline-flex items-center gap-1.5 rounded px-4 py-2 text-sm font-semibold ${botoneraRadicar ? "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50" : "bg-acento-200 text-acento-950 hover:bg-acento-300"}`}>
                 <MessageSquareReply className="h-4 w-4" aria-hidden />
                 Responder
               </a>
@@ -1211,7 +1211,7 @@ export default async function CorrespondenciaDetallePage({
             {botoneraRadicar && (
               <Link
                 href={`/correspondencia/nueva/enviada?respondeAId=${id}`}
-                className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-4 py-2 text-sm font-semibold text-white hover:bg-acento-600"
+                className="inline-flex items-center gap-1.5 rounded bg-acento-200 px-4 py-2 text-sm font-semibold text-acento-950 hover:bg-acento-300"
               >
                 <Send className="h-4 w-4" aria-hidden />
                 Radicar respuesta

@@ -65,7 +65,7 @@ export function PanelFisicos({
             <input type="hidden" name="expedienteId" value={expedienteId} />
             <input type="hidden" name="volver" value={`/correspondencia/expedientes/${expedienteId}?pestana=fisicos`} />
             <label className="flex items-center gap-2 text-sm text-stone-700"><input type="checkbox" name="confirmo" value="1" required /> Confirmo que todo el contenido físico quedó digitalizado.</label>
-            <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Dar de baja el físico</button>
+            <button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Dar de baja el físico</button>
           </form>
         </section>
       )}
@@ -88,7 +88,7 @@ export function PanelFisicos({
             <Field label="Detalle" help="Por ejemplo «carpeta 4» o «tomo 2».">
               <input name="ubicacionDetalle" defaultValue={ubicacionDetalle ?? ""} className={CAMPO} />
             </Field>
-            <div className="sm:col-span-3"><button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Guardar ubicación</button></div>
+            <div className="sm:col-span-3"><button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Guardar ubicación</button></div>
           </form>
         )}
       </section>
@@ -158,7 +158,7 @@ export function PanelFisicos({
             </Field>
             <div className="sm:col-span-3"><Field label="Lugar propio (opcional)" help="Si está en un lugar distinto al del expediente."><SelectorUbicacion name="ubicacionId" /></Field></div>
             <Field label="Detalle del lugar"><input name="ubicacionDetalle" className={CAMPO} /></Field>
-            <div className="sm:col-span-4"><button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Agregar al índice</button></div>
+            <div className="sm:col-span-4"><button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Agregar al índice</button></div>
           </form>
         )}
       </section>

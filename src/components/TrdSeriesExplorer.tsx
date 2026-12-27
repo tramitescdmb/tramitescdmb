@@ -311,7 +311,7 @@ export function TrdSeriesExplorer({ grupos }: { grupos: GrupoVista[] }) {
             type="button"
             onClick={aplicarCambioMasivo}
             disabled={enviando}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {enviando ? "Aplicando…" : `Aplicar a ${seleccion.size} subserie(s)`}
           </button>

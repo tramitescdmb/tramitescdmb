@@ -1,7 +1,7 @@
 type Punto = { anio: number; valor: number };
 type Proy = { anio: number; valor: number; lo: number; hi: number };
 
-const COLOR = "rgb(var(--marca-600))";
+const COLOR = "rgb(var(--marca-400))";
 
 const W = 640;
 const H = 240;

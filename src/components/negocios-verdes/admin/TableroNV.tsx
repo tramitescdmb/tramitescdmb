@@ -6,7 +6,7 @@ import { CheckCircle2, ChevronDown, Hourglass, ImageOff, Map as MapaIcono, Plus,
 import { ESTADOS_CDMB, calcularTablero, combinacionesReconocimientos, puntajesDelAnio, type FilaTableroNV, type VistaTablero } from "@/lib/negocios-verdes-tablero";
 import { claseChipNV } from "@/components/negocios-verdes/TarjetaNegocio";
 
-const PALETA = ["#038f67", "#01bd32", "#85c800", "#ff8623", "#2a6f97", "#8c8c7a", "#5e35b1", "#c17817"];
+const PALETA = ["#82c9ab", "#7ddc93", "#c3e27a", "#ffb877", "#9cc9e6", "#c9c9bd", "#c2b2e8", "#e9c27e"];
 const num = (n: number, d = 1) => n.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 function Tarjeta({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -42,7 +42,7 @@ function BarrasHorizontales({ datos }: { datos: [string, number][] }) {
             {k}
           </span>
           <span className="h-3 rounded-full bg-nv-fondo">
-            <span className="block h-3 rounded-full" style={{ width: `${(v / max) * 100}%`, background: k === "Sin categoría de búsqueda" ? "#c0392b" : "#038f67" }} />
+            <span className="block h-3 rounded-full" style={{ width: `${(v / max) * 100}%`, background: k === "Sin categoría de búsqueda" ? "#c0392b" : "#82c9ab" }} />
           </span>
           <span className="text-right font-semibold tabular-nums">{v}</span>
         </li>
@@ -79,7 +79,7 @@ function Barras({ datos }: { datos: [string, number][] }) {
         const x = izq + paso * i + paso / 2;
         return (
           <g key={k}>
-            <rect x={x - 8} y={base - h} width={16} height={h} rx={2} fill="#038f67" />
+            <rect x={x - 8} y={base - h} width={16} height={h} rx={2} fill="#82c9ab" />
             <text x={x} y={base - h - 8} textAnchor="middle" fontSize="11" fill="#1b2a20">
               {v}
             </text>
@@ -121,7 +121,7 @@ function Dona({ datos }: { datos: [string, number][] }) {
             <g key={k}>
               <path d={arco(a0, a1)} fill={PALETA[i % PALETA.length]} stroke="#fff" strokeWidth="1.5" />
               {pct >= 5 && (
-                <text x={100 + 62 * Math.cos(medio - Math.PI / 2)} y={104 + 62 * Math.sin(medio - Math.PI / 2)} textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff">
+                <text x={100 + 62 * Math.cos(medio - Math.PI / 2)} y={104 + 62 * Math.sin(medio - Math.PI / 2)} textAnchor="middle" fontSize="11" fontWeight="600" fill="#1c1917">
                   {pct}%
                 </text>
               )}
@@ -161,10 +161,10 @@ function Linea({ datos }: { datos: { anio: number; promedio: number; negocios: n
         </g>
       ))}
       <path d={`${camino} L${x(datos.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`} fill="#dceee6" opacity="0.8" />
-      <path d={camino} fill="none" stroke="#038f67" strokeWidth="2.5" />
+      <path d={camino} fill="none" stroke="#40ab85" strokeWidth="2.5" />
       {datos.map((d, i) => (
         <g key={d.anio}>
-          <circle cx={x(i)} cy={y(d.promedio)} r="4" fill="#038f67" />
+          <circle cx={x(i)} cy={y(d.promedio)} r="4" fill="#40ab85" />
           <text x={x(i)} y={y(d.promedio) - 14} textAnchor="middle" fontSize="11" fill="#1b2a20">
             {num(d.promedio)}
           </text>
@@ -209,7 +209,7 @@ export function TableroNV({ filas, puedeCrear }: { filas: FilaTableroNV[]; puede
           <p className="text-[13px] text-nv-texto2">{filas.length.toLocaleString("es-CO")} negocios registrados en total</p>
         </div>
         {puedeCrear && (
-          <Link prefetch={false} href="/negocios-verdes/admin/negocios/nuevo" className="inline-flex items-center gap-2 rounded-[8px] bg-cdmb-600 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-cdmb-700">
+          <Link prefetch={false} href="/negocios-verdes/admin/negocios/nuevo" className="inline-flex items-center gap-2 rounded-[8px] bg-cdmb-200 px-6 py-2 text-sm font-semibold text-cdmb-950 shadow-sm hover:bg-cdmb-300">
             <Plus className="h-4 w-4" aria-hidden /> Nuevo negocio
           </Link>
         )}
@@ -243,14 +243,14 @@ export function TableroNV({ filas, puedeCrear }: { filas: FilaTableroNV[]; puede
       </p>
 
       <div className="mt-3 flex flex-wrap gap-3">
-        <Kpi icono={CheckCircle2} valor={t.publicados} texto="Publicados en el sitio" color="#038f67" />
+        <Kpi icono={CheckCircle2} valor={t.publicados} texto="Publicados en el sitio" color="#40ab85" />
         <Kpi icono={Hourglass} valor={t.faltanPublicar} texto="CDMB los marca ACTIVO, faltan publicar" color="#cc6b1c" />
         <Kpi icono={ImageOff} valor={t.sinFoto} texto="Sin foto de portada" color="#c0392b" />
         <Kpi icono={MapPinOff} valor={t.sinCoordenadas} texto="Sin coordenadas" color="#cc6b1c" />
         <Kpi icono={Shapes} valor={t.sinClasificar} texto="Sin categoría oficial clasificada" color="#c0392b" />
         <Kpi icono={Tags} valor={t.sinTipo} texto="Sin categoría de búsqueda" color="#c0392b" />
         <Kpi icono={Tags} valor={t.porTipo.filter(([n]) => n !== "Sin categoría de búsqueda").length} texto="Categorías de búsqueda en uso" color="#2a6f97" />
-        <Kpi icono={MapaIcono} valor={t.porMunicipio.length} texto="Municipios con negocios" color="#01bd32" />
+        <Kpi icono={MapaIcono} valor={t.porMunicipio.length} texto="Municipios con negocios" color="#40ab85" />
       </div>
 
       <Titulo>Negocios por municipio</Titulo>
@@ -326,7 +326,7 @@ export function TableroNV({ filas, puedeCrear }: { filas: FilaTableroNV[]; puede
                       <span className="text-[11px] text-nv-texto2">· {m.negocios} negocios</span>
                     </div>
                     <div className="mt-1 h-2 rounded-full bg-nv-fondo">
-                      <div className="h-2 rounded-full bg-nv-vivo" style={{ width: `${Math.min(100, m.promedio)}%` }} />
+                      <div className="h-2 rounded-full bg-cdmb-300" style={{ width: `${Math.min(100, m.promedio)}%` }} />
                     </div>
                   </li>
                 ))}
@@ -349,7 +349,7 @@ export function TableroNV({ filas, puedeCrear }: { filas: FilaTableroNV[]; puede
                     <span className="font-semibold">{v}</span>
                   </div>
                   <div className="mt-1 h-2 rounded-full bg-nv-fondo">
-                    <div className="h-2 rounded-full bg-nv-primario" style={{ width: `${(v / maxCombo) * 100}%` }} />
+                    <div className="h-2 rounded-full bg-cdmb-300" style={{ width: `${(v / maxCombo) * 100}%` }} />
                   </div>
                 </li>
               ))}

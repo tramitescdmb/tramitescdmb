@@ -39,7 +39,7 @@ export function InterruptorNV({ valor, alCambiar, etiqueta, deshabilitado }: { v
       title={etiqueta}
       disabled={deshabilitado}
       onClick={() => alCambiar(!valor)}
-      className={`relative h-8 w-[52px] flex-none rounded-full border-2 transition-colors disabled:opacity-40 ${valor ? "border-nv-vivo bg-nv-vivo" : "border-nv-texto2/50 bg-nv-borde/60"}`}
+      className={`relative h-8 w-[52px] flex-none rounded-full border-2 transition-colors disabled:opacity-40 ${valor ? "border-cdmb-300 bg-cdmb-300" : "border-nv-texto2/50 bg-nv-borde/60"}`}
     >
       <span className={`absolute top-1/2 -translate-y-1/2 rounded-full transition-all ${valor ? "left-[22px] h-6 w-6 bg-white" : "left-1.5 h-4 w-4 bg-nv-texto2/70"}`} />
     </button>

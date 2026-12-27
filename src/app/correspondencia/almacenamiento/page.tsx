@@ -15,7 +15,7 @@ const CAMPO = "w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus
 const BOTON = "inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50";
 
 const TONO: Record<Nivel, { barra: string; etiqueta: string }> = {
-  OK: { barra: "bg-emerald-500", etiqueta: "bg-emerald-50 text-emerald-800" },
+  OK: { barra: "bg-cdmb-300", etiqueta: "bg-emerald-50 text-emerald-800" },
   AVISO: { barra: "bg-amber-500", etiqueta: "bg-amber-50 text-amber-800" },
   CRITICO: { barra: "bg-red-600", etiqueta: "bg-red-50 text-red-700" },
   SIN_LECTURA: { barra: "bg-stone-400", etiqueta: "bg-stone-100 text-stone-700" },
@@ -45,7 +45,7 @@ export default async function AlmacenamientoPage({ searchParams }: { searchParam
         accion={
           <form action="/api/sgdea/almacenamiento" method="post">
             <input type="hidden" name="accion" value="revisar" />
-            <button className="inline-flex items-center gap-1.5 rounded-md bg-vivo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-vivo-700">
+            <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
               <RefreshCw className="h-4 w-4" aria-hidden /> Revisar y avisar ahora
             </button>
           </form>
@@ -218,7 +218,7 @@ function FormularioVolumen({
         </label>
       </div>
       <div className="sm:col-span-4">
-        <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">{boton}</button>
+        <button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">{boton}</button>
       </div>
     </form>
   );

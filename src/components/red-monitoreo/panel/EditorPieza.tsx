@@ -206,7 +206,7 @@ export function EditorPieza({ z, paginas, parametros, rango, cambiar, cerrar }: 
         </fieldset>
       </div>
       <div className="border-t border-stone-200 p-4">
-        <button type="button" onClick={cerrar} className="w-full rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
+        <button type="button" onClick={cerrar} className="w-full rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
           Listo
         </button>
       </div>

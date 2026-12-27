@@ -81,7 +81,7 @@ export function DependenciasAprobacionAdmin({ filas, sinConfigurar }: { filas: F
           type="button"
           onClick={guardar}
           disabled={guardando || cambiados.length === 0}
-          className="rounded-lg bg-cdmb-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+          className="rounded-lg bg-cdmb-200 px-3 py-1.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
         >
           {guardando ? "Guardando…" : "Guardar"}
         </button>

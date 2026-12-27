@@ -41,7 +41,7 @@ export default async function AccesoOferentePage({ params, searchParams }: { par
                 <input type="password" name="confirmacion" required autoComplete="new-password" className={`mt-1.5 ${inputCls}`} />
               </label>
               <p className="text-xs text-stone-500">Debe tener: {requisitos.join(", ")}.</p>
-              <button type="submit" className="w-full rounded-xl bg-acento-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-acento-600">
+              <button type="submit" className="w-full rounded-xl bg-acento-200 px-4 py-2.5 text-sm font-semibold text-acento-950 hover:bg-acento-300">
                 Guardar contraseña
               </button>
             </form>

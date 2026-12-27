@@ -359,7 +359,7 @@ export function RegistrarVisitaForm({
             if (r.enviados > 0) router.refresh();
           }}
           disabled={guardando}
-          className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-60"
         >
           {guardando && <Spinner claro />}
           Enviar ahora
@@ -416,7 +416,7 @@ export function RegistrarVisitaForm({
                 <input value={lonManual} onChange={(e) => setLonManual(e.target.value)} placeholder="Longitud, ej. -73.122742" inputMode="decimal" className={campo} />
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={usarManual} className="rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600">
+                <button type="button" onClick={usarManual} className="rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300">
                   Usar este punto
                 </button>
                 <button type="button" onClick={() => setModoManual(false)} className="rounded-md border border-stone-200 px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-50">
@@ -430,7 +430,7 @@ export function RegistrarVisitaForm({
                 type="button"
                 onClick={capturar}
                 disabled={capturando}
-                className="inline-flex items-center gap-2 rounded-md bg-acento-500 px-3 py-2 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-md bg-acento-200 px-3 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-60"
               >
                 {capturando ? <Spinner claro /> : <MapPin className="h-4 w-4" aria-hidden />}
                 {capturando ? "Obteniendo ubicación…" : "Capturar ubicación actual"}
@@ -607,7 +607,7 @@ export function RegistrarVisitaForm({
         type="button"
         onClick={guardar}
         disabled={guardando}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-acento-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-acento-600 disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-acento-200 px-4 py-2.5 text-sm font-semibold text-acento-950 hover:bg-acento-300 disabled:opacity-60"
       >
         {guardando && <Spinner claro />}
         {guardando ? progreso ?? "Guardando…" : "Registrar visita"}

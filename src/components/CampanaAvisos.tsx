@@ -76,7 +76,7 @@ export function CampanaAvisos() {
         <IconBell className="h-5 w-5" stroke={1.75} aria-hidden />
         {total > 0 && (
           <span
-            className={`absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-sm px-1 text-center text-[10px] font-bold leading-[1.1rem] text-white ${urgente ? "bg-red-600" : "bg-acento-500"}`}
+            className={`absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-sm px-1 text-center text-[10px] font-bold leading-[1.1rem] ${urgente ? "bg-red-600 text-white" : "bg-acento-200 text-acento-950"}`}
           >
             {total > 99 ? "99+" : total}
           </span>
@@ -93,7 +93,7 @@ export function CampanaAvisos() {
               {avisos.map((a) => (
                 <li key={a.clave}>
                   <Link href={a.href} className="relative flex items-start gap-3 px-4 py-2.5 hover:bg-stone-50">
-                    <span className={`absolute inset-y-0 left-0 w-[3px] ${a.alerta ? "bg-red-500" : "bg-acento-500"}`} aria-hidden />
+                    <span className={`absolute inset-y-0 left-0 w-[3px] ${a.alerta ? "bg-red-500" : "bg-acento-300"}`} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-stone-800">{a.titulo}</span>
                       {a.detalle && <span className={`block text-xs ${a.alerta ? "text-red-600" : "text-stone-500"}`}>{a.detalle}</span>}

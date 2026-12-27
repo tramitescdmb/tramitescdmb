@@ -44,7 +44,7 @@ function unidadDe(z: Pieza, p: ParametroPanel, por: Dimension | "dia" | undefine
   return z.medida === "usual" && (por === "anio" || (z.tipo === "matriz" && por !== "temporada")) ? `${u} al año` : por === "dia" ? u : `${u} al mes`;
 }
 
-const COLORES = ["#038f67", "#e06c0c", "#2a78d6", "#7c3aed", "#be185d", "#78716c"];
+const COLORES = ["#82c9ab", "#e06c0c", "#2a78d6", "#7c3aed", "#be185d", "#78716c"];
 
 function TablaPanel({ columnas, filas }: Tabla) {
   return (

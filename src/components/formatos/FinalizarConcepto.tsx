@@ -52,7 +52,7 @@ export function FinalizarConcepto({
 
   return (
     <>
-      <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-2 text-sm font-medium text-white hover:bg-acento-600">
+      <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
         <Send className="h-3.5 w-3.5" aria-hidden />
         Aprobar y enviar a firma
       </button>
@@ -79,7 +79,7 @@ export function FinalizarConcepto({
               <button type="button" onClick={() => setAbierto(false)} disabled={Boolean(paso)} className="rounded-md border border-stone-200 px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-50">
                 Cancelar
               </button>
-              <button type="button" onClick={finalizar} disabled={Boolean(paso)} className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60">
+              <button type="button" onClick={finalizar} disabled={Boolean(paso)} className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-60">
                 {paso && <Spinner claro />}
                 {paso ?? "Finalizar y enviar"}
               </button>

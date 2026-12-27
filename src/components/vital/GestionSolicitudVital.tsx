@@ -114,7 +114,7 @@ export function GestionSolicitudVital({
         {elegido ? (
           <Link
             href={`${elegido.href}${elegido.href.includes("?") ? "&" : "?"}vital=${solicitudId}`}
-            className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600"
+            className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300"
           >
             <ArrowRightCircle className="h-4 w-4" aria-hidden />
             Convertir en trámite
@@ -145,7 +145,7 @@ export function GestionSolicitudVital({
               type="button"
               disabled={enviando || !motivo.trim()}
               onClick={() => enviar("descartar")}
-              className="rounded-md bg-cdmb-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700 disabled:opacity-60"
+              className="rounded-md bg-cdmb-200 px-3 py-1.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60"
             >
               No convertir
             </button>

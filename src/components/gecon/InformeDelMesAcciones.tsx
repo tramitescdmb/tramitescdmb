@@ -101,7 +101,7 @@ export function EnviarInforme({ expedienteId, periodo, faltan, bloqueo, reenvio 
         onClick={() => {
           if (window.confirm("¿Enviar el informe del mes al supervisor? Después de enviarlo no podrá cambiar sus documentos, salvo que se lo devuelvan.")) void ejecutar({ accion: "ENVIAR" });
         }}
-        className={`${boton} mt-3 bg-cdmb-600 text-white hover:bg-cdmb-700`}
+        className={`${boton} mt-3 bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}
       >
         <Send className="h-3.5 w-3.5" aria-hidden />
         {ocupado ? "Enviando…" : reenvio ? "Enviar de nuevo al supervisor" : "Enviar al supervisor"}
@@ -156,7 +156,7 @@ export function RevisionSupervisor({
           type="button"
           disabled={ocupado || !verificada || faltan.length > 0}
           onClick={() => void ejecutar({ accion: "REVISAR", planillaVerificada: verificada })}
-          className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}
+          className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}
         >
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
           {ocupado ? "Guardando…" : "Marcar revisado"}
@@ -229,7 +229,7 @@ export function AprobacionSubdirector({
       )}
       <div className="flex flex-wrap gap-2">
         {firmarHref ? (
-          <Link href={firmarHref} className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}>
+          <Link href={firmarHref} className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}>
             <PenLine className="h-3.5 w-3.5" aria-hidden />
             Firmar el acta y aprobar el pago
           </Link>
@@ -241,7 +241,7 @@ export function AprobacionSubdirector({
               onClick={() => {
                 if (window.confirm("¿Aprobar el pago de este mes? Sigue SECOP II: el contratista radica la cuenta y la entidad la aprueba allá.")) void ejecutar({ accion: "APROBAR" });
               }}
-              className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}
+              className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}
             >
               <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
               {ocupado ? "Aprobando…" : "Aprobar el pago"}
@@ -327,7 +327,7 @@ export function MarcarPagadaBoton({ expedienteId, periodo, numeroCuenta }: { exp
         <input className={campo} value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={300} required autoFocus />
       </label>
       <span className="flex gap-1.5">
-        <button type="submit" disabled={ocupado || referencia.trim().length < 3} className={`${boton} bg-cdmb-600 text-white hover:bg-cdmb-700`}>
+        <button type="submit" disabled={ocupado || referencia.trim().length < 3} className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}>
           {ocupado ? "Guardando…" : "Confirmar pago"}
         </button>
         <button type="button" disabled={ocupado} onClick={() => setAbierto(false)} className={`${boton} border border-stone-200 bg-white text-stone-600 hover:bg-stone-50`}>

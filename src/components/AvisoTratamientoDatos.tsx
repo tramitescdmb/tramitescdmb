@@ -88,7 +88,7 @@ export function AvisoTratamientoDatos({ abierto, oferente }: { abierto: boolean;
             type="button"
             onClick={aceptar}
             disabled={guardando || faltaMarcar}
-            className="rounded-lg bg-acento-500 px-5 py-2 text-sm font-medium text-white transition hover:bg-acento-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-acento-200 px-5 py-2 text-sm font-medium text-acento-950 transition hover:bg-acento-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {guardando ? "Guardando…" : "Autorizar y aceptar"}
           </button>

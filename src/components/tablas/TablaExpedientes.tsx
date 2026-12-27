@@ -69,7 +69,7 @@ export function TablaExpedientes({ filas, puedeAsignar = false }: { filas: FilaE
                 <EstadoBadge estado={f.estado} />
                 {f.finalizado && !f.archivado && (
                   <span
-                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm bg-emerald-600 px-2 py-0.5 text-xs font-medium text-white"
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm bg-cdmb-200 px-2 py-0.5 text-xs font-medium text-cdmb-950"
                     title="Se completó el último paso del procedimiento"
                   >
                     <CheckCircle2 className="h-3 w-3" aria-hidden />

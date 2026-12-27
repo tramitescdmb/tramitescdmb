@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const COLORES = ["#0f766e", "#1d4ed8", "#b45309", "#7e22ce", "#be123c", "#15803d", "#c2410c", "#0e7490", "#4d7c0f", "#a21caf", "#475569"];
+const COLORES = ["#99e6d8", "#bfd4fb", "#fcd59b", "#dcc2f5", "#f9bfce", "#bbe7c4", "#fcc9a6", "#a9dfec", "#d3eaa0", "#f0c2f5", "#cbd5e1"];
 
 /** Color fijo por código de serie: el mismo código se ve igual en todas las cajas. */
 export function colorSerie(codigo: string): string {
@@ -12,7 +12,7 @@ export function colorSerie(codigo: string): string {
 /** Sticker de una serie o subserie de la TRD. */
 export function StickerTrd({ codigo, titulo }: { codigo: string; titulo?: string }) {
   return (
-    <span title={titulo} className="inline-flex items-center rounded-sm px-1.5 py-0.5 text-[10px] font-bold leading-none text-white" style={{ backgroundColor: colorSerie(codigo.split(".")[0] ?? codigo) }}>
+    <span title={titulo} className="inline-flex items-center rounded-sm px-1.5 py-0.5 text-[10px] font-bold leading-none text-stone-900" style={{ backgroundColor: colorSerie(codigo.split(".")[0] ?? codigo) }}>
       {codigo}
     </span>
   );

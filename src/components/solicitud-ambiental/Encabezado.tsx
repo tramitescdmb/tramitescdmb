@@ -34,7 +34,7 @@ export function BotonEncabezado({ href, children, principal = false }: { href: s
     <Link
       href={href}
       className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cdmb-600 ${
-        principal ? "bg-acento-500 text-white shadow-sm hover:bg-acento-600" : "bg-white text-cdmb-800 ring-1 ring-cdmb-300 hover:bg-cdmb-50"
+        principal ? "bg-acento-200 text-acento-950 shadow-sm hover:bg-acento-300" : "bg-white text-cdmb-800 ring-1 ring-cdmb-300 hover:bg-cdmb-50"
       }`}
     >
       {children}

@@ -51,7 +51,7 @@ export default {
           acento: "#ff8623",
           "acento-oscuro": "#cc6b1c",
           vivo: "#01bd32",
-          menu: "#85c800",
+          menu: "#b6dfcd",
           fondo: "#faf8f3",
           texto: "#1b2a20",
           texto2: "#5b6b60",

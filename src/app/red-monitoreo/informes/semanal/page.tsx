@@ -64,7 +64,7 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
             ))}
           </select>
         </label>
-        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
+        <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300"><Search className="h-4 w-4" aria-hidden />Consultar</button>
         <div className="col-span-full flex flex-wrap items-center gap-2">
           {anterior >= semanaDe(disponible.desde).desde && (
             <Link prefetch={false} href={enlace(anterior)} className={PASO}>

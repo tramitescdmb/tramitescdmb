@@ -96,7 +96,7 @@ export default async function LoginPage({
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-acento-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-acento-600 hover:shadow-md active:scale-[0.99]"
+            className="w-full rounded-xl bg-acento-200 px-4 py-2.5 text-sm font-semibold text-acento-950 shadow-sm transition-all hover:bg-acento-300 hover:shadow-md active:scale-[0.99]"
           >
             Ingresar
           </button>

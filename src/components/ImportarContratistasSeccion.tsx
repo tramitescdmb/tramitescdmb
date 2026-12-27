@@ -98,7 +98,7 @@ export function ImportarContratistasSeccion() {
               <Download className="h-3.5 w-3.5" aria-hidden />
               Descargar plantilla
             </a>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300">
               <Upload className="h-3.5 w-3.5" aria-hidden />
               {archivo ? "Cargar otro archivo" : "Cargar archivo CSV"}
               <input
@@ -197,7 +197,7 @@ export function ImportarContratistasSeccion() {
                 <button
                   type="button"
                   onClick={() => enviar(archivo.texto, true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300"
                 >
                   Importar {listos} contratista{listos === 1 ? "" : "s"}
                 </button>

@@ -117,7 +117,7 @@ export function AceptarDocumentoOferente({
         placeholder="Observación (opcional)"
         className="block w-full rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500"
       />
-      <button type="button" onClick={aceptar} disabled={guardando} className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}>
+      <button type="button" onClick={aceptar} disabled={guardando} className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}>
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
         {guardando ? "Guardando…" : aceptado ? "Guardar la observación" : "Acepto este documento"}
       </button>
@@ -148,7 +148,7 @@ export function EnviarPropuesta({ expedienteId, faltan }: { expedienteId: string
 
   return (
     <div>
-      <button type="button" onClick={enviarTodo} disabled={enviando || faltan.length > 0} className={`${boton} bg-acento-500 text-white hover:bg-acento-600`}>
+      <button type="button" onClick={enviarTodo} disabled={enviando || faltan.length > 0} className={`${boton} bg-acento-200 text-acento-950 hover:bg-acento-300`}>
         <Send className="h-3.5 w-3.5" aria-hidden />
         {enviando ? "Enviando…" : "Enviar mi propuesta y mi aceptación"}
       </button>

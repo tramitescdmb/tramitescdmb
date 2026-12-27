@@ -76,14 +76,14 @@ export function LineasMensuales({ series, datos, vacio }: { series: Serie[]; dat
               <rect x={x(i) - columna / 2} y={ARR} width={columna} height={alto} fill="transparent" />
               <g className="pointer-events-none opacity-0 transition-opacity group-hover:opacity-100">
                 <line x1={x(i)} x2={x(i)} y1={ARR} y2={ARR + alto} stroke="#9aa59d" strokeWidth={1} strokeDasharray="3 3" />
-                <rect x={cajaX} y={ARR} width={128} height={18 + series.length * 16} rx={4} fill="#1b2a20" />
-                <text x={cajaX + 8} y={ARR + 14} fontSize="11" fontWeight="600" fill="#ffffff">
+                <rect x={cajaX} y={ARR} width={128} height={18 + series.length * 16} rx={4} fill="#ffffff" stroke="#b6dfcd" />
+                <text x={cajaX + 8} y={ARR + 14} fontSize="11" fontWeight="600" fill="#1c1917">
                   {d.etiqueta}
                 </text>
                 {series.map((s, si) => (
                   <g key={s.nombre}>
                     <rect x={cajaX + 8} y={ARR + 22 + si * 16} width={8} height={8} rx={1} fill={s.color} />
-                    <text x={cajaX + 20} y={ARR + 30 + si * 16} fontSize="11" fill="#ffffff">
+                    <text x={cajaX + 20} y={ARR + 30 + si * 16} fontSize="11" fill="#1c1917">
                       {s.nombre}: {d.valores[si].toLocaleString("es-CO")}
                     </text>
                   </g>

@@ -135,7 +135,7 @@ export default async function CorrespondenciaAdminPage({ searchParams }: { searc
             </select>
           </Field>
           <div className="sm:col-span-4">
-            <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
+            <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
               <Plus className="h-3.5 w-3.5" aria-hidden /> Agregar dependencia
             </button>
           </div>
@@ -255,7 +255,7 @@ export default async function CorrespondenciaAdminPage({ searchParams }: { searc
                 </span>
               </label>
               <div className="sm:col-span-4">
-                <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
+                <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
                   <Upload className="h-3.5 w-3.5" aria-hidden /> Importar TRD
                 </button>
               </div>
@@ -291,7 +291,7 @@ export default async function CorrespondenciaAdminPage({ searchParams }: { searc
             </Field>
           </div>
           <div className="sm:col-span-4">
-            <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
+            <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
               <Plus className="h-3.5 w-3.5" aria-hidden /> Agregar serie
             </button>
           </div>

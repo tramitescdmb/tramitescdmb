@@ -1,6 +1,6 @@
 type Item = { label: string; valor: number; lo: number; hi: number; nota?: string };
 
-const COLOR = "rgb(var(--marca-600))";
+const COLOR = "rgb(var(--marca-300))";
 
 export function BarrasConIC({
   data,

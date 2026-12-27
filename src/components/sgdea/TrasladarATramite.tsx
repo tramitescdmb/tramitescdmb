@@ -29,7 +29,7 @@ export function TrasladarATramite({ tramites }: { tramites: TramiteOpcion[] }) {
       {elegido ? (
         <Link
           href={elegido.href}
-          className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600"
+          className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300"
         >
           <ArrowRightCircle className="h-4 w-4" aria-hidden />
           Trasladar

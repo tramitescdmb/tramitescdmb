@@ -56,7 +56,7 @@ function Indicador({
       </p>
       {barra !== undefined && (
         <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-stone-100" aria-hidden>
-          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${barra}%` }} />
+          <div className="h-full rounded-full bg-cdmb-300" style={{ width: `${barra}%` }} />
         </div>
       )}
     </div>
@@ -150,7 +150,7 @@ export default async function MatrizMoreqPage({ searchParams }: { searchParams: 
             </option>
           ))}
         </select>
-        <button type="submit" className="flex-none rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600">
+        <button type="submit" className="flex-none rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300">
           Filtrar
         </button>
         {hayFiltros && (
@@ -175,7 +175,7 @@ export default async function MatrizMoreqPage({ searchParams }: { searchParams: 
               <span className="mt-1 flex items-center gap-2">
                 <span className="w-8 flex-none text-[10px] tabular-nums text-stone-500">{c.cumplimiento.porcentaje} %</span>
                 <span className="h-1 flex-1 overflow-hidden rounded-full bg-stone-200" aria-hidden>
-                  <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${c.cumplimiento.porcentaje}%` }} />
+                  <span className="block h-full rounded-full bg-cdmb-300" style={{ width: `${c.cumplimiento.porcentaje}%` }} />
                 </span>
               </span>
             </a>

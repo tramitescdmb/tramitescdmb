@@ -286,7 +286,7 @@ export function AsignarFirmantesModal({
                 type="button"
                 onClick={agregar}
                 disabled={cargando}
-                className="w-full rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600 disabled:opacity-50"
+                className="w-full rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-50"
               >
                 {cargando ? "Agregando…" : "Agregar"}
               </button>

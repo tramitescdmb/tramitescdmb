@@ -114,7 +114,7 @@ function TarjetaOpcion({
   );
 }
 
-const BOTON = "inline-flex items-center gap-1.5 rounded bg-cdmb-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-cdmb-700";
+const BOTON = "inline-flex items-center gap-1.5 rounded bg-cdmb-200 px-2.5 py-1 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300";
 
 export function TraerDeSecop({
   onAplicar,
@@ -261,7 +261,7 @@ export function TraerDeSecop({
           type="button"
           onClick={() => consultar()}
           disabled={cargando}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-cdmb-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-cdmb-200 px-3 py-1.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
         >
           <DownloadCloud className="h-3.5 w-3.5" aria-hidden />
           {cargando ? "Consultando…" : "Consultar"}

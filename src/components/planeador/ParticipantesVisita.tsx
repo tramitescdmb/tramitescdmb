@@ -148,7 +148,7 @@ export function ParticipantesVisita({
           )}
           {error && <p className="rounded-md bg-red-50 px-2.5 py-1.5 text-xs text-red-700">{error}</p>}
           <div className="flex gap-2">
-            <button type="button" onClick={guardar} disabled={guardando} className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60">
+            <button type="button" onClick={guardar} disabled={guardando} className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-60">
               {guardando && <Spinner claro />}
               Guardar equipo
             </button>

@@ -491,7 +491,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
             className={CAMPO}
           />
         </label>
-        <button type="submit" disabled={estado.tipo === "guardando" || d.piezas.length === 0} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-60">
+        <button type="submit" disabled={estado.tipo === "guardando" || d.piezas.length === 0} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60">
           <Save className="h-4 w-4" aria-hidden />
           {guardado ? "Guardar cambios" : "Guardar"}
         </button>

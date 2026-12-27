@@ -99,8 +99,8 @@ export function GraficaEstimada({ puntos, unidad, titulo, limite, marca, porMes 
             {elegido.estimado !== null && <circle cx={x(elegido.fecha)} cy={y(elegido.estimado)} r={5} fill="#2a78d6" stroke="#ffffff" strokeWidth={2} />}
             {elegido.medido !== null && <circle cx={x(elegido.fecha)} cy={y(elegido.medido)} r={5} className="fill-stone-900" stroke="#ffffff" strokeWidth={2} />}
             <g transform={`translate(${Math.min(Math.max(x(elegido.fecha), medio), ancho - medio)}, 2)`}>
-              <rect x={-medio} width={medio * 2} height={22} rx={4} className="fill-stone-900" />
-              <text y={15} textAnchor="middle" fontSize="12" fill="#ffffff">
+              <rect x={-medio} width={medio * 2} height={22} rx={4} className="fill-white stroke-cdmb-300" />
+              <text y={15} textAnchor="middle" fontSize="12" fill="#1c1917">
                 {ayuda}
               </text>
             </g>

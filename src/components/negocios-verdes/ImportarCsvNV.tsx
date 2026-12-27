@@ -47,7 +47,7 @@ export function ImportarCsvNV({ puedeImportar }: { puedeImportar: boolean }) {
           Descarga todos los negocios (publicados y sin publicar) con las mismas columnas de la plataforma anterior. Se abre en Excel. Sirve también como plantilla para importar.
           No incluye ficha técnica, puntajes ni personas.
         </p>
-        <a href="/api/negocios-verdes/exportar" className="inline-flex items-center gap-1 rounded-[8px] bg-nv-primario px-3 py-1.5 text-sm font-medium text-white hover:bg-nv-oscuro">
+        <a href="/api/negocios-verdes/exportar" className="inline-flex items-center gap-1 rounded-[8px] bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
           <Download className="h-4 w-4" /> Exportar CSV
         </a>
       </section>
@@ -104,7 +104,7 @@ export function ImportarCsvNV({ puedeImportar }: { puedeImportar: boolean }) {
                 </button>
               )}
               {resumen.conError === 0 && resumen.total > 0 && (
-                <button type="button" disabled={ocupado} onClick={() => enviar(true)} className="rounded-[8px] bg-nv-primario px-3 py-1.5 text-sm font-medium text-white hover:bg-nv-oscuro disabled:opacity-50">
+                <button type="button" disabled={ocupado} onClick={() => enviar(true)} className="rounded-[8px] bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50">
                   Importar {resumen.total} fila{resumen.total === 1 ? "" : "s"}
                 </button>
               )}

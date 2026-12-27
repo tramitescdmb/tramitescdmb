@@ -33,7 +33,7 @@ export type CapaExterna = {
 
 export type GrupoTipo = { clave: string; etiqueta: string; color: string; total: number };
 
-export const PALETA_TIPOS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"];
+export const PALETA_TIPOS = ["#2a78d6", "#eb6834", "#5ccea0", "#eda100", "#e87ba4", "#66bb6a", "#4a3aa7", "#e34948"];
 export const COLOR_OTROS_TIPOS = "#898781";
 export const CLAVE_OTROS_TIPOS = "__otros__";
 

@@ -3,7 +3,7 @@ import { cargarJurisdiccionCdmb } from "@/lib/jurisdiccion-cdmb";
 
 export const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-const VERDE = "#026b4d";
+const VERDE = "#40ab85";
 /** Más lejos, los nombres de los 13 municipios se enciman. */
 const ZOOM_NOMBRES = 8.5;
 

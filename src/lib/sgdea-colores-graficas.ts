@@ -6,13 +6,13 @@ import type { TipoPQRSD } from "@/generated/prisma/client";
  * Los semáforos (a tiempo, vencido) conservan su color en todas las paletas.
  */
 export const COLOR_SERIE = [
-  "rgb(var(--marca-600))",
-  "rgb(var(--acento-500))",
   "rgb(var(--marca-300))",
-  "rgb(var(--acento-300))",
+  "rgb(var(--acento-400))",
+  "rgb(190 220 120)",
+  "rgb(240 196 110)",
   "rgb(var(--neutro-400))",
-  "rgb(var(--marca-900))",
-  "rgb(var(--acento-800))",
+  "rgb(140 196 224)",
+  "rgb(var(--acento-200))",
 ];
 
 /** Un color fijo por tipo de PQRSD, para que el mismo tipo se vea igual en todas las gráficas. */
@@ -27,11 +27,11 @@ export const COLOR_TIPO_PQRSD: Record<TipoPQRSD, string> = {
 };
 
 export const COLOR_TIPO_RADICADO = {
-  RECIBIDA: "rgb(var(--marca-600))",
-  ENVIADA: "rgb(var(--acento-500))",
+  RECIBIDA: "rgb(var(--marca-300))",
+  ENVIADA: "rgb(var(--acento-400))",
 } as const;
 
 /** A tiempo, fuera de término, sin término (mismo orden que SERIES_OPORTUNIDAD). */
-export const COLOR_OPORTUNIDAD = ["rgb(5 150 105)", "rgb(220 38 38)", "rgb(var(--neutro-400))"];
+export const COLOR_OPORTUNIDAD = ["rgb(110 210 165)", "rgb(220 38 38)", "rgb(var(--neutro-400))"];
 
-export const COLOR_INCIDENCIA = ["rgb(220 38 38)", "rgb(217 119 6)", "rgb(var(--neutro-500))"];
+export const COLOR_INCIDENCIA = ["rgb(220 38 38)", "rgb(217 119 6)", "rgb(var(--neutro-300))"];

@@ -49,7 +49,7 @@ export default async function EscaneresPage({ searchParams }: { searchParams: Pr
           <form action="/api/sgdea/digitalizacion" method="post">
             <input type="hidden" name="accion" value="revisar" />
             <input type="hidden" name="volver" value="escaneres" />
-            <button className="inline-flex items-center gap-1.5 rounded-md bg-vivo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-vivo-700">
+            <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
               <RefreshCw className="h-4 w-4" aria-hidden /> Revisar carpetas ahora
             </button>
           </form>
@@ -302,7 +302,7 @@ function FormularioEquipo({
         </Field>
       </div>
       <div className="sm:col-span-4">
-        <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">{boton}</button>
+        <button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">{boton}</button>
       </div>
     </form>
   );

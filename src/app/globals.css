@@ -47,7 +47,7 @@
   --vivo-500: 1 189 50;
   --vivo-600: 1 154 41;
   --brillo-100: 238 247 214;
-  --brillo-500: 133 200 0;
+  --brillo-500: 182 223 205;
   --brillo-600: 110 165 0;
   --fondo-pagina: 245 247 246;
   --texto-base: 27 42 32;
@@ -425,7 +425,7 @@ body {
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: rgb(var(--marca-600));
+    accent-color: rgb(var(--marca-400));
   }
 }
 

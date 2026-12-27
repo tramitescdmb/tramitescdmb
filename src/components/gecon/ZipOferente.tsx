@@ -231,7 +231,7 @@ export function CargarZipOferente({
                         type="button"
                         onClick={() => void confirmar(item)}
                         disabled={!item.ranura || item.estado === "CARGANDO"}
-                        className={`${boton} bg-cdmb-600 text-white hover:bg-cdmb-700`}
+                        className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}
                       >
                         {item.estado === "CARGANDO" ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />}
                         {item.estado === "CARGANDO" ? "Cargando…" : "Confirmar"}

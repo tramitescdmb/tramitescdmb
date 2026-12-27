@@ -530,7 +530,7 @@ export function FormNegocioNV({
       )}
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-nv-borde bg-white/95 px-1 py-3 backdrop-blur">
-        <button disabled={guardando || subiendo !== null} className="inline-flex items-center gap-1.5 rounded-[8px] bg-nv-primario px-5 py-2 text-sm font-semibold text-white hover:bg-nv-oscuro disabled:opacity-60">
+        <button disabled={guardando || subiendo !== null} className="inline-flex items-center gap-1.5 rounded-[8px] bg-cdmb-200 px-5 py-2 text-sm font-semibold text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60">
           {guardando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
           {nuevo ? "Crear negocio" : "Guardar cambios"}
         </button>

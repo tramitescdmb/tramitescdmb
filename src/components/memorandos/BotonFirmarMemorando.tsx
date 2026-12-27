@@ -36,7 +36,7 @@ export function BotonFirmarMemorando({ comunicacionId, solicitudId, calidad, asu
         type="button"
         onClick={firmar}
         disabled={enviando}
-        className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-semibold text-white hover:bg-acento-600 disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-semibold text-acento-950 hover:bg-acento-300 disabled:opacity-60"
       >
         {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <PenLine className="h-4 w-4" aria-hidden />}
         {enviando ? "Firmando…" : "Firmar memorando"}

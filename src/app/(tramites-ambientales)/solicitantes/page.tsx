@@ -84,7 +84,7 @@ export default async function SolicitantesPage({
           <>
             <Link
               href="/solicitantes/nuevo"
-              className="rounded-md bg-acento-500 px-3 py-2 text-sm font-medium text-white transition-transform hover:bg-acento-600 active:scale-95"
+              className="rounded-md bg-acento-200 px-3 py-2 text-sm font-medium text-acento-950 transition-transform hover:bg-acento-300 active:scale-95"
             >
               + Nuevo solicitante
             </Link>
@@ -116,7 +116,7 @@ export default async function SolicitantesPage({
         </div>
         <button
           type="submit"
-          className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white transition-transform hover:bg-acento-600 active:scale-95"
+          className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 transition-transform hover:bg-acento-300 active:scale-95"
         >
           Buscar
         </button>

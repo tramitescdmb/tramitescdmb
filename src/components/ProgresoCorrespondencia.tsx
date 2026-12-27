@@ -55,8 +55,8 @@ export function ProgresoCorrespondencia({
     ? { lleno: "bg-stone-300", actual: "bg-stone-300", texto: "text-stone-500", etiqueta: "Anulada" }
     : terminal
       ? {
-          lleno: "bg-emerald-500",
-          actual: "bg-emerald-500",
+          lleno: "bg-cdmb-300",
+          actual: "bg-cdmb-300",
           texto: "text-emerald-700",
           etiqueta: siempreTerminado
             ? ETIQUETA_TERMINADO[tipo!]
@@ -66,7 +66,7 @@ export function ProgresoCorrespondencia({
         }
       : enPausa
         ? { lleno: "bg-orange-400", actual: "bg-orange-500 ring-2 ring-orange-200", texto: "text-orange-700", etiqueta: "Esperando información adicional" }
-        : { lleno: "bg-cdmb-500", actual: "bg-cdmb-600 ring-2 ring-cdmb-200", texto: "text-stone-700", etiqueta: (memorandoConRespuesta ? PASOS_MEMORANDO : PASOS)[pasoActual - 1] };
+        : { lleno: "bg-cdmb-300", actual: "bg-cdmb-400 ring-2 ring-cdmb-200", texto: "text-stone-700", etiqueta: (memorandoConRespuesta ? PASOS_MEMORANDO : PASOS)[pasoActual - 1] };
 
   const alto = tamaño === "grande" ? "h-2.5" : "h-2";
   const textoTamaño = tamaño === "grande" ? "text-xs" : "text-[11px]";

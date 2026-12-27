@@ -16,7 +16,7 @@ const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 /** Pin del mapa: círculo blanco con la foto del negocio (o el logo del programa) y borde verde. */
 export function htmlPinNV(fotoUrl: string | null, tamano = 36) {
   const img = fotoUrl ?? "/negocios-verdes/iconografia/logo_negocios_verdes.png";
-  return `<span style="display:flex;align-items:center;justify-content:center;width:${tamano}px;height:${tamano}px;border-radius:9999px;background:#fff;border:2px solid #01bd32;box-shadow:0 2px 5px rgba(0,0,0,.3);overflow:hidden"><img src="${esc(img)}" alt="" style="width:82%;height:82%;object-fit:contain"></span>`;
+  return `<span style="display:flex;align-items:center;justify-content:center;width:${tamano}px;height:${tamano}px;border-radius:9999px;background:#fff;border:2px solid #40ab85;box-shadow:0 2px 5px rgba(0,0,0,.3);overflow:hidden"><img src="${esc(img)}" alt="" style="width:82%;height:82%;object-fit:contain"></span>`;
 }
 
 /** Grupo de pines: círculo verde oscuro con el número, como en la plataforma anterior. */
@@ -78,7 +78,7 @@ export function MapaResultadosNV({
         try {
           const geo = await (await fetch("/geo/municipios_cdmb.geojson")).json();
           if (cancelado || !mapa) return;
-          const capa = L.geoJSON(geo, { style: { color: "#026b4d", weight: 1.2, opacity: 0.7, fillColor: "#85c800", fillOpacity: 0.06 }, interactive: false }).addTo(mapa);
+          const capa = L.geoJSON(geo, { style: { color: "#40ab85", weight: 1.2, opacity: 0.7, fillColor: "#82c9ab", fillOpacity: 0.06 }, interactive: false }).addTo(mapa);
           capa.bringToBack();
           let elegido: import("leaflet").LatLngBounds | null = null;
           capa.eachLayer((l) => {

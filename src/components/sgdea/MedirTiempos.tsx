@@ -30,7 +30,7 @@ export function MedirTiempos() {
         type="button"
         onClick={medir}
         disabled={midiendo}
-        className="inline-flex items-center gap-1.5 rounded-md bg-vivo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-vivo-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {midiendo ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Gauge className="h-4 w-4" aria-hidden />}
         {midiendo ? "Midiendo… (puede tardar un minuto)" : "Medir tiempos ahora"}

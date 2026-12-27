@@ -66,7 +66,7 @@ export function InvitarOferente({ expedienteId, correo, estado }: { expedienteId
           type="button"
           disabled={enviando || !correo}
           onClick={() => enviar("invitar")}
-          className={`${boton} border-cdmb-600 bg-cdmb-600 text-white hover:bg-cdmb-700`}
+          className={`${boton} border-cdmb-300 bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}
           title={correo ? undefined : "Registre el correo personal del oferente en «Corregir los datos»"}
         >
           {estado ? <RefreshCw className="h-3.5 w-3.5" aria-hidden /> : <MailPlus className="h-3.5 w-3.5" aria-hidden />}

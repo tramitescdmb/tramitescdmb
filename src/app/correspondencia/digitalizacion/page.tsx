@@ -52,7 +52,7 @@ export default async function DigitalizacionPage({ searchParams }: { searchParam
         accion={
           <form action="/api/sgdea/digitalizacion" method="post">
             <input type="hidden" name="accion" value="revisar" />
-            <button className="inline-flex items-center gap-1.5 rounded-md bg-vivo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-vivo-700">
+            <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
               <RefreshCw className="h-4 w-4" aria-hidden /> Revisar carpetas ahora
             </button>
           </form>
@@ -130,7 +130,7 @@ export default async function DigitalizacionPage({ searchParams }: { searchParam
                       aria-label={`Número de radicado o expediente para ${d.nombre}`}
                       className="w-56 rounded-md border border-stone-200 px-2.5 py-1 font-mono text-xs focus:border-vivo-500 focus:outline-none"
                     />
-                    <button className="rounded-md bg-cdmb-600 px-3 py-1 text-xs font-medium text-white hover:bg-cdmb-700">Asignar</button>
+                    <button className="rounded-md bg-cdmb-200 px-3 py-1 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300">Asignar</button>
                   </form>
                   <details>
                     <summary className={`${BOTON} cursor-pointer list-none text-red-700`}>

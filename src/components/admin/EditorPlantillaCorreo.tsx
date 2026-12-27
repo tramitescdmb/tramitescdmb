@@ -28,7 +28,7 @@ import {
 
 const CAMPO = "w-full rounded-md border border-stone-200 px-2.5 py-1.5 text-sm focus:border-cdmb-400 focus:outline-none focus:ring-2 focus:ring-cdmb-100";
 const BOTON = "inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50";
-const BOTON_PRINCIPAL = "inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-50";
+const BOTON_PRINCIPAL = "inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50";
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type OpcionPrueba = { clave: string; etiqueta: string };

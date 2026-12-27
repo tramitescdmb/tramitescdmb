@@ -67,7 +67,7 @@ export function NuevoEspacioInformeForm({ expedienteId, requisitoId }: { expedie
           type="button"
           onClick={crear}
           disabled={guardando}
-          className="rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600 disabled:opacity-50"
+          className="rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-50"
         >
           {guardando ? "Creando…" : "Crear espacio"}
         </button>
