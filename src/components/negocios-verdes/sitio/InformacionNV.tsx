@@ -157,7 +157,7 @@ export function InformacionNV({ categorias }: { categorias: CategoriaPublicaNV[]
               Las Ventanillas de Negocios Verdes son los equipos técnicos que cada autoridad ambiental del país conforma para liderar el Programa Regional de Negocios Verdes en su territorio: articulan a los actores regionales, hacen seguimiento a los negocios verdes de la zona y generan las estadísticas que miden su aporte al desarrollo económico y a la conservación de los recursos naturales. La CDMB tiene la suya para los 13 municipios de su jurisdicción.
             </p>
           </div>
-          <div className="flex flex-col rounded-[20px] border border-cdmb-200 bg-nv-claro p-6 shadow-[0_4px_14px_rgba(0,0,0,0.06)]">
+          <div className="flex flex-col rounded-[20px] border border-cdmb-200 bg-nv-franja p-6 shadow-[0_4px_14px_rgba(0,0,0,0.06)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/negocios-verdes/iconografia/oso_anteojos_2.png" alt="" className="h-14 w-auto self-start" />
             <h2 className="mt-4 text-[19px] font-bold">¿Cómo hacer parte de los Negocios Verdes de la CDMB?</h2>
