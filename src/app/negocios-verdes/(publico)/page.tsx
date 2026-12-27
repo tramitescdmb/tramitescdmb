@@ -82,8 +82,8 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
       <SeccionNoticiasNV noticias={noticias.slice(0, 3)} total={noticias.length} />
 
       <div className="mt-6">
-        <Onda fondo="#faf8f3" onda="#b6dfcd" />
-        <section className="bg-nv-menu px-5 py-7">
+        <Onda fondo="#faf8f3" onda="#bfe4fa" />
+        <section className="bg-nv-franja px-5 py-7">
           <div className="mx-auto max-w-[820px] text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/negocios-verdes/iconografia/oso_anteojos_1.png" alt="" className="mx-auto h-16 w-auto" />
@@ -98,7 +98,7 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
             </dl>
           </div>
         </section>
-        <Onda fondo="#b6dfcd" onda="#dceee6" />
+        <Onda fondo="#bfe4fa" onda="#dceee6" />
       </div>
 
       <InformacionNV categorias={categorias} />
