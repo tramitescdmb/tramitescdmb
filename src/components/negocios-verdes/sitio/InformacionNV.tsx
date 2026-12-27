@@ -11,13 +11,13 @@ const PILARES = [
 
 /** Color de cada una de las 3 categorías oficiales (fondo de la tarjeta y acento). */
 const ESTILO_CATEGORIA = [
-  { fondo: "from-[#e4f5d0] to-[#f6fbef]", acento: "bg-[#85c800]", texto: "text-[#3f6b00]" },
-  { fondo: "from-[#dcf0ec] to-[#f3faf8]", acento: "bg-[#01bd32]", texto: "text-[#026b4d]" },
+  { fondo: "from-[#e4f5d0] to-[#f6fbef]", acento: "bg-[#b6dfcd]", texto: "text-[#3f6b00]" },
+  { fondo: "from-[#dcf0ec] to-[#f3faf8]", acento: "bg-[#82c9ab]", texto: "text-[#026b4d]" },
   { fondo: "from-[#dceaf7] to-[#f3f8fd]", acento: "bg-[#2f80c4]", texto: "text-[#1d5a8f]" },
 ];
 
 const ICONO_RECONOCIMIENTO = [Leaf, BadgeCheck, Award];
-const ESTILO_RECONOCIMIENTO = ["bg-nv-gris/10 text-nv-gris", "bg-nv-azul/10 text-nv-azul", "bg-gradient-to-br from-nv-vivo to-[#6fd88a] text-white"];
+const ESTILO_RECONOCIMIENTO = ["bg-nv-gris/10 text-nv-gris", "bg-nv-azul/10 text-nv-azul", "bg-gradient-to-br from-cdmb-200 to-cdmb-100 text-cdmb-950"];
 const FILTRO_RECONOCIMIENTO = ["emprendimiento", "avalado", "sello"];
 
 function Titulo({ id, sobre, titulo, texto }: { id?: string; sobre: string; titulo: string; texto?: string }) {
@@ -50,7 +50,7 @@ export function InformacionNV({ categorias }: { categorias: CategoriaPublicaNV[]
           <Titulo id="titulo-que-son" sobre="Conoce el programa" titulo="¿Qué son los Negocios Verdes?" />
         </div>
         <figure className="relative mx-auto mt-6 max-w-[820px] rounded-[20px] bg-white px-6 pb-6 pt-8 shadow-[0_6px_20px_rgba(0,0,0,0.06)] sm:px-10">
-          <Quote className="absolute -top-4 left-6 h-9 w-9 rounded-full bg-nv-vivo p-2 text-white" aria-hidden />
+          <Quote className="absolute -top-4 left-6 h-9 w-9 rounded-full bg-cdmb-200 p-2 text-cdmb-950" aria-hidden />
           <blockquote className="text-[16px] leading-[1.7] text-nv-texto sm:text-[17px]">
             Los Negocios Verdes son las actividades económicas que ofrecen bienes y servicios con enfoque ecosistémico y de ciclo de vida, generando impactos sociales y ambientales positivos. Incorporan prácticas sostenibles y aportan al desarrollo bajo en carbono y a la resiliencia climática, a partir del uso, transformación, valorización y conservación de los recursos, para contribuir al desarrollo de los territorios.
           </blockquote>

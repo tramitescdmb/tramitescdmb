@@ -223,7 +223,7 @@ export function FormularioSolicitudContrato({
         </span>
       </label>
       <div className="flex items-center gap-2">
-        <button type="submit" disabled={guardando} className={`${boton} bg-cdmb-600 text-white hover:bg-cdmb-700`}>
+        <button type="submit" disabled={guardando} className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}>
           {guardando ? "Guardando…" : expedienteId ? "Guardar cambios" : "Crear la solicitud"}
         </button>
         {ok && <span className="text-xs text-emerald-700">Guardado.</span>}
@@ -431,7 +431,7 @@ export function RadicarSolicitudBoton({ expedienteId, faltan }: { expedienteId: 
   }
   return (
     <div>
-      <button type="button" onClick={radicar} disabled={enviando || faltan > 0} className={`${boton} bg-cdmb-600 text-white hover:bg-cdmb-700`}>
+      <button type="button" onClick={radicar} disabled={enviando || faltan > 0} className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}>
         <Send className="h-3.5 w-3.5" aria-hidden />
         {enviando ? "Radicando…" : "Radicar a Contratación"}
       </button>
@@ -481,7 +481,7 @@ export function RevisarDocumentoSolicitud({
           type="button"
           onClick={() => guardar(true)}
           disabled={enviando || estado === "CUMPLE"}
-          className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}
+          className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}
         >
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
           Cumple
@@ -577,7 +577,7 @@ export function RecibirSolicitud({
           type="button"
           onClick={() => accion("aceptar")}
           disabled={Boolean(enviando) || profesionales.length === 0 || faltanRevision.length > 0}
-          className={`${boton} bg-emerald-600 text-white hover:bg-emerald-700`}
+          className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}
         >
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
           {enviando === "aceptar" ? "Aceptando…" : "Aceptar"}

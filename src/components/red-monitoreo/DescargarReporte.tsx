@@ -61,7 +61,7 @@ export function DescargarReporte({ id, archivo }: { id: string; archivo: string 
         </p>
       )}
       <BotonImprimir texto="Descargar PDF" />
-      <button type="button" onClick={descargar} disabled={estado === "generando"} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-60">
+      <button type="button" onClick={descargar} disabled={estado === "generando"} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60">
         <ImageDown className="h-4 w-4" aria-hidden />
         {estado === "generando" ? "Generando…" : "Descargar imagen (PNG)"}
       </button>

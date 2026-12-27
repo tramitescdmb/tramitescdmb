@@ -19,7 +19,7 @@ import { AccesoRestringido } from "@/components/AccesoRestringido";
 import { CabeceraTablero, Chip, Indicador, TarjetaTablero, VacioTablero, type TonoTablero } from "@/components/tablero";
 
 const TONO_SEMAFORO: Record<Semaforo, TonoTablero> = { ROJO: "rojo", AMBAR: "ambar", VERDE: "verde", GRIS: "neutro" };
-const PUNTO_SEMAFORO: Record<Semaforo, string> = { ROJO: "bg-red-500", AMBAR: "bg-amber-400", VERDE: "bg-emerald-500", GRIS: "bg-stone-300" };
+const PUNTO_SEMAFORO: Record<Semaforo, string> = { ROJO: "bg-red-500", AMBAR: "bg-amber-400", VERDE: "bg-emerald-400", GRIS: "bg-stone-300" };
 const CAMPO = "rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500";
 const dias = (n: number | null) => (n === null ? "—" : `${n} d`);
 const TONO_INFORME: Record<EstadoInformeMensual, TonoTablero> = {

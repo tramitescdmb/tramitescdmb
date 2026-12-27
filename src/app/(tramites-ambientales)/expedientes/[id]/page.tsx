@@ -302,7 +302,7 @@ export default async function ExpedienteDetallePage({
             <button
               type="submit"
               className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium text-white ${
-                r === "NEGADO" ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700"
+                r === "NEGADO" ? "bg-red-600 hover:bg-red-700" : "bg-cdmb-200 !text-cdmb-950 hover:bg-cdmb-300"
               }`}
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden />
@@ -550,7 +550,7 @@ export default async function ExpedienteDetallePage({
           <EstadoBadge estado={expediente.estado} />
           {finalizado && (
             <span
-              className="inline-flex items-center gap-1 rounded-sm bg-emerald-600 px-2 py-0.5 text-xs font-medium text-white"
+              className="inline-flex items-center gap-1 rounded-sm bg-cdmb-200 px-2 py-0.5 text-xs font-medium text-cdmb-950"
               title="Se completó el último paso del procedimiento"
             >
               <CheckCircle2 className="h-3 w-3" aria-hidden />
@@ -883,7 +883,7 @@ export default async function ExpedienteDetallePage({
                                   puedeRegistrarla && (
                                     <Link
                                       href={`/expedientes/${expediente.id}/visitas/${v.id}`}
-                                      className="rounded-md bg-acento-500 px-2 py-1 font-medium text-white hover:bg-acento-600"
+                                      className="rounded-md bg-acento-200 px-2 py-1 font-medium text-acento-950 hover:bg-acento-300"
                                     >
                                       Registrar visita
                                     </Link>
@@ -1013,7 +1013,7 @@ export default async function ExpedienteDetallePage({
                               <input type="hidden" name="siguientePasoNumero" value={siguientePaso.numero} />
                               <button
                                 type="submit"
-                                className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600"
+                                className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300"
                               >
                                 Continuar al paso {siguientePaso.numero}
                               </button>
@@ -1030,7 +1030,7 @@ export default async function ExpedienteDetallePage({
                         <input type="hidden" name="siguientePasoNumero" value={siguientePaso.numero} />
                         <button
                           type="submit"
-                          className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600"
+                          className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300"
                         >
                           Marcar paso {pasoActual.numero} como completado → continuar al paso {siguientePaso.numero}
                         </button>
@@ -1194,7 +1194,7 @@ export default async function ExpedienteDetallePage({
                                 puedeRegistrar && (
                                   <Link
                                     href={`/expedientes/${expediente.id}/visitas/${v.id}`}
-                                    className="inline-flex items-center gap-1 rounded-md bg-acento-500 px-2 py-1 text-[11px] font-medium text-white hover:bg-acento-600"
+                                    className="inline-flex items-center gap-1 rounded-md bg-acento-200 px-2 py-1 text-[11px] font-medium text-acento-950 hover:bg-acento-300"
                                   >
                                     <ClipboardCheck className="h-3 w-3" aria-hidden />
                                     Registrar visita
@@ -1368,7 +1368,7 @@ export default async function ExpedienteDetallePage({
                                 `Paso ${numeroPaso}${tituloPaso ? ` · ${tituloPaso}` : ""}`
                               )}
                               {esActual && (
-                                <span className="rounded-sm bg-cdmb-600 px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal text-white">Paso actual</span>
+                                <span className="rounded-sm bg-cdmb-200 px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal text-cdmb-950">Paso actual</span>
                               )}
                             </span>
                             <span className="flex flex-none items-center gap-2 text-xs text-stone-400">
@@ -1722,12 +1722,12 @@ export default async function ExpedienteDetallePage({
                 Falta la hoja de visita
               </a>
             ) : cierrePendiente || (!pasoActual.esDecision && !siguientePaso) ? (
-              <a href="#avanzar" className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+              <a href="#avanzar" className="inline-flex items-center gap-1.5 rounded bg-cdmb-200 px-4 py-2 text-sm font-semibold text-cdmb-950 hover:bg-cdmb-300">
                 <CheckCircle2 className="h-4 w-4" aria-hidden />
                 Finalizar trámite
               </a>
             ) : pasoActual.esDecision ? (
-              <a href="#avanzar" className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-4 py-2 text-sm font-semibold text-white hover:bg-acento-600">
+              <a href="#avanzar" className="inline-flex items-center gap-1.5 rounded bg-acento-200 px-4 py-2 text-sm font-semibold text-acento-950 hover:bg-acento-300">
                 <GitBranch className="h-4 w-4" aria-hidden />
                 Decidir paso {pasoActual.numero}
               </a>
@@ -1735,7 +1735,7 @@ export default async function ExpedienteDetallePage({
               <form action={`/api/expedientes/${expediente.id}/avanzar`} method="post">
                 <input type="hidden" name="pasoDesde" value={expediente.pasoActualNumero} />
                 <input type="hidden" name="siguientePasoNumero" value={siguientePaso.numero} />
-                <button type="submit" className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-4 py-2 text-sm font-semibold text-white hover:bg-acento-600">
+                <button type="submit" className="inline-flex items-center gap-1.5 rounded bg-acento-200 px-4 py-2 text-sm font-semibold text-acento-950 hover:bg-acento-300">
                   <CheckCheck className="h-4 w-4" aria-hidden />
                   Completar paso {pasoActual.numero}
                 </button>

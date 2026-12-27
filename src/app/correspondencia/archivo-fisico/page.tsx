@@ -57,7 +57,7 @@ export default async function ArchivoFisicoPage({ searchParams }: { searchParams
         <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900"><Search className="h-4 w-4 text-cdmb-600" aria-hidden /> ¿Dónde está un expediente?</h2>
         <form className="mt-3 flex gap-2">
           <input name="q" defaultValue={q} placeholder="Número o parte del asunto…" aria-label="Número o asunto del expediente" className="w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500" />
-          <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Buscar</button>
+          <button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Buscar</button>
         </form>
         {q.length >= 2 && (
           <ul className="mt-3 divide-y divide-stone-100 text-sm">

@@ -181,7 +181,7 @@ export default async function CargosYEncargosPage({ searchParams }: { searchPara
           Si rige desde hoy o antes, el cambio se hace al guardar; si es una fecha futura, lo hace el proceso diario ese día. Quien sale y quien
           recibe quedan con el historial de su cargo anterior.
         </p>
-        <button type="submit" className="rounded-lg bg-cdmb-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cdmb-700">
+        <button type="submit" className="rounded-lg bg-cdmb-200 px-4 py-2 text-sm font-semibold text-cdmb-950 hover:bg-cdmb-300">
           Registrar
         </button>
       </form>

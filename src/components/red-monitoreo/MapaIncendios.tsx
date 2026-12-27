@@ -28,7 +28,7 @@ export function MapaIncendios({ puntos, municipios, escala, estaciones }: { punt
         const texto = `<b>${esc(p.lugar)}</b><br>${esc(p.cuando)}`;
         L.circleMarker([p.lat, p.lon], { radius: puntos.length > 100 ? 3 : 6, color: "#ffffff", weight: puntos.length > 100 ? 0.5 : 1, fillColor: "#7f1d1d", fillOpacity: 0.95 }).bindTooltip(texto).bindPopup(texto).addTo(m);
       }
-      for (const e of estaciones) unir(L.circleMarker([e.lat, e.lon], { radius: 6, color: "#ffffff", weight: 1.5, fillColor: "#026b4d", fillOpacity: 1 }).bindTooltip(`Estación ${esc(e.nombre.replace(/^ESTACI[OÓ]N /i, ""))}`).addTo(m), e, caja.current.clientWidth);
+      for (const e of estaciones) unir(L.circleMarker([e.lat, e.lon], { radius: 6, color: "#ffffff", weight: 1.5, fillColor: "#40ab85", fillOpacity: 1 }).bindTooltip(`Estación ${esc(e.nombre.replace(/^ESTACI[OÓ]N /i, ""))}`).addTo(m), e, caja.current.clientWidth);
     })();
     return () => {
       cancelado = true;
@@ -41,7 +41,7 @@ export function MapaIncendios({ puntos, municipios, escala, estaciones }: { punt
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-stone-600">
         {[
           ["#7f1d1d", "Punto de incendio: al tocarlo salen la vereda, la fecha y la hora"],
-          ["#026b4d", "Estación del aire"],
+          ["#40ab85", "Estación del aire"],
         ].map(([color, texto]) => (
           <li key={texto} className="flex items-center gap-1.5">
             <span className="h-3 w-3 flex-none rounded-full [print-color-adjust:exact]" style={{ backgroundColor: color }} aria-hidden />

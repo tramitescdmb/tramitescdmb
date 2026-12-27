@@ -82,7 +82,7 @@ export function AsignarExpedientes({ ubicacionId, volver, nuevoHref }: { ubicaci
         <label className="min-w-[12rem] text-xs font-medium text-stone-700">Detalle (opcional)
           <input name="detalle" placeholder="Carpeta 4, tomo 2…" className={`${CAMPO} mt-1`} />
         </label>
-        <button disabled={elegidos.size === 0} className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700 disabled:cursor-not-allowed disabled:bg-stone-300">
+        <button disabled={elegidos.size === 0} className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:cursor-not-allowed disabled:bg-stone-300">
           {elegidos.size === 0 ? "Marque expedientes para guardarlos" : `Guardar ${elegidos.size} en este lugar`}
         </button>
         {elegidos.size > 0 && <p className="w-full text-xs text-stone-600">{[...elegidos.values()].join(", ")}</p>}

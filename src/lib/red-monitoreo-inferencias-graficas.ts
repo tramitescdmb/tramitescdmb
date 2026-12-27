@@ -29,7 +29,7 @@ export function marcasDe(min: number, max: number, enteros = false): number[] {
   return Array.from({ length: ultima - primera + 1 }, (_, i) => (primera + i) * paso);
 }
 
-const [VERDE, NARANJA, AZUL, GRIS] = ["#038f67", "#ff8623", "#2a78d6", "#a8a29e"];
+const [VERDE, NARANJA, AZUL, GRIS] = ["#5fbd98", "#ff8623", "#2a78d6", "#a8a29e"];
 const FASES: Record<FaseEnso, Serie> = {
   nino: { nombre: FASES_ENSO.nino, color: NARANJA },
   neutro: { nombre: "Ninguno de los dos", color: GRIS },

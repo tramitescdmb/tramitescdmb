@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, FolderOpen, Plus, UserCheck } from "lucide-react";
 import type { EnlaceAcceso } from "@/lib/accesos-expediente";
 
-const PRIMARIO = "inline-flex flex-none items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cdmb-700";
+const PRIMARIO = "inline-flex flex-none items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-semibold text-cdmb-950 shadow-sm transition hover:bg-cdmb-300";
 const SECUNDARIO =
   "inline-flex flex-none items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 shadow-sm transition hover:border-cdmb-400 hover:text-cdmb-800";
 

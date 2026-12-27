@@ -55,7 +55,7 @@ export default async function MisDocumentosPage() {
                 {vigente && s.estado !== "ACEPTADA" ? (
                   <Link
                     href={`/contratacion/prestacion-servicios/${s.expedienteId}`}
-                    className="rounded-md bg-cdmb-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-cdmb-700"
+                    className="rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-semibold text-cdmb-950 hover:bg-cdmb-300"
                   >
                     {abierta ? "Cargar mis documentos" : "Ver lo que cargué"}
                   </Link>

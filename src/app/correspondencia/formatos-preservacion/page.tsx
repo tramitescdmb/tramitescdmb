@@ -94,7 +94,7 @@ export default async function FormatosPreservacionPage({ searchParams }: { searc
             <input type="hidden" name="accion" value="procesar" />
             <button
               disabled={!herramientas.listo || !config.activo}
-              className="inline-flex items-center gap-1.5 rounded-md bg-vivo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-vivo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Play className="h-4 w-4" aria-hidden /> Convertir ahora
             </button>
@@ -188,7 +188,7 @@ export default async function FormatosPreservacionPage({ searchParams }: { searc
               <label className="flex items-center gap-2"><input type="checkbox" name="ofimatica" defaultChecked={config.ofimatica} className="h-4 w-4" /> Convertir Word y Excel</label>
             </div>
             <div className="sm:col-span-3">
-              <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Guardar</button>
+              <button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Guardar</button>
             </div>
           </form>
         </Panel>

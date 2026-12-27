@@ -92,7 +92,7 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
           <p className="text-sm text-stone-600">{nombrePeriodo(c.rango)}</p>
         </div>
         {hay && (
-          <a href={`/api/red-monitoreo/informe?${filtros}`} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
+          <a href={`/api/red-monitoreo/informe?${filtros}`} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
             <FileText className="h-4 w-4" aria-hidden />
             Descargar informe (Word)
           </a>

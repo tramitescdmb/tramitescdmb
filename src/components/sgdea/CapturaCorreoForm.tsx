@@ -96,7 +96,7 @@ export function CapturaCorreoForm({ dependencias, series, maxMb, maxCorreos }: {
             <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {error}
           </p>
         )}
-        <button type="submit" disabled={enviando || archivos.length === 0} className="inline-flex items-center gap-2 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-50">
+        <button type="submit" disabled={enviando || archivos.length === 0} className="inline-flex items-center gap-2 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50">
           {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <MailPlus className="h-4 w-4" aria-hidden />}
           {enviando ? "Capturando…" : "Capturar y radicar"}
         </button>

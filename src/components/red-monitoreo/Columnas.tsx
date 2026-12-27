@@ -22,7 +22,7 @@ export function Columnas({ datos, unidad, limite, limite2030, destacar, colorAlt
               {d.valor !== null && (
                 <span
                   className="rm-crece w-full max-w-10 rounded-t [print-color-adjust:exact]"
-                  style={{ height: Math.max((d.valor / tope) * alto, 2), backgroundColor: d.color ?? (altas.includes(i) ? colorAlto : "#038f67"), animationDelay: `${Math.min(i, 30) * 25}ms` }}
+                  style={{ height: Math.max((d.valor / tope) * alto, 2), backgroundColor: d.color ?? (altas.includes(i) ? colorAlto : "#82c9ab"), animationDelay: `${Math.min(i, 30) * 25}ms` }}
                 />
               )}
             </span>

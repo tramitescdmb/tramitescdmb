@@ -120,7 +120,7 @@ export function BotonConsultar({ children = "Consultar" }: { children?: string }
   const vacio = useCobertura()?.vacio ?? false;
   return (
     <>
-      <button type="submit" disabled={vacio} className="inline-flex items-center justify-center gap-1.5 self-end rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700 disabled:cursor-not-allowed disabled:bg-stone-300">
+      <button type="submit" disabled={vacio} className="inline-flex items-center justify-center gap-1.5 self-end rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:cursor-not-allowed disabled:bg-stone-300">
         <Search className="h-4 w-4" aria-hidden />
         {children}
       </button>

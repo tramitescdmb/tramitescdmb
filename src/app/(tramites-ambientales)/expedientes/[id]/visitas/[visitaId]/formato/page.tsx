@@ -198,7 +198,7 @@ export default async function FormatoVisitaDiligenciadoPage({ params }: { params
             acciones={
               <>
                 {miTurno && (
-                  <Link href={`/firmas/firmar/${miSolicitud!.id}`} className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600">
+                  <Link href={`/firmas/firmar/${miSolicitud!.id}`} className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300">
                     {miSolicitud!.rol === "VISTO_BUENO" ? "Dar visto bueno ahora" : "Firmar ahora"}
                   </Link>
                 )}

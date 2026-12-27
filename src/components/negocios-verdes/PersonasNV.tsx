@@ -266,14 +266,14 @@ export function PersonasNV({ personas, puedeCrear, puedeEditar, puedeEliminar, b
                 </label>
               )}
               <label className="flex items-center gap-2 self-end text-sm">
-                <input type="checkbox" checked={editando.activo} onChange={(e) => setEditando({ ...editando, activo: e.target.checked })} className="accent-nv-primario" /> Activa
+                <input type="checkbox" checked={editando.activo} onChange={(e) => setEditando({ ...editando, activo: e.target.checked })} className="accent-cdmb-400" /> Activa
               </label>
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setEditando(null)} className="rounded-[8px] px-4 py-2 text-sm font-semibold text-nv-primario hover:bg-nv-claro">
                 Cancelar
               </button>
-              <button disabled={guardando} className="rounded-[8px] bg-nv-primario px-5 py-2 text-sm font-semibold text-white hover:bg-nv-oscuro disabled:opacity-60">
+              <button disabled={guardando} className="rounded-[8px] bg-cdmb-200 px-5 py-2 text-sm font-semibold text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60">
                 Guardar
               </button>
             </div>

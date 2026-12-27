@@ -57,10 +57,10 @@ export function IndicadoresRadicados({
   subtitulo: string;
 }) {
   const estados = [
-    { clave: "abiertas", etiqueta: "En gestión", valor: r.enGestion, color: "rgb(var(--marca-600))" },
-    { clave: "RESPONDIDA", etiqueta: "Respondidas", valor: r.respondidas, color: "rgb(var(--neutro-600))" },
+    { clave: "abiertas", etiqueta: "En gestión", valor: r.enGestion, color: "rgb(var(--marca-300))" },
+    { clave: "RESPONDIDA", etiqueta: "Respondidas", valor: r.respondidas, color: "rgb(var(--neutro-300))" },
     { clave: "ARCHIVADA", etiqueta: "Archivadas", valor: r.archivadas, color: "rgb(var(--neutro-300))" },
-    { clave: "TRASLADADA_TRAMITE", etiqueta: "Trasladadas a trámite", valor: r.trasladadas, color: "rgb(var(--acento-500))" },
+    { clave: "TRASLADADA_TRAMITE", etiqueta: "Trasladadas a trámite", valor: r.trasladadas, color: "rgb(190 220 120)" },
   ].filter((e) => e.valor > 0);
 
   return (
@@ -148,7 +148,7 @@ export function BarrasConEnlace({
             <span className="block h-2 w-full overflow-hidden rounded-full bg-stone-100">
               <span
                 className="block h-full rounded-full"
-                style={{ width: `${Math.max((d.valor / max) * 100, 2)}%`, backgroundColor: d.color ?? "rgb(var(--marca-600))" }}
+                style={{ width: `${Math.max((d.valor / max) * 100, 2)}%`, backgroundColor: d.color ?? "rgb(var(--marca-300))" }}
               />
             </span>
           </Link>
@@ -172,7 +172,7 @@ export function ColumnasTiempo({ puntos, vacio }: { puntos: { label: string; val
             {p.value > 0 && <span className="mb-0.5 text-[10px] tabular-nums text-stone-600">{n(p.value)}</span>}
             <span
               className="block w-full rounded-t-sm"
-              style={{ height: `${p.value > 0 ? Math.max((p.value / max) * 85, 3) : 0}%`, backgroundColor: "rgb(var(--marca-600))" }}
+              style={{ height: `${p.value > 0 ? Math.max((p.value / max) * 85, 3) : 0}%`, backgroundColor: "rgb(var(--marca-300))" }}
             />
           </div>
         ))}

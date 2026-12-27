@@ -48,7 +48,7 @@ export function CrearUsuarioContratistaBoton({ contratistaId }: { contratistaId:
         onClick={crear}
         disabled={enviando}
         title="Si el contratista ya está en el dominio, se crea con su usuario de red; si no, queda como usuario temporal hasta que existan sus credenciales de red."
-        className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60"
       >
         <UserPlus className="h-4 w-4" aria-hidden />
         {enviando ? "Creando…" : "Crear usuario temporal"}

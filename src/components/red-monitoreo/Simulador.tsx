@@ -104,7 +104,7 @@ function Control({ nombre, clave, parametro, valor, cambiar, efecto, unidad }: {
           value={paso(pasos.indexOf(valor))}
           aria-valuetext={valor > 0 ? `${cifra}, ${cambio}` : `${cifra}, valor medido`}
           onChange={(e) => cambiar(pasos[paso(Number(e.target.value))])}
-          className="mt-1 w-full accent-cdmb-600 print:hidden"
+          className="mt-1 w-full accent-cdmb-400 print:hidden"
         />
       </label>
       {efecto && (

@@ -50,7 +50,7 @@ export function SolicitarVinculacion() {
             type="button"
             onClick={enviar}
             disabled={enviando || documento.trim().length < 5}
-            className="rounded-lg bg-cdmb-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+            className="rounded-lg bg-cdmb-200 px-3 py-1.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
           >
             {enviando ? "Enviando…" : "Solicitar vínculo"}
           </button>
@@ -117,7 +117,7 @@ export function ConfirmarVinculaciones({ solicitudes }: { solicitudes: Solicitud
                 type="button"
                 disabled={ocupado === s.id}
                 onClick={() => resolver(s.id, true)}
-                className="inline-flex items-center gap-1 rounded-md bg-cdmb-600 px-2.5 py-1 font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md bg-cdmb-200 px-2.5 py-1 font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
               >
                 <Check className="h-3.5 w-3.5" aria-hidden />
                 Confirmar

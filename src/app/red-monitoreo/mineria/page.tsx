@@ -61,11 +61,11 @@ const CON_TARJETA = new Set(["Asociación con otros parámetros", "El Niño y La
 
 /** Ícono y color de un indicador del periodo. En lluvia, el azul es más agua y el naranja menos; en lo demás, el naranja es lo más alto. */
 function indicador(etiqueta: string, lluvia: boolean) {
-  const [alto, bajo] = lluvia ? ["#2a78d6", "#e06c0c"] : ["#e06c0c", "#038f67"];
+  const [alto, bajo] = lluvia ? ["#2a78d6", "#e06c0c"] : ["#e06c0c", "#40ab85"];
   if (/más alto/.test(etiqueta)) return { icono: ArrowUp, color: alto };
   if (/más bajo/.test(etiqueta)) return { icono: ArrowDown, color: bajo };
   if (/lluvia/.test(etiqueta)) return { icono: CloudRain, color: "#2a78d6" };
-  return { icono: TrendingUp, color: "#038f67" };
+  return { icono: TrendingUp, color: "#40ab85" };
 }
 
 function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (number | null)[] }[]; unidad: string }) {
@@ -100,7 +100,7 @@ function MesesPorAnio({ filas, unidad }: { filas: { anio: number; valores: (numb
                     key={MESES[i]}
                     title={`${MESES[i]} de ${f.anio}: ${v === null ? "sin datos suficientes" : `${numero(v)} ${unidad}`}`}
                     className="rounded py-1 text-center tabular-nums [print-color-adjust:exact]"
-                    style={v === null ? { backgroundColor: "#f5f5f4" } : { backgroundColor: `rgba(3,111,80,${0.08 + 0.92 * t})`, color: t > 0.5 ? "#ffffff" : "#1c1917" }}
+                    style={v === null ? { backgroundColor: "#f5f5f4" } : { backgroundColor: `rgba(95,189,152,${0.08 + 0.92 * t})`, color: "#1c1917" }}
                   >
                     {v === null ? "" : numero(v)}
                   </td>
@@ -374,7 +374,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
                     </span>
                   </span>
                   <span className="mt-1 block h-1.5 rounded-full bg-stone-100">
-                    <span className="block h-full rounded-full bg-cdmb-600" style={{ width: `${mayor > 0 ? (e.ultimo.valor / mayor) * 100 : 0}%` }} />
+                    <span className="block h-full rounded-full bg-cdmb-300" style={{ width: `${mayor > 0 ? (e.ultimo.valor / mayor) * 100 : 0}%` }} />
                   </span>
                 </Link>
               </li>
@@ -443,7 +443,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
                 <li key={v.variable} className="flex items-center gap-2" title={`Subíndice medio: ${decimales(v.subindice)}`}>
                   <span className="w-40 flex-none text-stone-700">{mayuscula(VARIABLES[v.variable])}</span>
                   <span className="h-4 flex-1">
-                    <span className="block h-full rounded-r bg-cdmb-600 [print-color-adjust:exact]" style={{ width: `${(v.parte / m.aportes!.variables[0].parte) * 100}%` }} />
+                    <span className="block h-full rounded-r bg-cdmb-300 [print-color-adjust:exact]" style={{ width: `${(v.parte / m.aportes!.variables[0].parte) * 100}%` }} />
                   </span>
                   <span className="w-10 flex-none text-right tabular-nums text-stone-700">{porcentaje(v.parte)}</span>
                 </li>

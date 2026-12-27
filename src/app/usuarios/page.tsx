@@ -28,7 +28,7 @@ function iniciales(nombre: string) {
 type AccesoTramite = { tramiteTipoId: string; nivel: "VER" | "EDITAR" };
 
 const ESTADOS: Record<EstadoCuenta, { etiqueta: string; punto: string; texto: string }> = {
-  HABILITADA: { etiqueta: "Habilitada", punto: "bg-emerald-500", texto: "text-stone-700" },
+  HABILITADA: { etiqueta: "Habilitada", punto: "bg-emerald-400", texto: "text-stone-700" },
   DESHABILITADA: { etiqueta: "Deshabilitada", punto: "bg-stone-300", texto: "text-stone-400" },
   BLOQUEADA: { etiqueta: "Bloqueada", punto: "bg-red-500", texto: "text-red-700" },
   SUSPENDIDA: { etiqueta: "Suspendida", punto: "bg-amber-500", texto: "text-amber-700" },
@@ -162,7 +162,7 @@ export default async function UsuariosPage({
             </Link>
             <Link
               href={`${href({ nuevo: "1" })}#nuevo-usuario`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-acento-500 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-acento-600"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-acento-200 px-3.5 py-2 text-sm font-medium text-acento-950 shadow-sm hover:bg-acento-300"
             >
               <UserPlus className="h-4 w-4" aria-hidden />
               Nuevo usuario

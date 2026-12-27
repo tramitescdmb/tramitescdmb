@@ -20,7 +20,7 @@ function pasoEje(max: number) {
  */
 export function ColumnasApiladas({
   datos,
-  series = [{ nombre: "", color: "rgb(var(--marca-600))" }],
+  series = [{ nombre: "", color: "rgb(var(--marca-300))" }],
   ancho: ANCHO = 640,
   alto: ALTO = 200,
   formato = (v: number) => v.toLocaleString("es-CO"),

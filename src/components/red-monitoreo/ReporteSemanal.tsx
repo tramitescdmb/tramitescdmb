@@ -5,7 +5,7 @@ import type { EstacionSemana, ReporteSemana } from "@/lib/red-monitoreo-semanal"
 export const ID_REPORTE = "reporte-semanal";
 
 /** Los colores van fijos: el dibujo se descarga como imagen y allí no llegan las variables de estilo de la página. */
-const VERDE = "#038f67";
+const VERDE = "#40ab85";
 const VERDE_OSCURO = "#026b4d";
 const TINTA = "#1c1917";
 const GRIS = "#57534e";
@@ -196,7 +196,7 @@ function Mapa({ estaciones, x, y, w, h }: { estaciones: EstacionSemana[]; x: num
               </g>
             ))}
             <path d={m.rios} fill="none" stroke="#7cb8dd" strokeWidth={1.8} />
-            <path d={m.limites} fill="none" stroke={VERDE_OSCURO} strokeWidth={1.6} strokeDasharray="7 3" />
+            <path d={m.limites} fill="none" stroke={VERDE} strokeWidth={1.6} strokeDasharray="7 3" />
             {rotulos(m).map((c) => (
               <g key={c.nombre}>
                 <circle cx={c.x} cy={c.y} r={3} fill={TINTA} />

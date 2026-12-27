@@ -114,7 +114,7 @@ async function VistaNumeracion({ anio, anios }: { anio: number; anios: number[] 
               ))}
             </select>
           </label>
-          <button type="submit" className="rounded-md bg-cdmb-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700">
+          <button type="submit" className="rounded-md bg-cdmb-200 px-3 py-1.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300">
             Ver
           </button>
         </form>

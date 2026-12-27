@@ -13,9 +13,9 @@ import { areaPoligonoM2, distanciaM, formatoArea, formatoDistancia, puntoEnPolig
 import { htmlAvisoNV, htmlGrupoNV } from "@/components/negocios-verdes/sitio/MapaResultadosNV";
 
 const LEYENDA = [
-  ["#026b4d", "Municipio"],
+  ["#40ab85", "Municipio"],
   ["#ff8623", "Municipio / zona seleccionada"],
-  ["#1E6B3E", "Área protegida"],
+  ["#6aa84f", "Área protegida"],
   ["#5E35B1", "Páramo delimitado (MADS)"],
   ["#8D6E63", "Vereda (DANE)"],
   ["#3D7EB8", "Ríos y cuerpos de agua"],
@@ -23,7 +23,7 @@ const LEYENDA = [
 
 const CENTRO: [number, number] = [7.12, -73.1];
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const PUNTO = '<span style="display:block;width:14px;height:14px;border-radius:9999px;background:#01bd32;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)"></span>';
+const PUNTO = '<span style="display:block;width:14px;height:14px;border-radius:9999px;background:#40ab85;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)"></span>';
 
 function descargar(nombre: string, contenido: string | Blob, tipo: string) {
   const url = URL.createObjectURL(contenido instanceof Blob ? contenido : new Blob([contenido], { type: tipo }));
@@ -135,7 +135,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
       capa.eachLayer((l) => {
         const nombre = ((l as import("leaflet").GeoJSON).feature as Feature | undefined)?.properties?.nombre as string | undefined;
         const sel = nombre === filtro.municipio;
-        (l as import("leaflet").Path).setStyle({ color: sel ? "#ff8623" : "#026b4d", weight: sel ? 3 : 1.4, fillColor: sel ? "#ff8623" : "#038f67", fillOpacity: 0.07 });
+        (l as import("leaflet").Path).setStyle({ color: sel ? "#ff8623" : "#40ab85", weight: sel ? 3 : 1.4, fillColor: sel ? "#ff8623" : "#82c9ab", fillOpacity: 0.07 });
         const t = (l as import("leaflet").Layer).getTooltip();
         if (t) t.setOpacity(verEtiquetas ? 1 : 0);
       });
@@ -404,7 +404,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
   const accion = "inline-flex items-center gap-1.5 rounded-[8px] border border-nv-vivo bg-white px-3 py-1.5 text-xs font-semibold text-nv-vivo hover:bg-nv-claro disabled:opacity-40";
   const check = (etiqueta: React.ReactNode, valor: boolean, cambiar: (v: boolean) => void) => (
     <label className="flex items-center gap-2 py-1 text-[13px]">
-      <input type="checkbox" checked={valor} onChange={(e) => cambiar(e.target.checked)} className="h-4 w-4 accent-nv-primario" /> {etiqueta}
+      <input type="checkbox" checked={valor} onChange={(e) => cambiar(e.target.checked)} className="h-4 w-4 accent-cdmb-400" /> {etiqueta}
     </label>
   );
 
@@ -528,7 +528,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                     return (
                       <li key={c.slug}>
                         <button type="button" onClick={() => set({ categoria: sel ? "" : c.slug })} aria-pressed={sel} className={`flex w-full items-center gap-2 rounded-[6px] px-1.5 py-1.5 text-left text-xs ${sel ? "bg-nv-claro font-semibold" : "hover:bg-stone-50"}`}>
-                          <span className={`h-1.5 w-5 rounded-full ${sel ? "bg-nv-acento" : "bg-nv-vivo"}`} aria-hidden />
+                          <span className={`h-1.5 w-5 rounded-full ${sel ? "bg-nv-acento" : "bg-cdmb-400"}`} aria-hidden />
                           <span className="flex-1">{c.nombre}</span>
                           <span className="text-nv-texto2">{n}</span>
                         </button>
@@ -574,7 +574,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                 <Rotulo>Leyenda</Rotulo>
                 <ul className="space-y-1 text-xs">
                   <li className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full border-2 border-white bg-nv-vivo shadow" aria-hidden /> Negocio verde
+                    <span className="h-3 w-3 rounded-full border-2 border-white bg-cdmb-400 shadow" aria-hidden /> Negocio verde
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="flex h-4 w-4 items-center justify-center rounded-full border border-cdmb-600 bg-cdmb-200 text-[8px] font-bold text-cdmb-950" aria-hidden>

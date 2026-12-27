@@ -13,7 +13,7 @@ import { Paginador } from "@/components/Paginador";
 const POR_PAGINA = 25;
 
 const ESTADOS: Record<EstadoCuenta, { etiqueta: string; punto: string }> = {
-  HABILITADA: { etiqueta: "Habilitada", punto: "bg-emerald-500" },
+  HABILITADA: { etiqueta: "Habilitada", punto: "bg-emerald-400" },
   DESHABILITADA: { etiqueta: "Deshabilitada", punto: "bg-stone-300" },
   BLOQUEADA: { etiqueta: "Bloqueada", punto: "bg-red-500" },
   SUSPENDIDA: { etiqueta: "Suspendida", punto: "bg-amber-500" },

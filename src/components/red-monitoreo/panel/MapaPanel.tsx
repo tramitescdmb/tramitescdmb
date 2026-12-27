@@ -66,5 +66,5 @@ export function MapaPanel({ puntos, municipios, unidad, elegida, alElegir, ancho
 /** El verde con transparencia, sobre blanco: en el mapa se vería el fondo. */
 function mezclar(rgba: string) {
   const a = Number(rgba.match(/\/ ([\d.]+)/)![1]);
-  return `rgb(${[3, 143, 103].map((c) => Math.round(255 - (255 - c) * a)).join(",")})`;
+  return `rgb(${[95, 189, 152].map((c) => Math.round(255 - (255 - c) * a)).join(",")})`;
 }

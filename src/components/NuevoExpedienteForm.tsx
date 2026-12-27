@@ -430,7 +430,7 @@ export function NuevoExpedienteForm({
           >
             Imprimir constancia
           </button>
-          <Link href="/solicitud-ambiental" className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600 print:hidden">
+          <Link href="/solicitud-ambiental" className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300 print:hidden">
             Radicar otra solicitud
           </Link>
         </div>
@@ -1095,7 +1095,7 @@ export function NuevoExpedienteForm({
         <button
           type="submit"
           disabled={submitting}
-          className="flex items-center gap-2 rounded-md bg-acento-500 px-5 py-2 text-sm font-medium text-white transition-transform hover:bg-acento-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
+          className="flex items-center gap-2 rounded-md bg-acento-200 px-5 py-2 text-sm font-medium text-acento-950 transition-transform hover:bg-acento-300 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
         >
           {submitting && <span className="h-3.5 w-3.5 flex-none animate-spin rounded-full border-2 border-white border-t-transparent" />}
           {submitting ? "Radicando…" : publico ? "Radicar solicitud" : "Radicar expediente"}

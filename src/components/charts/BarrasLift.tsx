@@ -1,6 +1,6 @@
 type Item = { label: string; lift: number; casos: number };
 
-const SUBE = "#1baf7a";
+const SUBE = "#82c9ab";
 const BAJA = "#eb6834";
 
 export function BarrasLift({ data, emptyMessage }: { data: Item[]; emptyMessage: string }) {

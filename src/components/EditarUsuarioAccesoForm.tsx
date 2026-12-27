@@ -801,7 +801,7 @@ export function EditarUsuarioAccesoForm({
           onClick={guardar}
           disabled={guardando}
           title="Guarda todos los cambios de esta página"
-          className="flex-none rounded-md bg-acento-500 px-5 py-2 text-sm font-medium text-white transition-transform hover:bg-acento-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex-none rounded-md bg-acento-200 px-5 py-2 text-sm font-medium text-acento-950 transition-transform hover:bg-acento-300 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {guardando ? "Guardando…" : "Guardar cambios"}
         </button>

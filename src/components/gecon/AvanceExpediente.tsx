@@ -49,7 +49,7 @@ export async function AvanceExpediente({
           </p>
           {/* Avance: cuántos pasos van hechos. */}
           <div className="h-1.5 overflow-hidden rounded-full bg-white ring-1 ring-inset ring-cdmb-100" aria-hidden>
-            <div className="h-full rounded-full bg-cdmb-600" style={{ width: `${pasos.length ? Math.round((pasos.filter((p) => p.estado === "HECHO").length / pasos.length) * 100) : 0}%` }} />
+            <div className="h-full rounded-full bg-cdmb-300" style={{ width: `${pasos.length ? Math.round((pasos.filter((p) => p.estado === "HECHO").length / pasos.length) * 100) : 0}%` }} />
           </div>
           {enCurso.pasoActual && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-inset ring-cdmb-100">

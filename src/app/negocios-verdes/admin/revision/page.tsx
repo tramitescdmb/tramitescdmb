@@ -12,7 +12,7 @@ export default async function RevisionDatosNV({ searchParams }: { searchParams: 
     <Link
       prefetch={false}
       href={v ? `/negocios-verdes/admin/revision?ver=${v}` : "/negocios-verdes/admin/revision"}
-      className={`rounded-full px-3 py-1 text-sm ${ver === v ? "bg-nv-primario text-white" : "bg-black/[0.05] text-nv-texto hover:bg-black/10"}`}
+      className={`rounded-full px-3 py-1 text-sm ${ver === v ? "bg-cdmb-200 text-cdmb-950" : "bg-black/[0.05] text-nv-texto hover:bg-black/10"}`}
     >
       {texto} ({n})
     </Link>

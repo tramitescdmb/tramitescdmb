@@ -143,7 +143,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 }`}
                 extra={
                   s.puedeActuar ? (
-                    <Link href={`/firmas/firmar/${s.id}`} className="rounded-md bg-acento-500 px-2.5 py-1 text-xs font-medium text-white hover:bg-acento-600">
+                    <Link href={`/firmas/firmar/${s.id}`} className="rounded-md bg-acento-200 px-2.5 py-1 text-xs font-medium text-acento-950 hover:bg-acento-300">
                       {s.rol === "FIRMA" ? "Firmar" : "Revisar"}
                     </Link>
                   ) : (

@@ -155,7 +155,7 @@ export function EnlaceSecopExpediente({
               <button
                 type="submit"
                 disabled={cargando}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-cdmb-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-cdmb-200 px-3 py-1.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
               >
                 <Search className="h-3.5 w-3.5" aria-hidden />
                 {cargando ? "Consultando…" : "Buscar"}
@@ -182,7 +182,7 @@ export function EnlaceSecopExpediente({
                       type="button"
                       onClick={() => enlazar(c)}
                       disabled={Boolean(enviando) || !c.idContrato}
-                      className="inline-flex items-center gap-1 rounded bg-cdmb-600 px-2.5 py-1 font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded bg-cdmb-200 px-2.5 py-1 font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
                     >
                       <Link2 className="h-3 w-3" aria-hidden />
                       {enviando === c.idContrato ? "Enlazando…" : "Enlazar este contrato"}

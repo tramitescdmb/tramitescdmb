@@ -58,7 +58,7 @@ export function SelectorPeriodo({ desdeActual, hastaActual, compacto }: { desdeA
         type="button"
         onClick={aplicar}
         disabled={!desde || !hasta}
-        className="rounded-lg bg-acento-500 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-acento-600 disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-lg bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 transition hover:bg-acento-300 disabled:cursor-not-allowed disabled:opacity-50"
       >
         Aplicar
       </button>

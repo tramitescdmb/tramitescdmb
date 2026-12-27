@@ -137,7 +137,7 @@ export function VinculosNegocioNV({ negocioId, vinculos, personas, editable }: {
             <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={1000} className={entrada} />
           </label>
           <div className="sm:col-span-2">
-            <button type="submit" disabled={ocupado || !personaId} className="rounded-[8px] bg-nv-primario px-3 py-1.5 text-sm font-medium text-white hover:bg-nv-oscuro disabled:opacity-50">
+            <button type="submit" disabled={ocupado || !personaId} className="rounded-[8px] bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50">
               Asignar
             </button>
             <span className="ml-2 text-xs text-nv-texto2">Si ya hay una persona vigente de ese tipo, su vínculo se cierra y pasa al historial.</span>

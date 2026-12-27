@@ -59,7 +59,7 @@ export function NuevoFormatoVisita({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setAbierto((v) => !v)} className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600">
+        <button type="button" onClick={() => setAbierto((v) => !v)} className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300">
           <Plus className="h-4 w-4" aria-hidden />
           Nuevo formato
         </button>
@@ -119,7 +119,7 @@ export function NuevoFormatoVisita({
             )}
           </div>
           <div className="sm:col-span-2">
-            <button type="button" onClick={crear} disabled={enviando} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-60">
+            <button type="button" onClick={crear} disabled={enviando} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60">
               {enviando && <Spinner claro />}
               Crear y diseñar
             </button>

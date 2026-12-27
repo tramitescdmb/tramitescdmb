@@ -41,7 +41,7 @@ export default async function TercerosPage({ searchParams }: { searchParams: Pro
           puedeRadicar(permisos) ? (
             <Link
               href="/correspondencia/terceros/nuevo"
-              className="flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-acento-600"
+              className="flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 transition hover:bg-acento-300"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Nuevo tercero

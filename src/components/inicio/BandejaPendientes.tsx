@@ -25,7 +25,7 @@ import {
 import type { SeccionAlertasModulo, TipoAlerta } from "@/lib/alertas-landing";
 
 const MODULOS: Record<SeccionAlertasModulo["modulo"], { icon: LucideIcon; corto: string; barra: string; burbuja: string }> = {
-  TRAMITES: { icon: FileBadge, corto: "Trámites 2.0", barra: "bg-cdmb-500", burbuja: "bg-cdmb-100 text-cdmb-700" },
+  TRAMITES: { icon: FileBadge, corto: "Trámites 2.0", barra: "bg-cdmb-300", burbuja: "bg-cdmb-100 text-cdmb-700" },
   SGDEA: { icon: Mail, corto: "SGDEA", barra: "bg-sky-400", burbuja: "bg-sky-100 text-sky-700" },
   MEMORANDOS: { icon: FileText, corto: "Memorandos", barra: "bg-violet-400", burbuja: "bg-violet-100 text-violet-700" },
 };

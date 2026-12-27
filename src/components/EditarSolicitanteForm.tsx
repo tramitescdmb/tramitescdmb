@@ -51,7 +51,7 @@ export function EditarSolicitanteForm({ solicitanteId, persona: inicial }: { sol
           type="button"
           onClick={guardar}
           disabled={guardando}
-          className="flex items-center gap-2 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60"
+          className="flex items-center gap-2 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-60"
         >
           {guardando && <Spinner claro />}
           {guardando ? "Guardando…" : "Guardar cambios"}

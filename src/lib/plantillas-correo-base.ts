@@ -751,7 +751,7 @@ export function componerMensaje(clave: ClavePlantilla, valores: Valores, ruta?: 
 }
 
 export function botonCorreo(texto: string, url: string): string {
-  return `<p style="margin:20px 0"><a href="${escaparHtmlPlantilla(url)}" style="background:#038F67;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block">${escaparHtmlPlantilla(texto)}</a></p>`;
+  return `<p style="margin:20px 0"><a href="${escaparHtmlPlantilla(url)}" style="background:#b6dfcd;color:#042f1f;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block">${escaparHtmlPlantilla(texto)}</a></p>`;
 }
 
 export function envolverCorreo(titulo: string, cuerpoHtml: string, enlace: { texto: string; url: string } | undefined, diseno: DisenoCorreo = DISENO_PREDETERMINADO): string {

@@ -246,7 +246,7 @@ export function EditorFormato({
             {ocupado === "guardar" ? <Spinner /> : <Save className="h-3.5 w-3.5" aria-hidden />}
             Guardar borrador
           </button>
-          <button type="button" onClick={publicar} disabled={!!ocupado || (!sucio && !hayBorrador) || !!errorEstructura} className="inline-flex items-center gap-1 rounded-md bg-acento-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-acento-600 disabled:opacity-50">
+          <button type="button" onClick={publicar} disabled={!!ocupado || (!sucio && !hayBorrador) || !!errorEstructura} className="inline-flex items-center gap-1 rounded-md bg-acento-200 px-2.5 py-1.5 text-xs font-semibold text-acento-950 hover:bg-acento-300 disabled:opacity-50">
             {ocupado === "publicar" ? <Spinner claro /> : <Send className="h-3.5 w-3.5" aria-hidden />}
             Publicar
           </button>
@@ -474,7 +474,7 @@ export function EditorFormato({
                 })}
             </div>
           </div>
-          <button type="button" onClick={guardarDatos} disabled={!!ocupado} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-60">
+          <button type="button" onClick={guardarDatos} disabled={!!ocupado} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60">
             {ocupado === "datos" && <Spinner claro />}
             Guardar datos del formato
           </button>

@@ -146,7 +146,7 @@ export function AgregarLugares({ parentId, tipoPadre, volver, tiposOfrecidos }: 
         <Field label="Código del rótulo" help="Opcional. Con varios, se le suma el número: «E-» da E-1, E-2…">
           <input name="prefijo" className={CAMPO} />
         </Field>
-        <div className="flex items-end"><button className="w-full rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Agregar</button></div>
+        <div className="flex items-end"><button className="w-full rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Agregar</button></div>
       </form>
     </details>
   );
@@ -157,7 +157,7 @@ export function CarpetaVisual({ e }: { e: { id: string; numero: string; asunto: 
   const color = colorSerie(e.serie?.codigo ?? "SIN");
   return (
     <Link href={`/correspondencia/expedientes/${e.id}`} title={`${e.numero} · ${e.asunto}`} className="group relative -mx-0.5 block w-[7.75rem] shrink-0 transition-transform hover:-translate-y-2 focus-visible:-translate-y-2">
-      <div className="ml-1 flex h-4 w-[4.5rem] items-center rounded-t-md px-1.5 text-[9px] font-bold text-white" style={{ backgroundColor: color }}>{e.serie?.codigo ?? "—"}</div>
+      <div className="ml-1 flex h-4 w-[4.5rem] items-center rounded-t-md px-1.5 text-[9px] font-bold text-stone-900" style={{ backgroundColor: color }}>{e.serie?.codigo ?? "—"}</div>
       <div className="flex h-44 flex-col rounded-b-sm rounded-tr-md border border-stone-300 bg-white p-1.5 shadow-md" style={{ borderTopColor: color, borderTopWidth: 3 }}>
         <p className="truncate font-mono text-[9px] font-bold text-stone-900">{e.numero}</p>
         <p className="mt-1 line-clamp-5 text-[10px] leading-snug text-stone-700">{e.asunto}</p>
@@ -220,7 +220,7 @@ export function ArmarArmario({ armarioId, volver }: { armarioId: string; volver:
         <Field label="Cajas por estante" help="La numeración de las cajas es continua en todo el armario.">
           <input name="cajas" type="number" min={0} max={50} defaultValue={4} className={CAMPO} />
         </Field>
-        <div className="flex items-end sm:col-span-2"><button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Crear estantes y cajas</button></div>
+        <div className="flex items-end sm:col-span-2"><button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Crear estantes y cajas</button></div>
       </form>
     </details>
   );

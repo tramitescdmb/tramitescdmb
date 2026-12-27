@@ -46,7 +46,7 @@ export default async function UsuariosNegociosVerdes() {
               <p className="truncate text-xs text-nv-texto2">{u.nombre}</p>
               <span className={`mt-1 inline-block rounded-[6px] px-2 py-0.5 text-xs ${u.super ? "bg-nv-claro text-nv-primario" : "bg-black/[0.06] text-nv-texto2"}`}>{u.rol}</span>
             </div>
-            <span role="switch" aria-checked={u.activo} aria-label={u.activo ? "Cuenta activa" : "Cuenta inactiva"} title={u.activo ? "Cuenta activa" : "Cuenta inactiva"} className={`relative h-8 w-[52px] flex-none rounded-full border-2 opacity-80 ${u.activo ? "border-nv-vivo bg-nv-vivo" : "border-nv-texto2/50 bg-nv-borde/60"}`}>
+            <span role="switch" aria-checked={u.activo} aria-label={u.activo ? "Cuenta activa" : "Cuenta inactiva"} title={u.activo ? "Cuenta activa" : "Cuenta inactiva"} className={`relative h-8 w-[52px] flex-none rounded-full border-2 opacity-80 ${u.activo ? "border-cdmb-300 bg-cdmb-300" : "border-nv-texto2/50 bg-nv-borde/60"}`}>
               <span className={`absolute top-1/2 -translate-y-1/2 rounded-full ${u.activo ? "left-[22px] h-6 w-6 bg-white" : "left-1.5 h-4 w-4 bg-nv-texto2/70"}`} />
             </span>
             {permisos.esAdmin ? (

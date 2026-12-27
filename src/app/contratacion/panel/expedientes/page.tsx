@@ -36,7 +36,7 @@ export default async function PanelExpedientesGeconPage() {
         descripcion={`${(precontractual + contractual + postcontractual + cerrados).toLocaleString("es-CO")} expedientes contractuales visibles para usted.`}
         acciones={
           puedeCrearExpedienteContractual(permisos) ? (
-            <Link href="/contratacion/expedientes/nuevo" className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-acento-600">
+            <Link href="/contratacion/expedientes/nuevo" className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 transition hover:bg-acento-300">
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Nuevo expediente
             </Link>

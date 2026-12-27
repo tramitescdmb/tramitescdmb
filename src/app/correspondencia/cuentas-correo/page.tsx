@@ -22,7 +22,7 @@ const CAMPO = "w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus
 const BOTON = "inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50";
 
 function Servicio({ ok, etiqueta, detalle }: { ok: boolean | null; etiqueta: string; detalle: string }) {
-  const punto = ok === null ? "bg-stone-300" : ok ? "bg-emerald-500" : "bg-amber-500";
+  const punto = ok === null ? "bg-stone-300" : ok ? "bg-emerald-400" : "bg-amber-500";
   return (
     <div className="flex items-start gap-2.5">
       <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${punto}`} aria-hidden />
@@ -69,7 +69,7 @@ export default async function CuentasCorreoPage({ searchParams }: { searchParams
           cuentas.length > 0 ? (
             <form action={API} method="post">
               <input type="hidden" name="accion" value="revisar-todas" />
-              <button className="inline-flex items-center gap-1.5 rounded-md bg-vivo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-vivo-700">
+              <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
                 <Play className="h-4 w-4" aria-hidden /> Revisar ahora
               </button>
             </form>
@@ -159,7 +159,7 @@ export default async function CuentasCorreoPage({ searchParams }: { searchParams
                           <Field label="Clasificación (serie / subserie)">
                             <BuscadorSubserieTRD series={seriesBuscables} serieId={c.serieId ?? ""} subserieId={c.subserieId ?? ""} nameSerie="serieId" nameSubserie="subserieId" />
                           </Field>
-                          <div><button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Guardar</button></div>
+                          <div><button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Guardar</button></div>
                         </form>
                       </details>
                     </td>
@@ -200,7 +200,7 @@ export default async function CuentasCorreoPage({ searchParams }: { searchParams
             </Field>
           </div>
           <div className="sm:col-span-3">
-            <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Conectar buzón</button>
+            <button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Conectar buzón</button>
           </div>
         </form>
       </Panel>

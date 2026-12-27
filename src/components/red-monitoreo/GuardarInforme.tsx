@@ -40,7 +40,7 @@ export function GuardarInforme({ consulta, informe }: { consulta: string; inform
         Nombre del informe
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={MAX_NOMBRE} required className="mt-1 block w-full rounded-md border border-stone-300 px-2.5 py-2 text-sm font-normal text-stone-900" />
       </label>
-      <button type="submit" disabled={ocupado} className={`${BOTON} inline-flex items-center gap-1.5 bg-cdmb-600 text-white hover:bg-cdmb-700`}>
+      <button type="submit" disabled={ocupado} className={`${BOTON} inline-flex items-center gap-1.5 bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}>
         <Save className="h-4 w-4" aria-hidden />
         {informe ? "Guardar cambios" : "Guardar"}
       </button>

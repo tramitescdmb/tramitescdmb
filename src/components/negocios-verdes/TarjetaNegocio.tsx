@@ -33,7 +33,7 @@ export function InsigniaEmprendimiento({ grande = false }: { grande?: boolean })
 
 export function InsigniaSello({ grande = false }: { grande?: boolean }) {
   return (
-    <span className={`${base} bg-gradient-to-r from-nv-vivo to-[#6fd88a] text-white shadow-[0_0_6px_rgba(1,189,50,0.35)] ${grande ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[10px]"}`}>
+    <span className={`${base} bg-gradient-to-r from-cdmb-200 to-cdmb-100 text-cdmb-950 shadow-[0_0_6px_rgba(64,171,133,0.3)] ${grande ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[10px]"}`}>
       <Award className={grande ? "h-3.5 w-3.5" : "h-3 w-3"} aria-hidden /> Sello Marca
     </span>
   );

@@ -185,7 +185,7 @@ export function EditarConcepto({
         </p>
       )}
       <div className="flex gap-2">
-        <button type="button" onClick={guardar} disabled={Boolean(ocupado)} className="inline-flex items-center gap-2 rounded-lg bg-acento-500 px-4 py-2 text-sm font-semibold text-white hover:bg-acento-600 disabled:opacity-60">
+        <button type="button" onClick={guardar} disabled={Boolean(ocupado)} className="inline-flex items-center gap-2 rounded-lg bg-acento-200 px-4 py-2 text-sm font-semibold text-acento-950 hover:bg-acento-300 disabled:opacity-60">
           {ocupado && <Spinner claro />}
           {ocupado ?? "Guardar correcciones"}
         </button>

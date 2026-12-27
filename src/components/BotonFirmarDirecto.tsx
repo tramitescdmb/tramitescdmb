@@ -68,7 +68,7 @@ export function BotonFirmarDirecto({
           type="button"
           onClick={firmar}
           disabled={cargando}
-          className="inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-50"
         >
           <PenTool className="h-3.5 w-3.5" aria-hidden />
           {cargando ? "Firmando…" : "Firmar"}

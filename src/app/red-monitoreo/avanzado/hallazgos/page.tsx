@@ -85,7 +85,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
             ))}
           </select>
         </label>
-        <button className="inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Search className="h-4 w-4" aria-hidden />Consultar</button>
+        <button className="inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300"><Search className="h-4 w-4" aria-hidden />Consultar</button>
         {mes && (
           <Link prefetch={false} href="/red-monitoreo/avanzado/hallazgos" className="py-2 text-sm font-medium text-cdmb-700 hover:underline">
             Último mes con datos

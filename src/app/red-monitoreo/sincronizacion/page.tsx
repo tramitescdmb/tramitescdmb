@@ -59,7 +59,7 @@ export default async function SincronizacionRedPage() {
           </div>
         </dl>
         <form action="/api/red-monitoreo/sincronizar" method="post">
-          <button disabled={activa} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700 disabled:cursor-not-allowed disabled:bg-stone-300">
+          <button disabled={activa} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:cursor-not-allowed disabled:bg-stone-300">
             <RefreshCw className="h-4 w-4" aria-hidden />
             Sincronizar ahora
           </button>

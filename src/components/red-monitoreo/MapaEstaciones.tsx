@@ -27,7 +27,7 @@ export function MapaEstaciones({ puntos, alto = "h-80", jurisdiccion = false }: 
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap", maxZoom: 19 }).addTo(m);
       for (const p of puntos) {
         const color = p.cifra?.categoria?.fondo;
-        const simbolo = L.circleMarker([p.lat, p.lon], { radius: p.elegida ? 10 : 7, color: color ? "#44403c" : "#ffffff", weight: color ? 1 : 2, fillColor: color ?? (p.elegida ? "#ff8623" : "#038f67"), fillOpacity: 1 })
+        const simbolo = L.circleMarker([p.lat, p.lon], { radius: p.elegida ? 10 : 7, color: color ? "#44403c" : "#ffffff", weight: color ? 1 : 2, fillColor: color ?? (p.elegida ? "#ff8623" : "#40ab85"), fillOpacity: 1 })
           .bindTooltip(esc(p.nombre))
           .addTo(m);
         unir(simbolo, p, caja.current.clientWidth);

@@ -93,7 +93,7 @@ export default async function ReconocimientoTextoPage({ searchParams }: { search
             <input type="hidden" name="accion" value="procesar" />
             <button
               disabled={!listo || !config.activo}
-              className="inline-flex items-center gap-1.5 rounded-md bg-vivo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-vivo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Play className="h-4 w-4" aria-hidden /> Procesar ahora
             </button>
@@ -184,7 +184,7 @@ export default async function ReconocimientoTextoPage({ searchParams }: { search
               <input name="maxPaginas" type="number" min={1} max={500} defaultValue={config.maxPaginas} className={CAMPO} />
             </Field>
             <div className="sm:pt-6">
-              <button className="rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">Guardar</button>
+              <button className="rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">Guardar</button>
             </div>
           </form>
         </Panel>

@@ -176,7 +176,7 @@ export function RegistrarContratistaForm({
                   <button
                     type="button"
                     onClick={() => onRegistrado({ contratistaId: existente.contratistaId!, nombre: existente.nombre, identificacion: existente.documento ?? "" })}
-                    className="rounded-lg bg-cdmb-600 px-3 py-1 font-medium text-white hover:bg-cdmb-700"
+                    className="rounded-lg bg-cdmb-200 px-3 py-1 font-medium text-cdmb-950 hover:bg-cdmb-300"
                   >
                     Usar este contratista
                   </button>
@@ -192,7 +192,7 @@ export function RegistrarContratistaForm({
                   type="button"
                   onClick={vincularExistente}
                   disabled={guardando}
-                  className="mt-2 rounded-lg bg-cdmb-600 px-3 py-1 font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+                  className="mt-2 rounded-lg bg-cdmb-200 px-3 py-1 font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
                 >
                   {guardando ? "Vinculando…" : "Vincular como contratista"}
                 </button>
@@ -286,7 +286,7 @@ export function RegistrarContratistaForm({
           type="button"
           onClick={guardar}
           disabled={guardando || pendienteAjeno}
-          className="rounded-lg bg-cdmb-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+          className="rounded-lg bg-cdmb-200 px-3 py-1.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
         >
           {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Registrar contratista"}
         </button>

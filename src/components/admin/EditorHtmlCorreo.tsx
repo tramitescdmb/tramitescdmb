@@ -37,7 +37,7 @@ type Props = {
 const BOTON_HERRAMIENTA =
   "inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded px-1.5 text-xs text-stone-600 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-40 aria-pressed:bg-cdmb-50 aria-pressed:text-cdmb-700";
 const CAMPO = "w-full rounded-md border border-stone-200 px-2.5 py-1.5 text-sm";
-const ESTILO_BOTON_ENLACE = "background:#038F67;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block";
+const ESTILO_BOTON_ENLACE = "background:#b6dfcd;color:#042f1f;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block";
 
 const ANCHOS = [
   { id: "600", etiqueta: "Ancho completo (600 px)" },
@@ -328,7 +328,7 @@ function VentanaEnlace({ alInsertar, alCerrar }: { alInsertar: (html: string | n
             else if (texto.trim()) alInsertar(`<a href="${escapar(u)}" style="color:#038F67">${escapar(texto.trim())}</a>`, u);
             else alInsertar(null, u);
           }}
-          className="rounded-md bg-cdmb-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+          className="rounded-md bg-cdmb-200 px-2.5 py-1.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
         >
           Insertar
         </button>
@@ -412,7 +412,7 @@ function VentanaImagen({ alInsertar, alCerrar }: { alInsertar: (html: string) =>
             type="button"
             disabled={!valida || subiendo}
             onClick={() => alInsertar(htmlImagen({ url: url.trim(), alt: alt.trim(), ancho, alineacion }))}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-cdmb-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-2.5 py-1.5 text-xs font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
           >
             <SquareMousePointer className="h-3.5 w-3.5" aria-hidden /> Insertar
           </button>

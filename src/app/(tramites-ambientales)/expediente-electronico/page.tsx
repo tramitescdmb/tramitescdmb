@@ -144,7 +144,7 @@ export default async function ExpedienteElectronicoPage({
             ))}
           </select>
         </div>
-        <button type="submit" className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">
+        <button type="submit" className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">
           Buscar
         </button>
         {hayFiltros && (

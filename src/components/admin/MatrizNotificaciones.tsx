@@ -10,7 +10,7 @@ type Resultado = { estado: "enviando" | "ok" | "error"; mensaje?: string };
 
 const CAMPO = "w-full rounded-md border border-stone-200 px-2.5 py-1.5 text-sm";
 const BOTON = "inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50";
-const BOTON_PRINCIPAL = "inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-50";
+const BOTON_PRINCIPAL = "inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-1.5 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50";
 const PAUSA_MS = 2_100;
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

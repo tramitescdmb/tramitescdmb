@@ -77,7 +77,7 @@ export default async function ExpedienteMemorandosPage({ params }: { params: Pro
         acciones={
           <a
             href={`/api/memorandos/expedientes/${encodeURIComponent(claveTexto)}/zip`}
-            className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-3 py-2 text-sm font-semibold text-white hover:bg-acento-600"
+            className="inline-flex items-center gap-1.5 rounded bg-acento-200 px-3 py-2 text-sm font-semibold text-acento-950 hover:bg-acento-300"
             title="Cada memorando en PDF con sus anexos, y un índice (CSV) con firmas y huellas"
           >
             <Download className="h-4 w-4" aria-hidden />

@@ -191,13 +191,13 @@ export function TaxonomiaNV({ nivel, nodos, padres }: { nivel: NivelTaxonomia; n
               </label>
             )}
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={ed.activo} onChange={(e) => setEd({ ...ed, activo: e.target.checked })} className="accent-nv-primario" /> Activa (se muestra en el sitio)
+              <input type="checkbox" checked={ed.activo} onChange={(e) => setEd({ ...ed, activo: e.target.checked })} className="accent-cdmb-400" /> Activa (se muestra en el sitio)
             </label>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEd(null)} className="rounded-[8px] px-4 py-2 text-sm font-semibold text-nv-primario hover:bg-nv-claro">
                 Cancelar
               </button>
-              <button disabled={ocupado} className="rounded-[8px] bg-nv-primario px-5 py-2 text-sm font-semibold text-white hover:bg-nv-oscuro disabled:opacity-60">
+              <button disabled={ocupado} className="rounded-[8px] bg-cdmb-200 px-5 py-2 text-sm font-semibold text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60">
                 Guardar
               </button>
             </div>

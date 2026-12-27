@@ -7,7 +7,8 @@ import type { FilaMatriz, ParPanel, Punto } from "@/lib/red-monitoreo-panel";
 import { plural } from "@/lib/red-monitoreo-formato";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 
-const VERDE = "#038f67";
+const VERDE = "#82c9ab";
+const LINEA = "#40ab85";
 const NARANJA = "#e06c0c";
 const EXACTO = "[print-color-adjust:exact]";
 const cifra = (v: number) => numero(v).replace("-", "−");
@@ -101,7 +102,7 @@ export function Cartesiana({ tipo, puntos, unidad, cortar, elegida, alElegir }: 
           <>
             {tipo === "areas" && tramos.map((t) => t.length > 1 && <path key={t[0]} d={`${trazo(t)} L${x(t[t.length - 1]).toFixed(1)} ${cero} L${x(t[0]).toFixed(1)} ${cero} Z`} fill={VERDE} opacity={0.15} className={EXACTO} />)}
             {tramos.map((t) => (
-              <path key={t[0]} d={trazo(t)} fill="none" stroke={VERDE} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" opacity={elegida ? 0.4 : 1} />
+              <path key={t[0]} d={trazo(t)} fill="none" stroke={LINEA} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" opacity={elegida ? 0.4 : 1} />
             ))}
             {activo !== null && p && <line x1={x(Math.min(activo, puntos.length - 1))} x2={x(Math.min(activo, puntos.length - 1))} y1={SUP} y2={alto - INF} className="stroke-stone-400" />}
             {puntos.map((q, i) => (puntos.length <= 40 || i === activo || q.clave === elegida || tramos.some((t) => t.length === 1 && t[0] === i)) && <circle key={q.clave} cx={x(i)} cy={y(q.valor)} r={i === activo || q.clave === elegida ? 5 : 4} fill={VERDE} className="stroke-white" strokeWidth={1.5} opacity={opaco(q)} />)}
@@ -128,7 +129,7 @@ export function Minigrafico({ puntos }: { puntos: Punto[] }) {
   const trazo = puntos.map((p, i) => `${i ? "L" : "M"}${((200 * i) / (puntos.length - 1)).toFixed(1)} ${(34 - (30 * (p.valor - min)) / (max - min || 1)).toFixed(1)}`).join(" ");
   return (
     <svg viewBox="0 0 200 38" preserveAspectRatio="none" className="mt-3 h-10 w-full" role="img" aria-label={`Mes a mes, de ${puntos[0].etiqueta} a ${puntos[puntos.length - 1].etiqueta}, entre ${cifra(min)} y ${cifra(max)}`}>
-      <path d={trazo} fill="none" stroke={VERDE} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <path d={trazo} fill="none" stroke={LINEA} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -304,7 +305,7 @@ export function DispersionPanel({ pares, x: ejeX, y: ejeY, elegida, alElegir }: 
         ))}
         <text x={(IZQ + ancho) / 2} y={alto - 6} textAnchor="middle" fontSize="12" className="fill-stone-600">{ejeX.nombre} ({ejeX.unidad})</text>
         {pares.map((p, i) => i % salto === 0 && (
-          <circle key={`${p.clave}${p.etiqueta}`} cx={px(p.x)} cy={py(p.y)} r={4.5} fill={VERDE} fillOpacity={elegida && elegida !== p.clave ? 0.12 : 0.55} className={`stroke-white ${alElegir ? "cursor-pointer" : ""}`} onPointerEnter={() => setActivo(p)} onPointerLeave={() => setActivo(null)} onClick={() => alElegir?.(p.clave)} />
+          <circle key={`${p.clave}${p.etiqueta}`} cx={px(p.x)} cy={py(p.y)} r={4.5} fill={LINEA} fillOpacity={elegida && elegida !== p.clave ? 0.12 : 0.55} className={`stroke-white ${alElegir ? "cursor-pointer" : ""}`} onPointerEnter={() => setActivo(p)} onPointerLeave={() => setActivo(null)} onClick={() => alElegir?.(p.clave)} />
         ))}
       </svg>
       {salto > 1 && <p className="text-xs text-stone-600">Para que se lea, se dibuja 1 de cada {salto} puntos.</p>}

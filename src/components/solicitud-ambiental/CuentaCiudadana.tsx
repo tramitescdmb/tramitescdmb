@@ -11,7 +11,7 @@ import { personaVacia, separarNombreCompleto, type DatosPersona } from "@/lib/da
 
 const inputCls = "w-full rounded-md border border-stone-200 px-3 py-2 text-sm focus:border-vivo-500 focus:outline-none focus:ring-1 focus:ring-vivo-500";
 const botonCls =
-  "inline-flex items-center gap-2 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60";
+  "inline-flex items-center gap-2 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-60";
 
 async function enviar(url: string, datos: unknown): Promise<Record<string, unknown>> {
   const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos ?? {}) });

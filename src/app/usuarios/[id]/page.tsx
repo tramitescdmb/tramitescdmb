@@ -20,7 +20,7 @@ import { AlertTriangle, ArrowLeft, ShieldCheck } from "lucide-react";
 import type { EstadoCuenta } from "@/generated/prisma/client";
 
 const ESTADOS: Record<EstadoCuenta, { etiqueta: string; punto: string; clase: string }> = {
-  HABILITADA: { etiqueta: "Habilitada", punto: "bg-emerald-500", clase: "bg-emerald-50 text-emerald-700" },
+  HABILITADA: { etiqueta: "Habilitada", punto: "bg-emerald-400", clase: "bg-emerald-50 text-emerald-700" },
   DESHABILITADA: { etiqueta: "Deshabilitada", punto: "bg-stone-400", clase: "bg-stone-100 text-stone-500" },
   BLOQUEADA: { etiqueta: "Bloqueada", punto: "bg-red-500", clase: "bg-red-50 text-red-700" },
   SUSPENDIDA: { etiqueta: "Suspendida", punto: "bg-amber-500", clase: "bg-amber-50 text-amber-700" },
@@ -112,7 +112,7 @@ export default async function EditarUsuarioPage({
           <Link
             href={`/usuarios/${usuario.id}/roles`}
             title={rolesAsignados.map((r) => r.perfil.nombre).join(", ") || "Sin roles"}
-            className="inline-flex items-center gap-1.5 rounded bg-acento-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-acento-600"
+            className="inline-flex items-center gap-1.5 rounded bg-acento-200 px-3 py-1.5 text-sm font-semibold text-acento-950 hover:bg-acento-300"
           >
             <ShieldCheck className="h-4 w-4" aria-hidden />
             Roles

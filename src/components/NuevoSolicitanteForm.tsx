@@ -69,7 +69,7 @@ export function NuevoSolicitanteForm() {
           type="button"
           onClick={guardar}
           disabled={guardando}
-          className="flex items-center gap-2 rounded-md bg-acento-500 px-5 py-2 text-sm font-medium text-white transition-transform hover:bg-acento-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
+          className="flex items-center gap-2 rounded-md bg-acento-200 px-5 py-2 text-sm font-medium text-acento-950 transition-transform hover:bg-acento-300 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
         >
           {guardando && <Spinner claro />}
           {guardando ? "Guardando…" : "Crear solicitante"}

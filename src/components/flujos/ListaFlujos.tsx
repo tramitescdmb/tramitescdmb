@@ -53,7 +53,7 @@ export async function ListaFlujos({ modulo, ok, error }: { modulo: ModuloFlujo; 
 
       <div className="flex flex-wrap items-center gap-2">
         <details className="relative">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md bg-acento-500 px-3 py-2 text-sm font-medium text-white hover:bg-acento-600 [&::-webkit-details-marker]:hidden">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md bg-acento-200 px-3 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300 [&::-webkit-details-marker]:hidden">
             <Plus className="h-3.5 w-3.5" aria-hidden /> Nuevo flujo
           </summary>
           <form
@@ -87,7 +87,7 @@ export async function ListaFlujos({ modulo, ok, error }: { modulo: ModuloFlujo; 
               </Field>
             </div>
             <div className="sm:col-span-3">
-              <button className="rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600">Crear flujo</button>
+              <button className="rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300">Crear flujo</button>
             </div>
           </form>
         </details>

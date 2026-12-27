@@ -102,7 +102,7 @@ export default async function BorradoresMemorandoPage({ searchParams }: { search
             Mis borradores
           </h2>
           {!ctx.firmante && (
-            <Link href="/memorandos/nuevo" className="rounded-md bg-acento-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-acento-600">
+            <Link href="/memorandos/nuevo" className="rounded-md bg-acento-200 px-3 py-1.5 text-sm font-medium text-acento-950 hover:bg-acento-300">
               Nuevo borrador
             </Link>
           )}

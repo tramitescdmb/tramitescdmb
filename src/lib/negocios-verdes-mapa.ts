@@ -145,9 +145,9 @@ export function htmlInformeNV(opts: {
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
     {maxZoom:19}).addTo(m);
   var grupo = [];
-  if (zona.length >= 3) grupo.push(L.polygon(zona, {color:'#01bd32', weight:2, fillOpacity:0.10}).addTo(m));
+  if (zona.length >= 3) grupo.push(L.polygon(zona, {color:'#40ab85', weight:2, fillOpacity:0.10}).addTo(m));
   puntos.forEach(function(x){
-    grupo.push(L.circleMarker([x[0], x[1]], {radius:6, color:'#ffffff', fillColor:'#01bd32', fillOpacity:0.95, weight:2}).addTo(m).bindPopup(x[2]));
+    grupo.push(L.circleMarker([x[0], x[1]], {radius:6, color:'#ffffff', fillColor:'#40ab85', fillOpacity:0.95, weight:2}).addTo(m).bindPopup(x[2]));
   });
   if (grupo.length) m.fitBounds(L.featureGroup(grupo).getBounds().pad(0.15));
   else m.setView([7.12,-73.1], 10);
@@ -187,11 +187,11 @@ export function htmlInformeNV(opts: {
   table{border-collapse:collapse;width:100%;margin-top:12px;font-size:12.5px}
   th,td{border:1px solid #e2e2e2;padding:6px 8px;text-align:left;vertical-align:top}
   th{background:#eefaf1}
-  h2{font-size:15px;margin:22px 0 6px;border-bottom:2px solid #01bd32;padding-bottom:2px}
+  h2{font-size:15px;margin:22px 0 6px;border-bottom:2px solid #82c9ab;padding-bottom:2px}
   ul{margin:6px 0 0 18px}
   .pie{color:#888;font-size:11px;margin-top:28px;border-top:1px solid #ddd;padding-top:8px}
   .mapa{width:100%;height:360px;border:1px solid #ddd;border-radius:8px;margin-top:8px}
-  .btn{display:inline-block;margin:8px 0;padding:8px 16px;background:#038F67;color:#fff;border:0;border-radius:6px;font:inherit;cursor:pointer}
+  .btn{display:inline-block;margin:8px 0;padding:8px 16px;background:#b6dfcd;color:#042f1f;border:0;border-radius:6px;font:inherit;cursor:pointer}
   @media print{a{color:inherit;text-decoration:none} .btn{display:none} .mapa{height:300px}}
 </style></head><body>
 <h1>${escHtml(titulo)}</h1>

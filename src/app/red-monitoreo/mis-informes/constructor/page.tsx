@@ -26,7 +26,7 @@ import { Plegado } from "@/components/red-monitoreo/Plegado";
 
 export const metadata: Metadata = { title: "Detalle de la gráfica — Red de monitoreo — CDMB" };
 
-const COLORES = ["#038f67", "#e06c0c", "#2a78d6", "#7c3aed", "#be185d", "#78716c"];
+const COLORES = ["#40ab85", "#e06c0c", "#2a78d6", "#7c3aed", "#be185d", "#78716c"];
 const MAX_FILAS = 300;
 const MAX_PUNTOS = 1000;
 const MAX_BARRAS = 40;
@@ -229,7 +229,7 @@ function Dibujo({ d, r }: { d: Definicion; r: Resultado }) {
   }
   const conjunto = enConjunto(r.valores, d.calculo);
   if (d.grafica === "columnas") {
-    return <GraficaInferencia grafica={{ tipo: "barras", titulo: d.a.p.nombre, unidad, series: { valor: { nombre: "Valor", color: COLORES[0] } }, barras: conjunto.map((p) => ({ etiqueta: claveTexto(p.clave), titulo: `${claveTexto(p.clave)}: ${numero(p.valor)} ${unidad}`, partes: [{ serie: "valor", valor: p.valor }] })) }} />;
+    return <GraficaInferencia grafica={{ tipo: "barras", titulo: d.a.p.nombre, unidad, series: { valor: { nombre: "Valor", color: "#82c9ab" } }, barras: conjunto.map((p) => ({ etiqueta: claveTexto(p.clave), titulo: `${claveTexto(p.clave)}: ${numero(p.valor)} ${unidad}`, partes: [{ serie: "valor", valor: p.valor }] })) }} />;
   }
   const porSerie = Map.groupBy(r.valores, (v) => v.estacionId);
   if (d.grafica === "tabla") {

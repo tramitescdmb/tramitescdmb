@@ -20,14 +20,14 @@ import { EnlaceTablero, FilaTablero, Indicador, ListaTablero, PieTablero, Tarjet
 const num = (v: number) => v.toLocaleString("es-CO");
 
 const COLOR_RESULTADO: Record<string, string> = {
-  Aprobada: "#038f67",
+  Aprobada: "#82c9ab",
   Negada: "#e34948",
   Desistimiento: "#eda100",
   Otros: "#2a78d6",
 };
 
 const COLOR_ESTADO_SINCA: Record<string, string> = {
-  aprobada: "#038f67",
+  aprobada: "#82c9ab",
   negada: "#e34948",
   desestimiento: "#eda100",
   desistimiento: "#eda100",
@@ -156,7 +156,7 @@ export default async function HistoricoPanelPage({
             <TarjetaTablero className="lg:col-span-4" icon={Hourglass} tono="ambar" titulo="Tiempo mediano por año">
               <ColumnasApiladas
                 datos={d.diasPorAnio.map((a) => ({ etiqueta: String(a.anio), valores: [a.dias] }))}
-                series={[{ nombre: "Días", color: "rgb(var(--marca-600))" }]}
+                series={[{ nombre: "Días", color: "rgb(var(--marca-300))" }]}
                 sufijo=" d"
                 ancho={380}
                 alto={250}

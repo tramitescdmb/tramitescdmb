@@ -346,7 +346,7 @@ export function NuevoExpedienteContractualForm({
   return (
     <div className="overflow-hidden rounded-2xl border border-stone-100 bg-white shadow-soft-lg">
       <div className="flex items-center gap-2.5 border-b border-stone-100 bg-stone-50 px-5 py-3.5">
-        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-cdmb-600 text-white">
+        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-cdmb-200 text-cdmb-950">
           <FileText className="h-4 w-4" aria-hidden />
         </span>
         <p className="text-xs leading-snug text-stone-600">
@@ -575,7 +575,7 @@ export function NuevoExpedienteContractualForm({
           type="button"
           onClick={guardar}
           disabled={guardando}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-acento-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-acento-600 hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-acento-200 px-5 py-2.5 text-sm font-semibold text-acento-950 shadow-sm transition-all hover:bg-acento-300 hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {guardando ? "Creando…" : "Crear expediente"}
           {!guardando && <ArrowRight className="h-4 w-4" aria-hidden />}

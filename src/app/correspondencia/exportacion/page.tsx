@@ -48,7 +48,7 @@ export default async function ExportacionPage() {
           <Field label="Número del expediente" help="Por ejemplo, el número que aparece en la ficha del expediente.">
             <input name="numero" required className={`${CAMPO} w-72 font-mono`} />
           </Field>
-          <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700">
+          <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
             <Download className="h-4 w-4" aria-hidden /> Descargar paquete
           </button>
         </form>

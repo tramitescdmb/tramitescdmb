@@ -81,7 +81,7 @@ export function CorreccionPendienteForm({ expedienteId, items }: { expedienteId:
       <button
         type="submit"
         disabled={Boolean(progreso)}
-        className="inline-flex items-center gap-2 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600 disabled:opacity-60"
+        className="inline-flex items-center gap-2 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300 disabled:opacity-60"
       >
         {progreso ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
         {progreso ?? "Enviar corrección"}

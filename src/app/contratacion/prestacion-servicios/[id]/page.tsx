@@ -516,7 +516,7 @@ function ArchivoSolicitud({
         </span>
       ))}
       {pendienteMia && antesDeMi.length === 0 && (
-        <Link href={`/contratacion/firmar/${pendienteMia.id}`} className="rounded bg-cdmb-600 px-2 py-0.5 font-semibold text-white hover:bg-cdmb-700">
+        <Link href={`/contratacion/firmar/${pendienteMia.id}`} className="rounded bg-cdmb-200 px-2 py-0.5 font-semibold text-cdmb-950 hover:bg-cdmb-300">
           Firmar ahora
         </Link>
       )}

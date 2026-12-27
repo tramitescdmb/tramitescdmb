@@ -485,7 +485,7 @@ export function GeovisorTramites({
           setMunicipiosGeo(geojson);
           const capa = L.geoJSON(geojson, {
             pane: "limites",
-            style: { color: "#026b4d", weight: 2, fillColor: "#166534", fillOpacity: 0.05 },
+            style: { color: "#40ab85", weight: 2, fillColor: "#82c9ab", fillOpacity: 0.05 },
             onEachFeature: (feature, layer) => {
               const nombre = feature.properties?.nombre;
               if (nombre) layer.bindTooltip(nombre, { sticky: true, className: "text-xs" });
@@ -1147,7 +1147,7 @@ export function GeovisorTramites({
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-acento-500 px-4 py-2 text-sm font-medium text-white hover:bg-acento-600"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-acento-200 px-4 py-2 text-sm font-medium text-acento-950 hover:bg-acento-300"
               >
                 Recargar
               </button>
@@ -1186,7 +1186,7 @@ function BotonMapa({
 function estiloCapaContexto(cfg: (typeof CAPAS_CONTEXTO)[number], feature?: Feature): import("leaflet").PathOptions {
   if (cfg.id === "areas") {
     const cdmb = feature?.properties?.administra === "CDMB";
-    const color = cdmb ? "#1E6B3E" : "#556B2F";
+    const color = cdmb ? "#6aa84f" : "#8aa35a";
     return { color, weight: 1.2, fillColor: color, fillOpacity: 0.16 };
   }
   if (cfg.id === "hidro") {
@@ -1665,13 +1665,13 @@ function PanelCapas({
       <div className="border-t border-stone-100 pt-3">
         <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-stone-400">Leyenda</p>
         <ul className="space-y-1 text-[11px] text-stone-600">
-          <FilaLeyenda color="#166534" texto="Municipio" />
-          <FilaLeyenda color="#1E6B3E" texto="Área protegida administrada por CDMB" />
+          <FilaLeyenda color="#40ab85" texto="Municipio" />
+          <FilaLeyenda color="#6aa84f" texto="Área protegida administrada por CDMB" />
           <FilaLeyenda color="#556B2F" texto="Área protegida de otra entidad" />
           <FilaLeyenda color="#5E35B1" texto="Páramo delimitado (MADS)" />
           <FilaLeyenda color="#8D6E63" texto="Vereda (DANE)" />
           <FilaLeyenda color="#3D7EB8" texto="Ríos y cuerpos de agua" />
-          <FilaLeyenda color="#00897B" texto="Área de conservación de aves (AICA)" />
+          <FilaLeyenda color="#4db6ac" texto="Área de conservación de aves (AICA)" />
           <FilaLeyenda color="#C17817" texto="Bosque seco tropical" />
           <FilaLeyenda color="#1565C0" texto="Subzonas hidrográficas" />
         </ul>
@@ -1926,7 +1926,7 @@ function PanelMedir({
               <button
                 type="button"
                 onClick={onDescargarZona}
-                className="flex w-full items-center justify-center gap-1.5 rounded-md bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600"
+                className="flex w-full items-center justify-center gap-1.5 rounded-md bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden />
                 Descargar zona (GeoJSON)

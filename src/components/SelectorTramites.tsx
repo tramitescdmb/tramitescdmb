@@ -58,7 +58,7 @@ export function SelectorTramites({
       >
         <ListFilter className="h-3.5 w-3.5" aria-hidden />
         {titulo}
-        {seleccionActual.size > 0 && <span className="rounded-sm bg-cdmb-600 px-1.5 text-xs text-white">{seleccionActual.size}</span>}
+        {seleccionActual.size > 0 && <span className="rounded-sm bg-cdmb-200 px-1.5 text-xs text-cdmb-950">{seleccionActual.size}</span>}
       </button>
       {abierto && (
         <div className="absolute z-20 mt-1.5 w-72 rounded-2xl border border-stone-200 bg-white p-3 shadow-lg">
@@ -92,7 +92,7 @@ export function SelectorTramites({
             <button
               type="button"
               onClick={() => irA(seleccion)}
-              className="rounded-lg bg-acento-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-acento-600"
+              className="rounded-lg bg-acento-200 px-3 py-1.5 text-xs font-medium text-acento-950 hover:bg-acento-300"
             >
               Aplicar ({seleccion.size})
             </button>

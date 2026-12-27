@@ -28,7 +28,7 @@ export function AsignarNumeroConcepto({ visitaId }: { visitaId: string }) {
 
   return (
     <span className="inline-flex flex-col items-end gap-1">
-      <button type="button" onClick={asignar} disabled={enviando} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-2 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-60">
+      <button type="button" onClick={asignar} disabled={enviando} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-60">
         {enviando ? <Spinner claro /> : <Hash className="h-3.5 w-3.5" aria-hidden />}
         Asignar número de concepto
       </button>

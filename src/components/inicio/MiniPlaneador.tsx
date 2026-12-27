@@ -9,9 +9,9 @@ import type { AgendaLanding } from "@/lib/agenda-landing";
 const SEMANA = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
 
 const PUNTO_ESTADO: Record<string, string> = {
-  POR_REGISTRAR: "bg-acento-500",
+  POR_REGISTRAR: "bg-acento-400",
   PROGRAMADA: "bg-sky-500",
-  REALIZADA: "bg-emerald-500",
+  REALIZADA: "bg-emerald-300",
   NO_REALIZADA: "bg-amber-500",
 };
 

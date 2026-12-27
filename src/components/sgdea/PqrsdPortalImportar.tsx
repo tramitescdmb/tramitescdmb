@@ -118,7 +118,7 @@ export function PqrsdPortalImportar({ dependencias, series }: { dependencias: { 
           </Field>
         </div>
         <div className="sm:col-span-2">
-          <button disabled={ocupado !== null} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-4 py-2 text-sm font-medium text-white hover:bg-cdmb-700 disabled:opacity-50">
+          <button disabled={ocupado !== null} className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50">
             {ocupado === "revisar" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Search className="h-4 w-4" aria-hidden />} Revisar libro
           </button>
         </div>
@@ -142,7 +142,7 @@ export function PqrsdPortalImportar({ dependencias, series }: { dependencias: { 
               type="button"
               disabled={ocupado !== null || elegidas.size === 0}
               onClick={() => enviar("importar")}
-              className="inline-flex items-center gap-1.5 rounded-md bg-vivo-600 px-4 py-2 text-sm font-medium text-white hover:bg-vivo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50"
             >
               {ocupado === "importar" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-4 w-4" aria-hidden />} Radicar {elegidas.size} seleccionada{elegidas.size === 1 ? "" : "s"}
             </button>

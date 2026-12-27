@@ -214,7 +214,7 @@ export function Distribuidor({ tituloArmario, armarioId, zonas, cajasLibres, exp
                   <span className="flex items-center gap-2 text-[11px] text-amber-900/80">
                     {z.cajas.length} {z.cajas.length === 1 ? "caja" : "cajas"}
                     {cajasElegidas > 0 && (
-                      <button type="button" onClick={() => void enviar(elegidos, z.id)} disabled={ocupado} className="rounded bg-vivo-600 px-2 py-0.5 font-medium text-white hover:bg-vivo-700 disabled:opacity-50">Poner aquí {cajasElegidas}</button>
+                      <button type="button" onClick={() => void enviar(elegidos, z.id)} disabled={ocupado} className="rounded bg-cdmb-200 px-2 py-0.5 font-medium text-cdmb-950 hover:bg-cdmb-300 disabled:opacity-50">Poner aquí {cajasElegidas}</button>
                     )}
                   </span>
                 </div>
@@ -234,7 +234,7 @@ export function Distribuidor({ tituloArmario, armarioId, zonas, cajasLibres, exp
                           </span>
                         </Link>
                         {expElegidos > 0 && (
-                          <button type="button" onClick={() => void enviar(elegidos, c.id)} disabled={ocupado} className="absolute inset-x-1 -top-3 z-10 flex items-center justify-center gap-1 rounded bg-vivo-600 px-1 py-0.5 text-[10px] font-medium text-white shadow hover:bg-vivo-700 disabled:opacity-50">
+                          <button type="button" onClick={() => void enviar(elegidos, c.id)} disabled={ocupado} className="absolute inset-x-1 -top-3 z-10 flex items-center justify-center gap-1 rounded bg-cdmb-200 px-1 py-0.5 text-[10px] font-medium text-cdmb-950 shadow hover:bg-cdmb-300 disabled:opacity-50">
                             <FolderOpen className="h-3 w-3" aria-hidden /> Poner aquí {expElegidos}
                           </button>
                         )}
@@ -261,7 +261,7 @@ export function Distribuidor({ tituloArmario, armarioId, zonas, cajasLibres, exp
                 {nuevaCajaDe.map((n) => (<option key={n.id} value={n.id}>{n.titulo}</option>))}
               </select>
             </label>
-            <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-600 px-3 py-2 text-sm font-medium text-white hover:bg-cdmb-700"><Plus className="h-4 w-4" aria-hidden /><Box className="h-4 w-4" aria-hidden /> Agregar cajas</button>
+            <button className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-3 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300"><Plus className="h-4 w-4" aria-hidden /><Box className="h-4 w-4" aria-hidden /> Agregar cajas</button>
           </form>
         )}
       </div>

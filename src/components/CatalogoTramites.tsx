@@ -231,7 +231,7 @@ function BotonCategoria({
 function CountPill({ value, label, color }: { value: number; label: string; color: "amber" | "emerald" | "red" }) {
   const estilo = {
     amber: { chip: "bg-amber-50 text-amber-700 ring-amber-600/20", punto: "bg-amber-500" },
-    emerald: { chip: "bg-emerald-50 text-emerald-700 ring-emerald-600/20", punto: "bg-emerald-500" },
+    emerald: { chip: "bg-emerald-50 text-emerald-700 ring-emerald-600/20", punto: "bg-emerald-400" },
     red: { chip: "bg-red-50 text-red-700 ring-red-600/20", punto: "bg-red-500" },
   }[color];
   return (
