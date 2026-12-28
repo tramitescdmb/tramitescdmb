@@ -52,7 +52,7 @@ export default {
           "acento-oscuro": "#cc6b1c",
           vivo: "#01bd32",
           menu: "#b6dfcd",
-          franja: "#bfe4fa",
+          franja: "#85c800",
           fondo: "#faf8f3",
           texto: "#1b2a20",
           texto2: "#5b6b60",
