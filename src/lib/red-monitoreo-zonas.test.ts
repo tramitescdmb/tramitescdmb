@@ -4,11 +4,11 @@ import type { Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { interpretarZona, interpretarZonas, motivo, puntosPorVisitar, tramitesDeZona, veredasDeZona, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
 
 const peor = { parametro: "Coliformes fecales", unidad: "NMP/100 mL", valor: 24000, objetivo: "máximo 1.000", veces: 24 };
-const caso = (codigo: string, lat: number, cumplen: number, carga?: { kg: number; admite: number | null }, p: Prioridad["peor"] = peor) => ({
+const caso = (codigo: string, lat: number, cumplen: number, carga?: { fecha: string; kg: number; admite: number | null }, p: Prioridad["peor"] = peor) => ({
   punto: { id: codigo, codigo, lat, lon: -73.1, carga } as unknown as PuntoPanorama,
-  prioridad: { id: codigo, codigo, corriente: "Río de Oro", municipio: "Girón", vereda: codigo === "A" ? "Acapulco" : null, cumplen, evaluados: 100, peor: p } as unknown as Prioridad,
+  prioridad: { id: codigo, codigo, lat, lon: -73.1, corriente: "Río de Oro", municipio: "Girón", vereda: codigo === "A" ? "Acapulco" : null, cumplen, evaluados: 100, peor: p } as unknown as Prioridad,
 });
-const casos = [caso("B", 7.02, 50), caso("A", 7, 90, { kg: 900, admite: 100 }), caso("C", 7.2, 70), caso("D", 7.4, 85), caso("E", 7.01, 100, undefined, null), caso("F", 7.6, 95, { kg: 999, admite: null }, null)];
+const casos = [caso("B", 7.02, 50), caso("A", 7, 90, { fecha: "2025-10-29", kg: 900, admite: 100 }), caso("C", 7.2, 70), caso("D", 7.4, 85), caso("E", 7.01, 100, undefined, null), caso("F", 7.6, 95, { fecha: "2025-10-29", kg: 999, admite: null }, null)];
 const zonas = zonasPorVisitar(puntosPorVisitar(casos.map((c) => c.punto), casos.map((c) => c.prioridad)));
 
 describe("zonas por visitar", () => {
@@ -18,8 +18,14 @@ describe("zonas por visitar", () => {
 
   it("dice el motivo: la carga que sobra o el parámetro más alejado", () => {
     expect(motivo(zonas[0].puntos[0])).toBe("Sobran 800 kg/día de DBO5");
-    expect(motivo(zonas[1].puntos[0])).toContain("Cumple el 70 % de los objetivos. Coliformes fecales");
-    expect(interpretarZonas(zonas, "la jurisdicción")[0]).toBe("Hay 3 zonas por visitar en la jurisdicción: 1 de prioridad alta, 1 de prioridad media y 1 de prioridad baja.");
+    expect(motivo(zonas[1].puntos[0])).toContain("Cumple el 70 % de los resultados. Coliformes fecales");
+    expect(interpretarZonas(zonas, "la jurisdicción", 6)[0]).toBe("Hay 3 zonas por visitar en la jurisdicción: 1 de prioridad alta, 1 de prioridad media y 1 de prioridad baja.");
+  });
+
+  it("no pierde el punto sin índice ni caudal, y no dice que cumple donde nadie midió", () => {
+    expect(puntosPorVisitar([], casos.map((c) => c.prioridad)).map((p) => p.codigo)).toContain("A");
+    expect(interpretarZonas([], "Vetas", 0)[0]).toContain("no se puede establecer");
+    expect(interpretarZonas([], "Vetas", 2)[0]).toContain("los 2 puntos evaluados cumplen");
   });
 
   it("reúne los trámites de la zona con los vertimientos primero", () => {
@@ -28,6 +34,7 @@ describe("zonas por visitar", () => {
     expect(cerca.map((x) => x.clave)).toEqual(["2", "1"]);
     expect(veredasDeZona(zonas[0], cerca)).toEqual(["Acapulco", "Chocoa"]);
     expect(interpretarZona(zonas[0], cerca).join(" ")).toContain("se cubren también B.");
+    expect(interpretarZona(zonas[0], cerca)[0]).toContain("muestra del 29 de octubre de 2025. Además, cumple el 90 %");
     expect(interpretarZona(zonas[1], []).at(-1)).toContain("descargas sin permiso");
   });
 });

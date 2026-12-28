@@ -197,7 +197,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           </select>
         </label>
         {permisos && enCarga && !punto && <PuntosCarga puntos={puntos.filter((p) => !elegido || p.municipio === elegido)} alElegir={(p) => elegir(p.municipio, p)} />}
-        {enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} alVolver={() => setZonaId(null)} /> : <PanelZonas zonas={zonas} todas={delLugar} nivel={nivel} alFiltrar={setNivel} alElegir={abrirZona} />) : cerca && cruce ? <PuntoCarga punto={cruce} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
+        {enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} alVolver={() => setZonaId(null)} /> : <PanelZonas zonas={zonas} todas={delLugar} evaluados={prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} alElegir={abrirZona} />) : cerca && cruce ? <PuntoCarga punto={cruce} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
         <dl className="flex-1 divide-y divide-stone-100">
           {(cifras[elegido ?? ""] ?? []).filter((d) => vista === "relieve" || d.vista === vista).map((d) => (
             <div key={d.rotulo} className="flex items-stretch gap-3 px-4 py-2.5">

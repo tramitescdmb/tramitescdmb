@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, MapPinned, Navigation, Stamp } from "lucide-react";
 import { CLASES, contar, textoDistancia, type Cercano } from "@/lib/red-monitoreo-cruce";
-import { plural } from "@/lib/red-monitoreo-formato";
+import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
 import { lugarDeZona, motivo, NIVELES, ORDEN_NIVEL, RADIO_ZONA, veredasDeZona, type Nivel, type Zona } from "@/lib/red-monitoreo-zonas";
 import { TarjetaTablero } from "@/components/tablero";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
@@ -19,7 +19,8 @@ const Numero = ({ n, nivel }: { n: number; nivel: Nivel }) => (
 );
 
 /** El filtro por prioridad y las primeras zonas, al lado del mapa. */
-export function PanelZonas({ zonas, todas, nivel, alFiltrar, alElegir }: { zonas: Zona[]; todas: Zona[]; nivel: Nivel | null; alFiltrar: (n: Nivel | null) => void; alElegir: (id: string) => void }) {
+export function PanelZonas({ zonas, todas, evaluados, nivel, alFiltrar, alElegir }: { zonas: Zona[]; todas: Zona[]; /** Puntos con muestras y objetivo de calidad en el periodo. */ evaluados: number; nivel: Nivel | null; alFiltrar: (n: Nivel | null) => void; alElegir: (id: string) => void }) {
+  if (!evaluados) return <p className="flex-1 px-4 py-3 text-sm text-stone-700">Sin muestras con objetivo de calidad en estas fechas.</p>;
   return (
     <div className="flex-1 px-4 py-3">
       <p className="text-sm font-semibold text-stone-900">{plural(todas.length, "zona por visitar", "zonas por visitar")}</p>
@@ -31,6 +32,7 @@ export function PanelZonas({ zonas, todas, nivel, alFiltrar, alElegir }: { zonas
           </button>
         ))}
       </div>
+      {todas.length > 0 && !zonas.length && <p className="mt-3 text-sm text-stone-600">No hay zonas de prioridad {nivel && NIVELES[nivel].nombre.toLowerCase()}. Toque otra vez el botón para quitar el filtro.</p>}
       <ol className="mt-3 space-y-1">
         {zonas.slice(0, EN_PANEL).map((z) => (
           <li key={z.id}>
@@ -76,7 +78,7 @@ export function PanelZona({ zona, tramites, alVolver }: { zona: Zona; tramites: 
       </a>
       <h4 className="mt-4 text-xs font-semibold text-stone-900">Puntos de la zona</h4>
       <ul className="mt-1 space-y-1 text-xs text-stone-700">
-        {zona.puntos.map((p) => <li key={p.id} className="flex items-start gap-1.5"><span className="mt-0.5 h-2.5 w-2.5 flex-none rounded-sm" style={{ backgroundColor: NIVELES[p.nivel].fondo }} aria-hidden /><span><strong className="text-stone-900">{p.codigo}.</strong> {motivo(p)}</span></li>)}
+        {zona.puntos.map((p) => <li key={p.id} className="flex items-start gap-1.5"><span className="mt-0.5 h-2.5 w-2.5 flex-none rounded-sm" style={{ backgroundColor: NIVELES[p.nivel].fondo }} aria-hidden /><span><strong className="text-stone-900">{p.codigo}.</strong> {motivo(p)}{p.fecha && `, muestra del ${fechaTexto(p.fecha)}`}</span></li>)}
       </ul>
       {tramites && (
         <>
@@ -105,7 +107,7 @@ function Expedientes({ zona, tramites }: { zona: Zona; tramites: Cercano[] }) {
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead className="border-b border-stone-200 text-left text-stone-600">
-            <tr>{["Trámite", "Tipo", "Vereda", "Fecha", "Estado", "Distancia"].map((t) => <th key={t} scope="col" className="py-1.5 pr-3 font-medium">{t}</th>)}</tr>
+            <tr>{["Trámite", "Tipo", "Vereda", "Fecha", "Estado", "Distancia al punto de monitoreo"].map((t) => <th key={t} scope="col" className="py-1.5 pr-3 font-medium">{t}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-stone-100 text-stone-700">
             {tramites.slice(0, MAX_FILAS).map((x) => (
@@ -121,7 +123,7 @@ function Expedientes({ zona, tramites }: { zona: Zona; tramites: Cercano[] }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-stone-600">{tramites.length > MAX_FILAS && `Primeros ${MAX_FILAS} de ${tramites.length}. `}La cercanía no prueba que un trámite cause el incumplimiento. La vigencia se confirma en cada expediente.</p>
+      <p className="mt-3 text-xs text-stone-600">{tramites.length > MAX_FILAS && `Primeros ${MAX_FILAS} de ${tramites.length}. `}La distancia es en línea recta hasta {zona.puntos[0].codigo}; no indica si el trámite está aguas arriba. La cercanía no prueba que un trámite cause el incumplimiento. La vigencia se confirma en cada expediente.</p>
     </TarjetaTablero>
   );
 }
@@ -162,12 +164,13 @@ export function ZonasVisita({ lugar, zonas, elegida, tramites, contarTramites, a
           </tbody>
         </table>
       </div>
+      {contarTramites && <p className="mt-3 text-xs text-stone-600">Un trámite puede contar en dos zonas vecinas.</p>}
       {zonas.length > PRIMERAS && <button type="button" onClick={() => setCompleta(!completa)} className="mt-3 text-sm font-semibold text-cdmb-700 hover:underline print:hidden">{completa ? `Ver solo las ${PRIMERAS} primeras` : `Ver las ${zonas.length} zonas`}</button>}
       <div className="mt-4 border-t border-stone-200 pt-3">
         <Presentacion
           item={{
             algoritmo: `Agrupación por proximidad: ${RADIO_ZONA} km alrededor del punto más crítico`,
-            mide: "Puntos donde sobra carga de DBO5 o donde un parámetro pasa su objetivo de calidad. No entran los que cumplen todo ni los que no tienen objetivo.",
+            mide: "Puntos donde sobra carga de DBO5 o donde los resultados no cumplen los objetivos de calidad. No entran los que cumplen el 80 % o más con el valor central de cada parámetro dentro de su objetivo, ni los que no tienen objetivo.",
             objetivo: "Programar las visitas de control por zonas y revisar en la misma salida los trámites cercanos.",
           }}
         />

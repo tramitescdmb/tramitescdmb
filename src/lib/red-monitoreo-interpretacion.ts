@@ -51,7 +51,7 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
         : "Aire: sin estación con datos en estas fechas.",
       ...(f.agua ? [`Agua: el ICA7 central es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}, en ${plural(f.agua.puntos, "punto", "puntos")}.`] : []),
     ],
-    zonas: interpretarZonas(zonasPorVisitar(puntosPorVisitar(p.puntos, p.prioridades)).filter((z) => total || z.puntos.some((x) => x.municipio === f.municipio)), lugar),
+    zonas: interpretarZonas(zonasPorVisitar(puntosPorVisitar(p.puntos, p.prioridades)).filter((z) => total || z.puntos.some((x) => x.municipio === f.municipio)), lugar, propios(p.prioridades).length),
     agua: agua(p, f, lugar, propios(p.prioridades)[0]),
     carga: cargaDe(f, lugar, propios(p.puntos)),
     lluvia: lluvia(p, f, lugar, total),

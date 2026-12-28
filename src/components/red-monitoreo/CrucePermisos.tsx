@@ -87,7 +87,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
                   <div className="overflow-x-auto px-4 pb-3">
                     <table className="w-full text-xs">
                       <thead className="border-b border-stone-200 text-left text-stone-600">
-                        <tr>{["Trámite", "Tipo", "Fecha", "Estado", "Distancia"].map((t) => <th key={t} scope="col" className="py-1.5 pr-3 font-medium">{t}</th>)}</tr>
+                        <tr>{["Trámite", "Tipo", "Fecha", "Estado", "Distancia al punto de monitoreo"].map((t) => <th key={t} scope="col" className="py-1.5 pr-3 font-medium">{t}</th>)}</tr>
                       </thead>
                       <tbody className="divide-y divide-stone-100 text-stone-700">
                         {vistos.slice(0, MAX_FILAS).map((x) => (
