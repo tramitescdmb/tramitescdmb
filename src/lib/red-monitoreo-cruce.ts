@@ -46,7 +46,7 @@ export const cercanos = (p: { lat: number; lon: number }, permisos: Permiso[], k
 
 export const contar = (xs: Permiso[]) => ORDEN.map((clase) => ({ clase, n: xs.filter((x) => x.clase === clase).length })).filter((x) => x.n);
 
-export type PuntoCruce = { codigo: string; lugar: string; lat: number; lon: number; kg: number; admite: number | null };
+export type PuntoCruce = { codigo: string; lugar: string; lat: number; lon: number; kg: number; admite: number | null; menorQue?: boolean };
 
 /** Lo que conviene revisar primero: los vertimientos, que son los que descargan; en cada tipo, del más cercano al más lejano. */
 export const porRevisar = (cerca: Cercano[]) => cerca.toSorted((a, b) => Number(b.clase === "vertimiento") - Number(a.clase === "vertimiento") || a.metros - b.metros);
@@ -59,16 +59,18 @@ export const porExceso = <T extends { kg: number; admite: number | null }>(punto
 
 export const textoDistancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("es-CO", { maximumFractionDigits: 1 })} km`);
 
-export function interpretarCruce(p: PuntoCruce, cerca: Permiso[], km: number): string[] {
+export function interpretarCruce(p: PuntoCruce, cerca: Permiso[], km: number, conExceso = true): string[] {
   const n = (c: Clase) => cerca.filter((x) => x.clase === c).length;
   const sobra = p.admite !== null && p.kg > p.admite ? p.kg - p.admite : 0;
+  const exceso = conExceso ? `Sobran ${kilos(sobra)} kg/día` : "";
   if (!cerca.length) return [`No hay trámites con resolución ubicados a ${km} km o menos.${sobra ? ` Sobran ${kilos(sobra)} kg/día: el origen puede estar más arriba, en el alcantarillado o en descargas sin permiso.` : ""}`];
   return [
-    ...(sobra ? [] : [`A ${km} km o menos hay ${lista(contar(cerca).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución. En este punto no sobra carga${p.admite === null ? " que se pueda establecer: no tiene objetivo de calidad comparable" : ""}.`]),
+    ...(sobra ? [] : [`A ${km} km o menos hay ${lista(contar(cerca).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución.${!conExceso || p.admite === null ? "" : " En este punto no sobra carga."}`]),
+    ...(!sobra && n("concesion") && !n("vertimiento") ? ["Una concesión autoriza a tomar agua, no a descargar. Entre los trámites ubicados no hay vertimientos."] : []),
     ...(sobra
       ? [n("vertimiento")
-          ? `Sobran ${kilos(sobra)} kg/día. Conviene verificar primero ${n("vertimiento") === 1 ? "ese vertimiento: si cumple lo autorizado y si descarga" : `esos ${n("vertimiento")} vertimientos: si cumplen lo autorizado y si descargan`} aguas arriba del punto.`
-          : `Sobran ${kilos(sobra)} kg/día y no hay vertimientos con resolución a esa distancia: el origen puede estar más arriba, en el alcantarillado o en descargas sin permiso.`]
+          ? `${exceso && `${exceso}. `}Conviene verificar primero ${n("vertimiento") === 1 ? "ese vertimiento: si cumple lo autorizado y si descarga" : `esos ${n("vertimiento")} vertimientos: si cumplen lo autorizado y si descargan`} aguas arriba del punto.`
+          : `${exceso ? `${exceso} y no` : "No"} hay vertimientos con resolución a ${km} km o menos: el origen puede estar más arriba, en el alcantarillado o en descargas sin permiso.`]
       : []),
     ...(sobra && n("concesion") ? [`${n("concesion") === 1 ? "La concesión" : `Las ${n("concesion")} concesiones`} de esa zona ${n("concesion") === 1 ? "puede" : "pueden"} estar captando agua por fuera del objetivo de calidad: conviene comparar el uso autorizado con la calidad medida.`] : []),
   ];

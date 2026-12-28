@@ -14,7 +14,7 @@ import { TarjetaTablero } from "@/components/tablero";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
-import { RioCarga } from "@/components/red-monitoreo/RioCarga";
+import { BAJA, RioCarga, SUBE } from "@/components/red-monitoreo/RioCarga";
 import { Sustento } from "@/components/red-monitoreo/Sustento";
 
 const CORTO: Record<ParametroCarga, string> = { DBO5: "DBO5", SOLIDOSSUSPENDIDOS: "Sólidos suspendidos", NITROGENOTOTAL: "Nitrógeno total", FOSFOROTOTAL: "Fósforo total" };
@@ -60,15 +60,17 @@ export function RecorridoCargas({ recorridos, municipio, punto, interno, inicio 
         <p className="mt-3 text-sm text-stone-700">Ninguna corriente de {lugar} tiene en estas fechas caudal y {nombre} en dos puntos o más. Con un solo punto no se puede establecer dónde aumenta la carga.</p>
       </TarjetaTablero>
     );
+  const ajeno = punto && !c.puntos.some((x) => x.codigo === punto) ? punto : null;
   const mayor = c.mayor === null ? null : c.tramos[c.mayor];
   const peor = mayorExceso(c.admisibles);
   const comparables = c.tramos.filter((t) => t.cambio !== null).length;
   const fechas = c.puntos.map((x) => x.fecha).sort();
   const lectura = interpretarCorriente({ nombre: c.nombre, parametro: CORTO[parametro], puntos: c.puntos, mayor, comparables, admisibles: c.admisibles, peor, repetido: c.repetidos[0] ?? null });
-  const leyenda = [["#f3b27a", "Aumenta la carga"], ["#8fd0b4", "Disminuye la carga"], ...(comparables < c.tramos.length ? [["#d9d5c9", `No se comparan: más de ${DIAS_CAMPANA} días entre muestras o ambas por debajo de lo que mide el laboratorio`]] : [])];
+  const leyenda = [[SUBE, "Aumenta la carga"], [BAJA, "Disminuye la carga"], ...(comparables < c.tramos.length ? [["#d9d5c9", `No se comparan: más de ${DIAS_CAMPANA} días entre muestras o ambas por debajo de lo que mide el laboratorio`]] : [])];
   return (
     <TarjetaTablero icon={Waves} titulo={`${c.nombre}: recorrido de la carga de ${CORTO[parametro]}, kg por día`} descripcion={`Última muestra de cada punto, ${fechas[0] === fechas.at(-1) ? fechaTexto(fechas[0]) : intervalo(fechas[0], fechas.at(-1)!)}`} className="print:break-inside-auto!">
       {controles}
+      {ajeno && <p className="mt-3 rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-800">{ajeno} no hace parte de este recorrido. {corrientes.some((x) => x.puntos.some((y) => y.codigo === ajeno)) ? "Elija su corriente en la lista para verlo." : "Su corriente no tiene en estas fechas dos puntos con caudal, así que no se puede establecer dónde aumenta la carga."}</p>}
       <div className="mt-4">
         <Presentacion
           item={{
@@ -89,7 +91,7 @@ export function RecorridoCargas({ recorridos, municipio, punto, interno, inicio 
           <li key={texto} className="flex items-center gap-1.5"><span className="h-3 w-3 flex-none rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: color }} aria-hidden />{texto}</li>
         ))}
       </ul>
-      <Interpretacion className="mt-4 rounded-md" frases={[...lectura.recorrido, ...lectura.repeticion, ...(parametro !== "DBO5" && c.admisibles.length ? lectura.admite : [])]} />
+      <Interpretacion className="mt-4 rounded-md" frases={[...lectura.recorrido, ...lectura.repeticion, ...(c.admisibles.length ? lectura.admite : [])]} />
       <div className="mt-4 space-y-2">
         <Plegado opcional titulo="Cálculo de cada punto">
           <div className="overflow-x-auto">

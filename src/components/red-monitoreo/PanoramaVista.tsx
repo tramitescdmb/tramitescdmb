@@ -8,7 +8,7 @@ import type { Recorridos } from "@/lib/red-monitoreo-recorridos";
 import type { Rango } from "@/lib/red-monitoreo";
 import { COLUMNA, SIN_DATO, terrenoClaro, VISTAS_RELIEVE, type ClaveEscala, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { cercanos, CLASES, interpretarCruce, ORDEN, porRevisar, type Permisos, type Radio } from "@/lib/red-monitoreo-cruce";
-import { interpretarPunto } from "@/lib/red-monitoreo-interpretacion";
+import { interpretarPunto, sinLimite } from "@/lib/red-monitoreo-interpretacion";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { paraCruce, PanoramaDetalle } from "@/components/red-monitoreo/PanoramaDetalle";
 import { PanoramaTabla } from "@/components/red-monitoreo/PanoramaTabla";
@@ -79,7 +79,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   const enCarga = vista === "carga";
   // Al cambiar de periodo el punto conserva su selección, con las cifras nuevas.
   const punto = puntos.find((p) => p.id === tocado && vista !== "zonas" && (!enCarga || p.carga));
-  const [cruce] = enCarga && permisos && punto ? paraCruce(punto) : [];
+  const [cruce] = enCarga && punto ? paraCruce(punto) : [];
   const cerca = useMemo(() => (enCarga && permisos && punto ? porRevisar(cercanos(punto, permisos.permisos, km)) : null), [enCarga, permisos, punto, km]);
   const entorno = useMemo(() => (cerca && punto ? { ...ubicar(punto), km, cerca } : null), [cerca, punto, km]);
   const enZonas = vista === "zonas";
@@ -139,7 +139,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           </button>
         </div>
         <Relieve malla={malla} nombres={nombres} puntos={puntos} colores={colores} elegido={elegido} alElegir={elegir} capas={visibles} carga={enCarga} entorno={entorno ?? entornoZona} zonas={marcas} alTocarZona={setZonaId} girar={completa && !elegido} className={completa ? "h-full" : "h-full min-h-[42rem]"} />
-        <div className="absolute bottom-3 left-3 z-10 max-w-[18rem] rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700">
+        <div className={`absolute bottom-3 left-3 z-10 max-w-[18rem] rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700 ${cerca ? "hidden sm:block" : ""}`}>
           {!enCarga && <p className="font-semibold text-stone-900">{v.mide}</p>}
           {!enCarga && v.leyenda.length > 0 && (
             <ul className="mt-1.5 space-y-1">
@@ -154,14 +154,16 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           {enCarga && (
             <div className="space-y-1">
               <p className="font-semibold text-stone-900">{hayCarga ? "Columna: kg/día de DBO5 en el punto" : "Ninguna muestra de estas fechas trae caudal"}</p>
-              {hayCarga && [[COLUMNA.pasa, "Lleva más de la que admite"], [COLUMNA.cabe, "Lleva menos de la que admite"], [COLUMNA.sin, "Sin objetivo de calidad para DBO5"]].map(([color, texto]) => (
+              {hayCarga && [[COLUMNA.pasa, "Lleva más de la que admite"], [COLUMNA.cabe, "Lleva menos de la que admite"], [COLUMNA.sin, "Sin objetivo de calidad comparable"]].map(([color, texto]) => (
                 <p key={texto} className="flex items-center gap-1.5"><span className="h-3.5 w-1.5 flex-none rounded-sm" style={{ backgroundColor: color }} aria-hidden />{texto}</p>
               ))}
-              {permisos && hayCarga && !cerca && <p className="border-t border-stone-200 pt-1.5">Toque una columna para ver los trámites con resolución que tiene cerca.</p>}
+              {hayCarga && !punto && <p className="border-t border-stone-200 pt-1.5">Toque una columna para ver su cálculo{permisos && " y los trámites con resolución que tiene cerca"}.</p>}
               {cerca && (
                 <>
                   <p className="border-t border-stone-200 pt-1.5 font-semibold text-stone-900">Trámites con resolución a {km} km o menos</p>
                   {ORDEN.map((c) => <p key={c} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: CLASES[c].color }} aria-hidden />{CLASES[c].nombre}</p>)}
+                  <p className="flex items-center gap-1.5 border-t border-stone-200 pt-1.5"><span className="h-0.5 w-3.5 flex-none bg-[#1c4a36]" aria-hidden />Límite de {km} km, en línea recta</p>
+                  {cerca.length > 0 && <p>Los números son el orden de revisión, el mismo de la lista. Las líneas solo unen cada trámite con el punto.</p>}
                 </>
               )}
             </div>
@@ -196,10 +198,10 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
             {nombres.map((n) => <option key={n}>{n}</option>)}
           </select>
         </label>
-        {permisos && enCarga && !punto && <PuntosCarga puntos={puntos.filter((p) => !elegido || p.municipio === elegido)} alElegir={(p) => elegir(p.municipio, p)} />}
-        {enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} alVolver={() => setZonaId(null)} /> : <PanelZonas zonas={zonas} todas={delLugar} evaluados={prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} alElegir={abrirZona} />) : cerca && cruce ? <PuntoCarga punto={cruce} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
+        {enCarga && !punto && <PuntosCarga conTramites={permisos !== null} puntos={puntos.filter((p) => !elegido || p.municipio === elegido)} alElegir={(p) => elegir(p.municipio, p)} />}
+        {enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} alVolver={() => setZonaId(null)} /> : <PanelZonas zonas={zonas} todas={delLugar} evaluados={prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} alElegir={abrirZona} />) : cruce ? <PuntoCarga punto={cruce} nota={cruce.admite === null ? sinLimite(punto!.carga!) : null} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
         <dl className="flex-1 divide-y divide-stone-100">
-          {(cifras[elegido ?? ""] ?? []).filter((d) => vista === "relieve" || d.vista === vista).map((d) => (
+          {(cifras[elegido ?? ""] ?? []).filter((d) => vista === "relieve" || (d.vista === vista && !(enCarga && hayCarga))).map((d) => (
             <div key={d.rotulo} className="flex items-stretch gap-3 px-4 py-2.5">
               <span className="w-1.5 flex-none rounded-full" style={{ backgroundColor: d.color?.fondo ?? "#d6d3c9" }} aria-hidden />
               <div className="min-w-0 flex-1">
@@ -224,7 +226,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       <Interpretacion
         className="border-t border-stone-200 lg:col-span-2"
         sobre={`${zona ? `zona ${zona.n}, ${lugarDeZona(zona).municipio}` : punto ? (punto.nombre.includes(punto.codigo) ? punto.nombre : `${punto.codigo}, ${punto.nombre}`) : `${v.nombre.toLowerCase()} de ${elegido ?? "la jurisdicción"}`}, ${textoPeriodo}`}
-        frases={zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce ? interpretarCruce(cruce, cerca, km) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? [])}
+        // En carga, cuántos puntos pasan y dónde más sobra lo dice el resumen de abajo.
+        frases={zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce ? interpretarCruce(cruce, cerca, km, false) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? []).filter((_, i, xs) => !enCarga || xs.length < 3 || i !== 1)}
       />
     </section>
     {enZonas && <ZonasVisita lugar={elegido ?? "la jurisdicción"} zonas={zonas} elegida={zona} tramites={deZona} contarTramites={permisos && ((z) => tramitesDeZona(z, permisos.permisos))} alElegir={abrirZona} />}

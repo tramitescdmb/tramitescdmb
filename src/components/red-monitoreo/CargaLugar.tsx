@@ -1,14 +1,15 @@
-import { Factory } from "lucide-react";
+import { Calculator, ChevronDown, Factory } from "lucide-react";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { TarjetaTablero } from "@/components/tablero";
-import { CABE, CargaAdmisible, PASA } from "@/components/red-monitoreo/CargaAdmisible";
+import { CargaAdmisible, LeyendaBarras, topeDe } from "@/components/red-monitoreo/CargaAdmisible";
 import { FormulaCarga } from "@/components/red-monitoreo/FormulaCarga";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 const MAX = 12;
 
-/** La carga de DBO5 de los puntos de un lugar: la fórmula con sus datos, lo que lleva y admite cada punto y qué quiere decir. */
+/** La carga de DBO5 de los puntos de un lugar, en dos tarjetas: lo que lleva y admite cada punto, y el cálculo de uno. Con un punto elegido, su cálculo va primero. */
 export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLectura = false, foco }: { lugar: string; puntos: PuntoPanorama[]; frases: string[]; interno: boolean; conMunicipio: boolean; /** En Panorama la interpretación ya va bajo el mapa. */ conLectura?: boolean; /** El punto tocado en el mapa: la fórmula va con sus datos. */ foco?: string }) {
   const conCarga = puntos.flatMap((p) => (p.carga ? [{ ...p.carga, codigo: p.codigo, municipio: p.municipio }] : []));
   if (!conCarga.length)
@@ -18,32 +19,54 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
       </TarjetaTablero>
     );
   const evaluados = conCarga.flatMap((c) => (c.admite === null ? [] : [{ ...c, carga: c.kg, admite: c.admite, exceso: c.kg - c.admite }])).sort((a, b) => b.exceso - a.exceso);
-  const mostrados = evaluados.slice(0, MAX);
-  // El de mayor exceso y, si no hay objetivo con el que comparar, el de mayor carga.
-  const ejemplo = conCarga.find((c) => c.codigo === foco) ?? evaluados[0] ?? conCarga.reduce((a, b) => (b.kg > a.kg ? b : a));
-  return (
-    <TarjetaTablero icon={Factory} titulo={`Carga contaminante de ${lugar}: cuánta lleva y cuánta admite cada punto`} descripcion="DBO5, última muestra con caudal de cada punto" className="print:break-inside-auto!">
+  const elegido = conCarga.find((c) => c.codigo === foco);
+  // Sin punto elegido, el de mayor exceso y, si no hay objetivo con el que comparar, el de mayor carga.
+  const ejemplo = elegido ?? evaluados[0] ?? conCarga.reduce((a, b) => (b.kg > a.kg ? b : a));
+  const porQue = elegido ? "Punto elegido en el mapa" : evaluados.length ? (evaluados[0].exceso > 0 ? `El punto de ${lugar} con mayor exceso` : `El punto de ${lugar} con menor margen`) : `El punto de ${lugar} con mayor carga`;
+  const detalle = (codigo: string) => { const c = evaluados.find((x) => x.codigo === codigo)!; return conMunicipio && c.municipio ? `${c.corriente}, ${c.municipio}` : c.corriente; };
+  const tope = evaluados.length ? topeDe(evaluados) : 1;
+  const resto = evaluados.slice(MAX);
+  const pasan = evaluados.filter((c) => c.exceso > 0).length;
+  const sinComparar = conCarga.length - evaluados.length;
+  const calculo = (
+    <TarjetaTablero key="calculo" icon={Calculator} titulo={`Cálculo en ${ejemplo.codigo}, ${ejemplo.corriente}`} descripcion={`${porQue}. Muestra del ${fechaTexto(ejemplo.fecha)}`} className="print:break-inside-auto!">
+      <FormulaCarga punto={ejemplo} interno={interno} />
+      {!elegido && !conLectura && <p className="mt-3 text-xs text-stone-600 print:hidden">Toque otro punto en el mapa para ver su cálculo.</p>}
+    </TarjetaTablero>
+  );
+  const comparacion = (
+    <TarjetaTablero key="comparacion" icon={Factory} titulo={`Carga contaminante de ${lugar}: cuánta lleva y cuánta admite cada punto`} descripcion={evaluados.length ? `DBO5, última muestra con caudal. ${pasan} de ${evaluados.length} ${evaluados.length === 1 ? "punto lleva" : "puntos llevan"} más de lo que ${evaluados.length === 1 ? "admite" : "admiten"}` : "DBO5, última muestra con caudal de cada punto"} className="print:break-inside-auto!">
       <Presentacion
         item={{
-          algoritmo: "Carga: caudal × concentración × 0,0864 (Decreto 1553 de 2024)",
-          mide: "Kilogramos de DBO5 que pasan por el punto en un día. La carga que admite usa la misma fórmula con el objetivo de calidad del tramo.",
+          algoritmo: "Comparación de la carga medida con la carga que admite el objetivo de calidad",
+          mide: "Kilogramos de DBO5 que pasan por cada punto en un día y los que podrían pasar, con ese caudal, sin incumplir el objetivo de calidad.",
           objetivo: "Señalar en qué puntos sobra carga contaminante y cuántos kilogramos por día habría que reducir.",
         }}
       />
       {conLectura && <Interpretacion frases={frases} className="mt-4 rounded-md" />}
-      {mostrados.length > 0 && (
+      {evaluados.length > 0 ? (
         <>
-          <div className="mt-4"><CargaAdmisible puntos={mostrados} detalle={(codigo) => { const c = mostrados.find((x) => x.codigo === codigo)!; return conMunicipio && c.municipio ? `${c.corriente}, ${c.municipio}` : c.corriente; }} /></div>
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
-            {[[PASA, "Lleva más de lo que admite"], [CABE, "Lleva menos de lo que admite"]].map(([color, texto]) => (
-              <li key={texto} className="flex items-center gap-1.5"><span className="h-3 w-3 flex-none rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: color }} aria-hidden />{texto}</li>
-            ))}
-            <li className="flex items-center gap-1.5"><span className="h-3.5 w-0.5 flex-none bg-stone-900 [print-color-adjust:exact]" aria-hidden />Carga que admite</li>
-          </ul>
-          <p className="mt-2 text-xs text-stone-600">{mostrados[0].exceso > 0 ? "De mayor a menor exceso" : "De menor a mayor margen"}{evaluados.length > MAX ? `: ${MAX} de ${evaluados.length} puntos con objetivo de calidad` : ""}. Los excesos no se suman, porque la carga de arriba pasa también por los puntos de abajo.</p>
+          <div className="mb-2 mt-4 border-t border-stone-200 pt-3"><LeyendaBarras /></div>
+          <CargaAdmisible puntos={evaluados.slice(0, MAX)} detalle={detalle} tope={tope} foco={elegido?.codigo} />
+          {resto.length > 0 && (
+            <details open={resto.some((c) => c.codigo === elegido?.codigo)} className="group mt-1 print:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2 py-2 text-xs font-semibold text-cdmb-700 hover:underline [&::-webkit-details-marker]:hidden">
+                {resto.length === 1 ? "Ver el punto restante" : `Ver los otros ${resto.length} puntos`}
+                <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <CargaAdmisible puntos={resto} detalle={detalle} tope={tope} foco={elegido?.codigo} />
+            </details>
+          )}
+          <p className="mt-2 text-xs leading-relaxed text-stone-600">
+            {evaluados[0].exceso > 0 ? "De mayor a menor exceso. " : "De menor a mayor margen. "}
+            {sinComparar > 0 && `No ${sinComparar === 1 ? "aparece 1 punto que tiene" : `aparecen ${sinComparar} puntos que tienen`} carga pero no un objetivo de calidad comparable${elegido && elegido.admite === null ? `${sinComparar === 1 ? ":" : ", entre ellos"} ${elegido.codigo}` : ""}. `}
+            Los excesos no se suman, porque la carga de arriba pasa también por los puntos de abajo.
+          </p>
         </>
+      ) : (
+        <p className="mt-4 text-sm text-stone-700">Ningún punto de {lugar} tiene objetivo de calidad comparable para DBO5: se conoce la carga, pero no si es más de la que admite.</p>
       )}
-      <div className="mt-5"><FormulaCarga punto={ejemplo} interno={interno} /></div>
     </TarjetaTablero>
   );
+  return <>{elegido ? [calculo, comparacion] : [comparacion, calculo]}</>;
 }
