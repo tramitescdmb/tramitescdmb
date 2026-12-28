@@ -11,7 +11,7 @@ const permisos = { permisos: unirPermisos([vertimiento("1"), vertimiento("2")], 
 
 describe("resumen para decidir sobre la carga contaminante", () => {
   it("ordena las corrientes por el punto donde más sobra", () => {
-    expect(corrientesConExceso(puntos).map((c) => [c.corriente, c.pasan, c.evaluados, c.peor.codigo, Math.round(c.reducir * 100)])).toEqual([["Río de Oro", 1, 2, "B", 60], ["Río Frío", 1, 1, "A", 33]]);
+    expect(corrientesConExceso(puntos).map((c) => [c.corriente, c.pasan, c.evaluados, c.peor.codigo, c.reducir])).toEqual([["Río de Oro", 1, 2, "B", 60], ["Río Frío", 1, 1, "A", 34]]);
   });
 
   it("dice cómo está el lugar, dónde empezar y qué hacer", () => {

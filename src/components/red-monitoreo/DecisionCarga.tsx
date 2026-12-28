@@ -8,7 +8,7 @@ import { CABE, PASA } from "@/components/red-monitoreo/CargaAdmisible";
 
 type Props = { lugar: string; puntos: PuntoPanorama[]; permisos: Permisos | null; km: number; /** El punto elegido en el mapa. */ foco?: string; /** Abre el recorrido de una corriente. Null si no tiene. */ verCorriente: (corriente: string) => (() => void) | null };
 
-/** Lo que Dirección necesita para decidir: el estado, dónde empezar y qué hacer. El sustento queda en los tres pasos. */
+/** Lo que Dirección necesita para decidir: el estado, dónde empezar y qué hacer. El sustento queda en los pasos. */
 export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente }: Props) {
   const r = resumirDecision(puntos, permisos, km, foco);
   if (!r) return null;
@@ -16,7 +16,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente 
   const tono = r.sobra === null ? "#b9b3a5" : r.sobra ? PASA : CABE;
   return (
     <TarjetaTablero icon={ClipboardCheck} titulo={`Resumen para decidir: carga contaminante de ${foco ?? lugar}`} descripcion="DBO5, última muestra con caudal de cada punto" className="print:break-inside-auto!">
-      <p className="mb-4 text-sm leading-relaxed text-stone-700">Sintetiza los tres pasos de abajo: cuántos puntos superan la carga admisible, cuál tiene el mayor exceso en kg/día y qué acciones de control corresponden. El exceso es la carga que lleva el punto menos la que admite.</p>
+      <p className="mb-4 text-sm leading-relaxed text-stone-700">Sintetiza el análisis de abajo: cuántos puntos superan la carga admisible, cuál tiene el mayor exceso en kg/día y qué acciones de control corresponden. El exceso es la carga que lleva el punto menos la que admite.</p>
       <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
         <dl className="grid content-start gap-4">
           {r.datos.map((d) => (
@@ -53,7 +53,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente 
                     <span className="flex gap-0.5" aria-hidden>{Array.from({ length: c.evaluados }, (_, k) => <span key={k} className="h-2.5 max-w-5 flex-1 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: k < c.pasan ? PASA : CABE }} />)}</span>
                     <span className="text-xs">{c.pasan} de {c.evaluados} {c.evaluados === 1 ? "punto" : "puntos"} con exceso</span>
                   </span>
-                  <span className="text-xs leading-snug text-stone-700"><strong className="block text-sm font-semibold tabular-nums text-stone-900">{balance(c.peor.carga)} en {c.peor.codigo}</strong>Reducir {c.reducir < 0.01 ? "menos del 1" : `el ${Math.round(c.reducir * 100)}`} % en ese punto</span>
+                  <span className="text-xs leading-snug text-stone-700"><strong className="block text-sm font-semibold tabular-nums text-stone-900">{balance(c.peor.carga)} en {c.peor.codigo}</strong>Reducir {c.reducir} % en ese punto</span>
                   {ver ? <button type="button" onClick={ver} className="inline-flex items-center gap-1 text-xs font-semibold text-cdmb-700 hover:underline sm:justify-end print:hidden">Ver recorrido<ArrowRight className="h-3.5 w-3.5" aria-hidden /></button> : <span />}
                 </li>
               );

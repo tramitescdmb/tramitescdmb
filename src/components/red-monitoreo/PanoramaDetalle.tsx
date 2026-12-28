@@ -11,6 +11,7 @@ import { TarjetaTablero } from "@/components/tablero";
 import { type Permisos, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
 import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
 import { DecisionCarga } from "@/components/red-monitoreo/DecisionCarga";
+import { EscenarioCarga } from "@/components/red-monitoreo/EscenarioCarga";
 import { CrucePermisos } from "@/components/red-monitoreo/CrucePermisos";
 import { RecorridoCargas } from "@/components/red-monitoreo/RecorridoCargas";
 import type { Recorridos } from "@/lib/red-monitoreo-recorridos";
@@ -116,6 +117,7 @@ export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridade
         <PasosCarga paso={pasos.paso} alCambiar={pasos.cambiar} conTramites={permisos !== null} />
         {pasos.paso === 1 && <CargaLugar lugar={lugar} puntos={propios(puntos)} frases={frasesCarga} interno={interno} conMunicipio={!elegido} foco={punto?.codigo} />}
         {pasos.paso === 2 && <RecorridoCargas key={`${donde}|${rio}`} {...{ recorridos, interno }} inicio={rio ? { rio } : inicio} municipio={elegido} punto={punto?.codigo} />}
+        {pasos.paso === 4 && <EscenarioCarga lugar={lugar} puntos={propios(puntos)} foco={punto?.codigo} />}
         {pasos.paso === 3 && permisos && <CrucePermisos lugar={punto?.codigo ?? lugar} datos={permisos} puntos={(punto ? [punto] : propios(puntos)).flatMap(paraCruce)} radio={radio} unico={Boolean(punto)} />}
       </>
     );
