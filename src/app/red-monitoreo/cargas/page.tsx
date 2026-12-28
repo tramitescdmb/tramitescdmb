@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Factory, MapPin, Repeat, TrendingUp, Waves } from "lucide-react";
+import { ArrowRight, Factory, FunctionSquare, MapPin, Repeat, TrendingUp, Waves } from "lucide-react";
 import { db } from "@/lib/db";
 import { parametroDe } from "@/lib/red-monitoreo";
 import { corrientesConCarga, DIAS_CAMPANA, MIN_CAMPANAS, PARAMETROS_CARGA, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
@@ -10,12 +10,14 @@ import { numero } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
 import { municipioEstacion } from "@/lib/red-monitoreo-municipios";
 import { codigoPunto } from "@/lib/red-monitoreo-rios";
+import { puntoDeEjemplo, sustentoCargas } from "@/lib/red-monitoreo-sustento";
 import { TarjetaTablero } from "@/components/tablero";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { HOJA } from "@/components/red-monitoreo/Marco";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { RioCarga } from "@/components/red-monitoreo/RioCarga";
+import { Sustento } from "@/components/red-monitoreo/Sustento";
 
 export const metadata: Metadata = { title: "Carga contaminante — Red de monitoreo — CDMB" };
 
@@ -28,7 +30,7 @@ const Opcion = ({ href, activa, children }: { href: string; activa: boolean; chi
 );
 
 export default async function CargasPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
-  const { puede, descarga } = await accesoRedMonitoreo();
+  const { puede, descarga, conSesion } = await accesoRedMonitoreo();
   if (!puede) return null;
   const sp = await searchParams;
   const parametro = PARAMETROS_CARGA.find((p) => p === sp.parametro) ?? "DBO5";
@@ -222,6 +224,9 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
       </TarjetaTablero>
         </div>
       </div>
+      <TarjetaTablero id="sustento" icon={FunctionSquare} titulo="Sustento técnico: fórmulas y origen de cada dato" descripcion={`${elegida.nombre}, ${CORTO[parametro]}`} className="print:break-inside-auto!">
+        <Sustento interno={conSesion} calculos={sustentoCargas({ parametro, nombre: p.nombre.toLowerCase().replace("(dbo5)", "(DBO5)"), punto: puntoDeEjemplo(puntos, mayor), tramo: mayor, repetido: repetidos[0] ?? null })} />
+      </TarjetaTablero>
     </div>
   );
 }

@@ -4,9 +4,10 @@ import { ArrowLeft, ClipboardCheck, MapPin, Target } from "lucide-react";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
-import { panorama } from "@/lib/red-monitoreo-panorama";
+import { ejemploIca7, panorama } from "@/lib/red-monitoreo-panorama";
 import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
 import { claseAgua } from "@/lib/red-monitoreo-panorama-vistas";
+import { sustentoPanorama } from "@/lib/red-monitoreo-sustento";
 import { TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
@@ -14,7 +15,9 @@ import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { MapaMunicipio } from "@/components/red-monitoreo/MapaMunicipio";
 import { HOJA } from "@/components/red-monitoreo/Marco";
+import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
+import { Sustento } from "@/components/red-monitoreo/Sustento";
 
 export const metadata: Metadata = { title: "Ficha ambiental de la jurisdicción — Red de monitoreo — CDMB" };
 
@@ -22,11 +25,13 @@ export const metadata: Metadata = { title: "Ficha ambiental de la jurisdicción 
 const MAX_PUNTOS = 20;
 
 export default async function MunicipioPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
-  if (!(await accesoRedMonitoreo()).puede) return null;
+  const { puede, conSesion } = await accesoRedMonitoreo();
+  if (!puede) return null;
   const { nombre } = await searchParams;
   const p = await panorama();
   const f = p.municipios.find((x) => x.municipio === nombre) ?? totalJurisdiccion(p);
   const m = f.municipio || null;
+  const ejemplo = await ejemploIca7(p.puntos, m);
   const lugar = m ?? "la jurisdicción";
   const de = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (m ? x.municipio === m : x.municipio));
   const puntos = de(p.puntos);
@@ -119,6 +124,9 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           </ul>
         </TarjetaTablero>
       )}
+      <Plegado opcional titulo="Sustento técnico: fórmulas, tablas y campos de cada cifra">
+        <Sustento interno={conSesion} calculos={sustentoPanorama(p, f, ejemplo)} />
+      </Plegado>
     </div>
   );
 }

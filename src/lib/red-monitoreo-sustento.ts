@@ -1,0 +1,226 @@
+import { calcularIca, tramoIca } from "@/lib/red-monitoreo";
+import { DIAS_CAMPANA, type ParametroCarga, type PuntoCarga, type Repeticion, type TramoCarga } from "@/lib/red-monitoreo-cargas";
+import { textoIca7 } from "@/lib/red-monitoreo-estadistica";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
+import { PESOS_ICA7, subindicesIca7, type SubindicesIca7, type VariablesIca7 } from "@/lib/red-monitoreo-ica7";
+import type { FilaMunicipio, Panorama } from "@/lib/red-monitoreo-panorama";
+import { nombreMes } from "@/lib/red-monitoreo-satelite-calculos";
+
+/**
+ * Sustento de Panorama, ficha ambiental y Carga contaminante: la fórmula de cada cifra, la misma fórmula con los datos reales y de
+ * dónde sale cada valor. Las tablas y campos son los que lee scripts/red-monitoreo/extraer-red-monitoreo.sh: si cambia uno, cambia el otro.
+ */
+
+/** `tabla` y `campo` son de la base institucional; un dato de otra parte lleva `fuente`. */
+export type DatoFormula = { simbolo: string; que: string; tabla?: string; campo?: string; fuente?: string; valor: string };
+export type Calculo = { titulo: string; algoritmo: string; mide: string; objetivo: string; formulas: { latex: string; explica: string }[]; ejemplo?: { titulo: string; latex: string }; datos: DatoFormula[]; notas?: string[] };
+
+const tex = String.raw;
+const exacto = (n: number, decimales = 3) => n.toLocaleString("es-CO", { maximumFractionDigits: decimales });
+/** Cifra dentro de una fórmula: sin llaves, KaTeX separa la coma decimal como si fuera una lista. */
+const cifra = (n: number, decimales = 3) => exacto(n, decimales).replace(",", "{,}");
+const kilos = (n: number) => exacto(n, n >= 100 ? 0 : 1);
+
+const CONSTANTE = "Constante de la fórmula";
+const MUESTRA = "mdc_muestras";
+const LABORATORIO = "mdc_resultmue";
+const FECHA_MUESTRA = "fechatoma_mue; se une por codigo_mue";
+
+const NITROGENO = "sigla_sus = «Nitrógeno Total»; si no está, la suma de «Nitrógeno Total Kjeldahl», «Nitritos» y «Nitratos»";
+const SIGLA: Record<ParametroCarga, string> = {
+  DBO5: "sigla_sus = «DBO5»",
+  SOLIDOSSUSPENDIDOS: "sigla_sus = «Sólidos Suspendidos»",
+  NITROGENOTOTAL: NITROGENO,
+  FOSFOROTOTAL: "sigla_sus = «Fósforo Total»",
+};
+
+const datosPunto = (p: PuntoCarga, parametro: ParametroCarga, nombre: string, sub = ""): DatoFormula[] => [
+  { simbolo: tex`Q${sub}`, que: `Caudal en ${p.codigo}. Se aforó en m³/s y se multiplica por 1.000 para pasarlo a L/s`, tabla: "mdc_datoscampo", campo: "valor_dca, con sigla_sus = «Caudal»", valor: `${exacto(p.caudal)} L/s` },
+  { simbolo: tex`C${sub}`, que: `Concentración de ${nombre} en ${p.codigo}, del laboratorio`, tabla: LABORATORIO, campo: `valor_rem, con ${SIGLA[parametro]}`, valor: `${p.menorQue ? "< " : ""}${exacto(p.concentracion)} mg/L` },
+];
+
+export function sustentoCargas({ parametro, nombre, punto, tramo, repetido }: { parametro: ParametroCarga; nombre: string; punto: PuntoCarga; tramo: TramoCarga | null; repetido: Repeticion | null }): Calculo[] {
+  return [
+    {
+      titulo: "Carga en un punto",
+      algoritmo: "Producto del caudal por la concentración, llevado a 24 horas",
+      mide: `Kilogramos de ${nombre} que pasan por el punto en un día, si el caudal y la concentración de la muestra se mantuvieran.`,
+      objetivo: "Expresar en una misma unidad cuánta contaminación lleva la corriente en puntos con caudales distintos.",
+      formulas: [
+        { latex: tex`C_c = Q \times C \times 0{,}0036 \times t`, explica: "Fórmula del artículo 2.2.9.7.2.1 del Decreto 1076 de 2015, en el texto del Decreto 1553 de 2024. Con t = 24 horas, 0,0036 × 24 = 0,0864." },
+      ],
+      ejemplo: { titulo: `Con los datos de ${punto.codigo}, ${fechaTexto(punto.fecha)}`, latex: tex`C_c = ${cifra(punto.caudal)} \times ${cifra(punto.concentracion)} \times 0{,}0036 \times 24 = ${cifra(punto.carga, punto.carga >= 100 ? 0 : 1)}\ \text{kg/día}` },
+      datos: [
+        { simbolo: "C_c", que: "Carga contaminante. No es una medición: la calcula el SIC con los datos de esta tabla", fuente: "Resultado del cálculo", valor: `${punto.menorQue ? "< " : ""}${kilos(punto.carga)} kg/día` },
+        ...datosPunto(punto, parametro, nombre),
+        { simbolo: tex`0{,}0036`, que: "Convierte L/s × mg/L en kg por hora", fuente: "Decreto 1553 de 2024", valor: "0,0036" },
+        { simbolo: "t", que: "Horas del día. El río corre las 24 horas; en un vertimiento serían las horas que descarga", fuente: CONSTANTE, valor: "24 h" },
+        { simbolo: tex`\text{Muestra}`, que: "Une el caudal y la concentración de una misma toma", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: `${punto.codigo}, ${fechaTexto(punto.fecha)}` },
+      ],
+      notas: ["Si un punto tiene dos muestras el mismo día, se usa el promedio.", "«<»: el laboratorio reportó «menor que» (campo tipvalor_rem) y la carga es la máxima posible."],
+    },
+    ...(tramo
+      ? [{
+          titulo: "Cambio entre dos puntos",
+          algoritmo: "Balance de carga entre puntos consecutivos",
+          mide: `Kilogramos por día de ${nombre} que gana o pierde la corriente entre un punto y el siguiente.`,
+          objetivo: "Señalar el tramo donde entra más contaminación, para dirigir allí las visitas de control.",
+          formulas: [
+            { latex: tex`\Delta C_c = C_{c,\,abajo} - C_{c,\,arriba}`, explica: `Se calcula si las dos muestras tienen ${DIAS_CAMPANA} días o menos de diferencia. El tramo señalado es el de mayor resultado.` },
+          ],
+          ejemplo: { titulo: `De ${tramo.de.codigo} a ${tramo.a.codigo}`, latex: tex`\Delta C_c = ${cifra(tramo.a.carga, 1)} - ${cifra(tramo.de.carga, 1)} = ${cifra(tramo.cambio!, 1)}\ \text{kg/día}` },
+          datos: [
+            ...datosPunto(tramo.de, parametro, nombre, "_{arriba}"),
+            ...datosPunto(tramo.a, parametro, nombre, "_{abajo}"),
+            { simbolo: tex`\text{Orden}`, que: "Qué punto está aguas arriba y cuál aguas abajo", fuente: "Orden de los puntos de cada corriente, definido en el SIC", valor: `${tramo.de.codigo}, ${tramo.a.codigo}` },
+          ],
+        }]
+      : []),
+    ...(repetido
+      ? [{
+          titulo: "Repetición entre campañas",
+          algoritmo: "Frecuencia relativa del tramo de mayor aumento",
+          mide: "Parte de las campañas en las que un tramo tuvo el mayor aumento de carga de la corriente.",
+          objetivo: "Distinguir un aumento que se repite de uno que ocurrió una sola vez.",
+          formulas: [{ latex: tex`f = \frac{n_{mayor}}{N} \times 100`, explica: `Una campaña reúne las muestras tomadas en ${DIAS_CAMPANA} días o menos. Solo cuentan las que permiten comparar dos tramos o más.` }],
+          ejemplo: { titulo: `De ${repetido.de} a ${repetido.a}`, latex: tex`f = \frac{${repetido.veces}}{${repetido.campanas}} \times 100 = ${cifra((repetido.veces / repetido.campanas) * 100, 0)}\ \%` },
+          datos: [
+            { simbolo: "n_{mayor}", que: "Campañas en las que el tramo tuvo el mayor aumento", fuente: "Se cuenta con las cargas calculadas de cada campaña", valor: String(repetido.veces) },
+            { simbolo: "N", que: "Campañas que muestrearon los dos puntos con caudal", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: String(repetido.campanas) },
+          ],
+        }]
+      : []),
+  ];
+}
+
+/** Lo que pide el ICA7 y cómo se llama cada variable en la base institucional. */
+const VARIABLES_ICA7: { indice: keyof SubindicesIca7; simbolo: string; que: string; tabla: string; campo: string; valor: (v: VariablesIca7) => string }[] = [
+  { indice: "oxigeno", simbolo: "I_{OD}", que: "Saturación de oxígeno: oxígeno disuelto frente al máximo que admite el agua a esa temperatura y altura", tabla: "mdc_resultmue, mdc_datoscampo y mdc_puntos", campo: "valor_rem («O.D»), valor_dca («Temperatura agua») y altitud_pun", valor: (v) => `${exacto(v.saturacion, 1)} %` },
+  { indice: "sst", simbolo: "I_{SST}", que: "Sólidos suspendidos", tabla: LABORATORIO, campo: "valor_rem, «Sólidos Suspendidos»", valor: (v) => `${exacto(v.sst)} mg/L` },
+  { indice: "dqo", simbolo: "I_{DQO}", que: "Demanda química de oxígeno", tabla: LABORATORIO, campo: "valor_rem, «DQO»", valor: (v) => `${exacto(v.dqo)} mg/L` },
+  { indice: "conductividad", simbolo: "I_{CE}", que: "Conductividad eléctrica", tabla: LABORATORIO, campo: "valor_rem, «Conductividad»", valor: (v) => `${exacto(v.conductividad)} µS/cm` },
+  { indice: "nitrogenoFosforo", simbolo: "I_{N/P}", que: "Relación entre nitrógeno total y fósforo total", tabla: LABORATORIO, campo: `valor_rem, «Fósforo Total» y «Nitrógeno Total» (o la suma de Kjeldahl, nitritos y nitratos)`, valor: (v) => `${exacto(v.nitrogeno)} y ${exacto(v.fosforo)} mg/L` },
+  { indice: "ph", simbolo: "I_{pH}", que: "pH", tabla: LABORATORIO, campo: "valor_rem, «pH»", valor: (v) => exacto(v.ph) },
+  { indice: "coliformes", simbolo: "I_{CF}", que: "Coliformes fecales", tabla: LABORATORIO, campo: "valor_rem, «Coliformes Fecales»", valor: (v) => `${exacto(v.coliformes)} NMP/100 mL` },
+];
+
+export type EjemploIca7 = { codigo: string; fecha: string; variables: VariablesIca7 };
+
+/** Las cifras de Panorama y de la ficha, para la jurisdicción o el municipio que se está viendo. */
+export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: EjemploIca7 | null): Calculo[] {
+  const lugar = f.municipio || "la jurisdicción";
+  const delLugar = p.puntos.filter((x) => (f.municipio ? x.municipio === f.municipio : x.municipio));
+  const estacion = delLugar.filter((x) => x.red === "AIRE").sort((a, b) => b.medido - a.medido)[0];
+  const mayorCapa = Math.max(f.paramo, f.protegida);
+  const calculos: Calculo[] = [];
+
+  if (estacion) {
+    const t = tramoIca("PM25", estacion.medido);
+    const ica = calcularIca("PM25", estacion.medido)!;
+    calculos.push({
+      titulo: "Calidad del aire: ICA de PM2.5",
+      algoritmo: "Interpolación lineal por tramos (Resolución 2254 de 2017)",
+      mide: "Índice de 0 a 500 que traduce la concentración de PM2.5 de 24 horas a una categoría de calidad.",
+      objetivo: `Mostrar la condición más desfavorable: de las estaciones de ${lugar} se toma el índice más alto.`,
+      formulas: [{ latex: tex`ICA = \frac{I_{alto} - I_{bajo}}{C_{alto} - C_{bajo}}\,(C - C_{bajo}) + I_{bajo}`, explica: "Los cuatro cortes son los del rango de la tabla 6 donde cae la concentración redondeada." }],
+      ejemplo: t ? { titulo: `${estacion.nombre}, ${fechaTexto(estacion.fecha)}`, latex: tex`ICA = \frac{${t.ia} - ${t.ib}}{${t.ca} - ${t.cb}}\,(${t.c} - ${t.cb}) + ${t.ib} = ${ica}` } : undefined,
+      datos: [
+        { simbolo: "C", que: "Concentración promedio de 24 horas, redondeada a entero", tabla: "cai_depurar", campo: "prom_dep, con sigla_sus = «PM2.5SVCA»", valor: `${exacto(estacion.medido, 1)} µg/m³` },
+        ...(t ? [{ simbolo: tex`C_{bajo},\ C_{alto}`, que: "Concentraciones donde empieza y termina el rango", fuente: "Resolución 2254 de 2017, tabla 6", valor: `${t.cb} y ${t.ca} µg/m³` }, { simbolo: tex`I_{bajo},\ I_{alto}`, que: "Índices donde empieza y termina el rango", fuente: "Resolución 2254 de 2017, tabla 6", valor: `${t.ib} y ${t.ia}` }] : []),
+        { simbolo: tex`\text{Día}`, que: "Último día con 18 horas o más de medición", tabla: "cai_depurar", campo: "fecha_dep y porcentaje_dep (horas con dato)", valor: fechaTexto(estacion.fecha) },
+        { simbolo: tex`\text{Estación}`, que: "Nombre y coordenadas; con ellas se ubica el municipio", tabla: "cai_estaciones_v2", campo: "nombre_est, latitud_est, longitud_est", valor: estacion.nombre },
+      ],
+    });
+  }
+
+  if (ejemplo && f.agua && p.rangoAgua) {
+    const s = subindicesIca7(ejemplo.variables);
+    const total = VARIABLES_ICA7.reduce((t, x) => t + PESOS_ICA7[x.indice] * s[x.indice], 0);
+    calculos.push({
+      titulo: "Calidad del agua: ICA7",
+      algoritmo: "Suma ponderada de siete subíndices (IDEAM) y mediana por punto",
+      mide: "Calidad del agua de cada muestra, de 0 (muy mala) a 1 (buena).",
+      objetivo: `Resumir en un valor el agua de ${lugar}: la mediana de cada punto en el periodo y, con ellas, la mediana de los puntos.`,
+      formulas: [
+        { latex: tex`ICA7 = 0{,}16\,I_{OD} + 0{,}14\,(I_{SST} + I_{DQO} + I_{CE} + I_{N/P} + I_{pH} + I_{CF})`, explica: "Cada I es un subíndice de 0 a 1 que sale de la curva del IDEAM para esa variable. Si falta una, no se calcula el índice." },
+        { latex: tex`ICA7_{lugar} = \operatorname{mediana}(M_1,\ M_2,\ \dots,\ M_n)`, explica: `M es la mediana del ICA7 de las muestras de cada punto. En ${lugar}: ${f.agua.puntos} ${f.agua.puntos === 1 ? "punto" : "puntos"}, muestras de ${intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}, resultado ${textoIca7(f.agua.mediana)}.` },
+      ],
+      ejemplo: { titulo: `Muestra de ${ejemplo.codigo}, ${fechaTexto(ejemplo.fecha)}`, latex: tex`\begin{aligned} ICA7 = {} & 0{,}16 \times ${cifra(s.oxigeno, 2)} \\ & + 0{,}14 \times (${VARIABLES_ICA7.slice(1).map((x) => cifra(s[x.indice], 2)).join(" + ")}) \\ = {} & ${textoIca7(total).replace(",", "{,}")} \end{aligned}` },
+      datos: [
+        ...VARIABLES_ICA7.map((x) => ({ simbolo: x.simbolo, que: x.que, tabla: x.tabla, campo: x.campo, valor: `${x.valor(ejemplo.variables)}, subíndice ${exacto(s[x.indice], 2)}` })),
+        { simbolo: tex`0{,}16;\ 0{,}14`, que: "Peso de cada subíndice", fuente: "Hoja metodológica del ICA, IDEAM", valor: "Suman 1" },
+        { simbolo: tex`\text{Muestra}`, que: "Punto y fecha de la toma", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: `${ejemplo.codigo}, ${fechaTexto(ejemplo.fecha)}` },
+      ],
+      notas: ["El SIC calcula el ICA7; no usa el índice que trae la base institucional."],
+    });
+  }
+
+  if (f.agua?.evaluados)
+    calculos.push({
+      titulo: "Objetivos de calidad del agua",
+      algoritmo: "Proporción de resultados que cumplen el objetivo de su tramo",
+      mide: "Resultados de laboratorio y de campo que cumplen el valor fijado para el tramo, sobre los evaluados.",
+      objetivo: "Ordenar los puntos según su cumplimiento y señalar dónde concentrar el control.",
+      formulas: [{ latex: tex`P = \frac{n_{cumple}}{n_{evaluado}} \times 100`, explica: "Cada parámetro de cada muestra cuenta como un resultado. Se muestra el porcentaje sin aproximar hacia arriba." }],
+      ejemplo: { titulo: `En ${lugar}`, latex: tex`P = \frac{${cifra(f.agua.cumplen)}}{${cifra(f.agua.evaluados)}} \times 100 = ${Math.floor((f.agua.cumplen / f.agua.evaluados) * 100)}\ \%` },
+      datos: [
+        { simbolo: "n_{cumple}", que: "Resultados dentro del objetivo", tabla: "mdc_resultmue y mdc_datoscampo", campo: "valor_rem y valor_dca, según el parámetro (sigla_sus)", valor: exacto(f.agua.cumplen) },
+        { simbolo: "n_{evaluado}", que: "Resultados con objetivo fijado. No cuentan los «menor que» cuyo límite de laboratorio es mayor que el objetivo", tabla: LABORATORIO, campo: "valor_rem y tipvalor_rem", valor: exacto(f.agua.evaluados) },
+        { simbolo: tex`\text{Objetivo}`, que: "Valor que debe cumplir cada parámetro en el tramo", fuente: "Acuerdos y resoluciones de la CDMB, en «Marco normativo»", valor: "Según el tramo" },
+      ],
+    });
+
+  if (f.lluvia && p.mesLluvia)
+    calculos.push({
+      titulo: "Lluvia del mes frente a lo normal",
+      algoritmo: "Estimación por satélite ajustada con normales y anomalía porcentual",
+      mide: `Lluvia de ${nombreMes(p.mesLluvia)} en ${lugar}, en milímetros, y su diferencia con la normal 1991-2020.`,
+      objetivo: "Indicar si el mes fue más seco o más lluvioso que lo normal en los 13 municipios, también donde no hay estación.",
+      formulas: [
+        { latex: tex`L = \frac{\sum_z a_z\,(S_z \times d \times k_z)}{\sum_z a_z}`, explica: "Promedio de las zonas de satélite que cubren el territorio, según la parte de cada una que cae en él." },
+        { latex: tex`A = \left(\frac{L}{L_{normal}} - 1\right) \times 100`, explica: "Positivo: más lluvia de lo normal. Negativo: menos." },
+      ],
+      ejemplo: { titulo: `En ${lugar}, ${nombreMes(p.mesLluvia)}`, latex: tex`A = \left(\frac{${cifra(f.lluvia.mm, 1)}}{${cifra(f.lluvia.normal, 1)}} - 1\right) \times 100 = ${cifra((f.lluvia.mm / f.lluvia.normal - 1) * 100, 0)}\ \%` },
+      datos: [
+        { simbolo: "S_z", que: "Lluvia media diaria de la zona z en el mes", fuente: "NASA POWER, variable IMERG_PRECTOT", valor: "Un valor por zona de 11 × 11 km" },
+        { simbolo: "d", que: "Días del mes", fuente: "Calendario", valor: String(new Date(Date.UTC(Number(p.mesLluvia.slice(0, 4)), Number(p.mesLluvia.slice(5, 7)), 0)).getUTCDate()) },
+        { simbolo: "k_z", que: "Factor que corrige el satélite: normal del IDEAM dividida por el promedio 2001-2020 del satélite", fuente: "Normales 1991-2020 del IDEAM, 23 estaciones", valor: "Uno por zona y mes" },
+        { simbolo: "a_z", que: "Parte de la zona que cae en el territorio", fuente: "Límites municipales del Visor", valor: "De 0 a 1" },
+        { simbolo: "L", que: "Lluvia estimada", fuente: "Resultado del cálculo", valor: `${exacto(f.lluvia.mm, 1)} mm` },
+        { simbolo: "L_{normal}", que: "Lluvia normal del mes", fuente: "Normales 1991-2020 del IDEAM", valor: `${exacto(f.lluvia.normal, 1)} mm` },
+      ],
+    });
+
+  calculos.push(
+    {
+      titulo: "Puntos de incendio",
+      algoritmo: "Conteo de detecciones dentro del límite municipal",
+      mide: "Puntos de calor en vegetación que registró el satélite en un año.",
+      objetivo: "Comparar en qué municipios se concentran los incendios.",
+      formulas: [{ latex: tex`F = \sum_{i=1}^{n} \mathbf{1}\left[(lat_i, lon_i) \in \text{municipio}\right]`, explica: "Suma 1 por cada detección cuyas coordenadas caen dentro del territorio." }],
+      ejemplo: { titulo: `En ${lugar}`, latex: tex`F = ${cifra(f.incendios)}` },
+      datos: [
+        { simbolo: "lat_i,\\ lon_i", que: "Coordenadas de cada detección, sin las de confianza baja", fuente: "NASA FIRMS, sensor VIIRS del satélite NOAA-20: latitude, longitude, confidence", valor: `${exacto(f.incendios)} detecciones` },
+        { simbolo: tex`\text{Periodo}`, que: "Un año", fuente: "NASA FIRMS: acq_date", valor: intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta) },
+        { simbolo: tex`\text{Municipio}`, que: "Límite municipal", fuente: "Límites municipales del Visor", valor: f.municipio || "13 municipios" },
+      ],
+    },
+    {
+      titulo: "Páramo y áreas protegidas",
+      algoritmo: "Superposición de capas geográficas sobre una malla de 330 m",
+      mide: "Parte del territorio que está en páramo y parte que está en áreas protegidas.",
+      objetivo: "Mostrar cuánto territorio de conservación tiene cada municipio.",
+      formulas: [{ latex: tex`P = \frac{H_{capa}}{H_{total}} \times 100`, explica: "Las dos capas se superponen, por eso no se suman: la tabla y el mapa usan la mayor." }],
+      ejemplo: { titulo: `${f.paramo > f.protegida ? "Páramo" : "Áreas protegidas"} en ${lugar}`, latex: tex`P = \frac{${cifra(mayorCapa)}}{${cifra(f.hectareas)}} \times 100 = ${cifra((mayorCapa / f.hectareas) * 100, 1)}\ \%` },
+      datos: [
+        { simbolo: "H_{capa}", que: "Hectáreas en páramo y en áreas protegidas", fuente: "Capas de páramos y áreas protegidas del Visor", valor: `${exacto(f.paramo)} y ${exacto(f.protegida)} ha` },
+        { simbolo: "H_{total}", que: "Hectáreas del territorio", fuente: "Límites municipales del Visor", valor: `${exacto(f.hectareas)} ha` },
+        { simbolo: tex`\text{Altura}`, que: "Alturas mínima y máxima, y relieve del mapa", fuente: "Modelo de elevación SRTM", valor: `${exacto(f.baja)} a ${exacto(f.alta)} m` },
+      ],
+    },
+  );
+  return calculos;
+}
+
+/** La muestra que ilustra la carga: la que cierra el tramo señalado o, sin él, la del punto más bajo. */
+export const puntoDeEjemplo = (puntos: PuntoCarga[], mayor: TramoCarga | null): PuntoCarga => mayor?.a ?? puntos.at(-1)!;
