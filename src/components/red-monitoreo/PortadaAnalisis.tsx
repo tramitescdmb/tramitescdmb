@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, CalendarRange, Database, FlaskConical, MapPin } from "lucide-react";
 import { Icono } from "@/components/red-monitoreo/iconos";
+import { DescripcionDe } from "@/components/red-monitoreo/Marco";
 import { Cita } from "@/components/red-monitoreo/Destacado";
+import type { Red } from "@/lib/red-monitoreo";
 import type { totalesRed } from "@/lib/red-monitoreo-portada";
 
 const FUENTES = [
@@ -17,7 +19,7 @@ const cifra = (n: number) => n.toLocaleString("es-CO");
  * Entrada del análisis: qué muestra, cuánto hay cargado, con qué se cruza y las dos formas de verlo. La inferencia usa
  * la misma consulta que el análisis estadístico, por eso son dos opciones de una sola pantalla.
  */
-export function PortadaAnalisis({ muestra, totales, inferencia, estadistico, tecnica }: { muestra: string; totales: Awaited<ReturnType<typeof totalesRed>>; inferencia: boolean; estadistico: string; tecnica: string }) {
+export function PortadaAnalisis({ red, muestra, totales, inferencia, estadistico, tecnica }: { red: Red; muestra: string; totales: Awaited<ReturnType<typeof totalesRed>>; inferencia: boolean; estadistico: string; tecnica: string }) {
   const cifras = totales && [
     { icono: Database, valor: cifra(totales.registros), rotulo: "registros diarios medidos" },
     { icono: MapPin, valor: cifra(totales.estaciones), rotulo: "estaciones y puntos" },
@@ -54,6 +56,7 @@ export function PortadaAnalisis({ muestra, totales, inferencia, estadistico, tec
           </dl>
         )}
       </div>
+      <DescripcionDe seccion="Minería de datos" red={red} className="mx-5 mb-4 !bg-white/70 lg:mx-6" />
       <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-cdmb-200 bg-cdmb-50 px-5 py-2.5 text-xs text-stone-700 lg:px-6" aria-label="Fuentes y normas que se cruzan">
         <li className="font-semibold text-stone-900">Se cruzan</li>
         {FUENTES.map(([icono, nombre]) => (

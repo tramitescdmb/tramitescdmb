@@ -11,7 +11,7 @@ import type { Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 export const RADIO_ZONA = 3;
 
 export const NIVELES = {
-  alta: { nombre: "Alta", criterio: "Sobra carga contaminante o cumple menos del 60 % de los resultados", fondo: "#c81e1e", texto: "#ffffff" },
+  alta: { nombre: "Alta", criterio: "Exceso de carga contaminante o menos del 60 % de los resultados cumple", fondo: "#c81e1e", texto: "#ffffff" },
   media: { nombre: "Media", criterio: "Cumple entre el 60 y el 80 % de los resultados", fondo: "#f59e0b", texto: "#1c1917" },
   baja: { nombre: "Baja", criterio: "Cumple el 80 % o más, pero el valor central de un parámetro pasa su objetivo", fondo: "#fde047", texto: "#1c1917" },
 } as const;
@@ -65,7 +65,7 @@ export const veredasDeZona = ({ puntos }: Zona, tramites: Permiso[]) => unicos([
 /** Por qué hay que ir, en una frase corta. */
 export function motivo(p: PuntoZona): string {
   const cumple = `Cumple el ${Math.floor(parte(p) * 100)} % de los resultados`;
-  if (p.exceso > 0) return `Sobran ${kilos(p.exceso)} kg/día de DBO5`;
+  if (p.exceso > 0) return `Exceso de ${kilos(p.exceso)} kg/día de DBO5`;
   return p.peor ? `${cumple}. ${p.peor.parametro}: ${numero(p.peor.valor)} frente a ${p.peor.objetivo} ${p.peor.unidad}`.trim() : cumple;
 }
 

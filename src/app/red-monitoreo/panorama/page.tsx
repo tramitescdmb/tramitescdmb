@@ -7,6 +7,7 @@ import { interpretar } from "@/lib/red-monitoreo-interpretacion";
 import { recorridosCargas } from "@/lib/red-monitoreo-recorridos";
 import { VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { intervalo } from "@/lib/red-monitoreo-formato";
+import { DESCRIPCION_VISTA, describir, type Descripcion } from "@/lib/red-monitoreo-secciones";
 import { sustentoPanorama, sustentoZonas } from "@/lib/red-monitoreo-sustento";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
 import { PanoramaVista } from "@/components/red-monitoreo/PanoramaVista";
@@ -41,6 +42,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
         subtitulos={Object.fromEntries(filas.map((f) => [f.municipio, subtitulo(f)]))}
         interpretaciones={Object.fromEntries(filas.map((f) => [f.municipio, interpretar(p, f)]))}
         textoPeriodo={textoPeriodo}
+        descripciones={Object.fromEntries((Object.keys(DESCRIPCION_VISTA) as ClaveVista[]).map((k) => [k, describir(DESCRIPCION_VISTA[k], conSesion)])) as Record<ClaveVista, Descripcion>}
         prioridades={p.prioridades}
         rangoAgua={p.rangoAgua}
         rangoLluvia={p.rangoLluvia}

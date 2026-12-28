@@ -19,7 +19,9 @@ export default async function MisInformesPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <TituloVista titulo="Mis informes" muestra="Informes que usted armó con los datos de la red: gráficas, texto e imágenes. Solo usted los ve." />
+        <div className="min-w-0 flex-1 basis-72">
+          <TituloVista titulo="Mis informes" muestra="Informes que usted armó con los datos de la red: gráficas, texto e imágenes. Solo usted los ve." />
+        </div>
         <Link prefetch={false} href="/red-monitoreo/mis-informes/tablero" className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
           <Plus className="h-4 w-4" aria-hidden />
           Nuevo informe

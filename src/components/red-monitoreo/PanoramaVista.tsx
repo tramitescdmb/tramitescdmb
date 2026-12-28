@@ -9,6 +9,8 @@ import type { Rango } from "@/lib/red-monitoreo";
 import { COLUMNA, SIN_DATO, terrenoClaro, VISTAS_RELIEVE, type ClaveEscala, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { cercanos, CLASES, interpretarCruce, ORDEN, porRevisar, type Permisos, type Radio } from "@/lib/red-monitoreo-cruce";
 import { interpretarPunto, sinLimite } from "@/lib/red-monitoreo-interpretacion";
+import type { Descripcion } from "@/lib/red-monitoreo-secciones";
+import { DescripcionSeccion } from "@/components/red-monitoreo/DescripcionSeccion";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { paraCruce, PanoramaDetalle } from "@/components/red-monitoreo/PanoramaDetalle";
 import { PanoramaTabla } from "@/components/red-monitoreo/PanoramaTabla";
@@ -33,6 +35,8 @@ type Props = {
   subtitulos: Record<string, string>;
   /** Qué quieren decir las cifras, por lugar y por vista. */
   interpretaciones: Record<string, Record<ClaveVista, string[]>>;
+  /** Qué muestra, para qué sirve y cómo se usa cada vista. */
+  descripciones: Record<ClaveVista, Descripcion>;
   /** Las fechas de lo que se ve, en palabras. */
   textoPeriodo: string;
   prioridades: Prioridad[];
@@ -58,7 +62,7 @@ type Props = {
 const ubicar = ({ id, lat, lon }: { id: string; lat: number; lon: number }) => ({ id, lat, lon });
 
 /** El relieve con sus vistas y, al lado, las cifras de la jurisdicción o del municipio que se toque. */
-export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, textoPeriodo, prioridades, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, inicio, children }: Props) {
+export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, descripciones, textoPeriodo, prioridades, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, inicio, children }: Props) {
   const [vista, setVista] = useState<ClaveVista>(inicio.vista);
   const [elegido, setElegido] = useState<string | null>(inicio.municipio);
   const [paso, setPaso] = useState<Paso>(inicio.paso);
@@ -122,22 +126,28 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
 
   return (
     <>
-    <section ref={marco} className={`grid border border-stone-200 bg-white lg:grid-cols-[minmax(0,1fr)_21rem] ${completa ? "h-screen grid-rows-[auto_minmax(0,1fr)_auto]" : "rounded-md"} print:hidden`}>
+    <section ref={marco} className={`grid border border-stone-200 bg-white lg:grid-cols-[minmax(0,1fr)_21rem] ${completa ? "h-screen grid-rows-[auto_auto_minmax(0,1fr)_auto]" : "rounded-md"} print:hidden`}>
       <div className="relative z-20 border-b border-stone-200 px-4 py-3 lg:col-span-2">{children}</div>
-      <div className="relative min-w-0 bg-[#f3f7f4]">
-        <div className="absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
-          <div role="group" aria-label="Vista del mapa" className="flex flex-wrap gap-1 rounded-md border border-stone-200 bg-white p-1">
-            {(Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => (
-              <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className={`rounded px-2.5 py-1.5 text-xs font-medium ${k === vista ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
-                {VISTAS_RELIEVE[k].nombre}
-              </button>
-            ))}
-          </div>
-          <button type="button" onClick={alternar} className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50">
-            {completa ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
-            {completa ? "Salir" : "Pantalla completa"}
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-2 lg:col-span-2">
+        <div role="group" aria-label="Vista del mapa" className="flex flex-wrap gap-1">
+          {(Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => (
+            <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className={`rounded px-2.5 py-1.5 text-xs font-medium ${k === vista ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+              {VISTAS_RELIEVE[k].nombre}
+            </button>
+          ))}
         </div>
+        <button type="button" onClick={alternar} className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50">
+          {completa ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
+          {completa ? "Salir" : "Pantalla completa"}
+        </button>
+      </div>
+      {!completa && (
+        <div className="border-b border-stone-200 px-4 py-3 lg:col-span-2">
+          <h2 className="mb-2 flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de={v.nombre} className="h-5 w-5 text-cdmb-600" />{v.nombre}</h2>
+          <DescripcionSeccion descripcion={descripciones[vista]} />
+        </div>
+      )}
+      <div className="relative min-w-0 bg-[#f3f7f4]">
         <Relieve malla={malla} nombres={nombres} puntos={puntos} colores={colores} elegido={elegido} alElegir={elegir} capas={visibles} carga={enCarga} entorno={entorno ?? entornoZona} zonas={marcas} alTocarZona={setZonaId} girar={completa && !elegido} className={completa ? "h-full" : "h-full min-h-[42rem]"} />
         <div className={`absolute bottom-3 left-3 z-10 max-w-[18rem] rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700 ${cerca ? "hidden sm:block" : ""}`}>
           {!enCarga && <p className="font-semibold text-stone-900">{v.mide}</p>}

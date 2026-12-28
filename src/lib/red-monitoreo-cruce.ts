@@ -62,10 +62,10 @@ export const textoDistancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) *
 export function interpretarCruce(p: PuntoCruce, cerca: Permiso[], km: number, conExceso = true): string[] {
   const n = (c: Clase) => cerca.filter((x) => x.clase === c).length;
   const sobra = p.admite !== null && p.kg > p.admite ? p.kg - p.admite : 0;
-  const exceso = conExceso ? `Sobran ${kilos(sobra)} kg/día` : "";
-  if (!cerca.length) return [`No hay trámites con resolución ubicados a ${km} km o menos.${sobra ? ` Sobran ${kilos(sobra)} kg/día: el origen puede estar más arriba, en el alcantarillado o en descargas sin permiso.` : ""}`];
+  const exceso = conExceso ? `Exceso de ${kilos(sobra)} kg/día` : "";
+  if (!cerca.length) return [`No hay trámites con resolución ubicados a ${km} km o menos.${sobra ? ` Hay un exceso de ${kilos(sobra)} kg/día: el origen puede estar más arriba, en el alcantarillado o en descargas sin permiso.` : ""}`];
   return [
-    ...(sobra ? [] : [`A ${km} km o menos hay ${lista(contar(cerca).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución.${!conExceso || p.admite === null ? "" : " En este punto no sobra carga."}`]),
+    ...(sobra ? [] : [`A ${km} km o menos hay ${lista(contar(cerca).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución.${!conExceso || p.admite === null ? "" : " En este punto no hay exceso de carga."}`]),
     ...(!sobra && n("concesion") && !n("vertimiento") ? ["Una concesión autoriza a tomar agua, no a descargar. Entre los trámites ubicados no hay vertimientos."] : []),
     ...(sobra
       ? [n("vertimiento")

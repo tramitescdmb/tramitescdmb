@@ -170,7 +170,7 @@ export function ZonasVisita({ lugar, zonas, elegida, tramites, contarTramites, a
         <Presentacion
           item={{
             algoritmo: `Agrupación por proximidad: ${RADIO_ZONA} km alrededor del punto más crítico`,
-            mide: "Puntos donde sobra carga de DBO5 o donde los resultados no cumplen los objetivos de calidad. No entran los que cumplen el 80 % o más con el valor central de cada parámetro dentro de su objetivo, ni los que no tienen objetivo.",
+            mide: "Puntos con exceso de carga de DBO5 o donde los resultados no cumplen los objetivos de calidad. No entran los que cumplen el 80 % o más con el valor central de cada parámetro dentro de su objetivo, ni los que no tienen objetivo.",
             objetivo: "Programar las visitas de control por zonas y revisar en la misma salida los trámites cercanos.",
           }}
         />

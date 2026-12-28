@@ -133,7 +133,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   /** La entrada de la pantalla: cambiar entre análisis e inferencia conserva la consulta. */
   const marco = (consultada: Record<string, string | undefined>) => {
     const a = (v?: string) => `/red-monitoreo/mineria?${direccionRed({ red, ...consultada, vista: v })}`;
-    return { vista: "/red-monitoreo/mineria", red, muestra, filtros: { vista }, encabezado: <PortadaAnalisis muestra={muestra} totales={totales} inferencia={inferencia} estadistico={a()} tecnica={a(INFERENCIA)} /> } as const;
+    return { vista: "/red-monitoreo/mineria", red, muestra, filtros: { vista }, encabezado: <PortadaAnalisis red={red} muestra={muestra} totales={totales} inferencia={inferencia} estadistico={a()} tecnica={a(INFERENCIA)} /> } as const;
   };
   // El periodo se cuenta sobre la estación analizada, que puede ser la elegida por defecto.
   const disponible = disponibilidad(propias.filter((s) => todas || s.estacionId === estacion?.id));

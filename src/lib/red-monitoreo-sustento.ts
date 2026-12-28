@@ -85,11 +85,11 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, rep
       ? [{
           titulo: "Carga que admite un punto",
           algoritmo: "Carga admisible con el objetivo de calidad del tramo",
-          mide: `Kilogramos por día de ${nombre} que sobran, o que todavía caben, para cumplir el objetivo de calidad.`,
+          mide: `Kilogramos por día de ${nombre} de exceso, o que todavía caben, para cumplir el objetivo de calidad.`,
           objetivo: "Convertir el objetivo de calidad en una meta en kilogramos por día.",
           formulas: [
             { latex: tex`C_{adm} = Q \times C_{obj} \times 0{,}0036 \times t`, explica: "La misma fórmula de la carga, con la concentración que fija el objetivo en lugar de la medida." },
-            { latex: tex`E = C_c - C_{adm}`, explica: "Positivo: kilogramos que sobran. Negativo: margen disponible." },
+            { latex: tex`E = C_c - C_{adm}`, explica: "Positivo: kilogramos de exceso. Negativo: margen disponible." },
           ],
           ejemplo: { titulo: `Con los datos de ${admisible.codigo}, ${fechaTexto(admisible.fecha)}`, latex: tex`\begin{aligned} C_{adm} &= ${cifra(admisible.caudal)} \times ${cifra(admisible.objetivo)} \times 0{,}0036 \times 24 = ${cifra(admisible.admite, 1)} \\ E &= ${cifra(admisible.carga, 1)} - ${cifra(admisible.admite, 1)} = ${cifra(admisible.exceso, 1)}\ \text{kg/día} \end{aligned}` },
           datos: [
