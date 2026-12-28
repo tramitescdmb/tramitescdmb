@@ -122,7 +122,7 @@ export default async function ContratacionAyudaPage() {
           </tr>
           <tr>
             <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.JEFE_DEPENDENCIA}</strong></td>
-            <td className="px-2.5 py-1.5">Ver los expedientes de su dependencia, de sus grupos y de las dependencias a su cargo (Administración → Dependencias que aprueban) y su tablero de contratos y recursos, validar los documentos de Precontractual, asignar firmantes y firmar lo que le asignen.</td>
+            <td className="px-2.5 py-1.5">Ver los expedientes de su dependencia, de sus grupos y de las dependencias a su cargo (Reglas del proceso → Dependencias que aprueban) y su tablero de contratos y recursos, validar los documentos de Precontractual, asignar firmantes y firmar lo que le asignen.</td>
             <td className="px-2.5 py-1.5">Ver expedientes de otras dependencias, cargar documentos o gestionar etapas.</td>
           </tr>
           <tr>
@@ -162,7 +162,7 @@ export default async function ContratacionAyudaPage() {
           <tr>
             <td className="px-2.5 py-1.5"><strong>{ETIQUETA_ROL_CONTRATACION.TESORERIA}</strong></td>
             <td className="px-2.5 py-1.5">
-              Recibir el aviso de cada cuenta del pago mensual que aprueba el Subdirector y verla en «Panel → Cuentas por pagar», con la cuenta de cobro, el
+              Recibir el aviso de cada cuenta del pago mensual que aprueba el Subdirector y verla en «Prestación de servicios → Cuentas por pagar», con la cuenta de cobro, el
               acta y la certificación bancaria del contratista; consultar esos contratos; marcar pagada una cuenta de un contrato sin enlace con SECOP II.
             </td>
             <td className="px-2.5 py-1.5">Cargar, firmar o modificar documentos, o ver contratos sin cuentas aprobadas.</td>
@@ -272,8 +272,8 @@ export default async function ContratacionAyudaPage() {
           aprobación del pago (acta e informe de supervisión), que la entidad adjunta allá al aprobarla. Lo enviado ya no se cambia
           salvo que el supervisor lo devuelva o el Subdirector rechace el pago. Cada noche GECON consulta SECOP II y anota en el informe la
           cuenta radicada y su pago (con el contrato enlazado, nadie lo marca a mano); cuando queda «Pagado», avisa al contratista y al supervisor. Tesorería recibe el aviso
-          de cada cuenta aprobada en el momento y la ve en «Panel → Cuentas por pagar» hasta que SECOP II la marca pagada (si el contrato no está
-          enlazado con SECOP II, Tesorería la marca pagada con el comprobante o la referencia del pago). En «Panel →
+          de cada cuenta aprobada en el momento y la ve en «Prestación de servicios → Cuentas por pagar» hasta que SECOP II la marca pagada (si el contrato no está
+          enlazado con SECOP II, Tesorería la marca pagada con el comprobante o la referencia del pago). En «Prestación de servicios →
           Seguimiento CD-CPS», «Pago mensual» muestra en qué mes va cada contrato y quién lo tiene. El último mes se paga con el acta de
           recibo definitivo y pago final (A-BS-FO126) en lugar del FO127, con las mismas firmas; esa acta es también la de Postcontractual
           y no se carga dos veces.
@@ -308,7 +308,7 @@ export default async function ContratacionAyudaPage() {
           licitación declarada desierta (SA-LPD), acuerdo marco de precios (SA-AMP) y bolsa de productos (SA-BP). Cada tipo de contrato lleva su código: PS prestación de servicios, OB obra, SU suministro, CV compraventa, CO consultoría, IN interventoría, AR arrendamiento y OT otro.
         </p>
         <p>
-          <strong>Topes de cuantía.</strong> En «Administración → Topes de cuantía por vigencia» se registra cada año la menor cuantía
+          <strong>Topes de cuantía.</strong> En «Reglas del proceso → Topes de cuantía» se registra cada año la menor cuantía
           de la circular de enero; la mínima cuantía es el 10 %. Con esos topes se valida el valor según el año de suscripción: la mínima
           cuantía y la menor cuantía no superan su tope; por debajo de la mínima prevalece la mínima cuantía (Ley 2069 de 2020, art. 30);
           una licitación por debajo de la menor cuantía corresponde a selección abreviada. Sin tope registrado para el año, no se valida.
@@ -502,9 +502,9 @@ export default async function ContratacionAyudaPage() {
         </p>
         <Tabla encabezados={["Opción", "Quién la usa", "Para qué"]}>
           <tr><td className="px-2.5 py-1.5"><strong>Expedientes → Nuevo expediente</strong></td><td className="px-2.5 py-1.5">Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Abrir un expediente contractual.</td></tr>
-          <tr><td className="px-2.5 py-1.5"><strong>Administración → Topes de cuantía por vigencia</strong></td><td className="px-2.5 py-1.5">Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Menor y mínima cuantía de cada año, con su soporte.</td></tr>
-          <tr><td className="px-2.5 py-1.5"><strong>Administración → Catálogo de requisitos</strong></td><td className="px-2.5 py-1.5">Administrador de Contratación</td><td className="px-2.5 py-1.5">Documentos exigidos por etapa y modalidad.</td></tr>
-          <tr><td className="px-2.5 py-1.5"><strong>Administración → Flujos de trabajo</strong></td><td className="px-2.5 py-1.5">Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Tareas internas por pasos con responsable y término; se aplican desde la pestaña «Flujo de trabajo» del expediente, o solas al crearlo si el flujo es automático, y no cambian sus etapas. Plantillas: contratación directa, mínima cuantía, estudios previos, informe y pago, modificación, suspensión, incumplimiento y liquidación. Los pasos pendientes aparecen en el panel y en la campana; al cerrar o eliminar el expediente, el flujo en curso termina.</td></tr>
+          <tr><td className="px-2.5 py-1.5"><strong>Reglas del proceso → Topes de cuantía</strong></td><td className="px-2.5 py-1.5">Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Menor y mínima cuantía de cada año, con su soporte.</td></tr>
+          <tr><td className="px-2.5 py-1.5"><strong>Reglas del proceso → Catálogo de requisitos</strong></td><td className="px-2.5 py-1.5">Administrador de Contratación</td><td className="px-2.5 py-1.5">Documentos exigidos por etapa y modalidad.</td></tr>
+          <tr><td className="px-2.5 py-1.5"><strong>Reglas del proceso → Flujos de trabajo</strong></td><td className="px-2.5 py-1.5">Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Tareas internas por pasos con responsable y término; se aplican desde la pestaña «Flujo de trabajo» del expediente, o solas al crearlo si el flujo es automático, y no cambian sus etapas. Plantillas: contratación directa, mínima cuantía, estudios previos, informe y pago, modificación, suspensión, incumplimiento y liquidación. Los pasos pendientes aparecen en el panel y en la campana; al cerrar o eliminar el expediente, el flujo en curso termina.</td></tr>
           <tr><td className="px-2.5 py-1.5"><strong>Administración → Bitácora del GECON</strong></td><td className="px-2.5 py-1.5">Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Registro cronológico de la gestión de los expedientes.</td></tr>
           <tr><td className="px-2.5 py-1.5"><strong>Administración → Usuarios y roles</strong></td><td className="px-2.5 py-1.5">Administrador del sistema</td><td className="px-2.5 py-1.5">Acceso a módulos, roles de contratación y datos personales.</td></tr>
           <tr><td className="px-2.5 py-1.5"><strong>Administración → Auditoría de cuentas</strong></td><td className="px-2.5 py-1.5">Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Inicios de sesión, gestión de usuarios, importaciones y configuración.</td></tr>

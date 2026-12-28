@@ -501,7 +501,7 @@ export function RevisarDocumentoSolicitud({
             placeholder="Qué debe corregir la Unidad Gestora"
             className={campo}
           />
-          <button type="button" onClick={() => guardar(false)} disabled={enviando} className={`${boton} bg-amber-600 text-white hover:bg-amber-700`}>
+          <button type="button" onClick={() => guardar(false)} disabled={enviando} className={`${boton} bg-amber-200 text-amber-950 hover:bg-amber-300`}>
             {enviando ? "Guardando…" : "Guardar «No cumple»"}
           </button>
         </div>
@@ -598,7 +598,7 @@ export function RecibirSolicitud({
           placeholder={noCumplen > 0 ? "Comentario general (opcional)" : "Qué debe corregir o completar"}
           className={campo}
         />
-        <button type="button" onClick={() => accion("devolver")} disabled={Boolean(enviando)} className={`${boton} bg-amber-600 text-white hover:bg-amber-700`}>
+        <button type="button" onClick={() => accion("devolver")} disabled={Boolean(enviando)} className={`${boton} bg-amber-200 text-amber-950 hover:bg-amber-300`}>
           <Undo2 className="h-3.5 w-3.5" aria-hidden />
           {enviando === "devolver" ? "Devolviendo…" : "Devolver"}
         </button>

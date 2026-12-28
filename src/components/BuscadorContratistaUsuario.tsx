@@ -117,13 +117,13 @@ export function BuscadorContratistaUsuario({
       )}
 
       {perfiles.length > 0 && (
-        <ul className="divide-y divide-stone-100 overflow-hidden rounded-xl border border-sky-200 bg-white">
+        <ul className="divide-y divide-stone-100 overflow-hidden rounded-xl border border-cdmb-200 bg-white">
           {perfiles.map((p) => (
             <li key={p.contratistaId}>
               <button
                 type="button"
                 onClick={() => onElegir({ tipo: "contratista", contratistaId: p.contratistaId, nombre: p.nombre, identificacion: p.identificacion })}
-                className="flex w-full items-start justify-between gap-3 px-3 py-2 text-left hover:bg-sky-50/60"
+                className="flex w-full items-start justify-between gap-3 px-3 py-2 text-left hover:bg-cdmb-50/60"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-stone-800">{p.nombre}</span>
@@ -132,7 +132,7 @@ export function BuscadorContratistaUsuario({
                     {p.usuarioRed ? ` · usuario de red ${p.usuarioRed}` : ""}
                   </span>
                 </span>
-                <span className="flex-none text-[11px] font-medium text-sky-700">Sin usuario aún: se vincula al ingresar</span>
+                <span className="flex-none text-[11px] font-medium text-cdmb-700">Sin usuario aún: se vincula al ingresar</span>
               </button>
             </li>
           ))}

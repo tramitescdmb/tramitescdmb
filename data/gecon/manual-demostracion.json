@@ -182,7 +182,7 @@
     "etiqueta": "Cierre",
     "titulo": "Cierre y archivo",
     "tituloIndice": "Cierre y archivo",
-    "ubicacion": "Detalle del expediente → aprobación de Postcontractual. Administración → Disposición final (TRD).",
+    "ubicacion": "Detalle del expediente → aprobación de Postcontractual. Archivo → Retención (TRD) → Disposición final (TRD).",
     "resumen": "El expediente cerrado queda en solo lectura y pasa al archivo central del SGDEA con su clasificación TRD.",
     "pasos": [
       "Se carga el acta de liquidación cuando aplica: es opcional en prestación de servicios y compraventa, salvo terminación anticipada.",
@@ -267,7 +267,7 @@
     "etiqueta": "Cuantías",
     "titulo": "Topes de cuantía por vigencia",
     "tituloIndice": "Topes de cuantía por vigencia",
-    "ubicacion": "Administración → [Topes de cuantía por vigencia](/contratacion/cuantias).",
+    "ubicacion": "Reglas del proceso → [Topes de cuantía](/contratacion/cuantias).",
     "resumen": "Cada año se registra la menor cuantía de la circular de enero; con ella se valida el valor de los contratos frente a su modalidad.",
     "pasos": [
       "Administrador o Jefe de Contratación abre «Topes de cuantía por vigencia».",

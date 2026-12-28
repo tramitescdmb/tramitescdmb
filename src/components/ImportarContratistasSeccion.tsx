@@ -63,7 +63,7 @@ export function ImportarContratistasSeccion() {
   return (
     <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-soft">
       <button type="button" onClick={() => setAbierto((v) => !v)} className="flex w-full items-center gap-2 text-left">
-        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-md bg-sky-50 text-sky-700">
+        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-md bg-cdmb-50 text-cdmb-700">
           <FileUp className="h-4 w-4" aria-hidden />
         </span>
         <div className="flex-1">

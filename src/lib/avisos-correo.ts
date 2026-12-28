@@ -173,7 +173,7 @@ export const EVENTOS_AVISO = {
     modulos: ["GECON"],
     evento: "El Subdirector aprueba el pago del mes: la cuenta entra a «Cuentas por pagar» de Tesorería",
     destinatarios: "Personas con el rol Tesorería de GECON",
-    plataforma: "Panel → Cuentas por pagar · Informe del mes",
+    plataforma: "Prestación de servicios → Cuentas por pagar · Informe del mes",
   },
   CUENTA_DOMINIO_SOLICITADA: {
     categoria: "SOLICITUDES",

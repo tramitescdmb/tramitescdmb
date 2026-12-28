@@ -207,7 +207,7 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
           </div>
         </dl>
         {i.ultimoMes && (
-          <p className="mt-3 rounded-md bg-sky-50 px-3 py-2 text-xs text-sky-900">
+          <p className="mt-3 rounded-md bg-cdmb-50 px-3 py-2 text-xs text-cdmb-900">
             Último mes del contrato: el pago se hace con el acta de recibo definitivo y pago final (A-BS-FO126), en lugar del acta de pago parcial. Esa acta
             también es la de la etapa Postcontractual: no se carga dos veces.
           </p>

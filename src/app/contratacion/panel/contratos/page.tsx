@@ -91,27 +91,27 @@ export default async function TableroContratosPage({ searchParams }: { searchPar
           valor={pesos(tt.valorPagado)}
           etiqueta="Valor pagado"
           detalle={tt.ejecucionFinanciera !== null ? `${tt.ejecucionFinanciera} % de ejecución financiera` : undefined}
-          tono="verde"
+          tono="cdmb"
         />
-        <Indicador icon={Receipt} valor={pesos(tt.valorFacturado)} etiqueta="Facturado" detalle={`Pendiente de pago: ${pesos(tt.pendientePago)}`} tono="acento" />
+        <Indicador icon={Receipt} valor={pesos(tt.valorFacturado)} etiqueta="Facturado" detalle={`Pendiente de pago: ${pesos(tt.pendientePago)}`} tono="cdmb" />
         <Indicador
           icon={Users}
           valor={tt.contratistas}
           etiqueta="Contratistas"
           detalle={`${tt.personasNaturales} natural(es) · ${tt.personasJuridicas} jurídica(s)`}
-          tono="cielo"
+          tono="cdmb"
         />
-        <Indicador icon={PlayCircle} valor={tt.enEjecucion} etiqueta="En ejecución" tono="verde" />
-        <Indicador icon={FileClock} valor={tt.precontractual} etiqueta="En precontractual" tono="ambar" />
+        <Indicador icon={PlayCircle} valor={tt.enEjecucion} etiqueta="En ejecución" tono="cdmb" />
+        <Indicador icon={FileClock} valor={tt.precontractual} etiqueta="En precontractual" tono="cdmb" />
         <Indicador icon={CheckCircle2} valor={tt.terminados} etiqueta="Terminados" tono="neutro" />
-        <Indicador icon={ClipboardCheck} valor={tt.porLiquidar} etiqueta="Por liquidar" detalle="Obra, suministro y demás que exigen acta" tono="violeta" />
+        <Indicador icon={ClipboardCheck} valor={tt.porLiquidar} etiqueta="Por liquidar" detalle="Obra, suministro y demás que exigen acta" tono="cdmb" />
       </CabeceraTablero>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <TarjetaTablero icon={Scale} tono="violeta" titulo="Valor por modalidad de selección">
+        <TarjetaTablero icon={Scale} tono="cdmb" titulo="Valor por modalidad de selección">
           <BarChartHorizontal data={t.valorPorModalidad} emptyMessage="Sin contratos con valor." formatValue={millones} />
         </TarjetaTablero>
-        <TarjetaTablero icon={Building2} tono="cielo" titulo="Valor por dependencia solicitante">
+        <TarjetaTablero icon={Building2} tono="cdmb" titulo="Valor por dependencia solicitante">
           <BarChartHorizontal data={t.valorPorDependencia} emptyMessage="Sin contratos con valor." formatValue={millones} />
         </TarjetaTablero>
         <TarjetaTablero icon={FileText} tono="cdmb" titulo="Valor por tipo de contrato">
@@ -120,14 +120,14 @@ export default async function TableroContratosPage({ searchParams }: { searchPar
         <TarjetaTablero icon={Landmark} tono="neutro" titulo="Contratos por estado en SECOP II">
           <BarChartHorizontal data={t.contratosPorEstadoSecop} emptyMessage="Sin contratos." />
         </TarjetaTablero>
-        <TarjetaTablero icon={PiggyBank} tono="verde" titulo="Valor por origen de los recursos">
+        <TarjetaTablero icon={PiggyBank} tono="cdmb" titulo="Valor por origen de los recursos">
           <BarChartHorizontal data={t.valorPorOrigen} emptyMessage="Sin contratos enlazados con SECOP II." formatValue={millones} />
         </TarjetaTablero>
-        <TarjetaTablero icon={Target} tono="acento" titulo="Valor por destino del gasto">
+        <TarjetaTablero icon={Target} tono="cdmb" titulo="Valor por destino del gasto">
           <BarChartHorizontal data={t.valorPorDestino} emptyMessage="Sin contratos enlazados con SECOP II." formatValue={millones} />
         </TarjetaTablero>
         {global && (
-          <TarjetaTablero icon={Users} tono="cielo" titulo="Contratistas con mayor valor contratado">
+          <TarjetaTablero icon={Users} tono="cdmb" titulo="Contratistas con mayor valor contratado">
             <BarChartHorizontal data={t.topContratistas} emptyMessage="Sin contratistas." formatValue={millones} />
           </TarjetaTablero>
         )}

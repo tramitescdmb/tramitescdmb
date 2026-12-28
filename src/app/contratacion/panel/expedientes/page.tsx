@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { CabeceraTablero, Chip, EnlaceTablero, Indicador, TarjetaTablero, VacioTablero, type TonoTablero } from "@/components/tablero";
 import { formatearFecha } from "@/lib/fecha";
 
-const TONO_ETAPA: Record<string, TonoTablero> = { PRECONTRACTUAL: "ambar", CONTRACTUAL: "verde", POSTCONTRACTUAL: "cielo" };
+const TONO_ETAPA: Record<string, TonoTablero> = { PRECONTRACTUAL: "cdmb", CONTRACTUAL: "cdmb", POSTCONTRACTUAL: "cdmb" };
 
 export default async function PanelExpedientesGeconPage() {
   const session = await getSession();
@@ -43,9 +43,9 @@ export default async function PanelExpedientesGeconPage() {
           ) : undefined
         }
       >
-        <Indicador icon={FileClock} valor={precontractual} etiqueta="Precontractual" tono="ambar" href="/contratacion/expedientes?etapa=PRECONTRACTUAL" />
-        <Indicador icon={FileCheck2} valor={contractual} etiqueta="Contractual" tono="verde" href="/contratacion/expedientes?etapa=CONTRACTUAL" />
-        <Indicador icon={FileArchive} valor={postcontractual} etiqueta="Postcontractual" tono="cielo" href="/contratacion/expedientes?etapa=POSTCONTRACTUAL" />
+        <Indicador icon={FileClock} valor={precontractual} etiqueta="Precontractual" tono="cdmb" href="/contratacion/expedientes?etapa=PRECONTRACTUAL" />
+        <Indicador icon={FileCheck2} valor={contractual} etiqueta="Contractual" tono="cdmb" href="/contratacion/expedientes?etapa=CONTRACTUAL" />
+        <Indicador icon={FileArchive} valor={postcontractual} etiqueta="Postcontractual" tono="cdmb" href="/contratacion/expedientes?etapa=POSTCONTRACTUAL" />
         <Indicador icon={Lock} valor={cerrados} etiqueta="Cerrados" tono="neutro" />
       </CabeceraTablero>
 

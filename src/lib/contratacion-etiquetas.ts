@@ -16,6 +16,9 @@ export const ETIQUETA_ETAPA: Record<EtapaContratacion, string> = {
   POSTCONTRACTUAL: "Postcontractual",
 };
 
+/** Color de cada etapa en gráficas y mosaicos: el mismo verde del SIC, más intenso a medida que avanza el contrato. */
+export const COLOR_ETAPA: Record<EtapaContratacion, string> = { PRECONTRACTUAL: "#dceee6", CONTRACTUAL: "#b6dfcd", POSTCONTRACTUAL: "#82c9ab" };
+
 export const ETIQUETA_MODALIDAD: Record<ModalidadSeleccion, string> = {
   LICITACION_PUBLICA: "Licitación pública",
   SELECCION_ABREVIADA_MENOR_CUANTIA: "Selección abreviada — menor cuantía",
