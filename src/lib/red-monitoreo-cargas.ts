@@ -1,0 +1,38 @@
+import { CORRIENTES } from "@/lib/red-monitoreo-rios";
+
+/** Los contaminantes que se expresan como carga. DBO5 y sólidos suspendidos son los de la tasa retributiva (Decreto 1076 de 2015, libro 2, parte 2, título 9, capítulo 7, sustituido por el Decreto 1553 de 2024). */
+export const PARAMETROS_CARGA = ["DBO5", "SOLIDOSSUSPENDIDOS", "NITROGENOTOTAL", "FOSFOROTOTAL"] as const;
+export type ParametroCarga = (typeof PARAMETROS_CARGA)[number];
+
+/** Días entre las dos muestras de un tramo: con más, el caudal ya es otro y la diferencia no dice qué entró al río. */
+export const DIAS_CAMPANA = 7;
+
+/** kg/día = L/s × mg/L × 86.400 s ÷ 1.000.000 mg. */
+export const carga = (caudal: number, concentracion: number) => caudal * concentracion * 0.0864;
+
+export type MuestraCarga = { codigo: string; fecha: string; caudal: number; concentracion: number; menorQue: boolean };
+export type PuntoCarga = MuestraCarga & { carga: number };
+/** `cambio` es lo que gana (o pierde) la corriente entre los dos puntos. Null si no se puede comparar, y `motivo` dice por qué. */
+export type TramoCarga = { de: PuntoCarga; a: PuntoCarga; cambio: number | null; motivo?: "otra fecha" | "sin medir" };
+
+const dias = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
+
+/** La muestra más reciente de cada punto, de aguas arriba a aguas abajo, y lo que cambia la carga de uno a otro. */
+export function recorridoCargas(orden: string[], muestras: MuestraCarga[]): { puntos: PuntoCarga[]; tramos: TramoCarga[]; mayor: TramoCarga | null } {
+  const puntos = orden.flatMap((codigo) => {
+    const m = muestras.filter((x) => x.codigo === codigo).reduce<MuestraCarga | null>((a, b) => (!a || b.fecha > a.fecha ? b : a), null);
+    return m ? [{ ...m, carga: carga(m.caudal, m.concentracion) }] : [];
+  });
+  const tramos = puntos.slice(1).map((a, i): TramoCarga => {
+    const de = puntos[i];
+    if (dias(de.fecha, a.fecha) > DIAS_CAMPANA) return { de, a, cambio: null, motivo: "otra fecha" };
+    // Dos cargas por debajo de lo que mide el laboratorio solo difieren en el caudal.
+    if (de.menorQue && a.menorQue) return { de, a, cambio: null, motivo: "sin medir" };
+    return { de, a, cambio: a.carga - de.carga };
+  });
+  const mayor = tramos.reduce<TramoCarga | null>((m, t) => (t.cambio !== null && !t.a.menorQue && t.cambio > (m?.cambio ?? 0) ? t : m), null);
+  return { puntos, tramos, mayor };
+}
+
+/** Corrientes con dos puntos o más con caudal: con uno solo no hay recorrido. */
+export const corrientesConCarga = (codigos: Set<string>) => CORRIENTES.filter((c) => c.puntos.filter((p) => codigos.has(p)).length > 1);

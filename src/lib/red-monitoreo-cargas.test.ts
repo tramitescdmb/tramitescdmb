@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { carga, recorridoCargas, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
+
+const m = (codigo: string, fecha: string, caudal: number, concentracion: number, menorQue = false): MuestraCarga => ({ codigo, fecha, caudal, concentracion, menorQue });
+
+describe("carga contaminante", () => {
+  it("convierte L/s y mg/L en kg por día", () => expect(carga(1000, 10)).toBeCloseTo(864));
+
+  it("usa la última muestra de cada punto y señala el mayor aumento", () => {
+    const r = recorridoCargas(["A", "B", "C"], [m("B", "2025-10-02", 200, 10), m("A", "2025-10-01", 100, 10), m("A", "2024-01-01", 900, 90), m("C", "2025-10-03", 300, 20)]);
+    expect(r.puntos.map((p) => Math.round(p.carga))).toEqual([86, 173, 518]);
+    expect([r.mayor?.de.codigo, r.mayor?.a.codigo]).toEqual(["B", "C"]);
+  });
+
+  it("no compara muestras de fechas distantes ni dos resultados «menor que»", () => {
+    const r = recorridoCargas(["A", "B", "C"], [m("A", "2025-10-01", 100, 10), m("B", "2025-10-20", 200, 2, true), m("C", "2025-10-20", 900, 2, true)]);
+    expect(r.tramos.map((t) => [t.cambio, t.motivo])).toEqual([[null, "otra fecha"], [null, "sin medir"]]);
+    expect(r.mayor).toBeNull();
+  });
+});

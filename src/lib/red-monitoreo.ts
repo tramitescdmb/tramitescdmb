@@ -71,6 +71,7 @@ export const PARAMETROS: Parametro[] = [
   { codigo: "NITRATOS", red: "MDC", nombre: "Nitratos", unidad: "mg N/L", min: 0, max: 10000, mejor: "menos" },
   { codigo: "NITROGENOTOTAL", red: "MDC", nombre: "Nitrógeno total", unidad: "mg N/L", min: 0, max: 10000, nota: "Si el laboratorio no reporta el nitrógeno total, es la suma de nitrógeno Kjeldahl, nitritos y nitratos.", mejor: "menos" },
   { codigo: "FOSFOROTOTAL", red: "MDC", nombre: "Fósforo total", unidad: "mg P/L", min: 0, max: 10000, nota: "Con el fósforo total se define el ICOTRO, índice de contaminación trófica: oligotrófico (menor de 0,01 mg/L), mesotrófico (0,01 a 0,02), eutrófico (hasta 1) e hipereutrófico (mayor de 1).", mejor: "menos" },
+  { codigo: "CAUDAL", red: "MDC", nombre: "Caudal en el punto", unidad: "L/s", min: 0, max: 1_000_000, nota: "Caudal medido al tomar la muestra. Con él se calcula la carga contaminante." },
   { codigo: "PRECIPITACION", red: "RHC", nombre: "Precipitación", unidad: "mm", min: 0, max: 500, acumulado: true },
   { codigo: "TEMPERATURA", red: "RHC", nombre: "Temperatura media del aire", unidad: "°C", min: -10, max: 50 },
   { codigo: "HUMEDAD", red: "RHC", nombre: "Humedad relativa media", unidad: "%", min: 0, max: 100 },

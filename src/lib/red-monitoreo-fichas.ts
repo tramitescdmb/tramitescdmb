@@ -89,6 +89,15 @@ export const FICHA_CUMPLIMIENTO = {
       "La consulta evalúa muestras ya tomadas. No es una alerta ni una proyección.",
     ],
   },
+  cargas: {
+    ruta: "/red-monitoreo/cargas",
+    titulo: "Carga contaminante",
+    objeto: "Kilogramos de contaminante que lleva cada corriente en un día, punto por punto, calculados con el caudal y la concentración de la misma muestra.",
+    descripcion: [
+      "La concentración dice qué tan contaminada está el agua; la carga, cuánta contaminación pasa. Un río crecido diluye la concentración, pero no la carga.",
+      "Donde la carga aumenta entre dos puntos entró contaminación por vertimientos, afluentes o escorrentía. La vista señala el tramo; la causa se establece en la visita.",
+    ],
+  },
   normativa: {
     ruta: "/red-monitoreo/normativa",
     titulo: "Marco normativo",

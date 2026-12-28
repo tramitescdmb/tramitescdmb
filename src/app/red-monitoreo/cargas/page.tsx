@@ -1,0 +1,177 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, Factory, TrendingUp, Waves } from "lucide-react";
+import { db } from "@/lib/db";
+import { parametroDe } from "@/lib/red-monitoreo";
+import { corrientesConCarga, DIAS_CAMPANA, PARAMETROS_CARGA, recorridoCargas, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
+import { accesoRedMonitoreo, catalogoRed, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
+import { numero } from "@/lib/red-monitoreo-estadistica";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
+import { codigoPunto } from "@/lib/red-monitoreo-rios";
+import { TarjetaTablero } from "@/components/tablero";
+import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
+import { HOJA } from "@/components/red-monitoreo/Marco";
+import { Presentacion } from "@/components/red-monitoreo/Presentacion";
+import { RioCarga } from "@/components/red-monitoreo/RioCarga";
+
+export const metadata: Metadata = { title: "Carga contaminante — Red de monitoreo — CDMB" };
+
+const kg = (n: number) => `${(n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString("es-CO")} kg/día`;
+const CORTO: Record<string, string> = { DBO5: "DBO5", SOLIDOSSUSPENDIDOS: "Sólidos suspendidos", NITROGENOTOTAL: "Nitrógeno total", FOSFOROTOTAL: "Fósforo total" };
+const Opcion = ({ href, activa, children }: { href: string; activa: boolean; children: string }) => (
+  <Link prefetch={false} href={href} aria-current={activa ? "true" : undefined} className={`rounded px-3 py-1.5 text-sm font-medium ${activa ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+    {children}
+  </Link>
+);
+
+export default async function CargasPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
+  const { puede, descarga } = await accesoRedMonitoreo();
+  if (!puede) return null;
+  const sp = await searchParams;
+  const parametro = PARAMETROS_CARGA.find((p) => p === sp.parametro) ?? "DBO5";
+  const p = parametroDe("MDC", parametro)!;
+  const { estaciones } = await catalogoRed();
+  const agua = new Map(estaciones.filter((e) => e.red === "MDC").map((e) => [e.id, { ...e, codigo: codigoPunto(e.codigo) }]));
+  const datos = await db.monitoreoDato.findMany({
+    where: { estacionId: { in: [...agua.keys()] }, parametro: { in: ["CAUDAL", parametro] } },
+    select: { estacionId: true, parametro: true, fecha: true, valor: true, menorQue: true },
+  });
+  const muestras: MuestraCarga[] = [...Map.groupBy(datos, (d) => `${d.estacionId}|${d.fecha.toISOString().slice(0, 10)}`)].flatMap(([clave, ds]) => {
+    const q = ds.find((d) => d.parametro === "CAUDAL");
+    const c = ds.find((d) => d.parametro === parametro);
+    const [id, fecha] = clave.split("|");
+    return q && c && q.valor > 0 ? [{ codigo: agua.get(id)!.codigo, fecha, caudal: q.valor, concentracion: c.valor, menorQue: c.menorQue }] : [];
+  });
+  const corrientes = corrientesConCarga(new Set(muestras.map((m) => m.codigo))).map((c) => ({ ...c, ...recorridoCargas(c.puntos, muestras) }));
+  const elegida = corrientes.find((c) => c.clave === sp.rio) ?? corrientes[0];
+  const enlace = (q: Record<string, string>) => `/red-monitoreo/cargas?${direccionRed({ rio: elegida?.clave, parametro, ...q })}`;
+  if (!elegida)
+    return (
+      <div className={HOJA}>
+        <EncabezadoCumplimiento vista="cargas" episodios={descarga} />
+        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Ninguna muestra cargada trae caudal. Sin caudal no se puede calcular la carga.</p>
+      </div>
+    );
+
+  const { puntos, tramos, mayor } = elegida;
+  const nombre = (codigo: string) => {
+    const n = [...agua.values()].find((e) => e.codigo === codigo)?.nombre ?? "";
+    const propio = n.replace(codigo, "").trim();
+    return propio && !elegida.nombre.toLowerCase().includes(propio.toLowerCase()) ? ` (${propio})` : "";
+  };
+  const fechas = puntos.map((x) => x.fecha).sort();
+  const entregas = corrientes.map((c) => ({ clave: c.clave, nombre: c.nombre, ...c.puntos.at(-1)! })).sort((a, b) => b.carga - a.carga);
+  const comparables = tramos.filter((t) => t.cambio !== null).length;
+
+  return (
+    <div className={HOJA}>
+      <EncabezadoCumplimiento vista="cargas" episodios={descarga} />
+      <nav aria-label="Contaminante" className="flex w-fit flex-wrap gap-1 rounded-md border border-stone-200 bg-white p-1 print:hidden">
+        {PARAMETROS_CARGA.map((x) => (
+          <Opcion key={x} href={enlace({ parametro: x })} activa={x === parametro}>
+            {CORTO[x]}
+          </Opcion>
+        ))}
+      </nav>
+
+      <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <TarjetaTablero icon={Factory} titulo="Carga por corriente" descripcion="En su punto más bajo con caudal">
+          <ol className="space-y-0.5">
+            {entregas.map((e) => (
+              <li key={e.clave}>
+                <Link prefetch={false} href={enlace({ rio: e.clave })} aria-current={e.clave === elegida.clave ? "true" : undefined} title={`${e.codigo}, ${fechaTexto(e.fecha)}`} className={`block rounded px-2 py-1.5 ${e.clave === elegida.clave ? "bg-cdmb-100" : "hover:bg-stone-50"}`}>
+                  <span className="flex justify-between gap-2 text-xs">
+                    <span className="font-medium text-stone-900">{e.nombre}</span>
+                    <span className="flex-none tabular-nums text-stone-700">{e.menorQue && "< "}{kg(e.carga)}</span>
+                  </span>
+                  <span className="mt-1 block h-1.5 rounded-full bg-stone-100">
+                    <span className="block h-full rounded-full bg-[#f3b27a] [print-color-adjust:exact]" style={{ width: `${Math.max((e.carga / entregas[0].carga) * 100, 1)}%` }} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </TarjetaTablero>
+
+        <div className="min-w-0 space-y-5">
+        <TarjetaTablero icon={Waves} titulo={`${elegida.nombre}: ${CORTO[parametro]}, kg por día`} descripcion={`Última muestra de cada punto, ${fechas[0] === fechas.at(-1) ? fechaTexto(fechas[0]) : intervalo(fechas[0], fechas.at(-1)!)}`}>
+          <Presentacion
+            item={{
+              algoritmo: "Balance de carga entre puntos consecutivos: caudal × concentración × 0,0864",
+              mide: `Kilogramos de ${p.nombre.toLowerCase().replace("(dbo5)", "(DBO5)")} que pasan por cada punto en un día. El ancho de la franja es proporcional a esa carga.`,
+              objetivo: "Señalar entre qué puntos la corriente recibe más contaminación, para dirigir allí las visitas de control.",
+            }}
+          />
+          <div className="mt-3 overflow-x-auto">
+            <div className="min-w-[44rem]">
+              <div className="flex justify-between text-xs font-medium text-stone-600"><span>Aguas arriba</span><span>Aguas abajo</span></div>
+              <RioCarga puntos={puntos} tramos={tramos} mayor={mayor} />
+            </div>
+          </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
+            {[["#f3b27a", "Aumenta la carga"], ["#8fd0b4", "Disminuye la carga"], ...(comparables < tramos.length ? [["#d9d5c9", `No se comparan: más de ${DIAS_CAMPANA} días entre muestras o ambas por debajo de lo que mide el laboratorio`]] : [])].map(([color, texto]) => (
+              <li key={texto} className="flex items-center gap-1.5">
+                <span className="h-3 w-3 flex-none rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: color }} aria-hidden />
+                {texto}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex gap-3 rounded-md bg-cdmb-50 px-4 py-3 [print-color-adjust:exact]">
+            <TrendingUp className="mt-0.5 h-5 w-5 flex-none text-cdmb-700" aria-hidden />
+            <p className="text-sm leading-relaxed text-stone-800">
+              {mayor ? (
+                <>
+                  El mayor aumento está entre <strong>{mayor.de.codigo}</strong>{nombre(mayor.de.codigo)} y <strong>{mayor.a.codigo}</strong>{nombre(mayor.a.codigo)}: la carga pasó de {mayor.de.menorQue && "menos de "}{kg(mayor.de.carga)} a {kg(mayor.a.carga)}, <strong>{mayor.de.menorQue && "al menos "}{kg(mayor.cambio!)} más</strong>. Incluye lo que aportan los afluentes de ese tramo.
+                </>
+              ) : comparables ? (
+                "La carga no aumenta entre los puntos que se pueden comparar."
+              ) : (
+                "Las muestras de esta corriente no se pueden comparar entre sí."
+              )}
+            </p>
+          </div>
+        </TarjetaTablero>
+      <TarjetaTablero icon={Waves} titulo="Cálculo de cada punto" descripcion={`${elegida.nombre}, de aguas arriba a aguas abajo`}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
+              <tr>
+                <th scope="col" className="py-2 pr-3 font-medium">Punto</th>
+                <th scope="col" className="px-3 font-medium">Muestra</th>
+                <th scope="col" className="px-3 text-right font-medium">Caudal, L/s</th>
+                <th scope="col" className="px-3 text-right font-medium">{CORTO[parametro]}, {p.unidad}</th>
+                <th scope="col" className="px-3 text-right font-medium">Carga, kg/día</th>
+                <th scope="col" className="pl-3 text-right font-medium">Cambio</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100 tabular-nums">
+              {puntos.map((x, i) => {
+                const cambio = tramos[i - 1]?.cambio;
+                return (
+                  <tr key={x.codigo}>
+                    <th scope="row" className="py-2 pr-3 text-left font-normal"><span className="font-medium text-stone-900">{x.codigo}</span><span className="text-stone-600">{nombre(x.codigo)}</span></th>
+                    <td className="whitespace-nowrap px-3 text-stone-700">{fechaTexto(x.fecha)}</td>
+                    <td className="px-3 text-right">{numero(x.caudal)}</td>
+                    <td className="px-3 text-right">{x.menorQue && "< "}{numero(x.concentracion)}</td>
+                    <td className="px-3 text-right font-semibold text-stone-900">{x.menorQue && "< "}{kg(x.carga).replace(" kg/día", "")}</td>
+                    <td className="pl-3 text-right">{i === 0 ? "Primer punto" : cambio === null || cambio === undefined ? "No se compara" : `${cambio > 0 ? "+" : "−"}${kg(Math.abs(cambio)).replace(" kg/día", "")}`}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs text-stone-600">
+          {puntos.some((x) => x.menorQue) && "«Menor que»: el laboratorio no alcanzó a medir la concentración y la carga mostrada es la máxima posible. "}
+          Cada carga corresponde al momento de la muestra; no es el promedio del año ni la carga de un vertimiento.
+        </p>
+        <Link prefetch={false} href={`/red-monitoreo/rios?rio=${elegida.clave}`} className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-cdmb-700 hover:underline print:hidden">
+          Ver el cumplimiento de objetivos de calidad
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+      </TarjetaTablero>
+        </div>
+      </div>
+    </div>
+  );
+}

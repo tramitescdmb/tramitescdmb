@@ -1,0 +1,388 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+
+type Malla = { oeste: number; sur: number; paso: number; columnas: number; filas: number };
+type Geo = { features: { properties: { nombre?: string }; geometry: { type: string; coordinates: unknown } }[] };
+
+/** Unidades de la escena por grado y cuántas veces se aumenta la altura para que se distinga. */
+const ESCALA = 100;
+export const AUMENTO = 3;
+const METRO = ESCALA / 111_320;
+
+/** Color por altura: valle, ladera, bosque alto y páramo. Tonos claros, sin verdes oscuros. */
+const ALTURAS: [number, string][] = [
+  [0, "#cfe8d6"],
+  [700, "#b9dfc6"],
+  [1500, "#d7e3b5"],
+  [2400, "#ecdfb8"],
+  [3200, "#e6cfae"],
+  [4200, "#fbf7ef"],
+];
+
+type Escena = { pintar: (colores: Record<string, string | null> | null, elegido: string | null) => void; ver: (p: { agua: boolean; aire: boolean }) => void; girar: (si: boolean) => void; enfocar: (municipio: string | null) => void; acercar: (factor: number) => void; cerrar: () => void };
+
+type Props = {
+  malla: Malla;
+  nombres: string[];
+  puntos: PuntoPanorama[];
+  /** Color de cada municipio; null pinta el relieve por altura. */
+  colores: Record<string, string | null> | null;
+  elegido: string | null;
+  alElegir: (municipio: string | null) => void;
+  capas: { agua: boolean; aire: boolean };
+  girar?: boolean;
+  className?: string;
+};
+
+/** La jurisdicción en relieve, con sus corrientes y estaciones. Se gira y acerca con el ratón o los dedos; al tocar un municipio, queda elegido. */
+export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, capas, girar = false, className = "" }: Props) {
+  const caja = useRef<HTMLDivElement>(null);
+  const rotulos = useRef<HTMLDivElement>(null);
+  const escena = useRef<Escena | null>(null);
+  const [estado, setEstado] = useState<"cargando" | "listo" | "sin">("cargando");
+  const [cerca, setCerca] = useState<{ x: number; y: number; punto: PuntoPanorama } | null>(null);
+  const elegir = useRef(alElegir);
+  useEffect(() => void (elegir.current = alElegir), [alElegir]);
+
+  useEffect(() => {
+    let vigente = true;
+    crear(caja.current!, rotulos.current!, { malla, nombres, puntos }, (m) => elegir.current(m), setCerca)
+      .then((e) => {
+        if (!vigente) return e.cerrar();
+        escena.current = e;
+        setEstado("listo");
+      })
+      .catch((e) => {
+        console.error("No se pudo dibujar el relieve:", e);
+        if (vigente) setEstado("sin");
+      });
+    return () => {
+      vigente = false;
+      escena.current?.cerrar();
+      escena.current = null;
+    };
+  }, [malla, nombres, puntos]);
+
+  useEffect(() => escena.current?.pintar(colores, elegido), [colores, elegido, estado]);
+  useEffect(() => escena.current?.enfocar(elegido), [elegido, estado]);
+  useEffect(() => escena.current?.ver(capas), [capas, estado]);
+  useEffect(() => escena.current?.girar(girar), [girar, estado]);
+
+  return (
+    <div className={`relative overflow-hidden ${className}`} role="region" aria-label="Relieve de la jurisdicción con sus estaciones y puntos de monitoreo">
+      <div ref={caja} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
+      <div ref={rotulos} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden />
+      {cerca && (
+        <div className="pointer-events-none absolute z-10 w-56 rounded-md border border-stone-200 bg-white px-3 py-2 text-xs shadow-soft" style={{ left: Math.max(8, cerca.x - 112), top: cerca.y + 16 }}>
+          <span className="block font-semibold text-stone-900">{cerca.punto.nombre}</span>
+          <span className="mt-1 inline-block rounded px-1.5 py-0.5 font-medium" style={{ backgroundColor: cerca.punto.categoria.fondo, color: cerca.punto.categoria.texto }}>
+            {cerca.punto.red === "AIRE" ? "ICA del aire" : "ICA7"} {cerca.punto.valor} · {cerca.punto.categoria.nombre}
+          </span>
+        </div>
+      )}
+      {estado === "listo" && (
+        <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-1 print:hidden">
+          {([["Acercar", 0.75, Plus], ["Alejar", 1.35, Minus]] as const).map(([rotulo, factor, Signo]) => (
+            <button key={rotulo} type="button" aria-label={rotulo} title={rotulo} onClick={() => escena.current?.acercar(factor)} className="flex h-9 w-9 items-center justify-center rounded-md border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
+              <Signo className="h-4 w-4" aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
+      {estado !== "listo" && (
+        <p className="absolute inset-0 flex items-center justify-center bg-stone-50 px-6 text-center text-sm text-stone-600">{estado === "cargando" ? "Cargando el relieve de la jurisdicción" : "Este navegador no puede mostrar el relieve. El mapa plano está en Visor."}</p>
+      )}
+    </div>
+  );
+}
+
+async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nombres, puntos }: Pick<Props, "malla" | "nombres" | "puntos">, alElegir: (m: string | null) => void, alAcercar: (c: { x: number; y: number; punto: PuntoPanorama } | null) => void): Promise<Escena> {
+  const [T, { OrbitControls }, { LineSegments2 }, { LineSegmentsGeometry }, { LineMaterial }, bin, rios, limites] = await Promise.all([
+    import("three"),
+    import("three/examples/jsm/controls/OrbitControls.js"),
+    import("three/examples/jsm/lines/LineSegments2.js"),
+    import("three/examples/jsm/lines/LineSegmentsGeometry.js"),
+    import("three/examples/jsm/lines/LineMaterial.js"),
+    fetch("/geo/relieve_cdmb.bin").then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))),
+    fetch("/geo/hidrografia_cdmb.geojson").then((r) => r.json() as Promise<Geo>),
+    fetch("/geo/municipios_cdmb.geojson").then((r) => r.json() as Promise<Geo>),
+  ]);
+  const { columnas, filas, oeste, sur, paso } = malla;
+  const n = columnas * filas;
+  const alturas = new Int16Array(bin, 0, n);
+  const de = new Uint8Array(bin, n * 2, n);
+  const lat0 = sur + (filas * paso) / 2;
+  const lon0 = oeste + (columnas * paso) / 2;
+  const kx = ESCALA * Math.cos((lat0 * Math.PI) / 180);
+  const enX = (lon: number) => (lon - lon0) * kx;
+  const enZ = (lat: number) => -(lat - lat0) * ESCALA;
+  const enY = (h: number) => h * METRO * AUMENTO;
+  const indice = (lat: number, lon: number) => Math.min(filas - 1, Math.max(0, Math.round((lat - sur) / paso))) * columnas + Math.min(columnas - 1, Math.max(0, Math.round((lon - oeste) / paso)));
+
+  const dibujo = new T.WebGLRenderer({ antialias: true, alpha: true });
+  dibujo.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  caja.appendChild(dibujo.domElement);
+  const mundo = new T.Scene();
+  const camara = new T.PerspectiveCamera(32, 1, 1, 800);
+  mundo.add(new T.HemisphereLight(0xffffff, 0xd9e6dc, 2.1));
+  const sol = new T.DirectionalLight(0xfff6e5, 2.4);
+  sol.position.set(-90, 70, -60);
+  mundo.add(sol);
+
+  // ── Terreno ──
+  const posiciones = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    posiciones[i * 3] = enX(oeste + (i % columnas) * paso);
+    posiciones[i * 3 + 1] = enY(alturas[i]);
+    posiciones[i * 3 + 2] = enZ(sur + Math.floor(i / columnas) * paso);
+  }
+  const caras: number[] = [];
+  const llena = (f: number, c: number) => f >= 0 && c >= 0 && f < filas - 1 && c < columnas - 1 && de[f * columnas + c] > 0 && de[f * columnas + c + 1] > 0 && de[(f + 1) * columnas + c] > 0 && de[(f + 1) * columnas + c + 1] > 0;
+  const borde: number[] = [];
+  const BASE = -2.5;
+  const muro = (a: number, b: number) => {
+    const [ax, ay, az, bx, by, bz] = [a * 3, a * 3 + 1, a * 3 + 2, b * 3, b * 3 + 1, b * 3 + 2].map((k) => posiciones[k]);
+    borde.push(ax, ay, az, ax, BASE, az, bx, by, bz, bx, by, bz, ax, BASE, az, bx, BASE, bz);
+  };
+  for (let f = 0; f < filas - 1; f++) {
+    for (let c = 0; c < columnas - 1; c++) {
+      if (!llena(f, c)) continue;
+      const [a, b, d, e] = [f * columnas + c, f * columnas + c + 1, (f + 1) * columnas + c, (f + 1) * columnas + c + 1];
+      caras.push(a, b, d, b, e, d);
+      if (!llena(f - 1, c)) muro(a, b);
+      if (!llena(f + 1, c)) muro(e, d);
+      if (!llena(f, c - 1)) muro(d, a);
+      if (!llena(f, c + 1)) muro(b, e);
+    }
+  }
+  const terreno = new T.BufferGeometry();
+  terreno.setAttribute("position", new T.BufferAttribute(posiciones, 3));
+  const tintes = new T.BufferAttribute(new Float32Array(n * 3), 3);
+  terreno.setAttribute("color", tintes);
+  terreno.setIndex(caras);
+  terreno.computeVertexNormals();
+  const suelo = new T.Mesh(terreno, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }));
+  mundo.add(suelo);
+  const faldon = new T.BufferGeometry();
+  faldon.setAttribute("position", new T.Float32BufferAttribute(borde, 3));
+  mundo.add(new T.Mesh(faldon, new T.MeshBasicMaterial({ color: "#d9d5c7", side: T.DoubleSide })));
+
+  // ── Líneas sobre el terreno ──
+  const trazos = (lineas: [number, number][][], color: string, grosor: number, alza: number, recortar: boolean) => {
+    const xs: number[] = [];
+    for (const l of lineas) {
+      // Se parte cada segmento al paso de la malla para que la línea siga el relieve.
+      const p = l.flatMap(([lon, lat], i): [number, number][] => {
+        const s = l[i + 1];
+        if (!s) return [[lon, lat]];
+        const k = Math.max(1, Math.ceil(Math.hypot(s[0] - lon, s[1] - lat) / paso));
+        return Array.from({ length: k }, (_, j) => [lon + ((s[0] - lon) * j) / k, lat + ((s[1] - lat) * j) / k]);
+      });
+      for (let i = 1; i < p.length; i++) {
+        const [a, b] = [p[i - 1], p[i]];
+        const [ia, ib] = [indice(a[1], a[0]), indice(b[1], b[0])];
+        if (recortar && (!de[ia] || !de[ib])) continue;
+        xs.push(enX(a[0]), enY(alturas[ia]) + alza, enZ(a[1]), enX(b[0]), enY(alturas[ib]) + alza, enZ(b[1]));
+      }
+    }
+    const g = new LineSegmentsGeometry();
+    g.setPositions(xs);
+    const m = new LineMaterial({ color: new T.Color(color).getHex(), linewidth: grosor });
+    mundo.add(new LineSegments2(g, m));
+  };
+  type Anillo = [number, number][];
+  trazos(rios.features.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates as Anillo), "#2f86c5", 2.2, 0.16, true);
+  trazos(limites.features.flatMap((f) => (f.geometry.type === "MultiPolygon" ? (f.geometry.coordinates as Anillo[][]).flat() : (f.geometry.coordinates as Anillo[]))), "#ffffff", 1.6, 0.22, false);
+
+  // ── Estaciones y puntos ──
+  const grupos = { AIRE: new T.Group(), MDC: new T.Group() };
+  const tallo = new T.MeshBasicMaterial({ color: "#57534e" });
+  for (const p of puntos) {
+    const y = enY(alturas[indice(p.lat, p.lon)]);
+    const aire = p.red === "AIRE";
+    const alto = aire ? 5.5 : 1.3;
+    const vara = new T.Mesh(new T.CylinderGeometry(aire ? 0.16 : 0.07, aire ? 0.16 : 0.07, alto, 8), tallo);
+    vara.position.set(enX(p.lon), y + alto / 2, enZ(p.lat));
+    const material = new T.MeshStandardMaterial({ color: p.categoria.fondo, roughness: 0.55, emissive: p.categoria.fondo, emissiveIntensity: 0.25 });
+    const cabeza = new T.Mesh(aire ? new T.CylinderGeometry(1.15, 1.15, 0.9, 24) : new T.SphereGeometry(0.62, 18, 14), material);
+    cabeza.position.set(enX(p.lon), y + alto, enZ(p.lat));
+    cabeza.userData.punto = p;
+    grupos[p.red].add(vara, cabeza);
+  }
+  mundo.add(grupos.AIRE, grupos.MDC);
+
+  // ── Nombres de los municipios ──
+  const centros = nombres.map((nombre, k) => {
+    let [x, z, c] = [0, 0, 0];
+    for (let i = 0; i < n; i++) if (de[i] === k + 1) [x, z, c] = [x + posiciones[i * 3], z + posiciones[i * 3 + 2], c + 1];
+    [x, z] = [x / c, z / c];
+    const i = indice(lat0 - z / ESCALA, lon0 + x / kx);
+    const el = document.createElement("span");
+    el.textContent = nombre;
+    el.className = "absolute left-0 top-0 whitespace-nowrap rounded-sm bg-white/85 px-1.5 py-0.5 text-[11px] font-semibold text-stone-800";
+    rotulos.appendChild(el);
+    return { nombre, celdas: c, lugar: new T.Vector3(x, enY(alturas[i]) + 1.6, z), el };
+  });
+  // Donde no caben dos nombres queda el del municipio más grande.
+  const porTamano = [...centros].sort((a, b) => b.celdas - a.celdas);
+
+  // ── Vista ──
+  const mando = new OrbitControls(camara, dibujo.domElement);
+  Object.assign(mando, { enableDamping: true, dampingFactor: 0.08, maxPolarAngle: 1.35, minPolarAngle: 0.15, minDistance: 25, maxDistance: 230, autoRotateSpeed: 0.7, zoomToCursor: true });
+  // La rueda sola mueve la página; con Ctrl acerca el relieve.
+  mando.enableZoom = false;
+  const conRueda = (e: WheelEvent) => void (mando.enableZoom = e.ctrlKey);
+  dibujo.domElement.addEventListener("wheel", conRueda, { capture: true, passive: true });
+  const INICIO = { camara: new T.Vector3(-26, 88, 106), centro: new T.Vector3(3, 0, 9) };
+  let vuelo: { t: number; de: [InstanceType<typeof T.Vector3>, InstanceType<typeof T.Vector3>]; a: [InstanceType<typeof T.Vector3>, InstanceType<typeof T.Vector3>] } | null = null;
+  const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const volar = (posicion: InstanceType<typeof T.Vector3>, centro: InstanceType<typeof T.Vector3>) => {
+    if (quieto) {
+      camara.position.copy(posicion);
+      mando.target.copy(centro);
+    } else vuelo = { t: 0, de: [camara.position.clone(), mando.target.clone()], a: [posicion, centro] };
+    pedir();
+  };
+
+  let cuadro = 0;
+  let sucio = true;
+  const pedir = () => {
+    sucio = true;
+    if (!cuadro) cuadro = requestAnimationFrame(paso1);
+  };
+  const v = new T.Vector3();
+  const ubicarNombres = () => {
+    const { clientWidth: w, clientHeight: h } = caja;
+    const puestos: [number, number, number][] = [];
+    for (const { lugar, el } of porTamano) {
+      v.copy(lugar).project(camara);
+      const [x, y] = [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h];
+      const ancho = el.offsetWidth || 60;
+      const cabe = v.z < 1 && x > ancho / 2 && x < w - ancho / 2 && y > 10 && y < h - 10 && !puestos.some(([a, b, c]) => Math.abs(a - x) < (c + ancho) / 2 + 2 && Math.abs(b - y) < 20);
+      el.style.visibility = cabe ? "visible" : "hidden";
+      if (!cabe) continue;
+      puestos.push([x, y, ancho]);
+      el.style.transform = `translate(${x - ancho / 2}px, ${y - 10}px)`;
+    }
+  };
+  function paso1() {
+    cuadro = 0;
+    if (vuelo) {
+      vuelo.t = Math.min(1, vuelo.t + 1 / 50);
+      const s = vuelo.t * vuelo.t * (3 - 2 * vuelo.t);
+      camara.position.lerpVectors(vuelo.de[0], vuelo.a[0], s);
+      mando.target.lerpVectors(vuelo.de[1], vuelo.a[1], s);
+      if (vuelo.t === 1) vuelo = null;
+      sucio = true;
+    }
+    const movio = mando.update();
+    if (sucio || movio) {
+      sucio = false;
+      dibujo.render(mundo, camara);
+      ubicarNombres();
+    }
+    if (vuelo || movio || mando.autoRotate) cuadro = requestAnimationFrame(paso1);
+  }
+  mando.addEventListener("change", pedir);
+  mando.addEventListener("start", () => void (vuelo = null));
+
+  const medida = new ResizeObserver(() => {
+    const { clientWidth: w, clientHeight: h } = caja;
+    if (!w || !h) return;
+    dibujo.setSize(w, h);
+    camara.aspect = w / h;
+    camara.updateProjectionMatrix();
+    pedir();
+  });
+  medida.observe(caja);
+
+  // ── Tocar y pasar el cursor ──
+  const rayo = new T.Raycaster();
+  const apuntar = (e: PointerEvent) => {
+    const r = dibujo.domElement.getBoundingClientRect();
+    rayo.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camara);
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const puntoBajo = () => rayo.intersectObjects(Object.values(grupos).filter((g) => g.visible).flatMap((g) => g.children)).find((i) => i.object.userData.punto)?.object.userData.punto as PuntoPanorama | undefined;
+  let antes: PuntoPanorama | undefined;
+  const mover = (e: PointerEvent) => {
+    if (e.buttons) return;
+    const { x, y } = apuntar(e);
+    const punto = puntoBajo();
+    if (punto || antes) alAcercar(punto ? { x, y, punto } : null);
+    antes = punto;
+  };
+  let toque: [number, number] | null = null;
+  const bajar = (e: PointerEvent) => void (toque = [e.clientX, e.clientY]);
+  const soltar = (e: PointerEvent) => {
+    if (!toque || Math.hypot(e.clientX - toque[0], e.clientY - toque[1]) > 5) return;
+    apuntar(e);
+    const cara = rayo.intersectObject(suelo)[0]?.face;
+    alElegir(cara ? (nombres[de[cara.a] - 1] ?? null) : null);
+  };
+  dibujo.domElement.addEventListener("pointermove", mover);
+  dibujo.domElement.addEventListener("pointerdown", bajar);
+  dibujo.domElement.addEventListener("pointerup", soltar);
+
+  camara.position.copy(INICIO.camara).multiplyScalar(quieto ? 1 : 1.35);
+  mando.target.copy(INICIO.centro);
+  volar(INICIO.camara, INICIO.centro);
+
+  const rampa = ALTURAS.map(([h, c]) => [h, new T.Color(c)] as const);
+  const porAltura = (h: number, salida: InstanceType<typeof T.Color>) => {
+    const i = Math.max(1, rampa.findIndex(([tope]) => h <= tope));
+    const [a, b] = [rampa[i - 1], rampa[i]];
+    return salida.lerpColors(a[1], b[1], (h - a[0]) / (b[0] - a[0]));
+  };
+
+  return {
+    pintar(colores, elegido) {
+      const [c, blanco, gris] = [new T.Color(), new T.Color("#f5f4ef"), new T.Color("#dedbd2")];
+      const fijos = colores && nombres.map((m) => (colores[m] ? new T.Color(colores[m]!) : gris));
+      const k = elegido ? nombres.indexOf(elegido) + 1 : 0;
+      for (let i = 0; i < n; i++) {
+        if (fijos) c.copy(fijos[de[i] - 1] ?? gris);
+        else porAltura(alturas[i], c);
+        if (k && de[i] !== k) c.lerp(blanco, 0.7);
+        tintes.setXYZ(i, c.r, c.g, c.b);
+      }
+      tintes.needsUpdate = true;
+      pedir();
+    },
+    ver({ agua, aire }) {
+      grupos.MDC.visible = agua;
+      grupos.AIRE.visible = aire;
+      pedir();
+    },
+    girar(si) {
+      mando.autoRotate = si && !quieto;
+      pedir();
+    },
+    enfocar(municipio) {
+      const m = centros.find((x) => x.nombre === municipio);
+      if (!m) return volar(INICIO.camara, INICIO.centro);
+      const lejos = Math.max(48, Math.sqrt(m.celdas) * 0.62);
+      volar(new T.Vector3(m.lugar.x - lejos * 0.25, m.lugar.y + lejos * 0.75, m.lugar.z + lejos * 0.8), new T.Vector3(m.lugar.x, m.lugar.y - 1.6, m.lugar.z));
+    },
+    acercar(factor) {
+      const d = camara.position.clone().sub(mando.target);
+      volar(mando.target.clone().add(d.setLength(Math.min(230, Math.max(25, d.length() * factor)))), mando.target.clone());
+    },
+    cerrar() {
+      cancelAnimationFrame(cuadro);
+      medida.disconnect();
+      mando.dispose();
+      mundo.traverse((o) => {
+        const x = o as InstanceType<typeof T.Mesh>;
+        x.geometry?.dispose();
+        for (const m of [x.material].flat()) m?.dispose();
+      });
+      dibujo.dispose();
+      dibujo.domElement.remove();
+      centros.forEach(({ el }) => el.remove());
+    },
+  };
+}
