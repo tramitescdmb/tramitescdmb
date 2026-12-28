@@ -82,7 +82,7 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
       <SeccionNoticiasNV noticias={noticias.slice(0, 3)} total={noticias.length} />
 
       <div className="mt-6">
-        <Onda fondo="#faf8f3" onda="#bfe4fa" />
+        <Onda fondo="#faf8f3" onda="#85c800" />
         <section className="bg-nv-franja px-5 py-7">
           <div className="mx-auto max-w-[820px] text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -98,7 +98,7 @@ export default async function NegociosVerdesInicio({ searchParams }: Props) {
             </dl>
           </div>
         </section>
-        <Onda fondo="#bfe4fa" onda="#dceee6" />
+        <Onda fondo="#85c800" onda="#dceee6" />
       </div>
 
       <InformacionNV categorias={categorias} />
