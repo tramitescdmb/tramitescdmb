@@ -1,24 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { unirPermisos } from "@/lib/red-monitoreo-cruce";
-import { interpretarZona, tramitesDeZona, veredasDeZona, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
+import type { Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+import { interpretarZona, interpretarZonas, motivo, puntosPorVisitar, tramitesDeZona, veredasDeZona, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
 
-const punto = (codigo: string, lat: number, kg: number, admite: number | null = 100) => ({ id: codigo, codigo, lugar: "", corriente: "Río de Oro", municipio: "Girón", vereda: codigo === "A" ? "Acapulco" : null, lat, lon: -73.1, kg, admite });
-const fila = (clave: string, tipo: string, lat: number) => ({ clave, tipo, numero: `Res. ${clave}`, estado: null, fecha: null, lat, lon: -73.1, enlace: "/x", vereda: "Chocoa" });
+const peor = { parametro: "Coliformes fecales", unidad: "NMP/100 mL", valor: 24000, objetivo: "máximo 1.000", veces: 24 };
+const caso = (codigo: string, lat: number, cumplen: number, carga?: { kg: number; admite: number | null }, p: Prioridad["peor"] = peor) => ({
+  punto: { id: codigo, codigo, lat, lon: -73.1, carga } as unknown as PuntoPanorama,
+  prioridad: { id: codigo, codigo, corriente: "Río de Oro", municipio: "Girón", vereda: codigo === "A" ? "Acapulco" : null, cumplen, evaluados: 100, peor: p } as unknown as Prioridad,
+});
+const casos = [caso("B", 7.02, 50), caso("A", 7, 90, { kg: 900, admite: 100 }), caso("C", 7.2, 70), caso("D", 7.4, 85), caso("E", 7.01, 100, undefined, null), caso("F", 7.6, 95, { kg: 999, admite: null }, null)];
+const zonas = zonasPorVisitar(puntosPorVisitar(casos.map((c) => c.punto), casos.map((c) => c.prioridad)));
 
 describe("zonas por visitar", () => {
-  const zonas = zonasPorVisitar([punto("B", 7.03, 300), punto("A", 7, 900), punto("C", 7.2, 200), punto("D", 7.01, 50), punto("E", 7.01, 999, null)]);
-
-  it("agrupa los puntos con exceso alrededor del mayor y deja por fuera los que cumplen o no tienen objetivo", () => {
-    expect(zonas.map((z) => [z.n, z.puntos.map((p) => p.codigo)])).toEqual([[1, ["A", "B"]], [2, ["C"]]]);
+  it("incluye los puntos que incumplen aunque no tengan caudal, y deja por fuera los que cumplen", () => {
+    expect(zonas.map((z) => [z.n, z.nivel, z.puntos.map((p) => p.codigo)])).toEqual([[1, "alta", ["A", "B"]], [2, "media", ["C"]], [3, "baja", ["D"]]]);
   });
 
-  it("cuenta cada trámite una vez, con la distancia a su punto más cercano y los vertimientos primero", () => {
-    const permisos = unirPermisos([fila("1", "Concesión", 7.001), fila("2", "Vertimientos", 7.025), fila("3", "Vertimientos", 7.1)], []);
-    const cerca = tramitesDeZona(zonas[0], permisos, 5);
+  it("dice el motivo: la carga que sobra o el parámetro más alejado", () => {
+    expect(motivo(zonas[0].puntos[0])).toBe("Sobran 800 kg/día de DBO5");
+    expect(motivo(zonas[1].puntos[0])).toContain("Cumple el 70 % de los objetivos. Coliformes fecales");
+    expect(interpretarZonas(zonas, "la jurisdicción")[0]).toBe("Hay 3 zonas por visitar en la jurisdicción: 1 de prioridad alta, 1 de prioridad media y 1 de prioridad baja.");
+  });
+
+  it("reúne los trámites de la zona con los vertimientos primero", () => {
+    const fila = (clave: string, tipo: string, lat: number) => ({ clave, tipo, numero: `Res. ${clave}`, estado: null, fecha: null, lat, lon: -73.1, enlace: "/x", vereda: "Chocoa" });
+    const cerca = tramitesDeZona(zonas[0], unirPermisos([fila("1", "Concesión", 7.001), fila("2", "Vertimientos", 7.02), fila("3", "Vertimientos", 7.1)], []));
     expect(cerca.map((x) => x.clave)).toEqual(["2", "1"]);
-    expect(Math.round(cerca[0].metros)).toBe(556);
     expect(veredasDeZona(zonas[0], cerca)).toEqual(["Acapulco", "Chocoa"]);
-    expect(interpretarZona(zonas[0], cerca, 5)).toContain("Una salida cubre 2 puntos: A y B. Hay 1 vertimiento con resolución");
-    expect(interpretarZona(zonas[1], [], 2)).toContain("descargas sin permiso aguas arriba de C");
+    expect(interpretarZona(zonas[0], cerca).join(" ")).toContain("se cubren también B.");
+    expect(interpretarZona(zonas[1], []).at(-1)).toContain("descargas sin permiso");
   });
 });
