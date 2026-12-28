@@ -84,6 +84,7 @@ import {
   WindArrowDown,
   Zap,
   type LucideIcon,
+  MapPinned,
 } from "lucide-react";
 
 /** Un ícono propio para cada red, pantalla, parámetro y tema. La clave es el código o el texto que se lee en la pantalla. */
@@ -93,6 +94,8 @@ const ICONOS: Record<string, LucideIcon> = {
   Hidrometeorología: CloudRain,
   Panorama: Mountain,
   "Panorama ambiental de la jurisdicción": Mountain,
+  "Avance entre años": TrendingUp,
+  "Zonas por visitar": MapPinned,
   "Carga contaminante": Factory,
   "Carga contaminante de las corrientes": Factory,
   Tablero: LayoutDashboard,

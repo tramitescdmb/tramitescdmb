@@ -15,7 +15,7 @@ import type { EjemploIca7 } from "@/lib/red-monitoreo-sustento";
 import territorio from "@/lib/red-monitoreo-territorio.json";
 
 type Color = { nombre: string; fondo: string; texto: string };
-export type PuntoPanorama = { id: string; codigo: string; nombre: string; red: "AIRE" | "MDC"; lat: number; lon: number; municipio: string | null; valor: string; medido: number; fecha: string; categoria: Color; carga?: CargaPunto };
+export type PuntoPanorama = { id: string; codigo: string; nombre: string; red: "AIRE" | "MDC"; lat: number; lon: number; municipio: string | null; valor: string; medido: number; fecha: string; categoria: Color; carga?: CargaPunto; /** Qué es `valor`. Sin él, el ICA o el ICA7. */ rotulo?: string };
 /** DBO5 en kg/día de la última muestra con caudal. `admite` es null donde el tramo no tiene objetivo o no se puede saber si lo pasa. */
 export type CargaPunto = { caudal: number; concentracion: number; menorQue: boolean; fecha: string; kg: number; admite: number | null; /** DBO5 máxima del tramo, en mg/L. Null si el punto no tiene objetivo de calidad. */ objetivo: number | null; norma: string | null; corriente: string };
 export type CargaMunicipio = { puntos: number; mayor: CargaPunto & { codigo: string }; pasan: number; evaluados: number };

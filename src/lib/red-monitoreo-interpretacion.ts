@@ -61,6 +61,8 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
     ],
     zonas: interpretarZonas(zonasPorVisitar(puntosPorVisitar(p.puntos, p.prioridades)).filter((z) => total || z.puntos.some((x) => x.municipio === f.municipio)), lugar, propios(p.prioridades).length),
     agua: agua(p, f, lugar, propios(p.prioridades)[0]),
+    // Depende del año que se elija para comparar: la arma la pantalla.
+    avance: [],
     carga: cargaDe(f, lugar, propios(p.puntos)),
     lluvia: lluvia(p, f, lugar, total),
     incendios: incendios(p, f, lugar, total),

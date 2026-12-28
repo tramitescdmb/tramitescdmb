@@ -198,6 +198,13 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
     datos: "Muestras de agua de la CDMB, y acuerdos y resoluciones de objetivos de calidad",
     tablas: TABLAS.MDC,
   },
+  avance: {
+    muestra: "Variación del cumplimiento de los objetivos de calidad entre dos años, por corriente y por punto. Se comparan los mismos puntos y los mismos parámetros en las dos fechas, y la diferencia se expresa en puntos porcentuales.",
+    sirve: "Verificar el resultado de la gestión: qué corrientes mejoraron, cuáles desmejoraron y qué parámetro explica el cambio.",
+    uso: "El periodo de arriba es la fecha reciente; sin periodo es el último año con muestras. En «Comparar con» se elige el año anterior. Al tocar un punto sale el detalle por parámetro.",
+    datos: "Muestras de agua de la CDMB, y acuerdos y resoluciones de objetivos de calidad",
+    tablas: TABLAS.MDC,
+  },
   carga: {
     muestra: "Carga contaminante: masa de una sustancia que transporta la corriente por unidad de tiempo, en kg/día. Es el producto del caudal (L/s) por la concentración (mg/L) y por 0,0864, según el Decreto 1553 de 2024. La carga que admite el punto se calcula igual, con la concentración máxima del objetivo de calidad. El exceso es la diferencia entre las dos.",
     sirve: "Priorizar las corrientes por intervenir, cuantificar la reducción requerida en kg/día y programar las visitas de control a vertimientos.",

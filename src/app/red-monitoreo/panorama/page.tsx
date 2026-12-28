@@ -3,12 +3,13 @@ import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { ejemploIca7, leerPeriodoPanorama, MALLA, panorama, periodosPanorama } from "@/lib/red-monitoreo-panorama";
 import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
 import { permisosAmbientales } from "@/lib/red-monitoreo-cruce-datos";
+import { avanceAgua } from "@/lib/red-monitoreo-avance-datos";
 import { interpretar } from "@/lib/red-monitoreo-interpretacion";
 import { recorridosCargas } from "@/lib/red-monitoreo-recorridos";
 import { VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { intervalo } from "@/lib/red-monitoreo-formato";
 import { DESCRIPCION_VISTA, describir, type Descripcion } from "@/lib/red-monitoreo-secciones";
-import { sustentoPanorama, sustentoZonas } from "@/lib/red-monitoreo-sustento";
+import { sustentoAvance, sustentoPanorama, sustentoZonas } from "@/lib/red-monitoreo-sustento";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
 import { PanoramaVista } from "@/components/red-monitoreo/PanoramaVista";
 import { PeriodoPanorama } from "@/components/red-monitoreo/PeriodoPanorama";
@@ -23,11 +24,11 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
   const uno = (k: string) => [sp[k]].flat()[0];
   const periodos = await periodosPanorama();
   const periodo = leerPeriodoPanorama(sp, periodos?.limites);
-  const [p, permisos, recorridos] = await Promise.all([panorama(periodo), permisosAmbientales(), recorridosCargas(periodo)]);
+  const [p, permisos, recorridos, avance] = await Promise.all([panorama(periodo), permisosAmbientales(), recorridosCargas(periodo), avanceAgua(periodo)]);
   const textoPeriodo = periodo ? intervalo(periodo.desde, periodo.hasta) : "últimos datos cargados";
   const total = totalJurisdiccion(p);
   const ejemplo = await ejemploIca7(p.puntos, null);
-  const calculos = [...sustentoZonas(p), ...sustentoPanorama(p, total, ejemplo)];
+  const calculos = [...sustentoZonas(p), ...sustentoAvance(avance), ...sustentoPanorama(p, total, ejemplo)];
   const filas = [total, ...p.municipios];
   return (
     <div className={HOJA}>
@@ -53,12 +54,14 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
         permisos={permisos}
         periodo={periodo}
         recorridos={recorridos}
+        avance={avance}
         inicio={{
           vista: (Object.keys(VISTAS_RELIEVE) as ClaveVista[]).find((k) => k === uno("vista")) ?? "relieve",
           municipio: p.municipios.find((f) => f.municipio === uno("municipio"))?.municipio ?? null,
           paso: uno("paso") === "2" ? 2 : uno("paso") === "3" && permisos ? 3 : 1,
           rio: uno("rio"),
           parametro: uno("parametro"),
+          base: uno("comparar"),
         }}
       >
         {periodos && <PeriodoPanorama ruta="/red-monitoreo/panorama" periodo={periodo} {...periodos} reproducir />}

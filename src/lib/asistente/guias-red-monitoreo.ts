@@ -302,7 +302,7 @@ export const GUIAS_RED: Guia[] = [
     titulo: "Ver el panorama ambiental de la jurisdicción",
     preguntas: ["qué es el panorama", "ver el mapa en relieve", "mapa en 3D", "cómo está cada municipio", "comparar los 13 municipios", "poner el mapa en pantalla completa", "qué puntos cumplen menos los objetivos de calidad", "cuántas hectáreas de páramo hay", "ver el panorama de un año", "panorama por periodo de tiempo", "carga contaminante en el mapa", "qué significan las columnas del mapa", "qué significa cada color del mapa", "qué zonas hay que visitar primero", "cómo priorizar las visitas de control", "zonas por visitar", "tabla de colores del panorama", "interpretación de los datos del mapa"],
     claves: ["panorama", "relieve", "3d", "jurisdiccion", "municipios", "paramo", "area protegida", "pantalla completa"],
-    respuesta: "«Panorama» reúne en una vista el aire, el agua, la carga contaminante, la lluvia, los incendios y los páramos de los 13 municipios. El mapa muestra el relieve con las estaciones de aire y los puntos de agua, y se puede colorear por calidad del agua, carga contaminante, lluvia, incendios o páramo y áreas protegidas. Arriba se elige el periodo. Debajo del mapa salen la interpretación de lo elegido, el detalle de esa vista y la tabla con los 13 municipios.",
+    respuesta: "«Panorama» reúne en una vista el aire, el agua, la carga contaminante, la lluvia, los incendios y los páramos de los 13 municipios, y el avance entre años. El mapa muestra el relieve con las estaciones de aire y los puntos de agua, y se puede colorear por calidad del agua, carga contaminante, lluvia, incendios o páramo y áreas protegidas. Arriba se elige el periodo. Debajo del mapa salen la interpretación de lo elegido, el detalle de esa vista y la tabla con los 13 municipios.",
     pasos: ["Abra «Panorama».", "Elija «Desde» y «Hasta», o toque un año. «Últimos datos» vuelve a lo más reciente y «Ver año por año» los pasa uno tras otro.", "Arrastre el mapa para girarlo y use los botones + y − para acercarlo.", "Elija arriba del mapa la vista. «Zonas por visitar» numera los lugares donde conviene hacer control, en orden de prioridad: alta si hay exceso de carga contaminante o cumple menos del 60 % de los resultados, media entre 60 y 80 %, y baja si cumple más pero el valor central de un parámetro pasa su objetivo de calidad. Cada zona reúne los puntos a 3 km o menos del más crítico, con sus veredas y, con permiso sobre SINCA, los trámites con resolución. En «Carga contaminante» cada columna es un punto: su altura son los kg/día de DBO5 y su color dice si lleva más de la que admite su objetivo de calidad. Al tocar una, el mapa se acerca y, con permiso sobre SINCA, muestra los trámites con resolución que tiene cerca.", "Consulte «Tabla de colores», debajo del mapa: dice qué significa cada color de la vista elegida. La tabla de municipios tiene la suya, una escala por columna.", "Lea «Interpretación», debajo del mapa: cambia con la vista, el municipio, el periodo y el punto que toque.", "Las cifras son de toda la jurisdicción. Toque un municipio o elíjalo en la lista para ver sus cifras y abrir su ficha ambiental.", "Pulse «Pantalla completa» para presentarlo.", "Al final, abra «Sustento técnico» para ver la fórmula de cada cifra, la fórmula con los datos cargados y de dónde sale cada valor."],
     nota: "La altura del relieve está aumentada tres veces para que se distinga. Con un periodo elegido, el aire es la mediana de los días válidos y la carga, la última muestra con caudal dentro de esas fechas. Sin periodo, el cumplimiento cuenta los dos últimos años con datos.",
     enlaces: [{ texto: "Panorama", href: "/red-monitoreo/panorama" }],
@@ -318,6 +318,17 @@ export const GUIAS_RED: Guia[] = [
     pasos: ["Abra «Panorama» y pulse «Ficha ambiental de la jurisdicción», o toque un municipio en la tabla.", "Arriba elija el periodo y, con los botones, toda la jurisdicción o un municipio.", "Pulse «Ficha (PDF)» y elija «Guardar como PDF». Si deja abierto «Sustento técnico», sale también en el PDF."],
     enlaces: [{ texto: "Ficha ambiental", href: "/red-monitoreo/municipio" }],
     relacionadas: ["red-panorama", "red-rios"],
+  },
+  {
+    id: "red-avance",
+    modulo: "RED_MONITOREO",
+    titulo: "Consultar el avance de cada corriente entre años",
+    preguntas: ["qué ríos mejoraron", "qué corrientes empeoraron", "avance de la calidad del agua", "comparar el agua de dos años", "la gestión dio resultado en los ríos", "qué quebrada desmejoró", "qué es un punto porcentual"],
+    claves: ["avance", "mejoró", "desmejoró", "empeoró", "comparar años"],
+    respuesta: "«Avance entre años», en Panorama, compara el porcentaje de resultados que cumplen los objetivos de calidad en dos fechas, con los mismos puntos y los mismos parámetros. Una corriente mejoró si subió 10 puntos porcentuales o más, y desmejoró si bajó 10 o más. Un punto porcentual es la resta de dos porcentajes: de 40 % a 55 % hay 15 puntos.",
+    pasos: ["Abra «Panorama» y elija «Avance entre años».", "Arriba, el periodo es la fecha reciente. Sin periodo se usa el último año con muestras.", "En «Comparar con», al lado del mapa, elija el año anterior.", "Toque un punto para ver qué parámetros cambiaron, o abra una corriente en la lista de abajo.", "Cada fecha tiene pocas muestras y la lluvia cambia la concentración: el resultado orienta el seguimiento y la causa se verifica en campo."],
+    enlaces: [{ texto: "Avance entre años", href: "/red-monitoreo/panorama?vista=avance" }],
+    relacionadas: ["red-panorama", "red-cargas"],
   },
   {
     id: "red-cargas",
@@ -661,7 +672,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-panorama", "red-municipio", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-cargas", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-constructor", "red-sin-datos"] },
+  { titulo: "Uso del módulo", guias: ["red-vistas", "red-panorama", "red-municipio", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-avance", "red-cargas", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-constructor", "red-sin-datos"] },
   { titulo: "Minería de datos: algoritmo y objetivo de cada análisis", guias: ["red-algoritmos", ...GUIAS_ANALISIS.map((g) => g.id)] },
   { titulo: "Parámetros, índices y límites", guias: ["red-parametros", "red-normativa", "red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },

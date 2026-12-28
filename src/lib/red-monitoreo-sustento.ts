@@ -5,6 +5,7 @@ import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { PESOS_ICA7, subindicesIca7, type SubindicesIca7, type VariablesIca7 } from "@/lib/red-monitoreo-ica7";
 import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import type { FilaMunicipio, Panorama } from "@/lib/red-monitoreo-panorama";
+import { aniosComparables, avanceTotal, CAMBIO, MINIMO, type Avance } from "@/lib/red-monitoreo-avance";
 import { textoMeses } from "@/lib/red-monitoreo-cargas-texto";
 import { distanciaM } from "@/lib/negocios-verdes-medir";
 import { puntosPorVisitar, RADIO_ZONA, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
@@ -255,6 +256,33 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       ],
   });
   return calculos;
+}
+
+/** El avance entre dos fechas. El ejemplo es la jurisdicción con el año más cercano. */
+export function sustentoAvance(a: Avance): Calculo[] {
+  const base = aniosComparables(a).at(-1);
+  const total = base && avanceTotal(a.puntos.filter((p) => p.municipio), base);
+  if (!total) return [];
+  const p = (c: [number, number]) => tex`\frac{${cifra(c[0])}}{${cifra(c[1])}}`;
+  return [{
+    vista: "avance",
+    titulo: "Cambio del cumplimiento entre dos fechas",
+    algoritmo: "Diferencia de proporciones con puntos y parámetros pareados",
+    mide: "Porcentaje de resultados que cumplen el objetivo de calidad en cada fecha, y su diferencia en puntos porcentuales.",
+    objetivo: "Establecer si la calidad del agua mejoró en cada corriente.",
+    formulas: [
+      { latex: tex`\Delta P = \left(\frac{n_2}{N_2} - \frac{n_1}{N_1}\right) \times 100`, explica: "Solo entran los puntos y parámetros medidos en las dos fechas. Positivo: mejora." },
+      { latex: tex`\begin{cases} \text{Mejoró} & \Delta P \ge ${CAMBIO} \\ \text{Sin cambio mayor} & -${CAMBIO} < \Delta P < ${CAMBIO} \\ \text{Desmejoró} & \Delta P \le -${CAMBIO} \end{cases}`, explica: `Se concluye con ${MINIMO} resultados o más en cada fecha.` },
+    ],
+    ejemplo: { titulo: `Jurisdicción, ${base} frente a ${a.actual}`, latex: tex`\Delta P = \left(${p(total.ahora)} - ${p(total.antes)}\right) \times 100 = ${cifra(total.cambio, 1)}` },
+    datos: [
+      { simbolo: tex`n_1,\ n_2`, que: "Resultados que cumplen el objetivo en la fecha anterior y en la reciente", tabla: "mdc_resultmue y mdc_datoscampo", campo: "valor_rem y valor_dca, según el parámetro (sigla_sus)", valor: `${exacto(total.antes[0])} y ${exacto(total.ahora[0])}` },
+      { simbolo: tex`N_1,\ N_2`, que: "Resultados evaluados en cada fecha. No cuentan los «menor que» cuyo límite de laboratorio es mayor que el objetivo", tabla: LABORATORIO, campo: "valor_rem y tipvalor_rem", valor: `${exacto(total.antes[1])} y ${exacto(total.ahora[1])}` },
+      { simbolo: tex`\text{Fecha}`, que: "Punto y fecha de cada muestra", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: `${base} y ${a.actual}` },
+      { simbolo: tex`\text{Objetivo}`, que: "Valor que debe cumplir cada parámetro en el tramo. El vigente se aplica a las dos fechas", fuente: "Acuerdos y resoluciones de la CDMB, en «Marco normativo»", valor: "Según el tramo" },
+    ],
+    notas: [`Los cortes de ${CAMBIO} puntos y ${MINIMO} resultados son criterios definidos en el SIC, no límites de una norma. No es una prueba de tendencia: para eso está Minería de datos.`],
+  }];
 }
 
 /** Las zonas por visitar: qué puntos entran, con qué prioridad y cómo se agrupan. El ejemplo es la primera zona. */
