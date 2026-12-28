@@ -18,6 +18,7 @@ function Contador({ insignia }: { insignia: Insignia }) {
       className={`ml-auto rounded-sm px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums ${insignia.alerta ? "insignia-menu" : "bg-white/20 text-white"}`}
     >
       {insignia.valor}
+      {insignia.texto ? ` ${insignia.texto}` : ""}
     </span>
   );
 }
