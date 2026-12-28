@@ -9,6 +9,9 @@ export const cambioLluvia = ({ mm, normal }: { mm: number; normal: number }) => 
   return c === 0 ? "igual a lo normal" : `${Math.abs(c)} % ${c > 0 ? "por encima" : "por debajo"} de lo normal`;
 };
 
+/** La reducción que necesita un punto para no pasar la carga que admite, en porcentaje entero hacia arriba. 0 si ya cumple. */
+export const reduccionMinima = (kg: number, admite: number) => (kg > admite ? Math.max(1, Math.ceil(Math.round((1 - admite / kg) * 1e6) / 1e4)) : 0);
+
 /** El resultado de comparar lo que lleva un punto con lo que admite. Con «menor que», el margen es por lo menos la diferencia. */
 export function balance({ kg, admite, menorQue = false }: { kg: number; admite: number | null; menorQue?: boolean }): string {
   if (admite === null) return "Sin objetivo de calidad comparable";

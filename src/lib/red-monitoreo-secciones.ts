@@ -208,7 +208,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
   carga: {
     muestra: "Carga contaminante: masa de una sustancia que transporta la corriente por unidad de tiempo, en kg/día. Es el producto del caudal (L/s) por la concentración (mg/L) y por 0,0864, según el Decreto 1553 de 2024. La carga que admite el punto se calcula igual, con la concentración máxima del objetivo de calidad. El exceso es la diferencia entre las dos.",
     sirve: "Priorizar las corrientes por intervenir, cuantificar la reducción requerida en kg/día y programar las visitas de control a vertimientos.",
-    uso: "Al tocar una columna se abre el cálculo del punto. Debajo del mapa están el resumen para decidir y los tres pasos: exceso, tramo donde aumenta y trámites cercanos. Cada cifra corresponde al día de la muestra.",
+    uso: "Al tocar una columna se abre el cálculo del punto. Debajo del mapa están el resumen para decidir y los pasos: exceso, tramo donde aumenta, trámites cercanos y escenario de reducción. Cada cifra corresponde al día de la muestra.",
     datos: "Caudal aforado y concentración de laboratorio de la misma muestra. El límite sale de los acuerdos y resoluciones de objetivos de calidad. La carga es un valor calculado, no medido",
     tablas: "mdc_datoscampo (caudal), mdc_resultmue (concentración), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
   },
@@ -233,10 +233,11 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
 };
 
 /** Lo que explica cada paso de la carga contaminante. */
-export const DESCRIPCION_PASO: Record<1 | 2 | 3, string> = {
+export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4, string> = {
   1: "Compara en cada punto la carga calculada con la carga que admite. La barra es la carga que lleva y la raya negra, la que admite. Si la barra pasa la raya hay exceso, y la diferencia en kg/día es la reducción requerida para cumplir el objetivo de calidad.",
   2: "Balance de carga entre puntos consecutivos, de aguas arriba a aguas abajo. El tramo con mayor aumento en kg/día es donde se debe verificar primero la existencia y el cumplimiento de los vertimientos.",
   3: "Cruce espacial de cada punto con los trámites que tienen resolución, en un radio de 1, 2 o 5 km en línea recta. Indica qué expedientes revisar antes de la visita. La cercanía no prueba que un trámite cause la carga.",
+  4: "Calcula qué puntos entrarían en su objetivo de calidad si la carga de DBO5 bajara el porcentaje elegido. Apoya la definición de metas de reducción por corriente. Usa la última muestra con caudal; no reemplaza un modelo de calidad del agua.",
 };
 
 /** Sin sesión no salen los nombres de las tablas. */

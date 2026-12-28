@@ -6,7 +6,7 @@ import { PESOS_ICA7, subindicesIca7, type SubindicesIca7, type VariablesIca7 } f
 import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import type { FilaMunicipio, Panorama } from "@/lib/red-monitoreo-panorama";
 import { aniosComparables, avanceTotal, CAMBIO, MINIMO, type Avance } from "@/lib/red-monitoreo-avance";
-import { textoMeses } from "@/lib/red-monitoreo-cargas-texto";
+import { reduccionMinima, textoMeses } from "@/lib/red-monitoreo-cargas-texto";
 import { distanciaM } from "@/lib/negocios-verdes-medir";
 import { puntosPorVisitar, RADIO_ZONA, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
 import { diasDelMes } from "@/lib/red-monitoreo-satelite-calculos";
@@ -186,6 +186,30 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
   if (cargas.length) {
     const admisibles = cargaAdmisible(cargas, "DBO5").sort((a, b) => b.exceso - a.exceso);
     calculos.push(...sustentoCargas({ parametro: "DBO5", nombre: "DBO5", punto: admisibles[0] ?? cargas.reduce((a, b) => (b.carga > a.carga ? b : a)), tramo: null, admisible: admisibles[0] ?? null, repetido: null }).map((c) => ({ ...c, vista: "carga" as const, titulo: `Carga contaminante: ${c.titulo[0].toLowerCase()}${c.titulo.slice(1)}` })));
+  }
+
+  const conExceso = cargas.flatMap((c) => (c.admite !== null && c.kg > c.admite ? [{ ...c, admite: c.admite }] : [])).sort((a, b) => b.kg - b.admite - (a.kg - a.admite))[0];
+  if (conExceso) {
+    const { codigo, kg, admite } = conExceso;
+    const necesita = reduccionMinima(kg, admite);
+    calculos.push({
+      vista: "carga",
+      titulo: "Carga contaminante: escenario de reducción",
+      algoritmo: "Simulación de escenario: carga reducida frente a carga admisible",
+      mide: "Porcentaje mínimo en que debe bajar la carga de DBO5 de un punto para quedar dentro de su objetivo de calidad.",
+      objetivo: "Fijar metas de reducción y establecer en qué corrientes tendrían mayor efecto.",
+      formulas: [
+        { latex: tex`R_{min} = \left(1 - \frac{C_{adm}}{C_c}\right) \times 100`, explica: "Se aproxima al entero de arriba. Un punto que ya cumple necesita 0 %." },
+        { latex: tex`\text{Cumple si}\quad R \ge R_{min}`, explica: "R es la reducción elegida en pantalla. Se aplica por igual a todos los puntos." },
+      ],
+      ejemplo: { titulo: `Con los datos de ${codigo}, ${fechaTexto(conExceso.fecha)}`, latex: tex`R_{min} = \left(1 - \frac{${cifra(admite, 1)}}{${cifra(kg, 1)}}\right) \times 100 \approx ${necesita}\ \%` },
+      datos: [
+        { simbolo: "C_c", que: "Carga que lleva el punto, calculada con su caudal y su DBO5", fuente: "Resultado del cálculo de la carga; allí están sus tablas y campos", valor: `${conExceso.menorQue ? "< " : ""}${kilos(kg)} kg/día` },
+        { simbolo: "C_{adm}", que: "Carga que admite el punto con ese mismo caudal", fuente: "Resultado del cálculo de la carga admisible", valor: `${kilos(admite)} kg/día` },
+        { simbolo: "R", que: "Reducción de la carga", fuente: "La elige quien consulta", valor: "0 a 100 %" },
+      ],
+      notas: ["Usa el caudal de la última muestra. No modela el transporte ni la autodepuración entre puntos."],
+    });
   }
 
   if (f.agua?.evaluados)
