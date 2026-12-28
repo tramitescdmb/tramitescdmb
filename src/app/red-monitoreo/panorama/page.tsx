@@ -54,7 +54,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
         inicio={{
           vista: (Object.keys(VISTAS_RELIEVE) as ClaveVista[]).find((k) => k === uno("vista")) ?? "relieve",
           municipio: p.municipios.find((f) => f.municipio === uno("municipio"))?.municipio ?? null,
-          paso: uno("paso") === "2" ? 2 : uno("paso") === "3" && permisos ? 3 : 1,
+          paso: uno("paso") === "2" ? 2 : uno("paso") === "3" ? 3 : 1,
           rio: uno("rio"),
           parametro: uno("parametro"),
         }}

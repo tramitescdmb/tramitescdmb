@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { formatearFecha } from "@/lib/fecha";
 import { obtenerPermisosUsuario, puedeAccederSeccion, verificarSesion } from "@/lib/permisos";
 import { unirPermisos, type Permisos } from "@/lib/red-monitoreo-cruce";
+import { veredaDe } from "@/lib/red-monitoreo-municipios";
 import { sincaConfigurado } from "@/lib/sinca";
 import { puntosSincaCacheado, puntosSincaVisitasCacheado } from "@/lib/visor-puntos-externos";
 
@@ -19,8 +20,6 @@ export async function permisosAmbientales(): Promise<Permisos | null> {
     }),
     db.sincaResolucion.count({ where: { numeroResolucion: { not: null } } }),
   ]);
-  return {
-    total,
-    permisos: unirPermisos(visitas.puntos, solicitudes.puntos, tramites.map((t) => ({ clave: t.id, tipo: t.tramiteTipo.nombre, numero: t.numero, estado: "Aprobado", fecha: t.fechaCierre && formatearFecha(t.fechaCierre), lat: t.ubicacionLat!, lon: t.ubicacionLon!, enlace: `/expedientes/${t.id}` }))),
-  };
+  const permisosUnidos = unirPermisos(visitas.puntos, solicitudes.puntos, tramites.map((t) => ({ clave: t.id, tipo: t.tramiteTipo.nombre, numero: t.numero, estado: "Aprobado", fecha: t.fechaCierre && formatearFecha(t.fechaCierre), lat: t.ubicacionLat!, lon: t.ubicacionLon!, enlace: `/expedientes/${t.id}` })));
+  return { total, permisos: permisosUnidos.map((p) => ({ ...p, vereda: veredaDe(p.lat, p.lon) })) };
 }

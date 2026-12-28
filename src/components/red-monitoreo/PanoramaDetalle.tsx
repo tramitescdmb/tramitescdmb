@@ -13,6 +13,8 @@ import { CrucePermisos } from "@/components/red-monitoreo/CrucePermisos";
 import { RecorridoCargas } from "@/components/red-monitoreo/RecorridoCargas";
 import type { Recorridos } from "@/lib/red-monitoreo-recorridos";
 import { PasosCarga, type Paso } from "@/components/red-monitoreo/PasosCarga";
+import { ZonasVisita } from "@/components/red-monitoreo/ZonasVisita";
+import type { Zona } from "@/lib/red-monitoreo-zonas";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 const PRIORIDADES = 8;
@@ -83,19 +85,20 @@ const COMPARACION: Partial<Record<ClaveVista, { icono: typeof Flame; titulo: str
   },
 };
 
-type Props = { vista: ClaveVista; elegido: string | null; municipios: FilaMunicipio[]; puntos: PuntoPanorama[]; prioridades: Prioridad[]; frasesCarga: string[]; rangoAgua: Rango | null; rangoLluvia: Rango | null; rangoIncendios: Rango | null; periodo: Rango | null; interno: boolean; /** Null para quien no puede consultar SINCA. */ permisos: Permisos | null; /** El punto tocado en el mapa. */ punto?: PuntoPanorama; radio: { km: Radio; cambiar: (km: Radio) => void }; pasos: { paso: Paso; cambiar: (p: Paso) => void }; recorridos: Recorridos; inicio?: { parametro?: string; rio?: string } };
+type Props = { vista: ClaveVista; elegido: string | null; municipios: FilaMunicipio[]; puntos: PuntoPanorama[]; prioridades: Prioridad[]; frasesCarga: string[]; rangoAgua: Rango | null; rangoLluvia: Rango | null; rangoIncendios: Rango | null; periodo: Rango | null; interno: boolean; /** Null para quien no puede consultar SINCA. */ permisos: Permisos | null; /** El punto tocado en el mapa. */ punto?: PuntoPanorama; radio: { km: Radio; cambiar: (km: Radio) => void }; pasos: { paso: Paso; cambiar: (p: Paso) => void }; recorridos: Recorridos; zonas: Zona[]; alVer: (id: string) => void; inicio?: { parametro?: string; rio?: string } };
 
 /** Lo que va debajo del mapa: el detalle de la vista elegida, en la jurisdicción o en el municipio que se toque. */
-export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridades, frasesCarga, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos, punto, radio, pasos, recorridos, inicio }: Props) {
+export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridades, frasesCarga, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos, punto, radio, pasos, recorridos, zonas, alVer, inicio }: Props) {
   const lugar = elegido ?? "la jurisdicción";
   const propios = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (elegido ? x.municipio === elegido : x.municipio));
   if (vista === "carga")
     return (
       <>
-        <PasosCarga paso={pasos.paso} alCambiar={pasos.cambiar} conTramites={permisos !== null} />
+        <PasosCarga paso={pasos.paso} alCambiar={pasos.cambiar} />
         {pasos.paso === 1 && <CargaLugar lugar={lugar} puntos={propios(puntos)} frases={frasesCarga} interno={interno} conMunicipio={!elegido} foco={punto?.codigo} />}
         {pasos.paso === 2 && <RecorridoCargas key={`${elegido}|${punto?.codigo}`} {...{ recorridos, interno, inicio }} municipio={elegido} punto={punto?.codigo} />}
-        {pasos.paso === 3 && permisos && <CrucePermisos lugar={punto?.codigo ?? lugar} datos={permisos} puntos={(punto ? [punto] : propios(puntos)).flatMap(paraCruce)} radio={radio} unico={Boolean(punto)} />}
+        {pasos.paso === 3 && !(punto && permisos) && <ZonasVisita lugar={lugar} zonas={zonas} datos={permisos} radio={radio} alVer={alVer} />}
+        {pasos.paso === 3 && permisos && punto && <CrucePermisos lugar={punto.codigo} datos={permisos} puntos={paraCruce(punto)} radio={radio} unico />}
       </>
     );
   if (vista === "agua") {

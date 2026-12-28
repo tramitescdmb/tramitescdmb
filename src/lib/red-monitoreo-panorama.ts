@@ -7,7 +7,7 @@ import { catalogoRed, disponibilidad, ETIQUETA_CACHE, type Busqueda } from "@/li
 import { CATEGORIAS_AGUA, categoriaAgua, mediana, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import type { VariablesIca7 } from "@/lib/red-monitoreo-ica7";
 import { ARCHIVO, enJurisdiccion, incendiosHasta, sinArchivo } from "@/lib/red-monitoreo-incendios";
-import { municipioEstacion } from "@/lib/red-monitoreo-municipios";
+import { municipioEstacion, veredaDe } from "@/lib/red-monitoreo-municipios";
 import { codigoPunto, corrienteDe, CORRIENTES, cumplimiento, textoObjetivo, tramoDe, type Objetivo } from "@/lib/red-monitoreo-rios";
 import { lluviaMeses, PRIMER_MES, ultimosMeses } from "@/lib/red-monitoreo-satelite";
 import { diasDelMes, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
@@ -17,7 +17,7 @@ import territorio from "@/lib/red-monitoreo-territorio.json";
 type Color = { nombre: string; fondo: string; texto: string };
 export type PuntoPanorama = { id: string; codigo: string; nombre: string; red: "AIRE" | "MDC"; lat: number; lon: number; municipio: string | null; valor: string; medido: number; fecha: string; categoria: Color; carga?: CargaPunto };
 /** DBO5 en kg/día de la última muestra con caudal. `admite` es null donde el tramo no tiene objetivo o no se puede saber si lo pasa. */
-export type CargaPunto = { caudal: number; concentracion: number; menorQue: boolean; fecha: string; kg: number; admite: number | null; corriente: string };
+export type CargaPunto = { caudal: number; concentracion: number; menorQue: boolean; fecha: string; kg: number; admite: number | null; corriente: string; vereda: string | null };
 export type CargaMunicipio = { puntos: number; mayor: CargaPunto & { codigo: string }; pasan: number; evaluados: number };
 export type AguaMunicipio = { puntos: number; mediana: number; categoria: Color; cumplen: number; evaluados: number };
 export type FilaMunicipio = {
@@ -82,7 +82,11 @@ const redes = unstable_cache(
       if ((conCarga.get(m.codigo)?.fecha ?? "") > m.fecha) continue;
       const kg = carga(m.caudal, m.concentracion);
       const [admisible] = cargaAdmisible([{ ...m, carga: kg }], "DBO5");
-      conCarga.set(m.codigo, { caudal: m.caudal, concentracion: m.concentracion, menorQue: m.menorQue, fecha: m.fecha, kg, admite: admisible?.admite ?? null, corriente: corrienteDe(m.codigo).nombre });
+      conCarga.set(m.codigo, { caudal: m.caudal, concentracion: m.concentracion, menorQue: m.menorQue, fecha: m.fecha, kg, admite: admisible?.admite ?? null, corriente: corrienteDe(m.codigo).nombre, vereda: null });
+    }
+    for (const x of porId.values()) {
+      const c = x.red === "MDC" && conCarga.get(codigoPunto(x.codigo));
+      if (c && x.latitud !== null && x.longitud !== null) c.vereda = veredaDe(x.latitud, x.longitud);
     }
 
     // Sin periodo se muestra el último día de cada estación; con periodo, su día típico: la mediana de los días válidos.
@@ -150,7 +154,7 @@ const redes = unstable_cache(
     const medianaAgua = enTotal.length ? mediana(enTotal) : null;
     return { medianaAgua, rangoAire, rangoAgua, puntos, prioridades, filas, muestras: agua?.muestras ?? 0 };
   },
-  ["red-monitoreo-panorama-4"],
+  ["red-monitoreo-panorama-5"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 

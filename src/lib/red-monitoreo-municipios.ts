@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { municipioEnJurisdiccion, veredaEnJurisdiccion } from "@/lib/jurisdiccion-cdmb-servidor";
 import { distanciaM, puntoEnPoligono } from "@/lib/negocios-verdes-medir";
 import type { Limite } from "@/lib/red-monitoreo-visor";
 
@@ -41,3 +42,16 @@ export function municipioDe(lat: number, lon: number): string | null {
 
 /** Municipio de la estación por sus coordenadas; vacío sin coordenadas o por fuera de la jurisdicción. */
 export const municipioEstacion = (e: { latitud: number | null; longitud: number | null }) => (e.latitud === null || e.longitud === null ? null : municipioDe(e.latitud, e.longitud));
+
+const veredas = new Map<string, string | null>();
+/** Vereda donde cae un punto. Las coordenadas de los trámites casi no cambian: cada una se busca una sola vez. */
+export function veredaDe(lat: number, lon: number): string | null {
+  const clave = `${lat},${lon}`;
+  let v = veredas.get(clave);
+  if (v === undefined) {
+    const municipio = municipioEnJurisdiccion(lat, lon);
+    v = municipio && veredaEnJurisdiccion(lat, lon, municipio);
+    veredas.set(clave, v);
+  }
+  return v;
+}

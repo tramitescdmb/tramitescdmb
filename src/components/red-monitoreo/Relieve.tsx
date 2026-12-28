@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+import { RADIO_ZONA, type Zona } from "@/lib/red-monitoreo-zonas";
 import { CLASES, textoDistancia, type Cercano } from "@/lib/red-monitoreo-cruce";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
-import { colorColumna } from "@/lib/red-monitoreo-panorama-vistas";
+import { ALTURAS, colorColumna, SIN_DATO } from "@/lib/red-monitoreo-panorama-vistas";
 
 type Malla = { oeste: number; sur: number; paso: number; columnas: number; filas: number };
 type Geo = { features: { properties: { nombre?: string }; geometry: { type: string; coordinates: unknown } }[] };
@@ -14,16 +15,6 @@ type Geo = { features: { properties: { nombre?: string }; geometry: { type: stri
 const ESCALA = 100;
 export const AUMENTO = 3;
 const METRO = ESCALA / 111_320;
-
-/** Color por altura: valle, ladera, bosque alto y páramo. Tonos claros, sin verdes oscuros. */
-const ALTURAS: [number, string][] = [
-  [0, "#cfe8d6"],
-  [700, "#b9dfc6"],
-  [1500, "#d7e3b5"],
-  [2400, "#ecdfb8"],
-  [3200, "#e6cfae"],
-  [4200, "#fbf7ef"],
-];
 
 /** Alto de la columna de mayor carga, y cuántas llevan su cifra encima. */
 const ALTO_CARGA = 17;
@@ -37,9 +28,10 @@ const ROTULO_ELEGIDO = "absolute left-0 top-0 z-10 whitespace-nowrap rounded-sm 
 /** Trámites de `cerca` que llevan número en el mapa y en la lista del panel. */
 export const NUMERADOS = 5;
 export type Entorno = { punto: PuntoPanorama; km: number; cerca: Cercano[] };
+const NINGUNA: Zona[] = [];
 type Bajo = { x: number; y: number; punto?: PuntoPanorama; permiso?: Cercano };
 
-type Escena = { rodear: (entorno: Entorno | null) => void; poner: (puntos: PuntoPanorama[]) => void; pintar: (colores: Record<string, string | null> | null, elegido: string | null) => void; ver: (p: { agua: boolean; aire: boolean; carga: boolean }) => void; girar: (si: boolean) => void; enfocar: (municipio: string | null) => void; acercar: (factor: number) => void; cerrar: () => void };
+type Escena = { rodear: (entorno: Entorno | null, zonas: Zona[]) => void; poner: (puntos: PuntoPanorama[]) => void; pintar: (colores: Record<string, string | null> | null, elegido: string | null) => void; ver: (p: { agua: boolean; aire: boolean; carga: boolean }) => void; girar: (si: boolean) => void; enfocar: (municipio: string | null) => void; acercar: (factor: number) => void; cerrar: () => void };
 
 type Props = {
   malla: Malla;
@@ -55,12 +47,14 @@ type Props = {
   carga?: boolean;
   /** El punto de carga elegido, con los trámites que tiene alrededor. La vista se acerca a él. */
   entorno?: Entorno | null;
+  /** Zonas por visitar. Se marcan cuando no hay un punto elegido. */
+  zonas?: Zona[];
   girar?: boolean;
   className?: string;
 };
 
 /** La jurisdicción en relieve, con sus corrientes y estaciones. Se gira y acerca con el ratón o los dedos; al tocar un municipio, queda elegido. */
-export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, capas, carga = false, entorno = null, girar = false, className = "" }: Props) {
+export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, capas, carga = false, entorno = null, zonas = NINGUNA, girar = false, className = "" }: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const rotulos = useRef<HTMLDivElement>(null);
   const escena = useRef<Escena | null>(null);
@@ -91,7 +85,7 @@ export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, ca
   }, [terreno]);
 
   useEffect(() => escena.current?.poner(puntos), [puntos, estado]);
-  useEffect(() => escena.current?.rodear(entorno), [entorno, puntos, estado]);
+  useEffect(() => escena.current?.rodear(entorno, zonas), [entorno, zonas, puntos, estado]);
   useEffect(() => escena.current?.pintar(colores, elegido), [colores, elegido, estado]);
   const conEntorno = entorno !== null;
   useEffect(() => {
@@ -259,6 +253,7 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
   let columnasCarga: Columna[] = [];
   let cifras: Rotulo[] = [];
   let numeros: Rotulo[] = [];
+  let conFoco = false;
   let cercaDelPunto: Cercano[] = [];
   const alrededor = new T.Group();
   mundo.add(alrededor);
@@ -363,7 +358,7 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
     if (!grupos.CARGA.visible) for (const { el } of cifras) el.style.visibility = "hidden";
     // En la vista de carga mandan las cifras de las columnas; los nombres ocupan lo que quede libre.
     // Junto a un punto elegido van primero su cifra y los números de los trámites.
-    const orden = numeros.length || cercaDelPunto.length || alrededor.children.length ? [cifras[0], ...numeros, ...cifras.slice(1), ...porTamano] : [porTamano[0], ...(grupos.CARGA.visible ? cifras : []), ...porTamano.slice(1)];
+    const orden = conFoco ? [cifras[0], ...numeros, ...cifras.slice(1), ...porTamano] : numeros.length ? [...numeros, porTamano[0], ...cifras, ...porTamano.slice(1)] : [porTamano[0], ...(grupos.CARGA.visible ? cifras : []), ...porTamano.slice(1)];
     for (const { lugar, el } of orden) {
       v.copy(lugar).project(camara);
       const [x, y] = [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h];
@@ -459,7 +454,7 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
 
   return {
     pintar(colores, elegido) {
-      const [c, blanco, gris] = [new T.Color(), new T.Color("#f5f4ef"), new T.Color("#dedbd2")];
+      const [c, blanco, gris] = [new T.Color(), new T.Color("#f5f4ef"), new T.Color(SIN_DATO)];
       const fijos = colores && nombres.map((m) => (colores[m] ? new T.Color(colores[m]!) : gris));
       const k = elegido ? nombres.indexOf(elegido) + 1 : 0;
       for (let i = 0; i < n; i++) {
@@ -477,7 +472,7 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
       poner(puntos);
       pedir();
     },
-    rodear(entorno) {
+    rodear(entorno, zonas) {
       for (const o of alrededor.children as InstanceType<typeof T.Mesh>[]) {
         o.geometry.dispose();
         (o.material as InstanceType<typeof T.Material>).dispose();
@@ -487,30 +482,48 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
       numeros = [];
       cercaDelPunto = [];
       alAcercar(null);
-      if (!entorno) {
-        escalar(null, 0);
-        return pedir();
-      }
-      const { punto, km } = entorno;
-      const radio = km * 1000 * METRO;
+      conFoco = entorno !== null;
       const sobre = (lat: number, lon: number, alza = 0) => new T.Vector3(enX(lon), enY(alturaEn(lat, lon)) + alza, enZ(lat));
-      escalar(punto.id, radio);
-      cercaDelPunto = entorno.cerca.filter((p) => de[indice(p.lat, p.lon)]);
-
       const linea = (xs: number[], color: string, grosor: number) => {
         const g = new LineSegmentsGeometry();
         g.setPositions(xs);
         alrededor.add(new LineSegments2(g, new LineMaterial({ color: new T.Color(color).getHex(), linewidth: grosor })));
       };
       const LADOS = 120;
-      const vuelta = Array.from({ length: LADOS + 1 }, (_, i) => {
-        const a = (i / LADOS) * 2 * Math.PI;
-        const [lat, lon] = [punto.lat + (Math.sin(a) * radio) / ESCALA, punto.lon + (Math.cos(a) * radio) / kx];
-        return { dentro: de[indice(lat, lon)] > 0, v: sobre(lat, lon, radio * 0.02) };
-      });
-      const aro = vuelta.slice(1).flatMap((b, i) => (b.dentro && vuelta[i].dentro ? [...vuelta[i].v, ...b.v] : []));
-      if (aro.length) linea(aro, "#1c4a36", 2);
+      const circulo = (centro: { lat: number; lon: number }, radio: number, alza: number) => {
+        const vuelta = Array.from({ length: LADOS + 1 }, (_, i) => {
+          const a = (i / LADOS) * 2 * Math.PI;
+          const [lat, lon] = [centro.lat + (Math.sin(a) * radio) / ESCALA, centro.lon + (Math.cos(a) * radio) / kx];
+          return { dentro: de[indice(lat, lon)] > 0, v: sobre(lat, lon, alza) };
+        });
+        const aro = vuelta.slice(1).flatMap((b, i) => (b.dentro && vuelta[i].dentro ? [...vuelta[i].v, ...b.v] : []));
+        if (aro.length) linea(aro, "#1c4a36", 2);
+      };
+      const numero = (texto: string, color: string, lugar: InstanceType<typeof T.Vector3>, tamano: string): Rotulo => {
+        const el = document.createElement("span");
+        el.textContent = texto;
+        el.className = `absolute left-0 top-0 flex items-center justify-center rounded-full border border-white text-[11px] font-semibold text-white ${tamano}`;
+        el.style.backgroundColor = color;
+        el.style.visibility = "hidden";
+        rotulos.appendChild(el);
+        return { lugar, el };
+      };
+      if (!entorno) {
+        escalar(null, 0);
+        numeros = zonas.map((z) => {
+          const [p] = z.puntos;
+          circulo(p, RADIO_ZONA * 1000 * METRO, 0.3);
+          const columna = columnasCarga.find((c) => c.id === p.id);
+          return numero(`Zona ${z.n}`, "#1c4a36", columna ? columna.lugar.clone().setY(columna.lugar.y + 0.6) : sobre(p.lat, p.lon, 2), "h-6 px-2");
+        });
+        return pedir();
+      }
+      const { punto, km } = entorno;
+      const radio = km * 1000 * METRO;
+      escalar(punto.id, radio);
+      cercaDelPunto = entorno.cerca.filter((p) => de[indice(p.lat, p.lon)]);
 
+      circulo(punto, radio, radio * 0.02);
       if (cercaDelPunto.length) {
         const r = radio * 0.028;
         const c = new T.Color();
@@ -530,15 +543,7 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
           })).flat();
         });
         linea(rayas, "#44403c", 1.4);
-        numeros = primeros.map((p) => {
-          const el = document.createElement("span");
-          el.textContent = String(entorno.cerca.indexOf(p) + 1);
-          el.className = "absolute left-0 top-0 flex h-5 w-5 items-center justify-center rounded-full border border-white text-[11px] font-semibold text-white";
-          el.style.backgroundColor = CLASES[p.clase].color;
-          el.style.visibility = "hidden";
-          rotulos.appendChild(el);
-          return { lugar: sobre(p.lat, p.lon, radio * 0.09), el };
-        });
+        numeros = primeros.map((p) => numero(String(entorno.cerca.indexOf(p) + 1), CLASES[p.clase].color, sobre(p.lat, p.lon, radio * 0.09), "h-5 w-5"));
       }
       mando.minDistance = radio * 1.5;
       const centro = sobre(punto.lat, punto.lon);
