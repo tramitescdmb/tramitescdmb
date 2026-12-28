@@ -34,7 +34,7 @@ export type FilaMunicipio = {
   /** Null si el periodo queda por fuera del archivo de la NASA. */
   incendios: number | null;
 };
-export type Prioridad = { id: string; codigo: string; nombre: string; municipio: string | null; vereda: string | null; corriente: string; rio: string | null; tramo: string; uso: string; norma: string; cumplen: number; evaluados: number; peor: { parametro: string; unidad: string; valor: number; objetivo: string; veces: number } | null };
+export type Prioridad = { id: string; codigo: string; nombre: string; municipio: string | null; lat: number | null; lon: number | null; vereda: string | null; corriente: string; rio: string | null; tramo: string; uso: string; norma: string; cumplen: number; evaluados: number; peor: { parametro: string; unidad: string; valor: number; objetivo: string; veces: number } | null };
 
 /** Meses de muestreo que resume la columna del agua: con menos, varios municipios quedan sin dato. */
 export const DIAS_AGUA = 730;
@@ -126,7 +126,7 @@ const redes = unstable_cache(
       const peor = evaluados.filter((x) => x.veces > 1).sort((a, b) => b.veces - a.veces)[0];
       const p = peor && parametroDe("MDC", peor.parametro)!;
       return [{
-        id, codigo, nombre: e.nombre, municipio: e.municipio, vereda: e.latitud !== null && e.longitud !== null ? veredaDe(e.latitud, e.longitud) : null, corriente: corrienteDe(codigo).nombre,
+        id, codigo, nombre: e.nombre, municipio: e.municipio, lat: e.latitud, lon: e.longitud, vereda: e.latitud !== null && e.longitud !== null ? veredaDe(e.latitud, e.longitud) : null, corriente: corrienteDe(codigo).nombre,
         rio: CORRIENTES.find((c) => c.puntos.includes(codigo))?.clave ?? null,
         tramo: tramo.clave, uso: tramo.uso, norma: tramo.norma,
         cumplen: evaluados.reduce((t, x) => t + x.cumplen, 0), evaluados: evaluados.reduce((t, x) => t + x.total, 0),
@@ -150,7 +150,7 @@ const redes = unstable_cache(
     const medianaAgua = enTotal.length ? mediana(enTotal) : null;
     return { medianaAgua, rangoAire, rangoAgua, puntos, prioridades, filas, muestras: agua?.muestras ?? 0 };
   },
-  ["red-monitoreo-panorama-6"],
+  ["red-monitoreo-panorama-7"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 

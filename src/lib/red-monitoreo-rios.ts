@@ -266,7 +266,8 @@ export const CORRIENTES: { clave: string; nombre: string; puntos: string[]; unid
 export const PUNTOS_CON_COORDENADAS = Object.keys(PUNTOS);
 
 /** El código como lo escribe el informe: sin espacios («RV - 05» es RV-05). */
-export const codigoPunto = (codigo: string) => codigo.replace(/\s+/g, "").toUpperCase();
+/** La red del río Tona antepone otro código al del punto: «RC2/RT-02A» es RT-02A en los informes que fijan los objetivos. */
+export const codigoPunto = (codigo: string) => codigo.replace(/\s+/g, "").toUpperCase().replace(/^RC\d+\//, "");
 
 /** Completa las coordenadas de un punto de agua cuando la base de origen no las trae. */
 export function conCoordenadas<T extends { red: string; codigo: string; latitud: number | null; longitud: number | null }>(e: T): T {

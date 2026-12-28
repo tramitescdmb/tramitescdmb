@@ -44,6 +44,7 @@ describe("recorrido de los ríos", () => {
     expect(tramoDe("SL-04")!.objetivos.PH).toEqual({ min: 4.5, max: 9 });
     expect(tramoDe("QA-01")).toBeNull();
     expect(codigoPunto("RV - 05")).toBe("RV-05");
+    expect(tramoDe(codigoPunto("RC2/RT-02A"))).not.toBeNull();
   });
 
   it("evalúa el objetivo con el límite incluido y omite lo que no se puede saber", () => {

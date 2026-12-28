@@ -6,6 +6,8 @@ import { PESOS_ICA7, subindicesIca7, type SubindicesIca7, type VariablesIca7 } f
 import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import type { FilaMunicipio, Panorama } from "@/lib/red-monitoreo-panorama";
 import { textoMeses } from "@/lib/red-monitoreo-cargas-texto";
+import { distanciaM } from "@/lib/negocios-verdes-medir";
+import { puntosPorVisitar, RADIO_ZONA, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
 import { diasDelMes } from "@/lib/red-monitoreo-satelite-calculos";
 
 /**
@@ -253,6 +255,35 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       ],
   });
   return calculos;
+}
+
+/** Las zonas por visitar: qué puntos entran, con qué prioridad y cómo se agrupan. El ejemplo es la primera zona. */
+export function sustentoZonas(p: Panorama): Calculo[] {
+  const [zona] = zonasPorVisitar(puntosPorVisitar(p.puntos, p.prioridades));
+  if (!zona) return [];
+  const [centro, vecino] = zona.puntos;
+  const metros = vecino && distanciaM([centro.lat, centro.lon], [vecino.lat, vecino.lon]);
+  const grados = (x: { lat: number; lon: number }) => `${exacto(x.lat, 5)}; ${exacto(x.lon, 5)}`;
+  return [{
+    vista: "zonas",
+    titulo: "Prioridad y agrupación de las zonas",
+    algoritmo: `Clasificación por reglas y agrupación por proximidad, ${RADIO_ZONA} km`,
+    mide: "Qué puntos incumplen, con qué prioridad se visitan y cuáles quedan en la misma salida.",
+    objetivo: "Ordenar las visitas de control según el incumplimiento medido.",
+    formulas: [
+      { latex: tex`\begin{cases} \text{Alta} & E > 0 \ \text{ o } \ P < 60 \\ \text{Media} & 60 \le P < 80 \\ \text{Baja} & P \ge 80 \ \text{ y } \ M \text{ fuera de } O \end{cases}`, explica: "Orden: prioridad, exceso de carga de mayor a menor y porcentaje de cumplimiento de menor a mayor." },
+      { latex: tex`d = 2R\,\arcsin\sqrt{\sin^2\frac{\Delta\varphi}{2} + \cos\varphi_1 \cos\varphi_2 \sin^2\frac{\Delta\lambda}{2}} \le ${RADIO_ZONA}\ \text{km}`, explica: "Se toma el punto más crítico y se le unen los que cumplen esta distancia, en línea recta. Con los que quedan se repite hasta terminar." },
+    ],
+    ejemplo: { titulo: `Zona 1, ${centro.codigo}`, latex: tex`E = ${cifra(centro.exceso, 1)}\ \text{kg/día}, \quad P = \frac{${cifra(centro.cumplen)}}{${cifra(centro.evaluados)}} \times 100 = ${Math.floor((centro.cumplen / centro.evaluados) * 100)}\ \%${metros === undefined ? "" : tex`, \quad d = ${cifra(metros / 1000, 2)}\ \text{km}`}` },
+    datos: [
+      { simbolo: "E", que: "Exceso de carga de DBO5 en la última muestra con caudal. Su cálculo está más abajo", fuente: "Resultado del cálculo", valor: `${exacto(centro.exceso, 1)} kg/día` },
+      { simbolo: "P", que: "Porcentaje de resultados que cumplen el objetivo de su tramo", tabla: "mdc_resultmue y mdc_datoscampo", campo: "valor_rem y valor_dca, según el parámetro (sigla_sus)", valor: `${centro.cumplen} de ${centro.evaluados}` },
+      { simbolo: tex`M,\ O`, que: "Valor central de cada parámetro y su objetivo. Se muestra el que más se aleja", fuente: "Acuerdos y resoluciones de la CDMB, en «Marco normativo»", valor: centro.peor ? `${centro.peor.parametro}: ${exacto(centro.peor.valor)} frente a ${centro.peor.objetivo} ${centro.peor.unidad}` : "Todos dentro del objetivo" },
+      { simbolo: tex`\varphi,\ \lambda`, que: `Latitud y longitud de ${vecino ? `${centro.codigo} y ${vecino.codigo}` : centro.codigo}`, fuente: "Informes de objetivos de calidad de la CDMB", valor: [centro, ...(vecino ? [vecino] : [])].map(grados).join(" y ") },
+      { simbolo: "R", que: "Radio de la Tierra", fuente: CONSTANTE, valor: "6.371 km" },
+    ],
+    notas: ["El radio y los cortes de 60 y 80 % son criterios de programación definidos en el SIC, no límites de una norma."],
+  }];
 }
 
 /** La muestra que ilustra la carga: la que cierra el tramo señalado o, sin él, la del punto más bajo. */
