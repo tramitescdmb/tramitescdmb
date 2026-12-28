@@ -52,7 +52,7 @@ export function EncabezadoNV({ logoUrl }: { logoUrl: string }) {
                 href={href}
                 onClick={() => setAbierto(false)}
                 aria-current={a ? "page" : undefined}
-                className={`mb-1.5 mr-1 rounded-[6px] px-3.5 py-2 text-[13px] text-nv-texto transition-colors ${a ? "bg-nv-menu font-semibold" : "hover:bg-nv-claro"}`}
+                className={`mb-1.5 mr-1 rounded-[6px] px-3.5 py-2 text-[13px] text-nv-texto transition-colors ${a ? "bg-nv-lima font-semibold" : "hover:bg-nv-claro"}`}
               >
                 {texto}
               </Link>
@@ -63,7 +63,7 @@ export function EncabezadoNV({ logoUrl }: { logoUrl: string }) {
           </Link>
         </nav>
       </div>
-      <div className="h-[3px] bg-nv-menu" />
+      <div className="h-[3px] bg-nv-lima" />
     </header>
   );
 }
