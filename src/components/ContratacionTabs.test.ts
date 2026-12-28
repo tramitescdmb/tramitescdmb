@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemActivoGecon } from "./ContratacionTabs";
+import { itemActivoGecon, RUTA_SOLICITUDES } from "./ContratacionTabs";
 
 const item = (href: string, prefijo?: boolean) => ({ href, label: href, prefijo });
 
@@ -13,9 +13,9 @@ describe("itemActivoGecon", () => {
   });
 
   it("la ficha de una solicitud marca «Solicitudes», pero «Nueva solicitud» no", () => {
-    const lista = item("/contratacion/prestacion-servicios");
-    expect(itemActivoGecon(lista, "/contratacion/prestacion-servicios/abc")).toBe(true);
-    expect(itemActivoGecon(lista, "/contratacion/prestacion-servicios/nueva")).toBe(false);
+    expect(RUTA_SOLICITUDES.test("/contratacion/prestacion-servicios")).toBe(true);
+    expect(RUTA_SOLICITUDES.test("/contratacion/prestacion-servicios/abc")).toBe(true);
+    expect(RUTA_SOLICITUDES.test("/contratacion/prestacion-servicios/nueva")).toBe(false);
   });
 
   it("las demás opciones respetan el prefijo", () => {
