@@ -6,8 +6,12 @@
 // FO132. El supervisor verifica la planilla, firma el FO132, carga y firma su informe (A-BS-FO116) y el control de procesos
 // (E-GE-FO02), y marca el informe revisado o lo devuelve con motivo. La Unidad Gestora carga el documento equivalente (lo
 // firma el contratista) y, con el informe revisado, el acta de recibo y pago parcial (A-BS-FO127: supervisor, contratista y,
-// al final, el Subdirector, que con su firma aprueba el pago). Las evidencias van solo en SECOP II, donde el contratista
-// radica la cuenta y el supervisor la aprueba.
+// al final, el Subdirector, que con su firma aprueba el pago). El contratista radica la cuenta en SECOP II y el supervisor
+// la aprueba allá.
+//
+// Evidencias (decisión del 28-dic-2026, cambia la del 7-dic): el contratista las carga en GECON por obligación (o marca la
+// obligación «sin actividad»), GECON le arma el ZIP para SECOP II y quedan guardadas en la Corporación
+// (gecon-obligaciones-servidor.ts).
 //
 // PR C: el Subdirector aprueba el pago con su firma del acta (GECON lo marca aprobado en cuanto el acta y el documento
 // equivalente quedan con todas sus firmas) o lo rechaza con motivo, y vuelve al contratista. Con eso GECON arma los dos
@@ -56,6 +60,7 @@ import { jefesQueFirmanRt } from "@/lib/gecon-solicitudes";
 import { asignarFirmantes } from "@/lib/solicitudes-firma";
 import { permisosEnExpediente, puedeEditarSinTrazaDocumentoContrato, puedeMarcarCuentaPagada, type PermisosUsuario } from "@/lib/permisos";
 import { avisarInformeDelMes } from "@/lib/gecon-informe-mes-avisos";
+import { faltantesEvidencias } from "@/lib/gecon-obligaciones";
 
 export class ErrorInforme extends Error {
   constructor(
@@ -167,7 +172,7 @@ async function datosDelMes(e: ExpedienteInforme, clave: string) {
   const { periodo, numero, ultimoMes } = periodoDe(e, clave);
   const codigoActa = codigoActaDelMes(ultimoMes);
   const codigosDelMes = documentosDelMes(ultimoMes).map((d) => d.codigo);
-  const [informe, documentos, requisitos, eventos, subdirector, espejo] = await Promise.all([
+  const [informe, documentos, requisitos, eventos, subdirector, espejo, obligaciones, evidencias] = await Promise.all([
     db.informeMensualContrato.findUnique({ where: { expedienteId_periodo: { expedienteId, periodo: clave } } }),
     db.documentoContrato.findMany({
       where: { expedienteId, periodoMes: clave, requisito: { codigoFormato: { in: codigosDelMes } } },
@@ -182,6 +187,12 @@ async function datosDelMes(e: ExpedienteInforme, clave: string) {
     }),
     subdirectorDe(e),
     db.secopContratoEspejo.findUnique({ where: { expedienteId }, select: { sincronizadoEn: true } }),
+    db.obligacionContrato.findMany({ where: { expedienteId }, orderBy: { orden: "asc" }, select: { id: true, orden: true, texto: true } }),
+    db.evidenciaInformeMes.findMany({
+      where: { expedienteId, periodo: clave },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, obligacionId: true, storagePath: true, nombre: true, tamano: true, sinActividad: true, nota: true, createdAt: true },
+    }),
   ]);
   const estado: EstadoInformeMensual = informe?.estado ?? "PENDIENTE";
   const hoy = hoyColombia();
@@ -210,7 +221,10 @@ async function datosDelMes(e: ExpedienteInforme, clave: string) {
       documento: documentos.find((d) => d.requisito?.codigoFormato === r.codigo) ?? null,
       bloqueado: documentoBloqueado(r.codigo, estado),
     })),
-    faltanParaEnviar: faltantesParaAccion("ENVIAR", docs, { planillaOk, contratistaUsuarioId, nombres }),
+    faltanParaEnviar: [...faltantesParaAccion("ENVIAR", docs, { planillaOk, contratistaUsuarioId, nombres }), ...faltantesEvidencias(obligaciones, evidencias)],
+    /** Obligaciones del contrato y evidencias de este mes (por obligación). */
+    obligaciones,
+    evidencias,
     faltanParaRevisar: faltantesParaAccion("REVISAR", docs, { planillaOk: true, planillaVerificada: true, supervisoresIds, nombres }),
     faltanParaAprobar: faltantesParaAccion("APROBAR", docs, { planillaOk: true, contratistaUsuarioId, supervisoresIds, subdirectorId: subdirector?.id, nombres, codigoActa }),
     paquetes: { CUENTA: paquete("CUENTA"), APROBACION: paquete("APROBACION") } satisfies Record<PaqueteSecop, string[]>,

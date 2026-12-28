@@ -97,6 +97,8 @@ import { PedirCuentaDominioBoton } from "@/components/PedirCuentaDominioBoton";
 import { estadoCuentaDominio, puedePedirCuentaDominio } from "@/lib/gecon-cuenta-dominio";
 import { faltaEnlaceSecop } from "@/lib/gecon-secop-enlace";
 import { resumenInformesDelMes, rolesEnInforme } from "@/lib/gecon-informe-mes-servidor";
+import { edicionObligaciones, obligacionesDelContrato } from "@/lib/gecon-obligaciones-servidor";
+import { ObligacionesContrato } from "@/components/gecon/ObligacionesContrato";
 import { aplicaInformeDelMes, CLASE_ESTADO_INFORME, documentoDelMes, ETIQUETA_ESTADO_INFORME } from "@/lib/gecon-informe-mes";
 import { polizasVigentes } from "@/lib/gecon-cierre-expediente";
 import { RetrocederEtapaBoton } from "@/components/RetrocederEtapaBoton";
@@ -317,6 +319,15 @@ export default async function DetalleExpedienteContractualPage({
         })
       : Promise.resolve(null);
 
+  // CD-CPS: obligaciones del contratista (las registra el supervisor con el acta de inicio; 28-dic-2026).
+  const obligacionesP =
+    aplicaInformeDelMes(expediente) && expediente.etapaActual !== "PRECONTRACTUAL" && !soloPorTarea
+      ? Promise.all([obligacionesDelContrato(id), edicionObligaciones(permisos, expediente, session.userId)]).catch((e) => {
+          console.error("obligacionesDelContrato falló:", e);
+          return null;
+        })
+      : Promise.resolve(null);
+
   const cerrado = expediente.cerrado;
   const supervisorSecopPendiente =
     Boolean(expediente.supervisorSecopNombre) &&
@@ -381,6 +392,7 @@ export default async function DetalleExpedienteContractualPage({
   const cuentaDominio = await cuentaDominioP;
   const faltaEnlace = await faltaEnlaceP;
   const informesMes = await informesMesP;
+  const obligacionesContrato = await obligacionesP;
   const usuariosOpciones = usuariosOpcionesCrudo.map((u) => ({ id: u.id, nombre: u.nombre, dependenciaNombre: u.dependencia?.nombre ?? null }));
   const supervisoresOpciones = supervisoresDisponibles.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
   const personalOpciones = personalDisponible.map((s) => ({ id: s.id, nombre: s.nombre, dependenciaNombre: s.dependencia?.nombre ?? null }));
@@ -1038,6 +1050,15 @@ export default async function DetalleExpedienteContractualPage({
       )}
 
 
+
+      {obligacionesContrato && (
+        <ObligacionesContrato
+          expedienteId={id}
+          obligaciones={obligacionesContrato[0]}
+          puedeEditar={obligacionesContrato[1].puede}
+          motivoBloqueo={obligacionesContrato[1].puede ? null : obligacionesContrato[1].motivo}
+        />
+      )}
 
       {informesMes && informesMes.length > 0 && (
         <section className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
