@@ -95,6 +95,29 @@ export function lluviaSatelite(mes: string, municipio?: string) {
   });
 }
 
+/** Lluvia sumada de varios meses completos, y lo normal de esos mismos meses. Un mes sin dato del satélite no cuenta en ninguna de las dos. */
+export function lluviaMeses(desde: string, hasta: string) {
+  return intentar("la NASA", async () => {
+    const meses = mesesEntre(desde, hasta);
+    const celdas = base.lluvia;
+    const series = await leerCeldas(IMERG, "IMERG_PRECTOT", celdas.map((c): Celda => [c.i, c.j]), indice(desde, 1998), indice(hasta, 1998));
+    const zona = (peso: (c: (typeof celdas)[number]) => number) => {
+      const pesos = celdas.map(peso);
+      return meses.reduce(
+        (t, mes, k) => {
+          const m = numeroMes(mes);
+          const mm = ponderado(series.map((s, i) => [s[k] >= 0 ? s[k] * diasDelMes(mes) * celdas[i].factor[m] : NaN, pesos[i]]));
+          return Number.isFinite(mm) ? { mm: t.mm + mm, normal: t.normal + ponderado(celdas.map((c, i) => [c.normal[m], pesos[i]])), meses: t.meses + 1 } : t;
+        },
+        { mm: 0, normal: 0, meses: 0 },
+      );
+    };
+    const total = zona(pesoDe);
+    if (!total.meses) return null;
+    return { total, municipios: base.municipios.map((municipio) => ({ municipio, ...zona((c) => (c.municipios as Fraccion)[municipio] ?? 0) })) };
+  });
+}
+
 // ── Estaciones del IDEAM ────────────────────────────────────────────────────
 
 const VIGENCIA_IDEAM = 6 * 3_600_000;

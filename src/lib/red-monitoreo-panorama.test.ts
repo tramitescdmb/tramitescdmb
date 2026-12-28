@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { interpretar, interpretarCarga } from "@/lib/red-monitoreo-interpretacion";
+import { leerPeriodoPanorama, mesesEnteros, resumirCargas, type FilaMunicipio, type Panorama, type PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+
+const limites = { desde: "2016-02-01", hasta: "2026-11-20" };
+const punto = (codigo: string, kg: number, admite: number | null) => ({ codigo, municipio: "Girón", carga: { kg, admite, caudal: 100, concentracion: 5, menorQue: false, fecha: "2025-10-29", corriente: "Río Frío" } }) as PuntoPanorama;
+
+describe("periodo de Panorama", () => {
+  it("sin las dos fechas muestra lo último y recorta al rango con datos", () => {
+    expect(leerPeriodoPanorama({ desde: "2025-01-01" }, limites)).toBeNull();
+    expect(leerPeriodoPanorama({ desde: "2025-12-31", hasta: "2010-01-01" }, limites)).toEqual({ desde: "2016-02-01", hasta: "2025-12-31" });
+  });
+
+  it("para la lluvia usa solo los meses enteros que publicó el satélite", () => {
+    expect(mesesEnteros({ desde: "2025-01-01", hasta: "2025-12-31" }, "2026-10")).toEqual({ desde: "2025-01", hasta: "2025-12" });
+    expect(mesesEnteros({ desde: "2025-01-15", hasta: "2025-03-20" }, "2026-10")).toEqual({ desde: "2025-02", hasta: "2025-02" });
+    expect(mesesEnteros({ desde: "2025-01-15", hasta: "2025-02-10" }, "2026-10")).toBeNull();
+    expect(mesesEnteros({ desde: "2026-09-01", hasta: "2026-12-31" }, "2026-10")).toEqual({ desde: "2026-09", hasta: "2026-10" });
+  });
+});
+
+describe("carga de un lugar", () => {
+  it("toma la mayor, no la suma, y cuenta solo los puntos con objetivo", () => {
+    expect(resumirCargas([punto("A", 10, 20), punto("B", 90, 30), punto("C", 200, null)])).toMatchObject({ puntos: 3, pasan: 1, evaluados: 2, mayor: { codigo: "C", kg: 200 } });
+    expect(resumirCargas([])).toBeNull();
+  });
+
+  it("interpreta la carga frente a la que admite el punto", () => {
+    const c = { caudal: 50, concentracion: 40, menorQue: false };
+    expect(interpretarCarga({ ...c, kg: 172.8, admite: 21.6 })).toBe("Lleva 8 veces la carga que admite. Para cumplir el objetivo, con ese caudal, habría que reducir 151 kg/día, el 88 %.");
+    expect(interpretarCarga({ ...c, kg: 50, admite: 200 })).toContain("Lleva el 25 %");
+    expect(interpretarCarga({ ...c, kg: 50, admite: 200, menorQue: true })).toContain("Lleva menos del 25 %");
+    expect(interpretarCarga({ ...c, kg: 50, admite: null })).toContain("no se puede establecer");
+  });
+
+  it("señala el punto con mayor exceso y no culpa a nadie", () => {
+    const puntos = [punto("A", 500, 900), punto("B", 90, 30)];
+    const f = { municipio: "Girón", hectareas: 100, paramo: 0, protegida: 0, baja: 1, alta: 2, aire: null, agua: null, carga: resumirCargas(puntos), lluvia: null, incendios: null } as FilaMunicipio;
+    const frases = interpretar({ puntos, prioridades: [], municipios: [f], focos: [], rangoLluvia: null, rangoIncendios: null } as unknown as Panorama, f).carga;
+    expect(frases[0]).toContain("esa carga se debe al caudal");
+    expect(frases[1]).toContain("El mayor exceso está en B");
+    expect(frases[1]).toContain("reducir 60 kg/día, el 67 %");
+  });
+});

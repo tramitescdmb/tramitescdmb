@@ -1,11 +1,11 @@
 import type { Admisible } from "@/lib/red-monitoreo-cargas";
+import { kilos as kg } from "@/lib/red-monitoreo-cargas-texto";
 
-const kg = (n: number) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString("es-CO");
 export const PASA = "#ee9a7e";
 export const CABE = "#8fd0b4";
 
 /** Cada punto como un tanque: la barra es la carga que lleva y la línea negra, la que admite sin pasar el objetivo de calidad. */
-export function CargaAdmisible({ puntos, detalle }: { puntos: Admisible[]; detalle: (codigo: string) => string }) {
+export function CargaAdmisible({ puntos, detalle }: { puntos: Pick<Admisible, "codigo" | "carga" | "admite" | "exceso" | "menorQue">[]; detalle: (codigo: string) => string }) {
   const tope = Math.max(...puntos.flatMap((p) => [p.carga, p.admite])) * 1.02;
   const ancho = (n: number) => `${Math.max((n / tope) * 100, 0.5)}%`;
   return (

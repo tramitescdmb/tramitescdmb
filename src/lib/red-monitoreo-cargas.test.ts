@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { campanas, carga, cargaAdmisible, mayorExceso, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
+import { campanas, carga, cargaAdmisible, mayorExceso, muestrasCarga, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
 
 const m = (codigo: string, fecha: string, caudal: number, concentracion: number, menorQue = false): MuestraCarga => ({ codigo, fecha, caudal, concentracion, menorQue });
 
 describe("carga contaminante", () => {
   it("convierte L/s y mg/L en kg por día", () => expect(carga(1000, 10)).toBeCloseTo(864));
+
+  it("une el caudal y la concentración del mismo punto y día, y descarta la que no tiene los dos", () => {
+    const d = (codigo: string, parametro: string, fecha: string, valor: number) => ({ codigo, parametro, fecha, valor, menorQue: parametro === "DBO5" });
+    expect(muestrasCarga([d("A", "DBO5", "2025-10-01", 4), d("A", "CAUDAL", "2025-10-01", 50), d("A", "CAUDAL", "2025-10-02", 60), d("B", "DBO5", "2025-10-01", 9), d("C", "CAUDAL", "2025-10-01", 0), d("C", "DBO5", "2025-10-01", 3)], "DBO5")).toEqual([m("A", "2025-10-01", 50, 4, true)]);
+  });
 
   it("usa la última muestra de cada punto y señala el mayor aumento", () => {
     const r = recorridoCargas(["A", "B", "C"], [m("B", "2025-10-02", 200, 10), m("A", "2025-10-01", 100, 10), m("A", "2024-01-01", 900, 90), m("C", "2025-10-03", 300, 20)]);

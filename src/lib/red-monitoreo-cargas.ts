@@ -86,5 +86,17 @@ export function repeticiones(orden: string[], muestras: MuestraCarga[]): Repetic
   return [...cuenta.values()].filter((r) => r.campanas >= MIN_CAMPANAS).sort((a, b) => b.veces / b.campanas - a.veces / a.campanas || b.campanas - a.campanas);
 }
 
+/** Une el caudal y la concentración que se tomaron el mismo día en el mismo punto. Sin uno de los dos no hay carga. */
+export function muestrasCarga(datos: { codigo: string; parametro: string; fecha: string; valor: number; menorQue: boolean }[], parametro: ParametroCarga): MuestraCarga[] {
+  const dias = new Map<string, MuestraCarga & { q: boolean; c: boolean }>();
+  for (const d of datos) {
+    if (d.parametro !== "CAUDAL" && d.parametro !== parametro) continue;
+    const clave = `${d.codigo}|${d.fecha}`;
+    const m = dias.get(clave) ?? { codigo: d.codigo, fecha: d.fecha, caudal: 0, concentracion: 0, menorQue: false, q: false, c: false };
+    dias.set(clave, d.parametro === "CAUDAL" ? { ...m, caudal: d.valor, q: true } : { ...m, concentracion: d.valor, menorQue: d.menorQue, c: true });
+  }
+  return [...dias.values()].flatMap(({ q, c, ...m }) => (q && c && m.caudal > 0 ? [m] : []));
+}
+
 /** Corrientes con dos puntos o más con caudal: con uno solo no hay recorrido. */
 export const corrientesConCarga = (codigos: Set<string>) => CORRIENTES.filter((c) => c.puntos.filter((p) => codigos.has(p)).length > 1);

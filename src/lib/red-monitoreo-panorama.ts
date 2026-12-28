@@ -1,19 +1,24 @@
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
-import { calcularIca, categoriaIca, parametroDe, sumarDias } from "@/lib/red-monitoreo";
+import { calcularIca, categoriaIca, fechaValida, parametroDe, sumarDias, type Rango } from "@/lib/red-monitoreo";
+import { carga, cargaAdmisible, muestrasCarga } from "@/lib/red-monitoreo-cargas";
 import { tableroAgua, tableroAire } from "@/lib/red-monitoreo-analisis";
-import { catalogoRed, ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
+import { catalogoRed, disponibilidad, ETIQUETA_CACHE, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { CATEGORIAS_AGUA, categoriaAgua, mediana, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import type { VariablesIca7 } from "@/lib/red-monitoreo-ica7";
 import { ARCHIVO, enJurisdiccion, incendiosHasta, sinArchivo } from "@/lib/red-monitoreo-incendios";
 import { municipioEstacion } from "@/lib/red-monitoreo-municipios";
 import { codigoPunto, corrienteDe, CORRIENTES, cumplimiento, textoObjetivo, tramoDe, type Objetivo } from "@/lib/red-monitoreo-rios";
-import { lluviaSatelite, ultimosMeses } from "@/lib/red-monitoreo-satelite";
+import { lluviaMeses, PRIMER_MES, ultimosMeses } from "@/lib/red-monitoreo-satelite";
+import { diasDelMes, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 import type { EjemploIca7 } from "@/lib/red-monitoreo-sustento";
 import territorio from "@/lib/red-monitoreo-territorio.json";
 
 type Color = { nombre: string; fondo: string; texto: string };
-export type PuntoPanorama = { id: string; codigo: string; nombre: string; red: "AIRE" | "MDC"; lat: number; lon: number; municipio: string | null; valor: string; medido: number; fecha: string; categoria: Color };
+export type PuntoPanorama = { id: string; codigo: string; nombre: string; red: "AIRE" | "MDC"; lat: number; lon: number; municipio: string | null; valor: string; medido: number; fecha: string; categoria: Color; carga?: CargaPunto };
+/** DBO5 en kg/día de la última muestra con caudal. `admite` es null donde el tramo no tiene objetivo o no se puede saber si lo pasa. */
+export type CargaPunto = { caudal: number; concentracion: number; menorQue: boolean; fecha: string; kg: number; admite: number | null; corriente: string };
+export type CargaMunicipio = { puntos: number; mayor: CargaPunto & { codigo: string }; pasan: number; evaluados: number };
 export type AguaMunicipio = { puntos: number; mediana: number; categoria: Color; cumplen: number; evaluados: number };
 export type FilaMunicipio = {
   municipio: string;
@@ -24,8 +29,10 @@ export type FilaMunicipio = {
   alta: number;
   aire: { ica: number; categoria: Color; estaciones: number; sobre: number } | null;
   agua: AguaMunicipio | null;
+  carga: CargaMunicipio | null;
   lluvia: { mm: number; normal: number } | null;
-  incendios: number;
+  /** Null si el periodo queda por fuera del archivo de la NASA. */
+  incendios: number | null;
 };
 export type Prioridad = { id: string; codigo: string; nombre: string; municipio: string | null; corriente: string; rio: string | null; tramo: string; uso: string; norma: string; cumplen: number; evaluados: number; peor: { parametro: string; unidad: string; valor: number; objetivo: string; veces: number } | null };
 
@@ -40,9 +47,18 @@ export function vecesDelObjetivo(valor: number, { min, max }: Objetivo): number 
   return 1;
 }
 
-/** Aire y agua de cada municipio y cada punto, con lo último cargado. */
+/** Lo que resume la carga de un grupo de puntos: el de mayor carga y cuántos llevan más de lo que admite su objetivo. Las cargas no se suman: la de arriba pasa también por los puntos de abajo. */
+export function resumirCargas(puntos: PuntoPanorama[]): CargaMunicipio | null {
+  const conCarga = puntos.flatMap((p) => (p.carga ? [{ ...p.carga, codigo: p.codigo }] : []));
+  if (!conCarga.length) return null;
+  const evaluados = conCarga.filter((c) => c.admite !== null);
+  return { puntos: conCarga.length, mayor: conCarga.reduce((a, b) => (b.kg > a.kg ? b : a)), pasan: evaluados.filter((c) => c.kg > c.admite!).length, evaluados: evaluados.length };
+}
+
+/** Aire y agua de cada municipio y cada punto: lo último cargado (sin periodo) o lo medido entre dos fechas. */
 const redes = unstable_cache(
-  async () => {
+  async (desde: string | null, hasta: string | null) => {
+    const periodo = desde && hasta ? { desde, hasta } : null;
     const { estaciones, series } = await catalogoRed();
     const porId = new Map(estaciones.map((e) => [e.id, { ...e, municipio: municipioEstacion(e) }]));
     const de = (red: string, parametro: string) => {
@@ -50,27 +66,48 @@ const redes = unstable_cache(
       return { ids: propias.map((s) => s.estacionId), hasta: propias.reduce((m, s) => (s.hasta > m ? s.hasta : m), "") };
     };
     const [pm, ica7] = [de("AIRE", "PM25"), de("MDC", "ICA7")];
-    const rangoAire = pm.hasta ? { desde: sumarDias(pm.hasta, 1 - DIAS_AIRE), hasta: pm.hasta } : null;
-    const rangoAgua = ica7.hasta ? { desde: sumarDias(ica7.hasta, 1 - DIAS_AGUA), hasta: ica7.hasta } : null;
+    const rangoAire = periodo ?? (pm.hasta ? { desde: sumarDias(pm.hasta, 1 - DIAS_AIRE), hasta: pm.hasta } : null);
+    const rangoAgua = periodo ?? (ica7.hasta ? { desde: sumarDias(ica7.hasta, 1 - DIAS_AGUA), hasta: ica7.hasta } : null);
     const [aire, agua, muestras] = await Promise.all([
       rangoAire ? tableroAire("PM25", pm.ids, rangoAire) : null,
       rangoAgua ? tableroAgua(ica7.ids, rangoAgua) : null,
       rangoAgua
-        ? db.monitoreoDato.findMany({ where: { estacionId: { startsWith: "MDC:" }, fecha: { gte: new Date(rangoAgua.desde), lte: new Date(rangoAgua.hasta) } }, select: { estacionId: true, parametro: true, valor: true, menorQue: true } })
+        ? db.monitoreoDato.findMany({ where: { estacionId: { startsWith: "MDC:" }, fecha: { gte: new Date(rangoAgua.desde), lte: new Date(rangoAgua.hasta) } }, select: { estacionId: true, parametro: true, fecha: true, valor: true, menorQue: true } })
         : [],
     ]);
 
+    const conCarga = new Map<string, CargaPunto>();
+    const deCarga = muestras.filter((m) => m.parametro === "CAUDAL" || m.parametro === "DBO5");
+    for (const m of muestrasCarga(deCarga.map((d) => ({ ...d, codigo: codigoPunto(porId.get(d.estacionId)?.codigo ?? ""), fecha: d.fecha.toISOString().slice(0, 10) })), "DBO5")) {
+      if ((conCarga.get(m.codigo)?.fecha ?? "") > m.fecha) continue;
+      const kg = carga(m.caudal, m.concentracion);
+      const [admisible] = cargaAdmisible([{ ...m, carga: kg }], "DBO5");
+      conCarga.set(m.codigo, { caudal: m.caudal, concentracion: m.concentracion, menorQue: m.menorQue, fecha: m.fecha, kg, admite: admisible?.admite ?? null, corriente: corrienteDe(m.codigo).nombre });
+    }
+
+    // Sin periodo se muestra el último día de cada estación; con periodo, su día típico: la mediana de los días válidos.
+    const estacionesAire = (aire?.estaciones ?? []).filter((e) => periodo || e.ultimo.fecha >= sumarDias(pm.hasta, -30)).map((e) => ({ ...e, medido: periodo ? e.mediana : e.ultimo.valor }));
     const puntos: PuntoPanorama[] = [];
-    for (const e of aire?.estaciones ?? []) {
+    for (const e of estacionesAire) {
       const x = porId.get(e.clave)!;
-      if (x.latitud === null || x.longitud === null || e.ultimo.fecha < sumarDias(pm.hasta, -30)) continue;
-      const ica = calcularIca("PM25", e.ultimo.valor)!;
-      puntos.push({ id: x.id, codigo: x.codigo, nombre: x.nombre, red: "AIRE", lat: x.latitud, lon: x.longitud, municipio: x.municipio, valor: String(ica), medido: e.ultimo.valor, fecha: e.ultimo.fecha, categoria: categoriaIca(ica) });
+      if (x.latitud === null || x.longitud === null) continue;
+      const ica = calcularIca("PM25", e.medido)!;
+      puntos.push({ id: x.id, codigo: x.codigo, nombre: x.nombre, red: "AIRE", lat: x.latitud, lon: x.longitud, municipio: x.municipio, valor: String(ica), medido: e.medido, fecha: e.ultimo.fecha, categoria: categoriaIca(ica) });
     }
     for (const p of agua?.puntos ?? []) {
       const x = porId.get(p.estacionId)!;
       if (x.latitud === null || x.longitud === null) continue;
-      puntos.push({ id: x.id, codigo: codigoPunto(x.codigo), nombre: x.nombre, red: "MDC", lat: x.latitud, lon: x.longitud, municipio: x.municipio, valor: textoIca7(p.valor), medido: p.valor, fecha: p.ultima, categoria: CATEGORIAS_AGUA[categoriaAgua(p.valor)] });
+      puntos.push({ id: x.id, codigo: codigoPunto(x.codigo), nombre: x.nombre, red: "MDC", lat: x.latitud, lon: x.longitud, municipio: x.municipio, valor: textoIca7(p.valor), medido: p.valor, fecha: p.ultima, categoria: CATEGORIAS_AGUA[categoriaAgua(p.valor)], carga: conCarga.get(codigoPunto(x.codigo)) });
+    }
+
+    // Una muestra puede traer caudal y DBO5 sin las siete variables del ICA7: el punto entra solo con su carga.
+    const conIndice = new Set(puntos.map((p) => p.codigo));
+    for (const x of porId.values()) {
+      const codigo = codigoPunto(x.codigo);
+      const suya = x.red === "MDC" && !conIndice.has(codigo) && conCarga.get(codigo);
+      if (!suya || x.latitud === null || x.longitud === null) continue;
+      conIndice.add(codigo);
+      puntos.push({ id: x.id, codigo, nombre: x.nombre, red: "MDC", lat: x.latitud, lon: x.longitud, municipio: x.municipio, valor: "–", medido: 0, fecha: suya.fecha, categoria: { nombre: "Sin ICA7", fondo: "#d6d3c9", texto: "#000000" }, carga: suya });
     }
 
     const prioridades: Prioridad[] = [...Map.groupBy(muestras, (m) => m.estacionId)].flatMap(([id, ms]) => {
@@ -98,39 +135,73 @@ const redes = unstable_cache(
     }).sort((a, b) => a.cumplen / a.evaluados - b.cumplen / b.evaluados || (b.peor?.veces ?? 0) - (a.peor?.veces ?? 0));
 
     const filas = Object.fromEntries(territorio.nombres.map((municipio) => {
-      const delAire = (aire?.estaciones ?? []).filter((e) => porId.get(e.clave)!.municipio === municipio && e.ultimo.fecha >= sumarDias(pm.hasta, -30));
-      const ica = delAire.length ? Math.max(...delAire.map((e) => calcularIca("PM25", e.ultimo.valor)!)) : null;
+      const delAire = estacionesAire.filter((e) => porId.get(e.clave)!.municipio === municipio);
+      const ica = delAire.length ? Math.max(...delAire.map((e) => calcularIca("PM25", e.medido)!)) : null;
       const delAgua = (agua?.puntos ?? []).filter((p) => porId.get(p.estacionId)!.municipio === municipio);
       const conObjetivo = prioridades.filter((p) => p.municipio === municipio);
       const centro = delAgua.length ? mediana(delAgua.map((p) => p.valor)) : null;
       return [municipio, {
         aire: ica === null ? null : { ica, categoria: categoriaIca(ica) as Color, estaciones: delAire.length, sobre: delAire.reduce((t, e) => t + e.sobre, 0) },
         agua: centro === null ? null : { puntos: delAgua.length, mediana: centro, categoria: CATEGORIAS_AGUA[categoriaAgua(centro)] as Color, cumplen: conObjetivo.reduce((t, p) => t + p.cumplen, 0), evaluados: conObjetivo.reduce((t, p) => t + p.evaluados, 0) },
+        carga: resumirCargas(puntos.filter((p) => p.municipio === municipio)),
       }];
     }));
     const enTotal = (agua?.puntos ?? []).filter((p) => porId.get(p.estacionId)!.municipio).map((p) => p.valor);
     const medianaAgua = enTotal.length ? mediana(enTotal) : null;
     return { medianaAgua, rangoAire, rangoAgua, puntos, prioridades, filas, muestras: agua?.muestras ?? 0 };
   },
-  ["red-monitoreo-panorama-3"],
+  ["red-monitoreo-panorama-4"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 
+/** Años que se ofrecen con un toque; los anteriores se eligen por fecha. */
+const ANIOS = 10;
+
+/** Fechas que se pueden pedir y años con muestras de agua o PM2.5. */
+export async function periodosPanorama() {
+  const { series, meses } = await catalogoRed();
+  const limites = disponibilidad(series.filter((s) => s.estacionId.startsWith("MDC:") || s.parametro === "PM25"));
+  const conDatos = [...new Set([...meses.MDC, ...meses.AIRE])].sort();
+  return limites && { limites, meses: conDatos.filter((m) => m >= limites.desde.slice(0, 7)), anios: [...new Set(conDatos.map((m) => m.slice(0, 4)))].slice(-ANIOS) };
+}
+
+/** El periodo de la dirección, dentro de las fechas con datos. Null: lo último cargado. */
+export function leerPeriodoPanorama(sp: Busqueda, limites: Rango | undefined): Rango | null {
+  const uno = (k: string) => fechaValida([sp[k]].flat()[0]);
+  const [a, b] = [uno("desde"), uno("hasta")];
+  if (!limites || !a || !b) return null;
+  const dentro = (f: string) => (f < limites.desde ? limites.desde : f > limites.hasta ? limites.hasta : f);
+  return a <= b ? { desde: dentro(a), hasta: dentro(b) } : { desde: dentro(b), hasta: dentro(a) };
+}
+
+/** Los meses enteros que caben en el periodo, hasta el último que publicó el satélite. */
+export function mesesEnteros({ desde, hasta }: Rango, ultimo: string): Rango | null {
+  const a = desde.endsWith("-01") ? desde.slice(0, 7) : sumarMeses(desde.slice(0, 7), 1);
+  const b = Number(hasta.slice(8)) === diasDelMes(hasta.slice(0, 7)) ? hasta.slice(0, 7) : sumarMeses(hasta.slice(0, 7), -1);
+  const r = { desde: a < PRIMER_MES ? PRIMER_MES : a, hasta: b > ultimo ? ultimo : b };
+  return r.desde <= r.hasta ? r : null;
+}
+
 /** Las tres redes, los incendios y el territorio en una sola lectura por municipio. La lluvia es la estimación por satélite: es la única que cubre los 13. */
-export async function panorama() {
+export async function panorama(periodo: Rango | null = null) {
   const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
-  const [base, meses, inc] = await Promise.all([redes(), ultimosMeses(), incendiosHasta(hoy)]);
-  const lluvia = await lluviaSatelite(meses.lluvia);
-  // Con el año en curso incompleto se cuenta el último año entero del archivo: los días que faltan no son días sin incendios.
+  const [base, ultimos, inc] = await Promise.all([redes(periodo?.desde ?? null, periodo?.hasta ?? null), ultimosMeses(), incendiosHasta(hoy)]);
+  const rangoLluvia = periodo ? mesesEnteros(periodo, ultimos.lluvia) : { desde: ultimos.lluvia, hasta: ultimos.lluvia };
+  const lluvia = rangoLluvia && (await lluviaMeses(rangoLluvia.desde, rangoLluvia.hasta));
+  // Con el año en curso incompleto se cuenta hasta el último año entero del archivo: los días que faltan no son días sin incendios.
   const reciente = inc.reciente?.hasta;
-  const seguido = reciente && !sinArchivo(inc, sumarDias(reciente, -364), reciente) ? { desde: sumarDias(reciente, -364), hasta: reciente } : { desde: `${ARCHIVO.hasta.slice(0, 4)}-01-01`, hasta: ARCHIVO.hasta };
-  const focos = enJurisdiccion(inc, seguido.desde, seguido.hasta);
+  const seguido = (desde: string, hasta: string) => !sinArchivo(inc, desde, hasta);
+  const ultimoDia = reciente && seguido(ARCHIVO.hasta, reciente) ? reciente : ARCHIVO.hasta;
+  const pedido = periodo ?? (ultimoDia === ARCHIVO.hasta ? { desde: `${ARCHIVO.hasta.slice(0, 4)}-01-01`, hasta: ARCHIVO.hasta } : { desde: sumarDias(ultimoDia, -364), hasta: ultimoDia });
+  const cubierto = { desde: pedido.desde < ARCHIVO.desde ? ARCHIVO.desde : pedido.desde, hasta: pedido.hasta > ultimoDia ? ultimoDia : pedido.hasta };
+  const rangoIncendios = cubierto.desde <= cubierto.hasta ? cubierto : null;
+  const focos = rangoIncendios ? enJurisdiccion(inc, rangoIncendios.desde, rangoIncendios.hasta) : [];
   const municipios: FilaMunicipio[] = territorio.nombres.map((municipio) => {
     const t = territorio.municipios[municipio as keyof typeof territorio.municipios];
     const l = lluvia?.municipios.find((x) => x.municipio === municipio);
-    return { municipio, ...t, ...base.filas[municipio], lluvia: l && Number.isFinite(l.mm) ? { mm: l.mm, normal: l.normal } : null, incendios: focos.filter((f) => f.municipio === municipio).length };
+    return { municipio, ...t, ...base.filas[municipio], lluvia: l?.meses ? { mm: l.mm, normal: l.normal } : null, incendios: rangoIncendios && focos.filter((f) => f.municipio === municipio).length };
   });
-  return { ...base, municipios, focos, rangoIncendios: seguido, mesLluvia: lluvia ? meses.lluvia : null, lluviaTotal: lluvia?.total ?? null };
+  return { ...base, periodo, municipios, focos, rangoIncendios, rangoLluvia: lluvia ? rangoLluvia : null, lluviaPedida: rangoLluvia !== null, lluviaTotal: lluvia?.total ?? null };
 }
 export type Panorama = Awaited<ReturnType<typeof panorama>>;
 

@@ -468,7 +468,7 @@ export async function tableroAire(parametro: string, ids: string[], rango: Rango
       if (d.valor > g.maximo.valor) g.maximo = d;
       grupos.set(clave(d), g);
     }
-    return [...grupos].map(([k, g]) => ({ clave: k, cuentas: g.cuentas, n: g.valores.length, promedio: media(g.valores), sobre: g.valores.filter((v) => v > limite).length, maximo: g.maximo, completa: g.valores.length >= diasMinimos(rango), ultimo: g.ultimo }));
+    return [...grupos].map(([k, g]) => ({ clave: k, cuentas: g.cuentas, n: g.valores.length, promedio: media(g.valores), mediana: mediana(g.valores), sobre: g.valores.filter((v) => v > limite).length, maximo: g.maximo, completa: g.valores.length >= diasMinimos(rango), ultimo: g.ultimo }));
   };
   return {
     dias: dias.length,

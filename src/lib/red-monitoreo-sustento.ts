@@ -1,10 +1,12 @@
 import { calcularIca, tramoIca } from "@/lib/red-monitoreo";
-import { DIAS_CAMPANA, type Admisible, type ParametroCarga, type PuntoCarga, type Repeticion, type TramoCarga } from "@/lib/red-monitoreo-cargas";
+import { cargaAdmisible, DIAS_CAMPANA, type Admisible, type ParametroCarga, type PuntoCarga, type Repeticion, type TramoCarga } from "@/lib/red-monitoreo-cargas";
 import { textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { PESOS_ICA7, subindicesIca7, type SubindicesIca7, type VariablesIca7 } from "@/lib/red-monitoreo-ica7";
+import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import type { FilaMunicipio, Panorama } from "@/lib/red-monitoreo-panorama";
-import { nombreMes } from "@/lib/red-monitoreo-satelite-calculos";
+import { textoMeses } from "@/lib/red-monitoreo-cargas-texto";
+import { diasDelMes } from "@/lib/red-monitoreo-satelite-calculos";
 
 /**
  * Sustento de Panorama, ficha ambiental y Carga contaminante: la fórmula de cada cifra, la misma fórmula con los datos reales y de
@@ -13,7 +15,8 @@ import { nombreMes } from "@/lib/red-monitoreo-satelite-calculos";
 
 /** `tabla` y `campo` son de la base institucional; un dato de otra parte lleva `fuente`. */
 export type DatoFormula = { simbolo: string; que: string; tabla?: string; campo?: string; fuente?: string; valor: string };
-export type Calculo = { titulo: string; algoritmo: string; mide: string; objetivo: string; formulas: { latex: string; explica: string }[]; ejemplo?: { titulo: string; latex: string }; datos: DatoFormula[]; notas?: string[] };
+/** `vista`: la de Panorama a la que pertenece. */
+export type Calculo = { vista?: ClaveVista; titulo: string; algoritmo: string; mide: string; objetivo: string; formulas: { latex: string; explica: string }[]; ejemplo?: { titulo: string; latex: string }; datos: DatoFormula[]; notas?: string[] };
 
 const tex = String.raw;
 const exacto = (n: number, decimales = 3) => n.toLocaleString("es-CO", { maximumFractionDigits: decimales });
@@ -137,6 +140,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
     const t = tramoIca("PM25", estacion.medido);
     const ica = calcularIca("PM25", estacion.medido)!;
     calculos.push({
+      vista: "relieve",
       titulo: "Calidad del aire: ICA de PM2.5",
       algoritmo: "Interpolación lineal por tramos (Resolución 2254 de 2017)",
       mide: "Índice de 0 a 500 que traduce la concentración de PM2.5 de 24 horas a una categoría de calidad.",
@@ -144,9 +148,9 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       formulas: [{ latex: tex`ICA = \frac{I_{alto} - I_{bajo}}{C_{alto} - C_{bajo}}\,(C - C_{bajo}) + I_{bajo}`, explica: "Los cuatro cortes son los del rango de la tabla 6 donde cae la concentración redondeada." }],
       ejemplo: t ? { titulo: `${estacion.nombre}, ${fechaTexto(estacion.fecha)}`, latex: tex`ICA = \frac{${t.ia} - ${t.ib}}{${t.ca} - ${t.cb}}\,(${t.c} - ${t.cb}) + ${t.ib} = ${ica}` } : undefined,
       datos: [
-        { simbolo: "C", que: "Concentración promedio de 24 horas, redondeada a entero", tabla: "cai_depurar", campo: "prom_dep, con sigla_sus = «PM2.5SVCA»", valor: `${exacto(estacion.medido, 1)} µg/m³` },
+        { simbolo: "C", que: `${p.periodo ? "Mediana de las concentraciones" : "Concentración promedio"} de 24 horas, redondeada a entero`, tabla: "cai_depurar", campo: "prom_dep, con sigla_sus = «PM2.5SVCA»", valor: `${exacto(estacion.medido, 1)} µg/m³` },
         ...(t ? [{ simbolo: tex`C_{bajo},\ C_{alto}`, que: "Concentraciones donde empieza y termina el rango", fuente: "Resolución 2254 de 2017, tabla 6", valor: `${t.cb} y ${t.ca} µg/m³` }, { simbolo: tex`I_{bajo},\ I_{alto}`, que: "Índices donde empieza y termina el rango", fuente: "Resolución 2254 de 2017, tabla 6", valor: `${t.ib} y ${t.ia}` }] : []),
-        { simbolo: tex`\text{Día}`, que: "Último día con 18 horas o más de medición", tabla: "cai_depurar", campo: "fecha_dep y porcentaje_dep (horas con dato)", valor: fechaTexto(estacion.fecha) },
+        { simbolo: tex`\text{Día}`, que: p.periodo ? "Días con 18 horas o más de medición. Con un periodo elegido se usa la mediana de esos días; el último es" : "Último día con 18 horas o más de medición", tabla: "cai_depurar", campo: "fecha_dep y porcentaje_dep (horas con dato)", valor: fechaTexto(estacion.fecha) },
         { simbolo: tex`\text{Estación}`, que: "Nombre y coordenadas; con ellas se ubica el municipio", tabla: "cai_estaciones_v2", campo: "nombre_est, latitud_est, longitud_est", valor: estacion.nombre },
       ],
     });
@@ -156,6 +160,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
     const s = subindicesIca7(ejemplo.variables);
     const total = VARIABLES_ICA7.reduce((t, x) => t + PESOS_ICA7[x.indice] * s[x.indice], 0);
     calculos.push({
+      vista: "agua",
       titulo: "Calidad del agua: ICA7",
       algoritmo: "Suma ponderada de siete subíndices (IDEAM) y mediana por punto",
       mide: "Calidad del agua de cada muestra, de 0 (muy mala) a 1 (buena).",
@@ -174,8 +179,15 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
     });
   }
 
+  const cargas = p.puntos.filter((x) => (f.municipio ? x.municipio === f.municipio : x.municipio)).flatMap((x) => (x.carga ? [{ ...x.carga, codigo: x.codigo, carga: x.carga.kg }] : []));
+  if (cargas.length) {
+    const admisibles = cargaAdmisible(cargas, "DBO5").sort((a, b) => b.exceso - a.exceso);
+    calculos.push(...sustentoCargas({ parametro: "DBO5", nombre: "DBO5", punto: admisibles[0] ?? cargas.reduce((a, b) => (b.carga > a.carga ? b : a)), tramo: null, admisible: admisibles[0] ?? null, repetido: null }).map((c) => ({ ...c, vista: "carga" as const, titulo: `Carga contaminante: ${c.titulo[0].toLowerCase()}${c.titulo.slice(1)}` })));
+  }
+
   if (f.agua?.evaluados)
     calculos.push({
+      vista: "agua",
       titulo: "Objetivos de calidad del agua",
       algoritmo: "Proporción de resultados que cumplen el objetivo de su tramo",
       mide: "Resultados de laboratorio y de campo que cumplen el valor fijado para el tramo, sobre los evaluados.",
@@ -189,42 +201,45 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       ],
     });
 
-  if (f.lluvia && p.mesLluvia)
+  if (f.lluvia && p.rangoLluvia)
     calculos.push({
-      titulo: "Lluvia del mes frente a lo normal",
+      vista: "lluvia",
+      titulo: "Lluvia frente a lo normal",
       algoritmo: "Estimación por satélite ajustada con normales y anomalía porcentual",
-      mide: `Lluvia de ${nombreMes(p.mesLluvia)} en ${lugar}, en milímetros, y su diferencia con la normal 1991-2020.`,
-      objetivo: "Indicar si el mes fue más seco o más lluvioso que lo normal en los 13 municipios, también donde no hay estación.",
+      mide: `Lluvia de ${textoMeses(p.rangoLluvia)} en ${lugar}, en milímetros, y su diferencia con la normal 1991-2020 de esos mismos meses.`,
+      objetivo: "Indicar si el periodo fue más seco o más lluvioso que lo normal en los 13 municipios, también donde no hay estación.",
       formulas: [
-        { latex: tex`L = \frac{\sum_z a_z\,(S_z \times d \times k_z)}{\sum_z a_z}`, explica: "Promedio de las zonas de satélite que cubren el territorio, según la parte de cada una que cae en él." },
+        { latex: tex`L = \frac{\sum_z a_z\,(S_z \times d \times k_z)}{\sum_z a_z}`, explica: "Promedio de las zonas de satélite que cubren el territorio, según la parte de cada una que cae en él. Con varios meses se suma el resultado de cada uno." },
         { latex: tex`A = \left(\frac{L}{L_{normal}} - 1\right) \times 100`, explica: "Positivo: más lluvia de lo normal. Negativo: menos." },
       ],
-      ejemplo: { titulo: `En ${lugar}, ${nombreMes(p.mesLluvia)}`, latex: tex`A = \left(\frac{${cifra(f.lluvia.mm, 1)}}{${cifra(f.lluvia.normal, 1)}} - 1\right) \times 100 = ${cifra((f.lluvia.mm / f.lluvia.normal - 1) * 100, 0)}\ \%` },
+      ejemplo: { titulo: `En ${lugar}, ${textoMeses(p.rangoLluvia)}`, latex: tex`A = \left(\frac{${cifra(f.lluvia.mm, 1)}}{${cifra(f.lluvia.normal, 1)}} - 1\right) \times 100 = ${cifra((f.lluvia.mm / f.lluvia.normal - 1) * 100, 0)}\ \%` },
       datos: [
         { simbolo: "S_z", que: "Lluvia media diaria de la zona z en el mes", fuente: "NASA POWER, variable IMERG_PRECTOT", valor: "Un valor por zona de 11 × 11 km" },
-        { simbolo: "d", que: "Días del mes", fuente: "Calendario", valor: String(new Date(Date.UTC(Number(p.mesLluvia.slice(0, 4)), Number(p.mesLluvia.slice(5, 7)), 0)).getUTCDate()) },
+        { simbolo: "d", que: "Días del mes", fuente: "Calendario", valor: p.rangoLluvia.desde === p.rangoLluvia.hasta ? String(diasDelMes(p.rangoLluvia.desde)) : "Los de cada mes" },
         { simbolo: "k_z", que: "Factor que corrige el satélite: normal del IDEAM dividida por el promedio 2001-2020 del satélite", fuente: "Normales 1991-2020 del IDEAM, 23 estaciones", valor: "Uno por zona y mes" },
         { simbolo: "a_z", que: "Parte de la zona que cae en el territorio", fuente: "Límites municipales del Visor", valor: "De 0 a 1" },
         { simbolo: "L", que: "Lluvia estimada", fuente: "Resultado del cálculo", valor: `${exacto(f.lluvia.mm, 1)} mm` },
-        { simbolo: "L_{normal}", que: "Lluvia normal del mes", fuente: "Normales 1991-2020 del IDEAM", valor: `${exacto(f.lluvia.normal, 1)} mm` },
+        { simbolo: "L_{normal}", que: "Lluvia normal de esos meses", fuente: "Normales 1991-2020 del IDEAM", valor: `${exacto(f.lluvia.normal, 1)} mm` },
       ],
     });
 
-  calculos.push(
-    {
+  if (f.incendios !== null && p.rangoIncendios)
+    calculos.push({
+      vista: "incendios",
       titulo: "Puntos de incendio",
       algoritmo: "Conteo de detecciones dentro del límite municipal",
-      mide: "Puntos de calor en vegetación que registró el satélite en un año.",
+      mide: "Puntos de calor en vegetación que registró el satélite en el periodo.",
       objetivo: "Comparar en qué municipios se concentran los incendios.",
       formulas: [{ latex: tex`F = \sum_{i=1}^{n} \mathbf{1}\left[(lat_i, lon_i) \in \text{municipio}\right]`, explica: "Suma 1 por cada detección cuyas coordenadas caen dentro del territorio." }],
       ejemplo: { titulo: `En ${lugar}`, latex: tex`F = ${cifra(f.incendios)}` },
       datos: [
         { simbolo: "lat_i,\\ lon_i", que: "Coordenadas de cada detección, sin las de confianza baja", fuente: "NASA FIRMS, sensor VIIRS del satélite NOAA-20: latitude, longitude, confidence", valor: `${exacto(f.incendios)} detecciones` },
-        { simbolo: tex`\text{Periodo}`, que: "Un año", fuente: "NASA FIRMS: acq_date", valor: intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta) },
+        { simbolo: tex`\text{Periodo}`, que: "Fechas con archivo dentro del periodo", fuente: "NASA FIRMS: acq_date", valor: intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta) },
         { simbolo: tex`\text{Municipio}`, que: "Límite municipal", fuente: "Límites municipales del Visor", valor: f.municipio || "13 municipios" },
       ],
-    },
-    {
+    });
+  calculos.push({
+      vista: "territorio",
       titulo: "Páramo y áreas protegidas",
       algoritmo: "Superposición de capas geográficas sobre una malla de 330 m",
       mide: "Parte del territorio que está en páramo y parte que está en áreas protegidas.",
@@ -236,8 +251,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
         { simbolo: "H_{total}", que: "Hectáreas del territorio", fuente: "Límites municipales del Visor", valor: `${exacto(f.hectareas)} ha` },
         { simbolo: tex`\text{Altura}`, que: "Alturas mínima y máxima, y relieve del mapa", fuente: "Modelo de elevación SRTM", valor: `${exacto(f.baja)} a ${exacto(f.alta)} m` },
       ],
-    },
-  );
+  });
   return calculos;
 }
 
