@@ -192,6 +192,13 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
         href: `/contratacion/firmar/${s.id}`,
         termino: null,
       })),
+    ...porCargar.map((r) => ({
+      clave: `requisitos-${r.expediente.id}`,
+      texto: `Cargar ${r.requisitos.length === 1 ? `«${r.requisitos[0]!.nombre}»` : `${r.requisitos.length} requisitos`} del ${identificacionContrato(r.expediente)}`,
+      detalle: r.requisitos.length > 1 ? r.requisitos.map((q) => q.nombre).join(" · ") : undefined,
+      href: `/contratacion/expedientes/${r.expediente.id}`,
+      termino: null,
+    })),
     ...(solicitudes ? [{ clave: "solicitudes", texto: `Atender ${solicitudes} solicitud${solicitudes === 1 ? "" : "es"} de prestación de servicios`, href: "/contratacion/prestacion-servicios", termino: null }] : []),
     ...(p.informes.total > 0 ? [{ clave: "informes", texto: `Radicar ${p.informes.total} informe${p.informes.total === 1 ? "" : "s"} de supervisión`, href: "#informes", termino: null }] : []),
     ...(sinEnlaceSecop.length > 0
