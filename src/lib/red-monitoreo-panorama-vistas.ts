@@ -1,10 +1,11 @@
 import { CATEGORIAS_ICA, type Rango } from "@/lib/red-monitoreo";
 import { CLASES, ORDEN } from "@/lib/red-monitoreo-cruce";
+import { NIVELES, ORDEN_NIVEL } from "@/lib/red-monitoreo-zonas";
 import { CATEGORIAS_AGUA } from "@/lib/red-monitoreo-estadistica";
 import type { FilaMunicipio } from "@/lib/red-monitoreo-panorama";
 
 /** Cómo se colorean los municipios en el relieve: el mismo color en el mapa, la tabla y la leyenda. */
-export type ClaveVista = "relieve" | "agua" | "carga" | "lluvia" | "incendios" | "territorio";
+export type ClaveVista = "relieve" | "zonas" | "agua" | "carga" | "lluvia" | "incendios" | "territorio";
 type Paso = { fondo: string; nombre: string };
 /** Del panorama, lo que hace falta para llevar los incendios a un año. */
 type Contexto = { rangoIncendios: Rango | null };
@@ -48,7 +49,8 @@ const pasoDe = (pasos: [number, Paso][], x: number) => pasos.find(([tope]) => x 
 export const conservacion = (f: FilaMunicipio) => Math.max(f.paramo, f.protegida) / f.hectareas;
 
 export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; de: ((f: FilaMunicipio, p: Contexto) => Paso | null) | null; leyenda: Paso[] }> = {
-  relieve: { nombre: "Relieve", mide: "Altura sobre el nivel del mar", de: null, leyenda: [] },
+  relieve: { nombre: "Resumen", mide: "Aire, agua y altura del terreno", de: null, leyenda: [] },
+  zonas: { nombre: "Zonas por visitar", mide: "Prioridad de la visita", de: null, leyenda: ORDEN_NIVEL.map((k) => ({ fondo: NIVELES[k].fondo, nombre: NIVELES[k].nombre })) },
   agua: {
     nombre: "Calidad del agua",
     mide: "Resultados que cumplen el objetivo de calidad de su tramo",
@@ -76,7 +78,8 @@ export const SIN_DATO = "#dedbd2";
 
 /** Todas las escalas de color de Panorama: qué se colorea y qué quiere decir cada color. */
 export const ESCALAS = {
-  altura: { nombre: "Relieve", mide: "Altura sobre el nivel del mar. El color cambia de forma gradual", pasos: ALTURAS.map(([m, fondo]) => ({ fondo, nombre: `${m.toLocaleString("es-CO")} m` })) },
+  zonas: { nombre: "Zonas: prioridad de la visita", mide: "Objetivos de calidad del agua y carga de DBO5", pasos: ORDEN_NIVEL.map((k) => ({ fondo: NIVELES[k].fondo, nombre: `${NIVELES[k].nombre}: ${NIVELES[k].criterio[0].toLowerCase()}${NIVELES[k].criterio.slice(1)}` })) },
+  altura: { nombre: "Terreno", mide: "Altura sobre el nivel del mar. El color cambia de forma gradual", pasos: ALTURAS.map(([m, fondo]) => ({ fondo, nombre: `${m.toLocaleString("es-CO")} m` })) },
   aire: { nombre: "Aire: índice de calidad (ICA)", mide: "PM2.5, Resolución 2254 de 2017", pasos: CATEGORIAS_ICA.map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
   ica7: { nombre: "Agua: índice de calidad (ICA7)", mide: "Siete variables del punto, metodología del IDEAM", pasos: CATEGORIAS_AGUA.map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
   agua: { nombre: "Objetivos de calidad del agua", mide: VISTAS_RELIEVE.agua.mide, pasos: VISTAS_RELIEVE.agua.leyenda },
@@ -88,3 +91,6 @@ export const ESCALAS = {
   territorio: { nombre: "Páramo y áreas protegidas", mide: VISTAS_RELIEVE.territorio.mide, pasos: VISTAS_RELIEVE.territorio.leyenda },
 };
 export type ClaveEscala = keyof typeof ESCALAS;
+
+/** Terreno claro para las vistas donde lo que importa va encima: solo se distingue el municipio elegido. */
+export const terrenoClaro = (municipios: FilaMunicipio[], elegido: string | null) => Object.fromEntries(municipios.map((f) => [f.municipio, f.municipio === elegido ? "#bfe5d1" : "#eceee2"]));

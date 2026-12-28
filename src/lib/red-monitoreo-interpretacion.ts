@@ -3,6 +3,7 @@ import { cambioLluvia, kilos, textoMeses } from "@/lib/red-monitoreo-cargas-text
 import { numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
 import type { FilaMunicipio, Panorama, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+import { interpretarZonas, puntosPorVisitar, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
 import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 
 /**
@@ -50,6 +51,7 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
         : "Aire: sin estación con datos en estas fechas.",
       ...(f.agua ? [`Agua: el ICA7 central es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}, en ${plural(f.agua.puntos, "punto", "puntos")}.`] : []),
     ],
+    zonas: interpretarZonas(zonasPorVisitar(puntosPorVisitar(p.puntos, p.prioridades)).filter((z) => total || z.puntos.some((x) => x.municipio === f.municipio)), lugar),
     agua: agua(p, f, lugar, propios(p.prioridades)[0]),
     carga: cargaDe(f, lugar, propios(p.puntos)),
     lluvia: lluvia(p, f, lugar, total),

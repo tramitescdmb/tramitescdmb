@@ -1,45 +1,92 @@
 import { distanciaM } from "@/lib/negocios-verdes-medir";
-import { cercanos, porExceso, porRevisar, type Cercano, type Permiso, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
-import { lista } from "@/lib/red-monitoreo-formato";
+import { cercanos, contar, CLASES, porRevisar, type Cercano, type Permiso } from "@/lib/red-monitoreo-cruce";
+import { kilos } from "@/lib/red-monitoreo-cargas-texto";
+import { numero } from "@/lib/red-monitoreo-estadistica";
+import { lista, plural } from "@/lib/red-monitoreo-formato";
+import type { Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 
-/** Zonas por visitar: los puntos donde sobra carga que caben en una misma salida de campo, con sus trámites. */
+/** Zonas por visitar: los puntos que incumplen, reunidos en salidas de campo, con los trámites que tienen alrededor. */
 
-/** Kilómetros entre el punto de mayor exceso de la zona y los demás. */
-export const RADIO_ZONA = 5;
-export type PuntoZona = PuntoCruce & { id: string; corriente: string; municipio: string | null; vereda: string | null; exceso: number };
-/** `puntos` va de mayor a menor exceso: el primero le da el lugar a la zona. */
-export type Zona = { n: number; puntos: PuntoZona[] };
+/** Kilómetros alrededor del punto más crítico. */
+export const RADIO_ZONA = 3;
 
-/** Toma el punto con mayor exceso, le une los que tiene a 5 km o menos y repite con los que quedan. */
-export function zonasPorVisitar(puntos: Omit<PuntoZona, "exceso">[]): Zona[] {
-  let quedan: PuntoZona[] = porExceso(puntos.flatMap((p) => (p.admite !== null && p.kg > p.admite ? [{ ...p, exceso: p.kg - p.admite }] : [])));
+export const NIVELES = {
+  alta: { nombre: "Alta", criterio: "Sobra carga contaminante o se cumple menos del 60 % de los objetivos", fondo: "#c81e1e", texto: "#ffffff" },
+  media: { nombre: "Media", criterio: "Se cumple entre el 60 y el 80 % de los objetivos", fondo: "#f59e0b", texto: "#1c1917" },
+  baja: { nombre: "Baja", criterio: "Se cumple el 80 % o más, pero un parámetro pasa su objetivo", fondo: "#fde047", texto: "#1c1917" },
+} as const;
+export type Nivel = keyof typeof NIVELES;
+export const ORDEN_NIVEL = Object.keys(NIVELES) as Nivel[];
+
+/** Por debajo de estas partes de resultados que cumplen, la prioridad es alta o media. Son los cortes de color de los objetivos de calidad. */
+const [CORTE_ALTA, CORTE_MEDIA] = [0.6, 0.8];
+
+export type PuntoZona = Pick<Prioridad, "id" | "codigo" | "corriente" | "municipio" | "vereda" | "cumplen" | "evaluados" | "peor"> & { lat: number; lon: number; exceso: number; nivel: Nivel };
+/** `puntos` va del más crítico al menos crítico: el primero le da el lugar y la prioridad a la zona. */
+export type Zona = { n: number; id: string; nivel: Nivel; puntos: PuntoZona[] };
+
+const parte = (p: { cumplen: number; evaluados: number }) => p.cumplen / p.evaluados;
+
+/** Los puntos de la jurisdicción que incumplen, con su prioridad. Quedan por fuera los que cumplen todos sus objetivos. */
+export function puntosPorVisitar(puntos: PuntoPanorama[], prioridades: Prioridad[]): PuntoZona[] {
+  const porId = new Map(puntos.map((p) => [p.id, p]));
+  return prioridades
+    .flatMap((x): PuntoZona[] => {
+      const p = porId.get(x.id);
+      if (!p || !x.municipio) return [];
+      const exceso = p.carga && p.carga.admite !== null ? Math.max(0, p.carga.kg - p.carga.admite) : 0;
+      const nivel: Nivel | null = exceso > 0 || parte(x) < CORTE_ALTA ? "alta" : parte(x) < CORTE_MEDIA ? "media" : x.peor ? "baja" : null;
+      return nivel ? [{ id: x.id, codigo: x.codigo, corriente: x.corriente, municipio: x.municipio, vereda: x.vereda, cumplen: x.cumplen, evaluados: x.evaluados, peor: x.peor, lat: p.lat, lon: p.lon, exceso, nivel }] : [];
+    })
+    .sort((a, b) => ORDEN_NIVEL.indexOf(a.nivel) - ORDEN_NIVEL.indexOf(b.nivel) || b.exceso - a.exceso || parte(a) - parte(b));
+}
+
+/** Toma el punto más crítico, le une los que tiene a 3 km o menos y repite con los que quedan. */
+export function zonasPorVisitar(puntos: PuntoZona[]): Zona[] {
+  let quedan = puntos;
   const zonas: Zona[] = [];
   while (quedan.length) {
     const centro = quedan[0];
     const dentro = (p: PuntoZona) => distanciaM([centro.lat, centro.lon], [p.lat, p.lon]) <= RADIO_ZONA * 1000;
-    zonas.push({ n: zonas.length + 1, puntos: quedan.filter(dentro) });
+    zonas.push({ n: zonas.length + 1, id: centro.id, nivel: centro.nivel, puntos: quedan.filter(dentro) });
     quedan = quedan.filter((p) => !dentro(p));
   }
   return zonas;
 }
 
-/** Los trámites a `km` o menos de algún punto de la zona, cada uno una vez y con la distancia a su punto más cercano. */
-export function tramitesDeZona({ puntos }: Zona, permisos: Permiso[], km: Radio): Cercano[] {
-  const cerca = new Map<string, Cercano>();
-  for (const p of puntos) for (const x of cercanos(p, permisos, km)) if (x.metros < (cerca.get(x.clave)?.metros ?? Infinity)) cerca.set(x.clave, x);
-  return porRevisar([...cerca.values()]);
-}
+/** Los trámites con resolución dentro de la zona: primero los vertimientos y, luego, los más cercanos al punto crítico. */
+export const tramitesDeZona = ({ puntos: [centro] }: Zona, permisos: Permiso[]): Cercano[] => porRevisar(cercanos(centro, permisos, RADIO_ZONA));
 
-const unicos = (xs: (string | null | undefined)[]) => [...new Set(xs.filter((x): x is string => Boolean(x)))];
-export const lugaresDeZona = ({ puntos }: Zona) => ({ municipios: unicos(puntos.map((p) => p.municipio)), corrientes: unicos(puntos.map((p) => p.corriente)) });
-
-/** Veredas de los puntos y de los vertimientos: donde hay que ir. Sin las de las concesiones, que serían demasiadas. */
+const unicos = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => Boolean(x)))];
+export const lugarDeZona = ({ puntos }: Zona) => ({ municipio: unicos(puntos.map((p) => p.municipio)).join(" y "), corriente: puntos[0].corriente });
+/** Veredas de los puntos y de los vertimientos. */
 export const veredasDeZona = ({ puntos }: Zona, tramites: Permiso[]) => unicos([...puntos.map((p) => p.vereda), ...tramites.filter((x) => x.clase === "vertimiento").map((x) => x.vereda)]).sort((a, b) => a.localeCompare(b, "es"));
 
-export function interpretarZona(z: Zona, tramites: Permiso[] | null, km: number): string {
-  const [mayor] = z.puntos;
-  const vertimientos = tramites?.filter((x) => x.clase === "vertimiento").length;
-  const visita = `Una salida cubre ${z.puntos.length === 1 ? `el punto ${mayor.codigo}` : `${z.puntos.length} puntos: ${lista(z.puntos.map((p) => p.codigo))}`}.`;
-  if (vertimientos === undefined) return `${visita} Conviene empezar por ${mayor.codigo}, el de mayor exceso.`;
-  return `${visita} ${vertimientos ? `Hay ${vertimientos} ${vertimientos === 1 ? "vertimiento con resolución" : "vertimientos con resolución"} a ${km} km o menos: conviene verificar primero el más cercano a ${mayor.codigo}.` : `No hay vertimientos con resolución a ${km} km o menos: conviene buscar descargas sin permiso aguas arriba de ${mayor.codigo}.`}`;
+/** Por qué hay que ir, en una frase corta. */
+export function motivo(p: PuntoZona): string {
+  const cumple = `Cumple el ${Math.floor(parte(p) * 100)} % de los objetivos`;
+  if (p.exceso > 0) return `Sobran ${kilos(p.exceso)} kg/día de DBO5`;
+  return p.peor ? `${cumple}. ${p.peor.parametro}: ${numero(p.peor.valor)} frente a ${p.peor.objetivo} ${p.peor.unidad}`.trim() : cumple;
+}
+
+export function interpretarZonas(zonas: Zona[], lugar: string): string[] {
+  if (!zonas.length) return [`En estas fechas todos los puntos evaluados de ${lugar} cumplen sus objetivos de calidad. No hay zonas por visitar.`];
+  const [primera] = zonas;
+  const n = ORDEN_NIVEL.flatMap((k) => { const c = zonas.filter((z) => z.nivel === k).length; return c ? [`${c} de prioridad ${NIVELES[k].nombre.toLowerCase()}`] : []; });
+  return [
+    `Hay ${plural(zonas.length, "zona", "zonas")} por visitar en ${lugar}: ${lista(n)}.`,
+    `La primera es la zona ${primera.n}, ${primera.puntos[0].corriente} en ${lugarDeZona(primera).municipio}. ${motivo(primera.puntos[0])}.`,
+  ];
+}
+
+export function interpretarZona(z: Zona, tramites: Permiso[] | null): string[] {
+  const [centro] = z.puntos;
+  const vertimientos = tramites?.filter((x) => x.clase === "vertimiento").length ?? 0;
+  return [
+    `${centro.codigo} es el punto más crítico. ${motivo(centro)}.`,
+    ...(z.puntos.length > 1 ? [`En la misma salida se cubren también ${lista(z.puntos.slice(1).map((p) => p.codigo))}.`] : []),
+    ...(tramites
+      ? [tramites.length ? `Dentro de la zona hay ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución. ${vertimientos ? "Conviene empezar por los vertimientos." : "Ninguno es un vertimiento: conviene buscar descargas sin permiso."}` : "No hay trámites con resolución ubicados en la zona: conviene buscar descargas sin permiso."]
+      : []),
+  ];
 }

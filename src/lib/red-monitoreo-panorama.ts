@@ -17,7 +17,7 @@ import territorio from "@/lib/red-monitoreo-territorio.json";
 type Color = { nombre: string; fondo: string; texto: string };
 export type PuntoPanorama = { id: string; codigo: string; nombre: string; red: "AIRE" | "MDC"; lat: number; lon: number; municipio: string | null; valor: string; medido: number; fecha: string; categoria: Color; carga?: CargaPunto };
 /** DBO5 en kg/día de la última muestra con caudal. `admite` es null donde el tramo no tiene objetivo o no se puede saber si lo pasa. */
-export type CargaPunto = { caudal: number; concentracion: number; menorQue: boolean; fecha: string; kg: number; admite: number | null; corriente: string; vereda: string | null };
+export type CargaPunto = { caudal: number; concentracion: number; menorQue: boolean; fecha: string; kg: number; admite: number | null; corriente: string };
 export type CargaMunicipio = { puntos: number; mayor: CargaPunto & { codigo: string }; pasan: number; evaluados: number };
 export type AguaMunicipio = { puntos: number; mediana: number; categoria: Color; cumplen: number; evaluados: number };
 export type FilaMunicipio = {
@@ -34,7 +34,7 @@ export type FilaMunicipio = {
   /** Null si el periodo queda por fuera del archivo de la NASA. */
   incendios: number | null;
 };
-export type Prioridad = { id: string; codigo: string; nombre: string; municipio: string | null; corriente: string; rio: string | null; tramo: string; uso: string; norma: string; cumplen: number; evaluados: number; peor: { parametro: string; unidad: string; valor: number; objetivo: string; veces: number } | null };
+export type Prioridad = { id: string; codigo: string; nombre: string; municipio: string | null; vereda: string | null; corriente: string; rio: string | null; tramo: string; uso: string; norma: string; cumplen: number; evaluados: number; peor: { parametro: string; unidad: string; valor: number; objetivo: string; veces: number } | null };
 
 /** Meses de muestreo que resume la columna del agua: con menos, varios municipios quedan sin dato. */
 export const DIAS_AGUA = 730;
@@ -82,11 +82,7 @@ const redes = unstable_cache(
       if ((conCarga.get(m.codigo)?.fecha ?? "") > m.fecha) continue;
       const kg = carga(m.caudal, m.concentracion);
       const [admisible] = cargaAdmisible([{ ...m, carga: kg }], "DBO5");
-      conCarga.set(m.codigo, { caudal: m.caudal, concentracion: m.concentracion, menorQue: m.menorQue, fecha: m.fecha, kg, admite: admisible?.admite ?? null, corriente: corrienteDe(m.codigo).nombre, vereda: null });
-    }
-    for (const x of porId.values()) {
-      const c = x.red === "MDC" && conCarga.get(codigoPunto(x.codigo));
-      if (c && x.latitud !== null && x.longitud !== null) c.vereda = veredaDe(x.latitud, x.longitud);
+      conCarga.set(m.codigo, { caudal: m.caudal, concentracion: m.concentracion, menorQue: m.menorQue, fecha: m.fecha, kg, admite: admisible?.admite ?? null, corriente: corrienteDe(m.codigo).nombre });
     }
 
     // Sin periodo se muestra el último día de cada estación; con periodo, su día típico: la mediana de los días válidos.
@@ -130,7 +126,7 @@ const redes = unstable_cache(
       const peor = evaluados.filter((x) => x.veces > 1).sort((a, b) => b.veces - a.veces)[0];
       const p = peor && parametroDe("MDC", peor.parametro)!;
       return [{
-        id, codigo, nombre: e.nombre, municipio: e.municipio, corriente: corrienteDe(codigo).nombre,
+        id, codigo, nombre: e.nombre, municipio: e.municipio, vereda: e.latitud !== null && e.longitud !== null ? veredaDe(e.latitud, e.longitud) : null, corriente: corrienteDe(codigo).nombre,
         rio: CORRIENTES.find((c) => c.puntos.includes(codigo))?.clave ?? null,
         tramo: tramo.clave, uso: tramo.uso, norma: tramo.norma,
         cumplen: evaluados.reduce((t, x) => t + x.cumplen, 0), evaluados: evaluados.reduce((t, x) => t + x.total, 0),
@@ -154,7 +150,7 @@ const redes = unstable_cache(
     const medianaAgua = enTotal.length ? mediana(enTotal) : null;
     return { medianaAgua, rangoAire, rangoAgua, puntos, prioridades, filas, muestras: agua?.muestras ?? 0 };
   },
-  ["red-monitoreo-panorama-5"],
+  ["red-monitoreo-panorama-6"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 

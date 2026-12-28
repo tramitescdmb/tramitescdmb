@@ -35,29 +35,30 @@ export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
   const color = (c: { fondo: string } | null | undefined) => (c ? { fondo: c.fondo, texto: "#000000" } : undefined);
   return [
     f.aire
-      ? { icono: "Calidad del aire", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, ${p.periodo ? "en su día típico (mediana)" : "último día válido"}. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite en ${p.periodo ? "el periodo" : "el último año con datos"}.` }
-      : { icono: "Calidad del aire", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: `El SVCA no tiene estación con datos ${p.periodo ? "de esas fechas" : "recientes"} en ${total ? "la jurisdicción" : "el municipio"}.` },
+      ? { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, ${p.periodo ? "en su día típico (mediana)" : "último día válido"}. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite en ${p.periodo ? "el periodo" : "el último año con datos"}.` }
+      : { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: `El SVCA no tiene estación con datos ${p.periodo ? "de esas fechas" : "recientes"} en ${total ? "la jurisdicción" : "el municipio"}.` },
     f.agua?.evaluados
-      ? { icono: "Corrientes hídricas", rotulo: "Objetivos de calidad del agua", valor: `${parte(f.agua.cumplen, f.agua.evaluados)} %`, color: color(claseAgua(f.agua.cumplen / f.agua.evaluados)), detalle: `${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)} resultados cumplen, en ${plural(f.agua.puntos, "punto", "puntos")} de monitoreo.` }
+      ? { icono: "Corrientes hídricas", vista: "agua", rotulo: "Objetivos de calidad del agua", valor: `${parte(f.agua.cumplen, f.agua.evaluados)} %`, color: color(claseAgua(f.agua.cumplen / f.agua.evaluados)), detalle: `${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)} resultados cumplen, en ${plural(f.agua.puntos, "punto", "puntos")} de monitoreo.` }
       : f.agua
-        ? { icono: "Corrientes hídricas", rotulo: "Calidad del agua, ICA7", valor: `${textoIca7(f.agua.mediana)} · ${f.agua.categoria.nombre}`, color: f.agua.categoria, detalle: `Valor central de ${plural(f.agua.puntos, "punto", "puntos")}. Sus corrientes no tienen objetivos de calidad cargados.` }
-        : { icono: "Corrientes hídricas", rotulo: "Calidad del agua", valor: "Sin muestras", detalle: p.periodo ? "Ningún punto con ICA7 en esas fechas." : "Ningún punto con muestra en los dos últimos años con datos." },
+        ? { icono: "Corrientes hídricas", vista: "agua", rotulo: "Calidad del agua, ICA7", valor: `${textoIca7(f.agua.mediana)} · ${f.agua.categoria.nombre}`, color: f.agua.categoria, detalle: `Valor central de ${plural(f.agua.puntos, "punto", "puntos")}. Sus corrientes no tienen objetivos de calidad cargados.` }
+        : { icono: "Corrientes hídricas", vista: "agua", rotulo: "Calidad del agua", valor: "Sin muestras", detalle: p.periodo ? "Ningún punto con ICA7 en esas fechas." : "Ningún punto con muestra en los dos últimos años con datos." },
     f.carga
       ? {
           icono: "Carga contaminante",
+          vista: "carga",
           rotulo: "Carga contaminante, DBO5",
           valor: `${f.carga.mayor.menorQue ? "< " : ""}${kilos(f.carga.mayor.kg)} kg/día`,
           color: f.carga.evaluados ? color(claseCarga(f.carga.pasan / f.carga.evaluados)) : undefined,
           detalle: `La más alta, en ${f.carga.mayor.codigo} (${f.carga.mayor.corriente}), ${fechaTexto(f.carga.mayor.fecha)}. ${f.carga.evaluados ? `${f.carga.pasan} de ${plural(f.carga.evaluados, "punto lleva", "puntos llevan")} más de la que admite su objetivo de calidad.` : "Sus puntos no tienen objetivo de calidad para DBO5."}`,
         }
-      : { icono: "Carga contaminante", rotulo: "Carga contaminante, DBO5", valor: "Sin caudal", detalle: "Ninguna muestra de esas fechas trae caudal y DBO5." },
+      : { icono: "Carga contaminante", vista: "carga", rotulo: "Carga contaminante, DBO5", valor: "Sin caudal", detalle: "Ninguna muestra de esas fechas trae caudal y DBO5." },
     f.lluvia
-      ? { icono: "Lluvia", rotulo: `Lluvia, ${textoMeses(p.rangoLluvia!)}`, valor: `${entero(f.lluvia.mm)} mm`, color: color(VISTAS_RELIEVE.lluvia.de!(f, p)), detalle: `${cambioLluvia(f.lluvia)[0].toUpperCase()}${cambioLluvia(f.lluvia).slice(1)} (${entero(f.lluvia.normal)} mm). Estimación por satélite, NASA IMERG.` }
-      : { icono: "Lluvia", rotulo: "Lluvia", valor: p.lluviaPedida ? "Sin respuesta" : "Sin mes completo", detalle: p.lluviaPedida ? "La NASA no respondió la consulta." : "El satélite entrega meses completos, desde 2001. El periodo no incluye ninguno." },
+      ? { icono: "Lluvia", vista: "lluvia", rotulo: `Lluvia, ${textoMeses(p.rangoLluvia!)}`, valor: `${entero(f.lluvia.mm)} mm`, color: color(VISTAS_RELIEVE.lluvia.de!(f, p)), detalle: `${cambioLluvia(f.lluvia)[0].toUpperCase()}${cambioLluvia(f.lluvia).slice(1)} (${entero(f.lluvia.normal)} mm). Estimación por satélite, NASA IMERG.` }
+      : { icono: "Lluvia", vista: "lluvia", rotulo: "Lluvia", valor: p.lluviaPedida ? "Sin respuesta" : "Sin mes completo", detalle: p.lluviaPedida ? "La NASA no respondió la consulta." : "El satélite entrega meses completos, desde 2001. El periodo no incluye ninguno." },
     f.incendios !== null && p.rangoIncendios
-      ? { icono: "Incendios y calidad del aire", rotulo: "Puntos de incendio", valor: entero(f.incendios), color: total ? { fondo: "#f6b26b", texto: "#000000" } : color(VISTAS_RELIEVE.incendios.de!(f, p)), detalle: `Detectados por satélite del ${fechaTexto(p.rangoIncendios.desde)} al ${fechaTexto(p.rangoIncendios.hasta)}, NASA FIRMS.` }
-      : { icono: "Incendios y calidad del aire", rotulo: "Puntos de incendio", valor: "Sin archivo", detalle: "El archivo de la NASA que usa el SIC empieza en 2022." },
-    { icono: "Panorama", rotulo: "Páramo", valor: `${entero(f.paramo)} ha`, color: color(VISTAS_RELIEVE.territorio.de!(f, p)), detalle: `${((f.paramo / f.hectareas) * 100).toLocaleString("es-CO", { maximumFractionDigits: 1 })} % ${total ? "de la jurisdicción" : "del municipio"}. En áreas protegidas: ${entero(f.protegida)} ha.` },
+      ? { icono: "Incendios y calidad del aire", vista: "incendios", rotulo: "Puntos de incendio", valor: entero(f.incendios), color: total ? { fondo: "#f6b26b", texto: "#000000" } : color(VISTAS_RELIEVE.incendios.de!(f, p)), detalle: `Detectados por satélite del ${fechaTexto(p.rangoIncendios.desde)} al ${fechaTexto(p.rangoIncendios.hasta)}, NASA FIRMS.` }
+      : { icono: "Incendios y calidad del aire", vista: "incendios", rotulo: "Puntos de incendio", valor: "Sin archivo", detalle: "El archivo de la NASA que usa el SIC empieza en 2022." },
+    { icono: "Panorama", vista: "territorio", rotulo: "Páramo", valor: `${entero(f.paramo)} ha`, color: color(VISTAS_RELIEVE.territorio.de!(f, p)), detalle: `${((f.paramo / f.hectareas) * 100).toLocaleString("es-CO", { maximumFractionDigits: 1 })} % ${total ? "de la jurisdicción" : "del municipio"}. En áreas protegidas: ${entero(f.protegida)} ha.` },
   ];
 }
 

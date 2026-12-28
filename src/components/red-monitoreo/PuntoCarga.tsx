@@ -6,7 +6,6 @@ import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { CLASES, contar, porExceso, RADIOS, textoDistancia, type Cercano, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { COLUMNA } from "@/lib/red-monitoreo-panorama-vistas";
-import { lugaresDeZona, type Zona } from "@/lib/red-monitoreo-zonas";
 import { NUMERADOS } from "@/components/red-monitoreo/Relieve";
 
 const PRIMEROS = 4;
@@ -36,34 +35,6 @@ export function PuntosCarga({ puntos, alElegir }: { puntos: PuntoPanorama[]; alE
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/** Las primeras zonas por visitar, con el número que llevan en el mapa. */
-export function ZonasPanel({ zonas, alElegir, alVerTodas }: { zonas: Zona[]; alElegir: (id: string) => void; alVerTodas: () => void }) {
-  return (
-    <div className="border-b border-stone-200 px-4 py-3">
-      <h3 className="text-sm font-semibold text-stone-900">Zonas por visitar primero</h3>
-      <p className="text-xs text-stone-600">Donde sobra más carga. Elija una para acercarse.</p>
-      <ol className="mt-2 space-y-1">
-        {zonas.slice(0, PRIMEROS).map((z) => {
-          const { municipios, corrientes } = lugaresDeZona(z);
-          return (
-            <li key={z.puntos[0].id}>
-              <button type="button" onClick={() => alElegir(z.puntos[0].id)} className="flex w-full items-center gap-2.5 rounded-md border border-stone-200 px-2.5 py-1.5 text-left hover:bg-stone-50">
-                <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[#1c4a36] text-xs font-semibold text-white">{z.n}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-stone-900">{municipios.join(", ")}</span>
-                  <span className="block text-xs text-stone-600">{corrientes[0]}. {z.puntos.length === 1 ? "1 punto" : `${z.puntos.length} puntos`}, sobran hasta {kilos(z.puntos[0].exceso)} kg/día</span>
-                </span>
-                <ChevronRight className="h-4 w-4 flex-none text-stone-500" aria-hidden />
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      <button type="button" onClick={alVerTodas} className="mt-2 text-xs font-semibold text-cdmb-700 hover:underline">{zonas.length > 1 ? `Ver las ${zonas.length} zonas con sus veredas` : "Ver la zona con sus veredas"}</button>
     </div>
   );
 }
