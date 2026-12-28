@@ -26,9 +26,9 @@ const SOLO_ADMIN = "Solo administrador";
 const ADMIN_O_JEFE = "Solo administrador o jefe de contratación";
 
 // Prestación de servicios va de primera y con sus opciones a la vista: es lo que más se hace en GECON
-// (pedido del usuario, 28-dic-2026). Los demás bloques son los del menú del SGDEA.
+// (pedido del usuario, 28-dic-2026). Archivo y Configuración se llaman igual que en el SGDEA.
 const PRESTACION: SeccionMenu = { titulo: "Prestación de servicios" };
-const OPERACION: SeccionMenu = { titulo: "Operación" };
+const GESTION: SeccionMenu = { titulo: "Gestión contractual" };
 const ARCHIVO: SeccionMenu = { titulo: "Archivo" };
 const CONFIGURACION: SeccionMenu = { titulo: "Configuración", plegada: true };
 
@@ -107,7 +107,7 @@ export function ContratacionTabs({
     {
       label: "Expedientes",
       icon: Briefcase,
-      seccion: OPERACION,
+      seccion: GESTION,
       items: [
         { href: "/contratacion/expedientes", label: "Expedientes contractuales" },
         entrada(permitido.crearExpediente, "Solo administrador, jefe o personal de contratación", { href: "/contratacion/expedientes/nuevo", label: "Nuevo expediente" }),
@@ -116,14 +116,14 @@ export function ContratacionTabs({
     {
       label: "Contratistas",
       icon: UserSquare2,
-      seccion: OPERACION,
+      seccion: GESTION,
       href: "/contratacion/contratistas",
       ...(permitido.verContratistas ? {} : { bloqueadoPara: ADMIN_O_JEFE }),
     },
     {
       label: "Firmas",
       icon: Inbox,
-      seccion: OPERACION,
+      seccion: GESTION,
       items: [
         { href: "/contratacion/buzon", label: "Buzón de firmas", insignia: insigniaFirmas },
         { href: "/contratacion/mis-firmas", label: "Mis firmas" },
