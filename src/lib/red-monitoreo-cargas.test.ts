@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campanas, carga, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
+import { campanas, carga, cargaAdmisible, mayorExceso, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
 
 const m = (codigo: string, fecha: string, caudal: number, concentracion: number, menorQue = false): MuestraCarga => ({ codigo, fecha, caudal, concentracion, menorQue });
 
@@ -27,5 +27,15 @@ describe("carga contaminante", () => {
       { de: "A", a: "B", veces: 1, campanas: 4 },
     ]);
     expect(repeticiones(["A", "B", "C"], todas.slice(0, 9))).toEqual([]);
+  });
+
+  it("compara la carga con la que admite el objetivo del tramo y omite el «menor que» que no permite saberlo", () => {
+    const punto = (codigo: string, concentracion: number, menorQue = false) => ({ ...m(codigo, "2025-10-01", 1000, concentracion, menorQue), carga: carga(1000, concentracion) });
+    const objetivo = cargaAdmisible([punto("RO-01", 1)], "DBO5")[0].objetivo;
+    const r = cargaAdmisible([punto("RO-01", objetivo * 3), punto("RO-02", 0.1), punto("RO-04", 9999, true), punto("NO-EXISTE", 5)], "DBO5");
+    expect(r.map((x) => x.codigo)).toEqual(["RO-01", "RO-02"]);
+    expect(r[0].exceso).toBeCloseTo(carga(1000, objetivo * 2));
+    expect(mayorExceso(r)?.codigo).toBe("RO-01");
+    expect(cargaAdmisible([punto("RO-01", 5)], "FOSFOROTOTAL")).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@ import { sustentoCargas, sustentoPanorama } from "@/lib/red-monitoreo-sustento";
 
 const m = (codigo: string, caudal: number, concentracion: number): MuestraCarga => ({ codigo, fecha: "2025-10-29", caudal, concentracion, menorQue: false });
 const { puntos, mayor } = recorridoCargas(["A", "B"], [m("A", 1000, 2.5), m("B", 2000, 10)]);
-const cargas = sustentoCargas({ parametro: "DBO5", nombre: "DBO5", punto: puntos[1], tramo: mayor, repetido: { de: "A", a: "B", veces: 3, campanas: 4 } });
+const cargas = sustentoCargas({ parametro: "DBO5", nombre: "DBO5", punto: puntos[1], tramo: mayor, admisible: { ...puntos[1], objetivo: 5, tramo: "D", norma: "Acuerdo", admite: 864, exceso: 864 }, repetido: { de: "A", a: "B", veces: 3, campanas: 4 } });
 
 const color = { nombre: "", fondo: "", texto: "" };
 const fila: FilaMunicipio = { municipio: "Girón", hectareas: 1000, paramo: 0, protegida: 250, baja: 100, alta: 900, aire: null, agua: { puntos: 2, mediana: 0.5, categoria: color, cumplen: 2, evaluados: 3 }, lluvia: { mm: 80, normal: 160 }, incendios: 10 };
@@ -22,6 +22,7 @@ describe("sustento de las cifras", () => {
     expect(cargas.map((c) => c.ejemplo?.latex)).toEqual([
       String.raw`C_c = 2.000 \times 10 \times 0{,}0036 \times 24 = 1.728\ \text{kg/día}`,
       String.raw`\Delta C_c = 1.728 - 216 = 1.512\ \text{kg/día}`,
+      String.raw`\begin{aligned} C_{adm} &= 2.000 \times 5 \times 0{,}0036 \times 24 = 864 \\ E &= 1.728 - 864 = 864\ \text{kg/día} \end{aligned}`,
       String.raw`f = \frac{3}{4} \times 100 = 75\ \%`,
     ]);
     expect(ficha.find((c) => c.titulo.startsWith("Páramo"))?.ejemplo?.latex).toContain(String.raw`\frac{250}{1.000} \times 100 = 25`);

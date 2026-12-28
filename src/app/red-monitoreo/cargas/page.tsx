@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Factory, FunctionSquare, MapPin, Repeat, TrendingUp, Waves } from "lucide-react";
+import { ArrowRight, Factory, FunctionSquare, Gauge, MapPin, Repeat, TrendingUp, Waves } from "lucide-react";
 import { db } from "@/lib/db";
 import { parametroDe } from "@/lib/red-monitoreo";
-import { corrientesConCarga, DIAS_CAMPANA, MIN_CAMPANAS, PARAMETROS_CARGA, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
+import { cargaAdmisible, corrientesConCarga, DIAS_CAMPANA, mayorExceso, MIN_CAMPANAS, PARAMETROS_CARGA, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
 import { MUNICIPIOS_JURISDICCION_CDMB } from "@/lib/municipios";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { numero } from "@/lib/red-monitoreo-estadistica";
@@ -13,6 +13,7 @@ import { codigoPunto } from "@/lib/red-monitoreo-rios";
 import { puntoDeEjemplo, sustentoCargas } from "@/lib/red-monitoreo-sustento";
 import { TarjetaTablero } from "@/components/tablero";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
+import { CABE, CargaAdmisible, PASA } from "@/components/red-monitoreo/CargaAdmisible";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { HOJA } from "@/components/red-monitoreo/Marco";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
@@ -80,6 +81,11 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
   const entregas = corrientes.map((c) => ({ clave: c.clave, nombre: c.nombre, ...c.puntos.at(-1)! })).sort((a, b) => b.carga - a.carga);
   const evaluados = repeticiones(elegida.orden, muestras);
   const repetidos = evaluados.filter((r) => r.veces > 0);
+  const admisibles = cargaAdmisible(puntos, parametro);
+  const excedidos = admisibles.filter((x) => x.exceso > 0);
+  const peor = mayorExceso(admisibles);
+  const conObjetivo = corrientes.map((c) => cargaAdmisible(c.puntos, parametro)).filter((xs) => xs.length);
+  const pasadas = conObjetivo.filter((xs) => mayorExceso(xs)).length;
   const comparables = tramos.filter((t) => t.cambio !== null).length;
 
   return (
@@ -97,7 +103,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
       <p className="flex gap-3 rounded-md border border-stone-200 bg-white px-4 py-3 text-sm leading-relaxed text-stone-800">
         <MapPin className="mt-0.5 h-5 w-5 flex-none text-cdmb-600" aria-hidden />
         <span>
-          {municipio ? `Por ${municipio}` : "En la jurisdicción"} {entregas.length === 1 ? "pasa una corriente" : municipio ? `pasan ${entregas.length} corrientes` : `hay ${entregas.length} corrientes`} con caudal en dos puntos o más. La mayor carga de {CORTO[parametro]} es la de <strong>{entregas[0].nombre}</strong>, con {entregas[0].menorQue && "menos de "}<strong>{kg(entregas[0].carga)}</strong> en {entregas[0].codigo}{municipioDePunto(entregas[0].codigo)}, el {fechaTexto(entregas[0].fecha)}.
+          {municipio ? `Por ${municipio}` : "En la jurisdicción"} {entregas.length === 1 ? "pasa una corriente" : municipio ? `pasan ${entregas.length} corrientes` : `hay ${entregas.length} corrientes`} con caudal en dos puntos o más. La mayor carga de {CORTO[parametro]} es la de <strong>{entregas[0].nombre}</strong>, con {entregas[0].menorQue && "menos de "}<strong>{kg(entregas[0].carga)}</strong> en {entregas[0].codigo}{municipioDePunto(entregas[0].codigo)}, el {fechaTexto(entregas[0].fecha)}.{conObjetivo.length > 0 && <> {pasadas ? <><strong>{pasadas} de {conObjetivo.length}</strong> {pasadas === 1 ? "lleva" : "llevan"} en algún punto más carga de la que admite su objetivo de calidad.</> : "Ninguna lleva más carga de la que admite su objetivo de calidad."}</>}
         </span>
       </p>
 
@@ -157,6 +163,41 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
               )}
             </p>
           </div>
+        </TarjetaTablero>
+        <TarjetaTablero icon={Gauge} titulo={`${elegida.nombre}: carga que lleva y carga que admite`} descripcion={`${CORTO[parametro]}, última muestra de cada punto`}>
+          <Presentacion
+            item={{
+              algoritmo: "Carga admisible: caudal × objetivo de calidad del tramo × 0,0864",
+              mide: "Kilogramos por día que sobran, o que todavía caben, para que el punto cumpla el objetivo de calidad con el caudal de la muestra.",
+              objetivo: "Convertir el objetivo de calidad en una meta en kilogramos por día para cada punto.",
+            }}
+          />
+          {admisibles.length ? (
+            <>
+              <div className="mt-4"><CargaAdmisible puntos={admisibles} detalle={(codigo) => `Tramo ${admisibles.find((x) => x.codigo === codigo)!.tramo}${municipioDePunto(codigo)}`} /></div>
+              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
+                {[[PASA, "Lleva más de lo que admite"], [CABE, "Lleva menos de lo que admite"]].map(([color, texto]) => (
+                  <li key={texto} className="flex items-center gap-1.5"><span className="h-3 w-3 flex-none rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: color }} aria-hidden />{texto}</li>
+                ))}
+                <li className="flex items-center gap-1.5"><span className="h-3.5 w-0.5 flex-none bg-stone-900 [print-color-adjust:exact]" aria-hidden />Carga que admite</li>
+              </ul>
+              <div className="mt-4 flex gap-3 rounded-md bg-cdmb-50 px-4 py-3 [print-color-adjust:exact]">
+                <Gauge className="mt-0.5 h-5 w-5 flex-none text-cdmb-700" aria-hidden />
+                <p className="text-sm leading-relaxed text-stone-800">
+                  {peor ? (
+                    <>
+                      En {excedidos.length} de {plural(admisibles.length, "punto", "puntos")} la corriente lleva más {CORTO[parametro]} del que admite. El mayor exceso está en <strong>{peor.codigo}</strong>{nombre(peor.codigo)}: con el caudal de esa muestra habría que reducir <strong>{kg(peor.exceso)}</strong>, el {Math.round((peor.exceso / peor.carga) * 100)} % de lo que lleva, para cumplir el objetivo de {numero(peor.objetivo)} mg/L.
+                    </>
+                  ) : (
+                    `Ningún punto evaluado lleva más ${CORTO[parametro]} del que admite.`
+                  )}
+                </p>
+              </div>
+              <p className="mt-3 text-xs text-stone-600">La carga que admite cambia con el caudal: con el río bajo es menor. Los excesos de varios puntos no se suman, porque la carga de arriba pasa también por los de abajo.</p>
+            </>
+          ) : (
+            <p className="mt-3 text-sm text-stone-600">Estos puntos no tienen un objetivo de calidad de {CORTO[parametro]} con el que calcular la carga que admiten. Los objetivos cargados son los de DBO5 y sólidos suspendidos.</p>
+          )}
         </TarjetaTablero>
         <TarjetaTablero icon={Repeat} titulo="Tramo de mayor aumento en cada campaña" descripcion={`${elegida.nombre}, ${CORTO[parametro]}, todas las campañas con caudal`}>
           <Presentacion
@@ -225,7 +266,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
         </div>
       </div>
       <TarjetaTablero id="sustento" icon={FunctionSquare} titulo="Sustento técnico: fórmulas y origen de cada dato" descripcion={`${elegida.nombre}, ${CORTO[parametro]}`} className="print:break-inside-auto!">
-        <Sustento interno={conSesion} calculos={sustentoCargas({ parametro, nombre: p.nombre.toLowerCase().replace("(dbo5)", "(DBO5)"), punto: puntoDeEjemplo(puntos, mayor), tramo: mayor, repetido: repetidos[0] ?? null })} />
+        <Sustento interno={conSesion} calculos={sustentoCargas({ parametro, nombre: p.nombre.toLowerCase().replace("(dbo5)", "(DBO5)"), punto: puntoDeEjemplo(puntos, mayor), tramo: mayor, admisible: peor ?? admisibles.at(-1) ?? null, repetido: repetidos[0] ?? null })} />
       </TarjetaTablero>
     </div>
   );
