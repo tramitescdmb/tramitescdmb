@@ -59,7 +59,7 @@ export const FIRMA_POR_FO80: Readonly<Record<number, ReglaFirma>> = {
   32: { modo: "SE_FIRMA", quien: "Jefe de la Oficina de Contratación", fuente: "A-BS-MA01, 2.7.2; A-BS-PR29, act. 16 y 18" },
   33: { modo: "SIN_FIRMA", quien: "No lleva firma; lo revisa y aprueba el Jefe de la Oficina de Contratación", fuente: "A-BS-PR29, act. 18, nota 1" },
   36: { modo: "EXTERNO", quien: "Lo expide el Grupo de Presupuesto de la SAF", fuente: "A-BS-PR29, act. 24" },
-  37: { modo: "SE_FIRMA", quien: "Servidor encargado de la Oficina de Contratación", fuente: "A-BS-PR29, act. 26" },
+  37: { modo: "SE_FIRMA", quien: "Jefe de la Oficina de Contratación (en prestación de servicios no se exige garantía)", fuente: "Manual A-BS-MA01, num. 6.2.7.7" },
   40: { modo: "SE_FIRMA", quien: "El jefe de la dependencia (Subdirector de la oficina gestora)", fuente: "A-BS-FO80, n.º 40; A-BS-MA01, 2.7.2" },
   42: OFERENTE,
 };

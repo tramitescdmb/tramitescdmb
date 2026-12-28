@@ -15,6 +15,7 @@ export function EnlaceAncla({ ancla, className, title, children }: { ancla: stri
       onClick={(e) => {
         if (decodeURIComponent(window.location.hash.slice(1)) !== ancla) return;
         e.preventDefault();
+        document.getElementById(ancla)?.scrollIntoView({ behavior: "smooth", block: "start" });
         window.dispatchEvent(new HashChangeEvent("hashchange"));
       }}
     >

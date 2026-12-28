@@ -24,7 +24,9 @@ import {
 import { agruparPorExpediente, obtenerTrabajoPendienteContratacion, requisitosPorCargarPropios, type DocumentoPorGestionar, type InformePorRadicar } from "@/lib/contratacion-panel";
 import { identificacionContrato } from "@/lib/codigo-proceso";
 import { TarjetaPasosACargo } from "@/components/flujos/TarjetaPasosACargo";
-import { usuarioFlujo } from "@/lib/flujos";
+import { estadoTerminoPaso, pasosFlujoACargo, usuarioFlujo } from "@/lib/flujos";
+import { getCalendarioLaboral } from "@/lib/calendario-laboral";
+import { LeTocaHacer, type TareaPorHacer } from "@/components/gecon/LeTocaHacer";
 import { EnlaceTablero, FilaTablero, Indicador, ListaTablero, TarjetaTablero, VacioTablero } from "@/components/tablero";
 import { rotuloCalidadFirma } from "@/lib/calidad-firma";
 import { textoEsperaA, textoRecordatorio } from "@/components/EsperaTurnoFirma";
@@ -151,7 +153,8 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
   // E5: el oferente con una invitación publicada ve el acceso a su propuesta.
   // Contratos sin enlace con SECOP II que le tocan (alerta permanente, decisión del 6-dic-2026).
   const conSolicitudes = participaEnSolicitudes(permisos);
-  const [p, g, anios, porCargar, misContratos, seguimiento, solicitudes, enTramite, invitaciones, sinEnlaceSecop] = await Promise.all([
+  const usuario = await usuarioFlujo(session.userId, permisos, "GECON");
+  const [p, g, anios, porCargar, misContratos, seguimiento, solicitudes, enTramite, invitaciones, sinEnlaceSecop, pasosACargo, calendario] = await Promise.all([
     obtenerTrabajoPendienteContratacion(session.userId, permisos, gestiona),
     tableroGecon(construirWhereExpedienteContractual({ vigencia }, permisos)),
     conVigencia ? aniosDeExpedientes(construirWhereExpedienteContractual({}, permisos)) : Promise.resolve(null),
@@ -162,12 +165,43 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
     conSolicitudes ? contarSolicitudesEnTramite(permisos) : Promise.resolve(null),
     permisos.contratistaId ? invitacionesPendientes(session.userId) : Promise.resolve([]),
     sinEnlaceSecopDe(permisos, session.userId).catch(() => []),
+    pasosFlujoACargo(usuario, "GECON").catch(() => []),
+    getCalendarioLaboral(),
   ]);
   const esperando = p.firmas.total - p.firmas.listos;
   const totalPorCargar = porCargar.reduce((n, r) => n + r.requisitos.length, 0);
 
+  // «Le toca hacer» (28-dic-2026): cada pendiente dicho en palabras y con su enlace, primero lo que vence antes.
+  const ahora = new Date();
+  const tareas: TareaPorHacer[] = [
+    ...pasosACargo.map((i) => {
+      const termino = estadoTerminoPaso(i.pasoActualDesde, i.pasoActual?.slaDiasHabiles ?? null, calendario, ahora);
+      return {
+        clave: `paso-${i.id}`,
+        texto: `${i.pasoActual?.nombre ?? "Paso del flujo"} del ${i.objetivo.etiqueta}`,
+        detalle: i.objetivo.asunto,
+        href: i.objetivo.href,
+        termino,
+      };
+    }),
+    ...p.firmas.lista
+      .filter((s) => s.puedeActuar && s.documentoContrato)
+      .map((s) => ({
+        clave: `firma-${s.id}`,
+        texto: `${s.rol === "FIRMA" ? "Firmar" : "Dar visto bueno a"} «${s.documentoContrato!.nombre}» del ${identificacionContrato(s.documentoContrato!.expediente)}`,
+        href: `/contratacion/firmar/${s.id}`,
+        termino: null,
+      })),
+    ...(solicitudes ? [{ clave: "solicitudes", texto: `Atender ${solicitudes} solicitud${solicitudes === 1 ? "" : "es"} de prestación de servicios`, href: "/contratacion/prestacion-servicios", termino: null }] : []),
+    ...(p.informes.total > 0 ? [{ clave: "informes", texto: `Radicar ${p.informes.total} informe${p.informes.total === 1 ? "" : "s"} de supervisión`, href: "#informes", termino: null }] : []),
+    ...(sinEnlaceSecop.length > 0
+      ? [{ clave: "secop", texto: `Enlazar ${sinEnlaceSecop.length} contrato${sinEnlaceSecop.length === 1 ? "" : "s"} con SECOP II`, href: "#sin-enlace-secop", termino: null }]
+      : []),
+  ];
+
   return (
     <div className="space-y-3">
+      <LeTocaHacer tareas={tareas} />
       {anios && conVigencia && <SelectorAnios anios={anios.anios} total={anios.total} actual={conVigencia} href={(v) => `/contratacion/panel?vigencia=${v}`} />}
       <RejillaIndicadores>
         {solicitudes !== null && <Indicador icon={ClipboardList} valor={solicitudes} etiqueta="Solicitudes por atender" tono={pendiente(solicitudes)} href="/contratacion/prestacion-servicios" />}
@@ -293,7 +327,7 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
           />
         )}
 
-        <TarjetaPasosACargo modulo="GECON" usuario={await usuarioFlujo(session.userId, permisos, "GECON")} />
+        <TarjetaPasosACargo modulo="GECON" usuario={usuario} />
 
         {sinEnlaceSecop.length > 0 && (
           <TarjetaTablero

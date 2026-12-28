@@ -84,7 +84,7 @@ export async function TarjetaPasosACargo({
               </div>
               {i.termino && (
                 <span className={`flex-none text-xs ${i.termino.vencido ? "font-medium text-red-600" : i.termino.diasHabiles <= 1 ? "font-medium text-amber-600" : "text-stone-500"}`}>
-                  {i.termino.vencido ? `Vencido hace ${i.termino.diasHabiles} d. hábil(es)` : `Vence el ${formatearFecha(i.termino.limite)}`}
+                  {i.termino.diasHabiles === 0 ? "Vence hoy" : i.termino.vencido ? `Vencido hace ${i.termino.diasHabiles} d. hábil(es)` : `Vence el ${formatearFecha(i.termino.limite)}`}
                 </span>
               )}
             </li>

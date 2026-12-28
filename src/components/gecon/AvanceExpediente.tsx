@@ -69,7 +69,7 @@ export async function AvanceExpediente({
               {termino && (
                 <span className={`flex items-center gap-1 font-medium ${termino.vencido ? "text-red-600" : termino.diasHabiles <= 1 ? "text-amber-700" : "text-stone-500"}`}>
                   {termino.vencido ? <AlertTriangle className="h-3 w-3 flex-none" aria-hidden /> : <Clock className="h-3 w-3 flex-none" aria-hidden />}
-                  {termino.vencido ? `Vencido desde el ${formatearFechaLarga(termino.limite)}` : `Vence el ${formatearFechaLarga(termino.limite)}`}
+                  {termino.diasHabiles === 0 ? "Vence hoy" : termino.vencido ? `Vencido desde el ${formatearFechaLarga(termino.limite)}` : `Vence el ${formatearFechaLarga(termino.limite)}`}
                 </span>
               )}
             </div>

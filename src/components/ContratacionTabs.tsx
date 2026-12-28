@@ -68,6 +68,7 @@ export function ContratacionTabs({
   const insigniaPanel = {
     valor: pendientesPanel + pasosFlujo.total + sinEnlaceSecop,
     alerta: pendientesPanel > 0 || pasosFlujo.vencidos > 0 || sinEnlaceSecop > 0,
+    texto: "por hacer",
     titulo: [
       pendientesFirma.total > 0 ? textoPendientesFirma(pendientesFirma) : "",
       informesPorRadicar > 0 ? `${informesPorRadicar} informe(s) de supervisión por radicar` : "",
