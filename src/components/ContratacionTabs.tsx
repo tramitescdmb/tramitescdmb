@@ -1,7 +1,7 @@
 "use client";
 
 import { textoPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
-import { LayoutDashboard, Briefcase, Inbox, UserSquare2, ShieldCheck, ClipboardList, Archive, Library, SlidersHorizontal } from "lucide-react";
+import { LayoutDashboard, Briefcase, Inbox, UserSquare2, ShieldCheck, ClipboardList, Archive, Library, SlidersHorizontal, FilePlus2, Workflow, Banknote } from "lucide-react";
 import { BarraModulo, type GrupoMenu, type ItemMenu, type SeccionMenu } from "@/components/BarraModulo";
 
 export type PermitidoContratacion = {
@@ -25,7 +25,9 @@ export type PermitidoContratacion = {
 const SOLO_ADMIN = "Solo administrador";
 const ADMIN_O_JEFE = "Solo administrador o jefe de contratación";
 
-// Los mismos tres bloques del menú del SGDEA.
+// Prestación de servicios va de primera y con sus opciones a la vista: es lo que más se hace en GECON
+// (pedido del usuario, 28-dic-2026). Los demás bloques son los del menú del SGDEA.
+const PRESTACION: SeccionMenu = { titulo: "Prestación de servicios" };
 const OPERACION: SeccionMenu = { titulo: "Operación" };
 const ARCHIVO: SeccionMenu = { titulo: "Archivo" };
 const CONFIGURACION: SeccionMenu = { titulo: "Configuración", plegada: true };
@@ -33,12 +35,15 @@ const CONFIGURACION: SeccionMenu = { titulo: "Configuración", plegada: true };
 /** Panel y sus pestañas (PestanasPanelGecon); «Seguimiento CD-CPS» y «Cuentas por pagar» van en Prestación de servicios. */
 const RUTA_PANEL = /^\/contratacion\/panel(\/(expedientes|indicadores|contratos|sistema))?$/;
 
+/** El listado de solicitudes y la ficha de cada una, no «Nueva solicitud». */
+export const RUTA_SOLICITUDES = /^\/contratacion\/prestacion-servicios(\/(?!nueva$)[^/]+)?$/;
+
 const entrada = (ok: boolean, leyenda: string, it: ItemMenu): ItemMenu => (ok ? it : { ...it, bloqueadoPara: leyenda });
 
-/** La ficha de un expediente o de una solicitud marca su listado en el menú. */
+/** La ficha de un expediente marca su listado en el menú. */
 export function itemActivoGecon(it: ItemMenu, pathname: string): boolean {
-  if (it.href === "/contratacion/expedientes" || it.href === "/contratacion/prestacion-servicios")
-    return pathname === it.href || (pathname.startsWith(`${it.href}/`) && !/\/(nuevo|nueva)$/.test(pathname));
+  if (it.href === "/contratacion/expedientes")
+    return pathname === it.href || (pathname.startsWith(`${it.href}/`) && !pathname.endsWith("/nuevo"));
   return pathname === it.href || (Boolean(it.prefijo) && pathname.startsWith(`${it.href}/`));
 }
 
@@ -61,7 +66,7 @@ export function ContratacionTabs({
   pasosFlujo?: { total: number; vencidos: number };
   /** Contratos aceptados en SECOP II que GECON aún no tiene enlazados (alerta permanente). */
   sinEnlaceSecop?: number;
-  /** Tesorería: cuentas aprobadas sin pago en SECOP II (suman en la insignia de Prestación de servicios). */
+  /** Tesorería: cuentas aprobadas sin pago en SECOP II (insignia de «Cuentas por pagar»). */
   cuentasPorPagar?: number;
 }) {
   const pendientesPanel = pendientesFirma.listos + informesPorRadicar;
@@ -85,26 +90,20 @@ export function ContratacionTabs({
   };
   const insigniaSolicitudes = { valor: solicitudesPendientes, alerta: solicitudesPendientes > 0, titulo: `${solicitudesPendientes} solicitud(es) de prestación de servicios esperan su acción` };
   const insigniaCuentas = { valor: cuentasPorPagar, alerta: false, titulo: `${cuentasPorPagar} cuenta(s) aprobada(s) por pagar` };
-  const opcionesPrestacion: ItemMenu[] = [
-    ...(permitido.prestacionServicios ? [{ href: "/contratacion/prestacion-servicios", label: "Solicitudes", insignia: insigniaSolicitudes }] : []),
-    ...(permitido.prestacionServicios && permitido.crearSolicitud ? [{ href: "/contratacion/prestacion-servicios/nueva", label: "Nueva solicitud" }] : []),
-    ...(permitido.seguimientoCdCps ? [{ href: "/contratacion/panel/seguimiento", label: "Seguimiento CD-CPS" }] : []),
-    ...(permitido.cuentasPorPagar ? [{ href: "/contratacion/panel/cuentas-por-pagar", label: "Cuentas por pagar", insignia: insigniaCuentas }] : []),
+  const prestacion: GrupoMenu[] = [
+    ...(permitido.prestacionServicios
+      ? [{ label: "Solicitudes", icon: ClipboardList, seccion: PRESTACION, href: "/contratacion/prestacion-servicios", coincide: RUTA_SOLICITUDES, insignia: insigniaSolicitudes }]
+      : []),
+    ...(permitido.prestacionServicios && permitido.crearSolicitud
+      ? [{ label: "Nueva solicitud", icon: FilePlus2, seccion: PRESTACION, href: "/contratacion/prestacion-servicios/nueva" }]
+      : []),
+    ...(permitido.seguimientoCdCps ? [{ label: "Seguimiento CD-CPS", icon: Workflow, seccion: PRESTACION, href: "/contratacion/panel/seguimiento" }] : []),
+    ...(permitido.cuentasPorPagar ? [{ label: "Cuentas por pagar", icon: Banknote, seccion: PRESTACION, href: "/contratacion/panel/cuentas-por-pagar", insignia: insigniaCuentas }] : []),
   ];
 
   const grupos: GrupoMenu[] = [
-    { label: "Panel", icon: LayoutDashboard, seccion: OPERACION, href: "/contratacion/panel", coincide: RUTA_PANEL, insignia: insigniaPanel },
-    {
-      label: "Prestación de servicios",
-      icon: ClipboardList,
-      seccion: OPERACION,
-      items: opcionesPrestacion,
-      insignia: {
-        valor: insigniaSolicitudes.valor + insigniaCuentas.valor,
-        alerta: insigniaSolicitudes.alerta,
-        titulo: [insigniaSolicitudes, insigniaCuentas].filter((i) => i.valor > 0).map((i) => i.titulo).join("; "),
-      },
-    },
+    { label: "Panel", icon: LayoutDashboard, href: "/contratacion/panel", coincide: RUTA_PANEL, insignia: insigniaPanel },
+    ...prestacion,
     {
       label: "Expedientes",
       icon: Briefcase,

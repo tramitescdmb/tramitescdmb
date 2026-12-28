@@ -58,7 +58,7 @@ export default async function ContratacionLayout({ children }: { children: React
     sinEnlaceSecopDe(permisos, session.userId)
       .then((l) => l.length)
       .catch(() => 0),
-    // Tesorería: las cuentas aprobadas por pagar suman en la insignia de Prestación de servicios.
+    // Tesorería: las cuentas aprobadas por pagar van en la insignia de «Cuentas por pagar».
     esTesoreria ? contarCuentasPorPagar(permisos).catch(() => 0) : 0,
   ]);
 
