@@ -218,7 +218,9 @@ describe("último mes del CD-CPS: acta de recibo definitivo y pago final (decisi
     const ultimo = documentosDelMes(true).map((d) => d.codigo);
     const otro = documentosDelMes(false).map((d) => d.codigo);
     expect(ultimo).not.toContain("A-BS-FO127");
-    expect(ultimo.indexOf("A-BS-FO126")).toBe(otro.indexOf("A-BS-FO127"));
+    // En el último mes, además, el supervisor carga la evaluación del proveedor (FO133) después del control de procesos.
+    expect(ultimo.filter((c) => c !== "A-BS-FO133").indexOf("A-BS-FO126")).toBe(otro.indexOf("A-BS-FO127"));
+    expect(ultimo.indexOf("A-BS-FO133")).toBe(ultimo.indexOf("E-GE-FO02") + 1);
     expect(firmantesDelDocumento("A-BS-FO126")).toEqual(["SUPERVISOR", "CONTRATISTA", "SUBDIRECTOR"]);
     expect(documentoDelMes("A-BS-FO126")?.rol).toBe("UNIDAD_GESTORA");
     expect(documentoBloqueado("A-BS-FO126", "ENVIADO")).toBe(true);
@@ -238,15 +240,41 @@ describe("último mes del CD-CPS: acta de recibo definitivo y pago final (decisi
   });
 
   it("la aprobación del pago del último mes lleva el FO126", () => {
-    expect(codigosDelPaquete("APROBACION", true)).toEqual(["A-BS-FO126", "A-BS-FO116"]);
+    expect(codigosDelPaquete("APROBACION", true)).toEqual(["A-BS-FO126", "A-BS-FO116", "A-BS-FO133"]);
     expect(codigosDelPaquete("APROBACION", false)).toEqual(["A-BS-FO127", "A-BS-FO116"]);
     expect(codigosDelPaquete("CUENTA", true)).toEqual(PAQUETES_SECOP.CUENTA.codigos);
     const docs = [
       { codigo: "A-BS-FO126", firmantesQueFirmaron: ["s", "c", "j"] },
       { codigo: "A-BS-FO116", firmantesQueFirmaron: ["s"] },
+      { codigo: "A-BS-FO133", firmantesQueFirmaron: ["s", "c"] },
     ];
     expect(faltantesParaPaquete("APROBACION", "APROBADO", docs, { ...ids, ultimoMes: true })).toEqual([]);
     expect(faltantesParaPaquete("APROBACION", "APROBADO", docs, ids)).toEqual(["A-BS-FO127"]);
+  });
+
+  it("la evaluación del proveedor (FO133) va con la última cuenta (28-dic-2026)", () => {
+    expect(firmantesDelDocumento("A-BS-FO133")).toEqual(["SUPERVISOR", "CONTRATISTA"]);
+    expect(documentoDelMes("A-BS-FO133")?.rol).toBe("SUPERVISOR");
+    expect(documentosDelMes(false).map((d) => d.codigo)).not.toContain("A-BS-FO133");
+    expect(esActaFinalDelMes({ ...cps, ...fechas }, "A-BS-FO133", "2026-12")).toBe(true);
+    expect(esActaFinalDelMes({ ...cps, ...fechas }, "A-BS-FO133", "2026-11")).toBe(false);
+    const base = [
+      { codigo: "A-BS-FO132", firmantesQueFirmaron: ["c", "s"] },
+      { codigo: "A-BS-FO116", firmantesQueFirmaron: ["s"] },
+      { codigo: "E-GE-FO02", firmantesQueFirmaron: [] },
+    ];
+    const revisar = (docs: typeof base, ultimoMes: boolean) => faltantesParaAccion("REVISAR", docs, { ...ids, planillaOk: true, planillaVerificada: true, ultimoMes });
+    expect(revisar(base, false)).toEqual([]);
+    expect(revisar(base, true)).toHaveLength(1);
+    expect(revisar([...base, { codigo: "A-BS-FO133", firmantesQueFirmaron: [] }], true)[0]).toMatch(/firma del supervisor/);
+    expect(revisar([...base, { codigo: "A-BS-FO133", firmantesQueFirmaron: ["s"] }], true)).toEqual([]);
+    // Para aprobar el último pago, además, la firma del contratista en la evaluación.
+    const aprobar = [
+      { codigo: "DOC-EQUIVALENTE", firmantesQueFirmaron: ["c"] },
+      { codigo: "A-BS-FO126", firmantesQueFirmaron: ["s", "c", "j"] },
+      { codigo: "A-BS-FO133", firmantesQueFirmaron: ["s"] },
+    ];
+    expect(faltantesParaAccion("APROBAR", aprobar, { ...ids, planillaOk: true, codigoActa: "A-BS-FO126", ultimoMes: true }).join()).toMatch(/firma del contratista/);
   });
 
   it("el FO126 se asocia solo al último mes de un CD-CPS", () => {

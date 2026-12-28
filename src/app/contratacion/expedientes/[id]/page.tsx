@@ -1026,7 +1026,10 @@ export default async function DetalleExpedienteContractualPage({
                 ? "No requiere liquidación: el contrato terminó en su plazo (Manual A-BS-MA01, cap. 10). El acta de liquidación (A-BS-FO135) queda opcional."
                 : "Este contrato debe liquidarse (A-BS-FO135): vea los plazos arriba."}
             </li>
-            <li>Evaluación del proveedor (A-BS-FO133): al cargarla, GECON pide la firma del supervisor y la del contratista.</li>
+            <li>
+              Evaluación del proveedor (A-BS-FO133): va con la última cuenta; la carga el supervisor en el informe del último mes y GECON pide su firma
+              y la del contratista. Si no se cargó allí, se carga aquí.
+            </li>
             <li>Acta de cierre del expediente (A-BS-FO134): la prepara Contratación y, al cargarla, GECON pide la firma del Jefe de Contratación.</li>
           </ul>
           {(() => {

@@ -49,6 +49,8 @@ import {
   CODIGO_DOCUMENTO_EQUIVALENTE,
   CODIGO_FO126,
   CODIGO_FO127,
+  CODIGO_FO133,
+  CODIGOS_POSTCONTRACTUAL_DEL_MES,
   CODIGO_FO132,
   type AccionInforme,
   type PaqueteSecop,
@@ -160,7 +162,7 @@ async function requisitosDelMes(e: ExpedienteInforme, ultimoMes: boolean) {
   ]);
   return documentosDelMes(ultimoMes).map((d) => ({
     ...d,
-    requisito: (d.codigo === CODIGO_FO126 ? postcontractual : contractual).find((r) => r.codigoFormato === d.codigo) ?? null,
+    requisito: (CODIGOS_POSTCONTRACTUAL_DEL_MES.includes(d.codigo) ? postcontractual : contractual).find((r) => r.codigoFormato === d.codigo) ?? null,
   }));
 }
 
@@ -225,8 +227,8 @@ async function datosDelMes(e: ExpedienteInforme, clave: string) {
     /** Obligaciones del contrato y evidencias de este mes (por obligación). */
     obligaciones,
     evidencias,
-    faltanParaRevisar: faltantesParaAccion("REVISAR", docs, { planillaOk: true, planillaVerificada: true, supervisoresIds, nombres }),
-    faltanParaAprobar: faltantesParaAccion("APROBAR", docs, { planillaOk: true, contratistaUsuarioId, supervisoresIds, subdirectorId: subdirector?.id, nombres, codigoActa }),
+    faltanParaRevisar: faltantesParaAccion("REVISAR", docs, { planillaOk: true, planillaVerificada: true, supervisoresIds, nombres, ultimoMes }),
+    faltanParaAprobar: faltantesParaAccion("APROBAR", docs, { planillaOk: true, contratistaUsuarioId, supervisoresIds, subdirectorId: subdirector?.id, nombres, codigoActa, ultimoMes }),
     paquetes: { CUENTA: paquete("CUENTA"), APROBACION: paquete("APROBACION") } satisfies Record<PaqueteSecop, string[]>,
     codigosPaquete: { CUENTA: codigosDelPaquete("CUENTA", ultimoMes), APROBACION: codigosDelPaquete("APROBACION", ultimoMes) } satisfies Record<PaqueteSecop, readonly string[]>,
     planillaOk,
@@ -503,7 +505,7 @@ export async function marcarPagadaPorTesoreria(expedienteId: string, clave: stri
 export async function trasFirmarDocumentoDelMes(documentoId: string): Promise<void> {
   const doc = await db.documentoContrato.findUnique({ where: { id: documentoId }, select: { periodoMes: true, expedienteId: true, requisito: { select: { codigoFormato: true } } } });
   const codigo = doc?.requisito?.codigoFormato;
-  if (!doc?.periodoMes || (codigo !== CODIGO_FO127 && codigo !== CODIGO_FO126 && codigo !== CODIGO_DOCUMENTO_EQUIVALENTE)) return;
+  if (!doc?.periodoMes || (codigo !== CODIGO_FO127 && codigo !== CODIGO_FO126 && codigo !== CODIGO_FO133 && codigo !== CODIGO_DOCUMENTO_EQUIVALENTE)) return;
   const e = await db.expedienteContractual.findUnique({ where: { id: doc.expedienteId }, select: SELECT_EXPEDIENTE });
   if (!e || e.eliminado || e.cerrado || e.etapaActual !== "CONTRACTUAL" || !aplicaInformeDelMes(e)) return;
   try {
