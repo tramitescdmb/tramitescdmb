@@ -1,5 +1,5 @@
 import { calcularIca, tramoIca } from "@/lib/red-monitoreo";
-import { DIAS_CAMPANA, type ParametroCarga, type PuntoCarga, type Repeticion, type TramoCarga } from "@/lib/red-monitoreo-cargas";
+import { DIAS_CAMPANA, type Admisible, type ParametroCarga, type PuntoCarga, type Repeticion, type TramoCarga } from "@/lib/red-monitoreo-cargas";
 import { textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { PESOS_ICA7, subindicesIca7, type SubindicesIca7, type VariablesIca7 } from "@/lib/red-monitoreo-ica7";
@@ -39,7 +39,7 @@ const datosPunto = (p: PuntoCarga, parametro: ParametroCarga, nombre: string, su
   { simbolo: tex`C${sub}`, que: `Concentración de ${nombre} en ${p.codigo}, del laboratorio`, tabla: LABORATORIO, campo: `valor_rem, con ${SIGLA[parametro]}`, valor: `${p.menorQue ? "< " : ""}${exacto(p.concentracion)} mg/L` },
 ];
 
-export function sustentoCargas({ parametro, nombre, punto, tramo, repetido }: { parametro: ParametroCarga; nombre: string; punto: PuntoCarga; tramo: TramoCarga | null; repetido: Repeticion | null }): Calculo[] {
+export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, repetido }: { parametro: ParametroCarga; nombre: string; punto: PuntoCarga; tramo: TramoCarga | null; admisible: Admisible | null; repetido: Repeticion | null }): Calculo[] {
   return [
     {
       titulo: "Carga en un punto",
@@ -74,6 +74,25 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, repetido }: { 
             ...datosPunto(tramo.a, parametro, nombre, "_{abajo}"),
             { simbolo: tex`\text{Orden}`, que: "Qué punto está aguas arriba y cuál aguas abajo", fuente: "Orden de los puntos de cada corriente, definido en el SIC", valor: `${tramo.de.codigo}, ${tramo.a.codigo}` },
           ],
+        }]
+      : []),
+    ...(admisible
+      ? [{
+          titulo: "Carga que admite un punto",
+          algoritmo: "Carga admisible con el objetivo de calidad del tramo",
+          mide: `Kilogramos por día de ${nombre} que sobran, o que todavía caben, para cumplir el objetivo de calidad.`,
+          objetivo: "Convertir el objetivo de calidad en una meta en kilogramos por día.",
+          formulas: [
+            { latex: tex`C_{adm} = Q \times C_{obj} \times 0{,}0036 \times t`, explica: "La misma fórmula de la carga, con la concentración que fija el objetivo en lugar de la medida." },
+            { latex: tex`E = C_c - C_{adm}`, explica: "Positivo: kilogramos que sobran. Negativo: margen disponible." },
+          ],
+          ejemplo: { titulo: `Con los datos de ${admisible.codigo}, ${fechaTexto(admisible.fecha)}`, latex: tex`\begin{aligned} C_{adm} &= ${cifra(admisible.caudal)} \times ${cifra(admisible.objetivo)} \times 0{,}0036 \times 24 = ${cifra(admisible.admite, 1)} \\ E &= ${cifra(admisible.carga, 1)} - ${cifra(admisible.admite, 1)} = ${cifra(admisible.exceso, 1)}\ \text{kg/día} \end{aligned}` },
+          datos: [
+            ...datosPunto(admisible, parametro, nombre),
+            { simbolo: "C_{obj}", que: `Concentración máxima en el tramo ${admisible.tramo}`, fuente: admisible.norma, valor: `${exacto(admisible.objetivo)} mg/L` },
+            { simbolo: "C_c", que: "Carga que lleva el punto", fuente: "Resultado del primer cálculo", valor: `${admisible.menorQue ? "< " : ""}${kilos(admisible.carga)} kg/día` },
+          ],
+          notas: ["Vale para el caudal de la muestra. No fija la meta de carga de un usuario."],
         }]
       : []),
     ...(repetido

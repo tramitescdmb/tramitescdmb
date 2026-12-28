@@ -1,4 +1,4 @@
-import { CORRIENTES } from "@/lib/red-monitoreo-rios";
+import { CORRIENTES, tramoDe } from "@/lib/red-monitoreo-rios";
 
 /** Los contaminantes que se expresan como carga. DBO5 y sólidos suspendidos son los que tienen tarifa mínima en la tasa retributiva. */
 export const PARAMETROS_CARGA = ["DBO5", "SOLIDOSSUSPENDIDOS", "NITROGENOTOTAL", "FOSFOROTOTAL"] as const;
@@ -33,6 +33,24 @@ export function recorridoCargas(orden: string[], muestras: MuestraCarga[]): { pu
   const mayor = tramos.reduce<TramoCarga | null>((m, t) => (t.cambio !== null && !t.a.menorQue && t.cambio > (m?.cambio ?? 0) ? t : m), null);
   return { puntos, tramos, mayor };
 }
+
+export type Admisible = PuntoCarga & { objetivo: number; tramo: string; norma: string; admite: number; exceso: number };
+
+/**
+ * Lo que cada punto podría llevar sin pasar el objetivo de calidad de su tramo, con el caudal de la misma muestra. `exceso` es lo que sobra,
+ * o negativo si todavía hay margen. Se omite el «menor que» cuyo límite de laboratorio supera el objetivo: no se sabe si lo pasa.
+ */
+export function cargaAdmisible(puntos: PuntoCarga[], parametro: ParametroCarga): Admisible[] {
+  return puntos.flatMap((p) => {
+    const tramo = tramoDe(p.codigo);
+    const objetivo = tramo?.objetivos[parametro]?.max;
+    if (!tramo || objetivo === undefined || (p.menorQue && p.concentracion > objetivo)) return [];
+    const admite = carga(p.caudal, objetivo);
+    return [{ ...p, objetivo, tramo: tramo.clave, norma: tramo.norma, admite, exceso: p.carga - admite }];
+  });
+}
+/** El punto al que más kilogramos le sobran. Null si ninguno pasa lo que admite. */
+export const mayorExceso = (puntos: Admisible[]) => puntos.reduce<Admisible | null>((m, p) => (p.exceso > (m?.exceso ?? 0) ? p : m), null);
 
 /** Muestras de una corriente tomadas con pocos días de diferencia: cada campaña es una lectura independiente del río. */
 export function campanas(muestras: MuestraCarga[]): MuestraCarga[][] {
