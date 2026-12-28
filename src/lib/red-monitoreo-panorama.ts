@@ -106,9 +106,11 @@ const redes = unstable_cache(
         agua: centro === null ? null : { puntos: delAgua.length, mediana: centro, categoria: CATEGORIAS_AGUA[categoriaAgua(centro)] as Color, cumplen: conObjetivo.reduce((t, p) => t + p.cumplen, 0), evaluados: conObjetivo.reduce((t, p) => t + p.evaluados, 0) },
       }];
     }));
-    return { rangoAire, rangoAgua, puntos, prioridades, filas, muestras: agua?.muestras ?? 0 };
+    const enTotal = (agua?.puntos ?? []).filter((p) => porId.get(p.estacionId)!.municipio).map((p) => p.valor);
+    const medianaAgua = enTotal.length ? mediana(enTotal) : null;
+    return { medianaAgua, rangoAire, rangoAgua, puntos, prioridades, filas, muestras: agua?.muestras ?? 0 };
   },
-  ["red-monitoreo-panorama-1"],
+  ["red-monitoreo-panorama-2"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 

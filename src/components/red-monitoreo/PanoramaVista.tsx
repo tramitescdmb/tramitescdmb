@@ -80,15 +80,22 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, cifras, subt
       <aside className="flex flex-col border-t border-stone-200 lg:border-l lg:border-t-0" aria-live="polite">
         <div className="flex items-start justify-between gap-2 border-b border-stone-200 px-4 py-3">
           <div>
-            <h2 className="text-lg font-semibold leading-tight text-stone-900">{elegido ?? "Los 13 municipios"}</h2>
+            <h2 className="text-lg font-semibold leading-tight text-stone-900">{elegido ?? "Toda la jurisdicción"}</h2>
             <p className="mt-0.5 text-xs text-stone-600">{subtitulos[elegido ?? ""]}</p>
           </div>
           {elegido && (
-            <button type="button" onClick={() => setElegido(null)} aria-label="Volver a los 13 municipios" title="Volver a los 13 municipios" className="rounded p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900">
+            <button type="button" onClick={() => setElegido(null)} aria-label="Volver a toda la jurisdicción" title="Volver a toda la jurisdicción" className="rounded p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900">
               <X className="h-4 w-4" aria-hidden />
             </button>
           )}
         </div>
+        <label className="border-b border-stone-200 px-4 py-2 text-xs font-medium text-stone-600">
+          Municipio
+          <select value={elegido ?? ""} onChange={(e) => setElegido(e.target.value || null)} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm font-normal text-stone-900">
+            <option value="">Toda la jurisdicción</option>
+            {nombres.map((n) => <option key={n}>{n}</option>)}
+          </select>
+        </label>
         <dl className="flex-1 divide-y divide-stone-100">
           {(cifras[elegido ?? ""] ?? []).map((d) => (
             <div key={d.rotulo} className="flex items-stretch gap-3 px-4 py-3">
@@ -111,7 +118,10 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, cifras, subt
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           ) : (
-            <p className="text-center text-xs text-stone-600">Toque un municipio para ver sus cifras. Arrastre para girar.</p>
+            <Link prefetch={false} href="/red-monitoreo/municipio" className="flex items-center justify-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
+              Ficha ambiental de la jurisdicción
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
           )}
         </div>
       </aside>

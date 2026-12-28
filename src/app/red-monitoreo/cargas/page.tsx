@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Factory, Repeat, TrendingUp, Waves } from "lucide-react";
+import { ArrowRight, Factory, MapPin, Repeat, TrendingUp, Waves } from "lucide-react";
 import { db } from "@/lib/db";
 import { parametroDe } from "@/lib/red-monitoreo";
 import { corrientesConCarga, DIAS_CAMPANA, MIN_CAMPANAS, PARAMETROS_CARGA, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
+import { MUNICIPIOS_JURISDICCION_CDMB } from "@/lib/municipios";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { numero } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
+import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
+import { municipioEstacion } from "@/lib/red-monitoreo-municipios";
 import { codigoPunto } from "@/lib/red-monitoreo-rios";
 import { TarjetaTablero } from "@/components/tablero";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
+import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { HOJA } from "@/components/red-monitoreo/Marco";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { RioCarga } from "@/components/red-monitoreo/RioCarga";
@@ -42,14 +45,21 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
     const [id, fecha] = clave.split("|");
     return q && c && q.valor > 0 ? [{ codigo: agua.get(id)!.codigo, fecha, caudal: q.valor, concentracion: c.valor, menorQue: c.menorQue }] : [];
   });
-  const corrientes = corrientesConCarga(new Set(muestras.map((m) => m.codigo))).map((c) => ({ ...c, orden: c.puntos, ...recorridoCargas(c.puntos, muestras) }));
+  const municipio = MUNICIPIOS_JURISDICCION_CDMB.find((n) => n === sp.municipio) ?? null;
+  const enMunicipio = new Set([...agua.values()].filter((e) => municipioEstacion(e) === municipio).map((e) => e.codigo));
+  const todas = corrientesConCarga(new Set(muestras.map((m) => m.codigo))).map((c) => ({ ...c, orden: c.puntos, ...recorridoCargas(c.puntos, muestras) }));
+  const corrientes = municipio ? todas.filter((c) => c.orden.some((x) => enMunicipio.has(x))) : todas;
   const elegida = corrientes.find((c) => c.clave === sp.rio) ?? corrientes[0];
-  const enlace = (q: Record<string, string>) => `/red-monitoreo/cargas?${direccionRed({ rio: elegida?.clave, parametro, ...q })}`;
+  const enlace = (q: Record<string, string | null>) => `/red-monitoreo/cargas?${direccionRed({ municipio, rio: elegida?.clave, parametro, ...q })}`;
+  const filtro = <FiltroMunicipio municipios={[...MUNICIPIOS_JURISDICCION_CDMB]} elegido={municipio} enlace={(m) => `/red-monitoreo/cargas?${direccionRed({ municipio: m, parametro })}`} />;
   if (!elegida)
     return (
       <div className={HOJA}>
         <EncabezadoCumplimiento vista="cargas" episodios={descarga} />
-        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Ninguna muestra cargada trae caudal. Sin caudal no se puede calcular la carga.</p>
+        {todas.length > 0 && filtro}
+        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">
+          {todas.length ? `Ninguna corriente con caudal en dos puntos o más pasa por los puntos de monitoreo de ${municipio}.` : "Ninguna muestra cargada trae caudal. Sin caudal no se puede calcular la carga."}
+        </p>
       </div>
     );
 
@@ -59,14 +69,21 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
     const propio = n.replace(codigo, "").trim();
     return propio && !elegida.nombre.toLowerCase().includes(propio.toLowerCase()) ? ` (${propio})` : "";
   };
+  const municipioDePunto = (codigo: string) => {
+    const e = [...agua.values()].find((x) => x.codigo === codigo);
+    const m = e && municipioEstacion(e);
+    return m ? `, ${m}` : "";
+  };
   const fechas = puntos.map((x) => x.fecha).sort();
   const entregas = corrientes.map((c) => ({ clave: c.clave, nombre: c.nombre, ...c.puntos.at(-1)! })).sort((a, b) => b.carga - a.carga);
-  const repetidos = repeticiones(elegida.orden, muestras);
+  const evaluados = repeticiones(elegida.orden, muestras);
+  const repetidos = evaluados.filter((r) => r.veces > 0);
   const comparables = tramos.filter((t) => t.cambio !== null).length;
 
   return (
     <div className={HOJA}>
       <EncabezadoCumplimiento vista="cargas" episodios={descarga} />
+      {filtro}
       <nav aria-label="Contaminante" className="flex w-fit flex-wrap gap-1 rounded-md border border-stone-200 bg-white p-1 print:hidden">
         {PARAMETROS_CARGA.map((x) => (
           <Opcion key={x} href={enlace({ parametro: x })} activa={x === parametro}>
@@ -75,8 +92,15 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
         ))}
       </nav>
 
+      <p className="flex gap-3 rounded-md border border-stone-200 bg-white px-4 py-3 text-sm leading-relaxed text-stone-800">
+        <MapPin className="mt-0.5 h-5 w-5 flex-none text-cdmb-600" aria-hidden />
+        <span>
+          {municipio ? `Por ${municipio}` : "En la jurisdicción"} {entregas.length === 1 ? "pasa una corriente" : municipio ? `pasan ${entregas.length} corrientes` : `hay ${entregas.length} corrientes`} con caudal en dos puntos o más. La mayor carga de {CORTO[parametro]} es la de <strong>{entregas[0].nombre}</strong>, con {entregas[0].menorQue && "menos de "}<strong>{kg(entregas[0].carga)}</strong> en {entregas[0].codigo}{municipioDePunto(entregas[0].codigo)}, el {fechaTexto(entregas[0].fecha)}.
+        </span>
+      </p>
+
       <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <TarjetaTablero icon={Factory} titulo="Carga por corriente" descripcion="En su punto más bajo con caudal">
+        <TarjetaTablero icon={Factory} titulo={municipio ? `Corrientes de ${municipio}` : "Corrientes de la jurisdicción"} descripcion="Carga en su punto más bajo con caudal">
           <ol className="space-y-0.5">
             {entregas.map((e) => (
               <li key={e.clave}>
@@ -98,7 +122,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
         <TarjetaTablero icon={Waves} titulo={`${elegida.nombre}: ${CORTO[parametro]}, kg por día`} descripcion={`Última muestra de cada punto, ${fechas[0] === fechas.at(-1) ? fechaTexto(fechas[0]) : intervalo(fechas[0], fechas.at(-1)!)}`}>
           <Presentacion
             item={{
-              algoritmo: "Balance de carga entre puntos consecutivos: caudal × concentración × 0,0864",
+              algoritmo: "Balance de carga entre puntos consecutivos: caudal × concentración × 0,0864 (Decreto 1553 de 2024)",
               mide: `Kilogramos de ${p.nombre.toLowerCase().replace("(dbo5)", "(DBO5)")} que pasan por cada punto en un día. El ancho de la franja es proporcional a esa carga.`,
               objetivo: "Señalar entre qué puntos la corriente recibe más contaminación, para dirigir allí las visitas de control.",
             }}
@@ -140,10 +164,10 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
               objetivo: "Distinguir un aumento que se repite de uno que ocurrió una sola vez.",
             }}
           />
-          {repetidos.length ? (
+          {evaluados.length ? (
             <ol className="mt-3 space-y-2">
               {repetidos.map((r) => (
-                <li key={`${r.de}${r.a}`} className="grid grid-cols-[9rem_minmax(0,1fr)_7rem] items-center gap-3 text-sm">
+                <li key={`${r.de}${r.a}`} className="grid grid-cols-[11rem_minmax(0,1fr)_7rem] items-center gap-3 text-sm">
                   <span className="font-medium text-stone-900">{r.de} a {r.a}</span>
                   <span className="h-2.5 overflow-hidden rounded-full bg-stone-100">
                     <span className="block h-full rounded-full bg-[#f3b27a] [print-color-adjust:exact]" style={{ width: `${(r.veces / r.campanas) * 100}%` }} />
@@ -151,6 +175,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
                   <span className="text-right tabular-nums text-stone-700">{r.veces} de {r.campanas}</span>
                 </li>
               ))}
+              {evaluados.length > repetidos.length && <li className="text-xs text-stone-600">No tuvieron el mayor aumento en ninguna campaña: {plural(evaluados.length - repetidos.length, "tramo evaluado", "tramos evaluados")}.</li>}
             </ol>
           ) : (
             <p className="mt-3 text-sm text-stone-600">Se necesitan {MIN_CAMPANAS} campañas o más con los mismos puntos y su caudal. Esta corriente aún no las tiene.</p>
@@ -174,12 +199,12 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
                 const cambio = tramos[i - 1]?.cambio;
                 return (
                   <tr key={x.codigo}>
-                    <th scope="row" className="py-2 pr-3 text-left font-normal"><span className="font-medium text-stone-900">{x.codigo}</span><span className="text-stone-600">{nombre(x.codigo)}</span></th>
+                    <th scope="row" className="py-2 pr-3 text-left font-normal"><span className="font-medium text-stone-900">{x.codigo}</span><span className="text-stone-600">{nombre(x.codigo)}{municipioDePunto(x.codigo)}</span></th>
                     <td className="whitespace-nowrap px-3 text-stone-700">{fechaTexto(x.fecha)}</td>
                     <td className="px-3 text-right">{numero(x.caudal)}</td>
                     <td className="px-3 text-right">{x.menorQue && "< "}{numero(x.concentracion)}</td>
                     <td className="px-3 text-right font-semibold text-stone-900">{x.menorQue && "< "}{kg(x.carga).replace(" kg/día", "")}</td>
-                    <td className="pl-3 text-right">{i === 0 ? "Primer punto" : cambio === null || cambio === undefined ? "No se compara" : `${cambio > 0 ? "+" : "−"}${kg(Math.abs(cambio)).replace(" kg/día", "")}`}</td>
+                    <td className="whitespace-nowrap pl-3 text-right">{i === 0 ? "Primer punto" : cambio === null || cambio === undefined ? "No se compara" : `${cambio > 0 ? "+" : "−"}${kg(Math.abs(cambio)).replace(" kg/día", "")}`}</td>
                   </tr>
                 );
               })}

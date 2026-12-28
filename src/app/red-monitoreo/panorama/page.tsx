@@ -33,8 +33,8 @@ function Fila({ f }: { f: FilaMunicipio }) {
   return (
     <tr>
       <th scope="row" className="whitespace-nowrap py-1 pr-3 text-left text-sm font-medium">
-        <Link prefetch={false} href={`/red-monitoreo/municipio?nombre=${encodeURIComponent(f.municipio)}`} className="text-stone-900 hover:underline">
-          {f.municipio}
+        <Link prefetch={false} href={f.municipio ? `/red-monitoreo/municipio?nombre=${encodeURIComponent(f.municipio)}` : "/red-monitoreo/municipio"} className={`text-stone-900 hover:underline ${f.municipio ? "" : "font-semibold"}`}>
+          {f.municipio || "Jurisdicción"}
         </Link>
       </th>
       {f.aire ? <Celda fondo={f.aire.categoria.fondo} texto={f.aire.categoria.texto} principal={String(f.aire.ica)} detalle={f.aire.categoria.nombre} /> : <Celda fondo={VACIO} texto="#57534e" principal="–" detalle="Sin estación" />}
@@ -88,7 +88,7 @@ export default async function PanoramaPage() {
   const filas = [total, ...p.municipios];
   return (
     <div className={HOJA}>
-      <TituloVista titulo="Panorama ambiental de la jurisdicción" muestra="Aire, agua, lluvia, incendios y páramos de los 13 municipios en una sola vista, con los últimos datos cargados." />
+      <TituloVista titulo="Panorama ambiental de la jurisdicción" muestra="Aire, agua, lluvia, incendios y páramos de toda la jurisdicción en una sola vista, con filtro por municipio y los últimos datos cargados." />
       <PanoramaVista
         malla={MALLA}
         nombres={p.municipios.map((f) => f.municipio)}
@@ -98,7 +98,7 @@ export default async function PanoramaPage() {
         subtitulos={Object.fromEntries(filas.map((f) => [f.municipio, subtitulo(f)]))}
       />
 
-      <TarjetaTablero icon={MapPin} titulo="Estado ambiental por municipio" descripcion="Cada columna usa su propia escala de color" className="print:break-inside-auto!">
+      <TarjetaTablero icon={MapPin} titulo="Estado ambiental de la jurisdicción y sus municipios" descripcion="Cada columna usa su propia escala de color" className="print:break-inside-auto!">
         <div className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-1 text-xs">
             <thead className="align-bottom text-stone-600">
@@ -112,7 +112,7 @@ export default async function PanoramaPage() {
                 <th scope="col" className="min-w-24 font-medium">Páramo o área protegida<span className="block font-normal">la mayor de las dos</span></th>
               </tr>
             </thead>
-            <tbody>{p.municipios.map((f) => <Fila key={f.municipio} f={f} />)}</tbody>
+            <tbody>{filas.map((f) => <Fila key={f.municipio} f={f} />)}</tbody>
           </table>
         </div>
         {p.rangoAgua && <p className="mt-3 text-xs text-stone-600">Agua: muestras de {intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}. Incendios: {intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta)}. Lluvia estimada por satélite (NASA IMERG) y ajustada con las normales del IDEAM.</p>}
@@ -121,7 +121,7 @@ export default async function PanoramaPage() {
       {p.prioridades.length > 0 && p.rangoAgua && (
         <TarjetaTablero
           icon={Target}
-          titulo="Puntos con menor cumplimiento de los objetivos de calidad"
+          titulo="Puntos de la jurisdicción con menor cumplimiento de los objetivos de calidad"
           descripcion={intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}
           detalle={
             <Presentacion

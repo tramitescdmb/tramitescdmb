@@ -92,10 +92,11 @@ export const FICHA_CUMPLIMIENTO = {
   cargas: {
     ruta: "/red-monitoreo/cargas",
     titulo: "Carga contaminante",
-    objeto: "Kilogramos de contaminante que lleva cada corriente en un día, punto por punto, calculados con el caudal y la concentración de la misma muestra.",
+    objeto: "Kilogramos de contaminante que lleva cada corriente en un día, punto por punto, calculados con el caudal y la concentración de la misma muestra, con la fórmula del Decreto 1553 de 2024 (artículo 2.2.9.7.2.1).",
     descripcion: [
       "La concentración dice qué tan contaminada está el agua; la carga, cuánta contaminación pasa. Un río crecido diluye la concentración, pero no la carga.",
       "Donde la carga aumenta entre dos puntos entró contaminación por vertimientos, afluentes o escorrentía. La vista señala el tramo; la causa se establece en la visita.",
+      "Es un cálculo sobre muestras puntuales. No reemplaza la liquidación de la tasa retributiva, que se hace por vertimiento.",
     ],
   },
   normativa: {

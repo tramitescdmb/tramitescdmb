@@ -1,13 +1,13 @@
 import { CORRIENTES } from "@/lib/red-monitoreo-rios";
 
-/** Los contaminantes que se expresan como carga. DBO5 y sólidos suspendidos son los de la tasa retributiva (Decreto 1076 de 2015, libro 2, parte 2, título 9, capítulo 7, sustituido por el Decreto 1553 de 2024). */
+/** Los contaminantes que se expresan como carga. DBO5 y sólidos suspendidos son los que tienen tarifa mínima en la tasa retributiva. */
 export const PARAMETROS_CARGA = ["DBO5", "SOLIDOSSUSPENDIDOS", "NITROGENOTOTAL", "FOSFOROTOTAL"] as const;
 export type ParametroCarga = (typeof PARAMETROS_CARGA)[number];
 
 /** Días entre las dos muestras de un tramo: con más, el caudal ya es otro y la diferencia no dice qué entró al río. */
 export const DIAS_CAMPANA = 7;
 
-/** kg/día = L/s × mg/L × 86.400 s ÷ 1.000.000 mg. */
+/** kg/día = L/s × mg/L × 0,0036 × 24 h (Decreto 1076 de 2015, artículo 2.2.9.7.2.1, sustituido por el Decreto 1553 de 2024). */
 export const carga = (caudal: number, concentracion: number) => caudal * concentracion * 0.0864;
 
 export type MuestraCarga = { codigo: string; fecha: string; caudal: number; concentracion: number; menorQue: boolean };

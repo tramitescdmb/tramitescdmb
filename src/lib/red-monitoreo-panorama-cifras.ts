@@ -1,6 +1,6 @@
 import type { DatoPanel } from "@/components/red-monitoreo/PanoramaVista";
 import type { FilaMunicipio, Panorama } from "@/lib/red-monitoreo-panorama";
-import { textoIca7 } from "@/lib/red-monitoreo-estadistica";
+import { CATEGORIAS_AGUA, categoriaAgua, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
 import { claseAgua, VISTAS_RELIEVE } from "@/lib/red-monitoreo-panorama-vistas";
 import { nombreMes } from "@/lib/red-monitoreo-satelite-calculos";
@@ -26,7 +26,7 @@ export function totalJurisdiccion(p: Panorama): FilaMunicipio {
     baja: Math.min(...p.municipios.map((f) => f.baja)),
     alta: Math.max(...p.municipios.map((f) => f.alta)),
     aire: mayor && { ...mayor, estaciones: conAire.reduce((t, a) => t + a.estaciones, 0), sobre: conAire.reduce((t, a) => t + a.sobre, 0) },
-    agua: conAgua.length ? { ...conAgua[0], puntos: conAgua.reduce((t, a) => t + a.puntos, 0), cumplen: conAgua.reduce((t, a) => t + a.cumplen, 0), evaluados: conAgua.reduce((t, a) => t + a.evaluados, 0) } : null,
+    agua: p.medianaAgua !== null ? { mediana: p.medianaAgua, categoria: CATEGORIAS_AGUA[categoriaAgua(p.medianaAgua)], puntos: conAgua.reduce((t, a) => t + a.puntos, 0), cumplen: conAgua.reduce((t, a) => t + a.cumplen, 0), evaluados: conAgua.reduce((t, a) => t + a.evaluados, 0) } : null,
     lluvia: p.lluviaTotal,
     incendios: p.focos.length,
   };
@@ -39,7 +39,7 @@ export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
   return [
     f.aire
       ? { icono: "Calidad del aire", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, último día válido. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite en el último año con datos.` }
-      : { icono: "Calidad del aire", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: "El SVCA no tiene estación con datos recientes en el municipio." },
+      : { icono: "Calidad del aire", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: `El SVCA no tiene estación con datos recientes en ${total ? "la jurisdicción" : "el municipio"}.` },
     f.agua?.evaluados
       ? { icono: "Corrientes hídricas", rotulo: "Objetivos de calidad del agua", valor: `${parte(f.agua.cumplen, f.agua.evaluados)} %`, color: color(claseAgua(f.agua.cumplen / f.agua.evaluados)), detalle: `${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)} resultados cumplen, en ${plural(f.agua.puntos, "punto", "puntos")} de monitoreo.` }
       : f.agua
@@ -53,4 +53,4 @@ export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
   ];
 }
 
-export const subtitulo = (f: FilaMunicipio) => `${entero(f.hectareas)} hectáreas, de ${entero(f.baja)} a ${entero(f.alta)} m de altura`;
+export const subtitulo = (f: FilaMunicipio) => `${f.municipio ? "" : "13 municipios, "}${entero(f.hectareas)} hectáreas, de ${entero(f.baja)} a ${entero(f.alta)} m de altura`;
