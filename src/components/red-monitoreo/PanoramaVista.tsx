@@ -14,7 +14,8 @@ import { paraCruce, PanoramaDetalle } from "@/components/red-monitoreo/PanoramaD
 import { PanoramaTabla } from "@/components/red-monitoreo/PanoramaTabla";
 import type { Paso } from "@/components/red-monitoreo/PasosCarga";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
-import { PuntoCarga, PuntosCarga } from "@/components/red-monitoreo/PuntoCarga";
+import { zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
+import { PuntoCarga, PuntosCarga, ZonasPanel } from "@/components/red-monitoreo/PuntoCarga";
 import { Relieve } from "@/components/red-monitoreo/Relieve";
 import { TablaColores } from "@/components/red-monitoreo/TablaColores";
 import { Icono } from "@/components/red-monitoreo/iconos";
@@ -75,6 +76,14 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   const [cruce] = enCarga && permisos && punto ? paraCruce(punto) : [];
   const cerca = useMemo(() => (enCarga && permisos && punto ? porRevisar(cercanos(punto, permisos.permisos, km)) : null), [enCarga, permisos, punto, km]);
   const entorno = useMemo(() => (cerca && punto ? { punto, km, cerca } : null), [cerca, punto, km]);
+  // Solo entran los puntos de la jurisdicción o del municipio elegido.
+  const zonas = useMemo(() => zonasPorVisitar(enCarga ? puntos.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).flatMap((p) => paraCruce(p).map((c) => ({ ...c, id: p.id, corriente: p.carga!.corriente, municipio: p.municipio, vereda: p.carga!.vereda }))) : []), [enCarga, puntos, elegido]);
+  const abrir = (id: string) => {
+    const p = puntos.find((x) => x.id === id);
+    if (!p) return;
+    elegir(p.municipio, p);
+    marco.current?.scrollIntoView({ behavior: "smooth" });
+  };
   const hayCarga = puntos.some((p) => p.carga);
   const escalas: ClaveEscala[] = [
     ...(enCarga && hayCarga ? (["columna"] as const) : []),
@@ -83,6 +92,10 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
     ...(!enCarga && capas.aire ? (["aire"] as const) : []),
     ...(!enCarga && capas.agua ? (["ica7"] as const) : []),
   ];
+  const verPaso3 = () => {
+    setPaso(3);
+    requestAnimationFrame(() => document.getElementById("pasos")?.scrollIntoView({ behavior: "smooth" }));
+  };
   const enlace = (ruta: string, q: Record<string, string | null>) => `/red-monitoreo/${ruta}?${new URLSearchParams(Object.entries({ ...q, ...periodo }).flatMap(([k, x]) => (x ? [[k, x]] : [])))}`;
   const sinDato = v.de !== null && municipios.some((f) => v.de!(f, { rangoIncendios }) === null);
 
@@ -111,7 +124,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
             {completa ? "Salir" : "Pantalla completa"}
           </button>
         </div>
-        <Relieve malla={malla} nombres={nombres} puntos={puntos} colores={cerca ? null : colores} elegido={elegido} alElegir={elegir} capas={capas} carga={enCarga} entorno={entorno} girar={completa && !elegido} className={completa ? "h-full" : "h-full min-h-[42rem]"} />
+        <Relieve malla={malla} nombres={nombres} puntos={puntos} colores={cerca ? null : colores} elegido={elegido} alElegir={elegir} capas={capas} carga={enCarga} entorno={entorno} zonas={zonas} girar={completa && !elegido} className={completa ? "h-full" : "h-full min-h-[42rem]"} />
         <div className="absolute bottom-3 left-3 z-10 max-w-[18rem] rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700">
           {!cerca && <p className="font-semibold text-stone-900">{v.mide}</p>}
           {!cerca && v.leyenda.length > 0 && (
@@ -131,6 +144,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
                 <p key={texto} className="flex items-center gap-1.5"><span className="h-3.5 w-1.5 flex-none rounded-sm" style={{ backgroundColor: color }} aria-hidden />{texto}</p>
               ))}
               {permisos && hayCarga && !cerca && <p className="border-t border-stone-200 pt-1.5">Toque una columna para ver los trámites con resolución que tiene cerca.</p>}
+              {!cerca && zonas.length > 0 && <p className="flex items-center gap-1.5"><span className="h-3.5 w-3.5 flex-none rounded-full border-2 border-[#1c4a36]" aria-hidden />Zona por visitar, en orden de prioridad</p>}
               {cerca && (
                 <>
                   <p className="border-t border-stone-200 pt-1.5 font-semibold text-stone-900">Trámites con resolución a {km} km o menos</p>
@@ -169,8 +183,9 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
             {nombres.map((n) => <option key={n}>{n}</option>)}
           </select>
         </label>
-        {permisos && enCarga && !punto && <PuntosCarga puntos={puntos.filter((p) => !elegido || p.municipio === elegido)} alElegir={(p) => elegir(p.municipio, p)} />}
-        {cerca && cruce ? <PuntoCarga punto={cruce} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={() => { setPaso(3); requestAnimationFrame(() => document.getElementById("pasos")?.scrollIntoView({ behavior: "smooth" })); }} volver={elegido ?? "la jurisdicción"} /> :
+        {enCarga && !punto && zonas.length > 0 && <ZonasPanel zonas={zonas} alElegir={abrir} alVerTodas={verPaso3} />}
+        {permisos && enCarga && !punto && !zonas.length && <PuntosCarga puntos={puntos.filter((p) => !elegido || p.municipio === elegido)} alElegir={(p) => elegir(p.municipio, p)} />}
+        {cerca && cruce ? <PuntoCarga punto={cruce} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
         <dl className="flex-1 divide-y divide-stone-100">
           {(cifras[elegido ?? ""] ?? []).map((d) => (
             <div key={d.rotulo} className="flex items-stretch gap-3 px-4 py-2.5">
@@ -200,7 +215,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         frases={punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce ? interpretarCruce(cruce, cerca, km) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? [])}
       />
     </section>
-    <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
+    <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} zonas={zonas} alVer={abrir} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
     <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} />
     {sustentos[vista] && (
       <Plegado opcional titulo={vista === "relieve" ? "Sustento técnico: fórmula del índice de calidad del aire" : `Sustento técnico de ${v.nombre.toLowerCase()}: fórmulas, tablas y campos`}>

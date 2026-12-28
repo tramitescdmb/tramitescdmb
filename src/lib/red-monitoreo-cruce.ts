@@ -14,7 +14,7 @@ export type Clase = keyof typeof CLASES;
 export const ORDEN = Object.keys(CLASES) as Clase[];
 
 /** Un trámite resuelto con ubicación. Sin nombre del titular ni descripción del proyecto, que suele traerlo. */
-export type Permiso = { clave: string; clase: Clase; tipo: string; numero: string; estado: string | null; fecha: string | null; lat: number; lon: number; enlace: string; visita: boolean };
+export type Permiso = { clave: string; clase: Clase; tipo: string; numero: string; estado: string | null; fecha: string | null; lat: number; lon: number; enlace: string; visita: boolean; /** Null en los cascos urbanos y donde la capa del DANE no tiene vereda. */ vereda: string | null };
 export type Permisos = { permisos: Permiso[]; /** Resueltos en SINCA 1.0, con o sin ubicación. */ total: number };
 
 export function claseDe(tipo: string): Clase {
@@ -27,11 +27,11 @@ export function claseDe(tipo: string): Clase {
 
 /** La resolución que niega o cierra sin otorgar no autoriza a captar ni a descargar. */
 const SIN_PERMISO = /nega|desist|rechaz/i;
-type Fila = { clave: string; tipo: string; numero: string; estado: string | null; fecha: string | null; lat: number; lon: number; enlace: string };
+type Fila = { clave: string; tipo: string; numero: string; estado: string | null; fecha: string | null; lat: number; lon: number; enlace: string; vereda?: string | null };
 /** Junta las dos fuentes de coordenadas de SINCA 1.0. La de la visita manda: es la que se tomó en el sitio. Solo entran los que tienen resolución. */
 export function unirPermisos(visitas: Fila[], solicitudes: Fila[], tramites: Fila[] = []): Permiso[] {
   const conResolucion = (f: Fila) => f.numero.startsWith("Res. ") && !SIN_PERMISO.test(f.estado ?? "");
-  const permiso = ({ clave, tipo, numero, estado, fecha, lat, lon, enlace }: Fila, visita: boolean): Permiso => ({ clave, clase: claseDe(tipo), tipo, numero, estado, fecha, lat, lon, enlace, visita });
+  const permiso = ({ clave, tipo, numero, estado, fecha, lat, lon, enlace, vereda = null }: Fila, visita: boolean): Permiso => ({ clave, clase: claseDe(tipo), tipo, numero, estado, fecha, lat, lon, enlace, visita, vereda });
   const deVisita = visitas.filter(conResolucion);
   const ya = new Set(deVisita.map((f) => f.clave));
   return [...deVisita.map((f) => permiso(f, true)), ...solicitudes.filter((f) => conResolucion(f) && !ya.has(f.clave)).map((f) => permiso(f, false)), ...tramites.map((f) => permiso(f, false))];
