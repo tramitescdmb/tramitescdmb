@@ -1,0 +1,91 @@
+import { balance, kilos } from "@/lib/red-monitoreo-cargas-texto";
+import { cercanos, porExceso, type Permisos } from "@/lib/red-monitoreo-cruce";
+import { numero } from "@/lib/red-monitoreo-estadistica";
+import { plural } from "@/lib/red-monitoreo-formato";
+import type { CargaPunto, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+
+/**
+ * La carga contaminante en términos de decisión: cómo está el lugar, dónde actuar primero y qué hacer. Todo sale de la muestra más reciente
+ * de cada punto; las acciones son sugeridas y ninguna señala a un responsable.
+ */
+
+type ConCarga = PuntoPanorama & { carga: CargaPunto };
+export type Resumen = { datos: { rotulo: string; cifra: string; texto: string }[]; /** Null si no hay con qué comparar. */ sobra: boolean | null; acciones: string[] };
+export type CorrienteConExceso = { corriente: string; pasan: number; evaluados: number; peor: ConCarga; reducir: number };
+
+const conCarga = (puntos: PuntoPanorama[]) => puntos.filter((p): p is ConCarga => Boolean(p.carga));
+const ordenar = (puntos: ConCarga[]) => porExceso(puntos.map((p) => ({ p, kg: p.carga.kg, admite: p.carga.admite }))).map((x) => x.p);
+const pasa = ({ carga: { kg, admite } }: ConCarga) => admite !== null && kg > admite;
+const porciento = (n: number) => `${n > 0 && n < 0.01 ? "menos del 1" : Math.round(n * 100)} %`;
+const donde = (p: ConCarga) => [p.carga.corriente, p.municipio].filter(Boolean).join(", ");
+
+/** Las corrientes con puntos que llevan más de lo que admiten. Primero, la del punto con mayor exceso. */
+export function corrientesConExceso(puntos: PuntoPanorama[]): CorrienteConExceso[] {
+  const evaluados = ordenar(conCarga(puntos).filter((p) => p.carga.admite !== null));
+  return [...new Set(evaluados.map((p) => p.carga.corriente))].flatMap((corriente) => {
+    const suyos = evaluados.filter((p) => p.carga.corriente === corriente);
+    const pasan = suyos.filter(pasa);
+    return pasan.length ? [{ corriente, pasan: pasan.length, evaluados: suyos.length, peor: pasan[0], reducir: 1 - pasan[0].carga.admite! / pasan[0].carga.kg }] : [];
+  });
+}
+
+function accionesDe(p: ConCarga, permisos: Permisos | null, km: number): string[] {
+  const { concentracion, objetivo } = p.carga;
+  const n = permisos && cercanos(p, permisos.permisos, km).filter((x) => x.clase === "vertimiento").length;
+  return [
+    `Programar una visita de control aguas arriba de ${p.codigo} (${donde(p)}).`,
+    n === null
+      ? "Revisar los permisos de vertimiento que haya aguas arriba de ese punto."
+      : n
+        ? `Revisar ${n === 1 ? "el vertimiento" : `los ${n} vertimientos`} con resolución a ${km} km o menos: si ${n === 1 ? "cumple" : "cumplen"} lo autorizado y si ${n === 1 ? "descarga" : "descargan"} aguas arriba.`
+        : `Buscar descargas sin permiso y aportes del alcantarillado: no hay vertimientos con resolución ubicados a ${km} km o menos.`,
+    `Repetir la muestra con caudal después de la visita. La meta es una DBO5 de ${numero(objetivo!)} mg/L o menos; la última fue de ${numero(concentracion)}.`,
+  ];
+}
+
+/** Un punto elegido o, sin él, todos los del lugar. Null si ninguno tiene carga. */
+export function resumirDecision(puntos: PuntoPanorama[], permisos: Permisos | null, km: number, foco?: string): Resumen | null {
+  const suyos = ordenar(conCarga(puntos));
+  const p = suyos.find((x) => x.codigo === foco);
+  if (p) {
+    const { kg, admite, objetivo, concentracion, menorQue } = p.carga;
+    const medida = `La última muestra dio ${menorQue ? "menos de " : ""}${numero(concentracion)} mg/L.`;
+    if (admite === null)
+      return {
+        sobra: null,
+        datos: [
+          { rotulo: "Estado", cifra: `${menorQue ? "< " : ""}${kilos(kg)} kg/día`, texto: "Se conoce la carga, pero no si es más de la que admite." },
+          objetivo === null ? { rotulo: "Meta", cifra: "Sin definir", texto: `El punto no tiene objetivo de calidad para DBO5. ${medida}` } : { rotulo: "Meta", cifra: `${numero(objetivo)} mg/L o menos`, texto: medida },
+        ],
+        acciones: objetivo === null
+          ? ["Evaluar si esta corriente requiere un objetivo de calidad para DBO5.", "Mantener la toma de muestras con caudal, para tener con qué comparar."]
+          : [`Pedir al laboratorio un método que mida por debajo de ${numero(objetivo)} mg/L, para saber si el punto cumple.`],
+      };
+    const sobra = pasa(p);
+    return {
+      sobra,
+      datos: [
+        { rotulo: "Estado", cifra: balance(p.carga), texto: sobra ? `Hay que reducir el ${porciento(1 - admite / kg)} de la carga que lleva.` : "Lleva una carga que el río admite. No es prioridad por DBO5." },
+        { rotulo: "Meta", cifra: `${numero(objetivo!)} mg/L o menos`, texto: medida },
+      ],
+      acciones: sobra ? accionesDe(p, permisos, km) : ["Mantener la toma de muestras con caudal para detectar si el margen se reduce.", "Revisar en «Zonas por visitar» si el punto incumple otros parámetros."],
+    };
+  }
+  if (!suyos.length) return null;
+  const evaluados = suyos.filter((x) => x.carga.admite !== null);
+  if (!evaluados.length)
+    return {
+      sobra: null,
+      datos: [{ rotulo: "Estado", cifra: plural(suyos.length, "punto con carga", "puntos con carga"), texto: "Ninguno tiene un objetivo de calidad comparable para DBO5." }],
+      acciones: ["Evaluar si estas corrientes requieren un objetivo de calidad para DBO5.", "Mantener la toma de muestras con caudal, para tener con qué comparar."],
+    };
+  const pasan = evaluados.filter(pasa);
+  const estado = { rotulo: "Estado", cifra: `${pasan.length} de ${plural(evaluados.length, "punto", "puntos")}`, texto: pasan.length === 1 ? "Lleva más DBO5 de la que admite el río." : pasan.length ? "Llevan más DBO5 de la que admite el río." : "Ninguno lleva más DBO5 de la que admite el río." };
+  if (!pasan.length) return { sobra: false, datos: [estado], acciones: ["Mantener la toma de muestras con caudal para detectar si el margen se reduce.", "Revisar «Zonas por visitar»: un punto puede cumplir en DBO5 e incumplir otros parámetros."] };
+  const peor = pasan[0];
+  return {
+    sobra: true,
+    datos: [estado, { rotulo: "Prioridad", cifra: `${peor.codigo}, ${peor.carga.corriente}`, texto: `${balance(peor.carga)}. Hay que reducir el ${porciento(1 - peor.carga.admite! / peor.carga.kg)} de la carga que lleva ese punto.` }],
+    acciones: accionesDe(peor, permisos, km),
+  };
+}

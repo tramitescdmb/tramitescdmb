@@ -84,7 +84,7 @@ export const ESCALAS = {
   ica7: { nombre: "Agua: índice de calidad (ICA7)", mide: "Siete variables del punto, metodología del IDEAM", pasos: CATEGORIAS_AGUA.map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
   agua: { nombre: "Objetivos de calidad del agua", mide: VISTAS_RELIEVE.agua.mide, pasos: VISTAS_RELIEVE.agua.leyenda },
   carga: { nombre: "Carga contaminante del municipio", mide: VISTAS_RELIEVE.carga.mide, pasos: VISTAS_RELIEVE.carga.leyenda },
-  columna: { nombre: "Columnas: carga de cada punto", mide: "DBO5 en kg/día, frente a la que admite su objetivo de calidad", pasos: [{ fondo: COLUMNA.pasa, nombre: "Lleva más de la que admite" }, { fondo: COLUMNA.cabe, nombre: "Lleva menos de la que admite" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad para DBO5" }] },
+  columna: { nombre: "Columnas: carga de cada punto", mide: "DBO5 en kg/día, frente a la que admite su objetivo de calidad", pasos: [{ fondo: COLUMNA.pasa, nombre: "Lleva más de la que admite" }, { fondo: COLUMNA.cabe, nombre: "Lleva menos de la que admite" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad comparable" }] },
   tramites: { nombre: "Trámites con resolución", mide: "Círculos alrededor del punto elegido", pasos: ORDEN.map((c) => ({ fondo: CLASES[c].color, nombre: CLASES[c].nombre })) },
   lluvia: { nombre: "Lluvia", mide: VISTAS_RELIEVE.lluvia.mide, pasos: VISTAS_RELIEVE.lluvia.leyenda },
   incendios: { nombre: "Incendios", mide: VISTAS_RELIEVE.incendios.mide, pasos: VISTAS_RELIEVE.incendios.leyenda },

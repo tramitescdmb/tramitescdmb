@@ -17,7 +17,7 @@ import territorio from "@/lib/red-monitoreo-territorio.json";
 type Color = { nombre: string; fondo: string; texto: string };
 export type PuntoPanorama = { id: string; codigo: string; nombre: string; red: "AIRE" | "MDC"; lat: number; lon: number; municipio: string | null; valor: string; medido: number; fecha: string; categoria: Color; carga?: CargaPunto };
 /** DBO5 en kg/día de la última muestra con caudal. `admite` es null donde el tramo no tiene objetivo o no se puede saber si lo pasa. */
-export type CargaPunto = { caudal: number; concentracion: number; menorQue: boolean; fecha: string; kg: number; admite: number | null; corriente: string };
+export type CargaPunto = { caudal: number; concentracion: number; menorQue: boolean; fecha: string; kg: number; admite: number | null; /** DBO5 máxima del tramo, en mg/L. Null si el punto no tiene objetivo de calidad. */ objetivo: number | null; norma: string | null; corriente: string };
 export type CargaMunicipio = { puntos: number; mayor: CargaPunto & { codigo: string }; pasan: number; evaluados: number };
 export type AguaMunicipio = { puntos: number; mediana: number; categoria: Color; cumplen: number; evaluados: number };
 export type FilaMunicipio = {
@@ -82,7 +82,9 @@ const redes = unstable_cache(
       if ((conCarga.get(m.codigo)?.fecha ?? "") > m.fecha) continue;
       const kg = carga(m.caudal, m.concentracion);
       const [admisible] = cargaAdmisible([{ ...m, carga: kg }], "DBO5");
-      conCarga.set(m.codigo, { caudal: m.caudal, concentracion: m.concentracion, menorQue: m.menorQue, fecha: m.fecha, kg, admite: admisible?.admite ?? null, corriente: corrienteDe(m.codigo).nombre });
+      const tramo = tramoDe(m.codigo);
+      const objetivo = tramo?.objetivos.DBO5?.max ?? null;
+      conCarga.set(m.codigo, { caudal: m.caudal, concentracion: m.concentracion, menorQue: m.menorQue, fecha: m.fecha, kg, admite: admisible?.admite ?? null, objetivo, norma: objetivo === null ? null : tramo!.norma, corriente: corrienteDe(m.codigo).nombre });
     }
 
     // Sin periodo se muestra el último día de cada estación; con periodo, su día típico: la mediana de los días válidos.
@@ -150,7 +152,7 @@ const redes = unstable_cache(
     const medianaAgua = enTotal.length ? mediana(enTotal) : null;
     return { medianaAgua, rangoAire, rangoAgua, puntos, prioridades, filas, muestras: agua?.muestras ?? 0 };
   },
-  ["red-monitoreo-panorama-7"],
+  ["red-monitoreo-panorama-8"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 

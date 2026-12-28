@@ -4,8 +4,9 @@ const ANCHO = 1040;
 const MARGEN = 60;
 const EJE = 150;
 const MEDIO = 72;
-const SUBE = "#f3b27a";
-const BAJA = "#8fd0b4";
+// Otros colores que las barras: que la carga baje entre dos puntos no quiere decir que el río cumpla.
+export const SUBE = "#f0c75e";
+export const BAJA = "#a3c8e4";
 const SIN = "#d9d5c9";
 const kg = (n: number) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString("es-CO");
 
@@ -37,7 +38,7 @@ export function RioCarga({ puntos, tramos, mayor }: { puntos: PuntoCarga[]; tram
         );
       })}
       {tramos.map((t, i) => (
-        <text key={t.a.codigo} x={(x(i) + x(i + 1)) / 2} y={EJE + MEDIO + 52} textAnchor="middle" fontSize={12.5} fontWeight={t === mayor ? 700 : 400} fill={t.cambio === null ? "#78716c" : t.cambio > 0 ? "#9a3412" : "#166048"}>
+        <text key={t.a.codigo} x={(x(i) + x(i + 1)) / 2} y={EJE + MEDIO + 52} textAnchor="middle" fontSize={12.5} fontWeight={t === mayor ? 700 : 400} fill={t.cambio === null ? "#78716c" : t.cambio > 0 ? "#9a3412" : "#1d4f7c"}>
           {t.cambio === null ? t.motivo : `${t.cambio > 0 ? "+" : "−"}${kg(Math.abs(t.cambio))}`}
         </text>
       ))}

@@ -28,6 +28,9 @@ describe("cruce de la carga con los trámites resueltos", () => {
       "La concesión de esa zona puede estar captando agua por fuera del objetivo de calidad: conviene comparar el uso autorizado con la calidad medida.",
     ]);
     expect(interpretarCruce({ ...punto, admite: 900 }, permisos, 2)).toEqual(["A 2 km o menos hay 1 vertimiento y 1 concesión de aguas con resolución. En este punto no sobra carga."]);
+    expect(interpretarCruce(punto, permisos, 2, false)[0]).toMatch(/^Conviene verificar primero ese vertimiento/);
+    expect(interpretarCruce(punto, permisos.slice(1), 2, false)[0]).toMatch(/^No hay vertimientos con resolución a 2 km o menos/);
+    expect(interpretarCruce({ ...punto, admite: null }, permisos.slice(1), 2, false)).toEqual(["A 2 km o menos hay 1 concesión de aguas con resolución.", "Una concesión autoriza a tomar agua, no a descargar. Entre los trámites ubicados no hay vertimientos."]);
     expect(interpretarCruce(punto, [], 1)[0]).toContain("descargas sin permiso");
   });
 

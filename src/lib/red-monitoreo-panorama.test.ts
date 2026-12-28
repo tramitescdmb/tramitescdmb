@@ -1,3 +1,4 @@
+import { balance } from "@/lib/red-monitoreo-cargas-texto";
 import { describe, expect, it } from "vitest";
 import { interpretar, interpretarCarga } from "@/lib/red-monitoreo-interpretacion";
 import { leerPeriodoPanorama, mesesEnteros, resumirCargas, type FilaMunicipio, type Panorama, type PuntoPanorama } from "@/lib/red-monitoreo-panorama";
@@ -29,8 +30,10 @@ describe("carga de un lugar", () => {
     const c = { caudal: 50, concentracion: 40, menorQue: false };
     expect(interpretarCarga({ ...c, kg: 172.8, admite: 21.6 })).toBe("Lleva 8 veces la carga que admite. Para cumplir el objetivo, con ese caudal, habría que reducir 151 kg/día, el 88 %.");
     expect(interpretarCarga({ ...c, kg: 50, admite: 200 })).toContain("Lleva el 25 %");
-    expect(interpretarCarga({ ...c, kg: 50, admite: 200, menorQue: true })).toContain("Lleva menos del 25 %");
-    expect(interpretarCarga({ ...c, kg: 50, admite: null })).toContain("no se puede establecer");
+    expect(interpretarCarga({ ...c, kg: 50, admite: 200, menorQue: true })).toContain("Lleva menos de 50 kg/día y admite 200");
+    expect([{ kg: 300, admite: 200 }, { kg: 50, admite: 200, menorQue: true }, { kg: 200, admite: 200, menorQue: true }, { kg: 200, admite: 200 }, { kg: 5, admite: null }].map(balance)).toEqual(["Sobran 100 kg/día", "Margen de más de 150 kg/día", "No pasa la que admite", "Justo en el límite", "Sin objetivo de calidad comparable"]);
+    expect(interpretarCarga({ ...c, kg: 50, admite: null })).toContain("no tiene objetivo de calidad");
+    expect(interpretarCarga({ ...c, kg: 50, admite: null, menorQue: true, concentracion: 5, objetivo: 2 })).toContain("menos de 5 mg/L y el objetivo de calidad es 2 mg/L");
   });
 
   it("señala el punto con mayor exceso y no culpa a nadie", () => {

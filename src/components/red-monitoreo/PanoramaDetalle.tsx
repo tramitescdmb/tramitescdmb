@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Flame, CloudRain, Mountain, Target } from "lucide-react";
 import type { Rango } from "@/lib/red-monitoreo";
@@ -9,6 +10,7 @@ import { claseAgua, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-
 import { TarjetaTablero } from "@/components/tablero";
 import { type Permisos, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
 import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
+import { DecisionCarga } from "@/components/red-monitoreo/DecisionCarga";
 import { CrucePermisos } from "@/components/red-monitoreo/CrucePermisos";
 import { RecorridoCargas } from "@/components/red-monitoreo/RecorridoCargas";
 import type { Recorridos } from "@/lib/red-monitoreo-recorridos";
@@ -17,7 +19,7 @@ import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 const PRIORIDADES = 8;
 
-export const paraCruce = (p: PuntoPanorama): PuntoCruce[] => (p.carga ? [{ codigo: p.codigo, lugar: [p.carga.corriente, p.municipio].filter(Boolean).join(", "), lat: p.lat, lon: p.lon, kg: p.carga.kg, admite: p.carga.admite }] : []);
+export const paraCruce = (p: PuntoPanorama): PuntoCruce[] => (p.carga ? [{ codigo: p.codigo, lugar: [p.carga.corriente, p.municipio].filter(Boolean).join(", "), lat: p.lat, lon: p.lon, kg: p.carga.kg, admite: p.carga.admite, menorQue: p.carga.menorQue }] : []);
 
 function Foco({ p, i, periodo }: { p: Prioridad; i: number; periodo: Rango | null }) {
   const parte = Math.floor((p.cumplen / p.evaluados) * 100);
@@ -87,14 +89,33 @@ type Props = { vista: ClaveVista; elegido: string | null; municipios: FilaMunici
 
 /** Lo que va debajo del mapa: el detalle de la vista elegida, en la jurisdicción o en el municipio que se toque. */
 export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridades, frasesCarga, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos, punto, radio, pasos, recorridos, inicio }: Props) {
+  // La corriente abierta desde el resumen vale mientras no cambie el lugar ni el punto.
+  const donde = `${elegido}|${punto?.codigo}`;
+  const [abierta, setAbierta] = useState<{ donde: string; rio: string } | null>(null);
+  const rio = abierta?.donde === donde ? abierta.rio : undefined;
   const lugar = elegido ?? "la jurisdicción";
   const propios = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (elegido ? x.municipio === elegido : x.municipio));
   if (vista === "carga")
     return (
       <>
+        <DecisionCarga
+          lugar={lugar}
+          puntos={propios(puntos)}
+          permisos={permisos}
+          km={radio.km}
+          foco={punto?.codigo}
+          verCorriente={(corriente) => {
+            const c = recorridos.DBO5.find((x) => x.nombre === corriente && (!elegido || Object.values(x.municipios).includes(elegido)));
+            return c ? () => {
+              setAbierta({ donde, rio: c.clave });
+              pasos.cambiar(2);
+              requestAnimationFrame(() => document.getElementById("pasos")?.scrollIntoView({ behavior: "smooth" }));
+            } : null;
+          }}
+        />
         <PasosCarga paso={pasos.paso} alCambiar={pasos.cambiar} conTramites={permisos !== null} />
         {pasos.paso === 1 && <CargaLugar lugar={lugar} puntos={propios(puntos)} frases={frasesCarga} interno={interno} conMunicipio={!elegido} foco={punto?.codigo} />}
-        {pasos.paso === 2 && <RecorridoCargas key={`${elegido}|${punto?.codigo}`} {...{ recorridos, interno, inicio }} municipio={elegido} punto={punto?.codigo} />}
+        {pasos.paso === 2 && <RecorridoCargas key={`${donde}|${rio}`} {...{ recorridos, interno }} inicio={rio ? { rio } : inicio} municipio={elegido} punto={punto?.codigo} />}
         {pasos.paso === 3 && permisos && <CrucePermisos lugar={punto?.codigo ?? lugar} datos={permisos} puntos={(punto ? [punto] : propios(puntos)).flatMap(paraCruce)} radio={radio} unico={Boolean(punto)} />}
       </>
     );

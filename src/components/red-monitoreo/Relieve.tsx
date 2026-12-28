@@ -532,6 +532,14 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
       cercaDelPunto = entorno.cerca.filter((p) => de[indice(p.lat, p.lon)]);
 
       circulo(punto, radio, radio * 0.02);
+      const rotulo = (texto: string, lugar: InstanceType<typeof T.Vector3>): Rotulo => {
+        const el = document.createElement("span");
+        el.textContent = texto;
+        el.className = ROTULO;
+        el.style.visibility = "hidden";
+        rotulos.appendChild(el);
+        return { lugar, el };
+      };
       if (cercaDelPunto.length) {
         const r = radio * 0.028;
         const c = new T.Color();
@@ -558,13 +566,10 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
         const vara = new T.Mesh(new T.CylinderGeometry(radio * 0.028, radio * 0.028, alto, 16), new T.MeshBasicMaterial({ color: p.color }));
         vara.position.copy(sobre(p.lat, p.lon, alto / 2));
         alrededor.add(vara);
-        const el = document.createElement("span");
-        el.textContent = p.codigo;
-        el.className = ROTULO;
-        el.style.visibility = "hidden";
-        rotulos.appendChild(el);
-        numeros.push({ lugar: sobre(p.lat, p.lon, radio * 0.23), el });
+        numeros.push(rotulo(p.codigo, sobre(p.lat, p.lon, radio * 0.23)));
       }
+      const borde = [punto.lat - (Math.SQRT1_2 * radio) / ESCALA, punto.lon + (Math.SQRT1_2 * radio) / kx] as const;
+      if (de[indice(...borde)]) numeros.push(rotulo(`${km} km`, sobre(...borde, radio * 0.02)));
       mando.minDistance = radio * 1.5;
       const centro = sobre(punto.lat, punto.lon);
       // En una pantalla angosta se aleja para que quepa todo el círculo.

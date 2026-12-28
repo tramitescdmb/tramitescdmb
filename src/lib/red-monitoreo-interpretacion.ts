@@ -15,13 +15,21 @@ const porciento = (parte: number) => `${Math.round(parte * 100)} %`;
 const entero = (n: number) => Math.round(n).toLocaleString("es-CO");
 const veces = (n: number) => numero(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 
-type Carga = { kg: number; admite: number | null; caudal: number; concentracion: number; menorQue: boolean };
+type Carga = { kg: number; admite: number | null; objetivo?: number | null; caudal: number; concentracion: number; menorQue: boolean };
+
+/** Por qué la carga de un punto no se puede comparar con un límite. */
+export const sinLimite = ({ objetivo, concentracion }: Pick<Carga, "objetivo" | "concentracion">, parametro = "DBO5") =>
+  typeof objetivo === "number"
+    ? `El laboratorio reportó menos de ${numero(concentracion)} mg/L y el objetivo de calidad es ${numero(objetivo)} mg/L: con ese dato no se puede establecer si lo pasa.`
+    : `Este punto no tiene objetivo de calidad para ${parametro}: se conoce la carga, pero no hay un límite con qué compararla.`;
 
 /** La carga de un punto frente a la que admite su objetivo de calidad. */
-export function interpretarCarga({ kg, admite, menorQue }: Carga, parametro = "DBO5"): string {
-  if (admite === null) return `Pasan ${menorQue ? "menos de " : ""}${kilos(kg)} kg de ${parametro} al día. Sin un objetivo de calidad comparable no se puede establecer si es más de la que admite.`;
+export function interpretarCarga(c: Carga, parametro = "DBO5"): string {
+  const { kg, admite, menorQue } = c;
+  if (admite === null) return `Pasan ${menorQue ? "menos de " : ""}${kilos(kg)} kg de ${parametro} al día. ${sinLimite(c, parametro)}`;
   if (kg > admite) return `Lleva ${kg / admite >= 1.1 ? `${veces(kg / admite)} veces` : "un poco más de"} la carga que admite. Para cumplir el objetivo, con ese caudal, habría que reducir ${kilos(kg - admite)} kg/día, el ${porciento((kg - admite) / kg)}.`;
-  return `Lleva ${menorQue ? "menos d" : ""}el ${porciento(kg / admite)} de la carga que admite. Cumple el objetivo y le quedan ${kilos(admite - kg)} kg/día de margen con ese caudal.`;
+  if (menorQue) return `La concentración de ${parametro} está por debajo de lo que mide el laboratorio. Lleva menos de ${kilos(kg)} kg/día y admite ${kilos(admite)}: no pasa la carga que admite.`;
+  return `Lleva el ${porciento(kg / admite)} de la carga que admite. Cumple el objetivo y le quedan ${kilos(admite - kg)} kg/día de margen con ese caudal.`;
 }
 
 /** Un punto o una estación que se toca en el mapa. */
@@ -29,7 +37,7 @@ export function interpretarPunto(p: PuntoPanorama, enCarga: boolean, periodo: bo
   if (enCarga && p.carga) {
     const { caudal, concentracion, kg, menorQue, fecha } = p.carga;
     return [
-      `El ${fechaTexto(fecha)} pasaban ${numero(caudal)} L/s con ${menorQue ? "menos de " : ""}${numero(concentracion)} mg/L de DBO5: ${numero(caudal)} × ${numero(concentracion)} × 0,0864 = ${kilos(kg)} kg/día.`,
+      `El ${fechaTexto(fecha)} pasaban ${numero(caudal)} L/s con ${menorQue ? "menos de " : ""}${numero(concentracion)} mg/L de DBO5: ${numero(caudal)} × ${numero(concentracion)} × 0,0864 = ${menorQue ? "menos de " : ""}${kilos(kg)} kg/día.`,
       interpretarCarga(p.carga),
     ];
   }
@@ -79,7 +87,7 @@ function cargaDe(f: FilaMunicipio, lugar: string, puntos: PuntoPanorama[]): stri
   const { mayor, pasan, evaluados } = f.carga;
   const peor = puntos.flatMap((x) => (x.carga && x.carga.admite !== null && x.carga.kg > x.carga.admite ? [{ ...x.carga, codigo: x.codigo, sobra: x.carga.kg - x.carga.admite }] : [])).sort((a, b) => b.sobra - a.sobra)[0];
   return [
-    `La mayor carga de ${lugar} pasa por ${mayor.codigo} (${mayor.corriente}): ${mayor.menorQue ? "menos de " : ""}${kilos(mayor.kg)} kg de DBO5 al día, medida el ${fechaTexto(mayor.fecha)}.${mayor.admite !== null && mayor.kg <= mayor.admite ? " La concentración está dentro del objetivo de calidad: esa carga se debe al caudal." : ""}`,
+    `La mayor carga de ${lugar} pasa por ${mayor.codigo} (${mayor.corriente}): ${mayor.menorQue ? "menos de " : ""}${kilos(mayor.kg)} kg de DBO5 al día, medida el ${fechaTexto(mayor.fecha)}.${mayor.admite !== null && mayor.kg <= mayor.admite ? " La concentración está dentro del objetivo de calidad: esa carga se debe al caudal." : mayor.admite === null ? " Ese punto no tiene objetivo de calidad comparable, así que no se puede establecer si es más de la que admite." : ""}`,
     !evaluados
       ? "Sus puntos no tienen objetivo de calidad para DBO5: se conoce la carga, pero no si es más de la que admiten."
       : pasan
@@ -122,7 +130,7 @@ export function interpretarCorriente({ nombre, parametro, puntos, mayor, compara
     recorrido: [
       `${nombre} lleva ${final.menorQue ? "menos de " : ""}${kilos(final.carga)} kg de ${parametro} al día en ${final.codigo}, su punto más bajo con caudal, el ${fechaTexto(final.fecha)}.`,
       mayor
-        ? `El mayor aumento está entre ${mayor.de.codigo} y ${mayor.a.codigo}: pasa de ${mayor.de.menorQue ? "menos de " : ""}${kilos(mayor.de.carga)} a ${kilos(mayor.a.carga)} kg/día, ${mayor.de.menorQue ? "al menos " : ""}${kilos(mayor.cambio!)} más. Incluye los vertimientos y los afluentes de ese tramo, que es el que conviene visitar primero.`
+        ? `El mayor aumento está entre ${mayor.de.codigo} y ${mayor.a.codigo}: pasa de ${mayor.de.menorQue ? "menos de " : ""}${kilos(mayor.de.carga)} a ${kilos(mayor.a.carga)} kg/día, ${mayor.de.menorQue ? "al menos " : ""}${kilos(mayor.cambio!)} más. Incluye los vertimientos y los afluentes de ese tramo: es donde conviene buscar descargas en esta corriente.`
         : comparables
           ? "La carga no aumenta entre los puntos que se pueden comparar."
           : "Las muestras no son de los mismos días: se conoce la carga de cada punto, pero no dónde aumenta.",

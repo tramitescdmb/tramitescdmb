@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Stamp } from "lucide-react";
-import { kilos } from "@/lib/red-monitoreo-cargas-texto";
+import { balance, kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { cercanos, CLASES, contar, interpretarCruce, ORDEN, porExceso, RADIOS, textoDistancia, type Clase, type Permisos, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
 import { TarjetaTablero } from "@/components/tablero";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
@@ -55,7 +55,18 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
           ))}
         </div>
       </div>
-      <ol className="mt-4 space-y-4">
+      {!unico && (
+        <Interpretacion
+          sobre={`trámites a ${km} km o menos`}
+          className="mt-4 rounded-md"
+          frases={[
+            ...(orden.sobran ? ["Los vertimientos van primero, porque son los que descargan en el agua. Se verifica si cumplen lo autorizado y si están aguas arriba del punto."] : []),
+            "Una concesión toma agua. Cerca de un punto que no cumple, conviene comparar el uso autorizado con la calidad medida.",
+            "La cercanía orienta la revisión. No prueba que el trámite aporte la carga.",
+          ]}
+        />
+      )}
+      <ol className="mt-4 space-y-3">
         {filas.map(({ p, cerca }) => {
           const vistos = clase ? cerca.filter((x) => x.clase === clase) : cerca;
           return (
@@ -66,7 +77,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
                   <p className="text-xs text-stone-600">{p.lugar}</p>
                 </div>
                 <p className="text-sm tabular-nums text-stone-700">
-                  Lleva {kilos(p.kg)} kg/día{p.admite !== null && <>, admite {kilos(p.admite)}. <strong className="text-stone-900">{p.kg > p.admite ? `Sobran ${kilos(p.kg - p.admite)}` : `Margen de ${kilos(p.admite - p.kg)}`} kg/día</strong></>}
+                  Lleva {p.menorQue && "menos de "}{kilos(p.kg)} kg/día{p.admite !== null && `, admite ${kilos(p.admite)}`}. <strong className="text-stone-900">{balance(p)}</strong>
                 </p>
                 <ul className="flex flex-wrap gap-1.5">
                   {contar(cerca).map((x) => (
@@ -77,7 +88,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
                   ))}
                 </ul>
               </div>
-              {!unico && <Interpretacion frases={interpretarCruce(p, cerca, km)} className="border-t border-stone-200" />}
+              {!unico && <p className="border-t border-stone-200 bg-cdmb-50 px-4 py-2 text-sm text-stone-800 [print-color-adjust:exact]">{interpretarCruce(p, cerca, km, false)[0]}</p>}
               {vistos.length > 0 && (
                 <details open={unico} className="group border-t border-stone-200">
                   <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
@@ -110,7 +121,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
         })}
       </ol>
       <p className="mt-3 text-xs leading-relaxed text-stone-600">
-        Fuentes: SINCA 1.0, con las coordenadas de la última visita técnica o, si faltan, las de la solicitud; y Trámites 2.0 aprobados. Se ubican {datos.permisos.filter((x) => x.enlace.startsWith("/historico")).length.toLocaleString("es-CO")} de los {datos.total.toLocaleString("es-CO")} trámites de SINCA 1.0 con resolución; no se incluyen los demás, sin coordenadas, ni los negados, desistidos o rechazados. La cercanía no prueba que un trámite aporte la carga ni que esté sobre la misma corriente. La vigencia se confirma en cada expediente.
+        Fuentes: SINCA 1.0, con las coordenadas de la última visita técnica o, si faltan, las de la solicitud; y Trámites 2.0 aprobados. Se ubican {datos.permisos.filter((x) => x.enlace.startsWith("/historico")).length.toLocaleString("es-CO")} de los {datos.total.toLocaleString("es-CO")} trámites de SINCA 1.0 con resolución; no se incluyen los demás, sin coordenadas, ni los negados, desistidos o rechazados. La distancia no dice si el trámite está sobre la misma corriente. La vigencia se confirma en cada expediente.
       </p>
     </TarjetaTablero>
   );
