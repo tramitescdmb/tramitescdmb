@@ -6,7 +6,7 @@ import { ArrowRight, Maximize2, Minimize2, X } from "lucide-react";
 import type { FilaMunicipio, Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import type { Recorridos } from "@/lib/red-monitoreo-recorridos";
 import type { Rango } from "@/lib/red-monitoreo";
-import { COLUMNA, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
+import { COLUMNA, SIN_DATO, VISTAS_RELIEVE, type ClaveEscala, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { cercanos, CLASES, interpretarCruce, ORDEN, porRevisar, type Permisos, type Radio } from "@/lib/red-monitoreo-cruce";
 import { interpretarPunto } from "@/lib/red-monitoreo-interpretacion";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
@@ -16,6 +16,7 @@ import type { Paso } from "@/components/red-monitoreo/PasosCarga";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { PuntoCarga, PuntosCarga } from "@/components/red-monitoreo/PuntoCarga";
 import { Relieve } from "@/components/red-monitoreo/Relieve";
+import { TablaColores } from "@/components/red-monitoreo/TablaColores";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
 export type DatoPanel = { icono: string; rotulo: string; valor: string; detalle: string; color?: { fondo: string; texto: string } };
@@ -75,6 +76,13 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   const cerca = useMemo(() => (enCarga && permisos && punto ? porRevisar(cercanos(punto, permisos.permisos, km)) : null), [enCarga, permisos, punto, km]);
   const entorno = useMemo(() => (cerca && punto ? { punto, km, cerca } : null), [cerca, punto, km]);
   const hayCarga = puntos.some((p) => p.carga);
+  const escalas: ClaveEscala[] = [
+    ...(enCarga && hayCarga ? (["columna"] as const) : []),
+    ...(cerca ? (["tramites"] as const) : []),
+    vista === "relieve" || cerca ? "altura" : vista,
+    ...(!enCarga && capas.aire ? (["aire"] as const) : []),
+    ...(!enCarga && capas.agua ? (["ica7"] as const) : []),
+  ];
   const enlace = (ruta: string, q: Record<string, string | null>) => `/red-monitoreo/${ruta}?${new URLSearchParams(Object.entries({ ...q, ...periodo }).flatMap(([k, x]) => (x ? [[k, x]] : [])))}`;
   const sinDato = v.de !== null && municipios.some((f) => v.de!(f, { rangoIncendios }) === null);
 
@@ -108,7 +116,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           {!cerca && <p className="font-semibold text-stone-900">{v.mide}</p>}
           {!cerca && v.leyenda.length > 0 && (
             <ul className="mt-1.5 space-y-1">
-              {[...v.leyenda, ...(sinDato ? [{ fondo: "#dedbd2", nombre: "Sin dato" }] : [])].map((p) => (
+              {[...v.leyenda, ...(sinDato ? [{ fondo: SIN_DATO, nombre: "Sin dato" }] : [])].map((p) => (
                 <li key={p.nombre} className="flex items-center gap-1.5">
                   <span className="h-3 w-3 flex-none rounded-sm" style={{ backgroundColor: p.fondo }} aria-hidden />
                   {p.nombre}
@@ -185,6 +193,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           </Link>
         </div>
       </aside>
+      {!completa && <TablaColores titulo={`Tabla de colores: ${v.nombre.toLowerCase()}`} escalas={escalas} className="border-t border-stone-200 px-4 py-3 lg:col-span-2" />}
       <Interpretacion
         className="border-t border-stone-200 lg:col-span-2"
         sobre={`${punto ? (punto.nombre.includes(punto.codigo) ? punto.nombre : `${punto.codigo}, ${punto.nombre}`) : `${v.nombre.toLowerCase()} de ${elegido ?? "la jurisdicción"}`}, ${textoPeriodo}`}

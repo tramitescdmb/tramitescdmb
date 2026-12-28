@@ -1,4 +1,6 @@
-import type { Rango } from "@/lib/red-monitoreo";
+import { CATEGORIAS_ICA, type Rango } from "@/lib/red-monitoreo";
+import { CLASES, ORDEN } from "@/lib/red-monitoreo-cruce";
+import { CATEGORIAS_AGUA } from "@/lib/red-monitoreo-estadistica";
 import type { FilaMunicipio } from "@/lib/red-monitoreo-panorama";
 
 /** Cómo se colorean los municipios en el relieve: el mismo color en el mapa, la tabla y la leyenda. */
@@ -7,6 +9,15 @@ type Paso = { fondo: string; nombre: string };
 /** Del panorama, lo que hace falta para llevar los incendios a un año. */
 type Contexto = { rangoIncendios: Rango | null };
 
+/** Color por altura: valle, ladera, bosque alto y páramo. Tonos claros, sin verdes oscuros. */
+export const ALTURAS: [number, string][] = [
+  [0, "#cfe8d6"],
+  [700, "#b9dfc6"],
+  [1500, "#d7e3b5"],
+  [2400, "#ecdfb8"],
+  [3200, "#e6cfae"],
+  [4200, "#fbf7ef"],
+];
 const LLUVIA: [number, Paso][] = [
   [0.6, { fondo: "#f0a35e", nombre: "40 % o más por debajo de lo normal" }],
   [0.8, { fondo: "#f8d3a8", nombre: "20 a 40 % por debajo" }],
@@ -60,3 +71,20 @@ export const claseCarga = (parte: number) => pasoDe(CARGA, parte);
 /** Colores de una columna de carga, los mismos de la pantalla Carga contaminante. */
 export const COLUMNA = { pasa: "#e9825f", cabe: "#5fb98a", sin: "#b9b3a5" };
 export const colorColumna = ({ kg, admite }: { kg: number; admite: number | null }) => (admite === null ? COLUMNA.sin : kg > admite ? COLUMNA.pasa : COLUMNA.cabe);
+
+export const SIN_DATO = "#dedbd2";
+
+/** Todas las escalas de color de Panorama: qué se colorea y qué quiere decir cada color. */
+export const ESCALAS = {
+  altura: { nombre: "Relieve", mide: "Altura sobre el nivel del mar. El color cambia de forma gradual", pasos: ALTURAS.map(([m, fondo]) => ({ fondo, nombre: `${m.toLocaleString("es-CO")} m` })) },
+  aire: { nombre: "Aire: índice de calidad (ICA)", mide: "PM2.5, Resolución 2254 de 2017", pasos: CATEGORIAS_ICA.map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
+  ica7: { nombre: "Agua: índice de calidad (ICA7)", mide: "Siete variables del punto, metodología del IDEAM", pasos: CATEGORIAS_AGUA.map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
+  agua: { nombre: "Objetivos de calidad del agua", mide: VISTAS_RELIEVE.agua.mide, pasos: VISTAS_RELIEVE.agua.leyenda },
+  carga: { nombre: "Carga contaminante del municipio", mide: VISTAS_RELIEVE.carga.mide, pasos: VISTAS_RELIEVE.carga.leyenda },
+  columna: { nombre: "Columnas: carga de cada punto", mide: "DBO5 en kg/día, frente a la que admite su objetivo de calidad", pasos: [{ fondo: COLUMNA.pasa, nombre: "Lleva más de la que admite" }, { fondo: COLUMNA.cabe, nombre: "Lleva menos de la que admite" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad para DBO5" }] },
+  tramites: { nombre: "Trámites con resolución", mide: "Círculos alrededor del punto elegido", pasos: ORDEN.map((c) => ({ fondo: CLASES[c].color, nombre: CLASES[c].nombre })) },
+  lluvia: { nombre: "Lluvia", mide: VISTAS_RELIEVE.lluvia.mide, pasos: VISTAS_RELIEVE.lluvia.leyenda },
+  incendios: { nombre: "Incendios", mide: VISTAS_RELIEVE.incendios.mide, pasos: VISTAS_RELIEVE.incendios.leyenda },
+  territorio: { nombre: "Páramo y áreas protegidas", mide: VISTAS_RELIEVE.territorio.mide, pasos: VISTAS_RELIEVE.territorio.leyenda },
+};
+export type ClaveEscala = keyof typeof ESCALAS;

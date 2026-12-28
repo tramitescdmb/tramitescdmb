@@ -5,7 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { CLASES, textoDistancia, type Cercano } from "@/lib/red-monitoreo-cruce";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
-import { colorColumna } from "@/lib/red-monitoreo-panorama-vistas";
+import { ALTURAS, colorColumna, SIN_DATO } from "@/lib/red-monitoreo-panorama-vistas";
 
 type Malla = { oeste: number; sur: number; paso: number; columnas: number; filas: number };
 type Geo = { features: { properties: { nombre?: string }; geometry: { type: string; coordinates: unknown } }[] };
@@ -14,16 +14,6 @@ type Geo = { features: { properties: { nombre?: string }; geometry: { type: stri
 const ESCALA = 100;
 export const AUMENTO = 3;
 const METRO = ESCALA / 111_320;
-
-/** Color por altura: valle, ladera, bosque alto y páramo. Tonos claros, sin verdes oscuros. */
-const ALTURAS: [number, string][] = [
-  [0, "#cfe8d6"],
-  [700, "#b9dfc6"],
-  [1500, "#d7e3b5"],
-  [2400, "#ecdfb8"],
-  [3200, "#e6cfae"],
-  [4200, "#fbf7ef"],
-];
 
 /** Alto de la columna de mayor carga, y cuántas llevan su cifra encima. */
 const ALTO_CARGA = 17;
@@ -459,7 +449,7 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
 
   return {
     pintar(colores, elegido) {
-      const [c, blanco, gris] = [new T.Color(), new T.Color("#f5f4ef"), new T.Color("#dedbd2")];
+      const [c, blanco, gris] = [new T.Color(), new T.Color("#f5f4ef"), new T.Color(SIN_DATO)];
       const fijos = colores && nombres.map((m) => (colores[m] ? new T.Color(colores[m]!) : gris));
       const k = elegido ? nombres.indexOf(elegido) + 1 : 0;
       for (let i = 0; i < n; i++) {
