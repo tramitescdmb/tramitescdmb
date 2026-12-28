@@ -4,7 +4,8 @@ import { ejemploIca7, leerPeriodoPanorama, MALLA, panorama, periodosPanorama } f
 import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
 import { permisosAmbientales } from "@/lib/red-monitoreo-cruce-datos";
 import { interpretar } from "@/lib/red-monitoreo-interpretacion";
-import { VISTAS_RELIEVE } from "@/lib/red-monitoreo-panorama-vistas";
+import { recorridosCargas } from "@/lib/red-monitoreo-recorridos";
+import { VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { intervalo } from "@/lib/red-monitoreo-formato";
 import { sustentoPanorama } from "@/lib/red-monitoreo-sustento";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
@@ -17,9 +18,11 @@ export const metadata: Metadata = { title: "Panorama ambiental de la jurisdicci√
 export default async function PanoramaPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { puede, conSesion } = await accesoRedMonitoreo();
   if (!puede) return null;
+  const sp = await searchParams;
+  const uno = (k: string) => [sp[k]].flat()[0];
   const periodos = await periodosPanorama();
-  const periodo = leerPeriodoPanorama(await searchParams, periodos?.limites);
-  const [p, permisos] = await Promise.all([panorama(periodo), permisosAmbientales()]);
+  const periodo = leerPeriodoPanorama(sp, periodos?.limites);
+  const [p, permisos, recorridos] = await Promise.all([panorama(periodo), permisosAmbientales(), recorridosCargas(periodo)]);
   const textoPeriodo = periodo ? intervalo(periodo.desde, periodo.hasta) : "√∫ltimos datos cargados";
   const total = totalJurisdiccion(p);
   const ejemplo = await ejemploIca7(p.puntos, null);
@@ -47,11 +50,17 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
         interno={conSesion}
         permisos={permisos}
         periodo={periodo}
+        recorridos={recorridos}
+        inicio={{
+          vista: (Object.keys(VISTAS_RELIEVE) as ClaveVista[]).find((k) => k === uno("vista")) ?? "relieve",
+          municipio: p.municipios.find((f) => f.municipio === uno("municipio"))?.municipio ?? null,
+          paso: uno("paso") === "2" ? 2 : uno("paso") === "3" && permisos ? 3 : 1,
+          rio: uno("rio"),
+          parametro: uno("parametro"),
+        }}
       >
         {periodos && <PeriodoPanorama ruta="/red-monitoreo/panorama" periodo={periodo} {...periodos} reproducir />}
       </PanoramaVista>
-
-
     </div>
   );
 }
