@@ -6,6 +6,7 @@ export type Norma = { nombre: string; fecha: string; objeto: string; enlace: { t
 const LIMITES = { ruta: "/red-monitoreo/limites", vista: "Niveles máximos permisibles del aire" };
 const EPISODIOS = { ruta: "/red-monitoreo/niveles", vista: "Episodios de contaminación del aire" };
 const OBJETIVOS = { ruta: "/red-monitoreo/rios", vista: "Objetivos de calidad del recurso hídrico" };
+const CARGAS = { ruta: "/red-monitoreo/cargas", vista: "Carga contaminante" };
 const INFORMES = { ruta: "/red-monitoreo/informes", vista: "Informes" };
 const TABLERO = { ruta: "/red-monitoreo/tablero?red=AIRE", vista: "Tablero del aire" };
 const ESTADO = { ruta: "/red-monitoreo/estado", vista: "Estado de la red" };
@@ -78,7 +79,7 @@ export const NORMAS_AGUA: Norma[] = [
   {
     nombre: "Decreto 1076 de 2015",
     fecha: "26 de mayo de 2015, Decreto Único Reglamentario del Sector Ambiente",
-    objeto: "Reglamenta el ordenamiento del recurso hídrico y la tasa retributiva por vertimientos.",
+    objeto: "Reglamenta el ordenamiento del recurso hídrico.",
     enlace: { texto: "Texto oficial del Decreto 50 de 2018", url: "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=85084" },
     disposiciones: [
       {
@@ -86,15 +87,23 @@ export const NORMAS_AGUA: Norma[] = [
         dispone: "En el ordenamiento del recurso hídrico, la autoridad ambiental define los objetivos de calidad a corto, mediano y largo plazo.",
         uso: { texto: "Es la base de los objetivos que fijó la CDMB.", ...OBJETIVOS },
       },
+    ],
+  },
+  {
+    nombre: "Decreto 1553 de 2024",
+    fecha: "23 de diciembre de 2024, vigente desde el 1 de enero de 2025",
+    objeto: "Sustituye el capítulo de la tasa retributiva por vertimientos puntuales del Decreto 1076 de 2015 (libro 2, parte 2, título 9, capítulo 7).",
+    enlace: { texto: "Texto oficial del Decreto 1553", url: "https://www.minambiente.gov.co/wp-content/uploads/2025/01/DECRETO-1553-DE-23-DE-DICIEMBRE-DE-2024-1.pdf" },
+    disposiciones: [
       {
         cita: "Artículo 2.2.9.7.2.1",
-        dispone: "Objetivo de calidad: variables con un valor numérico que definen si el agua es apta para un uso.",
-        uso: { texto: "Cada muestra se compara con el valor de su tramo.", ...OBJETIVOS },
+        dispone: "Carga contaminante de un vertimiento (kg/día) = caudal (L/s) × concentración (mg/L) × 0,0036 × horas de vertimiento al día.",
+        uso: { texto: "La misma fórmula se aplica a la corriente, con 24 horas: caudal × concentración × 0,0864.", ...CARGAS },
       },
       {
-        cita: "Artículos 2.2.9.7.3.1 y 2.2.9.7.3.4",
-        dispone: "Las metas de carga contaminante deben conducir a los objetivos de calidad, que se establecen antes que ellas.",
-        uso: { texto: "No se calcula en este módulo." },
+        cita: "Artículo 2.2.9.7.5.2",
+        dispone: "La autoridad ambiental monitorea las aguas superficiales al menos una vez al año: caudal, temperatura, DBO5, sólidos suspendidos, DQO, oxígeno disuelto, conductividad y pH.",
+        uso: { texto: "Son parámetros de la red de corrientes hídricas. Con el caudal, la DBO5 y los sólidos se calcula la carga.", ...CARGAS },
       },
     ],
   },

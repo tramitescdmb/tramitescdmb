@@ -118,6 +118,13 @@ FROM $ESQ.mdc_datoscampo d, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
 WHERE m.codigo_mue = d.codigo_mue AND p.codigo_pun = m.codigo_pun AND $PUNTOS AND m.fechatoma_mue BETWEEN $DIA AND SYSDATE
 AND d.sigla_sus = 'Temperatura agua'"
 
+# Caudal aforado al tomar la muestra de agua. Viene en m³/s y se envía en L/s; con él y la concentración se calcula la carga contaminante.
+# Desde 2016, cuando el muestreo es continuo: la unidad de los aforos anteriores está por comprobar.
+CAUDAL="SELECT m.codigo_pun, TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD') f, $(cifra d.valor_dca) q
+FROM $ESQ.mdc_datoscampo d, $ESQ.mdc_muestras m, $ESQ.mdc_puntos p
+WHERE m.codigo_mue = d.codigo_mue AND p.codigo_pun = m.codigo_pun AND $PUNTOS AND m.fechatoma_mue BETWEEN GREATEST($DIA,DATE '2016-01-01') AND SYSDATE
+AND d.sigla_sus = 'Caudal'"
+
 # Contaminantes del SVCA por hora (hora00_dep a hora23_dep; -999 es «sin dato»). La Resolución 2254 de 2017 evalúa los gases en 1 y 8 horas:
 # de cada día se envía el mayor valor horario y el mayor promedio móvil de 8 horas, este con 6 horas válidas o más.
 HORAS=""
@@ -197,6 +204,7 @@ WHERE m.codigo_mue = r.codigo_mue AND p.codigo_pun = m.codigo_pun AND $PUNTOS AN
 GROUP BY m.codigo_mue, m.codigo_pun, TO_CHAR(m.fechatoma_mue,'YYYY-MM-DD'))
 WHERE NVL(nt,ntk+no2+no3) IS NOT NULL GROUP BY codigo_pun, f;
 SELECT 'D|MDC|'||codigo_pun||'|TEMPERATURAAGUA|'||f||'|'||TO_CHAR(ROUND(AVG(t),2),'FM9999990.00')||'||0' FROM ($CAMPO) WHERE t IS NOT NULL GROUP BY codigo_pun, f;
+SELECT 'D|MDC|'||codigo_pun||'|CAUDAL|'||f||'|'||TO_CHAR(ROUND(AVG(q)*1000,2),'FM99999999990.00')||'||0' FROM ($CAUDAL) WHERE q IS NOT NULL GROUP BY codigo_pun, f;
 SELECT 'D|MDC|'||c.codigo_pun||'|SATURACION|'||c.f||'|'||
 TO_CHAR(ROUND(AVG(100*r.valor_rem/((14.652-0.41022*c.t+0.007991*c.t*c.t-0.000077774*c.t*c.t*c.t)*POWER(1-0.0000225577*c.alt,5.25588))),1),'FM9999990.0')||'||0'
 FROM ($CAMPO) c, $ESQ.mdc_resultmue r
