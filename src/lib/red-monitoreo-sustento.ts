@@ -57,7 +57,7 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, repetido }: { 
         { simbolo: "t", que: "Horas del día. El río corre las 24 horas; en un vertimiento serían las horas que descarga", fuente: CONSTANTE, valor: "24 h" },
         { simbolo: tex`\text{Muestra}`, que: "Une el caudal y la concentración de una misma toma", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: `${punto.codigo}, ${fechaTexto(punto.fecha)}` },
       ],
-      notas: ["Si un punto tiene dos muestras el mismo día, se usa el promedio.", "«<»: el laboratorio reportó «menor que» (campo tipvalor_rem) y la carga es la máxima posible."],
+      notas: ["Si un punto tiene dos muestras el mismo día, se usa el promedio.", "«<»: el laboratorio reportó «menor que» y la carga es la máxima posible."],
     },
     ...(tramo
       ? [{
