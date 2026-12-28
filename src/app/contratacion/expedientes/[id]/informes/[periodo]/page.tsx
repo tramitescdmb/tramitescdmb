@@ -10,6 +10,7 @@ import { formatearFechaHora, formatearFechaSolo } from "@/lib/fecha";
 import { ErrorInforme, informeDelMes, PREFIJO_PAGO_TESORERIA, subdirectorDelContrato, type InformeDelMes } from "@/lib/gecon-informe-mes-servidor";
 import {
   CLASE_ESTADO_INFORME,
+  contratistaPuedeEditar,
   ETIQUETA_ESTADO_INFORME,
   ETIQUETA_ROL_INFORME,
   PAQUETES_SECOP,
@@ -22,6 +23,7 @@ import { calcularPeriodosInforme, etiquetaRangoPeriodo } from "@/lib/periodos-in
 import { SubirDocumentoRequisitoForm } from "@/components/SubirDocumentoRequisitoForm";
 import { AprobacionSubdirector, ConsultarSecop, EnviarInforme, PlanillaForm, RevisionSupervisor } from "@/components/gecon/InformeDelMesAcciones";
 import { EditarEliminarDocumentoContrato } from "@/components/AccionesDocumentoContrato";
+import { EvidenciasDelMes } from "@/components/gecon/EvidenciasDelMes";
 
 export const metadata = { title: "Informe del mes · GECON" };
 
@@ -31,7 +33,7 @@ const QUIEN_FIRMA = { CONTRATISTA: "contratista", SUPERVISOR: "supervisor", SUBD
 /** Qué hace cada uno en el informe. `acta`: el acta del mes (la de recibo y pago parcial, o la del último pago). */
 const notaRol = (acta: string): Record<RolInforme, string> => ({
   CONTRATISTA:
-    "Carga su informe de cumplimiento (y lo firma) y la planilla con su verificación (por ejemplo, «Planilla válida» del operador), registra el número y la fecha de pago, y envía el informe al supervisor. Las evidencias no se cargan aquí: van con la cuenta de cobro en SECOP II.",
+    "Carga su informe de cumplimiento (y lo firma) y la planilla con su verificación (por ejemplo, «Planilla válida» del operador), registra el número y la fecha de pago, carga las evidencias de cada obligación (o la marca «sin actividad») y envía el informe al supervisor. GECON le arma el ZIP de evidencias para SECOP II.",
   SUPERVISOR: "Verifica la planilla, firma el informe de cumplimiento, carga y firma su informe de supervisión, carga el control de procesos y marca el informe revisado; o lo devuelve con el motivo.",
   UNIDAD_GESTORA:
     `Carga el documento equivalente (lo firma el contratista) y, con el informe revisado, ${acta}. GECON pide solo las firmas; el Subdirector firma el acta al final.`,
@@ -229,7 +231,7 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
           </div>
         )}
         <p className="mt-3 text-xs text-stone-500">
-          En GECON se preparan y firman los documentos del mes; después el contratista radica la cuenta de cobro en SECOP II (con las evidencias) y el
+          En GECON se preparan y firman los documentos del mes; después el contratista radica la cuenta de cobro en SECOP II (con el ZIP de evidencias que arma GECON) y el
           supervisor la aprueba allá.
         </p>
         {!i.abierto && <p className="mt-3 text-xs text-stone-500">El informe del mes se tramita con el expediente en la etapa Contractual y sin cerrar.</p>}
@@ -264,6 +266,15 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
                 <Casilla key={c.codigo} i={i} c={c} usuarioId={session.userId} />
               ))}
           </ul>
+          {rol === "CONTRATISTA" && (
+            <EvidenciasDelMes
+              expedienteId={id}
+              periodo={i.periodo.clave}
+              obligaciones={i.obligaciones}
+              evidencias={i.evidencias}
+              editable={i.abierto && i.roles.CONTRATISTA && contratistaPuedeEditar(i.estado)}
+            />
+          )}
           {rol === "CONTRATISTA" && puedeEnviar && (
             <div className="mt-3 border-t border-stone-100 pt-3">
               <EnviarInforme
@@ -348,8 +359,8 @@ export default async function InformeDelMesPage({ params }: { params: Promise<{ 
       <Panel>
         <TituloSeccion variante="seccion">5. Para SECOP II</TituloSeccion>
         <p className="mt-1 text-xs text-stone-500">
-          GECON arma con los documentos firmados los dos PDF que se cargan en SECOP II, cada uno con el rótulo de sus firmas. Las evidencias se cargan solo en
-          SECOP II, en ZIP.
+          GECON arma con los documentos firmados los dos PDF que se cargan en SECOP II, cada uno con el rótulo de sus firmas. Las evidencias van en el ZIP que GECON
+          arma con las de cada obligación (botón «ZIP para SECOP II», en la parte del contratista).
         </p>
         <ul className="mt-2 divide-y divide-stone-100">
           {paquetes.map((p) => {

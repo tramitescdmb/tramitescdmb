@@ -2633,6 +2633,8 @@ model ExpedienteContractual {
   expedientesQueLoReferencian ExpedienteContractual[]           @relation("ExpedienteContractualRelacionado")
   solicitud                   SolicitudContrato?
   informesMensuales           InformeMensualContrato[]
+  obligaciones                ObligacionContrato[]
+  evidenciasMes               EvidenciaInformeMes[]
   aceptacionesOferente        AceptacionDocumentoOferente[]
 
   @@index([etapaActual])
@@ -2743,6 +2745,49 @@ model InformeMensualContrato {
 
   @@unique([expedienteId, periodo])
   @@index([estado])
+}
+
+/// GECON · Obligaciones específicas del contratista (CD-CPS), que registra el supervisor con el acta de inicio. Cada mes el
+/// contratista carga las evidencias de cada una (decisión del usuario del 28-dic-2026).
+model ObligacionContrato {
+  id           String   @id @default(cuid())
+  expedienteId String
+  /// 1, 2, 3…: el orden de las obligaciones en el contrato.
+  orden        Int
+  texto        String   @db.Text
+  creadoPorId  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  expediente  ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  evidencias  EvidenciaInformeMes[]
+
+  @@unique([expedienteId, orden])
+}
+
+/// GECON · Evidencia del mes de una obligación: un archivo, o «sin actividad» con la nota del contratista. GECON arma con
+/// ellas el ZIP que el contratista carga en SECOP II con la cuenta de cobro, y quedan guardadas en la Corporación.
+model EvidenciaInformeMes {
+  id           String   @id @default(cuid())
+  expedienteId String
+  /// Mes del contrato, «AAAA-MM» (como InformeMensualContrato.periodo).
+  periodo      String
+  obligacionId String
+  /// Archivo en el almacenamiento; null cuando la fila es «sin actividad».
+  storagePath  String?
+  nombre       String?
+  mimeType     String?
+  tamano       Int?
+  sinActividad Boolean  @default(false)
+  nota         String?  @db.Text
+  subidoPorId  String
+  createdAt    DateTime @default(now())
+
+  expediente ExpedienteContractual @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  obligacion ObligacionContrato    @relation(fields: [obligacionId], references: [id], onDelete: Cascade)
+
+  @@index([expedienteId, periodo])
+  @@index([storagePath])
 }
 
 enum EstadoInformeMensual {

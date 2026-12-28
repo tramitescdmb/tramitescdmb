@@ -261,14 +261,18 @@ export default async function ContratacionAyudaPage() {
         <p>
           <strong>Informe del mes (prestación de servicios, CD-CPS).</strong> GECON prepara y firma; SECOP II radica y paga. En la ficha,
           «Pago mensual: informe de cada mes» abre una pantalla por mes. El contratista carga su informe de cumplimiento (A-BS-FO132, que
-          firma) y la planilla con su verificación, registra el número y la fecha de pago, y envía el informe al supervisor. El supervisor
+          firma) y la planilla con su verificación, registra el número y la fecha de pago, carga las evidencias de cada obligación del
+          contrato (hasta 10 MB por archivo; o la marca «sin actividad» con una nota) y envía el informe al supervisor. Las obligaciones las
+          registra el supervisor en la ficha («Obligaciones del contratista») con el acta de inicio; con informes ya enviados, solo las
+          cambia el Jefe de Contratación. El supervisor
           verifica la planilla, firma el FO132, carga y firma su informe (A-BS-FO116), carga el control de procesos (E-GE-FO02) y lo marca
           revisado, o lo devuelve con el motivo. La Unidad Gestora carga el documento equivalente (lo firma el contratista) y, con el
           informe revisado, el acta de recibo y pago parcial (A-BS-FO127), que firman el supervisor, el contratista y, al final, el
           Subdirector: con su firma queda aprobado el pago, o lo rechaza con el motivo y el informe vuelve al contratista. GECON pide
           solo esas firmas y avisa por correo en cada paso. Con el pago aprobado, la sección «Para SECOP II» descarga dos PDF con los
           documentos firmados: la cuenta de cobro (documento equivalente, informe de cumplimiento y planilla; n.º de factura = el
-          consecutivo del mes, p. ej. 002), que el contratista radica en SECOP II con las evidencias (que no se cargan en GECON), y la
+          consecutivo del mes, p. ej. 002), que el contratista radica en SECOP II con el ZIP de evidencias que arma GECON (una carpeta por obligación; queda guardado en
+          la Corporación), y la
           aprobación del pago (acta e informe de supervisión), que la entidad adjunta allá al aprobarla. Lo enviado ya no se cambia
           salvo que el supervisor lo devuelva o el Subdirector rechace el pago. Cada noche GECON consulta SECOP II y anota en el informe la
           cuenta radicada y su pago (con el contrato enlazado, nadie lo marca a mano); cuando queda «Pagado», avisa al contratista y al supervisor. Tesorería recibe el aviso

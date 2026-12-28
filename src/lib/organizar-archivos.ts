@@ -83,6 +83,7 @@ async function planear(ambito: AmbitoArchivos): Promise<Pendiente[]> {
           fechaInicio: true,
           createdAt: true,
           documentos: { select: { storagePath: true, etapa: true } },
+          evidenciasMes: { where: { storagePath: { not: null } }, select: { storagePath: true, periodo: true } },
         },
       });
       if (!c) return [];
@@ -92,7 +93,11 @@ async function planear(ambito: AmbitoArchivos): Promise<Pendiente[]> {
         numeroContrato: c.numeroContrato,
         numero: c.numero,
       });
-      return c.documentos.map((d) => ({ ruta: d.storagePath, carpeta: `${base}/${CARPETA_ETAPA_CONTRATO[d.etapa]}` }));
+      return [
+        ...c.documentos.map((d) => ({ ruta: d.storagePath, carpeta: `${base}/${CARPETA_ETAPA_CONTRATO[d.etapa]}` })),
+        // Evidencias del informe del mes por obligación (CD-CPS): una carpeta por mes dentro de la etapa Contractual.
+        ...c.evidenciasMes.map((ev) => ({ ruta: ev.storagePath!, carpeta: `${base}/${CARPETA_ETAPA_CONTRATO.CONTRACTUAL}/evidencias/${ev.periodo}` })),
+      ];
     }
     case "comunicacion": {
       const c = await db.comunicacion.findUnique({
@@ -128,15 +133,16 @@ async function planear(ambito: AmbitoArchivos): Promise<Pendiente[]> {
 /** Cuántas filas de cada tabla usan esa ruta. */
 async function usos(ruta: string) {
   const w = { where: { storagePath: ruta } };
-  const [a, b, c, d, e, f] = await Promise.all([
+  const [a, b, c, d, e, f, g] = await Promise.all([
     db.expedienteDocumento.count(w),
     db.visitaTecnicaFoto.count(w),
     db.documentoContrato.count(w),
     db.comunicacionDocumento.count(w),
     db.documentoArchivo.count(w),
     db.solicitudVitalDocumento.count(w),
+    db.evidenciaInformeMes.count(w),
   ]);
-  return a + b + c + d + e + f;
+  return a + b + c + d + e + f + g;
 }
 
 async function cambiarRuta(origen: string, destino: string): Promise<number> {
@@ -148,6 +154,7 @@ async function cambiarRuta(origen: string, destino: string): Promise<number> {
     db.comunicacionDocumento.updateMany(w),
     db.documentoArchivo.updateMany(w),
     db.solicitudVitalDocumento.updateMany(w),
+    db.evidenciaInformeMes.updateMany(w),
   ]);
   return r.reduce((t, x) => t + x.count, 0);
 }

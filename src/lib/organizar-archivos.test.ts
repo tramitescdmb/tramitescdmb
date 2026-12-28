@@ -32,8 +32,9 @@ vi.mock("@/lib/db", () => ({
     comunicacionDocumento: tabla("comunicacionDocumento"),
     documentoArchivo: tabla("documentoArchivo"),
     solicitudVitalDocumento: tabla("solicitudVitalDocumento"),
+    evidenciaInformeMes: tabla("evidenciaInformeMes"),
     expedienteContractual: {
-      findUnique: async () => ({ ...contrato, documentos: (tablas.documentoContrato ?? []).map((d) => ({ storagePath: d.storagePath, etapa: d.etapa })) }),
+      findUnique: async () => ({ ...contrato, documentos: (tablas.documentoContrato ?? []).map((d) => ({ storagePath: d.storagePath, etapa: d.etapa })), evidenciasMes: [] }),
     },
     comunicacion: {
       findUnique: async ({ where }: { where: { id: string } }) => {

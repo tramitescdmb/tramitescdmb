@@ -27,6 +27,8 @@ import { TarjetaPasosACargo } from "@/components/flujos/TarjetaPasosACargo";
 import { estadoTerminoPaso, pasosFlujoACargo, usuarioFlujo } from "@/lib/flujos";
 import { getCalendarioLaboral } from "@/lib/calendario-laboral";
 import { LeTocaHacer, type TareaPorHacer } from "@/components/gecon/LeTocaHacer";
+import { db } from "@/lib/db";
+import { CAUSAL_CPS } from "@/lib/gecon-orden-fo80";
 import { EnlaceTablero, FilaTablero, Indicador, ListaTablero, TarjetaTablero, VacioTablero } from "@/components/tablero";
 import { rotuloCalidadFirma } from "@/lib/calidad-firma";
 import { textoEsperaA, textoRecordatorio } from "@/components/EsperaTurnoFirma";
@@ -168,6 +170,22 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
     pasosFlujoACargo(usuario, "GECON").catch(() => []),
     getCalendarioLaboral(),
   ]);
+  // CD-CPS en Contractual que supervisa y aún no tienen obligaciones registradas (28-dic-2026).
+  const sinObligaciones = await db.expedienteContractual
+    .findMany({
+      where: {
+        eliminado: false,
+        cerrado: false,
+        etapaActual: "CONTRACTUAL",
+        modalidadSeleccion: "CONTRATACION_DIRECTA",
+        causalContratacionDirecta: CAUSAL_CPS,
+        supervisores: { some: { usuarioId: session.userId } },
+        obligaciones: { none: {} },
+      },
+      select: { id: true, numero: true, codigoProceso: true, numeroContrato: true },
+      take: 20,
+    })
+    .catch(() => []);
   const esperando = p.firmas.total - p.firmas.listos;
   const totalPorCargar = porCargar.reduce((n, r) => n + r.requisitos.length, 0);
 
@@ -197,6 +215,13 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
       texto: `Cargar ${r.requisitos.length === 1 ? `«${r.requisitos[0]!.nombre}»` : `${r.requisitos.length} requisitos`} del ${identificacionContrato(r.expediente)}`,
       detalle: r.requisitos.length > 1 ? r.requisitos.map((q) => q.nombre).join(" · ") : undefined,
       href: `/contratacion/expedientes/${r.expediente.id}`,
+      termino: null,
+    })),
+    ...sinObligaciones.map((e) => ({
+      clave: `obligaciones-${e.id}`,
+      texto: `Registrar las obligaciones del contratista del ${identificacionContrato(e)}`,
+      detalle: "Sin ellas el contratista no puede cargar las evidencias del mes.",
+      href: `/contratacion/expedientes/${e.id}#obligaciones-contrato`,
       termino: null,
     })),
     ...(solicitudes ? [{ clave: "solicitudes", texto: `Atender ${solicitudes} solicitud${solicitudes === 1 ? "" : "es"} de prestación de servicios`, href: "/contratacion/prestacion-servicios", termino: null }] : []),

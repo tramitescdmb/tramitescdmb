@@ -314,7 +314,7 @@ export type PaqueteSecop = "CUENTA" | "APROBACION";
 export const PAQUETES_SECOP: Record<PaqueteSecop, { nombre: string; para: string; codigos: readonly string[]; desde: readonly EstadoInformeMensual[] }> = {
   CUENTA: {
     nombre: "Cuenta de cobro",
-    para: "La carga el contratista en SECOP II al radicar la cuenta, junto con las evidencias en ZIP y el número y la fecha de pago de la planilla.",
+    para: "La carga el contratista en SECOP II al radicar la cuenta, junto con el ZIP de evidencias que arma GECON y el número y la fecha de pago de la planilla.",
     codigos: [CODIGO_DOCUMENTO_EQUIVALENTE, CODIGO_FO132, CODIGO_PLANILLA],
     desde: ["REVISADO", "APROBADO"],
   },
