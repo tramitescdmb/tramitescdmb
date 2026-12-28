@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carga, recorridoCargas, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
+import { campanas, carga, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
 
 const m = (codigo: string, fecha: string, caudal: number, concentracion: number, menorQue = false): MuestraCarga => ({ codigo, fecha, caudal, concentracion, menorQue });
 
@@ -16,5 +16,16 @@ describe("carga contaminante", () => {
     const r = recorridoCargas(["A", "B", "C"], [m("A", "2025-10-01", 100, 10), m("B", "2025-10-20", 200, 2, true), m("C", "2025-10-20", 900, 2, true)]);
     expect(r.tramos.map((t) => [t.cambio, t.motivo])).toEqual([[null, "otra fecha"], [null, "sin medir"]]);
     expect(r.mayor).toBeNull();
+  });
+
+  it("cuenta en cuántas campañas se repite el tramo de mayor aumento", () => {
+    const campana = (mes: string, b: number, c: number) => [m("A", `2025-${mes}-01`, 100, 10), m("B", `2025-${mes}-02`, 100, b), m("C", `2025-${mes}-03`, 100, c)];
+    const todas = [...campana("01", 20, 90), ...campana("03", 20, 90), ...campana("05", 20, 90), ...campana("07", 80, 90)];
+    expect(campanas(todas)).toHaveLength(4);
+    expect(repeticiones(["A", "B", "C"], todas)).toEqual([
+      { de: "B", a: "C", veces: 3, campanas: 4 },
+      { de: "A", a: "B", veces: 1, campanas: 4 },
+    ]);
+    expect(repeticiones(["A", "B", "C"], todas.slice(0, 9))).toEqual([]);
   });
 });

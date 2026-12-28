@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Factory, TrendingUp, Waves } from "lucide-react";
+import { ArrowRight, Factory, Repeat, TrendingUp, Waves } from "lucide-react";
 import { db } from "@/lib/db";
 import { parametroDe } from "@/lib/red-monitoreo";
-import { corrientesConCarga, DIAS_CAMPANA, PARAMETROS_CARGA, recorridoCargas, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
+import { corrientesConCarga, DIAS_CAMPANA, MIN_CAMPANAS, PARAMETROS_CARGA, recorridoCargas, repeticiones, type MuestraCarga } from "@/lib/red-monitoreo-cargas";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
@@ -42,7 +42,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
     const [id, fecha] = clave.split("|");
     return q && c && q.valor > 0 ? [{ codigo: agua.get(id)!.codigo, fecha, caudal: q.valor, concentracion: c.valor, menorQue: c.menorQue }] : [];
   });
-  const corrientes = corrientesConCarga(new Set(muestras.map((m) => m.codigo))).map((c) => ({ ...c, ...recorridoCargas(c.puntos, muestras) }));
+  const corrientes = corrientesConCarga(new Set(muestras.map((m) => m.codigo))).map((c) => ({ ...c, orden: c.puntos, ...recorridoCargas(c.puntos, muestras) }));
   const elegida = corrientes.find((c) => c.clave === sp.rio) ?? corrientes[0];
   const enlace = (q: Record<string, string>) => `/red-monitoreo/cargas?${direccionRed({ rio: elegida?.clave, parametro, ...q })}`;
   if (!elegida)
@@ -61,6 +61,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
   };
   const fechas = puntos.map((x) => x.fecha).sort();
   const entregas = corrientes.map((c) => ({ clave: c.clave, nombre: c.nombre, ...c.puntos.at(-1)! })).sort((a, b) => b.carga - a.carga);
+  const repetidos = repeticiones(elegida.orden, muestras);
   const comparables = tramos.filter((t) => t.cambio !== null).length;
 
   return (
@@ -130,6 +131,30 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
               )}
             </p>
           </div>
+        </TarjetaTablero>
+        <TarjetaTablero icon={Repeat} titulo="Tramo de mayor aumento en cada campaña" descripcion={`${elegida.nombre}, ${CORTO[parametro]}, todas las campañas con caudal`}>
+          <Presentacion
+            item={{
+              algoritmo: "Frecuencia del tramo de mayor aumento entre campañas de muestreo",
+              mide: `Campañas en las que cada tramo tuvo el mayor aumento de carga, sobre las que muestrearon sus dos puntos con ${DIAS_CAMPANA} días o menos de diferencia.`,
+              objetivo: "Distinguir un aumento que se repite de uno que ocurrió una sola vez.",
+            }}
+          />
+          {repetidos.length ? (
+            <ol className="mt-3 space-y-2">
+              {repetidos.map((r) => (
+                <li key={`${r.de}${r.a}`} className="grid grid-cols-[9rem_minmax(0,1fr)_7rem] items-center gap-3 text-sm">
+                  <span className="font-medium text-stone-900">{r.de} a {r.a}</span>
+                  <span className="h-2.5 overflow-hidden rounded-full bg-stone-100">
+                    <span className="block h-full rounded-full bg-[#f3b27a] [print-color-adjust:exact]" style={{ width: `${(r.veces / r.campanas) * 100}%` }} />
+                  </span>
+                  <span className="text-right tabular-nums text-stone-700">{r.veces} de {r.campanas}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-3 text-sm text-stone-600">Se necesitan {MIN_CAMPANAS} campañas o más con los mismos puntos y su caudal. Esta corriente aún no las tiene.</p>
+          )}
         </TarjetaTablero>
       <TarjetaTablero icon={Waves} titulo="Cálculo de cada punto" descripcion={`${elegida.nombre}, de aguas arriba a aguas abajo`}>
         <div className="overflow-x-auto">
