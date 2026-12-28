@@ -110,6 +110,8 @@ export const CODIGO_FO116 = "A-BS-FO116";
 export const CODIGO_FO127 = "A-BS-FO127";
 /** Acta de recibo definitivo y pago final: en CD-CPS es el acta del último mes, en lugar del FO127 (decisión del 9-dic-2026). */
 export const CODIGO_FO126 = "A-BS-FO126";
+/** Evaluación del proveedor: en CD-CPS va con la última cuenta, en el informe del último mes (decisión del 28-dic-2026). */
+export const CODIGO_FO133 = "A-BS-FO133";
 export const CODIGO_PLANILLA = "PILA";
 export const CODIGO_DOCUMENTO_EQUIVALENTE = "DOC-EQUIVALENTE";
 
@@ -145,18 +147,31 @@ export const DOCUMENTOS_DEL_MES: readonly {
  */
 const ACTA_FINAL = { codigo: CODIGO_FO126, rol: "UNIDAD_GESTORA", firma: ["SUPERVISOR", "CONTRATISTA", "SUBDIRECTOR"], editableEn: ["REVISADO"] } as const satisfies (typeof DOCUMENTOS_DEL_MES)[number];
 
+/**
+ * La evaluación del proveedor (A-BS-FO133) va con la última cuenta (decisión del usuario del 28-dic-2026): la carga el
+ * supervisor en el informe del último mes y la firman el supervisor y el contratista. Es requisito de Postcontractual:
+ * cargada desde el informe ya no se vuelve a pedir. Sin ella cargada y firmada por el supervisor no se marca el informe
+ * revisado; sin la firma del contratista no se aprueba el pago.
+ */
+const EVALUACION_PROVEEDOR = { codigo: CODIGO_FO133, rol: "SUPERVISOR", firma: ["SUPERVISOR", "CONTRATISTA"], editableEn: EDITA_SUPERVISOR } as const satisfies (typeof DOCUMENTOS_DEL_MES)[number];
+
+/** Códigos de Postcontractual que se cargan desde el informe del último mes. */
+export const CODIGOS_POSTCONTRACTUAL_DEL_MES: readonly string[] = [CODIGO_FO126, CODIGO_FO133];
+
 /** El código del acta del mes: el FO126 en el último mes, el FO127 en los demás. */
 export function codigoActaDelMes(ultimoMes: boolean): string {
   return ultimoMes ? CODIGO_FO126 : CODIGO_FO127;
 }
 
-/** Los documentos de un mes, en el orden de la pantalla: en el último, el acta es el FO126. */
+/** Los documentos de un mes, en el orden de la pantalla: en el último, el acta es el FO126 y el supervisor carga el FO133. */
 export function documentosDelMes(ultimoMes: boolean): readonly (typeof DOCUMENTOS_DEL_MES)[number][] {
-  return ultimoMes ? DOCUMENTOS_DEL_MES.map((d) => (d.codigo === CODIGO_FO127 ? ACTA_FINAL : d)) : DOCUMENTOS_DEL_MES;
+  if (!ultimoMes) return DOCUMENTOS_DEL_MES;
+  type Doc = (typeof DOCUMENTOS_DEL_MES)[number];
+  return DOCUMENTOS_DEL_MES.flatMap((d): Doc[] => (d.codigo === CODIGO_FO127 ? [ACTA_FINAL] : d.codigo === "E-GE-FO02" ? [d, EVALUACION_PROVEEDOR] : [d]));
 }
 
-/** Todos los códigos que pueden ir en un informe del mes (incluye el acta del último mes). */
-export const CODIGOS_DEL_INFORME: readonly string[] = [...DOCUMENTOS_DEL_MES.map((d) => d.codigo), CODIGO_FO126];
+/** Todos los códigos que pueden ir en un informe del mes (incluye los del último mes). */
+export const CODIGOS_DEL_INFORME: readonly string[] = [...DOCUMENTOS_DEL_MES.map((d) => d.codigo), CODIGO_FO126, CODIGO_FO133];
 
 /**
  * ¿Es el acta del último mes de un CD-CPS? Es un requisito de Postcontractual que se carga desde el informe del último mes,
@@ -167,7 +182,7 @@ export function esActaFinalDelMes(
   codigo: string | null | undefined,
   periodoMes: string | null | undefined
 ): boolean {
-  if (!periodoMes || codigo !== CODIGO_FO126 || !aplicaInformeDelMes(e)) return false;
+  if (!periodoMes || !codigo || !CODIGOS_POSTCONTRACTUAL_DEL_MES.includes(codigo) || !aplicaInformeDelMes(e)) return false;
   return calcularPeriodosInforme(e.fechaInicio, e.fechaFinEstimada).at(-1)?.clave === periodoMes;
 }
 
@@ -190,6 +205,7 @@ export const ETIQUETA_ROL_INFORME: Record<RolInforme, string> = {
 
 export function documentoDelMes(codigo: string | null | undefined): (typeof DOCUMENTOS_DEL_MES)[number] | null {
   if (codigo === CODIGO_FO126) return ACTA_FINAL;
+  if (codigo === CODIGO_FO133) return EVALUACION_PROVEEDOR;
   return DOCUMENTOS_DEL_MES.find((d) => d.codigo === codigo) ?? null;
 }
 
@@ -261,6 +277,8 @@ export function faltantesParaAccion(
     nombres: Record<string, string>;
     /** El acta del mes: el FO127, o el FO126 en el último mes. */
     codigoActa?: string;
+    /** Último mes: además, la evaluación del proveedor (FO133). */
+    ultimoMes?: boolean;
   }
 ): string[] {
   const faltan: string[] = [];
@@ -271,6 +289,7 @@ export function faltantesParaAccion(
   const firmoSupervisor = (codigo: string) => (extra.supervisoresIds ?? []).some((s) => doc(codigo)?.firmantesQueFirmaron.includes(s));
   const firmoSubdirector = (codigo: string) => Boolean(extra.subdirectorId && doc(codigo)?.firmantesQueFirmaron.includes(extra.subdirectorId));
   if (accion === "APROBAR") {
+    if (extra.ultimoMes && doc(CODIGO_FO133) && !firmoContratista(CODIGO_FO133)) faltan.push(`la firma del contratista en «${nombre(CODIGO_FO133)}»`);
     if (!doc(CODIGO_DOCUMENTO_EQUIVALENTE)) faltan.push(nombre(CODIGO_DOCUMENTO_EQUIVALENTE));
     else if (!firmoContratista(CODIGO_DOCUMENTO_EQUIVALENTE)) faltan.push(`la firma del contratista en «${nombre(CODIGO_DOCUMENTO_EQUIVALENTE)}»`);
     if (!doc(acta)) faltan.push(nombre(acta));
@@ -293,6 +312,10 @@ export function faltantesParaAccion(
   if (!doc(CODIGO_FO116)) faltan.push(nombre(CODIGO_FO116));
   else if (!firmoSupervisor(CODIGO_FO116)) faltan.push(`la firma del supervisor en «${nombre(CODIGO_FO116)}»`);
   if (!doc("E-GE-FO02")) faltan.push(nombre("E-GE-FO02"));
+  if (extra.ultimoMes) {
+    if (!doc(CODIGO_FO133)) faltan.push(nombre(CODIGO_FO133));
+    else if (!firmoSupervisor(CODIGO_FO133)) faltan.push(`la firma del supervisor en «${nombre(CODIGO_FO133)}»`);
+  }
   if (!extra.planillaVerificada) faltan.push("confirmar que verificó la planilla");
   return faltan;
 }
@@ -329,7 +352,10 @@ export const PAQUETES_SECOP: Record<PaqueteSecop, { nombre: string; para: string
 /** Los documentos de un PDF para SECOP II: en el último mes, la aprobación del pago lleva el FO126 en lugar del FO127. */
 export function codigosDelPaquete(paquete: PaqueteSecop, ultimoMes: boolean): readonly string[] {
   const codigos = PAQUETES_SECOP[paquete].codigos;
-  return ultimoMes ? codigos.map((c) => (c === CODIGO_FO127 ? CODIGO_FO126 : c)) : codigos;
+  if (!ultimoMes) return codigos;
+  const conActa = codigos.map((c) => (c === CODIGO_FO127 ? CODIGO_FO126 : c));
+  // La evaluación del proveedor va con la última cuenta, en la aprobación del pago (28-dic-2026).
+  return paquete === "APROBACION" ? [...conActa, CODIGO_FO133] : conActa;
 }
 
 /** Lo que falta para descargar un PDF para SECOP II: el estado del informe y las firmas de sus documentos. */

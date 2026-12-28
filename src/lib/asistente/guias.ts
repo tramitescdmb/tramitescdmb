@@ -1825,7 +1825,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["cierre", "cerrar", "postcontractual", "evaluacion", "proveedor", "fo133", "fo134", "garantias", "poliza", "plazo vencido"],
     respuesta:
-      "El Jefe de Contratación pasa el contrato a Postcontractual cuando todos los meses tienen el pago aprobado y SECOP II los muestra pagados. En Postcontractual la ficha dice qué falta: la evaluación del proveedor (A-BS-FO133), que firman el supervisor y el contratista, y el acta de cierre (A-BS-FO134), que prepara Contratación y firma el Jefe de Contratación. Sin terminación anticipada no se requiere liquidación.",
+      "El Jefe de Contratación pasa el contrato a Postcontractual cuando todos los meses tienen el pago aprobado y SECOP II los muestra pagados. En Postcontractual la ficha dice qué falta: la evaluación del proveedor (A-BS-FO133), que firman el supervisor y el contratista y que normalmente ya viene del informe del último mes (va con la última cuenta), y el acta de cierre (A-BS-FO134), que prepara Contratación y firma el Jefe de Contratación. Sin terminación anticipada no se requiere liquidación.",
     pasos: [
       "Abra el expediente y revise el recuadro de lo que falta.",
       "Cargue la evaluación del proveedor y luego el acta de cierre: GECON pide las firmas solo.",
