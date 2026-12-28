@@ -212,6 +212,13 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
     datos: "Caudal aforado y concentración de laboratorio de la misma muestra. El límite sale de los acuerdos y resoluciones de objetivos de calidad. La carga es un valor calculado, no medido",
     tablas: "mdc_datoscampo (caudal), mdc_resultmue (concentración), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
   },
+  caudal: {
+    muestra: "Caudal: volumen de agua que pasa por el punto en un segundo, en L/s. Se compara el último aforo con el caudal habitual del mismo punto, que es la mediana de los aforos anteriores. Con permiso, suma las concesiones de aguas con resolución que hay cerca.",
+    sirve: "Identificar los puntos donde corría menos agua de la habitual y orientar la revisión de las captaciones de esa zona.",
+    uso: "Los puntos en naranja tuvieron menos del 50 % de su caudal habitual. Al tocar un punto sale su aforo. No es un índice de uso del agua: el SIC no tiene el caudal otorgado de las concesiones.",
+    datos: "Caudal aforado por la CDMB al tomar cada muestra, y concesiones de aguas con resolución en SINCA 1.0 y Trámites 2.0",
+    tablas: "mdc_datoscampo (caudal), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
+  },
   lluvia: {
     muestra: "Anomalía de lluvia: precipitación del periodo como porcentaje de la normal climatológica 1991-2020 de los mismos meses. 100 % es lo normal.",
     sirve: "Identificar municipios con déficit de lluvia y contextualizar los caudales y las muestras de agua del periodo.",

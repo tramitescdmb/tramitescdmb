@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { balance, kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { CLASES, contar, porExceso, RADIOS, textoDistancia, type Cercano, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
+import { plural } from "@/lib/red-monitoreo-formato";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { COLUMNA } from "@/lib/red-monitoreo-panorama-vistas";
 import { NUMERADOS } from "@/components/red-monitoreo/Relieve";
@@ -66,14 +67,26 @@ export function PuntoCarga({ punto, nota, cerca, km, alCambiar, alVolver, alVerT
           <p className="text-xs leading-snug tabular-nums text-stone-600">{nota ?? `Lleva ${punto.menorQue ? "menos de " : ""}${kilos(punto.kg)} kg/día de DBO5 y admite ${kilos(punto.admite!)}.`}</p>
         </div>
       </div>
-      {cerca && <>
+      {cerca && <TramitesCerca titulo="Trámites con resolución" primeros={cerca[0]?.clase === "vertimiento" ? "Para revisar primero: vertimientos y, luego, los más cercanos" : "Para revisar primero: los más cercanos"} cerca={cerca} km={km} alCambiar={alCambiar} alVerTodos={alVerTodos} />}
+    </div>
+  );
+}
+
+export const Distancia = ({ km, alCambiar }: { km: Radio; alCambiar: (km: Radio) => void }) => (
+  <div role="group" aria-label="Distancia al punto" className="flex flex-none gap-0.5 rounded-md border border-stone-200 p-0.5">
+    {RADIOS.map((r) => (
+      <button key={r} type="button" aria-pressed={r === km} onClick={() => alCambiar(r)} className={`whitespace-nowrap rounded px-2 py-1 text-xs font-medium ${r === km ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>{r} km</button>
+    ))}
+  </div>
+);
+
+/** Los trámites alrededor de un punto, con los números del mapa. */
+export function TramitesCerca({ titulo, primeros, cerca, km, alCambiar, alVerTodos }: { titulo: string; primeros: string; cerca: Cercano[]; km: Radio; alCambiar: (km: Radio) => void; /** Sin él se dice cuántos faltan en la lista. */ alVerTodos?: () => void }) {
+  return (
+    <>
       <div className="mt-4 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-stone-900">Trámites con resolución</h3>
-        <div role="group" aria-label="Distancia al punto" className="flex gap-0.5 rounded-md border border-stone-200 p-0.5">
-          {RADIOS.map((r) => (
-            <button key={r} type="button" aria-pressed={r === km} onClick={() => alCambiar(r)} className={`whitespace-nowrap rounded px-2 py-1 text-xs font-medium ${r === km ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>{r} km</button>
-          ))}
-        </div>
+        <h3 className="text-sm font-semibold text-stone-900">{titulo}</h3>
+        <Distancia km={km} alCambiar={alCambiar} />
       </div>
       {cerca.length === 0 && <p className="mt-2 text-xs text-stone-700">Ninguno ubicado a {km} km o menos.</p>}
       <ul className="mt-2 grid grid-cols-2 gap-1.5">
@@ -86,7 +99,7 @@ export function PuntoCarga({ punto, nota, cerca, km, alCambiar, alVolver, alVerT
       </ul>
       {cerca.length > 0 && (
         <>
-          <p className="mt-3 text-xs font-medium text-stone-600">{cerca[0].clase === "vertimiento" ? "Para revisar primero: vertimientos y, luego, los más cercanos" : "Para revisar primero: los más cercanos"}</p>
+          <p className="mt-3 text-xs font-medium text-stone-600">{primeros}</p>
           <ol className="mt-1 divide-y divide-stone-100">
             {cerca.slice(0, NUMERADOS).map((x, i) => (
               <li key={x.clave} className="flex gap-2 py-2 text-xs text-stone-600">
@@ -99,10 +112,10 @@ export function PuntoCarga({ punto, nota, cerca, km, alCambiar, alVolver, alVerT
               </li>
             ))}
           </ol>
-          {cerca.length > NUMERADOS && <button type="button" onClick={alVerTodos} className="text-xs font-semibold text-cdmb-700 hover:underline">Ver los {cerca.length} trámites</button>}
+          {cerca.length > NUMERADOS && !alVerTodos && <p className="text-xs text-stone-600">Hay {plural(cerca.length - NUMERADOS, "más", "más")} dentro del límite.</p>}
+          {cerca.length > NUMERADOS && alVerTodos && <button type="button" onClick={alVerTodos} className="text-xs font-semibold text-cdmb-700 hover:underline">Ver los {cerca.length} trámites</button>}
         </>
       )}
-      </>}
-    </div>
+    </>
   );
 }

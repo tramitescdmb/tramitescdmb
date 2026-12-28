@@ -95,6 +95,7 @@ const ICONOS: Record<string, LucideIcon> = {
   Panorama: Mountain,
   "Panorama ambiental de la jurisdicción": Mountain,
   "Avance entre años": TrendingUp,
+  Caudal: WavesArrowDown,
   "Zonas por visitar": MapPinned,
   "Carga contaminante": Factory,
   "Carga contaminante de las corrientes": Factory,
