@@ -1,32 +1,39 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Stamp } from "lucide-react";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
-import { cercanos, CLASES, contar, interpretarCruce, ORDEN, RADIOS, type Clase, type Permisos, type PuntoCruce } from "@/lib/red-monitoreo-cruce";
+import { cercanos, CLASES, contar, interpretarCruce, ORDEN, porExceso, RADIOS, textoDistancia, type Clase, type Permisos, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
 import { TarjetaTablero } from "@/components/tablero";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 const MAX_PUNTOS = 5;
 const MAX_FILAS = 25;
-const distancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("es-CO", { maximumFractionDigits: 1 })} km`);
+
+type Props = {
+  lugar: string;
+  puntos: PuntoCruce[];
+  datos: Permisos;
+  /** La distancia, cuando la comparte con el mapa. */
+  radio?: { km: Radio; cambiar: (km: Radio) => void };
+  /** `puntos` trae solo el que se tocó en el mapa. */
+  unico?: boolean;
+};
 
 /** Los trámites resueltos alrededor de cada punto con carga: primero, donde sobra. */
-export function CrucePermisos({ lugar, puntos, datos }: { lugar: string; puntos: PuntoCruce[]; datos: Permisos }) {
-  const [km, setKm] = useState<(typeof RADIOS)[number]>(2);
+export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Props) {
+  const [propio, setPropio] = useState<Radio>(2);
+  const [km, setKm] = radio ? [radio.km, radio.cambiar] : [propio, setPropio];
   const [clase, setClase] = useState<Clase | null>(null);
-  const orden = useMemo(() => {
-    const exceso = (p: PuntoCruce) => (p.admite === null ? -Infinity : p.kg - p.admite);
-    const sobran = puntos.filter((p) => exceso(p) > 0);
-    return { sobran: sobran.length, lista: (sobran.length ? sobran : puntos).toSorted((a, b) => exceso(b) - exceso(a) || b.kg - a.kg).slice(0, MAX_PUNTOS) };
-  }, [puntos]);
-  const filas = useMemo(() => orden.lista.map((p) => ({ p, cerca: cercanos(p, datos.permisos, km) })), [orden, datos, km]);
+  const sobran = puntos.filter((p) => p.admite !== null && p.kg > p.admite);
+  const orden = { sobran: sobran.length, lista: porExceso(sobran.length ? sobran : puntos).slice(0, MAX_PUNTOS) };
+  const filas = orden.lista.map((p) => ({ p, cerca: cercanos(p, datos.permisos, km) }));
   if (!puntos.length) return null;
   const boton = (activo: boolean) => `rounded px-3 py-1.5 text-[13px] font-medium ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`;
   return (
-    <TarjetaTablero icon={Stamp} titulo={`Trámites ambientales con resolución cerca de los puntos de ${lugar}`} descripcion={orden.sobran ? `${orden.lista.length < orden.sobran ? `Los ${orden.lista.length} puntos con mayor exceso de carga, de ${orden.sobran}` : "Puntos que llevan más carga de la que admiten"}` : "Ningún punto lleva más carga de la que admite: se muestran los puntos con menos margen"} className="print:break-inside-auto!">
+    <TarjetaTablero icon={Stamp} titulo={`Trámites ambientales con resolución cerca ${unico ? "del punto" : "de los puntos de"} ${lugar}`} descripcion={unico ? undefined : orden.sobran ? `${orden.lista.length < orden.sobran ? `Los ${orden.lista.length} puntos con mayor exceso de carga, de ${orden.sobran}` : "Puntos que llevan más carga de la que admiten"}` : "Ningún punto lleva más carga de la que admite: se muestran los puntos con menos margen"} className="print:break-inside-auto!">
       <Presentacion
         item={{
           algoritmo: "Cruce por proximidad: distancia en línea recta entre el punto de monitoreo y cada trámite",
@@ -70,9 +77,9 @@ export function CrucePermisos({ lugar, puntos, datos }: { lugar: string; puntos:
                   ))}
                 </ul>
               </div>
-              <Interpretacion frases={interpretarCruce(p, cerca, km)} className="border-t border-stone-200" />
+              {!unico && <Interpretacion frases={interpretarCruce(p, cerca, km)} className="border-t border-stone-200" />}
               {vistos.length > 0 && (
-                <details className="group border-t border-stone-200">
+                <details open={unico} className="group border-t border-stone-200">
                   <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
                     Ver {vistos.length === 1 ? "el trámite" : `los ${vistos.length} trámites`}{clase && ` de ${CLASES[clase].nombre.toLowerCase()}`}
                     <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
@@ -89,7 +96,7 @@ export function CrucePermisos({ lugar, puntos, datos }: { lugar: string; puntos:
                             <td className="pr-3"><span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: CLASES[x.clase].color }} aria-hidden />{x.tipo}</span></td>
                             <td className="whitespace-nowrap pr-3">{x.fecha ?? "Sin fecha"}</td>
                             <td className="pr-3">{x.estado ?? "Sin dato"}</td>
-                            <td className="whitespace-nowrap tabular-nums">{distancia(x.metros)}</td>
+                            <td className="whitespace-nowrap tabular-nums">{textoDistancia(x.metros)}</td>
                           </tr>
                         ))}
                       </tbody>

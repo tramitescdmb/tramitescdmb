@@ -18,7 +18,7 @@ const VISTAS = [
 ] as const;
 
 /** Las otras pestañas de «Cumplimiento normativo», que tienen su propia dirección. */
-const CUMPLIMIENTO = ["/red-monitoreo/niveles", "/red-monitoreo/rios", "/red-monitoreo/cargas", "/red-monitoreo/normativa"];
+const CUMPLIMIENTO = ["/red-monitoreo/niveles", "/red-monitoreo/rios", "/red-monitoreo/normativa"];
 
 /** Las vistas de datos. Sincronización y ayuda van aparte, en la parte de arriba del encabezado. */
 export function MenuRed({ mineria, informes }: { mineria: boolean; informes: boolean }) {

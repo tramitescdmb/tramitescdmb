@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cercanos, claseDe, contar, interpretarCruce, unirPermisos } from "@/lib/red-monitoreo-cruce";
+import { cercanos, claseDe, contar, interpretarCruce, porExceso, porRevisar, unirPermisos } from "@/lib/red-monitoreo-cruce";
 
 const fila = (clave: string, tipo: string, lat: number, numero = `Res. ${clave}`) => ({ clave, tipo, numero, estado: null, fecha: null, lat, lon: -73.1, enlace: `/historico/solicitudes/${clave}`, detalle: "Finca de Ana" });
 const punto = { codigo: "RO-01", lugar: "Río de Oro", lat: 7, lon: -73.1, kg: 500, admite: 200 };
@@ -29,5 +29,11 @@ describe("cruce de la carga con los trámites resueltos", () => {
     ]);
     expect(interpretarCruce({ ...punto, admite: 900 }, permisos, 2)).toEqual(["A 2 km o menos hay 1 vertimiento y 1 concesión de aguas con resolución. En este punto no sobra carga."]);
     expect(interpretarCruce(punto, [], 1)[0]).toContain("descargas sin permiso");
+  });
+
+  it("pone primero los vertimientos y los puntos con más exceso", () => {
+    const permisos = unirPermisos([fila("1", "Concesión", 7.001), fila("2", "Vertimientos", 7.015), fila("3", "Vertimientos", 7.01)], []);
+    expect(porRevisar(cercanos(punto, permisos, 2)).map((p) => p.clave)).toEqual(["3", "2", "1"]);
+    expect(porExceso([{ kg: 900, admite: null }, { kg: 10, admite: 50 }, { kg: 500, admite: 200 }, { kg: 950, admite: null }]).map((p) => p.kg)).toEqual([500, 10, 950, 900]);
   });
 });

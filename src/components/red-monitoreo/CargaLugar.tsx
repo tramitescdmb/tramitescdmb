@@ -9,7 +9,7 @@ import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 const MAX = 12;
 
 /** La carga de DBO5 de los puntos de un lugar: la fórmula con sus datos, lo que lleva y admite cada punto y qué quiere decir. */
-export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLectura = false }: { lugar: string; puntos: PuntoPanorama[]; frases: string[]; interno: boolean; conMunicipio: boolean; /** En Panorama la interpretación ya va bajo el mapa. */ conLectura?: boolean }) {
+export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLectura = false, foco }: { lugar: string; puntos: PuntoPanorama[]; frases: string[]; interno: boolean; conMunicipio: boolean; /** En Panorama la interpretación ya va bajo el mapa. */ conLectura?: boolean; /** El punto tocado en el mapa: la fórmula va con sus datos. */ foco?: string }) {
   const conCarga = puntos.flatMap((p) => (p.carga ? [{ ...p.carga, codigo: p.codigo, municipio: p.municipio }] : []));
   if (!conCarga.length)
     return (
@@ -20,7 +20,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
   const evaluados = conCarga.flatMap((c) => (c.admite === null ? [] : [{ ...c, carga: c.kg, admite: c.admite, exceso: c.kg - c.admite }])).sort((a, b) => b.exceso - a.exceso);
   const mostrados = evaluados.slice(0, MAX);
   // El de mayor exceso y, si no hay objetivo con el que comparar, el de mayor carga.
-  const ejemplo = evaluados[0] ?? conCarga.reduce((a, b) => (b.kg > a.kg ? b : a));
+  const ejemplo = conCarga.find((c) => c.codigo === foco) ?? evaluados[0] ?? conCarga.reduce((a, b) => (b.kg > a.kg ? b : a));
   return (
     <TarjetaTablero icon={Factory} titulo={`Carga contaminante de ${lugar}: cuánta lleva y cuánta admite cada punto`} descripcion="DBO5, última muestra con caudal de cada punto" className="print:break-inside-auto!">
       <Presentacion
@@ -30,7 +30,6 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
           objetivo: "Señalar en qué puntos sobra carga contaminante y cuántos kilogramos por día habría que reducir.",
         }}
       />
-      <div className="mt-4"><FormulaCarga punto={ejemplo} interno={interno} /></div>
       {conLectura && <Interpretacion frases={frases} className="mt-4 rounded-md" />}
       {mostrados.length > 0 && (
         <>
@@ -44,6 +43,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
           <p className="mt-2 text-xs text-stone-600">{mostrados[0].exceso > 0 ? "De mayor a menor exceso" : "De menor a mayor margen"}{evaluados.length > MAX ? `: ${MAX} de ${evaluados.length} puntos con objetivo de calidad` : ""}. Los excesos no se suman, porque la carga de arriba pasa también por los puntos de abajo.</p>
         </>
       )}
+      <div className="mt-5"><FormulaCarga punto={ejemplo} interno={interno} /></div>
     </TarjetaTablero>
   );
 }

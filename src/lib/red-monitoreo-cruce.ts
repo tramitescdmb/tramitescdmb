@@ -38,6 +38,7 @@ export function unirPermisos(visitas: Fila[], solicitudes: Fila[], tramites: Fil
 }
 
 export const RADIOS = [1, 2, 5] as const;
+export type Radio = (typeof RADIOS)[number];
 export type Cercano = Permiso & { metros: number };
 /** Los que quedan a `km` o menos en línea recta, del más cercano al más lejano. */
 export const cercanos = (p: { lat: number; lon: number }, permisos: Permiso[], km: number): Cercano[] =>
@@ -46,6 +47,17 @@ export const cercanos = (p: { lat: number; lon: number }, permisos: Permiso[], k
 export const contar = (xs: Permiso[]) => ORDEN.map((clase) => ({ clase, n: xs.filter((x) => x.clase === clase).length })).filter((x) => x.n);
 
 export type PuntoCruce = { codigo: string; lugar: string; lat: number; lon: number; kg: number; admite: number | null };
+
+/** Lo que conviene revisar primero: los vertimientos, que son los que descargan; en cada tipo, del más cercano al más lejano. */
+export const porRevisar = (cerca: Cercano[]) => cerca.toSorted((a, b) => Number(b.clase === "vertimiento") - Number(a.clase === "vertimiento") || a.metros - b.metros);
+
+/** De mayor a menor exceso de carga; al final, los puntos sin objetivo comparable. */
+export const porExceso = <T extends { kg: number; admite: number | null }>(puntos: T[]): T[] => {
+  const exceso = (p: T) => (p.admite === null ? -Infinity : p.kg - p.admite);
+  return puntos.toSorted((a, b) => Number(b.admite !== null) - Number(a.admite !== null) || (a.admite === null ? 0 : exceso(b) - exceso(a)) || b.kg - a.kg);
+};
+
+export const textoDistancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("es-CO", { maximumFractionDigits: 1 })} km`);
 
 export function interpretarCruce(p: PuntoCruce, cerca: Permiso[], km: number): string[] {
   const n = (c: Clase) => cerca.filter((x) => x.clase === c).length;
