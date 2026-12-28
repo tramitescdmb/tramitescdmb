@@ -2,16 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, MapPin, Target } from "lucide-react";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
-import { MALLA, panorama, type FilaMunicipio, type Prioridad } from "@/lib/red-monitoreo-panorama";
+import { ejemploIca7, MALLA, panorama, type FilaMunicipio, type Prioridad } from "@/lib/red-monitoreo-panorama";
 import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
 import { claseAgua, conservacion, VISTAS_RELIEVE } from "@/lib/red-monitoreo-panorama-vistas";
 import { numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { intervalo } from "@/lib/red-monitoreo-formato";
 import { nombreMes } from "@/lib/red-monitoreo-satelite-calculos";
+import { sustentoPanorama } from "@/lib/red-monitoreo-sustento";
 import { TarjetaTablero } from "@/components/tablero";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
 import { PanoramaVista } from "@/components/red-monitoreo/PanoramaVista";
+import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
+import { Sustento } from "@/components/red-monitoreo/Sustento";
 
 export const metadata: Metadata = { title: "Panorama ambiental de la jurisdicción — Red de monitoreo — CDMB" };
 
@@ -82,9 +85,11 @@ function Foco({ p, i }: { p: Prioridad; i: number }) {
 }
 
 export default async function PanoramaPage() {
-  if (!(await accesoRedMonitoreo()).puede) return null;
+  const { puede, conSesion } = await accesoRedMonitoreo();
+  if (!puede) return null;
   const p = await panorama();
   const total = totalJurisdiccion(p);
+  const ejemplo = await ejemploIca7(p.puntos, null);
   const filas = [total, ...p.municipios];
   return (
     <div className={HOJA}>
@@ -136,6 +141,9 @@ export default async function PanoramaPage() {
           <ol className="grid gap-3 md:grid-cols-2">{p.prioridades.slice(0, PRIORIDADES).map((x, i) => <Foco key={x.id} p={x} i={i} />)}</ol>
         </TarjetaTablero>
       )}
+      <Plegado opcional titulo="Sustento técnico: fórmulas, tablas y campos de cada cifra">
+        <Sustento interno={conSesion} calculos={sustentoPanorama(p, total, ejemplo)} />
+      </Plegado>
     </div>
   );
 }

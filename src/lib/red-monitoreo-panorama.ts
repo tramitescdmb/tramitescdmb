@@ -4,14 +4,16 @@ import { calcularIca, categoriaIca, parametroDe, sumarDias } from "@/lib/red-mon
 import { tableroAgua, tableroAire } from "@/lib/red-monitoreo-analisis";
 import { catalogoRed, ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
 import { CATEGORIAS_AGUA, categoriaAgua, mediana, textoIca7 } from "@/lib/red-monitoreo-estadistica";
+import type { VariablesIca7 } from "@/lib/red-monitoreo-ica7";
 import { ARCHIVO, enJurisdiccion, incendiosHasta, sinArchivo } from "@/lib/red-monitoreo-incendios";
 import { municipioEstacion } from "@/lib/red-monitoreo-municipios";
 import { codigoPunto, corrienteDe, CORRIENTES, cumplimiento, textoObjetivo, tramoDe, type Objetivo } from "@/lib/red-monitoreo-rios";
 import { lluviaSatelite, ultimosMeses } from "@/lib/red-monitoreo-satelite";
+import type { EjemploIca7 } from "@/lib/red-monitoreo-sustento";
 import territorio from "@/lib/red-monitoreo-territorio.json";
 
 type Color = { nombre: string; fondo: string; texto: string };
-export type PuntoPanorama = { id: string; codigo: string; nombre: string; red: "AIRE" | "MDC"; lat: number; lon: number; municipio: string | null; valor: string; fecha: string; categoria: Color };
+export type PuntoPanorama = { id: string; codigo: string; nombre: string; red: "AIRE" | "MDC"; lat: number; lon: number; municipio: string | null; valor: string; medido: number; fecha: string; categoria: Color };
 export type AguaMunicipio = { puntos: number; mediana: number; categoria: Color; cumplen: number; evaluados: number };
 export type FilaMunicipio = {
   municipio: string;
@@ -63,12 +65,12 @@ const redes = unstable_cache(
       const x = porId.get(e.clave)!;
       if (x.latitud === null || x.longitud === null || e.ultimo.fecha < sumarDias(pm.hasta, -30)) continue;
       const ica = calcularIca("PM25", e.ultimo.valor)!;
-      puntos.push({ id: x.id, codigo: x.codigo, nombre: x.nombre, red: "AIRE", lat: x.latitud, lon: x.longitud, municipio: x.municipio, valor: String(ica), fecha: e.ultimo.fecha, categoria: categoriaIca(ica) });
+      puntos.push({ id: x.id, codigo: x.codigo, nombre: x.nombre, red: "AIRE", lat: x.latitud, lon: x.longitud, municipio: x.municipio, valor: String(ica), medido: e.ultimo.valor, fecha: e.ultimo.fecha, categoria: categoriaIca(ica) });
     }
     for (const p of agua?.puntos ?? []) {
       const x = porId.get(p.estacionId)!;
       if (x.latitud === null || x.longitud === null) continue;
-      puntos.push({ id: x.id, codigo: codigoPunto(x.codigo), nombre: x.nombre, red: "MDC", lat: x.latitud, lon: x.longitud, municipio: x.municipio, valor: textoIca7(p.valor), fecha: p.ultima, categoria: CATEGORIAS_AGUA[categoriaAgua(p.valor)] });
+      puntos.push({ id: x.id, codigo: codigoPunto(x.codigo), nombre: x.nombre, red: "MDC", lat: x.latitud, lon: x.longitud, municipio: x.municipio, valor: textoIca7(p.valor), medido: p.valor, fecha: p.ultima, categoria: CATEGORIAS_AGUA[categoriaAgua(p.valor)] });
     }
 
     const prioridades: Prioridad[] = [...Map.groupBy(muestras, (m) => m.estacionId)].flatMap(([id, ms]) => {
@@ -110,7 +112,7 @@ const redes = unstable_cache(
     const medianaAgua = enTotal.length ? mediana(enTotal) : null;
     return { medianaAgua, rangoAire, rangoAgua, puntos, prioridades, filas, muestras: agua?.muestras ?? 0 };
   },
-  ["red-monitoreo-panorama-2"],
+  ["red-monitoreo-panorama-3"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 
@@ -131,4 +133,14 @@ export async function panorama() {
   return { ...base, municipios, focos, rangoIncendios: seguido, mesLluvia: lluvia ? meses.lluvia : null, lluviaTotal: lluvia?.total ?? null };
 }
 export type Panorama = Awaited<ReturnType<typeof panorama>>;
+
+/** La muestra más reciente del lugar, con las variables del ICA7: ilustra la fórmula con datos reales. */
+export async function ejemploIca7(puntos: PuntoPanorama[], municipio: string | null): Promise<EjemploIca7 | null> {
+  const punto = puntos.filter((x) => x.red === "MDC" && (municipio ? x.municipio === municipio : x.municipio)).reduce<PuntoPanorama | null>((a, b) => (!a || b.fecha > a.fecha ? b : a), null);
+  if (!punto) return null;
+  const datos = await db.monitoreoDato.findMany({ where: { estacionId: punto.id, fecha: new Date(punto.fecha) }, select: { parametro: true, valor: true } });
+  const de = (parametro: string) => datos.find((d) => d.parametro === parametro)?.valor;
+  const variables = { saturacion: de("SATURACION"), sst: de("SOLIDOSSUSPENDIDOS"), dqo: de("DQO"), conductividad: de("CONDUCTIVIDAD"), nitrogeno: de("NITROGENOTOTAL"), fosforo: de("FOSFOROTOTAL"), ph: de("PH"), coliformes: de("COLIFORMESFECALES") };
+  return Object.values(variables).includes(undefined) ? null : { codigo: punto.codigo, fecha: punto.fecha, variables: variables as VariablesIca7 };
+}
 export const MALLA = territorio.malla;
