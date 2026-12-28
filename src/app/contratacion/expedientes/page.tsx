@@ -6,7 +6,7 @@ import { Briefcase, Table2, FolderOpen, X } from "lucide-react";
 import { hrefLista } from "@/lib/tableros";
 import { verificarSesion as getSession } from "@/lib/permisos";
 import { obtenerPermisosUsuario, puedeAccederContratacion, puedeGestionarContratistas } from "@/lib/permisos";
-import { listarExpedientesContractuales, construirWhereExpedienteContractual, vigenciaPorDefecto, aniosDeExpedientes, usaSelectorDeVigencia, dependenciasDelFiltroGecon, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, ETAPAS_ORDEN } from "@/lib/contratacion";
+import { listarExpedientesContractuales, construirWhereExpedienteContractual, vigenciaPorDefecto, aniosDeExpedientes, usaSelectorDeVigencia, dependenciasDelFiltroGecon, COLOR_ETAPA, ETIQUETA_ETAPA, ETIQUETA_MODALIDAD, ETAPAS_ORDEN } from "@/lib/contratacion";
 import { MosaicosFiltro } from "@/components/MosaicosFiltro";
 import { SelectorAnios } from "@/components/SelectorAnios";
 import { TituloSeccion, EstadoVacio } from "@/components/sgdea/ui";
@@ -42,7 +42,6 @@ export default async function ExpedientesContratacionPage({
     if (etapa) params.set("etapa", etapa);
     return `?${params.toString()}`;
   };
-  const COLOR_ETAPA: Record<string, string> = { PRECONTRACTUAL: "#2a78d6", CONTRACTUAL: "#d16f00", POSTCONTRACTUAL: "#4a3aa7" };
 
   const vista = sp.vista === "tabla" || sp.vista === "carpetas" ? sp.vista : puedeGestionarContratistas(permisos) ? "tabla" : "carpetas";
   const hrefExportar = (formato: "xlsx" | "csv") => {
@@ -81,16 +80,16 @@ export default async function ExpedientesContratacionPage({
       )}
       <MosaicosFiltro
         mosaicos={[
-          { clave: "todos", etiqueta: "Expedientes", valor: porEtapa.reduce((t, e) => t + e._count._all, 0), href: hrefEtapa(), color: "#d99a00", activo: !sp.etapa },
+          { clave: "todos", etiqueta: "Expedientes", valor: porEtapa.reduce((t, e) => t + e._count._all, 0), href: hrefEtapa(), color: "#eef1ef", activo: !sp.etapa },
           ...ETAPAS_ORDEN.map((e) => ({
             clave: e,
             etiqueta: ETIQUETA_ETAPA[e],
             valor: porEtapa.find((x) => x.etapaActual === e)?._count._all ?? 0,
             href: hrefEtapa(e),
-            color: COLOR_ETAPA[e]!,
+            color: COLOR_ETAPA[e],
             activo: sp.etapa === e,
           })),
-          { clave: "terminados", etiqueta: "Terminados", valor: terminados, href: hrefEtapa("TERMINADOS"), color: "#76847a", activo: sp.etapa === "TERMINADOS" },
+          { clave: "terminados", etiqueta: "Terminados", valor: terminados, href: hrefEtapa("TERMINADOS"), color: "#dfe4e0", activo: sp.etapa === "TERMINADOS" },
         ]}
       />
 

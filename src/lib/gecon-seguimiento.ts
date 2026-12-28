@@ -1,4 +1,4 @@
-// Paso 4 de GECON (PR B): pestaña «Panel → Seguimiento CD-CPS». Dónde va cada contrato de prestación de servicios
+// Paso 4 de GECON (PR B): «Prestación de servicios → Seguimiento CD-CPS». Dónde va cada contrato de prestación de servicios
 // (A-BS-PR29), quién lo tiene y desde cuándo, con un semáforo por el término del paso. Solo lee: no cambia el esquema.
 //
 // Quién ve qué (decisiones del usuario del 6-dic): los expedientes salen con la misma visibilidad del resto de GECON

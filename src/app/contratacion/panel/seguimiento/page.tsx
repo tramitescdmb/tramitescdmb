@@ -73,27 +73,27 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
         {ind.solicitudes && (
           <>
             <Indicador icon={FileClock} valor={ind.solicitudes.borrador} etiqueta="Solicitudes en preparación" tono="neutro" href="/contratacion/prestacion-servicios" />
-            <Indicador icon={Inbox} valor={ind.solicitudes.radicadas} etiqueta="Solicitudes radicadas" tono="cielo" href="/contratacion/prestacion-servicios" />
+            <Indicador icon={Inbox} valor={ind.solicitudes.radicadas} etiqueta="Solicitudes radicadas" tono="cdmb" href="/contratacion/prestacion-servicios" />
             <Indicador
               icon={Undo2}
               valor={ind.solicitudes.devueltas}
               etiqueta="Solicitudes devueltas"
-              tono="ambar"
+              tono="neutro"
               alerta={ind.solicitudes.devueltas > 0}
               href="/contratacion/prestacion-servicios"
             />
           </>
         )}
         <Indicador icon={Workflow} valor={ind.enCurso} etiqueta="Contratos en curso" tono="cdmb" />
-        <Indicador icon={AlertTriangle} valor={ind.vencidos} etiqueta="Pasos vencidos" tono="rojo" alerta={ind.vencidos > 0} href="?semaforo=ROJO" />
-        <Indicador icon={Hourglass} valor={ind.porVencer} etiqueta="Por vencer" detalle="Hoy o el siguiente día hábil" tono="ambar" href="?semaforo=AMBAR" />
-        <Indicador icon={CalendarCheck2} valor={ind.legalizadosMes} etiqueta="Legalizados en el mes" detalle={`${ind.legalizados} en total`} tono="verde" />
+        <Indicador icon={AlertTriangle} valor={ind.vencidos} etiqueta="Pasos vencidos" tono="neutro" alerta={ind.vencidos > 0} href="?semaforo=ROJO" />
+        <Indicador icon={Hourglass} valor={ind.porVencer} etiqueta="Por vencer" detalle="Hoy o el siguiente día hábil" tono={ind.porVencer > 0 ? "ambar" : "neutro"} href="?semaforo=AMBAR" />
+        <Indicador icon={CalendarCheck2} valor={ind.legalizadosMes} etiqueta="Legalizados en el mes" detalle={`${ind.legalizados} en total`} tono="cdmb" />
         <Indicador
           icon={Unlink}
           valor={ind.sinEnlaceSecop}
           etiqueta="Sin enlace con SECOP II"
           detalle="Contrato aceptado y sin el número de SECOP II"
-          tono="rojo"
+          tono="neutro"
           alerta={ind.sinEnlaceSecop > 0}
           href="/contratacion/panel#sin-enlace-secop"
         />
@@ -103,7 +103,7 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
           valor={dias(ind.duracionDesdeAceptacion)}
           etiqueta="De la aceptación a la legalización"
           detalle={ind.duracionDesdeSolicitud !== null ? `${ind.duracionDesdeSolicitud} d desde la solicitud` : "Promedio en días hábiles"}
-          tono="violeta"
+          tono="cdmb"
         />
       </CabeceraTablero>
 
@@ -209,7 +209,7 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
 
       <TarjetaTablero
         icon={Banknote}
-        tono="verde"
+        tono="cdmb"
         titulo="Pago mensual (etapa contractual)"
         descripcion={`Por cada contrato en ejecución, el mes más antiguo ya empezado cuyo pago no está aprobado en GECON ni pagado en SECOP II, y quién lo tiene. Con el contratista: ${pago.indicadores.conElContratista} · con el supervisor: ${pago.indicadores.conElSupervisor} · por aprobar el pago: ${pago.indicadores.porAprobar} · al día: ${pago.indicadores.alDia}.`}
         contador={pago.filas.length}
@@ -255,7 +255,7 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
                       )}
                     </td>
                     <td className="px-3 py-2.5">
-                      {f.mes ? <Chip tono={TONO_INFORME[f.mes.estado]}>{ETIQUETA_ESTADO_INFORME[f.mes.estado]}</Chip> : <Chip tono="verde">Al día</Chip>}
+                      {f.mes ? <Chip tono={TONO_INFORME[f.mes.estado]}>{ETIQUETA_ESTADO_INFORME[f.mes.estado]}</Chip> : <Chip tono="cdmb">Al día</Chip>}
                       {f.mes?.desde && <span className="block text-xs text-stone-400">desde {formatearFecha(f.mes.desde)}</span>}
                     </td>
                     <td className="px-3 py-2.5 text-stone-600">{f.mes?.loTiene ?? "—"}</td>
@@ -273,7 +273,7 @@ export default async function SeguimientoCdCpsPage({ searchParams }: { searchPar
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {s.carga && (
-          <TarjetaTablero icon={Users} tono="cielo" titulo="Carga por responsable" descripcion="Pasos en curso de cada persona o rol, y cuántos vencidos." contador={s.carga.length} sinRelleno>
+          <TarjetaTablero icon={Users} tono="cdmb" titulo="Carga por responsable" descripcion="Pasos en curso de cada persona o rol, y cuántos vencidos." contador={s.carga.length} sinRelleno>
             {s.carga.length === 0 ? (
               <VacioTablero>Nadie tiene pasos de CD-CPS en curso.</VacioTablero>
             ) : (

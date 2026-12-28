@@ -27,12 +27,12 @@ export function CarpetaExpedienteContractual({ c }: { c: CarpetaContractualData 
       className={`group relative mt-3 block rounded-lg rounded-tl-none border pb-3 pl-3.5 pr-3.5 pt-3 transition ${
         c.cerrado
           ? "border-stone-200 bg-stone-50 hover:border-stone-200"
-          : "border-amber-200/80 bg-amber-50/50 hover:border-amber-300"
+          : "border-cdmb-200 bg-cdmb-50/60 hover:border-cdmb-300"
       }`}
     >
       <span
         className={`absolute -top-3 left-0 flex h-3 items-center rounded-t-md border border-b-0 px-2 ${
-          c.cerrado ? "border-stone-200 bg-stone-100" : "border-amber-200/80 bg-amber-100"
+          c.cerrado ? "border-stone-200 bg-stone-100" : "border-cdmb-200 bg-cdmb-100"
         }`}
       >
         <span className="sr-only">Carpeta</span>
@@ -46,7 +46,7 @@ export function CarpetaExpedienteContractual({ c }: { c: CarpetaContractualData 
         </span>
         <span
           className={`inline-flex flex-none items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-medium ${
-            c.cerrado ? "bg-stone-200/70 text-stone-600" : pendienteDeInicio ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+            c.cerrado ? "bg-stone-200/70 text-stone-600" : pendienteDeInicio ? "bg-amber-100 text-amber-800" : "bg-cdmb-100 text-cdmb-800"
           }`}
           title={pendienteDeInicio ? "Sin fecha de inicio: no se calculan plazos ni vencimientos." : undefined}
         >

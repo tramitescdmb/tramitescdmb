@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MarcoDashboard, RejillaIndicadores, RejillaTarjetas } from "@/components/inicio/BarraDashboard";
+import { RejillaIndicadores, RejillaTarjetas } from "@/components/inicio/BarraDashboard";
 import { Dona } from "@/components/charts/Dona";
 import { AreaTrendChart } from "@/components/charts/AreaTrendChart";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
@@ -9,7 +9,7 @@ import { obtenerContratosLanding, obtenerSeguimientoContratos, veSeguimientoCont
 import { construirWhereExpedienteContractual, vigenciaPorDefecto, aniosDeExpedientes, usaSelectorDeVigencia } from "@/lib/contratacion";
 import { SelectorAnios } from "@/components/SelectorAnios";
 import { hrefLista } from "@/lib/tableros";
-import { ETAPAS_ORDEN, ETIQUETA_ETAPA } from "@/lib/contratacion-etiquetas";
+import { COLOR_ETAPA, ETAPAS_ORDEN, ETIQUETA_ETAPA } from "@/lib/contratacion-etiquetas";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { PenLine, Hourglass, CalendarClock, UserX, FileSignature, UserPlus, BadgeCheck, TrendingUp, PieChart, Layers, Building2, ListTodo, ClipboardList, FileClock, Send, Unlink } from "lucide-react";
@@ -33,8 +33,6 @@ import { participaEnSolicitudes } from "@/lib/gecon-solicitud";
 import { invitacionesPendientes } from "@/lib/gecon-propuesta";
 import { organizarDocumentos } from "@/lib/gecon-soportes";
 import { sinEnlaceSecopDe } from "@/lib/gecon-seguimiento";
-
-const COLOR_ETAPA: Record<string, string> = { PRECONTRACTUAL: "#2a78d6", CONTRACTUAL: "#d16f00", POSTCONTRACTUAL: "#4a3aa7" };
 
 const ETIQUETA_ROL: Record<string, string> = { FIRMA: "Debe firmar", VISTO_BUENO: "Visto bueno" };
 
@@ -98,18 +96,17 @@ function DocumentosDelContrato({ docs }: { docs: DocumentoPorGestionar[] }) {
   );
 }
 
-function TarjetaDocumentos({ id, titulo, icon, tono, descripcion, total, docs, vacio }: {
+function TarjetaDocumentos({ id, titulo, icon, descripcion, total, docs, vacio }: {
   id: string;
   titulo: string;
   icon: typeof UserPlus;
-  tono: "acento" | "verde";
   descripcion: string;
   total: number;
   docs: DocumentoPorGestionar[];
   vacio: string;
 }) {
   return (
-    <TarjetaTablero id={id} className="lg:col-span-6" icon={icon} tono={tono} titulo={titulo} descripcion={descripcion} contador={total} sinRelleno>
+    <TarjetaTablero id={id} className="lg:col-span-6" icon={icon} titulo={titulo} descripcion={descripcion} contador={total} sinRelleno>
       {docs.length === 0 ? (
         <VacioTablero>{vacio}</VacioTablero>
       ) : (
@@ -124,6 +121,9 @@ function TarjetaDocumentos({ id, titulo, icon, tono, descripcion, total, docs, v
     </TarjetaTablero>
   );
 }
+
+/** Ámbar solo cuando hay algo por hacer; en cero, el mosaico queda neutro. */
+const pendiente = (n: number) => (n > 0 ? "ambar" : "neutro");
 
 function agruparInformes(informes: InformePorRadicar[]) {
   const grupos = new Map<string, InformePorRadicar[]>();
@@ -167,23 +167,17 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
   const totalPorCargar = porCargar.reduce((n, r) => n + r.requisitos.length, 0);
 
   return (
-    <MarcoDashboard
-      actual="/contratacion/panel"
-      filtros={
-        anios && conVigencia ? (
-          <SelectorAnios anios={anios.anios} total={anios.total} actual={conVigencia} href={(v) => `/contratacion/panel?vigencia=${v}`} />
-        ) : undefined
-      }
-    >
+    <div className="space-y-3">
+      {anios && conVigencia && <SelectorAnios anios={anios.anios} total={anios.total} actual={conVigencia} href={(v) => `/contratacion/panel?vigencia=${v}`} />}
       <RejillaIndicadores>
-        {solicitudes !== null && <Indicador icon={ClipboardList} valor={solicitudes} etiqueta="Solicitudes por atender" tono="ambar" href="/contratacion/prestacion-servicios" />}
-        {enTramite !== null && <Indicador icon={FileClock} valor={enTramite} etiqueta="Solicitudes en trámite" tono="cielo" href="/contratacion/prestacion-servicios" />}
-        <Indicador icon={PenLine} valor={p.firmas.listos} etiqueta="Por firmar ahora" tono="rojo" href="/contratacion/buzon" />
-        <Indicador icon={Hourglass} valor={esperando} etiqueta="Esperando turno" tono="ambar" href="/contratacion/buzon" />
-        {p.sinFirmante.aplica && <Indicador icon={UserPlus} valor={p.sinFirmante.total} etiqueta="Sin firmante" tono="ambar" href="#sin-firmante" />}
-        {p.porValidar.aplica && <Indicador icon={BadgeCheck} valor={p.porValidar.total} etiqueta="Por validar" tono="verde" href="#por-validar" />}
-        <Indicador icon={CalendarClock} valor={p.informes.total} etiqueta="Informes por radicar" tono="ambar" href="#informes" />
-        {conCargo && <Indicador icon={ListTodo} valor={totalPorCargar} etiqueta="Requisitos por cargar" tono="cielo" href="#requisitos" />}
+        {solicitudes !== null && <Indicador icon={ClipboardList} valor={solicitudes} etiqueta="Solicitudes por atender" tono={pendiente(solicitudes)} href="/contratacion/prestacion-servicios" />}
+        {enTramite !== null && <Indicador icon={FileClock} valor={enTramite} etiqueta="Solicitudes en trámite" tono="cdmb" href="/contratacion/prestacion-servicios" />}
+        <Indicador icon={PenLine} valor={p.firmas.listos} etiqueta="Por firmar ahora" tono={pendiente(p.firmas.listos)} href="/contratacion/buzon" />
+        <Indicador icon={Hourglass} valor={esperando} etiqueta="Esperando turno" tono="cdmb" href="/contratacion/buzon" />
+        {p.sinFirmante.aplica && <Indicador icon={UserPlus} valor={p.sinFirmante.total} etiqueta="Sin firmante" tono={pendiente(p.sinFirmante.total)} href="#sin-firmante" />}
+        {p.porValidar.aplica && <Indicador icon={BadgeCheck} valor={p.porValidar.total} etiqueta="Por validar" tono="cdmb" href="#por-validar" />}
+        <Indicador icon={CalendarClock} valor={p.informes.total} etiqueta="Informes por radicar" tono={pendiente(p.informes.total)} href="#informes" />
+        {conCargo && <Indicador icon={ListTodo} valor={totalPorCargar} etiqueta="Requisitos por cargar" tono="cdmb" href="#requisitos" />}
         {gestiona && <Indicador icon={UserX} valor={p.sinContratista} etiqueta="Sin contratista" tono="neutro" href="/contratacion/expedientes?contratista=sin" />}
       </RejillaIndicadores>
 
@@ -211,13 +205,12 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
       {(misContratos.contratos.length > 0 || misContratos.terminados > 0) && <MisContratos contratos={misContratos.contratos} terminados={misContratos.terminados} />}
 
       <RejillaTarjetas>
-        <TarjetaTablero className="lg:col-span-8" icon={TrendingUp} tono="acento" titulo="Expedientes creados por mes" descripcion="Últimos 12 meses.">
+        <TarjetaTablero className="lg:col-span-8" icon={TrendingUp} titulo="Expedientes creados por mes" descripcion="Últimos 12 meses.">
           <AreaTrendChart data={g.mensual} emptyMessage="Sin expedientes creados en los últimos 12 meses." />
         </TarjetaTablero>
         <TarjetaTablero
           className="lg:col-span-4"
           icon={PieChart}
-          tono="cielo"
           titulo="Contratos por etapa"
           descripcion={vigencia ? `Vigencia ${vigencia}.` : "Todas las vigencias."}
           contador={g.porEtapa.reduce((t, e) => t + e.valor, 0)}
@@ -228,7 +221,7 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
             segmentos={ETAPAS_ORDEN.map((clave) => ({
               etiqueta: ETIQUETA_ETAPA[clave],
               valor: g.porEtapa.find((e) => e.clave === clave)?.valor ?? 0,
-              color: COLOR_ETAPA[clave] ?? "#76847a",
+              color: COLOR_ETAPA[clave],
               href: hrefLista("/contratacion/expedientes", { etapa: clave, vigencia: conVigencia ?? undefined }),
             }))}
           />
@@ -236,13 +229,12 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
         <TarjetaTablero className="lg:col-span-4" icon={Layers} titulo="Por modalidad" descripcion="Modalidad de selección.">
           <BarChartHorizontal data={g.porModalidad} emptyMessage="Sin expedientes." />
         </TarjetaTablero>
-        <TarjetaTablero className="lg:col-span-4" icon={Building2} tono="cielo" titulo="Por dependencia" descripcion="Dependencia solicitante.">
+        <TarjetaTablero className="lg:col-span-4" icon={Building2} titulo="Por dependencia" descripcion="Dependencia solicitante.">
           <BarChartHorizontal data={g.porDependencia} emptyMessage="Sin expedientes." />
         </TarjetaTablero>
         <TarjetaTablero
           className="lg:col-span-4"
           icon={PenLine}
-          tono="rojo"
           titulo="Documentos por firmar o revisar"
           contador={p.firmas.total}
           accion={<EnlaceTablero href="/contratacion/buzon">Ir al buzón</EnlaceTablero>}
@@ -282,7 +274,6 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
             id="sin-firmante"
             titulo="Sin firmante asignado"
             icon={UserPlus}
-            tono="acento"
             descripcion="Marcados «Requiere firma»: asigne quién firma desde el expediente."
             total={p.sinFirmante.total}
             docs={p.sinFirmante.lista}
@@ -295,7 +286,6 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
             id="por-validar"
             titulo="Por validar"
             icon={BadgeCheck}
-            tono="verde"
             descripcion="Documentos cargados que no van a firma."
             total={p.porValidar.total}
             docs={p.porValidar.lista}
@@ -341,7 +331,6 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
             id="requisitos"
             className="lg:col-span-12"
             icon={ListTodo}
-            tono="cielo"
             titulo="Requisitos por cargar"
             descripcion="Documentos obligatorios de la etapa actual en los contratos asignados a usted o que supervisa."
             contador={totalPorCargar}
@@ -402,6 +391,6 @@ export default async function PanelPendientesGeconPage({ searchParams }: { searc
           )}
         </TarjetaTablero>
       </RejillaTarjetas>
-    </MarcoDashboard>
+    </div>
   );
 }

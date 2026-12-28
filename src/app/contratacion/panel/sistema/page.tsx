@@ -21,8 +21,8 @@ export default async function PanelSistemaGeconPage() {
     <section className="space-y-4">
       <CabeceraTablero titulo="Sistema" descripcion="Actividad reciente y registros del módulo.">
         <Indicador icon={Briefcase} valor={r.expedientes} etiqueta="Expedientes" tono="cdmb" href="/contratacion/expedientes" />
-        <Indicador icon={UserSquare2} valor={r.contratistas} etiqueta="Contratistas" tono="cielo" href="/contratacion/contratistas" />
-        <Indicador icon={FileSearch} valor={r.documentosPorValidar} etiqueta="Documentos por validar" tono="ambar" />
+        <Indicador icon={UserSquare2} valor={r.contratistas} etiqueta="Contratistas" tono="cdmb" href="/contratacion/contratistas" />
+        <Indicador icon={FileSearch} valor={r.documentosPorValidar} etiqueta="Documentos por validar" tono="cdmb" />
         <Indicador icon={UserCog} valor={r.usuariosConRol} etiqueta="Usuarios con rol" tono="neutro" />
       </CabeceraTablero>
 

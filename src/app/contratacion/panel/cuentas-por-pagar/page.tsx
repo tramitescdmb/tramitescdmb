@@ -36,7 +36,7 @@ export default async function CuentasPorPagarPage() {
       />
       <TarjetaTablero
         icon={Banknote}
-        tono="verde"
+        tono="cdmb"
         titulo="Aprobadas, sin pago en SECOP II"
         descripcion={`${filas.length} por pagar · ${radicadas} ya radicadas en SECOP II. GECON lee SECOP II cada noche (sus datos abiertos se publican una vez al día, hacia las 2:00 a. m.) y otra vez al abrir esta bandeja, si la última consulta tiene más de una hora.`}
         contador={filas.length}

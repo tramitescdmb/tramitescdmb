@@ -34,7 +34,7 @@ function LineaInformes({ periodos }: { periodos: PeriodoLanding[] }) {
         const punto = {
           radicado: "bg-cdmb-200 text-cdmb-950",
           pendiente: "bg-white text-amber-600 ring-2 ring-amber-400",
-          "en-curso": "bg-white text-sky-600 ring-2 ring-sky-300",
+          "en-curso": "bg-white text-cdmb-700 ring-2 ring-cdmb-300",
           futuro: "bg-stone-200 text-stone-400",
         }[p.estado];
         const texto = {
@@ -185,7 +185,7 @@ function ChipsInformes({ periodos }: { periodos: PeriodoLanding[] }) {
         const clase = {
           radicado: "bg-cdmb-200 text-cdmb-950",
           pendiente: "bg-acento-200 text-acento-950",
-          "en-curso": "bg-white text-sky-600 ring-1 ring-sky-300",
+          "en-curso": "bg-white text-cdmb-700 ring-1 ring-cdmb-300",
           futuro: "bg-stone-100 text-stone-400",
         }[p.estado];
         const titulo = `Informe ${p.rango}${p.estado === "pendiente" && p.diasDeRetraso > 0 ? ` · ${p.diasDeRetraso} día(s) de retraso` : ""}`;
@@ -340,16 +340,16 @@ export function SeguimientoContratos({ datos }: { datos: DatosSeguimiento }) {
     <section className="overflow-hidden rounded-md border border-stone-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-2.5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-          <span className="flex h-8 w-8 items-center justify-center text-amber-700">
+          <span className="flex h-8 w-8 items-center justify-center text-cdmb-600">
             <Briefcase className="h-4 w-4" aria-hidden />
           </span>
           Seguimiento de contratos
         </h2>
         <div className="flex flex-wrap gap-1.5 text-[11px]">
-          <span className="rounded-sm bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700">{enEjecucion} en ejecución</span>
-          <span className="rounded-sm bg-amber-50 px-2.5 py-1 font-medium text-amber-800">{informes} informe(s) por radicar</span>
-          <span className="rounded-sm bg-red-50 px-2.5 py-1 font-medium text-red-700">{firmas} firma(s) pendiente(s)</span>
-          <span className="rounded-sm bg-sky-50 px-2.5 py-1 font-medium text-sky-700">{porTerminar} por terminar en 15 días</span>
+          <span className="rounded-sm bg-cdmb-50 px-2.5 py-1 font-medium text-cdmb-700">{enEjecucion} en ejecución</span>
+          <span className={`rounded-sm px-2.5 py-1 font-medium ${informes > 0 ? "bg-amber-50 text-amber-800" : "bg-stone-100 text-stone-600"}`}>{informes} informe(s) por radicar</span>
+          <span className={`rounded-sm px-2.5 py-1 font-medium ${firmas > 0 ? "bg-red-50 text-red-700" : "bg-stone-100 text-stone-600"}`}>{firmas} firma(s) pendiente(s)</span>
+          <span className="rounded-sm bg-stone-100 px-2.5 py-1 font-medium text-stone-700">{porTerminar} por terminar en 15 días</span>
         </div>
       </div>
 

@@ -1546,7 +1546,7 @@ export const GUIAS: Guia[] = [
     preguntas: ["cuánto se ha pagado de los contratos", "indicadores de contratación", "contratos que terminan pronto", "tablero de contratos"],
     claves: ["tablero", "indicadores", "recursos", "pagado", "ejecucion", "terminan", "panel"],
     respuesta:
-      "El Panel de GECON tiene Pendientes, Expedientes por etapa, Indicadores, Seguimiento CD-CPS y Contratos y recursos (valor contratado, pagado y facturado según SECOP II, contratos que terminan en 30 días y pagos rezagados). Se filtra por vigencia.",
+      "El Panel de GECON tiene Pendientes, Expedientes por etapa, Indicadores y Contratos y recursos (valor contratado, pagado y facturado según SECOP II, contratos que terminan en 30 días y pagos rezagados). Se filtra por vigencia.",
     enlaces: [
       { texto: "Panel de GECON", href: "/contratacion/panel" },
       { texto: "Contratos y recursos", href: "/contratacion/panel/contratos" },
@@ -1567,9 +1567,9 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["archivo", "cerrados", "cerrado", "descargar", "zip", "anteriores", "historico", "expediente completo"],
     respuesta:
-      "GECON guarda sus contratos cerrados en su propio archivo: Expedientes → «Archivo (contratos cerrados)». Se filtra por año de cierre, TRD y dependencia, y cada contrato se descarga completo en un ZIP organizado por etapa.",
+      "GECON guarda sus contratos cerrados en su propio archivo: Archivo → «Contratos cerrados». Se filtra por año de cierre, TRD y dependencia, y cada contrato se descarga completo en un ZIP organizado por etapa.",
     pasos: [
-      "Abra GECON → Expedientes → «Archivo (contratos cerrados)».",
+      "Abra GECON → Archivo → «Contratos cerrados».",
       "Busque por número, objeto o contratista, o use los filtros.",
       "Pulse «Descargar expediente» para bajar el ZIP con todos sus documentos (queda en la auditoría).",
     ],
@@ -1592,7 +1592,7 @@ export const GUIAS: Guia[] = [
     respuesta:
       "La Unidad Gestora crea la solicitud y carga el RT (A-BS-FO85) y el A-BS-FO86, que firma el jefe de la dependencia que aprueba, y los documentos del oferente, entre ellos la certificación de la cuenta bancaria. Talento Humano carga y firma la certificación de personal y Banco de Proyectos la suya si es proyecto de inversión; cada uno carga sin esperar a los demás. Cuando no falta nada se radica, y el Servidor designado la acepta (le da número, código de proceso y profesional líder) o la devuelve con el motivo.",
     pasos: [
-      "Abra GECON → Expedientes → Prestación de servicios → «Nueva solicitud».",
+      "Abra GECON → Prestación de servicios → «Nueva solicitud».",
       "Escriba el documento del oferente y pulse «Buscar»: trae el nombre y el correo si está en GECON o en SECOP II. Revise que el correo sea el personal.",
       "Cargue el RT en PDF: GECON lee el plazo de «Condiciones del contrato» (si no lo lee, escríbalo a mano). Cargue el A-BS-FO86 y los documentos del oferente.",
       "Pulse «Radicar» cuando la pantalla ya no diga qué falta. Para radicar se exigen nombre, documento, correo personal y un plazo legible.",
@@ -1644,9 +1644,9 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["seguimiento", "cd-cps", "semaforo", "vencido", "paso", "legalizados", "pago mensual", "carga", "responsable"],
     respuesta:
-      "«Panel → Seguimiento CD-CPS» muestra dónde va cada contrato de prestación de servicios, quién tiene el paso y desde cuándo, con un semáforo (verde en término, ámbar si vence hoy o el siguiente día hábil, rojo vencido, gris sin término). También las solicitudes, los legalizados del mes, los rechazados por PAA o CDP, los tiempos por paso y, en «Pago mensual», en qué mes va cada contrato.",
+      "«Prestación de servicios → Seguimiento CD-CPS» muestra dónde va cada contrato de prestación de servicios, quién tiene el paso y desde cuándo, con un semáforo (verde en término, ámbar si vence hoy o el siguiente día hábil, rojo vencido, gris sin término). También las solicitudes, los legalizados del mes, los rechazados por PAA o CDP, los tiempos por paso y, en «Pago mensual», en qué mes va cada contrato.",
     pasos: [
-      "Abra GECON → Panel → «Seguimiento CD-CPS».",
+      "Abra GECON → Prestación de servicios → «Seguimiento CD-CPS».",
       "Use los filtros o haga clic en un contrato para abrir su expediente.",
     ],
     nota: "Cada quien ve los contratos que ve en GECON. La carga por responsable la ven el Jefe y el Administrador de Contratación, el Servidor designado y Consulta.",
@@ -1781,9 +1781,9 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["tesoreria", "cuentas por pagar", "pago", "certificacion bancaria", "cuenta bancaria", "pagado", "secop", "marcar pagada", "comprobante de egreso"],
     respuesta:
-      "Tesorería recibe el aviso de cada cuenta en el momento en que el Subdirector aprueba el pago y la ve en «Panel → Cuentas por pagar», la más antigua primero, con los días desde la aprobación, lo que muestra SECOP II, la certificación bancaria y los dos PDF (cuenta de cobro y aprobación del pago). La cuenta sale de la lista cuando SECOP II la marca «Pagado». Si el contrato no está enlazado con SECOP II, GECON no ve el pago: Tesorería la marca pagada con el botón «Marcar pagada» y el comprobante de egreso o la referencia del pago, y queda en el historial del mes.",
+      "Tesorería recibe el aviso de cada cuenta en el momento en que el Subdirector aprueba el pago y la ve en «Prestación de servicios → Cuentas por pagar», la más antigua primero, con los días desde la aprobación, lo que muestra SECOP II, la certificación bancaria y los dos PDF (cuenta de cobro y aprobación del pago). La cuenta sale de la lista cuando SECOP II la marca «Pagado». Si el contrato no está enlazado con SECOP II, GECON no ve el pago: Tesorería la marca pagada con el botón «Marcar pagada» y el comprobante de egreso o la referencia del pago, y queda en el historial del mes.",
     pasos: [
-      "Abra GECON → Panel → «Cuentas por pagar».",
+      "Abra GECON → Prestación de servicios → «Cuentas por pagar».",
       "Abra la certificación bancaria y los PDF de cada cuenta.",
       "Al abrir la bandeja, GECON vuelve a consultar SECOP II los contratos consultados hace más de una hora.",
       "En un contrato sin enlace con SECOP II, cuando pague, use «Marcar pagada» y escriba el comprobante o la referencia del pago.",
@@ -2739,7 +2739,7 @@ export const GUIAS: Guia[] = [
     preguntas: ["qué documentos pide cada modalidad", "catálogo de requisitos", "topes de cuantía", "menor cuantía del año"],
     claves: ["catalogo", "requisitos", "cuantia", "topes", "minima", "menor", "modalidad"],
     respuesta:
-      "El catálogo de documentos por modalidad y tipo de contrato sale del Manual A-BS-MA01 y se administra en GECON → Administración → «Catálogo de requisitos». La menor cuantía de cada año se registra en «Topes de cuantía por vigencia» (la mínima es el 10 %).",
+      "El catálogo de documentos por modalidad y tipo de contrato sale del Manual A-BS-MA01 y se administra en GECON → Configuración → Reglas del proceso → «Catálogo de requisitos». La menor cuantía de cada año se registra en «Topes de cuantía» (la mínima es el 10 %).",
     enlaces: [
       { texto: "Catálogo de requisitos", href: "/contratacion/catalogo" },
       { texto: "Topes de cuantía", href: "/contratacion/cuantias" },

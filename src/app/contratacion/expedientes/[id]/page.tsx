@@ -905,7 +905,7 @@ export default async function DetalleExpedienteContractualPage({
         )}
 
         {soloPorTarea && (
-          <p className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">{TEXTO_VISTA_POR_TAREA}</p>
+          <p className="mt-3 rounded-xl border border-cdmb-200 bg-cdmb-50 px-3 py-2 text-xs text-cdmb-900">{TEXTO_VISTA_POR_TAREA}</p>
         )}
 
         {faltaEnlace && (
