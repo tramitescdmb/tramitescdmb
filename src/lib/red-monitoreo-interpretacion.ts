@@ -64,6 +64,8 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
     // Depende del año que se elija para comparar: la arma la pantalla.
     avance: [],
     carga: cargaDe(f, lugar, propios(p.puntos)),
+    // Depende de la distancia y del permiso para ver concesiones: también la arma la pantalla.
+    caudal: [],
     lluvia: lluvia(p, f, lugar, total),
     incendios: incendios(p, f, lugar, total),
     territorio: [
