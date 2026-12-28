@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { parametroDe } from "@/lib/red-monitoreo";
 import { cargaAdmisible, corrientesConCarga, DIAS_CAMPANA, mayorExceso, MIN_CAMPANAS, PARAMETROS_CARGA, recorridoCargas, repeticiones, muestrasCarga } from "@/lib/red-monitoreo-cargas";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
+import { permisosAmbientales } from "@/lib/red-monitoreo-cruce-datos";
 import { interpretarCarga, interpretarCorriente } from "@/lib/red-monitoreo-interpretacion";
 import { leerPeriodoPanorama, periodosPanorama } from "@/lib/red-monitoreo-panorama";
 import { MUNICIPIOS_JURISDICCION_CDMB } from "@/lib/municipios";
@@ -16,6 +17,7 @@ import { municipioEstacion } from "@/lib/red-monitoreo-municipios";
 import { codigoPunto } from "@/lib/red-monitoreo-rios";
 import { puntoDeEjemplo, sustentoCargas } from "@/lib/red-monitoreo-sustento";
 import { TarjetaTablero } from "@/components/tablero";
+import { CrucePermisos } from "@/components/red-monitoreo/CrucePermisos";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { CABE, CargaAdmisible, PASA } from "@/components/red-monitoreo/CargaAdmisible";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
@@ -91,6 +93,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
   const conObjetivo = corrientes.map((c) => cargaAdmisible(c.puntos, parametro)).filter((xs) => xs.length);
   const pasadas = conObjetivo.filter((xs) => mayorExceso(xs)).length;
   const comparables = tramos.filter((t) => t.cambio !== null).length;
+  const permisos = parametro === "DBO5" || parametro === "SOLIDOSSUSPENDIDOS" ? await permisosAmbientales() : null;
   const lectura = interpretarCorriente({ nombre: elegida.nombre, parametro: CORTO[parametro], puntos, mayor, comparables, admisibles, peor, repetido: repetidos[0] ?? null });
 
   return (
@@ -183,6 +186,16 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
             <p className="mt-3 text-sm text-stone-600">Estos puntos no tienen un objetivo de calidad de {CORTO[parametro]} con el que calcular la carga que admiten. Los objetivos cargados son los de DBO5 y sólidos suspendidos.</p>
           )}
         </TarjetaTablero>
+        {permisos && (
+          <CrucePermisos
+            lugar={elegida.nombre}
+            datos={permisos}
+            puntos={puntos.flatMap((x) => {
+              const e = [...agua.values()].find((y) => y.codigo === x.codigo);
+              return e?.latitud && e.longitud ? [{ codigo: x.codigo, lugar: `${elegida.nombre}${municipioDePunto(x.codigo)}`, lat: e.latitud, lon: e.longitud, kg: x.carga, admite: admisibles.find((a) => a.codigo === x.codigo)?.admite ?? null }] : [];
+            })}
+          />
+        )}
         <TarjetaTablero icon={Repeat} titulo="Tramo de mayor aumento en cada campaña" descripcion={`${elegida.nombre}, ${CORTO[parametro]}, ${periodo ? "campañas del periodo" : "todas las campañas"} con caudal`}>
           <Presentacion
             item={{

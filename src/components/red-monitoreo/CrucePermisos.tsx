@@ -1,0 +1,110 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ChevronDown, Stamp } from "lucide-react";
+import { kilos } from "@/lib/red-monitoreo-cargas-texto";
+import { cercanos, CLASES, contar, interpretarCruce, ORDEN, RADIOS, type Clase, type Permisos, type PuntoCruce } from "@/lib/red-monitoreo-cruce";
+import { TarjetaTablero } from "@/components/tablero";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
+import { Presentacion } from "@/components/red-monitoreo/Presentacion";
+
+const MAX_PUNTOS = 5;
+const MAX_FILAS = 25;
+const distancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("es-CO", { maximumFractionDigits: 1 })} km`);
+
+/** Los trámites resueltos alrededor de cada punto con carga: primero, donde sobra. */
+export function CrucePermisos({ lugar, puntos, datos }: { lugar: string; puntos: PuntoCruce[]; datos: Permisos }) {
+  const [km, setKm] = useState<(typeof RADIOS)[number]>(2);
+  const [clase, setClase] = useState<Clase | null>(null);
+  const orden = useMemo(() => {
+    const exceso = (p: PuntoCruce) => (p.admite === null ? -Infinity : p.kg - p.admite);
+    const sobran = puntos.filter((p) => exceso(p) > 0);
+    return { sobran: sobran.length, lista: (sobran.length ? sobran : puntos).toSorted((a, b) => exceso(b) - exceso(a) || b.kg - a.kg).slice(0, MAX_PUNTOS) };
+  }, [puntos]);
+  const filas = useMemo(() => orden.lista.map((p) => ({ p, cerca: cercanos(p, datos.permisos, km) })), [orden, datos, km]);
+  if (!puntos.length) return null;
+  const boton = (activo: boolean) => `rounded px-3 py-1.5 text-[13px] font-medium ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`;
+  return (
+    <TarjetaTablero icon={Stamp} titulo={`Trámites ambientales con resolución cerca de los puntos de ${lugar}`} descripcion={orden.sobran ? `${orden.lista.length < orden.sobran ? `Los ${orden.lista.length} puntos con mayor exceso de carga, de ${orden.sobran}` : "Puntos que llevan más carga de la que admiten"}` : "Ningún punto lleva más carga de la que admite: se muestran los puntos con menos margen"} className="print:break-inside-auto!">
+      <Presentacion
+        item={{
+          algoritmo: "Cruce por proximidad: distancia en línea recta entre el punto de monitoreo y cada trámite",
+          mide: "Concesiones de aguas, vertimientos, ocupaciones de cauce y demás trámites con resolución a la distancia elegida de cada punto.",
+          objetivo: "Señalar qué expedientes revisar primero donde sobra carga contaminante, y qué captaciones pueden estar tomando esa agua.",
+        }}
+      />
+      <div className="mt-4 flex flex-wrap gap-3 print:hidden">
+        <div role="group" aria-label="Distancia al punto" className="flex gap-0.5 rounded-md border border-stone-200 p-0.5">
+          {RADIOS.map((r) => <button key={r} type="button" aria-pressed={r === km} onClick={() => setKm(r)} className={boton(r === km)}>{r} km</button>)}
+        </div>
+        <div role="group" aria-label="Tipo de trámite" className="flex flex-wrap gap-0.5 rounded-md border border-stone-200 p-0.5">
+          <button type="button" aria-pressed={!clase} onClick={() => setClase(null)} className={boton(!clase)}>Todos</button>
+          {ORDEN.map((c) => (
+            <button key={c} type="button" aria-pressed={c === clase} onClick={() => setClase(c)} className={`flex items-center gap-1.5 ${boton(c === clase)}`}>
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CLASES[c].color }} aria-hidden />
+              {CLASES[c].nombre}
+            </button>
+          ))}
+        </div>
+      </div>
+      <ol className="mt-4 space-y-4">
+        {filas.map(({ p, cerca }) => {
+          const vistos = clase ? cerca.filter((x) => x.clase === clase) : cerca;
+          return (
+            <li key={p.codigo} className="overflow-hidden rounded-md border border-stone-200 print:break-inside-avoid">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+                <div>
+                  <p className="font-semibold text-stone-900">{p.codigo}</p>
+                  <p className="text-xs text-stone-600">{p.lugar}</p>
+                </div>
+                <p className="text-sm tabular-nums text-stone-700">
+                  Lleva {kilos(p.kg)} kg/día{p.admite !== null && <>, admite {kilos(p.admite)}. <strong className="text-stone-900">{p.kg > p.admite ? `Sobran ${kilos(p.kg - p.admite)}` : `Margen de ${kilos(p.admite - p.kg)}`} kg/día</strong></>}
+                </p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {contar(cerca).map((x) => (
+                    <li key={x.clase} className="flex items-center gap-1.5 rounded border border-stone-200 px-2 py-1 text-xs tabular-nums text-stone-800">
+                      <span className="h-2.5 w-2.5 rounded-full [print-color-adjust:exact]" style={{ backgroundColor: CLASES[x.clase].color }} aria-hidden />
+                      <strong>{x.n}</strong> {x.n === 1 ? CLASES[x.clase].uno : CLASES[x.clase].varios}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Interpretacion frases={interpretarCruce(p, cerca, km)} className="border-t border-stone-200" />
+              {vistos.length > 0 && (
+                <details className="group border-t border-stone-200">
+                  <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
+                    Ver {vistos.length === 1 ? "el trámite" : `los ${vistos.length} trámites`}{clase && ` de ${CLASES[clase].nombre.toLowerCase()}`}
+                    <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <div className="overflow-x-auto px-4 pb-3">
+                    <table className="w-full text-xs">
+                      <thead className="border-b border-stone-200 text-left text-stone-600">
+                        <tr>{["Trámite", "Tipo", "Fecha", "Estado", "Distancia"].map((t) => <th key={t} scope="col" className="py-1.5 pr-3 font-medium">{t}</th>)}</tr>
+                      </thead>
+                      <tbody className="divide-y divide-stone-100 text-stone-700">
+                        {vistos.slice(0, MAX_FILAS).map((x) => (
+                          <tr key={x.clave}>
+                            <th scope="row" className="whitespace-nowrap py-1.5 pr-3 text-left font-medium"><Link prefetch={false} href={x.enlace} className="text-cdmb-700 hover:underline">{x.numero}</Link></th>
+                            <td className="pr-3"><span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: CLASES[x.clase].color }} aria-hidden />{x.tipo}</span></td>
+                            <td className="whitespace-nowrap pr-3">{x.fecha ?? "Sin fecha"}</td>
+                            <td className="pr-3">{x.estado ?? "Sin dato"}</td>
+                            <td className="whitespace-nowrap tabular-nums">{distancia(x.metros)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {vistos.length > MAX_FILAS && <p className="mt-2 text-xs text-stone-600">Los {MAX_FILAS} más cercanos.</p>}
+                  </div>
+                </details>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-3 text-xs leading-relaxed text-stone-600">
+        Fuentes: SINCA 1.0, con las coordenadas de la última visita técnica o, si faltan, las de la solicitud; y Trámites 2.0 aprobados. Se ubican {datos.permisos.filter((x) => x.enlace.startsWith("/historico")).length.toLocaleString("es-CO")} de los {datos.total.toLocaleString("es-CO")} trámites de SINCA 1.0 con resolución; no se incluyen los demás, sin coordenadas, ni los negados, desistidos o rechazados. La cercanía no prueba que un trámite aporte la carga ni que esté sobre la misma corriente. La vigencia se confirma en cada expediente.
+      </p>
+    </TarjetaTablero>
+  );
+}

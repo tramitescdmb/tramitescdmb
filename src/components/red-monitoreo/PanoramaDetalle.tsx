@@ -7,7 +7,9 @@ import { textoMeses } from "@/lib/red-monitoreo-cargas-texto";
 import type { FilaMunicipio, Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { claseAgua, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { TarjetaTablero } from "@/components/tablero";
+import type { Permisos } from "@/lib/red-monitoreo-cruce";
 import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
+import { CrucePermisos } from "@/components/red-monitoreo/CrucePermisos";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 const PRIORIDADES = 8;
@@ -76,13 +78,19 @@ const COMPARACION: Partial<Record<ClaveVista, { icono: typeof Flame; titulo: str
   },
 };
 
-type Props = { vista: ClaveVista; elegido: string | null; municipios: FilaMunicipio[]; puntos: PuntoPanorama[]; prioridades: Prioridad[]; frasesCarga: string[]; rangoAgua: Rango | null; rangoLluvia: Rango | null; rangoIncendios: Rango | null; periodo: Rango | null; interno: boolean };
+type Props = { vista: ClaveVista; elegido: string | null; municipios: FilaMunicipio[]; puntos: PuntoPanorama[]; prioridades: Prioridad[]; frasesCarga: string[]; rangoAgua: Rango | null; rangoLluvia: Rango | null; rangoIncendios: Rango | null; periodo: Rango | null; interno: boolean; /** Null para quien no puede consultar SINCA. */ permisos: Permisos | null };
 
 /** Lo que va debajo del mapa: el detalle de la vista elegida, en la jurisdicción o en el municipio que se toque. */
-export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridades, frasesCarga, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno }: Props) {
+export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridades, frasesCarga, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }: Props) {
   const lugar = elegido ?? "la jurisdicción";
   const propios = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (elegido ? x.municipio === elegido : x.municipio));
-  if (vista === "carga") return <CargaLugar lugar={lugar} puntos={propios(puntos)} frases={frasesCarga} interno={interno} conMunicipio={!elegido} />;
+  if (vista === "carga")
+    return (
+      <>
+        <CargaLugar lugar={lugar} puntos={propios(puntos)} frases={frasesCarga} interno={interno} conMunicipio={!elegido} />
+        {permisos && <CrucePermisos lugar={lugar} datos={permisos} puntos={propios(puntos).flatMap((p) => (p.carga ? [{ codigo: p.codigo, lugar: [p.carga.corriente, p.municipio].filter(Boolean).join(", "), lat: p.lat, lon: p.lon, kg: p.carga.kg, admite: p.carga.admite }] : []))} />}
+      </>
+    );
   if (vista === "agua") {
     const suyos = propios(prioridades).slice(0, PRIORIDADES);
     if (!suyos.length || !rangoAgua)
