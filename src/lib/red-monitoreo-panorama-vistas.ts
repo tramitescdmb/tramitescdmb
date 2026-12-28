@@ -1,11 +1,12 @@
 import { CATEGORIAS_ICA, type Rango } from "@/lib/red-monitoreo";
 import { CLASES, ORDEN } from "@/lib/red-monitoreo-cruce";
+import { CAMBIO, ORDEN_SENTIDO, SENTIDOS } from "@/lib/red-monitoreo-avance";
 import { NIVELES, ORDEN_NIVEL } from "@/lib/red-monitoreo-zonas";
 import { CATEGORIAS_AGUA } from "@/lib/red-monitoreo-estadistica";
 import type { FilaMunicipio } from "@/lib/red-monitoreo-panorama";
 
 /** Cómo se colorean los municipios en el relieve: el mismo color en el mapa, la tabla y la leyenda. */
-export type ClaveVista = "relieve" | "zonas" | "agua" | "carga" | "lluvia" | "incendios" | "territorio";
+export type ClaveVista = "relieve" | "zonas" | "agua" | "avance" | "carga" | "lluvia" | "incendios" | "territorio";
 type Paso = { fondo: string; nombre: string };
 /** Del panorama, lo que hace falta para llevar los incendios a un año. */
 type Contexto = { rangoIncendios: Rango | null };
@@ -57,6 +58,7 @@ export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; 
     de: (f) => (f.agua?.evaluados ? { fondo: claseAgua(f.agua.cumplen / f.agua.evaluados).fondo, nombre: "" } : null),
     leyenda: [{ fondo: "#5fb98a", nombre: "80 % o más" }, { fondo: "#f6d96b", nombre: "60 a 80 %" }, { fondo: "#ee9a7e", nombre: "Menos de 60 %" }],
   },
+  avance: { nombre: "Avance entre años", mide: "Cambio del cumplimiento en cada punto", de: null, leyenda: ORDEN_SENTIDO.map((k) => ({ fondo: SENTIDOS[k].fondo, nombre: SENTIDOS[k].nombre })) },
   carga: {
     nombre: "Carga contaminante",
     mide: "Puntos que llevan más DBO5, en kg/día, de la que admite su objetivo de calidad",
@@ -82,6 +84,7 @@ export const ESCALAS = {
   altura: { nombre: "Terreno", mide: "Altura sobre el nivel del mar. El color cambia de forma gradual", pasos: ALTURAS.map(([m, fondo]) => ({ fondo, nombre: `${m.toLocaleString("es-CO")} m` })) },
   aire: { nombre: "Aire: índice de calidad (ICA)", mide: "PM2.5, Resolución 2254 de 2017", pasos: CATEGORIAS_ICA.map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
   ica7: { nombre: "Agua: índice de calidad (ICA7)", mide: "Siete variables del punto, metodología del IDEAM", pasos: CATEGORIAS_AGUA.map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
+  avance: { nombre: "Puntos: cambio entre las dos fechas", mide: `Resultados que cumplen el objetivo de calidad. Hay cambio desde ${CAMBIO} puntos porcentuales`, pasos: ORDEN_SENTIDO.map((k) => ({ fondo: SENTIDOS[k].fondo, nombre: `${SENTIDOS[k].nombre}: ${SENTIDOS[k].criterio[0].toLowerCase()}${SENTIDOS[k].criterio.slice(1)}` })) },
   agua: { nombre: "Objetivos de calidad del agua", mide: VISTAS_RELIEVE.agua.mide, pasos: VISTAS_RELIEVE.agua.leyenda },
   carga: { nombre: "Carga contaminante del municipio", mide: VISTAS_RELIEVE.carga.mide, pasos: VISTAS_RELIEVE.carga.leyenda },
   columna: { nombre: "Columnas: carga de cada punto", mide: "DBO5 en kg/día, frente a la que admite su objetivo de calidad", pasos: [{ fondo: COLUMNA.pasa, nombre: "Lleva más de la que admite" }, { fondo: COLUMNA.cabe, nombre: "Lleva menos de la que admite" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad comparable" }] },

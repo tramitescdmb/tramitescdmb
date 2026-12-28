@@ -120,7 +120,7 @@ export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, ca
             </span>
           ) : (
           <span className="mt-1 inline-block rounded px-1.5 py-0.5 font-medium" style={{ backgroundColor: cerca.punto.categoria.fondo, color: cerca.punto.categoria.texto }}>
-            {cerca.punto.red === "AIRE" ? "ICA del aire" : "ICA7"} {cerca.punto.valor} · {cerca.punto.categoria.nombre}
+            {cerca.punto.rotulo ?? (cerca.punto.red === "AIRE" ? "ICA del aire" : "ICA7")} {cerca.punto.valor} · {cerca.punto.categoria.nombre}
           </span>
           )}
         </div>
