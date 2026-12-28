@@ -1,16 +1,12 @@
+import { cambioLluvia, kilos, textoMeses } from "@/lib/red-monitoreo-cargas-texto";
 import type { DatoPanel } from "@/components/red-monitoreo/PanoramaVista";
-import type { FilaMunicipio, Panorama } from "@/lib/red-monitoreo-panorama";
+import { resumirCargas, type FilaMunicipio, type Panorama } from "@/lib/red-monitoreo-panorama";
 import { CATEGORIAS_AGUA, categoriaAgua, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
-import { claseAgua, VISTAS_RELIEVE } from "@/lib/red-monitoreo-panorama-vistas";
-import { nombreMes } from "@/lib/red-monitoreo-satelite-calculos";
+import { claseAgua, claseCarga, VISTAS_RELIEVE } from "@/lib/red-monitoreo-panorama-vistas";
 
 const entero = (n: number) => Math.round(n).toLocaleString("es-CO");
 const parte = (a: number, b: number) => Math.floor((a / b) * 100);
-export const cambioLluvia = ({ mm, normal }: { mm: number; normal: number }) => {
-  const c = Math.round((mm / normal - 1) * 100);
-  return c === 0 ? "igual a lo normal" : `${Math.abs(c)} % ${c > 0 ? "por encima" : "por debajo"} de lo normal`;
-};
 
 /** Toda la jurisdicción como una fila más: suma lo que se cuenta y toma lo más alto del aire. */
 export function totalJurisdiccion(p: Panorama): FilaMunicipio {
@@ -27,29 +23,41 @@ export function totalJurisdiccion(p: Panorama): FilaMunicipio {
     alta: Math.max(...p.municipios.map((f) => f.alta)),
     aire: mayor && { ...mayor, estaciones: conAire.reduce((t, a) => t + a.estaciones, 0), sobre: conAire.reduce((t, a) => t + a.sobre, 0) },
     agua: p.medianaAgua !== null ? { mediana: p.medianaAgua, categoria: CATEGORIAS_AGUA[categoriaAgua(p.medianaAgua)], puntos: conAgua.reduce((t, a) => t + a.puntos, 0), cumplen: conAgua.reduce((t, a) => t + a.cumplen, 0), evaluados: conAgua.reduce((t, a) => t + a.evaluados, 0) } : null,
+    carga: resumirCargas(p.puntos.filter((x) => x.municipio)),
     lluvia: p.lluviaTotal,
-    incendios: p.focos.length,
+    incendios: p.rangoIncendios && p.focos.length,
   };
 }
 
-/** Las cinco cifras del panel, iguales para la jurisdicción y para cada municipio. */
+/** Las seis cifras del panel, iguales para la jurisdicción y para cada municipio. */
 export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
   const total = f.municipio === "";
   const color = (c: { fondo: string } | null | undefined) => (c ? { fondo: c.fondo, texto: "#000000" } : undefined);
   return [
     f.aire
-      ? { icono: "Calidad del aire", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, último día válido. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite en el último año con datos.` }
-      : { icono: "Calidad del aire", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: `El SVCA no tiene estación con datos recientes en ${total ? "la jurisdicción" : "el municipio"}.` },
+      ? { icono: "Calidad del aire", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, ${p.periodo ? "en su día típico (mediana)" : "último día válido"}. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite en ${p.periodo ? "el periodo" : "el último año con datos"}.` }
+      : { icono: "Calidad del aire", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: `El SVCA no tiene estación con datos ${p.periodo ? "de esas fechas" : "recientes"} en ${total ? "la jurisdicción" : "el municipio"}.` },
     f.agua?.evaluados
       ? { icono: "Corrientes hídricas", rotulo: "Objetivos de calidad del agua", valor: `${parte(f.agua.cumplen, f.agua.evaluados)} %`, color: color(claseAgua(f.agua.cumplen / f.agua.evaluados)), detalle: `${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)} resultados cumplen, en ${plural(f.agua.puntos, "punto", "puntos")} de monitoreo.` }
       : f.agua
         ? { icono: "Corrientes hídricas", rotulo: "Calidad del agua, ICA7", valor: `${textoIca7(f.agua.mediana)} · ${f.agua.categoria.nombre}`, color: f.agua.categoria, detalle: `Valor central de ${plural(f.agua.puntos, "punto", "puntos")}. Sus corrientes no tienen objetivos de calidad cargados.` }
-        : { icono: "Corrientes hídricas", rotulo: "Calidad del agua", valor: "Sin muestras", detalle: "Ningún punto con muestra en los dos últimos años con datos." },
+        : { icono: "Corrientes hídricas", rotulo: "Calidad del agua", valor: "Sin muestras", detalle: p.periodo ? "Ningún punto con ICA7 en esas fechas." : "Ningún punto con muestra en los dos últimos años con datos." },
+    f.carga
+      ? {
+          icono: "Carga contaminante",
+          rotulo: "Carga contaminante, DBO5",
+          valor: `${f.carga.mayor.menorQue ? "< " : ""}${kilos(f.carga.mayor.kg)} kg/día`,
+          color: f.carga.evaluados ? color(claseCarga(f.carga.pasan / f.carga.evaluados)) : undefined,
+          detalle: `La más alta, en ${f.carga.mayor.codigo} (${f.carga.mayor.corriente}), ${fechaTexto(f.carga.mayor.fecha)}. ${f.carga.evaluados ? `${f.carga.pasan} de ${plural(f.carga.evaluados, "punto lleva", "puntos llevan")} más de la que admite su objetivo de calidad.` : "Sus puntos no tienen objetivo de calidad para DBO5."}`,
+        }
+      : { icono: "Carga contaminante", rotulo: "Carga contaminante, DBO5", valor: "Sin caudal", detalle: "Ninguna muestra de esas fechas trae caudal y DBO5." },
     f.lluvia
-      ? { icono: "Lluvia", rotulo: `Lluvia, ${nombreMes(p.mesLluvia!)}`, valor: `${entero(f.lluvia.mm)} mm`, color: color(VISTAS_RELIEVE.lluvia.de!(f)), detalle: `${cambioLluvia(f.lluvia)[0].toUpperCase()}${cambioLluvia(f.lluvia).slice(1)} (${entero(f.lluvia.normal)} mm). Estimación por satélite, NASA IMERG.` }
-      : { icono: "Lluvia", rotulo: "Lluvia", valor: "Sin respuesta", detalle: "La NASA no respondió la consulta." },
-    { icono: "Incendios y calidad del aire", rotulo: "Puntos de incendio", valor: entero(f.incendios), color: total ? { fondo: "#f6b26b", texto: "#000000" } : color(VISTAS_RELIEVE.incendios.de!(f)), detalle: `Detectados por satélite del ${fechaTexto(p.rangoIncendios.desde)} al ${fechaTexto(p.rangoIncendios.hasta)}, NASA FIRMS.` },
-    { icono: "Panorama", rotulo: "Páramo", valor: `${entero(f.paramo)} ha`, color: color(VISTAS_RELIEVE.territorio.de!(f)), detalle: `${((f.paramo / f.hectareas) * 100).toLocaleString("es-CO", { maximumFractionDigits: 1 })} % ${total ? "de la jurisdicción" : "del municipio"}. En áreas protegidas: ${entero(f.protegida)} ha.` },
+      ? { icono: "Lluvia", rotulo: `Lluvia, ${textoMeses(p.rangoLluvia!)}`, valor: `${entero(f.lluvia.mm)} mm`, color: color(VISTAS_RELIEVE.lluvia.de!(f, p)), detalle: `${cambioLluvia(f.lluvia)[0].toUpperCase()}${cambioLluvia(f.lluvia).slice(1)} (${entero(f.lluvia.normal)} mm). Estimación por satélite, NASA IMERG.` }
+      : { icono: "Lluvia", rotulo: "Lluvia", valor: p.lluviaPedida ? "Sin respuesta" : "Sin mes completo", detalle: p.lluviaPedida ? "La NASA no respondió la consulta." : "El satélite entrega meses completos, desde 2001. El periodo no incluye ninguno." },
+    f.incendios !== null && p.rangoIncendios
+      ? { icono: "Incendios y calidad del aire", rotulo: "Puntos de incendio", valor: entero(f.incendios), color: total ? { fondo: "#f6b26b", texto: "#000000" } : color(VISTAS_RELIEVE.incendios.de!(f, p)), detalle: `Detectados por satélite del ${fechaTexto(p.rangoIncendios.desde)} al ${fechaTexto(p.rangoIncendios.hasta)}, NASA FIRMS.` }
+      : { icono: "Incendios y calidad del aire", rotulo: "Puntos de incendio", valor: "Sin archivo", detalle: "El archivo de la NASA que usa el SIC empieza en 2022." },
+    { icono: "Panorama", rotulo: "Páramo", valor: `${entero(f.paramo)} ha`, color: color(VISTAS_RELIEVE.territorio.de!(f, p)), detalle: `${((f.paramo / f.hectareas) * 100).toLocaleString("es-CO", { maximumFractionDigits: 1 })} % ${total ? "de la jurisdicción" : "del municipio"}. En áreas protegidas: ${entero(f.protegida)} ha.` },
   ];
 }
 

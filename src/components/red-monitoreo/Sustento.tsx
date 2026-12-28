@@ -22,10 +22,8 @@ function Origen({ d, interno }: { d: DatoFormula; interno: boolean }) {
 export function Sustento({ calculos, interno }: { calculos: Calculo[]; interno: boolean }) {
   return (
     <div className="space-y-8">
-      <p className="text-sm leading-relaxed text-stone-700">
-        {interno
-          ? "La tabla y el campo son los de la base institucional. El SIC los lee sin modificarlos, guarda una copia en su tabla MonitoreoDato y calcula con esa copia."
-          : "El SIC lee la base institucional sin modificarla, guarda una copia y calcula con ella."}
+      <p className="text-xs text-stone-600">
+        Origen de los datos: base de datos institucional, en modo de solo lectura.{interno && <> Copia de cálculo: tabla <code>MonitoreoDato</code> del SIC.</>}
       </p>
       {calculos.map((c, i) => (
         <section key={c.titulo} className={`space-y-3 ${i ? "border-t border-stone-200 pt-6" : ""}`}>

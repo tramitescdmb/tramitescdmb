@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+import { kilos } from "@/lib/red-monitoreo-cargas-texto";
+import { colorColumna } from "@/lib/red-monitoreo-panorama-vistas";
 
 type Malla = { oeste: number; sur: number; paso: number; columnas: number; filas: number };
 type Geo = { features: { properties: { nombre?: string }; geometry: { type: string; coordinates: unknown } }[] };
@@ -22,7 +24,14 @@ const ALTURAS: [number, string][] = [
   [4200, "#fbf7ef"],
 ];
 
-type Escena = { pintar: (colores: Record<string, string | null> | null, elegido: string | null) => void; ver: (p: { agua: boolean; aire: boolean }) => void; girar: (si: boolean) => void; enfocar: (municipio: string | null) => void; acercar: (factor: number) => void; cerrar: () => void };
+/** Alto de la columna de mayor carga, y cuántas llevan su cifra encima. */
+const ALTO_CARGA = 17;
+const CON_CIFRA = 6;
+
+const ROTULO = "absolute left-0 top-0 whitespace-nowrap rounded-sm bg-white/85 px-1.5 py-0.5 text-[11px] font-semibold text-stone-800";
+const ROTULO_ELEGIDO = "absolute left-0 top-0 z-10 whitespace-nowrap rounded-sm border-2 border-cdmb-700 bg-cdmb-200 px-2 py-0.5 text-sm font-semibold text-cdmb-950 underline underline-offset-4";
+
+type Escena = { poner: (puntos: PuntoPanorama[]) => void; pintar: (colores: Record<string, string | null> | null, elegido: string | null) => void; ver: (p: { agua: boolean; aire: boolean; carga: boolean }) => void; girar: (si: boolean) => void; enfocar: (municipio: string | null) => void; acercar: (factor: number) => void; cerrar: () => void };
 
 type Props = {
   malla: Malla;
@@ -31,25 +40,30 @@ type Props = {
   /** Color de cada municipio; null pinta el relieve por altura. */
   colores: Record<string, string | null> | null;
   elegido: string | null;
-  alElegir: (municipio: string | null) => void;
+  /** `punto` llega cuando se toca una estación, un punto o una columna. */
+  alElegir: (municipio: string | null, punto: PuntoPanorama | null) => void;
   capas: { agua: boolean; aire: boolean };
+  /** Cambia los puntos por columnas con la carga contaminante de cada uno. */
+  carga?: boolean;
   girar?: boolean;
   className?: string;
 };
 
 /** La jurisdicción en relieve, con sus corrientes y estaciones. Se gira y acerca con el ratón o los dedos; al tocar un municipio, queda elegido. */
-export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, capas, girar = false, className = "" }: Props) {
+export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, capas, carga = false, girar = false, className = "" }: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const rotulos = useRef<HTMLDivElement>(null);
   const escena = useRef<Escena | null>(null);
   const [estado, setEstado] = useState<"cargando" | "listo" | "sin">("cargando");
   const [cerca, setCerca] = useState<{ x: number; y: number; punto: PuntoPanorama } | null>(null);
+  // El terreno no cambia: al consultar otro periodo solo se reemplazan los puntos y la vista queda donde estaba.
+  const [terreno] = useState({ malla, nombres });
   const elegir = useRef(alElegir);
   useEffect(() => void (elegir.current = alElegir), [alElegir]);
 
   useEffect(() => {
     let vigente = true;
-    crear(caja.current!, rotulos.current!, { malla, nombres, puntos }, (m) => elegir.current(m), setCerca)
+    crear(caja.current!, rotulos.current!, terreno, (m, x) => elegir.current(m, x), setCerca)
       .then((e) => {
         if (!vigente) return e.cerrar();
         escena.current = e;
@@ -64,11 +78,12 @@ export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, ca
       escena.current?.cerrar();
       escena.current = null;
     };
-  }, [malla, nombres, puntos]);
+  }, [terreno]);
 
+  useEffect(() => escena.current?.poner(puntos), [puntos, estado]);
   useEffect(() => escena.current?.pintar(colores, elegido), [colores, elegido, estado]);
   useEffect(() => escena.current?.enfocar(elegido), [elegido, estado]);
-  useEffect(() => escena.current?.ver(capas), [capas, estado]);
+  useEffect(() => escena.current?.ver({ ...capas, carga }), [capas, carga, estado]);
   useEffect(() => escena.current?.girar(girar), [girar, estado]);
 
   return (
@@ -78,9 +93,17 @@ export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, ca
       {cerca && (
         <div className="pointer-events-none absolute z-10 w-56 rounded-md border border-stone-200 bg-white px-3 py-2 text-xs shadow-soft" style={{ left: Math.max(8, cerca.x - 112), top: cerca.y + 16 }}>
           <span className="block font-semibold text-stone-900">{cerca.punto.nombre}</span>
+          {carga && cerca.punto.carga ? (
+            <span className="mt-1 block text-stone-700">
+              <strong className="text-sm text-stone-900">{cerca.punto.carga.menorQue && "< "}{kilos(cerca.punto.carga.kg)} kg/día</strong> de DBO5, {cerca.punto.carga.fecha.split("-").reverse().join("/")}
+              <span className="block">{kilos(cerca.punto.carga.caudal)} L/s × {kilos(cerca.punto.carga.concentracion)} mg/L × 0,0864</span>
+              {cerca.punto.carga.admite !== null && <span className="block">Admite {kilos(cerca.punto.carga.admite)} kg/día</span>}
+            </span>
+          ) : (
           <span className="mt-1 inline-block rounded px-1.5 py-0.5 font-medium" style={{ backgroundColor: cerca.punto.categoria.fondo, color: cerca.punto.categoria.texto }}>
             {cerca.punto.red === "AIRE" ? "ICA del aire" : "ICA7"} {cerca.punto.valor} · {cerca.punto.categoria.nombre}
           </span>
+          )}
         </div>
       )}
       {estado === "listo" && (
@@ -99,7 +122,7 @@ export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, ca
   );
 }
 
-async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nombres, puntos }: Pick<Props, "malla" | "nombres" | "puntos">, alElegir: (m: string | null) => void, alAcercar: (c: { x: number; y: number; punto: PuntoPanorama } | null) => void): Promise<Escena> {
+async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nombres }: Pick<Props, "malla" | "nombres">, alElegir: (m: string | null, punto: PuntoPanorama | null) => void, alAcercar: (c: { x: number; y: number; punto: PuntoPanorama } | null) => void): Promise<Escena> {
   const [T, { OrbitControls }, { LineSegments2 }, { LineSegmentsGeometry }, { LineMaterial }, bin, rios, limites] = await Promise.all([
     import("three"),
     import("three/examples/jsm/controls/OrbitControls.js"),
@@ -197,22 +220,53 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
   trazos(rios.features.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates as Anillo), "#2f86c5", 2.2, 0.16, true);
   trazos(limites.features.flatMap((f) => (f.geometry.type === "MultiPolygon" ? (f.geometry.coordinates as Anillo[][]).flat() : (f.geometry.coordinates as Anillo[]))), "#ffffff", 1.6, 0.22, false);
 
-  // ── Estaciones y puntos ──
-  const grupos = { AIRE: new T.Group(), MDC: new T.Group() };
+  // ── Estaciones, puntos y columnas de carga ──
+  const grupos = { AIRE: new T.Group(), MDC: new T.Group(), CARGA: new T.Group() };
+  grupos.CARGA.visible = false;
   const tallo = new T.MeshBasicMaterial({ color: "#57534e" });
-  for (const p of puntos) {
-    const y = enY(alturas[indice(p.lat, p.lon)]);
-    const aire = p.red === "AIRE";
-    const alto = aire ? 5.5 : 1.3;
-    const vara = new T.Mesh(new T.CylinderGeometry(aire ? 0.16 : 0.07, aire ? 0.16 : 0.07, alto, 8), tallo);
-    vara.position.set(enX(p.lon), y + alto / 2, enZ(p.lat));
-    const material = new T.MeshStandardMaterial({ color: p.categoria.fondo, roughness: 0.55, emissive: p.categoria.fondo, emissiveIntensity: 0.25 });
-    const cabeza = new T.Mesh(aire ? new T.CylinderGeometry(1.15, 1.15, 0.9, 24) : new T.SphereGeometry(0.62, 18, 14), material);
-    cabeza.position.set(enX(p.lon), y + alto, enZ(p.lat));
-    cabeza.userData.punto = p;
-    grupos[p.red].add(vara, cabeza);
-  }
-  mundo.add(grupos.AIRE, grupos.MDC);
+  mundo.add(grupos.AIRE, grupos.MDC, grupos.CARGA);
+  let cifras: { lugar: InstanceType<typeof T.Vector3>; el: HTMLElement }[] = [];
+  const poner = (puntos: PuntoPanorama[]) => {
+    for (const g of Object.values(grupos)) {
+      for (const o of g.children as InstanceType<typeof T.Mesh>[]) {
+        o.geometry.dispose();
+        if (o.material !== tallo) (o.material as InstanceType<typeof T.Material>).dispose();
+      }
+      g.clear();
+    }
+    cifras.forEach(({ el }) => el.remove());
+    const conCarga = puntos.flatMap((p) => (p.carga ? [{ p, c: p.carga }] : [])).sort((a, b) => b.c.kg - a.c.kg);
+    const mayor = conCarga[0]?.c.kg || 1;
+    for (const p of puntos) {
+      const y = enY(alturas[indice(p.lat, p.lon)]);
+      const aire = p.red === "AIRE";
+      const alto = aire ? 5.5 : 1.3;
+      const vara = new T.Mesh(new T.CylinderGeometry(aire ? 0.16 : 0.07, aire ? 0.16 : 0.07, alto, 8), tallo);
+      vara.position.set(enX(p.lon), y + alto / 2, enZ(p.lat));
+      const material = new T.MeshStandardMaterial({ color: p.categoria.fondo, roughness: 0.55, emissive: p.categoria.fondo, emissiveIntensity: 0.25 });
+      const cabeza = new T.Mesh(aire ? new T.CylinderGeometry(1.15, 1.15, 0.9, 24) : new T.SphereGeometry(0.62, 18, 14), material);
+      cabeza.position.set(enX(p.lon), y + alto, enZ(p.lat));
+      cabeza.userData.punto = p;
+      grupos[p.red].add(vara, cabeza);
+    }
+    cifras = conCarga.map(({ p, c }, i) => {
+      const alto = Math.max(0.35, (c.kg / mayor) * ALTO_CARGA);
+      const color = colorColumna(c);
+      const columna = new T.Mesh(new T.CylinderGeometry(0.62, 0.62, alto, 20), new T.MeshStandardMaterial({ color, roughness: 0.5, emissive: color, emissiveIntensity: 0.2 }));
+      const y = enY(alturas[indice(p.lat, p.lon)]);
+      columna.position.set(enX(p.lon), y + alto / 2, enZ(p.lat));
+      columna.userData.punto = p;
+      grupos.CARGA.add(columna);
+      const el = document.createElement("span");
+      if (i < CON_CIFRA) {
+        el.textContent = `${p.codigo}: ${c.menorQue ? "< " : ""}${kilos(c.kg)} kg/día`;
+        el.className = "absolute left-0 top-0 whitespace-nowrap rounded-sm border border-stone-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-stone-900";
+        el.style.visibility = "hidden";
+        rotulos.appendChild(el);
+      }
+      return { lugar: new T.Vector3(enX(p.lon), y + alto + 0.9, enZ(p.lat)), el };
+    }).slice(0, CON_CIFRA);
+  };
 
   // ── Nombres de los municipios ──
   const centros = nombres.map((nombre, k) => {
@@ -222,12 +276,12 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
     const i = indice(lat0 - z / ESCALA, lon0 + x / kx);
     const el = document.createElement("span");
     el.textContent = nombre;
-    el.className = "absolute left-0 top-0 whitespace-nowrap rounded-sm bg-white/85 px-1.5 py-0.5 text-[11px] font-semibold text-stone-800";
+    el.className = ROTULO;
     rotulos.appendChild(el);
     return { nombre, celdas: c, lugar: new T.Vector3(x, enY(alturas[i]) + 1.6, z), el };
   });
-  // Donde no caben dos nombres queda el del municipio más grande.
-  const porTamano = [...centros].sort((a, b) => b.celdas - a.celdas);
+  // Donde no caben dos nombres queda el del municipio elegido o, si no, el del más grande.
+  let porTamano = [...centros].sort((a, b) => b.celdas - a.celdas);
 
   // ── Vista ──
   const mando = new OrbitControls(camara, dibujo.domElement);
@@ -257,7 +311,9 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
   const ubicarNombres = () => {
     const { clientWidth: w, clientHeight: h } = caja;
     const puestos: [number, number, number][] = [];
-    for (const { lugar, el } of porTamano) {
+    if (!grupos.CARGA.visible) for (const { el } of cifras) el.style.visibility = "hidden";
+    // En la vista de carga mandan las cifras de las columnas; los nombres ocupan lo que quede libre.
+    for (const { lugar, el } of [porTamano[0], ...(grupos.CARGA.visible ? cifras : []), ...porTamano.slice(1)]) {
       v.copy(lugar).project(camara);
       const [x, y] = [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h];
       const ancho = el.offsetWidth || 60;
@@ -320,8 +376,10 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
   const soltar = (e: PointerEvent) => {
     if (!toque || Math.hypot(e.clientX - toque[0], e.clientY - toque[1]) > 5) return;
     apuntar(e);
+    const punto = puntoBajo();
+    if (punto) return alElegir(punto.municipio, punto);
     const cara = rayo.intersectObject(suelo)[0]?.face;
-    alElegir(cara ? (nombres[de[cara.a] - 1] ?? null) : null);
+    alElegir(cara ? (nombres[de[cara.a] - 1] ?? null) : null, null);
   };
   dibujo.domElement.addEventListener("pointermove", mover);
   dibujo.domElement.addEventListener("pointerdown", bajar);
@@ -350,11 +408,18 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
         tintes.setXYZ(i, c.r, c.g, c.b);
       }
       tintes.needsUpdate = true;
+      centros.forEach(({ nombre, el }) => (el.className = nombre === elegido ? ROTULO_ELEGIDO : ROTULO));
+      porTamano = [...centros].sort((a, b) => Number(b.nombre === elegido) - Number(a.nombre === elegido) || b.celdas - a.celdas);
       pedir();
     },
-    ver({ agua, aire }) {
-      grupos.MDC.visible = agua;
-      grupos.AIRE.visible = aire;
+    poner(puntos) {
+      poner(puntos);
+      pedir();
+    },
+    ver({ agua, aire, carga }) {
+      grupos.MDC.visible = agua && !carga;
+      grupos.AIRE.visible = aire && !carga;
+      grupos.CARGA.visible = carga;
       pedir();
     },
     girar(si) {
@@ -382,7 +447,7 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
       });
       dibujo.dispose();
       dibujo.domElement.remove();
-      centros.forEach(({ el }) => el.remove());
+      [...centros, ...cifras].forEach(({ el }) => el.remove());
     },
   };
 }
