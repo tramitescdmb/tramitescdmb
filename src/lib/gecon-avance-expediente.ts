@@ -43,26 +43,32 @@ export function turnosDeFirma(docs: readonly DocumentoParaTurno[]): TurnoDeFirma
  * A qué parte del expediente lleva cada paso del flujo del CD-CPS en «Paso actual» (23-dic-2026): al documento del
  * A-BS-FO80 que se trabaja en ese paso o al grupo de documentos; null si el paso no tiene documento propio (se va al flujo).
  */
-const DESTINO_POR_PASO: readonly [RegExp, { fo80: number } | { grupo: string }][] = [
+type DestinoPaso = { fo80: number } | { grupo: string } | { ancla: string };
+
+const DESTINO_POR_PASO: readonly [RegExp, DestinoPaso][] = [
   [/^validar la documentacion/, { grupo: "UNIDAD_GESTORA" }],
   [/^solicitar certificado del paa/, { fo80: 7 }],
   [/^certificar existencia en el paa/, { fo80: 8 }],
   [/^expedir el cdp/, { fo80: 9 }],
   [/^elaborar el analisis del sector/, { fo80: 4 }],
   [/^elaborar estudio previo/, { fo80: 10 }],
-  [/^revisar y aprobar analisis/, { fo80: 4 }],
+  // Revisa el análisis (n.º 4), el estudio previo (n.º 10) y el anexo a la invitación (n.º 11): el grupo de Contratación.
+  [/^revisar y aprobar analisis/, { grupo: "CONTRATACION" }],
   [/^publicar la invitacion/, { fo80: 11 }],
   [/^propuesta y aceptacion/, { grupo: "OFERENTE" }],
   [/^verificar la propuesta/, { grupo: "OFERENTE" }],
   [/^evaluar idoneidad/, { fo80: 32 }],
   [/^revisar acta de idoneidad/, { fo80: 32 }],
+  // Número y fecha se escriben en «Editar datos» del encabezado; el proceso de SECOP II se enlaza en su bloque (28-dic-2026).
+  [/^asignar numero y fecha/, { ancla: "datos-contrato" }],
+  [/^proceso y contrato electronico en secop/, { ancla: "secop-ii" }],
   [/^expedir el registro presupuestal/, { fo80: 36 }],
   [/^aprobar garantias/, { fo80: 37 }],
 ];
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-export function destinoDelPaso(nombre: string): { fo80: number } | { grupo: string } | null {
+export function destinoDelPaso(nombre: string): DestinoPaso | null {
   const n = sinTildes(nombre);
   return DESTINO_POR_PASO.find(([r]) => r.test(n))?.[1] ?? null;
 }
@@ -73,5 +79,6 @@ export type AnclasDelChecklist = { porFo80: Readonly<Record<number, string>>; po
 export function anclaDelPaso(nombre: string, anclas: AnclasDelChecklist): string | null {
   const d = destinoDelPaso(nombre);
   if (!d) return null;
+  if ("ancla" in d) return d.ancla;
   return "fo80" in d ? (anclas.porFo80[d.fo80] ?? null) : (anclas.porGrupo[d.grupo] ?? null);
 }

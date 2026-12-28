@@ -767,17 +767,9 @@ export const PLANTILLAS_FLUJO: PlantillaFlujo[] = [
         cargoClave: "GECON:PRESUPUESTO",
         slaDiasHabiles: 1,
         instrucciones: "Expida el registro presupuestal del contrato aprobado y cárguelo al expediente; debe remitirse al día hábil siguiente a la solicitud (act. 24).",
-        transiciones: [{ etiqueta: "RP expedido", hacia: "garantias" }],
-      },
-      {
-        clave: "garantias",
-        nombre: "Aprobar garantías",
-        tipo: "TAREA",
-        asignacion: "CARGO",
-        cargoClave: "GECON:SERVIDOR_DESIGNADO",
-        instrucciones:
-          "Cuando el contratista cargue en SECOP II las garantías y los documentos de legalización (según el cronograma), apruebe la garantía electrónicamente y elabore el acta de aprobación de garantías (A-BS-FO62). Si el contrato no exige garantía, déjelo anotado (act. 25 y 26).",
-        transiciones: [{ etiqueta: "Garantías aprobadas o no aplican", hacia: "envio" }],
+        // Sin paso de garantías: en prestación de servicios no se exigen (decisión del usuario, 28-dic-2026). Si un estudio
+        // previo la pide, el Jefe de Contratación carga y firma el acta (A-BS-FO62, n.º 37) antes de enviar los documentos.
+        transiciones: [{ etiqueta: "RP expedido", hacia: "envio" }],
       },
       {
         clave: "envio",
@@ -992,17 +984,9 @@ export const PLANTILLAS_FLUJO: PlantillaFlujo[] = [
         cargoClave: "GECON:PRESUPUESTO",
         slaDiasHabiles: 1,
         instrucciones: "Expida el registro presupuestal del contrato aprobado y cárguelo al expediente; debe remitirse al día hábil siguiente a la solicitud (act. 24).",
-        transiciones: [{ etiqueta: "RP expedido", hacia: "garantias" }],
-      },
-      {
-        clave: "garantias",
-        nombre: "Aprobar garantías",
-        tipo: "TAREA",
-        asignacion: "CARGO",
-        cargoClave: "GECON:SERVIDOR_DESIGNADO",
-        instrucciones:
-          "Cuando el contratista cargue en SECOP II las garantías y los documentos de legalización (según el cronograma), apruebe la garantía electrónicamente y elabore el acta de aprobación de garantías (A-BS-FO62). Si el contrato no exige garantía, déjelo anotado (act. 25 y 26).",
-        transiciones: [{ etiqueta: "Garantías aprobadas o no aplican", hacia: "envio" }],
+        // Sin paso de garantías: en prestación de servicios no se exigen (decisión del usuario, 28-dic-2026). Si un estudio
+        // previo la pide, el Jefe de Contratación carga y firma el acta (A-BS-FO62, n.º 37) antes de enviar los documentos.
+        transiciones: [{ etiqueta: "RP expedido", hacia: "envio" }],
       },
       {
         clave: "envio",

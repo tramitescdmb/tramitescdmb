@@ -15,7 +15,8 @@ export type ItemMenu = {
   /** Opción principal del grupo: va arriba, en el orden en que se declara; las demás van en orden alfabético. */
   principal?: boolean;
   bloqueadoPara?: string;
-  insignia?: { valor: number; alerta: boolean; titulo: string };
+  /** «texto» va junto al número (p. ej. «1 por hacer») para que se entienda sin pasar el mouse. */
+  insignia?: { valor: number; alerta: boolean; titulo: string; texto?: string };
 };
 
 /** Bloque del menú lateral que reúne varios grupos bajo un título. `plegada`: empieza cerrado salvo que contenga la página actual. */
@@ -30,7 +31,8 @@ export type GrupoMenu = {
   lado?: "izquierda" | "derecha";
   seccion?: SeccionMenu;
   bloqueadoPara?: string;
-  insignia?: { valor: number; alerta: boolean; titulo: string };
+  /** «texto» va junto al número (p. ej. «1 por hacer») para que se entienda sin pasar el mouse. */
+  insignia?: { valor: number; alerta: boolean; titulo: string; texto?: string };
 };
 
 const rutaDe = (href: string) => href.split("?")[0]!;
@@ -119,6 +121,7 @@ function Insignia({ insignia }: { insignia: NonNullable<GrupoMenu["insignia"]> }
       aria-label={insignia.titulo}
     >
       {insignia.valor}
+      {insignia.texto ? ` ${insignia.texto}` : ""}
     </span>
   );
 }

@@ -128,11 +128,13 @@ export async function FlujoTrabajoPanel({
               {termino && (
                 <p
                   className={`mt-1 flex items-center gap-1.5 font-medium ${
-                    termino.vencido ? "text-red-600" : termino.diasHabiles <= 1 ? "text-amber-600" : "text-stone-500"
+                    termino.vencido && termino.diasHabiles > 0 ? "text-red-600" : termino.diasHabiles <= 1 ? "text-amber-600" : "text-stone-500"
                   }`}
                 >
                   {termino.vencido ? <AlertTriangle className="h-3 w-3 flex-none" aria-hidden /> : <Clock className="h-3 w-3 flex-none" aria-hidden />}
-                  {termino.vencido
+                  {termino.diasHabiles === 0
+                    ? `Vence hoy (${formatearFecha(termino.limite)})`
+                    : termino.vencido
                     ? `Término vencido hace ${termino.diasHabiles} día${termino.diasHabiles === 1 ? "" : "s"} hábil${termino.diasHabiles === 1 ? "" : "es"} (era el ${formatearFecha(termino.limite)})`
                     : `Vence el ${formatearFecha(termino.limite)} (${termino.diasHabiles} día${termino.diasHabiles === 1 ? "" : "s"} hábil${termino.diasHabiles === 1 ? "" : "es"})`}
                 </p>

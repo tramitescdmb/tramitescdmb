@@ -552,7 +552,8 @@ export default async function ContratacionAyudaPage() {
           Ya en el expediente, cada documento precontractual del A-BS-FO80 lo carga quien le corresponde (A-BS-PR29): la Unidad Gestora, el
           RT, el A-BS-FO86 y los documentos del oferente; Talento Humano, la certificación de personal; el Banco de Programas y Proyectos,
           la de registro del proyecto; Presupuesto o el Profesional líder, el CDP; Presupuesto o el Servidor designado, el RP; el Servidor
-          designado, el acta de aprobación de garantías (A-BS-PR29, act. 23 a 26); el Profesional líder, la solicitud
+          designado, el memorando (A-BS-PR29, act. 23 y 24); el Jefe de Contratación, el acta de aprobación de garantías si el estudio
+          previo la exige (Manual A-BS-MA01, num. 6.2.7.7); el Profesional líder, la solicitud
           del PAA y del CDP, el certificado del PAA, el análisis del sector, los estudios previos, la invitación, las verificaciones, el
           acta de idoneidad y el anexo complementario; la designación del supervisor, la Unidad Gestora o el jefe de la
           dependencia. En el expediente, el Servidor designado no valida documentos: su revisión es la del paso 8 en la solicitud. A los
@@ -582,7 +583,7 @@ export default async function ContratacionAyudaPage() {
           En esa misma etapa solo van a firma en GECON los documentos que se elaboran para el contrato (Manual A-BS-MA01, 2.7.1 y 2.7.2;
           A-BS-PR29): la solicitud del PAA y del CDP (la proyecta el Profesional líder y la firma el Director General), el certificado del
           PAA, el análisis del sector, los estudios previos, la invitación y el acta de idoneidad (el Jefe de la Oficina de Contratación),
-          el acta de aprobación de garantías (el servidor encargado de Contratación) y la designación del supervisor (el jefe de la
+          el acta de aprobación de garantías, si el estudio previo la exige (el Jefe de la Oficina de Contratación), y la designación del supervisor (el jefe de la
           dependencia). Lo que ya viene firmado de la
           solicitud (RT, A-BS-FO86 y certificación de Talento Humano), los documentos del oferente, las consultas en línea, el CDP, el RP y
           el anexo complementario al contrato, que no lleva firma (A-BS-PR29, act. 18), solo se revisan y se aprueban: no muestran
@@ -610,8 +611,11 @@ export default async function ContratacionAyudaPage() {
           Al aceptar la solicitud arranca el flujo «Contratación directa CD-CPS (A-BS-PR29)» en la pestaña «Flujo de trabajo» del expediente:
           PAA y CDP (con salida de rechazo), análisis del sector, estudio previo e invitación con revisión del Jefe, propuesta del oferente,
           asignación del abogado de la propuesta (Servidor designado), verificación de la propuesta, idoneidad, número y fecha del contrato
-          (profesional líder), contrato electrónico, RP, garantías y envío a la dependencia. Cada paso le corresponde a una persona o a un rol de
-          GECON, que recibe el aviso; los pasos a cargo de cada quien suman en la insignia del Panel.
+          (profesional líder), contrato electrónico, memorando, RP y envío a la dependencia. En prestación de servicios no hay paso de
+          garantías porque no se exigen. Cada paso le corresponde a una persona o a un rol de GECON, que recibe el aviso; los pasos a cargo
+          de cada quien suman en la insignia del Panel («N por hacer») y salen arriba del Panel, en «Le toca hacer», cada uno con su
+          enlace y su vencimiento. «Paso actual» lleva al documento, al grupo, a los datos del contrato o al bloque de SECOP II del paso, y
+          el botón «Subir al inicio» regresa arriba en las páginas largas.
         </p>
         <p>
           <strong>Cuenta de dominio.</strong> Al completar el paso «Invitación publicada», GECON pide a la Mesa de Ayuda la cuenta de dominio

@@ -694,7 +694,7 @@ export default async function DetalleExpedienteContractualPage({
       {sp.ok && <div className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{sp.ok}</div>}
       {sp.error && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</div>}
 
-      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+      <div id="datos-contrato" className="scroll-mt-28 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="max-w-2xl text-sm text-stone-800">{expediente.objeto}</p>
           <div className="flex flex-none items-center gap-2">
@@ -1068,6 +1068,7 @@ export default async function DetalleExpedienteContractualPage({
         </section>
       )}
 
+      <div id="secop-ii" className="scroll-mt-28">
       <SecopPanel
         expedienteId={id}
         espejo={
@@ -1088,6 +1089,7 @@ export default async function DetalleExpedienteContractualPage({
         puedeCambiarEnlace={puedeEditarDatosGenerales}
         documentoContratista={expediente.contratista?.identificacion ?? null}
       />
+      </div>
 
       <PestanasDetalle
         inicial={expediente.cerrado ? "POSTCONTRACTUAL" : expediente.etapaActual}

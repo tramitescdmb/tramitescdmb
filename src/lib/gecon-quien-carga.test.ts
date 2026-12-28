@@ -73,8 +73,8 @@ describe("quién carga cada documento precontractual del CD-CPS", () => {
     }
   });
 
-  it("el Servidor designado carga solo lo de la legalización: RP y acta de garantías (A-BS-PR29, act. 23, 24 y 26)", () => {
-    expect(deSolicitud("Acta de aprobación de garantías")).toEqual(["SERVIDOR_DESIGNADO"]);
+  it("el Servidor designado carga solo el RP; el acta de garantías es del Jefe de Contratación (Manual 6.2.7.7)", () => {
+    expect(deSolicitud("Acta de aprobación de garantías")).toEqual(["CONTRATACION"]);
     const servidor = new Set<Cargador>(["SERVIDOR_DESIGNADO"]);
     expect(puedeCargarSegunQuien(deSolicitud("Registro Presupuestal (RP)"), servidor)).toBe(true);
     for (const nombre of ["Estudios y documentos previos", "Solicitud de certificado del Plan Anual de Adquisiciones y del CDP", "Requerimiento técnico"]) {

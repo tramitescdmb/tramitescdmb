@@ -5,7 +5,8 @@
  *   - n.º 4, 8, 10, 11 y 32 (análisis del sector, certificado PAA, estudios previos, anexo e idoneidad): Proyectó quien
  *     carga (el Profesional líder) y firma el Jefe de la Oficina de Contratación.
  *   - n.º 7 (solicitud del certificado PAA y del CDP): Proyectó el Profesional líder y firma el Director General.
- *   - n.º 37 (acta de aprobación de garantías): firma quien la carga (el servidor encargado de la Oficina de Contratación).
+ *   - n.º 37 (acta de aprobación de garantías, si el estudio previo la exige): firma el Jefe de la Oficina de Contratación
+ *     (Manual A-BS-MA01, num. 6.2.7.7; decisión del usuario, 28-dic-2026).
  *   - n.º 40 (designación de supervisor): Proyectó quien carga y firma el jefe de la dependencia (el que firma el RT).
  *
  * Si quien carga es el mismo que firma, solo firma él. Si alguien no está definido (p. ej. hay dos Jefes de
@@ -29,7 +30,7 @@ export const FIRMANTE_POR_FO80: Readonly<Record<number, FirmanteFo80>> = {
   10: "JEFE_CONTRATACION",
   11: "JEFE_CONTRATACION",
   32: "JEFE_CONTRATACION",
-  37: "QUIEN_CARGA",
+  37: "JEFE_CONTRATACION",
   40: "JEFE_DEPENDENCIA",
 };
 

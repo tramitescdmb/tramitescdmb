@@ -663,7 +663,7 @@ export function objetivoDeInstancia(i: InstanciaConObjetivo): ObjetivoFlujo {
       id: e.id,
       etiqueta: e.numeroContrato ? `${e.numero} · Contrato ${e.numeroContrato}` : e.numero,
       asunto: e.objeto,
-      href: `/contratacion/expedientes/${e.id}#flujo-trabajo`,
+      href: `/contratacion/expedientes/${e.id}#flujo-trabajo-paso-actual`,
       esComunicacion: false,
       abierto: !e.cerrado && !e.eliminado,
       modulo: "GECON",

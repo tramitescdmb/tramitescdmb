@@ -109,7 +109,7 @@ describe("paso de firma del flujo", () => {
       },
     });
     expect(objetivo.modulo).toBe("GECON");
-    expect(objetivo.href).toBe("/contratacion/expedientes/c1#flujo-trabajo");
+    expect(objetivo.href).toBe("/contratacion/expedientes/c1#flujo-trabajo-paso-actual");
     const c = { asignadoAId: null, responsableAnteriorId: null, comunicacion: objetivo.ctx };
     expect(esResponsablePaso(paso("PERSONAL_ASIGNADO"), c, usuario({ usuarioId: "u-abogado" }))).toBe(true);
     expect(esResponsablePaso(paso("PERSONAL_ASIGNADO"), c, usuario({ usuarioId: "u-super" }))).toBe(false);

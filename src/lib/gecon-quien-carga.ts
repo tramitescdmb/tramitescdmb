@@ -39,7 +39,7 @@ const CONTRATACION: readonly Cargador[] = ["CONTRATACION"];
 /**
  * Quién carga cada n.º del A-BS-FO80 en la etapa precontractual. «Contratación» es el Profesional líder asignado y el
  * Jefe o Administrador de contratación; el Servidor designado solo carga lo de la legalización que le asigna el
- * A-BS-PR29 (registro presupuestal y acta de aprobación de garantías, 22-dic-2026).
+ * A-BS-PR29 (registro presupuestal, 22-dic-2026). El acta de aprobación de garantías es del Jefe de Contratación (28-dic-2026).
  */
 export const CARGA_POR_FO80: Readonly<Record<number, readonly Cargador[]>> = {
   2: UG, // Requerimiento técnico A-BS-FO85 (A-BS-PR29, act. 4)
@@ -79,7 +79,7 @@ export const CARGA_POR_FO80: Readonly<Record<number, readonly Cargador[]>> = {
   32: CONTRATACION, // Acta de verificación de idoneidad (act. 16)
   33: CONTRATACION, // Anexo complementario al contrato A-BS-FO100 (act. 17)
   36: ["PRESUPUESTO", "SERVIDOR_DESIGNADO"], // Registro presupuestal: lo pide el servidor encargado (act. 23 y 24)
-  37: ["SERVIDOR_DESIGNADO"], // Acta de aprobación de garantías A-BS-FO62: servidor encargado (act. 26)
+  37: CONTRATACION, // Acta de aprobación de garantías A-BS-FO62: la aprueba el Jefe de Contratación (Manual 6.2.7.7); en CPS no se exige
   40: ["UNIDAD_GESTORA", "JEFE_DEPENDENCIA"], // Designación del supervisor A-BS-FO74: «Subdirector Ofic. Gestora»
   42: UG, // Certificación bancaria del oferente
 };

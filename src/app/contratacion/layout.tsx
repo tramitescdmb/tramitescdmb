@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Briefcase, ShieldCheck, HelpCircle } from "lucide-react";
 import { ContratacionTabs } from "@/components/ContratacionTabs";
 import { MigaGecon } from "@/components/MigaGecon";
+import { BotonSubirInicio } from "@/components/BotonSubirInicio";
 import { AccesosRapidosExpediente } from "@/components/AccesosRapidosExpediente";
 import { accesosExpediente } from "@/lib/accesos-expediente";
 import { esSoloOferente, verificarSesion as getSession } from "@/lib/permisos";
@@ -116,6 +117,7 @@ export default async function ContratacionLayout({ children }: { children: React
       </div>
 
       <div>{children}</div>
+      <BotonSubirInicio />
     </div>
   );
 }
