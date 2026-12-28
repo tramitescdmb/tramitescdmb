@@ -38,7 +38,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
         item={{
           algoritmo: "Cruce por proximidad: distancia en línea recta entre el punto de monitoreo y cada trámite",
           mide: "Concesiones de aguas, vertimientos, ocupaciones de cauce y demás trámites con resolución a la distancia elegida de cada punto.",
-          objetivo: "Señalar qué expedientes revisar primero donde sobra carga contaminante, y qué captaciones pueden estar tomando esa agua.",
+          objetivo: "Señalar qué expedientes revisar primero donde hay exceso de carga, y qué captaciones pueden estar tomando esa agua.",
         }}
       />
       <div className="mt-4 flex flex-wrap gap-3 print:hidden">

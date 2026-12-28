@@ -31,7 +31,7 @@ describe("carga de un lugar", () => {
     expect(interpretarCarga({ ...c, kg: 172.8, admite: 21.6 })).toBe("Lleva 8 veces la carga que admite. Para cumplir el objetivo, con ese caudal, habría que reducir 151 kg/día, el 88 %.");
     expect(interpretarCarga({ ...c, kg: 50, admite: 200 })).toContain("Lleva el 25 %");
     expect(interpretarCarga({ ...c, kg: 50, admite: 200, menorQue: true })).toContain("Lleva menos de 50 kg/día y admite 200");
-    expect([{ kg: 300, admite: 200 }, { kg: 50, admite: 200, menorQue: true }, { kg: 200, admite: 200, menorQue: true }, { kg: 200, admite: 200 }, { kg: 5, admite: null }].map(balance)).toEqual(["Sobran 100 kg/día", "Margen de más de 150 kg/día", "No pasa la que admite", "Justo en el límite", "Sin objetivo de calidad comparable"]);
+    expect([{ kg: 300, admite: 200 }, { kg: 50, admite: 200, menorQue: true }, { kg: 200, admite: 200, menorQue: true }, { kg: 200, admite: 200 }, { kg: 5, admite: null }].map(balance)).toEqual(["Exceso de 100 kg/día", "Margen de más de 150 kg/día", "No pasa la que admite", "Justo en el límite", "Sin objetivo de calidad comparable"]);
     expect(interpretarCarga({ ...c, kg: 50, admite: null })).toContain("no tiene objetivo de calidad");
     expect(interpretarCarga({ ...c, kg: 50, admite: null, menorQue: true, concentracion: 5, objetivo: 2 })).toContain("menos de 5 mg/L y el objetivo de calidad es 2 mg/L");
   });

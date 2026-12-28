@@ -40,7 +40,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
         item={{
           algoritmo: "Comparación de la carga medida con la carga que admite el objetivo de calidad",
           mide: "Kilogramos de DBO5 que pasan por cada punto en un día y los que podrían pasar, con ese caudal, sin incumplir el objetivo de calidad.",
-          objetivo: "Señalar en qué puntos sobra carga contaminante y cuántos kilogramos por día habría que reducir.",
+          objetivo: "Señalar en qué puntos hay exceso de carga y cuántos kilogramos por día habría que reducir.",
         }}
       />
       {conLectura && <Interpretacion frases={frases} className="mt-4 rounded-md" />}

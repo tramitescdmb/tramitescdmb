@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { REDES, type Red } from "@/lib/red-monitoreo";
-import { catalogoRed, direccionRed, ultimosDatos } from "@/lib/red-monitoreo-datos";
+import { accesoRedMonitoreo, catalogoRed, direccionRed, ultimosDatos } from "@/lib/red-monitoreo-datos";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
+import { describir, SECCIONES } from "@/lib/red-monitoreo-secciones";
+import { DescripcionSeccion } from "@/components/red-monitoreo/DescripcionSeccion";
 import { Cita, Parrafo } from "@/components/red-monitoreo/Destacado";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { cifrasRedes } from "@/lib/red-monitoreo-portada";
@@ -16,9 +18,16 @@ const TITULOS = {
   "/red-monitoreo/mineria": "Minería de datos",
 } as const;
 
-/** Título de una vista y qué muestra en términos técnicos: en pantallas anchas, uno al lado del otro. */
-export function TituloVista({ titulo, muestra, apilado = false }: { titulo: string; muestra: string; apilado?: boolean }) {
+/** La descripción de una sección, con las tablas solo para quien inició sesión. */
+export async function DescripcionDe({ seccion, red, className }: { seccion: string; red?: Red; className?: string }) {
+  const d = SECCIONES[seccion];
+  return d ? <DescripcionSeccion descripcion={describir(d, (await accesoRedMonitoreo()).conSesion, red)} className={className} /> : null;
+}
+
+/** Título de una vista y qué muestra en términos técnicos: en pantallas anchas, uno al lado del otro. Debajo, para qué sirve y cómo se usa. */
+export function TituloVista({ titulo, muestra, apilado = false, seccion = titulo, red }: { titulo: string; muestra: string; apilado?: boolean; seccion?: string; red?: Red }) {
   return (
+    <div className="min-w-0 space-y-3">
     <div className={`space-y-2 ${apilado ? "" : "lg:flex lg:items-center lg:gap-5 lg:space-y-0 print:block print:space-y-2"}`}>
       <h1 className="flex flex-none items-center gap-2.5 text-2xl font-semibold text-stone-900">
         <Icono de={titulo} className="h-7 w-7 text-cdmb-600" />
@@ -27,6 +36,8 @@ export function TituloVista({ titulo, muestra, apilado = false }: { titulo: stri
       <div className={apilado ? "" : "lg:border-l lg:border-stone-300 lg:pl-5 print:border-0 print:pl-0"}>
         <Cita>{muestra}</Cita>
       </div>
+    </div>
+    <DescripcionDe seccion={seccion} red={red} />
     </div>
   );
 }
@@ -65,7 +76,7 @@ export async function MarcoRed({ vista, red, muestra, filtros, encabezado, child
     <div className={HOJA}>
       {encabezado}
       <div className={encabezado ? "hidden print:block" : undefined}>
-        <TituloVista titulo={TITULOS[vista]} muestra={muestra} />
+        <TituloVista titulo={TITULOS[vista]} muestra={muestra} red={red} />
       </div>
       <nav className="grid gap-2 sm:grid-cols-3 sm:gap-3 print:hidden" aria-label="Redes">
         {(Object.keys(REDES) as Red[]).map((r) => {

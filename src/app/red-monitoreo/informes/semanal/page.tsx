@@ -29,7 +29,7 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
   const disponible = disponibilidad(series.filter((s) => s.estacionId.startsWith("AIRE:") && s.parametro === contaminante.codigo));
   const encabezado = (
     <div className="space-y-5 print:hidden">
-      <TituloVista titulo="Informes" muestra={FICHA_SEMANAL} />
+      <TituloVista titulo="Informes" muestra={FICHA_SEMANAL} seccion="Reporte semanal" />
       <PestanasInforme actual="SEMANAL" />
     </div>
   );

@@ -17,7 +17,7 @@ describe("zonas por visitar", () => {
   });
 
   it("dice el motivo: la carga que sobra o el parámetro más alejado", () => {
-    expect(motivo(zonas[0].puntos[0])).toBe("Sobran 800 kg/día de DBO5");
+    expect(motivo(zonas[0].puntos[0])).toBe("Exceso de 800 kg/día de DBO5");
     expect(motivo(zonas[1].puntos[0])).toContain("Cumple el 70 % de los resultados. Coliformes fecales");
     expect(interpretarZonas(zonas, "la jurisdicción", 6)[0]).toBe("Hay 3 zonas por visitar en la jurisdicción: 1 de prioridad alta, 1 de prioridad media y 1 de prioridad baja.");
   });

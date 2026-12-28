@@ -16,7 +16,7 @@ import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme"
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { MapaMunicipio } from "@/components/red-monitoreo/MapaMunicipio";
-import { HOJA } from "@/components/red-monitoreo/Marco";
+import { DescripcionDe, HOJA } from "@/components/red-monitoreo/Marco";
 import { PeriodoPanorama } from "@/components/red-monitoreo/PeriodoPanorama";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
@@ -62,6 +62,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
         </div>
         <div className="print:hidden"><BotonImprimir texto="Ficha (PDF)" /></div>
       </header>
+      <DescripcionDe seccion="Ficha ambiental" />
       <EncabezadoImpreso filas={[[m ? "Municipio" : "Territorio", m ?? "Jurisdicción de la CDMB, 13 municipios"], ["Periodo", periodo ? intervalo(periodo.desde, periodo.hasta) : "Últimos datos cargados"], ["Fuentes", "Red de monitoreo de la CDMB, NASA IMERG, NASA FIRMS, IDEAM"]]} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] print:grid-cols-2">

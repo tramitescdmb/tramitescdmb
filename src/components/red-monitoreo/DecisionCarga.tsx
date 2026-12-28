@@ -16,6 +16,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente 
   const tono = r.sobra === null ? "#b9b3a5" : r.sobra ? PASA : CABE;
   return (
     <TarjetaTablero icon={ClipboardCheck} titulo={`Resumen para decidir: carga contaminante de ${foco ?? lugar}`} descripcion="DBO5, última muestra con caudal de cada punto" className="print:break-inside-auto!">
+      <p className="mb-4 text-sm leading-relaxed text-stone-700">Sintetiza los tres pasos de abajo: cuántos puntos superan la carga admisible, cuál tiene el mayor exceso en kg/día y qué acciones de control corresponden. El exceso es la carga que lleva el punto menos la que admite.</p>
       <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
         <dl className="grid content-start gap-4">
           {r.datos.map((d) => (
@@ -40,7 +41,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente 
       </div>
       {corrientes.length > 0 && (
         <div className="mt-5 border-t border-stone-200 pt-4">
-          <h3 className="text-sm font-semibold text-stone-900">Corrientes donde sobra carga <span className="font-normal text-stone-600">Primero, la del punto con más kilogramos por reducir</span></h3>
+          <h3 className="text-sm font-semibold text-stone-900">Corrientes con exceso de carga <span className="font-normal text-stone-600">Primero, la del punto con más kilogramos por reducir</span></h3>
           <ol className="mt-2 divide-y divide-stone-100">
             {corrientes.map((c, i) => {
               const ver = verCorriente(c.corriente);
