@@ -6,6 +6,7 @@ import { ArrowRight, Maximize2, Minimize2, X } from "lucide-react";
 import type { FilaMunicipio, Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import type { Rango } from "@/lib/red-monitoreo";
 import { COLUMNA, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
+import { CLASES, ORDEN, type Permisos } from "@/lib/red-monitoreo-cruce";
 import { interpretarPunto } from "@/lib/red-monitoreo-interpretacion";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { PanoramaDetalle } from "@/components/red-monitoreo/PanoramaDetalle";
@@ -37,6 +38,8 @@ type Props = {
   sustentos: Partial<Record<ClaveVista, ReactNode>>;
   /** Con sesión iniciada se muestran las tablas y los campos. */
   interno: boolean;
+  /** Trámites con resolución. Null para quien no puede consultar SINCA. */
+  permisos: Permisos | null;
   /** Fechas elegidas, para llevarlas a la ficha y a Carga contaminante. */
   periodo: Rango | null;
   /** El selector del periodo. Va dentro del marco para que siga a la mano en pantalla completa. */
@@ -44,7 +47,7 @@ type Props = {
 };
 
 /** El relieve con sus vistas y, al lado, las cifras de la jurisdicción o del municipio que se toque. */
-export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, textoPeriodo, prioridades, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, periodo, children }: Props) {
+export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, textoPeriodo, prioridades, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, children }: Props) {
   const [vista, setVista] = useState<ClaveVista>("relieve");
   const [elegido, setElegido] = useState<string | null>(null);
   const [tocado, setTocado] = useState<string | null>(null);
@@ -52,6 +55,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
     setElegido(m);
     setTocado(p?.id ?? null);
   };
+  const [conPermisos, setConPermisos] = useState(false);
   const [capas, setCapas] = useState({ agua: true, aire: true });
   const [completa, setCompleta] = useState(false);
   const marco = useRef<HTMLElement>(null);
@@ -89,7 +93,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
             {completa ? "Salir" : "Pantalla completa"}
           </button>
         </div>
-        <Relieve malla={malla} nombres={nombres} puntos={puntos} colores={colores} elegido={elegido} alElegir={elegir} capas={capas} carga={enCarga} girar={completa && !elegido} className={completa ? "h-full" : "h-[42rem]"} />
+        <Relieve malla={malla} nombres={nombres} puntos={puntos} colores={colores} elegido={elegido} alElegir={elegir} capas={capas} carga={enCarga} permisos={enCarga && conPermisos ? permisos?.permisos : undefined} girar={completa && !elegido} className={completa ? "h-full" : "h-[42rem]"} />
         <div className="absolute bottom-3 left-3 z-10 max-w-[18rem] rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700">
           <p className="font-semibold text-stone-900">{v.mide}</p>
           {v.leyenda.length > 0 && (
@@ -108,6 +112,13 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
               {hayCarga && [[COLUMNA.pasa, "Lleva más de la que admite"], [COLUMNA.cabe, "Lleva menos de la que admite"], [COLUMNA.sin, "Sin objetivo de calidad para DBO5"]].map(([color, texto]) => (
                 <p key={texto} className="flex items-center gap-1.5"><span className="h-3.5 w-1.5 flex-none rounded-sm" style={{ backgroundColor: color }} aria-hidden />{texto}</p>
               ))}
+              {permisos && (
+                <label className="flex cursor-pointer items-center gap-1.5 border-t border-stone-200 pt-1.5 font-semibold text-stone-900">
+                  <input type="checkbox" checked={conPermisos} onChange={(e) => setConPermisos(e.target.checked)} className="accent-cdmb-600" />
+                  Trámites con resolución
+                </label>
+              )}
+              {permisos && conPermisos && ORDEN.map((c) => <p key={c} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: CLASES[c].color }} aria-hidden />{CLASES[c].nombre}</p>)}
             </div>
           )}
           {!enCarga && <div className="mt-2 space-y-1 border-t border-stone-200 pt-2">
@@ -174,7 +185,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         frases={punto ? interpretarPunto(punto, enCarga, periodo !== null) : (interpretaciones[elegido ?? ""]?.[vista] ?? [])}
       />
     </section>
-    <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno }} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
+    <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
     <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} />
     {sustentos[vista] && (
       <Plegado opcional titulo={vista === "relieve" ? "Sustento técnico: fórmula del índice de calidad del aire" : `Sustento técnico de ${v.nombre.toLowerCase()}: fórmulas, tablas y campos`}>

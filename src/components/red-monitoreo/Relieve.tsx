@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+import { CLASES, type Permiso } from "@/lib/red-monitoreo-cruce";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { colorColumna } from "@/lib/red-monitoreo-panorama-vistas";
 
@@ -31,7 +32,7 @@ const CON_CIFRA = 6;
 const ROTULO = "absolute left-0 top-0 whitespace-nowrap rounded-sm bg-white/85 px-1.5 py-0.5 text-[11px] font-semibold text-stone-800";
 const ROTULO_ELEGIDO = "absolute left-0 top-0 z-10 whitespace-nowrap rounded-sm border-2 border-cdmb-700 bg-cdmb-200 px-2 py-0.5 text-sm font-semibold text-cdmb-950 underline underline-offset-4";
 
-type Escena = { poner: (puntos: PuntoPanorama[]) => void; pintar: (colores: Record<string, string | null> | null, elegido: string | null) => void; ver: (p: { agua: boolean; aire: boolean; carga: boolean }) => void; girar: (si: boolean) => void; enfocar: (municipio: string | null) => void; acercar: (factor: number) => void; cerrar: () => void };
+type Escena = { marcar: (permisos: Permiso[]) => void; poner: (puntos: PuntoPanorama[]) => void; pintar: (colores: Record<string, string | null> | null, elegido: string | null) => void; ver: (p: { agua: boolean; aire: boolean; carga: boolean }) => void; girar: (si: boolean) => void; enfocar: (municipio: string | null) => void; acercar: (factor: number) => void; cerrar: () => void };
 
 type Props = {
   malla: Malla;
@@ -45,12 +46,14 @@ type Props = {
   capas: { agua: boolean; aire: boolean };
   /** Cambia los puntos por columnas con la carga contaminante de cada uno. */
   carga?: boolean;
+  /** Trámites que se marcan sobre el terreno. */
+  permisos?: Permiso[];
   girar?: boolean;
   className?: string;
 };
 
 /** La jurisdicción en relieve, con sus corrientes y estaciones. Se gira y acerca con el ratón o los dedos; al tocar un municipio, queda elegido. */
-export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, capas, carga = false, girar = false, className = "" }: Props) {
+export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, capas, carga = false, permisos, girar = false, className = "" }: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const rotulos = useRef<HTMLDivElement>(null);
   const escena = useRef<Escena | null>(null);
@@ -81,6 +84,7 @@ export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, ca
   }, [terreno]);
 
   useEffect(() => escena.current?.poner(puntos), [puntos, estado]);
+  useEffect(() => escena.current?.marcar(permisos ?? []), [permisos, estado]);
   useEffect(() => escena.current?.pintar(colores, elegido), [colores, elegido, estado]);
   useEffect(() => escena.current?.enfocar(elegido), [elegido, estado]);
   useEffect(() => escena.current?.ver({ ...capas, carga }), [capas, carga, estado]);
@@ -226,6 +230,7 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
   const tallo = new T.MeshBasicMaterial({ color: "#57534e" });
   mundo.add(grupos.AIRE, grupos.MDC, grupos.CARGA);
   let cifras: { lugar: InstanceType<typeof T.Vector3>; el: HTMLElement }[] = [];
+  let marcas: InstanceType<typeof T.InstancedMesh<InstanceType<typeof T.SphereGeometry>, InstanceType<typeof T.MeshBasicMaterial>>> | null = null;
   const poner = (puntos: PuntoPanorama[]) => {
     for (const g of Object.values(grupos)) {
       for (const o of g.children as InstanceType<typeof T.Mesh>[]) {
@@ -414,6 +419,25 @@ async function crear(caja: HTMLDivElement, rotulos: HTMLDivElement, { malla, nom
     },
     poner(puntos) {
       poner(puntos);
+      pedir();
+    },
+    marcar(permisos) {
+      if (marcas) {
+        mundo.remove(marcas);
+        marcas.geometry.dispose();
+        marcas.material.dispose();
+        marcas = null;
+      }
+      if (permisos.length) {
+        const c = new T.Color();
+        const dentro = permisos.filter((p) => de[indice(p.lat, p.lon)]);
+        marcas = new T.InstancedMesh(new T.SphereGeometry(0.34, 10, 8), new T.MeshBasicMaterial(), dentro.length);
+        dentro.forEach((p, i) => {
+          marcas!.setMatrixAt(i, new T.Matrix4().makeTranslation(enX(p.lon), enY(alturas[indice(p.lat, p.lon)]) + 0.3, enZ(p.lat)));
+          marcas!.setColorAt(i, c.set(CLASES[p.clase].color));
+        });
+        mundo.add(marcas);
+      }
       pedir();
     },
     ver({ agua, aire, carga }) {
