@@ -23,7 +23,7 @@ describe("caudal frente al habitual", () => {
     const filas = filasCaudal([p("A", 90, 100), p("B", 10, 100), p("C", 40, 100, 7.2), p("D", 5, null)], permisos, 2);
     expect(filas.map((f) => [f.punto.codigo, f.concesiones])).toEqual([["C", 2], ["B", 0], ["A", 0], ["D", 0]]);
     const t = interpretarCaudal("la jurisdicción", filas, 2);
-    expect(t[0]).toBe("De 3 puntos de la jurisdicción con caudal habitual conocido, 2 tuvieron en su último aforo menos del 50 % de ese caudal, 1 estuvo dentro de lo habitual y 0 por encima.");
+    expect(t[0]).toBe("De 3 puntos de la jurisdicción con caudal habitual conocido, 2 tuvieron en su última medición menos del 50 % de ese caudal, 1 estuvo dentro de lo habitual y 0 por encima.");
     expect(t[1]).toContain("C (Río C): 40 L/s");
     expect(t[2]).toBe("1 de los 2 puntos con caudal bajo tiene concesiones cerca.");
   });

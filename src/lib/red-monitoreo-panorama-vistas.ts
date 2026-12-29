@@ -92,7 +92,7 @@ export const ESCALAS = {
   columna: { nombre: "Columnas: carga de cada punto", mide: "DBO5 en kg/día, frente a la que admite su objetivo de calidad", pasos: [{ fondo: COLUMNA.pasa, nombre: "Lleva más de la que admite" }, { fondo: COLUMNA.cabe, nombre: "Lleva menos de la que admite" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad comparable" }] },
   concesiones: { nombre: "Concesiones de aguas", mide: "Círculos alrededor del punto elegido", pasos: [{ fondo: CLASES.concesion.color, nombre: "Concesión con resolución" }] },
   tramites: { nombre: "Trámites con resolución", mide: "Círculos alrededor del punto elegido", pasos: ORDEN.map((c) => ({ fondo: CLASES[c].color, nombre: CLASES[c].nombre })) },
-  caudal: { nombre: "Puntos: caudal frente al habitual", mide: "Último aforo, en L/s, frente a la mediana de los anteriores", pasos: ORDEN_CAUDAL.map((k) => ({ fondo: NIVELES_CAUDAL[k].fondo, nombre: `${NIVELES_CAUDAL[k].nombre}: ${NIVELES_CAUDAL[k].criterio[0].toLowerCase()}${NIVELES_CAUDAL[k].criterio.slice(1)}` })) },
+  caudal: { nombre: "Puntos: caudal frente al habitual", mide: "Última medición, en litros por segundo, frente al valor central de las anteriores", pasos: ORDEN_CAUDAL.map((k) => ({ fondo: NIVELES_CAUDAL[k].fondo, nombre: `${NIVELES_CAUDAL[k].nombre}: ${NIVELES_CAUDAL[k].criterio[0].toLowerCase()}${NIVELES_CAUDAL[k].criterio.slice(1)}` })) },
   lluvia: { nombre: "Lluvia", mide: VISTAS_RELIEVE.lluvia.mide, pasos: VISTAS_RELIEVE.lluvia.leyenda },
   incendios: { nombre: "Incendios", mide: VISTAS_RELIEVE.incendios.mide, pasos: VISTAS_RELIEVE.incendios.leyenda },
   territorio: { nombre: "Páramo y áreas protegidas", mide: VISTAS_RELIEVE.territorio.mide, pasos: VISTAS_RELIEVE.territorio.leyenda },

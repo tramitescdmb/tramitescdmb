@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FICHA_CUMPLIMIENTO } from "@/lib/red-monitoreo-fichas";
 import { METODOS } from "@/lib/red-monitoreo-metodos";
 import { VISTAS_RELIEVE } from "@/lib/red-monitoreo-panorama-vistas";
-import { DESCRIPCION_VISTA, describir, SECCIONES, TABLAS } from "@/lib/red-monitoreo-secciones";
+import { DESCRIPCION_VISTA, describir, SECCIONES, TABLAS, terminosDe } from "@/lib/red-monitoreo-secciones";
 
 const pantallas = readdirSync("src/app/red-monitoreo", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("page.tsx")).map((f) => readFileSync(`src/app/red-monitoreo/${f}`, "utf8")).join("\n");
 const todas = [...Object.values(SECCIONES), ...Object.values(DESCRIPCION_VISTA)];
@@ -25,5 +25,12 @@ describe("descripción de cada sección", () => {
 
   it("sin preguntas ni proveedores", () => {
     expect(todas.flatMap((d) => Object.values(d)).filter((t) => /[¿?]|Oracle/.test(t))).toEqual([]);
+  });
+
+  it("explica los términos técnicos que usa y no dice «con permiso»", () => {
+    const de = (k: keyof typeof DESCRIPCION_VISTA) => terminosDe(DESCRIPCION_VISTA[k]).map((t) => t.nombre);
+    expect(de("caudal")).toEqual(expect.arrayContaining(["Aforo", "Caudal", "Caudal habitual", "Concesión de aguas", "Captación"]));
+    expect(de("carga")).toEqual(expect.arrayContaining(["Carga contaminante", "DBO5", "Concentración", "Vertimiento", "Trámite con resolución"]));
+    expect(todas.flatMap((d) => Object.values(d)).filter((t) => /con permiso/i.test(t))).toEqual([]);
   });
 });
