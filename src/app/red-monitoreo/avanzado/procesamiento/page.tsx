@@ -10,6 +10,7 @@ import { ARCHIVO, totalesArchivo } from "@/lib/red-monitoreo-incendios";
 import { CODIGOS_INDICE } from "@/lib/red-monitoreo-indices-carga";
 import { seriesMedidas, sinRepetidas } from "@/lib/red-monitoreo-portada";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 
@@ -94,6 +95,10 @@ export default async function ProcesamientoPage() {
         <Indicador icon={ShieldAlert} valor={cifra(rechazados)} etiqueta="Registros rechazados en el control de calidad" tono="neutro" />
       </div>
 
+      <UnoALaVez
+        rotulo="Recorrido de los datos"
+        resultados={[
+          { nombre: "Datos cargados por red", icono: "Alcance de los datos", contenido: (
       <TarjetaTablero icon={Database} titulo="Datos cargados por red" descripcion={actualizado ? `Última carga: ${fechaTexto(new Date(actualizado).toLocaleDateString("en-CA", { timeZone: "America/Bogota" }))}` : undefined} sinRelleno>
         <ul className="divide-y divide-stone-100 text-sm">
           <li className="hidden grid-cols-[2fr_1fr_1fr_1fr_3fr] gap-3 px-5 py-2 text-xs font-medium text-stone-600 md:grid" aria-hidden>
@@ -123,7 +128,8 @@ export default async function ProcesamientoPage() {
           <p className="border-t border-stone-100 px-5 py-2 text-xs text-stone-600">Las estaciones automáticas del aire aparecen también en Hidrometeorología con su lluvia, temperatura y humedad; en los totales se cuentan una vez.</p>
         )}
       </TarjetaTablero>
-
+          ) },
+          { nombre: "Etapas del procesamiento", icono: "Procesamiento de datos", contenido: (
       <TarjetaTablero icon={FolderTree} titulo="Etapas del procesamiento">
         <ol className="grid gap-x-8 gap-y-4 md:grid-cols-2">
           {etapas.map((e, i) => (
@@ -151,7 +157,8 @@ export default async function ProcesamientoPage() {
           ))}
         </ol>
       </TarjetaTablero>
-
+          ) },
+          { nombre: "Técnicas de análisis", icono: "Método de cálculo", contenido: (
       <TarjetaTablero icon={Sigma} titulo="Técnicas de análisis aplicadas" sinRelleno className="print:break-inside-auto!">
         <ul className="divide-y divide-stone-100 text-sm">
           <li className="hidden grid-cols-[2fr_2.4fr_1.2fr] gap-4 px-5 py-2 text-xs font-medium text-stone-600 md:grid" aria-hidden>
@@ -170,6 +177,9 @@ export default async function ProcesamientoPage() {
           ))}
         </ul>
       </TarjetaTablero>
+          ) },
+        ]}
+      />
     </>
   );
 }

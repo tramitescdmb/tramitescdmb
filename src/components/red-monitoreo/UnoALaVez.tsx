@@ -11,8 +11,10 @@ export type Resultado = { nombre: string; icono?: string; /** Tema que reúne va
  * que la contiene. Al repetir la consulta se conserva el elegido. Impreso salen todos. El rótulo distingue lo que se recuerda de cada
  * pantalla: no se repite entre pantallas con listas distintas.
  */
-export function UnoALaVez({ rotulo, resultados }: { rotulo: string; resultados: Resultado[] }) {
-  const [pedido, setPedido] = useState(resultados[0]?.nombre);
+export function UnoALaVez({ rotulo, resultados, mando, soloElegido = false }: { rotulo: string; resultados: Resultado[]; /** Quien abre un resultado desde otra parte de la pantalla lleva la cuenta del elegido. */ mando?: { elegido: string; alElegir: (nombre: string) => void }; /** No arma los demás ni los imprime. */ soloElegido?: boolean }) {
+  const [propio, setPropio] = useState(resultados[0]?.nombre);
+  const mandado = mando !== undefined;
+  const pedido = mando?.elegido ?? propio;
   const caja = useRef<HTMLDivElement>(null);
   const actual = Math.max(0, resultados.findIndex((r) => r.nombre === pedido));
   const clave = `red-resultado:${rotulo}`;
@@ -21,19 +23,21 @@ export function UnoALaVez({ rotulo, resultados }: { rotulo: string; resultados: 
   const grupos = [...Map.groupBy(resultados, (r) => r.grupo)];
 
   const elegir = (nombre: string) => {
-    setPedido(nombre);
+    if (mando) mando.alElegir(nombre);
+    else setPropio(nombre);
     try {
-      sessionStorage.setItem(clave, nombre);
+      if (!mando) sessionStorage.setItem(clave, nombre);
     } catch {}
     if ((caja.current?.getBoundingClientRect().top ?? 0) < 0) caja.current?.scrollIntoView();
   };
 
   useEffect(() => {
+    if (mandado) return;
     const abrir = () => {
       const ancla = window.location.hash && document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
       const nombre = ancla && caja.current?.contains(ancla) ? ancla.closest<HTMLElement>("[data-resultado]")?.dataset.resultado : undefined;
       if (nombre) {
-        setPedido(nombre);
+        setPropio(nombre);
         requestAnimationFrame(() => caja.current?.scrollIntoView());
       }
       return Boolean(nombre);
@@ -41,12 +45,12 @@ export function UnoALaVez({ rotulo, resultados }: { rotulo: string; resultados: 
     if (!abrir()) {
       try {
         const guardado = sessionStorage.getItem(clave);
-        if (guardado) setPedido(guardado);
+        if (guardado) setPropio(guardado);
       } catch {}
     }
     window.addEventListener("hashchange", abrir);
     return () => window.removeEventListener("hashchange", abrir);
-  }, [clave]);
+  }, [clave, mandado]);
 
   const mover = (i: number, atras: boolean) =>
     resultados[i] && (
@@ -108,11 +112,11 @@ export function UnoALaVez({ rotulo, resultados }: { rotulo: string; resultados: 
         </div>
       </nav>
       <div className="min-w-0" data-guia="resultado">
-        {resultados.map((r, i) => (
+        {resultados.map((r, i) => (soloElegido && i !== actual ? null : (
           <div key={r.nombre} data-resultado={r.nombre} className={i === actual ? "print:mb-5" : "hidden print:mb-5 print:block"}>
             {r.contenido}
           </div>
-        ))}
+        )))}
         <div className="mt-3 flex flex-wrap justify-between gap-2 print:hidden">
           {mover(actual - 1, true)}
           {mover(actual + 1, false)}

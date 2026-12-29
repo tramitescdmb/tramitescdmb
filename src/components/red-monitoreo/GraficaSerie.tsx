@@ -47,7 +47,7 @@ export function GraficaSerie({
   const lienzo = useRef<SVGSVGElement>(null);
   useEffect(() => {
     if (!lienzo.current) return;
-    const observador = new ResizeObserver(([e]) => setAncho(Math.max(280, Math.round(e.contentRect.width))));
+    const observador = new ResizeObserver(([e]) => e.contentRect.width > 0 && setAncho(Math.max(280, Math.round(e.contentRect.width))));
     observador.observe(lienzo.current);
     return () => observador.disconnect();
   }, []);

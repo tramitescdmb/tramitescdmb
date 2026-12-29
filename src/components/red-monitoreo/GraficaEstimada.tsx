@@ -26,7 +26,7 @@ export function GraficaEstimada({ puntos, unidad, titulo, limite, marca, porMes 
   const lienzo = useRef<SVGSVGElement>(null);
   useEffect(() => {
     if (!lienzo.current) return;
-    const observador = new ResizeObserver(([e]) => setAncho(Math.max(300, Math.round(e.contentRect.width))));
+    const observador = new ResizeObserver(([e]) => e.contentRect.width > 0 && setAncho(Math.max(300, Math.round(e.contentRect.width))));
     observador.observe(lienzo.current);
     return () => observador.disconnect();
   }, []);

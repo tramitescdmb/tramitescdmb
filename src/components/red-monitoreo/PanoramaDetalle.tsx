@@ -9,6 +9,7 @@ import type { FilaMunicipio, Prioridad, PuntoPanorama } from "@/lib/red-monitore
 import { claseAgua, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { TarjetaTablero } from "@/components/tablero";
 import { type Permisos, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
+import { resumirDecision } from "@/lib/red-monitoreo-decision";
 import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
 import { DecisionCarga } from "@/components/red-monitoreo/DecisionCarga";
 import { EscenarioCarga } from "@/components/red-monitoreo/EscenarioCarga";
@@ -98,7 +99,11 @@ export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridade
   const propios = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (elegido ? x.municipio === elegido : x.municipio));
   if (vista === "carga")
     return (
-      <>
+      <PasosCarga
+        paso={pasos.paso}
+        alCambiar={pasos.cambiar}
+        contenidos={{
+          0: resumirDecision(propios(puntos), permisos, radio.km, punto?.codigo) && (
         <DecisionCarga
           lugar={lugar}
           puntos={propios(puntos)}
@@ -114,12 +119,13 @@ export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridade
             } : null;
           }}
         />
-        <PasosCarga paso={pasos.paso} alCambiar={pasos.cambiar} conTramites={permisos !== null} />
-        {pasos.paso === 1 && <CargaLugar lugar={lugar} puntos={propios(puntos)} frases={frasesCarga} interno={interno} conMunicipio={!elegido} foco={punto?.codigo} />}
-        {pasos.paso === 2 && <RecorridoCargas key={`${donde}|${rio}`} {...{ recorridos, interno }} inicio={rio ? { rio } : inicio} municipio={elegido} punto={punto?.codigo} />}
-        {pasos.paso === 4 && <EscenarioCarga lugar={lugar} puntos={propios(puntos)} foco={punto?.codigo} />}
-        {pasos.paso === 3 && permisos && <CrucePermisos lugar={punto?.codigo ?? lugar} datos={permisos} puntos={(punto ? [punto] : propios(puntos)).flatMap(paraCruce)} radio={radio} unico={Boolean(punto)} />}
-      </>
+          ),
+          1: <CargaLugar lugar={lugar} puntos={propios(puntos)} frases={frasesCarga} interno={interno} conMunicipio={!elegido} foco={punto?.codigo} />,
+          2: <RecorridoCargas key={`${donde}|${rio}`} {...{ recorridos, interno }} inicio={rio ? { rio } : inicio} municipio={elegido} punto={punto?.codigo} />,
+          3: permisos && <CrucePermisos lugar={punto?.codigo ?? lugar} datos={permisos} puntos={(punto ? [punto] : propios(puntos)).flatMap(paraCruce)} radio={radio} unico={Boolean(punto)} />,
+          4: <EscenarioCarga lugar={lugar} puntos={propios(puntos)} foco={punto?.codigo} />,
+        }}
+      />
     );
   if (vista === "agua") {
     const suyos = propios(prioridades).slice(0, PRIORIDADES);
