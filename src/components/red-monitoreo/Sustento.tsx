@@ -6,12 +6,13 @@ import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 /** El símbolo, escrito como en la fórmula. Solo recibe LaTeX del código. */
 const Simbolo = ({ latex }: { latex: string }) => <span className="whitespace-nowrap" dangerouslySetInnerHTML={{ __html: katex.renderToString(latex, { throwOnError: false }) }} />;
 
-/** Las tablas y los campos se muestran a quien entra con su usuario; en la consulta pública basta con saber que es la base institucional. */
+/** Las tablas y los campos solo los ve el administrador; a los demás les basta con saber que es la base institucional. */
 function Origen({ d, interno }: { d: DatoFormula; interno: boolean }) {
   if (!d.tabla) return <>{d.fuente}</>;
-  if (!interno) return <>Base institucional de la CDMB</>;
+  if (!interno) return <>{d.fuente ?? "Base institucional de la CDMB"}</>;
   return (
     <>
+      {d.fuente && <span className="block">{d.fuente}, con:</span>}
       <code className="font-semibold text-stone-900">{d.tabla}</code>
       <span className="block text-stone-600">{d.campo}</span>
     </>

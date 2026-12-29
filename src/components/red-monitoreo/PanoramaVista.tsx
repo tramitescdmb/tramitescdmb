@@ -50,7 +50,8 @@ type Props = {
   /** Qué muestra, para qué sirve y cómo se usa cada vista. */
   descripciones: Record<ClaveVista, Descripcion>;
   /** Las fechas de lo que se ve, en palabras. */
-  textoPeriodo: string;
+  /** De qué fechas son los datos de cada vista. */
+  fechas: Record<ClaveVista, string>;
   prioridades: Prioridad[];
   rangoAgua: Rango | null;
   rangoLluvia: Rango | null;
@@ -82,7 +83,7 @@ const SIN_CAPAS: typeof CAPAS_TERRITORIO = [];
 const ubicar = ({ id, lat, lon }: { id: string; lat: number; lon: number }) => ({ id, lat, lon });
 
 /** El mapa con sus vistas y, al lado, las cifras de la jurisdicción o del municipio que se toque. */
-export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, descripciones, textoPeriodo, prioridades, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, avance, detalles, caudal, inicio, children }: Props) {
+export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, descripciones, fechas, prioridades, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, avance, detalles, caudal, inicio, children }: Props) {
   const [vista, setVista] = useState<ClaveVista>(inicio.vista);
   const [elegido, setElegido] = useState<string | null>(inicio.municipio);
   const [paso, setPaso] = useState<Paso>(inicio.paso);
@@ -136,6 +137,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   }, [vista, elegido, municipios, total, delLugar, puntos, deAvance, base, caudal, permisos]);
   const zonas = useMemo(() => delLugar.filter((z) => !nivel || z.nivel === nivel), [delLugar, nivel]);
   const zona = enZonas ? (delLugar.find((z) => z.id === zonaId) ?? null) : null;
+  // La estación, el aforo o la carga de un punto ya dicen su día en la interpretación.
+  const deFechas = enAvance ? "" : periodo ? fechas[vista] : aforo || (punto && (punto.red === "AIRE" || enCarga)) ? "" : punto ? fechas.agua : fechas[vista];
   const deZona = useMemo(() => (zona && permisos ? tramitesDeZona(zona, permisos.permisos) : null), [zona, permisos]);
   const entornoZona = useMemo<Entorno | null>(() => (zona ? { ...ubicar(zona.puntos[0]), km: RADIO_ZONA, cerca: deZona ?? [], puntos: zona.puntos.map((p) => ({ ...ubicar(p), rotulo: rotuloPuntoZona(p), color: NIVELES[p.nivel].fondo, ficha: fichaPuntoZona(p) })) } : null), [zona, deZona]);
   const marcas = useMemo<MarcaZona[]>(() => (enZonas ? zonas.map((z) => ({ ...ubicar(z.puntos[0]), n: z.n, fondo: NIVELES[z.nivel].fondo, texto: NIVELES[z.nivel].texto, titulo: `Zona ${z.n}: ${lugarDeZona(z).corriente}, ${lugarDeZona(z).municipio}. ${motivo(z.puntos[0])}` })) : []), [enZonas, zonas]);
@@ -294,7 +297,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         </dl>}
         <Interpretacion
           className="border-t border-stone-200"
-          sobre={`${aforo ? `caudal de ${aforo.punto.codigo}` : enAvance ? `avance de ${conAvance?.codigo ?? elegido ?? "la jurisdicción"}${base ? `, ${base} frente a ${avance.actual}` : ""}` : zona ? `zona ${zona.n}, ${lugarDeZona(zona).municipio}` : punto ? (punto.nombre.includes(punto.codigo) ? punto.nombre : `${punto.codigo}, ${punto.nombre}`) : `${v.nombre.toLowerCase()} de ${elegido ?? "la jurisdicción"}`}${enAvance ? "" : `, ${textoPeriodo}`}`}
+          sobre={`${aforo ? `caudal de ${aforo.punto.codigo}` : enAvance ? `avance de ${conAvance?.codigo ?? elegido ?? "la jurisdicción"}${base ? `, ${base} frente a ${avance.actual}` : ""}` : zona ? `zona ${zona.n}, ${lugarDeZona(zona).municipio}` : punto ? (punto.nombre.includes(punto.codigo) ? punto.nombre : `${punto.codigo}, ${punto.nombre}`) : `${v.nombre.toLowerCase()} de ${elegido ?? "la jurisdicción"}`}${deFechas && `, ${deFechas}`}`}
           // En carga, cuántos puntos superan su máximo y dónde está el mayor exceso lo dice el resumen de abajo.
           frases={enCaudal ? (aforo ? interpretarPuntoCaudal(aforo, km) : interpretarCaudal(elegido ?? "la jurisdicción", filasAforo, km)) : enAvance ? (base ? (conAvance ? interpretarPuntoAvance(conAvance, base, avance.actual) : interpretarAvance(elegido ?? "la jurisdicción", deAvance, base, avance.actual)) : ["No hay un año anterior con el que se pueda comparar este periodo."]) : zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce ? interpretarCruce(cruce, cerca, km, false) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? []).filter((_, i, xs) => !enCarga || xs.length < 3 || i !== 1)}
         />
@@ -320,8 +323,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       <UnoALaVez
         rotulo="Resumen de la jurisdicción"
         resultados={[
-          { nombre: "Situación por tema", icono: "Interpretación", contenido: <ResumenTemas lugar={elegido ?? "la jurisdicción"} periodo={textoPeriodo} temas={temas} alAbrir={(k) => { setVista(k); marco.current?.scrollIntoView({ behavior: "smooth" }); }} /> },
-          { nombre: "Estado por municipio", icono: "Municipio", contenido: <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} /> },
+          { nombre: "Situación por tema", icono: "Interpretación", contenido: <ResumenTemas lugar={elegido ?? "la jurisdicción"} periodo={fechas.relieve} temas={temas} alAbrir={(k) => { setVista(k); marco.current?.scrollIntoView({ behavior: "smooth" }); }} /> },
+          { nombre: "Estado por municipio", icono: "Municipio", contenido: <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo: fechas.relieve, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} /> },
           ...extras,
         ]}
       />

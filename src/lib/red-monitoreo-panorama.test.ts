@@ -1,6 +1,7 @@
 import { balance } from "@/lib/red-monitoreo-cargas-texto";
 import { describe, expect, it } from "vitest";
 import { interpretar, interpretarCarga } from "@/lib/red-monitoreo-interpretacion";
+import { fechasVista } from "@/lib/red-monitoreo-panorama-cifras";
 import { leerPeriodoPanorama, mesesEnteros, resumirCargas, type FilaMunicipio, type Panorama, type PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 
 const limites = { desde: "2016-02-01", hasta: "2026-11-20" };
@@ -43,5 +44,26 @@ describe("carga de un lugar", () => {
     expect(frases[0]).toContain("Aun así, ese punto cumple");
     expect(frases[1]).toContain("El mayor exceso está en B");
     expect(frases[1]).toContain("reducir 60 kg/día, el 67 %");
+  });
+});
+
+describe("fechas de cada tema", () => {
+  const datos = (extra: object) => ({ periodo: null, rangoAire: { desde: "2026-02-11", hasta: "2027-02-10" }, rangoAgua: { desde: "2025-02-21", hasta: "2027-02-20" }, rangoLluvia: { desde: "2027-01", hasta: "2027-01" }, rangoIncendios: { desde: "2026-02-28", hasta: "2027-02-27" }, ...extra }) as unknown as Panorama;
+
+  it("salen de los datos: al cargar 2027 cambian solas", () => {
+    const f = fechasVista(datos({}));
+    expect(f.agua).toBe("21 de febrero de 2025 a 20 de febrero de 2027");
+    expect(f.lluvia).toBe("enero de 2027");
+    expect(f.relieve).toContain("aire, 11 de febrero de 2026 a 10 de febrero de 2027");
+    expect(Object.values(f).join()).not.toMatch(/últimos datos/i);
+  });
+
+  it("con un periodo elegido, Resumen muestra ese periodo", () => {
+    const periodo = { desde: "2026-01-01", hasta: "2026-12-31" };
+    expect(fechasVista(datos({ periodo })).relieve).toBe("1 de enero de 2026 a 31 de diciembre de 2026");
+  });
+
+  it("si un tema no tiene datos en esas fechas, lo dice", () => {
+    expect(fechasVista(datos({ rangoAire: null })).relieve).toContain("aire, sin datos");
   });
 });

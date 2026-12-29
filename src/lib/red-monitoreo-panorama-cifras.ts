@@ -2,8 +2,8 @@ import { cambioLluvia, kilos, textoMeses } from "@/lib/red-monitoreo-cargas-text
 import type { DatoPanel } from "@/components/red-monitoreo/PanoramaVista";
 import { resumirCargas, type FilaMunicipio, type Panorama } from "@/lib/red-monitoreo-panorama";
 import { CATEGORIAS_AGUA, categoriaAgua, textoIca7 } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
-import { claseAgua, claseCarga, VISTAS_RELIEVE } from "@/lib/red-monitoreo-panorama-vistas";
+import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
+import { claseAgua, claseCarga, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 
 const entero = (n: number) => Math.round(n).toLocaleString("es-CO");
 const parte = (a: number, b: number) => Math.floor((a / b) * 100);
@@ -29,19 +29,42 @@ export function totalJurisdiccion(p: Panorama): FilaMunicipio {
   };
 }
 
+/** De qué fechas son las cifras de cada vista. Salen de los datos cargados: cambian solas con cada carga. */
+export function fechasVista(p: Panorama): Record<ClaveVista, string> {
+  const de = (r: { desde: string; hasta: string } | null) => (r ? intervalo(r.desde, r.hasta) : "sin datos");
+  const agua = de(p.rangoAgua);
+  const lluvia = p.rangoLluvia ? textoMeses(p.rangoLluvia) : "sin datos";
+  const temas: [string, string][] = [["aire", de(p.rangoAire)], ["agua y carga", agua], ["lluvia", lluvia], ["incendios", de(p.rangoIncendios)]];
+  return {
+    relieve: p.periodo ? de(p.periodo) : `Datos usados: ${temas.map(([t, f]) => `${t}, ${f}`).join("; ")}`,
+    zonas: agua,
+    agua,
+    carga: agua,
+    // Compara dos periodos: los nombra la pantalla.
+    avance: "",
+    caudal: p.periodo ? de(p.periodo) : "último aforo de cada punto",
+    lluvia,
+    incendios: de(p.rangoIncendios),
+    territorio: "",
+  };
+}
+
 /** Las seis cifras del panel, iguales para la jurisdicción y para cada municipio. */
 export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
   const total = f.municipio === "";
+  const delLugar = p.puntos.filter((x) => x.red === "AIRE" && (total ? x.municipio : x.municipio === f.municipio));
+  const mayorAire = f.aire && delLugar.find((x) => x.valor === String(f.aire!.ica));
+  const entre = (r: { desde: string; hasta: string } | null) => (r ? ` entre el ${fechaTexto(r.desde)} y el ${fechaTexto(r.hasta)}` : "");
   const color = (c: { fondo: string } | null | undefined) => (c ? { fondo: c.fondo, texto: "#000000" } : undefined);
   return [
     f.aire
-      ? { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, ${p.periodo ? "en su día típico (mediana)" : "último día válido"}. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite en ${p.periodo ? "el periodo" : "el último año con datos"}.` }
-      : { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: `El SVCA no tiene estación con datos ${p.periodo ? "de esas fechas" : "recientes"} en ${total ? "la jurisdicción" : "el municipio"}.` },
+      ? { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, ${p.periodo || !mayorAire ? "en su día típico (mediana)" : `medido el ${fechaTexto(mayorAire.fecha)}`}. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite${entre(p.rangoAire)}.` }
+      : { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: `El SVCA no tiene estación con datos ${p.rangoAire ? entre(p.rangoAire).trim() : ""} en ${total ? "la jurisdicción" : "el municipio"}.` },
     f.agua?.evaluados
       ? { icono: "Corrientes hídricas", vista: "agua", rotulo: "Objetivos de calidad del agua", valor: `${parte(f.agua.cumplen, f.agua.evaluados)} %`, color: color(claseAgua(f.agua.cumplen / f.agua.evaluados)), detalle: `${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)} resultados cumplen, en ${plural(p.prioridades.filter((x) => (total ? x.municipio : x.municipio === f.municipio)).length, "punto", "puntos")} con objetivo fijado. ICA7 central: ${textoIca7(f.agua.mediana)}, ${f.agua.categoria.nombre.toLowerCase()}.` }
       : f.agua
         ? { icono: "Corrientes hídricas", vista: "agua", rotulo: "Calidad del agua, ICA7", valor: `${textoIca7(f.agua.mediana)} · ${f.agua.categoria.nombre}`, color: f.agua.categoria, detalle: `Valor central de ${plural(f.agua.puntos, "punto", "puntos")}. Sus corrientes no tienen objetivos de calidad cargados.` }
-        : { icono: "Corrientes hídricas", vista: "agua", rotulo: "Calidad del agua", valor: "Sin muestras", detalle: p.periodo ? "Ningún punto con ICA7 en esas fechas." : "Ningún punto con muestra en los dos últimos años con datos." },
+        : { icono: "Corrientes hídricas", vista: "agua", rotulo: "Calidad del agua", valor: "Sin muestras", detalle: `Ningún punto con ICA7${entre(p.rangoAgua)}.` },
     f.carga
       ? {
           icono: "Carga contaminante",

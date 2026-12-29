@@ -1,3 +1,6 @@
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
+import { ARCHIVO } from "@/lib/red-monitoreo-incendios";
+
 /** Documentación de los análisis de «Minería de datos»: de dónde sale la información de cada función, cómo se calcula, su margen de error y sus límites. */
 
 export type Fuente = { nombre: string; entidad: string; lee: string; actualiza: string; condiciones?: string; enlace?: string };
@@ -34,7 +37,7 @@ const INCENDIOS: Fuente = {
   nombre: "FIRMS, incendios activos por satélite",
   entidad: "NASA. Satélite NOAA-20, operado por la NOAA. Sensor VIIRS de 375 m, colección 2",
   lee: "Fecha, hora, coordenadas, confianza y tipo de cada punto de calor en Colombia y Venezuela. Se cuentan los de vegetación en los 13 municipios de la jurisdicción de la CDMB y hasta 300 km de su límite, sin los de confianza baja.",
-  actualiza: "Año en curso: se consulta a la NASA cada tres horas (todo el año con la clave gratuita de FIRMS; sin ella, solo los últimos siete días). De 2022 a 2025: archivos anuales de Colombia y Venezuela, que la NASA amplía al terminar cada año.",
+  actualiza: `Del ${fechaTexto(ARCHIVO.desde)} al ${fechaTexto(ARCHIVO.hasta)}: archivos anuales de Colombia y Venezuela. Desde el día siguiente: se consulta a la NASA cada tres horas (todos los días con la clave gratuita de FIRMS; sin ella, solo los últimos siete).`,
   condiciones: "Datos abiertos, de uso libre con mención de la fuente.",
   enlace: "https://firms.modaps.eosdis.nasa.gov/",
 };

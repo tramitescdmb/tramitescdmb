@@ -1,7 +1,7 @@
 import type { Admisible, PuntoCarga, Repeticion, TramoCarga } from "@/lib/red-monitoreo-cargas";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
+import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
 import type { FilaMunicipio, Panorama, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { interpretarZonas, puntosPorVisitar, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
 import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
@@ -69,10 +69,13 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
 function agua(p: Panorama, f: FilaMunicipio, lugar: string, peor: Panorama["prioridades"][number] | undefined): string[] {
   if (!f.agua) return [`Ningún punto de ${lugar} tiene ICA7 en estas fechas: no se puede evaluar la calidad del agua.`];
   if (!f.agua.evaluados) return [`El valor central del ICA7 en ${lugar} es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}. Sus corrientes no tienen objetivo de calidad cargado, así que no se mide cumplimiento.`];
-  const parte = f.agua.cumplen / f.agua.evaluados;
+  const { cumplen, evaluados } = f.agua;
+  const fallan = evaluados - cumplen;
   return [
-    `Muestras del ${intervalo(p.rangoAgua!.desde, p.rangoAgua!.hasta)}. ${parte >= 0.8 ? "Al menos ocho de cada diez resultados están dentro de lo fijado para los usos del agua." : parte >= 0.6 ? "Entre dos y cuatro de cada diez resultados incumplen." : "Más de cuatro de cada diez resultados incumplen."}`,
-    ...(peor && peor.cumplen < peor.evaluados ? [`El punto con menor cumplimiento es ${peor.codigo} (${peor.corriente}).${peor.peor ? ` El parámetro más alejado de su objetivo es ${peor.peor.parametro}.` : ""}`] : []),
+    fallan
+      ? `Incumplen ${numero(fallan)} de ${plural(evaluados, "resultado evaluado", "resultados evaluados")}, el ${porciento(fallan / evaluados)}. Se comparan con el objetivo de calidad de cada tramo.`
+      : `Los ${numero(evaluados)} resultados evaluados cumplen el objetivo de calidad de su tramo.`,
+    ...(peor && peor.cumplen < peor.evaluados ? [`El menor cumplimiento está en el punto ${peor.codigo} (${peor.corriente}): cumplen ${numero(peor.cumplen)} de ${numero(peor.evaluados)} resultados.${peor.peor ? ` El parámetro más alejado de su objetivo es ${peor.peor.parametro}. Valor central: ${numero(peor.peor.valor)}${peor.peor.unidad ? ` ${peor.peor.unidad}` : ""}; objetivo: ${peor.peor.objetivo}.` : ""}`] : []),
   ];
 }
 
@@ -103,9 +106,8 @@ function lluvia(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): s
 
 function incendios(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): string[] {
   if (f.incendios === null || !p.rangoIncendios) return ["El periodo queda por fuera del archivo de incendios, que empieza en 2022."];
-  const fechas = intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta);
   const orden = [...p.municipios].sort((a, b) => b.incendios! - a.incendios!);
-  if (!f.incendios) return [`El satélite no detectó puntos de incendio en ${lugar}, ${fechas}.`];
+  if (!f.incendios) return [`El satélite no detectó puntos de incendio en ${lugar}.`];
   return [
     total
       ? `Donde más hubo fue en ${orden[0].municipio}, con el ${porciento(orden[0].incendios! / f.incendios)} del total.`

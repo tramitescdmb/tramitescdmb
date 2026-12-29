@@ -3,7 +3,7 @@ import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 
 /**
  * Descripción con la que abre cada sección del módulo, para quien la presenta o la ve por primera vez. `muestra` solo va en las que
- * no la tienen junto al título. `tablas` son las de la base institucional y solo salen con sesión iniciada.
+ * no la tienen junto al título. `tablas` son las de la base institucional y solo las ve el administrador.
  */
 export type Descripcion = { muestra?: string; sirve: string; uso: string; datos: string; tablas?: string };
 

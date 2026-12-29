@@ -1,5 +1,7 @@
 import { HORAS_MINIMAS, type Parametro, type Red } from "@/lib/red-monitoreo";
 import { ANIOS_HISTORICO } from "@/lib/red-monitoreo-estadistica";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
+import { ARCHIVO } from "@/lib/red-monitoreo-incendios";
 import { EXPLICACION_ICO } from "@/lib/red-monitoreo-ico";
 import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { TECNICAS, type FormulaExplicada } from "@/lib/red-monitoreo-tecnicas";
@@ -123,7 +125,7 @@ export function formulasDe(p: P): FormulaExplicada[] {
 
 /** Dónde consultar los datos que no son de la CDMB. */
 export const EXTERNAS = {
-  incendios: { entidad: "NASA, sistema FIRMS", que: "Puntos de calor en vegetación que detecta el sensor VIIRS del satélite NOAA-20: fecha, hora, coordenadas y confianza", actualiza: "Cada tres horas para el año en curso; archivos anuales de 2022 a 2025", enlace: "https://firms.modaps.eosdis.nasa.gov/" },
+  incendios: { entidad: "NASA, sistema FIRMS", que: "Puntos de calor en vegetación que detecta el sensor VIIRS del satélite NOAA-20: fecha, hora, coordenadas y confianza", actualiza: `Archivos anuales hasta el ${fechaTexto(ARCHIVO.hasta)}; desde el día siguiente, cada tres horas`, enlace: "https://firms.modaps.eosdis.nasa.gov/" },
   lluvia: { entidad: "NASA, proyecto POWER (lluvia IMERG)", que: "Lluvia de cada mes estimada por satélite, con un valor por zona de 11 × 11 km", actualiza: "Mensual, en los primeros días del mes siguiente", enlace: "https://power.larc.nasa.gov/" },
   normales: { entidad: "IDEAM", que: "Lluvia normal de cada mes: promedio de 1991 a 2020 en las estaciones de la jurisdicción. Con ella se corrige el dato del satélite", actualiza: "Cada diez años", enlace: "https://www.datos.gov.co/d/nsz2-kzcq" },
   protegidas: { entidad: "Parques Nacionales Naturales de Colombia, registro RUNAP", que: "Límite, nombre y categoría de las áreas protegidas inscritas", actualiza: "Copia guardada en el SIC", enlace: "https://runap.parquesnacionales.gov.co/" },

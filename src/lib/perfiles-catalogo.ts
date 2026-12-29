@@ -268,6 +268,7 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
   { clave: "redMonitoreo.mineria", modulo: "RED_MONITOREO", nombre: "Minería de datos", acciones: ["LEER"] },
   { clave: "redMonitoreo.constructor", modulo: "RED_MONITOREO", nombre: "Constructor de informes («Mis informes»)", acciones: ["LEER"], etiquetas: { LEER: "Usar" } },
   { clave: "redMonitoreo.sincronizacion", modulo: "RED_MONITOREO", nombre: "Sincronización de datos", acciones: ["ACTUALIZAR"], etiquetas: { ACTUALIZAR: "Sincronizar" } },
+  { clave: "redMonitoreo.tablas", modulo: "RED_MONITOREO", nombre: "Tablas y campos de la base de datos en el sustento técnico", acciones: ["LEER"] },
 ];
 
 export const FUNCIONALIDAD_POR_CLAVE = new Map(FUNCIONALIDADES.map((f) => [f.clave, f]));
