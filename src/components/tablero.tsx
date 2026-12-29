@@ -171,8 +171,8 @@ export function TarjetaTablero({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={`flex scroll-mt-20 flex-col overflow-hidden rounded-md border border-stone-200 bg-white ${className}`}>
-      <div className="flex items-center justify-between gap-3 border-b border-stone-200 px-5 py-3">
+    <section id={id} className={`tarjeta-tablero flex scroll-mt-20 flex-col overflow-hidden rounded-md border border-stone-200 bg-white ${className}`}>
+      <div className="tarjeta-cabecera flex items-center justify-between gap-3 border-b border-stone-200 px-5 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {icon && <Burbuja icon={icon} tono={tono} />}
           <div className="min-w-0">

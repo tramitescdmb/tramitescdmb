@@ -68,7 +68,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
   return (
     <>
       <PresentacionMetodo metodo={m} />
-      <form key={`${p.codigo}|${elegida?.estacion.id}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-3 print:hidden">
+      <form key={`${p.codigo}|${elegida?.estacion.id}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-3 print:hidden">
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Contaminante</Rotulo>
           <select name="parametro" defaultValue={p.codigo} className={CAMPO}>

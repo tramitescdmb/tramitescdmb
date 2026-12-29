@@ -41,7 +41,7 @@ export const PresentacionMetodo = ({ metodo: m }: { metodo: Metodo }) => (
   <>
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1 basis-72">
-        <TituloVista apilado titulo={m.nombre} muestra={m.objeto} />
+        <TituloVista titulo={m.nombre} muestra={m.objeto} />
       </div>
       <BotonImprimir />
     </div>

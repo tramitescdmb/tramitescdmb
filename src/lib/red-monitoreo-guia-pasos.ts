@@ -31,7 +31,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
       { en: '[data-guia="leyenda"]', titulo: "Los colores", texto: "Aquí se lee lo que significa cada color del tema elegido." },
       { en: '[data-guia="panel"]', titulo: "Las cifras", texto: "Resumen de la jurisdicción o del municipio elegido. El botón de abajo abre su ficha ambiental, lista para imprimir.", haga: "Cambie el municipio en la lista." },
       { en: '[data-guia="interpretacion"]', titulo: "La interpretación", texto: "Explica en palabras lo que muestra el mapa. Cambia con el tema, el municipio y las fechas." },
-      { ...LISTA(""), texto: "El resumen para decidir, el exceso de cada punto, la cuenta de un punto, el tramo donde aumenta la carga, los trámites cercanos y el escenario de reducción. Cada nombre abre uno." },
+      { ...LISTA(""), texto: "En Resumen están la situación de cada tema, con el sitio más crítico y el seguimiento, y el estado de cada municipio. En Carga contaminante están el resumen, el exceso de cada punto, la cuenta, el tramo donde aumenta, los trámites cercanos y el escenario. Cada nombre abre uno." },
     ],
   },
   "/red-monitoreo/municipio": {

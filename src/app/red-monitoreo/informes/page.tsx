@@ -57,7 +57,7 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
     <div className="space-y-5">
       {encabezado}
       <CoberturaPeriodo key={filtros} red={red} inicial={cubiertas} periodo={c.rango} parametros={red === "AIRE" ? PARAMETROS.filter((p) => p.red === "AIRE" && tieneIca(p.codigo)).map((p) => p.codigo) : null}>
-      <form action="/red-monitoreo/informes" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <form action="/red-monitoreo/informes" className="grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4">
         <input type="hidden" name="red" value={red} />
         <CampoPeriodo desde={c.rango.desde} hasta={c.rango.hasta} clave={null} disponible={c.disponible} limites={limites} meses={meses} conRapidos={false} />
         <SelectorEstaciones

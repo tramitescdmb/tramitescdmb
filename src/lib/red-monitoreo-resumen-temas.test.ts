@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { temasDe } from "@/lib/red-monitoreo-resumen-temas";
+import type { FilaCaudal } from "@/lib/red-monitoreo-caudal";
+import type { FilaMunicipio, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+
+const fila = (municipio: string, x: Partial<FilaMunicipio> = {}) => ({ municipio, aire: null, agua: null, carga: null, lluvia: null, incendios: null, ...x }) as FilaMunicipio;
+const punto = (codigo: string, kg: number, admite: number | null) => ({ id: codigo, codigo, municipio: "Girón", carga: { corriente: "Río de Oro", kg, admite, fecha: "2025-10-29" } }) as unknown as PuntoPanorama;
+const sin = { municipios: [], zonas: [], puntos: [], avance: [], base: null, caudal: [] };
+
+describe("situación por tema", () => {
+  it("no inventa temas cuando no hay datos o todo está dentro de lo normal", () => {
+    expect(temasDe({ ...sin, lugar: fila("") })).toEqual([]);
+    expect(temasDe({ ...sin, lugar: fila("", { incendios: 0, lluvia: { mm: 90, normal: 100 }, aire: { ica: 73, categoria: { nombre: "Aceptable" } as never, estaciones: 1, sobre: 0 } }), puntos: [punto("A", 50, 100)] })).toEqual([]);
+  });
+
+  it("cuenta los puntos con exceso solo entre los que tienen carga máxima y señala el mayor", () => {
+    const [a] = temasDe({ ...sin, lugar: fila(""), puntos: [punto("A", 300, 100), punto("B", 900, 100), punto("C", 50, 100), punto("D", 999, null)] });
+    expect(a).toMatchObject({ vista: "carga", cifra: "2 de 3", nivel: "alto" });
+    expect(a.critico).toBe("Río de Oro, punto B. Exceso de 800 kg/día de DBO5");
+  });
+
+  it("en la jurisdicción nombra el municipio más crítico y en un municipio da su propio dato", () => {
+    const vetas = fila("Vetas", { lluvia: { mm: 44, normal: 100 }, incendios: 1 });
+    const municipios = [fila("Girón", { lluvia: { mm: 60, normal: 100 }, incendios: 1200 }), vetas];
+    const todo = temasDe({ ...sin, municipios, lugar: fila("", { lluvia: { mm: 57, normal: 100 }, incendios: 1201 }) });
+    expect(todo.map((a) => [a.vista, a.cifra, a.critico])).toEqual([["lluvia", "43 %", "Vetas, 56 % por debajo"], ["incendios", "1.201", "Girón, con 1.200"]]);
+    const [lluvia, incendio] = temasDe({ ...sin, municipios, lugar: vetas });
+    expect(lluvia.critico).toBe("44 mm, de 100 mm normales");
+    expect(incendio.situacion).toBe("punto detectado por el satélite");
+  });
+
+  it("no menciona concesiones a quien no puede consultarlas", () => {
+    const f = (concesiones: number | null) => [{ punto: { codigo: "GY-01", corriente: "Río Frío" }, nivel: "bajo", relacion: 0.25, concesiones }] as unknown as FilaCaudal[];
+    expect(temasDe({ ...sin, lugar: fila(""), caudal: f(null) })[0].critico).not.toContain("concesi");
+    expect(temasDe({ ...sin, lugar: fila(""), caudal: f(3) })[0].critico).toContain("3 concesiones de aguas cerca");
+  });
+});

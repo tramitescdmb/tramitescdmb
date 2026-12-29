@@ -67,7 +67,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
     <div className={HOJA}>
       <EncabezadoCumplimiento vista="niveles" episodios />
       <CoberturaPeriodo key={direccionRed({ contaminante: elegido?.codigo, estacion: seleccion, desde: periodo.desde, hasta: periodo.hasta })} red="AIRE" inicial={cubiertas} periodo={consultado} parametros={picos(columnas)}>
-        <form action="/red-monitoreo/niveles" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
+        <form action="/red-monitoreo/niveles" className="grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
           <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} limites={limites} meses={meses} />
           <SelectorConDatos name="contaminante" rotulo="Contaminante" defecto={elegido?.codigo ?? ""} opciones={[{ valor: "", nombre: "Todos", parametros: picos(contaminantes) }, ...contaminantes.map((c) => ({ valor: c.codigo, nombre: c.nombre, parametros: picos([c]) }))]} />
           <SelectorEstaciones opciones={estacionesRed.map(({ id, nombre, municipio }) => ({ id, nombre, municipio }))} elegidas={seleccion} />

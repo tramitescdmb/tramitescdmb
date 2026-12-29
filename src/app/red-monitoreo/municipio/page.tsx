@@ -52,7 +52,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
   const carga = { lugar, puntos, frases: lecturas.carga, interno: conSesion, conMunicipio: !m, conLectura: true };
   return (
     <div className={HOJA}>
-      <div data-guia="municipio" className="space-y-5 print:contents">
+      <div data-guia="municipio" className="space-y-3 print:contents">
       {periodos && <PeriodoPanorama ruta="/red-monitoreo/municipio" filtros={{ nombre: m }} periodo={periodo} {...periodos} />}
       <FiltroMunicipio municipios={p.municipios.map((x) => x.municipio)} elegido={m} enlace={(x) => `/red-monitoreo/municipio?${direccionRed({ nombre: x, ...periodo })}`} />
       </div>
@@ -62,12 +62,12 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
             Panorama de la jurisdicción
           </Link>
-          <h1 className="text-3xl font-semibold text-stone-900">Ficha ambiental de {lugar}</h1>
+          <h1 className="text-2xl font-semibold leading-tight text-stone-900">Ficha ambiental de {lugar}</h1>
           <p className="text-sm text-stone-600">{subtitulo(f)}. {periodo ? `Periodo: ${intervalo(periodo.desde, periodo.hasta)}.` : "Últimos datos cargados."}</p>
         </div>
         <div data-guia="descargas" className="print:hidden"><BotonImprimir texto="Ficha (PDF)" /></div>
       </header>
-      <DescripcionDe seccion="Ficha ambiental" />
+      <div className="flex flex-wrap"><DescripcionDe seccion="Ficha ambiental" /></div>
       <EncabezadoImpreso filas={[[m ? "Municipio" : "Territorio", m ?? "Jurisdicción de la CDMB, 13 municipios"], ["Periodo", periodo ? intervalo(periodo.desde, periodo.hasta) : "Últimos datos cargados"], ["Fuentes", "Red de monitoreo de la CDMB, NASA IMERG, NASA FIRMS, IDEAM"]]} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] print:grid-cols-2">
@@ -106,7 +106,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
         <dl className="grid gap-x-8 gap-y-4 md:grid-cols-2 print:grid-cols-2">
           {(["relieve", "agua", "lluvia", "incendios", "territorio"] as ClaveVista[]).map((k) => (
             <div key={k} className="print:break-inside-avoid">
-              <dt className="text-sm font-semibold text-stone-900">{k === "relieve" ? "Aire y altura" : VISTAS_RELIEVE[k].nombre}</dt>
+              <dt className="text-sm font-semibold text-stone-900">{k === "relieve" ? "Aire" : VISTAS_RELIEVE[k].nombre}</dt>
               {lecturas[k].filter((t) => k !== "relieve" || !t.startsWith("Agua:")).map((t) => <dd key={t} className="text-sm leading-relaxed text-stone-700">{t}</dd>)}
             </div>
           ))}

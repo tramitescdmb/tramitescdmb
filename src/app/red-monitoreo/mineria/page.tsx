@@ -187,7 +187,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       {/* En el PDF las tarjetas son más largas que una página: se parten entre un apartado y otro, sin separar la gráfica de su título. */}
       <div className="space-y-5 print:[&_section]:!block print:[&_section]:!break-inside-auto print:[&_section>:not(:last-child)]:break-after-avoid print:[&_section>:last-child>:first-child:not(:only-child)]:break-inside-avoid">
       <CoberturaPeriodo key={enlace(actual)} red={red} inicial={cubiertas} periodo={consultado} parametros={[p.codigo]}>
-        <form action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)] print:hidden">
+        <form action="/red-monitoreo/mineria" className="grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)] print:hidden">
           <input type="hidden" name="red" value={red} />
           {vista && <input type="hidden" name="vista" value={vista} />}
           <CampoPeriodo desde={desde} hasta={hasta} clave={clave} disponible={disponible} limites={c.limites} meses={c.meses} />

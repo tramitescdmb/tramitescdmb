@@ -177,7 +177,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
     <div className={HOJA}>
       <EncabezadoCumplimiento vista="rios" episodios={descarga} />
       <CoberturaPeriodo key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} red="MDC" inicial={cubiertas} periodo={consultado} parametros={[c.parametro.codigo]}>
-        <form action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,0.8fr)] print:hidden">
+        <form action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,0.8fr)] print:hidden">
           <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} limites={c.limites} meses={c.meses} />
           <SelectorConDatos name="rio" rotulo="Corriente" defecto={rio.clave} opciones={rios.map((r) => ({ valor: r.clave, nombre: r.nombre, estaciones: r.puntos.flatMap((codigo) => agua.get(codigo)?.id ?? []) }))} />
           <SelectorConDatos name="parametro" rotulo="Parámetro" defecto={c.parametro.codigo} opciones={c.parametros.map((p) => ({ valor: p.codigo, nombre: p.nombre, parametros: [p.codigo] }))} />

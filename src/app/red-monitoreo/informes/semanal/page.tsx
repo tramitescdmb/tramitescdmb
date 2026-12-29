@@ -52,7 +52,7 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
     <div className="space-y-5">
       <style>{`@media print { @page { size: letter landscape; margin: 8mm } body { background: #fff } header { display: none } }`}</style>
       {encabezado}
-      <form key={`${contaminante.codigo}${rango.desde}`} action="/red-monitoreo/informes/semanal" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-3 print:hidden">
+      <form key={`${contaminante.codigo}${rango.desde}`} action="/red-monitoreo/informes/semanal" className="grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-3 print:hidden">
         <CampoFecha name="semana" rotulo="Semana que contiene el día" inicial={pedida ?? disponible.hasta} limites={disponible} meses={meses.AIRE} />
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Contaminante</Rotulo>

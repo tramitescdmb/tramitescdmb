@@ -49,7 +49,7 @@ export function MenuRed({ mineria, informes }: { mineria: boolean; informes: boo
       {gruposVisibles(mineria, informes).map(({ nombre, vistas }) => {
         const activo = vistas.some((v) => esta(ruta, v));
         return (
-          <Link key={nombre} prefetch={false} href={`${vistas[0].href}${consulta}`} aria-current={activo ? "page" : undefined} className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium leading-tight ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+          <Link key={nombre} prefetch={false} href={`${vistas[0].href}${consulta}`} aria-current={activo ? "page" : undefined} className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium leading-tight ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
             <Icono de={nombre} />
             {nombre}
           </Link>
@@ -67,11 +67,11 @@ export function SubmenuRed({ mineria, informes }: { mineria: boolean; informes: 
   const grupo = gruposVisibles(mineria, informes).find((g) => g.vistas.some((v) => esta(ruta, v)));
   if (!grupo || grupo.vistas.length < 2) return null;
   return (
-    <nav className="mb-5 flex flex-wrap gap-2 print:hidden" aria-label={grupo.nombre}>
+    <nav className="mb-3 flex flex-wrap gap-2 print:hidden" aria-label={grupo.nombre}>
       {grupo.vistas.map((v) => {
         const activa = esta(ruta, v);
         return (
-          <Link key={v.href} prefetch={false} href={`${v.href}${consulta}`} aria-current={activa ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium ${activa ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800 ring-1 ring-cdmb-600" : "border-stone-300 bg-white text-stone-700 hover:border-cdmb-600 hover:bg-cdmb-50"}`}>
+          <Link key={v.href} prefetch={false} href={`${v.href}${consulta}`} aria-current={activa ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-[13px] font-medium ${activa ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800 ring-1 ring-cdmb-600" : "border-stone-300 bg-white text-stone-700 hover:border-cdmb-600 hover:bg-cdmb-50"}`}>
             <Icono de={v.nombre} />
             {v.nombre}
           </Link>

@@ -16,12 +16,12 @@ export default async function RedMonitoreoLayout({ children }: { children: React
   if (mineria) after(async () => void (await import("@/lib/red-monitoreo-incendios")).prepararIncendios());
   const ancho = "mx-auto w-full max-w-6xl px-4 sm:px-6";
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="red-monitoreo flex flex-1 flex-col">
       <Suspense>
         <Progreso />
       </Suspense>
       <header className="border-b-[3px] border-cdmb-600 bg-white">
-        <div className={`${ancho} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3`}>
+        <div className={`${ancho} flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 py-2`}>
           <Link prefetch={false} href="/red-monitoreo/panorama" className="flex min-w-0 items-center gap-2.5">
             {config.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -80,11 +80,11 @@ export default async function RedMonitoreoLayout({ children }: { children: React
         </div>
       </header>
       {puede && !publico && (
-        <p className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800 print:hidden" role="status">
+        <p className="bg-amber-50 px-4 py-0.5 text-center text-xs text-amber-800 print:hidden" role="status">
           Consulta pública desactivada
         </p>
       )}
-      <div data-guia="contenido" className={`${ancho} flex-1 py-6 lg:py-8 print:max-w-none print:p-0`}>
+      <div data-guia="contenido" className={`${ancho} flex-1 py-4 print:max-w-none print:p-0`}>
         {puede ? (
           <>
             <SubmenuRed mineria={mineria} informes={descarga} />
@@ -96,7 +96,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
           </div>
         )}
       </div>
-      <footer className="mt-12 border-t border-stone-200 bg-white print:hidden">
+      <footer className="mt-8 border-t border-stone-200 bg-white print:hidden">
         <div className={`${ancho} flex flex-col gap-1 py-5 text-xs text-stone-500 sm:flex-row sm:justify-between`}>
           <p>Corporación Autónoma Regional para la Defensa de la Meseta de Bucaramanga</p>
           <p>© {new Date().getFullYear()} CDMB</p>

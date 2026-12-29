@@ -192,7 +192,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
   relieve: {
     muestra: "Cómo están el aire, el agua, la lluvia, los incendios y las áreas de conservación en los 13 municipios.",
     sirve: "Abrir una reunión de Dirección o con una alcaldía con las cifras del municipio a la vista: qué tan limpio está el aire, si el agua cumple, cuánto llovió, cuántos incendios hubo y cuánto páramo tiene.",
-    uso: "Al tocar un municipio, una estación o un punto se abre su ficha con las cifras. «Relieve 3D» muestra las montañas. Las demás vistas muestran un solo tema.",
+    uso: "Al tocar un municipio, una estación o un punto se abre su ficha con las cifras. Debajo del mapa, «Situación por tema» dice qué está por fuera de la norma o de lo habitual, dónde es más crítico y qué seguimiento corresponde. «Relieve 3D» muestra las montañas. Las demás vistas muestran un solo tema.",
     datos: "Estaciones de aire y muestras de agua de la CDMB, satélites de la NASA y normales del IDEAM",
     tablas: `Aire: ${TABLAS.AIRE}. Agua: ${TABLAS.MDC}`,
   },
