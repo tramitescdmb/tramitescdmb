@@ -42,6 +42,18 @@ export const SECCIONES: Record<string, Descripcion> = {
     datos: TRES,
     tablas: TODAS,
   },
+  "Análisis estadístico": {
+    sirve: "Saber si un parámetro sube o baja con los años, en qué meses cambia y qué datos raros hay que verificar.",
+    uso: "Se eligen la red, el parámetro y la estación. En la lista se abre un resultado a la vez, con su gráfica y su conclusión.",
+    datos: TRES,
+    tablas: TODAS,
+  },
+  "Inferencia técnica": {
+    sirve: "Explicar en un concepto técnico o en una reunión por qué un valor es alto, y decidir qué verificar en campo.",
+    uso: "«Resumen» trae la conclusión de todas las inferencias. En la lista se abre cada una con las cifras que la respaldan. La explicación es la más probable; no prueba la causa.",
+    datos: TRES,
+    tablas: TODAS,
+  },
   "Hallazgos del mes": {
     sirve: "Preparar el informe mensual: qué estaciones y puntos revisar primero y qué datos faltan.",
     uso: "Se elige el mes. Cada red trae su conclusión y la lista de lo que se apartó de lo usual.",

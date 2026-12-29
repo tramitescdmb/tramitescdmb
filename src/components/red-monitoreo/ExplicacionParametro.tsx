@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { parametroDe, type Red } from "@/lib/red-monitoreo";
 import { explicarParametro } from "@/lib/red-monitoreo-parametros";
 import { useCobertura } from "@/components/red-monitoreo/Cobertura";
@@ -30,9 +31,20 @@ export function ExplicacionParametro({ red, parametro }: { red: Red; parametro: 
       <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-cdmb-50 text-cdmb-700">
         <Icono de={codigo} className="h-4 w-4" />
       </span>
-      <p className="min-w-0">
-        <strong className="font-semibold text-stone-900">{parametroDe(red, codigo)?.nombre}.</strong> <span className="italic text-stone-800">{frase}</span> {resto}
-      </p>
+      <div className="min-w-0">
+        <p>
+          <strong className="font-semibold text-stone-900">{parametroDe(red, codigo)?.nombre}.</strong> <span className="italic text-stone-800">{frase}</span>
+        </p>
+        {resto && (
+          <details className="group">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-cdmb-800 hover:underline [&::-webkit-details-marker]:hidden">
+              Más sobre este parámetro
+              <ChevronDown className="h-3.5 w-3.5 flex-none transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <p className="mt-1">{resto}</p>
+          </details>
+        )}
+      </div>
     </div>
   );
 }

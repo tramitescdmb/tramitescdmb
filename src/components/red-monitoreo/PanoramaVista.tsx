@@ -173,7 +173,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   return (
     <>
     <section ref={marco} className={`grid border border-stone-200 bg-white lg:grid-cols-[minmax(0,1fr)_21rem] ${completa ? "h-screen grid-rows-[auto_auto_minmax(0,1fr)_auto]" : "rounded-md"} print:hidden`}>
-      <div className="relative z-20 border-b border-stone-200 px-4 py-3 lg:col-span-2">{children}</div>
+      <div data-guia="periodo" className="relative z-20 border-b border-stone-200 px-4 py-3 lg:col-span-2">{children}</div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-2 lg:col-span-2">
         <div role="group" aria-label="Vista del mapa" className="flex flex-wrap gap-1">
           {(Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => (
@@ -193,7 +193,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           <DescripcionSeccion descripcion={descripciones[vista]} />
         </div>
       )}
-      <div className="relative min-w-0 bg-[#f3f7f4]">
+      <div data-guia="mapa" className="relative min-w-0 bg-[#f3f7f4]">
         {vista === "relieve" && (
           <div role="group" aria-label="Tipo de mapa" className="absolute right-3 top-3 z-10 flex gap-1 rounded-md border border-stone-300 bg-white p-1 print:hidden">
             {([[false, "Mapa", Plano], [true, "Relieve 3D", Mountain]] as const).map(([k, rotulo, Signo]) => (
@@ -209,7 +209,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         ) : (
           <MapaPanorama puntos={enAvance ? (puntosAvance ?? SIN_PUNTOS) : (puntosAforo ?? puntos)} colores={colores} elegido={elegido} alElegir={elegir} capas={visibles} carga={enCarga} entorno={entorno ?? entornoAforo ?? entornoZona} zonas={marcas} alTocarZona={setZonaId} contexto={vista === "territorio" ? CAPAS_TERRITORIO : SIN_CAPAS} fichaPunto={(p) => fichaPunto(p, vista === "relieve" || vista === "agua" ? prioridades.find((x) => x.id === p.id) : undefined)} fichaMunicipio={fichaMunicipio} className={completa ? "h-full" : "h-full min-h-[42rem]"} />
         )}
-        <div className={`absolute bottom-3 left-3 z-10 max-w-[18rem] rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700 ${cerca || zona ? "hidden sm:block" : ""}`}>
+        <div data-guia="leyenda" className={`absolute bottom-3 left-3 z-10 max-w-[18rem] rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700 ${cerca || zona ? "hidden sm:block" : ""}`}>
           {!enCarga && <p className="font-semibold text-stone-900">{zona ? `Zona ${zona.n}, ${lugarDeZona(zona).corriente}` : vista === "territorio" ? "Páramo y áreas protegidas" : v.mide}</p>}
           {zona && <p className="mt-1">Cada cuadro es un punto donde la CDMB toma muestras de agua. El color es su prioridad:</p>}
           {!enCarga && v.leyenda.length > 0 && (
@@ -258,7 +258,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         </div>
       </div>
 
-      <aside className="flex min-h-0 flex-col overflow-y-auto border-t border-stone-200 lg:border-l lg:border-t-0" aria-live="polite">
+      <aside data-guia="panel" className="flex min-h-0 flex-col overflow-y-auto border-t border-stone-200 lg:border-l lg:border-t-0" aria-live="polite">
         <div className="flex items-start justify-between gap-2 border-b border-stone-200 px-4 py-3">
           <div>
             <h2 className="text-lg font-semibold leading-tight text-stone-900">{elegido ?? "Toda la jurisdicción"}</h2>
@@ -302,12 +302,14 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         </div>
       </aside>
       {!completa && <TablaColores titulo={`Tabla de colores: ${v.nombre.toLowerCase()}`} escalas={escalas} sinDato={!enZonas && !enCarga && !enAvance && !enCaudal} className="border-t border-stone-200 px-4 py-3 lg:col-span-2" />}
+      <div data-guia="interpretacion" className="lg:col-span-2">
       <Interpretacion
-        className="border-t border-stone-200 lg:col-span-2"
+        className="border-t border-stone-200"
         sobre={`${aforo ? `caudal de ${aforo.punto.codigo}` : enAvance ? `avance de ${conAvance?.codigo ?? elegido ?? "la jurisdicción"}${base ? `, ${base} frente a ${avance.actual}` : ""}` : zona ? `zona ${zona.n}, ${lugarDeZona(zona).municipio}` : punto ? (punto.nombre.includes(punto.codigo) ? punto.nombre : `${punto.codigo}, ${punto.nombre}`) : `${v.nombre.toLowerCase()} de ${elegido ?? "la jurisdicción"}`}${enAvance ? "" : `, ${textoPeriodo}`}`}
         // En carga, cuántos puntos pasan y dónde más sobra lo dice el resumen de abajo.
         frases={enCaudal ? (aforo ? interpretarPuntoCaudal(aforo, km) : interpretarCaudal(elegido ?? "la jurisdicción", filasAforo, km)) : enAvance ? (base ? (conAvance ? interpretarPuntoAvance(conAvance, base, avance.actual) : interpretarAvance(elegido ?? "la jurisdicción", deAvance, base, avance.actual)) : ["No hay un año anterior con el que se pueda comparar este periodo."]) : zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce ? interpretarCruce(cruce, cerca, km, false) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? []).filter((_, i, xs) => !enCarga || xs.length < 3 || i !== 1)}
       />
+      </div>
     </section>
     {enAvance && base && <AvanceCorrientes key={`${elegido}|${conAvance?.codigo}`} lugar={elegido ?? "la jurisdicción"} puntos={deAvance} base={base} actual={avance.actual} elegido={conAvance?.codigo} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
     {enCaudal && <CaudalPuntos lugar={elegido ?? "la jurisdicción"} filas={filasAforo} km={km} elegido={aforo?.punto.id} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}

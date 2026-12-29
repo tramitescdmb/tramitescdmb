@@ -210,7 +210,7 @@ export const GUIAS_RED: Guia[] = [
     id: "red-vistas",
     modulo: "RED_MONITOREO",
     titulo: "Función de cada vista",
-    preguntas: ["qué hay en la red de monitoreo", "por dónde empiezo", "para qué sirve cada opción del menú", "qué vistas tiene el módulo", "qué puedo hacer en la red de monitoreo"],
+    preguntas: ["qué hay en la red de monitoreo", "por dónde empiezo", "para qué sirve cada opción del menú", "qué vistas tiene el módulo", "qué puedo hacer en la red de monitoreo", "hay una guía paso a paso", "no entiendo la pantalla"],
     claves: ["vistas", "menu", "empezar", "opciones", "red de monitoreo"],
     respuesta: "El módulo reúne los datos de calidad del aire, corrientes hídricas e hidrometeorología. El menú superior muestra solo las vistas que su usuario tiene habilitadas, y «Volver al SIC» regresa a los demás módulos.",
     pasos: [
@@ -225,6 +225,7 @@ export const GUIAS_RED: Guia[] = [
       "«Estado de la red», arriba a la derecha: días con dato válido y equipos que dejaron de reportar.",
       "«Sincronización»: actualización de los datos desde la base institucional.",
       "«Mis informes», arriba a la derecha: informes propios con gráficas, texto e imágenes (Constructor de informes).",
+      "«Guía paso a paso», arriba, señala cada parte de la pantalla y dice para qué sirve. El control señalado se puede usar sin salir de la guía.",
       "El signo de interrogación, arriba a la derecha, abre esta ayuda.",
     ],
     enlaces: [{ texto: "Panorama", href: "/red-monitoreo/panorama" }],
@@ -361,7 +362,7 @@ export const GUIAS_RED: Guia[] = [
     preguntas: ["cómo sé si la contaminación sube o baja", "qué es la minería de datos", "ver la tendencia de una estación", "cómo se interpreta el análisis", "analizar todas las estaciones a la vez", "qué significa la fórmula", "qué significa el valor p", "por qué sube la contaminación", "dónde está la inferencia técnica"],
     claves: ["mineria", "tendencia", "sube", "baja", "analisis", "algoritmo", "interpretacion", "comportamiento mensual", "semanal", "inferencia", "indicador", "correlacion", "nino", "nina"],
     respuesta: "«Minería de datos» analiza un parámetro en una estación o en todas. Cada tarjeta tiene en el título la variable, debajo la estación y el periodo, y empieza con tres datos: el algoritmo, lo que mide y el objetivo (lo que busca demostrar). Sigue la gráfica con su conclusión. Las fórmulas y los indicadores están en «Sustento técnico». La opción «Inferencia técnica» da la explicación más probable de cada resultado: algoritmo, medición, objetivo, inferencia obtenida, evidencia en cifras, gráfica y razonamiento. «Ver inferencia» y «Ver análisis» pasan de una a otra sobre el mismo resultado.",
-    pasos: ["Abra «Análisis», toque «Minería de datos» y elija la red, el parámetro y la estación. Con «Todas las estaciones» se analizan en conjunto.", "Elija el periodo y pulse «Analizar».", "En cada tarjeta lea el algoritmo, la medición y el objetivo, y después la conclusión. Abra «Sustento técnico» para ver las fórmulas y los indicadores.", "Pulse «Inferencia técnica» para ver la explicación de los resultados. Conserva la estación, el parámetro y el periodo."],
+    pasos: ["Abra «Análisis», toque «Minería de datos» y elija la red, el parámetro y la estación. Con «Todas las estaciones» se analizan en conjunto.", "Elija el periodo y pulse «Analizar».", "En la lista «Resultados» toque un nombre: se abre un resultado a la vez.", "En el resultado lea el algoritmo, la medición y el objetivo, y después la conclusión. Abra «Sustento técnico» para ver las fórmulas y los indicadores.", "Pulse «Inferencia técnica» para ver la explicación de los resultados. Conserva la estación, el parámetro y el periodo."],
     nota: "La tendencia necesita cinco años o más con datos suficientes. En el conjunto, cada estación se compara solo consigo misma, porque no todas midieron los mismos años.",
     enlaces: [
       { texto: "Minería de datos", href: "/red-monitoreo/mineria" },

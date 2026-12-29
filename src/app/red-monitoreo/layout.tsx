@@ -6,6 +6,7 @@ import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
 import { capacidadesAyudaRed } from "@/lib/red-monitoreo-permisos";
 import { AsistenteAyuda } from "@/components/AsistenteAyuda";
+import { GuiaPasos } from "@/components/red-monitoreo/GuiaPasos";
 import { MenuRed, SubmenuRed } from "@/components/red-monitoreo/MenuRed";
 import { Progreso } from "@/components/red-monitoreo/Progreso";
 
@@ -41,6 +42,11 @@ export default async function RedMonitoreoLayout({ children }: { children: React
             </div>
           )}
           <div className="flex items-center gap-4 text-sm font-medium text-cdmb-700 print:hidden">
+            {puede && (
+              <Suspense>
+                <GuiaPasos mineria={mineria} informes={descarga} />
+              </Suspense>
+            )}
             {puede && construye && (
               <Link prefetch={false} href="/red-monitoreo/mis-informes" title="Mis informes" className="inline-flex items-center gap-1.5 hover:underline">
                 <ChartColumnBig className="h-4 w-4" aria-hidden />
@@ -78,7 +84,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
           Consulta pública desactivada
         </p>
       )}
-      <div className={`${ancho} flex-1 py-6 lg:py-8 print:max-w-none print:p-0`}>
+      <div data-guia="contenido" className={`${ancho} flex-1 py-6 lg:py-8 print:max-w-none print:p-0`}>
         {puede ? (
           <>
             <SubmenuRed mineria={mineria} informes={descarga} />
