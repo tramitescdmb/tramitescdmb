@@ -42,9 +42,9 @@ export function Sustento({ calculos, interno }: { calculos: Calculo[]; interno: 
             </div>
             {c.ejemplo && (
               <div className="min-w-0 space-y-2 rounded-md bg-cdmb-50 px-4 py-3 [print-color-adjust:exact]">
-                <p className="text-xs font-semibold text-stone-700">Con los datos cargados</p>
+                <p className="text-xs font-semibold text-stone-700">Ejemplo con datos reales</p>
                 <Formula latex={c.ejemplo.latex} />
-                <p className="text-xs leading-relaxed text-stone-700">{c.ejemplo.titulo}</p>
+                <p className="text-xs leading-relaxed text-stone-700">{c.ejemplo.titulo}. Los valores están en la columna «Dato del ejemplo».</p>
               </div>
             )}
           </div>
@@ -52,7 +52,7 @@ export function Sustento({ calculos, interno }: { calculos: Calculo[]; interno: 
             <table className="w-full min-w-[44rem] text-xs leading-relaxed">
               <thead className="border-b border-stone-200 bg-stone-50 text-left text-stone-600">
                 <tr>
-                  {["Símbolo", "Qué es", interno ? "Tabla y campo" : "Fuente", "Valor usado"].map((t) => (
+                  {["Símbolo", "Qué es", interno ? "Tabla y campo" : "Fuente", c.ejemplo ? "Dato del ejemplo" : "Dato"].map((t) => (
                     <th key={t} scope="col" className="px-3 py-2 font-medium">{t}</th>
                   ))}
                 </tr>
