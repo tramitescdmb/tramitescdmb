@@ -29,10 +29,7 @@ export type Bloque = {
   filas: Celda[][];
   lectura: string[];
   nota?: string;
-  /** Tablas y campos de la base institucional. Solo se muestran con sesión. */
-  tablas?: string;
 };
-const MUESTRAS = "mdc_resultmue (valor_rem, tipvalor_rem), mdc_datoscampo (valor_dca)";
 export type MuestraPunto = { codigo: string; parametro: string; fecha: string; valor: number; menorQue: boolean };
 
 const pct = (x: number) => (x > 0 && x < 0.01 ? "menos del 1 %" : `${Math.round(x * 100)} %`);
@@ -72,7 +69,6 @@ export function porParametro(muestras: MuestraPunto[], lugar: string, fechas: st
   return {
     vista: "agua",
     nombre: "Cumplimiento por parámetro",
-    tablas: MUESTRAS,
     icono: "Objetivos de calidad",
     titulo: `Cumplimiento de los objetivos de calidad en ${lugar}, por parámetro`,
     fechas,
@@ -117,7 +113,6 @@ export function porTipo(muestras: MuestraPunto[], lugar: string, fechas: string)
   return {
     vista: "agua",
     nombre: "Tipo de contaminación",
-    tablas: MUESTRAS,
     icono: "Interpretación",
     titulo: `Tipo de contaminación en cada punto de ${lugar}`,
     fechas,
@@ -153,7 +148,6 @@ export function caudalYCalidad(muestras: MuestraPunto[], lugar: string): Bloque 
   return {
     vista: "caudal",
     nombre: "Caudal y calidad del agua",
-    tablas: MUESTRAS,
     icono: "Caudal",
     titulo: `Caudal y calidad del agua en las dos últimas muestras de ${lugar}`,
     algoritmo: "Comparación de las dos últimas muestras de cada punto",
@@ -191,7 +185,6 @@ export function cuatroCargas(muestras: MuestraPunto[], lugar: string): Bloque | 
   return {
     vista: "carga",
     nombre: "Carga de cuatro contaminantes",
-    tablas: MUESTRAS,
     icono: "Carga contaminante",
     titulo: `Carga de cuatro contaminantes en cada punto de ${lugar}`,
     algoritmo: "Caudal × concentración × 0,0864, en la última muestra de cada punto",
@@ -222,7 +215,6 @@ export function avancePorParametro(puntos: PuntoAvance[], anios: string[], actua
   return {
     vista: "avance",
     nombre: "Avance por parámetro",
-    tablas: MUESTRAS,
     icono: "Comportamiento mensual",
     titulo: `Cumplimiento por parámetro en ${lugar}, ${ultimo.anio} frente a ${actual}`,
     algoritmo: "Diferencia de cumplimiento con los mismos puntos en las dos fechas",
@@ -354,7 +346,6 @@ export function motivosPorPunto(muestras: MuestraPunto[], lugar: string, fechas:
   return {
     vista: "zonas",
     nombre: "Qué revisar en cada punto",
-    tablas: MUESTRAS,
     icono: "Zonas por visitar",
     titulo: `Qué revisar en cada punto de ${lugar}`,
     fechas,

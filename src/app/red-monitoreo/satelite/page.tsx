@@ -14,6 +14,8 @@ import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
 import { MapaLluvia } from "@/components/red-monitoreo/MapaLluvia";
 import { BarrasMensuales, CabeceraSatelite, Consultando, Enlace, FranjaFuente, PeriodoMes, SinFuente } from "@/components/red-monitoreo/Satelite";
+import { partesDetalle } from "@/lib/red-monitoreo-origen";
+import { CuerpoOrigen } from "@/components/red-monitoreo/OrigenDatos";
 
 export const metadata: Metadata = { title: "Lluvia por satélite — Red de monitoreo — CDMB" };
 
@@ -110,7 +112,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
           </TarjetaTablero>
           ) },
           ] : []),
-          ...(acumulada ? resultadosDetalle([acumulada], acceso.conSesion) : []),
+          ...(acumulada ? resultadosDetalle([acumulada]) : []),
           { nombre: "Estaciones del IDEAM", icono: "Estaciones", contenido: (
       <Suspense key={`${mes}${municipio ?? ""}`} fallback={<Consultando>Consultando las estaciones del IDEAM…</Consultando>}>
         <Estaciones mes={mes} municipio={municipio} />
@@ -118,7 +120,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
           ) },
         ]}
       />
-      <FichaPlegada metodo={metodo("sat-lluvia")} enlace={acceso.mineria} />
+      <FichaPlegada metodo={metodo("sat-lluvia")} enlace={acceso.mineria}>{acumulada && <CuerpoOrigen partes={partesDetalle([acumulada]).map(([n, o]) => [n, { ...o, externas: [] }])} />}</FichaPlegada>
     </>
   );
 }

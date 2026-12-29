@@ -10,6 +10,9 @@ import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { Enlace, FranjaFuente } from "@/components/red-monitoreo/Satelite";
 import { Icono } from "@/components/red-monitoreo/iconos";
+import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
+import { TABLAS_METODO } from "@/lib/red-monitoreo-origen";
+import { TablasBase } from "@/components/red-monitoreo/OrigenDatos";
 
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -50,9 +53,10 @@ export const PresentacionMetodo = ({ metodo: m }: { metodo: Metodo }) => (
 );
 
 /** Al final de cada análisis, plegada. */
-export const FichaPlegada = ({ metodo, enlace = true }: { metodo: Metodo; enlace?: boolean }) => (
-  <Plegado opcional id={metodo.clave} titulo="Sustento técnico: fuentes, método de cálculo, margen de error y limitaciones">
+export const FichaPlegada = ({ metodo, enlace = true, children }: { metodo: Metodo; enlace?: boolean; children?: ReactNode }) => (
+  <Plegado opcional id={metodo.clave} titulo="Sustento técnico: datos, método de cálculo, margen de error y limitaciones">
     <Ficha metodo={metodo} />
+    {children && <div className="mt-5">{children}</div>}
     {enlace && (
       <Link prefetch={false} href="/red-monitoreo/avanzado/metodos" className="mt-4 inline-block text-sm font-medium text-cdmb-700 hover:underline print:hidden">
         Ver las fuentes y métodos de todos los análisis
@@ -68,7 +72,9 @@ export const FichaMetodo = ({ metodo }: { metodo: Metodo }) => (
   </TarjetaTablero>
 );
 
-function Ficha({ metodo: m }: { metodo: Metodo }) {
+async function Ficha({ metodo: m }: { metodo: Metodo }) {
+  const tablas = TABLAS_METODO[m.clave];
+  const { conSesion } = await accesoRedMonitoreo();
   return (
       <div className="space-y-5">
         {m.algoritmo && <Presentacion item={{ algoritmo: m.algoritmo }} />}
@@ -104,6 +110,7 @@ function Ficha({ metodo: m }: { metodo: Metodo }) {
             </tbody>
           </table>
         </div>
+        {tablas && conSesion && <TablasBase tablas={tablas} />}
         <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
           <Bloque titulo="Método de cálculo">
             <Lista textos={m.calculo} />

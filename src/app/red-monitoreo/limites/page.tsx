@@ -18,6 +18,8 @@ import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
 import { HOJA } from "@/components/red-monitoreo/Marco";
 import { Rotulo } from "@/components/red-monitoreo/iconos";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Niveles máximos permisibles del aire — CDMB" };
 
@@ -226,6 +228,15 @@ export default async function LimitesPage({ searchParams }: { searchParams: Prom
           {superados.length === 1 && <p className="mt-2 text-xs text-stone-600">Todos corresponden a {superados[0].l.contaminante} en {superados[0].l.tiempo}.</p>}
         </TarjetaTablero>
           ) }] : []),
+        ]}
+      />
+      <OrigenDatos
+        partes={[
+          ["Cumplimiento por estación", ORIGEN.limites()],
+          ["Datos técnicos", ORIGEN.limites()],
+          con2030.length > 0 && ["Comparación con los niveles de 2030", ORIGEN.limites()],
+          ["Cumplimiento por año", ORIGEN.limitesAnio()],
+          superados.length > 0 && ["Excedencias anuales del límite", ORIGEN.limitesExcedencias()],
         ]}
       />
     </div>

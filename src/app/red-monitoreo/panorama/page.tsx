@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { ejemploIca7, leerPeriodoPanorama, MALLA, panorama, periodosPanorama } from "@/lib/red-monitoreo-panorama";
@@ -16,6 +17,8 @@ import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
 import { PanoramaVista } from "@/components/red-monitoreo/PanoramaVista";
 import { PeriodoPanorama } from "@/components/red-monitoreo/PeriodoPanorama";
 import { Sustento } from "@/components/red-monitoreo/Sustento";
+import { EXTERNAS_VISTA, partesDetalle } from "@/lib/red-monitoreo-origen";
+import { CuerpoOrigen } from "@/components/red-monitoreo/OrigenDatos";
 
 export const metadata: Metadata = { title: "Panorama ambiental de la jurisdicción — Red de monitoreo — CDMB" };
 
@@ -33,6 +36,17 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
   const ejemplo = await ejemploIca7(p.puntos, null);
   const calculos = [...sustentoZonas(p), ...sustentoAvance(avance), ...sustentoCaudal(caudal), ...sustentoPanorama(p, total, ejemplo)];
   const filas = [total, ...p.municipios];
+  const bloques = Object.values(detalles).flat();
+  const deVista = (k: ClaveVista) => calculos.filter((c) => (k === "zonas" ? c.vista === "zonas" || c.vista === "carga" || c.titulo === "Objetivos de calidad del agua" : c.vista === k));
+  const sustentos = Object.fromEntries((Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => {
+    const suyos = deVista(k);
+    return [k, (
+      <div key={k} className="space-y-6">
+        {suyos.length > 0 && <Sustento interno={conSesion} calculos={suyos} />}
+        <CuerpoOrigen partes={partesDetalle(bloques.filter((b) => b.vista === k))} externas={EXTERNAS_VISTA[k]} sin={suyos.flatMap((c) => c.formulas.map((f) => f.latex))} />
+      </div>
+    )];
+  })) as Record<ClaveVista, ReactNode>;
   return (
     <div className={HOJA}>
       <TituloVista titulo="Panorama ambiental de la jurisdicción" muestra="Aire, agua, carga contaminante, lluvia, incendios y páramos de toda la jurisdicción en una sola vista, con filtro por periodo y por municipio." />
@@ -52,7 +66,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
         rangoLluvia={p.rangoLluvia}
         lluviaPedida={p.lluviaPedida}
         rangoIncendios={p.rangoIncendios}
-        sustentos={Object.fromEntries(Object.keys(VISTAS_RELIEVE).flatMap((k) => { const suyos = calculos.filter((c) => (k === "zonas" ? c.vista === "zonas" || c.vista === "carga" || c.titulo === "Objetivos de calidad del agua" : c.vista === k)); return suyos.length ? [[k, <Sustento key={k} interno={conSesion} calculos={suyos} />]] : []; }))}
+        sustentos={sustentos}
         interno={conSesion}
         permisos={permisos}
         periodo={periodo}

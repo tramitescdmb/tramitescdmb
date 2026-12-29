@@ -26,13 +26,15 @@ import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento"
 import { HOJA } from "@/components/red-monitoreo/Marco";
 import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN, partesDetalle, type Parte } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Objetivos de calidad del recurso hídrico — Red de monitoreo — CDMB" };
 
 const MAX_ANIOS = 12;
 
 export default async function RiosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
-  const { puede, conSesion, descarga, esAdmin } = await accesoRedMonitoreo();
+  const { puede, descarga, esAdmin } = await accesoRedMonitoreo();
   if (!puede) return null;
   const sp = await searchParams;
   const { estaciones } = await catalogoRed();
@@ -285,12 +287,20 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
             </div>
           </TarjetaTablero>
               ) },
-              ...resultadosDetalle(detalle, conSesion),
+              ...resultadosDetalle(detalle),
+            ]}
+          />
+          <OrigenDatos
+            partes={[
+              ...partesCumplimiento.map((q): Parte => [q.nombre, ORIGEN.objetivos()]),
+              ["Mapa y perfil longitudinal", ORIGEN.perfil(c.parametro)],
+              ["Datos técnicos", ORIGEN.perfil(c.parametro)],
+              ["Mediana por año", ORIGEN.medianaAnio(c.parametro)],
+              ...partesDetalle(detalle),
             ]}
           />
         </>
       )}
-
     </div>
   );
 }

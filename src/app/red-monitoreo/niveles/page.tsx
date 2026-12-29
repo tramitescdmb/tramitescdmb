@@ -23,6 +23,8 @@ import { FICHAS_NIVELES } from "@/lib/red-monitoreo-fichas";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
 import { Icono } from "@/components/red-monitoreo/iconos";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Episodios de contaminación del aire — CDMB" };
 
@@ -249,6 +251,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
           ) },
         ]}
       />
+      <OrigenDatos partes={[["Nivel máximo por estación", ORIGEN.episodios()], ["Datos técnicos", ORIGEN.episodios()], ["Registro de episodios", ORIGEN.episodios()], ["Días por nivel", ORIGEN.episodiosDias()]]} nota="«Rangos de cada nivel» muestra los valores de la norma y no usa mediciones." />
     </div>
   );
 }

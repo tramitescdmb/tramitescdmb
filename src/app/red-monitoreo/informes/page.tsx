@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FileText } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
-import { PARAMETROS, REDES, tieneIca } from "@/lib/red-monitoreo";
+import { PARAMETROS, parametroDe, REDES, tieneIca } from "@/lib/red-monitoreo";
 import { armarInforme, nombrePeriodo, tituloInforme } from "@/lib/red-monitoreo-informe";
 import { armarInformeAgua, tituloInformeAgua } from "@/lib/red-monitoreo-informe-agua";
 import { leerConsultaInforme, redInforme } from "@/lib/red-monitoreo-informe-consulta";
@@ -18,6 +18,8 @@ import { FICHA_INFORMES } from "@/lib/red-monitoreo-fichas";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Alcance } from "@/components/red-monitoreo/UltimoDato";
 import { Icono } from "@/components/red-monitoreo/iconos";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN, type Parte } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Informes — Red de monitoreo — CDMB" };
 
@@ -102,6 +104,8 @@ export default async function InformesRedPage({ searchParams }: { searchParams: 
       {!hay && <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos en el periodo.</p>}
       {aire && <InformeAire informe={aire} />}
       {agua && hay && <InformeCorrientes informe={agua} />}
+      {aire && <OrigenDatos partes={aire.contaminantes.map((k): Parte => [k.sigla, ORIGEN.informeAire(parametroDe("AIRE", k.codigo)!)])} />}
+      {agua && hay && <OrigenDatos partes={[["Índice de calidad del agua", ORIGEN.informeIca7()], ["Índices de contaminación", ORIGEN.informeIcos()], ["Objetivos de calidad", ORIGEN.objetivos()]]} />}
     </div>
   );
 }

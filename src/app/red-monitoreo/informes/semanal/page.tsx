@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
-import { fechaValida, sumarDias } from "@/lib/red-monitoreo";
+import { fechaValida, parametroDe, sumarDias } from "@/lib/red-monitoreo";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { FICHA_SEMANAL } from "@/lib/red-monitoreo-fichas";
 import { archivoSemana, armarSemana, contaminanteSemana, CONTAMINANTES_SEMANA, estacionesSemana, semanaDe, ultimaSemana } from "@/lib/red-monitoreo-semanal";
@@ -14,6 +14,8 @@ import { CampoFecha } from "@/components/red-monitoreo/SelectorFecha";
 import { PestanasInforme } from "@/components/red-monitoreo/PestanasInforme";
 import { ID_REPORTE, ReporteSemanal } from "@/components/red-monitoreo/ReporteSemanal";
 import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Reporte semanal — Red de monitoreo — CDMB" };
 
@@ -90,6 +92,7 @@ export default async function ReporteSemanalPage({ searchParams }: { searchParam
         {hay && <DescargarReporte id={ID_REPORTE} archivo={archivoSemana(contaminante, reporte.numero, rango)} />}
       </section>
       {hay ? <ReporteSemanal reporte={reporte} logoUrl={config.logoUrl} /> : <p className={AVISO}>Sin datos en la semana del {reporte.periodo}.</p>}
+      {hay && <OrigenDatos className="print:hidden" partes={[[`Reporte semanal de ${contaminante.sigla}`, ORIGEN.semanal(parametroDe("AIRE", contaminante.codigo)!)]]} />}
     </div>
   );
 }

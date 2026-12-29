@@ -184,7 +184,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   }, []);
   const alternar = () => (document.fullscreenElement ? document.exitFullscreen() : marco.current?.requestFullscreen());
 
-  const extras = resultadosDetalle((detalles[elegido ?? ""] ?? []).filter((b) => b.vista === vista), interno);
+  const extras = resultadosDetalle((detalles[elegido ?? ""] ?? []).filter((b) => b.vista === vista));
   const general = (
     <div className="space-y-5 print:space-y-5">
       {enAvance && base && <AvanceCorrientes key={`${elegido}|${conAvance?.codigo}`} lugar={elegido ?? "la jurisdicción"} puntos={deAvance} base={base} actual={avance.actual} elegido={conAvance?.codigo} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
@@ -327,7 +327,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       />
     )}
     {sustentos[vista] && (
-      <Plegado opcional titulo={vista === "relieve" ? "Sustento técnico: fórmula del índice de calidad del aire" : `Sustento técnico de ${v.nombre.toLowerCase()}: fórmulas, tablas y campos`}>
+      <Plegado opcional titulo={`Sustento técnico${vista === "relieve" ? "" : ` de ${v.nombre.toLowerCase()}`}: ${interno ? "tablas, campos, fórmulas" : "datos, fórmulas"} y entidades de origen`}>
         {sustentos[vista]}
       </Plegado>
     )}

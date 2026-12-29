@@ -13,6 +13,8 @@ import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { plural } from "@/lib/red-monitoreo-formato";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Sincronización de la red de monitoreo — CDMB" };
 
@@ -156,6 +158,7 @@ export default async function SincronizacionRedPage() {
           </Extenso>
         )}
       </section>
+      <OrigenDatos partes={[["Sincronización", ORIGEN.sincronizacion()]]} nota="En el SIC, los datos quedan en MonitoreoDato y MonitoreoEstacion; cada copia, en MonitoreoSincronizacion, y lo que no se cargó, en MonitoreoRechazo." />
     </div>
   );
 }

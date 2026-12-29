@@ -13,6 +13,8 @@ import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Procesamiento de datos — Red de monitoreo — CDMB" };
 
@@ -180,6 +182,7 @@ export default async function ProcesamientoPage() {
           ) },
         ]}
       />
+      <OrigenDatos partes={[["Datos cargados por red", ORIGEN.cargados()], ["Etapas del procesamiento", ORIGEN.cargados()]]} nota="Las fórmulas de cada método están en «Técnicas de análisis»." />
     </>
   );
 }
