@@ -8,6 +8,8 @@ import { nombreConUnidad, PARAMETROS } from "@/lib/red-monitoreo";
 import { intervalo, plural } from "@/lib/red-monitoreo-formato";
 import { claseCumplimiento, codigoPunto, CORRIENTES, cumple, CUMPLE, cumplimiento, mayorDeterioro, medianasAnuales, NO_CUMPLE, PARCIAL, puntosDeUnidad, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
 import { citaActo } from "@/lib/red-monitoreo-normas";
+import { RIOS_CON_DETALLE } from "@/lib/red-monitoreo-detalle";
+import { detalleCorriente } from "@/lib/red-monitoreo-detalle-datos";
 import { comentarioRios } from "@/lib/red-monitoreo-comentarios";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { resultadoComentario } from "@/components/red-monitoreo/Comentario";
@@ -23,6 +25,7 @@ import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
+import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 
 export const metadata: Metadata = { title: "Objetivos de calidad del recurso hídrico — Red de monitoreo — CDMB" };
@@ -30,7 +33,7 @@ export const metadata: Metadata = { title: "Objetivos de calidad del recurso hí
 const MAX_ANIOS = 12;
 
 export default async function RiosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
-  const { puede, descarga, esAdmin } = await accesoRedMonitoreo();
+  const { puede, conSesion, descarga, esAdmin } = await accesoRedMonitoreo();
   if (!puede) return null;
   const sp = await searchParams;
   const { estaciones } = await catalogoRed();
@@ -68,6 +71,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
     const tramo = tramoDe(codigo);
     return e && tramo ? [{ codigo, id: e.id, nombre: e.nombre, tramo, afluente: !rio.puntos.includes(codigo) }] : [];
   });
+  const detalle = RIOS_CON_DETALLE.includes(rio.clave) ? await detalleCorriente(rio.nombre, evaluados.map((e) => e.codigo), c) : [];
   const evaluables = PARAMETROS.filter((p) => p.red === "MDC" && evaluados.some((e) => e.tramo.objetivos[p.codigo]));
   const muestras = await db.monitoreoDato.findMany({
     where: { estacionId: { in: evaluados.map((e) => e.id) }, parametro: { in: evaluables.map((p) => p.codigo) }, fecha: { gte: new Date(c.desde), lte: new Date(c.hasta) } },
@@ -282,6 +286,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
             </div>
           </TarjetaTablero>
               ) },
+              ...resultadosDetalle(detalle, conSesion),
             ]}
           />
         </>

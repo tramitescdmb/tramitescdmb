@@ -306,6 +306,8 @@ export function Icono({ de, className = "h-4 w-4" }: { de: string; className?: s
   const Dibujo = ICONOS[de] ?? Info;
   return <Dibujo className={`flex-none ${className}`} aria-hidden />;
 }
+/** El dibujo, para las tarjetas que lo reciben como componente. */
+export const iconoDe = (de: string): LucideIcon => ICONOS[de] ?? Info;
 export const tieneIcono = (de: string) => Object.hasOwn(ICONOS, de);
 
 /** Nombre de un filtro, con su ícono. */
