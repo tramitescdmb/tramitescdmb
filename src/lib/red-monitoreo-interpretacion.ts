@@ -1,5 +1,5 @@
 import type { Admisible, PuntoCarga, Repeticion, TramoCarga } from "@/lib/red-monitoreo-cargas";
-import { cambioLluvia, kilos, textoMeses } from "@/lib/red-monitoreo-cargas-texto";
+import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
 import type { FilaMunicipio, Panorama, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
@@ -12,7 +12,6 @@ import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
  */
 
 const porciento = (parte: number) => `${Math.round(parte * 100)} %`;
-const entero = (n: number) => Math.round(n).toLocaleString("es-CO");
 const veces = (n: number) => numero(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 
 type Carga = { kg: number; admite: number | null; objetivo?: number | null; caudal: number; concentracion: number; menorQue: boolean };
@@ -52,12 +51,8 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
   const lugar = f.municipio || "la jurisdicción";
   const propios = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (total ? x.municipio : x.municipio === f.municipio));
   return {
-    relieve: [
-      f.aire
-        ? `Aire: el ICA de PM2.5 más alto es ${f.aire.ica}, categoría ${f.aire.categoria.nombre.toLowerCase()}. ${f.aire.sobre ? `${plural(f.aire.sobre, "medición diaria pasó", "mediciones diarias pasaron")} el límite.` : "Ningún día superó el límite diario."}`
-        : "Aire: sin estación con datos en estas fechas.",
-      ...(f.agua ? [`Agua: el valor central del ICA7 es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}, en ${plural(f.agua.puntos, "punto", "puntos")}.`] : []),
-    ],
+    // Las cifras ya están en el panel; lo que significan, en «Situación por tema».
+    relieve: [],
     zonas: interpretarZonas(zonasPorVisitar(puntosPorVisitar(p.puntos, p.prioridades)).filter((z) => total || z.puntos.some((x) => x.municipio === f.municipio)), lugar, propios(p.prioridades).length),
     agua: agua(p, f, lugar, propios(p.prioridades)[0]),
     // Depende del año que se elija para comparar: la arma la pantalla.
@@ -67,11 +62,7 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
     caudal: [],
     lluvia: lluvia(p, f, lugar, total),
     incendios: incendios(p, f, lugar, total),
-    territorio: [
-      f.paramo ? `${total ? "La jurisdicción" : f.municipio} tiene ${entero(f.paramo)} hectáreas de páramo, el ${numero(Math.round((f.paramo / f.hectareas) * 1000) / 10)} % de su territorio.` : `${f.municipio} no tiene páramo.`,
-      f.protegida ? `En áreas protegidas hay ${entero(f.protegida)} hectáreas, el ${numero(Math.round((f.protegida / f.hectareas) * 1000) / 10)} %.` : "No tiene áreas protegidas en las capas cargadas.",
-      ...(f.paramo && f.protegida ? ["Una parte puede ser páramo y área protegida a la vez, por eso no se suman."] : []),
-    ],
+    territorio: f.paramo && f.protegida ? ["Una parte puede ser páramo y área protegida a la vez, por eso no se suman."] : [],
   };
 }
 
@@ -80,8 +71,8 @@ function agua(p: Panorama, f: FilaMunicipio, lugar: string, peor: Panorama["prio
   if (!f.agua.evaluados) return [`El valor central del ICA7 en ${lugar} es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}. Sus corrientes no tienen objetivo de calidad cargado, así que no se mide cumplimiento.`];
   const parte = f.agua.cumplen / f.agua.evaluados;
   return [
-    `En ${lugar} cumple el ${Math.floor(parte * 100)} % de los resultados: ${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)}, ${intervalo(p.rangoAgua!.desde, p.rangoAgua!.hasta)}. ${parte >= 0.8 ? "Al menos ocho de cada diez resultados están dentro de lo fijado para los usos del agua." : parte >= 0.6 ? "Entre dos y cuatro de cada diez resultados incumplen." : "Más de cuatro de cada diez resultados incumplen."}`,
-    ...(peor && peor.cumplen < peor.evaluados ? [`El punto con menor cumplimiento es ${peor.codigo} (${peor.corriente}), con ${Math.floor((peor.cumplen / peor.evaluados) * 100)} %.${peor.peor ? ` Lo que más se aleja es ${peor.peor.parametro}: ${numero(peor.peor.valor)} frente a ${peor.peor.objetivo} ${peor.peor.unidad}.` : ""}`] : []),
+    `Muestras del ${intervalo(p.rangoAgua!.desde, p.rangoAgua!.hasta)}. ${parte >= 0.8 ? "Al menos ocho de cada diez resultados están dentro de lo fijado para los usos del agua." : parte >= 0.6 ? "Entre dos y cuatro de cada diez resultados incumplen." : "Más de cuatro de cada diez resultados incumplen."}`,
+    ...(peor && peor.cumplen < peor.evaluados ? [`El punto con menor cumplimiento es ${peor.codigo} (${peor.corriente}).${peor.peor ? ` El parámetro más alejado de su objetivo es ${peor.peor.parametro}.` : ""}`] : []),
   ];
 }
 
@@ -104,11 +95,9 @@ function lluvia(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): s
   if (!f.lluvia || !p.rangoLluvia) return [p.lluviaPedida ? "La NASA no respondió la consulta de lluvia." : "El periodo no incluye ningún mes completo del satélite."];
   const cambio = f.lluvia.mm / f.lluvia.normal - 1;
   const orden = p.municipios.flatMap((x) => (x.lluvia ? [{ m: x.municipio, c: x.lluvia.mm / x.lluvia.normal - 1 }] : [])).sort((a, b) => a.c - b.c);
-  const texto = (c: number) => `${c > 0 ? "+" : c < 0 ? "−" : ""}${porciento(Math.abs(c))}`;
   return [
-    `En ${lugar} cayeron unos ${entero(f.lluvia.mm)} mm ${p.rangoLluvia.desde === p.rangoLluvia.hasta ? "en" : "de"} ${textoMeses(p.rangoLluvia)}, ${cambioLluvia(f.lluvia)}. ${cambio < -0.2 ? "Es un periodo seco: con menos lluvia los ríos suelen llevar menos agua y una misma descarga los contamina más." : cambio > 0.2 ? "Es un periodo lluvioso: los ríos suelen llevar más agua y arrastrar más sedimentos." : "Está dentro de lo normal, que va hasta 20 % por encima o por debajo."}`,
-    ...(total && orden.length > 1 ? [`Frente a su propio normal, donde menos llovió fue en ${orden[0].m} (${texto(orden[0].c)}) y donde más, en ${orden.at(-1)!.m} (${texto(orden.at(-1)!.c)}).`] : []),
-    "Es una estimación por satélite, no la lectura de un pluviómetro.",
+    cambio < -0.2 ? "Es un periodo seco: con menos lluvia los ríos suelen llevar menos agua y una misma descarga los contamina más." : cambio > 0.2 ? "Es un periodo lluvioso: los ríos suelen llevar más agua y arrastrar más sedimentos." : "Está dentro de lo normal, que va hasta 20 % por encima o por debajo.",
+    ...(total && orden.length > 1 ? [`Frente a su propio normal, donde menos llovió fue en ${orden[0].m} y donde más, en ${orden.at(-1)!.m}.`] : []),
   ];
 }
 
@@ -118,9 +107,8 @@ function incendios(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean)
   const orden = [...p.municipios].sort((a, b) => b.incendios! - a.incendios!);
   if (!f.incendios) return [`El satélite no detectó puntos de incendio en ${lugar}, ${fechas}.`];
   return [
-    `El satélite detectó ${plural(f.incendios, "punto de incendio", "puntos de incendio")} en ${lugar}, ${fechas}.`,
     total
-      ? `Donde más hubo fue en ${orden[0].municipio}: ${entero(orden[0].incendios!)}, el ${porciento(orden[0].incendios! / f.incendios)} del total.`
+      ? `Donde más hubo fue en ${orden[0].municipio}, con el ${porciento(orden[0].incendios! / f.incendios)} del total.`
       : `Es el ${porciento(f.incendios / p.focos.length)} de los de la jurisdicción${orden[0].municipio === f.municipio ? ", el municipio con más" : ""}.`,
     "Un mismo incendio puede dejar varios puntos, y uno pequeño o bajo las nubes puede no detectarse.",
   ];

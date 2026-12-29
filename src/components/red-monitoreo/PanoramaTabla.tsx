@@ -48,7 +48,7 @@ function Fila({ f, p, elegido, alElegir }: { f: FilaMunicipio; p: Datos; elegido
 export function PanoramaTabla({ p, vista, elegido, alElegir }: { p: Datos; vista: ClaveVista; elegido: string | null; alElegir: (m: string | null) => void }) {
   const columna = (v: ClaveVista) => `min-w-24 rounded px-1 py-1 font-medium ${v === vista ? "bg-cdmb-200 text-cdmb-950" : ""}`;
   return (
-    <TarjetaTablero icon={MapPin} titulo="Estado ambiental de la jurisdicción y sus municipios" descripcion={`${p.textoPeriodo[0].toUpperCase()}${p.textoPeriodo.slice(1)}. Cada columna usa su propia escala de color, explicada debajo`} className="print:break-inside-auto!">
+    <TarjetaTablero icon={MapPin} titulo="Estado ambiental de la jurisdicción y sus municipios" descripcion={`${p.textoPeriodo[0].toUpperCase()}${p.textoPeriodo.slice(1)}. Cada columna usa su propia escala de color, explicada debajo. Las del ICA y el ICA7 están encima del mapa`} className="print:break-inside-auto!">
       <div className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-1 text-xs">
           <thead className="align-bottom text-stone-600">
@@ -66,7 +66,7 @@ export function PanoramaTabla({ p, vista, elegido, alElegir }: { p: Datos; vista
           <tbody>{[p.total, ...p.municipios].map((f) => <Fila key={f.municipio} f={f} p={p} elegido={f.municipio === (elegido ?? "")} alElegir={alElegir} />)}</tbody>
         </table>
       </div>
-      <TablaColores titulo="Tabla de colores de cada columna" escalas={["aire", "ica7", "agua", "carga", "lluvia", "incendios", "territorio"]} className="mt-4 rounded-md border border-stone-200 px-4 py-3" />
+      <TablaColores titulo="Tabla de colores de cada columna" escalas={["aire", "ica7", "agua", "carga", "lluvia", "incendios", "territorio"]} impresas={["aire", "ica7"]} className="mt-4 rounded-md border border-stone-200 px-4 py-3" />
       {p.rangoAgua && <p className="mt-3 text-xs text-stone-600">Agua: muestras de {intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}.{p.rangoIncendios && ` Incendios: ${intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta)}.`} En «Carga contaminante», la cifra grande es la del punto que más DBO5 lleva y debajo va cuántos puntos superan su carga máxima. Lluvia estimada por satélite (NASA IMERG) y ajustada con las normales del IDEAM.</p>}
     </TarjetaTablero>
   );

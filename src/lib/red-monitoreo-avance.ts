@@ -106,9 +106,9 @@ export function interpretarAvance(lugar: string, puntos: PuntoAvance[], base: st
   const completas = corrientes.filter((c) => c.sentido !== "poco" && c.ahora[0] === c.ahora[1]).map((c) => c.corriente);
   const comparados = corrientes.reduce((t, c) => t + c.puntos.length, 0);
   return [
-    `En ${lugar} el cumplimiento de los objetivos de calidad pasó de ${pct(total.antes)} en ${base} a ${pct(total.ahora)} en ${actual}, con ${plural(comparados, "punto muestreado", "puntos muestreados")} en las dos fechas.`,
-    ...(mejor ? [`La mayor mejora está en ${mejor.corriente}: de ${textoCambio(mejor)}.${por(mejor, true)}`] : ["Ninguna corriente mejoró 10 puntos porcentuales o más."]),
-    ...(peor ? [`La mayor desmejora está en ${peor.corriente}: de ${textoCambio(peor)}.${por(peor, false)} Conviene revisar primero esa corriente.`] : ["Ninguna corriente desmejoró 10 puntos porcentuales o más."]),
+    `Se ${comparados === 1 ? "compara" : "comparan"} ${plural(comparados, "punto muestreado", "puntos muestreados")} en las dos fechas.`,
+    ...(mejor ? [`La mayor mejora está en ${mejor.corriente}.${por(mejor, true)}`] : ["Ninguna corriente mejoró 10 puntos porcentuales o más."]),
+    ...(peor ? [`La mayor desmejora está en ${peor.corriente}.${por(peor, false)} Conviene revisar primero esa corriente.`] : ["Ninguna corriente desmejoró 10 puntos porcentuales o más."]),
     ...(de("poco").length ? [`${lista(de("poco").map((c) => c.corriente))}: faltan resultados para concluir.`] : []),
     ...(completas.length ? [`${lista(completas)} ${completas.length === 1 ? "cumple" : "cumplen"} todos los resultados comparados en ${actual}.`] : []),
     "Cada fecha tiene pocas muestras y la lluvia cambia la concentración. El resultado orienta el seguimiento; la causa del cambio se verifica en campo.",

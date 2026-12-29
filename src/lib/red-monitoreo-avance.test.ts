@@ -23,8 +23,8 @@ describe("avance entre años", () => {
 
   it("interpreta con cifras y deja dicho lo que no se puede concluir", () => {
     const t = interpretarAvance("la jurisdicción", puntos, "2021", "2025");
-    expect(t[0]).toBe("En la jurisdicción el cumplimiento de los objetivos de calidad pasó de 53 % en 2021 a 53 % en 2025, con 3 puntos muestreados en las dos fechas.");
-    expect(t[1]).toContain("Río de Oro: de 12 % a 62 %");
+    expect(t[0]).toBe("Se comparan 3 puntos muestreados en las dos fechas.");
+    expect(t[1]).toContain("La mayor mejora está en Río de Oro");
     expect(t[2]).toContain("Conviene revisar primero esa corriente");
     expect(t[3]).toBe("Río Suratá: faltan resultados para concluir.");
   });

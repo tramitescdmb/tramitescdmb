@@ -25,7 +25,7 @@ export async function DescripcionDe({ seccion, red, className, alcance }: { secc
 }
 
 /** Título de una vista y, debajo, qué muestra en términos técnicos. La aplicación, la fuente y los términos se abren en el botón del lado. */
-export function TituloVista({ titulo, muestra, seccion = titulo, red, alcance }: { titulo: string; muestra: string; seccion?: string; red?: Red; /** Qué evalúa y hasta dónde llega. */ alcance?: string[] }) {
+export function TituloVista({ titulo, muestra, seccion = titulo, red, alcance, acciones }: { titulo: string; muestra: string; seccion?: string; red?: Red; /** Qué evalúa y hasta dónde llega. */ alcance?: string[]; /** Descargas de la pantalla, a la derecha del título. */ acciones?: ReactNode }) {
   return (
     <div className="min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -34,6 +34,7 @@ export function TituloVista({ titulo, muestra, seccion = titulo, red, alcance }:
           {titulo}
         </h1>
         <DescripcionDe seccion={seccion} red={red} alcance={alcance} />
+        {acciones && <div className="ml-auto">{acciones}</div>}
       </div>
       <Cita>{muestra}</Cita>
     </div>
@@ -42,14 +43,16 @@ export function TituloVista({ titulo, muestra, seccion = titulo, red, alcance }:
 
 /** Una vista por red: el cuadro de cada una dice hasta qué fecha tiene datos. `filtros` son los que se conservan al cambiar de red. */
 /** `encabezado` reemplaza en pantalla el título de la vista; impreso sale el título. */
-export async function MarcoRed({ vista, red, muestra, filtros, encabezado, seccion, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; filtros?: Record<string, string | undefined>; encabezado?: ReactNode; /** Su descripción, si no es la de la vista. */ seccion?: string; children: ReactNode }) {
+export async function MarcoRed({ vista, red, muestra, filtros, encabezado, seccion, acciones, children }: { acciones?: ReactNode; vista: keyof typeof TITULOS; red: Red; muestra: string; filtros?: Record<string, string | undefined>; encabezado?: ReactNode; /** Su descripción, si no es la de la vista. */ seccion?: string; children: ReactNode }) {
   const [{ series }, cifras] = await Promise.all([catalogoRed(), cifrasRedes()]);
   const ultimos = new Map(ultimosDatos(series).map((u) => [u.red, u]));
+  // Las cifras de cada red son las del Tablero; en las demás pantallas solo se escoge la red.
+  const conCifras = vista === "/red-monitoreo/tablero";
   return (
     <div className={HOJA}>
       {encabezado}
       <div className={encabezado ? "hidden print:block" : undefined}>
-        <TituloVista titulo={TITULOS[vista]} seccion={seccion} muestra={muestra} red={red} />
+        <TituloVista titulo={TITULOS[vista]} seccion={seccion} muestra={muestra} red={red} acciones={acciones} />
       </div>
       <nav className="grid gap-2 sm:grid-cols-3 sm:gap-3 print:hidden" aria-label="Redes">
         {(Object.keys(REDES) as Red[]).map((r) => {
@@ -63,17 +66,17 @@ export async function MarcoRed({ vista, red, muestra, filtros, encabezado, secci
               aria-current={r === red ? "page" : undefined}
               className={`flex items-stretch justify-between overflow-hidden rounded-md border bg-white ${r === red ? "border-cdmb-600 ring-1 ring-cdmb-600" : "border-stone-200 hover:border-stone-400"}`}
             >
-              <span className="min-w-0 px-3 py-2">
+              <span className={`min-w-0 px-3 ${conCifras ? "py-2" : "py-1.5"}`}>
               <span className={`flex items-center gap-2 text-sm font-semibold ${r === red ? "text-cdmb-700" : "text-stone-900"}`}>
                 <Icono de={REDES[r].nombre} className="h-5 w-5 text-cdmb-600" />
                 {REDES[r].nombre}
               </span>
-              <span className="mt-0.5 block text-xs text-stone-600">
+              {conCifras && <span className="mt-0.5 block text-xs text-stone-600">
                 {u ? `Último dato: ${fechaTexto(u.fecha)}` : "Sin datos"}
                 {u?.parametro && `, ${u.parametro.replace(/^Material particulado /, "")}`}
+              </span>}
               </span>
-              </span>
-              {x && (
+              {conCifras && x && (
                 <span className="flex w-36 flex-none flex-col justify-center px-3 py-1.5 text-right" style={{ backgroundColor: x.fondo, color: x.texto }}>
                   <span className="text-xl font-semibold leading-none tabular-nums">{x.valor}</span>
                   <span className="mt-1 text-xs font-semibold leading-tight">{x.categoria}</span>

@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { CalendarRange, Database, FlaskConical, MapPin } from "lucide-react";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { DescripcionDe } from "@/components/red-monitoreo/Marco";
 import { Cita } from "@/components/red-monitoreo/Destacado";
 import type { Red } from "@/lib/red-monitoreo";
-import type { totalesRed } from "@/lib/red-monitoreo-portada";
 
 const FUENTES = [
   ["Estado de la red", "Estaciones de la CDMB"],
@@ -13,19 +11,11 @@ const FUENTES = [
   ["Marco normativo", "Resolución 2254 de 2017 e ICA7 del IDEAM"],
 ];
 
-const cifra = (n: number) => n.toLocaleString("es-CO");
-
 /**
  * Entrada del análisis: las dos formas de verlo y qué muestra la elegida. La inferencia usa la misma consulta que el análisis
- * estadístico, por eso son dos opciones de una sola pantalla. Lo cargado sale en el análisis; lo que se cruza, en la inferencia.
+ * estadístico, por eso son dos opciones de una sola pantalla. Cuánto hay cargado está en Procesamiento.
  */
-export function PortadaAnalisis({ red, muestra, totales, inferencia, estadistico, tecnica }: { red: Red; muestra: string; totales: Awaited<ReturnType<typeof totalesRed>>; inferencia: boolean; estadistico: string; tecnica: string }) {
-  const cifras = totales && [
-    { icono: Database, valor: cifra(totales.registros), rotulo: "registros diarios" },
-    { icono: MapPin, valor: cifra(totales.estaciones), rotulo: "estaciones y puntos" },
-    { icono: CalendarRange, valor: cifra(totales.hasta - totales.desde + 1), rotulo: `años, desde ${totales.desde}` },
-    { icono: FlaskConical, valor: cifra(totales.parametros), rotulo: "parámetros" },
-  ];
+export function PortadaAnalisis({ red, muestra, inferencia, estadistico, tecnica }: { red: Red; muestra: string; inferencia: boolean; estadistico: string; tecnica: string }) {
   const opciones = [
     { href: estadistico, activa: !inferencia, nombre: "Análisis estadístico", texto: "Las cifras y las gráficas" },
     { href: tecnica, activa: inferencia, nombre: "Inferencia técnica", texto: "La explicación más probable" },
@@ -55,22 +45,17 @@ export function PortadaAnalisis({ red, muestra, totales, inferencia, estadistico
         <div className="min-w-0 flex-1 basis-96"><Cita>{muestra}</Cita></div>
         <DescripcionDe seccion={actual} red={red} className="!bg-white" />
       </div>
-      <ul className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-cdmb-200 bg-cdmb-50 px-4 py-1.5 text-xs text-stone-700" aria-label={inferencia ? "Fuentes y normas que se cruzan" : "Datos cargados"}>
-        <li className="font-semibold text-stone-900">{inferencia ? "Se cruzan" : "Datos cargados"}</li>
-        {inferencia
-          ? FUENTES.map(([icono, nombre]) => (
-              <li key={nombre} className="flex items-center gap-1.5">
-                <Icono de={icono} className="h-3.5 w-3.5 text-cdmb-600" />
-                {nombre}
-              </li>
-            ))
-          : cifras?.map((x) => (
-              <li key={x.rotulo} className="flex items-center gap-1.5">
-                <x.icono className="h-3.5 w-3.5 text-cdmb-600" aria-hidden />
-                <span><strong className="text-sm font-semibold tabular-nums text-stone-900">{x.valor}</strong> {x.rotulo}</span>
-              </li>
-            ))}
-      </ul>
+      {inferencia && (
+        <ul className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-cdmb-200 bg-cdmb-50 px-4 py-1.5 text-xs text-stone-700" aria-label="Fuentes y normas que se cruzan">
+          <li className="font-semibold text-stone-900">Se cruzan</li>
+          {FUENTES.map(([icono, nombre]) => (
+            <li key={nombre} className="flex items-center gap-1.5">
+              <Icono de={icono} className="h-3.5 w-3.5 text-cdmb-600" />
+              {nombre}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

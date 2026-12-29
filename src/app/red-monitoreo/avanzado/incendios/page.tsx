@@ -135,7 +135,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
           {elegido
             ? `El ${fechaTexto(elegido.pico.fecha)} el ${contaminante} llegó a ${numero(elegido.pico.valor)} ${p.unidad}, ${decimales(elegido.pico.veces, 1)} veces lo usual de ese mes. ${CIERRE[elegido.lectura as Exclude<Lectura, "sin-archivo">]}`
             : puntos.length
-              ? `Del ${lapso(mapa)}, el satélite detectó ${plural(puntos.length, "punto de incendio", "puntos de incendio")} dentro de los 13 municipios.`
+              ? `El satélite detectó ${plural(puntos.length, "punto de incendio", "puntos de incendio")} dentro de los 13 municipios.`
               : `Del ${lapso(mapa)}, el satélite no detectó puntos de incendio dentro de los 13 municipios.`}
         </Destacado>
         {!elegido && <Cobertura incendios={incendios} periodo={periodo} hoy={hoy} />}

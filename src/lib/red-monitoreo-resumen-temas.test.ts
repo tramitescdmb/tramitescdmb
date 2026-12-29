@@ -23,10 +23,10 @@ describe("situación por tema", () => {
     const vetas = fila("Vetas", { lluvia: { mm: 44, normal: 100 }, incendios: 1 });
     const municipios = [fila("Girón", { lluvia: { mm: 60, normal: 100 }, incendios: 1200 }), vetas];
     const todo = temasDe({ ...sin, municipios, lugar: fila("", { lluvia: { mm: 57, normal: 100 }, incendios: 1201 }) });
-    expect(todo.map((a) => [a.vista, a.cifra, a.critico])).toEqual([["lluvia", "43 %", "Vetas, 56 % por debajo"], ["incendios", "1.201", "Girón, con 1.200"]]);
-    const [lluvia, incendio] = temasDe({ ...sin, municipios, lugar: vetas });
-    expect(lluvia.critico).toBe("44 mm, de 100 mm normales");
-    expect(incendio.situacion).toBe("punto detectado por el satélite");
+    expect(todo.map((a) => [a.vista, a.cifra, a.critico])).toEqual([["lluvia", "43 %", "Vetas, 56 % por debajo"], ["incendios", "100 %", "Girón, con 1.200"]]);
+    const [lluvia, ...otros] = temasDe({ ...sin, municipios, lugar: vetas });
+    expect(lluvia.critico).toBe("Todo el municipio");
+    expect(otros).toEqual([]);
   });
 
   it("no menciona concesiones a quien no puede consultarlas", () => {

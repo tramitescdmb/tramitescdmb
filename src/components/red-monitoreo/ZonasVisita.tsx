@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, MapPinned, Navigation, Stamp } from "lucide-react";
+import { ArrowLeft, MapPinned, Navigation, Stamp } from "lucide-react";
 import { CLASES, contar, textoDistancia, type Cercano } from "@/lib/red-monitoreo-cruce";
 import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
 import { lugarDeZona, motivo, NIVELES, ORDEN_NIVEL, RADIO_ZONA, veredasDeZona, type Nivel, type Zona } from "@/lib/red-monitoreo-zonas";
@@ -11,7 +11,6 @@ import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { NUMERADOS } from "@/components/red-monitoreo/MapaPanorama";
 
 const PRIMERAS = 10;
-const EN_PANEL = 6;
 const MAX_FILAS = 25;
 
 const Numero = ({ n, nivel }: { n: number; nivel: Nivel }) => (
@@ -19,7 +18,7 @@ const Numero = ({ n, nivel }: { n: number; nivel: Nivel }) => (
 );
 
 /** El filtro por prioridad y las primeras zonas, al lado del mapa. */
-export function PanelZonas({ zonas, todas, evaluados, nivel, alFiltrar, alElegir }: { zonas: Zona[]; todas: Zona[]; /** Puntos con muestras y objetivo de calidad en el periodo. */ evaluados: number; nivel: Nivel | null; alFiltrar: (n: Nivel | null) => void; alElegir: (id: string) => void }) {
+export function PanelZonas({ vacias, todas, evaluados, nivel, alFiltrar }: { /** El filtro no deja ninguna. */ vacias: boolean; todas: Zona[]; /** Puntos con muestras y objetivo de calidad en el periodo. */ evaluados: number; nivel: Nivel | null; alFiltrar: (n: Nivel | null) => void }) {
   if (!evaluados) return <p className="flex-1 px-4 py-3 text-sm text-stone-700">Sin muestras con objetivo de calidad en estas fechas.</p>;
   return (
     <div className="flex-1 px-4 py-3">
@@ -32,22 +31,7 @@ export function PanelZonas({ zonas, todas, evaluados, nivel, alFiltrar, alElegir
           </button>
         ))}
       </div>
-      {todas.length > 0 && !zonas.length && <p className="mt-3 text-sm text-stone-600">No hay zonas de prioridad {nivel && NIVELES[nivel].nombre.toLowerCase()}. Toque otra vez el botón para quitar el filtro.</p>}
-      <ol className="mt-3 space-y-1">
-        {zonas.slice(0, EN_PANEL).map((z) => (
-          <li key={z.id}>
-            <button type="button" onClick={() => alElegir(z.id)} className="flex w-full items-center gap-2.5 rounded-md border border-stone-200 px-2.5 py-1.5 text-left hover:bg-stone-50">
-              <Numero {...z} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold leading-tight text-stone-900">{lugarDeZona(z).corriente}</span>
-                <span className="block text-xs text-stone-600">{lugarDeZona(z).municipio}</span>
-              </span>
-              <ChevronRight className="h-4 w-4 flex-none text-stone-500" aria-hidden />
-            </button>
-          </li>
-        ))}
-      </ol>
-      {zonas.length > EN_PANEL && <p className="mt-2 text-xs text-stone-600">La lista completa está debajo del mapa.</p>}
+      {todas.length > 0 && vacias && <p className="mt-3 text-sm text-stone-600">No hay zonas de prioridad {nivel && NIVELES[nivel].nombre.toLowerCase()}. Toque otra vez el botón para quitar el filtro.</p>}
     </div>
   );
 }

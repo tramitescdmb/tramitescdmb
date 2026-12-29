@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, CalendarDays, Gauge, TriangleAlert } from "lucide-react";
+import { Activity, Gauge, TriangleAlert } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, filtrosDe, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
 import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
@@ -11,7 +11,6 @@ import { DIAS_SIN_REPORTE } from "@/lib/red-monitoreo-estado";
 import { comentarioEstado } from "@/lib/red-monitoreo-comentarios";
 import { consultarEstado } from "@/lib/red-monitoreo-vistas";
 import { representa } from "@/lib/red-monitoreo-informe";
-import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { Comentario } from "@/components/red-monitoreo/Comentario";
@@ -21,12 +20,10 @@ import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_ESTADO, FICHAS_ESTADO } from "@/lib/red-monitoreo-fichas";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
-import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Estado de la red de monitoreo — CDMB" };
 
 const color = (x: number) => (x >= FRACCION_MES ? "#b7e4cf" : x > 0 ? "#fde3a7" : "#f5bcbc");
-const fechaCorta = (f: string) => `${Number(f.slice(8))} ${MESES[Number(f.slice(5, 7)) - 1].slice(0, 3)} ${f.slice(0, 4)}`;
 const LEYENDA = [
   ["#b7e4cf", "75 % o más"],
   ["#fde3a7", "Menos del 75 %"],
@@ -36,20 +33,17 @@ const LEYENDA = [
 export default async function EstadoRedPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { descarga, esAdmin } = await accesoRedMonitoreo();
   if (!descarga) redirect("/red-monitoreo");
-  const { c, nombre, corto, tramos, filas, ultimo, activas, detenidas } = await consultarEstado(await searchParams, esAdmin);
+  const { c, nombre, corto, tramos, filas, activas, detenidas } = await consultarEstado(await searchParams, esAdmin);
   if (!c.disponible) return <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos registrados.</p>;
-  const suficientes = filas.filter((f) => f.total >= FRACCION_MES).length;
   const periodo = c.clave === "todo" ? c.limites : { desde: c.desde, hasta: c.hasta };
   const cubiertas = await coberturaRed(c.red, periodo);
 
   return (
     <div className={HOJA}>
-      <TituloVista titulo="Estado de la red" muestra={FICHA_ESTADO} />
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 print:grid-cols-4">
-        <Indicador icon={CalendarDays} valor={ultimo ? fechaCorta(ultimo) : "Sin datos"} etiqueta="Último dato de la red" tono="neutro" />
+      <TituloVista titulo="Estado de la red" muestra={FICHA_ESTADO} acciones={<BotonesDescarga csv={`/api/red-monitoreo/estado?${direccionRed(filtrosDe(c))}`} />} />
+      <div className="grid grid-cols-2 gap-2">
         <Indicador icon={Activity} valor={activas} etiqueta="Mediciones que reportan" titulo="Una medición es un parámetro en una estación" tono="verde" />
         <Indicador icon={TriangleAlert} valor={detenidas.length} etiqueta="Mediciones que dejaron de reportar" titulo="Una medición es un parámetro en una estación" tono={detenidas.length ? "rojo" : "neutro"} />
-        <Indicador icon={Gauge} valor={`${suficientes} de ${filas.length}`} etiqueta={`Estaciones con 75 % o más de ${c.parametro.nombre}`} tono="cielo" />
       </div>
 
       <CoberturaPeriodo key={direccionRed(filtrosDe(c))} red={c.red} inicial={cubiertas} periodo={periodo} parametros={[c.parametro.codigo]}>
@@ -63,13 +57,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
       </CoberturaPeriodo>
 
       <EncabezadoInforme consulta={c} />
-      <section className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={c.parametro.codigo} className="h-5 w-5 text-cdmb-600" />{c.parametro.nombre}</h2>
-          <p className="text-sm text-stone-600">{intervalo(c.desde, c.hasta)}</p>
-        </div>
-        <BotonesDescarga csv={`/api/red-monitoreo/estado?${direccionRed(filtrosDe(c))}`} />
-      </section>
+      <h2 className="sr-only">{c.parametro.nombre}</h2>
 
       <Comentario apartados={comentarioEstado({ p: c.parametro, rango: c, tramos, filas, nombre: corto })} />
 

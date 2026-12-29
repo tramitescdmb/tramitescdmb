@@ -127,8 +127,8 @@ describe("comentario técnico", () => {
   it("resume lluvia, niveles y ríos sin inventar cuando no hay datos", () => {
     expect(comentarioTableroLluvia({ meses: null, anios: [], porEstacion: [], totales: [], nombre })).toEqual([]);
     expect(textoDe(comentarioNiveles({ lista: [], rango: MES, nombre }))).toMatch(/^Del 1 al 31 de octubre de 2026, ninguna estación/);
-    expect(comentarioRios({ p: parametroDe("MDC", "OD")!, puntos: [], cambio: null, parametros: [], filas: [] })).toEqual([]);
-    const rio = comentarioRios({ p: parametroDe("MDC", "OD")!, puntos: [], cambio: null, parametros: [{ nombre: "Oxígeno disuelto" }], filas: [{ codigo: "RO-01", celdas: [{ cumplen: 0, total: 4 }] }, { codigo: "RO-02", celdas: [{ cumplen: 2, total: 4 }] }] });
+    expect(comentarioRios({ p: parametroDe("MDC", "OD")!, puntos: [], parametros: [], filas: [] })).toEqual([]);
+    const rio = comentarioRios({ p: parametroDe("MDC", "OD")!, puntos: [], parametros: [{ nombre: "Oxígeno disuelto" }], filas: [{ codigo: "RO-01", celdas: [{ cumplen: 0, total: 4 }] }, { codigo: "RO-02", celdas: [{ cumplen: 2, total: 4 }] }] });
     expect(textoDe(rio)).toBe("El objetivo de calidad que menos se cumple es el de oxígeno disuelto, con 2 de 8 muestras (25 %); en RO-01 no lo cumple ninguna.");
   });
 });

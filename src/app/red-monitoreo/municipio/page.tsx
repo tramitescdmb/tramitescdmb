@@ -104,10 +104,10 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           { nombre: "Interpretación de los datos", icono: "Interpretación", contenido: (
       <TarjetaTablero icon={Lightbulb} titulo={`Interpretación de los datos de ${lugar}`} className="print:break-inside-auto!">
         <dl className="grid gap-x-8 gap-y-4 md:grid-cols-2 print:grid-cols-2">
-          {(["relieve", "agua", "lluvia", "incendios", "territorio"] as ClaveVista[]).map((k) => (
+          {(["agua", "lluvia", "incendios", "territorio"] as ClaveVista[]).filter((k) => lecturas[k].length > 0).map((k) => (
             <div key={k} className="print:break-inside-avoid">
-              <dt className="text-sm font-semibold text-stone-900">{k === "relieve" ? "Aire" : VISTAS_RELIEVE[k].nombre}</dt>
-              {lecturas[k].filter((t) => k !== "relieve" || !t.startsWith("Agua:")).map((t) => <dd key={t} className="text-sm leading-relaxed text-stone-700">{t}</dd>)}
+              <dt className="text-sm font-semibold text-stone-900">{VISTAS_RELIEVE[k].nombre}</dt>
+              {lecturas[k].map((t) => <dd key={t} className="text-sm leading-relaxed text-stone-700">{t}</dd>)}
             </div>
           ))}
         </dl>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { parametroDe, type Red } from "@/lib/red-monitoreo";
+import type { Red } from "@/lib/red-monitoreo";
 import { explicarParametro } from "@/lib/red-monitoreo-parametros";
 import { useCobertura } from "@/components/red-monitoreo/Cobertura";
 import { partir } from "@/components/red-monitoreo/Destacado";
@@ -33,7 +33,7 @@ export function ExplicacionParametro({ red, parametro }: { red: Red; parametro: 
       </span>
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4">
         <p>
-          <strong className="font-semibold text-stone-900">{parametroDe(red, codigo)?.nombre}.</strong> <span className="italic text-stone-800">{frase}</span>
+          <span className="italic text-stone-800">{frase}</span>
         </p>
         {resto && (
           <details className="group open:basis-full">

@@ -23,10 +23,10 @@ import { Desviaciones } from "@/components/red-monitoreo/Desviaciones";
 import { Descargas } from "@/components/red-monitoreo/Descargas";
 import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
+import { cifrasRedes } from "@/lib/red-monitoreo-portada";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_TABLERO, FICHAS_TABLERO } from "@/lib/red-monitoreo-fichas";
-import { Icono } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { plural } from "@/lib/red-monitoreo-formato";
 import { partir } from "@/components/red-monitoreo/Destacado";
@@ -39,7 +39,12 @@ const TARJETAS = "grid gap-4 lg:grid-cols-2 print:grid-cols-2";
 /** Lo primero después de las cifras: el mapa y, a su lado, el color de cada estación o categoría. */
 const MAPA_Y_COLOR = "grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] print:block";
 const FICHA_ICA = partir(FICHAS_TABLERO.ultimoIca);
-const INDICADORES = "grid grid-cols-2 gap-2 lg:grid-cols-4 print:grid-cols-4";
+const INDICADORES = "grid grid-cols-2 gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none print:auto-cols-fr print:grid-flow-col print:grid-cols-none";
+
+/** La cifra que ya está arriba, en el cuadro de su red, solo sale impresa. */
+async function Portada({ red, valor, children }: { red: Red; valor: string; children: ReactNode }) {
+  return <div className={(await cifrasRedes())[red]?.valor === valor ? "hidden print:block" : undefined}>{children}</div>;
+}
 
 /** Cada tablero gira en torno a un solo parámetro; el del aire permite elegir entre los que tienen ICA. */
 const PARAMETROS_TABLERO: Record<Red, [string, ...string[]]> = { AIRE: ["PM25", "PM10", "O38H", "CO8H", "SO21H", "NO21H"], MDC: ["ICA7"], RHC: ["PRECIPITACION"] };
@@ -63,7 +68,7 @@ async function Filtros({ c }: { c: Consulta }) {
     <CoberturaPeriodo key={direccionRed(filtrosDe(c))} red={c.red} inicial={cubiertas} periodo={periodo} parametros={[c.parametro.codigo]}>
       <form
         action="/red-monitoreo/tablero"
-        className={`grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 print:hidden ${parametros.length > 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)]" : "lg:grid-cols-4"}`}
+        className={`grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-2 print:hidden ${parametros.length > 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)]" : "lg:grid-cols-4"}`}
       >
         <input type="hidden" name="red" value={c.red} />
         <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible!} limites={limites} meses={c.meses} />
@@ -179,7 +184,7 @@ async function Aire({ c, estaciones }: Datos) {
   return (
     <>
       <div className={INDICADORES}>
-        <Indicador icon={CalendarDays} valor={`${mayorIca.ica}, ${categoriaIca(mayorIca.ica).nombre}`} etiqueta={`Mayor ICA del aire, en ${corto(estaciones)(mayorIca.estacionId)}, el ${fecha(ultimo)}`} tono="verde" />
+        <Portada red="AIRE" valor={parametro === "PM25" ? String(mayorIca.ica) : ""}><Indicador icon={CalendarDays} valor={`${mayorIca.ica}, ${categoriaIca(mayorIca.ica).nombre}`} etiqueta={`Mayor ICA del aire, en ${corto(estaciones)(mayorIca.estacionId)}, el ${fecha(ultimo)}`} tono="verde" /></Portada>
         <Indicador icon={Wind} valor={porcentaje(t.buenos, t.dias)} etiqueta="Días con ICA del aire en categoría Buena" tono="cdmb" />
         <Indicador icon={TriangleAlert} valor={t.sobre} etiqueta={`Días sobre el límite de ${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad}`} tono={t.sobre ? "rojo" : "neutro"} />
         <Indicador icon={Gauge} valor={filas.length} etiqueta="Estaciones con datos" tono="cielo" />
@@ -199,12 +204,8 @@ async function Aire({ c, estaciones }: Datos) {
           c={c}
           estaciones={estaciones}
         />
-        <section className="flex flex-col">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Calidad del aire" className="h-5 w-5 text-cdmb-600" />ICA del aire por estación, último dato</h2>
-          <p className="mb-3 mt-1 text-xs leading-relaxed text-stone-600">
-              {FICHA_ICA[0]} {FICHA_ICA[1]}
-            </p>
-          <div className="grid flex-1 auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-1 print:grid-cols-2">
+        <TarjetaTablero icon={Gauge} titulo="ICA del aire por estación" descripcion={`Último dato, ${fecha(ultimo)}`} detalle={FICHA_ICA[1]}>
+          <div className="grid h-full auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-1 print:grid-cols-2">
             {recientes.map(({ ultimo: u }) => {
               const ica = calcularIca(parametro, u.valor)!;
               const cat = categoriaIca(ica);
@@ -225,14 +226,14 @@ async function Aire({ c, estaciones }: Datos) {
                     <span className="block text-stone-600">
                       {u.valor.toLocaleString("es-CO", { maximumFractionDigits: 1 })} {p.unidad}
                     </span>
-                    <span className="block text-xs text-stone-500">{fecha(u.fecha)}</span>
+                    {u.fecha !== ultimo && <span className="block text-xs text-stone-500">{fecha(u.fecha)}</span>}
                     {nota && <span className="mt-1 block text-xs text-stone-500">{nota}</span>}
                   </span>
                 </Link>
               );
             })}
           </div>
-        </section>
+        </TarjetaTablero>
       </div>
       <UnoALaVez
         rotulo="Resultados del tablero"
@@ -350,7 +351,7 @@ async function Agua({ c, estaciones }: Datos) {
   return (
     <>
       <div className={INDICADORES}>
-        <Indicador icon={CalendarDays} valor={`${textoIca7(ultimoMes.valor)}, ${CATEGORIAS_AGUA[categoriaAgua(ultimoMes.valor)].nombre}`} etiqueta={`Mediana del ICA7 de ${plural(ultimoMes.puntos, "punto", "puntos")} en ${MESES[ultimoMes.mes]} de ${ultimoMes.anio}, último mes con muestreo`} tono="verde" />
+        <Portada red="MDC" valor={textoIca7(ultimoMes.valor)}><Indicador icon={CalendarDays} valor={`${textoIca7(ultimoMes.valor)}, ${CATEGORIAS_AGUA[categoriaAgua(ultimoMes.valor)].nombre}`} etiqueta={`Mediana del ICA7 de ${plural(ultimoMes.puntos, "punto", "puntos")} en ${MESES[ultimoMes.mes]} de ${ultimoMes.anio}, último mes con muestreo`} tono="verde" /></Portada>
         <Indicador icon={Droplets} valor={porcentaje(cuentas[3] + cuentas[4], puntos.length)} etiqueta="Puntos con ICA7 en categoría Buena o Aceptable" tono="cdmb" />
         <Indicador icon={TriangleAlert} valor={cuentas[0] + cuentas[1]} etiqueta="Puntos con ICA7 en categoría Mala o Muy mala" tono="rojo" />
         <Indicador icon={MapPin} valor={puntos.length} etiqueta={`Puntos con muestreo (${muestras.toLocaleString("es-CO")} muestras)`} tono="cielo" />
@@ -463,7 +464,7 @@ async function Lluvia({ c, estaciones }: Datos) {
   return (
     <>
       <div className={INDICADORES}>
-        {reciente && <Indicador icon={CloudRain} valor={`${Math.round(reciente.ultimo.valor).toLocaleString("es-CO")} mm`} etiqueta={`Lluvia media de ${ultimoMes}, último mes con datos, en ${plural(reciente.ultimo.estaciones, "estación", "estaciones")}`} tono="verde" />}
+        {reciente && <Portada red="RHC" valor={`${Math.round(reciente.ultimo.valor).toLocaleString("es-CO")} mm`}><Indicador icon={CloudRain} valor={`${Math.round(reciente.ultimo.valor).toLocaleString("es-CO")} mm`} etiqueta={`Lluvia media de ${ultimoMes}, último mes con datos, en ${plural(reciente.ultimo.estaciones, "estación", "estaciones")}`} tono="verde" /></Portada>}
         <Indicador icon={CloudRain} valor={anual === null ? "Sin año completo" : `${Math.round(anual).toLocaleString("es-CO")} mm`} etiqueta="Precipitación media anual" tono="cielo" />
         <Indicador icon={CalendarDays} valor={alto ? MESES[alto.i] : "Sin datos"} etiqueta="Mes de mayor precipitación" tono="cdmb" />
         <Indicador icon={MapPin} valor={t.estaciones} etiqueta="Estaciones con datos en el periodo" tono="neutro" />
@@ -540,22 +541,14 @@ export default async function TableroRedPage({ searchParams }: { searchParams: P
   const [{ estaciones }, c] = await Promise.all([catalogoRed(), leerConsulta({ ...sp, red, parametro }, esAdmin, PERIODO_INICIAL[red])]);
   const Tablero = TABLEROS[red];
   return (
-    <MarcoRed vista="/red-monitoreo/tablero" red={red} muestra={FICHA_TABLERO[red]()}>
+    <MarcoRed vista="/red-monitoreo/tablero" red={red} muestra={FICHA_TABLERO[red]()} acciones={c.disponible && <Descargas consulta={c} descarga={descarga} />}>
       {c.disponible === null || !permitidos.includes(c.parametro.codigo) ? (
         <SinDatos />
       ) : (
         <>
           <Filtros c={c} />
           <EncabezadoInforme consulta={c} />
-          <section className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={c.parametro.codigo} className="h-5 w-5 text-cdmb-600" />{c.parametro.nombre}</h2>
-              <p className="text-sm text-stone-600">
-                {fecha(c.desde)} a {fecha(c.hasta)}
-              </p>
-            </div>
-            <Descargas consulta={c} descarga={descarga} />
-          </section>
+          <h2 className="sr-only">{c.parametro.nombre}</h2>
           <Tablero c={c} estaciones={new Map(estaciones.map((e) => [e.id, e]))} />
         </>
       )}
