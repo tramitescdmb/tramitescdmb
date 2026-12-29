@@ -7,6 +7,9 @@ import { diasDelMes, elegirMes, elegirMunicipio, extremo, frenteALoNormal, nombr
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
+import { CON_DETALLE } from "@/lib/red-monitoreo-detalle";
+import { detalleLluvia } from "@/lib/red-monitoreo-detalle-datos";
+import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
@@ -26,6 +29,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
   const mes = elegirMes(pedido.mes, PRIMER_MES, ultimo);
   const municipio = elegirMunicipio(pedido.municipio, MUNICIPIOS);
   const d = await lluviaSatelite(mes, municipio);
+  const acumulada = municipio && CON_DETALLE.includes(municipio) ? await detalleLluvia(municipio, mes) : null;
   const donde = municipio ?? "la jurisdicción";
   const lugar = d && extremo(d.puesto, mes, "seco", "lluvioso");
 
@@ -107,6 +111,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
           </TarjetaTablero>
           ) },
           ] : []),
+          ...(acumulada ? resultadosDetalle([acumulada], acceso.conSesion) : []),
           { nombre: "Estaciones del IDEAM", icono: "Estaciones", contenido: (
       <Suspense key={`${mes}${municipio ?? ""}`} fallback={<Consultando>Consultando las estaciones del IDEAM…</Consultando>}>
         <Estaciones mes={mes} municipio={municipio} />

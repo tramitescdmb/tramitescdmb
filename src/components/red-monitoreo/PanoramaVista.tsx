@@ -15,6 +15,8 @@ import { interpretarPunto, sinLimite } from "@/lib/red-monitoreo-interpretacion"
 import type { Descripcion } from "@/lib/red-monitoreo-secciones";
 import { temasDe } from "@/lib/red-monitoreo-resumen-temas";
 import { ResumenTemas } from "@/components/red-monitoreo/ResumenTemas";
+import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
+import type { Bloque } from "@/lib/red-monitoreo-detalle";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { DescripcionSeccion } from "@/components/red-monitoreo/DescripcionSeccion";
 import { AvanceCorrientes, PanelAvance } from "@/components/red-monitoreo/AvanceAgua";
@@ -68,6 +70,8 @@ type Props = {
   caudal: AforoPunto[];
   /** Lo que pide la dirección al entrar. */
   inicio: { vista: ClaveVista; municipio: string | null; paso: Paso; rio?: string; parametro?: string; /** Año con el que se compara el avance. */ base?: string };
+  /** El desglose por parámetro, muestra, mes o vereda de los municipios que lo tienen. */
+  detalles: Record<string, Bloque[]>;
   /** El selector del periodo. Va dentro del marco para que siga a la mano en pantalla completa. */
   children: ReactNode;
 };
@@ -78,7 +82,7 @@ const SIN_CAPAS: typeof CAPAS_TERRITORIO = [];
 const ubicar = ({ id, lat, lon }: { id: string; lat: number; lon: number }) => ({ id, lat, lon });
 
 /** El mapa con sus vistas y, al lado, las cifras de la jurisdicción o del municipio que se toque. */
-export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, descripciones, textoPeriodo, prioridades, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, avance, caudal, inicio, children }: Props) {
+export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, descripciones, textoPeriodo, prioridades, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, avance, detalles, caudal, inicio, children }: Props) {
   const [vista, setVista] = useState<ClaveVista>(inicio.vista);
   const [elegido, setElegido] = useState<string | null>(inicio.municipio);
   const [paso, setPaso] = useState<Paso>(inicio.paso);
@@ -180,6 +184,15 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   }, []);
   const alternar = () => (document.fullscreenElement ? document.exitFullscreen() : marco.current?.requestFullscreen());
 
+  const extras = resultadosDetalle((detalles[elegido ?? ""] ?? []).filter((b) => b.vista === vista), interno);
+  const general = (
+    <div className="space-y-5 print:space-y-5">
+      {enAvance && base && <AvanceCorrientes key={`${elegido}|${conAvance?.codigo}`} lugar={elegido ?? "la jurisdicción"} puntos={deAvance} base={base} actual={avance.actual} elegido={conAvance?.codigo} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
+      {enCaudal && <CaudalPuntos lugar={elegido ?? "la jurisdicción"} filas={filasAforo} km={km} elegido={aforo?.punto.id} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
+      {enZonas && <ZonasVisita lugar={elegido ?? "la jurisdicción"} zonas={zonas} elegida={zona} tramites={deZona} contarTramites={permisos && ((z) => tramitesDeZona(z, permisos.permisos))} alElegir={abrirZona} />}
+      <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} extras={enCarga ? extras : []} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
+    </div>
+  );
   return (
     <>
     <section ref={marco} className={`grid border border-stone-200 bg-white lg:grid-cols-[minmax(0,1fr)_21rem] ${completa ? "h-screen grid-rows-[auto_auto_auto_minmax(0,1fr)]" : "rounded-md"} print:hidden`}>
@@ -293,16 +306,18 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         </div>
       </aside>
     </section>
-    {enAvance && base && <AvanceCorrientes key={`${elegido}|${conAvance?.codigo}`} lugar={elegido ?? "la jurisdicción"} puntos={deAvance} base={base} actual={avance.actual} elegido={conAvance?.codigo} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
-    {enCaudal && <CaudalPuntos lugar={elegido ?? "la jurisdicción"} filas={filasAforo} km={km} elegido={aforo?.punto.id} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
-    {enZonas && <ZonasVisita lugar={elegido ?? "la jurisdicción"} zonas={zonas} elegida={zona} tramites={deZona} contarTramites={permisos && ((z) => tramitesDeZona(z, permisos.permisos))} alElegir={abrirZona} />}
-    <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
+    {extras.length > 0 && vista !== "relieve" && !enCarga ? (
+      <UnoALaVez key={`${vista}|${elegido}`} rotulo={`${v.nombre} de ${elegido}`} resultados={[{ nombre: "Resultado general", icono: v.nombre, contenido: general }, ...extras]} />
+    ) : (
+      general
+    )}
     {vista === "relieve" && (
       <UnoALaVez
         rotulo="Resumen de la jurisdicción"
         resultados={[
           { nombre: "Situación por tema", icono: "Interpretación", contenido: <ResumenTemas lugar={elegido ?? "la jurisdicción"} periodo={textoPeriodo} temas={temas} alAbrir={(k) => { setVista(k); marco.current?.scrollIntoView({ behavior: "smooth" }); }} /> },
           { nombre: "Estado por municipio", icono: "Municipio", contenido: <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} /> },
+          ...extras,
         ]}
       />
     )}

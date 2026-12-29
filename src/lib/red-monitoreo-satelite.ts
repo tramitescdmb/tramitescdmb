@@ -125,7 +125,7 @@ export function lluviaPorMes(desde: string, hasta: string) {
     const series = await leerCeldas(IMERG, "IMERG_PRECTOT", celdas.map((c): Celda => [c.i, c.j]), indice(desde, 1998), indice(hasta, 1998));
     return mesesEntre(desde, hasta).map((mes, k) => ({
       mes,
-      municipios: base.municipios.map((municipio) => ({ municipio, mm: ponderado(series.map((s, i) => [s[k] >= 0 ? s[k] * diasDelMes(mes) * celdas[i].factor[numeroMes(mes)] : NaN, (celdas[i].municipios as Fraccion)[municipio] ?? 0])) })),
+      municipios: base.municipios.map((municipio) => ({ municipio, mm: ponderado(series.map((s, i) => [s[k] >= 0 ? s[k] * diasDelMes(mes) * celdas[i].factor[numeroMes(mes)] : NaN, (celdas[i].municipios as Fraccion)[municipio] ?? 0])), normal: ponderado(celdas.map((c) => [c.normal[numeroMes(mes)], (c.municipios as Fraccion)[municipio] ?? 0])) })),
     }));
   });
 }

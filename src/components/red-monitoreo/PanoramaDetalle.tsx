@@ -17,6 +17,7 @@ import { CrucePermisos } from "@/components/red-monitoreo/CrucePermisos";
 import { RecorridoCargas } from "@/components/red-monitoreo/RecorridoCargas";
 import type { Recorridos } from "@/lib/red-monitoreo-recorridos";
 import { PasosCarga, type Paso } from "@/components/red-monitoreo/PasosCarga";
+import type { Resultado } from "@/components/red-monitoreo/UnoALaVez";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 const PRIORIDADES = 8;
@@ -87,10 +88,10 @@ const COMPARACION: Partial<Record<ClaveVista, { icono: typeof Flame; titulo: str
   },
 };
 
-type Props = { vista: ClaveVista; elegido: string | null; municipios: FilaMunicipio[]; puntos: PuntoPanorama[]; prioridades: Prioridad[]; frasesCarga: string[]; rangoAgua: Rango | null; rangoLluvia: Rango | null; rangoIncendios: Rango | null; periodo: Rango | null; interno: boolean; /** Null para quien no puede consultar SINCA. */ permisos: Permisos | null; /** El punto tocado en el mapa. */ punto?: PuntoPanorama; radio: { km: Radio; cambiar: (km: Radio) => void }; pasos: { paso: Paso; cambiar: (p: Paso) => void }; recorridos: Recorridos; inicio?: { parametro?: string; rio?: string } };
+type Props = { vista: ClaveVista; elegido: string | null; municipios: FilaMunicipio[]; puntos: PuntoPanorama[]; prioridades: Prioridad[]; frasesCarga: string[]; rangoAgua: Rango | null; rangoLluvia: Rango | null; rangoIncendios: Rango | null; periodo: Rango | null; interno: boolean; /** Null para quien no puede consultar SINCA. */ permisos: Permisos | null; /** El punto tocado en el mapa. */ punto?: PuntoPanorama; radio: { km: Radio; cambiar: (km: Radio) => void }; pasos: { paso: Paso; cambiar: (p: Paso) => void }; recorridos: Recorridos; /** Análisis propios del municipio, al final de la lista de la carga. */ extras: Resultado[]; inicio?: { parametro?: string; rio?: string } };
 
 /** Lo que va debajo del mapa: el detalle de la vista elegida, en la jurisdicción o en el municipio que se toque. */
-export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridades, frasesCarga, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos, punto, radio, pasos, recorridos, inicio }: Props) {
+export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridades, frasesCarga, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos, punto, radio, pasos, recorridos, extras, inicio }: Props) {
   // La corriente abierta desde el resumen vale mientras no cambie el lugar ni el punto.
   const donde = `${elegido}|${punto?.codigo}`;
   const [abierta, setAbierta] = useState<{ donde: string; rio: string } | null>(null);
@@ -103,6 +104,7 @@ export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridade
       <PasosCarga
         paso={pasos.paso}
         alCambiar={pasos.cambiar}
+        extras={extras}
         contenidos={{
           0: resumirDecision(propios(puntos), permisos, radio.km, punto?.codigo) && (
         <DecisionCarga

@@ -5,6 +5,8 @@ import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-p
 import { permisosAmbientales } from "@/lib/red-monitoreo-cruce-datos";
 import { avanceAgua } from "@/lib/red-monitoreo-avance-datos";
 import { caudalAgua } from "@/lib/red-monitoreo-caudal-datos";
+import { CON_DETALLE } from "@/lib/red-monitoreo-detalle";
+import { detalleMunicipio } from "@/lib/red-monitoreo-detalle-datos";
 import { interpretar } from "@/lib/red-monitoreo-interpretacion";
 import { recorridosCargas } from "@/lib/red-monitoreo-recorridos";
 import { VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
@@ -26,6 +28,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
   const periodos = await periodosPanorama();
   const periodo = leerPeriodoPanorama(sp, periodos?.limites);
   const [p, permisos, recorridos, avance, caudal] = await Promise.all([panorama(periodo), permisosAmbientales(), recorridosCargas(periodo), avanceAgua(periodo), caudalAgua(periodo)]);
+  const detalles = Object.fromEntries(await Promise.all(CON_DETALLE.map(async (m) => [m, await detalleMunicipio(p, avance, m)] as const)));
   const textoPeriodo = periodo ? intervalo(periodo.desde, periodo.hasta) : "últimos datos cargados";
   const total = totalJurisdiccion(p);
   const ejemplo = await ejemploIca7(p.puntos, null);
@@ -57,6 +60,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
         recorridos={recorridos}
         avance={avance}
         caudal={caudal}
+        detalles={detalles}
         inicio={{
           vista: (Object.keys(VISTAS_RELIEVE) as ClaveVista[]).find((k) => k === uno("vista")) ?? "relieve",
           municipio: p.municipios.find((f) => f.municipio === uno("municipio"))?.municipio ?? null,

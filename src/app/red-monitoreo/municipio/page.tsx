@@ -4,6 +4,9 @@ import { ArrowLeft, ClipboardCheck, Lightbulb, MapPin, Target } from "lucide-rea
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
+import { avanceAgua } from "@/lib/red-monitoreo-avance-datos";
+import { CON_DETALLE } from "@/lib/red-monitoreo-detalle";
+import { detalleMunicipio } from "@/lib/red-monitoreo-detalle-datos";
 import { interpretar } from "@/lib/red-monitoreo-interpretacion";
 import { ejemploIca7, leerPeriodoPanorama, panorama, periodosPanorama } from "@/lib/red-monitoreo-panorama";
 import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
@@ -15,6 +18,7 @@ import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
 import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
+import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { MapaMunicipio } from "@/components/red-monitoreo/MapaMunicipio";
@@ -49,6 +53,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
   const categorias = [...new Map(puntos.map((x) => [x.categoria.nombre, x.categoria])).values()];
 
   const lecturas = interpretar(p, f);
+  const detalle = m && CON_DETALLE.includes(m) ? await detalleMunicipio(p, await avanceAgua(periodo), m) : [];
   const carga = { lugar, puntos, frases: lecturas.carga, interno: conSesion, conMunicipio: !m, conLectura: true };
   return (
     <div className={HOJA}>
@@ -156,6 +161,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           </ul>
         </TarjetaTablero>
           ) }] : []),
+          ...resultadosDetalle(detalle, conSesion),
         ]}
       />
       <Plegado opcional titulo="Sustento técnico: fórmulas, tablas y campos de cada cifra">
