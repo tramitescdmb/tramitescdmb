@@ -1,12 +1,16 @@
+import { ChevronDown } from "lucide-react";
 import { terminosDe, type Descripcion } from "@/lib/red-monitoreo-secciones";
 
-/** Al inicio de cada sección: qué muestra, para qué sirve, cómo se usa y con qué datos. */
+/**
+ * Al inicio de cada sección: a la vista queda solo lo que muestra; la aplicación, la consulta, la fuente y los términos
+ * se abren al tocar la línea, para que el mapa o los datos queden arriba. Impreso sale completo.
+ */
 export function DescripcionSeccion({ descripcion: d, className = "" }: { descripcion: Descripcion; className?: string }) {
-  const partes = [["Objeto", d.muestra], ["Aplicación", d.sirve], ["Consulta", d.uso], ["Fuente de los datos", d.datos && `${d.datos}.`]].filter((p): p is [string, string] => Boolean(p[1]));
+  const partes = [["Aplicación", d.sirve], ["Consulta", d.uso], ["Fuente de los datos", d.datos && `${d.datos}.`]].filter((p): p is [string, string] => Boolean(p[1]));
   const terminos = terminosDe(d);
-  return (
-    <div className={`rounded-md bg-cdmb-50 px-4 py-3 text-sm leading-relaxed text-stone-800 [print-color-adjust:exact] ${className}`}>
-      <dl className={`grid gap-x-6 gap-y-2.5 sm:grid-cols-2 ${partes.length === 4 ? "lg:grid-cols-[1.6fr_1fr_1.2fr_1.2fr] print:grid-cols-[1.6fr_1fr_1.2fr_1.2fr]" : "lg:grid-cols-3 print:grid-cols-3"}`}>
+  const detalle = (
+    <>
+      <dl className={`grid gap-x-6 gap-y-2.5 ${partes.length === 3 ? "sm:grid-cols-3 print:grid-cols-3" : "sm:grid-cols-2 print:grid-cols-2"}`}>
         {partes.map(([rotulo, texto]) => (
           <div key={rotulo}>
             <dt className="text-xs font-semibold text-cdmb-800">{rotulo}</dt>
@@ -23,6 +27,19 @@ export function DescripcionSeccion({ descripcion: d, className = "" }: { descrip
         </div>
       )}
       {d.tablas && <p className="mt-2 border-t border-cdmb-200 pt-2 text-xs leading-relaxed text-stone-700"><strong className="font-semibold">Tablas de la base institucional.</strong> {d.tablas}.</p>}
+    </>
+  );
+  return (
+    <div className={`rounded-md bg-cdmb-50 px-4 py-2.5 text-sm leading-relaxed text-stone-800 [print-color-adjust:exact] ${className}`}>
+      {d.muestra && <p>{d.muestra}</p>}
+      <details className={`group print:hidden ${d.muestra ? "mt-1" : ""}`}>
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 py-0.5 text-xs font-semibold text-cdmb-800 hover:underline [&::-webkit-details-marker]:hidden">
+          {terminos.length > 0 ? "Aplicación, fuente de los datos y significado de los términos" : "Aplicación y fuente de los datos"}
+          <ChevronDown className="h-3.5 w-3.5 flex-none transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-2 border-t border-cdmb-200 pt-2.5">{detalle}</div>
+      </details>
+      <div className="mt-2 hidden border-t border-cdmb-200 pt-2 print:block">{detalle}</div>
     </div>
   );
 }
