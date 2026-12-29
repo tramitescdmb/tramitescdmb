@@ -55,7 +55,7 @@ export const FICHA_CONSULTA: Record<Red, string> = {
 export const FICHAS_CONSULTA = {
   porMes: `Se incluyen los meses con dato válido en el ${COBERTURA} de los días o más.`,
   tablaIca: `ICA del aire de cada estación y día. La concentración se convierte a una escala de 0 a 500 con la tabla 6 de la norma.`,
-  ubicacion: "Coordenadas geográficas registradas de las estaciones consultadas.",
+  ubicacion: "Coordenadas registradas de las estaciones consultadas. Al tocar una se abre su ficha.",
   ficha: "Datos de registro de la estación y parámetros que mide, con la fecha del primer y del último dato.",
   estaciones: "Estaciones con datos del parámetro elegido, con los años del primer y del último dato.",
 };

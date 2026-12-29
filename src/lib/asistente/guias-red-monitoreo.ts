@@ -539,7 +539,7 @@ export const GUIAS_RED: Guia[] = [
     pasos: [
       "Abra «Cumplimiento normativo» y elija «Marco normativo».",
       "Busque la norma: cada fila dice qué establece el artículo y en qué vista se usa.",
-      "En «Objetivos de calidad por tramo» consulte los valores de cada corriente y el acto que los fijó.",
+      "En «Objetivos de calidad por corriente» elija el río y consulte los valores de cada tramo y el acto que los fijó.",
     ],
     nota: "El ICA7, el ICOMI, el ICOMO, el ICOSUS y el ICOTRO son índices técnicos: clasifican el agua, pero no fijan un límite de cumplimiento.",
     enlaces: [{ texto: "Marco normativo", href: "/red-monitoreo/normativa" }],

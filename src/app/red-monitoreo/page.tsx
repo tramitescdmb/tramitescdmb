@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MapPin } from "lucide-react";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, filtrosDe, leerConsulta, serieConsulta, seriesDeEstacion } from "@/lib/red-monitoreo-datos";
 import { FICHA_CONSULTA, FICHAS_CONSULTA } from "@/lib/red-monitoreo-fichas";
 import { comentarioConsulta, nombreCorto } from "@/lib/red-monitoreo-comentarios";
@@ -9,6 +10,8 @@ import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { resultadoComentario } from "@/components/red-monitoreo/Comentario";
 import { GraficaSerie } from "@/components/red-monitoreo/GraficaSerie";
 import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
+import { PorPartes } from "@/components/red-monitoreo/PorPartes";
+import { TarjetaTablero } from "@/components/tablero";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { TablaIca } from "@/components/red-monitoreo/TablaIca";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
@@ -27,7 +30,9 @@ export const metadata: Metadata = {
   description: "Consulta de calidad del aire, corrientes hídricas e hidrometeorología de la jurisdicción de la CDMB.",
 };
 
-const MAX_GRAFICAS = 12;
+/** Una muestra de agua trae pocos resultados por punto: caben todos. Un dato diario pesa más. */
+const MAX_GRAFICAS = { muestreo: 150, diario: 24 };
+const MAX_IMPRESAS = 12;
 const MAX_DIAS_ICA = 31;
 const TARJETA = "rounded-2xl border border-stone-200 bg-white shadow-soft";
 
@@ -45,9 +50,9 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
   const unidad = c.parametro.unidad ?? "unidad por confirmar";
   const consultadas = c.elegidas;
   const conDatos = consultadas.filter((e) => series.has(e.id));
-  const graficas = conDatos.slice(0, MAX_GRAFICAS);
   const limite = c.porMes ? undefined : c.parametro.limite;
   const muestreo = c.red === "MDC" || c.parametro.codigo === "CAUDAL";
+  const graficas = conDatos.slice(0, muestreo ? MAX_GRAFICAS.muestreo : MAX_GRAFICAS.diario);
   const filtros = filtrosDe(c);
   const nombres = new Map(c.estaciones.map((e) => [e.id, nombreCorto(e)]));
   const alcance = new Map(disponibles.filter((s) => s.parametro === c.parametro.codigo).map((s) => [s.estacionId, [s.desde.slice(0, 4), s.hasta.slice(0, 4)]]));
@@ -110,17 +115,20 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           Sin datos en el periodo.{c.disponible ? ` Datos desde el ${fechaLarga(c.disponible.desde)}. Último dato: ${fechaLarga(c.disponible.hasta)}.` : ""}
         </p>
       )}
+      <TarjetaTablero icon={MapPin} titulo="Ubicación en el mapa" detalle={FICHAS_CONSULTA.ubicacion} className="print:hidden">
+        <MapaEstaciones puntos={puntosMapa} alto="h-[32rem]" jurisdiccion />
+        {puntosMapa.length < consultadas.length && <p className="mt-2 text-xs text-stone-500">Sin ubicación registrada: {consultadas.length - puntosMapa.length}</p>}
+      </TarjetaTablero>
       <UnoALaVez
         rotulo="Resultados de la consulta"
         resultados={[
           ...(graficas.length > 0 ? [{ nombre: "Gráficas por estación", icono: "Lectura de la gráfica", contenido: (
             <div className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
-          {graficas.map((e) => {
+        <PorPartes rotulo="Estación" impresas={MAX_IMPRESAS} partes={graficas.map((e) => {
             const puntos = series.get(e.id)!;
             const parciales = puntos.filter((p) => !diaRepresentativo(p.horas)).length;
-            return (
-              <article key={e.id} className={`break-inside-avoid p-4 ${TARJETA} ${graficas.length === 1 ? "md:col-span-2" : ""}`}>
+            return { nombre: e.nombre, contenido: (
+              <article className={`h-full break-inside-avoid p-4 ${TARJETA}`}>
                 <h3 className="flex items-center gap-1.5 text-sm font-semibold text-stone-900"><Icono de="Estación" className="h-4 w-4 text-cdmb-600" />{e.nombre}</h3>
                 <p className="mb-1 text-xs text-stone-500">
                   {nombreConUnidad(c.parametro)}. {muestreo ? "Cada punto es el resultado de una muestra." : `Cada punto es el ${medida}.`} {c.porMes ? FICHAS_CONSULTA.porMes : ""}
@@ -138,18 +146,17 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
                 {NOTAS_SERIE[`${e.id}|${c.parametro.codigo}`] && <p className="text-xs text-stone-500">{NOTAS_SERIE[`${e.id}|${c.parametro.codigo}`]}</p>}
                 {parciales > 0 && <p className="text-xs text-stone-500">Días con menos de 18 horas válidas: {parciales}</p>}
               </article>
-            );
-          })}
-        </div>
+            ) };
+          })} />
       {limite && (
         <p className="flex items-center gap-2 text-xs text-stone-600">
           <span className="h-0.5 w-6 flex-none bg-[#d03b3b] [print-color-adjust:exact]" aria-hidden />
           {limite.texto}: {limite.valor.toLocaleString("es-CO")} {unidad}
         </p>
       )}
-      {conDatos.length > MAX_GRAFICAS && (
+      {conDatos.length > graficas.length && (
         <p className="text-sm text-stone-600">
-          Gráficas de {MAX_GRAFICAS} de {conDatos.length} estaciones con datos. Para ver otra, elíjala en «Estaciones»{descarga ? "; el CSV las trae todas" : ""}.
+          Gráficas de {graficas.length} de {conDatos.length} estaciones con datos. Para ver otra, elíjala en «Estaciones»{descarga ? "; el CSV las trae todas" : ""}.
         </p>
       )}
             </div>
@@ -158,14 +165,6 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           ...(tieneIca(c.parametro.codigo) && graficas.length > 0 && diasEntre(c.desde, c.hasta) <= MAX_DIAS_ICA ? [{ nombre: "ICA del aire por día", icono: "Índice de calidad del aire", contenido: (
             <TablaIca parametro={c.parametro.codigo} estaciones={conDatos} series={series} desde={c.desde} hasta={c.hasta} />
           ) }] : []),
-          { nombre: "Ubicación en el mapa", icono: "Ubicación", contenido: (
-        <div className="print:hidden">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de="Ubicación" className="h-5 w-5 text-cdmb-600" />Ubicación</h2>
-          <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.ubicacion}</p>
-          <MapaEstaciones puntos={puntosMapa} alto="h-[30rem]" jurisdiccion />
-          {puntosMapa.length < consultadas.length && <p className="mt-1 text-xs text-stone-500">Sin ubicación registrada: {consultadas.length - puntosMapa.length}</p>}
-        </div>
-          ) },
           c.estacion ? {
             nombre: "Ficha de la estación", contenido: (
           <div className="print:hidden">

@@ -43,7 +43,7 @@ export function MapaEstaciones({ puntos, alto = "h-80", jurisdiccion = false }: 
   }, [puntos, jurisdiccion, unir]);
   return (
     <>
-      <div ref={caja} role="region" aria-label="Mapa de estaciones" className={`z-0 ${alto} overflow-hidden rounded-lg border border-stone-200`} />
+      <div ref={caja} data-guia="mapa" role="region" aria-label="Mapa de estaciones" className={`z-0 ${alto} overflow-hidden rounded-lg border border-stone-200`} />
       {ficha}
     </>
   );

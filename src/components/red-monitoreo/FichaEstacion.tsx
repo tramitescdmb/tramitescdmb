@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import type { Layer, Popup } from "leaflet";
+import type { Layer, Map as LeafletMap, Popup } from "leaflet";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import type { FichaEstacion } from "@/lib/red-monitoreo-ficha-estacion";
 import { Icono } from "@/components/red-monitoreo/iconos";
@@ -113,6 +113,19 @@ function FichaEmergente({ punto: p, completa, ajustar }: { punto: PuntoFicha; co
   );
 }
 
+const mapaDe = (popup: Popup) => (popup as unknown as { _map?: LeafletMap })._map;
+
+/** El mapa crece mientras una ficha no quepa en él, para que se lea completa. */
+function agrandar(popup: Popup) {
+  const mapa = mapaDe(popup);
+  const alto = (popup.getElement()?.offsetHeight ?? 0) + 60;
+  if (mapa && mapa.getContainer().clientHeight < alto) {
+    mapa.getContainer().style.height = `${alto}px`;
+    mapa.invalidateSize({ animate: false });
+  }
+  popup.update();
+}
+
 /** Ficha que se abre al tocar una estación en un mapa. `unir` la asocia al símbolo; `ficha` va en el componente del mapa, después de él. */
 export function useFichaEstacion() {
   const [abierta, setAbierta] = useState<{ punto: PuntoFicha; nodo: HTMLElement; completa: boolean; ajustar: () => void } | null>(null);
@@ -124,9 +137,23 @@ export function useFichaEstacion() {
       .bindPopup(nodo, { minWidth: lado, maxWidth: lado, autoPanPadding: [12, 12] })
       .on("popupopen", (e: { popup: Popup }) => {
         capa.closeTooltip();
-        setAbierta({ punto, nodo, completa, ajustar: () => e.popup.update() });
+        const caja = mapaDe(e.popup)?.getContainer();
+        if (caja) caja.dataset.ficha = punto.id;
+        setAbierta({ punto, nodo, completa, ajustar: () => agrandar(e.popup) });
       })
-      .on("popupclose", () => setAbierta((a) => (a?.nodo === nodo ? null : a)));
+      .on("popupclose", (e: { popup: Popup }) => {
+        setAbierta((a) => (a?.nodo === nodo ? null : a));
+        const mapa = mapaDe(e.popup);
+        if (!mapa) return;
+        const caja = mapa.getContainer();
+        if (caja.dataset.ficha === punto.id) delete caja.dataset.ficha;
+        // Si lo que sigue es la ficha de otro punto, el alto se conserva.
+        requestAnimationFrame(() => {
+          if (!caja.isConnected || caja.dataset.ficha || !caja.style.height) return;
+          caja.style.height = "";
+          mapa.invalidateSize();
+        });
+      });
   }, []);
   const ficha = abierta && (
     <>

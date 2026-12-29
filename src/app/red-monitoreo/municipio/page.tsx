@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ClipboardCheck, Lightbulb, MapPin, Target } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { numero } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
+import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
 import { interpretar } from "@/lib/red-monitoreo-interpretacion";
 import { ejemploIca7, leerPeriodoPanorama, panorama, periodosPanorama } from "@/lib/red-monitoreo-panorama";
 import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
@@ -14,6 +14,7 @@ import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
 import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { MapaMunicipio } from "@/components/red-monitoreo/MapaMunicipio";
@@ -48,6 +49,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
   const categorias = [...new Map(puntos.map((x) => [x.categoria.nombre, x.categoria])).values()];
 
   const lecturas = interpretar(p, f);
+  const carga = { lugar, puntos, frases: lecturas.carga, interno: conSesion, conMunicipio: !m, conLectura: true };
   return (
     <div className={HOJA}>
       <div data-guia="municipio" className="space-y-5 print:contents">
@@ -112,13 +114,12 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
       </TarjetaTablero>
           ) },
           { nombre: "Carga contaminante", contenido: (
-            <div className="space-y-5">
-              <CargaLugar lugar={lugar} puntos={puntos} frases={lecturas.carga} interno={conSesion} conMunicipio={!m} conLectura />
-            </div>
+            <CargaLugar parte="comparacion" {...carga} />
           ) },
+          ...(puntos.some((x) => x.carga) ? [{ nombre: "Cálculo de la carga", icono: "Fórmula", contenido: <CargaLugar parte="calculo" {...carga} /> }] : []),
           ...(tramos.length > 0 && p.rangoAgua ? [{ nombre: "Cumplimiento por punto", icono: "Objetivos de calidad", contenido: (
         <TarjetaTablero icon={Target} titulo="Cumplimiento de los objetivos de calidad por punto" descripcion={`${intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}${tramos.length < evaluados.length ? `. Los ${tramos.length} puntos con menor cumplimiento, de ${evaluados.length} evaluados` : ""}`} detalle={<Presentacion item={{ algoritmo: "Porcentaje de resultados que cumplen el objetivo de calidad del tramo", mide: "Resultados de laboratorio y de campo que cumplen, sobre los evaluados, de menor a mayor.", objetivo: `Mostrar qué puntos de las corrientes de ${m ? "este municipio" : "la jurisdicción"} requieren atención y por cuál parámetro.` }} />}>
-          <div className="overflow-x-auto">
+          <Extenso total={plural(tramos.length, "punto", "puntos")}>
             <table className="w-full text-sm">
               <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
                 <tr><th scope="col" className="py-2 pr-3 font-medium">Punto</th><th scope="col" className="px-3 font-medium">Corriente y uso</th><th scope="col" className="w-48 px-3 font-medium">Cumple</th><th scope="col" className="pl-3 font-medium">Parámetro más alejado de su objetivo</th></tr>
@@ -139,7 +140,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
                 ))}
               </tbody>
             </table>
-          </div>
+          </Extenso>
           <p className="mt-3 text-xs text-stone-600">El valor de cada parámetro es el central (mediana) de sus muestras en el periodo.</p>
         </TarjetaTablero>
           ) }] : []),

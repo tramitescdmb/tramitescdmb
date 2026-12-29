@@ -50,7 +50,7 @@ export function MapaLluvia({ municipios, resaltado }: { municipios: { municipio:
   }, [municipios, resaltado]);
   return (
     <>
-      <div ref={caja} role="region" aria-label="Mapa de la lluvia del mes frente a lo normal en los 13 municipios" className="z-0 h-[28rem] overflow-hidden rounded-lg border border-stone-200" />
+      <div ref={caja} data-guia="mapa" role="region" aria-label="Mapa de la lluvia del mes frente a lo normal en los 13 municipios" className="z-0 h-[28rem] overflow-hidden rounded-lg border border-stone-200" />
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
         {ESCALA.map((e) => (
           <li key={e.texto} className="flex items-center gap-1.5">

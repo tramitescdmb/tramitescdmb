@@ -39,7 +39,7 @@ export function MapaIncendios({ puntos, municipios, escala, estaciones }: { punt
   }, [puntos, municipios, escala, estaciones, unir]);
   return (
     <>
-      <div ref={caja} role="region" aria-label="Mapa de incendios en los 13 municipios" className="z-0 h-[32rem] overflow-hidden rounded-lg border border-stone-200" />
+      <div ref={caja} data-guia="mapa" role="region" aria-label="Mapa de incendios en los 13 municipios" className="z-0 h-[32rem] overflow-hidden rounded-lg border border-stone-200" />
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-stone-600">
         {[
           ["#7f1d1d", "Punto de incendio: al tocarlo salen la vereda, la fecha y la hora"],

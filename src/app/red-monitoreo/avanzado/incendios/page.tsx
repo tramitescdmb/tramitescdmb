@@ -95,10 +95,6 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
       </form>
 
       {delPeriodo.length === 0 && (<p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">El SIC no tiene mediciones de {contaminante} en dos estaciones o más en estas fechas, por lo que no se comparan con los incendios.{dias.length > 0 && ` La última es del ${fechaTexto(dias[dias.length - 1].fecha)}.`}</p>)}
-      <UnoALaVez
-        rotulo="Incendios y aire"
-        resultados={[
-          { nombre: "Mapa de incendios", icono: "Incendios en la región", contenido: (
       <TarjetaTablero
         id="mapa"
         icon={Flame}
@@ -143,7 +139,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
               : `Del ${lapso(mapa)}, el satélite no detectó puntos de incendio dentro de los 13 municipios.`}
         </Destacado>
         {!elegido && <Cobertura incendios={incendios} periodo={periodo} hoy={hoy} />}
-        <div className={puntos.length ? "grid gap-x-8 gap-y-5 lg:grid-cols-2" : ""}>
+        <div className={puntos.length ? "grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : ""}>
           <div>
             <MapaIncendios
               puntos={puntos.map((x) => ({ lat: x.lat, lon: x.lon, lugar: lugar(x), cuando: cuando(x) }))}
@@ -160,7 +156,9 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
           </Plegado>
         )}
       </TarjetaTablero>
-          ) },
+      <UnoALaVez
+        rotulo="Incendios y aire"
+        resultados={[
           ...(prueba ? [{ nombre: "Aire según los incendios", icono: "Calidad del aire", contenido: (
             <TarjetaTablero
               icon={ChartColumn}
