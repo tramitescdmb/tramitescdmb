@@ -329,7 +329,7 @@ export function sustentoCaudal(puntos: PuntoCaudal[]): Calculo[] {
       { simbolo: "Q", que: "Caudal del último aforo. Se mide en m³/s y se multiplica por 1.000 para pasarlo a L/s", tabla: "mdc_datoscampo", campo: "valor_dca, con sigla_sus = «Caudal»", valor: `${exacto(p.caudal)} L/s` },
       { simbolo: "Q_{hab}", que: `Mediana de ${p.anteriores} aforos anteriores del punto`, tabla: "mdc_datoscampo", campo: "valor_dca, con sigla_sus = «Caudal»", valor: `${exacto(p.habitual!)} L/s` },
       { simbolo: tex`\text{Fecha}`, que: "Punto y fecha de cada aforo", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: `${p.codigo}, ${fechaTexto(p.fecha)}` },
-      { simbolo: tex`\text{Concesiones}`, que: "Concesiones de aguas con resolución, por distancia en línea recta al punto. Las visibles dependen del permiso de consulta", fuente: "SINCA 1.0 y Trámites 2.0. Manda la coordenada de la visita y, sin ella, la de la solicitud", valor: "Según la distancia" },
+      { simbolo: tex`\text{Concesiones}`, que: "Concesiones de aguas con resolución de fondo, por distancia en línea recta al punto. Solo las ven los funcionarios autorizados a consultar expedientes", fuente: "Trámites ambientales con resolución de fondo. Manda la coordenada de la visita y, sin ella, la de la solicitud", valor: "Según la distancia" },
     ],
     notas: [`Los cortes de ${BAJO} y ${ALTO} % y el mínimo de ${AFOROS} aforos son criterios definidos en el SIC, no límites de una norma. Los aforos en cero no entran. No es el índice de uso del agua: hace falta el caudal otorgado de cada concesión.`],
   }];

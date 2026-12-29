@@ -187,8 +187,8 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
   zonas: {
     muestra: "Los lugares donde el agua no cumple su objetivo de calidad, reunidos en zonas de 3 km para visitarlos en una misma salida. Cada zona tiene prioridad alta, media o baja, según qué tanto incumple.",
     sirve: "Decidir a dónde ir primero y organizar las visitas de control.",
-    uso: "Al tocar un número salen el motivo de la visita, las veredas y los trámites con resolución que hay cerca. Los trámites solo los ven los funcionarios autorizados a consultar expedientes.",
-    datos: "Muestras de agua de la CDMB, objetivos de calidad, veredas y trámites con resolución",
+    uso: "Al tocar un número salen el motivo de la visita, las veredas y los trámites ambientales con resolución de fondo que hay cerca. Los trámites solo los ven los funcionarios autorizados a consultar expedientes.",
+    datos: "Muestras de agua de la CDMB, objetivos de calidad, veredas y trámites ambientales con resolución de fondo",
     tablas: TABLAS.MDC,
   },
   agua: {
@@ -216,7 +216,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
     muestra: "Cuánta agua pasaba por cada punto la última vez que se hizo un aforo, y si era más o menos que la habitual en ese mismo punto. También cuenta las concesiones de aguas cercanas, que son los permisos ambientales que la CDMB ya otorgó para tomar agua.",
     sirve: "Encontrar los puntos donde corría menos agua de la habitual y decidir dónde revisar primero las captaciones.",
     uso: "En naranja están los puntos con menos de la mitad de su caudal habitual. Al tocar uno salen su medición y las concesiones cercanas. Las concesiones solo las ven los funcionarios autorizados a consultar expedientes. No dice cuánta agua se toma: el SIC no tiene la cantidad autorizada en cada concesión.",
-    datos: "El caudal que la CDMB mide al tomar cada muestra, y las concesiones con resolución de SINCA 1.0 y Trámites 2.0",
+    datos: "El caudal que la CDMB mide al tomar cada muestra, y las concesiones de aguas de los trámites ambientales con resolución de fondo",
     tablas: "mdc_datoscampo (caudal), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
   },
   lluvia: {
@@ -243,7 +243,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
 export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4, string> = {
   1: "Compara la carga que lleva el río en cada punto con la máxima que admite sin incumplir su objetivo de calidad. La barra es la que lleva y la raya negra, la que admite. Si la barra pasa la raya hay exceso: esos son los kilogramos por día que habría que reducir.",
   2: "Sigue el río en el sentido del agua y compara cada punto con el siguiente. Donde la carga aumenta, está entrando contaminación. El tramo con mayor aumento es el primero donde se buscan vertimientos y se verifica si cumplen.",
-  3: "Muestra los trámites con resolución que hay a 1, 2 o 5 km del punto, en línea recta. Indica qué expedientes revisar antes de la visita. Que un trámite esté cerca no prueba que cause la contaminación.",
+  3: "Muestra los trámites ambientales con resolución de fondo que hay a 1, 2 o 5 km del punto, en línea recta. Indica qué expedientes revisar antes de la visita. Que un trámite esté cerca no prueba que cause la contaminación.",
   4: "Se elige cuánto bajaría la carga y la pantalla dice cuántos puntos pasarían a cumplir su objetivo de calidad. Ayuda a fijar una meta para cada río. Es una cuenta con la última muestra de cada punto; no predice qué obra logra esa reducción.",
 };
 
@@ -263,7 +263,7 @@ const TERMINOS: [nombre: string, donde: RegExp, significado: string][] = [
   ["Índice de calidad", /categoría del índice/i, "nota que resume las mediciones en una categoría, como Buena, Aceptable o Mala."],
   ["Punto porcentual", /puntos? porcentual/i, "la resta de dos porcentajes: de 60 % a 73 % hay 13 puntos porcentuales."],
   ["Corriente", /\bcorrientes?\b/i, "río o quebrada."],
-  ["Trámite con resolución", /tr[aá]mites? (con resoluci[oó]n|cercanos)/i, "solicitud ambiental que la CDMB ya decidió. No se incluyen las negadas, desistidas ni rechazadas."],
+  ["Resolución de fondo", /resoluci[oó]n de fondo|tr[aá]mites cercanos/i, "acto administrativo con el que la CDMB decide un trámite ambiental, como otorgar una concesión. No se incluyen los negados, desistidos ni rechazados."],
   ["ICA7", /ICA7/, "nota de la calidad del agua, de 0 (muy mala) a 1 (buena), con siete mediciones."],
   ["Material particulado", /material particulado/i, "polvo y humo muy finos que quedan en el aire y se pueden respirar."],
   ["Nivel máximo permisible", /niveles? m[aá]ximos? permisibles?/i, "cantidad de contaminante en el aire que la norma no permite pasar."],

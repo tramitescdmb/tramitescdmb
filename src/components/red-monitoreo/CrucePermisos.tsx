@@ -37,7 +37,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
       <Presentacion
         item={{
           algoritmo: "Cruce por proximidad: distancia en línea recta entre el punto de monitoreo y cada trámite",
-          mide: "Concesiones de aguas, vertimientos, ocupaciones de cauce y demás trámites con resolución a la distancia elegida de cada punto.",
+          mide: "Concesiones de aguas, vertimientos, ocupaciones de cauce y demás trámites ambientales con resolución de fondo a la distancia elegida de cada punto.",
           objetivo: "Señalar qué expedientes revisar primero donde hay exceso de carga, y qué captaciones pueden estar tomando esa agua.",
         }}
       />
@@ -121,7 +121,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
         })}
       </ol>
       <p className="mt-3 text-xs leading-relaxed text-stone-600">
-        Fuentes: SINCA 1.0, con las coordenadas de la última visita técnica o, si faltan, las de la solicitud; y Trámites 2.0 aprobados. Se ubican {datos.permisos.filter((x) => x.enlace.startsWith("/historico")).length.toLocaleString("es-CO")} de los {datos.total.toLocaleString("es-CO")} trámites de SINCA 1.0 con resolución; no se incluyen los demás, sin coordenadas, ni los negados, desistidos o rechazados. La distancia no dice si el trámite está sobre la misma corriente. La vigencia se confirma en cada expediente.
+        Fuente: trámites ambientales con resolución de fondo, con las coordenadas de la última visita técnica o, si faltan, las de la solicitud. Del registro anterior de trámites se ubican {datos.permisos.filter((x) => x.enlace.startsWith("/historico")).length.toLocaleString("es-CO")} de los {datos.total.toLocaleString("es-CO")} con resolución de fondo; no se incluyen los demás, sin coordenadas, ni los negados, desistidos o rechazados. La distancia no dice si el trámite está sobre la misma corriente. La vigencia se confirma en cada expediente.
       </p>
     </TarjetaTablero>
   );
