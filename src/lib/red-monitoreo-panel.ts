@@ -190,7 +190,9 @@ function diasEsperados(anio: string, f: Filtros) {
 }
 
 export type Punto = { clave: string; etiqueta: string; valor: number; estaciones: number };
-type Opciones = { p: Pick<Parametro, "acumulado">; continua: boolean; medida: Medida; filtros: Filtros };
+/** `sumaLugares`: el valor de varios lugares es su suma, como en los incendios, y no su promedio. */
+type Acumula = Pick<Parametro, "acumulado"> & { sumaLugares?: true };
+type Opciones = { p: Acumula; continua: boolean; medida: Medida; filtros: Filtros };
 
 const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const mayor = (xs: number[]) => xs.reduce((a, b) => Math.max(a, b));
@@ -215,7 +217,7 @@ const reunir = (xs: number[], m: Medida) => (m === "maximo" ? mayor(xs) : m === 
 /** Un valor con todas las filas: cada estación pesa igual. */
 export function valorDe(filas: Fila[], o: Opciones, dias?: number): { valor: number; estaciones: number } | null {
   const xs = [...Map.groupBy(filas, (f) => f.e).values()].flatMap((g) => deEstacion(g, o, dias) ?? []);
-  return xs.length ? { valor: reunir(xs, o.medida), estaciones: xs.length } : null;
+  return xs.length ? { valor: o.p.sumaLugares && o.medida === "usual" ? suma(xs) : reunir(xs, o.medida), estaciones: xs.length } : null;
 }
 
 const grupoDe = (por: Dimension, c: Conjunto) => (f: Fila) =>
@@ -254,7 +256,7 @@ export function cambio(c: Conjunto, filas: Fila[], { p, continua }: Pick<Opcione
   });
   if (pares.length < minimo) return null;
   const porEstacion = [...Map.groupBy(pares, (x) => x.e).values()].map((g) => media(g.map((x) => x.d)));
-  return { valor: media(porEstacion), estaciones: porEstacion.length };
+  return { valor: (p.sumaLugares ? suma : media)(porEstacion), estaciones: porEstacion.length };
 }
 
 /** Promedio de los 12 meses que terminan en cada mes, con 9 o más. */
@@ -347,7 +349,7 @@ export function relacionar(a: Conjunto, b: Conjunto): { estaciones: number; muni
  * límite; un promedio de varios años no se puede comparar con él. En los índices, el promedio en su escala de 0 a 1.
  * Con `meta`, el promedio del periodo frente al valor que escribió la persona.
  */
-export function medir(c: Conjunto, p: Pick<Parametro, "acumulado" | "max" | "limiteAnual">, continua: boolean, rango: Rango, f: Filtros, meta?: number): { valor: number; tope: number; anio: string | null; estaciones: number } | null {
+export function medir(c: Conjunto, p: Acumula & Pick<Parametro, "max" | "limiteAnual">, continua: boolean, rango: Rango, f: Filtros, meta?: number): { valor: number; tope: number; anio: string | null; estaciones: number } | null {
   const o: Opciones = { p, continua, medida: "usual", filtros: f };
   if (meta !== undefined || p.limiteAnual === undefined) {
     const v = meta !== undefined || p.max === 1 ? valorDe(filtrar(c, f, rango), o) : null;
@@ -362,8 +364,33 @@ export function medir(c: Conjunto, p: Pick<Parametro, "acumulado" | "max" | "lim
 
 const de = (red: Pieza["red"], parametro: string) => (tipo: TipoPieza, ancho: 1 | 2 | 3, mas: Partial<Pieza> = {}): Pieza => ({ id: "", tipo, red, parametro, medida: "usual", ancho, por: REPARTOS[tipo][0], ...mas });
 const [pm25, pm10, ica7, od, lluvia] = [de("AIRE", "PM25"), de("AIRE", "PM10"), de("MDC", "ICA7"), de("MDC", "OD"), de("AIRE", "PRECIP")];
+const [incendios, lluviaSat] = [de("AIRE", "INCENDIOS"), de("RHC", "LLUVIASATELITE")];
+const [dbo, oxigeno, solidos, coliformes] = [de("MDC", "DBO5"), de("MDC", "OD"), de("MDC", "SOLIDOSSUSPENDIDOS"), de("MDC", "COLIFORMESFECALES")];
+const cargaDbo = de("MDC", "CARGA_DBO5");
 
 export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; piezas: Pieza[] }[] = [
+  {
+    nombre: "Resumen de la jurisdicción",
+    detalle: "Aire, agua, carga contaminante, incendios y lluvia de los 13 municipios, con su lectura en palabras.",
+    periodo: "5",
+    piezas: [
+      pm25("texto", 3, { texto: "# Calidad del aire\n[resumen]\n\n[norma]" }),
+      pm25("columnas", 2),
+      pm25("apiladas", 1),
+      ica7("texto", 3, { texto: "# Calidad del agua\nEl ICA7 es la calificación del agua, de 0 (muy mala) a 1 (buena). [resumen]" }),
+      ica7("barras", 2, { por: "municipio" }),
+      ica7("torta", 1),
+      cargaDbo("texto", 3, { texto: "# Carga contaminante\nEs la cantidad de contaminante que lleva el río en un día. La DBO5 mide la materia orgánica, como la de las aguas residuales. [resumen]" }),
+      cargaDbo("torta", 1, { titulo: "Muestras frente a la carga máxima" }),
+      cargaDbo("barras", 2),
+      incendios("texto", 3, { texto: "# Incendios\nPuntos de calor que detecta el satélite dentro de los municipios. [resumen]" }),
+      incendios("columnas", 1),
+      incendios("barras", 2, { por: "municipio" }),
+      lluviaSat("texto", 3, { texto: "# Lluvia\nEstimación por satélite, que cubre también los municipios sin estación. [resumen]" }),
+      lluviaSat("columnas", 2, { por: "temporada" }),
+      lluviaSat("barras", 1, { por: "municipio" }),
+    ],
+  },
   {
     nombre: "Calidad del aire",
     detalle: "PM2.5 y PM10: cifras, evolución, estaciones, categorías y mapa.",
@@ -375,6 +402,49 @@ export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; 
     detalle: "ICA7 y oxígeno disuelto por año, municipio y punto.",
     periodo: "5",
     piezas: [ica7("cifra", 1), od("cifra", 1), ica7("cifra", 1, { medida: "minimo" }), ica7("apiladas", 2), ica7("mapa", 1), ica7("barras", 1, { por: "municipio" }), ica7("matriz", 2, { por: "municipio" })],
+  },
+  {
+    nombre: "Objetivos de calidad del agua",
+    detalle: "Muestras que cumplen y que no cumplen el objetivo de calidad de su tramo del río.",
+    periodo: "5",
+    piezas: [
+      dbo("texto", 3, { texto: "# Objetivos de calidad del agua\nEl objetivo de calidad es el valor que la CDMB fijó para cada tramo de río, según el uso que se le da al agua. Aquí se cuenta cuántas muestras lo cumplen.\n- DBO5: materia orgánica, como la de las aguas residuales.\n- Oxígeno disuelto: el que respiran los peces; debe ser alto.\n- Sólidos suspendidos: tierra y residuos que enturbian el agua.\n- Coliformes fecales: bacterias de origen fecal." }),
+      dbo("apiladas", 2, { por: "municipio" }),
+      dbo("torta", 1),
+      oxigeno("apiladas", 2, { por: "municipio" }),
+      oxigeno("torta", 1),
+      solidos("apiladas", 2, { por: "municipio" }),
+      solidos("torta", 1),
+      coliformes("apiladas", 2, { por: "municipio" }),
+      coliformes("torta", 1),
+    ],
+  },
+  {
+    nombre: "Incendios y clima",
+    detalle: "Incendios y lluvia de cada municipio, vistos por satélite.",
+    periodo: "5",
+    piezas: [
+      incendios("texto", 3, { texto: "# Incendios\nPuntos de calor que detecta el satélite dentro de los municipios. [resumen]\n\n[comparación]" }),
+      incendios("columnas", 1),
+      incendios("columnas", 2, { por: "temporada" }),
+      incendios("barras", 1, { por: "municipio" }),
+      incendios("mapa", 2, { por: "municipio" }),
+      lluviaSat("texto", 3, { texto: "# Lluvia\n[resumen]" }),
+      lluviaSat("lineas", 2),
+      lluviaSat("barras", 1, { por: "municipio" }),
+    ],
+  },
+  {
+    nombre: "Carga contaminante",
+    detalle: "Kilogramos al día en cada punto de los ríos y puntos que superan su carga máxima.",
+    periodo: "5",
+    piezas: [
+      cargaDbo("texto", 3, { texto: "# Carga contaminante de DBO5\nEs la cantidad de materia orgánica, como la de las aguas residuales, que lleva el río en un día. La carga máxima es la que cumple el objetivo de calidad de ese tramo del río.\n\n[resumen]" }),
+      cargaDbo("torta", 1, { titulo: "Muestras frente a la carga máxima" }),
+      cargaDbo("apiladas", 2, { por: "municipio", titulo: "Muestras frente a la carga máxima, por municipio" }),
+      cargaDbo("barras", 2),
+      cargaDbo("mapa", 1),
+    ],
   },
   {
     nombre: "Informe del aire",

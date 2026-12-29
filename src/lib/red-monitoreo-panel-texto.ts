@@ -5,7 +5,7 @@ import { cambio, completa, filtrar, medir, repartir, valorDe, type Conjunto, typ
 
 /** Bloques de texto de un tablero. Sus marcas se cambian por el dato del periodo y los filtros puestos. */
 
-type P = Pick<Parametro, "nombre" | "unidad" | "acumulado" | "limite" | "limiteAnual" | "max"> & { continua: boolean };
+type P = Pick<Parametro, "nombre" | "unidad" | "acumulado" | "limite" | "limiteAnual" | "max"> & { continua: boolean; porMunicipio?: true; sumaLugares?: true; soloMes?: true };
 
 export const FRASES = { resumen: "Resumen", extremos: "Meses y estaciones", comparación: "Frente al año anterior", norma: "Frente a la norma" } as const;
 export const DATOS = {
@@ -51,7 +51,7 @@ export function calcularMarcas(c: Conjunto, p: P, rango: Rango, f: Filtros, rest
   const nombre = deNombre(p);
   const usadas = [...new Set(filas.map((x) => x.e))];
   const elegida = (f.estacion || restringido) && usadas.length === 1 ? estacion(usadas[0]) : undefined;
-  const lugar = elegida ? `la estación ${elegida}` : (f.municipio ?? (!restringido ? "todas las estaciones" : usadas.length > 1 && usadas.length <= 4 ? `las estaciones ${lista(usadas.map(estacion))}` : "las estaciones elegidas"));
+  const lugar = elegida ? `la estación ${elegida}` : (f.municipio ?? (!restringido ? "la jurisdicción" : usadas.length > 1 && usadas.length <= 4 ? `las estaciones ${lista(usadas.map(estacion))}` : "las estaciones elegidas"));
   const periodo = periodoDe(f, rango);
 
   const v = valorDe(filas, o);
@@ -66,7 +66,7 @@ export function calcularMarcas(c: Conjunto, p: P, rango: Rango, f: Filtros, rest
   const porMes = repartir(c, "mes", rango, o).sort((a, b) => b.valor - a.valor);
   if (porMes.length > 1) extremos.push(`El mes con el ${p.acumulado ? "total" : "promedio"} más alto fue ${mesLargo(porMes[0].clave)} (${con(porMes[0].valor)}) y el más bajo, ${mesLargo(porMes.at(-1)!.clave)} (${con(porMes.at(-1)!.valor)}).`);
   const porEstacion = repartir(c, "estacion", rango, o);
-  if (porEstacion.length > 1) extremos.push(`Por estación, el ${promedio} más alto fue el de ${porEstacion[0].etiqueta} (${con(porEstacion[0].valor)}) y el más bajo, el de ${porEstacion.at(-1)!.etiqueta} (${con(porEstacion.at(-1)!.valor)}).`);
+  if (porEstacion.length > 1) extremos.push(`Por ${p.porMunicipio ? "municipio" : "estación"}, el ${promedio} más alto fue el de ${porEstacion[0].etiqueta} (${con(porEstacion[0].valor)}) y el más bajo, el de ${porEstacion.at(-1)!.etiqueta} (${con(porEstacion.at(-1)!.valor)}).`);
 
   const norma: string[] = [];
   const m = p.limiteAnual === undefined ? null : medir(c, p, p.continua, rango, f);
@@ -74,7 +74,7 @@ export function calcularMarcas(c: Conjunto, p: P, rango: Rango, f: Filtros, rest
   if (sobre) norma.push(`${sobre.valor === 0 ? "Ningún día superó" : `El ${numero(sobre.valor)} % de los días superó`} el límite de ${con(p.limite!.valor)}: ${p.limite!.texto[0].toLowerCase()}${p.limite!.texto.slice(1)}.`);
 
   const marcas: Record<Marca, string> = {
-    resumen: v && alto ? `El ${promedio} de ${nombre} en ${lugar} fue ${con(v.valor)} (${periodo}${elegida ? "" : `; ${plural(v.estaciones, "estación", "estaciones")} con datos`}). El valor más alto fue ${con(alto.max)}, en ${mesLargo(alto.clave)}${elegida ? "" : `, en ${estacion(alto.e)}`}.` : `No hay datos suficientes de ${nombre} (${periodo}).`,
+    resumen: v && alto ? `El ${promedio} de ${nombre} en ${lugar} fue ${con(v.valor)} (${periodo}${elegida ? "" : `; ${(p.porMunicipio ? plural(v.estaciones, "municipio", "municipios") : plural(v.estaciones, "estación", "estaciones"))} con datos`}). ${p.acumulado ? (p.soloMes ? "El mes más alto fue de" : "El día más alto fue de") : "El valor más alto fue"} ${con(alto.max)}, en ${mesLargo(alto.clave)}${elegida ? "" : `, en ${estacion(alto.e)}`}.` : `No hay datos suficientes de ${nombre} (${periodo}).`,
     extremos: extremos.join(" ") || "No hay varios meses ni varias estaciones para comparar.",
     comparación: !d ? `No hay meses de ${nombre} que se puedan comparar con los del año anterior.` : igual ? `El ${promedio} de ${nombre} fue casi igual al de los mismos meses del año anterior.` : `El ${promedio} de ${nombre} fue ${con(Math.abs(d.valor))} ${d.valor > 0 ? "más alto" : "más bajo"} que en los mismos meses del año anterior.`,
     norma: norma.join(" ") || (aplica("norma", p) ? `No hay datos suficientes de ${nombre} para comparar con la norma.` : `${p.nombre} no tiene un límite diario ni anual en esta red.`),

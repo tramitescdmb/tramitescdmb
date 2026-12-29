@@ -43,7 +43,7 @@ const mesesDe = (c: string) => (c.length === 2 ? Number(c) : c.length === 4 ? Nu
 const seguidos = (a: string, b: string) => (a.length === 10 ? Date.parse(b) - Date.parse(a) === 86_400_000 : mesesDe(b) - mesesDe(a) <= (a.length === 4 ? 12 : 1));
 
 /** Serie en el tiempo como línea, área o columnas. Con `cortar`, la línea se interrumpe donde faltan datos. */
-export function Cartesiana({ tipo, puntos, unidad, cortar, elegida, alElegir }: { tipo: "lineas" | "areas" | "columnas"; puntos: Punto[]; unidad: string; cortar: boolean } & Eleccion) {
+export function Cartesiana({ lugares = ["estación", "estaciones"], tipo, puntos, unidad, cortar, elegida, alElegir }: { lugares?: [string, string]; tipo: "lineas" | "areas" | "columnas"; puntos: Punto[]; unidad: string; cortar: boolean } & Eleccion) {
   const [caja, ancho] = useAncho<HTMLDivElement>();
   const [activo, setActivo] = useState<number | null>(null);
   const alto = 230;
@@ -114,7 +114,7 @@ export function Cartesiana({ tipo, puntos, unidad, cortar, elegida, alElegir }: 
           <span className="block text-sm font-semibold text-stone-900">
             {cifra(p.valor)} {unidad}
           </span>
-          {p.etiqueta} · {p.estaciones} {p.estaciones === 1 ? "estación" : "estaciones"}
+          {p.etiqueta} · {p.estaciones} {lugares[p.estaciones === 1 ? 0 : 1]}
         </Globo>
       )}
     </div>

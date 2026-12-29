@@ -45,7 +45,7 @@ describe("bloques de texto", () => {
   it("los índices no repiten su nombre como unidad", () => {
     const m = calcularMarcas(c, { nombre: "ICA7, índice de calidad del agua", unidad: "ICA7", max: 1, continua: false }, RANGO, {});
     expect(m.promedio).toMatch(/^[\d,]+$/);
-    expect(m.resumen).toContain("promedio del ICA7 en todas las estaciones");
+    expect(m.resumen).toContain("promedio del ICA7 en la jurisdicción");
   });
 
   it("lee títulos, viñetas y marcas; lo demás queda igual", () => {
