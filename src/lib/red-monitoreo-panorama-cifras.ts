@@ -49,7 +49,7 @@ export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
           rotulo: "Carga contaminante, DBO5",
           valor: `${f.carga.mayor.menorQue ? "< " : ""}${kilos(f.carga.mayor.kg)} kg/día`,
           color: f.carga.evaluados ? color(claseCarga(f.carga.pasan / f.carga.evaluados)) : undefined,
-          detalle: `La más alta, en ${f.carga.mayor.codigo} (${f.carga.mayor.corriente}), ${fechaTexto(f.carga.mayor.fecha)}. ${f.carga.evaluados ? `${f.carga.pasan} de ${plural(f.carga.evaluados, "punto lleva", "puntos llevan")} más de la que admite su objetivo de calidad.` : "Sus puntos no tienen objetivo de calidad para DBO5."}`,
+          detalle: `La más alta, en ${f.carga.mayor.codigo} (${f.carga.mayor.corriente}), ${fechaTexto(f.carga.mayor.fecha)}. ${f.carga.evaluados ? `${f.carga.pasan} de ${plural(f.carga.evaluados, "punto supera", "puntos superan")} su carga máxima.` : "Sus puntos no tienen objetivo de calidad para DBO5."}`,
         }
       : { icono: "Carga contaminante", vista: "carga", rotulo: "Carga contaminante, DBO5", valor: "Sin caudal", detalle: "Ninguna muestra de esas fechas trae caudal y DBO5." },
     f.lluvia

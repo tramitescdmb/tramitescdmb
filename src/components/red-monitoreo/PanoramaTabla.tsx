@@ -36,7 +36,7 @@ function Fila({ f, p, elegido, alElegir }: { f: FilaMunicipio; p: Datos; elegido
       {f.aire ? <Celda fondo={f.aire.categoria.fondo} texto={f.aire.categoria.texto} principal={String(f.aire.ica)} detalle={f.aire.categoria.nombre} /> : <Celda fondo={VACIO} texto="#57534e" principal="–" detalle="Sin estación" />}
       {f.agua ? <Celda fondo={f.agua.categoria.fondo} texto={f.agua.categoria.texto} principal={textoIca7(f.agua.mediana)} detalle={f.agua.categoria.nombre} /> : <Celda fondo={VACIO} texto="#57534e" principal="–" detalle="Sin muestras" />}
       {f.agua?.evaluados ? <Celda fondo={claseAgua(f.agua.cumplen / f.agua.evaluados).fondo} principal={`${Math.floor((f.agua.cumplen / f.agua.evaluados) * 100)} %`} detalle={`${f.agua.cumplen} de ${f.agua.evaluados}`} /> : <Celda fondo={VACIO} texto="#57534e" principal="–" detalle="Sin objetivos" />}
-      {f.carga ? <Celda fondo={f.carga.evaluados ? claseCarga(f.carga.pasan / f.carga.evaluados).fondo : VACIO} principal={`${f.carga.mayor.menorQue ? "< " : ""}${kilos(f.carga.mayor.kg)}`} detalle={f.carga.evaluados ? `${f.carga.pasan} de ${f.carga.evaluados} pasan` : "Sin objetivos"} /> : <Celda fondo={VACIO} texto="#57534e" principal="–" detalle="Sin caudal" />}
+      {f.carga ? <Celda fondo={f.carga.evaluados ? claseCarga(f.carga.pasan / f.carga.evaluados).fondo : VACIO} principal={`${f.carga.mayor.menorQue ? "< " : ""}${kilos(f.carga.mayor.kg)}`} detalle={f.carga.evaluados ? `${f.carga.pasan} de ${f.carga.evaluados} con exceso` : "Sin objetivos"} /> : <Celda fondo={VACIO} texto="#57534e" principal="–" detalle="Sin caudal" />}
       {f.lluvia ? <Celda fondo={color("lluvia")} principal={`${Math.round(f.lluvia.mm)} mm`} detalle={`${cambio! > 0 ? "+" : cambio! < 0 ? "−" : ""}${Math.abs(cambio!)} %`} /> : <Celda fondo={VACIO} texto="#57534e" principal="–" />}
       {f.incendios === null ? <Celda fondo={VACIO} texto="#57534e" principal="–" /> : <Celda fondo={color("incendios")} principal={f.incendios.toLocaleString("es-CO")} />}
       <Celda fondo={color("territorio")} principal={`${Math.round(conservacion(f) * 100)} %`} detalle={conservacion(f) === 0 ? undefined : f.paramo > f.protegida ? "en páramo" : "en área protegida"} />
@@ -67,7 +67,7 @@ export function PanoramaTabla({ p, vista, elegido, alElegir }: { p: Datos; vista
         </table>
       </div>
       <TablaColores titulo="Tabla de colores de cada columna" escalas={["aire", "ica7", "agua", "carga", "lluvia", "incendios", "territorio"]} className="mt-4 rounded-md border border-stone-200 px-4 py-3" />
-      {p.rangoAgua && <p className="mt-3 text-xs text-stone-600">Agua: muestras de {intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}.{p.rangoIncendios && ` Incendios: ${intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta)}.`} Carga: «pasan» cuenta los puntos que llevan más de lo que admite su objetivo de calidad. Lluvia estimada por satélite (NASA IMERG) y ajustada con las normales del IDEAM.</p>}
+      {p.rangoAgua && <p className="mt-3 text-xs text-stone-600">Agua: muestras de {intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}.{p.rangoIncendios && ` Incendios: ${intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta)}.`} En «Carga contaminante», la cifra grande es la del punto que más DBO5 lleva y debajo va cuántos puntos superan su carga máxima. Lluvia estimada por satélite (NASA IMERG) y ajustada con las normales del IDEAM.</p>}
     </TarjetaTablero>
   );
 }

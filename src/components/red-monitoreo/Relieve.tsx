@@ -116,7 +116,7 @@ export function Relieve({ malla, nombres, puntos, colores, elegido, alElegir, ca
             <span className="mt-1 block text-stone-700">
               <strong className="text-sm text-stone-900">{cerca.punto.carga.menorQue && "< "}{kilos(cerca.punto.carga.kg)} kg/día</strong> de DBO5, {cerca.punto.carga.fecha.split("-").reverse().join("/")}
               <span className="block">{kilos(cerca.punto.carga.caudal)} L/s × {kilos(cerca.punto.carga.concentracion)} mg/L × 0,0864</span>
-              {cerca.punto.carga.admite !== null && <span className="block">Admite {kilos(cerca.punto.carga.admite)} kg/día</span>}
+              {cerca.punto.carga.admite !== null && <span className="block">Máximo {kilos(cerca.punto.carga.admite)} kg/día</span>}
             </span>
           ) : (
           <span className="mt-1 inline-block rounded px-1.5 py-0.5 font-medium" style={{ backgroundColor: cerca.punto.categoria.fondo, color: cerca.punto.categoria.texto }}>

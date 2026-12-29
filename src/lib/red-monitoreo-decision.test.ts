@@ -26,7 +26,7 @@ describe("resumen para decidir sobre la carga contaminante", () => {
   it("no da por bueno ni por malo un punto sin objetivo", () => {
     expect(resumirDecision(puntos, permisos, 2, "D")).toMatchObject({ sobra: null, datos: [{ cifra: "50 kg/día" }, { cifra: "Sin definir" }] });
     expect(resumirDecision([punto("F", "X", 5, null, 2)], permisos, 2, "F")!.acciones[0]).toContain("laboratorio");
-    expect(resumirDecision([puntos[4]], permisos, 2)).toMatchObject({ sobra: false, datos: [{ texto: "Ninguno lleva más DBO5 de la que admite el río." }] });
+    expect(resumirDecision([puntos[4]], permisos, 2)).toMatchObject({ sobra: false, datos: [{ texto: "Ninguno supera su carga máxima de DBO5." }] });
     expect(resumirDecision([], permisos, 2)).toBeNull();
   });
 });

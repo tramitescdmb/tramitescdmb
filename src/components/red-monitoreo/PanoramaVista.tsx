@@ -187,7 +187,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           {enCarga && (
             <div className="space-y-1">
               <p className="font-semibold text-stone-900">{hayCarga ? "Columna: kg/día de DBO5 en el punto" : "Ninguna muestra de estas fechas trae caudal"}</p>
-              {hayCarga && [[COLUMNA.pasa, "Lleva más de la que admite"], [COLUMNA.cabe, "Lleva menos de la que admite"], [COLUMNA.sin, "Sin objetivo de calidad comparable"]].map(([color, texto]) => (
+              {hayCarga && [[COLUMNA.pasa, "Supera su carga máxima"], [COLUMNA.cabe, "No la supera"], [COLUMNA.sin, "Sin objetivo de calidad para comparar"]].map(([color, texto]) => (
                 <p key={texto} className="flex items-center gap-1.5"><span className="h-3.5 w-1.5 flex-none rounded-sm" style={{ backgroundColor: color }} aria-hidden />{texto}</p>
               ))}
               {hayCarga && !punto && <p className="border-t border-stone-200 pt-1.5">Toque una columna para ver su cálculo{permisos && " y los trámites con resolución que tiene cerca"}.</p>}

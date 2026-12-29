@@ -27,7 +27,7 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
     <TarjetaTablero icon={SlidersHorizontal} titulo={`Escenario de reducción de la carga de DBO5 en ${donde}`} descripcion="Última muestra con caudal de cada punto" className="print:break-inside-auto!">
       <Presentacion
         item={{
-          algoritmo: "Simulación de escenario: carga reducida frente a carga admisible",
+          algoritmo: "Simulación de escenario: carga reducida frente a la carga máxima",
           mide: "Puntos que quedarían dentro de su objetivo de calidad si la carga de DBO5 bajara el porcentaje elegido, y la reducción mínima que necesita cada uno.",
           objetivo: "Fijar una meta de reducción alcanzable y establecer en qué corrientes tendría mayor efecto.",
         }}
@@ -60,7 +60,7 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
           </div>
           <h3 className="mt-5 text-sm font-semibold text-stone-900">Reducción que necesita cada punto con exceso</h3>
           <p className="mb-2 mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700">
-            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: CABE }} aria-hidden />Entraría en su objetivo</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: CABE }} aria-hidden />Pasaría a cumplir</span>
             <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: PASA }} aria-hidden />Seguiría con exceso</span>
             <span className="flex items-center gap-1.5"><span className="h-3.5 w-0.5 bg-stone-900 [print-color-adjust:exact]" aria-hidden />Raya negra: reducción elegida</span>
           </p>
@@ -78,12 +78,12 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
           </ol>
         </>
       )}
-      <Interpretacion frases={todos.length ? interpretarEscenario(donde, suyos, reduccion) : [`Ningún punto de ${lugar} tiene carga y objetivo de calidad comparable en estas fechas.`]} className="mt-4 rounded-md" />
+      <Interpretacion frases={todos.length ? interpretarEscenario(donde, suyos, reduccion) : [`Ningún punto de ${lugar} tiene carga y objetivo de calidad para comparar en estas fechas.`]} className="mt-4 rounded-md" />
       {peor && (
         <div className="mt-4 border-t border-stone-200 pt-3">
           <h3 className="text-sm font-semibold text-stone-900">Fórmula y cálculo en {peor.codigo}</h3>
           <Formula latex={tex`\begin{aligned} R_{min} &= \left(1 - \frac{C_{adm}}{C_c}\right) \times 100 \\ &= \left(1 - \frac{${peor.admite.toLocaleString("es-CO", { maximumFractionDigits: 1 }).replace(",", "{,}")}}{${peor.kg.toLocaleString("es-CO", { maximumFractionDigits: 1 }).replace(",", "{,}")}}\right) \times 100 \approx ${peor.necesita}\ \% \end{aligned}`} />
-          <p className="text-xs leading-relaxed text-stone-600">R<sub>min</sub>: reducción mínima, aproximada al entero de arriba. C<sub>c</sub>: carga que lleva el punto. C<sub>adm</sub>: carga que admite. Su origen, con tablas y campos, está en «Sustento técnico».</p>
+          <p className="text-xs leading-relaxed text-stone-600">R<sub>min</sub>: reducción mínima, aproximada al entero de arriba. C<sub>c</sub>: carga que lleva el punto. C<sub>adm</sub>: carga máxima. Su origen, con tablas y campos, está en «Sustento técnico».</p>
         </div>
       )}
     </TarjetaTablero>

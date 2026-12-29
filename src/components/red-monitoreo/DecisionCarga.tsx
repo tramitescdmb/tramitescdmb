@@ -16,7 +16,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente 
   const tono = r.sobra === null ? "#b9b3a5" : r.sobra ? PASA : CABE;
   return (
     <TarjetaTablero icon={ClipboardCheck} titulo={`Resumen para decidir: carga contaminante de ${foco ?? lugar}`} descripcion="DBO5, última muestra con caudal de cada punto" className="print:break-inside-auto!">
-      <p className="mb-4 text-sm leading-relaxed text-stone-700">Sintetiza el análisis de abajo: cuántos puntos superan la carga admisible, cuál tiene el mayor exceso en kg/día y qué acciones de control corresponden. El exceso es la carga que lleva el punto menos la que admite.</p>
+      <p className="mb-4 text-sm leading-relaxed text-stone-700">La carga máxima es la que puede llevar el río en un punto sin incumplir su objetivo de calidad. Lo que pase de ahí es el exceso. Aquí se ve cuántos puntos la superan, cuál tiene el mayor exceso y qué acciones de control corresponden.</p>
       <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
         <dl className="grid content-start gap-4">
           {r.datos.map((d) => (

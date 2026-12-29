@@ -2,7 +2,7 @@ import { DESCRIPCION_PASO } from "@/lib/red-monitoreo-secciones";
 
 export type Paso = 1 | 2 | 3 | 4;
 const PASOS: [Paso, string, string][] = [
-  [1, "Exceso de carga", "Lo que lleva y lo que admite cada punto"],
+  [1, "Exceso de carga", "La carga de cada punto y su máximo"],
   [2, "Tramo donde aumenta", "Recorrido de cada corriente"],
   [3, "Trámites cercanos", "Con resolución, alrededor de los puntos"],
   [4, "Escenario de reducción", "Puntos que cumplirían con una meta"],

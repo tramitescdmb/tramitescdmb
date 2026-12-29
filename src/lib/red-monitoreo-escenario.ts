@@ -25,15 +25,15 @@ const corrientes = (ps: PuntoEscenario[]) => [...new Set(ps.map((p) => p.corrien
 
 export function interpretarEscenario(lugar: string, puntos: PuntoEscenario[], reduccion: number): string[] {
   const r = simular(puntos, reduccion);
-  if (!r.exceden.length) return [`Ningún punto de ${lugar} supera la carga que admite: no hace falta reducir la DBO5.`];
+  if (!r.exceden.length) return [`Ningún punto de ${lugar} supera su carga máxima: no hace falta reducir la DBO5.`];
   const peor = r.exceden.at(-1)!;
   return [
     reduccion === 0
-      ? `Sin reducción cumplen ${r.cumplian} de ${plural(r.total, "punto evaluado", "puntos evaluados")} y ${r.exceden.length === 1 ? "1 excede" : `${r.exceden.length} exceden`} la carga que ${r.exceden.length === 1 ? "admite" : "admiten"}.`
+      ? `Sin reducción cumplen ${r.cumplian} de ${plural(r.total, "punto evaluado", "puntos evaluados")} y ${r.exceden.length === 1 ? "1 supera" : `${r.exceden.length} superan`} su carga máxima.`
       : `Con una reducción de ${reduccion} % en cada punto cumplirían ${r.cumplen} de ${r.total}; hoy cumplen ${r.cumplian}.`,
-    ...(r.pasan.length ? [`${r.pasan.length === 1 ? "Entraría" : "Entrarían"} en su objetivo ${plural(r.pasan.length, "punto", "puntos")} de ${lista(corrientes(r.pasan))}.`] : []),
-    ...(r.faltan.length ? [`${r.faltan.length === 1 ? "Seguiría" : "Seguirían"} por fuera ${plural(r.faltan.length, "punto", "puntos")} de ${lista(corrientes(r.faltan))}. ${r.exceden.length > 1 ? "El que más necesita" : "Ese punto"}${r.exceden.length > 1 ? ` es ${peor.codigo} (${peor.corriente}): ${peor.necesita} %` : ` necesita ${peor.necesita} %`}, de ${kilos(peor.kg)} a ${kilos(peor.admite)} kg/día.`] : ["Todos los puntos evaluados quedarían dentro de su objetivo."]),
-    ...(r.exceden.length > 3 ? [`Con ${reduccionPara(r.exceden, 0.5)} % de reducción cumpliría la mitad de los que hoy exceden.`] : []),
-    "Es un cálculo sobre la última muestra de cada punto, con su caudal. No modela el recorrido del agua ni qué obra logra la reducción.",
+    ...(r.pasan.length ? [`${r.pasan.length === 1 ? "Pasaría" : "Pasarían"} a cumplir ${plural(r.pasan.length, "punto", "puntos")} de ${lista(corrientes(r.pasan))}.`] : []),
+    ...(r.faltan.length ? [`${r.faltan.length === 1 ? "Seguiría" : "Seguirían"} sin cumplir ${plural(r.faltan.length, "punto", "puntos")} de ${lista(corrientes(r.faltan))}. ${r.exceden.length > 1 ? "El que más necesita" : "Ese punto"}${r.exceden.length > 1 ? ` es ${peor.codigo} (${peor.corriente}): ${peor.necesita} %` : ` necesita ${peor.necesita} %`}, de ${kilos(peor.kg)} a ${kilos(peor.admite)} kg/día.`] : ["Todos los puntos evaluados quedarían dentro de su objetivo."]),
+    ...(r.exceden.length > 3 ? [`Con ${reduccionPara(r.exceden, 0.5)} % de reducción cumpliría la mitad de los que hoy no cumplen.`] : []),
+    "Es un cálculo sobre la última muestra de cada punto, con su caudal. No calcula cómo cambia la carga río abajo ni qué obra lograría la reducción.",
   ];
 }

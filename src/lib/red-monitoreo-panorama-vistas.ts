@@ -62,7 +62,7 @@ export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; 
   avance: { nombre: "Avance entre años", mide: "Cambio del cumplimiento en cada punto", de: null, leyenda: ORDEN_SENTIDO.map((k) => ({ fondo: SENTIDOS[k].fondo, nombre: SENTIDOS[k].nombre })) },
   carga: {
     nombre: "Carga contaminante",
-    mide: "Puntos que llevan más DBO5, en kg/día, de la que admite su objetivo de calidad",
+    mide: "Puntos que superan su carga máxima de DBO5",
     de: (f) => (f.carga?.evaluados ? { fondo: claseCarga(f.carga.pasan / f.carga.evaluados).fondo, nombre: "" } : null),
     leyenda: CARGA.map(([, p]) => p),
   },
@@ -89,7 +89,7 @@ export const ESCALAS = {
   avance: { nombre: "Puntos: cambio entre las dos fechas", mide: `Resultados que cumplen el objetivo de calidad. Hay cambio desde ${CAMBIO} puntos porcentuales`, pasos: ORDEN_SENTIDO.map((k) => ({ fondo: SENTIDOS[k].fondo, nombre: `${SENTIDOS[k].nombre}: ${SENTIDOS[k].criterio[0].toLowerCase()}${SENTIDOS[k].criterio.slice(1)}` })) },
   agua: { nombre: "Objetivos de calidad del agua", mide: VISTAS_RELIEVE.agua.mide, pasos: VISTAS_RELIEVE.agua.leyenda },
   carga: { nombre: "Carga contaminante del municipio", mide: VISTAS_RELIEVE.carga.mide, pasos: VISTAS_RELIEVE.carga.leyenda },
-  columna: { nombre: "Columnas: carga de cada punto", mide: "DBO5 en kg/día, frente a la que admite su objetivo de calidad", pasos: [{ fondo: COLUMNA.pasa, nombre: "Lleva más de la que admite" }, { fondo: COLUMNA.cabe, nombre: "Lleva menos de la que admite" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad comparable" }] },
+  columna: { nombre: "Columnas: carga de cada punto", mide: "DBO5 en kg/día, frente a la carga máxima del punto", pasos: [{ fondo: COLUMNA.pasa, nombre: "Supera su carga máxima" }, { fondo: COLUMNA.cabe, nombre: "No la supera" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad para comparar" }] },
   concesiones: { nombre: "Concesiones de aguas", mide: "Círculos alrededor del punto elegido", pasos: [{ fondo: CLASES.concesion.color, nombre: "Concesión con resolución" }] },
   tramites: { nombre: "Trámites con resolución", mide: "Círculos alrededor del punto elegido", pasos: ORDEN.map((c) => ({ fondo: CLASES[c].color, nombre: CLASES[c].nombre })) },
   caudal: { nombre: "Puntos: caudal frente al habitual", mide: "Última medición, en litros por segundo, frente al valor central de las anteriores", pasos: ORDEN_CAUDAL.map((k) => ({ fondo: NIVELES_CAUDAL[k].fondo, nombre: `${NIVELES_CAUDAL[k].nombre}: ${NIVELES_CAUDAL[k].criterio[0].toLowerCase()}${NIVELES_CAUDAL[k].criterio.slice(1)}` })) },
