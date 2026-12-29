@@ -5,43 +5,77 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { esRed } from "@/lib/red-monitoreo";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
-const VISTAS = [
-  ["/red-monitoreo/panorama", "Panorama"],
-  ["/red-monitoreo/tablero", "Tablero"],
-  ["/red-monitoreo/visor", "Visor"],
-  ["/red-monitoreo", "Consulta de datos"],
-  ["/red-monitoreo/limites", "Cumplimiento normativo"],
-  ["/red-monitoreo/mineria", "Minería de datos"],
-  ["/red-monitoreo/satelite", "Datos satelitales"],
-  ["/red-monitoreo/informes", "Informes"],
-  ["/red-monitoreo/estado", "Estado de la red"],
-] as const;
+type Vista = { href: string; nombre: string; /** Otras direcciones que son parte de la vista. */ incluye?: string[] };
+type Grupo = { nombre: string; vistas: Vista[] };
 
-/** Las otras pestañas de «Cumplimiento normativo», que tienen su propia dirección. */
-const CUMPLIMIENTO = ["/red-monitoreo/niveles", "/red-monitoreo/rios", "/red-monitoreo/normativa"];
+/** Cinco opciones, en el orden en que se usan: primero el estado general, luego el dato, la norma, el análisis y el informe. */
+const GRUPOS: Grupo[] = [
+  {
+    nombre: "Panorama",
+    vistas: [
+      { href: "/red-monitoreo/panorama", nombre: "Jurisdicción y municipios", incluye: ["/red-monitoreo/municipio"] },
+      { href: "/red-monitoreo/tablero", nombre: "Tablero por red" },
+      { href: "/red-monitoreo/visor", nombre: "Visor" },
+    ],
+  },
+  { nombre: "Consulta de datos", vistas: [{ href: "/red-monitoreo", nombre: "Consulta de datos" }] },
+  { nombre: "Cumplimiento normativo", vistas: [{ href: "/red-monitoreo/limites", nombre: "Cumplimiento normativo", incluye: ["/red-monitoreo/niveles", "/red-monitoreo/rios", "/red-monitoreo/normativa"] }] },
+  {
+    nombre: "Análisis",
+    vistas: [
+      { href: "/red-monitoreo/mineria", nombre: "Minería de datos", incluye: ["/red-monitoreo/avanzado"] },
+      { href: "/red-monitoreo/satelite", nombre: "Datos satelitales" },
+    ],
+  },
+  { nombre: "Informes", vistas: [{ href: "/red-monitoreo/informes", nombre: "Informes" }] },
+];
 
-/** Las vistas de datos. Sincronización y ayuda van aparte, en la parte de arriba del encabezado. */
+const bajo = (ruta: string, base: string) => ruta === base || (base !== "/red-monitoreo" && ruta.startsWith(`${base}/`));
+const esta = (ruta: string, { href, incluye = [] }: Vista) => [href, ...incluye].some((x) => bajo(ruta, x));
+
+/** Lo que puede ver cada quien. Un grupo sin vistas no sale. */
+export const gruposVisibles = (mineria: boolean, informes: boolean): Grupo[] => {
+  const oculta = [...(mineria ? [] : ["/red-monitoreo/mineria"]), ...(informes ? [] : ["/red-monitoreo/informes"])];
+  return GRUPOS.map((g) => ({ ...g, vistas: g.vistas.filter((v) => !oculta.includes(v.href)) })).filter((g) => g.vistas.length);
+};
+
+/** Las opciones del módulo. Estado de la red, sincronización y ayuda van aparte, en la parte de arriba del encabezado. */
 export function MenuRed({ mineria, informes }: { mineria: boolean; informes: boolean }) {
   const ruta = usePathname();
   const red = useSearchParams().get("red");
-  const activa = (href: string) => (href === "/red-monitoreo/panorama" && ruta === "/red-monitoreo/municipio") || (href === "/red-monitoreo/limites" && CUMPLIMIENTO.includes(ruta)) || (href === "/red-monitoreo/mineria" && ruta.startsWith("/red-monitoreo/avanzado")) || ruta === href || (href !== "/red-monitoreo" && ruta.startsWith(`${href}/`));
   const consulta = esRed(red) ? `?red=${red}` : "";
-  const oculta: Record<string, boolean> = { "/red-monitoreo/mineria": !mineria, "/red-monitoreo/informes": !informes, "/red-monitoreo/estado": !informes };
   return (
-    // Una sola fila cuando el encabezado llega a su ancho completo. Por debajo, dos filas de cuatro columnas iguales: ninguna opción queda suelta.
-    <nav className="-mx-1.5 grid grid-cols-4 gap-1 min-[1152px]:flex min-[1152px]:justify-between min-[1152px]:gap-0 print:hidden" aria-label="Red de monitoreo">
-      {VISTAS.filter(([href]) => !oculta[href]).map(([href, nombre]) => (
-        <Link
-          key={href}
-          prefetch={false}
-          href={`${href}${consulta}`}
-          aria-current={activa(href) ? "page" : undefined}
-          className={`flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-xs font-medium leading-tight sm:flex-row sm:justify-center sm:gap-1.5 sm:px-1.5 min-[1152px]:whitespace-nowrap min-[1152px]:text-[13px] ${activa(href) ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}
-        >
-          <Icono de={nombre} />
-          {nombre}
-        </Link>
-      ))}
+    <nav className="-mx-1.5 grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:gap-2 print:hidden" aria-label="Red de monitoreo">
+      {gruposVisibles(mineria, informes).map(({ nombre, vistas }) => {
+        const activo = vistas.some((v) => esta(ruta, v));
+        return (
+          <Link key={nombre} prefetch={false} href={`${vistas[0].href}${consulta}`} aria-current={activo ? "page" : undefined} className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium leading-tight ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+            <Icono de={nombre} />
+            {nombre}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Las vistas de la opción abierta, cuando tiene más de una. */
+export function SubmenuRed({ mineria, informes }: { mineria: boolean; informes: boolean }) {
+  const ruta = usePathname();
+  const red = useSearchParams().get("red");
+  const consulta = esRed(red) ? `?red=${red}` : "";
+  const grupo = gruposVisibles(mineria, informes).find((g) => g.vistas.some((v) => esta(ruta, v)));
+  if (!grupo || grupo.vistas.length < 2) return null;
+  return (
+    <nav className="mb-5 flex flex-wrap gap-1 print:hidden" aria-label={grupo.nombre}>
+      {grupo.vistas.map((v) => {
+        const activa = esta(ruta, v);
+        return (
+          <Link key={v.href} prefetch={false} href={`${v.href}${consulta}`} aria-current={activa ? "page" : undefined} className={`rounded-md border px-3 py-1.5 text-[13px] font-medium ${activa ? "border-cdmb-600 bg-white text-cdmb-800" : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50 hover:text-stone-900"}`}>
+            {v.nombre}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

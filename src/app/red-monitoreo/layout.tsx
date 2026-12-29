@@ -6,7 +6,7 @@ import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
 import { capacidadesAyudaRed } from "@/lib/red-monitoreo-permisos";
 import { AsistenteAyuda } from "@/components/AsistenteAyuda";
-import { MenuRed } from "@/components/red-monitoreo/MenuRed";
+import { MenuRed, SubmenuRed } from "@/components/red-monitoreo/MenuRed";
 import { Progreso } from "@/components/red-monitoreo/Progreso";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
@@ -21,7 +21,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
       </Suspense>
       <header className="border-b-[3px] border-cdmb-600 bg-white">
         <div className={`${ancho} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3`}>
-          <Link prefetch={false} href="/red-monitoreo/tablero" className="flex min-w-0 items-center gap-2.5">
+          <Link prefetch={false} href="/red-monitoreo/panorama" className="flex min-w-0 items-center gap-2.5">
             {config.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={config.logoUrl} alt="CDMB" className="h-9 w-auto flex-none" />
@@ -45,6 +45,12 @@ export default async function RedMonitoreoLayout({ children }: { children: React
               <Link prefetch={false} href="/red-monitoreo/mis-informes" title="Mis informes" className="inline-flex items-center gap-1.5 hover:underline">
                 <ChartColumnBig className="h-4 w-4" aria-hidden />
                 <span className="sr-only sm:not-sr-only">Mis informes</span>
+              </Link>
+            )}
+            {puede && descarga && (
+              <Link prefetch={false} href="/red-monitoreo/estado" title="Estado de la red" className="inline-flex items-center gap-1.5 hover:underline">
+                <Activity className="h-4 w-4" aria-hidden />
+                <span className="sr-only sm:not-sr-only">Estado de la red</span>
               </Link>
             )}
             {puede && sincroniza && (
@@ -74,7 +80,10 @@ export default async function RedMonitoreoLayout({ children }: { children: React
       )}
       <div className={`${ancho} flex-1 py-6 lg:py-8 print:max-w-none print:p-0`}>
         {puede ? (
-          children
+          <>
+            <SubmenuRed mineria={mineria} informes={descarga} />
+            {children}
+          </>
         ) : (
           <div className="flex min-h-[50vh] items-center justify-center text-center">
             <h1 className="text-2xl font-semibold text-stone-900">Consulta en preparación</h1>
