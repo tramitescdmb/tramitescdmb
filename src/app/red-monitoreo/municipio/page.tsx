@@ -5,8 +5,7 @@ import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monit
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
 import { avanceAgua } from "@/lib/red-monitoreo-avance-datos";
-import { CON_DETALLE } from "@/lib/red-monitoreo-detalle";
-import { detalleMunicipio } from "@/lib/red-monitoreo-detalle-datos";
+import { detalleMunicipios } from "@/lib/red-monitoreo-detalle-datos";
 import { interpretar } from "@/lib/red-monitoreo-interpretacion";
 import { ejemploIca7, leerPeriodoPanorama, panorama, periodosPanorama } from "@/lib/red-monitoreo-panorama";
 import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
@@ -53,7 +52,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
   const categorias = [...new Map(puntos.map((x) => [x.categoria.nombre, x.categoria])).values()];
 
   const lecturas = interpretar(p, f);
-  const detalle = m && CON_DETALLE.includes(m) ? await detalleMunicipio(p, await avanceAgua(periodo), m) : [];
+  const detalle = m ? (await detalleMunicipios(p, await avanceAgua(periodo), [m]))[m] : [];
   const carga = { lugar, puntos, frases: lecturas.carga, interno: conSesion, conMunicipio: !m, conLectura: true };
   return (
     <div className={HOJA}>

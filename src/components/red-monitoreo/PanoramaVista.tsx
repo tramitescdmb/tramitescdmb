@@ -70,7 +70,7 @@ type Props = {
   caudal: AforoPunto[];
   /** Lo que pide la dirección al entrar. */
   inicio: { vista: ClaveVista; municipio: string | null; paso: Paso; rio?: string; parametro?: string; /** Año con el que se compara el avance. */ base?: string };
-  /** El desglose por parámetro, muestra, mes o vereda de los municipios que lo tienen. */
+  /** El desglose por parámetro, muestra, mes o vereda de cada municipio. */
   detalles: Record<string, Bloque[]>;
   /** El selector del periodo. Va dentro del marco para que siga a la mano en pantalla completa. */
   children: ReactNode;
