@@ -150,7 +150,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           ) }] : []),
           ...(m && puntos.length > 0 ? [{ nombre: "Última medición de cada punto", icono: "Último día con datos", contenido: (
         <TarjetaTablero icon={ClipboardCheck} titulo="Última medición de cada punto">
-          <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
             {puntos.map((x) => (
               <li key={x.id} className="flex items-center gap-3 border-b border-stone-100 py-2">
                 <span className="flex h-8 w-12 flex-none items-center justify-center rounded text-sm font-semibold [print-color-adjust:exact]" style={{ backgroundColor: x.categoria.fondo, color: x.categoria.texto }}>{x.valor}</span>

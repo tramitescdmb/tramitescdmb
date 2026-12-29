@@ -8,14 +8,14 @@ import { CABE, PASA } from "@/components/red-monitoreo/CargaAdmisible";
 
 type Props = { lugar: string; puntos: PuntoPanorama[]; permisos: Permisos | null; km: number; /** El punto elegido en el mapa. */ foco?: string; /** Abre el recorrido de una corriente. Null si no tiene. */ verCorriente: (corriente: string) => (() => void) | null };
 
-/** Lo que Dirección necesita para decidir: el estado, dónde empezar y qué hacer. El sustento queda en los pasos. */
+/** El estado de la carga, dónde empezar y qué hacer. El sustento queda en los pasos. */
 export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente }: Props) {
   const r = resumirDecision(puntos, permisos, km, foco);
   if (!r) return null;
   const corrientes = foco ? [] : corrientesConExceso(puntos);
   const tono = r.sobra === null ? "#b9b3a5" : r.sobra ? PASA : CABE;
   return (
-    <TarjetaTablero icon={ClipboardCheck} titulo={`Resumen para decidir: carga contaminante de ${foco ?? lugar}`} descripcion="DBO5, última muestra con caudal de cada punto" className="print:break-inside-auto!">
+    <TarjetaTablero icon={ClipboardCheck} titulo={`Resumen de la carga contaminante de ${foco ?? lugar}`} descripcion="DBO5, última muestra con caudal de cada punto" className="print:break-inside-auto!">
       <p className="mb-4 text-sm leading-relaxed text-stone-700">La carga máxima es la que puede llevar el río en un punto sin incumplir su objetivo de calidad. Lo que pase de ahí es el exceso. Aquí se ve cuántos puntos la superan, cuál tiene el mayor exceso y qué acciones de control corresponden.</p>
       <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
         <dl className="grid content-start gap-4">

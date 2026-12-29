@@ -88,12 +88,13 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
                   ))}
                 </ul>
               </div>
-              {!unico && <p className="border-t border-stone-200 bg-cdmb-50 px-4 py-2 text-sm text-stone-800 [print-color-adjust:exact]">{interpretarCruce(p, cerca, km, false)[0]}</p>}
+              {!unico && vistos.length === 0 && <p className="border-t border-stone-200 bg-cdmb-50 px-4 py-2 text-sm text-stone-800 [print-color-adjust:exact]">{interpretarCruce(p, cerca, km, false)[0]}</p>}
               {vistos.length > 0 && (
                 <details open={unico} className="group border-t border-stone-200">
-                  <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
-                    Ver {vistos.length === 1 ? "el trámite" : `los ${vistos.length} trámites`}{clase && ` de ${CLASES[clase].nombre.toLowerCase()}`}
-                    <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+                  <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
+                    {!unico && <span className="min-w-0 flex-1 text-sm font-normal text-stone-800">{interpretarCruce(p, cerca, km, false)[0]}</span>}
+                    <span className="flex flex-none items-center gap-1.5">Ver {vistos.length === 1 ? "el trámite" : `los ${vistos.length} trámites`}{clase && ` de ${CLASES[clase].nombre.toLowerCase()}`}
+                    <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden /></span>
                   </summary>
                   <div className="overflow-x-auto px-4 pb-3">
                     <table className="w-full text-xs">

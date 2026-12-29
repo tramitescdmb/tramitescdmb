@@ -8,6 +8,7 @@ import { capacidadesAyudaRed } from "@/lib/red-monitoreo-permisos";
 import { AsistenteAyuda } from "@/components/AsistenteAyuda";
 import { GuiaPasos } from "@/components/red-monitoreo/GuiaPasos";
 import { MenuRed, SubmenuRed } from "@/components/red-monitoreo/MenuRed";
+import { TablasMovil } from "@/components/red-monitoreo/TablasMovil";
 import { Progreso } from "@/components/red-monitoreo/Progreso";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
@@ -20,6 +21,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
       <Suspense>
         <Progreso />
       </Suspense>
+      <TablasMovil />
       <header className="border-b-[3px] border-cdmb-600 bg-white">
         <div className={`${ancho} flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 py-2`}>
           <Link prefetch={false} href="/red-monitoreo/panorama" className="flex min-w-0 items-center gap-2.5">

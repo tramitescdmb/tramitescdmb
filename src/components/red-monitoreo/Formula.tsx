@@ -5,7 +5,7 @@ import "katex/dist/katex.min.css";
 export function Formula({ latex }: { latex: string }) {
   return (
     <div
-      className="overflow-x-auto py-2 text-sm text-stone-900 [&_.katex-display]:my-0"
+      className="overflow-x-auto py-2 text-sm text-stone-900 [&_.katex-display]:my-0 [&_.katex]:text-[1.1em]"
       dangerouslySetInnerHTML={{ __html: katex.renderToString(latex, { displayMode: true, throwOnError: false }) }}
     />
   );

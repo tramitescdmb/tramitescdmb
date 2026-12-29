@@ -139,7 +139,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
               : `Del ${lapso(mapa)}, el satélite no detectó puntos de incendio dentro de los 13 municipios.`}
         </Destacado>
         {!elegido && <Cobertura incendios={incendios} periodo={periodo} hoy={hoy} />}
-        <div className={puntos.length ? "grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : ""}>
+        <div className={puntos.length ? "grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : ""}>
           <div>
             <MapaIncendios
               puntos={puntos.map((x) => ({ lat: x.lat, lon: x.lon, lugar: lugar(x), cuando: cuando(x) }))}

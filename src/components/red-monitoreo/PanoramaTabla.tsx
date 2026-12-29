@@ -46,11 +46,11 @@ function Fila({ f, p, elegido, alElegir }: { f: FilaMunicipio; p: Datos; elegido
 
 /** Los 13 municipios con todas sus cifras. Marca la fila del elegido y la columna de la vista del mapa; al tocar un nombre, queda elegido. */
 export function PanoramaTabla({ p, vista, elegido, alElegir }: { p: Datos; vista: ClaveVista; elegido: string | null; alElegir: (m: string | null) => void }) {
-  const columna = (v: ClaveVista) => `min-w-24 rounded px-1 py-1 font-medium ${v === vista ? "bg-cdmb-200 text-cdmb-950" : ""}`;
+  const columna = (v: ClaveVista) => `min-w-20 rounded px-1 py-1 font-medium ${v === vista ? "bg-cdmb-200 text-cdmb-950" : ""}`;
   return (
     <TarjetaTablero icon={MapPin} titulo="Estado ambiental de la jurisdicción y sus municipios" descripcion={`${p.textoPeriodo[0].toUpperCase()}${p.textoPeriodo.slice(1)}. Cada columna usa su propia escala de color, explicada debajo. Las del ICA y el ICA7 están encima del mapa`} className="print:break-inside-auto!">
       <div className="overflow-x-auto">
-        <table className="w-full border-separate border-spacing-1 text-xs">
+        <table data-ancha className="w-full border-separate border-spacing-1 text-xs">
           <thead className="align-bottom text-stone-600">
             <tr>
               <th scope="col" className="pr-3 text-left font-medium">Municipio</th>
