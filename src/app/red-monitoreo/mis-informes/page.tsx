@@ -22,15 +22,15 @@ export default async function MisInformesPage() {
         <div className="min-w-0 flex-1 basis-72">
           <TituloVista titulo="Mis informes" muestra="Informes que usted armó con los datos de la red: gráficas, texto e imágenes. Solo usted los ve." />
         </div>
-        <Link prefetch={false} href="/red-monitoreo/mis-informes/tablero" className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
+        <Link prefetch={false} data-guia="nuevo-informe" href="/red-monitoreo/mis-informes/tablero" className="inline-flex items-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
           <Plus className="h-4 w-4" aria-hidden />
           Nuevo informe
         </Link>
       </div>
       {informes.length === 0 ? (
-        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Todavía no tiene informes guardados.</p>
+        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Todavía no tiene informes guardados. Pulse «Nuevo informe» y elija una plantilla: sale armada con los datos y se puede cambiar.</p>
       ) : (
-        <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
+        <ul data-guia="guardados" className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
           {informes.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
               <div className="min-w-0 flex-1 basis-64">

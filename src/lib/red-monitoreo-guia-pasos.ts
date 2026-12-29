@@ -115,12 +115,36 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
   "/red-monitoreo/satelite/polvo": { nombre: "Polvo y aerosoles", sigue: "/red-monitoreo/informes", pasos: [SATELITE, MES] },
   "/red-monitoreo/informes": {
     nombre: "Informes",
+    sigue: "/red-monitoreo/mis-informes",
     pasos: [
       { en: '[data-guia="contenido"] nav[aria-label="Informes"]', titulo: "Los informes", texto: "El del aire, el de las corrientes hídricas y la lámina semanal del aire.", haga: "Toque el que necesita." },
       { en: FILTROS, titulo: "El contenido", texto: "Las fechas y las estaciones que entran en el informe. Debajo sale completo, para revisarlo antes de descargarlo.", haga: "Elija y pulse el botón." },
     ],
   },
   "/red-monitoreo/informes/semanal": { nombre: "Reporte semanal", pasos: [{ en: '[data-guia="contenido"] nav[aria-label="Informes"]', titulo: "Los informes", texto: "El del aire, el de las corrientes hídricas y la lámina semanal del aire." }, { en: FILTROS, titulo: "La semana", texto: "Debajo sale la lámina con el estado del aire de esa semana.", haga: "Elija la semana y pulse el botón." }] },
+  "/red-monitoreo/mis-informes": {
+    nombre: "Mis informes",
+    sigue: "/red-monitoreo/mis-informes/tablero",
+    pasos: [
+      { en: '[data-guia="nuevo-informe"]', titulo: "Nuevo informe", texto: "Abre el Constructor de informes, con plantillas ya armadas: el resumen de la jurisdicción, el aire, los ríos, los objetivos de calidad, la carga contaminante, los incendios y la lluvia." },
+      { en: '[data-guia="guardados"]', titulo: "Los guardados", texto: "Solo usted los ve. Al abrir uno, sus gráficas se calculan con los datos más recientes.", haga: "Toque un nombre para abrirlo." },
+    ],
+  },
+  "/red-monitoreo/mis-informes/tablero": {
+    nombre: "Constructor de informes",
+    pasos: [
+      { en: '[data-guia="plantillas"]', titulo: "Las plantillas", texto: "Cada una sale con sus gráficas y textos. Todo se puede cambiar o quitar después.", haga: "Toque «Resumen de la jurisdicción»." },
+      { en: 'section[aria-label="Periodo y filtros"]', titulo: "Fechas y municipio", texto: "Mandan sobre todo el informe. Sin municipio, el informe habla de toda la jurisdicción. Lo que sale en gris no tiene datos en esas fechas.", haga: "Elija las fechas." },
+      { en: '[data-guia="acciones"]', titulo: "Los botones del informe", texto: "«Agregar gráfica» y «Agregar texto» suman contenido. «Ver sin editar» lo muestra como quedará. «PDF» y «Excel» lo descargan." },
+      { en: '[data-guia="graficas"]', titulo: "El contenido", texto: "El lápiz de cada gráfica cambia el dato, la forma y el título; la caneca la quita. En «Ver sin editar», al tocar una barra o un año las demás gráficas se ajustan a esa selección." },
+      { en: '[data-guia="guardar"]', titulo: "Guardar", texto: "El informe queda en «Mis informes» con el nombre que escriba.", haga: "Escriba el nombre y pulse «Guardar»." },
+    ],
+  },
+  "/red-monitoreo/mis-informes/constructor": {
+    nombre: "Detalle de la gráfica",
+    sigue: "/red-monitoreo/mis-informes",
+    pasos: [{ en: FILTROS, titulo: "Lo que muestra la gráfica", texto: "Las fechas, lo que se mide, las estaciones y la forma de la gráfica. Debajo salen la gráfica y sus datos.", haga: "Cambie lo que necesite y pulse el botón." }],
+  },
 };
 
 export const claveGuia = (ruta: string, vista: string | null) => (ruta === "/red-monitoreo/mineria" && vista === "inferencia" ? `${ruta}?vista=inferencia` : ruta);

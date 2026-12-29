@@ -13,10 +13,14 @@ const CAMPO = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-
 const ROTULO = "block text-xs font-medium text-stone-600";
 const ICONO: Record<TipoPieza, LucideIcon> = { cifra: Hash, medidor: Gauge, lineas: ChartLine, areas: AreaChart, columnas: ChartColumn, barras: ListOrdered, apiladas: ChartColumnStacked, torta: ChartPie, tabla: Table, matriz: Grid3x3, mapa: MapPin, dispersion: ChartScatter, texto: Type };
 
+/** Lo que se mide por municipio no se reparte por estación. */
+const repartosDe = (tipo: TipoPieza, p?: ParametroPanel) => REPARTOS[tipo].filter((d) => !(p?.porMunicipio && d === "estacion"));
+
 /** Deja la pieza en algo que se pueda dibujar: si lo elegido ya no aplica, pasa a lo usual. */
 export function ajustar(z: Pieza, parametros: Map<string, ParametroPanel>): Pieza {
   const p = parametros.get(`${z.red}|${z.parametro}`);
-  const por = REPARTOS[z.tipo].includes(z.por!) ? z.por : REPARTOS[z.tipo][0];
+  const repartos = repartosDe(z.tipo, p);
+  const por = repartos.includes(z.por!) ? z.por : repartos[0];
   const medidas = p ? medidasPara(z.tipo, por, p, p.continua) : [];
   return { ...z, por, medida: medidas.includes(z.medida) ? z.medida : "usual" };
 }
@@ -52,7 +56,7 @@ function Estaciones({ p, rango, marcadas, cambiar }: { p: ParametroPanel; rango:
   const opciones = [...p.estaciones].sort((a, b) => Number(conDatos?.has(b.id) ?? 0) - Number(conDatos?.has(a.id) ?? 0) || a.nombre.localeCompare(b.nombre, "es"));
   return (
     <fieldset>
-      <legend className={ROTULO}>Estaciones de esta gráfica</legend>
+      <legend className={ROTULO}>{p.porMunicipio ? "Municipios" : "Estaciones"} de esta gráfica</legend>
       {!conDatos ? (
         <p className="mt-1 text-xs text-stone-600">Cargando.</p>
       ) : (
@@ -84,7 +88,7 @@ function Estaciones({ p, rango, marcadas, cambiar }: { p: ParametroPanel; rango:
                     />
                     <span>
                       {e.nombre}
-                      <span className="text-xs"> {[e.municipio, !hay && "sin datos en el periodo"].filter(Boolean).join(" · ")}</span>
+                      <span className="text-xs"> {[!p.porMunicipio && e.municipio, !hay && "sin datos en el periodo"].filter(Boolean).join(" · ")}</span>
                     </span>
                   </label>
                 </li>
@@ -97,7 +101,7 @@ function Estaciones({ p, rango, marcadas, cambiar }: { p: ParametroPanel; rango:
   );
 }
 
-/** Ventana lateral: cada cambio se ve de una vez en el tablero. */
+/** Ventana lateral: cada cambio se ve de una vez en el informe. */
 export function EditorPieza({ z, paginas, parametros, rango, cambiar, cerrar }: { z: Pieza; paginas: { id: string; nombre: string; piezas: Pieza[] }[]; parametros: Map<string, ParametroPanel>; rango: Rango; cambiar: (z: Pieza) => void; cerrar: () => void }) {
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -134,8 +138,9 @@ export function EditorPieza({ z, paginas, parametros, rango, cambiar, cerrar }: 
         </div>
         )}
         <SelectorParametro rotulo={z.tipo === "dispersion" ? "Parámetro horizontal" : z.tipo === "texto" ? "Parámetro de los datos automáticos" : "Parámetro"} valor={`${z.red}|${z.parametro}`} parametros={parametros} rango={rango} cambiar={(n) => poner({ red: n.red, parametro: n.codigo, meta: undefined, estaciones: undefined, ...((z.tipo === "apiladas" || z.tipo === "torta") && !n.categorias && { tipo: "columnas" as const }) })} />
+        {p?.nota && <p className="text-xs leading-relaxed text-stone-600">{p.nota}</p>}
         {p && <Estaciones key={`${p.red}|${p.codigo}`} p={p} rango={rango} marcadas={z.estaciones ?? []} cambiar={(estaciones) => poner({ estaciones })} />}
-        {z.tipo === "texto" && <p className="text-xs text-stone-600">El texto se escribe en el mismo bloque, dentro del tablero.</p>}
+        {z.tipo === "texto" && <p className="text-xs text-stone-600">El texto se escribe en el mismo bloque, dentro del informe.</p>}
         {z.tipo === "dispersion" && <SelectorParametro rotulo="Parámetro vertical" valor={`${z.red2}|${z.parametro2}`} parametros={parametros} rango={rango} cambiar={(n) => poner({ red2: n.red, parametro2: n.codigo })} />}
         {z.tipo === "medidor" && (
           <label className={ROTULO}>
@@ -148,7 +153,7 @@ export function EditorPieza({ z, paginas, parametros, rango, cambiar, cerrar }: 
           <label className={ROTULO}>
             Repartir por
             <select value={z.por} onChange={(e) => poner({ por: e.target.value as Dimension })} className={CAMPO}>
-              {REPARTOS[z.tipo].map((d) => (
+              {repartosDe(z.tipo, p).map((d) => (
                 <option key={d} value={d}>
                   {DIMENSIONES[d]}
                 </option>
@@ -160,8 +165,8 @@ export function EditorPieza({ z, paginas, parametros, rango, cambiar, cerrar }: 
           <label className={ROTULO}>
             Líneas
             <select value={z.separar ? "estaciones" : "conjunto"} onChange={(e) => poner({ separar: e.target.value === "estaciones" ? true : undefined })} className={CAMPO}>
-              <option value="conjunto">Todas las estaciones en conjunto</option>
-              <option value="estaciones">Una por estación (hasta {MAX_LINEAS})</option>
+              <option value="conjunto">{p?.porMunicipio ? "Todos los municipios" : "Todas las estaciones"} en conjunto</option>
+              <option value="estaciones">Una por {p?.porMunicipio ? "municipio" : "estación"} (hasta {MAX_LINEAS})</option>
             </select>
           </label>
         )}

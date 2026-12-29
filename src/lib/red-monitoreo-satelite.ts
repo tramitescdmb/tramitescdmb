@@ -118,6 +118,18 @@ export function lluviaMeses(desde: string, hasta: string) {
   });
 }
 
+/** La misma estimación, mes por mes y municipio por municipio. */
+export function lluviaPorMes(desde: string, hasta: string) {
+  return intentar("la NASA", async () => {
+    const celdas = base.lluvia;
+    const series = await leerCeldas(IMERG, "IMERG_PRECTOT", celdas.map((c): Celda => [c.i, c.j]), indice(desde, 1998), indice(hasta, 1998));
+    return mesesEntre(desde, hasta).map((mes, k) => ({
+      mes,
+      municipios: base.municipios.map((municipio) => ({ municipio, mm: ponderado(series.map((s, i) => [s[k] >= 0 ? s[k] * diasDelMes(mes) * celdas[i].factor[numeroMes(mes)] : NaN, (celdas[i].municipios as Fraccion)[municipio] ?? 0])) })),
+    }));
+  });
+}
+
 // ── Estaciones del IDEAM ────────────────────────────────────────────────────
 
 const VIGENCIA_IDEAM = 6 * 3_600_000;

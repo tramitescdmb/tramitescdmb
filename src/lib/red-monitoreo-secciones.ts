@@ -153,12 +153,12 @@ export const SECCIONES: Record<string, Descripcion> = {
   },
   "Mis informes": {
     sirve: "Conservar los informes que usa con frecuencia y abrirlos otra vez sin volver a armarlos.",
-    uso: "«Nuevo informe» abre el constructor. Los guardados se abren por su nombre.",
+    uso: "«Nuevo informe» ofrece plantillas ya armadas. Los guardados se abren por su nombre, con los datos al día.",
     datos: TRES,
   },
   "Constructor de informes": {
     sirve: "Armar un informe a la medida cuando los informes fijos no traen el cruce que necesita.",
-    uso: "Se elige el periodo, se agregan gráficas, texto o imágenes y se guarda el informe.",
+    uso: "Por ejemplo, el resumen de los 13 municipios para una reunión, o la carga contaminante de un solo municipio para un expediente. Se elige una plantilla y las fechas, se cambia lo necesario y se guarda.",
     datos: TRES,
     tablas: TODAS,
   },

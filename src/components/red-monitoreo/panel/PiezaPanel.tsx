@@ -31,8 +31,8 @@ export function tituloPieza(z: Pieza, p?: ParametroPanel, p2?: ParametroPanel): 
   if (!p) return "Pieza";
   if (z.tipo === "dispersion") return `${p.nombre} y ${p2?.nombre ?? "otro parámetro"}`;
   if (z.tipo === "medidor") return `${p.nombre}${z.meta !== undefined ? " frente al valor de referencia" : p.limiteAnual === undefined ? "" : " frente al límite anual"}`;
-  if (z.tipo === "torta") return `Categorías de ${deNombre(p)}`;
-  if (z.tipo === "apiladas") return `Categorías de ${deNombre(p)} por ${DIMENSIONES[z.por ?? "anio"].toLowerCase()}`;
+  if (z.tipo === "torta") return p.clases ?? `Categorías de ${deNombre(p)}`;
+  if (z.tipo === "apiladas") return `${p.clases ?? `Categorías de ${deNombre(p)}`}${p.clases ? "," : ""} por ${DIMENSIONES[z.por ?? "anio"].toLowerCase()}`;
   const por = z.por ? `, ${z.por === "mes" ? "mes a mes" : `por ${DIMENSIONES[z.por].toLowerCase()}`}` : "";
   return `${nombreMedida(z.medida, p)} de ${deNombre(p)}${por}`;
 }
@@ -43,6 +43,8 @@ function unidadDe(z: Pieza, p: ParametroPanel, por: Dimension | "dia" | undefine
   if (!p.acumulado || (z.medida !== "usual" && z.medida !== "cambio")) return u;
   return z.medida === "usual" && (por === "anio" || (z.tipo === "matriz" && por !== "temporada")) ? `${u} al año` : por === "dia" ? u : `${u} al mes`;
 }
+
+const lugarDe = (p: ParametroPanel, n: number) => (p.porMunicipio ? (n === 1 ? "municipio" : "municipios") : n === 1 ? "estación" : "estaciones");
 
 const COLORES = ["#82c9ab", "#e06c0c", "#2a78d6", "#7c3aed", "#be185d", "#78716c"];
 
@@ -159,7 +161,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
               {texto} <span className="text-base font-normal text-stone-600">{unidad}</span>
             </p>
             <p className="mt-1 text-sm text-stone-600">
-              {v.estaciones} {v.estaciones === 1 ? "estación" : "estaciones"}
+              {v.estaciones} {lugarDe(p, v.estaciones)}
             </p>
             {d && <p className="mt-1 text-sm text-stone-800">{Math.abs(d.valor) < Math.abs(v.valor) / 100 ? "Casi igual que en los mismos meses del año anterior" : `${numero(Math.abs(d.valor))} ${unidad} ${d.valor > 0 ? "más" : "menos"} que en los mismos meses del año anterior`}</p>}
             {z.medida === "usual" && <Minigrafico puntos={repartir(c, "mes", rango, o)} />}
@@ -171,7 +173,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
     if (z.tipo === "medidor") {
       const m = medir(c, p, p.continua, rango, f, z.meta);
       if (!m) return z.meta === undefined && p.limiteAnual === undefined && p.max !== 1 ? aviso("Escriba con el lápiz el valor de referencia con el que se compara.") : insuficiente();
-      const lugares = `${m.estaciones} ${m.estaciones === 1 ? "estación" : "estaciones"}`;
+      const lugares = `${m.estaciones} ${lugarDe(p, m.estaciones)}`;
       const parte = `${numero((100 * m.valor) / m.tope)} %`;
       const [marca, malo, detalle] =
         z.meta !== undefined ? (["Referencia", p.mejor === "mas" ? "debajo" : p.mejor === "menos" ? "encima" : undefined, `Promedio del periodo en ${lugares}: ${parte} del valor de referencia.`] as const)
@@ -200,7 +202,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
     }
     if (z.tipo === "apiladas") {
       const barras = apilar(c, (por as Dimension) ?? "anio", rango, f);
-      if (!c.categorias || barras.length === 0) return aviso("Este parámetro no tiene categorías oficiales.");
+      if (!c.categorias || barras.length === 0) return aviso(p.clases ? "Ningún punto con datos tiene objetivo de calidad para este contaminante." : "Este parámetro no tiene categorías oficiales.");
       return { dibujo: <ApiladasPanel barras={barras} categorias={c.categorias} unidad={p.continua ? "días" : "muestras"} elegida={elegida} alElegir={alElegir} />, tabla: { columnas: [DIMENSIONES[(por as Dimension) ?? "anio"], ...c.categorias.map((k) => `${k.nombre} (%)`), "Datos"], filas: barras.map((b) => [b.etiqueta, ...b.partes, b.total]) } };
     }
     if (z.tipo === "torta") {
@@ -232,13 +234,14 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
     }
     const puntos = repartir(c, reparto, rango, o);
     if (puntos.length === 0) return insuficiente();
-    const tabla: Tabla = { columnas: [por === "dia" ? "Día" : DIMENSIONES[reparto], `${nombreMedida(o.medida, p)} (${unidad})`, "Estaciones"], filas: puntos.map((x) => [x.etiqueta, x.valor, x.estaciones]) };
+    const tabla: Tabla = { columnas: [por === "dia" ? "Día" : DIMENSIONES[reparto], `${nombreMedida(o.medida, p)} (${unidad})`, p.porMunicipio ? "Municipios" : "Estaciones"], filas: puntos.map((x) => [x.etiqueta, x.valor, x.estaciones]) };
     if (z.tipo === "tabla") {
       // Repartida por estación, la columna de cuántas estaciones entran sobra.
-      const sinCuenta = reparto === "estacion" ? { columnas: tabla.columnas.slice(0, 2), filas: tabla.filas.map((x) => x.slice(0, 2)) } : tabla;
+      const sinCuenta = reparto === "estacion" || p.porMunicipio ? { columnas: tabla.columnas.slice(0, 2), filas: tabla.filas.map((x) => x.slice(0, 2)) } : tabla;
       return { dibujo: <TablaPanel {...sinCuenta} />, tabla: sinCuenta };
     }
-    if (z.tipo === "barras") return { dibujo: <BarrasPanel puntos={puntos} unidad={unidad} elegida={elegida} alElegir={alElegir} />, tabla };
+    const enUnidad = unidad && unidad !== p.codigo ? <p className="-mt-2 mb-2 text-xs text-stone-600">En {unidad}{p.acumulado && z.medida === "usual" && unidad.endsWith("al mes") && reparto !== "mes" ? ", en promedio" : ""}</p> : null;
+    if (z.tipo === "barras") return { dibujo: <>{enUnidad}<BarrasPanel puntos={puntos} unidad={unidad} elegida={elegida} alElegir={alElegir} /></>, tabla };
     if (z.tipo === "mapa") {
       const lugar = new Map(c.estaciones.map((e) => [sitioDe(e.id), e]));
       const ubicados = reparto === "municipio" ? [] : puntos.flatMap((x): PuntoMapa[] => (lugar.get(x.clave)?.lat != null && lugar.get(x.clave)?.lon != null ? [{ ...x, lat: lugar.get(x.clave)!.lat!, lon: lugar.get(x.clave)!.lon! }] : []));
@@ -253,15 +256,15 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
         tabla,
       };
     }
-    return { dibujo: <Cartesiana tipo={z.tipo} puntos={puntos} unidad={unidad} cortar={p.continua && reparto !== "temporada"} elegida={elegida} alElegir={alElegir} />, tabla };
+    return { dibujo: <>{enUnidad}<Cartesiana lugares={p.porMunicipio ? ["municipio", "municipios"] : undefined} tipo={z.tipo} puntos={puntos} unidad={unidad} cortar={p.continua && reparto !== "temporada"} elegida={elegida} alElegir={alElegir} /></>, tabla };
   }, [z, p, p2, c, c2, entero, f, rango, por, mesDias, propios, elegir, marcas, imprimir]);
 
   // Bajar un nivel usa lo que está elegido en la misma pieza.
   const temporal = z.tipo === "lineas" || z.tipo === "areas" || z.tipo === "columnas";
   const bajar: Bajada | null =
     temporal && por === "anio" && propios.anio ? { por: "mes", filtro: { anio: propios.anio }, texto: `Ver los meses de ${propios.anio}` }
-    : temporal && por === "mes" && propios.mes && p?.continua ? { por: "dia", filtro: { mes: propios.mes }, texto: `Ver los días de ${claveTexto(propios.mes)}` }
-    : z.tipo === "barras" && por === "municipio" && propios.municipio ? { por: "estacion", filtro: { municipio: propios.municipio }, texto: `Ver las estaciones de ${propios.municipio}` }
+    : temporal && por === "mes" && propios.mes && p?.continua && !p.soloMes ? { por: "dia", filtro: { mes: propios.mes }, texto: `Ver los días de ${claveTexto(propios.mes)}` }
+    : z.tipo === "barras" && por === "municipio" && propios.municipio && !p?.porMunicipio ? { por: "estacion", filtro: { municipio: propios.municipio }, texto: `Ver las estaciones de ${propios.municipio}` }
     : null;
 
   const titulo = tituloPieza(z, p, p2);
@@ -326,7 +329,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
             </>
           )}
           {!edicion && cuerpo.tabla && z.tipo !== "texto" && <Herramienta icono={Download} texto={`Descargar CSV: ${titulo}`} onClick={() => descargar(titulo, cuerpo.tabla!)} />}
-          {!edicion && p && z.tipo !== "texto" && (
+          {!edicion && p && !p.nota && !p2?.nota && z.tipo !== "texto" && (
             <a href={detalle()} target="_blank" rel="noreferrer" title="Ver el detalle en el constructor" aria-label={`Ver el detalle: ${titulo}`} className="rounded p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900">
               <ExternalLink className="h-4 w-4" aria-hidden />
             </a>
@@ -351,6 +354,12 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
       )}
       {nivel && <p className="mb-1 text-xs font-medium text-stone-700">{nivel.filtro.municipio ?? (nivel.filtro.mes ? `${MESES[Number(nivel.filtro.mes.slice(5)) - 1]} de ${nivel.filtro.mes.slice(0, 4)}` : nivel.filtro.anio)}</p>}
       <div className="min-w-0 flex-1">{z.tipo === "texto" && edicion ? <EditorTexto renglones={renglonesDe(z)} marcas={marcas} p={p} cambiar={escribir} /> : cuerpo.dibujo}</div>
+      {p?.nota && z.tipo !== "texto" && (
+        <details className="group/nota mt-2 text-xs text-stone-600 print:hidden">
+          <summary className="cursor-pointer font-medium text-cdmb-800 hover:underline">Cómo se obtiene</summary>
+          <p className="mt-1 leading-relaxed">{p.nota}</p>
+        </details>
+      )}
     </article>
   );
 }

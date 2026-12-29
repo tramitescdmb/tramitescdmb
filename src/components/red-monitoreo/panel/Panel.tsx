@@ -8,6 +8,7 @@ import { consultaDe, esperarConjuntos, useConjuntos } from "@/components/red-mon
 import { ajustar, EditorPieza } from "@/components/red-monitoreo/panel/EditorPieza";
 import { descargarExcel } from "@/components/red-monitoreo/panel/excel";
 import { PiezaPanel, type AccionPieza, type Tabla } from "@/components/red-monitoreo/panel/PiezaPanel";
+import { MUNICIPIOS_JURISDICCION_CDMB } from "@/lib/municipios";
 import { PERIODOS, rangoDe, type Rango } from "@/lib/red-monitoreo";
 import { claveTexto, MAX_NOMBRE, sitioDe } from "@/lib/red-monitoreo-constructor";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
@@ -85,9 +86,14 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
   // ── Datos para las listas de municipios y estaciones, y para decir cómo se relacionan ──
   const usados = [...new Set(d.piezas.flatMap((z) => (z.tipo === "texto" && !usaDatos(z) ? [] : [`${z.red}|${z.parametro}`, ...(z.tipo === "dispersion" && z.parametro2 ? [`${z.red2}|${z.parametro2}`] : [])])))].flatMap((k) => parametros.get(k) ?? []);
   const leidos = useConjuntos(usados.map((p) => consultaDe(p, conUnAnioMas(rango))));
+  const municipiosConDatos = new Set<string>();
   const lugares = new Map<string, { nombre: string; municipio: string | null; conDatos: boolean }>();
-  for (const c of leidos) {
+  for (const [k, c] of leidos.entries()) {
     if (!c) continue;
+    if (usados[k].porMunicipio) {
+      for (const f of filtrar(c, {}, rango)) municipiosConDatos.add(c.estaciones[f.e].nombre);
+      continue;
+    }
     const con = new Set(filtrar(c, {}, rango).map((f) => f.e));
     c.estaciones.forEach((e, i) => {
       const previo = lugares.get(sitioDe(e.id));
@@ -95,7 +101,9 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
     });
   }
   const estaciones = [...lugares].sort((a, b) => Number(b[1].conDatos) - Number(a[1].conDatos) || a[1].nombre.localeCompare(b[1].nombre, "es"));
-  const municipios = [...Map.groupBy([...lugares.values()].filter((l) => l.municipio), (l) => l.municipio!)].map(([m, ls]) => ({ nombre: m, conDatos: ls.some((l) => l.conDatos) })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const conMunicipio = Map.groupBy([...lugares.values()].filter((l) => l.municipio), (l) => l.municipio!);
+  // Los 13 municipios siempre están en la lista; los que no tienen datos en el periodo salen en gris.
+  const municipios = [...new Set<string>([...MUNICIPIOS_JURISDICCION_CDMB, ...conMunicipio.keys()])].map((m) => ({ nombre: m, conDatos: municipiosConDatos.has(m) || (conMunicipio.get(m)?.some((l) => l.conDatos) ?? false) })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   const textoFiltro = (k: keyof Filtros) => (k === "mes" ? claveTexto(filtros.mes!) : k === "temporada" ? MESES[Number(filtros.temporada) - 1] : k === "estacion" ? (lugares.get(filtros.estacion!)?.nombre ?? filtros.estacion) : filtros[k]);
 
   // ── Páginas ──
@@ -226,7 +234,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
     return (
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-stone-900">Elija cómo empezar</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div data-guia="plantillas" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {PLANTILLAS.map((t) => (
             <button key={t.nombre} type="button" onClick={() => cambiar({ periodo: { clave: t.periodo }, piezas: t.piezas.filter((z) => parametros.has(`${z.red}|${z.parametro}`)).map((z) => conId(ajustar(z, parametros))) })} className="rounded-md border border-stone-200 bg-white p-4 text-left hover:border-cdmb-600">
               <span className="block font-semibold text-stone-900">{t.nombre}</span>
@@ -247,7 +255,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
       <div className="hidden print:block">
         <h1 className="text-xl font-semibold">{nombre || "Informe"}</h1>
         <p className="text-sm">
-          Red de monitoreo, CDMB. Periodo: {intervalo(rango.desde, rango.hasta)}.{activos.map((k) => ` ${NOMBRE_FILTRO[k]}: ${textoFiltro(k)}.`)}
+          Red de monitoreo, CDMB. Periodo: {intervalo(rango.desde, rango.hasta)}.{filtros.municipio || filtros.estacion ? "" : " Toda la jurisdicción."}{activos.map((k) => ` ${NOMBRE_FILTRO[k]}: ${textoFiltro(k)}.`)}
         </p>
       </div>
 
@@ -259,7 +267,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
           <label className={ROTULO}>
             Municipio
             <select value={filtros.municipio ?? ""} onChange={(e) => elegir(null, "municipio", e.target.value)} className={CAMPO}>
-              <option value="">Todos</option>
+              <option value="">Toda la jurisdicción</option>
               {municipios.map((m) => (
                 <option key={m.nombre} value={m.nombre} disabled={!m.conDatos}>
                   {m.nombre}
@@ -351,7 +359,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
 
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <p className="text-sm text-stone-600">{edicion ? "Arrastre para ordenar, o edite con el lápiz." : "Haga clic en una barra, un punto o un año para filtrar las demás gráficas."}</p>
-        <div className="flex flex-wrap gap-2">
+        <div data-guia="acciones" className="flex flex-wrap gap-2">
           {edicion && (
             <button type="button" onClick={agregar} disabled={d.piezas.length >= MAX_PIEZAS} className={SECUNDARIO}>
               <Plus className="h-4 w-4" aria-hidden />
@@ -423,7 +431,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
       )}
 
       {(salida ? paginas : [pagina]).map((x, k) => (
-        <section key={x.id} aria-label={x.nombre} className={k ? "print:break-before-page" : ""}>
+        <section data-guia="graficas" key={x.id} aria-label={x.nombre} className={k ? "print:break-before-page" : ""}>
           {paginas.length > 1 && <h2 className="mb-3 hidden text-base font-semibold print:block">{x.nombre}</h2>}
           {x.piezas.length === 0 && <p className="rounded-md border border-dashed border-stone-300 px-4 py-10 text-center text-sm text-stone-600">Esta página está vacía.{edicion ? " Pulse «Agregar gráfica» o «Agregar texto»." : ""}</p>}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 print:grid-cols-3">
@@ -472,6 +480,7 @@ export function Panel({ inicial, informe, parametros: lista, limites, meses }: {
       )}
 
       <form
+        data-guia="guardar"
         onSubmit={(e) => {
           e.preventDefault();
           void guardar(guardado?.id);
