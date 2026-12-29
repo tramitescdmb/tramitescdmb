@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { ejemploIca7, leerPeriodoPanorama, MALLA, panorama, periodosPanorama } from "@/lib/red-monitoreo-panorama";
-import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
+import { cifrasPanel, fechasVista, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
 import { permisosAmbientales } from "@/lib/red-monitoreo-cruce-datos";
 import { avanceAgua } from "@/lib/red-monitoreo-avance-datos";
 import { caudalAgua } from "@/lib/red-monitoreo-caudal-datos";
@@ -10,7 +10,6 @@ import { detalleMunicipios } from "@/lib/red-monitoreo-detalle-datos";
 import { interpretar } from "@/lib/red-monitoreo-interpretacion";
 import { recorridosCargas } from "@/lib/red-monitoreo-recorridos";
 import { VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
-import { intervalo } from "@/lib/red-monitoreo-formato";
 import { DESCRIPCION_VISTA, describir, type Descripcion } from "@/lib/red-monitoreo-secciones";
 import { sustentoAvance, sustentoCaudal, sustentoPanorama, sustentoZonas } from "@/lib/red-monitoreo-sustento";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
@@ -23,7 +22,7 @@ import { CuerpoOrigen } from "@/components/red-monitoreo/OrigenDatos";
 export const metadata: Metadata = { title: "Panorama ambiental de la jurisdicción — Red de monitoreo — CDMB" };
 
 export default async function PanoramaPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
-  const { puede, conSesion } = await accesoRedMonitoreo();
+  const { puede, verTablas } = await accesoRedMonitoreo();
   if (!puede) return null;
   const sp = await searchParams;
   const uno = (k: string) => [sp[k]].flat()[0];
@@ -31,7 +30,6 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
   const periodo = leerPeriodoPanorama(sp, periodos?.limites);
   const [p, permisos, recorridos, avance, caudal] = await Promise.all([panorama(periodo), permisosAmbientales(), recorridosCargas(periodo), avanceAgua(periodo), caudalAgua(periodo)]);
   const detalles = await detalleMunicipios(p, avance, p.municipios.map((f) => f.municipio));
-  const textoPeriodo = periodo ? intervalo(periodo.desde, periodo.hasta) : "últimos datos cargados";
   const total = totalJurisdiccion(p);
   const ejemplo = await ejemploIca7(p.puntos, null);
   const calculos = [...sustentoZonas(p), ...sustentoAvance(avance), ...sustentoCaudal(caudal), ...sustentoPanorama(p, total, ejemplo)];
@@ -42,7 +40,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
     const suyos = deVista(k);
     return [k, (
       <div key={k} className="space-y-6">
-        {suyos.length > 0 && <Sustento interno={conSesion} calculos={suyos} />}
+        {suyos.length > 0 && <Sustento interno={verTablas} calculos={suyos} />}
         <CuerpoOrigen partes={partesDetalle(bloques.filter((b) => b.vista === k))} externas={EXTERNAS_VISTA[k]} sin={suyos.flatMap((c) => c.formulas.map((f) => f.latex))} />
       </div>
     )];
@@ -59,15 +57,15 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
         cifras={Object.fromEntries(filas.map((f) => [f.municipio, cifrasPanel(p, f)]))}
         subtitulos={Object.fromEntries(filas.map((f) => [f.municipio, subtitulo(f)]))}
         interpretaciones={Object.fromEntries(filas.map((f) => [f.municipio, interpretar(p, f)]))}
-        textoPeriodo={textoPeriodo}
-        descripciones={Object.fromEntries((Object.keys(DESCRIPCION_VISTA) as ClaveVista[]).map((k) => [k, describir(DESCRIPCION_VISTA[k], conSesion)])) as Record<ClaveVista, Descripcion>}
+        fechas={fechasVista(p)}
+        descripciones={Object.fromEntries((Object.keys(DESCRIPCION_VISTA) as ClaveVista[]).map((k) => [k, describir(DESCRIPCION_VISTA[k], verTablas)])) as Record<ClaveVista, Descripcion>}
         prioridades={p.prioridades}
         rangoAgua={p.rangoAgua}
         rangoLluvia={p.rangoLluvia}
         lluviaPedida={p.lluviaPedida}
         rangoIncendios={p.rangoIncendios}
         sustentos={sustentos}
-        interno={conSesion}
+        interno={verTablas}
         permisos={permisos}
         periodo={periodo}
         recorridos={recorridos}

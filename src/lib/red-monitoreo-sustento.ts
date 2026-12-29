@@ -17,7 +17,7 @@ import { diasDelMes } from "@/lib/red-monitoreo-satelite-calculos";
  * dónde sale cada valor. Las tablas y campos son los que lee scripts/red-monitoreo/extraer-red-monitoreo.sh: si cambia uno, cambia el otro.
  */
 
-/** `tabla` y `campo` son de la base institucional; un dato de otra parte lleva `fuente`. */
+/** `tabla` y `campo` son de la base institucional; un dato de otra parte lleva `fuente`. Un valor calculado lleva los dos: qué cálculo es y con qué tablas. */
 export type DatoFormula = { simbolo: string; que: string; tabla?: string; campo?: string; fuente?: string; valor: string };
 /** `vista`: la de Panorama a la que pertenece. */
 export type Calculo = { vista?: ClaveVista; titulo: string; algoritmo: string; mide: string; objetivo: string; formulas: { latex: string; explica: string }[]; ejemplo?: { titulo: string; latex: string }; datos: DatoFormula[]; notas?: string[] };
@@ -97,7 +97,7 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, rep
           datos: [
             ...datosPunto(admisible, parametro, nombre),
             { simbolo: "C_{obj}", que: `Concentración máxima en el tramo ${admisible.tramo}`, fuente: admisible.norma, valor: `${exacto(admisible.objetivo)} mg/L` },
-            { simbolo: "C_c", que: "Carga que lleva el punto", fuente: "Resultado del primer cálculo", valor: `${admisible.menorQue ? "< " : ""}${kilos(admisible.carga)} kg/día` },
+            { simbolo: "C_c", que: "Carga que lleva el punto", fuente: "Resultado del primer cálculo", tabla: `mdc_datoscampo y ${LABORATORIO}`, campo: `valor_dca («Caudal») y valor_rem, con ${SIGLA[parametro]}`, valor: `${admisible.menorQue ? "< " : ""}${kilos(admisible.carga)} kg/día` },
           ],
           notas: ["Vale para el caudal de la muestra. No fija la meta de carga de un usuario."],
         }]
@@ -111,7 +111,7 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, rep
           formulas: [{ latex: tex`f = \frac{n_{mayor}}{N} \times 100`, explica: `Una campaña reúne las muestras tomadas en ${DIAS_CAMPANA} días o menos. Solo cuentan las que permiten comparar dos tramos o más.` }],
           ejemplo: { titulo: `De ${repetido.de} a ${repetido.a}`, latex: tex`f = \frac{${repetido.veces}}{${repetido.campanas}} \times 100 = ${cifra((repetido.veces / repetido.campanas) * 100, 0)}\ \%` },
           datos: [
-            { simbolo: "n_{mayor}", que: "Campañas en las que el tramo tuvo el mayor aumento", fuente: "Se cuenta con las cargas calculadas de cada campaña", valor: String(repetido.veces) },
+            { simbolo: "n_{mayor}", que: "Campañas en las que el tramo tuvo el mayor aumento", fuente: "Se cuenta con las cargas calculadas de cada campaña", tabla: `mdc_datoscampo y ${LABORATORIO}`, campo: `valor_dca («Caudal») y valor_rem, con ${SIGLA[parametro]}`, valor: String(repetido.veces) },
             { simbolo: "N", que: "Campañas que muestrearon los dos puntos con caudal", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: String(repetido.campanas) },
           ],
         }]
@@ -205,8 +205,8 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       ],
       ejemplo: { titulo: `Con los datos de ${codigo}, ${fechaTexto(conExceso.fecha)}`, latex: tex`R_{min} = \left(1 - \frac{${cifra(admite, 1)}}{${cifra(kg, 1)}}\right) \times 100 \approx ${necesita}\ \%` },
       datos: [
-        { simbolo: "C_c", que: "Carga que lleva el punto, calculada con su caudal y su DBO5", fuente: "Resultado del cálculo de la carga; allí están sus tablas y campos", valor: `${conExceso.menorQue ? "< " : ""}${kilos(kg)} kg/día` },
-        { simbolo: "C_{adm}", que: "Carga máxima del punto con ese mismo caudal", fuente: "Resultado del cálculo de la carga máxima", valor: `${kilos(admite)} kg/día` },
+        { simbolo: "C_c", que: "Carga que lleva el punto, calculada con su caudal y su DBO5", fuente: "Resultado del cálculo de la carga", tabla: "mdc_datoscampo y mdc_resultmue", campo: "valor_dca («Caudal») y valor_rem («DBO5»)", valor: `${conExceso.menorQue ? "< " : ""}${kilos(kg)} kg/día` },
+        { simbolo: "C_{adm}", que: "Carga máxima del punto con ese mismo caudal", fuente: "Resultado del cálculo de la carga máxima", tabla: "mdc_datoscampo y mdc_resultmue", campo: "valor_dca («Caudal») y valor_rem («DBO5»)", valor: `${kilos(admite)} kg/día` },
         { simbolo: "R", que: "Reducción de la carga", fuente: "La elige quien consulta", valor: "0 a 100 %" },
       ],
       notas: ["Usa el caudal de la última muestra. No modela el transporte ni la autodepuración entre puntos."],
@@ -354,9 +354,9 @@ export function sustentoZonas(p: Panorama): Calculo[] {
     ],
     ejemplo: { titulo: `Zona 1, ${centro.codigo}`, latex: tex`E = ${cifra(centro.exceso, 1)}\ \text{kg/día}, \quad P = \frac{${cifra(centro.cumplen)}}{${cifra(centro.evaluados)}} \times 100 = ${Math.floor((centro.cumplen / centro.evaluados) * 100)}\ \%${metros === undefined ? "" : tex`, \quad d = ${cifra(metros / 1000, 2)}\ \text{km}`}` },
     datos: [
-      { simbolo: "E", que: "Exceso de carga de DBO5 en la última muestra con caudal. Su cálculo está más abajo", fuente: "Resultado del cálculo", valor: `${exacto(centro.exceso, 1)} kg/día` },
+      { simbolo: "E", que: "Exceso de carga de DBO5 en la última muestra con caudal. Su cálculo está más abajo", fuente: "Resultado del cálculo", tabla: "mdc_datoscampo y mdc_resultmue", campo: "valor_dca («Caudal») y valor_rem («DBO5»)", valor: `${exacto(centro.exceso, 1)} kg/día` },
       { simbolo: "P", que: "Porcentaje de resultados que cumplen el objetivo de su tramo", tabla: "mdc_resultmue y mdc_datoscampo", campo: "valor_rem y valor_dca, según el parámetro (sigla_sus)", valor: `${centro.cumplen} de ${centro.evaluados}` },
-      { simbolo: tex`M,\ O`, que: "Valor central de cada parámetro y su objetivo. Se muestra el que más se aleja", fuente: "Acuerdos y resoluciones de la CDMB, en «Marco normativo»", valor: centro.peor ? `${centro.peor.parametro}: ${exacto(centro.peor.valor)} frente a ${centro.peor.objetivo} ${centro.peor.unidad}` : "Todos dentro del objetivo" },
+      { simbolo: tex`M,\ O`, que: "Valor central de cada parámetro y su objetivo. Se muestra el que más se aleja. El objetivo es de los acuerdos y resoluciones de la CDMB", tabla: "mdc_resultmue y mdc_datoscampo", campo: "valor_rem y valor_dca, según el parámetro (sigla_sus)", valor: centro.peor ? `${centro.peor.parametro}: ${exacto(centro.peor.valor)} frente a ${centro.peor.objetivo} ${centro.peor.unidad}` : "Todos dentro del objetivo" },
       { simbolo: tex`\varphi,\ \lambda`, que: `Latitud y longitud de ${vecino ? `${centro.codigo} y ${vecino.codigo}` : centro.codigo}`, fuente: "Informes de objetivos de calidad de la CDMB", valor: [centro, ...(vecino ? [vecino] : [])].map(grados).join(" y ") },
       { simbolo: "R", que: "Radio de la Tierra", fuente: CONSTANTE, valor: "6.371 km" },
     ],

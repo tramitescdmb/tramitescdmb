@@ -21,7 +21,7 @@ const TITULOS = {
 /** La descripción de una sección, con las tablas solo para quien inició sesión. */
 export async function DescripcionDe({ seccion, red, className, alcance }: { seccion: string; red?: Red; className?: string; alcance?: string[] }) {
   const d = SECCIONES[seccion];
-  return d ? <DescripcionSeccion descripcion={describir(d, (await accesoRedMonitoreo()).conSesion, red)} className={className} alcance={alcance} /> : null;
+  return d ? <DescripcionSeccion descripcion={describir(d, (await accesoRedMonitoreo()).verTablas, red)} className={className} alcance={alcance} /> : null;
 }
 
 /** Título de una vista y, debajo, qué muestra en términos técnicos. La aplicación, la fuente y los términos se abren en el botón del lado. */

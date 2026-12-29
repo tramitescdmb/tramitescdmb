@@ -35,7 +35,7 @@ import {
   type PermisosUsuario,
 } from "@/lib/permisos";
 import { accedePanelNV, puedeConfigurarNV, puedeGestionarNV } from "@/lib/negocios-verdes-permisos";
-import { accedeRedMonitoreo, puedeConstruirRed, puedeDescargarRed, puedeMineriaRed, puedeSincronizarRed } from "@/lib/red-monitoreo-permisos";
+import { accedeRedMonitoreo, puedeConstruirRed, puedeDescargarRed, puedeMineriaRed, puedeSincronizarRed, puedeVerTablasRed } from "@/lib/red-monitoreo-permisos";
 import type { Accion, Matriz, ModuloPerfil } from "@/lib/perfiles-catalogo";
 
 const USUARIO = "usuario-referencia";
@@ -50,7 +50,7 @@ export type RolLegado =
   | { tipo: "TRAMITES"; nivel: "VER" | "EDITAR" }
   | { tipo: "SECCION"; seccion: SeccionSoloLectura }
   | { tipo: "NEGOCIOS_VERDES"; nivel: "GESTION" | "CONFIGURACION" }
-  | { tipo: "RED_MONITOREO"; nivel: "CONSULTA" | "ANALISTA" | "CONSTRUCTOR" }
+  | { tipo: "RED_MONITOREO"; nivel: "CONSULTA" | "ANALISTA" | "CONSTRUCTOR" | "ADMINISTRADOR" }
   | { tipo: "MEMORANDOS"; nivel?: "ENVIA" | "BORRADORES" }
   | { tipo: "FIRMAS" }
   // Roles de GECON que nacen con la matriz (3-dic-2026): sin regla anterior de la que derivarla.
@@ -250,6 +250,7 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
     "redMonitoreo.mineria": { LEER: puedeMineriaRed(p) },
     "redMonitoreo.constructor": { LEER: puedeConstruirRed(p) },
     "redMonitoreo.sincronizacion": { ACTUALIZAR: puedeSincronizarRed(p) },
+    "redMonitoreo.tablas": { LEER: puedeVerTablasRed(p) },
 
     // Memorandos y Firmas nacen como roles (antes iban por cargo y por la casilla de la ficha).
     "memorandos.enviar": { CREAR: p.esAdmin || concede("memorandos.enviar", "CREAR") },
@@ -443,12 +444,20 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
     descripcion: "Consulta y descarga los datos, arma sus propias gráficas, cruza parámetros y los guarda en «Mis informes», que solo ve quien los creó.",
     rol: { tipo: "RED_MONITOREO", nivel: "CONSTRUCTOR" },
   },
+  {
+    claveOrigen: "RED_MONITOREO:ADMINISTRADOR",
+    nombre: "Red de monitoreo — Administrador",
+    modulo: "RED_MONITOREO",
+    descripcion: "Usa todo el módulo: consulta, descarga, minería de datos, «Mis informes» y sincronización. Es el único rol del módulo que ve los nombres de las tablas y los campos de la base de datos.",
+    rol: { tipo: "RED_MONITOREO", nivel: "ADMINISTRADOR" },
+  },
 ];
 
-const MATRIZ_RED_MONITOREO: Record<"CONSULTA" | "ANALISTA" | "CONSTRUCTOR", Matriz> = {
+const MATRIZ_RED_MONITOREO: Record<"CONSULTA" | "ANALISTA" | "CONSTRUCTOR" | "ADMINISTRADOR", Matriz> = {
   CONSULTA: { "redMonitoreo.consulta": ["LEER"] },
   ANALISTA: { "redMonitoreo.consulta": ["LEER", "CREAR"], "redMonitoreo.mineria": ["LEER"] },
   CONSTRUCTOR: { "redMonitoreo.consulta": ["LEER", "CREAR"], "redMonitoreo.constructor": ["LEER"] },
+  ADMINISTRADOR: { "redMonitoreo.consulta": ["LEER", "CREAR"], "redMonitoreo.mineria": ["LEER"], "redMonitoreo.constructor": ["LEER"], "redMonitoreo.sincronizacion": ["ACTUALIZAR"], "redMonitoreo.tablas": ["LEER"] },
 };
 
 /** Matriz de los perfiles propios de Memorandos y Firmas (sin rol anterior). */

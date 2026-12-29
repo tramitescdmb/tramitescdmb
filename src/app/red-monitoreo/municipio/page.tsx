@@ -8,7 +8,7 @@ import { avanceAgua } from "@/lib/red-monitoreo-avance-datos";
 import { detalleMunicipios } from "@/lib/red-monitoreo-detalle-datos";
 import { interpretar } from "@/lib/red-monitoreo-interpretacion";
 import { ejemploIca7, leerPeriodoPanorama, panorama, periodosPanorama } from "@/lib/red-monitoreo-panorama";
-import { cifrasPanel, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
+import { cifrasPanel, fechasVista, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
 import { claseAgua, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { sustentoPanorama } from "@/lib/red-monitoreo-sustento";
 import { TarjetaTablero } from "@/components/tablero";
@@ -35,7 +35,7 @@ export const metadata: Metadata = { title: "Ficha ambiental de la jurisdicción 
 const MAX_PUNTOS = 20;
 
 export default async function MunicipioPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
-  const { puede, conSesion } = await accesoRedMonitoreo();
+  const { puede, verTablas } = await accesoRedMonitoreo();
   if (!puede) return null;
   const sp = await searchParams;
   const { nombre } = sp;
@@ -54,8 +54,9 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
   const categorias = [...new Map(puntos.map((x) => [x.categoria.nombre, x.categoria])).values()];
 
   const lecturas = interpretar(p, f);
+  const fechas = fechasVista(p);
   const detalle = m ? (await detalleMunicipios(p, await avanceAgua(periodo), [m]))[m] : [];
-  const carga = { lugar, puntos, frases: lecturas.carga, interno: conSesion, conMunicipio: !m, conLectura: true };
+  const carga = { lugar, puntos, frases: lecturas.carga, interno: verTablas, conMunicipio: !m, conLectura: true };
   const calculos = sustentoPanorama(p, f, ejemplo);
   return (
     <div className={HOJA}>
@@ -70,12 +71,12 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
             Panorama de la jurisdicción
           </Link>
           <h1 className="text-2xl font-semibold leading-tight text-stone-900">Ficha ambiental de {lugar}</h1>
-          <p className="text-sm text-stone-600">{subtitulo(f)}. {periodo ? `Periodo: ${intervalo(periodo.desde, periodo.hasta)}.` : "Últimos datos cargados."}</p>
+          <p className="text-sm text-stone-600">{subtitulo(f)}. {periodo && "Periodo: "}{fechas.relieve}.</p>
         </div>
         <div data-guia="descargas" className="print:hidden"><BotonImprimir texto="Ficha (PDF)" /></div>
       </header>
       <div className="flex flex-wrap"><DescripcionDe seccion="Ficha ambiental" /></div>
-      <EncabezadoImpreso filas={[[m ? "Municipio" : "Territorio", m ?? "Jurisdicción de la CDMB, 13 municipios"], ["Periodo", periodo ? intervalo(periodo.desde, periodo.hasta) : "Últimos datos cargados"], ["Fuentes", "Red de monitoreo de la CDMB, NASA IMERG, NASA FIRMS, IDEAM"]]} />
+      <EncabezadoImpreso filas={[[m ? "Municipio" : "Territorio", m ?? "Jurisdicción de la CDMB, 13 municipios"], ["Periodo", fechas.relieve.replace("Datos usados: ", "")], ["Fuentes", "Red de monitoreo de la CDMB, NASA IMERG, NASA FIRMS, IDEAM"]]} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] print:grid-cols-2">
         <TarjetaTablero icon={MapPin} titulo={m ? "Red de monitoreo en el municipio" : "Red de monitoreo en la jurisdicción"}>
@@ -113,7 +114,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
         <dl className="grid gap-x-8 gap-y-4 md:grid-cols-2 print:grid-cols-2">
           {(["agua", "lluvia", "incendios", "territorio"] as ClaveVista[]).filter((k) => lecturas[k].length > 0).map((k) => (
             <div key={k} className="print:break-inside-avoid">
-              <dt className="text-sm font-semibold text-stone-900">{VISTAS_RELIEVE[k].nombre}</dt>
+              <dt className="text-sm font-semibold text-stone-900">{VISTAS_RELIEVE[k].nombre}{fechas[k] && <span className="font-normal text-stone-600">, {fechas[k]}</span>}</dt>
               {lecturas[k].map((t) => <dd key={t} className="text-sm leading-relaxed text-stone-700">{t}</dd>)}
             </div>
           ))}
@@ -166,8 +167,8 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           ...resultadosDetalle(detalle),
         ]}
       />
-      <Plegado opcional titulo={`Sustento técnico: ${conSesion ? "tablas, campos, fórmulas" : "datos, fórmulas"} y entidades de origen`}>
-        <Sustento interno={conSesion} calculos={calculos} />
+      <Plegado opcional titulo={`Sustento técnico: ${verTablas ? "tablas, campos, fórmulas" : "datos, fórmulas"} y entidades de origen`}>
+        <Sustento interno={verTablas} calculos={calculos} />
         <div className="mt-6 border-t border-stone-200 pt-6">
           <CuerpoOrigen partes={partesDetalle(detalle)} externas={EXTERNAS_VISTA.relieve} sin={calculos.flatMap((x) => x.formulas.map((y) => y.latex))} />
         </div>

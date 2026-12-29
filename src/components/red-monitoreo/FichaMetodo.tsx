@@ -74,7 +74,7 @@ export const FichaMetodo = ({ metodo }: { metodo: Metodo }) => (
 
 async function Ficha({ metodo: m }: { metodo: Metodo }) {
   const tablas = TABLAS_METODO[m.clave];
-  const { conSesion } = await accesoRedMonitoreo();
+  const { verTablas } = await accesoRedMonitoreo();
   return (
       <div className="space-y-5">
         {m.algoritmo && <Presentacion item={{ algoritmo: m.algoritmo }} />}
@@ -110,7 +110,7 @@ async function Ficha({ metodo: m }: { metodo: Metodo }) {
             </tbody>
           </table>
         </div>
-        {tablas && conSesion && <TablasBase tablas={tablas} />}
+        {tablas && verTablas && <TablasBase tablas={tablas} />}
         <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
           <Bloque titulo="Método de cálculo">
             <Lista textos={m.calculo} />

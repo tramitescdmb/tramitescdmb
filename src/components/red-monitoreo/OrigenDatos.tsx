@@ -33,7 +33,7 @@ function Cuadro({ columnas, filas }: { columnas: string[]; filas: { clave: strin
 
 const Codigo = ({ children }: { children: string }) => <code className="break-words font-mono text-[11px] text-stone-900">{children}</code>;
 
-/** Las tablas y los campos de la base institucional. Solo se pinta con sesión. */
+/** Las tablas y los campos de la base institucional. Solo las ve el administrador. */
 export const TablasBase = ({ tablas, usan }: { tablas: TablaBase[]; usan?: string[][] }) => (
   <section>
     <Titulo>Tablas y campos de la base institucional</Titulo>
@@ -60,7 +60,7 @@ export const FuentesExternas = ({ fuentes }: { fuentes: FuenteExterna[] }) => (
 
 /** Registros, tablas, fórmulas y entidades de varios resultados, cada cosa una sola vez. `sin`: fórmulas que la pantalla ya explica. */
 export async function CuerpoOrigen({ partes, externas = [], sin = [], nota }: { partes: Parte[]; externas?: FuenteExterna[]; sin?: string[]; nota?: string }) {
-  const { conSesion } = await accesoRedMonitoreo();
+  const { verTablas } = await accesoRedMonitoreo();
   const r = reunir(partes);
   const formulas = r.formulas.filter(({ x }) => !sin.includes(x.latex));
   const fuentes = [...externas, ...r.externas.filter((e) => !externas.some((x) => x.entidad === e.entidad))];
@@ -74,7 +74,7 @@ export async function CuerpoOrigen({ partes, externas = [], sin = [], nota }: { 
         </section>
       )}
       {r.tablas.length > 0 &&
-        (conSesion ? <TablasBase tablas={r.tablas.map(({ x }) => x)} usan={varias ? r.tablas.map((t) => (t.usan.length === partes.length ? ["Todos los resultados"] : t.usan)) : undefined} /> : <p className="text-xs text-stone-600">Fuente de las mediciones: base institucional de la CDMB.</p>)}
+        (verTablas ? <TablasBase tablas={r.tablas.map(({ x }) => x)} usan={varias ? r.tablas.map((t) => (t.usan.length === partes.length ? ["Todos los resultados"] : t.usan)) : undefined} /> : <p className="text-xs text-stone-600">Fuente de las mediciones: base institucional de la CDMB.</p>)}
       {formulas.length > 0 && (
         <section>
           <Titulo>Fórmulas</Titulo>
@@ -97,11 +97,11 @@ export async function CuerpoOrigen({ partes, externas = [], sin = [], nota }: { 
 
 /** El único desplegable de la pantalla, siempre al final. */
 export async function OrigenDatos({ partes, nota, className }: { partes: (Parte | false | null | undefined)[]; nota?: string; className?: string }) {
-  const { conSesion } = await accesoRedMonitoreo();
+  const { verTablas } = await accesoRedMonitoreo();
   const suyas = partes.filter((p): p is Parte => Boolean(p));
   if (!suyas.length) return null;
   return (
-    <Plegado opcional id="sustento" className={className} titulo={`Sustento técnico: ${conSesion ? "tablas" : "datos"}${suyas.some(([, o]) => o.formulas.length) ? `${conSesion ? ", campos" : ""} y fórmulas` : conSesion ? " y campos" : " usados"}`}>
+    <Plegado opcional id="sustento" className={className} titulo={`Sustento técnico: ${verTablas ? "tablas" : "datos"}${suyas.some(([, o]) => o.formulas.length) ? `${verTablas ? ", campos" : ""} y fórmulas` : verTablas ? " y campos" : " usados"}`}>
       <CuerpoOrigen partes={suyas} nota={nota} />
     </Plegado>
   );
