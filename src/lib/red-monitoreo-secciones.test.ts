@@ -30,7 +30,7 @@ describe("descripción de cada sección", () => {
   it("explica los términos técnicos que usa y no dice «con permiso»", () => {
     const de = (k: keyof typeof DESCRIPCION_VISTA) => terminosDe(DESCRIPCION_VISTA[k]).map((t) => t.nombre);
     expect(de("caudal")).toEqual(expect.arrayContaining(["Aforo", "Caudal", "Caudal habitual", "Concesión de aguas", "Captación"]));
-    expect(de("carga")).toEqual(expect.arrayContaining(["Carga contaminante", "DBO5", "Concentración", "Vertimiento", "Trámite con resolución"]));
+    expect(de("carga")).toEqual(expect.arrayContaining(["Carga contaminante", "DBO5", "Concentración", "Vertimiento", "Resolución de fondo"]));
     expect(todas.flatMap((d) => Object.values(d)).filter((t) => /con permiso/i.test(t))).toEqual([]);
   });
 });
