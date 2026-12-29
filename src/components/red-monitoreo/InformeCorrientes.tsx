@@ -8,6 +8,7 @@ import { nombrePeriodo } from "@/lib/red-monitoreo-informe";
 import { ICOS, lecturaIca7, lecturaIcos, lecturaObjetivos, type InformeAgua, type PuntoInforme } from "@/lib/red-monitoreo-informe-agua";
 import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
 import { claseCumplimiento, CUMPLE, NO_CUMPLE, PARCIAL } from "@/lib/red-monitoreo-rios";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Lecturas } from "@/components/red-monitoreo/Destacado";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 
@@ -15,7 +16,7 @@ type Clase = { fondo: string; texto: string };
 
 function Celda({ clase, titulo, children }: { clase?: Clase; titulo?: string; children?: ReactNode }) {
   return (
-    <td title={titulo} className={`px-3 py-1.5 text-center whitespace-nowrap tabular-nums ${clase ? "font-medium [print-color-adjust:exact]" : "text-stone-500"}`} style={clase && { backgroundColor: clase.fondo, color: clase.texto }}>
+    <td title={titulo} className={`px-2 py-1.5 text-center whitespace-nowrap tabular-nums ${clase ? "font-medium [print-color-adjust:exact]" : "text-stone-500"}`} style={clase && { backgroundColor: clase.fondo, color: clase.texto }}>
       {children ?? "ND"}
     </td>
   );
@@ -38,7 +39,7 @@ function Tabla({ columnas, puntos, fila }: { columnas: string[]; puntos: PuntoIn
               Punto
             </th>
             {columnas.map((c) => (
-              <th key={c} scope="col" className="px-3 py-2 text-center font-medium">
+              <th key={c} scope="col" className="px-1.5 py-2 text-center font-medium">
                 {c}
               </th>
             ))}
@@ -47,7 +48,7 @@ function Tabla({ columnas, puntos, fila }: { columnas: string[]; puntos: PuntoIn
         <tbody>
           {puntos.map((p) => (
             <tr key={p.id}>
-              <td className="py-1.5 pr-3 whitespace-nowrap text-stone-600">{p.corriente.nombre}</td>
+              <td className="py-1.5 pr-3 text-stone-600">{p.corriente.nombre}</td>
               <th scope="row" title={p.nombre} className="py-1.5 pr-3 text-left font-normal whitespace-nowrap text-stone-900">
                 {p.codigo}
               </th>
@@ -79,7 +80,10 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
   const usados = evaluables.map((e, i) => ({ ...e, i })).filter((e) => evaluados.some((p) => p.cumplimiento[e.i]));
   const previos = anteriores.map((r) => nombrePeriodo(r).replace(/^Año /, ""));
   return (
-    <>
+    <UnoALaVez
+      rotulo="Contenido del informe del agua"
+      resultados={[
+        { nombre: "ICA7, calidad del agua", icono: "ICA7", contenido: (
       <TarjetaTablero icon={Droplets} titulo="ICA7, índice de calidad del agua del IDEAM" descripcion="De 0, muy mala, a 1, buena" detalle={FICHAS_INFORMES.ica7}>
         <Lecturas textos={lecturaIca7(informe)} />
         {conIca7.length > 0 && (
@@ -105,7 +109,8 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
           </>
         )}
       </TarjetaTablero>
-
+        ) },
+        { nombre: "Índices de contaminación", icono: "red-indices-contaminacion", contenido: (
       <TarjetaTablero icon={FlaskConical} titulo="Índices de contaminación ICOMI, ICOMO, ICOSUS e ICOTRO" descripcion="Metodología de Ramírez, Restrepo y Viña (1997). De 0, ninguna contaminación, a 1, muy alta" detalle={FICHAS_INFORMES.icos}>
         <Lecturas textos={lecturaIcos(informe)} />
         {conIco.length > 0 && (
@@ -139,7 +144,8 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
         )}
         <p className="mt-2 text-xs text-stone-600">ND: sin muestras con todas las variables del índice.</p>
       </TarjetaTablero>
-
+        ) },
+        { nombre: "Objetivos de calidad", icono: "Objetivos de calidad", contenido: (
       <TarjetaTablero icon={ClipboardCheck} titulo="Objetivos de calidad" detalle={FICHAS_INFORMES.objetivos}>
         <Lecturas textos={lecturaObjetivos(informe)} />
         {evaluados.length > 0 && (
@@ -166,6 +172,8 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
           </>
         )}
       </TarjetaTablero>
-    </>
+        ) },
+      ]}
+    />
   );
 }

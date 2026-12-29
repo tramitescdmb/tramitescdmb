@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
-import { dibujarMunicipios } from "@/components/red-monitoreo/capa-municipios";
+import { alVerse, dibujarMunicipios } from "@/components/red-monitoreo/capa-municipios";
 
 /** Diferencia frente a lo normal, de más seco (café) a más lluvioso (azul). */
 const ESCALA = [
@@ -21,6 +21,8 @@ export function MapaLluvia({ municipios, resaltado }: { municipios: { municipio:
     (async () => {
       const mod = await import("leaflet");
       const L = (mod as unknown as { default?: typeof mod }).default ?? mod;
+      if (cancelado || !caja.current) return;
+      await alVerse(caja.current);
       if (cancelado || !caja.current) return;
       const m = L.map(caja.current, { scrollWheelZoom: false, zoomSnap: 0.25 }).setView([7.2, -73.1], 9);
       mapa = m;

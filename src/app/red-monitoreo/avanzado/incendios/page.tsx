@@ -11,6 +11,7 @@ import { ARCHIVO, conteo, DIAS_INCENDIOS, enJurisdiccion, enRegion, incendiosHas
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { PRONOSTICABLES, serieAire } from "@/lib/red-monitoreo-pronostico-datos";
 import { TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { FichaPlegada, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
@@ -93,6 +94,11 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
         <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300"><Search className="h-4 w-4" aria-hidden />Consultar</button>
       </form>
 
+      {delPeriodo.length === 0 && (<p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">El SIC no tiene mediciones de {contaminante} en dos estaciones o más en estas fechas, por lo que no se comparan con los incendios.{dias.length > 0 && ` La última es del ${fechaTexto(dias[dias.length - 1].fecha)}.`}</p>)}
+      <UnoALaVez
+        rotulo="Incendios y aire"
+        resultados={[
+          { nombre: "Mapa de incendios", icono: "Incendios en la región", contenido: (
       <TarjetaTablero
         id="mapa"
         icon={Flame}
@@ -154,12 +160,8 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
           </Plegado>
         )}
       </TarjetaTablero>
-
-      {delPeriodo.length === 0 ? (
-        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">El SIC no tiene mediciones de {contaminante} en dos estaciones o más en estas fechas, por lo que no se comparan con los incendios.{dias.length > 0 && ` La última es del ${fechaTexto(dias[dias.length - 1].fecha)}.`}</p>
-      ) : (
-        <>
-          {prueba && (
+          ) },
+          ...(prueba ? [{ nombre: "Aire según los incendios", icono: "Calidad del aire", contenido: (
             <TarjetaTablero
               icon={ChartColumn}
               titulo={`${contaminante} según la cantidad de incendios en la región`}
@@ -186,8 +188,8 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
                 </p>
               </Plegado>
             </TarjetaTablero>
-          )}
-
+          ) }] : []),
+          ...(delPeriodo.length > 0 ? [{ nombre: "Días con aumentos y sus incendios", icono: "Días sobre el límite", contenido: (
           <TarjetaTablero
             icon={ListChecks}
             titulo={`Aumentos del ${contaminante} y cantidad de incendios en los cinco días previos`}
@@ -230,8 +232,9 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
               </>
             )}
           </TarjetaTablero>
-        </>
-      )}
+          ) }] : []),
+        ]}
+      />
       <FichaPlegada metodo={m} />
     </>
   );

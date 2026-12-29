@@ -684,7 +684,11 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Uso del módulo", guias: ["red-vistas", "red-panorama", "red-municipio", "red-consultar", "red-periodo", "red-descargar", "red-tablero", "red-visor", "red-rios", "red-avance", "red-caudal", "red-cargas", "red-mineria", "red-pronostico", "red-incendios", "red-satelitales", "red-simulador", "red-hallazgos", "red-procesamiento", "red-informes", "red-reporte-semanal", "red-constructor", "red-sin-datos"] },
+  { titulo: "Primeros pasos", guias: ["red-vistas", "red-periodo", "red-sin-datos", "red-descargar"] },
+  { titulo: "Panorama", guias: ["red-panorama", "red-municipio", "red-cargas", "red-avance", "red-caudal", "red-tablero", "red-visor"] },
+  { titulo: "Consulta y cumplimiento", guias: ["red-consultar", "red-rios"] },
+  { titulo: "Análisis", guias: ["red-mineria", "red-hallazgos", "red-incendios", "red-pronostico", "red-simulador", "red-procesamiento", "red-satelitales"] },
+  { titulo: "Informes", guias: ["red-informes", "red-reporte-semanal", "red-constructor"] },
   { titulo: "Minería de datos: algoritmo y objetivo de cada análisis", guias: ["red-algoritmos", ...GUIAS_ANALISIS.map((g) => g.id)] },
   { titulo: "Parámetros, índices y límites", guias: ["red-parametros", "red-normativa", "red-ica-aire", "red-limites-aire", "red-niveles", "red-ica7", "red-indices-contaminacion"] },
   { titulo: "Administración de los datos", guias: ["red-estado", "red-sincronizar", "red-rechazados"] },

@@ -5,7 +5,8 @@ import { FICHA_CONSULTA, FICHAS_CONSULTA } from "@/lib/red-monitoreo-fichas";
 import { comentarioConsulta, nombreCorto } from "@/lib/red-monitoreo-comentarios";
 import { cambioAnual, resumirPeriodo } from "@/lib/red-monitoreo-resumen";
 import { diaRepresentativo, diasEntre, nombreConUnidad, NOTAS_SERIE, REDES, tieneIca } from "@/lib/red-monitoreo";
-import { Comentario } from "@/components/red-monitoreo/Comentario";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
+import { resultadoComentario } from "@/components/red-monitoreo/Comentario";
 import { GraficaSerie } from "@/components/red-monitoreo/GraficaSerie";
 import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
@@ -104,13 +105,16 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         <Descargas consulta={c} descarga={descarga} />
       </section>
 
-      {graficas.length === 0 ? (
+      {graficas.length === 0 && (
         <p className={`px-4 py-10 text-center text-sm text-stone-600 ${TARJETA}`}>
           Sin datos en el periodo.{c.disponible ? ` Datos desde el ${fechaLarga(c.disponible.desde)}. Último dato: ${fechaLarga(c.disponible.hasta)}.` : ""}
         </p>
-      ) : (
-        <>
-        <Comentario apartados={comentario} />
+      )}
+      <UnoALaVez
+        rotulo="Resultados de la consulta"
+        resultados={[
+          ...(graficas.length > 0 ? [{ nombre: "Gráficas por estación", icono: "Lectura de la gráfica", contenido: (
+            <div className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
           {graficas.map((e) => {
             const puntos = series.get(e.id)!;
@@ -137,9 +141,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
             );
           })}
         </div>
-        </>
-      )}
-      {limite && graficas.length > 0 && (
+      {limite && (
         <p className="flex items-center gap-2 text-xs text-stone-600">
           <span className="h-0.5 w-6 flex-none bg-[#d03b3b] [print-color-adjust:exact]" aria-hidden />
           {limite.texto}: {limite.valor.toLocaleString("es-CO")} {unidad}
@@ -150,20 +152,23 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           Gráficas de {MAX_GRAFICAS} de {conDatos.length} estaciones con datos. Para ver otra, elíjala en «Estaciones»{descarga ? "; el CSV las trae todas" : ""}.
         </p>
       )}
-
-      {tieneIca(c.parametro.codigo) && graficas.length > 0 && diasEntre(c.desde, c.hasta) <= MAX_DIAS_ICA && (
-        <TablaIca parametro={c.parametro.codigo} estaciones={conDatos} series={series} desde={c.desde} hasta={c.hasta} />
-      )}
-
-      <section className="space-y-4 print:hidden">
-        <div>
+            </div>
+          ) }] : []),
+          ...(graficas.length > 0 ? resultadoComentario(comentario) : []),
+          ...(tieneIca(c.parametro.codigo) && graficas.length > 0 && diasEntre(c.desde, c.hasta) <= MAX_DIAS_ICA ? [{ nombre: "ICA del aire por día", icono: "Índice de calidad del aire", contenido: (
+            <TablaIca parametro={c.parametro.codigo} estaciones={conDatos} series={series} desde={c.desde} hasta={c.hasta} />
+          ) }] : []),
+          { nombre: "Ubicación en el mapa", icono: "Ubicación", contenido: (
+        <div className="print:hidden">
           <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de="Ubicación" className="h-5 w-5 text-cdmb-600" />Ubicación</h2>
           <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.ubicacion}</p>
           <MapaEstaciones puntos={puntosMapa} alto="h-[30rem]" jurisdiccion />
           {puntosMapa.length < consultadas.length && <p className="mt-1 text-xs text-stone-500">Sin ubicación registrada: {consultadas.length - puntosMapa.length}</p>}
         </div>
-        {c.estacion ? (
-          <div>
+          ) },
+          c.estacion ? {
+            nombre: "Ficha de la estación", contenido: (
+          <div className="print:hidden">
             <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de="Ficha de la estación" className="h-5 w-5 text-cdmb-600" />Ficha de la estación</h2>
             <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.ficha}</p>
             <div className={`p-4 text-sm ${TARJETA}`}>
@@ -208,8 +213,10 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
               </table>
             </div>
           </div>
-        ) : (
-          <div>
+            ),
+          } : {
+            nombre: "Lista de estaciones", icono: "Estaciones", contenido: (
+          <div className="print:hidden">
             <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de="Estaciones" className="h-5 w-5 text-cdmb-600" />Estaciones ({c.estaciones.length.toLocaleString("es-CO")})</h2>
             <p className="mb-2 text-xs text-stone-600">{FICHAS_CONSULTA.estaciones}</p>
             <Extenso className={`overflow-hidden ${TARJETA}`} total={plural(c.estaciones.length, "estación", "estaciones")}>
@@ -231,8 +238,10 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
             </ul>
             </Extenso>
           </div>
-        )}
-      </section>
+            ),
+          },
+        ]}
+      />
     </MarcoRed>
   );
 }

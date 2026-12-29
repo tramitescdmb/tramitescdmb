@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
-import { dibujarMunicipios, escapar as esc } from "@/components/red-monitoreo/capa-municipios";
+import { alVerse, dibujarMunicipios, escapar as esc } from "@/components/red-monitoreo/capa-municipios";
 import { useFichaEstacion, type PuntoFicha } from "@/components/red-monitoreo/FichaEstacion";
 
 export type PuntoEstacion = PuntoFicha & { lat: number; lon: number; elegida: boolean };
@@ -17,6 +17,8 @@ export function MapaEstaciones({ puntos, alto = "h-80", jurisdiccion = false }: 
     (async () => {
       const mod = await import("leaflet");
       const L = (mod as unknown as { default?: typeof mod }).default ?? mod;
+      if (cancelado || !caja.current) return;
+      await alVerse(caja.current);
       if (cancelado || !caja.current) return;
       const m = L.map(caja.current, { scrollWheelZoom: false, zoomSnap: 0.25 });
       mapa = m;

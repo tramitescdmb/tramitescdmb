@@ -11,7 +11,7 @@ import { claseCumplimiento, codigoPunto, CORRIENTES, cumple, CUMPLE, cumplimient
 import { citaActo } from "@/lib/red-monitoreo-normas";
 import { comentarioRios } from "@/lib/red-monitoreo-comentarios";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
-import { Comentario } from "@/components/red-monitoreo/Comentario";
+import { resultadoComentario } from "@/components/red-monitoreo/Comentario";
 import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
 import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
@@ -23,6 +23,7 @@ import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Objetivos de calidad del recurso hídrico — Red de monitoreo — CDMB" };
@@ -118,7 +119,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
                 Tramo y uso
               </th>
               {evaluables.map((p) => (
-                <th key={p.codigo} scope="col" className="min-w-20 px-1 align-bottom font-medium">
+                <th key={p.codigo} scope="col" className="min-w-16 px-1 align-bottom font-medium">
                   {p.nombre.replace(/^Demanda .*\((.+)\)$/, "$1")}
                   {p.unidad && <span className="block font-normal">{p.unidad}</span>}
                 </th>
@@ -136,7 +137,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
                   </tr>
                 )}
                 <tr>
-                  <th scope="row" className="whitespace-nowrap pr-3 text-left text-sm font-normal text-stone-800">
+                  <th scope="row" className="pr-3 leading-snug text-left text-sm font-normal text-stone-800">
                     <span className="font-medium">{f.codigo}</span> {f.nombre.replace(f.codigo, "").trim()}
                   </th>
                   <td className="pr-3 text-stone-600">
@@ -213,9 +214,12 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
             <Indicador icon={Waves} valor={`${numero(puntos[0].valor)} a ${numero(puntos[puntos.length - 1].valor)}`} etiqueta={`Del primer punto al último, ${puntos[0].codigo} a ${puntos[puntos.length - 1].codigo} (${unidad})`} tono="neutro" />
             {cambio && <Indicador icon={TrendingDown} valor={`${cambio.de.codigo} a ${cambio.a.codigo}`} etiqueta={`Tramo que más desmejora (${cambio.cambio > 0 ? "+" : "−"}${numero(Math.abs(cambio.cambio))} ${unidad})`} tono="rojo" />}
           </div>
-          <Comentario apartados={comentarioRios({ p: c.parametro, puntos, cambio, parametros: evaluables, filas })} />
-          {tarjetaCumplimiento}
-
+          <UnoALaVez
+            rotulo="Resultados de la corriente"
+            resultados={[
+              ...(tarjetaCumplimiento ? [{ nombre: "Cumplimiento de los objetivos", icono: "Objetivos de calidad", contenido: tarjetaCumplimiento }] : []),
+              ...resultadoComentario(comentarioRios({ p: c.parametro, puntos, cambio, parametros: evaluables, filas })),
+              { nombre: "Perfil longitudinal", icono: "De aguas arriba a aguas abajo", contenido: (
           <TarjetaTablero
             icon={Waves}
             titulo="Perfil longitudinal"
@@ -239,13 +243,13 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
               </ul>
             )}
           </TarjetaTablero>
-
-          {ubicados.length > 0 && (
+              ) },
+              ...(ubicados.length > 0 ? [{ nombre: "Ubicación de los puntos", icono: "Ubicación", contenido: (
             <TarjetaTablero icon={MapPin} titulo="Ubicación de los puntos" descripcion={rio.nombre} detalle={FICHAS_RIOS.ubicacion} className="print:hidden">
               <MapaEstaciones puntos={ubicados} alto="h-[30rem]" />
             </TarjetaTablero>
-          )}
-
+              ) }] : []),
+              { nombre: "Mediana por año", icono: "Evolución anual", contenido: (
           <TarjetaTablero icon={CalendarDays} titulo="Mediana por año" descripcion={`${nombreConUnidad(c.parametro)}${anios.length === MAX_ANIOS ? `, últimos ${MAX_ANIOS} años con muestras` : ""}`} detalle={FICHAS_RIOS.anual}>
             <div className="overflow-x-auto">
               <table className="w-full border-separate border-spacing-0.5 text-xs">
@@ -290,6 +294,9 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
               </table>
             </div>
           </TarjetaTablero>
+              ) },
+            ]}
+          />
         </>
       )}
 

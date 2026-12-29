@@ -7,6 +7,7 @@ import { diasDelMes, elegirMes, elegirMunicipio, extremo, frenteALoNormal, nombr
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
 import { MapaLluvia } from "@/components/red-monitoreo/MapaLluvia";
@@ -64,11 +65,19 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
           >
             <Texto>{`En ${nombreMes(mes)} cayeron cerca de **${mm(d.total.mm)} mm** de lluvia en ${donde}, **${frenteALoNormal(d.total.mm, d.total.normal)}** de ${soloMes(mes)} (${mm(d.total.normal)} mm).`}</Texto>
           </Destacado>
+        </>
+      )}
 
-          <div className="grid gap-5 lg:grid-cols-2">
+      <UnoALaVez
+        rotulo="Resultados de la lluvia"
+        resultados={[
+          ...(d ? [
+          { nombre: "Mapa frente a lo normal", icono: "Frente al año anterior", contenido: (
             <TarjetaTablero icon={MapPinned} titulo="Frente a lo normal, por municipio" descripcion={nombreMes(mes)}>
               <MapaLluvia municipios={d.municipios} resaltado={municipio} />
             </TarjetaTablero>
+          ) },
+          { nombre: "Lluvia por municipio", icono: "Municipio", contenido: (
             <TarjetaTablero icon={CloudRain} titulo="Lluvia estimada por municipio" descripcion={`${nombreMes(mes)}, en milímetros`}>
               <table className="w-full text-sm">
                 <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
@@ -91,17 +100,20 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
                 </tbody>
               </table>
             </TarjetaTablero>
-          </div>
-
+          ) },
+          { nombre: "Últimos 24 meses", icono: "Comportamiento mensual", contenido: (
           <TarjetaTablero icon={ChartColumn} titulo={`Lluvia de los últimos 24 meses en ${donde}`} descripcion="Milímetros al mes. La raya negra es lo normal de cada mes.">
             <BarrasMensuales datos={d.serie.map((x) => ({ mes: x.mes, valor: x.mm, referencia: x.normal }))} unidad="mm" color="#3b82c4" />
           </TarjetaTablero>
-        </>
-      )}
-
+          ) },
+          ] : []),
+          { nombre: "Estaciones del IDEAM", icono: "Estaciones", contenido: (
       <Suspense key={`${mes}${municipio ?? ""}`} fallback={<Consultando>Consultando las estaciones del IDEAM…</Consultando>}>
         <Estaciones mes={mes} municipio={municipio} />
       </Suspense>
+          ) },
+        ]}
+      />
       <FichaPlegada metodo={metodo("sat-lluvia")} enlace={acceso.mineria} />
     </>
   );

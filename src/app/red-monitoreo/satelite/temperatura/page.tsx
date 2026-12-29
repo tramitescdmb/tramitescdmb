@@ -7,6 +7,7 @@ import { apartamiento, diasDelMes, elegirMes, elegirMunicipio, extremo, nombreMe
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
 import { BarrasMensuales, CabeceraSatelite, Consultando, Enlace, FranjaFuente, SinFuente } from "@/components/red-monitoreo/Satelite";
@@ -71,19 +72,29 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
           >
             <Texto>{`En ${nombreMes(mes)}, según el modelo de la NASA, la temperatura del aire en la jurisdicción estuvo **${grados(Math.abs(d.anomalia))} °C ${d.anomalia >= 0 ? "por encima" : "por debajo"} de lo normal** de ${soloMes(mes)} (promedio de 1991 a 2020).`}</Texto>
           </Destacado>
-          <TarjetaTablero icon={ChartColumn} titulo={municipio ? "Toda la jurisdicción: cada mes frente a lo normal, últimos 24 meses" : "Cada mes frente a lo normal, últimos 24 meses"} descripcion="Grados por encima (rojo) o por debajo (azul) del promedio 1991-2020 de ese mismo mes.">
-            <BarrasMensuales datos={d.serie.map((x) => ({ mes: x.mes, valor: x.anomalia }))} unidad="°C" color="#d6604d" colorBajo="#4393c3" decimales={1} />
-          </TarjetaTablero>
         </>
       )}
 
+      <UnoALaVez
+        rotulo="Resultados de la temperatura"
+        resultados={[
+          { nombre: "Temperatura por municipio", icono: "Municipio", contenido: (
       <Suspense key={`p${mes}${municipio ?? ""}`} fallback={<Consultando>Calculando la temperatura de cada municipio…</Consultando>}>
         <PorMunicipio mes={mes} municipio={municipio} anomalia={d?.anomalia} />
       </Suspense>
-
+          ) },
+          ...(d ? [{ nombre: "Últimos 24 meses", icono: "Comportamiento mensual", contenido: (
+          <TarjetaTablero icon={ChartColumn} titulo={municipio ? "Toda la jurisdicción: cada mes frente a lo normal, últimos 24 meses" : "Cada mes frente a lo normal, últimos 24 meses"} descripcion="Grados por encima (rojo) o por debajo (azul) del promedio 1991-2020 de ese mismo mes.">
+            <BarrasMensuales datos={d.serie.map((x) => ({ mes: x.mes, valor: x.anomalia }))} unidad="°C" color="#d6604d" colorBajo="#4393c3" decimales={1} />
+          </TarjetaTablero>
+          ) }] : []),
+          { nombre: "Estaciones del IDEAM", icono: "Estaciones", contenido: (
       <Suspense key={`${mes}${municipio ?? ""}`} fallback={<Consultando>Consultando las estaciones del IDEAM…</Consultando>}>
         <Estaciones mes={mes} municipio={municipio} />
       </Suspense>
+          ) },
+        ]}
+      />
       <FichaPlegada metodo={metodo("sat-temperatura")} enlace={acceso.mineria} />
     </>
   );
@@ -168,7 +179,7 @@ async function DelMunicipio({ mes, municipio, anomalia }: { mes: string; municip
 
 async function PorMunicipio({ mes, municipio, anomalia }: { mes: string; municipio?: string; anomalia?: number }) {
   const [d, filas] = await Promise.all([temperaturaPorMunicipio(mes), temperaturaMedida(mes)]);
-  if (!d) return municipio ? null : <SinFuente>En {nombreMes(mes)} no hay estaciones suficientes para estimar la temperatura de cada municipio.</SinFuente>;
+  if (!d) return <SinFuente>En {nombreMes(mes)} no hay estaciones suficientes para estimar la temperatura de cada municipio.</SinFuente>;
   const enLoBajo = d.municipios.filter((x) => x.cabecera > x.calida).map((x) => x.municipio);
   const normal = frenteALaNormal(filas, mes, anomalia);
   return (
@@ -203,8 +214,7 @@ async function Estaciones({ mes, municipio }: { mes: string; municipio?: string 
   const todas = await temperaturaMedida(mes);
   if (!todas) return <SinFuente>El portal de datos del IDEAM no respondió. Vuelva a consultar en unos minutos.</SinFuente>;
   const filas = todas.filter((e) => !municipio || e.municipio === municipio);
-  // Sin registro en el municipio ya lo dice la conclusión de arriba.
-  if (!filas.length) return municipio ? null : <SinFuente>El IDEAM no publica registros de temperatura de las estaciones de la jurisdicción en {nombreMes(mes)}.</SinFuente>;
+  if (!filas.length) return <SinFuente>El IDEAM no publica registros de temperatura de las estaciones de {municipio ?? "la jurisdicción"} en {nombreMes(mes)}.</SinFuente>;
   const m = Number(mes.slice(5)) - 1;
   return (
     <TarjetaTablero icon={Gauge} titulo="Lo que midieron las estaciones del IDEAM" descripcion={`${nombreMes(mes)}, grados medidos frente a lo normal de cada estación`}>

@@ -5,6 +5,7 @@ import { METODOS } from "@/lib/red-monitoreo-metodos";
 import { FichaMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 
 export const metadata: Metadata = { title: "Fuentes y métodos — Red de monitoreo — CDMB" };
 
@@ -16,6 +17,10 @@ export default async function MetodosPage() {
         <TituloVista titulo="Fuentes y métodos" muestra="Origen de la información de los hallazgos, los incendios, el pronóstico, el simulador y los datos satelitales, con su cálculo, margen de error y limitaciones." />
         <BotonImprimir texto="Guardar en PDF" />
       </div>
+      <UnoALaVez
+        rotulo="Análisis y sus fuentes"
+        resultados={[
+          { nombre: "Resumen de fuentes", icono: "Alcance de los datos", contenido: (
       <div className="overflow-x-auto rounded-md border border-stone-200 bg-white">
         <table className="w-full min-w-[42rem] text-sm">
           <thead className="border-b border-stone-200 bg-stone-50 text-left text-xs text-stone-600">
@@ -42,9 +47,10 @@ export default async function MetodosPage() {
           </tbody>
         </table>
       </div>
-      {METODOS.map((m) => (
-        <FichaMetodo key={m.clave} metodo={m} />
-      ))}
+          ) },
+          ...METODOS.map((m) => ({ nombre: m.nombre, contenido: <FichaMetodo metodo={m} /> })),
+        ]}
+      />
     </>
   );
 }

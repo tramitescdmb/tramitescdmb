@@ -11,7 +11,8 @@ import { claseCumplimiento, CUMPLE, NO_CUMPLE, PARCIAL } from "@/lib/red-monitor
 import { PALETA_TIPOS } from "@/lib/geovisor-capas-externas";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
 import { TarjetaTablero } from "@/components/tablero";
-import { Comentario } from "@/components/red-monitoreo/Comentario";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
+import { resultadoComentario } from "@/components/red-monitoreo/Comentario";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
@@ -55,10 +56,10 @@ function Tabla({ limites, estaciones, comparaciones, con2030, anio }: { limites:
                 Estación
               </th>
               {limites.map((l) => (
-                <th key={l.clave} scope="col" className="min-w-16 px-1 align-bottom font-medium">
+                <th key={l.clave} scope="col" className="min-w-14 px-0.5 align-bottom font-medium">
                   <span className="block font-semibold text-stone-800">{l.contaminante}</span>
                   <span className="block font-normal">{l.tiempo}</span>
-                  <span className="block font-normal whitespace-nowrap">{entero(con2030 ? l.desde2030! : l.valor)} µg/m³</span>
+                  <span className="block font-normal">{entero(con2030 ? l.desde2030! : l.valor)} <span className="whitespace-nowrap">µg/m³</span></span>
                 </th>
               ))}
             </tr>
@@ -84,7 +85,7 @@ function Tabla({ limites, estaciones, comparaciones, con2030, anio }: { limites:
                         className="block px-1 py-1 hover:underline"
                       >
                         <span className="block font-semibold">{l.anual ? exacta(d.media) : `${entero(dias)} ${dias === 1 ? "día" : "días"}`}</span>
-                        <span className="block text-[11px]">{l.anual ? `${entero(d.n)} días` : `de ${entero(d.n)}`}</span>
+                        <span className="block text-[11px]">{l.anual ? `${entero(d.n)} ${d.n === 1 ? "día" : "días"}` : `de ${entero(d.n)}`}</span>
                       </Link>
                     </td>
                   );
@@ -153,18 +154,21 @@ export default async function LimitesPage({ searchParams }: { searchParams: Prom
         ]}
       />
 
-      <Comentario apartados={comentarioLimites({ comparaciones: delAnio, anio, parcial, nombre: (id) => cortos.get(id) ?? id })} />
-
+      <UnoALaVez
+        rotulo="Resultados de la norma"
+        resultados={[
+          { nombre: "Cumplimiento por estación", icono: "Por estación", contenido: (
       <TarjetaTablero icon={ClipboardCheck} titulo="Cumplimiento por estación" descripcion={`Resolución 2254 de 2017, artículo 2 y tabla 1. Año ${anio}`} detalle={FICHAS_LIMITES.estaciones}>
         <Tabla limites={LIMITES.filter((l) => delAnio.some((c) => c.limite === l))} estaciones={estaciones} comparaciones={delAnio} anio={anio} />
       </TarjetaTablero>
-
-      {con2030.length > 0 && (
+          ) },
+          ...resultadoComentario(comentarioLimites({ comparaciones: delAnio, anio, parcial, nombre: (id) => cortos.get(id) ?? id })),
+          ...(con2030.length > 0 ? [{ nombre: "Comparación con los niveles de 2030", icono: "Frente a los niveles de 2030", contenido: (
         <TarjetaTablero icon={CalendarRange} titulo="Comparación con los niveles de 2030" descripcion={`Resolución 2254 de 2017, artículo 3 y tabla 2. Año ${anio}`} detalle={FICHAS_LIMITES.desde2030}>
           <Tabla limites={con2030} estaciones={estaciones.filter((e) => delAnio.some((c) => c.dato.estacionId === e.id && c.resultado2030))} comparaciones={delAnio} con2030 anio={anio} />
         </TarjetaTablero>
-      )}
-
+          ) }] : []),
+          { nombre: "Cumplimiento por año", icono: "Evolución anual", contenido: (
       <TarjetaTablero icon={CalendarDays} titulo="Cumplimiento por año" descripcion={`Resolución 2254 de 2017, tabla 1. ${anios[0]} a ${anios[anios.length - 1]}`} detalle={FICHAS_LIMITES.anios}>
         <div className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-0.5 text-xs">
@@ -209,8 +213,8 @@ export default async function LimitesPage({ searchParams }: { searchParams: Prom
           ]}
         />
       </TarjetaTablero>
-
-      {superados.length > 0 && (
+          ) },
+          ...(superados.length > 0 ? [{ nombre: "Excedencias anuales del límite", icono: "Excedencias del límite diario", contenido: (
         <TarjetaTablero icon={TrendingUp} titulo="Excedencias anuales del límite" descripcion={`Límites de 1, 8 y 24 horas, ${anios[0]} a ${anios[anios.length - 1]}`} detalle={FICHAS_LIMITES.dias}>
           <ColumnasApiladas
             ancho={1100}
@@ -221,7 +225,9 @@ export default async function LimitesPage({ searchParams }: { searchParams: Prom
           />
           {superados.length === 1 && <p className="mt-2 text-xs text-stone-600">Todos corresponden a {superados[0].l.contaminante} en {superados[0].l.tiempo}.</p>}
         </TarjetaTablero>
-      )}
+          ) }] : []),
+        ]}
+      />
     </div>
   );
 }
