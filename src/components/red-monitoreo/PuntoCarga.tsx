@@ -7,7 +7,7 @@ import { CLASES, contar, porExceso, RADIOS, textoDistancia, type Cercano, type P
 import { plural } from "@/lib/red-monitoreo-formato";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { COLUMNA } from "@/lib/red-monitoreo-panorama-vistas";
-import { NUMERADOS } from "@/components/red-monitoreo/Relieve";
+import { NUMERADOS } from "@/components/red-monitoreo/MapaPanorama";
 
 const PRIMEROS = 4;
 const color = ({ kg, admite }: { kg: number; admite: number | null }) => (admite === null ? COLUMNA.sin : kg > admite ? COLUMNA.pasa : COLUMNA.cabe);
@@ -88,7 +88,7 @@ export function TramitesCerca({ titulo, primeros, cerca, km, alCambiar, alVerTod
         <h3 className="text-sm font-semibold text-stone-900">{titulo}</h3>
         <Distancia km={km} alCambiar={alCambiar} />
       </div>
-      {cerca.length === 0 && <p className="mt-2 text-xs text-stone-700">Ninguno ubicado a {km} km o menos.</p>}
+      {cerca.length === 0 && <p className="mt-2 text-xs text-stone-700">No hay ubicados a {km} km o menos.</p>}
       <ul className="mt-2 grid grid-cols-2 gap-1.5">
         {contar(cerca).map(({ clase, n }) => (
           <li key={clase} className="flex items-center gap-1.5 text-xs text-stone-700">

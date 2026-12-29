@@ -1,3 +1,4 @@
+import { CAPAS_CONTEXTO } from "@/lib/capas-contexto";
 import { CATEGORIAS_ICA, type Rango } from "@/lib/red-monitoreo";
 import { CLASES, ORDEN } from "@/lib/red-monitoreo-cruce";
 import { CAMBIO, ORDEN_SENTIDO, SENTIDOS } from "@/lib/red-monitoreo-avance";
@@ -6,7 +7,7 @@ import { NIVELES, ORDEN_NIVEL } from "@/lib/red-monitoreo-zonas";
 import { CATEGORIAS_AGUA } from "@/lib/red-monitoreo-estadistica";
 import type { FilaMunicipio } from "@/lib/red-monitoreo-panorama";
 
-/** Cómo se colorean los municipios en el relieve: el mismo color en el mapa, la tabla y la leyenda. */
+/** Cómo se colorean los municipios en el mapa: el mismo color en el mapa, la tabla y la leyenda. */
 export type ClaveVista = "relieve" | "zonas" | "agua" | "avance" | "carga" | "caudal" | "lluvia" | "incendios" | "territorio";
 type Paso = { fondo: string; nombre: string };
 /** Del panorama, lo que hace falta para llevar los incendios a un año. */
@@ -51,7 +52,7 @@ const pasoDe = (pasos: [number, Paso][], x: number) => pasos.find(([tope]) => x 
 export const conservacion = (f: FilaMunicipio) => Math.max(f.paramo, f.protegida) / f.hectareas;
 
 export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; de: ((f: FilaMunicipio, p: Contexto) => Paso | null) | null; leyenda: Paso[] }> = {
-  relieve: { nombre: "Resumen", mide: "Aire, agua y altura del terreno", de: null, leyenda: [] },
+  relieve: { nombre: "Resumen", mide: "Calidad del aire y del agua", de: null, leyenda: [] },
   zonas: { nombre: "Zonas por visitar", mide: "Prioridad de la visita", de: null, leyenda: ORDEN_NIVEL.map((k) => ({ fondo: NIVELES[k].fondo, nombre: NIVELES[k].nombre })) },
   agua: {
     nombre: "Calidad del agua",
@@ -74,11 +75,14 @@ export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; 
 
 export const claseAgua = (parte: number) => (parte >= 0.8 ? { fondo: "#5fb98a" } : parte >= 0.6 ? { fondo: "#f6d96b" } : { fondo: "#ee9a7e" });
 export const claseCarga = (parte: number) => pasoDe(CARGA, parte);
-/** Colores de una columna de carga, los mismos de la pantalla Carga contaminante. */
+/** Colores de la carga de un punto, los mismos de la pantalla Carga contaminante. */
 export const COLUMNA = { pasa: "#e9825f", cabe: "#5fb98a", sin: "#b9b3a5" };
 export const colorColumna = ({ kg, admite }: { kg: number; admite: number | null }) => (admite === null ? COLUMNA.sin : kg > admite ? COLUMNA.pasa : COLUMNA.cabe);
 
 export const SIN_DATO = "#dedbd2";
+
+/** Capas que se dibujan con sus límites en la vista de páramo y áreas protegidas. */
+export const CONSERVACION = CAPAS_CONTEXTO.filter((c) => c.id === "paramos" || c.id === "areas");
 
 /** Todas las escalas de color de Panorama: qué se colorea y qué quiere decir cada color. */
 export const ESCALAS = {
@@ -89,15 +93,13 @@ export const ESCALAS = {
   avance: { nombre: "Puntos: cambio entre las dos fechas", mide: `Resultados que cumplen el objetivo de calidad. Hay cambio desde ${CAMBIO} puntos porcentuales`, pasos: ORDEN_SENTIDO.map((k) => ({ fondo: SENTIDOS[k].fondo, nombre: `${SENTIDOS[k].nombre}: ${SENTIDOS[k].criterio[0].toLowerCase()}${SENTIDOS[k].criterio.slice(1)}` })) },
   agua: { nombre: "Objetivos de calidad del agua", mide: VISTAS_RELIEVE.agua.mide, pasos: VISTAS_RELIEVE.agua.leyenda },
   carga: { nombre: "Carga contaminante del municipio", mide: VISTAS_RELIEVE.carga.mide, pasos: VISTAS_RELIEVE.carga.leyenda },
-  columna: { nombre: "Columnas: carga de cada punto", mide: "DBO5 en kg/día, frente a la carga máxima del punto", pasos: [{ fondo: COLUMNA.pasa, nombre: "Supera su carga máxima" }, { fondo: COLUMNA.cabe, nombre: "No la supera" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad para comparar" }] },
+  columna: { nombre: "Círculos: carga de cada punto", mide: "Entre más grande, más kg/día de DBO5. El color la compara con la carga máxima del punto", pasos: [{ fondo: COLUMNA.pasa, nombre: "Supera su carga máxima" }, { fondo: COLUMNA.cabe, nombre: "No la supera" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad para comparar" }] },
   concesiones: { nombre: "Concesiones de aguas", mide: "Círculos alrededor del punto elegido", pasos: [{ fondo: CLASES.concesion.color, nombre: "Concesión con resolución" }] },
-  tramites: { nombre: "Trámites con resolución", mide: "Círculos alrededor del punto elegido", pasos: ORDEN.map((c) => ({ fondo: CLASES[c].color, nombre: CLASES[c].nombre })) },
+  tramites: { nombre: "Trámites con resolución", mide: "Círculos, los primeros con número", pasos: ORDEN.map((c) => ({ fondo: CLASES[c].color, nombre: CLASES[c].nombre })) },
   caudal: { nombre: "Puntos: caudal frente al habitual", mide: "Última medición, en litros por segundo, frente al valor central de las anteriores", pasos: ORDEN_CAUDAL.map((k) => ({ fondo: NIVELES_CAUDAL[k].fondo, nombre: `${NIVELES_CAUDAL[k].nombre}: ${NIVELES_CAUDAL[k].criterio[0].toLowerCase()}${NIVELES_CAUDAL[k].criterio.slice(1)}` })) },
   lluvia: { nombre: "Lluvia", mide: VISTAS_RELIEVE.lluvia.mide, pasos: VISTAS_RELIEVE.lluvia.leyenda },
   incendios: { nombre: "Incendios", mide: VISTAS_RELIEVE.incendios.mide, pasos: VISTAS_RELIEVE.incendios.leyenda },
   territorio: { nombre: "Páramo y áreas protegidas", mide: VISTAS_RELIEVE.territorio.mide, pasos: VISTAS_RELIEVE.territorio.leyenda },
+  conservacion: { nombre: "Páramo y áreas protegidas", mide: "Límites oficiales. Donde se cruzan, el lugar es las dos cosas", pasos: CONSERVACION.map((c) => ({ fondo: c.color, nombre: `${c.etiqueta} (${c.fuente})` })) },
 };
 export type ClaveEscala = keyof typeof ESCALAS;
-
-/** Terreno claro para las vistas donde lo que importa va encima: solo se distingue el municipio elegido. */
-export const terrenoClaro = (municipios: FilaMunicipio[], elegido: string | null) => Object.fromEntries(municipios.map((f) => [f.municipio, f.municipio === elegido ? "#bfe5d1" : "#eceee2"]));

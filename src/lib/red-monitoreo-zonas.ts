@@ -57,16 +57,22 @@ export function zonasPorVisitar(puntos: PuntoZona[]): Zona[] {
 /** Los trámites con resolución dentro de la zona: primero los vertimientos y, luego, los más cercanos al punto crítico. */
 export const tramitesDeZona = ({ puntos: [centro] }: Zona, permisos: Permiso[]): Cercano[] => porRevisar(cercanos(centro, permisos, RADIO_ZONA));
 
+/** Sin trámites en la zona, los más próximos por fuera de ella. */
+export const tramitesProximos = ({ puntos: [centro] }: Zona, permisos: Permiso[], n = 3): Cercano[] => cercanos(centro, permisos, Infinity).filter((x) => x.metros > RADIO_ZONA * 1000).slice(0, n);
+
 const unicos = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => Boolean(x)))];
 export const lugarDeZona = ({ puntos }: Zona) => ({ municipio: lista(unicos(puntos.map((p) => p.municipio))), corriente: puntos[0].corriente });
 /** Veredas de los puntos y de los vertimientos. */
 export const veredasDeZona = ({ puntos }: Zona, tramites: Permiso[]) => unicos([...puntos.map((p) => p.vereda), ...tramites.filter((x) => x.clase === "vertimiento").map((x) => x.vereda)]).sort((a, b) => a.localeCompare(b, "es"));
 
+/** El objetivo de calidad sin signos: «máximo 1.000» en vez de «≤ 1.000». */
+export const enPalabras = (objetivo: string) => objetivo.replace("≤", "un máximo de").replace("≥", "un mínimo de");
+
 /** Por qué hay que ir, en una frase corta. */
 export function motivo(p: PuntoZona): string {
   const cumple = `Cumple el ${Math.floor(parte(p) * 100)} % de los resultados`;
   if (p.exceso > 0) return `Exceso de ${kilos(p.exceso)} kg/día de DBO5`;
-  return p.peor ? `${cumple}. ${p.peor.parametro}: ${numero(p.peor.valor)} frente a ${p.peor.objetivo} ${p.peor.unidad}`.trim() : cumple;
+  return p.peor ? `${cumple}. ${p.peor.parametro}: ${numero(p.peor.valor)} frente a ${enPalabras(p.peor.objetivo)} ${p.peor.unidad}`.trim() : cumple;
 }
 
 export function interpretarZonas(zonas: Zona[], lugar: string, evaluados: number): string[] {
