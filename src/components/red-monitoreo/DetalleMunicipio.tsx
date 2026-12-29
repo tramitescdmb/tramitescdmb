@@ -24,13 +24,13 @@ function Contenido({ celda }: { celda: Celda }) {
 export function TarjetaDetalle({ bloque: b, interno }: { bloque: Bloque; interno: boolean }) {
   const tabla = (
     <table className="w-full text-sm tabular-nums">
-      <thead className="max-sm:sr-only border-b border-stone-200 text-left text-xs text-stone-600">
+      <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
         <tr>{b.columnas.map((c, i) => <th key={c} scope="col" className={`py-2 font-medium ${i ? "px-3" : "pr-3"}`}>{c}</th>)}</tr>
       </thead>
       <tbody className="divide-y divide-stone-100 text-stone-700">
         {b.filas.map((f, k) => (
-          <tr key={k} className="max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:py-3 print:break-inside-avoid">
-            {f.map((c, i) => (i ? <td key={i} className="py-1.5 sm:px-3 max-sm:min-w-0 max-sm:py-0"><span className="block text-xs text-stone-600 sm:hidden" aria-hidden>{b.columnas[i]}</span><Contenido celda={c} /></td> : <th key={i} scope="row" className="py-1.5 pr-3 text-left max-sm:col-span-2 max-sm:py-0 font-medium text-stone-900"><Contenido celda={c} /></th>))}
+          <tr key={k} className="print:break-inside-avoid">
+            {f.map((c, i) => (i ? <td key={i} className="px-3 py-1.5"><Contenido celda={c} /></td> : <th key={i} scope="row" className="py-1.5 pr-3 text-left font-medium text-stone-900"><Contenido celda={c} /></th>))}
           </tr>
         ))}
       </tbody>

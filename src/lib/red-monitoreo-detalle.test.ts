@@ -51,7 +51,8 @@ describe("análisis municipal detallado", () => {
     const f = (fecha: string, vereda: string | null) => ({ lat: 7.2, lon: -72.9, fecha, hora: "13:00", municipio: "Tona", vereda });
     const b = incendiosPorVereda([f("2024-02-01", "Uno"), f("2025-02-01", "Uno"), f("2025-08-01", null)], "Tona", { desde: "2024-01-01", hasta: "2025-12-31" })!;
     expect(textos(b.filas)).toEqual([["Uno", "1", "1", "2"], ["Fuera de las veredas registradas", "0", "1", "1"]]);
-    expect(b.lectura[1]).toContain("febrero, con 2 de 3");
+    expect(b.lectura[1]).toBe("1 de 3 queda fuera de las veredas registradas, por ejemplo en la zona urbana.");
+    expect(b.lectura[2]).toContain("febrero, con 2 de 3");
     expect(incendiosPorVereda([], "Tona", { desde: "2024-01-01", hasta: "2025-12-31" })).toBeNull();
   });
   it("compara con la jurisdicción y ordena entre los municipios con dato", () => {

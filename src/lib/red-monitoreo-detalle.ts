@@ -288,6 +288,7 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
   const MAX = 10;
   const conNombre = veredas.filter((v) => v.vereda !== SIN_VEREDA);
   const [mayor, otra] = conNombre;
+  const sinVereda = focos.length - conNombre.reduce((t, v) => t + v.xs.length, 0);
   return {
     vista: "incendios",
     nombre: "Incendios por vereda",
@@ -301,6 +302,7 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
     filas: veredas.slice(0, MAX).map(({ vereda, xs }) => [vereda, ...anios.map((a) => String(xs.filter((f) => f.fecha.startsWith(a)).length)), { texto: String(xs.length), barra: xs.length / veredas[0].xs.length, fondo: "#e9825f" }]),
     lectura: [
       `El archivo tiene ${plural(focos.length, "punto detectado", "puntos detectados")} en ${plural(dias, "día", "días")}${conNombre.length ? `, en ${plural(conNombre.length, "vereda", "veredas")}` : ""}.${mayor && mayor.xs.length > (otra?.xs.length ?? 1) ? ` La vereda con más puntos es ${mayor.vereda}, con ${mayor.xs.length}.` : ""}`,
+      ...(sinVereda ? [`${sinVereda} de ${focos.length} ${sinVereda === 1 ? "queda" : "quedan"} fuera de las veredas registradas, por ejemplo en la zona urbana.`] : []),
       ...(meses[0].n > 1 ? [`El mes con más detecciones es ${MESES[meses[0].m - 1]}, con ${meses[0].n} de ${focos.length}.`] : []),
       ...(dias < focos.length ? ["Varios puntos del mismo día pueden ser un solo incendio."] : []),
     ],

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Map as Plano, Maximize2, Minimize2, Mountain, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Map as Plano, Maximize2, Minimize2, Mountain, X } from "lucide-react";
 import type { FilaMunicipio, Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import type { Recorridos } from "@/lib/red-monitoreo-recorridos";
 import type { Rango } from "@/lib/red-monitoreo";
@@ -298,16 +298,21 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           // En carga, cuántos puntos superan su máximo y dónde está el mayor exceso lo dice el resumen de abajo.
           frases={enCaudal ? (aforo ? interpretarPuntoCaudal(aforo, km) : interpretarCaudal(elegido ?? "la jurisdicción", filasAforo, km)) : enAvance ? (base ? (conAvance ? interpretarPuntoAvance(conAvance, base, avance.actual) : interpretarAvance(elegido ?? "la jurisdicción", deAvance, base, avance.actual)) : ["No hay un año anterior con el que se pueda comparar este periodo."]) : zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce ? interpretarCruce(cruce, cerca, km, false) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? []).filter((_, i, xs) => !enCarga || xs.length < 3 || i !== 1)}
         />
-        <div className="border-t border-stone-200 p-2.5">
-          <Link prefetch={false} href={enlace("municipio", { nombre: elegido })} className="flex items-center justify-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
-            Ficha ambiental de {elegido ?? "la jurisdicción"}
+        <div className="flex gap-2 border-t border-stone-200 p-2.5">
+          <a href="#analisis" className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-stone-300 px-2 py-2 text-sm font-medium text-cdmb-700 hover:bg-cdmb-50">
+            Análisis
+            <ArrowDown className="h-4 w-4" aria-hidden />
+          </a>
+          <Link prefetch={false} href={enlace("municipio", { nombre: elegido })} title={`Ficha ambiental de ${elegido ?? "la jurisdicción"}`} className="flex flex-[2] items-center justify-center gap-1.5 rounded-md bg-cdmb-200 px-2 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
+            Ficha ambiental
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
       </aside>
     </section>
+    <div id="analisis" className="-mt-3 scroll-mt-4" />
     {extras.length > 0 && vista !== "relieve" && !enCarga ? (
-      <UnoALaVez key={`${vista}|${elegido}`} rotulo={`${v.nombre} de ${elegido}`} resultados={[{ nombre: "Resultado general", icono: v.nombre, contenido: general }, ...extras]} />
+      <UnoALaVez key={vista} rotulo={`Análisis de ${v.nombre.toLowerCase()}`} resultados={[{ nombre: "Resultado general", icono: v.nombre, contenido: general }, ...extras]} />
     ) : (
       general
     )}

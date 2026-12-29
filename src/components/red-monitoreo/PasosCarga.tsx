@@ -2,11 +2,11 @@ import { useState, type ReactNode } from "react";
 import { DESCRIPCION_PASO } from "@/lib/red-monitoreo-secciones";
 import { UnoALaVez, type Resultado } from "@/components/red-monitoreo/UnoALaVez";
 
-/** 0 es el resumen para decidir. */
+/** 0 es el resumen. */
 export type Paso = 0 | 1 | 2 | 3 | 4 | 5;
 const ORDEN: Paso[] = [0, 1, 5, 2, 3, 4];
 const PASOS: Record<Paso, { nombre: string; icono: string }> = {
-  0: { nombre: "Resumen para decidir", icono: "Interpretación" },
+  0: { nombre: "Resumen de la carga", icono: "Interpretación" },
   1: { nombre: "Exceso de carga", icono: "Carga contaminante" },
   5: { nombre: "Cálculo en un punto", icono: "Fórmula" },
   2: { nombre: "Tramo donde aumenta", icono: "De aguas arriba a aguas abajo" },
