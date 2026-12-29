@@ -8,7 +8,7 @@ import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
 import { lugarDeZona, motivo, NIVELES, ORDEN_NIVEL, RADIO_ZONA, veredasDeZona, type Nivel, type Zona } from "@/lib/red-monitoreo-zonas";
 import { TarjetaTablero } from "@/components/tablero";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
-import { NUMERADOS } from "@/components/red-monitoreo/Relieve";
+import { NUMERADOS } from "@/components/red-monitoreo/MapaPanorama";
 
 const PRIMERAS = 10;
 const EN_PANEL = 6;
@@ -53,7 +53,7 @@ export function PanelZonas({ zonas, todas, evaluados, nivel, alFiltrar, alElegir
 }
 
 /** Una zona: por qué ir, qué puntos cubre y qué trámites revisar, con los números del mapa. */
-export function PanelZona({ zona, tramites, alVolver }: { zona: Zona; tramites: Cercano[] | null; alVolver: () => void }) {
+export function PanelZona({ zona, tramites, proximos, alVolver }: { zona: Zona; tramites: Cercano[] | null; /** Los más próximos por fuera de la zona, cuando adentro no hay. */ proximos: Cercano[]; alVolver: () => void }) {
   const { municipio, corriente } = lugarDeZona(zona);
   const [centro] = zona.puntos;
   const veredas = veredasDeZona(zona, tramites ?? []);
@@ -76,17 +76,18 @@ export function PanelZona({ zona, tramites, alVolver }: { zona: Zona; tramites: 
         <Navigation className="h-3.5 w-3.5" aria-hidden />
         Cómo llegar
       </a>
-      <h4 className="mt-4 text-xs font-semibold text-stone-900">Puntos de la zona</h4>
+      <h4 className="mt-4 text-xs font-semibold text-stone-900">Puntos donde se toma la muestra de agua</h4>
       <ul className="mt-1 space-y-1 text-xs text-stone-700">
         {zona.puntos.map((p) => <li key={p.id} className="flex items-start gap-1.5"><span className="mt-0.5 h-2.5 w-2.5 flex-none rounded-sm" style={{ backgroundColor: NIVELES[p.nivel].fondo }} aria-hidden /><span><strong className="text-stone-900">{p.codigo}.</strong> {motivo(p)}{p.fecha && `, muestra del ${fechaTexto(p.fecha)}`}</span></li>)}
       </ul>
       {tramites && (
         <>
-          <h4 className="mt-4 text-xs font-semibold text-stone-900">{tramites.length ? `Trámites con resolución: ${tramites.length}${tramites.length > NUMERADOS ? `. En el mapa, los ${NUMERADOS} primeros por revisar` : ""}` : "Sin trámites con resolución ubicados en la zona"}</h4>
+          <h4 className="mt-4 text-xs font-semibold text-stone-900">{tramites.length ? `Trámites ambientales con resolución de fondo: ${tramites.length}${tramites.length > NUMERADOS ? `. Primeros ${NUMERADOS} por revisar` : ""}` : `No hay trámites ambientales con resolución de fondo ubicados a ${RADIO_ZONA} km o menos`}</h4>
+          {!tramites.length && proximos.length > 0 && <p className="mt-1 text-xs text-stone-700">Los más próximos, por fuera de la zona:</p>}
           <ol className="divide-y divide-stone-100">
-            {tramites.slice(0, NUMERADOS).map((x, i) => (
+            {(tramites.length ? tramites.slice(0, NUMERADOS) : proximos).map((x, i) => (
               <li key={x.clave} className="flex gap-2 py-1.5 text-xs text-stone-600">
-                <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full text-[11px] font-semibold text-white" style={{ backgroundColor: CLASES[x.clase].color }}>{i + 1}</span>
+                <span className={`flex flex-none items-center justify-center rounded-full text-[11px] font-semibold text-white ${tramites.length ? "h-5 w-5" : "mt-1 h-2.5 w-2.5"}`} style={{ backgroundColor: CLASES[x.clase].color }}>{tramites.length > 0 && i + 1}</span>
                 <div className="min-w-0">
                   <Link prefetch={false} href={x.enlace} className="font-semibold text-cdmb-700 hover:underline">{x.numero}</Link>
                   <p>{x.tipo}, a {textoDistancia(x.metros)}</p>
