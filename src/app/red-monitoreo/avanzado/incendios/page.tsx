@@ -79,7 +79,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
     <>
       <PresentacionMetodo metodo={m} />
 
-      <form key={`${p.codigo}|${periodo.desde}|${periodo.hasta}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+      <form key={`${p.codigo}|${periodo.desde}|${periodo.hasta}`} className="grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
         <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} />
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Contaminante</Rotulo>

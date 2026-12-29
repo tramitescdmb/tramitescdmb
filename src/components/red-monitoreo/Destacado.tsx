@@ -25,10 +25,10 @@ export function partir(texto: string): [string, string] {
 export function Cita({ children }: { children: string }) {
   const [frase, resto] = partir(children);
   return (
-    <div className="flex gap-2.5">
-      <Quote className="mt-0.5 h-5 w-5 flex-none rotate-180 fill-cdmb-100 text-cdmb-600" strokeWidth={1.5} aria-hidden />
-      <p className="min-w-0 text-base leading-relaxed text-stone-600">
-        <span className="italic text-stone-800">{frase}</span> {resto && <span className="text-sm">{resto}</span>}
+    <div className="flex gap-2">
+      <Quote className="mt-0.5 h-4 w-4 flex-none rotate-180 fill-cdmb-100 text-cdmb-600" strokeWidth={1.5} aria-hidden />
+      <p className="min-w-0 text-sm leading-relaxed text-stone-600">
+        <span className="italic text-stone-800">{frase}</span> {resto}
       </p>
     </div>
   );

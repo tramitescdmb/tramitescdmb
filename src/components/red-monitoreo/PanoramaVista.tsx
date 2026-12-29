@@ -13,6 +13,9 @@ import { concesionesDe, filasCaudal, interpretarCaudal, interpretarPuntoCaudal, 
 import { fichaPunto, fichaPuntoZona, rotuloPuntoZona, type Ficha } from "@/lib/red-monitoreo-fichas-mapa";
 import { interpretarPunto, sinLimite } from "@/lib/red-monitoreo-interpretacion";
 import type { Descripcion } from "@/lib/red-monitoreo-secciones";
+import { temasDe } from "@/lib/red-monitoreo-resumen-temas";
+import { ResumenTemas } from "@/components/red-monitoreo/ResumenTemas";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { DescripcionSeccion } from "@/components/red-monitoreo/DescripcionSeccion";
 import { AvanceCorrientes, PanelAvance } from "@/components/red-monitoreo/AvanceAgua";
 import { CaudalPuntos, PanelCaudal } from "@/components/red-monitoreo/CaudalAgua";
@@ -122,6 +125,11 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   // La numeración es la de toda la jurisdicción: al filtrar por municipio, cada zona conserva su número.
   const todasZonas = useMemo(() => zonasPorVisitar(puntosPorVisitar(puntos, prioridades)), [puntos, prioridades]);
   const delLugar = useMemo(() => todasZonas.filter((z) => !elegido || z.puntos.some((p) => p.municipio === elegido)), [todasZonas, elegido]);
+  const temas = useMemo(() => {
+    if (vista !== "relieve") return [];
+    const suyos = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (elegido ? x.municipio === elegido : x.municipio));
+    return temasDe({ lugar: municipios.find((f) => f.municipio === elegido) ?? total, municipios, zonas: delLugar, puntos: suyos(puntos), avance: deAvance, base, caudal: filasCaudal(suyos(caudal), permisos, 2) });
+  }, [vista, elegido, municipios, total, delLugar, puntos, deAvance, base, caudal, permisos]);
   const zonas = useMemo(() => delLugar.filter((z) => !nivel || z.nivel === nivel), [delLugar, nivel]);
   const zona = enZonas ? (delLugar.find((z) => z.id === zonaId) ?? null) : null;
   const deZona = useMemo(() => (zona && permisos ? tramitesDeZona(zona, permisos.permisos) : null), [zona, permisos]);
@@ -175,8 +183,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   return (
     <>
     <section ref={marco} className={`grid border border-stone-200 bg-white lg:grid-cols-[minmax(0,1fr)_21rem] ${completa ? "h-screen grid-rows-[auto_auto_minmax(0,1fr)_auto]" : "rounded-md"} print:hidden`}>
-      <div data-guia="periodo" className="relative z-20 border-b border-stone-200 px-4 py-3 lg:col-span-2">{children}</div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-2 lg:col-span-2">
+      <div data-guia="periodo" className="relative z-20 border-b border-stone-200 px-4 py-2 lg:col-span-2">{children}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-1.5 lg:col-span-2">
         <div role="group" aria-label="Vista del mapa" className="flex flex-wrap gap-1">
           {(Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => (
             <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className={`rounded px-2 py-1.5 text-xs font-medium ${k === vista ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
@@ -184,14 +192,14 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
             </button>
           ))}
         </div>
-        <button type="button" onClick={alternar} title={completa ? "Salir de pantalla completa" : "Ver en pantalla completa"} className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50">
+        <button type="button" onClick={alternar} title={completa ? "Salir de pantalla completa" : "Ver en pantalla completa"} className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50">
           {completa ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
           {completa ? "Salir" : "Ampliar"}
         </button>
       </div>
       {!completa && (
-        <div className="border-b border-stone-200 px-4 py-3 lg:col-span-2">
-          <h2 className="mb-2 flex items-center gap-2 text-base font-semibold text-stone-900"><Icono de={v.nombre} className="h-5 w-5 text-cdmb-600" />{v.nombre}</h2>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-stone-200 px-4 py-2 lg:col-span-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900"><Icono de={v.nombre} className="h-5 w-5 text-cdmb-600" />{v.nombre}</h2>
           <DescripcionSeccion descripcion={descripciones[vista]} />
         </div>
       )}
@@ -317,7 +325,15 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
     {enCaudal && <CaudalPuntos lugar={elegido ?? "la jurisdicción"} filas={filasAforo} km={km} elegido={aforo?.punto.id} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
     {enZonas && <ZonasVisita lugar={elegido ?? "la jurisdicción"} zonas={zonas} elegida={zona} tramites={deZona} contarTramites={permisos && ((z) => tramitesDeZona(z, permisos.permisos))} alElegir={abrirZona} />}
     <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
-    {vista === "relieve" && <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} />}
+    {vista === "relieve" && (
+      <UnoALaVez
+        rotulo="Resumen de la jurisdicción"
+        resultados={[
+          { nombre: "Situación por tema", icono: "Interpretación", contenido: <ResumenTemas lugar={elegido ?? "la jurisdicción"} periodo={textoPeriodo} temas={temas} alAbrir={(k) => { setVista(k); marco.current?.scrollIntoView({ behavior: "smooth" }); }} /> },
+          { nombre: "Estado por municipio", icono: "Municipio", contenido: <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} /> },
+        ]}
+      />
+    )}
     {sustentos[vista] && (
       <Plegado opcional titulo={vista === "relieve" ? "Sustento técnico: fórmula del índice de calidad del aire" : `Sustento técnico de ${v.nombre.toLowerCase()}: fórmulas, tablas y campos`}>
         {sustentos[vista]}

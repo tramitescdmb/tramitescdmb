@@ -12,7 +12,7 @@ export function CabeceraSatelite({ titulo, muestra, csv }: { titulo: string; mue
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1 basis-72">
-        <TituloVista apilado titulo={titulo} muestra={muestra} />
+        <TituloVista titulo={titulo} muestra={muestra} />
       </div>
       <div className="flex flex-wrap gap-2 print:hidden">
         {csv && (
@@ -30,22 +30,16 @@ export function CabeceraSatelite({ titulo, muestra, csv }: { titulo: string; mue
 /** Franja que dice de dónde salen los datos. Sin logos: el de la NASA está protegido por ley. */
 export function FranjaFuente({ titulo, detalle }: { titulo: ReactNode; detalle: string }) {
   return (
-    <div>
-      <p className="inline-flex items-center gap-3 rounded-lg bg-sky-950 py-2 pl-2.5 pr-5 text-white [print-color-adjust:exact]">
-        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-md bg-white/10">
-          <Satellite className="h-6 w-6 text-sky-300" strokeWidth={1.5} aria-hidden />
-        </span>
-        <span className="min-w-0 leading-tight">
-          <span className="block text-sm font-semibold">{titulo}</span>
-          <span className="block text-xs text-sky-200">{detalle}</span>
-        </span>
-      </p>
-    </div>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs text-sky-950 [print-color-adjust:exact]">
+      <Satellite className="h-4 w-4 flex-none text-sky-700" aria-hidden />
+      <span className="font-semibold">{titulo}</span>
+      <span>{detalle}</span>
+    </p>
   );
 }
 
 export const Enlace = ({ href, children }: { href: string; children: ReactNode }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-sky-400 underline-offset-2">
+  <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-sky-600 underline-offset-2">
     {children}
   </a>
 );
@@ -71,7 +65,7 @@ export function PeriodoMes({ ruta, mes, primero, ultimo, municipio, municipios }
       </span>
     );
   return (
-    <form key={`${mes}${otros}`} action={ruta} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
+    <form key={`${mes}${otros}`} action={ruta} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-3 print:hidden">
       <CampoFecha name="mes" rotulo="Mes" inicial={mes} limites={{ desde: `${primero}-01`, hasta: `${ultimo}-28` }} soloMes />
       {municipios ? (
         <label className="text-xs font-medium text-stone-600">

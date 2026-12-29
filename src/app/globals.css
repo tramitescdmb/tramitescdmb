@@ -832,3 +832,36 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
 }
 @keyframes rm-crece { from { transform: scaleY(0); } }
 @keyframes rm-entra { from { opacity: 0; translate: 0 8px; } }
+
+/* Red de monitoreo: aspecto de informe técnico. Cabecera de tarjeta en banda clara, cifra grande con franja de color y tablas con línea de encabezado. */
+.red-monitoreo main h1,
+.red-monitoreo h1 { color: rgb(var(--marca-900)); letter-spacing: -0.01em; }
+.red-monitoreo .tarjeta-cabecera {
+  padding-block: 0.5rem;
+  background-color: rgb(var(--marca-50));
+  border-color: rgb(var(--marca-200));
+  print-color-adjust: exact;
+}
+.red-monitoreo .tarjeta-cabecera h2 { color: rgb(var(--marca-900)); }
+.red-monitoreo .tarjeta-cabecera p { color: rgb(var(--neutro-600)); }
+.red-monitoreo .mosaico {
+  --tono: var(--neutro-400);
+  background-color: #ffffff;
+  color: rgb(var(--neutro-900));
+  border: 1px solid rgb(var(--neutro-200));
+  border-left: 5px solid rgb(var(--tono));
+  print-color-adjust: exact;
+}
+.red-monitoreo .mosaico > svg { color: rgb(var(--tono)); opacity: 1; }
+.red-monitoreo .mosaico > span > span:first-child { font-size: 1.5rem; line-height: 1.75rem; letter-spacing: -0.01em; }
+.red-monitoreo .mosaico > span > span:not(:first-child) { color: rgb(var(--neutro-600)); opacity: 1; }
+.red-monitoreo .mosaico-cdmb,
+.red-monitoreo .mosaico-acento,
+.red-monitoreo .mosaico-verde { --tono: var(--marca-600); }
+.red-monitoreo .mosaico-cielo { --tono: 2 132 199; }
+.red-monitoreo .mosaico-ambar { --tono: 217 119 6; }
+.red-monitoreo .mosaico-violeta { --tono: 124 58 237; }
+.red-monitoreo .mosaico-rojo { --tono: 200 30 30; }
+.red-monitoreo table { font-variant-numeric: tabular-nums; }
+.red-monitoreo thead { border-bottom: 2px solid rgb(var(--marca-600)); }
+.red-monitoreo thead th { font-weight: 600; color: rgb(var(--neutro-700)); }

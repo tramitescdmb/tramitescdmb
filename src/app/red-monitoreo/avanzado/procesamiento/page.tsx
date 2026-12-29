@@ -83,7 +83,7 @@ export default async function ProcesamientoPage() {
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
-          <TituloVista apilado titulo="Procesamiento de datos" muestra="Recorrido de la información de la red, desde la estación o el satélite hasta cada resultado. Las cifras son las de lo que el SIC tiene cargado." />
+          <TituloVista titulo="Procesamiento de datos" muestra="Recorrido de la información de la red, desde la estación o el satélite hasta cada resultado. Las cifras son las de lo que el SIC tiene cargado." />
         </div>
         <BotonImprimir />
       </div>

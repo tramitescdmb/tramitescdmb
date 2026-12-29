@@ -40,7 +40,7 @@ export function PortadaAnalisis({ red, muestra, totales, inferencia, estadistico
             prefetch={false}
             href={o.href}
             aria-current={o.activa ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-lg border-2 px-4 py-2 transition-colors ${o.activa ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-200 bg-white text-stone-900 hover:border-cdmb-600 hover:bg-cdmb-50"}`}
+            className={`flex items-center gap-3 rounded-lg border-2 px-3 py-1.5 transition-colors ${o.activa ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-200 bg-white text-stone-900 hover:border-cdmb-600 hover:bg-cdmb-50"}`}
           >
             <Icono de={o.nombre} className="h-6 w-6 text-cdmb-700" />
             <span className="min-w-0">
@@ -50,12 +50,12 @@ export function PortadaAnalisis({ red, muestra, totales, inferencia, estadistico
           </Link>
         ))}
       </nav>
-      <div className="space-y-2.5 px-5 py-3.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
         <h1 className="sr-only">Minería de datos: {actual.toLowerCase()}</h1>
-        <Cita>{muestra}</Cita>
-        <DescripcionDe seccion={actual} red={red} className="!bg-white/70 !py-1.5" />
+        <div className="min-w-0 flex-1 basis-96"><Cita>{muestra}</Cita></div>
+        <DescripcionDe seccion={actual} red={red} className="!bg-white" />
       </div>
-      <ul className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-cdmb-200 bg-cdmb-50 px-5 py-2 text-xs text-stone-700" aria-label={inferencia ? "Fuentes y normas que se cruzan" : "Datos cargados"}>
+      <ul className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-cdmb-200 bg-cdmb-50 px-4 py-1.5 text-xs text-stone-700" aria-label={inferencia ? "Fuentes y normas que se cruzan" : "Datos cargados"}>
         <li className="font-semibold text-stone-900">{inferencia ? "Se cruzan" : "Datos cargados"}</li>
         {inferencia
           ? FUENTES.map(([icono, nombre]) => (

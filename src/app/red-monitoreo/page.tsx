@@ -82,7 +82,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
   return (
     <MarcoRed vista="/red-monitoreo" red={c.red} muestra={FICHA_CONSULTA[c.red]}>
       <CoberturaPeriodo key={direccionRed(filtros)} red={c.red} inicial={cubiertas} periodo={periodo} parametros={[c.parametro.codigo]}>
-        <form action="/red-monitoreo" className={`grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)] print:hidden ${TARJETA}`}>
+        <form action="/red-monitoreo" className={`grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)] print:hidden ${TARJETA}`}>
           <input type="hidden" name="red" value={c.red} />
           <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} limites={c.limites} meses={c.meses} />
           <SelectorConDatos name="parametro" rotulo="Parámetro" defecto={c.parametro.codigo} opciones={c.parametros.map((p) => ({ valor: p.codigo, nombre: p.nombre, parametros: [p.codigo] }))} />

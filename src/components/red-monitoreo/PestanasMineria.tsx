@@ -24,7 +24,7 @@ export function PestanasMineria() {
           prefetch={false}
           href={href}
           aria-current={ruta === href ? "page" : undefined}
-          className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-2 py-2.5 text-[13px] font-medium sm:whitespace-nowrap ${ruta === href ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
+          className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-2 py-1.5 text-[13px] font-medium sm:whitespace-nowrap ${ruta === href ? "border-cdmb-600 text-cdmb-700" : "border-transparent text-stone-600 hover:text-stone-900"}`}
         >
           <Icono de={nombre} />
           {nombre}

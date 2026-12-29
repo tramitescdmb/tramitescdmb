@@ -53,7 +53,6 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
   const propios = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (total ? x.municipio : x.municipio === f.municipio));
   return {
     relieve: [
-      `${total ? "La jurisdicción" : f.municipio} va de ${entero(f.baja)} a ${entero(f.alta)} m de altura.`,
       f.aire
         ? `Aire: el ICA de PM2.5 más alto es ${f.aire.ica}, categoría ${f.aire.categoria.nombre.toLowerCase()}. ${f.aire.sobre ? `${plural(f.aire.sobre, "medición diaria pasó", "mediciones diarias pasaron")} el límite.` : "Ningún día superó el límite diario."}`
         : "Aire: sin estación con datos en estas fechas.",

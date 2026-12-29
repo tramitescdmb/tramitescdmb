@@ -69,7 +69,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
       <PresentacionMetodo metodo={m} />
       <Presentacion item={{ algoritmo: m.algoritmo! }} />
       <CoberturaPeriodo key={`${rio.clave}|${periodo.desde}|${periodo.hasta}`} red="MDC" inicial={cubiertas} periodo={consultado} parametros={["ICA7"]}>
-        <form id="consulta-simulador" className="grid gap-3 rounded-md border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+        <form id="consulta-simulador" className="grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
           <CampoPeriodo desde={periodo.desde} hasta={periodo.hasta} clave={periodo.clave} disponible={disponible} limites={limites} meses={meses.MDC} />
           <SelectorConDatos name="rio" rotulo="Corriente" defecto={rio.clave} opciones={rios.map((r) => ({ valor: r.clave, nombre: r.nombre, estaciones: r.puntos.flatMap((p) => agua.get(p)?.id ?? []) }))} />
           <BotonConsultar />
