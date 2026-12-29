@@ -10,7 +10,9 @@ import { consultarNiveles } from "@/lib/red-monitoreo-vistas";
 import { diasPorAnio, NIVELES } from "@/lib/red-monitoreo-niveles";
 import { ColumnasApiladas } from "@/components/charts/ColumnasApiladas";
 import { TarjetaTablero } from "@/components/tablero";
-import { Comentario } from "@/components/red-monitoreo/Comentario";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
+import { resultadoComentario } from "@/components/red-monitoreo/Comentario";
 import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
 import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
@@ -113,8 +115,10 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
         })}
       </ul>
 
-      <Comentario apartados={comentarioNiveles({ lista, rango: periodo, nombre: corto })} />
-
+      <UnoALaVez
+        rotulo="Resultados de los episodios"
+        resultados={[
+          { nombre: "Nivel máximo por estación", icono: "Por estación", contenido: (
       <TarjetaTablero icon={MapPin} titulo="Nivel máximo alcanzado por estación" descripcion={intervalo(periodo.desde, periodo.hasta)} detalle={FICHAS_NIVELES.estaciones} sinRelleno>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -159,7 +163,9 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
           </table>
         </div>
       </TarjetaTablero>
-
+          ) },
+          ...resultadoComentario(comentarioNiveles({ lista, rango: periodo, nombre: corto })),
+          { nombre: "Registro de episodios", icono: "Episodios del periodo", contenido: (
       <TarjetaTablero
         icon={TriangleAlert}
         tono="ambar"
@@ -171,7 +177,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
         {lista.length === 0 ? (
           <p className="px-5 py-6 text-sm text-stone-600">Ninguno en el periodo.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <Extenso total={plural(lista.length, "episodio", "episodios")}>
             <table className="w-full text-sm">
               <thead className="border-b border-stone-200 text-left text-xs text-stone-500">
                 <tr>
@@ -223,9 +229,11 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
                 })}
               </tbody>
             </table>
-          </div>
+          </Extenso>
         )}
       </TarjetaTablero>
+          ) },
+          { nombre: "Días por nivel", icono: "Evolución anual", contenido: (
       <TarjetaTablero icon={CalendarDays} titulo="Distribución de días por nivel" descripcion={`${nombreContaminante}, ${intervalo(periodo.desde, periodo.hasta)}`} detalle={FICHAS_NIVELES.dias}>
         <ColumnasApiladas
           ancho={1100}
@@ -235,8 +243,12 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
           vacio="Ningún día llegó al nivel de prevención en el periodo."
         />
       </TarjetaTablero>
-
-      <Rangos />
+          ) },
+          { nombre: "Rangos de cada nivel", icono: "Nivel más alto", contenido: (
+            <Rangos />
+          ) },
+        ]}
+      />
     </div>
   );
 }

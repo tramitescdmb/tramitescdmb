@@ -13,6 +13,7 @@ import { esConfiable } from "@/lib/red-monitoreo-pronostico";
 import { conclusionConfiabilidad, conclusionDiaria, conclusionError, conclusionEstacion, conclusionRed, probabilidad, razones, type Conclusion } from "@/lib/red-monitoreo-pronostico-conclusiones";
 import { DIAS_PRONOSTICO, pronosticoAire, PRONOSTICABLES } from "@/lib/red-monitoreo-pronostico-datos";
 import { TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { FichaPlegada, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { GraficaEstimada } from "@/components/red-monitoreo/GraficaEstimada";
 import { Rotulo } from "@/components/red-monitoreo/iconos";
@@ -91,11 +92,15 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
         <button className="self-end inline-flex items-center justify-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300"><Search className="h-4 w-4" aria-hidden />Consultar</button>
       </form>
 
-      {confiables.length === 0 ? (
+      {confiables.length === 0 && (
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">
           {recientes ? `Ninguna estación pasa la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "El SIC no pudo consultar los incendios de los últimos días en el servidor de la NASA. El pronóstico se publica cuando los reciba."}
         </p>
-      ) : (
+      )}
+      <UnoALaVez
+        rotulo="Resultados del pronóstico"
+        resultados={[
+          ...(confiables.length > 0 ? [{ nombre: "Pronóstico por estación", icono: "Pronóstico del aire", contenido: (
         <TarjetaTablero icon={CalendarClock} titulo={fechas.length === DIAS_PRONOSTICO ? "ICA del aire estimado, hoy y los cuatro días siguientes" : "ICA del aire estimado para los próximos días"} descripcion={`${p.nombre}. Valores estimados, no medidos.`} detalle={
           <Presentacion
             item={{
@@ -171,9 +176,8 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
             {ultimaMedicion && ` La última medición del SVCA cargada en el SIC es del ${fechaTexto(ultimaMedicion)}.`}
           </p>
         </TarjetaTablero>
-      )}
-
-      {elegida && comprobada && (
+          ) }] : []),
+          ...(elegida && comprobada ? [{ nombre: "Confiabilidad del pronóstico", icono: "Margen de error", contenido: (
         <TarjetaTablero
           icon={ShieldCheck}
           titulo="Confiabilidad del pronóstico"
@@ -289,7 +293,9 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
             </div>
           </Plegado>
         </TarjetaTablero>
-      )}
+          ) }] : []),
+        ]}
+      />
       <FichaPlegada metodo={m} />
     </>
   );

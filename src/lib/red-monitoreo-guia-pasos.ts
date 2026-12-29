@@ -29,6 +29,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
       { en: '[data-guia="leyenda"]', titulo: "Los colores", texto: "Aquí se lee lo que significa cada color del tema elegido." },
       { en: '[data-guia="panel"]', titulo: "Las cifras", texto: "Resumen de la jurisdicción o del municipio elegido. El botón de abajo abre su ficha ambiental, lista para imprimir.", haga: "Cambie el municipio en la lista." },
       { en: '[data-guia="interpretacion"]', titulo: "La interpretación", texto: "Explica en palabras lo que muestra el mapa. Cambia con el tema, el municipio y las fechas." },
+      { ...LISTA(""), texto: "El resumen para decidir, el exceso de cada punto, el tramo donde aumenta la carga, los trámites cercanos y el escenario de reducción. Cada nombre abre uno." },
     ],
   },
   "/red-monitoreo/municipio": {
@@ -79,7 +80,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
   "/red-monitoreo/niveles": {
     nombre: "Episodios de contaminación",
     sigue: "/red-monitoreo/rios",
-    pasos: [NORMA, { en: FILTROS, titulo: "Fechas, contaminante y estación", texto: "Debajo salen los días en los que el aire llegó a prevención, alerta o emergencia, y cuánto duraron.", haga: "Elija y pulse «Consultar»." }, DESCARGAS],
+    pasos: [NORMA, { en: FILTROS, titulo: "Fechas, contaminante y estación", texto: "Debajo salen los días en los que el aire llegó a prevención, alerta o emergencia, y cuánto duraron.", haga: "Elija y pulse «Consultar»." }, LISTA("El nivel más alto de cada estación, el registro de episodios y los rangos de la norma."), DESCARGAS],
   },
   "/red-monitoreo/rios": {
     nombre: "Objetivos de calidad del agua",
@@ -111,15 +112,15 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
   },
   "/red-monitoreo/avanzado/metodos": { nombre: "Fuentes y métodos", sigue: "/red-monitoreo/informes", pasos: [PESTANAS_MINERIA, LISTA("De dónde sale la información de cada análisis, cómo se calcula y cuánto se puede equivocar.")] },
   "/red-monitoreo/ayuda": { nombre: "Ayuda", sigue: "/red-monitoreo/panorama", pasos: [{ en: '[data-guia="lista"]', titulo: "Los temas", texto: "La ayuda está agrupada por temas. Al tocar un tema se abren sus explicaciones, y cada una sale aquí al lado.", haga: "Toque «Primeros pasos»." }] },
-  "/red-monitoreo/avanzado/hallazgos": { nombre: "Hallazgos del mes", sigue: "/red-monitoreo/avanzado/incendios", pasos: [PESTANAS_MINERIA, { ...MES, texto: "Debajo sale, por cada red, lo que se apartó de lo usual en ese mes y las estaciones que conviene revisar primero." }] },
+  "/red-monitoreo/avanzado/hallazgos": { nombre: "Hallazgos del mes", sigue: "/red-monitoreo/avanzado/incendios", pasos: [PESTANAS_MINERIA, { ...MES, texto: "Debajo sale, por cada red, lo que se apartó de lo usual en ese mes y las estaciones que conviene revisar primero." }, LISTA("Los hallazgos de cada red y la comparación con los años anteriores.")] },
   "/red-monitoreo/avanzado/incendios": { nombre: "Incendios y calidad del aire", sigue: "/red-monitoreo/avanzado/pronostico", pasos: [PESTANAS_MINERIA, { en: FILTROS, titulo: "Fechas y contaminante", texto: "El mapa de abajo muestra dónde hubo incendios, con la vereda, la fecha y la hora, y si el aire empeoró esos días.", haga: "Elija y pulse el botón." }, LISTA("El mapa, el cambio del aire según los incendios y los días en que el aire empeoró.")] },
-  "/red-monitoreo/avanzado/pronostico": { nombre: "Pronóstico del aire", sigue: "/red-monitoreo/avanzado/simulador", pasos: [PESTANAS_MINERIA, { en: FILTROS, titulo: "Contaminante y estación", texto: "Debajo sale qué tan probable es que el aire supere el nivel que permite la norma en los próximos días, con su margen de error.", haga: "Elija y pulse el botón." }] },
-  "/red-monitoreo/avanzado/simulador": { nombre: "Simulador del ICA7", sigue: "/red-monitoreo/informes", pasos: [PESTANAS_MINERIA, { en: FILTROS, titulo: "La corriente y las fechas", texto: "El ICA7 es la nota de la calidad del agua, de 0 a 1. Debajo se fija cuánto bajaría la contaminación y sale la nota que tendría el agua.", haga: "Elija la corriente y pulse el botón." }] },
-  "/red-monitoreo/avanzado/procesamiento": { nombre: "Procesamiento de datos", sigue: "/red-monitoreo/informes", pasos: [PESTANAS_MINERIA] },
+  "/red-monitoreo/avanzado/pronostico": { nombre: "Pronóstico del aire", sigue: "/red-monitoreo/avanzado/simulador", pasos: [PESTANAS_MINERIA, { en: FILTROS, titulo: "Contaminante y estación", texto: "Debajo sale qué tan probable es que el aire supere el nivel que permite la norma en los próximos días, con su margen de error.", haga: "Elija y pulse el botón." }, LISTA("El pronóstico de cada estación y qué tan confiable ha sido.")] },
+  "/red-monitoreo/avanzado/simulador": { nombre: "Simulador del ICA7", sigue: "/red-monitoreo/informes", pasos: [PESTANAS_MINERIA, { en: FILTROS, titulo: "La corriente y las fechas", texto: "El ICA7 es la nota de la calidad del agua, de 0 a 1. Debajo se fija cuánto bajaría la contaminación y sale la nota que tendría el agua.", haga: "Elija la corriente y pulse el botón." }, LISTA("Los controles para bajar la contaminación, las variables del punto y el efecto aguas abajo.")] },
+  "/red-monitoreo/avanzado/procesamiento": { nombre: "Procesamiento de datos", sigue: "/red-monitoreo/informes", pasos: [PESTANAS_MINERIA, LISTA("Cuántos datos hay cargados, cómo se procesan y qué técnicas se aplican.")] },
   "/red-monitoreo/satelite": { nombre: "Lluvia por satélite", sigue: "/red-monitoreo/satelite/temperatura", pasos: [SATELITE, MES, LISTA("El mapa, la lluvia de cada municipio, los últimos 24 meses y lo que midieron las estaciones.")] },
   "/red-monitoreo/satelite/temperatura": { nombre: "Temperatura", sigue: "/red-monitoreo/satelite/viento", pasos: [SATELITE, MES, LISTA("La temperatura de cada municipio, los últimos 24 meses y lo que midieron las estaciones.")] },
-  "/red-monitoreo/satelite/viento": { nombre: "Viento", sigue: "/red-monitoreo/satelite/polvo", pasos: [SATELITE, { ...MES, texto: "En cada rosa, el gajo más largo apunta hacia donde vino el viento la mayor parte del tiempo." }] },
-  "/red-monitoreo/satelite/polvo": { nombre: "Polvo y aerosoles", sigue: "/red-monitoreo/informes", pasos: [SATELITE, MES] },
+  "/red-monitoreo/satelite/viento": { nombre: "Viento", sigue: "/red-monitoreo/satelite/polvo", pasos: [SATELITE, { ...MES, texto: "En cada rosa, el gajo más largo apunta hacia donde vino el viento la mayor parte del tiempo." }, LISTA("El viento medido en cada estación y el de la región según la NASA.")] },
+  "/red-monitoreo/satelite/polvo": { nombre: "Polvo y aerosoles", sigue: "/red-monitoreo/informes", pasos: [SATELITE, MES, LISTA("El polvo de cada día y de cada mes, y los aerosoles.")] },
   "/red-monitoreo/informes": {
     nombre: "Informes",
     sigue: "/red-monitoreo/mis-informes",

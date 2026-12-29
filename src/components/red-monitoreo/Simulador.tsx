@@ -23,6 +23,7 @@ import {
 } from "@/lib/red-monitoreo-simulador";
 import type { SubindicesIca7 } from "@/lib/red-monitoreo-ica7";
 import { TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Destacado } from "@/components/red-monitoreo/Destacado";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
@@ -246,7 +247,10 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
   });
 
   return (
-    <>
+    <UnoALaVez
+        rotulo="Resultados del simulador"
+        resultados={[
+          { nombre: "Reducción y respuesta del ICA7", icono: "Simulador del ICA7", contenido: (
       <TarjetaTablero
         icon={SlidersHorizontal}
         titulo="Reducción de contaminantes y respuesta del ICA7"
@@ -325,7 +329,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
                       <th scope="col" className="w-full pb-2 pr-3 font-medium">
                         <span className="flex justify-between tabular-nums">
                           <span>0</span>
-                          <span>ICA7 de cada punto, de aguas arriba a aguas abajo</span>
+                          <span>ICA7 de cada punto</span>
                           <span>1</span>
                         </span>
                       </th>
@@ -376,7 +380,8 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
           </div>
         </div>
       </TarjetaTablero>
-
+          ) },
+          { nombre: "Variables del punto", icono: "Variables que determinan el ICA7", contenido: (
       <TarjetaTablero icon={ClipboardCheck} titulo={`Subíndices del ICA7 en ${elegido.codigo}`} descripcion={elegido.nombre} detalle="Subíndice de cada variable, de 0 a 1, y reducción mínima con la que el punto sube de categoría.">
         <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
           {subAntes && subDespues && (
@@ -436,8 +441,8 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
           )}
         </div>
       </TarjetaTablero>
-
-      {activas.length > 0 && (
+          ) },
+          ...(activas.length > 0 ? [{ nombre: "Efecto aguas abajo", icono: "De aguas arriba a aguas abajo", contenido: (
         <TarjetaTablero icon={ClipboardCheck} titulo="Propagación aguas abajo y cumplimiento de objetivos" detalle="Hasta qué punto llega cada reducción y qué concentraciones medianas quedan dentro del objetivo de calidad del tramo.">
           <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
             <table className="w-full self-start text-sm">
@@ -512,7 +517,8 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
             )}
           </div>
         </TarjetaTablero>
-      )}
-    </>
+          ) }] : []),
+        ]}
+      />
   );
 }

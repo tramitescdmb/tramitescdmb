@@ -12,6 +12,7 @@ import { sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
 import { Destacado } from "@/components/red-monitoreo/Destacado";
 import { FichaPlegada, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
@@ -96,9 +97,11 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
         </p>
       </form>
 
-      {resumenes.map(({ red, mes: del, hallazgos, estaciones: n }) => (
+      <UnoALaVez
+        rotulo="Hallazgos por tema"
+        resultados={[
+          ...resumenes.map(({ red, mes: del, hallazgos, estaciones: n }) => ({ nombre: REDES[red].nombre, contenido: (
         <TarjetaTablero
-          key={red}
           icon={ICONOS[red]}
           titulo={`${REDES[red].nombre}, ${mesTexto(del)}`}
           descripcion={[plural(n, red === "MDC" ? "punto con muestra" : "estación con datos", red === "MDC" ? "puntos con muestra" : "estaciones con datos"), conteo(hallazgos)].filter(Boolean).join(" · ")}
@@ -142,15 +145,13 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
             </Extenso>
           )}
         </TarjetaTablero>
-      ))}
-
-      {comparaciones.map(({ p, mes: del, filas }) => {
+      ) })),
+          ...comparaciones.map(({ p, mes: del, filas }) => {
         const visibles = [...filas].sort((a, b) => Math.abs(b.cambio) - Math.abs(a.cambio)).slice(0, MAX_BARRAS).sort((a, b) => b.cambio - a.cambio);
         const apartadas = filas.filter((f) => Math.abs(f.cambio) >= CAMBIO_ANOMALO).length;
         const rango = [Math.min(...filas.map((f) => f.cambio)), Math.max(...filas.map((f) => f.cambio))].map((x) => signo(x, porcentaje(x)));
-        return (
+        return { nombre: `${p.nombre} frente a lo usual`, icono: p.codigo, contenido: (
           <TarjetaTablero
-            key={p.codigo}
             icon={Sparkles}
             titulo={`${p.nombre} frente al promedio de los años anteriores`}
             descripcion={`${mesTexto(del)}${filas.length > MAX_BARRAS ? `, ${MAX_BARRAS} de ${filas.length} estaciones con mayor diferencia` : ""}`}
@@ -183,8 +184,10 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
               }))}
             />
           </TarjetaTablero>
-        );
-      })}
+        ) };
+      }),
+        ]}
+      />
       <FichaPlegada metodo={m} />
     </>
   );

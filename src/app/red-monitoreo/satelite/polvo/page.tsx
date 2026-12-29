@@ -5,6 +5,7 @@ import { aerosolesSatelite, MUNICIPIOS, polvoModelo, PRIMER_MES_POLVO, ultimosMe
 import { elegirMes, elegirMunicipio, nombreMes, soloMes } from "@/lib/red-monitoreo-satelite-calculos";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
 import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
@@ -63,18 +64,24 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
                 : `En ${nombreMes(mes)} el polvo mineral estimado en superficie promedió **${n(polvo.valor)} µg/m³**, con un máximo diario de ${n(maximo.valor)} µg/m³ el día ${Number(maximo.fecha.slice(8))}.`}
             </Texto>
           </Destacado>
-          {!sinPolvo && (
-            <TarjetaTablero icon={CalendarDays} titulo="Polvo estimado cada día" descripcion={`${nombreMes(mes)}, µg/m³`}>
-              <Columnas datos={polvo.dias.map((d) => ({ etiqueta: String(Number(d.fecha.slice(8))), valor: Math.round(d.valor * 10) / 10, color: "#b08d57" }))} unidad="µg/m³" />
-            </TarjetaTablero>
-          )}
-          <TarjetaTablero icon={ChartColumn} titulo="Polvo estimado, promedio de cada mes" descripcion="Últimos 24 meses, µg/m³">
-            <BarrasMensuales datos={polvo.serie.map((x) => ({ mes: x.mes, valor: x.valor }))} unidad="µg/m³" color="#b08d57" decimales={1} />
-          </TarjetaTablero>
         </>
       )}
 
-      {aerosoles ? (
+      <UnoALaVez
+        rotulo="Resultados del polvo"
+        resultados={[
+          ...(polvo && !sinPolvo ? [{ nombre: "Polvo de cada día", icono: "Días con dato", contenido: (
+            <TarjetaTablero icon={CalendarDays} titulo="Polvo estimado cada día" descripcion={`${nombreMes(mes)}, µg/m³`}>
+              <Columnas datos={polvo.dias.map((d) => ({ etiqueta: String(Number(d.fecha.slice(8))), valor: Math.round(d.valor * 10) / 10, color: "#b08d57" }))} unidad="µg/m³" />
+            </TarjetaTablero>
+          ) }] : []),
+          ...(polvo ? [{ nombre: "Polvo de cada mes", icono: "Comportamiento mensual", contenido: (
+          <TarjetaTablero icon={ChartColumn} titulo="Polvo estimado, promedio de cada mes" descripcion="Últimos 24 meses, µg/m³">
+            <BarrasMensuales datos={polvo.serie.map((x) => ({ mes: x.mes, valor: x.valor }))} unidad="µg/m³" color="#b08d57" decimales={1} />
+          </TarjetaTablero>
+          ) }] : []),
+          { nombre: "Aerosoles, NASA", icono: "Datos satelitales", contenido: (
+      aerosoles ? (
         <TarjetaTablero icon={Globe} titulo="Aerosoles en toda la columna de aire (NASA)" descripcion="Espesor óptico a 550 nm. La raya negra es el promedio 2001-2020 de cada mes.">
           <p className="mb-3 text-sm text-stone-700">
             En {nombreMes(aerosoles.mes)} fue de <strong>{n(aerosoles.valor, 2)}</strong>, frente a {n(aerosoles.normal, 2)}, el promedio de {soloMes(aerosoles.mes)} de 2001 a 2020. Cuenta polvo, humo y sal a cualquier altura, no solo lo que se respira.
@@ -84,7 +91,10 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
         </TarjetaTablero>
       ) : (
         <SinFuente>La NASA no entregó los aerosoles. Vuelva a consultar en unos minutos.</SinFuente>
-      )}
+      )
+          ) },
+        ]}
+      />
       <FichaPlegada metodo={metodo("sat-polvo")} enlace={acceso.mineria} />
     </>
   );

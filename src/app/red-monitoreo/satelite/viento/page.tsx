@@ -6,6 +6,7 @@ import { MUNICIPIOS, PRIMER_MES, ultimosMeses, vientoMedido, vientoSatelite } fr
 import { diasDelMes, elegirMes, elegirMunicipio, nombreMes, rosa, SECTORES } from "@/lib/red-monitoreo-satelite-calculos";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
 import { CabeceraSatelite, Consultando, Enlace, FranjaFuente, RosaViento, SinFuente } from "@/components/red-monitoreo/Satelite";
@@ -36,12 +37,21 @@ export default async function VientoPage({ searchParams }: { searchParams: Promi
         detalle="El viento de los municipios es el medido; el de la NASA es regional"
       />
       <PeriodoConEstaciones ruta="/red-monitoreo/satelite/viento" mes={mes} primero={PRIMER_MES} ultimo={ultimo} municipio={municipio} medir={vientoMedido} />
+      <UnoALaVez
+        rotulo="Resultados del viento"
+        resultados={[
+          { nombre: "Viento en cada estación", icono: "Viento", contenido: (
       <Suspense key={`m${mes}${municipio ?? ""}`} fallback={<Consultando>Consultando las estaciones del IDEAM…</Consultando>}>
         <Medido mes={mes} municipio={municipio} />
       </Suspense>
+          ) },
+          { nombre: "Viento regional, modelo NASA", icono: "Datos satelitales", contenido: (
       <Suspense key={`n${mes}`} fallback={<Consultando>Consultando el modelo de la NASA…</Consultando>}>
         <Regional mes={mes} />
       </Suspense>
+          ) },
+        ]}
+      />
       <FichaPlegada metodo={metodo("sat-viento")} enlace={acceso.mineria} />
     </>
   );

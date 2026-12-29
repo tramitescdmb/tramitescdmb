@@ -220,7 +220,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
   carga: {
     muestra: "Cuántos kilogramos de contaminación lleva el río en un día por cada punto, y cuál es su carga máxima, la que puede llevar sin incumplir el objetivo de calidad. Si la supera, la diferencia es el exceso de carga. Se calcula así: caudal × concentración × 0,0864, según el Decreto 1553 de 2024.",
     sirve: "Saber cuántos kilogramos por día habría que reducir en cada río, fijar una meta y escoger qué vertimientos visitar primero.",
-    uso: "Al tocar un círculo se abre la cuenta de ese punto. Debajo del mapa están el resumen para decidir y los pasos: exceso, tramo donde aumenta, trámites cercanos y escenario de reducción. Cada cifra vale para el día de la muestra.",
+    uso: "Al tocar un círculo se abre la cuenta de ese punto. Debajo del mapa hay una lista con el resumen para decidir, el exceso, el tramo donde aumenta, los trámites cercanos y el escenario de reducción. Cada cifra vale para el día de la muestra.",
     datos: "El caudal medido en campo y la concentración que dio el laboratorio en la misma muestra. El límite sale de los acuerdos y resoluciones de objetivos de calidad. La carga no se mide: se calcula con esos datos",
     tablas: "mdc_datoscampo (caudal), mdc_resultmue (concentración), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
   },

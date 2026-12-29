@@ -1,29 +1,36 @@
+import type { ReactNode } from "react";
 import { DESCRIPCION_PASO } from "@/lib/red-monitoreo-secciones";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 
-export type Paso = 1 | 2 | 3 | 4;
-const PASOS: [Paso, string, string][] = [
-  [1, "Exceso de carga", "La carga de cada punto y su máximo"],
-  [2, "Tramo donde aumenta", "Recorrido de cada corriente"],
-  [3, "Trámites cercanos", "Con resolución, alrededor de los puntos"],
-  [4, "Escenario de reducción", "Puntos que cumplirían con una meta"],
-];
+/** 0 es el resumen para decidir. */
+export type Paso = 0 | 1 | 2 | 3 | 4;
+const PASOS: Record<Paso, { nombre: string; icono: string }> = {
+  0: { nombre: "Resumen para decidir", icono: "Interpretación" },
+  1: { nombre: "Exceso de carga", icono: "Carga contaminante" },
+  2: { nombre: "Tramo donde aumenta", icono: "De aguas arriba a aguas abajo" },
+  3: { nombre: "Trámites cercanos", icono: "Ubicación" },
+  4: { nombre: "Escenario de reducción", icono: "red-simulador" },
+};
 
-/** Los pasos de la carga contaminante. Se ve uno a la vez. */
-export function PasosCarga({ paso, alCambiar, conTramites }: { paso: Paso; alCambiar: (p: Paso) => void; conTramites: boolean }) {
+/** Los análisis de la carga contaminante, uno a la vez. Los que no aplican llegan nulos y no salen en la lista. */
+export function PasosCarga({ paso, alCambiar, contenidos }: { paso: Paso; alCambiar: (p: Paso) => void; contenidos: Record<Paso, ReactNode | null> }) {
+  const pasos = ([0, 1, 2, 3, 4] as Paso[]).filter((p) => contenidos[p] !== null);
   return (
-    <div id="pasos" className="scroll-mt-4 space-y-2">
-    <div role="group" aria-label="Análisis de la carga contaminante" className="grid gap-2 sm:auto-cols-fr sm:grid-flow-col print:hidden">
-      {PASOS.filter(([p]) => p !== 3 || conTramites).map(([p, titulo, detalle], i) => (
-        <button key={p} type="button" aria-pressed={p === paso} onClick={() => alCambiar(p)} className={`flex items-center gap-3 rounded-md border px-4 py-3 text-left ${p === paso ? "border-cdmb-300 bg-cdmb-200 text-cdmb-950" : "border-stone-200 bg-white text-stone-800 hover:bg-stone-50"}`}>
-          <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-full text-sm font-semibold ${p === paso ? "bg-white text-cdmb-950" : "bg-stone-100 text-stone-800"}`}>{i + 1}</span>
-          <span>
-            <span className="block text-sm font-semibold">{titulo}</span>
-            <span className="block text-xs">{detalle}</span>
-          </span>
-        </button>
-      ))}
-    </div>
-    <p className="rounded-md bg-cdmb-50 px-4 py-3 text-sm leading-relaxed text-stone-800 [print-color-adjust:exact]">{DESCRIPCION_PASO[paso]}</p>
+    <div id="pasos" className="scroll-mt-4">
+      <UnoALaVez
+        soloElegido
+        rotulo="Análisis de la carga"
+        mando={{ elegido: PASOS[paso].nombre, alElegir: (nombre) => alCambiar(pasos.find((p) => PASOS[p].nombre === nombre) ?? 1) }}
+        resultados={pasos.map((p) => ({
+          ...PASOS[p],
+          contenido: (
+            <div className="space-y-5">
+              {p > 0 && <p className="rounded-md bg-cdmb-50 px-4 py-3 text-sm leading-relaxed text-stone-800 [print-color-adjust:exact]">{DESCRIPCION_PASO[p as 1 | 2 | 3 | 4]}</p>}
+              {contenidos[p]}
+            </div>
+          ),
+        }))}
+      />
     </div>
   );
 }
