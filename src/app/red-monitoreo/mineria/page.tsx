@@ -23,7 +23,7 @@ import {
   lecturaProporcion,
   lecturaSemanal,
 } from "@/lib/red-monitoreo-lecturas";
-import { decimales, fechaTexto, intervalo, mayuscula, nombreCorto, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
+import { decimales, fechaTexto, intervalo, mayuscula, nombreCorto, porcentaje, signo, type Contexto, plural } from "@/lib/red-monitoreo-formato";
 import { nombreCorto as nombreEstacion } from "@/lib/red-monitoreo-comentarios";
 import { VARIABLES } from "@/lib/red-monitoreo-indicadores";
 import { inferenciasDe } from "@/lib/red-monitoreo-inferencias";
@@ -47,10 +47,8 @@ import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme"
 import { ancla, Cruces, EnlaceVista, Inferencias } from "@/components/red-monitoreo/Inferencias";
 import { PortadaAnalisis } from "@/components/red-monitoreo/PortadaAnalisis";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
-import { totalesRed } from "@/lib/red-monitoreo-portada";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { FICHA_INFERENCIA, FICHA_INFERENCIAS_SOPORTE, FICHA_MINERIA } from "@/lib/red-monitoreo-fichas";
-import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Minería de datos de la red de monitoreo — CDMB" };
 
@@ -129,12 +127,11 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const estacion = todas ? null : (c.estacion ?? c.estaciones.find((e) => e.id === reciente?.estacionId) ?? null);
   const inferencia = uno(sp.vista) === INFERENCIA;
   const vista = inferencia ? INFERENCIA : undefined;
-  const totales = await totalesRed();
   const muestra = inferencia ? FICHA_INFERENCIA : FICHA_MINERIA[red];
   /** La entrada de la pantalla: cambiar entre análisis e inferencia conserva la consulta. */
   const marco = (consultada: Record<string, string | undefined>) => {
     const a = (v?: string) => `/red-monitoreo/mineria?${direccionRed({ red, ...consultada, vista: v })}`;
-    return { vista: "/red-monitoreo/mineria", red, muestra, seccion: inferencia ? "Inferencia técnica" : "Análisis estadístico", filtros: { vista }, encabezado: <PortadaAnalisis red={red} muestra={muestra} totales={totales} inferencia={inferencia} estadistico={a()} tecnica={a(INFERENCIA)} /> } as const;
+    return { vista: "/red-monitoreo/mineria", red, muestra, seccion: inferencia ? "Inferencia técnica" : "Análisis estadístico", filtros: { vista }, encabezado: <PortadaAnalisis red={red} muestra={muestra} inferencia={inferencia} estadistico={a()} tecnica={a(INFERENCIA)} /> } as const;
   };
   // El periodo se cuenta sobre la estación analizada, que puede ser la elegida por defecto.
   const disponible = disponibilidad(propias.filter((s) => todas || s.estacionId === estacion?.id));
@@ -207,15 +204,14 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
       </CoberturaPeriodo>
 
       <EncabezadoInforme consulta={consulta} estaciones={estacion ? [estacion.nombre] : undefined} />
-      <section className="rounded-md border border-stone-200 bg-white px-5 py-4">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Estación" className="h-5 w-5 flex-none text-cdmb-600" />{estacion?.nombre ?? `Todas las estaciones de la jurisdicción (${m.conjunto?.estaciones.toLocaleString("es-CO")} con datos en el periodo)`}</h2>
+      <section className="rounded-md border border-stone-200 bg-white px-4 py-2.5">
+        <h2 className="sr-only">{estacion?.nombre ?? "Todas las estaciones de la jurisdicción"}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-sm text-stone-700">
+            {m.desde && m.hasta ? <><strong className="font-semibold tabular-nums text-stone-900">{m.dias.toLocaleString("es-CO")}</strong> {continua ? (todas ? "días de medición, contados por estación" : "días con dato") : "muestras"}{!estacion && `, en ${plural(m.conjunto?.estaciones ?? 0, "estación", "estaciones")}`}</> : "Sin datos en el periodo"}
+          </p>
           <Descargas consulta={consulta} estacion={estacion?.id} descarga={descarga} />
         </div>
-        <p className="mt-2 text-sm text-stone-600">
-          {p.nombre}
-          {m.desde && m.hasta ? ` · ${m.dias.toLocaleString("es-CO")} ${continua ? (todas ? "días de medición, contados por estación" : "días") : "muestras"} · ${intervalo(m.desde, m.hasta)}` : " · Sin datos en el periodo"}
-        </p>
         {nota && <p className="text-xs text-stone-500">{nota}</p>}
         {!inferencia && datos.length > 0 && (
           <dl className="mt-3 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap print:flex">

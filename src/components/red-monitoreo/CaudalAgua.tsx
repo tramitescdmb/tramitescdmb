@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ChevronRight, WavesArrowDown } from "lucide-react";
+import { ArrowLeft, ChevronDown, WavesArrowDown } from "lucide-react";
 import { AFOROS, ALTO, filasCaudal, litros, NIVELES_CAUDAL, ORDEN_CAUDAL, textoRelacion, type FilaCaudal, type PuntoCaudal } from "@/lib/red-monitoreo-caudal";
 import { type Cercano, type Radio } from "@/lib/red-monitoreo-cruce";
 import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
@@ -6,7 +6,6 @@ import { TarjetaTablero } from "@/components/tablero";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { Distancia, TramitesCerca } from "@/components/red-monitoreo/PuntoCarga";
 
-const PRIMEROS = 4;
 const VISIBLES = 12;
 /** La escala de las barras, en porcentaje del caudal habitual. Lo que la pasa llega al borde. */
 const TOPE = 200;
@@ -40,22 +39,10 @@ export function PanelCaudal({ filas, fila, cerca, km, alCambiar, alElegir, volve
           <div key={n} className="flex items-center gap-2"><span className="h-3.5 w-3.5 flex-none rounded-full" style={{ backgroundColor: NIVELES_CAUDAL[n].fondo }} aria-hidden /><dt className="flex-1">{NIVELES_CAUDAL[n].nombre}</dt><dd className="font-semibold tabular-nums text-stone-900">{cuantos}</dd></div>
         ); })}
       </dl>
-      {bajos.length > 0 && (
+      {bajos[0]?.concesiones != null && (
         <div className="border-t border-stone-200 pt-3">
-          <h3 className="font-semibold text-stone-900">Puntos por revisar primero</h3>
-          <p className="text-xs text-stone-600">Caudal bajo{bajos[0].concesiones !== null && ` y más concesiones a ${km} km o menos`}.</p>
-          {bajos[0].concesiones !== null && <div className="mt-2 flex"><Distancia km={km} alCambiar={alCambiar} /></div>}
-          <ul className="mt-2 space-y-1">
-            {bajos.slice(0, PRIMEROS).map((f) => (
-              <li key={f.punto.id}>
-                <button type="button" onClick={() => alElegir(f.punto)} className="flex w-full items-center gap-2 rounded-md border border-stone-200 px-2.5 py-1.5 text-left hover:bg-stone-50">
-                  <span className="h-7 w-1.5 flex-none rounded-full" style={{ backgroundColor: NIVELES_CAUDAL.bajo.fondo }} aria-hidden />
-                  <span className="min-w-0 flex-1"><span className="block font-semibold text-stone-900">{f.punto.codigo}</span><span className="block text-xs text-stone-600">{f.punto.corriente}. {textoRelacion(f.relacion!)} de lo habitual{f.concesiones !== null && `, ${plural(f.concesiones, "concesión", "concesiones")}`}</span></span>
-                  <ChevronRight className="h-4 w-4 flex-none text-stone-500" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <h3 className="mb-2 text-xs font-semibold text-stone-900">Concesiones de aguas alrededor de cada punto</h3>
+          <div className="flex"><Distancia km={km} alCambiar={alCambiar} /></div>
         </div>
       )}
       <p className="text-xs leading-relaxed text-stone-600">Al tocar un punto del mapa sale su caudal{filas[0]?.concesiones != null && " y las concesiones de aguas que tiene cerca"}.</p>

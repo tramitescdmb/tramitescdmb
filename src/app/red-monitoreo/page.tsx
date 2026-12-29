@@ -80,7 +80,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
     }));
 
   return (
-    <MarcoRed vista="/red-monitoreo" red={c.red} muestra={FICHA_CONSULTA[c.red]}>
+    <MarcoRed vista="/red-monitoreo" red={c.red} muestra={FICHA_CONSULTA[c.red]} acciones={<Descargas consulta={c} descarga={descarga} />}>
       <CoberturaPeriodo key={direccionRed(filtros)} red={c.red} inicial={cubiertas} periodo={periodo} parametros={[c.parametro.codigo]}>
         <form action="/red-monitoreo" className={`grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_minmax(0,0.8fr)] print:hidden ${TARJETA}`}>
           <input type="hidden" name="red" value={c.red} />
@@ -93,22 +93,10 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
       </CoberturaPeriodo>
 
       <EncabezadoInforme consulta={c} />
-      <section className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-80">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={c.parametro.codigo} className="h-5 w-5 text-cdmb-600" />{c.parametro.nombre}</h2>
-          <p className="text-sm text-stone-600">
-            {fechaLarga(c.desde)} a {fechaLarga(c.hasta)} · {medida} ({unidad})
-          </p>
-          <p className="text-sm text-stone-600">
-            {consultadas.length === 1 ? consultadas[0].nombre : `${conDatos.length.toLocaleString("es-CO")} de ${consultadas.length.toLocaleString("es-CO")} estaciones tienen datos en el periodo`}
-          </p>
-          <p className="text-xs text-stone-500">
-            Fuente: {REDES[c.red].fuente}.{c.disponible && <span className="hidden print:inline">{` Datos del ${fechaLarga(c.disponible.desde)} al ${fechaLarga(c.disponible.hasta)}.`}</span>}
-            {actualizado ? ` Actualizado: ${fechaLarga(actualizado, "America/Bogota")}.` : ""}
-          </p>
-        </div>
-        <Descargas consulta={c} descarga={descarga} />
-      </section>
+      <h2 className="sr-only">{c.parametro.nombre}</h2>
+      <p className="text-xs text-stone-600">
+        {consultadas.length === 1 ? consultadas[0].nombre : `${conDatos.length.toLocaleString("es-CO")} de ${consultadas.length.toLocaleString("es-CO")} estaciones tienen datos en el periodo`}. Fuente: {REDES[c.red].fuente}.{actualizado ? ` Actualizado: ${fechaLarga(actualizado, "America/Bogota")}.` : ""}
+      </p>
 
       {graficas.length === 0 && (
         <p className={`px-4 py-10 text-center text-sm text-stone-600 ${TARJETA}`}>
@@ -124,15 +112,15 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
         resultados={[
           ...(graficas.length > 0 ? [{ nombre: "Gráficas por estación", icono: "Lectura de la gráfica", contenido: (
             <div className="space-y-4">
+        <p className="text-sm text-stone-700">
+          <strong className="font-semibold text-stone-900">{nombreConUnidad(c.parametro)}.</strong> {muestreo ? "Cada punto es el resultado de una muestra." : `Cada punto es el ${medida}.`} {c.porMes ? FICHAS_CONSULTA.porMes : ""}
+        </p>
         <PorPartes rotulo="Estación" impresas={MAX_IMPRESAS} partes={graficas.map((e) => {
             const puntos = series.get(e.id)!;
             const parciales = puntos.filter((p) => !diaRepresentativo(p.horas)).length;
             return { nombre: e.nombre, contenido: (
               <article className={`h-full break-inside-avoid p-4 ${TARJETA}`}>
                 <h3 className="flex items-center gap-1.5 text-sm font-semibold text-stone-900"><Icono de="Estación" className="h-4 w-4 text-cdmb-600" />{e.nombre}</h3>
-                <p className="mb-1 text-xs text-stone-500">
-                  {nombreConUnidad(c.parametro)}. {muestreo ? "Cada punto es el resultado de una muestra." : `Cada punto es el ${medida}.`} {c.porMes ? FICHAS_CONSULTA.porMes : ""}
-                </p>
                 <GraficaSerie
                   puntos={puntos}
                   titulo={`${c.parametro.nombre} en ${e.nombre}`}

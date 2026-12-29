@@ -24,7 +24,6 @@ import { FICHAS_RIOS } from "@/lib/red-monitoreo-fichas";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
-import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Objetivos de calidad del recurso hídrico — Red de monitoreo — CDMB" };
 
@@ -175,7 +174,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className={HOJA}>
-      <EncabezadoCumplimiento vista="rios" episodios={descarga} />
+      <EncabezadoCumplimiento vista="rios" episodios={descarga} acciones={hay && <Descargas consulta={c} descarga={descarga} />} />
       <CoberturaPeriodo key={`${rio.clave}|${direccionRed(filtrosDe(c))}`} red="MDC" inicial={cubiertas} periodo={consultado} parametros={[c.parametro.codigo]}>
         <form action="/red-monitoreo/rios" className="grid gap-3 rounded-md border border-stone-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,0.8fr)] print:hidden">
           <CampoPeriodo desde={c.desde} hasta={c.hasta} clave={c.clave} disponible={c.disponible ?? { desde: c.desde, hasta: c.hasta }} limites={c.limites} meses={c.meses} />
@@ -187,15 +186,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
       </CoberturaPeriodo>
 
       <EncabezadoInforme consulta={c} estaciones={puntos.map((p) => `${p.codigo} ${p.nombre}`)} />
-      <section className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de="Corrientes hídricas" className="h-5 w-5 text-cdmb-600" />{rio.nombre}</h2>
-          <p className="text-sm text-stone-600">
-            {c.parametro.nombre}, {lapso}
-          </p>
-        </div>
-        {hay && <Descargas consulta={c} descarga={descarga} />}
-      </section>
+      <h2 className="sr-only">{rio.nombre}</h2>
 
       {puntos.length === 0 ? (
         <>
@@ -207,8 +198,8 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 print:grid-cols-4">
             <Indicador icon={MapPin} valor={puntos.length} etiqueta="Puntos con muestras" tono="cielo" />
             {evaluadas > 0 && <Indicador icon={ClipboardCheck} valor={`${Math.floor((cumplen / evaluadas) * 100)} %`} etiqueta={`Resultados que cumplen su objetivo, con todos los parámetros y afluentes (${cumplen.toLocaleString("es-CO")} de ${evaluadas.toLocaleString("es-CO")})`} tono="cdmb" />}
-            <Indicador icon={Waves} valor={`${numero(puntos[0].valor)} a ${numero(puntos[puntos.length - 1].valor)}`} etiqueta={`Del primer punto al último, ${puntos[0].codigo} a ${puntos[puntos.length - 1].codigo} (${unidad})`} tono="neutro" />
-            {cambio && <Indicador icon={TrendingDown} valor={`${cambio.de.codigo} a ${cambio.a.codigo}`} etiqueta={`Tramo que más desmejora (${cambio.cambio > 0 ? "+" : "−"}${numero(Math.abs(cambio.cambio))} ${unidad})`} tono="rojo" />}
+            <Indicador icon={Waves} valor={`${numero(puntos[0].valor)} a ${numero(puntos[puntos.length - 1].valor)}`} etiqueta={`Mediana del primer punto al último, ${puntos[0].codigo} a ${puntos[puntos.length - 1].codigo} (${unidad})`} tono="neutro" />
+            {cambio && <Indicador icon={TrendingDown} valor={`${cambio.de.codigo} a ${cambio.a.codigo}`} etiqueta={`Mayor deterioro entre puntos seguidos (${cambio.cambio > 0 ? "+" : "−"}${numero(Math.abs(cambio.cambio))} ${unidad})`} tono="rojo" />}
           </div>
           {ubicados.length > 0 && (
             <TarjetaTablero icon={MapPin} titulo="Ubicación de los puntos" descripcion={rio.nombre} detalle={FICHAS_RIOS.ubicacion} className="print:hidden">
@@ -219,7 +210,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
             rotulo="Resultados de la corriente"
             resultados={[
               ...partesCumplimiento.map((x) => ({ nombre: x.nombre, icono: "Objetivos de calidad", contenido: tarjetaCumplimiento(x) })),
-              ...resultadoComentario(comentarioRios({ p: c.parametro, puntos, cambio, parametros: evaluables, filas })),
+              ...resultadoComentario(comentarioRios({ p: c.parametro, puntos, parametros: evaluables, filas })),
               { nombre: "Perfil longitudinal", icono: "De aguas arriba a aguas abajo", contenido: (
           <TarjetaTablero
             icon={Waves}

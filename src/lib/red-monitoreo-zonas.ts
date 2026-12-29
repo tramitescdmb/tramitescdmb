@@ -79,9 +79,7 @@ export function interpretarZonas(zonas: Zona[], lugar: string, evaluados: number
   if (!evaluados) return [`Ningún punto de ${lugar} tiene muestras con objetivo de calidad en estas fechas: no se puede establecer si hay zonas por visitar.`];
   if (!zonas.length) return [`En ${lugar} ${evaluados === 1 ? "el punto evaluado cumple" : `los ${evaluados} puntos evaluados cumplen`} el 80 % o más de los resultados, sin parámetros por fuera de su objetivo ni exceso de carga. No hay zonas por visitar.`];
   const [primera] = zonas;
-  const n = ORDEN_NIVEL.flatMap((k) => { const c = zonas.filter((z) => z.nivel === k).length; return c ? [`${c} de prioridad ${NIVELES[k].nombre.toLowerCase()}`] : []; });
   return [
-    `Hay ${plural(zonas.length, "zona", "zonas")} por visitar en ${lugar}: ${lista(n)}.`,
     `La primera es la zona ${primera.n}, ${primera.puntos[0].corriente} en ${lugarDeZona(primera).municipio}. ${motivo(primera.puntos[0])}.`,
   ];
 }

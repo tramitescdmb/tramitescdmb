@@ -74,7 +74,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PresentacionMetodo metodo={m} />
-      <form key={mes} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-4 print:hidden">
+      <form key={mes} className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 bg-white p-3 print:hidden">
         <label className="text-xs font-medium text-stone-600">
           <Rotulo>Mes</Rotulo>
           <select name="mes" defaultValue={mes ?? ""} className="mt-1 block rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900">
@@ -92,9 +92,6 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
             Último mes con datos
           </Link>
         )}
-        <p className="w-full text-xs text-stone-600">
-          {resumenes.map((r) => `${REDES[r.red].nombre}: ${mesTexto(r.mes)}`).join(" · ")}
-        </p>
       </form>
 
       <UnoALaVez

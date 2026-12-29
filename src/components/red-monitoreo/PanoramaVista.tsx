@@ -6,8 +6,8 @@ import { ArrowRight, Map as Plano, Maximize2, Minimize2, Mountain, X } from "luc
 import type { FilaMunicipio, Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import type { Recorridos } from "@/lib/red-monitoreo-recorridos";
 import type { Rango } from "@/lib/red-monitoreo";
-import { COLUMNA, CONSERVACION, SIN_DATO, VISTAS_RELIEVE, type ClaveEscala, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
-import { cercanos, CLASES, contar, interpretarCruce, ORDEN, porRevisar, type Permisos, type Radio } from "@/lib/red-monitoreo-cruce";
+import { CONSERVACION, VISTAS_RELIEVE, type ClaveEscala, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
+import { cercanos, interpretarCruce, porRevisar, type Permisos, type Radio } from "@/lib/red-monitoreo-cruce";
 import { aniosComparables, interpretarAvance, interpretarPuntoAvance, puntosDeAvance, type Avance } from "@/lib/red-monitoreo-avance";
 import { concesionesDe, filasCaudal, interpretarCaudal, interpretarPuntoCaudal, NIVELES_CAUDAL, puntosDeCaudal, type PuntoCaudal as AforoPunto } from "@/lib/red-monitoreo-caudal";
 import { fichaPunto, fichaPuntoZona, rotuloPuntoZona, type Ficha } from "@/lib/red-monitoreo-fichas-mapa";
@@ -30,10 +30,10 @@ import { PanelZona, PanelZonas, ZonasVisita } from "@/components/red-monitoreo/Z
 import { PuntoCarga, PuntosCarga } from "@/components/red-monitoreo/PuntoCarga";
 import { MapaPanorama, NUMERADOS, type Entorno, type MarcaZona } from "@/components/red-monitoreo/MapaPanorama";
 import { Relieve } from "@/components/red-monitoreo/Relieve";
-import { TablaColores } from "@/components/red-monitoreo/TablaColores";
+import { FranjaColores } from "@/components/red-monitoreo/TablaColores";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
-export type DatoPanel = { icono: string; rotulo: string; vista: ClaveVista; valor: string; detalle: string; color?: { fondo: string; texto: string } };
+export type DatoPanel = { icono: string; rotulo: string; vista: ClaveVista; valor: string; detalle: string; /** El detalle sin las cifras que Resumen ya trae en su tabla. */ breve?: string; color?: { fondo: string; texto: string } };
 type Props = {
   malla: { oeste: number; sur: number; paso: number; columnas: number; filas: number };
   nombres: string[];
@@ -182,7 +182,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
 
   return (
     <>
-    <section ref={marco} className={`grid border border-stone-200 bg-white lg:grid-cols-[minmax(0,1fr)_21rem] ${completa ? "h-screen grid-rows-[auto_auto_minmax(0,1fr)_auto]" : "rounded-md"} print:hidden`}>
+    <section ref={marco} className={`grid border border-stone-200 bg-white lg:grid-cols-[minmax(0,1fr)_21rem] ${completa ? "h-screen grid-rows-[auto_auto_auto_minmax(0,1fr)]" : "rounded-md"} print:hidden`}>
       <div data-guia="periodo" className="relative z-20 border-b border-stone-200 px-4 py-2 lg:col-span-2">{children}</div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-1.5 lg:col-span-2">
         <div role="group" aria-label="Vista del mapa" className="flex flex-wrap gap-1">
@@ -203,6 +203,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           <DescripcionSeccion descripcion={descripciones[vista]} />
         </div>
       )}
+      <FranjaColores escalas={escalas} sinDato={sinDato} />
       <div data-guia="mapa" className="relative min-w-0 bg-[#f3f7f4]">
         {vista === "relieve" && (
           <div role="group" aria-label="Tipo de mapa" className="absolute right-3 top-3 z-10 flex gap-1 rounded-md border border-stone-300 bg-white p-1 print:hidden">
@@ -219,60 +220,34 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         ) : (
           <MapaPanorama puntos={enAvance ? (puntosAvance ?? SIN_PUNTOS) : (puntosAforo ?? puntos)} colores={colores} elegido={elegido} alElegir={elegir} capas={visibles} carga={enCarga} entorno={entorno ?? entornoAforo ?? entornoZona} zonas={marcas} alTocarZona={setZonaId} contexto={vista === "territorio" ? CAPAS_TERRITORIO : SIN_CAPAS} fichaPunto={(p) => fichaPunto(p, vista === "relieve" || vista === "agua" ? prioridades.find((x) => x.id === p.id) : undefined)} fichaMunicipio={fichaMunicipio} className={completa ? "h-full" : "h-full min-h-[42rem]"} />
         )}
-        <div data-guia="leyenda" className={`absolute bottom-3 left-3 z-10 max-w-[18rem] rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700 ${cerca || zona ? "hidden sm:block" : ""}`}>
-          {!enCarga && <p className="font-semibold text-stone-900">{zona ? `Zona ${zona.n}, ${lugarDeZona(zona).corriente}` : vista === "territorio" ? "Páramo y áreas protegidas" : v.mide}</p>}
-          {zona && <p className="mt-1">Cada cuadro es un punto donde la CDMB toma muestras de agua. El color es su prioridad:</p>}
-          {!enCarga && v.leyenda.length > 0 && (
-            <ul className={`mt-1.5 ${zona ? "flex flex-wrap gap-x-3" : "space-y-1"}`}>
-              {[...(vista === "territorio" ? CONSERVACION.map((c) => ({ fondo: c.color, nombre: c.etiqueta })) : v.leyenda), ...(concesiones?.length ? [{ fondo: CLASES.concesion.color, nombre: `Concesión de aguas a ${km} km o menos` }] : []), ...(sinDato ? [{ fondo: SIN_DATO, nombre: "Sin dato" }] : [])].map((p) => (
-                <li key={p.nombre} className="flex items-center gap-1.5">
-                  <span className="h-3 w-3 flex-none rounded-sm" style={{ backgroundColor: p.fondo }} aria-hidden />
-                  {p.nombre}
-                </li>
-              ))}
-            </ul>
+        <div className={`absolute bottom-3 left-3 z-10 max-w-[18rem] space-y-1 rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700 ${cerca || zona ? "hidden sm:block" : ""}`}>
+          {zona ? (
+            <>
+              <p className="font-semibold text-stone-900">Zona {zona.n}, {lugarDeZona(zona).corriente}</p>
+              <p>Cada cuadro es un punto donde la CDMB toma muestras de agua.{deZona !== null && deZona.length > 0 && ` Cada círculo es un trámite${deZona.length > NUMERADOS ? `; los ${NUMERADOS} con número se revisan primero` : ""}.`}</p>
+            </>
+          ) : cerca ? (
+            <>
+              <p className="flex items-center gap-1.5"><span className="h-0.5 w-3.5 flex-none bg-[#1c4a36]" aria-hidden />Límite de {km} km, en línea recta</p>
+              {cerca.length > 0 && <p>Los números son el orden de revisión, el mismo de la lista. Toque un trámite para ver sus datos.</p>}
+            </>
+          ) : (
+            <p>{enCarga ? (hayCarga ? `Toque un círculo para ver su cálculo${permisos ? " y los trámites con resolución que tiene cerca" : ""}. Entre más grande, más kg/día de DBO5.` : "Ninguna muestra de estas fechas trae caudal.") : enZonas ? "Toque un número para ver qué incumple el agua y qué trámites hay cerca." : en3D ? "Toque un municipio para ver sus cifras." : "Toque un municipio o un punto para ver sus datos."}</p>
           )}
-          {zona && deZona && (
-            <div className="mt-1.5 space-y-1 border-t border-stone-200 pt-1.5">
-              <p className="font-semibold text-stone-900">{deZona.length ? `${plural(deZona.length, "trámite ambiental", "trámites ambientales")} con resolución de fondo` : `No hay trámites ambientales con resolución de fondo ubicados a ${RADIO_ZONA} km o menos`}</p>
-              {contar(deZona).map(({ clase, n }) => <p key={clase} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: CLASES[clase].color }} aria-hidden />{plural(n, CLASES[clase].uno, CLASES[clase].varios)}</p>)}
-              {deZona.length > 0 && <p>Toque un círculo para ver el trámite.{deZona.length > NUMERADOS && ` Los ${NUMERADOS} con número se revisan primero.`}</p>}
-            </div>
-          )}
-          {!enCarga && !zona && <p className="mt-1.5 border-t border-stone-200 pt-1.5">{enZonas ? "Toque un número para ver qué incumple el agua y qué trámites hay cerca." : en3D ? "Toque un municipio para ver sus cifras." : "Toque un municipio o un punto para ver sus datos."}</p>}
-          {enCarga && (
-            <div className="space-y-1">
-              <p className="font-semibold text-stone-900">{hayCarga ? "Círculo: entre más grande, más kg/día de DBO5" : "Ninguna muestra de estas fechas trae caudal"}</p>
-              {hayCarga && [[COLUMNA.pasa, "Supera su carga máxima"], [COLUMNA.cabe, "No la supera"], [COLUMNA.sin, "Sin objetivo de calidad para comparar"]].map(([color, texto]) => (
-                <p key={texto} className="flex items-center gap-1.5"><span className="h-3 w-3 flex-none rounded-full" style={{ backgroundColor: color }} aria-hidden />{texto}</p>
-              ))}
-              {hayCarga && !punto && <p className="border-t border-stone-200 pt-1.5">Toque un círculo para ver su cálculo{permisos && " y los trámites con resolución que tiene cerca"}.</p>}
-              {cerca && (
-                <>
-                  <p className="border-t border-stone-200 pt-1.5 font-semibold text-stone-900">Trámites con resolución a {km} km o menos</p>
-                  {ORDEN.map((c) => <p key={c} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: CLASES[c].color }} aria-hidden />{CLASES[c].nombre}</p>)}
-                  <p className="flex items-center gap-1.5 border-t border-stone-200 pt-1.5"><span className="h-0.5 w-3.5 flex-none bg-[#1c4a36]" aria-hidden />Límite de {km} km, en línea recta</p>
-                  {cerca.length > 0 && <p>Los números son el orden de revisión, el mismo de la lista. Toque un trámite para ver sus datos.</p>}
-                </>
-              )}
-            </div>
-          )}
-          {vista === "relieve" && <div className="mt-2 space-y-1 border-t border-stone-200 pt-2">
-            {([["aire", "Estaciones de calidad del aire, color del ICA"], ["agua", "Puntos de agua, color del ICA7"]] as const).map(([k, rotulo]) => (
-              <label key={k} className="flex cursor-pointer items-start gap-1.5">
-                <input type="checkbox" checked={capas[k]} onChange={(e) => setCapas({ ...capas, [k]: e.target.checked })} className="mt-0.5 accent-cdmb-600" />
-                {rotulo}
-              </label>
-            ))}
-          </div>}
+          {vista === "relieve" && ([["aire", "Estaciones de calidad del aire"], ["agua", "Puntos de agua"]] as const).map(([k, rotulo]) => (
+            <label key={k} className="flex cursor-pointer items-start gap-1.5">
+              <input type="checkbox" checked={capas[k]} onChange={(e) => setCapas({ ...capas, [k]: e.target.checked })} className="mt-0.5 accent-cdmb-600" />
+              {rotulo}
+            </label>
+          ))}
         </div>
       </div>
 
       <aside data-guia="panel" className="flex min-h-0 flex-col overflow-y-auto border-t border-stone-200 lg:border-l lg:border-t-0" aria-live="polite">
-        <div className="flex items-start justify-between gap-2 border-b border-stone-200 px-4 py-3">
+        <div className="flex items-start justify-between gap-2 px-4 pt-2.5">
           <div>
             <h2 className="text-lg font-semibold leading-tight text-stone-900">{elegido ?? "Toda la jurisdicción"}</h2>
-            <p className="mt-0.5 text-xs text-stone-600">{subtitulos[elegido ?? ""]}</p>
+            {(vista === "relieve" || vista === "territorio") && <p className="mt-0.5 text-xs text-stone-600">{subtitulos[elegido ?? ""]}</p>}
           </div>
           {elegido && (
             <button type="button" onClick={() => elegir(null)} aria-label="Volver a toda la jurisdicción" title="Volver a toda la jurisdicción" className="rounded p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900">
@@ -288,7 +263,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           </select>
         </label>
         {enCarga && !punto && <PuntosCarga conTramites={permisos !== null} puntos={puntos.filter((p) => !elegido || p.municipio === elegido)} alElegir={(p) => elegir(p.municipio, p)} />}
-        {enCaudal ? (filasAforo.length ? <PanelCaudal filas={filasAforo} fila={aforo} cerca={concesiones} km={km} alCambiar={setKm} alElegir={(p) => setTocado(p?.id ?? null)} volver={elegido ?? "la jurisdicción"} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">Ninguna muestra de estas fechas trae caudal.</p>) : enAvance ? (base ? <PanelAvance puntos={deAvance} punto={conAvance} anios={anios} base={base} actual={avance.actual} alCambiar={setAnioElegido} alElegir={(p) => setTocado(p?.id ?? null)} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">No hay un año anterior con los mismos puntos y parámetros. Elija arriba un periodo más reciente.</p>) : enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} proximos={proximos} alVolver={() => setZonaId(null)} /> : <PanelZonas zonas={zonas} todas={delLugar} evaluados={prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} alElegir={abrirZona} />) : cruce ? <PuntoCarga punto={cruce} nota={cruce.admite === null ? sinLimite(punto!.carga!) : null} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
+        {enCaudal ? (filasAforo.length ? <PanelCaudal filas={filasAforo} fila={aforo} cerca={concesiones} km={km} alCambiar={setKm} alElegir={(p) => setTocado(p?.id ?? null)} volver={elegido ?? "la jurisdicción"} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">Ninguna muestra de estas fechas trae caudal.</p>) : enAvance ? (base ? <PanelAvance puntos={deAvance} punto={conAvance} anios={anios} base={base} actual={avance.actual} alCambiar={setAnioElegido} alElegir={(p) => setTocado(p?.id ?? null)} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">No hay un año anterior con los mismos puntos y parámetros. Elija arriba un periodo más reciente.</p>) : enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} proximos={proximos} alVolver={() => setZonaId(null)} /> : <PanelZonas vacias={!zonas.length} todas={delLugar} evaluados={prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} />) : cruce ? <PuntoCarga punto={cruce} nota={cruce.admite === null ? sinLimite(punto!.carga!) : null} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
         <dl className="flex-1 divide-y divide-stone-100">
           {(cifras[elegido ?? ""] ?? []).filter((d) => vista === "relieve" || (d.vista === vista && !(enCarga && hayCarga))).map((d) => (
             <div key={d.rotulo} className="flex items-stretch gap-3 px-4 py-2.5">
@@ -299,27 +274,24 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
                   {d.rotulo}
                 </dt>
                 <dd className="mt-0.5 text-xl font-semibold leading-tight tabular-nums text-stone-900">{d.valor}</dd>
-                <dd className="text-xs leading-snug text-stone-600">{d.detalle}</dd>
+                <dd className="text-xs leading-snug text-stone-600">{vista === "relieve" ? (d.breve ?? d.detalle) : d.detalle}</dd>
               </div>
             </div>
           ))}
         </dl>}
-        <div className="space-y-2 border-t border-stone-200 p-3">
+        <Interpretacion
+          className="border-t border-stone-200"
+          sobre={`${aforo ? `caudal de ${aforo.punto.codigo}` : enAvance ? `avance de ${conAvance?.codigo ?? elegido ?? "la jurisdicción"}${base ? `, ${base} frente a ${avance.actual}` : ""}` : zona ? `zona ${zona.n}, ${lugarDeZona(zona).municipio}` : punto ? (punto.nombre.includes(punto.codigo) ? punto.nombre : `${punto.codigo}, ${punto.nombre}`) : `${v.nombre.toLowerCase()} de ${elegido ?? "la jurisdicción"}`}${enAvance ? "" : `, ${textoPeriodo}`}`}
+          // En carga, cuántos puntos superan su máximo y dónde está el mayor exceso lo dice el resumen de abajo.
+          frases={enCaudal ? (aforo ? interpretarPuntoCaudal(aforo, km) : interpretarCaudal(elegido ?? "la jurisdicción", filasAforo, km)) : enAvance ? (base ? (conAvance ? interpretarPuntoAvance(conAvance, base, avance.actual) : interpretarAvance(elegido ?? "la jurisdicción", deAvance, base, avance.actual)) : ["No hay un año anterior con el que se pueda comparar este periodo."]) : zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce ? interpretarCruce(cruce, cerca, km, false) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? []).filter((_, i, xs) => !enCarga || xs.length < 3 || i !== 1)}
+        />
+        <div className="border-t border-stone-200 p-2.5">
           <Link prefetch={false} href={enlace("municipio", { nombre: elegido })} className="flex items-center justify-center gap-1.5 rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
             Ficha ambiental de {elegido ?? "la jurisdicción"}
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
       </aside>
-      {!completa && <TablaColores titulo={`Tabla de colores: ${v.nombre.toLowerCase()}`} escalas={escalas} sinDato={!enZonas && !enCarga && !enAvance && !enCaudal} className="border-t border-stone-200 px-4 py-3 lg:col-span-2" />}
-      <div data-guia="interpretacion" className="lg:col-span-2">
-      <Interpretacion
-        className="border-t border-stone-200"
-        sobre={`${aforo ? `caudal de ${aforo.punto.codigo}` : enAvance ? `avance de ${conAvance?.codigo ?? elegido ?? "la jurisdicción"}${base ? `, ${base} frente a ${avance.actual}` : ""}` : zona ? `zona ${zona.n}, ${lugarDeZona(zona).municipio}` : punto ? (punto.nombre.includes(punto.codigo) ? punto.nombre : `${punto.codigo}, ${punto.nombre}`) : `${v.nombre.toLowerCase()} de ${elegido ?? "la jurisdicción"}`}${enAvance ? "" : `, ${textoPeriodo}`}`}
-        // En carga, cuántos puntos pasan y dónde más sobra lo dice el resumen de abajo.
-        frases={enCaudal ? (aforo ? interpretarPuntoCaudal(aforo, km) : interpretarCaudal(elegido ?? "la jurisdicción", filasAforo, km)) : enAvance ? (base ? (conAvance ? interpretarPuntoAvance(conAvance, base, avance.actual) : interpretarAvance(elegido ?? "la jurisdicción", deAvance, base, avance.actual)) : ["No hay un año anterior con el que se pueda comparar este periodo."]) : zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce ? interpretarCruce(cruce, cerca, km, false) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? []).filter((_, i, xs) => !enCarga || xs.length < 3 || i !== 1)}
-      />
-      </div>
     </section>
     {enAvance && base && <AvanceCorrientes key={`${elegido}|${conAvance?.codigo}`} lugar={elegido ?? "la jurisdicción"} puntos={deAvance} base={base} actual={avance.actual} elegido={conAvance?.codigo} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
     {enCaudal && <CaudalPuntos lugar={elegido ?? "la jurisdicción"} filas={filasAforo} km={km} elegido={aforo?.punto.id} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}

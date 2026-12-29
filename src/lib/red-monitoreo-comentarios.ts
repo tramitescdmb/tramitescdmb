@@ -416,26 +416,19 @@ type Celda = { cumplen: number; total: number } | null;
 export function comentarioRios({
   p,
   puntos,
-  cambio,
   parametros,
   filas,
 }: {
   p: Parametro;
   puntos: PuntoRio[];
-  cambio: { de: PuntoRio; a: PuntoRio } | null;
   parametros: Pick<Parametro, "nombre">[];
   filas: { codigo: string; celdas: Celda[] }[];
 }): Apartado[] {
   const categoria = (v: number) => (p.codigo === "ICA7" ? ` (${CATEGORIAS_AGUA[categoriaAgua(v)].nombre})` : "");
   let recorrido: string | null = null;
   let objetivos: string | null = null;
-  if (puntos.length > 1) {
-    const [a, b] = [puntos[0], puntos[puntos.length - 1]];
-    recorrido = unir([
-        `De aguas arriba a aguas abajo, la mediana pasa de ${k(medida(p, a.valor))}${categoria(a.valor)} en ${a.codigo} a ${k(medida(p, b.valor))}${categoria(b.valor)} en ${b.codigo}.`,
-        cambio && `El mayor deterioro entre puntos consecutivos está entre ${cambio.de.codigo} y ${cambio.a.codigo}, de ${p.codigo === "ICA7" ? textoIca7(cambio.de.valor) : numero(cambio.de.valor)} a ${medida(p, cambio.a.valor)}.`,
-      ]);
-  } else if (puntos.length === 1) {
+  // Con varios puntos, el recorrido y el mayor deterioro son las cifras que abren la pantalla.
+  if (puntos.length === 1) {
     recorrido = `Solo ${puntos[0].codigo} tiene muestras en el periodo, con una mediana de ${k(medida(p, puntos[0].valor))}${categoria(puntos[0].valor)}.`;
   }
   const porParametro = parametros
