@@ -4,7 +4,7 @@ import Link from "next/link";
 import { guiaPermitida } from "@/lib/asistente/buscador";
 import type { Guia } from "@/lib/asistente/guias";
 import { GUIAS_RED, TEMAS_RED } from "@/lib/asistente/guias-red-monitoreo";
-import { CATEGORIAS_ICA, CONTAMINANTES_NIVEL, cortesIca, PARAMETROS, REDES, umbralesNivel, type Red } from "@/lib/red-monitoreo";
+import { CATEGORIAS_ICA, CONTAMINANTES_NIVEL, cortesIca, PARAMETROS, umbralesNivel, type Red } from "@/lib/red-monitoreo";
 import { explicarParametro } from "@/lib/red-monitoreo-parametros";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
 import { FICHA_AYUDA } from "@/lib/red-monitoreo-fichas";
@@ -155,24 +155,22 @@ function Icos() {
   );
 }
 
-function Definiciones() {
-  return (Object.keys(REDES) as Red[]).map((red) => (
-    <section key={red} className="mt-3">
-      <h4 className="text-sm font-semibold text-stone-900">{REDES[red].nombre}</h4>
-      <dl className="mt-1 divide-y divide-stone-100 text-sm">
+function Definiciones({ red }: { red: Red }) {
+  return (
+      <dl className="mt-3 gap-x-8 text-sm md:columns-2 print:columns-2">
         {PARAMETROS.filter((p) => p.red === red).map((p) => (
-          <div key={p.codigo} className="break-inside-avoid gap-x-6 py-2 md:grid md:grid-cols-[1fr_3fr] print:grid print:grid-cols-[1fr_3fr]">
+          <div key={p.codigo} className="break-inside-avoid border-b border-stone-100 py-2">
             <dt className="font-medium text-stone-900">{p.nombre}</dt>
             <dd className="text-stone-700">{explicarParametro(red, p.codigo)}</dd>
           </div>
         ))}
       </dl>
-    </section>
-  ));
+  );
 }
 
+const PARAMETROS_DE: Record<Red, string> = { AIRE: "Parámetros del aire", MDC: "Parámetros del agua", RHC: "Parámetros de lluvia, temperatura y nivel" };
+
 const REFERENCIA: Record<string, () => ReactNode> = {
-  "red-parametros": Definiciones,
   "red-ica-aire": CategoriasAire,
   "red-limites-aire": LimitesAire,
   "red-niveles": RangosNiveles,
@@ -180,16 +178,16 @@ const REFERENCIA: Record<string, () => ReactNode> = {
   "red-indices-contaminacion": Icos,
 };
 
-function Articulo({ guia, tema }: { guia: Guia; tema: string }) {
+function Articulo({ guia, tema, red }: { guia: Guia; tema: string; /** La definición de los parámetros sale por red. */ red?: Red }) {
   const Referencia = REFERENCIA[guia.id] as (() => ReactNode) | undefined;
   // En los índices, la referencia ya trae lo que la guía del asistente resume en pasos.
   const pasos = guia.id === "red-indices-contaminacion" ? [] : (guia.pasos ?? []);
   const enlaces = guia.enlaces?.filter((e) => !e.href.startsWith("/red-monitoreo/ayuda")) ?? [];
   const Lista = guia.sinOrden || guia.id === "red-vistas" ? "ul" : "ol";
   return (
-    <article id={guia.id} className={`scroll-mt-20 rounded-md border border-stone-200 bg-white px-5 py-4 ${Referencia ? "" : "break-inside-avoid"}`}>
+    <article id={red && red !== "AIRE" ? `${guia.id}-${red}` : guia.id} className={`scroll-mt-20 rounded-md border border-stone-200 bg-white px-5 py-4 ${Referencia || red ? "" : "break-inside-avoid"}`}>
       <p className="text-xs text-stone-600">{tema}</p>
-      <h3 className="mt-0.5 flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={guia.id} className="h-5 w-5 text-cdmb-600" />{guia.titulo}</h3>
+      <h3 className="mt-0.5 flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={guia.id} className="h-5 w-5 text-cdmb-600" />{red ? PARAMETROS_DE[red] : guia.titulo}</h3>
       <p className="mt-1 text-sm text-stone-800">{guia.respuesta}</p>
       {pasos.length > 0 && (
         <Lista className={`mt-2 space-y-1 pl-5 text-sm text-stone-800 ${Lista === "ul" ? "list-disc" : "list-decimal"}`}>
@@ -198,6 +196,7 @@ function Articulo({ guia, tema }: { guia: Guia; tema: string }) {
           ))}
         </Lista>
       )}
+      {red && <Definiciones red={red} />}
       {Referencia && <Referencia />}
       {guia.nota && <p className="mt-2 text-xs text-stone-600">{guia.nota}</p>}
       {enlaces.length > 0 && (
@@ -227,7 +226,7 @@ export default async function AyudaRedPage() {
           <BotonImprimir texto="Guardar en PDF" />
         </div>
       </div>
-      <UnoALaVez rotulo="Temas de ayuda" resultados={temas.flatMap((t) => t.guias.map((g) => ({ nombre: g.titulo.replace(/: algoritmo y qué demuestra$/, ""), icono: g.id, grupo: t.titulo, contenido: <Articulo guia={g} tema={t.titulo} /> })))} />
+      <UnoALaVez rotulo="Temas de ayuda" resultados={temas.flatMap((t) => t.guias.flatMap((g) => g.id === "red-parametros" ? (Object.keys(PARAMETROS_DE) as Red[]).map((red) => ({ nombre: PARAMETROS_DE[red], icono: g.id, grupo: t.titulo, contenido: <Articulo guia={g} tema={t.titulo} red={red} /> })) : [{ nombre: g.titulo.replace(/: algoritmo y qué demuestra$/, ""), icono: g.id, grupo: t.titulo, contenido: <Articulo guia={g} tema={t.titulo} /> }]))} />
     </div>
   );
 }

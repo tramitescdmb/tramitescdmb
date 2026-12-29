@@ -5,6 +5,9 @@ import { interpretarEscenario, puntosEscenario, simular } from "@/lib/red-monito
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { TarjetaTablero } from "@/components/tablero";
 import { CABE, PASA } from "@/components/red-monitoreo/CargaAdmisible";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
+import { Plegado } from "@/components/red-monitoreo/Plegado";
+import { plural } from "@/lib/red-monitoreo-formato";
 import { Formula } from "@/components/red-monitoreo/Formula";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
@@ -64,7 +67,7 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
             <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: PASA }} aria-hidden />Seguiría con exceso</span>
             <span className="flex items-center gap-1.5"><span className="h-3.5 w-0.5 bg-stone-900 [print-color-adjust:exact]" aria-hidden />Raya negra: reducción elegida</span>
           </p>
-          <ol className="space-y-1">
+          <Extenso total={plural(r.exceden.length, "punto", "puntos")}><ol className="space-y-1">
             {r.exceden.map((p) => (
               <li key={p.codigo} aria-current={p.codigo === foco ? "true" : undefined} className={`grid gap-x-4 gap-y-1 rounded px-2 py-1 sm:grid-cols-[11rem_minmax(0,1fr)_14rem] sm:items-center ${p.codigo === foco ? "bg-cdmb-100" : ""}`}>
                 <span className="text-sm leading-tight"><span className="font-medium text-stone-900">{p.codigo}</span><span className="block text-xs text-stone-600">{[p.corriente, p.municipio].filter(Boolean).join(", ")}</span></span>
@@ -75,16 +78,15 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
                 <span className="text-xs leading-tight tabular-nums text-stone-600"><strong className="block text-sm font-semibold text-stone-900">Necesita {p.menorQue && "hasta "}{p.necesita} %</strong>de {p.menorQue && "< "}{kilos(p.kg)} a {kilos(p.admite)} kg/día</span>
               </li>
             ))}
-          </ol>
+          </ol></Extenso>
         </>
       )}
       <Interpretacion frases={todos.length ? interpretarEscenario(donde, suyos, reduccion) : [`Ningún punto de ${lugar} tiene carga y objetivo de calidad para comparar en estas fechas.`]} className="mt-4 rounded-md" />
       {peor && (
-        <div className="mt-4 border-t border-stone-200 pt-3">
-          <h3 className="text-sm font-semibold text-stone-900">Fórmula y cálculo en {peor.codigo}</h3>
+        <Plegado titulo={`Fórmula y cálculo en ${peor.codigo}`} className="mt-4">
           <Formula latex={tex`\begin{aligned} R_{min} &= \left(1 - \frac{C_{adm}}{C_c}\right) \times 100 \\ &= \left(1 - \frac{${peor.admite.toLocaleString("es-CO", { maximumFractionDigits: 1 }).replace(",", "{,}")}}{${peor.kg.toLocaleString("es-CO", { maximumFractionDigits: 1 }).replace(",", "{,}")}}\right) \times 100 \approx ${peor.necesita}\ \% \end{aligned}`} />
           <p className="text-xs leading-relaxed text-stone-600">R<sub>min</sub>: reducción mínima, aproximada al entero de arriba. C<sub>c</sub>: carga que lleva el punto. C<sub>adm</sub>: carga máxima. Su origen, con tablas y campos, está en «Sustento técnico».</p>
-        </div>
+        </Plegado>
       )}
     </TarjetaTablero>
   );

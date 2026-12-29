@@ -63,7 +63,8 @@ function Normas({ normas, descarga }: { normas: Norma[]; descarga: boolean }) {
 }
 
 const TRAMOS = Object.values(UNIDADES).map((u) => ({ ...u, tramos: Object.entries(u.tramos).map(([clave, t]) => ({ clave, uso: t.uso, objetivos: t.objetivos as Record<string, Objetivo> })) }));
-const CON_OBJETIVO = PARAMETROS.filter((p) => p.red === "MDC" && TRAMOS.some((u) => u.tramos.some((t) => t.objetivos[p.codigo])));
+/** Solo los parámetros que tienen objetivo en la corriente. */
+const conObjetivo = (u: (typeof TRAMOS)[number]) => PARAMETROS.filter((p) => p.red === "MDC" && u.tramos.some((t) => t.objetivos[p.codigo]));
 
 export default async function NormativaPage() {
   const { puede, descarga } = await accesoRedMonitoreo();
@@ -88,58 +89,6 @@ export default async function NormativaPage() {
         <Normas normas={NORMAS_AGUA} descarga={descarga} />
       </TarjetaTablero>
           ) },
-          { nombre: "Objetivos de calidad por tramo", icono: "Objetivos de calidad", contenido: (
-      <TarjetaTablero icon={Scale} titulo="Objetivos de calidad por tramo" descripcion="Actos administrativos de la CDMB" detalle={FICHAS_NORMATIVA.objetivos} className="print:break-inside-auto!">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="border-b border-stone-200 text-left text-stone-500">
-              <tr>
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  Tramo
-                </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  Uso
-                </th>
-                {CON_OBJETIVO.map((p) => (
-                  <th key={p.codigo} scope="col" className="px-2 py-2 text-center align-bottom font-medium">
-                    {p.nombre.replace(/^Demanda .*\((.+)\)$/, "$1")}
-                    {p.unidad && <span className="block font-normal whitespace-nowrap">{p.unidad}</span>}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            {TRAMOS.map((u) => {
-              const acto = ACTOS_OBJETIVOS[u.norma];
-              return (
-                <tbody key={u.nombre} className="break-inside-avoid divide-y divide-stone-100 border-b border-stone-200">
-                  <tr>
-                    <th colSpan={2 + CON_OBJETIVO.length} scope="colgroup" className="bg-stone-50 px-2 py-1.5 text-left text-sm font-semibold text-stone-900 [print-color-adjust:exact]">
-                      {u.nombre}
-                      <span className="block text-xs font-normal text-stone-600">
-                        {u.norma}, {acto.cita}. {acto.objeto}. Expedido el {acto.fecha}.
-                      </span>
-                    </th>
-                  </tr>
-                  {u.tramos.map((t) => (
-                    <tr key={t.clave}>
-                      <th scope="row" className="py-1.5 pr-3 pl-2 text-left font-medium whitespace-nowrap text-stone-800">
-                        {t.clave}
-                      </th>
-                      <td className="py-1.5 pr-3 text-stone-700">{t.uso}</td>
-                      {CON_OBJETIVO.map((p) => (
-                        <td key={p.codigo} className="px-2 py-1.5 text-center whitespace-nowrap tabular-nums text-stone-800">
-                          {t.objetivos[p.codigo] && textoObjetivo(t.objetivos[p.codigo])}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              );
-            })}
-          </table>
-        </div>
-      </TarjetaTablero>
-          ) },
           { nombre: "Índices técnicos del agua", icono: "Resultado", contenido: (
       <TarjetaTablero icon={FlaskConical} titulo="Índices técnicos del agua sin límite de cumplimiento" detalle={FICHAS_NORMATIVA.metodos}>
         <ul className="grid gap-x-8 gap-y-3 text-sm md:grid-cols-3 print:grid-cols-3">
@@ -153,6 +102,45 @@ export default async function NormativaPage() {
         </ul>
       </TarjetaTablero>
           ) },
+          ...TRAMOS.map((u) => ({ nombre: u.nombre, icono: "Corrientes hídricas", grupo: "Objetivos de calidad por corriente", contenido: (
+      <TarjetaTablero icon={Scale} titulo={`Objetivos de calidad: ${u.nombre}`} descripcion={`${u.norma}, ${ACTOS_OBJETIVOS[u.norma].cita}. ${ACTOS_OBJETIVOS[u.norma].objeto}. Expedido el ${ACTOS_OBJETIVOS[u.norma].fecha}.`} detalle={FICHAS_NORMATIVA.objetivos} className="print:break-inside-auto!">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="border-b border-stone-200 text-left text-stone-500">
+              <tr>
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Tramo
+                </th>
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Uso
+                </th>
+                {conObjetivo(u).map((p) => (
+                  <th key={p.codigo} scope="col" className="px-2 py-2 text-center align-bottom font-medium">
+                    {p.nombre.replace(/^Demanda .*\((.+)\)$/, "$1")}
+                    {p.unidad && <span className="block font-normal whitespace-nowrap">{p.unidad}</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+                  {u.tramos.map((t) => (
+                    <tr key={t.clave}>
+                      <th scope="row" className="py-1.5 pr-3 pl-2 text-left font-medium whitespace-nowrap text-stone-800">
+                        {t.clave}
+                      </th>
+                      <td className="py-1.5 pr-3 text-stone-700">{t.uso}</td>
+                      {conObjetivo(u).map((p) => (
+                        <td key={p.codigo} className="px-2 py-1.5 text-center whitespace-nowrap tabular-nums text-stone-800">
+                          {t.objetivos[p.codigo] && textoObjetivo(t.objetivos[p.codigo])}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+        </div>
+      </TarjetaTablero>
+          ) })),
         ]}
       />
     </div>

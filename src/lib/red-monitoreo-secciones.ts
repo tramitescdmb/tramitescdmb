@@ -252,11 +252,12 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
 };
 
 /** Lo que explica cada paso de la carga contaminante. */
-export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4, string> = {
+export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4 | 5, string> = {
   1: "Compara la carga que lleva el río en cada punto con su carga máxima, que es la que podría llevar sin incumplir el objetivo de calidad. La barra es la que lleva y la raya negra, la máxima. Si la barra pasa la raya hay exceso: esos son los kilogramos por día que habría que reducir.",
   2: "Sigue el río en el sentido del agua y compara cada punto con el siguiente. Donde la carga aumenta, está entrando contaminación. El tramo con mayor aumento es el primero donde se buscan vertimientos y se verifica si cumplen.",
   3: "Muestra los trámites ambientales con resolución de fondo que hay a 1, 2 o 5 km del punto, en línea recta. Indica qué expedientes revisar antes de la visita. Que un trámite esté cerca no prueba que cause la contaminación.",
   4: "Se elige cuánto bajaría la carga y la pantalla dice cuántos puntos pasarían a cumplir su objetivo de calidad. Ayuda a fijar una meta para cada río. Es una cuenta con la última muestra de cada punto; no predice qué obra logra esa reducción.",
+  5: "Muestra la cuenta de un punto con sus datos: el caudal que se midió, la contaminación que encontró el laboratorio y el resultado en kilogramos por día. Al tocar un punto en el mapa, la cuenta cambia a ese punto.",
 };
 
 /** Lo que quiere decir cada término técnico. Sale al pie de la descripción que lo usa, en este orden. */

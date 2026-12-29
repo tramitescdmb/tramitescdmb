@@ -68,15 +68,15 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
         </>
       )}
 
+      {d && (
+        <TarjetaTablero icon={MapPinned} titulo="Frente a lo normal, por municipio" descripcion={nombreMes(mes)}>
+          <MapaLluvia municipios={d.municipios} resaltado={municipio} />
+        </TarjetaTablero>
+      )}
       <UnoALaVez
         rotulo="Resultados de la lluvia"
         resultados={[
           ...(d ? [
-          { nombre: "Mapa frente a lo normal", icono: "Frente al año anterior", contenido: (
-            <TarjetaTablero icon={MapPinned} titulo="Frente a lo normal, por municipio" descripcion={nombreMes(mes)}>
-              <MapaLluvia municipios={d.municipios} resaltado={municipio} />
-            </TarjetaTablero>
-          ) },
           { nombre: "Lluvia por municipio", icono: "Municipio", contenido: (
             <TarjetaTablero icon={CloudRain} titulo="Lluvia estimada por municipio" descripcion={`${nombreMes(mes)}, en milímetros`}>
               <table className="w-full text-sm">

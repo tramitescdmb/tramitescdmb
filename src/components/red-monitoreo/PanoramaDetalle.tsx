@@ -97,6 +97,7 @@ export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridade
   const rio = abierta?.donde === donde ? abierta.rio : undefined;
   const lugar = elegido ?? "la jurisdicción";
   const propios = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (elegido ? x.municipio === elegido : x.municipio));
+  const carga = { lugar, puntos: propios(puntos), frases: frasesCarga, interno, conMunicipio: !elegido, foco: punto?.codigo };
   if (vista === "carga")
     return (
       <PasosCarga
@@ -120,7 +121,8 @@ export function PanoramaDetalle({ vista, elegido, municipios, puntos, prioridade
           }}
         />
           ),
-          1: <CargaLugar lugar={lugar} puntos={propios(puntos)} frases={frasesCarga} interno={interno} conMunicipio={!elegido} foco={punto?.codigo} />,
+          1: <CargaLugar parte="comparacion" {...carga} />,
+          5: <CargaLugar parte="calculo" {...carga} />,
           2: <RecorridoCargas key={`${donde}|${rio}`} {...{ recorridos, interno }} inicio={rio ? { rio } : inicio} municipio={elegido} punto={punto?.codigo} />,
           3: permisos && <CrucePermisos lugar={punto?.codigo ?? lugar} datos={permisos} puntos={(punto ? [punto] : propios(puntos)).flatMap(paraCruce)} radio={radio} unico={Boolean(punto)} />,
           4: <EscenarioCarga lugar={lugar} puntos={propios(puntos)} foco={punto?.codigo} />,

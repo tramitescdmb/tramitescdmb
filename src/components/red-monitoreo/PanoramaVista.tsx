@@ -83,6 +83,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   const elegir = (m: string | null, p: PuntoPanorama | null = null) => {
     setElegido(m);
     setTocado(p?.id ?? null);
+    // Con la comparación abierta, tocar un punto lleva a su cuenta.
+    if (p?.carga) setPaso((x) => (x === 1 ? 5 : x));
     setZonaId(null);
   };
   const [zonaId, setZonaId] = useState<string | null>(null);

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { ArrowLeft, TrendingUp } from "lucide-react";
 import { avanceCorrientes, avancePunto, avanceTotal, conSigno, ORDEN_SENTIDO, parte, puntosDe, SENTIDOS, textoCambio, type Cambio, type PuntoAvance } from "@/lib/red-monitoreo-avance";
 import { plural } from "@/lib/red-monitoreo-formato";
 import { TarjetaTablero } from "@/components/tablero";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 /** El cumplimiento de antes (círculo vacío) y el de ahora (lleno), sobre una escala de 0 a 100 %. */
@@ -75,13 +77,18 @@ const REJILLA = "grid items-center gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,1.1fr)
 
 /** Debajo del mapa: cada corriente, de la que más desmejoró a la que más mejoró, y sus puntos. */
 export function AvanceCorrientes({ lugar, puntos, base, actual, elegido, alElegir }: { lugar: string; puntos: PuntoAvance[]; base: string; actual: string; elegido?: string; alElegir: (p: PuntoAvance) => void }) {
+  const [abierto, setAbierto] = useState<string>();
   const corrientes = avanceCorrientes(puntos, base);
   if (!corrientes.length) return null;
-  return (
+  // Primero las que requieren intervención.
+  const grupos = (["desmejora", "igual", "mejora", "poco"] as const).flatMap((s) => { const suyas = corrientes.filter((c) => c.sentido === s); return suyas.length ? [{ nombre: `${SENTIDOS[s].varias} (${suyas.length})`, suyas }] : []; });
+  // Un punto tocado en el mapa abre el grupo de su corriente. Este bloque se arma de nuevo con cada punto.
+  const inicial = grupos.find((g) => g.suyas.some((c) => c.puntos.some((p) => p.punto.codigo === elegido))) ?? grupos[0];
+  const tarjeta = (suyas: typeof corrientes, grupo: string) => (
     <TarjetaTablero
       icon={TrendingUp}
       titulo={`Avance de las corrientes de ${lugar}`}
-      descripcion={`${base} frente a ${actual}`}
+      descripcion={`${grupo}. ${base} frente a ${actual}`}
       detalle={
         <Presentacion
           item={{
@@ -100,7 +107,7 @@ export function AvanceCorrientes({ lugar, puntos, base, actual, elegido, alElegi
       </p>
       <div className={`${REJILLA} hidden border-b border-stone-200 pb-1.5 text-xs font-medium text-stone-600 sm:grid`}><span>Corriente</span><span className="flex justify-between"><span>0 %</span><span>50 %</span><span>100 %</span></span><span>Cumplimiento</span><span>Cambio</span></div>
       <ul className="divide-y divide-stone-200">
-        {corrientes.map((c) => (
+        {suyas.map((c) => (
           <li key={c.corriente}>
             <details className="group" open={c.puntos.some((p) => p.punto.codigo === elegido) || undefined}>
               <summary className={`${REJILLA} cursor-pointer py-2.5 text-sm hover:bg-stone-50`}>
@@ -128,4 +135,5 @@ export function AvanceCorrientes({ lugar, puntos, base, actual, elegido, alElegi
       <p className="mt-3 text-xs leading-relaxed text-stone-600">Entre paréntesis, la diferencia en puntos porcentuales. Solo entran los puntos y parámetros medidos en las dos fechas, con los objetivos de calidad vigentes. Un punto queda por fuera si no tiene muestras en {base}, no se midió en {actual} o no tiene objetivo de calidad.</p>
     </TarjetaTablero>
   );
+  return <UnoALaVez rotulo="Corrientes según su cambio" mando={{ elegido: abierto ?? inicial.nombre, alElegir: setAbierto }} resultados={grupos.map((g) => ({ nombre: g.nombre, icono: "Evolución anual", contenido: tarjeta(g.suyas, g.nombre.replace(/ \(.*/, "")) }))} />;
 }
