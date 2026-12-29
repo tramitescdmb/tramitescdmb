@@ -101,6 +101,8 @@ const ICONOS: Record<string, LucideIcon> = {
   "Carga contaminante de las corrientes": Factory,
   Tablero: LayoutDashboard,
   Visor: Mapa,
+  "Jurisdicción y municipios": Mountain,
+  "Tablero por red": LayoutDashboard,
   "Visor de la Red de Monitoreo": Mapa,
   "Consulta de datos": ChartLine,
   "Cumplimiento normativo": Scale,

@@ -73,8 +73,8 @@ export function EnlaceVista({ href, nombre }: { href: string; nombre: "Análisis
   );
 }
 
-/** Un cuadro por inferencia: el algoritmo, los datos que se cruzan y lo que resulta; cada uno lleva a su gráfica y explicación. */
-export function Cruces({ filas, items }: { filas: InferenciaDe[]; items: Record<string, Item> }) {
+/** Un cuadro por inferencia: los datos que se cruzan y lo que resulta; cada uno lleva a su gráfica y explicación. */
+export function Cruces({ filas }: { filas: InferenciaDe[] }) {
   return (
     <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 print:grid-cols-2">
       {filas.map((f, i) => (
@@ -85,9 +85,6 @@ export function Cruces({ filas, items }: { filas: InferenciaDe[]; items: Record<
                 <Icono de={f.titulo} className="h-[1.125rem] w-[1.125rem]" />
               </span>
               <span className="min-w-0 text-[13px] font-semibold leading-tight text-cdmb-700">{f.enunciado}</span>
-            </span>
-            <span className="text-[11px] leading-4 text-stone-600">
-              Algoritmo: <span className="font-semibold text-stone-800">{items[f.titulo].algoritmo}</span>
             </span>
             <span className="text-[15px] font-semibold leading-snug text-stone-900">{unida(f.sintesis)}</span>
             <span className="mt-auto flex flex-wrap items-center gap-1 text-[11px] leading-4 text-stone-600">

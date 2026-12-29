@@ -1,0 +1,90 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Icono } from "@/components/red-monitoreo/iconos";
+
+export type Resultado = { nombre: string; icono?: string; contenido: ReactNode };
+
+/**
+ * Muchos resultados sin una página larga: la lista a un lado y el elegido al otro. Un enlace a un ancla de adentro abre el resultado
+ * que la contiene. Al repetir la consulta se conserva el elegido. Impreso salen todos.
+ */
+export function UnoALaVez({ rotulo, resultados }: { rotulo: string; resultados: Resultado[] }) {
+  const [pedido, setPedido] = useState(resultados[0]?.nombre);
+  const caja = useRef<HTMLDivElement>(null);
+  const actual = Math.max(0, resultados.findIndex((r) => r.nombre === pedido));
+  const clave = `red-resultado:${rotulo}`;
+
+  const elegir = (nombre: string) => {
+    setPedido(nombre);
+    try {
+      sessionStorage.setItem(clave, nombre);
+    } catch {}
+    if ((caja.current?.getBoundingClientRect().top ?? 0) < 0) caja.current?.scrollIntoView();
+  };
+
+  useEffect(() => {
+    const abrir = () => {
+      const ancla = window.location.hash && document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+      const nombre = ancla && caja.current?.contains(ancla) ? ancla.closest<HTMLElement>("[data-resultado]")?.dataset.resultado : undefined;
+      if (nombre) {
+        setPedido(nombre);
+        requestAnimationFrame(() => caja.current?.scrollIntoView());
+      }
+      return Boolean(nombre);
+    };
+    if (!abrir()) {
+      try {
+        const guardado = sessionStorage.getItem(clave);
+        if (guardado) setPedido(guardado);
+      } catch {}
+    }
+    window.addEventListener("hashchange", abrir);
+    return () => window.removeEventListener("hashchange", abrir);
+  }, [clave]);
+
+  const mover = (i: number, atras: boolean) =>
+    resultados[i] && (
+      <button type="button" onClick={() => elegir(resultados[i].nombre)} className={`inline-flex min-w-0 items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-left text-sm font-medium text-cdmb-700 hover:bg-cdmb-50 ${atras ? "" : "ml-auto"}`}>
+        {atras && <ArrowLeft className="h-4 w-4 flex-none" aria-hidden />}
+        {resultados[i].nombre}
+        {!atras && <ArrowRight className="h-4 w-4 flex-none" aria-hidden />}
+      </button>
+    );
+
+  return (
+    <div ref={caja} className="scroll-mt-4 gap-5 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start print:block">
+      <nav aria-label={rotulo} data-guia="lista" className="mb-3 rounded-md border border-stone-200 bg-white p-2 lg:sticky lg:top-4 lg:mb-0 print:hidden">
+        <label className="block text-xs font-semibold text-stone-600 lg:hidden">
+          {rotulo}
+          <select value={resultados[actual]?.nombre} onChange={(e) => elegir(e.target.value)} className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm font-normal text-stone-900">
+            {resultados.map((r) => <option key={r.nombre}>{r.nombre}</option>)}
+          </select>
+        </label>
+        <p className="hidden px-2 pb-1.5 pt-1 text-xs font-semibold text-stone-600 lg:block">{rotulo}</p>
+        <ul className="hidden space-y-0.5 lg:block">
+          {resultados.map((r, i) => (
+            <li key={r.nombre}>
+              <button type="button" aria-current={i === actual ? "true" : undefined} onClick={() => elegir(r.nombre)} className={`flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-[13px] leading-snug ${i === actual ? "bg-cdmb-200 font-medium text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+                <Icono de={r.icono ?? r.nombre} className="mt-0.5 h-4 w-4 text-cdmb-700" />
+                {r.nombre}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="min-w-0" data-guia="resultado">
+        {resultados.map((r, i) => (
+          <div key={r.nombre} data-resultado={r.nombre} className={i === actual ? "print:mb-5" : "hidden print:mb-5 print:block"}>
+            {r.contenido}
+          </div>
+        ))}
+        <div className="mt-3 flex flex-wrap justify-between gap-2 print:hidden">
+          {mover(actual - 1, true)}
+          {mover(actual + 1, false)}
+        </div>
+      </div>
+    </div>
+  );
+}

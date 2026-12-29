@@ -566,7 +566,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
           })}
         </div>
         {filtro.redes.length < ORDEN.length && <input type="hidden" name="red" value={filtro.redes.join(",")} />}
-        <div className="flex flex-wrap items-end gap-3 [&_fieldset>div.relative]:flex-[0_1_11rem]">
+        <div data-guia="fechas" className="flex flex-wrap items-end gap-3 [&_fieldset>div.relative]:flex-[0_1_11rem]">
           {filtro.redes.some((r) => r !== "AIRE") ? (
             <fieldset className="text-xs font-medium text-stone-600">
               <legend>Dato en el mapa</legend>
@@ -719,7 +719,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                 {deZona ? "En la zona" : "En el mapa"}: {salida.length} {salida.length === 1 ? "punto" : "puntos"}
               </p>
               <p className="mb-2 text-[11px] leading-snug text-stone-600">{encendidas.length ? `Relacionados con: ${encendidas.map((c) => c.capa.etiqueta.toLowerCase().replace("aica", "AICA")).join(", ")}.` : "Encienda capas para relacionarlas en el reporte."}</p>
-              <div className="flex flex-wrap gap-2">
+              <div data-guia="reporte" className="flex flex-wrap gap-2">
                 <button type="button" disabled={!salida.length} onClick={reporte} className={ACCION}>
                   <FileText className="h-3.5 w-3.5" aria-hidden />
                   Reporte (PDF)

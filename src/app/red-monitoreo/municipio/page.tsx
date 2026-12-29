@@ -49,8 +49,10 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
   const lecturas = interpretar(p, f);
   return (
     <div className={HOJA}>
+      <div data-guia="municipio" className="space-y-5 print:contents">
       {periodos && <PeriodoPanorama ruta="/red-monitoreo/municipio" filtros={{ nombre: m }} periodo={periodo} {...periodos} />}
       <FiltroMunicipio municipios={p.municipios.map((x) => x.municipio)} elegido={m} enlace={(x) => `/red-monitoreo/municipio?${direccionRed({ nombre: x, ...periodo })}`} />
+      </div>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Link prefetch={false} href={`/red-monitoreo/panorama?${direccionRed({ ...periodo })}`} className="inline-flex items-center gap-1 text-xs font-medium text-cdmb-700 hover:underline print:hidden">
@@ -60,7 +62,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           <h1 className="text-3xl font-semibold text-stone-900">Ficha ambiental de {lugar}</h1>
           <p className="text-sm text-stone-600">{subtitulo(f)}. {periodo ? `Periodo: ${intervalo(periodo.desde, periodo.hasta)}.` : "Últimos datos cargados."}</p>
         </div>
-        <div className="print:hidden"><BotonImprimir texto="Ficha (PDF)" /></div>
+        <div data-guia="descargas" className="print:hidden"><BotonImprimir texto="Ficha (PDF)" /></div>
       </header>
       <DescripcionDe seccion="Ficha ambiental" />
       <EncabezadoImpreso filas={[[m ? "Municipio" : "Territorio", m ?? "Jurisdicción de la CDMB, 13 municipios"], ["Periodo", periodo ? intervalo(periodo.desde, periodo.hasta) : "Últimos datos cargados"], ["Fuentes", "Red de monitoreo de la CDMB, NASA IMERG, NASA FIRMS, IDEAM"]]} />

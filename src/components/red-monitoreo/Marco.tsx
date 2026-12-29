@@ -69,14 +69,14 @@ export function Presentacion({ titulo, objeto, descripcion = [], accion, childre
 
 /** Una vista por red: el cuadro de cada una dice hasta qué fecha tiene datos. `filtros` son los que se conservan al cambiar de red. */
 /** `encabezado` reemplaza en pantalla el título de la vista; impreso sale el título. */
-export async function MarcoRed({ vista, red, muestra, filtros, encabezado, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; filtros?: Record<string, string | undefined>; encabezado?: ReactNode; children: ReactNode }) {
+export async function MarcoRed({ vista, red, muestra, filtros, encabezado, seccion, children }: { vista: keyof typeof TITULOS; red: Red; muestra: string; filtros?: Record<string, string | undefined>; encabezado?: ReactNode; /** Su descripción, si no es la de la vista. */ seccion?: string; children: ReactNode }) {
   const [{ series }, cifras] = await Promise.all([catalogoRed(), cifrasRedes()]);
   const ultimos = new Map(ultimosDatos(series).map((u) => [u.red, u]));
   return (
     <div className={HOJA}>
       {encabezado}
       <div className={encabezado ? "hidden print:block" : undefined}>
-        <TituloVista titulo={TITULOS[vista]} muestra={muestra} red={red} />
+        <TituloVista titulo={TITULOS[vista]} seccion={seccion} muestra={muestra} red={red} />
       </div>
       <nav className="grid gap-2 sm:grid-cols-3 sm:gap-3 print:hidden" aria-label="Redes">
         {(Object.keys(REDES) as Red[]).map((r) => {

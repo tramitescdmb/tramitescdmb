@@ -5,7 +5,7 @@ import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 /** `csv`: dirección de la descarga con los filtros de la pantalla; sin ella solo queda el PDF. */
 export function BotonesDescarga({ csv }: { csv?: string }) {
   return (
-    <div className="flex flex-wrap gap-2 print:hidden">
+    <div data-guia="descargas" className="flex flex-wrap gap-2 print:hidden">
       {csv && (
         <a href={csv} className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50">
           <Download className="h-4 w-4" aria-hidden />
