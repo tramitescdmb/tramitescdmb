@@ -25,7 +25,7 @@ export function PanelCaudal({ filas, fila, cerca, km, alCambiar, alElegir, volve
             <h3 className="text-sm font-semibold text-stone-900">{p.codigo}</h3>
             <p className="text-xs text-stone-600">{[p.corriente, p.municipio].filter(Boolean).join(", ")}</p>
             <p className="mt-1 text-xl font-semibold leading-tight tabular-nums text-stone-900">{litros(p.caudal)}</p>
-            <p className="text-xs leading-snug tabular-nums text-stone-600">Aforo del {fechaTexto(p.fecha)}. {r === null ? `Tiene ${plural(p.anteriores, "aforo anterior", "aforos anteriores")}; se necesitan ${AFOROS} para comparar.` : `El ${textoRelacion(r)} del habitual, ${litros(p.habitual!)}.`}</p>
+            <p className="text-xs leading-snug tabular-nums text-stone-600">Medido el {fechaTexto(p.fecha)}. {r === null ? `Tiene ${plural(p.anteriores, "medición anterior", "mediciones anteriores")}; se necesitan ${AFOROS} para comparar.` : `El ${textoRelacion(r)} del habitual, ${litros(p.habitual!)}.`}</p>
           </div>
         </div>
         {cerca && <TramitesCerca titulo="Concesiones de aguas" primeros="Las más cercanas" cerca={cerca} km={km} alCambiar={alCambiar} />}
@@ -75,7 +75,7 @@ function Fila({ f, elegido, alElegir }: { f: FilaCaudal; elegido?: string; alEle
           {r !== null && <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${Math.max(1, Math.min(100, (r / TOPE) * 100))}%`, backgroundColor: NIVELES_CAUDAL[nivel].fondo }} />}
           {r !== null && <span className="absolute -inset-y-0.5 left-1/2 w-0.5 bg-stone-900" />}
         </span>
-        <span className="text-xs leading-tight tabular-nums text-stone-600"><strong className="block text-sm font-semibold text-stone-900">{r === null ? litros(p.caudal) : `${textoRelacion(r)} de lo habitual`}</strong>{r === null ? `${plural(p.anteriores, "aforo anterior", "aforos anteriores")}` : `${litros(p.caudal)}, habitual ${litros(p.habitual!)}`}</span>
+        <span className="text-xs leading-tight tabular-nums text-stone-600"><strong className="block text-sm font-semibold text-stone-900">{r === null ? litros(p.caudal) : `${textoRelacion(r)} de lo habitual`}</strong>{r === null ? `${plural(p.anteriores, "medición anterior", "mediciones anteriores")}` : `${litros(p.caudal)}, habitual ${litros(p.habitual!)}`}</span>
         {concesiones !== null && <span className="text-xs tabular-nums text-stone-600"><strong className="text-sm font-semibold text-stone-900">{concesiones}</strong> {concesiones === 1 ? "concesión" : "concesiones"}</span>}
       </button>
     </li>
@@ -94,8 +94,8 @@ export function CaudalPuntos({ lugar, filas, km, elegido, alElegir }: { lugar: s
     <TarjetaTablero
       icon={WavesArrowDown}
       titulo={`Caudal medido en los puntos de ${lugar}${conPermiso ? " y concesiones de aguas cercanas" : ""}`}
-      descripcion="Último aforo de cada punto frente a su caudal habitual"
-      detalle={<Presentacion item={{ algoritmo: conPermiso ? "Razón entre el último aforo y la mediana de los anteriores, y conteo por proximidad" : "Razón entre el último aforo y la mediana de los anteriores", mide: `Caudal del último aforo como porcentaje del habitual del mismo punto${conPermiso ? `, y concesiones de aguas con resolución a ${km} km o menos en línea recta` : ""}.`, objetivo: "Establecer en qué puntos corría menos agua de la habitual y dónde conviene revisar primero las captaciones." }} />}
+      descripcion="Última medición de cada punto frente a su caudal habitual"
+      detalle={<Presentacion item={{ algoritmo: conPermiso ? "Razón entre el último aforo y la mediana de los anteriores, y conteo por proximidad" : "Razón entre el último aforo y la mediana de los anteriores", mide: `Caudal de la última medición (aforo) como porcentaje del habitual del mismo punto${conPermiso ? `, y concesiones de aguas con resolución a ${km} km o menos en línea recta` : ""}.`, objetivo: "Establecer en qué puntos corría menos agua de la habitual y dónde conviene revisar primero las captaciones." }} />}
       className="print:break-inside-auto!"
     >
       <p className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-700">
@@ -110,8 +110,8 @@ export function CaudalPuntos({ lugar, filas, km, elegido, alElegir }: { lugar: s
         </details>
       )}
       <p className="mt-2 text-xs leading-relaxed text-stone-600">
-        Caudal habitual: mediana de los aforos anteriores del punto, con {AFOROS} o más.{comparables.some((f) => f.relacion! > ALTO) && ` La barra llega hasta el ${TOPE} %.`}
-        {sin > 0 && ` ${sin === 1 ? "No aparece 1 punto que tiene" : `No aparecen ${sin} puntos que tienen`} menos aforos anteriores.`}
+        Caudal habitual: valor central (mediana) de las mediciones anteriores del punto, con {AFOROS} o más.{comparables.some((f) => f.relacion! > ALTO) && ` La barra llega hasta el ${TOPE} %.`}
+        {sin > 0 && ` ${sin === 1 ? "No aparece 1 punto que tiene" : `No aparecen ${sin} puntos que tienen`} menos mediciones anteriores.`}
         {conPermiso && " Una misma concesión puede quedar cerca de varios puntos, por eso los conteos no se suman."}
       </p>
     </TarjetaTablero>

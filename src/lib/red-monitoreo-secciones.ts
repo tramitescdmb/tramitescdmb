@@ -37,7 +37,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TODAS,
   },
   "Minería de datos": {
-    sirve: "Establecer la tendencia de un parámetro, su variación estacional y los registros atípicos por verificar.",
+    sirve: "Saber si un parámetro sube o baja con los años, en qué meses cambia y qué datos raros hay que verificar.",
     uso: "Se eligen la red, el parámetro y la estación. «Análisis estadístico» da las cifras e «Inferencia técnica», su explicación probable.",
     datos: TRES,
     tablas: TODAS,
@@ -55,19 +55,19 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TABLAS.AIRE,
   },
   "Pronóstico del aire": {
-    sirve: "Estimar la probabilidad de superar el nivel máximo permisible y programar la vigilancia.",
+    sirve: "Estimar qué tan probable es que el aire supere el nivel máximo permisible y programar la vigilancia.",
     uso: "Se eligen el contaminante y la estación. La conclusión va acompañada de su margen de error.",
     datos: "Mediciones de las estaciones de la CDMB y puntos de incendio de la NASA",
     tablas: TABLAS.AIRE,
   },
   "Simulador del ICA7": {
-    sirve: "Estimar la reducción de concentraciones necesaria para que un tramo cambie de categoría o cumpla su objetivo.",
+    sirve: "Estimar cuánto debe bajar la contaminación para que un tramo cambie de categoría o cumpla su objetivo de calidad.",
     uso: "Se eligen la corriente y el periodo, y se fijan los porcentajes de reducción. El ICA7 se calcula de nuevo.",
     datos: "Muestras de agua de la CDMB con las siete variables del ICA7",
     tablas: TABLAS.MDC,
   },
   "Procesamiento de datos": {
-    sirve: "Sustentar el origen de los resultados, el volumen de datos y los controles de calidad aplicados.",
+    sirve: "Explicar de dónde salen los resultados, cuántos datos hay y cómo se revisan antes de usarlos.",
     uso: "Las etapas van en orden. Cada técnica indica en qué pantalla se aplica.",
     datos: "Registros cargados en el SIC y puntos de incendio de la NASA",
     tablas: TODAS,
@@ -78,7 +78,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     datos: "CDMB, NASA, IDEAM y Copernicus, según el análisis",
   },
   "Niveles máximos permisibles del aire": {
-    sirve: "Informar el cumplimiento anual de cada estación y la brecha frente a los límites que rigen desde 2030.",
+    sirve: "Informar si cada estación cumplió en el año y cuánto le falta para los límites que rigen desde 2030.",
     uso: "Se elige el año. Cada estación se lee por separado, contaminante por contaminante.",
     datos: `${DE_RED.AIRE} y Resolución 2254 de 2017`,
     tablas: TABLAS.AIRE,
@@ -90,7 +90,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TABLAS.AIRE,
   },
   "Objetivos de calidad del recurso hídrico": {
-    sirve: "Establecer el cumplimiento de cada corriente, el parámetro crítico y el tramo donde desmejora la calidad.",
+    sirve: "Saber si cada corriente cumple, qué parámetro está peor y en qué tramo desmejora el agua.",
     uso: "Se eligen la corriente, el parámetro y el periodo. Los puntos van de aguas arriba a aguas abajo.",
     datos: `${DE_RED.MDC}, y acuerdos y resoluciones de objetivos de calidad`,
     tablas: TABLAS.MDC,
@@ -101,17 +101,17 @@ export const SECCIONES: Record<string, Descripcion> = {
     datos: "Normas nacionales y actos administrativos de la CDMB",
   },
   "Lluvia por satélite": {
-    sirve: "Determinar el déficit o el exceso de lluvia de un mes frente a la normal, también en municipios con pocas estaciones.",
+    sirve: "Saber si en un mes llovió más o menos de lo normal, también en municipios con pocas estaciones.",
     uso: "Se elige el mes y, de forma opcional, el municipio.",
     datos: "NASA (satélite) e IDEAM (estaciones y normales)",
   },
   "Temperatura del aire": {
-    sirve: "Determinar la anomalía de temperatura del mes, como contexto de incendios, lluvia y calidad del aire.",
+    sirve: "Saber si el mes fue más cálido o más frío de lo normal, para entender los incendios, la lluvia y la calidad del aire.",
     uso: "Se elige el mes y, de forma opcional, el municipio.",
     datos: "NASA (modelo) e IDEAM (estaciones)",
   },
   Viento: {
-    sirve: "Determinar la dirección predominante del viento en cada estación y orientar la búsqueda de fuentes de emisión.",
+    sirve: "Saber de dónde viene el viento en cada estación y orientar la búsqueda de lo que contamina el aire.",
     uso: "Se elige el mes. En cada rosa, el gajo más largo apunta hacia donde vino el viento la mayor parte del tiempo.",
     datos: "Estaciones automáticas de la jurisdicción y modelo de la NASA",
   },
@@ -157,7 +157,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TODAS,
   },
   "Estado de la red": {
-    sirve: "Programar la revisión de las estaciones que dejaron de reportar o tienen baja captura de datos válidos.",
+    sirve: "Programar la revisión de las estaciones que dejaron de reportar o que entregan pocos datos válidos.",
     uso: "Se eligen el periodo, el parámetro y las estaciones. La lista de detenidas dice desde cuándo falta cada medición.",
     datos: DE_RED.AIRE,
     tablas: TABLAS.AIRE,
@@ -178,62 +178,62 @@ export const SECCIONES: Record<string, Descripcion> = {
 /** Cada vista de Panorama. */
 export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: string }> = {
   relieve: {
-    muestra: "Estado ambiental de los 13 municipios: aire, agua, carga contaminante, lluvia, incendios y áreas de conservación, sobre el relieve.",
-    sirve: "Presentar el diagnóstico general de la jurisdicción e identificar el tema o el municipio por revisar.",
+    muestra: "Cómo están el aire, el agua, la lluvia, los incendios y las áreas de conservación en los 13 municipios, sobre el mapa en relieve.",
+    sirve: "Presentar el estado general de la jurisdicción y encontrar el tema o el municipio que conviene revisar.",
     uso: "El municipio se elige en el mapa o en la lista. Las demás vistas del mapa muestran un solo tema.",
     datos: "Estaciones de aire y muestras de agua de la CDMB, satélites de la NASA y normales del IDEAM",
     tablas: `Aire: ${TABLAS.AIRE}. Agua: ${TABLAS.MDC}`,
   },
   zonas: {
-    muestra: "Agrupación de los puntos que incumplen sus objetivos de calidad, por cercanía (3 km o menos), con prioridad alta, media o baja. La prioridad se asigna por el exceso de carga de DBO5 y el porcentaje de cumplimiento.",
-    sirve: "Programar las visitas de control y seguimiento por orden de criticidad y agrupar los puntos de una misma salida.",
-    uso: "Al tocar un número salen el motivo, las veredas y, con permiso, los trámites con resolución que hay cerca.",
+    muestra: "Los lugares donde el agua no cumple su objetivo de calidad, reunidos en zonas de 3 km para visitarlos en una misma salida. Cada zona tiene prioridad alta, media o baja, según qué tanto incumple.",
+    sirve: "Decidir a dónde ir primero y organizar las visitas de control.",
+    uso: "Al tocar un número salen el motivo de la visita, las veredas y los trámites con resolución que hay cerca. Los trámites solo los ven los funcionarios autorizados a consultar expedientes.",
     datos: "Muestras de agua de la CDMB, objetivos de calidad, veredas y trámites con resolución",
     tablas: TABLAS.MDC,
   },
   agua: {
-    muestra: "Porcentaje de resultados que cumple el objetivo de calidad que la CDMB fijó para cada tramo de río o quebrada.",
-    sirve: "Identificar los municipios y puntos con menor cumplimiento, y el parámetro más alejado de su objetivo.",
+    muestra: "De cada 100 resultados de laboratorio y de campo, cuántos cumplen el objetivo de calidad que la CDMB fijó para ese tramo de río o quebrada.",
+    sirve: "Encontrar los municipios y los puntos que menos cumplen, y qué parámetro está más lejos de su objetivo.",
     uso: "Al tocar un municipio, debajo del mapa salen sus puntos, primero el de menor cumplimiento.",
     datos: "Muestras de agua de la CDMB, y acuerdos y resoluciones de objetivos de calidad",
     tablas: TABLAS.MDC,
   },
   avance: {
-    muestra: "Variación del cumplimiento de los objetivos de calidad entre dos años, por corriente y por punto. Se comparan los mismos puntos y los mismos parámetros en las dos fechas, y la diferencia se expresa en puntos porcentuales.",
-    sirve: "Verificar el resultado de la gestión: qué corrientes mejoraron, cuáles desmejoraron y qué parámetro explica el cambio.",
-    uso: "El periodo de arriba es la fecha reciente; sin periodo es el último año con muestras. En «Comparar con» se elige el año anterior. Al tocar un punto sale el detalle por parámetro.",
+    muestra: "Si el agua de cada río o quebrada mejoró o desmejoró entre dos años. Compara los mismos puntos y los mismos parámetros en las dos fechas. La diferencia se da en puntos porcentuales.",
+    sirve: "Verificar si la gestión dio resultado: qué ríos mejoraron, cuáles desmejoraron y en qué parámetro.",
+    uso: "Arriba se elige la fecha reciente; si no se elige, se usa el último año con muestras. En «Comparar con» se elige el año anterior. Al tocar un punto sale el cambio de cada parámetro.",
     datos: "Muestras de agua de la CDMB, y acuerdos y resoluciones de objetivos de calidad",
     tablas: TABLAS.MDC,
   },
   carga: {
-    muestra: "Carga contaminante: masa de una sustancia que transporta la corriente por unidad de tiempo, en kg/día. Es el producto del caudal (L/s) por la concentración (mg/L) y por 0,0864, según el Decreto 1553 de 2024. La carga que admite el punto se calcula igual, con la concentración máxima del objetivo de calidad. El exceso es la diferencia entre las dos.",
-    sirve: "Priorizar las corrientes por intervenir, cuantificar la reducción requerida en kg/día y programar las visitas de control a vertimientos.",
-    uso: "Al tocar una columna se abre el cálculo del punto. Debajo del mapa están el resumen para decidir y los pasos: exceso, tramo donde aumenta, trámites cercanos y escenario de reducción. Cada cifra corresponde al día de la muestra.",
-    datos: "Caudal aforado y concentración de laboratorio de la misma muestra. El límite sale de los acuerdos y resoluciones de objetivos de calidad. La carga es un valor calculado, no medido",
+    muestra: "Cuántos kilogramos de contaminación lleva el río en un día por cada punto, y cuántos puede llevar sin incumplir su objetivo de calidad. Si lleva más, la diferencia es el exceso de carga. Se calcula así: caudal × concentración × 0,0864, según el Decreto 1553 de 2024.",
+    sirve: "Saber qué ríos atender primero, cuántos kilogramos por día hay que reducir y dónde programar las visitas a los vertimientos.",
+    uso: "Al tocar una columna se abre la cuenta de ese punto. Debajo del mapa están el resumen para decidir y los pasos: exceso, tramo donde aumenta, trámites cercanos y escenario de reducción. Cada cifra vale para el día de la muestra.",
+    datos: "El caudal medido en campo y la concentración que dio el laboratorio en la misma muestra. El límite sale de los acuerdos y resoluciones de objetivos de calidad. La carga no se mide: se calcula con esos datos",
     tablas: "mdc_datoscampo (caudal), mdc_resultmue (concentración), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
   },
   caudal: {
-    muestra: "Caudal: volumen de agua que pasa por el punto en un segundo, en L/s. Se compara el último aforo con el caudal habitual del mismo punto, que es la mediana de los aforos anteriores. Con permiso, suma las concesiones de aguas con resolución que hay cerca.",
-    sirve: "Identificar los puntos donde corría menos agua de la habitual y orientar la revisión de las captaciones de esa zona.",
-    uso: "Los puntos en naranja tuvieron menos del 50 % de su caudal habitual. Al tocar un punto sale su aforo. No es un índice de uso del agua: el SIC no tiene el caudal otorgado de las concesiones.",
-    datos: "Caudal aforado por la CDMB al tomar cada muestra, y concesiones de aguas con resolución en SINCA 1.0 y Trámites 2.0",
+    muestra: "Cuánta agua pasaba por cada punto la última vez que se hizo un aforo, y si era más o menos que la habitual en ese mismo punto. También cuenta las concesiones de aguas cercanas, que son los permisos ambientales que la CDMB ya otorgó para tomar agua.",
+    sirve: "Encontrar los puntos donde corría menos agua de la habitual y decidir dónde revisar primero las captaciones.",
+    uso: "En naranja están los puntos con menos de la mitad de su caudal habitual. Al tocar uno salen su medición y las concesiones cercanas. Las concesiones solo las ven los funcionarios autorizados a consultar expedientes. No dice cuánta agua se toma: el SIC no tiene la cantidad autorizada en cada concesión.",
+    datos: "El caudal que la CDMB mide al tomar cada muestra, y las concesiones con resolución de SINCA 1.0 y Trámites 2.0",
     tablas: "mdc_datoscampo (caudal), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
   },
   lluvia: {
-    muestra: "Anomalía de lluvia: precipitación del periodo como porcentaje de la normal climatológica 1991-2020 de los mismos meses. 100 % es lo normal.",
-    sirve: "Identificar municipios con déficit de lluvia y contextualizar los caudales y las muestras de agua del periodo.",
+    muestra: "Cuánto llovió en cada municipio frente a lo normal de esos mismos meses. 100 % es lo normal, menos de 100 % es menos lluvia y más de 100 % es más lluvia.",
+    sirve: "Identificar los municipios donde llovió menos de lo normal y entender mejor los caudales y las muestras de agua de esas fechas.",
     uso: "Se elige el periodo. El mapa y las barras comparan los municipios.",
     datos: "NASA (satélite) y normales 1991-2020 del IDEAM",
   },
   incendios: {
-    muestra: "Conteo de puntos de incendio detectados por el sensor VIIRS dentro del límite de cada municipio.",
-    sirve: "Focalizar la prevención y el control en los municipios con mayor concentración de incendios.",
+    muestra: "Cuántos puntos de incendio detectó el satélite dentro de cada municipio.",
+    sirve: "Enfocar la prevención y el control en los municipios con más incendios.",
     uso: "El municipio se elige en el mapa o en la lista. Las barras traen también el número por cada 10.000 hectáreas, para comparar municipios de distinto tamaño.",
     datos: "NASA FIRMS, satélite NOAA-20",
   },
   territorio: {
-    muestra: "Porcentaje del municipio en páramo o en área protegida, por superposición de las capas oficiales con el límite municipal.",
-    sirve: "Verificar la presencia de áreas de conservación en la evaluación de trámites y en la planeación de visitas.",
+    muestra: "Qué parte de cada municipio está en páramo o en área protegida, según los mapas oficiales.",
+    sirve: "Saber si hay áreas de conservación antes de evaluar un trámite o programar una visita.",
     uso: "Al tocar un municipio salen sus porcentajes de páramo y de área protegida.",
     datos: "Límites oficiales de páramos, áreas protegidas y municipios",
   },
@@ -241,10 +241,38 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
 
 /** Lo que explica cada paso de la carga contaminante. */
 export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4, string> = {
-  1: "Compara en cada punto la carga calculada con la carga que admite. La barra es la carga que lleva y la raya negra, la que admite. Si la barra pasa la raya hay exceso, y la diferencia en kg/día es la reducción requerida para cumplir el objetivo de calidad.",
-  2: "Balance de carga entre puntos consecutivos, de aguas arriba a aguas abajo. El tramo con mayor aumento en kg/día es donde se debe verificar primero la existencia y el cumplimiento de los vertimientos.",
-  3: "Cruce espacial de cada punto con los trámites que tienen resolución, en un radio de 1, 2 o 5 km en línea recta. Indica qué expedientes revisar antes de la visita. La cercanía no prueba que un trámite cause la carga.",
-  4: "Calcula qué puntos entrarían en su objetivo de calidad si la carga de DBO5 bajara el porcentaje elegido. Apoya la definición de metas de reducción por corriente. Usa la última muestra con caudal; no reemplaza un modelo de calidad del agua.",
+  1: "Compara la carga que lleva el río en cada punto con la máxima que admite sin incumplir su objetivo de calidad. La barra es la que lleva y la raya negra, la que admite. Si la barra pasa la raya hay exceso: esos son los kilogramos por día que habría que reducir.",
+  2: "Sigue el río en el sentido del agua y compara cada punto con el siguiente. Donde la carga aumenta, está entrando contaminación. El tramo con mayor aumento es el primero donde se buscan vertimientos y se verifica si cumplen.",
+  3: "Muestra los trámites con resolución que hay a 1, 2 o 5 km del punto, en línea recta. Indica qué expedientes revisar antes de la visita. Que un trámite esté cerca no prueba que cause la contaminación.",
+  4: "Se elige cuánto bajaría la carga y la pantalla dice cuántos puntos pasarían a cumplir su objetivo de calidad. Ayuda a fijar una meta para cada río. Es una cuenta con la última muestra de cada punto; no predice qué obra logra esa reducción.",
+};
+
+/** Lo que quiere decir cada término técnico. Sale al pie de la descripción que lo usa, en este orden. */
+const TERMINOS: [nombre: string, donde: RegExp, significado: string][] = [
+  ["Aforo", /aforo/i, "medición que se hace en el río para saber cuánta agua pasa en ese momento."],
+  ["Caudal", /caudal/i, "cantidad de agua que pasa por un punto en un segundo. Se da en litros por segundo (L/s)."],
+  ["Caudal habitual", /caudal habitual/i, "el valor central de las mediciones anteriores del mismo punto: la mitad fue menor y la otra mitad, mayor."],
+  ["Concesión de aguas", /concesi[oó]n/i, "permiso ambiental para tomar agua de un río, una quebrada o un pozo."],
+  ["Captación", /captaci/i, "sitio y obra con los que se toma el agua."],
+  ["Carga contaminante", /\bcarga\b/i, "kilogramos de un contaminante que lleva el río en un día (kg/día)."],
+  ["Concentración", /concentraci[oó]n/i, "cantidad de contaminante en cada litro de agua (mg/L)."],
+  ["DBO5", /DBO5|\bcarga\b/i, "medida de la materia orgánica del agua, como la que traen las aguas residuales. Entre más alta, menos oxígeno queda para la vida acuática."],
+  ["Vertimiento", /vertimiento/i, "descarga de aguas usadas a un río, una quebrada, el alcantarillado o el suelo."],
+  ["Objetivo de calidad", /objetivos? de calidad/i, "valor que debe cumplir el agua de cada tramo, según su uso. Lo fija la CDMB."],
+  ["Parámetro", /par[aá]metro/i, "cada cosa que se mide, como el oxígeno del agua o las partículas del aire."],
+  ["Índice de calidad", /categoría del índice/i, "nota que resume las mediciones en una categoría, como Buena, Aceptable o Mala."],
+  ["Punto porcentual", /puntos? porcentual/i, "la resta de dos porcentajes: de 60 % a 73 % hay 13 puntos porcentuales."],
+  ["Corriente", /\bcorrientes?\b/i, "río o quebrada."],
+  ["Trámite con resolución", /tr[aá]mites? (con resoluci[oó]n|cercanos)/i, "solicitud ambiental que la CDMB ya decidió. No se incluyen las negadas, desistidas ni rechazadas."],
+  ["ICA7", /ICA7/, "nota de la calidad del agua, de 0 (muy mala) a 1 (buena), con siete mediciones."],
+  ["Material particulado", /material particulado/i, "polvo y humo muy finos que quedan en el aire y se pueden respirar."],
+  ["Nivel máximo permisible", /niveles? m[aá]ximos? permisibles?/i, "cantidad de contaminante en el aire que la norma no permite pasar."],
+  ["Lo normal", /lo normal|\bnormales\b/i, "promedio de los mismos meses entre 1991 y 2020, calculado por el IDEAM."],
+  ["Área protegida", /[aá]reas? protegida/i, "zona declarada por la ley para conservar la naturaleza."],
+];
+export const terminosDe = (d: Descripcion) => {
+  const texto = [d.muestra, d.sirve, d.uso, d.datos].join(" ");
+  return TERMINOS.filter(([, donde]) => donde.test(texto)).map(([nombre, , significado]) => ({ nombre, significado }));
 };
 
 /** Sin sesión no salen los nombres de las tablas. */
