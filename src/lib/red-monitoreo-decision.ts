@@ -53,7 +53,7 @@ export function resumirDecision(puntos: PuntoPanorama[], permisos: Permisos | nu
       return {
         sobra: null,
         datos: [
-          { rotulo: "Estado", cifra: `${menorQue ? "< " : ""}${kilos(kg)} kg/día`, texto: "Se conoce la carga, pero no si es más de la que admite." },
+          { rotulo: "Estado", cifra: `${menorQue ? "< " : ""}${kilos(kg)} kg/día`, texto: "Se conoce la carga, pero no hay una carga máxima con la cual compararla." },
           objetivo === null ? { rotulo: "Meta", cifra: "Sin definir", texto: `El punto no tiene objetivo de calidad para DBO5. ${medida}` } : { rotulo: "Meta", cifra: `${numero(objetivo)} mg/L o menos`, texto: medida },
         ],
         acciones: objetivo === null
@@ -64,7 +64,7 @@ export function resumirDecision(puntos: PuntoPanorama[], permisos: Permisos | nu
     return {
       sobra,
       datos: [
-        { rotulo: "Estado", cifra: balance(p.carga), texto: sobra ? `Hay que reducir el ${reduccionMinima(kg, admite)} % de la carga que lleva.` : "Lleva una carga que el río admite. No es prioridad por DBO5." },
+        { rotulo: "Estado", cifra: balance(p.carga), texto: sobra ? `Hay que reducir el ${reduccionMinima(kg, admite)} % de la carga que lleva.` : "No supera su carga máxima. No es prioridad por DBO5." },
         { rotulo: "Meta", cifra: `${numero(objetivo!)} mg/L o menos`, texto: medida },
       ],
       acciones: sobra ? accionesDe(p, permisos, km) : ["Mantener la toma de muestras con caudal para detectar si el margen se reduce.", "Revisar en «Zonas por visitar» si el punto incumple otros parámetros."],
@@ -75,11 +75,11 @@ export function resumirDecision(puntos: PuntoPanorama[], permisos: Permisos | nu
   if (!evaluados.length)
     return {
       sobra: null,
-      datos: [{ rotulo: "Estado", cifra: plural(suyos.length, "punto con carga", "puntos con carga"), texto: "Ninguno tiene un objetivo de calidad comparable para DBO5." }],
+      datos: [{ rotulo: "Estado", cifra: plural(suyos.length, "punto con carga", "puntos con carga"), texto: "Ninguno tiene un objetivo de calidad para comparar para DBO5." }],
       acciones: ["Evaluar si estas corrientes requieren un objetivo de calidad para DBO5.", "Mantener la toma de muestras con caudal, para tener con qué comparar."],
     };
   const pasan = evaluados.filter(pasa);
-  const estado = { rotulo: "Estado", cifra: `${pasan.length} de ${plural(evaluados.length, "punto", "puntos")}`, texto: pasan.length === 1 ? "Lleva más DBO5 de la que admite el río." : pasan.length ? "Llevan más DBO5 de la que admite el río." : "Ninguno lleva más DBO5 de la que admite el río." };
+  const estado = { rotulo: "Estado", cifra: `${pasan.length} de ${plural(evaluados.length, "punto", "puntos")}`, texto: pasan.length === 1 ? "Supera su carga máxima de DBO5." : pasan.length ? "Superan su carga máxima de DBO5." : "Ninguno supera su carga máxima de DBO5." };
   if (!pasan.length) return { sobra: false, datos: [estado], acciones: ["Mantener la toma de muestras con caudal para detectar si el margen se reduce.", "Revisar «Zonas por visitar»: un punto puede cumplir en DBO5 e incumplir otros parámetros."] };
   const peor = pasan[0];
   return {

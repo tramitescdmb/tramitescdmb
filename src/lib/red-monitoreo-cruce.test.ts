@@ -25,7 +25,7 @@ describe("cruce de la carga con los trámites resueltos", () => {
     const permisos = unirPermisos([fila("1", "Vertimientos", 7.001), fila("2", "Concesión", 7.001)], []);
     expect(interpretarCruce(punto, permisos, 2)).toEqual([
       "Exceso de 300 kg/día. Conviene verificar primero ese vertimiento: si cumple lo autorizado y si descarga aguas arriba del punto.",
-      "La concesión de esa zona puede estar captando agua por fuera del objetivo de calidad: conviene comparar el uso autorizado con la calidad medida.",
+      "La concesión de esa zona puede estar tomando agua que no cumple el objetivo de calidad: conviene comparar el uso autorizado con la calidad medida.",
     ]);
     expect(interpretarCruce({ ...punto, admite: 900 }, permisos, 2)).toEqual(["A 2 km o menos hay 1 vertimiento y 1 concesión de aguas con resolución. En este punto no hay exceso de carga."]);
     expect(interpretarCruce(punto, permisos, 2, false)[0]).toMatch(/^Conviene verificar primero ese vertimiento/);

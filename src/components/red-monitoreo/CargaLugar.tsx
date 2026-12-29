@@ -35,11 +35,11 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
     </TarjetaTablero>
   );
   const comparacion = (
-    <TarjetaTablero key="comparacion" icon={Factory} titulo={`Carga contaminante de ${lugar}: cuánta lleva y cuánta admite cada punto`} descripcion={evaluados.length ? `DBO5, última muestra con caudal. ${pasan} de ${evaluados.length} ${evaluados.length === 1 ? "punto lleva" : "puntos llevan"} más de lo que ${evaluados.length === 1 ? "admite" : "admiten"}` : "DBO5, última muestra con caudal de cada punto"} className="print:break-inside-auto!">
+    <TarjetaTablero key="comparacion" icon={Factory} titulo={`Carga contaminante de ${lugar}: la que lleva y la máxima de cada punto`} descripcion={evaluados.length ? `DBO5, última muestra con caudal. ${pasan} de ${evaluados.length} ${evaluados.length === 1 ? "punto supera" : "puntos superan"} su carga máxima` : "DBO5, última muestra con caudal de cada punto"} className="print:break-inside-auto!">
       <Presentacion
         item={{
-          algoritmo: "Comparación de la carga medida con la carga que admite el objetivo de calidad",
-          mide: "Kilogramos de DBO5 que pasan por cada punto en un día y los que podrían pasar, con ese caudal, sin incumplir el objetivo de calidad.",
+          algoritmo: "Comparación de la carga medida con la carga máxima según el objetivo de calidad",
+          mide: "Kilogramos de DBO5 que lleva el río por cada punto en un día y los máximos que podría llevar, con esa misma agua, sin incumplir su objetivo de calidad.",
           objetivo: "Señalar en qué puntos hay exceso de carga y cuántos kilogramos por día habría que reducir.",
         }}
       />
@@ -59,12 +59,12 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
           )}
           <p className="mt-2 text-xs leading-relaxed text-stone-600">
             {evaluados[0].exceso > 0 ? "De mayor a menor exceso. " : "De menor a mayor margen. "}
-            {sinComparar > 0 && `No ${sinComparar === 1 ? "aparece 1 punto que tiene" : `aparecen ${sinComparar} puntos que tienen`} carga pero no un objetivo de calidad comparable${elegido && elegido.admite === null ? `${sinComparar === 1 ? ":" : ", entre ellos"} ${elegido.codigo}` : ""}. `}
+            {sinComparar > 0 && `No ${sinComparar === 1 ? "aparece 1 punto que tiene" : `aparecen ${sinComparar} puntos que tienen`} carga pero no un objetivo de calidad para comparar${elegido && elegido.admite === null ? `${sinComparar === 1 ? ":" : ", entre ellos"} ${elegido.codigo}` : ""}. `}
             Los excesos no se suman, porque la carga de arriba pasa también por los puntos de abajo.
           </p>
         </>
       ) : (
-        <p className="mt-4 text-sm text-stone-700">Ningún punto de {lugar} tiene objetivo de calidad comparable para DBO5: se conoce la carga, pero no si es más de la que admite.</p>
+        <p className="mt-4 text-sm text-stone-700">Ningún punto de {lugar} tiene un objetivo de calidad con el cual comparar la DBO5: se conoce la carga, pero no si es excesiva.</p>
       )}
     </TarjetaTablero>
   );

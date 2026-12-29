@@ -206,7 +206,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
     tablas: TABLAS.MDC,
   },
   carga: {
-    muestra: "Cuántos kilogramos de contaminación lleva el río en un día por cada punto, y cuántos puede llevar sin incumplir su objetivo de calidad. Si lleva más, la diferencia es el exceso de carga. Se calcula así: caudal × concentración × 0,0864, según el Decreto 1553 de 2024.",
+    muestra: "Cuántos kilogramos de contaminación lleva el río en un día por cada punto, y cuál es su carga máxima, la que puede llevar sin incumplir el objetivo de calidad. Si la supera, la diferencia es el exceso de carga. Se calcula así: caudal × concentración × 0,0864, según el Decreto 1553 de 2024.",
     sirve: "Saber qué ríos atender primero, cuántos kilogramos por día hay que reducir y dónde programar las visitas a los vertimientos.",
     uso: "Al tocar una columna se abre la cuenta de ese punto. Debajo del mapa están el resumen para decidir y los pasos: exceso, tramo donde aumenta, trámites cercanos y escenario de reducción. Cada cifra vale para el día de la muestra.",
     datos: "El caudal medido en campo y la concentración que dio el laboratorio en la misma muestra. El límite sale de los acuerdos y resoluciones de objetivos de calidad. La carga no se mide: se calcula con esos datos",
@@ -241,7 +241,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
 
 /** Lo que explica cada paso de la carga contaminante. */
 export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4, string> = {
-  1: "Compara la carga que lleva el río en cada punto con la máxima que admite sin incumplir su objetivo de calidad. La barra es la que lleva y la raya negra, la que admite. Si la barra pasa la raya hay exceso: esos son los kilogramos por día que habría que reducir.",
+  1: "Compara la carga que lleva el río en cada punto con su carga máxima, que es la que podría llevar sin incumplir el objetivo de calidad. La barra es la que lleva y la raya negra, la máxima. Si la barra pasa la raya hay exceso: esos son los kilogramos por día que habría que reducir.",
   2: "Sigue el río en el sentido del agua y compara cada punto con el siguiente. Donde la carga aumenta, está entrando contaminación. El tramo con mayor aumento es el primero donde se buscan vertimientos y se verifica si cumplen.",
   3: "Muestra los trámites ambientales con resolución de fondo que hay a 1, 2 o 5 km del punto, en línea recta. Indica qué expedientes revisar antes de la visita. Que un trámite esté cerca no prueba que cause la contaminación.",
   4: "Se elige cuánto bajaría la carga y la pantalla dice cuántos puntos pasarían a cumplir su objetivo de calidad. Ayuda a fijar una meta para cada río. Es una cuenta con la última muestra de cada punto; no predice qué obra logra esa reducción.",
@@ -255,6 +255,7 @@ const TERMINOS: [nombre: string, donde: RegExp, significado: string][] = [
   ["Concesión de aguas", /concesi[oó]n/i, "permiso ambiental para tomar agua de un río, una quebrada o un pozo."],
   ["Captación", /captaci/i, "sitio y obra con los que se toma el agua."],
   ["Carga contaminante", /\bcarga\b/i, "kilogramos de un contaminante que lleva el río en un día (kg/día)."],
+  ["Carga máxima", /carga m[aá]xima|exceso de carga/i, "la que puede llevar el río en un punto, con el agua que pasaba ese día, sin incumplir su objetivo de calidad. Lo que pase de ahí es el exceso."],
   ["Concentración", /concentraci[oó]n/i, "cantidad de contaminante en cada litro de agua (mg/L)."],
   ["DBO5", /DBO5|\bcarga\b/i, "medida de la materia orgánica del agua, como la que traen las aguas residuales. Entre más alta, menos oxígeno queda para la vida acuática."],
   ["Vertimiento", /vertimiento/i, "descarga de aguas usadas a un río, una quebrada, el alcantarillado o el suelo."],

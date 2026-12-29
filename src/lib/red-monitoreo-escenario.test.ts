@@ -15,7 +15,7 @@ describe("escenario de reducción", () => {
   });
   it("interpreta el escenario", () => {
     const t = interpretarEscenario("la jurisdicción", puntos, 40);
-    expect(t.slice(0, 3)).toEqual(["Con una reducción de 40 % en cada punto cumplirían 2 de 3; hoy cumplen 1.", "Entraría en su objetivo 1 punto de Río Frío.", "Seguiría por fuera 1 punto de Río de Oro. El que más necesita es A (Río de Oro): 60 %, de 100 a 40 kg/día."]);
+    expect(t.slice(0, 3)).toEqual(["Con una reducción de 40 % en cada punto cumplirían 2 de 3; hoy cumplen 1.", "Pasaría a cumplir 1 punto de Río Frío.", "Seguiría sin cumplir 1 punto de Río de Oro. El que más necesita es A (Río de Oro): 60 %, de 100 a 40 kg/día."]);
     expect(interpretarEscenario("Vetas", puntos.slice(0, 1), 40)).toHaveLength(1);
   });
 });

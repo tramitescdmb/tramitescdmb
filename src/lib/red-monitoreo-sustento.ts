@@ -85,7 +85,7 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, rep
       : []),
     ...(admisible
       ? [{
-          titulo: "Carga que admite un punto",
+          titulo: "Carga máxima de un punto",
           algoritmo: "Carga admisible con el objetivo de calidad del tramo",
           mide: `Kilogramos por día de ${nombre} de exceso, o que todavía caben, para cumplir el objetivo de calidad.`,
           objetivo: "Convertir el objetivo de calidad en una meta en kilogramos por día.",
@@ -196,7 +196,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
     calculos.push({
       vista: "carga",
       titulo: "Carga contaminante: escenario de reducción",
-      algoritmo: "Simulación de escenario: carga reducida frente a carga admisible",
+      algoritmo: "Simulación de escenario: carga reducida frente a la carga máxima",
       mide: "Porcentaje mínimo en que debe bajar la carga de DBO5 de un punto para quedar dentro de su objetivo de calidad.",
       objetivo: "Fijar metas de reducción y establecer en qué corrientes tendrían mayor efecto.",
       formulas: [
@@ -206,7 +206,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       ejemplo: { titulo: `Con los datos de ${codigo}, ${fechaTexto(conExceso.fecha)}`, latex: tex`R_{min} = \left(1 - \frac{${cifra(admite, 1)}}{${cifra(kg, 1)}}\right) \times 100 \approx ${necesita}\ \%` },
       datos: [
         { simbolo: "C_c", que: "Carga que lleva el punto, calculada con su caudal y su DBO5", fuente: "Resultado del cálculo de la carga; allí están sus tablas y campos", valor: `${conExceso.menorQue ? "< " : ""}${kilos(kg)} kg/día` },
-        { simbolo: "C_{adm}", que: "Carga que admite el punto con ese mismo caudal", fuente: "Resultado del cálculo de la carga admisible", valor: `${kilos(admite)} kg/día` },
+        { simbolo: "C_{adm}", que: "Carga máxima del punto con ese mismo caudal", fuente: "Resultado del cálculo de la carga máxima", valor: `${kilos(admite)} kg/día` },
         { simbolo: "R", que: "Reducción de la carga", fuente: "La elige quien consulta", valor: "0 a 100 %" },
       ],
       notas: ["Usa el caudal de la última muestra. No modela el transporte ni la autodepuración entre puntos."],

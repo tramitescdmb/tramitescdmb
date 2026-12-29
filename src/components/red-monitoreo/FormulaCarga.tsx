@@ -15,7 +15,7 @@ export function FormulaCarga({ punto, interno }: { punto: Punto; interno: boolea
     { titulo: "Carga que lleva", explica: "Con la concentración que midió el laboratorio.", piezas: [caudal, { signo: "×", rotulo: "DBO5 medida", valor: `${menor}${numero(punto.concentracion)}`, unidad: "mg/L", origen: base("mdc_resultmue", "valor_rem («DBO5»)") }, factor, { signo: "=", rotulo: "Lleva", valor: `${menor}${kilos(punto.kg)}`, unidad: "kg/día", origen: "La calcula el SIC" }] },
     ...(punto.admite === null || punto.objetivo === null
       ? []
-      : [{ titulo: "Carga que admite", explica: "La misma cuenta, con la DBO5 máxima que fija el objetivo de calidad.", piezas: [{ ...caudal, rotulo: "El mismo caudal" }, { signo: "×", rotulo: "DBO5 máxima", valor: numero(punto.objetivo), unidad: "mg/L", origen: `Objetivo de calidad, ${punto.norma}` }, factor, { signo: "=", rotulo: "Admite", valor: kilos(punto.admite), unidad: "kg/día", origen: "La calcula el SIC" }] }]),
+      : [{ titulo: "Carga máxima", explica: "La misma cuenta, con la DBO5 máxima que fija el objetivo de calidad.", piezas: [{ ...caudal, rotulo: "El mismo caudal" }, { signo: "×", rotulo: "DBO5 máxima", valor: numero(punto.objetivo), unidad: "mg/L", origen: `Objetivo de calidad, ${punto.norma}` }, factor, { signo: "=", rotulo: "Máximo", valor: kilos(punto.admite), unidad: "kg/día", origen: "La calcula el SIC" }] }]),
   ];
   return (
     <div className="space-y-4">

@@ -28,10 +28,10 @@ describe("carga de un lugar", () => {
 
   it("interpreta la carga frente a la que admite el punto", () => {
     const c = { caudal: 50, concentracion: 40, menorQue: false };
-    expect(interpretarCarga({ ...c, kg: 172.8, admite: 21.6 })).toBe("Lleva 8 veces la carga que admite. Para cumplir el objetivo, con ese caudal, habría que reducir 151 kg/día, el 88 %.");
+    expect(interpretarCarga({ ...c, kg: 172.8, admite: 21.6 })).toBe("Lleva 8 veces su carga máxima. Para cumplir el objetivo, con ese caudal, habría que reducir 151 kg/día, el 88 %.");
     expect(interpretarCarga({ ...c, kg: 50, admite: 200 })).toContain("Lleva el 25 %");
-    expect(interpretarCarga({ ...c, kg: 50, admite: 200, menorQue: true })).toContain("Lleva menos de 50 kg/día y admite 200");
-    expect([{ kg: 300, admite: 200 }, { kg: 50, admite: 200, menorQue: true }, { kg: 200, admite: 200, menorQue: true }, { kg: 200, admite: 200 }, { kg: 5, admite: null }].map(balance)).toEqual(["Exceso de 100 kg/día", "Margen de más de 150 kg/día", "No pasa la que admite", "Justo en el límite", "Sin objetivo de calidad comparable"]);
+    expect(interpretarCarga({ ...c, kg: 50, admite: 200, menorQue: true })).toContain("Lleva menos de 50 kg/día y su carga máxima es 200");
+    expect([{ kg: 300, admite: 200 }, { kg: 50, admite: 200, menorQue: true }, { kg: 200, admite: 200, menorQue: true }, { kg: 200, admite: 200 }, { kg: 5, admite: null }].map(balance)).toEqual(["Exceso de 100 kg/día", "Margen de más de 150 kg/día", "No supera la máxima", "Justo en el límite", "Sin objetivo de calidad para comparar"]);
     expect(interpretarCarga({ ...c, kg: 50, admite: null })).toContain("no tiene objetivo de calidad");
     expect(interpretarCarga({ ...c, kg: 50, admite: null, menorQue: true, concentracion: 5, objetivo: 2 })).toContain("menos de 5 mg/L y el objetivo de calidad es 2 mg/L");
   });
@@ -40,7 +40,7 @@ describe("carga de un lugar", () => {
     const puntos = [punto("A", 500, 900), punto("B", 90, 30)];
     const f = { municipio: "Girón", hectareas: 100, paramo: 0, protegida: 0, baja: 1, alta: 2, aire: null, agua: null, carga: resumirCargas(puntos), lluvia: null, incendios: null } as FilaMunicipio;
     const frases = interpretar({ puntos, prioridades: [], municipios: [f], focos: [], rangoLluvia: null, rangoIncendios: null } as unknown as Panorama, f).carga;
-    expect(frases[0]).toContain("esa carga se debe al caudal");
+    expect(frases[0]).toContain("Aun así, ese punto cumple");
     expect(frases[1]).toContain("El mayor exceso está en B");
     expect(frases[1]).toContain("reducir 60 kg/día, el 67 %");
   });

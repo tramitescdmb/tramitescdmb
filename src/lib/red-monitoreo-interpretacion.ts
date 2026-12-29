@@ -27,9 +27,9 @@ export const sinLimite = ({ objetivo, concentracion }: Pick<Carga, "objetivo" | 
 export function interpretarCarga(c: Carga, parametro = "DBO5"): string {
   const { kg, admite, menorQue } = c;
   if (admite === null) return `Pasan ${menorQue ? "menos de " : ""}${kilos(kg)} kg de ${parametro} al día. ${sinLimite(c, parametro)}`;
-  if (kg > admite) return `Lleva ${kg / admite >= 1.1 ? `${veces(kg / admite)} veces` : "un poco más de"} la carga que admite. Para cumplir el objetivo, con ese caudal, habría que reducir ${kilos(kg - admite)} kg/día, el ${porciento((kg - admite) / kg)}.`;
-  if (menorQue) return `La concentración de ${parametro} está por debajo de lo que mide el laboratorio. Lleva menos de ${kilos(kg)} kg/día y admite ${kilos(admite)}: no pasa la carga que admite.`;
-  return `Lleva el ${porciento(kg / admite)} de la carga que admite. Cumple el objetivo y le quedan ${kilos(admite - kg)} kg/día de margen con ese caudal.`;
+  if (kg > admite) return `Lleva ${kg / admite >= 1.1 ? `${veces(kg / admite)} veces` : "un poco más de"} su carga máxima. Para cumplir el objetivo, con ese caudal, habría que reducir ${kilos(kg - admite)} kg/día, el ${porciento((kg - admite) / kg)}.`;
+  if (menorQue) return `La concentración de ${parametro} está por debajo de lo que mide el laboratorio. Lleva menos de ${kilos(kg)} kg/día y su carga máxima es ${kilos(admite)}: no la supera.`;
+  return `Lleva el ${porciento(kg / admite)} de su carga máxima. Cumple el objetivo y le quedan ${kilos(admite - kg)} kg/día de margen con ese caudal.`;
 }
 
 /** Un punto o una estación que se toca en el mapa. */
@@ -55,9 +55,9 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
     relieve: [
       `${total ? "La jurisdicción" : f.municipio} va de ${entero(f.baja)} a ${entero(f.alta)} m de altura.`,
       f.aire
-        ? `Aire: el ICA de PM2.5 más alto es ${f.aire.ica}, categoría ${f.aire.categoria.nombre.toLowerCase()}. ${f.aire.sobre ? `El límite diario se superó en ${plural(f.aire.sobre, "día de estación", "días de estación")}.` : "Ningún día superó el límite diario."}`
+        ? `Aire: el ICA de PM2.5 más alto es ${f.aire.ica}, categoría ${f.aire.categoria.nombre.toLowerCase()}. ${f.aire.sobre ? `${plural(f.aire.sobre, "medición diaria pasó", "mediciones diarias pasaron")} el límite.` : "Ningún día superó el límite diario."}`
         : "Aire: sin estación con datos en estas fechas.",
-      ...(f.agua ? [`Agua: el ICA7 central es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}, en ${plural(f.agua.puntos, "punto", "puntos")}.`] : []),
+      ...(f.agua ? [`Agua: el valor central del ICA7 es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}, en ${plural(f.agua.puntos, "punto", "puntos")}.`] : []),
     ],
     zonas: interpretarZonas(zonasPorVisitar(puntosPorVisitar(p.puntos, p.prioridades)).filter((z) => total || z.puntos.some((x) => x.municipio === f.municipio)), lugar, propios(p.prioridades).length),
     agua: agua(p, f, lugar, propios(p.prioridades)[0]),
@@ -78,7 +78,7 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
 
 function agua(p: Panorama, f: FilaMunicipio, lugar: string, peor: Panorama["prioridades"][number] | undefined): string[] {
   if (!f.agua) return [`Ningún punto de ${lugar} tiene ICA7 en estas fechas: no se puede evaluar la calidad del agua.`];
-  if (!f.agua.evaluados) return [`El ICA7 central de ${lugar} es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}. Sus corrientes no tienen objetivo de calidad cargado, así que no se mide cumplimiento.`];
+  if (!f.agua.evaluados) return [`El valor central del ICA7 en ${lugar} es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}. Sus corrientes no tienen objetivo de calidad cargado, así que no se mide cumplimiento.`];
   const parte = f.agua.cumplen / f.agua.evaluados;
   return [
     `En ${lugar} cumple el ${Math.floor(parte * 100)} % de los resultados: ${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)}, ${intervalo(p.rangoAgua!.desde, p.rangoAgua!.hasta)}. ${parte >= 0.8 ? "Al menos ocho de cada diez resultados están dentro de lo fijado para los usos del agua." : parte >= 0.6 ? "Entre dos y cuatro de cada diez resultados incumplen." : "Más de cuatro de cada diez resultados incumplen."}`,
@@ -91,12 +91,12 @@ function cargaDe(f: FilaMunicipio, lugar: string, puntos: PuntoPanorama[]): stri
   const { mayor, pasan, evaluados } = f.carga;
   const peor = puntos.flatMap((x) => (x.carga && x.carga.admite !== null && x.carga.kg > x.carga.admite ? [{ ...x.carga, codigo: x.codigo, sobra: x.carga.kg - x.carga.admite }] : [])).sort((a, b) => b.sobra - a.sobra)[0];
   return [
-    `La mayor carga de ${lugar} pasa por ${mayor.codigo} (${mayor.corriente}): ${mayor.menorQue ? "menos de " : ""}${kilos(mayor.kg)} kg de DBO5 al día, medida el ${fechaTexto(mayor.fecha)}.${mayor.admite !== null && mayor.kg <= mayor.admite ? " La concentración está dentro del objetivo de calidad: esa carga se debe al caudal." : mayor.admite === null ? " Ese punto no tiene objetivo de calidad comparable, así que no se puede establecer si es más de la que admite." : ""}`,
+    `La mayor carga de ${lugar} pasa por ${mayor.codigo} (${mayor.corriente}): ${mayor.menorQue ? "menos de " : ""}${kilos(mayor.kg)} kg de DBO5 al día, medida el ${fechaTexto(mayor.fecha)}.${mayor.admite !== null && mayor.kg <= mayor.admite ? " Aun así, ese punto cumple su objetivo de calidad." : mayor.admite === null ? " Ese punto no tiene un objetivo de calidad con el cual comparar, así que no se sabe si es excesiva." : ""}`,
     !evaluados
-      ? "Sus puntos no tienen objetivo de calidad para DBO5: se conoce la carga, pero no si es más de la que admiten."
+      ? "Sus puntos no tienen objetivo de calidad para DBO5: se conoce la carga, pero no si es excesiva."
       : pasan
-        ? `${pasan} de ${plural(evaluados, "punto evaluado lleva", "puntos evaluados llevan")} más de lo que ${evaluados === 1 ? "admite" : "admiten"}. El mayor exceso está en ${peor.codigo} (${peor.corriente}): lleva ${kilos(peor.kg)} y admite ${kilos(peor.admite!)} kg/día. Habría que reducir ${kilos(peor.sobra)} kg/día, el ${porciento(peor.sobra / peor.kg)}. Conviene revisar primero los vertimientos aguas arriba de ese punto.`
-        : `${evaluados === 1 ? "El punto evaluado lleva" : `Los ${evaluados} puntos evaluados llevan`} menos carga de la que admite su objetivo de calidad.`,
+        ? `${pasan} de ${plural(evaluados, "punto evaluado supera", "puntos evaluados superan")} su carga máxima. El mayor exceso está en ${peor.codigo} (${peor.corriente}): lleva ${kilos(peor.kg)} kg/día y su máximo es ${kilos(peor.admite!)}. Habría que reducir ${kilos(peor.sobra)} kg/día, el ${porciento(peor.sobra / peor.kg)}. Conviene revisar primero los vertimientos aguas arriba de ese punto.`
+        : `${evaluados === 1 ? "El punto evaluado no supera" : `Los ${evaluados} puntos evaluados no superan`} su carga máxima.`,
     "El valor corresponde al día de cada muestra. No representa la carga anual ni identifica al responsable.",
   ];
 }
@@ -107,7 +107,7 @@ function lluvia(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): s
   const orden = p.municipios.flatMap((x) => (x.lluvia ? [{ m: x.municipio, c: x.lluvia.mm / x.lluvia.normal - 1 }] : [])).sort((a, b) => a.c - b.c);
   const texto = (c: number) => `${c > 0 ? "+" : c < 0 ? "−" : ""}${porciento(Math.abs(c))}`;
   return [
-    `En ${lugar} cayeron unos ${entero(f.lluvia.mm)} mm ${p.rangoLluvia.desde === p.rangoLluvia.hasta ? "en" : "de"} ${textoMeses(p.rangoLluvia)}, ${cambioLluvia(f.lluvia)}. ${cambio < -0.2 ? "Es un periodo seco: con menos lluvia los ríos tienden a llevar menos caudal y admiten menos carga contaminante." : cambio > 0.2 ? "Es un periodo lluvioso: los ríos tienden a llevar más caudal y a arrastrar más sólidos." : "Está dentro de lo normal, que va hasta 20 % por encima o por debajo."}`,
+    `En ${lugar} cayeron unos ${entero(f.lluvia.mm)} mm ${p.rangoLluvia.desde === p.rangoLluvia.hasta ? "en" : "de"} ${textoMeses(p.rangoLluvia)}, ${cambioLluvia(f.lluvia)}. ${cambio < -0.2 ? "Es un periodo seco: con menos lluvia los ríos suelen llevar menos agua y una misma descarga los contamina más." : cambio > 0.2 ? "Es un periodo lluvioso: los ríos suelen llevar más agua y arrastrar más sedimentos." : "Está dentro de lo normal, que va hasta 20 % por encima o por debajo."}`,
     ...(total && orden.length > 1 ? [`Frente a su propio normal, donde menos llovió fue en ${orden[0].m} (${texto(orden[0].c)}) y donde más, en ${orden.at(-1)!.m} (${texto(orden.at(-1)!.c)}).`] : []),
     "Es una estimación por satélite, no la lectura de un pluviómetro.",
   ];
@@ -141,14 +141,14 @@ export function interpretarCorriente({ nombre, parametro, puntos, mayor, compara
     ],
     admite: peor
       ? [
-          `${admisibles.filter((x) => x.exceso > 0).length} de ${plural(admisibles.length, "punto evaluado lleva", "puntos evaluados llevan")} más ${parametro} del que ${admisibles.length === 1 ? "admite" : "admiten"}.`,
+          `${admisibles.filter((x) => x.exceso > 0).length} de ${plural(admisibles.length, "punto evaluado supera", "puntos evaluados superan")} su carga máxima de ${parametro}.`,
           `El mayor exceso está en ${peor.codigo}. Para cumplir el objetivo de ${numero(peor.objetivo)} mg/L, con el caudal de esa muestra, habría que reducir ${kilos(peor.exceso)} kg/día, el ${porciento(peor.exceso / peor.carga)} de lo que lleva.`,
         ]
-      : [`Ningún punto evaluado lleva más ${parametro} del que admite su objetivo de calidad.`],
+      : [`Ningún punto evaluado supera su carga máxima de ${parametro}.`],
     repeticion: repetido
       ? [repetido.veces / repetido.campanas > 0.5
           ? `El aumento entre ${repetido.de} y ${repetido.a} se repite: fue el mayor en ${repetido.veces} de ${repetido.campanas} campañas.`
-          : `El tramo que más veces tuvo el mayor aumento, ${repetido.de} a ${repetido.a}, lo tuvo en ${repetido.veces} de ${repetido.campanas} campañas: el lugar de la mayor entrada cambia de una campaña a otra.`]
+          : `El tramo donde más aumenta la carga cambia de una campaña a otra. El que más se repite es ${repetido.de} a ${repetido.a}, en ${repetido.veces} de ${repetido.campanas} campañas.`]
       : [],
   };
 }

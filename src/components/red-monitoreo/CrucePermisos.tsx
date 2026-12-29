@@ -33,7 +33,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
   if (!puntos.length) return null;
   const boton = (activo: boolean) => `rounded px-3 py-1.5 text-[13px] font-medium ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`;
   return (
-    <TarjetaTablero icon={Stamp} titulo={`Trámites ambientales con resolución cerca ${unico ? "del punto" : "de los puntos de"} ${lugar}`} descripcion={unico ? undefined : orden.sobran ? `${orden.lista.length < orden.sobran ? `Los ${orden.lista.length} puntos con mayor exceso de carga, de ${orden.sobran}` : "Puntos que llevan más carga de la que admiten"}` : "Ningún punto lleva más carga de la que admite: se muestran los puntos con menos margen"} className="print:break-inside-auto!">
+    <TarjetaTablero icon={Stamp} titulo={`Trámites ambientales con resolución cerca ${unico ? "del punto" : "de los puntos de"} ${lugar}`} descripcion={unico ? undefined : orden.sobran ? `${orden.lista.length < orden.sobran ? `Los ${orden.lista.length} puntos con mayor exceso de carga, de ${orden.sobran}` : "Puntos que superan su carga máxima"}` : "Ningún punto supera su carga máxima: se muestran los puntos con menos margen"} className="print:break-inside-auto!">
       <Presentacion
         item={{
           algoritmo: "Cruce por proximidad: distancia en línea recta entre el punto de monitoreo y cada trámite",
@@ -77,7 +77,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
                   <p className="text-xs text-stone-600">{p.lugar}</p>
                 </div>
                 <p className="text-sm tabular-nums text-stone-700">
-                  Lleva {p.menorQue && "menos de "}{kilos(p.kg)} kg/día{p.admite !== null && `, admite ${kilos(p.admite)}`}. <strong className="text-stone-900">{balance(p)}</strong>
+                  Lleva {p.menorQue && "menos de "}{kilos(p.kg)} kg/día{p.admite !== null && `, máximo ${kilos(p.admite)}`}. <strong className="text-stone-900">{balance(p)}</strong>
                 </p>
                 <ul className="flex flex-wrap gap-1.5">
                   {contar(cerca).map((x) => (

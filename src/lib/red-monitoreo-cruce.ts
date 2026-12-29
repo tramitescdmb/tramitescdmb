@@ -72,6 +72,6 @@ export function interpretarCruce(p: PuntoCruce, cerca: Permiso[], km: number, co
           ? `${exceso && `${exceso}. `}Conviene verificar primero ${n("vertimiento") === 1 ? "ese vertimiento: si cumple lo autorizado y si descarga" : `esos ${n("vertimiento")} vertimientos: si cumplen lo autorizado y si descargan`} aguas arriba del punto.`
           : `${exceso ? `${exceso} y no` : "No"} hay vertimientos con resolución a ${km} km o menos: el origen puede estar más arriba, en el alcantarillado o en descargas sin permiso.`]
       : []),
-    ...(sobra && n("concesion") ? [`${n("concesion") === 1 ? "La concesión" : `Las ${n("concesion")} concesiones`} de esa zona ${n("concesion") === 1 ? "puede" : "pueden"} estar captando agua por fuera del objetivo de calidad: conviene comparar el uso autorizado con la calidad medida.`] : []),
+    ...(sobra && n("concesion") ? [`${n("concesion") === 1 ? "La concesión" : `Las ${n("concesion")} concesiones`} de esa zona ${n("concesion") === 1 ? "puede" : "pueden"} estar tomando agua que no cumple el objetivo de calidad: conviene comparar el uso autorizado con la calidad medida.`] : []),
   ];
 }

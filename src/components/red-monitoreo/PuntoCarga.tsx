@@ -64,7 +64,7 @@ export function PuntoCarga({ punto, nota, cerca, km, alCambiar, alVolver, alVerT
           <h3 className="text-sm font-semibold text-stone-900">{punto.codigo}</h3>
           <p className="text-xs text-stone-600">{punto.lugar}</p>
           <p className="mt-1 text-xl font-semibold leading-tight tabular-nums text-stone-900">{punto.admite === null ? `Lleva ${punto.menorQue ? "menos de " : ""}${kilos(punto.kg)} kg/día` : balance(punto)}</p>
-          <p className="text-xs leading-snug tabular-nums text-stone-600">{nota ?? `Lleva ${punto.menorQue ? "menos de " : ""}${kilos(punto.kg)} kg/día de DBO5 y admite ${kilos(punto.admite!)}.`}</p>
+          <p className="text-xs leading-snug tabular-nums text-stone-600">{nota ?? `Lleva ${punto.menorQue ? "menos de " : ""}${kilos(punto.kg)} kg/día de DBO5 y su máximo es ${kilos(punto.admite!)}.`}</p>
         </div>
       </div>
       {cerca && <TramitesCerca titulo="Trámites con resolución" primeros={cerca[0]?.clase === "vertimiento" ? "Para revisar primero: vertimientos y, luego, los más cercanos" : "Para revisar primero: los más cercanos"} cerca={cerca} km={km} alCambiar={alCambiar} alVerTodos={alVerTodos} />}
