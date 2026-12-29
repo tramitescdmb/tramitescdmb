@@ -1,6 +1,7 @@
 import { Lightbulb } from "lucide-react";
 import type { Bloque, Celda } from "@/lib/red-monitoreo-detalle";
 import { TarjetaTablero } from "@/components/tablero";
+import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { iconoDe } from "@/components/red-monitoreo/iconos";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import type { Resultado } from "@/components/red-monitoreo/UnoALaVez";
@@ -21,26 +22,27 @@ function Contenido({ celda }: { celda: Celda }) {
 
 /** Una tabla del análisis con su método y su lectura. */
 export function TarjetaDetalle({ bloque: b, interno }: { bloque: Bloque; interno: boolean }) {
+  const tabla = (
+    <table className="w-full text-sm tabular-nums">
+      <thead className="max-sm:sr-only border-b border-stone-200 text-left text-xs text-stone-600">
+        <tr>{b.columnas.map((c, i) => <th key={c} scope="col" className={`py-2 font-medium ${i ? "px-3" : "pr-3"}`}>{c}</th>)}</tr>
+      </thead>
+      <tbody className="divide-y divide-stone-100 text-stone-700">
+        {b.filas.map((f, k) => (
+          <tr key={k} className="max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:py-3 print:break-inside-avoid">
+            {f.map((c, i) => (i ? <td key={i} className="py-1.5 sm:px-3 max-sm:min-w-0 max-sm:py-0"><span className="block text-xs text-stone-600 sm:hidden" aria-hidden>{b.columnas[i]}</span><Contenido celda={c} /></td> : <th key={i} scope="row" className="py-1.5 pr-3 text-left max-sm:col-span-2 max-sm:py-0 font-medium text-stone-900"><Contenido celda={c} /></th>))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
   return (
     <TarjetaTablero icon={iconoDe(b.icono)} titulo={b.titulo} descripcion={b.fechas} detalle={<Presentacion item={b} />}>
       <div className="mb-3 flex gap-3 rounded-md bg-cdmb-50 px-4 py-3 text-sm leading-relaxed text-stone-800 [print-color-adjust:exact]">
         <Lightbulb className="mt-0.5 h-4 w-4 flex-none text-cdmb-700" aria-hidden />
         <div className="space-y-1">{b.lectura.map((t) => <p key={t}>{t}</p>)}</div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm tabular-nums">
-          <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
-            <tr>{b.columnas.map((c, i) => <th key={c} scope="col" className={`py-2 font-medium ${i ? "px-3" : "pr-3"}`}>{c}</th>)}</tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100 text-stone-700">
-            {b.filas.map((f, k) => (
-              <tr key={k} className="print:break-inside-avoid">
-                {f.map((c, i) => (i ? <td key={i} className="px-3 py-1.5"><Contenido celda={c} /></td> : <th key={i} scope="row" className="py-1.5 pr-3 text-left font-medium text-stone-900"><Contenido celda={c} /></th>))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {b.filas.length > 12 ? <Extenso total={`${b.filas.length} filas`}>{tabla}</Extenso> : tabla}
       {b.nota && <p className="mt-3 text-xs text-stone-600">{b.nota}</p>}
       {interno && b.tablas && <p className="mt-2 text-xs text-stone-600">Tablas y campos: {b.tablas}.</p>}
     </TarjetaTablero>

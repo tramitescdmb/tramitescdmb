@@ -7,7 +7,6 @@ import { diasDelMes, elegirMes, elegirMunicipio, extremo, frenteALoNormal, nombr
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
-import { CON_DETALLE } from "@/lib/red-monitoreo-detalle";
 import { detalleLluvia } from "@/lib/red-monitoreo-detalle-datos";
 import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
@@ -29,7 +28,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
   const mes = elegirMes(pedido.mes, PRIMER_MES, ultimo);
   const municipio = elegirMunicipio(pedido.municipio, MUNICIPIOS);
   const d = await lluviaSatelite(mes, municipio);
-  const acumulada = municipio && CON_DETALLE.includes(municipio) ? await detalleLluvia(municipio, mes) : null;
+  const acumulada = municipio ? await detalleLluvia(municipio, mes) : null;
   const donde = municipio ?? "la jurisdicción";
   const lugar = d && extremo(d.puesto, mes, "seco", "lluvioso");
 

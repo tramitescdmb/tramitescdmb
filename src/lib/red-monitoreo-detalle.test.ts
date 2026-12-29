@@ -18,12 +18,12 @@ describe("análisis municipal detallado", () => {
   it("reparte los incumplimientos por parámetro y señala el que los concentra", () => {
     const b = porParametro(muestras, "Tona", "2025")!;
     expect(textos(b.filas)[0].slice(0, 3)).toEqual(["Coliformes fecales", "25 %", "2 de 2"]);
-    expect(b.lectura[0]).toContain("Coliformes fecales concentra 3 de los 4 resultados que incumplen, el 75 %. Le sigue Demanda bioquímica de oxígeno (DBO5), con 1.");
+    expect(b.lectura[0]).toContain("Coliformes fecales es el parámetro con más incumplimientos: 3 de 4, el 75 %. Le sigue Demanda bioquímica de oxígeno (DBO5), con 1.");
   });
   it("separa lo que incumple siempre de lo que incumple a veces", () => {
     const b = motivosPorPunto(muestras, "Tona", "2025")!;
     expect(textos(b.filas)).toEqual([["RT-02", "2", "Coliformes fecales", "Ninguno"], ["RT-01A", "2", "Ninguno", expect.stringContaining("Coliformes fecales")]]);
-    expect(b.lectura[0]).toContain("1 de 2 puntos incumplen");
+    expect(b.lectura[0]).toContain("1 de 2 puntos incumple el mismo parámetro en todas sus muestras: Río Tona (RT-02).");
   });
   it("dice el tipo de contaminación más alto y los puntos sin dato", () => {
     const b = porTipo(muestras, "Tona", "2025")!;
@@ -32,12 +32,12 @@ describe("análisis municipal detallado", () => {
   });
   it("compara caudal y coliformes en las dos últimas muestras", () => {
     const b = caudalYCalidad(muestras, "Tona")!;
-    expect(b.lectura[0]).toContain("El caudal subió en 1 de 2 puntos. El mayor aumento fue en RT-02 (Río Tona): 3 veces");
-    expect(b.lectura[1]).toContain("también subieron en 1 de 1");
+    expect(b.lectura[0]).toContain("El caudal subió en 1 de 2 puntos. El mayor aumento fue en RT-02 (Río Tona): de 100 a 300 L/s.");
+    expect(b.lectura[1]).toContain("los coliformes fecales aumentaron en el único punto.");
   });
   it("calcula las cargas y solo compara donde hay objetivo", () => {
     const b = cuatroCargas(muestras, "Tona")!;
-    expect(b.lectura[0]).toContain("1 de 2 cargas con objetivo de calidad superan su carga máxima");
+    expect(b.lectura[0]).toContain("1 de 2 cargas con objetivo de calidad supera su carga máxima. Demanda bioquímica de oxígeno (DBO5): Río Tona (RT-01A).");
     expect(textos(b.filas)[0].slice(-2)).toEqual(["Sin dato", "Sin dato"]);
   });
   it("suma mes a mes la diferencia con la lluvia normal", () => {
@@ -50,7 +50,7 @@ describe("análisis municipal detallado", () => {
   it("agrupa los incendios por vereda y no inventa los que no hay", () => {
     const f = (fecha: string, vereda: string | null) => ({ lat: 7.2, lon: -72.9, fecha, hora: "13:00", municipio: "Tona", vereda });
     const b = incendiosPorVereda([f("2024-02-01", "Uno"), f("2025-02-01", "Uno"), f("2025-08-01", null)], "Tona", { desde: "2024-01-01", hasta: "2025-12-31" })!;
-    expect(textos(b.filas)).toEqual([["Uno", "1", "1", "2"], ["Sin vereda", "0", "1", "1"]]);
+    expect(textos(b.filas)).toEqual([["Uno", "1", "1", "2"], ["Fuera de las veredas registradas", "0", "1", "1"]]);
     expect(b.lectura[1]).toContain("febrero, con 2 de 3");
     expect(incendiosPorVereda([], "Tona", { desde: "2024-01-01", hasta: "2025-12-31" })).toBeNull();
   });
@@ -59,13 +59,14 @@ describe("análisis municipal detallado", () => {
     const ms = [fila("Tona", { paramo: 50, incendios: 1 }), fila("Girón", { incendios: 9 }), fila("Vetas", { paramo: 80, incendios: 0 })];
     const b = frenteAJurisdiccion(ms, fila("", { hectareas: 300, paramo: 130, incendios: 10 }), "Tona")!;
     expect(textos(b.filas).map((f) => f.at(-1))).toEqual(["2.º de 3", "2.º de 3"]);
-    expect(b.lectura[0]).toBe("Está mejor que el conjunto en: menos incendios por superficie y parte del territorio en páramo.");
-    expect(pesoTerritorial(ms, "Tona")!.lectura[0]).toBe("Tona tiene el 38 % del páramo de la jurisdicción en el 33 % de su superficie.");
+    expect(b.lectura[0]).toBe("Está mejor que el conjunto en los incendios por superficie.");
+    expect(pesoTerritorial(ms, "Tona")!.lectura[0]).toBe("Tona ocupa el 33 % de la superficie de la jurisdicción y reúne el 38 % de su páramo.");
   });
   it("muestra el avance de cada parámetro con los mismos puntos", () => {
     const p = { id: "x", codigo: "RT-02", nombre: "", municipio: "Tona", lat: 0, lon: 0, corriente: "Río Tona", periodos: { "2021": { DBO5: [1, 4], OD: [4, 4] }, [ACTUAL]: { DBO5: [3, 4], OD: [4, 4] } } } as PuntoAvance;
     const b = avancePorParametro([p], ["2021"], "2025", "Tona")!;
     expect(textos(b.filas)[0]).toEqual([expect.stringContaining("DBO5"), "25 %", "75 %", "+50"]);
-    expect(b.lectura[1]).toBe("Ningún parámetro desmejoró.");
+    expect(b.lectura[1]).toBe("Ningún parámetro desmejoró 10 puntos porcentuales o más.");
+    expect(b.lectura[2]).toContain("menos de 5 resultados");
   });
 });
