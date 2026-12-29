@@ -474,6 +474,18 @@ export const GUIAS_RED: Guia[] = [
     requiere: "RED_MINERIA",
   },
   {
+    id: "red-origen-datos",
+    modulo: "RED_MONITOREO",
+    titulo: "Ver las tablas, los campos y las fórmulas de una pantalla",
+    preguntas: ["qué tablas usa esta pantalla", "de qué tabla sale este dato", "qué fórmula se usó", "de dónde provienen los datos de la NASA", "qué datos son del IDEAM o de Parques Nacionales", "qué campos de la base de datos se usan"],
+    claves: ["tabla", "tablas", "campo", "campos", "formula", "formulas", "origen", "sustento", "nasa", "ideam", "parques nacionales"],
+    respuesta: "Al final de cada pantalla de datos hay un desplegable, «Sustento técnico». Dice qué registros se usaron, de qué tabla y campo de la base institucional sale cada dato, y qué fórmula se aplicó, con el significado de cada símbolo. Si la pantalla usa datos de otra entidad, como la NASA, el IDEAM o Parques Nacionales, también dice cuál es y trae su enlace.",
+    pasos: ["Baje hasta el final de la pantalla.", "Toque «Sustento técnico».", "En Panorama, elija primero la vista: el desplegable cambia con ella."],
+    nota: "Las tablas y los campos se ven con la sesión iniciada. En la consulta pública se muestran los datos usados, las fórmulas y las entidades.",
+    enlaces: [{ texto: "Panorama", href: "/red-monitoreo/panorama" }],
+    relacionadas: ["red-panorama", "red-hallazgos"],
+  },
+  {
     id: "red-informes",
     modulo: "RED_MONITOREO",
     titulo: "Generar un informe en Word",
@@ -684,7 +696,7 @@ export const GUIAS_RED: Guia[] = [
 
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
-  { titulo: "Primeros pasos", guias: ["red-vistas", "red-periodo", "red-sin-datos", "red-descargar"] },
+  { titulo: "Primeros pasos", guias: ["red-vistas", "red-periodo", "red-sin-datos", "red-descargar", "red-origen-datos"] },
   { titulo: "Panorama", guias: ["red-panorama", "red-municipio", "red-cargas", "red-avance", "red-caudal", "red-tablero", "red-visor"] },
   { titulo: "Consulta y cumplimiento", guias: ["red-consultar", "red-rios"] },
   { titulo: "Análisis", guias: ["red-mineria", "red-hallazgos", "red-incendios", "red-pronostico", "red-simulador", "red-procesamiento", "red-satelitales"] },

@@ -49,6 +49,8 @@ import { PortadaAnalisis } from "@/components/red-monitoreo/PortadaAnalisis";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { FICHA_INFERENCIA, FICHA_INFERENCIAS_SOPORTE, FICHA_MINERIA } from "@/lib/red-monitoreo-fichas";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Minería de datos de la red de monitoreo — CDMB" };
 
@@ -454,6 +456,19 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
         ) }] : []),
         ]} />
       )}
+      <OrigenDatos
+        nota="La fórmula de cada análisis, con el significado de sus símbolos, está en el «Sustento técnico» de su tarjeta."
+        partes={inferencia ? [
+          ["Inferencias", ORIGEN.mineria(p)],
+          m.asociaciones.length > 0 && ["Asociación con otros parámetros", ORIGEN.mineriaAsociaciones(p)],
+          m.efectoEnso && ["El Niño y La Niña", ORIGEN.mineriaEnso(p)],
+          m.aportes && ["Variables que determinan el ICA7", ORIGEN.mineria(p)],
+        ] : [
+          ["Análisis del parámetro", ORIGEN.mineria(p)],
+          m.lluvia && ["Contraste entre días con y sin precipitación", ORIGEN.mineriaLluvia(p)],
+          m.proporcion.length > 0 && ["Proporción de PM2.5 en el PM10", ORIGEN.mineriaProporcion(p)],
+        ]}
+      />
       </div>
     </MarcoRed>
   );

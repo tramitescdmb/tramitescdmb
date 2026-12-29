@@ -20,6 +20,8 @@ import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstaciones";
 import { FICHA_ESTADO, FICHAS_ESTADO } from "@/lib/red-monitoreo-fichas";
 import { HOJA, TituloVista } from "@/components/red-monitoreo/Marco";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Estado de la red de monitoreo — CDMB" };
 
@@ -173,6 +175,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
           </table>
         )}
       </TarjetaTablero>
+      <OrigenDatos partes={[["Días con dato por estación", ORIGEN.estado(c.parametro)], ["Estaciones con reporte interrumpido", ORIGEN.detenidas(DIAS_SIN_REPORTE)]]} />
     </div>
   );
 }

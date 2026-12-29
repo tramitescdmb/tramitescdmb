@@ -26,6 +26,8 @@ import { PeriodoPanorama } from "@/components/red-monitoreo/PeriodoPanorama";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { Sustento } from "@/components/red-monitoreo/Sustento";
+import { EXTERNAS_VISTA, partesDetalle } from "@/lib/red-monitoreo-origen";
+import { CuerpoOrigen } from "@/components/red-monitoreo/OrigenDatos";
 
 export const metadata: Metadata = { title: "Ficha ambiental de la jurisdicción — Red de monitoreo — CDMB" };
 
@@ -54,6 +56,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
   const lecturas = interpretar(p, f);
   const detalle = m ? (await detalleMunicipios(p, await avanceAgua(periodo), [m]))[m] : [];
   const carga = { lugar, puntos, frases: lecturas.carga, interno: conSesion, conMunicipio: !m, conLectura: true };
+  const calculos = sustentoPanorama(p, f, ejemplo);
   return (
     <div className={HOJA}>
       <div data-guia="municipio" className="space-y-3 print:contents">
@@ -160,11 +163,14 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           </ul>
         </TarjetaTablero>
           ) }] : []),
-          ...resultadosDetalle(detalle, conSesion),
+          ...resultadosDetalle(detalle),
         ]}
       />
-      <Plegado opcional titulo="Sustento técnico: fórmulas, tablas y campos de cada cifra">
-        <Sustento interno={conSesion} calculos={sustentoPanorama(p, f, ejemplo)} />
+      <Plegado opcional titulo={`Sustento técnico: ${conSesion ? "tablas, campos, fórmulas" : "datos, fórmulas"} y entidades de origen`}>
+        <Sustento interno={conSesion} calculos={calculos} />
+        <div className="mt-6 border-t border-stone-200 pt-6">
+          <CuerpoOrigen partes={partesDetalle(detalle)} externas={EXTERNAS_VISTA.relieve} sin={calculos.flatMap((x) => x.formulas.map((y) => y.latex))} />
+        </div>
       </Plegado>
     </div>
   );

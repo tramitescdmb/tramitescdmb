@@ -24,6 +24,8 @@ import { SelectorEstaciones } from "@/components/red-monitoreo/SelectorEstacione
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { plural } from "@/lib/red-monitoreo-formato";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = {
   title: "Red de monitoreo — CDMB",
@@ -227,6 +229,15 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           </div>
             ),
           },
+        ]}
+      />
+      <OrigenDatos
+        partes={[
+          ["Ubicación en el mapa", ORIGEN.ubicacion(c.red)],
+          graficas.length > 0 && ["Gráficas por estación", ORIGEN.grafica(c.parametro, c.porMes)],
+          graficas.length > 0 && ["Datos técnicos", ORIGEN.tecnicosConsulta(c.parametro, muestreo)],
+          tieneIca(c.parametro.codigo) && graficas.length > 0 && diasEntre(c.desde, c.hasta) <= MAX_DIAS_ICA && ["ICA del aire por día", ORIGEN.icaDiario(c.parametro)],
+          [c.estacion ? "Ficha de la estación" : "Lista de estaciones", ORIGEN.estaciones(c.red)],
         ]}
       />
     </MarcoRed>

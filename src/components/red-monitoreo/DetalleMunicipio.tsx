@@ -21,7 +21,7 @@ function Contenido({ celda }: { celda: Celda }) {
 }
 
 /** Una tabla del análisis con su método y su lectura. */
-export function TarjetaDetalle({ bloque: b, interno }: { bloque: Bloque; interno: boolean }) {
+export function TarjetaDetalle({ bloque: b }: { bloque: Bloque }) {
   const tabla = (
     <table className="w-full text-sm tabular-nums">
       <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
@@ -44,10 +44,9 @@ export function TarjetaDetalle({ bloque: b, interno }: { bloque: Bloque; interno
       </div>
       {b.filas.length > 12 ? <Extenso total={`${b.filas.length} filas`}>{tabla}</Extenso> : tabla}
       {b.nota && <p className="mt-3 text-xs text-stone-600">{b.nota}</p>}
-      {interno && b.tablas && <p className="mt-2 text-xs text-stone-600">Tablas y campos: {b.tablas}.</p>}
     </TarjetaTablero>
   );
 }
 
 /** Los bloques como opciones de una lista de resultados. */
-export const resultadosDetalle = (bloques: Bloque[], interno: boolean): Resultado[] => bloques.map((b) => ({ nombre: b.nombre, icono: b.icono, contenido: <TarjetaDetalle bloque={b} interno={interno} /> }));
+export const resultadosDetalle = (bloques: Bloque[]): Resultado[] => bloques.map((b) => ({ nombre: b.nombre, icono: b.icono, contenido: <TarjetaDetalle bloque={b} /> }));

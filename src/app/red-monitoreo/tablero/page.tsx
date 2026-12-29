@@ -30,6 +30,8 @@ import { FICHA_TABLERO, FICHAS_TABLERO } from "@/lib/red-monitoreo-fichas";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { plural } from "@/lib/red-monitoreo-formato";
 import { partir } from "@/components/red-monitoreo/Destacado";
+import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
 export const metadata: Metadata = { title: "Tablero de la red de monitoreo — CDMB" };
 
@@ -270,6 +272,16 @@ async function Aire({ c, estaciones }: Datos) {
           ) }] : []),
         ]}
       />
+      <OrigenDatos
+        partes={[
+          ["Mapa y último dato", ORIGEN.icaEstacion(p)],
+          ["Días por categoría del ICA del aire", ORIGEN.icaDias(p)],
+          ["Datos técnicos", ORIGEN.tecnicosAire(p)],
+          ["Promedio por estación", ORIGEN.promedioAire(p)],
+          gases.length > 0 && ["Gases", ORIGEN.gases()],
+          t.anios.length > 1 && ["Días por categoría y año", ORIGEN.icaDias(p)],
+        ]}
+      />
     </>
   );
 }
@@ -405,6 +417,15 @@ async function Agua({ c, estaciones }: Datos) {
           ) },
         ]}
       />
+      <OrigenDatos
+        partes={[
+          ["Mapa y puntos por categoría", ORIGEN.ica7Mapa()],
+          ["Último muestreo por punto", ORIGEN.ica7Ultimo()],
+          ["Datos técnicos", ORIGEN.ica7Mapa()],
+          corte > 0 && ["Puntos con menor y mayor ICA7", ORIGEN.ica7Mapa()],
+          ["Puntos por categoría y año", ORIGEN.ica7Anio()],
+        ]}
+      />
     </>
   );
 }
@@ -523,6 +544,16 @@ async function Lluvia({ c, estaciones }: Datos) {
             />
           </TarjetaTablero>
           ) }] : []),
+        ]}
+      />
+      <OrigenDatos
+        partes={[
+          reciente && reciente.meses.length > 0 && ["Lluvia frente a los años anteriores", ORIGEN.lluviaMeses()],
+          ["Datos técnicos", ORIGEN.lluviaTecnicos()],
+          reciente && ["Último mes por estación", ORIGEN.lluviaMeses()],
+          ["Lluvia media de cada mes", ORIGEN.lluviaRegimen()],
+          ["Lluvia por estación", ORIGEN.lluviaEstacion(porAnio)],
+          t.anios.length > 1 && ["Lluvia por año", ORIGEN.lluviaAnio()],
         ]}
       />
     </>
