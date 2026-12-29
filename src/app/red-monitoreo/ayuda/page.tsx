@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BookOpen, Database, Gauge, Pickaxe } from "lucide-react";
 import { guiaPermitida } from "@/lib/asistente/buscador";
 import type { Guia } from "@/lib/asistente/guias";
 import { GUIAS_RED, TEMAS_RED } from "@/lib/asistente/guias-red-monitoreo";
@@ -13,18 +12,15 @@ import { ESTADOS_ICOTRO, EXPLICACION_ICO, GRADOS_ICO } from "@/lib/red-monitoreo
 import { NIVELES } from "@/lib/red-monitoreo-niveles";
 import { capacidadesAyudaRed } from "@/lib/red-monitoreo-permisos";
 import { TECNICAS } from "@/lib/red-monitoreo-tecnicas";
-import { TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { EscalaIca7 } from "@/components/red-monitoreo/EscalaIca7";
 import { Formula } from "@/components/red-monitoreo/Formula";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Ayuda — Red de monitoreo — CDMB" };
 
-const ICONOS = [BookOpen, Pickaxe, Gauge, Database];
-/** El tema de parámetros e índices, con tablas y fórmulas, va en una sola columna. */
-const INDICES = 2;
 const n = (x: number) => x.toLocaleString("es-CO");
 
 type Color = { fondo: string; texto: string };
@@ -134,7 +130,7 @@ function Icos() {
     <>
       <div className="mt-3 grid gap-3 lg:grid-cols-2 print:grid-cols-2">
         {EXPLICACION_ICO.map((x) => (
-          <section key={x.sigla} className="break-inside-avoid rounded-md border border-stone-200 px-4 py-3">
+          <section key={x.sigla} className="min-w-0 break-inside-avoid rounded-md border border-stone-200 px-4 py-3">
             <h4 className="font-semibold text-stone-900">
               {x.sigla} <span className="font-normal text-stone-600">· {x.nombre}</span>
             </h4>
@@ -184,15 +180,16 @@ const REFERENCIA: Record<string, () => ReactNode> = {
   "red-indices-contaminacion": Icos,
 };
 
-function Articulo({ guia }: { guia: Guia }) {
+function Articulo({ guia, tema }: { guia: Guia; tema: string }) {
   const Referencia = REFERENCIA[guia.id] as (() => ReactNode) | undefined;
   // En los índices, la referencia ya trae lo que la guía del asistente resume en pasos.
   const pasos = guia.id === "red-indices-contaminacion" ? [] : (guia.pasos ?? []);
   const enlaces = guia.enlaces?.filter((e) => !e.href.startsWith("/red-monitoreo/ayuda")) ?? [];
   const Lista = guia.sinOrden || guia.id === "red-vistas" ? "ul" : "ol";
   return (
-    <article id={guia.id} className={`scroll-mt-20 py-4 ${Referencia ? "" : "break-inside-avoid"}`}>
-      <h3 className="flex items-center gap-2 font-semibold text-stone-900"><Icono de={guia.id} className="h-5 w-5 text-cdmb-600" />{guia.titulo}</h3>
+    <article id={guia.id} className={`scroll-mt-20 rounded-md border border-stone-200 bg-white px-5 py-4 ${Referencia ? "" : "break-inside-avoid"}`}>
+      <p className="text-xs text-stone-600">{tema}</p>
+      <h3 className="mt-0.5 flex items-center gap-2 text-lg font-semibold text-stone-900"><Icono de={guia.id} className="h-5 w-5 text-cdmb-600" />{guia.titulo}</h3>
       <p className="mt-1 text-sm text-stone-800">{guia.respuesta}</p>
       {pasos.length > 0 && (
         <Lista className={`mt-2 space-y-1 pl-5 text-sm text-stone-800 ${Lista === "ul" ? "list-disc" : "list-decimal"}`}>
@@ -221,7 +218,7 @@ export default async function AyudaRedPage() {
   if (!acceso.puede) return null;
   const capacidades = capacidadesAyudaRed(acceso);
   const permitidas = new Map(GUIAS_RED.filter((g) => guiaPermitida(g, { puede: () => true, tiene: (c) => capacidades.includes(c) })).map((g) => [g.id, g]));
-  const temas = TEMAS_RED.map((t, i) => ({ titulo: t.titulo, i, guias: t.guias.flatMap((id) => permitidas.get(id) ?? []) })).filter((t) => t.guias.length > 0);
+  const temas = TEMAS_RED.map((t) => ({ titulo: t.titulo, guias: t.guias.flatMap((id) => permitidas.get(id) ?? []) }));
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -230,32 +227,7 @@ export default async function AyudaRedPage() {
           <BotonImprimir texto="Guardar en PDF" />
         </div>
       </div>
-      <nav aria-label="Temas" className="grid gap-x-8 gap-y-4 rounded-md border border-stone-200 bg-white px-5 py-4 md:grid-cols-2 lg:grid-cols-4 print:hidden">
-        {temas.map((t) => (
-          <div key={t.titulo}>
-            <p className="text-xs font-medium text-stone-500">{t.titulo}</p>
-            <ul className="mt-1 space-y-1 text-sm">
-              {t.guias.map((g) => (
-                <li key={g.id}>
-                  <a href={`#${g.id}`} className="flex items-start gap-1.5 text-cdmb-700 hover:underline">
-                    <Icono de={g.id} className="mt-0.5 h-4 w-4" />
-                    {g.titulo}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-      {temas.map((t) => (
-        <TarjetaTablero key={t.titulo} icon={ICONOS[t.i]} titulo={t.titulo} sinRelleno className="print:break-inside-auto!">
-          <div className={`px-5 ${t.i === INDICES ? "divide-y divide-stone-200" : "gap-x-10 lg:columns-2 print:columns-2"}`}>
-            {t.guias.map((g) => (
-              <Articulo key={g.id} guia={g} />
-            ))}
-          </div>
-        </TarjetaTablero>
-      ))}
+      <UnoALaVez rotulo="Temas de ayuda" resultados={temas.flatMap((t) => t.guias.map((g) => ({ nombre: g.titulo.replace(/: algoritmo y qué demuestra$/, ""), icono: g.id, grupo: t.titulo, contenido: <Articulo guia={g} tema={t.titulo} /> })))} />
     </div>
   );
 }

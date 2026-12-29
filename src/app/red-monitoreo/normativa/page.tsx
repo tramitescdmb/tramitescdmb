@@ -10,6 +10,7 @@ import { TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { EncabezadoCumplimiento } from "@/components/red-monitoreo/Cumplimiento";
 import { HOJA } from "@/components/red-monitoreo/Marco";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
 export const metadata: Metadata = { title: "Marco normativo — Red de monitoreo — CDMB" };
@@ -74,14 +75,20 @@ export default async function NormativaPage() {
         <BotonImprimir texto="Guardar en PDF" />
       </div>
 
+      <UnoALaVez
+        rotulo="Normas por tema"
+        resultados={[
+          { nombre: "Calidad del aire", contenido: (
       <TarjetaTablero icon={Wind} titulo="Calidad del aire" detalle={FICHAS_NORMATIVA.aire} sinRelleno className="print:break-inside-auto!">
         <Normas normas={NORMAS_AIRE} descarga={descarga} />
       </TarjetaTablero>
-
+          ) },
+          { nombre: "Recurso hídrico", icono: "Corrientes hídricas", contenido: (
       <TarjetaTablero icon={Droplets} titulo="Recurso hídrico" detalle={FICHAS_NORMATIVA.agua} sinRelleno>
         <Normas normas={NORMAS_AGUA} descarga={descarga} />
       </TarjetaTablero>
-
+          ) },
+          { nombre: "Objetivos de calidad por tramo", icono: "Objetivos de calidad", contenido: (
       <TarjetaTablero icon={Scale} titulo="Objetivos de calidad por tramo" descripcion="Actos administrativos de la CDMB" detalle={FICHAS_NORMATIVA.objetivos} className="print:break-inside-auto!">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
@@ -132,7 +139,8 @@ export default async function NormativaPage() {
           </table>
         </div>
       </TarjetaTablero>
-
+          ) },
+          { nombre: "Índices técnicos del agua", icono: "Resultado", contenido: (
       <TarjetaTablero icon={FlaskConical} titulo="Índices técnicos del agua sin límite de cumplimiento" detalle={FICHAS_NORMATIVA.metodos}>
         <ul className="grid gap-x-8 gap-y-3 text-sm md:grid-cols-3 print:grid-cols-3">
           {METODOS_SIN_LIMITE.map((m) => (
@@ -144,6 +152,9 @@ export default async function NormativaPage() {
           ))}
         </ul>
       </TarjetaTablero>
+          ) },
+        ]}
+      />
     </div>
   );
 }

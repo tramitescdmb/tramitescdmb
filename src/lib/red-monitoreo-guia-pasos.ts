@@ -6,6 +6,8 @@ export type Paso = { en: string; titulo: string; texto: string; haga?: string };
 export type GuiaPantalla = { nombre: string; pasos: Paso[]; /** La pantalla con la que sigue el recorrido. */ sigue?: string };
 
 const FILTROS = ">> form";
+/** La lista de resultados: dice qué trae la de cada pantalla. */
+const LISTA = (texto: string): Paso => ({ en: '[data-guia="lista"]', titulo: "La lista", texto: `${texto} Cada nombre abre un resultado, uno a la vez. El PDF los trae todos.`, haga: "Toque otro nombre de la lista." });
 const REDES: Paso = { en: 'nav[aria-label="Redes"]', titulo: "Las tres redes", texto: "Aire, corrientes hídricas (ríos y quebradas) e hidrometeorología (lluvia, temperatura y nivel). Cada cuadro trae su último dato.", haga: "Toque la red que quiere ver." };
 const PESTANAS_MINERIA: Paso = { en: 'nav[aria-label="Minería de datos"]', titulo: "Opciones de Minería de datos", texto: "Además del análisis: lo más importante del mes, los incendios, el pronóstico del aire y el simulador del agua." };
 const NORMA: Paso = { en: '[data-guia="contenido"] nav[aria-label="Cumplimiento normativo"]', titulo: "Las normas", texto: "Una pestaña para el aire, otra para los episodios de contaminación, otra para el agua y otra con el texto de las normas.", haga: "Toque la que necesita." };
@@ -34,6 +36,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     sigue: "/red-monitoreo/panorama",
     pasos: [
       { en: '[data-guia="municipio"]', titulo: "Fechas y municipio", texto: "La ficha reúne el aire, el agua, la lluvia, los incendios y las áreas de conservación de un municipio o de toda la jurisdicción.", haga: "Elija el municipio y las fechas." },
+      LISTA("La interpretación, la carga contaminante, el cumplimiento de cada punto y su última medición."),
       { en: '[data-guia="descargas"]', titulo: "Imprimir la ficha", texto: "«Ficha (PDF)» la deja lista para una reunión o una visita." },
     ],
   },
@@ -43,6 +46,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     pasos: [
       REDES,
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Primero las fechas y luego el parámetro, que es lo que se mide. Lo que sale en gris no tiene datos en esas fechas.", haga: "Elija y pulse «Consultar»." },
+      LISTA("El último dato de cada estación o punto, su clasificación y el cambio entre años."),
       DESCARGAS,
     ],
   },
@@ -63,13 +67,14 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     pasos: [
       REDES,
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Fechas, parámetro (lo que se mide) y estaciones. Lo que sale en gris no tiene datos en esas fechas.", haga: "Elija y pulse «Consultar»." },
+      LISTA("Las gráficas, su lectura en palabras, el mapa y las estaciones."),
       DESCARGAS,
     ],
   },
   "/red-monitoreo/limites": {
     nombre: "Niveles máximos del aire",
     sigue: "/red-monitoreo/rios",
-    pasos: [NORMA, { en: FILTROS, titulo: "El año", texto: "La norma del aire se evalúa por año completo.", haga: "Elija el año y pulse el botón." }, DESCARGAS],
+    pasos: [NORMA, { en: FILTROS, titulo: "El año", texto: "La norma del aire se evalúa por año completo.", haga: "Elija el año y pulse el botón." }, LISTA("Si cada estación cumple, la comparación con los niveles que rigen desde 2030 y el cambio entre años."), DESCARGAS],
   },
   "/red-monitoreo/niveles": {
     nombre: "Episodios de contaminación",
@@ -79,9 +84,9 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
   "/red-monitoreo/rios": {
     nombre: "Objetivos de calidad del agua",
     sigue: "/red-monitoreo/mineria",
-    pasos: [NORMA, { en: FILTROS, titulo: "El río o la quebrada", texto: "Debajo sale si cumple el objetivo de calidad, que es el valor que la CDMB fijó para el agua de cada tramo.", haga: "Elija la corriente y pulse «Consultar»." }, DESCARGAS],
+    pasos: [NORMA, { en: FILTROS, titulo: "El río o la quebrada", texto: "Debajo sale si cumple el objetivo de calidad, que es el valor que la CDMB fijó para el agua de cada tramo.", haga: "Elija la corriente y pulse «Consultar»." }, LISTA("El cumplimiento, el valor de cada punto de aguas arriba a aguas abajo, el mapa y el cambio entre años."), DESCARGAS],
   },
-  "/red-monitoreo/normativa": { nombre: "Marco normativo", sigue: "/red-monitoreo/mineria", pasos: [NORMA] },
+  "/red-monitoreo/normativa": { nombre: "Marco normativo", sigue: "/red-monitoreo/mineria", pasos: [NORMA, LISTA("Las normas del aire, las del agua, el objetivo de cada tramo y los índices que no tienen límite.")] },
   "/red-monitoreo/mineria": {
     nombre: "Análisis estadístico",
     sigue: "/red-monitoreo/mineria?vista=inferencia",
@@ -104,13 +109,15 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
       { en: '[data-guia="resultado"]', titulo: "Cómo se lee", texto: "Cada inferencia trae su conclusión, las cifras que la respaldan y la gráfica. «Ver análisis» lleva a las cifras de donde salió." },
     ],
   },
+  "/red-monitoreo/avanzado/metodos": { nombre: "Fuentes y métodos", sigue: "/red-monitoreo/informes", pasos: [PESTANAS_MINERIA, LISTA("De dónde sale la información de cada análisis, cómo se calcula y cuánto se puede equivocar.")] },
+  "/red-monitoreo/ayuda": { nombre: "Ayuda", sigue: "/red-monitoreo/panorama", pasos: [{ en: '[data-guia="lista"]', titulo: "Los temas", texto: "La ayuda está agrupada por temas. Al tocar un tema se abren sus explicaciones, y cada una sale aquí al lado.", haga: "Toque «Primeros pasos»." }] },
   "/red-monitoreo/avanzado/hallazgos": { nombre: "Hallazgos del mes", sigue: "/red-monitoreo/avanzado/incendios", pasos: [PESTANAS_MINERIA, { ...MES, texto: "Debajo sale, por cada red, lo que se apartó de lo usual en ese mes y las estaciones que conviene revisar primero." }] },
-  "/red-monitoreo/avanzado/incendios": { nombre: "Incendios y calidad del aire", sigue: "/red-monitoreo/avanzado/pronostico", pasos: [PESTANAS_MINERIA, { en: FILTROS, titulo: "Fechas y contaminante", texto: "El mapa de abajo muestra dónde hubo incendios, con la vereda, la fecha y la hora, y si el aire empeoró esos días.", haga: "Elija y pulse el botón." }] },
+  "/red-monitoreo/avanzado/incendios": { nombre: "Incendios y calidad del aire", sigue: "/red-monitoreo/avanzado/pronostico", pasos: [PESTANAS_MINERIA, { en: FILTROS, titulo: "Fechas y contaminante", texto: "El mapa de abajo muestra dónde hubo incendios, con la vereda, la fecha y la hora, y si el aire empeoró esos días.", haga: "Elija y pulse el botón." }, LISTA("El mapa, el cambio del aire según los incendios y los días en que el aire empeoró.")] },
   "/red-monitoreo/avanzado/pronostico": { nombre: "Pronóstico del aire", sigue: "/red-monitoreo/avanzado/simulador", pasos: [PESTANAS_MINERIA, { en: FILTROS, titulo: "Contaminante y estación", texto: "Debajo sale qué tan probable es que el aire supere el nivel que permite la norma en los próximos días, con su margen de error.", haga: "Elija y pulse el botón." }] },
   "/red-monitoreo/avanzado/simulador": { nombre: "Simulador del ICA7", sigue: "/red-monitoreo/informes", pasos: [PESTANAS_MINERIA, { en: FILTROS, titulo: "La corriente y las fechas", texto: "El ICA7 es la nota de la calidad del agua, de 0 a 1. Debajo se fija cuánto bajaría la contaminación y sale la nota que tendría el agua.", haga: "Elija la corriente y pulse el botón." }] },
   "/red-monitoreo/avanzado/procesamiento": { nombre: "Procesamiento de datos", sigue: "/red-monitoreo/informes", pasos: [PESTANAS_MINERIA] },
-  "/red-monitoreo/satelite": { nombre: "Lluvia por satélite", sigue: "/red-monitoreo/satelite/temperatura", pasos: [SATELITE, MES] },
-  "/red-monitoreo/satelite/temperatura": { nombre: "Temperatura", sigue: "/red-monitoreo/satelite/viento", pasos: [SATELITE, MES] },
+  "/red-monitoreo/satelite": { nombre: "Lluvia por satélite", sigue: "/red-monitoreo/satelite/temperatura", pasos: [SATELITE, MES, LISTA("El mapa, la lluvia de cada municipio, los últimos 24 meses y lo que midieron las estaciones.")] },
+  "/red-monitoreo/satelite/temperatura": { nombre: "Temperatura", sigue: "/red-monitoreo/satelite/viento", pasos: [SATELITE, MES, LISTA("La temperatura de cada municipio, los últimos 24 meses y lo que midieron las estaciones.")] },
   "/red-monitoreo/satelite/viento": { nombre: "Viento", sigue: "/red-monitoreo/satelite/polvo", pasos: [SATELITE, { ...MES, texto: "En cada rosa, el gajo más largo apunta hacia donde vino el viento la mayor parte del tiempo." }] },
   "/red-monitoreo/satelite/polvo": { nombre: "Polvo y aerosoles", sigue: "/red-monitoreo/informes", pasos: [SATELITE, MES] },
   "/red-monitoreo/informes": {
@@ -118,7 +125,8 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     sigue: "/red-monitoreo/mis-informes",
     pasos: [
       { en: '[data-guia="contenido"] nav[aria-label="Informes"]', titulo: "Los informes", texto: "El del aire, el de las corrientes hídricas y la lámina semanal del aire.", haga: "Toque el que necesita." },
-      { en: FILTROS, titulo: "El contenido", texto: "Las fechas y las estaciones que entran en el informe. Debajo sale completo, para revisarlo antes de descargarlo.", haga: "Elija y pulse el botón." },
+      { en: FILTROS, titulo: "El contenido", texto: "Las fechas y las estaciones que entran en el informe. Debajo sale su contenido, para revisarlo antes de descargarlo.", haga: "Elija y pulse el botón." },
+      { ...LISTA(""), texto: "Las partes del informe. Cada nombre abre una, y el archivo de Word las trae todas." },
     ],
   },
   "/red-monitoreo/informes/semanal": { nombre: "Reporte semanal", pasos: [{ en: '[data-guia="contenido"] nav[aria-label="Informes"]', titulo: "Los informes", texto: "El del aire, el de las corrientes hídricas y la lámina semanal del aire." }, { en: FILTROS, titulo: "La semana", texto: "Debajo sale la lámina con el estado del aire de esa semana.", haga: "Elija la semana y pulse el botón." }] },

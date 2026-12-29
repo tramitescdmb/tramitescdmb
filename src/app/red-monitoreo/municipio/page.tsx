@@ -14,6 +14,7 @@ import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
 import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { MapaMunicipio } from "@/components/red-monitoreo/MapaMunicipio";
 import { DescripcionDe, HOJA } from "@/components/red-monitoreo/Marco";
@@ -95,6 +96,10 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
         </dl>
       </div>
 
+      <UnoALaVez
+        rotulo="Datos de la ficha"
+        resultados={[
+          { nombre: "Interpretación de los datos", icono: "Interpretación", contenido: (
       <TarjetaTablero icon={Lightbulb} titulo={`Interpretación de los datos de ${lugar}`} className="print:break-inside-auto!">
         <dl className="grid gap-x-8 gap-y-4 md:grid-cols-2 print:grid-cols-2">
           {(["relieve", "agua", "lluvia", "incendios", "territorio"] as ClaveVista[]).map((k) => (
@@ -105,10 +110,13 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           ))}
         </dl>
       </TarjetaTablero>
-
-      <CargaLugar lugar={lugar} puntos={puntos} frases={lecturas.carga} interno={conSesion} conMunicipio={!m} conLectura />
-
-      {tramos.length > 0 && p.rangoAgua && (
+          ) },
+          { nombre: "Carga contaminante", contenido: (
+            <div className="space-y-5">
+              <CargaLugar lugar={lugar} puntos={puntos} frases={lecturas.carga} interno={conSesion} conMunicipio={!m} conLectura />
+            </div>
+          ) },
+          ...(tramos.length > 0 && p.rangoAgua ? [{ nombre: "Cumplimiento por punto", icono: "Objetivos de calidad", contenido: (
         <TarjetaTablero icon={Target} titulo="Cumplimiento de los objetivos de calidad por punto" descripcion={`${intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}${tramos.length < evaluados.length ? `. Los ${tramos.length} puntos con menor cumplimiento, de ${evaluados.length} evaluados` : ""}`} detalle={<Presentacion item={{ algoritmo: "Porcentaje de resultados que cumplen el objetivo de calidad del tramo", mide: "Resultados de laboratorio y de campo que cumplen, sobre los evaluados, de menor a mayor.", objetivo: `Mostrar qué puntos de las corrientes de ${m ? "este municipio" : "la jurisdicción"} requieren atención y por cuál parámetro.` }} />}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -134,9 +142,8 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           </div>
           <p className="mt-3 text-xs text-stone-600">El valor de cada parámetro es el central (mediana) de sus muestras en el periodo.</p>
         </TarjetaTablero>
-      )}
-
-      {m && puntos.length > 0 && (
+          ) }] : []),
+          ...(m && puntos.length > 0 ? [{ nombre: "Última medición de cada punto", icono: "Último día con datos", contenido: (
         <TarjetaTablero icon={ClipboardCheck} titulo="Última medición de cada punto">
           <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
             {puntos.map((x) => (
@@ -147,7 +154,9 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
             ))}
           </ul>
         </TarjetaTablero>
-      )}
+          ) }] : []),
+        ]}
+      />
       <Plegado opcional titulo="Sustento técnico: fórmulas, tablas y campos de cada cifra">
         <Sustento interno={conSesion} calculos={sustentoPanorama(p, f, ejemplo)} />
       </Plegado>

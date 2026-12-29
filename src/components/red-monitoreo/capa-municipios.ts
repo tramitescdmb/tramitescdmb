@@ -3,6 +3,17 @@ import { cargarJurisdiccionCdmb } from "@/lib/jurisdiccion-cdmb";
 
 export const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+/** Espera a que la caja se vea: un mapa creado en un resultado que aún no se abre queda mal encuadrado. */
+export const alVerse = (caja: HTMLElement) =>
+  new Promise<void>((listo) => {
+    const o = new ResizeObserver(() => {
+      if (!caja.clientWidth || !caja.clientHeight) return;
+      o.disconnect();
+      listo();
+    });
+    o.observe(caja);
+  });
+
 const VERDE = "#40ab85";
 /** Más lejos, los nombres de los 13 municipios se enciman. */
 const ZOOM_NOMBRES = 8.5;

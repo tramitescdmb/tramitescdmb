@@ -1,6 +1,7 @@
 import { Wind } from "lucide-react";
 import { TarjetaTablero } from "@/components/tablero";
 import { cifra, lecturaContaminante, periodoEnFrase, porciento, representa, type Informe } from "@/lib/red-monitoreo-informe";
+import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Lecturas } from "@/components/red-monitoreo/Destacado";
 import { FICHAS_INFORMES } from "@/lib/red-monitoreo-fichas";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
@@ -12,8 +13,8 @@ export function InformeAire({ informe }: { informe: Informe }) {
   return (
     <>
       <p className="text-sm text-stone-600">{FICHAS_INFORMES.aire}</p>
-      {informe.contaminantes.map((k) => (
-        <TarjetaTablero key={k.codigo} icon={Wind} titulo={`${k.nombre}, ${k.tiempo}`} descripcion={`${k.tiempo === "24 horas" ? "Promedio de 24 horas" : `Máximo diario de ${k.tiempo}`} (µg/m³), ${periodoEnFrase(informe.periodo)}`} detalle={k.tiempo === "24 horas" ? undefined : "La media es la de los promedios diarios."}>
+      <UnoALaVez rotulo="Contenido del informe del aire" resultados={informe.contaminantes.map((k) => ({ nombre: `${k.nombre}, ${k.tiempo}`, icono: k.codigo, contenido: (
+        <TarjetaTablero icon={Wind} titulo={`${k.nombre}, ${k.tiempo}`} descripcion={`${k.tiempo === "24 horas" ? "Promedio de 24 horas" : `Máximo diario de ${k.tiempo}`} (µg/m³), ${periodoEnFrase(informe.periodo)}`} detalle={k.tiempo === "24 horas" ? undefined : "La media es la de los promedios diarios."}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">
@@ -47,7 +48,7 @@ export function InformeAire({ informe }: { informe: Informe }) {
           </div>
           <Lecturas textos={lecturaContaminante(k, informe.tipo)} />
         </TarjetaTablero>
-      ))}
+      ) }))} />
     </>
   );
 }

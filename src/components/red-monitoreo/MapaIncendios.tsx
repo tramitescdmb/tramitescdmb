@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
-import { dibujarMunicipios, escapar as esc } from "@/components/red-monitoreo/capa-municipios";
+import { alVerse, dibujarMunicipios, escapar as esc } from "@/components/red-monitoreo/capa-municipios";
 import { useFichaEstacion, type PuntoFicha } from "@/components/red-monitoreo/FichaEstacion";
 
 /** Una detección, con el texto que sale al tocarla: el lugar y, debajo, la fecha y la hora. */
@@ -18,6 +18,8 @@ export function MapaIncendios({ puntos, municipios, escala, estaciones }: { punt
     (async () => {
       const mod = await import("leaflet");
       const L = (mod as unknown as { default?: typeof mod }).default ?? mod;
+      if (cancelado || !caja.current) return;
+      await alVerse(caja.current);
       if (cancelado || !caja.current) return;
       const m = L.map(caja.current, { scrollWheelZoom: false, zoomSnap: 0.25 }).setView([7.2, -73.1], 9);
       mapa = m;

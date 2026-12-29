@@ -2,6 +2,7 @@ import { ClipboardList } from "lucide-react";
 import type { Apartado } from "@/lib/red-monitoreo-comentarios";
 import { Destacado, partir, Texto } from "@/components/red-monitoreo/Destacado";
 import { Icono } from "@/components/red-monitoreo/iconos";
+import type { Resultado } from "@/components/red-monitoreo/UnoALaVez";
 
 function Puntos({ puntos }: { puntos: [string, string][] }) {
   return (
@@ -15,6 +16,9 @@ function Puntos({ puntos }: { puntos: [string, string][] }) {
     </dl>
   );
 }
+
+/** El mismo comentario, como uno de los resultados de una lista. Sin nada que decir, no sale en ella. */
+export const resultadoComentario = (apartados: Apartado[]): Resultado[] => (apartados.length ? [{ nombre: "Datos técnicos", icono: "Interpretación", contenido: <Comentario apartados={apartados} /> }] : []);
 
 /** Lectura técnica de las cifras de la consulta: arriba, el hallazgo principal; debajo, un tema por columna. No se muestra si no hay nada que decir. */
 export function Comentario({ apartados }: { apartados: Apartado[] }) {
