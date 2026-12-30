@@ -59,7 +59,7 @@ export const SECCIONES_MODULO: Record<ConMenu, Seccion[]> = {
       { nombre: "Rechazos al firmar", href: "/firmas/rechazos", encuentra: "Documentos que usted cargó y alguien rechazó, con el motivo.", guia: "firmar-documento-tramites" },
     ]),
     ...en("Ayuda", [
-      { nombre: "Guía de referencia", href: "/tramites-ambientales/ayuda", encuentra: "El manual del módulo, para leer o imprimir.", guia: "manuales" },
+      { nombre: "Guía de referencia", href: "/tramites-ambientales/ayuda", encuentra: "El manual del módulo.", guia: "manuales" },
       { nombre: "Manual de demostración", href: "/tramites-ambientales/manual-demostracion", encuentra: "Recorrido del módulo con un expediente de ejemplo.", rol: ADMIN_SIC },
     ]),
   ],
