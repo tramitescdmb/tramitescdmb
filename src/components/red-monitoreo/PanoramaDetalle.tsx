@@ -72,9 +72,9 @@ const COMPARACION: Partial<Record<ClaveVista, { icono: typeof Flame; titulo: str
   },
   incendios: {
     icono: Flame,
-    titulo: "Puntos de incendio de cada municipio",
+    titulo: "Puntos de calor de cada municipio",
     algoritmo: "Conteo de detecciones satelitales dentro del límite municipal",
-    mide: "Puntos de incendio del periodo y su número por cada 10.000 hectáreas, que permite comparar municipios de distinto tamaño.",
+    mide: "Puntos de calor del periodo y su número por cada 10.000 hectáreas, que permite comparar municipios de distinto tamaño.",
     objetivo: "Identificar en qué municipios se concentran los incendios.",
     barra: (f) => (f.incendios === null ? null : { valor: f.incendios, texto: f.incendios.toLocaleString("es-CO"), nota: `${numero(Math.round((f.incendios / f.hectareas) * 100_000) / 10)} por 10.000 ha` }),
   },

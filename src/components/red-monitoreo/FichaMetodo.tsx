@@ -34,7 +34,7 @@ const Lista = ({ textos }: { textos: string[] }) => (
   </ul>
 );
 
-/** Las funciones que usan los puntos de incendio dicen arriba de dónde salen. */
+/** Las funciones que usan los puntos de calor dicen arriba de dónde salen. */
 const FuenteSatelital = () => (
   <FranjaFuente titulo={<>Datos satelitales: <Enlace href="https://firms.modaps.eosdis.nasa.gov/map/">NASA FIRMS</Enlace></>} detalle="Satélite NOAA-20 · sensor VIIRS de 375 m" />
 );

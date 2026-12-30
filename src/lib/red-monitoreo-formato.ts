@@ -9,6 +9,12 @@ export const fechaTexto = (f: string) => new Date(f).toLocaleDateString("es-CO",
 export const intervalo = (desde: string, hasta: string) => `${fechaTexto(desde)} a ${fechaTexto(hasta)}`;
 
 /** Lo que comparten las lecturas de una misma pantalla. `nombre` traduce el código de una estación. */
+/** «El dato de 2026 es parcial…», cuando el último año del periodo no llega a diciembre. */
+export function notaAnioParcial(anios: { anio: number }[], hasta: string | null): string {
+  const ultimo = anios.at(-1)?.anio;
+  return ultimo !== undefined && hasta?.startsWith(String(ultimo)) && hasta.slice(5, 7) !== "12" ? `El año ${ultimo} es parcial: tiene datos hasta el ${fechaTexto(hasta)}.` : "";
+}
+
 export type Contexto = { p: Parametro; unidad: string; continua: boolean; nombre: (estacionId: string) => string };
 
 export const decimales = (n: number, d = 2) => n.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });

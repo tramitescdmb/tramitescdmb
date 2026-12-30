@@ -38,7 +38,7 @@ export const SECCIONES: Record<string, Descripcion> = {
   },
   "Minería de datos": {
     sirve: "Saber si un parámetro sube o baja con los años, en qué meses cambia y qué datos fuera de lo usual hay que verificar.",
-    uso: "Se eligen la red, el parámetro y la estación. «Análisis estadístico» da las cifras e «Inferencia técnica», su explicación probable.",
+    uso: "Se eligen la red, el parámetro y la estación. «Análisis estadístico» da las cifras e «Inferencia técnica», sus explicaciones posibles.",
     datos: TRES,
     tablas: TODAS,
   },
@@ -49,8 +49,8 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TODAS,
   },
   "Inferencia técnica": {
-    sirve: "Explicar en un concepto técnico por qué un valor es alto, y decidir qué verificar en campo.",
-    uso: "«Resumen» trae la conclusión de todas las inferencias. En la lista se abre cada una con las cifras que la respaldan. La explicación es la más probable, no una causa comprobada.",
+    sirve: "Conocer las explicaciones posibles de un valor alto y decidir qué verificar en campo.",
+    uso: "«Resumen» trae la conclusión de todas las inferencias. En la lista se abre cada una con las cifras que la respaldan. La explicación es posible, no una causa comprobada.",
     datos: TRES,
     tablas: TODAS,
   },
@@ -61,15 +61,15 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TODAS,
   },
   "Incendios y calidad del aire": {
-    sirve: "Identificar veredas y fechas con incendios, y su coincidencia con los aumentos de material particulado.",
-    uso: "Se eligen el periodo y el contaminante. El mapa muestra cada punto de incendio con su vereda, fecha y hora.",
-    datos: "Puntos de incendio de la NASA y material particulado de las estaciones de la CDMB",
+    sirve: "Identificar veredas y fechas con posibles incendios, y si coinciden con aumentos de material particulado.",
+    uso: "Se eligen el periodo y el contaminante. El mapa muestra cada punto de calor con su vereda, fecha y hora. Un punto de calor es un posible incendio, no un incendio confirmado.",
+    datos: "Puntos de calor de la NASA y material particulado de las estaciones de la CDMB",
     tablas: TABLAS.AIRE,
   },
   "Pronóstico del aire": {
-    sirve: "Estimar qué tan probable es que el aire supere el nivel máximo permisible y programar la vigilancia.",
+    sirve: "Estimar si el aire podría superar el nivel máximo permisible en los próximos días. Es una estimación estadística y no reemplaza las mediciones.",
     uso: "Se eligen el contaminante y la estación. La conclusión va acompañada de su margen de error.",
-    datos: "Mediciones de las estaciones de la CDMB y puntos de incendio de la NASA",
+    datos: "Mediciones de las estaciones de la CDMB y puntos de calor de la NASA",
     tablas: TABLAS.AIRE,
   },
   "Simulador del ICA7": {
@@ -81,7 +81,7 @@ export const SECCIONES: Record<string, Descripcion> = {
   "Procesamiento de datos": {
     sirve: "Explicar de dónde salen los resultados, cuántos datos hay y cómo se revisan antes de usarlos.",
     uso: "Las etapas van en orden. Cada técnica indica en qué pantalla se aplica.",
-    datos: "Registros cargados en el SIC y puntos de incendio de la NASA",
+    datos: "Registros cargados en el SIC y puntos de calor de la NASA",
     tablas: TODAS,
   },
   "Fuentes y métodos": {
@@ -191,8 +191,8 @@ export const SECCIONES: Record<string, Descripcion> = {
 export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: string }> = {
   relieve: {
     muestra: "Cómo están el aire, el agua, la lluvia, los incendios y las áreas de conservación en los 13 municipios.",
-    sirve: "Consultar las cifras de un municipio: qué tan limpio está el aire, si el agua cumple, cuánto llovió, cuántos incendios hubo y cuánto páramo tiene.",
-    uso: "Al tocar un municipio, una estación o un punto se abre su ficha con las cifras. Debajo del mapa, «Situación por tema» dice qué está por fuera de la norma o de lo habitual, dónde es más crítico y qué seguimiento corresponde. «Relieve 3D» muestra las montañas. Las demás vistas muestran un solo tema.",
+    sirve: "Consultar las cifras de un municipio: en qué categoría está el aire, si el agua cumple, cuánto llovió, cuántos puntos de calor detectó el satélite y cuánto páramo tiene.",
+    uso: "Al tocar un municipio, una estación o un punto se abre su ficha con las cifras. Debajo del mapa, «Situación por tema» dice qué está por fuera de la norma o de lo habitual, dónde está el valor más desfavorable y qué seguimiento corresponde. «Relieve 3D» muestra las montañas. Las demás vistas muestran un solo tema.",
     datos: "Estaciones de aire y muestras de agua de la CDMB, satélites de la NASA y normales del IDEAM",
     tablas: `Aire: ${TABLAS.AIRE}. Agua: ${TABLAS.MDC}`,
   },
@@ -238,7 +238,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
     datos: "NASA (satélite) y normales 1991-2020 del IDEAM",
   },
   incendios: {
-    muestra: "Cuántos puntos de incendio detectó el satélite dentro de cada municipio.",
+    muestra: "Cuántos puntos de calor detectó el satélite dentro de cada municipio. Un punto de calor es un posible incendio, no un incendio confirmado.",
     sirve: "Escoger en qué municipios hacer primero las campañas de prevención y los recorridos de control, antes de la temporada seca.",
     uso: "El municipio se elige en el mapa o en la lista. Las barras traen también el número por cada 10.000 hectáreas, para comparar municipios de distinto tamaño.",
     datos: "NASA FIRMS, satélite NOAA-20",

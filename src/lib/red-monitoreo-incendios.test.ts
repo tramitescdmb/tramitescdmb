@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { kilometrosAJurisdiccion, municipioEnJurisdiccion } from "@/lib/jurisdiccion-cdmb-servidor";
 import { MUNICIPIOS_JURISDICCION_CDMB } from "@/lib/municipios";
+import historico from "@/lib/red-monitoreo-incendios-historico.json";
 import { sumarDias } from "@/lib/red-monitoreo";
 import type { Dia } from "@/lib/red-monitoreo-estadistica";
 import { diasDeRed, episodiosDeRed, evidencia, leer } from "@/lib/red-monitoreo-humo";
-import { ARCHIVO, conteo, cubierto, enJurisdiccion, enRegion, incendiosHasta, leerRecientes, planPedidos, sinArchivo } from "@/lib/red-monitoreo-incendios";
+import { agruparPuntos, ARCHIVO, conteo, cubierto, enJurisdiccion, enRegion, incendiosHasta, leerRecientes, planPedidos, separacion, sinArchivo } from "@/lib/red-monitoreo-incendios";
 
 const CABEZA = "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,confidence,version,bright_ti5,frp,daynight";
 const fila = (la: number, lo: number, dia: string, confianza = "nominal") => `${la},${lo},330,0.4,0.4,${dia},1800,N20,${confianza},2.0NRT,290,5,D`;
 const DIAS = ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"];
 const responder = (r: unknown) => vi.stubGlobal("fetch", vi.fn(async () => r));
+
+const enJurisdiccionDelArchivo = () => historico.puntos.map((x) => JSON.stringify(x));
 
 beforeEach(() => {
   delete (globalThis as { incendiosNasa?: unknown }).incendiosNasa;
@@ -17,6 +20,16 @@ beforeEach(() => {
 });
 
 describe("incendios por satélite", () => {
+  it("reúne los puntos vecinos de un mismo paso y no pierde ninguno", () => {
+    const punto = (lat: number, hora = "13:16") => ({ lat, lon: -73.08, fecha: "2026-12-15", hora, municipio: "Rionegro", vereda: "Laguna del Oriente" });
+    const grupos = agruparPuntos([punto(7.4), punto(7.4036), punto(7.4, "14:06")]);
+    expect(grupos.map((g) => g.length)).toEqual([2, 1]);
+    expect(Math.round(separacion(grupos[0]) / 10)).toBe(40);
+    // El archivo no guarda dos veces la misma detección.
+    const todos = enJurisdiccionDelArchivo();
+    expect(new Set(todos).size).toBe(todos.length);
+  });
+
   it("lee el archivo reciente: región, sin confianza baja y por celda de medio grado", () => {
     const dias = leerRecientes([CABEZA, fila(7.6, -72.6, "2026-12-20"), fila(7.7, -72.7, "2026-12-20", "high"), fila(7.6, -72.6, "2026-12-20", "low"), fila(-20, -60, "2026-12-20"), fila(-20, -60, "2026-12-21")].join("\n"));
     expect(dias).toEqual({ "2026-12-20": { celdas: { "15,-146": 2 }, puntos: [] }, "2026-12-21": { celdas: {}, puntos: [] } });

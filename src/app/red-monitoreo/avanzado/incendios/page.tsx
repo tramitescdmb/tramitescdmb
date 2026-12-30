@@ -7,7 +7,7 @@ import { numero } from "@/lib/red-monitoreo-estadistica";
 import { decimales, fechaTexto, intervalo, lista, mayuscula, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { enFrase, lapso } from "@/lib/red-monitoreo-comentarios";
 import { diasDeRed, episodiosDeRed, evidencia, FACTOR_ALTO, FACTOR_ESTACION, type EpisodioHumo, type Lectura } from "@/lib/red-monitoreo-humo";
-import { ARCHIVO, conteo, DIAS_INCENDIOS, enJurisdiccion, enRegion, incendiosHasta, RADIO, sinArchivo, type Incendios, type PuntoIncendio } from "@/lib/red-monitoreo-incendios";
+import { agruparPuntos, ARCHIVO, conteo, DIAS_INCENDIOS, enJurisdiccion, enRegion, incendiosHasta, RADIO, separacion, sinArchivo, type Incendios, type PuntoIncendio } from "@/lib/red-monitoreo-incendios";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { PRONOSTICABLES, serieAire } from "@/lib/red-monitoreo-pronostico-datos";
 import { TarjetaTablero } from "@/components/tablero";
@@ -26,17 +26,17 @@ export const metadata: Metadata = { title: "Incendios y calidad del aire — Red
 
 const PARTICULAS = PRONOSTICABLES.filter((p) => p.codigo.startsWith("PM"));
 const LECTURAS: Record<Lectura, [string, string]> = {
-  compatible: ["Más incendios de lo usual", "bg-orange-100 text-orange-900"],
+  compatible: ["Más puntos de lo usual", "bg-orange-100 text-orange-900"],
   dudosa: ["Cantidad usual", "bg-stone-100 text-stone-700"],
-  "sin-senal": ["Menos incendios de lo usual", "bg-sky-100 text-sky-900"],
-  "sin-archivo": ["Sin datos de incendios", "bg-white text-stone-500 ring-1 ring-stone-200"],
+  "sin-senal": ["Menos puntos de lo usual", "bg-sky-100 text-sky-900"],
+  "sin-archivo": ["Sin datos del satélite", "bg-white text-stone-500 ring-1 ring-stone-200"],
 };
-const QUINTOS = ["Muy pocos incendios", "Pocos incendios", "Cantidad usual", "Muchos incendios", "La mayor cantidad"];
+const QUINTOS = ["Muy pocos puntos", "Pocos puntos", "Cantidad usual", "Muchos puntos", "La mayor cantidad"];
 /** Lo que dicen los incendios previos sobre un aumento del material particulado. */
 const CIERRE = {
-  compatible: "Coincide con más incendios de lo usual en la región: el humo pudo influir.",
-  dudosa: "En la región hubo la cantidad usual de incendios: no se puede atribuir al humo ni descartarlo.",
-  "sin-senal": "En la región hubo menos incendios de lo usual: el humo no lo explica.",
+  compatible: "Coincide con más puntos de calor de lo usual en la región. El humo pudo influir, según el viento de esos días, y se debe evaluar.",
+  dudosa: "En la región hubo la cantidad usual de puntos de calor: no se puede atribuir al humo ni descartarlo.",
+  "sin-senal": "En la región hubo menos puntos de calor de lo usual: los datos no muestran relación con incendios.",
 };
 const FUERZA = (rho: number) => (rho >= 0.7 ? "fuerte" : rho >= 0.4 ? "moderada" : rho >= 0.2 ? "débil" : "sin relación");
 
@@ -98,13 +98,13 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
       <TarjetaTablero
         id="mapa"
         icon={Flame}
-        titulo="Incendios en los 13 municipios de la jurisdicción"
+        titulo="Puntos de calor en los 13 municipios de la jurisdicción"
         detalle={
           <Presentacion
             item={{
               algoritmo: "Cruce espacial de cada detección con el contorno de los municipios y conteo",
               mide: "Puntos de calor de vegetación que detectó el sensor VIIRS del satélite NOAA-20 en las fechas elegidas.",
-              objetivo: "Establecer dónde y cuándo se presentaron incendios en la jurisdicción, con vereda, fecha y hora.",
+              objetivo: "Establecer dónde y cuándo se presentaron posibles incendios en la jurisdicción, con vereda, fecha y hora.",
             }}
           />
         }
@@ -126,17 +126,17 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
             <>
               {puntos.length > 0 && <p>{reparto(puntos, mapa, !elegido)}</p>}
               <p>
-                Fuera de la jurisdicción, a {RADIO} km o menos, detectó {plural(fuera, "punto", "puntos")}. Se cuentan porque su humo también puede llegar a los 13 municipios.
+                Fuera de la jurisdicción, a {RADIO} km o menos, detectó {plural(fuera, "punto", "puntos")}. Son posibles fuentes de humo de la región. Su influencia en los 13 municipios depende del viento y del tiempo, y requiere una evaluación.
               </p>
-              <p>Un punto de incendio es un área de unos 375 m donde el satélite registró calor de fuego en un paso. Un incendio grande o de varios días suma varios puntos.</p>
+              <p>Un punto de calor es un área de unos 375 m donde el satélite registró calor compatible con fuego. Es un posible incendio, no un incendio confirmado, y un mismo incendio puede sumar varios puntos.</p>
             </>
           }
         >
           {elegido
             ? `El ${fechaTexto(elegido.pico.fecha)} el ${contaminante} llegó a ${numero(elegido.pico.valor)} ${p.unidad}, ${decimales(elegido.pico.veces, 1)} veces lo usual de ese mes. ${CIERRE[elegido.lectura as Exclude<Lectura, "sin-archivo">]}`
             : puntos.length
-              ? `El satélite detectó ${plural(puntos.length, "punto de incendio", "puntos de incendio")} dentro de los 13 municipios.`
-              : `Del ${lapso(mapa)}, el satélite no detectó puntos de incendio dentro de los 13 municipios.`}
+              ? `El satélite detectó ${plural(puntos.length, "punto de calor", "puntos de calor")} dentro de los 13 municipios.`
+              : `Del ${lapso(mapa)}, el satélite no detectó puntos de calor dentro de los 13 municipios.`}
         </Destacado>
         {!elegido && <Cobertura incendios={incendios} periodo={periodo} hoy={hoy} />}
         <div className={puntos.length ? "grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : ""}>
@@ -159,25 +159,25 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
       <UnoALaVez
         rotulo="Incendios y aire"
         resultados={[
-          ...(prueba ? [{ nombre: "Aire según los incendios", icono: "Calidad del aire", contenido: (
+          ...(prueba ? [{ nombre: "Aire según los puntos de calor", icono: "Calidad del aire", contenido: (
             <TarjetaTablero
               icon={ChartColumn}
-              titulo={`${contaminante} según la cantidad de incendios en la región`}
+              titulo={`${contaminante} según la cantidad de puntos de calor en la región`}
               descripcion={`${intervalo(comparados[0].fecha, comparados[comparados.length - 1].fecha)}, ${plural(prueba.dias, "día", "días")}`}
               detalle={
                 <Presentacion
                   item={{
-                    algoritmo: "Quintiles de días según los incendios, anomalía frente a la mediana del mes y correlación de Spearman",
-                    mide: `Diferencia del ${contaminante} medido frente a lo usual de su mes, en cinco grupos iguales de días, de menos a más incendios en la región.`,
-                    objetivo: `Establecer si los días con más incendios en la región tuvieron más ${contaminante}.`,
+                    algoritmo: "Quintiles de días según los puntos de calor, anomalía frente a la mediana del mes y correlación de Spearman",
+                    mide: `Diferencia del ${contaminante} medido frente a lo usual de su mes, en cinco grupos iguales de días, de menos a más puntos de calor en la región.`,
+                    objetivo: `Establecer si los días con más puntos de calor en la región tuvieron más ${contaminante}.`,
                   }}
                 />
               }
             >
-              <Destacado rotulo="Conclusión" className="mb-4" apoyo={`El ${porcentaje(prueba.altos.conIncendios)} de los días con ${contaminante} alto tuvo muchos incendios en la región; en los demás días, el ${porcentaje(prueba.demas.conIncendios)}. Que coincidan no significa que el humo sea la causa.`}>
+              <Destacado rotulo="Conclusión" className="mb-4" apoyo={`El ${porcentaje(prueba.altos.conIncendios)} de los días con ${contaminante} alto tuvo muchos puntos de calor en la región. En los demás días, el ${porcentaje(prueba.demas.conIncendios)}. Que coincidan no significa que el humo sea la causa.`}>
                 {diferencia > 0.1
-                  ? `Con más incendios en la región hay más ${contaminante}: ${signo(alza, porcentaje(alza))} frente a lo usual en los días con más incendios y ${signo(baja, porcentaje(baja))} en los días con menos.`
-                  : `El ${contaminante} no cambia de forma apreciable con la cantidad de incendios en la región.`}
+                  ? `Los días con más puntos de calor en la región coincidieron con más ${contaminante}: ${signo(alza, porcentaje(alza))} frente a lo usual en los días con más puntos y ${signo(baja, porcentaje(baja))} en los días con menos.`
+                  : `El ${contaminante} no cambia de forma apreciable con la cantidad de puntos de calor en la región.`}
               </Destacado>
               <BarrasDivergentes etiquetas="w-32 sm:w-44" datos={prueba.quintos.map((q, i) => ({ clave: QUINTOS[i], etiqueta: QUINTOS[i], valor: q.cambio, texto: signo(q.cambio, porcentaje(q.cambio)), nota: plural(q.dias, "día", "días") }))} />
               <Plegado opcional titulo="Sustento técnico: correlación" className="mt-4">
@@ -187,17 +187,17 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
               </Plegado>
             </TarjetaTablero>
           ) }] : []),
-          ...(delPeriodo.length > 0 ? [{ nombre: "Días con aumentos y sus incendios", icono: "Días sobre el límite", contenido: (
+          ...(delPeriodo.length > 0 ? [{ nombre: "Días con aumentos del contaminante", icono: "Días sobre el límite", contenido: (
           <TarjetaTablero
             icon={ListChecks}
-            titulo={`Aumentos del ${contaminante} y cantidad de incendios en los cinco días previos`}
+            titulo={`Aumentos del ${contaminante} y puntos de calor en los cinco días previos`}
             descripcion={intervalo(periodo.desde, periodo.hasta)}
             detalle={
               <Presentacion
                 item={{
-                  algoritmo: `Detección por umbral (${Math.round((FACTOR_ALTO - 1) * 100)} % o más sobre la mediana del mes) y percentil 80 de incendios`,
-                  mide: `Días en que la red superó lo usual del mes, y los incendios de ese día y de los ${DIAS_INCENDIOS - 1} anteriores.`,
-                  objetivo: "Establecer en cuántos de esos aumentos hubo más incendios de lo usual, para saber si el humo pudo influir.",
+                  algoritmo: `Detección por umbral (${Math.round((FACTOR_ALTO - 1) * 100)} % o más sobre la mediana del mes) y percentil 80 de puntos de calor`,
+                  mide: `Días en que la red superó lo usual del mes, y los puntos de calor de ese día y de los ${DIAS_INCENDIOS - 1} anteriores.`,
+                  objetivo: "Establecer en cuántos de esos aumentos hubo más puntos de calor de lo usual, para saber cuáles conviene evaluar.",
                 }}
               />
             }
@@ -211,21 +211,21 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
                 <Destacado
                   rotulo="Conclusión"
                   className="mx-5 my-4"
-                  apoyo={`Un aumento no implica superar la norma. Al tocar la fecha, el mapa muestra los incendios de los ${DIAS_INCENDIOS} días previos.`}
+                  apoyo={`Un aumento no implica superar la norma. Al tocar la fecha, el mapa muestra los puntos de calor de los ${DIAS_INCENDIOS} días previos.`}
                 >
                   {conArchivo.length
-                    ? `${de("compatible")} de ${plural(conArchivo.length, "aumento", "aumentos")} del ${contaminante} ${de("compatible") === 1 ? "coincidió" : "coincidieron"} con más incendios de lo usual en la región. En ${de("sin-senal")} hubo menos de lo usual, por lo que el humo no los explica, y en ${de("dudosa")} la cantidad fue la usual.`
-                    : `Hubo ${plural(altos.length, "aumento", "aumentos")} del ${contaminante} en fechas sin datos de incendios.`}
+                    ? cuentaAumentos(contaminante, conArchivo.length, [[de("compatible"), "hubo más puntos de calor de lo usual en la región"], [de("dudosa"), "la cantidad fue la usual"], [de("sin-senal"), "hubo menos de lo usual"]])
+                    : `Hubo ${plural(altos.length, "aumento", "aumentos")} del ${contaminante} en fechas sin datos del satélite.`}
                 </Destacado>
                 {conArchivo.length > 0 && <TablaDias casos={conArchivo} elegido={elegido} consulta={consulta} unidad={p.unidad!} />}
                 {altos.length > conArchivo.length && (
                   <details className="border-t border-stone-100" open={conArchivo.length === 0}>
-                    <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-cdmb-700">{plural(altos.length - conArchivo.length, "caso", "casos")} en fechas sin datos de incendios</summary>
+                    <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-cdmb-700">{plural(altos.length - conArchivo.length, "caso", "casos")} en fechas sin datos del satélite</summary>
                     <TablaDias casos={altos.filter((e) => e.lectura === "sin-archivo")} unidad={p.unidad!} />
                   </details>
                 )}
                 <p className="border-t border-stone-100 px-5 py-3 text-xs text-stone-600">
-                  Incendios: detecciones a {RADIO} km o menos de la jurisdicción, incluidas las de los 13 municipios. Una estación cuenta como afectada si supera lo usual de su mes en {Math.round((FACTOR_ESTACION - 1) * 100)} % o más.
+                  Puntos de calor: detecciones a {RADIO} km o menos de la jurisdicción, incluidas las de los 13 municipios. Una estación cuenta como afectada si supera lo usual de su mes en {Math.round((FACTOR_ESTACION - 1) * 100)} % o más.
                 </p>
               </>
             )}
@@ -251,6 +251,13 @@ const cuando = (x: PuntoIncendio) => `${fechaTexto(x.fecha)}, ${horaTexto(x.hora
 /** Cuántos hay de cada clave, de mayor a menor. */
 const contar = (xs: PuntoIncendio[], clave: (x: PuntoIncendio) => string): [string, number][] =>
   [...Map.groupBy(xs, clave)].map(([k, ys]): [string, number] => [k, ys.length]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+
+/** Cuántos aumentos hubo y con qué cantidad de puntos de calor coincidieron. Un caso sin aumentos no se nombra. */
+function cuentaAumentos(contaminante: string, total: number, casos: [number, string][]): string {
+  const hay = casos.filter(([n]) => n > 0);
+  if (hay.length === 1) return `Hubo ${plural(total, "aumento", "aumentos")} del ${contaminante}. En los cinco días previos ${hay[0][1]}.`;
+  return `Hubo ${plural(total, "aumento", "aumentos")} del ${contaminante}. En los cinco días previos: ${lista(hay.map(([n, que]) => `en ${n} ${que}`))}.`;
+}
 
 /** En qué municipios se concentran y, con años completos, en qué meses. */
 function reparto(puntos: PuntoIncendio[], { desde, hasta }: { desde: string; hasta: string }, conMeses: boolean): string {
@@ -281,7 +288,7 @@ function Cobertura({ incendios, periodo, hoy }: { incendios: Incendios; periodo:
   ].filter((x) => !!x);
   return (
     <section className="mb-4">
-      <h3 className="text-sm font-semibold text-stone-900">Días del periodo con datos de incendios</h3>
+      <h3 className="text-sm font-semibold text-stone-900">Días del periodo con datos del satélite</h3>
       <ul className="mt-2 grid gap-2 sm:grid-cols-3">
         {tramos.map((t) => (
           <li key={t.fechas.desde} className={`border-t-4 px-3 py-2 text-sm text-stone-700 [print-color-adjust:exact] ${t.con ? "border-cdmb-600 bg-cdmb-50" : "border-stone-400 bg-stone-100"}`}>
@@ -297,14 +304,15 @@ function Cobertura({ incendios, periodo, hoy }: { incendios: Incendios; periodo:
   );
 }
 
-/** Cada punto de incendio, con su lugar, fecha y hora. */
+/** Los puntos de la misma vereda, fecha y hora son detecciones vecinas: van en una sola fila, con cuántos son y qué distancia los separa. */
 const ListaIncendios = ({ puntos }: { puntos: PuntoIncendio[] }) => (
   <Extenso total={plural(puntos.length, "punto", "puntos")}>
     <ul className="divide-y divide-stone-100 text-sm">
-      {puntos.map((x) => (
-        <li key={`${x.lat}|${x.lon}|${x.fecha}|${x.hora}`} className="flex flex-wrap justify-between gap-x-4 py-2">
-          <span className="font-medium text-stone-900">{lugar(x)}</span>
-          <span className="tabular-nums text-stone-600">{cuando(x)}</span>
+      {agruparPuntos(puntos).map((xs) => (
+        <li key={`${xs[0].lat}|${xs[0].lon}|${xs[0].fecha}|${xs[0].hora}`} className="flex flex-wrap justify-between gap-x-4 py-2">
+          <span className="font-medium text-stone-900">{lugar(xs[0])}</span>
+          <span className="tabular-nums text-stone-600">{cuando(xs[0])}</span>
+          {xs.length > 1 && <span className="basis-full text-xs text-stone-600">{xs.length} puntos distintos en el mismo paso del satélite, separados hasta {numero(Math.round(separacion(xs) / 10) * 10)} m. Pueden ser un solo incendio.</span>}
         </li>
       ))}
     </ul>
@@ -314,7 +322,7 @@ const ListaIncendios = ({ puntos }: { puntos: PuntoIncendio[] }) => (
 /** Hasta este número se listan uno por uno; con más, se resumen por municipio. */
 const MAX_LISTA = 40;
 const MAX_VEREDAS = 6;
-/** Puntos de incendio de cada municipio por año, con el total que coincide con la conclusión, y las veredas con más. */
+/** Puntos de calor de cada municipio por año, con el total que coincide con la conclusión, y las veredas con más. */
 function PorMunicipio({ puntos }: { puntos: PuntoIncendio[] }) {
   const anios = [...new Set(puntos.map((x) => x.fecha.slice(0, 4)))].sort();
   const municipios = contar(puntos, (x) => x.municipio);
@@ -370,7 +378,7 @@ function PorMunicipio({ puntos }: { puntos: PuntoIncendio[] }) {
       </table>
       {veredas.length > 1 && (
         <div>
-          <h3 className="text-sm font-semibold text-stone-900">Veredas con más puntos de incendio</h3>
+          <h3 className="text-sm font-semibold text-stone-900">Veredas con más puntos de calor</h3>
           <ul className="mt-1 grid gap-x-6 text-sm text-stone-800 sm:grid-cols-2">
             {veredas.map(([v, total]) => (
               <li key={v} className="flex justify-between gap-3 border-b border-stone-100 py-1">
@@ -407,10 +415,10 @@ function TablaDias({ casos, elegido, consulta, unidad }: { casos: EpisodioHumo[]
               Estaciones afectadas
             </th>
             <th scope="col" className="px-3 py-2 text-right font-medium">
-              Incendios en la región, {DIAS_INCENDIOS} días previos
+              Puntos de calor en la región, {DIAS_INCENDIOS} días previos
             </th>
             <th scope="col" className="px-5 py-2 font-medium">
-              Incendios de esos días
+              Puntos de calor de esos días
             </th>
           </tr>
         </thead>

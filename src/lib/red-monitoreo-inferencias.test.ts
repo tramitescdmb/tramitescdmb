@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parametroDe, REDES, type Red } from "./red-monitoreo";
 import type { Mineria } from "./red-monitoreo-analisis";
@@ -109,7 +110,7 @@ describe("inferencias de la minería de datos", () => {
     const { sintesis, texto, evidencia } = inferir.deAportes({ ...vacia, aportes: { muestras: 7, ica7: 0.5, variables } });
     expect(sintesis).toBe("Los coliformes fecales son la variable que más reduce la calidad del agua; con la DQO y el oxígeno disuelto suma el 78 % de la pérdida.");
     expect(evidencia[2]).toBe("La mitad de las muestras tiene 24.000 NMP/100 mL de coliformes fecales o más. En 5 de 7 muestras (71 %) hubo 1.600 NMP/100 mL o más, nivel en el que el índice asigna la calificación mínima.");
-    expect(texto).toContain("DQO, coliformes fecales y oxígeno disuelto en conjunto apuntan a aguas residuales domésticas");
+    expect(texto).toContain("DQO, coliformes fecales y oxígeno disuelto en conjunto son compatibles con aguas residuales domésticas");
     expect(texto).toContain("de 0,50 a 0,62");
   });
 
@@ -119,6 +120,18 @@ describe("inferencias de la minería de datos", () => {
         const anios = [10, 11, 12, 13, 14, 15].map((valor, i) => ({ anio: 2020 + i, valor, n: 1 }));
         expect(inferir.deTendencia({ ...vacia, anios, tendencia: tendencia(anios) }, contexto(red, codigo))!.texto).toContain("compatible con");
       }
+  });
+
+  it("la diferencia entre estaciones no se atribuye a una fuente", () => {
+    const comparadas = [14.3, 11.7].map((valor, i) => ({ estacionId: String(i), anios: 1, ultimo: { anio: 2025, valor, n: 365 }, tendencia: null, grupo: null }));
+    const r = inferir.deComparacion(comparadas, contexto("AIRE", "PM25"))!;
+    expect(r.sintesis).toContain("22 % mayor que la de");
+    expect(r.texto).toContain("no permite identificar por sí sola las fuentes responsables");
+  });
+
+  it("ninguna inferencia afirma la causa ni la fuente", () => {
+    const codigo = readFileSync("src/lib/red-monitoreo-inferencias.ts", "utf8");
+    expect(codigo).not.toMatch(/se atribuye a (la ventilación|fuentes|l tránsito)|se atribuye al|propias de la combustión|aporte local|domina la combustión|lo más probable/);
   });
 
   it("sin datos no hay inferencias", () => {

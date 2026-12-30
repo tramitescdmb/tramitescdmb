@@ -90,7 +90,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
             <li className="flex items-center gap-1.5"><span className="h-3 w-3 border border-stone-900 bg-white" aria-hidden />Estación de aire</li>
             <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border border-stone-900 bg-white" aria-hidden />Punto de agua</li>
-            {focos.length > 0 && <li className="flex items-center gap-1.5"><svg viewBox="0 0 8 7" className="h-3 w-3" aria-hidden><path d="M4,0l4,7h-8z" fill="#c2410c" /></svg>Punto de incendio</li>}
+            {focos.length > 0 && <li className="flex items-center gap-1.5"><svg viewBox="0 0 8 7" className="h-3 w-3" aria-hidden><path d="M4,0l4,7h-8z" fill="#c2410c" /></svg>Punto de calor</li>}
             {categorias.map((c) => (
               <li key={c.nombre} className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: c.fondo }} aria-hidden />{c.nombre}</li>
             ))}

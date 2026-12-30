@@ -254,7 +254,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
   if (f.incendios !== null && p.rangoIncendios)
     calculos.push({
       vista: "incendios",
-      titulo: "Puntos de incendio",
+      titulo: "Puntos de calor",
       algoritmo: "Conteo de detecciones dentro del límite municipal",
       mide: "Puntos de calor en vegetación que registró el satélite en el periodo.",
       objetivo: "Comparar en qué municipios se concentran los incendios.",

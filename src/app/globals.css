@@ -878,3 +878,8 @@ main:has([data-tablero]) .encabezado-modulo ~ :not(.encabezado-modulo) {
   .red-monitoreo table[data-apilada] tr > [style*="background"] { padding: 0.25rem 0.375rem; }
   .red-monitoreo table[data-apilada] tr > [style*="background"]::before { color: inherit; }
 }
+
+/* La descripción de cada sección sale una sola vez en la página: impresa se ve completa aunque esté plegada. */
+@media print {
+  .descripcion-seccion::details-content { content-visibility: visible; display: block; block-size: auto; }
+}
