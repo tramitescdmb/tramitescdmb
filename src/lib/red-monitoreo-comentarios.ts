@@ -2,6 +2,7 @@ import { CONTAMINANTES_NIVEL, diasEntre, FRACCION_MES, HORAS_MINIMAS, type Param
 import { CATEGORIAS_AGUA, categoriaAgua, MESES, numero, textoIca7, type LluviaReciente } from "@/lib/red-monitoreo-estadistica";
 import type { FilaEstado, Tramo } from "@/lib/red-monitoreo-estado";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
+import { pedirVerificacion } from "@/lib/red-monitoreo-hallazgos";
 import { codigoPunto } from "@/lib/red-monitoreo-rios";
 import type { Comparacion } from "@/lib/red-monitoreo-limites";
 import { NIVELES, type Episodio } from "@/lib/red-monitoreo-niveles";
@@ -175,7 +176,7 @@ export function comentarioConsulta(d: DatosConsulta): Apartado[] {
     norma =
       sobre === 0
         ? `${k("Ningún día")} superó el límite de ${limite}; el valor más alto fue ${concentracion(p, pico.maximo)}${una ? "" : `, en ${nombre(pico.estacionId)}`}, el ${fechaTexto(pico.fechaMaximo)}.`
-        : `${dato} superó el límite de ${limite} en ${k(entero(sobre))} de ${plural(dias, "día válido", "días válidos")}${una ? "" : ", sumadas las estaciones"} (${parte(sobre / dias)})${una ? "" : `: ${nombrar(con.map((r) => `${nombre(r.estacionId)} (${entero(r.sobre)})`))}`}. El valor más alto fue ${concentracion(p, pico.maximo)}${una ? "" : `, en ${nombre(pico.estacionId)}`}, el ${fechaTexto(pico.fechaMaximo)}.`;
+        : `${dato} superó el límite de ${limite} en ${k(entero(sobre))} de ${plural(dias, "día válido", "días válidos")}${una ? "" : ", sumadas las estaciones"} (${parte(sobre / dias)})${una ? "" : `: ${nombrar(con.map((r) => `${nombre(r.estacionId)} (${entero(r.sobre)})`))}`}. El valor más alto fue ${concentracion(p, pico.maximo)}${una ? "" : `, en ${nombre(pico.estacionId)}`}, el ${fechaTexto(pico.fechaMaximo)}.${pedirVerificacion(pico.maximo, p.limite.valor, "el límite")}`;
   }
   const cobertura =
     incompletas.length === 0 || (completas.length === 0 && !una)

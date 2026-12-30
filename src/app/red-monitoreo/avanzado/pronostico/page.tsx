@@ -6,11 +6,11 @@ import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { calcularIca, categoriaIca, sumarDias } from "@/lib/red-monitoreo";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
 import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
-import { decimales, fechaTexto, porcentaje, signo } from "@/lib/red-monitoreo-formato";
+import { decimales, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { ARCHIVO, DIAS_INCENDIOS } from "@/lib/red-monitoreo-incendios";
 import { metodo } from "@/lib/red-monitoreo-metodos";
-import { esConfiable } from "@/lib/red-monitoreo-pronostico";
-import { conclusionConfiabilidad, conclusionDiaria, conclusionError, conclusionEstacion, conclusionRed, probabilidad, razones, type Conclusion } from "@/lib/red-monitoreo-pronostico-conclusiones";
+import { esConfiable, MEJORA_MINIMA, MESES_COMPROBADOS } from "@/lib/red-monitoreo-pronostico";
+import { advertencias, conclusionConfiabilidad, conclusionDiaria, conclusionError, conclusionEstacion, conclusionRed, probabilidad, razones, type Conclusion } from "@/lib/red-monitoreo-pronostico-conclusiones";
 import { DIAS_PRONOSTICO, pronosticoAire, PRONOSTICABLES } from "@/lib/red-monitoreo-pronostico-datos";
 import { TarjetaTablero } from "@/components/tablero";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
@@ -29,6 +29,7 @@ const DIAS_GRAFICA = 365;
 /** Con menos días, el promedio de un mes no lo representa. */
 const DIAS_MES = 10;
 const diaTexto = (f: string) => new Date(f).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const diaCorto = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "short", timeZone: "UTC" });
 const diaMes = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", timeZone: "UTC" });
 const ANTICIPACION = ["Hoy", "Mañana", "En 2 días", "En 3 días", "En 4 días"];
 
@@ -97,16 +98,27 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
           {recientes ? `Ninguna estación pasa la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "El SIC no pudo consultar los incendios de los últimos días en el servidor de la NASA. El pronóstico se publica cuando los reciba."}
         </p>
       )}
+      {confiables.length > 0 && (
+        <section aria-label="Alcance de la estimación" className="grid gap-px overflow-hidden rounded-md border border-amber-300 bg-amber-300 sm:grid-cols-3 [print-color-adjust:exact]">
+          {advertencias(confiables, p, ultimaMedicion).map((x) => (
+            <div key={x.titulo} className="bg-amber-50 px-4 py-2.5 text-sm text-stone-800">
+              <p className="text-xs font-semibold text-amber-900">{x.titulo}</p>
+              <p className="font-semibold text-stone-900">{x.cifra}</p>
+              <p className="mt-0.5 text-xs leading-relaxed">{x.texto}</p>
+            </div>
+          ))}
+        </section>
+      )}
       <UnoALaVez
         rotulo="Resultados del pronóstico"
         resultados={[
-          ...(confiables.length > 0 ? [{ nombre: "Pronóstico por estación", icono: "Pronóstico del aire", contenido: (
-        <TarjetaTablero icon={CalendarClock} titulo={fechas.length === DIAS_PRONOSTICO ? "ICA del aire estimado, hoy y los cuatro días siguientes" : "ICA del aire estimado para los próximos días"} descripcion={`${p.nombre}. Valores estimados, no medidos.`} detalle={
+          ...(confiables.length > 0 ? [{ nombre: "Estimación por estación", icono: "Pronóstico del aire", contenido: (
+        <TarjetaTablero icon={CalendarClock} titulo={fechas.length === DIAS_PRONOSTICO ? `ICA del aire estimado, del ${diaMes(fechas[0])} al ${diaMes(fechas[fechas.length - 1])}` : "ICA del aire estimado para los próximos días"} descripcion={`${p.nombre}. Valores estimados, no medidos.`} detalle={
           <Presentacion
             item={{
               algoritmo: "Regresión por mínimos cuadrados con los incendios de los últimos cinco días y el ciclo anual",
               mide: `ICA del aire estimado en cada estación a partir de los incendios que detectó el satélite.${fechas.length < DIAS_PRONOSTICO ? " Solo salen los días en que el método pasa la comprobación con lo medido." : ""}`,
-              objetivo: "Estimar si el aire superaría el nivel máximo permisible y con qué probabilidad.",
+              objetivo: "Estimar si el aire podría superar el nivel máximo permisible y con qué probabilidad.",
             }}
           />
         }>
@@ -126,7 +138,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
           />
           <h3 className="mt-5 flex items-center gap-1.5 text-sm font-semibold text-stone-900">
             <ClipboardCheck className="h-4 w-4 flex-none text-cdmb-600" aria-hidden />
-            Conclusión por estación
+            Resultado estimado por estación
           </h3>
           <ul className="mt-1 divide-y divide-stone-200">
             {confiables.map((e) => {
@@ -151,7 +163,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                       const k = ica === null ? null : categoriaIca(ica);
                       return (
                         <li key={f} className="rounded bg-stone-100 px-1 py-1.5 text-center text-xs leading-tight tabular-nums text-stone-600 [print-color-adjust:exact]" style={k ? { backgroundColor: k.fondo, color: k.texto } : undefined}>
-                          <span className="block">{f === hoy ? `Hoy ${Number(f.slice(8))}` : diaTexto(f)}</span>
+                          <span className="block">{f === hoy ? `Hoy, ${diaCorto(f)}` : diaTexto(f)}</span>
                           {d ? (
                             <>
                               <span className="mt-1 block text-lg font-semibold leading-none">{ica}</span>
@@ -161,7 +173,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                               </span>
                             </>
                           ) : (
-                            <span className="mt-1 block">Sin pronóstico</span>
+                            <span className="mt-1 block">No se publica</span>
                           )}
                         </li>
                       );
@@ -172,22 +184,22 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
             })}
           </ul>
           <p className="border-t border-stone-200 pt-3 text-xs leading-relaxed text-stone-600">
-            En cada día: ICA del aire, categoría y concentración estimada. Lo usual es el valor central de los días medidos en {mes} desde {ARCHIVO.desde.slice(0, 4)}. Los incendios se cuentan hasta ayer, {diaMes(sumarDias(hoy, -1))}, porque el día de hoy no ha terminado.
-            {ultimaMedicion && ` La última medición del SVCA cargada en el SIC es del ${fechaTexto(ultimaMedicion)}.`}
+            En cada día: ICA del aire, categoría y concentración estimada. Lo usual es el valor central de los días medidos en {mes} desde {ARCHIVO.desde.slice(0, 4)}. Los puntos de calor se cuentan hasta ayer, {diaMes(sumarDias(hoy, -1))}, porque el día de hoy no ha terminado.
+            {confiables.some((e) => e.estimados.length < fechas.length) && ` «No se publica»: en esa estación y para ese día, la estimación no redujo el error ${porcentaje(MEJORA_MINIMA)} o más en ${MESES_COMPROBADOS} meses comprobados, que es la exigencia para mostrarla. Por eso unas estaciones tienen más días que otras.`}
           </p>
         </TarjetaTablero>
           ) }] : []),
-          ...(elegida && comprobada ? [{ nombre: "Confiabilidad del pronóstico", icono: "Margen de error", contenido: (
+          ...(elegida && comprobada ? [{ nombre: "Error de la estimación", icono: "Margen de error", contenido: (
         <TarjetaTablero
           icon={ShieldCheck}
-          titulo="Confiabilidad del pronóstico"
+          titulo="Error de la estimación"
           descripcion={`${nombreCorto(elegida.estacion)}, promedio mensual de ${p.nombre.replace(/^Material/, "material")} (${unidad})`}
           detalle={
             <Presentacion
               item={{
                 algoritmo: "Validación mes a mes: cada mes se estima solo con los meses anteriores y se compara con lo medido",
                 mide: "Diferencia entre lo estimado y lo medido en los meses ya cerrados.",
-                objetivo: "Mostrar cuánto se equivoca el pronóstico antes de usarlo.",
+                objetivo: "Mostrar cuánto se equivoca la estimación antes de usarla.",
               }}
             />
           }
@@ -256,7 +268,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                     <table className="w-full min-w-[40rem] text-sm">
                       <thead className="border-b border-stone-200 text-xs text-stone-600">
                         <tr>
-                          {["Estación", ...fechas.map((f) => (f === hoy ? "Hoy" : diaTexto(f))), "Probabilidad", "Efecto de los incendios"].map((t, i) => (
+                          {["Estación", ...fechas.map((f) => (f === hoy ? "Hoy" : diaTexto(f))), "Probabilidad", "Efecto de los puntos de calor"].map((t, i) => (
                             <th key={t} scope="col" className={`py-1.5 font-medium ${i ? "px-2 text-right" : "pr-2 text-left"}`}>
                               {t}
                             </th>
@@ -285,8 +297,8 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                     </table>
                   </div>
                   <p className="mt-2 text-xs text-stone-600">
-                    Efecto de los incendios: cambio de la estimación de hoy por las detecciones recientes, frente a las de un {mes} medio.
-                    {consultado && ` Incendios consultados el ${new Date(consultado).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "long", timeStyle: "short", hour12: false })}.`}
+                    Efecto de los puntos de calor: cambio de la estimación de hoy por las detecciones recientes, frente a las de un {mes} medio.
+                    {consultado && ` Puntos de calor consultados el ${new Date(consultado).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "long", timeStyle: "short", hour12: false })}.`}
                   </p>
                 </Bloque>
               )}

@@ -1,7 +1,7 @@
 import type { Red } from "@/lib/red-monitoreo";
 import type { Comparada, Mineria } from "@/lib/red-monitoreo-analisis";
 import { deNombre, intervalo, type Contexto } from "@/lib/red-monitoreo-formato";
-import { CON_FONDO, familia, FUENTE_HUMANA } from "@/lib/red-monitoreo-inferencias";
+import { familia, FUENTE_HUMANA } from "@/lib/red-monitoreo-inferencias";
 import { TECNICAS } from "@/lib/red-monitoreo-tecnicas";
 
 /**
@@ -82,7 +82,7 @@ export function itemsMineria(m: Mineria, comparadas: Comparada[], c: Contexto, r
       f === "ozono"
         ? "Establecer si los días de lluvia, con menos radiación solar, tienen menos ozono."
         : f === "particulas" || f === "gas"
-          ? "Establecer si la lluvia reduce la concentración al arrastrar partículas y gases del aire."
+          ? "Establecer si la concentración es menor los días de lluvia. El resultado muestra una asociación, no la causa."
           : "Establecer si los días de lluvia cambian el valor.",
       donde(m.lluvia ? intervalo(m.lluvia.desde, m.lluvia.hasta) : anios(m)),
     ),
@@ -96,7 +96,7 @@ export function itemsMineria(m: Mineria, comparadas: Comparada[], c: Contexto, r
       "Proporción de PM2.5 en el PM10",
       TECNICAS.razon.algoritmo,
       "Porcentaje del PM10 que corresponde a PM2.5 en cada año, con los días que tienen las dos mediciones.",
-      "Dar una idea del origen de las partículas. Si predominan las más finas, vienen sobre todo de la combustión (vehículos, industria, quemas). Si predominan las gruesas, del polvo de vías, obras y suelo.",
+      "Establecer si predomina la fracción fina o la fracción gruesa de las partículas. El resultado no identifica las fuentes: para eso se requiere el análisis químico.",
       donde(anios(m)).replace(` · ${unidad}`, ""),
     ),
     "Anomalía mensual frente a los años anteriores": item(
@@ -109,7 +109,7 @@ export function itemsMineria(m: Mineria, comparadas: Comparada[], c: Contexto, r
       "Muestras de agua por categoría del ICA7",
       TECNICAS.categoriasAgua.algoritmo,
       "Número de muestras de cada año en cada categoría del ICA7 del IDEAM, calculado con siete variables de la misma muestra.",
-      "Establecer si la calidad del agua mejoró o empeoró entre el primer y el último año, y qué variable explica el cambio.",
+      "Establecer si la calidad del agua mejoró o empeoró entre el primer y el último año, y qué variable cambió más el índice.",
     ),
     "Variables que determinan el ICA7": item(
       "Variables que determinan el ICA7",
@@ -144,8 +144,8 @@ export function itemsMineria(m: Mineria, comparadas: Comparada[], c: Contexto, r
       `Comparación de ${sitios} por ${p.acumulado ? "lluvia" : deNombre(p)}`,
       `${agrupadas ? TECNICAS.kMedias.algoritmo : "Ordenamiento por valor"} y prueba de Mann-Kendall en cada ${red === "MDC" ? "punto" : "estación"}`,
       `${promedio} ${del} en el último año con datos de cada ${red === "MDC" ? "punto" : "estación"}, de mayor a menor${agrupadas ? " y en tres niveles: alto, medio y bajo" : ""}.`,
-      CON_FONDO.has(f)
-        ? "Identificar las estaciones con el nivel más alto y cuánto aporta cada sitio por encima del fondo común."
+      FUENTE_HUMANA.has(f)
+        ? "Comparar las concentraciones de las estaciones e identificar la más alta y la más baja. La diferencia no indica cuál es la fuente."
         : "Identificar dónde están el valor más alto y el más bajo, y cuáles suben o bajan.",
       [todos, unidad].filter(Boolean).join(" · "),
     ),

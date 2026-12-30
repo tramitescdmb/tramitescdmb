@@ -38,14 +38,13 @@ export function DescripcionSeccion({ descripcion: d, className = "", alcance = [
   return (
     <>
       {d.muestra && <p className="min-w-0 flex-1 basis-96 text-sm leading-relaxed text-stone-800">{d.muestra}</p>}
-      <details className={`group rounded-md bg-cdmb-50 text-sm leading-relaxed text-stone-800 open:basis-full print:hidden ${className}`}>
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 px-3 py-1 text-xs font-semibold text-cdmb-800 hover:underline [&::-webkit-details-marker]:hidden">
+      <details className={`group rounded-md bg-cdmb-50 text-sm leading-relaxed text-stone-800 descripcion-seccion open:basis-full print:basis-full print:[print-color-adjust:exact] ${className}`}>
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 px-3 py-1 text-xs font-semibold text-cdmb-800 hover:underline print:hidden [&::-webkit-details-marker]:hidden">
           {terminos.length > 0 ? "Aplicación, fuente y términos" : "Aplicación y fuente"}
           <ChevronDown className="h-3.5 w-3.5 flex-none transition-transform group-open:rotate-180" aria-hidden />
         </summary>
         <div className="border-t border-cdmb-200 px-4 py-3">{detalle}</div>
       </details>
-      <div className="mt-2 hidden basis-full rounded-md bg-cdmb-50 px-4 py-2.5 text-sm leading-relaxed [print-color-adjust:exact] print:block">{detalle}</div>
     </>
   );
 }

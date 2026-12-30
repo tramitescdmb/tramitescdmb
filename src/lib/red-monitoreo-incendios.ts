@@ -266,3 +266,12 @@ export function sinArchivo(i: Incendios, desde: string, hasta: string): { desde:
 /** Las detecciones dentro de los 13 municipios entre dos fechas, de la más reciente a la más antigua. */
 export const enJurisdiccion = (i: Incendios, desde: string, hasta: string): PuntoIncendio[] =>
   [...i.dias].flatMap(([dia, { puntos }]) => (dia >= desde && dia <= hasta ? puntos : [])).sort((a, b) => `${b.fecha}${b.hora}`.localeCompare(`${a.fecha}${a.hora}`));
+
+/** Los puntos de una misma vereda, fecha y hora, juntos y en el orden de la lista. */
+export const agruparPuntos = (puntos: PuntoIncendio[]): PuntoIncendio[][] => [...Map.groupBy(puntos, (x) => [x.municipio, x.vereda, x.fecha, x.hora].join("|")).values()];
+
+/** Metros entre los dos puntos más alejados del grupo. */
+export function separacion(puntos: PuntoIncendio[]): number {
+  const metros = (a: PuntoIncendio, b: PuntoIncendio) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180)) * 111_195;
+  return Math.max(0, ...puntos.flatMap((a, i) => puntos.slice(i + 1).map((b) => metros(a, b))));
+}

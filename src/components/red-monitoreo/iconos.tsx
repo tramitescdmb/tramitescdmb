@@ -205,7 +205,7 @@ const ICONOS: Record<string, LucideIcon> = {
   "Frente a los niveles de 2030": Milestone,
   "Frente al año anterior": History,
   "Frente al límite": Scale,
-  "Incendios en la región": Flame,
+  "Puntos de calor en la región": Flame,
   "PM2.5 estimado para hoy": Wind,
   "PM10 estimado para hoy": Wind,
   "Ozono estimado para hoy": Wind,

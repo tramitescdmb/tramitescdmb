@@ -268,7 +268,7 @@ export function lluviaDelAnio(crudos: LluviaMensual[], lugar: string): Bloque | 
   };
 }
 
-/** Los puntos de incendio de todo el archivo, por vereda y por año. */
+/** Los puntos de calor de todo el archivo, por vereda y por año. */
 const SIN_VEREDA = "Fuera de las veredas registradas";
 export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desde, hasta }: { desde: string; hasta: string }): Bloque | null {
   if (!focos.length) return null;
@@ -285,7 +285,7 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
     vista: "incendios",
     nombre: "Incendios por vereda",
     icono: "Incendios",
-    titulo: `Puntos de incendio de ${lugar} por vereda y año`,
+    titulo: `Puntos de calor de ${lugar} por vereda y año`,
     fechas: `${fechaTexto(desde)} a ${fechaTexto(hasta)}`,
     algoritmo: "Conteo de detecciones satelitales por vereda",
     mide: "Puntos detectados por el satélite NOAA-20 en todo el archivo, sin importar el periodo elegido arriba.",
@@ -374,7 +374,7 @@ export function frenteAJurisdiccion(municipios: FilaMunicipio[], total: FilaMuni
     { nombre: "Cumplimiento de los objetivos de calidad", corto: "el cumplimiento de los objetivos de calidad", de: (x) => (x.agua?.evaluados ? x.agua.cumplen / x.agua.evaluados : null), texto: (n) => `${Math.floor(n * 100)} %`, orden: "de mayor a menor cumplimiento", mayor: true },
     { nombre: "ICA7 central del agua", corto: "la calidad del agua (ICA7)", de: (x) => x.agua?.mediana ?? null, texto: (n) => n.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), orden: "de mejor a peor calidad", mayor: true },
     { nombre: LLUVIA, corto: null, de: (x) => (x.lluvia ? x.lluvia.mm / x.lluvia.normal : null), texto: pct, orden: "de más a menos lluvia", mayor: true },
-    { nombre: "Puntos de incendio por 10.000 hectáreas", corto: "los incendios por superficie", de: (x) => (x.incendios === null ? null : (x.incendios / x.hectareas) * 10_000), texto: (n) => numero(Math.round(n * 10) / 10), orden: "de menos a más incendios", mayor: false },
+    { nombre: "Puntos de calor por 10.000 hectáreas", corto: "los incendios por superficie", de: (x) => (x.incendios === null ? null : (x.incendios / x.hectareas) * 10_000), texto: (n) => numero(Math.round(n * 10) / 10), orden: "de menos a más incendios", mayor: false },
     { nombre: "Parte del territorio en páramo", corto: null, de: (x) => x.paramo / x.hectareas, texto: pct, orden: "de más a menos páramo", mayor: true },
   ];
   const filas = temas.flatMap((t) => {

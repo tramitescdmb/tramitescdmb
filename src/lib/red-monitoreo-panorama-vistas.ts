@@ -69,7 +69,7 @@ export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; 
   },
   caudal: { nombre: "Caudal", mide: "Último caudal medido frente al habitual del punto", de: null, leyenda: ORDEN_CAUDAL.map((k) => ({ fondo: NIVELES_CAUDAL[k].fondo, nombre: NIVELES_CAUDAL[k].nombre })) },
   lluvia: { nombre: "Lluvia", mide: "Lluvia frente a lo normal 1991-2020", de: (f) => (f.lluvia ? pasoDe(LLUVIA, f.lluvia.mm / f.lluvia.normal) : null), leyenda: LLUVIA.map(([, p]) => p) },
-  incendios: { nombre: "Incendios", mide: "Puntos de incendio por año, detectados por satélite", de: (f, { rangoIncendios: r }) => (f.incendios === null || !r ? null : pasoDe(INCENDIOS, f.incendios / Math.max(1, (Date.parse(r.hasta) - Date.parse(r.desde)) / 86_400_000 / 365))), leyenda: INCENDIOS.map(([, p]) => p) },
+  incendios: { nombre: "Incendios", mide: "Puntos de calor por año, detectados por satélite", de: (f, { rangoIncendios: r }) => (f.incendios === null || !r ? null : pasoDe(INCENDIOS, f.incendios / Math.max(1, (Date.parse(r.hasta) - Date.parse(r.desde)) / 86_400_000 / 365))), leyenda: INCENDIOS.map(([, p]) => p) },
   territorio: { nombre: "Páramo y áreas protegidas", mide: "Parte del municipio en páramo o en área protegida, la mayor de las dos", de: (f) => pasoDe(TERRITORIO, conservacion(f)), leyenda: TERRITORIO.map(([, p]) => p) },
 };
 

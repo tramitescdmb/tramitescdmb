@@ -62,9 +62,9 @@ export function razones(estaciones: EstacionPronostico[], p: Parametro, hoy: str
       ? []
       : [
           {
-            titulo: "Incendios en la región",
+            titulo: "Puntos de calor en la región",
             cifra: `${total.toLocaleString("es-CO")} en cinco días`,
-            texto: `Los detectó el satélite a 300 km o menos de la jurisdicción${veces === null ? "" : `. En ${mes} lo usual son ${numero(Math.round(delMes!))}: ${veces >= 1.2 ? `hay ${decimales(veces, 1)} veces esa cantidad` : veces <= 0.8 ? "hay menos de lo usual" : "la cantidad es similar"}`}.`,
+            texto: `Son posibles incendios que detectó el satélite a 300 km o menos de la jurisdicción${veces === null ? "" : `. En ${mes} lo usual son ${numero(Math.round(delMes!))}: ${veces >= 1.2 ? `hay ${decimales(veces, 1)} veces esa cantidad` : veces <= 0.8 ? "hay menos de lo usual" : "la cantidad es similar"}`}.`,
           },
         ]),
     ...(diferencias.length === 0
@@ -73,7 +73,7 @@ export function razones(estaciones: EstacionPronostico[], p: Parametro, hoy: str
           {
             titulo: `${contaminante(p).replace(/^o/, "O")} estimado para hoy`,
             cifra: menor > SIMILAR ? `${tramo(diferencias, porcentaje)} más que lo usual` : mayor < -SIMILAR ? `${tramo(diferencias.map(Math.abs), porcentaje)} menos que lo usual` : "Similar a lo usual",
-            texto: `Frente a un día de ${mes} en ${diferencias.length === 1 ? "la misma estación" : "cada estación"}.${veces !== null && veces >= 1.2 && menor > SIMILAR ? " Con más incendios en la región, la concentración estimada sube." : ""}`,
+            texto: `Frente a un día de ${mes} en ${diferencias.length === 1 ? "la misma estación" : "cada estación"}.${veces !== null && veces >= 1.2 && menor > SIMILAR ? " La estimación sube cuando hay más puntos de calor en la región." : ""}`,
           },
         ]),
     { titulo: "Valor más alto y norma", cifra: `${numero(alto.valor)} de ${numero(limite)} ${p.unidad}`, texto: `Es el ${porcentaje(alto.valor / limite)} del nivel máximo permisible. Se estima en ${alto.estacion} el ${diaMes(alto.fecha)}.` },
@@ -92,10 +92,10 @@ export function conclusionEstacion(e: EstacionPronostico, p: Parametro, hoy: str
   const diferencia = h ? primero.valor / h.mediana - 1 : 0;
   return {
     tono: sobre.length ? "alerta" : "bien",
-    sintesis: sobre.length ? `Superaría el nivel máximo permisible el ${lista(sobre.map((d) => diaMes(d.fecha)))}.` : `Categoría ${categorias(p, e.estimados.map((d) => d.valor))} ${n === 1 ? `el ${diaMes(primero.fecha)}` : `los ${n} días`}, sin superar la norma.`,
+    sintesis: sobre.length ? `Superaría el nivel máximo permisible el ${lista(sobre.map((d) => diaMes(d.fecha)))}.` : `Categoría estimada: ${categorias(p, e.estimados.map((d) => d.valor))} ${n === 1 ? `el ${diaMes(primero.fecha)}` : `los ${n} días`}, sin superar la norma.`,
     apoyo: [
-      !h ? "" : Math.abs(diferencia) < SIMILAR ? `Hoy, similar a un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).` : `Hoy, ${porcentaje(diferencia)} ${diferencia > 0 ? "más" : "menos"} que un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).`,
-      cambia ? `La concentración ${cambio > 0 ? "sube" : "baja"} hacia el ${diaMes(ultimo.fecha)}.` : "",
+      !h ? "" : Math.abs(diferencia) < SIMILAR ? `Lo estimado para hoy es similar a un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).` : `Lo estimado para hoy es ${porcentaje(diferencia)} ${diferencia > 0 ? "más" : "menos"} que un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).`,
+      cambia ? `La concentración estimada ${cambio > 0 ? "sube" : "baja"} hacia el ${diaMes(ultimo.fecha)}.` : "",
     ].filter(Boolean).join(" "),
   };
 }
@@ -105,6 +105,16 @@ type Mes = { mes: string; medido: number; estimado: number };
 const desvio = (xs: { medido: number; estimado: number }[]) => media(xs.map((x) => x.estimado)) / media(xs.map((x) => x.medido)) - 1;
 const masLejano = <T extends { medido: number; estimado: number }>(xs: T[]) => xs.reduce((x, d) => (Math.abs(d.medido - d.estimado) > Math.abs(x.medido - x.estimado) ? d : x));
 const DESVIO_CLARO = 0.1;
+
+/** Lo que hay que saber antes de leer la estimación: qué es, con qué mediciones se calculó y cuánto se equivoca. */
+export function advertencias(estaciones: EstacionPronostico[], p: Parametro, ultimaMedicion: string | null): Eslabon[] {
+  const errores = estaciones.flatMap((e) => e.comprobaciones.filter(esConfiable).map((c) => c.error));
+  return [
+    { titulo: "Tipo de resultado", cifra: "Estimación estadística", texto: "No usa mediciones de hoy ni pronóstico del tiempo, y no reemplaza las mediciones de las estaciones. No sirve para declarar prevención, alerta o emergencia." },
+    ...(ultimaMedicion ? [{ titulo: "Última medición usada", cifra: fechaTexto(ultimaMedicion), texto: "La relación entre los puntos de calor y el aire se calculó con las mediciones cargadas hasta ese día." }] : []),
+    ...(errores.length ? [{ titulo: "Error comprobado", cifra: `±${tramo(errores, (n) => decimales(n, 1))} ${p.unidad}`, texto: "Diferencia media entre lo estimado y lo medido en los meses ya cerrados. Cambia según la estación y los días de anticipación." }] : []),
+  ];
+}
 
 /** Cuánto se equivoca el pronóstico, si ese error cambia la conclusión y dónde falla más. */
 export function conclusionConfiabilidad(estaciones: EstacionPronostico[], meses: Mes[], p: Parametro): Conclusion | null {
