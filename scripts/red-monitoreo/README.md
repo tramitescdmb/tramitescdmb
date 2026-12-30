@@ -47,3 +47,18 @@ https://firms.modaps.eosdis.nasa.gov/api/map_key/), todo lo que va del año.
   esos datos los registran las estaciones automáticas, que Oracle guarda en `CAI_DEPURAR`. Se cargan también en esta red con el
   código de la estación precedido de «A» (`RHC:A10`), y siguen en calidad del aire para el análisis de lluvia y partículas.
 - Corrientes: solo puntos de la red de calidad y de ordenamiento (`CAL` y `ORD`).
+
+## Sismos
+
+`sismos-observatorio.py` corre en el servidor del observatorio sismológico, como root. Solo lee el archivo de señales, el
+inventario de la base del sistema sísmico y el catálogo del USGS, y envía a la plataforma el resumen que muestra
+«Panorama → Sismos». No instala nada (Python 3.8 o posterior, `mysql` y `curl`). No cambia el esquema de la base: el resumen
+queda en la carpeta `RedMonitoreo/Sismologia` del almacén.
+
+1. Copiar el script a `/root/sismos-observatorio.py`.
+2. Crear `/root/.sic-sismos.conf` (permisos 600) con `SIC_URL`, `SIC_TOKEN` (el `FONDO_INGEST_TOKEN`) y, si la plataforma se
+   alcanza por la red interna, `SIC_IP`.
+3. Probar sin enviar: `python3 /root/sismos-observatorio.py --probar`. La primera vez recorre los datos desde 2024 y tarda
+   varios minutos; después guarda lo calculado en `/var/lib/sic-sismos`.
+4. Programar en `/etc/cron.d/sic-sismos`:
+   `*/15 * * * * root flock -n /run/sic-sismos.lock nice -n 19 ionice -c3 /usr/bin/python3 /root/sismos-observatorio.py >> /var/log/sic-sismos.log 2>&1`

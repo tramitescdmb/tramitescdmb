@@ -322,6 +322,18 @@ export const GUIAS_RED: Guia[] = [
     relacionadas: ["red-municipio", "red-rios", "red-satelitales"],
   },
   {
+    id: "red-sismos",
+    modulo: "RED_MONITOREO",
+    titulo: "Consultar los sismos registrados en la jurisdicción",
+    preguntas: ["sismos en la jurisdicción", "cuánto se movió el suelo", "tembló en Bucaramanga", "datos de los acelerógrafos", "estaciones sísmicas sin señal", "magnitud del último temblor", "qué estaciones del observatorio están funcionando"],
+    claves: ["sismo", "sismos", "temblor", "terremoto", "acelerografo", "acelerografos", "sismologico", "observatorio", "epicentro", "magnitud"],
+    respuesta: "Qué encuentra aquí: los sismos que las estaciones de la jurisdicción distinguieron, cuánto se movió el suelo en cada estación, el mapa con el epicentro y cuáles estaciones están enviando señal. Los datos de cada sismo son del USGS y el movimiento se calcula con los registros de las estaciones.",
+    pasos: ["Abra «Panorama» y pulse «Sismos».", "Elija toda la jurisdicción o un municipio, y el periodo.", "Toque la fecha de un sismo para ver lo que midió cada estación.", "Para llevarse los datos, pulse «Descargar CSV»."],
+    nota: "La magnitud es el tamaño del sismo. El movimiento del suelo es lo que se midió en el sitio de cada estación, y cambia con el suelo de cada lugar.",
+    enlaces: [{ texto: "Sismos", href: "/red-monitoreo/sismos" }],
+    relacionadas: ["red-visor", "red-panorama"],
+  },
+  {
     id: "red-municipio",
     modulo: "RED_MONITOREO",
     titulo: "Consultar la ficha ambiental de la jurisdicción o de un municipio",
@@ -709,7 +721,7 @@ export const GUIAS_RED: Guia[] = [
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
   { titulo: "Primeros pasos", guias: ["red-vistas", "red-siglas", "red-periodo", "red-sin-datos", "red-descargar", "red-origen-datos"] },
-  { titulo: "Panorama", guias: ["red-panorama", "red-municipio", "red-cargas", "red-avance", "red-caudal", "red-tablero", "red-visor"] },
+  { titulo: "Panorama", guias: ["red-panorama", "red-municipio", "red-cargas", "red-avance", "red-caudal", "red-tablero", "red-visor", "red-sismos"] },
   { titulo: "Consulta y cumplimiento", guias: ["red-consultar", "red-rios"] },
   { titulo: "Análisis", guias: ["red-mineria", "red-hallazgos", "red-incendios", "red-pronostico", "red-simulador", "red-procesamiento", "red-satelitales"] },
   { titulo: "Informes", guias: ["red-informes", "red-reporte-semanal", "red-constructor"] },

@@ -34,9 +34,9 @@ function Cuadro({ columnas, filas }: { columnas: string[]; filas: { clave: strin
 const Codigo = ({ children }: { children: string }) => <code className="break-words font-mono text-[11px] text-stone-900">{children}</code>;
 
 /** Las tablas y los campos de la base institucional. Solo las ve el administrador. */
-export const TablasBase = ({ tablas, usan }: { tablas: TablaBase[]; usan?: string[][] }) => (
+export const TablasBase = ({ tablas, usan, titulo = "Tablas y campos de la base institucional" }: { tablas: TablaBase[]; usan?: string[][]; titulo?: string }) => (
   <section>
-    <Titulo>Tablas y campos de la base institucional</Titulo>
+    <Titulo>{titulo}</Titulo>
     <Cuadro
       columnas={["Tabla", "Campo", "Dato que aporta", ...(usan ? ["Se usa en"] : [])]}
       filas={tablas.map((t, i) => ({ clave: `${t.tabla}|${t.campo}`, celdas: [<Codigo key="t">{t.tabla}</Codigo>, <Codigo key="c">{t.campo}</Codigo>, t.que, ...(usan ? [usan[i].join(", ")] : [])] }))}

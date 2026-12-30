@@ -21,6 +21,7 @@ const GRUPOS: Grupo[] = [
       { href: FICHA, nombre: "Ficha ambiental" },
       { href: "/red-monitoreo/tablero", nombre: "Tablero por red" },
       { href: "/red-monitoreo/visor", nombre: "Visor" },
+      { href: "/red-monitoreo/sismos", nombre: "Sismos" },
     ],
   },
   { nombre: "Consulta de datos", vistas: [{ href: "/red-monitoreo", nombre: "Consulta de datos" }] },

@@ -17,7 +17,7 @@ const dia = (d: Date) => d.toISOString().slice(0, 10);
 const csv = (fields: string[], data: string[][]) => "\uFEFF" + Papa.unparse({ fields, data }, { delimiter: ";" });
 
 /** Se escribe aparte y se renombra: quien abra la carpeta nunca encuentra un archivo a medias. */
-async function escribir(ruta: string, contenido: string) {
+export async function escribir(ruta: string, contenido: string) {
   await fs.mkdir(path.dirname(ruta), { recursive: true });
   const temporal = `${ruta}.${crypto.randomUUID()}.tmp`;
   try {

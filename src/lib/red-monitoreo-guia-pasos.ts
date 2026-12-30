@@ -60,9 +60,21 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
       DESCARGAS,
     ],
   },
+  "/red-monitoreo/sismos": {
+    nombre: "Sismos",
+    sigue: "/red-monitoreo",
+    pasos: [
+      AQUI("Los sismos que registraron las estaciones de la jurisdicción y cuánto se movió el suelo en cada una.", [["Cuánto se movió el suelo", "lo que midió cada estación con el sismo elegido"], ["Sismos registrados", "fecha, magnitud, lugar y movimiento de cada uno"], ["Estaciones sísmicas de la jurisdicción", "cuáles están enviando señal"]]),
+      { en: '[aria-label="Jurisdicción o municipio"]', titulo: "El lugar", texto: "Toda la jurisdicción o un municipio con estación.", haga: "Toque un municipio." },
+      { en: '[aria-label="Periodo de los sismos"]', titulo: "Las fechas", texto: "El último mes, el último año o todo lo que hay desde 2024." },
+      { en: '[data-guia="mapa"]', titulo: "El mapa", texto: "Muestra dónde fue el sismo elegido y, con color, cuánto se movió el suelo en cada estación." },
+      { en: '[data-guia="sismos"]', titulo: "La lista de sismos", texto: "La magnitud dice el tamaño del sismo. El movimiento máximo dice cuánto se sacudió el suelo en la jurisdicción.", haga: "Toque la fecha de un sismo." },
+      { en: '[data-guia="escala"]', titulo: "Los colores", texto: "Van de menor a mayor movimiento, con lo que se siente en cada nivel." },
+    ],
+  },
   "/red-monitoreo/visor": {
     nombre: "Visor",
-    sigue: "/red-monitoreo",
+    sigue: "/red-monitoreo/sismos",
     pasos: [
       AQUI("Un mapa con las estaciones y los puntos de muestreo de las tres redes.", [["Calidad del aire, Corrientes hídricas, Hidrometeorología", "cada red se puede mostrar u ocultar"], ["Buscar, Capas, Medir", "las herramientas del mapa"], ["Reporte (PDF), CSV", "las descargas"]]),
       { en: '[aria-label="Redes en el mapa"]', titulo: "Qué se ve en el mapa", texto: "La casilla muestra u oculta cada red. La lista cambia el dato que se pinta.", haga: "Quite la marca de una red y mire el mapa." },
