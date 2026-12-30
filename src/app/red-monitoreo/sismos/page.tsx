@@ -132,7 +132,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
       <p className="text-xs text-stone-600">{cuando}, con datos hasta el {fechaHora(envio.generado)}, hora de Colombia. Municipios con estación: {municipios.join(", ")}.</p>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Cifra rotulo={soloDentro ? `Sismos con epicentro en ${lugar}` : "Sismos registrados"} valor={entero(sismos.length)} detalle={soloDentro ? "En el periodo elegido" : `Por las estaciones de ${lugar}. Con epicentro ${municipio ? `en ${municipio}` : "dentro de la jurisdicción"}: ${entero(dentro)}.`} />
+        <Cifra rotulo={soloDentro ? `Sismos con epicentro en ${lugar}` : "Sismos registrados"} valor={entero(sismos.length)} detalle={soloDentro ? "En el periodo elegido" : `Los que midieron las estaciones de ${lugar} o empezaron allí. Con epicentro ${municipio ? `en ${municipio}` : "dentro de la jurisdicción"}: ${entero(dentro)}.`} />
         <Cifra rotulo="El que más movió el suelo" valor={mayor?.maxima ? nivelDe(mayor.maxima.pga).nombre : "Ninguno"} detalle={mayor?.maxima ? `Magnitud ${decimal(mayor.magnitud)}, ${fechaHora(mayor.fecha)}` : "Ningún sismo se distinguió del ruido"} />
         <Cifra rotulo="Último sismo" valor={ultimo ? `Magnitud ${decimal(ultimo.magnitud)}` : "Ninguno"} detalle={ultimo ? `${fechaHora(ultimo.fecha)}, ${epicentroDe(ultimo)}. ${aqui}` : "En el periodo elegido"} />
         <Cifra rotulo="Estaciones con señal" valor={`${conSenal} de ${estaciones.length}`} detalle={`En el último envío, ${fechaHora(envio.generado)}`} />

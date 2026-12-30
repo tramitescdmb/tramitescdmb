@@ -29,6 +29,10 @@ import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { Sustento } from "@/components/red-monitoreo/Sustento";
 import { EXTERNAS_VISTA, partesDetalle } from "@/lib/red-monitoreo-origen";
 import { CuerpoOrigen } from "@/components/red-monitoreo/OrigenDatos";
+import { SismosLugar } from "@/components/red-monitoreo/SismosLugar";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
+import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
+import { cifraSismos, sismosDelLugar } from "@/lib/red-monitoreo-sismos-panel";
 
 export const metadata: Metadata = { title: "Ficha ambiental de la jurisdicción — Red de monitoreo — CDMB" };
 
@@ -59,6 +63,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
   const detalle = m ? (await detalleMunicipios(p, await avanceAgua(periodo), [m]))[m] : [];
   const carga = { lugar, puntos, frases: lecturas.carga, interno: verTablas, conMunicipio: !m, conLectura: true };
   const calculos = sustentoPanorama(p, f, ejemplo);
+  const envio = await leerSismos();
   return (
     <div className={HOJA}>
       <div data-guia="municipio" className="space-y-3 print:contents">
@@ -82,7 +87,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
         <div data-guia="descargas" className="print:hidden"><BotonImprimir texto="Ficha (PDF)" /></div>
       </header>
       <div className="flex flex-wrap"><DescripcionDe seccion="Ficha ambiental" /></div>
-      <EncabezadoImpreso filas={[[m ? "Municipio" : "Territorio", m ?? "Jurisdicción de la CDMB, 13 municipios"], ["Periodo", fechas.relieve.replace("Datos usados: ", "")], ["Fuentes", "Red de monitoreo de la CDMB, NASA IMERG, NASA FIRMS, IDEAM"]]} />
+      <EncabezadoImpreso filas={[[m ? "Municipio" : "Territorio", m ?? "Jurisdicción de la CDMB, 13 municipios"], ["Periodo", fechas.relieve.replace("Datos usados: ", "")], ["Fuentes", `Red de monitoreo de la CDMB, NASA IMERG, NASA FIRMS, IDEAM${envio ? ", USGS, Observatorio Sismológico" : ""}`]]} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] print:grid-cols-2">
         <TarjetaTablero icon={MapPin} titulo={m ? "Red de monitoreo en el municipio" : "Red de monitoreo en la jurisdicción"}>
@@ -97,7 +102,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           </ul>
         </TarjetaTablero>
         <dl className="grid auto-rows-fr gap-2">
-          {cifrasPanel(p, f).map((d) => (
+          {[...cifrasPanel(p, f), ...(envio ? [cifraSismos(envio, m, periodo)] : [])].map((d) => (
             <div key={d.rotulo} className="flex overflow-hidden rounded-md border border-stone-200 bg-white">
               <span className="w-2 flex-none [print-color-adjust:exact]" style={{ backgroundColor: d.color?.fondo ?? "#d6d3c9" }} aria-hidden />
               <div className="grid flex-1 items-center gap-x-4 px-4 py-2 sm:grid-cols-[13rem_minmax(0,1fr)] print:grid-cols-[11rem_minmax(0,1fr)]">
@@ -170,6 +175,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
           </ul>
         </TarjetaTablero>
           ) }] : []),
+          ...(envio ? [{ nombre: "Sismos", icono: "Sismos", contenido: <SismosLugar datos={sismosDelLugar(envio, m, periodo)} lugar={lugar} municipio={m} /> }] : []),
           ...resultadosDetalle(detalle),
         ]}
       />
@@ -177,6 +183,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
         <Sustento interno={verTablas} calculos={calculos} />
         <div className="mt-6 border-t border-stone-200 pt-6">
           <CuerpoOrigen partes={partesDetalle(detalle)} externas={EXTERNAS_VISTA.relieve} sin={calculos.flatMap((x) => x.formulas.map((y) => y.latex))} />
+          {envio && <CuerpoOrigen partes={[["Sismos", ORIGEN.sismos()], ["Movimiento del suelo", ORIGEN.sismosMovimiento()]]} />}
         </div>
       </Plegado>
     </div>
