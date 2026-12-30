@@ -33,7 +33,8 @@ import { ESTADOS_EXPEDIENTE } from "@/lib/estados-expediente";
 import { estiloEstado, svgIconoEstado, svgPinEstado } from "@/lib/estados-expediente-estilo";
 import { normalizar } from "@/lib/cargos";
 import { UbicarPuntos } from "@/components/visor/UbicarPuntos";
-import { CAPAS_CONTEXTO, type CapaContextoId } from "@/lib/capas-contexto";
+import { CAPAS_CONTEXTO, estiloPropio, type CapaContextoId } from "@/lib/capas-contexto";
+import { LeyendaCapa } from "@/components/visor/LeyendaCapa";
 import { csvTramites, geoJsonTramites, htmlReporte, parseZonaParam, zonaAParam, type CapaContextoReporte, type PuntoReporte } from "@/lib/geovisor-exportar";
 import {
   clasificarPorTipo,
@@ -308,6 +309,12 @@ export function GeovisorTramites({
     aicas: capaVacia(),
     bosque_seco: capaVacia(),
     subzonas: capaVacia(),
+    amenaza_masa: capaVacia(),
+    amenaza_inundacion: capaVacia(),
+    amenaza_torrencial: capaVacia(),
+    microcuencas: capaVacia(),
+    pomca: capaVacia(),
+    porh: capaVacia(),
   });
 
   const [busqueda, setBusqueda] = useState("");
@@ -1194,6 +1201,8 @@ function estiloCapaContexto(cfg: (typeof CAPAS_CONTEXTO)[number], feature?: Feat
     const esLinea = feature?.geometry?.type === "LineString" || feature?.geometry?.type === "MultiLineString";
     return { color: "#2E6DA4", weight: esLinea ? 1.5 : 0.6, fillColor: "#3D7EB8", fillOpacity: esLinea ? 0 : esRio ? 0.75 : 0.5 };
   }
+  const propio = estiloPropio(cfg, feature?.properties);
+  if (propio) return propio;
   if (cfg.soloContorno) return { color: cfg.color, weight: 1.4, fillOpacity: 0 };
   return { color: cfg.color, weight: 1.1, fillColor: cfg.color, fillOpacity: 0.14 };
 }
@@ -1647,6 +1656,7 @@ function PanelCapas({
                   </span>
                   {estado.cargando && <span className="h-3 w-3 flex-none animate-spin rounded-full border-2 border-cdmb-500 border-t-transparent" />}
                 </label>
+                {estado.on && <LeyendaCapa capa={cfg} />}
                 {estado.on && estado.datos && cfg.id !== "veredas" && (
                   <ListaElementos
                     grupos={agruparPorNombre(estado.datos.features)}
@@ -1674,6 +1684,10 @@ function PanelCapas({
           <FilaLeyenda color="#4db6ac" texto="Área de conservación de aves (AICA)" />
           <FilaLeyenda color="#C17817" texto="Bosque seco tropical" />
           <FilaLeyenda color="#1565C0" texto="Subzonas hidrográficas" />
+          <FilaLeyenda color="#d7301f" texto="Amenaza (alta, media y baja, del rojo al claro)" />
+          <FilaLeyenda color="#00838f" texto="Microcuencas" />
+          <FilaLeyenda color="#267300" texto="Zonificación de los POMCA" />
+          <FilaLeyenda color="#c2187a" texto="Ríos con ordenamiento (PORH)" />
         </ul>
       </div>
     </div>
@@ -2117,7 +2131,8 @@ function PanelAyuda({ onCerrar }: { onCerrar: () => void }) {
             <p>Si están encendidas, sus puntos se incluyen en la zona medida, en &quot;cerca de un punto&quot; y en las descargas y reportes, indicando la plataforma de origen de cada uno.</p>
           </SeccionAyuda>
           <SeccionAyuda titulo='Pestaña "Capas"'>
-            <p>Encienda o apague: los trámites, los límites municipales y las capas de contexto. Estas últimas vienen de la entidad externa que las produce, señalada entre paréntesis: áreas protegidas (RUNAP), páramos delimitados (MADS), veredas (DANE), hidrografía y subzonas hidrográficas (IDEAM), áreas de conservación de aves (Humboldt) y bosque seco tropical (MADS).</p>
+            <p>Encienda o apague: los trámites, los límites municipales y las capas de contexto. Cada una indica entre paréntesis la entidad que la produce: áreas protegidas (RUNAP), páramos delimitados (MADS), veredas (DANE), hidrografía y subzonas hidrográficas (IDEAM), áreas de conservación de aves (Humboldt) y bosque seco tropical (MADS).</p>
+            <p>Las amenazas por movimientos en masa, inundación y avenidas torrenciales (CDMB) no cubren toda la jurisdicción: cada capa dice qué municipios quedan por fuera. También hay microcuencas (CDMB), zonificación ambiental de los POMCA y ríos con ordenamiento PORH (MinAmbiente).</p>
             <p>Cada capa encendida muestra debajo la lista de sus elementos con nombre — toque uno para encuadrarlo en el mapa. Las veredas, al ser cerca de 400, van agrupadas por municipio.</p>
             <p>Los nombres de las veredas aparecen sobre el mapa al acercar lo suficiente.</p>
             <p>La leyenda al final explica qué significa cada color.</p>

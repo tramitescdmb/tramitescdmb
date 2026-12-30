@@ -360,7 +360,7 @@ export default async function TramitesAyudaPage() {
 
       <Seccion n={17} id="visor" icono={Map} titulo="Visor de trámites">
         <p>
-          Mapa de los expedientes con capas de la jurisdicción (municipios, veredas, subzonas hidrográficas, áreas protegidas, páramos y bosque seco),
+          Mapa de los expedientes con capas de la jurisdicción (municipios, veredas, subzonas hidrográficas, áreas protegidas, páramos, bosque seco, amenazas, microcuencas, zonificación de los POMCA y ríos con PORH),
           filtros por trámite y estado, medición de distancias y búsqueda de expedientes cercanos a un punto. Permite descargar la imagen y el reporte.
         </p>
         <p>

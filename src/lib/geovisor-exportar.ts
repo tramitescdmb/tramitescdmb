@@ -41,6 +41,9 @@ export const FUENTES_CAPAS_EXTERNAS = [
   "Hidrografía y subzonas hidrográficas: IDEAM",
   "Áreas de conservación de aves (AICA): Instituto Humboldt",
   "Bosque seco tropical: MADS",
+  "Amenazas por movimientos en masa, inundación y avenidas torrenciales: CDMB (2024); no cubren toda la jurisdicción",
+  "Microcuencas: CDMB (2023)",
+  "Zonificación de los POMCA y ríos con ordenamiento (PORH): Ministerio de Ambiente",
   "Datos de trámites: CDMB",
 ];
 

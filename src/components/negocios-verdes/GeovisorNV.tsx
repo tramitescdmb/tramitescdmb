@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, CircleHelp, Crosshair, Download, Layers, LayersIcon, Link2, MapPin, Minus, Plus, Ruler, Search, SlidersHorizontal, Undo2, X, Trash2, ScanSearch, FileText } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { escribirVistaMapa, filtrarPuntos, htmlInformeNV, leerVistaMapa, puntosCsv, puntosGeoJSON, type FiltroMapaNV, type PuntoMapaNV } from "@/lib/negocios-verdes-mapa";
 import { MUNICIPIOS_NV, normalizarTexto } from "@/lib/negocios-verdes";
-import { CAPAS_CONTEXTO as CAPAS } from "@/lib/capas-contexto";
+import { CAPAS_CONTEXTO as CAPAS, estiloPropio } from "@/lib/capas-contexto";
+import { LeyendaCapa } from "@/components/visor/LeyendaCapa";
 import { abrirInformeHtml } from "@/lib/abrir-informe";
 import { areaPoligonoM2, distanciaM, formatoArea, formatoDistancia, puntoEnPoligono } from "@/lib/negocios-verdes-medir";
 import { htmlAvisoNV, htmlGrupoNV } from "@/components/negocios-verdes/sitio/MapaResultadosNV";
@@ -214,7 +215,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
           .then((geo) => {
             if (capas.current[c.id]) return;
             const nueva = Lmod.geoJSON(geo, {
-              style: { color: c.color, weight: c.soloContorno ? 1.2 : 1, fillColor: c.color, fillOpacity: c.soloContorno ? 0 : 0.18 },
+              style: (f) => estiloPropio(c, f?.properties) ?? { color: c.color, weight: c.soloContorno ? 1.2 : 1, fillColor: c.color, fillOpacity: c.soloContorno ? 0 : 0.18 },
               onEachFeature: (f, capa) => {
                 const n = (f.properties as { nombre?: string } | null)?.nombre;
                 if (n) capa.bindTooltip(`${esc(n)} <span style="color:#78716c">(${esc(c.fuente)})</span>`, { sticky: true });
@@ -559,17 +560,20 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
                 <div className="pl-6">{check("Etiquetas de municipio", verEtiquetas, setVerEtiquetas)}</div>
                 <div className="mt-3 border-t border-nv-borde" />
                 <Rotulo>Capas de contexto</Rotulo>
-                <p className="mb-1 text-[11px] text-nv-texto2">Cada capa viene de la entidad externa que la produce (entre paréntesis) y solo trae lo que toca la jurisdicción.</p>
-                {CAPAS.map((c) =>
-                  check(
-                    <span className="flex items-center gap-2">
-                      <span className="h-3 w-3 flex-none rounded-sm" style={{ background: c.color }} aria-hidden />
-                      {c.etiqueta} <span className="text-[11px] text-nv-texto2">({c.fuente})</span>
-                    </span>,
-                    activas.includes(c.id),
-                    (v) => setActivas((a) => (v ? [...a, c.id] : a.filter((x) => x !== c.id)))
-                  )
-                )}
+                <p className="mb-1 text-[11px] text-nv-texto2">Cada capa indica entre paréntesis la entidad que la produce y solo trae lo que toca la jurisdicción.</p>
+                {CAPAS.map((c) => (
+                  <Fragment key={c.id}>
+                    {check(
+                      <span className="flex items-center gap-2">
+                        <span className="h-3 w-3 flex-none rounded-sm" style={{ background: c.color }} aria-hidden />
+                        {c.etiqueta} <span className="text-[11px] text-nv-texto2">({c.fuente})</span>
+                      </span>,
+                      activas.includes(c.id),
+                      (v) => setActivas((a) => (v ? [...a, c.id] : a.filter((x) => x !== c.id)))
+                    )}
+                    {activas.includes(c.id) && <LeyendaCapa capa={c} />}
+                  </Fragment>
+                ))}
                 <div className="mt-3 border-t border-nv-borde" />
                 <Rotulo>Leyenda</Rotulo>
                 <ul className="space-y-1 text-xs">
@@ -729,7 +733,7 @@ export function GeovisorNV({ puntos, categorias, tipos = [], sinUbicacion, inici
               ["¿Qué es?", ["Muestra los negocios verdes registrados por la CDMB sobre el mapa, con capas oficiales de contexto (municipios, áreas protegidas, ríos). No hay que registrarse."]],
               ["Moverse por el mapa", ["Arrastre para desplazarse; use la rueda del mouse o los botones + / − para acercar y alejar.", "El botón de diana («Mi ubicación») centra el mapa donde usted está (el navegador pedirá permiso).", "El botón de cámara descarga una imagen PNG del mapa."]],
               ["Pestaña «Filtrar»", ["Escriba el nombre de un negocio para saltar a él. Si escribe un lugar («Girón», «Vetas») aparece la opción de buscarlo como lugar en el mapa.", "Filtre por municipio, categoría y reconocimiento. Arriba, un mini gráfico muestra cómo se reparten los negocios de la vista.", "«Ver todo» quita los filtros. «Copiar enlace de esta vista» da un enlace que abre el visor con los mismos filtros."]],
-              ["Pestaña «Capas»", ["Encienda o apague los negocios, los límites municipales y las capas de contexto. Estas vienen de la entidad externa que las produce, señalada entre paréntesis: áreas protegidas (RUNAP), páramos (MADS), veredas (DANE), hidrografía y subzonas (IDEAM), áreas de aves (Humboldt) y bosque seco (MADS).", "La leyenda al final explica cada color."]],
+              ["Pestaña «Capas»", ["Encienda o apague los negocios, los límites municipales y las capas de contexto. Cada una indica entre paréntesis la entidad que la produce: áreas protegidas (RUNAP), páramos (MADS), veredas (DANE), hidrografía y subzonas (IDEAM), áreas de aves (Humboldt) y bosque seco (MADS).", "Las amenazas por movimientos en masa, inundación y avenidas torrenciales (CDMB) no cubren toda la jurisdicción: cada capa dice qué municipios quedan por fuera. También hay microcuencas (CDMB), zonificación ambiental de los POMCA y ríos con ordenamiento PORH (MinAmbiente).", "La leyenda al final explica cada color."]],
               ["Pestaña «Medir»", ["Marque «Medir / seleccionar una zona» y toque el mapa para poner puntos. Elija entre medir una distancia (línea) o una zona (polígono).", "Con 2 puntos ve la distancia. Con 3 o más se cierra la zona y ve el perímetro, el área y los negocios verdes de adentro, que puede descargar en GeoJSON o en un reporte para imprimir o guardar como PDF."]],
             ].map(([t, ps]) => (
               <div key={t as string} className="mb-3">

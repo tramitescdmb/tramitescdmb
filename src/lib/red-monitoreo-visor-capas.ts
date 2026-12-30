@@ -42,7 +42,7 @@ const dentro = (f: Forma, p: Par) => enCaja(f.caja, p) && enZona({ nombre: null,
 /** Polígonos que contienen el punto; en la hidrografía, el cauce o cuerpo de agua con nombre más cercano. */
 export function formasDelPunto({ capa, formas }: CapaCargada, { lat, lon }: { lat: number; lon: number }): Forma[] {
   const p: Par = [lat, lon];
-  if (capa.id !== "hidro") return formas.filter((f) => f.nombre && dentro(f, p));
+  if (!capa.lineas) return formas.filter((f) => f.nombre && dentro(f, p));
   const cercanas = formas.flatMap((f) => {
     if (!f.nombre || !enCaja(f.caja, p, GRADOS_CAUCE)) return [];
     const distancia = dentro(f, p) ? 0 : Math.min(...(f.linea ? [f.linea] : f.poligonos.flat()).map((l) => proyectar(l, p).distancia));
@@ -78,7 +78,7 @@ export function relacionar(cargada: CapaCargada, puntos: PuntoVisor[], zona: Zon
     }
   }
   const cajaZona = zona && cajaDe(zona.poligonos.flatMap((x) => x[0]));
-  const libres = cargada.capa.id === "hidro" ? [] : cargada.formas.filter((f) => f.nombre && !grupos.has(f.nombre) && (!zona || seCruzan(f, zona, cajaZona!)));
+  const libres = cargada.capa.lineas ? [] : cargada.formas.filter((f) => f.nombre && !grupos.has(f.nombre) && (!zona || seCruzan(f, zona, cajaZona!)));
   return {
     ...cargada,
     grupos: [...grupos.values()].sort((a, b) => b.puntos.length - a.puntos.length || a.nombre.localeCompare(b.nombre, "es")),
