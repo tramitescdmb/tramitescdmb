@@ -82,7 +82,7 @@ export function SiglasPantalla({ children }: { children: ReactNode }) {
         </section>,
         lugar.cuerpo,
       )}
-      {hay && lugar?.rotulo && createPortal(" y siglas de esta pantalla", lugar.rotulo)}
+      {hay && lugar?.rotulo && createPortal(". Siglas de esta pantalla", lugar.rotulo)}
       {hay && !lugar && (
         <details className="group mt-4 rounded-md border border-stone-200 bg-white print:hidden">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">

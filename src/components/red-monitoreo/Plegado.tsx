@@ -10,8 +10,7 @@ export function Plegado({ titulo, id, opcional = false, className = "", children
       <details id={id} className={`group scroll-mt-20 rounded-md border border-stone-200 bg-white ${opcional ? "print:[&:not([open])]:hidden" : "print:hidden"} ${className}`}>
         <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
           <Icono de="Sustento técnico" className="h-3.5 w-3.5" />
-          {titulo}
-          {sustento && <span data-siglas-rotulo className="font-normal text-stone-600" />}
+          <span>{titulo}{sustento && <span data-siglas-rotulo />}</span>
           <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
         </summary>
         <div className="border-t border-stone-200 px-3 py-2.5">

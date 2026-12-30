@@ -109,7 +109,7 @@ export const METODOS: Metodo[] = [
     nombre: "Pronóstico del aire",
     ruta: "/red-monitoreo/avanzado/pronostico",
     algoritmo: "Regresión por mínimos cuadrados con incendios y ciclo anual, comprobada mes a mes",
-    objeto: "Cruza el material particulado medido con los posibles incendios que registra el satélite, para estimar si el aire superará la norma hoy y hasta en los cuatro días siguientes. Es una estimación: no usa mediciones de hoy ni pronóstico del tiempo, y no reemplaza las mediciones del SVCA.",
+    objeto: "Cruza el material particulado medido con los posibles incendios que registra el satélite, para estimar si el aire superará la norma hoy y hasta en los cuatro días siguientes.",
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
       "Se usan dos grupos de datos. Las mediciones del SVCA desde 2022 sirven para establecer cuánto cambia cada estación cuando hay muchos o pocos incendios. Los incendios de los últimos cinco días completos, hasta la víspera, sirven para estimar el día de hoy y los cuatro siguientes.",
@@ -133,7 +133,7 @@ export const METODOS: Metodo[] = [
       "Incertidumbre expandida de los equipos, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5 y ±1,78 en ozono.",
     ],
     limitaciones: [
-      "No sirve para declarar prevención, alerta o emergencia.",
+      "No usa mediciones de hoy y no reemplaza las mediciones del SVCA. No sirve para declarar prevención, alerta o emergencia.",
       "Supone que los incendios siguen como en los últimos cinco días. No anticipa incendios nuevos ni usa pronóstico de lluvia o de viento.",
       "No incluye la emisión local de tránsito, industria y obras, por lo que no anticipa aumentos por esas fuentes.",
       "El modelo subestima los valores extremos: en marzo de 2024 el promedio medido fue mayor que el estimado.",
