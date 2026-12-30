@@ -18,15 +18,17 @@ const MAX_MESES = 24;
 export type Detenida = { estacionId: string; parametro: string; ultimo: string; atraso: number };
 
 /** Series del aire que estaban activas y se quedaron atrás del último dato de la red. */
-export function seriesDetenidas(series: SerieDisponible[]): { ultimo: string | null; activas: number; detenidas: Detenida[] } {
+export function seriesDetenidas(series: SerieDisponible[]): { ultimo: string | null; activas: number; /** Estaciones con una medición que reporta, o más. */ reportan: number; detenidas: Detenida[] } {
   // Los máximos de 1 y 8 horas y los datos de los niveles salen de las mismas mediciones: contarlos repetiría cada aviso.
   const aire = series.filter((s) => s.estacionId.startsWith("AIRE:") && !parametroDe("AIRE", s.parametro)?.exposicion && !esApoyoNivel(s.parametro));
-  if (aire.length === 0) return { ultimo: null, activas: 0, detenidas: [] };
+  if (aire.length === 0) return { ultimo: null, activas: 0, reportan: 0, detenidas: [] };
   const ultimo = aire.reduce((m, s) => (s.hasta > m ? s.hasta : m), "");
   const atraso = (s: SerieDisponible) => diasEntre(s.hasta, ultimo) - 1;
+  const activas = aire.filter((s) => atraso(s) <= DIAS_SIN_REPORTE);
   return {
     ultimo,
-    activas: aire.filter((s) => atraso(s) <= DIAS_SIN_REPORTE).length,
+    activas: activas.length,
+    reportan: new Set(activas.map((s) => s.estacionId)).size,
     detenidas: aire
       .filter((s) => atraso(s) > DIAS_SIN_REPORTE && atraso(s) <= DIAS_HISTORICA)
       .map((s) => ({ estacionId: s.estacionId, parametro: s.parametro, ultimo: s.hasta, atraso: atraso(s) }))

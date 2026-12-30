@@ -72,7 +72,7 @@ export function deMeses(m: Mineria): Indicador[] {
   return [
     { nombre: "H de Kruskal-Wallis", valor: decimales(h, 1), mide: "Separación de los rangos medios entre meses. Valor crítico con 11 grados de libertad: 19,68.", lectura: h > 19.68 ? `Es ${numero(h / 19.68)} veces el valor crítico: al menos un mes difiere de los demás.` : "No alcanza el valor crítico: los meses no se distinguen entre sí." },
     significancia(p, "los doce meses fueran iguales"),
-    { nombre: "Épsilon cuadrado (ε²)", valor: decimales(epsilon), mide: "Tamaño del efecto: fracción de la varianza de los rangos explicada por el mes, de 0 a 1. Efecto grande desde 0,26.", lectura: `El mes explica el ${porcentaje(epsilon)} de la variación; el resto corresponde a diferencias entre años. ${p < 0.05 ? `Efecto ${grado(epsilon, [[0.08, "pequeño"], [0.26, "medio"]], "grande")}.` : "La prueba no es significativa."}` },
+    { nombre: "Épsilon cuadrado (ε²)", valor: decimales(epsilon), mide: "Tamaño del efecto: fracción de la varianza de los rangos explicada por el mes, de 0 a 1. Efecto grande desde 0,26.", lectura: `El ${porcentaje(epsilon)} de la variación del orden de los datos, de menor a mayor, corresponde al mes; el resto, a diferencias entre años. No indica la causa. ${p < 0.05 ? `Efecto ${grado(epsilon, [[0.08, "pequeño"], [0.26, "medio"]], "grande")}.` : "La prueba no es significativa."}` },
     forma,
   ];
 }
@@ -85,7 +85,7 @@ export function deSemana(m: Mineria): Indicador[] {
   return [
     { nombre: "Q de Friedman", valor: decimales(q, 1), mide: "Separación de los rangos medios entre días, con la semana como bloque. Valor crítico con 6 grados de libertad: 12,59.", lectura: q > 12.59 ? `Es ${numero(q / 12.59)} veces el valor crítico: al menos un día difiere de los demás.` : "No alcanza el valor crítico: los días no se distinguen entre sí." },
     significancia(p, "los siete días fueran iguales"),
-    { nombre: "W de Kendall", valor: decimales(w), mide: "Tamaño del efecto: concordancia del orden de los días entre semanas, de 0 a 1.", lectura: `Concordancia ${grado(w, [[0.1, "muy baja"], [0.3, "baja"], [0.5, "moderada"]], "alta")}.${p < 0.05 && w < 0.3 ? " El ciclo existe en el promedio, pero muchas semanas no lo siguen." : ""}` },
+    { nombre: "W de Kendall", valor: decimales(w), mide: "Tamaño del efecto: concordancia del orden de los días entre semanas, de 0 a 1.", lectura: `Concordancia ${grado(w, [[0.1, "muy baja"], [0.3, "baja"], [0.5, "moderada"]], "alta")}.${p < 0.05 && w < 0.3 ? " La diferencia entre días aparece en el promedio, pero muchas semanas no la siguen." : ""}` },
     forma,
   ];
 }

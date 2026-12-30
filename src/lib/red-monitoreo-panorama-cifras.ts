@@ -19,6 +19,7 @@ export function totalJurisdiccion(p: Panorama): FilaMunicipio {
     hectareas: suma((f) => f.hectareas),
     paramo: suma((f) => f.paramo),
     protegida: suma((f) => f.protegida),
+    conservacion: suma((f) => f.conservacion),
     baja: Math.min(...p.municipios.map((f) => f.baja)),
     alta: Math.max(...p.municipios.map((f) => f.alta)),
     aire: mayor && { ...mayor, estaciones: conAire.reduce((t, a) => t + a.estaciones, 0), sobre: conAire.reduce((t, a) => t + a.sobre, 0) },
@@ -61,7 +62,7 @@ export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
       ? { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, ${p.periodo || !mayorAire ? "en su día típico (mediana)" : `medido el ${fechaTexto(mayorAire.fecha)}`}. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite${entre(p.rangoAire)}.` }
       : { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: `El SVCA no tiene estación con datos ${p.rangoAire ? entre(p.rangoAire).trim() : ""} en ${total ? "la jurisdicción" : "el municipio"}.` },
     f.agua?.evaluados
-      ? { icono: "Corrientes hídricas", vista: "agua", rotulo: "Objetivos de calidad del agua", valor: `${parte(f.agua.cumplen, f.agua.evaluados)} %`, color: color(claseAgua(f.agua.cumplen / f.agua.evaluados)), detalle: `${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)} resultados cumplen, en ${plural(p.prioridades.filter((x) => (total ? x.municipio : x.municipio === f.municipio)).length, "punto", "puntos")} con objetivo fijado. ICA7 central: ${textoIca7(f.agua.mediana)}, ${f.agua.categoria.nombre.toLowerCase()}.` }
+      ? { icono: "Corrientes hídricas", vista: "agua", rotulo: "Objetivos de calidad del agua", valor: `${parte(f.agua.cumplen, f.agua.evaluados)} %`, color: color(claseAgua(f.agua.cumplen / f.agua.evaluados)), detalle: `${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)} resultados cumplen, en ${plural(p.prioridades.filter((x) => (total ? x.municipio : x.municipio === f.municipio)).length, "punto", "puntos")} con objetivo fijado. ICA7 central de los puntos: ${textoIca7(f.agua.mediana)}, ${f.agua.categoria.nombre.toLowerCase()}.` }
       : f.agua
         ? { icono: "Corrientes hídricas", vista: "agua", rotulo: "Calidad del agua, ICA7", valor: `${textoIca7(f.agua.mediana)} · ${f.agua.categoria.nombre}`, color: f.agua.categoria, detalle: `Valor central de ${plural(f.agua.puntos, "punto", "puntos")}. Sus corrientes no tienen objetivos de calidad cargados.` }
         : { icono: "Corrientes hídricas", vista: "agua", rotulo: "Calidad del agua", valor: "Sin muestras", detalle: `Ningún punto con ICA7${entre(p.rangoAgua)}.` },
@@ -83,7 +84,7 @@ export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
     f.incendios !== null && p.rangoIncendios
       ? { icono: "Incendios y calidad del aire", vista: "incendios", rotulo: "Puntos de calor", valor: entero(f.incendios), color: total ? { fondo: "#f6b26b", texto: "#000000" } : color(VISTAS_RELIEVE.incendios.de!(f, p)), detalle: `Detectados por satélite del ${fechaTexto(p.rangoIncendios.desde)} al ${fechaTexto(p.rangoIncendios.hasta)}, NASA FIRMS.` }
       : { icono: "Incendios y calidad del aire", vista: "incendios", rotulo: "Puntos de calor", valor: "Sin archivo", detalle: "El archivo de la NASA que usa el SIC empieza en 2022." },
-    { icono: "Panorama", vista: "territorio", rotulo: "Páramo", valor: `${entero(f.paramo)} ha`, color: color(VISTAS_RELIEVE.territorio.de!(f, p)), detalle: `${((f.paramo / f.hectareas) * 100).toLocaleString("es-CO", { maximumFractionDigits: 1 })} % ${total ? "de la jurisdicción" : "del municipio"}. En áreas protegidas: ${entero(f.protegida)} ha.` },
+    { icono: "Panorama", vista: "territorio", rotulo: "Páramo y áreas protegidas", valor: `${entero(f.conservacion)} ha`, color: color(VISTAS_RELIEVE.territorio.de!(f, p)), detalle: `${((f.conservacion / f.hectareas) * 100).toLocaleString("es-CO", { maximumFractionDigits: 1 })} % ${total ? "de la jurisdicción" : "del municipio"}. Páramo: ${entero(f.paramo)} ha. Áreas protegidas: ${entero(f.protegida)} ha.${f.paramo + f.protegida > f.conservacion ? " Donde se cruzan se cuenta una sola vez." : ""}` },
   ];
 }
 

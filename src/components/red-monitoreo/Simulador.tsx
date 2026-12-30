@@ -158,10 +158,10 @@ function Cifras({ antes, despues }: { antes?: number; despues?: number }) {
   );
 }
 
-/** «una reducción de 30 % en todas las variables», o la lista de las que se reducen. */
+/** «una reducción de 30 % en los contaminantes y en el déficit de oxígeno», o la lista de las que se reducen. */
 function enPalabras(r: Reducciones): string {
   const activas = REDUCIBLES.filter((x) => (r[x.clave] ?? 0) > 0);
-  if (activas.length === TODAS.length && new Set(activas.map((x) => r[x.clave])).size === 1) return `una reducción de ${pct(r.materia!)} en todas las variables`;
+  if (activas.length === TODAS.length && new Set(activas.map((x) => r[x.clave])).size === 1) return `una reducción de ${pct(r.materia!)} en los contaminantes y en el déficit de oxígeno`;
   return `una reducción de ${lista(activas.map((x) => `${pct(r[x.clave]!)} en ${x.corto.replace(/^(?!DQO)./, (l) => l.toLowerCase())}`))}`;
 }
 

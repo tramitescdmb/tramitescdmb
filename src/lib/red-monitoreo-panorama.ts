@@ -25,6 +25,8 @@ export type FilaMunicipio = {
   hectareas: number;
   paramo: number;
   protegida: number;
+  /** Hectáreas en páramo, en área protegida o en las dos, contadas una sola vez. */
+  conservacion: number;
   baja: number;
   alta: number;
   aire: { ica: number; categoria: Color; estaciones: number; sobre: number } | null;

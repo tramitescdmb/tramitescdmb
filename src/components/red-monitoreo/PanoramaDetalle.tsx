@@ -75,16 +75,16 @@ const COMPARACION: Partial<Record<ClaveVista, { icono: typeof Flame; titulo: str
     titulo: "Puntos de calor de cada municipio",
     algoritmo: "Conteo de detecciones satelitales dentro del límite municipal",
     mide: "Puntos de calor del periodo y su número por cada 10.000 hectáreas, que permite comparar municipios de distinto tamaño.",
-    objetivo: "Identificar en qué municipios se concentran los incendios.",
+    objetivo: "Identificar en qué municipios se concentran los puntos de calor.",
     barra: (f) => (f.incendios === null ? null : { valor: f.incendios, texto: f.incendios.toLocaleString("es-CO"), nota: `${numero(Math.round((f.incendios / f.hectareas) * 100_000) / 10)} por 10.000 ha` }),
   },
   territorio: {
     icono: Mountain,
     titulo: "Páramo y áreas protegidas de cada municipio",
     algoritmo: "Superposición de las capas de conservación con el límite municipal",
-    mide: "Parte del municipio en páramo o en área protegida, la mayor de las dos.",
+    mide: "Parte del municipio en páramo o en área protegida. Donde se cruzan se cuenta una sola vez.",
     objetivo: "Mostrar qué parte del territorio de cada municipio es de conservación.",
-    barra: (f) => ({ valor: Math.max(f.paramo, f.protegida) / f.hectareas, texto: porciento(Math.max(f.paramo, f.protegida) / f.hectareas), nota: `Páramo ${porciento(f.paramo / f.hectareas)}, protegida ${porciento(f.protegida / f.hectareas)}` }),
+    barra: (f) => ({ valor: f.conservacion / f.hectareas, texto: porciento(f.conservacion / f.hectareas), nota: `Páramo ${porciento(f.paramo / f.hectareas)}, protegida ${porciento(f.protegida / f.hectareas)}` }),
   },
 };
 

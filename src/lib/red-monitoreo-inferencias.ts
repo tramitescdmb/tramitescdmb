@@ -210,14 +210,14 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
       pci !== null && `El año promedio suma ${numero(total)} ${c.unidad}.`,
       claro && quemas && `Febrero, marzo y abril promedian ${numero(media(xs.slice(1, 4)))} ${c.unidad} y los otros nueve meses ${numero(media(resto))} ${c.unidad}: ${porcentaje(temporada)} de diferencia.`,
       claro && quemas && `En esos tres meses cae el ${porcentaje(QUEMAS)} de los incendios que detectó el satélite a 300 km o menos de la jurisdicción (NASA, ${ARCHIVO_INCENDIOS}).`,
-      m.pMes && (claro ? `La diferencia entre meses no se explica por el azar${epsilon !== null ? `: el mes del año explica el ${porcentaje(epsilon)} de la variación` : ""}.` : "La diferencia entre meses no supera la que produce el azar."),
+      m.pMes && (claro ? `La diferencia entre meses no se explica por el azar${epsilon !== null ? `: el ${porcentaje(epsilon)} de la variación del orden de los datos corresponde al mes` : ""}.` : "La diferencia entre meses no supera la que produce el azar."),
     ),
     pruebas: cifras(
       m.pMes && ["Kruskal-Wallis", `H = ${decimales(m.pMes.valor, 1)}; ${valorP(m.pMes.p)}`],
-      epsilon !== null && ["Variación debida al mes (ε²)", porcentaje(epsilon)],
+      epsilon !== null && ["Variación del orden que corresponde al mes (ε²)", porcentaje(epsilon)],
       pci !== null && ["Índice de concentración de Oliver", decimales(pci, 1)],
     ),
-    alcance: unir(`Cada mes es el promedio de ${plural(anios, "año", "años")}, con los meses que tienen dato válido en el 75 % de los días o más.`, anios < 5 ? NOTA_SERIE_CORTA : epsilon !== null && `El ${porcentaje(1 - epsilon)} de la variación corresponde a diferencias entre un año y otro.`),
+    alcance: unir(`Cada mes es el promedio de ${plural(anios, "año", "años")}, con los meses que tienen dato válido en el 75 % de los días o más.`, anios < 5 ? NOTA_SERIE_CORTA : epsilon !== null && `El ${porcentaje(1 - epsilon)} restante corresponde a diferencias entre un año y otro.`),
   };
   if (!claro)
     return { ...comun, sintesis: `${sujeto(c.p, "mensual")} no tiene una temporada alta que se repita cada año.`, texto: `El mes que resulta alto un año no lo es al siguiente, de modo que no se puede atribuir a la época del año.` };
@@ -274,7 +274,7 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
       m.pSemana && ["Friedman", `Q = ${decimales(m.pSemana.valor, 1)}; ${valorP(m.pSemana.p)}`],
       semanas !== undefined && ["Semanas completas", semanas.toLocaleString("es-CO")],
     ),
-    alcance: semanas === undefined ? "La serie no reúne semanas completas suficientes para la prueba de Friedman: el resultado es descriptivo." : `Se comparan los siete días de una misma semana, de modo que la época del año no influye.${m.pSemana!.valor / (semanas * 6) < 0.1 && claro ? " El ciclo existe en el promedio y muchas semanas no lo siguen." : ""}`,
+    alcance: semanas === undefined ? "La serie no reúne semanas completas suficientes para la prueba de Friedman: el resultado es descriptivo." : `Se comparan los siete días de una misma semana, de modo que la época del año no influye.${m.pSemana!.valor / (semanas * 6) < 0.1 && claro ? " La diferencia aparece en el promedio, pero muchas semanas no la siguen." : ""}`,
   };
   if (!claro && significativa && !meteorologica && (xs[alto] - xs[bajo]) / habiles >= 0.1)
     return {

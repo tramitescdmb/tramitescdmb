@@ -60,10 +60,12 @@ describe("análisis municipal detallado", () => {
     const ms = [fila("Tona", { paramo: 50, incendios: 1 }), fila("Girón", { incendios: 9 }), fila("Vetas", { paramo: 80, incendios: 0 })];
     const b = frenteAJurisdiccion(ms, fila("", { hectareas: 300, paramo: 130, incendios: 10 }), "Tona")!;
     expect(textos(b.filas).map((f) => f.at(-1))).toEqual(["2.º de 3", "2.º de 3"]);
-    expect(b.lectura[0]).toBe("Está mejor que el conjunto en los incendios por superficie.");
+    expect(b.lectura[0]).toBe("Está mejor que el conjunto en los puntos de calor por superficie.");
     const suelo = pesoTerritorial(ms, "Tona")!;
     expect(suelo.lectura[0]).toBe("Tona tiene 100 hectáreas en total. De ellas, 50 son páramo.");
     expect(textos(suelo.filas)).toEqual([["Páramo", "50", "50 %", "2.º"], ["Áreas protegidas", "0", "0 %", "No tiene"]]);
+    const ambas = pesoTerritorial([fila("Vetas", { paramo: 60, protegida: 50, conservacion: 70 })], "Vetas")!;
+    expect(textos(ambas.filas)[2]).toEqual(["Las dos, sin contar doble", "70", "70 %", "1.º"]);
     expect(pesoTerritorial(ms, "Vetas")!.lectura[0]).toContain("Es el municipio con más páramo de la jurisdicción.");
   });
   it("muestra el avance de cada parámetro con los mismos puntos", () => {

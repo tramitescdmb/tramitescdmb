@@ -146,7 +146,7 @@ export const METODOS: Metodo[] = [
     nombre: "Simulador del ICA7",
     ruta: "/red-monitoreo/avanzado/simulador",
     algoritmo: "Recálculo del ICA7 del IDEAM con la carga reducida, y mediana de las muestras de cada punto",
-    objeto: "Aplica la fórmula del ICA7 a una muestra medida y calcula cuánto habría que reducir la contaminación para que el tramo suba de categoría o cumpla su objetivo de calidad. Es un cálculo sobre esa muestra: no modela el recorrido del agua ni las descargas.",
+    objeto: "Aplica la fórmula del ICA7 a las muestras medidas en cada punto y calcula cuánto habría que reducir la contaminación para que el tramo suba de categoría o cumpla su objetivo de calidad. Es un cálculo sobre esas muestras: no indica cuánto tardaría el río en recuperarse.",
     fuentes: [
       RED_AGUA("DQO, DBO5, coliformes fecales, sólidos suspendidos, conductividad, nitrógeno y fósforo totales, pH y saturación de oxígeno de cada muestra."),
       {
