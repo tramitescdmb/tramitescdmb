@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parametroDe } from "@/lib/red-monitoreo";
-import { agruparFaltas, compararMes, hallazgosDiarios, hallazgosIca7, mesAnterior, ordenar, ultimoMes, type MesEstacion } from "@/lib/red-monitoreo-hallazgos";
+import { agruparFaltas, compararMes, hallazgosDiarios, hallazgosIca7, mesAnterior, ordenar, textoCambioMes, ultimoMes, type MesEstacion } from "@/lib/red-monitoreo-hallazgos";
 
 const pm25 = parametroDe("AIRE", "PM25")!;
 const lluvia = parametroDe("RHC", "PRECIPITACION")!;
@@ -19,6 +19,8 @@ describe("hallazgos del mes", () => {
     const alto = hallazgosDiarios(pm25, [...previos, fila("2026-10", 20)], "2026-10").hallazgos;
     expect(alto.map((h) => [h.tipo, h.sentido])).toEqual([["record", "desmejora"]]);
     expect(hallazgosDiarios(pm25, [...previos.slice(2), fila("2026-10", 20)], "2026-10").hallazgos.map((h) => h.tipo)).toEqual(["anomalia"]);
+    expect(alto[0].texto).toBe("El promedio del mes es 20 µg/m³. El promedio de los años anteriores es 12 µg/m³: la diferencia es de 8 µg/m³ más (67 %). Es el más alto de ese mes en 6 años con datos.");
+    expect([textoCambioMes(0.36), textoCambioMes(-0.3), textoCambioMes(11.38)]).toEqual(["36 %", "30 %", "12,4 veces"]);
     expect(hallazgosDiarios(pm25, [...previos, fila("2026-10", 13)], "2026-10").hallazgos).toEqual([]);
   });
 
@@ -49,7 +51,7 @@ describe("hallazgos del mes", () => {
   it("el ICA7 se compara con la mediana de las muestras anteriores del punto", () => {
     const ica7 = parametroDe("MDC", "ICA7")!;
     const previas = ["2023-01-01", "2024-01-01", "2024-08-01", "2025-01-01"].map((fecha) => ({ fecha, valor: 0.6 }));
-    expect(hallazgosIca7(ica7, "MDC:1", [...previas, { fecha: "2026-10-05", valor: 0.45 }], "2026-10")).toMatchObject([{ tipo: "categoria", sentido: "desmejora" }]);
+    expect(hallazgosIca7(ica7, "MDC:1", [...previas, { fecha: "2026-10-05", valor: 0.45 }], "2026-10")).toMatchObject([{ tipo: "categoria", sentido: "desmejora", texto: expect.stringContaining("con valores entre 0,60 y 0,60") }]);
     expect(hallazgosIca7(ica7, "MDC:1", [...previas, { fecha: "2026-10-05", valor: 0.65 }], "2026-10")).toEqual([]);
     expect(hallazgosIca7(ica7, "MDC:1", [...previas.slice(1), { fecha: "2026-10-05", valor: 0.2 }], "2026-10")).toEqual([]);
   });

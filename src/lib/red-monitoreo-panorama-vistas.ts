@@ -48,8 +48,8 @@ const CARGA: [number, Paso][] = [
 ];
 const pasoDe = (pasos: [number, Paso][], x: number) => pasos.find(([tope]) => x <= tope)![1];
 
-/** La mayor de las dos proporciones: el páramo y las áreas protegidas se superponen, así que no se suman. */
-export const conservacion = (f: FilaMunicipio) => Math.max(f.paramo, f.protegida) / f.hectareas;
+/** Parte del territorio en páramo, en área protegida o en las dos. Donde se cruzan se cuenta una sola vez. */
+export const conservacion = (f: FilaMunicipio) => f.conservacion / f.hectareas;
 
 export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; de: ((f: FilaMunicipio, p: Contexto) => Paso | null) | null; leyenda: Paso[] }> = {
   relieve: { nombre: "Resumen", mide: "Calidad del aire y del agua", de: null, leyenda: [] },
@@ -69,8 +69,8 @@ export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; 
   },
   caudal: { nombre: "Caudal", mide: "Último caudal medido frente al habitual del punto", de: null, leyenda: ORDEN_CAUDAL.map((k) => ({ fondo: NIVELES_CAUDAL[k].fondo, nombre: NIVELES_CAUDAL[k].nombre })) },
   lluvia: { nombre: "Lluvia", mide: "Lluvia frente a lo normal 1991-2020", de: (f) => (f.lluvia ? pasoDe(LLUVIA, f.lluvia.mm / f.lluvia.normal) : null), leyenda: LLUVIA.map(([, p]) => p) },
-  incendios: { nombre: "Incendios", mide: "Puntos de calor por año, detectados por satélite", de: (f, { rangoIncendios: r }) => (f.incendios === null || !r ? null : pasoDe(INCENDIOS, f.incendios / Math.max(1, (Date.parse(r.hasta) - Date.parse(r.desde)) / 86_400_000 / 365))), leyenda: INCENDIOS.map(([, p]) => p) },
-  territorio: { nombre: "Páramo y áreas protegidas", mide: "Parte del municipio en páramo o en área protegida, la mayor de las dos", de: (f) => pasoDe(TERRITORIO, conservacion(f)), leyenda: TERRITORIO.map(([, p]) => p) },
+  incendios: { nombre: "Puntos de calor", mide: "Puntos de calor por año, detectados por satélite", de: (f, { rangoIncendios: r }) => (f.incendios === null || !r ? null : pasoDe(INCENDIOS, f.incendios / Math.max(1, (Date.parse(r.hasta) - Date.parse(r.desde)) / 86_400_000 / 365))), leyenda: INCENDIOS.map(([, p]) => p) },
+  territorio: { nombre: "Páramo y áreas protegidas", mide: "Parte del municipio en páramo o en área protegida. Donde se cruzan se cuenta una sola vez", de: (f) => pasoDe(TERRITORIO, conservacion(f)), leyenda: TERRITORIO.map(([, p]) => p) },
 };
 
 export const claseAgua = (parte: number) => (parte >= 0.8 ? { fondo: "#5fb98a" } : parte >= 0.6 ? { fondo: "#f6d96b" } : { fondo: "#ee9a7e" });
@@ -98,7 +98,7 @@ export const ESCALAS = {
   tramites: { nombre: "Trámites con resolución", mide: "Círculos, los primeros con número", pasos: ORDEN.map((c) => ({ fondo: CLASES[c].color, nombre: CLASES[c].nombre })) },
   caudal: { nombre: "Puntos: caudal frente al habitual", mide: "Última medición, en litros por segundo, frente al valor central de las anteriores", pasos: ORDEN_CAUDAL.map((k) => ({ fondo: NIVELES_CAUDAL[k].fondo, nombre: `${NIVELES_CAUDAL[k].nombre}: ${NIVELES_CAUDAL[k].criterio[0].toLowerCase()}${NIVELES_CAUDAL[k].criterio.slice(1)}` })) },
   lluvia: { nombre: "Lluvia", mide: VISTAS_RELIEVE.lluvia.mide, pasos: VISTAS_RELIEVE.lluvia.leyenda },
-  incendios: { nombre: "Incendios", mide: VISTAS_RELIEVE.incendios.mide, pasos: VISTAS_RELIEVE.incendios.leyenda },
+  incendios: { nombre: "Puntos de calor", mide: VISTAS_RELIEVE.incendios.mide, pasos: VISTAS_RELIEVE.incendios.leyenda },
   territorio: { nombre: "Páramo y áreas protegidas", mide: VISTAS_RELIEVE.territorio.mide, pasos: VISTAS_RELIEVE.territorio.leyenda },
   conservacion: { nombre: "Páramo y áreas protegidas", mide: "Límites oficiales. Donde se cruzan, el lugar es las dos cosas", pasos: CONSERVACION.map((c) => ({ fondo: c.color, nombre: `${c.etiqueta} (${c.fuente})` })) },
 };

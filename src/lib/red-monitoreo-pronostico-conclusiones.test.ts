@@ -55,7 +55,7 @@ describe("conclusiones del pronóstico del aire", () => {
   it("dice qué pronósticos no se publican y por qué", () => {
     const e = [estacion("Norte", [15], [comprobada(2.6, 0.31), comprobada(3, 0.098)]), estacion("Sur", [15], [comprobada(2.6, 0.26), comprobada(3, 0.2, 4)])];
     const c = conclusionError(e, p)!;
-    expect(c.sintesis).toBe("Incluir los incendios reduce el error 26 a 31 % el mismo día.");
+    expect(c.sintesis).toBe("Incluir los puntos de calor reduce el error 26 a 31 % el mismo día.");
     expect(c.apoyo).toContain("Se publican 2 de 4 pronósticos.");
     expect(c.apoyo).toContain("Norte a un día, con una reducción de 9,8 % y Sur a un día, con 4 meses comprobados");
     expect(conclusionError([estacion("Norte", [], [comprobada(4, 0.02)])], p)!.sintesis).toContain("no se publica");

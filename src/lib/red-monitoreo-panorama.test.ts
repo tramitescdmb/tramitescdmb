@@ -1,3 +1,4 @@
+import territorio from "@/lib/red-monitoreo-territorio.json";
 import { balance } from "@/lib/red-monitoreo-cargas-texto";
 import { describe, expect, it } from "vitest";
 import { interpretar, interpretarCarga } from "@/lib/red-monitoreo-interpretacion";
@@ -39,7 +40,7 @@ describe("carga de un lugar", () => {
 
   it("señala el punto con mayor exceso y no culpa a nadie", () => {
     const puntos = [punto("A", 500, 900), punto("B", 90, 30)];
-    const f = { municipio: "Girón", hectareas: 100, paramo: 0, protegida: 0, baja: 1, alta: 2, aire: null, agua: null, carga: resumirCargas(puntos), lluvia: null, incendios: null } as FilaMunicipio;
+    const f = { municipio: "Girón", hectareas: 100, paramo: 0, protegida: 0, conservacion: 0, baja: 1, alta: 2, aire: null, agua: null, carga: resumirCargas(puntos), lluvia: null, incendios: null } as FilaMunicipio;
     const frases = interpretar({ puntos, prioridades: [], municipios: [f], focos: [], rangoLluvia: null, rangoIncendios: null } as unknown as Panorama, f).carga;
     expect(frases[0]).toContain("Ese punto está dentro de su carga máxima");
     expect(frases[1]).toContain("El mayor exceso está en B");
@@ -74,5 +75,15 @@ describe("año de las zonas por visitar", () => {
     expect(anioZonas({ "2026": 100, "2027": 12 })).toBe("2026");
     expect(anioZonas({ "2026": 5 })).toBe("2026");
     expect(anioZonas({})).toBeNull();
+  });
+});
+
+describe("páramo y áreas protegidas", () => {
+  it("cuenta una sola vez lo que es páramo y área protegida", () => {
+    for (const [municipio, t] of Object.entries(territorio.municipios)) {
+      expect(t.conservacion, municipio).toBeGreaterThanOrEqual(Math.max(t.paramo, t.protegida));
+      expect(t.conservacion, municipio).toBeLessThanOrEqual(t.paramo + t.protegida);
+      expect(t.conservacion, municipio).toBeLessThanOrEqual(t.hectareas);
+    }
   });
 });

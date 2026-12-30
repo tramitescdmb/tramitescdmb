@@ -54,7 +54,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
   })) as Record<ClaveVista, ReactNode>;
   return (
     <div className={HOJA}>
-      <TituloVista titulo="Panorama ambiental de la jurisdicción" muestra="Aire, agua, carga contaminante, lluvia, incendios y páramos de toda la jurisdicción en una sola vista, con filtro por periodo y por municipio." />
+      <TituloVista titulo="Panorama ambiental de la jurisdicción" muestra="Aire, agua, carga contaminante, lluvia, puntos de calor y áreas de conservación de toda la jurisdicción en una sola vista, con filtro por periodo y por municipio." />
       <PanoramaVista
         malla={MALLA}
         nombres={nombres}

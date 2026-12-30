@@ -397,9 +397,8 @@ export function comentarioLimites({ comparaciones, anio, parcial, nombre }: { co
       [
         `Resultado de ${anio}`,
         [
-          `${k(`${entero(cumplen.length)} de ${entero(evaluadas)}`)} evaluaciones cumplen el límite y ${k(entero(superan.length))} ${superan.length === 1 ? "lo supera" : "lo superan"}. Cada evaluación es una estación frente a un límite.`,
-          parcial && `Los datos llegan hasta el ${fechaTexto(parcial)}.`,
-          faltan.length > 0 && `En ${entero(faltan.length)} más no hay datos suficientes para concluir.`,
+          `De ${k(entero(comparaciones.length))} evaluaciones, ${k(entero(cumplen.length))} ${cumplen.length === 1 ? "cumple" : "cumplen"} el límite${faltan.length ? "," : " y"} ${superan.length ? k(entero(superan.length)) : "ninguna"} ${superan.length > 1 ? "lo superan" : "lo supera"}${faltan.length ? ` y ${k(entero(faltan.length))} no ${faltan.length === 1 ? "tiene" : "tienen"} datos suficientes para concluir` : ""}. Cada evaluación es una estación frente a un límite.`,
+          parcial && `El año no ha terminado: los datos llegan hasta el ${fechaTexto(parcial)} y el resultado puede cambiar.`,
         ],
       ],
       ["Días sobre el límite", [cortos.length === 0 && "Ningún día superó los límites de 1, 8 y 24 horas."], agrupar(cortos, (c) => plural(c.dato.sobre, "día", "días"), (c) => c.dato.sobre)],

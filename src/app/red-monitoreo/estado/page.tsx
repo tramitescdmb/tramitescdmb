@@ -11,7 +11,7 @@ import { DIAS_SIN_REPORTE } from "@/lib/red-monitoreo-estado";
 import { comentarioEstado } from "@/lib/red-monitoreo-comentarios";
 import { consultarEstado } from "@/lib/red-monitoreo-vistas";
 import { representa } from "@/lib/red-monitoreo-informe";
-import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
+import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
 import { Indicador, TarjetaTablero } from "@/components/tablero";
 import { Comentario } from "@/components/red-monitoreo/Comentario";
 import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
@@ -35,7 +35,7 @@ const LEYENDA = [
 export default async function EstadoRedPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { descarga, esAdmin } = await accesoRedMonitoreo();
   if (!descarga) redirect("/red-monitoreo");
-  const { c, nombre, corto, tramos, filas, activas, detenidas } = await consultarEstado(await searchParams, esAdmin);
+  const { c, nombre, corto, tramos, filas, activas, reportan, detenidas } = await consultarEstado(await searchParams, esAdmin);
   if (!c.disponible) return <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos registrados.</p>;
   const periodo = c.clave === "todo" ? c.limites : { desde: c.desde, hasta: c.hasta };
   const cubiertas = await coberturaRed(c.red, periodo);
@@ -44,7 +44,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
     <div className={HOJA}>
       <TituloVista titulo="Estado de la red" muestra={FICHA_ESTADO} acciones={<BotonesDescarga csv={`/api/red-monitoreo/estado?${direccionRed(filtrosDe(c))}`} />} />
       <div className="grid grid-cols-2 gap-2">
-        <Indicador icon={Activity} valor={activas} etiqueta="Mediciones que reportan" titulo="Una medición es un parámetro en una estación" tono="verde" />
+        <Indicador icon={Activity} valor={activas} etiqueta={`Mediciones que reportan, en ${plural(reportan, "estación", "estaciones")}`} titulo="Una medición es un parámetro en una estación" tono="verde" />
         <Indicador icon={TriangleAlert} valor={detenidas.length} etiqueta="Mediciones que dejaron de reportar" titulo="Una medición es un parámetro en una estación" tono={detenidas.length ? "rojo" : "neutro"} />
       </div>
 
