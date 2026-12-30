@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { csvSismos, estacionesDe, GRAVEDAD, inicioDe, leerEnvio, lugarEnEspanol, nivelDe, periodoDe, sismosDe } from "@/lib/red-monitoreo-sismos";
+import { csvSismos, epicentroDe, estacionesDe, GRAVEDAD, leerEnvio, lugarEnEspanol, nivelDe, rangoSismos, sismosDe, sismosPorMes } from "@/lib/red-monitoreo-sismos";
+import { ordenarSismos } from "@/lib/red-monitoreo-sismos-orden";
 
 const estacion = (codigo: string, latitud: number, longitud: number, ultimo: string | null = "2026-12-30T14:40:00Z", red = "OS") => ({ codigo, red, latitud, longitud, lugar: codigo, ultimo });
 const sismo = (id: string, fecha: string, lecturas: { estacion: string; pga: number; ruido: number }[], latitud = 6.75, longitud = -73.02) => ({ id, fecha, magnitud: 4.3, tipo: "mb", latitud, longitud, profundidad: 150, lugar: "5 km W of Cepitá, Colombia", lecturas });
@@ -35,10 +36,38 @@ describe("sismos de la jurisdicción", () => {
     const estaciones = estacionesDe(envio);
     const todos = sismosDe(envio, estaciones);
     expect(todos.map((s) => [s.id, s.maxima?.estacion ?? null, s.epicentro])).toEqual([["us1", "CDMB", null], ["us3", null, "Suratá"]]);
+    expect(epicentroDe(todos[0]!)).toBe("epicentro fuera de la jurisdicción, 5 km al occidente de Cepitá");
+    expect(epicentroDe(todos[1]!)).toContain("epicentro en Suratá");
     // Con un municipio solo cuentan sus estaciones: en Piedecuesta el primero no pasa del ruido.
     expect(sismosDe(envio, estaciones, { municipio: "Piedecuesta" })).toEqual([]);
-    expect(sismosDe(envio, estaciones, { desde: inicioDe("30", envio) }).map((s) => s.id)).toEqual(["us1"]);
-    expect(periodoDe("x")).toBe("365");
+    expect(sismosDe(envio, estaciones, { inicio: rangoSismos({ periodo: "30" }, envio).inicio }).map((s) => s.id)).toEqual(["us1"]);
+    expect(sismosDe(envio, estaciones, { soloDentro: true }).map((s) => s.id)).toEqual(["us3"]);
+  });
+
+  it("filtra por las fechas pedidas sin salirse de las que tienen datos", () => {
+    expect(rangoSismos({ periodo: "x" }, envio)).toMatchObject({ clave: "365", desde: "2025-12-30", hasta: "2026-12-30" });
+    const libre = rangoSismos({ desde: "2025-01-01", hasta: "2025-01-01" }, envio);
+    expect(libre.clave).toBeNull();
+    // El sismo de las 00:00 del 2 de enero en hora universal fue el 1 en Colombia.
+    expect(sismosDe(envio, estacionesDe(envio), { inicio: libre.inicio, fin: libre.fin }).map((s) => s.id)).toEqual(["us3"]);
+    expect(rangoSismos({ desde: "2030-01-01", hasta: "1990-01-01" }, envio)).toMatchObject({ desde: "2024-01-01", hasta: "2026-12-30" });
+    expect(rangoSismos({ desde: "ayer" }, envio).clave).toBe("365");
+  });
+
+  it("cuenta por mes, también los meses sin sismos, y ordena la lista", () => {
+    const sismos = sismosDe(envio, estacionesDe(envio));
+    expect(sismosPorMes(sismos, { desde: "2026-11-15", hasta: "2027-01-02" })).toEqual([{ mes: "2026-11", total: 0 }, { mes: "2026-12", total: 1 }, { mes: "2027-01", total: 0 }]);
+    const filas = [
+      { fecha: "2026-01-01", magnitud: 4, lugar: "b", municipio: null, profundidad: 150, pga: null },
+      { fecha: "2026-02-01", magnitud: 5, lugar: "a", municipio: "Girón", profundidad: 10, pga: 2 },
+      { fecha: "2026-03-01", magnitud: 4, lugar: "c", municipio: null, profundidad: 90, pga: 3 },
+    ];
+    const meses = (clave: "fecha" | "magnitud" | "pga" | "municipio" | "profundidad", sube: boolean) => ordenarSismos(filas, { clave, sube }).map((f) => Number(f.fecha.slice(5, 7)));
+    expect(meses("magnitud", false)).toEqual([2, 3, 1]);
+    expect(meses("pga", true)).toEqual([2, 3, 1]);
+    expect(meses("municipio", true)).toEqual([2, 3, 1]);
+    expect(meses("profundidad", true)).toEqual([2, 3, 1]);
+    expect(meses("fecha", false)).toEqual([3, 2, 1]);
   });
 
   it("clasifica el movimiento según el porcentaje de la gravedad", () => {

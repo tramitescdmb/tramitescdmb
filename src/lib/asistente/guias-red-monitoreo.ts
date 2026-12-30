@@ -328,7 +328,7 @@ export const GUIAS_RED: Guia[] = [
     preguntas: ["sismos en la jurisdicción", "cuánto se movió el suelo", "tembló en Bucaramanga", "datos de los acelerógrafos", "estaciones sísmicas sin señal", "magnitud del último temblor", "qué estaciones del observatorio están funcionando"],
     claves: ["sismo", "sismos", "temblor", "terremoto", "acelerografo", "acelerografos", "sismologico", "observatorio", "epicentro", "magnitud"],
     respuesta: "Qué encuentra aquí: los sismos que las estaciones de la jurisdicción distinguieron, cuánto se movió el suelo en cada estación, el mapa con el epicentro y cuáles estaciones están enviando señal. Los datos de cada sismo son del USGS y el movimiento se calcula con los registros de las estaciones.",
-    pasos: ["Abra «Panorama» y pulse «Sismos».", "Elija toda la jurisdicción o un municipio, y el periodo.", "Toque la fecha de un sismo para ver lo que midió cada estación.", "Para llevarse los datos, pulse «Descargar CSV»."],
+    pasos: ["Abra «Panorama» y pulse «Sismos».", "Elija toda la jurisdicción o un municipio, y las fechas en «Desde» y «Hasta».", "Para ver solo los que empezaron dentro de la jurisdicción, pulse «Con epicentro en la jurisdicción».", "En «Últimos sismos», toque el título de una columna para ordenar y la fecha de un sismo para ver lo que midió cada estación.", "Para llevarse los datos, pulse «Descargar CSV»."],
     nota: "La magnitud es el tamaño del sismo. El movimiento del suelo es lo que se midió en el sitio de cada estación, y cambia con el suelo de cada lugar.",
     enlaces: [{ texto: "Sismos", href: "/red-monitoreo/sismos" }],
     relacionadas: ["red-visor", "red-panorama"],

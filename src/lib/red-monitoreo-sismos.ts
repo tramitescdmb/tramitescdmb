@@ -126,26 +126,65 @@ export type SismoVista = Sismo & {
  * Los sismos de la jurisdicción: los registrados por sus estaciones y los que tuvieron el epicentro en ella.
  * Con `municipio`, se muestra lo medido en ese municipio; el registro se confirma con todas las estaciones.
  */
-export function sismosDe(envio: EnvioSismos, estaciones: EstacionVista[], { municipio, desde }: { municipio?: string | null; desde?: number } = {}): SismoVista[] {
+export function sismosDe(envio: EnvioSismos, estaciones: EstacionVista[], { municipio, inicio, fin, soloDentro }: { municipio?: string | null; inicio?: number; fin?: number; soloDentro?: boolean } = {}): SismoVista[] {
   const todas = new Set(estaciones.map((e) => e.codigo));
   const suyas = new Map(estaciones.filter((e) => !municipio || e.municipio === municipio).map((e) => [e.codigo, e]));
   return envio.sismos
     .flatMap((s): SismoVista[] => {
-      if (desde && Date.parse(s.fecha) < desde) return [];
+      const cuando = Date.parse(s.fecha);
+      if ((inicio && cuando < inicio) || (fin && cuando >= fin)) return [];
       const medidas = s.lecturas.flatMap((l) => (suyas.has(l.estacion) ? [{ ...l, donde: suyas.get(l.estacion)! }] : [])).sort((a, b) => Number(distinguible(b)) - Number(distinguible(a)) || b.pga - a.pga);
       const registrado = s.lecturas.filter((l) => todas.has(l.estacion) && distinguible(l)).length >= ESTACIONES_MINIMAS;
       const maxima = (registrado && medidas.find(distinguible)) || null;
       const epicentro = municipioDe(s.latitud, s.longitud);
-      if (!maxima && !(epicentro && (!municipio || epicentro === municipio))) return [];
+      const aqui = Boolean(epicentro) && (!municipio || epicentro === municipio);
+      if (soloDentro ? !aqui : !maxima && !aqui) return [];
       return [{ ...s, donde: lugarEnEspanol(s.lugar), epicentro, medidas, maxima }];
     })
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
 
+/** Dónde fue el sismo, diciendo primero si el epicentro está dentro o fuera de la jurisdicción. */
+export const epicentroDe = (s: Pick<SismoVista, "epicentro" | "donde">) => (s.epicentro ? `epicentro en ${s.epicentro} (${s.donde})` : `epicentro fuera de la jurisdicción, ${s.donde}`);
+
 export const PERIODOS = { "30": "Últimos 30 días", "365": "Últimos 12 meses", todo: "Desde 2024" } as const;
 export type Periodo = keyof typeof PERIODOS;
-export const periodoDe = (v: unknown): Periodo => (v === "30" || v === "todo" ? v : "365");
-export const inicioDe = (periodo: Periodo, envio: EnvioSismos): number => (periodo === "todo" ? Date.parse(`${envio.desde}T00:00:00Z`) : Date.parse(envio.generado) - Number(periodo) * 86_400_000);
+
+/** La fecha en Colombia, «AAAA-MM-DD». */
+export const diaColombia = (t: string | number) => new Date(new Date(t).getTime() - 5 * 3_600_000).toISOString().slice(0, 10);
+const medianoche = (dia: string) => Date.parse(`${dia}T00:00:00-05:00`);
+
+export type RangoSismos = { clave: Periodo | null; desde: string; hasta: string; limites: { desde: string; hasta: string }; inicio: number; fin: number };
+
+/** El periodo pedido: fechas libres («desde», «hasta») o uno de los rápidos. Nunca sale de las fechas con datos. */
+export function rangoSismos(q: { periodo?: unknown; desde?: unknown; hasta?: unknown }, envio: EnvioSismos): RangoSismos {
+  const limites = { desde: envio.desde, hasta: diaColombia(envio.generado) };
+  const dia = (v: unknown) => (typeof v !== "string" || !/^\d{4}-\d\d-\d\d$/.test(v) || Number.isNaN(Date.parse(v)) ? null : v < limites.desde ? limites.desde : v > limites.hasta ? limites.hasta : v);
+  const [a, b] = [dia(q.desde), dia(q.hasta)];
+  if (a || b) {
+    const [desde, hasta] = [a ?? limites.desde, b ?? limites.hasta].sort() as [string, string];
+    return { clave: null, desde, hasta, limites, inicio: medianoche(desde), fin: medianoche(hasta) + 86_400_000 };
+  }
+  const clave: Periodo = q.periodo === "30" || q.periodo === "todo" ? q.periodo : "365";
+  const inicio = clave === "todo" ? medianoche(limites.desde) : Date.parse(envio.generado) - Number(clave) * 86_400_000;
+  const desde = diaColombia(inicio);
+  return { clave, desde: desde < limites.desde ? limites.desde : desde, hasta: limites.hasta, limites, inicio, fin: Infinity };
+}
+
+/** Cuántos sismos hubo cada mes del periodo, también los meses sin ninguno. */
+export function sismosPorMes(sismos: Pick<SismoVista, "fecha">[], { desde, hasta }: { desde: string; hasta: string }): { mes: string; total: number }[] {
+  const cuenta = new Map<string, number>();
+  for (const s of sismos) {
+    const mes = diaColombia(s.fecha).slice(0, 7);
+    cuenta.set(mes, (cuenta.get(mes) ?? 0) + 1);
+  }
+  const meses: { mes: string; total: number }[] = [];
+  for (let [a, m] = desde.slice(0, 7).split("-").map(Number) as [number, number]; `${a}-${String(m).padStart(2, "0")}` <= hasta.slice(0, 7); m === 12 ? ([a, m] = [a + 1, 1]) : m++) {
+    const mes = `${a}-${String(m).padStart(2, "0")}`;
+    meses.push({ mes, total: cuenta.get(mes) ?? 0 });
+  }
+  return meses;
+}
 
 export const fechaHora = (iso: string) =>
   new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
