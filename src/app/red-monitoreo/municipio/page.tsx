@@ -14,6 +14,7 @@ import { sustentoPanorama } from "@/lib/red-monitoreo-sustento";
 import { TarjetaTablero } from "@/components/tablero";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
+import { EmblemaFicha } from "@/components/red-monitoreo/EmblemaFicha";
 import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
@@ -65,13 +66,18 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
       <FiltroMunicipio municipios={p.municipios.map((x) => x.municipio)} elegido={m} enlace={(x) => `/red-monitoreo/municipio?${direccionRed({ nombre: x, ...periodo })}`} />
       </div>
       <header data-guia="titulo" className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1 basis-80">
           <Link prefetch={false} href={`/red-monitoreo/panorama?${direccionRed({ ...periodo })}`} className="inline-flex items-center gap-1 text-xs font-medium text-cdmb-700 hover:underline print:hidden">
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
             Panorama de la jurisdicción
           </Link>
-          <h1 className="text-2xl font-semibold leading-tight text-stone-900">Ficha ambiental de {lugar}</h1>
-          <p className="text-sm text-stone-600">{subtitulo(f)}. {periodo && "Periodo: "}{fechas.relieve}.</p>
+          <div className="mt-1 flex items-center gap-4">
+            <EmblemaFicha className="h-16 w-16 sm:h-[72px] sm:w-[72px]" />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold leading-tight text-stone-900">Ficha ambiental de {lugar}</h1>
+              <p className="text-sm text-stone-600">{subtitulo(f)}. {periodo && "Periodo: "}{fechas.relieve}.</p>
+            </div>
+          </div>
         </div>
         <div data-guia="descargas" className="print:hidden"><BotonImprimir texto="Ficha (PDF)" /></div>
       </header>

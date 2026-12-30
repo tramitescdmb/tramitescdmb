@@ -211,7 +211,8 @@ export const SECCIONES_MODULO: Record<ConMenu, Seccion[]> = {
 
   RED_MONITOREO: [
     ...en("Panorama", [
-      { nombre: "Jurisdicción y municipios", href: "/red-monitoreo/panorama", encuentra: "Los 13 municipios en un mapa, por temas: zonas por visitar, agua, carga contaminante, caudal, lluvia, incendios y páramos. También la ficha ambiental de cada municipio.", guia: "red-panorama", tambien: ["panorama"] },
+      { nombre: "Jurisdicción y municipios", href: "/red-monitoreo/panorama", encuentra: "Los 13 municipios en un mapa, por temas: zonas por visitar, agua, carga contaminante, caudal, lluvia, incendios y páramos.", guia: "red-panorama", tambien: ["panorama"] },
+      { nombre: "Ficha ambiental", href: "/red-monitoreo/municipio", encuentra: "Todos los temas de un municipio, o de la jurisdicción, en una sola ficha. Se descarga en PDF.", guia: "red-municipio", tambien: ["ficha del municipio"] },
       { nombre: "Tablero por red", href: "/red-monitoreo/tablero", encuentra: "El último dato, la clasificación de cada estación o punto y el cambio entre años, por separado para aire, corrientes hídricas e hidrometeorología.", guia: "red-tablero", tambien: ["tablero"] },
       { nombre: "Visor", href: "/red-monitoreo/visor", encuentra: "Mapa con todas las estaciones y puntos de muestreo, para buscar, medir, agregar capas y descargar un reporte.", guia: "red-visor", tambien: ["mapa"] },
     ]),

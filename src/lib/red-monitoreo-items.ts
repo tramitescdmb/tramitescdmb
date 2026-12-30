@@ -51,7 +51,7 @@ export function itemsMineria(m: Mineria, comparadas: Comparada[], c: Contexto, r
       `Evolución anual ${del}`,
       (m.conjunto ? TECNICAS.kendallRegional : TECNICAS.mannKendall).algoritmo,
       `${promedio} ${del} en cada año.${m.conjunto ? ` Cada ${red === "MDC" ? "punto se compara consigo mismo" : "estación se compara consigo misma"}.` : ""}`,
-      `Establecer si ${el} aumentó o disminuyó de forma sostenida, o si sus cambios son los normales de un año a otro.${p.limiteAnual !== undefined ? ` También se compara con el límite anual de la Resolución 2254 (${p.limiteAnual} ${p.unidad}${p.limiteAnual2030 ? `; ${p.limiteAnual2030} desde 2030` : ""}).` : ""}`,
+      `Establecer si ${el} aumentó o disminuyó de forma sostenida, o si sus cambios son los normales de un año a otro.${p.limiteAnual !== undefined ? ` También se compara con el límite anual de la Resolución 2254 (${p.limiteAnual} ${p.unidad}${p.limiteAnual2030 ? `; ${p.limiteAnual2030} a partir de 2030` : ""}).` : ""}`,
     ),
     "Comportamiento mensual": item(
       `Comportamiento mensual ${del}`,

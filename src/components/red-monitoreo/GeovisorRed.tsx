@@ -14,7 +14,7 @@ import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { definicionParametro } from "@/lib/red-monitoreo-parametros";
 import { areaZona, categoriasPresentes, circulo, COLOR_LLUVIA, csvVisor, enZona, filtrarVisor, geoJsonVisor, htmlReporteVisor, perimetroZona, poligonosDe, radioLluvia, type FiltroVisor, type PuntoVisor, type Zona } from "@/lib/red-monitoreo-visor";
 import { cargarCapa, columnaCapa, nombresDelPunto, relacionar, type CapaCargada } from "@/lib/red-monitoreo-visor-capas";
-import type { EstacionSinDato, SinUbicar as PuntoSinUbicar, Visor } from "@/lib/red-monitoreo-visor-datos";
+import type { EstacionSinDato, Visor } from "@/lib/red-monitoreo-visor-datos";
 import { Ayuda } from "@/components/red-monitoreo/Ayuda";
 import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { DatosEstacion } from "@/components/red-monitoreo/FichaEstacion";
@@ -520,7 +520,6 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
     });
     if (abrirInformeHtml(html, `${archivo}.html`) === "descargado") avisar("El navegador bloqueó la ventana. El reporte se descargó: ábralo e imprímalo o guárdelo como PDF.");
   };
-  const nombresDe = (ps: PuntoSinUbicar[]) => ps.filter((p) => filtro.redes.includes(p.red)).map((p) => p.nombre);
   const sinDato = filtro.redes.reduce((n, r) => n + visor.cuentas[r].total - visor.cuentas[r].conDato, 0);
   const lluvia = visor.hidro === "PRECIPITACION";
   const datoDe: Record<Red, { name: string; rotulo: string; valor: string; opciones: { codigo: string; nombre: string }[]; punto: string }> = {
@@ -648,8 +647,6 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                       </Link>
                     </p>
                   )}
-                  <SinUbicar titulo="sin coordenadas" nombres={nombresDe(visor.sinCoordenadas)} />
-                  <SinUbicar titulo="fuera de los 13 municipios" nombres={nombresDe(visor.fuera)} />
                 </>
               )}
 
@@ -769,22 +766,6 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
         </div>
       )}
     </div>
-  );
-}
-
-function SinUbicar({ titulo, nombres }: { titulo: string; nombres: string[] }) {
-  if (nombres.length === 0) return null;
-  return (
-    <details className="mt-2 text-[11px] text-stone-600">
-      <summary className="cursor-pointer">
-        {nombres.length} {titulo}
-      </summary>
-      <ul className="mt-1 space-y-0.5 pl-3">
-        {[...nombres].sort((a, b) => a.localeCompare(b, "es")).map((n, i) => (
-          <li key={i}>{n}</li>
-        ))}
-      </ul>
-    </details>
   );
 }
 

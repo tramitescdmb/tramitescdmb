@@ -61,7 +61,10 @@ describe("análisis municipal detallado", () => {
     const b = frenteAJurisdiccion(ms, fila("", { hectareas: 300, paramo: 130, incendios: 10 }), "Tona")!;
     expect(textos(b.filas).map((f) => f.at(-1))).toEqual(["2.º de 3", "2.º de 3"]);
     expect(b.lectura[0]).toBe("Está mejor que el conjunto en los incendios por superficie.");
-    expect(pesoTerritorial(ms, "Tona")!.lectura[0]).toBe("Tona ocupa el 33 % de la superficie de la jurisdicción y reúne el 38 % de su páramo.");
+    expect(pesoTerritorial(ms, "Tona")!.lectura[0]).toBe("Tona ocupa el 33 % de la superficie de la jurisdicción y reúne el 38 % del páramo de los 13 municipios.");
+    const [, paramo] = pesoTerritorial(ms, "Tona")!.filas;
+    expect(paramo[2]).toMatchObject({ explica: expect.stringMatching(/^De cada 100 hectáreas de Tona, \d+ son páramo$/) });
+    expect(paramo[3]).toMatchObject({ texto: "38 %", explica: "De cada 100 hectáreas de páramo de la jurisdicción, 38 están en Tona" });
   });
   it("muestra el avance de cada parámetro con los mismos puntos", () => {
     const p = { id: "x", codigo: "RT-02", nombre: "", municipio: "Tona", lat: 0, lon: 0, corriente: "Río Tona", periodos: { "2021": { DBO5: [1, 4], OD: [4, 4] }, [ACTUAL]: { DBO5: [3, 4], OD: [4, 4] } } } as PuntoAvance;

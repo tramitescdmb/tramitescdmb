@@ -12,7 +12,7 @@ export function LimitesAnuales({ parametro: p }: { parametro: Parametro }) {
       {p.limiteAnual2030 !== undefined && (
         <li className="flex items-center gap-2">
           <span className="w-6 flex-none border-t-2 border-dashed border-[#6b21a8] [print-color-adjust:exact]" aria-hidden />
-          Nivel anual exigible desde 2030 (artículo 3): {p.limiteAnual2030} {p.unidad}
+          Límite anual futuro, obligatorio a partir del 1 de enero de 2030 (artículo 3): {p.limiteAnual2030} {p.unidad}
         </li>
       )}
     </ul>

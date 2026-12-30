@@ -215,6 +215,7 @@ export const GUIAS_RED: Guia[] = [
     respuesta: "El módulo reúne los datos de calidad del aire, corrientes hídricas e hidrometeorología. El menú superior muestra solo las vistas que su usuario tiene habilitadas, y «Volver al SIC» regresa a los demás módulos.",
     pasos: [
       "Empiece por «Panorama»: los 13 municipios en un mapa, con aire, agua, carga contaminante, lluvia, incendios y páramos, y la ficha ambiental de cada uno.",
+      "Dentro de «Panorama», «Ficha ambiental»: todos los temas de un municipio, o de la jurisdicción, en una sola ficha.",
       "Dentro de «Panorama», «Tablero por red»: resumen de cada red, con mapa por categoría.",
       "Dentro de «Panorama», «Visor»: las tres redes en un mapa de los 13 municipios, con capas, medición y descargas.",
       "«Consulta de datos»: gráficas de cualquier parámetro, estación y periodo.",
@@ -316,7 +317,7 @@ export const GUIAS_RED: Guia[] = [
     preguntas: ["ficha de un municipio", "datos ambientales de Girón", "informe para una alcaldía", "información ambiental de un municipio", "qué puntos de monitoreo hay en un municipio", "descargar la ficha municipal en PDF"],
     claves: ["ficha municipal", "ficha ambiental", "municipio", "alcaldia", "alcaldias"],
     respuesta: "La ficha ambiental abre con toda la jurisdicción y se filtra por municipio. Reúne: mapa con sus estaciones, puntos de agua y puntos de incendio, calidad del aire y del agua, carga contaminante, lluvia, páramo y áreas protegidas, la interpretación de cada dato y el cumplimiento de los objetivos de calidad en cada punto.",
-    pasos: ["Abra «Panorama» y pulse «Ficha ambiental», o toque un municipio en la tabla.", "Arriba elija el periodo y, con los botones, toda la jurisdicción o un municipio.", "Pulse «Ficha (PDF)» y elija «Guardar como PDF». Si deja abierto «Sustento técnico», sale también en el PDF."],
+    pasos: ["Abra «Panorama» y pulse «Ficha ambiental», arriba, junto a «Jurisdicción y municipios».", "Arriba elija el periodo y, con los botones, toda la jurisdicción o un municipio.", "Pulse «Ficha (PDF)» y elija «Guardar como PDF». Si deja abierto «Sustento técnico», sale también en el PDF."],
     enlaces: [{ texto: "Ficha ambiental", href: "/red-monitoreo/municipio" }],
     relacionadas: ["red-panorama", "red-rios"],
   },

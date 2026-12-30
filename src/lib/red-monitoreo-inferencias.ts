@@ -185,7 +185,7 @@ export function deTendencia(m: Mineria, c: Contexto): Inferencia | undefined {
   return {
     ...comun,
     sintesis: `${anual} ${sube ? "aumentó" : "disminuyó"} de forma sostenida entre ${t.desde} y ${t.hasta}: ${relativo} por año.`,
-    texto: unir(`Como el cambio se repite a lo largo de la serie y supera la variación normal entre un año y otro, se trata de una tendencia y no de un año aislado. Es compatible con ${TENDENCIA[familia(c.p)][sube ? "sube" : "baja"]}.`, clima, falta !== null && `Con ese ritmo, el promedio llegaría hacia ${ultimo.anio + falta} a ${meta} ${c.unidad}, nivel máximo permisible desde 2030.`),
+    texto: unir(`Como el cambio se repite a lo largo de la serie y supera la variación normal entre un año y otro, se trata de una tendencia y no de un año aislado. Es compatible con ${TENDENCIA[familia(c.p)][sube ? "sube" : "baja"]}.`, clima, falta !== null && `Con ese ritmo, el promedio llegaría hacia ${ultimo.anio + falta} a ${meta} ${c.unidad}, límite que será obligatorio a partir de 2030.`),
     alcance: unir("La prueba establece el cambio y su magnitud, no la causa.", falta !== null && "La fecha supone que se mantienen el ritmo y las condiciones del periodo.", FUENTE_HUMANA.has(familia(c.p)) && "Para atribuirlo a una fuente se requiere el inventario de emisiones y la meteorología."),
   };
 }

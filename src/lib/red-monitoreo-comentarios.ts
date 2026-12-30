@@ -276,7 +276,7 @@ export function comentarioTableroAire({ p, rango, dias, sobre, estaciones, nombr
       `El promedio más alto de los doce meses es el de ${nombre(alta.clave)}, con ${k(medida(p, alta.promedio))}.`,
       altas.length === 0 ? `Ninguna de las ${completas.length} estaciones con datos suficientes supera el límite anual de ${p.limiteAnual} ${p.unidad}` : `${nombrar(altas.map((e) => nombre(e.clave)))} ${altas.length === 1 ? "supera" : "superan"} el límite anual de ${p.limiteAnual} ${p.unidad}`,
     ]);
-    medias += p.limiteAnual2030 === undefined ? "." : `; ${sobre2030.length === 0 ? "tampoco el" : sobre2030.length === completas.length && completas.length > 1 ? `las ${completas.length} superan el` : `${plural(sobre2030.length, "estación supera", "estaciones superan")} el`} de ${p.limiteAnual2030} ${p.unidad} exigible desde 2030.`;
+    medias += p.limiteAnual2030 === undefined ? "." : `; ${sobre2030.length === 0 ? "tampoco el" : sobre2030.length === completas.length && completas.length > 1 ? `las ${completas.length} superan el` : `${plural(sobre2030.length, "estación supera", "estaciones superan")} el`} de ${p.limiteAnual2030} ${p.unidad} que será obligatorio a partir de 2030.`;
   }
   const incompletas = estaciones.length - completas.length;
   return destacar(apartados(["Frente al límite", [norma]], ["Promedio por estación", [medias, incompletas > 0 && `No se compara el promedio de ${plural(incompletas, "estación", "estaciones")}, por falta de días válidos.`]]), "Frente al límite", sobre > 0 ? "alerta" : "bien");
@@ -403,7 +403,7 @@ export function comentarioLimites({ comparaciones, anio, parcial, nombre }: { co
       ],
       ["Días sobre el límite", [cortos.length === 0 && "Ningún día superó los límites de 1, 8 y 24 horas."], agrupar(cortos, (c) => plural(c.dato.sobre, "día", "días"), (c) => c.dato.sobre)],
       ["Promedio anual", [medias.length > 0 && anuales.length === 0 && `${k("Todos")} los promedios anuales evaluados están dentro del límite.`, anuales.length > 0 && "Superan el límite anual:"], agrupar(anuales, media, (c) => c.dato.media)],
-      ["Frente a los niveles de 2030", [en2030.length === 0 ? `${k("Ninguna")} estación superaría los niveles que rigen desde el 1 de enero de 2030.` : `Con lo medido en ${anio}, superarían el nivel:`], agrupar(en2030, (c) => (c.limite.anual ? media(c) : plural(c.dato.sobre2030, "día", "días")), (c) => (c.limite.anual ? c.dato.media : c.dato.sobre2030))],
+      ["Frente a los niveles de 2030", [en2030.length === 0 ? `${k("Ninguna")} estación superaría los límites que serán obligatorios a partir del 1 de enero de 2030.` : `Con lo medido en ${anio}, superarían el límite que será obligatorio a partir de 2030:`], agrupar(en2030, (c) => (c.limite.anual ? media(c) : plural(c.dato.sobre2030, "día", "días")), (c) => (c.limite.anual ? c.dato.media : c.dato.sobre2030))],
     ),
     `Resultado de ${anio}`,
     superan.length ? "alerta" : "bien",
