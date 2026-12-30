@@ -107,11 +107,11 @@ function lluvia(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): s
 function incendios(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): string[] {
   if (f.incendios === null || !p.rangoIncendios) return ["El periodo queda por fuera del archivo de incendios, que empieza en 2022."];
   const orden = [...p.municipios].sort((a, b) => b.incendios! - a.incendios!);
-  if (!f.incendios) return [`El satélite no detectó puntos de incendio en ${lugar}.`];
+  if (!f.incendios) return [`El satélite no detectó puntos de calor en ${lugar}.`];
   return [
     total
-      ? `El municipio con más puntos de incendio es ${orden[0].municipio}, con el ${porciento(orden[0].incendios! / f.incendios)} del total.`
-      : `${f.municipio} tiene el ${porciento(f.incendios / p.focos.length)} de los puntos de incendio de la jurisdicción${orden[0].municipio === f.municipio ? ". Es el municipio con más" : ""}.`,
+      ? `El municipio con más puntos de calor es ${orden[0].municipio}, con el ${porciento(orden[0].incendios! / f.incendios)} del total.`
+      : `${f.municipio} tiene el ${porciento(f.incendios / p.focos.length)} de los puntos de calor de la jurisdicción${orden[0].municipio === f.municipio ? ". Es el municipio con más" : ""}.`,
     "Un incendio grande puede dejar varios puntos. El satélite puede no ver un incendio pequeño o cubierto por nubes.",
   ];
 }

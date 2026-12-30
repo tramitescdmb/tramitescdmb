@@ -1,7 +1,7 @@
 import { categoriaIca, calcularIca, CATEGORIAS_ICA, parametroDe, type Parametro } from "@/lib/red-monitoreo";
 import type { Comparada, Mineria } from "@/lib/red-monitoreo-analisis";
 import { ANIOS_HISTORICO, ANIOS_TENDENCIA, CATEGORIAS_AGUA, GRUPOS_ESTACIONES, leerTendencia, losDias, MESES, MINIMO_AGRUPAR, numero, type Dia } from "@/lib/red-monitoreo-estadistica";
-import { decimales, deNombre, enEstacion, fechaTexto, lista, mayuscula, plural, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
+import { decimales, deNombre, enEstacion, fechaTexto, lista, mayuscula, notaAnioParcial, plural, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
 import * as indicadores from "@/lib/red-monitoreo-indicadores";
 import { TECNICAS, type Tecnica } from "@/lib/red-monitoreo-tecnicas";
 
@@ -30,7 +30,7 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
   const recorrido =
     !t || t.sentido === "estable" || m.anios.length < 2
       ? ""
-      : ` El año más alto es ${alto.anio} (${numero(alto.valor)} ${unidad}) y el más bajo, ${bajo.anio} (${numero(bajo.valor)} ${unidad}). Entre ${primero.anio} y ${ultimo!.anio} pasó de ${numero(primero.valor)} a ${numero(ultimo!.valor)} ${unidad}${primero.valor > 0 && ultimo!.valor / primero.valor < 10 ? ` (${signo(ultimo!.valor - primero.valor, porcentaje(ultimo!.valor / primero.valor - 1))})` : ""}.`;
+      : ` El año más alto es ${alto.anio} (${numero(alto.valor)} ${unidad}) y el más bajo, ${bajo.anio} (${numero(bajo.valor)} ${unidad}). Entre ${primero.anio} y ${ultimo!.anio} cambió de ${numero(primero.valor)} a ${numero(ultimo!.valor)} ${unidad}${primero.valor > 0 && ultimo!.valor / primero.valor < 10 ? ` (${signo(ultimo!.valor - primero.valor, porcentaje(ultimo!.valor / primero.valor - 1))})` : ""}.`;
   const grafica =
     m.anios.length === 0
       ? "El periodo no tiene años con datos suficientes."
@@ -53,7 +53,7 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
       ? `Usa las estaciones con ${ANIOS_TENDENCIA} o más ${base}. Cada una se compara solo consigo misma.`
       : `Se exige 95 % de confianza. Requiere ${ANIOS_TENDENCIA} o más ${base}.`,
     indicadores: indicadores.deTendencia(m, c),
-    resultado: limite,
+    resultado: [limite, notaAnioParcial(m.anios, continua ? m.hasta : null)].filter(Boolean).join(" "),
   };
   const desde = m.desde ? ` La medición del periodo empieza el ${fechaTexto(m.desde)}.` : "";
   if (!t)
@@ -63,7 +63,7 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
         ? `Ningún año del periodo tiene datos en al menos el 75 % de los días, por lo que no se calcula ${anual}.`
         : m.anios.length === 1
           ? `Solo ${primero.anio} tiene datos suficientes: ${numero(primero.valor)} ${unidad}. Para establecer una tendencia se requieren ${ANIOS_TENDENCIA} años.${desde}`
-          : `Entre ${primero.anio} y ${ultimo.anio}, ${anual} pasó de ${numero(primero.valor)} a ${numero(ultimo.valor)} ${unidad}${primero.valor > 0 && ultimo.valor / primero.valor < 10 ? ` (${signo(ultimo.valor - primero.valor, porcentaje(ultimo.valor / primero.valor - 1))})` : ""}. Hay ${plural(m.anios.length, "año", "años")} con datos suficientes y una tendencia se confirma con ${ANIOS_TENDENCIA}.${desde}`,
+          : `${mayuscula(anual)} fue de ${numero(primero.valor)} ${unidad} en ${primero.anio} y de ${numero(ultimo.valor)} ${unidad} en ${ultimo.anio}. Solo hay ${plural(m.anios.length, "año", "años")} con datos suficientes. Con menos de ${ANIOS_TENDENCIA} no se puede afirmar que haya una tendencia: la diferencia puede ser la variación normal entre años.${desde}`,
     };
   const valores = m.anios.map((a) => a.valor);
   if (t.sentido === "estable")
@@ -141,8 +141,8 @@ export function lecturaLluvia(m: Mineria, c: Contexto): Lectura {
   const cambio = l.conLluvia / l.sinLluvia - 1;
   const leve = Math.abs(cambio) < RELEVANTE;
   const esperado = c.p.codigo.startsWith("O3")
-    ? "Es el efecto esperado: con nubes hay menos radiación solar, que es la que forma el ozono."
-    : "Es el efecto esperado: la lluvia arrastra las partículas y los gases del aire (deposición húmeda).";
+    ? "Es compatible con un efecto conocido: con nubes hay menos radiación solar, que es la que forma el ozono. La comparación no prueba la causa."
+    : "Es compatible con un efecto conocido: la lluvia arrastra partículas y gases del aire (deposición húmeda). La comparación no prueba la causa.";
   const cifras = `${numero(l.conLluvia)} ${c.unidad} con lluvia y ${numero(l.sinLluvia)} ${c.unidad} sin lluvia`;
   return {
     ...TECNICAS.mannWhitney,
@@ -152,14 +152,14 @@ export function lecturaLluvia(m: Mineria, c: Contexto): Lectura {
     resultado: k ? `En los días con lluvia la concentración es menor en ${plural(k.baja, "estación", "estaciones")}, mayor en ${k.sube} y similar en ${k.igual}.` : "",
     interpretacion: k
       ? k.baja > k.sube + k.igual
-        ? `La lluvia reduce la concentración de ${deNombre(c.p)} en la mayoría de las estaciones: ${cifras}. ${esperado}`
+        ? `En la mayoría de las estaciones la concentración de ${deNombre(c.p)} es menor con lluvia: ${cifras}. ${esperado}`
         : k.sube > k.baja + k.igual
           ? `En la mayoría de las estaciones la concentración de ${deNombre(c.p)} es mayor con lluvia: ${cifras}. Lo esperado es lo contrario, por lo que en esos días influyen otras condiciones.`
           : k.igual > k.baja + k.sube
-            ? `La lluvia no cambia la concentración de ${deNombre(c.p)} en la mayoría de las estaciones: ${cifras}.`
-            : `El efecto de la lluvia sobre ${deNombre(c.p)} cambia de una estación a otra: ${cifras} en promedio.`
+            ? `En la mayoría de las estaciones la concentración de ${deNombre(c.p)} es similar con lluvia y sin lluvia: ${cifras}.`
+            : `La diferencia de ${deNombre(c.p)} entre días con lluvia y sin lluvia cambia de una estación a otra: ${cifras} en promedio.`
       : l.p >= ALFA || leve
-        ? `La lluvia no cambia la concentración de ${deNombre(c.p)} en esta estación: ${cifras}.`
+        ? `En esta estación la concentración de ${deNombre(c.p)} es similar con lluvia y sin lluvia: ${cifras}.`
         : cambio < 0
           ? `La concentración de ${deNombre(c.p)} es ${porcentaje(cambio)} menor con lluvia: ${cifras}. ${esperado}`
           : `La concentración de ${deNombre(c.p)} es ${porcentaje(cambio)} mayor con lluvia: ${cifras}. Lo esperado es lo contrario, por lo que en esos días influyen otras condiciones.`,
@@ -245,8 +245,8 @@ export function lecturaProporcion(m: Mineria): Lectura {
     indicadores: indicadores.deProporcion(m.proporcion),
     resultado: primero.anio === ultimo.anio ? "" : `Pasó del ${numero(Math.round(primero.valor))} % en ${primero.anio} al ${numero(Math.round(ultimo.valor))} % en ${ultimo.anio}.`,
     interpretacion: `${parte}: ${
-      ultimo.valor >= 60 ? "predominan las partículas finas, propias de la combustión de vehículos, industria y quemas" : ultimo.valor <= 40 ? "predominan las partículas gruesas, propias del polvo de vías, obras y suelo" : "las partículas finas y las gruesas pesan de forma similar"
-    }. La proporción da una idea del tipo de fuente, pero no la identifica.`,
+      ultimo.valor >= 60 ? "predomina la fracción fina" : ultimo.valor <= 40 ? "predomina la fracción gruesa" : "la fracción fina y la gruesa tienen un peso similar"
+    }, sin identificación concluyente de sus fuentes.`,
   };
 }
 

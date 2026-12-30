@@ -24,7 +24,7 @@ import { TECNICAS } from "@/lib/red-monitoreo-tecnicas";
 export const metadata: Metadata = { title: "Hallazgos del mes — Red de monitoreo — CDMB" };
 
 const ICONOS: Record<Red, typeof Wind> = { AIRE: Wind, MDC: Waves, RHC: CloudRain };
-const SENTIDO = { desmejora: ["Desmejora", "bg-red-50 text-red-800"], mejora: ["Mejora", "bg-green-50 text-green-800"] } as const;
+const SENTIDO = { desmejora: ["Desmejora", "Menos favorable que lo usual", "bg-red-50 text-red-800"], mejora: ["Mejora", "Más favorable que lo usual", "bg-green-50 text-green-800"] } as const;
 const MAX_BARRAS = 16;
 /** Cuántos meses hacia atrás se ofrecen para revisar. */
 const MESES_A_ELEGIR = 60;
@@ -52,7 +52,7 @@ function conclusionMes(hallazgos: Hallazgo[], red: Red, nombre: (id: string) => 
   const faltan = estaciones(["datos"]);
   return [
     red !== "AIRE" ? "" : sobre.length ? `${lugares(sobre.length)}${cuales(sobre)} ${sobre.length === 1 ? "superó" : "superaron"} el nivel máximo permisible.` : "Ninguna estación con datos superó el nivel máximo permisible.",
-    peor.length + mejor.length ? `Frente a los datos anteriores, la calidad desmejoró en ${lugares(peor.length)}${cuales(peor)} y mejoró en ${lugares(mejor.length)}${cuales(mejor)}.` : "",
+    peor.length + mejor.length ? `El resultado del mes fue ${[peor.length ? `menos favorable que lo usual en ${lugares(peor.length)}${cuales(peor)}` : "", mejor.length ? `más favorable en ${lugares(mejor.length)}${cuales(mejor)}` : ""].filter(Boolean).join(" y ")}. Compara un solo mes con los datos anteriores y no indica un cambio sostenido.` : "",
     otros.length ? `${lugares(otros.length)}${cuales(otros)} con valores fuera de lo usual.` : "",
     faltan.length ? `${lugares(faltan.length)} sin datos completos en el mes.` : "",
   ].filter(Boolean).join(" ") || "Nada se apartó de lo usual.";
@@ -133,7 +133,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
                     </Link>
                     {municipios.get(h.estacionId) && <span className="text-stone-500">{municipios.get(h.estacionId)}</span>}
                     {h.tipo !== "datos" || !h.texto.startsWith("Menos") ? <span className="text-stone-600">{parametroDe(red, h.parametro)!.nombre}</span> : null}
-                    {h.sentido && <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium [print-color-adjust:exact] ${SENTIDO[h.sentido][1]}`}><Icono de={SENTIDO[h.sentido][0]} className="h-3.5 w-3.5" />{SENTIDO[h.sentido][0]}</span>}
+                    {h.sentido && <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium [print-color-adjust:exact] ${SENTIDO[h.sentido][2]}`}><Icono de={SENTIDO[h.sentido][0]} className="h-3.5 w-3.5" />{SENTIDO[h.sentido][1]}</span>}
                   </p>
                   <p className="mt-1 text-sm italic text-stone-800">{h.texto}</p>
                 </li>

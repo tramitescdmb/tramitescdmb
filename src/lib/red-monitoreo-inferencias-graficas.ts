@@ -255,14 +255,14 @@ export function comparacion(comparadas: Comparada[], c: Contexto, conFondo: bool
   const variosAnios = new Set(comparadas.map((e) => e.ultimo.anio)).size > 1;
   return {
     tipo: "barras",
-    titulo: conFondo ? "Fondo común y aporte local de cada estación" : "Estaciones, de mayor a menor valor",
+    titulo: conFondo ? "Diferencia de cada estación con la de menor valor" : "Estaciones, de mayor a menor valor",
     unidad: c.unidad,
-    series: conFondo ? { fondo: { nombre: "Fondo común", color: GRIS }, local: { nombre: "Aporte local", color: NARANJA } } : una("Último año"),
+    series: conFondo ? { fondo: { nombre: "Valor de la estación más baja", color: GRIS }, local: { nombre: "Diferencia con la más baja", color: NARANJA } } : una("Último año"),
     barras: comparadas.map((e) => {
       const nombre = c.nombre(e.estacionId);
       return {
         etiqueta: comparadas.length <= 8 ? `${nombre}${variosAnios ? ` (${e.ultimo.anio})` : ""}` : "",
-        titulo: `${nombre}: ${numero(e.ultimo.valor)} ${c.unidad}${conFondo ? `, ${numero(e.ultimo.valor - fondo)} sobre el fondo` : ""}`,
+        titulo: `${nombre}: ${numero(e.ultimo.valor)} ${c.unidad}${conFondo ? `, ${numero(e.ultimo.valor - fondo)} más que la estación más baja` : ""}`,
         partes: conFondo ? [{ serie: "fondo", valor: fondo }, ...(e.ultimo.valor > fondo ? [{ serie: "local", valor: e.ultimo.valor - fondo }] : [])] : [{ serie: "valor", valor: e.ultimo.valor }],
       };
     }),

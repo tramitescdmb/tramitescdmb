@@ -27,6 +27,14 @@ describe("lecturas de la minería de datos", () => {
     masLejano: null, desviaciones: [], calendario: [], excedencias: null, lluvia: null, proporcion: [], categorias: [], ultimaMuestra: null,
     aportes: null, aportesAnio: [], asociaciones: [], enso: ensoDeRespaldo(), efectoEnso: null, retorno: null, diasAtipicos: { total: 0, simultaneos: 0, porMes: [] }, conjunto: null,
   };
+  it("con menos de cinco años no presenta un cambio y avisa el año parcial", () => {
+    const anios = [11.6, 12, 11.5, 11.9].map((valor, i) => ({ anio: 2023 + i, valor, n: 300 }));
+    const l = lecturaAnual({ ...vacia, anios, hasta: "2026-10-31" }, contexto);
+    expect(l.interpretacion).toContain("Con menos de 5 no se puede afirmar que haya una tendencia");
+    expect(l.interpretacion).not.toContain("%");
+    expect(l.resultado).toContain("El año 2026 es parcial: tiene datos hasta el 31 de octubre de 2026.");
+  });
+
   const conjunto = { estaciones: 2, porAnio: new Map<number, number>(), sobreAnual: { anio: 2025, sobre: 1, total: 2 }, lluvia: null, masExcedencias: null };
   const indicador = (l: Lectura, nombre: string) => l.indicadores.find((i) => i.nombre.startsWith(nombre))!;
 

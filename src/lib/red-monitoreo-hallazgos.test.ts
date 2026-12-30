@@ -34,6 +34,11 @@ describe("hallazgos del mes", () => {
     expect(h.texto).toBe("2 días superan el nivel máximo permisible de 37 µg/m³. El valor más alto es 41 µg/m³.");
   });
 
+  it("pide verificar un valor muy alejado del límite", () => {
+    const [h] = hallazgosDiarios(parametroDe("AIRE", "SO2")!, [fila("2026-10", 20, { sobre: 1, maximo: 1183 })], "2026-10").hallazgos;
+    expect(h.texto).toContain("veces el límite: se debe verificar la medición antes de concluir.");
+  });
+
   it("avisa la falta de datos solo de estaciones que venían midiendo", () => {
     expect(mesAnterior("2026-02", 3)).toBe("2025-11");
     expect(hallazgosDiarios(pm25, [fila("2026-08", 20)], "2026-10").hallazgos.map((h) => h.texto)).toEqual(["No tiene datos válidos en el mes."]);

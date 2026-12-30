@@ -18,7 +18,7 @@ export function MapaMunicipio({ municipio, puntos, focos }: { municipio: string 
   const trazo = (linea: [number, number][]) => linea.map(([lat, lon], i) => `${i ? "L" : "M"}${xy(lat, lon).join(",")}`).join("");
   const dentro = (p: [number, number]) => anillos.some((a) => puntoEnPoligono(p, a));
   return (
-    <svg viewBox={`0 0 ${ancho.toFixed(0)} ${alto.toFixed(0)}`} className="mx-auto h-full max-h-[21rem] w-full [print-color-adjust:exact]" role="img" aria-label={`Mapa de ${municipio ?? "la jurisdicción"} con sus ríos, ${puntos.length} puntos de monitoreo y ${focos.length} puntos de incendio`}>
+    <svg viewBox={`0 0 ${ancho.toFixed(0)} ${alto.toFixed(0)}`} className="mx-auto h-full max-h-[21rem] w-full [print-color-adjust:exact]" role="img" aria-label={`Mapa de ${municipio ?? "la jurisdicción"} con sus ríos, ${puntos.length} puntos de monitoreo y ${focos.length} puntos de calor`}>
       {anillos.map((a, i) => <path key={i} d={`${trazo(a)}Z`} fill="#e4f1e8" stroke="#6bb394" strokeWidth={1.5} />)}
       {[...rios].flatMap(([nombre, lineas]) =>
         lineas.map((l, i) => {

@@ -6,6 +6,11 @@ import { lista, plural, porcentaje } from "@/lib/red-monitoreo-formato";
 export const CAMBIO_ANOMALO = 0.25;
 export const ANIOS_RECORD = 5;
 export const MUESTRAS_ANTERIORES = 4;
+/** Desde cuántas veces el límite o lo usual se pide verificar la medición antes de concluir. */
+export const VECES_VERIFICAR = 5;
+export function pedirVerificacion(valor: number, referencia: number, nombre: string): string {
+  return referencia > 0 && valor >= VECES_VERIFICAR * referencia ? ` Es ${numero(Math.round(valor / referencia))} veces ${nombre}: se debe verificar la medición antes de concluir.` : "";
+}
 
 export const TIPOS = {
   excedencia: "Excedencia",
@@ -17,7 +22,7 @@ export const TIPOS = {
 export type Tipo = keyof typeof TIPOS;
 const ORDEN = Object.keys(TIPOS) as Tipo[];
 
-/** `sentido`: si el cambio desmejora o mejora la calidad; la lluvia y la falta de datos no tienen sentido. */
+/** `sentido`: si el valor es menos o más favorable que lo usual; la lluvia y la falta de datos no tienen sentido. */
 export type Hallazgo = { tipo: Tipo; red: Red; estacionId: string; parametro: string; magnitud: number; sentido: "desmejora" | "mejora" | null; texto: string };
 
 /** Resumen de un mes de una estación. `mes` es AAAA-MM. */
@@ -59,15 +64,16 @@ export function hallazgosDiarios(p: Parametro, filas: MesEstacion[], mes: string
       tipo: "excedencia",
       magnitud: actual.sobre,
       sentido: "desmejora",
-      texto: `${plural(actual.sobre, "día supera", "días superan")} el nivel máximo permisible de ${numero(p.limite.valor)} ${unidad}. El valor más alto es ${dosDecimales(actual.maximo)} ${unidad}.`,
+      texto: `${plural(actual.sobre, "día supera", "días superan")} el nivel máximo permisible de ${numero(p.limite.valor)} ${unidad}. El valor más alto es ${dosDecimales(actual.maximo)} ${unidad}.${pedirVerificacion(actual.maximo, p.limite.valor, "el límite")}`,
     });
   }
   const c = compararMes(filas, mes, p.acumulado === true);
   if (c) {
     const que = p.acumulado ? "El total" : "El promedio";
     const frente = `${que} del mes es ${numero(c.valor)} ${unidad}, ${porcentaje(c.cambio)} ${c.cambio > 0 ? "más" : "menos"} que el promedio de los años anteriores de ${numero(c.historico)} ${unidad}`;
-    if (c.record) salida.push({ ...base, tipo: "record", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Es el más ${c.record} de ese mes en ${plural(c.anios + 1, "año", "años")} con datos.` });
-    else if (Math.abs(c.cambio) >= CAMBIO_ANOMALO) salida.push({ ...base, tipo: "anomalia", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente} (${plural(c.anios, "año anterior", "años anteriores")}).` });
+    const verificar = p.acumulado ? "" : pedirVerificacion(c.valor, c.historico, "lo usual");
+    if (c.record) salida.push({ ...base, tipo: "record", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Es el más ${c.record} de ese mes en ${plural(c.anios + 1, "año", "años")} con datos.${verificar}` });
+    else if (Math.abs(c.cambio) >= CAMBIO_ANOMALO) salida.push({ ...base, tipo: "anomalia", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente} (${plural(c.anios, "año anterior", "años anteriores")}).${verificar}` });
   }
   const dias = diasDelMes(mes);
   const n = actual?.n ?? 0;
@@ -95,7 +101,7 @@ export function hallazgosIca7(p: Parametro, estacionId: string, muestras: Dia[],
           parametro: p.codigo,
           magnitud: Math.abs(m.valor - usual),
           sentido: b < a ? "desmejora" : "mejora",
-          texto: `El ICA7 de la muestra es ${textoIca7(m.valor)}, categoría ${CATEGORIAS_AGUA[b].nombre.toLowerCase()}. La mediana de ${plural(previas.length, "muestra anterior", "muestras anteriores")} es ${textoIca7(usual)}, categoría ${CATEGORIAS_AGUA[a].nombre.toLowerCase()}.`,
+          texto: `El ICA7 de la muestra es ${textoIca7(m.valor)}, categoría ${CATEGORIAS_AGUA[b].nombre.toLowerCase()}. La mediana de ${plural(previas.length, "muestra anterior", "muestras anteriores")} es ${textoIca7(usual)}, categoría ${CATEGORIAS_AGUA[a].nombre.toLowerCase()}. Una sola muestra no indica un cambio sostenido.`,
         },
       ];
     });

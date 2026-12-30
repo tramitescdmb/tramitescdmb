@@ -17,7 +17,7 @@ export function ResumenTemas({ lugar, periodo, temas, pasado, alAbrir }: { /** E
         <p className="px-5 py-6 text-sm text-stone-700">Con los datos de estas fechas no hay temas por fuera de su objetivo o de lo habitual.</p>
       ) : (
         <>
-          <div className={`hidden gap-x-4 border-b border-stone-200 bg-stone-50 px-5 py-1.5 text-xs font-medium text-stone-600 md:grid ${COLUMNAS}`} aria-hidden><span>Tema</span><span>Situación</span><span>Dónde es más crítico</span>{!pasado && <span>Seguimiento</span>}<span /></div>
+          <div className={`hidden gap-x-4 border-b border-stone-200 bg-stone-50 px-5 py-1.5 text-xs font-medium text-stone-600 md:grid ${COLUMNAS}`} aria-hidden><span>Tema</span><span>Situación</span><span>Valor más desfavorable</span>{!pasado && <span>Seguimiento</span>}<span /></div>
           <ul className="divide-y divide-stone-200">
             {temas.map((a) => (
               <li key={a.vista}>

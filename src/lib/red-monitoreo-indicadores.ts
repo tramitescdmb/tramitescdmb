@@ -142,8 +142,8 @@ export function deProporcion(filas: Proporcion[]): Indicador[] {
   const [primero, ultimo] = [filas[0], filas[filas.length - 1]];
   const gruesa = ultimo.total - ultimo.fina;
   return [
-    { nombre: "Razón PM2.5 / PM10 (P)", valor: porcentaje(ultimo.valor / 100), mide: "Fracción másica fina del PM10. Desde 60 %, predominio de combustión y aerosol secundario; hasta 40 %, de origen mecánico.", lectura: ultimo.valor >= 60 ? "Predomina la fracción fina." : ultimo.valor <= 40 ? "Predomina la fracción gruesa." : "Mezcla de las dos fracciones." },
-    { nombre: "Fracción gruesa (PM10 − PM2.5)", valor: `${decimales(gruesa, 1)} µg/m³`, mide: `Masa de las partículas entre 2,5 y 10 micrómetros en ${ultimo.anio}: polvo de vías, suelo y obras.`, lectura: `Frente a ${decimales(ultimo.fina, 1)} µg/m³ de partículas finas.` },
+    { nombre: "Razón PM2.5 / PM10 (P)", valor: porcentaje(ultimo.valor / 100), mide: "Fracción másica fina del PM10. Desde 60 % predomina la fracción fina; hasta 40 %, la gruesa. No identifica las fuentes.", lectura: ultimo.valor >= 60 ? "Predomina la fracción fina." : ultimo.valor <= 40 ? "Predomina la fracción gruesa." : "Mezcla de las dos fracciones." },
+    { nombre: "Fracción gruesa (PM10 − PM2.5)", valor: `${decimales(gruesa, 1)} µg/m³`, mide: `Masa de las partículas entre 2,5 y 10 micrómetros en ${ultimo.anio}.`, lectura: `Frente a ${decimales(ultimo.fina, 1)} µg/m³ de partículas finas.` },
     ...(filas.length > 1 ? [{ nombre: `Cambio desde ${primero.anio}`, valor: `${conSigno(ultimo.valor - primero.valor, 1)} puntos`, mide: "Diferencia entre el último año y el primero, en puntos porcentuales.", lectura: Math.abs(ultimo.valor - primero.valor) < 5 ? "La composición se mantiene." : `La composición cambió hacia la fracción ${ultimo.valor > primero.valor ? "fina" : "gruesa"}.` }] : []),
   ];
 }

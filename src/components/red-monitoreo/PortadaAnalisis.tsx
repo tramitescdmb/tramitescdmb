@@ -19,7 +19,7 @@ const FUENTES = [
 export function PortadaAnalisis({ red, muestra, inferencia, estadistico, tecnica }: { red: Red; muestra: string; inferencia: boolean; estadistico: string; tecnica: string }) {
   const opciones = [
     { href: estadistico, activa: !inferencia, nombre: "Análisis estadístico", texto: "Las cifras y las gráficas" },
-    { href: tecnica, activa: inferencia, nombre: "Inferencia técnica", texto: "La explicación más probable" },
+    { href: tecnica, activa: inferencia, nombre: "Inferencia técnica", texto: "Explicaciones posibles de las cifras" },
   ];
   const actual = inferencia ? "Inferencia técnica" : "Análisis estadístico";
   return (

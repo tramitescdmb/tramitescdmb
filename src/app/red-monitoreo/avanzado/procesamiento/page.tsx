@@ -93,7 +93,7 @@ export default async function ProcesamientoPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicador icon={Database} valor={cifra(suma(sinRepetidas(medidas)))} etiqueta="Registros diarios medidos" />
         <Indicador icon={Clock} valor={cifra(horas)} etiqueta="Datos horarios válidos de las estaciones automáticas" tono="cielo" />
-        <Indicador icon={Satellite} valor={cifra(incendios.region)} etiqueta={`Puntos de incendio de la región, ${ARCHIVO.desde.slice(0, 4)} a ${ARCHIVO.hasta.slice(0, 4)}`} tono="ambar" />
+        <Indicador icon={Satellite} valor={cifra(incendios.region)} etiqueta={`Puntos de calor de la región, ${ARCHIVO.desde.slice(0, 4)} a ${ARCHIVO.hasta.slice(0, 4)}`} tono="ambar" />
         <Indicador icon={ShieldAlert} valor={cifra(rechazados)} etiqueta="Registros rechazados en el control de calidad" tono="neutro" />
       </div>
 
