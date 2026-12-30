@@ -27,7 +27,7 @@ export async function DescripcionDe({ seccion, red, className, alcance }: { secc
 /** Título de una vista y, debajo, qué muestra en términos técnicos. La aplicación, la fuente y los términos se abren en el botón del lado. */
 export function TituloVista({ titulo, muestra, seccion = titulo, red, alcance, acciones }: { titulo: string; muestra: string; seccion?: string; red?: Red; /** Qué evalúa y hasta dónde llega. */ alcance?: string[]; /** Descargas de la pantalla, a la derecha del título. */ acciones?: ReactNode }) {
   return (
-    <div className="min-w-0 space-y-1.5">
+    <div data-guia="titulo" className="min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <h1 className="flex items-center gap-2 text-[22px] font-semibold leading-tight text-stone-900">
           <Emblema de={titulo} className="h-9 w-9" />

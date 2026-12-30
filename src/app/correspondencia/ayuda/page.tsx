@@ -28,6 +28,7 @@ import { ETIQUETA_TIPO_PASO, ETIQUETA_ASIGNACION } from "@/lib/flujos";
 import { ETIQUETA_TIPO_CAMPO } from "@/lib/metadatos";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { AyudaTabs } from "@/components/sgdea/AyudaTabs";
+import { SeccionesMenu } from "@/components/SeccionesMenu";
 
 const TONO: Record<string, string> = {
   cdmb: "border-cdmb-200 bg-cdmb-50 text-cdmb-700",
@@ -1014,9 +1015,9 @@ export default async function CorrespondenciaAyudaPage() {
 
         <p className="pt-1 text-xs font-medium uppercase tracking-wide text-stone-400">Fuera de alcance — decisiones conscientes</p>
         <ul className="list-disc space-y-1 pl-5 text-xs text-stone-500">
-          <li><strong>Sin conversor a PDF/A:</strong> los archivos que no son PDF ni imagen no se convierten; en el PDF consolidado quedan como hoja de referencia.</li>
+          <li><strong>El PDF consolidado no convierte archivos:</strong> los que no son PDF ni imagen quedan en él como hoja de referencia. Las copias PDF/A se generan aparte, en Administración → Formatos de preservación.</li>
           <li><strong>Sin controladores de escáner en el navegador (TWAIN/WIA) ni reconocimiento ICR/OMR</strong> ni con la API de una empresa de mensajería — la digitalización desde escáneres de red (escanear a carpeta), el código de barras, el registro del despacho y el reconocimiento de texto (OCR) sí están. Las copias digitales de un expediente físico se suben ya escaneadas.</li>
-          <li><strong>Sin interoperabilidad con otros sistemas de archivo</strong> (protocolos de cosecha y de intercambio de repositorios) ni conversión masiva de formatos: el intercambio se hace por exportación CSV/XML.</li>
+          <li><strong>La interoperabilidad es de solo lectura:</strong> OAI-PMH y CMIS publican los expedientes de acceso público (Administración → Interoperabilidad). Para entregar expedientes completos se usa Exportación y migración.</li>
           <li><strong>Sin país geolocalizado</strong> en la auditoría (requeriría un servicio de GeoIP externo); sí quedan usuario, fecha/hora, IP y navegador/dispositivo.</li>
           <li><strong>Cuatro roles de correspondencia de fábrica</strong>, no roles arbitrarios nuevos.</li>
           <li><strong>Firma digital con entidad de certificación acreditada, formatos PAdES/CAdES/XAdES y estampado con TSA acreditada:</strong> requieren un contrato de la entidad con un proveedor de certificación — el punto de conexión ya está listo en el modelo.</li>
@@ -1026,6 +1027,7 @@ export default async function CorrespondenciaAyudaPage() {
   );
 
   const grupos = [
+    { id: "secciones", label: "Qué hay en cada sección", contenido: <SeccionesMenu modulo="SGDEA" ver={(s) => esAdministrador || !s.rol?.startsWith("Administrador")} /> },
     { id: "ciclo", label: "Radicación y ciclo", contenido: grupoCiclo },
     { id: "expedientes", label: "Expedientes y datos", contenido: grupoExpedientes },
     { id: "flujos", label: "Flujos y roles", contenido: grupoFlujos },

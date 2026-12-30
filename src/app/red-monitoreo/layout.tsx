@@ -47,35 +47,35 @@ export default async function RedMonitoreoLayout({ children }: { children: React
           <div className="flex items-center gap-4 text-sm font-medium text-cdmb-700 print:hidden">
             {puede && (
               <Suspense>
-                <GuiaPasos mineria={mineria} informes={descarga} />
+                <GuiaPasos capacidades={capacidadesAyudaRed({ descarga, mineria, construye, sincroniza })} />
               </Suspense>
             )}
             {puede && construye && (
-              <Link prefetch={false} href="/red-monitoreo/mis-informes" title="Mis informes" className="inline-flex items-center gap-1.5 hover:underline">
+              <Link data-seccion="Mis informes" prefetch={false} href="/red-monitoreo/mis-informes" title="Mis informes" className="inline-flex items-center gap-1.5 hover:underline">
                 <ChartColumnBig className="h-4 w-4" aria-hidden />
                 <span className="sr-only sm:not-sr-only">Mis informes</span>
               </Link>
             )}
             {puede && descarga && (
-              <Link prefetch={false} href="/red-monitoreo/estado" title="Estado de la red" className="inline-flex items-center gap-1.5 hover:underline">
+              <Link data-seccion="Estado de la red" prefetch={false} href="/red-monitoreo/estado" title="Estado de la red" className="inline-flex items-center gap-1.5 hover:underline">
                 <Activity className="h-4 w-4" aria-hidden />
                 <span className="sr-only sm:not-sr-only">Estado de la red</span>
               </Link>
             )}
             {puede && sincroniza && (
-              <Link prefetch={false} href="/red-monitoreo/sincronizacion" title="Sincronización" className="inline-flex items-center gap-1.5 hover:underline">
+              <Link data-seccion="Sincronización" prefetch={false} href="/red-monitoreo/sincronizacion" title="Sincronización" className="inline-flex items-center gap-1.5 hover:underline">
                 <RefreshCw className="h-4 w-4" aria-hidden />
                 <span className="sr-only sm:not-sr-only">Sincronización</span>
               </Link>
             )}
             {conSesion && (
-              <Link prefetch={false} href="/" className="inline-flex items-center gap-1.5 hover:underline">
+              <Link data-seccion="Volver al SIC" prefetch={false} href="/" className="inline-flex items-center gap-1.5 hover:underline">
                 <ArrowLeft className="h-4 w-4" aria-hidden />
                 Volver al SIC
               </Link>
             )}
             {puede && (
-              <Link prefetch={false} href="/red-monitoreo/ayuda" title="Ayuda" aria-label="Ayuda" className="hover:text-cdmb-800">
+              <Link data-seccion="Ayuda" prefetch={false} href="/red-monitoreo/ayuda" title="Ayuda" aria-label="Ayuda" className="hover:text-cdmb-800">
                 <CircleQuestionMark className="h-6 w-6" aria-hidden />
               </Link>
             )}

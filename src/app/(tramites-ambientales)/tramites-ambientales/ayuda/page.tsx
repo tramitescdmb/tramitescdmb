@@ -26,6 +26,7 @@ import { verificarSesion as getSession, obtenerPermisosUsuario } from "@/lib/per
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { AyudaTabs } from "@/components/sgdea/AyudaTabs";
+import { SeccionesMenu } from "@/components/SeccionesMenu";
 import { ETIQUETA_ROL_PARTICIPANTE } from "@/lib/participantes-visita";
 import { MAX_FOTOS_VISITA, TAMANO_MAXIMO_FOTO_VISITA_MB } from "@/lib/visita-tecnica-fotos";
 
@@ -169,8 +170,8 @@ export default async function TramitesAyudaPage() {
           Al radicar se diligencian el solicitante (persona natural o jurídica), el predio y su ubicación, y se cargan los documentos que exige el
           procedimiento. «Buscar» reconoce al solicitante registrado aunque el documento se escriba con puntos o guiones, y un NIT con o sin dígito de
           verificación; si el dígito de verificación no corresponde al NIT, se avisa; si es persona jurídica sin
-          representante legal registrado, se sugieren la razón social y el representante que figuran en SINCA 1.0. El expediente recibe un número con la forma <Chip tono="cdmb">M-DA-PR39-2026-0001</Chip>: código del procedimiento, vigencia y
-          consecutivo propio de ese trámite.
+          representante legal registrado, se sugieren la razón social y el representante que figuran en SINCA 1.0. El expediente recibe un número con la forma <Chip tono="cdmb">CA-0001-2026</Chip>: sigla del trámite,
+          consecutivo propio y año.
         </p>
       </Seccion>
 
@@ -393,13 +394,14 @@ export default async function TramitesAyudaPage() {
           <Fila celdas={["Expedientes → Flujos de trabajo", "Subdirector(a) SEYCA o administrador", "Tareas internas por pasos sobre un expediente con responsable (por cargo o personal asignado) y término; se aplican desde la pestaña «Flujo de trabajo» del expediente, o solas al radicar si el flujo es automático, y no cambian los pasos del procedimiento. Plantillas: auto de inicio, información adicional, concepto técnico, resolución, notificación, reposición, cobro y seguimiento. Al cerrar y archivar el expediente, el flujo en curso termina; la decisión de fondo no lo termina."]} />
           <Fila celdas={["Administración → Consecutivos", "Administrador del sistema", "Fijar el siguiente número de expedientes, conceptos EV y demás series por vigencia."]} />
           <Fila celdas={["Administración → Usuarios y Roles", "Administrador del sistema", "Módulos, roles, cargos y alcance por trámite de cada usuario."]} />
-          <Fila celdas={["Ayuda → Manual de demostración", "Todos; edición: Subdirector(a) SEYCA o administrador", "Recorrido del módulo con un expediente de ejemplo."]} />
+          <Fila celdas={["Ayuda → Manual de demostración", "Administrador del sistema", "Recorrido del módulo con un expediente de ejemplo."]} />
         </Tabla>
       </Seccion>
     </>
   );
 
   const grupos = [
+    { id: "secciones", label: "Qué hay en cada sección", contenido: <SeccionesMenu modulo="TRAMITES" /> },
     { id: "general", label: "Alcance y acceso", contenido: grupoGeneral },
     { id: "expediente", label: "Radicación y expediente", contenido: grupoExpediente },
     { id: "visitas", label: "Visitas y concepto", contenido: grupoVisitas },

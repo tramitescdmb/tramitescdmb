@@ -57,6 +57,8 @@ export type Guia = {
   pasos?: string[];
   /** Los pasos son puntos sueltos y no una secuencia: se muestran sin numerar. */
   sinOrden?: boolean;
+  /** Describe una parte del menú: sale sin frase de entrada y con todas sus relacionadas. */
+  menu?: boolean;
   nota?: string;
   enlaces?: EnlaceGuia[];
   relacionadas?: string[];
@@ -94,9 +96,9 @@ export const GUIAS: Guia[] = [
     respuesta:
       "Sus pendientes de todos los módulos están reunidos en el Dashboard, que es la primera pantalla al entrar. Ahí ve lo que tiene por firmar, por responder, visitas y expedientes asignados. Los pendientes de GECON se ven en el Panel de GECON.",
     pasos: [
-      "Haga clic en «Dashboard» en el menú lateral (o en el logo del SIC).",
+      "Desde un módulo, pulse «Volver al SIC», arriba en el menú. Lo lleva al Dashboard.",
       "Revise la sección «Mi trabajo»: cada tarjeta lleva directo a la pantalla donde se atiende el pendiente.",
-      "Los números rojos del menú lateral también le indican en qué módulo tiene algo pendiente.",
+      "Los números del menú también le indican en qué módulo u opción tiene algo pendiente.",
     ],
     enlaces: [{ texto: "Ir al Dashboard", href: "/" }],
     relacionadas: ["campana-avisos", "firmas-en-espera"],
@@ -184,7 +186,28 @@ export const GUIAS: Guia[] = [
       "Pídale al administrador del sistema que lo habilite en Usuarios → su ficha (módulos, roles y alcance de trámites).",
       "Cierre sesión y vuelva a entrar para que se apliquen los cambios.",
     ],
-    relacionadas: ["admin-usuarios-roles"],
+    nota: "Dentro de un módulo, el menú muestra solo las opciones de ese módulo. Para ver los demás, pulse «Volver al SIC».",
+    relacionadas: ["volver-al-sic", "admin-usuarios-roles"],
+  },
+  {
+    id: "volver-al-sic",
+    modulo: "GENERAL",
+    titulo: "Cambiar de módulo",
+    preguntas: [
+      "cómo cambio de módulo",
+      "cómo salgo de este módulo",
+      "dónde están los otros módulos",
+      "el menú cambió",
+      "cómo vuelvo al SIC",
+      "se me perdió el menú principal",
+    ],
+    claves: ["volver", "salir", "modulo", "menu", "principal", "otros"],
+    respuesta:
+      "Al entrar a un módulo, el menú muestra solo las opciones de ese módulo. «Volver al SIC», arriba en el menú, regresa al Dashboard, donde están todos los módulos que tiene habilitados.",
+    pasos: ["Pulse «Volver al SIC».", "Elija el otro módulo en el menú lateral."],
+    nota: "Dentro de un módulo, pregunte «qué hay en cada sección» y le muestro lo que trae cada opción de su menú.",
+    enlaces: [{ texto: "Ir al Dashboard", href: "/" }],
+    relacionadas: ["que-es-sic", "acceso-modulos"],
   },
   {
     id: "firmas-en-espera",
@@ -257,7 +280,7 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["manual", "guia", "instructivo", "referencia", "documentacion", "ayuda"],
     respuesta:
-      "Además de este asistente, cuatro módulos tienen su guía de referencia completa (para leer o imprimir): Trámites ambientales 2.0, SGDEA, GECON y Red de monitoreo. Le dejo los enlaces de los que usted tiene habilitados.",
+      "Además de este asistente, cuatro módulos tienen su guía de referencia completa (para leer o imprimir), con lo que hay en cada sección del menú: Trámites ambientales 2.0, SGDEA, GECON y Red de monitoreo. Le dejo los enlaces de los que usted tiene habilitados.",
     enlaces: [
       { texto: "Guía de Trámites ambientales 2.0", href: "/tramites-ambientales/ayuda", modulo: "TRAMITES" },
       { texto: "Guía del SGDEA", href: "/correspondencia/ayuda", modulo: "SGDEA" },
@@ -1546,7 +1569,7 @@ export const GUIAS: Guia[] = [
     preguntas: ["cuánto se ha pagado de los contratos", "indicadores de contratación", "contratos que terminan pronto", "tablero de contratos"],
     claves: ["tablero", "indicadores", "recursos", "pagado", "ejecucion", "terminan", "panel"],
     respuesta:
-      "El Panel de GECON tiene Pendientes, Expedientes por etapa, Indicadores y Contratos y recursos (valor contratado, pagado y facturado según SECOP II, contratos que terminan en 30 días y pagos rezagados). Se filtra por vigencia.",
+      "El Panel de GECON abre con «Le toca hacer» y tiene cinco pestañas: Pendientes, Expedientes por etapa, Indicadores, Contratos y recursos (valor contratado, pagado y facturado según SECOP II, contratos que terminan en 30 días y pagos rezagados) y Sistema. Se filtra por vigencia. «Seguimiento CD-CPS» está en Prestación de servicios.",
     enlaces: [
       { texto: "Panel de GECON", href: "/contratacion/panel" },
       { texto: "Contratos y recursos", href: "/contratacion/panel/contratos" },
@@ -1600,7 +1623,7 @@ export const GUIAS: Guia[] = [
     ],
     nota: "En el RT y el FO86 cuenta la última versión: si carga una nueva, debe firmarse de nuevo.",
     enlaces: [{ texto: "Solicitudes de prestación de servicios", href: "/contratacion/prestacion-servicios" }],
-    relacionadas: ["gecon-flujo-cdcps"],
+    relacionadas: ["gecon-invitar-oferente", "gecon-validar-documentos", "gecon-flujo-cdcps"],
   },
   {
     id: "gecon-flujo-cdcps",
@@ -1615,20 +1638,137 @@ export const GUIAS: Guia[] = [
       "dónde veo mis tareas del contrato",
       "completar un paso del flujo",
     ],
-    claves: ["flujo", "paso", "pasos", "tarea", "a mi cargo", "pr29", "cd-cps", "paa", "cdp", "estudio previo", "invitacion", "idoneidad", "rp", "garantias", "profesional lider", "abogado"],
+    claves: ["flujo", "paso", "pasos", "tarea", "a mi cargo", "pr29", "cd-cps", "paa", "cdp", "estudio previo", "invitacion", "idoneidad", "rp", "memorando", "profesional lider", "abogado"],
     respuesta:
-      "Al aceptar la solicitud arranca el flujo del A-BS-PR29: PAA (Jefe de Contratación), CDP (Presupuesto), análisis del sector, estudio previo e invitación (profesional líder, con revisión del Jefe), propuesta del oferente, verificación por el abogado, idoneidad, número y fecha del contrato (profesional líder), contrato electrónico, RP, garantías y envío a la dependencia. Cada paso le llega a la persona o al rol de GECON que lo tiene.",
+      "Al aceptar la solicitud arranca el flujo del A-BS-PR29. Primero el profesional líder valida la documentación de la Unidad Gestora. Siguen PAA (Jefe de Contratación), CDP (Presupuesto), análisis del sector, estudio previo e invitación (profesional líder, con revisión del Jefe), propuesta del oferente, verificación por el abogado, idoneidad, número y fecha del contrato (profesional líder), contrato electrónico, memorando, RP y envío a la dependencia. Cada paso le llega a la persona o al rol de GECON que lo tiene.",
     pasos: [
-      "Abra el expediente y entre a la pestaña «Flujo de trabajo»: ve el paso actual, quién lo tiene y su término.",
-      "Haga lo que pide el paso (cargar el documento, revisar) y pulse la salida que corresponde para completarlo.",
-      "Los pasos a su cargo suman en la insignia del Panel, que se pone roja si alguno está vencido.",
+      "Abra el expediente: «Paso actual», arriba, dice en qué paso va, de quién es el turno y qué falta.",
+      "Pulse «Ir al documento» y cargue o firme lo que pide. Cuando el documento queda listo, el paso se completa solo.",
+      "Para rechazar o devolver, o si el paso no lleva documento, use la pestaña «Flujo de trabajo».",
+      "Sus pasos salen también en «Le toca hacer», en el Panel, y suman en su número.",
     ],
     nota: "«Propuesta enviada» solo la da el oferente desde «Mi propuesta», para que quede la constancia.",
     enlaces: [
       { texto: "Seguimiento CD-CPS", href: "/contratacion/panel/seguimiento" },
       { texto: "Expedientes contractuales", href: "/contratacion/expedientes" },
     ],
-    relacionadas: ["gecon-seguimiento-cdcps", "gecon-verificar-propuesta", "gecon-cuenta-dominio"],
+    relacionadas: ["gecon-le-toca-hacer", "gecon-verificar-propuesta", "gecon-cuenta-dominio"],
+  },
+  {
+    id: "gecon-le-toca-hacer",
+    modulo: "GECON",
+    titulo: "Le toca hacer: sus tareas en GECON",
+    preguntas: [
+      "qué me toca hacer en GECON",
+      "le toca hacer",
+      "qué significa por hacer en el menú",
+      "mis pendientes de contratación",
+      "por dónde empiezo en GECON",
+      "tengo requisitos por cargar",
+    ],
+    claves: ["toca", "hacer", "pendiente", "tareas", "panel", "por hacer", "requisitos", "vence"],
+    respuesta:
+      "El Panel de GECON abre con «Le toca hacer»: la lista de lo que está a su cargo, primero lo que vence antes. Cada tarea lleva al documento, la firma o el paso que la resuelve. El menú muestra cuántas tiene («N por hacer»).",
+    pasos: [
+      "Abra GECON → «Panel».",
+      "Toque una tarea de «Le toca hacer».",
+      "Haga lo que pide. Al quedar lista, sale de la lista.",
+    ],
+    enlaces: [{ texto: "Panel de GECON", href: "/contratacion/panel" }],
+    relacionadas: ["gecon-flujo-cdcps", "gecon-firmar"],
+  },
+  {
+    id: "gecon-invitar-oferente",
+    modulo: "GECON",
+    requiere: "GECON_SOLICITUDES",
+    titulo: "Invitar al oferente a cargar sus documentos",
+    preguntas: [
+      "cómo invito al oferente",
+      "que el oferente cargue sus documentos",
+      "reenviar el enlace al oferente",
+      "el oferente no recibió el enlace",
+      "cargar el ZIP del oferente",
+      "completar los datos de la hoja de vida",
+    ],
+    claves: ["invitar", "oferente", "enlace", "zip", "hoja de vida", "sigep", "completar datos", "cuenta temporal", "reenviar"],
+    respuesta:
+      "La Unidad Gestora puede cargar los documentos del oferente o invitarlo a cargarlos él mismo. GECON le envía al correo personal un enlace de un solo uso (72 horas) para definir su contraseña, y puede cargar durante 15 días mientras la solicitud está en preparación o devuelta.",
+    pasos: [
+      "Abra la solicitud y pulse «Invitar al oferente a cargar sus documentos».",
+      "Si el enlace venció, pulse «Reenviar el enlace (15 días más)».",
+      "Si el oferente le envió un ZIP, use «Cargar el ZIP del oferente» y confirme la casilla de cada PDF.",
+      "En educación, idiomas y experiencia, pulse «Completar datos» en cada archivo antes de radicar.",
+    ],
+    enlaces: [{ texto: "Solicitudes de prestación de servicios", href: "/contratacion/prestacion-servicios" }],
+    relacionadas: ["gecon-prestacion-servicios", "gecon-mis-documentos"],
+  },
+  {
+    id: "gecon-mis-documentos",
+    modulo: "GECON",
+    titulo: "Soy oferente: cargar mis documentos",
+    preguntas: [
+      "me invitaron a cargar mis documentos",
+      "cómo cargo mi hoja de vida",
+      "dónde cargo mis diplomas",
+      "mi enlace para la contraseña venció",
+      "oferente invitado correo personal",
+    ],
+    claves: ["mis documentos", "oferente", "invitado", "hoja de vida", "diploma", "experiencia", "antecedentes", "enlace"],
+    respuesta:
+      "Con la invitación, el oferente entra al SIC con «Oferente invitado (correo personal)» y solo ve «Mis documentos»: las casillas de su hoja de vida, educación, experiencia y demás soportes.",
+    pasos: [
+      "Abra el enlace del correo y defina su contraseña. El enlace sirve una vez y vence a las 72 horas.",
+      "En «Mis documentos» abra la solicitud y cargue un PDF en cada casilla.",
+      "Si el enlace venció, pida a la oficina que lo invitó que lo reenvíe.",
+    ],
+    nota: "Puede cargar durante 15 días. Cuando la oficina radica la solicitud, ya no se cambian los documentos, salvo que la devuelvan.",
+    relacionadas: ["gecon-propuesta-oferente"],
+  },
+  {
+    id: "gecon-validar-documentos",
+    modulo: "GECON",
+    titulo: "Validar documentos de Precontractual",
+    preguntas: [
+      "cómo valido un documento del contrato",
+      "validé un documento por error",
+      "quitar la validación",
+      "marcar cumple o no cumple",
+      "pendiente de revisión",
+      "devolver un documento para corregir",
+    ],
+    claves: ["validar", "validacion", "cumple", "no cumple", "revision", "devolver", "error", "precontractual"],
+    respuesta:
+      "En la solicitud, el Servidor designado marca «Cumple» o «No cumple» en cuatro documentos: el RT, el A-BS-FO86, la certificación de Talento Humano y la hoja de vida SIGEP II. Ya en el expediente, el profesional líder valida los demás documentos de Precontractual.",
+    pasos: [
+      "Abra el documento, revíselo y márquelo. Si no cumple, escriba la observación.",
+      "Si los cuatro cumplen, el Servidor designado acepta la solicitud. Si no, la devuelve con las observaciones.",
+      "Si validó por error en el expediente, pulse «Quitar validación» y escriba el motivo. Se puede mientras la etapa siga abierta y el documento no tenga firmas.",
+    ],
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-flujo-cdcps", "gecon-prestacion-servicios"],
+  },
+  {
+    id: "gecon-evidencias-obligaciones",
+    modulo: "GECON",
+    titulo: "Obligaciones del contratista y evidencias del mes",
+    preguntas: [
+      "cómo cargo las evidencias del mes",
+      "registrar las obligaciones del contratista",
+      "no me deja cargar evidencias",
+      "obligación sin actividad en el mes",
+      "ZIP de evidencias para SECOP",
+    ],
+    claves: ["evidencias", "obligaciones", "obligacion", "sin actividad", "zip", "secop", "supervisor", "contratista"],
+    respuesta:
+      "El supervisor registra las obligaciones del contrato en el expediente. Cada mes el contratista carga las evidencias de cada obligación (hasta 10 MB por archivo) o la marca «sin actividad» con una nota. GECON arma el ZIP para SECOP II, con una carpeta por obligación.",
+    pasos: [
+      "Supervisor: en el expediente abra «Obligaciones del contratista» y regístrelas con el acta de inicio.",
+      "Contratista: en el informe del mes, cargue las evidencias de cada obligación.",
+      "Sin evidencias o sin la marca «sin actividad», el informe no se puede enviar.",
+    ],
+    nota: "Con informes ya enviados, las obligaciones solo las cambia el Jefe de Contratación.",
+    enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
+    relacionadas: ["gecon-informe-mes", "gecon-supervisor"],
   },
   {
     id: "gecon-seguimiento-cdcps",
@@ -1737,15 +1877,15 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["informe del mes", "pago mensual", "cuenta de cobro", "fo132", "fo116", "fo127", "fo126", "planilla", "documento equivalente", "supervisor", "revisado", "devolver", "secop"],
     respuesta:
-      "En prestación de servicios GECON prepara y firma; SECOP II radica y paga. Cada mes: el contratista carga y firma su informe de cumplimiento (A-BS-FO132) y la planilla, y lo envía al supervisor. El supervisor firma el FO132, carga y firma su informe (A-BS-FO116) y el control de procesos, y lo marca revisado o lo devuelve. La Unidad Gestora carga el documento equivalente y el acta de recibo y pago parcial (A-BS-FO127), que firman el supervisor, el contratista y el Subdirector.",
+      "En prestación de servicios GECON prepara y firma; SECOP II radica y paga. Cada mes: el contratista carga y firma su informe de cumplimiento (A-BS-FO132), la planilla y las evidencias de cada obligación, y lo envía al supervisor. El supervisor firma el FO132, carga y firma su informe (A-BS-FO116) y el control de procesos, y lo marca revisado o lo devuelve. La Unidad Gestora carga el documento equivalente y el acta de recibo y pago parcial (A-BS-FO127), que firman el supervisor, el contratista y el Subdirector.",
     pasos: [
       "Abra el contrato → «Pago mensual: informe de cada mes» y elija el mes.",
       "Haga su parte. La pantalla dice qué falta antes de enviar, marcar revisado o aprobar.",
-      "Con el pago aprobado, descargue en «Para SECOP II» los dos PDF: la cuenta de cobro, que el contratista radica en SECOP II, y la aprobación del pago, que la entidad adjunta allá.",
+      "Con el pago aprobado, descargue en «Para SECOP II» los dos PDF: la cuenta de cobro, que el contratista radica en SECOP II con el ZIP de evidencias, y la aprobación del pago, que la entidad adjunta allá.",
     ],
     nota: "El último mes se paga con el acta de recibo definitivo y pago final (A-BS-FO126). Cada noche GECON consulta SECOP II y anota la cuenta radicada y su pago; nadie lo marca a mano.",
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],
-    relacionadas: ["gecon-aprobar-pago", "gecon-cuentas-por-pagar"],
+    relacionadas: ["gecon-evidencias-obligaciones", "gecon-aprobar-pago", "gecon-cuentas-por-pagar"],
   },
   {
     id: "gecon-aprobar-pago",
@@ -2008,11 +2148,12 @@ export const GUIAS: Guia[] = [
     pasos: [
       "Abra Administración → «Usuarios» y busque a la persona (o cree una nueva).",
       "En su ficha marque los módulos, los roles y el alcance de trámites.",
-      "Revise el cargo: de él dependen quién envía memorandos y el orden de las firmas.",
+      "Revise el cargo: de él dependen quién envía memorandos y el orden de las firmas. Los reemplazos y encargos de directivos, jefes y coordinadores se registran en «Cargos y encargos», con el acto y el PDF.",
       "Guarde. La persona debe cerrar sesión y volver a entrar.",
     ],
     enlaces: [
       { texto: "Usuarios", href: "/usuarios" },
+      { texto: "Cargos y encargos", href: "/usuarios/cargos" },
       { texto: "Roles", href: "/admin/roles" },
     ],
   },
@@ -2033,7 +2174,7 @@ export const GUIAS: Guia[] = [
     preguntas: ["cambiar el consecutivo de memorandos", "numeración de radicados", "reiniciar consecutivo"],
     claves: ["consecutivo", "numeracion", "radicado", "memorando", "sigla"],
     respuesta:
-      "Los consecutivos de radicados y de memorandos por oficina (MEMO-<código>) se revisan en Administración → «Consecutivos».",
+      "En Administración → «Consecutivos» se ve y se fija el siguiente número de expedientes, conceptos técnicos, contratos, radicados y memorandos por oficina (MEMO-<código>), para cada año. «Agregar vigencia» abre otro año.",
     enlaces: [{ texto: "Consecutivos", href: "/admin/consecutivos" }],
   },
   {
@@ -2086,8 +2227,9 @@ export const GUIAS: Guia[] = [
     ],
     claves: ["sic", "plataforma", "modulos", "que es", "sirve", "general"],
     respuesta:
-      "El SIC CDMB reúne en un solo lugar la gestión de la Corporación: Trámites ambientales 2.0 (expedientes, visitas, conceptos y firmas), VITAL (solicitudes de la ventanilla del Ministerio), SINCA 1.0 (consulta del sistema anterior), SGDEA (correspondencia, expedientes documentales y TRD), Memorandos, GECON (contratación), Negocios Verdes y Red de monitoreo (aire, corrientes e hidrometeorología). En el menú lateral ve los módulos que tiene habilitados.",
-    relacionadas: ["pendientes-dashboard", "acceso-modulos", "buscar-datos-asistente"],
+      "El SIC CDMB reúne en un solo lugar la gestión de la Corporación: Trámites ambientales 2.0 (expedientes, visitas, conceptos y firmas), VITAL (solicitudes de la ventanilla del Ministerio), SINCA 1.0 (consulta del sistema anterior), SGDEA (correspondencia, expedientes documentales y TRD), Memorandos, GECON (contratación), Negocios Verdes y Red de monitoreo (aire, corrientes e hidrometeorología). En el Dashboard, el menú lateral muestra los módulos que tiene habilitados; al entrar a uno, muestra solo las opciones de ese módulo.",
+    nota: "Dentro de un módulo, pregunte «qué hay en cada sección» y le muestro lo que trae cada opción de su menú.",
+    relacionadas: ["volver-al-sic", "acceso-modulos", "buscar-datos-asistente"],
   },
   {
     id: "soporte-errores",
@@ -2806,16 +2948,16 @@ export const GUIAS: Guia[] = [
 
 /** Sugerencias iniciales según el módulo donde está la persona. */
 export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
-  GENERAL: ["¿Qué tengo pendiente?", "¿Qué son las firmas en espera?", "¿Cómo cambio mi contraseña?", "¿Qué datos puedes buscar?"],
-  MEMORANDOS: ["¿Cómo hago un memorando?", "¿Cómo proyecto un borrador?", "¿Cómo inserto una tabla?", "¿Cómo respondo un memorando?", "¿Por qué no se entregó mi memorando?"],
-  TRAMITES: ["¿Cómo radico un trámite?", "¿Cómo programo una visita?", "¿Cómo avanzo un paso?", "¿Cómo uso el visor?", "¿Qué es «En estudio por migrar»?"],
-  VITAL: ["¿Cómo convierto una solicitud en trámite?", "¿Dónde veo los anexos?"],
-  SINCA: ["¿Cómo busco una solicitud?", "¿Cuál es la última etapa?", "¿Cómo veo SINCA en el mapa?"],
-  SGDEA: ["¿Cómo radico una carta que llegó?", "¿Cómo envío un oficio?", "¿Cómo abro un expediente documental?"],
-  GECON: ["¿Cómo creo un contrato?", "¿Cómo hago el informe del mes?", "¿Cómo cargo mi propuesta?", "¿En qué paso va cada contrato?", "¿Cómo enlazo con SECOP?"],
-  NEGOCIOS_VERDES: ["¿Cómo registro un negocio verde?", "¿Qué son las categorías de búsqueda?", "¿Cómo publico una noticia?"],
-  RED_MONITOREO: ["¿Cómo consulto los datos de una estación?", "¿Qué es el ICA del aire?", "¿Cómo genero el informe mensual del aire?", "¿Cómo veo un río?"],
-  ADMIN: ["¿Cómo creo un usuario?", "¿Cómo oculto un módulo?", "¿Qué preguntan los usuarios?"],
+  GENERAL: ["¿Qué tengo pendiente?", "¿Qué módulos hay?", "¿Cómo cambio de módulo?", "¿Cómo cambio mi contraseña?"],
+  MEMORANDOS: ["¿Qué hay en cada sección?", "¿Cómo hago un memorando?", "¿Cómo proyecto un borrador?", "¿Cómo inserto una tabla?", "¿Cómo respondo un memorando?", "¿Por qué no se entregó mi memorando?"],
+  TRAMITES: ["¿Qué hay en cada sección?", "¿Cómo radico un trámite?", "¿Cómo programo una visita?", "¿Cómo avanzo un paso?", "¿Cómo uso el visor?", "¿Qué es «En estudio por migrar»?"],
+  VITAL: ["¿Qué hay en cada sección?", "¿Cómo convierto una solicitud en trámite?", "¿Dónde veo los anexos?"],
+  SINCA: ["¿Qué hay en cada sección?", "¿Cómo busco una solicitud?", "¿Cuál es la última etapa?", "¿Cómo veo SINCA en el mapa?"],
+  SGDEA: ["¿Qué hay en cada sección?", "¿Cómo radico una carta que llegó?", "¿Cómo envío un oficio?", "¿Cómo abro un expediente documental?"],
+  GECON: ["¿Qué hay en cada sección?", "¿Qué me toca hacer en GECON?", "¿Cómo creo un contrato?", "¿Cómo hago el informe del mes?", "¿Cómo cargo mi propuesta?", "¿En qué paso va cada contrato?", "¿Cómo enlazo con SECOP?"],
+  NEGOCIOS_VERDES: ["¿Qué hay en cada sección?", "¿Cómo registro un negocio verde?", "¿Qué son las categorías de búsqueda?", "¿Cómo publico una noticia?"],
+  RED_MONITOREO: ["¿Qué hay en cada sección?", "¿Cómo consulto los datos de una estación?", "¿Qué es el ICA del aire?", "¿Cómo genero el informe mensual del aire?", "¿Cómo veo un río?"],
+  ADMIN: ["¿Qué hay en cada sección?", "¿Cómo creo un usuario?", "¿Cómo oculto un módulo?", "¿Qué preguntan los usuarios?"],
 };
 
 /** Pantalla de entrada de cada módulo (la misma del menú lateral). */
@@ -2829,7 +2971,7 @@ export const INICIO_MODULO: Record<ModuloAyuda, string> = {
   MEMORANDOS: "/memorandos",
   NEGOCIOS_VERDES: "/negocios-verdes/admin",
   RED_MONITOREO: "/red-monitoreo/panorama",
-  ADMIN: "/admin",
+  ADMIN: "/usuarios",
 };
 
 /** Módulo de ayuda que corresponde a la ruta donde está la persona. */

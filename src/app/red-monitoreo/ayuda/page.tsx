@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { guiaPermitida } from "@/lib/asistente/buscador";
-import type { Guia } from "@/lib/asistente/guias";
+import type { Capacidad, Guia } from "@/lib/asistente/guias";
+import { guiaGrupo } from "@/lib/asistente/guias-secciones";
+import { gruposDe } from "@/lib/asistente/secciones";
 import { GUIAS_RED, TEMAS_RED } from "@/lib/asistente/guias-red-monitoreo";
 import { CATEGORIAS_ICA, CONTAMINANTES_NIVEL, cortesIca, PARAMETROS, umbralesNivel, type Red } from "@/lib/red-monitoreo";
 import { explicarParametro } from "@/lib/red-monitoreo-parametros";
@@ -217,7 +219,9 @@ export default async function AyudaRedPage() {
   if (!acceso.puede) return null;
   const capacidades = capacidadesAyudaRed(acceso);
   const permitidas = new Map(GUIAS_RED.filter((g) => guiaPermitida(g, { puede: () => true, tiene: (c) => capacidades.includes(c) })).map((g) => [g.id, g]));
-  const temas = TEMAS_RED.map((t) => ({ titulo: t.titulo, guias: t.guias.flatMap((id) => permitidas.get(id) ?? []) }));
+  const porTema = TEMAS_RED.map((t) => ({ titulo: t.titulo, guias: t.guias.flatMap((id) => permitidas.get(id) ?? []) }));
+  const secciones = { titulo: "Qué hay en cada sección", guias: gruposDe("RED_MONITOREO", (c: Capacidad) => capacidades.includes(c)).map((g) => ({ ...guiaGrupo("RED_MONITOREO", g), titulo: `Sección ${g.nombre}` })) };
+  const temas = [porTema[0]!, secciones, ...porTema.slice(1)];
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -226,7 +230,7 @@ export default async function AyudaRedPage() {
           <BotonImprimir texto="Guardar en PDF" />
         </div>
       </div>
-      <UnoALaVez rotulo="Temas de ayuda" resultados={temas.flatMap((t) => t.guias.flatMap((g) => g.id === "red-parametros" ? (Object.keys(PARAMETROS_DE) as Red[]).map((red) => ({ nombre: PARAMETROS_DE[red], icono: g.id, grupo: t.titulo, contenido: <Articulo guia={g} tema={t.titulo} red={red} /> })) : [{ nombre: g.titulo.replace(/: algoritmo y qué demuestra$/, ""), icono: g.id, grupo: t.titulo, contenido: <Articulo guia={g} tema={t.titulo} /> }]))} />
+      <UnoALaVez rotulo="Temas de ayuda" resultados={temas.flatMap((t) => t.guias.flatMap((g) => g.id === "red-parametros" ? (Object.keys(PARAMETROS_DE) as Red[]).map((red) => ({ nombre: PARAMETROS_DE[red], icono: g.id, grupo: t.titulo, contenido: <Articulo guia={g} tema={t.titulo} red={red} /> })) : [{ nombre: g.titulo.replace(/: algoritmo y qué demuestra$/, ""), icono: g.menu ? g.titulo.replace("Sección ", "") : g.id, grupo: t.titulo, contenido: <Articulo guia={g} tema={t.titulo} /> }]))} />
     </div>
   );
 }

@@ -426,7 +426,8 @@ function ContenidoRespuesta({
     <>
       <p className="mb-1 font-semibold text-stone-900">{guia.titulo}</p>
       <p>
-        {entradaPara(guia)} {guia.respuesta}
+        {guia.menu ? "" : `${entradaPara(guia)} `}
+        {guia.respuesta}
       </p>
       {guia.pasos && guia.pasos.length > 0 && (
         <ol className={`mt-2 space-y-1 pl-5 ${guia.sinOrden ? "list-disc" : "list-decimal"}`}>
@@ -454,7 +455,7 @@ function ContenidoRespuesta({
       )}
       {relacionadas.length > 0 && (
         <>
-          <p className="mt-2 text-[12px] text-stone-500">También le puede servir:</p>
+          <p className="mt-2 text-[12px] text-stone-500">{guia.menu && guia.pasos ? "Vea el detalle de cada grupo:" : "También le puede servir:"}</p>
           <OpcionesGuia guias={relacionadas} onGuia={onGuia} />
         </>
       )}
