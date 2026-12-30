@@ -18,7 +18,7 @@ import { ResumenTemas } from "@/components/red-monitoreo/ResumenTemas";
 import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import type { Bloque } from "@/lib/red-monitoreo-detalle";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
-import { EmblemaFicha } from "@/components/red-monitoreo/EmblemaFicha";
+import { Emblema } from "@/components/red-monitoreo/Emblema";
 import { DescripcionSeccion } from "@/components/red-monitoreo/DescripcionSeccion";
 import { AvanceCorrientes, PanelAvance } from "@/components/red-monitoreo/AvanceAgua";
 import { CaudalPuntos, PanelCaudal } from "@/components/red-monitoreo/CaudalAgua";
@@ -216,7 +216,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       </div>
       {!completa && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-stone-200 px-4 py-2 lg:col-span-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900"><Icono de={v.nombre} className="h-5 w-5 text-cdmb-600" />{v.nombre}</h2>
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900"><Emblema de={v.nombre} className="h-8 w-8" />{v.nombre}</h2>
           <DescripcionSeccion descripcion={descripciones[vista]} />
         </div>
       )}
@@ -280,7 +280,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           </select>
         </label>
         <Link prefetch={false} href={enlace("municipio", { nombre: elegido })} data-guia="ficha" className="flex items-center gap-3 border-b border-cdmb-300 bg-cdmb-100 px-4 py-2 text-cdmb-950 hover:bg-cdmb-200">
-          <EmblemaFicha className="h-12 w-12" />
+          <Emblema de="Ficha ambiental" className="h-12 w-12" />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold leading-tight">Ficha ambiental{elegido && ` de ${elegido}`}</span>
             <span className="block text-xs leading-snug">Todos los temas en una sola ficha, con descarga en PDF</span>
