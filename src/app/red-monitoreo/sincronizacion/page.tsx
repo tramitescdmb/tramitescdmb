@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Download, RefreshCw } from "lucide-react";
-import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
+import { Download, MapPinOff, RefreshCw } from "lucide-react";
+import { accesoRedMonitoreo, catalogoRed } from "@/lib/red-monitoreo-datos";
 import { esRed, parametroDe, REDES } from "@/lib/red-monitoreo";
 import { CARPETA_RED, carpetaActualizada } from "@/lib/red-monitoreo-carpeta";
+import { municipioEstacion } from "@/lib/red-monitoreo-municipios";
+import { codigoPunto } from "@/lib/red-monitoreo-rios";
 import { resumenRechazos } from "@/lib/red-monitoreo-rechazos";
 import { corridasRecientes, enCurso, HORA_DIARIA } from "@/lib/red-monitoreo-sincronizacion";
 import { AyudaCampo } from "@/components/Field";
@@ -24,7 +26,12 @@ const dia = (f: string) => new Date(`${f}T00:00:00Z`).toLocaleDateString("es-CO"
 export default async function SincronizacionRedPage() {
   const { sincroniza } = await accesoRedMonitoreo();
   if (!sincroniza) redirect("/red-monitoreo");
-  const [corridas, rechazos, carpeta] = await Promise.all([corridasRecientes(15), resumenRechazos(), carpetaActualizada()]);
+  const [corridas, rechazos, carpeta, catalogo] = await Promise.all([corridasRecientes(15), resumenRechazos(), carpetaActualizada(), catalogoRed()]);
+  const conDatos = new Set(catalogo.series.map((s) => s.estacionId));
+  const fueraDeMapa = catalogo.estaciones.filter((e) => conDatos.has(e.id) && !municipioEstacion(e));
+  const porUbicar = ([["Sin coordenadas", true], ["Fuera de los 13 municipios", false]] as const)
+    .map(([motivo, sin]) => ({ motivo, puntos: fueraDeMapa.filter((e) => (e.latitud === null || e.longitud === null) === sin) }))
+    .filter((x) => x.puntos.length > 0);
   const totalRechazos = rechazos.reduce((s, r) => s + r.cuantos, 0);
   const ahora = new Date();
   const estado = (c: (typeof corridas)[number]) => {
@@ -158,6 +165,22 @@ export default async function SincronizacionRedPage() {
           </Extenso>
         )}
       </section>
+      {porUbicar.length > 0 && (
+        <section className="rounded-md border border-stone-200 bg-white">
+          <div className="border-b border-stone-200 px-5 py-3">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><MapPinOff className="h-5 w-5 text-cdmb-600" aria-hidden />Puntos que no salen en los mapas</h2>
+            <p className="text-xs text-stone-600">{FICHAS_SINCRONIZACION.ubicacion}</p>
+          </div>
+          {porUbicar.map(({ motivo, puntos }) => (
+            <div key={motivo} className="px-5 py-3">
+              <h3 className="text-sm font-semibold text-stone-900">{motivo}: {puntos.length}</h3>
+              <ul className="mt-1 columns-1 gap-x-8 text-xs leading-6 text-stone-700 sm:columns-2 lg:columns-3">
+                {puntos.map((e) => <li key={e.id} className="break-inside-avoid">{e.red === "MDC" && !e.nombre.includes(codigoPunto(e.codigo)) && `${codigoPunto(e.codigo)} `}{e.nombre}</li>)}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
       <OrigenDatos partes={[["Sincronización", ORIGEN.sincronizacion()]]} nota="En el SIC, los datos quedan en MonitoreoDato y MonitoreoEstacion; cada copia, en MonitoreoSincronizacion, y lo que no se cargó, en MonitoreoRechazo." />
     </div>
   );

@@ -14,7 +14,7 @@ import { corrienteDe, cumplimiento, textoObjetivo, tramoDe } from "@/lib/red-mon
  * Análisis de un municipio con más desglose que las vistas generales: por parámetro, por muestra, por mes y por vereda.
  * Todo sale de los mismos datos y criterios de las demás pantallas; una lectura solo dice lo que su tabla muestra.
  */
-export type Celda = string | { texto: string; nota?: string; /** Color de fondo de la celda. */ fondo?: string; tinta?: string; /** De 0 a 1: el largo de la barra. */ barra?: number };
+export type Celda = string | { texto: string; nota?: string; /** Color de fondo de la celda. */ fondo?: string; tinta?: string; /** De 0 a 1: el largo de la barra. */ barra?: number; /** La cifra dicha en una frase, debajo de la barra. */ explica?: string };
 export type Bloque = {
   vista: ClaveVista;
   /** Como sale en la lista. */
@@ -302,15 +302,21 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
   };
 }
 
+/** «De cada 100 hectáreas de Tona, 51 son páramo»: el porcentaje, dicho con su referencia. */
+const deCada100 = (x: number, de: string, uno: string, varios: string) => {
+  const n = Math.round(x * 100);
+  return x > 0 && x < 0.01 ? `Menos de 1 de cada 100 hectáreas ${de} ${uno}` : `De cada 100 hectáreas ${de}, ${n === 0 ? "ninguna" : n} ${n > 1 ? varios : uno}`;
+};
+
 /** Cuánto pesa el municipio en la conservación de la jurisdicción. */
 export function pesoTerritorial(municipios: FilaMunicipio[], municipio: string): Bloque | null {
   const f = municipios.find((x) => x.municipio === municipio);
   if (!f) return null;
-  const temas = ([["Páramo", "paramo"], ["Áreas protegidas", "protegida"], ["Superficie total", "hectareas"]] as const).map(([nombre, k]) => {
+  const temas = ([["Superficie total", "hectareas", "", ""], ["Páramo", "paramo", "páramo", "páramo"], ["Áreas protegidas", "protegida", "área protegida", "áreas protegidas"]] as const).map(([nombre, k, uno, varios]) => {
     const total = municipios.reduce((t, x) => t + x[k], 0);
-    return { nombre, k, ha: f[k], propia: f[k] / f.hectareas, total: total ? f[k] / total : 0, puesto: municipios.filter((x) => x[k] > f[k]).length + 1 };
+    return { nombre, k, uno, varios, ha: f[k], propia: f[k] / f.hectareas, total: total ? f[k] / total : 0, puesto: municipios.filter((x) => x[k] > f[k]).length + 1 };
   });
-  const [paramo, , area] = temas;
+  const [area, paramo] = temas;
   return {
     vista: "territorio",
     nombre: "Peso en la jurisdicción",
@@ -319,10 +325,17 @@ export function pesoTerritorial(municipios: FilaMunicipio[], municipio: string):
     algoritmo: "Superposición de capas y participación en el total de los 13 municipios",
     mide: "Hectáreas de cada capa dentro del municipio, la parte del municipio que ocupan y la parte del total de la jurisdicción.",
     objetivo: "Dimensionar la responsabilidad del municipio en la protección del páramo y de las áreas protegidas.",
-    columnas: ["Capa", "Hectáreas", "Parte del municipio", "Parte del total de la jurisdicción", "Lugar entre los 13"],
-    filas: temas.map((t) => [t.nombre, entero(t.ha), t.k === "hectareas" ? "100 %" : { texto: pct(t.propia), barra: t.propia, fondo: "#8fcfae" }, { texto: pct(t.total), barra: t.total, fondo: "#8fcfae" }, t.ha ? `${t.puesto}.º` : "Sin área"]),
+    columnas: ["Superficie", "Hectáreas", `Comparado con ${municipio}`, "Comparado con los 13 municipios", "Puesto entre los 13"],
+    filas: temas.map((t) => [
+      t.nombre,
+      entero(t.ha),
+      t.k === "hectareas" ? "Todo el municipio" : { texto: pct(t.propia), barra: t.propia, fondo: "#8fcfae", explica: deCada100(t.propia, `de ${municipio}`, `es ${t.uno}`, `son ${t.varios}`) },
+      { texto: pct(t.total), barra: t.total, fondo: "#8fcfae", explica: deCada100(t.total, `${t.uno ? `de ${t.uno} ` : ""}de la jurisdicción`, `está en ${municipio}`, `están en ${municipio}`) },
+      t.ha ? { texto: `${t.puesto}.º`, nota: t.puesto === 1 ? "el de más hectáreas" : undefined } : "Sin área",
+    ]),
+    nota: "Los porcentajes no se suman entre sí: cada uno se compara con una superficie distinta.",
     lectura: [
-      paramo.ha ? `${municipio} ocupa ${area.total < 0.01 ? "" : "el "}${pct(area.total)} de la superficie de la jurisdicción y ${paramo.total < 0.01 ? "tiene" : "reúne el"} ${pct(paramo.total)} de su páramo.` : `${municipio} no tiene páramo dentro de la jurisdicción.`,
+      paramo.ha ? `${municipio} ocupa ${area.total < 0.01 ? "" : "el "}${pct(area.total)} de la superficie de la jurisdicción y ${paramo.total < 0.01 ? "tiene" : "reúne el"} ${pct(paramo.total)} del páramo de los 13 municipios.` : `${municipio} no tiene páramo dentro de la jurisdicción.`,
       ...(paramo.ha ? ["El páramo retiene agua y la entrega poco a poco a los ríos en época seca. Su conservación sostiene el caudal de las corrientes que nacen allí."] : []),
     ],
   };

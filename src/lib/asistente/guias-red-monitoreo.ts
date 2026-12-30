@@ -316,7 +316,7 @@ export const GUIAS_RED: Guia[] = [
     preguntas: ["ficha de un municipio", "datos ambientales de Girón", "informe para una alcaldía", "información ambiental de un municipio", "qué puntos de monitoreo hay en un municipio", "descargar la ficha municipal en PDF"],
     claves: ["ficha municipal", "ficha ambiental", "municipio", "alcaldia", "alcaldias"],
     respuesta: "La ficha ambiental abre con toda la jurisdicción y se filtra por municipio. Reúne: mapa con sus estaciones, puntos de agua y puntos de incendio, calidad del aire y del agua, carga contaminante, lluvia, páramo y áreas protegidas, la interpretación de cada dato y el cumplimiento de los objetivos de calidad en cada punto.",
-    pasos: ["Abra «Panorama» y pulse «Ficha ambiental», o toque un municipio en la tabla.", "Arriba elija el periodo y, con los botones, toda la jurisdicción o un municipio.", "Pulse «Ficha (PDF)» y elija «Guardar como PDF». Si deja abierto «Sustento técnico», sale también en el PDF."],
+    pasos: ["Abra «Panorama» y pulse «Ficha ambiental», arriba, junto a «Jurisdicción y municipios».", "Arriba elija el periodo y, con los botones, toda la jurisdicción o un municipio.", "Pulse «Ficha (PDF)» y elija «Guardar como PDF». Si deja abierto «Sustento técnico», sale también en el PDF."],
     enlaces: [{ texto: "Ficha ambiental", href: "/red-monitoreo/municipio" }],
     relacionadas: ["red-panorama", "red-rios"],
   },

@@ -159,6 +159,7 @@ export const FICHAS_ESTADO = {
 export const FICHA_SINCRONIZACION = "Copia de los datos validados desde la base institucional, en modo de solo lectura, con control de estaciones, rangos y duplicados.";
 export const FICHAS_SINCRONIZACION = {
   corridas: "Registro de cada copia: estaciones y datos recibidos, y registros que no pasaron la validación.",
+  ubicacion: "Estaciones y puntos con datos que no se pueden dibujar en un mapa. Salen en las consultas y tablas. Al corregir sus coordenadas en la base institucional aparecen en los mapas.",
   rechazos: "Registros de la base institucional que no se cargaron, con el motivo. El SIC no los modifica. Si se corrigen en su origen, salen de esta lista en la siguiente sincronización que los incluya.",
 };
 

@@ -59,8 +59,6 @@ const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("
 
 export const PARAMETROS_AIRE_VISOR = ["PM25", "PM10", "O38H", "CO8H", "SO21H", "NO21H"];
 
-/** Punto con dato que el mapa no puede mostrar. */
-export type SinUbicar = { red: Red; nombre: string };
 type Opcion = { codigo: string; nombre: string };
 /** Estación que midió el dato elegido en otras fechas. En el mapa va en gris. */
 export type EstacionSinDato = Pick<PuntoVisor, "id" | "red" | "codigo" | "nombre" | "municipio" | "lat" | "lon"> & { desde: string; hasta: string };
@@ -87,8 +85,6 @@ export type Visor = {
   puntos: PuntoVisor[];
   tramos: TramoRio[];
   limites: Limite[];
-  sinCoordenadas: SinUbicar[];
-  fuera: SinUbicar[];
   /** Estaciones de cada red que han medido el dato elegido y las que lo tienen en el periodo. */
   cuentas: Record<Red, { total: number; conDato: number }>;
   sinDato: EstacionSinDato[];
@@ -129,21 +125,12 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
   ]);
   const p = parametroDe("AIRE", parametro)!;
   const porId = new Map(estaciones.map((e) => [e.id, e]));
-  const sinCoordenadas: SinUbicar[] = [];
-  const fuera: SinUbicar[] = [];
-  const lugar = (id: string, registrar = true) => {
+  const lugar = (id: string) => {
     const e: EstacionRed | undefined = porId.get(id);
     if (!e) return null;
-    const nombre = e.red === "MDC" ? [codigoPunto(e.codigo), e.nombre].filter((x, i) => i || !e.nombre.includes(x)).join(" ") : nombreCorto(e);
-    if (e.latitud === null || e.longitud === null) {
-      if (registrar) sinCoordenadas.push({ red: e.red, nombre });
-      return null;
-    }
+    if (e.latitud === null || e.longitud === null) return null;
     const municipio = municipioDe(e.latitud, e.longitud);
-    if (!municipio) {
-      if (registrar) fuera.push({ red: e.red, nombre });
-      return null;
-    }
+    if (!municipio) return null;
     return { id, red: e.red, codigo: e.red === "MDC" ? codigoPunto(e.codigo) : e.codigo, nombre: e.red === "MDC" ? e.nombre : nombreCorto(e), municipio, lat: e.latitud, lon: e.longitud };
   };
   const puntos: PuntoVisor[] = [];
@@ -239,7 +226,7 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
   const recientes = tAire?.estaciones.filter((x) => x.ultimo.fecha >= sumarDias(ultimoAire, -30)).length ?? 0;
   const conDato = new Set([...puntos.map((x) => x.id), ...muestras.keys(), ...tHidro.map((x) => x.estacionId)]);
   const sinDato = [...aire, ...agua, ...hidro].flatMap((s) => {
-    const l = conDato.has(s.estacionId) ? null : lugar(s.estacionId, false);
+    const l = conDato.has(s.estacionId) ? null : lugar(s.estacionId);
     return l ? [{ ...l, desde: s.desde, hasta: s.hasta }] : [];
   });
 
@@ -260,8 +247,6 @@ export async function consultarVisor(sp: Busqueda): Promise<Visor | null> {
     puntos,
     tramos: tramosConPuntos(puntos),
     limites: geografia().limites,
-    sinCoordenadas,
-    fuera,
     cuentas: { AIRE: { total: aire.length, conDato: recientes }, MDC: { total: agua.length, conDato: muestras.size }, RHC: { total: hidro.length, conDato: tHidro.length } },
     sinDato,
   };
