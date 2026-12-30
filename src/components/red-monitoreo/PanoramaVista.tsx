@@ -204,7 +204,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-1.5 lg:col-span-2">
         <div role="group" aria-label="Vista del mapa" className="flex flex-wrap gap-1">
           {(Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => (
-            <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className={`rounded px-2 py-1.5 text-xs font-medium ${k === vista ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+            <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className={`flex flex-col items-center gap-1 rounded px-2 py-1 text-xs font-medium ${k === vista ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+              <Emblema de={VISTAS_RELIEVE[k].nombre} className="h-8 w-8" />
               {VISTAS_RELIEVE[k].nombre}
             </button>
           ))}
@@ -216,7 +217,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       </div>
       {!completa && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-stone-200 px-4 py-2 lg:col-span-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900"><Emblema de={v.nombre} className="h-8 w-8" />{v.nombre}</h2>
+          <h2 className="sr-only">{v.nombre}</h2>
           <DescripcionSeccion descripcion={descripciones[vista]} />
         </div>
       )}

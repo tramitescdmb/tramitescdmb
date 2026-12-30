@@ -61,7 +61,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente 
           </ol>
         </div>
       )}
-      <p className="mt-4 text-xs leading-relaxed text-stone-600">La DBO5 mide la materia orgánica del agua, como la que traen las aguas residuales: entre más hay, menos oxígeno queda para la vida acuática. Cada cifra vale para el día de la muestra. Orienta dónde verificar; no prueba quién causa la carga ni equivale a la del año.</p>
+      <p className="mt-4 text-xs leading-relaxed text-stone-600">La DBO5 mide la materia orgánica del agua, como la que traen las aguas residuales. Entre más hay, menos oxígeno queda para la vida acuática. Cada cifra corresponde al día en que se tomó la muestra, no a todo el año. Con estas cifras se decide qué puntos visitar primero; de dónde viene la contaminación se establece en la visita.</p>
     </TarjetaTablero>
   );
 }

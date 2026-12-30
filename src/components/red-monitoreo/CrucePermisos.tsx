@@ -62,7 +62,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
           frases={[
             ...(orden.sobran ? ["Los vertimientos van primero, porque son los que descargan en el agua. Se verifica si cumplen lo autorizado y si están aguas arriba del punto."] : []),
             "Una concesión toma agua. Cerca de un punto que no cumple, conviene comparar el uso autorizado con la calidad medida.",
-            "La cercanía orienta la revisión. No prueba que el trámite aporte la carga.",
+            "La cercanía sirve para saber qué expedientes revisar primero. Que un trámite esté cerca no significa que aporte la carga.",
           ]}
         />
       )}
