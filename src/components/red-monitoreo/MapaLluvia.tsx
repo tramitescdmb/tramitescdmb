@@ -6,10 +6,10 @@ import { alVerse, dibujarMunicipios } from "@/components/red-monitoreo/capa-muni
 
 /** Diferencia frente a lo normal, de más seco (café) a más lluvioso (azul). */
 const ESCALA = [
-  { desde: -Infinity, color: "#a6611a", texto: "40 % o más por debajo" },
-  { desde: -40, color: "#dfc27d", texto: "20 a 40 % por debajo" },
-  { desde: -20, color: "#f5f5f4", texto: "Cerca de lo normal (±20 %)" },
-  { desde: 20, color: "#92c5de", texto: "20 a 40 % por encima" },
+  { desde: -Infinity, color: "#a6611a", texto: "Más de 40 % por debajo" },
+  { desde: -40, color: "#dfc27d", texto: "Más de 20 % y hasta 40 % por debajo" },
+  { desde: -20, color: "#f5f5f4", texto: "Cerca de lo normal: hasta 20 % por debajo y menos de 20 % por encima" },
+  { desde: 20, color: "#92c5de", texto: "De 20 % a menos de 40 % por encima" },
   { desde: 40, color: "#2166ac", texto: "40 % o más por encima" },
 ];
 

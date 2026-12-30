@@ -253,7 +253,7 @@ function metodo(d: Definicion, r: Resultado): string[] {
     ...(d.grafica === "estaciones" ? ["Cada estación se resume con los datos que tiene en el periodo, y el número junto a su nombre dice cuántos son. No todas midieron las mismas fechas."] : []),
     ...(datos.some((x) => x.red !== "MDC" && x.p.codigo !== "CAUDAL") ? [`En lo que se mide a diario, un mes o un año entra con dato en el ${FRACCION_MES * 100} % de sus días o más.`] : []),
     ...(datos.some((x) => x.red === "MDC") ? ["En las corrientes, un resultado «menor que» del laboratorio entra con el valor de ese límite."] : []),
-    ...(r.tipo === "cruce" ? ["La relación es la correlación de Spearman dentro de cada sitio, reunida con la transformación de Fisher. Se considera clara si pasa de 0,2 y la probabilidad de que se deba al azar es menor del 5 %, después de descontar que un valor se parece al anterior."] : []),
+    ...(r.tipo === "cruce" ? ["La relación es la correlación de Spearman dentro de cada sitio, reunida con la transformación de Fisher. Se considera clara si pasa de 0,2 y si, en caso de no haber relación, una igual o más fuerte saldría en menos de 5 de cada 100 casos, después de descontar que un valor se parece al anterior."] : []),
   ];
 }
 

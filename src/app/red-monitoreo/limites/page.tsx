@@ -1,3 +1,4 @@
+import { MESES } from "@/lib/red-monitoreo-estadistica";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, CalendarRange, ClipboardCheck, Search, TrendingUp } from "lucide-react";
@@ -160,13 +161,13 @@ export default async function LimitesPage({ searchParams }: { searchParams: Prom
         rotulo="Resultados de la norma"
         resultados={[
           { nombre: "Cumplimiento por estación", icono: "Por estación", contenido: (
-      <TarjetaTablero icon={ClipboardCheck} titulo="Cumplimiento por estación" descripcion={`Resolución 2254 de 2017, artículo 2 y tabla 1. Año ${anio}`} detalle={FICHAS_LIMITES.estaciones}>
+      <TarjetaTablero icon={ClipboardCheck} titulo="Cumplimiento por estación" descripcion={`Resolución 2254 de 2017, artículo 2 y tabla 1. ${alcance}`} detalle={FICHAS_LIMITES.estaciones}>
         <Tabla limites={LIMITES.filter((l) => delAnio.some((c) => c.limite === l))} estaciones={estaciones} comparaciones={delAnio} anio={anio} />
       </TarjetaTablero>
           ) },
           ...resultadoComentario(comentarioLimites({ comparaciones: delAnio, anio, parcial, nombre: (id) => cortos.get(id) ?? id })),
           ...(con2030.length > 0 ? [{ nombre: "Comparación con los niveles de 2030", icono: "Frente a los niveles de 2030", contenido: (
-        <TarjetaTablero icon={CalendarRange} titulo="Comparación con los niveles de 2030" descripcion={`Resolución 2254 de 2017, artículo 3 y tabla 2. Año ${anio}`} detalle={FICHAS_LIMITES.desde2030}>
+        <TarjetaTablero icon={CalendarRange} titulo="Comparación con los niveles de 2030" descripcion={`Resolución 2254 de 2017, artículo 3 y tabla 2. ${alcance}`} detalle={FICHAS_LIMITES.desde2030}>
           <Tabla limites={con2030} estaciones={estaciones.filter((e) => delAnio.some((c) => c.dato.estacionId === e.id && c.resultado2030))} comparaciones={delAnio} con2030 anio={anio} />
         </TarjetaTablero>
           ) }] : []),
@@ -182,6 +183,7 @@ export default async function LimitesPage({ searchParams }: { searchParams: Prom
                 {anios.map((a) => (
                   <th key={a} scope="col" className="min-w-14 font-medium">
                     {a}
+                    {ultimo.startsWith(String(a)) && !ultimo.endsWith("12-31") && <span className="block font-normal">hasta {MESES[Number(ultimo.slice(5, 7)) - 1]}</span>}
                   </th>
                 ))}
               </tr>

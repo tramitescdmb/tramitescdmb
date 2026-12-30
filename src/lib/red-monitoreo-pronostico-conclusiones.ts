@@ -64,7 +64,7 @@ export function razones(estaciones: EstacionPronostico[], p: Parametro, hoy: str
           {
             titulo: "Puntos de calor en la región",
             cifra: `${total.toLocaleString("es-CO")} en cinco días`,
-            texto: `Son posibles incendios que detectó el satélite a 300 km o menos de la jurisdicción${veces === null ? "" : `. En ${mes} lo usual son ${numero(Math.round(delMes!))}: ${veces >= 1.2 ? `hay ${decimales(veces, 1)} veces esa cantidad` : veces <= 0.8 ? "hay menos de lo usual" : "la cantidad es similar"}`}.`,
+            texto: `Son posibles incendios que detectó el satélite a 300 km o menos de la jurisdicción${veces === null ? "" : `. En ${mes}, lo usual en cinco días son ${numero(Math.round(delMes!))}: ${veces >= 1.2 ? `hay ${decimales(veces, 1)} veces esa cantidad` : veces <= 0.8 ? "hay menos de lo usual" : "la cantidad es similar"}`}.`,
           },
         ]),
     ...(diferencias.length === 0
