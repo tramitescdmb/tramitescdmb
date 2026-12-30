@@ -217,15 +217,15 @@ export const SECCIONES_MODULO: Record<ConMenu, Seccion[]> = {
     ]),
     { nombre: "Consulta de datos", href: "/red-monitoreo", encuentra: "Las mediciones de cualquier parámetro, estación y fecha: gráficas, índice de cada día, ficha de la estación y mapa. Se descargan en PDF y CSV.", guia: "red-consultar", tambien: ["consulta"] },
     ...en("Cumplimiento normativo", [
-      { nombre: "Niveles máximos permisibles del aire", href: "/red-monitoreo/limites", encuentra: "Si cada estación cumplió la norma en el año, cuántas veces la superó y cómo quedaría con los niveles de 2030.", guia: "red-limites-aire", tambien: ["niveles máximos", "límites del aire"] },
+      { nombre: "Niveles máximos permisibles del aire", href: "/red-monitoreo/limites", encuentra: "Si cada estación cumplió la norma en el año, cuántas veces superó el límite y si ya cumpliría los límites más estrictos que serán obligatorios a partir de 2030.", guia: "red-limites-aire", tambien: ["niveles máximos", "límites del aire"] },
       { nombre: "Episodios de contaminación del aire", href: "/red-monitoreo/niveles", encuentra: "Los días en que el aire llegó a prevención, alerta o emergencia, en qué estación y cuánto duraron.", requiere: "RED_DESCARGA", guia: "red-niveles", tambien: ["episodios"] },
       { nombre: "Objetivos de calidad del recurso hídrico", href: "/red-monitoreo/rios", encuentra: "Si el agua de cada río o quebrada cumple el objetivo de su tramo, punto por punto y año por año.", guia: "red-rios", tambien: ["objetivos de calidad", "corrientes"] },
       { nombre: "Marco normativo", href: "/red-monitoreo/normativa", encuentra: "Las normas del aire y del agua, con el enlace a su texto oficial, y el objetivo de cada tramo.", guia: "red-normativa", tambien: ["normas", "normativa"] },
     ]),
     ...en("Minería de datos", [
-      { nombre: "Análisis", href: "/red-monitoreo/mineria", encuentra: "Tendencia por años, comportamiento por mes y día, efecto de la lluvia y comparación entre estaciones. «Inferencia técnica» da la causa más probable.", requiere: "RED_MINERIA", guia: "red-mineria", tambien: ["análisis estadístico", "inferencia técnica"] },
+      { nombre: "Análisis", href: "/red-monitoreo/mineria", encuentra: "Tendencia por años, comportamiento por mes y día, efecto de la lluvia y comparación entre estaciones. «Inferencia técnica» da la explicación más probable.", requiere: "RED_MINERIA", guia: "red-mineria", tambien: ["análisis estadístico", "inferencia técnica"] },
       { nombre: "Hallazgos del mes", href: "/red-monitoreo/avanzado/hallazgos", encuentra: "Lo que se apartó de lo usual en el mes y las estaciones por revisar primero.", requiere: "RED_MINERIA", guia: "red-hallazgos", tambien: ["hallazgos"] },
-      { nombre: "Incendios y calidad del aire", href: "/red-monitoreo/avanzado/incendios", encuentra: "Dónde y cuándo hubo incendios, y si el material particulado aumentó esos días.", requiere: "RED_MINERIA", guia: "red-incendios", tambien: ["incendios"] },
+      { nombre: "Incendios y calidad del aire", href: "/red-monitoreo/avanzado/incendios", encuentra: "Los puntos de incendio que registró el satélite, y si el material particulado aumentó esos días.", requiere: "RED_MINERIA", guia: "red-incendios", tambien: ["incendios"] },
       { nombre: "Pronóstico del aire", href: "/red-monitoreo/avanzado/pronostico", encuentra: "Qué tan probable es que el aire supere el nivel permitido, por estación, y qué tan confiable ha sido el cálculo.", requiere: "RED_MINERIA", guia: "red-pronostico", tambien: ["pronóstico"] },
       { nombre: "Simulador del ICA7", href: "/red-monitoreo/avanzado/simulador", encuentra: "Cómo cambiaría la calidad del agua de una corriente si bajara la contaminación.", requiere: "RED_MINERIA", guia: "red-simulador", tambien: ["simulador"] },
       { nombre: "Procesamiento", href: "/red-monitoreo/avanzado/procesamiento", encuentra: "Cuántos datos hay cargados, cómo se revisan y qué técnicas se aplican.", requiere: "RED_MINERIA", guia: "red-procesamiento", tambien: ["procesamiento de datos"] },
@@ -234,7 +234,7 @@ export const SECCIONES_MODULO: Record<ConMenu, Seccion[]> = {
       { nombre: "Lluvia", href: "/red-monitoreo/satelite", encuentra: "La lluvia del mes en cada municipio frente a lo normal, y la de los últimos 24 meses.", guia: "red-satelitales", tambien: ["lluvia por satélite"] },
       { nombre: "Temperatura", href: "/red-monitoreo/satelite/temperatura", encuentra: "La temperatura del mes en cada municipio y la de los últimos 24 meses.", guia: "red-satelitales" },
       { nombre: "Viento", href: "/red-monitoreo/satelite/viento", encuentra: "De dónde vino el viento en cada estación y en la región.", guia: "red-satelitales" },
-      { nombre: "Polvo y aerosoles", href: "/red-monitoreo/satelite/polvo", encuentra: "El polvo que llegó de otras regiones, por día y por mes.", guia: "red-satelitales", tambien: ["polvo"] },
+      { nombre: "Polvo y aerosoles", href: "/red-monitoreo/satelite/polvo", encuentra: "El polvo que llega de otras regiones, según modelos y satélites.", guia: "red-satelitales", tambien: ["polvo"] },
     ]),
     ...en("Informes", [
       { nombre: "Calidad del aire", href: "/red-monitoreo/informes?red=AIRE", encuentra: "El informe técnico del aire, con cuadros, cálculos y normas. Se descarga en Word.", requiere: "RED_DESCARGA", guia: "red-informes", tambien: ["informe del aire"] },

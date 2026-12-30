@@ -27,7 +27,18 @@ describe("guía paso a paso", () => {
 
   it("textos cortos, sin preguntas ni palabras que no van en el módulo", () => {
     const textos = [...guias.map(([, g]) => g), menu].flatMap((g) => [g.nombre, ...g.pasos.flatMap((p) => [p.titulo, p.texto, p.haga ?? "", ...(p.encuentra ?? []).flat()])]);
-    expect(textos.filter((t) => t.length > 290 || /[¿?]|Oracle|geovisor|histórico/i.test(t))).toEqual([]);
+    expect(textos.filter((t) => t.length > 290 || /[¿?]|Oracle|geovisor|histórico|resoluci[oó]n|\bres\.|decreto|acuerdo|art[ií]culo|\btabla \d|desde 2030|el botón\.|\bnota\b|causa más probable|reunión|adjuntar|list[oa]s? para/i.test(t))).toEqual([]);
+  });
+
+  it("cada parte se nombra como se lee en la pantalla y ningún paso repite a otro", () => {
+    const fuentes = codigo + readdirSync("src/lib").filter((f) => f.startsWith("red-monitoreo") && !f.includes("guia-pasos")).map((f) => readFileSync(`src/lib/${f}`, "utf8")).join("\n") + readFileSync("src/lib/asistente/guias-red-monitoreo.ts", "utf8");
+    const genericos = ["Los demás nombres de la lista", "Los guardados", "Plantillas", "Filtros", "Gráfica y tabla", "Páramo y áreas protegidas"];
+    const nombres = guias.flatMap(([ruta, g]) => g.pasos.flatMap((p) => (p.encuentra ?? []).flatMap(([n]) => n.split(", ").map((x) => [ruta, x] as const))));
+    expect(nombres.filter(([, n]) => !genericos.includes(n) && !fuentes.toLowerCase().includes(n.toLowerCase()))).toEqual([]);
+    for (const [ruta, g] of guias) {
+      expect(new Set(g.pasos.map((p) => p.titulo)).size, ruta).toBe(g.pasos.length);
+      expect(new Set(g.pasos.map((p) => p.texto)).size, ruta).toBe(g.pasos.length);
+    }
   });
 
   it("toda pantalla tiene guía y empieza por lo que se encuentra en ella", () => {
