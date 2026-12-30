@@ -51,7 +51,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
   },
   "/red-monitoreo/tablero": {
     nombre: "Tablero por red",
-    sigue: "/red-monitoreo/visor",
+    sigue: "/red-monitoreo/sismos",
     pasos: [
       AQUI("El resumen de una red, con su mapa y sus resultados.", [["Calidad del aire", "cómo está el aire en cada estación"], ["Corrientes hídricas", "cómo está el agua en cada punto"], ["Hidrometeorología", "cuánto ha llovido"]]),
       { ...REDES, texto: `${REDES.texto} Cada cuadro trae su último dato.` },
@@ -62,7 +62,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
   },
   "/red-monitoreo/sismos": {
     nombre: "Sismos",
-    sigue: "/red-monitoreo",
+    sigue: "/red-monitoreo/visor",
     pasos: [
       AQUI("Los sismos que registraron las estaciones de la jurisdicción y cuánto se movió el suelo en cada una.", [["Cuánto se movió el suelo", "lo que midió cada estación con el sismo elegido"], ["Últimos sismos", "fecha, magnitud, lugar, profundidad y movimiento de cada uno"], ["Sismos por mes", "cuántos hubo cada mes"], ["Estaciones sísmicas de la jurisdicción", "cuáles están enviando señal"]]),
       { en: '[aria-label="Jurisdicción o municipio"]', titulo: "El lugar", texto: "Toda la jurisdicción o un municipio con estación.", haga: "Toque un municipio." },
@@ -76,7 +76,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
   },
   "/red-monitoreo/visor": {
     nombre: "Visor",
-    sigue: "/red-monitoreo/sismos",
+    sigue: "/red-monitoreo",
     pasos: [
       AQUI("Un mapa con las estaciones y los puntos de muestreo de las tres redes.", [["Calidad del aire, Corrientes hídricas, Hidrometeorología", "cada red se puede mostrar u ocultar"], ["Buscar, Capas, Medir", "las herramientas del mapa"], ["Reporte (PDF), CSV", "las descargas"]]),
       { en: '[aria-label="Redes en el mapa"]', titulo: "Qué se ve en el mapa", texto: "La casilla muestra u oculta cada red. La lista cambia el dato que se pinta.", haga: "Quite la marca de una red y mire el mapa." },
