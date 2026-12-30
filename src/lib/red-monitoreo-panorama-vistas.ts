@@ -24,21 +24,21 @@ export const ALTURAS: [number, string][] = [
 ];
 const LLUVIA: [number, Paso][] = [
   [0.6, { fondo: "#f0a35e", nombre: "40 % o más por debajo de lo normal" }],
-  [0.8, { fondo: "#f8d3a8", nombre: "20 a 40 % por debajo" }],
-  [1.2, { fondo: "#e6efe3", nombre: "Normal (±20 %)" }],
-  [1.4, { fondo: "#a9d3f0", nombre: "20 a 40 % por encima" }],
-  [Infinity, { fondo: "#5fa8dc", nombre: "40 % o más por encima" }],
+  [0.8, { fondo: "#f8d3a8", nombre: "De 20 % a menos de 40 % por debajo" }],
+  [1.2, { fondo: "#e6efe3", nombre: "Normal: menos de 20 % por debajo y hasta 20 % por encima" }],
+  [1.4, { fondo: "#a9d3f0", nombre: "Más de 20 % y hasta 40 % por encima" }],
+  [Infinity, { fondo: "#5fa8dc", nombre: "Más de 40 % por encima" }],
 ];
 const INCENDIOS: [number, Paso][] = [
   [0, { fondo: "#e6efe3", nombre: "Ninguno" }],
-  [5, { fondo: "#fbe0b5", nombre: "Hasta 5" }],
-  [20, { fondo: "#f6b26b", nombre: "5 a 20" }],
+  [5, { fondo: "#fbe0b5", nombre: "1 a 5" }],
+  [20, { fondo: "#f6b26b", nombre: "6 a 20" }],
   [Infinity, { fondo: "#e2774a", nombre: "Más de 20" }],
 ];
 const TERRITORIO: [number, Paso][] = [
   [0, { fondo: "#efece2", nombre: "Sin páramo ni área protegida" }],
   [0.15, { fondo: "#d9ecd9", nombre: "Hasta 15 %" }],
-  [0.4, { fondo: "#a5d6b4", nombre: "15 a 40 %" }],
+  [0.4, { fondo: "#a5d6b4", nombre: "Más de 15 % y hasta 40 %" }],
   [Infinity, { fondo: "#5fb98a", nombre: "Más de 40 %" }],
 ];
 const CARGA: [number, Paso][] = [
@@ -58,7 +58,7 @@ export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; 
     nombre: "Calidad del agua",
     mide: "Resultados que cumplen el objetivo de calidad de su tramo",
     de: (f) => (f.agua?.evaluados ? { fondo: claseAgua(f.agua.cumplen / f.agua.evaluados).fondo, nombre: "" } : null),
-    leyenda: [{ fondo: "#5fb98a", nombre: "80 % o más" }, { fondo: "#f6d96b", nombre: "60 a 80 %" }, { fondo: "#ee9a7e", nombre: "Menos de 60 %" }],
+    leyenda: [{ fondo: "#5fb98a", nombre: "80 % o más" }, { fondo: "#f6d96b", nombre: "60 % a menos de 80 %" }, { fondo: "#ee9a7e", nombre: "Menos de 60 %" }],
   },
   avance: { nombre: "Avance entre años", mide: "Cambio del cumplimiento en cada punto", de: null, leyenda: ORDEN_SENTIDO.map((k) => ({ fondo: SENTIDOS[k].fondo, nombre: SENTIDOS[k].nombre })) },
   carga: {

@@ -73,8 +73,12 @@ export const TECNICAS = {
         latex: formula`z = \frac{\left|U - \frac{n_1 n_2}{2}\right| - 0{,}5}{\sigma_U}`,
         explica: "Distancia estandarizada entre U y su valor esperado, con corrección de continuidad. Los grupos difieren con z ≥ 1,96 (95 % de confianza).",
       },
+      {
+        latex: formula`z_c = z\sqrt{\frac{1 - r_C\,r_L}{1 + r_C\,r_L}}`,
+        explica: "Los días seguidos se parecen entre sí, así que cuentan menos que días independientes. z se reduce con el parecido de cada día con el anterior, y z_c es el que se compara con 1,96.",
+      },
     ],
-    donde: "R₁: suma de los rangos de los días con lluvia; n₁ y n₂: días con lluvia y sin lluvia; σ: desviación estándar de U, corregida por valores repetidos.",
+    donde: "r_C y r_L: correlación de un día con el siguiente en la concentración (sin el promedio de su grupo) y en la presencia de lluvia; R₁: suma de los rangos de los días con lluvia; n₁ y n₂: días con lluvia y sin lluvia; σ: desviación estándar de U, corregida por valores repetidos.",
   },
   rachas: {
     tarea: "Detección de eventos",

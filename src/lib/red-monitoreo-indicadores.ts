@@ -14,12 +14,12 @@ export const desviacion = (xs: number[]) => Math.sqrt(xs.reduce((s, x) => s + (x
 const grado = (x: number, cortes: [number, string][], ultimo: string) => cortes.find(([tope]) => x < tope)?.[1] ?? ultimo;
 export const fuerza = (r: number) => grado(Math.abs(r), [[0.2, "muy débil"], [0.4, "débil"], [0.6, "moderada"], [0.8, "fuerte"]], "muy fuerte");
 
-function significancia(p: number, sinEfecto: string): Indicador {
+function significancia(p: number, sinEfecto: string, que = "una diferencia como esta"): Indicador {
   return {
     nombre: "Valor p",
     valor: p < 0.001 ? "< 0,001" : decimales(p, 3),
-    mide: `Probabilidad de obtener este resultado por azar si ${sinEfecto}. Límite usado: 0,05.`,
-    lectura: p < 0.05 ? "Menor de 0,05: el resultado no se explica por azar (es estadísticamente significativo)." : "0,05 o más: el resultado puede deberse al azar (no es significativo).",
+    mide: `Probabilidad de obtener ${que} o mayor si ${sinEfecto}. Límite usado: 0,05.`,
+    lectura: p < 0.05 ? "Menor de 0,05: el resultado es estadísticamente significativo." : "0,05 o más: con estos datos no se comprueba el resultado (no es estadísticamente significativo).",
   };
 }
 
@@ -49,7 +49,7 @@ export function deTendencia(m: Mineria, { unidad }: Contexto): Indicador[] {
       mide: "S estandarizado. Región crítica al 95 % de confianza: |Z| ≥ 1,96.",
       lectura: Math.abs(t.z) >= 1.96 ? `Queda fuera del intervalo: hay tendencia ${t.z > 0 ? "al aumento" : "a la disminución"}.` : "Queda dentro del intervalo: no hay tendencia significativa.",
     },
-    significancia(t.p, "no hubiera tendencia"),
+    significancia(t.p, "no hubiera tendencia", "un cambio como este"),
     {
       nombre: "Pendiente de Sen (b)",
       valor: `${cambio(t.porAnio)} ${unidad} por año`,
@@ -72,7 +72,7 @@ export function deMeses(m: Mineria): Indicador[] {
   return [
     { nombre: "H de Kruskal-Wallis", valor: decimales(h, 1), mide: "Separación de los rangos medios entre meses. Valor crítico con 11 grados de libertad: 19,68.", lectura: h > 19.68 ? `Es ${numero(h / 19.68)} veces el valor crítico: al menos un mes difiere de los demás.` : "No alcanza el valor crítico: los meses no se distinguen entre sí." },
     significancia(p, "los doce meses fueran iguales"),
-    { nombre: "Épsilon cuadrado (ε²)", valor: decimales(epsilon), mide: "Tamaño del efecto: fracción de la varianza de los rangos explicada por el mes, de 0 a 1. Efecto grande desde 0,26.", lectura: `El ${porcentaje(epsilon)} de la variación del orden de los datos, de menor a mayor, corresponde al mes; el resto, a diferencias entre años. No indica la causa. ${p < 0.05 ? `Efecto ${grado(epsilon, [[0.08, "pequeño"], [0.26, "medio"]], "grande")}.` : "La prueba no es significativa."}` },
+    { nombre: "Épsilon cuadrado (ε²)", valor: decimales(epsilon), mide: "Tamaño del efecto: fracción de la varianza de los rangos explicada por el mes, de 0 a 1. Efecto grande desde 0,26.", lectura: `El ${porcentaje(epsilon)} de la variación del orden de los datos, de menor a mayor, corresponde al mes; el resto, a otras diferencias, entre ellas las de un año a otro. No indica la causa. ${p < 0.05 ? `Efecto ${grado(epsilon, [[0.08, "pequeño"], [0.26, "medio"]], "grande")}.` : "La prueba no es significativa."}` },
     forma,
   ];
 }
@@ -96,7 +96,7 @@ export function deLluvia(m: Mineria, c: Contexto): Indicador[] {
   return [
     { nombre: "Probabilidad de superioridad (U / n₁n₂)", valor: decimales(l.superioridad), mide: `Tamaño del efecto: probabilidad de que un día con lluvia supere en concentración a uno sin lluvia. Sin efecto: 0,50.${donde}`, lectura: `Efecto ${grado(Math.abs(l.superioridad - 0.5), [[0.06, "despreciable"], [0.14, "pequeño"], [0.21, "medio"]], "grande")}.` },
     { nombre: "z", valor: decimales(Math.abs(l.z)), mide: "U estandarizado. Región crítica al 95 % de confianza: z ≥ 1,96.", lectura: Math.abs(l.z) >= 1.96 ? "Los dos grupos de días difieren." : "Los dos grupos de días no difieren." },
-    significancia(l.p, "la lluvia no cambiara la concentración"),
+    significancia(l.p, "la concentración fuera igual en los días con lluvia y sin ella"),
   ];
 }
 

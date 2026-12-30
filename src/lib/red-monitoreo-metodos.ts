@@ -118,7 +118,7 @@ export const METODOS: Metodo[] = [
       "En cada estación se ajusta una regresión entre la concentración diaria, esos dos conteos y el ciclo anual. Hay un ajuste para cada día de anticipación, que usa solo los incendios conocidos hasta la víspera.",
       "El ajuste se comprueba mes a mes: cada mes se estima solo con los meses anteriores a él y se compara con lo medido.",
       "Se publica el día con seis meses comprobados o más en que los incendios reducen el error 10 % o más frente al mismo ajuste sin ellos.",
-      "El intervalo y la probabilidad de superar el límite salen de los errores de esa comprobación.",
+      "El intervalo y la probabilidad de superar el límite salen de los errores de esa comprobación. El intervalo se ensancha hasta que, en los días ya comprobados, contenga al menos 8 de cada 10 valores medidos.",
     ],
     formulas: [
       { latex: String.raw`\ln C = T_d + e\,\ln(1+F_{100}) + f\,\ln(1+F_{300})`, explica: "C: concentración estimada; T: ciclo anual; F₁₀₀ y F₃₀₀: detecciones de cinco días hasta 100 km del límite de la jurisdicción, incluida ella, y entre 100 y 300 km; e, f: coeficientes de la estación, por mínimos cuadrados." },
@@ -129,7 +129,6 @@ export const METODOS: Metodo[] = [
     error: [
       "El error crece con la anticipación y se vuelve a medir con cada sincronización.",
       "En PM2.5, con los datos de septiembre de 2022 a diciembre de 2025, el error del mismo día fue de ±2,6 a ±3,3 µg/m³ y a cuatro días, de ±3,3 a ±4,0.",
-      "El intervalo publicado contiene cerca del 75 % de los días comprobados, por debajo de su cobertura nominal de 80 %.",
       "Incertidumbre expandida de los equipos, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5 y ±1,78 en ozono.",
     ],
     limitaciones: [

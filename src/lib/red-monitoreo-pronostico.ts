@@ -8,6 +8,8 @@ export const MESES_COMPROBADOS = 6;
 export const MEJORA_MINIMA = 0.1;
 /** Parte de los días que debe caer dentro del intervalo. */
 export const COBERTURA = 0.8;
+/** Amplitudes que se prueban, de menor a mayor, hasta que el intervalo cumpla la cobertura en los días comprobados. */
+const NIVELES_INTERVALO = [0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96];
 
 /** `x` son los incendios de los días anteriores, en logaritmo: hasta 100 km de la jurisdicción, incluida ella, y entre 100 y 300 km. */
 export type Par = { fecha: string; medido: number; x: number[] };
@@ -25,6 +27,8 @@ export type Comprobacion = {
   sesgo: number;
   /** Parte de los días dentro del intervalo; null si no hubo días con qué formarlo antes. */
   cobertura: number | null;
+  /** Amplitud con la que se forma el intervalo: la menor que alcanzó la cobertura en los días comprobados. */
+  nivel: number;
   /** Residuos fuera de muestra, en logaritmo y ordenados: de ahí sale el intervalo. */
   residuos: number[];
   /** Promedio medido y estimado de cada mes comprobado. */
@@ -98,7 +102,7 @@ function cuantil(ordenados: number[], q: number): number {
   return ordenados[bajo] + (ordenados[alto] - ordenados[bajo]) * (i - bajo);
 }
 
-const extremos = (residuos: number[]) => [cuantil(residuos, (1 - COBERTURA) / 2), cuantil(residuos, (1 + COBERTURA) / 2)];
+const extremos = (residuos: number[], nivel: number) => [cuantil(residuos, (1 - nivel) / 2), cuantil(residuos, (1 + nivel) / 2)];
 
 /**
  * Cada mes se estima solo con los días anteriores a ese mes, como ocurriría en la práctica.
@@ -110,7 +114,7 @@ export function comprobar(pares: Par[]): Comprobacion | null {
   for (const p of pares) porMes.set(p.fecha.slice(0, 7), [...(porMes.get(p.fecha.slice(0, 7)) ?? []), p]);
   const errores: number[] = [];
   const ciclos: number[] = [];
-  const dentro: number[] = [];
+  const dentro: number[][] = NIVELES_INTERVALO.map(() => []);
   let residuos: number[] = [];
   let anteriores: Par[] = [];
   const mensuales: Comprobacion["porMes"] = [];
@@ -119,13 +123,13 @@ export function comprobar(pares: Par[]): Comprobacion | null {
     const a = ajustar(anteriores);
     const ciclo = ajustar(anteriores.map((p) => ({ ...p, x: [] })));
     if (a && ciclo) {
-      const rango = residuos.length >= 30 ? extremos(residuos) : null;
+      const rangos = residuos.length >= 30 ? NIVELES_INTERVALO.map((n) => extremos(residuos, n)) : null;
       const nuevos = dias.map((d) => {
         const e = enLogaritmo(a, d.fecha, d.x);
         const r = Math.log(d.medido) - e;
         errores.push(Math.exp(e) - d.medido);
         ciclos.push(Math.abs(Math.exp(enLogaritmo(ciclo, d.fecha, [])) - d.medido));
-        if (rango) dentro.push(r >= rango[0] && r <= rango[1] ? 1 : 0);
+        rangos?.forEach(([bajo, alto], i) => dentro[i].push(r >= bajo && r <= alto ? 1 : 0));
         return r;
       });
       residuos = [...residuos, ...nuevos].sort((x, y) => x - y);
@@ -138,6 +142,9 @@ export function comprobar(pares: Par[]): Comprobacion | null {
   if (!errores.length) return null;
   const error = media(errores.map(Math.abs));
   const errorCiclo = media(ciclos);
+  const coberturas = dentro.map((xs) => (xs.length ? media(xs) : null));
+  const primero = coberturas.findIndex((c) => c !== null && c >= COBERTURA);
+  const elegido = primero >= 0 ? primero : coberturas[0] === null ? 0 : NIVELES_INTERVALO.length - 1;
   return {
     dias: errores.length,
     meses: mensuales.length,
@@ -145,7 +152,8 @@ export function comprobar(pares: Par[]): Comprobacion | null {
     errorCiclo,
     mejora: errorCiclo > 0 ? 1 - error / errorCiclo : 0,
     sesgo: media(errores),
-    cobertura: dentro.length ? media(dentro) : null,
+    cobertura: coberturas[elegido],
+    nivel: NIVELES_INTERVALO[elegido],
     residuos,
     porMes: mensuales,
     porDia: diarios,
@@ -161,7 +169,7 @@ export const efectoIncendios = (a: Ajuste, x: number[], referencia: Par[]): numb
 
 /** Valor más probable (mediana) de un día, con el intervalo que dejan los errores ya observados. */
 export function estimar(a: Ajuste, c: Comprobacion, fecha: string, incendios: number[], limite?: number): Estimado {
-  const [bajo, alto] = extremos(c.residuos);
+  const [bajo, alto] = extremos(c.residuos, c.nivel);
   const e = enLogaritmo(a, fecha, incendios.map(Math.log1p));
   return {
     fecha,

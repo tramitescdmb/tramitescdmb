@@ -226,6 +226,26 @@ export function friedman(bloques: number[][]): Prueba | null {
   return { p: colaChi2(valor, k - 1), valor, n };
 }
 
+/**
+ * En cuántos años el mes `mes` quedó entre los tres más altos de ese año. Cuentan los años con ese mes y diez
+ * meses o más. Con tres años o más y tres de cada cuatro, se dice que el ciclo se repite.
+ */
+export function mesAltoPorAnio(filas: { valores: (number | null)[] }[], mes: number): { veces: number; de: number; repite: boolean } {
+  const anios = filas.filter((f) => f.valores[mes] !== null && f.valores.filter((v) => v !== null).length >= 10);
+  const veces = anios.filter((f) => f.valores.filter((v) => v !== null && v > f.valores[mes]!).length < 3).length;
+  return { veces, de: anios.length, repite: anios.length >= 3 && veces >= anios.length * 0.75 };
+}
+
+/** Parecido de cada día con el anterior: correlación entre días consecutivos. */
+function persistenciaDiaria(fechas: string[], xs: number[]): number {
+  const pares = fechas.flatMap((f, i) => (i && Date.parse(f) - Date.parse(fechas[i - 1]) === 86_400_000 ? [[xs[i - 1], xs[i]]] : []));
+  if (pares.length < 30) return 0;
+  const [ma, mb] = [media(pares.map((p) => p[0])), media(pares.map((p) => p[1]))];
+  const suma = (g: (a: number, b: number) => number) => pares.reduce((s, [a, b]) => s + g(a - ma, b - mb), 0);
+  const base = Math.sqrt(suma((a) => a * a) * suma((_, b) => b * b));
+  return base > 0 ? suma((a, b) => a * b) / base : 0;
+}
+
 /** ¿Difieren dos grupos? Mann-Whitney con aproximación normal. */
 export function mannWhitney(a: number[], b: number[]): { p: number; u: number; z: number } {
   const n = a.length + b.length;
@@ -306,14 +326,25 @@ export function efectoLluvia(dias: Dia[], lluvia: Dia[]): EfectoLluvia | null {
   const con: number[] = [];
   const sin: number[] = [];
   const fechas: string[] = [];
+  const valores: number[] = [];
+  const conLluvia: number[] = [];
   for (const d of dias) {
     const l = mm.get(d.fecha);
     if (l === undefined) continue;
     (l >= 1 ? con : sin).push(d.valor);
     fechas.push(d.fecha);
+    valores.push(d.valor);
+    conLluvia.push(l >= 1 ? 1 : 0);
   }
   if (con.length < 30 || sin.length < 30) return null;
-  const prueba = mannWhitney(con, sin);
+  const libre = mannWhitney(con, sin);
+  // Los días seguidos no son independientes: se descuenta la persistencia (Bartlett), como en las asociaciones.
+  // En la concentración se mide sobre lo que queda al quitar el promedio de su grupo, para no confundirla con la diferencia que se prueba.
+  const [mediaCon, mediaSin] = [media(con), media(sin)];
+  const resto = valores.map((v, i) => v - (conLluvia[i] ? mediaCon : mediaSin));
+  const k = Math.max(0, persistenciaDiaria(fechas, resto) * persistenciaDiaria(fechas, conLluvia));
+  const z = libre.z * Math.sqrt((1 - k) / (1 + k));
+  const prueba = { u: libre.u, z, p: probabilidad(z) };
   return { conLluvia: media(con), sinLluvia: media(sin), diasCon: con.length, diasSin: sin.length, desde: fechas[0], hasta: fechas[fechas.length - 1], ...prueba, superioridad: prueba.u / (con.length * sin.length) };
 }
 

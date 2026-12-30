@@ -1,7 +1,7 @@
 import { FRACCION_MES, calcularIca, type Parametro } from "@/lib/red-monitoreo";
 import { sustancia, type Comparada, type Mineria } from "@/lib/red-monitoreo-analisis";
 import { concentracion, temporadas, type AportesIca7, type Asociacion, type VariableIca7 } from "@/lib/red-monitoreo-asociacion";
-import { categoriaAgua, CATEGORIAS_AGUA, losDias, media, MESES, numero } from "@/lib/red-monitoreo-estadistica";
+import { categoriaAgua, CATEGORIAS_AGUA, losDias, media, MESES, mesAltoPorAnio, numero } from "@/lib/red-monitoreo-estadistica";
 import { pulirIndices, decimales, deNombre, enEstacion, fechaTexto, lista, mayuscula, notaAnioParcial, plural, porcentaje, signo, valorP, type Contexto } from "@/lib/red-monitoreo-formato";
 import * as graficas from "@/lib/red-monitoreo-inferencias-graficas";
 import { desviacion, VARIABLES } from "@/lib/red-monitoreo-indicadores";
@@ -167,7 +167,7 @@ export function deTendencia(m: Mineria, c: Contexto): Inferencia | undefined {
       `${anual} fue de ${numero(primero.valor)} ${c.unidad} en ${primero.anio} y de ${numero(ultimo.valor)} ${c.unidad} en ${ultimo.anio}. En el periodo estuvo entre ${numero(Math.min(...valores))} y ${numero(Math.max(...valores))} ${c.unidad}.`,
       c.continua && notaAnioParcial(m.anios, m.hasta),
       `El cambio promedio calculado con los ${t.anios} años es de ${cambio(t.porAnio)} ${c.unidad} por año, con un margen de ${cambio(t.entre[0])} a ${cambio(t.entre[1])}.`,
-      t.sentido === "estable" ? "La prueba estadística no distingue ese cambio de la variación que produce el azar." : "La prueba estadística indica que ese cambio no se explica por el azar.",
+      t.sentido === "estable" ? "La prueba estadística no encuentra una tendencia en esos valores." : "La prueba estadística encuentra una tendencia en esos valores.",
       !m.conjunto && c.p.limiteAnual !== undefined && `En ${ultimo.anio} el valor fue de ${numero(ultimo.valor)} ${c.unidad} y el límite anual es de ${c.p.limiteAnual} ${c.unidad}.`,
     ),
     pruebas: cifras([m.conjunto ? "Kendall regional" : "Mann-Kendall", `Z = ${conSigno(t.z)}; ${valorP(t.p)}`], ["Pendiente de Sen, intervalo de confianza del 95 %", `${cambio(t.entre[0])} a ${cambio(t.entre[1])} ${c.unidad} por año`]),
@@ -200,6 +200,7 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
   const pci = f === "lluvia" ? concentracion(xs) : null;
   const total = xs.reduce((s, x) => s + x, 0);
   const claro = m.pMes !== null && m.pMes.p < 0.05;
+  const anual = mesAltoPorAnio(m.meses, alto);
   // La temporada de quemas y de menor ventilación va de febrero a abril.
   const quemas = f === "particulas" && alto >= 1 && alto <= 3;
   const resto = xs.filter((_, i) => i < 1 || i > 3);
@@ -210,17 +211,18 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
       pci !== null && `El año promedio suma ${numero(total)} ${c.unidad}.`,
       claro && quemas && `Febrero, marzo y abril promedian ${numero(media(xs.slice(1, 4)))} ${c.unidad} y los otros nueve meses ${numero(media(resto))} ${c.unidad}: ${porcentaje(temporada)} de diferencia.`,
       claro && quemas && `En esos tres meses cae el ${porcentaje(QUEMAS)} de los incendios que detectó el satélite a 300 km o menos de la jurisdicción (NASA, ${ARCHIVO_INCENDIOS}).`,
-      m.pMes && (claro ? `La diferencia entre meses no se explica por el azar${epsilon !== null ? `: el ${porcentaje(epsilon)} de la variación del orden de los datos corresponde al mes` : ""}.` : "La diferencia entre meses no supera la que produce el azar."),
+      m.pMes && (claro ? `La prueba estadística encuentra diferencias entre los meses${epsilon !== null ? `: el ${porcentaje(epsilon)} de la variación del orden de los datos corresponde al mes` : ""}.` : "La prueba estadística no encuentra diferencias entre los meses."),
+      claro && anual.de >= 3 && `${mayuscula(MESES[alto])} quedó entre los tres meses más altos en ${anual.veces} de ${anual.de} años.`,
     ),
     pruebas: cifras(
       m.pMes && ["Kruskal-Wallis", `H = ${decimales(m.pMes.valor, 1)}; ${valorP(m.pMes.p)}`],
       epsilon !== null && ["Variación del orden que corresponde al mes (ε²)", porcentaje(epsilon)],
       pci !== null && ["Índice de concentración de Oliver", decimales(pci, 1)],
     ),
-    alcance: unir(`Cada mes es el promedio de ${plural(anios, "año", "años")}, con los meses que tienen dato válido en el 75 % de los días o más.`, anios < 5 ? NOTA_SERIE_CORTA : epsilon !== null && `El ${porcentaje(1 - epsilon)} restante corresponde a diferencias entre un año y otro.`),
+    alcance: unir(`Cada mes es el promedio de ${plural(anios, "año", "años")}, con los meses que tienen dato válido en el 75 % de los días o más.`, anios < 5 ? NOTA_SERIE_CORTA : epsilon !== null && `El ${porcentaje(1 - epsilon)} restante corresponde a otras diferencias, entre ellas las de un año a otro.`),
   };
   if (!claro)
-    return { ...comun, sintesis: `${sujeto(c.p, "mensual")} no tiene una temporada alta que se repita cada año.`, texto: `El mes que resulta alto un año no lo es al siguiente, de modo que no se puede atribuir a la época del año.` };
+    return { ...comun, sintesis: `${sujeto(c.p, "mensual")} no tiene una temporada alta comprobada.`, texto: "Los datos no permiten afirmar que un mes sea distinto de los demás." };
   const picos = temporadas(xs);
   if (pci !== null) {
     const reparto = pci <= 10 ? "La lluvia se reparte de manera uniforme en el año." : pci <= 15 ? "La lluvia se concentra de forma moderada en esos meses." : pci <= 20 ? "La lluvia se reparte de manera irregular en el año." : "La mayor parte de la lluvia cae en pocos meses.";
@@ -249,7 +251,7 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
     humedad: "La humedad sube en los meses de lluvia y baja en los más cálidos.",
     caudal: "El caudal sigue a la temporada de lluvias con un retraso, porque una parte del agua se infiltra en el suelo y llega después al cauce.",
   };
-  return { ...comun, sintesis: `${sujeto(c.p, "mensual")} es más alt${c.p.acumulado ? "a" : "o"} en ${MESES[alto]}, y el patrón se repite cada año.`, texto: explicacion[f] ?? "Como el patrón se repite cada año, es compatible con un efecto de la época del año y no con un evento aislado." };
+  return { ...comun, sintesis: `${sujeto(c.p, "mensual")} es más alt${c.p.acumulado ? "a" : "o"} en ${MESES[alto]}${anual.repite ? ", y el patrón se repite de un año a otro" : ""}.`, texto: explicacion[f] ?? (anual.repite ? "Como el patrón se repite, es compatible con un efecto de la época del año y no con un evento aislado." : "La diferencia aparece al reunir los años, pero no en todos: puede haber años que no la sigan.") };
 }
 
 export function deSemana(m: Mineria, c: Contexto): Inferencia {
@@ -267,8 +269,8 @@ export function deSemana(m: Mineria, c: Contexto): Inferencia {
       `De lunes a viernes el promedio es de ${numero(habiles)} ${c.unidad}; los sábados, ${numero(xs[5])} ${c.unidad} (${enPorcentaje(xs[5] / habiles - 1)}); los domingos, ${numero(xs[6])} ${c.unidad} (${enPorcentaje(domingo)}).`,
       desdeElPeriodo(m, `Los ${losDias(alto)} son los más altos, ${numero(xs[alto])} ${c.unidad}, y los ${losDias(bajo)} los más bajos, ${numero(xs[bajo])} ${c.unidad}.`),
       semanas === undefined
-        ? "No hay semanas completas suficientes para probar si las diferencias se deben al azar."
-        : `En ${semanas.toLocaleString("es-CO")} semanas completas, las diferencias entre días ${significativa ? "no se explican por el azar" : "no superan las que produce el azar"}.`,
+        ? "No hay semanas completas suficientes para probar si hay diferencias entre los días."
+        : `En ${semanas.toLocaleString("es-CO")} semanas completas, la prueba estadística ${significativa ? "encuentra" : "no encuentra"} diferencias entre los días.`,
     ),
     pruebas: cifras(
       m.pSemana && ["Friedman", `Q = ${decimales(m.pSemana.valor, 1)}; ${valorP(m.pSemana.p)}`],
@@ -316,12 +318,12 @@ export function deLluvia(m: Mineria, c: Contexto): Inferencia {
     evidencia: hechos(
       `En los días con 1 mm de lluvia o más${dias(l.diasCon)} el promedio fue de ${numero(l.conLluvia)} ${c.unidad}.`,
       `En los días sin lluvia o con menos de 1 mm${dias(l.diasSin)} fue de ${numero(l.sinLluvia)} ${c.unidad}.`,
-      `La diferencia es de ${signo(l.conLluvia - l.sinLluvia, numero(Math.abs(l.conLluvia - l.sinLluvia)))} ${c.unidad} (${enPorcentaje(cambio)})${k ? "" : l.p < 0.05 ? " y no se explica por el azar" : " y puede deberse al azar"}.`,
+      `La diferencia es de ${signo(l.conLluvia - l.sinLluvia, numero(Math.abs(l.conLluvia - l.sinLluvia)))} ${c.unidad} (${enPorcentaje(cambio)}).${k ? "" : ` La prueba estadística ${l.p < 0.05 ? "encuentra" : "no encuentra"} una diferencia entre los dos grupos de días.`}`,
       k && `Por estación: en ${k.baja} el valor baja con lluvia, en ${k.sube} sube y en ${k.igual} no cambia.`,
     ),
     pruebas: cifras(!k && ["Mann-Whitney", valorP(l.p)], !k && ["Probabilidad de superioridad", decimales(l.superioridad)]),
     fuentes: [FUENTES.aerosol],
-    alcance: `La concentración y la lluvia son de la misma estación y de la misma fecha. El promedio de 24 horas reúne horas con lluvia y sin ella, lo que atenúa la diferencia${nulo ? "" : ", y la comparación no descuenta la época del año"}.`,
+    alcance: `La concentración y la lluvia son de la misma estación y de la misma fecha. La prueba descuenta que un día se parece al anterior. El promedio de 24 horas reúne horas con lluvia y sin ella, lo que atenúa la diferencia${nulo ? "" : ", y la comparación no descuenta la época del año"}.`,
   };
   if (nulo)
     return {
@@ -455,7 +457,7 @@ export function deEnso(m: Mineria, c: Contexto): Inferencia {
     evidencia: hechos(
       `En los ${plural(fNino.n, "mes", "meses")} de El Niño el valor estuvo ${respectoA(nino)} de lo habitual del mismo mes.`,
       `En los ${plural(fNina.n, "mes", "meses")} de La Niña estuvo ${respectoA(nina)}.`,
-      claro ? "La diferencia entre las dos fases no se explica por el azar." : "La diferencia entre las dos fases no supera la que produce el azar.",
+      `La prueba estadística ${claro ? "encuentra" : "no encuentra"} una diferencia entre las dos fases.`,
       primero && `Episodios fechados por la NOAA dentro de la serie: ${fechasEnso(m, [{ anio: primero.anio, mes: 0 }, { anio: ultimo.anio, mes: 11 }]).map(([nombre, fechas]) => `${nombre.replace(" en la serie", "")}, ${fechas}`).join(". ")}.`,
     ),
     pruebas: cifras(e.prueba && ["Kruskal-Wallis", `H = ${decimales(e.prueba.valor, 1)}; ${valorP(e.prueba.p)}`], ["Correlación con el ONI (ρ)", conSigno(e.rho)]),

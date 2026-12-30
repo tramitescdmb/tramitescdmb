@@ -1,6 +1,6 @@
 import { categoriaIca, calcularIca, CATEGORIAS_ICA, parametroDe, type Parametro } from "@/lib/red-monitoreo";
 import type { Comparada, Mineria } from "@/lib/red-monitoreo-analisis";
-import { ANIOS_HISTORICO, ANIOS_TENDENCIA, CATEGORIAS_AGUA, GRUPOS_ESTACIONES, leerTendencia, losDias, MESES, MINIMO_AGRUPAR, numero, type Dia } from "@/lib/red-monitoreo-estadistica";
+import { ANIOS_HISTORICO, ANIOS_TENDENCIA, CATEGORIAS_AGUA, GRUPOS_ESTACIONES, leerTendencia, losDias, MESES, mesAltoPorAnio, MINIMO_AGRUPAR, numero, type Dia } from "@/lib/red-monitoreo-estadistica";
 import { decimales, deNombre, enEstacion, fechaTexto, lista, mayuscula, notaAnioParcial, plural, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
 import * as indicadores from "@/lib/red-monitoreo-indicadores";
 import { TECNICAS, type Tecnica } from "@/lib/red-monitoreo-tecnicas";
@@ -93,6 +93,8 @@ export function lecturaMensual(m: Mineria, { p, unidad }: Contexto): Lectura {
   const [mayor, menor] = [Math.max(...xs), Math.min(...xs)];
   const alto = `${MESES[xs.indexOf(mayor)]} (${numero(mayor)} ${unidad})`;
   const bajo = `${MESES[xs.indexOf(menor)]} (${numero(menor)} ${unidad})`;
+  const anual = mesAltoPorAnio(m.meses, xs.indexOf(mayor));
+  const enAnios = `${mayuscula(MESES[xs.indexOf(mayor)])} quedó entre los tres meses más altos en ${anual.veces} de ${plural(anual.de, "año", "años")}.`;
   return {
     ...TECNICAS.kruskalWallis,
     grafica: "",
@@ -103,8 +105,10 @@ export function lecturaMensual(m: Mineria, { p, unidad }: Contexto): Lectura {
       m.pMes === null
         ? `El mes más alto ${de} es ${alto} y el más bajo, ${bajo}. Aún no hay tres años de cada mes para confirmar que se repite.`
         : claro
-          ? `El ciclo anual ${de} se repite: el mes más alto es ${alto} y el más bajo, ${bajo}.${p.acumulado ? " Los meses por encima del promedio son la época de lluvias, y los demás, la época seca." : ""}`
-          : `No hay una temporada definida ${de}. En promedio el mes más alto es ${alto} y el más bajo, ${bajo}, pero el orden de los meses cambia de un año a otro.`,
+          ? anual.repite
+            ? `El ciclo anual ${de} se repite: el mes más alto es ${alto} y el más bajo, ${bajo}. ${enAnios}${p.acumulado ? " Los meses por encima del promedio son la época de lluvias, y los demás, la época seca." : ""}`
+            : `Al reunir los años hay diferencias entre los meses ${de}: el más alto es ${alto} y el más bajo, ${bajo}. ${anual.de < 3 ? "Todavía no hay tres años completos para saber si ocurre igual cada año." : `No ocurre igual todos los años. ${enAnios}`}`
+          : `No hay una temporada definida ${de}. En promedio el mes más alto es ${alto} y el más bajo, ${bajo}, pero la prueba estadística no encuentra diferencias entre los meses.`,
   };
 }
 
@@ -365,7 +369,7 @@ export function lecturaEnso(m: Mineria): Lectura {
     metodo: "Clasifica cada mes con el índice ONI de la NOAA. Hay El Niño o La Niña cuando el índice pasa de +0,5 o de −0,5 °C durante cinco trimestres móviles seguidos. Requiere seis meses de cada fase.",
     indicadores: indicadores.deEnso(m.efectoEnso!),
     resultado: `${plural(meses, "mes analizado", "meses analizados")}.`,
-    interpretacion: claro ? "El valor cambia según la fase, más de lo que se espera por azar." : "Las diferencias entre las fases no se distinguen de la variación normal entre meses.",
+    interpretacion: claro ? "El valor es distinto según la fase, y la prueba estadística confirma la diferencia." : "Las diferencias entre las fases no se distinguen de la variación normal entre meses.",
   };
 }
 
