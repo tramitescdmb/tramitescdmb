@@ -162,6 +162,10 @@ const CON_CAUDAL = [CAUDAL, FECALES, DBO5, SOLIDOS, MUESTRA];
 const EVALUADOS = [OXIGENO, DBO5, DQO, SOLIDOS, PH, FECALES, NITRATOS, MUESTRA, PUNTO_AGUA];
 
 /** Cada resultado del Tablero, la Consulta y el Cumplimiento, según el parámetro elegido. */
+const USGS: FuenteExterna = { entidad: "USGS", que: "Fecha, magnitud, lugar y profundidad de cada sismo", actualiza: "Se consulta en cada envío del observatorio", enlace: "https://earthquake.usgs.gov/earthquakes/search/" };
+const SGC: FuenteExterna = { entidad: "Servicio Geológico Colombiano", que: "Equipos de la Red Sismológica Nacional en Bucaramanga, Floridablanca y Girón, cuyas señales recibe el observatorio", actualiza: "En tiempo real", enlace: "https://www.sgc.gov.co/sismos" };
+const ESCALA: FuenteExterna = { entidad: "USGS, mapa de sacudida", que: "Niveles de movimiento del suelo según la aceleración (Worden y otros, 2012)", actualiza: "Escala de referencia", enlace: "https://ghsc.code-pages.usgs.gov/esi/shakemap/manual4_0/ug_intensity.html" };
+
 export const ORIGEN = {
   icaEstacion: (p: P): Origen => ({ usa: "Último día válido de cada estación en el periodo. No entran las estaciones con más de 30 días de atraso frente al dato más reciente. El mapa y el cuadro usan el mismo valor.", tablas: tablasDe(p), formulas: [...formulasDe(p), ICA_AIRE], externas: [E.norma] }),
   icaDias: (p: P): Origen => ({ usa: `${VALIDOS} Cada día se clasifica por su ICA y se cuenta una vez por estación.`, tablas: tablasDe(p), formulas: [...formulasDe(p), ICA_AIRE, conteo("N_k", tex`k_d = k`, "Días de cada categoría. k: categoría; d: cada día válido.")], externas: [E.norma] }),
@@ -226,6 +230,18 @@ export const ORIGEN = {
   mineriaAsociaciones: (p: P): Origen => ({ usa: "Fechas en que se midieron el parámetro y cada uno de los demás de la misma red.", tablas: TABLAS_RED[p.red], formulas: [] }),
   mineriaEnso: (p: P): Origen => ({ ...ORIGEN.mineria(p), usa: "Promedios mensuales del parámetro, separados según el estado de El Niño y La Niña en cada mes.", externas: [E.oni] }),
   visor: (): Origen => ({ usa: "Último dato de cada estación o punto dentro del periodo elegido. El color es la categoría de su índice.", tablas: LAS_TRES, formulas: [ICA_AIRE, ICA7], externas: [E.municipios, E.protegidas, E.paramos, E.veredas, { entidad: "IDEAM", que: "Ríos, cuerpos de agua y subzonas hidrográficas", actualiza: "Copia guardada en el SIC", enlace: "https://www.ideam.gov.co/" }, E.norma, E.ideamIca] }),
+  sismos: (): Origen => ({ usa: "Catálogo del USGS desde 2024: sismos de magnitud 3,5 o más a menos de 200 km de Bucaramanga, de 5 o más a menos de 500 km y de 6 o más a menos de 900 km. Se muestran los que dos estaciones de la jurisdicción o más distinguieron del ruido y los que tuvieron el epicentro en ella.", tablas: [], formulas: [], externas: [USGS] }),
+  sismosMovimiento: (): Origen => ({
+    usa: "Señal de los acelerógrafos de las estaciones de la jurisdicción, en sus dos direcciones horizontales, desde un minuto antes del sismo.",
+    tablas: [],
+    formulas: [
+      { latex: tex`a = \frac{\max \lvert x - \bar{x} \rvert}{S} \times 100`, explica: "Aceleración máxima a, en cm/s²: la mayor desviación de la señal x frente a su promedio antes del sismo, dividida por la sensibilidad S del equipo (cuentas por m/s²). Se toma la mayor de las dos direcciones." },
+      { latex: tex`g = \frac{a}{980{,}665} \times 100`, explica: "La misma aceleración como porcentaje de la gravedad, que es la medida de la escala de movimiento." },
+      { latex: tex`a > 3\, r`, explica: "Un sismo se distingue en una estación cuando su pico a pasa de tres veces el ruido r que había el minuto anterior. Se da por registrado cuando lo distinguen dos estaciones o más, para no confundirlo con un golpe o un vehículo cerca de un equipo." },
+    ],
+    externas: [SGC, ESCALA],
+  }),
+  sismosEstaciones: (): Origen => ({ usa: "Posición y sensibilidad de cada equipo en el inventario del observatorio, y hora de la última muestra recibida.", tablas: [], formulas: [] }),
   cargados: (): Origen => ({ usa: "Todo lo cargado en el SIC desde la base institucional. Se cuenta un registro por estación, parámetro y día.", tablas: LAS_TRES, formulas: [], externas: [E.incendios, E.oni] }),
   sincronizacion: (): Origen => ({ usa: "Copia diaria de los últimos 120 días. Un registro sin estación, sin fecha válida o con un valor imposible no se carga y queda en «Datos rechazados».", tablas: LAS_TRES, formulas: [] }),
 } satisfies Record<string, (...a: never[]) => Origen>;

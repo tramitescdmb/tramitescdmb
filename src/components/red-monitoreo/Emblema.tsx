@@ -29,6 +29,7 @@ const Barras = () => <><path d="M14 47V34h8v13z" className={claro} /><path d="M2
 const DIBUJOS: Record<string, { fondo: string; dibujo: ReactNode }> = {
   "Jurisdicción y municipios": { fondo: CIELO, dibujo: <><path d="M12 24 28 10l6 12-12 14z" className={claro} /><path d="m28 10 18 4 2 12-14-4z" fill="#a9d8bd" /><path d="m22 36 12-14 14 4-6 16-12 2z" className={oscuro} /><path d="m12 24 10 12 8 8-6 10-12-8z" fill={SOL} /><path d="m30 44 12-2 10 4-8 10-20-2z" fill={AGUA} /><path d="M12 24 28 10l18 4 2 12-6 16 10 4-8 10-20-2-12-8zm10 12 12-14 14 4M28 10l6 12M22 36l8 8 12-2M30 44l-6 10" stroke="#fff" strokeWidth="2" {...trazo} /></> },
   "Tablero por red": { fondo: PAPEL, dibujo: <Barras /> },
+  Sismos: { fondo: CIELO, dibujo: <><path d="M-2 66 18 40l12 10 14-16 22 26v6z" className={claro} /><path d="M7 30h11l4-9 6 21 7-32 7 27 4-12 3 5h8" stroke={ROJO} strokeWidth="3.5" {...trazo} /></> },
   Visor: { fondo: PAPEL, dibujo: <><path d="m8 20 16-6 16 6 16-6v34l-16 6-16-6-16 6z" className={claro} /><path d="M24 14v34l16 6V20z" fill="#a9d8bd" /><path d="M6 44q12-12 22-6t30-6" stroke={AGUA} strokeWidth="5" {...trazo} /><Marca x={37} y={35} /></> },
   "Niveles máximos permisibles del aire": { fondo: PAPEL, dibujo: <Medidor /> },
   "Episodios de contaminación del aire": { fondo: CIELO, dibujo: <Fabrica /> },
