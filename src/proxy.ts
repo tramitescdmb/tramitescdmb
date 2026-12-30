@@ -25,10 +25,10 @@ const PUBLIC_PATHS = [
   "/robots.txt",
 ];
 /** Páginas públicas que también usan los funcionarios con sesión: trabajar en ellas cuenta como actividad. */
-const PUBLICAS_CON_SESION = ["/red-monitoreo", "/api/red-monitoreo"];
+const PUBLICAS_CON_SESION = ["/red-monitoreo", "/api/red-monitoreo", "/ambiente"];
 /** Dentro de lo público, lo que es de cada persona: sin sesión pide ingresar y luego vuelve a la misma dirección, con lo elegido. */
 const MIS_INFORMES = "/red-monitoreo/mis-informes";
-const PUBLIC_PREFIXES = ["/pqrsd", "/api/pqrsd", "/solicitud-ambiental", "/api/solicitud-ambiental", "/verificar", "/validar-firma", "/api/validar-firma", "/api/fondo-historico", "/red-monitoreo", "/api/red-monitoreo", "/api/almacen", "/api/oai", "/api/cmis", "/geo", "/acceso-oferente", "/api/acceso-oferente"];
+const PUBLIC_PREFIXES = ["/pqrsd", "/api/pqrsd", "/solicitud-ambiental", "/api/solicitud-ambiental", "/verificar", "/validar-firma", "/api/validar-firma", "/api/fondo-historico", "/red-monitoreo", "/api/red-monitoreo", "/ambiente", "/api/almacen", "/api/oai", "/api/cmis", "/geo", "/acceso-oferente", "/api/acceso-oferente"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
