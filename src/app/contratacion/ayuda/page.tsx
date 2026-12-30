@@ -22,6 +22,7 @@ import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { ETIQUETA_ROL_CONTRATACION, ETIQUETA_ETAPA } from "@/lib/contratacion";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { AyudaTabs } from "@/components/sgdea/AyudaTabs";
+import { SeccionesMenu } from "@/components/SeccionesMenu";
 
 const TONO: Record<string, string> = {
   cdmb: "border-cdmb-200 bg-cdmb-50 text-cdmb-700",
@@ -469,13 +470,14 @@ export default async function ContratacionAyudaPage() {
     <>
       <Seccion n={11} id="tablero" icono={LayoutDashboard} titulo="Panel">
         <p>
-          El menú <Link href="/contratacion/panel" className="font-medium text-cdmb-700 hover:underline">Panel</Link> reúne las
-          vistas: <strong>Pendientes</strong> (firmas, revisiones e informes de periodos cerrados sin cargar),{" "}
+          El menú <Link href="/contratacion/panel" className="font-medium text-cdmb-700 hover:underline">Panel</Link> abre con{" "}
+          <strong>Le toca hacer</strong>: cada tarea a su cargo, con su enlace y su vencimiento. Debajo están las pestañas{" "}
+          <strong>Pendientes</strong> (firmas, revisiones, requisitos por cargar e informes de periodos cerrados),{" "}
           <strong>Expedientes por etapa</strong> (cantidad por etapa y recientes), <strong>Indicadores</strong> (tiempos por etapa, firmas,
-          dependencias y modalidades) y <strong>Sistema</strong> (volumen y actividad; Administrador o Jefe de Contratación).
+          dependencias y modalidades), <strong>Contratos y recursos</strong> (valores según SECOP II) y <strong>Sistema</strong> (volumen y actividad; Administrador o Jefe de Contratación).
         </p>
         <p>
-          <strong>Seguimiento CD-CPS</strong>: dónde va cada contrato de prestación de servicios (A-BS-PR29), quién tiene el paso y desde
+          <strong>Prestación de servicios → Seguimiento CD-CPS</strong>: dónde va cada contrato de prestación de servicios (A-BS-PR29), quién tiene el paso y desde
           cuándo, con un semáforo por el término del paso (verde en término, ámbar si vence hoy o el siguiente día hábil, rojo vencido, gris
           sin término). Muestra también las solicitudes, los legalizados del mes, los rechazados por PAA o CDP, la duración promedio y los
           tiempos por paso. Cada quien ve los contratos que ve en GECON; la carga por responsable solo la ven el Jefe y el Administrador de
@@ -483,12 +485,12 @@ export default async function ContratacionAyudaPage() {
           está vencido.
         </p>
         <p>
-          <strong>Cuentas por pagar</strong> (Tesorería): las cuentas del pago mensual que aprobó el Subdirector y que SECOP II aún no muestra
+          <strong>Prestación de servicios → Cuentas por pagar</strong> (Tesorería): las cuentas del pago mensual que aprobó el Subdirector y que SECOP II aún no muestra
           pagadas, la más antigua primero, con los días desde la aprobación, la certificación bancaria y los dos PDF para SECOP II. En un contrato
           sin enlace con SECOP II, Tesorería usa «Marcar pagada» con el comprobante de egreso o la referencia del pago; queda en el historial del mes.
         </p>
         <p>
-          <strong>Contratos y recursos</strong> (Administrador y Jefe de Contratación sobre todos los contratos; cada supervisor sobre los
+          <strong>Panel → Contratos y recursos</strong> (Administrador y Jefe de Contratación sobre todos los contratos; cada supervisor sobre los
           que supervisa): valor contratado, pagado, facturado y pendiente de pago según SECOP II, ejecución financiera, contratos en
           ejecución, en precontractual, terminados y por liquidar, número de contratistas, valor por modalidad, dependencia, tipo, origen de
           los recursos y destino del gasto, estados en SECOP II, contratistas de mayor valor, contratos que terminan en 30 días y pagos
@@ -515,7 +517,7 @@ export default async function ContratacionAyudaPage() {
           <tr><td className="px-2.5 py-1.5"><strong>Administración → Usuarios y roles</strong></td><td className="px-2.5 py-1.5">Administrador del sistema</td><td className="px-2.5 py-1.5">Acceso a módulos, roles de contratación y datos personales.</td></tr>
           <tr><td className="px-2.5 py-1.5"><strong>Administración → Auditoría de cuentas</strong></td><td className="px-2.5 py-1.5">Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Inicios de sesión, gestión de usuarios, importaciones y configuración.</td></tr>
           <tr><td className="px-2.5 py-1.5"><strong>Administración → Seguridad</strong></td><td className="px-2.5 py-1.5">Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Política de contraseñas, formatos permitidos y sello de tiempo.</td></tr>
-          <tr><td className="px-2.5 py-1.5"><strong>Administración → Manual de demostración</strong></td><td className="px-2.5 py-1.5">Todos; edición: Administrador o Jefe de Contratación</td><td className="px-2.5 py-1.5">Recorrido del módulo con un contrato de ejemplo.</td></tr>
+          <tr><td className="px-2.5 py-1.5"><strong>Administración → Manual de demostración</strong></td><td className="px-2.5 py-1.5">Administrador del sistema</td><td className="px-2.5 py-1.5">Recorrido del módulo con un contrato de ejemplo.</td></tr>
         </Tabla>
         <p className="text-xs text-stone-400">Seguridad y Auditoría de cuentas aplican a toda la aplicación.</p>
       </Seccion>
@@ -647,11 +649,12 @@ export default async function ContratacionAyudaPage() {
   );
 
   const grupos = [
+    { id: "secciones", label: "Qué hay en cada sección", contenido: <SeccionesMenu modulo="GECON" /> },
     { id: "general", label: "Alcance y roles", contenido: grupoGeneral },
     { id: "expediente", label: "Expediente y documentos", contenido: grupoExpediente },
     { id: "firma", label: "Firma y verificación", contenido: grupoFirma },
     { id: "datos", label: "Contratistas y filtros", contenido: grupoDatos },
-    { id: "administracion", label: "Tablero y administración", contenido: grupoAdministracion },
+    { id: "administracion", label: "Panel y administración", contenido: grupoAdministracion },
     { id: "prestacion", label: "Prestación de servicios", contenido: grupoPrestacion },
   ];
 

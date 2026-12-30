@@ -210,7 +210,7 @@ export const GUIAS_RED: Guia[] = [
     id: "red-vistas",
     modulo: "RED_MONITOREO",
     titulo: "Función de cada vista",
-    preguntas: ["qué hay en la red de monitoreo", "por dónde empiezo", "para qué sirve cada opción del menú", "qué vistas tiene el módulo", "qué puedo hacer en la red de monitoreo", "hay una guía paso a paso", "no entiendo la pantalla"],
+    preguntas: ["qué hay en la red de monitoreo", "por dónde empiezo", "para qué sirve cada opción del menú", "qué vistas tiene el módulo", "qué puedo hacer en la red de monitoreo", "hay una guía paso a paso", "cómo abro la guía paso a paso", "no entiendo la pantalla"],
     claves: ["vistas", "menu", "empezar", "opciones", "red de monitoreo"],
     respuesta: "El módulo reúne los datos de calidad del aire, corrientes hídricas e hidrometeorología. El menú superior muestra solo las vistas que su usuario tiene habilitadas, y «Volver al SIC» regresa a los demás módulos.",
     pasos: [
@@ -225,7 +225,7 @@ export const GUIAS_RED: Guia[] = [
       "«Estado de la red», arriba a la derecha: días con dato válido y equipos que dejaron de reportar.",
       "«Sincronización»: actualización de los datos desde la base institucional.",
       "«Mis informes», arriba a la derecha: informes propios con gráficas, texto e imágenes (Constructor de informes).",
-      "«Guía paso a paso», arriba, señala cada parte de la pantalla y dice para qué sirve. El control señalado se puede usar sin salir de la guía.",
+      "«Guía paso a paso», arriba, ofrece dos recorridos: «Qué hay en cada sección», que pasa por todo el menú, y el de la pantalla abierta, que dice qué trae y para qué sirve cada parte. El control señalado se puede usar sin salir de la guía.",
       "El signo de interrogación, arriba a la derecha, abre esta ayuda.",
     ],
     enlaces: [{ texto: "Panorama", href: "/red-monitoreo/panorama" }],

@@ -64,7 +64,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
       {periodos && <PeriodoPanorama ruta="/red-monitoreo/municipio" filtros={{ nombre: m }} periodo={periodo} {...periodos} />}
       <FiltroMunicipio municipios={p.municipios.map((x) => x.municipio)} elegido={m} enlace={(x) => `/red-monitoreo/municipio?${direccionRed({ nombre: x, ...periodo })}`} />
       </div>
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header data-guia="titulo" className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Link prefetch={false} href={`/red-monitoreo/panorama?${direccionRed({ ...periodo })}`} className="inline-flex items-center gap-1 text-xs font-medium text-cdmb-700 hover:underline print:hidden">
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden />

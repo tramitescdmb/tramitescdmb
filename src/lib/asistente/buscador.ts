@@ -10,6 +10,7 @@
  * rol puede usar. En el inicio solo hay ayuda general.
  */
 import { GUIAS, NOMBRE_MODULO, type Capacidad, type Guia, type ModuloAyuda } from "@/lib/asistente/guias";
+import { guiaMenuPorId, seccionPreguntada } from "@/lib/asistente/guias-secciones";
 import { distancia, normalizar, tokens } from "@/lib/asistente/texto";
 import { claveDeBusqueda, DATOS_DE_MODULO } from "@/lib/asistente/consulta";
 
@@ -190,9 +191,9 @@ export function guiaPermitida(guia: Guia, op: Pick<OpcionesResponder, "puede" | 
 /** Relacionadas del mismo módulo que la persona puede usar (no repite la guía principal). */
 export function relacionadasDe(guia: Guia, ambito: ModuloAyuda, op: Pick<OpcionesResponder, "puede" | "tiene">): Guia[] {
   return (guia.relacionadas ?? [])
-    .map((id) => GUIAS.find((g) => g.id === id))
+    .map((id) => GUIAS.find((g) => g.id === id) ?? guiaMenuPorId(id, (c) => Boolean(op.tiene?.(c))))
     .filter((g): g is Guia => Boolean(g && g.id !== guia.id && guiaEnAmbito(g, ambito) && guiaPermitida(g, op)))
-    .slice(0, 3);
+    .slice(0, guia.menu ? undefined : 3);
 }
 
 /** Responde una pregunta: guía, aclaración entre varias, charla o «no encontré». */
@@ -201,11 +202,17 @@ export function responder(pregunta: string, op: OpcionesResponder): Respuesta {
   if (c) return c;
   const modulo = ambitoDe(op.moduloActual, op.puede);
 
+  // «¿Qué hay en…?» se contesta con lo que trae esa sección del menú. Si solo se pregunta dónde queda, primero va la guía que lo explica.
+  const seccion = seccionPreguntada(pregunta, modulo, (x) => Boolean(op.tiene?.(x)));
+  const delMenu = (guia: Guia): Respuesta => ({ tipo: "guia", guia, sinAcceso: false, relacionadas: relacionadasDe(guia, modulo, op) });
+  if (seccion?.segura) return delMenu(seccion.guia);
+
   const candidatos = puntuar(pregunta, modulo);
   const propia = decidir(candidatos, modulo, op);
   // Seguimiento corto («¿y para responderlo?», «¿y en GECON?»): si la pregunta sola no basta, se
   // interpreta junto con la anterior.
   const clara = propia.tipo === "guia" && (candidatos[0]?.puntaje ?? 0) >= UMBRAL_RESPUESTA + 0.2;
+  if (seccion && propia.tipo !== "guia") return delMenu(seccion.guia);
   if (op.anterior && tokens(pregunta).length <= 2 && !clara) {
     const conContexto = decidir(puntuar(`${op.anterior} ${pregunta}`, modulo), modulo, op);
     if (conContexto.tipo === "guia") return conContexto;

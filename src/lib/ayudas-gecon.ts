@@ -10,7 +10,7 @@ export const AYUDA_GECON = {
   codigoProceso:
     "Lo define el Manual de Contratación (A-BS-MA01 v5, «Código de procesos realizados por la CDMB»): sigla de la modalidad y la causal, número del proceso y vigencia. Ejemplo: CD-CPS-0002-2026.\nSi lo deja vacío, el SIC asigna el siguiente número de esa modalidad en la vigencia (Administración → Consecutivos). Escríbalo solo si el proceso ya tiene código.",
   valor:
-    "En pesos colombianos, sin puntos ni signos. El SIC lo compara con los topes de cuantía de la vigencia (GECON → Cuantías) para revisar que corresponda a la modalidad elegida.",
+    "En pesos colombianos, sin puntos ni signos. El SIC lo compara con los topes de cuantía de la vigencia (GECON → Reglas del proceso → Topes de cuantía) para revisar que corresponda a la modalidad elegida.",
   procesoSecop:
     "Identificador del proceso en SECOP II, de la etapa precontractual. Empieza por CO1.BDOS., por ejemplo CO1.BDOS.10549540. Con él se enlaza la copia de los datos de SECOP II.",
   numeroContrato:

@@ -49,7 +49,7 @@ export function MenuRed({ mineria, informes }: { mineria: boolean; informes: boo
       {gruposVisibles(mineria, informes).map(({ nombre, vistas }) => {
         const activo = vistas.some((v) => esta(ruta, v));
         return (
-          <Link key={nombre} prefetch={false} href={`${vistas[0].href}${consulta}`} aria-current={activo ? "page" : undefined} className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium leading-tight ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+          <Link key={nombre} data-seccion={nombre} prefetch={false} href={`${vistas[0].href}${consulta}`} aria-current={activo ? "page" : undefined} className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium leading-tight ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
             <Icono de={nombre} />
             {nombre}
           </Link>
