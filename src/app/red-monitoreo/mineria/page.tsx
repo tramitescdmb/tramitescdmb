@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SeriesRepetidas } from "@/components/red-monitoreo/SeriesRepetidas";
+import { repetidasDe } from "@/lib/red-monitoreo-calidad";
 import { redirect } from "next/navigation";
 import { ArrowDown, ArrowUp, CalendarDays, CloudRain, Droplets, FlaskConical, Gauge, GitCompare, MapPin, ThermometerSun, TrendingUp, TriangleAlert, Wind } from "lucide-react";
 import { accesoRedMonitoreo, catalogoRed, direccionRed, disponibilidad, leerConsulta, type Busqueda, type Consulta } from "@/lib/red-monitoreo-datos";
@@ -155,6 +157,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
   const anios = await aniosPorEstacion(red, p.codigo, periodo, ids);
   const comparadas = compararEstaciones(anios);
   const m = await (estacion ? minarEstacion(red, estacion.id, p.codigo, periodo, anios) : minarRed(red, p.codigo, periodo, anios, ids));
+  const repetidas = red === "AIRE" ? await repetidasDe({ desde, hasta }, [p.codigo], estacion ? [estacion.id] : ids) : [];
   const unidad = p.unidad ?? "unidad por confirmar";
   const continua = esContinua(red, p.codigo);
   const datos = resumen(p, m);
@@ -215,6 +218,7 @@ export default async function MineriaRedPage({ searchParams }: { searchParams: P
           <Descargas consulta={consulta} estacion={estacion?.id} descarga={descarga} />
         </div>
         {nota && <p className="text-xs text-stone-500">{nota}</p>}
+        <SeriesRepetidas series={repetidas} nombre={(id) => cortos.get(id) ?? id} completas={descarga} />
         {!inferencia && datos.length > 0 && (
           <dl className="mt-3 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap print:flex">
             {datos.map((d, i) => {

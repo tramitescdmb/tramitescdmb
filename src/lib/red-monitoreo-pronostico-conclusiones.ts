@@ -41,9 +41,19 @@ export function conclusionRed(estaciones: EstacionPronostico[], p: Parametro): C
   const sobre = dias.filter((d) => d.valor > limite);
   const cuando = fechas[0] === fechas[fechas.length - 1] ? `El ${diaMes(fechas[0])}` : `Del ${lapso({ desde: fechas[0], hasta: fechas[fechas.length - 1] })}`;
   const ica = `El ICA del aire estimado es ${categorias(p, dias.map((d) => d.valor))}`;
+  const altos = desempenoAltos(estaciones);
   return sobre.length
-    ? { tono: "alerta", sintesis: `${cuando}, el ${contaminante(p)} superaría el nivel máximo permisible de ${numero(limite)} ${p.unidad} en ${lista([...new Set(sobre.map((d) => d.estacion))])}.`, apoyo: `${ica}.` }
-    : { tono: "bien", sintesis: `${cuando}, el ${contaminante(p)} no superaría el nivel máximo permisible de ${numero(limite)} ${p.unidad} en ninguna estación.`, apoyo: `${ica} en ${estaciones.length === 1 ? nombreCorto(estaciones[0].estacion) : `las ${estaciones.length} estaciones`}.` };
+    ? { tono: "alerta", sintesis: `${cuando}, la estimación central del ${contaminante(p)} supera el nivel máximo permisible de ${numero(limite)} ${p.unidad} en ${lista([...new Set(sobre.map((d) => d.estacion))])}.`, apoyo: `${ica}.${altos}` }
+    : { tono: "bien", sintesis: `${cuando}, la estimación central del ${contaminante(p)} está por debajo del nivel máximo permisible de ${numero(limite)} ${p.unidad} en ${estaciones.length === 1 ? nombreCorto(estaciones[0].estacion) : "todas las estaciones"}.`, apoyo: `${ica} en ${estaciones.length === 1 ? nombreCorto(estaciones[0].estacion) : `las ${estaciones.length} estaciones`}.${altos}` };
+}
+
+/** Lo que falla el modelo en los días que importan: el 10 % de días comprobados con mayor concentración. */
+function desempenoAltos(estaciones: EstacionPronostico[]): string {
+  const dias = estaciones.flatMap((e) => e.comprobaciones[0]?.porDia ?? []);
+  if (dias.length < 30) return "";
+  const altos = [...dias].sort((a, b) => b.medido - a.medido).slice(0, Math.ceil(dias.length / 10));
+  const sesgo = desvio(altos);
+  return sesgo <= -DESVIO_CLARO ? ` En la comprobación, los días de mayor concentración se estimaron ${porcentaje(sesgo)} por debajo de lo medido.` : "";
 }
 
 export type Eslabon = { titulo: string; cifra: string; texto: string };

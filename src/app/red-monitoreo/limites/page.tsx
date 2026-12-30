@@ -22,6 +22,9 @@ import { Rotulo } from "@/components/red-monitoreo/iconos";
 import { OrigenDatos } from "@/components/red-monitoreo/OrigenDatos";
 import { ORIGEN } from "@/lib/red-monitoreo-origen";
 
+import { SeriesRepetidas } from "@/components/red-monitoreo/SeriesRepetidas";
+import { repetidasDe } from "@/lib/red-monitoreo-calidad";
+
 export const metadata: Metadata = { title: "Niveles máximos permisibles del aire — CDMB" };
 
 const COLOR: Record<Resultado, { nombre: string; fondo: string; texto: string }> = {
@@ -128,6 +131,7 @@ export default async function LimitesPage({ searchParams }: { searchParams: Prom
   const ultimo = catalogo.series.filter((s) => s.estacionId.startsWith("AIRE:") && parametros.has(s.parametro)).reduce((m, s) => (s.hasta > m ? s.hasta : m), "");
   const parcial = ultimo.startsWith(String(anio)) && !ultimo.endsWith("12-31") ? ultimo : null;
   const alcance = `Año ${anio}${parcial ? `, con datos hasta el ${fechaTexto(parcial)}` : ""}`;
+  const repetidas = await repetidasDe({ desde: `${anio}-01-01`, hasta: `${anio}-12-31` }, [...parametros], [...conDatos]);
   const con2030 = LIMITES_2030.filter((l) => delAnio.some((c) => c.limite === l));
   const superados = CORTOS.map((l, i) => ({ l, color: PALETA_TIPOS[i % PALETA_TIPOS.length] })).filter(({ l }) => todas.some((c) => c.limite === l && c.dato.sobre > 0));
 
@@ -163,6 +167,9 @@ export default async function LimitesPage({ searchParams }: { searchParams: Prom
           { nombre: "Cumplimiento por estación", icono: "Por estación", contenido: (
       <TarjetaTablero icon={ClipboardCheck} titulo="Cumplimiento por estación" descripcion={`Resolución 2254 de 2017, artículo 2 y tabla 1. ${alcance}`} detalle={FICHAS_LIMITES.estaciones}>
         <Tabla limites={LIMITES.filter((l) => delAnio.some((c) => c.limite === l))} estaciones={estaciones} comparaciones={delAnio} anio={anio} />
+        <div className="mt-3">
+          <SeriesRepetidas series={repetidas} nombre={(id) => cortos.get(id) ?? id} completas={descarga} />
+        </div>
       </TarjetaTablero>
           ) },
           ...resultadoComentario(comentarioLimites({ comparaciones: delAnio, anio, parcial, nombre: (id) => cortos.get(id) ?? id })),

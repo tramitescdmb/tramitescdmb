@@ -41,6 +41,9 @@ import {
   type Tendencia,
 } from "@/lib/red-monitoreo-estadistica";
 
+/** Las concentraciones se comparan por su logaritmo y, en el aire, con las del mismo mes calendario. */
+export const escalaAtipicos = (p: Parametro) => ({ logaritmo: p.mejor === "menos", porMes: p.red === "AIRE" && p.mejor === "menos" });
+
 export const esContinua = (red: Red, parametro: string) => red !== "MDC" && parametro !== "CAUDAL";
 
 async function diasEstacion(estacionId: string, parametro: string): Promise<Dia[]> {
@@ -248,7 +251,7 @@ export async function minarEstacion(red: Red, estacionId: string, parametro: str
   const final = dias[dias.length - 1]?.fecha;
   const anios = porEstacion.get(estacionId) ?? [];
   const meses: MesesPorAnio = continua ? porMesYAnio(dias, p) : new Map();
-  const puntajes = p.acumulado ? [] : puntajesZ(dias);
+  const puntajes = p.acumulado ? [] : puntajesZ(dias, escalaAtipicos(p));
   const raros = puntajes.filter((d) => d.z >= Z_ATIPICO);
   const mes = mesTipico(meses);
   const semana = continua && !p.acumulado ? porDiaSemana(dias) : null;
@@ -375,7 +378,7 @@ export async function minarRed(red: Red, parametro: string, rango: Rango, porEst
   const promedioDiario = continua && !p.acumulado ? porFecha(dias, media) : [];
   const semana = continua && !p.acumulado ? porDiaSemana(promedioDiario) : null;
 
-  const puntajes = [...series.values()].flatMap((xs) => puntajesZ(xs)).sort((a, b) => b.z - a.z);
+  const puntajes = [...series.values()].flatMap((xs) => puntajesZ(xs, escalaAtipicos(p))).sort((a, b) => b.z - a.z);
   const raros = puntajes.filter((d) => d.z >= Z_ATIPICO);
   const efectos = [...series].flatMap(([estacionId, xs]) => {
     const e = efectoLluvia(xs, lluvias.get(estacionId) ?? []);

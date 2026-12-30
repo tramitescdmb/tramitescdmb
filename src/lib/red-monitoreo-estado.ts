@@ -2,10 +2,12 @@ import { db } from "@/lib/db";
 import { escaparHtml, parametros, urlBasePlataforma } from "@/lib/avisos-correo";
 import { correosAlertasSistema } from "@/lib/avisos-sistema";
 import { enviarCorreo, plantillaCorreo } from "@/lib/correo-microsoft";
-import { diasEntre, esApoyoNivel, HORAS_MINIMAS, parametroDe, sumarDias, type Rango } from "@/lib/red-monitoreo";
+import { revisarRepetidas } from "@/lib/red-monitoreo-calidad";
+import { parametrosRepetidos, type SerieRepetida } from "@/lib/red-monitoreo-repetidas";
+import { CONTAMINANTES_AIRE, diasEntre, esApoyoNivel, HORAS_MINIMAS, parametroDe, sumarDias, type Rango } from "@/lib/red-monitoreo";
 import type { SerieDisponible } from "@/lib/red-monitoreo-datos";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto } from "@/lib/red-monitoreo-formato";
+import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 
 /** Días de atraso frente al último dato de la red para decir que un equipo dejó de reportar. */
 export const DIAS_SIN_REPORTE = 30;
@@ -80,6 +82,9 @@ export async function capturaDatos(parametro: string, series: SerieDisponible[],
   return { tramos, filas };
 }
 
+/** Marca que la revisión anterior ya incluía las series repetidas: la primera vez queda como línea base y no se avisa. */
+const CON_REPETIDAS = "REPETIDAS";
+const claveRepetida = (r: SerieRepetida) => `REP|${r.a}|${r.b}|${r.desde}`;
 const PROCESO = "red-monitoreo-estado";
 const claveDe = (d: Pick<Detenida, "estacionId" | "parametro">) => `${d.estacionId}|${d.parametro}`;
 
@@ -109,20 +114,24 @@ export async function revisarEstadoRed(ahora = new Date()): Promise<number> {
   const { ultimo, detenidas } = seriesDetenidas(grupos.map((g) => ({ estacionId: g.estacionId, parametro: g.parametro, desde: dia(g._min.fecha!), hasta: dia(g._max.fecha!), registros: g._count._all })));
   if (!ultimo) return 0;
   const parada = diasEntre(ultimo, dia(ahora)) - 1 > DIAS_RED_DETENIDA ? [`RED|${ultimo}`] : [];
-  const actuales = [...parada, ...detenidas.map(claveDe)];
-  const nuevas = new Set(novedades(actuales, leerAnteriores(previa?.resumen)));
-  if (nuevas.size > 0) await avisar(ultimo, parada.some((c) => nuevas.has(c)), detenidas.filter((d) => nuevas.has(claveDe(d))));
+  // Solo las de contaminantes: son las que cambian un resultado frente a la norma.
+  const repetidas = (await revisarRepetidas()).filter((r) => r.parametros.some((x) => CONTAMINANTES_AIRE.includes(x)));
+  const anteriores = leerAnteriores(previa?.resumen);
+  const actuales = [CON_REPETIDAS, ...parada, ...detenidas.map(claveDe), ...repetidas.map(claveRepetida)];
+  const base = anteriores && !anteriores.includes(CON_REPETIDAS) ? [...anteriores, CON_REPETIDAS, ...repetidas.map(claveRepetida)] : anteriores;
+  const nuevas = new Set(novedades(actuales, base));
+  if (nuevas.size > 0) await avisar(ultimo, parada.some((c) => nuevas.has(c)), detenidas.filter((d) => nuevas.has(claveDe(d))), repetidas.filter((r) => nuevas.has(claveRepetida(r))));
   await db.ejecucionProceso.create({ data: { proceso: PROCESO, inicio: ahora, fin: new Date(), ok: true, resumen: JSON.stringify(actuales) } });
   return nuevas.size;
 }
 
 /** Va solo a los administradores y al correo de alertas: la sincronización corre antes de la jornada. */
-async function avisar(ultimo: string, redDetenida: boolean, detenidas: Detenida[]) {
+async function avisar(ultimo: string, redDetenida: boolean, detenidas: Detenida[], repetidas: SerieRepetida[]) {
   const [admins, alertas, p, estaciones] = await Promise.all([
     db.usuario.findMany({ where: { activo: true, rol: "ADMIN" }, select: { email: true, correoNotificacion: true } }),
     correosAlertasSistema(),
     parametros(),
-    db.monitoreoEstacion.findMany({ where: { id: { in: detenidas.map((d) => d.estacionId) } }, select: { id: true, nombre: true } }),
+    db.monitoreoEstacion.findMany({ where: { id: { in: [...detenidas.map((d) => d.estacionId), ...repetidas.flatMap((r) => [r.a, r.b])] } }, select: { id: true, nombre: true } }),
   ]);
   const para = [...new Set([...alertas, ...admins.map((a) => (a.correoNotificacion || a.email).trim().toLowerCase())])].filter((c) => c.includes("@"));
   if (para.length === 0) throw new Error("No hay destinatarios para el aviso del estado de la red.");
@@ -131,11 +140,12 @@ async function avisar(ultimo: string, redDetenida: boolean, detenidas: Detenida[
   const cuerpo = [
     redDetenida ? `<p>La red de calidad del aire no recibe datos nuevos desde el ${fechaTexto(ultimo)}.</p>` : "",
     filas ? `<p>Estaciones con reporte interrumpido, frente al último dato de la red (${fechaTexto(ultimo)}):</p><ul>${filas}</ul>` : "",
+    repetidas.length ? `<p>Estaciones con los mismos valores en las mismas fechas. Se debe verificar en la base institucional a cuál corresponden:</p><ul>${repetidas.map((r) => `<li>${escaparHtml(nombres.get(r.a) ?? r.a)} y ${escaparHtml(nombres.get(r.b) ?? r.b)}: ${intervalo(r.desde, r.hasta)}, ${escaparHtml(parametrosRepetidos(r))}.</li>`).join("")}</ul>` : "",
   ].join("");
   const base = urlBasePlataforma(p.urlPlataforma);
   const r = await enviarCorreo({
     para,
-    asunto: `${p.nombrePlataforma ?? "Plataforma"} — Red de monitoreo: ${redDetenida ? "sin datos nuevos" : "estaciones que dejaron de reportar"}`,
+    asunto: `${p.nombrePlataforma ?? "Plataforma"} — Red de monitoreo: ${redDetenida ? "sin datos nuevos" : detenidas.length ? "estaciones que dejaron de reportar" : "series repetidas entre estaciones"}`,
     html: plantillaCorreo("Estado de la red de monitoreo", cuerpo, base ? { texto: "Ver el estado de la red", url: `${base}/red-monitoreo/estado` } : undefined),
   });
   if (!r.ok) throw new Error(r.mensaje);

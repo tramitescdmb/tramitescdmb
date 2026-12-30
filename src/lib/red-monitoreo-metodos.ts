@@ -53,14 +53,14 @@ export const METODOS: Metodo[] = [
     calculo: [
       "Excedencia: uno o más días sobre el nivel máximo permisible de la Resolución 2254 de 2017.",
       "Récord: el promedio o el total del mes es el más alto o el más bajo de ese mismo mes en la estación, con cinco años anteriores o más.",
-      "Anomalía: el mes se aparta 25 % o más del promedio del mismo mes en los años anteriores, con tres años o más.",
+      "Anomalía: el mes se aparta del promedio del mismo mes en los años anteriores 25 % o más (50 % en la lluvia, que varía más) y queda por fuera de los valores de esos años, con tres años o más.",
       "Cambio de categoría: el ICA7 de la muestra queda en una categoría distinta a la de la mediana de las muestras anteriores del punto, con cuatro muestras anteriores o más.",
       "Falta de datos: la estación midió en el mes o en los tres anteriores, y tiene dato válido en menos del 75 % de los días del mes.",
       "Verificación: cuando un valor es cinco veces el límite o cinco veces lo usual, o más, se pide verificar la medición antes de concluir.",
       "«Menos favorable» y «más favorable» comparan un solo mes o una sola muestra con lo usual. No indican un deterioro ni una mejora sostenidos.",
       "Los hallazgos se ordenan en ese orden y, dentro de cada tipo, por la magnitud del cambio.",
     ],
-    grafica: "Cada barra es la diferencia porcentual entre el mes y el promedio de los años anteriores en una estación. Hacia la derecha el valor es mayor que el promedio y hacia la izquierda, menor. En gris, las diferencias menores de 25 %.",
+    grafica: "Cada barra es la diferencia porcentual entre el mes y el promedio de los años anteriores en una estación. Hacia la derecha el valor es mayor que el promedio y hacia la izquierda, menor. En gris, las diferencias menores de 25 %, o de 50 % en la lluvia.",
     error: [
       "Incertidumbre expandida de los equipos del aire, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5; ±1,78 en ozono; ±2,64 en NO2; ±1,80 en SO2 y ±96 en CO. Una excedencia por un margen menor no es concluyente.",
       "Un mes con dato en el 75 % de los días puede diferir del promedio real por los días que faltan.",
@@ -183,7 +183,7 @@ export const METODOS: Metodo[] = [
       "Reducir la DQO no aumenta el oxígeno en la simulación. Los dos se mueven por separado.",
       "El subíndice de la DQO cambia por escalones, en 20, 25, 40 y 80 mg/L. Una reducción que no cruza un escalón no modifica el ICA7. Los coliformes fecales por encima de 1.600 NMP/100 mL y la conductividad por encima de 271 µS/cm tampoco lo modifican. Debajo de cada control se indica cuando esto ocurre.",
       "El subíndice de nutrientes depende de la relación entre nitrógeno y fósforo. Reducir uno solo puede bajar el ICA7.",
-      "Los valores por debajo del límite de detección se toman iguales a ese límite.",
+      "Los resultados por debajo del límite de detección entran con el valor registrado: la base institucional no los identifica.",
     ],
   },
 ];

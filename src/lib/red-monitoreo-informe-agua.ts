@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { diasEntre, PARAMETROS, type Rango } from "@/lib/red-monitoreo";
 import type { EstacionRed } from "@/lib/red-monitoreo-datos";
 import { categoriaAgua, CATEGORIAS_AGUA, media, textoIca7, type Dia } from "@/lib/red-monitoreo-estadistica";
-import { ESTADOS_ICOTRO, estadoIcotro, gradoIco, GRADOS_ICO, textoFosforo } from "@/lib/red-monitoreo-ico";
+import { ESTADOS_ICOTRO, estadoIcotro, gradoIco, GRADOS_ICO, notaFosforo, textoFosforo } from "@/lib/red-monitoreo-ico";
 import { mismoPeriodo, nombrePeriodo, porciento, tipoInforme, type TipoInforme } from "@/lib/red-monitoreo-informe";
 import { codigoPunto, corrienteDe, cumplimiento, tramoDe } from "@/lib/red-monitoreo-rios";
 
@@ -143,7 +143,7 @@ export function lecturaIcos({ puntos }: InformeAgua): string[] {
   const conFosforo = puntos.flatMap((p) => (p.fosforo ? [{ p, valor: p.fosforo.media }] : []));
   if (conFosforo.length === 0) return [...lecturas, "ICOTRO (trofia): sin muestras de fósforo total en el periodo."];
   const mayor = conFosforo.reduce((m, x) => (x.valor > m.valor ? x : m));
-  return [...lecturas, `ICOTRO (trofia): ${reparto(ESTADOS_ICOTRO, conFosforo.map((x) => estadoIcotro(x.valor)))}. El fósforo total más alto es ${textoFosforo(mayor.valor)} mg/L, en ${deCorriente(mayor.p)}.`];
+  return [...lecturas, `ICOTRO (trofia): ${reparto(ESTADOS_ICOTRO, conFosforo.map((x) => estadoIcotro(x.valor)))}. El fósforo total más alto es ${textoFosforo(mayor.valor)} mg/L, en ${deCorriente(mayor.p)}.${notaFosforo(conFosforo.map((x) => x.valor))}`];
 }
 
 export function lecturaObjetivos({ puntos, evaluables }: InformeAgua): string[] {

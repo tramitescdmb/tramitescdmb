@@ -2,7 +2,7 @@
 import type { DatoPanel } from "@/components/red-monitoreo/PanoramaVista";
 import type { Rango } from "@/lib/red-monitoreo";
 import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
-import { estacionesDe, nivelDe, rangoSismos, sismosDe, type EnvioSismos, type SismoVista } from "@/lib/red-monitoreo-sismos";
+import { diaColombia, estacionesDe, nivelDe, rangoSismos, sismosDe, type EnvioSismos, type SismoVista } from "@/lib/red-monitoreo-sismos";
 
 export type SismosLugar = {
   /** «Últimos 12 meses» o las fechas elegidas; null si el periodo termina antes de que empiecen los registros. */
@@ -37,7 +37,7 @@ export function cifraSismos(envio: EnvioSismos, municipio: string | null, period
   if (!l.conEstacion) return { ...base, rotulo: "Sismos con epicentro en el municipio", valor, detalle: `${l.cuando}. El municipio no tiene estación sísmica: aquí no se mide cuánto se movió el suelo. Fuente: USGS.` };
   const nivel = l.mayor?.maxima ? nivelDe(l.mayor.maxima.pga) : null;
   const epicentro = `Con epicentro ${municipio ? "en el municipio" : "dentro de la jurisdicción"}: ${l.dentro}.`;
-  const movimiento = nivel ? ` Mayor movimiento del suelo: ${nivel.nombre.toLowerCase()}, con el sismo de magnitud ${l.mayor!.magnitud.toLocaleString("es-CO", { maximumFractionDigits: 1 })} del ${fechaTexto(l.mayor!.fecha.slice(0, 10))}.` : "";
+  const movimiento = nivel ? ` Mayor movimiento del suelo: ${nivel.nombre.toLowerCase()}, con el sismo de magnitud ${l.mayor!.magnitud.toLocaleString("es-CO", { maximumFractionDigits: 1 })} del ${fechaTexto(diaColombia(l.mayor!.fecha))}.` : "";
   return {
     ...base,
     rotulo: "Sismos registrados",

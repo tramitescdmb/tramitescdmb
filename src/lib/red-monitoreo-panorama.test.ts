@@ -30,7 +30,7 @@ describe("carga de un lugar", () => {
 
   it("interpreta la carga frente a la que admite el punto", () => {
     const c = { caudal: 50, concentracion: 40, menorQue: false };
-    expect(interpretarCarga({ ...c, kg: 172.8, admite: 21.6 })).toBe("Lleva 8 veces su carga máxima. Para cumplir el objetivo, con ese caudal, habría que reducir 151 kg/día, el 88 %.");
+    expect(interpretarCarga({ ...c, kg: 172.8, admite: 21.6 })).toBe("Lleva 8 veces su carga máxima. En esa muestra y con ese caudal, el exceso es de 151 kg/día, el 88 % de lo que llevaba.");
     expect(interpretarCarga({ ...c, kg: 50, admite: 200 })).toContain("Lleva el 25 %");
     expect(interpretarCarga({ ...c, kg: 50, admite: 200, menorQue: true })).toContain("Lleva menos de 50 kg/día y su carga máxima es 200");
     expect([{ kg: 300, admite: 200 }, { kg: 50, admite: 200, menorQue: true }, { kg: 200, admite: 200, menorQue: true }, { kg: 200, admite: 200 }, { kg: 5, admite: null }].map(balance)).toEqual(["Exceso de 100 kg/día", "Margen de más de 150 kg/día", "No supera la máxima", "Justo en el límite", "Sin objetivo de calidad para comparar"]);
@@ -44,7 +44,7 @@ describe("carga de un lugar", () => {
     const frases = interpretar({ puntos, prioridades: [], municipios: [f], focos: [], rangoLluvia: null, rangoIncendios: null, calor: { desde: "2022-01-01", hasta: "2026-12-31" } } as unknown as Panorama, f).carga;
     expect(frases[0]).toContain("Ese punto está dentro de su carga máxima");
     expect(frases[1]).toContain("El mayor exceso está en B");
-    expect(frases[1]).toContain("reducir 60 kg/día, el 67 %");
+    expect(frases[1]).toContain("El exceso de esa muestra es de 60 kg/día, el 67 %");
   });
 });
 

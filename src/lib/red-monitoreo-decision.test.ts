@@ -11,16 +11,16 @@ const permisos = { permisos: unirPermisos([vertimiento("1"), vertimiento("2")], 
 
 describe("resumen para decidir sobre la carga contaminante", () => {
   it("ordena las corrientes por el punto donde más sobra", () => {
-    expect(corrientesConExceso(puntos).map((c) => [c.corriente, c.pasan, c.evaluados, c.peor.codigo, c.reducir])).toEqual([["Río de Oro", 1, 2, "B", 60], ["Río Frío", 1, 1, "A", 34]]);
+    expect(corrientesConExceso(puntos).map((c) => [c.corriente, c.pasan, c.evaluados, c.peor.codigo, c.exceso])).toEqual([["Río de Oro", 1, 2, "B", 60], ["Río Frío", 1, 1, "A", 33]]);
   });
 
   it("dice cómo está el lugar, dónde empezar y qué hacer", () => {
     const r = resumirDecision(puntos, permisos, 2)!;
     expect(r.datos.map((d) => d.cifra)).toEqual(["2 de 4 puntos", "B, Río de Oro"]);
-    expect(r.datos[1].texto).toBe("Exceso de 600 kg/día. Hay que reducir el 60 % de la carga que lleva ese punto.");
+    expect(r.datos[1].texto).toBe("Exceso de 600 kg/día. En esa muestra, el exceso es el 60 % de la carga que llevaba.");
     expect(r.acciones[1]).toContain("los 2 vertimientos con resolución a 2 km o menos");
     expect(resumirDecision(puntos, null, 2)!.acciones[1]).toContain("permisos de vertimiento");
-    expect(resumirDecision(puntos, { permisos: [], total: 0 }, 2)!.acciones[1]).toContain("descargas sin autorización");
+    expect(resumirDecision(puntos, { permisos: [], total: 0 }, 2)!.acciones[1]).toContain("en la visita");
   });
 
   it("no da por bueno ni por malo un punto sin objetivo", () => {

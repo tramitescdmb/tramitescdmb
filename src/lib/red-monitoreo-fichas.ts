@@ -97,7 +97,7 @@ export const FICHA_CUMPLIMIENTO = {
   },
 };
 export const FICHAS_LIMITES = {
-  estaciones: `Los límites de 1, 8 y 24 horas se superan con un solo día por encima. El límite anual se compara con el promedio del año. Para concluir que se cumple se exige dato válido en el ${COBERTURA} de los días del año.`,
+  estaciones: `Los límites de 1, 8 y 24 horas se superan con un solo día por encima. En los de 1 y 8 horas se cuentan también los días con menos de 18 horas medidas, porque la exposición ya ocurrió. El límite anual se compara con el promedio del año. Para concluir que se cumple se exige dato válido en el ${COBERTURA} de los días del año.`,
   desde2030: "Lo medido en el año elegido, comparado con los límites más estrictos que serán obligatorios a partir del 1 de enero de 2030. Hoy no se exigen: sirven para saber qué estaciones ya los cumplirían. Los límites que no están en la tabla 2 no cambian.",
   anios: "Estaciones que cumplen cada límite, sobre las evaluadas en el año. No se cuentan las que tienen datos insuficientes.",
   dias: "Días sobre los límites de 1, 8 y 24 horas, sumados entre estaciones. El total cambia según cuántas estaciones midieron ese año.",
@@ -123,7 +123,7 @@ export const FICHAS_RIOS = {
   ubicacion: "Coordenadas de los puntos con muestras en el periodo. El color es el mismo del perfil longitudinal.",
   anual: "Valor central (mediana) de las muestras de cada punto en cada año. La celda vacía es un año sin muestras.",
   cumplimiento:
-    "Porcentaje de muestras del periodo que cumplen el objetivo de calidad del tramo. Los objetivos son los vigentes y se aplican a todo el periodo. No se cuentan los resultados bajo el límite de detección del laboratorio cuando ese límite es mayor que el objetivo.",
+    "Porcentaje de muestras del periodo que cumplen el objetivo de calidad del tramo. Los objetivos son los vigentes y se aplican a todo el periodo. La base institucional no indica cuáles resultados están bajo el límite de detección: entran con el valor registrado.",
 };
 
 export const FICHA_MINERIA: Record<Red, string> = {
@@ -150,10 +150,11 @@ export const FICHAS_INFORMES = {
   objetivos: "Número de muestras del periodo que cumplen el objetivo de calidad del tramo, frente al total evaluado.",
 };
 
-export const FICHA_ESTADO = "Indica hasta dónde llegan los datos cargados de las estaciones de calidad del aire: días con dato válido y mediciones que dejaron de llegar. No muestra si los equipos están funcionando en este momento. Una medición es un parámetro en una estación.";
+export const FICHA_ESTADO = "Indica hasta dónde llegan los datos cargados de las estaciones de calidad del aire: días con dato válido, mediciones que dejaron de llegar y series repetidas entre estaciones. No muestra si los equipos están funcionando en este momento. Una medición es un parámetro en una estación.";
 export const FICHAS_ESTADO = {
   captura: `Porcentaje de ${DIA_VALIDO}, sobre los días transcurridos desde el primer dato de cada estación. La mayor interrupción es la secuencia más larga de días seguidos sin dato válido.`,
   detenidas: (dias: number) => `Mediciones con más de ${dias} días de atraso frente al último dato de la red. Después de un año sin datos salen de la lista.`,
+  repetidas: (dias: number) => `Parejas de estaciones con exactamente los mismos valores diarios durante ${dias} días seguidos o más. Dos equipos en sitios distintos no registran lo mismo: se debe verificar en la base institucional a qué estación corresponden. Los datos no se modifican ni se excluyen.`,
 };
 
 export const FICHA_SINCRONIZACION = "Copia de los datos validados desde la base institucional, en modo de solo lectura, con control de estaciones, rangos y duplicados.";

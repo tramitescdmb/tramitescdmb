@@ -294,7 +294,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Estado de la red",
     sigue: "/red-monitoreo",
     pasos: [
-      AQUI("Hasta dónde llegan los datos cargados de las estaciones del aire. No muestra si un equipo funciona en este momento.", [["Días con dato válido", "la parte de los días que tuvo dato, en cada estación"], ["Estaciones con reporte interrumpido", "las mediciones que dejaron de llegar y desde cuándo"]]),
+      AQUI("Hasta dónde llegan los datos cargados de las estaciones del aire. No muestra si un equipo funciona en este momento.", [["Días con dato válido", "la parte de los días que tuvo dato, en cada estación"], ["Estaciones con reporte interrumpido", "las mediciones que dejaron de llegar y desde cuándo"], ["Series repetidas entre estaciones", "las que tienen los mismos valores en las mismas fechas, para verificarlas"]]),
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas, el parámetro (lo que se mide) y las estaciones.", haga: "Elija y pulse «Consultar»." },
       DESCARGAS,
     ],

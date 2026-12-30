@@ -9,8 +9,10 @@ const permisos = { permisos: [c(7.2), c(7.2001), c(7.2, "vertimiento"), c(8)], t
 
 describe("caudal frente al habitual", () => {
   it("compara el último aforo con la mediana de los anteriores", () => {
-    const aforos = [a("2025-10-01", 40), a("2020-01-01", 100), a("2021-01-01", 200), a("2022-01-01", 5000), a("2023-01-01", 0)];
-    expect(resumirAforos(aforos)).toEqual({ caudal: 40, fecha: "2025-10-01", habitual: 200, anteriores: 3 });
+    const aforos = [a("2025-10-01", 40), a("2020-01-01", 100), a("2021-01-01", 200), a("2022-01-01", 5000), a("2023-01-01", 0), a("2018-01-01", 150), a("2019-01-01", 250)];
+    expect(resumirAforos(aforos)).toEqual({ caudal: 40, fecha: "2025-10-01", habitual: 200, anteriores: 5, mismaEpoca: false });
+    const deOctubre = [30, 35, 40, 45, 50].map((v, i) => a(`${2015 + i}-11-01`, v));
+    expect(resumirAforos([...aforos, ...deOctubre])).toEqual({ caudal: 40, fecha: "2025-10-01", habitual: 40, anteriores: 5, mismaEpoca: true });
     expect(resumirAforos(aforos.slice(0, 3))).toMatchObject({ habitual: null, anteriores: 2 });
     expect(resumirAforos(aforos, "2026-01-01")).toBeNull();
   });

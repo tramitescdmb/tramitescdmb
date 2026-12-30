@@ -22,7 +22,7 @@ export function totalJurisdiccion(p: Panorama): FilaMunicipio {
     conservacion: suma((f) => f.conservacion),
     baja: Math.min(...p.municipios.map((f) => f.baja)),
     alta: Math.max(...p.municipios.map((f) => f.alta)),
-    aire: mayor && { ...mayor, estaciones: conAire.reduce((t, a) => t + a.estaciones, 0), sobre: conAire.reduce((t, a) => t + a.sobre, 0) },
+    aire: mayor && { ...mayor, peor: conAire.flatMap((a) => (a.peor ? [a.peor] : [])).reduce<NonNullable<FilaMunicipio["aire"]>["peor"]>((m, x) => (x.ica > (m?.ica ?? mayor.ica) ? x : m), null), estaciones: conAire.reduce((t, a) => t + a.estaciones, 0), sobre: conAire.reduce((t, a) => t + a.sobre, 0) },
     agua: p.medianaAgua !== null ? { mediana: p.medianaAgua, categoria: CATEGORIAS_AGUA[categoriaAgua(p.medianaAgua)], puntos: conAgua.reduce((t, a) => t + a.puntos, 0), cumplen: conAgua.reduce((t, a) => t + a.cumplen, 0), evaluados: conAgua.reduce((t, a) => t + a.evaluados, 0) } : null,
     carga: resumirCargas(p.puntos.filter((x) => x.municipio)),
     lluvia: p.lluviaTotal,
@@ -59,7 +59,7 @@ export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
   const color = (c: { fondo: string } | null | undefined) => (c ? { fondo: c.fondo, texto: "#000000" } : undefined);
   return [
     f.aire
-      ? { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, ${p.periodo || !mayorAire ? "en su día típico (mediana)" : `medido el ${fechaTexto(mayorAire.fecha)}`}. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite${entre(p.rangoAire)}.` }
+      ? { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: `${f.aire.ica} · ${f.aire.categoria.nombre}`, color: f.aire.categoria, detalle: `ICA más alto de ${plural(f.aire.estaciones, "estación", "estaciones")}, ${p.periodo || !mayorAire ? "en su día típico (mediana)" : `medido el ${fechaTexto(mayorAire.fecha)}`}. ${f.aire.sobre ? plural(f.aire.sobre, "día", "días") : "Ningún día"} sobre el límite${entre(p.rangoAire)}.${f.aire.peor ? ` Con todos los contaminantes, el ICA más alto es ${f.aire.peor.ica} (${f.aire.peor.categoria}), por ${f.aire.peor.contaminante}.` : ""}` }
       : { icono: "Calidad del aire", vista: "relieve", rotulo: "Calidad del aire, PM2.5", valor: "Sin estación", detalle: `El SVCA no tiene estación con datos ${p.rangoAire ? entre(p.rangoAire).trim() : ""} en ${total ? "la jurisdicción" : "el municipio"}.` },
     f.agua?.evaluados
       ? { icono: "Corrientes hídricas", vista: "agua", rotulo: "Objetivos de calidad del agua", valor: `${parte(f.agua.cumplen, f.agua.evaluados)} %`, color: color(claseAgua(f.agua.cumplen / f.agua.evaluados)), detalle: `${entero(f.agua.cumplen)} de ${entero(f.agua.evaluados)} resultados cumplen, en ${plural(p.prioridades.filter((x) => (total ? x.municipio : x.municipio === f.municipio)).length, "punto", "puntos")} con objetivo fijado. ICA7 central de los puntos: ${textoIca7(f.agua.mediana)}, ${f.agua.categoria.nombre.toLowerCase()}.` }

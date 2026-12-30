@@ -29,7 +29,7 @@ export type FilaMunicipio = {
   conservacion: number;
   baja: number;
   alta: number;
-  aire: { ica: number; categoria: Color; estaciones: number; sobre: number } | null;
+  aire: { ica: number; categoria: Color; estaciones: number; sobre: number; /** El contaminante con el ICA más alto, si no es el PM2.5 (artículo 20 de la Resolución 2254 de 2017). */ peor?: { ica: number; categoria: string; contaminante: string } | null } | null;
   agua: AguaMunicipio | null;
   carga: CargaMunicipio | null;
   lluvia: { mm: number; normal: number } | null;
@@ -57,6 +57,9 @@ export function resumirCargas(puntos: PuntoPanorama[]): CargaMunicipio | null {
   return { puntos: conCarga.length, mayor: conCarga.reduce((a, b) => (b.kg > a.kg ? b : a)), pasan: evaluados.filter((c) => c.kg > c.admite!).length, evaluados: evaluados.length };
 }
 
+/** Los demás contaminantes con índice: la norma informa el más desfavorable de todos. */
+const OTROS_ICA = [["PM10", "PM10"], ["O38H", "ozono"], ["SO21H", "dióxido de azufre"], ["NO21H", "dióxido de nitrógeno"], ["CO8H", "monóxido de carbono"]] as const;
+
 /** Aire y agua de cada municipio y cada punto: lo último cargado (sin periodo) o lo medido entre dos fechas. */
 const redes = unstable_cache(
   async (desde: string | null, hasta: string | null) => {
@@ -72,12 +75,14 @@ const redes = unstable_cache(
     // Las muestras de agua terminan en la última de cualquier variable, tenga o no ICA7.
     const ultimaMuestra = series.reduce((m, s) => (s.estacionId.startsWith("MDC:") && s.hasta > m ? s.hasta : m), "");
     const rangoAgua = periodo ? hastaElDato(periodo, ultimaMuestra) : (ica7.hasta ? { desde: sumarDias(ica7.hasta, 1 - DIAS_AGUA), hasta: ica7.hasta } : null);
-    const [aire, agua, muestras] = await Promise.all([
+    const otros = OTROS_ICA.map(([parametro, contaminante]) => ({ parametro, contaminante, ids: de("AIRE", parametro).ids }));
+    const [aire, agua, muestras, delResto] = await Promise.all([
       rangoAire ? tableroAire("PM25", pm.ids, rangoAire) : null,
       rangoAgua ? tableroAgua(ica7.ids, rangoAgua) : null,
       rangoAgua
         ? db.monitoreoDato.findMany({ where: { estacionId: { startsWith: "MDC:" }, fecha: { gte: new Date(rangoAgua.desde), lte: new Date(rangoAgua.hasta) } }, select: { estacionId: true, parametro: true, fecha: true, valor: true, menorQue: true } })
         : [],
+      rangoAire ? Promise.all(otros.map(async (o) => ({ ...o, estaciones: o.ids.length ? (await tableroAire(o.parametro, o.ids, rangoAire)).estaciones : [] }))) : [],
     ]);
 
     const conCarga = new Map<string, CargaPunto>();
@@ -143,11 +148,14 @@ const redes = unstable_cache(
     const filas = Object.fromEntries(territorio.nombres.map((municipio) => {
       const delAire = estacionesAire.filter((e) => porId.get(e.clave)!.municipio === municipio);
       const ica = delAire.length ? Math.max(...delAire.map((e) => calcularIca("PM25", e.medido)!)) : null;
+      const masAlto = delResto
+        .flatMap((o) => o.estaciones.filter((e) => porId.get(e.clave)!.municipio === municipio && (periodo || e.ultimo.fecha >= sumarDias(pm.hasta, -30))).map((e) => ({ contaminante: o.contaminante, ica: calcularIca(o.parametro, periodo ? e.mediana : e.ultimo.valor)! })))
+        .reduce<{ contaminante: string; ica: number } | null>((m, x) => (x.ica > (m?.ica ?? ica ?? 0) ? x : m), null);
       const delAgua = (agua?.puntos ?? []).filter((p) => porId.get(p.estacionId)!.municipio === municipio);
       const conObjetivo = prioridades.filter((p) => p.municipio === municipio);
       const centro = delAgua.length ? mediana(delAgua.map((p) => p.valor)) : null;
       return [municipio, {
-        aire: ica === null ? null : { ica, categoria: categoriaIca(ica) as Color, estaciones: delAire.length, sobre: delAire.reduce((t, e) => t + e.sobre, 0) },
+        aire: ica === null ? null : { ica, categoria: categoriaIca(ica) as Color, estaciones: delAire.length, sobre: delAire.reduce((t, e) => t + e.sobre, 0), peor: masAlto && { ...masAlto, categoria: categoriaIca(masAlto.ica).nombre } },
         agua: centro === null ? null : { puntos: delAgua.length, mediana: centro, categoria: CATEGORIAS_AGUA[categoriaAgua(centro)] as Color, cumplen: conObjetivo.reduce((t, p) => t + p.cumplen, 0), evaluados: conObjetivo.reduce((t, p) => t + p.evaluados, 0) },
         carga: resumirCargas(puntos.filter((p) => p.municipio === municipio)),
       }];
@@ -156,7 +164,7 @@ const redes = unstable_cache(
     const medianaAgua = enTotal.length ? mediana(enTotal) : null;
     return { medianaAgua, rangoAire, rangoAgua, puntos, prioridades, filas, muestras: agua?.muestras ?? 0 };
   },
-  ["red-monitoreo-panorama-8"],
+  ["red-monitoreo-panorama-9"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 

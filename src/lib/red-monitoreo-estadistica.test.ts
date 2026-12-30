@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parametroDe, sumarDias } from "@/lib/red-monitoreo";
 import {
+  proporcionMismosMeses,
+  puntajesZ,
   agruparNiveles,
   atipicos,
   CATEGORIAS_AGUA,
@@ -172,8 +174,24 @@ describe("indicadores de seguimiento", () => {
 
   it("calcula la proporción de PM2.5 con los días que tienen ambas mediciones", () => {
     const fina = serie("2025-01-01", 120, () => 10);
-    expect(proporcionFina(fina, serie("2025-01-01", 100, () => 25))).toEqual([{ anio: 2025, valor: 40, n: 100, fina: 10, total: 25 }]);
+    expect(proporcionFina(fina, serie("2025-01-01", 100, () => 25))).toMatchObject([{ anio: 2025, valor: 40, n: 100, fina: 10, total: 25 }]);
     expect(proporcionFina(fina, serie("2025-01-01", 60, () => 25))).toEqual([]);
+  });
+
+  it("compara la proporción de dos años solo con los meses que tienen los dos", () => {
+    // 2024 completo, con la mitad en enero a junio y el 80 % después; 2025 solo de julio a diciembre.
+    const alta = (f: string) => (Number(f.slice(5, 7)) <= 6 ? 10 : 16);
+    const fina = [...serie("2024-01-01", 366, () => 0).map((d) => ({ ...d, valor: alta(d.fecha) })), ...serie("2025-07-01", 184, () => 16)];
+    const filas = proporcionFina(fina, fina.map((d) => ({ ...d, valor: 20 })));
+    expect(Math.round(filas[0].valor)).toBe(65);
+    expect(proporcionMismosMeses(filas)).toMatchObject({ meses: [6, 7, 8, 9, 10, 11], anios: [{ anio: 2024, valor: 80 }, { anio: 2025, valor: 80 }] });
+    expect(proporcionMismosMeses(filas.slice(0, 1))).toBeNull();
+  });
+
+  it("no señala como atípicos los días altos normales de una concentración", () => {
+    // Lognormal: cuantiles regulares de una distribución asimétrica.
+    const dias = serie("2020-01-01", 1000, () => 0).map((d, i) => ({ ...d, valor: Math.exp(2.5 + 0.6 * Math.tan(1.3 * (2 * ((i + 0.5) / 1000) - 1)) / 1.4) }));
+    expect(puntajesZ(dias, { logaritmo: true }).filter((d) => d.z >= 3.5).length).toBeLessThan(puntajesZ(dias).filter((d) => d.z >= 3.5).length);
   });
 });
 

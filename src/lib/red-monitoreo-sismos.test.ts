@@ -87,6 +87,8 @@ describe("sismos de la jurisdicción", () => {
     const csv = csvSismos(sismosDe(envio, estacionesDe(envio))).split("\r\n");
     expect(csv[0]).toContain("Identificador USGS");
     expect(csv).toHaveLength(5);
+    // La longitud es un número negativo, no una fórmula.
+    expect(csv[1]).toContain(";6,75;-73,02;");
     expect(csv[1]).toContain(";us1;Sede de la CDMB;CDMB;Bucaramanga;3,1;0,2;Moderado".replace("Moderado", nivelDe(3.1).nombre));
     expect(csv[3]).toContain(";LMES;Piedecuesta;9;8;No se distingue del ruido");
   });

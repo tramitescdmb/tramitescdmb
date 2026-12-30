@@ -151,6 +151,7 @@ export default async function RiosPage({ searchParams }: { searchParams: Promise
                         {x && (
                           <>
                             <span className="font-semibold">{Math.floor((x.cumplen / x.total) * 100)} %</span>
+                            <span className="block text-[11px]">{x.cumplen} de {x.total}</span>
                             <span className="block text-[11px]">{x.objetivo}</span>
                           </>
                         )}

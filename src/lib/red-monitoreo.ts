@@ -114,6 +114,16 @@ export function nombreConUnidad(p: Pick<Parametro, "codigo" | "nombre" | "unidad
   return p.unidad && !p.nombre.includes(p.unidad) ? `${p.nombre} (${p.unidad})` : p.nombre;
 }
 
+/**
+ * Desde cuándo es exigible el límite de 1, 8 o 24 horas de la Resolución 2254 de 2017: el 1 de enero de 2018 (artículo 26) y, para el
+ * material particulado de 24 horas con los valores de la tabla 1, el 1 de julio de 2018 (artículo 2, parágrafo 1).
+ */
+export const limiteVigenteDesde = (parametro: string) => (parametro === "PM10" || parametro === "PM25" ? "2018-07-01" : "2018-01-01");
+
+/** Una frase cuando el periodo empieza antes de que el límite fuera exigible; vacía si no. */
+export const notaVigencia = (parametro: string, desde?: string | null) =>
+  desde && desde < limiteVigenteDesde(parametro) ? `El límite es exigible desde el 1 de ${parametro === "PM10" || parametro === "PM25" ? "julio" : "enero"} de 2018: en las fechas anteriores es solo una referencia.` : "";
+
 export function normalizarSigla(sigla: string): string {
   const s = sigla.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().replace(/SVCA$/, "");
   return s === "OZONO" ? "O3" : s;
@@ -236,6 +246,10 @@ export type DatoEntrada = { estacionId: string; parametro: string; fecha: string
 
 export type RechazoEntrada = { estacionId: string; parametro: string; fecha: string; valor: string; motivo: string };
 
+/** Contaminantes del aire, con sus máximos de 1 y 8 horas. */
+export const CONTAMINANTES_AIRE = PARAMETROS.filter((p) => p.red === "AIRE" && p.mejor === "menos").map((p) => p.codigo);
+export const MOTIVO_CERO = "Promedio de cero: el equipo no midió";
+
 export const MOTIVO_SIN_ESTACION = "La estación no está en la tabla de estaciones";
 
 const cifra = (n: number) => n.toLocaleString("es-CO");
@@ -247,6 +261,8 @@ function motivoRechazo(p: Parametro | undefined, fecha: string, valor: number, h
   if (fecha > hoy) return "Fecha futura";
   if (!Number.isFinite(valor)) return "Valor vacío o no numérico";
   if (valor < p.min || valor > p.max) return `Valor fuera del rango de ${cifra(p.min)} a ${cifra(p.max)}${p.unidad ? ` ${p.unidad}` : ""}`;
+  // Una concentración de exactamente cero durante un día no es una medición: es un equipo que no midió.
+  if (valor === 0 && p.red === "AIRE" && CONTAMINANTES_AIRE.includes(p.codigo)) return MOTIVO_CERO;
   if (horas !== null && !Number.isInteger(horas)) return "Número de horas no válido";
   return null;
 }

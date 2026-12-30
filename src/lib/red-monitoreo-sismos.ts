@@ -48,12 +48,12 @@ export const GRAVEDAD = 980.665;
  */
 export const NIVELES = [
   { nombre: "No se siente", hasta: 0.0464, color: "#d9efe3", tinta: "#14532d", efecto: "Solo lo registran los instrumentos." },
-  { nombre: "Débil", hasta: 0.297, color: "#a8dcc0", tinta: "#14532d", efecto: "Lo perciben personas en reposo, sobre todo en pisos altos." },
-  { nombre: "Leve", hasta: 2.76, color: "#f7e37e", tinta: "#713f12", efecto: "Lo sienten muchas personas; vibran puertas y ventanas." },
-  { nombre: "Moderado", hasta: 6.2, color: "#f6bd60", tinta: "#713f12", efecto: "Lo siente casi todo el mundo; pueden caer objetos." },
-  { nombre: "Fuerte", hasta: 11.5, color: "#ee8b4a", tinta: "#431407", efecto: "Asusta; pueden agrietarse los acabados." },
-  { nombre: "Muy fuerte", hasta: 21.5, color: "#d9573a", tinta: "#ffffff", efecto: "Puede haber daños en construcciones débiles." },
-  { nombre: "Severo", hasta: Infinity, color: "#a4262c", tinta: "#ffffff", efecto: "Daños importantes en construcciones." },
+  { nombre: "Débil", hasta: 0.297, color: "#a8dcc0", tinta: "#14532d", efecto: "Lo percibirían personas en reposo, sobre todo en pisos altos." },
+  { nombre: "Leve", hasta: 2.76, color: "#f7e37e", tinta: "#713f12", efecto: "Lo sentirían muchas personas; podrían vibrar puertas y ventanas." },
+  { nombre: "Moderado", hasta: 6.2, color: "#f6bd60", tinta: "#713f12", efecto: "Lo sentiría casi todo el mundo; podrían caer objetos." },
+  { nombre: "Fuerte", hasta: 11.5, color: "#ee8b4a", tinta: "#431407", efecto: "Lo sentiría todo el mundo; podrían agrietarse los acabados." },
+  { nombre: "Muy fuerte", hasta: 21.5, color: "#d9573a", tinta: "#ffffff", efecto: "Podría haber daños en construcciones débiles." },
+  { nombre: "Severo", hasta: Infinity, color: "#a4262c", tinta: "#ffffff", efecto: "Podría haber daños importantes en construcciones." },
 ] as const;
 export type Nivel = (typeof NIVELES)[number];
 
@@ -194,15 +194,17 @@ export const enlaceUsgs = (id: string) => `https://earthquake.usgs.gov/earthquak
 export function csvSismos(sismos: SismoVista[]): string {
   const celda = (t: string | number) => {
     const s = String(t);
+    // Un número negativo no es una fórmula: con comilla, la hoja de cálculo lo leería como texto.
+    if (/^-?\d+(,\d+)?$/.test(s)) return s;
     return /[;"\n]|^[=+\-@\t\r]/.test(s) && typeof t === "string" ? `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` : s;
   };
   const n = (v: number) => String(v).replace(".", ",");
   const filas = sismos.flatMap((s) =>
     (s.medidas.length ? s.medidas : [null]).map((m) => [
-      fechaHora(s.fecha), n(s.magnitud), s.donde, n(Math.round(s.profundidad)), s.id,
+      fechaHora(s.fecha), n(s.magnitud), s.tipo, s.donde, n(Number(s.latitud.toFixed(4))), n(Number(s.longitud.toFixed(4))), n(Math.round(s.profundidad)), s.id,
       m ? m.donde.nombre : "", m ? m.estacion : "", m ? m.donde.municipio : "", m ? n(m.pga) : "", m ? n(m.ruido) : "", m ? (distinguible(m) ? nivelDe(m.pga).nombre : "No se distingue del ruido") : "",
     ]),
   );
-  const titulos = ["Fecha y hora (Colombia)", "Magnitud", "Lugar del sismo", "Profundidad (km)", "Identificador USGS", "Estación", "Código", "Municipio", "Aceleración máxima (cm/s²)", "Ruido previo (cm/s²)", "Movimiento del suelo"];
+  const titulos = ["Fecha y hora (Colombia)", "Magnitud", "Tipo de magnitud", "Lugar del sismo", "Latitud", "Longitud", "Profundidad (km)", "Identificador USGS", "Estación", "Código", "Municipio", "Aceleración máxima (cm/s²)", "Ruido previo (cm/s²)", "Movimiento del suelo"];
   return "\uFEFF" + [titulos, ...filas].map((f) => f.map(celda).join(";")).join("\r\n");
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, TrendingUp } from "lucide-react";
-import { avanceCorrientes, avancePunto, avanceTotal, conSigno, ORDEN_SENTIDO, parte, puntosDe, SENTIDOS, textoCambio, type Cambio, type PuntoAvance } from "@/lib/red-monitoreo-avance";
+import { avanceCorrientes, avancePunto, avanceTotal, conSigno, ORDEN_SENTIDO, parte, puntosDe, SENTIDOS, textoCambio, textoConteo, type Cambio, type PuntoAvance } from "@/lib/red-monitoreo-avance";
 import { plural } from "@/lib/red-monitoreo-formato";
 import { TarjetaTablero } from "@/components/tablero";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
@@ -22,7 +22,7 @@ function Recta({ c }: { c: Pick<Cambio, "antes" | "ahora" | "sentido"> }) {
 }
 
 const Sello = ({ c }: { c: Cambio }) => <span className="inline-block rounded px-2 py-0.5 text-xs font-medium text-stone-900 [print-color-adjust:exact]" style={{ backgroundColor: SENTIDOS[c.sentido].fondo }}>{SENTIDOS[c.sentido].nombre}</span>;
-const Cifra = ({ c }: { c: Pick<Cambio, "antes" | "ahora"> }) => <span className="whitespace-nowrap tabular-nums"><strong className="font-semibold text-stone-900">{textoCambio(c)}</strong> <span className="text-xs text-stone-600">({conSigno(puntosDe(c))})</span></span>;
+const Cifra = ({ c }: { c: Pick<Cambio, "antes" | "ahora"> }) => <span className="whitespace-nowrap tabular-nums"><strong className="font-semibold text-stone-900">{textoCambio(c)}</strong> <span className="text-xs text-stone-600">({conSigno(puntosDe(c))})</span><span className="block text-xs text-stone-600">{textoConteo(c)}</span></span>;
 
 export const CompararCon = ({ anios, base, alCambiar }: { anios: string[]; base: string; alCambiar: (a: string) => void }) => (
   <div role="group" aria-label="Año con el que se compara" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-stone-600">
@@ -60,6 +60,7 @@ export function PanelAvance({ puntos, punto, anios, base, actual, alCambiar, alE
           <div>
             <p className="text-xs text-stone-600">Resultados que cumplen el objetivo de calidad, {base} a {actual}</p>
             <p className="text-2xl font-semibold tabular-nums text-stone-900">{textoCambio(total)}</p>
+            <p className="text-xs tabular-nums text-stone-600">{textoConteo(total)} resultados</p>
           </div>
           <dl className="space-y-1.5">
             {ORDEN_SENTIDO.map((s) => { const n = corrientes.filter((x) => x.sentido === s).length; return n > 0 && (
@@ -92,7 +93,7 @@ export function AvanceCorrientes({ lugar, puntos, base, actual, elegido, alElegi
       detalle={
         <Presentacion
           item={{
-            algoritmo: "Diferencia de cumplimiento entre dos fechas, con puntos y parámetros pareados",
+            algoritmo: "Diferencia de cumplimiento entre dos fechas, con los mismos puntos y parámetros, y prueba exacta de Fisher",
             mide: "Porcentaje de resultados que cumplen el objetivo de calidad de su tramo en cada fecha. La diferencia va en puntos porcentuales.",
             objetivo: "Establecer qué corrientes mejoraron y cuáles requieren intervención, y verificar el resultado de la gestión.",
           }}
@@ -132,7 +133,7 @@ export function AvanceCorrientes({ lugar, puntos, base, actual, elegido, alElegi
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs leading-relaxed text-stone-600">Entre paréntesis, la diferencia en puntos porcentuales. Solo entran los puntos y parámetros medidos en las dos fechas, con los objetivos de calidad vigentes. Un punto queda por fuera si no tiene muestras en {base}, no se midió en {actual} o no tiene objetivo de calidad.</p>
+      <p className="mt-3 text-xs leading-relaxed text-stone-600">Entre paréntesis, la diferencia en puntos porcentuales; debajo, los resultados que cumplen, de los evaluados. Solo entran los puntos y parámetros medidos en las dos fechas, con los objetivos de calidad vigentes. Un punto queda por fuera si no tiene muestras en {base}, no se midió en {actual} o no tiene objetivo de calidad.</p>
     </TarjetaTablero>
   );
   return <UnoALaVez rotulo="Corrientes según su cambio" mando={{ elegido: abierto ?? inicial.nombre, alElegir: setAbierto }} resultados={grupos.map((g) => ({ nombre: g.nombre, icono: "Evolución anual", contenido: tarjeta(g.suyas, g.nombre.replace(/ \(.*/, "")) }))} />;

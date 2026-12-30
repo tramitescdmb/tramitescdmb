@@ -105,6 +105,16 @@ export const ESTADOS_ICOTRO = [
 
 export const textoFosforo = (mgL: number) => mgL.toLocaleString("es-CO", { maximumFractionDigits: 3 });
 
+/**
+ * El fósforo total más bajo que se repite en los resultados, en mg/L. Puede ser el límite del laboratorio: si lo es, un punto con ese valor no
+ * se puede declarar mejor que eutrófico, cuyo corte es 0,02. Falta que el laboratorio lo confirme.
+ */
+export const FOSFORO_MINIMO = 0.05;
+export function notaFosforo(medias: number[]): string {
+  const n = medias.filter((v) => Math.round(v * 1000) / 1000 <= FOSFORO_MINIMO).length;
+  return n ? ` En ${n} ${n === 1 ? "el estado no es concluyente: su" : "de ellos el estado no es concluyente: su"} fósforo es de ${textoFosforo(FOSFORO_MINIMO)} mg/L o menos, el valor más bajo que se repite en los resultados y que puede corresponder al límite del laboratorio.` : "";
+}
+
 /** Estado trófico por fósforo total, en mg/L, con las tres cifras decimales que se muestran. */
 export function estadoIcotro(fosforo: number) {
   const p = Math.round(fosforo * 1000) / 1000;

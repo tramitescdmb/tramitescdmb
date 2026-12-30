@@ -35,6 +35,6 @@ describe("zonas por visitar", () => {
     expect(veredasDeZona(zonas[0], cerca)).toEqual(["Acapulco", "Chocoa"]);
     expect(interpretarZona(zonas[0], cerca).join(" ")).toContain("se cubren también B.");
     expect(interpretarZona(zonas[0], cerca)[0]).toContain("muestra del 29 de octubre de 2025. Además, el 90 % de sus resultados cumple");
-    expect(interpretarZona(zonas[1], []).at(-1)).toContain("descargas sin autorización");
+    expect(interpretarZona(zonas[1], []).at(-1)).toContain("en la visita");
   });
 });
