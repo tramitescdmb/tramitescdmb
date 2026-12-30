@@ -1,7 +1,7 @@
 import type { Admisible, PuntoCarga, Repeticion, TramoCarga } from "@/lib/red-monitoreo-cargas";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
+import { fechaTexto, plural, textoSinCalor } from "@/lib/red-monitoreo-formato";
 import type { FilaMunicipio, Panorama, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { interpretarZonas, puntosPorVisitar, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
 import type { ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
@@ -105,7 +105,7 @@ function lluvia(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): s
 }
 
 function incendios(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): string[] {
-  if (f.incendios === null || !p.rangoIncendios) return ["El periodo queda por fuera del archivo de puntos de calor, que empieza en 2022."];
+  if (f.incendios === null || !p.rangoIncendios) return [textoSinCalor(p.periodo?.desde, p.calor)];
   const orden = [...p.municipios].sort((a, b) => b.incendios! - a.incendios!);
   if (!f.incendios) return [`El satélite no detectó puntos de calor en ${lugar}.`];
   return [

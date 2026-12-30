@@ -2,7 +2,7 @@ import { cambioLluvia, kilos, textoMeses } from "@/lib/red-monitoreo-cargas-text
 import type { DatoPanel } from "@/components/red-monitoreo/PanoramaVista";
 import { resumirCargas, type FilaMunicipio, type Panorama } from "@/lib/red-monitoreo-panorama";
 import { CATEGORIAS_AGUA, categoriaAgua, textoIca7 } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
+import { fechaTexto, intervalo, plural, textoSinCalor } from "@/lib/red-monitoreo-formato";
 import { claseAgua, claseCarga, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 
 const entero = (n: number) => Math.round(n).toLocaleString("es-CO");
@@ -35,7 +35,7 @@ export function fechasVista(p: Panorama): Record<ClaveVista, string> {
   const de = (r: { desde: string; hasta: string } | null) => (r ? intervalo(r.desde, r.hasta) : "sin datos");
   const agua = de(p.rangoAgua);
   const lluvia = p.rangoLluvia ? textoMeses(p.rangoLluvia) : "sin datos";
-  const temas: [string, string][] = [["aire", de(p.rangoAire)], ["agua y carga", agua], ["lluvia", lluvia], ["incendios", de(p.rangoIncendios)]];
+  const temas: [string, string][] = [["aire", de(p.rangoAire)], ["agua y carga", agua], ["lluvia", lluvia], ["puntos de calor", de(p.rangoIncendios)]];
   return {
     relieve: `Datos usados: ${temas.map(([t, f]) => `${t}, ${f}`).join("; ")}`,
     zonas: agua,
@@ -55,7 +55,7 @@ export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
   const total = f.municipio === "";
   const delLugar = p.puntos.filter((x) => x.red === "AIRE" && (total ? x.municipio : x.municipio === f.municipio));
   const mayorAire = f.aire && delLugar.find((x) => x.valor === String(f.aire!.ica));
-  const entre = (r: { desde: string; hasta: string } | null) => (r ? ` entre el ${fechaTexto(r.desde)} y el ${fechaTexto(r.hasta)}` : "");
+  const entre = (r: { desde: string; hasta: string } | null) => (!r ? "" : r.desde === r.hasta ? ` el ${fechaTexto(r.desde)}` : ` entre el ${fechaTexto(r.desde)} y el ${fechaTexto(r.hasta)}`);
   const color = (c: { fondo: string } | null | undefined) => (c ? { fondo: c.fondo, texto: "#000000" } : undefined);
   return [
     f.aire
@@ -83,7 +83,7 @@ export function cifrasPanel(p: Panorama, f: FilaMunicipio): DatoPanel[] {
       : { icono: "Lluvia", vista: "lluvia", rotulo: "Lluvia", valor: p.lluviaPedida ? "Sin respuesta" : "Sin mes completo", detalle: p.lluviaPedida ? "La NASA no respondió la consulta." : "El satélite entrega meses completos, desde 2001. El periodo no incluye ninguno." },
     f.incendios !== null && p.rangoIncendios
       ? { icono: "Incendios y calidad del aire", vista: "incendios", rotulo: "Puntos de calor", valor: entero(f.incendios), color: total ? { fondo: "#f6b26b", texto: "#000000" } : color(VISTAS_RELIEVE.incendios.de!(f, p)), detalle: `Detectados por satélite del ${fechaTexto(p.rangoIncendios.desde)} al ${fechaTexto(p.rangoIncendios.hasta)}, NASA FIRMS.` }
-      : { icono: "Incendios y calidad del aire", vista: "incendios", rotulo: "Puntos de calor", valor: "Sin archivo", detalle: "El archivo de la NASA que usa el SIC empieza en 2022." },
+      : { icono: "Incendios y calidad del aire", vista: "incendios", rotulo: "Puntos de calor", valor: "Sin datos", detalle: textoSinCalor(p.periodo?.desde, p.calor) },
     { icono: "Panorama", vista: "territorio", rotulo: "Páramo y áreas protegidas", valor: `${entero(f.conservacion)} ha`, color: color(VISTAS_RELIEVE.territorio.de!(f, p)), detalle: `${((f.conservacion / f.hectareas) * 100).toLocaleString("es-CO", { maximumFractionDigits: 1 })} % ${total ? "de la jurisdicción" : "del municipio"}. Páramo: ${entero(f.paramo)} ha. Áreas protegidas: ${entero(f.protegida)} ha.${f.paramo + f.protegida > f.conservacion ? " Donde se cruzan se cuenta una sola vez." : ""}` },
   ];
 }

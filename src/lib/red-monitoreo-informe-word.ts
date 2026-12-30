@@ -63,7 +63,7 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
     ),
 
     titulo("2. Alcance", 1),
-    parrafo(`El informe comprende ${total} días y ${estaciones.length === 1 ? "la estación" : `las ${estaciones.length} estaciones`} con datos de ${siglas} en el periodo.`),
+    parrafo(`El informe comprende ${total === 1 ? "1 día" : `${total} días`} y ${estaciones.length === 1 ? "la estación" : `las ${estaciones.length} estaciones`} con datos de ${siglas} en el periodo.`),
     pieTabla("Estaciones de monitoreo"),
     tabla(
       [3.4, 1.6, 1.6, 1.2, 1.2, 1.7],
@@ -213,7 +213,7 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
     const suficientes = c.resumen.filter((r) => r.cumple).length;
     cuerpo.push(
       vineta(
-        `${c.sigla}, ${c.tiempo}: ${excede === 0 ? `las concentraciones cumplieron el nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³` : `se registraron ${excede} ${excede === 1 ? "excedencia" : "excedencias"} del nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³`}. ${suficientes} de ${c.resumen.length} estaciones alcanzaron la representatividad mínima del 75 %.`,
+        `${c.sigla}, ${c.tiempo}: ${excede === 0 ? `las concentraciones cumplieron el nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³` : `se registraron ${excede} ${excede === 1 ? "excedencia" : "excedencias"} del nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³`}. ${suficientes} de ${c.resumen.length === 1 ? "1 estación" : `${c.resumen.length} estaciones`} ${suficientes === 1 ? "alcanzó" : "alcanzaron"} la representatividad mínima del 75 %.`,
       ),
     );
   }

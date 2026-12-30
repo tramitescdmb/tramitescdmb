@@ -241,7 +241,7 @@ export async function panorama(periodo: Rango | null = null) {
     const l = lluvia?.municipios.find((x) => x.municipio === municipio);
     return { municipio, ...t, ...base.filas[municipio], lluvia: l?.meses ? { mm: l.mm, normal: l.normal } : null, incendios: rangoIncendios && focos.filter((f) => f.municipio === municipio).length };
   });
-  return { ...base, periodo, municipios, focos, rangoIncendios, rangoLluvia: lluvia ? rangoLluvia : null, lluviaPedida: rangoLluvia !== null, lluviaTotal: lluvia?.total ?? null };
+  return { ...base, periodo, municipios, focos, calor: { desde: ARCHIVO.desde, hasta: ultimoDia }, rangoIncendios, rangoLluvia: lluvia ? rangoLluvia : null, lluviaPedida: rangoLluvia !== null, lluviaTotal: lluvia?.total ?? null };
 }
 export type Panorama = Awaited<ReturnType<typeof panorama>>;
 
