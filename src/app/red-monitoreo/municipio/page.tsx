@@ -75,7 +75,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
             <EmblemaFicha className="h-16 w-16 sm:h-[72px] sm:w-[72px]" />
             <div className="min-w-0">
               <h1 className="text-2xl font-semibold leading-tight text-stone-900">Ficha ambiental de {lugar}</h1>
-              <p className="text-sm text-stone-600">{subtitulo(f)}. {periodo && "Periodo: "}{fechas.relieve}.</p>
+              <p className="text-sm text-stone-600">{subtitulo(f)}. {fechas.relieve}.</p>
             </div>
           </div>
         </div>

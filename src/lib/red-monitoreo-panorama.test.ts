@@ -59,9 +59,9 @@ describe("fechas de cada tema", () => {
     expect(Object.values(f).join()).not.toMatch(/últimos datos/i);
   });
 
-  it("con un periodo elegido, Resumen muestra ese periodo", () => {
+  it("con un periodo elegido, Resumen también dice las fechas de cada tema", () => {
     const periodo = { desde: "2026-01-01", hasta: "2026-12-31" };
-    expect(fechasVista(datos({ periodo })).relieve).toBe("1 de enero de 2026 a 31 de diciembre de 2026");
+    expect(fechasVista(datos({ periodo })).relieve).toContain("Datos usados: aire, ");
   });
 
   it("si un tema no tiene datos en esas fechas, lo dice", () => {

@@ -6,7 +6,7 @@ import { tableroAgua, tableroAire } from "@/lib/red-monitoreo-analisis";
 import { catalogoRed, disponibilidad, ETIQUETA_CACHE, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { CATEGORIAS_AGUA, categoriaAgua, mediana, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import type { VariablesIca7 } from "@/lib/red-monitoreo-ica7";
-import { ARCHIVO, enJurisdiccion, incendiosHasta, sinArchivo } from "@/lib/red-monitoreo-incendios";
+import { ARCHIVO, enJurisdiccion, incendiosHasta, sinArchivo, type Incendios } from "@/lib/red-monitoreo-incendios";
 import { municipioEstacion, veredaDe } from "@/lib/red-monitoreo-municipios";
 import { codigoPunto, corrienteDe, CORRIENTES, cumplimiento, textoObjetivo, tramoDe, type Objetivo } from "@/lib/red-monitoreo-rios";
 import { lluviaMeses, PRIMER_MES, ultimosMeses } from "@/lib/red-monitoreo-satelite";
@@ -68,8 +68,10 @@ const redes = unstable_cache(
       return { ids: propias.map((s) => s.estacionId), hasta: propias.reduce((m, s) => (s.hasta > m ? s.hasta : m), "") };
     };
     const [pm, ica7] = [de("AIRE", "PM25"), de("MDC", "ICA7")];
-    const rangoAire = periodo ?? (pm.hasta ? { desde: sumarDias(pm.hasta, 1 - DIAS_AIRE), hasta: pm.hasta } : null);
-    const rangoAgua = periodo ?? (ica7.hasta ? { desde: sumarDias(ica7.hasta, 1 - DIAS_AGUA), hasta: ica7.hasta } : null);
+    const rangoAire = periodo ? hastaElDato(periodo, pm.hasta) : (pm.hasta ? { desde: sumarDias(pm.hasta, 1 - DIAS_AIRE), hasta: pm.hasta } : null);
+    // Las muestras de agua terminan en la última de cualquier variable, tenga o no ICA7.
+    const ultimaMuestra = series.reduce((m, s) => (s.estacionId.startsWith("MDC:") && s.hasta > m ? s.hasta : m), "");
+    const rangoAgua = periodo ? hastaElDato(periodo, ultimaMuestra) : (ica7.hasta ? { desde: sumarDias(ica7.hasta, 1 - DIAS_AGUA), hasta: ica7.hasta } : null);
     const [aire, agua, muestras] = await Promise.all([
       rangoAire ? tableroAire("PM25", pm.ids, rangoAire) : null,
       rangoAgua ? tableroAgua(ica7.ids, rangoAgua) : null,
@@ -185,11 +187,26 @@ const ANIOS = 10;
 
 /** Fechas que se pueden pedir y años con muestras de agua o PM2.5. */
 export async function periodosPanorama() {
-  const { series, meses } = await catalogoRed();
-  const limites = disponibilidad(series.filter((s) => s.estacionId.startsWith("MDC:") || s.parametro === "PM25"));
-  const conDatos = [...new Set([...meses.MDC, ...meses.AIRE])].sort();
-  return limites && { limites, meses: conDatos.filter((m) => m >= limites.desde.slice(0, 7)), anios: [...new Set(conDatos.map((m) => m.slice(0, 4)))].slice(-ANIOS) };
+  const [{ series, meses }, inc] = await Promise.all([catalogoRed(), incendiosHasta(hoyBogota())]);
+  const datos = disponibilidad(series.filter((s) => s.estacionId.startsWith("MDC:") || s.parametro === "PM25"));
+  if (!datos) return null;
+  // El calendario llega hasta el dato más nuevo de cualquier tema, y cada tema dice hasta cuándo tiene los suyos.
+  const calor = ultimoCalor(inc);
+  const limites = calor && calor > datos.hasta ? { desde: datos.desde, hasta: calor } : datos;
+  const todos = new Set([...meses.MDC, ...meses.AIRE]);
+  for (let m = datos.hasta.slice(0, 7); m <= limites.hasta.slice(0, 7); m = sumarMeses(m, 1)) todos.add(m);
+  const conDatos = [...todos].sort();
+  return { limites, meses: conDatos.filter((m) => m >= limites.desde.slice(0, 7)), anios: [...new Set(conDatos.map((m) => m.slice(0, 4)))].slice(-ANIOS) };
 }
+
+const hoyBogota = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+
+/** El último día con puntos de calor, si van seguidos desde el archivo anual. Null: solo está el archivo. */
+const ultimoCalor = (inc: Incendios) => (inc.reciente && !sinArchivo(inc, ARCHIVO.hasta, inc.reciente.hasta) ? inc.reciente.hasta : null);
+
+/** La parte del periodo que alcanzan los datos de un tema, que terminan en `ultimo`. Null: el periodo es posterior. */
+export const hastaElDato = (periodo: Rango, ultimo: string): Rango | null =>
+  periodo.desde > ultimo ? null : { desde: periodo.desde, hasta: periodo.hasta < ultimo ? periodo.hasta : ultimo };
 
 /** El periodo de la dirección, dentro de las fechas con datos. Null: lo último cargado. */
 export function leerPeriodoPanorama(sp: Busqueda, limites: Rango | undefined): Rango | null {
@@ -210,14 +227,11 @@ export function mesesEnteros({ desde, hasta }: Rango, ultimo: string): Rango | n
 
 /** Las tres redes, los incendios y el territorio en una sola lectura por municipio. La lluvia es la estimación por satélite: es la única que cubre los 13. */
 export async function panorama(periodo: Rango | null = null) {
-  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
-  const [base, ultimos, inc] = await Promise.all([redes(periodo?.desde ?? null, periodo?.hasta ?? null), ultimosMeses(), incendiosHasta(hoy)]);
+  const [base, ultimos, inc] = await Promise.all([redes(periodo?.desde ?? null, periodo?.hasta ?? null), ultimosMeses(), incendiosHasta(hoyBogota())]);
   const rangoLluvia = periodo ? mesesEnteros(periodo, ultimos.lluvia) : { desde: ultimos.lluvia, hasta: ultimos.lluvia };
   const lluvia = rangoLluvia && (await lluviaMeses(rangoLluvia.desde, rangoLluvia.hasta));
   // Con el año en curso incompleto se cuenta hasta el último año entero del archivo: los días que faltan no son días sin incendios.
-  const reciente = inc.reciente?.hasta;
-  const seguido = (desde: string, hasta: string) => !sinArchivo(inc, desde, hasta);
-  const ultimoDia = reciente && seguido(ARCHIVO.hasta, reciente) ? reciente : ARCHIVO.hasta;
+  const ultimoDia = ultimoCalor(inc) ?? ARCHIVO.hasta;
   const pedido = periodo ?? (ultimoDia === ARCHIVO.hasta ? { desde: `${ARCHIVO.hasta.slice(0, 4)}-01-01`, hasta: ARCHIVO.hasta } : { desde: sumarDias(ultimoDia, -364), hasta: ultimoDia });
   const cubierto = { desde: pedido.desde < ARCHIVO.desde ? ARCHIVO.desde : pedido.desde, hasta: pedido.hasta > ultimoDia ? ultimoDia : pedido.hasta };
   const rangoIncendios = cubierto.desde <= cubierto.hasta ? cubierto : null;

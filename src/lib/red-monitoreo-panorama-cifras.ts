@@ -37,13 +37,13 @@ export function fechasVista(p: Panorama): Record<ClaveVista, string> {
   const lluvia = p.rangoLluvia ? textoMeses(p.rangoLluvia) : "sin datos";
   const temas: [string, string][] = [["aire", de(p.rangoAire)], ["agua y carga", agua], ["lluvia", lluvia], ["incendios", de(p.rangoIncendios)]];
   return {
-    relieve: p.periodo ? de(p.periodo) : `Datos usados: ${temas.map(([t, f]) => `${t}, ${f}`).join("; ")}`,
+    relieve: `Datos usados: ${temas.map(([t, f]) => `${t}, ${f}`).join("; ")}`,
     zonas: agua,
     agua,
     carga: agua,
     // Compara dos periodos: los nombra la pantalla.
     avance: "",
-    caudal: p.periodo ? de(p.periodo) : "último aforo de cada punto",
+    caudal: p.periodo ? agua : "último aforo de cada punto",
     lluvia,
     incendios: de(p.rangoIncendios),
     territorio: "",
