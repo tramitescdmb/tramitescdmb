@@ -224,9 +224,9 @@ export const SECCIONES_MODULO: Record<ConMenu, Seccion[]> = {
       { nombre: "Marco normativo", href: "/red-monitoreo/normativa", encuentra: "Las normas del aire y del agua, con el enlace a su texto oficial.", guia: "red-normativa", tambien: ["normas", "normativa"] },
     ]),
     ...en("Minería de datos", [
-      { nombre: "Análisis", href: "/red-monitoreo/mineria", encuentra: "Cómo cambia un parámetro con los años y los meses, y la explicación más probable.", requiere: "RED_MINERIA", guia: "red-mineria", tambien: ["análisis estadístico", "inferencia técnica"] },
+      { nombre: "Análisis", href: "/red-monitoreo/mineria", encuentra: "Cómo cambia un parámetro con los años y los meses, y una explicación posible.", requiere: "RED_MINERIA", guia: "red-mineria", tambien: ["análisis estadístico", "inferencia técnica"] },
       { nombre: "Hallazgos del mes", href: "/red-monitoreo/avanzado/hallazgos", encuentra: "Lo que se apartó de lo usual en el mes.", requiere: "RED_MINERIA", guia: "red-hallazgos", tambien: ["hallazgos"] },
-      { nombre: "Incendios y calidad del aire", href: "/red-monitoreo/avanzado/incendios", encuentra: "Los puntos de incendio que registró el satélite, y si el aire empeoró esos días.", requiere: "RED_MINERIA", guia: "red-incendios", tambien: ["incendios"] },
+      { nombre: "Incendios y calidad del aire", href: "/red-monitoreo/avanzado/incendios", encuentra: "Los puntos de calor que registró el satélite, y cómo estuvo el aire esos días.", requiere: "RED_MINERIA", guia: "red-incendios", tambien: ["incendios"] },
       { nombre: "Pronóstico del aire", href: "/red-monitoreo/avanzado/pronostico", encuentra: "Cómo podría estar el aire hoy y los cuatro días siguientes.", requiere: "RED_MINERIA", guia: "red-pronostico", tambien: ["pronóstico"] },
       { nombre: "Simulador del ICA7", href: "/red-monitoreo/avanzado/simulador", encuentra: "Cómo mejoraría el agua si se redujera la contaminación.", requiere: "RED_MINERIA", guia: "red-simulador", tambien: ["simulador"] },
       { nombre: "Procesamiento", href: "/red-monitoreo/avanzado/procesamiento", encuentra: "Cuántos datos hay y cómo se revisan.", requiere: "RED_MINERIA", guia: "red-procesamiento", tambien: ["procesamiento de datos"] },

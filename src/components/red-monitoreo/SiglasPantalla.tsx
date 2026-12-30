@@ -35,7 +35,7 @@ export function SiglasPantalla({ children }: { children: ReactNode }) {
   return (
     <>
       {siglas.length > 0 && (
-        <div data-guia="siglas" className="mb-3 rounded-md border border-stone-200 bg-white px-3 py-1.5 print:hidden">
+        <div className="mb-3 rounded-md border border-stone-200 bg-white px-3 py-1.5 print:hidden">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-xs font-semibold text-stone-700">Qué significa cada sigla</span>
             {siglas.map((s) => (

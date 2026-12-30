@@ -28,9 +28,8 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Panorama",
     sigue: "/red-monitoreo/municipio",
     pasos: [
-      AQUI("Los 13 municipios en un mapa, con un tema a la vez.", [["Resumen", "aire, agua, lluvia, incendios y áreas de conservación"], ["Zonas por visitar", "dónde no cumple el agua, en orden de prioridad"], ["Calidad del agua, Avance entre años", "cuánto cumple cada punto y si mejoró"], ["Carga contaminante, Caudal", "cuánta contaminación y cuánta agua lleva la corriente"], ["Lluvia, Incendios, Páramo y áreas protegidas", "la comparación entre municipios"]]),
-      { en: '[data-guia="siglas"]', titulo: "Qué significa cada sigla", texto: "Explica las siglas que salen en la pantalla.", haga: "Toque una sigla." },
-      { en: '[data-guia="periodo"]', titulo: "Las fechas", texto: "El mapa, las cifras y las tablas corresponden a estas fechas. «Zonas por visitar» usa siempre los últimos datos.", haga: "Elija las fechas o deje las que trae." },
+      AQUI("Los 13 municipios en un mapa, con un tema a la vez.", [["Resumen", "aire, agua, lluvia, incendios y áreas de conservación"], ["Zonas por visitar", "dónde no cumple el agua en el último año de muestras, en orden de prioridad"], ["Calidad del agua, Avance entre años", "cuánto cumple cada punto y si mejoró"], ["Carga contaminante, Caudal", "cuánta contaminación y cuánta agua lleva la corriente"], ["Lluvia, Incendios, Páramo y áreas protegidas", "la comparación entre municipios"]]),
+      { en: '[data-guia="periodo"]', titulo: "Las fechas", texto: "El mapa, las cifras y las tablas corresponden a estas fechas.", haga: "Elija las fechas o deje las que trae." },
       { en: '[aria-label="Vista del mapa"]', titulo: "Los temas", texto: "Cada botón cambia el tema del mapa y de los resultados.", haga: "Toque un tema y mire cómo cambia el mapa." },
       { en: '[data-guia="mapa"]', titulo: "El mapa", texto: "Al tocar un municipio, un punto o un número se abre un cuadro con sus datos.", haga: "Toque un municipio." },
       { en: '[data-guia="leyenda"]', titulo: "Los colores", texto: "Dice qué significa cada color del tema elegido." },
@@ -129,7 +128,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     sigue: "/red-monitoreo/mineria?vista=inferencia",
     pasos: [
       AQUI("Cómo cambia un parámetro con el tiempo y con qué se relaciona.", [["Evolución anual", "si sube o baja con los años"], ["Comportamiento mensual", "en qué meses es más alto o más bajo"], ["Valores atípicos", "los datos fuera de lo usual, para verificarlos"], ["Comparación de estaciones", "las diferencias entre ellas"]], '[aria-label="Tipo de análisis"]'),
-      { en: '[aria-label="Tipo de análisis"]', titulo: "Análisis e inferencia", texto: "«Análisis estadístico» muestra las cifras y las gráficas. «Inferencia técnica» da la explicación más probable de esas cifras.", haga: "Empiece por «Análisis estadístico»." },
+      { en: '[aria-label="Tipo de análisis"]', titulo: "Análisis e inferencia", texto: "«Análisis estadístico» muestra las cifras y las gráficas. «Inferencia técnica» da una explicación posible de esas cifras.", haga: "Empiece por «Análisis estadístico»." },
       REDES,
       ANALIZAR,
       LISTA,
@@ -141,7 +140,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Inferencia técnica",
     sigue: "/red-monitoreo/avanzado/hallazgos",
     pasos: [
-      AQUI("La explicación más probable de los resultados. No prueba la causa.", [["Resumen", "la conclusión de todas las inferencias"], ["Los demás nombres de la lista", "una inferencia cada uno, con las cifras que la respaldan"]], '[aria-label="Tipo de análisis"]'),
+      AQUI("Una explicación posible de los resultados. No prueba la causa.", [["Resumen", "la conclusión de todas las inferencias"], ["Los demás nombres de la lista", "una inferencia cada uno, con las cifras que la respaldan"]], '[aria-label="Tipo de análisis"]'),
       REDES,
       ANALIZAR,
       { ...LISTA, titulo: "La lista de inferencias", texto: "Cada nombre abre una inferencia, una a la vez." },
@@ -178,9 +177,9 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Incendios y calidad del aire",
     sigue: "/red-monitoreo/avanzado/pronostico",
     pasos: [
-      AQUI("Los puntos de incendio que registró el satélite y el aire de esos días.", [["Incendios en los 13 municipios", "la vereda, la fecha y la hora de cada punto"], ["Aire según los incendios", "si el aire empeora cuando hay más"], ["Días con aumentos y sus incendios", "los días en que el aire empeoró"]]),
+      AQUI("Los puntos de calor que registró el satélite y el aire de esos días. Un punto de calor es un posible incendio, no uno confirmado.", [["Puntos de calor en los 13 municipios", "la vereda, la fecha y la hora de cada punto"], ["Aire según los puntos de calor", "cómo estuvo el aire con más y con menos puntos de calor"], ["Días con aumentos del contaminante", "los días en que el aire empeoró"]]),
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas y el contaminante del aire que se compara.", haga: "Elija y pulse «Consultar»." },
-      MAPA("Los rojos son puntos de incendio que registró el satélite. Varios puntos cercanos pueden ser un mismo incendio. Los verdes son las estaciones del aire."),
+      MAPA("Los rojos son puntos de calor que registró el satélite. Varios puntos cercanos pueden ser de un mismo incendio. Los verdes son las estaciones del aire."),
       LISTA,
     ],
   },
@@ -188,8 +187,8 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Pronóstico del aire",
     sigue: "/red-monitoreo/avanzado/simulador",
     pasos: [
-      AQUI("Una estimación del aire de hoy y de los cuatro días siguientes. No reemplaza las mediciones.", [["Pronóstico por estación", "cómo estaría el aire cada día; sale solo cuando el cálculo es confiable"], ["Confiabilidad del pronóstico", "qué tanto se ha acercado a lo medido"]]),
-      { en: FILTROS, titulo: "Lo que se consulta", texto: "El contaminante, y la estación para la gráfica de confiabilidad.", haga: "Elija y pulse «Consultar»." },
+      AQUI("Una estimación del aire de hoy y de los cuatro días siguientes. No reemplaza las mediciones.", [["Estimación por estación", "cómo estaría el aire cada día; sale solo cuando el cálculo pasa la comprobación"], ["Error de la estimación", "cuánto se ha alejado de lo medido"]]),
+      { en: FILTROS, titulo: "Lo que se consulta", texto: "El contaminante, y la estación para la gráfica del error.", haga: "Elija y pulse «Consultar»." },
       LISTA,
     ],
   },
