@@ -84,8 +84,8 @@ describe("Word", () => {
 
   it("el informe anual compara con el límite vigente y con el de 2030", () => {
     const anual = (media: number) => lecturaContaminante({ ...contaminante, resumen: [{ ...contaminante.resumen[0], media, cumple: true }] }, "anual").join(" ");
-    expect(anual(20)).toContain("cumplieron el nivel máximo permisible anual (25 µg/m³). Están por encima del nivel anual exigible desde el 1 de enero de 2030 (15 µg/m³): Club <Unión> & Co (20,0 µg/m³).");
-    expect(anual(15)).toContain("También cumplen el nivel anual exigible desde el 1 de enero de 2030 (15 µg/m³).");
+    expect(anual(20)).toContain("cumplieron el nivel máximo permisible anual (25 µg/m³). Están por encima del nivel anual que será obligatorio a partir del 1 de enero de 2030 (15 µg/m³): Club <Unión> & Co (20,0 µg/m³).");
+    expect(anual(15)).toContain("También cumplen el nivel anual que será obligatorio a partir del 1 de enero de 2030 (15 µg/m³).");
     expect(lecturaContaminante(contaminante, "mensual").join(" ")).not.toContain("2030");
   });
 

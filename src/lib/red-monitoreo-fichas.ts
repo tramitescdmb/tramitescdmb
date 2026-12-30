@@ -65,7 +65,7 @@ export const FICHA_CUMPLIMIENTO = {
   limites: {
     ruta: "/red-monitoreo/limites",
     titulo: "Niveles máximos permisibles del aire",
-    objeto: "Indica si cada estación cumplió en el año los límites de la Resolución 2254 de 2017: los vigentes (tabla 1) y los que rigen desde el 1 de enero de 2030 (tabla 2).",
+    objeto: "Indica si cada estación cumplió en el año los límites de la Resolución 2254 de 2017: los vigentes (tabla 1) y los que serán obligatorios a partir del 1 de enero de 2030 (tabla 2).",
     descripcion: [
       "Cada estación se evalúa por separado, porque la norma no acepta el promedio entre estaciones (artículo 2, parágrafo 2).",
     ],
@@ -98,7 +98,7 @@ export const FICHA_CUMPLIMIENTO = {
 };
 export const FICHAS_LIMITES = {
   estaciones: `Los límites de 1, 8 y 24 horas se superan con un solo día por encima. El límite anual se compara con el promedio del año. Para concluir que se cumple se exige dato válido en el ${COBERTURA} de los días del año.`,
-  desde2030: "Lo medido en el año elegido, comparado con los niveles que serán obligatorios desde el 1 de enero de 2030. Los límites que no están en la tabla 2 no cambian.",
+  desde2030: "Lo medido en el año elegido, comparado con los límites más estrictos que serán obligatorios a partir del 1 de enero de 2030. Hoy no se exigen: sirven para saber qué estaciones ya los cumplirían. Los límites que no están en la tabla 2 no cambian.",
   anios: "Estaciones que cumplen cada límite, sobre las evaluadas en el año. No se cuentan las que tienen datos insuficientes.",
   dias: "Días sobre los límites de 1, 8 y 24 horas, sumados entre estaciones. El total cambia según cuántas estaciones midieron ese año.",
 };

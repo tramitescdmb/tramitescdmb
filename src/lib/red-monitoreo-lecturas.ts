@@ -39,7 +39,7 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
   const meta =
     p.limiteAnual2030 === undefined || !ultimo || k
       ? ""
-      : ` Frente al nivel exigible desde 2030 (${p.limiteAnual2030} ${unidad}), ${ultimo.anio} ${ultimo.valor > p.limiteAnual2030 ? `lo supera en ${numero(ultimo.valor - p.limiteAnual2030)} ${unidad}` : "lo cumple"}.`;
+      : ` Frente al límite que será obligatorio a partir de 2030 (${p.limiteAnual2030} ${unidad}), ${ultimo.anio} ${ultimo.valor > p.limiteAnual2030 ? `lo supera en ${numero(ultimo.valor - p.limiteAnual2030)} ${unidad}` : "lo cumple"}.`;
   // La norma se verifica en cada estación, no en el promedio de la red.
   const limite = k?.sobreAnual
     ? `En ${k.sobreAnual.anio} superaron el límite anual ${k.sobreAnual.sobre} de ${plural(k.sobreAnual.total, "estación", "estaciones")} con datos suficientes.`

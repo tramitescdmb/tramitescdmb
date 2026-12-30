@@ -92,7 +92,7 @@ describe("comentario técnico", () => {
     const datos = { p: PM25, dias: 350, sobre: 0, estaciones, nombre };
     const anual = textoDe(comentarioTableroAire({ ...datos, rango: { desde: "2025-11-01", hasta: "2026-10-31" } }));
     expect(anual).toContain("La concentración más alta fue 36 µg/m³, en A, el 1 de febrero de 2026, por debajo del límite de 37 µg/m³.");
-    expect(anual).toContain("exigible desde 2030");
+    expect(anual).toContain("que será obligatorio a partir de 2030");
     expect(textoDe(comentarioTableroAire({ ...datos, rango: MES }))).not.toContain("límite anual");
   });
 

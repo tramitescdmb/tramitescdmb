@@ -90,7 +90,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     datos: "CDMB, NASA, IDEAM y Copernicus, según el análisis",
   },
   "Niveles máximos permisibles del aire": {
-    sirve: "Informar si cada estación cumplió en el año y cuánto le falta para los límites que rigen desde 2030.",
+    sirve: "Informar si cada estación cumplió en el año y si ya cumpliría los límites más estrictos que serán obligatorios a partir de 2030.",
     uso: "Se elige el año. Cada estación se lee por separado, contaminante por contaminante.",
     datos: `${DE_RED.AIRE} y Resolución 2254 de 2017`,
     tablas: TABLAS.AIRE,
