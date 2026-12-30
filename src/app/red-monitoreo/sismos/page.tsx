@@ -3,7 +3,7 @@ import Link from "next/link";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { ORIGEN } from "@/lib/red-monitoreo-origen";
 import {
-  aceleracion, enlaceUsgs, epicentroDe, estacionesDe, fechaHora, NIVELES, nivelDe, distinguible, PERIODOS, porciento, rangoSismos, sismosDe, sismosPorMes,
+  enlaceUsgs, epicentroDe, estacionesDe, fechaHora, NIVELES, nivelDe, distinguible, PERIODOS, rangoSismos, sismosDe, sismosPorMes,
   type EnvioSismos, type EstacionVista, type Periodo, type SismoVista,
 } from "@/lib/red-monitoreo-sismos";
 import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
@@ -235,31 +235,45 @@ function Detalle({ sismo, estaciones }: { sismo: SismoVista; estaciones: Estacio
     }),
     { lat: sismo.latitud, lon: sismo.longitud, color: "#a4262c", epicentro: true, rotulo: `Epicentro: magnitud ${decimal(sismo.magnitud)}, ${sismo.donde}` },
   ];
-  const mayor = sismo.maxima?.pga ?? 0;
+  // Si el sismo no quedó registrado en dos estaciones, las barras se comparan con la mayor que lo distinguió.
+  const mayorMedido = Math.max(0, ...sismo.medidas.filter(distinguible).map((m) => m.pga));
+  const mayor = mayorMedido || 1;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <TarjetaTablero titulo="Dónde fue" detalle={`Magnitud ${decimal(sismo.magnitud)}, ${sismo.donde}, a ${entero(sismo.profundidad)} km de profundidad. ${fechaHora(sismo.fecha)}. Fuente: USGS.`}>
         <MapaSismos key={sismo.id} puntos={puntos} />
         <p className="mt-2 text-xs text-stone-600">El círculo rojo doble es el epicentro (USGS). Los demás son las estaciones, con el color de lo que midieron.</p>
       </TarjetaTablero>
-      <TarjetaTablero titulo="Cuánto se movió el suelo" detalle="Lo que midió cada estación de la jurisdicción con este sismo. Fuente: señal de sus acelerógrafos.">
+      <TarjetaTablero titulo="Cuánto se movió el suelo" detalle="Lo que registró cada estación de la jurisdicción con este sismo. Fuente: señal de sus acelerógrafos.">
+        <dl className="mb-3 grid grid-cols-2 gap-2">
+          {[
+            ["Magnitud", decimal(sismo.magnitud), "El tamaño del sismo. Es la misma en todos los lugares."],
+            ["Profundidad", `${entero(sismo.profundidad)} km`, "Qué tan abajo de la superficie empezó."],
+          ].map(([rotulo, valor, que]) => (
+            <div key={rotulo} className="rounded-md border border-stone-200 px-3 py-2">
+              <dt className="text-xs font-medium text-stone-600">{rotulo}</dt>
+              <dd className="text-xl font-semibold leading-tight tabular-nums text-stone-900">{valor}</dd>
+              <dd className="text-xs leading-snug text-stone-600">{que}</dd>
+            </div>
+          ))}
+        </dl>
         {sismo.medidas.length ? (
-          <ul data-guia="medidas" className="space-y-2">
-            {sismo.medidas.map((m) => (
-              <li key={m.estacion}>
-                <p className="flex flex-wrap items-center justify-between gap-x-2">
-                  <span className="text-sm text-stone-900">{m.donde.nombre} <span className="text-xs text-stone-500">{m.donde.municipio}</span></span>
-                  <Nivel pga={m.pga} ruido={m.ruido} />
-                </p>
-                {distinguible(m) && (
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-stone-100"><span className="block h-full rounded-full bg-stone-600" style={{ width: `${Math.max(2, (m.pga / mayor) * 100)}%` }} /></span>
-                    <span className="w-44 text-right text-xs tabular-nums text-stone-600">{aceleracion(m.pga)} · {porciento(m.pga)} % de g</span>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul data-guia="medidas" className="space-y-2">
+              {sismo.medidas.map((m) => (
+                <li key={m.estacion}>
+                  <p className="flex flex-wrap items-center justify-between gap-x-2">
+                    <span className="text-sm text-stone-900">{m.donde.nombre} <span className="text-xs text-stone-500">{m.donde.municipio}</span></span>
+                    <Nivel pga={m.pga} ruido={m.ruido} />
+                  </p>
+                  {distinguible(m) && (
+                    <span className="mt-1 block h-2 overflow-hidden rounded-full bg-stone-100" aria-hidden><span className="block h-full rounded-full bg-stone-600" style={{ width: `${Math.max(2, (m.pga / mayor) * 100)}%` }} /></span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {sismo.medidas.some(distinguible) && <p className="mt-3 text-xs leading-relaxed text-stone-600">La barra compara las estaciones: entre más larga, más se movió el suelo allí. Donde más se movió, {nivelDe(mayorMedido).efecto.toLowerCase()}</p>}
+          </>
         ) : (
           <p className="text-sm text-stone-600">Las estaciones no tienen registro de este sismo.</p>
         )}

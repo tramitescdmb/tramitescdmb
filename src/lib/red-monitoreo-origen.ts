@@ -232,7 +232,7 @@ export const ORIGEN = {
   visor: (): Origen => ({ usa: "Último dato de cada estación o punto dentro del periodo elegido. El color es la categoría de su índice.", tablas: LAS_TRES, formulas: [ICA_AIRE, ICA7], externas: [E.municipios, E.protegidas, E.paramos, E.veredas, { entidad: "IDEAM", que: "Ríos, cuerpos de agua y subzonas hidrográficas", actualiza: "Copia guardada en el SIC", enlace: "https://www.ideam.gov.co/" }, E.norma, E.ideamIca] }),
   sismos: (): Origen => ({ usa: "Catálogo del USGS desde 2024: sismos de magnitud 3,5 o más a menos de 200 km de Bucaramanga, de 5 o más a menos de 500 km y de 6 o más a menos de 900 km. Se muestran los que dos estaciones de la jurisdicción o más distinguieron del ruido y los que tuvieron el epicentro en ella.", tablas: [], formulas: [], externas: [USGS] }),
   sismosMovimiento: (): Origen => ({
-    usa: "Señal de los acelerógrafos de las estaciones de la jurisdicción, en sus dos direcciones horizontales, desde un minuto antes del sismo.",
+    usa: "Señal de los acelerógrafos de las estaciones de la jurisdicción, en sus dos direcciones horizontales, desde un minuto antes del sismo. El valor medido en cada estación está en «Descargar CSV».",
     tablas: [],
     formulas: [
       { latex: tex`a = \frac{\max \lvert x - \bar{x} \rvert}{S} \times 100`, explica: "Aceleración máxima a, en cm/s²: la mayor desviación de la señal x frente a su promedio antes del sismo, dividida por la sensibilidad S del equipo (cuentas por m/s²). Se toma la mayor de las dos direcciones." },
