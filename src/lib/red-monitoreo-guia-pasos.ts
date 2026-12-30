@@ -28,7 +28,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Panorama",
     sigue: "/red-monitoreo/municipio",
     pasos: [
-      AQUI("Los 13 municipios en un mapa, con un tema a la vez.", [["Resumen", "aire, agua, lluvia, incendios y áreas de conservación"], ["Zonas por visitar", "los puntos donde el agua no cumple, en orden de prioridad"], ["Calidad del agua, Avance entre años", "cuánto cumple cada punto y si mejoró"], ["Carga contaminante, Caudal", "cuánta contaminación y cuánta agua lleva la corriente"], ["Lluvia, Incendios, Páramo y áreas protegidas", "la comparación entre municipios"]]),
+      AQUI("Los 13 municipios en un mapa, con un tema a la vez.", [["Resumen", "aire, agua, lluvia, incendios y áreas de conservación"], ["Zonas por visitar", "dónde no cumple el agua, en orden de prioridad"], ["Calidad del agua, Avance entre años", "cuánto cumple cada punto y si mejoró"], ["Carga contaminante, Caudal", "cuánta contaminación y cuánta agua lleva la corriente"], ["Lluvia, Incendios, Páramo y áreas protegidas", "la comparación entre municipios"]]),
       { en: '[data-guia="periodo"]', titulo: "Las fechas", texto: "El mapa, las cifras y las tablas corresponden a estas fechas.", haga: "Elija las fechas o deje las que trae." },
       { en: '[aria-label="Vista del mapa"]', titulo: "Los temas", texto: "Cada botón cambia el tema del mapa y de los resultados.", haga: "Toque un tema y mire cómo cambia el mapa." },
       { en: '[data-guia="mapa"]', titulo: "El mapa", texto: "Al tocar un municipio, un punto o un número se abre un cuadro con sus datos.", haga: "Toque un municipio." },
@@ -76,7 +76,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Consulta de datos",
     sigue: "/red-monitoreo/limites",
     pasos: [
-      AQUI("Las mediciones del parámetro y las fechas que usted elija.", [["Ubicación en el mapa", "dónde está cada estación o punto"], ["Gráficas por estación", "las mediciones y el límite permitido, cuando lo hay"], ["ICA del aire por día", "la categoría de cada día, en la red del aire"], ["Lista de estaciones", "las de la consulta"]]),
+      AQUI("Las mediciones del parámetro y las fechas que usted elija.", [["Ubicación en el mapa", "dónde está cada estación o punto"], ["Gráficas por estación", "las mediciones y el límite permitido, cuando lo hay"], ["ICA del aire por día", "cómo estuvo el aire cada día"], ["Lista de estaciones", "las de la consulta"]]),
       REDES,
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas, el parámetro (lo que se mide) y las estaciones. Lo que sale en gris no tiene datos en esas fechas.", haga: "Elija y pulse «Consultar»." },
       MAPA("Al tocar una estación se abre su ficha, con el último dato de lo que mide."),
@@ -275,7 +275,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
   "/red-monitoreo/sincronizacion": {
     nombre: "Sincronización",
     pasos: [
-      AQUI("La actualización de los datos desde la base institucional.", [["Sincronizaciones", "la fecha y el resultado de cada una, con los datos que trajo"], ["Datos rechazados", "los que no entraron y el motivo"], ["Puntos que no salen en los mapas", "los que tienen datos, pero les falta la ubicación"]]),
+      AQUI("La copia de los datos de la base institucional al SIC.", [["Sincronizaciones", "la fecha y el resultado de cada una, con los datos que trajo"], ["Datos rechazados", "los que no entraron y el motivo"], ["Puntos que no salen en los mapas", "los que tienen datos, pero les falta la ubicación"]]),
       { en: 'form[action="/api/red-monitoreo/sincronizar"]', titulo: "Sincronizar ahora", texto: "Pide una actualización adicional a la de cada día. Empieza en un plazo de diez minutos." },
     ],
   },
@@ -311,7 +311,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
 
 const minuscula = (t: string) => (/^[A-Z][A-Z0-9]/.test(t) ? t : t[0]!.toLowerCase() + t.slice(1));
 /** Los nombres de las opciones de un grupo, en una frase. */
-const nombres = (s: Seccion[]) => `${s.map((x) => minuscula(x.nombre)).join(", ").replace(/, ([^,]*)$/, " y $1")}.`;
+const nombres = (s: Seccion[]) => `${s.map((x) => minuscula(x.nombre)).join(", ").replace(/, ([^,]*)$/, (_, u: string) => (u.includes(" y ") ? `, y ${u}` : ` y ${u}`))}.`;
 const boton = (nombre: string) => `[data-seccion="${nombre}"]`;
 
 /** Recorrido por el menú: un paso por cada opción, con lo que se encuentra adentro. Solo dice lo que la persona puede abrir. */

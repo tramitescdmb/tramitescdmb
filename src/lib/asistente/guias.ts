@@ -1741,7 +1741,7 @@ export const GUIAS: Guia[] = [
       "En la solicitud, el Servidor designado marca «Cumple» o «No cumple» en cuatro documentos: el RT, el A-BS-FO86, la certificación de Talento Humano y la hoja de vida SIGEP II. Ya en el expediente, el profesional líder valida los demás documentos de Precontractual.",
     pasos: [
       "Abra el documento, revíselo y márquelo. Si no cumple, escriba la observación.",
-      "Si las cuatro cumplen, el Servidor designado acepta la solicitud. Si no, la devuelve con las observaciones.",
+      "Si los cuatro cumplen, el Servidor designado acepta la solicitud. Si no, la devuelve con las observaciones.",
       "Si validó por error en el expediente, pulse «Quitar validación» y escriba el motivo. Se puede mientras la etapa siga abierta y el documento no tenga firmas.",
     ],
     enlaces: [{ texto: "Expedientes contractuales", href: "/contratacion/expedientes" }],

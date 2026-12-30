@@ -216,7 +216,7 @@ export const SECCIONES_MODULO: Record<ConMenu, Seccion[]> = {
       { nombre: "Tablero por red", href: "/red-monitoreo/tablero", encuentra: "El resumen de una red: aire, corrientes hídricas o hidrometeorología.", guia: "red-tablero", tambien: ["tablero"] },
       { nombre: "Visor", href: "/red-monitoreo/visor", encuentra: "El mapa con todas las estaciones, para buscar, medir y descargar.", guia: "red-visor", tambien: ["mapa"] },
     ]),
-    { nombre: "Consulta de datos", href: "/red-monitoreo", encuentra: "Las mediciones de la estación y las fechas que usted elija, en gráficas y tablas.", guia: "red-consultar", tambien: ["consulta"] },
+    { nombre: "Consulta de datos", href: "/red-monitoreo", encuentra: "Las mediciones de las estaciones y las fechas que usted elija, en gráficas y tablas.", guia: "red-consultar", tambien: ["consulta"] },
     ...en("Cumplimiento normativo", [
       { nombre: "Niveles máximos permisibles del aire", href: "/red-monitoreo/limites", encuentra: "Si el aire cumple los límites permitidos en el año, y si ya cumpliría los que vendrán en 2030.", guia: "red-limites-aire", tambien: ["niveles máximos", "límites del aire"] },
       { nombre: "Episodios de contaminación del aire", href: "/red-monitoreo/niveles", encuentra: "Los días en que el aire llegó a prevención, alerta o emergencia.", requiere: "RED_DESCARGA", guia: "red-niveles", tambien: ["episodios"] },
