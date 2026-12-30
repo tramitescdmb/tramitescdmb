@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Camera, Download, FileText, Layers, Minus, Plus, Ruler, Search, SlidersHorizontal, Undo2, X } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import type { Feature, FeatureCollection } from "geojson";
 import { abrirInformeHtml } from "@/lib/abrir-informe";
-import { CAPAS_CONTEXTO } from "@/lib/capas-contexto";
+import { CAPAS_CONTEXTO, estiloPropio } from "@/lib/capas-contexto";
+import { LeyendaCapa } from "@/components/visor/LeyendaCapa";
 import { distanciaM, formatoArea, formatoDistancia } from "@/lib/negocios-verdes-medir";
 import { parametroDe, REDES, type Red } from "@/lib/red-monitoreo";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
@@ -433,7 +434,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
           setGeo((g) => ({ ...g, [c.id]: geo.features }));
           capas.current[c.id] = Lm.geoJSON(geo, {
             pane: "contexto",
-            style: { color: c.color, weight: 1.2, fillColor: c.color, fillOpacity: c.soloContorno ? 0 : 0.18 },
+            style: (f) => estiloPropio(c, f?.properties) ?? { color: c.color, weight: 1.2, fillColor: c.color, fillOpacity: c.soloContorno ? 0 : 0.18 },
             onEachFeature: (f: Feature, l) => {
               const n = (f.properties as { nombre?: string } | null)?.nombre;
               if (n) l.bindTooltip(`${esc(n)} (${esc(c.fuente)})`, { sticky: true });
@@ -661,12 +662,15 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
                   </Casilla>
                   <Rotulo>Capas de contexto</Rotulo>
                   {CAPAS_CONTEXTO.map((c) => (
-                    <Casilla key={c.id} marcada={activas.includes(c.id)} cambiar={(v) => setActivas((a) => (v ? [...a, c.id] : a.filter((x) => x !== c.id)))}>
-                      <span className="h-3 w-3 flex-none rounded-sm" style={{ backgroundColor: c.color }} aria-hidden />
-                      <span>
-                        {c.etiqueta} <span className="text-stone-500">({c.fuente})</span>
-                      </span>
-                    </Casilla>
+                    <Fragment key={c.id}>
+                      <Casilla marcada={activas.includes(c.id)} cambiar={(v) => setActivas((a) => (v ? [...a, c.id] : a.filter((x) => x !== c.id)))}>
+                        <span className="h-3 w-3 flex-none rounded-sm" style={{ backgroundColor: c.color }} aria-hidden />
+                        <span>
+                          {c.etiqueta} <span className="text-stone-500">({c.fuente})</span>
+                        </span>
+                      </Casilla>
+                      {activas.includes(c.id) && <LeyendaCapa capa={c} />}
+                    </Fragment>
                   ))}
                 </>
               )}

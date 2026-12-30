@@ -11,7 +11,7 @@ import { UbicarPuntos } from "@/components/visor/UbicarPuntos";
 
 type Par = [number, number];
 export type ModoMedir = "zona" | "poligono" | "distancia" | "cerca";
-export type CapaPoligonos = "municipios" | Exclude<CapaContextoId, "hidro">;
+export type CapaPoligonos = "municipios" | Exclude<CapaContextoId, "hidro" | "porh">;
 
 const MODOS: [ModoMedir, string][] = [
   ["zona", "Dibujar zona"],
@@ -90,7 +90,7 @@ export function PanelMedirRed({
             Capa
             <select value={capa} onChange={(e) => onCapa(e.target.value as CapaPoligonos)} className={CAMPO}>
               <option value="municipios">Municipios</option>
-              {CAPAS_CONTEXTO.filter((c) => c.id !== "hidro").map((c) => (
+              {CAPAS_CONTEXTO.filter((c) => !c.lineas).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.etiqueta} ({c.fuente})
                 </option>
