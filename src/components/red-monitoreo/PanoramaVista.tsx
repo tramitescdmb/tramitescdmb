@@ -209,16 +209,16 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       ) : (
         <div data-guia="periodo" className="relative z-20 border-b border-stone-200 px-4 py-2 lg:col-span-2">{children}</div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-1.5 lg:col-span-2">
-        <div role="group" aria-label="Vista del mapa" className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-b border-stone-200 px-4 py-1.5 lg:col-span-2 lg:flex-nowrap">
+        <div role="group" aria-label="Vista del mapa" className="grid w-full grid-cols-3 gap-1 sm:grid-cols-5 lg:w-auto lg:flex-1 lg:grid-cols-9">
           {(Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => (
-            <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className={`flex flex-col items-center gap-1 rounded px-2 py-1 text-xs font-medium ${k === vista ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+            <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className={`flex flex-col items-center gap-1 rounded px-1 py-1 text-center text-xs font-medium leading-tight ${k === vista ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
               <Emblema de={VISTAS_RELIEVE[k].nombre} className="h-8 w-8" />
               {VISTAS_RELIEVE[k].nombre}
             </button>
           ))}
         </div>
-        <button type="button" onClick={alternar} title={completa ? "Salir de pantalla completa" : "Ver en pantalla completa"} className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50">
+        <button type="button" onClick={alternar} title={completa ? "Salir de pantalla completa" : "Ver en pantalla completa"} className="inline-flex flex-none items-center gap-1.5 rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50">
           {completa ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
           {completa ? "Salir" : "Ampliar"}
         </button>
