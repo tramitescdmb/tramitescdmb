@@ -54,7 +54,7 @@ type Props = {
   /** De qué fechas son los datos de cada vista. */
   fechas: Record<ClaveVista, string>;
   prioridades: Prioridad[];
-  /** Con las últimas muestras, sin importar el periodo: de aquí salen las zonas por visitar. */
+  /** Con el último año de muestras, sin importar el periodo: de aquí salen las zonas por visitar. */
   alDia: { puntos: PuntoPanorama[]; prioridades: Prioridad[] };
   /** El periodo elegido termina antes de los últimos datos: no se sugieren visitas con él. */
   pasado: boolean;
@@ -143,7 +143,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   const zonas = useMemo(() => delLugar.filter((z) => !nivel || z.nivel === nivel), [delLugar, nivel]);
   const zona = enZonas ? (delLugar.find((z) => z.id === zonaId) ?? null) : null;
   // La estación, el aforo o la carga de un punto ya dicen su día en la interpretación.
-  const deFechas = enAvance ? "" : periodo ? fechas[vista] : aforo || (punto && (punto.red === "AIRE" || enCarga)) ? "" : punto ? fechas.agua : fechas[vista];
+  const deFechas = enAvance || enZonas ? "" : periodo ? fechas[vista] : aforo || (punto && (punto.red === "AIRE" || enCarga)) ? "" : punto ? fechas.agua : fechas[vista];
   const deZona = useMemo(() => (zona && permisos ? tramitesDeZona(zona, permisos.permisos) : null), [zona, permisos]);
   const entornoZona = useMemo<Entorno | null>(() => (zona ? { ...ubicar(zona.puntos[0]), km: RADIO_ZONA, cerca: deZona ?? [], puntos: zona.puntos.map((p) => ({ ...ubicar(p), rotulo: rotuloPuntoZona(p), color: NIVELES[p.nivel].fondo, ficha: fichaPuntoZona(p) })) } : null), [zona, deZona]);
   const marcas = useMemo<MarcaZona[]>(() => (enZonas ? zonas.map((z) => ({ ...ubicar(z.puntos[0]), n: z.n, fondo: NIVELES[z.nivel].fondo, texto: NIVELES[z.nivel].texto, titulo: `Zona ${z.n}: ${lugarDeZona(z).corriente}, ${lugarDeZona(z).municipio}. ${motivo(z.puntos[0])}` })) : []), [enZonas, zonas]);
@@ -204,7 +204,11 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   return (
     <>
     <section ref={marco} className={`grid border border-stone-200 bg-white lg:grid-cols-[minmax(0,1fr)_21rem] ${completa ? "h-screen grid-rows-[auto_auto_auto_minmax(0,1fr)]" : "rounded-md"} print:hidden`}>
-      <div data-guia="periodo" className="relative z-20 border-b border-stone-200 px-4 py-2 lg:col-span-2">{children}</div>
+      {enZonas ? (
+        <p className="border-b border-stone-200 px-4 py-2 text-sm text-stone-800 lg:col-span-2"><strong className="font-semibold text-stone-900">Muestras de agua usadas:</strong> {fechas.zonas}, las más recientes</p>
+      ) : (
+        <div data-guia="periodo" className="relative z-20 border-b border-stone-200 px-4 py-2 lg:col-span-2">{children}</div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-1.5 lg:col-span-2">
         <div role="group" aria-label="Vista del mapa" className="flex flex-wrap gap-1">
           {(Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => (
@@ -223,7 +227,6 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-stone-200 px-4 py-2 lg:col-span-2">
           <h2 className="sr-only">{v.nombre}</h2>
           <DescripcionSeccion descripcion={descripciones[vista]} />
-          {enZonas && periodo && <p role="status" className="basis-full rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm text-stone-800">Las zonas se calculan siempre con los últimos datos: {fechas.zonas}. El periodo elegido arriba no las cambia.</p>}
         </div>
       )}
       <FranjaColores escalas={escalas} sinDato={sinDato} />

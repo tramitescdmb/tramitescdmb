@@ -2,7 +2,7 @@ import { balance } from "@/lib/red-monitoreo-cargas-texto";
 import { describe, expect, it } from "vitest";
 import { interpretar, interpretarCarga } from "@/lib/red-monitoreo-interpretacion";
 import { fechasVista } from "@/lib/red-monitoreo-panorama-cifras";
-import { leerPeriodoPanorama, mesesEnteros, resumirCargas, type FilaMunicipio, type Panorama, type PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+import { anioZonas, leerPeriodoPanorama, mesesEnteros, resumirCargas, type FilaMunicipio, type Panorama, type PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 
 const limites = { desde: "2016-02-01", hasta: "2026-11-20" };
 const punto = (codigo: string, kg: number, admite: number | null) => ({ codigo, municipio: "Girón", carga: { kg, admite, caudal: 100, concentracion: 5, menorQue: false, fecha: "2025-10-29", corriente: "Río Frío" } }) as PuntoPanorama;
@@ -65,5 +65,14 @@ describe("fechas de cada tema", () => {
 
   it("si un tema no tiene datos en esas fechas, lo dice", () => {
     expect(fechasVista(datos({ rangoAire: null })).relieve).toContain("aire, sin datos");
+  });
+});
+
+describe("año de las zonas por visitar", () => {
+  it("usa el último año, salvo que apenas empiece", () => {
+    expect(anioZonas({ "2025": 100, "2026": 90 })).toBe("2026");
+    expect(anioZonas({ "2026": 100, "2027": 12 })).toBe("2026");
+    expect(anioZonas({ "2026": 5 })).toBe("2026");
+    expect(anioZonas({})).toBeNull();
   });
 });
