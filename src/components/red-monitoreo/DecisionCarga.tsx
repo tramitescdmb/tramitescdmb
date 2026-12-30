@@ -41,7 +41,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente,
       </div>
       {corrientes.length > 0 && (
         <div className="mt-5 border-t border-stone-200 pt-4">
-          <h3 className="text-sm font-semibold text-stone-900">Corrientes con exceso de carga <span className="font-normal text-stone-600">Primero, la del punto con más kilogramos por reducir</span></h3>
+          <h3 className="text-sm font-semibold text-stone-900">Corrientes con exceso de carga <span className="font-normal text-stone-600">Primero, la del punto con más kilogramos de exceso</span></h3>
           <ol className="mt-2 divide-y divide-stone-100">
             {corrientes.map((c, i) => {
               const ver = verCorriente(c.corriente);
@@ -53,7 +53,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente,
                     <span className="flex gap-0.5" aria-hidden>{Array.from({ length: c.evaluados }, (_, k) => <span key={k} className="h-2.5 max-w-5 flex-1 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: k < c.pasan ? PASA : CABE }} />)}</span>
                     <span className="text-xs">{c.pasan} de {c.evaluados} {c.evaluados === 1 ? "punto" : "puntos"} con exceso</span>
                   </span>
-                  <span className="text-xs leading-snug text-stone-700"><strong className="block text-sm font-semibold tabular-nums text-stone-900">{balance(c.peor.carga)} en {c.peor.codigo}</strong>Reducir {c.reducir} % en ese punto</span>
+                  <span className="text-xs leading-snug text-stone-700"><strong className="block text-sm font-semibold tabular-nums text-stone-900">{balance(c.peor.carga)} en {c.peor.codigo}</strong>El {c.exceso} % de la carga de esa muestra</span>
                   {ver ? <button type="button" onClick={ver} className="inline-flex items-center gap-1 text-xs font-semibold text-cdmb-700 hover:underline sm:justify-end print:hidden">Ver recorrido<ArrowRight className="h-3.5 w-3.5" aria-hidden /></button> : <span />}
                 </li>
               );

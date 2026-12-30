@@ -208,12 +208,13 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
   }
 
   cuerpo.push(titulo("5. Conclusiones", 1));
+  const nombreDe = new Map(estaciones.map((e) => [e.id, e.nombre]));
   for (const c of contaminantes) {
     const excede = c.resumen.reduce((s, r) => s + r.excedencias, 0);
     const suficientes = c.resumen.filter((r) => r.cumple).length;
     cuerpo.push(
       vineta(
-        `${c.sigla}, ${c.tiempo}: ${excede === 0 ? `las concentraciones cumplieron el nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³` : `se registraron ${excede} ${excede === 1 ? "excedencia" : "excedencias"} del nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³`}. ${suficientes} de ${c.resumen.length === 1 ? "1 estación" : `${c.resumen.length} estaciones`} ${suficientes === 1 ? "alcanzó" : "alcanzaron"} la representatividad mínima del 75 %.`,
+        `${c.sigla}, ${c.tiempo}: ${excede === 0 ? (suficientes === 0 ? `ningún día medido superó el nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³, pero ninguna estación tiene los datos que exige una declaración de cumplimiento` : `${lista(c.resumen.filter((r) => r.cumple).map((r) => nombreDe.get(r.estacionId) ?? r.estacionId))} ${suficientes === 1 ? "cumplió" : "cumplieron"} el nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³${suficientes < c.resumen.length ? "; en las demás no se superó en los días medidos, sin datos suficientes para declarar el cumplimiento" : ""}`) : `${excede === 1 ? "se registró 1 excedencia" : `se registraron ${excede} excedencias`} del nivel máximo permisible de ${c.limite.toLocaleString("es-CO")} µg/m³`}. ${suficientes} de ${c.resumen.length === 1 ? "1 estación" : `${c.resumen.length} estaciones`} ${suficientes === 1 ? "alcanzó" : "alcanzaron"} la representatividad mínima del 75 %.`,
       ),
     );
   }

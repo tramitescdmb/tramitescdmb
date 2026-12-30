@@ -1,7 +1,7 @@
 import { AlignmentType, Paragraph, type Table } from "docx";
 import { ChartRun } from "docx/charts";
 import { categoriaAgua, CATEGORIAS_AGUA, textoIca7 } from "@/lib/red-monitoreo-estadistica";
-import { estadoIcotro, ESTADOS_ICOTRO, gradoIco, GRADOS_ICO, textoFosforo } from "@/lib/red-monitoreo-ico";
+import { estadoIcotro, ESTADOS_ICOTRO, gradoIco, GRADOS_ICO, notaFosforo, textoFosforo } from "@/lib/red-monitoreo-ico";
 import { PESOS_ICA7 } from "@/lib/red-monitoreo-ica7";
 import { nombrePeriodo, periodoEnFrase } from "@/lib/red-monitoreo-informe";
 import { cuentasIca7, ICOS, lecturaIca7, lecturaIcos, lecturaObjetivos, tituloInformeAgua, type InformeAgua, type PuntoInforme } from "@/lib/red-monitoreo-informe-agua";
@@ -82,7 +82,7 @@ export async function informeAguaWord(informe: InformeAgua): Promise<Buffer> {
     ),
 
     titulo("2. Alcance", 1),
-    parrafo(`El informe comprende ${jornadas.toLocaleString("es-CO")} ${jornadas === 1 ? "muestreo" : "muestreos"} en ${puntos.length} ${puntos.length === 1 ? "punto" : "puntos"} de ${corrientes} ${corrientes === 1 ? "corriente o grupo" : "corrientes o grupos"} de afluentes.`),
+    parrafo(`El informe comprende ${jornadas.toLocaleString("es-CO")} ${jornadas === 1 ? "muestreo" : "muestreos"} en ${puntos.length} ${puntos.length === 1 ? "punto" : "puntos"} de ${corrientes} ${corrientes === 1 ? "corriente o grupo" : "corrientes o grupos"} de afluentes. El ICA7 exige siete variables en la misma muestra: se calculó en ${puntos.reduce((s, p) => s + (p.ica7?.muestras ?? 0), 0).toLocaleString("es-CO")} muestras de ${conIca7.length} puntos.`),
     pieTabla("Puntos de monitoreo"),
     tabla(
       conMunicipio ? [2.6, 1.1, 4, 1.6, 1.1] : [2.6, 1.1, 4, 1.1],
@@ -191,7 +191,7 @@ export async function informeAguaWord(informe: InformeAgua): Promise<Buffer> {
     if (con.length > 0) cuerpo.push(vineta(`${codigo}: ${altos} de ${con.length} puntos ${altos === 1 ? "tiene" : "tienen"} contaminación Alta o Muy alta por ${nombre}.`));
   }
   const conFosforo = puntos.filter((p) => p.fosforo);
-  if (conFosforo.length > 0) cuerpo.push(vineta(`ICOTRO: ${conFosforo.filter((p) => ESTADOS_ICOTRO.indexOf(estadoIcotro(p.fosforo!.media)) >= 2).length} de ${conFosforo.length} puntos están en estado Eutrófico o Hipereutrófico.`));
+  if (conFosforo.length > 0) cuerpo.push(vineta(`ICOTRO: ${conFosforo.filter((p) => ESTADOS_ICOTRO.indexOf(estadoIcotro(p.fosforo!.media)) >= 2).length} de ${conFosforo.length} puntos están en estado Eutrófico o Hipereutrófico.${notaFosforo(conFosforo.map((p) => p.fosforo!.media))}`));
   if (evaluados.length > 0) cuerpo.push(vineta(`Objetivos de calidad: ${lecturaObjetivos(informe)[0]}`));
   cuerpo.push(...firmas());
 

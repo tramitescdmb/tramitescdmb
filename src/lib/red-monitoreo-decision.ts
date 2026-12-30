@@ -1,4 +1,4 @@
-import { balance, kilos, reduccionMinima } from "@/lib/red-monitoreo-cargas-texto";
+import { balance, kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { cercanos, porExceso, type Permisos } from "@/lib/red-monitoreo-cruce";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { plural } from "@/lib/red-monitoreo-formato";
@@ -11,12 +11,14 @@ import type { CargaPunto, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 
 type ConCarga = PuntoPanorama & { carga: CargaPunto };
 export type Resumen = { datos: { rotulo: string; cifra: string; texto: string }[]; /** Null si no hay con qué comparar. */ sobra: boolean | null; acciones: string[] };
-export type CorrienteConExceso = { corriente: string; pasan: number; evaluados: number; peor: ConCarga; reducir: number };
+export type CorrienteConExceso = { corriente: string; pasan: number; evaluados: number; peor: ConCarga; /** Parte de la carga de esa muestra que está por encima de la máxima, en %. */ exceso: number };
 
 const conCarga = (puntos: PuntoPanorama[]) => puntos.filter((p): p is ConCarga => Boolean(p.carga));
 const ordenar = (puntos: ConCarga[]) => porExceso(puntos.map((p) => ({ p, kg: p.carga.kg, admite: p.carga.admite }))).map((x) => x.p);
 const pasa = ({ carga: { kg, admite } }: ConCarga) => admite !== null && kg > admite;
 const donde = (p: ConCarga) => [p.carga.corriente, p.municipio].filter(Boolean).join(", ");
+
+const parteExceso = ({ kg, admite }: ConCarga["carga"]) => Math.round((1 - admite! / kg) * 100);
 
 /** Las corrientes con puntos que llevan más de lo que admiten. Primero, la del punto con mayor exceso. */
 export function corrientesConExceso(puntos: PuntoPanorama[]): CorrienteConExceso[] {
@@ -24,7 +26,7 @@ export function corrientesConExceso(puntos: PuntoPanorama[]): CorrienteConExceso
   return [...new Set(evaluados.map((p) => p.carga.corriente))].flatMap((corriente) => {
     const suyos = evaluados.filter((p) => p.carga.corriente === corriente);
     const pasan = suyos.filter(pasa);
-    return pasan.length ? [{ corriente, pasan: pasan.length, evaluados: suyos.length, peor: pasan[0], reducir: reduccionMinima(pasan[0].carga.kg, pasan[0].carga.admite!) }] : [];
+    return pasan.length ? [{ corriente, pasan: pasan.length, evaluados: suyos.length, peor: pasan[0], exceso: parteExceso(pasan[0].carga) }] : [];
   });
 }
 
@@ -37,8 +39,8 @@ function accionesDe(p: ConCarga, permisos: Permisos | null, km: number): string[
       ? "Revisar los permisos de vertimiento que haya aguas arriba de ese punto."
       : n
         ? `Revisar ${n === 1 ? "el vertimiento" : `los ${n} vertimientos`} con resolución a ${km} km o menos: si ${n === 1 ? "cumple" : "cumplen"} lo autorizado y si ${n === 1 ? "descarga" : "descargan"} aguas arriba.`
-        : `Buscar descargas sin autorización y aportes del alcantarillado: no hay vertimientos con resolución ubicados a ${km} km o menos.`,
-    `Repetir la muestra con caudal después de la visita. La meta es una DBO5 de ${numero(objetivo!)} mg/L o menos; la última fue de ${numero(concentracion)}.`,
+        : `Establecer en la visita el origen de la carga: no hay permisos de vertimiento con ubicación registrada a ${km} km o menos.`,
+    `Repetir la muestra con caudal después de la visita. El objetivo de calidad es una DBO5 de ${numero(objetivo!)} mg/L o menos; la última fue de ${numero(concentracion)}.`,
   ];
 }
 
@@ -64,7 +66,7 @@ export function resumirDecision(puntos: PuntoPanorama[], permisos: Permisos | nu
     return {
       sobra,
       datos: [
-        { rotulo: "Estado", cifra: balance(p.carga), texto: sobra ? `Hay que reducir el ${reduccionMinima(kg, admite)} % de la carga que lleva.` : "No supera su carga máxima. Por DBO5 no requiere una visita prioritaria." },
+        { rotulo: "Estado", cifra: balance(p.carga), texto: sobra ? `En la última muestra, el exceso es el ${Math.round((1 - admite / kg) * 100)} % de la carga que llevaba.` : "No supera su carga máxima. Por DBO5 no requiere una visita prioritaria." },
         { rotulo: "Meta", cifra: `${numero(objetivo!)} mg/L o menos`, texto: medida },
       ],
       acciones: sobra ? accionesDe(p, permisos, km) : ["Mantener la toma de muestras con caudal para detectar si el margen se reduce.", "Revisar en «Zonas por visitar» si el punto incumple otros parámetros."],
@@ -84,7 +86,7 @@ export function resumirDecision(puntos: PuntoPanorama[], permisos: Permisos | nu
   const peor = pasan[0];
   return {
     sobra: true,
-    datos: [estado, { rotulo: "Prioridad", cifra: `${peor.codigo}, ${peor.carga.corriente}`, texto: `${balance(peor.carga)}. Hay que reducir el ${reduccionMinima(peor.carga.kg, peor.carga.admite!)} % de la carga que lleva ese punto.` }],
+    datos: [estado, { rotulo: "Prioridad", cifra: `${peor.codigo}, ${peor.carga.corriente}`, texto: `${balance(peor.carga)}. En esa muestra, el exceso es el ${parteExceso(peor.carga)} % de la carga que llevaba.` }],
     acciones: accionesDe(peor, permisos, km),
   };
 }

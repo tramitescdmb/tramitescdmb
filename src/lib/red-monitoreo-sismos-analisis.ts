@@ -11,12 +11,18 @@ const repartir = (cortes: [string, number][], valores: number[]): Parte[] => cor
 export const porProfundidad = (sismos: Pick<SismoVista, "profundidad">[]) =>
   repartir([["Menos de 30 km", 30], ["De 30 a 69 km", 70], ["De 70 a 119 km", PROFUNDO], [`${PROFUNDO} km o más`, Infinity]], sismos.map((s) => s.profundidad));
 
-export const porMagnitud = (sismos: Pick<SismoVista, "magnitud">[]) => repartir([["Menor de 4,0", 4], ["De 4,0 a 4,9", 5], ["De 5,0 a 5,9", 6], ["6,0 o más", Infinity]], sismos.map((s) => s.magnitud));
+/** El catálogo del USGS casi no trae sismos menores de 4,0 en esta zona: ese grupo sale solo si hay alguno, para no leer que no ocurren. */
+export const porMagnitud = (sismos: Pick<SismoVista, "magnitud">[]) =>
+  repartir([["Menor de 4,0", 4], ["De 4,0 a 4,9", 5], ["De 5,0 a 5,9", 6], ["6,0 o más", Infinity]], sismos.map((s) => s.magnitud)).filter((p, i) => i > 0 || p.total > 0);
 
 /** Por lo que más se movió el suelo en la jurisdicción; los niveles sin ningún sismo también salen. */
 export function porNivel(sismos: Pick<SismoVista, "maxima">[]): Parte[] {
   const nombres = sismos.flatMap((s) => (s.maxima ? [nivelDe(s.maxima.pga).nombre] : []));
-  return NIVELES.map((n) => ({ nombre: n.nombre, color: n.color, total: nombres.filter((x) => x === n.nombre).length }));
+  const sin = sismos.length - nombres.length;
+  return [
+    ...(sin ? [{ nombre: "Sin movimiento distinguible", color: "#d6d3d1", total: sin }] : []),
+    ...NIVELES.map((n) => ({ nombre: n.nombre, color: n.color, total: nombres.filter((x) => x === n.nombre).length })),
+  ];
 }
 
 /** El municipio donde empezaron, de más a menos; al final, los de fuera. */
@@ -44,6 +50,18 @@ export function porAnio(sismos: Pick<SismoVista, "fecha" | "magnitud" | "maxima"
     anios.set(anio, a);
   }
   return [...anios.values()].sort((a, b) => b.anio.localeCompare(a.anio));
+}
+
+/** Estaciones que enviaron registros en cada año: con menos estaciones se distinguen menos sismos. */
+export function estacionesPorAnio(sismos: Pick<SismoVista, "fecha" | "lecturas">[], codigos: Set<string>): Map<string, number> {
+  const anios = new Map<string, Set<string>>();
+  for (const s of sismos) {
+    const anio = diaColombia(s.fecha).slice(0, 4);
+    const suyas = anios.get(anio) ?? new Set<string>();
+    for (const l of s.lecturas) if (codigos.has(l.estacion)) suyas.add(l.estacion);
+    anios.set(anio, suyas);
+  }
+  return new Map([...anios].map(([a, x]) => [a, x.size]));
 }
 
 /** Para comparar estaciones entre sí: el sismo debe distinguirse en estas estaciones o más. */

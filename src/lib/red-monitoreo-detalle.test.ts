@@ -72,7 +72,7 @@ describe("análisis municipal detallado", () => {
     const p = { id: "x", codigo: "RT-02", nombre: "", municipio: "Tona", lat: 0, lon: 0, corriente: "Río Tona", periodos: { "2021": { DBO5: [1, 4], OD: [4, 4] }, [ACTUAL]: { DBO5: [3, 4], OD: [4, 4] } } } as PuntoAvance;
     const b = avancePorParametro([p], ["2021"], "2025", "Tona")!;
     expect(textos(b.filas)[0]).toEqual([expect.stringContaining("DBO5"), "25 %", "75 %", "+50"]);
-    expect(b.lectura[1]).toBe("Ningún parámetro desmejoró 10 puntos porcentuales o más.");
+    expect(b.lectura[1]).toBe("Ningún parámetro bajó 10 puntos porcentuales o más.");
     expect(b.lectura[2]).toContain("menos de 5 resultados");
   });
 });

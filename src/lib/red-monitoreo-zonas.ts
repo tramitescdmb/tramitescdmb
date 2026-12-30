@@ -91,7 +91,7 @@ export function interpretarZona(z: Zona, tramites: Permiso[] | null): string[] {
     `${centro.codigo} es el punto más crítico. ${motivo(centro)}${centro.fecha ? `, según la muestra del ${fechaTexto(centro.fecha)}. Además, el ${Math.floor(parte(centro) * 100)} % de sus resultados cumple el objetivo de calidad` : ""}.`,
     ...(z.puntos.length > 1 ? [`En la misma salida se cubren también ${lista(z.puntos.slice(1).map((p) => p.codigo))}.`] : []),
     ...(tramites
-      ? [tramites.length ? `Dentro de la zona hay ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución. ${vertimientos ? "Conviene empezar por los vertimientos." : "Ninguno es un vertimiento: conviene buscar descargas sin autorización."}` : "No hay trámites con resolución ubicados en la zona: conviene buscar descargas sin autorización."]
+      ? [tramites.length ? `Dentro de la zona hay ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución. ${vertimientos ? "Conviene empezar por los vertimientos." : "Ninguno es un vertimiento: el origen se establece en la visita."}` : "No hay trámites con resolución ubicados en la zona: el origen se establece en la visita."]
       : []),
   ];
 }

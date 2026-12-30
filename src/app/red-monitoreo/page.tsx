@@ -14,6 +14,8 @@ import { PorPartes } from "@/components/red-monitoreo/PorPartes";
 import { TarjetaTablero } from "@/components/tablero";
 import { MapaEstaciones } from "@/components/red-monitoreo/MapaEstaciones";
 import { TablaIca } from "@/components/red-monitoreo/TablaIca";
+import { SeriesRepetidas } from "@/components/red-monitoreo/SeriesRepetidas";
+import { repetidasDe } from "@/lib/red-monitoreo-calidad";
 import { MarcoRed } from "@/components/red-monitoreo/Marco";
 import { BotonConsultar, CoberturaPeriodo, SelectorConDatos } from "@/components/red-monitoreo/Cobertura";
 import { coberturaRed } from "@/lib/red-monitoreo-cobertura";
@@ -46,7 +48,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
 
   const c = await leerConsulta(await searchParams, esAdmin);
   const [{ series: disponibles, actualizado }, series, resumen] = await Promise.all([catalogoRed(), serieConsulta(c), resumirPeriodo(c)]);
-  const cambios = await cambioAnual(c, resumen);
+  const [cambios, repetidas] = await Promise.all([cambioAnual(c, resumen), c.red === "AIRE" ? repetidasDe(c, [c.parametro.codigo], c.elegidas.map((e) => e.id)) : []]);
   const periodo = c.clave === "todo" ? c.limites : { desde: c.desde, hasta: c.hasta };
   const cubiertas = await coberturaRed(c.red, periodo);
   const unidad = c.parametro.unidad ?? "unidad por confirmar";
@@ -144,6 +146,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
           {limite.texto}: {limite.valor.toLocaleString("es-CO")} {unidad}
         </p>
       )}
+      <SeriesRepetidas series={repetidas} nombre={(id) => nombres.get(id) ?? id} completas={descarga} />
       {conDatos.length > graficas.length && (
         <p className="text-sm text-stone-600">
           Gráficas de {graficas.length} de {conDatos.length} estaciones con datos. Para ver otra, elíjala en «Estaciones»{descarga ? "; el CSV las trae todas" : ""}.

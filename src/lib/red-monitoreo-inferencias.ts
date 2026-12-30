@@ -1,7 +1,7 @@
-import { FRACCION_MES, calcularIca, type Parametro } from "@/lib/red-monitoreo";
+import { FRACCION_MES, calcularIca, notaVigencia, type Parametro } from "@/lib/red-monitoreo";
 import { sustancia, type Comparada, type Mineria } from "@/lib/red-monitoreo-analisis";
-import { concentracion, temporadas, type AportesIca7, type Asociacion, type VariableIca7 } from "@/lib/red-monitoreo-asociacion";
-import { categoriaAgua, CATEGORIAS_AGUA, losDias, media, MESES, mesAltoPorAnio, numero } from "@/lib/red-monitoreo-estadistica";
+import { AZAR_MAXIMO, concentracion, EVENTOS_POR_FASE, temporadas, type AportesIca7, type Asociacion, type VariableIca7 } from "@/lib/red-monitoreo-asociacion";
+import { ANIOS_COMPOSICION, categoriaAgua, CATEGORIAS_AGUA, losDias, media, MESES, mesAltoPorAnio, numero, proporcionMismosMeses, PUNTOS_COMPOSICION } from "@/lib/red-monitoreo-estadistica";
 import { pulirIndices, decimales, deNombre, enEstacion, fechaTexto, lista, mayuscula, notaAnioParcial, plural, porcentaje, signo, valorP, type Contexto } from "@/lib/red-monitoreo-formato";
 import * as graficas from "@/lib/red-monitoreo-inferencias-graficas";
 import { desviacion, VARIABLES } from "@/lib/red-monitoreo-indicadores";
@@ -148,9 +148,11 @@ function fechasEnso(m: Mineria, meses: { anio: number; mes: number }[]): [string
 export function deTendencia(m: Mineria, c: Contexto): Inferencia | undefined {
   const t = m.tendencia;
   if (!t) return undefined;
-  const valores = m.anios.map((a) => a.valor);
+  // Solo los años que entraron en la prueba: los siguientes pueden ser de estaciones de serie corta.
+  const probados = m.anios.filter((a) => a.anio >= t.desde && a.anio <= t.hasta);
+  const valores = probados.map((a) => a.valor);
   const nivel = media(valores);
-  const [primero, ultimo] = [m.anios[0], m.anios[m.anios.length - 1]];
+  const [primero, ultimo] = [probados[0], probados[probados.length - 1]];
   const cambio = (n: number) => signo(n, numero(Math.abs(n)));
   const relativo = `${numero(Math.round(Math.abs(t.porAnio / nivel) * 1000) / 10)} %`;
   const dominados = (fase: FaseEnso) => m.anios.filter((a) => MESES.filter((_, mes) => faseDe(m.enso, { anio: a.anio, mes })?.fase === fase).length >= 6).map((a) => a.anio);
@@ -167,7 +169,7 @@ export function deTendencia(m: Mineria, c: Contexto): Inferencia | undefined {
       `${anual} fue de ${numero(primero.valor)} ${c.unidad} en ${primero.anio} y de ${numero(ultimo.valor)} ${c.unidad} en ${ultimo.anio}. En el periodo estuvo entre ${numero(Math.min(...valores))} y ${numero(Math.max(...valores))} ${c.unidad}.`,
       c.continua && notaAnioParcial(m.anios, m.hasta),
       `El cambio promedio calculado con los ${t.anios} años es de ${cambio(t.porAnio)} ${c.unidad} por año, con un margen de ${cambio(t.entre[0])} a ${cambio(t.entre[1])}.`,
-      t.sentido === "estable" ? "La prueba estadística no encuentra una tendencia en esos valores." : "La prueba estadística encuentra una tendencia en esos valores.",
+      t.sentido === "estable" ? "La prueba estadística no demuestra una tendencia en esos valores." : "La prueba estadística encuentra una tendencia en esos valores.",
       !m.conjunto && c.p.limiteAnual !== undefined && `En ${ultimo.anio} el valor fue de ${numero(ultimo.valor)} ${c.unidad} y el límite anual es de ${c.p.limiteAnual} ${c.unidad}.`,
     ),
     pruebas: cifras([m.conjunto ? "Kendall regional" : "Mann-Kendall", `Z = ${conSigno(t.z)}; ${valorP(t.p)}`], ["Pendiente de Sen, intervalo de confianza del 95 %", `${cambio(t.entre[0])} a ${cambio(t.entre[1])} ${c.unidad} por año`]),
@@ -356,7 +358,7 @@ export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
   const meses = lista(MESES.filter((_, j) => porMes[j] > 0));
   const comun = {
     evidencia: hechos(
-      `El nivel máximo permisible es de ${limite.valor.toLocaleString("es-CO")} ${c.unidad} en ${c.p.exposicion ?? "24 horas"} (Resolución 2254 de 2017).`,
+      `El nivel máximo permisible es de ${limite.valor.toLocaleString("es-CO")} ${c.unidad} en ${c.p.exposicion ?? "24 horas"} (Resolución 2254 de 2017).${notaVigencia(c.p.codigo, m.desde) && ` ${notaVigencia(c.p.codigo, m.desde)}`}`,
       `Lo superaron ${dias.toLocaleString("es-CO")} de ${validos.toLocaleString("es-CO")} días medidos (${decimales(base * 100, 1)} %).`,
       dias > 0 && `Por año: ${conDias.length <= 4 ? lista(conDias.map((a) => `${plural(a.dias, "día", "días")} en ${a.anio}`)) : `el máximo fue de ${Math.max(...anios.map((a) => a.dias))} días, en ${conDias.reduce((x, a) => (a.dias > x.dias ? a : x)).anio}`}${racha && racha.dias > 1 ? `. La racha más larga fue de ${racha.dias} días seguidos, desde el ${fechaTexto(racha.desde)}` : ""}.`,
       estacional && `De ellos, ${trimestre[i].toLocaleString("es-CO")} cayeron entre ${MESES[i]} y ${MESES[(i + 2) % 12]} (${porcentaje(parte)}).`,
@@ -364,7 +366,7 @@ export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
     ),
     alcance: `${m.conjunto ? "Un día cuenta una sola vez, cuando al menos una estación supera el límite. " : ""}Se comparan días con 18 horas válidas o más. El límite aplica a cada punto de medición (Resolución 2254 de 2017, artículo 2).`,
   };
-  if (dias === 0) return { ...comun, sintesis: `El ${deNombre(c.p)} no superó el límite diario ningún día${enPeriodo(m)}.`, texto: "Todos los días medidos cumplieron el nivel máximo permisible. Los días sin dato válido no se cuentan." };
+  if (dias === 0) return { ...comun, sintesis: `El ${deNombre(c.p)} no superó el límite diario ningún día${enPeriodo(m)}.`, texto: "Ningún día medido pasó del nivel máximo permisible. Los días sin dato válido no se cuentan." };
   return {
     ...comun,
     sintesis: estacional
@@ -453,17 +455,19 @@ export function deEnso(m: Mineria, c: Contexto): Inferencia {
   const concuerda = esperado !== undefined && Math.sign(nino - nina) === esperado;
   const [primero, ultimo] = [m.meses[0], m.meses[m.meses.length - 1]];
   return {
-    sintesis: !claro ? `${sujeto(c.p)} no cambia de forma comprobada con El Niño ni con La Niña.` : `Con El Niño, ${enFrase(sujeto(c.p))} está ${respectoA(nino)} de lo habitual; con La Niña, ${respectoA(nina)}.`,
+    sintesis: !claro ? `${sujeto(c.p)} no cambia de forma demostrada con El Niño ni con La Niña.` : `Con El Niño, ${enFrase(sujeto(c.p))} está ${respectoA(nino)} de lo habitual; con La Niña, ${respectoA(nina)}.`,
     evidencia: hechos(
       `En los ${plural(fNino.n, "mes", "meses")} de El Niño el valor estuvo ${respectoA(nino)} de lo habitual del mismo mes.`,
       `En los ${plural(fNina.n, "mes", "meses")} de La Niña estuvo ${respectoA(nina)}.`,
-      `La prueba estadística ${claro ? "encuentra" : "no encuentra"} una diferencia entre las dos fases.`,
+      e.prueba === null
+        ? `La serie reúne ${plural(e.eventos.nino, "episodio", "episodios")} de El Niño y ${e.eventos.nina} de La Niña. Se requieren ${EVENTOS_POR_FASE} de cada uno para compararlos.`
+        : `La comparación entre ${e.eventos.nino} episodios de El Niño y ${e.eventos.nina} de La Niña ${claro ? "encuentra" : "no encuentra"} una diferencia.`,
       primero && `Episodios fechados por la NOAA dentro de la serie: ${fechasEnso(m, [{ anio: primero.anio, mes: 0 }, { anio: ultimo.anio, mes: 11 }]).map(([nombre, fechas]) => `${nombre.replace(" en la serie", "")}, ${fechas}`).join(". ")}.`,
     ),
     pruebas: cifras(e.prueba && ["Kruskal-Wallis", `H = ${decimales(e.prueba.valor, 1)}; ${valorP(e.prueba.p)}`], ["Correlación con el ONI (ρ)", conSigno(e.rho)]),
     texto: unir(
       PORQUE_EL_NINO[f] && `${PORQUE_EL_NINO[f]}.`,
-      !claro ? "En esta serie no se comprueba una diferencia entre uno y otro, así que el fenómeno no sirve como referencia para los meses siguientes." : esperado === undefined ? "En esta serie, el valor cambia de forma comprobada entre uno y otro." : concuerda ? "Esta serie sigue ese comportamiento, de modo que el fenómeno sirve como referencia para los meses siguientes." : "Esta serie muestra lo contrario: puede haber coincidido otra condición con los episodios.",
+      !claro ? "En esta serie no se demuestra una diferencia entre uno y otro." : esperado === undefined ? "En esta serie, el valor de los episodios es distinto entre uno y otro." : concuerda ? "Esta serie es compatible con ese comportamiento." : "Esta serie muestra lo contrario: puede haber coincidido otra condición con los episodios.",
     ),
     alcance: unir("Cada mes se compara con el promedio del mismo mes, de modo que la época del año no influye.", m.meses.length < 15 && `La serie de ${m.meses.length} años contiene pocos episodios: el efecto puede confundirse con la tendencia${FUENTE_HUMANA.has(f) ? " o con cambios de la emisión" : ""}.`, CRITERIO_ONI),
     fuentes: [FUENTES.oni, ...(f === "lluvia" || f === "caudal" ? [FUENTES.poveda] : f === "particulas" ? [FUENTES.quemas] : [])],
@@ -473,18 +477,22 @@ export function deEnso(m: Mineria, c: Contexto): Inferencia {
 export function deProporcion(m: Mineria): Inferencia {
   const filas = m.proporcion;
   const [primero, ultimo] = [filas[0], filas[filas.length - 1]];
-  const cambio = ultimo.valor - primero.valor;
+  const iguales = proporcionMismosMeses(filas);
+  const [antes, ahora] = [iguales?.anios[0], iguales?.anios.at(-1)];
+  const cambio = antes && ahora ? ahora.valor - antes.valor : null;
+  const cambia = cambio !== null && ultimo.anio - primero.anio + 1 >= ANIOS_COMPOSICION && Math.abs(cambio) >= PUNTOS_COMPOSICION;
   return {
     sintesis: `En ${ultimo.anio} ${ultimo.valor >= 60 ? "predomina la fracción fina de las partículas" : ultimo.valor <= 40 ? "predomina la fracción gruesa de las partículas" : "la fracción fina y la fracción gruesa de las partículas tienen un peso similar"}, sin identificación concluyente de sus fuentes.`,
     evidencia: hechos(
       `En ${ultimo.anio}, en ${ultimo.n.toLocaleString("es-CO")} días con las dos mediciones, el PM2.5 promedió ${decimales(ultimo.fina, 1)} µg/m³ y el PM10, ${decimales(ultimo.total, 1)} µg/m³.`,
       `El PM2.5 es el ${decimales(ultimo.valor, 1)} % del PM10; los otros ${decimales(ultimo.total - ultimo.fina, 1)} µg/m³ son partículas gruesas.`,
-      filas.length > 1 && `En ${primero.anio} esa proporción era del ${decimales(primero.valor, 1)} %: cambió ${conSigno(cambio, 1)} puntos.`,
+      antes && ahora && cambio !== null && `Con los mismos ${plural(iguales!.meses.length, "mes", "meses")} del año, la proporción fue del ${decimales(antes.valor, 1)} % en ${antes.anio} y del ${decimales(ahora.valor, 1)} % en ${ahora.anio}: ${conSigno(cambio, 1)} puntos.`,
+      filas.length > 1 && !iguales && `${primero.anio} y ${ultimo.anio} no tienen meses comunes con datos suficientes, por lo que no se comparan.`,
     ),
     texto: unir(
       "Por lo general, las partículas finas salen de los motores, de la industria y de las quemas, o se forman en el aire a partir de gases. Las gruesas suelen ser polvo de vías, frenos, llantas, obras y suelo descubierto. El tamaño de las partículas no basta para saber de dónde vienen.",
       ultimo.valor >= 60 && "Las partículas finas permanecen varios días en el aire y pueden llegar de otras zonas.",
-      filas.length > 1 && Math.abs(cambio) >= 5 && `Desde ${primero.anio} aumentó la parte ${cambio > 0 ? "fina" : "gruesa"}.`,
+      cambia && `Desde ${primero.anio} aumentó la parte ${cambio! > 0 ? "fina" : "gruesa"}.`,
     ),
     alcance: `${notaAnioParcial(filas, m.hasta)} Se calcula con los días de ${ultimo.anio} que tienen PM2.5 y PM10 válidos, y con años de 90 días comunes o más. La proporción no identifica la fuente que las emitió: para eso se requieren el análisis químico del filtro y el inventario de emisiones.`.trim(),
     fuentes: [FUENTES.aerosol, FUENTES.eca],
@@ -697,15 +705,17 @@ export function deAtipicos(m: Mineria, c: Contexto): Inferencia | undefined {
         alcance: `La frecuencia con que se repite una lluvia (periodo de retorno) se calcula por estación, con diez años completos o más${m.conjunto ? "; con todas las estaciones reunidas no aplica" : ""}.`,
       };
     return {
-      sintesis: `Una lluvia como la máxima registrada se espera una vez cada ${numero(Math.round(r.periodo))} años en promedio.`,
+      sintesis: `Una lluvia diaria de ${numero(r.maximo)} ${c.unidad}, la máxima de los años completos, se espera una vez cada ${numero(Math.round(r.periodo))} años en promedio.`,
       evidencia: hechos(
-        `El máximo en un día fue de ${numero(r.maximo)} ${c.unidad}${mayor ? `, el ${fechaTexto(mayor.fecha)}` : ""}.`,
+        mayor && mayor.valor !== r.maximo
+          ? `El máximo del periodo fue de ${numero(mayor.valor)} ${c.unidad}, el ${fechaTexto(mayor.fecha)}, en un año sin datos completos. El de los años completos fue de ${numero(r.maximo)} ${c.unidad}.`
+          : `El máximo en un día fue de ${numero(r.maximo)} ${c.unidad}${mayor ? `, el ${fechaTexto(mayor.fecha)}` : ""}.`,
         `En ${r.anios} años completos, el día más lluvioso de cada año promedió ${numero(r.media)} ${c.unidad}.`,
         `Se estima una lluvia diaria de ${numero(r.diez)} ${c.unidad} una vez cada 10 años y de ${numero(r.veinticinco)} ${c.unidad} una vez cada 25.`,
-        `La probabilidad de superar el máximo en un año cualquiera es de ${decimales(100 / r.periodo, 1)} %.`,
+        `La probabilidad de superar ese máximo en un año cualquiera es de ${decimales(100 / r.periodo, 1)} %. La de que se presente al menos una vez en ${r.anios} años es de ${porcentaje(r.azar)}.`,
       ),
       pruebas: cifras(["Media de los máximos anuales", `${numero(r.media)} ${c.unidad} (s = ${numero(r.desviacion)})`], ["Años completos", String(r.anios)]),
-      texto: `${r.periodo > r.anios * 1.5 ? `Es poco frecuente para una serie de ${r.anios} años: corresponde a un evento excepcional o a un registro por verificar.` : `Es lo esperado para una serie de ${r.anios} años.`} ${convectiva}`,
+      texto: `${r.azar < AZAR_MAXIMO ? `Es poco frecuente para una serie de ${r.anios} años: corresponde a un evento excepcional o a un registro por verificar.` : `Es lo esperado para una serie de ${r.anios} años.`} ${convectiva}`,
       alcance: `Ajuste de la distribución de Gumbel por el método de los momentos a los máximos anuales.${r.periodo > 2 * r.anios ? " El periodo de retorno supera el doble de la serie: es una extrapolación." : ""} Corresponde a lluvia acumulada en un día, no a intensidades de menor duración.`,
     };
   }

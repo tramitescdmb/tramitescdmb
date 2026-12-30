@@ -4,7 +4,7 @@ import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { ORIGEN, TABLAS_OBSERVATORIO } from "@/lib/red-monitoreo-origen";
 import { estacionesDe, nivelDe, PERIODOS, rangoSismos, sismosDe, fechaHora, type EnvioSismos, type Periodo } from "@/lib/red-monitoreo-sismos";
 import {
-  compararEstaciones, filtrarSismos, FILTROS_SISMOS, leerFiltrosSismos, porAnio, porEpicentro, porEstacion, porMagnitud, porNivel, porProfundidad, PROFUNDO,
+  compararEstaciones, estacionesPorAnio, filtrarSismos, FILTROS_SISMOS, leerFiltrosSismos, porAnio, porEpicentro, porEstacion, porMagnitud, porNivel, porProfundidad, PROFUNDO,
   type ClaveFiltro, type Parte,
 } from "@/lib/red-monitoreo-sismos-analisis";
 import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
@@ -96,11 +96,12 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
   const cuando = rango.clave ? PERIODOS[rango.clave] : `Del ${dia(rango.desde)} al ${dia(rango.hasta)}`;
   const profundidad = porProfundidad(sismos);
   const magnitud = porMagnitud(sismos);
-  const comun = magnitud.reduce((a, b) => (b.total > a.total ? b : a));
+  const fuera = sismos.filter((s) => !s.epicentro).length;
   const muyProfundos = profundidad.at(-1)!.total;
   const comparadas = estaciones.filter((e) => e.veces !== null);
   const [primera] = comparadas;
   const anios = porAnio(sismos);
+  const operaron = estacionesPorAnio(envio.sismos, new Set(todasEstaciones.map((e) => e.codigo)));
   const masEnUnMes = Math.max(1, ...anios.flatMap((a) => a.meses));
   const csv = descarga && sismos.length ? `/api/red-monitoreo/sismos${consulta({ ...(rango.clave === "todo" ? { periodo: "todo" } : fechas), municipio, ...filtros })}` : undefined;
   const enSismos = `/red-monitoreo/sismos${consulta({ ...(rango.clave === "todo" ? { periodo: "todo" } : rango.clave === "365" ? {} : fechas), municipio, zona: filtros.zona })}`;
@@ -136,7 +137,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
       ) : (
         <>
           <Destacado grande rotulo="Conclusión">
-            <Texto>{`En ${lugar} se cuentan **${entero(sismos.length)} ${sismos.length === 1 ? "sismo" : "sismos"}** en el periodo. **${entero(muyProfundos)}** ${muyProfundos === 1 ? "empezó" : "empezaron"} a ${PROFUNDO} km de profundidad o más, y la magnitud más repetida es **${comun.nombre.toLowerCase()}**.${primera && comparadas.length > 1 && !municipio ? ` Con el mismo sismo, donde más suele moverse el suelo es en la estación **${primera.estacion.nombre}** (${primera.estacion.municipio}).` : ""}`}</Texto>
+            <Texto>{`En el periodo se cuentan **${entero(sismos.length)} ${sismos.length === 1 ? "sismo" : "sismos"}** que registraron las estaciones de ${lugar} o que empezaron allí: ${entero(fuera)} con epicentro fuera de la jurisdicción. **${entero(muyProfundos)}** ${muyProfundos === 1 ? "empezó" : "empezaron"} a ${PROFUNDO} km de profundidad o más. La magnitud va de **${decimal(Math.min(...sismos.map((x) => x.magnitud)))}** a **${decimal(Math.max(...sismos.map((x) => x.magnitud)))}**.${primera && comparadas.length > 1 && !municipio && primera.veces! >= 1.2 ? ` Con el mismo sismo, donde más suele moverse el suelo es en la estación **${primera.estacion.nombre}** (${primera.estacion.municipio}).` : ""}`}</Texto>
           </Destacado>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -146,10 +147,10 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
                 Debajo del municipio de Los Santos está el Nido Sísmico de Bucaramanga, una zona donde tiembla de manera continua, con sismos cercanos a los 150 km de profundidad (<a href={NIDO} target="_blank" rel="noopener noreferrer" className="font-medium text-cdmb-700 hover:underline">Servicio Geológico Colombiano</a>).
               </p>
             </TarjetaTablero>
-            <TarjetaTablero titulo="De qué tamaño son" detalle="Magnitud según el USGS. Es el tamaño del sismo, igual en todos los lugares.">
+            <TarjetaTablero titulo="De qué tamaño son" detalle="Magnitud según el USGS. Es el tamaño del sismo, igual en todos los lugares. En esta zona el catálogo casi no publica sismos menores de 4,0, que sí ocurren.">
               <Barras partes={magnitud} />
             </TarjetaTablero>
-            <TarjetaTablero titulo="Cuánto movieron el suelo" detalle="Lo que más se movió con cada sismo en las estaciones, de menor a mayor.">
+            <TarjetaTablero titulo="Cuánto movieron el suelo" detalle="Lo que más se movió con cada sismo en las estaciones, de menor a mayor. El nombre del nivel es una estimación con el dato del instrumento, no con reportes de personas.">
               <Barras partes={porNivel(sismos)} />
             </TarjetaTablero>
             <TarjetaTablero titulo="Dónde empiezan" detalle="Municipio del epicentro: el punto de la superficie bajo el cual empezó el sismo.">
@@ -186,7 +187,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
             </div>
           </TarjetaTablero>
 
-          <TarjetaTablero titulo="Mes por mes y año por año" sinRelleno detalle="Cuántos sismos hubo cada mes, con lo elegido arriba. El primer y el último año pueden estar incompletos.">
+          <TarjetaTablero titulo="Mes por mes y año por año" sinRelleno detalle="Cuántos sismos hubo cada mes, con lo elegido arriba. El primer y el último año pueden estar incompletos. Con menos estaciones en operación se distinguen menos sismos: la diferencia entre años no indica por sí sola más o menos actividad.">
             <div data-guia="anios">
               <table data-ancha className="w-full text-sm">
                 <thead className="border-b border-stone-200 text-xs text-stone-600">
@@ -194,6 +195,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
                     <th scope="col" className="px-3 py-2 text-left font-medium">Año</th>
                     {MESES.map((m) => <th key={m} scope="col" className="hidden py-2 text-center font-medium lg:table-cell print:table-cell">{m}</th>)}
                     <th scope="col" className="px-2 py-2 text-left font-medium">Sismos</th>
+                    <th scope="col" className="px-2 py-2 text-left font-medium">Estaciones con registro</th>
                     <th scope="col" className="px-2 py-2 text-left font-medium">Mayor magnitud</th>
                     <th scope="col" className="px-2 py-2 text-left font-medium">Lo que más se movió</th>
                   </tr>
@@ -206,6 +208,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
                         <td key={MESES[i]} title={`${MESES[i]} ${a.anio}: ${n}`} className="hidden border-l border-white py-1.5 text-center tabular-nums lg:table-cell print:table-cell [print-color-adjust:exact]" style={n ? { backgroundColor: `rgba(95,189,152,${0.12 + 0.68 * (n / masEnUnMes)})` } : undefined}>{n || ""}</td>
                       ))}
                       <td className="px-2 py-1.5 font-semibold tabular-nums">{entero(a.total)}</td>
+                      <td className="px-2 py-1.5 tabular-nums">{operaron.get(a.anio) ?? 0}</td>
                       <td className="px-2 py-1.5 tabular-nums">{decimal(a.magnitud)}</td>
                       <td className="px-2 py-1.5"><NivelSismo nivel={a.pga === null ? null : nivelDe(a.pga)} /></td>
                     </tr>

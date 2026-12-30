@@ -39,7 +39,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
         item={{
           algoritmo: "Comparación de la carga medida con la carga máxima según el objetivo de calidad",
           mide: "Kilogramos de DBO5 que lleva el río por cada punto en un día y los máximos que podría llevar, con esa misma agua, sin incumplir su objetivo de calidad.",
-          objetivo: "Señalar en qué puntos hay exceso de carga y cuántos kilogramos por día habría que reducir.",
+          objetivo: "Señalar en qué puntos hay exceso de carga y de cuántos kilogramos por día fue en la muestra.",
         }}
       />
       {conLectura && <Interpretacion frases={frases} className="mt-4 rounded-md" />}

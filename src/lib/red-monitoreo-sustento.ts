@@ -300,7 +300,7 @@ export function sustentoAvance(a: Avance): Calculo[] {
     objetivo: "Establecer si la calidad del agua mejoró en cada corriente.",
     formulas: [
       { latex: tex`\Delta P = \left(\frac{n_2}{N_2} - \frac{n_1}{N_1}\right) \times 100`, explica: "Solo entran los puntos y parámetros medidos en las dos fechas. Positivo: mejora." },
-      { latex: tex`\begin{cases} \text{Mejoró} & \Delta P \ge ${CAMBIO} \\ \text{Sin cambio mayor} & -${CAMBIO} < \Delta P < ${CAMBIO} \\ \text{Desmejoró} & \Delta P \le -${CAMBIO} \end{cases}`, explica: `Se concluye con ${MINIMO} resultados o más en cada fecha.` },
+      { latex: tex`\begin{cases} \text{Mejoró} & \Delta P \ge ${CAMBIO} \text{ y } p < 0{,}05 \\ \text{Desmejoró} & \Delta P \le -${CAMBIO} \text{ y } p < 0{,}05 \\ \text{Sin diferencia demostrada} & \text{en otro caso} \end{cases}`, explica: `Se concluye con ${MINIMO} resultados o más en cada fecha. p: probabilidad de una diferencia igual o mayor si el cumplimiento fuera el mismo en las dos fechas, según la prueba exacta de Fisher.` },
     ],
     ejemplo: { titulo: `Jurisdicción, ${base} frente a ${a.actual}`, latex: tex`\Delta P = \left(${p(total.ahora)} - ${p(total.antes)}\right) \times 100 = ${cifra(total.cambio, 1)}` },
     datos: [
@@ -309,7 +309,7 @@ export function sustentoAvance(a: Avance): Calculo[] {
       { simbolo: tex`\text{Fecha}`, que: "Punto y fecha de cada muestra", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: `${base} y ${a.actual}` },
       { simbolo: tex`\text{Objetivo}`, que: "Valor que debe cumplir cada parámetro en el tramo. El vigente se aplica a las dos fechas", fuente: "Acuerdos y resoluciones de la CDMB, en «Marco normativo»", valor: "Según el tramo" },
     ],
-    notas: [`Los cortes de ${CAMBIO} puntos y ${MINIMO} resultados son criterios definidos en el SIC, no límites de una norma. No es una prueba de tendencia: para eso está Minería de datos.`],
+    notas: [`Los cortes de ${CAMBIO} puntos y ${MINIMO} resultados son criterios definidos en el SIC, no límites de una norma. Las muestras de las dos fechas pueden ser de meses distintos, y los parámetros de una misma muestra no son independientes entre sí. No es una prueba de tendencia: para eso está Minería de datos.`],
   }];
 }
 
@@ -324,7 +324,7 @@ export function sustentoCaudal(puntos: PuntoCaudal[]): Calculo[] {
     mide: "Caudal del último aforo como porcentaje del caudal habitual del mismo punto.",
     objetivo: "Señalar los puntos donde corría menos agua de la habitual.",
     formulas: [
-      { latex: tex`Q_{hab} = \text{mediana}(Q_1, Q_2, \dots, Q_n)`, explica: `Aforos anteriores del punto, con ${AFOROS} o más. La mediana es el valor central: una creciente aislada no la cambia.` },
+      { latex: tex`Q_{hab} = \text{mediana}(Q_1, Q_2, \dots, Q_n)`, explica: `Aforos anteriores del punto, con ${AFOROS} o más. Si hay ${AFOROS} del mismo trimestre del año, se usan solo esos; si no, todos, que son de distintas épocas. La mediana es el valor central: una creciente aislada no la cambia.` },
       { latex: tex`R = \frac{Q}{Q_{hab}} \times 100`, explica: `Menos de ${BAJO} %: por debajo de lo habitual. Más de ${ALTO} %: por encima.` },
     ],
     ejemplo: { titulo: `Con los datos de ${p.codigo}, ${fechaTexto(p.fecha)}`, latex: tex`R = \frac{${cifra(p.caudal)}}{${cifra(p.habitual!)}} \times 100 = ${cifra((p.caudal / p.habitual!) * 100, 1)}\ \%` },

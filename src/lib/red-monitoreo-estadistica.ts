@@ -98,7 +98,7 @@ export type Lectura = { texto: string; tono: "verde" | "rojo" | "cielo" | "neutr
 
 export function leerTendencia(t: Tendencia | null, p: Parametro): Lectura {
   if (!t) return { texto: "Sin serie suficiente", tono: "neutro" };
-  if (t.sentido === "estable") return { texto: "Estable", tono: "neutro" };
+  if (t.sentido === "estable") return { texto: "Sin tendencia demostrada", tono: "neutro" };
   if (!p.mejor) return { texto: t.sentido === "sube" ? "Aumenta" : "Disminuye", tono: "cielo" };
   return (t.sentido === "sube") === (p.mejor === "mas") ? { texto: "Mejora", tono: "verde" } : { texto: "Empeora", tono: "rojo" };
 }
@@ -306,14 +306,29 @@ export type Atipico = Dia & { veces: number; z: number; mediana: number; mad: nu
 
 export const Z_ATIPICO = 3.5;
 
-/** El puntaje z modificado de cada registro, del más alejado de la mediana al más cercano. */
-export function puntajesZ<T extends Dia>(dias: T[]): (T & Atipico)[] {
-  if (dias.length < 10) return [];
-  const xs = dias.map((d) => d.valor);
+/** Registros de un mismo mes calendario que hacen falta para compararlos entre sí. */
+const MINIMO_MES_ATIPICO = 30;
+
+/**
+ * El puntaje z modificado de cada registro, del más alejado de la mediana al más cercano. Una concentración no se reparte igual hacia
+ * arriba que hacia abajo: `logaritmo` compara su logaritmo, para no señalar como raros los días altos normales. `porMes` compara cada
+ * registro con los de su mismo mes calendario, para no señalar los de la temporada alta.
+ */
+export function puntajesZ<T extends Dia>(dias: T[], { logaritmo = false, porMes = false }: { logaritmo?: boolean; porMes?: boolean } = {}): (T & Atipico)[] {
+  if (porMes) {
+    const meses = [...Map.groupBy(dias, (d) => d.fecha.slice(5, 7)).values()];
+    if (meses.every((xs) => xs.length >= MINIMO_MES_ATIPICO)) return meses.flatMap((xs) => puntajesZ(xs, { logaritmo })).sort((a, b) => b.z - a.z);
+  }
+  const utiles = logaritmo ? dias.filter((d) => d.valor > 0) : dias;
+  if (utiles.length < 10) return [];
+  const escala = (x: number) => (logaritmo ? Math.log(x) : x);
+  const xs = utiles.map((d) => d.valor);
   const med = mediana(xs);
+  const centro = mediana(xs.map(escala));
+  const dispersion = mediana(xs.map((x) => Math.abs(escala(x) - centro)));
+  if (dispersion === 0 || med <= 0) return [];
   const mad = mediana(xs.map((x) => Math.abs(x - med)));
-  if (mad === 0 || med <= 0) return [];
-  return dias.map((d) => ({ ...d, veces: d.valor / med, z: (0.6745 * Math.abs(d.valor - med)) / mad, mediana: med, mad })).sort((a, b) => b.z - a.z);
+  return utiles.map((d) => ({ ...d, veces: d.valor / med, z: (0.6745 * Math.abs(escala(d.valor) - centro)) / dispersion, mediana: med, mad })).sort((a, b) => b.z - a.z);
 }
 
 export const atipicos = <T extends Dia>(dias: T[]): (T & Atipico)[] => puntajesZ(dias).filter((d) => d.z >= Z_ATIPICO);
@@ -459,20 +474,40 @@ export function lluviaReciente(filas: LluviaMes[], desde: string, cuantos = 12):
 }
 
 /** `fina` y `total` son los promedios de PM2.5 y PM10 en los días comparados. */
-export type Proporcion = { anio: number; valor: number; n: number; fina: number; total: number };
+export type Proporcion = { anio: number; valor: number; n: number; fina: number; total: number; /** Sumas de cada mes calendario. */ meses: { fina: number; total: number; n: number }[] };
 
 export function proporcionFina(pm25: Dia[], pm10: Dia[]): Proporcion[] {
   const gruesas = new Map(pm10.map((d) => [d.fecha, d.valor]));
-  const anios = new Map<number, { fina: number; total: number; n: number }>();
+  const anios = new Map<number, { fina: number; total: number; n: number; meses: Proporcion["meses"] }>();
   for (const d of pm25) {
     const total = gruesas.get(d.fecha);
     if (total === undefined || total <= 0 || d.valor > total) continue;
     const anio = Number(d.fecha.slice(0, 4));
-    const a = anios.get(anio) ?? { fina: 0, total: 0, n: 0 };
-    anios.set(anio, { fina: a.fina + d.valor, total: a.total + total, n: a.n + 1 });
+    const a = anios.get(anio) ?? { fina: 0, total: 0, n: 0, meses: MESES.map(() => ({ fina: 0, total: 0, n: 0 })) };
+    const mes = a.meses[Number(d.fecha.slice(5, 7)) - 1];
+    mes.fina += d.valor;
+    mes.total += total;
+    mes.n++;
+    anios.set(anio, { fina: a.fina + d.valor, total: a.total + total, n: a.n + 1, meses: a.meses });
   }
-  return [...anios].filter(([, a]) => a.n >= 90).map(([anio, a]) => ({ anio, valor: (a.fina / a.total) * 100, n: a.n, fina: a.fina / a.n, total: a.total / a.n }));
+  return [...anios].filter(([, a]) => a.n >= 90).map(([anio, a]) => ({ anio, valor: (a.fina / a.total) * 100, n: a.n, fina: a.fina / a.n, total: a.total / a.n, meses: a.meses }));
 }
+
+/** Días comunes que necesita un mes para entrar en la comparación entre años. */
+const DIAS_MES_PROPORCION = 20;
+/** La proporción de cada año solo con los meses que tienen datos en el primero y en el último: así no se comparan temporadas distintas. */
+export function proporcionMismosMeses(filas: Proporcion[]): { meses: number[]; anios: { anio: number; valor: number }[] } | null {
+  if (filas.length < 2) return null;
+  const tiene = (f: Proporcion, m: number) => f.meses[m].n >= DIAS_MES_PROPORCION;
+  const meses = MESES.flatMap((_, m) => (tiene(filas[0], m) && tiene(filas[filas.length - 1], m) ? [m] : []));
+  if (!meses.length) return null;
+  const anios = filas.filter((f) => meses.every((m) => tiene(f, m))).map((f) => ({ anio: f.anio, valor: (100 * meses.reduce((s, m) => s + f.meses[m].fina, 0)) / meses.reduce((s, m) => s + f.meses[m].total, 0) }));
+  return { meses, anios };
+}
+
+/** Puntos de diferencia, y años de la serie, desde los que se habla de un cambio en la composición. */
+export const PUNTOS_COMPOSICION = 5;
+export const ANIOS_COMPOSICION = 5;
 
 export function masAltos(xs: number[]): number[] {
   const tope = Math.max(...xs);
@@ -512,7 +547,7 @@ export function resumen(p: Parametro, r: { tendencia: Tendencia | null; mes: num
     const unidad = p.unidad ?? "";
     datos.push({
       etiqueta: `Tendencia ${t.desde}-${t.hasta}`,
-      valor: t.sentido === "estable" ? "Estable" : `${leerTendencia(t, p).texto} (${signo}${numero(Math.abs(t.porAnio))} ${unidad} por año)`,
+      valor: t.sentido === "estable" ? "Sin tendencia demostrada" : `${leerTendencia(t, p).texto} (${signo}${numero(Math.abs(t.porAnio))} ${unidad} por año)`,
     });
   }
   if (r.mes) datos.push(...extremos(r.mes, MESES, "Mes"));

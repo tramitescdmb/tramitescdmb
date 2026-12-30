@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { fechaValida, leerExtraccion, MOTIVO_SIN_ESTACION } from "@/lib/red-monitoreo";
+import { retirarCeros } from "@/lib/red-monitoreo-calidad";
 import { escribirCarpetaRed } from "@/lib/red-monitoreo-carpeta";
 import { ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
 import { revisarEstadoRed } from "@/lib/red-monitoreo-estado";
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   if (accion === "cerrar") {
+    await retirarCeros();
     await calcularIndicesRed();
     const cerrada = await db.monitoreoSincronizacion.update({ where: { id: sync.id }, data: { terminadoEn: new Date() } });
     revalidateTag(ETIQUETA_CACHE, { expire: 0 });

@@ -1,7 +1,8 @@
-import { categoriaIca, calcularIca, CATEGORIAS_ICA, parametroDe, type Parametro } from "@/lib/red-monitoreo";
+import { categoriaIca, calcularIca, CATEGORIAS_ICA, limiteVigenteDesde, parametroDe, type Parametro } from "@/lib/red-monitoreo";
 import type { Comparada, Mineria } from "@/lib/red-monitoreo-analisis";
-import { ANIOS_HISTORICO, ANIOS_TENDENCIA, CATEGORIAS_AGUA, GRUPOS_ESTACIONES, leerTendencia, losDias, MESES, mesAltoPorAnio, MINIMO_AGRUPAR, numero, type Dia } from "@/lib/red-monitoreo-estadistica";
+import { ANIOS_HISTORICO, ANIOS_TENDENCIA, CATEGORIAS_AGUA, GRUPOS_ESTACIONES, leerTendencia, losDias, MESES, mesAltoPorAnio, MINIMO_AGRUPAR, numero, proporcionMismosMeses, type Dia } from "@/lib/red-monitoreo-estadistica";
 import { decimales, deNombre, enEstacion, fechaTexto, lista, mayuscula, notaAnioParcial, plural, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
+import { EVENTOS_POR_FASE } from "@/lib/red-monitoreo-asociacion";
 import * as indicadores from "@/lib/red-monitoreo-indicadores";
 import { TECNICAS, type Tecnica } from "@/lib/red-monitoreo-tecnicas";
 
@@ -65,11 +66,15 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
           ? `Solo ${primero.anio} tiene datos suficientes: ${numero(primero.valor)} ${unidad}. Para establecer una tendencia se requieren ${ANIOS_TENDENCIA} años.${desde}`
           : `${mayuscula(anual)} fue de ${numero(primero.valor)} ${unidad} en ${primero.anio} y de ${numero(ultimo.valor)} ${unidad} en ${ultimo.anio}. Solo hay ${plural(m.anios.length, "año", "años")} con datos suficientes. Con menos de ${ANIOS_TENDENCIA} no se puede afirmar que haya una tendencia: la diferencia puede ser la variación normal entre años.${desde}`,
     };
-  const valores = m.anios.map((a) => a.valor);
+  // Solo los años que entraron en la prueba: las barras pueden seguir con estaciones más nuevas, de serie corta.
+  const probados = m.anios.filter((a) => a.anio >= t.desde && a.anio <= t.hasta);
+  const siguen = k ? m.anios.filter((a) => a.anio > t.hasta) : [];
+  const entre = (xs: typeof m.anios) => `${numero(Math.min(...xs.map((a) => a.valor)))} y ${numero(Math.max(...xs.map((a) => a.valor)))} ${unidad}`;
+  const nuevas = !siguen.length ? "" : ` ${siguen.length === 1 ? `En ${siguen[0].anio} miden` : `De ${siguen[0].anio} a ${siguen.at(-1)!.anio} miden`} estaciones sin ${ANIOS_TENDENCIA} años de datos, ${siguen.length === 1 ? `con un promedio de ${numero(siguen[0].valor)} ${unidad}` : `con promedios entre ${entre(siguen)}`}: los dos periodos no son comparables.`;
   if (t.sentido === "estable")
     return {
       ...comun,
-      interpretacion: `Entre ${t.desde} y ${t.hasta}, ${anual} se movió entre ${numero(Math.min(...valores))} y ${numero(Math.max(...valores))} ${unidad}, sin un aumento ni una disminución sostenidos.`,
+      interpretacion: `Entre ${t.desde} y ${t.hasta}, ${anual} estuvo entre ${entre(probados)}, sin una tendencia demostrada.${nuevas}`,
     };
   const sube = t.sentido === "sube";
   const { texto } = leerTendencia(t, p);
@@ -79,7 +84,7 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
     ...comun,
     interpretacion: `${mayuscula(anual)} ${sube ? "aumentó" : "disminuyó"} de forma sostenida entre ${t.desde} y ${t.hasta}${k ? " en el conjunto de estaciones" : ""}: ${numero(Math.abs(t.porAnio))} ${unidad} por año.${
       texto === "Mejora" ? " En este parámetro es una mejora de la condición ambiental." : texto === "Empeora" ? " En este parámetro es un deterioro de la condición ambiental." : ""
-    }${contrario} El cálculo no identifica la causa.`,
+    }${contrario}${nuevas} El cálculo no identifica la causa.`,
   };
 }
 
@@ -137,7 +142,7 @@ export function lecturaSemanal(m: Mineria, { p, unidad }: Contexto): Lectura {
           ? `No hay un patrón semanal ${de}: los promedios van ${rango}, pero el orden de los días cambia de una semana a otra.`
           : !relevante
             ? `Los promedios ${de} son casi iguales los siete días: van ${rango}, una diferencia menor del 5 %.`
-            : `Hay diferencias entre los días de la semana: los promedios ${de} van ${rango}.${constante ? "" : " No todas las semanas siguen ese orden."}${finDeSemana ? " El valor más bajo cae en fin de semana, lo que coincide con menos tránsito y menos actividad laboral." : ""}`,
+            : `Hay diferencias entre los días de la semana: los promedios ${de} van ${rango}.${constante ? "" : " No todas las semanas siguen ese orden."}${finDeSemana ? " El valor más bajo cae en fin de semana. Es compatible con una menor actividad esos días, que la red no mide." : ""}`,
   };
 }
 
@@ -182,10 +187,14 @@ export function lecturaExcedencias(m: Mineria, c: Contexto): Lectura {
   const validos = anios.reduce((s, a) => s + a.validos, 0);
   const limite = `${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad}`;
   const proporcion = decimales((100 * dias) / validos, 1);
+  const seguidos = racha && (racha.dias >= 3 ? "con al menos un episodio de tres días seguidos o más" : racha.dias === 2 ? "en rachas de dos días seguidos como máximo" : "en días aislados");
+  // El límite actual no regía en los primeros años de la serie: esos días no fueron un incumplimiento.
+  const vigente = limiteVigenteDesde(p.codigo);
+  const antes = m.desde !== null && m.desde < vigente;
   return {
     ...TECNICAS.rachas,
     grafica: mas ? "El conteo depende también de cuántas estaciones midieron cada año." : "",
-    metodo: `Compara el ${medidaDiaria(p)} con el nivel máximo permisible de la Resolución 2254 de 2017. Solo días con 18 horas válidas o más.`,
+    metodo: `Compara el ${medidaDiaria(p)} con el nivel máximo permisible de la Resolución 2254 de 2017${antes ? `, exigible desde el ${fechaTexto(vigente)}. Los días anteriores se comparan con el mismo valor como referencia` : ""}. Solo días con 18 horas válidas o más.`,
     indicadores: indicadores.deExcedencias(m),
     resultado:
       dias === 0 || !racha
@@ -193,8 +202,12 @@ export function lecturaExcedencias(m: Mineria, c: Contexto): Lectura {
         : `Periodo más largo: ${plural(racha.dias, "día seguido", "días seguidos")} desde el ${fechaTexto(racha.desde)}.${mas && mas.dias > 0 ? ` La estación con más días es ${c.nombre(mas.estacionId)}: ${mas.dias} de ${mas.validos.toLocaleString("es-CO")}.` : ""}`,
     interpretacion:
       dias === 0 || !racha
-        ? `${mas ? "Las estaciones cumplieron" : "La estación cumplió"} el límite diario de ${limite} en los ${plural(validos, "día medido", "días medidos")}.`
-        : `${mas ? "Al menos una estación superó" : "La estación superó"} el límite diario de ${limite} en ${dias.toLocaleString("es-CO")} de ${plural(validos, "día medido", "días medidos")} (${proporcion} %), ${racha.dias >= 3 ? "con al menos un episodio de tres días seguidos o más" : "en días aislados"}.`,
+        ? antes
+          ? `Ninguno de los ${plural(validos, "día medido", "días medidos")} pasó de ${limite}, valor que es límite diario desde el ${fechaTexto(vigente)}.`
+          : `${mas ? "Las estaciones cumplieron" : "La estación cumplió"} el límite diario de ${limite} en los ${plural(validos, "día medido", "días medidos")}.`
+        : antes
+          ? `En ${dias.toLocaleString("es-CO")} de ${plural(validos, "día medido", "días medidos")} (${proporcion} %), ${mas ? "al menos una estación" : "la estación"} pasó de ${limite}, valor que es límite diario desde el ${fechaTexto(vigente)}, ${seguidos}.`
+        : `${mas ? "Al menos una estación superó" : "La estación superó"} el límite diario de ${limite} en ${dias.toLocaleString("es-CO")} de ${plural(validos, "día medido", "días medidos")} (${proporcion} %), ${seguidos}.`,
   };
 }
 
@@ -228,7 +241,7 @@ export function lecturaDesviaciones(m: Mineria, { p, unidad }: Contexto): Lectur
   return {
     ...TECNICAS.anomalia,
     grafica: `El último mes, ${MESES[ultimo.mes]} de ${ultimo.anio}, fue de ${numero(ultimo.valor)} ${unidad} (${contra(ultimo)}).`,
-    metodo: `Compara cada mes con el promedio del mismo mes en los años anteriores, incluidos los previos al periodo, con un mínimo de ${ANIOS_HISTORICO} años.${m.conjunto ? " En los dos lados están las mismas estaciones." : ""} ${COBERTURA}`,
+    metodo: `Compara cada mes con el promedio del mismo mes en los años anteriores, incluidos los previos al periodo, con un mínimo de ${ANIOS_HISTORICO} años.${m.conjunto ? ` En los dos lados están las mismas estaciones, las que tienen esos ${ANIOS_HISTORICO} años. Por eso el valor puede diferir del de «Serie mensual», que promedia todas las que midieron.` : ""} ${COBERTURA}`,
     indicadores: indicadores.deDesviaciones(m),
     resultado: `Mayor diferencia: ${MESES[mayor.mes]} de ${mayor.anio} (${contra(mayor)}).`,
     interpretacion:
@@ -240,16 +253,26 @@ export function lecturaDesviaciones(m: Mineria, { p, unidad }: Contexto): Lectur
   };
 }
 
+/** «septiembre y octubre», o el conteo si son muchos. */
+const mesesTexto = (meses: number[]) => (meses.length === 12 ? "los doce" : meses.length > 4 ? `${meses.length} meses` : lista(meses.map((x) => MESES[x])));
+
 export function lecturaProporcion(m: Mineria): Lectura {
   const ultimo = m.proporcion[m.proporcion.length - 1];
   const primero = m.proporcion[0];
   const parte = `En ${ultimo.anio}, el PM2.5 fue el ${numero(Math.round(ultimo.valor))} % del PM10`;
+  const iguales = proporcionMismosMeses(m.proporcion);
+  const valores = iguales?.anios.map((a) => Math.round(a.valor)) ?? [];
   return {
     ...TECNICAS.razon,
     grafica: "",
     metodo: `Usa los días con ambas mediciones${m.conjunto ? " en la misma estación" : ""}, con un mínimo de 90 por año.`,
     indicadores: indicadores.deProporcion(m.proporcion),
-    resultado: primero.anio === ultimo.anio ? "" : `Pasó del ${numero(Math.round(primero.valor))} % en ${primero.anio} al ${numero(Math.round(ultimo.valor))} % en ${ultimo.anio}.`,
+    resultado:
+      primero.anio === ultimo.anio
+        ? ""
+        : iguales
+          ? `Con los mismos meses de cada año (${mesesTexto(iguales.meses)}), la proporción estuvo entre ${Math.min(...valores)} y ${Math.max(...valores)} % de ${primero.anio} a ${ultimo.anio}.`
+          : `${primero.anio} y ${ultimo.anio} no tienen meses comunes con datos suficientes: sus proporciones no se comparan.`,
     interpretacion: `${parte}: ${
       ultimo.valor >= 60 ? "predomina la fracción fina" : ultimo.valor <= 40 ? "predomina la fracción gruesa" : "la fracción fina y la gruesa tienen un peso similar"
     }, sin identificación concluyente de sus fuentes.`,
@@ -309,7 +332,7 @@ export function lecturaAtipicos(m: Mineria, c: Contexto): Lectura {
   return {
     ...TECNICAS.puntajeZ,
     grafica: primero ? "Al elegir un registro se abren los datos de esas fechas." : "",
-    metodo: `Distancia de cada registro a la mediana${m.conjunto ? " de su propia estación" : ""}, con umbral de z ≥ 3,5.`,
+    metodo: `Distancia de cada registro a la mediana${m.conjunto ? " de su propia estación" : ""}${p.red === "AIRE" && p.mejor === "menos" ? " en el mismo mes calendario" : ""}, con umbral de z ≥ 3,5.${p.mejor === "menos" ? " Se calcula con el logaritmo de la concentración, porque los valores altos son más frecuentes que en una distribución simétrica." : ""}`,
     indicadores: indicadores.deAtipicos(m, c),
     resultado: m.totalAtipicos > m.atipicos.length ? `Se listan los ${m.atipicos.length} más alejados.` : "",
     interpretacion:
@@ -336,7 +359,7 @@ export function lecturaComparacion(comparadas: Comparada[], estacionId: string |
       agrupadas
         ? `Estaciones por nivel. ${grupos.map((g) => `${g.nombre}: ${g.valores.length}`).reverse().join(". ")}.`
         : `Hay ${plural(comparadas.length, "estación", "estaciones")} para comparar; no se forman grupos.`
-    } Tendencia: ${movimiento[0]} en aumento, ${movimiento[1]} en disminución, ${plural(movimiento[2], "estable", "estables")} y ${comparadas.length - movimiento[0] - movimiento[1] - movimiento[2]} sin serie suficiente.`,
+    } Tendencia: ${movimiento[0]} en aumento, ${movimiento[1]} en disminución, ${movimiento[2]} sin tendencia demostrada y ${comparadas.length - movimiento[0] - movimiento[1] - movimiento[2]} sin serie suficiente.`,
     interpretacion: propia
       ? `${c.nombre(propia.estacionId)} ocupa el puesto ${puesto} de ${comparadas.length} con ${numero(propia.ultimo.valor)} ${c.unidad}${propia.grupo !== null ? `, en el nivel ${GRUPOS_ESTACIONES[propia.grupo].toLowerCase()}` : ""}.${comparadas.length > 1 ? ` La más alta es ${c.nombre(alta.estacionId)} (${numero(alta.ultimo.valor)}) y la más baja, ${c.nombre(baja.estacionId)} (${numero(baja.ultimo.valor)}).` : ""} ${relativo}`
       : `${c.nombre(alta.estacionId)} tiene el valor más alto (${numero(alta.ultimo.valor)} ${c.unidad})${comparadas.length > 1 ? ` y ${c.nombre(baja.estacionId)}, el más bajo (${numero(baja.ultimo.valor)} ${c.unidad})` : ""}.${agrupadas ? ` ${relativo}` : ""}`,
@@ -361,15 +384,19 @@ export function lecturaAsociaciones(m: Mineria, c: Contexto, nombre: (codigo: st
 }
 
 export function lecturaEnso(m: Mineria): Lectura {
-  const { prueba, meses } = m.efectoEnso!;
+  const { prueba, meses, eventos } = m.efectoEnso!;
   const claro = prueba !== null && prueba.p < ALFA;
   return {
     ...TECNICAS.enso,
     grafica: "",
-    metodo: "Clasifica cada mes con el índice ONI de la NOAA. Hay El Niño o La Niña cuando el índice pasa de +0,5 o de −0,5 °C durante cinco trimestres móviles seguidos. Requiere seis meses de cada fase.",
+    metodo: "Clasifica cada mes con el índice ONI de la NOAA. Hay El Niño o La Niña cuando el índice pasa de +0,5 o de −0,5 °C durante cinco trimestres móviles seguidos. Requiere seis meses de cada fase. Los meses de un mismo episodio se parecen entre sí, por lo que cada episodio cuenta una vez en la prueba.",
     indicadores: indicadores.deEnso(m.efectoEnso!),
-    resultado: `${plural(meses, "mes analizado", "meses analizados")}.`,
-    interpretacion: claro ? "El valor es distinto según la fase, y la prueba estadística confirma la diferencia." : "Las diferencias entre las fases no se distinguen de la variación normal entre meses.",
+    resultado: `${plural(meses, "mes analizado", "meses analizados")}: ${plural(eventos.nino, "episodio", "episodios")} de El Niño y ${eventos.nina} de La Niña.`,
+    interpretacion: claro
+      ? "El valor de los episodios de El Niño es distinto del de los de La Niña, más de lo que se espera por la variación normal entre episodios."
+      : prueba === null
+        ? `La serie tiene menos de ${EVENTOS_POR_FASE} episodios de alguna de las dos fases: la diferencia entre ellas no está demostrada.`
+        : "Las diferencias entre los episodios de las dos fases no se distinguen de la variación normal.",
   };
 }
 

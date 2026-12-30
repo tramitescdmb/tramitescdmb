@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { accesoRedMonitoreo, filasDescarga, leerConsulta } from "@/lib/red-monitoreo-datos";
+import { accesoRedMonitoreo, busquedaDe, filasDescarga, leerConsulta, pedidoInexistente } from "@/lib/red-monitoreo-datos";
 import { diaRepresentativo, REDES } from "@/lib/red-monitoreo";
 import { decimal, respuestaCsvPorPartes, seguro } from "@/lib/red-monitoreo-csv";
 
@@ -24,7 +24,11 @@ const CAMPOS = [
 export async function GET(req: NextRequest) {
   const { descarga, esAdmin } = await accesoRedMonitoreo();
   if (!descarga) return NextResponse.json({ error: "La consulta todavía no está disponible." }, { status: 404 });
-  const c = await leerConsulta(Object.fromEntries(req.nextUrl.searchParams), esAdmin);
+  // «estacion» se repite cuando se eligen varias.
+  const pedido = busquedaDe(req.nextUrl.searchParams);
+  const noExiste = await pedidoInexistente(pedido, esAdmin);
+  if (noExiste) return NextResponse.json({ error: noExiste }, { status: 400 });
+  const c = await leerConsulta(pedido, esAdmin);
   async function* partes() {
     for await (const { estacion: e, filas } of filasDescarga(c)) {
       yield filas.map((f) => [

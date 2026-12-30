@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, Gauge, TriangleAlert } from "lucide-react";
+import { Activity, Copy, Gauge, TriangleAlert } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, filtrosDe, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
 import { ExplicacionParametro } from "@/components/red-monitoreo/ExplicacionParametro";
 import { EncabezadoInforme } from "@/components/red-monitoreo/EncabezadoInforme";
 import { FRACCION_MES, parametroDe } from "@/lib/red-monitoreo";
+import { DIAS_REPETIDOS } from "@/lib/red-monitoreo-repetidas";
 import { DIAS_SIN_REPORTE } from "@/lib/red-monitoreo-estado";
+import { repetidasDe } from "@/lib/red-monitoreo-calidad";
+import { parametrosRepetidos } from "@/lib/red-monitoreo-repetidas";
 import { comentarioEstado } from "@/lib/red-monitoreo-comentarios";
 import { consultarEstado } from "@/lib/red-monitoreo-vistas";
 import { representa } from "@/lib/red-monitoreo-informe";
@@ -38,7 +41,7 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
   const { c, nombre, corto, tramos, filas, activas, reportan, detenidas } = await consultarEstado(await searchParams, esAdmin);
   if (!c.disponible) return <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Sin datos registrados.</p>;
   const periodo = c.clave === "todo" ? c.limites : { desde: c.desde, hasta: c.hasta };
-  const cubiertas = await coberturaRed(c.red, periodo);
+  const [cubiertas, repetidas] = await Promise.all([coberturaRed(c.red, periodo), repetidasDe(c, null, filtrosDe(c).estacion ? c.elegidas.map((e) => e.id) : null)]);
 
   return (
     <div className={HOJA}>
@@ -175,7 +178,44 @@ export default async function EstadoRedPage({ searchParams }: { searchParams: Pr
           </table>
         )}
       </TarjetaTablero>
-      <OrigenDatos partes={[["Días con dato por estación", ORIGEN.estado(c.parametro)], ["Estaciones con reporte interrumpido", ORIGEN.detenidas(DIAS_SIN_REPORTE)]]} />
+
+      <TarjetaTablero
+        id="series-repetidas"
+        icon={Copy}
+        tono="ambar"
+        titulo="Series repetidas entre estaciones"
+        descripcion={`Todos los parámetros, ${intervalo(c.desde, c.hasta)}`}
+        detalle={FICHAS_ESTADO.repetidas(DIAS_REPETIDOS)}
+        sinRelleno
+      >
+        {repetidas.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-stone-600">Ninguna.</p>
+        ) : (
+          <div className="max-h-[32rem] overflow-auto print:max-h-none">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 border-b border-stone-200 bg-white text-left text-xs text-stone-500">
+                <tr>
+                  <th scope="col" className="px-5 py-2 font-medium">Estaciones con los mismos valores</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Fechas</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Días iguales</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Parámetros</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {repetidas.map((r) => (
+                  <tr key={`${r.a}|${r.b}|${r.desde}`}>
+                    <td className="px-5 py-2 text-stone-800">{corto(r.a)} y {corto(r.b)}</td>
+                    <td className="px-3 py-2 text-stone-700">{intervalo(r.desde, r.hasta)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-stone-800">{r.dias.toLocaleString("es-CO")}</td>
+                    <td className="px-5 py-2 text-stone-700">{parametrosRepetidos(r)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </TarjetaTablero>
+      <OrigenDatos partes={[["Días con dato por estación", ORIGEN.estado(c.parametro)], ["Estaciones con reporte interrumpido", ORIGEN.detenidas(DIAS_SIN_REPORTE)], ["Series repetidas entre estaciones", ORIGEN.repetidas(DIAS_REPETIDOS)]]} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { CONTAMINANTES_NIVEL, diasEntre, FRACCION_MES, HORAS_MINIMAS, type Parametro, type Rango } from "@/lib/red-monitoreo";
+import { CONTAMINANTES_NIVEL, diasEntre, FRACCION_MES, HORAS_MINIMAS, notaVigencia, umbralesNivel, type Parametro, type Rango } from "@/lib/red-monitoreo";
 import { CATEGORIAS_AGUA, categoriaAgua, MESES, numero, textoIca7, type LluviaReciente } from "@/lib/red-monitoreo-estadistica";
 import type { FilaEstado, Tramo } from "@/lib/red-monitoreo-estado";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
@@ -187,7 +187,7 @@ export function comentarioConsulta(d: DatosConsulta): Apartado[] {
   return destacar(
     apartados(
       [p.acumulado ? "Total del periodo" : "Promedio del periodo", [nivel, extremos]],
-      ["Frente al límite", [norma]],
+      ["Frente al límite", [norma, norma && notaVigencia(p.codigo, rango.desde)]],
       ["Frente al año anterior", [comparacion(d)]],
       ["Días con dato", [cobertura]],
     ),
@@ -263,7 +263,7 @@ export function comentarioTableroAire({ p, rango, dias, sobre, estaciones, nombr
   const pico = mayor(estaciones, (e) => e.maximo.valor);
   const limite = `${p.limite!.valor.toLocaleString("es-CO")} ${p.unidad}`;
   const con = estaciones.filter((e) => e.sobre > 0).sort((a, b) => b.sobre - a.sobre);
-  const maximo = `La concentración más alta fue ${k(concentracion(p, pico.maximo.valor))}, en ${nombre(pico.clave)}, el ${fechaTexto(pico.maximo.fecha)}${sobre === 0 ? `, por debajo del límite de ${limite}` : ""}.`;
+  const maximo = `La concentración más alta fue ${k(concentracion(p, pico.maximo.valor))}, en ${nombre(pico.clave)}, el ${fechaTexto(pico.maximo.fecha)}${sobre === 0 ? `, por debajo del límite de ${limite}` : ""}.${pedirVerificacion(pico.maximo.valor, p.limite!.valor, "el límite")}`;
   const norma = unir([maximo, sobre > 0 && estaciones.length > 1 && `Días sobre el límite de ${limite}, por estación: ${nombrar(con.map((e) => `${nombre(e.clave)} (${entero(e.sobre)})`))}.`]);
   const completas = estaciones.filter((e) => e.completa);
   const anual = diasEntre(rango.desde, rango.hasta);
@@ -364,7 +364,7 @@ export function comentarioNiveles({ lista: eps, rango, nombre }: { lista: Episod
         porEstacion.length === 1 ? `Todos corresponden a ${nombre(porEstacion[0].k)}.` : `Por estación: ${nombrar(porEstacion.map((x) => `${nombre(x.k)} (${x.n})`))}.`,
       ]],
       ["Nivel más alto", [
-        `El nivel más alto fue ${k(NIVELES[alto.nivel - 1].nombre.toLowerCase())}, por ${contaminante(alto.contaminante)} en ${nombre(alto.estacionId)}, ${dias(alto)}, con una concentración máxima de ${numero(alto.pico)} µg/m³.`,
+        `El nivel más alto fue ${k(NIVELES[alto.nivel - 1].nombre.toLowerCase())}, por ${contaminante(alto.contaminante)} en ${nombre(alto.estacionId)}, ${dias(alto)}, con una concentración máxima de ${numero(alto.pico)} µg/m³.${pedirVerificacion(alto.pico, umbralesNivel(CONTAMINANTES_NIVEL.find((c) => c.codigo === alto.contaminante)!.ica)[0], "el valor de prevención")}`,
         largo !== alto && largo.horas > 1 && `El episodio con más horas fue el de ${contaminante(largo.contaminante)} en ${nombre(largo.estacionId)}, ${dias(largo)}, con ${entero(largo.horas)} horas en prevención o más.`,
       ]],
       ["Condición para declarar el nivel", [
@@ -391,6 +391,10 @@ export function comentarioLimites({ comparaciones, anio, parcial, nombre }: { co
   const anuales = superan.filter((c) => c.limite.anual);
   const medias = comparaciones.filter((c) => c.limite.anual && c.resultado !== "insuficiente");
   const en2030 = comparaciones.filter((c) => c.resultado2030 === "supera");
+  const porVerificar = cortos.flatMap((c) => {
+    const verificar = pedirVerificacion(c.dato.maximo, c.limite.valor, "el límite");
+    return verificar ? [`El máximo de ${limite(c)} en ${nombre(c.dato.estacionId)} fue de ${numero(c.dato.maximo)} µg/m³, el ${fechaTexto(c.dato.fechaMaximo)}.${verificar}`] : [];
+  });
   if (evaluadas === 0) return [{ titulo: `Resultado de ${anio}`, texto: `Ninguna estación tiene datos suficientes en ${anio} para evaluar los límites.` }];
   return destacar(
     apartados(
@@ -401,7 +405,7 @@ export function comentarioLimites({ comparaciones, anio, parcial, nombre }: { co
           parcial && `El año no ha terminado: los datos llegan hasta el ${fechaTexto(parcial)} y el resultado puede cambiar.`,
         ],
       ],
-      ["Días sobre el límite", [cortos.length === 0 && "Ningún día superó los límites de 1, 8 y 24 horas."], agrupar(cortos, (c) => plural(c.dato.sobre, "día", "días"), (c) => c.dato.sobre)],
+      ["Días sobre el límite", [cortos.length === 0 && "Ningún día superó los límites de 1, 8 y 24 horas.", ...porVerificar], agrupar(cortos, (c) => plural(c.dato.sobre, "día", "días"), (c) => c.dato.sobre)],
       [parcial ? "Promedio de lo que va del año" : "Promedio anual", [medias.length > 0 && anuales.length === 0 && `${k("Todos")} los promedios ${parcial ? "de lo que va del año" : "anuales"} evaluados están dentro del límite anual.`, anuales.length > 0 && (parcial ? "En lo que va del año superan el límite anual:" : "Superan el límite anual:")], agrupar(anuales, media, (c) => c.dato.media)],
       ["Frente a los niveles de 2030", [en2030.length === 0 ? `${k("Ninguna")} estación superaría los límites que serán obligatorios a partir del 1 de enero de 2030.` : `Con lo medido en ${anio}, superarían el límite que será obligatorio a partir de 2030:`], agrupar(en2030, (c) => (c.limite.anual ? media(c) : plural(c.dato.sobre2030, "día", "días")), (c) => (c.limite.anual ? c.dato.media : c.dato.sobre2030))],
     ),

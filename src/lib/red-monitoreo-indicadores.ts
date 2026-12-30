@@ -1,7 +1,7 @@
 import { calcularIca, categoriaIca } from "@/lib/red-monitoreo";
 import type { Comparada, Mineria } from "@/lib/red-monitoreo-analisis";
-import type { AportesIca7, Asociacion, EfectoEnso, VariableIca7 } from "@/lib/red-monitoreo-asociacion";
-import { categoriaAgua, CATEGORIAS_AGUA, media, MESES, numero, Z_ATIPICO, type Dia, type Proporcion } from "@/lib/red-monitoreo-estadistica";
+import { EVENTOS_POR_FASE, type AportesIca7, type Asociacion, type EfectoEnso, type VariableIca7 } from "@/lib/red-monitoreo-asociacion";
+import { ANIOS_COMPOSICION, categoriaAgua, CATEGORIAS_AGUA, media, MESES, numero, proporcionMismosMeses, PUNTOS_COMPOSICION, Z_ATIPICO, type Dia, type Proporcion } from "@/lib/red-monitoreo-estadistica";
 import { decimales, enEstacion, fechaTexto, mayuscula, plural, porcentaje, signo, type Contexto } from "@/lib/red-monitoreo-formato";
 
 /** Cada estadístico de un algoritmo: `mide` dice qué es y en qué escala va; `lectura`, qué significa el valor obtenido. */
@@ -141,10 +141,13 @@ export function deDesviaciones(m: Mineria): Indicador[] {
 export function deProporcion(filas: Proporcion[]): Indicador[] {
   const [primero, ultimo] = [filas[0], filas[filas.length - 1]];
   const gruesa = ultimo.total - ultimo.fina;
+  const iguales = proporcionMismosMeses(filas);
+  const cambio = iguales ? iguales.anios.at(-1)!.valor - iguales.anios[0].valor : 0;
+  const alcanza = ultimo.anio - primero.anio + 1 >= ANIOS_COMPOSICION;
   return [
     { nombre: "Razón PM2.5 / PM10 (P)", valor: porcentaje(ultimo.valor / 100), mide: "Fracción másica fina del PM10. Desde 60 % predomina la fracción fina; hasta 40 %, la gruesa. No identifica las fuentes.", lectura: ultimo.valor >= 60 ? "Predomina la fracción fina." : ultimo.valor <= 40 ? "Predomina la fracción gruesa." : "Mezcla de las dos fracciones." },
     { nombre: "Fracción gruesa (PM10 − PM2.5)", valor: `${decimales(gruesa, 1)} µg/m³`, mide: `Masa de las partículas entre 2,5 y 10 micrómetros en ${ultimo.anio}.`, lectura: `Frente a ${decimales(ultimo.fina, 1)} µg/m³ de partículas finas.` },
-    ...(filas.length > 1 ? [{ nombre: `Cambio desde ${primero.anio}`, valor: `${conSigno(ultimo.valor - primero.valor, 1)} puntos`, mide: "Diferencia entre el último año y el primero, en puntos porcentuales.", lectura: Math.abs(ultimo.valor - primero.valor) < 5 ? "La composición se mantiene." : `La composición cambió hacia la fracción ${ultimo.valor > primero.valor ? "fina" : "gruesa"}.` }] : []),
+    ...(iguales ? [{ nombre: `Diferencia con ${primero.anio}`, valor: `${conSigno(cambio, 1)} puntos`, mide: `Diferencia entre el último año y el primero, en puntos porcentuales, solo con los ${plural(iguales.meses.length, "mes que tiene", "meses que tienen")} datos en los dos.`, lectura: !alcanza ? `Con menos de ${ANIOS_COMPOSICION} años no se establece un cambio de composición.` : Math.abs(cambio) < PUNTOS_COMPOSICION ? "La composición se mantiene." : `La fracción ${cambio > 0 ? "fina" : "gruesa"} pesa más que en ${primero.anio}.` }] : []),
   ];
 }
 
@@ -201,8 +204,8 @@ export function deAtipicos(m: Mineria, c: Contexto): Indicador[] {
   if (!l) return [];
   const parte = m.totalAtipicos / m.dias;
   return [
-    { nombre: "z modificado más alto", valor: decimales(l.z, 1), mide: `Distancia estandarizada a la mediana, con umbral de 3,5. Registro del ${fechaTexto(l.fecha)}${enEstacion(m, l.estacionId, c)}: ${numero(l.valor)} ${c.unidad}.`, lectura: l.z >= Z_ATIPICO ? `Supera ${numero(l.z / Z_ATIPICO)} veces el umbral.` : "Por debajo del umbral: sin registros atípicos." },
-    { nombre: "Mediana y MAD", valor: `${numero(l.mediana)} y ${numero(l.mad)} ${c.unidad}`, mide: "Estimadores robustos de posición y dispersión de la serie.", lectura: `Intervalo habitual (mediana ± 1,4826 MAD): de ${numero(Math.max(0, l.mediana - 1.4826 * l.mad))} a ${numero(l.mediana + 1.4826 * l.mad)} ${c.unidad}.` },
+    { nombre: "z modificado más alto", valor: decimales(l.z, 1), mide: `Distancia estandarizada a la mediana${c.p.mejor === "menos" ? ", en escala logarítmica" : ""}, con umbral de 3,5. Registro del ${fechaTexto(l.fecha)}${enEstacion(m, l.estacionId, c)}: ${numero(l.valor)} ${c.unidad}.`, lectura: l.z >= Z_ATIPICO ? `Supera ${numero(l.z / Z_ATIPICO)} veces el umbral.` : "Por debajo del umbral: sin registros atípicos." },
+    { nombre: "Mediana y MAD", valor: `${numero(l.mediana)} y ${numero(l.mad)} ${c.unidad}`, mide: c.p.red === "AIRE" && c.p.mejor === "menos" ? "Valor central y dispersión de los registros del mismo mes calendario." : "Estimadores robustos de posición y dispersión de la serie.", lectura: `El registro equivale a ${numero(l.veces)} veces la mediana.` },
     { nombre: "Frecuencia de atípicos", valor: `${decimales(parte * 100, 1)} %`, mide: "Registros sobre el umbral en el total de la serie. Valor esperado en una distribución normal: 0,05 %.", lectura: parte > 0.005 ? "Distribución de cola pesada: los extremos son más frecuentes que en una normal." : "Del orden esperado." },
   ];
 }
@@ -252,13 +255,15 @@ export function deAsociaciones(as: Asociacion[], diaria: boolean, nombre: (codig
 }
 
 export function deEnso(e: EfectoEnso): Indicador[] {
-  const critico = e.fases.length === 3 ? 5.99 : 3.84;
+  // Dos grupos: los episodios de El Niño y los de La Niña.
+  const critico = 3.84;
   const [nino, nina] = [e.fases.find((f) => f.fase === "nino")!, e.fases.find((f) => f.fase === "nina")!];
   return [
     { nombre: "Contraste El Niño − La Niña", valor: `${signo(nino.cambio - nina.cambio, numero(Math.round(Math.abs(nino.cambio - nina.cambio) * 100)))} puntos`, mide: "Diferencia entre las anomalías medias de las dos fases, en puntos porcentuales.", lectura: `El valor es ${nino.cambio > nina.cambio ? "mayor" : "menor"} en El Niño que en La Niña.` },
+    { nombre: "Episodios comparados", valor: `${e.eventos.nino} y ${e.eventos.nina}`, mide: "Episodios de El Niño y de La Niña con datos. Los meses seguidos de una misma fase forman un episodio y cuentan una vez.", lectura: e.prueba ? "Alcanzan para comparar las dos fases." : `Se requieren ${EVENTOS_POR_FASE} de cada fase para la prueba.` },
     ...(e.prueba
       ? [
-          { nombre: "H de Kruskal-Wallis", valor: decimales(e.prueba.valor, 1), mide: `Separación de los rangos medios entre fases. Valor crítico: ${decimales(critico)}.`, lectura: e.prueba.valor > critico ? "Las fases difieren." : "Las fases no difieren." },
+          { nombre: "H de Kruskal-Wallis", valor: decimales(e.prueba.valor, 1), mide: `Separación de los rangos medios entre los episodios de las dos fases. Valor crítico: ${decimales(critico)}.`, lectura: e.prueba.valor > critico ? "Las fases difieren." : "Las fases no difieren." },
           significancia(e.prueba.p, "las fases fueran iguales"),
         ]
       : []),

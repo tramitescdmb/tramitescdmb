@@ -19,14 +19,32 @@ export type Avance = { puntos: PuntoAvance[]; /** Años anteriores con muestras,
 
 export type Sentido = "mejora" | "igual" | "desmejora" | "poco";
 export const SENTIDOS: Record<Sentido, { nombre: string; varias: string; fondo: string; criterio: string }> = {
-  mejora: { nombre: "Mejoró", varias: "Mejoraron", fondo: "#5fb98a", criterio: `El cumplimiento subió ${CAMBIO} puntos porcentuales o más` },
-  igual: { nombre: "Sin cambio mayor", varias: "Sin cambio mayor", fondo: "#f6d96b", criterio: `Cambió menos de ${CAMBIO} puntos porcentuales` },
-  desmejora: { nombre: "Desmejoró", varias: "Desmejoraron", fondo: "#e9825f", criterio: `El cumplimiento bajó ${CAMBIO} puntos porcentuales o más` },
+  mejora: { nombre: "Mejoró", varias: "Mejoraron", fondo: "#5fb98a", criterio: `El cumplimiento subió ${CAMBIO} puntos porcentuales o más, y el número de resultados respalda la diferencia` },
+  igual: { nombre: "Sin diferencia demostrada", varias: "Sin diferencia demostrada", fondo: "#f6d96b", criterio: `Cambió menos de ${CAMBIO} puntos porcentuales, o los resultados son pocos para distinguirlo de la variación entre muestras` },
+  desmejora: { nombre: "Desmejoró", varias: "Desmejoraron", fondo: "#e9825f", criterio: `El cumplimiento bajó ${CAMBIO} puntos porcentuales o más, y el número de resultados respalda la diferencia` },
   poco: { nombre: "Datos insuficientes", varias: "Datos insuficientes", fondo: "#b9b3a5", criterio: `Menos de ${MINIMO} resultados comparables en alguna de las dos fechas` },
 };
 export const ORDEN_SENTIDO: Sentido[] = ["mejora", "igual", "desmejora", "poco"];
 
 export type Cambio = { antes: Conteo; ahora: Conteo; /** Puntos porcentuales. */ cambio: number; sentido: Sentido; parametros: { codigo: string; nombre: string; antes: Conteo; ahora: Conteo; cambio: number }[] };
+/**
+ * Prueba exacta de Fisher, a dos lados: la probabilidad de una diferencia como la observada, o mayor, si el cumplimiento fuera el mismo en
+ * las dos fechas. Sirve con pocos resultados, donde una diferencia de 10 puntos puede ser una sola muestra.
+ */
+export function fisher([a, n1]: Conteo, [b, n2]: Conteo): number {
+  const logFactorial = Array.from({ length: n1 + n2 + 1 }, () => 0);
+  for (let i = 2; i < logFactorial.length; i++) logFactorial[i] = logFactorial[i - 1] + Math.log(i);
+  const combinar = (n: number, k: number) => logFactorial[n] - logFactorial[k] - logFactorial[n - k];
+  const cumplen = a + b;
+  const probabilidad = (x: number) => Math.exp(combinar(n1, x) + combinar(n2, cumplen - x) - combinar(n1 + n2, cumplen));
+  const observada = probabilidad(a) * (1 + 1e-7);
+  let p = 0;
+  for (let x = Math.max(0, cumplen - n2); x <= Math.min(n1, cumplen); x++) if (probabilidad(x) <= observada) p += probabilidad(x);
+  return Math.min(1, p);
+}
+/** Por debajo de esta probabilidad la diferencia se da por demostrada. */
+export const CONFIANZA_AVANCE = 0.05;
+
 export const parte = ([cumplen, total]: Conteo) => (cumplen / total) * 100;
 
 function comparar(pares: { codigo: string; antes: Conteo; ahora: Conteo }[]): Cambio | null {
@@ -38,7 +56,7 @@ function comparar(pares: { codigo: string; antes: Conteo; ahora: Conteo }[]): Ca
   };
   const total = sumar(pares);
   const parametros = [...Map.groupBy(pares, (x) => x.codigo)].map(([codigo, xs]) => ({ codigo, nombre: parametroDe("MDC", codigo)?.nombre ?? codigo, ...sumar(xs) })).sort((a, b) => b.cambio - a.cambio);
-  const sentido: Sentido = Math.min(total.antes[1], total.ahora[1]) < MINIMO ? "poco" : total.cambio >= CAMBIO ? "mejora" : total.cambio <= -CAMBIO ? "desmejora" : "igual";
+  const sentido: Sentido = Math.min(total.antes[1], total.ahora[1]) < MINIMO ? "poco" : Math.abs(total.cambio) < CAMBIO || fisher(total.antes, total.ahora) >= CONFIANZA_AVANCE ? "igual" : total.cambio > 0 ? "mejora" : "desmejora";
   return { ...total, sentido, parametros };
 }
 
@@ -91,6 +109,8 @@ export const puntosDeAvance = (puntos: PuntoAvance[], base: string): PuntoPanora
 
 const pct = (c: Conteo) => `${Math.floor(parte(c))} %`;
 export const textoCambio = (c: Pick<Cambio, "antes" | "ahora">) => `${pct(c.antes)} a ${pct(c.ahora)}`;
+/** «1 de 8 a 0 de 4»: el porcentaje no dice con cuántos resultados se calculó. */
+export const textoConteo = (c: Pick<Cambio, "antes" | "ahora">) => `${c.antes.join(" de ")} a ${c.ahora.join(" de ")}`;
 /** Con los porcentajes que se ven en pantalla, para que la resta cuadre. */
 export const puntosDe = (c: Pick<Cambio, "antes" | "ahora">) => Math.floor(parte(c.ahora)) - Math.floor(parte(c.antes));
 export const conSigno = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
@@ -102,16 +122,16 @@ export function interpretarAvance(lugar: string, puntos: PuntoAvance[], base: st
   const corrientes = avanceCorrientes(puntos, base);
   const de = (s: Sentido) => corrientes.filter((c) => c.sentido === s);
   const [mejor, peor] = [de("mejora").at(-1), de("desmejora")[0]];
-  const por = (c: AvanceCorriente, sube: boolean) => { const p = sube ? c.parametros[0] : c.parametros.at(-1)!; return p.cambio === 0 ? "" : ` El parámetro que más ${sube ? "mejoró" : "desmejoró"} fue ${p.nombre}: de ${textoCambio(p)} de cumplimiento.`; };
+  const por = (c: AvanceCorriente, sube: boolean) => { const p = sube ? c.parametros[0] : c.parametros.at(-1)!; return p.cambio === 0 ? "" : ` El parámetro que más ${sube ? "mejoró" : "desmejoró"} fue ${p.nombre}: de ${textoCambio(p)} de cumplimiento (${textoConteo(p)} resultados).`; };
   const completas = corrientes.filter((c) => c.sentido !== "poco" && c.ahora[0] === c.ahora[1]).map((c) => c.corriente);
   const comparados = corrientes.reduce((t, c) => t + c.puntos.length, 0);
   return [
     `Se ${comparados === 1 ? "compara" : "comparan"} ${plural(comparados, "punto muestreado", "puntos muestreados")} en las dos fechas.`,
-    ...(mejor ? [`La mayor mejora está en ${mejor.corriente}.${por(mejor, true)}`] : ["Ninguna corriente mejoró 10 puntos porcentuales o más."]),
-    ...(peor ? [`La mayor desmejora está en ${peor.corriente}.${por(peor, false)}`] : ["Ninguna corriente desmejoró 10 puntos porcentuales o más."]),
+    ...(mejor ? [`La mayor mejora está en ${mejor.corriente}.${por(mejor, true)}`] : ["Ninguna corriente tiene una mejora demostrada."]),
+    ...(peor ? [`La mayor desmejora está en ${peor.corriente}.${por(peor, false)}`] : ["Ninguna corriente tiene una desmejora demostrada."]),
     ...(de("poco").length ? [`${lista(de("poco").map((c) => c.corriente))}: faltan resultados para concluir.`] : []),
     ...(completas.length ? [`${lista(completas)} ${completas.length === 1 ? "cumple" : "cumplen"} todos los resultados comparados en ${actual}.`] : []),
-    "Cada año tiene pocas muestras y la lluvia cambia los resultados. Por eso la causa del cambio se verifica en campo.",
+    "Cada año tiene pocas muestras, tomadas en meses distintos, y la lluvia cambia los resultados. Por eso la causa de un cambio se verifica en campo.",
   ];
 }
 
@@ -122,9 +142,9 @@ export function interpretarPuntoAvance(p: PuntoAvance, base: string, actual: str
   const [sube, baja] = [c.parametros.filter((x) => x.cambio > 0), c.parametros.filter((x) => x.cambio < 0)];
   const incumplen = c.parametros.filter((x) => x.ahora[0] < x.ahora[1]);
   return [
-    `En ${p.codigo} (${p.corriente}) cumplían ${c.antes[0]} de ${c.antes[1]} resultados en ${base} y ${c.ahora[0]} de ${c.ahora[1]} en ${actual}. ${c.sentido === "poco" ? "Son pocos resultados para concluir." : `${SENTIDOS[c.sentido].criterio}.`}`,
-    ...(sube.length ? [`Mejoró en ${lista(sube.map((x) => x.nombre))}.`] : []),
-    ...(baja.length ? [`Desmejoró en ${lista(baja.map((x) => x.nombre))}.`] : []),
+    `En ${p.codigo} (${p.corriente}) cumplían ${c.antes[0]} de ${c.antes[1]} resultados en ${base} y ${c.ahora[0]} de ${c.ahora[1]} en ${actual}. ${c.sentido === "poco" ? "Son pocos resultados para concluir." : c.sentido === "igual" ? "La diferencia no está demostrada con ese número de resultados." : `${SENTIDOS[c.sentido].criterio}.`}`,
+    ...(sube.length ? [`El cumplimiento subió en ${lista(sube.map((x) => `${x.nombre} (${textoConteo(x)})`))}.`] : []),
+    ...(baja.length ? [`Bajó en ${lista(baja.map((x) => `${x.nombre} (${textoConteo(x)})`))}.`] : []),
     incumplen.length ? `En ${actual} incumple en ${lista(incumplen.map((x) => x.nombre))}.` : `En ${actual} cumple todos los parámetros comparados.`,
   ];
 }

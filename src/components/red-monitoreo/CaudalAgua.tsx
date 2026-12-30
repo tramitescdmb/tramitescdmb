@@ -62,7 +62,7 @@ function Fila({ f, elegido, alElegir }: { f: FilaCaudal; elegido?: string; alEle
           {r !== null && <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${Math.max(1, Math.min(100, (r / TOPE) * 100))}%`, backgroundColor: NIVELES_CAUDAL[nivel].fondo }} />}
           {r !== null && <span className="absolute -inset-y-0.5 left-1/2 w-0.5 bg-stone-900" />}
         </span>
-        <span className="text-xs leading-tight tabular-nums text-stone-600"><strong className="block text-sm font-semibold text-stone-900">{r === null ? litros(p.caudal) : `${textoRelacion(r)} de lo habitual`}</strong>{r === null ? `${plural(p.anteriores, "medición anterior", "mediciones anteriores")}` : `${litros(p.caudal)}, habitual ${litros(p.habitual!)}`}</span>
+        <span className="text-xs leading-tight tabular-nums text-stone-600"><strong className="block text-sm font-semibold text-stone-900">{r === null ? litros(p.caudal) : `${textoRelacion(r)} de lo habitual`}</strong>{r === null ? `${plural(p.anteriores, "medición anterior", "mediciones anteriores")}` : `${litros(p.caudal)}, habitual ${litros(p.habitual!)} (${p.anteriores} mediciones)`}</span>
         {concesiones !== null && <span className="text-xs tabular-nums text-stone-600"><strong className="text-sm font-semibold text-stone-900">{concesiones}</strong> {concesiones === 1 ? "concesión" : "concesiones"}</span>}
       </button>
     </li>
@@ -98,7 +98,7 @@ export function CaudalPuntos({ lugar, filas, km, elegido, alElegir }: { lugar: s
       )}
       {resto.length > 0 && <ul className="mt-0.5 hidden space-y-0.5 print:block">{resto.map((f) => <Fila key={f.punto.id} f={f} alElegir={alElegir} />)}</ul>}
       <p className="mt-2 text-xs leading-relaxed text-stone-600">
-        Caudal habitual: valor central (mediana) de las mediciones anteriores del punto, con {AFOROS} o más.{comparables.some((f) => f.relacion! > ALTO) && ` La barra llega hasta el ${TOPE} %.`}
+        Caudal habitual: valor central (mediana) de las mediciones anteriores del punto, con {AFOROS} o más. Son las del mismo trimestre del año, si alcanzan; si no, todas.{comparables.some((f) => f.relacion! > ALTO) && ` La barra llega hasta el ${TOPE} %.`}
         {sin > 0 && ` ${sin === 1 ? "No aparece 1 punto que tiene" : `No aparecen ${sin} puntos que tienen`} menos mediciones anteriores.`}
         {conPermiso && " Una misma concesión puede quedar cerca de varios puntos, por eso los conteos no se suman."}
       </p>

@@ -4,6 +4,9 @@ import { lista, plural, porcentaje } from "@/lib/red-monitoreo-formato";
 
 /** Reglas de «Hallazgos del mes». Fijas y publicadas en «Fuentes y métodos». */
 export const CAMBIO_ANOMALO = 0.25;
+/** La lluvia de un mismo mes varía mucho más de un año a otro que una concentración. */
+export const CAMBIO_LLUVIA = 0.5;
+export const cambioMinimo = (p: Pick<Parametro, "acumulado">) => (p.acumulado ? CAMBIO_LLUVIA : CAMBIO_ANOMALO);
 export const ANIOS_RECORD = 5;
 export const MUESTRAS_ANTERIORES = 4;
 /** Desde cuántas veces el límite o lo usual se pide verificar la medición antes de concluir. */
@@ -31,7 +34,7 @@ export type MesEstacion = { estacionId: string; mes: string; promedio: number; m
 export const diasDelMes = (mes: string) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).getUTCDate();
 export const mesAnterior = (mes: string, cuantos: number) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)) - 1 - cuantos, 1)).toISOString().slice(0, 7);
 
-export type Comparacion = { estacionId: string; valor: number; historico: number; cambio: number; anios: number; record: "alto" | "bajo" | null };
+export type Comparacion = { estacionId: string; valor: number; historico: number; cambio: number; anios: number; /** Menor y mayor de los años anteriores. */ rango: [number, number]; record: "alto" | "bajo" | null };
 
 /** El mes frente al mismo mes de los años anteriores en la estación. Todos con dato en el 75 % de los días. */
 export function compararMes(filas: MesEstacion[], mes: string, acumulado: boolean): Comparacion | null {
@@ -42,8 +45,9 @@ export function compararMes(filas: MesEstacion[], mes: string, acumulado: boolea
   if (!actual || otros.length < ANIOS_HISTORICO) return null;
   const [valor, historico] = [valorDe(actual), media(otros)];
   if (historico <= 0) return null;
-  const record = otros.length < ANIOS_RECORD ? null : valor > Math.max(...otros) ? "alto" : valor < Math.min(...otros) ? "bajo" : null;
-  return { estacionId: actual.estacionId, valor, historico, cambio: valor / historico - 1, anios: otros.length, record };
+  const rango: [number, number] = [Math.min(...otros), Math.max(...otros)];
+  const record = otros.length < ANIOS_RECORD ? null : valor > rango[1] ? "alto" : valor < rango[0] ? "bajo" : null;
+  return { estacionId: actual.estacionId, valor, historico, cambio: valor / historico - 1, anios: otros.length, rango, record };
 }
 
 /** Del doble en adelante, «12 veces» se entiende mejor que «1.138 %». */
@@ -76,7 +80,8 @@ export function hallazgosDiarios(p: Parametro, filas: MesEstacion[], mes: string
     const frente = `${que} del mes es ${numero(c.valor)} ${unidad}. El promedio de los años anteriores es ${numero(c.historico)} ${unidad}: la diferencia es de ${numero(Math.abs(c.valor - c.historico))} ${unidad} ${c.cambio > 0 ? "más" : "menos"} (${textoCambioMes(c.cambio)})`;
     const verificar = p.acumulado ? "" : pedirVerificacion(c.valor, c.historico, "lo usual");
     if (c.record) salida.push({ ...base, tipo: "record", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Es el más ${c.record} de ese mes en ${plural(c.anios + 1, "año", "años")} con datos.${verificar}` });
-    else if (Math.abs(c.cambio) >= CAMBIO_ANOMALO) salida.push({ ...base, tipo: "anomalia", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Se compara con ${plural(c.anios, "año anterior", "años anteriores")}.${verificar}` });
+    // Un valor que ya se había presentado en ese mes no es una anomalía, por lejos que esté del promedio.
+    else if (Math.abs(c.cambio) >= cambioMinimo(p) && (c.valor < c.rango[0] || c.valor > c.rango[1])) salida.push({ ...base, tipo: "anomalia", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Se compara con ${plural(c.anios, "año anterior", "años anteriores")}, que van de ${numero(c.rango[0])} a ${numero(c.rango[1])} ${unidad}.${verificar}` });
   }
   const dias = diasDelMes(mes);
   const n = actual?.n ?? 0;

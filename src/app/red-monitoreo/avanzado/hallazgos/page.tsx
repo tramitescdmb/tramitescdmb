@@ -6,7 +6,7 @@ import { parametroDe, REDES, type Red } from "@/lib/red-monitoreo";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
 import { lista, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
-import { CAMBIO_ANOMALO, diasDelMes, textoCambioMes, TIPOS, type Hallazgo } from "@/lib/red-monitoreo-hallazgos";
+import { cambioMinimo, diasDelMes, textoCambioMes, TIPOS, type Hallazgo } from "@/lib/red-monitoreo-hallazgos";
 import { hallazgosDelMes } from "@/lib/red-monitoreo-hallazgos-datos";
 import { sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
@@ -145,7 +145,8 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
       ) })),
           ...comparaciones.map(({ p, mes: del, filas }) => {
         const visibles = [...filas].sort((a, b) => Math.abs(b.cambio) - Math.abs(a.cambio)).slice(0, MAX_BARRAS).sort((a, b) => b.cambio - a.cambio);
-        const apartadas = filas.filter((f) => Math.abs(f.cambio) >= CAMBIO_ANOMALO).length;
+        const umbral = cambioMinimo(p);
+        const apartadas = filas.filter((f) => Math.abs(f.cambio) >= umbral).length;
         const rango = [Math.min(...filas.map((f) => f.cambio)), Math.max(...filas.map((f) => f.cambio))].map((x) => signo(x, porcentaje(x)));
         return { nombre: `${p.nombre} frente a lo usual`, icono: p.codigo, contenido: (
           <TarjetaTablero
@@ -156,7 +157,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
               <Presentacion
                 item={{
                   algoritmo: TECNICAS.anomalia.algoritmo,
-                  mide: `${p.acumulado ? "Total" : "Promedio"} del mes en cada estación frente al promedio del mismo mes en los años anteriores. En gris, las diferencias menores de ${CAMBIO_ANOMALO * 100} %.`,
+                  mide: `${p.acumulado ? "Total" : "Promedio"} del mes en cada estación frente al promedio del mismo mes en los años anteriores. En gris, las diferencias menores de ${umbral * 100} %.`,
                   objetivo: "Identificar qué estaciones estuvieron por encima o por debajo de lo usual ese mes.",
                 }}
               />
@@ -164,8 +165,8 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
           >
             <Destacado rotulo="Conclusión" className="mb-4">
               {apartadas
-                ? `${apartadas} de ${plural(filas.length, "estación", "estaciones")} se ${apartadas === 1 ? "apartó" : "apartaron"} ${CAMBIO_ANOMALO * 100} % o más de lo usual de ${mesTexto(del).split(" ")[0]}.`
-                : `Ninguna estación se apartó ${CAMBIO_ANOMALO * 100} % o más de lo usual: las diferencias van de ${rango[0]} a ${rango[1]}.`}
+                ? `${apartadas} de ${plural(filas.length, "estación", "estaciones")} se ${apartadas === 1 ? "apartó" : "apartaron"} ${umbral * 100} % o más de lo usual de ${mesTexto(del).split(" ")[0]}.`
+                : `Ninguna estación se apartó ${umbral * 100} % o más de lo usual: las diferencias van de ${rango[0]} a ${rango[1]}.`}
             </Destacado>
             <BarrasDivergentes
               etiquetas="w-36 sm:w-56"
@@ -177,7 +178,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
                 texto: f.cambio >= 1 ? textoCambioMes(f.cambio) : signo(f.cambio, porcentaje(f.cambio)),
                 nota: plural(f.anios, "año", "años"),
                 titulo: `${nombre(f.estacionId)}: ${numero(f.valor)} ${p.unidad} en el mes; promedio de los años anteriores ${numero(f.historico)} ${p.unidad}`,
-                apagada: Math.abs(f.cambio) < CAMBIO_ANOMALO,
+                apagada: Math.abs(f.cambio) < umbral,
               }))}
             />
           </TarjetaTablero>

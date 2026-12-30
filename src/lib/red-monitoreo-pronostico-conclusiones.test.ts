@@ -28,8 +28,8 @@ describe("conclusiones del pronóstico del aire", () => {
     expect(conclusionEstacion(alta, p, HOY).apoyo).toBe("La concentración estimada sube hacia el 23 de diciembre.");
     const sobre = estacion("Sur", [30, 40], [comprobada(2, 0.3), comprobada(3, 0.2)]);
     expect(conclusionEstacion(sobre, p, HOY)).toMatchObject({ tono: "alerta", sintesis: "Superaría el nivel máximo permisible el 23 de diciembre." });
-    expect(conclusionRed([alta, sobre], p)).toMatchObject({ tono: "alerta", sintesis: "Del 22 al 23 de diciembre de 2026, el PM2.5 superaría el nivel máximo permisible de 37 µg/m³ en Sur." });
-    expect(conclusionRed([alta], p).sintesis).toBe("Del 22 al 23 de diciembre de 2026, el PM2.5 no superaría el nivel máximo permisible de 37 µg/m³ en ninguna estación.");
+    expect(conclusionRed([alta, sobre], p)).toMatchObject({ tono: "alerta", sintesis: "Del 22 al 23 de diciembre de 2026, la estimación central del PM2.5 supera el nivel máximo permisible de 37 µg/m³ en Sur." });
+    expect(conclusionRed([alta], p).sintesis).toBe("Del 22 al 23 de diciembre de 2026, la estimación central del PM2.5 está por debajo del nivel máximo permisible de 37 µg/m³ en Norte.");
   });
 
   it("explica la conclusión con los incendios, lo usual del mes y la norma", () => {

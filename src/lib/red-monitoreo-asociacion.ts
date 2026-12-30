@@ -92,9 +92,14 @@ export function asociaciones(pares: Pareado[], diaria: boolean): Asociacion[] {
 }
 
 /** `cambio` es la anomalía media de los meses de la fase frente al promedio de su mes; `puntos`, la de cada mes. */
-export type EfectoEnso = { puntos: { mes: number; oni: number; fase: FaseEnso; cambio: number }[]; fases: { fase: FaseEnso; n: number; cambio: number }[]; prueba: Prueba | null; rho: number; meses: number };
+export type EfectoEnso = { puntos: { mes: number; oni: number; fase: FaseEnso; cambio: number }[]; fases: { fase: FaseEnso; n: number; cambio: number }[]; /** Episodios de El Niño y de La Niña con dato: meses seguidos de la misma fase. */ eventos: { nino: number; nina: number }; prueba: Prueba | null; rho: number; meses: number };
 
 const MESES_POR_FASE = 6;
+/** Episodios de cada fase que hacen falta para compararlas: con menos, la prueba no puede distinguir el fenómeno de otra condición que coincidió. */
+export const EVENTOS_POR_FASE = 4;
+
+/** Meses sin dato que pueden faltar dentro de un episodio sin partirlo en dos. */
+const VACIO_EVENTO = 3;
 
 /** Anomalía de cada mes frente al promedio de ese mes en su estación, reunida por fase de El Niño y La Niña. */
 export function efectoEnso(tablas: MesesPorAnio[], enso: Enso): EfectoEnso | null {
@@ -116,10 +121,24 @@ export function efectoEnso(tablas: MesesPorAnio[], enso: Enso): EfectoEnso | nul
   });
   const fases = (["nino", "neutro", "nina"] as const).map((fase) => ({ fase, xs: meses.filter((m) => m.fase === fase).map((m) => m.cambio) })).filter((f) => f.xs.length >= MESES_POR_FASE);
   if (!["nino", "nina"].every((f) => fases.some((x) => x.fase === f))) return null;
+  // Los meses de un mismo episodio se parecen entre sí: cada episodio aporta un solo valor a la prueba.
+  const porEvento = (fase: FaseEnso) => {
+    const eventos: { hasta: number; xs: number[] }[] = [];
+    for (const m of meses.filter((x) => x.fase === fase).sort((a, b) => a.mes - b.mes)) {
+      const actual = eventos.at(-1);
+      if (actual && m.mes - actual.hasta <= VACIO_EVENTO) {
+        actual.xs.push(m.cambio);
+        actual.hasta = m.mes;
+      } else eventos.push({ hasta: m.mes, xs: [m.cambio] });
+    }
+    return eventos.map((e) => media(e.xs));
+  };
+  const [ninos, ninas] = [porEvento("nino"), porEvento("nina")];
   return {
     puntos: meses,
+    eventos: { nino: ninos.length, nina: ninas.length },
     fases: fases.map(({ fase, xs }) => ({ fase, n: xs.length, cambio: media(xs) })),
-    prueba: kruskalWallis(fases.map((f) => f.xs)),
+    prueba: ninos.length >= EVENTOS_POR_FASE && ninas.length >= EVENTOS_POR_FASE ? kruskalWallis([ninos, ninas]) : null,
     rho: pearson(rangos(meses.map((m) => m.oni)).r, rangos(meses.map((m) => m.cambio)).r),
     meses: meses.length,
   };
@@ -160,9 +179,11 @@ export function aportesIca7(muestras: VariablesIca7[]): AportesIca7 | null {
 }
 
 /** `periodo` es el periodo de retorno, en años, del día más lluvioso; `maximos`, los de cada año, de mayor a menor. */
-export type Retorno = { maximos: number[]; anios: number; media: number; desviacion: number; maximo: number; periodo: number; diez: number; veinticinco: number };
+export type Retorno = { maximos: number[]; anios: number; media: number; desviacion: number; maximo: number; periodo: number; /** Probabilidad de que el mayor valor de una serie así de larga sea al menos ese. */ azar: number; diez: number; veinticinco: number };
 
 const ANIOS_RETORNO = 10;
+/** Por debajo de esta probabilidad el máximo se señala como excepcional o por verificar. */
+export const AZAR_MAXIMO = 0.05;
 
 function ajuste(promedio: number, desviacion: number) {
   const alfa = (desviacion * Math.sqrt(6)) / Math.PI;
@@ -183,7 +204,8 @@ export function gumbel(maximos: number[]): Retorno | null {
   if (!(s > 0)) return null;
   const { alfa, u } = ajuste(m, s);
   const maximo = Math.max(...maximos);
-  return { maximos: [...maximos].sort((a, b) => b - a), anios: maximos.length, media: m, desviacion: s, maximo, periodo: 1 / (1 - Math.exp(-Math.exp(-(maximo - u) / alfa))), diez: lluviaDeRetorno(m, s, 10), veinticinco: lluviaDeRetorno(m, s, 25) };
+  const noSupera = Math.exp(-Math.exp(-(maximo - u) / alfa));
+  return { maximos: [...maximos].sort((a, b) => b - a), anios: maximos.length, media: m, desviacion: s, maximo, periodo: 1 / (1 - noSupera), azar: 1 - noSupera ** maximos.length, diez: lluviaDeRetorno(m, s, 10), veinticinco: lluviaDeRetorno(m, s, 25) };
 }
 
 /** Índice de concentración de la precipitación de Oliver (1980): 8,3 si todos los meses llueve igual y 100 si llueve en uno solo. */

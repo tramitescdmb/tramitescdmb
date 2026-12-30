@@ -180,7 +180,7 @@ export const SECCIONES: Record<string, Descripcion> = {
   },
   "Estado de la red": {
     sirve: "Programar la revisión de las estaciones que dejaron de reportar o que entregan pocos datos válidos.",
-    uso: "Se eligen el periodo, el parámetro y las estaciones. La lista de detenidas dice desde cuándo falta cada medición.",
+    uso: "Se eligen el periodo, el parámetro y las estaciones. La lista de detenidas dice desde cuándo falta cada medición, y la de series repetidas, qué estaciones tienen los mismos valores en las mismas fechas.",
     datos: DE_RED.AIRE,
     tablas: TABLAS.AIRE,
   },
@@ -229,7 +229,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
   },
   carga: {
     muestra: "Cuántos kilogramos de contaminación lleva el río en un día por cada punto, y cuál es su carga máxima, la que puede llevar sin incumplir el objetivo de calidad. Si la supera, la diferencia es el exceso de carga. Se calcula así: caudal × concentración × 0,0864, según el Decreto 1553 de 2024.",
-    sirve: "Saber cuántos kilogramos por día habría que reducir en cada río, fijar una meta y escoger qué vertimientos visitar primero.",
+    sirve: "Saber en qué puntos hay exceso de carga, de cuántos kilogramos por día fue en la muestra y qué vertimientos visitar primero.",
     uso: "Al tocar un círculo se abre la cuenta de ese punto. Debajo del mapa hay una lista con el resumen de la carga, el exceso, el tramo donde aumenta, los trámites cercanos y el escenario de reducción. Cada cifra corresponde al día de la muestra.",
     datos: "El caudal medido en campo y la concentración que dio el laboratorio en la misma muestra. El límite sale de los acuerdos y resoluciones de objetivos de calidad. La carga no se mide: se calcula con esos datos",
     tablas: "mdc_datoscampo (caudal), mdc_resultmue (concentración), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
@@ -263,7 +263,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
 
 /** Lo que explica cada paso de la carga contaminante. */
 export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4 | 5, string> = {
-  1: "Compara la carga que lleva el río en cada punto con su carga máxima, que es la que podría llevar sin incumplir el objetivo de calidad. La barra es la que lleva y la raya negra, la máxima. Si la barra pasa la raya hay exceso: esos son los kilogramos por día que habría que reducir.",
+  1: "Compara la carga que lleva el río en cada punto con su carga máxima, que es la que podría llevar sin incumplir el objetivo de calidad. La barra es la que lleva y la raya negra, la máxima. Si la barra pasa la raya hay exceso: es el de la muestra y su caudal, no una meta de reducción.",
   2: "Sigue el río en el sentido del agua y compara cada punto con el siguiente. Donde la carga aumenta, está entrando contaminación. El tramo con mayor aumento es el primero donde se buscan vertimientos y se verifica si cumplen.",
   3: "Muestra los trámites ambientales con resolución de fondo que hay a 1, 2 o 5 km del punto, en línea recta. Indica qué expedientes revisar antes de la visita. Que un trámite esté cerca no significa que cause la contaminación.",
   4: "Se elige en cuánto bajaría la carga contaminante y la pantalla dice cuántos puntos quedarían dentro de su carga máxima, que es la que pueden llevar sin incumplir su objetivo de calidad. Ayuda a fijar una meta de reducción para cada río.",

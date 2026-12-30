@@ -59,17 +59,20 @@ export const consultarLimites = unstable_cache(
     const limites = parametros.map((p) => corto(p)?.valor ?? null);
     const antes = parametros.map((p, i) => PRIMER_SEMESTRE_2018[p] ?? limites[i]);
     const futuros = parametros.map((p) => corto(p)?.desde2030 ?? null);
+    // Una hora o un promedio de 8 horas sobre el límite cuenta aunque al día le falten horas: la exposición ya ocurrió.
+    const cortas = parametros.map((p) => parametroDe("AIRE", p)!.exposicion !== undefined);
     return db.$queryRaw<AnioMedido[]>`
-      SELECT d."estacionId", d."parametro", extract(year FROM d."fecha")::int AS anio, count(*)::int AS n, avg(d."valor")::float8 AS media, max(d."valor")::float8 AS maximo,
+      SELECT d."estacionId", d."parametro", extract(year FROM d."fecha")::int AS anio, count(*) FILTER (WHERE d."horas" IS NULL OR d."horas" >= ${HORAS_MINIMAS})::int AS n,
+        coalesce(avg(d."valor") FILTER (WHERE d."horas" IS NULL OR d."horas" >= ${HORAS_MINIMAS}), avg(d."valor"))::float8 AS media, max(d."valor")::float8 AS maximo,
         to_char((array_agg(d."fecha" ORDER BY d."valor" DESC, d."fecha"))[1], 'YYYY-MM-DD') AS "fechaMaximo",
         count(*) FILTER (WHERE d."valor" > CASE WHEN d."fecha" < '2018-07-01'::date THEN l.antes ELSE l.limite END)::int AS sobre,
         count(*) FILTER (WHERE d."valor" > l.futuro)::int AS "sobre2030"
       FROM "MonitoreoDato" d
-      JOIN unnest(${parametros}::text[], ${limites}::float8[], ${antes}::float8[], ${futuros}::float8[]) AS l(parametro, limite, antes, futuro) ON l.parametro = d."parametro"
-      WHERE d."estacionId" LIKE 'AIRE:%' AND d."fecha" >= ${`${PRIMER_ANIO}-01-01`}::date AND (d."horas" IS NULL OR d."horas" >= ${HORAS_MINIMAS})
+      JOIN unnest(${parametros}::text[], ${limites}::float8[], ${antes}::float8[], ${futuros}::float8[], ${cortas}::boolean[]) AS l(parametro, limite, antes, futuro, corta) ON l.parametro = d."parametro"
+      WHERE d."estacionId" LIKE 'AIRE:%' AND d."fecha" >= ${`${PRIMER_ANIO}-01-01`}::date AND (d."horas" IS NULL OR d."horas" >= ${HORAS_MINIMAS} OR (l.corta AND d."valor" > least(l.limite, l.futuro)))
       GROUP BY 1, 2, 3`;
   },
-  ["red-monitoreo-limites-1"],
+  ["red-monitoreo-limites-2"],
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 

@@ -26,7 +26,7 @@ export const sinLimite = ({ objetivo, concentracion }: Pick<Carga, "objetivo" | 
 export function interpretarCarga(c: Carga, parametro = "DBO5"): string {
   const { kg, admite, menorQue } = c;
   if (admite === null) return `Por el punto pasan ${menorQue ? "menos de " : ""}${kilos(kg)} kg de ${parametro} al día. ${sinLimite(c, parametro)}`;
-  if (kg > admite) return `Lleva ${kg / admite >= 1.1 ? `${veces(kg / admite)} veces` : "un poco más de"} su carga máxima. Para cumplir el objetivo, con ese caudal, habría que reducir ${kilos(kg - admite)} kg/día, el ${porciento((kg - admite) / kg)}.`;
+  if (kg > admite) return `Lleva ${kg / admite >= 1.1 ? `${veces(kg / admite)} veces` : "un poco más de"} su carga máxima. En esa muestra y con ese caudal, el exceso es de ${kilos(kg - admite)} kg/día, el ${porciento((kg - admite) / kg)} de lo que llevaba.`;
   if (menorQue) return `La concentración de ${parametro} está por debajo de lo que mide el laboratorio. Lleva menos de ${kilos(kg)} kg/día y su carga máxima es ${kilos(admite)}: está dentro de ella.`;
   return `Lleva el ${porciento(kg / admite)} de su carga máxima. Cumple el objetivo y le quedan ${kilos(admite - kg)} kg/día de margen con ese caudal.`;
 }
@@ -88,7 +88,7 @@ function cargaDe(f: FilaMunicipio, lugar: string, puntos: PuntoPanorama[]): stri
     !evaluados
       ? "Sus puntos no tienen objetivo de calidad para DBO5: se conoce la carga, pero no si es excesiva."
       : pasan
-        ? `${pasan} de ${plural(evaluados, "punto evaluado supera", "puntos evaluados superan")} su carga máxima. El mayor exceso está en ${peor.codigo} (${peor.corriente}): lleva ${kilos(peor.kg)} kg/día y su máximo es ${kilos(peor.admite!)}. Habría que reducir ${kilos(peor.sobra)} kg/día, el ${porciento(peor.sobra / peor.kg)}.`
+        ? `${pasan} de ${plural(evaluados, "punto evaluado supera", "puntos evaluados superan")} su carga máxima. El mayor exceso está en ${peor.codigo} (${peor.corriente}): lleva ${kilos(peor.kg)} kg/día y su máximo es ${kilos(peor.admite!)}. El exceso de esa muestra es de ${kilos(peor.sobra)} kg/día, el ${porciento(peor.sobra / peor.kg)}. Es la carga de ese momento: cambia con el caudal.`
         : `${evaluados === 1 ? "El punto evaluado no supera" : `Los ${evaluados} puntos evaluados no superan`} su carga máxima.`,
     "Cada cifra corresponde al día en que se tomó la muestra, no a todo el año. De dónde viene la contaminación se establece en la visita.",
   ];
@@ -99,7 +99,7 @@ function lluvia(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): s
   const cambio = f.lluvia.mm / f.lluvia.normal - 1;
   const orden = p.municipios.flatMap((x) => (x.lluvia ? [{ m: x.municipio, c: x.lluvia.mm / x.lluvia.normal - 1 }] : [])).sort((a, b) => a.c - b.c);
   return [
-    cambio < -0.2 ? "Llovió mucho menos de lo normal. Con menos lluvia los ríos llevan menos agua, y una misma descarga los contamina más." : cambio > 0.2 ? "Llovió mucho más de lo normal. Con más lluvia los ríos llevan más agua y arrastran más sedimentos." : "La lluvia está dentro de lo normal, que va hasta 20 % por encima o por debajo.",
+    cambio < -0.2 ? "Llovió mucho menos de lo normal. Por lo general, con menos lluvia baja el caudal y una misma descarga se diluye menos: se verifica con los aforos del mes." : cambio > 0.2 ? "Llovió mucho más de lo normal. Por lo general, con más lluvia aumentan el caudal y los sedimentos: se verifica con los aforos del mes." : "La lluvia está dentro de lo normal, que va hasta 20 % por encima o por debajo.",
     ...(total && orden.length > 1 ? [`Comparado con lo normal de cada municipio, ${orden[0].m} es donde más faltó lluvia y ${orden.at(-1)!.m}, donde menos.`] : []),
   ];
 }
@@ -123,7 +123,7 @@ export function interpretarCorriente({ nombre, parametro, puntos, mayor, compara
     recorrido: [
       `${nombre} lleva ${final.menorQue ? "menos de " : ""}${kilos(final.carga)} kg de ${parametro} al día en ${final.codigo}, su punto más bajo con caudal, el ${fechaTexto(final.fecha)}.`,
       mayor
-        ? `El mayor aumento está entre ${mayor.de.codigo} y ${mayor.a.codigo}: pasa de ${mayor.de.menorQue ? "menos de " : ""}${kilos(mayor.de.carga)} a ${kilos(mayor.a.carga)} kg/día, ${mayor.de.menorQue ? "al menos " : ""}${kilos(mayor.cambio!)} más. En ese tramo entran vertimientos o afluentes que aportan carga.`
+        ? `El mayor aumento está entre ${mayor.de.codigo} y ${mayor.a.codigo}: pasa de ${mayor.de.menorQue ? "menos de " : ""}${kilos(mayor.de.carga)} a ${kilos(mayor.a.carga)} kg/día, ${mayor.de.menorQue ? "al menos " : ""}${kilos(mayor.cambio!)} más. Es compatible con vertimientos o afluentes que entran en ese tramo.`
         : comparables
           ? "La carga no aumenta entre los puntos que se pueden comparar."
           : "Las muestras no son de los mismos días: se conoce la carga de cada punto, pero no en qué tramo aumenta.",
@@ -131,7 +131,7 @@ export function interpretarCorriente({ nombre, parametro, puntos, mayor, compara
     admite: peor
       ? [
           `${admisibles.filter((x) => x.exceso > 0).length} de ${plural(admisibles.length, "punto evaluado supera", "puntos evaluados superan")} su carga máxima de ${parametro}.`,
-          `El mayor exceso está en ${peor.codigo}. Para cumplir el objetivo de ${numero(peor.objetivo)} mg/L, con el caudal de esa muestra, habría que reducir ${kilos(peor.exceso)} kg/día, el ${porciento(peor.exceso / peor.carga)} de lo que lleva.`,
+          `El mayor exceso está en ${peor.codigo}. Frente al objetivo de ${numero(peor.objetivo)} mg/L, y con el caudal de esa muestra, el exceso es de ${kilos(peor.exceso)} kg/día, el ${porciento(peor.exceso / peor.carga)} de lo que llevaba.`,
         ]
       : [`Ningún punto evaluado supera su carga máxima de ${parametro}.`],
     repeticion: repetido

@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
-import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, FRACCION_MES, HORAS_MINIMAS, parametroDe, restarAnios, sumarDias, tieneIca, type Rango } from "@/lib/red-monitoreo";
+import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, FRACCION_MES, HORAS_MINIMAS, notaVigencia, parametroDe, restarAnios, sumarDias, tieneIca, type Rango } from "@/lib/red-monitoreo";
 import type { EstacionRed } from "@/lib/red-monitoreo-datos";
+import { pedirVerificacion } from "@/lib/red-monitoreo-hallazgos";
 import { media, MESES, type Dia } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 
@@ -217,10 +218,11 @@ export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): 
     c.resumen.length === 1
       ? `El promedio del periodo en ${nombre(c.resumen[0].estacionId)} fue de ${cifra(medias[0])} µg/m³.`
       : `El promedio del periodo de cada estación estuvo entre ${cifra(Math.min(...medias))} y ${cifra(Math.max(...medias))} µg/m³.`,
-    `La concentración máxima de ${c.tiempo} fue de ${cifra(mayor.maxima.valor)} µg/m³, en ${nombre(mayor.estacionId)}, el ${fechaTexto(mayor.maxima.fecha)}.`,
+    `La concentración máxima de ${c.tiempo} fue de ${cifra(mayor.maxima.valor)} µg/m³, en ${nombre(mayor.estacionId)}, el ${fechaTexto(mayor.maxima.fecha)}.${pedirVerificacion(mayor.maxima.valor, c.limite, "el límite")}`,
     excedidas.length === 0
-      ? `Ninguna estación superó el nivel máximo permisible de ${c.tiempo} (${c.limite.toLocaleString("es-CO")} µg/m³).`
+      ? `Ninguna estación superó en los días medidos el nivel máximo permisible de ${c.tiempo} (${c.limite.toLocaleString("es-CO")} µg/m³).`
       : `Superaron el nivel máximo permisible de ${c.tiempo} (${c.limite.toLocaleString("es-CO")} µg/m³): ${lista(excedidas.map((r) => `${nombre(r.estacionId)} (${r.excedencias} ${r.excedencias === 1 ? "día" : "días"})`))}.`,
+    ...[notaVigencia(c.codigo, c.series.flatMap((s) => s.dias.slice(0, 1).map((d) => d.fecha)).sort()[0])].filter((x) => x !== ""),
     ...(tipo === "anual" && limiteAnual !== undefined && completas.length > 0
       ? [
           sobreAnual.length === 0

@@ -109,6 +109,8 @@ export type Consulta = {
 };
 
 export type Busqueda = Record<string, string | string[] | undefined>;
+/** Los parámetros de una dirección sin perder los que se repiten. */
+export const busquedaDe = (sp: URLSearchParams): Busqueda => Object.fromEntries([...new Set(sp.keys())].map((k) => [k, sp.getAll(k)]));
 
 export function disponibilidad(series: SerieDisponible[]): Rango | null {
   if (series.length === 0) return null;
@@ -194,6 +196,23 @@ export async function leerConsulta(sp: Busqueda, esAdmin: boolean, defecto?: Cla
     estacionesRed: estaciones.filter((e) => conAlgo.has(e.id)),
     porMes: agrupaPorMes(red, parametro.codigo, desde, hasta),
   };
+}
+
+/** Qué parte de una descarga no existe. La pantalla muestra otro parámetro cuando el pedido no sirve; un archivo no puede traer algo distinto sin decirlo. */
+export async function pedidoInexistente(sp: Busqueda, esAdmin: boolean): Promise<string | null> {
+  const varios = (k: string) => [sp[k] ?? []].flat().map((v) => v.trim()).filter(Boolean);
+  const [pedida] = varios("red");
+  if (pedida && !esRed(pedida)) return `La red «${pedida.slice(0, 20)}» no existe. Las redes son ${Object.keys(REDES).join(", ")}.`;
+  const red = (pedida ?? "AIRE") as Red;
+  const { series } = await catalogoRed();
+  const propias = series.filter((s) => s.estacionId.startsWith(`${red}:`));
+  const disponibles = PARAMETROS.filter((p) => p.red === red && (esAdmin || p.unidad !== null) && propias.some((s) => s.parametro === p.codigo));
+  const [parametro] = varios("parametro");
+  if (parametro && !disponibles.some((p) => p.codigo === parametro)) return `El parámetro «${parametro.slice(0, 40)}» no está disponible en la red ${REDES[red].nombre}. Los disponibles son ${disponibles.map((p) => p.codigo).join(", ")}.`;
+  const codigo = parametro ?? disponibles[0]?.codigo;
+  const faltan = varios("estacion").filter((id) => !propias.some((s) => s.estacionId === id && s.parametro === codigo));
+  if (faltan.length) return `Sin datos de ${codigo} en la estación ${faltan.slice(0, 5).map((id) => id.slice(0, 20)).join(", ")}.`;
+  return null;
 }
 
 export type Punto = { fecha: string; valor: number; horas: number | null; menorQue: boolean };

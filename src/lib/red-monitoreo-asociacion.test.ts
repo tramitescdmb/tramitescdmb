@@ -64,8 +64,15 @@ describe("El Niño y La Niña", () => {
     const cambio = (f: string) => e.fases.find((x) => x.fase === f)!.cambio;
     expect(cambio("nino")).toBeLessThan(cambio("neutro"));
     expect(cambio("nina")).toBeGreaterThan(cambio("neutro"));
-    expect(e.prueba!.p).toBeLessThan(0.001);
+    expect(e.eventos.nino).toBeGreaterThanOrEqual(4);
+    expect(e.prueba!.p).toBeLessThan(0.01);
     expect(e.rho).toBeLessThan(-0.6);
+  });
+
+  it("con pocos episodios no afirma una diferencia, aunque tenga muchos meses", () => {
+    const enso = ensoDeRespaldo();
+    const tabla = new Map(Array.from({ length: 6 }, (_, i) => [2015 + i, Array.from({ length: 12 }, (_, mes) => ({ nino: 80, neutro: 100, nina: 130 })[enso.get(claveMes(2015 + i, mes))!.fase])]));
+    expect(efectoEnso([tabla], enso)!.prueba).toBeNull();
   });
 
   it("sin las dos fases no hay comparación", () => {
@@ -80,6 +87,8 @@ describe("lluvia", () => {
     expect(r.diez).toBeCloseTo(93.9, 0);
     expect(r.veinticinco).toBeCloseTo(105.7, 0);
     expect(r.periodo).toBeCloseTo(16, 0);
+    // Un máximo de 16 años en 10 años de datos es lo usual, no un evento excepcional.
+    expect(r.azar).toBeCloseTo(0.47, 1);
     expect(gumbel([1, 2, 3])).toBeNull();
   });
 

@@ -184,10 +184,11 @@ export function GuiaPasos({ capacidades }: { capacidades: Capacidad[] }) {
         )}
       </div>
       {opciones === "primera" && !activa && createPortal(
-        <div role="dialog" aria-label="Guía paso a paso" className="fixed inset-x-3 bottom-3 z-[1500] rounded-lg border border-cdmb-600 bg-white p-4 shadow-xl sm:inset-x-auto sm:left-5 sm:bottom-5 sm:w-96 print:hidden">
-          <p className="flex items-center gap-2 text-base font-semibold text-stone-900"><Footprints className="h-5 w-5 text-cdmb-600" aria-hidden />Guía paso a paso</p>
-          {escoger}
-          <button type="button" onClick={recordar} className="mt-2 rounded-md px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100">Ahora no</button>
+        <div role="dialog" aria-label="Guía paso a paso" className="fixed inset-x-0 bottom-0 z-[1500] flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-cdmb-600 bg-white px-4 py-1.5 text-sm shadow-lg print:hidden">
+          <p className="flex items-center gap-2 font-semibold text-stone-900"><Footprints className="h-4 w-4 text-cdmb-600" aria-hidden />Guía paso a paso</p>
+          <button type="button" onClick={() => empezar(true)} className="rounded-md px-2 py-1.5 font-medium text-cdmb-700 hover:bg-cdmb-50 hover:underline">Qué hay en cada sección</button>
+          {deEstaPantalla && <button type="button" onClick={() => empezar(false)} className="rounded-md px-2 py-1.5 font-medium text-cdmb-700 hover:bg-cdmb-50 hover:underline">Esta pantalla</button>}
+          <button type="button" onClick={recordar} className="ml-auto rounded-md px-2 py-1.5 text-sm font-medium text-stone-600 hover:bg-stone-100">Ahora no</button>
         </div>,
         document.body,
       )}

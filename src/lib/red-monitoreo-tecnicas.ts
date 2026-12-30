@@ -176,7 +176,7 @@ export const TECNICAS = {
         explica: "Distancia a la mediana en unidades de MAD. El factor 0,6745 la hace equivalente a la desviación estándar en una distribución normal. Umbral de atípico: z ≥ 3,5 (Iglewicz y Hoaglin, 1993).",
       },
     ],
-    donde: "x: cada registro; x̃: mediana del periodo; MAD: desviación absoluta mediana.",
+    donde: "x: cada registro o, en las concentraciones, su logaritmo, porque los valores altos son más frecuentes que en una distribución simétrica; en el aire cada registro se compara con los de su mismo mes calendario; x̃: mediana del periodo; MAD: desviación absoluta mediana.",
   },
   kMedias: {
     tarea: "Agrupamiento",
@@ -237,10 +237,10 @@ export const TECNICAS = {
       },
       {
         latex: formula`H = \frac{1}{c}\left(\frac{12}{N(N+1)} \sum_{f} \frac{R_f^2}{n_f} - 3(N+1)\right)`,
-        explica: "Contraste no paramétrico sobre los rangos de las anomalías por fase. H aumenta cuando los rangos medios difieren entre fases.",
+        explica: "Contraste no paramétrico sobre los rangos de los episodios. Los meses seguidos de una misma fase se parecen entre sí, por lo que cada episodio aporta un solo valor: el promedio de sus anomalías. Requiere cuatro episodios de El Niño y cuatro de La Niña.",
       },
     ],
-    donde: "x: valor del mes; x̄: promedio de ese mes del año; f: fase (El Niño, neutra o La Niña); R: suma de rangos; n: meses de la fase; N: total de meses; c: corrección por valores repetidos.",
+    donde: "x: valor del mes; x̄: promedio de ese mes del año; f: fase (El Niño o La Niña); R: suma de rangos; n: episodios de la fase; N: total de episodios; c: corrección por valores repetidos.",
   },
   aportesIca7: {
     tarea: "Descomposición de un índice",

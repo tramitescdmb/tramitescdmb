@@ -223,8 +223,8 @@ export function avancePorParametro(puntos: PuntoAvance[], anios: string[], actua
     columnas: ["Parámetro", ultimo.anio, actual, "Diferencia"],
     filas: xs.map((x) => [x.nombre, ...[x.antes, x.ahora].map((c): Celda => ({ texto: `${Math.floor(parte(c))} %`, nota: `${c[0]} de ${c[1]}`, barra: c[0] / c[1], fondo: claseAgua(c[0] / c[1]).fondo })), conSigno(puntosDe(x))]),
     lectura: [
-      suben.length ? `Mejoraron: ${lista(suben.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro mejoró ${CAMBIO} puntos porcentuales o más.`,
-      bajan.length ? `Desmejoraron: ${lista(bajan.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro desmejoró ${CAMBIO} puntos porcentuales o más.`,
+      suben.length ? `El cumplimiento subió en ${lista(suben.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro subió ${CAMBIO} puntos porcentuales o más.`,
+      bajan.length ? `Bajó en ${lista(bajan.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro bajó ${CAMBIO} puntos porcentuales o más.`,
       ...(pocos ? [`Hay parámetros con menos de ${MINIMO} resultados en alguna de las dos fechas: con tan pocos datos, su diferencia no es concluyente.`] : []),
     ],
   };
