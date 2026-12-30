@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
-import { ORIGEN } from "@/lib/red-monitoreo-origen";
+import { ORIGEN, TABLAS_OBSERVATORIO } from "@/lib/red-monitoreo-origen";
 import {
   enlaceUsgs, epicentroDe, estacionesDe, fechaHora, NIVELES, nivelDe, distinguible, PERIODOS, rangoSismos, sismosDe, sismosPorMes,
   type EnvioSismos, type EstacionVista, type Periodo, type SismoVista,
@@ -23,13 +23,6 @@ export const metadata: Metadata = { title: "Sismos — Red de monitoreo — CDMB
 const RUTA = "/red-monitoreo/sismos";
 const decimal = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const entero = (n: number) => Math.round(n).toLocaleString("es-CO");
-
-const TABLAS_OBSERVATORIO = [
-  { tabla: "Station", campo: "code, latitude, longitude, description, end", que: "Código, ubicación y vigencia de cada estación" },
-  { tabla: "Network", campo: "code", que: "Red a la que pertenece: OS, del observatorio, o CM, la nacional" },
-  { tabla: "SensorLocation y Stream", campo: "code, gain, gainUnit, start, end", que: "Sensibilidad de cada canal en cada época, para pasar la señal a aceleración" },
-  { tabla: "Archivo de señales (miniSEED)", campo: "canales HNE y HNN", que: "Registro continuo del movimiento del suelo en cada estación" },
-];
 
 const Nivel = ({ pga, ruido }: { pga: number; ruido: number }) => <NivelSismo nivel={distinguible({ estacion: "", pga, ruido }) ? nivelDe(pga) : null} />;
 
@@ -166,6 +159,10 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
             />
           </div>
         </TarjetaTablero>
+      )}
+
+      {sismos.length > 0 && (
+        <p className="text-sm print:hidden"><Link prefetch={false} href={`/red-monitoreo/analisis-sismos${ir({}).slice(RUTA.length)}`} className="font-medium text-cdmb-700 hover:underline">Ver el análisis: profundidad, magnitud y dónde se mueve más el suelo</Link></p>
       )}
 
       {elegido ? <Detalle sismo={elegido} estaciones={estaciones} /> : <p className="rounded-md border border-stone-200 bg-white px-4 py-8 text-center text-sm text-stone-600">Sin sismos {soloDentro ? "con epicentro" : "registrados"} en {lugar} en el periodo elegido.</p>}
