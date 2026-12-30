@@ -6,7 +6,7 @@ import { conclusionConfiabilidad, conclusionDiaria, conclusionError, conclusionE
 
 const p = parametroDe("AIRE", "PM25")!;
 const HOY = "2026-12-22";
-const comprobada = (error: number, mejora: number, meses = 12): Comprobacion => ({ dias: 400, meses, error, errorCiclo: 4, mejora, sesgo: -0.5, cobertura: 0.75, residuos: [], porMes: [], porDia: [] });
+const comprobada = (error: number, mejora: number, meses = 12): Comprobacion => ({ dias: 400, meses, error, errorCiclo: 4, mejora, sesgo: -0.5, cobertura: 0.75, nivel: 0.8, residuos: [], porMes: [], porDia: [] });
 const estacion = (nombre: string, valores: number[], comprobaciones: Comprobacion[], habitual: EstacionPronostico["habitual"] = null): EstacionPronostico => ({
   estacion: { id: nombre, red: "AIRE", codigo: nombre, nombre } as EstacionPronostico["estacion"],
   comprobaciones,

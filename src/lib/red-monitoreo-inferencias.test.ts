@@ -35,7 +35,7 @@ describe("inferencias de la minería de datos", () => {
     const c = contexto("RHC", "PRECIPITACION");
     expect(inferir.deMeses({ ...vacia, mes, pMes: prueba(0.001) }, c)!.sintesis).toBe("La lluvia tiene dos temporadas al año (régimen bimodal), con máximo en mayo y octubre.");
     const sin = inferir.deMeses({ ...vacia, mes, pMes: prueba(0.4) }, c)!;
-    expect(sin.sintesis).toBe("La lluvia de cada mes no tiene una temporada alta que se repita cada año.");
+    expect(sin.sintesis).toBe("La lluvia de cada mes no tiene una temporada alta comprobada.");
     expect(sin.texto).not.toContain("emisión");
   });
 

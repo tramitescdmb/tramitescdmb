@@ -120,7 +120,7 @@ export function normalizarSigla(sigla: string): string {
 }
 
 export const NOTAS_SERIE: Record<string, string> = {
-  "AIRE:45|PM25": "Resultado por fuera del alcance de la acreditación.",
+  "AIRE:45|PM25": "El PM2.5 de esta estación está por fuera del alcance de la acreditación.",
 };
 
 export const HORAS_MINIMAS = 18;
