@@ -1,3 +1,4 @@
+import { compararEstaciones, filtrarSismos, leerFiltrosSismos, porAnio, porEstacion, porMagnitud, porProfundidad } from "@/lib/red-monitoreo-sismos-analisis";
 import { describe, expect, it } from "vitest";
 import { csvSismos, epicentroDe, estacionesDe, GRAVEDAD, leerEnvio, lugarEnEspanol, nivelDe, rangoSismos, sismosDe, sismosPorMes } from "@/lib/red-monitoreo-sismos";
 import { ordenarSismos } from "@/lib/red-monitoreo-sismos-orden";
@@ -88,5 +89,39 @@ describe("sismos de la jurisdicción", () => {
     expect(csv).toHaveLength(5);
     expect(csv[1]).toContain(";us1;Sede de la CDMB;CDMB;Bucaramanga;3,1;0,2;Moderado".replace("Moderado", nivelDe(3.1).nombre));
     expect(csv[3]).toContain(";LMES;Piedecuesta;9;8;No se distingue del ruido");
+  });
+});
+
+describe("análisis de sismos", () => {
+  const estacion = (codigo: string) => ({ codigo, nombre: codigo, municipio: "Bucaramanga", red: "OS", latitud: 7.1, longitud: -73.1, lugar: "", ultimo: null, propietario: "", transmite: false });
+  const sismo = (i: number, profundidad: number, pgas: number[]) => ({ id: `s${i}`, fecha: "2026-06-01T00:00:00Z", magnitud: 4.5, tipo: "mb", latitud: 6.8, longitud: -73, profundidad, lugar: "", lecturas: pgas.map((pga, j) => ({ estacion: "ABC"[j]!, pga, ruido: 0.01 })) });
+
+  it("reparte por profundidad y magnitud con los cortes en su grupo", () => {
+    expect(porProfundidad([{ profundidad: 29 }, { profundidad: 30 }, { profundidad: 120 }, { profundidad: 150 }]).map((p) => p.total)).toEqual([1, 1, 0, 2]);
+    expect(porMagnitud([{ magnitud: 3.9 }, { magnitud: 4 }, { magnitud: 6 }]).map((p) => p.total)).toEqual([1, 1, 0, 1]);
+  });
+
+  it("compara estaciones con el mismo sismo, solo profundos y con suficientes casos", () => {
+    const estaciones = ["A", "B", "C"].map(estacion);
+    const cinco = [1, 2, 3, 4, 5].map((i) => sismo(i, 150, [4, 2, 1]));
+    expect(compararEstaciones({ sismos: cinco }, estaciones).map((c) => [c.estacion.codigo, c.veces, c.sismos])).toEqual([["A", 2, 5], ["B", 1, 5], ["C", 0.5, 5]]);
+    expect(compararEstaciones({ sismos: cinco.slice(1) }, estaciones)).toEqual([]);
+    expect(compararEstaciones({ sismos: cinco.map((s) => ({ ...s, profundidad: 10 })) }, estaciones)).toEqual([]);
+  });
+
+  it("acota por cada parámetro y no acota con lo desconocido", () => {
+    const lista = [{ magnitud: 4, profundidad: 150, maxima: null, epicentro: null }, { magnitud: 5.2, profundidad: 10, maxima: null, epicentro: "Girón" }];
+    const con = (q: Record<string, string>) => filtrarSismos(lista, leerFiltrosSismos(q)).map((s) => s.magnitud);
+    expect(con({ magnitud: "5" })).toEqual([5.2]);
+    expect(con({ profundidad: "70" })).toEqual([4]);
+    expect(con({ zona: "dentro" })).toEqual([5.2]);
+    expect(con({ movimiento: "leve" })).toEqual([]);
+    expect(con({ magnitud: "99", movimiento: "x" })).toEqual([4, 5.2]);
+  });
+
+  it("cuenta por estación y por mes", () => {
+    const uno = sismo(1, 150, [4, 2, 0]);
+    expect(porEstacion([uno], ["A", "C"].map(estacion), []).map((e) => [e.estacion.codigo, e.sismos, e.pga])).toEqual([["A", 1, 4], ["C", 0, null]]);
+    expect(porAnio([{ ...uno, maxima: null }]).map((a) => [a.anio, a.total, a.meses[4]])).toEqual([["2026", 1, 1]]);
   });
 });

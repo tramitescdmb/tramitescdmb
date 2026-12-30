@@ -238,6 +238,7 @@ export const SECCIONES_MODULO: Record<ConMenu, Seccion[]> = {
       { nombre: "Viento", href: "/red-monitoreo/satelite/viento", encuentra: "De dónde vino el viento en el mes.", guia: "red-satelitales" },
       { nombre: "Polvo y aerosoles", href: "/red-monitoreo/satelite/polvo", encuentra: "El polvo que llega de otras regiones.", guia: "red-satelitales", tambien: ["polvo"] },
     ]),
+    { nombre: "Análisis de sismos", href: "/red-monitoreo/analisis-sismos", encuentra: "A qué profundidad y de qué tamaño son los sismos, y en qué estaciones se mueve más el suelo.", guia: "red-sismos-analisis", tambien: ["sismicidad", "análisis sísmico"] },
     ...en("Informes", [
       { nombre: "Calidad del aire", href: "/red-monitoreo/informes?red=AIRE", encuentra: "El informe del aire. Se descarga en Word.", requiere: "RED_DESCARGA", guia: "red-informes", tambien: ["informe del aire"] },
       { nombre: "Corrientes hídricas", href: "/red-monitoreo/informes?red=MDC", encuentra: "El informe de ríos y quebradas. Se descarga en Word.", requiere: "RED_DESCARGA", guia: "red-informes", tambien: ["informe de corrientes"] },

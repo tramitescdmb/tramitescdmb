@@ -334,6 +334,18 @@ export const GUIAS_RED: Guia[] = [
     relacionadas: ["red-visor", "red-panorama"],
   },
   {
+    id: "red-sismos-analisis",
+    modulo: "RED_MONITOREO",
+    titulo: "Analizar la actividad sísmica de la jurisdicción",
+    preguntas: ["análisis de sismos", "a qué profundidad son los sismos", "de qué magnitud tiembla más", "dónde se mueve más el suelo", "cuántos sismos hubo por año", "nido sísmico de Bucaramanga"],
+    claves: ["sismo", "sismos", "sismicidad", "profundidad", "magnitud", "nido", "analisis", "temblor"],
+    respuesta: "Qué encuentra aquí: a qué profundidad empiezan los sismos, de qué tamaño son, cuánto movieron el suelo, en qué municipios empiezan, qué midió cada estación, en cuáles se mueve más el suelo con el mismo sismo y la comparación mes por mes y año por año.",
+    pasos: ["Abra «Análisis» y pulse «Análisis de sismos».", "Elija toda la jurisdicción o un municipio, y las fechas en «Desde» y «Hasta».", "Si quiere, acote por magnitud, profundidad, movimiento del suelo o epicentro.", "Lea la conclusión y luego cada cuadro.", "Para ver cada sismo en el mapa, pulse «Ver la lista y el mapa en Sismos»."],
+    nota: "La profundidad dice qué tan abajo de la superficie empezó el sismo, y la magnitud, su tamaño.",
+    enlaces: [{ texto: "Análisis de sismos", href: "/red-monitoreo/analisis-sismos" }],
+    relacionadas: ["red-sismos", "red-mineria"],
+  },
+  {
     id: "red-municipio",
     modulo: "RED_MONITOREO",
     titulo: "Consultar la ficha ambiental de la jurisdicción o de un municipio",
@@ -721,7 +733,7 @@ export const GUIAS_RED: Guia[] = [
 /** Orden y grupos de la página de ayuda. */
 export const TEMAS_RED: { titulo: string; guias: string[] }[] = [
   { titulo: "Primeros pasos", guias: ["red-vistas", "red-siglas", "red-periodo", "red-sin-datos", "red-descargar", "red-origen-datos"] },
-  { titulo: "Panorama", guias: ["red-panorama", "red-municipio", "red-cargas", "red-avance", "red-caudal", "red-tablero", "red-visor", "red-sismos"] },
+  { titulo: "Panorama", guias: ["red-panorama", "red-municipio", "red-cargas", "red-avance", "red-caudal", "red-tablero", "red-visor", "red-sismos", "red-sismos-analisis"] },
   { titulo: "Consulta y cumplimiento", guias: ["red-consultar", "red-rios"] },
   { titulo: "Análisis", guias: ["red-mineria", "red-hallazgos", "red-incendios", "red-pronostico", "red-simulador", "red-procesamiento", "red-satelitales"] },
   { titulo: "Informes", guias: ["red-informes", "red-reporte-semanal", "red-constructor"] },

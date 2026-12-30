@@ -74,6 +74,19 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
       { en: '[data-guia="escala"]', titulo: "Los colores", texto: "Van de menor a mayor movimiento, con lo que se siente en cada nivel." },
     ],
   },
+  "/red-monitoreo/analisis-sismos": {
+    nombre: "Análisis de sismos",
+    sigue: "/red-monitoreo/sismos",
+    pasos: [
+      AQUI("Cómo es la actividad sísmica que miden las estaciones de la jurisdicción.", [["A qué profundidad empiezan", "qué tan abajo de la superficie"], ["De qué tamaño son", "cuántos hay de cada magnitud"], ["Estación por estación", "lo que midió cada una y la comparación entre ellas"], ["Mes por mes y año por año", "cuántos hubo y el mayor de cada año"]]),
+      { en: '[aria-label="Jurisdicción o municipio"]', titulo: "El lugar", texto: "Toda la jurisdicción o un municipio con estación.", haga: "Toque un municipio." },
+      { en: '[aria-label="Periodo de los sismos"]', titulo: "Las fechas", texto: "Las que usted elija en «Desde» y «Hasta», el último mes, el último año o un año completo.", haga: "Toque un año." },
+      { en: '[data-guia="parametros"]', titulo: "Qué sismos entran", texto: "Se acotan por magnitud, profundidad, movimiento del suelo y lugar del epicentro. Todo lo de abajo cambia con lo elegido.", haga: "Toque «5,0 o más»." },
+      { en: '[data-guia="profundidad"]', titulo: "La profundidad", texto: "La barra más larga es la profundidad donde empiezan más sismos." },
+      { en: '[data-guia="comparacion"]', titulo: "Estación por estación", texto: "Cuántos sismos distinguió cada una y cuánto se mueve el suelo allí frente a las demás con el mismo sismo. Arriba está donde más se mueve." },
+      { en: '[data-guia="anios"]', titulo: "Mes por mes", texto: "Cuántos sismos hubo cada mes y cada año, el de mayor magnitud y lo que más se movió el suelo." },
+    ],
+  },
   "/red-monitoreo/visor": {
     nombre: "Visor",
     sigue: "/red-monitoreo",

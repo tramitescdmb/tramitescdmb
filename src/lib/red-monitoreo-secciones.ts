@@ -18,6 +18,11 @@ const TODAS = `Aire: ${TABLAS.AIRE}. Agua: ${TABLAS.MDC}. Hidrometeorología: ${
 
 /** Por el título de la pantalla. */
 export const SECCIONES: Record<string, Descripcion> = {
+  "Análisis de sismos": {
+    sirve: "Conocer cómo es la actividad sísmica de la jurisdicción y en qué estaciones se mueve más el suelo.",
+    uso: "Se eligen el periodo y el municipio. La lista y el mapa de cada sismo están en «Sismos».",
+    datos: "Estaciones del Observatorio Sismológico (CDMB y UDES) y de la Red Sismológica Nacional del Servicio Geológico Colombiano; los datos de cada sismo son del USGS",
+  },
   Sismos: {
     sirve: "Saber cuánto se movió el suelo en la jurisdicción con cada sismo y si las estaciones sísmicas están enviando señal.",
     uso: "Se eligen el periodo y el municipio. Al tocar la fecha de un sismo se ve lo que midió cada estación.",

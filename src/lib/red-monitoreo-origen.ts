@@ -15,6 +15,14 @@ export type TablaBase = { tabla: string; campo: string; que: string };
 export type FuenteExterna = { entidad: string; que: string; actualiza: string; enlace: string };
 export type Origen = { usa: string; tablas: TablaBase[]; formulas: FormulaExplicada[]; externas?: FuenteExterna[] };
 
+/** Lo que se lee del observatorio sismológico. */
+export const TABLAS_OBSERVATORIO: TablaBase[] = [
+  { tabla: "Station", campo: "code, latitude, longitude, description, end", que: "Código, ubicación y vigencia de cada estación" },
+  { tabla: "Network", campo: "code", que: "Red a la que pertenece: OS, del observatorio, o CM, la nacional" },
+  { tabla: "SensorLocation y Stream", campo: "code, gain, gainUnit, start, end", que: "Sensibilidad de cada canal en cada época, para pasar la señal a aceleración" },
+  { tabla: "Archivo de señales (miniSEED)", campo: "canales HNE y HNN", que: "Registro continuo del movimiento del suelo en cada estación" },
+];
+
 const tex = String.raw;
 type P = Pick<Parametro, "red" | "codigo" | "exposicion" | "acumulado">;
 
@@ -240,6 +248,14 @@ export const ORIGEN = {
       { latex: tex`a > 3\, r`, explica: "Un sismo se distingue en una estación cuando su pico a pasa de tres veces el ruido r que había el minuto anterior. Se da por registrado cuando lo distinguen dos estaciones o más, para no confundirlo con un golpe o un vehículo cerca de un equipo." },
     ],
     externas: [SGC, ESCALA],
+  }),
+  sismosAnalisis: (): Origen => ({
+    usa: "Los mismos sismos y registros de la pantalla «Sismos», agrupados por profundidad, magnitud, movimiento del suelo, municipio del epicentro y año.",
+    tablas: [],
+    formulas: [
+      { latex: tex`v_{e} = \operatorname{med}_{s}\left(\frac{a_{e,s}}{\operatorname{med}_{i}(a_{i,s})}\right)`, explica: "Comparación entre estaciones. a: aceleración máxima del sismo s en la estación e. En cada sismo se divide por el valor central de las estaciones i que lo distinguieron, y de todos los sismos se toma el valor central. Solo entran sismos que empezaron a 70 km o más, para que la distancia a cada estación sea parecida, distinguidos por tres estaciones o más, y estaciones con cinco sismos o más." },
+    ],
+    externas: [USGS, SGC],
   }),
   sismosEstaciones: (): Origen => ({ usa: "Posición y sensibilidad de cada equipo en el inventario del observatorio, y hora de la última muestra recibida.", tablas: [], formulas: [] }),
   cargados: (): Origen => ({ usa: "Todo lo cargado en el SIC desde la base institucional. Se cuenta un registro por estación, parámetro y día.", tablas: LAS_TRES, formulas: [], externas: [E.incendios, E.oni] }),

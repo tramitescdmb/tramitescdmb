@@ -31,6 +31,7 @@ const GRUPOS: Grupo[] = [
     vistas: [
       { href: "/red-monitoreo/mineria", nombre: "Minería de datos", incluye: ["/red-monitoreo/avanzado"] },
       { href: "/red-monitoreo/satelite", nombre: "Datos satelitales" },
+      { href: "/red-monitoreo/analisis-sismos", nombre: "Análisis de sismos" },
     ],
   },
   { nombre: "Informes", vistas: [{ href: "/red-monitoreo/informes", nombre: "Informes" }] },

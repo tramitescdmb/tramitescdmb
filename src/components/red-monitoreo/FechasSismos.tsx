@@ -8,7 +8,7 @@ import type { Periodo } from "@/lib/red-monitoreo-sismos";
 import type { Rango } from "@/lib/red-monitoreo";
 
 /** Desde y Hasta, los periodos rápidos y un botón por año. */
-export function FechasSismos({ ruta, filtros, desde, hasta, clave, limites, rapidos }: { rapidos: [Periodo, string][]; ruta: string; filtros: Record<string, string | null>; desde: string; hasta: string; clave: Periodo | null; limites: Rango }) {
+export function FechasSismos({ ruta, filtros, desde, hasta, clave, limites, rapidos, porDefecto = "365" }: { /** El que se usa cuando la dirección no trae periodo. */ porDefecto?: Periodo; rapidos: [Periodo, string][]; ruta: string; filtros: Record<string, string | null>; desde: string; hasta: string; clave: Periodo | null; limites: Rango }) {
   const router = useRouter();
   const [esperando, cambiar] = useTransition();
   const ir = (fechas: Record<string, string | null>) => {
@@ -28,7 +28,7 @@ export function FechasSismos({ ruta, filtros, desde, hasta, clave, limites, rapi
       <SelectorFecha key={`h${hasta}`} rotulo="Hasta" valor={hasta} limites={limites} extremo="hasta" onChange={(f) => ir({ desde: desde <= f ? desde : limites.desde, hasta: f })} />
       <div className="flex flex-wrap gap-0.5 rounded-md border border-stone-200 bg-white p-1">
         {rapidos.map(([p, nombre]) => (
-          <button key={p} type="button" aria-pressed={p === clave} onClick={() => ir({ periodo: p === "365" ? null : p })} className={boton(p === clave)}>{nombre}</button>
+          <button key={p} type="button" aria-pressed={p === clave} onClick={() => ir({ periodo: p === porDefecto ? null : p })} className={boton(p === clave)}>{nombre}</button>
         ))}
         {anios.map((a) => (
           <button key={a.nombre} type="button" aria-pressed={!clave && a.desde === desde && a.hasta === hasta} onClick={() => ir({ desde: a.desde, hasta: a.hasta })} className={boton(!clave && a.desde === desde && a.hasta === hasta)}>{a.nombre}</button>
