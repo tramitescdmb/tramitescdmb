@@ -131,7 +131,7 @@ export const METODOS: Metodo[] = [
     ],
     limitaciones: [
       "No sirve para declarar prevención, alerta o emergencia.",
-      "Supone persistencia de la actividad de incendios. No prevé focos nuevos, ni usa imágenes satelitales ni pronóstico de lluvia o de viento.",
+      "Supone que los incendios siguen como en los últimos cinco días. No anticipa incendios nuevos ni usa pronóstico de lluvia o de viento.",
       "No incluye la emisión local de tránsito, industria y obras, por lo que no anticipa aumentos por esas fuentes.",
       "El modelo subestima los valores extremos: en marzo de 2024 el promedio medido fue mayor que el estimado.",
       "Se probó también el modelo mundial de Copernicus y se descartó: con los datos de la CDMB de 2022 a 2026 solo reducía el error entre 2 y 5 %.",
@@ -173,7 +173,7 @@ export const METODOS: Metodo[] = [
     error: [
       "La línea delgada de cada punto es el intervalo entre campañas. Con dos o tres muestras, la variabilidad está subestimada.",
       "El cálculo del ICA7 se comparó con el Informe Anual de Calidad de Agua 2025 de la CDMB: 200 de 218 resultados son iguales con dos decimales.",
-      "La correlación entre cada punto y el siguiente se publica en la tabla de traslado. Un valor próximo a 1 respalda el efecto aguas abajo.",
+      "La tabla de traslado muestra la correlación entre cada punto y el siguiente. Entre más cerca de 1, más confiable es el efecto aguas abajo.",
     ],
     limitaciones: [
       "Es un escenario y no un pronóstico: no define la medida de intervención ni su plazo.",

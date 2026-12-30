@@ -18,7 +18,7 @@ import { ResumenTemas } from "@/components/red-monitoreo/ResumenTemas";
 import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import type { Bloque } from "@/lib/red-monitoreo-detalle";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
-import { EmblemaFicha } from "@/components/red-monitoreo/EmblemaFicha";
+import { Emblema } from "@/components/red-monitoreo/Emblema";
 import { DescripcionSeccion } from "@/components/red-monitoreo/DescripcionSeccion";
 import { AvanceCorrientes, PanelAvance } from "@/components/red-monitoreo/AvanceAgua";
 import { CaudalPuntos, PanelCaudal } from "@/components/red-monitoreo/CaudalAgua";
@@ -54,6 +54,10 @@ type Props = {
   /** De qué fechas son los datos de cada vista. */
   fechas: Record<ClaveVista, string>;
   prioridades: Prioridad[];
+  /** Con las últimas muestras, sin importar el periodo: de aquí salen las zonas por visitar. */
+  alDia: { puntos: PuntoPanorama[]; prioridades: Prioridad[] };
+  /** El periodo elegido termina antes de los últimos datos: no se sugieren visitas con él. */
+  pasado: boolean;
   rangoAgua: Rango | null;
   rangoLluvia: Rango | null;
   lluviaPedida: boolean;
@@ -84,7 +88,7 @@ const SIN_CAPAS: typeof CAPAS_TERRITORIO = [];
 const ubicar = ({ id, lat, lon }: { id: string; lat: number; lon: number }) => ({ id, lat, lon });
 
 /** El mapa con sus vistas y, al lado, las cifras de la jurisdicción o del municipio que se toque. */
-export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, descripciones, fechas, prioridades, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, avance, detalles, caudal, inicio, children }: Props) {
+export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, descripciones, fechas, prioridades, alDia, pasado, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, avance, detalles, caudal, inicio, children }: Props) {
   const [vista, setVista] = useState<ClaveVista>(inicio.vista);
   const [elegido, setElegido] = useState<string | null>(inicio.municipio);
   const [paso, setPaso] = useState<Paso>(inicio.paso);
@@ -129,13 +133,13 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   const puntosAvance = useMemo(() => (enAvance && base ? puntosDeAvance(avance.puntos, base) : null), [enAvance, avance, base]);
   const conAvance = enAvance && puntosAvance?.some((p) => p.id === tocado) ? avance.puntos.find((p) => p.id === tocado) : undefined;
   // La numeración es la de toda la jurisdicción: al filtrar por municipio, cada zona conserva su número.
-  const todasZonas = useMemo(() => zonasPorVisitar(puntosPorVisitar(puntos, prioridades)), [puntos, prioridades]);
+  const todasZonas = useMemo(() => zonasPorVisitar(puntosPorVisitar(alDia.puntos, alDia.prioridades)), [alDia]);
   const delLugar = useMemo(() => todasZonas.filter((z) => !elegido || z.puntos.some((p) => p.municipio === elegido)), [todasZonas, elegido]);
   const temas = useMemo(() => {
     if (vista !== "relieve") return [];
     const suyos = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (elegido ? x.municipio === elegido : x.municipio));
-    return temasDe({ lugar: municipios.find((f) => f.municipio === elegido) ?? total, municipios, zonas: delLugar, puntos: suyos(puntos), avance: deAvance, base, caudal: filasCaudal(suyos(caudal), permisos, 2) });
-  }, [vista, elegido, municipios, total, delLugar, puntos, deAvance, base, caudal, permisos]);
+    return temasDe({ lugar: municipios.find((f) => f.municipio === elegido) ?? total, municipios, zonas: pasado ? [] : delLugar, puntos: suyos(puntos), avance: deAvance, base, caudal: filasCaudal(suyos(caudal), permisos, 2) });
+  }, [vista, elegido, municipios, total, delLugar, pasado, puntos, deAvance, base, caudal, permisos]);
   const zonas = useMemo(() => delLugar.filter((z) => !nivel || z.nivel === nivel), [delLugar, nivel]);
   const zona = enZonas ? (delLugar.find((z) => z.id === zonaId) ?? null) : null;
   // La estación, el aforo o la carga de un punto ya dicen su día en la interpretación.
@@ -194,7 +198,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       {enAvance && base && <AvanceCorrientes key={`${elegido}|${conAvance?.codigo}`} lugar={elegido ?? "la jurisdicción"} puntos={deAvance} base={base} actual={avance.actual} elegido={conAvance?.codigo} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
       {enCaudal && <CaudalPuntos lugar={elegido ?? "la jurisdicción"} filas={filasAforo} km={km} elegido={aforo?.punto.id} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
       {enZonas && <ZonasVisita lugar={elegido ?? "la jurisdicción"} zonas={zonas} elegida={zona} tramites={deZona} contarTramites={permisos && ((z) => tramitesDeZona(z, permisos.permisos))} alElegir={abrirZona} />}
-      <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} extras={enCarga ? extras : []} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
+      <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} pasado={pasado} extras={enCarga ? extras : []} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
     </div>
   );
   return (
@@ -204,7 +208,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-4 py-1.5 lg:col-span-2">
         <div role="group" aria-label="Vista del mapa" className="flex flex-wrap gap-1">
           {(Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => (
-            <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className={`rounded px-2 py-1.5 text-xs font-medium ${k === vista ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+            <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className={`flex flex-col items-center gap-1 rounded px-2 py-1 text-xs font-medium ${k === vista ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+              <Emblema de={VISTAS_RELIEVE[k].nombre} className="h-8 w-8" />
               {VISTAS_RELIEVE[k].nombre}
             </button>
           ))}
@@ -216,8 +221,9 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       </div>
       {!completa && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-stone-200 px-4 py-2 lg:col-span-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900"><Icono de={v.nombre} className="h-5 w-5 text-cdmb-600" />{v.nombre}</h2>
+          <h2 className="sr-only">{v.nombre}</h2>
           <DescripcionSeccion descripcion={descripciones[vista]} />
+          {enZonas && periodo && <p role="status" className="basis-full rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm text-stone-800">Las zonas se calculan siempre con los últimos datos: {fechas.zonas}. El periodo elegido arriba no las cambia.</p>}
         </div>
       )}
       <FranjaColores escalas={escalas} sinDato={sinDato} />
@@ -280,7 +286,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           </select>
         </label>
         <Link prefetch={false} href={enlace("municipio", { nombre: elegido })} data-guia="ficha" className="flex items-center gap-3 border-b border-cdmb-300 bg-cdmb-100 px-4 py-2 text-cdmb-950 hover:bg-cdmb-200">
-          <EmblemaFicha className="h-12 w-12" />
+          <Emblema de="Ficha ambiental" className="h-12 w-12" />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold leading-tight">Ficha ambiental{elegido && ` de ${elegido}`}</span>
             <span className="block text-xs leading-snug">Todos los temas en una sola ficha, con descarga en PDF</span>
@@ -288,7 +294,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           <ArrowRight className="h-5 w-5 flex-none" aria-hidden />
         </Link>
         {enCarga && !punto && <PuntosCarga conTramites={permisos !== null} puntos={puntos.filter((p) => !elegido || p.municipio === elegido)} alElegir={(p) => elegir(p.municipio, p)} />}
-        {enCaudal ? (filasAforo.length ? <PanelCaudal filas={filasAforo} fila={aforo} cerca={concesiones} km={km} alCambiar={setKm} alElegir={(p) => setTocado(p?.id ?? null)} volver={elegido ?? "la jurisdicción"} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">Ninguna muestra de estas fechas trae caudal.</p>) : enAvance ? (base ? <PanelAvance puntos={deAvance} punto={conAvance} anios={anios} base={base} actual={avance.actual} alCambiar={setAnioElegido} alElegir={(p) => setTocado(p?.id ?? null)} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">No hay un año anterior con los mismos puntos y parámetros. Elija arriba un periodo más reciente.</p>) : enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} proximos={proximos} alVolver={() => setZonaId(null)} /> : <PanelZonas vacias={!zonas.length} todas={delLugar} evaluados={prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} />) : cruce ? <PuntoCarga punto={cruce} nota={cruce.admite === null ? sinLimite(punto!.carga!) : null} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
+        {enCaudal ? (filasAforo.length ? <PanelCaudal filas={filasAforo} fila={aforo} cerca={concesiones} km={km} alCambiar={setKm} alElegir={(p) => setTocado(p?.id ?? null)} volver={elegido ?? "la jurisdicción"} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">Ninguna muestra de estas fechas trae caudal.</p>) : enAvance ? (base ? <PanelAvance puntos={deAvance} punto={conAvance} anios={anios} base={base} actual={avance.actual} alCambiar={setAnioElegido} alElegir={(p) => setTocado(p?.id ?? null)} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">No hay un año anterior con los mismos puntos y parámetros. Elija arriba un periodo más reciente.</p>) : enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} proximos={proximos} alVolver={() => setZonaId(null)} /> : <PanelZonas vacias={!zonas.length} todas={delLugar} evaluados={alDia.prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} />) : cruce ? <PuntoCarga punto={cruce} nota={cruce.admite === null ? sinLimite(punto!.carga!) : null} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
         <dl className="flex-1 divide-y divide-stone-100">
           {(cifras[elegido ?? ""] ?? []).filter((d) => vista === "relieve" || (d.vista === vista && !(enCarga && hayCarga))).map((d) => (
             <div key={d.rotulo} className="flex items-stretch gap-3 px-4 py-2.5">
@@ -308,7 +314,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           className="border-t border-stone-200"
           sobre={`${aforo ? `caudal de ${aforo.punto.codigo}` : enAvance ? `avance de ${conAvance?.codigo ?? elegido ?? "la jurisdicción"}${base ? `, ${base} frente a ${avance.actual}` : ""}` : zona ? `zona ${zona.n}, ${lugarDeZona(zona).municipio}` : punto ? (punto.nombre.includes(punto.codigo) ? punto.nombre : `${punto.codigo}, ${punto.nombre}`) : `${v.nombre.toLowerCase()} de ${elegido ?? "la jurisdicción"}`}${deFechas && `, ${deFechas}`}`}
           // En carga, cuántos puntos superan su máximo y dónde está el mayor exceso lo dice el resumen de abajo.
-          frases={enCaudal ? (aforo ? interpretarPuntoCaudal(aforo, km) : interpretarCaudal(elegido ?? "la jurisdicción", filasAforo, km)) : enAvance ? (base ? (conAvance ? interpretarPuntoAvance(conAvance, base, avance.actual) : interpretarAvance(elegido ?? "la jurisdicción", deAvance, base, avance.actual)) : ["No hay un año anterior con el que se pueda comparar este periodo."]) : zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce ? interpretarCruce(cruce, cerca, km, false) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? []).filter((_, i, xs) => !enCarga || xs.length < 3 || i !== 1)}
+          frases={enCaudal ? (aforo ? interpretarPuntoCaudal(aforo, km) : interpretarCaudal(elegido ?? "la jurisdicción", filasAforo, km)) : enAvance ? (base ? (conAvance ? interpretarPuntoAvance(conAvance, base, avance.actual) : interpretarAvance(elegido ?? "la jurisdicción", deAvance, base, avance.actual)) : ["No hay un año anterior con el que se pueda comparar este periodo."]) : zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce && !pasado ? interpretarCruce(cruce, cerca, km, false) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? []).filter((_, i, xs) => !enCarga || xs.length < 3 || i !== 1)}
         />
         <div className="flex gap-2 border-t border-stone-200 p-2.5">
           <a href="#analisis" className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-stone-300 px-2 py-2 text-sm font-medium text-cdmb-700 hover:bg-cdmb-50">
@@ -328,7 +334,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       <UnoALaVez
         rotulo="Resumen de la jurisdicción"
         resultados={[
-          { nombre: "Situación por tema", icono: "Interpretación", contenido: <ResumenTemas lugar={elegido ?? "la jurisdicción"} periodo={fechas.relieve} temas={temas} alAbrir={(k) => { setVista(k); marco.current?.scrollIntoView({ behavior: "smooth" }); }} /> },
+          { nombre: "Situación por tema", icono: "Interpretación", contenido: <ResumenTemas pasado={pasado} lugar={elegido ?? "la jurisdicción"} periodo={fechas.relieve} temas={temas} alAbrir={(k) => { setVista(k); marco.current?.scrollIntoView({ behavior: "smooth" }); }} /> },
           { nombre: "Estado por municipio", icono: "Municipio", contenido: <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo: fechas.relieve, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} /> },
           ...extras,
         ]}

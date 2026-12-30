@@ -19,15 +19,15 @@ type Carga = { kg: number; admite: number | null; objetivo?: number | null; caud
 /** Por qué la carga de un punto no se puede comparar con un límite. */
 export const sinLimite = ({ objetivo, concentracion }: Pick<Carga, "objetivo" | "concentracion">, parametro = "DBO5") =>
   typeof objetivo === "number"
-    ? `El laboratorio reportó menos de ${numero(concentracion)} mg/L y el objetivo de calidad es ${numero(objetivo)} mg/L: con ese dato no se puede establecer si lo pasa.`
-    : `Este punto no tiene objetivo de calidad para ${parametro}: se conoce la carga, pero no hay un límite con qué compararla.`;
+    ? `El laboratorio reportó menos de ${numero(concentracion)} mg/L y el objetivo de calidad es ${numero(objetivo)} mg/L: con ese dato no se puede saber si supera su carga máxima.`
+    : `Este punto no tiene objetivo de calidad para ${parametro}: se conoce su carga, pero no si es excesiva.`;
 
 /** La carga de un punto frente a la que admite su objetivo de calidad. */
 export function interpretarCarga(c: Carga, parametro = "DBO5"): string {
   const { kg, admite, menorQue } = c;
-  if (admite === null) return `Pasan ${menorQue ? "menos de " : ""}${kilos(kg)} kg de ${parametro} al día. ${sinLimite(c, parametro)}`;
+  if (admite === null) return `Por el punto pasan ${menorQue ? "menos de " : ""}${kilos(kg)} kg de ${parametro} al día. ${sinLimite(c, parametro)}`;
   if (kg > admite) return `Lleva ${kg / admite >= 1.1 ? `${veces(kg / admite)} veces` : "un poco más de"} su carga máxima. Para cumplir el objetivo, con ese caudal, habría que reducir ${kilos(kg - admite)} kg/día, el ${porciento((kg - admite) / kg)}.`;
-  if (menorQue) return `La concentración de ${parametro} está por debajo de lo que mide el laboratorio. Lleva menos de ${kilos(kg)} kg/día y su carga máxima es ${kilos(admite)}: no la supera.`;
+  if (menorQue) return `La concentración de ${parametro} está por debajo de lo que mide el laboratorio. Lleva menos de ${kilos(kg)} kg/día y su carga máxima es ${kilos(admite)}: está dentro de ella.`;
   return `Lleva el ${porciento(kg / admite)} de su carga máxima. Cumple el objetivo y le quedan ${kilos(admite - kg)} kg/día de margen con ese caudal.`;
 }
 
@@ -62,7 +62,7 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
     caudal: [],
     lluvia: lluvia(p, f, lugar, total),
     incendios: incendios(p, f, lugar, total),
-    territorio: f.paramo && f.protegida ? ["Una parte puede ser páramo y área protegida a la vez, por eso no se suman."] : [],
+    territorio: f.paramo && f.protegida ? ["Un mismo terreno puede ser páramo y área protegida a la vez, por eso las dos superficies no se suman."] : [],
   };
 }
 
@@ -73,9 +73,9 @@ function agua(p: Panorama, f: FilaMunicipio, lugar: string, peor: Panorama["prio
   const fallan = evaluados - cumplen;
   return [
     fallan
-      ? `Incumplen ${numero(fallan)} de ${plural(evaluados, "resultado evaluado", "resultados evaluados")}, el ${porciento(fallan / evaluados)}. Se comparan con el objetivo de calidad de cada tramo.`
+      ? `${numero(fallan)} de ${plural(evaluados, "resultado", "resultados")} de laboratorio y de campo no ${fallan === 1 ? "cumple" : "cumplen"} el objetivo de calidad de su tramo. Es el ${porciento(fallan / evaluados)}.`
       : `Los ${numero(evaluados)} resultados evaluados cumplen el objetivo de calidad de su tramo.`,
-    ...(peor && peor.cumplen < peor.evaluados ? [`El menor cumplimiento está en el punto ${peor.codigo} (${peor.corriente}): cumplen ${numero(peor.cumplen)} de ${numero(peor.evaluados)} resultados.${peor.peor ? ` El parámetro más alejado de su objetivo es ${peor.peor.parametro}. Valor central: ${numero(peor.peor.valor)}${peor.peor.unidad ? ` ${peor.peor.unidad}` : ""}; objetivo: ${peor.peor.objetivo}.` : ""}`] : []),
+    ...(peor && peor.cumplen < peor.evaluados ? [`El punto con menor cumplimiento es ${peor.codigo} (${peor.corriente}): ${numero(peor.cumplen)} de sus ${numero(peor.evaluados)} resultados cumplen.${peor.peor ? ` El parámetro más alejado de su objetivo es ${peor.peor.parametro}. Valor central: ${numero(peor.peor.valor)}${peor.peor.unidad ? ` ${peor.peor.unidad}` : ""}; objetivo: ${peor.peor.objetivo}.` : ""}`] : []),
   ];
 }
 
@@ -84,13 +84,13 @@ function cargaDe(f: FilaMunicipio, lugar: string, puntos: PuntoPanorama[]): stri
   const { mayor, pasan, evaluados } = f.carga;
   const peor = puntos.flatMap((x) => (x.carga && x.carga.admite !== null && x.carga.kg > x.carga.admite ? [{ ...x.carga, codigo: x.codigo, sobra: x.carga.kg - x.carga.admite }] : [])).sort((a, b) => b.sobra - a.sobra)[0];
   return [
-    `La mayor carga de ${lugar} pasa por ${mayor.codigo} (${mayor.corriente}): ${mayor.menorQue ? "menos de " : ""}${kilos(mayor.kg)} kg de DBO5 al día, medida el ${fechaTexto(mayor.fecha)}.${mayor.admite !== null && mayor.kg <= mayor.admite ? " Aun así, ese punto cumple su objetivo de calidad." : mayor.admite === null ? " Ese punto no tiene un objetivo de calidad con el cual comparar, así que no se sabe si es excesiva." : ""}`,
+    `La mayor carga de ${lugar} pasa por ${mayor.codigo} (${mayor.corriente}): ${mayor.menorQue ? "menos de " : ""}${kilos(mayor.kg)} kg de DBO5 al día, medida el ${fechaTexto(mayor.fecha)}.${mayor.admite !== null && mayor.kg <= mayor.admite ? " Ese punto está dentro de su carga máxima." : mayor.admite === null ? " Ese punto no tiene un objetivo de calidad con el cual comparar, así que no se sabe si es excesiva." : ""}`,
     !evaluados
       ? "Sus puntos no tienen objetivo de calidad para DBO5: se conoce la carga, pero no si es excesiva."
       : pasan
-        ? `${pasan} de ${plural(evaluados, "punto evaluado supera", "puntos evaluados superan")} su carga máxima. El mayor exceso está en ${peor.codigo} (${peor.corriente}): lleva ${kilos(peor.kg)} kg/día y su máximo es ${kilos(peor.admite!)}. Habría que reducir ${kilos(peor.sobra)} kg/día, el ${porciento(peor.sobra / peor.kg)}. Conviene revisar primero los vertimientos aguas arriba de ese punto.`
+        ? `${pasan} de ${plural(evaluados, "punto evaluado supera", "puntos evaluados superan")} su carga máxima. El mayor exceso está en ${peor.codigo} (${peor.corriente}): lleva ${kilos(peor.kg)} kg/día y su máximo es ${kilos(peor.admite!)}. Habría que reducir ${kilos(peor.sobra)} kg/día, el ${porciento(peor.sobra / peor.kg)}.`
         : `${evaluados === 1 ? "El punto evaluado no supera" : `Los ${evaluados} puntos evaluados no superan`} su carga máxima.`,
-    "El valor corresponde al día de cada muestra. No representa la carga anual ni identifica al responsable.",
+    "Cada cifra corresponde al día en que se tomó la muestra, no a todo el año. De dónde viene la contaminación se establece en la visita.",
   ];
 }
 
@@ -99,8 +99,8 @@ function lluvia(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): s
   const cambio = f.lluvia.mm / f.lluvia.normal - 1;
   const orden = p.municipios.flatMap((x) => (x.lluvia ? [{ m: x.municipio, c: x.lluvia.mm / x.lluvia.normal - 1 }] : [])).sort((a, b) => a.c - b.c);
   return [
-    cambio < -0.2 ? "Es un periodo seco: con menos lluvia los ríos suelen llevar menos agua y una misma descarga los contamina más." : cambio > 0.2 ? "Es un periodo lluvioso: los ríos suelen llevar más agua y arrastrar más sedimentos." : "Está dentro de lo normal, que va hasta 20 % por encima o por debajo.",
-    ...(total && orden.length > 1 ? [`Frente a su propio normal, donde menos llovió fue en ${orden[0].m} y donde más, en ${orden.at(-1)!.m}.`] : []),
+    cambio < -0.2 ? "Llovió mucho menos de lo normal. Con menos lluvia los ríos llevan menos agua, y una misma descarga los contamina más." : cambio > 0.2 ? "Llovió mucho más de lo normal. Con más lluvia los ríos llevan más agua y arrastran más sedimentos." : "La lluvia está dentro de lo normal, que va hasta 20 % por encima o por debajo.",
+    ...(total && orden.length > 1 ? [`Comparado con lo normal de cada municipio, ${orden[0].m} es donde más faltó lluvia y ${orden.at(-1)!.m}, donde menos.`] : []),
   ];
 }
 
@@ -110,9 +110,9 @@ function incendios(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean)
   if (!f.incendios) return [`El satélite no detectó puntos de incendio en ${lugar}.`];
   return [
     total
-      ? `Donde más hubo fue en ${orden[0].municipio}, con el ${porciento(orden[0].incendios! / f.incendios)} del total.`
-      : `Es el ${porciento(f.incendios / p.focos.length)} de los de la jurisdicción${orden[0].municipio === f.municipio ? ", el municipio con más" : ""}.`,
-    "Un mismo incendio puede dejar varios puntos, y uno pequeño o bajo las nubes puede no detectarse.",
+      ? `El municipio con más puntos de incendio es ${orden[0].municipio}, con el ${porciento(orden[0].incendios! / f.incendios)} del total.`
+      : `${f.municipio} tiene el ${porciento(f.incendios / p.focos.length)} de los puntos de incendio de la jurisdicción${orden[0].municipio === f.municipio ? ". Es el municipio con más" : ""}.`,
+    "Un incendio grande puede dejar varios puntos. El satélite puede no ver un incendio pequeño o cubierto por nubes.",
   ];
 }
 
@@ -123,10 +123,10 @@ export function interpretarCorriente({ nombre, parametro, puntos, mayor, compara
     recorrido: [
       `${nombre} lleva ${final.menorQue ? "menos de " : ""}${kilos(final.carga)} kg de ${parametro} al día en ${final.codigo}, su punto más bajo con caudal, el ${fechaTexto(final.fecha)}.`,
       mayor
-        ? `El mayor aumento está entre ${mayor.de.codigo} y ${mayor.a.codigo}: pasa de ${mayor.de.menorQue ? "menos de " : ""}${kilos(mayor.de.carga)} a ${kilos(mayor.a.carga)} kg/día, ${mayor.de.menorQue ? "al menos " : ""}${kilos(mayor.cambio!)} más. Incluye los vertimientos y los afluentes de ese tramo: es donde conviene buscar descargas en esta corriente.`
+        ? `El mayor aumento está entre ${mayor.de.codigo} y ${mayor.a.codigo}: pasa de ${mayor.de.menorQue ? "menos de " : ""}${kilos(mayor.de.carga)} a ${kilos(mayor.a.carga)} kg/día, ${mayor.de.menorQue ? "al menos " : ""}${kilos(mayor.cambio!)} más. En ese tramo entran vertimientos o afluentes que aportan carga.`
         : comparables
           ? "La carga no aumenta entre los puntos que se pueden comparar."
-          : "Las muestras no son de los mismos días: se conoce la carga de cada punto, pero no dónde aumenta.",
+          : "Las muestras no son de los mismos días: se conoce la carga de cada punto, pero no en qué tramo aumenta.",
     ],
     admite: peor
       ? [

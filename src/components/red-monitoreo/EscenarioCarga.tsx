@@ -55,16 +55,16 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
               </div>
             </div>
             <dl className="grid grid-cols-2 gap-3">
-              {[["Cumplen hoy", r.cumplian], ["Cumplirían", r.cumplen]].map(([rotulo, n]) => (
+              {[["Puntos dentro de su carga máxima", r.cumplian], [`Con ${reduccion} % menos de carga`, r.cumplen]].map(([rotulo, n]) => (
                 <div key={rotulo} className="border-l-4 border-cdmb-300 pl-3"><dt className="text-xs text-stone-600">{rotulo}</dt><dd className="text-2xl font-semibold tabular-nums text-stone-900">{n}<span className="text-sm font-normal text-stone-600"> de {r.total}</span></dd></div>
               ))}
               <dd className="col-span-2 flex h-3 overflow-hidden rounded [print-color-adjust:exact]" aria-hidden><span className="h-full transition-[width]" style={{ width: `${(r.cumplen / r.total) * 100}%`, backgroundColor: CABE }} /><span className="h-full flex-1" style={{ backgroundColor: PASA }} /></dd>
             </dl>
           </div>
-          <h3 className="mt-5 text-sm font-semibold text-stone-900">Reducción que necesita cada punto con exceso</h3>
+          <h3 className="mt-5 text-sm font-semibold text-stone-900">Cuánto debe bajar la carga en cada punto que supera su máxima</h3>
           <p className="mb-2 mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700">
-            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: CABE }} aria-hidden />Pasaría a cumplir</span>
-            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: PASA }} aria-hidden />Seguiría con exceso</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: CABE }} aria-hidden />Quedaría dentro de su carga máxima</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: PASA }} aria-hidden />Seguiría por encima</span>
             <span className="flex items-center gap-1.5"><span className="h-3.5 w-0.5 bg-stone-900 [print-color-adjust:exact]" aria-hidden />Raya negra: reducción elegida</span>
           </p>
           <Extenso total={plural(r.exceden.length, "punto", "puntos")}><ol className="space-y-1">
@@ -75,7 +75,7 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
                   <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${p.necesita}%`, backgroundColor: p.necesita <= reduccion ? CABE : PASA }} />
                   <span className="absolute -inset-y-0.5 w-0.5 bg-stone-900" style={{ left: `calc(${reduccion}% - 1px)` }} />
                 </span>
-                <span className="text-xs leading-tight tabular-nums text-stone-600"><strong className="block text-sm font-semibold text-stone-900">Necesita {p.menorQue && "hasta "}{p.necesita} %</strong>de {p.menorQue && "< "}{kilos(p.kg)} a {kilos(p.admite)} kg/día</span>
+                <span className="text-xs leading-tight tabular-nums text-stone-600"><strong className="block text-sm font-semibold text-stone-900">Debe bajar {p.menorQue && "hasta "}{p.necesita} %</strong>de {p.menorQue && "< "}{kilos(p.kg)} a {kilos(p.admite)} kg/día</span>
               </li>
             ))}
           </ol></Extenso>

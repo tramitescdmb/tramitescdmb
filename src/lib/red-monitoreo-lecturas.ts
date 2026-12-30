@@ -246,7 +246,7 @@ export function lecturaProporcion(m: Mineria): Lectura {
     resultado: primero.anio === ultimo.anio ? "" : `Pasó del ${numero(Math.round(primero.valor))} % en ${primero.anio} al ${numero(Math.round(ultimo.valor))} % en ${ultimo.anio}.`,
     interpretacion: `${parte}: ${
       ultimo.valor >= 60 ? "predominan las partículas finas, propias de la combustión de vehículos, industria y quemas" : ultimo.valor <= 40 ? "predominan las partículas gruesas, propias del polvo de vías, obras y suelo" : "las partículas finas y las gruesas pesan de forma similar"
-    }. La proporción orienta sobre el tipo de fuente, pero no la identifica.`,
+    }. La proporción da una idea del tipo de fuente, pero no la identifica.`,
   };
 }
 
