@@ -87,7 +87,7 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, rep
       ? [{
           titulo: "Carga máxima de un punto",
           algoritmo: "Carga admisible con el objetivo de calidad del tramo",
-          mide: `Kilogramos por día de ${nombre} de exceso, o que todavía caben, para cumplir el objetivo de calidad.`,
+          mide: `Kilogramos por día de ${nombre} que el punto lleva de más, o que le faltan para llegar a su carga máxima.`,
           objetivo: "Convertir el objetivo de calidad en una meta en kilogramos por día.",
           formulas: [
             { latex: tex`C_{adm} = Q \times C_{obj} \times 0{,}0036 \times t`, explica: "La misma fórmula de la carga, con la concentración que fija el objetivo en lugar de la medida." },

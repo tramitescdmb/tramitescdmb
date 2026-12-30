@@ -60,10 +60,10 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
                 {municipio ? (
                   <>
                     {d.celdas !== undefined && d.celdas < 1 && <p>El satélite da un solo valor por cada zona de unos 11 por 11 km, más grande que {municipio}: la cifra incluye parte de su entorno.</p>}
-                    <p>Margen medido: el total mensual de la jurisdicción difirió entre 22 y 31 % (valor central) de lo que midieron pluviómetros de la CDMB y del IDEAM, y el de un punto, 36 %. No se ha medido por municipio.</p>
+                    <p>Margen medido: la lluvia mensual estimada para la jurisdicción se aparta entre 22 y 31 % de la que midieron los pluviómetros de la CDMB y del IDEAM. En un solo punto se aparta 36 %. No se ha medido por municipio.</p>
                   </>
                 ) : (
-                  <p>Margen: el total mensual de la jurisdicción difirió entre 22 y 31 % (valor central) de lo que midieron pluviómetros de la CDMB y del IDEAM, y el de un punto, 36 %. Cuando el satélite se aparta más de 30 % de lo normal, el aeropuerto Palonegro coincide en que fue más seco o más lluvioso en 8 de cada 10 meses.</p>
+                  <p>Margen: la lluvia mensual estimada para la jurisdicción se aparta entre 22 y 31 % de la que midieron los pluviómetros de la CDMB y del IDEAM. En un solo punto se aparta 36 %. Cuando el satélite se aparta más de 30 % de lo normal, el aeropuerto Palonegro coincide en que fue más seco o más lluvioso en 8 de cada 10 meses.</p>
                 )}
               </>
             }

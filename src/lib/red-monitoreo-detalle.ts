@@ -225,7 +225,7 @@ export function avancePorParametro(puntos: PuntoAvance[], anios: string[], actua
     lectura: [
       suben.length ? `Mejoraron: ${lista(suben.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro mejoró ${CAMBIO} puntos porcentuales o más.`,
       bajan.length ? `Desmejoraron: ${lista(bajan.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro desmejoró ${CAMBIO} puntos porcentuales o más.`,
-      ...(pocos ? [`Hay parámetros con menos de ${MINIMO} resultados en alguna de las dos fechas: en ellos la diferencia orienta, no concluye.`] : []),
+      ...(pocos ? [`Hay parámetros con menos de ${MINIMO} resultados en alguna de las dos fechas: con tan pocos datos, su diferencia no es concluyente.`] : []),
     ],
   };
 }
@@ -263,7 +263,7 @@ export function lluviaDelAnio(crudos: LluviaMensual[], lugar: string): Bloque | 
     lectura: [
       `En ${meses.length} meses cayeron ${entero(total)} mm, el ${pct(total / normal)} de lo normal (${entero(normal)} mm).`,
       secos.length ? `${plural(secos.length, "mes tuvo", "meses tuvieron")} menos del 80 % de su lluvia normal. El más seco frente a lo habitual fue ${nombreMes(orden[0].mes)}, con el ${pct(orden[0].mm / orden[0].normal)}.` : "Ningún mes estuvo por debajo del 80 % de su lluvia normal.",
-      ...(total / normal < 0.8 ? ["La falta de lluvia se acumuló durante el periodo: conviene medir de nuevo el caudal de las corrientes y verificar las captaciones."] : []),
+      ...(total / normal < 0.8 ? ["La falta de lluvia se acumuló durante el periodo, lo que puede reducir el caudal de los ríos y quebradas."] : []),
     ],
   };
 }
@@ -289,7 +289,7 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
     fechas: `${fechaTexto(desde)} a ${fechaTexto(hasta)}`,
     algoritmo: "Conteo de detecciones satelitales por vereda",
     mide: "Puntos detectados por el satélite NOAA-20 en todo el archivo, sin importar el periodo elegido arriba.",
-    objetivo: "Identificar en qué veredas y en qué época del año se repiten, para orientar la prevención.",
+    objetivo: "Identificar en qué veredas y en qué época del año se repiten, para dirigir allí la prevención.",
     columnas: ["Vereda", ...anios, "Total"],
     filas: veredas.slice(0, MAX).map(({ vereda, xs }) => [vereda, ...anios.map((a) => String(xs.filter((f) => f.fecha.startsWith(a)).length)), { texto: String(xs.length), barra: xs.length / veredas[0].xs.length, fondo: "#e9825f" }]),
     lectura: [
@@ -354,12 +354,12 @@ export function motivosPorPunto(muestras: MuestraPunto[], lugar: string, fechas:
     titulo: `Qué revisar en cada punto de ${lugar}`,
     fechas,
     algoritmo: "Persistencia del incumplimiento en las muestras del periodo",
-    mide: "Parámetros que incumplen en todas las muestras del punto y los que incumplen solo en algunas.",
+    mide: "Los parámetros que no cumplen su objetivo en ninguna muestra del punto y los que no lo cumplen en algunas.",
     objetivo: "Llegar a la visita con la lista de parámetros por verificar en cada punto.",
     columnas: ["Punto", "Muestras", "Incumplen siempre", "Incumplen algunas veces"],
     filas: puntos.map((p) => [enPunto(p.codigo), String(p.campanas), p.siempre.length ? lista(p.siempre) : "Ninguno", p.aveces.length ? lista(p.aveces) : "Ninguno"]),
     lectura: [
-      persistentes.length ? `${persistentes.length} de ${plural(puntos.length, "punto", "puntos")} ${persistentes.length === 1 ? "incumple" : "incumplen"} el mismo parámetro en todas sus muestras: ${enSuCorriente(persistentes.map((p) => p.codigo))}. Cuando se repite, la causa puede ser permanente y conviene buscarla en campo.` : "Ningún punto incumple el mismo parámetro en todas sus muestras.",
+      persistentes.length ? `${persistentes.length} de ${plural(puntos.length, "punto", "puntos")} ${persistentes.length === 1 ? "incumple" : "incumplen"} el mismo parámetro en todas sus muestras: ${enSuCorriente(persistentes.map((p) => p.codigo))}. Cuando se repite, la causa puede ser permanente.` : "Ningún punto incumple el mismo parámetro en todas sus muestras.",
       ...(sin.length ? [`${enSuCorriente(sin.map((p) => p.codigo))} ${sin.length === 1 ? "cumple" : "cumplen"} todos los objetivos evaluados.`] : []),
     ],
   };

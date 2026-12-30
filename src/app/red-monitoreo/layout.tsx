@@ -9,6 +9,7 @@ import { AsistenteAyuda } from "@/components/AsistenteAyuda";
 import { GuiaPasos } from "@/components/red-monitoreo/GuiaPasos";
 import { MenuRed, SubmenuRed } from "@/components/red-monitoreo/MenuRed";
 import { TablasMovil } from "@/components/red-monitoreo/TablasMovil";
+import { SiglasPantalla } from "@/components/red-monitoreo/SiglasPantalla";
 import { Progreso } from "@/components/red-monitoreo/Progreso";
 
 export default async function RedMonitoreoLayout({ children }: { children: ReactNode }) {
@@ -90,7 +91,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
         {puede ? (
           <>
             <SubmenuRed mineria={mineria} informes={descarga} />
-            {children}
+            <SiglasPantalla>{children}</SiglasPantalla>
           </>
         ) : (
           <div className="flex min-h-[50vh] items-center justify-center text-center">

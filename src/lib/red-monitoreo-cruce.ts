@@ -63,14 +63,14 @@ export function interpretarCruce(p: PuntoCruce, cerca: Permiso[], km: number, co
   const n = (c: Clase) => cerca.filter((x) => x.clase === c).length;
   const sobra = p.admite !== null && p.kg > p.admite ? p.kg - p.admite : 0;
   const exceso = conExceso ? `Exceso de ${kilos(sobra)} kg/día` : "";
-  if (!cerca.length) return [`No hay trámites con resolución ubicados a ${km} km o menos.${sobra ? ` Hay un exceso de ${kilos(sobra)} kg/día: el origen puede estar más arriba, en el alcantarillado o en descargas sin permiso.` : ""}`];
+  if (!cerca.length) return [`No hay trámites con resolución ubicados a ${km} km o menos.${sobra ? ` Hay un exceso de ${kilos(sobra)} kg/día: el origen puede estar más arriba, en el alcantarillado o en descargas sin autorización.` : ""}`];
   return [
     ...(sobra ? [] : [`A ${km} km o menos hay ${lista(contar(cerca).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución.${!conExceso || p.admite === null ? "" : " En este punto no hay exceso de carga."}`]),
     ...(!sobra && n("concesion") && !n("vertimiento") ? ["Una concesión autoriza a tomar agua, no a descargar. Entre los trámites ubicados no hay vertimientos."] : []),
     ...(sobra
       ? [n("vertimiento")
           ? `${exceso && `${exceso}. `}Conviene verificar primero ${n("vertimiento") === 1 ? "ese vertimiento: si cumple lo autorizado y si descarga" : `esos ${n("vertimiento")} vertimientos: si cumplen lo autorizado y si descargan`} aguas arriba del punto.`
-          : `${exceso ? `${exceso} y no` : "No"} hay vertimientos con resolución a ${km} km o menos: el origen puede estar más arriba, en el alcantarillado o en descargas sin permiso.`]
+          : `${exceso ? `${exceso} y no` : "No"} hay vertimientos con resolución a ${km} km o menos: el origen puede estar más arriba, en el alcantarillado o en descargas sin autorización.`]
       : []),
     ...(sobra && n("concesion") ? [`${n("concesion") === 1 ? "La concesión" : `Las ${n("concesion")} concesiones`} de esa zona ${n("concesion") === 1 ? "puede" : "pueden"} estar tomando agua que no cumple el objetivo de calidad: conviene comparar el uso autorizado con la calidad medida.`] : []),
   ];

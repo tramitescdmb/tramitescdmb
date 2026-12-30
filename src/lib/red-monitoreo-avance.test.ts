@@ -25,7 +25,7 @@ describe("avance entre años", () => {
     const t = interpretarAvance("la jurisdicción", puntos, "2021", "2025");
     expect(t[0]).toBe("Se comparan 3 puntos muestreados en las dos fechas.");
     expect(t[1]).toContain("La mayor mejora está en Río de Oro");
-    expect(t[2]).toContain("Conviene revisar primero esa corriente");
+    expect(t[2]).toContain("La mayor desmejora está en Río Frío.");
     expect(t[3]).toBe("Río Suratá: faltan resultados para concluir.");
   });
 

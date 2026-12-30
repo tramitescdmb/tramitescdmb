@@ -6,17 +6,17 @@ import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { TarjetaTablero } from "@/components/tablero";
 import { CABE, PASA } from "@/components/red-monitoreo/CargaAdmisible";
 
-type Props = { lugar: string; puntos: PuntoPanorama[]; permisos: Permisos | null; km: number; /** El punto elegido en el mapa. */ foco?: string; /** Abre el recorrido de una corriente. Null si no tiene. */ verCorriente: (corriente: string) => (() => void) | null };
+type Props = { lugar: string; puntos: PuntoPanorama[]; permisos: Permisos | null; km: number; /** El punto elegido en el mapa. */ foco?: string; /** Abre el recorrido de una corriente. Null si no tiene. */ verCorriente: (corriente: string) => (() => void) | null; /** El periodo elegido ya pasó: no se sugieren acciones con él. */ pasado?: boolean };
 
 /** El estado de la carga, dónde empezar y qué hacer. El sustento queda en los pasos. */
-export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente }: Props) {
+export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente, pasado }: Props) {
   const r = resumirDecision(puntos, permisos, km, foco);
   if (!r) return null;
   const corrientes = foco ? [] : corrientesConExceso(puntos);
   const tono = r.sobra === null ? "#b9b3a5" : r.sobra ? PASA : CABE;
   return (
     <TarjetaTablero icon={ClipboardCheck} titulo={`Resumen de la carga contaminante de ${foco ?? lugar}`} descripcion="DBO5, última muestra con caudal de cada punto" className="print:break-inside-auto!">
-      <p className="mb-4 text-sm leading-relaxed text-stone-700">La carga máxima es la que puede llevar el río en un punto sin incumplir su objetivo de calidad. Lo que pase de ahí es el exceso. Aquí se ve cuántos puntos la superan, cuál tiene el mayor exceso y qué acciones de control corresponden.</p>
+      <p className="mb-4 text-sm leading-relaxed text-stone-700">La carga máxima es la que puede llevar el río en un punto sin incumplir su objetivo de calidad. Lo que supere ese valor es el exceso.</p>
       <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
         <dl className="grid content-start gap-4">
           {r.datos.map((d) => (
@@ -29,14 +29,14 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente 
         </dl>
         <div>
           <h3 className="text-xs font-semibold text-stone-600">Acciones sugeridas</h3>
-          <ol className="mt-1.5 space-y-2.5">
+          {pasado ? <p className="mt-1.5 text-sm leading-relaxed text-stone-800">Estas cifras son de un periodo pasado y sirven para comparar. Las visitas se deciden con los últimos datos: para verlas, elija arriba «Últimos datos».</p> : <ol className="mt-1.5 space-y-2.5">
             {r.acciones.map((t, i) => (
               <li key={t} className="flex gap-2.5 text-sm leading-snug text-stone-800">
                 <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-cdmb-200 text-xs font-semibold text-cdmb-950 [print-color-adjust:exact]">{i + 1}</span>
                 <span className="pt-0.5">{t}</span>
               </li>
             ))}
-          </ol>
+          </ol>}
         </div>
       </div>
       {corrientes.length > 0 && (
