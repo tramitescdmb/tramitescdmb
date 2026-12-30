@@ -34,6 +34,42 @@ describe("zonificarPunto con las capas de la jurisdicción", () => {
   });
 });
 
+describe("amenazas, microcuenca y POMCA en los determinantes", () => {
+  // Cuadrado de un grado alrededor del punto de prueba, con las propiedades de cada capa.
+  const cuadro = (...properties: Record<string, unknown>[]) => ({
+    features: properties.map((p) => ({ properties: p, geometry: { type: "Polygon", coordinates: [[[-74, 6], [-72, 6], [-72, 8], [-74, 8], [-74, 6]]] } })),
+  });
+  const base = { municipios: cuadro({ nombre: "Lebrija" }) };
+
+  it("dice el nivel más alto de cada amenaza, la microcuenca y la zona del POMCA", () => {
+    const z = zonificarPunto(7, -73, {
+      ...base,
+      amenaza_masa: cuadro({ categoria: "Baja" }, { categoria: "Alta" }),
+      amenaza_inundacion: cuadro({ categoria: "Media" }),
+      microcuencas: cuadro({ nombre: "La Angula", codigo: "2319-01" }),
+      pomca: cuadro({ nombre: "Áreas de protección, POMCA Rio Lebrija Medio" }),
+    });
+    expect(z.resumen_ambiental).toContain("amenaza alta por movimientos en masa y media por inundación.");
+    expect(z.resumen_ambiental).toContain("Microcuenca: La Angula (código 2319-01).");
+    expect(z.resumen_ambiental).toContain("Zonificación ambiental: Áreas de protección, POMCA Rio Lebrija Medio.");
+    expect(z.resumen_ambiental).toContain("CDMB y MinAmbiente");
+  });
+
+  it("no escribe que no hay amenaza donde la capa no tiene dato", () => {
+    const z = zonificarPunto(7, -73, { ...base, amenaza_masa: { features: [] }, amenaza_torrencial: { features: [] } });
+    expect(z.resumen_ambiental).toContain("no tienen dato de amenaza por movimientos en masa y avenidas torrenciales en este punto, lo que no significa que no la haya.");
+    expect(z.resumen_ambiental).not.toContain("inundación");
+  });
+
+  it("con las capas reales, en Bucaramanga queda sin dato de amenaza", () => {
+    expect(zonificarPunto(7.1193, -73.1227, capas).resumen_ambiental).toContain("lo que no significa que no la haya");
+  });
+
+  it("fuera de la jurisdicción no habla de amenazas", () => {
+    expect(zonificarPunto(4.6, -74.08, capas).resumen_ambiental).not.toContain("amenaza");
+  });
+});
+
 function puntoRural(): [number, number] {
   for (const f of capas.veredas!.features) {
     const g = f.geometry as { type: string; coordinates: unknown };

@@ -14,7 +14,7 @@ export type ClaveZona = keyof typeof ZONAS;
 
 type Propiedades = Record<string, unknown>;
 export type CapaZonificacion = { features: { properties: Propiedades | null; geometry: { type: string; coordinates: unknown } | null }[] };
-export type CapasZonificacion = Partial<Record<"municipios" | "veredas" | "subzonas" | "areas_protegidas" | "aicas" | "paramos" | "bosque_seco", CapaZonificacion>>;
+export type CapasZonificacion = Partial<Record<"municipios" | "veredas" | "subzonas" | "areas_protegidas" | "aicas" | "paramos" | "bosque_seco" | "amenaza_masa" | "amenaza_inundacion" | "amenaza_torrencial" | "microcuencas" | "pomca", CapaZonificacion>>;
 
 export const ARCHIVOS_CAPAS: Record<keyof CapasZonificacion, string> = {
   municipios: "/geo/municipios_cdmb.geojson",
@@ -24,6 +24,11 @@ export const ARCHIVOS_CAPAS: Record<keyof CapasZonificacion, string> = {
   aicas: "/geo/aicas_cdmb.geojson",
   paramos: "/geo/paramos_cdmb.geojson",
   bosque_seco: "/geo/bosque_seco_cdmb.geojson",
+  amenaza_masa: "/geo/amenaza_masa_cdmb.geojson",
+  amenaza_inundacion: "/geo/amenaza_inundacion_cdmb.geojson",
+  amenaza_torrencial: "/geo/amenaza_torrencial_cdmb.geojson",
+  microcuencas: "/geo/microcuencas_cdmb.geojson",
+  pomca: "/geo/pomca_zonificacion_cdmb.geojson",
 };
 
 function coincidencias(lat: number, lon: number, capa: CapaZonificacion | undefined): Propiedades[] {
@@ -36,6 +41,36 @@ function coincidencias(lat: number, lon: number, capa: CapaZonificacion | undefi
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
 
 export type ResultadoZonificacion = Record<ClaveZona, string>;
+
+const AMENAZAS = [
+  ["amenaza_masa", "movimientos en masa"],
+  ["amenaza_inundacion", "inundación"],
+  ["amenaza_torrencial", "avenidas torrenciales"],
+] as const;
+const NIVELES = ["Alta", "Media", "Baja"];
+const enLista = (v: string[]) => (v.length > 1 ? `${v.slice(0, -1).join(", ")} y ${v[v.length - 1]}` : (v[0] ?? ""));
+
+/** Amenazas, microcuenca y POMCA del punto. Una capa que no se descargó no se menciona, y la falta de dato nunca se escribe como falta de amenaza. */
+function riesgoYCuenca(lat: number, lon: number, capas: CapasZonificacion): string[] {
+  const frases: string[] = [];
+  const con: string[] = [];
+  const sin: string[] = [];
+  for (const [clave, nombre] of AMENAZAS) {
+    if (!capas[clave]) continue;
+    const halladas = coincidencias(lat, lon, capas[clave]).map((p) => s(p.categoria));
+    const nivel = NIVELES.find((n) => halladas.includes(n));
+    if (nivel) con.push(`${nivel.toLowerCase()} por ${nombre}`);
+    else sin.push(nombre);
+  }
+  if (con.length) frases.push(`Según las capas de la CDMB, el punto está en amenaza ${enLista(con)}.`);
+  if (sin.length) frases.push(`Las capas de la CDMB no tienen dato de amenaza por ${enLista(sin)} en este punto, lo que no significa que no la haya.`);
+  const micro = coincidencias(lat, lon, capas.microcuencas).map((p) => `${s(p.nombre)}${s(p.codigo) ? ` (código ${s(p.codigo)})` : ""}`);
+  if (micro.length) frases.push(`Microcuenca: ${micro.join("; ")}.`);
+  const pomca = [...new Set(coincidencias(lat, lon, capas.pomca).map((p) => s(p.nombre)))].filter(Boolean);
+  if (pomca.length) frases.push(`Zonificación ambiental: ${pomca.join("; ")}.`);
+  else if (capas.pomca) frases.push("La capa de zonificación de los POMCA no tiene dato en este punto.");
+  return frases;
+}
 
 export function zonificarPunto(lat: number, lon: number, capas: CapasZonificacion): ResultadoZonificacion {
   const municipio = coincidencias(lat, lon, capas.municipios).map((p) => s(p.nombre)).filter(Boolean)[0] ?? "";
@@ -59,6 +94,9 @@ export function zonificarPunto(lat: number, lon: number, capas: CapasZonificacio
     bosqueSeco ? "Se encuentra en ecosistema de bosque seco tropical." : "No se encuentra en ecosistema de bosque seco tropical.",
   ];
 
+  const riesgo = municipio || vereda ? riesgoYCuenca(lat, lon, capas) : [];
+  const fuentes = riesgo.length ? "DANE, IDEAM, RUNAP, Humboldt, MADS, CDMB y MinAmbiente" : "DANE, IDEAM, RUNAP, Humboldt y MADS";
+
   return {
     municipio,
     vereda,
@@ -67,7 +105,7 @@ export function zonificarPunto(lat: number, lon: number, capas: CapasZonificacio
     aica: aicas.join("; ") || "Ninguna",
     paramo: paramos.join("; ") || "No",
     bosque_seco: bosqueSeco ? "Sí" : "No",
-    resumen_ambiental: `${frase} ${restricciones.join(" ")} Fuente: capas geográficas de la jurisdicción (DANE, IDEAM, RUNAP, Humboldt y MADS).`,
+    resumen_ambiental: `${frase} ${[...restricciones, ...riesgo].join(" ")} Fuente: capas geográficas de la jurisdicción (${fuentes}).`,
   };
 }
 

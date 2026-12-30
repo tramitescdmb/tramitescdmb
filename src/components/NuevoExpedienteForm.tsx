@@ -797,7 +797,7 @@ export function NuevoExpedienteForm({
           help="El botón anterior ubica la dirección en el mapa. También puede seleccionarse el punto directamente en el mapa, o registrarse coordenadas de otra fuente (GPS, levantamiento topográfico, plano). Pueden registrarse coordenadas geográficas (grados, minutos y segundos o grados decimales), coordenadas planas o cartesianas; el sistema calcula las demás automáticamente."
         >
           {municipio ? (
-            <MapaUbicacion ref={mapaPredioRef} municipio={municipio} prefijo="ubicacion" inicial={v?.ubicacion ?? null} />
+            <MapaUbicacion ref={mapaPredioRef} municipio={municipio} prefijo="ubicacion" inicial={v?.ubicacion ?? null} determinantes={!publico} />
           ) : (
             <p className="rounded-md bg-stone-50 px-3 py-2 text-sm text-stone-400">
               Debe seleccionarse primero el municipio para poder ubicar el punto en el mapa.
