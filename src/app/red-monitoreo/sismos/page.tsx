@@ -3,7 +3,7 @@ import Link from "next/link";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { ORIGEN } from "@/lib/red-monitoreo-origen";
 import {
-  aceleracion, enlaceUsgs, estacionesDe, fechaHora, inicioDe, NIVELES, nivelDe, distinguible, PERIODOS, periodoDe, porciento, sismosDe,
+  aceleracion, enlaceUsgs, epicentroDe, estacionesDe, fechaHora, NIVELES, nivelDe, distinguible, PERIODOS, porciento, rangoSismos, sismosDe, sismosPorMes,
   type EnvioSismos, type EstacionVista, type Periodo, type SismoVista,
 } from "@/lib/red-monitoreo-sismos";
 import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
@@ -12,6 +12,8 @@ import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
 import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { MapaSismos, type PuntoSismico } from "@/components/red-monitoreo/MapaSismos";
+import { FechasSismos } from "@/components/red-monitoreo/FechasSismos";
+import { NivelSismo, TablaSismos } from "@/components/red-monitoreo/TablaSismos";
 import { TituloVista } from "@/components/red-monitoreo/Marco";
 import { CuerpoOrigen, TablasBase } from "@/components/red-monitoreo/OrigenDatos";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
@@ -19,7 +21,6 @@ import { Plegado } from "@/components/red-monitoreo/Plegado";
 export const metadata: Metadata = { title: "Sismos — Red de monitoreo — CDMB" };
 
 const RUTA = "/red-monitoreo/sismos";
-const EN_LISTA = 8;
 const decimal = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const entero = (n: number) => Math.round(n).toLocaleString("es-CO");
 
@@ -30,11 +31,7 @@ const TABLAS_OBSERVATORIO = [
   { tabla: "Archivo de señales (miniSEED)", campo: "canales HNE y HNN", que: "Registro continuo del movimiento del suelo en cada estación" },
 ];
 
-const Nivel = ({ pga, ruido }: { pga: number; ruido: number }) => {
-  if (!distinguible({ estacion: "", pga, ruido })) return <span className="whitespace-nowrap rounded px-2 py-0.5 text-xs text-stone-600 ring-1 ring-stone-300">No se distingue del ruido</span>;
-  const n = nivelDe(pga);
-  return <span className="whitespace-nowrap rounded px-2 py-0.5 text-xs font-semibold" style={{ background: n.color, color: n.tinta }}>{n.nombre}</span>;
-};
+const Nivel = ({ pga, ruido }: { pga: number; ruido: number }) => <NivelSismo nivel={distinguible({ estacion: "", pga, ruido }) ? nivelDe(pga) : null} />;
 
 const Cifra = ({ rotulo, valor, detalle }: { rotulo: string; valor: string; detalle: string }) => (
   <div className="rounded-md border border-stone-200 border-t-[3px] border-t-cdmb-400 bg-white px-4 py-3">
@@ -52,7 +49,7 @@ async function Sustento() {
         {verTablas && <TablasBase titulo="Tablas y campos de la base del observatorio" tablas={TABLAS_OBSERVATORIO} />}
         <CuerpoOrigen
           partes={[["Sismos", ORIGEN.sismos()], ["Movimiento del suelo", ORIGEN.sismosMovimiento()], ["Estado de las estaciones", ORIGEN.sismosEstaciones()]]}
-          nota="El nivel de movimiento se estima con la aceleración medida donde está cada estación; el suelo y la construcción de cada lugar cambian lo que se siente. Los sismos que el catálogo del USGS no publica, casi siempre los pequeños, no aparecen."
+          nota="El nivel de movimiento se estima con la aceleración medida donde está cada estación; el suelo y la construcción de cada lugar cambian lo que se siente. Los sismos que el catálogo del USGS no publica, casi siempre los pequeños, no aparecen. El epicentro se ubica con un margen de algunos kilómetros: en los sismos junto al límite, quedar dentro o fuera de la jurisdicción puede cambiar. El nombre del lugar es la población más cercana que indica el USGS, aunque el epicentro esté en otro municipio."
         />
         <section>
           <h3 className="text-sm font-semibold text-stone-900">Escala de movimiento del suelo</h3>
@@ -83,83 +80,112 @@ export default async function SismosPage({ searchParams }: { searchParams: Promi
   return <Contenido envio={envio} q={q} titulo={titulo} descarga={acceso.descarga} />;
 }
 
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const nombreMes = (mes: string) => `${MESES[Number(mes.slice(5)) - 1]} ${mes.slice(0, 4)}`;
+const dia = (d: string) => `${Number(d.slice(8))} de ${MESES[Number(d.slice(5, 7)) - 1]} de ${d.slice(0, 4)}`;
+const finDeMes = (mes: string) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10);
+
 function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busqueda; titulo: { titulo: string; muestra: string }; descarga: boolean }) {
-  const periodo = periodoDe(q.periodo);
+  const rango = rangoSismos(q, envio);
+  const soloDentro = q.zona === "dentro";
   const todasEstaciones = estacionesDe(envio);
   const municipios = [...new Set(todasEstaciones.map((e) => e.municipio))].sort((a, b) => a.localeCompare(b, "es"));
   const municipio = municipios.find((m) => m === q.municipio) ?? null;
   const estaciones = todasEstaciones.filter((e) => !municipio || e.municipio === municipio);
-  const sismos = sismosDe(envio, todasEstaciones, { municipio, desde: inicioDe(periodo, envio) });
+  const sismos = sismosDe(envio, todasEstaciones, { municipio, soloDentro, inicio: rango.inicio, fin: rango.fin });
   const elegido = sismos.find((s) => s.id === q.sismo) ?? sismos[0] ?? null;
   const mayor = sismos.reduce<SismoVista | null>((m, s) => (s.maxima && (!m?.maxima || s.maxima.pga > m.maxima.pga) ? s : m), null);
   const conSenal = estaciones.filter((e) => e.transmite).length;
-  const enlace = (cambios: { periodo?: Periodo; municipio?: string | null; sismo?: string; ver?: string }) => {
-    const v = { periodo, municipio, ...cambios };
-    const p = new URLSearchParams(Object.entries({ periodo: v.periodo === "365" ? "" : v.periodo, municipio: v.municipio ?? "", sismo: v.sismo ?? "", ver: v.ver ?? "" }).filter(([, x]) => x));
+  const dentro = sismos.filter((s) => s.epicentro).length;
+  const ultimo = sismos[0];
+  const aqui = ultimo?.maxima ? `Aquí el movimiento fue ${nivelDe(ultimo.maxima.pga).nombre.toLowerCase()}.` : "Sin registro en dos estaciones.";
+  // Los filtros que se conservan al cambiar otro.
+  const fechas = rango.clave ? { periodo: rango.clave === "365" ? null : rango.clave } : { desde: rango.desde, hasta: rango.hasta };
+  const filtros = { municipio, zona: soloDentro ? "dentro" : null };
+  const ir = (cambios: Record<string, string | null | undefined>) => {
+    const p = new URLSearchParams(Object.entries({ ...fechas, ...filtros, ...cambios }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
     return p.size ? `${RUTA}?${p}` : RUTA;
   };
   const lugar = municipio ?? "la jurisdicción";
-  const lista = q.ver === "todos" ? sismos : sismos.slice(0, EN_LISTA);
-  const csv = descarga && sismos.length ? `/api/red-monitoreo/sismos?${new URLSearchParams({ periodo, ...(municipio && { municipio }) })}` : undefined;
+  const cuando = rango.clave ? PERIODOS[rango.clave] : `Del ${dia(rango.desde)} al ${dia(rango.hasta)}`;
+  const meses = sismosPorMes(sismos, rango);
+  const masEnUnMes = Math.max(1, ...meses.map((m) => m.total));
+  const csv = descarga && sismos.length ? `/api/red-monitoreo/sismos?${new URLSearchParams(Object.entries({ ...fechas, ...filtros }).flatMap(([k, v]) => (v ? [[k, v]] : [])))}` : undefined;
 
   return (
     <div className="space-y-4">
       <TituloVista {...titulo} acciones={<BotonesDescarga csv={csv} />} />
       <div className="flex flex-wrap items-center gap-2">
-        <FiltroMunicipio municipios={municipios} elegido={municipio} enlace={(m) => enlace({ municipio: m })} />
-        <nav aria-label="Periodo de los sismos" className="flex flex-wrap gap-0.5 rounded-md border border-stone-200 bg-white p-1 print:hidden">
-          {(Object.keys(PERIODOS) as Periodo[]).map((p) => (
-            <Link key={p} prefetch={false} href={enlace({ periodo: p })} aria-current={p === periodo ? "true" : undefined} className={`rounded px-2 py-1.5 text-[13px] font-medium ${p === periodo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
-              {PERIODOS[p]}
+        <FiltroMunicipio municipios={municipios} elegido={municipio} enlace={(m) => ir({ municipio: m })} />
+        <nav aria-label="Lugar del epicentro" className="flex flex-wrap gap-0.5 rounded-md border border-stone-200 bg-white p-1 print:hidden">
+          {[
+            { zona: null, nombre: "Todos los registrados" },
+            { zona: "dentro", nombre: `Con epicentro en ${lugar}` },
+          ].map((o) => (
+            <Link key={o.nombre} prefetch={false} href={ir({ zona: o.zona })} aria-current={(o.zona === "dentro") === soloDentro ? "true" : undefined} className={`rounded px-2 py-1.5 text-[13px] font-medium ${(o.zona === "dentro") === soloDentro ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`}>
+              {o.nombre}
             </Link>
           ))}
         </nav>
       </div>
-      <p className="text-xs text-stone-600">{PERIODOS[periodo]}, con datos hasta el {fechaHora(envio.generado)}, hora de Colombia. Municipios con estación: {municipios.join(", ")}.</p>
+      <FechasSismos ruta={RUTA} filtros={filtros} desde={rango.desde} hasta={rango.hasta} clave={rango.clave} limites={rango.limites} rapidos={Object.entries(PERIODOS) as [Periodo, string][]} />
+      <p className="text-xs text-stone-600">{cuando}, con datos hasta el {fechaHora(envio.generado)}, hora de Colombia. Municipios con estación: {municipios.join(", ")}.</p>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Cifra rotulo="Sismos de la jurisdicción" valor={entero(sismos.length)} detalle={`Registrados en ${lugar}`} />
+        <Cifra rotulo={soloDentro ? `Sismos con epicentro en ${lugar}` : "Sismos registrados"} valor={entero(sismos.length)} detalle={soloDentro ? "En el periodo elegido" : `Por las estaciones de ${lugar}. Con epicentro ${municipio ? `en ${municipio}` : "dentro de la jurisdicción"}: ${entero(dentro)}.`} />
         <Cifra rotulo="El que más movió el suelo" valor={mayor?.maxima ? nivelDe(mayor.maxima.pga).nombre : "Ninguno"} detalle={mayor?.maxima ? `Magnitud ${decimal(mayor.magnitud)}, ${fechaHora(mayor.fecha)}` : "Ningún sismo se distinguió del ruido"} />
-        <Cifra rotulo="Último sismo" valor={sismos[0] ? `Magnitud ${decimal(sismos[0].magnitud)}` : "Ninguno"} detalle={sismos[0] ? `${fechaHora(sismos[0].fecha)}, ${sismos[0].donde}` : "En el periodo elegido"} />
+        <Cifra rotulo="Último sismo" valor={ultimo ? `Magnitud ${decimal(ultimo.magnitud)}` : "Ninguno"} detalle={ultimo ? `${fechaHora(ultimo.fecha)}, ${epicentroDe(ultimo)}. ${aqui}` : "En el periodo elegido"} />
         <Cifra rotulo="Estaciones con señal" valor={`${conSenal} de ${estaciones.length}`} detalle={`En el último envío, ${fechaHora(envio.generado)}`} />
       </div>
 
       {mayor?.maxima && (
         <Destacado grande rotulo="Conclusión">
-          <Texto>{`El sismo que más movió el suelo en ${lugar} fue el del **${fechaHora(mayor.fecha)}**, de magnitud **${decimal(mayor.magnitud)}**, ${mayor.donde}. En la estación ${mayor.maxima.donde.nombre} (${mayor.maxima.donde.municipio}) el movimiento fue **${nivelDe(mayor.maxima.pga).nombre.toLowerCase()}**: ${nivelDe(mayor.maxima.pga).efecto.toLowerCase()}`}</Texto>
+          <Texto>{`El sismo que más movió el suelo en ${lugar} fue el del **${fechaHora(mayor.fecha)}**, de magnitud **${decimal(mayor.magnitud)}**, con ${epicentroDe(mayor)}. En la estación ${mayor.maxima.donde.nombre} (${mayor.maxima.donde.municipio}) el movimiento fue **${nivelDe(mayor.maxima.pga).nombre.toLowerCase()}**: ${nivelDe(mayor.maxima.pga).efecto.toLowerCase()}`}</Texto>
         </Destacado>
       )}
 
-      {elegido ? <Detalle sismo={elegido} estaciones={estaciones} /> : <p className="rounded-md border border-stone-200 bg-white px-4 py-8 text-center text-sm text-stone-600">Sin sismos registrados en {lugar} en el periodo elegido.</p>}
-
       {sismos.length > 0 && (
-        <TarjetaTablero titulo="Sismos registrados" contador={sismos.length} sinRelleno detalle="Fecha, magnitud, lugar y profundidad: USGS. Movimiento del suelo: registros de las estaciones de la jurisdicción. Al tocar la fecha se ve lo que midió cada una.">
-          <div data-guia="sismos" className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
-                <tr>{["Fecha y hora", "Magnitud", "Dónde fue", "Profundidad", "Movimiento máximo", "Fuente"].map((c) => <th key={c} scope="col" className="px-3 py-2 font-medium">{c}</th>)}</tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {lista.map((s) => (
-                  <tr key={s.id} className={s.id === elegido?.id ? "bg-cdmb-50" : undefined}>
-                    <th scope="row" className="px-3 py-1.5 text-left font-medium">
-                      <Link prefetch={false} scroll={false} href={enlace({ sismo: s.id, ver: q.ver === "todos" ? "todos" : "" })} className="text-cdmb-700 hover:underline" aria-current={s.id === elegido?.id ? "true" : undefined}>{fechaHora(s.fecha)}</Link>
-                    </th>
-                    <td className="px-3 py-1.5 tabular-nums">{decimal(s.magnitud)}</td>
-                    <td className="px-3 py-1.5">{s.donde}{s.epicentro && <span className="text-xs text-stone-600"> (epicentro en {s.epicentro})</span>}</td>
-                    <td className="px-3 py-1.5 tabular-nums">{entero(s.profundidad)} km</td>
-                    <td className="px-3 py-1.5">{s.maxima ? <><Nivel pga={s.maxima.pga} ruido={s.maxima.ruido} /> <span className="text-xs text-stone-600">{s.maxima.donde.nombre}</span></> : <span className="text-xs text-stone-600">Sin registro en dos estaciones</span>}</td>
-                    <td className="px-3 py-1.5"><a href={enlaceUsgs(s.id)} target="_blank" rel="noreferrer" className="text-cdmb-700 hover:underline">USGS</a></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <TarjetaTablero titulo="Últimos sismos" contador={sismos.length} sinRelleno detalle="Fecha, magnitud, lugar y profundidad: USGS. Movimiento del suelo: registros de las estaciones de la jurisdicción. El título de cada columna ordena la lista; la fecha muestra lo que midió cada estación.">
+          <div data-guia="sismos">
+            <TablaSismos
+              elegido={elegido?.id ?? null}
+              filas={sismos.map((s) => ({
+                id: s.id,
+                fecha: s.fecha,
+                fechaTexto: fechaHora(s.fecha),
+                magnitud: s.magnitud,
+                lugar: s.donde,
+                municipio: s.epicentro,
+                profundidad: s.profundidad,
+                pga: s.maxima?.pga ?? null,
+                nivel: s.maxima ? nivelDe(s.maxima.pga) : null,
+                estacion: s.maxima?.donde.nombre ?? null,
+                enlace: ir({ sismo: s.id }),
+                usgs: enlaceUsgs(s.id),
+              }))}
+            />
           </div>
-          {sismos.length > EN_LISTA && (
-            <p className="border-t border-stone-100 px-3 py-2 text-xs print:hidden">
-              <Link prefetch={false} scroll={false} href={enlace({ sismo: elegido?.id, ver: q.ver === "todos" ? "" : "todos" })} className="font-medium text-cdmb-700 hover:underline">{q.ver === "todos" ? `Ver solo los ${EN_LISTA} más recientes` : `Ver los ${entero(sismos.length)} sismos`}</Link>
-            </p>
-          )}
+        </TarjetaTablero>
+      )}
+
+      {elegido ? <Detalle sismo={elegido} estaciones={estaciones} /> : <p className="rounded-md border border-stone-200 bg-white px-4 py-8 text-center text-sm text-stone-600">Sin sismos {soloDentro ? "con epicentro" : "registrados"} en {lugar} en el periodo elegido.</p>}
+
+      {meses.length > 2 && sismos.length > 0 && (
+        <TarjetaTablero titulo="Sismos por mes" detalle="Cuántos sismos hubo cada mes del periodo. Al tocar un mes se ven solo los suyos.">
+          <ol data-guia="meses" className="flex items-end gap-px sm:gap-1">
+            {meses.map((m, i) => (
+              <li key={m.mes} className="min-w-0 flex-1">
+                <Link prefetch={false} scroll={false} href={ir({ periodo: null, desde: `${m.mes}-01`, hasta: finDeMes(m.mes) })} title={`${nombreMes(m.mes)}: ${m.total}`} aria-label={`${nombreMes(m.mes)}: ${m.total} sismos`} className="group flex flex-col items-center justify-end gap-1">
+                  <span className={`text-[11px] tabular-nums text-stone-700 ${meses.length > 13 ? "hidden md:inline" : ""}`}>{m.total}</span>
+                  <span className="flex h-20 w-full items-end"><span className="block w-full rounded-t-sm bg-cdmb-300 group-hover:bg-cdmb-500" style={{ height: m.total ? `${Math.max(4, (m.total / masEnUnMes) * 100)}%` : 0 }} /></span>
+                  <span className="h-7 whitespace-nowrap text-center text-[10px] leading-tight text-stone-600">
+                    {meses.length <= 13 ? <><span className="sm:hidden">{MESES[Number(m.mes.slice(5)) - 1]![0]}</span><span className="hidden sm:inline">{MESES[Number(m.mes.slice(5)) - 1]}</span></> : null}
+                    {(i === 0 && m.mes.slice(5) < "10") || m.mes.endsWith("-01") ? <span className="block">{m.mes.slice(0, 4)}</span> : null}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </TarjetaTablero>
       )}
 

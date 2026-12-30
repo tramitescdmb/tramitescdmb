@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { accesoRedMonitoreo } from "@/lib/red-monitoreo-datos";
-import { csvSismos, estacionesDe, inicioDe, periodoDe, sismosDe } from "@/lib/red-monitoreo-sismos";
+import { csvSismos, estacionesDe, rangoSismos, sismosDe } from "@/lib/red-monitoreo-sismos";
 import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const envio = await leerSismos();
   if (!envio) return NextResponse.json({ error: "Sin datos." }, { status: 404 });
   const q = req.nextUrl.searchParams;
-  const periodo = periodoDe(q.get("periodo"));
-  const csv = csvSismos(sismosDe(envio, estacionesDe(envio), { municipio: q.get("municipio"), desde: inicioDe(periodo, envio) }));
-  return new NextResponse(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="sismos-jurisdiccion-${periodo}.csv"` } });
+  const rango = rangoSismos({ periodo: q.get("periodo"), desde: q.get("desde"), hasta: q.get("hasta") }, envio);
+  const csv = csvSismos(sismosDe(envio, estacionesDe(envio), { municipio: q.get("municipio"), soloDentro: q.get("zona") === "dentro", inicio: rango.inicio, fin: rango.fin }));
+  return new NextResponse(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="sismos-jurisdiccion-${rango.desde}-a-${rango.hasta}.csv"` } });
 }
