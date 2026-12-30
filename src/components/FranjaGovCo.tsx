@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { LayoutGrid, MessageSquareText, ShieldCheck, Leaf } from "lucide-react";
+import { LayoutGrid, Mountain, MessageSquareText, ShieldCheck, Leaf } from "lucide-react";
+import { NOMBRE_AMBIENTE, RUTA_AMBIENTE } from "@/lib/ambiente";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { pqrsdPublicoVisible } from "@/lib/pqrsd-publico";
 
@@ -13,7 +14,11 @@ const ACCESOS = [
 
 export async function FranjaGovCo() {
   const config = await getConfiguracionSitio();
-  const accesos = (await pqrsdPublicoVisible()) ? ACCESOS : ACCESOS.filter((a) => a.href !== "/pqrsd");
+  const conPqrsd = await pqrsdPublicoVisible();
+  const accesos = [
+    ...ACCESOS.filter((a) => conPqrsd || a.href !== "/pqrsd"),
+    ...(config.ambienteSitioPublico ? [{ href: RUTA_AMBIENTE, label: NOMBRE_AMBIENTE, icono: Mountain }] : []),
+  ];
 
   return (
     <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-[#3366CC] px-4 py-1.5">

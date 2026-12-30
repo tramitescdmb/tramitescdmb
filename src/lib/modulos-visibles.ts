@@ -1,3 +1,5 @@
+import { NOMBRE_AMBIENTE } from "@/lib/ambiente";
+
 export type CampoVisibilidadModulo =
   | "tramitesVisibleFuncionarios"
   | "sgdeaVisibleFuncionarios"
@@ -9,6 +11,7 @@ export type CampoVisibilidadModulo =
   | "negociosVerdesSitioPublico"
   | "redMonitoreoVisibleFuncionarios"
   | "redMonitoreoSitioPublico"
+  | "ambienteSitioPublico"
   | "pqrsdSitioPublico";
 
 export const MODULOS_CONFIGURABLES: { campo: CampoVisibilidadModulo; nombre: string; efecto: string }[] = [
@@ -70,6 +73,12 @@ export const MODULOS_CONFIGURABLES: { campo: CampoVisibilidadModulo; nombre: str
     nombre: "Red de monitoreo — Consulta pública",
     efecto:
       "Marcado: cualquier persona puede consultar y descargar en /red-monitoreo, sin iniciar sesión, los datos de calidad del aire, corrientes e hidrometeorología. Desmarcado: la ciudadanía ve «Consulta en preparación».",
+  },
+  {
+    campo: "ambienteSitioPublico",
+    nombre: `${NOMBRE_AMBIENTE} — Micrositio público`,
+    efecto:
+      "Marcado: cualquier persona puede ver en /ambiente un resumen del aire, el agua, el clima, los sismos y la naturaleza, sin descargas ni series de datos. Desmarcado: la ciudadanía ve «Sitio en preparación» y solo el administrador lo abre, en vista previa. No depende de la consulta pública de la Red de monitoreo.",
   },
   {
     campo: "pqrsdSitioPublico",
