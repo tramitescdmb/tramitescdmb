@@ -7,10 +7,12 @@ const claro = "fill-cdmb-400";
 const oscuro = "fill-cdmb-600";
 const trazo = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
+/** Un río entre sus orillas, con curvas: en la jurisdicción no hay mar. */
 const Rio = () => (
   <>
-    <path d="M0 45q8-6 16 0t16 0 16 0 16 0v19H0z" fill={AGUA} />
-    <path d="M4 53q7-5 14 0t14 0 14 0 14 0" stroke="#fff" strokeWidth="2.5" {...trazo} />
+    <path d="M-2 40q34-8 68 0v26H-2z" className={claro} />
+    <path d="M42 37q-22 5-10 11t-14 18h30q8-12-1-19t-1-10z" fill={AGUA} />
+    <path d="M37 42q-8 3 0 7t-3 13" stroke="#fff" strokeWidth="2" {...trazo} />
   </>
 );
 const Nube = ({ y = 0, color = "#fff" }) => <path transform={`translate(0 ${y})`} d="M18 37a9 9 0 0 1 1-18 13 13 0 0 1 25-1 9.5 9.5 0 0 1 2 19z" fill={color} />;
@@ -54,8 +56,8 @@ const DIBUJOS: Record<string, { fondo: string; dibujo: ReactNode }> = {
   "Zonas por visitar": { fondo: CIELO, dibujo: <><path d="M-2 46q32-14 68 0v20H-2z" className={claro} /><Marca x={32} y={46} /></> },
   "Calidad del agua": { fondo: CIELO, dibujo: <Gota><path d="M24 38a8 8 0 0 0 7 8" stroke="#fff" strokeWidth="4" {...trazo} /></Gota> },
   "Avance entre años": { fondo: PAPEL, dibujo: <><path d="M14 48V38h8v10zm13 0V31h8v17zm13 0V24h8v24z" className={claro} /><path d="m14 29 12-9 8 4 14-12m-9 0h9v9" stroke={AGUA} strokeWidth="4" {...trazo} /></> },
-  "Carga contaminante": { fondo: CIELO, dibujo: <><Fabrica /><Rio /></> },
-  Caudal: { fondo: CIELO, dibujo: <><Rio /><path d="M12 34q7-5 14 0t14 0 14 0M12 24q7-5 14 0t14 0 14 0" stroke={AGUA} strokeWidth="4.5" {...trazo} /></> },
+  "Carga contaminante": { fondo: CIELO, dibujo: <><path d="M-2 36 16 12l16 16 14-14 22 22v30H-2z" className={claro} /><path d="M37 24q-7 7 1 14T22 66h34q8-15-1-25T43 24z" fill={AGUA} /><path d="M23 35c9 0 13 4 12 12-1 7-7 9-6 19h-9c0-10 6-14 4-22z" fill={TIERRA} /><path d="M-2 31h19v13H-2z" fill={GRIS} /><path d="M16 28h7v19h-7z" fill="#3f4b53" /><path d="M46 45q4 6 0 13" stroke="#fff" strokeWidth="2.5" {...trazo} /></> },
+  Caudal: { fondo: CIELO, dibujo: <><path d="M-2 34 14 14l14 16 14-16 24 22v30H-2z" className={claro} /><path d="M25 28q-6 8 1 15T10 66h34q9-14 0-24T32 28z" fill={AGUA} /><path d="M29 36q-2 4 3 9t-2 14" stroke="#fff" strokeWidth="2.5" {...trazo} /><path d="M42 18h9v38h-9z" fill="#fff" stroke={GRIS} strokeWidth="2" /><path d="M43 25h4m-4 7h6m-6 7h4m-4 7h6" stroke={ROJO} strokeWidth="2.5" /></> },
   Incendios: { fondo: CIELO, dibujo: <Llama /> },
   "Páramo y áreas protegidas": { fondo: CIELO, dibujo: <><path d="M-2 48 18 26l14 14 14-14 20 22v18H-2z" className={claro} /><path d="M32 54V32" stroke={TIERRA} strokeWidth="7" {...trazo} /><path d="M32 32 20 27m12 5 12-5m-12 5-7-13m7 13 7-13m-7 13V15" className="stroke-cdmb-600" strokeWidth="5" {...trazo} /><circle cx="32" cy="30" r="4.5" fill={SOL} /></> },
 };

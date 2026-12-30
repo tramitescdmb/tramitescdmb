@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
-import { ejemploIca7, leerPeriodoPanorama, MALLA, panorama, periodosPanorama } from "@/lib/red-monitoreo-panorama";
+import { ejemploIca7, leerPeriodoPanorama, MALLA, panorama, periodosPanorama, rangoZonas } from "@/lib/red-monitoreo-panorama";
 import { cifrasPanel, fechasVista, subtitulo, totalJurisdiccion } from "@/lib/red-monitoreo-panorama-cifras";
 import { permisosAmbientales } from "@/lib/red-monitoreo-cruce-datos";
 import { avanceAgua } from "@/lib/red-monitoreo-avance-datos";
@@ -29,17 +29,17 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
   const periodos = await periodosPanorama();
   const periodo = leerPeriodoPanorama(sp, periodos?.limites);
   const [p, permisos, recorridos, avance, caudal] = await Promise.all([panorama(periodo), permisosAmbientales(), recorridosCargas(periodo), avanceAgua(periodo), caudalAgua(periodo)]);
-  // Las visitas se deciden con lo último que se midió, no con lo de un año pasado: las zonas no siguen el periodo elegido.
-  const hoy = periodo ? await panorama(null) : p;
-  const pasado = Boolean(periodo && hoy.rangoAgua && periodo.hasta < hoy.rangoAgua.hasta);
+  // Las visitas se deciden con el último año de muestras: las zonas no siguen el periodo elegido.
+  const deVisitas = await rangoZonas();
+  const hoy = deVisitas ? await panorama(deVisitas) : p;
+  const pasado = Boolean(periodo && deVisitas && periodo.hasta < deVisitas.hasta);
   const nombres = p.municipios.map((f) => f.municipio);
-  const [delPeriodo, alDia] = await Promise.all([detalleMunicipios(p, avance, nombres), periodo ? detalleMunicipios(hoy, avance, nombres) : null]);
-  const detalles = alDia ? Object.fromEntries(nombres.map((m) => [m, [...delPeriodo[m].filter((b) => b.vista !== "zonas"), ...alDia[m].filter((b) => b.vista === "zonas")]])) : delPeriodo;
+  const [delPeriodo, alDia] = await Promise.all([detalleMunicipios(p, avance, nombres), detalleMunicipios(hoy, avance, nombres)]);
+  const detalles = Object.fromEntries(nombres.map((m) => [m, [...delPeriodo[m].filter((b) => b.vista !== "zonas"), ...alDia[m].filter((b) => b.vista === "zonas")]]));
   const total = totalJurisdiccion(p);
   const ejemplo = await ejemploIca7(p.puntos, null);
-  const generales = sustentoPanorama(p, total, ejemplo);
-  const calculos = [...sustentoAvance(avance), ...sustentoCaudal(caudal), ...generales];
-  const deZonas = [...sustentoZonas(hoy), ...(periodo ? sustentoPanorama(hoy, totalJurisdiccion(hoy), null) : generales).filter((c) => c.vista === "carga" || c.titulo === "Objetivos de calidad del agua")];
+  const calculos = [...sustentoAvance(avance), ...sustentoCaudal(caudal), ...sustentoPanorama(p, total, ejemplo)];
+  const deZonas = [...sustentoZonas(hoy), ...sustentoPanorama(hoy, totalJurisdiccion(hoy), null).filter((c) => c.vista === "carga" || c.titulo === "Objetivos de calidad del agua")];
   const filas = [total, ...p.municipios];
   const bloques = Object.values(detalles).flat();
   const deVista = (k: ClaveVista) => (k === "zonas" ? deZonas : calculos.filter((c) => c.vista === k));

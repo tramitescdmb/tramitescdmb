@@ -156,6 +156,28 @@ const redes = unstable_cache(
   { revalidate: 3600, tags: [ETIQUETA_CACHE] },
 );
 
+/** Las zonas por visitar salen del último año con muestras de agua. Si apenas empieza y tiene menos de la mitad de los puntos del anterior, se usa el anterior. */
+export function anioZonas(puntosPorAnio: Record<string, number>): string | null {
+  const [ultimo, anterior] = Object.keys(puntosPorAnio).sort().reverse();
+  return ultimo ? (anterior && Number(ultimo) - Number(anterior) === 1 && puntosPorAnio[ultimo] < puntosPorAnio[anterior] / 2 ? anterior : ultimo) : null;
+}
+
+/** Las fechas de las muestras con las que se calculan las zonas, sin importar el periodo elegido. */
+export async function rangoZonas(): Promise<Rango | null> {
+  const { series } = await catalogoRed();
+  const ultima = series.filter((s) => s.estacionId.startsWith("MDC:") && s.parametro === "ICA7").reduce((m, s) => (s.hasta > m ? s.hasta : m), "");
+  if (!ultima) return null;
+  const anio = Number(ultima.slice(0, 4));
+  const puntos = await Promise.all([anio, anio - 1].map(async (a) => [String(a), (await puntosConMuestra(a)).length] as const));
+  const elegido = anioZonas(Object.fromEntries(puntos.filter(([, n]) => n)));
+  return { desde: `${elegido ?? anio}-01-01`, hasta: elegido === String(anio - 1) ? `${elegido}-12-31` : ultima };
+}
+const puntosConMuestra = unstable_cache(
+  (anio: number) => db.monitoreoDato.findMany({ where: { estacionId: { startsWith: "MDC:" }, parametro: "ICA7", fecha: { gte: new Date(`${anio}-01-01`), lte: new Date(`${anio}-12-31`) } }, distinct: ["estacionId"], select: { estacionId: true } }),
+  ["red-monitoreo-puntos-anio"],
+  { revalidate: 3600, tags: [ETIQUETA_CACHE] },
+);
+
 /** Años que se ofrecen con un toque; los anteriores se eligen por fecha. */
 const ANIOS = 10;
 
