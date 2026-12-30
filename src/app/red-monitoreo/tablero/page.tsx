@@ -92,7 +92,6 @@ function MapaCategorias({ titulo, detalle, rotulo, puntos, categorias, c, estaci
     return [{ id, nombre: e.nombre, parametro: c.parametro.codigo, cifra: { rotulo, texto, categoria }, lat: e.latitud, lon: e.longitud, href: `/red-monitoreo?${direccionRed({ ...filtrosDe(c), estacion: id })}`, elegida: false }];
   });
   if (ubicados.length === 0) return null;
-  const sinCoordenadas = puntos.length - ubicados.length;
   return (
     <TarjetaTablero icon={MapPin} titulo={titulo} detalle={detalle} className="print:hidden">
       <MapaEstaciones puntos={ubicados} alto="h-[34rem]" jurisdiccion />
@@ -105,7 +104,6 @@ function MapaCategorias({ titulo, detalle, rotulo, puntos, categorias, c, estaci
               {x.nombre} ({x.rango})
             </li>
           ))}
-        {sinCoordenadas > 0 && <li>Sin coordenadas: {sinCoordenadas}</li>}
       </ul>
     </TarjetaTablero>
   );

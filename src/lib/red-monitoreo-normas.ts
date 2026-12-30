@@ -30,7 +30,7 @@ export const NORMAS_AIRE: Norma[] = [
       },
       {
         cita: "Artículo 3, tabla 2",
-        dispone: "Niveles que rigen desde el 1 de enero de 2030: PM10 30, PM2.5 15 y NO₂ 40 µg/m³ anuales, y SO₂ 20 µg/m³ en 24 horas.",
+        dispone: "Límites más estrictos que serán obligatorios a partir del 1 de enero de 2030: PM10 30, PM2.5 15 y NO₂ 40 µg/m³ anuales, y SO₂ 20 µg/m³ en 24 horas.",
         uso: { texto: "Comparación de lo medido hoy con esos niveles.", ...LIMITES },
       },
       {

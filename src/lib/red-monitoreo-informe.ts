@@ -227,8 +227,8 @@ export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): 
             ? `Las estaciones con representatividad suficiente cumplieron el nivel máximo permisible anual (${limiteAnual} µg/m³).`
             : `Superaron el nivel máximo permisible anual (${limiteAnual} µg/m³): ${lista(sobreAnual.map((r) => `${nombre(r.estacionId)} (${cifra(r.media)} µg/m³)`))}.`,
           sobre2030.length === 0
-            ? `También cumplen el nivel anual exigible desde el 1 de enero de 2030 (${limiteAnual2030} µg/m³).`
-            : `Están por encima del nivel anual exigible desde el 1 de enero de 2030 (${limiteAnual2030} µg/m³): ${lista(sobre2030.map((r) => `${nombre(r.estacionId)} (${cifra(r.media)} µg/m³)`))}.`,
+            ? `También cumplen el nivel anual que será obligatorio a partir del 1 de enero de 2030 (${limiteAnual2030} µg/m³).`
+            : `Están por encima del nivel anual que será obligatorio a partir del 1 de enero de 2030 (${limiteAnual2030} µg/m³): ${lista(sobre2030.map((r) => `${nombre(r.estacionId)} (${cifra(r.media)} µg/m³)`))}.`,
         ]
       : []),
     ...(incompletas.length > 0 ? [`No alcanzaron la representatividad mínima del 75 %: ${lista(incompletas.map((r) => `${nombre(r.estacionId)} (${representa(r.representatividad)})`))}.`] : []),

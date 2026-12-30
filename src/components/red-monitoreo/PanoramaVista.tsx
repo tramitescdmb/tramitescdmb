@@ -18,6 +18,7 @@ import { ResumenTemas } from "@/components/red-monitoreo/ResumenTemas";
 import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import type { Bloque } from "@/lib/red-monitoreo-detalle";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
+import { EmblemaFicha } from "@/components/red-monitoreo/EmblemaFicha";
 import { DescripcionSeccion } from "@/components/red-monitoreo/DescripcionSeccion";
 import { AvanceCorrientes, PanelAvance } from "@/components/red-monitoreo/AvanceAgua";
 import { CaudalPuntos, PanelCaudal } from "@/components/red-monitoreo/CaudalAgua";
@@ -278,6 +279,14 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
             {nombres.map((n) => <option key={n}>{n}</option>)}
           </select>
         </label>
+        <Link prefetch={false} href={enlace("municipio", { nombre: elegido })} data-guia="ficha" className="flex items-center gap-3 border-b border-cdmb-300 bg-cdmb-100 px-4 py-2 text-cdmb-950 hover:bg-cdmb-200">
+          <EmblemaFicha className="h-12 w-12" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold leading-tight">Ficha ambiental{elegido && ` de ${elegido}`}</span>
+            <span className="block text-xs leading-snug">Todos los temas en una sola ficha, con descarga en PDF</span>
+          </span>
+          <ArrowRight className="h-5 w-5 flex-none" aria-hidden />
+        </Link>
         {enCarga && !punto && <PuntosCarga conTramites={permisos !== null} puntos={puntos.filter((p) => !elegido || p.municipio === elegido)} alElegir={(p) => elegir(p.municipio, p)} />}
         {enCaudal ? (filasAforo.length ? <PanelCaudal filas={filasAforo} fila={aforo} cerca={concesiones} km={km} alCambiar={setKm} alElegir={(p) => setTocado(p?.id ?? null)} volver={elegido ?? "la jurisdicción"} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">Ninguna muestra de estas fechas trae caudal.</p>) : enAvance ? (base ? <PanelAvance puntos={deAvance} punto={conAvance} anios={anios} base={base} actual={avance.actual} alCambiar={setAnioElegido} alElegir={(p) => setTocado(p?.id ?? null)} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">No hay un año anterior con los mismos puntos y parámetros. Elija arriba un periodo más reciente.</p>) : enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} proximos={proximos} alVolver={() => setZonaId(null)} /> : <PanelZonas vacias={!zonas.length} todas={delLugar} evaluados={prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} />) : cruce ? <PuntoCarga punto={cruce} nota={cruce.admite === null ? sinLimite(punto!.carga!) : null} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={elegido ?? "la jurisdicción"} /> :
         <dl className="flex-1 divide-y divide-stone-100">
@@ -306,10 +315,6 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
             Análisis
             <ArrowDown className="h-4 w-4" aria-hidden />
           </a>
-          <Link prefetch={false} href={enlace("municipio", { nombre: elegido })} title={`Ficha ambiental de ${elegido ?? "la jurisdicción"}`} className="flex flex-[2] items-center justify-center gap-1.5 rounded-md bg-cdmb-200 px-2 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
-            Ficha ambiental
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
         </div>
       </aside>
     </section>
