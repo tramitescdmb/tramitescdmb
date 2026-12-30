@@ -206,6 +206,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
     <section ref={marco} className={`grid border border-stone-200 bg-white lg:grid-cols-[minmax(0,1fr)_21rem] ${completa ? "h-screen grid-rows-[auto_auto_auto_minmax(0,1fr)]" : "rounded-md"} print:hidden`}>
       {enZonas ? (
         <p className="border-b border-stone-200 px-4 py-2 text-sm text-stone-800 lg:col-span-2"><strong className="font-semibold text-stone-900">Muestras de agua usadas:</strong> {fechas.zonas}, las más recientes</p>
+      ) : vista === "territorio" ? (
+        <p className="border-b border-stone-200 px-4 py-2 text-sm text-stone-800 lg:col-span-2"><strong className="font-semibold text-stone-900">Páramo y áreas protegidas:</strong> son límites del territorio y no cambian con las fechas</p>
       ) : (
         <div data-guia="periodo" className="relative z-20 border-b border-stone-200 px-4 py-2 lg:col-span-2">{children}</div>
       )}
