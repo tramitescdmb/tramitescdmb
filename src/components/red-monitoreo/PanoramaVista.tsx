@@ -283,7 +283,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           <EmblemaFicha className="h-12 w-12" />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold leading-tight">Ficha ambiental{elegido && ` de ${elegido}`}</span>
-            <span className="block text-xs leading-snug">Todos los temas en una sola ficha, lista para imprimir</span>
+            <span className="block text-xs leading-snug">Todos los temas en una sola ficha, con descarga en PDF</span>
           </span>
           <ArrowRight className="h-5 w-5 flex-none" aria-hidden />
         </Link>

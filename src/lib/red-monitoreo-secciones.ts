@@ -49,7 +49,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TODAS,
   },
   "Inferencia técnica": {
-    sirve: "Explicar en un concepto técnico o en una reunión por qué un valor es alto, y decidir qué verificar en campo.",
+    sirve: "Explicar en un concepto técnico por qué un valor es alto, y decidir qué verificar en campo.",
     uso: "«Resumen» trae la conclusión de todas las inferencias. En la lista se abre cada una con las cifras que la respaldan. La explicación es la más probable; no prueba la causa.",
     datos: TRES,
     tablas: TODAS,
@@ -135,7 +135,7 @@ export const SECCIONES: Record<string, Descripcion> = {
   "Ficha ambiental": {
     muestra: "Estado del aire, el agua, la carga contaminante, la lluvia, los incendios y las áreas de conservación, en una sola ficha.",
     sirve: "Soportar informes de gestión, mesas de trabajo con las alcaldías y visitas técnicas.",
-    uso: "Se eligen el periodo y el municipio. «Ficha (PDF)» la deja lista para imprimir.",
+    uso: "Se eligen el periodo y el municipio. «Ficha (PDF)» la descarga.",
     datos: "Red de monitoreo de la CDMB, NASA e IDEAM",
     tablas: `Aire: ${TABLAS.AIRE}. Agua: ${TABLAS.MDC}`,
   },
@@ -158,7 +158,7 @@ export const SECCIONES: Record<string, Descripcion> = {
   },
   "Constructor de informes": {
     sirve: "Armar un informe a la medida cuando los informes fijos no traen el cruce que necesita.",
-    uso: "Por ejemplo, el resumen de los 13 municipios para una reunión, o la carga contaminante de un solo municipio para un expediente. Se elige una plantilla y las fechas, se cambia lo necesario y se guarda.",
+    uso: "Se elige una plantilla y las fechas, se cambia lo necesario y se guarda.",
     datos: TRES,
     tablas: TODAS,
   },
@@ -191,7 +191,7 @@ export const SECCIONES: Record<string, Descripcion> = {
 export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: string }> = {
   relieve: {
     muestra: "Cómo están el aire, el agua, la lluvia, los incendios y las áreas de conservación en los 13 municipios.",
-    sirve: "Abrir una reunión de Dirección o con una alcaldía con las cifras del municipio a la vista: qué tan limpio está el aire, si el agua cumple, cuánto llovió, cuántos incendios hubo y cuánto páramo tiene.",
+    sirve: "Consultar las cifras de un municipio: qué tan limpio está el aire, si el agua cumple, cuánto llovió, cuántos incendios hubo y cuánto páramo tiene.",
     uso: "Al tocar un municipio, una estación o un punto se abre su ficha con las cifras. Debajo del mapa, «Situación por tema» dice qué está por fuera de la norma o de lo habitual, dónde es más crítico y qué seguimiento corresponde. «Relieve 3D» muestra las montañas. Las demás vistas muestran un solo tema.",
     datos: "Estaciones de aire y muestras de agua de la CDMB, satélites de la NASA y normales del IDEAM",
     tablas: `Aire: ${TABLAS.AIRE}. Agua: ${TABLAS.MDC}`,
@@ -205,7 +205,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
   },
   agua: {
     muestra: "De cada 100 resultados de laboratorio y de campo, cuántos cumplen el objetivo de calidad que la CDMB fijó para ese tramo de río o quebrada.",
-    sirve: "Responder en qué municipio, río o quebrada el agua incumple y por cuál parámetro. Es soporte para un concepto técnico o para una reunión con una alcaldía o una empresa de servicios públicos.",
+    sirve: "Responder en qué municipio, río o quebrada el agua incumple y por cuál parámetro. Es soporte para un concepto técnico.",
     uso: "Al tocar un punto sale qué porcentaje cumple y qué parámetro está más lejos del objetivo. Al tocar un municipio, debajo del mapa salen sus puntos, primero el de menor cumplimiento.",
     datos: "Muestras de agua de la CDMB, y acuerdos y resoluciones de objetivos de calidad",
     tablas: TABLAS.MDC,
@@ -220,7 +220,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
   carga: {
     muestra: "Cuántos kilogramos de contaminación lleva el río en un día por cada punto, y cuál es su carga máxima, la que puede llevar sin incumplir el objetivo de calidad. Si la supera, la diferencia es el exceso de carga. Se calcula así: caudal × concentración × 0,0864, según el Decreto 1553 de 2024.",
     sirve: "Saber cuántos kilogramos por día habría que reducir en cada río, fijar una meta y escoger qué vertimientos visitar primero.",
-    uso: "Al tocar un círculo se abre la cuenta de ese punto. Debajo del mapa hay una lista con el resumen para decidir, el exceso, el tramo donde aumenta, los trámites cercanos y el escenario de reducción. Cada cifra vale para el día de la muestra.",
+    uso: "Al tocar un círculo se abre la cuenta de ese punto. Debajo del mapa hay una lista con el resumen de la carga, el exceso, el tramo donde aumenta, los trámites cercanos y el escenario de reducción. Cada cifra vale para el día de la muestra.",
     datos: "El caudal medido en campo y la concentración que dio el laboratorio en la misma muestra. El límite sale de los acuerdos y resoluciones de objetivos de calidad. La carga no se mide: se calcula con esos datos",
     tablas: "mdc_datoscampo (caudal), mdc_resultmue (concentración), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
   },

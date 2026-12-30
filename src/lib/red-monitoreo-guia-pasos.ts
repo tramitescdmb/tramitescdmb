@@ -15,7 +15,7 @@ const PESTANAS_MINERIA: Paso = { en: 'nav[aria-label="Minería de datos"]', titu
 const NORMA: Paso = { en: '[data-guia="contenido"] nav[aria-label="Cumplimiento normativo"]', titulo: "Las normas", texto: "Una pestaña para el aire, otra para los episodios de contaminación, otra para el agua y otra con el texto de las normas.", haga: "Toque la que necesita." };
 const SATELITE: Paso = { en: 'nav[aria-label="Datos satelitales"]', titulo: "Los temas", texto: "Lluvia, temperatura, viento y polvo del aire. Sirven también para los municipios que tienen pocas estaciones.", haga: "Toque un tema." };
 const MES: Paso = { en: FILTROS, titulo: "El mes", texto: "Todo lo que sale debajo corresponde al mes elegido.", haga: "Elija el mes y pulse el botón." };
-const DESCARGAS: Paso = { en: '[data-guia="descargas"]', titulo: "Llevarse los datos", texto: "«Informe (PDF)» sale listo para imprimir o adjuntar a un expediente. «Descargar CSV» se abre en Excel y solo lo ven los funcionarios autorizados." };
+const DESCARGAS: Paso = { en: '[data-guia="descargas"]', titulo: "Descargas", texto: "«Informe (PDF)» descarga lo que muestra la pantalla. «Descargar CSV» descarga los datos; se abre en Excel y solo lo ven los funcionarios autorizados." };
 
 /** Por la dirección de la pantalla. La inferencia comparte dirección con el análisis y tiene su propia guía. */
 export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
@@ -24,12 +24,12 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     sigue: "/red-monitoreo/visor",
     pasos: [
       { en: 'nav[aria-label="Red de monitoreo"]', titulo: "El menú", texto: "Panorama resume los 13 municipios. Consulta de datos trae las mediciones. Cumplimiento normativo las compara con la norma. Análisis las interpreta. Informes las entrega en Word." },
-      { en: 'nav[aria-label="Panorama"]', titulo: "Las cuatro partes de Panorama", texto: "«Jurisdicción y municipios» es esta pantalla. «Ficha ambiental» reúne todos los temas de un municipio, para imprimir. «Tablero por red» resume el aire, el agua o la lluvia por separado. «Visor» es el mapa con todas las estaciones, para buscar, medir y descargar." },
+      { en: 'nav[aria-label="Panorama"]', titulo: "Las cuatro partes de Panorama", texto: "«Jurisdicción y municipios» es esta pantalla. «Ficha ambiental» reúne todos los temas de un municipio. «Tablero por red» resume el aire, el agua o la lluvia por separado. «Visor» es el mapa con todas las estaciones, para buscar, medir y descargar." },
       { en: '[data-guia="periodo"]', titulo: "Las fechas", texto: "Mandan sobre toda la pantalla: el mapa, las cifras y las tablas corresponden a estas fechas.", haga: "Elija las fechas o deje las que trae." },
       { en: '[aria-label="Vista del mapa"]', titulo: "El tema del mapa", texto: "Cada botón cambia el mapa a un solo tema. «Zonas por visitar» dice dónde ir primero. «Carga contaminante» dice cuántos kilogramos de contaminación lleva el río.", haga: "Toque un tema y mire cómo cambia el mapa." },
       { en: '[data-guia="mapa"]', titulo: "El mapa", texto: "Al tocar un municipio, un punto o un número se abre un cuadro con sus datos.", haga: "Toque cualquier municipio." },
       { en: '[data-guia="leyenda"]', titulo: "Los colores", texto: "Aquí se lee lo que significa cada color del tema elegido." },
-      { en: '[data-guia="panel"]', titulo: "Las cifras", texto: "Resumen de la jurisdicción o del municipio elegido. El botón con el emblema verde abre su ficha ambiental, lista para imprimir.", haga: "Cambie el municipio en la lista." },
+      { en: '[data-guia="panel"]', titulo: "Las cifras", texto: "Resumen de la jurisdicción o del municipio elegido. El botón con el emblema verde abre su ficha ambiental.", haga: "Cambie el municipio en la lista." },
       { en: '[data-guia="interpretacion"]', titulo: "La interpretación", texto: "Explica en palabras lo que muestra el mapa. Cambia con el tema, el municipio y las fechas." },
       { ...LISTA(""), texto: "En Resumen están la situación de cada tema, con el sitio más crítico y el seguimiento, y el estado de cada municipio. En Carga contaminante están el resumen, el exceso de cada punto, la cuenta, el tramo donde aumenta, los trámites cercanos y el escenario. Cada nombre abre uno." },
     ],
@@ -40,7 +40,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     pasos: [
       { en: '[data-guia="municipio"]', titulo: "Fechas y municipio", texto: "La ficha reúne el aire, el agua, la lluvia, los incendios y las áreas de conservación de un municipio o de toda la jurisdicción.", haga: "Elija el municipio y las fechas." },
       LISTA("La interpretación, la carga contaminante y su cálculo, el cumplimiento de cada punto y su última medición."),
-      { en: '[data-guia="descargas"]', titulo: "Imprimir la ficha", texto: "«Ficha (PDF)» la deja lista para una reunión o una visita." },
+      { en: '[data-guia="descargas"]', titulo: "Descargar la ficha", texto: "«Ficha (PDF)» descarga la ficha en PDF." },
     ],
   },
   "/red-monitoreo/tablero": {
