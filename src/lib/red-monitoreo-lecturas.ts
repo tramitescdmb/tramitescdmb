@@ -115,6 +115,8 @@ export function lecturaSemanal(m: Mineria, { p, unidad }: Contexto): Lectura {
   const [mayor, menor] = [Math.max(...xs), Math.min(...xs)];
   const [iMayor, iMenor] = [xs.indexOf(mayor), xs.indexOf(menor)];
   const relevante = 1 - menor / mayor >= RELEVANTE;
+  /** W de Kendall de 0,3 o más: el orden de los días es parecido de una semana a otra. */
+  const constante = m.pSemana !== null && m.pSemana.valor / (m.pSemana.n * 6) >= 0.3;
   const finDeSemana = Math.min(xs[5], xs[6]) === menor;
   const [habiles, descanso] = [xs.slice(0, 5).reduce((s, x) => s + x, 0) / 5, (xs[5] + xs[6]) / 2];
   const rango = `entre ${numero(menor)} ${unidad} los ${losDias(iMenor)} y ${numero(mayor)} ${unidad} los ${losDias(iMayor)}`;
@@ -131,7 +133,7 @@ export function lecturaSemanal(m: Mineria, { p, unidad }: Contexto): Lectura {
           ? `No hay un patrón semanal ${de}: los promedios van ${rango}, pero el orden de los días cambia de una semana a otra.`
           : !relevante
             ? `Los promedios ${de} son casi iguales los siete días: van ${rango}, una diferencia menor del 5 %.`
-            : `El ciclo semanal ${de} se repite: los promedios van ${rango}.${finDeSemana ? " El valor más bajo cae en fin de semana, lo que coincide con menos tránsito y menos actividad laboral." : ""}`,
+            : `Hay diferencias entre los días de la semana: los promedios ${de} van ${rango}.${constante ? "" : " No todas las semanas siguen ese orden."}${finDeSemana ? " El valor más bajo cae en fin de semana, lo que coincide con menos tránsito y menos actividad laboral." : ""}`,
   };
 }
 

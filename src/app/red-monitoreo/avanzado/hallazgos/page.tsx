@@ -6,7 +6,7 @@ import { parametroDe, REDES, type Red } from "@/lib/red-monitoreo";
 import { MESES, numero } from "@/lib/red-monitoreo-estadistica";
 import { lista, plural, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { nombreCorto } from "@/lib/red-monitoreo-comentarios";
-import { CAMBIO_ANOMALO, diasDelMes, TIPOS, type Hallazgo } from "@/lib/red-monitoreo-hallazgos";
+import { CAMBIO_ANOMALO, diasDelMes, textoCambioMes, TIPOS, type Hallazgo } from "@/lib/red-monitoreo-hallazgos";
 import { hallazgosDelMes } from "@/lib/red-monitoreo-hallazgos-datos";
 import { sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
 import { municipioEstacion } from "@/lib/red-monitoreo-visor-datos";
@@ -174,7 +174,7 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
                 clave: f.estacionId,
                 etiqueta: estaciones.has(f.estacionId) ? nombreCorto(estaciones.get(f.estacionId)!) : f.estacionId,
                 valor: f.cambio,
-                texto: signo(f.cambio, porcentaje(f.cambio)),
+                texto: f.cambio >= 1 ? textoCambioMes(f.cambio) : signo(f.cambio, porcentaje(f.cambio)),
                 nota: plural(f.anios, "año", "años"),
                 titulo: `${nombre(f.estacionId)}: ${numero(f.valor)} ${p.unidad} en el mes; promedio de los años anteriores ${numero(f.historico)} ${p.unidad}`,
                 apagada: Math.abs(f.cambio) < CAMBIO_ANOMALO,

@@ -10,7 +10,7 @@ import { decimales, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { ARCHIVO, DIAS_INCENDIOS } from "@/lib/red-monitoreo-incendios";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { esConfiable, MEJORA_MINIMA, MESES_COMPROBADOS } from "@/lib/red-monitoreo-pronostico";
-import { advertencias, conclusionConfiabilidad, conclusionDiaria, conclusionError, conclusionEstacion, conclusionRed, probabilidad, razones, type Conclusion } from "@/lib/red-monitoreo-pronostico-conclusiones";
+import { conclusionConfiabilidad, conclusionDiaria, conclusionError, conclusionEstacion, conclusionRed, datosEstimacion, probabilidad, razones, type Conclusion } from "@/lib/red-monitoreo-pronostico-conclusiones";
 import { DIAS_PRONOSTICO, pronosticoAire, PRONOSTICABLES } from "@/lib/red-monitoreo-pronostico-datos";
 import { TarjetaTablero } from "@/components/tablero";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
@@ -95,19 +95,18 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
 
       {confiables.length === 0 && (
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">
-          {recientes ? `Ninguna estación pasa la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "El SIC no pudo consultar los incendios de los últimos días en el servidor de la NASA. El pronóstico se publica cuando los reciba."}
+          {recientes ? `Ninguna estación pasa la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "El SIC no pudo consultar los puntos de calor de los últimos días en el servidor de la NASA. El pronóstico se publica cuando los reciba."}
         </p>
       )}
       {confiables.length > 0 && (
-        <section aria-label="Alcance de la estimación" className="grid gap-px overflow-hidden rounded-md border border-amber-300 bg-amber-300 sm:grid-cols-3 [print-color-adjust:exact]">
-          {advertencias(confiables, p, ultimaMedicion).map((x) => (
-            <div key={x.titulo} className="bg-amber-50 px-4 py-2.5 text-sm text-stone-800">
-              <p className="text-xs font-semibold text-amber-900">{x.titulo}</p>
-              <p className="font-semibold text-stone-900">{x.cifra}</p>
-              <p className="mt-0.5 text-xs leading-relaxed">{x.texto}</p>
+        <dl aria-label="Datos de la estimación" className="flex flex-wrap gap-x-8 gap-y-1 rounded-md border border-stone-200 bg-white px-4 py-2 text-sm">
+          {datosEstimacion(confiables, p, ultimaMedicion).map(([rotulo, valor]) => (
+            <div key={rotulo} className="flex gap-1.5">
+              <dt className="text-stone-600">{rotulo}:</dt>
+              <dd className="font-semibold text-stone-900">{valor}</dd>
             </div>
           ))}
-        </section>
+        </dl>
       )}
       <UnoALaVez
         rotulo="Resultados del pronóstico"
@@ -116,8 +115,8 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
         <TarjetaTablero icon={CalendarClock} titulo={fechas.length === DIAS_PRONOSTICO ? `ICA del aire estimado, del ${diaMes(fechas[0])} al ${diaMes(fechas[fechas.length - 1])}` : "ICA del aire estimado para los próximos días"} descripcion={`${p.nombre}. Valores estimados, no medidos.`} detalle={
           <Presentacion
             item={{
-              algoritmo: "Regresión por mínimos cuadrados con los incendios de los últimos cinco días y el ciclo anual",
-              mide: `ICA del aire estimado en cada estación a partir de los incendios que detectó el satélite.${fechas.length < DIAS_PRONOSTICO ? " Solo salen los días en que el método pasa la comprobación con lo medido." : ""}`,
+              algoritmo: "Regresión por mínimos cuadrados con los puntos de calor de los últimos cinco días y el ciclo anual",
+              mide: `ICA del aire estimado en cada estación a partir de los puntos de calor que detectó el satélite.${fechas.length < DIAS_PRONOSTICO ? " Solo salen los días en que el método pasa la comprobación con lo medido." : ""}`,
               objetivo: "Estimar si el aire podría superar el nivel máximo permisible y con qué probabilidad.",
             }}
           />
@@ -213,7 +212,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                 <GraficaEstimada puntos={diarios} unidad={unidad} titulo={`${p.nombre} medido y estimado en ${elegida.estacion.nombre}`} limite={p.limite?.valor} />
                 <Cierre conclusion={conclusionDiaria(diarios, p)} />
               </Bloque>
-              <Bloque titulo={`Error medio por estación (${unidad}) y, entre paréntesis, cuánto lo reducen los incendios frente a usar solo la temporada del año`}>
+              <Bloque titulo={`Error medio por estación (${unidad}) y, entre paréntesis, cuánto lo reducen los puntos de calor frente a usar solo la temporada del año`}>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[48rem] text-sm">
                     <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
@@ -251,7 +250,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                               </>
                             ) : (
                               <td colSpan={9} className="px-2 text-right text-stone-600">
-                                Menos de un año de datos en común con el archivo de incendios
+                                Menos de un año de datos en común con el archivo de puntos de calor
                               </td>
                             )}
                           </tr>

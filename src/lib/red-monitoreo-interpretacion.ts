@@ -62,7 +62,7 @@ export function interpretar(p: Panorama, f: FilaMunicipio): Record<ClaveVista, s
     caudal: [],
     lluvia: lluvia(p, f, lugar, total),
     incendios: incendios(p, f, lugar, total),
-    territorio: f.paramo && f.protegida ? ["Un mismo terreno puede ser páramo y área protegida a la vez, por eso las dos superficies no se suman."] : [],
+    territorio: f.paramo + f.protegida > f.conservacion ? [`${numero(f.paramo + f.protegida - f.conservacion)} hectáreas son páramo y área protegida a la vez. En el total se cuentan una sola vez.`] : [],
   };
 }
 
@@ -105,7 +105,7 @@ function lluvia(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): s
 }
 
 function incendios(p: Panorama, f: FilaMunicipio, lugar: string, total: boolean): string[] {
-  if (f.incendios === null || !p.rangoIncendios) return ["El periodo queda por fuera del archivo de incendios, que empieza en 2022."];
+  if (f.incendios === null || !p.rangoIncendios) return ["El periodo queda por fuera del archivo de puntos de calor, que empieza en 2022."];
   const orden = [...p.municipios].sort((a, b) => b.incendios! - a.incendios!);
   if (!f.incendios) return [`El satélite no detectó puntos de calor en ${lugar}.`];
   return [

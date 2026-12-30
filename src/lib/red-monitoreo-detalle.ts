@@ -283,7 +283,7 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
   const sinVereda = focos.length - conNombre.reduce((t, v) => t + v.xs.length, 0);
   return {
     vista: "incendios",
-    nombre: "Incendios por vereda",
+    nombre: "Puntos de calor por vereda",
     icono: "Incendios",
     titulo: `Puntos de calor de ${lugar} por vereda y año`,
     fechas: `${fechaTexto(desde)} a ${fechaTexto(hasta)}`,
@@ -307,7 +307,8 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
 export function pesoTerritorial(municipios: FilaMunicipio[], municipio: string): Bloque | null {
   const f = municipios.find((x) => x.municipio === municipio);
   if (!f) return null;
-  const temas = ([["Páramo", "paramo"], ["Áreas protegidas", "protegida"]] as const).map(([nombre, k]) => ({ nombre, ha: f[k], parte: f[k] / f.hectareas, puesto: municipios.filter((x) => x[k] > f[k]).length + 1 }));
+  const capas = [["Páramo", "paramo"], ["Áreas protegidas", "protegida"], ...(f.paramo && f.protegida ? [["Las dos, sin contar doble", "conservacion"] as const] : [])] as const;
+  const temas = capas.map(([nombre, k]) => ({ nombre, ha: f[k], parte: f[k] / f.hectareas, puesto: municipios.filter((x) => x[k] > f[k]).length + 1 }));
   const [paramo] = temas;
   return {
     vista: "territorio",
@@ -328,7 +329,7 @@ export function pesoTerritorial(municipios: FilaMunicipio[], municipio: string):
       `${municipio} tiene ${entero(f.hectareas)} hectáreas en total. ${paramo.ha ? `De ellas, ${entero(paramo.ha)} son páramo.${paramo.puesto === 1 ? " Es el municipio con más páramo de la jurisdicción." : ""}` : "Ninguna es páramo."}`,
       ...(paramo.ha ? ["El páramo retiene agua y la entrega poco a poco a los ríos en época seca. Su conservación sostiene el caudal de las corrientes que nacen allí."] : []),
     ],
-    nota: "Un mismo terreno puede ser páramo y área protegida a la vez.",
+    nota: f.paramo && f.protegida ? "Un mismo terreno puede ser páramo y área protegida a la vez. En la última fila se cuenta una sola vez." : undefined,
   };
 }
 
@@ -372,9 +373,9 @@ export function frenteAJurisdiccion(municipios: FilaMunicipio[], total: FilaMuni
   if (!f) return null;
   const temas: { nombre: string; /** Cómo se dice en la lectura. Null si tener más o menos no es mejor ni peor. */ corto: string | null; de: (x: FilaMunicipio) => number | null; texto: (n: number) => string; orden: string; mayor: boolean }[] = [
     { nombre: "Cumplimiento de los objetivos de calidad", corto: "el cumplimiento de los objetivos de calidad", de: (x) => (x.agua?.evaluados ? x.agua.cumplen / x.agua.evaluados : null), texto: (n) => `${Math.floor(n * 100)} %`, orden: "de mayor a menor cumplimiento", mayor: true },
-    { nombre: "ICA7 central del agua", corto: "la calidad del agua (ICA7)", de: (x) => x.agua?.mediana ?? null, texto: (n) => n.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), orden: "de mejor a peor calidad", mayor: true },
+    { nombre: "ICA7 del agua, valor central", corto: "la calidad del agua (ICA7)", de: (x) => x.agua?.mediana ?? null, texto: (n) => n.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), orden: "de mejor a peor calidad", mayor: true },
     { nombre: LLUVIA, corto: null, de: (x) => (x.lluvia ? x.lluvia.mm / x.lluvia.normal : null), texto: pct, orden: "de más a menos lluvia", mayor: true },
-    { nombre: "Puntos de calor por 10.000 hectáreas", corto: "los incendios por superficie", de: (x) => (x.incendios === null ? null : (x.incendios / x.hectareas) * 10_000), texto: (n) => numero(Math.round(n * 10) / 10), orden: "de menos a más incendios", mayor: false },
+    { nombre: "Puntos de calor por 10.000 hectáreas", corto: "los puntos de calor por superficie", de: (x) => (x.incendios === null ? null : (x.incendios / x.hectareas) * 10_000), texto: (n) => numero(Math.round(n * 10) / 10), orden: "de menos a más puntos de calor", mayor: false },
     { nombre: "Parte del territorio en páramo", corto: null, de: (x) => x.paramo / x.hectareas, texto: pct, orden: "de más a menos páramo", mayor: true },
   ];
   const filas = temas.flatMap((t) => {

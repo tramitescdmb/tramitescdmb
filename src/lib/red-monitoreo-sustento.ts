@@ -137,7 +137,6 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
   const lugar = f.municipio || "la jurisdicción";
   const delLugar = p.puntos.filter((x) => (f.municipio ? x.municipio === f.municipio : x.municipio));
   const estacion = delLugar.filter((x) => x.red === "AIRE").sort((a, b) => b.medido - a.medido)[0];
-  const mayorCapa = Math.max(f.paramo, f.protegida);
   const calculos: Calculo[] = [];
 
   if (estacion) {
@@ -272,11 +271,15 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       algoritmo: "Superposición de capas geográficas sobre una malla de 330 m",
       mide: "Parte del territorio que está en páramo y parte que está en áreas protegidas.",
       objetivo: "Mostrar cuánto territorio de conservación tiene cada municipio.",
-      formulas: [{ latex: tex`P = \frac{H_{capa}}{H_{total}} \times 100`, explica: "Las dos capas se superponen, por eso no se suman: la tabla y el mapa usan la mayor." }],
-      ejemplo: { titulo: `${f.paramo > f.protegida ? "Páramo" : "Áreas protegidas"} en ${lugar}`, latex: tex`P = \frac{${cifra(mayorCapa)}}{${cifra(f.hectareas)}} \times 100 = ${cifra((mayorCapa / f.hectareas) * 100, 1)}\ \%` },
+      formulas: [
+        { latex: tex`H_{\text{cons}} = H_{\text{páramo}} + H_{\text{protegida}} - H_{\text{ambas}}`, explica: "Las dos capas se cruzan. Lo que es páramo y área protegida a la vez se resta una vez, para no contarlo doble." },
+        { latex: tex`P = \frac{H_{\text{cons}}}{H_{\text{total}}} \times 100`, explica: "Parte del territorio en páramo o en área protegida." },
+      ],
+      ejemplo: { titulo: `En ${lugar}`, latex: tex`P = \frac{${cifra(f.conservacion)}}{${cifra(f.hectareas)}} \times 100 = ${cifra((f.conservacion / f.hectareas) * 100, 1)}\ \%` },
       datos: [
-        { simbolo: "H_{capa}", que: "Hectáreas en páramo y en áreas protegidas", fuente: "Capas de páramos y áreas protegidas del Visor", valor: `${exacto(f.paramo)} y ${exacto(f.protegida)} ha` },
-        { simbolo: "H_{total}", que: "Hectáreas del territorio", fuente: "Límites municipales del Visor", valor: `${exacto(f.hectareas)} ha` },
+        { simbolo: tex`H_{\text{páramo}},\ H_{\text{protegida}}`, que: "Hectáreas en páramo y en áreas protegidas", fuente: "Capas de páramos y áreas protegidas del Visor", valor: `${exacto(f.paramo)} y ${exacto(f.protegida)} ha` },
+        { simbolo: tex`H_{\text{ambas}}`, que: "Hectáreas que son las dos cosas", fuente: "Cruce de las dos capas", valor: `${exacto(f.paramo + f.protegida - f.conservacion)} ha` },
+        { simbolo: tex`H_{\text{total}}`, que: "Hectáreas del territorio", fuente: "Límites municipales del Visor", valor: `${exacto(f.hectareas)} ha` },
         { simbolo: tex`\text{Altura}`, que: "Alturas mínima y máxima, y relieve del mapa", fuente: "Modelo de elevación SRTM", valor: `${exacto(f.baja)} a ${exacto(f.alta)} m` },
       ],
   });

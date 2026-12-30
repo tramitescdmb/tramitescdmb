@@ -46,6 +46,9 @@ export function compararMes(filas: MesEstacion[], mes: string, acumulado: boolea
   return { estacionId: actual.estacionId, valor, historico, cambio: valor / historico - 1, anios: otros.length, record };
 }
 
+/** Del doble en adelante, «12 veces» se entiende mejor que «1.138 %». */
+export const textoCambioMes = (cambio: number) => (cambio >= 1 ? `${numero(Math.round((1 + cambio) * 10) / 10)} veces` : porcentaje(cambio));
+
 /** 37,04 no debe leerse como 37 cuando el límite es 37. */
 const dosDecimales = (v: number) => v.toLocaleString("es-CO", { maximumFractionDigits: 2 });
 
@@ -70,10 +73,10 @@ export function hallazgosDiarios(p: Parametro, filas: MesEstacion[], mes: string
   const c = compararMes(filas, mes, p.acumulado === true);
   if (c) {
     const que = p.acumulado ? "El total" : "El promedio";
-    const frente = `${que} del mes es ${numero(c.valor)} ${unidad}, ${porcentaje(c.cambio)} ${c.cambio > 0 ? "más" : "menos"} que el promedio de los años anteriores de ${numero(c.historico)} ${unidad}`;
+    const frente = `${que} del mes es ${numero(c.valor)} ${unidad}. El promedio de los años anteriores es ${numero(c.historico)} ${unidad}: la diferencia es de ${numero(Math.abs(c.valor - c.historico))} ${unidad} ${c.cambio > 0 ? "más" : "menos"} (${textoCambioMes(c.cambio)})`;
     const verificar = p.acumulado ? "" : pedirVerificacion(c.valor, c.historico, "lo usual");
     if (c.record) salida.push({ ...base, tipo: "record", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Es el más ${c.record} de ese mes en ${plural(c.anios + 1, "año", "años")} con datos.${verificar}` });
-    else if (Math.abs(c.cambio) >= CAMBIO_ANOMALO) salida.push({ ...base, tipo: "anomalia", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente} (${plural(c.anios, "año anterior", "años anteriores")}).${verificar}` });
+    else if (Math.abs(c.cambio) >= CAMBIO_ANOMALO) salida.push({ ...base, tipo: "anomalia", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Se compara con ${plural(c.anios, "año anterior", "años anteriores")}.${verificar}` });
   }
   const dias = diasDelMes(mes);
   const n = actual?.n ?? 0;
@@ -101,7 +104,7 @@ export function hallazgosIca7(p: Parametro, estacionId: string, muestras: Dia[],
           parametro: p.codigo,
           magnitud: Math.abs(m.valor - usual),
           sentido: b < a ? "desmejora" : "mejora",
-          texto: `El ICA7 de la muestra es ${textoIca7(m.valor)}, categoría ${CATEGORIAS_AGUA[b].nombre.toLowerCase()}. La mediana de ${plural(previas.length, "muestra anterior", "muestras anteriores")} es ${textoIca7(usual)}, categoría ${CATEGORIAS_AGUA[a].nombre.toLowerCase()}. Una sola muestra no indica un cambio sostenido.`,
+          texto: `El ICA7 de la muestra es ${textoIca7(m.valor)}, categoría ${CATEGORIAS_AGUA[b].nombre.toLowerCase()}. La mediana de ${plural(previas.length, "muestra anterior", "muestras anteriores")} es ${textoIca7(usual)}, categoría ${CATEGORIAS_AGUA[a].nombre.toLowerCase()}, con valores entre ${textoIca7(Math.min(...previas))} y ${textoIca7(Math.max(...previas))}. Una sola muestra no indica un cambio sostenido.`,
         },
       ];
     });

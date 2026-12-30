@@ -383,7 +383,7 @@ export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; 
       cargaDbo("texto", 3, { texto: "# Carga contaminante\nEs la cantidad de contaminante que lleva el río en un día. La DBO5 mide la materia orgánica, como la de las aguas residuales. [resumen]" }),
       cargaDbo("torta", 1, { titulo: "Muestras frente a la carga máxima" }),
       cargaDbo("barras", 2),
-      incendios("texto", 3, { texto: "# Incendios\nPuntos de calor que detecta el satélite dentro de los municipios. [resumen]" }),
+      incendios("texto", 3, { texto: "# Puntos de calor\nPuntos de calor que detecta el satélite dentro de los municipios. [resumen]" }),
       incendios("columnas", 1),
       incendios("barras", 2, { por: "municipio" }),
       lluviaSat("texto", 3, { texto: "# Lluvia\nEstimación por satélite, que cubre también los municipios sin estación. [resumen]" }),
@@ -424,7 +424,7 @@ export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; 
     detalle: "Incendios y lluvia de cada municipio, vistos por satélite.",
     periodo: "5",
     piezas: [
-      incendios("texto", 3, { texto: "# Incendios\nPuntos de calor que detecta el satélite dentro de los municipios. [resumen]\n\n[comparación]" }),
+      incendios("texto", 3, { texto: "# Puntos de calor\nPuntos de calor que detecta el satélite dentro de los municipios. [resumen]\n\n[comparación]" }),
       incendios("columnas", 1),
       incendios("columnas", 2, { por: "temporada" }),
       incendios("barras", 1, { por: "municipio" }),

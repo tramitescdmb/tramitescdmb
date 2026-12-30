@@ -46,7 +46,7 @@ const filas = Math.ceil((Math.max(...M.map((m) => m.caja[3])) + PASO - sur) / PA
 
 const alturas = new Int16Array(filas * columnas);
 const de = new Uint8Array(filas * columnas);
-const territorio = Object.fromEntries(M.map((m) => [m.nombre, { hectareas: 0, paramo: 0, protegida: 0, baja: Infinity, alta: -Infinity }]));
+const territorio = Object.fromEntries(M.map((m) => [m.nombre, { hectareas: 0, paramo: 0, protegida: 0, conservacion: 0, baja: Infinity, alta: -Infinity }]));
 for (let f = 0; f < filas; f++) {
   const lat = sur + f * PASO;
   const ha = ((PASO * 110_574) * (PASO * 111_320 * Math.cos((lat * Math.PI) / 180))) / 10_000;
@@ -59,13 +59,16 @@ for (let f = 0; f < filas; f++) {
     if (k < 0) continue;
     const t = territorio[M[k].nombre];
     t.hectareas += ha;
-    if (P.some((x) => dentro(x, lat, lon))) t.paramo += ha;
-    if (A.some((x) => dentro(x, lat, lon))) t.protegida += ha;
+    const [enParamo, enProtegida] = [P, A].map((capa) => capa.some((x) => dentro(x, lat, lon)));
+    if (enParamo) t.paramo += ha;
+    if (enProtegida) t.protegida += ha;
+    // Donde se cruzan se cuenta una sola vez.
+    if (enParamo || enProtegida) t.conservacion += ha;
     t.baja = Math.min(t.baja, alturas[i]);
     t.alta = Math.max(t.alta, alturas[i]);
   }
 }
-for (const t of Object.values(territorio)) for (const k of ["hectareas", "paramo", "protegida"]) t[k] = Math.round(t[k]);
+for (const t of Object.values(territorio)) for (const k of ["hectareas", "paramo", "protegida", "conservacion"]) t[k] = Math.round(t[k]);
 
 await writeFile(new URL("../../public/geo/relieve_cdmb.bin", import.meta.url), Buffer.concat([Buffer.from(alturas.buffer), Buffer.from(de.buffer)]));
 await writeFile(

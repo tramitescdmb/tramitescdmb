@@ -41,7 +41,7 @@ const cargado = unstable_cache(
 
 const TECNICAS: [string, string, string, string][] = [
   ["Prueba de Mann-Kendall (regional con varias estaciones) y pendiente de Sen", "Si un parámetro sube o baja entre años, comparando cada estación consigo misma.", "Análisis estadístico", "/red-monitoreo/mineria"],
-  ["Prueba de Kruskal-Wallis", "Si hay meses que cada año son más altos o temporadas de lluvia.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Prueba de Kruskal-Wallis", "Si hay diferencias entre los meses del año o temporadas de lluvia.", "Análisis estadístico", "/red-monitoreo/mineria"],
   ["Prueba de Friedman", "Si el valor cambia según el día de la semana.", "Análisis estadístico", "/red-monitoreo/mineria"],
   ["Prueba U de Mann-Whitney", "Si la concentración cambia entre días con y sin lluvia.", "Análisis estadístico", "/red-monitoreo/mineria"],
   ["Conteo por umbral y racha más larga", "Días sobre el límite de la Resolución 2254 y cuántos se presentaron seguidos.", "Análisis estadístico", "/red-monitoreo/mineria"],
@@ -52,8 +52,8 @@ const TECNICAS: [string, string, string, string][] = [
   ["Distribución de Gumbel", "Cada cuántos años se repite una lluvia diaria extrema.", "Inferencia técnica", "/red-monitoreo/mineria?red=RHC&vista=inferencia"],
   ["Pérdida ponderada del ICA7", "Qué variable reduce más la calidad del agua.", "Inferencia técnica", "/red-monitoreo/mineria?red=MDC&parametro=ICA7&vista=inferencia"],
   ["Reglas de comparación con la norma y los meses anteriores", "Meses, estaciones y puntos que se apartan de lo usual.", "Hallazgos del mes", "/red-monitoreo/avanzado/hallazgos"],
-  ["Cruce de concentraciones con incendios", "Si los días de aire más contaminado coincidieron con quemas.", "Incendios y calidad del aire", "/red-monitoreo/avanzado/incendios"],
-  ["Regresión con incendios, comprobada con datos no usados en el ajuste", "ICA del aire estimado a cuatro días y su margen de error.", "Pronóstico del aire", "/red-monitoreo/avanzado/pronostico"],
+  ["Cruce de concentraciones con puntos de calor", "Si los días de aire más contaminado coincidieron con más puntos de calor.", "Incendios y calidad del aire", "/red-monitoreo/avanzado/incendios"],
+  ["Regresión con puntos de calor, comprobada con datos no usados en el ajuste", "ICA del aire estimado a cuatro días y su margen de error.", "Pronóstico del aire", "/red-monitoreo/avanzado/pronostico"],
   ["Índice de calidad del aire (Resolución 2254 de 2017)", "Categoría de cada día, desde Buena hasta Peligrosa.", "Tablero", "/red-monitoreo/tablero"],
   ["Índice de calidad del agua ICA7", "Categoría de cada muestra y efecto de reducir la carga contaminante.", "Simulador del ICA7", "/red-monitoreo/avanzado/simulador"],
 ];
@@ -76,7 +76,7 @@ export default async function ProcesamientoPage() {
     { icono: Database, titulo: "Carga", texto: "El SIC consulta una vez al día la base institucional de la CDMB. Las mediciones no se cargan en tiempo real." },
     { icono: ShieldCheck, titulo: "Control de calidad", texto: "No entra lo que no tiene estación, fecha válida o un valor posible; cada rechazo queda con su motivo. Un día con menos de 18 horas válidas no entra al ICA del aire." },
     { icono: FolderTree, titulo: "Organización", texto: `Queda un registro por estación, parámetro y día. Con las muestras de corrientes se calculan ${cifra(calculados)} valores de índices (ICA7, ICOMI, ICOMO e ICOSUS); con los datos por hora del aire, los máximos de 1 y 8 horas y los niveles de prevención, alerta y emergencia. Se guarda una copia en CSV con sus metadatos.` },
-    { icono: Blend, titulo: "Integración de fuentes", texto: "Las mediciones se cruzan con los incendios que detecta el satélite NOAA-20 (NASA FIRMS), el índice de El Niño de la NOAA y los límites de cada norma." },
+    { icono: Blend, titulo: "Integración de fuentes", texto: "Las mediciones se cruzan con los puntos de calor que detecta el satélite NOAA-20 (NASA FIRMS), el índice de El Niño de la NOAA y los límites de cada norma." },
     { icono: Calculator, titulo: "Cálculo", texto: "Las comparaciones, inferencias y pronósticos se calculan al hacer cada consulta, sobre el periodo que se elija." },
     { icono: FileOutput, titulo: "Entrega", texto: "Resultados en pantalla y en mapa, informes en Word o PDF y descarga de datos en CSV." },
   ];
@@ -93,7 +93,7 @@ export default async function ProcesamientoPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicador icon={Database} valor={cifra(suma(sinRepetidas(medidas)))} etiqueta="Registros diarios medidos" />
         <Indicador icon={Clock} valor={cifra(horas)} etiqueta="Datos horarios válidos de las estaciones automáticas" tono="cielo" />
-        <Indicador icon={Satellite} valor={cifra(incendios.region)} etiqueta={`Puntos de calor de la región, ${ARCHIVO.desde.slice(0, 4)} a ${ARCHIVO.hasta.slice(0, 4)}`} tono="ambar" />
+        <Indicador icon={Satellite} valor={cifra(incendios.region)} etiqueta={`Puntos de calor en la jurisdicción y hasta 300 km, ${ARCHIVO.desde.slice(0, 4)} a ${ARCHIVO.hasta.slice(0, 4)}`} tono="ambar" />
         <Indicador icon={ShieldAlert} valor={cifra(rechazados)} etiqueta="Registros rechazados en el control de calidad" tono="neutro" />
       </div>
 
