@@ -179,15 +179,44 @@ def ventana(datos, desde, hasta):
 class Archivo:
     def __init__(self, raiz):
         self.raiz = raiz
-        self.abiertos = {}
+        self.orden = {}
 
-    def leer(self, ruta):
-        if ruta not in self.abiertos:
-            if len(self.abiertos) > 12:
-                self.abiertos.clear()
-            with open(ruta, "rb") as f:
-                self.abiertos[ruta] = f.read()
-        return self.abiertos[ruta]
+    def leer(self, ruta, desde, hasta):
+        """Solo los registros del intervalo. Un archivo de un día está en orden de llegada: se busca por mitades, sin leerlo todo."""
+        with open(ruta, "rb") as f:
+            primero = next(registros(f.read(8192)), None)
+            if primero:
+                largo = primero[1][6]
+                f.seek(0, os.SEEK_END)
+                n = f.tell() // largo
+
+                def inicio(k):
+                    f.seek(k * largo)
+                    h = cabecera(f.read(largo), 0)
+                    return h[0] if h else None
+
+                if ruta not in self.orden:
+                    muestra = [inicio(k) for k in sorted({(n - 1) * i // 40 for i in range(41)})] if n else []
+                    self.orden[ruta] = None not in muestra and all(b >= a - 5 for a, b in zip(muestra, muestra[1:]))
+                if self.orden[ruta]:
+                    def primero_desde(t):
+                        a, b = 0, n
+                        while a < b:
+                            m = (a + b) // 2
+                            x = inicio(m)
+                            if x is None:
+                                return None
+                            a, b = (m + 1, b) if x < t else (a, m)
+                        return a
+
+                    a, b = primero_desde(desde), primero_desde(hasta)
+                    if a is not None and b is not None:
+                        # Holgura: el registro que ya venía en curso y alguno que haya llegado cambiado de puesto.
+                        a, b = max(0, a - 64), min(n, b + 64)
+                        f.seek(a * largo)
+                        return f.read((b - a) * largo)
+            f.seek(0)
+            return f.read()
 
     def rutas(self, red, estacion, canal, momento):
         d = datetime.fromtimestamp(momento, timezone.utc)
@@ -201,7 +230,7 @@ class Archivo:
         por_sensor = {}
         for ruta in rutas:
             sensor = os.path.basename(ruta).split(".")[2]
-            datos, f = ventana(self.leer(ruta), desde, hasta)
+            datos, f = ventana(self.leer(ruta, desde, hasta), desde, hasta)
             if datos:
                 previo = por_sensor.setdefault(sensor, ({}, f))
                 previo[0].update(datos)
@@ -329,18 +358,28 @@ def resumen(cfg, desde):
     except (OSError, ValueError):
         cache = {}
     ahora = time.time()
-    sismos = []
-    for s in sismos_usgs(desde):
-        previo = cache.get(s["id"])
-        if not previo or ahora - s["t"] < DIAS_RECALCULO * 86400 or abs(previo["t"] - s["t"]) > 2:
-            previo = {"t": s["t"], "lecturas": lecturas(archivo, s, estaciones, sensibilidad)}
-            cache[s["id"]] = previo
-        t = s.pop("t")
-        sismos.append(dict(s, fecha=utc(t), lecturas=previo["lecturas"]))
+    catalogo = sismos_usgs(desde)
+    faltan = [s for s in catalogo if s["id"] not in cache or ahora - s["t"] < DIAS_RECALCULO * 86400 or abs(cache[s["id"]]["t"] - s["t"]) > 2]
     os.makedirs(cfg["ESTADO"], exist_ok=True)
-    with open(cache_ruta + ".tmp", "w") as f:
-        json.dump(cache, f)
-    os.replace(cache_ruta + ".tmp", cache_ruta)
+
+    def guardar():
+        with open(cache_ruta + ".tmp", "w") as f:
+            json.dump(cache, f)
+        os.replace(cache_ruta + ".tmp", cache_ruta)
+
+    if len(faltan) > 5:
+        print("Catálogo: %d sismos; por calcular: %d." % (len(catalogo), len(faltan)), flush=True)
+    for i, s in enumerate(faltan, 1):
+        cache[s["id"]] = {"t": s["t"], "lecturas": lecturas(archivo, s, estaciones, sensibilidad)}
+        # Se guarda por el camino: si se interrumpe, la siguiente vez sigue donde iba.
+        if i % 5 == 0 or i == len(faltan):
+            guardar()
+            if len(faltan) > 5:
+                print("  %d de %d (%.0f s)" % (i, len(faltan), time.time() - ahora), flush=True)
+    sismos = []
+    for s in catalogo:
+        t = s.pop("t")
+        sismos.append(dict(s, fecha=utc(t), lecturas=cache[s["id"]]["lecturas"]))
     return {"version": 1, "generado": utc(ahora), "desde": desde, "estaciones": list(estaciones.values()), "sismos": sismos}
 
 
