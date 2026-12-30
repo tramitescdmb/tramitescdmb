@@ -89,7 +89,7 @@ export const ESCALAS = {
   zonas: { nombre: "Zonas: prioridad de la visita", mide: "Objetivos de calidad del agua y carga de DBO5", pasos: ORDEN_NIVEL.map((k) => ({ fondo: NIVELES[k].fondo, nombre: `${NIVELES[k].nombre}: ${NIVELES[k].criterio[0].toLowerCase()}${NIVELES[k].criterio.slice(1)}` })) },
   altura: { nombre: "Terreno", mide: "Altura sobre el nivel del mar. El color cambia de forma gradual", pasos: ALTURAS.map(([m, fondo]) => ({ fondo, nombre: `${m.toLocaleString("es-CO")} m` })) },
   aire: { nombre: "Aire: índice de calidad (ICA)", mide: "PM2.5, Resolución 2254 de 2017", pasos: CATEGORIAS_ICA.map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
-  ica7: { nombre: "Agua: índice de calidad (ICA7)", mide: "Siete variables del punto, metodología del IDEAM", pasos: CATEGORIAS_AGUA.map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
+  ica7: { nombre: "Agua: índice de calidad (ICA7)", mide: "Siete variables del punto, metodología del IDEAM", pasos: [...CATEGORIAS_AGUA].reverse().map((c) => ({ fondo: c.fondo, nombre: `${c.rango}: ${c.nombre}` })) },
   avance: { nombre: "Puntos: cambio entre las dos fechas", mide: `Resultados que cumplen el objetivo de calidad. Hay cambio desde ${CAMBIO} puntos porcentuales`, pasos: ORDEN_SENTIDO.map((k) => ({ fondo: SENTIDOS[k].fondo, nombre: `${SENTIDOS[k].nombre}: ${SENTIDOS[k].criterio[0].toLowerCase()}${SENTIDOS[k].criterio.slice(1)}` })) },
   agua: { nombre: "Objetivos de calidad del agua", mide: VISTAS_RELIEVE.agua.mide, pasos: VISTAS_RELIEVE.agua.leyenda },
   carga: { nombre: "Carga contaminante del municipio", mide: VISTAS_RELIEVE.carga.mide, pasos: VISTAS_RELIEVE.carga.leyenda },

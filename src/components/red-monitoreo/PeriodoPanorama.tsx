@@ -48,9 +48,9 @@ export function PeriodoPanorama({ ruta, filtros = {}, periodo, limites, meses, a
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enMarcha, esperando, actual]);
 
-  const boton = (activo: boolean) => `rounded px-2.5 py-2 text-[13px] font-medium tabular-nums ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`;
+  const boton = (activo: boolean) => `rounded px-2 py-2 text-[13px] font-medium tabular-nums ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`;
   return (
-    <div role="group" aria-label="Periodo" aria-busy={esperando} className={`flex flex-wrap items-end gap-x-3 gap-y-2 print:hidden ${className}`}>
+    <div role="group" aria-label="Periodo" aria-busy={esperando} className={`flex flex-wrap items-end gap-x-2 gap-y-2 print:hidden ${className}`}>
       <SelectorFecha key={`d${periodo?.desde}`} rotulo="Desde" valor={periodo?.desde ?? ""} limites={limites} meses={meses} extremo="desde" onChange={(f) => elegir({ desde: f, hasta: periodo && periodo.hasta >= f ? periodo.hasta : limites.hasta })} />
       <SelectorFecha key={`h${periodo?.hasta}`} rotulo="Hasta" valor={periodo?.hasta ?? ""} limites={limites} meses={meses} extremo="hasta" onChange={(f) => elegir({ desde: periodo && periodo.desde <= f ? periodo.desde : limites.desde, hasta: f })} />
       <div className="flex flex-wrap gap-0.5 rounded-md border border-stone-200 bg-white p-0.5">
