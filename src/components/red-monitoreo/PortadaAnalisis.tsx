@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Emblema } from "@/components/red-monitoreo/Emblema";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { DescripcionDe } from "@/components/red-monitoreo/Marco";
 import { Cita } from "@/components/red-monitoreo/Destacado";
@@ -32,7 +33,7 @@ export function PortadaAnalisis({ red, muestra, inferencia, estadistico, tecnica
             aria-current={o.activa ? "page" : undefined}
             className={`flex items-center gap-3 rounded-lg border-2 px-3 py-1.5 transition-colors ${o.activa ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950" : "border-stone-200 bg-white text-stone-900 hover:border-cdmb-600 hover:bg-cdmb-50"}`}
           >
-            <Icono de={o.nombre} className="h-6 w-6 text-cdmb-700" />
+            <Emblema de={o.nombre} className="h-10 w-10" />
             <span className="min-w-0">
               <span className="block text-base font-semibold leading-tight">{o.nombre}</span>
               <span className={`block text-xs ${o.activa ? "text-cdmb-900" : "text-stone-600"}`}>{o.texto}</span>

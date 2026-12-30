@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { esRed } from "@/lib/red-monitoreo";
-import { EmblemaFicha } from "@/components/red-monitoreo/EmblemaFicha";
+import { Emblema } from "@/components/red-monitoreo/Emblema";
 import { Icono } from "@/components/red-monitoreo/iconos";
 
 type Vista = { href: string; nombre: string; /** Otras direcciones que son parte de la vista. */ incluye?: string[] };
@@ -85,8 +85,8 @@ export function SubmenuRed({ mineria, informes }: { mineria: boolean; informes: 
         const activa = esta(ruta, v);
         const ficha = v.href === FICHA;
         return (
-          <Link key={v.href} prefetch={false} href={`${v.href}${consulta(v.href)}`} aria-current={activa ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-md border px-3 text-[13px] ${ficha ? "py-0.5 font-semibold" : "py-1.5 font-medium"} ${activa ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800 ring-1 ring-cdmb-600" : ficha ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300" : "border-stone-300 bg-white text-stone-700 hover:border-cdmb-600 hover:bg-cdmb-50"}`}>
-            {ficha ? <EmblemaFicha /> : <Icono de={v.nombre} />}
+          <Link key={v.href} prefetch={false} href={`${v.href}${consulta(v.href)}`} aria-current={activa ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-md border px-3 text-[13px] py-0.5 ${ficha ? "font-semibold" : "font-medium"} ${activa ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800 ring-1 ring-cdmb-600" : ficha ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300" : "border-stone-300 bg-white text-stone-700 hover:border-cdmb-600 hover:bg-cdmb-50"}`}>
+            <Emblema de={v.nombre} className="h-7 w-7" />
             {v.nombre}
           </Link>
         );

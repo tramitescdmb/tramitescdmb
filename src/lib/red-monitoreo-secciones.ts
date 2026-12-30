@@ -37,20 +37,20 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TODAS,
   },
   "Minería de datos": {
-    sirve: "Saber si un parámetro sube o baja con los años, en qué meses cambia y qué datos raros hay que verificar.",
+    sirve: "Saber si un parámetro sube o baja con los años, en qué meses cambia y qué datos fuera de lo usual hay que verificar.",
     uso: "Se eligen la red, el parámetro y la estación. «Análisis estadístico» da las cifras e «Inferencia técnica», su explicación probable.",
     datos: TRES,
     tablas: TODAS,
   },
   "Análisis estadístico": {
-    sirve: "Saber si un parámetro sube o baja con los años, en qué meses cambia y qué datos raros hay que verificar.",
+    sirve: "Saber si un parámetro sube o baja con los años, en qué meses cambia y qué datos fuera de lo usual hay que verificar.",
     uso: "Se eligen la red, el parámetro y la estación. En la lista se abre un resultado a la vez, con su gráfica y su conclusión.",
     datos: TRES,
     tablas: TODAS,
   },
   "Inferencia técnica": {
     sirve: "Explicar en un concepto técnico por qué un valor es alto, y decidir qué verificar en campo.",
-    uso: "«Resumen» trae la conclusión de todas las inferencias. En la lista se abre cada una con las cifras que la respaldan. La explicación es la más probable; no prueba la causa.",
+    uso: "«Resumen» trae la conclusión de todas las inferencias. En la lista se abre cada una con las cifras que la respaldan. La explicación es la más probable, no una causa comprobada.",
     datos: TRES,
     tablas: TODAS,
   },
@@ -123,7 +123,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     datos: "NASA (modelo) e IDEAM (estaciones)",
   },
   Viento: {
-    sirve: "Saber de dónde viene el viento en cada estación y orientar la búsqueda de lo que contamina el aire.",
+    sirve: "Saber de dónde viene el viento en cada estación y saber hacia dónde buscar las fuentes que contaminan el aire.",
     uso: "Se elige el mes. En cada rosa, el gajo más largo apunta hacia donde vino el viento la mayor parte del tiempo.",
     datos: "Estaciones automáticas de la jurisdicción y modelo de la NASA",
   },
@@ -134,7 +134,7 @@ export const SECCIONES: Record<string, Descripcion> = {
   },
   "Ficha ambiental": {
     muestra: "Estado del aire, el agua, la carga contaminante, la lluvia, los incendios y las áreas de conservación, en una sola ficha.",
-    sirve: "Soportar informes de gestión, mesas de trabajo con las alcaldías y visitas técnicas.",
+    sirve: "Consultar todos los temas ambientales de un municipio en un solo lugar.",
     uso: "Se eligen el periodo y el municipio. «Ficha (PDF)» la descarga.",
     datos: "Red de monitoreo de la CDMB, NASA e IDEAM",
     tablas: `Aire: ${TABLAS.AIRE}. Agua: ${TABLAS.MDC}`,
@@ -205,14 +205,14 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
   },
   agua: {
     muestra: "De cada 100 resultados de laboratorio y de campo, cuántos cumplen el objetivo de calidad que la CDMB fijó para ese tramo de río o quebrada.",
-    sirve: "Responder en qué municipio, río o quebrada el agua incumple y por cuál parámetro. Es soporte para un concepto técnico.",
-    uso: "Al tocar un punto sale qué porcentaje cumple y qué parámetro está más lejos del objetivo. Al tocar un municipio, debajo del mapa salen sus puntos, primero el de menor cumplimiento.",
+    sirve: "Saber en qué municipio, río o quebrada el agua incumple y por cuál parámetro. Sirve de soporte para un concepto técnico.",
+    uso: "Al tocar un punto se ve el porcentaje de resultados que cumplen y el parámetro más alejado de su objetivo. Al tocar un municipio, sus puntos aparecen debajo del mapa, empezando por el de menor cumplimiento.",
     datos: "Muestras de agua de la CDMB, y acuerdos y resoluciones de objetivos de calidad",
     tablas: TABLAS.MDC,
   },
   avance: {
     muestra: "Si el agua de cada río o quebrada mejoró o desmejoró entre dos años. Compara los mismos puntos y los mismos parámetros en las dos fechas. La diferencia se da en puntos porcentuales.",
-    sirve: "Mostrar con cifras si un río mejoró después de una intervención, como una planta de tratamiento o el control de los vertimientos. El cambio por sí solo no prueba la causa.",
+    sirve: "Mostrar con cifras si un río mejoró después de una intervención, como una planta de tratamiento o el control de los vertimientos. El cambio por sí solo no dice cuál fue la causa.",
     uso: "Arriba se elige la fecha reciente; si no se elige, se usa el último año con muestras. En «Comparar con» se elige el año anterior. Al tocar un punto sale el cambio de cada parámetro.",
     datos: "Muestras de agua de la CDMB, y acuerdos y resoluciones de objetivos de calidad",
     tablas: TABLAS.MDC,
@@ -220,7 +220,7 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
   carga: {
     muestra: "Cuántos kilogramos de contaminación lleva el río en un día por cada punto, y cuál es su carga máxima, la que puede llevar sin incumplir el objetivo de calidad. Si la supera, la diferencia es el exceso de carga. Se calcula así: caudal × concentración × 0,0864, según el Decreto 1553 de 2024.",
     sirve: "Saber cuántos kilogramos por día habría que reducir en cada río, fijar una meta y escoger qué vertimientos visitar primero.",
-    uso: "Al tocar un círculo se abre la cuenta de ese punto. Debajo del mapa hay una lista con el resumen de la carga, el exceso, el tramo donde aumenta, los trámites cercanos y el escenario de reducción. Cada cifra vale para el día de la muestra.",
+    uso: "Al tocar un círculo se abre la cuenta de ese punto. Debajo del mapa hay una lista con el resumen de la carga, el exceso, el tramo donde aumenta, los trámites cercanos y el escenario de reducción. Cada cifra corresponde al día de la muestra.",
     datos: "El caudal medido en campo y la concentración que dio el laboratorio en la misma muestra. El límite sale de los acuerdos y resoluciones de objetivos de calidad. La carga no se mide: se calcula con esos datos",
     tablas: "mdc_datoscampo (caudal), mdc_resultmue (concentración), mdc_muestras (punto y fecha) y mdc_puntos (ubicación)",
   },
@@ -255,8 +255,8 @@ export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: stri
 export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4 | 5, string> = {
   1: "Compara la carga que lleva el río en cada punto con su carga máxima, que es la que podría llevar sin incumplir el objetivo de calidad. La barra es la que lleva y la raya negra, la máxima. Si la barra pasa la raya hay exceso: esos son los kilogramos por día que habría que reducir.",
   2: "Sigue el río en el sentido del agua y compara cada punto con el siguiente. Donde la carga aumenta, está entrando contaminación. El tramo con mayor aumento es el primero donde se buscan vertimientos y se verifica si cumplen.",
-  3: "Muestra los trámites ambientales con resolución de fondo que hay a 1, 2 o 5 km del punto, en línea recta. Indica qué expedientes revisar antes de la visita. Que un trámite esté cerca no prueba que cause la contaminación.",
-  4: "Se elige cuánto bajaría la carga y la pantalla dice cuántos puntos pasarían a cumplir su objetivo de calidad. Ayuda a fijar una meta para cada río. Es una cuenta con la última muestra de cada punto; no predice qué obra logra esa reducción.",
+  3: "Muestra los trámites ambientales con resolución de fondo que hay a 1, 2 o 5 km del punto, en línea recta. Indica qué expedientes revisar antes de la visita. Que un trámite esté cerca no significa que cause la contaminación.",
+  4: "Se elige en cuánto bajaría la carga contaminante y la pantalla dice cuántos puntos quedarían dentro de su carga máxima, que es la que pueden llevar sin incumplir su objetivo de calidad. Ayuda a fijar una meta de reducción para cada río.",
   5: "Muestra la cuenta de un punto con sus datos: el caudal que se midió, la contaminación que encontró el laboratorio y el resultado en kilogramos por día. Al tocar un punto en el mapa, la cuenta cambia a ese punto.",
 };
 
@@ -264,11 +264,11 @@ export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4 | 5, string> = {
 const TERMINOS: [nombre: string, donde: RegExp, significado: string][] = [
   ["Aforo", /aforo/i, "medición que se hace en el río para saber cuánta agua pasa en ese momento."],
   ["Caudal", /caudal/i, "cantidad de agua que pasa por un punto en un segundo. Se da en litros por segundo (L/s)."],
-  ["Caudal habitual", /caudal habitual/i, "el valor central de las mediciones anteriores del mismo punto: la mitad fue menor y la otra mitad, mayor."],
+  ["Caudal habitual", /caudal habitual/i, "el valor central de las mediciones anteriores del mismo punto: la mitad fue menor y la otra mitad fue mayor."],
   ["Concesión de aguas", /concesi[oó]n/i, "permiso ambiental para tomar agua de un río, una quebrada o un pozo."],
   ["Captación", /captaci/i, "sitio y obra con los que se toma el agua."],
   ["Carga contaminante", /\bcarga\b/i, "kilogramos de un contaminante que lleva el río en un día (kg/día)."],
-  ["Carga máxima", /carga m[aá]xima|exceso de carga/i, "la que puede llevar el río en un punto, con el agua que pasaba ese día, sin incumplir su objetivo de calidad. Lo que pase de ahí es el exceso."],
+  ["Carga máxima", /carga m[aá]xima|exceso de carga/i, "la que puede llevar el río en un punto, con el agua que pasaba ese día, sin incumplir su objetivo de calidad. Lo que supere ese valor es el exceso."],
   ["Concentración", /concentraci[oó]n/i, "cantidad de contaminante en cada litro de agua (mg/L)."],
   ["DBO5", /DBO5|\bcarga\b/i, "medida de la materia orgánica del agua, como la que traen las aguas residuales. Entre más alta, menos oxígeno queda para la vida acuática."],
   ["Vertimiento", /vertimiento/i, "descarga de aguas usadas a un río, una quebrada, el alcantarillado o el suelo."],

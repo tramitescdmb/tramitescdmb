@@ -13,7 +13,7 @@ export const RADIO_ZONA = 3;
 export const NIVELES = {
   alta: { nombre: "Alta", criterio: "Exceso de carga contaminante o menos del 60 % de los resultados cumple", fondo: "#c81e1e", texto: "#ffffff" },
   media: { nombre: "Media", criterio: "Cumple entre el 60 y el 80 % de los resultados", fondo: "#f59e0b", texto: "#1c1917" },
-  baja: { nombre: "Baja", criterio: "Cumple el 80 % o más, pero el valor central de un parámetro pasa su objetivo", fondo: "#fde047", texto: "#1c1917" },
+  baja: { nombre: "Baja", criterio: "Cumple el 80 % o más, pero el valor central de un parámetro no cumple su objetivo", fondo: "#fde047", texto: "#1c1917" },
 } as const;
 export type Nivel = keyof typeof NIVELES;
 export const ORDEN_NIVEL = Object.keys(NIVELES) as Nivel[];
@@ -77,7 +77,7 @@ export function motivo(p: PuntoZona): string {
 
 export function interpretarZonas(zonas: Zona[], lugar: string, evaluados: number): string[] {
   if (!evaluados) return [`Ningún punto de ${lugar} tiene muestras con objetivo de calidad en estas fechas: no se puede establecer si hay zonas por visitar.`];
-  if (!zonas.length) return [`En ${lugar} ${evaluados === 1 ? "el punto evaluado cumple" : `los ${evaluados} puntos evaluados cumplen`} el 80 % o más de los resultados, sin parámetros por fuera de su objetivo ni exceso de carga. No hay zonas por visitar.`];
+  if (!zonas.length) return [`En ${lugar} ${evaluados === 1 ? "el punto evaluado cumple" : `los ${evaluados} puntos evaluados cumplen`} el 80 % o más de los resultados, sin exceso de carga. No hay zonas por visitar.`];
   const [primera] = zonas;
   return [
     `La primera es la zona ${primera.n}, ${primera.puntos[0].corriente} en ${lugarDeZona(primera).municipio}. ${motivo(primera.puntos[0])}.`,
@@ -88,10 +88,10 @@ export function interpretarZona(z: Zona, tramites: Permiso[] | null): string[] {
   const [centro] = z.puntos;
   const vertimientos = tramites?.filter((x) => x.clase === "vertimiento").length ?? 0;
   return [
-    `${centro.codigo} es el punto más crítico. ${motivo(centro)}${centro.fecha ? `, según la muestra del ${fechaTexto(centro.fecha)}. Además, cumple el ${Math.floor(parte(centro) * 100)} % de los resultados del periodo` : ""}.`,
+    `${centro.codigo} es el punto más crítico. ${motivo(centro)}${centro.fecha ? `, según la muestra del ${fechaTexto(centro.fecha)}. Además, el ${Math.floor(parte(centro) * 100)} % de sus resultados cumple el objetivo de calidad` : ""}.`,
     ...(z.puntos.length > 1 ? [`En la misma salida se cubren también ${lista(z.puntos.slice(1).map((p) => p.codigo))}.`] : []),
     ...(tramites
-      ? [tramites.length ? `Dentro de la zona hay ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución. ${vertimientos ? "Conviene empezar por los vertimientos." : "Ninguno es un vertimiento: conviene buscar descargas sin permiso."}` : "No hay trámites con resolución ubicados en la zona: conviene buscar descargas sin permiso."]
+      ? [tramites.length ? `Dentro de la zona hay ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución. ${vertimientos ? "Conviene empezar por los vertimientos." : "Ninguno es un vertimiento: conviene buscar descargas sin autorización."}` : "No hay trámites con resolución ubicados en la zona: conviene buscar descargas sin autorización."]
       : []),
   ];
 }

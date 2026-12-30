@@ -96,7 +96,7 @@ export function itemsMineria(m: Mineria, comparadas: Comparada[], c: Contexto, r
       "Proporción de PM2.5 en el PM10",
       TECNICAS.razon.algoritmo,
       "Porcentaje del PM10 que corresponde a PM2.5 en cada año, con los días que tienen las dos mediciones.",
-      "Orientar sobre el origen de las partículas: una parte fina alta señala combustión (vehículos, industria, quemas) y una baja, polvo de vías, obras y suelo.",
+      "Dar una idea del origen de las partículas. Si predominan las más finas, vienen sobre todo de la combustión (vehículos, industria, quemas). Si predominan las gruesas, del polvo de vías, obras y suelo.",
       donde(anios(m)).replace(` · ${unidad}`, ""),
     ),
     "Anomalía mensual frente a los años anteriores": item(

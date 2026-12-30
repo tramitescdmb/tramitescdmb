@@ -174,7 +174,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
                 />
               }
             >
-              <Destacado rotulo="Conclusión" className="mb-4" apoyo={`El ${porcentaje(prueba.altos.conIncendios)} de los días con ${contaminante} alto tuvo muchos incendios en la región; en los demás días, el ${porcentaje(prueba.demas.conIncendios)}. La relación no prueba que el humo sea la causa.`}>
+              <Destacado rotulo="Conclusión" className="mb-4" apoyo={`El ${porcentaje(prueba.altos.conIncendios)} de los días con ${contaminante} alto tuvo muchos incendios en la región; en los demás días, el ${porcentaje(prueba.demas.conIncendios)}. Que coincidan no significa que el humo sea la causa.`}>
                 {diferencia > 0.1
                   ? `Con más incendios en la región hay más ${contaminante}: ${signo(alza, porcentaje(alza))} frente a lo usual en los días con más incendios y ${signo(baja, porcentaje(baja))} en los días con menos.`
                   : `El ${contaminante} no cambia de forma apreciable con la cantidad de incendios en la región.`}
@@ -197,7 +197,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
                 item={{
                   algoritmo: `Detección por umbral (${Math.round((FACTOR_ALTO - 1) * 100)} % o más sobre la mediana del mes) y percentil 80 de incendios`,
                   mide: `Días en que la red superó lo usual del mes, y los incendios de ese día y de los ${DIAS_INCENDIOS - 1} anteriores.`,
-                  objetivo: "Establecer en cuántos de esos aumentos hubo más incendios de lo usual, para orientar su origen probable.",
+                  objetivo: "Establecer en cuántos de esos aumentos hubo más incendios de lo usual, para saber si el humo pudo influir.",
                 }}
               />
             }

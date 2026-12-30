@@ -29,13 +29,20 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
   const periodos = await periodosPanorama();
   const periodo = leerPeriodoPanorama(sp, periodos?.limites);
   const [p, permisos, recorridos, avance, caudal] = await Promise.all([panorama(periodo), permisosAmbientales(), recorridosCargas(periodo), avanceAgua(periodo), caudalAgua(periodo)]);
-  const detalles = await detalleMunicipios(p, avance, p.municipios.map((f) => f.municipio));
+  // Las visitas se deciden con lo último que se midió, no con lo de un año pasado: las zonas no siguen el periodo elegido.
+  const hoy = periodo ? await panorama(null) : p;
+  const pasado = Boolean(periodo && hoy.rangoAgua && periodo.hasta < hoy.rangoAgua.hasta);
+  const nombres = p.municipios.map((f) => f.municipio);
+  const [delPeriodo, alDia] = await Promise.all([detalleMunicipios(p, avance, nombres), periodo ? detalleMunicipios(hoy, avance, nombres) : null]);
+  const detalles = alDia ? Object.fromEntries(nombres.map((m) => [m, [...delPeriodo[m].filter((b) => b.vista !== "zonas"), ...alDia[m].filter((b) => b.vista === "zonas")]])) : delPeriodo;
   const total = totalJurisdiccion(p);
   const ejemplo = await ejemploIca7(p.puntos, null);
-  const calculos = [...sustentoZonas(p), ...sustentoAvance(avance), ...sustentoCaudal(caudal), ...sustentoPanorama(p, total, ejemplo)];
+  const generales = sustentoPanorama(p, total, ejemplo);
+  const calculos = [...sustentoAvance(avance), ...sustentoCaudal(caudal), ...generales];
+  const deZonas = [...sustentoZonas(hoy), ...(periodo ? sustentoPanorama(hoy, totalJurisdiccion(hoy), null) : generales).filter((c) => c.vista === "carga" || c.titulo === "Objetivos de calidad del agua")];
   const filas = [total, ...p.municipios];
   const bloques = Object.values(detalles).flat();
-  const deVista = (k: ClaveVista) => calculos.filter((c) => (k === "zonas" ? c.vista === "zonas" || c.vista === "carga" || c.titulo === "Objetivos de calidad del agua" : c.vista === k));
+  const deVista = (k: ClaveVista) => (k === "zonas" ? deZonas : calculos.filter((c) => c.vista === k));
   const sustentos = Object.fromEntries((Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => {
     const suyos = deVista(k);
     return [k, (
@@ -50,16 +57,18 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
       <TituloVista titulo="Panorama ambiental de la jurisdicción" muestra="Aire, agua, carga contaminante, lluvia, incendios y páramos de toda la jurisdicción en una sola vista, con filtro por periodo y por municipio." />
       <PanoramaVista
         malla={MALLA}
-        nombres={p.municipios.map((f) => f.municipio)}
+        nombres={nombres}
         puntos={p.puntos}
         municipios={p.municipios}
         total={total}
         cifras={Object.fromEntries(filas.map((f) => [f.municipio, cifrasPanel(p, f)]))}
         subtitulos={Object.fromEntries(filas.map((f) => [f.municipio, subtitulo(f)]))}
-        interpretaciones={Object.fromEntries(filas.map((f) => [f.municipio, interpretar(p, f)]))}
-        fechas={fechasVista(p)}
+        interpretaciones={Object.fromEntries(filas.map((f) => [f.municipio, { ...interpretar(p, f), zonas: interpretar(hoy, hoy.municipios.find((x) => x.municipio === f.municipio) ?? totalJurisdiccion(hoy)).zonas }]))}
+        fechas={{ ...fechasVista(p), zonas: fechasVista(hoy).zonas }}
         descripciones={Object.fromEntries((Object.keys(DESCRIPCION_VISTA) as ClaveVista[]).map((k) => [k, describir(DESCRIPCION_VISTA[k], verTablas)])) as Record<ClaveVista, Descripcion>}
         prioridades={p.prioridades}
+        alDia={{ puntos: hoy.puntos, prioridades: hoy.prioridades }}
+        pasado={pasado}
         rangoAgua={p.rangoAgua}
         rangoLluvia={p.rangoLluvia}
         lluviaPedida={p.lluviaPedida}

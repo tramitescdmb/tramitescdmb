@@ -6,7 +6,7 @@ import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import { describir, SECCIONES } from "@/lib/red-monitoreo-secciones";
 import { DescripcionSeccion } from "@/components/red-monitoreo/DescripcionSeccion";
 import { Cita } from "@/components/red-monitoreo/Destacado";
-import { Icono } from "@/components/red-monitoreo/iconos";
+import { Emblema } from "@/components/red-monitoreo/Emblema";
 import { cifrasRedes } from "@/lib/red-monitoreo-portada";
 
 /** Separación de las secciones y, al imprimir, escala para que quepan en hoja carta sin partirse. */
@@ -30,7 +30,7 @@ export function TituloVista({ titulo, muestra, seccion = titulo, red, alcance, a
     <div data-guia="titulo" className="min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <h1 className="flex items-center gap-2 text-[22px] font-semibold leading-tight text-stone-900">
-          <Icono de={titulo} className="h-6 w-6 text-cdmb-600" />
+          <Emblema de={titulo} className="h-9 w-9" />
           {titulo}
         </h1>
         <DescripcionDe seccion={seccion} red={red} alcance={alcance} />
@@ -68,7 +68,7 @@ export async function MarcoRed({ vista, red, muestra, filtros, encabezado, secci
             >
               <span className={`min-w-0 px-3 ${conCifras ? "py-2" : "py-1.5"}`}>
               <span className={`flex items-center gap-2 text-sm font-semibold ${r === red ? "text-cdmb-700" : "text-stone-900"}`}>
-                <Icono de={REDES[r].nombre} className="h-5 w-5 text-cdmb-600" />
+                <Emblema de={REDES[r].nombre} className="h-8 w-8" />
                 {REDES[r].nombre}
               </span>
               {conCifras && <span className="mt-0.5 block text-xs text-stone-600">

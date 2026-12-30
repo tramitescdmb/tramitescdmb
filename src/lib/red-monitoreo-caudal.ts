@@ -65,7 +65,7 @@ export function interpretarCaudal(lugar: string, filas: FilaCaudal[], km: number
   const conPermiso = filas[0].concesiones !== null;
   return [
     ...(comparados.length ? [] : [`Ningún punto de ${lugar} tiene ${AFOROS} mediciones anteriores: se conoce el caudal, pero no si es bajo para ese punto.`]),
-    ...(primero ? [`Conviene revisar primero ${primero.punto.codigo} (${primero.punto.corriente}): ${litros(primero.punto.caudal)} el ${fechaTexto(primero.punto.fecha)}, el ${textoRelacion(primero.relacion!)} de lo habitual${primero.concesiones ? `, con ${plural(primero.concesiones, "concesión de aguas", "concesiones de aguas")} a ${km} km o menos` : ""}.`] : []),
+    ...(primero ? [`Uno de los puntos con menos agua frente a lo habitual es ${primero.punto.codigo} (${primero.punto.corriente}). El ${fechaTexto(primero.punto.fecha)} llevaba ${litros(primero.punto.caudal)}, el ${textoRelacion(primero.relacion!)} de lo habitual.${primero.concesiones ? ` Tiene ${plural(primero.concesiones, "concesión de aguas", "concesiones de aguas")} a ${km} km o menos.` : ""}`] : []),
     ...(conPermiso && bajos.length ? [conConcesion.length ? `${conConcesion.length === bajos.length ? "Todos los puntos con caudal bajo tienen" : `${conConcesion.length} de los ${bajos.length} puntos con caudal bajo ${conConcesion.length === 1 ? "tiene" : "tienen"}`} concesiones cerca.` : `Ninguno de los puntos con caudal bajo tiene concesiones ubicadas a ${km} km o menos.`] : []),
     "Cada medición (aforo) es de un solo momento. La lluvia de los días anteriores y la época del año cambian el caudal.",
     ...(conPermiso ? [SIN_OTORGADO] : []),
