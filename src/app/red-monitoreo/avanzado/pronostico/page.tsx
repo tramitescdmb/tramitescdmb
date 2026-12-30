@@ -10,7 +10,7 @@ import { decimales, porcentaje, signo } from "@/lib/red-monitoreo-formato";
 import { ARCHIVO, DIAS_INCENDIOS } from "@/lib/red-monitoreo-incendios";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { esConfiable, MEJORA_MINIMA, MESES_COMPROBADOS } from "@/lib/red-monitoreo-pronostico";
-import { advertencias, conclusionConfiabilidad, conclusionDiaria, conclusionError, conclusionEstacion, conclusionRed, probabilidad, razones, type Conclusion } from "@/lib/red-monitoreo-pronostico-conclusiones";
+import { conclusionConfiabilidad, conclusionDiaria, conclusionError, conclusionEstacion, conclusionRed, datosEstimacion, probabilidad, razones, type Conclusion } from "@/lib/red-monitoreo-pronostico-conclusiones";
 import { DIAS_PRONOSTICO, pronosticoAire, PRONOSTICABLES } from "@/lib/red-monitoreo-pronostico-datos";
 import { TarjetaTablero } from "@/components/tablero";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
@@ -99,15 +99,14 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
         </p>
       )}
       {confiables.length > 0 && (
-        <section aria-label="Alcance de la estimación" className="grid gap-px overflow-hidden rounded-md border border-amber-300 bg-amber-300 sm:grid-cols-3 [print-color-adjust:exact]">
-          {advertencias(confiables, p, ultimaMedicion).map((x) => (
-            <div key={x.titulo} className="bg-amber-50 px-4 py-2.5 text-sm text-stone-800">
-              <p className="text-xs font-semibold text-amber-900">{x.titulo}</p>
-              <p className="font-semibold text-stone-900">{x.cifra}</p>
-              <p className="mt-0.5 text-xs leading-relaxed">{x.texto}</p>
+        <dl aria-label="Datos de la estimación" className="flex flex-wrap gap-x-8 gap-y-1 rounded-md border border-stone-200 bg-white px-4 py-2 text-sm">
+          {datosEstimacion(confiables, p, ultimaMedicion).map(([rotulo, valor]) => (
+            <div key={rotulo} className="flex gap-1.5">
+              <dt className="text-stone-600">{rotulo}:</dt>
+              <dd className="font-semibold text-stone-900">{valor}</dd>
             </div>
           ))}
-        </section>
+        </dl>
       )}
       <UnoALaVez
         rotulo="Resultados del pronóstico"

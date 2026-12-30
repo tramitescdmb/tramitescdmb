@@ -67,7 +67,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TABLAS.AIRE,
   },
   "Pronóstico del aire": {
-    sirve: "Estimar si el aire podría superar el nivel máximo permisible en los próximos días. Es una estimación estadística y no reemplaza las mediciones.",
+    sirve: "Estimar si el aire podría superar el nivel máximo permisible en los próximos días.",
     uso: "Se eligen el contaminante y la estación. La conclusión va acompañada de su margen de error.",
     datos: "Mediciones de las estaciones de la CDMB y puntos de calor de la NASA",
     tablas: TABLAS.AIRE,

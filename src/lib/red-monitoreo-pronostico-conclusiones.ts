@@ -106,13 +106,13 @@ const desvio = (xs: { medido: number; estimado: number }[]) => media(xs.map((x) 
 const masLejano = <T extends { medido: number; estimado: number }>(xs: T[]) => xs.reduce((x, d) => (Math.abs(d.medido - d.estimado) > Math.abs(x.medido - x.estimado) ? d : x));
 const DESVIO_CLARO = 0.1;
 
-/** Lo que hay que saber antes de leer la estimación: qué es, con qué mediciones se calculó y cuánto se equivoca. */
-export function advertencias(estaciones: EstacionPronostico[], p: Parametro, ultimaMedicion: string | null): Eslabon[] {
+/** Los datos de la estimación, encima de los resultados: rótulo y valor. */
+export function datosEstimacion(estaciones: EstacionPronostico[], p: Parametro, ultimaMedicion: string | null): [string, string][] {
   const errores = estaciones.flatMap((e) => e.comprobaciones.filter(esConfiable).map((c) => c.error));
   return [
-    { titulo: "Tipo de resultado", cifra: "Estimación estadística", texto: "No usa mediciones de hoy ni pronóstico del tiempo, y no reemplaza las mediciones de las estaciones. No sirve para declarar prevención, alerta o emergencia." },
-    ...(ultimaMedicion ? [{ titulo: "Última medición usada", cifra: fechaTexto(ultimaMedicion), texto: "La relación entre los puntos de calor y el aire se calculó con las mediciones cargadas hasta ese día." }] : []),
-    ...(errores.length ? [{ titulo: "Error comprobado", cifra: `±${tramo(errores, (n) => decimales(n, 1))} ${p.unidad}`, texto: "Diferencia media entre lo estimado y lo medido en los meses ya cerrados. Cambia según la estación y los días de anticipación." }] : []),
+    ["Resultado", "Estimación estadística"],
+    ...(ultimaMedicion ? [["Última medición", fechaTexto(ultimaMedicion)] as [string, string]] : []),
+    ...(errores.length ? [["Error medio", `±${tramo(errores, (n) => decimales(n, 1))} ${p.unidad}`] as [string, string]] : []),
   ];
 }
 
