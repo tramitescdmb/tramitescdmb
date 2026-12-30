@@ -18,6 +18,9 @@ import { PeriodoPanorama } from "@/components/red-monitoreo/PeriodoPanorama";
 import { Sustento } from "@/components/red-monitoreo/Sustento";
 import { EXTERNAS_VISTA, partesDetalle } from "@/lib/red-monitoreo-origen";
 import { CuerpoOrigen } from "@/components/red-monitoreo/OrigenDatos";
+import { ORIGEN } from "@/lib/red-monitoreo-origen";
+import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
+import { cifraSismos } from "@/lib/red-monitoreo-sismos-panel";
 
 export const metadata: Metadata = { title: "Panorama ambiental de la jurisdicción — Red de monitoreo — CDMB" };
 
@@ -27,6 +30,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const uno = (k: string) => [sp[k]].flat()[0];
   const periodos = await periodosPanorama();
+  const sismos = await leerSismos();
   const periodo = leerPeriodoPanorama(sp, periodos?.limites);
   const [p, permisos, recorridos, avance, caudal] = await Promise.all([panorama(periodo), permisosAmbientales(), recorridosCargas(periodo), avanceAgua(periodo), caudalAgua(periodo)]);
   // Las visitas se deciden con el último año de muestras: las zonas no siguen el periodo elegido.
@@ -49,19 +53,20 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
       <div key={k} className="space-y-6">
         {suyos.length > 0 && <Sustento interno={verTablas} calculos={suyos} />}
         <CuerpoOrigen partes={partesDetalle(bloques.filter((b) => b.vista === k))} externas={EXTERNAS_VISTA[k]} sin={suyos.flatMap((c) => c.formulas.map((f) => f.latex))} />
+        {k === "relieve" && sismos && <CuerpoOrigen partes={[["Sismos", ORIGEN.sismos()], ["Movimiento del suelo", ORIGEN.sismosMovimiento()]]} />}
       </div>
     )];
   })) as Record<ClaveVista, ReactNode>;
   return (
     <div className={HOJA}>
-      <TituloVista titulo="Panorama ambiental de la jurisdicción" muestra="Aire, agua, carga contaminante, lluvia, puntos de calor y áreas de conservación de toda la jurisdicción en una sola vista, con filtro por periodo y por municipio." />
+      <TituloVista titulo="Panorama ambiental de la jurisdicción" muestra="Aire, agua, carga contaminante, lluvia, puntos de calor, sismos y áreas de conservación de toda la jurisdicción en una sola vista, con filtro por periodo y por municipio." />
       <PanoramaVista
         malla={MALLA}
         nombres={nombres}
         puntos={p.puntos}
         municipios={p.municipios}
         total={total}
-        cifras={Object.fromEntries(filas.map((f) => [f.municipio, cifrasPanel(p, f)]))}
+        cifras={Object.fromEntries(filas.map((f) => [f.municipio, [...cifrasPanel(p, f), ...(sismos ? [cifraSismos(sismos, f.municipio || null, periodo)] : [])]]))}
         subtitulos={Object.fromEntries(filas.map((f) => [f.municipio, subtitulo(f)]))}
         interpretaciones={Object.fromEntries(filas.map((f) => [f.municipio, { ...interpretar(p, f), zonas: interpretar(hoy, hoy.municipios.find((x) => x.municipio === f.municipio) ?? totalJurisdiccion(hoy)).zonas }]))}
         fechas={{ ...fechasVista(p), zonas: fechasVista(hoy).zonas }}

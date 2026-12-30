@@ -28,7 +28,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Panorama",
     sigue: "/red-monitoreo/municipio",
     pasos: [
-      AQUI("Los 13 municipios en un mapa, con un tema a la vez.", [["Resumen", "aire, agua, lluvia, puntos de calor y áreas de conservación"], ["Zonas por visitar", "dónde no cumple el agua en el último año de muestras, en orden de prioridad"], ["Calidad del agua, Avance entre años", "cuánto cumple cada punto y si mejoró"], ["Carga contaminante, Caudal", "cuánta contaminación y cuánta agua lleva la corriente"], ["Lluvia, Puntos de calor, Páramo y áreas protegidas", "la comparación entre municipios"]]),
+      AQUI("Los 13 municipios en un mapa, con un tema a la vez.", [["Resumen", "aire, agua, lluvia, puntos de calor, sismos y áreas de conservación"], ["Zonas por visitar", "dónde no cumple el agua en el último año de muestras, en orden de prioridad"], ["Calidad del agua, Avance entre años", "cuánto cumple cada punto y si mejoró"], ["Carga contaminante, Caudal", "cuánta contaminación y cuánta agua lleva la corriente"], ["Lluvia, Puntos de calor, Páramo y áreas protegidas", "la comparación entre municipios"]]),
       { en: '[data-guia="periodo"]', titulo: "Las fechas", texto: "El mapa, las cifras y las tablas corresponden a estas fechas. Cada tema dice hasta qué día tiene datos. «Zonas por visitar» usa siempre el último año de muestras.", haga: "Elija las fechas o deje las que trae." },
       { en: '[aria-label="Vista del mapa"]', titulo: "Los temas", texto: "Cada botón cambia el tema del mapa y de los resultados.", haga: "Toque un tema y mire cómo cambia el mapa." },
       { en: '[data-guia="mapa"]', titulo: "El mapa", texto: "Al tocar un municipio, un punto o un número se abre un cuadro con sus datos.", haga: "Toque un municipio." },
@@ -43,7 +43,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Ficha ambiental",
     sigue: "/red-monitoreo/tablero",
     pasos: [
-      AQUI("Todos los temas de un municipio, o de la jurisdicción, en una sola ficha.", [["Interpretación de los datos", "qué dicen las cifras"], ["Carga contaminante", "la que lleva cada punto y la máxima permitida"], ["Cálculo de la carga", "cómo se obtiene, con un ejemplo"], ["Cumplimiento por punto", "qué puntos cumplen su objetivo de calidad del agua"]]),
+      AQUI("Todos los temas de un municipio, o de la jurisdicción, en una sola ficha.", [["Interpretación de los datos", "qué dicen las cifras"], ["Carga contaminante", "la que lleva cada punto y la máxima permitida"], ["Cálculo de la carga", "cómo se obtiene, con un ejemplo"], ["Cumplimiento por punto", "qué puntos cumplen su objetivo de calidad del agua"], ["Sismos", "los más recientes y cuánto se movió el suelo"]]),
       { en: '[data-guia="municipio"]', titulo: "Las fechas y el municipio", texto: "«Toda la jurisdicción» reúne los 13 municipios.", haga: "Elija las fechas y el municipio." },
       LISTA,
       { en: '[data-guia="descargas"]', titulo: "Descargar la ficha", texto: "«Ficha (PDF)» descarga la ficha en PDF." },
