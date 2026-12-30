@@ -7,7 +7,7 @@ export type GuiaPantalla = { nombre: string; pasos: Paso[]; /** La pantalla con 
 
 const FILTROS = ">> form";
 /** La lista de resultados: dice qué trae la de cada pantalla. */
-const LISTA = (texto: string): Paso => ({ en: '[data-guia="lista"]', titulo: "La lista", texto: `${texto} Cada nombre abre un resultado, uno a la vez. El PDF los trae todos.`, haga: "Toque otro nombre de la lista." });
+const LISTA = (texto: string): Paso => ({ en: '[data-guia="lista"]', titulo: "La lista", texto: `${texto} Cada nombre abre un resultado, uno a la vez.`, haga: "Toque otro nombre de la lista." });
 /** El mapa que acompaña los resultados, siempre a la vista. */
 const MAPA = (texto: string): Paso => ({ en: '[data-guia="mapa"]', titulo: "El mapa", texto, haga: "Toque un punto del mapa." });
 const REDES: Paso = { en: 'nav[aria-label="Redes"]', titulo: "Las tres redes", texto: "Aire, corrientes hídricas (ríos y quebradas) e hidrometeorología (lluvia, temperatura y nivel). Cada cuadro trae su último dato.", haga: "Toque la red que quiere ver." };
