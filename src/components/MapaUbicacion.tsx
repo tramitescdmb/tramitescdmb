@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
+import { DeterminantesPunto } from "@/components/DeterminantesPunto";
 import { CENTROIDE_MUNICIPIO, CENTRO_CDMB_POR_DEFECTO, type MunicipioCdmb } from "@/lib/municipios";
 import {
   desdeLatLon,
@@ -20,8 +21,8 @@ export type MapaUbicacionHandle = {
   buscarDireccion: (direccion: string) => void;
 };
 
-export const MapaUbicacion = forwardRef<MapaUbicacionHandle, { municipio: string; prefijo?: string; inicial?: Punto | null }>(
-  function MapaUbicacion({ municipio, prefijo = "ubicacion", inicial = null }, ref) {
+export const MapaUbicacion = forwardRef<MapaUbicacionHandle, { municipio: string; prefijo?: string; inicial?: Punto | null; determinantes?: boolean }>(
+  function MapaUbicacion({ municipio, prefijo = "ubicacion", inicial = null, determinantes = false }, ref) {
     const contenedorRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<import("leaflet").Map | null>(null);
     const markerRef = useRef<import("leaflet").Marker | null>(null);
@@ -329,6 +330,8 @@ export const MapaUbicacion = forwardRef<MapaUbicacionHandle, { municipio: string
         {avisoRango && <p className="rounded bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-800">{avisoRango}</p>}
 
         <div ref={contenedorRef} className="h-64 w-full overflow-hidden rounded-lg border border-stone-200" />
+
+        {determinantes && punto && <DeterminantesPunto key={`${punto.lat},${punto.lon}`} lat={punto.lat} lon={punto.lon} />}
 
         {punto && planas && (
           <div className="space-y-0.5 rounded-md bg-stone-50 px-3 py-2 text-xs text-stone-600">

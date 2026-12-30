@@ -44,6 +44,7 @@ import { AsignarFirmantesModal } from "@/components/AsignarFirmantesModal";
 import { ConfirmarFirmaModal } from "@/components/ConfirmarFirmaModal";
 import { VistaPreviaDocumento } from "@/components/VistaPreviaDocumento";
 import { MapaSoloLectura } from "@/components/MapaSoloLectura";
+import { DeterminantesPunto } from "@/components/DeterminantesPunto";
 import { regimenTributarioLabel } from "@/lib/regimen-tributario";
 import { formatearFecha, formatearFechaHora } from "@/lib/fecha";
 import { PanelGestionDocumental, BotonCerrarExpediente } from "@/components/gestion-documental/PanelGestionDocumental";
@@ -1303,6 +1304,7 @@ export default async function ExpedienteDetallePage({
                       Ubicación del lugar del trámite
                     </span>
                   }
+                  determinantes
                   lat={expediente.ubicacionLat}
                   lon={expediente.ubicacionLon}
                   planaX={expediente.ubicacionPlanaX}
@@ -1837,7 +1839,9 @@ function BloqueUbicacion({
   cartX,
   cartY,
   cartZ,
+  determinantes = false,
 }: {
+  determinantes?: boolean;
   titulo: ReactNode;
   lat: number | null;
   lon: number | null;
@@ -1855,6 +1859,7 @@ function BloqueUbicacion({
       </summary>
       <div className="mt-2 space-y-2">
         <MapaSoloLectura lat={lat} lon={lon} />
+        {determinantes && <DeterminantesPunto key={`${lat},${lon}`} lat={lat} lon={lon} />}
         <div className="space-y-0.5 text-stone-700">
           <p>
             Coordenadas geográficas: {aGms(lat, true)}, {aGms(lon, false)}{" "}
