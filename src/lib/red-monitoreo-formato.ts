@@ -6,7 +6,10 @@ export const porcentaje = (n: number) => `${numero(Math.round(Math.abs(n) * 100)
 export const valorP = (p: number) => (p < 0.001 ? "p < 0,001" : `p = ${p.toLocaleString("es-CO", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`);
 export const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-CO")} ${n === 1 ? uno : varios}`;
 export const fechaTexto = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-export const intervalo = (desde: string, hasta: string) => `${fechaTexto(desde)} a ${fechaTexto(hasta)}`;
+export const intervalo = (desde: string, hasta: string) => (desde === hasta ? fechaTexto(desde) : `${fechaTexto(desde)} a ${fechaTexto(hasta)}`);
+/** Por qué un periodo no tiene puntos de calor: es anterior al archivo o posterior al último día recibido. */
+export const textoSinCalor = (desde: string | undefined, calor: { desde: string; hasta: string }) =>
+  desde && desde > calor.hasta ? `Los puntos de calor del satélite llegan hasta el ${fechaTexto(calor.hasta)}, antes del periodo elegido.` : `El archivo de puntos de calor de la NASA empieza en ${calor.desde.slice(0, 4)}.`;
 
 /** Lo que comparten las lecturas de una misma pantalla. `nombre` traduce el código de una estación. */
 /** «El dato de 2026 es parcial…», cuando el último año del periodo no llega a diciembre. */

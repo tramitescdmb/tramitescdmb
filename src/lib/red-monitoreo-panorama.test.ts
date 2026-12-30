@@ -41,7 +41,7 @@ describe("carga de un lugar", () => {
   it("señala el punto con mayor exceso y no culpa a nadie", () => {
     const puntos = [punto("A", 500, 900), punto("B", 90, 30)];
     const f = { municipio: "Girón", hectareas: 100, paramo: 0, protegida: 0, conservacion: 0, baja: 1, alta: 2, aire: null, agua: null, carga: resumirCargas(puntos), lluvia: null, incendios: null } as FilaMunicipio;
-    const frases = interpretar({ puntos, prioridades: [], municipios: [f], focos: [], rangoLluvia: null, rangoIncendios: null } as unknown as Panorama, f).carga;
+    const frases = interpretar({ puntos, prioridades: [], municipios: [f], focos: [], rangoLluvia: null, rangoIncendios: null, calor: { desde: "2022-01-01", hasta: "2026-12-31" } } as unknown as Panorama, f).carga;
     expect(frases[0]).toContain("Ese punto está dentro de su carga máxima");
     expect(frases[1]).toContain("El mayor exceso está en B");
     expect(frases[1]).toContain("reducir 60 kg/día, el 67 %");
