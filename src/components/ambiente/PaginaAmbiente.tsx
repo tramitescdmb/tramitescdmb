@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { FotoModulo } from "@/components/ambiente/FotoModulo";
 import { MODULOS_AMBIENTE, NOMBRE_AMBIENTE, RUTA_AMBIENTE, type ModuloAmbiente } from "@/lib/ambiente";
 import { accesoAmbiente } from "@/lib/ambiente-datos";
 
@@ -16,6 +17,7 @@ export async function PaginaAmbiente({ modulo, titulo, contenido }: { modulo: Mo
         <span aria-current="page">{MODULOS_AMBIENTE.find((m) => m.clave === modulo)!.nombre}</span>
       </nav>
       <h1 className="mt-1 text-3xl font-bold tracking-tight text-cdmb-900 sm:text-4xl">{titulo}</h1>
+      <FotoModulo modulo={modulo} />
       {await contenido()}
     </div>
   );
