@@ -154,15 +154,18 @@ export function lecturaIcos({ puntos }: InformeAgua): LecturaInforme {
   /** El tipo de contaminación Alta o Muy alta que se presenta en más puntos. */
   const [extendida] = ICOS.map((i) => ({ ...i, altos: puntos.filter((p) => p.icos[i.codigo] && GRADOS_ICO.indexOf(gradoIco(p.icos[i.codigo]!.media)) >= 3).length })).sort((a, b) => b.altos - a.altos);
   const calculados = puntos.some((p) => ICOS.some((i) => p.icos[i.codigo]));
+  const eutroficos = conFosforo.filter((p) => ESTADOS_ICOTRO.indexOf(estadoIcotro(p.valor)) >= 2).length;
   return informe(
     [...lecturas, trofia],
     !calculados
-      ? "Por lo anterior, no es posible establecer qué tipo de contaminación predomina."
+      ? conFosforo.length
+        ? `Por lo anterior, en el periodo solo es posible establecer el estado trófico: ${plural(eutroficos, "punto está", "puntos están")} en estado Eutrófico o Hipereutrófico.`
+        : "Por lo anterior, no es posible establecer qué tipo de contaminación predomina."
       : extendida.altos
         ? `Por lo anterior, la contaminación por ${extendida.nombre} es la más extendida: es Alta o Muy alta en ${plural(extendida.altos, "punto", "puntos")}.`
         : "Por lo anterior, ningún punto presenta contaminación Alta o Muy alta según los índices calculados.",
     !calculados
-      ? "En consecuencia, se recomienda analizar las variables de cada índice en los próximos muestreos."
+      ? "En consecuencia, se recomienda analizar en los próximos muestreos las variables de los índices ICOMI, ICOMO e ICOSUS."
       : extendida.altos
         ? `En consecuencia, se recomienda ${CONTROL[extendida.codigo]}.`
         : "En consecuencia, no se requiere una medida específica; se recomienda mantener el muestreo.",
