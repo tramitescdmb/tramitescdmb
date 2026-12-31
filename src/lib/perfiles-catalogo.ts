@@ -8,7 +8,7 @@ export const ETIQUETA_ACCION: Record<Accion, string> = {
   ELIMINAR: "Eliminar",
 };
 
-export const MODULOS_PERFIL = ["GENERAL", "TRAMITES", "SGDEA", "MEMORANDOS", "FIRMAS", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES", "RED_MONITOREO"] as const;
+export const MODULOS_PERFIL = ["GENERAL", "TRAMITES", "SGDEA", "MEMORANDOS", "FIRMAS", "GECON", "VITAL", "SINCA", "NEGOCIOS_VERDES", "RED_MONITOREO", "TASA_RETRIBUTIVA"] as const;
 export type ModuloPerfil = (typeof MODULOS_PERFIL)[number];
 
 export const ETIQUETA_MODULO_PERFIL: Record<ModuloPerfil, string> = {
@@ -22,6 +22,7 @@ export const ETIQUETA_MODULO_PERFIL: Record<ModuloPerfil, string> = {
   SINCA: "SINCA 1.0",
   NEGOCIOS_VERDES: "Negocios Verdes",
   RED_MONITOREO: "Red de monitoreo",
+  TASA_RETRIBUTIVA: "Tasa retributiva",
 };
 
 export type Funcionalidad = {
@@ -73,13 +74,6 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     nombre: "Diseñar los formatos de visita técnica",
     acciones: ["ACTUALIZAR"],
     porCargo: "Subdirector(a) SEYCA.",
-  },
-  {
-    clave: "tramites.tasa-retributiva",
-    modulo: "TRAMITES",
-    nombre: "Tasa retributiva: consultar (leer) y cargar los informes del año (actualizar)",
-    acciones: ["LEER", "ACTUALIZAR"],
-    porCargo: "Consulta: Subdirector(a) SEYCA.",
   },
 
   { clave: "sgdea.bandeja", modulo: "SGDEA", nombre: "Bandeja de radicados", acciones: ["LEER"] },
@@ -248,6 +242,16 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     acciones: ["ACTUALIZAR"],
     etiquetas: { ACTUALIZAR: "Firmar" },
     alcance: "Es la casilla «Acceso a firma» de la ficha: asignar o quitar este permiso la activa o la desactiva. Qué documentos firma lo decide cada módulo.",
+  },
+
+  {
+    clave: "tasaRetributiva.consulta",
+    modulo: "TASA_RETRIBUTIVA",
+    nombre: "Tasa retributiva: consulta e informes del año",
+    acciones: ["LEER", "ACTUALIZAR"],
+    etiquetas: { ACTUALIZAR: "Cargar informes" },
+    alcance: "Ver muestra el tablero, los usuarios con su NIT y su valor facturado, y el liquidador. No depende de los trámites.",
+    porCargo: "Sin este permiso también consulta el Subdirector(a) SEYCA.",
   },
 
   {
