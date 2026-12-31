@@ -24,14 +24,14 @@ describe("cruce de la carga con los trámites resueltos", () => {
   it("interpreta según lo que hay cerca y si sobra carga", () => {
     const permisos = unirPermisos([fila("1", "Vertimientos", 7.001), fila("2", "Concesión", 7.001)], []);
     expect(interpretarCruce(punto, permisos, 2)).toEqual([
-      "Exceso de 300 kg/día. Conviene verificar primero ese vertimiento: si cumple lo autorizado y si descarga aguas arriba del punto.",
-      "La concesión de esa zona puede estar tomando agua que no cumple el objetivo de calidad: conviene comparar el uso autorizado con la calidad medida.",
+      "Exceso de 300 kg/día. Se recomienda verificar primero el vertimiento registrado: si cumple lo autorizado y si descarga aguas arriba del punto.",
+      "La concesión de aguas de la zona puede estar captando agua que no cumple el objetivo de calidad; por lo anterior, se recomienda comparar el uso autorizado con la calidad medida.",
     ]);
-    expect(interpretarCruce({ ...punto, admite: 900 }, permisos, 2)).toEqual(["A 2 km o menos hay 1 vertimiento y 1 concesión de aguas con resolución. En este punto no hay exceso de carga."]);
-    expect(interpretarCruce(punto, permisos, 2, false)[0]).toMatch(/^Conviene verificar primero ese vertimiento/);
-    expect(interpretarCruce(punto, permisos.slice(1), 2, false)[0]).toMatch(/^No hay permisos de vertimiento con ubicación registrada a 2 km o menos/);
-    expect(interpretarCruce({ ...punto, admite: null }, permisos.slice(1), 2, false)).toEqual(["A 2 km o menos hay 1 concesión de aguas con resolución.", "Una concesión autoriza a tomar agua, no a descargar. Entre los trámites ubicados no hay vertimientos."]);
-    expect(interpretarCruce(punto, [], 1)[0]).toContain("en la visita");
+    expect(interpretarCruce({ ...punto, admite: 900 }, permisos, 2)).toEqual(["Trámites con resolución a 2 km o menos: 1 vertimiento y 1 concesión de aguas. El punto no presenta exceso de carga."]);
+    expect(interpretarCruce(punto, permisos, 2, false)[0]).toMatch(/^Se recomienda verificar primero el vertimiento registrado/);
+    expect(interpretarCruce(punto, permisos.slice(1), 2, false)[0]).toMatch(/^Sin permisos de vertimiento registrados a 2 km o menos/);
+    expect(interpretarCruce({ ...punto, admite: null }, permisos.slice(1), 2, false)).toEqual(["Trámites con resolución a 2 km o menos: 1 concesión de aguas.", "La concesión autoriza la captación de agua, no el vertimiento. Entre los trámites registrados no hay permisos de vertimiento."]);
+    expect(interpretarCruce(punto, [], 1)[0]).toContain("en visita técnica");
   });
 
   it("pone primero los vertimientos y los puntos con más exceso", () => {

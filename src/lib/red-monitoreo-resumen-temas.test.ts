@@ -32,6 +32,6 @@ describe("situación por tema", () => {
   it("no menciona concesiones a quien no puede consultarlas", () => {
     const f = (concesiones: number | null) => [{ punto: { codigo: "GY-01", corriente: "Río Frío", fecha: "2026-09-17" }, nivel: "bajo", relacion: 0.25, concesiones }] as unknown as FilaCaudal[];
     expect(temasDe({ ...sin, lugar: fila(""), caudal: f(null) })[0].critico).not.toContain("concesi");
-    expect(temasDe({ ...sin, lugar: fila(""), caudal: f(3) })[0].critico).toMatch(/3 concesiones de aguas cerca\. Medición del 17 de septiembre de 2026$/);
+    expect(temasDe({ ...sin, lugar: fila(""), caudal: f(3) })[0].critico).toMatch(/3 concesiones de aguas cerca\. Aforo del 17 de septiembre de 2026$/);
   });
 });

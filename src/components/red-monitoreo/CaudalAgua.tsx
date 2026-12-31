@@ -45,7 +45,7 @@ export function PanelCaudal({ filas, fila, cerca, km, alCambiar, alElegir, volve
           <div className="flex"><Distancia km={km} alCambiar={alCambiar} /></div>
         </div>
       )}
-      <p className="text-xs leading-relaxed text-stone-600">Al tocar un punto del mapa sale su caudal{filas[0]?.concesiones != null && " y las concesiones de aguas que tiene cerca"}.</p>
+      <p className="text-xs leading-relaxed text-stone-600">Al tocar un punto del mapa se muestra su caudal{filas[0]?.concesiones != null && " y las concesiones de aguas que tiene cerca"}.</p>
     </div>
   );
 }
@@ -82,7 +82,7 @@ export function CaudalPuntos({ lugar, filas, km, elegido, alElegir }: { lugar: s
       icon={WavesArrowDown}
       titulo={`Caudal medido en los puntos de ${lugar}${conPermiso ? " y concesiones de aguas cercanas" : ""}`}
       descripcion="Última medición de cada punto frente a su caudal habitual"
-      detalle={<Presentacion item={{ algoritmo: conPermiso ? "Razón entre el último aforo y la mediana de los anteriores, y conteo por proximidad" : "Razón entre el último aforo y la mediana de los anteriores", mide: `Caudal de la última medición (aforo) como porcentaje del habitual del mismo punto${conPermiso ? `, y concesiones de aguas con resolución a ${km} km o menos en línea recta` : ""}.`, objetivo: "Establecer en qué puntos corría menos agua de la habitual y dónde conviene revisar primero las captaciones." }} />}
+      detalle={<Presentacion item={{ algoritmo: conPermiso ? "Razón entre el último aforo y la mediana de los anteriores, y conteo por proximidad" : "Razón entre el último aforo y la mediana de los anteriores", mide: `Caudal de la última medición (aforo) como porcentaje del habitual del mismo punto${conPermiso ? `, y concesiones de aguas con resolución a ${km} km o menos en línea recta` : ""}.`, objetivo: "Identificar los puntos con caudal inferior al habitual y priorizar la revisión de las captaciones." }} />}
       className="print:break-inside-auto!"
     >
       <p className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-700">
@@ -98,9 +98,9 @@ export function CaudalPuntos({ lugar, filas, km, elegido, alElegir }: { lugar: s
       )}
       {resto.length > 0 && <ul className="mt-0.5 hidden space-y-0.5 print:block">{resto.map((f) => <Fila key={f.punto.id} f={f} alElegir={alElegir} />)}</ul>}
       <p className="mt-2 text-xs leading-relaxed text-stone-600">
-        Caudal habitual: valor central (mediana) de las mediciones anteriores del punto, con {AFOROS} o más. Son las del mismo trimestre del año, si alcanzan; si no, todas.{comparables.some((f) => f.relacion! > ALTO) && ` La barra llega hasta el ${TOPE} %.`}
+        Caudal habitual: valor central (mediana) de las mediciones anteriores del punto, con {AFOROS} o más. Se usan las del mismo trimestre del año; si no alcanzan ese número, se usan todas.{comparables.some((f) => f.relacion! > ALTO) && ` La barra llega hasta el ${TOPE} %.`}
         {sin > 0 && ` ${sin === 1 ? "No aparece 1 punto que tiene" : `No aparecen ${sin} puntos que tienen`} menos mediciones anteriores.`}
-        {conPermiso && " Una misma concesión puede quedar cerca de varios puntos, por eso los conteos no se suman."}
+        {conPermiso && " Una misma concesión puede estar cerca de varios puntos; por esta razón, los conteos no se suman."}
       </p>
     </TarjetaTablero>
   );

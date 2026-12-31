@@ -23,7 +23,7 @@ export const FICHAS_TABLERO = {
   ultimoIca:
     "ICA del aire del último día válido de cada estación. La concentración se convierte a una escala de 0 a 500 con la tabla 6 de la Resolución 2254 de 2017. Se omiten las estaciones con más de 30 días de atraso frente al dato más reciente.",
   mapaAire: "Ubicación de las estaciones. El color es la categoría de su último día válido.",
-  diasCategoria: "Cuántos días estuvo cada estación en cada categoría del ICA del aire.",
+  diasCategoria: "Número de días de cada estación en cada categoría del ICA del aire.",
   promedioEstacion: (p: Parametro) =>
     `Promedio del periodo, calculado con el ${datoDiario(p)}. Se comparan las estaciones con dato en el ${COBERTURA} de los días o más; si el periodo pasa de un año, en el ${COBERTURA} de los días de un año.`,
   gases: "Promedio de cada gas en el periodo y, debajo, su día más alto.",

@@ -307,7 +307,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
               {cerca.length > 0 && <p>Los números son el orden de revisión, el mismo de la lista. Toque un trámite para ver sus datos.</p>}
             </>
           ) : (
-            <p>{enCarga ? (hayCarga ? `Toque un círculo para ver su cálculo${permisos ? " y los trámites con resolución que tiene cerca" : ""}. Entre más grande, más kg/día de DBO5.` : "Ninguna muestra de estas fechas trae caudal.") : enZonas ? "Toque un número para ver qué incumple el agua y qué trámites hay cerca." : en3D ? "Toque un municipio para ver sus cifras." : "Toque un municipio o un punto para ver sus datos."}</p>
+            <p>{enCarga ? (hayCarga ? `Toque un círculo para ver su cálculo${permisos ? " y los trámites con resolución que tiene cerca" : ""}. El tamaño es proporcional a los kg/día de DBO5.` : "Sin muestras con caudal en el periodo.") : enZonas ? "Toque un número para ver los parámetros que incumplen y los trámites cercanos." : en3D ? "Toque un municipio para ver sus cifras." : "Toque un municipio o un punto para ver sus datos."}</p>
           )}
           {vista === "relieve" && ([["aire", "Estaciones de calidad del aire"], ["agua", "Puntos de agua"]] as const).map(([k, rotulo]) => (
             <label key={k} className="flex cursor-pointer items-start gap-1.5">

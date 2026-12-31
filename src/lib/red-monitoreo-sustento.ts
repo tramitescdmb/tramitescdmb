@@ -97,7 +97,7 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, rep
           datos: [
             ...datosPunto(admisible, parametro, nombre),
             { simbolo: "C_{obj}", que: `Concentración máxima en el tramo ${admisible.tramo}`, fuente: admisible.norma, valor: `${exacto(admisible.objetivo)} mg/L` },
-            { simbolo: "C_c", que: "Carga que lleva el punto", fuente: "Resultado del primer cálculo", tabla: `mdc_datoscampo y ${LABORATORIO}`, campo: `valor_dca («Caudal») y valor_rem, con ${SIGLA[parametro]}`, valor: `${admisible.menorQue ? "< " : ""}${kilos(admisible.carga)} kg/día` },
+            { simbolo: "C_c", que: "Carga medida en el punto", fuente: "Resultado del primer cálculo", tabla: `mdc_datoscampo y ${LABORATORIO}`, campo: `valor_dca («Caudal») y valor_rem, con ${SIGLA[parametro]}`, valor: `${admisible.menorQue ? "< " : ""}${kilos(admisible.carga)} kg/día` },
           ],
           notas: ["Vale para el caudal de la muestra. No fija la meta de carga de un usuario."],
         }]
@@ -204,7 +204,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       ],
       ejemplo: { titulo: `Con los datos de ${codigo}, ${fechaTexto(conExceso.fecha)}`, latex: tex`R_{min} = \left(1 - \frac{${cifra(admite, 1)}}{${cifra(kg, 1)}}\right) \times 100 \approx ${necesita}\ \%` },
       datos: [
-        { simbolo: "C_c", que: "Carga que lleva el punto, calculada con su caudal y su DBO5", fuente: "Resultado del cálculo de la carga", tabla: "mdc_datoscampo y mdc_resultmue", campo: "valor_dca («Caudal») y valor_rem («DBO5»)", valor: `${conExceso.menorQue ? "< " : ""}${kilos(kg)} kg/día` },
+        { simbolo: "C_c", que: "Carga medida en el punto, calculada con su caudal y su DBO5", fuente: "Resultado del cálculo de la carga", tabla: "mdc_datoscampo y mdc_resultmue", campo: "valor_dca («Caudal») y valor_rem («DBO5»)", valor: `${conExceso.menorQue ? "< " : ""}${kilos(kg)} kg/día` },
         { simbolo: "C_{adm}", que: "Carga máxima del punto con ese mismo caudal", fuente: "Resultado del cálculo de la carga máxima", tabla: "mdc_datoscampo y mdc_resultmue", campo: "valor_dca («Caudal») y valor_rem («DBO5»)", valor: `${kilos(admite)} kg/día` },
         { simbolo: "R", que: "Reducción de la carga", fuente: "La elige quien consulta", valor: "0 a 100 %" },
       ],

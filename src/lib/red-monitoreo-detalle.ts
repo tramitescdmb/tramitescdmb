@@ -87,12 +87,12 @@ export function porParametro(muestras: MuestraPunto[], lugar: string, fechas: st
     lectura: fallas
       ? [
           primeros.nombres.length > 1
-            ? `${plural(fallas, "incumplimiento", "incumplimientos")} en total. Con más: ${lista(primeros.nombres)}, ${primeros.n} cada uno.`
-            : `${primeros.nombres[0]} es el parámetro con más incumplimientos: ${primeros.n} de ${fallas}, el ${pct(primeros.n / fallas)}.${siguientes ? ` ${siguientes.nombres.length > 1 ? "Le siguen" : "Le sigue"} ${lista(siguientes.nombres)}, con ${siguientes.n}${siguientes.nombres.length > 1 ? " cada uno" : ""}.` : ""}`,
-          ...(bien.length ? [`${lista(bien.map((f) => nombreDe(f.parametro)))} no ${bien.length === 1 ? "registra" : "registran"} incumplimientos.`] : []),
-          ...(primeros.parametros.includes("COLIFORMESFECALES") ? ["Los coliformes fecales indican materia fecal en el agua, de personas o de animales. El seguimiento corresponde a los vertimientos domésticos y a la actividad pecuaria cercana a la corriente."] : []),
+            ? `Incumplimientos en total: ${fallas}. Parámetros con el mayor número: ${lista(primeros.nombres)}, con ${primeros.n} cada uno.`
+            : `Parámetro con más incumplimientos: ${primeros.nombres[0]}, con ${primeros.n} de ${fallas} (${pct(primeros.n / fallas)}).${siguientes ? ` ${siguientes.nombres.length > 1 ? "Le siguen" : "Le sigue"} ${lista(siguientes.nombres)}, con ${siguientes.n}${siguientes.nombres.length > 1 ? " cada uno" : ""}.` : ""}`,
+          ...(bien.length ? [`Parámetros sin incumplimientos: ${lista(bien.map((f) => nombreDe(f.parametro)))}.`] : []),
+          ...(primeros.parametros.includes("COLIFORMESFECALES") ? ["Los coliformes fecales indican contaminación de origen fecal, humano o animal. En consecuencia, el seguimiento se dirige a los vertimientos domésticos y a la actividad pecuaria cercana a la corriente."] : []),
         ]
-      : ["Todos los resultados evaluados cumplen el objetivo de calidad de su tramo."],
+      : ["El 100 % de los resultados evaluados cumple el objetivo de calidad de su tramo."],
   };
 }
 
@@ -126,10 +126,10 @@ export function porTipo(muestras: MuestraPunto[], lugar: string, fechas: string)
     columnas: ["Punto", ...INDICES.map((i) => i.columna)],
     filas: puntos.map((p) => [enPunto(p.codigo), ...p.indices.map((x): Celda => (x === null ? "Sin dato" : { texto: x.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nota: gradoIco(x).nombre, fondo: gradoIco(x).fondo, tinta: gradoIco(x).texto }))]),
     lectura: [
-      `En ${mayor.veces} de ${plural(puntos.length, "punto", "puntos")} el índice más alto es el de ${mayor.tipo}.`,
-      altos.length ? `El valor más alto es el de ${altos[0].tipo} en ${altos[0].codigo} (${corrienteDe(altos[0].codigo).nombre}), con contaminación ${gradoIco(altos[0].x).nombre.toLowerCase()}.` : "Ningún índice pasa de contaminación baja.",
+      `Tipo de contaminación predominante: ${mayor.tipo}, con el índice más alto en ${mayor.veces} de ${plural(puntos.length, "punto", "puntos")}.`,
+      altos.length ? `Valor más alto: ${altos[0].tipo} en ${altos[0].codigo} (${corrienteDe(altos[0].codigo).nombre}), que corresponde a contaminación ${gradoIco(altos[0].x).nombre.toLowerCase()}.` : "Ningún índice supera la categoría de contaminación baja.",
     ],
-    nota: "La materia orgánica viene de aguas residuales y residuos vegetales o animales; los sólidos, de la erosión y las lluvias; los minerales disueltos, del suelo, los cultivos o la industria.",
+    nota: "La materia orgánica proviene de aguas residuales y residuos vegetales o animales; los sólidos, de la erosión y las lluvias; los minerales disueltos, del suelo, los cultivos o la industria.",
   };
 }
 
@@ -160,9 +160,9 @@ export function caudalYCalidad(muestras: MuestraPunto[], lugar: string): Bloque 
     columnas: ["Punto y fechas", "Caudal", "Coliformes fecales", "DBO5", "Sólidos suspendidos"],
     filas: puntos.map((p) => [{ texto: p.codigo, nota: `${fechaTexto(p.fechas[0])} y ${fechaTexto(p.fechas[1])}` }, `${numero(p.caudal[0])} a ${numero(p.caudal[1])}`, ...p.otros.map(par)]),
     lectura: [
-      suben.length ? `El caudal subió en ${deTotal(suben.length, puntos.length, "punto", "puntos")}.${cambio.veces > 1.1 ? ` El mayor aumento fue en ${cambio.codigo} (${corrienteDe(cambio.codigo).nombre}): de ${numero(cambio.caudal[0])} a ${numero(cambio.caudal[1])} L/s.` : ""}` : "El caudal no subió en ningún punto.",
-      ...(comparables.length ? [`${!peores.length ? "Donde subió el caudal, los coliformes fecales no aumentaron." : `Donde subió el caudal, los coliformes fecales aumentaron en ${deTotal(peores.length, comparables.length, "punto", "puntos")}.`}${comparables.length >= 3 && peores.length * 2 > comparables.length ? " Es lo que se espera cuando la lluvia arrastra residuos del suelo hacia la corriente." : ""}`] : []),
-      "Son dos muestras por punto: muestran un comportamiento, no una relación demostrada.",
+      suben.length ? `El caudal aumentó en ${deTotal(suben.length, puntos.length, "punto", "puntos")}.${cambio.veces > 1.1 ? ` Mayor aumento: ${cambio.codigo} (${corrienteDe(cambio.codigo).nombre}), de ${numero(cambio.caudal[0])} a ${numero(cambio.caudal[1])} L/s.` : ""}` : "Sin aumento del caudal en los puntos comparados.",
+      ...(comparables.length ? [`${!peores.length ? "Con el aumento del caudal, los coliformes fecales no se incrementaron." : `Con el aumento del caudal, los coliformes fecales se incrementaron en ${deTotal(peores.length, comparables.length, "punto", "puntos")}.`}${comparables.length >= 3 && peores.length * 2 > comparables.length ? " Este resultado es compatible con el arrastre de residuos del suelo hacia la corriente por la lluvia." : ""}`] : []),
+      "La comparación se basa en dos muestras por punto; por esta razón, describe un comportamiento y no demuestra una relación.",
     ],
   };
 }
@@ -180,7 +180,7 @@ export function cuatroCargas(muestras: MuestraPunto[], lugar: string): Bloque | 
     if (!xs.length) return null;
     // Un «menos de» es un tope del laboratorio, no una medida: solo cuenta si no hay otra cosa.
     const medidas = xs.filter((x) => !x.menorQue);
-    if (!medidas.length) return `${nombreDe(PARAMETROS_CARGA[k])}: en todos los puntos la concentración está por debajo de lo que mide el laboratorio.`;
+    if (!medidas.length) return `${nombreDe(PARAMETROS_CARGA[k])}: concentración inferior al límite de cuantificación del laboratorio en todos los puntos.`;
     const alto = medidas.reduce((a, b) => (b.kg > a.kg ? b : a));
     return `${nombreDe(PARAMETROS_CARGA[k])}: mayor carga medida, ${kilos(alto.kg)} kg/día en ${alto.codigo} (${corrienteDe(alto.codigo).nombre}).`;
   };
@@ -227,9 +227,9 @@ export function avancePorParametro(puntos: PuntoAvance[], anios: string[], actua
     columnas: ["Parámetro", ultimo.anio, actual, "Diferencia"],
     filas: xs.map((x) => [x.nombre, ...[x.antes, x.ahora].map((c): Celda => ({ texto: `${Math.floor(parte(c))} %`, nota: `${c[0]} de ${c[1]}`, barra: c[0] / c[1], fondo: claseAgua(c[0] / c[1]).fondo, alerta: c[1] > 0 && c[0] === 0 })), puntosDe(x) < 0 ? { texto: conSigno(puntosDe(x)), alerta: true } : conSigno(puntosDe(x))]),
     lectura: [
-      suben.length ? `El cumplimiento subió en ${lista(suben.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro subió ${CAMBIO} puntos porcentuales o más.`,
-      bajan.length ? `Bajó en ${lista(bajan.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro bajó ${CAMBIO} puntos porcentuales o más.`,
-      ...(pocos ? [`Hay parámetros con menos de ${MINIMO} resultados en alguna de las dos fechas: con tan pocos datos, su diferencia no es concluyente.`] : []),
+      suben.length ? `Parámetros con aumento de cumplimiento: ${lista(suben.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro aumentó su cumplimiento ${CAMBIO} puntos porcentuales o más.`,
+      bajan.length ? `Parámetros con reducción de cumplimiento: ${lista(bajan.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro redujo su cumplimiento ${CAMBIO} puntos porcentuales o más.`,
+      ...(pocos ? [`Algunos parámetros tienen menos de ${MINIMO} resultados en una de las dos fechas; por esta razón, su diferencia no es concluyente.`] : []),
     ],
   };
 }
@@ -265,9 +265,9 @@ export function lluviaDelAnio(crudos: LluviaMensual[], lugar: string): Bloque | 
     columnas: ["Mes", "Lluvia", "Normal del mes", "Parte de lo normal", "Diferencia acumulada"],
     filas,
     lectura: [
-      `En ${meses.length} meses cayeron ${entero(total)} mm, el ${pct(total / normal)} de lo normal (${entero(normal)} mm).`,
-      secos.length ? `${plural(secos.length, "mes tuvo", "meses tuvieron")} menos del 80 % de su lluvia normal. El más seco frente a lo habitual fue ${nombreMes(orden[0].mes)}, con el ${pct(orden[0].mm / orden[0].normal)}.` : "Ningún mes estuvo por debajo del 80 % de su lluvia normal.",
-      ...(total / normal < 0.8 ? ["La falta de lluvia se acumuló durante el periodo, lo que puede reducir el caudal de los ríos y quebradas."] : []),
+      `Precipitación acumulada en ${meses.length} meses: ${entero(total)} mm, el ${pct(total / normal)} de la normal (${entero(normal)} mm).`,
+      secos.length ? `Meses con menos del 80 % de su precipitación normal: ${secos.length}. El de mayor déficit fue ${nombreMes(orden[0].mes)}, con el ${pct(orden[0].mm / orden[0].normal)} de la normal.` : "Ningún mes registró menos del 80 % de su precipitación normal.",
+      ...(total / normal < 0.8 ? ["El déficit se acumuló durante el periodo; en consecuencia, puede reducir el caudal de los ríos y quebradas."] : []),
     ],
   };
 }
@@ -297,10 +297,10 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
     columnas: ["Vereda", ...anios, "Total"],
     filas: veredas.slice(0, MAX).map(({ vereda, xs }) => [vereda, ...anios.map((a) => String(xs.filter((f) => f.fecha.startsWith(a)).length)), { texto: String(xs.length), barra: xs.length / veredas[0].xs.length, fondo: "#e9825f" }]),
     lectura: [
-      `El archivo tiene ${plural(focos.length, "punto detectado", "puntos detectados")} en ${plural(dias, "día", "días")}${conNombre.length ? `, en ${plural(conNombre.length, "vereda", "veredas")}` : ""}.${mayor && mayor.xs.length > (otra?.xs.length ?? 1) ? ` La vereda con más puntos es ${mayor.vereda}, con ${mayor.xs.length}.` : ""}`,
-      ...(sinVereda ? [`${sinVereda} de ${focos.length} ${sinVereda === 1 ? "queda" : "quedan"} fuera de las veredas registradas, por ejemplo en la zona urbana.`] : []),
-      ...(meses[0].n > 1 ? [`El mes con más detecciones es ${MESES[meses[0].m - 1]}, con ${meses[0].n} de ${focos.length}.`] : []),
-      ...(dias < focos.length ? ["Varios puntos del mismo día pueden ser un solo incendio."] : []),
+      `Puntos de calor en el archivo: ${focos.length}, detectados en ${plural(dias, "día", "días")}${conNombre.length ? ` y ${plural(conNombre.length, "vereda", "veredas")}` : ""}.${mayor && mayor.xs.length > (otra?.xs.length ?? 1) ? ` Vereda con mayor número: ${mayor.vereda}, con ${mayor.xs.length}.` : ""}`,
+      ...(sinVereda ? [`Puntos por fuera de las veredas registradas, por ejemplo en la zona urbana: ${sinVereda} de ${focos.length}.`] : []),
+      ...(meses[0].n > 1 ? [`Mes con mayor número de detecciones: ${MESES[meses[0].m - 1]}, con ${meses[0].n} de ${focos.length}.`] : []),
+      ...(dias < focos.length ? ["Varios puntos detectados el mismo día pueden corresponder a un solo incendio."] : []),
     ],
     nota: veredas.length > MAX ? `Se muestran las ${MAX} veredas con más puntos, de ${veredas.length}.` : undefined,
   };
@@ -330,8 +330,8 @@ export function pesoTerritorial(municipios: FilaMunicipio[], municipio: string):
       t.ha ? { texto: `${t.puesto}.º`, nota: t.puesto === 1 ? "el que más hectáreas tiene" : undefined } : "No tiene",
     ]),
     lectura: [
-      `${municipio} tiene ${entero(f.hectareas)} hectáreas en total. ${paramo.ha ? `De ellas, ${entero(paramo.ha)} son páramo.${paramo.puesto === 1 ? " Es el municipio con más páramo de la jurisdicción." : ""}` : "Ninguna es páramo."}`,
-      ...(paramo.ha ? ["El páramo retiene agua y la entrega poco a poco a los ríos en época seca. Su conservación sostiene el caudal de las corrientes que nacen allí."] : []),
+      `Superficie de ${municipio}: ${entero(f.hectareas)} hectáreas, ${paramo.ha ? `de las cuales ${entero(paramo.ha)} son páramo.${paramo.puesto === 1 ? " Es la mayor extensión de páramo entre los municipios de la jurisdicción." : ""}` : "sin área de páramo."}`,
+      ...(paramo.ha ? ["El páramo retiene el agua y la libera gradualmente en época seca; por esta razón, su conservación sostiene el caudal de las corrientes que nacen en él."] : []),
     ],
     nota: f.paramo && f.protegida ? "Un mismo terreno puede ser páramo y área protegida a la vez. En la última fila se cuenta una sola vez." : undefined,
   };
@@ -354,18 +354,18 @@ export function motivosPorPunto(muestras: MuestraPunto[], lugar: string, fechas:
   const sin = puntos.filter((p) => !p.siempre.length && !p.aveces.length);
   return {
     vista: "zonas",
-    nombre: "Qué revisar en cada punto",
+    nombre: "Parámetros por verificar en cada punto",
     icono: "Zonas por visitar",
-    titulo: `Qué revisar en cada punto de ${lugar}`,
+    titulo: `Parámetros por verificar en cada punto de ${lugar}`,
     fechas,
     algoritmo: "Persistencia del incumplimiento en las muestras del periodo",
     mide: "Los parámetros que no cumplen su objetivo en ninguna muestra del punto y los que no lo cumplen en algunas.",
-    objetivo: "Llegar a la visita con la lista de parámetros por verificar en cada punto.",
-    columnas: ["Punto", "Muestras", "Incumplen siempre", "Incumplen algunas veces"],
+    objetivo: "Definir, antes de la visita, los parámetros por verificar en cada punto.",
+    columnas: ["Punto", "Muestras", "Incumplen en todas las muestras", "Incumplen en algunas muestras"],
     filas: puntos.map((p) => [enPunto(p.codigo), { texto: String(p.campanas), nota: `${p.campanas === 1 ? "del" : "la última, del"} ${fechaTexto(p.ultima)}` }, p.siempre.length ? lista(p.siempre) : "Ninguno", p.aveces.length ? lista(p.aveces) : "Ninguno"]),
     lectura: [
-      persistentes.length ? `${persistentes.length} de ${plural(puntos.length, "punto", "puntos")} ${persistentes.length === 1 ? "incumple" : "incumplen"} el mismo parámetro en todas sus muestras: ${enSuCorriente(persistentes.map((p) => p.codigo))}. Cuando se repite, la causa puede ser permanente.` : "Ningún punto incumple el mismo parámetro en todas sus muestras.",
-      ...(sin.length ? [`${enSuCorriente(sin.map((p) => p.codigo))} ${sin.length === 1 ? "cumple" : "cumplen"} todos los objetivos evaluados.`] : []),
+      persistentes.length ? `Puntos con incumplimiento persistente, es decir, del mismo parámetro en todas sus muestras: ${persistentes.length} de ${puntos.length}. Ubicación: ${enSuCorriente(persistentes.map((p) => p.codigo))}. La persistencia es compatible con una causa permanente.` : "Sin incumplimiento persistente: ningún punto incumple el mismo parámetro en todas sus muestras.",
+      ...(sin.length ? [`Puntos que cumplen todos los objetivos evaluados: ${enSuCorriente(sin.map((p) => p.codigo))}.`] : []),
     ],
   };
 }
@@ -398,13 +398,13 @@ export function frenteAJurisdiccion(municipios: FilaMunicipio[], total: FilaMuni
     titulo: `${municipio} frente a la jurisdicción`,
     algoritmo: "Comparación con el valor de la jurisdicción y orden entre los municipios con dato",
     mide: "La misma cifra calculada para el municipio y para los 13 municipios juntos.",
-    objetivo: "Reconocer en qué temas el municipio está mejor o peor que el conjunto.",
+    objetivo: "Identificar los temas en los que el municipio presenta una condición más o menos favorable que el conjunto.",
     columnas: ["Tema", municipio, "Jurisdicción", "Lugar entre los municipios"],
     filas: filas.map((x) => [x.nombre, x.texto(x.propio), x.texto(x.general), { texto: `${x.puesto}.º de ${x.de13}`, nota: x.orden }]),
     lectura: [
-      ...(mejor.length ? [`Está mejor que el conjunto en ${lista(mejor)}.`] : []),
-      ...(peor.length ? [`Está peor que el conjunto en ${lista(peor)}.`] : []),
-      ...(lluvia && lluvia.texto(lluvia.propio) !== lluvia.texto(lluvia.general) ? [`Frente a lo normal, llovió ${lluvia.propio < lluvia.general ? "menos" : "más"} que en el conjunto: ${lluvia.texto(lluvia.propio)} y ${lluvia.texto(lluvia.general)}.`] : []),
+      ...(mejor.length ? [`Condición más favorable que la de la jurisdicción en ${lista(mejor)}.`] : []),
+      ...(peor.length ? [`Condición menos favorable que la de la jurisdicción en ${lista(peor)}.`] : []),
+      ...(lluvia && lluvia.texto(lluvia.propio) !== lluvia.texto(lluvia.general) ? [`Precipitación frente a la normal: ${lluvia.texto(lluvia.propio)} en el municipio y ${lluvia.texto(lluvia.general)} en la jurisdicción.`] : []),
     ],
   };
 }

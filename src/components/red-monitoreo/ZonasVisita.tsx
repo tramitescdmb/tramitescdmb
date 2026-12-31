@@ -108,7 +108,7 @@ function Expedientes({ zona, tramites }: { zona: Zona; tramites: Cercano[] }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-stone-600">{tramites.length > MAX_FILAS && `Primeros ${MAX_FILAS} de ${tramites.length}. `}La distancia es en línea recta hasta {zona.puntos[0].codigo}; no indica si el trámite está aguas arriba. La cercanía no prueba que un trámite cause el incumplimiento. La vigencia se confirma en cada expediente.</p>
+      <p className="mt-3 text-xs text-stone-600">{tramites.length > MAX_FILAS && `Primeros ${MAX_FILAS} de ${tramites.length}. `}La distancia es en línea recta hasta {zona.puntos[0].codigo}; no indica si el trámite está aguas arriba. La cercanía no demuestra que un trámite cause el incumplimiento. La vigencia se confirma en cada expediente.</p>
     </TarjetaTablero>
   );
 }
@@ -149,13 +149,13 @@ export function ZonasVisita({ lugar, zonas, elegida, tramites, contarTramites, a
           </tbody>
         </table>
       </div>
-      {contarTramites && <p className="mt-3 text-xs text-stone-600">Un trámite puede contar en dos zonas vecinas.</p>}
+      {contarTramites && <p className="mt-3 text-xs text-stone-600">Un mismo trámite puede contabilizarse en dos zonas vecinas.</p>}
       {zonas.length > PRIMERAS && <button type="button" onClick={() => setCompleta(!completa)} className="mt-3 text-sm font-semibold text-cdmb-700 hover:underline print:hidden">{completa ? `Ver solo las ${PRIMERAS} primeras` : `Ver las ${zonas.length} zonas`}</button>}
       <div className="mt-4 border-t border-stone-200 pt-3">
         <Presentacion
           item={{
             algoritmo: `Agrupación por proximidad: ${RADIO_ZONA} km alrededor del punto más crítico`,
-            mide: "Puntos con exceso de carga de DBO5 o donde los resultados no cumplen los objetivos de calidad. No entran los que cumplen el 80 % o más con el valor central de cada parámetro dentro de su objetivo, ni los que no tienen objetivo.",
+            mide: "Puntos con exceso de carga de DBO5 o donde los resultados no cumplen los objetivos de calidad. Se excluyen los que cumplen el 80 % o más con el valor central de cada parámetro dentro de su objetivo, y los que no tienen objetivo.",
             objetivo: "Programar las visitas de control por zonas y revisar en la misma salida los trámites cercanos.",
           }}
         />

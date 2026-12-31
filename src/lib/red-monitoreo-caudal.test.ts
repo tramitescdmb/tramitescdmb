@@ -25,8 +25,8 @@ describe("caudal frente al habitual", () => {
     const filas = filasCaudal([p("A", 90, 100), p("B", 10, 100), p("C", 40, 100, 7.2), p("D", 5, null)], permisos, 2);
     expect(filas.map((f) => [f.punto.codigo, f.concesiones])).toEqual([["C", 2], ["B", 0], ["A", 0], ["D", 0]]);
     const t = interpretarCaudal("la jurisdicción", filas, 2);
-    expect(t[0]).toContain("C (Río C). El 1 de octubre de 2025 llevaba 40 L/s");
-    expect(t[1]).toBe("1 de los 2 puntos con caudal bajo tiene concesiones cerca.");
+    expect(t[0]).toContain("C (Río C), con 40 L/s en el aforo del 1 de octubre de 2025.");
+    expect(t[1]).toBe("Puntos con caudal bajo y concesiones de aguas a 2 km o menos: 1 de 2.");
   });
   it("sin permiso no nombra las concesiones", () => {
     const filas = filasCaudal([p("C", 40, 100, 7.2)], null, 2);

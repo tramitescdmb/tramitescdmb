@@ -34,7 +34,7 @@ export function cifraSismos(envio: EnvioSismos, municipio: string | null, period
   const base = { icono: "Sismos", vista: "relieve" as const };
   if (!l.cuando) return { ...base, rotulo: "Sismos", valor: "Sin datos", detalle: `Los registros de sismos empiezan en ${envio.desde.slice(0, 4)}.` };
   const valor = l.sismos.length ? plural(l.sismos.length, "sismo", "sismos") : "Ninguno";
-  if (!l.conEstacion) return { ...base, rotulo: "Sismos con epicentro en el municipio", valor, detalle: `${l.cuando}. El municipio no tiene estación sísmica: aquí no se mide cuánto se movió el suelo. Fuente: USGS.` };
+  if (!l.conEstacion) return { ...base, rotulo: "Sismos con epicentro en el municipio", valor, detalle: `${l.cuando}. Sin estación sísmica en el municipio: no se dispone de medición del movimiento del suelo. Fuente: USGS.` };
   const nivel = l.mayor?.maxima ? nivelDe(l.mayor.maxima.pga) : null;
   const epicentro = `Con epicentro ${municipio ? "en el municipio" : "dentro de la jurisdicción"}: ${l.dentro}.`;
   const movimiento = nivel ? ` Mayor movimiento del suelo: ${nivel.nombre.toLowerCase()}, con el sismo de magnitud ${l.mayor!.magnitud.toLocaleString("es-CO", { maximumFractionDigits: 1 })} del ${fechaTexto(diaColombia(l.mayor!.fecha))}.` : "";

@@ -30,9 +30,9 @@ describe("carga de un lugar", () => {
 
   it("interpreta la carga frente a la que admite el punto", () => {
     const c = { caudal: 50, concentracion: 40, menorQue: false };
-    expect(interpretarCarga({ ...c, kg: 172.8, admite: 21.6 })).toBe("Lleva 8 veces su carga máxima. En esa muestra y con ese caudal, el exceso es de 151 kg/día, el 88 % de lo que llevaba.");
-    expect(interpretarCarga({ ...c, kg: 50, admite: 200 })).toContain("Lleva el 25 %");
-    expect(interpretarCarga({ ...c, kg: 50, admite: 200, menorQue: true })).toContain("Lleva menos de 50 kg/día y su carga máxima es 200");
+    expect(interpretarCarga({ ...c, kg: 172.8, admite: 21.6 })).toBe("Carga superior a la máxima permitida: equivale a 8 veces ese valor. Con el caudal de la muestra, el exceso es de 151 kg/día, el 88 % de la carga medida.");
+    expect(interpretarCarga({ ...c, kg: 50, admite: 200 })).toContain("Carga equivalente al 25 % de la máxima permitida");
+    expect(interpretarCarga({ ...c, kg: 50, admite: 200, menorQue: true })).toContain("la carga es menor de 50 kg/día y no supera la máxima permitida, de 200 kg/día");
     expect([{ kg: 300, admite: 200 }, { kg: 50, admite: 200, menorQue: true }, { kg: 200, admite: 200, menorQue: true }, { kg: 200, admite: 200 }, { kg: 5, admite: null }].map(balance)).toEqual(["Exceso de 100 kg/día", "Margen de más de 150 kg/día", "No supera la máxima", "Justo en el límite", "Sin objetivo de calidad para comparar"]);
     expect(interpretarCarga({ ...c, kg: 50, admite: null })).toContain("Punto sin objetivo de calidad");
     expect(interpretarCarga({ ...c, kg: 50, admite: null, menorQue: true, concentracion: 5, objetivo: 2 })).toContain("menor que 5 mg/L; objetivo de calidad: 2 mg/L");
@@ -44,7 +44,7 @@ describe("carga de un lugar", () => {
     const frases = interpretar({ puntos, prioridades: [], municipios: [f], focos: [], rangoLluvia: null, rangoIncendios: null, calor: { desde: "2022-01-01", hasta: "2026-12-31" } } as unknown as Panorama, f).carga;
     expect(frases[0]).toContain("Cumple su carga máxima");
     expect(frases[1]).toContain("Mayor exceso: B");
-    expect(frases[1]).toContain("exceso de 60 kg/día (67 %)");
+    expect(frases[1]).toContain("El exceso, de 60 kg/día, equivale al 67 % de la carga medida. Muestra del 29 de octubre de 2025.");
   });
 });
 

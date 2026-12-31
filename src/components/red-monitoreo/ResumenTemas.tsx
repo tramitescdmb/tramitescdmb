@@ -14,7 +14,7 @@ export function ResumenTemas({ lugar, periodo, temas, pasado, alAbrir }: { /** E
   return (
     <TarjetaTablero icon={ClipboardCheck} titulo={`Situación por tema en ${lugar}`} descripcion={`${periodo[0].toUpperCase()}${periodo.slice(1)}. Al tocar un tema, el mapa muestra su sustento`} sinRelleno className="print:break-inside-auto!">
       {temas.length === 0 ? (
-        <p className="px-5 py-6 text-sm text-stone-700">Con los datos de estas fechas no hay temas por fuera de su objetivo o de lo habitual.</p>
+        <p className="px-5 py-6 text-sm text-stone-700">Sin temas por fuera de su objetivo o de lo habitual en el periodo.</p>
       ) : (
         <>
           <div className={`hidden gap-x-4 border-b border-stone-200 bg-stone-50 px-5 py-1.5 text-xs font-medium text-stone-600 md:grid ${COLUMNAS}`} aria-hidden><span>Tema</span><span>Situación</span><span>Valor más desfavorable</span>{!pasado && <span>Seguimiento</span>}<span /></div>
@@ -34,7 +34,7 @@ export function ResumenTemas({ lugar, periodo, temas, pasado, alAbrir }: { /** E
           <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-stone-200 px-5 py-2 text-xs text-stone-600">
             <span className="flex items-center gap-1.5"><span className="h-3 w-1 [print-color-adjust:exact]" style={{ backgroundColor: COLOR.alto }} aria-hidden />Por fuera de la norma o del objetivo de calidad</span>
             <span className="flex items-center gap-1.5"><span className="h-3 w-1 [print-color-adjust:exact]" style={{ backgroundColor: COLOR.medio }} aria-hidden />Requiere seguimiento</span>
-            <span>{pasado ? "Son cifras de un periodo pasado. Las visitas se deciden con los últimos datos." : "Estos datos ayudan a decidir qué lugares visitar. El responsable se establece en la visita."}</span>
+            <span>{pasado ? "Las cifras corresponden a un periodo pasado. Las visitas se programan con los últimos datos." : "Estos resultados orientan la prioridad de las visitas. El origen de cada situación se determina en campo."}</span>
           </p>
         </>
       )}
