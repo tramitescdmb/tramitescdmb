@@ -76,7 +76,7 @@ function agua(p: Panorama, f: FilaMunicipio, lugar: string, peor: Panorama["prio
     fallan
       ? `${numero(fallan)} de ${plural(evaluados, "resultado", "resultados")} de laboratorio y de campo no ${fallan === 1 ? "cumple" : "cumplen"} el objetivo de calidad de su tramo. Es el ${porciento(fallan / evaluados)}.`
       : `Los ${numero(evaluados)} resultados evaluados cumplen el objetivo de calidad de su tramo.`,
-    ...(peor && peor.cumplen < peor.evaluados ? [`El punto que menos cumple es ${peor.codigo} (${peor.corriente}): ${numero(peor.cumplen)} de ${numero(peor.evaluados)} análisis.${peor.peor ? ` ${peor.peor.parametro}: ${medidoYPermitido(numero(peor.peor.valor), peor.peor.unidad, peor.peor.objetivo)}.` : ""}`] : []),
+    ...(peor && peor.cumplen < peor.evaluados ? [`El punto de menor cumplimiento es ${peor.codigo} (${peor.corriente}): ${numero(peor.cumplen)} de ${numero(peor.evaluados)} análisis.${peor.peor ? ` ${peor.peor.parametro}: ${medidoYPermitido(numero(peor.peor.valor), peor.peor.unidad, peor.peor.objetivo)}.` : ""}`] : []),
   ];
 }
 

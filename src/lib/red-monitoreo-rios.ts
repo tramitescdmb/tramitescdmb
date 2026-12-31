@@ -308,21 +308,20 @@ export function tramoDe(codigo: string) {
 const cifra = (n: number) => n.toLocaleString("es-CO");
 export const textoObjetivo = ({ min, max }: Objetivo) => (min !== undefined && max !== undefined ? `entre ${cifra(min)} y ${cifra(max)}` : min !== undefined ? `mínimo ${cifra(min)}` : `máximo ${cifra(max!)}`);
 
-/** «el máximo es 50»: qué pide el objetivo. Recibe lo que devuelve `textoObjetivo`. */
-export function loPermitido(objetivo: string): string {
+/** «máximo permisible: 50 NMP/100 mL»: qué pide el objetivo. Recibe lo que devuelve `textoObjetivo`. */
+export function loPermitido(objetivo: string, unidad = ""): string {
   const [clase, ...resto] = objetivo.split(" ");
-  if (clase === "máximo" || clase === "mínimo") return `el ${clase} es ${resto.join(" ")}`;
-  return `debe estar ${objetivo}`;
+  const cuanto = `${resto.join(" ")} ${unidad}`.trim();
+  if (clase === "máximo") return `máximo permisible: ${cuanto}`;
+  if (clase === "mínimo") return `mínimo requerido: ${cuanto}`;
+  return `rango admisible: ${`${objetivo} ${unidad}`.trim()}`;
 }
 
-/** Para un valor que se sale del objetivo: «1.700 NMP/100 mL. No cumple, el máximo es 50». */
-export const medidoYPermitido = (valor: string, unidad: string, objetivo: string) => `${`${valor} ${unidad}`.trim()}. No cumple, ${loPermitido(objetivo)}`;
+/** Para un valor que se sale del objetivo: «1.700 NMP/100 mL; máximo permisible: 50 NMP/100 mL. No cumple». */
+export const medidoYPermitido = (valor: string, unidad: string, objetivo: string) => `${`${valor} ${unidad}`.trim()}; ${loPermitido(objetivo, unidad)}. No cumple`;
 
-/** «Cumplen 2 de 6 análisis». */
-export function cuantosCumplen(cumplen: number, evaluados: number): string {
-  const n = (x: number) => x.toLocaleString("es-CO");
-  return `${cumplen === 1 ? "Cumple" : "Cumplen"} ${n(cumplen)} de ${n(evaluados)} análisis`;
-}
+/** «Cumplimiento: 2 de 6 análisis». */
+export const cuantosCumplen = (cumplen: number, evaluados: number) => `Cumplimiento: ${cumplen.toLocaleString("es-CO")} de ${evaluados.toLocaleString("es-CO")} análisis`;
 
 export const cumple = (valor: number, { min, max }: Objetivo) => (min === undefined || valor >= min) && (max === undefined || valor <= max);
 
