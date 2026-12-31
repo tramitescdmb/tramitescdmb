@@ -308,16 +308,15 @@ export function tramoDe(codigo: string) {
 const cifra = (n: number) => n.toLocaleString("es-CO");
 export const textoObjetivo = ({ min, max }: Objetivo) => (min !== undefined && max !== undefined ? `entre ${cifra(min)} y ${cifra(max)}` : min !== undefined ? `mínimo ${cifra(min)}` : `máximo ${cifra(max!)}`);
 
-/** «máximo permitido: 50»: qué pide el objetivo. Recibe lo que devuelve `textoObjetivo`. */
+/** «el máximo es 50»: qué pide el objetivo. Recibe lo que devuelve `textoObjetivo`. */
 export function loPermitido(objetivo: string): string {
   const [clase, ...resto] = objetivo.split(" ");
-  if (clase === "máximo") return `máximo permitido: ${resto.join(" ")}`;
-  if (clase === "mínimo") return `mínimo exigido: ${resto.join(" ")}`;
+  if (clase === "máximo" || clase === "mínimo") return `el ${clase} es ${resto.join(" ")}`;
   return `debe estar ${objetivo}`;
 }
 
-/** «1.700 NMP/100 mL (máximo permitido: 50)». */
-export const medidoYPermitido = (valor: string, unidad: string, objetivo: string) => `${`${valor} ${unidad}`.trim()} (${loPermitido(objetivo)})`;
+/** Para un valor que se sale del objetivo: «1.700 NMP/100 mL. No cumple, el máximo es 50». */
+export const medidoYPermitido = (valor: string, unidad: string, objetivo: string) => `${`${valor} ${unidad}`.trim()}. No cumple, ${loPermitido(objetivo)}`;
 
 /** «Cumplen 2 de 6 análisis». */
 export function cuantosCumplen(cumplen: number, evaluados: number): string {
