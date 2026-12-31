@@ -358,7 +358,7 @@ export function lecturaCategorias(m: Mineria, c: Contexto): Lectura {
     ...(malas
       ? sigue(malas * 2 > total ? "predomina una calidad del agua desfavorable." : "una parte de las muestras presenta una calidad del agua desfavorable.", "se recomienda identificar los puntos en Mala o Muy mala y revisar las variables que reducen su índice.")
       : sigue("las muestras no registran condiciones desfavorables de calidad del agua.", "no se requiere una medida; se recomienda mantener el muestreo.")),
-    interpretacion: `La categoría más frecuente es ${CATEGORIAS_AGUA[cuentas.indexOf(Math.max(...cuentas))].nombre}, con ${Math.max(...cuentas).toLocaleString("es-CO")} de ${plural(total, "muestra", "muestras")}${m.conjunto ? " de todos los puntos" : ""}. En Buena o Aceptable se ${buenas === 1 ? "clasifica" : "clasifican"} ${cuantas(buenas)} y en Mala o Muy mala, ${cuantas(malas)}.`,
+    interpretacion: `La categoría más frecuente es ${CATEGORIAS_AGUA[cuentas.indexOf(Math.max(...cuentas))].nombre}, con ${Math.max(...cuentas).toLocaleString("es-CO")} de ${plural(total, "muestra", "muestras")}${m.conjunto ? " de todos los puntos" : ""}. ${[[buenas, "en Buena o Aceptable"], [malas, "en Mala o Muy mala"]].map(([n, donde]) => (n === 0 ? `ninguna se clasifica ${donde}` : `${cuantas(Number(n))} ${n === 1 ? "se clasifica" : "se clasifican"} ${donde}`)).join(" y ").replace(/^./, (l) => l.toLocaleUpperCase("es"))}.`,
   };
 }
 
