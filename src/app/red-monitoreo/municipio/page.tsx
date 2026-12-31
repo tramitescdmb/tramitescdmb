@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { loPermitido } from "@/lib/red-monitoreo-rios";
 import Link from "next/link";
 import { ArrowLeft, ClipboardCheck, Lightbulb, MapPin, Target } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
@@ -154,7 +155,7 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
                         <span className="w-20 flex-none text-right text-xs tabular-nums text-stone-900">{t.cumplen} de {t.evaluados}</span>
                       </span>
                     </td>
-                    <td className="pl-3 text-stone-700">{t.peor ? <>{t.peor.parametro}: <strong className="font-semibold text-stone-900">{numero(t.peor.valor)}</strong> frente a {t.peor.objetivo} {t.peor.unidad}</> : "Ninguno por fuera de su objetivo"}</td>
+                    <td className="pl-3 text-stone-700">{t.peor ? <>{t.peor.parametro}: <strong className="font-semibold text-stone-900">{`${numero(t.peor.valor)} ${t.peor.unidad}`.trim()}</strong>, y {loPermitido(t.peor.objetivo, t.peor.unidad)}</> : "Ninguno por fuera de su objetivo"}</td>
                   </tr>
                 ))}
               </tbody>

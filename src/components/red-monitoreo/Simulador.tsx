@@ -507,7 +507,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
                             {numero(despues)}
                             <span className="sr-only">{despues <= o.max ? " cumple" : " no cumple"}</span>
                           </td>
-                          <td className="py-1.5 text-right tabular-nums">≤ {numero(o.max)}</td>
+                          <td className="py-1.5 text-right tabular-nums">máximo {numero(o.max)}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -306,7 +306,29 @@ export function tramoDe(codigo: string) {
 }
 
 const cifra = (n: number) => n.toLocaleString("es-CO");
-export const textoObjetivo = ({ min, max }: Objetivo) => (min !== undefined && max !== undefined ? `${cifra(min)} a ${cifra(max)}` : min !== undefined ? `≥ ${cifra(min)}` : `≤ ${cifra(max!)}`);
+export const textoObjetivo = ({ min, max }: Objetivo) => (min !== undefined && max !== undefined ? `entre ${cifra(min)} y ${cifra(max)}` : min !== undefined ? `mínimo ${cifra(min)}` : `máximo ${cifra(max!)}`);
+
+/** «el máximo permitido es 50 NMP/100 mL»: qué pide el objetivo, sin signos. Recibe lo que devuelve `textoObjetivo`. */
+export function loPermitido(objetivo: string, unidad = ""): string {
+  const [clase, ...resto] = objetivo.split(" ");
+  const cuanto = `${resto.join(" ")} ${unidad}`.trim();
+  if (clase === "máximo") return `el máximo permitido es ${cuanto}`;
+  if (clase === "mínimo") return `el mínimo exigido es ${cuanto}`;
+  return `debe estar ${`${objetivo} ${unidad}`.trim()}`;
+}
+
+/** Lo medido y lo permitido, cada uno con su nombre: «Coliformes fecales: 1.700 NMP/100 mL, y el máximo permitido es 50 NMP/100 mL (34 veces el máximo)». */
+export function frenteAlObjetivo({ parametro, valor, objetivo, unidad }: { parametro: string; valor: string; objetivo: string; unidad: string }, veces?: number): string {
+  const exceso = veces !== undefined && veces >= 2 && objetivo.startsWith("máximo ") ? ` (${veces.toLocaleString("es-CO", { maximumFractionDigits: veces < 10 ? 1 : 0 })} veces el máximo)` : "";
+  return `${parametro}: ${`${valor} ${unidad}`.trim()}, y ${loPermitido(objetivo, unidad)}${exceso}`;
+}
+
+/** «Cumplen el objetivo 2 de 6 resultados de laboratorio (33 %)». */
+export function cuantosCumplen(cumplen: number, evaluados: number): string {
+  const n = (x: number) => x.toLocaleString("es-CO");
+  const de = `${n(evaluados)} ${evaluados === 1 ? "resultado" : "resultados"} de laboratorio`;
+  return `${cumplen === 1 ? "Cumple" : "Cumplen"} el objetivo de calidad ${n(cumplen)} de ${de} (${Math.floor((cumplen / evaluados) * 100)} %)`;
+}
 
 export const cumple = (valor: number, { min, max }: Objetivo) => (min === undefined || valor >= min) && (max === undefined || valor <= max);
 
