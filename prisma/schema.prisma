@@ -4138,3 +4138,75 @@ model MonitoreoInforme {
 
   @@index([usuarioId, actualizadoEn])
 }
+
+/// Punto de vertimiento liquidado por tasa retributiva en un año. Copia de solo consulta de lo que facturó
+/// el liquidador de la entidad: cada fila guarda la última factura vigente del punto y nunca se recalcula.
+model TasaRetributivaPunto {
+  id               String @id @default(cuid())
+  anio             Int
+  /// Liquidación del detalle técnico y, si se corrigió, la que la reemplazó.
+  liquidacion      String
+  liquidacionFinal String
+  factura          String
+
+  nit             String
+  /// Identificador del usuario para las direcciones de las páginas: no deja ver el NIT ni la cédula.
+  usuarioClave    String
+  usuario         String
+  tipoUsuario     String?
+  establecimiento String
+  punto           String
+  descripcion     String?
+  municipio       String?
+  ciiu            String?
+  fuente          String?
+  puntoMonitoreo  String?
+  autodeclaracion Boolean?
+  aceptada        Boolean?
+
+  /// CARACTERIZACION (caudal y concentración) o FACTOR (habitantes por carga unitaria).
+  metodo          String
+  meses           Float
+  dias            Float
+  horas           Float
+  caudal          Float
+  dbo5            Float
+  sst             Float
+  habitantes      Float  @default(0)
+  factorHabitante Float  @default(0)
+  /// Vacías cuando el valor se corrigió y no se recibió el nuevo detalle técnico.
+  cargaDbo5       Float?
+  cargaSst        Float?
+
+  ica           Float?
+  caudalVertido Float?
+  caudalRio     Float?
+  dbo5Relacion  Float?
+  dqo           Float?
+  cica          Float?
+  cr            Float?
+  cb            Float?
+  ccm           Float?
+  cnbi          Float?
+  avanceCci     Float  @default(0)
+  avanceCev     Float  @default(0)
+  avanceCds     Float  @default(0)
+  avanceCcs     Float  @default(0)
+  va            Float?
+  vs            Float?
+  ve            Float?
+  factor        Float?
+
+  tarifaDbo5   Float
+  tarifaSst    Float
+  valorDbo5    Decimal? @db.Decimal(16, 2)
+  valorSst     Decimal? @db.Decimal(16, 2)
+  valor        Decimal  @db.Decimal(16, 2)
+  /// Valor de la primera liquidación, cuando una posterior la reemplazó.
+  valorInicial Decimal? @db.Decimal(16, 2)
+
+  cargadoEn DateTime @default(now())
+
+  @@unique([anio, liquidacion])
+  @@index([anio, usuarioClave])
+}

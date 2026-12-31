@@ -45,6 +45,12 @@ export const SECCIONES_MODULO: Record<ConMenu, Seccion[]> = {
     { nombre: "Expediente electrónico", href: "/expediente-electronico", encuentra: "Archivo de los expedientes que terminaron y quedaron cerrados. Cada carpeta trae su índice y todos sus documentos. Es solo de consulta.", guia: "tramite-finalizar" },
     { nombre: "Visor de trámites", href: "/visor-tramites", encuentra: "Mapa de los expedientes y las visitas, con capas ambientales, medición, búsqueda por zona y reporte en PDF.", guia: "visor-tramites", tambien: ["visor", "mapa"] },
     { nombre: "En estudio por migrar", href: "/tramites-ambientales/en-estudio", encuentra: "Las solicitudes de SINCA que siguen en estado «Estudio», por tiempo sin movimiento y por tipo de trámite. Es solo de consulta.", guia: "tramites-en-estudio" },
+    ...en("Tasa retributiva", [
+      { nombre: "Tablero", href: "/tramites-ambientales/tasa-retributiva", encuentra: "El valor facturado por tasa retributiva en el año: por usuario, municipio y corriente receptora, con la carga vertida y el factor regional.", rol: "Personas autorizadas a consultar la tasa retributiva", guia: "tasa-retributiva", tambien: ["tasa retributiva"] },
+      { nombre: "Usuarios y puntos", href: "/tramites-ambientales/tasa-retributiva/usuarios", encuentra: "Cada usuario con sus puntos de vertimiento, su factura y el cálculo de cada punto, paso a paso.", rol: "Personas autorizadas a consultar la tasa retributiva", guia: "tasa-retributiva" },
+      { nombre: "Liquidador", href: "/tramites-ambientales/tasa-retributiva/liquidador", encuentra: "El cálculo de la tasa de un punto con los datos que se escriban. Muestra el resultado, no guarda ni cambia lo facturado.", rol: "Personas autorizadas a consultar la tasa retributiva", guia: "tasa-retributiva" },
+      { nombre: "Cargar informes", href: "/tramites-ambientales/tasa-retributiva/cargar", encuentra: "La carga anual de los informes que exporta el sistema con el que se factura la tasa.", rol: ADMIN_SIC, guia: "tasa-retributiva" },
+    ]),
     ...en("Planeador", [
       { nombre: "Calendario", href: "/planeador", encuentra: "Las visitas técnicas por día, con su expediente y su equipo. Desde aquí se programan, reprograman y registran.", guia: "visita-programar", tambien: ["visitas"] },
       { nombre: "Buzón de visitas", href: "/planeador/buzon", encuentra: "Avisos de las visitas que le asignaron, le cambiaron o están pendientes de registrar.", guia: "planeador-buzon" },

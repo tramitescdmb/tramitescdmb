@@ -74,6 +74,13 @@ export const FUNCIONALIDADES: readonly Funcionalidad[] = [
     acciones: ["ACTUALIZAR"],
     porCargo: "Subdirector(a) SEYCA.",
   },
+  {
+    clave: "tramites.tasa-retributiva",
+    modulo: "TRAMITES",
+    nombre: "Tasa retributiva: consultar (leer) y cargar los informes del año (actualizar)",
+    acciones: ["LEER", "ACTUALIZAR"],
+    porCargo: "Consulta: Subdirector(a) SEYCA.",
+  },
 
   { clave: "sgdea.bandeja", modulo: "SGDEA", nombre: "Bandeja de radicados", acciones: ["LEER"] },
   {
