@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { loPermitido } from "@/lib/red-monitoreo-rios";
 import Link from "next/link";
-import { ArrowLeft, ClipboardCheck, Lightbulb, MapPin, Target } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Lightbulb, MapPin, Target, TriangleAlert } from "lucide-react";
 import { accesoRedMonitoreo, direccionRed, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, intervalo, plural } from "@/lib/red-monitoreo-formato";
@@ -151,17 +151,17 @@ export default async function MunicipioPage({ searchParams }: { searchParams: Pr
                     <td className="px-3 text-stone-700">{t.corriente}, {t.uso.toLowerCase()}{!m && `, ${t.municipio}`}</td>
                     <td className="px-3">
                       <span className="flex items-center gap-2">
-                        <span className="h-2 flex-1 overflow-hidden rounded-full bg-stone-100"><span className="block h-full rounded-full [print-color-adjust:exact]" style={{ width: `${(t.cumplen / t.evaluados) * 100}%`, backgroundColor: claseAgua(t.cumplen / t.evaluados).fondo }} /></span>
-                        <span className="w-20 flex-none text-right text-xs tabular-nums text-stone-900">{t.cumplen} de {t.evaluados}</span>
+                        <span className={`h-2 flex-1 overflow-hidden rounded-full [print-color-adjust:exact] ${t.cumplen ? "bg-stone-100" : "bg-red-500"}`}><span className="block h-full rounded-full [print-color-adjust:exact]" style={{ width: `${(t.cumplen / t.evaluados) * 100}%`, backgroundColor: claseAgua(t.cumplen / t.evaluados).fondo }} /></span>
+                        <span className={`w-20 flex-none text-right text-xs tabular-nums ${t.cumplen ? "text-stone-900" : "font-semibold text-red-700"}`}>{!t.cumplen && <TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-label="No cumple" />}{t.cumplen} de {t.evaluados}</span>
                       </span>
                     </td>
-                    <td className="pl-3 text-stone-700">{t.peor ? <>{t.peor.parametro}: <strong className="font-semibold text-stone-900">{`${numero(t.peor.valor)} ${t.peor.unidad}`.trim()}</strong>; {loPermitido(t.peor.objetivo, t.peor.unidad)}. No cumple.</> : "Ninguno por fuera de su objetivo"}</td>
+                    <td className="pl-3 text-stone-700">{t.peor ? <>{t.peor.parametro}: <strong className="font-semibold text-stone-900">{`${numero(t.peor.valor)} ${t.peor.unidad}`.trim()}</strong>; {loPermitido(t.peor.objetivo, t.peor.unidad)}. No cumple.{t.peor.cuando && <span className="mt-0.5 block text-xs text-stone-600">{t.peor.cuando}.</span>}</> : "Ninguno por fuera de su objetivo"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </Extenso>
-          <p className="mt-3 text-xs text-stone-600">El valor de cada parámetro es el central (mediana) de sus muestras en el periodo.</p>
+          <p className="mt-3 text-xs text-stone-600">Con varias muestras en el periodo, el valor de cada parámetro es el central (mediana).</p>
         </TarjetaTablero>
           ) }] : []),
           ...(m && puntos.length > 0 ? [{ nombre: "Última medición de cada punto", icono: "Último día con datos", contenido: (

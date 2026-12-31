@@ -1,4 +1,4 @@
-import { Lightbulb } from "lucide-react";
+import { Lightbulb, TriangleAlert } from "lucide-react";
 import type { Bloque, Celda } from "@/lib/red-monitoreo-detalle";
 import { TarjetaTablero } from "@/components/tablero";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
@@ -8,16 +8,16 @@ import type { Resultado } from "@/components/red-monitoreo/UnoALaVez";
 
 function Contenido({ celda }: { celda: Celda }) {
   if (typeof celda === "string") return celda;
-  const { texto, nota, fondo, tinta, barra } = celda;
+  const { texto, nota, fondo, tinta, barra, alerta } = celda;
   if (barra !== undefined)
     return (
       <span className="flex items-center gap-2">
-        <span className="h-2.5 min-w-12 flex-1 overflow-hidden rounded-full bg-stone-100 [print-color-adjust:exact]"><span className="block h-full rounded-full [print-color-adjust:exact]" style={{ width: `${Math.max(barra * 100, barra ? 1 : 0)}%`, backgroundColor: fondo }} /></span>
-        <span className="w-20 flex-none text-right font-medium text-stone-900">{texto}{nota && <span className="block text-xs font-normal text-stone-600">{nota}</span>}</span>
+        <span className={`h-2.5 min-w-12 flex-1 overflow-hidden rounded-full [print-color-adjust:exact] ${alerta ? "bg-red-500" : "bg-stone-100"}`}><span className="block h-full rounded-full [print-color-adjust:exact]" style={{ width: `${Math.max(barra * 100, barra ? 1 : 0)}%`, backgroundColor: fondo }} /></span>
+        <span className={`w-20 flex-none text-right font-medium ${alerta ? "text-red-700" : "text-stone-900"}`}>{alerta && <TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-label="No cumple" />}{texto}{nota && <span className={`block text-xs font-normal ${alerta ? "text-red-700" : "text-stone-600"}`}>{nota}</span>}</span>
       </span>
     );
   if (fondo) return <span className="inline-flex min-w-24 flex-col rounded px-2 py-1 text-center font-medium [print-color-adjust:exact]" style={{ backgroundColor: fondo, color: tinta ?? "#1c1917" }}>{texto}{nota && <span className="text-xs font-normal">{nota}</span>}</span>;
-  return <><span className="text-stone-900">{texto}</span>{nota && <span className="block text-xs font-normal text-stone-600">{nota}</span>}</>;
+  return <><span className={alerta ? "font-semibold text-red-700" : "text-stone-900"}>{texto}</span>{nota && <span className="block text-xs font-normal text-stone-600">{nota}</span>}</>;
 }
 
 /** Una tabla del análisis con su método y su lectura. */

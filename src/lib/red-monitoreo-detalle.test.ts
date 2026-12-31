@@ -20,6 +20,12 @@ describe("análisis municipal detallado", () => {
     expect(textos(b.filas)[0].slice(0, 3)).toEqual(["Coliformes fecales", "25 %", "2 de 2"]);
     expect(b.lectura[0]).toContain("Coliformes fecales es el parámetro con más incumplimientos: 3 de 4, el 75 %. Le sigue Demanda bioquímica de oxígeno (DBO5), con 1.");
   });
+  it("con empate no destaca un solo parámetro, fecha la muestra y marca en alerta lo que no cumple", () => {
+    const b = porParametro([m("RT-02", "COLIFORMESFECALES", A, 200), m("RT-02", "DBO5", A, 9)], "Tona", "2025")!;
+    expect(b.lectura[0]).toBe("2 incumplimientos en total. Con más: Coliformes fecales y Demanda bioquímica de oxígeno (DBO5), 1 cada uno.");
+    expect(b.filas[0][1]).toMatchObject({ alerta: true });
+    expect((b.filas[0][3] as { nota: string }).nota).toContain("No cumple. Muestra del 14 de enero de 2025");
+  });
   it("separa lo que incumple siempre de lo que incumple a veces", () => {
     const b = motivosPorPunto(muestras, "Tona", "2025")!;
     expect(textos(b.filas)).toEqual([["RT-02", "2", "Coliformes fecales", "Ninguno"], ["RT-01A", "2", "Ninguno", expect.stringContaining("Coliformes fecales")]]);
