@@ -7,6 +7,12 @@ export const valorP = (p: number) => (p < 0.001 ? "p < 0,001" : `p = ${p.toLocal
 export const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-CO")} ${n === 1 ? uno : varios}`;
 export const fechaTexto = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const intervalo = (desde: string, hasta: string) => (desde === hasta ? fechaTexto(desde) : `${fechaTexto(desde)} a ${fechaTexto(hasta)}`);
+/** De cuándo es un resultado: la fecha de la única muestra o las fechas entre las que se tomaron las que resume la mediana. */
+export function cuandoMuestra(fechas: string[]): string {
+  const [primera, ultima] = [...fechas].sort().filter((_, i, f) => i === 0 || i === f.length - 1);
+  if (fechas.length === 1) return `Muestra del ${fechaTexto(primera)}`;
+  return `Mediana de ${fechas.length} muestras ${primera === ultima ? `del ${fechaTexto(primera)}` : `tomadas entre el ${fechaTexto(primera)} y el ${fechaTexto(ultima)}`}`;
+}
 /** Por qué un periodo no tiene puntos de calor: es anterior al archivo o posterior al último día recibido. */
 export const textoSinCalor = (desde: string | undefined, calor: { desde: string; hasta: string }) =>
   desde && desde > calor.hasta ? `Los puntos de calor del satélite llegan hasta el ${fechaTexto(calor.hasta)}, antes del periodo elegido.` : `El archivo de puntos de calor de la NASA empieza en ${calor.desde.slice(0, 4)}.`;

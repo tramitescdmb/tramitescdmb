@@ -4,6 +4,7 @@ import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, lista, plural } from "@/lib/red-monitoreo-formato";
 import type { Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
+import { cuantosCumplen, medidoYPermitido } from "@/lib/red-monitoreo-rios";
 
 /** Zonas por visitar: los puntos que incumplen, reunidos en salidas de campo, con los trámites que tienen alrededor. */
 
@@ -65,14 +66,11 @@ export const lugarDeZona = ({ puntos }: Zona) => ({ municipio: lista(unicos(punt
 /** Veredas de los puntos y de los vertimientos. */
 export const veredasDeZona = ({ puntos }: Zona, tramites: Permiso[]) => unicos([...puntos.map((p) => p.vereda), ...tramites.filter((x) => x.clase === "vertimiento").map((x) => x.vereda)]).sort((a, b) => a.localeCompare(b, "es"));
 
-/** El objetivo de calidad sin signos: «máximo 1.000» en vez de «≤ 1.000». */
-export const enPalabras = (objetivo: string) => objetivo.replace("≤", "un máximo de").replace("≥", "un mínimo de");
-
-/** Por qué hay que ir, en una frase corta. */
+/** Por qué hay que ir, en palabras. */
 export function motivo(p: PuntoZona): string {
-  const cumple = `Cumple el ${Math.floor(parte(p) * 100)} % de los resultados`;
-  if (p.exceso > 0) return `Exceso de ${kilos(p.exceso)} kg/día de DBO5`;
-  return p.peor ? `${cumple}. ${p.peor.parametro}: ${numero(p.peor.valor)} frente a ${enPalabras(p.peor.objetivo)} ${p.peor.unidad}`.trim() : cumple;
+  if (p.exceso > 0) return `Lleva ${kilos(p.exceso)} kg/día de DBO5 por encima de la carga máxima permitida`;
+  const cumple = cuantosCumplen(p.cumplen, p.evaluados);
+  return p.peor ? `${cumple}. ${p.peor.parametro}: ${medidoYPermitido(numero(p.peor.valor), p.peor.unidad, p.peor.objetivo)}` : cumple;
 }
 
 export function interpretarZonas(zonas: Zona[], lugar: string, evaluados: number): string[] {
@@ -88,7 +86,7 @@ export function interpretarZona(z: Zona, tramites: Permiso[] | null): string[] {
   const [centro] = z.puntos;
   const vertimientos = tramites?.filter((x) => x.clase === "vertimiento").length ?? 0;
   return [
-    `${centro.codigo} es el punto más crítico. ${motivo(centro)}${centro.fecha ? `, según la muestra del ${fechaTexto(centro.fecha)}. Además, el ${Math.floor(parte(centro) * 100)} % de sus resultados cumple el objetivo de calidad` : ""}.`,
+    `${centro.codigo} es el punto más crítico. ${motivo(centro)}${centro.fecha ? `, según la muestra del ${fechaTexto(centro.fecha)}. ${cuantosCumplen(centro.cumplen, centro.evaluados)}` : ""}.`,
     ...(z.puntos.length > 1 ? [`En la misma salida se cubren también ${lista(z.puntos.slice(1).map((p) => p.codigo))}.`] : []),
     ...(tramites
       ? [tramites.length ? `Dentro de la zona hay ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución. ${vertimientos ? "Conviene empezar por los vertimientos." : "Ninguno es un vertimiento: el origen se establece en la visita."}` : "No hay trámites con resolución ubicados en la zona: el origen se establece en la visita."]

@@ -65,7 +65,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
           </p>
         </>
       ) : (
-        <p className="mt-4 text-sm text-stone-700">Ningún punto de {lugar} tiene un objetivo de calidad con el cual comparar la DBO5: se conoce la carga, pero no si es excesiva.</p>
+        <p className="mt-4 text-sm text-stone-700">Ningún punto de {lugar} tiene objetivo de calidad para DBO5: no tienen carga máxima de referencia.</p>
       )}
     </TarjetaTablero>
   );

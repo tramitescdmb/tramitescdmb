@@ -22,11 +22,11 @@ describe("ficha de una estación", () => {
 
   it("el agua lleva la categoría del índice o el objetivo de su tramo", () => {
     expect(filaDe(agua, parametroDe("MDC", "ICA7")!, dato(0.71))).toMatchObject({ valor: "0,71", nota: "Aceptable" });
-    expect(filaDe(agua, parametroDe("MDC", "DBO5")!, dato(2)).nota).toMatch(/^Cumple el objetivo \(≤ \d+\)$/);
+    expect(filaDe(agua, parametroDe("MDC", "DBO5")!, dato(2)).nota).toMatch(/^Cumple el objetivo \(máximo \d+\)$/);
     expect(filaDe(agua, parametroDe("MDC", "DBO5")!, dato(500)).nota).toMatch(/^No cumple el objetivo/);
   });
 
   it("no juzga una muestra «menor que» cuando el límite del método supera el objetivo", () => {
-    expect(filaDe(agua, parametroDe("MDC", "DBO5")!, dato(500, { menorQue: true }))).toMatchObject({ valor: "< 500 mg O₂/L", nota: expect.stringMatching(/^Objetivo ≤/), categoria: null });
+    expect(filaDe(agua, parametroDe("MDC", "DBO5")!, dato(500, { menorQue: true }))).toMatchObject({ valor: "< 500 mg O₂/L", nota: expect.stringMatching(/^Objetivo máximo/), categoria: null });
   });
 });

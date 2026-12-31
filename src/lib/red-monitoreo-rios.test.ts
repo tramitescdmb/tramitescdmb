@@ -51,7 +51,7 @@ describe("recorrido de los ríos", () => {
     expect([cumple(3, { max: 3 }), cumple(3.1, { max: 3 }), cumple(6, { min: 6 }), cumple(6.9, { min: 7, max: 9 }), cumple(9, { min: 7, max: 9 })]).toEqual([true, false, true, false, true]);
     const muestras = [{ valor: 2, menorQue: true }, { valor: 5, menorQue: true }, { valor: 4, menorQue: false }];
     expect(cumplimiento(muestras, { max: 3 })).toEqual({ cumplen: 1, total: 2 });
-    expect([textoObjetivo({ max: 1.17 }), textoObjetivo({ min: 7.5 }), textoObjetivo({ min: 7, max: 9 })]).toEqual(["≤ 1,17", "≥ 7,5", "7 a 9"]);
+    expect([textoObjetivo({ max: 1.17 }), textoObjetivo({ min: 7.5 }), textoObjetivo({ min: 7, max: 9 })]).toEqual(["máximo 1,17", "mínimo 7,5", "entre 7 y 9"]);
   });
 
   it("calcula la mediana de cada año", () => {

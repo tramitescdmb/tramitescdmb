@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { loPermitido } from "@/lib/red-monitoreo-rios";
 import Link from "next/link";
 import { ArrowRight, Flame, CloudRain, Mountain, Target } from "lucide-react";
 import type { Rango } from "@/lib/red-monitoreo";
@@ -40,11 +41,13 @@ function Foco({ p, i, periodo }: { p: Prioridad; i: number; periodo: Rango | nul
           <span className="h-2 flex-1 overflow-hidden rounded-full bg-stone-100">
             <span className="block h-full rounded-full" style={{ width: `${parte}%`, backgroundColor: claseAgua(p.cumplen / p.evaluados).fondo }} />
           </span>
-          <span className="flex-none text-xs font-semibold tabular-nums text-stone-900">{parte} % cumple</span>
+          <span className="flex-none text-xs font-semibold tabular-nums text-stone-900">
+            {p.cumplen === 1 ? "cumple" : "cumplen"} {p.cumplen} de {p.evaluados}
+          </span>
         </div>
         {p.peor && (
           <p className="mt-1.5 text-xs text-stone-700">
-            {p.peor.parametro}: <strong className="font-semibold text-stone-900">{numero(p.peor.valor)}</strong> frente a {p.peor.objetivo} {p.peor.unidad}
+            {p.peor.parametro}: <strong className="font-semibold text-stone-900">{`${numero(p.peor.valor)} ${p.peor.unidad}`.trim()}</strong>; {loPermitido(p.peor.objetivo, p.peor.unidad)}. No cumple.
           </p>
         )}
         {p.rio && (

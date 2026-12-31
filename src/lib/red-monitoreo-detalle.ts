@@ -3,18 +3,18 @@ import { avanceTotal, CAMBIO, conSigno, MINIMO, parte, puntosDe, textoCambio, ty
 import { carga, muestrasCarga, PARAMETROS_CARGA } from "@/lib/red-monitoreo-cargas";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { mediana, MESES, numero } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, lista, plural } from "@/lib/red-monitoreo-formato";
+import { cuandoMuestra, fechaTexto, lista, plural } from "@/lib/red-monitoreo-formato";
 import { gradoIco } from "@/lib/red-monitoreo-ico";
 import type { PuntoIncendio } from "@/lib/red-monitoreo-incendios";
 import type { FilaMunicipio } from "@/lib/red-monitoreo-panorama";
 import { claseAgua, COLUMNA, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
-import { corrienteDe, cumplimiento, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
+import { corrienteDe, cumplimiento, medidoYPermitido, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
 
 /**
  * Análisis de un municipio con más desglose que las vistas generales: por parámetro, por muestra, por mes y por vereda.
  * Todo sale de los mismos datos y criterios de las demás pantallas; una lectura solo dice lo que su tabla muestra.
  */
-export type Celda = string | { texto: string; nota?: string; /** Color de fondo de la celda. */ fondo?: string; tinta?: string; /** De 0 a 1: el largo de la barra. */ barra?: number };
+export type Celda = string | { texto: string; nota?: string; /** Color de fondo de la celda. */ fondo?: string; tinta?: string; /** De 0 a 1: el largo de la barra. */ barra?: number; /** Ningún resultado cumple: se marca en rojo. */ alerta?: boolean };
 export type Bloque = {
   vista: ClaveVista;
   /** Como sale en la lista. */
@@ -52,7 +52,7 @@ export function porParametro(muestras: MuestraPunto[], lugar: string, fechas: st
     if (!objetivo || !r?.total) return [];
     const valor = mediana(ms.map((m) => m.valor));
     const lejos = objetivo.max !== undefined && valor > objetivo.max ? valor / objetivo.max : objetivo.min !== undefined && valor < objetivo.min && valor > 0 ? objetivo.min / valor : 1;
-    return [{ parametro, codigo, ...r, valor, lejos, objetivo: textoObjetivo(objetivo) }];
+    return [{ parametro, codigo, ...r, valor, lejos, objetivo: textoObjetivo(objetivo), cuando: cuandoMuestra(ms.map((m) => m.fecha)) }];
   });
   if (!evaluados.length) return null;
   const filas = [...Map.groupBy(evaluados, (x) => x.parametro)].map(([parametro, xs]) => ({
@@ -65,7 +65,9 @@ export function porParametro(muestras: MuestraPunto[], lugar: string, fechas: st
   })).sort((a, b) => a.cumplen / a.total - b.cumplen / b.total);
   const fallas = filas.reduce((t, f) => t + f.total - f.cumplen, 0);
   const bien = filas.filter((f) => f.cumplen === f.total);
-  const [primero, segundo] = filas.toSorted((a, b) => b.total - b.cumplen - (a.total - a.cumplen));
+  // Con empate no hay un parámetro «con más»: se nombran todos los que tienen la misma cantidad.
+  const porFallas = [...Map.groupBy(filas.filter((f) => f.total > f.cumplen), (f) => f.total - f.cumplen)].sort((a, b) => b[0] - a[0]);
+  const [primeros, siguientes] = porFallas.map(([n, xs]) => ({ n, nombres: xs.map((f) => nombreDe(f.parametro)), parametros: xs.map((f) => f.parametro) }));
   return {
     vista: "agua",
     nombre: "Cumplimiento por parámetro",
@@ -78,15 +80,17 @@ export function porParametro(muestras: MuestraPunto[], lugar: string, fechas: st
     columnas: ["Parámetro", "Cumple", "Puntos con incumplimientos", "Punto más alejado de su objetivo"],
     filas: filas.map((f) => [
       nombreDe(f.parametro),
-      { texto: `${Math.floor((f.cumplen / f.total) * 100)} %`, nota: `${f.cumplen} de ${f.total}`, barra: f.cumplen / f.total, fondo: claseAgua(f.cumplen / f.total).fondo },
+      { texto: `${Math.floor((f.cumplen / f.total) * 100)} %`, nota: `${f.cumplen} de ${f.total}`, barra: f.cumplen / f.total, fondo: claseAgua(f.cumplen / f.total).fondo, alerta: f.cumplen === 0 },
       `${f.fallan} de ${f.puntos}`,
-      f.peor ? { texto: `${f.peor.codigo}, ${corrienteDe(f.peor.codigo).nombre}`, nota: `${numero(f.peor.valor)} frente a ${f.peor.objetivo} ${unidadDe(f.parametro)}`.trim() } : "Ninguno",
+      f.peor ? { texto: `${f.peor.codigo}, ${corrienteDe(f.peor.codigo).nombre}`, nota: `${medidoYPermitido(numero(f.peor.valor), unidadDe(f.parametro), f.peor.objetivo)}. ${f.peor.cuando}` } : "Ninguno",
     ]),
     lectura: fallas
       ? [
-          `${nombreDe(primero.parametro)} es el parámetro con más incumplimientos: ${primero.total - primero.cumplen} de ${fallas}, el ${pct((primero.total - primero.cumplen) / fallas)}.${segundo && segundo.total > segundo.cumplen ? ` Le sigue ${nombreDe(segundo.parametro)}, con ${segundo.total - segundo.cumplen}.` : ""}`,
-          ...(bien.length ? [`${lista(bien.map((f) => nombreDe(f.parametro)))} ${bien.length === 1 ? "cumple" : "cumplen"} en todas las muestras.`] : []),
-          ...(primero.parametro === "COLIFORMESFECALES" ? ["Los coliformes fecales indican materia fecal en el agua, de personas o de animales. El seguimiento corresponde a los vertimientos domésticos y a la actividad pecuaria cercana a la corriente."] : []),
+          primeros.nombres.length > 1
+            ? `${plural(fallas, "incumplimiento", "incumplimientos")} en total. Con más: ${lista(primeros.nombres)}, ${primeros.n} cada uno.`
+            : `${primeros.nombres[0]} es el parámetro con más incumplimientos: ${primeros.n} de ${fallas}, el ${pct(primeros.n / fallas)}.${siguientes ? ` ${siguientes.nombres.length > 1 ? "Le siguen" : "Le sigue"} ${lista(siguientes.nombres)}, con ${siguientes.n}${siguientes.nombres.length > 1 ? " cada uno" : ""}.` : ""}`,
+          ...(bien.length ? [`${lista(bien.map((f) => nombreDe(f.parametro)))} no ${bien.length === 1 ? "registra" : "registran"} incumplimientos.`] : []),
+          ...(primeros.parametros.includes("COLIFORMESFECALES") ? ["Los coliformes fecales indican materia fecal en el agua, de personas o de animales. El seguimiento corresponde a los vertimientos domésticos y a la actividad pecuaria cercana a la corriente."] : []),
         ]
       : ["Todos los resultados evaluados cumplen el objetivo de calidad de su tramo."],
   };
@@ -178,7 +182,7 @@ export function cuatroCargas(muestras: MuestraPunto[], lugar: string): Bloque | 
     const medidas = xs.filter((x) => !x.menorQue);
     if (!medidas.length) return `${nombreDe(PARAMETROS_CARGA[k])}: en todos los puntos la concentración está por debajo de lo que mide el laboratorio.`;
     const alto = medidas.reduce((a, b) => (b.kg > a.kg ? b : a));
-    return `${nombreDe(PARAMETROS_CARGA[k])}: la mayor carga medida pasa por ${alto.codigo} (${corrienteDe(alto.codigo).nombre}), con ${kilos(alto.kg)} kg/día.`;
+    return `${nombreDe(PARAMETROS_CARGA[k])}: mayor carga medida, ${kilos(alto.kg)} kg/día en ${alto.codigo} (${corrienteDe(alto.codigo).nombre}).`;
   };
   const conObjetivo = de.flatMap((x, k) => [...x.values()].filter((m) => m.sobre !== null).map((m) => ({ ...m, k })));
   const pasan = conObjetivo.filter((m) => m.sobre);
@@ -221,7 +225,7 @@ export function avancePorParametro(puntos: PuntoAvance[], anios: string[], actua
     mide: "Porcentaje de resultados que cumplen el objetivo de calidad en cada fecha. La diferencia va en puntos porcentuales.",
     objetivo: "Establecer qué parámetro explica la mejora o la desmejora.",
     columnas: ["Parámetro", ultimo.anio, actual, "Diferencia"],
-    filas: xs.map((x) => [x.nombre, ...[x.antes, x.ahora].map((c): Celda => ({ texto: `${Math.floor(parte(c))} %`, nota: `${c[0]} de ${c[1]}`, barra: c[0] / c[1], fondo: claseAgua(c[0] / c[1]).fondo })), conSigno(puntosDe(x))]),
+    filas: xs.map((x) => [x.nombre, ...[x.antes, x.ahora].map((c): Celda => ({ texto: `${Math.floor(parte(c))} %`, nota: `${c[0]} de ${c[1]}`, barra: c[0] / c[1], fondo: claseAgua(c[0] / c[1]).fondo, alerta: c[1] > 0 && c[0] === 0 })), puntosDe(x) < 0 ? { texto: conSigno(puntosDe(x)), alerta: true } : conSigno(puntosDe(x))]),
     lectura: [
       suben.length ? `El cumplimiento subió en ${lista(suben.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro subió ${CAMBIO} puntos porcentuales o más.`,
       bajan.length ? `Bajó en ${lista(bajan.map((x) => `${x.nombre} (${textoCambio(x)})`))}.` : `Ningún parámetro bajó ${CAMBIO} puntos porcentuales o más.`,

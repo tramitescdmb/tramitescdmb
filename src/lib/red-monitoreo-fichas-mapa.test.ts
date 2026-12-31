@@ -4,7 +4,7 @@ import { fichaPunto, fichaPuntoZona, fichaTramite, htmlFicha, rotuloPuntoZona } 
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { tramitesProximos, type PuntoZona, type Zona } from "@/lib/red-monitoreo-zonas";
 
-const punto: PuntoZona = { id: "MDC:RV-05", codigo: "RV-05", corriente: "Río Vetas", municipio: "Vetas", vereda: "Borrero", cumplen: 7, evaluados: 10, peor: { parametro: "Oxígeno disuelto", unidad: "mg/L", valor: 3, objetivo: "≥ 5", veces: 1.7 }, lat: 7.3, lon: -72.87, exceso: 0, fecha: null, nivel: "media" };
+const punto: PuntoZona = { id: "MDC:RV-05", codigo: "RV-05", corriente: "Río Vetas", municipio: "Vetas", vereda: "Borrero", cumplen: 7, evaluados: 10, peor: { parametro: "Oxígeno disuelto", unidad: "mg/L", valor: 3, objetivo: "mínimo 5", veces: 1.7 }, lat: 7.3, lon: -72.87, exceso: 0, fecha: null, nivel: "media" };
 const tramite = (clave: string, lat: number): Cercano => ({ clave, clase: "concesion", tipo: "Concesión de aguas", numero: `Res. ${clave}`, estado: null, fecha: null, lat, lon: -72.87, enlace: "/x", visita: true, vereda: null, metros: 0 });
 const zona: Zona = { n: 1, id: punto.id, nivel: "media", puntos: [punto] };
 
@@ -13,9 +13,9 @@ describe("fichas del mapa de Panorama", () => {
     const f = fichaPuntoZona(punto);
     expect(f.clase).toBe("Punto donde la CDMB toma muestras de agua");
     expect(f.color?.nombre).toBe("Prioridad media");
-    expect(f.filas).toContainEqual(["Cumple el objetivo de calidad", "70 %: 7 de 10 resultados"]);
-    expect(f.filas).toContainEqual(["Lo más alejado del objetivo", "Oxígeno disuelto, 3 frente a un mínimo de 5 mg/L"]);
-    expect(rotuloPuntoZona(punto)).toBe("RV-05: cumple el 70 %");
+    expect(f.filas).toContainEqual(["Cumple el objetivo de calidad", "7 de 10 análisis"]);
+    expect(f.filas).toContainEqual(["Oxígeno disuelto", "3 mg/L; mínimo requerido: 5 mg/L. No cumple"]);
+    expect(rotuloPuntoZona(punto)).toBe("RV-05: cumplen 7 de 10");
     expect(rotuloPuntoZona({ ...punto, exceso: 12 })).toBe("RV-05: exceso de carga");
   });
   it("la estación del aire no muestra datos de agua", () => {

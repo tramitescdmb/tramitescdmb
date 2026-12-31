@@ -19,8 +19,8 @@ export function EntradaRelieve({ malla, nombres, children }: { malla: Parameters
   }, [gira]);
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#cfe8f8] to-[#f7faf8]">
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:pt-16">{children}</div>
-      <Relieve malla={malla} nombres={nombres} puntos={SIN_PUNTOS} elegido={municipio} alElegir={(m) => setMunicipio((antes) => (m === antes ? null : m))} capas={SIN_CAPAS} girar={gira} className="pointer-events-none h-80 sm:h-[26rem] lg:pointer-events-auto lg:ml-[38%] lg:h-[34rem]" />
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:pt-6">{children}</div>
+      <Relieve malla={malla} nombres={nombres} puntos={SIN_PUNTOS} elegido={municipio} alElegir={(m) => setMunicipio((antes) => (m === antes ? null : m))} capas={SIN_CAPAS} girar={gira} className="pointer-events-none h-64 sm:h-72 lg:pointer-events-auto lg:ml-[36%] lg:h-80" />
       <button type="button" onClick={() => setGira(!gira)} className="absolute bottom-3 left-4 z-10 inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50 motion-reduce:hidden sm:left-6">
         {gira ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
         {gira ? "Detener" : "Mover"}

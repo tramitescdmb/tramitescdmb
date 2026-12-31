@@ -20,10 +20,10 @@ export default async function AmbientePage() {
   return (
     <>
       <EntradaRelieve malla={MALLA_RELIEVE} nombres={NOMBRES_RELIEVE}>
-        <h1 className="text-4xl font-bold tracking-tight text-cdmb-900 sm:text-6xl">{NOMBRE_AMBIENTE}</h1>
-        <p className="mt-3 max-w-md text-lg leading-snug text-cdmb-900 sm:text-xl">El aire, el agua, el clima y la naturaleza de los 13 municipios de la CDMB.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-cdmb-900 sm:text-5xl">{NOMBRE_AMBIENTE}</h1>
+        <p className="mt-2 max-w-sm text-base leading-snug text-cdmb-900 sm:text-lg">El aire, el agua, el clima y la naturaleza de los 13 municipios de la CDMB.</p>
       </EntradaRelieve>
-      <ul className="relative mx-auto mt-6 grid max-w-6xl grid-cols-2 gap-3 px-4 sm:gap-5 sm:px-6 lg:grid-cols-3">
+      <ul className="relative mx-auto mt-2 grid max-w-6xl grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:px-6 lg:grid-cols-6">
         {MODULOS_AMBIENTE.map((m, i) => (
           <li key={m.clave} className="ambiente-sube" style={{ animationDelay: `${i * 90}ms` }}>
             <Link prefetch={false} href={`${RUTA_AMBIENTE}/${m.clave}`} className="group flex h-full flex-col overflow-hidden rounded-xl bg-white shadow-[0_2px_10px_#0b4a3618] transition duration-300 hover:shadow-[0_10px_28px_#0b4a3638] motion-safe:hover:-translate-y-1">
@@ -31,10 +31,10 @@ export default async function AmbientePage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={rutaFoto(m.clave)} alt="" className="ambiente-recorre block aspect-[16/10] w-full object-cover" style={{ animationDelay: `${i * -4}s` }} />
               </span>
-              <span className="flex flex-1 flex-col p-3 sm:p-5">
-                <span className="text-lg font-bold text-cdmb-900 group-hover:underline sm:text-2xl">{m.nombre}</span>
-                <span className="mt-1 text-sm leading-snug text-stone-600 sm:text-base">{m.texto}</span>
-                {pie[m.clave] && <span className="mt-auto pt-3 text-sm font-semibold text-cdmb-700">{pie[m.clave]}</span>}
+              <span className="flex flex-1 flex-col px-3 py-2">
+                <span className="text-lg font-bold text-cdmb-900 group-hover:underline">{m.nombre}</span>
+                <span className="mt-1 text-sm leading-snug text-stone-600 lg:text-[13px]">{m.texto}</span>
+                {pie[m.clave] && <span className="mt-auto pt-2 text-sm font-semibold text-cdmb-700">{pie[m.clave]}</span>}
               </span>
             </Link>
           </li>
