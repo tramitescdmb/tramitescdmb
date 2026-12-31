@@ -241,7 +241,7 @@ export function deMeses(m: Mineria, c: Contexto): Inferencia | undefined {
       ...comun,
       sintesis: `El máximo mensual de ${deNombre(c.p)}, en ${MESES[alto]}, ${quemas ? "coincide con la temporada de quemas y de menor ventilación" : "se presenta fuera de la temporada de quemas, que va de febrero a abril"}.`,
       texto: quemas
-        ? "El máximo coincide con dos condiciones frecuentes en esos meses: el aire se mezcla menos, por la inversión térmica, y hay más quemas, cuyo humo puede transportarse desde la Orinoquía hacia la jurisdicción de la CDMB, según el viento. Esta comparación no cuantifica la influencia de cada una."
+        ? "El máximo coincide con dos condiciones frecuentes en esos meses: disminuye la mezcla vertical del aire, por la inversión térmica, y aumentan las quemas, cuyo humo puede transportarse desde la Orinoquía hacia la jurisdicción de la CDMB, según el viento. Esta comparación no cuantifica la influencia de cada una."
         : `El máximo no coincide con los meses de más quemas. Puede tener relación con fuentes cercanas a la estación o con el polvo de los meses secos${alto >= 5 && alto <= 7 ? " y del Sahara, frecuente a mitad de año" : ""}. La medición de la concentración no permite establecer cuál.`,
       alcance: unir(comun.alcance, quemas && "La medición no diferencia el humo procedente de otras zonas de la emisión local. Para separarlos se requiere la trayectoria de las masas de aire o la composición química de las partículas."),
       fuentes: quemas ? [FUENTES.quemas, FUENTES.transporte, FUENTES.eca] : [FUENTES.transporte],
@@ -339,7 +339,7 @@ export function deLluvia(m: Mineria, c: Contexto): Inferencia {
   const sintesis = desdeElPeriodo(m, `El promedio de ${deNombre(c.p)} es ${porcentaje(cambio)} ${cambio < 0 ? "menor" : "mayor"} los días con 1 mm de lluvia o más que en los demás días.`);
   return cambio < 0
     ? { ...comun, sintesis, texto: `Es compatible con efectos conocidos de la lluvia: las gotas arrastran partículas, las vías mojadas levantan menos polvo y el aire se mezcla mejor. ${fina ? "Las gotas de lluvia tienen baja capacidad de captura de las partículas más pequeñas, como el PM2.5." : ""} La comparación no demuestra que la lluvia sea la causa, porque esos días también cambian el viento y la temperatura.`.replace(/ {2,}/g, " ") }
-    : { ...comun, sintesis, texto: "El resultado es contrario al efecto esperado de la lluvia. Es compatible con días húmedos y de poca ventilación: las partículas absorben agua y aumentan de masa, y el aire se mezcla menos bajo el cielo cubierto. También puede deberse a que la lluvia y las concentraciones altas coinciden en la misma época." };
+    : { ...comun, sintesis, texto: "El resultado es contrario al efecto esperado de la lluvia. Es compatible con días húmedos y de poca ventilación: las partículas absorben agua y aumentan de masa, y la mezcla vertical del aire disminuye bajo el cielo cubierto. También puede deberse a que la lluvia y las concentraciones altas coinciden en la misma época." };
 }
 
 export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
@@ -826,7 +826,7 @@ const PAREJAS: Record<string, { directa?: string; inversa?: string }> = {
   "PM10|PRECIP": { inversa: "La lluvia arrastra partículas y las vías mojadas no levantan polvo." },
   "PM25|TEMP": { directa: "Los días cálidos y secos favorecen las quemas y la formación de partículas en el aire.", inversa: "Con el calor el aire se mezcla en una capa más alta y las partículas se diluyen." },
   "PM10|TEMP": { directa: "Los días cálidos y secos levantan más polvo.", inversa: "Con el calor el aire se mezcla en una capa más alta y las partículas se diluyen." },
-  "HUMR|PM25": { directa: "Las partículas absorben agua y aumentan de masa, y el aire húmedo se renueva menos.", inversa: "Los días secos favorecen las quemas y el polvo." },
+  "HUMR|PM25": { directa: "Las partículas absorben agua y aumentan de masa, y la ventilación disminuye.", inversa: "Los días secos favorecen las quemas y el polvo." },
   "HUMR|PM10": { directa: "El aire húmedo se renueva menos.", inversa: "El suelo seco libera más polvo." },
   "HUMR|TEMP": { inversa: "Con el mismo vapor de agua, el aire más cálido tiene menor humedad relativa." },
   "HUMR|PRECIP": { directa: "La lluvia humedece el aire por evaporación." },
