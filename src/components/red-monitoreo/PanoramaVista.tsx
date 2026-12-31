@@ -159,8 +159,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   const temas = useMemo(() => {
     if (vista !== "relieve") return [];
     const suyos = <T extends { municipio: string | null }>(xs: T[]) => xs.filter((x) => (elegido ? x.municipio === elegido : x.municipio));
-    return temasDe({ lugar: municipios.find((f) => f.municipio === elegido) ?? total, municipios, zonas: pasado ? [] : delLugar, puntos: suyos(puntos), avance: deAvance, base, caudal: filasCaudal(suyos(caudal), permisos, 2) });
-  }, [vista, elegido, municipios, total, delLugar, pasado, puntos, deAvance, base, caudal, permisos]);
+    return temasDe({ lugar: municipios.find((f) => f.municipio === elegido) ?? total, municipios, zonas: pasado ? [] : delLugar, puntos: suyos(puntos), avance: deAvance, base, caudal: filasCaudal(suyos(caudal), permisos, 2), conPeriodo: periodo !== null });
+  }, [vista, elegido, municipios, total, delLugar, pasado, puntos, deAvance, base, caudal, permisos, periodo]);
   const zonas = useMemo(() => delLugar.filter((z) => !nivel || z.nivel === nivel), [delLugar, nivel]);
   const zona = enZonas ? (delLugar.find((z) => z.id === zonaId) ?? null) : null;
   // La estación, el aforo o la carga de un punto ya dicen su día en la interpretación.

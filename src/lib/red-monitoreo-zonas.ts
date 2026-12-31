@@ -66,11 +66,11 @@ export const lugarDeZona = ({ puntos }: Zona) => ({ municipio: lista(unicos(punt
 /** Veredas de los puntos y de los vertimientos. */
 export const veredasDeZona = ({ puntos }: Zona, tramites: Permiso[]) => unicos([...puntos.map((p) => p.vereda), ...tramites.filter((x) => x.clase === "vertimiento").map((x) => x.vereda)]).sort((a, b) => a.localeCompare(b, "es"));
 
-/** Por qué hay que ir, en palabras. */
+/** Por qué hay que ir, en palabras, y de qué muestra es el dato. */
 export function motivo(p: PuntoZona): string {
-  if (p.exceso > 0) return `Lleva ${kilos(p.exceso)} kg/día de DBO5 por encima de la carga máxima permitida`;
+  if (p.exceso > 0) return `Lleva ${kilos(p.exceso)} kg/día de DBO5 por encima de la carga máxima permitida${p.fecha ? `. Muestra del ${fechaTexto(p.fecha)}` : ""}`;
   const cumple = cuantosCumplen(p.cumplen, p.evaluados);
-  return p.peor ? `${cumple}. ${p.peor.parametro}: ${medidoYPermitido(numero(p.peor.valor), p.peor.unidad, p.peor.objetivo)}` : cumple;
+  return p.peor ? `${cumple}. ${p.peor.parametro}: ${medidoYPermitido(numero(p.peor.valor), p.peor.unidad, p.peor.objetivo)}${p.peor.cuando ? `. ${p.peor.cuando}` : ""}` : cumple;
 }
 
 export function interpretarZonas(zonas: Zona[], lugar: string, evaluados: number): string[] {
@@ -86,7 +86,7 @@ export function interpretarZona(z: Zona, tramites: Permiso[] | null): string[] {
   const [centro] = z.puntos;
   const vertimientos = tramites?.filter((x) => x.clase === "vertimiento").length ?? 0;
   return [
-    `${centro.codigo} es el punto más crítico. ${motivo(centro)}${centro.fecha ? `, según la muestra del ${fechaTexto(centro.fecha)}. ${cuantosCumplen(centro.cumplen, centro.evaluados)}` : ""}.`,
+    `${centro.codigo} es el punto más crítico. ${motivo(centro)}${centro.fecha ? `. ${cuantosCumplen(centro.cumplen, centro.evaluados)}` : ""}.`,
     ...(z.puntos.length > 1 ? [`En la misma salida se cubren también ${lista(z.puntos.slice(1).map((p) => p.codigo))}.`] : []),
     ...(tramites
       ? [tramites.length ? `Dentro de la zona hay ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución. ${vertimientos ? "Conviene empezar por los vertimientos." : "Ninguno es un vertimiento: el origen se establece en la visita."}` : "No hay trámites con resolución ubicados en la zona: el origen se establece en la visita."]

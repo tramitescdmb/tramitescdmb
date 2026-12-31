@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, MapPinned, Navigation, Stamp } from "lucide-react";
 import { CLASES, contar, textoDistancia, type Cercano } from "@/lib/red-monitoreo-cruce";
-import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
+import { plural } from "@/lib/red-monitoreo-formato";
 import { lugarDeZona, motivo, NIVELES, ORDEN_NIVEL, RADIO_ZONA, veredasDeZona, type Nivel, type Zona } from "@/lib/red-monitoreo-zonas";
 import { TarjetaTablero } from "@/components/tablero";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
@@ -62,7 +62,7 @@ export function PanelZona({ zona, tramites, proximos, alVolver }: { zona: Zona; 
       </a>
       <h4 className="mt-4 text-xs font-semibold text-stone-900">Puntos donde se toma la muestra de agua</h4>
       <ul className="mt-1 space-y-1 text-xs text-stone-700">
-        {zona.puntos.map((p) => <li key={p.id} className="flex items-start gap-1.5"><span className="mt-0.5 h-2.5 w-2.5 flex-none rounded-sm" style={{ backgroundColor: NIVELES[p.nivel].fondo }} aria-hidden /><span><strong className="text-stone-900">{p.codigo}.</strong> {motivo(p)}{p.fecha && `, muestra del ${fechaTexto(p.fecha)}`}</span></li>)}
+        {zona.puntos.map((p) => <li key={p.id} className="flex items-start gap-1.5"><span className="mt-0.5 h-2.5 w-2.5 flex-none rounded-sm" style={{ backgroundColor: NIVELES[p.nivel].fondo }} aria-hidden /><span><strong className="text-stone-900">{p.codigo}.</strong> {motivo(p)}</span></li>)}
       </ul>
       {tramites && (
         <>

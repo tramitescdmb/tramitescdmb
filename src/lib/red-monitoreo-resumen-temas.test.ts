@@ -16,7 +16,7 @@ describe("situación por tema", () => {
   it("cuenta los puntos con exceso solo entre los que tienen carga máxima y señala el mayor", () => {
     const [a] = temasDe({ ...sin, lugar: fila(""), puntos: [punto("A", 300, 100), punto("B", 900, 100), punto("C", 50, 100), punto("D", 999, null)] });
     expect(a).toMatchObject({ vista: "carga", cifra: "2 de 3", nivel: "alto" });
-    expect(a.critico).toBe("Río de Oro, punto B. Exceso de 800 kg/día de DBO5");
+    expect(a.critico).toBe("Río de Oro, punto B. Exceso de 800 kg/día de DBO5. Muestra del 29 de octubre de 2025");
   });
 
   it("en la jurisdicción nombra el municipio más crítico y en un municipio da su propio dato", () => {
@@ -30,8 +30,8 @@ describe("situación por tema", () => {
   });
 
   it("no menciona concesiones a quien no puede consultarlas", () => {
-    const f = (concesiones: number | null) => [{ punto: { codigo: "GY-01", corriente: "Río Frío" }, nivel: "bajo", relacion: 0.25, concesiones }] as unknown as FilaCaudal[];
+    const f = (concesiones: number | null) => [{ punto: { codigo: "GY-01", corriente: "Río Frío", fecha: "2026-09-17" }, nivel: "bajo", relacion: 0.25, concesiones }] as unknown as FilaCaudal[];
     expect(temasDe({ ...sin, lugar: fila(""), caudal: f(null) })[0].critico).not.toContain("concesi");
-    expect(temasDe({ ...sin, lugar: fila(""), caudal: f(3) })[0].critico).toContain("3 concesiones de aguas cerca");
+    expect(temasDe({ ...sin, lugar: fila(""), caudal: f(3) })[0].critico).toMatch(/3 concesiones de aguas cerca\. Medición del 17 de septiembre de 2026$/);
   });
 });

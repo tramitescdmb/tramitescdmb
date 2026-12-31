@@ -74,9 +74,9 @@ function agua(p: Panorama, f: FilaMunicipio, lugar: string, peor: Panorama["prio
   const fallan = evaluados - cumplen;
   return [
     fallan
-      ? `${numero(fallan)} de ${plural(evaluados, "resultado", "resultados")} de laboratorio y de campo no ${fallan === 1 ? "cumple" : "cumplen"} el objetivo de calidad de su tramo. Es el ${porciento(fallan / evaluados)}.`
-      : `Los ${numero(evaluados)} resultados evaluados cumplen el objetivo de calidad de su tramo.`,
-    ...(peor && peor.cumplen < peor.evaluados ? [`El punto de menor cumplimiento es ${peor.codigo} (${peor.corriente}): ${numero(peor.cumplen)} de ${numero(peor.evaluados)} análisis.${peor.peor ? ` ${peor.peor.parametro}: ${medidoYPermitido(numero(peor.peor.valor), peor.peor.unidad, peor.peor.objetivo)}.${peor.peor.cuando ? ` ${peor.peor.cuando}.` : ""}` : ""}`] : []),
+      ? `${plural(evaluados, "análisis evaluado", "análisis evaluados")}, de laboratorio y de campo: ${numero(cumplen)} ${cumplen === 1 ? "cumple" : "cumplen"} el objetivo de calidad de su tramo y ${numero(fallan)} no (${porciento(fallan / evaluados)}).`
+      : `Los ${numero(evaluados)} análisis evaluados cumplen el objetivo de calidad de su tramo.`,
+    ...(peor && peor.cumplen < peor.evaluados ? [`El punto de menor cumplimiento es ${peor.codigo} (${peor.corriente}): de ${numero(peor.evaluados)} análisis, ${numero(peor.cumplen)} ${peor.cumplen === 1 ? "cumple" : "cumplen"} y ${numero(peor.evaluados - peor.cumplen)} no.${peor.peor ? ` El más alejado de su objetivo: ${peor.peor.parametro}, ${medidoYPermitido(numero(peor.peor.valor), peor.peor.unidad, peor.peor.objetivo)}.${peor.peor.cuando ? ` ${peor.peor.cuando}.` : ""}` : ""}`] : []),
   ];
 }
 
