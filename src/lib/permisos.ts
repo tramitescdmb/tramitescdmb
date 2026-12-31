@@ -1123,6 +1123,18 @@ export function puedeEditarFormatosVisita(permisos: PermisosUsuario): boolean {
   return permisos.esAdmin || permisos.cargos.has(CARGO_SUBDIRECTOR_SEYCA);
 }
 
+/** Consultar la tasa retributiva facturada y el liquidador. Trae valores y NIT: no se abre a todos los funcionarios. */
+export function puedeVerTasaRetributiva(permisos: PermisosUsuario): boolean {
+  if (tramitesPorPerfil(permisos) && tramitesPermite(permisos, "tramites.tasa-retributiva", "LEER")) return true;
+  return permisos.esAdmin || permisos.cargos.has(CARGO_SUBDIRECTOR_SEYCA);
+}
+
+/** Cargar los informes de tasa retributiva de un año. */
+export function puedeCargarTasaRetributiva(permisos: PermisosUsuario): boolean {
+  if (tramitesPorPerfil(permisos) && tramitesPermite(permisos, "tramites.tasa-retributiva", "ACTUALIZAR")) return true;
+  return permisos.esAdmin;
+}
+
 /**
  * Convertir una solicitud de VITAL en trámite (o marcar que no da lugar a uno): solo el
  * administrador y el Subdirector(a) de Evaluación y Control Ambiental (decisión del usuario).

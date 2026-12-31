@@ -953,6 +953,32 @@ export const GUIAS: Guia[] = [
     enlaces: [{ texto: "En estudio por migrar", href: "/tramites-ambientales/en-estudio" }],
   },
   {
+    id: "tasa-retributiva",
+    modulo: "TRAMITES",
+    titulo: "Tasa retributiva por usuario y liquidador",
+    preguntas: [
+      "cómo consulto la tasa retributiva",
+      "cuánto paga un usuario de tasa retributiva",
+      "cómo se calcula la tasa retributiva",
+      "liquidador de tasa retributiva",
+      "qué es el factor regional",
+      "cuánta carga contaminante vierte un usuario",
+    ],
+    claves: ["tasa", "retributiva", "liquidador", "vertimiento", "carga", "dbo5", "sst", "factor", "regional"],
+    respuesta:
+      "«Tasa retributiva» muestra lo facturado en el año por verter a las corrientes: por usuario, por punto y por municipio. Cada punto explica su cálculo paso a paso. El liquidador hace la misma cuenta con los datos que se escriban y no cambia lo facturado.",
+    pasos: [
+      "Abra Tasa retributiva → Tablero para ver el total del año, y elija un municipio si quiere ver solo ese.",
+      "En «Usuarios y puntos», busque por nombre o NIT y abra el usuario.",
+      "Abra un punto para ver la carga, el factor regional y el valor.",
+      "Con «Abrir en el liquidador» puede cambiar un dato y ver cómo cambia el valor.",
+    ],
+    enlaces: [
+      { texto: "Tasa retributiva", href: "/tramites-ambientales/tasa-retributiva" },
+      { texto: "Liquidador", href: "/tramites-ambientales/tasa-retributiva/liquidador" },
+    ],
+  },
+  {
     id: "tramite-requisitos-persona",
     modulo: "TRAMITES",
     titulo: "Qué necesita una persona para trabajar en un trámite",

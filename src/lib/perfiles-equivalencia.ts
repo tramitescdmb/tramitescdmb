@@ -179,6 +179,7 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
     "tramites.firmantes": { ACTUALIZAR: p.esAdmin },
     "tramites.planeador": { ACTUALIZAR: p.esAdmin },
     "tramites.formatos-visita": { ACTUALIZAR: p.esAdmin },
+    "tramites.tasa-retributiva": { LEER: p.esAdmin, ACTUALIZAR: p.esAdmin },
 
     "sgdea.bandeja": { LEER: puedeAccederCorrespondencia(p) },
     "sgdea.radicacion": { CREAR: puedeRadicar(p), ACTUALIZAR: puedeDespachar(p) },
