@@ -192,3 +192,7 @@ export const areasPublicas = () =>
 const suma = (k: "paramo" | "protegida" | "conservacion") => Object.values(territorio.municipios).reduce((t, m) => t + m[k], 0);
 /** Hectáreas dentro de la jurisdicción. Páramo y área protegida se cruzan: `total` cuenta una sola vez lo que está en las dos. */
 export const HECTAREAS = { paramo: suma("paramo"), protegida: suma("protegida"), total: suma("conservacion") };
+
+/** La malla del relieve de la entrada: la misma del Panorama, sin estaciones ni puntos. */
+export const MALLA_RELIEVE = territorio.malla;
+export const NOMBRES_RELIEVE = territorio.nombres;

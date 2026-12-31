@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import "./ambiente.css";
 import { MenuAmbiente } from "@/components/ambiente/MenuAmbiente";
 import { NOMBRE_AMBIENTE, RUTA_AMBIENTE } from "@/lib/ambiente";
 import { accesoAmbiente } from "@/lib/ambiente-datos";

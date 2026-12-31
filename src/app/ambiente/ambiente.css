@@ -1,0 +1,31 @@
+@media (prefers-reduced-motion: no-preference) {
+  .ambiente-sube {
+    animation: ambiente-sube 0.6s ease-out both;
+  }
+}
+@keyframes ambiente-sube {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* Recorrido lento por la foto: en las panorámicas barre de lado a lado. */
+@media (prefers-reduced-motion: no-preference) {
+  .ambiente-recorre {
+    animation: ambiente-recorre 28s ease-in-out infinite alternate;
+  }
+  [data-quieto] .ambiente-recorre {
+    animation-play-state: paused;
+  }
+}
+@keyframes ambiente-recorre {
+  from {
+    object-position: 0% 50%;
+    transform: scale(1);
+  }
+  to {
+    object-position: 100% 50%;
+    transform: scale(1.08);
+  }
+}

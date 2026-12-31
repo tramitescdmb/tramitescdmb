@@ -12,6 +12,18 @@ export const MODULOS_AMBIENTE = [
 ] as const;
 export type ModuloAmbiente = (typeof MODULOS_AMBIENTE)[number]["clave"];
 
+export type FotoAmbiente = { titulo: string; autor: string; enlace: string; licencia?: { nombre: string; url: string } };
+
+const NOTICIAS = "https://www.cdmb.gov.co/tema/noticias";
+
+/** Foto de cada módulo, en `public/ambiente/fotos/`; el que no la tiene muestra su ilustración. Las de Wikimedia Commons exigen mostrar autor y licencia. */
+export const FOTOS_AMBIENTE: Partial<Record<ModuloAmbiente, FotoAmbiente>> = {
+  clima: { titulo: "Lluvia sobre un tejado", autor: "CDMB", enlace: NOTICIAS },
+  naturaleza: { titulo: "Oso hormiguero en un árbol", autor: "CDMB", enlace: NOTICIAS },
+  aprenda: { titulo: "Laboratorio de la CDMB", autor: "CDMB", enlace: NOTICIAS },
+};
+export const rutaFoto = (modulo: ModuloAmbiente) => `/ambiente/fotos/${modulo}.jpg`;
+
 /** Contaminantes que se publican. El promedio del mes sale de `base`; el índice de calidad del aire, de `indice`. */
 export const CONTAMINANTES_PUBLICOS = [
   { base: "PM25", indice: "PM25", nombre: "PM2.5" },

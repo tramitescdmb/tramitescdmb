@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { frenteANormal, MODULOS_AMBIENTE, ultimoMesCompleto, type MesEstacion } from "@/lib/ambiente";
+import { frenteANormal, MODULOS_AMBIENTE, ultimoMesCompleto, type MesEstacion, FOTOS_AMBIENTE } from "@/lib/ambiente";
 import { MODULOS_CONFIGURABLES } from "@/lib/modulos-visibles";
 
 const carpeta = "src/app/ambiente";
@@ -14,6 +14,7 @@ describe("micrositio del ambiente", () => {
     for (const { clave } of MODULOS_AMBIENTE) {
       expect(archivos).toContain(`${clave}/page.tsx`);
       expect(readFileSync(`public/ambiente/img/${clave}.svg`, "utf8")).toContain("<svg");
+      if (FOTOS_AMBIENTE[clave]) expect(readFileSync(`public/ambiente/fotos/${clave}.jpg`).length).toBeGreaterThan(10_000);
     }
   });
   it("no ofrece descargas ni enlaces a la Red de monitoreo", () => {
