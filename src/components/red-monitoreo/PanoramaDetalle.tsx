@@ -31,7 +31,7 @@ const COMPARACION: Partial<Record<ClaveVista, { icono: typeof Flame; titulo: str
     titulo: "Lluvia de cada municipio frente a lo normal",
     algoritmo: "Anomalía porcentual de la lluvia estimada por satélite",
     mide: "Lluvia del periodo como porcentaje de la normal 1991-2020 de los mismos meses. 100 % es lo normal.",
-    objetivo: "Identificar en qué municipios llovió menos o más de lo que corresponde a la época.",
+    objetivo: "Identificar los municipios con déficit o exceso de lluvia frente a la época.",
     barra: (f) => f.lluvia && { valor: f.lluvia.mm / f.lluvia.normal, texto: `${Math.round((f.lluvia.mm / f.lluvia.normal) * 100)} %`, nota: `${Math.round(f.lluvia.mm).toLocaleString("es-CO")} mm de ${Math.round(f.lluvia.normal).toLocaleString("es-CO")}` },
   },
   incendios: {
@@ -46,8 +46,8 @@ const COMPARACION: Partial<Record<ClaveVista, { icono: typeof Flame; titulo: str
     icono: Mountain,
     titulo: "Páramo y áreas protegidas de cada municipio",
     algoritmo: "Superposición de las capas de conservación con el límite municipal",
-    mide: "Parte del municipio en páramo o en área protegida. Donde se cruzan se cuenta una sola vez.",
-    objetivo: "Mostrar qué parte del territorio de cada municipio es de conservación.",
+    mide: "Parte del municipio en páramo o en área protegida. La superficie común se contabiliza una sola vez.",
+    objetivo: "Cuantificar la superficie de conservación de cada municipio.",
     barra: (f) => ({ valor: f.conservacion / f.hectareas, texto: porciento(f.conservacion / f.hectareas), nota: `Páramo ${porciento(f.paramo / f.hectareas)}, protegida ${porciento(f.protegida / f.hectareas)}` }),
   },
 };

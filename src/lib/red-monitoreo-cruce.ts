@@ -63,15 +63,15 @@ export function interpretarCruce(p: PuntoCruce, cerca: Permiso[], km: number, co
   const n = (c: Clase) => cerca.filter((x) => x.clase === c).length;
   const sobra = p.admite !== null && p.kg > p.admite ? p.kg - p.admite : 0;
   const exceso = conExceso ? `Exceso de ${kilos(sobra)} kg/día` : "";
-  if (!cerca.length) return [`No hay trámites con resolución ubicados a ${km} km o menos.${sobra ? ` Hay un exceso de ${kilos(sobra)} kg/día: el origen se establece en la visita.` : ""}`];
+  if (!cerca.length) return [`Sin trámites con resolución registrados a ${km} km o menos.${sobra ? ` El exceso de carga es de ${kilos(sobra)} kg/día y su origen se determina en visita técnica.` : ""}`];
   return [
-    ...(sobra ? [] : [`A ${km} km o menos hay ${lista(contar(cerca).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución.${!conExceso || p.admite === null ? "" : " En este punto no hay exceso de carga."}`]),
-    ...(!sobra && n("concesion") && !n("vertimiento") ? ["Una concesión autoriza a tomar agua, no a descargar. Entre los trámites ubicados no hay vertimientos."] : []),
+    ...(sobra ? [] : [`Trámites con resolución a ${km} km o menos: ${lista(contar(cerca).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))}.${!conExceso || p.admite === null ? "" : " El punto no presenta exceso de carga."}`]),
+    ...(!sobra && n("concesion") && !n("vertimiento") ? ["La concesión autoriza la captación de agua, no el vertimiento. Entre los trámites registrados no hay permisos de vertimiento."] : []),
     ...(sobra
       ? [n("vertimiento")
-          ? `${exceso && `${exceso}. `}Conviene verificar primero ${n("vertimiento") === 1 ? "ese vertimiento: si cumple lo autorizado y si descarga" : `esos ${n("vertimiento")} vertimientos: si cumplen lo autorizado y si descargan`} aguas arriba del punto.`
-          : `${exceso ? `${exceso} y no` : "No"} hay permisos de vertimiento con ubicación registrada a ${km} km o menos. El origen se establece en la visita.`]
+          ? `${exceso && `${exceso}. `}Se recomienda verificar primero ${n("vertimiento") === 1 ? "el vertimiento registrado: si cumple lo autorizado y si descarga" : `los ${n("vertimiento")} vertimientos registrados: si cumplen lo autorizado y si descargan`} aguas arriba del punto.`
+          : `${exceso && `${exceso}. `}Sin permisos de vertimiento registrados a ${km} km o menos; por lo anterior, el origen de la carga se determina en visita técnica.`]
       : []),
-    ...(sobra && n("concesion") ? [`${n("concesion") === 1 ? "La concesión" : `Las ${n("concesion")} concesiones`} de esa zona ${n("concesion") === 1 ? "puede" : "pueden"} estar tomando agua que no cumple el objetivo de calidad: conviene comparar el uso autorizado con la calidad medida.`] : []),
+    ...(sobra && n("concesion") ? [`${n("concesion") === 1 ? "La concesión de aguas de la zona puede" : `Las ${n("concesion")} concesiones de aguas de la zona pueden`} estar captando agua que no cumple el objetivo de calidad; por lo anterior, se recomienda comparar el uso autorizado con la calidad medida.`] : []),
   ];
 }

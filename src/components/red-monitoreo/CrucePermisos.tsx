@@ -38,7 +38,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
         item={{
           algoritmo: "Cruce por proximidad: distancia en línea recta entre el punto de monitoreo y cada trámite",
           mide: "Concesiones de aguas, vertimientos, ocupaciones de cauce y demás trámites ambientales con resolución de fondo a la distancia elegida de cada punto.",
-          objetivo: "Señalar qué expedientes revisar primero donde hay exceso de carga, y qué captaciones pueden estar tomando esa agua.",
+          objetivo: "Priorizar los expedientes por revisar donde hay exceso de carga e identificar las captaciones cercanas.",
         }}
       />
       <div className="mt-4 flex flex-wrap gap-3 print:hidden">
@@ -60,9 +60,9 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
           sobre={`trámites a ${km} km o menos`}
           className="mt-4 rounded-md"
           frases={[
-            ...(orden.sobran ? ["Los vertimientos van primero, porque son los que descargan en el agua. Se verifica si cumplen lo autorizado y si están aguas arriba del punto."] : []),
-            "Una concesión toma agua del río. Si está cerca de un punto que no cumple su objetivo de calidad, conviene revisar si esa agua sirve para el uso autorizado.",
-            "La cercanía sirve para saber qué expedientes revisar primero. Que un trámite esté cerca no significa que aporte la carga.",
+            ...(orden.sobran ? ["Los vertimientos tienen prioridad, porque son las descargas autorizadas al agua. En cada uno se verifica el cumplimiento de lo autorizado y su ubicación aguas arriba del punto."] : []),
+            "Una concesión autoriza la captación de agua. Cuando está cerca de un punto que no cumple su objetivo de calidad, se verifica si la calidad del agua es apta para el uso autorizado.",
+            "La cercanía orienta la prioridad de revisión de los expedientes; no demuestra que el trámite aporte la carga.",
           ]}
         />
       )}
@@ -122,7 +122,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
         })}
       </ol>
       <p className="mt-3 text-xs leading-relaxed text-stone-600">
-        Fuente: trámites ambientales con resolución de fondo, con las coordenadas de la última visita técnica o, si faltan, las de la solicitud. Del registro anterior de trámites se ubican {datos.permisos.filter((x) => x.enlace.startsWith("/historico")).length.toLocaleString("es-CO")} de los {datos.total.toLocaleString("es-CO")} con resolución de fondo; no se incluyen los demás, sin coordenadas, ni los negados, desistidos o rechazados. La distancia no dice si el trámite está sobre la misma corriente. La vigencia se confirma en cada expediente.
+        Fuente: trámites ambientales con resolución de fondo, con las coordenadas de la última visita técnica o, si faltan, las de la solicitud. Del registro anterior de trámites se ubican {datos.permisos.filter((x) => x.enlace.startsWith("/historico")).length.toLocaleString("es-CO")} de los {datos.total.toLocaleString("es-CO")} con resolución de fondo; no se incluyen los demás, sin coordenadas, ni los negados, desistidos o rechazados. La distancia no indica si el trámite está sobre la misma corriente. La vigencia se confirma en cada expediente.
       </p>
     </TarjetaTablero>
   );

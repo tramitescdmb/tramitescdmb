@@ -68,17 +68,17 @@ export const veredasDeZona = ({ puntos }: Zona, tramites: Permiso[]) => unicos([
 
 /** Por qué hay que ir, en palabras, y de qué muestra es el dato. */
 export function motivo(p: PuntoZona): string {
-  if (p.exceso > 0) return `Lleva ${kilos(p.exceso)} kg/día de DBO5 por encima de la carga máxima permitida${p.fecha ? `. Muestra del ${fechaTexto(p.fecha)}` : ""}`;
+  if (p.exceso > 0) return `Exceso de carga: ${kilos(p.exceso)} kg/día de DBO5 por encima de la carga máxima permitida${p.fecha ? `. Muestra del ${fechaTexto(p.fecha)}` : ""}`;
   const cumple = cuantosCumplen(p.cumplen, p.evaluados);
   return p.peor ? `${cumple}. ${p.peor.parametro}: ${medidoYPermitido(numero(p.peor.valor), p.peor.unidad, p.peor.objetivo)}${p.peor.cuando ? `. ${p.peor.cuando}` : ""}` : cumple;
 }
 
 export function interpretarZonas(zonas: Zona[], lugar: string, evaluados: number): string[] {
-  if (!evaluados) return [`Ningún punto de ${lugar} tiene muestras con objetivo de calidad en estas fechas: no se puede establecer si hay zonas por visitar.`];
-  if (!zonas.length) return [`En ${lugar} ${evaluados === 1 ? "el punto evaluado cumple" : `los ${evaluados} puntos evaluados cumplen`} el 80 % o más de los resultados, sin exceso de carga. No hay zonas por visitar.`];
+  if (!evaluados) return [`Sin muestras con objetivo de calidad en ${lugar} para el periodo: no es posible establecer si hay zonas por visitar.`];
+  if (!zonas.length) return [`Sin zonas por visitar en ${lugar}: ${evaluados === 1 ? "el punto evaluado cumple" : `los ${evaluados} puntos evaluados cumplen`} el 80 % o más de los análisis y no ${evaluados === 1 ? "presenta" : "presentan"} exceso de carga.`];
   const [primera] = zonas;
   return [
-    `La primera es la zona ${primera.n}, ${primera.puntos[0].corriente} en ${lugarDeZona(primera).municipio}. ${motivo(primera.puntos[0])}.`,
+    `Zona de mayor prioridad: zona ${primera.n}, ${primera.puntos[0].corriente} (${lugarDeZona(primera).municipio}). ${motivo(primera.puntos[0])}.`,
   ];
 }
 
@@ -86,10 +86,10 @@ export function interpretarZona(z: Zona, tramites: Permiso[] | null): string[] {
   const [centro] = z.puntos;
   const vertimientos = tramites?.filter((x) => x.clase === "vertimiento").length ?? 0;
   return [
-    `${centro.codigo} es el punto más crítico. ${motivo(centro)}${centro.fecha ? `. ${cuantosCumplen(centro.cumplen, centro.evaluados)}` : ""}.`,
-    ...(z.puntos.length > 1 ? [`En la misma salida se cubren también ${lista(z.puntos.slice(1).map((p) => p.codigo))}.`] : []),
+    `Punto más crítico: ${centro.codigo}. ${motivo(centro)}${centro.fecha ? `. ${cuantosCumplen(centro.cumplen, centro.evaluados)}` : ""}.`,
+    ...(z.puntos.length > 1 ? [`Otros puntos de la misma salida de campo: ${lista(z.puntos.slice(1).map((p) => p.codigo))}.`] : []),
     ...(tramites
-      ? [tramites.length ? `Dentro de la zona hay ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))} con resolución. ${vertimientos ? "Conviene empezar por los vertimientos." : "Ninguno es un vertimiento: el origen se establece en la visita."}` : "No hay trámites con resolución ubicados en la zona: el origen se establece en la visita."]
+      ? [tramites.length ? `Trámites con resolución dentro de la zona: ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))}. ${vertimientos ? "Se recomienda iniciar por los vertimientos." : "Ninguno es un vertimiento; por lo anterior, el origen se determina en visita técnica."}` : "Sin trámites con resolución registrados en la zona; por lo anterior, el origen se determina en visita técnica."]
       : []),
   ];
 }

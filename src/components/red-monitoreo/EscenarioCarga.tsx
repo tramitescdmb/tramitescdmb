@@ -32,7 +32,7 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
         item={{
           algoritmo: "Simulación de escenario: carga reducida frente a la carga máxima",
           mide: "Puntos que quedarían dentro de su objetivo de calidad si la carga de DBO5 bajara el porcentaje elegido, y la reducción mínima que necesita cada uno.",
-          objetivo: "Fijar una meta de reducción alcanzable y establecer en qué corrientes tendría mayor efecto.",
+          objetivo: "Apoyar la definición de metas de reducción e identificar las corrientes donde tendrían mayor efecto.",
         }}
       />
       {r.exceden.length > 0 && (
@@ -61,7 +61,7 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
               <dd className="col-span-2 flex h-3 overflow-hidden rounded [print-color-adjust:exact]" aria-hidden><span className="h-full transition-[width]" style={{ width: `${(r.cumplen / r.total) * 100}%`, backgroundColor: CABE }} /><span className="h-full flex-1" style={{ backgroundColor: PASA }} /></dd>
             </dl>
           </div>
-          <h3 className="mt-5 text-sm font-semibold text-stone-900">Cuánto debe bajar la carga en cada punto que supera su máxima</h3>
+          <h3 className="mt-5 text-sm font-semibold text-stone-900">Reducción mínima requerida en cada punto con exceso de carga</h3>
           <p className="mb-2 mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700">
             <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: CABE }} aria-hidden />Quedaría dentro de su carga máxima</span>
             <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: PASA }} aria-hidden />Seguiría por encima</span>

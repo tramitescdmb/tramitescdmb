@@ -61,7 +61,7 @@ export default async function SismosPage({ searchParams }: { searchParams: Promi
   const acceso = await accesoRedMonitoreo();
   if (!acceso.puede) return null;
   const [envio, q] = await Promise.all([leerSismos(), searchParams]);
-  const titulo = { titulo: "Sismos", muestra: "Los sismos que registraron las estaciones de la jurisdicción y cuánto se movió el suelo en cada una." };
+  const titulo = { titulo: "Sismos", muestra: "Sismos registrados por las estaciones de la jurisdicción y movimiento del suelo medido en cada una." };
   if (!envio)
     return (
       <div className="space-y-4">
@@ -91,7 +91,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
   const conSenal = estaciones.filter((e) => e.transmite).length;
   const dentro = sismos.filter((s) => s.epicentro).length;
   const ultimo = sismos[0];
-  const aqui = ultimo?.maxima ? `Aquí el movimiento fue ${nivelDe(ultimo.maxima.pga).nombre.toLowerCase()}.` : "Sin registro en dos estaciones.";
+  const aqui = ultimo?.maxima ? `Movimiento del suelo en la jurisdicción: ${nivelDe(ultimo.maxima.pga).nombre.toLowerCase()}.` : "Sin registro en dos estaciones.";
   // Los filtros que se conservan al cambiar otro.
   const fechas = rango.clave ? { periodo: rango.clave === "365" ? null : rango.clave } : { desde: rango.desde, hasta: rango.hasta };
   const filtros = { municipio, zona: soloDentro ? "dentro" : null };
@@ -125,20 +125,20 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
       <p className="text-xs text-stone-600">{cuando}, con datos hasta el {fechaHora(envio.generado)}, hora de Colombia. Municipios con estación: {municipios.join(", ")}.</p>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Cifra rotulo={soloDentro ? `Sismos con epicentro en ${lugar}` : "Sismos registrados"} valor={entero(sismos.length)} detalle={soloDentro ? "En el periodo elegido" : `Los que midieron las estaciones de ${lugar} o empezaron allí. Con epicentro ${municipio ? `en ${municipio}` : "dentro de la jurisdicción"}: ${entero(dentro)}.`} />
-        <Cifra rotulo="El que más movió el suelo" valor={mayor?.maxima ? nivelDe(mayor.maxima.pga).nombre : "Ninguno"} detalle={mayor?.maxima ? `Magnitud ${decimal(mayor.magnitud)}, ${fechaHora(mayor.fecha)}` : "Ningún sismo se distinguió del ruido"} />
+        <Cifra rotulo={soloDentro ? `Sismos con epicentro en ${lugar}` : "Sismos registrados"} valor={entero(sismos.length)} detalle={soloDentro ? "En el periodo elegido" : `Registrados por las estaciones de ${lugar} o con epicentro allí. Con epicentro ${municipio ? `en ${municipio}` : "dentro de la jurisdicción"}: ${entero(dentro)}.`} />
+        <Cifra rotulo="Mayor movimiento del suelo" valor={mayor?.maxima ? nivelDe(mayor.maxima.pga).nombre : "Ninguno"} detalle={mayor?.maxima ? `Magnitud ${decimal(mayor.magnitud)}, ${fechaHora(mayor.fecha)}` : "Ningún sismo se distinguió del ruido"} />
         <Cifra rotulo="Último sismo" valor={ultimo ? `Magnitud ${decimal(ultimo.magnitud)}` : "Ninguno"} detalle={ultimo ? `${fechaHora(ultimo.fecha)}, ${epicentroDe(ultimo)}. ${aqui}` : "En el periodo elegido"} />
         <Cifra rotulo="Estaciones con señal" valor={`${conSenal} de ${estaciones.length}`} detalle={`En el último envío, ${fechaHora(envio.generado)}`} />
       </div>
 
       {mayor?.maxima && (
         <Destacado grande rotulo="Conclusión">
-          <Texto>{`El sismo que más movió el suelo en ${lugar} fue el del **${fechaHora(mayor.fecha)}**, de magnitud **${decimal(mayor.magnitud)}**, con ${epicentroDe(mayor)}. En la estación ${mayor.maxima.donde.nombre} (${mayor.maxima.donde.municipio}) el movimiento fue **${nivelDe(mayor.maxima.pga).nombre.toLowerCase()}**: ${nivelDe(mayor.maxima.pga).efecto.toLowerCase()}`}</Texto>
+          <Texto>{`Mayor movimiento del suelo en ${lugar}: sismo del **${fechaHora(mayor.fecha)}**, de magnitud **${decimal(mayor.magnitud)}**, con ${epicentroDe(mayor)}. La estación ${mayor.maxima.donde.nombre} (${mayor.maxima.donde.municipio}) registró un movimiento **${nivelDe(mayor.maxima.pga).nombre.toLowerCase()}**, que corresponde al siguiente efecto: ${nivelDe(mayor.maxima.pga).efecto.toLowerCase()}`}</Texto>
         </Destacado>
       )}
 
       {sismos.length > 0 && (
-        <TarjetaTablero titulo="Últimos sismos" contador={sismos.length} sinRelleno detalle="Fecha, magnitud, lugar y profundidad: USGS. Movimiento del suelo: registros de las estaciones de la jurisdicción. El título de cada columna ordena la lista; la fecha muestra lo que midió cada estación.">
+        <TarjetaTablero titulo="Últimos sismos" contador={sismos.length} sinRelleno detalle="Fecha, magnitud, lugar y profundidad: USGS. Movimiento del suelo: registros de las estaciones de la jurisdicción. El título de cada columna ordena la lista; al tocar la fecha se muestra la medición de cada estación.">
           <div data-guia="sismos">
             <TablaSismos
               elegido={elegido?.id ?? null}
@@ -162,13 +162,13 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
       )}
 
       {sismos.length > 0 && (
-        <p className="text-sm print:hidden"><Link prefetch={false} href={`/red-monitoreo/analisis-sismos${ir({}).slice(RUTA.length)}`} className="font-medium text-cdmb-700 hover:underline">Ver el análisis: profundidad, magnitud y dónde se mueve más el suelo</Link></p>
+        <p className="text-sm print:hidden"><Link prefetch={false} href={`/red-monitoreo/analisis-sismos${ir({}).slice(RUTA.length)}`} className="font-medium text-cdmb-700 hover:underline">Ver el análisis de profundidad, magnitud y movimiento del suelo por estación</Link></p>
       )}
 
       {elegido ? <Detalle sismo={elegido} estaciones={estaciones} /> : <p className="rounded-md border border-stone-200 bg-white px-4 py-8 text-center text-sm text-stone-600">Sin sismos {soloDentro ? "con epicentro" : "registrados"} en {lugar} en el periodo elegido.</p>}
 
       {meses.length > 2 && sismos.length > 0 && (
-        <TarjetaTablero titulo="Sismos por mes" detalle="Cuántos sismos hubo cada mes del periodo. Al tocar un mes se ven solo los suyos.">
+        <TarjetaTablero titulo="Sismos por mes" detalle="Número de sismos en cada mes del periodo. Al tocar un mes, la lista muestra solo los de ese mes.">
           <ol data-guia="meses" className="flex items-end gap-px sm:gap-1">
             {meses.map((m, i) => (
               <li key={m.mes} className="min-w-0 flex-1">
@@ -206,7 +206,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
         </div>
       </TarjetaTablero>
 
-      <TarjetaTablero titulo="Cómo se lee el movimiento del suelo" detalle="De menor a mayor. La magnitud dice el tamaño del sismo; el movimiento dice cuánto se sacudió el suelo en un sitio.">
+      <TarjetaTablero titulo="Escala de movimiento del suelo" detalle="De menor a mayor. La magnitud expresa el tamaño del sismo y es única; el movimiento del suelo se mide en cada sitio y cambia con la distancia al epicentro y el tipo de suelo.">
         <ul data-guia="escala" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {NIVELES.map((n) => (
             <li key={n.nombre} className="overflow-hidden rounded-md border border-stone-200">
@@ -239,13 +239,13 @@ function Detalle({ sismo, estaciones }: { sismo: SismoVista; estaciones: Estacio
     <div className="grid gap-4 lg:grid-cols-2">
       <TarjetaTablero titulo="Dónde fue" detalle={`Magnitud ${decimal(sismo.magnitud)}, ${sismo.donde}, a ${entero(sismo.profundidad)} km de profundidad. ${fechaHora(sismo.fecha)}. Fuente: USGS.`}>
         <MapaSismos key={sismo.id} puntos={puntos} />
-        <p className="mt-2 text-xs text-stone-600">El círculo rojo doble es el epicentro (USGS). Los demás son las estaciones, con el color de lo que midieron.</p>
+        <p className="mt-2 text-xs text-stone-600">El círculo rojo doble es el epicentro (USGS). Los demás son las estaciones, con el color del movimiento medido.</p>
       </TarjetaTablero>
-      <TarjetaTablero titulo="Cuánto se movió el suelo" detalle="Lo que registró cada estación de la jurisdicción con este sismo. Fuente: señal de sus acelerógrafos.">
+      <TarjetaTablero titulo="Movimiento del suelo por estación" detalle="Aceleración máxima que registró cada estación de la jurisdicción con este sismo. Fuente: señal de sus acelerógrafos.">
         <dl className="mb-3 grid grid-cols-2 gap-2">
           {[
-            ["Magnitud", decimal(sismo.magnitud), "El tamaño del sismo. Es la misma en todos los lugares."],
-            ["Profundidad", `${entero(sismo.profundidad)} km`, "Qué tan abajo de la superficie empezó."],
+            ["Magnitud", decimal(sismo.magnitud), "Tamaño del sismo. Es la misma en todos los lugares."],
+            ["Profundidad", `${entero(sismo.profundidad)} km`, "Distancia entre la superficie y el punto donde se originó el sismo."],
           ].map(([rotulo, valor, que]) => (
             <div key={rotulo} className="rounded-md border border-stone-200 px-3 py-2">
               <dt className="text-xs font-medium text-stone-600">{rotulo}</dt>
@@ -269,7 +269,7 @@ function Detalle({ sismo, estaciones }: { sismo: SismoVista; estaciones: Estacio
                 </li>
               ))}
             </ul>
-            {sismo.medidas.some(distinguible) && <p className="mt-3 text-xs leading-relaxed text-stone-600">La barra compara las estaciones: entre más larga, más se movió el suelo allí. Donde más se movió, {nivelDe(mayorMedido).efecto.toLowerCase()}</p>}
+            {sismo.medidas.some(distinguible) && <p className="mt-3 text-xs leading-relaxed text-stone-600">La longitud de la barra es proporcional a la aceleración medida en cada estación. Efecto en la de mayor movimiento: {nivelDe(mayorMedido).efecto.toLowerCase()}</p>}
           </>
         ) : (
           <p className="text-sm text-stone-600">Las estaciones no tienen registro de este sismo.</p>

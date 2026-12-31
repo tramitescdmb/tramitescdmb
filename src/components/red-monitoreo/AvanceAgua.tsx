@@ -67,7 +67,7 @@ export function PanelAvance({ puntos, punto, anios, base, actual, alCambiar, alE
               <div key={s} className="flex items-center gap-2"><span className="h-3.5 w-3.5 flex-none rounded-full" style={{ backgroundColor: SENTIDOS[s].fondo }} aria-hidden /><dt className="flex-1">{n === 1 ? SENTIDOS[s].nombre : SENTIDOS[s].varias}</dt><dd className="font-semibold tabular-nums text-stone-900">{plural(n, "corriente", "corrientes")}</dd></div>
             ); })}
           </dl>
-          <p className="text-xs leading-relaxed text-stone-600">Al tocar un punto del mapa sale su cambio en cada parámetro.</p>
+          <p className="text-xs leading-relaxed text-stone-600">Al tocar un punto del mapa se muestra el cambio de cada parámetro.</p>
         </>
       ) : <p className="text-stone-700">Ningún punto tiene los mismos parámetros en las dos fechas.</p>}
     </div>

@@ -57,7 +57,7 @@ export function RecorridoCargas({ recorridos, municipio, punto, interno, inicio 
     return (
       <TarjetaTablero icon={Waves} titulo={`Recorrido de la carga en ${lugar}`}>
         {controles}
-        <p className="mt-3 text-sm text-stone-700">Ninguna corriente de {lugar} tiene en estas fechas caudal y {nombre} en dos puntos o más. Con un solo punto no se puede establecer dónde aumenta la carga.</p>
+        <p className="mt-3 text-sm text-stone-700">Ninguna corriente de {lugar} tiene en estas fechas caudal y {nombre} en dos puntos o más. Con un solo punto no es posible identificar el tramo donde aumenta la carga.</p>
       </TarjetaTablero>
     );
   const ajeno = punto && !c.puntos.some((x) => x.codigo === punto) ? punto : null;
@@ -70,13 +70,13 @@ export function RecorridoCargas({ recorridos, municipio, punto, interno, inicio 
   return (
     <TarjetaTablero icon={Waves} titulo={`${c.nombre}: recorrido de la carga de ${CORTO[parametro]}, kg por día`} descripcion={`Última muestra de cada punto, ${fechas[0] === fechas.at(-1) ? fechaTexto(fechas[0]) : intervalo(fechas[0], fechas.at(-1)!)}`} className="print:break-inside-auto!">
       {controles}
-      {ajeno && <p className="mt-3 rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-800">{ajeno} no hace parte de este recorrido. {corrientes.some((x) => x.puntos.some((y) => y.codigo === ajeno)) ? "Elija su corriente en la lista para verlo." : "Su corriente no tiene en estas fechas dos puntos con caudal, así que no se puede establecer dónde aumenta la carga."}</p>}
+      {ajeno && <p className="mt-3 rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-800">{ajeno} no hace parte de este recorrido. {corrientes.some((x) => x.puntos.some((y) => y.codigo === ajeno)) ? "Elija su corriente en la lista para verlo." : "Su corriente no tiene en estas fechas dos puntos con caudal; por esta razón, no es posible identificar el tramo donde aumenta la carga."}</p>}
       <div className="mt-4">
         <Presentacion
           item={{
             algoritmo: "Balance de carga entre puntos consecutivos: caudal × concentración × 0,0864 (Decreto 1553 de 2024)",
             mide: `Kilogramos de ${nombre} que pasan por cada punto en un día. El ancho de la franja es proporcional a esa carga.`,
-            objetivo: "Señalar entre qué puntos la corriente recibe más contaminación, para dirigir allí las visitas de control.",
+            objetivo: "Identificar el tramo con mayor aumento de la carga para priorizar allí las visitas de control.",
           }}
         />
       </div>

@@ -44,7 +44,7 @@ export function CumplimientoPuntos({ lugar, municipio, evaluados, rango, periodo
       titulo={`Cumplimiento de los objetivos de calidad por punto en ${lugar}`}
       descripcion={`${intervalo(rango.desde, rango.hasta)}. ${tramos.length < evaluados.length ? `Los ${tramos.length} puntos con menor cumplimiento, de ${evaluados.length} evaluados` : "De menor a mayor cumplimiento"}`}
       className="print:break-inside-auto!"
-      detalle={<Presentacion item={{ algoritmo: "Porcentaje de resultados que cumplen el objetivo de calidad del tramo", mide: "Resultados de laboratorio y de campo que cumplen, sobre los evaluados, de menor a mayor.", objetivo: `Mostrar qué puntos de las corrientes de ${municipio ? "este municipio" : "la jurisdicción"} requieren atención y por cuál parámetro.` }} />}
+      detalle={<Presentacion item={{ algoritmo: "Porcentaje de resultados que cumplen el objetivo de calidad del tramo", mide: "Resultados de laboratorio y de campo que cumplen, sobre los evaluados, de menor a mayor.", objetivo: `Identificar los puntos de las corrientes de ${municipio ? "este municipio" : "la jurisdicción"} que requieren atención y el parámetro crítico de cada uno.` }} />}
     >
       <Extenso key={lugar} total={plural(tramos.length, "punto", "puntos")}>
         <table className="w-full text-sm">

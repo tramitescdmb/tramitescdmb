@@ -16,7 +16,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente,
   const tono = r.sobra === null ? "#b9b3a5" : r.sobra ? PASA : CABE;
   return (
     <TarjetaTablero icon={ClipboardCheck} titulo={`Resumen de la carga contaminante de ${foco ?? lugar}`} descripcion="DBO5, última muestra con caudal de cada punto" className="print:break-inside-auto!">
-      <p className="mb-4 text-sm leading-relaxed text-stone-700">La carga máxima es la que puede llevar el río en un punto sin incumplir su objetivo de calidad. Lo que supere ese valor es el exceso.</p>
+      <p className="mb-4 text-sm leading-relaxed text-stone-700">La carga máxima es la que puede transportar la corriente en un punto sin incumplir su objetivo de calidad. La diferencia por encima de ese valor es el exceso de carga.</p>
       <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
         <dl className="grid content-start gap-4">
           {r.datos.map((d) => (
@@ -29,7 +29,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente,
         </dl>
         <div>
           <h3 className="text-xs font-semibold text-stone-600">Acciones sugeridas</h3>
-          {pasado ? <p className="mt-1.5 text-sm leading-relaxed text-stone-800">Estas cifras son de un periodo pasado y sirven para comparar. Las visitas se deciden con los últimos datos: para verlas, elija arriba «Últimos datos».</p> : <ol className="mt-1.5 space-y-2.5">
+          {pasado ? <p className="mt-1.5 text-sm leading-relaxed text-stone-800">Estas cifras corresponden a un periodo pasado y sirven de comparación. Las visitas se programan con los últimos datos, disponibles en «Últimos datos».</p> : <ol className="mt-1.5 space-y-2.5">
             {r.acciones.map((t, i) => (
               <li key={t} className="flex gap-2.5 text-sm leading-snug text-stone-800">
                 <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-cdmb-200 text-xs font-semibold text-cdmb-950 [print-color-adjust:exact]">{i + 1}</span>
@@ -41,7 +41,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente,
       </div>
       {corrientes.length > 0 && (
         <div className="mt-5 border-t border-stone-200 pt-4">
-          <h3 className="text-sm font-semibold text-stone-900">Corrientes con exceso de carga <span className="font-normal text-stone-600">Primero, la del punto con más kilogramos de exceso</span></h3>
+          <h3 className="text-sm font-semibold text-stone-900">Corrientes con exceso de carga <span className="font-normal text-stone-600">En orden, de mayor a menor exceso en su punto más crítico</span></h3>
           <ol className="mt-2 divide-y divide-stone-100">
             {corrientes.map((c, i) => {
               const ver = verCorriente(c.corriente);
@@ -61,7 +61,7 @@ export function DecisionCarga({ lugar, puntos, permisos, km, foco, verCorriente,
           </ol>
         </div>
       )}
-      <p className="mt-4 text-xs leading-relaxed text-stone-600">La DBO5 mide la materia orgánica del agua, como la que traen las aguas residuales. Entre más hay, menos oxígeno queda para la vida acuática. Cada cifra corresponde al día en que se tomó la muestra, no a todo el año. Con estas cifras se decide qué puntos visitar primero; de dónde viene la contaminación se establece en la visita.</p>
+      <p className="mt-4 text-xs leading-relaxed text-stone-600">La DBO5 mide la materia orgánica del agua, como la de las aguas residuales; un valor mayor implica menos oxígeno disponible para la vida acuática. Cada resultado corresponde a la fecha de la muestra y no representa el año completo; por lo anterior, estas cifras orientan la prioridad de las visitas y el origen de la contaminación se determina en campo.</p>
     </TarjetaTablero>
   );
 }

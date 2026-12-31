@@ -12,7 +12,7 @@ export const NivelSismo = ({ nivel }: { nivel: NivelVisto | null }) =>
   nivel ? (
     <span className="whitespace-nowrap rounded px-2 py-0.5 text-xs font-semibold" style={{ background: nivel.color, color: nivel.tinta }}>{nivel.nombre}</span>
   ) : (
-    <span className="whitespace-nowrap rounded px-2 py-0.5 text-xs text-stone-600 ring-1 ring-stone-300">No se distingue del ruido</span>
+    <span className="whitespace-nowrap rounded px-2 py-0.5 text-xs text-stone-600 ring-1 ring-stone-300">No se distingue del ruido de fondo</span>
   );
 
 export type FilaSismo = {

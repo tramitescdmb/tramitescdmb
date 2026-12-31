@@ -49,10 +49,10 @@ export const GRAVEDAD = 980.665;
 export const NIVELES = [
   { nombre: "No se siente", hasta: 0.0464, color: "#d9efe3", tinta: "#14532d", efecto: "Solo lo registran los instrumentos." },
   { nombre: "Débil", hasta: 0.297, color: "#a8dcc0", tinta: "#14532d", efecto: "Lo percibirían personas en reposo, sobre todo en pisos altos." },
-  { nombre: "Leve", hasta: 2.76, color: "#f7e37e", tinta: "#713f12", efecto: "Lo sentirían muchas personas; podrían vibrar puertas y ventanas." },
-  { nombre: "Moderado", hasta: 6.2, color: "#f6bd60", tinta: "#713f12", efecto: "Lo sentiría casi todo el mundo; podrían caer objetos." },
-  { nombre: "Fuerte", hasta: 11.5, color: "#ee8b4a", tinta: "#431407", efecto: "Lo sentiría todo el mundo; podrían agrietarse los acabados." },
-  { nombre: "Muy fuerte", hasta: 21.5, color: "#d9573a", tinta: "#ffffff", efecto: "Podría haber daños en construcciones débiles." },
+  { nombre: "Leve", hasta: 2.76, color: "#f7e37e", tinta: "#713f12", efecto: "Lo percibirían muchas personas; podrían vibrar puertas y ventanas." },
+  { nombre: "Moderado", hasta: 6.2, color: "#f6bd60", tinta: "#713f12", efecto: "Lo percibiría la mayoría de las personas; podrían caer objetos." },
+  { nombre: "Fuerte", hasta: 11.5, color: "#ee8b4a", tinta: "#431407", efecto: "Lo percibirían todas las personas; podrían agrietarse los acabados." },
+  { nombre: "Muy fuerte", hasta: 21.5, color: "#d9573a", tinta: "#ffffff", efecto: "Podría haber daños en construcciones de baja resistencia." },
   { nombre: "Severo", hasta: Infinity, color: "#a4262c", tinta: "#ffffff", efecto: "Podría haber daños importantes en construcciones." },
 ] as const;
 export type Nivel = (typeof NIVELES)[number];

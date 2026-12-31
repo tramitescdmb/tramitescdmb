@@ -48,7 +48,7 @@ const CARGA: [number, Paso][] = [
 ];
 const pasoDe = (pasos: [number, Paso][], x: number) => pasos.find(([tope]) => x <= tope)![1];
 
-/** Parte del territorio en páramo, en área protegida o en las dos. Donde se cruzan se cuenta una sola vez. */
+/** Parte del territorio en páramo, en área protegida o en las dos. La superficie común se contabiliza una sola vez. */
 export const conservacion = (f: FilaMunicipio) => f.conservacion / f.hectareas;
 
 export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; de: ((f: FilaMunicipio, p: Contexto) => Paso | null) | null; leyenda: Paso[] }> = {
@@ -70,7 +70,7 @@ export const VISTAS_RELIEVE: Record<ClaveVista, { nombre: string; mide: string; 
   caudal: { nombre: "Caudal", mide: "Último caudal medido frente al habitual del punto", de: null, leyenda: ORDEN_CAUDAL.map((k) => ({ fondo: NIVELES_CAUDAL[k].fondo, nombre: NIVELES_CAUDAL[k].nombre })) },
   lluvia: { nombre: "Lluvia", mide: "Lluvia frente a lo normal 1991-2020", de: (f) => (f.lluvia ? pasoDe(LLUVIA, f.lluvia.mm / f.lluvia.normal) : null), leyenda: LLUVIA.map(([, p]) => p) },
   incendios: { nombre: "Puntos de calor", mide: "Puntos de calor por año, detectados por satélite", de: (f, { rangoIncendios: r }) => (f.incendios === null || !r ? null : pasoDe(INCENDIOS, f.incendios / Math.max(1, (Date.parse(r.hasta) - Date.parse(r.desde)) / 86_400_000 / 365))), leyenda: INCENDIOS.map(([, p]) => p) },
-  territorio: { nombre: "Páramo y áreas protegidas", mide: "Parte del municipio en páramo o en área protegida. Donde se cruzan se cuenta una sola vez", de: (f) => pasoDe(TERRITORIO, conservacion(f)), leyenda: TERRITORIO.map(([, p]) => p) },
+  territorio: { nombre: "Páramo y áreas protegidas", mide: "Parte del municipio en páramo o en área protegida. La superficie común se contabiliza una sola vez", de: (f) => pasoDe(TERRITORIO, conservacion(f)), leyenda: TERRITORIO.map(([, p]) => p) },
 };
 
 export const claseAgua = (parte: number) => (parte >= 0.8 ? { fondo: "#5fb98a" } : parte >= 0.6 ? { fondo: "#f6d96b" } : { fondo: "#ee9a7e" });
@@ -93,13 +93,13 @@ export const ESCALAS = {
   avance: { nombre: "Puntos: cambio entre las dos fechas", mide: `Resultados que cumplen el objetivo de calidad. Hay cambio desde ${CAMBIO} puntos porcentuales, si el número de resultados lo respalda`, pasos: ORDEN_SENTIDO.map((k) => ({ fondo: SENTIDOS[k].fondo, nombre: `${SENTIDOS[k].nombre}: ${SENTIDOS[k].criterio[0].toLowerCase()}${SENTIDOS[k].criterio.slice(1)}` })) },
   agua: { nombre: "Objetivos de calidad del agua", mide: VISTAS_RELIEVE.agua.mide, pasos: VISTAS_RELIEVE.agua.leyenda },
   carga: { nombre: "Carga contaminante del municipio", mide: VISTAS_RELIEVE.carga.mide, pasos: VISTAS_RELIEVE.carga.leyenda },
-  columna: { nombre: "Círculos: carga de cada punto", mide: "Entre más grande, más kg/día de DBO5. El color la compara con la carga máxima del punto", pasos: [{ fondo: COLUMNA.pasa, nombre: "Supera su carga máxima" }, { fondo: COLUMNA.cabe, nombre: "No la supera" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad para comparar" }] },
+  columna: { nombre: "Círculos: carga de cada punto", mide: "El tamaño es proporcional a los kg/día de DBO5. El color la compara con la carga máxima del punto", pasos: [{ fondo: COLUMNA.pasa, nombre: "Supera su carga máxima" }, { fondo: COLUMNA.cabe, nombre: "No la supera" }, { fondo: COLUMNA.sin, nombre: "Sin objetivo de calidad para comparar" }] },
   concesiones: { nombre: "Concesiones de aguas", mide: "Círculos alrededor del punto elegido", pasos: [{ fondo: CLASES.concesion.color, nombre: "Concesión con resolución" }] },
   tramites: { nombre: "Trámites con resolución", mide: "Círculos, los primeros con número", pasos: ORDEN.map((c) => ({ fondo: CLASES[c].color, nombre: CLASES[c].nombre })) },
   caudal: { nombre: "Puntos: caudal frente al habitual", mide: "Última medición, en litros por segundo, frente al valor central de las anteriores", pasos: ORDEN_CAUDAL.map((k) => ({ fondo: NIVELES_CAUDAL[k].fondo, nombre: `${NIVELES_CAUDAL[k].nombre}: ${NIVELES_CAUDAL[k].criterio[0].toLowerCase()}${NIVELES_CAUDAL[k].criterio.slice(1)}` })) },
   lluvia: { nombre: "Lluvia", mide: VISTAS_RELIEVE.lluvia.mide, pasos: VISTAS_RELIEVE.lluvia.leyenda },
   incendios: { nombre: "Puntos de calor", mide: VISTAS_RELIEVE.incendios.mide, pasos: VISTAS_RELIEVE.incendios.leyenda },
   territorio: { nombre: "Páramo y áreas protegidas", mide: VISTAS_RELIEVE.territorio.mide, pasos: VISTAS_RELIEVE.territorio.leyenda },
-  conservacion: { nombre: "Páramo y áreas protegidas", mide: "Límites oficiales. Donde se cruzan, el lugar es las dos cosas", pasos: CONSERVACION.map((c) => ({ fondo: c.color, nombre: `${c.etiqueta} (${c.fuente})` })) },
+  conservacion: { nombre: "Páramo y áreas protegidas", mide: "Límites oficiales. Donde coinciden, el sector tiene las dos condiciones", pasos: CONSERVACION.map((c) => ({ fondo: c.color, nombre: `${c.etiqueta} (${c.fuente})` })) },
 };
 export type ClaveEscala = keyof typeof ESCALAS;

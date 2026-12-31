@@ -39,7 +39,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
         item={{
           algoritmo: "Comparación de la carga medida con la carga máxima según el objetivo de calidad",
           mide: "Kilogramos de DBO5 que lleva el río por cada punto en un día y los máximos que podría llevar, con esa misma agua, sin incumplir su objetivo de calidad.",
-          objetivo: "Señalar en qué puntos hay exceso de carga y de cuántos kilogramos por día fue en la muestra.",
+          objetivo: "Identificar los puntos con exceso de carga y cuantificarlo en kilogramos por día.",
         }}
       />
       {conLectura && <Interpretacion frases={frases} className="mt-4 rounded-md" />}
@@ -61,7 +61,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
             {evaluados[0].exceso > 0 ? "De mayor a menor exceso. " : "De menor a mayor margen. "}
             {sinComparar > 0 && `No ${sinComparar === 1 ? "aparece 1 punto que tiene" : `aparecen ${sinComparar} puntos que tienen`} carga pero no un objetivo de calidad para comparar${elegido && elegido.admite === null ? `${sinComparar === 1 ? ":" : ", entre ellos"} ${elegido.codigo}` : ""}. `}
             {evaluados.some((c) => c.kg > (c.admite * TOPE) / 100) && `La barra llega hasta el ${TOPE} %. `}
-            Los excesos no se suman, porque la carga de arriba pasa también por los puntos de abajo.
+            Los excesos no se suman, porque la carga de los puntos aguas arriba pasa también por los de aguas abajo.
           </p>
         </>
       ) : (

@@ -17,14 +17,14 @@ describe("zonas por visitar", () => {
   });
 
   it("dice el motivo: la carga que sobra o el parámetro más alejado", () => {
-    expect(motivo(zonas[0].puntos[0])).toBe("Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida. Muestra del 29 de octubre de 2025");
+    expect(motivo(zonas[0].puntos[0])).toBe("Exceso de carga: 800 kg/día de DBO5 por encima de la carga máxima permitida. Muestra del 29 de octubre de 2025");
     expect(motivo(zonas[1].puntos[0])).toBe("Cumplimiento: 70 de 100 análisis. Coliformes fecales: 24.000 NMP/100 mL; máximo permisible: 1.000 NMP/100 mL. No cumple. Muestra del 17 de septiembre de 2026");
-    expect(interpretarZonas(zonas, "la jurisdicción", 6)[0]).toBe("La primera es la zona 1, Río de Oro en Girón. Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida. Muestra del 29 de octubre de 2025.");
+    expect(interpretarZonas(zonas, "la jurisdicción", 6)[0]).toBe("Zona de mayor prioridad: zona 1, Río de Oro (Girón). Exceso de carga: 800 kg/día de DBO5 por encima de la carga máxima permitida. Muestra del 29 de octubre de 2025.");
   });
 
   it("no pierde el punto sin índice ni caudal, y no dice que cumple donde nadie midió", () => {
     expect(puntosPorVisitar([], casos.map((c) => c.prioridad)).map((p) => p.codigo)).toContain("A");
-    expect(interpretarZonas([], "Vetas", 0)[0]).toContain("no se puede establecer");
+    expect(interpretarZonas([], "Vetas", 0)[0]).toContain("no es posible establecer");
     expect(interpretarZonas([], "Vetas", 2)[0]).toContain("los 2 puntos evaluados cumplen");
   });
 
@@ -33,8 +33,8 @@ describe("zonas por visitar", () => {
     const cerca = tramitesDeZona(zonas[0], unirPermisos([fila("1", "Concesión", 7.001), fila("2", "Vertimientos", 7.02), fila("3", "Vertimientos", 7.1)], []));
     expect(cerca.map((x) => x.clave)).toEqual(["2", "1"]);
     expect(veredasDeZona(zonas[0], cerca)).toEqual(["Acapulco", "Chocoa"]);
-    expect(interpretarZona(zonas[0], cerca).join(" ")).toContain("se cubren también B.");
+    expect(interpretarZona(zonas[0], cerca).join(" ")).toContain("Otros puntos de la misma salida de campo: B.");
     expect(interpretarZona(zonas[0], cerca)[0]).toContain("Muestra del 29 de octubre de 2025. Cumplimiento: 90 de 100 análisis");
-    expect(interpretarZona(zonas[1], []).at(-1)).toContain("en la visita");
+    expect(interpretarZona(zonas[1], []).at(-1)).toContain("en visita técnica");
   });
 });

@@ -17,7 +17,7 @@ describe("resumen para decidir sobre la carga contaminante", () => {
   it("dice cómo está el lugar, dónde empezar y qué hacer", () => {
     const r = resumirDecision(puntos, permisos, 2)!;
     expect(r.datos.map((d) => d.cifra)).toEqual(["2 de 4 puntos", "B, Río de Oro"]);
-    expect(r.datos[1].texto).toBe("Exceso de 600 kg/día. En esa muestra, el exceso es el 60 % de la carga que llevaba.");
+    expect(r.datos[1].texto).toBe("Exceso de 600 kg/día. El exceso equivale al 60 % de la carga medida en esa muestra.");
     expect(r.acciones[1]).toContain("los 2 vertimientos con resolución a 2 km o menos");
     expect(resumirDecision(puntos, null, 2)!.acciones[1]).toContain("permisos de vertimiento");
     expect(resumirDecision(puntos, { permisos: [], total: 0 }, 2)!.acciones[1]).toContain("en la visita");

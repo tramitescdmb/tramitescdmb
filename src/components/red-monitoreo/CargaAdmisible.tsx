@@ -12,7 +12,7 @@ export const TOPE = 200;
 export function LeyendaBarras() {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700">
-      <li className="font-semibold text-stone-900">Barra: carga que lleva, en porcentaje de su máxima</li>
+      <li className="font-semibold text-stone-900">Barra: carga medida, en porcentaje de su máxima</li>
       {[[PASA, "Supera su carga máxima"], [CABE, "No la supera"]].map(([color, texto]) => (
         <li key={texto} className="flex items-center gap-1.5"><span className="h-3 w-5 flex-none rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: color }} aria-hidden />{texto}</li>
       ))}

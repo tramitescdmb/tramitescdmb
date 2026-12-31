@@ -13,11 +13,11 @@ export function SismosLugar({ datos, lugar, municipio }: { datos: Datos; lugar: 
   const enlace = new URLSearchParams({ ...(datos.cuando && { desde: datos.rango.desde, hasta: datos.rango.hasta }), ...(municipio && datos.conEstacion && { municipio }) });
   return (
     <TarjetaTablero icon={AudioWaveform} titulo={datos.conEstacion ? `Sismos registrados en ${lugar}` : `Sismos con epicentro en ${lugar}`} descripcion={datos.cuando ? `${datos.cuando}. Fuente: USGS${datos.conEstacion ? " y registros de las estaciones de la jurisdicción" : ""}.` : undefined}>
-      {!datos.conEstacion && <p className="mb-2 text-sm text-stone-700">El municipio no tiene estación sísmica: aquí no se mide cuánto se movió el suelo.</p>}
+      {!datos.conEstacion && <p className="mb-2 text-sm text-stone-700">El municipio no tiene estación sísmica; por esta razón, no se dispone de medición del movimiento del suelo.</p>}
       {lista.length ? (
         <table className="w-full text-sm">
           <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
-            <tr>{["Fecha y hora", "Magnitud", "Dónde fue", "Epicentro", ...(datos.conEstacion ? ["Movimiento máximo"] : [])].map((c) => <th key={c} scope="col" className="px-3 py-2 font-medium">{c}</th>)}</tr>
+            <tr>{["Fecha y hora", "Magnitud", "Lugar", "Epicentro", ...(datos.conEstacion ? ["Movimiento máximo"] : [])].map((c) => <th key={c} scope="col" className="px-3 py-2 font-medium">{c}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
             {lista.map((s) => (

@@ -51,7 +51,7 @@ async function Sustento() {
         {verTablas && <TablasBase titulo="Tablas y campos de la base del observatorio" tablas={TABLAS_OBSERVATORIO} />}
         <CuerpoOrigen
           partes={[["Análisis", ORIGEN.sismosAnalisis()], ["Sismos", ORIGEN.sismos()], ["Movimiento del suelo", ORIGEN.sismosMovimiento()]]}
-          nota="El catálogo del USGS casi no publica los sismos pequeños, así que las cuentas no son todos los que ocurren. La comparación entre estaciones describe lo medido en el sitio de cada equipo, que depende del suelo y de dónde está instalado; no califica un barrio ni un municipio completo, y no predice sismos."
+          nota="El catálogo del USGS casi no publica los sismos pequeños; por esta razón, los conteos no incluyen todos los que ocurren. La comparación entre estaciones describe lo medido en el sitio de cada equipo, que depende del suelo y de dónde está instalado; no califica un barrio ni un municipio completo, y no predice sismos."
         />
       </div>
     </Plegado>
@@ -62,7 +62,7 @@ export default async function AnalisisSismosPage({ searchParams }: { searchParam
   const acceso = await accesoRedMonitoreo();
   if (!acceso.puede) return null;
   const [envio, q] = await Promise.all([leerSismos(), searchParams]);
-  const titulo = { titulo: "Análisis de sismos", muestra: "Cómo es la actividad sísmica que miden las estaciones de la jurisdicción." };
+  const titulo = { titulo: "Análisis de sismos", muestra: "Caracterización de la actividad sísmica registrada por las estaciones de la jurisdicción." };
   if (!envio)
     return (
       <div className="space-y-4">
@@ -137,32 +137,32 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
       ) : (
         <>
           <Destacado grande rotulo="Conclusión">
-            <Texto>{`En el periodo se cuentan **${entero(sismos.length)} ${sismos.length === 1 ? "sismo" : "sismos"}** que registraron las estaciones de ${lugar} o que empezaron allí: ${entero(fuera)} con epicentro fuera de la jurisdicción. **${entero(muyProfundos)}** ${muyProfundos === 1 ? "empezó" : "empezaron"} a ${PROFUNDO} km de profundidad o más. La magnitud va de **${decimal(Math.min(...sismos.map((x) => x.magnitud)))}** a **${decimal(Math.max(...sismos.map((x) => x.magnitud)))}**.${primera && comparadas.length > 1 && !municipio && primera.veces! >= 1.2 ? ` Con el mismo sismo, donde más suele moverse el suelo es en la estación **${primera.estacion.nombre}** (${primera.estacion.municipio}).` : ""}`}</Texto>
+            <Texto>{`Sismos del periodo registrados por las estaciones de ${lugar} o con epicentro allí: **${entero(sismos.length)}**. De ellos, ${entero(fuera)} ${fuera === 1 ? "tiene" : "tienen"} epicentro fuera de la jurisdicción y **${entero(muyProfundos)}** ${muyProfundos === 1 ? "se originó" : "se originaron"} a ${PROFUNDO} km de profundidad o más. Rango de magnitud: de **${decimal(Math.min(...sismos.map((x) => x.magnitud)))}** a **${decimal(Math.max(...sismos.map((x) => x.magnitud)))}**.${primera && comparadas.length > 1 && !municipio && primera.veces! >= 1.2 ? ` Al comparar las estaciones con un mismo sismo, la de mayor movimiento del suelo suele ser **${primera.estacion.nombre}** (${primera.estacion.municipio}).` : ""}`}</Texto>
           </Destacado>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <TarjetaTablero titulo="A qué profundidad empiezan" detalle="Kilómetros bajo la superficie, según el USGS.">
+            <TarjetaTablero titulo="Distribución por profundidad" detalle="Kilómetros bajo la superficie, según el USGS.">
               <div data-guia="profundidad"><Barras partes={profundidad} /></div>
               <p className="mt-3 text-xs leading-relaxed text-stone-600">
-                Debajo del municipio de Los Santos está el Nido Sísmico de Bucaramanga, una zona donde tiembla de manera continua, con sismos cercanos a los 150 km de profundidad (<a href={NIDO} target="_blank" rel="noopener noreferrer" className="font-medium text-cdmb-700 hover:underline">Servicio Geológico Colombiano</a>).
+                Debajo del municipio de Los Santos está el Nido Sísmico de Bucaramanga, una zona de actividad sísmica permanente, con sismos cercanos a los 150 km de profundidad (<a href={NIDO} target="_blank" rel="noopener noreferrer" className="font-medium text-cdmb-700 hover:underline">Servicio Geológico Colombiano</a>).
               </p>
             </TarjetaTablero>
-            <TarjetaTablero titulo="De qué tamaño son" detalle="Magnitud según el USGS. Es el tamaño del sismo, igual en todos los lugares. En esta zona el catálogo casi no publica sismos menores de 4,0, que sí ocurren.">
+            <TarjetaTablero titulo="Distribución por magnitud" detalle="Magnitud según el USGS. Expresa el tamaño del sismo y es la misma en todos los lugares. En esta zona el catálogo casi no publica sismos menores de 4,0, que sí ocurren.">
               <Barras partes={magnitud} />
             </TarjetaTablero>
-            <TarjetaTablero titulo="Cuánto movieron el suelo" detalle="Lo que más se movió con cada sismo en las estaciones, de menor a mayor. El nombre del nivel es una estimación con el dato del instrumento, no con reportes de personas.">
+            <TarjetaTablero titulo="Distribución por movimiento del suelo" detalle="Movimiento máximo de cada sismo en las estaciones, de menor a mayor. El nombre del nivel es una estimación con el dato del instrumento, no con reportes de personas.">
               <Barras partes={porNivel(sismos)} />
             </TarjetaTablero>
-            <TarjetaTablero titulo="Dónde empiezan" detalle="Municipio del epicentro: el punto de la superficie bajo el cual empezó el sismo.">
+            <TarjetaTablero titulo="Distribución por municipio del epicentro" detalle="El epicentro es el punto de la superficie ubicado sobre el origen del sismo.">
               <Barras partes={porEpicentro(sismos)} />
             </TarjetaTablero>
           </div>
 
-          <TarjetaTablero titulo="Estación por estación" sinRelleno detalle="«Con el mismo sismo» compara cada estación con la del medio, que vale 1, en sismos de 70 km o más distinguidos por tres estaciones o más.">
+          <TarjetaTablero titulo="Comparación entre estaciones" sinRelleno detalle="«Con el mismo sismo» compara cada estación con el valor central (mediana) de todas, que equivale a 1, en sismos de 70 km o más distinguidos por tres estaciones o más.">
             <div data-guia="comparacion">
               <table className="w-full text-sm">
                 <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
-                  <tr>{["Estación", "Sismos que distinguió", "Lo que más se movió", "Con el mismo sismo"].map((c) => <th key={c} scope="col" className="px-3 py-2 font-medium">{c}</th>)}</tr>
+                  <tr>{["Estación", "Sismos que distinguió", "Movimiento máximo", "Con el mismo sismo"].map((c) => <th key={c} scope="col" className="px-3 py-2 font-medium">{c}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
                   {estaciones.map((e) => (
@@ -187,7 +187,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
             </div>
           </TarjetaTablero>
 
-          <TarjetaTablero titulo="Mes por mes y año por año" sinRelleno detalle="Cuántos sismos hubo cada mes, con lo elegido arriba. El primer y el último año pueden estar incompletos. Con menos estaciones en operación se distinguen menos sismos: la diferencia entre años no indica por sí sola más o menos actividad.">
+          <TarjetaTablero titulo="Sismos por mes y por año" sinRelleno detalle="Número de sismos de cada mes, según los filtros elegidos. El primer y el último año pueden estar incompletos. Con menos estaciones en operación se distinguen menos sismos: la diferencia entre años no indica por sí sola más o menos actividad.">
             <div data-guia="anios">
               <table data-ancha className="w-full text-sm">
                 <thead className="border-b border-stone-200 text-xs text-stone-600">
@@ -197,7 +197,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
                     <th scope="col" className="px-2 py-2 text-left font-medium">Sismos</th>
                     <th scope="col" className="px-2 py-2 text-left font-medium">Estaciones con registro</th>
                     <th scope="col" className="px-2 py-2 text-left font-medium">Mayor magnitud</th>
-                    <th scope="col" className="px-2 py-2 text-left font-medium">Lo que más se movió</th>
+                    <th scope="col" className="px-2 py-2 text-left font-medium">Movimiento máximo</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
