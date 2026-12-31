@@ -2999,7 +2999,7 @@ export const INICIO_MODULO: Record<ModuloAyuda, string> = {
   GECON: "/contratacion/panel",
   MEMORANDOS: "/memorandos",
   NEGOCIOS_VERDES: "/negocios-verdes/admin",
-  RED_MONITOREO: "/red-monitoreo/panorama",
+  RED_MONITOREO: "/red-monitoreo/municipio",
   TASA_RETRIBUTIVA: "/tasa-retributiva",
   ADMIN: "/usuarios",
 };

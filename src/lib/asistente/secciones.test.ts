@@ -43,7 +43,7 @@ describe("secciones del menú", () => {
     const codigo = ["MenuRed", "PestanasMineria", "PestanasSatelite", "PestanasInforme"].map((f) => leer(`src/components/red-monitoreo/${f}.tsx`)).join("\n") + leer("src/lib/red-monitoreo-fichas.ts") + leer("src/app/red-monitoreo/layout.tsx");
     const mapa = de("RED_MONITOREO");
     const hrefs = [...codigo.matchAll(/"(\/red-monitoreo\/?[^"$]*)"/g)].map((x) => x[1]!);
-    const agrupan = ["/red-monitoreo/municipio", "/red-monitoreo/avanzado", "/red-monitoreo/informes"];
+    const agrupan = ["/red-monitoreo/avanzado", "/red-monitoreo/informes"];
     expect([...new Set(hrefs)].filter((h) => !agrupan.includes(h) && !mapa.some((s) => s.href === h))).toEqual([]);
     expect(mapa.filter((s) => !hrefs.includes(s.href)).map((s) => s.href)).toEqual([]);
   });

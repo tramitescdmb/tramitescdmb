@@ -25,7 +25,7 @@ export default async function RedMonitoreoLayout({ children }: { children: React
       <TablasMovil />
       <header className="border-b-[3px] border-cdmb-600 bg-white">
         <div className={`${ancho} flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 py-2`}>
-          <Link prefetch={false} href="/red-monitoreo/panorama" className="flex min-w-0 items-center gap-2.5">
+          <Link prefetch={false} href="/red-monitoreo/municipio" className="flex min-w-0 items-center gap-2.5">
             {config.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={config.logoUrl} alt="CDMB" className="h-9 w-auto flex-none" />

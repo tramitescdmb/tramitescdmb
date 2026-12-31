@@ -9,8 +9,8 @@ const pantallas = readdirSync("src/app/red-monitoreo", { recursive: true, encodi
 const todas = [...Object.values(SECCIONES), ...Object.values(DESCRIPCION_VISTA)];
 
 describe("descripción de cada sección", () => {
-  it("la tienen todas las pantallas y todas las vistas de Panorama", () => {
-    const titulos = [...pantallas.matchAll(/<(?:TituloVista|CabeceraSatelite)[^>]*?titulo="([^"]+)"/g)].map((m) => m[1]).filter((t) => !t.startsWith("Panorama"));
+  it("la tienen todas las pantallas y todos los temas de la Ficha ambiental", () => {
+    const titulos = [...pantallas.matchAll(/<(?:TituloVista|CabeceraSatelite)[^>]*?titulo="([^"]+)"/g)].map((m) => m[1]);
     expect(titulos.length).toBeGreaterThan(12);
     for (const t of [...titulos, ...Object.values(FICHA_CUMPLIMIENTO).map((f) => f.titulo), ...METODOS.map((m) => m.nombre), "Tablero", "Consulta de datos", "Minería de datos"]) expect(SECCIONES, t).toHaveProperty([t]);
     expect(Object.keys(DESCRIPCION_VISTA)).toEqual(Object.keys(VISTAS_RELIEVE));

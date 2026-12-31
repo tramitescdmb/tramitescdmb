@@ -47,7 +47,7 @@ describe("tablas, campos y fórmulas de cada pantalla", () => {
   });
 
   it("toda pantalla de datos lleva un solo desplegable al final", () => {
-    const paginas = readdirSync("src/app/red-monitoreo", { recursive: true }).map(String).filter((f) => f.endsWith("page.tsx") && !/^(cargas|avanzado)\/page/.test(f)); // esas dos solo redirigen
+    const paginas = readdirSync("src/app/red-monitoreo", { recursive: true }).map(String).filter((f) => f.endsWith("page.tsx") && !/^(cargas|panorama|avanzado)\/page/.test(f)); // esas tres solo redirigen
     const sin = paginas.filter((f) => !/<OrigenDatos|<FichaPlegada|<CuerpoOrigen/.test(readFileSync(`src/app/red-monitoreo/${f}`, "utf8")));
     // Ayuda, norma, métodos y lo que arma cada persona no muestran resultados propios.
     expect(sin.filter((f) => !/ayuda|normativ|metodos|mis-informes|administracion/.test(f))).toEqual([]);

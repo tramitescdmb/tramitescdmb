@@ -1,17 +1,16 @@
 import { useState } from "react";
-import { loPermitido } from "@/lib/red-monitoreo-rios";
-import Link from "next/link";
-import { ArrowRight, Flame, CloudRain, Mountain, Target } from "lucide-react";
+import { Flame, CloudRain, Mountain } from "lucide-react";
 import type { Rango } from "@/lib/red-monitoreo";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { intervalo } from "@/lib/red-monitoreo-formato";
 import { textoMeses } from "@/lib/red-monitoreo-cargas-texto";
 import type { FilaMunicipio, Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
-import { claseAgua, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
+import { VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { TarjetaTablero } from "@/components/tablero";
 import { type Permisos, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
 import { resumirDecision } from "@/lib/red-monitoreo-decision";
 import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
+import { CumplimientoPuntos } from "@/components/red-monitoreo/FichaPartes";
 import { DecisionCarga } from "@/components/red-monitoreo/DecisionCarga";
 import { EscenarioCarga } from "@/components/red-monitoreo/EscenarioCarga";
 import { CrucePermisos } from "@/components/red-monitoreo/CrucePermisos";
@@ -21,45 +20,7 @@ import { PasosCarga, type Paso } from "@/components/red-monitoreo/PasosCarga";
 import type { Resultado } from "@/components/red-monitoreo/UnoALaVez";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
-const PRIORIDADES = 8;
-
 export const paraCruce = (p: PuntoPanorama): PuntoCruce[] => (p.carga ? [{ codigo: p.codigo, lugar: [p.carga.corriente, p.municipio].filter(Boolean).join(", "), lat: p.lat, lon: p.lon, kg: p.carga.kg, admite: p.carga.admite, menorQue: p.carga.menorQue }] : []);
-
-function Foco({ p, i, periodo }: { p: Prioridad; i: number; periodo: Rango | null }) {
-  const parte = Math.floor((p.cumplen / p.evaluados) * 100);
-  return (
-    <li className="flex gap-3 rounded-md border border-stone-200 bg-white p-3">
-      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-sm font-semibold text-stone-900" style={{ backgroundColor: claseAgua(p.cumplen / p.evaluados).fondo }}>
-        {i + 1}
-      </span>
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="font-semibold leading-snug text-stone-900">{p.nombre.includes(p.codigo) ? p.nombre : `${p.codigo} · ${p.nombre}`}</p>
-        <p className="text-xs text-stone-600">
-          {[p.corriente, p.municipio, `tramo ${p.tramo}, ${p.uso.toLowerCase()}`].filter(Boolean).join(" · ")}
-        </p>
-        <div className="mt-1.5 flex items-center gap-2" title={`${p.cumplen} de ${p.evaluados} resultados cumplen`}>
-          <span className="h-2 flex-1 overflow-hidden rounded-full bg-stone-100">
-            <span className="block h-full rounded-full" style={{ width: `${parte}%`, backgroundColor: claseAgua(p.cumplen / p.evaluados).fondo }} />
-          </span>
-          <span className="flex-none text-xs font-semibold tabular-nums text-stone-900">
-            {p.cumplen === 1 ? "cumple" : "cumplen"} {p.cumplen} de {p.evaluados}
-          </span>
-        </div>
-        {p.peor && (
-          <p className="mt-1.5 text-xs text-stone-700">
-            {p.peor.parametro}: <strong className="font-semibold text-stone-900">{`${numero(p.peor.valor)} ${p.peor.unidad}`.trim()}</strong>; {loPermitido(p.peor.objetivo, p.peor.unidad)}. No cumple.
-          </p>
-        )}
-        {p.rio && (
-          <Link prefetch={false} href={`/red-monitoreo/rios?${new URLSearchParams({ rio: p.rio, ...periodo })}`} className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-cdmb-700 hover:underline">
-            Ver la corriente
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-          </Link>
-        )}
-      </div>
-    </li>
-  );
-}
 
 const porciento = (n: number) => `${numero(Math.round(n * 1000) / 10)} %`;
 type Barra = { valor: number; texto: string; nota: string };
@@ -135,33 +96,7 @@ export function PanoramaDetalle({ pasado, vista, elegido, municipios, puntos, pr
         }}
       />
     );
-  if (vista === "agua") {
-    const suyos = propios(prioridades).slice(0, PRIORIDADES);
-    if (!suyos.length || !rangoAgua)
-      return (
-        <TarjetaTablero icon={Target} titulo={`Objetivos de calidad del agua en ${lugar}`}>
-          <p className="text-sm text-stone-700">{elegido ?? "La jurisdicción"} no tiene en estas fechas puntos de monitoreo con objetivo de calidad.</p>
-        </TarjetaTablero>
-      );
-    return (
-      <TarjetaTablero
-        icon={Target}
-        titulo={`Puntos de ${lugar} con menor cumplimiento de los objetivos de calidad`}
-        descripcion={intervalo(rangoAgua.desde, rangoAgua.hasta)}
-        detalle={
-          <Presentacion
-            item={{
-              algoritmo: "Ordenamiento por porcentaje de cumplimiento del objetivo de calidad del tramo",
-              mide: "Resultados de laboratorio y de campo que cumplen el objetivo de su tramo, sobre los evaluados. Debajo, el parámetro más alejado de su objetivo.",
-              objetivo: "Mostrar en qué tramos el agua se aparta más de su objetivo de calidad.",
-            }}
-          />
-        }
-      >
-        <ol className="grid gap-3 md:grid-cols-2">{suyos.map((x, i) => <Foco key={x.id} p={x} i={i} periodo={periodo} />)}</ol>
-      </TarjetaTablero>
-    );
-  }
+  if (vista === "agua") return <CumplimientoPuntos lugar={lugar} municipio={elegido} evaluados={propios(prioridades)} rango={rangoAgua} periodo={periodo} />;
   const c = COMPARACION[vista];
   const barras = c ? municipios.flatMap((f) => { const b = c.barra(f); return b ? [{ f, ...b }] : []; }).sort((a, b) => b.valor - a.valor) : [];
   if (!c || !barras.length) return null;
