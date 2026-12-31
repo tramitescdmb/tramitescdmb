@@ -244,7 +244,7 @@ function Detalle({ sismo, estaciones }: { sismo: SismoVista; estaciones: Estacio
   const mayor = mayorMedido || 1;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <TarjetaTablero titulo="Dónde fue" detalle={`Magnitud ${decimal(sismo.magnitud)}, ${sismo.donde}, a ${entero(sismo.profundidad)} km de profundidad. ${fechaHora(sismo.fecha)}. Fuente: USGS.`}>
+      <TarjetaTablero titulo="Localización del sismo" detalle={`Magnitud ${decimal(sismo.magnitud)}, ${sismo.donde}, a ${entero(sismo.profundidad)} km de profundidad. ${fechaHora(sismo.fecha)}. Fuente: USGS.`}>
         <MapaSismos key={sismo.id} puntos={puntos} />
         <p className="mt-2 text-xs text-stone-600">El círculo rojo doble es el epicentro (USGS). Los demás son las estaciones, con el color del movimiento medido.</p>
       </TarjetaTablero>
