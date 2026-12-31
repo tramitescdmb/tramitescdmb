@@ -149,7 +149,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
       REDES,
       ANALIZAR,
       LISTA,
-      { en: '[data-guia="resultado"]', titulo: "Cómo se lee un resultado", texto: "Al inicio se indican el algoritmo, la medición y el objetivo. Después se presentan la gráfica y la conclusión." },
+      { en: '[data-guia="resultado"]', titulo: "Cómo se lee un resultado", texto: "Al inicio se indican el algoritmo, la medición y el objetivo. Después se presentan la gráfica y la interpretación, en tres partes: resultado, significado y seguimiento." },
       DESCARGAS,
     ],
   },

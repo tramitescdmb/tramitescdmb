@@ -136,7 +136,7 @@ export const FICHA_INFERENCIA =
   "Inferencia es una explicación técnica posible de cada resultado. Se obtiene al cruzar las mediciones con la época del año, la lluvia, otros parámetros, las demás estaciones y la norma. El cruce muestra una coincidencia y no prueba la causa.";
 /** Encabeza el detalle de las inferencias. Cada resultado trae su presentación en red-monitoreo-items.ts. */
 export const FICHA_INFERENCIAS_SOPORTE =
-  "Al tocar un cuadro se abre la inferencia con su evidencia en cifras, la gráfica y el razonamiento. El cálculo, las pruebas estadísticas y las fuentes están en «Sustento técnico».";
+  "Al tocar un cuadro se abre la inferencia con su resultado, significado y seguimiento, la evidencia en cifras y la gráfica. El razonamiento, el cálculo, las pruebas estadísticas y las fuentes están en «Sustento técnico».";
 
 export const FICHA_INFORMES: Record<"AIRE" | "MDC", string> = {
   AIRE: "Máximo, promedio y días sobre el límite de cada contaminante por estación, según la Resolución 2254 de 2017.",
