@@ -31,7 +31,7 @@ describe("análisis municipal detallado", () => {
   it("separa lo que incumple siempre de lo que incumple a veces", () => {
     const b = motivosPorPunto(muestras, "Tona", "2025")!;
     expect(textos(b.filas)).toEqual([["RT-02", "2", "Coliformes fecales", "Ninguno"], ["RT-01A", "2", "Ninguno", expect.stringContaining("Coliformes fecales")]]);
-    expect(b.lectura.resultado).toBe("1 de 2 puntos incumplen el mismo parámetro en todas sus muestras: Río Tona (RT-02).");
+    expect(b.lectura.resultado).toBe("1 de 2 puntos incumple el mismo parámetro en todas sus muestras: Río Tona (RT-02).");
   });
   it("dice el tipo de contaminación más alto y los puntos sin dato", () => {
     const b = porTipo(muestras, "Tona", "2025")!;
