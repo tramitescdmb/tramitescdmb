@@ -23,11 +23,11 @@ const contenido = async () => {
   return (
     <>
       <Entrada>
-        Sismos de magnitud 3,5 o más con epicentro en los 13 municipios, desde el {fechaTexto(datos.desde)} hasta el {fechaTexto(datos.hasta)}. En el mapa, un círculo más grande es un sismo de mayor magnitud.
+        Sismos de magnitud 3,5 o más con epicentro en los 13 municipios, según el catálogo del USGS, desde el {fechaTexto(datos.desde)} hasta el {fechaTexto(datos.hasta)}. Los de menor magnitud no aparecen aquí. En el mapa, un círculo más grande es un sismo de mayor magnitud.
       </Entrada>
       <div className="mt-6 grid grid-cols-2 gap-3 sm:max-w-md">
         {[
-          { nombre: "Sismos", valor: cifra(datos.sismos.length) },
+          { nombre: "Sismos de magnitud 3,5 o más", valor: cifra(datos.sismos.length) },
           { nombre: "Mayor magnitud", valor: datos.sismos.length ? cifra(mayor, 1) : "Ninguno" },
         ].map((x) => (
           <Tarjeta key={x.nombre}>
