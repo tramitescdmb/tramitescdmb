@@ -20,7 +20,7 @@ describe("conclusiones del pronóstico del aire", () => {
   it("un cambio menor que el error no se presenta como tendencia", () => {
     const c = conclusionEstacion(hoyNorte(), p, HOY);
     expect(c.sintesis).toBe("Categoría estimada: Aceptable los 2 días, sin superar la norma.");
-    expect(c.apoyo).toBe("Lo estimado para hoy es 28 % más que un día usual de diciembre (12,4 µg/m³).");
+    expect(c.apoyo).toBe("La estimación de hoy es 28 % superior a la de un día usual de diciembre (12,4 µg/m³).");
   });
 
   it("señala el cambio definido y la superación del límite, y nombra la estación", () => {
@@ -35,7 +35,7 @@ describe("conclusiones del pronóstico del aire", () => {
   it("explica la conclusión con los incendios, lo usual del mes y la norma", () => {
     const xs = razones([hoyNorte()], p, HOY, [300, 335], 210);
     expect(xs.map((x) => x.cifra)).toEqual(["635 en cinco días", "28 % más que lo usual", "15,9 de 37 µg/m³"]);
-    expect(xs[0].texto).toContain("3,0 veces esa cantidad");
+    expect(xs[0].texto).toContain("equivale a 3,0 veces ese valor");
   });
 
   it("dice cuánto se equivoca y si eso cambia la conclusión", () => {

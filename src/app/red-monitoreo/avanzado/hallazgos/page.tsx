@@ -121,8 +121,8 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
             <Presentacion
               item={{
                 algoritmo: red === "MDC" ? "Reglas de comparación: récord del mes, cambio de categoría del ICA7 y cobertura" : "Reglas de comparación: norma, récord del mes, anomalía porcentual y cobertura",
-                mide: `Lo que en el mes se salió de la norma o de lo usual en ${red === "MDC" ? "cada punto de monitoreo" : "cada estación"}.`,
-                objetivo: `Señalar ${red === "MDC" ? "qué puntos" : "qué estaciones"} revisar primero y qué datos faltan.`,
+                mide: `Resultados del mes por fuera de la norma o de lo usual en ${red === "MDC" ? "cada punto de monitoreo" : "cada estación"}.`,
+                objetivo: `Identificar ${red === "MDC" ? "los puntos" : "las estaciones"} que requieren revisión prioritaria y los datos faltantes.`,
               }}
             />
           }

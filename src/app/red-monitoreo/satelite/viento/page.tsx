@@ -107,14 +107,20 @@ async function Regional({ mes }: { mes: string }) {
   if (!r) return <SinFuente>La consulta a la NASA no obtuvo respuesta o el mes aún no está publicado.</SinFuente>;
   const p = predominio(r.sectores);
   return (
-    <TarjetaTablero icon={Globe} titulo="Viento regional según el modelo de la NASA" descripcion={`${nombreMes(mes)}, un solo valor para una zona de unos 55 por 70 km`}>
-      <div className="flex flex-wrap items-center gap-5">
-        <RosaViento sectores={r.sectores} titulo="Modelo de la NASA" />
-        <div className="min-w-0 flex-1 basis-72 space-y-2 text-sm text-stone-700">
-          <p>Predomina el viento del {p.sector} ({p.porcentaje} % de las horas), con {velocidad(r.media)} m/s de media.</p>
-          <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">El modelo no sigue los valles: frente a los anemómetros del SVCA (2024 y 2025) la dirección difirió entre 41° y 76° y la velocidad fue cerca de la mitad de la medida. No describe el viento de un municipio.</p>
+    <>
+      <Interpretacion
+        lectura={{
+          resultado: `En ${nombreMes(mes)}, según el modelo de la NASA, predominó el viento del **${p.sector}** (${p.porcentaje} % de las horas), con **${velocidad(r.media)} m/s** de velocidad media.`,
+          significado: `Por lo anterior, en la escala regional el aire se desplazó principalmente desde el ${p.sector}; este resultado no describe el viento de un municipio.`,
+          seguimiento: "En consecuencia, para un sitio en particular se recomienda utilizar la medición de sus estaciones.",
+        }}
+      />
+      <TarjetaTablero icon={Globe} titulo="Viento regional según el modelo de la NASA" descripcion={`${nombreMes(mes)}, un solo valor para una zona de unos 55 por 70 km`}>
+        <div className="flex flex-wrap items-center gap-5">
+          <RosaViento sectores={r.sectores} titulo="Modelo de la NASA" />
+          <p className="min-w-0 flex-1 basis-72 text-sm text-stone-600">El modelo no representa los valles: frente a los anemómetros del SVCA (2024 y 2025), la dirección difirió entre 41° y 76° y la velocidad fue cercana a la mitad de la medida.</p>
         </div>
-      </div>
-    </TarjetaTablero>
+      </TarjetaTablero>
+    </>
   );
 }

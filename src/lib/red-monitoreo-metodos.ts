@@ -48,7 +48,7 @@ export const METODOS: Metodo[] = [
     nombre: "Hallazgos del mes",
     ruta: "/red-monitoreo/avanzado/hallazgos",
     algoritmo: "Reglas de comparación: norma, récord del mes, anomalía porcentual, categoría del ICA7 y cobertura de datos",
-    objeto: "Cruza el último mes completo con datos de cada estación con sus meses anteriores y con la norma, y señala las que se apartaron de lo usual en las tres redes. No es un seguimiento en tiempo real: sirve de insumo para el informe mensual y la revisión de los datos.",
+    objeto: "Cruza el último mes completo con datos de cada estación con sus meses anteriores y con la norma, y señala las que se apartaron de lo usual en las tres redes. No es un seguimiento en tiempo real: es un insumo para el informe mensual y la revisión de los datos.",
     fuentes: [RED_AIRE, RED_AGUA("ICA7 de cada muestra, calculado por el SIC."), RED_LLUVIA],
     calculo: [
       "Excedencia: uno o más días sobre el nivel máximo permisible de la Resolución 2254 de 2017.",

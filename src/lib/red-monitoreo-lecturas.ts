@@ -373,7 +373,7 @@ export function lecturaHistorico(m: Mineria, { p, unidad }: Contexto): Lectura {
   const comun = Math.max(...veces);
   return {
     ...TECNICAS.escalaColor,
-    grafica: "Una columna oscura indica un mes que siempre es alto; una fila oscura, un año alto.",
+    grafica: "Una columna oscura indica un mes con valores altos en los distintos años; una fila oscura, un año de valores altos.",
     metodo: `${COBERTURA} La celda vacía no tiene datos suficientes.${m.conjunto ? " El valor es el promedio de las estaciones con dato ese mes." : ""}`,
     indicadores: indicadores.deHistorico(m),
     resultado: `El cálculo reúne ${plural(celdas.length, "mes", "meses")} con datos suficientes entre ${m.meses[0].anio} y ${m.meses[m.meses.length - 1].anio}.`,

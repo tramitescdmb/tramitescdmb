@@ -65,7 +65,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TODAS,
   },
   "Hallazgos del mes": {
-    sirve: "Preparar el informe mensual: qué estaciones y puntos revisar primero y qué datos faltan.",
+    sirve: "Preparar el informe mensual: identificar las estaciones y los puntos que requieren revisión prioritaria y los datos faltantes.",
     uso: "Se elige el mes. Cada red presenta su conclusión y la lista de resultados atípicos.",
     datos: TRES,
     tablas: TODAS,

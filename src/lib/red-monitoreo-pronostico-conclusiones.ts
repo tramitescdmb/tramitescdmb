@@ -81,7 +81,7 @@ export function razones(estaciones: EstacionPronostico[], p: Parametro, hoy: str
           {
             titulo: "Puntos de calor en la región",
             cifra: `${total.toLocaleString("es-CO")} en cinco días`,
-            texto: `Son posibles incendios que detectó el satélite a 300 km o menos de la jurisdicción${veces === null ? "" : `. En ${mes}, lo usual en cinco días son ${numero(Math.round(delMes!))}: ${veces >= 1.2 ? `hay ${decimales(veces, 1)} veces esa cantidad` : veces <= 0.8 ? "hay menos de lo usual" : "la cantidad es similar"}`}.`,
+            texto: `Son posibles incendios que detectó el satélite a 300 km o menos de la jurisdicción${veces === null ? "" : `. En ${mes}, la cifra usual en cinco días es de ${numero(Math.round(delMes!))}; ${veces >= 1.2 ? `la cifra actual equivale a ${decimales(veces, 1)} veces ese valor` : veces <= 0.8 ? "la cifra actual es inferior a la usual" : "la cifra actual es similar"}`}.`,
           },
         ]),
     ...(diferencias.length === 0
@@ -111,7 +111,7 @@ export function conclusionEstacion(e: EstacionPronostico, p: Parametro, hoy: str
     tono: sobre.length ? "alerta" : "bien",
     sintesis: sobre.length ? `Superaría el nivel máximo permisible el ${lista(sobre.map((d) => diaMes(d.fecha)))}.` : `Categoría estimada: ${categorias(p, e.estimados.map((d) => d.valor))} ${n === 1 ? `el ${diaMes(primero.fecha)}` : `los ${n} días`}, sin superar la norma.`,
     apoyo: [
-      !h ? "" : Math.abs(diferencia) < SIMILAR ? `Lo estimado para hoy es similar a un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).` : `Lo estimado para hoy es ${porcentaje(diferencia)} ${diferencia > 0 ? "más" : "menos"} que un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).`,
+      !h ? "" : Math.abs(diferencia) < SIMILAR ? `La estimación de hoy es similar a la de un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).` : `La estimación de hoy es ${porcentaje(diferencia)} ${diferencia > 0 ? "superior" : "inferior"} a la de un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).`,
       cambia ? `La concentración estimada ${cambio > 0 ? "aumenta" : "disminuye"} hacia el ${diaMes(ultimo.fecha)}.` : "",
     ].filter(Boolean).join(" "),
     ...(sobre.length
