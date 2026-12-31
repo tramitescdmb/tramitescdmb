@@ -20,6 +20,7 @@ import {
   puedePlanearVisitas,
   puedeRadicar,
   puedeVerTableroContratos,
+  puedeVerTasaRetributiva,
   terminosAceptados,
   type ModuloMenu,
 } from "@/lib/permisos";
@@ -81,6 +82,7 @@ export async function NavBar() {
   const mostrarMemorandos = accedeMemorandos(permisos, config.memorandosVisibleFuncionarios !== false) && visible("MEMORANDOS");
   const mostrarNegociosVerdes = accedePanelNV(permisos) && visible("NEGOCIOS_VERDES");
   const mostrarRedMonitoreo = accedeRedMonitoreo(permisos) && visible("RED_MONITOREO");
+  const mostrarTasa = puedeVerTasaRetributiva(permisos);
   const subtitulo = await subtituloSesion(session);
   // El asistente de ayuda solo muestra pasos y enlaces de los módulos que la persona tiene en su menú.
   const modulosAyuda: ModuloAyuda[] = [
@@ -92,6 +94,7 @@ export async function NavBar() {
     ...(mostrarMemorandos ? (["MEMORANDOS"] as const) : []),
     ...(mostrarNegociosVerdes ? (["NEGOCIOS_VERDES"] as const) : []),
     ...(mostrarRedMonitoreo ? (["RED_MONITOREO"] as const) : []),
+    ...(mostrarTasa ? (["TASA_RETRIBUTIVA"] as const) : []),
     ...(esAdmin ? (["ADMIN"] as const) : []),
   ];
   // Acciones de su rol: sin ellas, el asistente no le muestra los pasos de esas guías.
@@ -132,6 +135,7 @@ export async function NavBar() {
         mostrarMemorandos={mostrarMemorandos}
         mostrarNegociosVerdes={mostrarNegociosVerdes}
         mostrarRedMonitoreo={mostrarRedMonitoreo}
+        mostrarTasa={mostrarTasa}
       />
 
       <header className="border-b-2 border-lateral-acento/80 bg-lateral-oscuro lg:hidden">
@@ -147,6 +151,7 @@ export async function NavBar() {
             mostrarMemorandos={mostrarMemorandos}
             mostrarNegociosVerdes={mostrarNegociosVerdes}
             mostrarRedMonitoreo={mostrarRedMonitoreo}
+            mostrarTasa={mostrarTasa}
             logoUrl={config.logoUrl}
             nombre={session.nombre}
             subtitulo={subtitulo}

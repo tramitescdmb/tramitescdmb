@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   const session = await verificarSesion();
   if (!session) return fallo("Inicie sesión de nuevo.", 401);
   const permisos = await obtenerPermisosUsuario(session.userId);
-  if (!permisos.modulos.has("TRAMITES") || !puedeCargarTasaRetributiva(permisos)) return fallo("Su usuario no puede cargar estos informes.", 403);
+  if (!puedeCargarTasaRetributiva(permisos)) return fallo("Su usuario no puede cargar estos informes.", 403);
 
   const form = await req.formData();
   const anio = Number(form.get("anio"));

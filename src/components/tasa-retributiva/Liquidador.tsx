@@ -7,7 +7,7 @@ import { TarjetaTablero } from "@/components/tablero";
 import { COLOR_DBO5, COLOR_SST, TablaFactor, componentesFactor } from "@/components/tasa-retributiva/partes";
 import { CATEGORIAS_MUNICIPIO, RANGOS_NBI, coeficienteAvance, fijo, liquidar, numero, pesos, type EntradaLiquidacion } from "@/lib/tasa-retributiva";
 
-const RUTA = "/tramites-ambientales/tasa-retributiva/liquidador";
+const RUTA = "/tasa-retributiva/liquidador";
 const CAMPO = "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:border-cdmb-400 focus:outline-none focus:ring-2 focus:ring-cdmb-200";
 
 export type UsuarioOpcion = { clave: string; nombre: string; puntos: { id: string; etiqueta: string }[] };

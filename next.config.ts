@@ -37,7 +37,11 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [{ source: "/geovisor", destination: "/visor-tramites", permanent: true }];
+    return [
+      { source: "/geovisor", destination: "/visor-tramites", permanent: true },
+      // Tasa retributiva dejó de estar dentro de Trámites 2.0 (31-dic-2026).
+      { source: "/tramites-ambientales/tasa-retributiva/:ruta*", destination: "/tasa-retributiva/:ruta*", permanent: false },
+    ];
   },
 };
 
