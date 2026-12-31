@@ -133,7 +133,7 @@ export function AvanceCorrientes({ lugar, puntos, base, actual, elegido, alElegi
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs leading-relaxed text-stone-600">Entre paréntesis, la diferencia en puntos porcentuales; debajo, los resultados que cumplen, de los evaluados. Solo entran los puntos y parámetros medidos en las dos fechas, con los objetivos de calidad vigentes. Un punto queda por fuera si no tiene muestras en {base}, no se midió en {actual} o no tiene objetivo de calidad.</p>
+      <p className="mt-3 text-xs leading-relaxed text-stone-600">Entre paréntesis, la diferencia en puntos porcentuales; debajo, los resultados que cumplen, de los evaluados. Solo se incluyen los puntos y parámetros medidos en las dos fechas, con los objetivos de calidad vigentes. Un punto se excluye si no tiene muestras en {base}, no se midió en {actual} o no tiene objetivo de calidad.</p>
     </TarjetaTablero>
   );
   return <UnoALaVez rotulo="Corrientes según su cambio" mando={{ elegido: abierto ?? inicial.nombre, alElegir: setAbierto }} resultados={grupos.map((g) => ({ nombre: g.nombre, icono: "Evolución anual", contenido: tarjeta(g.suyas, g.nombre.replace(/ \(.*/, "")) }))} />;

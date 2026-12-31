@@ -175,7 +175,7 @@ export function comentarioConsulta(d: DatosConsulta): Apartado[] {
     ? `El día de mayor registro fue el ${fechaTexto(pico.fechaMaximo)}${una ? "" : `, en ${nombre(pico.estacionId)}`}, con ${medida(p, pico.maximo)}.${una && pico.conLluvia > 0 ? ` Hubo ${plural(pico.conLluvia, "día", "días")} con 1 mm o más.` : ""}`
     : p.limite
       ? null
-      : `Los valores diarios van de ${medida(p, minimo.minimo)} (${una ? "" : `${nombre(minimo.estacionId)}, `}${fechaTexto(minimo.fechaMinimo)}) a ${medida(p, pico.maximo)} (${una ? "" : `${nombre(pico.estacionId)}, `}${fechaTexto(pico.fechaMaximo)}).`;
+      : `Los valores diarios varían entre ${medida(p, minimo.minimo)} (${una ? "" : `${nombre(minimo.estacionId)}, `}${fechaTexto(minimo.fechaMinimo)}) y ${medida(p, pico.maximo)} (${una ? "" : `${nombre(pico.estacionId)}, `}${fechaTexto(pico.fechaMaximo)}).`;
 
   let norma: string | null = null;
   if (p.limite) {
@@ -367,7 +367,7 @@ export function comentarioTableroLluvia({
   const estaciones =
     xs.length === 1
       ? `${que} en ${nombre(xs[0].estacionId)} es de ${mm(xs[0].valor)}.`
-      : xs.length > 1 && `${que} va de ${mm(menor(xs, (e) => e.valor).valor)} en ${nombre(menor(xs, (e) => e.valor).estacionId)} a ${mm(mayor(xs, (e) => e.valor).valor)} en ${nombre(mayor(xs, (e) => e.valor).estacionId)}.`;
+      : xs.length > 1 && `${que} varía entre ${mm(menor(xs, (e) => e.valor).valor)} en ${nombre(menor(xs, (e) => e.valor).estacionId)} y ${mm(mayor(xs, (e) => e.valor).valor)} en ${nombre(mayor(xs, (e) => e.valor).estacionId)}.`;
   // Solo se comparan años medidos por al menos la mitad de las estaciones: con menos, la diferencia es de la red y no de la lluvia.
   const masEstaciones = Math.max(0, ...anios.map((a) => a.estaciones));
   const parejos = anios.filter((a) => a.estaciones >= masEstaciones / 2);
@@ -375,7 +375,7 @@ export function comentarioTableroLluvia({
   const seco = parejos.length > 2 ? menor(parejos, (a) => a.valor) : null;
   const deEstaciones = (n: number) => plural(n, "estación", "estaciones");
   const extremos =
-    humedo && seco && `${parejos.length < anios.length ? `Entre los años medidos por ${deEstaciones(Math.ceil(masEstaciones / 2))} o más, el` : "El año"} más lluvioso fue ${k(humedo.anio)}, con ${mm(humedo.valor)} en promedio de ${deEstaciones(humedo.estaciones)}, y el más seco ${k(seco.anio)}, con ${mm(seco.valor)} en ${deEstaciones(seco.estaciones)}.${humedo.estaciones !== seco.estaciones ? " Parte de la diferencia puede deberse a las estaciones que midieron en cada año." : ""}`;
+    humedo && seco && `${parejos.length < anios.length ? `Entre los años medidos por ${deEstaciones(Math.ceil(masEstaciones / 2))} o más, el` : "El año"} más lluvioso fue ${k(humedo.anio)}, con ${mm(humedo.valor)} en promedio de ${deEstaciones(humedo.estaciones)}, y el más seco ${k(seco.anio)}, con ${mm(seco.valor)} en ${deEstaciones(seco.estaciones)}.${humedo.estaciones !== seco.estaciones ? " El número de estaciones que midieron en cada año puede influir en la diferencia." : ""}`;
   const u = reciente?.ultimo;
   const comparado = u && reciente.meses.find((m) => m.anio === u.anio && m.mes === u.mes);
   const encima = reciente?.meses.filter((m) => m.cambio > 0).length ?? 0;
@@ -448,7 +448,7 @@ export function comentarioLimites({ comparaciones, anio, parcial, nombre }: { co
         ],
       ],
       ["Días sobre el límite", [cortos.length === 0 && "Ningún día superó los límites de 1, 8 y 24 horas.", ...porVerificar], agrupar(cortos, (c) => plural(c.dato.sobre, "día", "días"), (c) => c.dato.sobre)],
-      [parcial ? "Promedio de lo que va del año" : "Promedio anual", [medias.length > 0 && anuales.length === 0 && `${k("Todos")} los promedios ${parcial ? "de lo que va del año" : "anuales"} evaluados están dentro del límite anual.`, anuales.length > 0 && (parcial ? "En lo que va del año superan el límite anual:" : "Superan el límite anual:")], agrupar(anuales, media, (c) => c.dato.media)],
+      [parcial ? "Promedio parcial del año" : "Promedio anual", [medias.length > 0 && anuales.length === 0 && `${k("Todos")} los promedios ${parcial ? "parciales del año" : "anuales"} evaluados están dentro del límite anual.`, anuales.length > 0 && (parcial ? "Superan el límite anual con el promedio parcial del año:" : "Superan el límite anual:")], agrupar(anuales, media, (c) => c.dato.media)],
       ["Frente a los niveles de 2030", [en2030.length === 0 ? `${k("Ninguna")} estación superaría los límites que serán obligatorios a partir del 1 de enero de 2030.` : `Con lo medido en ${anio}, superarían el límite que será obligatorio a partir de 2030:`], agrupar(en2030, (c) => (c.limite.anual ? media(c) : plural(c.dato.sobre2030, "día", "días")), (c) => (c.limite.anual ? c.dato.media : c.dato.sobre2030))],
     ),
     `Resultado de ${anio}`,

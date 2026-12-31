@@ -598,7 +598,7 @@ export const GUIAS_RED: Guia[] = [
     titulo: "Niveles de prevención, alerta y emergencia",
     preguntas: ["qué es el nivel de prevención", "cuándo se declara alerta por contaminación", "dónde quedó prevención y alerta", "qué episodios de contaminación ha habido", "qué es la condición de declaratoria", "ver las emergencias del aire"],
     claves: ["prevencion", "alerta", "emergencia", "episodio", "declaratoria", "48 horas", "contaminacion"],
-    respuesta: "Son los rangos del artículo 10 y la tabla 4 de la Resolución 2254 de 2017. La vista agrupa en un episodio los días seguidos en que una estación llegó a prevención o más. El artículo 11 ordena declarar el nivel si, en las 48 horas siguientes, las medias móviles siguen en su rango más del 75 % del tiempo.",
+    respuesta: "Son los rangos del artículo 10 y la tabla 4 de la Resolución 2254 de 2017. La vista agrupa en un episodio los días seguidos en que una estación alcanzó el nivel de prevención o uno mayor. El artículo 11 ordena declarar el nivel si, en las 48 horas siguientes, las medias móviles siguen en su rango más del 75 % del tiempo.",
     pasos: ["Abra «Cumplimiento normativo» y elija «Episodios de contaminación del aire».", "Elija el contaminante, las estaciones y el periodo.", "Toque las fechas de un episodio para ver sus datos."],
     nota: "Muestra episodios pasados: los datos del aire se registran por mes y no son en tiempo real. Declarar un nivel corresponde a la autoridad ambiental.",
     enlaces: [{ texto: "Episodios de contaminación del aire", href: "/red-monitoreo/niveles" }],

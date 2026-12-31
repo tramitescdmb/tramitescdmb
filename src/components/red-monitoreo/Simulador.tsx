@@ -256,7 +256,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
         icon={SlidersHorizontal}
         titulo="Reducción de contaminantes y respuesta del ICA7"
         descripcion={`${rio}, ${lapso}`}
-        detalle="El ICA7 va de 0, la peor calidad, a 1, la mejor. El valor de cada punto es la mediana de sus muestras del periodo."
+        detalle="En la escala del ICA7, 0 corresponde a la calidad más desfavorable y 1 a la mejor. El valor de cada punto es la mediana de sus muestras del periodo."
         className="!overflow-clip print:!break-inside-auto"
       >
         <input type="hidden" name="punto" form={formulario} value={elegido.codigo} />

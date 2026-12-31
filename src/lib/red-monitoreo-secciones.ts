@@ -113,7 +113,7 @@ export const SECCIONES: Record<string, Descripcion> = {
   },
   "Objetivos de calidad del recurso hídrico": {
     sirve: "Establecer el cumplimiento de cada corriente, el parámetro crítico y el tramo donde se deteriora la calidad del agua.",
-    uso: "Se eligen la corriente, el parámetro y el periodo. Los puntos van de aguas arriba a aguas abajo.",
+    uso: "Se eligen la corriente, el parámetro y el periodo. Los puntos se ordenan de aguas arriba a aguas abajo.",
     datos: `${DE_RED.MDC}, y acuerdos y resoluciones de objetivos de calidad`,
     tablas: TABLAS.MDC,
   },
@@ -138,7 +138,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     datos: "Estaciones automáticas de la jurisdicción y modelo de la NASA",
   },
   "Polvo y aerosoles": {
-    sirve: "Valorar si un aumento de material particulado pudo coincidir con polvo que llegó de otras regiones.",
+    sirve: "Valorar si un aumento de material particulado pudo coincidir con polvo procedente de otras regiones.",
     uso: "Se elige el mes. Los días de más polvo se contrastan con los de mayor material particulado.",
     datos: "Copernicus (modelo CAMS) y NASA (satélite)",
   },

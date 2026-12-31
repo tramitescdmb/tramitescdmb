@@ -362,7 +362,7 @@ export function deLluvia(m: Mineria, c: Contexto): Inferencia {
   const sintesis = desdeElPeriodo(m, `El promedio de ${deNombre(c.p)} es ${porcentaje(cambio)} ${cambio < 0 ? "menor" : "mayor"} los días con 1 mm de lluvia o más que en los demás días.`);
   return cambio < 0
     ? { ...comun, sintesis, ...sigue("los días sin lluvia presentan la condición menos favorable.", "se recomienda reforzar la vigilancia durante los periodos sin lluvia."), texto: `Es compatible con efectos conocidos de la lluvia: las gotas arrastran partículas, las vías mojadas generan menos polvo resuspendido y el aire se mezcla mejor. ${fina ? "Las gotas de lluvia tienen baja capacidad de captura de las partículas más pequeñas, como el PM2.5." : ""} La comparación no demuestra que la lluvia sea la causa, porque esos días también cambian el viento y la temperatura.`.replace(/ {2,}/g, " ") }
-    : { ...comun, sintesis, ...sigue("los días con lluvia presentan la condición menos favorable.", "se recomienda revisar la ventilación y la humedad de esos días antes de relacionar el resultado con la lluvia."), texto: "El resultado es contrario al efecto esperado de la lluvia. Es compatible con días húmedos y de poca ventilación: las partículas absorben agua y aumentan de masa, y la mezcla vertical del aire disminuye bajo el cielo cubierto. También puede deberse a que la lluvia y las concentraciones altas coinciden en la misma época." };
+    : { ...comun, sintesis, ...sigue("los días con lluvia presentan la condición menos favorable.", "se recomienda revisar la ventilación y la humedad de esos días antes de relacionar el resultado con la lluvia."), texto: "El resultado es contrario al efecto esperado de la lluvia. Es compatible con días húmedos y de poca ventilación: las partículas absorben agua y aumentan de masa, y la mezcla vertical del aire disminuye bajo el cielo cubierto. También es compatible con la coincidencia de la lluvia y las concentraciones altas en la misma época." };
 }
 
 export function deExcedencias(m: Mineria, c: Contexto): Inferencia | undefined {
@@ -852,7 +852,7 @@ export function deComparacion(comparadas: Comparada[], c: Contexto): Inferencia 
         : razon < 100 ? `El valor más alto es ${numero(razon)} veces el más bajo.` : "El valor más alto es más de cien veces el más bajo.",
     ),
     pruebas: cifras(razon < 100 && ["Razón entre ambos", numero(razon)], ["Coeficiente de variación espacial", porcentaje(desviacion(xs) / media(xs))]),
-    alcance: `Se compara el último año ${c.continua ? "con datos suficientes" : "con muestras"} de cada estación.${anios.size > 1 ? " No es el mismo año en todas: una parte de la diferencia puede deberse a eso." : ""}`,
+    alcance: `Se compara el último año ${c.continua ? "con datos suficientes" : "con muestras"} de cada estación.${anios.size > 1 ? " No es el mismo año en todas: por esta razón, las cifras no son estrictamente comparables." : ""}`,
   };
   if (FRENTE_A_LA_MENOR.has(f))
     return {
@@ -864,7 +864,7 @@ export function deComparacion(comparadas: Comparada[], c: Contexto): Inferencia 
       ...(alta.ultimo.valor <= baja.ultimo.valor
         ? sigue("no se identifica un punto con una condición menos favorable.", "se recomienda mantener la medición en todas las estaciones.")
         : sigue(`${c.nombre(alta.estacionId)} presenta la condición menos favorable entre las estaciones comparadas.`, "se recomienda priorizar esa estación en el seguimiento y levantar el inventario de emisiones de su entorno.")),
-      texto: "Esta diferencia no permite identificar por sí sola las fuentes responsables. También puede deberse a la altitud, la ventilación, la cercanía de vías o el entorno de cada estación. Para establecer las fuentes se requieren el inventario de emisiones, la meteorología y el análisis químico de las partículas.",
+      texto: "Esta diferencia no permite identificar por sí sola las fuentes responsables. También es compatible con diferencias de altitud, ventilación, cercanía de vías o entorno de cada estación. Para establecer las fuentes se requieren el inventario de emisiones, la meteorología y el análisis químico de las partículas.",
     };
   const texto: Partial<Record<Familia, string>> = {
     ozono: "El ozono es menor junto a vías de alto tránsito, porque el óxido nítrico de los vehículos lo consume, y mayor en los sitios alejados de ellas.",

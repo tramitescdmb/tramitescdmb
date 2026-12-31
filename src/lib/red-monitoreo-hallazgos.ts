@@ -81,7 +81,7 @@ export function hallazgosDiarios(p: Parametro, filas: MesEstacion[], mes: string
     const verificar = p.acumulado ? "" : pedirVerificacion(c.valor, c.historico, "lo usual");
     if (c.record) salida.push({ ...base, tipo: "record", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Es el más ${c.record} de ese mes en ${plural(c.anios + 1, "año", "años")} con datos.${verificar}` });
     // Un valor que ya se había presentado en ese mes no es una anomalía, por lejos que esté del promedio.
-    else if (Math.abs(c.cambio) >= cambioMinimo(p) && (c.valor < c.rango[0] || c.valor > c.rango[1])) salida.push({ ...base, tipo: "anomalia", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Se compara con ${plural(c.anios, "año anterior", "años anteriores")}, que van de ${numero(c.rango[0])} a ${numero(c.rango[1])} ${unidad}.${verificar}` });
+    else if (Math.abs(c.cambio) >= cambioMinimo(p) && (c.valor < c.rango[0] || c.valor > c.rango[1])) salida.push({ ...base, tipo: "anomalia", magnitud: Math.abs(c.cambio), sentido: sentidoDe(p, c.cambio > 0), texto: `${frente}. Se compara con ${plural(c.anios, "año anterior", "años anteriores")}, con valores entre ${numero(c.rango[0])} y ${numero(c.rango[1])} ${unidad}.${verificar}` });
   }
   const dias = diasDelMes(mes);
   const n = actual?.n ?? 0;

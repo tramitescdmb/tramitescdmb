@@ -242,7 +242,7 @@ export default async function NivelesPage({ searchParams }: { searchParams: Prom
           alto={220}
           datos={diasPorAnio(lista, periodo).map((a) => ({ etiqueta: a.anio, valores: a.dias }))}
           series={NIVELES.map((n) => ({ nombre: n.nombre, color: n.fondo }))}
-          vacio="Ningún día llegó al nivel de prevención en el periodo."
+          vacio="Ningún día alcanzó el nivel de prevención en el periodo."
         />
       </TarjetaTablero>
           ) },

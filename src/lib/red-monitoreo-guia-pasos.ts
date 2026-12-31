@@ -115,7 +115,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Episodios de contaminación del aire",
     sigue: "/red-monitoreo/rios",
     pasos: [
-      AQUI("Los días en que una estación llegó a los niveles de prevención, alerta o emergencia.", [["Nivel máximo por estación", "el más alto en esas fechas"], ["Registro de episodios", "la estación, las fechas y la duración"], ["Días por nivel", "número de días de cada uno"], ["Rangos de cada nivel", "valor inicial de cada uno"]]),
+      AQUI("Los días en que una estación alcanzó los niveles de prevención, alerta o emergencia.", [["Nivel máximo por estación", "el más alto en esas fechas"], ["Registro de episodios", "la estación, las fechas y la duración"], ["Días por nivel", "número de días de cada uno"], ["Rangos de cada nivel", "valor inicial de cada uno"]]),
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas, el contaminante y la estación.", haga: "Elija y pulse «Consultar»." },
       LISTA,
       DESCARGAS,
@@ -213,7 +213,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Simulador del ICA7",
     sigue: "/red-monitoreo/avanzado/procesamiento",
     pasos: [
-      AQUI("Cómo mejoraría el agua de una corriente si se redujera la contaminación. El ICA7 va de 0 a 1: más alto es mejor.", [["Reducción y respuesta del ICA7", "reducción aplicada y categoría resultante del agua"], ["Variables del punto", "qué es lo que más la afecta"], ["Efecto aguas abajo", "el cambio en los puntos que siguen"]]),
+      AQUI("Cómo mejoraría el agua de una corriente si se redujera la contaminación. El ICA7 se califica de 0 a 1; un valor mayor indica mejor calidad.", [["Reducción y respuesta del ICA7", "reducción aplicada y categoría resultante del agua"], ["Variables del punto", "las variables de mayor efecto"], ["Efecto aguas abajo", "el cambio en los puntos que siguen"]]),
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas de las muestras y la corriente (el río o la quebrada).", haga: "Elija y pulse «Consultar»." },
       LISTA,
     ],

@@ -39,7 +39,7 @@ export function lecturaAnual(m: Mineria, c: Contexto): Lectura {
   const grafica =
     m.anios.length === 0
       ? "El periodo no tiene años con datos suficientes."
-      : `${recorrido}${estaciones.length > 1 && Math.min(...estaciones) < 0.9 * Math.max(...estaciones) ? ` El número de estaciones cambia entre ${Math.min(...estaciones)} y ${Math.max(...estaciones)} por año, y parte de la diferencia entre barras puede deberse a eso.` : ""}`.trim();
+      : `${recorrido}${estaciones.length > 1 && Math.min(...estaciones) < 0.9 * Math.max(...estaciones) ? ` El número de estaciones cambia entre ${Math.min(...estaciones)} y ${Math.max(...estaciones)} por año, lo que puede influir en la diferencia entre barras.` : ""}`.trim();
   const sobre = p.limiteAnual === undefined ? [] : m.anios.filter((a) => a.valor > p.limiteAnual!);
   const meta =
     p.limiteAnual2030 === undefined || !ultimo || k
