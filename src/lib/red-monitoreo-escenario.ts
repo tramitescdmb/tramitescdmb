@@ -1,3 +1,4 @@
+import { partes, type Partes } from "@/lib/red-monitoreo-partes";
 import { kilos, reduccionMinima } from "@/lib/red-monitoreo-cargas-texto";
 import { lista, plural } from "@/lib/red-monitoreo-formato";
 import type { CargaPunto, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
@@ -23,18 +24,15 @@ export function reduccionPara(exceden: PuntoEscenario[], parte: number): number 
 
 const corrientes = (ps: PuntoEscenario[]) => [...new Set(ps.map((p) => p.corriente))];
 
-export function interpretarEscenario(lugar: string, puntos: PuntoEscenario[], reduccion: number): string[] {
+export function interpretarEscenario(lugar: string, puntos: PuntoEscenario[], reduccion: number): Partes {
   const r = simular(puntos, reduccion);
-  if (!r.exceden.length) return [`Ningún punto de ${lugar} supera su carga máxima: no se requiere reducir la DBO5.`];
+  if (!r.exceden.length) return partes(`Ningún punto de ${lugar} supera su carga máxima de DBO5.`, "Por lo anterior, no se requiere reducir la carga de materia orgánica.", "En consecuencia, se recomienda mantener el muestreo con caudal.");
   const peor = r.exceden.at(-1)!;
-  return [
-    reduccion === 0
-      ? `Sin reducir la carga, ${r.exceden.length} de ${plural(r.total, "punto evaluado", "puntos evaluados")} ${r.exceden.length === 1 ? "supera" : "superan"} su carga máxima: los kilogramos de DBO5 que la corriente puede transportar al día sin incumplir su objetivo de calidad.`
-      : `Según la última muestra, ${r.cumplian} de ${plural(r.total, "punto", "puntos")} ${r.cumplian === 1 ? "está" : "están"} dentro de su carga máxima: los kilogramos de DBO5 que la corriente puede transportar al día sin incumplir su objetivo de calidad. Si la carga bajara ${reduccion} % en cada punto, serían ${r.cumplen}.`,
-    ...(r.pasan.length ? [`Con esa reducción, ${plural(r.pasan.length, "punto más quedaría", "puntos más quedarían")} dentro de su carga máxima: ${lista(r.pasan.length > 8 ? corrientes(r.pasan) : r.pasan.map((p) => `${p.codigo} (${p.corriente})`))}.`] : []),
-    ...(r.faltan.length
-      ? [`${r.faltan.length === 1 ? "Un punto seguiría" : `${r.faltan.length} puntos seguirían`} por encima. ${peor.codigo} (${peor.corriente}) requiere la mayor reducción: el ${peor.necesita} %, de ${kilos(peor.kg)} a ${kilos(peor.admite)} kg de DBO5 al día.`]
-      : ["Con esa reducción, ningún punto superaría su carga máxima."]),
-    "El cálculo usa el caudal y la DBO5 de la última muestra de cada punto. No establece las obras necesarias para lograr la reducción ni su efecto aguas abajo.",
-  ];
+  return partes(
+    `${reduccion === 0 ? `Sin reducir la carga, ${r.exceden.length} de ${plural(r.total, "punto evaluado", "puntos evaluados")} ${r.exceden.length === 1 ? "supera" : "superan"} su carga máxima.` : `Según la última muestra, ${r.cumplian} de ${plural(r.total, "punto", "puntos")} ${r.cumplian === 1 ? "está" : "están"} dentro de su carga máxima; con una reducción del ${reduccion} % en cada punto, serían ${r.cumplen}.`}${r.pasan.length ? ` Con esa reducción pasarían a cumplir: ${lista(r.pasan.length > 8 ? corrientes(r.pasan) : r.pasan.map((p) => `${p.codigo} (${p.corriente})`))}.` : ""}`,
+    r.faltan.length
+      ? `Por lo anterior, ${r.faltan.length === 1 ? "un punto seguiría" : `${r.faltan.length} puntos seguirían`} por encima de su carga máxima. ${peor.codigo} (${peor.corriente}) requiere la mayor reducción: el ${peor.necesita} %, de ${kilos(peor.kg)} a ${kilos(peor.admite)} kg de DBO5 al día.`
+      : "Por lo anterior, con esa reducción ningún punto superaría su carga máxima.",
+    `En consecuencia, la meta de reducción se define por corriente, iniciando por ${peor.corriente}. El cálculo usa la última muestra de cada punto y no establece las obras necesarias ni su efecto aguas abajo.`,
+  );
 }

@@ -1,3 +1,7 @@
+import { TresPartes } from "@/components/red-monitoreo/TresPartes";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
+import { interpretarCumplimiento, interpretarUltima } from "@/lib/red-monitoreo-interpretacion";
+import type { Partes } from "@/lib/red-monitoreo-partes";
 import Link from "next/link";
 import { ArrowRight, ClipboardCheck, Lightbulb, Target, TriangleAlert } from "lucide-react";
 import type { Rango } from "@/lib/red-monitoreo";
@@ -14,14 +18,14 @@ import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 const TEMAS: ClaveVista[] = ["agua", "lluvia", "incendios", "territorio"];
 
-export function InterpretacionLugar({ lugar, lecturas, fechas }: { lugar: string; lecturas: Record<ClaveVista, string[]>; fechas: Record<ClaveVista, string> }) {
+export function InterpretacionLugar({ lugar, lecturas, fechas }: { lugar: string; lecturas: Record<ClaveVista, Partes | null>; fechas: Record<ClaveVista, string> }) {
   return (
     <TarjetaTablero icon={Lightbulb} titulo={`Interpretación de los datos de ${lugar}`} className="print:break-inside-auto!">
       <dl className="grid gap-x-8 gap-y-4 md:grid-cols-2 print:grid-cols-2">
-        {TEMAS.filter((k) => lecturas[k].length > 0).map((k) => (
+        {TEMAS.flatMap((k) => (lecturas[k] ? [[k, lecturas[k]] as const] : [])).map(([k, lectura]) => (
           <div key={k} className="print:break-inside-avoid">
             <dt className="text-sm font-semibold text-stone-900">{VISTAS_RELIEVE[k].nombre}{fechas[k] && <span className="font-normal text-stone-600">, {fechas[k]}</span>}</dt>
-            {lecturas[k].map((t) => <dd key={t} className="text-sm leading-relaxed text-stone-700">{t}</dd>)}
+            <dd className="mt-0.5 text-sm leading-relaxed text-stone-700"><TresPartes de={lectura} /></dd>
           </div>
         ))}
       </dl>
@@ -34,7 +38,7 @@ export function CumplimientoPuntos({ lugar, municipio, evaluados, rango, periodo
   if (!evaluados.length || !rango)
     return (
       <TarjetaTablero icon={Target} titulo={`Objetivos de calidad del agua en ${lugar}`}>
-        <p className="text-sm text-stone-700">{municipio ?? "La jurisdicción"} no tiene en estas fechas puntos de monitoreo con objetivo de calidad.</p>
+        <Interpretacion lectura={{ resultado: `${municipio ?? "La jurisdicción"} no tiene en estas fechas puntos de monitoreo con objetivo de calidad.`, significado: "Por lo anterior, no es posible evaluar el cumplimiento.", seguimiento: "En consecuencia, se recomienda mantener el muestreo y ampliar el periodo consultado." }} className="rounded-md" />
       </TarjetaTablero>
     );
   const tramos = evaluados.slice(0, max);
@@ -46,6 +50,7 @@ export function CumplimientoPuntos({ lugar, municipio, evaluados, rango, periodo
       className="print:break-inside-auto!"
       detalle={<Presentacion item={{ algoritmo: "Porcentaje de resultados que cumplen el objetivo de calidad del tramo", mide: "Resultados de laboratorio y de campo que cumplen, sobre los evaluados, de menor a mayor.", objetivo: `Identificar los puntos de las corrientes de ${municipio ? "este municipio" : "la jurisdicción"} que requieren atención y el parámetro crítico de cada uno.` }} />}
     >
+      <Interpretacion lectura={interpretarCumplimiento(evaluados)} className="mb-4 rounded-md" />
       <Extenso key={lugar} total={plural(tramos.length, "punto", "puntos")}>
         <table className="w-full text-sm">
           <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
@@ -85,11 +90,12 @@ export function UltimaMedicion({ lugar, puntos }: { lugar: string; puntos: Punto
   if (!puntos.length)
     return (
       <TarjetaTablero icon={ClipboardCheck} titulo={`Última medición de cada punto en ${lugar}`}>
-        <p className="text-sm text-stone-700">Sin mediciones del aire ni del agua en {lugar} en el periodo.</p>
+        <Interpretacion lectura={{ resultado: `Sin mediciones del aire ni del agua en ${lugar} en el periodo.`, significado: "Por lo anterior, no es posible describir el estado de sus puntos.", seguimiento: "En consecuencia, se recomienda ampliar el periodo o programar la medición." }} className="rounded-md" />
       </TarjetaTablero>
     );
   return (
     <TarjetaTablero icon={ClipboardCheck} titulo={`Última medición de cada punto en ${lugar}`} className="print:break-inside-auto!">
+      <Interpretacion lectura={interpretarUltima(lugar, puntos)} className="mb-4 rounded-md" />
       <Extenso key={lugar} total={plural(puntos.length, "punto", "puntos")}>
       <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
         {puntos.map((x) => (

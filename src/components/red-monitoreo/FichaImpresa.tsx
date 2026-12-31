@@ -1,3 +1,4 @@
+import type { Partes } from "@/lib/red-monitoreo-partes";
 import type { ReactNode } from "react";
 import { MapPin } from "lucide-react";
 import type { Rango } from "@/lib/red-monitoreo";
@@ -20,7 +21,7 @@ import { Sustento } from "@/components/red-monitoreo/Sustento";
 /** En toda la jurisdicción hay más de cien puntos evaluados: el PDF trae los de menor cumplimiento. */
 const MAX_PUNTOS = 20;
 
-type Props = { p: Panorama; f: FilaMunicipio; periodo: Rango | null; cifras: DatoPanel[]; lecturas: Record<ClaveVista, string[]>; fechas: Record<ClaveVista, string>; detalle: Bloque[]; sismos: ReactNode; calculos: Calculo[]; interno: boolean };
+type Props = { p: Panorama; f: FilaMunicipio; periodo: Rango | null; cifras: DatoPanel[]; lecturas: Record<ClaveVista, Partes | null>; fechas: Record<ClaveVista, string>; detalle: Bloque[]; sismos: ReactNode; calculos: Calculo[]; interno: boolean };
 
 /** La ficha del lugar elegido, para el PDF: el mapa fijo, las cifras y todos los resultados seguidos. En pantalla no sale. */
 export function FichaImpresa({ p, f, periodo, cifras, lecturas, fechas, detalle, sismos, calculos, interno }: Props): ReactNode {
@@ -31,7 +32,7 @@ export function FichaImpresa({ p, f, periodo, cifras, lecturas, fechas, detalle,
   const focos = de(p.focos);
   const evaluados = de(p.prioridades);
   const categorias = [...new Map(puntos.map((x) => [x.categoria.nombre, x.categoria])).values()];
-  const carga = { lugar, puntos, frases: lecturas.carga, interno, conMunicipio: !m, conLectura: true };
+  const carga = { lugar, puntos, lectura: lecturas.carga, interno, conMunicipio: !m };
   return (
     <div className="hidden space-y-5 print:block">
       <EncabezadoImpreso filas={[[m ? "Municipio" : "Territorio", m ?? "Jurisdicción de la CDMB, 13 municipios"], ["Periodo", fechas.relieve.replace("Datos usados: ", "")], ["Fuentes", `Red de monitoreo de la CDMB, NASA IMERG, NASA FIRMS, IDEAM${sismos ? ", USGS, Observatorio Sismológico" : ""}`]]} />

@@ -1,3 +1,4 @@
+import { partes, type Partes } from "@/lib/red-monitoreo-partes";
 import { parametroDe } from "@/lib/red-monitoreo";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { corrienteDe, cumplimiento, tramoDe } from "@/lib/red-monitoreo-rios";
@@ -116,35 +117,32 @@ export const puntosDe = (c: Pick<Cambio, "antes" | "ahora">) => Math.floor(parte
 export const conSigno = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
 
 /** Qué quiere decir la comparación de un lugar. */
-export function interpretarAvance(lugar: string, puntos: PuntoAvance[], base: string, actual: string): string[] {
+export function interpretarAvance(lugar: string, puntos: PuntoAvance[], base: string, actual: string): Partes {
   const total = avanceTotal(puntos, base);
-  if (!total) return [`Sin puntos de ${lugar} con los mismos parámetros en las dos fechas: no es posible establecer si la calidad del agua cambió.`];
+  if (!total) return partes(`Sin puntos de ${lugar} con los mismos parámetros en ${base} y en ${actual}.`, "Por lo anterior, no es posible establecer si la calidad del agua cambió.", "En consecuencia, se recomienda muestrear los mismos puntos y parámetros en las dos fechas.");
   const corrientes = avanceCorrientes(puntos, base);
   const de = (s: Sentido) => corrientes.filter((c) => c.sentido === s);
   const [mejor, peor] = [de("mejora").at(-1), de("desmejora")[0]];
-  const por = (c: AvanceCorriente, sube: boolean) => { const p = sube ? c.parametros[0] : c.parametros.at(-1)!; return p.cambio === 0 ? "" : ` Parámetro con mayor ${sube ? "aumento" : "reducción"} de cumplimiento: ${p.nombre}, de ${textoCambio(p)} (${textoConteo(p)} resultados).`; };
+  const por = (c: AvanceCorriente, sube: boolean) => { const p = sube ? c.parametros[0] : c.parametros.at(-1)!; return p.cambio === 0 ? "" : `, con su mayor ${sube ? "aumento" : "reducción"} en ${p.nombre}, de ${textoCambio(p)} (${textoConteo(p)} resultados)`; };
   const completas = corrientes.filter((c) => c.sentido !== "poco" && c.ahora[0] === c.ahora[1]).map((c) => c.corriente);
   const comparados = corrientes.reduce((t, c) => t + c.puntos.length, 0);
-  return [
-    `Base de la comparación: ${plural(comparados, "punto muestreado", "puntos muestreados")} en las dos fechas.`,
-    ...(mejor ? [`Corriente con mayor mejora: ${mejor.corriente}.${por(mejor, true)}`] : ["Sin mejora demostrada en las corrientes comparadas."]),
-    ...(peor ? [`Corriente con mayor desmejora: ${peor.corriente}.${por(peor, false)}`] : ["Sin desmejora demostrada en las corrientes comparadas."]),
-    ...(de("poco").length ? [`Corrientes con resultados insuficientes para concluir: ${lista(de("poco").map((c) => c.corriente))}.`] : []),
-    ...(completas.length ? [`Corrientes con el 100 % de los resultados comparados dentro del objetivo en ${actual}: ${lista(completas)}.`] : []),
-    "El número de muestras por año es reducido, los meses de muestreo difieren y la lluvia modifica los resultados; por lo anterior, la causa de un cambio se verifica en campo.",
-  ];
+  return partes(
+    `Se comparan ${plural(comparados, "punto muestreado", "puntos muestreados")} en ${base} y en ${actual}. ${mejor ? `La mayor mejora es la de ${mejor.corriente}${por(mejor, true)}` : "No hay una mejora demostrada"}. ${peor ? `La mayor desmejora es la de ${peor.corriente}${por(peor, false)}` : "No hay una desmejora demostrada"}.${completas.length ? ` Cumplen el 100 % de los resultados comparados en ${actual}: ${lista(completas)}.` : ""}`,
+    `Por lo anterior, ${peor ? `${peor.corriente} es la corriente que requiere atención` : mejor ? "la calidad del agua mejoró en las corrientes con cambio demostrado" : "no se demuestra un cambio de la calidad del agua entre las dos fechas"}.${de("poco").length ? ` En ${lista(de("poco").map((c) => c.corriente))} los resultados son insuficientes para concluir.` : ""}`,
+    "En consecuencia, se recomienda verificar la causa en campo, porque el número de muestras por año es reducido, los meses de muestreo difieren y la lluvia modifica los resultados.",
+  );
 }
 
-/** Lo mismo, en un punto. */
-export function interpretarPuntoAvance(p: PuntoAvance, base: string, actual: string): string[] {
+/** Lo mismo, en un punto. Null si el punto no tiene con qué compararse. */
+export function interpretarPuntoAvance(p: PuntoAvance, base: string, actual: string): Partes | null {
   const c = avancePunto(p, base);
-  if (!c) return [];
+  if (!c) return null;
   const [sube, baja] = [c.parametros.filter((x) => x.cambio > 0), c.parametros.filter((x) => x.cambio < 0)];
   const incumplen = c.parametros.filter((x) => x.ahora[0] < x.ahora[1]);
-  return [
-    `Resultados que cumplen en ${p.codigo} (${p.corriente}): ${c.antes[0]} de ${c.antes[1]} en ${base} y ${c.ahora[0]} de ${c.ahora[1]} en ${actual}. ${c.sentido === "poco" ? "El número de resultados es insuficiente para concluir." : c.sentido === "igual" ? "Con ese número de resultados, la diferencia no es concluyente." : `${SENTIDOS[c.sentido].criterio}.`}`,
-    ...(sube.length ? [`Parámetros con aumento de cumplimiento: ${lista(sube.map((x) => `${x.nombre} (${textoConteo(x)})`))}.`] : []),
-    ...(baja.length ? [`Parámetros con reducción de cumplimiento: ${lista(baja.map((x) => `${x.nombre} (${textoConteo(x)})`))}.`] : []),
-    incumplen.length ? `Parámetros por fuera de su objetivo en ${actual}: ${lista(incumplen.map((x) => x.nombre))}.` : `En ${actual} todos los parámetros comparados cumplen su objetivo.`,
-  ];
+  const criterio = SENTIDOS[c.sentido].criterio;
+  return partes(
+    `En ${p.codigo} (${p.corriente}) cumplen ${c.antes[0]} de ${c.antes[1]} resultados en ${base} y ${c.ahora[0]} de ${c.ahora[1]} en ${actual}.${sube.length ? ` Aumentó el cumplimiento de ${lista(sube.map((x) => `${x.nombre} (${textoConteo(x)})`))}.` : ""}${baja.length ? ` Disminuyó el de ${lista(baja.map((x) => `${x.nombre} (${textoConteo(x)})`))}.` : ""}`,
+    c.sentido === "poco" ? "Por lo anterior, el número de resultados es insuficiente para concluir." : c.sentido === "igual" ? "Por lo anterior, con ese número de resultados la diferencia no es concluyente." : `Por lo anterior, ${criterio[0].toLowerCase()}${criterio.slice(1)}.`,
+    incumplen.length ? `En consecuencia, se recomienda verificar en este punto los parámetros que no cumplen en ${actual}: ${lista(incumplen.map((x) => x.nombre))}.` : `En consecuencia, se recomienda mantener el muestreo: en ${actual} todos los parámetros comparados cumplen su objetivo.`,
+  );
 }

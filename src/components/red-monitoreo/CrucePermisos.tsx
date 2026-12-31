@@ -1,10 +1,11 @@
 "use client";
 
+import { plural } from "@/lib/red-monitoreo-formato";
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Stamp } from "lucide-react";
 import { balance, kilos } from "@/lib/red-monitoreo-cargas-texto";
-import { cercanos, CLASES, contar, interpretarCruce, ORDEN, porExceso, RADIOS, textoDistancia, type Clase, type Permisos, type PuntoCruce, type Radio } from "@/lib/red-monitoreo-cruce";
+import { cercanos, CLASES, contar, interpretarCruce, ORDEN, porExceso, RADIOS, textoDistancia, type Clase, type Permisos, type PuntoCruce, type Radio, type Cercano } from "@/lib/red-monitoreo-cruce";
 import { TarjetaTablero } from "@/components/tablero";
 import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
@@ -31,6 +32,8 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
   const orden = { sobran: sobran.length, lista: porExceso(sobran.length ? sobran : puntos).slice(0, MAX_PUNTOS) };
   const filas = orden.lista.map((p) => ({ p, cerca: cercanos(p, datos.permisos, km) }));
   if (!puntos.length) return null;
+  /** Una línea por punto: qué hacer donde sobra carga; donde no, qué hay cerca. */
+  const resumen = (p: PuntoCruce, cerca: Cercano[]) => { const r = interpretarCruce(p, cerca, km, false); return p.admite !== null && p.kg > p.admite ? r.seguimiento : r.resultado; };
   const boton = (activo: boolean) => `rounded px-3 py-1.5 text-[13px] font-medium ${activo ? "bg-cdmb-200 text-cdmb-950" : "text-stone-700 hover:bg-stone-100"}`;
   return (
     <TarjetaTablero icon={Stamp} titulo={`Trámites ambientales con resolución cerca ${unico ? "del punto" : "de los puntos de"} ${lugar}`} descripcion={unico ? undefined : orden.sobran ? `${orden.lista.length < orden.sobran ? `Los ${orden.lista.length} puntos con mayor exceso de carga, de ${orden.sobran}` : "Puntos que superan su carga máxima"}` : "Ningún punto supera su carga máxima: se muestran los puntos con menos margen"} className="print:break-inside-auto!">
@@ -59,11 +62,15 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
         <Interpretacion
           sobre={`trámites a ${km} km o menos`}
           className="mt-4 rounded-md"
-          frases={[
-            ...(orden.sobran ? ["Los vertimientos tienen prioridad, porque son las descargas autorizadas al agua. En cada uno se verifica el cumplimiento de lo autorizado y su ubicación aguas arriba del punto."] : []),
-            "Una concesión autoriza la captación de agua. Cuando está cerca de un punto que no cumple su objetivo de calidad, se verifica si la calidad del agua es apta para el uso autorizado.",
-            "La cercanía orienta la prioridad de revisión de los expedientes; no demuestra que el trámite aporte la carga.",
-          ]}
+          lectura={{
+            resultado: `${orden.sobran ? `${plural(orden.sobran, "punto supera", "puntos superan")} su carga máxima. ` : ""}Se revisan los trámites con resolución a ${km} km o menos de ${plural(filas.length, "punto", "puntos")}.`,
+            significado: orden.sobran
+              ? "Por lo anterior, los vertimientos tienen prioridad, porque son las descargas autorizadas al agua; una concesión autoriza captar agua, no descargarla."
+              : "Por lo anterior, los trámites cercanos son una referencia: una concesión autoriza captar agua, no descargarla.",
+            seguimiento: orden.sobran
+              ? "En consecuencia, se verifica en cada vertimiento que cumpla lo autorizado y que esté aguas arriba del punto. La cercanía no demuestra que el trámite aporte la carga."
+              : "En consecuencia, no se requiere una revisión prioritaria de expedientes.",
+          }}
         />
       )}
       <ol className="mt-4 space-y-3">
@@ -88,11 +95,11 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
                   ))}
                 </ul>
               </div>
-              {!unico && vistos.length === 0 && <p className="border-t border-stone-200 bg-cdmb-50 px-4 py-2 text-sm text-stone-800 [print-color-adjust:exact]">{interpretarCruce(p, cerca, km, false)[0]}</p>}
+              {!unico && vistos.length === 0 && <p className="border-t border-stone-200 bg-cdmb-50 px-4 py-2 text-sm text-stone-800 [print-color-adjust:exact]">{resumen(p, cerca)}</p>}
               {vistos.length > 0 && (
                 <details open={unico} className="group border-t border-stone-200">
                   <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-2 text-xs font-semibold text-cdmb-700 hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
-                    {!unico && <span className="min-w-0 flex-1 text-sm font-normal text-stone-800">{interpretarCruce(p, cerca, km, false)[0]}</span>}
+                    {!unico && <span className="min-w-0 flex-1 text-sm font-normal text-stone-800">{resumen(p, cerca)}</span>}
                     <span className="flex flex-none items-center gap-1.5">Ver {vistos.length === 1 ? "el trámite" : `los ${vistos.length} trámites`}{clase && ` de ${CLASES[clase].nombre.toLowerCase()}`}
                     <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden /></span>
                   </summary>

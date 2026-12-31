@@ -81,7 +81,7 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
           </ol></Extenso>
         </>
       )}
-      <Interpretacion frases={todos.length ? interpretarEscenario(donde, suyos, reduccion) : [`Ningún punto de ${lugar} tiene carga y objetivo de calidad para comparar en estas fechas.`]} className="mt-4 rounded-md" />
+      <Interpretacion lectura={todos.length ? interpretarEscenario(donde, suyos, reduccion) : { resultado: `Ningún punto de ${lugar} tiene carga y objetivo de calidad para comparar.`, significado: "Por lo anterior, no es posible simular una reducción.", seguimiento: "En consecuencia, se recomienda medir el caudal y la DBO5 en los puntos con objetivo de calidad." }} className="mt-4 rounded-md" />
       {peor && (
         <Plegado titulo={`Fórmula y cálculo en ${peor.codigo}`} className="mt-4">
           <Formula latex={tex`\begin{aligned} R_{min} &= \left(1 - \frac{C_{adm}}{C_c}\right) \times 100 \\ &= \left(1 - \frac{${peor.admite.toLocaleString("es-CO", { maximumFractionDigits: 1 }).replace(",", "{,}")}}{${peor.kg.toLocaleString("es-CO", { maximumFractionDigits: 1 }).replace(",", "{,}")}}\right) \times 100 \approx ${peor.necesita}\ \% \end{aligned}`} />

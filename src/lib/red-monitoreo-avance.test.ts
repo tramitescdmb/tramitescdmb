@@ -31,10 +31,11 @@ describe("avance entre años", () => {
 
   it("interpreta con cifras y deja dicho lo que no se puede concluir", () => {
     const t = interpretarAvance("la jurisdicción", puntos, "2021", "2025");
-    expect(t[0]).toBe("Base de la comparación: 3 puntos muestreados en las dos fechas.");
-    expect(t[1]).toContain("Corriente con mayor mejora: Río de Oro.");
-    expect(t[2]).toContain("Corriente con mayor desmejora: Río Frío.");
-    expect(t[3]).toBe("Corrientes con resultados insuficientes para concluir: Río Suratá.");
+    expect(t.resultado).toContain("Se comparan 3 puntos muestreados en 2021 y en 2025.");
+    expect(t.resultado).toContain("La mayor mejora es la de Río de Oro");
+    expect(t.resultado).toContain("La mayor desmejora es la de Río Frío");
+    expect(t.significado).toBe("Por lo anterior, Río Frío es la corriente que requiere atención. En Río Suratá los resultados son insuficientes para concluir.");
+    expect(t.seguimiento).toMatch(/^En consecuencia, /);
   });
 
   it("una muestra puede contar en el año y en el periodo, y los «menor que» sin conclusión no cuentan", () => {

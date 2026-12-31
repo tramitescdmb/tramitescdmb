@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { EstacionRed } from "./red-monitoreo-datos";
 import { componerInformeAgua, lecturaIca7, lecturaIcos, lecturaObjetivos } from "./red-monitoreo-informe-agua";
 import { informeAguaWord } from "./red-monitoreo-informe-agua-word";
-import { corrienteDe } from "./red-monitoreo-rios";
+import { corrienteDe, tramoDe } from "./red-monitoreo-rios";
 
 const punto = (codigo: string, nombre: string): EstacionRed => ({ id: `MDC:${codigo}`, red: "MDC", codigo, nombre, tipo: "Calidad", municipio: null, latitud: null, longitud: null });
 const dato = (codigo: string, parametro: string, fecha: string, valor: number) => ({ estacionId: `MDC:${codigo}`, parametro, fecha, valor, menorQue: false });
@@ -37,6 +37,9 @@ describe("informe de corrientes", () => {
     expect(corrienteDe("LB-01").nombre).toBe("Quebrada La Baja");
     expect(corrienteDe("PES-01").nombre).toBe("Afluentes del río Jordán");
     expect(corrienteDe("XX-1").nombre).toBe("Otras corrientes");
+    // El informe 2020-2025 los evalúa con el tramo 12; el Umpalá y el Jordán no tienen tramo asignado.
+    expect(["RL-09", "RL-10"].map((c) => tramoDe(c)?.objetivos.DBO5.max)).toEqual([30, 30]);
+    expect(["UP-01", "RJ-01", "QA-01", "QA-02", "PES-01"].map(tramoDe)).toEqual([null, null, null, null, null]);
     expect(corrienteDe("XX-1").orden).toBeGreaterThan(corrienteDe("PES-01").orden);
   });
 

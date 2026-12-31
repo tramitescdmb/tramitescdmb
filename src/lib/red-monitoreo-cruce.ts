@@ -1,3 +1,4 @@
+import { partes, type Partes } from "@/lib/red-monitoreo-partes";
 import { distanciaM } from "@/lib/negocios-verdes-medir";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { lista, plural } from "@/lib/red-monitoreo-formato";
@@ -59,19 +60,29 @@ export const porExceso = <T extends { kg: number; admite: number | null }>(punto
 
 export const textoDistancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("es-CO", { maximumFractionDigits: 1 })} km`);
 
-export function interpretarCruce(p: PuntoCruce, cerca: Permiso[], km: number, conExceso = true): string[] {
+export function interpretarCruce(p: PuntoCruce, cerca: Permiso[], km: number, conExceso = true): Partes {
   const n = (c: Clase) => cerca.filter((x) => x.clase === c).length;
   const sobra = p.admite !== null && p.kg > p.admite ? p.kg - p.admite : 0;
-  const exceso = conExceso ? `Exceso de ${kilos(sobra)} kg/día` : "";
-  if (!cerca.length) return [`Sin trámites con resolución registrados a ${km} km o menos.${sobra ? ` El exceso de carga es de ${kilos(sobra)} kg/día y su origen se determina en visita técnica.` : ""}`];
-  return [
-    ...(sobra ? [] : [`Trámites con resolución a ${km} km o menos: ${lista(contar(cerca).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))}.${!conExceso || p.admite === null ? "" : " El punto no presenta exceso de carga."}`]),
-    ...(!sobra && n("concesion") && !n("vertimiento") ? ["La concesión autoriza la captación de agua, no el vertimiento. Entre los trámites registrados no hay permisos de vertimiento."] : []),
-    ...(sobra
-      ? [n("vertimiento")
-          ? `${exceso && `${exceso}. `}Se recomienda verificar primero ${n("vertimiento") === 1 ? "el vertimiento registrado: si cumple lo autorizado y si descarga" : `los ${n("vertimiento")} vertimientos registrados: si cumplen lo autorizado y si descargan`} aguas arriba del punto.`
-          : `${exceso && `${exceso}. `}Sin permisos de vertimiento registrados a ${km} km o menos; por lo anterior, el origen de la carga se determina en visita técnica.`]
-      : []),
-    ...(sobra && n("concesion") ? [`${n("concesion") === 1 ? "La concesión de aguas de la zona puede" : `Las ${n("concesion")} concesiones de aguas de la zona pueden`} estar captando agua que no cumple el objetivo de calidad; por lo anterior, se recomienda comparar el uso autorizado con la calidad medida.`] : []),
-  ];
+  const tramites = cerca.length
+    ? `Trámites con resolución a ${km} km o menos: ${lista(contar(cerca).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))}.`
+    : `Sin trámites con resolución registrados a ${km} km o menos.`;
+  const resultado = `${tramites}${sobra && conExceso ? ` Exceso de carga: ${kilos(sobra)} kg/día.` : !sobra && conExceso && p.admite !== null ? " El punto no presenta exceso de carga." : ""}`;
+  const captan = n("concesion") ? ` ${n("concesion") === 1 ? "La concesión de aguas de la zona capta" : `Las ${n("concesion")} concesiones de aguas de la zona captan`} agua que puede no cumplir el objetivo de calidad; por esta razón, se compara el uso autorizado con la calidad medida.` : "";
+  if (sobra)
+    return n("vertimiento")
+      ? partes(
+          resultado,
+          "Por lo anterior, los vertimientos registrados son lo primero que se debe contrastar con el exceso de carga.",
+          `En consecuencia, se recomienda verificar ${n("vertimiento") === 1 ? "el vertimiento registrado: si cumple lo autorizado y si descarga" : `los ${n("vertimiento")} vertimientos registrados: si cumplen lo autorizado y si descargan`} aguas arriba del punto.${captan}`,
+        )
+      : partes(resultado, "Por lo anterior, no hay un vertimiento registrado en ese radio que se relacione con el exceso de carga.", `En consecuencia, el origen de la carga se determina en visita técnica.${captan}`);
+  return partes(
+    resultado,
+    !cerca.length
+      ? "Por lo anterior, no hay expedientes cercanos por revisar."
+      : n("concesion") && !n("vertimiento")
+        ? "Por lo anterior, entre los trámites cercanos no hay permisos de vertimiento; la concesión autoriza la captación de agua, no la descarga."
+        : "Por lo anterior, hay actividades con trámite cerca del punto, sin que la cercanía demuestre que aporten carga.",
+    "En consecuencia, no se requiere una revisión prioritaria de expedientes para este punto.",
+  );
 }

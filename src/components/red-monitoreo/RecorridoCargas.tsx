@@ -1,5 +1,6 @@
 "use client";
 
+import { TresPartes } from "@/components/red-monitoreo/TresPartes";
 import { Fragment, useState } from "react";
 import { Waves } from "lucide-react";
 import { parametroDe } from "@/lib/red-monitoreo";
@@ -91,7 +92,7 @@ export function RecorridoCargas({ recorridos, municipio, punto, interno, inicio 
           <li key={texto} className="flex items-center gap-1.5"><span className="h-3 w-3 flex-none rounded-sm [print-color-adjust:exact]" style={{ backgroundColor: color }} aria-hidden />{texto}</li>
         ))}
       </ul>
-      <Interpretacion className="mt-4 rounded-md" frases={[...lectura.recorrido, ...lectura.repeticion, ...(c.admisibles.length ? lectura.admite : [])]} />
+      <Interpretacion className="mt-4 rounded-md" lectura={lectura} />
       <div className="mt-4 space-y-2">
         <Plegado opcional titulo="Cálculo de cada punto">
           <div className="overflow-x-auto">
@@ -119,7 +120,7 @@ export function RecorridoCargas({ recorridos, municipio, punto, interno, inicio 
                         <td className="px-3 py-2 text-right font-semibold text-stone-900">{x.menorQue && "< "}{kilos(x.carga)}</td>
                         <td className="whitespace-nowrap px-3 py-2 text-right">{i === 0 ? "Primer punto" : cambio === null ? "No se compara" : `${cambio > 0 ? "+" : "−"}${kilos(Math.abs(cambio))}`}</td>
                       </tr>
-                      <tr><td colSpan={6} className="pb-2.5 text-xs leading-relaxed text-stone-600">{interpretarCarga({ ...x, kg: x.carga, admite: c.admisibles.find((a) => a.codigo === x.codigo)?.admite ?? null }, CORTO[parametro])}</td></tr>
+                      <tr><td colSpan={6} className="pb-2.5 text-xs leading-relaxed text-stone-600"><TresPartes de={interpretarCarga({ ...x, kg: x.carga, admite: c.admisibles.find((a) => a.codigo === x.codigo)?.admite ?? null }, CORTO[parametro])} /></td></tr>
                     </Fragment>
                   );
                 })}

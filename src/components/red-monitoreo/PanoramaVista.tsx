@@ -1,5 +1,6 @@
 "use client";
 
+import { SEGUIMIENTO_PASADO, type Partes } from "@/lib/red-monitoreo-partes";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, LoaderCircle, Map as Plano, Maximize2, Minimize2, Mountain, X } from "lucide-react";
@@ -17,7 +18,7 @@ import { temasDe } from "@/lib/red-monitoreo-resumen-temas";
 import { ResumenTemas } from "@/components/red-monitoreo/ResumenTemas";
 import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import type { Bloque } from "@/lib/red-monitoreo-detalle";
-import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
+import { UnoALaVez, type Resultado } from "@/components/red-monitoreo/UnoALaVez";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { Emblema } from "@/components/red-monitoreo/Emblema";
 import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
@@ -51,7 +52,7 @@ type Props = {
   cifras: Record<string, DatoPanel[]>;
   subtitulos: Record<string, string>;
   /** Qué quieren decir las cifras, por lugar y por vista. */
-  interpretaciones: Record<string, Record<ClaveVista, string[]>>;
+  interpretaciones: Record<string, Record<ClaveVista, Partes | null>>;
   /** Qué muestra, para qué sirve y cómo se usa cada vista. */
   descripciones: Record<ClaveVista, Descripcion>;
   /** De qué fechas son los datos de cada vista. */
@@ -97,7 +98,21 @@ const ubicar = ({ id, lat, lon }: { id: string; lat: number; lon: number }) => (
 
 /** La Ficha ambiental: el mapa con sus temas, al lado las cifras de la jurisdicción o del municipio que se elija y, debajo, los resultados del tema. */
 /** En toda la jurisdicción hay más de cien puntos evaluados: Resumen trae los de menor cumplimiento. */
+/** Con un periodo pasado no se recomienda una actuación con esas cifras. */
+const conSeguimiento = (l: Partes | null, pasado: boolean): Partes | null => (l && pasado ? { ...l, seguimiento: SEGUIMIENTO_PASADO } : l);
 const MAX_PUNTOS = 20;
+
+/** La lista de la ficha se reúne por materia, para encontrar cada análisis. */
+const MATERIAS: [string, string[]][] = [
+  ["General", ["Situación por tema", "Estado por municipio", "Interpretación de los datos", "Comparación entre municipios", "Última medición de cada punto"]],
+  ["Calidad del agua", ["Cumplimiento por punto", "Cumplimiento por parámetro", "Tipo de contaminación", "Avance por parámetro", "Parámetros por verificar en cada punto"]],
+  ["Carga y caudal", ["Carga de materia orgánica (DBO5)", "Cálculo de la carga de DBO5", "Carga de sólidos, nitrógeno y fósforo", "Caudal y calidad del agua"]],
+  ["Territorio y clima", ["Diferencia acumulada de lluvia", "Puntos de calor por vereda", "Conservación del territorio", "Sismos"]],
+];
+const porMateria = (resultados: Resultado[]): Resultado[] => {
+  const nombrados = new Set(MATERIAS.flatMap(([, nombres]) => nombres));
+  return [...MATERIAS.flatMap(([grupo, nombres]) => nombres.flatMap((n) => resultados.filter((r) => r.nombre === n).map((r) => ({ ...r, grupo })))), ...resultados.filter((r) => !nombrados.has(r.nombre))];
+};
 
 export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, descripciones, fechas, prioridades, alDia, pasado, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, avance, detalles, caudal, inicio, sismos, periodos, impresa }: Props) {
   const [vista, setVista] = useState<ClaveVista>(inicio.vista);
@@ -223,11 +238,11 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       {enAvance && base && <AvanceCorrientes key={`${elegido}|${conAvance?.codigo}`} lugar={lugar} puntos={deAvance} base={base} actual={avance.actual} elegido={conAvance?.codigo} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
       {enCaudal && <CaudalPuntos lugar={lugar} filas={filasAforo} km={km} elegido={aforo?.punto.id} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
       {enZonas && <ZonasVisita lugar={lugar} zonas={zonas} elegida={zona} tramites={deZona} contarTramites={permisos && ((z) => tramitesDeZona(z, permisos.permisos))} alElegir={abrirZona} />}
-      <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} pasado={pasado} extras={enCarga ? extras : []} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
+      <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} pasado={pasado} extras={enCarga ? extras : []} lecturaCarga={interpretaciones[elegido ?? ""]?.carga ?? null} />
     </div>
   );
     const evaluados = prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio));
-  const cargaLugar = { lugar, puntos: puntos.filter((p) => (elegido ? p.municipio === elegido : p.municipio)), frases: interpretaciones[elegido ?? ""]?.carga ?? [], interno, conMunicipio: !elegido, conLectura: true };
+  const cargaLugar = { lugar, puntos: puntos.filter((p) => (elegido ? p.municipio === elegido : p.municipio)), lectura: interpretaciones[elegido ?? ""]?.carga ?? null, interno, conMunicipio: !elegido };
   const deSismos = sismos?.[elegido ?? ""];
   return (
     <>
@@ -355,8 +370,20 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
         <Interpretacion
           className="border-t border-stone-200"
           sobre={`${aforo ? `caudal de ${aforo.punto.codigo}` : enAvance ? `avance de ${conAvance?.codigo ?? lugar}${base ? `, ${base} frente a ${avance.actual}` : ""}` : zona ? `zona ${zona.n}, ${lugarDeZona(zona).municipio}` : punto ? (punto.nombre.includes(punto.codigo) ? punto.nombre : `${punto.codigo}, ${punto.nombre}`) : `${v.nombre.toLowerCase()} de ${lugar}`}${deFechas && `, ${deFechas}`}`}
-          // En carga, cuántos puntos superan su máximo y dónde está el mayor exceso lo dice el resumen de abajo.
-          frases={enCaudal ? (aforo ? interpretarPuntoCaudal(aforo, km) : interpretarCaudal(lugar, filasAforo, km)) : enAvance ? (base ? (conAvance ? interpretarPuntoAvance(conAvance, base, avance.actual) : interpretarAvance(lugar, deAvance, base, avance.actual)) : ["No hay un año anterior con el que se pueda comparar este periodo."]) : zona ? interpretarZona(zona, deZona) : punto ? [...interpretarPunto(punto, enCarga, periodo !== null), ...(cerca && cruce && !pasado ? interpretarCruce(cruce, cerca, km, false) : [])] : (interpretaciones[elegido ?? ""]?.[vista] ?? []).filter((_, i, xs) => !enCarga || xs.length < 3 || i !== 1)}
+          lectura={conSeguimiento(((): Partes | null => {
+          if (enCaudal) return aforo ? interpretarPuntoCaudal(aforo, km) : interpretarCaudal(lugar, filasAforo, km);
+          if (enAvance) {
+            if (!base) return { resultado: "No hay un año anterior con muestras para este periodo.", significado: "Por lo anterior, no es posible establecer si la calidad del agua cambió.", seguimiento: "En consecuencia, se recomienda mantener el muestreo anual en los mismos puntos." };
+            return conAvance ? interpretarPuntoAvance(conAvance, base, avance.actual) : interpretarAvance(lugar, deAvance, base, avance.actual);
+          }
+          if (zona) return interpretarZona(zona, deZona);
+          if (!punto) return interpretaciones[elegido ?? ""]?.[vista] ?? null;
+          const del = interpretarPunto(punto, enCarga, periodo !== null);
+          if (!cerca || !cruce || pasado) return del;
+          const tramites = interpretarCruce(cruce, cerca, km, false);
+          const sobra = cruce.admite !== null && cruce.kg > cruce.admite;
+          return { ...del, resultado: `${del.resultado} ${tramites.resultado}`, seguimiento: sobra ? tramites.seguimiento : del.seguimiento };
+          })(), pasado)}
         />
         <div className="flex gap-2 border-t border-stone-200 p-2.5">
           <a href="#analisis" className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-stone-300 px-2 py-2 text-sm font-medium text-cdmb-700 hover:bg-cdmb-50">
@@ -375,16 +402,16 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
     {vista === "relieve" && (
       <UnoALaVez
         rotulo="Resultados de la ficha"
-        resultados={[
+        resultados={porMateria([
           { nombre: "Situación por tema", icono: "Interpretación", contenido: <ResumenTemas pasado={pasado} lugar={lugar} periodo={fechas.relieve} temas={temas} alAbrir={(k) => { verTema(k); marco.current?.scrollIntoView({ behavior: "smooth" }); }} /> },
           { nombre: "Estado por municipio", icono: "Municipio", contenido: <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo: fechas.relieve, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} /> },
           { nombre: "Interpretación de los datos", icono: "Interpretación", contenido: <InterpretacionLugar lugar={lugar} lecturas={interpretaciones[elegido ?? ""]} fechas={fechas} /> },
           { nombre: "Cumplimiento por punto", icono: "Objetivos de calidad", contenido: <CumplimientoPuntos lugar={lugar} municipio={elegido} evaluados={evaluados} rango={rangoAgua} periodo={periodo} max={elegido ? Infinity : MAX_PUNTOS} /> },
-          { nombre: "Carga contaminante", contenido: <CargaLugar parte="comparacion" {...cargaLugar} /> }, { nombre: "Cálculo de la carga", icono: "Fórmula", contenido: <CargaLugar parte="calculo" {...cargaLugar} /> },
+          { nombre: "Carga de materia orgánica (DBO5)", icono: "Carga contaminante", contenido: <CargaLugar parte="comparacion" {...cargaLugar} /> }, { nombre: "Cálculo de la carga de DBO5", icono: "Fórmula", contenido: <CargaLugar parte="calculo" {...cargaLugar} /> },
           { nombre: "Última medición de cada punto", icono: "Último día con datos", contenido: <UltimaMedicion lugar={lugar} puntos={cargaLugar.puntos} /> },
           ...(deSismos ? [{ nombre: "Sismos", icono: "Sismos", contenido: deSismos }] : []),
           ...extras,
-        ]}
+        ])}
       />
     )}
     {sustentos[vista] && (

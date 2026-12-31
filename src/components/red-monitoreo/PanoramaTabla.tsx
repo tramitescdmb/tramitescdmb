@@ -9,6 +9,8 @@ import type { FilaMunicipio } from "@/lib/red-monitoreo-panorama";
 import { TablaColores } from "@/components/red-monitoreo/TablaColores";
 import { claseAgua, claseCarga, conservacion, SIN_DATO, VISTAS_RELIEVE, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
 import { TarjetaTablero } from "@/components/tablero";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
+import { interpretarEstado } from "@/lib/red-monitoreo-interpretacion";
 
 type Datos = { total: FilaMunicipio; municipios: FilaMunicipio[]; periodo: Rango | null; textoPeriodo: string; rangoAgua: Rango | null; rangoLluvia: Rango | null; lluviaPedida: boolean; rangoIncendios: Rango | null };
 
@@ -49,6 +51,7 @@ export function PanoramaTabla({ p, vista, elegido, alElegir }: { p: Datos; vista
   const columna = (v: ClaveVista) => `min-w-20 rounded px-1 py-1 font-medium ${v === vista ? "bg-cdmb-200 text-cdmb-950" : ""}`;
   return (
     <TarjetaTablero icon={MapPin} titulo="Estado ambiental de la jurisdicción y sus municipios" descripcion={`${p.textoPeriodo[0].toUpperCase()}${p.textoPeriodo.slice(1)}. Cada columna usa su propia escala de color, explicada debajo. Las del ICA y el ICA7 están encima del mapa`} className="print:break-inside-auto!">
+      <Interpretacion lectura={interpretarEstado(p.municipios)} className="mb-4 rounded-md" />
       <div className="overflow-x-auto">
         <table data-ancha className="w-full border-separate border-spacing-1 text-xs">
           <thead className="align-bottom text-stone-600">

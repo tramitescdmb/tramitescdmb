@@ -23,9 +23,9 @@ describe("situación por tema", () => {
     const vetas = fila("Vetas", { lluvia: { mm: 44, normal: 100 }, incendios: 1 });
     const municipios = [fila("Girón", { lluvia: { mm: 60, normal: 100 }, incendios: 1200 }), vetas];
     const todo = temasDe({ ...sin, municipios, lugar: fila("", { lluvia: { mm: 57, normal: 100 }, incendios: 1201 }) });
-    expect(todo.map((a) => [a.vista, a.cifra, a.critico])).toEqual([["lluvia", "43 %", "Toda la jurisdicción. La diferencia entre municipios es menor que el margen de error del satélite"], ["incendios", "100 %", "Girón, con 1.200 puntos de calor"]]);
+    expect(todo.map((a) => [a.vista, a.cifra, a.critico])).toEqual([["lluvia", "43 %", "El déficit se registra en toda la jurisdicción. La diferencia entre municipios es menor que el margen de error del satélite"], ["incendios", "100 %", "Girón, con 1.200 puntos de calor"]]);
     const [lluvia, ...otros] = temasDe({ ...sin, municipios, lugar: vetas });
-    expect(lluvia.critico).toBe("Todo el municipio");
+    expect(lluvia.critico).toBe("El déficit se registra en todo el municipio");
     expect(otros).toEqual([]);
   });
 
