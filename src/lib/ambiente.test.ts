@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { frenteANormal, MODULOS_AMBIENTE, ultimoMesCompleto, type MesEstacion, FOTOS_AMBIENTE } from "@/lib/ambiente";
+import { frenteANormal, MODULOS_AMBIENTE, ultimoMesCompleto, type MesEstacion, FOTOS_AMBIENTE, FOTOS_FAUNA, municipiosConRios } from "@/lib/ambiente";
 import { MODULOS_CONFIGURABLES } from "@/lib/modulos-visibles";
 
 const carpeta = "src/app/ambiente";
@@ -13,9 +13,10 @@ describe("micrositio del ambiente", () => {
   it("cada módulo tiene su página y su imagen", () => {
     for (const { clave } of MODULOS_AMBIENTE) {
       expect(archivos).toContain(`${clave}/page.tsx`);
-      expect(readFileSync(`public/ambiente/img/${clave}.svg`, "utf8")).toContain("<svg");
-      if (FOTOS_AMBIENTE[clave]) expect(readFileSync(`public/ambiente/fotos/${clave}.jpg`).length).toBeGreaterThan(10_000);
+      expect(FOTOS_AMBIENTE[clave].titulo).toBeTruthy();
+      expect(readFileSync(`public/ambiente/fotos/${clave}.jpg`).length).toBeGreaterThan(10_000);
     }
+    for (const { archivo } of FOTOS_FAUNA) expect(readFileSync(`public/ambiente/fotos/${archivo}.jpg`).length).toBeGreaterThan(10_000);
   });
   it("no ofrece descargas ni enlaces a la Red de monitoreo", () => {
     expect(codigo).not.toMatch(/["'`]\/(api|red-monitoreo)|download|csv/i);
@@ -31,6 +32,12 @@ describe("micrositio del ambiente", () => {
     expect(ultimoMesCompleto([fila("2026-10", 30), fila("2026-11", 12)], dias, 0.75)).toBe("2026-10");
     expect(ultimoMesCompleto([fila("2026-10", 30), fila("2026-11", 23)], dias, 0.75)).toBe("2026-11");
     expect(ultimoMesCompleto([fila("2026-11", 3)], dias, 0.75)).toBeNull();
+  });
+  it("agrupa los ríos por municipio", () => {
+    expect(municipiosConRios([{ nombre: "Río Tona", municipios: ["Tona", "Bucaramanga"] }, { nombre: "Río Frío", municipios: ["Bucaramanga"] }])).toEqual([
+      { municipio: "Bucaramanga", rios: ["Río Tona", "Río Frío"] },
+      { municipio: "Tona", rios: ["Río Tona"] },
+    ]);
   });
   it("compara la lluvia con lo normal", () => {
     expect(frenteANormal(100, 176)).toBe("43 % menos de lo normal");

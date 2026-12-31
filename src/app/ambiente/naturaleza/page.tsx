@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { MapaAmbiente, type CapaAmbiente } from "@/components/ambiente/MapaAmbiente";
 import { cifra, DosColumnas, Entrada, Nota, PaginaAmbiente, Tarjeta } from "@/components/ambiente/PaginaAmbiente";
-import { areasPublicas, HECTAREAS } from "@/lib/ambiente-datos";
+import { Barras } from "@/components/ambiente/Graficas";
+import { FOTOS_FAUNA } from "@/lib/ambiente";
+import { areasPublicas, HECTAREAS, NATURALEZA_MUNICIPIOS } from "@/lib/ambiente-datos";
 
 export const metadata: Metadata = { title: "Naturaleza" };
 const CAPAS: CapaAmbiente[] = ["areas", "paramos"];
@@ -41,6 +43,29 @@ const contenido = () => {
         <Nota>Una parte de los páramos también es área protegida; en el total se cuenta una sola vez.</Nota>
         <Nota>Fuentes: páramos delimitados por el Ministerio de Ambiente y Registro Único Nacional de Áreas Protegidas (RUNAP).</Nota>
       </DosColumnas>
+      <Tarjeta className="mt-6 sm:p-6">
+        <h2 className="text-xl font-bold text-cdmb-900">Páramo y área protegida en cada municipio</h2>
+        <p className="mt-1 text-sm text-stone-600">Hectáreas que son páramo, área protegida o las dos cosas.</p>
+        <div className="mt-4 gap-x-10 sm:columns-2 [&_li]:break-inside-avoid">
+          <Barras
+            color="#3f8f3a"
+            unidad="ha"
+            filas={NATURALEZA_MUNICIPIOS.map((m) => ({ nombre: m.municipio, valor: m.total, detalle: `${cifra(m.parte * 100)} % del municipio. Páramo: ${cifra(m.paramo)} ha. Área protegida: ${cifra(m.protegida)} ha.` }))}
+          />
+        </div>
+      </Tarjeta>
+      <h2 className="mt-8 text-2xl font-bold text-cdmb-900">Fauna silvestre</h2>
+      <ul className="mt-3 grid gap-4 sm:grid-cols-3">
+        {FOTOS_FAUNA.map((f) => (
+          <li key={f.archivo}>
+            <figure className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/ambiente/fotos/${f.archivo}.jpg`} alt="" loading="lazy" className="block aspect-[4/3] w-full object-cover" />
+              <figcaption className="p-3 text-sm text-stone-700">{f.titulo}. Foto: CDMB.</figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
     </>
   );
 };

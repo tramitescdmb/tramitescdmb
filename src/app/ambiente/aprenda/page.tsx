@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Entrada, PaginaAmbiente, Tarjeta } from "@/components/ambiente/PaginaAmbiente";
+import { rutaFoto } from "@/lib/ambiente";
 import { CATEGORIAS_ICA } from "@/lib/red-monitoreo";
 
 export const metadata: Metadata = { title: "Aprenda" };
@@ -31,6 +32,7 @@ const TEMAS = [
       ["Magnitud", "La energía que libera el sismo. Cada punto más equivale a unas 32 veces más energía."],
       ["Profundidad", "La distancia desde la superficie hasta donde empieza el sismo. Con la misma magnitud, uno profundo suele sentirse con menos fuerza."],
       ["Epicentro", "El lugar de la superficie que queda justo encima de donde empezó el sismo."],
+      ["Cómo se ubica", "Varias estaciones registran las ondas del sismo y con la hora de llegada a cada una se calcula dónde empezó."],
     ],
   },
   {
@@ -65,7 +67,7 @@ const contenido = () => (
       {TEMAS.map((t) => (
         <section key={t.modulo} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/ambiente/img/${t.modulo}.svg`} alt="" className="block aspect-[400/190] w-full" />
+          <img src={rutaFoto(t.modulo)} alt="" className="block aspect-[16/9] w-full object-cover" />
           <div className="p-5">
             <h2 className="text-xl font-bold text-cdmb-900">{t.titulo}</h2>
             <dl className="mt-2 space-y-3">
