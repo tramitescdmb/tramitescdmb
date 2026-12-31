@@ -35,7 +35,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
       { en: '[data-guia="leyenda"]', titulo: "Los colores", texto: "Significado de cada color del tema elegido." },
       { en: '[data-guia="panel"]', titulo: "Las cifras", texto: "Las de toda la jurisdicción o las del municipio elegido." },
       { en: '[data-guia="interpretacion"]', titulo: "La interpretación", texto: "Describe los resultados del mapa: cumplimiento, valor más desfavorable, límite y fecha de la muestra." },
-      { ...LISTA, texto: "Los resultados del tema elegido. Cada nombre abre uno." },
+      { ...LISTA, texto: "Los resultados del tema elegido. «Resumen» los reúne todos cuando se elige un municipio. Cada nombre abre uno." },
       { en: '[data-guia="descargas"]', titulo: "Descargar la ficha", texto: "«Ficha (PDF)» descarga la ficha del municipio elegido, o de toda la jurisdicción." },
     ],
   },

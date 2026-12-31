@@ -49,13 +49,13 @@ export default async function FichaPage({ searchParams }: { searchParams: Promis
   const deZonas = [...sustentoZonas(hoy), ...sustentoPanorama(hoy, totalJurisdiccion(hoy), null).filter((c) => c.vista === "carga" || c.titulo === "Objetivos de calidad del agua")];
   const filas = [total, ...p.municipios];
   const bloques = Object.values(detalles).flat();
-  const deVista = (k: ClaveVista) => (k === "zonas" ? deZonas : calculos.filter((c) => c.vista === k));
+  const deVista = (k: ClaveVista) => (k === "zonas" ? deZonas : k === "relieve" ? calculos : calculos.filter((c) => c.vista === k));
   const sustentos = Object.fromEntries((Object.keys(VISTAS_RELIEVE) as ClaveVista[]).map((k) => {
     const suyos = deVista(k);
     return [k, (
       <div key={k} className="space-y-6">
         {suyos.length > 0 && <Sustento interno={verTablas} calculos={suyos} />}
-        <CuerpoOrigen partes={partesDetalle(bloques.filter((b) => b.vista === k))} externas={EXTERNAS_VISTA[k]} sin={suyos.flatMap((c) => c.formulas.map((f) => f.latex))} />
+        <CuerpoOrigen partes={partesDetalle(bloques.filter((b) => k === "relieve" || b.vista === k))} externas={EXTERNAS_VISTA[k]} sin={suyos.flatMap((c) => c.formulas.map((f) => f.latex))} />
         {k === "relieve" && sismos && <CuerpoOrigen partes={[["Sismos", ORIGEN.sismos()], ["Movimiento del suelo", ORIGEN.sismosMovimiento()]]} />}
       </div>
     )];

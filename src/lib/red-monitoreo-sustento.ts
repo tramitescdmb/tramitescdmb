@@ -52,7 +52,7 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, rep
       titulo: "Carga en un punto",
       algoritmo: "Producto del caudal por la concentración, llevado a 24 horas",
       mide: `Kilogramos de ${nombre} que pasan por el punto en un día, si el caudal y la concentración de la muestra se mantuvieran.`,
-      objetivo: "Expresar en una misma unidad cuánta contaminación lleva la corriente en puntos con caudales distintos.",
+      objetivo: "Expresar en una misma unidad la contaminación que transporta la corriente en puntos con caudales distintos.",
       formulas: [
         { latex: tex`C_c = Q \times C \times 0{,}0036 \times t`, explica: "Fórmula del artículo 2.2.9.7.2.1 del Decreto 1076 de 2015, en el texto del Decreto 1553 de 2024. Con t = 24 horas, 0,0036 × 24 = 0,0864." },
       ],
@@ -87,7 +87,7 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, rep
       ? [{
           titulo: "Carga máxima de un punto",
           algoritmo: "Carga admisible con el objetivo de calidad del tramo",
-          mide: `Kilogramos por día de ${nombre} que el punto lleva de más, o que le faltan para llegar a su carga máxima.`,
+          mide: `Kilogramos por día de ${nombre} de exceso sobre la carga máxima del punto, o de margen hasta alcanzarla.`,
           objetivo: "Convertir el objetivo de calidad en una meta en kilogramos por día.",
           formulas: [
             { latex: tex`C_{adm} = Q \times C_{obj} \times 0{,}0036 \times t`, explica: "La misma fórmula de la carga, con la concentración que fija el objetivo en lugar de la medida." },

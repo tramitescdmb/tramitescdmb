@@ -29,8 +29,8 @@ export function interpretarEscenario(lugar: string, puntos: PuntoEscenario[], re
   const peor = r.exceden.at(-1)!;
   return [
     reduccion === 0
-      ? `Sin reducir la carga, ${r.exceden.length} de ${plural(r.total, "punto evaluado", "puntos evaluados")} ${r.exceden.length === 1 ? "supera" : "superan"} su carga máxima: los kilogramos de DBO5 que puede llevar al día sin incumplir su objetivo de calidad.`
-      : `Según la última muestra, ${r.cumplian} de ${plural(r.total, "punto", "puntos")} ${r.cumplian === 1 ? "está" : "están"} dentro de su carga máxima: los kilogramos de DBO5 que puede llevar al día sin incumplir su objetivo de calidad. Si la carga bajara ${reduccion} % en cada punto, serían ${r.cumplen}.`,
+      ? `Sin reducir la carga, ${r.exceden.length} de ${plural(r.total, "punto evaluado", "puntos evaluados")} ${r.exceden.length === 1 ? "supera" : "superan"} su carga máxima: los kilogramos de DBO5 que la corriente puede transportar al día sin incumplir su objetivo de calidad.`
+      : `Según la última muestra, ${r.cumplian} de ${plural(r.total, "punto", "puntos")} ${r.cumplian === 1 ? "está" : "están"} dentro de su carga máxima: los kilogramos de DBO5 que la corriente puede transportar al día sin incumplir su objetivo de calidad. Si la carga bajara ${reduccion} % en cada punto, serían ${r.cumplen}.`,
     ...(r.pasan.length ? [`Con esa reducción, ${plural(r.pasan.length, "punto más quedaría", "puntos más quedarían")} dentro de su carga máxima: ${lista(r.pasan.length > 8 ? corrientes(r.pasan) : r.pasan.map((p) => `${p.codigo} (${p.corriente})`))}.`] : []),
     ...(r.faltan.length
       ? [`${r.faltan.length === 1 ? "Un punto seguiría" : `${r.faltan.length} puntos seguirían`} por encima. ${peor.codigo} (${peor.corriente}) es el que más debe bajar: el ${peor.necesita} %, de ${kilos(peor.kg)} a ${kilos(peor.admite)} kg de DBO5 al día.`]
