@@ -30,7 +30,7 @@ describe("lecturas de la minería de datos", () => {
   it("con menos de cinco años no presenta un cambio y avisa el año parcial", () => {
     const anios = [11.6, 12, 11.5, 11.9].map((valor, i) => ({ anio: 2023 + i, valor, n: 300 }));
     const l = lecturaAnual({ ...vacia, anios, hasta: "2026-10-31" }, contexto);
-    expect(l.interpretacion).toContain("Con menos de 5 no se puede afirmar que haya una tendencia");
+    expect(l.significado).toContain("no es posible establecer una tendencia: se requieren 5");
     expect(l.interpretacion).not.toContain("%");
     expect(l.resultado).toContain("El año 2026 es parcial: tiene datos hasta el 31 de octubre de 2026.");
   });
