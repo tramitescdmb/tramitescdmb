@@ -7,6 +7,7 @@ import { IconArrowLeft, IconChevronDown, IconSettings } from "@tabler/icons-reac
 import { useMenuModulo } from "@/components/MenuModulo";
 import { SubmenuModulo } from "@/components/SubmenuModulo";
 import { EVENTO_AVISOS, ultimosAvisos } from "@/components/CampanaAvisos";
+import { NOMBRE_AMBIENTE, RUTA_AMBIENTE } from "@/lib/ambiente";
 import { RUTAS_DASHBOARD, itemActivo } from "@/lib/menu";
 import {
   IconFileCertificate,
@@ -29,6 +30,7 @@ import {
   IconFileText,
   IconLeaf,
   IconChartLine,
+  IconMountain,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
 
@@ -54,6 +56,7 @@ export const ITEM_CORRESPONDENCIA: Item = { href: "/correspondencia/panel", labe
 export const ITEM_MEMORANDOS: Item = { href: "/memorandos", label: "Memorandos", icon: IconFileText, prefijo: "/memorandos", color: "196 181 253" };
 export const ITEM_NEGOCIOS_VERDES: Item = { href: "/negocios-verdes/admin", label: "Negocios Verdes", icon: IconLeaf, prefijo: "/negocios-verdes/admin", color: "190 242 100" };
 export const ITEM_RED_MONITOREO: Item = { href: "/red-monitoreo/panorama", label: "Red de monitoreo", icon: IconChartLine, prefijo: "/red-monitoreo", color: "103 232 249" };
+export const ITEM_AMBIENTE: Item = { href: RUTA_AMBIENTE, label: NOMBRE_AMBIENTE, icon: IconMountain, prefijo: RUTA_AMBIENTE, color: "94 234 212" };
 export const ITEM_CONTRATACION: Item = { href: "/contratacion/panel", label: "GECON", icon: IconBriefcase, prefijo: "/contratacion", color: "253 186 116" };
 
 export const ITEMS_ADMIN: Item[] = [
@@ -92,6 +95,7 @@ export function SidebarNav({
   mostrarMemorandos = false,
   mostrarNegociosVerdes = false,
   mostrarRedMonitoreo = false,
+  mostrarAmbiente = false,
   colapsado = false,
 }: {
   esAdmin: boolean;
@@ -103,6 +107,7 @@ export function SidebarNav({
   mostrarMemorandos?: boolean;
   mostrarNegociosVerdes?: boolean;
   mostrarRedMonitoreo?: boolean;
+  mostrarAmbiente?: boolean;
   colapsado?: boolean;
 }) {
   const pathname = usePathname();
@@ -153,6 +158,7 @@ export function SidebarNav({
     ...(mostrarSinca ? [ITEM_HISTORICO] : []),
     ...(mostrarNegociosVerdes ? [ITEM_NEGOCIOS_VERDES] : []),
     ...(mostrarRedMonitoreo ? [ITEM_RED_MONITOREO] : []),
+    ...(mostrarAmbiente ? [ITEM_AMBIENTE] : []),
   ];
 
   return (

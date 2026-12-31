@@ -81,6 +81,8 @@ export async function NavBar() {
   const mostrarMemorandos = accedeMemorandos(permisos, config.memorandosVisibleFuncionarios !== false) && visible("MEMORANDOS");
   const mostrarNegociosVerdes = accedePanelNV(permisos) && visible("NEGOCIOS_VERDES");
   const mostrarRedMonitoreo = accedeRedMonitoreo(permisos) && visible("RED_MONITOREO");
+  // El micrositio abre para todos cuando está encendido; apagado, solo para el administrador en vista previa.
+  const mostrarAmbiente = config.ambienteSitioPublico === true || esAdmin;
   const subtitulo = await subtituloSesion(session);
   // El asistente de ayuda solo muestra pasos y enlaces de los módulos que la persona tiene en su menú.
   const modulosAyuda: ModuloAyuda[] = [
@@ -132,6 +134,7 @@ export async function NavBar() {
         mostrarMemorandos={mostrarMemorandos}
         mostrarNegociosVerdes={mostrarNegociosVerdes}
         mostrarRedMonitoreo={mostrarRedMonitoreo}
+        mostrarAmbiente={mostrarAmbiente}
       />
 
       <header className="border-b-2 border-lateral-acento/80 bg-lateral-oscuro lg:hidden">
@@ -147,6 +150,7 @@ export async function NavBar() {
             mostrarMemorandos={mostrarMemorandos}
             mostrarNegociosVerdes={mostrarNegociosVerdes}
             mostrarRedMonitoreo={mostrarRedMonitoreo}
+            mostrarAmbiente={mostrarAmbiente}
             logoUrl={config.logoUrl}
             nombre={session.nombre}
             subtitulo={subtitulo}
