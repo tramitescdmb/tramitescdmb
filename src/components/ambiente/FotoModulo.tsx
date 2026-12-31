@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { FOTOS_AMBIENTE, rutaFoto, type ModuloAmbiente } from "@/lib/ambiente";
 
-/** Foto de cabecera del módulo, con recorrido lento, botón para detenerlo y crédito. */
+/** Foto de cabecera del módulo, con recorrido lento, botón para detenerlo y pie de foto. */
 export function FotoModulo({ modulo }: { modulo: ModuloAmbiente }) {
   const [quieta, setQuieta] = useState(false);
   const f = FOTOS_AMBIENTE[modulo];
@@ -17,13 +17,7 @@ export function FotoModulo({ modulo }: { modulo: ModuloAmbiente }) {
           {quieta ? <Play className="h-4 w-4" aria-hidden /> : <Pause className="h-4 w-4" aria-hidden />}
         </button>
       </div>
-      <figcaption className="mt-1 text-xs text-stone-500">
-        {f.titulo}. Foto:{" "}
-        <a href={f.enlace} target="_blank" rel="noreferrer" className="underline">
-          CDMB
-        </a>
-        .
-      </figcaption>
+      <figcaption className="mt-1 text-xs text-stone-500">{f.titulo}.</figcaption>
     </figure>
   );
 }

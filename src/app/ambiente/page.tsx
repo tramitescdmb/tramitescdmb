@@ -40,13 +40,6 @@ export default async function AmbientePage() {
           </li>
         ))}
       </ul>
-      <p className="mx-auto mt-4 max-w-6xl px-4 text-xs leading-relaxed text-stone-500 sm:px-6">
-        Fotos:{" "}
-        <a href="https://www.cdmb.gov.co" target="_blank" rel="noreferrer" className="underline">
-          CDMB
-        </a>
-        . Las imágenes se recortan para ajustarlas a la pantalla.
-      </p>
     </>
   );
 }

@@ -61,7 +61,7 @@ const contenido = () => {
             <figure className="overflow-hidden rounded-xl border border-stone-200 bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/ambiente/fotos/${f.archivo}.jpg`} alt="" loading="lazy" className="block aspect-[4/3] w-full object-cover" />
-              <figcaption className="p-3 text-sm text-stone-700">{f.titulo}. Foto: CDMB.</figcaption>
+              <figcaption className="p-3 text-sm text-stone-700">{f.titulo}.</figcaption>
             </figure>
           </li>
         ))}
