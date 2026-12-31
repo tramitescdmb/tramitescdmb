@@ -3,7 +3,7 @@ import { avanceTotal, CAMBIO, conSigno, MINIMO, parte, puntosDe, textoCambio, ty
 import { carga, muestrasCarga, PARAMETROS_CARGA } from "@/lib/red-monitoreo-cargas";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { mediana, MESES, numero } from "@/lib/red-monitoreo-estadistica";
-import { cuandoMuestra, fechaTexto, lista, plural } from "@/lib/red-monitoreo-formato";
+import { cuandoMuestra, enMinuscula, fechaTexto, lista, plural } from "@/lib/red-monitoreo-formato";
 import { partes, type Partes } from "@/lib/red-monitoreo-partes";
 import { gradoIco } from "@/lib/red-monitoreo-ico";
 import type { PuntoIncendio } from "@/lib/red-monitoreo-incendios";
@@ -137,7 +137,12 @@ export function porTipo(muestras: MuestraPunto[], lugar: string, fechas: string)
   if (!puntos.length) return null;
   const alto = (p: { indices: (number | null)[] }) => Math.max(...p.indices.map((x) => x ?? -1));
   if (puntos.length > MUCHOS) puntos.sort((a, b) => alto(b) - alto(a));
-  const mayor = INDICES.map((i, k) => ({ ...i, veces: puntos.filter((p) => p.indices[k] !== null && p.indices[k] === Math.max(...p.indices.map((x) => x ?? -1))).length })).sort((a, b) => b.veces - a.veces)[0];
+  const [mayor, segundo] = INDICES.map((i, k) => ({ ...i, veces: puntos.filter((p) => p.indices[k] !== null && p.indices[k] === Math.max(...p.indices.map((x) => x ?? -1))).length })).sort((a, b) => b.veces - a.veces);
+  // Con empate entre dos tipos no se afirma que uno predomine.
+  const predomina = !segundo || mayor.veces > segundo.veces;
+  const primero = !predomina
+    ? puntos.length === 1 ? "En el único punto evaluado, ningún tipo de contaminación tiene un índice superior a los demás." : `Entre ${puntos.length} puntos, ningún tipo de contaminación tiene el índice más alto en más puntos que los demás.`
+    : puntos.length === 1 ? `En el único punto evaluado, el índice más alto es el de ${mayor.tipo}.` : `La ${mayor.tipo === "materia orgánica" ? "materia orgánica tiene" : "contaminación por " + mayor.tipo + " tiene"} el índice más alto en ${mayor.veces} de ${puntos.length} puntos.`;
   const altos = puntos.flatMap((p) => p.indices.flatMap((x, k) => (x !== null && x > 0.4 ? [{ codigo: p.codigo, x, tipo: INDICES[k].tipo }] : []))).sort((a, b) => b.x - a.x);
   return {
     vista: "agua",
@@ -151,9 +156,9 @@ export function porTipo(muestras: MuestraPunto[], lugar: string, fechas: string)
     columnas: ["Punto", ...INDICES.map((i) => i.columna)],
     filas: puntos.map((p) => [enPunto(p.codigo), ...p.indices.map((x): Celda => (x === null ? "Sin dato" : { texto: x.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nota: gradoIco(x).nombre, fondo: gradoIco(x).fondo, tinta: gradoIco(x).texto }))]),
     lectura: partes(
-      `La ${mayor.tipo === "materia orgánica" ? "materia orgánica tiene" : "contaminación por " + mayor.tipo + " tiene"} el índice más alto en ${mayor.veces} de ${plural(puntos.length, "punto", "puntos")}.${altos.length ? ` El valor más alto es de ${altos[0].tipo}, en ${altos[0].codigo} (${corrienteDe(altos[0].codigo).nombre}): contaminación ${gradoIco(altos[0].x).nombre.toLowerCase()}.` : " Ningún índice supera la categoría de contaminación baja."}`,
-      altos.length ? `Por lo anterior, en ${lugar} predomina la afectación por ${mayor.tipo}, compatible con ${COMPATIBLE[mayor.codigo]}.` : `Por lo anterior, los puntos de ${lugar} presentan una contaminación baja según estos índices, en las fechas de muestreo.`,
-      altos.length ? `En consecuencia, se recomienda ${CONTROL[mayor.codigo]}, en primer lugar aguas arriba de ${altos[0].codigo}.` : "En consecuencia, no se requiere una medida específica; se recomienda mantener el muestreo.",
+      `${primero}${altos.length ? ` El valor más alto es de ${altos[0].tipo}, en ${altos[0].codigo} (${corrienteDe(altos[0].codigo).nombre}): contaminación ${gradoIco(altos[0].x).nombre.toLowerCase()}.` : " Ningún índice supera la categoría de contaminación baja."}`,
+      altos.length ? (predomina ? `Por lo anterior, en ${lugar} predomina la afectación por ${mayor.tipo}, compatible con ${COMPATIBLE[mayor.codigo]}.` : `Por lo anterior, en ${lugar} no predomina un único tipo de contaminación.`) : `Por lo anterior, los puntos de ${lugar} presentan una contaminación baja según estos índices, en las fechas de muestreo.`,
+      altos.length ? (predomina ? `En consecuencia, se recomienda ${CONTROL[mayor.codigo]}, en primer lugar aguas arriba de ${altos[0].codigo}.` : `En consecuencia, se recomienda iniciar el control aguas arriba de ${altos[0].codigo} y revisar en la tabla el índice de cada punto.`) : "En consecuencia, no se requiere una medida específica; se recomienda mantener el muestreo.",
     ),
     nota: "La materia orgánica proviene de aguas residuales y residuos vegetales o animales; los sólidos, de la erosión y las lluvias; los minerales disueltos, del suelo, los cultivos o la industria.",
   };
@@ -294,7 +299,7 @@ export function avancePorParametro(puntos: PuntoAvance[], anios: string[], actua
     columnas: ["Parámetro", ultimo.anio, actual, "Diferencia"],
     filas: xs.map((x) => [x.nombre, ...[x.antes, x.ahora].map((c): Celda => ({ texto: `${Math.floor(parte(c))} %`, nota: `${c[0]} de ${c[1]}`, barra: c[0] / c[1], fondo: claseAgua(c[0] / c[1]).fondo, alerta: c[1] > 0 && c[0] === 0 })), puntosDe(x) < 0 ? { texto: conSigno(puntosDe(x)), alerta: true } : conSigno(puntosDe(x))]),
     lectura: partes(
-      `Entre ${ultimo.anio} y ${actual}, con los mismos puntos, ${suben.length ? `aumentó el cumplimiento de ${lista(suben.map((x) => `${x.nombre} (${textoCambio(x)})`))}` : "ningún parámetro aumentó su cumplimiento"}${bajan.length ? ` y disminuyó el de ${lista(bajan.map((x) => `${x.nombre} (${textoCambio(x)})`))}` : suben.length ? " y ningún parámetro lo redujo" : " ni lo redujo"}.`,
+      `Entre ${ultimo.anio} y ${actual}, con los mismos puntos, ${suben.length ? `aumentó el cumplimiento de ${lista(suben.map((x) => `${enMinuscula(x.nombre)} (${textoCambio(x)})`))}` : "ningún parámetro aumentó su cumplimiento"}${bajan.length ? ` y disminuyó el de ${lista(bajan.map((x) => `${enMinuscula(x.nombre)} (${textoCambio(x)})`))}` : suben.length ? " y ningún parámetro lo redujo" : " ni lo redujo"}.`,
       `Por lo anterior, ${bajan.length ? "la calidad del agua desmejoró en los parámetros cuyo cumplimiento disminuyó" : suben.length ? "la calidad del agua mejoró en esos parámetros" : `no se observa un cambio de ${CAMBIO} puntos porcentuales o más`}.${pocos ? ` Algunos parámetros tienen menos de ${MINIMO} resultados en una de las dos fechas, y su diferencia no es concluyente.` : ""}`,
       bajan.length ? "En consecuencia, se recomienda revisar los puntos donde disminuyó el cumplimiento de esos parámetros y verificar la causa en campo." : "En consecuencia, se recomienda mantener el muestreo en la misma época del año para confirmar el comportamiento.",
     ),
@@ -373,9 +378,9 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
     columnas: ["Vereda", ...anios, "Total"],
     filas: veredas.slice(0, MAX).map(({ vereda, xs }) => [vereda, ...anios.map((a) => String(xs.filter((f) => f.fecha.startsWith(a)).length)), { texto: String(xs.length), barra: xs.length / veredas[0].xs.length, fondo: "#e9825f" }]),
     lectura: partes(
-      `Puntos de calor en el archivo: ${focos.length}, detectados en ${plural(dias, "día", "días")}${conNombre.length ? ` y ${plural(conNombre.length, "vereda", "veredas")}` : ""}.${destacada ? ` La vereda con más puntos es ${destacada.vereda}, con ${destacada.xs.length}.` : ""}${meses[0].n > 1 ? ` El mes con más detecciones es ${MESES[meses[0].m - 1]}, con ${meses[0].n}.` : ""}${sinVereda ? ` Por fuera de las veredas registradas, por ejemplo en la zona urbana: ${sinVereda}.` : ""}`,
-      `Por lo anterior, ${destacada ? `en ${destacada.vereda} los posibles incendios se repiten con más frecuencia` : "ninguna vereda concentra los posibles incendios"}. Un punto de calor es un posible incendio, no confirmado${dias < focos.length ? ", y varios del mismo día pueden corresponder a un solo evento" : ""}.`,
-      `En consecuencia, se recomienda ${destacada ? `dirigir la prevención a ${destacada.vereda}` : "mantener la prevención en las veredas de la tabla"}${meses[0].n > 1 ? `, antes de ${MESES[meses[0].m - 1]}` : ""}, y verificar en campo cada detección.`,
+      `Puntos de calor en el archivo: ${focos.length}, ${focos.length === 1 ? "detectado" : "detectados"} en ${plural(dias, "día", "días")}${conNombre.length ? ` y ${plural(conNombre.length, "vereda", "veredas")}` : ""}.${destacada ? ` La vereda con más puntos es ${destacada.vereda}, con ${destacada.xs.length}.` : ""}${meses[0].n > 1 ? ` El mes con más detecciones es ${MESES[meses[0].m - 1]}, con ${meses[0].n}.` : ""}${sinVereda ? ` Por fuera de las veredas registradas, por ejemplo en la zona urbana: ${sinVereda}.` : ""}`,
+      `Por lo anterior, ${destacada ? `en la vereda ${destacada.vereda} los posibles incendios se repiten con más frecuencia` : "ninguna vereda concentra los posibles incendios"}. Un punto de calor es un posible incendio, no confirmado${dias < focos.length ? ", y varios del mismo día pueden corresponder a un solo evento" : ""}.`,
+      `En consecuencia, se recomienda ${destacada ? `dirigir la prevención a la vereda ${destacada.vereda}` : "mantener la prevención en las veredas de la tabla"}${meses[0].n > 1 ? `, antes de ${MESES[meses[0].m - 1]}` : ""}, y verificar en campo cada detección.`,
     ),
     nota: veredas.length > MAX ? `Se muestran las ${MAX} veredas con más puntos, de ${veredas.length}.` : undefined,
   };
@@ -471,7 +476,7 @@ export function motivosPorPunto(muestras: MuestraPunto[], lugar: string, fechas:
     columnas: ["Punto", "Muestras", "Incumplen en todas las muestras", "Incumplen en algunas muestras"],
     filas: puntos.map((p) => [enPunto(p.codigo), { texto: String(p.campanas), nota: `${p.campanas === 1 ? "del" : "la última, del"} ${fechaTexto(p.ultima)}` }, p.siempre.length ? lista(p.siempre) : "Ninguno", p.aveces.length ? lista(p.aveces) : "Ninguno"]),
     lectura: partes(
-      `${persistentes.length ? `${persistentes.length} de ${puntos.length} puntos incumplen el mismo parámetro en todas sus muestras${persistentes.length > NOMBRADOS ? "; la tabla los presenta en primer lugar" : `: ${enSuCorriente(persistentes.map((p) => p.codigo))}`}.` : `Ninguno de los ${puntos.length} puntos tiene un incumplimiento en todas sus muestras con dos o más muestras.`}${sin.length ? ` Cumplen todos los objetivos evaluados: ${sin.length > NOMBRADOS ? `${sin.length} de ${puntos.length}` : enSuCorriente(sin.map((p) => p.codigo))}.` : ""}`,
+      `${persistentes.length ? `${persistentes.length} de ${plural(puntos.length, "punto", "puntos")} ${persistentes.length === 1 ? "incumple" : "incumplen"} el mismo parámetro en todas sus muestras${persistentes.length > NOMBRADOS ? "; la tabla los presenta en primer lugar" : `: ${enSuCorriente(persistentes.map((p) => p.codigo))}`}.` : "Ningún punto con dos o más muestras incumple un parámetro en todas ellas."}${sin.length ? ` Cumplen todos los objetivos evaluados: ${sin.length > NOMBRADOS ? `${sin.length} de ${puntos.length}` : enSuCorriente(sin.map((p) => p.codigo))}.` : ""}`,
       persistentes.length
         ? "Por lo anterior, en esos puntos el incumplimiento es persistente, lo que es compatible con una causa permanente."
         : sin.length === puntos.length
@@ -514,7 +519,7 @@ function extremos(temas: Tema[], municipios: FilaMunicipio[], total: FilaMunicip
     columnas: ["Tema", "Jurisdicción", "Valor más alto", "Valor más bajo", "Municipios con dato"],
     filas: filas.map((x) => [x.t.nombre, x.t.texto(x.general), x.alto, x.bajo, `${x.n} de ${municipios.length}`]),
     lectura: partes(
-      `${con.map((x) => `${x.t.nombre}: el valor más favorable es el de ${lado(x, true).nota} (${lado(x, true).texto}) y el menos favorable, el de ${lado(x, false).nota} (${lado(x, false).texto}).`).join(" ")}`,
+      `${con.map((x) => `${x.t.nombre}: el valor más favorable (${lado(x, true).texto}) corresponde a ${lado(x, true).nota}, y el menos favorable (${lado(x, false).texto}), a ${lado(x, false).nota}.`).join(" ")}`,
       `Por lo anterior, frente al resto de la jurisdicción requieren atención: ${lista(con.map((x) => `${lado(x, false).nota} en ${x.t.corto}`))}.`,
       "En consecuencia, se recomienda priorizar en cada tema el municipio con el valor menos favorable.",
     ),
@@ -552,8 +557,8 @@ export function frenteAJurisdiccion(municipios: FilaMunicipio[], total: FilaMuni
     columnas: ["Tema", municipio, "Jurisdicción", "Lugar entre los municipios"],
     filas: filas.map((x) => [x.nombre, x.texto(x.propio), x.texto(x.general), { texto: `${x.puesto}.º de ${x.de13}`, nota: x.orden }]),
     lectura: partes(
-      `Frente a la jurisdicción, ${municipio} presenta ${mejor.length ? `una condición más favorable en ${lista(mejor)}` : "ninguna condición más favorable"}${peor.length ? ` y menos favorable en ${lista(peor)}` : " y ninguna menos favorable"}.${lluvia && lluvia.texto(lluvia.propio) !== lluvia.texto(lluvia.general) ? ` La precipitación fue el ${lluvia.texto(lluvia.propio)} de la normal en el municipio y el ${lluvia.texto(lluvia.general)} en la jurisdicción.` : ""}`,
-      peor.length ? `Por lo anterior, ${lista(peor)} ${peor.length > 1 ? "son los temas en los que" : "es el tema en el que"} el municipio requiere atención frente al conjunto.` : "Por lo anterior, el municipio no presenta una condición menos favorable que el conjunto en los temas comparados.",
+      `Frente a la jurisdicción, ${municipio} ${mejor.length ? `presenta una condición más favorable en ${lista(mejor)}${peor.length ? ` y menos favorable en ${lista(peor)}` : " y ninguna menos favorable"}` : peor.length ? `no presenta una condición más favorable; su condición es menos favorable en ${lista(peor)}` : "no presenta una condición más favorable ni menos favorable"}.${lluvia && lluvia.texto(lluvia.propio) !== lluvia.texto(lluvia.general) ? ` La precipitación fue el ${lluvia.texto(lluvia.propio)} de la normal en el municipio y el ${lluvia.texto(lluvia.general)} en la jurisdicción.` : ""}`,
+      peor.length ? `Por lo anterior, el municipio requiere atención, frente al conjunto, en ${lista(peor)}.` : "Por lo anterior, el municipio no presenta una condición menos favorable que el conjunto en los temas comparados.",
       peor.length ? "En consecuencia, se recomienda revisar en la ficha los análisis de esos temas y priorizar allí las visitas." : "En consecuencia, se recomienda mantener el seguimiento.",
     ),
   };

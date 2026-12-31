@@ -51,3 +51,6 @@ export const deNombre = (p: { nombre: string }) => {
 /** Los índices y el pH llevan artículo («del ICA7») y sus valores no llevan unidad («0,70», no «0,70 ICA7»). */
 export const pulirIndices = (texto: string) =>
   texto.replace(/(\d) (ICA7|ICOMI|ICOMO|ICOSUS)\b/g, "$1").replace(/\bde (ICA7|ICOMI|ICOMO|ICOSUS|pH)\b/g, "del $1").replace(/\bentre (ICA7|ICOMI|ICOMO|ICOSUS)\b/g, "entre el $1");
+
+/** Un nombre propio de la tabla puesto en medio de una frase: «Coliformes fecales» → «coliformes fecales»; «pH» se conserva. */
+export const enMinuscula = (nombre: string) => nombre.replace(/^[A-ZÁÉÍÓÚ](?=[a-záéíóú])/, (c) => c.toLocaleLowerCase("es"));

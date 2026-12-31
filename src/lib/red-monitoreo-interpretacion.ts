@@ -50,7 +50,7 @@ export function interpretarCarga(c: Carga, parametro = "DBO5"): Partes {
     );
   return partes(
     menorQue ? `${medida}, porque la concentración está por debajo de lo que mide el laboratorio. La máxima es de ${kilos(admite)} kg/día.` : `${medida}, el ${porciento(kg / admite)} de la máxima permitida, que es de ${kilos(admite)} kg/día.`,
-    menorQue ? "Por lo anterior, el punto cumple su carga máxima." : `Por lo anterior, el punto cumple su objetivo de calidad, con un margen de ${kilos(admite - kg)} kg/día para el caudal de la muestra.`,
+    menorQue ? "Por lo anterior, el punto cumple su carga máxima." : kilos(admite - kg) === "0" ? "Por lo anterior, el punto cumple su objetivo de calidad, pero la carga está en el límite de la máxima permitida." : `Por lo anterior, el punto cumple su objetivo de calidad, con un margen de ${kilos(admite - kg)} kg/día para el caudal de la muestra.`,
     "En consecuencia, no se requiere reducir la carga; se recomienda repetir la medición en época seca, cuando el caudal es menor.",
   );
 }
@@ -106,7 +106,7 @@ function territorio(f: FilaMunicipio, lugar: string): Partes {
   if (!f.conservacion) return partes(`Sin superficie de páramo ni de áreas protegidas en ${lugar}.`, "Por lo anterior, este lugar no aporta superficie de conservación a la jurisdicción.", "En consecuencia, no se requiere seguimiento en este tema.");
   const doble = f.paramo + f.protegida - f.conservacion;
   return partes(
-    `${numero(f.conservacion)} hectáreas de ${lugar} son páramo o área protegida, el ${porciento(f.conservacion / f.hectareas)} del territorio.${doble > 0 ? ` De ellas, ${numero(doble)} son a la vez páramo y área protegida y se contabilizan una sola vez.` : ""}`,
+    `${numero(f.conservacion)} hectáreas de ${lugar} son páramo o área protegida, ${f.conservacion / f.hectareas < 0.005 ? "menos del 1 %" : `el ${porciento(f.conservacion / f.hectareas)}`} del territorio.${doble > 0 ? ` De ellas, ${numero(doble)} son a la vez páramo y área protegida y se contabilizan una sola vez.` : ""}`,
     "Por lo anterior, esa es la superficie cuya protección incide en el agua y en la biodiversidad.",
     "En consecuencia, se recomienda revisar en esa superficie los usos del suelo y los trámites que se radiquen.",
   );
@@ -198,9 +198,9 @@ export function interpretarCumplimiento(evaluados: Panorama["prioridades"]): Par
   const critico = primero.peor ? ` Parámetro crítico: ${primero.peor.parametro}, ${medidoYPermitido(numero(primero.peor.valor), primero.peor.unidad, primero.peor.objetivo)}.${primero.peor.cuando ? ` ${primero.peor.cuando}.` : ""}` : "";
   return partes(
     fallan
-      ? `${completos ? `De ${plural(evaluados.length, "punto evaluado", "puntos evaluados")}, ${completos} ${completos === 1 ? "cumple" : "cumplen"} todos sus objetivos de calidad.` : evaluados.length === 1 ? "El punto evaluado no cumple todos sus objetivos de calidad." : `Ninguno de los ${evaluados.length} puntos evaluados cumple todos sus objetivos de calidad.`} El de menor cumplimiento es ${primero.codigo} (${primero.corriente}), con ${numero(primero.cumplen)} de ${numero(primero.evaluados)} análisis.${critico}`
+      ? `${completos ? `De ${plural(evaluados.length, "punto evaluado", "puntos evaluados")}, ${completos} ${completos === 1 ? "cumple" : "cumplen"} todos sus objetivos de calidad.` : evaluados.length === 1 ? `El punto evaluado, ${primero.codigo} (${primero.corriente}), no cumple todos sus objetivos de calidad: cumple ${numero(primero.cumplen)} de ${numero(primero.evaluados)} análisis.` : `Ninguno de los ${evaluados.length} puntos evaluados cumple todos sus objetivos de calidad.`}${evaluados.length === 1 ? "" : ` El de menor cumplimiento es ${primero.codigo} (${primero.corriente}), con ${numero(primero.cumplen)} de ${numero(primero.evaluados)} análisis.`}${critico}`
       : evaluados.length === 1 ? `El punto evaluado, ${primero.codigo} (${primero.corriente}), cumple todos sus objetivos de calidad.` : `Los ${evaluados.length} puntos evaluados cumplen todos sus objetivos de calidad.`,
-    fallan ? `Por lo anterior, ${!completos ? "todos los puntos evaluados tienen" : fallan === 1 ? "un punto tiene" : `${fallan} puntos tienen`} al menos un análisis por fuera de su objetivo.` : "Por lo anterior, el agua cumple los objetivos de calidad en las fechas de muestreo.",
+    fallan ? `Por lo anterior, ${evaluados.length === 1 ? "el punto tiene" : !completos ? "todos los puntos evaluados tienen" : fallan === 1 ? "un punto tiene" : `${fallan} puntos tienen`} al menos un análisis por fuera de su objetivo.` : "Por lo anterior, el agua cumple los objetivos de calidad en las fechas de muestreo.",
     fallan ? `En consecuencia, se recomienda visitar primero ${primero.codigo} y verificar los parámetros de la tabla.` : "En consecuencia, se recomienda mantener el muestreo.",
   );
 }
@@ -212,7 +212,7 @@ export function interpretarUltima(lugar: string, puntos: PuntoPanorama[]): Parte
   const fechas = puntos.map((p) => p.fecha).sort();
   const desfavorables = puntos.filter((p) => (p.red === "AIRE" ? Number(p.valor) > 100 : p.categoria.nombre.toLowerCase().includes("mala")));
   return partes(
-    `${plural(puntos.length, "punto", "puntos")} con medición en ${lugar}${aire && agua ? `: ${aire} de aire y ${agua} de agua` : aire ? ", de aire" : ", de agua"}, entre el ${fechaTexto(fechas[0])} y el ${fechaTexto(fechas.at(-1)!)}. ${desfavorables.length ? `${desfavorables.length} en categoría desfavorable` : "Ninguno está en categoría desfavorable"} (ICA del aire mayor de 100 o calidad del agua mala o muy mala).`,
+    `${plural(puntos.length, "punto", "puntos")} con medición en ${lugar}${aire && agua ? `: ${aire} de aire y ${agua} de agua` : aire ? ", de aire" : ", de agua"}, ${fechas[0] === fechas.at(-1) ? `el ${fechaTexto(fechas[0])}` : `entre el ${fechaTexto(fechas[0])} y el ${fechaTexto(fechas.at(-1)!)}`}. ${puntos.length === 1 ? `${desfavorables.length ? "Está" : "No está"} en categoría desfavorable` : desfavorables.length ? `${desfavorables.length} en categoría desfavorable` : "Ninguno está en categoría desfavorable"} (ICA del aire mayor de 100 o calidad del agua mala o muy mala).`,
     desfavorables.length ? `Por lo anterior, ${desfavorables.length === 1 ? "ese punto presenta" : "esos puntos presentan"} una condición desfavorable en su última medición.` : "Por lo anterior, ningún punto presentó una condición desfavorable en su última medición.",
     `En consecuencia, se recomienda ${desfavorables.length ? "priorizar la verificación de esos puntos" : "mantener el seguimiento"}; cada cifra corresponde a su fecha y no a todo el año.`,
   );

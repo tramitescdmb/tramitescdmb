@@ -2,7 +2,7 @@ import { partes, type Partes } from "@/lib/red-monitoreo-partes";
 import { parametroDe } from "@/lib/red-monitoreo";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { corrienteDe, cumplimiento, tramoDe } from "@/lib/red-monitoreo-rios";
-import { lista, plural } from "@/lib/red-monitoreo-formato";
+import { enMinuscula, lista, plural } from "@/lib/red-monitoreo-formato";
 
 /**
  * Avance de la calidad del agua entre dos campañas: el porcentaje de resultados que cumplen el objetivo de calidad, antes y ahora.
@@ -123,7 +123,7 @@ export function interpretarAvance(lugar: string, puntos: PuntoAvance[], base: st
   const corrientes = avanceCorrientes(puntos, base);
   const de = (s: Sentido) => corrientes.filter((c) => c.sentido === s);
   const [mejor, peor] = [de("mejora").at(-1), de("desmejora")[0]];
-  const por = (c: AvanceCorriente, sube: boolean) => { const p = sube ? c.parametros[0] : c.parametros.at(-1)!; return p.cambio === 0 ? "" : `, con su mayor ${sube ? "aumento" : "reducción"} en ${p.nombre}, de ${textoCambio(p)} (${textoConteo(p)} resultados)`; };
+  const por = (c: AvanceCorriente, sube: boolean) => { const p = sube ? c.parametros[0] : c.parametros.at(-1)!; return p.cambio === 0 ? "" : `, con su mayor ${sube ? "aumento" : "reducción"} en ${enMinuscula(p.nombre)}, de ${textoCambio(p)} (${textoConteo(p)} resultados)`; };
   const completas = corrientes.filter((c) => c.sentido !== "poco" && c.ahora[0] === c.ahora[1]).map((c) => c.corriente);
   const comparados = corrientes.reduce((t, c) => t + c.puntos.length, 0);
   return partes(
@@ -141,8 +141,8 @@ export function interpretarPuntoAvance(p: PuntoAvance, base: string, actual: str
   const incumplen = c.parametros.filter((x) => x.ahora[0] < x.ahora[1]);
   const criterio = SENTIDOS[c.sentido].criterio;
   return partes(
-    `En ${p.codigo} (${p.corriente}) cumplen ${c.antes[0]} de ${c.antes[1]} resultados en ${base} y ${c.ahora[0]} de ${c.ahora[1]} en ${actual}.${sube.length ? ` Aumentó el cumplimiento de ${lista(sube.map((x) => `${x.nombre} (${textoConteo(x)})`))}.` : ""}${baja.length ? ` Disminuyó el de ${lista(baja.map((x) => `${x.nombre} (${textoConteo(x)})`))}.` : ""}`,
+    `En ${p.codigo} (${p.corriente}) cumplen ${c.antes[0]} de ${c.antes[1]} resultados en ${base} y ${c.ahora[0]} de ${c.ahora[1]} en ${actual}.${sube.length ? ` Aumentó el cumplimiento de ${lista(sube.map((x) => `${enMinuscula(x.nombre)} (${textoConteo(x)})`))}.` : ""}${baja.length ? ` Disminuyó el de ${lista(baja.map((x) => `${enMinuscula(x.nombre)} (${textoConteo(x)})`))}.` : ""}`,
     c.sentido === "poco" ? "Por lo anterior, el número de resultados es insuficiente para concluir." : c.sentido === "igual" ? "Por lo anterior, con ese número de resultados la diferencia no es concluyente." : `Por lo anterior, ${criterio[0].toLowerCase()}${criterio.slice(1)}.`,
-    incumplen.length ? `En consecuencia, se recomienda verificar en este punto los parámetros que no cumplen en ${actual}: ${lista(incumplen.map((x) => x.nombre))}.` : `En consecuencia, se recomienda mantener el muestreo: en ${actual} todos los parámetros comparados cumplen su objetivo.`,
+    incumplen.length ? `En consecuencia, se recomienda verificar en este punto los parámetros que no cumplen en ${actual}: ${lista(incumplen.map((x) => enMinuscula(x.nombre)))}.` : `En consecuencia, se recomienda mantener el muestreo: en ${actual} todos los parámetros comparados cumplen su objetivo.`,
   );
 }
