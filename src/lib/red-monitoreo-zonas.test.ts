@@ -3,7 +3,7 @@ import { unirPermisos } from "@/lib/red-monitoreo-cruce";
 import type { Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
 import { interpretarZona, interpretarZonas, motivo, puntosPorVisitar, tramitesDeZona, veredasDeZona, zonasPorVisitar } from "@/lib/red-monitoreo-zonas";
 
-const peor = { parametro: "Coliformes fecales", unidad: "NMP/100 mL", valor: 24000, objetivo: "máximo 1.000", veces: 24 };
+const peor = { parametro: "Coliformes fecales", unidad: "NMP/100 mL", valor: 24000, objetivo: "máximo 1.000", veces: 24, cuando: "Muestra del 17 de septiembre de 2026" };
 const caso = (codigo: string, lat: number, cumplen: number, carga?: { fecha: string; kg: number; admite: number | null }, p: Prioridad["peor"] = peor) => ({
   punto: { id: codigo, codigo, lat, lon: -73.1, carga } as unknown as PuntoPanorama,
   prioridad: { id: codigo, codigo, lat, lon: -73.1, corriente: "Río de Oro", municipio: "Girón", vereda: codigo === "A" ? "Acapulco" : null, cumplen, evaluados: 100, peor: p } as unknown as Prioridad,
@@ -17,9 +17,9 @@ describe("zonas por visitar", () => {
   });
 
   it("dice el motivo: la carga que sobra o el parámetro más alejado", () => {
-    expect(motivo(zonas[0].puntos[0])).toBe("Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida");
-    expect(motivo(zonas[1].puntos[0])).toBe("Cumplimiento: 70 de 100 análisis. Coliformes fecales: 24.000 NMP/100 mL; máximo permisible: 1.000 NMP/100 mL. No cumple");
-    expect(interpretarZonas(zonas, "la jurisdicción", 6)[0]).toBe("La primera es la zona 1, Río de Oro en Girón. Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida.");
+    expect(motivo(zonas[0].puntos[0])).toBe("Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida. Muestra del 29 de octubre de 2025");
+    expect(motivo(zonas[1].puntos[0])).toBe("Cumplimiento: 70 de 100 análisis. Coliformes fecales: 24.000 NMP/100 mL; máximo permisible: 1.000 NMP/100 mL. No cumple. Muestra del 17 de septiembre de 2026");
+    expect(interpretarZonas(zonas, "la jurisdicción", 6)[0]).toBe("La primera es la zona 1, Río de Oro en Girón. Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida. Muestra del 29 de octubre de 2025.");
   });
 
   it("no pierde el punto sin índice ni caudal, y no dice que cumple donde nadie midió", () => {
@@ -34,7 +34,7 @@ describe("zonas por visitar", () => {
     expect(cerca.map((x) => x.clave)).toEqual(["2", "1"]);
     expect(veredasDeZona(zonas[0], cerca)).toEqual(["Acapulco", "Chocoa"]);
     expect(interpretarZona(zonas[0], cerca).join(" ")).toContain("se cubren también B.");
-    expect(interpretarZona(zonas[0], cerca)[0]).toContain("muestra del 29 de octubre de 2025. Cumplimiento: 90 de 100 análisis");
+    expect(interpretarZona(zonas[0], cerca)[0]).toContain("Muestra del 29 de octubre de 2025. Cumplimiento: 90 de 100 análisis");
     expect(interpretarZona(zonas[1], []).at(-1)).toContain("en la visita");
   });
 });

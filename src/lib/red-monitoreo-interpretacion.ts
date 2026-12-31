@@ -72,11 +72,13 @@ function agua(p: Panorama, f: FilaMunicipio, lugar: string, peor: Panorama["prio
   if (!f.agua.evaluados) return [`El valor central del ICA7 en ${lugar} es ${textoIca7(f.agua.mediana)}, categoría ${f.agua.categoria.nombre.toLowerCase()}. Sus corrientes no tienen objetivo de calidad cargado, así que no se mide cumplimiento.`];
   const { cumplen, evaluados } = f.agua;
   const fallan = evaluados - cumplen;
+  /** Hacia abajo, como en el panel: 99,6 % no se muestra como 100 %. */
+  const parte = (n: number, de: number) => `${Math.floor((n / de) * 100)} %`;
   return [
     fallan
-      ? `${numero(fallan)} de ${plural(evaluados, "resultado", "resultados")} de laboratorio y de campo no ${fallan === 1 ? "cumple" : "cumplen"} el objetivo de calidad de su tramo. Es el ${porciento(fallan / evaluados)}.`
-      : `Los ${numero(evaluados)} resultados evaluados cumplen el objetivo de calidad de su tramo.`,
-    ...(peor && peor.cumplen < peor.evaluados ? [`El punto de menor cumplimiento es ${peor.codigo} (${peor.corriente}): ${numero(peor.cumplen)} de ${numero(peor.evaluados)} análisis.${peor.peor ? ` ${peor.peor.parametro}: ${medidoYPermitido(numero(peor.peor.valor), peor.peor.unidad, peor.peor.objetivo)}.${peor.peor.cuando ? ` ${peor.peor.cuando}.` : ""}` : ""}`] : []),
+      ? `Cumplimiento de los objetivos de calidad: ${numero(cumplen)} de ${numero(evaluados)} análisis de laboratorio y de campo (${parte(cumplen, evaluados)}). Análisis por fuera del objetivo: ${numero(fallan)}.`
+      : `Cumplimiento de los objetivos de calidad: ${numero(evaluados)} de ${numero(evaluados)} análisis de laboratorio y de campo (100 %).`,
+    ...(peor && peor.cumplen < peor.evaluados ? [`Punto de menor cumplimiento: ${peor.codigo} (${peor.corriente}), ${numero(peor.cumplen)} de ${numero(peor.evaluados)} análisis (${parte(peor.cumplen, peor.evaluados)}).${peor.peor ? ` Parámetro crítico: ${peor.peor.parametro}, ${medidoYPermitido(numero(peor.peor.valor), peor.peor.unidad, peor.peor.objetivo)}.${peor.peor.cuando ? ` ${peor.peor.cuando}.` : ""}` : ""}`] : []),
   ];
 }
 

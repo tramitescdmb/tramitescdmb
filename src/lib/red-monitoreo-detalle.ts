@@ -347,7 +347,7 @@ export function motivosPorPunto(muestras: MuestraPunto[], lugar: string, fechas:
     });
     if (!evaluados.length) return [];
     const veces = (s: "siempre" | "aveces") => evaluados.filter((x) => (s === "siempre" ? x.cumplen === 0 : x.cumplen > 0 && x.cumplen < x.total)).map((x) => nombreDe(x.parametro));
-    return [{ codigo, siempre: veces("siempre"), aveces: veces("aveces"), campanas: new Set(ms.map((m) => m.fecha)).size }];
+    return [{ codigo, siempre: veces("siempre"), aveces: veces("aveces"), campanas: new Set(ms.map((m) => m.fecha)).size, ultima: ms.reduce((u, m) => (m.fecha > u ? m.fecha : u), "") }];
   }).sort((a, b) => b.siempre.length - a.siempre.length || b.aveces.length - a.aveces.length || porPunto(a.codigo, b.codigo));
   if (!puntos.length) return null;
   const persistentes = puntos.filter((p) => p.siempre.length && p.campanas > 1);
@@ -362,7 +362,7 @@ export function motivosPorPunto(muestras: MuestraPunto[], lugar: string, fechas:
     mide: "Los parámetros que no cumplen su objetivo en ninguna muestra del punto y los que no lo cumplen en algunas.",
     objetivo: "Llegar a la visita con la lista de parámetros por verificar en cada punto.",
     columnas: ["Punto", "Muestras", "Incumplen siempre", "Incumplen algunas veces"],
-    filas: puntos.map((p) => [enPunto(p.codigo), String(p.campanas), p.siempre.length ? lista(p.siempre) : "Ninguno", p.aveces.length ? lista(p.aveces) : "Ninguno"]),
+    filas: puntos.map((p) => [enPunto(p.codigo), { texto: String(p.campanas), nota: `${p.campanas === 1 ? "del" : "la última, del"} ${fechaTexto(p.ultima)}` }, p.siempre.length ? lista(p.siempre) : "Ninguno", p.aveces.length ? lista(p.aveces) : "Ninguno"]),
     lectura: [
       persistentes.length ? `${persistentes.length} de ${plural(puntos.length, "punto", "puntos")} ${persistentes.length === 1 ? "incumple" : "incumplen"} el mismo parámetro en todas sus muestras: ${enSuCorriente(persistentes.map((p) => p.codigo))}. Cuando se repite, la causa puede ser permanente.` : "Ningún punto incumple el mismo parámetro en todas sus muestras.",
       ...(sin.length ? [`${enSuCorriente(sin.map((p) => p.codigo))} ${sin.length === 1 ? "cumple" : "cumplen"} todos los objetivos evaluados.`] : []),

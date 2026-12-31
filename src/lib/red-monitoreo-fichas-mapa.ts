@@ -12,7 +12,7 @@ export type Ficha = { titulo: string; clase: string; color?: { fondo: string; te
 const PUNTO = "Punto donde la CDMB toma muestras de agua";
 const consulta = (red: "AIRE" | "MDC", id: string, parametro: string) => ({ ruta: `/red-monitoreo?${new URLSearchParams({ red, parametro, estacion: id, periodo: "todo" })}`, texto: red === "AIRE" ? "Ver sus mediciones" : "Ver sus muestras" });
 const cumple = ({ cumplen, evaluados }: Pick<Prioridad, "cumplen" | "evaluados">) => `${cumplen.toLocaleString("es-CO")} de ${evaluados.toLocaleString("es-CO")} análisis`;
-const alejado = (p: NonNullable<Prioridad["peor"]>): [string, string] => [p.parametro, medidoYPermitido(numero(p.valor), p.unidad, p.objetivo)];
+const alejado = (p: NonNullable<Prioridad["peor"]>): [string, string] => [p.parametro, `${medidoYPermitido(numero(p.valor), p.unidad, p.objetivo)}${p.cuando ? `. ${p.cuando}` : ""}`];
 
 export function fichaPunto(p: PuntoPanorama, objetivos: Prioridad | undefined): Ficha {
   const color = { ...p.categoria };
@@ -43,7 +43,6 @@ export const fichaPuntoZona = (p: PuntoZona): Ficha => ({
     ["Cumple el objetivo de calidad", cumple(p)],
     ...(p.peor ? [alejado(p.peor)] : []),
     ...(p.vereda ? [["Vereda", p.vereda] as [string, string]] : []),
-    ...(p.fecha ? [["Muestra con exceso", fechaTexto(p.fecha)] as [string, string]] : []),
   ],
   enlace: consulta("MDC", p.id, "ICA7"),
 });
