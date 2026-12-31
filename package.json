@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node -e \"for (const d of ['.next/types','.next/dev/types']) require('fs').rmSync(d,{recursive:true,force:true})\"",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
