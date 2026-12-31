@@ -55,7 +55,7 @@ export function resumirDecision(puntos: PuntoPanorama[], permisos: Permisos | nu
       return {
         sobra: null,
         datos: [
-          { rotulo: "Estado", cifra: `${menorQue ? "< " : ""}${kilos(kg)} kg/día`, texto: "Se conoce la carga del punto, pero no su carga máxima." },
+          { rotulo: "Estado", cifra: `${menorQue ? "< " : ""}${kilos(kg)} kg/día`, texto: "Sin carga máxima de referencia." },
           objetivo === null ? { rotulo: "Meta", cifra: "Sin definir", texto: `El punto no tiene objetivo de calidad para DBO5. ${medida}` } : { rotulo: "Meta", cifra: `${numero(objetivo)} mg/L o menos`, texto: medida },
         ],
         acciones: objetivo === null
@@ -77,7 +77,7 @@ export function resumirDecision(puntos: PuntoPanorama[], permisos: Permisos | nu
   if (!evaluados.length)
     return {
       sobra: null,
-      datos: [{ rotulo: "Estado", cifra: plural(suyos.length, "punto con carga", "puntos con carga"), texto: "Ninguno tiene objetivo de calidad para DBO5, así que no se sabe si su carga es excesiva." }],
+      datos: [{ rotulo: "Estado", cifra: plural(suyos.length, "punto con carga", "puntos con carga"), texto: "Ninguno tiene objetivo de calidad para DBO5: no tienen carga máxima de referencia." }],
       acciones: ["Evaluar si estas corrientes requieren un objetivo de calidad para DBO5.", "Mantener la toma de muestras con caudal, para tener con qué comparar."],
     };
   const pasan = evaluados.filter(pasa);
