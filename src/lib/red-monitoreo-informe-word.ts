@@ -4,7 +4,7 @@ import { categoriaIca, CATEGORIAS_ICA, diasEntre, HORAS_MINIMAS, sumarDias } fro
 import { fechaTexto, intervalo } from "@/lib/red-monitoreo-formato";
 import { MESES } from "@/lib/red-monitoreo-estadistica";
 import { cifra, lecturaContaminante, lecturaIca, MINIMO_CAJA, periodoEnFrase, porciento, representa, tituloInforme, type ContaminanteInforme, type Informe } from "@/lib/red-monitoreo-informe";
-import { corta, documentoWord, firmas, hex, nota, numerador, parrafo, portada, tabla, titulo, vineta, type Celda } from "@/lib/red-monitoreo-word";
+import { corta, documentoWord, firmas, hex, nota, numerador, parrafo, portada, tabla, titulo, vineta, type Celda, lectura } from "@/lib/red-monitoreo-word";
 
 const COLORES = ["2A78D6", "FF8623", "038F67", "7B4FC9"];
 const MAX_DIAS_TABLA_ICA = 92;
@@ -90,7 +90,7 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
 
   contaminantes.forEach((c, k) => {
     cuerpo.push(titulo(`4.${k + 1}. ${c.nombre}, ${c.tiempo}`, 2));
-    for (const t of lecturaContaminante(c, tipo)) cuerpo.push(vineta(t));
+    cuerpo.push(...lectura(lecturaContaminante(c, tipo)));
     cuerpo.push(
       pieTabla(`Resumen de ${c.sigla}, ${c.tiempo} (µg/m³)`),
       tabla(

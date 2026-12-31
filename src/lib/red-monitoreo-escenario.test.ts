@@ -15,7 +15,9 @@ describe("escenario de reducción", () => {
   });
   it("interpreta el escenario", () => {
     const t = interpretarEscenario("la jurisdicción", puntos, 40);
-    expect(t.slice(0, 3)).toEqual(["Según la última muestra, 1 de 3 puntos está dentro de su carga máxima: los kilogramos de DBO5 que la corriente puede transportar al día sin incumplir su objetivo de calidad. Si la carga bajara 40 % en cada punto, serían 2.", "Con esa reducción, 1 punto más quedaría dentro de su carga máxima: C (Río Frío).", "Un punto seguiría por encima. A (Río de Oro) requiere la mayor reducción: el 60 %, de 100 a 40 kg de DBO5 al día."]);
-    expect(interpretarEscenario("Vetas", puntos.slice(0, 1), 40)).toHaveLength(1);
+    expect(t.resultado).toBe("Según la última muestra, 1 de 3 puntos está dentro de su carga máxima; con una reducción del 40 % en cada punto, serían 2. Con esa reducción pasarían a cumplir: C (Río Frío).");
+    expect(t.significado).toBe("Por lo anterior, un punto seguiría por encima de su carga máxima. A (Río de Oro) requiere la mayor reducción: el 60 %, de 100 a 40 kg de DBO5 al día.");
+    expect(t.seguimiento).toContain("iniciando por Río de Oro");
+    expect(interpretarEscenario("Vetas", puntos.slice(0, 1), 40).significado).toBe("Por lo anterior, no se requiere reducir la carga de materia orgánica.");
   });
 });

@@ -6,8 +6,13 @@ import { decimales, fechaTexto, lista, plural, porcentaje } from "@/lib/red-moni
 import { esConfiable, MEJORA_MINIMA, MESES_COMPROBADOS, type Comprobacion } from "@/lib/red-monitoreo-pronostico";
 import type { EstacionPronostico } from "@/lib/red-monitoreo-pronostico-datos";
 
-/** Conclusión de un resultado del pronóstico: reglas fijas sobre las cifras de la misma pantalla. */
-export type Conclusion = { tono: Tono; sintesis: string; apoyo: string };
+/**
+ * Conclusión de un resultado del pronóstico: reglas fijas sobre las cifras de la misma pantalla. Se lee en tres partes:
+ * `sintesis` y `apoyo` son el resultado; `significado`, lo que implica, y `seguimiento`, lo que corresponde hacer.
+ */
+export type Conclusion = { tono: Tono; sintesis: string; apoyo: string; significado: string; seguimiento: string };
+
+const sigue = (significado: string, seguimiento: string) => ({ significado: `Por lo anterior, ${significado}`, seguimiento: `En consecuencia, ${seguimiento}` });
 
 const diaMes = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", timeZone: "UTC" });
 const mesAnio = (mes: string) => `${MESES[Number(mes.slice(5)) - 1]} de ${mes.slice(0, 4)}`;
@@ -42,9 +47,11 @@ export function conclusionRed(estaciones: EstacionPronostico[], p: Parametro): C
   const cuando = fechas[0] === fechas[fechas.length - 1] ? `El ${diaMes(fechas[0])}` : `Del ${lapso({ desde: fechas[0], hasta: fechas[fechas.length - 1] })}`;
   const ica = `El ICA del aire estimado es ${categorias(p, dias.map((d) => d.valor))}`;
   const altos = desempenoAltos(estaciones);
+  // Si el modelo subestima los días altos, el valor real puede ser mayor que el estimado.
+  const reserva = altos ? " Como el modelo ha subestimado los días de mayor concentración, el valor real puede ser superior." : "";
   return sobre.length
-    ? { tono: "alerta", sintesis: `${cuando}, la estimación central del ${contaminante(p)} supera el nivel máximo permisible de ${numero(limite)} ${p.unidad} en ${lista([...new Set(sobre.map((d) => d.estacion))])}.`, apoyo: `${ica}.${altos}` }
-    : { tono: "bien", sintesis: `${cuando}, la estimación central del ${contaminante(p)} está por debajo del nivel máximo permisible de ${numero(limite)} ${p.unidad} en ${estaciones.length === 1 ? nombreCorto(estaciones[0].estacion) : "todas las estaciones"}.`, apoyo: `${ica} en ${estaciones.length === 1 ? nombreCorto(estaciones[0].estacion) : `las ${estaciones.length} estaciones`}.${altos}` };
+    ? { tono: "alerta", ...sigue(`se prevén condiciones por encima de la norma diaria de calidad del aire.${reserva}`, "se recomienda activar las medidas de prevención y de aviso, y verificarlas con la medición de cada estación."), sintesis: `${cuando}, la estimación central del ${contaminante(p)} supera el nivel máximo permisible de ${numero(limite)} ${p.unidad} en ${lista([...new Set(sobre.map((d) => d.estacion))])}.`, apoyo: `${ica}.${altos}` }
+    : { tono: "bien", ...sigue(`no se prevé un incumplimiento de la norma diaria en esos días.${reserva}`, "no se requiere una medida preventiva; se recomienda verificar con la medición de cada estación."), sintesis: `${cuando}, la estimación central del ${contaminante(p)} está por debajo del nivel máximo permisible de ${numero(limite)} ${p.unidad} en ${estaciones.length === 1 ? nombreCorto(estaciones[0].estacion) : "todas las estaciones"}.`, apoyo: `${ica} en ${estaciones.length === 1 ? nombreCorto(estaciones[0].estacion) : `las ${estaciones.length} estaciones`}.${altos}` };
 }
 
 /** Lo que falla el modelo en los días que importan: el 10 % de días comprobados con mayor concentración. */
@@ -74,7 +81,7 @@ export function razones(estaciones: EstacionPronostico[], p: Parametro, hoy: str
           {
             titulo: "Puntos de calor en la región",
             cifra: `${total.toLocaleString("es-CO")} en cinco días`,
-            texto: `Son posibles incendios que detectó el satélite a 300 km o menos de la jurisdicción${veces === null ? "" : `. En ${mes}, lo usual en cinco días son ${numero(Math.round(delMes!))}: ${veces >= 1.2 ? `hay ${decimales(veces, 1)} veces esa cantidad` : veces <= 0.8 ? "hay menos de lo usual" : "la cantidad es similar"}`}.`,
+            texto: `Son posibles incendios que detectó el satélite a 300 km o menos de la jurisdicción${veces === null ? "" : `. En ${mes}, la cifra usual en cinco días es de ${numero(Math.round(delMes!))}; ${veces >= 1.2 ? `la cifra actual equivale a ${decimales(veces, 1)} veces ese valor` : veces <= 0.8 ? "la cifra actual es inferior a la usual" : "la cifra actual es similar"}`}.`,
           },
         ]),
     ...(diferencias.length === 0
@@ -104,9 +111,12 @@ export function conclusionEstacion(e: EstacionPronostico, p: Parametro, hoy: str
     tono: sobre.length ? "alerta" : "bien",
     sintesis: sobre.length ? `Superaría el nivel máximo permisible el ${lista(sobre.map((d) => diaMes(d.fecha)))}.` : `Categoría estimada: ${categorias(p, e.estimados.map((d) => d.valor))} ${n === 1 ? `el ${diaMes(primero.fecha)}` : `los ${n} días`}, sin superar la norma.`,
     apoyo: [
-      !h ? "" : Math.abs(diferencia) < SIMILAR ? `Lo estimado para hoy es similar a un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).` : `Lo estimado para hoy es ${porcentaje(diferencia)} ${diferencia > 0 ? "más" : "menos"} que un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).`,
-      cambia ? `La concentración estimada ${cambio > 0 ? "sube" : "baja"} hacia el ${diaMes(ultimo.fecha)}.` : "",
+      !h ? "" : Math.abs(diferencia) < SIMILAR ? `La estimación de hoy es similar a la de un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).` : `La estimación de hoy es ${porcentaje(diferencia)} ${diferencia > 0 ? "superior" : "inferior"} a la de un día usual de ${mesDe(hoy)} (${numero(h.mediana)} ${p.unidad}).`,
+      cambia ? `La concentración estimada ${cambio > 0 ? "aumenta" : "disminuye"} hacia el ${diaMes(ultimo.fecha)}.` : "",
     ].filter(Boolean).join(" "),
+    ...(sobre.length
+      ? sigue("en esta estación se prevé una condición por encima de la norma.", "se recomienda vigilar la medición de esos días.")
+      : sigue("en esta estación no se prevé un incumplimiento de la norma.", "se recomienda mantener el seguimiento de la medición.")),
   };
 }
 
@@ -140,9 +150,14 @@ export function conclusionConfiabilidad(estaciones: EstacionPronostico[], meses:
     tono: "dato",
     sintesis: `En promedio, lo estimado se aparta de lo medido ${error(antes)} ${p.unidad} ${PLAZO[antes]}${despues > antes ? ` y ${error(despues)} ${PLAZO[despues]}` : ""}.`,
     apoyo: [
-      margen > mayorError ? `Ese error no cambia la conclusión: el valor más alto estimado queda ${decimales(margen, 1)} ${p.unidad} por debajo del nivel máximo permisible.` : margen > 0 ? "El valor más alto estimado está tan cerca del nivel máximo permisible que, con ese error, podría superarlo." : "",
-      peor ? `En los meses de mayor contaminación, el cálculo da ${peor.estimado < peor.medido ? "menos" : "más"} que lo medido: en ${mesAnio(peor.mes)} estimó ${numero(peor.estimado)} y se midieron ${numero(peor.medido)} ${p.unidad}.` : "",
+      margen > mayorError ? `El valor más alto estimado es inferior en ${decimales(margen, 1)} ${p.unidad} al nivel máximo permisible.` : "",
+      peor ? `En los meses de mayor contaminación, la estimación es ${peor.estimado < peor.medido ? "inferior" : "superior"} a lo medido: en ${mesAnio(peor.mes)} estimó ${numero(peor.estimado)} y se midieron ${numero(peor.medido)} ${p.unidad}.` : "",
     ].filter(Boolean).join(" "),
+    ...(margen > mayorError
+      ? sigue("el error del modelo no cambia la conclusión sobre la norma.", "la estimación permite orientar el seguimiento, sin reemplazar la medición.")
+      : margen > 0
+        ? sigue("el valor estimado está tan cerca del nivel máximo permisible que, con ese error, podría superarlo.", "se recomienda verificar con la medición de cada día antes de actuar.")
+        : sigue("la estimación ya supera el nivel máximo permisible y el error no descarta ese resultado.", "se recomienda verificar con la medición de cada día antes de actuar.")),
   };
 }
 
@@ -158,6 +173,11 @@ export function conclusionDiaria(puntos: Punto[], p: Parametro): Conclusion | nu
   const superados = limite === undefined ? [] : puntos.filter((x) => x.medido > limite);
   return {
     tono: "dato",
+    ...(rho >= 0.7
+      ? sigue("la estimación permite anticipar el sentido de los cambios de un día a otro.", "se recomienda usarla para anticipar y verificar los picos con la medición.")
+      : rho >= 0.4
+        ? sigue("la estimación anticipa solo una parte de los cambios de un día a otro.", "se recomienda usarla como referencia y decidir con la medición.")
+        : sigue("la estimación no anticipa los cambios de un día a otro.", "se recomienda no usarla para decisiones diarias.")),
     sintesis: `${rho >= 0.7 ? "El modelo reproduce la variación diaria" : rho >= 0.4 ? "El modelo reproduce de forma parcial la variación diaria" : "El modelo no reproduce la variación diaria"} (ρ = ${decimales(rho)}).`,
     apoyo: [
       `El error medio es de ±${decimales(error, 1)} ${p.unidad}, ${porcentaje(error / media(puntos.map((x) => x.medido)))} de la concentración media.`,
@@ -182,10 +202,11 @@ export function conclusionError(estaciones: EstacionPronostico[], p: Parametro):
   const sesgos = primeras.map((c) => c.sesgo);
   const tendencia = sesgos.every((s) => s < 0) ? "por debajo" : sesgos.every((s) => s > 0) ? "por encima" : null;
   const calidad = tendencia ? ` En promedio, el modelo estima ${tramo(sesgos.map(Math.abs), (n) => decimales(n, 1))} ${p.unidad} ${tendencia} de lo medido.` : "";
-  if (!pasan.length) return { tono: "dato", sintesis: "Los puntos de calor no reducen lo suficiente el error y el pronóstico no se publica.", apoyo: `${exigencia}. La mayor reducción fue de ${decimales(Math.max(0, ...todas.map((x) => x.c.mejora)) * 100, 1)} %.` };
+  if (!pasan.length) return { tono: "dato", ...sigue("los puntos de calor no aportan una mejora suficiente para estimar la concentración.", "se recomienda continuar la comprobación mensual antes de publicar el pronóstico."), sintesis: "Los puntos de calor no reducen lo suficiente el error y el pronóstico no se publica.", apoyo: `${exigencia}. La mayor reducción fue de ${decimales(Math.max(0, ...todas.map((x) => x.c.mejora)) * 100, 1)} %.` };
   const plazos = [...new Set([Math.min(...pasan.map((x) => x.k)), Math.max(...pasan.map((x) => x.k))])];
   return {
     tono: "bien",
+    ...sigue("los puntos de calor aportan información útil para estimar la concentración.", "se recomienda mantener su consulta diaria y repetir la comprobación cada mes."),
     sintesis: `Incluir los puntos de calor reduce el error ${lista(plazos.map((k) => `${tramo(pasan.filter((x) => x.k === k).map((x) => x.c.mejora), porcentaje)} ${PLAZO[k]}`))}.`,
     apoyo: `Se publican ${pasan.length} de ${todas.length} pronósticos. ${exigencia}.${fuera.length && fuera.length <= 4 ? ` No se ${fuera.length === 1 ? "publica" : "publican"} ${lista(fuera.map((x) => `${x.estacion} ${PLAZO[x.k]}, ${porQue(x.c)}`))}.` : ""}${calidad}`,
   };

@@ -7,21 +7,10 @@ import type { Item } from "@/lib/red-monitoreo-items";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 
 /** La cifra y su unidad quedan en el mismo renglón. */
 const unida = (t: string) => t.replace(/(\d) (?=%|µg|mg|mm|°C)/g, "$1\u00a0");
-
-function Parte({ titulo, children }: { titulo: string; children: string }) {
-  return (
-    <div>
-      <h4 className="flex items-center gap-1.5 text-xs font-semibold text-cdmb-700">
-        <Icono de={titulo} className="h-3.5 w-3.5" />
-        {titulo}
-      </h4>
-      <p className="mt-0.5 text-sm leading-relaxed text-stone-700">{unida(children)}</p>
-    </div>
-  );
-}
 
 /** Pruebas estadísticas, alcance de los datos y fuentes de una conclusión. */
 const Sustento = ({ f }: { f: InferenciaDe }) => (
@@ -36,6 +25,7 @@ const Sustento = ({ f }: { f: InferenciaDe }) => (
         ))}
       </dl>
     )}
+    <p>Razonamiento: {unida(f.texto)}</p>
     <p>Procedimiento: {f.calculo.replace(/^Se /, "se ")}</p>
     <p>{unida(f.alcance)}</p>
     {f.fuentes && <p>Fuentes: {f.fuentes.join("; ")}.</p>}
@@ -103,8 +93,8 @@ export function Cruces({ filas }: { filas: InferenciaDe[] }) {
 }
 
 /**
- * Una fila por resultado: el algoritmo y el objetivo, la inferencia obtenida, las cifras que la sustentan y la explicación
- * junto a la gráfica. Las pruebas estadísticas, el alcance y las fuentes quedan plegados; impresos salen siempre.
+ * Una fila por resultado: el algoritmo y el objetivo, la lectura en resultado, significado y seguimiento, y las cifras que
+ * la sustentan junto a la gráfica. El razonamiento, las pruebas, el alcance y las fuentes quedan plegados; impresos salen siempre.
  * `enTarjeta` omite el título y la presentación, que ya los tiene la tarjeta. `analisis` da la dirección de la gráfica
  * estadística del mismo resultado, cuando la tiene.
  */
@@ -124,13 +114,7 @@ export function Inferencias({ filas, items, enTarjeta = false, analisis }: { fil
             {analisis?.(f.titulo) && <EnlaceVista href={analisis(f.titulo)!} nombre="Análisis estadístico" />}
           </div>
           {!enTarjeta && <Presentacion item={items[f.titulo]} />}
-          <div className="rounded-r-md border-l-4 border-cdmb-600 bg-cdmb-50 px-3 py-2 [print-color-adjust:exact]">
-            <h4 className="flex items-center gap-1.5 text-xs font-semibold text-cdmb-700">
-              <Icono de="Inferencia" className="h-3.5 w-3.5" />
-              Inferencia
-            </h4>
-            <p className="mt-0.5 text-base font-medium leading-snug text-stone-900">{unida(f.sintesis)}</p>
-          </div>
+          <Interpretacion lectura={{ resultado: unida(f.sintesis), significado: unida(f.significado), seguimiento: unida(f.seguimiento) }} className="rounded-r-md border-l-4 border-cdmb-600" />
           <div className="gap-x-10 space-y-4 md:grid md:grid-cols-2 md:space-y-0 print:grid print:grid-cols-2 print:gap-x-6">
             <Evidencia hechos={f.evidencia} />
             {f.grafica && (
@@ -139,7 +123,6 @@ export function Inferencias({ filas, items, enTarjeta = false, analisis }: { fil
               </div>
             )}
           </div>
-          <Parte titulo="Razonamiento">{f.texto}</Parte>
           <Plegado titulo="Sustento técnico" className="self-start">
             <Sustento f={f} />
           </Plegado>

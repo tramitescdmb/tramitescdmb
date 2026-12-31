@@ -7,7 +7,7 @@ import { nombrePeriodo, periodoEnFrase } from "@/lib/red-monitoreo-informe";
 import { cuentasIca7, ICOS, lecturaIca7, lecturaIcos, lecturaObjetivos, tituloInformeAgua, type InformeAgua, type PuntoInforme } from "@/lib/red-monitoreo-informe-agua";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import { claseCumplimiento } from "@/lib/red-monitoreo-rios";
-import { corta, documentoWord, firmas, hex, nota, numerador, parrafo, portada, tabla, titulo, vineta, type Celda } from "@/lib/red-monitoreo-word";
+import { corta, documentoWord, firmas, hex, nota, numerador, parrafo, portada, tabla, titulo, vineta, type Celda, lectura } from "@/lib/red-monitoreo-word";
 
 const MAX_MUESTRAS_ANEXO = 600;
 const SIN_DATO: Celda = { texto: "ND", color: "78716C" };
@@ -114,7 +114,7 @@ export async function informeAguaWord(informe: InformeAgua): Promise<Buffer> {
 
     titulo("4. Resultados", 1),
     titulo("4.1. Índice de calidad del agua, ICA7", 2),
-    ...lecturaIca7(informe).map(vineta),
+    ...lectura(lecturaIca7(informe)),
   ];
 
   if (conIca7.length > 0) {
@@ -144,7 +144,7 @@ export async function informeAguaWord(informe: InformeAgua): Promise<Buffer> {
     }
   }
 
-  cuerpo.push(titulo("4.2. Índices de contaminación, ICOMI, ICOMO, ICOSUS e ICOTRO", 2), ...lecturaIcos(informe).map(vineta));
+  cuerpo.push(titulo("4.2. Índices de contaminación, ICOMI, ICOMO, ICOSUS e ICOTRO", 2), ...lectura(lecturaIcos(informe)));
   if (conIco.length > 0) {
     cuerpo.push(
       pieTabla("Índices de contaminación promedio por punto de monitoreo"),
@@ -158,7 +158,7 @@ export async function informeAguaWord(informe: InformeAgua): Promise<Buffer> {
     );
   }
 
-  cuerpo.push(titulo("4.3. Cumplimiento de los objetivos de calidad", 2), ...lecturaObjetivos(informe).map(vineta));
+  cuerpo.push(titulo("4.3. Cumplimiento de los objetivos de calidad", 2), ...lectura(lecturaObjetivos(informe)));
   if (evaluados.length > 0) {
     cuerpo.push(
       pieTabla("Muestras que cumplen el objetivo de calidad del tramo"),
@@ -192,7 +192,7 @@ export async function informeAguaWord(informe: InformeAgua): Promise<Buffer> {
   }
   const conFosforo = puntos.filter((p) => p.fosforo);
   if (conFosforo.length > 0) cuerpo.push(vineta(`ICOTRO: ${conFosforo.filter((p) => ESTADOS_ICOTRO.indexOf(estadoIcotro(p.fosforo!.media)) >= 2).length} de ${conFosforo.length} puntos están en estado Eutrófico o Hipereutrófico.${notaFosforo(conFosforo.map((p) => p.fosforo!.media))}`));
-  if (evaluados.length > 0) cuerpo.push(vineta(`Objetivos de calidad: ${lecturaObjetivos(informe)[0]}`));
+  if (evaluados.length > 0) cuerpo.push(vineta(`Objetivos de calidad: ${lecturaObjetivos(informe).resultado[0]}`));
   cuerpo.push(...firmas());
 
   if (muestras.length > 0 && muestras.length <= MAX_MUESTRAS_ANEXO) {

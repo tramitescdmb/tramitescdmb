@@ -2,6 +2,8 @@ import Link from "next/link";
 import { AudioWaveform } from "lucide-react";
 import { TarjetaTablero } from "@/components/tablero";
 import { NivelSismo } from "@/components/red-monitoreo/TablaSismos";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
+import { interpretarSismos } from "@/lib/red-monitoreo-sismos-panel";
 import { fechaHora, nivelDe } from "@/lib/red-monitoreo-sismos";
 import type { SismosLugar as Datos } from "@/lib/red-monitoreo-sismos-panel";
 
@@ -13,7 +15,7 @@ export function SismosLugar({ datos, lugar, municipio }: { datos: Datos; lugar: 
   const enlace = new URLSearchParams({ ...(datos.cuando && { desde: datos.rango.desde, hasta: datos.rango.hasta }), ...(municipio && datos.conEstacion && { municipio }) });
   return (
     <TarjetaTablero icon={AudioWaveform} titulo={datos.conEstacion ? `Sismos registrados en ${lugar}` : `Sismos con epicentro en ${lugar}`} descripcion={datos.cuando ? `${datos.cuando}. Fuente: USGS${datos.conEstacion ? " y registros de las estaciones de la jurisdicción" : ""}.` : undefined}>
-      {!datos.conEstacion && <p className="mb-2 text-sm text-stone-700">El municipio no tiene estación sísmica; por esta razón, no se dispone de medición del movimiento del suelo.</p>}
+      <Interpretacion lectura={interpretarSismos(datos, municipio)} className="mb-3 rounded-md" />
       {lista.length ? (
         <table className="w-full text-sm">
           <thead className="border-b border-stone-200 text-left text-xs text-stone-600">
@@ -31,9 +33,7 @@ export function SismosLugar({ datos, lugar, municipio }: { datos: Datos; lugar: 
             ))}
           </tbody>
         </table>
-      ) : (
-        <p className="text-sm text-stone-600">{datos.cuando ? "Sin sismos en el periodo elegido." : "Los registros de sismos inician en 2024."}</p>
-      )}
+      ) : null}
       <p className="mt-3 text-xs print:hidden">
         {datos.sismos.length > EN_LISTA && <span className="text-stone-600">Los {EN_LISTA} más recientes de {datos.sismos.length}. </span>}
         <Link prefetch={false} href={`/red-monitoreo/sismos${enlace.size ? `?${enlace}` : ""}`} className="font-medium text-cdmb-700 hover:underline">Ver el mapa y la lista completa en Sismos</Link>

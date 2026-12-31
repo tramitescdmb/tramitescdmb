@@ -19,7 +19,8 @@ import { GraficaEstimada } from "@/components/red-monitoreo/GraficaEstimada";
 import { Rotulo } from "@/components/red-monitoreo/iconos";
 import { Eslabones } from "@/components/red-monitoreo/Eslabones";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
-import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
+import { Texto } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 
 export const metadata: Metadata = { title: "Pronóstico del aire — Red de monitoreo — CDMB" };
@@ -33,12 +34,9 @@ const diaCorto = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "
 const diaMes = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "long", timeZone: "UTC" });
 const ANTICIPACION = ["Hoy", "Mañana", "En 2 días", "En 3 días", "En 4 días"];
 
-const Cierre = ({ conclusion: c }: { conclusion: Conclusion | null }) =>
-  c && (
-    <Destacado tono={c.tono} rotulo="Conclusión" apoyo={<Texto>{c.apoyo}</Texto>}>
-      <Texto>{c.sintesis}</Texto>
-    </Destacado>
-  );
+/** Resultado, significado y seguimiento; una alerta se marca con la franja roja. */
+const Cierre = ({ conclusion: c, className = "" }: { conclusion: Conclusion | null; className?: string }) =>
+  c && <Interpretacion lectura={{ resultado: [c.sintesis, c.apoyo].filter(Boolean).join(" "), significado: c.significado, seguimiento: c.seguimiento }} className={`rounded-r-md border-l-4 ${c.tono === "alerta" ? "border-red-600" : "border-cdmb-600"} ${className}`} />;
 
 const Bloque = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
   <section className="space-y-3">
@@ -121,9 +119,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
             }}
           />
         }>
-          <Destacado grande tono={general!.tono} rotulo="Conclusión" className="mb-4" apoyo={<Texto>{general!.apoyo}</Texto>}>
-            <Texto>{general!.sintesis}</Texto>
-          </Destacado>
+          <Cierre conclusion={general} className="mb-4" />
           <Eslabones
             pasos={razones(confiables, p, hoy, recientes, incendiosDelMes).map((x, i) => ({
               ...x,

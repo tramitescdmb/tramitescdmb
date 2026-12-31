@@ -1,3 +1,5 @@
+import { interpretarCarga } from "@/lib/red-monitoreo-interpretacion";
+import type { Partes } from "@/lib/red-monitoreo-partes";
 import { Calculator, ChevronDown, Factory } from "lucide-react";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import type { PuntoPanorama } from "@/lib/red-monitoreo-panorama";
@@ -10,12 +12,12 @@ import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 const MAX = 8;
 
 /** La carga de DBO5 de los puntos de un lugar, en dos tarjetas: la comparación de cada punto con su carga máxima, y el cálculo de uno. */
-export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLectura = false, foco, parte }: { lugar: string; puntos: PuntoPanorama[]; frases: string[]; interno: boolean; conMunicipio: boolean; /** En el PDF; en pantalla la interpretación ya va al lado del mapa. */ conLectura?: boolean; /** El punto tocado en el mapa: la fórmula va con sus datos. */ foco?: string; /** Cuál de las dos tarjetas. */ parte: "comparacion" | "calculo" }) {
+export function CargaLugar({ lugar, puntos, lectura, interno, conMunicipio, foco, parte }: { lugar: string; puntos: PuntoPanorama[]; lectura: Partes | null; interno: boolean; conMunicipio: boolean; /** El punto tocado en el mapa: la fórmula va con sus datos. */ foco?: string; /** Cuál de las dos tarjetas. */ parte: "comparacion" | "calculo" }) {
   const conCarga = puntos.flatMap((p) => (p.carga ? [{ ...p.carga, codigo: p.codigo, municipio: p.municipio }] : []));
   if (!conCarga.length)
     return (
-      <TarjetaTablero icon={Factory} titulo={`${parte === "calculo" ? "Cálculo de la carga" : "Carga contaminante"} de ${lugar}`}>
-        <Interpretacion frases={frases} className="rounded-md" />
+      <TarjetaTablero icon={Factory} titulo={`${parte === "calculo" ? "Cálculo de la carga de DBO5" : "Carga de materia orgánica (DBO5)"} de ${lugar}`}>
+        <Interpretacion lectura={lectura} className="rounded-md" />
       </TarjetaTablero>
     );
   const evaluados = conCarga.flatMap((c) => (c.admite === null ? [] : [{ ...c, carga: c.kg, admite: c.admite, exceso: c.kg - c.admite }])).sort((a, b) => b.exceso - a.exceso);
@@ -28,13 +30,14 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
   const pasan = evaluados.filter((c) => c.exceso > 0).length;
   const sinComparar = conCarga.length - evaluados.length;
   const calculo = (
-    <TarjetaTablero key="calculo" icon={Calculator} titulo={`Cálculo en ${ejemplo.codigo}, ${ejemplo.corriente}`} descripcion={`${porQue}. Muestra del ${fechaTexto(ejemplo.fecha)}`} className="print:break-inside-auto!">
+    <TarjetaTablero key="calculo" icon={Calculator} titulo={`Cálculo de la carga de DBO5 en ${ejemplo.codigo}, ${ejemplo.corriente}`} descripcion={`${porQue}. Muestra del ${fechaTexto(ejemplo.fecha)}`} className="print:break-inside-auto!">
       <FormulaCarga punto={ejemplo} interno={interno} />
-      {!elegido && !conLectura && <p className="mt-3 text-xs text-stone-600 print:hidden">Toque otro punto en el mapa para ver su cálculo.</p>}
+      <Interpretacion sobre={ejemplo.codigo} lectura={interpretarCarga(ejemplo)} className="mt-4 rounded-md" />
+      {!elegido && <p className="mt-3 text-xs text-stone-600 print:hidden">Toque otro punto en el mapa para ver su cálculo.</p>}
     </TarjetaTablero>
   );
   const comparacion = (
-    <TarjetaTablero key="comparacion" icon={Factory} titulo={`Carga contaminante de ${lugar}: carga medida y carga máxima de cada punto`} descripcion={evaluados.length ? `DBO5, última muestra con caudal. ${pasan} de ${evaluados.length} ${evaluados.length === 1 ? "punto supera" : "puntos superan"} su carga máxima` : "DBO5, última muestra con caudal de cada punto"} className="print:break-inside-auto!">
+    <TarjetaTablero key="comparacion" icon={Factory} titulo={`Carga de materia orgánica (DBO5) en ${lugar}: carga medida y carga máxima de cada punto`} descripcion={evaluados.length ? `DBO5, última muestra con caudal. ${pasan} de ${evaluados.length} ${evaluados.length === 1 ? "punto supera" : "puntos superan"} su carga máxima` : "DBO5, última muestra con caudal de cada punto"} className="print:break-inside-auto!">
       <Presentacion
         item={{
           algoritmo: "Comparación de la carga medida con la carga máxima según el objetivo de calidad",
@@ -42,7 +45,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
           objetivo: "Identificar los puntos con exceso de carga y cuantificarlo en kilogramos por día.",
         }}
       />
-      {conLectura && <Interpretacion frases={frases} className="mt-4 rounded-md" />}
+      <Interpretacion lectura={lectura} className="mt-4 rounded-md" />
       {evaluados.length > 0 ? (
         <>
           <div className="mb-2 mt-4 border-t border-stone-200 pt-3"><LeyendaBarras /></div>
@@ -61,11 +64,11 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
             {evaluados[0].exceso > 0 ? "De mayor a menor exceso. " : "De menor a mayor margen. "}
             {sinComparar > 0 && `No ${sinComparar === 1 ? "aparece 1 punto que tiene" : `aparecen ${sinComparar} puntos que tienen`} carga pero no un objetivo de calidad para comparar${elegido && elegido.admite === null ? `${sinComparar === 1 ? ":" : ", entre ellos"} ${elegido.codigo}` : ""}. `}
             {evaluados.some((c) => c.kg > (c.admite * TOPE) / 100) && `La barra tiene un máximo de ${TOPE} %. `}
-            Los excesos no se suman, porque la carga de los puntos aguas arriba pasa también por los de aguas abajo.
+            Los excesos no se suman, porque la carga medida en un punto incluye la de los puntos ubicados aguas arriba.
           </p>
         </>
       ) : (
-        <p className="mt-4 text-sm text-stone-700">Ningún punto de {lugar} tiene objetivo de calidad para DBO5: no tienen carga máxima de referencia.</p>
+        <p className="mt-4 text-sm text-stone-700">Los actos administrativos de la CDMB registrados en el SIC no fijan un objetivo de calidad de DBO5 para los puntos de {lugar}. Por esta razón, no se calcula una carga máxima.</p>
       )}
     </TarjetaTablero>
   );

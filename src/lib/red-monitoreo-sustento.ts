@@ -299,7 +299,7 @@ export function sustentoAvance(a: Avance): Calculo[] {
     mide: "Porcentaje de resultados que cumplen el objetivo de calidad en cada fecha, y su diferencia en puntos porcentuales.",
     objetivo: "Establecer si la calidad del agua mejoró en cada corriente.",
     formulas: [
-      { latex: tex`\Delta P = \left(\frac{n_2}{N_2} - \frac{n_1}{N_1}\right) \times 100`, explica: "Solo entran los puntos y parámetros medidos en las dos fechas. Positivo: mejora." },
+      { latex: tex`\Delta P = \left(\frac{n_2}{N_2} - \frac{n_1}{N_1}\right) \times 100`, explica: "Solo se incluyen los puntos y parámetros medidos en las dos fechas. Positivo: mejora." },
       { latex: tex`\begin{cases} \text{Mejoró} & \Delta P \ge ${CAMBIO} \text{ y } p < 0{,}05 \\ \text{Desmejoró} & \Delta P \le -${CAMBIO} \text{ y } p < 0{,}05 \\ \text{Sin diferencia demostrada} & \text{en otro caso} \end{cases}`, explica: `Se concluye con ${MINIMO} resultados o más en cada fecha. p: probabilidad de una diferencia igual o mayor si el cumplimiento fuera el mismo en las dos fechas, según la prueba exacta de Fisher.` },
     ],
     ejemplo: { titulo: `Jurisdicción, ${base} frente a ${a.actual}`, latex: tex`\Delta P = \left(${p(total.ahora)} - ${p(total.antes)}\right) \times 100 = ${cifra(total.cambio, 1)}` },

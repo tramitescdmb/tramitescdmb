@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CircleCheck, Lightbulb, Quote, TriangleAlert } from "lucide-react";
 import type { Tono } from "@/lib/red-monitoreo-comentarios";
+import type { LecturaInforme } from "@/lib/red-monitoreo-partes";
 
 const TONOS: Record<Tono, { icono: typeof Lightbulb; caja: string; sello: string; rotulo: string }> = {
   alerta: { icono: TriangleAlert, caja: "border-red-600 bg-red-50", sello: "bg-red-600", rotulo: "text-red-800" },
@@ -61,16 +62,19 @@ export function Destacado({ tono = "dato", rotulo, apoyo, grande = false, classN
   );
 }
 
-/** Lecturas de un cuadro de informe: la primera resume el resultado y va destacada. */
-export const Lecturas = ({ textos }: { textos: string[] }) => (
-  <div className="my-4 space-y-3">
-    {textos[0] && <Destacado>{textos[0]}</Destacado>}
-    {textos.length > 1 && (
-      <ul className="list-disc space-y-1 pl-5 text-sm text-stone-700">
-        {textos.slice(1).map((t) => (
+/** La lectura de un cuadro de informe: resultado (un hecho por viñeta), significado y seguimiento. */
+export const Lecturas = ({ de }: { de: LecturaInforme }) => (
+  <div className="my-4 flex gap-3 bg-cdmb-50 px-4 py-3 [print-color-adjust:exact]">
+    <Lightbulb className="mt-0.5 h-5 w-5 flex-none text-cdmb-700" aria-hidden />
+    <div className="min-w-0 space-y-1 text-sm leading-relaxed text-stone-800">
+      <p className="font-semibold text-stone-900">Resultado.</p>
+      <ul className="list-disc space-y-1 pl-5">
+        {de.resultado.map((t) => (
           <li key={t}>{t}</li>
         ))}
       </ul>
-    )}
+      <p><strong className="font-semibold text-stone-900">Significado.</strong> {de.significado}</p>
+      <p><strong className="font-semibold text-stone-900">Seguimiento.</strong> {de.seguimiento}</p>
+    </div>
   </div>
 );

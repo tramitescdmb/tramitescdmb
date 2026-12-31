@@ -1,4 +1,4 @@
-import { CORRIENTES, tramoDe } from "@/lib/red-monitoreo-rios";
+import { CORRIENTES, objetivoCarga, tramoDe } from "@/lib/red-monitoreo-rios";
 
 /** Los contaminantes que se expresan como carga. DBO5 y sólidos suspendidos son los que tienen tarifa mínima en la tasa retributiva. */
 export const PARAMETROS_CARGA = ["DBO5", "SOLIDOSSUSPENDIDOS", "NITROGENOTOTAL", "FOSFOROTOTAL"] as const;
@@ -43,7 +43,7 @@ export type Admisible = PuntoCarga & { objetivo: number; tramo: string; norma: s
 export function cargaAdmisible(puntos: PuntoCarga[], parametro: ParametroCarga): Admisible[] {
   return puntos.flatMap((p) => {
     const tramo = tramoDe(p.codigo);
-    const objetivo = tramo?.objetivos[parametro]?.max;
+    const objetivo = objetivoCarga(p.codigo, parametro);
     if (!tramo || objetivo === undefined || (p.menorQue && p.concentracion > objetivo)) return [];
     const admite = carga(p.caudal, objetivo);
     return [{ ...p, objetivo, tramo: tramo.clave, norma: tramo.norma, admite, exceso: p.carga - admite }];

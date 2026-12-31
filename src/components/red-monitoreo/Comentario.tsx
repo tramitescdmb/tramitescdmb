@@ -1,6 +1,7 @@
 import { ClipboardList } from "lucide-react";
 import type { Apartado } from "@/lib/red-monitoreo-comentarios";
 import { Destacado, partir, Texto } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import type { Resultado } from "@/components/red-monitoreo/UnoALaVez";
 
@@ -32,9 +33,15 @@ export function Comentario({ apartados }: { apartados: Apartado[] }) {
         <ClipboardList className="h-4 w-4 flex-none" aria-hidden />
         Datos técnicos
       </h2>
-      <Destacado grande tono={principal.tono} rotulo={principal.titulo} apoyo={(apoyo || principal.puntos) && <>{apoyo && <Texto>{apoyo}</Texto>}{principal.puntos && <Puntos puntos={principal.puntos} />}</>}>
-        <Texto>{frase}</Texto>
-      </Destacado>
+      {principal.significado && principal.seguimiento ? (
+        <Interpretacion sobre={principal.titulo.toLowerCase()} lectura={{ resultado: principal.texto, significado: principal.significado, seguimiento: principal.seguimiento }}>
+          {principal.puntos && <Puntos puntos={principal.puntos} />}
+        </Interpretacion>
+      ) : (
+        <Destacado grande tono={principal.tono} rotulo={principal.titulo} apoyo={(apoyo || principal.puntos) && <>{apoyo && <Texto>{apoyo}</Texto>}{principal.puntos && <Puntos puntos={principal.puntos} />}</>}>
+          <Texto>{frase}</Texto>
+        </Destacado>
+      )}
       {resto.length > 0 && (
         <div className="grid gap-x-8 gap-y-4 px-5 py-4 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] print:grid-cols-2">
           {resto.map((a) => (

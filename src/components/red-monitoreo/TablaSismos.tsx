@@ -27,7 +27,7 @@ const EN_LISTA = 8;
 const COLUMNAS: { clave: ClaveOrden | null; nombre: string }[] = [
   { clave: "fecha", nombre: "Fecha y hora" },
   { clave: "magnitud", nombre: "Magnitud" },
-  { clave: "lugar", nombre: "Dónde fue" },
+  { clave: "lugar", nombre: "Localización" },
   { clave: "municipio", nombre: "Epicentro" },
   { clave: "profundidad", nombre: "Profundidad" },
   { clave: "pga", nombre: "Movimiento máximo" },

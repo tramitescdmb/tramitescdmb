@@ -1,3 +1,4 @@
+import { informe, type LecturaInforme } from "@/lib/red-monitoreo-partes";
 import { db } from "@/lib/db";
 import { calcularIca, categoriaIca, CATEGORIAS_ICA, diasEntre, FRACCION_MES, HORAS_MINIMAS, notaVigencia, parametroDe, restarAnios, sumarDias, tieneIca, type Rango } from "@/lib/red-monitoreo";
 import type { EstacionRed } from "@/lib/red-monitoreo-datos";
@@ -204,7 +205,7 @@ const lista = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1
 export const tituloInforme = (tipo: TipoInforme) => `Informe ${tipo ? `${tipo} ` : ""}de calidad del aire`;
 
 /** Los hechos del periodo para un contaminante, en frases completas. */
-export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): string[] {
+export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): LecturaInforme {
   const nombre = (id: string) => c.series.find((s) => s.estacion.id === id)!.estacion.nombre;
   const medias = c.resumen.map((r) => r.media);
   const mayor = c.resumen.reduce((m, r) => (r.maxima.valor > m.maxima.valor ? r : m));
@@ -214,7 +215,8 @@ export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): 
   const { limiteAnual, limiteAnual2030 } = c;
   const sobreAnual = completas.filter((r) => limiteAnual !== undefined && r.media > limiteAnual);
   const sobre2030 = completas.filter((r) => limiteAnual2030 !== undefined && r.media > limiteAnual2030);
-  return [
+  const anual = tipo === "anual" && limiteAnual !== undefined && sobreAnual.length > 0;
+  return informe([
     c.resumen.length === 1
       ? `El promedio del periodo en ${nombre(c.resumen[0].estacionId)} fue de ${cifra(medias[0])} µg/m³.`
       : `El promedio del periodo de cada estación estuvo entre ${cifra(Math.min(...medias))} y ${cifra(Math.max(...medias))} µg/m³.`,
@@ -234,7 +236,13 @@ export function lecturaContaminante(c: ContaminanteInforme, tipo: TipoInforme): 
         ]
       : []),
     ...(incompletas.length > 0 ? [`No alcanzaron la representatividad mínima del 75 %: ${lista(incompletas.map((r) => `${nombre(r.estacionId)} (${representa(r.representatividad)})`))}.`] : []),
-  ];
+  ],
+  `Por lo anterior, ${c.sigla} ${excedidas.length ? "no cumplió" : "cumplió"} el nivel máximo permisible de ${c.tiempo} en ${excedidas.length ? "los días señalados" : "los días medidos"}.${anual ? ` Además, no cumplió el nivel anual en ${sobreAnual.length === 1 ? "1 estación" : `${sobreAnual.length} estaciones`}.` : ""}`,
+  excedidas.length || anual
+    ? "En consecuencia, se recomienda verificar en las estaciones los datos de esos días y revisar si se configuró algún episodio de contaminación."
+    : incompletas.length
+      ? "En consecuencia, no se requiere una medida por este nivel; se recomienda completar los días sin dato en las estaciones sin representatividad suficiente."
+      : "En consecuencia, no se requiere una medida; se recomienda mantener el monitoreo.");
 }
 
 export function lecturaIca(c: ContaminanteInforme): string {

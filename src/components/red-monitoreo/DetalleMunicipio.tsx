@@ -4,6 +4,7 @@ import { TarjetaTablero } from "@/components/tablero";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { iconoDe } from "@/components/red-monitoreo/iconos";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
+import { TresPartes } from "@/components/red-monitoreo/TresPartes";
 import type { Resultado } from "@/components/red-monitoreo/UnoALaVez";
 
 function Contenido({ celda }: { celda: Celda }) {
@@ -25,7 +26,7 @@ export function TarjetaDetalle({ bloque: b }: { bloque: Bloque }) {
   if (!b.filas.length)
     return (
       <TarjetaTablero icon={iconoDe(b.icono)} titulo={b.titulo}>
-        {b.lectura.map((t) => <p key={t} className="text-sm text-stone-700">{t}</p>)}
+        <TresPartes de={b.lectura} className="text-sm leading-relaxed text-stone-700" />
       </TarjetaTablero>
     );
   const tabla = (
@@ -46,8 +47,13 @@ export function TarjetaDetalle({ bloque: b }: { bloque: Bloque }) {
     <TarjetaTablero icon={iconoDe(b.icono)} titulo={b.titulo} descripcion={b.fechas} detalle={<Presentacion item={b} />}>
       <div className="mb-3 flex gap-3 rounded-md bg-cdmb-50 px-4 py-3 text-sm leading-relaxed text-stone-800 [print-color-adjust:exact]">
         <Lightbulb className="mt-0.5 h-4 w-4 flex-none text-cdmb-700" aria-hidden />
-        <div className="space-y-1">{b.lectura.map((t) => <p key={t}>{t}</p>)}</div>
+        <TresPartes de={b.lectura} />
       </div>
+      {b.clave && (
+        <ul className="mb-3 flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-stone-700">
+          {b.clave.map((c) => <li key={c.nombre} className="flex items-center gap-2"><span className="h-3 w-5 flex-none rounded-sm border border-stone-300 [print-color-adjust:exact]" style={{ backgroundColor: c.fondo }} aria-hidden />{c.nombre}</li>)}
+        </ul>
+      )}
       {b.filas.length > 12 ? <Extenso total={`${b.filas.length} filas`}>{tabla}</Extenso> : tabla}
       {b.nota && <p className="mt-3 text-xs text-stone-600">{b.nota}</p>}
     </TarjetaTablero>

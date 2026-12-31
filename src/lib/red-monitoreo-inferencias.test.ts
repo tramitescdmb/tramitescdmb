@@ -149,6 +149,8 @@ describe("inferencias de la minería de datos", () => {
     // Cada inferencia se titula con lo que estima o compara y nombra la variable en la conclusión.
     for (const f of filas) expect(f.enunciado).toMatch(/^(Estimación|Comparación|Contraste|Correlación|Identificación|Asociación) .*PM2\.5/);
     for (const f of filas) expect([f.titulo, f.sintesis.includes("PM2.5")]).toEqual([f.titulo, true]);
+    // Resultado, significado y seguimiento van encadenados.
+    for (const f of filas) expect([f.titulo, f.significado.startsWith("Por lo anterior, "), f.seguimiento.startsWith("En consecuencia, ")]).toEqual([f.titulo, true, true]);
     // Toda conclusión lleva la evidencia que la sustenta, el razonamiento y el alcance de los datos.
     for (const f of filas) expect([f.titulo, f.evidencia.length > 0, f.texto.length > 60, f.alcance.length > 0]).toEqual([f.titulo, true, true, true]);
     const de = (titulo: string) => filas.find((f) => f.titulo === titulo)!.grafica as GraficaBarras;
@@ -177,8 +179,8 @@ describe("inferencias de la minería de datos", () => {
     const variables = (coliformes: number) => [{ variable: "coliformes" as const, perdida: 0.14 * (1 - coliformes), parte: 0.5, subindice: coliformes, limitante: 1, medido: 5000, criticas: 1 }, { variable: "dqo" as const, perdida: 0.07, parte: 0.5, subindice: 0.5, limitante: 0, medido: 30, criticas: 0 }];
     const anio = (a: number, coliformes: number, ica7: number) => ({ anio: a, muestras: 10, ica7, variables: variables(coliformes) });
     const r = inferir.deCategorias({ ...vacia, categorias: [{ anio: 2001, cuentas: [0, 0, 2, 4, 4] }, { anio: 2026, cuentas: [2, 4, 3, 1, 0] }], aportes: anio(2026, 0.2, 0.5), aportesAnio: [anio(2001, 0.9, 0.8), anio(2026, 0.2, 0.7)] })!;
-    expect(r.sintesis).toBe("La calidad del agua en 2026 fue peor que en 2001: el ICA7 medio fue de 0,70, frente a 0,80.");
-    expect(r.evidencia[2]).toBe("La calificación de los coliformes fecales, en una escala de 0 a 1, pasó de 0,90 a 0,20. Ese cambio equivale a 0,10 de los 0,10 puntos que bajó el ICA7.");
+    expect(r.sintesis).toBe("La calidad del agua en 2026 fue menos favorable que en 2001: el ICA7 medio fue de 0,70, frente a 0,80.");
+    expect(r.evidencia[2]).toBe("La calificación de los coliformes fecales, en una escala de 0 a 1, disminuyó de 0,90 a 0,20. Ese cambio equivale a 0,10 de los 0,10 puntos en que disminuyó el ICA7.");
     expect(r.texto).toContain("provienen del intestino");
   });
 });

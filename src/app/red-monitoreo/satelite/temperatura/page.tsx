@@ -8,7 +8,8 @@ import { numero } from "@/lib/red-monitoreo-estadistica";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
-import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
+import { Texto } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
 import { BarrasMensuales, CabeceraSatelite, Consultando, Enlace, FranjaFuente, SinFuente } from "@/components/red-monitoreo/Satelite";
 import { PeriodoConEstaciones } from "@/components/red-monitoreo/PeriodoConEstaciones";
@@ -53,25 +54,24 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
         <SinFuente>La consulta a la NASA no obtuvo respuesta o el mes aún no está publicado. Vuelva a consultar en unos minutos.</SinFuente>
       ) : (
         <>
-          <Destacado
-            grande={!municipio}
-            rotulo={municipio ? "Toda la jurisdicción, según el modelo" : "Conclusión"}
-            apoyo={
-              <>
-                {municipio ? (
-                  <p>Es una cifra de toda la jurisdicción: la diferencia frente a lo normal no se puede medir en cada municipio.</p>
-                ) : (
-                  <Suspense key={mes} fallback={<p>Consultando la medición del IDEAM…</p>}>
-                    <Medicion mes={mes} />
-                  </Suspense>
-                )}
-                {lugar && <p>Según el modelo, es {lugar} desde 2001.</p>}
-                <p>Margen: frente a la estación del aeropuerto Palonegro (281 meses, 2001 a 2025), el modelo acertó si el mes fue más caliente o más frío que lo normal en 3 de cada 4 meses, y en 9 de cada 10 cuando la diferencia superó 0,5 °C. Error medio: 0,47 °C.</p>
-              </>
-            }
+          <Interpretacion
+            sobre={municipio ? "toda la jurisdicción, según el modelo" : undefined}
+            lectura={{
+              resultado: `En ${nombreMes(mes)}, según el modelo de la NASA, la temperatura del aire en la jurisdicción estuvo **${grados(Math.abs(d.anomalia))} °C ${d.anomalia >= 0 ? "por encima" : "por debajo"} de lo normal** de ${soloMes(mes)} (promedio de 1991 a 2020).${lugar ? ` Según el modelo, es ${lugar} desde 2001.` : ""}`,
+              ...lecturaTemperatura(d.anomalia),
+            }}
           >
-            <Texto>{`En ${nombreMes(mes)}, según el modelo de la NASA, la temperatura del aire en la jurisdicción estuvo **${grados(Math.abs(d.anomalia))} °C ${d.anomalia >= 0 ? "por encima" : "por debajo"} de lo normal** de ${soloMes(mes)} (promedio de 1991 a 2020).`}</Texto>
-          </Destacado>
+            <div className="mt-2 space-y-1 text-xs text-stone-600">
+              {municipio ? (
+                <p>Es una cifra de toda la jurisdicción: la diferencia frente a lo normal no se puede medir en cada municipio.</p>
+              ) : (
+                <Suspense key={mes} fallback={<p>Consultando la medición del IDEAM…</p>}>
+                  <Medicion mes={mes} />
+                </Suspense>
+              )}
+              <p>Margen: frente a la estación del aeropuerto Palonegro (281 meses, 2001 a 2025), el modelo acertó si el mes fue más caliente o más frío que lo normal en 3 de cada 4 meses, y en 9 de cada 10 cuando la diferencia superó 0,5 °C. Error medio: 0,47 °C.</p>
+            </div>
+          </Interpretacion>
         </>
       )}
 
@@ -135,7 +135,15 @@ function frenteALaNormal(filas: Filas, mes: string, modelo?: number) {
   return { ...apartamiento(valores), fuentes };
 }
 
-const NOTA_ERROR = "Frente a cada estación dejada por fuera, el cálculo se equivocó 0,3 °C (valor central, 2024 a 2026).";
+const NOTA_ERROR = "Al estimar cada estación sin usar sus propios datos, el error central fue de 0,3 °C (2024 a 2026).";
+
+/** Significado y seguimiento del mes según los grados frente a lo normal; medio grado es la diferencia que el modelo distingue. */
+const lecturaTemperatura = (anomalia: number) =>
+  anomalia >= 0.5
+    ? { significado: "Por lo anterior, el mes fue más cálido de lo normal, condición que favorece los incendios y la formación de ozono.", seguimiento: "En consecuencia, se recomienda vigilar los puntos de calor y el ozono." }
+    : anomalia <= -0.5
+      ? { significado: "Por lo anterior, el mes fue más frío de lo normal.", seguimiento: "En consecuencia, se recomienda continuar el seguimiento mensual." }
+      : { significado: "Por lo anterior, la temperatura fue cercana a la normal.", seguimiento: "En consecuencia, no se requiere una medida; se recomienda continuar el seguimiento mensual." };
 
 /** Qué municipios se pueden escoger: todos si el mes permite estimar; si no, los que tienen estaciones. */
 const conTemperatura = async (mes: string) => (await temperaturaPorMunicipio(mes))?.municipios ?? temperaturaMedida(mes);
@@ -160,20 +168,26 @@ async function DelMunicipio({ mes, municipio, anomalia }: { mes: string; municip
     );
   }
   return (
-    <Destacado
-      grande
-      rotulo={`Conclusión para ${municipio}`}
-      apoyo={
-        <>
-          {normal && <p>Frente a lo normal de {soloMes(mes)}: {normal.cuanto}. Es una cifra de la región, no propia del municipio ({normal.fuentes}).</p>}
-          <p>En la mayor parte del municipio, según la altura, entre {grados(x.fria)} y {grados(x.calida)} °C.{x.cabecera > x.calida && " La cabecera tiene menor altitud que la mayor parte del municipio; por esta razón, su temperatura es mayor."}</p>
-          {medido}
-          <p>Es una estimación con {numero(estimada.estaciones)} estaciones del IDEAM y la altura del terreno. {NOTA_ERROR}</p>
-        </>
-      }
+    <Interpretacion
+      sobre={municipio}
+      lectura={{
+        resultado: `En ${nombreMes(mes)} la temperatura media en la cabecera de ${municipio}, a ${numero(x.altura)} m de altura, fue de cerca de **${grados(x.cabecera)} °C**.${normal ? ` En la región fue un mes **${normal.tono}**.` : ""}`,
+        ...(normal?.tono.includes("cálido")
+          ? lecturaTemperatura(1)
+          : normal?.tono.includes("frío")
+            ? lecturaTemperatura(-1)
+            : normal
+              ? lecturaTemperatura(0)
+              : { significado: "Por lo anterior, no es posible establecer si el mes fue más cálido o más frío de lo normal.", seguimiento: "En consecuencia, se recomienda continuar el seguimiento mensual." }),
+      }}
     >
-      <Texto>{`En ${nombreMes(mes)} la temperatura media en la cabecera de ${municipio}, a ${numero(x.altura)} m de altura, fue de cerca de **${grados(x.cabecera)} °C**.${normal ? ` En la región fue un mes **${normal.tono}**.` : ""}`}</Texto>
-    </Destacado>
+      <div className="mt-2 space-y-1 text-xs text-stone-600">
+        {normal && <p>Frente a lo normal de {soloMes(mes)}: {normal.cuanto}. Es una cifra de la región, no propia del municipio ({normal.fuentes}).</p>}
+        <p>En la mayor parte del municipio, según la altura, entre {grados(x.fria)} y {grados(x.calida)} °C.{x.cabecera > x.calida && " La cabecera tiene menor altitud que la mayor parte del municipio; por esta razón, su temperatura es mayor."}</p>
+        {medido}
+        <p>Es una estimación con {numero(estimada.estaciones)} estaciones del IDEAM y la altura del terreno. {NOTA_ERROR}</p>
+      </div>
+    </Interpretacion>
   );
 }
 

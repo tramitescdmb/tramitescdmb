@@ -1,3 +1,4 @@
+import { enTexto } from "@/lib/red-monitoreo-partes";
 import { describe, expect, it } from "vitest";
 import { filasCaudal, interpretarCaudal, interpretarPuntoCaudal, nivelCaudal, resumirAforos, textoRelacion, type PuntoCaudal } from "@/lib/red-monitoreo-caudal";
 import type { Permiso } from "@/lib/red-monitoreo-cruce";
@@ -25,11 +26,11 @@ describe("caudal frente al habitual", () => {
     const filas = filasCaudal([p("A", 90, 100), p("B", 10, 100), p("C", 40, 100, 7.2), p("D", 5, null)], permisos, 2);
     expect(filas.map((f) => [f.punto.codigo, f.concesiones])).toEqual([["C", 2], ["B", 0], ["A", 0], ["D", 0]]);
     const t = interpretarCaudal("la jurisdicción", filas, 2);
-    expect(t[0]).toContain("C (Río C), con 40 L/s en el aforo del 1 de octubre de 2025.");
-    expect(t[1]).toBe("Puntos con caudal bajo y concesiones de aguas a 2 km o menos: 1 de 2.");
+    expect(t.resultado).toContain("C (Río C), con 40 L/s en el aforo del 1 de octubre de 2025");
+    expect(t.significado).toBe("Por lo anterior, en esos puntos hay menos agua de la habitual. Hay concesiones de aguas a 2 km o menos en 1 de 2.");
   });
   it("sin permiso no nombra las concesiones", () => {
     const filas = filasCaudal([p("C", 40, 100, 7.2)], null, 2);
-    expect([...interpretarCaudal("Girón", filas, 2), ...interpretarPuntoCaudal(filas[0], 2)].join(" ")).not.toMatch(/concesi/);
+    expect(enTexto(interpretarCaudal("Girón", filas, 2)) + enTexto(interpretarPuntoCaudal(filas[0], 2))).not.toMatch(/concesiones/);
   });
 });

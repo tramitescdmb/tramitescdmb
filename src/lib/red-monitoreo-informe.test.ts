@@ -77,16 +77,16 @@ describe("Word", () => {
   const informe: Informe = { rango: { desde: "2025-10-01", hasta: "2025-10-31" }, total: 31, tipo: "mensual", periodo: "Octubre de 2025", estaciones: [a, b], contaminantes: [contaminante], icaDiario: icaDiario([contaminante]), clima: [] };
 
   it("describe excedencias y estaciones sin representatividad", () => {
-    const t = lecturaContaminante(contaminante, "mensual").join(" ");
+    const t = lecturaContaminante(contaminante, "mensual").resultado.join(" ");
     expect(t).toContain("Superaron el nivel máximo permisible de 24 horas (37 µg/m³): Club <Unión> & Co (6 días).");
     expect(t).toContain("No alcanzaron la representatividad mínima del 75 %: Gaitán (48,3 %).");
   });
 
   it("el informe anual compara con el límite vigente y con el de 2030", () => {
-    const anual = (media: number) => lecturaContaminante({ ...contaminante, resumen: [{ ...contaminante.resumen[0], media, cumple: true }] }, "anual").join(" ");
+    const anual = (media: number) => lecturaContaminante({ ...contaminante, resumen: [{ ...contaminante.resumen[0], media, cumple: true }] }, "anual").resultado.join(" ");
     expect(anual(20)).toContain("cumplieron el nivel máximo permisible anual (25 µg/m³). Están por encima del nivel anual que será obligatorio a partir del 1 de enero de 2030 (15 µg/m³): Club <Unión> & Co (20,0 µg/m³).");
     expect(anual(15)).toContain("También cumplen el nivel anual que será obligatorio a partir del 1 de enero de 2030 (15 µg/m³).");
-    expect(lecturaContaminante(contaminante, "mensual").join(" ")).not.toContain("2030");
+    expect(lecturaContaminante(contaminante, "mensual").resultado.join(" ")).not.toContain("2030");
   });
 
   it("el ICA del día es el mayor entre los contaminantes de la estación", () => {
@@ -99,7 +99,7 @@ describe("Word", () => {
   });
 
   it("nombra el tiempo de exposición de los gases y no les pone límite anual", () => {
-    const t = lecturaContaminante({ ...contaminante, codigo: "O38H", sigla: "O₃", tiempo: "8 horas", limiteAnual: undefined, limiteAnual2030: undefined }, "anual").join(" ");
+    const t = lecturaContaminante({ ...contaminante, codigo: "O38H", sigla: "O₃", tiempo: "8 horas", limiteAnual: undefined, limiteAnual2030: undefined }, "anual").resultado.join(" ");
     expect(t).toContain("La concentración máxima de 8 horas");
     expect(t).not.toContain("anual");
   });

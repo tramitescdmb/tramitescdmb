@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Indicador } from "@/lib/red-monitoreo-indicadores";
 import type { Lectura } from "@/lib/red-monitoreo-lecturas";
 import { Formula } from "@/components/red-monitoreo/Formula";
-import { Destacado } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { pulirIndices } from "@/lib/red-monitoreo-formato";
@@ -81,20 +81,17 @@ const Sustento = ({ lectura }: { lectura: Lectura }) => (
  * indicadores estadísticos quedan plegados; impresos salen siempre.
  */
 export function Analisis({ lectura, className = "", children }: { lectura: Lectura; className?: string; children?: ReactNode }) {
-  const interpretacion = pulirIndices(lectura.interpretacion);
+  const interpretacion = lectura.interpretacion
+    ? { resultado: pulirIndices([lectura.interpretacion, lectura.resultado].filter(Boolean).join(" ")), significado: pulirIndices(lectura.significado), seguimiento: pulirIndices(lectura.seguimiento) }
+    : null;
   return (
     <div className={`${className} ${children ? "" : "mt-4 border-t border-stone-200 pt-4"}`}>
       <div className={children || interpretacion ? "grid items-start gap-x-10 gap-y-4 lg:grid-cols-2 print:grid-cols-2 print:gap-x-6" : ""}>
         {children && <div className="min-w-0 break-inside-avoid">{children}</div>}
-        {!children && interpretacion && <Destacado rotulo="Conclusión">{interpretacion}</Destacado>}
+        {!children && interpretacion && <Interpretacion lectura={interpretacion} />}
         <div className="min-w-0">
-          {children && interpretacion && (
-            <Destacado rotulo="Conclusión" className="mb-3">
-              {interpretacion}
-            </Destacado>
-          )}
+          {children && interpretacion && <Interpretacion lectura={interpretacion} className="mb-3" />}
           <dl className={LISTA}>
-            {lectura.resultado && <Parte titulo="Resultado">{lectura.resultado}</Parte>}
             {lectura.grafica && <Parte titulo="Lectura de la gráfica">{lectura.grafica}</Parte>}
           </dl>
         </div>

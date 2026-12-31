@@ -1,3 +1,4 @@
+import { partes, type Partes } from "@/lib/red-monitoreo-partes";
 import { distanciaM } from "@/lib/negocios-verdes-medir";
 import { cercanos, contar, CLASES, porRevisar, type Cercano, type Permiso } from "@/lib/red-monitoreo-cruce";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
@@ -73,23 +74,33 @@ export function motivo(p: PuntoZona): string {
   return p.peor ? `${cumple}. ${p.peor.parametro}: ${medidoYPermitido(numero(p.peor.valor), p.peor.unidad, p.peor.objetivo)}${p.peor.cuando ? `. ${p.peor.cuando}` : ""}` : cumple;
 }
 
-export function interpretarZonas(zonas: Zona[], lugar: string, evaluados: number): string[] {
-  if (!evaluados) return [`Sin muestras con objetivo de calidad en ${lugar} para el periodo: no es posible establecer si hay zonas por visitar.`];
-  if (!zonas.length) return [`Sin zonas por visitar en ${lugar}: ${evaluados === 1 ? "el punto evaluado cumple" : `los ${evaluados} puntos evaluados cumplen`} el 80 % o más de los análisis y no ${evaluados === 1 ? "presenta" : "presentan"} exceso de carga.`];
+export function interpretarZonas(zonas: Zona[], lugar: string, evaluados: number): Partes {
+  if (!evaluados) return partes(`Sin muestras con objetivo de calidad en ${lugar} para el periodo.`, "Por lo anterior, no es posible establecer si hay zonas por visitar.", "En consecuencia, se recomienda programar el muestreo.");
+  if (!zonas.length)
+    return partes(
+      `En ${lugar}, ${evaluados === 1 ? "el punto evaluado cumple" : `los ${evaluados} puntos evaluados cumplen`} el 80 % o más de los análisis y no ${evaluados === 1 ? "presenta" : "presentan"} exceso de carga.`,
+      "Por lo anterior, no hay zonas que requieran visita por calidad del agua.",
+      "En consecuencia, se recomienda mantener el muestreo.",
+    );
   const [primera] = zonas;
-  return [
-    `Zona de mayor prioridad: zona ${primera.n}, ${primera.puntos[0].corriente} (${lugarDeZona(primera).municipio}). ${motivo(primera.puntos[0])}.`,
-  ];
+  const altas = zonas.filter((z) => z.nivel === "alta").length;
+  return partes(
+    `La zona de mayor prioridad es la zona ${primera.n}, ${primera.puntos[0].corriente} (${lugarDeZona(primera).municipio}). ${motivo(primera.puntos[0])}.`,
+    zonas.length === 1 ? "Por lo anterior, esa zona requiere visita." : `Por lo anterior, de las ${zonas.length} zonas identificadas${altas ? ` (${altas} de prioridad alta)` : ""}, esa es la primera que requiere visita.`,
+    "En consecuencia, se recomienda programar allí la visita de control y seguimiento.",
+  );
 }
 
-export function interpretarZona(z: Zona, tramites: Permiso[] | null): string[] {
+export function interpretarZona(z: Zona, tramites: Permiso[] | null): Partes {
   const [centro] = z.puntos;
   const vertimientos = tramites?.filter((x) => x.clase === "vertimiento").length ?? 0;
-  return [
-    `Punto más crítico: ${centro.codigo}. ${motivo(centro)}${centro.fecha ? `. ${cuantosCumplen(centro.cumplen, centro.evaluados)}` : ""}.`,
-    ...(z.puntos.length > 1 ? [`Otros puntos de la misma salida de campo: ${lista(z.puntos.slice(1).map((p) => p.codigo))}.`] : []),
-    ...(tramites
-      ? [tramites.length ? `Trámites con resolución dentro de la zona: ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))}. ${vertimientos ? "Se recomienda iniciar por los vertimientos." : "Ninguno es un vertimiento; por lo anterior, el origen se determina en visita técnica."}` : "Sin trámites con resolución registrados en la zona; por lo anterior, el origen se determina en visita técnica."]
-      : []),
-  ];
+  return partes(
+    `El punto más crítico es ${centro.codigo}. ${motivo(centro)}${centro.fecha ? `. ${cuantosCumplen(centro.cumplen, centro.evaluados)}` : ""}.${z.puntos.length > 1 ? ` Otros puntos de la misma salida de campo: ${lista(z.puntos.slice(1).map((p) => p.codigo))}.` : ""}`,
+    `Por lo anterior, la zona es de prioridad ${z.nivel}.${tramites ? (tramites.length ? ` Dentro de ella hay trámites con resolución: ${lista(contar(tramites).map(({ clase, n }) => plural(n, CLASES[clase].uno, CLASES[clase].varios)))}.` : " No hay trámites con resolución registrados dentro de ella.") : ""}`,
+    !tramites
+      ? "En consecuencia, se recomienda programar la visita técnica para establecer el origen."
+      : vertimientos
+        ? "En consecuencia, se recomienda iniciar la visita por los vertimientos registrados."
+        : "En consecuencia, el origen se determina en visita técnica, porque no hay vertimientos registrados en la zona.",
+  );
 }

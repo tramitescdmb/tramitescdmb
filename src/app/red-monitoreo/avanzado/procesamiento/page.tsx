@@ -74,7 +74,7 @@ export default async function ProcesamientoPage() {
 
   const etapas = [
     { icono: Database, titulo: "Carga", texto: "El SIC consulta una vez al día la base institucional de la CDMB. Las mediciones no se cargan en tiempo real." },
-    { icono: ShieldCheck, titulo: "Control de calidad", texto: "No entra lo que no tiene estación, fecha válida o un valor posible; cada rechazo queda con su motivo. Un día con menos de 18 horas válidas no entra al ICA del aire." },
+    { icono: ShieldCheck, titulo: "Control de calidad", texto: "No se carga lo que no tiene estación, fecha válida o un valor posible; cada rechazo se registra con su motivo. Un día con menos de 18 horas válidas no se incluye en el ICA del aire." },
     { icono: FolderTree, titulo: "Organización", texto: `Queda un registro por estación, parámetro y día. Con las muestras de corrientes se calculan ${cifra(calculados)} valores de índices (ICA7, ICOMI, ICOMO e ICOSUS); con los datos por hora del aire, los máximos de 1 y 8 horas y los niveles de prevención, alerta y emergencia. Se guarda una copia en CSV con sus metadatos.` },
     { icono: Blend, titulo: "Integración de fuentes", texto: "Las mediciones se cruzan con los puntos de calor que detecta el satélite NOAA-20 (NASA FIRMS), el índice de El Niño de la NOAA y los límites de cada norma." },
     { icono: Calculator, titulo: "Cálculo", texto: "Las comparaciones, inferencias y pronósticos se calculan al hacer cada consulta, sobre el periodo que se elija." },

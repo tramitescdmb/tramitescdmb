@@ -9,7 +9,7 @@ import {
 import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
-import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { MapaSismos, type PuntoSismico } from "@/components/red-monitoreo/MapaSismos";
 import { FechasSismos } from "@/components/red-monitoreo/FechasSismos";
@@ -132,9 +132,16 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
       </div>
 
       {mayor?.maxima && (
-        <Destacado grande rotulo="Conclusión">
-          <Texto>{`Mayor movimiento del suelo en ${lugar}: sismo del **${fechaHora(mayor.fecha)}**, de magnitud **${decimal(mayor.magnitud)}**, con ${epicentroDe(mayor)}. La estación ${mayor.maxima.donde.nombre} (${mayor.maxima.donde.municipio}) registró un movimiento **${nivelDe(mayor.maxima.pga).nombre.toLowerCase()}**, que corresponde al siguiente efecto: ${nivelDe(mayor.maxima.pga).efecto.toLowerCase()}`}</Texto>
-        </Destacado>
+        <Interpretacion
+          lectura={{
+            resultado: `Mayor movimiento del suelo en ${lugar}: sismo del **${fechaHora(mayor.fecha)}**, de magnitud **${decimal(mayor.magnitud)}**, con ${epicentroDe(mayor)}. La estación ${mayor.maxima.donde.nombre} (${mayor.maxima.donde.municipio}) registró un movimiento **${nivelDe(mayor.maxima.pga).nombre.toLowerCase()}**, que corresponde al siguiente efecto: ${nivelDe(mayor.maxima.pga).efecto.toLowerCase()}`,
+            significado: "Por lo anterior, esa es la mayor intensidad de movimiento registrada por las estaciones en el periodo; la medición no constituye un reporte de daños.",
+            seguimiento:
+              NIVELES.indexOf(nivelDe(mayor.maxima.pga)) >= 3
+                ? "En consecuencia, se recomienda verificar en campo y consultar los reportes del Servicio Geológico Colombiano."
+                : "En consecuencia, no se requiere una medida; se recomienda mantener la operación de las estaciones.",
+          }}
+        />
       )}
 
       {sismos.length > 0 && (
@@ -237,7 +244,7 @@ function Detalle({ sismo, estaciones }: { sismo: SismoVista; estaciones: Estacio
   const mayor = mayorMedido || 1;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <TarjetaTablero titulo="Dónde fue" detalle={`Magnitud ${decimal(sismo.magnitud)}, ${sismo.donde}, a ${entero(sismo.profundidad)} km de profundidad. ${fechaHora(sismo.fecha)}. Fuente: USGS.`}>
+      <TarjetaTablero titulo="Localización del sismo" detalle={`Magnitud ${decimal(sismo.magnitud)}, ${sismo.donde}, a ${entero(sismo.profundidad)} km de profundidad. ${fechaHora(sismo.fecha)}. Fuente: USGS.`}>
         <MapaSismos key={sismo.id} puntos={puntos} />
         <p className="mt-2 text-xs text-stone-600">El círculo rojo doble es el epicentro (USGS). Los demás son las estaciones, con el color del movimiento medido.</p>
       </TarjetaTablero>

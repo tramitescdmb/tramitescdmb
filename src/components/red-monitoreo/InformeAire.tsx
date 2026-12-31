@@ -46,7 +46,7 @@ export function InformeAire({ informe }: { informe: Informe }) {
               </tbody>
             </table>
           </div>
-          <Lecturas textos={lecturaContaminante(k, informe.tipo)} />
+          <Lecturas de={lecturaContaminante(k, informe.tipo)} />
         </TarjetaTablero>
       ) }))} />
     </>

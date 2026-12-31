@@ -3,10 +3,12 @@ import type { Parametro } from "@/lib/red-monitoreo";
 import { mediana } from "@/lib/red-monitoreo-estadistica";
 
 export type Objetivo = { min?: number; max?: number };
-type Unidad = { nombre: string; norma: string; tramos: Record<string, { uso: string; objetivos: Record<string, Objetivo> }> };
+type Unidad = { nombre: string; norma: string; tramos: Record<string, { uso: string; nitrogeno?: number; objetivos: Record<string, Objetivo> }> };
 
-const tramo = (uso: string, dbo5: number, sst: number, od: number, mas: { ph?: number; dqo?: number; nitratos?: number; coliformes?: number } = {}) => ({
+const tramo = (uso: string, dbo5: number, sst: number, od: number, mas: { ph?: number; dqo?: number; nitratos?: number; coliformes?: number; nitrogeno?: number } = {}) => ({
   uso,
+  /** Nitrógeno total máximo, en mg N/L: se usa en la carga y no en el porcentaje de cumplimiento. */
+  nitrogeno: mas.nitrogeno,
   objetivos: {
     DBO5: { max: dbo5 },
     ...(mas.dqo && { DQO: { max: mas.dqo } }),
@@ -22,6 +24,8 @@ const tramo = (uso: string, dbo5: number, sst: number, od: number, mas: { ph?: n
  * Objetivos de calidad por tramo. Fuente: CDMB, «Evaluación de cumplimiento de objetivos de calidad 2020-2025» (octubre de 2026): Alto Lebrija - Lebrija Medio, Cáchira Sur, Chicamocha y Sogamoso.
  * Los tramos 6 a 12 siguen el Acuerdo 1075 de 2006 donde el informe lo resume distinto: pH del Salamaga, pH y coliformes del Suratá y el Cachirí, y quebrada La Angula como tramo 9.
  * Los nitratos del informe están en µg N/L; aquí en mg N/L, como los datos de la red.
+ * Nitrógeno total: las mismas tablas (µg N/L, aquí en mg N/L) y, en el Salamaga, el anexo del Acuerdo 1075. El Suratá, el Negro, el Lebrija y el Cachirí no lo fijan; ningún tramo fija fósforo total.
+ * El río Umpalá y el río Jordán con sus afluentes no están entre los 13 tramos del Acuerdo 1075 ni en los informes: no tienen objetivos.
  * Río de Oro: valores y usos del artículo tercero del Acuerdo 1368 de 2018 (oxígeno de los tramos B a E, 5 mg/L; la tabla 26 del informe imprime 6).
  * Río Manco, RM-01: el informe lo evalúa con los valores del tramo 4, aunque la tabla 7 imprime «Tramo 1».
  * LP-01: el informe repite las coordenadas de CH-01; se conservan las del informe 2014-2019.
@@ -31,23 +35,23 @@ export const UNIDADES = {
     nombre: "Río de Oro",
     norma: "Acuerdo CDMB 1368 de 2018",
     tramos: {
-      A: tramo("Doméstico", 3, 150, 6, { ph: 7, nitratos: 1, coliformes: 2000 }),
-      B: tramo("Agrícola", 12, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
-      C: tramo("Agrícola", 12, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
-      D: tramo("Agrícola", 20, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
-      E: tramo("Agrícola", 20, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
+      A: tramo("Doméstico", 3, 150, 6, { ph: 7, nitratos: 1, coliformes: 2000, nitrogeno: 1 }),
+      B: tramo("Agrícola", 12, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000, nitrogeno: 2 }),
+      C: tramo("Agrícola", 12, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000, nitrogeno: 2 }),
+      D: tramo("Agrícola", 20, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000, nitrogeno: 5 }),
+      E: tramo("Agrícola", 20, 150, 5, { ph: 7, nitratos: 1.17, coliformes: 1000, nitrogeno: 5 }),
     },
   },
   frio: {
     nombre: "Río Frío",
     norma: "Resolución CDMB 1910 de 2022",
     tramos: {
-      1: tramo("Doméstico", 3, 30, 8, { ph: 7, nitratos: 1, coliformes: 50 }),
-      2: tramo("Doméstico", 3, 30, 8, { ph: 7, nitratos: 1, coliformes: 50 }),
-      3: tramo("Agrícola", 10, 60, 6, { ph: 7, nitratos: 1, coliformes: 500 }),
-      4: tramo("Agrícola", 10, 60, 6, { ph: 7, nitratos: 1.17, coliformes: 500 }),
-      5: tramo("Industrial", 20, 100, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
-      6: tramo("Industrial", 20, 100, 5, { ph: 7, nitratos: 1.17, coliformes: 1000 }),
+      1: tramo("Doméstico", 3, 30, 8, { ph: 7, nitratos: 1, coliformes: 50, nitrogeno: 1 }),
+      2: tramo("Doméstico", 3, 30, 8, { ph: 7, nitratos: 1, coliformes: 50, nitrogeno: 1 }),
+      3: tramo("Agrícola", 10, 60, 6, { ph: 7, nitratos: 1, coliformes: 500, nitrogeno: 2 }),
+      4: tramo("Agrícola", 10, 60, 6, { ph: 7, nitratos: 1.17, coliformes: 500, nitrogeno: 5 }),
+      5: tramo("Industrial", 20, 100, 5, { ph: 7, nitratos: 1.17, coliformes: 1000, nitrogeno: 5 }),
+      6: tramo("Industrial", 20, 100, 5, { ph: 7, nitratos: 1.17, coliformes: 1000, nitrogeno: 5 }),
     },
   },
   surata: {
@@ -59,38 +63,38 @@ export const UNIDADES = {
     nombre: "Río Tona",
     norma: "Resolución CDMB 1901 de 2023",
     tramos: {
-      2: tramo("Doméstico, agrícola y pecuario", 3, 20, 8, { ph: 7, nitratos: 0.8, coliformes: 20 }),
-      3: tramo("Doméstico", 3, 20, 7, { ph: 7, nitratos: 0.9, coliformes: 50 }),
-      4: tramo("Doméstico y estético", 3, 20, 6, { ph: 7, nitratos: 1.1, coliformes: 100 }),
+      2: tramo("Doméstico, agrícola y pecuario", 3, 20, 8, { ph: 7, nitratos: 0.8, coliformes: 20, nitrogeno: 1 }),
+      3: tramo("Doméstico", 3, 20, 7, { ph: 7, nitratos: 0.9, coliformes: 50, nitrogeno: 2 }),
+      4: tramo("Doméstico y estético", 3, 20, 6, { ph: 7, nitratos: 1.1, coliformes: 100, nitrogeno: 5 }),
     },
   },
   negro: { nombre: "Río Negro", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 8: tramo("Contacto primario", 2, 100, 6, { ph: 7, coliformes: 200 }) } },
-  salamaga: { nombre: "Río Salamaga", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 10: tramo("Agrícola", 10, 200, 6, { ph: 4.5, coliformes: 1000 }) } },
+  salamaga: { nombre: "Río Salamaga", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 10: tramo("Agrícola", 10, 200, 6, { ph: 4.5, coliformes: 1000, nitrogeno: 2 }) } },
   lebrija: { nombre: "Río Lebrija", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 9: tramo("Estético", 30, 100, 2), 12: tramo("Estético", 30, 200, 4) } },
   cachira: { nombre: "Río Cachirí", norma: "Acuerdo CDMB 1075 de 2006", tramos: { 11: tramo("Contacto primario", 3, 100, 6, { ph: 7, coliformes: 200 }) } },
   playon: {
     nombre: "Río Playonero",
     norma: "Resolución CDMB 1687 de 2025",
     tramos: {
-      4: tramo("Recreativo e industrial", 2, 50, 7, { ph: 7, dqo: 15, nitratos: 0.3, coliformes: 800 }),
-      5: tramo("Pecuario, agrícola y recreativo", 2, 20, 7.5, { ph: 7, dqo: 15, nitratos: 0.1, coliformes: 400 }),
+      4: tramo("Recreativo e industrial", 2, 50, 7, { ph: 7, dqo: 15, nitratos: 0.3, coliformes: 800, nitrogeno: 10 }),
+      5: tramo("Pecuario, agrícola y recreativo", 2, 20, 7.5, { ph: 7, dqo: 15, nitratos: 0.1, coliformes: 400, nitrogeno: 5 }),
     },
   },
   manco: {
     nombre: "Río Manco",
     norma: "Resolución CDMB 1688 de 2025",
     tramos: {
-      2: tramo("Doméstico, agrícola y pecuario", 4, 20, 7.5, { ph: 7, dqo: 25, nitratos: 0.1, coliformes: 400 }),
-      3: tramo("Recreativo", 5, 50, 7, { ph: 7, dqo: 40, nitratos: 0.3, coliformes: 800 }),
-      4: tramo("Recreativo", 5, 50, 7, { ph: 7, dqo: 40, nitratos: 0.3, coliformes: 800 }),
+      2: tramo("Doméstico, agrícola y pecuario", 4, 20, 7.5, { ph: 7, dqo: 25, nitratos: 0.1, coliformes: 400, nitrogeno: 5 }),
+      3: tramo("Recreativo", 5, 50, 7, { ph: 7, dqo: 40, nitratos: 0.3, coliformes: 800, nitrogeno: 10 }),
+      4: tramo("Recreativo", 5, 50, 7, { ph: 7, dqo: 40, nitratos: 0.3, coliformes: 800, nitrogeno: 10 }),
     },
   },
   sucio: {
     nombre: "Río Sucio",
     norma: "Resolución CDMB 1689 de 2025",
     tramos: {
-      2: tramo("Doméstico", 2, 20, 7.5, { ph: 7, dqo: 10, nitratos: 0.1, coliformes: 200 }),
-      4: tramo("Industrial", 5, 50, 7, { ph: 7, dqo: 20, nitratos: 0.3, coliformes: 800 }),
+      2: tramo("Doméstico", 2, 20, 7.5, { ph: 7, dqo: 10, nitratos: 0.1, coliformes: 200, nitrogeno: 5 }),
+      4: tramo("Industrial", 5, 50, 7, { ph: 7, dqo: 20, nitratos: 0.3, coliformes: 800, nitrogeno: 10 }),
     },
   },
 } satisfies Record<string, Unidad>;
@@ -207,6 +211,9 @@ const PUNTOS: Record<string, readonly [number, number, ClaveUnidad?, string?]> =
   "RL-03": [4981454, 2355058, "lebrija", "12"],
   "RL-07": [4971757, 2362530, "lebrija", "12"],
   "RL-08": [4967293, 2370448, "lebrija", "12"],
+  // La tabla 9 del informe no los trae, pero la tabla 10 los evalúa con el objetivo del tramo 12 desde 2023. Coordenadas: Informe Anual de Calidad de Agua 2025.
+  "RL-09": [4952648, 2377815, "lebrija", "12"],
+  "RL-10": [4938312, 2395513, "lebrija", "12"],
   "QABU-02": [4986681, 2355049, "lebrija", "12"],
   "QABU-01": [4985669, 2353384, "lebrija", "12"],
   "LA-04": [4973974, 2342698, "lebrija", "9"],
@@ -230,9 +237,7 @@ const PUNTOS: Record<string, readonly [number, number, ClaveUnidad?, string?]> =
   // sucio
   "RS-03": [4964224, 2352125, "sucio", "2"],
   "RS-01": [4939806, 2349762, "sucio", "4"],
-  // Sin tramo con objetivos: coordenadas del Informe Anual de Calidad de Agua 2025
-  "RL-09": [4952648, 2377815],
-  "RL-10": [4938312, 2395513],
+  // Sin tramo con objetivos en los informes: coordenadas del Informe Anual de Calidad de Agua 2025
   "PES-01": [5013145, 2352230],
   // Fuera de los informes de 2026: coordenadas del informe 2014-2019
   "QA-02": [5007990, 2345388],
@@ -303,6 +308,12 @@ export function tramoDe(codigo: string) {
   if (!unidad || !clave) return null;
   const u: Unidad = UNIDADES[unidad];
   return { clave, norma: u.norma, ...u.tramos[clave] };
+}
+
+/** Concentración máxima con la que se calcula la carga máxima de un punto. */
+export function objetivoCarga(codigo: string, parametro: string): number | undefined {
+  const t = tramoDe(codigo);
+  return parametro === "NITROGENOTOTAL" ? t?.nitrogeno : t?.objetivos[parametro]?.max;
 }
 
 const cifra = (n: number) => n.toLocaleString("es-CO");
