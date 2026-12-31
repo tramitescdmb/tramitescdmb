@@ -30,13 +30,13 @@ export function CargaAdmisible({ puntos, detalle, foco }: { puntos: Barra[]; det
         return (
           <li key={p.codigo} aria-current={p.codigo === foco ? "true" : undefined} className={`grid gap-x-4 gap-y-1 rounded px-2 py-1.5 [print-color-adjust:exact] sm:grid-cols-[11rem_minmax(0,1fr)_14rem] sm:items-center print:grid-cols-[11rem_minmax(0,1fr)_14rem] ${p.codigo === foco ? "bg-cdmb-100" : ""}`}>
             <span className="text-sm leading-tight"><span className="font-medium text-stone-900">{p.codigo}</span><span className="block text-xs text-stone-600">{detalle(p.codigo)}</span></span>
-            <span className="relative block h-5 rounded bg-stone-100 [print-color-adjust:exact]" title={`${p.codigo}: lleva ${p.menorQue ? "menos de " : ""}${kg(p.carga)} kg/día y su máximo es ${kg(p.admite)} kg/día`}>
+            <span className="relative block h-5 rounded bg-stone-100 [print-color-adjust:exact]" title={`${p.codigo}: carga medida, ${p.menorQue ? "menos de " : ""}${kg(p.carga)} kg/día; carga máxima, ${kg(p.admite)} kg/día`}>
               <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${Math.min(Math.max(((p.carga / p.admite) * 10000) / TOPE, 0.5), 100)}%`, backgroundColor: pasa ? PASA : CABE }} />
               <span className="absolute -inset-y-0.5 left-1/2 w-0.5 bg-stone-900" />
             </span>
             <span className="text-xs leading-tight tabular-nums text-stone-600">
               <strong className="block text-sm font-semibold text-stone-900">{balance({ kg: p.carga, admite: p.admite, menorQue: p.menorQue })}</strong>
-              lleva {p.menorQue && "< "}{kg(p.carga)}, máximo {kg(p.admite)}
+              medida {p.menorQue && "< "}{kg(p.carga)}; máxima {kg(p.admite)}
             </span>
           </li>
         );

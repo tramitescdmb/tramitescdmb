@@ -380,7 +380,7 @@ export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; 
       ica7("texto", 3, { texto: "# Calidad del agua\nEl ICA7 es la calificación del agua, de 0 (muy mala) a 1 (buena). [resumen]" }),
       ica7("barras", 2, { por: "municipio" }),
       ica7("torta", 1),
-      cargaDbo("texto", 3, { texto: "# Carga contaminante\nEs la cantidad de contaminante que lleva el río en un día. La DBO5 mide la materia orgánica, como la de las aguas residuales. [resumen]" }),
+      cargaDbo("texto", 3, { texto: "# Carga contaminante\nEs la cantidad de contaminante que transporta la corriente en un día. La DBO5 mide la materia orgánica, como la de las aguas residuales. [resumen]" }),
       cargaDbo("torta", 1, { titulo: "Muestras frente a la carga máxima" }),
       cargaDbo("barras", 2),
       incendios("texto", 3, { texto: "# Puntos de calor\nPuntos de calor que detecta el satélite dentro de los municipios. [resumen]" }),
@@ -439,7 +439,7 @@ export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; 
     detalle: "Kilogramos al día en cada punto de los ríos y puntos que superan su carga máxima.",
     periodo: "5",
     piezas: [
-      cargaDbo("texto", 3, { texto: "# Carga contaminante de DBO5\nEs la cantidad de materia orgánica, como la de las aguas residuales, que lleva el río en un día. La carga máxima es la que cumple el objetivo de calidad de ese tramo del río.\n\n[resumen]" }),
+      cargaDbo("texto", 3, { texto: "# Carga contaminante de DBO5\nEs la cantidad de materia orgánica, como la de las aguas residuales, que transporta la corriente en un día. La carga máxima es la que cumple el objetivo de calidad de ese tramo del río.\n\n[resumen]" }),
       cargaDbo("torta", 1, { titulo: "Muestras frente a la carga máxima" }),
       cargaDbo("apiladas", 2, { por: "municipio", titulo: "Muestras frente a la carga máxima, por municipio" }),
       cargaDbo("barras", 2),

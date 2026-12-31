@@ -20,7 +20,8 @@ import type { Bloque } from "@/lib/red-monitoreo-detalle";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { BotonImprimir } from "@/components/red-monitoreo/BotonImprimir";
 import { Emblema } from "@/components/red-monitoreo/Emblema";
-import { InterpretacionLugar, UltimaMedicion } from "@/components/red-monitoreo/FichaPartes";
+import { CargaLugar } from "@/components/red-monitoreo/CargaLugar";
+import { CumplimientoPuntos, InterpretacionLugar, UltimaMedicion } from "@/components/red-monitoreo/FichaPartes";
 import { PeriodoPanorama } from "@/components/red-monitoreo/PeriodoPanorama";
 import { DescripcionSeccion } from "@/components/red-monitoreo/DescripcionSeccion";
 import { AvanceCorrientes, PanelAvance } from "@/components/red-monitoreo/AvanceAgua";
@@ -95,6 +96,9 @@ const RUTA = "/red-monitoreo/municipio";
 const ubicar = ({ id, lat, lon }: { id: string; lat: number; lon: number }) => ({ id, lat, lon });
 
 /** La Ficha ambiental: el mapa con sus temas, al lado las cifras de la jurisdicción o del municipio que se elija y, debajo, los resultados del tema. */
+/** En toda la jurisdicción hay más de cien puntos evaluados: Resumen trae los de menor cumplimiento. */
+const MAX_PUNTOS = 20;
+
 export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifras, subtitulos, interpretaciones, descripciones, fechas, prioridades, alDia, pasado, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios, sustentos, interno, permisos, periodo, recorridos, avance, detalles, caudal, inicio, sismos, periodos, impresa }: Props) {
   const [vista, setVista] = useState<ClaveVista>(inicio.vista);
   const [elegido, setElegido] = useState<string | null>(inicio.municipio);
@@ -212,7 +216,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
   }, []);
   const alternar = () => (document.fullscreenElement ? document.exitFullscreen() : marco.current?.requestFullscreen());
 
-  const extras = resultadosDetalle((detalles[elegido ?? ""] ?? []).filter((b) => b.vista === vista));
+  // Resumen reúne los análisis de todos los temas; cada tema trae los suyos.
+  const extras = resultadosDetalle((detalles[elegido ?? ""] ?? []).filter((b) => vista === "relieve" || b.vista === vista));
   const general = (
     <div className="space-y-5 print:space-y-5">
       {enAvance && base && <AvanceCorrientes key={`${elegido}|${conAvance?.codigo}`} lugar={lugar} puntos={deAvance} base={base} actual={avance.actual} elegido={conAvance?.codigo} alElegir={(p) => { setTocado(p.id); marco.current?.scrollIntoView({ behavior: "smooth" }); }} />}
@@ -222,6 +227,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
     </div>
   );
     const puntosLugar = puntos.filter((p) => elegido && p.municipio === elegido);
+  const evaluados = prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio));
+  const cargaLugar = { lugar, puntos: puntos.filter((p) => (elegido ? p.municipio === elegido : p.municipio)), frases: interpretaciones[elegido ?? ""]?.carga ?? [], interno, conMunicipio: !elegido, conLectura: true };
   const deSismos = sismos?.[elegido ?? ""];
   return (
     <>
@@ -373,6 +380,8 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           { nombre: "Situación por tema", icono: "Interpretación", contenido: <ResumenTemas pasado={pasado} lugar={lugar} periodo={fechas.relieve} temas={temas} alAbrir={(k) => { verTema(k); marco.current?.scrollIntoView({ behavior: "smooth" }); }} /> },
           { nombre: "Estado por municipio", icono: "Municipio", contenido: <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo: fechas.relieve, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} /> },
           { nombre: "Interpretación de los datos", icono: "Interpretación", contenido: <InterpretacionLugar lugar={lugar} lecturas={interpretaciones[elegido ?? ""]} fechas={fechas} /> },
+          ...(evaluados.length && rangoAgua ? [{ nombre: "Cumplimiento por punto", icono: "Objetivos de calidad", contenido: <CumplimientoPuntos lugar={lugar} municipio={elegido} evaluados={evaluados} rango={rangoAgua} periodo={periodo} max={elegido ? Infinity : MAX_PUNTOS} /> }] : []),
+          ...(cargaLugar.puntos.some((x) => x.carga) ? [{ nombre: "Carga contaminante", contenido: <CargaLugar parte="comparacion" {...cargaLugar} /> }, { nombre: "Cálculo de la carga", icono: "Fórmula", contenido: <CargaLugar parte="calculo" {...cargaLugar} /> }] : []),
           ...(puntosLugar.length ? [{ nombre: "Última medición de cada punto", icono: "Último día con datos", contenido: <UltimaMedicion puntos={puntosLugar} /> }] : []),
           ...(deSismos ? [{ nombre: "Sismos", icono: "Sismos", contenido: deSismos }] : []),
           ...extras,

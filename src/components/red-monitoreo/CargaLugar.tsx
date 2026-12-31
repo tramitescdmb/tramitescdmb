@@ -34,11 +34,11 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
     </TarjetaTablero>
   );
   const comparacion = (
-    <TarjetaTablero key="comparacion" icon={Factory} titulo={`Carga contaminante de ${lugar}: la que lleva y la máxima de cada punto`} descripcion={evaluados.length ? `DBO5, última muestra con caudal. ${pasan} de ${evaluados.length} ${evaluados.length === 1 ? "punto supera" : "puntos superan"} su carga máxima` : "DBO5, última muestra con caudal de cada punto"} className="print:break-inside-auto!">
+    <TarjetaTablero key="comparacion" icon={Factory} titulo={`Carga contaminante de ${lugar}: carga medida y carga máxima de cada punto`} descripcion={evaluados.length ? `DBO5, última muestra con caudal. ${pasan} de ${evaluados.length} ${evaluados.length === 1 ? "punto supera" : "puntos superan"} su carga máxima` : "DBO5, última muestra con caudal de cada punto"} className="print:break-inside-auto!">
       <Presentacion
         item={{
           algoritmo: "Comparación de la carga medida con la carga máxima según el objetivo de calidad",
-          mide: "Kilogramos de DBO5 que lleva el río por cada punto en un día y los máximos que podría llevar, con esa misma agua, sin incumplir su objetivo de calidad.",
+          mide: "Kilogramos por día de DBO5 en cada punto, frente a los que podría transportar la corriente, con el mismo caudal, sin incumplir su objetivo de calidad.",
           objetivo: "Identificar los puntos con exceso de carga y cuantificarlo en kilogramos por día.",
         }}
       />

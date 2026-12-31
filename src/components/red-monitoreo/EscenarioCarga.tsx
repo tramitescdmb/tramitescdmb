@@ -85,7 +85,7 @@ export function EscenarioCarga({ lugar, puntos, foco }: { lugar: string; puntos:
       {peor && (
         <Plegado titulo={`Fórmula y cálculo en ${peor.codigo}`} className="mt-4">
           <Formula latex={tex`\begin{aligned} R_{min} &= \left(1 - \frac{C_{adm}}{C_c}\right) \times 100 \\ &= \left(1 - \frac{${peor.admite.toLocaleString("es-CO", { maximumFractionDigits: 1 }).replace(",", "{,}")}}{${peor.kg.toLocaleString("es-CO", { maximumFractionDigits: 1 }).replace(",", "{,}")}}\right) \times 100 \approx ${peor.necesita}\ \% \end{aligned}`} />
-          <p className="text-xs leading-relaxed text-stone-600">R<sub>min</sub>: reducción mínima, aproximada al entero de arriba. C<sub>c</sub>: carga que lleva el punto. C<sub>adm</sub>: carga máxima. Su origen, con tablas y campos, está en «Sustento técnico».</p>
+          <p className="text-xs leading-relaxed text-stone-600">R<sub>min</sub>: reducción mínima, redondeada al entero superior. C<sub>c</sub>: carga medida en el punto. C<sub>adm</sub>: carga máxima. Su origen, con tablas y campos, está en «Sustento técnico».</p>
         </Plegado>
       )}
     </TarjetaTablero>

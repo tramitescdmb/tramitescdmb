@@ -19,7 +19,7 @@ export const CATEGORIAS_CARGA = [
 ];
 
 /** Lo que acompaña a cada gráfica de carga, también en el PDF. */
-export const NOTA_CARGA = "Kilogramos de contaminante que lleva el río en un día: caudal (L/s) × concentración (mg/L) × 0,0864, con el agua de una misma muestra. La carga máxima usa el objetivo de calidad del tramo. Las cargas de varios puntos no se suman.";
+export const NOTA_CARGA = "Kilogramos de contaminante que transporta la corriente en un día: caudal (L/s) × concentración (mg/L) × 0,0864, con el agua de una misma muestra. La carga máxima usa el objetivo de calidad del tramo. Las cargas de varios puntos no se suman.";
 
 export type DatoCarga = { estacionId: string; codigo: string; parametro: string; fecha: string; valor: number; menorQue: boolean };
 
