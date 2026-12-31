@@ -1,17 +1,18 @@
 import { textoDistancia, type Cercano } from "@/lib/red-monitoreo-cruce";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { numero } from "@/lib/red-monitoreo-estadistica";
-import { fechaTexto, plural } from "@/lib/red-monitoreo-formato";
+import { fechaTexto } from "@/lib/red-monitoreo-formato";
 import type { Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
-import { enPalabras, motivo, NIVELES, type PuntoZona } from "@/lib/red-monitoreo-zonas";
+import { medidoYPermitido } from "@/lib/red-monitoreo-rios";
+import { motivo, NIVELES, type PuntoZona } from "@/lib/red-monitoreo-zonas";
 
 /** Lo que sale al tocar algo en el mapa de Panorama: un municipio, un punto o un trámite. */
 export type Ficha = { titulo: string; clase: string; color?: { fondo: string; texto: string; nombre: string }; filas: [rotulo: string, valor: string][]; enlace?: { ruta: string; texto: string } };
 
 const PUNTO = "Punto donde la CDMB toma muestras de agua";
 const consulta = (red: "AIRE" | "MDC", id: string, parametro: string) => ({ ruta: `/red-monitoreo?${new URLSearchParams({ red, parametro, estacion: id, periodo: "todo" })}`, texto: red === "AIRE" ? "Ver sus mediciones" : "Ver sus muestras" });
-const cumple = ({ cumplen, evaluados }: Pick<Prioridad, "cumplen" | "evaluados">) => `${Math.floor((cumplen / evaluados) * 100)} %: ${cumplen.toLocaleString("es-CO")} de ${plural(evaluados, "resultado", "resultados")}`;
-const alejado = (p: NonNullable<Prioridad["peor"]>) => `${p.parametro}, ${numero(p.valor)} frente a ${enPalabras(p.objetivo)} ${p.unidad}`.trim();
+const cumple = ({ cumplen, evaluados }: Pick<Prioridad, "cumplen" | "evaluados">) => `${cumplen.toLocaleString("es-CO")} de ${evaluados.toLocaleString("es-CO")} análisis`;
+const alejado = (p: NonNullable<Prioridad["peor"]>): [string, string] => [p.parametro, medidoYPermitido(numero(p.valor), p.unidad, p.objetivo)];
 
 export function fichaPunto(p: PuntoPanorama, objetivos: Prioridad | undefined): Ficha {
   const color = { ...p.categoria };
@@ -24,7 +25,7 @@ export function fichaPunto(p: PuntoPanorama, objetivos: Prioridad | undefined): 
     filas: [
       ...(p.valor === "–" ? [] : [[p.rotulo ?? "Índice de calidad del agua (ICA7)", p.valor] as [string, string]]),
       ...(objetivos ? [["Cumple el objetivo de calidad", cumple(objetivos)] as [string, string]] : []),
-      ...(objetivos?.peor ? [["Lo más alejado del objetivo", alejado(objetivos.peor)] as [string, string]] : []),
+      ...(objetivos?.peor ? [alejado(objetivos.peor)] : []),
       ...(carga ? [["Carga contaminante", `${carga.menorQue ? "menos de " : ""}${kilos(carga.kg)} kg/día de DBO5${carga.admite === null ? "" : `; máxima, ${kilos(carga.admite)}`}`] as [string, string]] : []),
       ...(p.fecha ? [["Última muestra", fechaTexto(p.fecha)] as [string, string]] : []),
     ],
@@ -40,7 +41,7 @@ export const fichaPuntoZona = (p: PuntoZona): Ficha => ({
   filas: [
     ...(p.exceso > 0 ? [["Motivo", motivo(p)] as [string, string]] : []),
     ["Cumple el objetivo de calidad", cumple(p)],
-    ...(p.peor ? [["Lo más alejado del objetivo", alejado(p.peor)] as [string, string]] : []),
+    ...(p.peor ? [alejado(p.peor)] : []),
     ...(p.vereda ? [["Vereda", p.vereda] as [string, string]] : []),
     ...(p.fecha ? [["Muestra con exceso", fechaTexto(p.fecha)] as [string, string]] : []),
   ],
@@ -48,7 +49,7 @@ export const fichaPuntoZona = (p: PuntoZona): Ficha => ({
 });
 
 /** El rótulo fijo junto al punto: el código solo no dice nada. */
-export const rotuloPuntoZona = (p: PuntoZona) => `${p.codigo}: ${p.exceso > 0 ? "exceso de carga" : `cumple el ${Math.floor((p.cumplen / p.evaluados) * 100)} %`}`;
+export const rotuloPuntoZona = (p: PuntoZona) => `${p.codigo}: ${p.exceso > 0 ? "exceso de carga" : `${p.cumplen === 1 ? "cumple" : "cumplen"} ${p.cumplen} de ${p.evaluados}`}`;
 
 export const fichaTramite = (t: Cercano): Ficha => ({
   titulo: t.tipo,

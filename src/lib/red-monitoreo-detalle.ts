@@ -8,7 +8,7 @@ import { gradoIco } from "@/lib/red-monitoreo-ico";
 import type { PuntoIncendio } from "@/lib/red-monitoreo-incendios";
 import type { FilaMunicipio } from "@/lib/red-monitoreo-panorama";
 import { claseAgua, COLUMNA, type ClaveVista } from "@/lib/red-monitoreo-panorama-vistas";
-import { corrienteDe, cumplimiento, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
+import { corrienteDe, cumplimiento, medidoYPermitido, textoObjetivo, tramoDe } from "@/lib/red-monitoreo-rios";
 
 /**
  * Análisis de un municipio con más desglose que las vistas generales: por parámetro, por muestra, por mes y por vereda.
@@ -80,7 +80,7 @@ export function porParametro(muestras: MuestraPunto[], lugar: string, fechas: st
       nombreDe(f.parametro),
       { texto: `${Math.floor((f.cumplen / f.total) * 100)} %`, nota: `${f.cumplen} de ${f.total}`, barra: f.cumplen / f.total, fondo: claseAgua(f.cumplen / f.total).fondo },
       `${f.fallan} de ${f.puntos}`,
-      f.peor ? { texto: `${f.peor.codigo}, ${corrienteDe(f.peor.codigo).nombre}`, nota: `${numero(f.peor.valor)} frente a ${f.peor.objetivo} ${unidadDe(f.parametro)}`.trim() } : "Ninguno",
+      f.peor ? { texto: `${f.peor.codigo}, ${corrienteDe(f.peor.codigo).nombre}`, nota: medidoYPermitido(numero(f.peor.valor), unidadDe(f.parametro), f.peor.objetivo) } : "Ninguno",
     ]),
     lectura: fallas
       ? [

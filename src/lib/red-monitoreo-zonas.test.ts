@@ -17,9 +17,9 @@ describe("zonas por visitar", () => {
   });
 
   it("dice el motivo: la carga que sobra o el parámetro más alejado", () => {
-    expect(motivo(zonas[0].puntos[0])).toBe("Exceso de 800 kg/día de DBO5");
-    expect(motivo(zonas[1].puntos[0])).toContain("Cumple el 70 % de los resultados. Coliformes fecales");
-    expect(interpretarZonas(zonas, "la jurisdicción", 6)[0]).toBe("La primera es la zona 1, Río de Oro en Girón. Exceso de 800 kg/día de DBO5.");
+    expect(motivo(zonas[0].puntos[0])).toBe("Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida");
+    expect(motivo(zonas[1].puntos[0])).toBe("Cumplimiento: 70 de 100 análisis. Coliformes fecales: 24.000 NMP/100 mL; máximo permisible: 1.000 NMP/100 mL. No cumple");
+    expect(interpretarZonas(zonas, "la jurisdicción", 6)[0]).toBe("La primera es la zona 1, Río de Oro en Girón. Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida.");
   });
 
   it("no pierde el punto sin índice ni caudal, y no dice que cumple donde nadie midió", () => {
@@ -34,7 +34,7 @@ describe("zonas por visitar", () => {
     expect(cerca.map((x) => x.clave)).toEqual(["2", "1"]);
     expect(veredasDeZona(zonas[0], cerca)).toEqual(["Acapulco", "Chocoa"]);
     expect(interpretarZona(zonas[0], cerca).join(" ")).toContain("se cubren también B.");
-    expect(interpretarZona(zonas[0], cerca)[0]).toContain("muestra del 29 de octubre de 2025. Además, el 90 % de sus resultados cumple");
+    expect(interpretarZona(zonas[0], cerca)[0]).toContain("muestra del 29 de octubre de 2025. Cumplimiento: 90 de 100 análisis");
     expect(interpretarZona(zonas[1], []).at(-1)).toContain("en la visita");
   });
 });
