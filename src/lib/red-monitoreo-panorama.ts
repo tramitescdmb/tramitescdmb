@@ -1,3 +1,4 @@
+import { cuandoMuestra } from "@/lib/red-monitoreo-formato";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { calcularIca, categoriaIca, fechaValida, parametroDe, sumarDias, type Rango } from "@/lib/red-monitoreo";
@@ -36,7 +37,7 @@ export type FilaMunicipio = {
   /** Null si el periodo queda por fuera del archivo de la NASA. */
   incendios: number | null;
 };
-export type Prioridad = { id: string; codigo: string; nombre: string; municipio: string | null; lat: number | null; lon: number | null; vereda: string | null; corriente: string; rio: string | null; tramo: string; uso: string; norma: string; cumplen: number; evaluados: number; peor: { parametro: string; unidad: string; valor: number; objetivo: string; veces: number } | null };
+export type Prioridad = { id: string; codigo: string; nombre: string; municipio: string | null; lat: number | null; lon: number | null; vereda: string | null; corriente: string; rio: string | null; tramo: string; uso: string; norma: string; cumplen: number; evaluados: number; peor: { parametro: string; unidad: string; valor: number; objetivo: string; veces: number; /** Fecha o fechas de las muestras del parámetro. */ cuando?: string } | null };
 
 /** Meses de muestreo que resume la columna del agua: con menos, varios municipios quedan sin dato. */
 export const DIAS_AGUA = 730;
@@ -141,7 +142,7 @@ const redes = unstable_cache(
         rio: CORRIENTES.find((c) => c.puntos.includes(codigo))?.clave ?? null,
         tramo: tramo.clave, uso: tramo.uso, norma: tramo.norma,
         cumplen: evaluados.reduce((t, x) => t + x.cumplen, 0), evaluados: evaluados.reduce((t, x) => t + x.total, 0),
-        peor: peor ? { parametro: p.nombre, unidad: p.unidad ?? "", valor: peor.valor, objetivo: textoObjetivo(peor.objetivo), veces: peor.veces } : null,
+        peor: peor ? { parametro: p.nombre, unidad: p.unidad ?? "", valor: peor.valor, objetivo: textoObjetivo(peor.objetivo), veces: peor.veces, cuando: cuandoMuestra(ms.filter((m) => m.parametro === peor.parametro).map((m) => m.fecha.toISOString().slice(0, 10))) } : null,
       }];
     }).sort((a, b) => a.cumplen / a.evaluados - b.cumplen / b.evaluados || (b.peor?.veces ?? 0) - (a.peor?.veces ?? 0));
 
