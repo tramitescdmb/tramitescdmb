@@ -28,7 +28,7 @@ export default async function MisInformesPage() {
         </Link>
       </div>
       {informes.length === 0 ? (
-        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Todavía no tiene informes guardados. Pulse «Nuevo informe» y elija una plantilla: sale armada con los datos y se puede cambiar.</p>
+        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Aún no tiene informes guardados. Pulse «Nuevo informe» y elija una plantilla: incluye los datos y se puede modificar.</p>
       ) : (
         <ul data-guia="guardados" className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
           {informes.map((i) => (

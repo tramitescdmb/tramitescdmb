@@ -408,7 +408,7 @@ export const PLANTILLAS: { nombre: string; detalle: string; periodo: "2" | "5"; 
     detalle: "Muestras que cumplen y que no cumplen el objetivo de calidad de su tramo del río.",
     periodo: "5",
     piezas: [
-      dbo("texto", 3, { texto: "# Objetivos de calidad del agua\nEl objetivo de calidad es el valor que la CDMB fijó para cada tramo de río, según el uso que se le da al agua. Aquí se cuenta cuántas muestras lo cumplen.\n- DBO5: materia orgánica, como la de las aguas residuales.\n- Oxígeno disuelto: el que respiran los peces; debe ser alto.\n- Sólidos suspendidos: tierra y residuos que enturbian el agua.\n- Coliformes fecales: bacterias de origen fecal." }),
+      dbo("texto", 3, { texto: "# Objetivos de calidad del agua\nEl objetivo de calidad es el valor que la CDMB fijó para cada tramo de río, según el uso del agua. Se presenta el número de muestras que lo cumplen.\n- DBO5: materia orgánica, como la de las aguas residuales.\n- Oxígeno disuelto: disponible para la vida acuática; se exige un mínimo.\n- Sólidos suspendidos: tierra y residuos que enturbian el agua.\n- Coliformes fecales: bacterias de origen fecal." }),
       dbo("apiladas", 2, { por: "municipio" }),
       dbo("torta", 1),
       oxigeno("apiladas", 2, { por: "municipio" }),

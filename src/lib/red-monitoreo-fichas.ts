@@ -15,7 +15,7 @@ export function datoDiario(p: Pick<Parametro, "exposicion" | "acumulado">): stri
 
 export const FICHA_TABLERO: Record<Red, () => string> = {
   AIRE: () => `Resumen de la red: categoría del ICA del aire, días sobre el límite, comparación entre estaciones y mapa. El detalle de cada parámetro está en Consulta de datos. Un día es válido con ${HORAS_MINIMAS} horas o más de medición. Los días se cuentan por estación: tres estaciones en un mismo día suman tres.`,
-  MDC: () => "Resumen de la red: categoría del ICA7, evolución por año, comparación entre puntos y mapa. El detalle de cada parámetro está en Consulta de datos. Cada punto se representa con la mediana de sus muestras, que es el valor central: la mitad de las muestras queda por encima y la otra mitad, por debajo.",
+  MDC: () => "Resumen de la red: categoría del ICA7, evolución por año, comparación entre puntos y mapa. El detalle de cada parámetro está en Consulta de datos. Cada punto se representa con la mediana de sus muestras, que es el valor central: la mitad de las muestras es mayor y la otra mitad, menor.",
   RHC: () => `Resumen de la red: precipitación por mes y por año, comparación entre estaciones y mapa. El detalle de cada parámetro está en Consulta de datos. Un mes o un año está completo si tiene dato en el ${COBERTURA} de los días o más.`,
 };
 
@@ -25,9 +25,9 @@ export const FICHAS_TABLERO = {
   mapaAire: "Ubicación de las estaciones. El color es la categoría de su último día válido.",
   diasCategoria: "Número de días de cada estación en cada categoría del ICA del aire.",
   promedioEstacion: (p: Parametro) =>
-    `Promedio del periodo, calculado con el ${datoDiario(p)}. Se comparan las estaciones con dato en el ${COBERTURA} de los días o más; si el periodo pasa de un año, en el ${COBERTURA} de los días de un año.`,
+    `Promedio del periodo, calculado con el ${datoDiario(p)}. Se comparan las estaciones con dato en el ${COBERTURA} de los días o más; si el periodo supera un año, en el ${COBERTURA} de los días de un año.`,
   gases: "Promedio de cada gas en el periodo y, debajo, su día más alto.",
-  diasCategoriaAnio: "Días de cada año en cada categoría del ICA del aire, sumados entre las estaciones. El total cambia según cuántas estaciones midieron ese año.",
+  diasCategoriaAnio: "Días de cada año en cada categoría del ICA del aire, sumados entre las estaciones. El total depende del número de estaciones que midieron ese año.",
   mapaAgua: "Ubicación de los puntos de monitoreo. El color es la categoría del ICA7.",
   puntosCategoria: "Número de puntos en cada categoría.",
   puntosCategoriaAnio: "Cada punto se clasifica con la mediana de sus muestras del año.",
@@ -85,7 +85,7 @@ export const FICHA_CUMPLIMIENTO = {
     objeto: "Compara las muestras de cada punto de monitoreo con los objetivos de calidad que la CDMB fijó para ríos y quebradas, según el Decreto 1076 de 2015 (artículo 2.2.3.3.1.4).",
     descripcion: [
       "Cada tramo tiene sus propios valores, según el uso del agua. La tarjeta de cumplimiento cita el acto y el artículo que aplica a la corriente elegida.",
-      "El perfil longitudinal ordena los puntos de aguas arriba a aguas abajo y muestra en qué tramo empeora más el parámetro elegido.",
+      "El perfil longitudinal ordena los puntos de aguas arriba a aguas abajo y identifica el tramo con mayor deterioro del parámetro elegido.",
       "La consulta evalúa muestras ya tomadas. No es una alerta ni una proyección.",
     ],
   },
@@ -97,24 +97,24 @@ export const FICHA_CUMPLIMIENTO = {
   },
 };
 export const FICHAS_LIMITES = {
-  estaciones: `Los límites de 1, 8 y 24 horas se superan con un solo día por encima. En los de 1 y 8 horas se cuentan también los días con menos de 18 horas medidas, porque la exposición ya ocurrió. El límite anual se compara con el promedio del año. Para concluir que se cumple se exige dato válido en el ${COBERTURA} de los días del año.`,
-  desde2030: "Lo medido en el año elegido, comparado con los límites más estrictos que serán obligatorios a partir del 1 de enero de 2030. Hoy no se exigen: sirven para saber qué estaciones ya los cumplirían. Los límites que no están en la tabla 2 no cambian.",
+  estaciones: `Los límites de 1, 8 y 24 horas se incumplen con un solo día que los supere. En los de 1 y 8 horas se cuentan también los días con menos de 18 horas medidas, porque la exposición ya ocurrió. El límite anual se compara con el promedio del año. Para concluir que se cumple se exige dato válido en el ${COBERTURA} de los días del año.`,
+  desde2030: "Lo medido en el año elegido, comparado con los límites más estrictos que serán obligatorios a partir del 1 de enero de 2030. Hoy no se exigen: permiten identificar las estaciones que ya los cumplirían. Los límites que no están en la tabla 2 no cambian.",
   anios: "Estaciones que cumplen cada límite, sobre las evaluadas en el año. No se cuentan las que tienen datos insuficientes.",
-  dias: "Días sobre los límites de 1, 8 y 24 horas, sumados entre estaciones. El total cambia según cuántas estaciones midieron ese año.",
+  dias: "Días sobre los límites de 1, 8 y 24 horas, sumados entre estaciones. El total depende del número de estaciones que midieron ese año.",
 };
 export const FICHAS_NORMATIVA = {
   aire: "Normas nacionales que aplica el SIC a los datos de las estaciones de calidad del aire.",
   agua: "Normas nacionales en las que se basan los objetivos de calidad de las corrientes.",
   objetivos:
-    "Valores que debe cumplir cada muestra. Los del río de Oro salen del texto del Acuerdo 1368, y los del Acuerdo 1075, de su anexo. Los de las resoluciones salen de la evaluación de cumplimiento 2020-2025 de la CDMB. El artículo sexto de la Resolución 1688 de 2025 ordena evaluar el cumplimiento con los datos de la red de monitoreo de la CDMB.",
+    "Valores que debe cumplir cada muestra. Los del río de Oro provienen del texto del Acuerdo 1368, y los del Acuerdo 1075, de su anexo. Los de las resoluciones provienen de la evaluación de cumplimiento 2020-2025 de la CDMB. El artículo sexto de la Resolución 1688 de 2025 ordena evaluar el cumplimiento con los datos de la red de monitoreo de la CDMB.",
   metodos: "Clasifican la calidad o la contaminación del agua. Se usan para describir los resultados, no para declarar un incumplimiento.",
 };
 export const FICHAS_NIVELES = {
   estaciones: "Nivel más alto que alcanzó cada contaminante en cada estación durante el periodo, y número de episodios.",
   episodios:
-    "El artículo 11 ordena declarar el nivel si la concentración se mantiene en su rango más del 75 % de las 48 horas siguientes. La última columna indica si el episodio duró ese tiempo; se cuentan también las horas en un nivel mayor. Al elegir la fecha se abren sus datos.",
+    "El artículo 11 ordena declarar el nivel si la concentración se mantiene en su rango más del 75 % de las 48 horas siguientes. La última columna indica si el episodio duró ese tiempo; se cuentan también las horas en un nivel mayor. Al elegir la fecha se muestran sus datos.",
   dias: "Número de días en cada nivel por año. Cada día se cuenta por estación y contaminante, en el nivel más alto que alcanzó.",
-  rangos: "Concentración promedio con la que empieza y termina cada nivel. El tiempo es el número de horas seguidas que se promedian.",
+  rangos: "Límite inferior y superior de la concentración promedio de cada nivel. El tiempo es el número de horas consecutivas que se promedian.",
 };
 
 export const FICHAS_RIOS = {
@@ -127,7 +127,7 @@ export const FICHAS_RIOS = {
 };
 
 export const FICHA_MINERIA: Record<Red, string> = {
-  AIRE: "Análisis de un parámetro en una estación o en todas: si aumenta o disminuye con los años, en qué meses y días es más alto, cuántos días superó el límite y qué registros son atípicos.",
+  AIRE: "Análisis de un parámetro en una estación o en todas: si aumenta o disminuye con los años, los meses y días con valores más altos, el número de días que superó el límite y los registros atípicos.",
   MDC: "Análisis de un parámetro en un punto de monitoreo o en todos: si aumenta o disminuye con los años, en qué categoría está el agua y qué registros son atípicos.",
   RHC: "Análisis de un parámetro en una estación o en todas: si aumenta o disminuye con los años, en qué meses es más alto y cuáles fueron los valores extremos.",
 };
@@ -150,18 +150,18 @@ export const FICHAS_INFORMES = {
   objetivos: "Número de muestras del periodo que cumplen el objetivo de calidad del tramo, frente al total evaluado.",
 };
 
-export const FICHA_ESTADO = "Indica hasta dónde llegan los datos cargados de las estaciones de calidad del aire: días con dato válido, mediciones que dejaron de llegar y series repetidas entre estaciones. No muestra si los equipos están funcionando en este momento. Una medición es un parámetro en una estación.";
+export const FICHA_ESTADO = "Indica la fecha del último dato cargado de las estaciones de calidad del aire: días con dato válido, mediciones que dejaron de llegar y series repetidas entre estaciones. No muestra si los equipos están funcionando en este momento. Una medición es un parámetro en una estación.";
 export const FICHAS_ESTADO = {
   captura: `Porcentaje de ${DIA_VALIDO}, sobre los días transcurridos desde el primer dato de cada estación. La mayor interrupción es la secuencia más larga de días seguidos sin dato válido.`,
-  detenidas: (dias: number) => `Mediciones con más de ${dias} días de atraso frente al último dato de la red. Después de un año sin datos salen de la lista.`,
+  detenidas: (dias: number) => `Mediciones con más de ${dias} días de atraso frente al último dato de la red. Después de un año sin datos se retiran de la lista.`,
   repetidas: (dias: number) => `Parejas de estaciones con exactamente los mismos valores diarios durante ${dias} días seguidos o más. Dos equipos en sitios distintos no registran lo mismo: se debe verificar en la base institucional a qué estación corresponden. Los datos no se modifican ni se excluyen.`,
 };
 
 export const FICHA_SINCRONIZACION = "Copia de los datos validados desde la base institucional, en modo de solo lectura, con control de estaciones, rangos y duplicados.";
 export const FICHAS_SINCRONIZACION = {
   corridas: "Registro de cada copia: estaciones y datos recibidos, y registros que no pasaron la validación.",
-  ubicacion: "Estaciones y puntos con datos que no se pueden dibujar en un mapa. Salen en las consultas y tablas. Al corregir sus coordenadas en la base institucional aparecen en los mapas.",
-  rechazos: "Registros de la base institucional que no se cargaron, con el motivo. El SIC no los modifica. Si se corrigen en su origen, salen de esta lista en la siguiente sincronización que los incluya.",
+  ubicacion: "Estaciones y puntos con datos que no es posible ubicar en un mapa. Se incluyen en las consultas y tablas. Al corregir sus coordenadas en la base institucional aparecen en los mapas.",
+  rechazos: "Registros de la base institucional que no se cargaron, con el motivo. El SIC no los modifica. Si se corrigen en su origen, se retiran de esta lista en la siguiente sincronización que los incluya.",
 };
 
 export const FICHA_AYUDA = "Uso de cada vista y definición de los índices, límites y rangos del módulo, con sus fórmulas y normas.";

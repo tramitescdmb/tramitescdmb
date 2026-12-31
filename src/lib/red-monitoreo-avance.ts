@@ -19,9 +19,9 @@ export type Avance = { puntos: PuntoAvance[]; /** Años anteriores con muestras,
 
 export type Sentido = "mejora" | "igual" | "desmejora" | "poco";
 export const SENTIDOS: Record<Sentido, { nombre: string; varias: string; fondo: string; criterio: string }> = {
-  mejora: { nombre: "Mejoró", varias: "Mejoraron", fondo: "#5fb98a", criterio: `El cumplimiento subió ${CAMBIO} puntos porcentuales o más, y el número de resultados respalda la diferencia` },
-  igual: { nombre: "Sin diferencia demostrada", varias: "Sin diferencia demostrada", fondo: "#f6d96b", criterio: `Cambió menos de ${CAMBIO} puntos porcentuales, o los resultados son pocos para distinguirlo de la variación entre muestras` },
-  desmejora: { nombre: "Desmejoró", varias: "Desmejoraron", fondo: "#e9825f", criterio: `El cumplimiento bajó ${CAMBIO} puntos porcentuales o más, y el número de resultados respalda la diferencia` },
+  mejora: { nombre: "Mejoró", varias: "Mejoraron", fondo: "#5fb98a", criterio: `El cumplimiento aumentó ${CAMBIO} puntos porcentuales o más, y el número de resultados respalda la diferencia` },
+  igual: { nombre: "Sin diferencia demostrada", varias: "Sin diferencia demostrada", fondo: "#f6d96b", criterio: `Cambió menos de ${CAMBIO} puntos porcentuales, o el número de resultados no permite distinguir el cambio de la variación entre muestras` },
+  desmejora: { nombre: "Desmejoró", varias: "Desmejoraron", fondo: "#e9825f", criterio: `El cumplimiento disminuyó ${CAMBIO} puntos porcentuales o más, y el número de resultados respalda la diferencia` },
   poco: { nombre: "Datos insuficientes", varias: "Datos insuficientes", fondo: "#b9b3a5", criterio: `Menos de ${MINIMO} resultados comparables en alguna de las dos fechas` },
 };
 export const ORDEN_SENTIDO: Sentido[] = ["mejora", "igual", "desmejora", "poco"];

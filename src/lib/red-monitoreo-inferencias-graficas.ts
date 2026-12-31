@@ -240,7 +240,7 @@ export function maximos(m: Mineria, c: Contexto): Grafica | undefined {
   const observado = (i: number) => (r.anios + 0.12) / (i + 1 - 0.44);
   return {
     tipo: "puntos",
-    titulo: "Lluvia máxima diaria y cada cuántos años se espera",
+    titulo: "Lluvia máxima diaria y periodo de retorno",
     unidad: c.unidad,
     ejeX: { nombre: "Una vez cada (años)", marcas: RETORNOS, logaritmica: true },
     series: una("Máximo de cada año"),

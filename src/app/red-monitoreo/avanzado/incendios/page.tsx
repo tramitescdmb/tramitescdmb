@@ -174,7 +174,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
                 />
               }
             >
-              <Destacado rotulo="Conclusión" className="mb-4" apoyo={`El ${porcentaje(prueba.altos.conIncendios)} de los días con ${contaminante} alto tuvo muchos puntos de calor en la región. En los demás días, el ${porcentaje(prueba.demas.conIncendios)}. Que coincidan no significa que el humo sea la causa.`}>
+              <Destacado rotulo="Conclusión" className="mb-4" apoyo={`El ${porcentaje(prueba.altos.conIncendios)} de los días con ${contaminante} alto presentó un número alto de puntos de calor en la región. En los demás días, el ${porcentaje(prueba.demas.conIncendios)}. La coincidencia no demuestra que el humo sea la causa.`}>
                 {diferencia > 0.1
                   ? `Los días con más puntos de calor en la región coincidieron con más ${contaminante}: ${signo(alza, porcentaje(alza))} frente a lo usual en los días con más puntos y ${signo(baja, porcentaje(baja))} en los días con menos.`
                   : `El ${contaminante} no cambia de forma apreciable con la cantidad de puntos de calor en la región.`}
@@ -197,7 +197,7 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
                 item={{
                   algoritmo: `Detección por umbral (${Math.round((FACTOR_ALTO - 1) * 100)} % o más sobre la mediana del mes) y percentil 80 de puntos de calor`,
                   mide: `Días en que la red superó lo usual del mes, y los puntos de calor de ese día y de los ${DIAS_INCENDIOS - 1} anteriores.`,
-                  objetivo: "Establecer en cuántos de esos aumentos hubo más puntos de calor de lo usual, para saber cuáles conviene evaluar.",
+                  objetivo: "Establecer en cuántos de esos aumentos el número de puntos de calor superó lo usual, para definir los que requieren evaluación.",
                 }}
               />
             }

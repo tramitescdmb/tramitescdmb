@@ -234,7 +234,7 @@ export function htmlReporteVisor(d: DatosReporte): string {
     const rio = capa.id === "hidro";
     const con = d.puntos.length - fuera;
     const resumen = rio ? `${con} de ${d.puntos.length} puntos están a 500 m o menos de un cauce o cuerpo de agua con nombre.` : `${con} de ${d.puntos.length} puntos están dentro de esta capa.`;
-    const libres = sinPuntos.length === 0 ? "" : `<p class="nota">Sin puntos de monitoreo${d.zona ? " en la parte que cae en la zona" : ""}: ${capa.id === "veredas" ? `${sinPuntos.length} veredas` : esc(sinPuntos.join("; "))}.</p>`;
+    const libres = sinPuntos.length === 0 ? "" : `<p class="nota">Sin puntos de monitoreo${d.zona ? " en la parte ubicada en la zona" : ""}: ${capa.id === "veredas" ? `${sinPuntos.length} veredas` : esc(sinPuntos.join("; "))}.</p>`;
     const filas = grupos.map(
       (g) => `<tr><td>${esc(g.nombre)}${g.tipo ? `<br><span class="nota">${esc(g.tipo)}</span>` : ""}</td><td class="n">${g.puntos.length}</td><td class="puntos">${redes
         .flatMap((r) => {

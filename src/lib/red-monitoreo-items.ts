@@ -70,7 +70,7 @@ export function itemsMineria(m: Mineria, comparadas: Comparada[], c: Contexto, r
       f === "ozono"
         ? "Establecer si cambia entre días hábiles y fines de semana. Con menos tránsito hay menos óxido nítrico que consuma ozono, y este puede subir."
         : FUENTE_HUMANA.has(f)
-          ? "Establecer si la concentración baja los fines de semana, cuando disminuyen el tránsito y la actividad industrial y comercial."
+          ? "Establecer si la concentración disminuye los fines de semana, cuando disminuyen el tránsito y la actividad industrial y comercial."
           : clima
             ? "Comprobar que no cambia según el día, porque el clima no depende del calendario. Una diferencia señalaría una actividad cercana o una condición del equipo."
             : "Establecer si el valor cambia según el día de la semana.",
@@ -121,7 +121,7 @@ export function itemsMineria(m: Mineria, comparadas: Comparada[], c: Contexto, r
       `Calendario diario del ICA del aire por ${deNombre(p)}`,
       TECNICAS.indiceAire.algoritmo,
       `Un ICA del aire para cada día de los últimos 12 meses del periodo, calculado con ${delDia} ${delBase} de ese día. Cada casilla es un día y su color, la categoría de la Resolución 2254 de 2017.${m.conjunto ? " Con todas las estaciones se toma la más alta de cada día." : ""}`,
-      "Mostrar cuántos días el aire estuvo en cada categoría, de Buena a Peligrosa, y en qué fechas se presentaron los episodios.",
+      "Cuantificar los días del aire en cada categoría, de Buena a Peligrosa, e identificar las fechas de los episodios.",
       [lugar, m.calendario.length ? intervalo(m.calendario[0].fecha, m.calendario[m.calendario.length - 1].fecha) : ""].filter(Boolean).join(" · "),
     ),
     "Serie mensual": item(
@@ -137,29 +137,29 @@ export function itemsMineria(m: Mineria, comparadas: Comparada[], c: Contexto, r
         ? "Los ocho días con más lluvia acumulada del periodo, de mayor a menor."
         : `Registros ${del} muy alejados del valor central (mediana) de ${m.conjunto ? (red === "MDC" ? "su punto" : "su estación") : "la serie"}, con puntaje z modificado de 3,5 o más. Se listan los ocho más alejados.`,
       p.acumulado
-        ? `${m.retorno ? "Estimar cada cuántos años se espera una lluvia como las más fuertes" : "Identificar las lluvias diarias más fuertes"}, asociadas a crecientes y deslizamientos.`
-        : `Separar los eventos que se salen de lo usual y revisar si se concentran en una época${m.conjunto ? (red === "MDC" ? " o en varios puntos a la vez" : " o en varias estaciones a la vez") : ""}.`,
+        ? `${m.retorno ? "Estimar el periodo de retorno, en años, de las lluvias de mayor intensidad" : "Identificar las lluvias diarias de mayor intensidad"}, asociadas a crecientes y deslizamientos.`
+        : `Identificar los eventos atípicos y establecer si se concentran en una época${m.conjunto ? (red === "MDC" ? " o en varios puntos a la vez" : " o en varias estaciones a la vez") : ""}.`,
     ),
     "Comparación de estaciones": item(
       `Comparación de ${sitios} por ${p.acumulado ? "lluvia" : deNombre(p)}`,
       `${agrupadas ? TECNICAS.kMedias.algoritmo : "Ordenamiento por valor"} y prueba de Mann-Kendall en cada ${red === "MDC" ? "punto" : "estación"}`,
       `${promedio} ${del} en el último año con datos de cada ${red === "MDC" ? "punto" : "estación"}, de mayor a menor${agrupadas ? " y en tres niveles: alto, medio y bajo" : ""}.`,
       FUENTE_HUMANA.has(f)
-        ? "Comparar las concentraciones de las estaciones e identificar la más alta y la más baja. La diferencia no indica cuál es la fuente."
-        : "Identificar dónde están el valor más alto y el más bajo, y cuáles suben o bajan.",
+        ? "Comparar las concentraciones de las estaciones e identificar la más alta y la más baja. La diferencia no identifica la fuente."
+        : "Identificar la ubicación de los valores extremos y la tendencia de cada punto.",
       [todos, unidad].filter(Boolean).join(" · "),
     ),
     "Asociación con otros parámetros": item(
       `Asociación ${del} con otros parámetros`,
       TECNICAS.spearman.algoritmo,
-      `Correlación entre ${el} y cada parámetro medido ${continua ? "el mismo día" : "en la misma muestra"}. Va de −1 (uno sube cuando el otro baja) a +1 (suben juntos).`,
-      `Identificar qué variables suben o bajan junto con ${el}, lo que sugiere una fuente o condición común. No prueba la causa.`,
+      `Correlación entre ${el} y cada parámetro medido ${continua ? "el mismo día" : "en la misma muestra"}. Va de −1 (uno aumenta cuando el otro disminuye) a +1 (aumentan a la vez).`,
+      `Identificar las variables que cambian a la vez que ${el}, lo que sugiere una fuente o condición común. No prueba la causa.`,
     ),
     "El Niño y La Niña": item(
       `Asociación ${del} con El Niño y La Niña`,
       TECNICAS.enso.algoritmo,
       `Diferencia ${del} frente a lo usual de cada mes, en los meses de El Niño, de La Niña y neutros. Cada mes se clasifica con el índice ONI del Centro de Predicción Climática de la NOAA, que el SIC consulta una vez al día.`,
-      `Establecer si el fenómeno cambia ${el} y si ayuda a anticipar los meses siguientes.`,
+      `Establecer si el fenómeno cambia ${el} y si permite anticipar los meses siguientes.`,
     ),
   };
 }

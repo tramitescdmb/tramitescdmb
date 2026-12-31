@@ -39,8 +39,10 @@ export default async function FichaPage({ searchParams }: { searchParams: Promis
   const hoy = deVisitas ? await panorama(deVisitas) : p;
   const pasado = Boolean(periodo && deVisitas && periodo.hasta < deVisitas.hasta);
   const nombres = p.municipios.map((f) => f.municipio);
-  const [delPeriodo, alDia] = await Promise.all([detalleMunicipios(p, avance, nombres), detalleMunicipios(hoy, avance, nombres)]);
-  const detalles = Object.fromEntries(nombres.map((m) => [m, [...delPeriodo[m].filter((b) => b.vista !== "zonas"), ...alDia[m].filter((b) => b.vista === "zonas")]]));
+  // El nombre vacío es toda la jurisdicción.
+  const lugares = ["", ...nombres];
+  const [delPeriodo, alDia] = await Promise.all([detalleMunicipios(p, avance, lugares), detalleMunicipios(hoy, avance, lugares)]);
+  const detalles = Object.fromEntries(lugares.map((m) => [m, [...delPeriodo[m].filter((b) => b.vista !== "zonas"), ...alDia[m].filter((b) => b.vista === "zonas")]]));
   const total = totalJurisdiccion(p);
   // La ficha abre en toda la jurisdicción. «nombre» es como llegaba el municipio en los enlaces anteriores.
   const elegido = p.municipios.find((f) => f.municipio === (uno("municipio") ?? uno("nombre"))) ?? null;

@@ -72,7 +72,7 @@ function lectura(d: Definicion, r: Resultado): { frase: string; apoyo: string } 
     const [a, b] = [deNombre(d.a.p), deNombre(d.b!.p)];
     const s = r.relacion;
     const apoyo = s
-      ? `Coeficiente de Spearman ${decimales(s.rho).replace("-", "−")}, en una escala de −1 a 1, con ${plural(r.pares.length, "medición que coincide", "mediciones que coinciden")}. ${s.sinTemporada ? "Ya se descontó la época del año. " : "No se descuenta la época del año, que puede explicar parte de la coincidencia. "}Que cambien juntos no prueba que uno cause el otro.`
+      ? `Coeficiente de Spearman ${decimales(s.rho).replace("-", "−")}, en una escala de −1 a 1, con ${plural(r.pares.length, "medición que coincide", "mediciones que coinciden")}. ${s.sinTemporada ? "Ya se descontó la época del año. " : "No se descuenta la época del año, que puede explicar parte de la coincidencia. "}El cambio simultáneo no demuestra una relación de causa.`
       : `Son ${plural(r.pares.length, "medición que coincide", "mediciones que coinciden")}, y se necesitan 8 o más en un mismo sitio para calcular la relación.`;
     if (!s) return { frase: "No hay mediciones suficientes para decir si se relacionan.", apoyo };
     return { frase: s.clara ? `${s.sinTemporada ? "Dentro de una misma época del año, los" : "Los"} valores altos ${pulir(`de ${a}`)} tienden a coincidir con valores ${s.rho > 0 ? "altos" : "bajos"} ${pulir(`de ${b}`)}.` : `No se observa una relación clara entre ${a} y ${b} en este periodo.`, apoyo };
@@ -166,7 +166,7 @@ function Tabla({ columnas, filas }: { columnas: string[]; filas: string[][] }) {
       </div>
       {filas.length > MAX_FILAS && (
         <p className="mt-2 text-xs text-stone-600">
-          Se muestran {MAX_FILAS} de {filas.length.toLocaleString("es-CO")} filas. El CSV las trae todas.
+          Se muestran {MAX_FILAS} de {filas.length.toLocaleString("es-CO")} filas. El CSV contiene todas las filas.
         </p>
       )}
     </>
@@ -223,7 +223,7 @@ function Dibujo({ d, r }: { d: Definicion; r: Resultado }) {
     return (
       <>
         <BarChartHorizontal data={xs.slice(0, MAX_BARRAS).map((x) => ({ label: rotulo(x.estacionId, x.grupos), value: x.valor }))} emptyMessage="Sin datos en el periodo." formatValue={(n) => pulirIndices(`${numero(n)} ${unidad}`)} />
-        {xs.length > MAX_BARRAS && <p className="mt-2 text-xs text-stone-600">Se muestran las {MAX_BARRAS} más altas de {xs.length}. El CSV las trae todas.</p>}
+        {xs.length > MAX_BARRAS && <p className="mt-2 text-xs text-stone-600">Se muestran las {MAX_BARRAS} más altas de {xs.length}. El CSV contiene todas las filas.</p>}
       </>
     );
   }
@@ -249,11 +249,11 @@ function metodo(d: Definicion, r: Resultado): string[] {
   if (r.tipo === "torta") return ["Cada día válido o cada muestra se ubica en su categoría oficial y se cuentan los de todas las estaciones elegidas."];
   return [
     ...datos.map((x) => `${x.p.nombre}: ${d.calculo === "usual" ? (x.p.acumulado ? "total" : "promedio") : nombreCalculo(d.calculo, x.p).toLowerCase()} de cada ${grupo} en cada estación.`),
-    ...(d.a.elegidas.length > 1 && !d.separar && d.grafica !== "estaciones" ? [`Con varias estaciones se usa ${d.calculo === "maximo" ? "el valor más alto entre ellas" : d.calculo === "minimo" ? "el valor más bajo entre ellas" : "el promedio de ellas"}. Si unas dejan de medir, el conjunto cambia aunque el ambiente no lo haga.`] : []),
-    ...(d.grafica === "estaciones" ? ["Cada estación se resume con los datos que tiene en el periodo, y el número junto a su nombre dice cuántos son. No todas midieron las mismas fechas."] : []),
+    ...(d.a.elegidas.length > 1 && !d.separar && d.grafica !== "estaciones" ? [`Con varias estaciones se usa ${d.calculo === "maximo" ? "el valor más alto entre ellas" : d.calculo === "minimo" ? "el valor más bajo entre ellas" : "el promedio de ellas"}. Si alguna deja de medir, el valor del conjunto puede cambiar sin que cambie la condición ambiental.`] : []),
+    ...(d.grafica === "estaciones" ? ["Cada estación se resume con los datos que tiene en el periodo, y el número junto a su nombre indica la cantidad. No todas midieron las mismas fechas."] : []),
     ...(datos.some((x) => x.red !== "MDC" && x.p.codigo !== "CAUDAL") ? [`En lo que se mide a diario, un mes o un año entra con dato en el ${FRACCION_MES * 100} % de sus días o más.`] : []),
     ...(datos.some((x) => x.red === "MDC") ? ["En las corrientes, un resultado «menor que» del laboratorio entra con el valor de ese límite."] : []),
-    ...(r.tipo === "cruce" ? ["La relación es la correlación de Spearman dentro de cada sitio, reunida con la transformación de Fisher. Se considera clara si pasa de 0,2 y si, en caso de no haber relación, una igual o más fuerte saldría en menos de 5 de cada 100 casos, después de descontar que un valor se parece al anterior."] : []),
+    ...(r.tipo === "cruce" ? ["La relación es la correlación de Spearman dentro de cada sitio, reunida con la transformación de Fisher. Se considera clara si supera 0,2 y si, en caso de no haber relación, una de igual o mayor intensidad se obtendría en menos de 5 de cada 100 casos, una vez descontada la similitud entre valores consecutivos."] : []),
   ];
 }
 

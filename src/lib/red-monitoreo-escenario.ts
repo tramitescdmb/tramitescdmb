@@ -25,7 +25,7 @@ const corrientes = (ps: PuntoEscenario[]) => [...new Set(ps.map((p) => p.corrien
 
 export function interpretarEscenario(lugar: string, puntos: PuntoEscenario[], reduccion: number): string[] {
   const r = simular(puntos, reduccion);
-  if (!r.exceden.length) return [`Ningún punto de ${lugar} supera su carga máxima: no hace falta reducir la DBO5.`];
+  if (!r.exceden.length) return [`Ningún punto de ${lugar} supera su carga máxima: no se requiere reducir la DBO5.`];
   const peor = r.exceden.at(-1)!;
   return [
     reduccion === 0
@@ -33,8 +33,8 @@ export function interpretarEscenario(lugar: string, puntos: PuntoEscenario[], re
       : `Según la última muestra, ${r.cumplian} de ${plural(r.total, "punto", "puntos")} ${r.cumplian === 1 ? "está" : "están"} dentro de su carga máxima: los kilogramos de DBO5 que la corriente puede transportar al día sin incumplir su objetivo de calidad. Si la carga bajara ${reduccion} % en cada punto, serían ${r.cumplen}.`,
     ...(r.pasan.length ? [`Con esa reducción, ${plural(r.pasan.length, "punto más quedaría", "puntos más quedarían")} dentro de su carga máxima: ${lista(r.pasan.length > 8 ? corrientes(r.pasan) : r.pasan.map((p) => `${p.codigo} (${p.corriente})`))}.`] : []),
     ...(r.faltan.length
-      ? [`${r.faltan.length === 1 ? "Un punto seguiría" : `${r.faltan.length} puntos seguirían`} por encima. ${peor.codigo} (${peor.corriente}) es el que más debe bajar: el ${peor.necesita} %, de ${kilos(peor.kg)} a ${kilos(peor.admite)} kg de DBO5 al día.`]
+      ? [`${r.faltan.length === 1 ? "Un punto seguiría" : `${r.faltan.length} puntos seguirían`} por encima. ${peor.codigo} (${peor.corriente}) requiere la mayor reducción: el ${peor.necesita} %, de ${kilos(peor.kg)} a ${kilos(peor.admite)} kg de DBO5 al día.`]
       : ["Con esa reducción, ningún punto superaría su carga máxima."]),
-    "El cálculo usa el caudal y la DBO5 de la última muestra de cada punto. No dice con qué obras se lograría la reducción ni cómo cambiaría la carga río abajo.",
+    "El cálculo usa el caudal y la DBO5 de la última muestra de cada punto. No establece las obras necesarias para lograr la reducción ni su efecto aguas abajo.",
   ];
 }

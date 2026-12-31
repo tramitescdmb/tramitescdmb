@@ -99,7 +99,7 @@ export function sustentoCargas({ parametro, nombre, punto, tramo, admisible, rep
             { simbolo: "C_{obj}", que: `Concentración máxima en el tramo ${admisible.tramo}`, fuente: admisible.norma, valor: `${exacto(admisible.objetivo)} mg/L` },
             { simbolo: "C_c", que: "Carga medida en el punto", fuente: "Resultado del primer cálculo", tabla: `mdc_datoscampo y ${LABORATORIO}`, campo: `valor_dca («Caudal») y valor_rem, con ${SIGLA[parametro]}`, valor: `${admisible.menorQue ? "< " : ""}${kilos(admisible.carga)} kg/día` },
           ],
-          notas: ["Vale para el caudal de la muestra. No fija la meta de carga de un usuario."],
+          notas: ["Es válida para el caudal de la muestra. No fija la meta de carga de un usuario."],
         }]
       : []),
     ...(repetido
@@ -148,11 +148,11 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       algoritmo: "Interpolación lineal por tramos (Resolución 2254 de 2017)",
       mide: "Índice de 0 a 500 que traduce la concentración de PM2.5 de 24 horas a una categoría de calidad.",
       objetivo: `Mostrar la condición más desfavorable: de las estaciones de ${lugar} se toma el índice más alto.`,
-      formulas: [{ latex: tex`ICA = \frac{I_{alto} - I_{bajo}}{C_{alto} - C_{bajo}}\,(C - C_{bajo}) + I_{bajo}`, explica: "Los cuatro cortes son los del rango de la tabla 6 donde cae la concentración redondeada." }],
+      formulas: [{ latex: tex`ICA = \frac{I_{alto} - I_{bajo}}{C_{alto} - C_{bajo}}\,(C - C_{bajo}) + I_{bajo}`, explica: "Los cuatro cortes son los del rango de la tabla 6 al que pertenece la concentración redondeada." }],
       ejemplo: t ? { titulo: `${estacion.nombre}, ${fechaTexto(estacion.fecha)}`, latex: tex`ICA = \frac{${t.ia} - ${t.ib}}{${t.ca} - ${t.cb}}\,(${t.c} - ${t.cb}) + ${t.ib} = ${ica}` } : undefined,
       datos: [
         { simbolo: "C", que: `${p.periodo ? "Mediana de las concentraciones" : "Concentración promedio"} de 24 horas, redondeada a entero`, tabla: "cai_depurar", campo: "prom_dep, con sigla_sus = «PM2.5SVCA»", valor: `${exacto(estacion.medido, 1)} µg/m³` },
-        ...(t ? [{ simbolo: tex`C_{bajo},\ C_{alto}`, que: "Concentraciones donde empieza y termina el rango", fuente: "Resolución 2254 de 2017, tabla 6", valor: `${t.cb} y ${t.ca} µg/m³` }, { simbolo: tex`I_{bajo},\ I_{alto}`, que: "Índices donde empieza y termina el rango", fuente: "Resolución 2254 de 2017, tabla 6", valor: `${t.ib} y ${t.ia}` }] : []),
+        ...(t ? [{ simbolo: tex`C_{bajo},\ C_{alto}`, que: "Concentraciones que delimitan el rango", fuente: "Resolución 2254 de 2017, tabla 6", valor: `${t.cb} y ${t.ca} µg/m³` }, { simbolo: tex`I_{bajo},\ I_{alto}`, que: "Índices que delimitan el rango", fuente: "Resolución 2254 de 2017, tabla 6", valor: `${t.ib} y ${t.ia}` }] : []),
         { simbolo: tex`\text{Día}`, que: p.periodo ? "Días con 18 horas o más de medición. Con un periodo elegido se usa la mediana de esos días; el último es" : "Último día con 18 horas o más de medición", tabla: "cai_depurar", campo: "fecha_dep y porcentaje_dep (horas con dato)", valor: fechaTexto(estacion.fecha) },
         { simbolo: tex`\text{Estación}`, que: "Nombre y coordenadas; con ellas se ubica el municipio", tabla: "cai_estaciones_v2", campo: "nombre_est, latitud_est, longitud_est", valor: estacion.nombre },
       ],
@@ -169,7 +169,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       mide: "Calidad del agua de cada muestra, de 0 (muy mala) a 1 (buena).",
       objetivo: `Resumir en un valor el agua de ${lugar}: la mediana de cada punto en el periodo y, con ellas, la mediana de los puntos.`,
       formulas: [
-        { latex: tex`ICA7 = 0{,}16\,I_{OD} + 0{,}14\,(I_{SST} + I_{DQO} + I_{CE} + I_{N/P} + I_{pH} + I_{CF})`, explica: "Cada I es un subíndice de 0 a 1 que sale de la curva del IDEAM para esa variable. Si falta una, no se calcula el índice." },
+        { latex: tex`ICA7 = 0{,}16\,I_{OD} + 0{,}14\,(I_{SST} + I_{DQO} + I_{CE} + I_{N/P} + I_{pH} + I_{CF})`, explica: "Cada I es un subíndice de 0 a 1 que se obtiene de la curva del IDEAM para esa variable. Si falta una, no se calcula el índice." },
         { latex: tex`ICA7_{lugar} = \operatorname{mediana}(M_1,\ M_2,\ \dots,\ M_n)`, explica: `M es la mediana del ICA7 de las muestras de cada punto. En ${lugar}: ${f.agua.puntos} ${f.agua.puntos === 1 ? "punto" : "puntos"}, muestras de ${intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}, resultado ${textoIca7(f.agua.mediana)}.` },
       ],
       ejemplo: { titulo: `Muestra de ${ejemplo.codigo}, ${fechaTexto(ejemplo.fecha)}`, latex: tex`\begin{aligned} ICA7 = {} & 0{,}16 \times ${cifra(s.oxigeno, 2)} \\ & + 0{,}14 \times (${VARIABLES_ICA7.slice(1).map((x) => cifra(s[x.indice], 2)).join(" + ")}) \\ = {} & ${textoIca7(total).replace(",", "{,}")} \end{aligned}` },
@@ -178,7 +178,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
         { simbolo: tex`0{,}16;\ 0{,}14`, que: "Peso de cada subíndice", fuente: "Hoja metodológica del ICA, IDEAM", valor: "Suman 1" },
         { simbolo: tex`\text{Muestra}`, que: "Punto y fecha de la toma", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: `${ejemplo.codigo}, ${fechaTexto(ejemplo.fecha)}` },
       ],
-      notas: ["El SIC calcula el ICA7; no usa el índice que trae la base institucional."],
+      notas: ["El SIC calcula el ICA7; no usa el índice de la base institucional."],
     });
   }
 
@@ -199,7 +199,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       mide: "Porcentaje mínimo en que debe bajar la carga de DBO5 de un punto para quedar dentro de su objetivo de calidad.",
       objetivo: "Fijar metas de reducción y establecer en qué corrientes tendrían mayor efecto.",
       formulas: [
-        { latex: tex`R_{min} = \left(1 - \frac{C_{adm}}{C_c}\right) \times 100`, explica: "Se aproxima al entero de arriba. Un punto que ya cumple necesita 0 %." },
+        { latex: tex`R_{min} = \left(1 - \frac{C_{adm}}{C_c}\right) \times 100`, explica: "Se aproxima al entero superior. Un punto que ya cumple necesita 0 %." },
         { latex: tex`\text{Cumple si}\quad R \ge R_{min}`, explica: "R es la reducción elegida en pantalla. Se aplica por igual a todos los puntos." },
       ],
       ejemplo: { titulo: `Con los datos de ${codigo}, ${fechaTexto(conExceso.fecha)}`, latex: tex`R_{min} = \left(1 - \frac{${cifra(admite, 1)}}{${cifra(kg, 1)}}\right) \times 100 \approx ${necesita}\ \%` },
@@ -219,7 +219,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       algoritmo: "Proporción de resultados que cumplen el objetivo de su tramo",
       mide: "Resultados de laboratorio y de campo que cumplen el valor fijado para el tramo, sobre los evaluados.",
       objetivo: "Ordenar los puntos según su cumplimiento y señalar dónde concentrar el control.",
-      formulas: [{ latex: tex`P = \frac{n_{cumple}}{n_{evaluado}} \times 100`, explica: "Cada parámetro de cada muestra cuenta como un resultado. Se muestra el porcentaje sin aproximar hacia arriba." }],
+      formulas: [{ latex: tex`P = \frac{n_{cumple}}{n_{evaluado}} \times 100`, explica: "Cada parámetro de cada muestra cuenta como un resultado. El porcentaje no se aproxima al entero superior." }],
       ejemplo: { titulo: `En ${lugar}`, latex: tex`P = \frac{${cifra(f.agua.cumplen)}}{${cifra(f.agua.evaluados)}} \times 100 = ${Math.floor((f.agua.cumplen / f.agua.evaluados) * 100)}\ \%` },
       datos: [
         { simbolo: "n_{cumple}", que: "Resultados dentro del objetivo", tabla: "mdc_resultmue y mdc_datoscampo", campo: "valor_rem y valor_dca, según el parámetro (sigla_sus)", valor: exacto(f.agua.cumplen) },
@@ -236,7 +236,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       mide: `Lluvia de ${textoMeses(p.rangoLluvia)} en ${lugar}, en milímetros, y su diferencia con la normal 1991-2020 de esos mismos meses.`,
       objetivo: "Indicar si el periodo fue más seco o más lluvioso que lo normal en los 13 municipios, también donde no hay estación.",
       formulas: [
-        { latex: tex`L = \frac{\sum_z a_z\,(S_z \times d \times k_z)}{\sum_z a_z}`, explica: "Promedio de las zonas de satélite que cubren el territorio, según la parte de cada una que cae en él. Con varios meses se suma el resultado de cada uno." },
+        { latex: tex`L = \frac{\sum_z a_z\,(S_z \times d \times k_z)}{\sum_z a_z}`, explica: "Promedio de las zonas de satélite que cubren el territorio, según la parte de cada una que se ubica en él. Con varios meses se suma el resultado de cada uno." },
         { latex: tex`A = \left(\frac{L}{L_{normal}} - 1\right) \times 100`, explica: "Positivo: más lluvia de lo normal. Negativo: menos." },
       ],
       ejemplo: { titulo: `En ${lugar}, ${textoMeses(p.rangoLluvia)}`, latex: tex`A = \left(\frac{${cifra(f.lluvia.mm, 1)}}{${cifra(f.lluvia.normal, 1)}} - 1\right) \times 100 = ${cifra((f.lluvia.mm / f.lluvia.normal - 1) * 100, 0)}\ \%` },
@@ -244,7 +244,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
         { simbolo: "S_z", que: "Lluvia media diaria de la zona z en el mes", fuente: "NASA POWER, variable IMERG_PRECTOT", valor: "Un valor por zona de 11 × 11 km" },
         { simbolo: "d", que: "Días del mes", fuente: "Calendario", valor: p.rangoLluvia.desde === p.rangoLluvia.hasta ? String(diasDelMes(p.rangoLluvia.desde)) : "Los de cada mes" },
         { simbolo: "k_z", que: "Factor que corrige el satélite: normal del IDEAM dividida por el promedio 2001-2020 del satélite", fuente: "Normales 1991-2020 del IDEAM, 23 estaciones", valor: "Uno por zona y mes" },
-        { simbolo: "a_z", que: "Parte de la zona que cae en el territorio", fuente: "Límites municipales del Visor", valor: "De 0 a 1" },
+        { simbolo: "a_z", que: "Parte de la zona ubicada en el territorio", fuente: "Límites municipales del Visor", valor: "De 0 a 1" },
         { simbolo: "L", que: "Lluvia estimada", fuente: "Resultado del cálculo", valor: `${exacto(f.lluvia.mm, 1)} mm` },
         { simbolo: "L_{normal}", que: "Lluvia normal de esos meses", fuente: "Normales 1991-2020 del IDEAM", valor: `${exacto(f.lluvia.normal, 1)} mm` },
       ],
@@ -257,7 +257,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       algoritmo: "Conteo de detecciones dentro del límite municipal",
       mide: "Puntos de calor en vegetación que registró el satélite en el periodo.",
       objetivo: "Comparar en qué municipios se concentran los incendios.",
-      formulas: [{ latex: tex`F = \sum_{i=1}^{n} \mathbf{1}\left[(lat_i, lon_i) \in \text{municipio}\right]`, explica: "Suma 1 por cada detección cuyas coordenadas caen dentro del territorio." }],
+      formulas: [{ latex: tex`F = \sum_{i=1}^{n} \mathbf{1}\left[(lat_i, lon_i) \in \text{municipio}\right]`, explica: "Suma 1 por cada detección cuyas coordenadas están dentro del territorio." }],
       ejemplo: { titulo: `En ${lugar}`, latex: tex`F = ${cifra(f.incendios)}` },
       datos: [
         { simbolo: "lat_i,\\ lon_i", que: "Coordenadas de cada detección, sin las de confianza baja", fuente: "NASA FIRMS, sensor VIIRS del satélite NOAA-20: latitude, longitude, confidence", valor: `${exacto(f.incendios)} detecciones` },
@@ -270,7 +270,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       titulo: "Páramo y áreas protegidas",
       algoritmo: "Superposición de capas geográficas sobre una malla de 330 m",
       mide: "Parte del territorio que está en páramo y parte que está en áreas protegidas.",
-      objetivo: "Mostrar cuánto territorio de conservación tiene cada municipio.",
+      objetivo: "Cuantificar la superficie de conservación de cada municipio.",
       formulas: [
         { latex: tex`H_{\text{cons}} = H_{\text{páramo}} + H_{\text{protegida}} - H_{\text{ambas}}`, explica: "Las dos capas se cruzan. Lo que es páramo y área protegida a la vez se resta una vez, para no contarlo doble." },
         { latex: tex`P = \frac{H_{\text{cons}}}{H_{\text{total}}} \times 100`, explica: "Parte del territorio en páramo o en área protegida." },
@@ -278,7 +278,7 @@ export function sustentoPanorama(p: Panorama, f: FilaMunicipio, ejemplo: Ejemplo
       ejemplo: { titulo: `En ${lugar}`, latex: tex`P = \frac{${cifra(f.conservacion)}}{${cifra(f.hectareas)}} \times 100 = ${cifra((f.conservacion / f.hectareas) * 100, 1)}\ \%` },
       datos: [
         { simbolo: tex`H_{\text{páramo}},\ H_{\text{protegida}}`, que: "Hectáreas en páramo y en áreas protegidas", fuente: "Capas de páramos y áreas protegidas del Visor", valor: `${exacto(f.paramo)} y ${exacto(f.protegida)} ha` },
-        { simbolo: tex`H_{\text{ambas}}`, que: "Hectáreas que son las dos cosas", fuente: "Cruce de las dos capas", valor: `${exacto(f.paramo + f.protegida - f.conservacion)} ha` },
+        { simbolo: tex`H_{\text{ambas}}`, que: "Hectáreas con las dos condiciones", fuente: "Cruce de las dos capas", valor: `${exacto(f.paramo + f.protegida - f.conservacion)} ha` },
         { simbolo: tex`H_{\text{total}}`, que: "Hectáreas del territorio", fuente: "Límites municipales del Visor", valor: `${exacto(f.hectareas)} ha` },
         { simbolo: tex`\text{Altura}`, que: "Alturas mínima y máxima, y relieve del mapa", fuente: "Modelo de elevación SRTM", valor: `${exacto(f.baja)} a ${exacto(f.alta)} m` },
       ],
@@ -332,9 +332,9 @@ export function sustentoCaudal(puntos: PuntoCaudal[]): Calculo[] {
       { simbolo: "Q", que: "Caudal del último aforo. Se mide en m³/s y se multiplica por 1.000 para pasarlo a L/s", tabla: "mdc_datoscampo", campo: "valor_dca, con sigla_sus = «Caudal»", valor: `${exacto(p.caudal)} L/s` },
       { simbolo: "Q_{hab}", que: `Mediana de ${p.anteriores} aforos anteriores del punto`, tabla: "mdc_datoscampo", campo: "valor_dca, con sigla_sus = «Caudal»", valor: `${exacto(p.habitual!)} L/s` },
       { simbolo: tex`\text{Fecha}`, que: "Punto y fecha de cada aforo", tabla: MUESTRA, campo: `codigo_pun, ${FECHA_MUESTRA}`, valor: `${p.codigo}, ${fechaTexto(p.fecha)}` },
-      { simbolo: tex`\text{Concesiones}`, que: "Concesiones de aguas con resolución de fondo, por distancia en línea recta al punto. Solo las ven los funcionarios autorizados a consultar expedientes", fuente: "Trámites ambientales con resolución de fondo. Manda la coordenada de la visita y, sin ella, la de la solicitud", valor: "Según la distancia" },
+      { simbolo: tex`\text{Concesiones}`, que: "Concesiones de aguas con resolución de fondo, por distancia en línea recta al punto. Solo las ven los funcionarios autorizados a consultar expedientes", fuente: "Trámites ambientales con resolución de fondo. Prevalece la coordenada de la visita y, en su ausencia, la de la solicitud", valor: "Según la distancia" },
     ],
-    notas: [`Los cortes de ${BAJO} y ${ALTO} % y el mínimo de ${AFOROS} aforos son criterios definidos en el SIC, no límites de una norma. Los aforos en cero no entran. No es el índice de uso del agua: hace falta el caudal otorgado de cada concesión.`],
+    notas: [`Los cortes de ${BAJO} y ${ALTO} % y el mínimo de ${AFOROS} aforos son criterios definidos en el SIC, no límites de una norma. Los aforos en cero se excluyen. No es el índice de uso del agua, que requiere el caudal otorgado de cada concesión.`],
   }];
 }
 

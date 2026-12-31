@@ -163,7 +163,7 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
             <p className="mt-1 text-sm text-stone-600">
               {v.estaciones} {lugarDe(p, v.estaciones)}
             </p>
-            {d && <p className="mt-1 text-sm text-stone-800">{Math.abs(d.valor) < Math.abs(v.valor) / 100 ? "Casi igual que en los mismos meses del año anterior" : `${numero(Math.abs(d.valor))} ${unidad} ${d.valor > 0 ? "más" : "menos"} que en los mismos meses del año anterior`}</p>}
+            {d && <p className="mt-1 text-sm text-stone-800">{Math.abs(d.valor) < Math.abs(v.valor) / 100 ? "Similar a la de los mismos meses del año anterior" : `${numero(Math.abs(d.valor))} ${unidad} ${d.valor > 0 ? "más" : "menos"} que en los mismos meses del año anterior`}</p>}
             {z.medida === "usual" && <Minigrafico puntos={repartir(c, "mes", rango, o)} />}
           </div>
         ),
@@ -191,9 +191,9 @@ export function PiezaPanel({ z, parametros, rango, filtros, propios: puestos, el
         dibujo: (
           <>
             <DispersionPanel pares={r.pares} x={eje(p)} y={eje(p2)} elegida={propios[donde]} alElegir={(k) => elegir(donde, k)} />
-            <p className="mt-1 text-xs font-medium text-stone-800">{r.lugar === "estación" ? "Se pueden cruzar: se midieron en la misma estación y en los mismos meses." : "Se pueden cruzar, con un ajuste: no comparten estación, así que se comparan por municipio."}</p>
+            <p className="mt-1 text-xs font-medium text-stone-800">{r.lugar === "estación" ? "Se pueden cruzar: se midieron en la misma estación y en los mismos meses." : "Se pueden cruzar, con un ajuste: no comparten estación; por esta razón, se comparan por municipio."}</p>
             <p className="mt-1 text-xs text-stone-600">
-              Cada punto es un mes en {r.lugar === "estación" ? "una estación" : "un municipio"}. Que cambien juntos no prueba que uno cause el otro.
+              Cada punto es un mes en {r.lugar === "estación" ? "una estación" : "un municipio"}. El cambio simultáneo no demuestra una relación de causa.
             </p>
           </>
         ),

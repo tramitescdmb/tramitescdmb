@@ -20,7 +20,7 @@ const MAPA = (texto: string): Paso => ({ en: '[data-guia="mapa"]', titulo: "El m
 const REDES: Paso = { en: 'nav[aria-label="Redes"]', titulo: "Las tres redes", texto: "«Calidad del aire», «Corrientes hídricas» (ríos y quebradas) e «Hidrometeorología» (lluvia, temperatura y nivel de los ríos).", haga: "Toque la red que quiere ver." };
 const MES: Paso = { en: FILTROS, titulo: "El mes", texto: "Los resultados corresponden al mes elegido.", haga: "Elija el mes y pulse «Consultar»." };
 const DESCARGAS: Paso = { en: '[data-guia="descargas"]', titulo: "Descargas", texto: "«Informe (PDF)» descarga la consulta en PDF. «Descargar CSV» descarga los datos para abrirlos en Excel; solo lo ven los funcionarios autorizados." };
-const ANALIZAR: Paso = { en: FILTROS, titulo: "Lo que se analiza", texto: "Las fechas, el parámetro (lo que se mide) y la estación. «Todas las estaciones» las analiza juntas.", haga: "Elija y pulse «Analizar»." };
+const ANALIZAR: Paso = { en: FILTROS, titulo: "Lo que se analiza", texto: "Las fechas, el parámetro (lo que se mide) y la estación. «Todas las estaciones» las analiza en conjunto.", haga: "Elija y pulse «Analizar»." };
 
 /** Por la dirección de la pantalla. La inferencia comparte dirección con el análisis y tiene su propia guía. */
 export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
@@ -30,12 +30,12 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     pasos: [
       AQUI("Todos los temas ambientales de los 13 municipios, o de uno solo, con su mapa.", [["Resumen", "aire, agua, lluvia, puntos de calor, sismos y áreas de conservación"], ["Zonas por visitar", "puntos donde el agua no cumple su objetivo en el último año de muestras, en orden de prioridad"], ["Calidad del agua, Avance entre años", "cumplimiento de cada punto y su cambio entre dos años"], ["Carga contaminante, Caudal", "kilogramos por día de un contaminante y litros por segundo que transporta la corriente"], ["Lluvia, Puntos de calor, Páramo y áreas protegidas", "la comparación entre municipios"]]),
       { en: '[data-guia="municipio"]', titulo: "El municipio y las fechas", texto: "«Toda la jurisdicción» reúne los 13 municipios. Todo lo de la pantalla corresponde a lo elegido aquí. «Zonas por visitar» usa siempre el último año de muestras.", haga: "Elija un municipio y las fechas." },
-      { en: '[aria-label="Temas de la ficha"]', titulo: "Los temas", texto: "Cada botón cambia el tema del mapa y de los resultados.", haga: "Toque un tema y mire cómo cambia el mapa." },
+      { en: '[aria-label="Temas de la ficha"]', titulo: "Los temas", texto: "Cada botón cambia el tema del mapa y de los resultados.", haga: "Toque un tema y observe el cambio en el mapa." },
       { en: '[data-guia="mapa"]', titulo: "El mapa", texto: "Al tocar un municipio, un punto o un número se abre un cuadro con sus datos.", haga: "Toque un municipio." },
       { en: '[data-guia="leyenda"]', titulo: "Los colores", texto: "Significado de cada color del tema elegido." },
       { en: '[data-guia="panel"]', titulo: "Las cifras", texto: "Las de toda la jurisdicción o las del municipio elegido." },
       { en: '[data-guia="interpretacion"]', titulo: "La interpretación", texto: "Describe los resultados del mapa: cumplimiento, valor más desfavorable, límite y fecha de la muestra." },
-      { ...LISTA, texto: "Los resultados del tema elegido. «Resumen» los reúne todos cuando se elige un municipio. Cada nombre abre uno." },
+      { ...LISTA, texto: "Los resultados del tema elegido. «Resumen» los reúne todos. Cada nombre abre uno." },
       { en: '[data-guia="descargas"]', titulo: "Descargar la ficha", texto: "«Ficha (PDF)» descarga la ficha del municipio elegido, o de toda la jurisdicción." },
     ],
   },
@@ -44,8 +44,8 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     sigue: "/red-monitoreo/sismos",
     pasos: [
       AQUI("El resumen de una red, con su mapa y sus resultados.", [["Calidad del aire", "categoría del aire en cada estación"], ["Corrientes hídricas", "categoría del agua en cada punto"], ["Hidrometeorología", "lluvia acumulada"]]),
-      { ...REDES, texto: `${REDES.texto} Cada cuadro trae su último dato.` },
-      { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas y el parámetro, que es lo que se mide. Lo que sale en gris no tiene datos en esas fechas.", haga: "Elija y pulse «Consultar»." },
+      { ...REDES, texto: `${REDES.texto} Cada cuadro presenta su último dato.` },
+      { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas y el parámetro, que es lo que se mide. Las opciones en gris no tienen datos en esas fechas.", haga: "Elija y pulse «Consultar»." },
       LISTA,
       DESCARGAS,
     ],
@@ -71,7 +71,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
       AQUI("La caracterización de la actividad sísmica registrada por las estaciones de la jurisdicción.", [["Distribución por profundidad", "kilómetros bajo la superficie"], ["Distribución por magnitud", "número de sismos de cada tamaño"], ["Comparación entre estaciones", "la medición de cada una y su diferencia con las demás"], ["Sismos por mes y por año", "número de sismos y el mayor de cada año"]]),
       { en: '[aria-label="Jurisdicción o municipio"]', titulo: "El lugar", texto: "Toda la jurisdicción o un municipio con estación.", haga: "Toque un municipio." },
       { en: '[aria-label="Periodo de los sismos"]', titulo: "Las fechas", texto: "Las que usted elija en «Desde» y «Hasta», el último mes, el último año o un año completo.", haga: "Toque un año." },
-      { en: '[data-guia="parametros"]', titulo: "Los filtros", texto: "Se acotan por magnitud, profundidad, movimiento del suelo y lugar del epicentro. Todo lo de abajo cambia con lo elegido.", haga: "Toque «5,0 o más»." },
+      { en: '[data-guia="parametros"]', titulo: "Los filtros", texto: "Se acotan por magnitud, profundidad, movimiento del suelo y lugar del epicentro. Los resultados cambian con lo elegido.", haga: "Toque «5,0 o más»." },
       { en: '[data-guia="profundidad"]', titulo: "La profundidad", texto: "La barra más larga es la profundidad con mayor número de sismos." },
       { en: '[data-guia="comparacion"]', titulo: "Comparación entre estaciones", texto: "Sismos que distinguió cada estación y movimiento del suelo frente a las demás con el mismo sismo. La primera es la de mayor movimiento." },
       { en: '[data-guia="anios"]', titulo: "Sismos por mes y por año", texto: "Número de sismos de cada mes y de cada año, el de mayor magnitud y el movimiento máximo del suelo." },
@@ -82,11 +82,11 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     sigue: "/red-monitoreo",
     pasos: [
       AQUI("Un mapa con las estaciones y los puntos de muestreo de las tres redes.", [["Calidad del aire, Corrientes hídricas, Hidrometeorología", "cada red se puede mostrar u ocultar"], ["Buscar, Capas, Medir", "las herramientas del mapa"], ["Reporte (PDF), CSV", "las descargas"]]),
-      { en: '[aria-label="Redes en el mapa"]', titulo: "Las redes del mapa", texto: "La casilla muestra u oculta cada red. La lista cambia el dato que se pinta.", haga: "Quite la marca de una red y mire el mapa." },
+      { en: '[aria-label="Redes en el mapa"]', titulo: "Las redes del mapa", texto: "La casilla muestra u oculta cada red. La lista cambia el dato que se muestra.", haga: "Quite la marca de una red y observe el mapa." },
       { en: '[data-guia="fechas"]', titulo: "Las fechas", texto: "«Resumen del periodo» muestra el valor de todas esas fechas. «Último dato» muestra solo la medición más reciente.", haga: "Elija las fechas y pulse «Aplicar fechas»." },
       { en: '[aria-label="Panel del visor"]', titulo: "Buscar, Capas y Medir", texto: "«Buscar» encuentra una estación o un municipio. «Capas» agrega páramos, áreas protegidas, amenazas, microcuencas, POMCA y otros límites. «Medir» da la distancia o el área de un sector.", haga: "Abra «Capas»." },
       { en: '[aria-label="Mapa de la red de monitoreo"]', titulo: "El mapa", texto: "Un cuadro con número reúne varias estaciones: al tocarlo se separan. Un círculo es una sola estación y abre su ficha.", haga: "Toque un cuadro con número." },
-      { en: '[data-guia="reporte"]', titulo: "Descargas", texto: "«Reporte (PDF)» descarga el mapa como se ve, con sus datos. «CSV» descarga los datos para abrirlos en Excel." },
+      { en: '[data-guia="reporte"]', titulo: "Descargas", texto: "«Reporte (PDF)» descarga el mapa en pantalla, con sus datos. «CSV» descarga los datos para abrirlos en Excel." },
     ],
   },
   "/red-monitoreo": {
@@ -95,7 +95,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     pasos: [
       AQUI("Las mediciones del parámetro y las fechas que usted elija.", [["Ubicación en el mapa", "dónde está cada estación o punto"], ["Gráficas por estación", "las mediciones y el límite permitido, cuando lo hay"], ["ICA del aire por día", "cómo estuvo el aire cada día"], ["Lista de estaciones", "las de la consulta"]]),
       REDES,
-      { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas, el parámetro (lo que se mide) y las estaciones. Lo que sale en gris no tiene datos en esas fechas.", haga: "Elija y pulse «Consultar»." },
+      { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas, el parámetro (lo que se mide) y las estaciones. Las opciones en gris no tienen datos en esas fechas.", haga: "Elija y pulse «Consultar»." },
       MAPA("Al tocar una estación se abre su ficha, con el último dato de lo que mide."),
       LISTA,
       DESCARGAS,
@@ -115,7 +115,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Episodios de contaminación del aire",
     sigue: "/red-monitoreo/rios",
     pasos: [
-      AQUI("Los días en que una estación llegó a los niveles de prevención, alerta o emergencia.", [["Nivel máximo por estación", "el más alto en esas fechas"], ["Registro de episodios", "la estación, las fechas y la duración"], ["Días por nivel", "cuántos hubo de cada uno"], ["Rangos de cada nivel", "desde qué valor empieza cada uno"]]),
+      AQUI("Los días en que una estación llegó a los niveles de prevención, alerta o emergencia.", [["Nivel máximo por estación", "el más alto en esas fechas"], ["Registro de episodios", "la estación, las fechas y la duración"], ["Días por nivel", "número de días de cada uno"], ["Rangos de cada nivel", "valor inicial de cada uno"]]),
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas, el contaminante y la estación.", haga: "Elija y pulse «Consultar»." },
       LISTA,
       DESCARGAS,
@@ -144,12 +144,12 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Análisis estadístico",
     sigue: "/red-monitoreo/mineria?vista=inferencia",
     pasos: [
-      AQUI("Cómo cambia un parámetro con el tiempo y con qué se relaciona.", [["Evolución anual", "si sube o baja con los años"], ["Comportamiento mensual", "en qué meses es más alto o más bajo"], ["Valores atípicos", "los datos fuera de lo usual, para verificarlos"], ["Comparación de estaciones", "las diferencias entre ellas"]], '[aria-label="Tipo de análisis"]'),
+      AQUI("Cómo cambia un parámetro con el tiempo y con qué se relaciona.", [["Evolución anual", "tendencia a través de los años"], ["Comportamiento mensual", "en qué meses es más alto o más bajo"], ["Valores atípicos", "los datos fuera de lo usual, para verificarlos"], ["Comparación de estaciones", "las diferencias entre ellas"]], '[aria-label="Tipo de análisis"]'),
       { en: '[aria-label="Tipo de análisis"]', titulo: "Análisis e inferencia", texto: "«Análisis estadístico» muestra las cifras y las gráficas. «Inferencia técnica» da una explicación posible de esas cifras.", haga: "Empiece por «Análisis estadístico»." },
       REDES,
       ANALIZAR,
       LISTA,
-      { en: '[data-guia="resultado"]', titulo: "Cómo se lee un resultado", texto: "Arriba dice qué se analiza y para qué. Después salen la gráfica y la conclusión." },
+      { en: '[data-guia="resultado"]', titulo: "Cómo se lee un resultado", texto: "Al inicio se indican el algoritmo, la medición y el objetivo. Después se presentan la gráfica y la conclusión." },
       DESCARGAS,
     ],
   },
@@ -169,7 +169,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Fuentes y métodos",
     sigue: "/red-monitoreo/satelite",
     pasos: [
-      AQUI("De dónde sale cada análisis y cómo se calcula.", [["Resumen de fuentes", "de dónde viene cada dato"], ["Los demás nombres de la lista", "el cálculo, el margen de error y las limitaciones de cada análisis"]]),
+      AQUI("El origen de cada análisis y su método de cálculo.", [["Resumen de fuentes", "origen de cada dato"], ["Los demás nombres de la lista", "el cálculo, el margen de error y las limitaciones de cada análisis"]]),
       { ...LISTA, titulo: "La lista de análisis", texto: "Cada nombre abre la explicación de un análisis." },
     ],
   },
@@ -177,8 +177,8 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Ayuda",
     sigue: "/red-monitoreo/municipio",
     pasos: [
-      AQUI("La explicación del módulo, por temas.", [["Primeros pasos", "la función de cada vista, las fechas y las descargas"], ["Qué hay en cada sección", "lo que trae cada opción del menú"], ["Parámetros, índices y límites", "qué significa cada uno y de qué norma sale"]]),
-      { en: '[data-guia="lista"]', titulo: "Los temas", texto: "Al tocar un tema se abren sus explicaciones. Cada explicación sale al lado de la lista.", haga: "Toque «Primeros pasos»." },
+      AQUI("La explicación del módulo, por temas.", [["Primeros pasos", "la función de cada vista, las fechas y las descargas"], ["Contenido de cada sección", "contenido de cada opción del menú"], ["Parámetros, índices y límites", "significado y norma de origen de cada uno"]]),
+      { en: '[data-guia="lista"]', titulo: "Los temas", texto: "Al tocar un tema se abren sus explicaciones. Cada explicación se muestra al lado de la lista.", haga: "Toque «Primeros pasos»." },
     ],
   },
   "/red-monitoreo/avanzado/hallazgos": {
@@ -204,7 +204,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Pronóstico del aire",
     sigue: "/red-monitoreo/avanzado/simulador",
     pasos: [
-      AQUI("Una estimación del aire de hoy y de los cuatro días siguientes. No reemplaza las mediciones.", [["Estimación por estación", "cómo estaría el aire cada día; sale solo cuando el cálculo pasa la comprobación"], ["Error de la estimación", "cuánto se ha alejado de lo medido"]]),
+      AQUI("Una estimación del aire de hoy y de los cuatro días siguientes. No reemplaza las mediciones.", [["Estimación por estación", "categoría estimada del aire de cada día; se publica solo cuando el cálculo supera la comprobación"], ["Error de la estimación", "error de la estimación frente a lo medido"]]),
       { en: FILTROS, titulo: "Lo que se consulta", texto: "El contaminante, y la estación para la gráfica del error.", haga: "Elija y pulse «Consultar»." },
       LISTA,
     ],
@@ -213,7 +213,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Simulador del ICA7",
     sigue: "/red-monitoreo/avanzado/procesamiento",
     pasos: [
-      AQUI("Cómo mejoraría el agua de una corriente si se redujera la contaminación. El ICA7 va de 0 a 1: más alto es mejor.", [["Reducción y respuesta del ICA7", "cuánto se reduce y cómo queda el agua"], ["Variables del punto", "qué es lo que más la afecta"], ["Efecto aguas abajo", "el cambio en los puntos que siguen"]]),
+      AQUI("Cómo mejoraría el agua de una corriente si se redujera la contaminación. El ICA7 va de 0 a 1: más alto es mejor.", [["Reducción y respuesta del ICA7", "reducción aplicada y categoría resultante del agua"], ["Variables del punto", "qué es lo que más la afecta"], ["Efecto aguas abajo", "el cambio en los puntos que siguen"]]),
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas de las muestras y la corriente (el río o la quebrada).", haga: "Elija y pulse «Consultar»." },
       LISTA,
     ],
@@ -222,7 +222,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Procesamiento de datos",
     sigue: "/red-monitoreo/satelite",
     pasos: [
-      AQUI("El recorrido de los datos, desde la estación o el satélite hasta cada resultado.", [["Datos cargados por red", "cuántos hay y de qué fechas"], ["Etapas del procesamiento", "cómo se cargan, revisan y calculan"], ["Técnicas de análisis", "qué método se usa y en qué pantalla"]]),
+      AQUI("El recorrido de los datos, desde la estación o el satélite hasta cada resultado.", [["Datos cargados por red", "número de datos y sus fechas"], ["Etapas del procesamiento", "cómo se cargan, revisan y calculan"], ["Técnicas de análisis", "qué método se usa y en qué pantalla"]]),
       LISTA,
     ],
   },
@@ -249,16 +249,16 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Viento",
     sigue: "/red-monitoreo/satelite/polvo",
     pasos: [
-      AQUI("De dónde vino el viento en un mes y con qué velocidad.", [["Viento en cada estación", "lo que se midió en tierra"], ["Viento regional, modelo NASA", "lo que calcula el modelo para toda la zona"]]),
+      AQUI("Dirección de procedencia y velocidad del viento en un mes.", [["Viento en cada estación", "lo que se midió en tierra"], ["Viento regional, modelo NASA", "lo que calcula el modelo para toda la zona"]]),
       MES,
-      { ...LISTA, texto: "Cada nombre abre un resultado. En la rosa de los vientos, la parte más larga señala de dónde vino el viento con más frecuencia." },
+      { ...LISTA, texto: "Cada nombre abre un resultado. En la rosa de los vientos, el sector más largo señala la dirección de procedencia más frecuente del viento." },
     ],
   },
   "/red-monitoreo/satelite/polvo": {
     nombre: "Polvo y aerosoles",
     sigue: "/red-monitoreo/informes",
     pasos: [
-      AQUI("El polvo que llega de otras regiones, como el del Sahara, según modelos y satélites.", [["Polvo de cada mes", "el promedio estimado, mes por mes"], ["Aerosoles, NASA", "las partículas en el aire que observa el satélite"]]),
+      AQUI("El polvo procedente de otras regiones, como el del Sahara, según modelos y satélites.", [["Polvo de cada mes", "el promedio estimado, mes por mes"], ["Aerosoles, NASA", "las partículas en el aire que observa el satélite"]]),
       MES,
       LISTA,
     ],
@@ -284,7 +284,7 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     nombre: "Estado de la red",
     sigue: "/red-monitoreo",
     pasos: [
-      AQUI("Hasta dónde llegan los datos cargados de las estaciones del aire. No muestra si un equipo funciona en este momento.", [["Días con dato válido", "la parte de los días que tuvo dato, en cada estación"], ["Estaciones con reporte interrumpido", "las mediciones que dejaron de llegar y desde cuándo"], ["Series repetidas entre estaciones", "las que tienen los mismos valores en las mismas fechas, para verificarlas"]]),
+      AQUI("Fecha del último dato cargado de las estaciones del aire. No muestra si un equipo funciona en este momento.", [["Días con dato válido", "la parte de los días que tuvo dato, en cada estación"], ["Estaciones con reporte interrumpido", "las mediciones que dejaron de llegar y desde cuándo"], ["Series repetidas entre estaciones", "las que tienen los mismos valores en las mismas fechas, para verificarlas"]]),
       { en: FILTROS, titulo: "Lo que se consulta", texto: "Las fechas, el parámetro (lo que se mide) y las estaciones.", haga: "Elija y pulse «Consultar»." },
       DESCARGAS,
     ],
@@ -292,8 +292,8 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
   "/red-monitoreo/sincronizacion": {
     nombre: "Sincronización",
     pasos: [
-      AQUI("La copia de los datos de la base institucional al SIC.", [["Sincronizaciones", "la fecha y el resultado de cada una, con los datos que trajo"], ["Datos rechazados", "los que no entraron y el motivo"], ["Puntos que no salen en los mapas", "los que tienen datos, pero les falta la ubicación"]]),
-      { en: 'form[action="/api/red-monitoreo/sincronizar"]', titulo: "Sincronizar ahora", texto: "Pide una actualización adicional a la de cada día. Empieza en un plazo de diez minutos." },
+      AQUI("La copia de los datos de la base institucional al SIC.", [["Sincronizaciones", "la fecha y el resultado de cada una, con los datos que trajo"], ["Datos rechazados", "los que no entraron y el motivo"], ["Puntos sin ubicación en los mapas", "los que tienen datos, pero les falta la ubicación"]]),
+      { en: 'form[action="/api/red-monitoreo/sincronizar"]', titulo: "Sincronizar ahora", texto: "Solicita una actualización adicional a la diaria. Inicia en un plazo de diez minutos." },
     ],
   },
   "/red-monitoreo/mis-informes": {
@@ -302,15 +302,15 @@ export const GUIAS_PANTALLA: Record<string, GuiaPantalla> = {
     pasos: [
       AQUI("Los informes que usted arma con los datos de la red. Solo usted los ve.", [["Nuevo informe", "abre el Constructor de informes"], ["Los guardados", "cada uno se abre con los datos más recientes"]]),
       { en: '[data-guia="nuevo-informe"]', titulo: "Nuevo informe", texto: "Se empieza con una plantilla o en blanco.", haga: "Pulse «Nuevo informe» para armar uno." },
-      { en: '[data-guia="guardados"]', titulo: "Los guardados", texto: "Salen con el nombre que usted les puso.", haga: "Toque un nombre para abrirlo." },
+      { en: '[data-guia="guardados"]', titulo: "Los guardados", texto: "Se identifican con el nombre que usted les asignó.", haga: "Toque un nombre para abrirlo." },
     ],
   },
   "/red-monitoreo/mis-informes/tablero": {
     nombre: "Constructor de informes",
     pasos: [
       AQUI("La pantalla para armar un informe con gráficas, texto e imágenes.", [["Plantillas", "informes con sus gráficas y textos ya puestos"], ["Periodo y filtros", "las fechas y el municipio de todo el informe"], ["Agregar gráfica, Agregar texto", "para sumar contenido"]]),
-      { en: '[data-guia="plantillas"]', titulo: "Las plantillas", texto: "Todo lo que trae una plantilla se puede cambiar o quitar después.", haga: "Toque «Resumen de la jurisdicción»." },
-      { en: 'section[aria-label="Periodo y filtros"]', titulo: "Las fechas y el municipio", texto: "Sin municipio, el informe es de toda la jurisdicción. Lo que sale en gris no tiene datos en esas fechas.", haga: "Elija las fechas." },
+      { en: '[data-guia="plantillas"]', titulo: "Las plantillas", texto: "El contenido de una plantilla se puede modificar o quitar después.", haga: "Toque «Resumen de la jurisdicción»." },
+      { en: 'section[aria-label="Periodo y filtros"]', titulo: "Las fechas y el municipio", texto: "Sin municipio, el informe es de toda la jurisdicción. Las opciones en gris no tienen datos en esas fechas.", haga: "Elija las fechas." },
       { en: '[data-guia="acciones"]', titulo: "Los botones del informe", texto: "«Agregar gráfica» y «Agregar texto» suman contenido. «Ver sin editar» lo muestra terminado. «PDF» y «Excel» lo descargan." },
       { en: '[data-guia="graficas"]', titulo: "El contenido", texto: "El lápiz de cada gráfica cambia el dato, la forma y el título; la caneca la quita. En «Ver sin editar», al tocar una barra o un año las demás gráficas se ajustan a esa selección." },
       { en: '[data-guia="guardar"]', titulo: "Guardar", texto: "El informe queda en «Mis informes» con el nombre que escriba.", haga: "Escriba el nombre y pulse «Guardar»." },
@@ -341,7 +341,7 @@ export function recorridoMenu(tiene: (c: Capacidad) => boolean): GuiaPantalla {
   return {
     nombre: "Recorrido por el menú",
     pasos: [
-      { en: boton("Panorama"), titulo: "Panorama", texto: "El estado del aire, el agua y la lluvia en la jurisdicción. Por aquí se empieza.", encuentra: partes("Panorama") },
+      { en: boton("Panorama"), titulo: "Panorama", texto: "El estado del aire, el agua y la lluvia en la jurisdicción. Es el punto de partida.", encuentra: partes("Panorama") },
       { en: boton("Consulta de datos"), titulo: "Consulta de datos", texto: de("Consulta de datos")[0]!.encuentra },
       { en: boton("Cumplimiento normativo"), titulo: "Cumplimiento normativo", texto: "Si el aire y el agua cumplen lo permitido.", encuentra: partes("Cumplimiento normativo") },
       { en: boton("Análisis"), titulo: "Análisis", texto: "La interpretación de los datos.", encuentra: analisis },

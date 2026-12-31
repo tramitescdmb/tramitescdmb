@@ -74,7 +74,7 @@ async function Medido({ mes, municipio }: { mes: string; municipio?: string }) {
       <Destacado grande rotulo="Conclusión">
         <Texto>{`En ${nombreMes(mes)}, en la estación ${principal.nombre} (${principal.municipio}) predominó el viento del **${p.sector}** (${p.porcentaje} % del tiempo), con **${velocidad(principal.media)} m/s** de velocidad media y un máximo registrado de ${velocidad(principal.maxima)} m/s.`}</Texto>
       </Destacado>
-      <TarjetaTablero icon={Wind} titulo="Viento medido en cada estación" descripcion="El gajo apunta a donde viene el viento">
+      <TarjetaTablero icon={Wind} titulo="Viento medido en cada estación" descripcion="El sector señala la dirección de procedencia del viento">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {estaciones.map((e) => {
             const x = predominio(e.sectores);
@@ -100,7 +100,7 @@ async function Medido({ mes, municipio }: { mes: string; municipio?: string }) {
 
 async function Regional({ mes }: { mes: string }) {
   const r = await vientoSatelite(mes);
-  if (!r) return <SinFuente>La NASA no respondió o todavía no publica este mes.</SinFuente>;
+  if (!r) return <SinFuente>La consulta a la NASA no obtuvo respuesta o el mes aún no está publicado.</SinFuente>;
   const p = predominio(r.sectores);
   return (
     <TarjetaTablero icon={Globe} titulo="Viento regional según el modelo de la NASA" descripcion={`${nombreMes(mes)}, un solo valor para una zona de unos 55 por 70 km`}>

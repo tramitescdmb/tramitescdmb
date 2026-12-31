@@ -537,7 +537,7 @@ export function GeovisorRed({ visor, descarga }: { visor: Visor; descarga: boole
       rotulo: "Dato hidrometeorológico",
       valor: visor.hidro,
       opciones: visor.hidros,
-      punto: visor.ultimo ? "Cada círculo muestra el último dato de la estación." : lluvia ? "Cada círculo muestra la lluvia del periodo o, si pasa de un año, la media anual." : "Cada círculo muestra la media del periodo.",
+      punto: visor.ultimo ? "Cada círculo muestra el último dato de la estación." : lluvia ? "Cada círculo muestra la lluvia del periodo o, si supera un año, la media anual." : "Cada círculo muestra la media del periodo.",
     },
   };
   const porMunicipio = limites.map((l) => ({ nombre: l.nombre, n: filtrarVisor(puntos, { ...filtro, municipio: l.nombre }).length })).filter((m) => m.n > 0 || m.nombre === filtro.municipio).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, "es"));
@@ -818,7 +818,7 @@ function Leyenda({ puntos, grises, aire, escalas, ultimos }: { puntos: PuntoViso
         <span className="flex h-3.5 min-w-4 flex-none items-center justify-center rounded bg-stone-700 px-0.5 text-[9px] font-bold text-white" aria-hidden>
           5
         </span>
-        Estaciones juntas: toque para separarlas. Con color, el de la condición más desfavorable.
+        Grupo de estaciones: al tocarlo se separan. El color corresponde a la condición más desfavorable.
       </p>
     </div>
   );

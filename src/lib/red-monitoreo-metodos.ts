@@ -64,7 +64,7 @@ export const METODOS: Metodo[] = [
     error: [
       "Incertidumbre expandida de los equipos del aire, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5; ±1,78 en ozono; ±2,64 en NO2; ±1,80 en SO2 y ±96 en CO. Una excedencia por un margen menor no es concluyente.",
       "Un mes con dato en el 75 % de los días puede diferir del promedio real por los días que faltan.",
-      "El promedio de los años anteriores del PM2.5 se apoya en pocos años, porque la serie empieza en septiembre de 2022.",
+      "El promedio de los años anteriores del PM2.5 se calcula con pocos años, porque la serie inicia en septiembre de 2022.",
     ],
     limitaciones: [
       "Las reglas son las mismas para todas las estaciones.",
@@ -82,7 +82,7 @@ export const METODOS: Metodo[] = [
     calculo: [
       "Lo habitual es la mediana de la estación en ese mes del año, con todos los años de la serie.",
       "Un día es alto si la red supera lo habitual en 50 % o más, en promedio de las estaciones que midieron, con dos estaciones o más.",
-      "Cada detección se asigna al municipio donde cae. La distancia de las demás se mide en línea recta desde el límite de la jurisdicción.",
+      "Cada detección se asigna al municipio donde se ubica. La distancia de las demás se mide en línea recta desde el límite de la jurisdicción.",
       "El mapa, los municipios, la comparación con el material particulado y la lista de días altos corresponden al periodo consultado. La comparación requiere un año o más con archivo de incendios.",
       "Los incendios de cada día son las detecciones de ese día y de los cuatro anteriores, en la jurisdicción y hasta 300 km. Se comparan con los demás días del mismo mes calendario.",
       "Más puntos de calor de lo usual: detecciones desde el percentil 80 del mes. Menos de lo usual: por debajo de la mediana. Entre ambos, cantidad usual.",
@@ -112,13 +112,13 @@ export const METODOS: Metodo[] = [
     objeto: "Cruza el material particulado medido con los posibles incendios que registra el satélite, para estimar si el aire superará la norma hoy y hasta en los cuatro días siguientes.",
     fuentes: [RED_AIRE, INCENDIOS, LIMITES, { nombre: "Resolución 2254 de 2017", entidad: "Ministerio de Ambiente", lee: "Niveles máximos permisibles y puntos de corte del ICA del aire.", actualiza: "Cuando se expide una norma nueva." }],
     calculo: [
-      "Se usan dos grupos de datos. Las mediciones del SVCA desde 2022 sirven para establecer cuánto cambia cada estación cuando hay muchos o pocos incendios. Los incendios de los últimos cinco días completos, hasta la víspera, sirven para estimar el día de hoy y los cuatro siguientes.",
+      "Se usan dos grupos de datos. Las mediciones del SVCA desde 2022 permiten establecer el cambio de cada estación según el número de incendios. Los incendios de los últimos cinco días completos, hasta la víspera, se usan para estimar el día de hoy y los cuatro siguientes.",
       "Solo se usan las mediciones de los días que tienen datos de incendios.",
       "Se suman las detecciones de cinco días en dos zonas: la jurisdicción con los 100 km que la rodean, y la franja entre 100 y 300 km de su límite.",
       "En cada estación se ajusta una regresión entre la concentración diaria, esos dos conteos y el ciclo anual. Hay un ajuste para cada día de anticipación, que usa solo los incendios conocidos hasta la víspera.",
       "El ajuste se comprueba mes a mes: cada mes se estima solo con los meses anteriores a él y se compara con lo medido.",
       "Se publica el día con seis meses comprobados o más en que los incendios reducen el error 10 % o más frente al mismo ajuste sin ellos.",
-      "El intervalo y la probabilidad de superar el límite salen de los errores de esa comprobación. El intervalo se ensancha hasta que, en los días ya comprobados, contenga al menos 8 de cada 10 valores medidos.",
+      "El intervalo y la probabilidad de superar el límite se obtienen de los errores de esa comprobación. El intervalo se ensancha hasta que, en los días ya comprobados, contenga al menos 8 de cada 10 valores medidos.",
     ],
     formulas: [
       { latex: String.raw`\ln C = T_d + e\,\ln(1+F_{100}) + f\,\ln(1+F_{300})`, explica: "C: concentración estimada; T: ciclo anual; F₁₀₀ y F₃₀₀: detecciones de cinco días hasta 100 km del límite de la jurisdicción, incluida ella, y entre 100 y 300 km; e, f: coeficientes de la estación, por mínimos cuadrados." },
@@ -132,7 +132,7 @@ export const METODOS: Metodo[] = [
       "Incertidumbre expandida de los equipos, según el informe del SVCA de abril a junio de 2026: ±0,62 µg/m³ en PM10; ±0,57 en PM2.5 y ±1,78 en ozono.",
     ],
     limitaciones: [
-      "No usa mediciones de hoy y no reemplaza las mediciones del SVCA. No sirve para declarar prevención, alerta o emergencia.",
+      "No usa mediciones de hoy y no reemplaza las mediciones del SVCA. No es válido para declarar prevención, alerta o emergencia.",
       "Supone que los incendios siguen como en los últimos cinco días. No anticipa incendios nuevos ni usa pronóstico de lluvia o de viento.",
       "No incluye la emisión local de tránsito, industria y obras, por lo que no anticipa aumentos por esas fuentes.",
       "El modelo subestima los valores extremos: en marzo de 2024 el promedio medido fue mayor que el estimado.",
@@ -145,7 +145,7 @@ export const METODOS: Metodo[] = [
     nombre: "Simulador del ICA7",
     ruta: "/red-monitoreo/avanzado/simulador",
     algoritmo: "Recálculo del ICA7 del IDEAM con la carga reducida, y mediana de las muestras de cada punto",
-    objeto: "Aplica la fórmula del ICA7 a las muestras medidas en cada punto y calcula cuánto habría que reducir la contaminación para que el tramo suba de categoría o cumpla su objetivo de calidad. Es un cálculo sobre esas muestras: no indica cuánto tardaría el río en recuperarse.",
+    objeto: "Aplica la fórmula del ICA7 a las muestras medidas en cada punto y calcula la reducción de la contaminación necesaria para que el tramo mejore de categoría o cumpla su objetivo de calidad. Es un cálculo sobre esas muestras: no indica el tiempo de recuperación de la corriente.",
     fuentes: [
       RED_AGUA("DQO, DBO5, coliformes fecales, sólidos suspendidos, conductividad, nitrógeno y fósforo totales, pH y saturación de oxígeno de cada muestra."),
       {
@@ -163,9 +163,9 @@ export const METODOS: Metodo[] = [
     ],
     calculo: [
       "A cada muestra del periodo se le aplica la reducción elegida y se calcula de nuevo su ICA7. El resultado del punto es la mediana de sus muestras.",
-      "La cantidad que se reduce en un punto se resta también en los siguientes, aguas abajo. Si allí la concentración es mayor, la diferencia proviene de otras descargas y se deja igual, por lo que el efecto se atenúa.",
+      "La cantidad que se reduce en un punto se resta también en los siguientes, aguas abajo. Si allí la concentración es mayor, la diferencia corresponde a otros aportes y se mantiene; por esta razón, el efecto se atenúa.",
       "El efecto se traslada de un punto al siguiente solo si las series de campañas de los dos están correlacionadas: ρ de Spearman de 0,3 o más, significativa (p < 0,05) y con ocho campañas o más. De lo contrario, se detiene en ese punto.",
-      "En el oxígeno se reduce el déficit, es decir, lo que le falta a la saturación para llegar al 100 %.",
+      "En el oxígeno se reduce el déficit, es decir, la diferencia entre la saturación y el 100 %.",
     ],
     formulas: [
       { latex: String.raw`r_{i+1}=r_i\cdot\min\!\left(1,\ \frac{C_i}{C_{i+1}}\right)`, explica: "r: reducción en cada punto; C: mediana de la concentración; i: punto, contado hacia aguas abajo." },
@@ -175,20 +175,20 @@ export const METODOS: Metodo[] = [
     error: [
       "La línea delgada de cada punto es el intervalo entre campañas. Con dos o tres muestras, la variabilidad está subestimada.",
       "El cálculo del ICA7 se comparó con el Informe Anual de Calidad de Agua 2025 de la CDMB: 200 de 218 resultados son iguales con dos decimales.",
-      "La tabla de traslado muestra la correlación entre cada punto y el siguiente. Entre más cerca de 1, más confiable es el efecto aguas abajo.",
+      "La tabla de traslado muestra la correlación entre cada punto y el siguiente. Un valor más cercano a 1 indica mayor confiabilidad del efecto aguas abajo.",
     ],
     limitaciones: [
       "Es un escenario y no un pronóstico: no define la medida de intervención ni su plazo.",
-      "No usa caudales, porque la red no los registra en las mismas muestras. Por eso no calcula cargas en kilogramos por día ni la dilución de cada afluente.",
-      "Reducir la DQO no aumenta el oxígeno en la simulación. Los dos se mueven por separado.",
-      "El subíndice de la DQO cambia por escalones, en 20, 25, 40 y 80 mg/L. Una reducción que no cruza un escalón no modifica el ICA7. Los coliformes fecales por encima de 1.600 NMP/100 mL y la conductividad por encima de 271 µS/cm tampoco lo modifican. Debajo de cada control se indica cuando esto ocurre.",
+      "No usa caudales, porque la red no los registra en las mismas muestras. Por esta razón, no calcula cargas en kilogramos por día ni la dilución de cada afluente.",
+      "Reducir la DQO no aumenta el oxígeno en la simulación. Los dos se modifican por separado.",
+      "El subíndice de la DQO cambia por rangos, con cortes en 20, 25, 40 y 80 mg/L. Una reducción que no cambia de rango no modifica el ICA7. Los coliformes fecales por encima de 1.600 NMP/100 mL y la conductividad por encima de 271 µS/cm tampoco lo modifican. Debajo de cada control se indica cuando esto ocurre.",
       "El subíndice de nutrientes depende de la relación entre nitrógeno y fósforo. Reducir uno solo puede bajar el ICA7.",
       "Los resultados por debajo del límite de detección entran con el valor registrado: la base institucional no los identifica.",
     ],
   },
 ];
 
-const POWER: Fuente = { nombre: "NASA POWER", entidad: "NASA, Centro de Investigación Langley", lee: "Archivos abiertos en la nube, sin clave. La consulta no lleva datos de la CDMB.", actualiza: "Un mes queda completo en los primeros días del mes siguiente. Se consulta al abrir la pantalla y se guarda seis horas.", condiciones: "Datos abiertos, de uso libre con mención de la fuente.", enlace: "https://power.larc.nasa.gov/" };
+const POWER: Fuente = { nombre: "NASA POWER", entidad: "NASA, Centro de Investigación Langley", lee: "Archivos abiertos en la nube, sin clave. La consulta no envía datos de la CDMB.", actualiza: "Un mes queda completo en los primeros días del mes siguiente. Se consulta al abrir la pantalla y se guarda seis horas.", condiciones: "Datos abiertos, de uso libre con mención de la fuente.", enlace: "https://power.larc.nasa.gov/" };
 const ESTACIONES_IDEAM = (conjunto: string, lee: string): Fuente => ({ nombre: "Estaciones automáticas, datos abiertos", entidad: "IDEAM, en datos.gov.co. Incluye estaciones de la CDMB y de otras entidades que le transmiten", lee, actualiza: "Cada pocos días. Son datos sin validar por el IDEAM.", condiciones: "Datos abiertos.", enlace: `https://www.datos.gov.co/d/${conjunto}` });
 const NORMALES: Fuente = { nombre: "Normales climatológicas 1991-2020", entidad: "IDEAM, en datos.gov.co", lee: "Promedio de cada mes en las estaciones de la jurisdicción.", actualiza: "Cada diez años.", enlace: "https://www.datos.gov.co/d/nsz2-kzcq" };
 
@@ -197,11 +197,11 @@ METODOS.push(
     clave: "sat-lluvia",
     nombre: "Lluvia por satélite",
     ruta: "/red-monitoreo/satelite",
-    objeto: "Estima la lluvia de cada mes en los 13 municipios con el satélite, ajustada con las normales del IDEAM, y la compara con lo normal y con lo que midieron las estaciones. No sirve como dato de una estación ni para alertas.",
+    objeto: "Estima la lluvia de cada mes en los 13 municipios con el satélite, ajustada con las normales del IDEAM, y la compara con lo normal y con lo que midieron las estaciones. No reemplaza el dato de una estación ni es válido para alertas.",
     fuentes: [{ ...POWER, nombre: "IMERG, vía NASA POWER", lee: "Lluvia media diaria de cada mes, desde 2001, con un valor por cada zona de 0,1° (unos 11 por 11 km)." }, NORMALES, ESTACIONES_IDEAM("s54a-sgyg", "Suma de la lluvia del mes y días con registro de cada estación."), LIMITES],
     calculo: [
       "El satélite sobrestima la lluvia en la jurisdicción. El valor de cada zona se multiplica por un factor por mes: la normal del IDEAM dividida por el promedio 2001-2020 del satélite en las 23 estaciones con normal, dando más peso a las cercanas.",
-      "La lluvia de un municipio es el promedio de las zonas que lo cubren, según la parte de cada una que cae en él.",
+      "La lluvia de un municipio es el promedio de las zonas que lo cubren, según la parte de cada una que se ubica en él.",
       "La diferencia frente a lo normal es la lluvia estimada dividida por la normal del mes.",
     ],
     grafica: "Cada barra es la lluvia de un mes en la jurisdicción y la raya negra, lo normal de ese mes.",
@@ -218,19 +218,19 @@ METODOS.push(
     ruta: "/red-monitoreo/satelite/temperatura",
     objeto: "Compara la temperatura de cada mes en la jurisdicción con lo normal (promedio del mismo mes de 1991 a 2020), estima la temperatura de cada municipio según su altura y muestra los grados que midieron las estaciones.",
     fuentes: [{ ...POWER, nombre: "MERRA-2, vía NASA POWER", lee: "Temperatura del aire a 2 m de cada mes, desde 1991, en las cuatro zonas del modelo que cubren la jurisdicción." }, ESTACIONES_IDEAM("sbwg-7ju4", "Media, mínima y máxima del mes y días con registro."), NORMALES, { nombre: "Modelo de elevación SRTM", entidad: "NASA, en los archivos abiertos «Terrain Tiles» de AWS", lee: "La altura de la cabecera, del territorio de cada municipio y de cada estación. Se leyó una vez y quedó guardada.", actualiza: "No cambia.", condiciones: "Dato abierto.", enlace: "https://registry.opendata.aws/terrain-tiles/" }],
-    calculo: ["La diferencia del modelo es la temperatura del mes menos el promedio del mismo mes de 1991 a 2020.", "La diferencia frente a lo normal es una cifra de la región. Se presenta como el rango entre la del modelo y las de las estaciones con normal publicada; si no coinciden en el sentido, no se afirma que el mes fue más cálido ni más frío.", "En las estaciones con normal publicada, la diferencia es la media medida menos la normal 1991-2020 del IDEAM.", "Temperatura por municipio (gradiente altitudinal): cada estación de la jurisdicción con registro en la mitad del mes o más se lleva al nivel del mar sumando 5,8 °C por cada 1.000 m; se toma el valor central (mediana) y se vuelve a bajar a la altura de la cabecera y del territorio. Con menos de 5 estaciones no se estima.", "«La mayor parte del municipio» va de las alturas que dejan por fuera el 10 % más bajo y el 10 % más alto de su territorio."],
+    calculo: ["La diferencia del modelo es la temperatura del mes menos el promedio del mismo mes de 1991 a 2020.", "La diferencia frente a lo normal es una cifra de la región. Se presenta como el rango entre la del modelo y las de las estaciones con normal publicada; si no coinciden en el sentido, no se afirma que el mes fue más cálido ni más frío.", "En las estaciones con normal publicada, la diferencia es la media medida menos la normal 1991-2020 del IDEAM.", "Temperatura por municipio (gradiente altitudinal): cada estación de la jurisdicción con registro en la mitad del mes o más se lleva al nivel del mar sumando 5,8 °C por cada 1.000 m; se toma el valor central (mediana) y se ajusta de nuevo a la altitud de la cabecera y del territorio. Con menos de 5 estaciones no se estima.", "«La mayor parte del municipio» va de las alturas que dejan por fuera el 10 % más bajo y el 10 % más alto de su territorio."],
     grafica: "Cada barra es la diferencia de un mes frente a lo normal: en rojo por encima y en azul por debajo.",
     error: ["Frente al aeropuerto Palonegro (281 meses, 2001 a 2025): signo acertado en 76 % de los meses y en 89 % cuando la diferencia superó 0,5 °C. Error medio 0,47 °C.", "Frente a la estación Vivero Suratá (18 meses, 2024 a 2026): signo acertado en 6 de cada 10 meses y en 3 de cada 4 cuando la diferencia superó 0,5 °C. Error medio 0,7 °C.", "Temperatura por municipio, dejando por fuera una estación a la vez (2024 a 2026): error de 0,3 °C (valor central) y menor de 0,8 °C en 9 de cada 10 casos. En tierras de menos de 200 m de altura, 0,5 °C."],
-    limitaciones: ["El modelo de la NASA da un solo valor por cada zona de unos 55 por 70 km, donde caben varios municipios; por eso de él solo se muestra la diferencia de toda la jurisdicción.", "No hay una normal medida para cada municipio: el IDEAM solo la publica en dos sitios de la jurisdicción (aeropuerto Palonegro y Vivero Suratá). Por eso no se da una diferencia propia de cada municipio.", "La cifra por municipio es una estimación según la altura: no recoge el calor propio de la zona urbana ni el efecto local de un valle o de las nubes.", "Por encima de 3.400 m (partes altas de Tona y Vetas) no hay estaciones para comprobarla.", "Los registros del IDEAM se publican sin validar."],
+    limitaciones: ["El modelo de la NASA proporciona un solo valor por cada zona de unos 55 por 70 km, que abarca varios municipios; por esta razón, solo se muestra la diferencia de toda la jurisdicción.", "No hay una normal medida para cada municipio: el IDEAM solo la publica en dos sitios de la jurisdicción (aeropuerto Palonegro y Vivero Suratá). Por esta razón, no se presenta una diferencia propia de cada municipio.", "La cifra por municipio es una estimación según la altura: no recoge el calor propio de la zona urbana ni el efecto local de un valle o de las nubes.", "Por encima de 3.400 m (partes altas de Tona y Vetas) no hay estaciones para comprobarla.", "Los registros del IDEAM se publican sin validar."],
   },
   {
     clave: "sat-viento",
     nombre: "Viento",
     ruta: "/red-monitoreo/satelite/viento",
-    objeto: "Muestra de dónde vino el viento y con qué velocidad en las estaciones de la jurisdicción cada mes, y aparte el viento regional del modelo de la NASA.",
+    objeto: "Muestra la dirección de procedencia y la velocidad del viento en las estaciones de la jurisdicción cada mes, y aparte el viento regional del modelo de la NASA.",
     fuentes: [ESTACIONES_IDEAM("sgfv-3yp8", "Velocidad y dirección del viento del mes en cada estación."), { ...POWER, nombre: "MERRA-2, vía NASA POWER", lee: "Dirección y velocidad del viento a 10 m, hora por hora, con un solo valor para una zona de 0,5° por 0,625° (unos 55 por 70 km)." }],
     calculo: ["La dirección se agrupa en ocho sectores de 45° y se cuenta el porcentaje de registros de cada uno.", "La velocidad es el promedio y el máximo de los registros del mes."],
-    grafica: "Rosa de los vientos: cada gajo apunta a donde viene el viento y su largo es el porcentaje del tiempo.",
+    grafica: "Rosa de los vientos: cada sector señala la dirección de procedencia del viento y su longitud es el porcentaje del tiempo.",
     error: ["Modelo de la NASA frente a los anemómetros del SVCA (2024 y 2025): la dirección difirió entre 41° y 76° (valor central) y la velocidad fue cerca de la mitad."],
     limitaciones: ["Los registros del IDEAM se publican sin validar.", "La frecuencia por sector incluye los momentos de calma.", "Por municipio solo hay viento donde una estación publicó registro en el mes; el modelo de la NASA es regional."],
   },
@@ -240,13 +240,13 @@ METODOS.push(
     ruta: "/red-monitoreo/satelite/polvo",
     objeto: "Muestra el polvo mineral que estima un modelo sobre la jurisdicción y los aerosoles totales que mide la NASA. Es un contexto regional: no es una medición de la calidad del aire.",
     fuentes: [
-      { nombre: "CAMS, composición de la atmósfera", entidad: "Copernicus (Unión Europea), servido por Open-Meteo", lee: "Concentración de polvo mineral cerca del suelo, hora por hora, desde agosto de 2022, en el centro de la jurisdicción. La consulta solo lleva esas coordenadas.", actualiza: "Diaria.", condiciones: "Uso no comercial con mención de la fuente.", enlace: "https://open-meteo.com/en/docs/air-quality-api" },
+      { nombre: "CAMS, composición de la atmósfera", entidad: "Copernicus (Unión Europea), servido por Open-Meteo", lee: "Concentración de polvo mineral cerca del suelo, hora por hora, desde agosto de 2022, en el centro de la jurisdicción. La consulta solo envía esas coordenadas.", actualiza: "Diaria.", condiciones: "Uso no comercial con mención de la fuente.", enlace: "https://open-meteo.com/en/docs/air-quality-api" },
       { ...POWER, nombre: "CERES, vía NASA POWER", lee: "Espesor óptico de aerosoles a 550 nm de cada mes, desde 2001, con un valor por cada zona de 1° (unos 110 km)." },
     ],
     calculo: ["El polvo de un día es el promedio de sus horas y el del mes, el promedio de sus días.", "Los aerosoles de un mes se comparan con el promedio del mismo mes de 2001 a 2020."],
     grafica: "Barras de cada día y de cada mes. En aerosoles, la raya negra es el promedio del mes.",
-    error: ["No hay medición de polvo mineral en la jurisdicción, así que su error no se conoce.", "Frente al PM10 medido en 2024 y 2025 no se halló relación: los días de más polvo no tuvieron más PM10."],
-    limitaciones: ["No hay cifra por municipio: las fuentes dan un solo valor para zonas de 40 km o más.", "El espesor óptico suma polvo, humo y sal a cualquier altura y no equivale a una concentración que se respire.", "Los aerosoles de la NASA llegan con unos tres meses de retraso."],
+    error: ["No hay medición de polvo mineral en la jurisdicción; por esta razón, no se dispone de su error.", "Frente al PM10 medido en 2024 y 2025 no se halló relación: los días de más polvo no tuvieron más PM10."],
+    limitaciones: ["No hay cifra por municipio: las fuentes dan un solo valor para zonas de 40 km o más.", "El espesor óptico suma polvo, humo y sal a cualquier altura y no equivale a una concentración que se respire.", "Los aerosoles de la NASA se publican con cerca de tres meses de retraso."],
   },
 );
 

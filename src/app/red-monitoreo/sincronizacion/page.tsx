@@ -168,7 +168,7 @@ export default async function SincronizacionRedPage() {
       {porUbicar.length > 0 && (
         <section className="rounded-md border border-stone-200 bg-white">
           <div className="border-b border-stone-200 px-5 py-3">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><MapPinOff className="h-5 w-5 text-cdmb-600" aria-hidden />Puntos que no salen en los mapas</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900"><MapPinOff className="h-5 w-5 text-cdmb-600" aria-hidden />Puntos sin ubicación en los mapas</h2>
             <p className="text-xs text-stone-600">{FICHAS_SINCRONIZACION.ubicacion}</p>
           </div>
           {porUbicar.map(({ motivo, puntos }) => (

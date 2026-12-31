@@ -41,6 +41,9 @@ const porPunto = (a: string, b: string) => corrienteDe(a).nombre.localeCompare(c
 /** Los códigos con el nombre de su corriente: un código solo no dice dónde queda. */
 const enSuCorriente = (codigos: string[]) => lista([...Map.groupBy(codigos, (c) => corrienteDe(c).nombre)].map(([corriente, suyos]) => `${corriente} (${suyos.join(", ")})`));
 const deTotal = (n: number, total: number, uno: string, varios: string) => (n === total ? (total === 1 ? `el único ${uno}` : `los ${total} ${varios}`) : `${n} de ${total} ${varios}`);
+/** Con más puntos que estos, un lugar es toda la jurisdicción: la tabla va de lo más a lo menos crítico y la lectura da la cuenta, no los códigos. */
+const MUCHOS = 20;
+const NOMBRADOS = 8;
 const enPunto = (codigo: string): Celda => ({ texto: codigo, nota: corrienteDe(codigo).nombre });
 
 /** Qué parámetros concentran los incumplimientos. */
@@ -112,6 +115,8 @@ export function porTipo(muestras: MuestraPunto[], lugar: string, fechas: string)
     }),
   })).filter((p) => p.indices.some((x) => x !== null)).sort((a, b) => porPunto(a.codigo, b.codigo));
   if (!puntos.length) return null;
+  const alto = (p: { indices: (number | null)[] }) => Math.max(...p.indices.map((x) => x ?? -1));
+  if (puntos.length > MUCHOS) puntos.sort((a, b) => alto(b) - alto(a));
   const mayor = INDICES.map((i, k) => ({ ...i, veces: puntos.filter((p) => p.indices[k] !== null && p.indices[k] === Math.max(...p.indices.map((x) => x ?? -1))).length })).sort((a, b) => b.veces - a.veces)[0];
   const altos = puntos.flatMap((p) => p.indices.flatMap((x, k) => (x !== null && x > 0.4 ? [{ codigo: p.codigo, x, tipo: INDICES[k].tipo }] : []))).sort((a, b) => b.x - a.x);
   return {
@@ -144,6 +149,7 @@ export function caudalYCalidad(muestras: MuestraPunto[], lugar: string): Bloque 
     return [{ codigo, fechas, caudal: fechas.map((f) => en("CAUDAL", f)!.valor), otros: JUNTO.map((p) => fechas.map((f) => en(p, f))) }];
   }).sort((a, b) => porPunto(a.codigo, b.codigo));
   if (!puntos.length) return null;
+  if (puntos.length > MUCHOS) puntos.sort((a, b) => b.caudal[1] / b.caudal[0] - a.caudal[1] / a.caudal[0]);
   const par = (xs: (MuestraPunto | undefined)[]) => (xs[0] && xs[1] ? xs[0].menorQue && xs[1].menorQue && xs[0].valor === xs[1].valor ? `Menos de ${numero(xs[0].valor)} en las dos` : `${medido(xs[0])} a ${medido(xs[1])}` : "Sin dato");
   const suben = puntos.filter((p) => p.caudal[1] > p.caudal[0]);
   const comparables = suben.filter((p) => p.otros[0][0] && p.otros[0][1]);
@@ -156,7 +162,7 @@ export function caudalYCalidad(muestras: MuestraPunto[], lugar: string): Bloque 
     titulo: `Caudal y calidad del agua en las dos últimas muestras de ${lugar}`,
     algoritmo: "Comparación de las dos últimas muestras de cada punto",
     mide: "Caudal en L/s, coliformes fecales en NMP/100 mL, y DBO5 y sólidos suspendidos en mg/L, tomados el mismo día.",
-    objetivo: "Observar si la calidad del agua cambia cuando el caudal sube o baja.",
+    objetivo: "Identificar si la calidad del agua cambia cuando el caudal aumenta o disminuye.",
     columnas: ["Punto y fechas", "Caudal", "Coliformes fecales", "DBO5", "Sólidos suspendidos"],
     filas: puntos.map((p) => [{ texto: p.codigo, nota: `${fechaTexto(p.fechas[0])} y ${fechaTexto(p.fechas[1])}` }, `${numero(p.caudal[0])} a ${numero(p.caudal[1])}`, ...p.otros.map(par)]),
     lectura: [
@@ -175,6 +181,7 @@ export function cuatroCargas(muestras: MuestraPunto[], lugar: string): Bloque | 
   })));
   const codigos = [...new Set(de.flatMap((x) => [...x.keys()]))].sort(porPunto);
   if (!codigos.length) return null;
+  if (codigos.length > MUCHOS) codigos.sort((a, b) => (de[0].get(b)?.kg ?? -1) - (de[0].get(a)?.kg ?? -1));
   const frase = (k: number) => {
     const xs = [...de[k].values()];
     if (!xs.length) return null;
@@ -193,14 +200,14 @@ export function cuatroCargas(muestras: MuestraPunto[], lugar: string): Bloque | 
     titulo: `Carga de cuatro contaminantes en cada punto de ${lugar}`,
     algoritmo: "Caudal × concentración × 0,0864, en la última muestra de cada punto",
     mide: "Kilogramos por día de materia orgánica (DBO5), sólidos suspendidos, nitrógeno y fósforo.",
-    objetivo: "Conocer qué transporta cada corriente además de la DBO5 y por dónde pasa la mayor cantidad.",
+    objetivo: "Cuantificar los demás contaminantes que transporta cada corriente e identificar el punto con mayor carga.",
     columnas: ["Punto y fecha", ...PARAMETROS_CARGA.map(nombreDe)],
     filas: codigos.map((codigo) => {
       const suyas = de.map((x) => x.get(codigo));
       return [{ texto: codigo, nota: `${corrienteDe(codigo).nombre}, ${fechaTexto(suyas.reduce((m, x) => (x && x.fecha > m ? x.fecha : m), ""))}` }, ...suyas.map((x): Celda => (x ? { texto: `${x.menorQue ? "menos de " : ""}${kilos(x.kg)}`, fondo: x.sobre === null ? undefined : x.sobre ? COLUMNA.pasa : COLUMNA.cabe } : "Sin dato"))];
     }),
     lectura: [
-      ...(conObjetivo.length ? [pasan.length ? `${pasan.length} de ${conObjetivo.length} cargas con objetivo de calidad ${pasan.length === 1 ? "supera" : "superan"} su carga máxima. ${[...Map.groupBy(pasan, (m) => m.k)].map(([k, ms]) => `${nombreDe(PARAMETROS_CARGA[k])}: ${enSuCorriente(ms.map((m) => m.codigo))}.`).join(" ")}` : `Las ${conObjetivo.length} cargas que tienen objetivo de calidad están dentro de su carga máxima.`] : []),
+      ...(conObjetivo.length ? [pasan.length ? `${pasan.length} de ${conObjetivo.length} cargas con objetivo de calidad ${pasan.length === 1 ? "supera" : "superan"} su carga máxima. ${[...Map.groupBy(pasan, (m) => m.k)].map(([k, ms]) => `${nombreDe(PARAMETROS_CARGA[k])}: ${ms.length > NOMBRADOS ? plural(ms.length, "punto", "puntos") : enSuCorriente(ms.map((m) => m.codigo))}.`).join(" ")}` : `Las ${conObjetivo.length} cargas que tienen objetivo de calidad están dentro de su carga máxima.`] : []),
       ...PARAMETROS_CARGA.flatMap((p, k) => (p === "DBO5" ? [] : frase(k) ?? [])),
     ],
     nota: "Naranja: supera su carga máxima. Verde: no la supera. Sin color: el tramo no tiene objetivo de calidad para ese contaminante o el resultado no permite compararlo.",
@@ -261,7 +268,7 @@ export function lluviaDelAnio(crudos: LluviaMensual[], lugar: string): Bloque | 
     fechas: `${nombreMes(meses[0].mes)} a ${nombreMes(meses.at(-1)!.mes)}`,
     algoritmo: "Suma acumulada de la diferencia entre la lluvia estimada y la normal de cada mes",
     mide: "Lluvia de cada mes estimada por satélite, frente a la normal 1991-2020 de ese mismo mes.",
-    objetivo: "Establecer si la falta o el exceso de lluvia es de un solo mes o se viene acumulando.",
+    objetivo: "Establecer si la falta o el exceso de lluvia corresponde a un solo mes o es acumulado.",
     columnas: ["Mes", "Lluvia", "Normal del mes", "Parte de lo normal", "Diferencia acumulada"],
     filas,
     lectura: [
@@ -292,7 +299,7 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
     titulo: `Puntos de calor de ${lugar} por vereda y año`,
     fechas: `${fechaTexto(desde)} a ${fechaTexto(hasta)}`,
     algoritmo: "Conteo de detecciones satelitales por vereda",
-    mide: "Puntos detectados por el satélite NOAA-20 en todo el archivo, sin importar el periodo elegido arriba.",
+    mide: "Puntos detectados por el satélite NOAA-20 en todo el archivo disponible; no dependen del periodo elegido.",
     objetivo: "Identificar en qué veredas y en qué época del año se repiten, para dirigir allí la prevención.",
     columnas: ["Vereda", ...anios, "Total"],
     filas: veredas.slice(0, MAX).map(({ vereda, xs }) => [vereda, ...anios.map((a) => String(xs.filter((f) => f.fecha.startsWith(a)).length)), { texto: String(xs.length), barra: xs.length / veredas[0].xs.length, fondo: "#e9825f" }]),
@@ -306,17 +313,39 @@ export function incendiosPorVereda(focos: PuntoIncendio[], lugar: string, { desd
   };
 }
 
-/** «De cada 100 hectáreas de Tona, 51 son páramo»: el porcentaje, dicho con su referencia. */
-/** Cuánto pesa el municipio en la conservación de la jurisdicción. */
+/** La superficie de conservación de cada municipio y su parte en la de toda la jurisdicción. */
+function territorioTotal(municipios: FilaMunicipio[]): Bloque | null {
+  const suma = (k: "paramo" | "protegida" | "conservacion" | "hectareas") => municipios.reduce((t, x) => t + x[k], 0);
+  const total = suma("conservacion");
+  if (!total) return null;
+  const filas = municipios.toSorted((a, b) => b.conservacion - a.conservacion);
+  return {
+    vista: "territorio",
+    nombre: "Conservación del territorio",
+    icono: "Panorama",
+    titulo: "Páramo y áreas protegidas de la jurisdicción, por municipio",
+    algoritmo: "Superposición de capas y participación de cada municipio en el total",
+    mide: "Hectáreas de páramo y de áreas protegidas en cada municipio, y su participación en la superficie de conservación de la jurisdicción.",
+    objetivo: "Identificar los municipios que concentran la superficie de conservación.",
+    columnas: ["Municipio", "Páramo", "Áreas protegidas", "Conservación, sin contar doble", "Participación en la jurisdicción"],
+    filas: filas.map((x) => [x.municipio, `${entero(x.paramo)} ha`, `${entero(x.protegida)} ha`, `${entero(x.conservacion)} ha`, { texto: x.conservacion ? pct(x.conservacion / total) : "0 %", barra: x.conservacion / total, fondo: "#8fcfae" }]),
+    lectura: [
+      `Superficie de conservación de la jurisdicción: ${entero(total)} hectáreas, el ${pct(total / suma("hectareas"))} del territorio. De ellas, ${entero(suma("paramo"))} son páramo y ${entero(suma("protegida"))}, áreas protegidas; la superficie común se contabiliza una sola vez.`,
+      `Mayor participación: ${filas[0].municipio}, con el ${pct(filas[0].conservacion / total)}.`,
+    ],
+  };
+}
+
+/** El aporte del municipio a la conservación de la jurisdicción. */
 export function pesoTerritorial(municipios: FilaMunicipio[], municipio: string): Bloque | null {
   const f = municipios.find((x) => x.municipio === municipio);
-  if (!f) return null;
+  if (!f) return municipio ? null : territorioTotal(municipios);
   const capas = [["Páramo", "paramo"], ["Áreas protegidas", "protegida"], ...(f.paramo && f.protegida ? [["Las dos, sin contar doble", "conservacion"] as const] : [])] as const;
   const temas = capas.map(([nombre, k]) => ({ nombre, ha: f[k], parte: f[k] / f.hectareas, puesto: municipios.filter((x) => x[k] > f[k]).length + 1 }));
   const [paramo] = temas;
   return {
     vista: "territorio",
-    nombre: "Peso en la jurisdicción",
+    nombre: "Conservación del territorio",
     icono: "Panorama",
     titulo: `Páramo y áreas protegidas de ${municipio}`,
     algoritmo: "Superposición de capas y comparación entre los 13 municipios",
@@ -364,24 +393,50 @@ export function motivosPorPunto(muestras: MuestraPunto[], lugar: string, fechas:
     columnas: ["Punto", "Muestras", "Incumplen en todas las muestras", "Incumplen en algunas muestras"],
     filas: puntos.map((p) => [enPunto(p.codigo), { texto: String(p.campanas), nota: `${p.campanas === 1 ? "del" : "la última, del"} ${fechaTexto(p.ultima)}` }, p.siempre.length ? lista(p.siempre) : "Ninguno", p.aveces.length ? lista(p.aveces) : "Ninguno"]),
     lectura: [
-      persistentes.length ? `Puntos con incumplimiento persistente, es decir, del mismo parámetro en todas sus muestras: ${persistentes.length} de ${puntos.length}. Ubicación: ${enSuCorriente(persistentes.map((p) => p.codigo))}. La persistencia es compatible con una causa permanente.` : "Sin incumplimiento persistente: ningún punto incumple el mismo parámetro en todas sus muestras.",
-      ...(sin.length ? [`Puntos que cumplen todos los objetivos evaluados: ${enSuCorriente(sin.map((p) => p.codigo))}.`] : []),
+      persistentes.length ? `Puntos con incumplimiento persistente, es decir, del mismo parámetro en todas sus muestras: ${persistentes.length} de ${puntos.length}. ${persistentes.length > NOMBRADOS ? "La tabla los presenta en primer lugar" : `Ubicación: ${enSuCorriente(persistentes.map((p) => p.codigo))}`}. La persistencia es compatible con una causa permanente.` : "Sin incumplimiento persistente: ningún punto incumple el mismo parámetro en todas sus muestras.",
+      ...(sin.length ? [`Puntos que cumplen todos los objetivos evaluados: ${sin.length > NOMBRADOS ? `${sin.length} de ${puntos.length}` : enSuCorriente(sin.map((p) => p.codigo))}.`] : []),
     ],
   };
 }
 
 const LLUVIA = "Lluvia frente a lo normal";
-/** Cada cifra del municipio junto a la de la jurisdicción y su lugar entre los 13. */
+type Tema = { nombre: string; /** Cómo se dice en la lectura. Null si tener más o menos no es mejor ni peor. */ corto: string | null; de: (x: FilaMunicipio) => number | null; texto: (n: number) => string; orden: string; mayor: boolean };
+
+/** Para toda la jurisdicción: el municipio con el valor más alto y el del más bajo de cada cifra. */
+function extremos(temas: Tema[], municipios: FilaMunicipio[], total: FilaMunicipio): Bloque | null {
+  const filas = temas.flatMap((t) => {
+    const general = t.de(total);
+    const xs = municipios.flatMap((x) => { const n = t.de(x); return n === null ? [] : [{ m: x.municipio, n }]; }).sort((a, b) => b.n - a.n);
+    if (general === null || xs.length < 2) return [];
+    const con = (v: number) => { const iguales = xs.filter((x) => t.texto(x.n) === t.texto(v)); return { texto: t.texto(v), nota: iguales.length > 3 ? plural(iguales.length, "municipio", "municipios") : lista(iguales.map((x) => x.m)) }; };
+    return [{ t, general, n: xs.length, alto: con(xs[0].n), bajo: con(xs.at(-1)!.n) }];
+  });
+  if (!filas.length) return null;
+  return {
+    vista: "relieve",
+    nombre: "Comparación entre municipios",
+    icono: "Municipio",
+    titulo: "Comparación entre los municipios de la jurisdicción",
+    algoritmo: "Valor de la jurisdicción y valores extremos entre los municipios con dato",
+    mide: "La misma cifra calculada para el conjunto de los 13 municipios y para cada uno.",
+    objetivo: "Identificar los municipios con el valor más alto y el más bajo en cada tema.",
+    columnas: ["Tema", "Jurisdicción", "Valor más alto", "Valor más bajo", "Municipios con dato"],
+    filas: filas.map((x) => [x.t.nombre, x.t.texto(x.general), x.alto, x.bajo, `${x.n} de ${municipios.length}`]),
+    lectura: filas.filter((x) => x.t.corto).map((x) => `${x.t.nombre}: condición más favorable, ${(x.t.mayor ? x.alto : x.bajo).nota} (${(x.t.mayor ? x.alto : x.bajo).texto}); menos favorable, ${(x.t.mayor ? x.bajo : x.alto).nota} (${(x.t.mayor ? x.bajo : x.alto).texto}).`),
+  };
+}
+/** Cada cifra del municipio junto a la de la jurisdicción y su lugar entre los 13. Sin municipio, los extremos de cada cifra. */
 export function frenteAJurisdiccion(municipios: FilaMunicipio[], total: FilaMunicipio, municipio: string): Bloque | null {
   const f = municipios.find((x) => x.municipio === municipio);
-  if (!f) return null;
-  const temas: { nombre: string; /** Cómo se dice en la lectura. Null si tener más o menos no es mejor ni peor. */ corto: string | null; de: (x: FilaMunicipio) => number | null; texto: (n: number) => string; orden: string; mayor: boolean }[] = [
+  if (!f && municipio) return null;
+  const temas: Tema[] = [
     { nombre: "Cumplimiento de los objetivos de calidad", corto: "el cumplimiento de los objetivos de calidad", de: (x) => (x.agua?.evaluados ? x.agua.cumplen / x.agua.evaluados : null), texto: (n) => `${Math.floor(n * 100)} %`, orden: "de mayor a menor cumplimiento", mayor: true },
     { nombre: "ICA7 del agua, valor central", corto: "la calidad del agua (ICA7)", de: (x) => x.agua?.mediana ?? null, texto: (n) => n.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), orden: "de mejor a peor calidad", mayor: true },
     { nombre: LLUVIA, corto: null, de: (x) => (x.lluvia ? x.lluvia.mm / x.lluvia.normal : null), texto: pct, orden: "de más a menos lluvia", mayor: true },
     { nombre: "Puntos de calor por 10.000 hectáreas", corto: "los puntos de calor por superficie", de: (x) => (x.incendios === null ? null : (x.incendios / x.hectareas) * 10_000), texto: (n) => numero(Math.round(n * 10) / 10), orden: "de menos a más puntos de calor", mayor: false },
     { nombre: "Parte del territorio en páramo", corto: null, de: (x) => x.paramo / x.hectareas, texto: pct, orden: "de más a menos páramo", mayor: true },
   ];
+  if (!f) return extremos(temas, municipios, total);
   const filas = temas.flatMap((t) => {
     const [propio, general] = [t.de(f), t.de(total)];
     const todos = municipios.flatMap((x) => t.de(x) ?? []);
@@ -393,11 +448,11 @@ export function frenteAJurisdiccion(municipios: FilaMunicipio[], total: FilaMuni
   const [mejor, peor] = [1, -1].map((s) => filas.filter((x) => s * (x.propio - x.general) * (x.mayor ? 1 : -1) > 0).flatMap((x) => x.corto ?? []));
   return {
     vista: "relieve",
-    nombre: "Comparación con la jurisdicción",
+    nombre: "Comparación entre municipios",
     icono: "Municipio",
     titulo: `${municipio} frente a la jurisdicción`,
     algoritmo: "Comparación con el valor de la jurisdicción y orden entre los municipios con dato",
-    mide: "La misma cifra calculada para el municipio y para los 13 municipios juntos.",
+    mide: "La misma cifra calculada para el municipio y para el conjunto de los 13 municipios.",
     objetivo: "Identificar los temas en los que el municipio presenta una condición más o menos favorable que el conjunto.",
     columnas: ["Tema", municipio, "Jurisdicción", "Lugar entre los municipios"],
     filas: filas.map((x) => [x.nombre, x.texto(x.propio), x.texto(x.general), { texto: `${x.puesto}.º de ${x.de13}`, nota: x.orden }]),
@@ -407,4 +462,22 @@ export function frenteAJurisdiccion(municipios: FilaMunicipio[], total: FilaMuni
       ...(lluvia && lluvia.texto(lluvia.propio) !== lluvia.texto(lluvia.general) ? [`Precipitación frente a la normal: ${lluvia.texto(lluvia.propio)} en el municipio y ${lluvia.texto(lluvia.general)} en la jurisdicción.`] : []),
     ],
   };
+}
+
+/** Los análisis de la ficha, en su orden. Todo lugar trae los mismos: el que no tiene datos lo dice. */
+const LISTA: { nombre: string; vista: ClaveVista; icono: string; sin: (lugar: string) => string }[] = [
+  { nombre: "Comparación entre municipios", vista: "relieve", icono: "Municipio", sin: (l) => `Sin cifras comparables de ${l} en el periodo.` },
+  { nombre: "Parámetros por verificar en cada punto", vista: "zonas", icono: "Zonas por visitar", sin: (l) => `Sin puntos de ${l} con muestras y objetivo de calidad en el periodo; por esta razón, no es posible evaluar el incumplimiento.` },
+  { nombre: "Cumplimiento por parámetro", vista: "agua", icono: "Objetivos de calidad", sin: (l) => `Sin puntos de ${l} con muestras y objetivo de calidad en el periodo; por esta razón, no es posible evaluar el cumplimiento.` },
+  { nombre: "Tipo de contaminación", vista: "agua", icono: "Interpretación", sin: (l) => `Sin muestras de ${l} con las variables que requieren los índices de contaminación en el periodo.` },
+  { nombre: "Avance por parámetro", vista: "avance", icono: "Comportamiento mensual", sin: (l) => `Sin puntos de ${l} con objetivo de calidad medidos en las dos fechas; por esta razón, no es posible calcular la diferencia.` },
+  { nombre: "Carga de cuatro contaminantes", vista: "carga", icono: "Carga contaminante", sin: (l) => `Sin muestras de ${l} con caudal y concentración en el periodo; por esta razón, no es posible calcular la carga.` },
+  { nombre: "Caudal y calidad del agua", vista: "caudal", icono: "Caudal", sin: (l) => `Sin puntos de ${l} con dos muestras con caudal en el periodo; por esta razón, no es posible comparar.` },
+  { nombre: "Diferencia acumulada de lluvia", vista: "lluvia", icono: "Lluvia", sin: () => "Sin los meses completos de lluvia satelital que requiere el cálculo, seis como mínimo." },
+  { nombre: "Puntos de calor por vereda", vista: "incendios", icono: "Incendios", sin: (l) => `Sin puntos de calor detectados por satélite en ${l} en todo el archivo.` },
+  { nombre: "Conservación del territorio", vista: "territorio", icono: "Panorama", sin: (l) => `Sin superficie de páramo ni de áreas protegidas en ${l}.` },
+];
+
+export function listaCompleta(bloques: (Bloque | null)[], lugar: string): Bloque[] {
+  return LISTA.map((x) => bloques.find((b) => b?.nombre === x.nombre) ?? { vista: x.vista, nombre: x.nombre, icono: x.icono, titulo: `${x.nombre} en ${lugar}`, algoritmo: "", mide: "", objetivo: "", columnas: [], filas: [], lectura: [x.sin(lugar)] });
 }

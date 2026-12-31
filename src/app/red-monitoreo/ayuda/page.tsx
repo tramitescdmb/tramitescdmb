@@ -220,7 +220,7 @@ export default async function AyudaRedPage() {
   const capacidades = capacidadesAyudaRed(acceso);
   const permitidas = new Map(GUIAS_RED.filter((g) => guiaPermitida(g, { puede: () => true, tiene: (c) => capacidades.includes(c) })).map((g) => [g.id, g]));
   const porTema = TEMAS_RED.map((t) => ({ titulo: t.titulo, guias: t.guias.flatMap((id) => permitidas.get(id) ?? []) }));
-  const secciones = { titulo: "Qué hay en cada sección", guias: gruposDe("RED_MONITOREO", (c: Capacidad) => capacidades.includes(c)).map((g) => ({ ...guiaGrupo("RED_MONITOREO", g), titulo: `Sección ${g.nombre}` })) };
+  const secciones = { titulo: "Contenido de cada sección", guias: gruposDe("RED_MONITOREO", (c: Capacidad) => capacidades.includes(c)).map((g) => ({ ...guiaGrupo("RED_MONITOREO", g), titulo: `Sección ${g.nombre}` })) };
   const temas = [porTema[0]!, secciones, ...porTema.slice(1)];
   return (
     <div className="space-y-5">

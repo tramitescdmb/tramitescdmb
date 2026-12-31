@@ -50,7 +50,7 @@ export default async function TemperaturaPage({ searchParams }: { searchParams: 
       )}
 
       {!d ? (
-        <SinFuente>La NASA no respondió o todavía no publica este mes. Vuelva a consultar en unos minutos.</SinFuente>
+        <SinFuente>La consulta a la NASA no obtuvo respuesta o el mes aún no está publicado. Vuelva a consultar en unos minutos.</SinFuente>
       ) : (
         <>
           <Destacado
@@ -166,7 +166,7 @@ async function DelMunicipio({ mes, municipio, anomalia }: { mes: string; municip
       apoyo={
         <>
           {normal && <p>Frente a lo normal de {soloMes(mes)}: {normal.cuanto}. Es una cifra de la región, no propia del municipio ({normal.fuentes}).</p>}
-          <p>En la mayor parte del municipio, según la altura, entre {grados(x.fria)} y {grados(x.calida)} °C.{x.cabecera > x.calida && " La cabecera está más baja que casi todo el municipio; por eso allí hace más calor."}</p>
+          <p>En la mayor parte del municipio, según la altura, entre {grados(x.fria)} y {grados(x.calida)} °C.{x.cabecera > x.calida && " La cabecera tiene menor altitud que la mayor parte del municipio; por esta razón, su temperatura es mayor."}</p>
           {medido}
           <p>Es una estimación con {numero(estimada.estaciones)} estaciones del IDEAM y la altura del terreno. {NOTA_ERROR}</p>
         </>
@@ -205,7 +205,7 @@ async function PorMunicipio({ mes, municipio, anomalia }: { mes: string; municip
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-stone-500">Temperatura media del mes. Es una estimación, no una medición en cada municipio: la temperatura baja 5,8 °C por cada 1.000 m de altura y el nivel del mes lo fijan {numero(d.estaciones)} estaciones. {NOTA_ERROR}{enLoBajo.length > 0 && ` Cuando la cabecera está más baja que casi todo su municipio (${enLoBajo.join(", ")}), su cifra queda por encima del rango.`}</p>
+      <p className="mt-2 text-xs text-stone-500">Temperatura media del mes. Es una estimación, no una medición en cada municipio: la temperatura disminuye 5,8 °C por cada 1.000 m de altura y el nivel del mes lo fijan {numero(d.estaciones)} estaciones. {NOTA_ERROR}{enLoBajo.length > 0 && ` Cuando la cabecera tiene menor altitud que la mayor parte del municipio (${enLoBajo.join(", ")}), su cifra queda por encima del rango.`}</p>
     </TarjetaTablero>
   );
 }

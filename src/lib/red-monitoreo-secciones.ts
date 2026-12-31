@@ -47,26 +47,26 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TODAS,
   },
   "Minería de datos": {
-    sirve: "Saber si un parámetro sube o baja con los años, en qué meses cambia y qué datos fuera de lo usual hay que verificar.",
+    sirve: "Establecer la tendencia de un parámetro a través de los años, sus meses de cambio y los datos atípicos por verificar.",
     uso: "Se eligen la red, el parámetro y la estación. «Análisis estadístico» da las cifras e «Inferencia técnica», sus explicaciones posibles.",
     datos: TRES,
     tablas: TODAS,
   },
   "Análisis estadístico": {
-    sirve: "Saber si un parámetro sube o baja con los años, en qué meses cambia y qué datos fuera de lo usual hay que verificar.",
+    sirve: "Establecer la tendencia de un parámetro a través de los años, sus meses de cambio y los datos atípicos por verificar.",
     uso: "Se eligen la red, el parámetro y la estación. En la lista se abre un resultado a la vez, con su gráfica y su conclusión.",
     datos: TRES,
     tablas: TODAS,
   },
   "Inferencia técnica": {
     sirve: "Conocer las explicaciones posibles de un valor alto y decidir qué verificar en campo.",
-    uso: "«Resumen» trae la conclusión de todas las inferencias. En la lista se abre cada una con las cifras que la respaldan. La explicación es posible, no una causa comprobada.",
+    uso: "«Resumen» reúne la conclusión de todas las inferencias. En la lista se abre cada una con las cifras que la respaldan. La explicación es posible, no una causa comprobada.",
     datos: TRES,
     tablas: TODAS,
   },
   "Hallazgos del mes": {
     sirve: "Preparar el informe mensual: qué estaciones y puntos revisar primero y qué datos faltan.",
-    uso: "Se elige el mes. Cada red trae su conclusión y la lista de lo que se apartó de lo usual.",
+    uso: "Se elige el mes. Cada red presenta su conclusión y la lista de resultados atípicos.",
     datos: TRES,
     tablas: TODAS,
   },
@@ -83,13 +83,13 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TABLAS.AIRE,
   },
   "Simulador del ICA7": {
-    sirve: "Estimar cuánto debe bajar la contaminación para que un tramo cambie de categoría o cumpla su objetivo de calidad.",
+    sirve: "Estimar la reducción de la contaminación necesaria para que un tramo cambie de categoría o cumpla su objetivo de calidad.",
     uso: "Se eligen la corriente y el periodo, y se fijan los porcentajes de reducción. El ICA7 se calcula de nuevo.",
     datos: "Muestras de agua de la CDMB con las siete variables del ICA7",
     tablas: TABLAS.MDC,
   },
   "Procesamiento de datos": {
-    sirve: "Explicar de dónde salen los resultados, cuántos datos hay y cómo se revisan antes de usarlos.",
+    sirve: "Documentar el origen de los resultados, el número de datos y su proceso de verificación.",
     uso: "Las etapas van en orden. Cada técnica indica en qué pantalla se aplica.",
     datos: "Registros cargados en el SIC y puntos de calor de la NASA",
     tablas: TODAS,
@@ -106,35 +106,35 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TABLAS.AIRE,
   },
   "Episodios de contaminación del aire": {
-    sirve: "Identificar las fechas y estaciones con niveles de prevención, alerta o emergencia, y cuánto duraron.",
+    sirve: "Identificar las fechas y estaciones con niveles de prevención, alerta o emergencia, y su duración.",
     uso: "Se eligen el periodo, el contaminante y las estaciones. La fecha de cada episodio abre sus datos.",
     datos: `${DE_RED.AIRE}, hora por hora, y Resolución 2254 de 2017`,
     tablas: TABLAS.AIRE,
   },
   "Objetivos de calidad del recurso hídrico": {
-    sirve: "Saber si cada corriente cumple, qué parámetro está peor y en qué tramo desmejora el agua.",
+    sirve: "Establecer el cumplimiento de cada corriente, el parámetro crítico y el tramo donde se deteriora la calidad del agua.",
     uso: "Se eligen la corriente, el parámetro y el periodo. Los puntos van de aguas arriba a aguas abajo.",
     datos: `${DE_RED.MDC}, y acuerdos y resoluciones de objetivos de calidad`,
     tablas: TABLAS.MDC,
   },
   "Marco normativo": {
     sirve: "Citar la norma exacta en un concepto, un informe o una respuesta.",
-    uso: "Las normas van por tema: aire, agua y objetivos de calidad. Cada fila lleva al texto oficial o a la vista donde se aplica.",
+    uso: "Las normas se organizan por tema: aire, agua y objetivos de calidad. Cada fila enlaza el texto oficial o a la vista donde se aplica.",
     datos: "Normas nacionales y actos administrativos de la CDMB",
   },
   "Lluvia por satélite": {
-    sirve: "Saber si en un mes llovió más o menos de lo normal, también en municipios con pocas estaciones.",
+    sirve: "Establecer si la precipitación de un mes fue superior o inferior a la normal, incluso en municipios con pocas estaciones.",
     uso: "Se elige el mes y, de forma opcional, el municipio.",
     datos: "NASA (satélite) e IDEAM (estaciones y normales)",
   },
   "Temperatura del aire": {
-    sirve: "Saber si el mes fue más cálido o más frío de lo normal, para entender los incendios, la lluvia y la calidad del aire.",
+    sirve: "Establecer si la temperatura del mes fue superior o inferior a la normal, como apoyo para interpretar los incendios, la lluvia y la calidad del aire.",
     uso: "Se elige el mes y, de forma opcional, el municipio.",
     datos: "NASA (modelo) e IDEAM (estaciones)",
   },
   Viento: {
-    sirve: "Saber de dónde viene el viento en cada estación y saber hacia dónde buscar las fuentes que contaminan el aire.",
-    uso: "Se elige el mes. En cada rosa, el gajo más largo apunta hacia donde vino el viento la mayor parte del tiempo.",
+    sirve: "Establecer la dirección de procedencia del viento en cada estación y orientar la identificación de fuentes de emisión.",
+    uso: "Se elige el mes. En cada rosa, el sector más largo señala la dirección de procedencia más frecuente.",
     datos: "Estaciones automáticas de la jurisdicción y modelo de la NASA",
   },
   "Polvo y aerosoles": {
@@ -160,7 +160,7 @@ export const SECCIONES: Record<string, Descripcion> = {
     datos: TRES,
   },
   "Constructor de informes": {
-    sirve: "Armar un informe a la medida cuando los informes fijos no traen el cruce que necesita.",
+    sirve: "Elaborar un informe a la medida cuando los informes fijos no incluyen el cruce requerido.",
     uso: "Se elige una plantilla y las fechas, se cambia lo necesario y se guarda.",
     datos: TRES,
     tablas: TODAS,
@@ -172,8 +172,8 @@ export const SECCIONES: Record<string, Descripcion> = {
     tablas: TODAS,
   },
   "Estado de la red": {
-    sirve: "Programar la revisión de las estaciones que dejaron de reportar o que entregan pocos datos válidos.",
-    uso: "Se eligen el periodo, el parámetro y las estaciones. La lista de detenidas dice desde cuándo falta cada medición, y la de series repetidas, qué estaciones tienen los mismos valores en las mismas fechas.",
+    sirve: "Programar la revisión de las estaciones que dejaron de reportar o cuyo número de datos válidos es insuficiente.",
+    uso: "Se eligen el periodo, el parámetro y las estaciones. La lista de detenidas indica la fecha del último dato de cada medición, y la de series repetidas, las estaciones con los mismos valores en las mismas fechas.",
     datos: DE_RED.AIRE,
     tablas: TABLAS.AIRE,
   },
@@ -259,7 +259,7 @@ export const DESCRIPCION_PASO: Record<1 | 2 | 3 | 4 | 5, string> = {
   1: "Compara la carga de cada punto con su carga máxima, que es la que podría transportar sin incumplir el objetivo de calidad. La barra representa la carga medida y la línea negra, la carga máxima. Si la barra supera la línea hay exceso, que corresponde a la muestra y a su caudal, no a una meta de reducción.",
   2: "Compara cada punto con el siguiente en el sentido de la corriente. Un aumento de la carga indica el ingreso de contaminación en ese tramo; por esta razón, el tramo con mayor aumento es el primero donde se verifican los vertimientos.",
   3: "Presenta los trámites ambientales con resolución de fondo a 1, 2 o 5 km del punto, en línea recta, como guía de los expedientes por revisar antes de la visita. La cercanía de un trámite no demuestra que cause la contaminación.",
-  4: "Estima cuántos puntos quedarían dentro de su carga máxima, es decir, la que pueden transportar sin incumplir el objetivo de calidad, según el porcentaje de reducción que se elija. Sirve de apoyo para fijar metas de reducción por corriente.",
+  4: "Estima cuántos puntos quedarían dentro de su carga máxima, es decir, la que pueden transportar sin incumplir el objetivo de calidad, según el porcentaje de reducción que se elija. Apoya la definición de metas de reducción por corriente.",
   5: "Presenta el cálculo de un punto con sus datos: caudal medido, concentración determinada por el laboratorio y carga resultante en kilogramos por día. Al tocar otro punto en el mapa, el cálculo se actualiza.",
 };
 

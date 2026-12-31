@@ -182,7 +182,7 @@ export function BarrasPanel({ puntos, unidad, elegida, alElegir }: { puntos: Pun
         ))}
       </ul>
       </Extenso>
-      {puntos.length > MAX_BARRAS && <p className="mt-1 text-xs text-stone-600">Se muestran {MAX_BARRAS} de {puntos.length}. El CSV las trae todas.</p>}
+      {puntos.length > MAX_BARRAS && <p className="mt-1 text-xs text-stone-600">Se muestran {MAX_BARRAS} de {puntos.length}. El CSV contiene todas las filas.</p>}
     </>
   );
 }

@@ -40,16 +40,16 @@ const cargado = unstable_cache(
 );
 
 const TECNICAS: [string, string, string, string][] = [
-  ["Prueba de Mann-Kendall (regional con varias estaciones) y pendiente de Sen", "Si un parámetro sube o baja entre años, comparando cada estación consigo misma.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Prueba de Mann-Kendall (regional con varias estaciones) y pendiente de Sen", "Tendencia de un parámetro entre años, con cada estación comparada consigo misma.", "Análisis estadístico", "/red-monitoreo/mineria"],
   ["Prueba de Kruskal-Wallis", "Si hay diferencias entre los meses del año o temporadas de lluvia.", "Análisis estadístico", "/red-monitoreo/mineria"],
   ["Prueba de Friedman", "Si el valor cambia según el día de la semana.", "Análisis estadístico", "/red-monitoreo/mineria"],
   ["Prueba U de Mann-Whitney", "Si la concentración cambia entre días con y sin lluvia.", "Análisis estadístico", "/red-monitoreo/mineria"],
-  ["Conteo por umbral y racha más larga", "Días sobre el límite de la Resolución 2254 y cuántos se presentaron seguidos.", "Análisis estadístico", "/red-monitoreo/mineria"],
+  ["Conteo por umbral y racha más larga", "Días sobre el límite de la Resolución 2254 y número de días consecutivos.", "Análisis estadístico", "/red-monitoreo/mineria"],
   ["Puntaje z modificado", "Registros muy alejados del valor central de la serie.", "Análisis estadístico", "/red-monitoreo/mineria"],
   ["K-medias en una dimensión", "Estaciones o puntos con nivel alto, medio o bajo.", "Análisis estadístico", "/red-monitoreo/mineria"],
-  ["Correlación de Spearman", "Qué parámetros suben y bajan juntos.", "Inferencia técnica", "/red-monitoreo/mineria?vista=inferencia"],
+  ["Correlación de Spearman", "Parámetros que cambian a la vez.", "Inferencia técnica", "/red-monitoreo/mineria?vista=inferencia"],
   ["Índice oceánico de El Niño (ONI, NOAA) y prueba de Kruskal-Wallis", "Diferencia de las mediciones entre fases de El Niño y La Niña.", "Inferencia técnica", "/red-monitoreo/mineria?vista=inferencia"],
-  ["Distribución de Gumbel", "Cada cuántos años se repite una lluvia diaria extrema.", "Inferencia técnica", "/red-monitoreo/mineria?red=RHC&vista=inferencia"],
+  ["Distribución de Gumbel", "Periodo de retorno, en años, de una lluvia diaria extrema.", "Inferencia técnica", "/red-monitoreo/mineria?red=RHC&vista=inferencia"],
   ["Pérdida ponderada del ICA7", "Qué variable reduce más la calidad del agua.", "Inferencia técnica", "/red-monitoreo/mineria?red=MDC&parametro=ICA7&vista=inferencia"],
   ["Reglas de comparación con la norma y los meses anteriores", "Meses, estaciones y puntos que se apartan de lo usual.", "Hallazgos del mes", "/red-monitoreo/avanzado/hallazgos"],
   ["Cruce de concentraciones con puntos de calor", "Si los días de aire más contaminado coincidieron con más puntos de calor.", "Incendios y calidad del aire", "/red-monitoreo/avanzado/incendios"],

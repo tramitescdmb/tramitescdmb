@@ -32,7 +32,7 @@ export function SismosLugar({ datos, lugar, municipio }: { datos: Datos; lugar: 
           </tbody>
         </table>
       ) : (
-        <p className="text-sm text-stone-600">{datos.cuando ? "Sin sismos en el periodo elegido." : "Los registros de sismos empiezan en 2024."}</p>
+        <p className="text-sm text-stone-600">{datos.cuando ? "Sin sismos en el periodo elegido." : "Los registros de sismos inician en 2024."}</p>
       )}
       <p className="mt-3 text-xs print:hidden">
         {datos.sismos.length > EN_LISTA && <span className="text-stone-600">Los {EN_LISTA} más recientes de {datos.sismos.length}. </span>}

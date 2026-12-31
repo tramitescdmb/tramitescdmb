@@ -85,7 +85,7 @@ export function deSemana(m: Mineria): Indicador[] {
   return [
     { nombre: "Q de Friedman", valor: decimales(q, 1), mide: "Separación de los rangos medios entre días, con la semana como bloque. Valor crítico con 6 grados de libertad: 12,59.", lectura: q > 12.59 ? `Es ${numero(q / 12.59)} veces el valor crítico: al menos un día difiere de los demás.` : "No alcanza el valor crítico: los días no se distinguen entre sí." },
     significancia(p, "los siete días fueran iguales"),
-    { nombre: "W de Kendall", valor: decimales(w), mide: "Tamaño del efecto: concordancia del orden de los días entre semanas, de 0 a 1.", lectura: `Concordancia ${grado(w, [[0.1, "muy baja"], [0.3, "baja"], [0.5, "moderada"]], "alta")}.${p < 0.05 && w < 0.3 ? " La diferencia entre días aparece en el promedio, pero muchas semanas no la siguen." : ""}` },
+    { nombre: "W de Kendall", valor: decimales(w), mide: "Tamaño del efecto: concordancia del orden de los días entre semanas, de 0 a 1.", lectura: `Concordancia ${grado(w, [[0.1, "muy baja"], [0.3, "baja"], [0.5, "moderada"]], "alta")}.${p < 0.05 && w < 0.3 ? " La diferencia entre días aparece en el promedio, pero no se presenta en muchas de las semanas." : ""}` },
     forma,
   ];
 }
@@ -194,7 +194,7 @@ export function deHistorico(m: Mineria): Indicador[] {
     const veces = MESES.map((_, i) => picos.filter((x) => x === i).length);
     const mayor = Math.max(...veces);
     const parte = mayor / completos.length;
-    salida.push({ nombre: "Repetición del mes más alto", valor: `${mayor} de ${plural(completos.length, "año", "años")}`, mide: "Años completos con el máximo en el mismo mes. Valor esperado por azar: 1 de cada 12.", lectura: mayor === 1 ? "El máximo cae en un mes distinto cada año." : `${mayuscula(MESES[veces.indexOf(mayor)])} concentra los máximos. ${parte >= 0.5 ? "La época del máximo es estable." : "La época del máximo cambia de un año a otro."}` });
+    salida.push({ nombre: "Repetición del mes más alto", valor: `${mayor} de ${plural(completos.length, "año", "años")}`, mide: "Años completos con el máximo en el mismo mes. Valor esperado por azar: 1 de cada 12.", lectura: mayor === 1 ? "El máximo se presenta en un mes distinto cada año." : `${mayuscula(MESES[veces.indexOf(mayor)])} concentra los máximos. ${parte >= 0.5 ? "La época del máximo es estable." : "La época del máximo cambia de un año a otro."}` });
   }
   return salida;
 }

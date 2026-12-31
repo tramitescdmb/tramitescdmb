@@ -75,7 +75,7 @@ export const TECNICAS = {
       },
       {
         latex: formula`z_c = z\sqrt{\frac{1 - r_C\,r_L}{1 + r_C\,r_L}}`,
-        explica: "Los días seguidos se parecen entre sí, así que cuentan menos que días independientes. z se reduce con el parecido de cada día con el anterior, y z_c es el que se compara con 1,96.",
+        explica: "Los días seguidos son similares entre sí; por esta razón, aportan menos información que días independientes. z se reduce según la similitud de cada día con el anterior, y z_c es el que se compara con 1,96.",
       },
     ],
     donde: "r_C y r_L: correlación de un día con el siguiente en la concentración (sin el promedio de su grupo) y en la presencia de lluvia; R₁: suma de los rangos de los días con lluvia; n₁ y n₂: días con lluvia y sin lluvia; σ: desviación estándar de U, corregida por valores repetidos.",
