@@ -83,7 +83,7 @@ export function razones(estaciones: EstacionPronostico[], p: Parametro, hoy: str
           {
             titulo: `${contaminante(p).replace(/^o/, "O")} estimado para hoy`,
             cifra: menor > SIMILAR ? `${tramo(diferencias, porcentaje)} más que lo usual` : mayor < -SIMILAR ? `${tramo(diferencias.map(Math.abs), porcentaje)} menos que lo usual` : "Similar a lo usual",
-            texto: `Frente a un día de ${mes} en ${diferencias.length === 1 ? "la misma estación" : "cada estación"}.${veces !== null && veces >= 1.2 && menor > SIMILAR ? " La estimación sube cuando hay más puntos de calor en la región." : ""}`,
+            texto: `Frente a un día de ${mes} en ${diferencias.length === 1 ? "la misma estación" : "cada estación"}.${veces !== null && veces >= 1.2 && menor > SIMILAR ? " La estimación aumenta con el número de puntos de calor en la región." : ""}`,
           },
         ]),
     { titulo: "Valor más alto y norma", cifra: `${numero(alto.valor)} de ${numero(limite)} ${p.unidad}`, texto: `Es el ${porcentaje(alto.valor / limite)} del nivel máximo permisible. Se estima en ${alto.estacion} el ${diaMes(alto.fecha)}.` },

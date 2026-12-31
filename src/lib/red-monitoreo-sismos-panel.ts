@@ -32,7 +32,7 @@ export function sismosDelLugar(envio: EnvioSismos, municipio: string | null, per
 export function cifraSismos(envio: EnvioSismos, municipio: string | null, periodo: Rango | null): DatoPanel {
   const l = sismosDelLugar(envio, municipio, periodo);
   const base = { icono: "Sismos", vista: "relieve" as const };
-  if (!l.cuando) return { ...base, rotulo: "Sismos", valor: "Sin datos", detalle: `Los registros de sismos empiezan en ${envio.desde.slice(0, 4)}.` };
+  if (!l.cuando) return { ...base, rotulo: "Sismos", valor: "Sin datos", detalle: `Los registros de sismos inician en ${envio.desde.slice(0, 4)}.` };
   const valor = l.sismos.length ? plural(l.sismos.length, "sismo", "sismos") : "Ninguno";
   if (!l.conEstacion) return { ...base, rotulo: "Sismos con epicentro en el municipio", valor, detalle: `${l.cuando}. Sin estación sísmica en el municipio: no se dispone de medición del movimiento del suelo. Fuente: USGS.` };
   const nivel = l.mayor?.maxima ? nivelDe(l.mayor.maxima.pga) : null;

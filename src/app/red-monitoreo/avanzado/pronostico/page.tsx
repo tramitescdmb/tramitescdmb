@@ -95,7 +95,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
 
       {confiables.length === 0 && (
         <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">
-          {recientes ? `Ninguna estación pasa la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "El SIC no pudo consultar los puntos de calor de los últimos días en el servidor de la NASA. El pronóstico se publica cuando los reciba."}
+          {recientes ? `Ninguna estación supera la comprobación con ${p.nombre.replace(/^Material/, "material")}. El pronóstico no se publica.` : "El SIC no pudo consultar los puntos de calor de los últimos días en el servidor de la NASA. El pronóstico se publica cuando los reciba."}
         </p>
       )}
       {confiables.length > 0 && (
@@ -116,7 +116,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
           <Presentacion
             item={{
               algoritmo: "Regresión por mínimos cuadrados con los puntos de calor de los últimos cinco días y el ciclo anual",
-              mide: `ICA del aire estimado en cada estación a partir de los puntos de calor que detectó el satélite.${fechas.length < DIAS_PRONOSTICO ? " Solo salen los días en que el método pasa la comprobación con lo medido." : ""}`,
+              mide: `ICA del aire estimado en cada estación a partir de los puntos de calor que detectó el satélite.${fechas.length < DIAS_PRONOSTICO ? " Se publican solo los días en que el método supera la comprobación con los datos medidos." : ""}`,
               objetivo: "Estimar si el aire podría superar el nivel máximo permisible y con qué probabilidad.",
             }}
           />
@@ -184,7 +184,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
           </ul>
           <p className="border-t border-stone-200 pt-3 text-xs leading-relaxed text-stone-600">
             En cada día: ICA del aire, categoría y concentración estimada. Lo usual es el valor central de los días medidos en {mes} desde {ARCHIVO.desde.slice(0, 4)}. Los puntos de calor se cuentan hasta ayer, {diaMes(sumarDias(hoy, -1))}, porque el día de hoy no ha terminado.
-            {confiables.some((e) => e.estimados.length < fechas.length) && ` «No se publica»: en esa estación y para ese día, la estimación no redujo el error ${porcentaje(MEJORA_MINIMA)} o más en ${MESES_COMPROBADOS} meses comprobados, que es la exigencia para mostrarla. Por eso unas estaciones tienen más días que otras.`}
+            {confiables.some((e) => e.estimados.length < fechas.length) && ` «No se publica»: en esa estación y para ese día, la estimación no redujo el error ${porcentaje(MEJORA_MINIMA)} o más en ${MESES_COMPROBADOS} meses comprobados, que es la exigencia para mostrarla. Por esta razón, unas estaciones tienen más días que otras.`}
           </p>
         </TarjetaTablero>
           ) }] : []),
@@ -198,13 +198,13 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
               item={{
                 algoritmo: "Validación mes a mes: cada mes se estima solo con los meses anteriores y se compara con lo medido",
                 mide: "Diferencia entre lo estimado y lo medido en los meses ya cerrados.",
-                objetivo: "Mostrar cuánto se equivoca la estimación antes de usarla.",
+                objetivo: "Cuantificar el error de la estimación antes de usarla.",
               }}
             />
           }
         >
           <Cierre conclusion={conclusionConfiabilidad(estaciones, mensuales, p)} />
-          <p className="mb-2 mt-4 text-sm text-stone-700">Cuanto más juntas las dos líneas, menor es el error.</p>
+          <p className="mb-2 mt-4 text-sm text-stone-700">A menor distancia entre las dos líneas, menor error.</p>
           <GraficaEstimada porMes puntos={mensuales.map((x) => ({ fecha: `${x.mes}-01`, medido: x.medido, estimado: x.estimado }))} unidad={unidad} titulo="Promedio mensual, medido y estimado" />
           <Plegado opcional titulo="Sustento técnico: comparación día por día, error por estación e intervalos" className="mt-4">
             <div className="space-y-6 py-1">
@@ -212,7 +212,7 @@ export default async function PronosticoPage({ searchParams }: { searchParams: P
                 <GraficaEstimada puntos={diarios} unidad={unidad} titulo={`${p.nombre} medido y estimado en ${elegida.estacion.nombre}`} limite={p.limite?.valor} />
                 <Cierre conclusion={conclusionDiaria(diarios, p)} />
               </Bloque>
-              <Bloque titulo={`Error medio por estación (${unidad}) y, entre paréntesis, cuánto lo reducen los puntos de calor frente a usar solo la temporada del año`}>
+              <Bloque titulo={`Error medio por estación (${unidad}) y, entre paréntesis, la reducción que se obtiene al incluir los puntos de calor frente a usar solo la temporada del año`}>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[48rem] text-sm">
                     <thead className="border-b border-stone-200 text-left text-xs text-stone-600">

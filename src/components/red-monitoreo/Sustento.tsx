@@ -19,7 +19,7 @@ function Origen({ d, interno }: { d: DatoFormula; interno: boolean }) {
   );
 }
 
-/** Cada cálculo de la pantalla: qué mide, su fórmula, la fórmula con los datos reales y de dónde sale cada valor. */
+/** Cada cálculo de la pantalla: qué mide, su fórmula, la fórmula con los datos reales y el origen de cada valor. */
 export function Sustento({ calculos, interno }: { calculos: Calculo[]; interno: boolean }) {
   return (
     <div className="space-y-8">

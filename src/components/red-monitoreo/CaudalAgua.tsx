@@ -98,7 +98,7 @@ export function CaudalPuntos({ lugar, filas, km, elegido, alElegir }: { lugar: s
       )}
       {resto.length > 0 && <ul className="mt-0.5 hidden space-y-0.5 print:block">{resto.map((f) => <Fila key={f.punto.id} f={f} alElegir={alElegir} />)}</ul>}
       <p className="mt-2 text-xs leading-relaxed text-stone-600">
-        Caudal habitual: valor central (mediana) de las mediciones anteriores del punto, con {AFOROS} o más. Se usan las del mismo trimestre del año; si no alcanzan ese número, se usan todas.{comparables.some((f) => f.relacion! > ALTO) && ` La barra llega hasta el ${TOPE} %.`}
+        Caudal habitual: valor central (mediana) de las mediciones anteriores del punto, con {AFOROS} o más. Se usan las del mismo trimestre del año; si no alcanzan ese número, se usan todas.{comparables.some((f) => f.relacion! > ALTO) && ` La barra tiene un máximo de ${TOPE} %.`}
         {sin > 0 && ` ${sin === 1 ? "No aparece 1 punto que tiene" : `No aparecen ${sin} puntos que tienen`} menos mediciones anteriores.`}
         {conPermiso && " Una misma concesión puede estar cerca de varios puntos; por esta razón, los conteos no se suman."}
       </p>

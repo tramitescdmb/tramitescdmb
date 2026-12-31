@@ -76,7 +76,7 @@ export function calcularMarcas(c: Conjunto, p: P, rango: Rango, f: Filtros, rest
   const marcas: Record<Marca, string> = {
     resumen: v && alto ? `El ${promedio} de ${nombre} en ${lugar} fue ${con(v.valor)} (${periodo}${elegida ? "" : `; ${(p.porMunicipio ? plural(v.estaciones, "municipio", "municipios") : plural(v.estaciones, "estación", "estaciones"))} con datos`}). ${p.acumulado ? (p.soloMes ? "El mes más alto fue de" : "El día más alto fue de") : "El valor más alto fue"} ${con(alto.max)}, en ${mesLargo(alto.clave)}${elegida ? "" : `, en ${estacion(alto.e)}`}.` : `No hay datos suficientes de ${nombre} (${periodo}).`,
     extremos: extremos.join(" ") || "No hay varios meses ni varias estaciones para comparar.",
-    comparación: !d ? `No hay meses de ${nombre} que se puedan comparar con los del año anterior.` : igual ? `El ${promedio} de ${nombre} fue casi igual al de los mismos meses del año anterior.` : `El ${promedio} de ${nombre} fue ${con(Math.abs(d.valor))} ${d.valor > 0 ? "más alto" : "más bajo"} que en los mismos meses del año anterior.`,
+    comparación: !d ? `No hay meses de ${nombre} que se puedan comparar con los del año anterior.` : igual ? `El ${promedio} de ${nombre} fue similar al de los mismos meses del año anterior.` : `El ${promedio} de ${nombre} fue ${con(Math.abs(d.valor))} ${d.valor > 0 ? "más alto" : "más bajo"} que en los mismos meses del año anterior.`,
     norma: norma.join(" ") || (aplica("norma", p) ? `No hay datos suficientes de ${nombre} para comparar con la norma.` : `${p.nombre} no tiene un límite diario ni anual en esta red.`),
     parámetro: p.nombre,
     periodo,

@@ -42,7 +42,7 @@ async function Sustento() {
         {verTablas && <TablasBase titulo="Tablas y campos de la base del observatorio" tablas={TABLAS_OBSERVATORIO} />}
         <CuerpoOrigen
           partes={[["Sismos", ORIGEN.sismos()], ["Movimiento del suelo", ORIGEN.sismosMovimiento()], ["Estado de las estaciones", ORIGEN.sismosEstaciones()]]}
-          nota="El nivel de movimiento se estima con la aceleración medida donde está cada estación; el suelo y la construcción de cada lugar cambian lo que se siente. Los sismos que el catálogo del USGS no publica, casi siempre los pequeños, no aparecen. El epicentro se ubica con un margen de algunos kilómetros: en los sismos junto al límite, quedar dentro o fuera de la jurisdicción puede cambiar. El nombre del lugar es la población más cercana que indica el USGS, aunque el epicentro esté en otro municipio."
+          nota="El nivel de movimiento se estima con la aceleración medida donde está cada estación; el tipo de suelo y de construcción de cada lugar modifican el efecto percibido. Los sismos que el catálogo del USGS no publica, por lo general los de menor magnitud, no se incluyen. El epicentro se ubica con un margen de algunos kilómetros: en los sismos junto al límite, quedar dentro o fuera de la jurisdicción puede cambiar. El nombre del lugar es la población más cercana que indica el USGS, aunque el epicentro esté en otro municipio."
         />
         <section>
           <h3 className="text-sm font-semibold text-stone-900">Escala de movimiento del suelo</h3>
@@ -66,7 +66,7 @@ export default async function SismosPage({ searchParams }: { searchParams: Promi
     return (
       <div className="space-y-4">
         <TituloVista {...titulo} />
-        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Todavía no se han recibido los registros del observatorio.</p>
+        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Aún no se han recibido los registros del observatorio.</p>
         <Sustento />
       </div>
     );

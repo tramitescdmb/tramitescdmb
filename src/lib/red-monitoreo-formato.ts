@@ -15,7 +15,7 @@ export function cuandoMuestra(fechas: string[]): string {
 }
 /** Por qué un periodo no tiene puntos de calor: es anterior al archivo o posterior al último día recibido. */
 export const textoSinCalor = (desde: string | undefined, calor: { desde: string; hasta: string }) =>
-  desde && desde > calor.hasta ? `Los puntos de calor del satélite llegan hasta el ${fechaTexto(calor.hasta)}, antes del periodo elegido.` : `El archivo de puntos de calor de la NASA empieza en ${calor.desde.slice(0, 4)}.`;
+  desde && desde > calor.hasta ? `El último registro de puntos de calor del satélite es del ${fechaTexto(calor.hasta)}, antes del periodo elegido.` : `El archivo de puntos de calor de la NASA inicia en ${calor.desde.slice(0, 4)}.`;
 
 /** Lo que comparten las lecturas de una misma pantalla. `nombre` traduce el código de una estación. */
 /** «El dato de 2026 es parcial…», cuando el último año del periodo no llega a diciembre. */

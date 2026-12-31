@@ -67,7 +67,7 @@ export function PanoramaTabla({ p, vista, elegido, alElegir }: { p: Datos; vista
         </table>
       </div>
       <TablaColores titulo="Tabla de colores de cada columna" escalas={["aire", "ica7", "agua", "carga", "lluvia", "incendios", "territorio"]} impresas={["aire", "ica7"]} className="mt-4 rounded-md border border-stone-200 px-4 py-3" />
-      {p.rangoAgua && <p className="mt-3 text-xs text-stone-600">Agua: muestras de {intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}.{p.rangoIncendios && ` Puntos de calor: ${intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta)}.`} El ICA7 toma el valor central de las muestras de cada punto y luego el de todos los puntos, con el mismo peso. «Objetivos de calidad» cuenta resultados de laboratorio y de campo, no ríos. En «Carga contaminante», la cifra grande es la del punto que más DBO5 lleva, el día de su muestra, y debajo va cuántos puntos superan su carga máxima. Lluvia estimada por satélite (NASA IMERG) y ajustada con las normales del IDEAM.</p>}
+      {p.rangoAgua && <p className="mt-3 text-xs text-stone-600">Agua: muestras de {intervalo(p.rangoAgua.desde, p.rangoAgua.hasta)}.{p.rangoIncendios && ` Puntos de calor: ${intervalo(p.rangoIncendios.desde, p.rangoIncendios.hasta)}.`} El ICA7 toma el valor central de las muestras de cada punto y luego el de todos los puntos, con el mismo peso. «Objetivos de calidad» cuenta resultados de laboratorio y de campo, no ríos. En «Carga contaminante», la cifra principal corresponde al punto con mayor carga de DBO5, el día de su muestra, y debajo se indica el número de puntos que superan su carga máxima. Lluvia estimada por satélite (NASA IMERG) y ajustada con las normales del IDEAM.</p>}
     </TarjetaTablero>
   );
 }

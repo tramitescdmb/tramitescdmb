@@ -14,7 +14,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
   const conCarga = puntos.flatMap((p) => (p.carga ? [{ ...p.carga, codigo: p.codigo, municipio: p.municipio }] : []));
   if (!conCarga.length)
     return (
-      <TarjetaTablero icon={Factory} titulo={`Carga contaminante de ${lugar}`}>
+      <TarjetaTablero icon={Factory} titulo={`${parte === "calculo" ? "Cálculo de la carga" : "Carga contaminante"} de ${lugar}`}>
         <Interpretacion frases={frases} className="rounded-md" />
       </TarjetaTablero>
     );
@@ -60,7 +60,7 @@ export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLe
           <p className="mt-2 text-xs leading-relaxed text-stone-600">
             {evaluados[0].exceso > 0 ? "De mayor a menor exceso. " : "De menor a mayor margen. "}
             {sinComparar > 0 && `No ${sinComparar === 1 ? "aparece 1 punto que tiene" : `aparecen ${sinComparar} puntos que tienen`} carga pero no un objetivo de calidad para comparar${elegido && elegido.admite === null ? `${sinComparar === 1 ? ":" : ", entre ellos"} ${elegido.codigo}` : ""}. `}
-            {evaluados.some((c) => c.kg > (c.admite * TOPE) / 100) && `La barra llega hasta el ${TOPE} %. `}
+            {evaluados.some((c) => c.kg > (c.admite * TOPE) / 100) && `La barra tiene un máximo de ${TOPE} %. `}
             Los excesos no se suman, porque la carga de los puntos aguas arriba pasa también por los de aguas abajo.
           </p>
         </>

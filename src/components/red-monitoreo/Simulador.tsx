@@ -174,7 +174,7 @@ function resolver(tipo: Resuelto, p: PuntoRio): Reducciones | null {
   const r = reduccionesParaObjetivos(p, p.objetivos);
   return TODAS.every((k) => r[k] === 0) ? null : r;
 }
-/** Reducción igual en todas las variables con la que el punto sube de categoría. Null si ya está en la más alta o si ninguna lo logra. */
+/** Reducción igual en todas las variables con la que el punto mejora de categoría. Null si ya está en la más alta o si ninguna lo logra. */
 function paraSubir(p: PuntoRio): Reducciones | null {
   const medido = ica7Con(p, {});
   const c = medido ? categoriaAgua(medido.mediana) : CATEGORIAS_AGUA.length - 1;
@@ -238,8 +238,8 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
       ? "Es el último punto de la corriente."
       : cambian.length === 0
         ? "Aguas abajo, el ICA7 no cambia."
-        : `Aguas abajo cambia el ICA7 de ${plural(cambian.length, "punto", "puntos")}${otros.length ? ` y ${otros.length === 1 ? "sube" : "suben"} de categoría ${lista(otros)}` : ", sin cambio de categoría"}.`,
-    ...(bajan.length ? [`Baja en ${lista(bajan.map((f) => f.p.codigo))}, porque cambia la relación entre nitrógeno y fósforo.`] : []),
+        : `Aguas abajo cambia el ICA7 de ${plural(cambian.length, "punto", "puntos")}${otros.length ? ` y ${otros.length === 1 ? "mejora" : "mejoran"} de categoría ${lista(otros)}` : ", sin cambio de categoría"}.`,
+    ...(bajan.length ? [`Disminuye en ${lista(bajan.map((f) => f.p.codigo))}, porque cambia la relación entre nitrógeno y fósforo.`] : []),
   ].join(" ");
   const detenidas = REDUCIBLES.filter((r) => activas.includes(r.clave)).map((r) => {
     const ultimo = reducciones.findLastIndex((x) => (x[r.clave] ?? 0) > 0);
@@ -301,7 +301,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
             </fieldset>
             <div className="print:col-span-4">
               <Paso n={3}>Concentraciones simuladas</Paso>
-              <p className="mt-1 text-xs text-stone-600 print:hidden">Cada control se puede mover. Hacia la izquierda la contaminación baja; el oxígeno sube hacia la derecha.</p>
+              <p className="mt-1 text-xs text-stone-600 print:hidden">Los controles modifican la concentración: hacia la izquierda disminuye la contaminación; hacia la derecha aumenta el oxígeno.</p>
             </div>
             {REDUCIBLES.map((r) => (
               <Control key={r.clave} clave={r.clave} parametro={r.parametros[0]} nombre={r.clave === "deficit" ? "Oxígeno (saturación)" : r.clave === "materia" ? "Materia orgánica (DQO)" : r.nombre} valor={pedida[r.clave] ?? 0} cambiar={(v) => {
@@ -320,7 +320,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
                   ? `${elegido.codigo} no tiene muestras con las siete variables del ICA7.`
                   : activas.length === 0
                     ? `${elegido.codigo} tiene un ICA7 de ${textoIca7(mediaInicio.antes.mediana)}, categoría ${CATEGORIAS_AGUA[categoria].nombre}. Sin reducción, el simulado es igual al medido.`
-                    : `Con ${enPalabras(pedida)}, ${elegido.codigo} ${categoriaAgua(mediaInicio.despues.mediana) > categoria ? `sube de categoría ${CATEGORIAS_AGUA[categoria].nombre} a ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}` : `${categoriaAgua(mediaInicio.despues.mediana) < categoria ? "baja a" : "sigue en"} categoría ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}`}.`}
+                    : `Con ${enPalabras(pedida)}, ${elegido.codigo} ${categoriaAgua(mediaInicio.despues.mediana) > categoria ? `mejora de categoría ${CATEGORIAS_AGUA[categoria].nombre} a ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}` : `${categoriaAgua(mediaInicio.despues.mediana) < categoria ? "baja a" : "sigue en"} categoría ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}`}.`}
               </Destacado>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-sm">
@@ -382,7 +382,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
       </TarjetaTablero>
           ) },
           { nombre: "Variables del punto", icono: "Variables que determinan el ICA7", contenido: (
-      <TarjetaTablero icon={ClipboardCheck} titulo={`Subíndices del ICA7 en ${elegido.codigo}`} descripcion={elegido.nombre} detalle="Subíndice de cada variable, de 0 a 1, y reducción mínima con la que el punto sube de categoría.">
+      <TarjetaTablero icon={ClipboardCheck} titulo={`Subíndices del ICA7 en ${elegido.codigo}`} descripcion={elegido.nombre} detalle="Subíndice de cada variable, de 0 a 1, y reducción mínima con la que el punto mejora de categoría.">
         <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
           {subAntes && subDespues && (
             <table className="w-full self-start text-sm">
@@ -443,7 +443,7 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
       </TarjetaTablero>
           ) },
           ...(activas.length > 0 ? [{ nombre: "Efecto aguas abajo", icono: "De aguas arriba a aguas abajo", contenido: (
-        <TarjetaTablero icon={ClipboardCheck} titulo="Propagación aguas abajo y cumplimiento de objetivos" detalle="Hasta qué punto llega cada reducción y qué concentraciones medianas quedan dentro del objetivo de calidad del tramo.">
+        <TarjetaTablero icon={ClipboardCheck} titulo="Propagación aguas abajo y cumplimiento de objetivos" detalle="Alcance de cada reducción aguas abajo y concentraciones medianas que quedan dentro del objetivo de calidad del tramo.">
           <div className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
             <table className="w-full self-start text-sm">
               <thead className="border-b border-stone-200 text-left text-xs text-stone-600">

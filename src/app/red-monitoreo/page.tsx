@@ -149,7 +149,7 @@ export default async function RedMonitoreoPage({ searchParams }: { searchParams:
       <SeriesRepetidas series={repetidas} nombre={(id) => nombres.get(id) ?? id} completas={descarga} />
       {conDatos.length > graficas.length && (
         <p className="text-sm text-stone-600">
-          Gráficas de {graficas.length} de {conDatos.length} estaciones con datos. Para ver otra, elíjala en «Estaciones»{descarga ? "; el CSV las trae todas" : ""}.
+          Gráficas de {graficas.length} de {conDatos.length} estaciones con datos. Para ver otra, elíjala en «Estaciones»{descarga ? "; el CSV contiene todas las filas" : ""}.
         </p>
       )}
             </div>

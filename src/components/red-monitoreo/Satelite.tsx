@@ -170,7 +170,7 @@ export function BarrasMensuales({ datos, unidad, color, colorBajo = color, decim
   );
 }
 
-/** Rosa de los vientos: cada gajo apunta a donde viene el viento y su largo es el porcentaje del tiempo. */
+/** Rosa de los vientos: cada sector señala la dirección de procedencia del viento y su longitud es el porcentaje del tiempo. */
 export function RosaViento({ sectores, titulo }: { sectores: number[]; titulo: string }) {
   const { porcentajes, dominante } = rosa(sectores);
   const R = 52;

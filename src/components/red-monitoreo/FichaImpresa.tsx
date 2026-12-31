@@ -66,9 +66,9 @@ export function FichaImpresa({ p, f, periodo, cifras, lecturas, fechas, detalle,
       <CargaLugar parte="comparacion" {...carga} />
       {puntos.some((x) => x.carga) && <CargaLugar parte="calculo" {...carga} />}
       {evaluados.length > 0 && p.rangoAgua && <CumplimientoPuntos lugar={lugar} municipio={m} evaluados={evaluados} rango={p.rangoAgua} periodo={periodo} max={m ? Infinity : MAX_PUNTOS} />}
-      {m && puntos.length > 0 && <UltimaMedicion puntos={puntos} />}
+      {m && <UltimaMedicion lugar={lugar} puntos={puntos} />}
       {sismos}
-      {detalle.map((b) => <TarjetaDetalle key={b.nombre} bloque={b} />)}
+      {detalle.map((b) => <TarjetaDetalle key={b.nombre} bloque={b.filas.length > MAX_PUNTOS ? { ...b, filas: b.filas.slice(0, MAX_PUNTOS), nota: [`Se presentan ${MAX_PUNTOS} de ${b.filas.length} filas, las primeras en el orden de la tabla.`, b.nota].filter(Boolean).join(" ") } : b} />)}
       {/* Sale en el PDF solo si «Sustento técnico» está abierto en la pantalla. */}
       <div className="hidden border-t border-stone-300 pt-4 group-has-[[data-sustento]_details[open]]/ficha:block">
         <h2 className="mb-3 text-lg font-semibold text-stone-900">Sustento técnico</h2>

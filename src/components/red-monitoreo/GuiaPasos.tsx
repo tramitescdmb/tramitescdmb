@@ -157,12 +157,12 @@ export function GuiaPasos({ capacidades }: { capacidades: Capacidad[] }) {
     <div className="mt-2 grid gap-2">
       <button type="button" onClick={() => empezar(true)} className={OPCION}>
         <LayoutList className="mt-0.5 h-5 w-5 flex-none text-cdmb-700" aria-hidden />
-        <span><span className="block font-semibold text-stone-900">Qué hay en cada sección</span><span className="block text-stone-600">Recorre el menú y dice qué se encuentra en cada opción.</span></span>
+        <span><span className="block font-semibold text-stone-900">Contenido de cada sección</span><span className="block text-stone-600">Recorre el menú y describe el contenido de cada opción.</span></span>
       </button>
       {deEstaPantalla && (
         <button type="button" onClick={() => empezar(false)} className={OPCION}>
           <AppWindow className="mt-0.5 h-5 w-5 flex-none text-cdmb-700" aria-hidden />
-          <span><span className="block font-semibold text-stone-900">Esta pantalla: {deEstaPantalla.nombre}</span><span className="block text-stone-600">Dice qué trae y para qué sirve cada parte.</span></span>
+          <span><span className="block font-semibold text-stone-900">Esta pantalla: {deEstaPantalla.nombre}</span><span className="block text-stone-600">Describe el contenido y la utilidad de cada parte.</span></span>
         </button>
       )}
     </div>
@@ -186,7 +186,7 @@ export function GuiaPasos({ capacidades }: { capacidades: Capacidad[] }) {
       {opciones === "primera" && !activa && createPortal(
         <div role="dialog" aria-label="Guía paso a paso" className="fixed inset-x-0 bottom-0 z-[1500] flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-cdmb-600 bg-white px-4 py-1.5 text-sm shadow-lg print:hidden">
           <p className="flex items-center gap-2 font-semibold text-stone-900"><Footprints className="h-4 w-4 text-cdmb-600" aria-hidden />Guía paso a paso</p>
-          <button type="button" onClick={() => empezar(true)} className="rounded-md px-2 py-1.5 font-medium text-cdmb-700 hover:bg-cdmb-50 hover:underline">Qué hay en cada sección</button>
+          <button type="button" onClick={() => empezar(true)} className="rounded-md px-2 py-1.5 font-medium text-cdmb-700 hover:bg-cdmb-50 hover:underline">Contenido de cada sección</button>
           {deEstaPantalla && <button type="button" onClick={() => empezar(false)} className="rounded-md px-2 py-1.5 font-medium text-cdmb-700 hover:bg-cdmb-50 hover:underline">Esta pantalla</button>}
           <button type="button" onClick={recordar} className="ml-auto rounded-md px-2 py-1.5 text-sm font-medium text-stone-600 hover:bg-stone-100">Ahora no</button>
         </div>,

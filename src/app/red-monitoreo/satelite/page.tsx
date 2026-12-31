@@ -48,7 +48,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
       <PeriodoMes ruta="/red-monitoreo/satelite" mes={mes} primero={PRIMER_MES} ultimo={ultimo} municipio={municipio} municipios={MUNICIPIOS.map((nombre) => ({ nombre }))} />
 
       {!d ? (
-        <SinFuente>La NASA no respondió o todavía no publica este mes. Vuelva a consultar en unos minutos.</SinFuente>
+        <SinFuente>La consulta a la NASA no obtuvo respuesta o el mes aún no está publicado. Vuelva a consultar en unos minutos.</SinFuente>
       ) : (
         <>
           <Destacado
@@ -59,7 +59,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
                 {lugar && <p>Según el satélite, es {lugar} desde 2001.</p>}
                 {municipio ? (
                   <>
-                    {d.celdas !== undefined && d.celdas < 1 && <p>El satélite da un solo valor por cada zona de unos 11 por 11 km, más grande que {municipio}: la cifra incluye parte de su entorno.</p>}
+                    {d.celdas !== undefined && d.celdas < 1 && <p>El satélite proporciona un solo valor por cada zona de unos 11 por 11 km, más grande que {municipio}: la cifra incluye parte de su entorno.</p>}
                     <p>Margen medido: la lluvia mensual estimada para la jurisdicción se aparta entre 22 y 31 % de la que midieron los pluviómetros de la CDMB y del IDEAM. En un solo punto se aparta 36 %. No se ha medido por municipio.</p>
                   </>
                 ) : (
@@ -68,7 +68,7 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
               </>
             }
           >
-            <Texto>{`En ${nombreMes(mes)} cayeron cerca de **${mm(d.total.mm)} mm** de lluvia en ${donde}, **${frenteALoNormal(d.total.mm, d.total.normal)}** de ${soloMes(mes)} (${mm(d.total.normal)} mm).`}</Texto>
+            <Texto>{`En ${nombreMes(mes)} la precipitación fue de cerca de **${mm(d.total.mm)} mm** en ${donde}, **${frenteALoNormal(d.total.mm, d.total.normal)}** de ${soloMes(mes)} (${mm(d.total.normal)} mm).`}</Texto>
           </Destacado>
         </>
       )}
@@ -137,7 +137,7 @@ async function Estaciones({ mes, municipio }: { mes: string; municipio?: string 
     <TarjetaTablero icon={Gauge} titulo="Lo que midieron las estaciones del IDEAM" descripcion={`${nombreMes(mes)}, en milímetros`}>
       {conNormal.length > 1 && (
         <Destacado className="mb-4">
-          <Texto>{`Las ${numero(conNormal.length)} estaciones con registro casi completo y normal publicada marcan en conjunto **${frenteALoNormal(medido, normal)}** de ${soloMes(mes)}.`}</Texto>
+          <Texto>{`Las ${numero(conNormal.length)} estaciones con registro casi completo y normal publicada registran en conjunto **${frenteALoNormal(medido, normal)}** de ${soloMes(mes)}.`}</Texto>
         </Destacado>
       )}
       <table className="w-full text-sm">

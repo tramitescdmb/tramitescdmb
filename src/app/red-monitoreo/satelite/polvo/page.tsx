@@ -32,7 +32,7 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
     <>
       <CabeceraSatelite
         titulo="Polvo y aerosoles"
-        muestra="Polvo mineral, como el que llega del Sahara, según el modelo europeo CAMS, y aerosoles totales que mide la NASA sobre la jurisdicción. No hay medición de polvo en tierra para comprobarlo."
+        muestra="Polvo mineral, como el procedente del Sahara, según el modelo europeo CAMS, y aerosoles totales que mide la NASA sobre la jurisdicción. No hay medición de polvo en tierra para comprobarlo."
         csv={acceso.descarga ? `/api/red-monitoreo/satelite?dato=polvo&mes=${mes}` : undefined}
       />
       <FranjaFuente
@@ -41,7 +41,7 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
       />
       <PeriodoMes ruta="/red-monitoreo/satelite/polvo" mes={mes} primero={PRIMER_MES_POLVO} ultimo={ultimos.polvo} municipio={municipio} />
       <p className="text-sm text-stone-600">
-        Estas cifras son de toda la jurisdicción: las fuentes dan un solo valor para zonas de 40 km o más, donde caben varios municipios{municipio ? `, así que no hay una cifra propia de ${municipio}` : ""}.
+        Estas cifras son de toda la jurisdicción: las fuentes dan un solo valor para zonas de 40 km o más, donde caben varios municipios{municipio ? `; por esta razón, no se dispone de una cifra propia de ${municipio}` : ""}.
       </p>
 
       {!polvo || !maximo ? (
@@ -84,8 +84,8 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
       aerosoles ? (
         <TarjetaTablero icon={Globe} titulo="Aerosoles en toda la columna de aire (NASA)" descripcion="Espesor óptico a 550 nm. La raya negra es el promedio 2001-2020 de cada mes.">
           <p className="mb-3 text-sm text-stone-700">
-            En {nombreMes(aerosoles.mes)} fue de <strong>{n(aerosoles.valor, 2)}</strong>, frente a {n(aerosoles.normal, 2)}, el promedio de {soloMes(aerosoles.mes)} de 2001 a 2020. Cuenta polvo, humo y sal a cualquier altura, no solo lo que se respira.
-            {aerosoles.mes !== mes && ` La NASA todavía no publica ${nombreMes(mes)}.`}
+            En {nombreMes(aerosoles.mes)} fue de <strong>{n(aerosoles.valor, 2)}</strong>, frente a {n(aerosoles.normal, 2)}, el promedio de {soloMes(aerosoles.mes)} de 2001 a 2020. Cuenta polvo, humo y sal a cualquier altura, no solo en el aire que se respira.
+            {aerosoles.mes !== mes && ` La NASA aún no publica ${nombreMes(mes)}.`}
           </p>
           <BarrasMensuales datos={aerosoles.serie.map((x) => ({ mes: x.mes, valor: x.valor, referencia: x.normal }))} unidad="" color="#7c6f9b" decimales={2} />
         </TarjetaTablero>

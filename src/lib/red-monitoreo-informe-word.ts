@@ -161,7 +161,7 @@ export async function informeWord(informe: Informe): Promise<Buffer> {
         ),
       );
     }
-    cuerpo.push(nota("Cada día lleva el mayor ICA entre los contaminantes medidos en la estación. En gris, los días sin dato válido o por fuera del periodo."));
+    cuerpo.push(nota("Cada día presenta el mayor ICA entre los contaminantes medidos en la estación. En gris, los días sin dato válido o por fuera del periodo."));
   }
 
   cuerpo.push(

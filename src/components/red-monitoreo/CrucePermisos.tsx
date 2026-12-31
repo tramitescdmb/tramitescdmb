@@ -77,7 +77,7 @@ export function CrucePermisos({ lugar, puntos, datos, radio, unico = false }: Pr
                   <p className="text-xs text-stone-600">{p.lugar}</p>
                 </div>
                 <p className="text-sm tabular-nums text-stone-700">
-                  Lleva {p.menorQue && "menos de "}{kilos(p.kg)} kg/día{p.admite !== null && `, máximo ${kilos(p.admite)}`}. <strong className="text-stone-900">{balance(p)}</strong>
+                  Carga medida: {p.menorQue && "menos de "}{kilos(p.kg)} kg/día{p.admite !== null && `, máximo ${kilos(p.admite)}`}. <strong className="text-stone-900">{balance(p)}</strong>
                 </p>
                 <ul className="flex flex-wrap gap-1.5">
                   {contar(cerca).map((x) => (

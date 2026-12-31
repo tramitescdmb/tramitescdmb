@@ -202,7 +202,7 @@ export async function consultarDefinicion(d: Definicion): Promise<Resultado> {
     const pares = emparejar(sitios, xs, ys, d.calculo);
     const minimo = minimoPares(d.agrupar, d.continua);
     if (pares.length < minimo) {
-      return { tipo: "sin-cruce", motivo: `Hay muy pocas mediciones que coincidan: ${pares.length}, y se necesitan ${minimo} o más. Amplíe el periodo, elija más estaciones o agrupe de otra forma.` };
+      return { tipo: "sin-cruce", motivo: `Las mediciones coincidentes son insuficientes: ${pares.length}, y se necesitan ${minimo} o más. Amplíe el periodo, elija más estaciones o agrupe de otra forma.` };
     }
     return { tipo: "cruce", pares, relacion: relacion(pares, d.agrupar, d.continua), muestreado: !d.continua };
   }

@@ -22,6 +22,12 @@ function Contenido({ celda }: { celda: Celda }) {
 
 /** Una tabla del análisis con su método y su lectura. */
 export function TarjetaDetalle({ bloque: b }: { bloque: Bloque }) {
+  if (!b.filas.length)
+    return (
+      <TarjetaTablero icon={iconoDe(b.icono)} titulo={b.titulo}>
+        {b.lectura.map((t) => <p key={t} className="text-sm text-stone-700">{t}</p>)}
+      </TarjetaTablero>
+    );
   const tabla = (
     <table className="w-full text-sm tabular-nums">
       <thead className="border-b border-stone-200 text-left text-xs text-stone-600">

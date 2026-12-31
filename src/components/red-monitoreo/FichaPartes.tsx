@@ -81,9 +81,16 @@ export function CumplimientoPuntos({ lugar, municipio, evaluados, rango, periodo
   );
 }
 
-export function UltimaMedicion({ puntos }: { puntos: PuntoPanorama[] }) {
+export function UltimaMedicion({ lugar, puntos }: { lugar: string; puntos: PuntoPanorama[] }) {
+  if (!puntos.length)
+    return (
+      <TarjetaTablero icon={ClipboardCheck} titulo={`Última medición de cada punto en ${lugar}`}>
+        <p className="text-sm text-stone-700">Sin mediciones del aire ni del agua en {lugar} en el periodo.</p>
+      </TarjetaTablero>
+    );
   return (
-    <TarjetaTablero icon={ClipboardCheck} titulo="Última medición de cada punto">
+    <TarjetaTablero icon={ClipboardCheck} titulo={`Última medición de cada punto en ${lugar}`} className="print:break-inside-auto!">
+      <Extenso key={lugar} total={plural(puntos.length, "punto", "puntos")}>
       <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
         {puntos.map((x) => (
           <li key={x.id} className="flex items-center gap-3 border-b border-stone-100 py-2">
@@ -92,6 +99,7 @@ export function UltimaMedicion({ puntos }: { puntos: PuntoPanorama[] }) {
           </li>
         ))}
       </ul>
+      </Extenso>
     </TarjetaTablero>
   );
 }

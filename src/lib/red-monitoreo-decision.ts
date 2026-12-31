@@ -36,7 +36,7 @@ function accionesDe(p: ConCarga, permisos: Permisos | null, km: number): string[
   return [
     `Programar una visita de control aguas arriba de ${p.codigo} (${donde(p)}).`,
     n === null
-      ? "Revisar los permisos de vertimiento que haya aguas arriba de ese punto."
+      ? "Revisar los permisos de vertimiento registrados aguas arriba de ese punto."
       : n
         ? `Revisar ${n === 1 ? "el vertimiento" : `los ${n} vertimientos`} con resolución a ${km} km o menos: si ${n === 1 ? "cumple" : "cumplen"} lo autorizado y si ${n === 1 ? "descarga" : "descargan"} aguas arriba.`
         : `Determinar en la visita el origen de la carga: no hay permisos de vertimiento registrados a ${km} km o menos.`,

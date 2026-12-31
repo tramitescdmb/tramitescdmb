@@ -180,7 +180,7 @@ export function tieneIca(parametro: string): boolean {
   return Object.hasOwn(CORTES_ICA, parametro);
 }
 
-/** Tramo de la norma donde cae la concentración redondeada: cortes (cb, ca) e índice (ib, ia). Null si supera el último. */
+/** Tramo de la norma al que pertenece la concentración redondeada: cortes (cb, ca) e índice (ib, ia). Null si supera el último. */
 export function tramoIca(parametro: string, concentracion: number) {
   const c = Math.round(concentracion);
   const i = CORTES_ICA[parametro]?.findIndex(([, alto]) => c <= alto) ?? -1;

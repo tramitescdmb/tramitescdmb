@@ -51,7 +51,7 @@ async function Sustento() {
         {verTablas && <TablasBase titulo="Tablas y campos de la base del observatorio" tablas={TABLAS_OBSERVATORIO} />}
         <CuerpoOrigen
           partes={[["Análisis", ORIGEN.sismosAnalisis()], ["Sismos", ORIGEN.sismos()], ["Movimiento del suelo", ORIGEN.sismosMovimiento()]]}
-          nota="El catálogo del USGS casi no publica los sismos pequeños; por esta razón, los conteos no incluyen todos los que ocurren. La comparación entre estaciones describe lo medido en el sitio de cada equipo, que depende del suelo y de dónde está instalado; no califica un barrio ni un municipio completo, y no predice sismos."
+          nota="El catálogo del USGS publica solo una fracción de los sismos de menor magnitud; por esta razón, los conteos no incluyen todos los que ocurren. La comparación entre estaciones describe lo medido en el sitio de cada equipo, que depende del tipo de suelo y del sitio de instalación; no califica un barrio ni un municipio completo, y no predice sismos."
         />
       </div>
     </Plegado>
@@ -67,7 +67,7 @@ export default async function AnalisisSismosPage({ searchParams }: { searchParam
     return (
       <div className="space-y-4">
         <TituloVista {...titulo} />
-        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Todavía no se han recibido los registros del observatorio.</p>
+        <p className="rounded-md border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-600">Aún no se han recibido los registros del observatorio.</p>
         <Sustento />
       </div>
     );
@@ -147,7 +147,7 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
                 Debajo del municipio de Los Santos está el Nido Sísmico de Bucaramanga, una zona de actividad sísmica permanente, con sismos cercanos a los 150 km de profundidad (<a href={NIDO} target="_blank" rel="noopener noreferrer" className="font-medium text-cdmb-700 hover:underline">Servicio Geológico Colombiano</a>).
               </p>
             </TarjetaTablero>
-            <TarjetaTablero titulo="Distribución por magnitud" detalle="Magnitud según el USGS. Expresa el tamaño del sismo y es la misma en todos los lugares. En esta zona el catálogo casi no publica sismos menores de 4,0, que sí ocurren.">
+            <TarjetaTablero titulo="Distribución por magnitud" detalle="Magnitud según el USGS. Expresa el tamaño del sismo y es la misma en todos los lugares. En esta zona el catálogo publica muy pocos de los sismos menores de 4,0 que ocurren.">
               <Barras partes={magnitud} />
             </TarjetaTablero>
             <TarjetaTablero titulo="Distribución por movimiento del suelo" detalle="Movimiento máximo de cada sismo en las estaciones, de menor a mayor. El nombre del nivel es una estimación con el dato del instrumento, no con reportes de personas.">

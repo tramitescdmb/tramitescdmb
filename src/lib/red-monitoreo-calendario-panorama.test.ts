@@ -38,7 +38,7 @@ describe("textos de fechas", () => {
 
   it("sin puntos de calor, dice si el periodo es anterior al archivo o posterior al último día", () => {
     const calor = { desde: "2022-01-01", hasta: "2025-12-31" };
-    expect(textoSinCalor("2030-01-01", calor)).toBe("Los puntos de calor del satélite llegan hasta el 31 de diciembre de 2025, antes del periodo elegido.");
-    expect(textoSinCalor("2018-01-01", calor)).toBe("El archivo de puntos de calor de la NASA empieza en 2022.");
+    expect(textoSinCalor("2030-01-01", calor)).toBe("El último registro de puntos de calor del satélite es del 31 de diciembre de 2025, antes del periodo elegido.");
+    expect(textoSinCalor("2018-01-01", calor)).toBe("El archivo de puntos de calor de la NASA inicia en 2022.");
   });
 });

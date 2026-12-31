@@ -43,7 +43,7 @@ describe("inferencias de la minería de datos", () => {
     const mes = [15, 24, 28, 22, 14, 13, 13, 12, 13, 12, 12, 14];
     const { texto, evidencia } = inferir.deMeses({ ...vacia, mes, pMes: prueba(0.001) }, contexto("AIRE", "PM25"))!;
     expect(texto).toContain("hacia la jurisdicción de la CDMB");
-    expect(evidencia.join(" ")).toMatch(/cae el 6\d % de los incendios que detectó el satélite a 300 km o menos de la jurisdicción \(NASA, 2022 a 2025\)/);
+    expect(evidencia.join(" ")).toMatch(/se concentra el 6\d % de los incendios que detectó el satélite a 300 km o menos de la jurisdicción \(NASA, 2022 a 2025\)/);
     expect(texto).not.toContain("Bucaramanga");
   });
 
@@ -58,7 +58,7 @@ describe("inferencias de la minería de datos", () => {
     const c = contexto("AIRE", "PM25");
     const m: Mineria = { ...vacia, desde: "2022-09-03", hasta: "2026-10-31" };
     const semana = inferir.deSemana({ ...m, semana: [17, 18, 19, 19.5, 20, 19, 18.4], pSemana: prueba(0.001) }, c);
-    expect(semana.sintesis).toBe("El promedio de PM2.5 de los domingos es casi igual al de lunes a viernes: no se observa un efecto de fin de semana.");
+    expect(semana.sintesis).toBe("El promedio de PM2.5 de los domingos es similar al de lunes a viernes: no se observa un efecto de fin de semana.");
     expect(semana.evidencia[1]).toBe("De 2022 a 2026, los viernes son los más altos, 20 u, y los lunes los más bajos, 17 u.");
     const lluvia = inferir.deLluvia({ ...m, lluvia: { conLluvia: 8.1, sinLluvia: 10, diasCon: 300, diasSin: 1100, desde: "2022-09-03", hasta: "2026-10-31", p: 0.001, u: 1, z: 3, superioridad: 0.4 } }, c);
     expect(lluvia.sintesis).toBe("De 2022 a 2026, el promedio de PM2.5 es 19 % menor los días con 1 mm de lluvia o más que en los demás días.");
@@ -86,7 +86,7 @@ describe("inferencias de la minería de datos", () => {
     expect(evidencia[1]).toBe("Los meses más altos son marzo de 2024, febrero de 2024, abril de 2024 y enero de 2024.");
     expect(evidencia[2]).toContain("fueron de El Niño");
     // La conclusión se argumenta: qué se esperaría si no influyera y qué se observa.
-    expect(texto).toContain("su proporción entre ellos sería parecida");
+    expect(texto).toContain("su proporción entre ellos sería similar");
   });
 
   it("el texto visible no usa pruebas ni símbolos estadísticos", () => {

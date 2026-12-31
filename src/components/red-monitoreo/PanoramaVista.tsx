@@ -226,8 +226,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
       <PanoramaDetalle {...{ vista, elegido, municipios, puntos, prioridades, rangoAgua, rangoLluvia, rangoIncendios, periodo, interno, permisos }} punto={enCarga ? punto : undefined} radio={{ km, cambiar: setKm }} pasos={{ paso, cambiar: setPaso }} recorridos={recorridos} inicio={inicio} pasado={pasado} extras={enCarga ? extras : []} frasesCarga={interpretaciones[elegido ?? ""]?.carga ?? []} />
     </div>
   );
-    const puntosLugar = puntos.filter((p) => elegido && p.municipio === elegido);
-  const evaluados = prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio));
+    const evaluados = prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio));
   const cargaLugar = { lugar, puntos: puntos.filter((p) => (elegido ? p.municipio === elegido : p.municipio)), frases: interpretaciones[elegido ?? ""]?.carga ?? [], interno, conMunicipio: !elegido, conLectura: true };
   const deSismos = sismos?.[elegido ?? ""];
   return (
@@ -337,7 +336,7 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           )}
         </div>
         {enCarga && !punto && <PuntosCarga conTramites={permisos !== null} puntos={puntos.filter((p) => !elegido || p.municipio === elegido)} alElegir={(p) => elegir(p.municipio, p)} />}
-        {enCaudal ? (filasAforo.length ? <PanelCaudal filas={filasAforo} fila={aforo} cerca={concesiones} km={km} alCambiar={setKm} alElegir={(p) => setTocado(p?.id ?? null)} volver={lugar} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">Ninguna muestra de estas fechas trae caudal.</p>) : enAvance ? (base ? <PanelAvance puntos={deAvance} punto={conAvance} anios={anios} base={base} actual={avance.actual} alCambiar={setAnioElegido} alElegir={(p) => setTocado(p?.id ?? null)} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">No hay un año anterior con los mismos puntos y parámetros. Elija arriba un periodo más reciente.</p>) : enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} proximos={proximos} alVolver={() => setZonaId(null)} /> : <PanelZonas vacias={!zonas.length} todas={delLugar} evaluados={alDia.prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} />) : cruce ? <PuntoCarga punto={cruce} nota={cruce.admite === null ? sinLimite(punto!.carga!) : null} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={lugar} /> :
+        {enCaudal ? (filasAforo.length ? <PanelCaudal filas={filasAforo} fila={aforo} cerca={concesiones} km={km} alCambiar={setKm} alElegir={(p) => setTocado(p?.id ?? null)} volver={lugar} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">Sin muestras con caudal en el periodo.</p>) : enAvance ? (base ? <PanelAvance puntos={deAvance} punto={conAvance} anios={anios} base={base} actual={avance.actual} alCambiar={setAnioElegido} alElegir={(p) => setTocado(p?.id ?? null)} /> : <p className="flex-1 px-4 py-3 text-sm text-stone-700">No hay un año anterior con los mismos puntos y parámetros. Elija arriba un periodo más reciente.</p>) : enZonas ? (zona ? <PanelZona zona={zona} tramites={deZona} proximos={proximos} alVolver={() => setZonaId(null)} /> : <PanelZonas vacias={!zonas.length} todas={delLugar} evaluados={alDia.prioridades.filter((p) => (elegido ? p.municipio === elegido : p.municipio)).length} nivel={nivel} alFiltrar={setNivel} />) : cruce ? <PuntoCarga punto={cruce} nota={cruce.admite === null ? sinLimite(punto!.carga!) : null} cerca={cerca} km={km} alCambiar={setKm} alVolver={() => elegir(elegido)} alVerTodos={verPaso3} volver={lugar} /> :
         <dl className="flex-1 divide-y divide-stone-100">
           {(cifras[elegido ?? ""] ?? []).filter((d) => vista === "relieve" || (d.vista === vista && !(enCarga && hayCarga))).map((d) => (
             <div key={d.rotulo} className="flex items-stretch gap-3 px-4 py-2.5">
@@ -380,9 +379,9 @@ export function PanoramaVista({ malla, nombres, puntos, municipios, total, cifra
           { nombre: "Situación por tema", icono: "Interpretación", contenido: <ResumenTemas pasado={pasado} lugar={lugar} periodo={fechas.relieve} temas={temas} alAbrir={(k) => { verTema(k); marco.current?.scrollIntoView({ behavior: "smooth" }); }} /> },
           { nombre: "Estado por municipio", icono: "Municipio", contenido: <PanoramaTabla p={{ total, municipios, periodo, textoPeriodo: fechas.relieve, rangoAgua, rangoLluvia, lluviaPedida, rangoIncendios }} vista={vista} elegido={elegido} alElegir={elegir} /> },
           { nombre: "Interpretación de los datos", icono: "Interpretación", contenido: <InterpretacionLugar lugar={lugar} lecturas={interpretaciones[elegido ?? ""]} fechas={fechas} /> },
-          ...(evaluados.length && rangoAgua ? [{ nombre: "Cumplimiento por punto", icono: "Objetivos de calidad", contenido: <CumplimientoPuntos lugar={lugar} municipio={elegido} evaluados={evaluados} rango={rangoAgua} periodo={periodo} max={elegido ? Infinity : MAX_PUNTOS} /> }] : []),
-          ...(cargaLugar.puntos.some((x) => x.carga) ? [{ nombre: "Carga contaminante", contenido: <CargaLugar parte="comparacion" {...cargaLugar} /> }, { nombre: "Cálculo de la carga", icono: "Fórmula", contenido: <CargaLugar parte="calculo" {...cargaLugar} /> }] : []),
-          ...(puntosLugar.length ? [{ nombre: "Última medición de cada punto", icono: "Último día con datos", contenido: <UltimaMedicion puntos={puntosLugar} /> }] : []),
+          { nombre: "Cumplimiento por punto", icono: "Objetivos de calidad", contenido: <CumplimientoPuntos lugar={lugar} municipio={elegido} evaluados={evaluados} rango={rangoAgua} periodo={periodo} max={elegido ? Infinity : MAX_PUNTOS} /> },
+          { nombre: "Carga contaminante", contenido: <CargaLugar parte="comparacion" {...cargaLugar} /> }, { nombre: "Cálculo de la carga", icono: "Fórmula", contenido: <CargaLugar parte="calculo" {...cargaLugar} /> },
+          { nombre: "Última medición de cada punto", icono: "Último día con datos", contenido: <UltimaMedicion lugar={lugar} puntos={cargaLugar.puntos} /> },
           ...(deSismos ? [{ nombre: "Sismos", icono: "Sismos", contenido: deSismos }] : []),
           ...extras,
         ]}
