@@ -7,17 +7,16 @@ import path from "node:path";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
-import { CONTAMINANTES_PUBLICOS, KM_SISMOS, ultimoMesCompleto, type MesEstacion } from "@/lib/ambiente";
+import { CONTAMINANTES_PUBLICOS, ultimoMesCompleto, type MesEstacion } from "@/lib/ambiente";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { puntoEnGeometria, type GeometriaPoligono } from "@/lib/jurisdiccion-cdmb";
-import { distanciaM } from "@/lib/negocios-verdes-medir";
 import { verificarSesion } from "@/lib/permisos";
-import { calcularIca, categoriaIca, FRACCION_MES, HORAS_MINIMAS, sumarDias } from "@/lib/red-monitoreo";
+import { calcularIca, CATEGORIAS_ICA, categoriaIca, FRACCION_MES, HORAS_MINIMAS, sumarDias } from "@/lib/red-monitoreo";
 import { repetidasDe } from "@/lib/red-monitoreo-calidad";
 import { catalogoRed, ETIQUETA_CACHE } from "@/lib/red-monitoreo-datos";
-import { diasDelMes } from "@/lib/red-monitoreo-satelite-calculos";
-import { lluviaMeses, ultimosMeses } from "@/lib/red-monitoreo-satelite";
-import { diaColombia, lugarEnEspanol } from "@/lib/red-monitoreo-sismos";
+import { diasDelMes, mesesEntre, sumarMeses } from "@/lib/red-monitoreo-satelite-calculos";
+import { lluviaMeses, lluviaZonaPorMes, ultimosMeses } from "@/lib/red-monitoreo-satelite";
+import { diaColombia } from "@/lib/red-monitoreo-sismos";
 import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
 import territorio from "@/lib/red-monitoreo-territorio.json";
 
@@ -38,9 +37,13 @@ export type EstacionAire = {
   ica: { valor: number; categoria: string; fondo: string; texto: string; fecha: string } | null;
   /** Promedio del mes de cada contaminante; null si faltan días o si el dato está en revisión. */
   promedios: { nombre: string; valor: number | null }[];
+  /** Cuántos días del mes quedaron en cada categoría del índice. */
+  dias: { categoria: string; fondo: string; dias: number }[];
+  /** Promedio de cada uno de los últimos 12 meses, en el orden de `meses`; null si faltan días o el dato está en revisión. */
+  historia: { nombre: string; valores: (number | null)[] } | null;
   enRevision: boolean;
 };
-export type ResumenAire = { mes: string; estaciones: EstacionAire[] };
+export type ResumenAire = { mes: string; meses: string[]; estaciones: EstacionAire[] };
 
 export const resumenAire = unstable_cache(
   async (): Promise<ResumenAire | null> => {
@@ -52,63 +55,80 @@ export const resumenAire = unstable_cache(
     // Solo lo reciente: si el último mes está a medias, se usa el anterior.
     const filas = await db.$queryRaw<MesEstacion[]>`
       SELECT "estacionId", "parametro", to_char("fecha", 'YYYY-MM') AS mes, avg("valor")::float8 AS promedio, count(*)::int AS dias FROM "MonitoreoDato"
-      WHERE "estacionId" LIKE 'AIRE:%' AND "parametro" = ANY(${bases}::text[]) AND "fecha" > ${sumarDias(ultimo, -100)}::date
+      WHERE "estacionId" LIKE 'AIRE:%' AND "parametro" = ANY(${bases}::text[]) AND "fecha" > ${sumarDias(ultimo, -430)}::date
         AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})
       GROUP BY 1, 2, 3`;
     const mes = ultimoMesCompleto(filas, diasDelMes, FRACCION_MES);
     if (!mes) return null;
-    const rango = { desde: `${mes}-01`, hasta: `${mes}-${diasDelMes(mes)}` };
+    const meses = mesesEntre(sumarMeses(mes, -11), mes);
+    const fin = (m: string) => `${m}-${diasDelMes(m)}`;
     const [diarios, repetidas] = await Promise.all([
       db.$queryRaw<{ estacionId: string; parametro: string; fecha: string; valor: number }[]>`
-        SELECT DISTINCT ON ("estacionId", "parametro") "estacionId", "parametro", to_char("fecha", 'YYYY-MM-DD') AS fecha, "valor" FROM "MonitoreoDato"
-        WHERE "estacionId" LIKE 'AIRE:%' AND "parametro" = ANY(${indices}::text[]) AND "fecha" BETWEEN ${rango.desde}::date AND ${rango.hasta}::date
-          AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})
-        ORDER BY "estacionId", "parametro", "fecha" DESC`,
-      repetidasDe(rango, null, null),
+        SELECT "estacionId", "parametro", to_char("fecha", 'YYYY-MM-DD') AS fecha, "valor" FROM "MonitoreoDato"
+        WHERE "estacionId" LIKE 'AIRE:%' AND "parametro" = ANY(${indices}::text[]) AND "fecha" BETWEEN ${`${mes}-01`}::date AND ${fin(mes)}::date
+          AND ("horas" IS NULL OR "horas" >= ${HORAS_MINIMAS})`,
+      repetidasDe({ desde: `${meses[0]}-01`, hasta: fin(mes) }, null, null),
     ]);
-    // Dos estaciones con los mismos valores: no se sabe de cuál son, así que ninguna se publica hasta verificarlas.
-    const porRevisar = new Set(repetidas.flatMap((r) => [r.a, r.b]));
+    // Dos estaciones con los mismos valores: no se sabe de cuál son, así que ese mes no se publica para ninguna.
+    const porRevisar = (id: string, m: string) => repetidas.some((r) => (r.a === id || r.b === id) && r.desde <= fin(m) && r.hasta >= `${m}-01`);
+    const promedio = (id: string, parametro: string, m: string) => {
+      const f = filas.find((x) => x.estacionId === id && x.parametro === parametro && x.mes === m);
+      return f && f.dias >= FRACCION_MES * diasDelMes(m) && !porRevisar(id, m) ? f.promedio : null;
+    };
     return {
       mes,
+      meses,
       estaciones: estaciones.flatMap((e): EstacionAire[] => {
-        const suyas = filas.filter((f) => f.estacionId === e.id && f.mes === mes);
-        if (!suyas.length || e.latitud === null || e.longitud === null) return [];
-        const enRevision = porRevisar.has(e.id);
-        const propios = enRevision ? [] : diarios.filter((d) => d.estacionId === e.id);
-        const fecha = propios.reduce((m, d) => (d.fecha > m ? d.fecha : m), "");
+        if (!filas.some((f) => f.estacionId === e.id && f.mes === mes) || e.latitud === null || e.longitud === null) return [];
+        const enRevision = porRevisar(e.id, mes);
         // La norma informa el índice más alto entre los contaminantes del mismo día.
-        const valor = propios.filter((d) => d.fecha === fecha).reduce<number | null>((m, d) => Math.max(m ?? 0, calcularIca(d.parametro, d.valor) ?? 0), null);
+        const porDia = new Map<string, number>();
+        for (const d of enRevision ? [] : diarios) {
+          if (d.estacionId !== e.id) continue;
+          const v = calcularIca(d.parametro, d.valor);
+          if (v !== null) porDia.set(d.fecha, Math.max(porDia.get(d.fecha) ?? 0, v));
+        }
+        const fecha = [...porDia.keys()].sort().at(-1);
+        const valor = fecha ? porDia.get(fecha)! : null;
         const categoria = valor === null ? null : categoriaIca(valor);
+        const serie = CONTAMINANTES_PUBLICOS.map((c) => ({ nombre: c.nombre, valores: meses.map((m) => promedio(e.id, c.base, m)) })).find((x) => x.valores.some((v) => v !== null));
+        const cuenta = [...porDia.values()].map((v) => categoriaIca(v)?.nombre);
         return [{
           nombre: e.nombre,
           municipio: e.municipio,
           lat: e.latitud,
           lon: e.longitud,
-          ica: categoria && { valor: valor!, categoria: categoria.nombre, fondo: categoria.fondo, texto: categoria.texto, fecha },
-          promedios: CONTAMINANTES_PUBLICOS.map((c) => {
-            const f = suyas.find((x) => x.parametro === c.base);
-            return { nombre: c.nombre, valor: !enRevision && f && f.dias >= FRACCION_MES * diasDelMes(mes) ? f.promedio : null };
-          }),
+          ica: categoria && { valor: valor!, categoria: categoria.nombre, fondo: categoria.fondo, texto: categoria.texto, fecha: fecha! },
+          promedios: CONTAMINANTES_PUBLICOS.map((c) => ({ nombre: c.nombre, valor: promedio(e.id, c.base, mes) })),
+          dias: CATEGORIAS_ICA.map((c) => ({ categoria: c.nombre, fondo: c.fondo, dias: cuenta.filter((n) => n === c.nombre).length })).filter((c) => c.dias > 0),
+          historia: serie ?? null,
           enRevision,
         }];
       }),
     };
   },
-  ["ambiente-aire-1"],
+  ["ambiente-aire-2"],
   { revalidate: DIA, tags: [ETIQUETA_CACHE] },
 );
 
-export type ResumenLluvia = { mes: string; mm: number; normal: number };
+export type Lluvia = { mm: number; normal: number };
+export type ResumenLluvia = Lluvia & { mes: string; municipios: ({ municipio: string } & Lluvia)[]; meses: ({ mes: string } & Lluvia)[] };
 
 /** Si la fuente no responde se lanza un error, para no guardar el vacío todo el día. */
 const lluviaGuardada = unstable_cache(
   async (): Promise<ResumenLluvia> => {
     const { lluvia: mes } = await ultimosMeses();
-    const l = await lluviaMeses(mes, mes);
-    if (!l) throw new Error("Sin lluvia del mes");
-    return { mes, mm: l.total.mm, normal: l.total.normal };
+    const [l, meses] = await Promise.all([lluviaMeses(mes, mes), lluviaZonaPorMes(sumarMeses(mes, -11), mes)]);
+    if (!l || !meses) throw new Error("Sin lluvia del mes");
+    return {
+      mes,
+      mm: l.total.mm,
+      normal: l.total.normal,
+      municipios: l.municipios.filter((m) => m.meses > 0).map(({ municipio, mm, normal }) => ({ municipio, mm, normal })),
+      meses,
+    };
   },
-  ["ambiente-lluvia-1"],
+  ["ambiente-lluvia-2"],
   { revalidate: DIA },
 );
 const ESPERA = 10 * 60_000;
@@ -124,21 +144,27 @@ export async function resumenLluvia(): Promise<ResumenLluvia | null> {
   }
 }
 
-export type SismoPublico = { fecha: string; magnitud: number; profundidad: number; lugar: string; lat: number; lon: number };
-const SISMOS_MOSTRADOS = 20;
-const BUCARAMANGA: [number, number] = [7.119, -73.122];
+export type SismoPublico = { fecha: string; magnitud: number; profundidad: number; municipio: string; lat: number; lon: number };
+export type ResumenSismos = { desde: string; hasta: string; sismos: SismoPublico[]; municipios: { municipio: string; sismos: number }[] };
 
-/** Los más recientes del catálogo del USGS cerca de Bucaramanga. Nada de las estaciones: ni su nombre, ni su ubicación, ni lo que registraron. */
-export const resumenSismos = cache(async (): Promise<{ hasta: string; sismos: SismoPublico[] } | null> => {
+/** Los del catálogo del USGS con epicentro en los 13 municipios. Nada de las estaciones: ni su nombre, ni su ubicación, ni lo que registraron. */
+export const resumenSismos = cache(async (): Promise<ResumenSismos | null> => {
   const envio = await leerSismos();
   if (!envio) return null;
+  const zonas = leerCapa<{ nombre: string }, GeometriaPoligono>("municipios_cdmb.geojson");
+  const sismos = envio.sismos
+    .flatMap((s): SismoPublico[] => {
+      const municipio = zonas.find((z) => puntoEnGeometria(s.latitud, s.longitud, z.geometry))?.properties.nombre;
+      return municipio ? [{ fecha: s.fecha, magnitud: s.magnitud, profundidad: s.profundidad, municipio, lat: s.latitud, lon: s.longitud }] : [];
+    })
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const cuenta = new Map<string, number>();
+  for (const s of sismos) cuenta.set(s.municipio, (cuenta.get(s.municipio) ?? 0) + 1);
   return {
+    desde: envio.desde,
     hasta: diaColombia(envio.generado),
-    sismos: envio.sismos
-      .filter((s) => distanciaM(BUCARAMANGA, [s.latitud, s.longitud]) <= KM_SISMOS * 1000)
-      .sort((a, b) => b.fecha.localeCompare(a.fecha))
-      .slice(0, SISMOS_MOSTRADOS)
-      .map((s) => ({ fecha: s.fecha, magnitud: s.magnitud, profundidad: s.profundidad, lugar: lugarEnEspanol(s.lugar), lat: s.latitud, lon: s.longitud })),
+    sismos,
+    municipios: [...cuenta].map(([municipio, n]) => ({ municipio, sismos: n })).sort((a, b) => b.sismos - a.sismos || a.municipio.localeCompare(b.municipio, "es")),
   };
 });
 
@@ -188,6 +214,12 @@ export const areasPublicas = () =>
     .filter((f) => f.properties.administra === "CDMB")
     .map(({ properties: p }) => ({ nombre: p.nombre === "UMPALA - CAÑON DEL CHICAMOCHA" ? "Umpalá - Cañón del Chicamocha" : p.nombre, categoria: CATEGORIA_AREA[p.tipo] ?? p.tipo }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")));
+
+/** Páramo y área protegida de cada municipio, en hectáreas; solo los que tienen alguno. */
+export const NATURALEZA_MUNICIPIOS = Object.entries(territorio.municipios)
+  .map(([municipio, m]) => ({ municipio, paramo: m.paramo, protegida: m.protegida, total: m.conservacion, parte: m.conservacion / m.hectareas }))
+  .filter((m) => m.total >= 1)
+  .sort((a, b) => b.total - a.total);
 
 const suma = (k: "paramo" | "protegida" | "conservacion") => Object.values(territorio.municipios).reduce((t, m) => t + m[k], 0);
 /** Hectáreas dentro de la jurisdicción. Páramo y área protegida se cruzan: `total` cuenta una sola vez lo que está en las dos. */

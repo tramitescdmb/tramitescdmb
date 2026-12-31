@@ -8,7 +8,6 @@ import { FOTOS_AMBIENTE, rutaFoto, type ModuloAmbiente } from "@/lib/ambiente";
 export function FotoModulo({ modulo }: { modulo: ModuloAmbiente }) {
   const [quieta, setQuieta] = useState(false);
   const f = FOTOS_AMBIENTE[modulo];
-  if (!f) return null;
   return (
     <figure className="mt-3">
       <div className="relative overflow-hidden rounded-xl">
@@ -21,16 +20,8 @@ export function FotoModulo({ modulo }: { modulo: ModuloAmbiente }) {
       <figcaption className="mt-1 text-xs text-stone-500">
         {f.titulo}. Foto:{" "}
         <a href={f.enlace} target="_blank" rel="noreferrer" className="underline">
-          {f.autor}
+          CDMB
         </a>
-        {f.licencia && (
-          <>
-            ,{" "}
-            <a href={f.licencia.url} target="_blank" rel="noreferrer" className="underline">
-              {f.licencia.nombre}
-            </a>
-          </>
-        )}
         .
       </figcaption>
     </figure>

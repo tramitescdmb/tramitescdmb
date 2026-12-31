@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { cifra, Entrada, Nota, PaginaAmbiente, SinDatos, Tarjeta } from "@/components/ambiente/PaginaAmbiente";
+import { Barras, Columnas } from "@/components/ambiente/Graficas";
+import { cifra, Entrada, mayuscula, Nota, PaginaAmbiente, SinDatos, Tarjeta } from "@/components/ambiente/PaginaAmbiente";
 import { frenteANormal } from "@/lib/ambiente";
 import { resumenLluvia } from "@/lib/ambiente-datos";
-import { nombreMes, soloMes } from "@/lib/red-monitoreo-satelite-calculos";
+import { mesCorto, nombreMes, soloMes } from "@/lib/red-monitoreo-satelite-calculos";
 
 export const metadata: Metadata = { title: "Clima" };
 
@@ -33,13 +34,41 @@ const contenido = async () => {
           </dl>
         </Tarjeta>
         <div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/ambiente/img/clima.svg" alt="" className="w-full rounded-xl" />
           <Nota>Un milímetro (mm) de lluvia es un litro de agua sobre cada metro cuadrado de terreno.</Nota>
           <Nota>«Lo normal» es el promedio de lluvia de ese mes entre 1991 y 2020.</Nota>
           <Nota>Es una estimación del satélite de la NASA para toda la jurisdicción, ajustada con los promedios del IDEAM, el Instituto de Hidrología, Meteorología y Estudios Ambientales.</Nota>
         </div>
       </div>
+      <Tarjeta className="mt-6 sm:p-6">
+        <h2 className="text-xl font-bold text-cdmb-900">Los últimos 12 meses</h2>
+        <p className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-stone-600">
+          {[
+            { nombre: "Lo que llovió (mm)", color: "#2f8fd0" },
+            { nombre: "Lo normal (mm)", color: "#a9bccb" },
+          ].map((x) => (
+            <span key={x.nombre} className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm" style={{ background: x.color }} aria-hidden />
+              {x.nombre}
+            </span>
+          ))}
+        </p>
+        <div className="mt-4">
+          <Columnas
+            rotulos={lluvia.meses.map((m) => mesCorto(m.mes))}
+            series={[
+              { nombre: "Lluvia", color: "#2f8fd0", valores: lluvia.meses.map((m) => m.mm) },
+              { nombre: "Normal", color: "#a9bccb", valores: lluvia.meses.map((m) => m.normal) },
+            ]}
+          />
+        </div>
+      </Tarjeta>
+      <Tarjeta className="mt-6 sm:p-6">
+        <h2 className="text-xl font-bold text-cdmb-900">{mayuscula(soloMes(lluvia.mes)!)} en cada municipio</h2>
+        <p className="mt-1 text-sm text-stone-600">La barra es lo que llovió y la raya, lo normal.</p>
+        <div className="mt-4 gap-x-10 sm:columns-2 [&_li]:break-inside-avoid">
+          <Barras color="#2f8fd0" unidad="mm" filas={[...lluvia.municipios].sort((a, b) => b.mm - a.mm).map((m) => ({ nombre: m.municipio, valor: m.mm, marca: m.normal, detalle: frenteANormal(m.mm, m.normal) }))} />
+        </div>
+      </Tarjeta>
     </>
   );
 };

@@ -118,6 +118,19 @@ export function lluviaMeses(desde: string, hasta: string) {
   });
 }
 
+/** La estimación de toda la jurisdicción, mes por mes; los meses sin dato del satélite no salen. */
+export function lluviaZonaPorMes(desde: string, hasta: string) {
+  return intentar("la NASA", async () => {
+    const celdas = base.lluvia;
+    const series = await leerCeldas(IMERG, "IMERG_PRECTOT", celdas.map((c): Celda => [c.i, c.j]), indice(desde, 1998), indice(hasta, 1998));
+    const pesos = celdas.map(pesoDe);
+    return mesesEntre(desde, hasta).flatMap((mes, k) => {
+      const mm = ponderado(series.map((s, i) => [s[k] >= 0 ? s[k] * diasDelMes(mes) * celdas[i].factor[numeroMes(mes)] : NaN, pesos[i]]));
+      return Number.isFinite(mm) ? [{ mes, mm, normal: ponderado(celdas.map((c, i) => [c.normal[numeroMes(mes)], pesos[i]])) }] : [];
+    });
+  });
+}
+
 /** La misma estimación, mes por mes y municipio por municipio. */
 export function lluviaPorMes(desde: string, hasta: string) {
   return intentar("la NASA", async () => {

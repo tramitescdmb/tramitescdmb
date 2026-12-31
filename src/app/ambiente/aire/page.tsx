@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { Columnas } from "@/components/ambiente/Graficas";
 import { MapaAmbiente } from "@/components/ambiente/MapaAmbiente";
 import { cifra, DosColumnas, Entrada, Nota, PaginaAmbiente, SinDatos, Tarjeta } from "@/components/ambiente/PaginaAmbiente";
 import { resumenAire } from "@/lib/ambiente-datos";
 import { fechaTexto } from "@/lib/red-monitoreo-formato";
-import { nombreMes } from "@/lib/red-monitoreo-satelite-calculos";
+import { mesCorto, nombreMes } from "@/lib/red-monitoreo-satelite-calculos";
 
 export const metadata: Metadata = { title: "Aire" };
 
@@ -54,6 +55,24 @@ const contenido = async () => {
                     ))}
                   </dl>
                 )}
+                {e.dias.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-xs text-stone-500">Días de {mes} según la calidad del aire</p>
+                    <div className="mt-1 flex h-3 overflow-hidden rounded-sm" aria-hidden>
+                      {e.dias.map((d) => (
+                        <span key={d.categoria} style={{ flexGrow: d.dias, background: d.fondo }} />
+                      ))}
+                    </div>
+                    <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-700">
+                      {e.dias.map((d) => (
+                        <li key={d.categoria} className="flex items-center gap-1.5">
+                          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: d.fondo }} aria-hidden />
+                          {d.categoria}: {d.dias}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </Tarjeta>
             </li>
           ))}
@@ -64,6 +83,25 @@ const contenido = async () => {
         </Nota>
         <Nota>Fuente: estaciones de calidad del aire de la CDMB.</Nota>
       </DosColumnas>
+      {aire.estaciones.some((e) => e.historia) && (
+        <>
+          <h2 className="mt-8 text-2xl font-bold text-cdmb-900">Los últimos 12 meses</h2>
+          <p className="mt-1 text-sm text-stone-600">Promedio de cada mes en µg/m³. Un mes sin barra no tiene datos suficientes o está en revisión.</p>
+          <div className="mt-3 grid gap-4 lg:grid-cols-2">
+            {aire.estaciones.map(
+              (e) =>
+                e.historia && (
+                  <Tarjeta key={e.nombre}>
+                    <h3 className="mb-2 font-semibold text-stone-900">
+                      {e.nombre} <span className="font-normal text-stone-500">· {e.historia.nombre}</span>
+                    </h3>
+                    <Columnas rotulos={aire.meses.map(mesCorto)} series={[{ nombre: e.historia.nombre, color: "#4f9e8f", valores: e.historia.valores }]} />
+                  </Tarjeta>
+                ),
+            )}
+          </div>
+        </>
+      )}
     </>
   );
 };
