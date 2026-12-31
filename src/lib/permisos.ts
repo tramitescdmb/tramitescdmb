@@ -54,7 +54,7 @@ export type PermisosUsuario = {
   ocultosEnMenu?: Set<ModuloMenu>;
 };
 
-export type ModuloMenu = ModuloAplicativo | "MEMORANDOS";
+export type ModuloMenu = ModuloAplicativo | "MEMORANDOS" | "INSTRUMENTOS";
 
 /** El módulo se muestra en el menú, el Dashboard y los avisos (además del acceso propio de cada módulo). */
 export function enMenu(permisos: PermisosUsuario, modulo: ModuloMenu): boolean {
@@ -367,6 +367,7 @@ export const obtenerPermisosUsuario = cache(async (userId: string): Promise<Perm
     ocultosEnMenu: new Set<ModuloMenu>([
       ...(Object.keys(visiblesGlobal) as ModuloAplicativo[]).filter((m) => !visiblesGlobal[m]),
       ...(config.memorandosVisibleFuncionarios === false ? (["MEMORANDOS"] as const) : []),
+      ...(config.instrumentosVisibleFuncionarios === false ? (["INSTRUMENTOS"] as const) : []),
     ]),
   };
 });
@@ -1123,14 +1124,19 @@ export function puedeEditarFormatosVisita(permisos: PermisosUsuario): boolean {
   return permisos.esAdmin || permisos.cargos.has(CARGO_SUBDIRECTOR_SEYCA);
 }
 
+/** Con la casilla del módulo apagada en /admin/modulos solo entra el administrador, por la dirección. */
+const instrumentosCerrado = (permisos: PermisosUsuario) => !permisos.esAdmin && !enMenu(permisos, "INSTRUMENTOS");
+
 /** Consultar la tasa retributiva facturada y el liquidador. Trae valores y NIT: no se abre a todos los funcionarios. */
 export function puedeVerTasaRetributiva(permisos: PermisosUsuario): boolean {
+  if (instrumentosCerrado(permisos)) return false;
   if (tienePermiso(permisos, "tasaRetributiva.consulta", "LEER")) return true;
   return permisos.esAdmin || permisos.cargos.has(CARGO_SUBDIRECTOR_SEYCA);
 }
 
 /** Cargar los informes de tasa retributiva de un año. */
 export function puedeCargarTasaRetributiva(permisos: PermisosUsuario): boolean {
+  if (instrumentosCerrado(permisos)) return false;
   if (tienePermiso(permisos, "tasaRetributiva.consulta", "ACTUALIZAR")) return true;
   return permisos.esAdmin;
 }

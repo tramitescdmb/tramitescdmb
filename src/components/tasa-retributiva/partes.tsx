@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Droplets } from "lucide-react";
 import { AccesoRestringido } from "@/components/AccesoRestringido";
+import { NOMBRE_INSTRUMENTOS } from "@/lib/instrumentos";
 import { numero, pesosCortos } from "@/lib/tasa-retributiva";
 
 /** DBO5 y SST conservan su color en todas las pantallas del módulo. */
@@ -9,7 +10,7 @@ export const COLOR_DBO5 = "rgb(var(--marca-400))";
 export const COLOR_SST = "#4f8fd9";
 
 export function SinAccesoTasa() {
-  return <AccesoRestringido titulo="Tasa retributiva" quien="administrador o persona autorizada" volverHref="/" volverLabel="Volver al inicio" />;
+  return <AccesoRestringido titulo={NOMBRE_INSTRUMENTOS} quien="administrador o persona autorizada" volverHref="/" volverLabel="Volver al inicio" />;
 }
 
 export function SinDatosTasa({ cargar }: { cargar: boolean }) {

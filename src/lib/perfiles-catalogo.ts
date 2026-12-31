@@ -1,3 +1,5 @@
+import { NOMBRE_INSTRUMENTOS } from "@/lib/instrumentos";
+
 export const ACCIONES = ["LEER", "CREAR", "ACTUALIZAR", "ELIMINAR"] as const;
 export type Accion = (typeof ACCIONES)[number];
 
@@ -22,7 +24,7 @@ export const ETIQUETA_MODULO_PERFIL: Record<ModuloPerfil, string> = {
   SINCA: "SINCA 1.0",
   NEGOCIOS_VERDES: "Negocios Verdes",
   RED_MONITOREO: "Red de monitoreo",
-  TASA_RETRIBUTIVA: "Tasa retributiva",
+  TASA_RETRIBUTIVA: NOMBRE_INSTRUMENTOS,
 };
 
 export type Funcionalidad = {

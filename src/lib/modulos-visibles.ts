@@ -1,4 +1,5 @@
 import { NOMBRE_AMBIENTE } from "@/lib/ambiente";
+import { NOMBRE_INSTRUMENTOS } from "@/lib/instrumentos";
 
 export type CampoVisibilidadModulo =
   | "tramitesVisibleFuncionarios"
@@ -12,7 +13,8 @@ export type CampoVisibilidadModulo =
   | "redMonitoreoVisibleFuncionarios"
   | "redMonitoreoSitioPublico"
   | "ambienteSitioPublico"
-  | "pqrsdSitioPublico";
+  | "pqrsdSitioPublico"
+  | "instrumentosVisibleFuncionarios";
 
 export const MODULOS_CONFIGURABLES: { campo: CampoVisibilidadModulo; nombre: string; efecto: string }[] = [
   {
@@ -62,6 +64,12 @@ export const MODULOS_CONFIGURABLES: { campo: CampoVisibilidadModulo; nombre: str
     nombre: "Negocios Verdes — Sitio público",
     efecto:
       "Marcado: la ciudadanía puede consultar el directorio en /negocios-verdes sin iniciar sesión (solo negocios publicados y solo sus datos públicos). Desmarcado: el sitio muestra «Sitio en preparación»; quienes tienen acceso al panel lo ven en vista previa.",
+  },
+  {
+    campo: "instrumentosVisibleFuncionarios",
+    nombre: NOMBRE_INSTRUMENTOS,
+    efecto:
+      "Reúne la consulta de la tasa retributiva y su liquidador. Desmarcado: el módulo desaparece del menú y se bloquea para todos menos administradores, aunque tengan un rol de tasa retributiva. Los datos cargados se conservan.",
   },
   {
     campo: "redMonitoreoVisibleFuncionarios",

@@ -15,6 +15,8 @@
 
 import { GUIAS_RED } from "@/lib/asistente/guias-red-monitoreo";
 
+import { NOMBRE_INSTRUMENTOS } from "@/lib/instrumentos";
+
 export type ModuloAyuda =
   | "GENERAL"
   | "TRAMITES"
@@ -76,7 +78,7 @@ export const NOMBRE_MODULO: Record<ModuloAyuda, string> = {
   MEMORANDOS: "Memorandos",
   NEGOCIOS_VERDES: "Negocios Verdes",
   RED_MONITOREO: "Red de monitoreo",
-  TASA_RETRIBUTIVA: "Tasa retributiva",
+  TASA_RETRIBUTIVA: NOMBRE_INSTRUMENTOS,
   ADMIN: "Administración",
 };
 
@@ -966,9 +968,9 @@ export const GUIAS: Guia[] = [
       "qué es el factor regional",
       "cuánta carga contaminante vierte un usuario",
     ],
-    claves: ["tasa", "retributiva", "liquidador", "vertimiento", "carga", "dbo5", "sst", "factor", "regional"],
+    claves: ["instrumentos", "economicos", "tasa", "retributiva", "liquidador", "vertimiento", "carga", "dbo5", "sst", "factor", "regional"],
     respuesta:
-      "«Tasa retributiva» muestra lo facturado en el año por verter a las corrientes: por usuario, por punto y por municipio. Cada punto explica su cálculo paso a paso. El liquidador hace la misma cuenta con los datos que se escriban y no cambia lo facturado.",
+      "La tasa retributiva está en el módulo «Instrumentos económicos». Muestra lo facturado en el año por verter a las corrientes: por usuario, por punto y por municipio. Cada punto explica su cálculo paso a paso. El liquidador hace la misma cuenta con los datos que se escriban y no cambia lo facturado.",
     pasos: [
       "Abra el «Tablero» para ver el total del año, y elija un municipio si quiere ver solo ese.",
       "En «Usuarios y puntos», busque por nombre o NIT y abra el usuario.",

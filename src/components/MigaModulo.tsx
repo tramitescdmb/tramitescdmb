@@ -27,7 +27,7 @@ export function MigaModulo({
       </Link>
       {trail.map((paso, i) => {
         const ultimo = i === trail.length - 1;
-        const href = i === 0 ? inicioGrupo[paso] : undefined;
+        const href = inicioGrupo[paso];
         return (
           <Fragment key={`${paso}-${i}`}>
             <ChevronRight className="h-3.5 w-3.5 flex-none text-stone-300" aria-hidden />
