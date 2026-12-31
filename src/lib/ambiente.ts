@@ -12,18 +12,14 @@ export const MODULOS_AMBIENTE = [
 ] as const;
 export type ModuloAmbiente = (typeof MODULOS_AMBIENTE)[number]["clave"];
 
-export type FotoAmbiente = { titulo: string; enlace: string };
-
-const NOTICIAS = "https://www.cdmb.gov.co/tema/noticias";
-
-/** Foto de cada módulo, en `public/ambiente/fotos/`. Todas son de la página de la CDMB. */
-export const FOTOS_AMBIENTE: Record<ModuloAmbiente, FotoAmbiente> = {
-  aire: { titulo: "Montañas, bosque y agua bajo cielo despejado", enlace: NOTICIAS },
-  agua: { titulo: "Laguna de páramo", enlace: NOTICIAS },
-  clima: { titulo: "Lluvia sobre un tejado", enlace: NOTICIAS },
-  sismos: { titulo: "Recorrido de campo en El Playón", enlace: NOTICIAS },
-  naturaleza: { titulo: "Oso hormiguero en un árbol", enlace: NOTICIAS },
-  aprenda: { titulo: "Laboratorio de la CDMB", enlace: NOTICIAS },
+/** Foto de cada módulo, en `public/ambiente/fotos/`. Todas son de la página de la CDMB, así que no llevan crédito. */
+export const FOTOS_AMBIENTE: Record<ModuloAmbiente, { titulo: string }> = {
+  aire: { titulo: "Montañas, bosque y agua bajo cielo despejado" },
+  agua: { titulo: "Laguna de páramo" },
+  clima: { titulo: "Lluvia sobre un tejado" },
+  sismos: { titulo: "Recorrido de campo en El Playón" },
+  naturaleza: { titulo: "Oso hormiguero en un árbol" },
+  aprenda: { titulo: "Laboratorio de la CDMB" },
 };
 export const rutaFoto = (modulo: ModuloAmbiente) => `/ambiente/fotos/${modulo}.jpg`;
 

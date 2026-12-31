@@ -18,6 +18,7 @@ export function Sidebar({
   mostrarNegociosVerdes = false,
   mostrarRedMonitoreo = false,
   mostrarTasa = false,
+  mostrarAmbiente = false,
 }: {
   logoUrl: string | null;
   esAdmin: boolean;
@@ -30,6 +31,7 @@ export function Sidebar({
   mostrarNegociosVerdes?: boolean;
   mostrarRedMonitoreo?: boolean;
   mostrarTasa?: boolean;
+  mostrarAmbiente?: boolean;
 }) {
   const { expandido, setExpandido } = useMenuModulo();
   const colapsado = !expandido;
@@ -53,6 +55,7 @@ export function Sidebar({
         mostrarNegociosVerdes={mostrarNegociosVerdes}
         mostrarRedMonitoreo={mostrarRedMonitoreo}
         mostrarTasa={mostrarTasa}
+        mostrarAmbiente={mostrarAmbiente}
         colapsado={colapsado}
       />
 
