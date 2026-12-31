@@ -7,7 +7,7 @@ import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { Columnas } from "@/components/red-monitoreo/Columnas";
-import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
 import { BarrasMensuales, CabeceraSatelite, Enlace, FranjaFuente, PeriodoMes, SinFuente } from "@/components/red-monitoreo/Satelite";
 
@@ -48,22 +48,23 @@ export default async function PolvoPage({ searchParams }: { searchParams: Promis
         <SinFuente>El modelo de polvo no respondió. Vuelva a consultar en unos minutos.</SinFuente>
       ) : (
         <>
-          <Destacado
-            grande
-            rotulo="Conclusión"
-            apoyo={
-              <>
-                {polvo.anteriores && <p>El promedio de {soloMes(mes)} de los otros {polvo.anteriores.anios === 1 ? "años fue" : `${polvo.anteriores.anios} años fue`} de {n(polvo.anteriores.media)} µg/m³.</p>}
-                <p>Referencia: el nivel máximo diario de PM10 de la Resolución 2254 de 2017 es de 75 µg/m³. Es una estimación de modelo; en las pruebas con el PM10 medido, los días de más polvo no coincidieron con más PM10.</p>
-              </>
-            }
+          <Interpretacion
+            lectura={{
+              resultado: `${
+                sinPolvo
+                  ? `En ${nombreMes(mes)} el modelo **no estimó polvo mineral apreciable** en la jurisdicción: ningún día alcanzó 1 µg/m³.`
+                  : `En ${nombreMes(mes)} el polvo mineral estimado en superficie promedió **${n(polvo.valor)} µg/m³**, con un máximo diario de ${n(maximo.valor)} µg/m³ el día ${Number(maximo.fecha.slice(8))}.`
+              }${polvo.anteriores ? ` El promedio de ${soloMes(mes)} de ${polvo.anteriores.anios === 1 ? "el año anterior" : `los otros ${polvo.anteriores.anios} años`} fue de ${n(polvo.anteriores.media)} µg/m³.` : ""}`,
+              significado: sinPolvo
+                ? "Por lo anterior, no se presentó un aporte apreciable de polvo mineral."
+                : maximo.valor < 75
+                  ? "Por lo anterior, el polvo estimado se mantuvo por debajo del nivel máximo diario de PM10 de la Resolución 2254 de 2017 (75 µg/m³)."
+                  : "Por lo anterior, el polvo estimado alcanzó valores del orden del nivel máximo diario de PM10 de la Resolución 2254 de 2017 (75 µg/m³).",
+              seguimiento: "En consecuencia, se recomienda confirmar con la medición de PM10 de las estaciones antes de relacionar un aumento con el polvo.",
+            }}
           >
-            <Texto>
-              {sinPolvo
-                ? `En ${nombreMes(mes)} el modelo **no estimó polvo mineral apreciable** en la jurisdicción: ningún día llegó a 1 µg/m³.`
-                : `En ${nombreMes(mes)} el polvo mineral estimado en superficie promedió **${n(polvo.valor)} µg/m³**, con un máximo diario de ${n(maximo.valor)} µg/m³ el día ${Number(maximo.fecha.slice(8))}.`}
-            </Texto>
-          </Destacado>
+            <p className="mt-2 text-xs text-stone-600">Es una estimación de modelo; en las pruebas con el PM10 medido, los días de más polvo no coincidieron con más PM10.</p>
+          </Interpretacion>
         </>
       )}
 

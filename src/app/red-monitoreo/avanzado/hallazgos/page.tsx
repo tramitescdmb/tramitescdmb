@@ -14,7 +14,8 @@ import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
 import { BarrasDivergentes } from "@/components/red-monitoreo/BarrasDivergentes";
-import { Destacado } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
+import { encadenadas, type Partes } from "@/lib/red-monitoreo-partes";
 import { FichaPlegada, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { Icono, Rotulo } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
@@ -40,7 +41,7 @@ function conteo(hallazgos: Hallazgo[]): string {
 }
 
 /** Balance del mes en una red: cuáles estaciones se apartan de lo usual, en qué sentido y cuáles no tienen datos completos. */
-function conclusionMes(hallazgos: Hallazgo[], red: Red, nombre: (id: string) => string): string {
+function conclusionMes(hallazgos: Hallazgo[], red: Red, nombre: (id: string) => string): Partes {
   const estaciones = (tipos: Hallazgo["tipo"][], sentido?: Hallazgo["sentido"]) => [...new Set(hallazgos.filter((h) => tipos.includes(h.tipo) && (sentido === undefined || h.sentido === sentido)).map((h) => h.estacionId))];
   const lugares = (n: number) => plural(n, red === "MDC" ? "punto" : "estación", red === "MDC" ? "puntos" : "estaciones");
   // Con pocas estaciones se nombran; con muchas, la lista de abajo las muestra una por una.
@@ -50,12 +51,26 @@ function conclusionMes(hallazgos: Hallazgo[], red: Red, nombre: (id: string) => 
   const [peor, mejor] = [estaciones(cambios, "desmejora"), estaciones(cambios, "mejora")];
   const otros = estaciones(cambios, null);
   const faltan = estaciones(["datos"]);
-  return [
+  const resultado = [
     red !== "AIRE" ? "" : sobre.length ? `${lugares(sobre.length)}${cuales(sobre)} ${sobre.length === 1 ? "superó" : "superaron"} el nivel máximo permisible.` : "Ninguna estación con datos superó el nivel máximo permisible.",
-    peor.length + mejor.length ? `El resultado del mes fue ${[peor.length ? `menos favorable que lo usual en ${lugares(peor.length)}${cuales(peor)}` : "", mejor.length ? `más favorable en ${lugares(mejor.length)}${cuales(mejor)}` : ""].filter(Boolean).join(" y ")}. Compara un solo mes con los datos anteriores y no indica un cambio sostenido.` : "",
-    otros.length ? `${lugares(otros.length)}${cuales(otros)} con valores fuera de lo usual.` : "",
-    faltan.length ? `${lugares(faltan.length)} sin datos completos en el mes.` : "",
-  ].filter(Boolean).join(" ") || "Nada se apartó de lo usual.";
+    peor.length + mejor.length ? `El resultado del mes fue ${[peor.length ? `menos favorable que lo usual en ${lugares(peor.length)}${cuales(peor)}` : "", mejor.length ? `más favorable en ${lugares(mejor.length)}${cuales(mejor)}` : ""].filter(Boolean).join(" y ")}.` : "",
+    otros.length ? `Además, ${lugares(otros.length)}${cuales(otros)} ${otros.length === 1 ? "presenta" : "presentan"} valores fuera de lo usual.` : "",
+    faltan.length ? `${lugares(faltan.length)} no ${faltan.length === 1 ? "reúne" : "reúnen"} datos completos en el mes.` : "",
+  ].filter(Boolean).join(" ") || "Ningún resultado del mes se apartó de lo usual.";
+  const significado = sobre.length
+    ? `en ${lugares(sobre.length)} no se cumplió la norma de calidad del aire en el mes.`
+    : peor.length
+      ? `en ${lugares(peor.length)} el mes fue menos favorable que lo usual; al tratarse de un solo mes, no constituye una tendencia.`
+      : otros.length
+        ? "los valores fuera de lo usual requieren verificación."
+        : "no se presentan condiciones que requieran una revisión.";
+  const seguimiento =
+    sobre.length + peor.length + otros.length
+      ? "se recomienda revisar primero esos sitios y verificar sus datos."
+      : faltan.length
+        ? "se recomienda completar los datos faltantes."
+        : "no se requiere una medida; se recomienda mantener el seguimiento.";
+  return encadenadas(resultado, significado, seguimiento);
 }
 
 export default async function HallazgosPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
@@ -115,12 +130,20 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
           className="print:break-inside-auto!"
         >
           {hallazgos.length > 0 && (
-            <Destacado rotulo="Conclusión" tono={hallazgos.some((h) => h.tipo === "excedencia") ? "alerta" : "dato"} className="mx-5 mt-4">
-              {conclusionMes(hallazgos, red, (id) => (estaciones.has(id) ? nombreCorto(estaciones.get(id)!) : id))}
-            </Destacado>
+            <Interpretacion
+              lectura={conclusionMes(hallazgos, red, (id) => (estaciones.has(id) ? nombreCorto(estaciones.get(id)!) : id))}
+              className={`mx-5 mt-4 border-l-4 ${hallazgos.some((h) => h.tipo === "excedencia") ? "border-red-600" : "border-cdmb-600"}`}
+            />
           )}
           {hallazgos.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-stone-600">{n ? `Sin hallazgos en ${deRed[red]} con las reglas publicadas.` : "Sin datos en el mes."}</p>
+            <Interpretacion
+              className="mx-5 my-4"
+              lectura={
+                n
+                  ? encadenadas(`Sin hallazgos en ${deRed[red]} con las reglas publicadas.`, "los datos del mes no presentan condiciones que requieran una revisión.", "no se requiere una medida; se recomienda mantener el seguimiento.")
+                  : encadenadas("Sin datos en el mes.", "no es posible establecer el estado del mes en esta red.", "se recomienda completar los datos del mes.")
+              }
+            />
           ) : (
             <Extenso total={plural(hallazgos.length, "hallazgo", "hallazgos")}>
             <ul className="divide-y divide-stone-100">
@@ -163,11 +186,14 @@ export default async function HallazgosPage({ searchParams }: { searchParams: Pr
               />
             }
           >
-            <Destacado rotulo="Conclusión" className="mb-4">
-              {apartadas
-                ? `${apartadas} de ${plural(filas.length, "estación", "estaciones")} se ${apartadas === 1 ? "apartó" : "apartaron"} ${umbral * 100} % o más de lo usual de ${mesTexto(del).split(" ")[0]}.`
-                : `Ninguna estación se apartó ${umbral * 100} % o más de lo usual: las diferencias van de ${rango[0]} a ${rango[1]}.`}
-            </Destacado>
+            <Interpretacion
+              className="mb-4"
+              lectura={
+                apartadas
+                  ? encadenadas(`${apartadas} de ${plural(filas.length, "estación", "estaciones")} se ${apartadas === 1 ? "apartó" : "apartaron"} ${umbral * 100} % o más de lo usual de ${mesTexto(del).split(" ")[0]}.`, `${apartadas === 1 ? "esa estación presentó" : "esas estaciones presentaron"} un comportamiento distinto del habitual para el mes.`, "se recomienda verificar la medición y las condiciones del sitio.")
+                  : encadenadas(`Ninguna estación se apartó ${umbral * 100} % o más de lo usual: las diferencias varían entre ${rango[0]} y ${rango[1]}.`, "el mes se comportó como lo usual.", "no se requiere una medida; se recomienda mantener el seguimiento.")
+              }
+            />
             <BarrasDivergentes
               etiquetas="w-36 sm:w-56"
               lluvia={p.acumulado}

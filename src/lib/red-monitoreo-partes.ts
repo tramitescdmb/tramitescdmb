@@ -6,6 +6,9 @@ export type Partes = { resultado: string; significado: string; seguimiento: stri
 
 export const partes = (resultado: string, significado: string, seguimiento: string): Partes => ({ resultado, significado, seguimiento });
 
+/** Las tres partes con sus enlaces puestos: el significado y el seguimiento se escriben sin ellos. */
+export const encadenadas = (resultado: string, significado: string, seguimiento: string): Partes => partes(resultado, `Por lo anterior, ${significado}`, `En consecuencia, ${seguimiento}`);
+
 /** Las tres partes en un solo texto, para lo que no admite formato: archivos y pruebas. */
 export const enTexto = (p: Partes) => `Resultado. ${p.resultado} Significado. ${p.significado} Seguimiento. ${p.seguimiento}`;
 

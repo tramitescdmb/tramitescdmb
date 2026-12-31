@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import { ChartColumn, CloudRain, Gauge, MapPinned } from "lucide-react";
 import { accesoRedMonitoreo, type Busqueda } from "@/lib/red-monitoreo-datos";
 import { lluviaMedida, lluviaSatelite, MUNICIPIOS, PRIMER_MES, ultimosMeses } from "@/lib/red-monitoreo-satelite";
-import { diasDelMes, elegirMes, elegirMunicipio, extremo, frenteALoNormal, nombreMes, soloMes } from "@/lib/red-monitoreo-satelite-calculos";
+import { diasDelMes, elegirMes, elegirMunicipio, extremo, frenteALoNormal, lecturaFrenteALoNormal, nombreMes, soloMes } from "@/lib/red-monitoreo-satelite-calculos";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { metodo } from "@/lib/red-monitoreo-metodos";
 import { TarjetaTablero } from "@/components/tablero";
 import { detalleLluvia } from "@/lib/red-monitoreo-detalle-datos";
 import { resultadosDetalle } from "@/components/red-monitoreo/DetalleMunicipio";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
-import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { FichaPlegada } from "@/components/red-monitoreo/FichaMetodo";
 import { MapaLluvia } from "@/components/red-monitoreo/MapaLluvia";
 import { BarrasMensuales, CabeceraSatelite, Consultando, Enlace, FranjaFuente, PeriodoMes, SinFuente } from "@/components/red-monitoreo/Satelite";
@@ -51,25 +51,23 @@ export default async function LluviaPage({ searchParams }: { searchParams: Promi
         <SinFuente>La consulta a la NASA no obtuvo respuesta o el mes aún no está publicado. Vuelva a consultar en unos minutos.</SinFuente>
       ) : (
         <>
-          <Destacado
-            grande
-            rotulo="Conclusión"
-            apoyo={
-              <>
-                {lugar && <p>Según el satélite, es {lugar} desde 2001.</p>}
-                {municipio ? (
-                  <>
-                    {d.celdas !== undefined && d.celdas < 1 && <p>El satélite proporciona un solo valor por cada zona de unos 11 por 11 km, más grande que {municipio}: la cifra incluye parte de su entorno.</p>}
-                    <p>Margen medido: la lluvia mensual estimada para la jurisdicción se aparta entre 22 y 31 % de la que midieron los pluviómetros de la CDMB y del IDEAM. En un solo punto se aparta 36 %. No se ha medido por municipio.</p>
-                  </>
-                ) : (
-                  <p>Margen: la lluvia mensual estimada para la jurisdicción se aparta entre 22 y 31 % de la que midieron los pluviómetros de la CDMB y del IDEAM. En un solo punto se aparta 36 %. Cuando el satélite se aparta más de 30 % de lo normal, el aeropuerto Palonegro coincide en que fue más seco o más lluvioso en 8 de cada 10 meses.</p>
-                )}
-              </>
-            }
+          <Interpretacion
+            lectura={{
+              resultado: `En ${nombreMes(mes)} la precipitación fue de cerca de **${mm(d.total.mm)} mm** en ${donde}, **${frenteALoNormal(d.total.mm, d.total.normal)}** de ${soloMes(mes)} (${mm(d.total.normal)} mm).${lugar ? ` Según el satélite, es ${lugar} desde 2001.` : ""}`,
+              ...lecturaFrenteALoNormal(d.total.mm, d.total.normal),
+            }}
           >
-            <Texto>{`En ${nombreMes(mes)} la precipitación fue de cerca de **${mm(d.total.mm)} mm** en ${donde}, **${frenteALoNormal(d.total.mm, d.total.normal)}** de ${soloMes(mes)} (${mm(d.total.normal)} mm).`}</Texto>
-          </Destacado>
+            <div className="mt-2 space-y-1 text-xs text-stone-600">
+              {municipio ? (
+                <>
+                  {d.celdas !== undefined && d.celdas < 1 && <p>El satélite proporciona un solo valor por cada zona de unos 11 por 11 km, más grande que {municipio}: la cifra incluye parte de su entorno.</p>}
+                  <p>Margen medido: la lluvia mensual estimada para la jurisdicción difiere entre 22 y 31 % de la que midieron los pluviómetros de la CDMB y del IDEAM; en un solo punto, 36 %. No se ha medido por municipio.</p>
+                </>
+              ) : (
+                <p>Margen: la lluvia mensual estimada para la jurisdicción difiere entre 22 y 31 % de la que midieron los pluviómetros de la CDMB y del IDEAM; en un solo punto, 36 %. Cuando el satélite difiere más de 30 % de lo normal, el aeropuerto Palonegro coincide en que fue más seco o más lluvioso en 8 de cada 10 meses.</p>
+              )}
+            </div>
+          </Interpretacion>
         </>
       )}
 
@@ -136,9 +134,13 @@ async function Estaciones({ mes, municipio }: { mes: string; municipio?: string 
   return (
     <TarjetaTablero icon={Gauge} titulo="Lo que midieron las estaciones del IDEAM" descripcion={`${nombreMes(mes)}, en milímetros`}>
       {conNormal.length > 1 && (
-        <Destacado className="mb-4">
-          <Texto>{`Las ${numero(conNormal.length)} estaciones con registro casi completo y normal publicada registran en conjunto **${frenteALoNormal(medido, normal)}** de ${soloMes(mes)}.`}</Texto>
-        </Destacado>
+        <Interpretacion
+          className="mb-4"
+          lectura={{
+            resultado: `Las ${numero(conNormal.length)} estaciones con registro casi completo y normal publicada registran en conjunto **${frenteALoNormal(medido, normal)}** de ${soloMes(mes)}.`,
+            ...lecturaFrenteALoNormal(medido, normal),
+          }}
+        />
       )}
       <table className="w-full text-sm">
         <thead className="border-b border-stone-200 text-left text-xs text-stone-600">

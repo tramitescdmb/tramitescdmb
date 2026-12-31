@@ -14,7 +14,8 @@ import { deNombre, decimales, fechaTexto, intervalo, lista, mayuscula, plural, p
 import { marcasDe } from "@/lib/red-monitoreo-inferencias-graficas";
 import { BarChartHorizontal } from "@/components/charts/BarChartHorizontal";
 import { Torta } from "@/components/charts/Torta";
-import { Destacado } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
+import { encadenadas, type Partes } from "@/lib/red-monitoreo-partes";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
 import { EncabezadoImpreso } from "@/components/red-monitoreo/EncabezadoInforme";
 import { FormularioConstructor } from "@/components/red-monitoreo/FormularioConstructor";
@@ -58,15 +59,15 @@ function AvisoCruce({ d, r }: { d: Definicion; r: Resultado }) {
   );
 }
 
-/** Lo que dicen las cifras, en una frase, con el dato que la sustenta. */
-function lectura(d: Definicion, r: Resultado): { frase: string; apoyo: string } | null {
+/** Las cifras de la gráfica en resultado, significado y seguimiento. */
+function lectura(d: Definicion, r: Resultado): Partes | null {
   const unidad = d.a.p.unidad ?? "";
   const pulir = (t: string) => pulirIndices(t);
   if (r.tipo === "torta") {
     const total = r.porciones.reduce((s, p) => s + p.valor, 0);
     if (!total) return null;
     const mayor = r.porciones.reduce((m, p) => (p.valor > m.valor ? p : m));
-    return { frase: `La categoría más frecuente ${pulir(`de ${deNombre(d.a.p)}`)} fue «${mayor.etiqueta}»: ${numero(Math.round((100 * mayor.valor) / total))} % de los datos.`, apoyo: `Son ${mayor.valor.toLocaleString("es-CO")} de ${total.toLocaleString("es-CO")} datos de ${nombresDe(d.a)}, ${intervalo(d.rango.desde, d.rango.hasta)}. Cada dato es un día o una muestra de una estación.` };
+    return encadenadas(`La categoría más frecuente ${pulir(`de ${deNombre(d.a.p)}`)} fue «${mayor.etiqueta}», con ${mayor.valor.toLocaleString("es-CO")} de ${total.toLocaleString("es-CO")} datos (${numero(Math.round((100 * mayor.valor) / total))} %) de ${nombresDe(d.a)}, ${intervalo(d.rango.desde, d.rango.hasta)}.`, "esa categoría describe la condición predominante en el periodo.", "se recomienda revisar las categorías menos favorables antes de concluir.");
   }
   if (r.tipo === "cruce") {
     const [a, b] = [deNombre(d.a.p), deNombre(d.b!.p)];
@@ -74,8 +75,10 @@ function lectura(d: Definicion, r: Resultado): { frase: string; apoyo: string } 
     const apoyo = s
       ? `Coeficiente de Spearman ${decimales(s.rho).replace("-", "−")}, en una escala de −1 a 1, con ${plural(r.pares.length, "medición que coincide", "mediciones que coinciden")}. ${s.sinTemporada ? "Ya se descontó la época del año. " : "No se descuenta la época del año, que puede explicar parte de la coincidencia. "}El cambio simultáneo no demuestra una relación de causa.`
       : `Son ${plural(r.pares.length, "medición que coincide", "mediciones que coinciden")}, y se necesitan 8 o más en un mismo sitio para calcular la relación.`;
-    if (!s) return { frase: "No hay mediciones suficientes para decir si se relacionan.", apoyo };
-    return { frase: s.clara ? `${s.sinTemporada ? "Dentro de una misma época del año, los" : "Los"} valores altos ${pulir(`de ${a}`)} tienden a coincidir con valores ${s.rho > 0 ? "altos" : "bajos"} ${pulir(`de ${b}`)}.` : `No se observa una relación clara entre ${a} y ${b} en este periodo.`, apoyo };
+    if (!s) return encadenadas(`No hay mediciones suficientes para establecer si ${pulir(a)} y ${pulir(b)} se relacionan. ${apoyo}`, "no es posible establecer una relación.", "se recomienda ampliar el periodo o elegir estaciones con más mediciones coincidentes.");
+    return s.clara
+      ? encadenadas(`${s.sinTemporada ? "Dentro de una misma época del año, los" : "Los"} valores altos ${pulir(`de ${a}`)} tienden a coincidir con valores ${s.rho > 0 ? "altos" : "bajos"} ${pulir(`de ${b}`)}. ${apoyo}`, "los dos parámetros varían de forma relacionada, sin que esto demuestre una causa.", "se recomienda verificar en campo las condiciones comunes.")
+      : encadenadas(`No se observa una relación clara entre ${a} y ${b} en este periodo. ${apoyo}`, "en este periodo los dos parámetros varían de forma independiente.", "se recomienda analizar cada uno por separado.");
   }
   if (r.tipo === "uno" && r.valores.length) {
     if (d.grafica === "estaciones") {
@@ -83,14 +86,14 @@ function lectura(d: Definicion, r: Resultado): { frase: string; apoyo: string } 
       if (xs.length < 2) return null;
       const nombre = new Map(d.a.elegidas.map((e) => [e.id, e.nombre]));
       const [alta, baja] = [xs[0], xs[xs.length - 1]];
-      return { frase: pulir(`El valor más alto de ${deNombre(d.a.p)} es el de ${nombre.get(alta.estacionId)}: ${numero(alta.valor)} ${unidad}.`), apoyo: pulir(`El más bajo es el de ${nombre.get(baja.estacionId)}, con ${numero(baja.valor)} ${unidad}. Son ${xs.length} estaciones con datos suficientes, ${intervalo(d.rango.desde, d.rango.hasta)}.`) };
+      return encadenadas(pulir(`Entre ${xs.length} estaciones con datos suficientes, el valor más alto de ${deNombre(d.a.p)} corresponde a ${nombre.get(alta.estacionId)} (${numero(alta.valor)} ${unidad}) y el más bajo, a ${nombre.get(baja.estacionId)} (${numero(baja.valor)} ${unidad}), ${intervalo(d.rango.desde, d.rango.hasta)}.`), "esta comparación ordena las estaciones entre sí y no establece si cumplen la norma.", "se recomienda verificar el cumplimiento de la estación con la condición menos favorable.");
     }
     const conSitio = new Map(d.a.elegidas.map((e) => [e.id, e.nombre]));
     const xs = d.separar && d.grafica !== "columnas" && d.grafica !== "calor" ? r.valores.map((v) => ({ clave: v.clave, valor: v.valor, sitio: ` (${conSitio.get(v.estacionId)})` })) : enConjunto(r.valores, d.calculo).map((p) => ({ ...p, sitio: "" }));
     const [alto, bajo] = [xs.reduce((m, x) => (x.valor > m.valor ? x : m)), xs.reduce((m, x) => (x.valor < m.valor ? x : m))];
     const nombre = d.a.p.nombre;
-    if (xs.length === 1) return { frase: pulir(`${mayuscula(nombre)}: ${numero(alto.valor)} ${unidad} en ${claveTexto(alto.clave)}.`), apoyo: "Solo hay un valor en el periodo." };
-    return { frase: pulir(`El valor más alto de ${deNombre(d.a.p)} fue ${numero(alto.valor)} ${unidad}, en ${claveTexto(alto.clave)}${alto.sitio}.`), apoyo: pulir(`El más bajo fue ${numero(bajo.valor)} ${unidad}, en ${claveTexto(bajo.clave)}${bajo.sitio}. Datos de ${nombresDe(d.a)}.`) };
+    if (xs.length === 1) return encadenadas(pulir(`${mayuscula(nombre)}: ${numero(alto.valor)} ${unidad} en ${claveTexto(alto.clave)}, único valor del periodo.`), "no es posible comparar con otros valores.", "se recomienda ampliar el periodo consultado.");
+    return encadenadas(pulir(`El valor más alto de ${deNombre(d.a.p)} fue ${numero(alto.valor)} ${unidad}, en ${claveTexto(alto.clave)}${alto.sitio}, y el más bajo, ${numero(bajo.valor)} ${unidad}, en ${claveTexto(bajo.clave)}${bajo.sitio}. Datos de ${nombresDe(d.a)}.`), "el periodo presenta diferencias entre esas fechas.", "se recomienda revisar las condiciones de las fechas extremas.");
   }
   return null;
 }
@@ -317,7 +320,7 @@ export default async function ConstructorPage({ searchParams }: { searchParams: 
             </div>
             {hay && <BotonesDescarga csv={`/api/red-monitoreo/mis-informes?${d.consulta}`} />}
           </div>
-          {frase && <Destacado apoyo={frase.apoyo}>{mayuscula(frase.frase)}</Destacado>}
+          {frase && <Interpretacion lectura={{ ...frase, resultado: mayuscula(frase.resultado) }} />}
           <Dibujo d={d} r={r} />
           {hay && (
             <Plegado titulo="Sustento técnico">

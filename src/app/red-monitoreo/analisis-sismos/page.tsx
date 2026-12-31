@@ -10,7 +10,7 @@ import {
 import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
-import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { FechasSismos } from "@/components/red-monitoreo/FechasSismos";
 import { NivelSismo } from "@/components/red-monitoreo/TablaSismos";
@@ -136,9 +136,16 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
         <p className="rounded-md border border-stone-200 bg-white px-4 py-8 text-center text-sm text-stone-600">Sin sismos en {lugar} con lo elegido.</p>
       ) : (
         <>
-          <Destacado grande rotulo="Conclusión">
-            <Texto>{`Sismos del periodo registrados por las estaciones de ${lugar} o con epicentro allí: **${entero(sismos.length)}**. De ellos, ${entero(fuera)} ${fuera === 1 ? "tiene" : "tienen"} epicentro fuera de la jurisdicción y **${entero(muyProfundos)}** ${muyProfundos === 1 ? "se originó" : "se originaron"} a ${PROFUNDO} km de profundidad o más. Rango de magnitud: de **${decimal(Math.min(...sismos.map((x) => x.magnitud)))}** a **${decimal(Math.max(...sismos.map((x) => x.magnitud)))}**.${primera && comparadas.length > 1 && !municipio && primera.veces! >= 1.2 ? ` Al comparar las estaciones con un mismo sismo, la de mayor movimiento del suelo suele ser **${primera.estacion.nombre}** (${primera.estacion.municipio}).` : ""}`}</Texto>
-          </Destacado>
+          <Interpretacion
+            lectura={{
+              resultado: `En el periodo se registraron **${entero(sismos.length)}** sismos en las estaciones de ${lugar} o con epicentro allí; ${entero(fuera)} ${fuera === 1 ? "tiene" : "tienen"} el epicentro fuera de la jurisdicción y **${entero(muyProfundos)}** ${muyProfundos === 1 ? "se originó" : "se originaron"} a ${PROFUNDO} km de profundidad o más. La magnitud estuvo entre **${decimal(Math.min(...sismos.map((x) => x.magnitud)))}** y **${decimal(Math.max(...sismos.map((x) => x.magnitud)))}**.${primera && comparadas.length > 1 && !municipio && primera.veces! >= 1.2 ? ` Ante un mismo sismo, la estación con mayor movimiento del suelo fue **${primera.estacion.nombre}** (${primera.estacion.municipio}).` : ""}`,
+              significado:
+                muyProfundos * 2 >= sismos.length
+                  ? `Por lo anterior, predomina la actividad originada a ${PROFUNDO} km de profundidad o más, compatible con el Nido Sísmico de Bucaramanga.`
+                  : `Por lo anterior, predomina la actividad originada a menos de ${PROFUNDO} km de profundidad.`,
+              seguimiento: "En consecuencia, se recomienda mantener la operación de las estaciones y comparar periodos con el mismo número de estaciones en servicio.",
+            }}
+          />
 
           <div className="grid gap-4 lg:grid-cols-2">
             <TarjetaTablero titulo="Distribución por profundidad" detalle="Kilómetros bajo la superficie, según el USGS.">

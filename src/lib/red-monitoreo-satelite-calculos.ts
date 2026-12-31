@@ -120,6 +120,15 @@ export function frenteALoNormal(valor: number, normal: number): string {
   return Math.abs(d) < 10 ? "cerca de lo normal" : `${Math.abs(d)} % ${d < 0 ? "menos" : "más"} que lo normal`;
 }
 
+/** Significado y seguimiento de la lluvia de un mes frente a la normal, con el mismo margen de `frenteALoNormal`. */
+export function lecturaFrenteALoNormal(valor: number, normal: number): { significado: string; seguimiento: string } {
+  const d = Math.round((valor / normal - 1) * 100);
+  if (Math.abs(d) < 10) return { significado: "Por lo anterior, la lluvia fue la esperada para la época.", seguimiento: "En consecuencia, se recomienda continuar el seguimiento mensual." };
+  return d < 0
+    ? { significado: "Por lo anterior, el mes aportó menos agua de la usual a las corrientes.", seguimiento: "En consecuencia, se recomienda revisar los caudales y los niveles de las corrientes." }
+    : { significado: "Por lo anterior, el mes aportó más agua de la usual, condición que favorece las crecientes y los deslizamientos.", seguimiento: "En consecuencia, se recomienda vigilar los niveles de las corrientes y las zonas de ladera." };
+}
+
 /** «el segundo noviembre más seco de 26»; null si no está entre los cinco extremos. */
 export function extremo(p: { menor: number; mayor: number; de: number } | null, mes: string, bajo: string, alto: string): string | null {
   if (!p || p.de < 5) return null;

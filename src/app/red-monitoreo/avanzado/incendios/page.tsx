@@ -17,7 +17,8 @@ import { CampoPeriodo } from "@/components/red-monitoreo/CampoPeriodo";
 import { FichaPlegada, PresentacionMetodo } from "@/components/red-monitoreo/FichaMetodo";
 import { MapaIncendios } from "@/components/red-monitoreo/MapaIncendios";
 import { Rotulo } from "@/components/red-monitoreo/iconos";
-import { Destacado } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
+import { encadenadas } from "@/lib/red-monitoreo-partes";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { Plegado } from "@/components/red-monitoreo/Plegado";
 import { Presentacion } from "@/components/red-monitoreo/Presentacion";
@@ -34,9 +35,9 @@ const LECTURAS: Record<Lectura, [string, string]> = {
 const QUINTOS = ["Muy pocos puntos", "Pocos puntos", "Cantidad usual", "Muchos puntos", "La mayor cantidad"];
 /** Lo que dicen los incendios previos sobre un aumento del material particulado. */
 const CIERRE = {
-  compatible: "Coincide con más puntos de calor de lo usual en la región. El humo pudo influir, según el viento de esos días, y se debe evaluar.",
-  dudosa: "En la región hubo la cantidad usual de puntos de calor: no se puede atribuir al humo ni descartarlo.",
-  "sin-senal": "En la región hubo menos puntos de calor de lo usual: los datos no muestran relación con incendios.",
+  compatible: { dato: "Coincide con más puntos de calor de lo usual en la región.", significado: "el aumento es compatible con humo de posibles incendios, según el viento de esos días.", seguimiento: "se recomienda evaluar el viento y verificar los puntos de calor de esas fechas." },
+  dudosa: { dato: "En la región se registró la cantidad usual de puntos de calor.", significado: "no es posible atribuir el aumento al humo ni descartarlo.", seguimiento: "se recomienda revisar el viento y las fuentes locales de esas fechas." },
+  "sin-senal": { dato: "En la región se registraron menos puntos de calor de lo usual.", significado: "los datos no muestran una relación del aumento con los incendios.", seguimiento: "se recomienda revisar las fuentes locales de esas fechas." },
 };
 const FUERZA = (rho: number) => (rho >= 0.7 ? "fuerte" : rho >= 0.4 ? "moderada" : rho >= 0.2 ? "débil" : "sin relación");
 
@@ -118,26 +119,28 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
           )
         }
       >
-        <Destacado
-          grande
-          rotulo="Conclusión"
+        <Interpretacion
           className="mb-4"
-          apoyo={
-            <>
-              {puntos.length > 0 && <p>{reparto(puntos, mapa, !elegido)}</p>}
-              <p>
-                Fuera de la jurisdicción, a {RADIO} km o menos, detectó {plural(fuera, "punto", "puntos")}. Son posibles fuentes de humo de la región. Su influencia en los 13 municipios depende del viento y del tiempo, y requiere una evaluación.
-              </p>
-              <p>Un punto de calor es un área de unos 375 m donde el satélite registró calor compatible con fuego. Es un posible incendio, no un incendio confirmado, y un mismo incendio puede sumar varios puntos.</p>
-            </>
+          lectura={
+            elegido
+              ? encadenadas(
+                  `El ${fechaTexto(elegido.pico.fecha)} el ${contaminante} alcanzó ${numero(elegido.pico.valor)} ${p.unidad}, ${decimales(elegido.pico.veces, 1)} veces lo usual de ese mes. ${CIERRE[elegido.lectura as Exclude<Lectura, "sin-archivo">].dato}`,
+                  CIERRE[elegido.lectura as Exclude<Lectura, "sin-archivo">].significado,
+                  CIERRE[elegido.lectura as Exclude<Lectura, "sin-archivo">].seguimiento,
+                )
+              : puntos.length
+                ? encadenadas(`El satélite detectó ${plural(puntos.length, "punto de calor", "puntos de calor")} dentro de los 13 municipios.`, "se presentaron posibles incendios en la jurisdicción, que no están confirmados.", "se recomienda verificar esos puntos con los municipios.")
+                : encadenadas(`Del ${lapso(mapa)}, el satélite no detectó puntos de calor dentro de los 13 municipios.`, "no se detectaron posibles incendios en la jurisdicción en esas fechas.", "no se requiere una verificación; se recomienda mantener la consulta diaria.")
           }
         >
-          {elegido
-            ? `El ${fechaTexto(elegido.pico.fecha)} el ${contaminante} llegó a ${numero(elegido.pico.valor)} ${p.unidad}, ${decimales(elegido.pico.veces, 1)} veces lo usual de ese mes. ${CIERRE[elegido.lectura as Exclude<Lectura, "sin-archivo">]}`
-            : puntos.length
-              ? `El satélite detectó ${plural(puntos.length, "punto de calor", "puntos de calor")} dentro de los 13 municipios.`
-              : `Del ${lapso(mapa)}, el satélite no detectó puntos de calor dentro de los 13 municipios.`}
-        </Destacado>
+          <div className="mt-2 space-y-1 text-xs text-stone-600">
+            {puntos.length > 0 && <p>{reparto(puntos, mapa, !elegido)}</p>}
+            <p>
+              Fuera de la jurisdicción, a {RADIO} km o menos, detectó {plural(fuera, "punto", "puntos")}. Son posibles fuentes de humo de la región. Su influencia en los 13 municipios depende del viento y del tiempo, y requiere una evaluación.
+            </p>
+            <p>Un punto de calor es un área de unos 375 m donde el satélite registró calor compatible con fuego. Es un posible incendio, no un incendio confirmado, y un mismo incendio puede registrarse como varios puntos.</p>
+          </div>
+        </Interpretacion>
         {!elegido && <Cobertura incendios={incendios} periodo={periodo} hoy={hoy} />}
         <div className={puntos.length ? "grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : ""}>
           <div>
@@ -174,11 +177,18 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
                 />
               }
             >
-              <Destacado rotulo="Conclusión" className="mb-4" apoyo={`El ${porcentaje(prueba.altos.conIncendios)} de los días con ${contaminante} alto presentó un número alto de puntos de calor en la región. En los demás días, el ${porcentaje(prueba.demas.conIncendios)}. La coincidencia no demuestra que el humo sea la causa.`}>
-                {diferencia > 0.1
-                  ? `Los días con más puntos de calor en la región coincidieron con más ${contaminante}: ${signo(alza, porcentaje(alza))} frente a lo usual en los días con más puntos y ${signo(baja, porcentaje(baja))} en los días con menos.`
-                  : `El ${contaminante} no cambia de forma apreciable con la cantidad de puntos de calor en la región.`}
-              </Destacado>
+              <Interpretacion
+                className="mb-4"
+                lectura={encadenadas(
+                  `${
+                    diferencia > 0.1
+                      ? `Los días con más puntos de calor en la región coincidieron con más ${contaminante}: ${signo(alza, porcentaje(alza))} frente a lo usual en los días con más puntos y ${signo(baja, porcentaje(baja))} en los días con menos.`
+                      : `El ${contaminante} no cambia de forma apreciable con la cantidad de puntos de calor en la región.`
+                  } El ${porcentaje(prueba.altos.conIncendios)} de los días con ${contaminante} alto presentó un número alto de puntos de calor; en los demás días, el ${porcentaje(prueba.demas.conIncendios)}.`,
+                  diferencia > 0.1 ? "los días con más puntos de calor coincidieron con concentraciones mayores, sin que esto demuestre que el humo sea la causa." : "la cantidad de puntos de calor no permite explicar las variaciones del contaminante.",
+                  diferencia > 0.1 ? "se recomienda consultar los puntos de calor para anticipar posibles aumentos." : "se recomienda revisar otras explicaciones cuando se presente un aumento.",
+                )}
+              />
               <BarrasDivergentes etiquetas="w-32 sm:w-44" datos={prueba.quintos.map((q, i) => ({ clave: QUINTOS[i], etiqueta: QUINTOS[i], valor: q.cambio, texto: signo(q.cambio, porcentaje(q.cambio)), nota: plural(q.dias, "día", "días") }))} />
               <Plegado opcional titulo="Sustento técnico: correlación" className="mt-4">
                 <p className="text-sm text-stone-700">
@@ -208,15 +218,20 @@ export default async function IncendiosPage({ searchParams }: { searchParams: Pr
               <p className="px-5 py-6 text-sm text-stone-600">Ninguno en el periodo.</p>
             ) : (
               <>
-                <Destacado
-                  rotulo="Conclusión"
+                <Interpretacion
                   className="mx-5 my-4"
-                  apoyo={`Un aumento no implica superar la norma. Al tocar la fecha, el mapa muestra los puntos de calor de los ${DIAS_INCENDIOS} días previos.`}
+                  lectura={
+                    conArchivo.length
+                      ? encadenadas(
+                          cuentaAumentos(contaminante, conArchivo.length, [[de("compatible"), "se registraron más puntos de calor de lo usual en la región"], [de("dudosa"), "la cantidad fue la usual"], [de("sin-senal"), "se registraron menos de lo usual"]]),
+                          de("compatible") > 0 ? "una parte de los aumentos es compatible con humo de la región." : "los aumentos no coincidieron con un número alto de puntos de calor.",
+                          de("compatible") > 0 ? "se recomienda evaluar con el viento los casos con más puntos de calor de lo usual." : "se recomienda revisar las fuentes locales de esas fechas.",
+                        )
+                      : encadenadas(`Se identificaron ${plural(altos.length, "aumento", "aumentos")} del ${contaminante} en fechas sin datos del satélite.`, "no es posible relacionar esos aumentos con incendios.", "se recomienda revisarlos cuando haya datos del satélite.")
+                  }
                 >
-                  {conArchivo.length
-                    ? cuentaAumentos(contaminante, conArchivo.length, [[de("compatible"), "hubo más puntos de calor de lo usual en la región"], [de("dudosa"), "la cantidad fue la usual"], [de("sin-senal"), "hubo menos de lo usual"]])
-                    : `Hubo ${plural(altos.length, "aumento", "aumentos")} del ${contaminante} en fechas sin datos del satélite.`}
-                </Destacado>
+                  <p className="mt-2 text-xs text-stone-600">Un aumento no implica superar la norma. Al tocar la fecha, el mapa muestra los puntos de calor de los {DIAS_INCENDIOS} días previos.</p>
+                </Interpretacion>
                 {conArchivo.length > 0 && <TablaDias casos={conArchivo} elegido={elegido} consulta={consulta} unidad={p.unidad!} />}
                 {altos.length > conArchivo.length && (
                   <details className="border-t border-stone-100" open={conArchivo.length === 0}>
@@ -255,8 +270,8 @@ const contar = (xs: PuntoIncendio[], clave: (x: PuntoIncendio) => string): [stri
 /** Cuántos aumentos hubo y con qué cantidad de puntos de calor coincidieron. Un caso sin aumentos no se nombra. */
 function cuentaAumentos(contaminante: string, total: number, casos: [number, string][]): string {
   const hay = casos.filter(([n]) => n > 0);
-  if (hay.length === 1) return `Hubo ${plural(total, "aumento", "aumentos")} del ${contaminante}. En los cinco días previos ${hay[0][1]}.`;
-  return `Hubo ${plural(total, "aumento", "aumentos")} del ${contaminante}. En los cinco días previos: ${lista(hay.map(([n, que]) => `en ${n} ${que}`))}.`;
+  if (hay.length === 1) return `Se identificaron ${plural(total, "aumento", "aumentos")} del ${contaminante}. En los cinco días previos ${hay[0][1]}.`;
+  return `Se identificaron ${plural(total, "aumento", "aumentos")} del ${contaminante}. En los cinco días previos: ${lista(hay.map(([n, que]) => `en ${n} ${que}`))}.`;
 }
 
 /** En qué municipios se concentran y, con años completos, en qué meses. */

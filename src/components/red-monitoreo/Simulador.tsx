@@ -24,7 +24,8 @@ import {
 import type { SubindicesIca7 } from "@/lib/red-monitoreo-ica7";
 import { TarjetaTablero } from "@/components/tablero";
 import { UnoALaVez } from "@/components/red-monitoreo/UnoALaVez";
-import { Destacado } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
+import { encadenadas } from "@/lib/red-monitoreo-partes";
 import { Icono } from "@/components/red-monitoreo/iconos";
 import { Extenso } from "@/components/red-monitoreo/Extenso";
 import { lista, plural } from "@/lib/red-monitoreo-formato";
@@ -315,13 +316,20 @@ export function Simulador({ puntos, enlaces, rio, lapso, unidades, formulario, p
               <div className="mb-4 hidden lg:block print:block" aria-live="polite">
                 <Cifras antes={mediaInicio?.antes.mediana} despues={mediaInicio?.despues.mediana} />
               </div>
-              <Destacado tono={mejoran.length ? "bien" : "dato"} rotulo="Conclusión" apoyo={activas.length > 0 && aguasAbajo}>
-                {!mediaInicio
-                  ? `${elegido.codigo} no tiene muestras con las siete variables del ICA7.`
-                  : activas.length === 0
-                    ? `${elegido.codigo} tiene un ICA7 de ${textoIca7(mediaInicio.antes.mediana)}, categoría ${CATEGORIAS_AGUA[categoria].nombre}. Sin reducción, el simulado es igual al medido.`
-                    : `Con ${enPalabras(pedida)}, ${elegido.codigo} ${categoriaAgua(mediaInicio.despues.mediana) > categoria ? `mejora de categoría ${CATEGORIAS_AGUA[categoria].nombre} a ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}` : `${categoriaAgua(mediaInicio.despues.mediana) < categoria ? "baja a" : "sigue en"} categoría ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}`}.`}
-              </Destacado>
+              <Interpretacion
+                lectura={
+                  !mediaInicio
+                    ? encadenadas(`${elegido.codigo} no tiene muestras con las siete variables del ICA7.`, "no es posible simular este punto.", "se recomienda completar las siete variables en el muestreo.")
+                    : activas.length === 0
+                      ? encadenadas(`${elegido.codigo} tiene un ICA7 de ${textoIca7(mediaInicio.antes.mediana)}, categoría ${CATEGORIAS_AGUA[categoria].nombre}. Sin reducción, el simulado es igual al medido.`, "esta es la condición actual del punto.", "se recomienda elegir un escenario o ajustar las concentraciones para estimar el cambio.")
+                      : categoriaAgua(mediaInicio.despues.mediana) > categoria
+                        ? encadenadas(`Con ${enPalabras(pedida)}, ${elegido.codigo} mejora de categoría ${CATEGORIAS_AGUA[categoria].nombre} a ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}.`, "esa reducción permitiría mejorar la calidad del agua en el punto.", "se recomienda verificar si la reducción es viable en los vertimientos del tramo.")
+                        : encadenadas(`Con ${enPalabras(pedida)}, ${elegido.codigo} ${categoriaAgua(mediaInicio.despues.mediana) < categoria ? "disminuye a" : "se mantiene en"} categoría ${CATEGORIAS_AGUA[categoriaAgua(mediaInicio.despues.mediana)].nombre}.`, "esa reducción no es suficiente para mejorar la categoría.", "se recomienda probar una reducción mayor o incluir otras variables.")
+                }
+                className={`border-l-4 ${mejoran.length ? "border-cdmb-600" : "border-sky-600"}`}
+              >
+                {activas.length > 0 && aguasAbajo ? <div className="mt-2 text-xs text-stone-600">{aguasAbajo}</div> : null}
+              </Interpretacion>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-stone-600">

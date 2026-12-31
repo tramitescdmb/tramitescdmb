@@ -25,7 +25,7 @@ describe("conclusiones del pronóstico del aire", () => {
 
   it("señala el cambio definido y la superación del límite, y nombra la estación", () => {
     const alta = estacion("Norte", [20, 30], [comprobada(2, 0.3), comprobada(3, 0.2)]);
-    expect(conclusionEstacion(alta, p, HOY).apoyo).toBe("La concentración estimada sube hacia el 23 de diciembre.");
+    expect(conclusionEstacion(alta, p, HOY).apoyo).toBe("La concentración estimada aumenta hacia el 23 de diciembre.");
     const sobre = estacion("Sur", [30, 40], [comprobada(2, 0.3), comprobada(3, 0.2)]);
     expect(conclusionEstacion(sobre, p, HOY)).toMatchObject({ tono: "alerta", sintesis: "Superaría el nivel máximo permisible el 23 de diciembre." });
     expect(conclusionRed([alta, sobre], p)).toMatchObject({ tono: "alerta", sintesis: "Del 22 al 23 de diciembre de 2026, la estimación central del PM2.5 supera el nivel máximo permisible de 37 µg/m³ en Sur." });
@@ -41,7 +41,8 @@ describe("conclusiones del pronóstico del aire", () => {
   it("dice cuánto se equivoca y si eso cambia la conclusión", () => {
     const c = conclusionConfiabilidad([hoyNorte()], [], p)!;
     expect(c.sintesis).toBe("En promedio, lo estimado se aparta de lo medido 2,6 µg/m³ el mismo día y 3,3 a un día.");
-    expect(c.apoyo).toBe("Ese error no cambia la conclusión: el valor más alto estimado queda 21,1 µg/m³ por debajo del nivel máximo permisible.");
+    expect(c.apoyo).toBe("El valor más alto estimado es inferior en 21,1 µg/m³ al nivel máximo permisible.");
+    expect(c.significado).toBe("Por lo anterior, el error del modelo no cambia la conclusión sobre la norma.");
   });
 
   it("lee el contraste diario con las cifras de la gráfica", () => {

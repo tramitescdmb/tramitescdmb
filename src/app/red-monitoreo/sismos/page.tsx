@@ -9,7 +9,7 @@ import {
 import { leerSismos } from "@/lib/red-monitoreo-sismos-datos";
 import { TarjetaTablero } from "@/components/tablero";
 import { BotonesDescarga } from "@/components/red-monitoreo/Descargas";
-import { Destacado, Texto } from "@/components/red-monitoreo/Destacado";
+import { Interpretacion } from "@/components/red-monitoreo/Interpretacion";
 import { FiltroMunicipio } from "@/components/red-monitoreo/FiltroMunicipio";
 import { MapaSismos, type PuntoSismico } from "@/components/red-monitoreo/MapaSismos";
 import { FechasSismos } from "@/components/red-monitoreo/FechasSismos";
@@ -132,9 +132,16 @@ function Contenido({ envio, q, titulo, descarga }: { envio: EnvioSismos; q: Busq
       </div>
 
       {mayor?.maxima && (
-        <Destacado grande rotulo="Conclusión">
-          <Texto>{`Mayor movimiento del suelo en ${lugar}: sismo del **${fechaHora(mayor.fecha)}**, de magnitud **${decimal(mayor.magnitud)}**, con ${epicentroDe(mayor)}. La estación ${mayor.maxima.donde.nombre} (${mayor.maxima.donde.municipio}) registró un movimiento **${nivelDe(mayor.maxima.pga).nombre.toLowerCase()}**, que corresponde al siguiente efecto: ${nivelDe(mayor.maxima.pga).efecto.toLowerCase()}`}</Texto>
-        </Destacado>
+        <Interpretacion
+          lectura={{
+            resultado: `Mayor movimiento del suelo en ${lugar}: sismo del **${fechaHora(mayor.fecha)}**, de magnitud **${decimal(mayor.magnitud)}**, con ${epicentroDe(mayor)}. La estación ${mayor.maxima.donde.nombre} (${mayor.maxima.donde.municipio}) registró un movimiento **${nivelDe(mayor.maxima.pga).nombre.toLowerCase()}**, que corresponde al siguiente efecto: ${nivelDe(mayor.maxima.pga).efecto.toLowerCase()}`,
+            significado: "Por lo anterior, esa es la mayor intensidad de movimiento registrada por las estaciones en el periodo; la medición no constituye un reporte de daños.",
+            seguimiento:
+              NIVELES.indexOf(nivelDe(mayor.maxima.pga)) >= 3
+                ? "En consecuencia, se recomienda verificar en campo y consultar los reportes del Servicio Geológico Colombiano."
+                : "En consecuencia, no se requiere una medida; se recomienda mantener la operación de las estaciones.",
+          }}
+        />
       )}
 
       {sismos.length > 0 && (
