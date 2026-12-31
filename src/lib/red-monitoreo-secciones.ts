@@ -142,13 +142,6 @@ export const SECCIONES: Record<string, Descripcion> = {
     uso: "Se elige el mes. Los días de más polvo se contrastan con los de mayor material particulado.",
     datos: "Copernicus (modelo CAMS) y NASA (satélite)",
   },
-  "Ficha ambiental": {
-    muestra: "Estado del aire, el agua, la carga contaminante, la lluvia, los puntos de calor, los sismos y las áreas de conservación, en una sola ficha.",
-    sirve: "Consultar todos los temas ambientales de un municipio en un solo lugar.",
-    uso: "Se eligen el periodo y el municipio. «Ficha (PDF)» la descarga.",
-    datos: "Red de monitoreo de la CDMB, NASA e IDEAM",
-    tablas: `Aire: ${TABLAS.AIRE}. Agua: ${TABLAS.MDC}`,
-  },
   Informes: {
     sirve: "Generar el informe técnico de aire o de agua con sus cuadros, cálculos y normas.",
     uso: "Se eligen el tipo de informe, el periodo y las estaciones. Se revisa en pantalla y se descarga en Word.",
@@ -197,12 +190,12 @@ export const SECCIONES: Record<string, Descripcion> = {
   },
 };
 
-/** Cada vista de Panorama. */
+/** Cada tema de la Ficha ambiental. */
 export const DESCRIPCION_VISTA: Record<ClaveVista, Descripcion & { muestra: string }> = {
   relieve: {
     muestra: "Cómo están el aire, el agua, la lluvia, los puntos de calor, los sismos y las áreas de conservación en los 13 municipios.",
     sirve: "Consultar las cifras de un municipio: en qué categoría está el aire, si el agua cumple, cuánto llovió, cuántos puntos de calor detectó el satélite y cuánto páramo tiene.",
-    uso: "Al tocar un municipio, una estación o un punto se abre su ficha con las cifras. Debajo del mapa, «Situación por tema» dice qué está por fuera de la norma o de lo habitual, dónde está el valor más desfavorable y qué seguimiento corresponde. «Relieve 3D» muestra las montañas. Las demás vistas muestran un solo tema.",
+    uso: "Al tocar un municipio, una estación o un punto se abre su ficha con las cifras. Debajo del mapa, «Situación por tema» dice qué está por fuera de la norma o de lo habitual, dónde está el valor más desfavorable y qué seguimiento corresponde. «Relieve 3D» muestra las montañas. «Ficha (PDF)» descarga la ficha del municipio elegido. Los demás botones muestran un solo tema.",
     datos: "Estaciones de aire y muestras de agua de la CDMB, satélites de la NASA y normales del IDEAM",
     tablas: `Aire: ${TABLAS.AIRE}. Agua: ${TABLAS.MDC}`,
   },

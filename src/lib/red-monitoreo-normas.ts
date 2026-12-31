@@ -6,7 +6,7 @@ export type Norma = { nombre: string; fecha: string; objeto: string; enlace: { t
 const LIMITES = { ruta: "/red-monitoreo/limites", vista: "Niveles máximos permisibles del aire" };
 const EPISODIOS = { ruta: "/red-monitoreo/niveles", vista: "Episodios de contaminación del aire" };
 const OBJETIVOS = { ruta: "/red-monitoreo/rios", vista: "Objetivos de calidad del recurso hídrico" };
-const CARGAS = { ruta: "/red-monitoreo/panorama?vista=carga", vista: "Panorama, carga contaminante" };
+const CARGAS = { ruta: "/red-monitoreo/municipio?vista=carga", vista: "Ficha ambiental, carga contaminante" };
 const INFORMES = { ruta: "/red-monitoreo/informes", vista: "Informes" };
 const TABLERO = { ruta: "/red-monitoreo/tablero?red=AIRE", vista: "Tablero del aire" };
 const ESTADO = { ruta: "/red-monitoreo/estado", vista: "Estado de la red" };

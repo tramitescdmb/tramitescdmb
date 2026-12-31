@@ -10,7 +10,7 @@ import { Presentacion } from "@/components/red-monitoreo/Presentacion";
 const MAX = 8;
 
 /** La carga de DBO5 de los puntos de un lugar, en dos tarjetas: la comparación de cada punto con su carga máxima, y el cálculo de uno. */
-export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLectura = false, foco, parte }: { lugar: string; puntos: PuntoPanorama[]; frases: string[]; interno: boolean; conMunicipio: boolean; /** En Panorama la interpretación ya va bajo el mapa. */ conLectura?: boolean; /** El punto tocado en el mapa: la fórmula va con sus datos. */ foco?: string; /** Cuál de las dos tarjetas. */ parte: "comparacion" | "calculo" }) {
+export function CargaLugar({ lugar, puntos, frases, interno, conMunicipio, conLectura = false, foco, parte }: { lugar: string; puntos: PuntoPanorama[]; frases: string[]; interno: boolean; conMunicipio: boolean; /** En el PDF; en pantalla la interpretación ya va al lado del mapa. */ conLectura?: boolean; /** El punto tocado en el mapa: la fórmula va con sus datos. */ foco?: string; /** Cuál de las dos tarjetas. */ parte: "comparacion" | "calculo" }) {
   const conCarga = puntos.flatMap((p) => (p.carga ? [{ ...p.carga, codigo: p.codigo, municipio: p.municipio }] : []));
   if (!conCarga.length)
     return (

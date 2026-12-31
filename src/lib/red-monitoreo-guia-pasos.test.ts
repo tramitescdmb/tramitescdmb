@@ -6,7 +6,7 @@ const leer = (dir: string) => readdirSync(dir, { recursive: true, encoding: "utf
 const codigo = leer("src/components/red-monitoreo") + leer("src/app/red-monitoreo");
 const guias = Object.entries(GUIAS_PANTALLA);
 const menu = recorridoMenu(() => true);
-const PANTALLAS = readdirSync("src/app/red-monitoreo", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("page.tsx") && !/^(cargas|avanzado)\/page/.test(f)).map((f) => `/red-monitoreo/${f}`.replace(/\/page\.tsx$/, ""));
+const PANTALLAS = readdirSync("src/app/red-monitoreo", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("page.tsx") && !/^(cargas|panorama|avanzado)\/page/.test(f)).map((f) => `/red-monitoreo/${f}`.replace(/\/page\.tsx$/, ""));
 
 describe("guía paso a paso", () => {
   it("cada guía es de una pantalla que existe y sigue en otra que tiene guía", () => {
@@ -60,6 +60,6 @@ describe("guía paso a paso", () => {
 
   it("la inferencia tiene su propia guía", () => {
     expect(claveGuia("/red-monitoreo/mineria", "inferencia")).toBe("/red-monitoreo/mineria?vista=inferencia");
-    expect(claveGuia("/red-monitoreo/panorama", "carga")).toBe("/red-monitoreo/panorama");
+    expect(claveGuia("/red-monitoreo/municipio", "carga")).toBe("/red-monitoreo/municipio");
   });
 });

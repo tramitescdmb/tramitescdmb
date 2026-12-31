@@ -9,16 +9,12 @@ import { Icono } from "@/components/red-monitoreo/iconos";
 type Vista = { href: string; nombre: string; /** Otras direcciones que son parte de la vista. */ incluye?: string[] };
 type Grupo = { nombre: string; vistas: Vista[] };
 
-const PANORAMA = "/red-monitoreo/panorama";
-const FICHA = "/red-monitoreo/municipio";
-
 /** Cinco opciones, en el orden en que se usan: primero el estado general, luego el dato, la norma, el análisis y el informe. */
 const GRUPOS: Grupo[] = [
   {
     nombre: "Panorama",
     vistas: [
-      { href: PANORAMA, nombre: "Jurisdicción y municipios" },
-      { href: FICHA, nombre: "Ficha ambiental" },
+      { href: "/red-monitoreo/municipio", nombre: "Ficha ambiental" },
       { href: "/red-monitoreo/tablero", nombre: "Tablero por red" },
       { href: "/red-monitoreo/sismos", nombre: "Sismos" },
       { href: "/red-monitoreo/visor", nombre: "Visor" },
@@ -69,25 +65,16 @@ export function MenuRed({ mineria, informes }: { mineria: boolean; informes: boo
 /** Las vistas de la opción abierta, cuando tiene más de una. */
 export function SubmenuRed({ mineria, informes }: { mineria: boolean; informes: boolean }) {
   const ruta = usePathname();
-  const actual = useSearchParams();
-  const red = actual.get("red");
-  /** Entre el Panorama y la ficha se conservan el municipio y las fechas; entre las demás, la red. */
-  const consulta = (href: string) => {
-    if (href !== PANORAMA && href !== FICHA) return esRed(red) ? `?red=${red}` : "";
-    const lugar = actual.get(ruta === FICHA ? "nombre" : "municipio");
-    const fechas = [PANORAMA, FICHA].includes(ruta) ? ["desde", "hasta"].map((k) => [k, actual.get(k)]) : [];
-    const q = new URLSearchParams([[href === FICHA ? "nombre" : "municipio", lugar], ...fechas].filter((x): x is [string, string] => Boolean(x[1])));
-    return q.size ? `?${q}` : "";
-  };
+  const red = useSearchParams().get("red");
+  const consulta = esRed(red) ? `?red=${red}` : "";
   const grupo = gruposVisibles(mineria, informes).find((g) => g.vistas.some((v) => esta(ruta, v)));
   if (!grupo || grupo.vistas.length < 2) return null;
   return (
     <nav className="mb-3 flex flex-wrap gap-2 print:hidden" aria-label={grupo.nombre}>
       {grupo.vistas.map((v) => {
         const activa = esta(ruta, v);
-        const ficha = v.href === FICHA;
         return (
-          <Link key={v.href} prefetch={false} href={`${v.href}${consulta(v.href)}`} aria-current={activa ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-md border px-3 text-[13px] py-0.5 ${ficha ? "font-semibold" : "font-medium"} ${activa ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800 ring-1 ring-cdmb-600" : ficha ? "border-cdmb-400 bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300" : "border-stone-300 bg-white text-stone-700 hover:border-cdmb-600 hover:bg-cdmb-50"}`}>
+          <Link key={v.href} prefetch={false} href={`${v.href}${consulta}`} aria-current={activa ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-md border px-3 text-[13px] py-0.5 font-medium ${activa ? "border-cdmb-600 bg-cdmb-50 text-cdmb-800 ring-1 ring-cdmb-600" : "border-stone-300 bg-white text-stone-700 hover:border-cdmb-600 hover:bg-cdmb-50"}`}>
             <Emblema de={v.nombre} className="h-7 w-7" />
             {v.nombre}
           </Link>

@@ -8,7 +8,7 @@ const COLOR = { alto: "#c81e1e", medio: "#f59e0b" };
 const CON_SEGUIMIENTO = "md:grid-cols-[10rem_9.5rem_minmax(0,1.3fr)_minmax(0,1fr)_1.5rem]";
 const SIN_SEGUIMIENTO = "md:grid-cols-[10rem_14rem_minmax(0,1fr)_1.5rem]";
 
-/** Resumen de Panorama: los temas por fuera de la norma o de lo habitual, el sitio más crítico de cada uno y el seguimiento. */
+/** Resumen de la Ficha ambiental: los temas por fuera de la norma o de lo habitual, el sitio más crítico de cada uno y el seguimiento. */
 export function ResumenTemas({ lugar, periodo, temas, pasado, alAbrir }: { /** El periodo elegido ya pasó: no se sugiere seguimiento con él. */ pasado?: boolean; lugar: string; periodo: string; temas: Tema[]; alAbrir: (v: ClaveVista) => void }) {
   const COLUMNAS = pasado ? SIN_SEGUIMIENTO : CON_SEGUIMIENTO;
   return (
