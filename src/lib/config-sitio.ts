@@ -26,6 +26,7 @@ const VACIA = {
   redMonitoreoSitioPublico: false,
   ambienteSitioPublico: false,
   pqrsdSitioPublico: true,
+  instrumentosVisibleFuncionarios: true,
   selloTiempoTsaUrl: null,
   passwordLongitudMinima: 8,
   passwordLongitudMaxima: 72,

@@ -43,6 +43,8 @@ model ConfiguracionSitio {
   ambienteSitioPublico              Boolean @default(false)
   /// Formulario público /pqrsd y sus enlaces. No afecta la consulta de estado ni las PQRSD del SGDEA.
   pqrsdSitioPublico                 Boolean @default(true)
+  /// Módulo de instrumentos económicos (tasa retributiva). Solo consulta.
+  instrumentosVisibleFuncionarios   Boolean @default(true)
   /// Publicación de metadatos por OAI-PMH y CMIS (solo lectura). Se apaga desde Administración › Complementos.
   interoperabilidadActiva           Boolean @default(true)
 
