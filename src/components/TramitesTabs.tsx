@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, LibraryBig, FolderOpen, Archive, Users, PenLine, Map, CalendarDays, HelpCircle, Hourglass, Droplets } from "lucide-react";
+import { LayoutDashboard, LibraryBig, FolderOpen, Archive, Users, PenLine, Map, CalendarDays, HelpCircle, Hourglass } from "lucide-react";
 import { BarraModulo, type GrupoMenu } from "@/components/BarraModulo";
 import { SIN_PENDIENTES_FIRMA, textoPendientesFirma, type ResumenPendientesFirma } from "@/lib/calidad-firma";
 
@@ -14,8 +14,6 @@ export function TramitesTabs({
   conceptos = 0,
   esAdmin = false,
   editaFormatos = false,
-  verTasa = false,
-  cargaTasa = false,
 }: {
   mostrarSolicitantes?: boolean;
   mostrarFirmas?: boolean;
@@ -26,8 +24,6 @@ export function TramitesTabs({
   conceptos?: number;
   esAdmin?: boolean;
   editaFormatos?: boolean;
-  verTasa?: boolean;
-  cargaTasa?: boolean;
 }) {
   const insigniaFirmas = {
     valor: pendientesFirma.total,
@@ -51,20 +47,6 @@ export function TramitesTabs({
     { label: "Expediente electrónico", icon: Archive, href: "/expediente-electronico" },
     { label: "Visor de trámites", icon: Map, href: "/visor-tramites" },
     { label: "En estudio por migrar", icon: Hourglass, href: "/tramites-ambientales/en-estudio" },
-    ...(verTasa
-      ? [
-          {
-            label: "Tasa retributiva",
-            icon: Droplets,
-            items: [
-              { href: "/tramites-ambientales/tasa-retributiva", label: "Tablero" },
-              { href: "/tramites-ambientales/tasa-retributiva/usuarios", label: "Usuarios y puntos", prefijo: true },
-              { href: "/tramites-ambientales/tasa-retributiva/liquidador", label: "Liquidador", prefijo: true },
-              ...(cargaTasa ? [{ href: "/tramites-ambientales/tasa-retributiva/cargar", label: "Cargar informes", prefijo: true, separador: true }] : []),
-            ],
-          },
-        ]
-      : []),
     {
       label: "Planeador",
       icon: CalendarDays,
@@ -132,7 +114,6 @@ export function TramitesTabs({
       ariaLabel="Trámites ambientales"
       esItemActivo={(it, pathname) => {
         const ruta = it.href.split("?")[0]!;
-        if (ruta === "/tramites-ambientales/tasa-retributiva") return pathname === ruta;
         if (ruta === "/planeador") return pathname === "/planeador";
         if (ruta === "/expedientes") return pathname === "/expedientes" || /^\/expedientes\/(?!disposicion|clasificacion-trd)[^/]+/.test(pathname);
         return pathname === ruta || pathname.startsWith(ruta + "/");

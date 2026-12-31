@@ -24,6 +24,7 @@ export const DATOS_DE_MODULO: Record<ModuloAyuda, ModuloDatos[]> = {
   MEMORANDOS: ["MEMORANDOS"],
   NEGOCIOS_VERDES: [],
   RED_MONITOREO: ["RED_MONITOREO"],
+  TASA_RETRIBUTIVA: [],
   ADMIN: [],
 };
 

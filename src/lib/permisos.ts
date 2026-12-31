@@ -1125,13 +1125,13 @@ export function puedeEditarFormatosVisita(permisos: PermisosUsuario): boolean {
 
 /** Consultar la tasa retributiva facturada y el liquidador. Trae valores y NIT: no se abre a todos los funcionarios. */
 export function puedeVerTasaRetributiva(permisos: PermisosUsuario): boolean {
-  if (tramitesPorPerfil(permisos) && tramitesPermite(permisos, "tramites.tasa-retributiva", "LEER")) return true;
+  if (tienePermiso(permisos, "tasaRetributiva.consulta", "LEER")) return true;
   return permisos.esAdmin || permisos.cargos.has(CARGO_SUBDIRECTOR_SEYCA);
 }
 
 /** Cargar los informes de tasa retributiva de un año. */
 export function puedeCargarTasaRetributiva(permisos: PermisosUsuario): boolean {
-  if (tramitesPorPerfil(permisos) && tramitesPermite(permisos, "tramites.tasa-retributiva", "ACTUALIZAR")) return true;
+  if (tienePermiso(permisos, "tasaRetributiva.consulta", "ACTUALIZAR")) return true;
   return permisos.esAdmin;
 }
 

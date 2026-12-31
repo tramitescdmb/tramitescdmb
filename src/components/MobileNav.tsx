@@ -18,6 +18,7 @@ export function MobileNav({
   mostrarMemorandos = false,
   mostrarNegociosVerdes = false,
   mostrarRedMonitoreo = false,
+  mostrarTasa = false,
   mostrarAmbiente = false,
   logoUrl = null,
   nombre,
@@ -33,6 +34,7 @@ export function MobileNav({
   mostrarMemorandos?: boolean;
   mostrarNegociosVerdes?: boolean;
   mostrarRedMonitoreo?: boolean;
+  mostrarTasa?: boolean;
   mostrarAmbiente?: boolean;
   logoUrl?: string | null;
   nombre: string;
@@ -89,6 +91,7 @@ export function MobileNav({
               mostrarMemorandos={mostrarMemorandos}
               mostrarNegociosVerdes={mostrarNegociosVerdes}
               mostrarRedMonitoreo={mostrarRedMonitoreo}
+              mostrarTasa={mostrarTasa}
               mostrarAmbiente={mostrarAmbiente}
             />
 

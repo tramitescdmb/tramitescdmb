@@ -9,7 +9,7 @@ export const COLOR_DBO5 = "rgb(var(--marca-400))";
 export const COLOR_SST = "#4f8fd9";
 
 export function SinAccesoTasa() {
-  return <AccesoRestringido titulo="Tasa retributiva" quien="administrador o persona autorizada" volverHref="/tramites-ambientales" volverLabel="Volver a Trámites" />;
+  return <AccesoRestringido titulo="Tasa retributiva" quien="administrador o persona autorizada" volverHref="/" volverLabel="Volver al inicio" />;
 }
 
 export function SinDatosTasa({ cargar }: { cargar: boolean }) {
@@ -18,7 +18,7 @@ export function SinDatosTasa({ cargar }: { cargar: boolean }) {
       <Droplets className="mx-auto h-7 w-7 text-stone-300" aria-hidden />
       <p className="mt-2 text-sm font-medium text-stone-800">Todavía no se han cargado los informes de tasa retributiva.</p>
       {cargar && (
-        <Link href="/tramites-ambientales/tasa-retributiva/cargar" className="mt-4 inline-flex rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
+        <Link href="/tasa-retributiva/cargar" className="mt-4 inline-flex rounded-md bg-cdmb-200 px-4 py-2 text-sm font-medium text-cdmb-950 hover:bg-cdmb-300">
           Cargar informes
         </Link>
       )}

@@ -25,6 +25,7 @@ export type ModuloAyuda =
   | "MEMORANDOS"
   | "NEGOCIOS_VERDES"
   | "RED_MONITOREO"
+  | "TASA_RETRIBUTIVA"
   | "ADMIN";
 
 /** Acciones que solo hacen ciertos roles (se calculan en el servidor con los permisos de la persona). */
@@ -75,6 +76,7 @@ export const NOMBRE_MODULO: Record<ModuloAyuda, string> = {
   MEMORANDOS: "Memorandos",
   NEGOCIOS_VERDES: "Negocios Verdes",
   RED_MONITOREO: "Red de monitoreo",
+  TASA_RETRIBUTIVA: "Tasa retributiva",
   ADMIN: "Administración",
 };
 
@@ -954,7 +956,7 @@ export const GUIAS: Guia[] = [
   },
   {
     id: "tasa-retributiva",
-    modulo: "TRAMITES",
+    modulo: "TASA_RETRIBUTIVA",
     titulo: "Tasa retributiva por usuario y liquidador",
     preguntas: [
       "cómo consulto la tasa retributiva",
@@ -968,14 +970,14 @@ export const GUIAS: Guia[] = [
     respuesta:
       "«Tasa retributiva» muestra lo facturado en el año por verter a las corrientes: por usuario, por punto y por municipio. Cada punto explica su cálculo paso a paso. El liquidador hace la misma cuenta con los datos que se escriban y no cambia lo facturado.",
     pasos: [
-      "Abra Tasa retributiva → Tablero para ver el total del año, y elija un municipio si quiere ver solo ese.",
+      "Abra el «Tablero» para ver el total del año, y elija un municipio si quiere ver solo ese.",
       "En «Usuarios y puntos», busque por nombre o NIT y abra el usuario.",
       "Abra un punto para ver la carga, el factor regional y el valor.",
       "Con «Abrir en el liquidador» puede cambiar un dato y ver cómo cambia el valor.",
     ],
     enlaces: [
-      { texto: "Tasa retributiva", href: "/tramites-ambientales/tasa-retributiva" },
-      { texto: "Liquidador", href: "/tramites-ambientales/tasa-retributiva/liquidador" },
+      { texto: "Tasa retributiva", href: "/tasa-retributiva" },
+      { texto: "Liquidador", href: "/tasa-retributiva/liquidador" },
     ],
   },
   {
@@ -2983,6 +2985,7 @@ export const SUGERENCIAS_POR_MODULO: Record<ModuloAyuda, string[]> = {
   GECON: ["¿Qué hay en cada sección?", "¿Qué me toca hacer en GECON?", "¿Cómo creo un contrato?", "¿Cómo hago el informe del mes?", "¿Cómo cargo mi propuesta?", "¿En qué paso va cada contrato?", "¿Cómo enlazo con SECOP?"],
   NEGOCIOS_VERDES: ["¿Qué hay en cada sección?", "¿Cómo registro un negocio verde?", "¿Qué son las categorías de búsqueda?", "¿Cómo publico una noticia?"],
   RED_MONITOREO: ["¿Qué hay en cada sección?", "¿Cómo consulto los datos de una estación?", "¿Qué es el ICA del aire?", "¿Cómo genero el informe mensual del aire?", "¿Cómo veo un río?"],
+  TASA_RETRIBUTIVA: ["¿Qué hay en cada sección?", "¿Cómo se calcula la tasa retributiva?", "¿Cuánto paga un usuario de tasa retributiva?", "¿Qué es el factor regional?"],
   ADMIN: ["¿Qué hay en cada sección?", "¿Cómo creo un usuario?", "¿Cómo oculto un módulo?", "¿Qué preguntan los usuarios?"],
 };
 
@@ -2997,6 +3000,7 @@ export const INICIO_MODULO: Record<ModuloAyuda, string> = {
   MEMORANDOS: "/memorandos",
   NEGOCIOS_VERDES: "/negocios-verdes/admin",
   RED_MONITOREO: "/red-monitoreo/panorama",
+  TASA_RETRIBUTIVA: "/tasa-retributiva",
   ADMIN: "/usuarios",
 };
 
@@ -3010,6 +3014,7 @@ export function moduloDeRuta(pathname: string): ModuloAyuda {
   if (p.startsWith("/vital")) return "VITAL";
   if (p.startsWith("/negocios-verdes")) return "NEGOCIOS_VERDES";
   if (p.startsWith("/red-monitoreo")) return "RED_MONITOREO";
+  if (p.startsWith("/tasa-retributiva")) return "TASA_RETRIBUTIVA";
   if (p.startsWith("/admin") || p.startsWith("/usuarios") || p.startsWith("/auditoria")) return "ADMIN";
   if (
     ["/tramites", "/tramites-ambientales", "/expedientes", "/expediente-electronico", "/planeador", "/firmas", "/solicitantes", "/visor-tramites"].some(

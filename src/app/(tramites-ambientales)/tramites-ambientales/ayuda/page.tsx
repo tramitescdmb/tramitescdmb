@@ -19,7 +19,6 @@ import {
   Map,
   Archive,
   Hourglass,
-  Droplets,
   Settings2,
   WifiOff,
 } from "lucide-react";
@@ -380,23 +379,14 @@ export default async function TramitesAyudaPage() {
         </p>
       </Seccion>
 
-      <Seccion n={19} id="tasa-retributiva" icono={Droplets} titulo="Tasa retributiva">
-        <p>
-          Muestra lo facturado por tasa retributiva en el año, solo para consulta y para personas autorizadas. El «Tablero» resume el valor por
-          usuario, municipio y corriente; «Usuarios y puntos» abre cada punto de vertimiento con su cálculo paso a paso; el «Liquidador» aplica
-          la misma fórmula a los datos que se escriban, sin guardar ni cambiar lo facturado. «Cargar informes» recibe una vez al año los
-          archivos del sistema con el que se factura.
-        </p>
-      </Seccion>
-
-      <Seccion n={20} id="archivo" icono={Archive} titulo="Archivo y disposición final">
+      <Seccion n={19} id="archivo" icono={Archive} titulo="Archivo y disposición final">
         <p>
           Un trámite finalizado se cierra desde Administración y queda como expediente digital de solo lectura, clasificado según la TRD, en el menú «Expediente electrónico». «Disposición final (TRD)» muestra
           los expedientes que cumplieron su tiempo de retención.
         </p>
       </Seccion>
 
-      <Seccion n={21} id="menu" icono={Settings2} titulo="Menú y administración">
+      <Seccion n={20} id="menu" icono={Settings2} titulo="Menú y administración">
         <Tabla encabezados={["Opción", "Quién la usa", "Para qué"]}>
           <Fila celdas={["Expedientes → Clasificación TRD", "Administrador del sistema", "Asignar la subserie documental de cada trámite."]} />
           <Fila celdas={["Planeador → Formatos de visita", "Subdirector(a) SEYCA o administrador", "Diseñar y publicar los formatos técnicos."]} />

@@ -91,6 +91,7 @@ const DEL_MODULO: Record<ConMenu, string> = {
   MEMORANDOS: "memorandos",
   NEGOCIOS_VERDES: "negocios verdes",
   RED_MONITOREO: "red monitoreo",
+  TASA_RETRIBUTIVA: "tasa retributiva",
   ADMIN: "administracion",
 };
 

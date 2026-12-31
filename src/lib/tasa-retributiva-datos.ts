@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { redondear, type EntradaLiquidacion } from "@/lib/tasa-retributiva";
 import type { PuntoConsolidado } from "@/lib/tasa-retributiva-importar";
 
-export const RUTA_TASA = "/tramites-ambientales/tasa-retributiva";
+export const RUTA_TASA = "/tasa-retributiva";
 
 export type PuntoTasa = Omit<TasaRetributivaPunto, "valor" | "valorDbo5" | "valorSst" | "valorInicial"> & {
   valor: number;

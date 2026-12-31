@@ -17,6 +17,7 @@ export function Sidebar({
   mostrarMemorandos = false,
   mostrarNegociosVerdes = false,
   mostrarRedMonitoreo = false,
+  mostrarTasa = false,
   mostrarAmbiente = false,
 }: {
   logoUrl: string | null;
@@ -29,6 +30,7 @@ export function Sidebar({
   mostrarMemorandos?: boolean;
   mostrarNegociosVerdes?: boolean;
   mostrarRedMonitoreo?: boolean;
+  mostrarTasa?: boolean;
   mostrarAmbiente?: boolean;
 }) {
   const { expandido, setExpandido } = useMenuModulo();
@@ -52,6 +54,7 @@ export function Sidebar({
         mostrarMemorandos={mostrarMemorandos}
         mostrarNegociosVerdes={mostrarNegociosVerdes}
         mostrarRedMonitoreo={mostrarRedMonitoreo}
+        mostrarTasa={mostrarTasa}
         mostrarAmbiente={mostrarAmbiente}
         colapsado={colapsado}
       />

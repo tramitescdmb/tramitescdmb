@@ -15,7 +15,7 @@ import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { contarAlertasVisitasPropias } from "@/lib/pendientes-visitas";
 import { contarNoLeidas } from "@/lib/notificaciones";
 import { conceptosDevueltosA, conceptosPorRevisar } from "@/lib/revision-concepto";
-import { obtenerPermisosUsuario, puedeAccederSolicitantes, puedeAccederFirmasTramite, puedeEditarFormatosVisita, puedePlanearVisitas, puedeVerTasaRetributiva, puedeCargarTasaRetributiva } from "@/lib/permisos";
+import { obtenerPermisosUsuario, puedeAccederSolicitantes, puedeAccederFirmasTramite, puedeEditarFormatosVisita, puedePlanearVisitas } from "@/lib/permisos";
 
 export default async function TramitesAmbientalesLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -67,7 +67,7 @@ export default async function TramitesAmbientalesLayout({ children }: { children
       </div>
 
       <div className="encabezado-modulo">
-        <TramitesTabs mostrarSolicitantes={mostrarSolicitantes} mostrarFirmas={mostrarFirmas} pendientesFirma={pendientesFirma} alertasPlaneador={alertasPlaneador} avisosBuzon={avisosBuzon} rechazosFirma={rechazosFirma} conceptos={porRevisar + devueltos} esAdmin={session.rol === "ADMIN"} editaFormatos={puedeEditarFormatosVisita(permisos)} verTasa={puedeVerTasaRetributiva(permisos)} cargaTasa={puedeCargarTasaRetributiva(permisos)} />
+        <TramitesTabs mostrarSolicitantes={mostrarSolicitantes} mostrarFirmas={mostrarFirmas} pendientesFirma={pendientesFirma} alertasPlaneador={alertasPlaneador} avisosBuzon={avisosBuzon} rechazosFirma={rechazosFirma} conceptos={porRevisar + devueltos} esAdmin={session.rol === "ADMIN"} editaFormatos={puedeEditarFormatosVisita(permisos)} />
       </div>
 
       <div className="encabezado-modulo">

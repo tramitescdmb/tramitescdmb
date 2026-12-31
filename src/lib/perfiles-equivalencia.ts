@@ -11,6 +11,7 @@ import {
   puedeAprobarEtapaContratacion,
   puedeAsignarFirmantesDocumentoContrato,
   puedeAsignarPersonalContrato,
+  puedeCargarTasaRetributiva,
   puedeCrearExpedienteContractual,
   puedeDespachar,
   puedeDistribuir,
@@ -32,6 +33,7 @@ import {
   puedeVerExpedienteContractual,
   puedeVerRegistroContratistas,
   puedeVerTableroContratos,
+  puedeVerTasaRetributiva,
   type PermisosUsuario,
 } from "@/lib/permisos";
 import { accedePanelNV, puedeConfigurarNV, puedeGestionarNV } from "@/lib/negocios-verdes-permisos";
@@ -53,6 +55,7 @@ export type RolLegado =
   | { tipo: "RED_MONITOREO"; nivel: "CONSULTA" | "ANALISTA" | "CONSTRUCTOR" | "ADMINISTRADOR" }
   | { tipo: "MEMORANDOS"; nivel?: "ENVIA" | "BORRADORES" }
   | { tipo: "FIRMAS" }
+  | { tipo: "TASA_RETRIBUTIVA"; nivel: "CONSULTA" | "CARGA" }
   // Roles de GECON que nacen con la matriz (3-dic-2026): sin regla anterior de la que derivarla.
   | { tipo: "GECON_PROPIO"; rol: RolGeconPropio };
 
@@ -145,6 +148,8 @@ export function permisosDeReferencia(rol: RolLegado): PermisosUsuario {
           ? new Map(Object.entries(MATRIZ_RED_MONITOREO[rol.nivel]).map(([f, a]) => [f, new Set<string>(a)]))
         : rol.tipo === "GECON_PROPIO"
           ? new Map(Object.entries(MATRIZ_GECON_PROPIA[rol.rol]).map(([f, a]) => [f, new Set<string>(a)]))
+        : rol.tipo === "TASA_RETRIBUTIVA"
+          ? new Map([["tasaRetributiva.consulta", new Set<string>(rol.nivel === "CARGA" ? ["LEER", "ACTUALIZAR"] : ["LEER"])]])
         : rol.tipo === "MEMORANDOS" || rol.tipo === "FIRMAS"
           ? new Map(Object.entries(rol.tipo === "MEMORANDOS" && rol.nivel === "BORRADORES" ? MATRIZ_SOLO_BORRADORES : MATRIZ_PROPIA[rol.tipo]).map(([f, a]) => [f, new Set<string>(a)]))
           : new Map(),
@@ -179,7 +184,7 @@ export function matrizDesdeReglas(p: PermisosUsuario): Matriz {
     "tramites.firmantes": { ACTUALIZAR: p.esAdmin },
     "tramites.planeador": { ACTUALIZAR: p.esAdmin },
     "tramites.formatos-visita": { ACTUALIZAR: p.esAdmin },
-    "tramites.tasa-retributiva": { LEER: p.esAdmin, ACTUALIZAR: p.esAdmin },
+    "tasaRetributiva.consulta": { LEER: puedeVerTasaRetributiva(p), ACTUALIZAR: puedeCargarTasaRetributiva(p) },
 
     "sgdea.bandeja": { LEER: puedeAccederCorrespondencia(p) },
     "sgdea.radicacion": { CREAR: puedeRadicar(p), ACTUALIZAR: puedeDespachar(p) },
@@ -451,6 +456,20 @@ export const PERFILES_SEMILLA: readonly PerfilSemilla[] = [
     modulo: "RED_MONITOREO",
     descripcion: "Usa todo el módulo: consulta, descarga, minería de datos, «Mis informes» y sincronización. Es el único rol del módulo que ve los nombres de las tablas y los campos de la base de datos.",
     rol: { tipo: "RED_MONITOREO", nivel: "ADMINISTRADOR" },
+  },
+  {
+    claveOrigen: "TASA_RETRIBUTIVA:CONSULTA",
+    nombre: "Tasa retributiva — Consulta",
+    modulo: "TASA_RETRIBUTIVA",
+    descripcion: "Consulta lo facturado por usuario y por punto de vertimiento, y usa el liquidador. No cambia ningún dato.",
+    rol: { tipo: "TASA_RETRIBUTIVA", nivel: "CONSULTA" },
+  },
+  {
+    claveOrigen: "TASA_RETRIBUTIVA:CARGA",
+    nombre: "Tasa retributiva — Carga de informes",
+    modulo: "TASA_RETRIBUTIVA",
+    descripcion: "Consulta la tasa retributiva y carga los informes de cada año.",
+    rol: { tipo: "TASA_RETRIBUTIVA", nivel: "CARGA" },
   },
 ];
 

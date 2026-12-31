@@ -30,6 +30,7 @@ import {
   IconFileText,
   IconLeaf,
   IconChartLine,
+  IconDroplet,
   IconMountain,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
@@ -56,6 +57,7 @@ export const ITEM_CORRESPONDENCIA: Item = { href: "/correspondencia/panel", labe
 export const ITEM_MEMORANDOS: Item = { href: "/memorandos", label: "Memorandos", icon: IconFileText, prefijo: "/memorandos", color: "196 181 253" };
 export const ITEM_NEGOCIOS_VERDES: Item = { href: "/negocios-verdes/admin", label: "Negocios Verdes", icon: IconLeaf, prefijo: "/negocios-verdes/admin", color: "190 242 100" };
 export const ITEM_RED_MONITOREO: Item = { href: "/red-monitoreo/panorama", label: "Red de monitoreo", icon: IconChartLine, prefijo: "/red-monitoreo", color: "103 232 249" };
+export const ITEM_TASA_RETRIBUTIVA: Item = { href: "/tasa-retributiva", label: "Tasa retributiva", icon: IconDroplet, prefijo: "/tasa-retributiva", color: "147 197 253" };
 export const ITEM_AMBIENTE: Item = { href: RUTA_AMBIENTE, label: NOMBRE_AMBIENTE, icon: IconMountain, prefijo: RUTA_AMBIENTE, color: "94 234 212" };
 export const ITEM_CONTRATACION: Item = { href: "/contratacion/panel", label: "GECON", icon: IconBriefcase, prefijo: "/contratacion", color: "253 186 116" };
 
@@ -81,7 +83,7 @@ export const ITEM_ADMINISTRACION: Item = { href: "/usuarios", label: "Administra
  * Módulos que se abren solos: dentro de cada uno el menú lateral muestra únicamente lo suyo y «Volver al SIC».
  * La Red de monitoreo y Negocios Verdes traen su propio menú.
  */
-const MODULOS = [ITEM_TRAMITES, ITEM_CORRESPONDENCIA, ITEM_MEMORANDOS, ITEM_CONTRATACION, ITEM_VITAL, ITEM_HISTORICO, ITEM_ADMINISTRACION];
+const MODULOS = [ITEM_TRAMITES, ITEM_CORRESPONDENCIA, ITEM_MEMORANDOS, ITEM_CONTRATACION, ITEM_VITAL, ITEM_HISTORICO, ITEM_TASA_RETRIBUTIVA, ITEM_ADMINISTRACION];
 
 export const moduloDeRuta = (pathname: string): Item | null => MODULOS.find((m) => itemActivo(m, pathname)) ?? null;
 
@@ -95,6 +97,7 @@ export function SidebarNav({
   mostrarMemorandos = false,
   mostrarNegociosVerdes = false,
   mostrarRedMonitoreo = false,
+  mostrarTasa = false,
   mostrarAmbiente = false,
   colapsado = false,
 }: {
@@ -107,6 +110,7 @@ export function SidebarNav({
   mostrarMemorandos?: boolean;
   mostrarNegociosVerdes?: boolean;
   mostrarRedMonitoreo?: boolean;
+  mostrarTasa?: boolean;
   mostrarAmbiente?: boolean;
   colapsado?: boolean;
 }) {
@@ -158,6 +162,7 @@ export function SidebarNav({
     ...(mostrarSinca ? [ITEM_HISTORICO] : []),
     ...(mostrarNegociosVerdes ? [ITEM_NEGOCIOS_VERDES] : []),
     ...(mostrarRedMonitoreo ? [ITEM_RED_MONITOREO] : []),
+    ...(mostrarTasa ? [ITEM_TASA_RETRIBUTIVA] : []),
     ...(mostrarAmbiente ? [ITEM_AMBIENTE] : []),
   ];
 

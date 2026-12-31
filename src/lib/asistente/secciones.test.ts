@@ -13,6 +13,7 @@ const MENUS: Partial<Record<ConMenu, string>> = {
   GECON: "src/components/ContratacionTabs.tsx",
   MEMORANDOS: "src/components/memorandos/MemorandosTabs.tsx",
   NEGOCIOS_VERDES: "src/components/negocios-verdes/admin/ShellAdminNV.tsx",
+  TASA_RETRIBUTIVA: "src/components/tasa-retributiva/TasaTabs.tsx",
   ADMIN: "src/components/SidebarNav.tsx",
 };
 const modulos = Object.keys(SECCIONES_MODULO) as ConMenu[];

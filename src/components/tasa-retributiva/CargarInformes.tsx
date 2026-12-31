@@ -25,7 +25,7 @@ export function CargarInformes({ anioInicial, aniosCargados }: { anioInicial: nu
     form.set("anio", anio);
     archivos.forEach((a) => form.append("archivos", a));
     try {
-      const res = await fetch("/api/tramites/tasa-retributiva", { method: "POST", body: form });
+      const res = await fetch("/api/tasa-retributiva", { method: "POST", body: form });
       const cuerpo = (await res.json().catch(() => ({}))) as Partial<Resumen> & { error?: string };
       if (!res.ok) throw new Error(cuerpo.error ?? "No se pudieron leer los archivos.");
       setResumen(cuerpo as Resumen);
@@ -83,7 +83,7 @@ export function CargarInformes({ anioInicial, aniosCargados }: { anioInicial: nu
       )}
       <div className="flex flex-wrap items-center gap-3">
         {guardado ? (
-          <Link href={`/tramites-ambientales/tasa-retributiva?anio=${anio}`} className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}>Ver el tablero</Link>
+          <Link href={`/tasa-retributiva?anio=${anio}`} className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}>Ver el tablero</Link>
         ) : resumen ? (
           <button type="button" disabled={ocupado} onClick={() => enviar("guardar")} className={`${boton} bg-cdmb-200 text-cdmb-950 hover:bg-cdmb-300`}>
             {ocupado && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
