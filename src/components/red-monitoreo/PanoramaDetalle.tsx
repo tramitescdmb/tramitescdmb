@@ -47,7 +47,7 @@ function Foco({ p, i, periodo }: { p: Prioridad; i: number; periodo: Rango | nul
         </div>
         {p.peor && (
           <p className="mt-1.5 text-xs text-stone-700">
-            {p.peor.parametro}: <strong className="font-semibold text-stone-900">{`${numero(p.peor.valor)} ${p.peor.unidad}`.trim()}</strong>, y {loPermitido(p.peor.objetivo, p.peor.unidad)}
+            {p.peor.parametro}: <strong className="font-semibold text-stone-900">{`${numero(p.peor.valor)} ${p.peor.unidad}`.trim()}</strong> ({loPermitido(p.peor.objetivo)})
           </p>
         )}
         {p.rio && (

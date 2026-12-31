@@ -1,5 +1,5 @@
 import type { Admisible, PuntoCarga, Repeticion, TramoCarga } from "@/lib/red-monitoreo-cargas";
-import { loPermitido } from "@/lib/red-monitoreo-rios";
+import { medidoYPermitido } from "@/lib/red-monitoreo-rios";
 import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { numero, textoIca7 } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, plural, textoSinCalor } from "@/lib/red-monitoreo-formato";
@@ -76,7 +76,7 @@ function agua(p: Panorama, f: FilaMunicipio, lugar: string, peor: Panorama["prio
     fallan
       ? `${numero(fallan)} de ${plural(evaluados, "resultado", "resultados")} de laboratorio y de campo no ${fallan === 1 ? "cumple" : "cumplen"} el objetivo de calidad de su tramo. Es el ${porciento(fallan / evaluados)}.`
       : `Los ${numero(evaluados)} resultados evaluados cumplen el objetivo de calidad de su tramo.`,
-    ...(peor && peor.cumplen < peor.evaluados ? [`El punto con menor cumplimiento es ${peor.codigo} (${peor.corriente}): ${numero(peor.cumplen)} de sus ${numero(peor.evaluados)} resultados cumplen.${peor.peor ? ` El parámetro más alejado de su objetivo es ${peor.peor.parametro}. Su valor central (mediana) es ${`${numero(peor.peor.valor)} ${peor.peor.unidad}`.trim()} y ${loPermitido(peor.peor.objetivo, peor.peor.unidad)}.` : ""}`] : []),
+    ...(peor && peor.cumplen < peor.evaluados ? [`El punto que menos cumple es ${peor.codigo} (${peor.corriente}): ${numero(peor.cumplen)} de ${numero(peor.evaluados)} análisis.${peor.peor ? ` ${peor.peor.parametro}: ${medidoYPermitido(numero(peor.peor.valor), peor.peor.unidad, peor.peor.objetivo)}.` : ""}`] : []),
   ];
 }
 

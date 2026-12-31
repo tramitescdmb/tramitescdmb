@@ -18,7 +18,7 @@ describe("zonas por visitar", () => {
 
   it("dice el motivo: la carga que sobra o el parámetro más alejado", () => {
     expect(motivo(zonas[0].puntos[0])).toBe("Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida");
-    expect(motivo(zonas[1].puntos[0])).toBe("Cumplen el objetivo de calidad 70 de 100 resultados de laboratorio (70 %). Lo más alejado del objetivo es Coliformes fecales: 24.000 NMP/100 mL, y el máximo permitido es 1.000 NMP/100 mL (24 veces el máximo)");
+    expect(motivo(zonas[1].puntos[0])).toBe("Cumplen 70 de 100 análisis. Coliformes fecales: 24.000 NMP/100 mL (máximo permitido: 1.000)");
     expect(interpretarZonas(zonas, "la jurisdicción", 6)[0]).toBe("La primera es la zona 1, Río de Oro en Girón. Lleva 800 kg/día de DBO5 por encima de la carga máxima permitida.");
   });
 
@@ -34,7 +34,7 @@ describe("zonas por visitar", () => {
     expect(cerca.map((x) => x.clave)).toEqual(["2", "1"]);
     expect(veredasDeZona(zonas[0], cerca)).toEqual(["Acapulco", "Chocoa"]);
     expect(interpretarZona(zonas[0], cerca).join(" ")).toContain("se cubren también B.");
-    expect(interpretarZona(zonas[0], cerca)[0]).toContain("muestra del 29 de octubre de 2025. Además, cumplen el objetivo de calidad 90 de 100 resultados de laboratorio (90 %)");
+    expect(interpretarZona(zonas[0], cerca)[0]).toContain("muestra del 29 de octubre de 2025. Además, cumplen 90 de 100 análisis");
     expect(interpretarZona(zonas[1], []).at(-1)).toContain("en la visita");
   });
 });

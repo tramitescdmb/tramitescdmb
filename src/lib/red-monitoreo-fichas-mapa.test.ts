@@ -13,8 +13,8 @@ describe("fichas del mapa de Panorama", () => {
     const f = fichaPuntoZona(punto);
     expect(f.clase).toBe("Punto donde la CDMB toma muestras de agua");
     expect(f.color?.nombre).toBe("Prioridad media");
-    expect(f.filas).toContainEqual(["Cumple el objetivo de calidad", "7 de 10 resultados (70 %)"]);
-    expect(f.filas).toContainEqual(["Lo más alejado del objetivo", "Oxígeno disuelto: 3 mg/L, y el mínimo exigido es 5 mg/L"]);
+    expect(f.filas).toContainEqual(["Cumple el objetivo de calidad", "7 de 10 análisis"]);
+    expect(f.filas).toContainEqual(["Oxígeno disuelto", "3 mg/L (mínimo exigido: 5)"]);
     expect(rotuloPuntoZona(punto)).toBe("RV-05: cumplen 7 de 10");
     expect(rotuloPuntoZona({ ...punto, exceso: 12 })).toBe("RV-05: exceso de carga");
   });

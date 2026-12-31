@@ -4,7 +4,7 @@ import { kilos } from "@/lib/red-monitoreo-cargas-texto";
 import { numero } from "@/lib/red-monitoreo-estadistica";
 import { fechaTexto, lista, plural } from "@/lib/red-monitoreo-formato";
 import type { Prioridad, PuntoPanorama } from "@/lib/red-monitoreo-panorama";
-import { cuantosCumplen, frenteAlObjetivo } from "@/lib/red-monitoreo-rios";
+import { cuantosCumplen, medidoYPermitido } from "@/lib/red-monitoreo-rios";
 
 /** Zonas por visitar: los puntos que incumplen, reunidos en salidas de campo, con los trámites que tienen alrededor. */
 
@@ -70,7 +70,7 @@ export const veredasDeZona = ({ puntos }: Zona, tramites: Permiso[]) => unicos([
 export function motivo(p: PuntoZona): string {
   if (p.exceso > 0) return `Lleva ${kilos(p.exceso)} kg/día de DBO5 por encima de la carga máxima permitida`;
   const cumple = cuantosCumplen(p.cumplen, p.evaluados);
-  return p.peor ? `${cumple}. Lo más alejado del objetivo es ${frenteAlObjetivo({ ...p.peor, valor: numero(p.peor.valor) }, p.peor.veces)}` : cumple;
+  return p.peor ? `${cumple}. ${p.peor.parametro}: ${medidoYPermitido(numero(p.peor.valor), p.peor.unidad, p.peor.objetivo)}` : cumple;
 }
 
 export function interpretarZonas(zonas: Zona[], lugar: string, evaluados: number): string[] {
