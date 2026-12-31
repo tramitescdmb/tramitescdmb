@@ -1,3 +1,4 @@
+import type { LecturaInforme } from "@/lib/red-monitoreo-partes";
 import fs from "fs/promises";
 import path from "path";
 import { AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel, ImageRun, LevelFormat, Packer, PageNumber, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType } from "docx";
@@ -16,6 +17,14 @@ export type Celda = string | { texto: string; fondo?: string; color?: string; ne
 export const hex = (c: string) => c.replace("#", "").toUpperCase();
 export const parrafo = (texto: string) => new Paragraph({ children: [new TextRun(texto)], spacing: { after: 120 }, alignment: AlignmentType.JUSTIFIED });
 export const vineta = (texto: string) => new Paragraph({ children: [new TextRun(texto)], numbering: { reference: "vinetas", level: 0 }, spacing: { after: 60 } });
+/** Resultado (una viñeta por hecho), significado y seguimiento. */
+export const lectura = ({ resultado, significado, seguimiento }: LecturaInforme) => {
+  const rotulado = (texto: string) => {
+    const [rotulo, ...resto] = texto.split(". ");
+    return new Paragraph({ children: [new TextRun({ text: `${rotulo}. `, bold: true }), new TextRun(resto.join(". "))], spacing: { after: 120 }, alignment: AlignmentType.JUSTIFIED });
+  };
+  return [new Paragraph({ children: [new TextRun({ text: "Resultado.", bold: true })], spacing: { after: 60 }, keepNext: true }), ...resultado.map(vineta), rotulado(`Significado. ${significado}`), rotulado(`Seguimiento. ${seguimiento}`)];
+};
 export const titulo = (texto: string, nivel: 1 | 2) => new Paragraph({ text: texto, heading: nivel === 1 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2, keepNext: true });
 export const nota = (texto: string) => new Paragraph({ children: [new TextRun({ text: texto, size: 16, color: GRIS })], spacing: { before: 60, after: 200 } });
 

@@ -48,7 +48,7 @@ describe("comentario técnico", () => {
   it("deja fuera de la comparación a las estaciones con menos del 75 % de los días", () => {
     const t = consulta([serie("A"), serie("B", { media: 12 }), serie("C", { media: 50, n: 10 })]);
     expect(t).toContain("El promedio más alto se presentó en A");
-    expect(t).toContain("C (10 días) no alcanza el 75 % de los días y no entra en la comparación.");
+    expect(t).toContain("C (10 días) no alcanza el 75 % de los días y no se incluye en la comparación.");
     expect(consulta([serie("A", { n: 5 }), serie("B", { n: 6 })])).toContain("Ninguna de las 2 estaciones tiene dato válido en el 75 % de los días");
   });
 
@@ -99,7 +99,7 @@ describe("comentario técnico", () => {
   it("resume el ICA7 de los puntos y compara los dos últimos años", () => {
     const t = textoDe(comentarioTableroAgua({ puntos: [{ estacionId: "A", valor: 0.3, muestras: 2 }, { estacionId: "B", valor: 0.8, muestras: 1 }], anios: [{ anio: "2025", cuentas: [0, 2, 0, 0, 0] }, { anio: "2026", cuentas: [0, 1, 0, 1, 0] }], nombre }));
     expect(t).toContain("El punto con el ICA7 más bajo es A (0,30, Mala) y el más alto, B (0,80, Aceptable).");
-    expect(t).toContain("En 2026, 1 de 2 puntos quedaron en Mala o Muy mala (50 %); en 2025 fueron 2 de 2 (100 %).");
+    expect(t).toContain("En 2026, 1 de 2 puntos se clasificaron en Mala o Muy mala (50 %); en 2025 fueron 2 de 2 (100 %).");
   });
 
   it("dice cuánto llovió el último mes frente a los años anteriores", () => {
@@ -124,11 +124,19 @@ describe("comentario técnico", () => {
     expect(textoDe(comentarioTableroLluvia({ meses: null, anios: anios.slice(0, 3), porEstacion: [], totales: [], nombre }))).not.toContain("lluvioso");
   });
 
+  it("encadena el resultado con lo que significa y lo que procede", () => {
+    const [sobre] = comentarioConsulta({ p: PM25, rango: MES, muestreo: false, resumen: [serie("A", { sobre: 2, maximo: 50 })], cambios: [], nombre }).filter((a) => a.tono);
+    expect(sobre.significado).toBe("Por lo anterior, en esos días PM2.5 no cumplió el límite de la Resolución 2254 de 2017.");
+    expect(sobre.seguimiento).toMatch(/^En consecuencia, se recomienda verificar en la estación/);
+    const [bien] = comentarioConsulta({ p: PM25, rango: MES, muestreo: false, resumen: [serie("A")], cambios: [], nombre }).filter((a) => a.tono);
+    expect(bien.significado).toBe("Por lo anterior, PM2.5 cumplió el límite de la Resolución 2254 de 2017 en los días con dato válido.");
+  });
+
   it("resume lluvia, niveles y ríos sin inventar cuando no hay datos", () => {
     expect(comentarioTableroLluvia({ meses: null, anios: [], porEstacion: [], totales: [], nombre })).toEqual([]);
     expect(textoDe(comentarioNiveles({ lista: [], rango: MES, nombre }))).toMatch(/^Del 1 al 31 de octubre de 2026, ninguna estación/);
     expect(comentarioRios({ p: parametroDe("MDC", "OD")!, puntos: [], parametros: [], filas: [] })).toEqual([]);
     const rio = comentarioRios({ p: parametroDe("MDC", "OD")!, puntos: [], parametros: [{ nombre: "Oxígeno disuelto" }], filas: [{ codigo: "RO-01", celdas: [{ cumplen: 0, total: 4 }] }, { codigo: "RO-02", celdas: [{ cumplen: 2, total: 4 }] }] });
-    expect(textoDe(rio)).toBe("El objetivo de calidad que menos se cumple es el de oxígeno disuelto, con 2 de 8 muestras (25 %); en RO-01 no lo cumple ninguna.");
+    expect(textoDe(rio)).toBe("El objetivo de calidad con menor cumplimiento es el de oxígeno disuelto, con 2 de 8 muestras (25 %); en RO-01 ninguna muestra lo cumple.");
   });
 });

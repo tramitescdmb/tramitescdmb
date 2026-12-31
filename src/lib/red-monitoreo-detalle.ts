@@ -52,7 +52,7 @@ const NOMBRADOS = 8;
 const enPunto = (codigo: string): Celda => ({ texto: codigo, nota: corrienteDe(codigo).nombre });
 
 /** Qué se verifica cuando un parámetro concentra los incumplimientos. Orienta la revisión; no señala un origen. */
-const ACCION: Record<string, string> = {
+export const ACCION: Record<string, string> = {
   COLIFORMESFECALES: "verificar primero los vertimientos domésticos y la actividad pecuaria cercana a las corrientes, y repetir el muestreo",
   DBO5: "verificar los vertimientos de aguas residuales aguas arriba de los puntos que no cumplen, y repetir el muestreo",
   DQO: "verificar los vertimientos domésticos e industriales aguas arriba de los puntos que no cumplen, y repetir el muestreo",
@@ -123,7 +123,7 @@ const INDICES = [
 ];
 
 const COMPATIBLE: Record<string, string> = { ICOMO: "aguas residuales y residuos vegetales o animales", ICOSUS: "erosión y arrastre de material por la lluvia", ICOMI: "el aporte del suelo, los cultivos o la industria" };
-const CONTROL: Record<string, string> = { ICOMO: "dirigir el control a los vertimientos de aguas residuales", ICOSUS: "revisar la erosión y los movimientos de tierra", ICOMI: "establecer en campo si el origen es natural o de una actividad" };
+export const CONTROL: Record<string, string> = { ICOMO: "dirigir el control a los vertimientos de aguas residuales", ICOSUS: "revisar la erosión y los movimientos de tierra", ICOMI: "establecer en campo si el origen es natural o de una actividad" };
 
 /** Qué clase de contaminación predomina en cada punto, con los índices ICO. */
 export function porTipo(muestras: MuestraPunto[], lugar: string, fechas: string): Bloque | null {

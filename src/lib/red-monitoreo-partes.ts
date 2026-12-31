@@ -11,3 +11,7 @@ export const enTexto = (p: Partes) => `Resultado. ${p.resultado} Significado. ${
 
 /** Con un periodo que ya pasó no se sugiere actuar con esas cifras. */
 export const SEGUIMIENTO_PASADO = "En consecuencia, estas cifras sirven de comparación; las visitas se programan con los últimos datos.";
+
+/** La misma lectura en un informe: el resultado son los hechos del periodo, uno por viñeta. */
+export type LecturaInforme = { resultado: string[]; significado: string; seguimiento: string };
+export const informe = (resultado: string[], significado: string, seguimiento: string): LecturaInforme => ({ resultado, significado, seguimiento });

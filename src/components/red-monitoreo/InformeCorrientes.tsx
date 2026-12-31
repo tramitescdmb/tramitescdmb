@@ -85,7 +85,7 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
       resultados={[
         { nombre: "ICA7, calidad del agua", icono: "ICA7", contenido: (
       <TarjetaTablero icon={Droplets} titulo="ICA7, índice de calidad del agua del IDEAM" descripcion="De 0, muy mala, a 1, buena" detalle={FICHAS_INFORMES.ica7}>
-        <Lecturas textos={lecturaIca7(informe)} />
+        <Lecturas de={lecturaIca7(informe)} />
         {conIca7.length > 0 && (
           <>
             <Tabla
@@ -112,7 +112,7 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
         ) },
         { nombre: "Índices de contaminación", icono: "red-indices-contaminacion", contenido: (
       <TarjetaTablero icon={FlaskConical} titulo="Índices de contaminación ICOMI, ICOMO, ICOSUS e ICOTRO" descripcion="Metodología de Ramírez, Restrepo y Viña (1997). De 0, ninguna contaminación, a 1, muy alta" detalle={FICHAS_INFORMES.icos}>
-        <Lecturas textos={lecturaIcos(informe)} />
+        <Lecturas de={lecturaIcos(informe)} />
         {conIco.length > 0 && (
           <>
             <Tabla
@@ -147,7 +147,7 @@ export function InformeCorrientes({ informe }: { informe: InformeAgua }) {
         ) },
         { nombre: "Objetivos de calidad", icono: "Objetivos de calidad", contenido: (
       <TarjetaTablero icon={ClipboardCheck} titulo="Objetivos de calidad" detalle={FICHAS_INFORMES.objetivos}>
-        <Lecturas textos={lecturaObjetivos(informe)} />
+        <Lecturas de={lecturaObjetivos(informe)} />
         {evaluados.length > 0 && (
           <>
             <Tabla
