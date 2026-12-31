@@ -20,13 +20,13 @@ type Carga = { kg: number; admite: number | null; objetivo?: number | null; caud
 /** Por qué la carga de un punto no se puede comparar con un límite. */
 export const sinLimite = ({ objetivo, concentracion }: Pick<Carga, "objetivo" | "concentracion">, parametro = "DBO5") =>
   typeof objetivo === "number"
-    ? `El laboratorio reportó menos de ${numero(concentracion)} mg/L y el objetivo de calidad es ${numero(objetivo)} mg/L: con ese dato no se puede saber si supera su carga máxima.`
-    : `Este punto no tiene objetivo de calidad para ${parametro}: se conoce su carga, pero no si es excesiva.`;
+    ? `Resultado del laboratorio: menor que ${numero(concentracion)} mg/L; objetivo de calidad: ${numero(objetivo)} mg/L. El límite del método no permite evaluar el cumplimiento.`
+    : `Punto sin objetivo de calidad para ${parametro}: no tiene carga máxima de referencia.`;
 
 /** La carga de un punto frente a la que admite su objetivo de calidad. */
 export function interpretarCarga(c: Carga, parametro = "DBO5"): string {
   const { kg, admite, menorQue } = c;
-  if (admite === null) return `Por el punto pasan ${menorQue ? "menos de " : ""}${kilos(kg)} kg de ${parametro} al día. ${sinLimite(c, parametro)}`;
+  if (admite === null) return `Carga de ${parametro}: ${menorQue ? "menos de " : ""}${kilos(kg)} kg/día. ${sinLimite(c, parametro)}`;
   if (kg > admite) return `Lleva ${kg / admite >= 1.1 ? `${veces(kg / admite)} veces` : "un poco más de"} su carga máxima. En esa muestra y con ese caudal, el exceso es de ${kilos(kg - admite)} kg/día, el ${porciento((kg - admite) / kg)} de lo que llevaba.`;
   if (menorQue) return `La concentración de ${parametro} está por debajo de lo que mide el laboratorio. Lleva menos de ${kilos(kg)} kg/día y su carga máxima es ${kilos(admite)}: está dentro de ella.`;
   return `Lleva el ${porciento(kg / admite)} de su carga máxima. Cumple el objetivo y le quedan ${kilos(admite - kg)} kg/día de margen con ese caudal.`;
@@ -85,13 +85,13 @@ function cargaDe(f: FilaMunicipio, lugar: string, puntos: PuntoPanorama[]): stri
   const { mayor, pasan, evaluados } = f.carga;
   const peor = puntos.flatMap((x) => (x.carga && x.carga.admite !== null && x.carga.kg > x.carga.admite ? [{ ...x.carga, codigo: x.codigo, sobra: x.carga.kg - x.carga.admite }] : [])).sort((a, b) => b.sobra - a.sobra)[0];
   return [
-    `La mayor carga de ${lugar} pasa por ${mayor.codigo} (${mayor.corriente}): ${mayor.menorQue ? "menos de " : ""}${kilos(mayor.kg)} kg de DBO5 al día, medida el ${fechaTexto(mayor.fecha)}.${mayor.admite !== null && mayor.kg <= mayor.admite ? " Ese punto está dentro de su carga máxima." : mayor.admite === null ? " Ese punto no tiene un objetivo de calidad con el cual comparar, así que no se sabe si es excesiva." : ""}`,
+    `Mayor carga de DBO5 en ${lugar}: ${mayor.menorQue ? "menos de " : ""}${kilos(mayor.kg)} kg/día en ${mayor.codigo} (${mayor.corriente}), muestra del ${fechaTexto(mayor.fecha)}.${mayor.admite !== null && mayor.kg <= mayor.admite ? " Cumple su carga máxima." : mayor.admite === null ? " Punto sin objetivo de calidad: no tiene carga máxima de referencia." : ""}`,
     !evaluados
-      ? "Sus puntos no tienen objetivo de calidad para DBO5: se conoce la carga, pero no si es excesiva."
+      ? "Sus puntos no tienen objetivo de calidad para DBO5: no tienen carga máxima de referencia."
       : pasan
-        ? `${pasan} de ${plural(evaluados, "punto evaluado supera", "puntos evaluados superan")} su carga máxima. El mayor exceso está en ${peor.codigo} (${peor.corriente}): lleva ${kilos(peor.kg)} kg/día y su máximo es ${kilos(peor.admite!)}. El exceso de esa muestra es de ${kilos(peor.sobra)} kg/día, el ${porciento(peor.sobra / peor.kg)}. Es la carga de ese momento: cambia con el caudal.`
-        : `${evaluados === 1 ? "El punto evaluado no supera" : `Los ${evaluados} puntos evaluados no superan`} su carga máxima.`,
-    "Cada cifra corresponde al día en que se tomó la muestra, no a todo el año. De dónde viene la contaminación se establece en la visita.",
+        ? `${pasan} de ${plural(evaluados, "punto evaluado supera", "puntos evaluados superan")} su carga máxima. Mayor exceso: ${peor.codigo} (${peor.corriente}), ${kilos(peor.kg)} kg/día frente a un máximo de ${kilos(peor.admite!)}; exceso de ${kilos(peor.sobra)} kg/día (${porciento(peor.sobra / peor.kg)}) con el caudal de esa muestra.`
+        : `${evaluados === 1 ? "El punto evaluado cumple" : `Los ${evaluados} puntos evaluados cumplen`} su carga máxima.`,
+    "Cada cifra corresponde a la fecha de muestreo y no representa el año completo. El origen de la carga se determina en visita técnica.",
   ];
 }
 

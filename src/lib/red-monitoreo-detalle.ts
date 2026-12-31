@@ -178,7 +178,7 @@ export function cuatroCargas(muestras: MuestraPunto[], lugar: string): Bloque | 
     const medidas = xs.filter((x) => !x.menorQue);
     if (!medidas.length) return `${nombreDe(PARAMETROS_CARGA[k])}: en todos los puntos la concentración está por debajo de lo que mide el laboratorio.`;
     const alto = medidas.reduce((a, b) => (b.kg > a.kg ? b : a));
-    return `${nombreDe(PARAMETROS_CARGA[k])}: la mayor carga medida pasa por ${alto.codigo} (${corrienteDe(alto.codigo).nombre}), con ${kilos(alto.kg)} kg/día.`;
+    return `${nombreDe(PARAMETROS_CARGA[k])}: mayor carga medida, ${kilos(alto.kg)} kg/día en ${alto.codigo} (${corrienteDe(alto.codigo).nombre}).`;
   };
   const conObjetivo = de.flatMap((x, k) => [...x.values()].filter((m) => m.sobre !== null).map((m) => ({ ...m, k })));
   const pasan = conObjetivo.filter((m) => m.sobre);
